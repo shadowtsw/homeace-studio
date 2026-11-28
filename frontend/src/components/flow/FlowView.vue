@@ -18,21 +18,12 @@
 
       <div class="flow-view__bar">
         <span class="flow-view__bar-label">{{ t(`flow.mode.${kind}`) }}</span>
-        <div class="flow-view__modes" role="radiogroup">
-          <button
-            v-for="mode in FLOW_MODES"
-            :key="mode"
-            type="button"
-            role="radio"
-            class="flow-view__mode"
-            :class="{ 'flow-view__mode--on': flow.mode === mode }"
-            :aria-checked="flow.mode === mode"
-            :disabled="!isEditable"
-            @click="emit('change', { type: 'set', path: MODE_PATH, value: mode })"
-          >
-            {{ t(`flow.mode.${mode}`) }}
-          </button>
-        </div>
+        <SegmentedControl
+          :model-value="flow.mode"
+          :options="modeOptions"
+          :label="t(`flow.mode.${kind}`)"
+          @update:model-value="(mode) => emit('change', { type: 'set', path: MODE_PATH, value: mode })"
+        />
       </div>
 
       <section
@@ -97,6 +88,7 @@
 import { computed, provide, toRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import SegmentedControl from "@/components/common/SegmentedControl.vue";
 import { useFlowEntityDrop } from "@/composables/dragDrop/useFlowEntityDrop";
 import { useFlowPopover } from "@/composables/flow/useFlowPopover";
 import { useFlowSections } from "@/composables/flow/useFlowSections";
@@ -108,6 +100,7 @@ import {
   type FlowChange,
   type FlowKind,
 } from "@/types/editor";
+import type { SegmentedOption } from "@/types/segmented";
 import { dropKey } from "@/utils/flow/dropTargets";
 import { entityIdsInFlow } from "@/utils/flow/entityIdsInFlow";
 import type { BlockRunState } from "@/utils/runs/runStates";
@@ -142,6 +135,13 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const modeOptions = computed<SegmentedOption<string>[]>(() =>
+  FLOW_MODES.map((mode) => ({
+    value: mode,
+    label: t(`flow.mode.${mode}`),
+    isDisabled: !props.isEditable,
+  })),
+);
 
 // The popover: value editors and the menus of the blocks
 const {
@@ -236,41 +236,6 @@ watch(() => props.entityId, close);
   font-size: 12.5px;
 }
 
-.flow-view__modes {
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-  overflow-x: auto;
-  border-radius: 9px;
-  background: var(--sunken);
-}
-
-.flow-view__mode {
-  padding: 5px 9px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--muted);
-  font-size: 12.5px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.flow-view__mode:disabled {
-  cursor: default;
-}
-
-.flow-view__mode--on {
-  background: var(--surface);
-  color: var(--fg);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
-}
-
-/*
- * Each section has its color; blocks and chips inside take it from these variables. The flow
- * colors keep their family in every theme, also when the theme's accent is another color.
- */
 .flow-view__section {
   --section-color: var(--flow-then);
   --section-on: var(--on-flow-then);

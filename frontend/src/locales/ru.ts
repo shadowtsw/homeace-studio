@@ -2028,6 +2028,7 @@ const ru: MessageSchema = {
       },
     },
     suggestions: {
+      filterLabel: "Показать предложения",
       filterRule: "правило",
       filterSure: "точно",
       filterLikely: "вероятно",
@@ -2168,6 +2169,7 @@ const ru: MessageSchema = {
     loading: "Загрузка версий …",
     loadFailed: "Не удалось загрузить версии. Откройте вкладку ещё раз чуть позже.",
     count: "Версий: {unnamed} из {max} · с именем не считаются (с именем: {named} из {maxNamed})",
+    filterLabel: "Показать версии",
     filter: {
       all: "Все",
       named: "Только с именем",
@@ -2261,6 +2263,7 @@ const ru: MessageSchema = {
       joined: "Сохранено · входит в версию от {time} (открыта ещё {minutes} мин)",
     },
     compare: {
+      showLabel: "Вид",
       close: "Закрыть",
       sideBySide: "Рядом",
       changesOnly: "Только изменения",

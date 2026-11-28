@@ -11,18 +11,7 @@
         <b>{{ t("detail.tabs.versions") }}</b>
         <small>{{ countText }}</small>
         <span class="versions-view__spacer" />
-        <div class="versions-view__seg" role="group">
-          <button
-            v-for="option in FILTERS"
-            :key="option"
-            type="button"
-            :class="{ 'is-on': filter === option }"
-            :aria-pressed="filter === option"
-            @click="filter = option"
-          >
-            {{ t(`versions.filter.${option}`) }}
-          </button>
-        </div>
+        <SegmentedControl v-model="filter" :options="filterOptions" :label="t('versions.filterLabel')" />
       </div>
 
       <div v-if="openVersion" class="versions-view__open">
@@ -72,12 +61,14 @@ import { useIntervalFn } from "@vueuse/core";
 import { computed, ref, toRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import SegmentedControl from "@/components/common/SegmentedControl.vue";
 import { useVersionLines } from "@/composables/versions/useVersionLines";
 import { VERSION_LIMITS } from "@/constants/versions";
 import type { Version } from "@/services/versionsService";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useVersionsStore } from "@/stores/versionsStore";
 import type { Entry } from "@/types/entry";
+import type { SegmentedOption } from "@/types/segmented";
 import { clockTime } from "@/utils/runs/runTime";
 
 import VersionCompareDialog from "./VersionCompareDialog.vue";
@@ -98,6 +89,9 @@ const now = ref(new Date());
 useIntervalFn(() => (now.value = new Date()), 30_000);
 
 const filter = ref<(typeof FILTERS)[number]>("all");
+const filterOptions = computed<SegmentedOption<(typeof FILTERS)[number]>[]>(() =>
+  FILTERS.map((option) => ({ value: option, label: t(`versions.filter.${option}`) })),
+);
 const openId = ref<string | null>(null);
 
 watch(
@@ -177,30 +171,6 @@ function betweenOf(version: Version): { from: string; to: string } | null {
 
 .versions-view__spacer {
   flex: 1;
-}
-
-.versions-view__seg {
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 9px;
-  background: var(--sunken);
-}
-
-.versions-view__seg button {
-  padding: 4px 9px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--muted);
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.versions-view__seg button.is-on {
-  background: var(--surface);
-  color: var(--fg);
 }
 
 .versions-view__open {

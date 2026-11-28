@@ -1978,6 +1978,7 @@ const en: MessageSchema = {
       },
     },
     suggestions: {
+      filterLabel: "Show suggestions",
       filterRule: "rule",
       filterSure: "sure",
       filterLikely: "likely",
@@ -2113,6 +2114,7 @@ const en: MessageSchema = {
     loading: "Loading versions …",
     loadFailed: "The versions could not be loaded. Open the tab again in a moment.",
     count: "{unnamed} of {max} versions · named ones don't count ({named} of {maxNamed} named)",
+    filterLabel: "Show versions",
     filter: {
       all: "All",
       named: "Named only",
@@ -2205,6 +2207,7 @@ const en: MessageSchema = {
       joined: "Saved · part of the version from {time} (open for {minutes} more min)",
     },
     compare: {
+      showLabel: "View",
       close: "Close",
       sideBySide: "Side by side",
       changesOnly: "Changes only",

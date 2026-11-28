@@ -2032,6 +2032,7 @@ const fr: MessageSchema = {
       },
     },
     suggestions: {
+      filterLabel: "Afficher les suggestions",
       filterRule: "règle",
       filterSure: "sûr",
       filterLikely: "probable",
@@ -2172,6 +2173,7 @@ const fr: MessageSchema = {
     loadFailed: "Impossible de charger les versions. Rouvrez l’onglet dans un instant.",
     count:
       "{unnamed} versions sur {max} · celles nommées ne comptent pas ({named} sur {maxNamed} nommées)",
+    filterLabel: "Afficher les versions",
     filter: {
       all: "Toutes",
       named: "Nommées seulement",
@@ -2265,6 +2267,7 @@ const fr: MessageSchema = {
       joined: "Enregistré · fait partie de la version de {time} (encore ouverte {minutes} min)",
     },
     compare: {
+      showLabel: "Affichage",
       close: "Fermer",
       sideBySide: "Côte à côte",
       changesOnly: "Modifications seulement",

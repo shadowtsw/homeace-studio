@@ -2008,6 +2008,7 @@ export default {
       },
     },
     suggestions: {
+      filterLabel: "Vorschläge zeigen",
       filterRule: "Regel",
       filterSure: "sicher",
       filterLikely: "wahrscheinlich",
@@ -2147,6 +2148,7 @@ export default {
     loading: "Versionen werden geladen …",
     loadFailed: "Die Versionen ließen sich nicht laden. Öffne den Tab gleich noch einmal.",
     count: "{unnamed} von {max} Versionen · gemerkte zählen nicht ({named} von {maxNamed} gemerkt)",
+    filterLabel: "Versionen zeigen",
     filter: {
       all: "Alle",
       named: "Nur gemerkte",
@@ -2239,6 +2241,7 @@ export default {
       joined: "Gespeichert · gehört zur Version von {time} (bleibt noch {minutes} min offen)",
     },
     compare: {
+      showLabel: "Ansicht",
       close: "Schließen",
       sideBySide: "Nebeneinander",
       changesOnly: "Nur Änderungen",

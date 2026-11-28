@@ -18,11 +18,12 @@
         </small>
       </div>
 
-      <div v-if="hasOnOff(domain)" class="scene-row__seg" role="group">
+      <div v-if="hasOnOff(domain)" class="segmented scene-row__seg" role="group">
         <button
           v-for="choice in [true, false]"
           :key="String(choice)"
           type="button"
+          class="segmented__item"
           :class="{ 'is-on': controls.on === choice }"
           @click="change({ on: choice })"
         >
@@ -72,11 +73,12 @@
     <template v-if="domain === 'climate'">
       <div class="scene-row__line">
         <span class="scene-row__label">{{ t("scene.mode") }}</span>
-        <div class="scene-row__seg" role="group">
+        <div class="segmented scene-row__seg" role="group">
           <button
             v-for="mode in hvacModes"
             :key="mode"
             type="button"
+            class="segmented__item"
             :class="{ 'is-on': controls.hvacMode === mode }"
             @click="change({ hvacMode: mode })"
           >
@@ -255,29 +257,9 @@ function change(next: Partial<SceneControls>): void {
   color: var(--faint);
 }
 
-.scene-row__seg {
-  display: inline-flex;
-  padding: 2px;
-  border-radius: 9px;
-  background: var(--sunken);
-}
-
-.scene-row__seg button {
+/* On/off and modes keep a fixed width per item, so rows line up */
+.scene-row__seg .segmented__item {
   min-width: 44px;
-  height: 28px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 7px;
-  background: none;
-  color: var(--muted);
-  font: 600 12.5px var(--font-body);
-  cursor: pointer;
-}
-
-.scene-row__seg button.is-on {
-  background: var(--surface);
-  color: var(--fg);
-  box-shadow: var(--shadow);
 }
 
 .scene-row__tech {

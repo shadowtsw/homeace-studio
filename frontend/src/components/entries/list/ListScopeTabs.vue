@@ -1,24 +1,28 @@
 <template>
   <div
     ref="root"
-    class="list-scope-tabs"
+    class="segmented list-scope-tabs"
     :class="{ 'list-scope-tabs--narrowed': isListNarrowed(scopes) }"
     role="group"
     :aria-label="t('scopeMenu.label')"
   >
+    <!-- Filters combine (Strg+Klick): several items can be on, in the look every toggle shares -->
     <button
       v-for="option in LIST_SCOPES"
       :key="option"
       type="button"
+      class="segmented__item"
       :aria-pressed="scopes.includes(option)"
-      :class="{ 'entry-list__scope--active': scopes.includes(option) }"
+      :class="{ 'entry-list__scope--active is-on': scopes.includes(option) }"
       :title="t('scopeMenu.hint', { name: t(`scope.${option}`), key: modifierKey })"
       @click="(event: MouseEvent) => onClick({ event, scope: option })"
       @contextmenu.prevent="(event: MouseEvent) => openMenu({ event, scope: option })"
       @pointerdown="(event: PointerEvent) => startLongPress({ event, scope: option })"
     >
       <span v-if="option === SCOPE_ENTITIES" class="mdi mdi-devices" />
-      {{ t(`scope.${option}`) }}<span class="list-scope-tabs__count">{{ counts[option] }}</span>
+      {{ t(`scope.${option}`) }}<span class="segmented__count list-scope-tabs__count">{{
+        counts[option]
+      }}</span>
     </button>
 
     <div v-if="menu" class="list-scope-tabs__menu" role="menu" :style="menu.style">
@@ -139,58 +143,25 @@ onClickOutside(root, () => (menu.value = null));
 </script>
 
 <style scoped>
-/* Wraps instead of scrolling, so no filter (like "Entitäten") hides at the right edge. */
+/* The shared look (base.css .segmented); wraps instead of scrolling, so no filter hides. */
 .list-scope-tabs {
   position: relative;
   display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 9px;
-  background: var(--sunken);
 }
 
 .list-scope-tabs > button {
-  display: inline-flex;
   flex: 1 1 auto;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 5px 8px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--muted);
-  font-size: 12.5px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
+  padding: 0 8px;
   user-select: none;
   -webkit-touch-callout: none;
 }
 
-.list-scope-tabs__count {
-  color: var(--faint);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-
-.list-scope-tabs > .entry-list__scope--active {
-  background: var(--surface);
-  color: var(--fg);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
-}
-
-/* A filter other than "Alle" hides entries: a fine accent border, so an empty list is no surprise. */
-.list-scope-tabs--narrowed > .entry-list__scope--active {
+/*
+ * A filter other than "Alle" hides entries: its number in the accent colour, so an empty list is no
+ * surprise (owner 28.11.: no extra frame, "on" looks the same everywhere).
+ */
+.list-scope-tabs--narrowed > .is-on .list-scope-tabs__count {
   color: var(--accent);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent),
-    0 1px 2px rgba(0, 0, 0, 0.08);
-}
-
-.list-scope-tabs--narrowed > .entry-list__scope--active .list-scope-tabs__count {
-  color: color-mix(in srgb, var(--accent) 70%, var(--faint));
 }
 
 .list-scope-tabs__menu {

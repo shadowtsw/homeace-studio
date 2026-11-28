@@ -16,17 +16,7 @@
         </header>
 
         <div class="version-dialog__bar">
-          <div class="version-dialog__seg" role="group">
-            <button
-              v-for="option in SHOWS"
-              :key="option"
-              type="button"
-              :class="{ 'is-on': show === option }"
-              @click="show = option"
-            >
-              {{ t(`versions.compare.${option}`) }}
-            </button>
-          </div>
+          <SegmentedControl v-model="show" :options="showOptions" :label="t('versions.compare.showLabel')" />
           <span class="version-dialog__legend">{{ t("versions.compare.legend") }}</span>
           <span class="version-dialog__spacer" />
           <span>{{ t("versions.compare.diffs", { count: diffCount }, diffCount) }}</span>
@@ -107,8 +97,10 @@ import { onKeyStroke } from "@vueuse/core";
 import { computed, ref, toRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import SegmentedControl from "@/components/common/SegmentedControl.vue";
 import { useVersionLines } from "@/composables/versions/useVersionLines";
 import type { Version, VersionsView } from "@/services/versionsService";
+import type { SegmentedOption } from "@/types/segmented";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import { VERSION_LIMITS } from "@/constants/versions";
@@ -137,6 +129,9 @@ const { linesFor, whenOf, labelOf, whenInText, summaryOf } = useVersionLines({
 });
 
 const show = ref<(typeof SHOWS)[number]>("sideBySide");
+const showOptions = computed<SegmentedOption<(typeof SHOWS)[number]>[]>(() =>
+  SHOWS.map((option) => ({ value: option, label: t(`versions.compare.${option}`) })),
+);
 const mode = ref<Mode>("view");
 const isBusy = ref(false);
 watch(
@@ -313,30 +308,6 @@ async function restore(): Promise<void> {
   align-items: center;
   gap: 8px 12px;
   margin: 12px 0 10px;
-}
-
-.version-dialog__seg {
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 9px;
-  background: var(--sunken);
-}
-
-.version-dialog__seg button {
-  padding: 4px 9px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--muted);
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.version-dialog__seg button.is-on {
-  background: var(--surface);
-  color: var(--fg);
 }
 
 .version-dialog__spacer {

@@ -2,26 +2,12 @@
   <DialogFrame :title="t('areas.tidy.title')" is-wide @close="emit('cancel')" @submit="submit">
     <p class="area-tidy__intro">{{ t("areas.tidy.intro") }}</p>
 
-    <div class="area-tidy__scope" role="radiogroup" :aria-label="t('areas.tidy.title')">
-      <button
-        type="button"
-        role="radio"
-        :aria-checked="isOnlyUncategorized"
-        :class="{ 'area-tidy__scope--active': isOnlyUncategorized }"
-        @click="isOnlyUncategorized = true"
-      >
-        {{ t("areas.tidy.onlyLoose") }}<span>{{ looseCount }}</span>
-      </button>
-      <button
-        type="button"
-        role="radio"
-        :aria-checked="!isOnlyUncategorized"
-        :class="{ 'area-tidy__scope--active': !isOnlyUncategorized }"
-        @click="isOnlyUncategorized = false"
-      >
-        {{ t("areas.tidy.all") }}<span>{{ candidates.length }}</span>
-      </button>
-    </div>
+    <SegmentedControl
+      v-model="isOnlyUncategorized"
+      class="area-tidy__scope"
+      :options="scopeOptions"
+      :label="t('areas.tidy.title')"
+    />
 
     <div class="area-tidy__list">
       <p v-if="groups.length === 0" class="area-tidy__nothing">{{ t("areas.tidy.nothing") }}</p>
@@ -87,9 +73,11 @@ import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import DialogFrame from "@/components/common/DialogFrame.vue";
+import SegmentedControl from "@/components/common/SegmentedControl.vue";
 import { ENTRY_KIND_ICON } from "@/constants/entries";
 import type { EntryAreaLink } from "@/services/entryAreasService";
 import type { Entry } from "@/types/entry";
+import type { SegmentedOption } from "@/types/segmented";
 import { planAreaTidy, tidyCandidates, type TidyMove } from "@/utils/areas/areaTidy";
 
 /** "Ordnung in einem Klick": sorts entries into the folders of their areas, after a preview. */
@@ -117,6 +105,10 @@ const candidates = computed(() => tidyCandidates(props));
 const looseCount = computed(
   () => candidates.value.filter((entry) => entry.categoryPath === null).length,
 );
+const scopeOptions = computed<SegmentedOption<boolean>[]>(() => [
+  { value: true, label: t("areas.tidy.onlyLoose"), count: looseCount.value },
+  { value: false, label: t("areas.tidy.all"), count: candidates.value.length },
+]);
 const plan = computed(() =>
   planAreaTidy({
     entries: props.entries,
@@ -201,42 +193,6 @@ function submit(): void {
 .area-tidy__intro {
   margin: 0 0 12px;
   color: var(--muted);
-}
-
-.area-tidy__scope {
-  display: inline-flex;
-  gap: 2px;
-  margin-bottom: 12px;
-  padding: 3px;
-  border-radius: 10px;
-  background: var(--sunken);
-}
-
-.area-tidy__scope button {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 7px;
-  background: none;
-  color: var(--muted);
-  cursor: pointer;
-  font: inherit;
-  font-weight: 600;
-}
-
-.area-tidy__scope span {
-  color: var(--faint);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-
-.area-tidy__scope .area-tidy__scope--active {
-  background: var(--surface);
-  color: var(--fg);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 12%);
 }
 
 .area-tidy__list {
@@ -331,5 +287,9 @@ function submit(): void {
 .area-tidy__summary {
   margin: 10px 2px 0;
   color: var(--muted);
+}
+
+.area-tidy__scope {
+  margin-bottom: 12px;
 }
 </style>

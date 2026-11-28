@@ -1,18 +1,12 @@
 <template>
   <!-- Part of the fixed head (variant A, owner 27.11.): stays while the list scrolls -->
   <div class="battery-bar">
-    <div class="battery-bar__seg" role="group" :aria-label="t('battery.show')">
-      <button
-        v-for="option in BATTERY_QUICK"
-        :key="option"
-        type="button"
-        :class="[`battery-bar__q--${option}`, { 'is-on': battery.quick === option }]"
-        :aria-pressed="battery.quick === option"
-        @click="battery.quick = option"
-      >
-        {{ quickLabel(option) }}<span class="battery-bar__n">{{ countOf(option) }}</span>
-      </button>
-    </div>
+    <SegmentedControl
+      v-model="battery.quick"
+      class="battery-bar__seg"
+      :options="quickOptions"
+      :label="t('battery.show')"
+    />
     <span class="battery-bar__spacer" />
     <select
       v-model="battery.kind"
@@ -46,9 +40,12 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
+import SegmentedControl from "@/components/common/SegmentedControl.vue";
 import { useBatteryStore } from "@/stores/batteryStore";
+import type { SegmentedOption } from "@/types/segmented";
 import {
   BATTERY_GROUPING,
   BATTERY_KIND_FILTER,
@@ -59,6 +56,15 @@ import {
 /** Filters with numbers, devices, grouping, rules and the notification of the battery view. */
 const { t } = useI18n();
 const battery = useBatteryStore();
+
+const quickOptions = computed<SegmentedOption<BatteryQuick>[]>(() =>
+  BATTERY_QUICK.map((option) => ({
+    value: option,
+    label: quickLabel(option),
+    count: countOf(option),
+    class: `battery-bar__q--${option}`,
+  })),
+);
 
 function quickLabel(option: BatteryQuick): string {
   if (option === "weak") {
@@ -83,51 +89,13 @@ function countOf(option: BatteryQuick): number {
   margin-top: 12px;
 }
 
-.battery-bar__seg {
-  display: flex;
-  gap: 2px;
-  max-width: 100%;
-  overflow-x: auto;
-  padding: 3px;
-  border-radius: 9px;
-  background: var(--sunken);
-}
-
-.battery-bar__seg button {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.battery-bar__seg button.is-on {
-  background: var(--surface);
-  color: var(--fg);
-}
-
-.battery-bar__n {
-  font-variant-numeric: tabular-nums;
-  opacity: 0.8;
-}
-
-.battery-bar__q--weak .battery-bar__n {
+/* The numbers of "unter X %" and "still" in their warning colours */
+.battery-bar :deep(.battery-bar__q--weak .segmented__count) {
   color: var(--warn);
-  opacity: 1;
 }
 
-.battery-bar__q--silent .battery-bar__n {
+.battery-bar :deep(.battery-bar__q--silent .segmented__count) {
   color: var(--err);
-  opacity: 1;
 }
 
 .battery-bar__spacer {

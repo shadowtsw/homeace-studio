@@ -2013,6 +2013,7 @@ const es: MessageSchema = {
       },
     },
     suggestions: {
+      filterLabel: "Mostrar sugerencias",
       filterRule: "regla",
       filterSure: "segura",
       filterLikely: "probable",
@@ -2153,6 +2154,7 @@ const es: MessageSchema = {
     loadFailed: "No se pudieron cargar las versiones. Vuelve a abrir la pestaña en un momento.",
     count:
       "{unnamed} de {max} versiones · las que tienen nombre no cuentan ({named} de {maxNamed} con nombre)",
+    filterLabel: "Mostrar versiones",
     filter: {
       all: "Todas",
       named: "Solo con nombre",
@@ -2246,6 +2248,7 @@ const es: MessageSchema = {
       joined: "Guardado · forma parte de la versión de las {time} (abierta {minutes} min más)",
     },
     compare: {
+      showLabel: "Vista",
       close: "Cerrar",
       sideBySide: "Lado a lado",
       changesOnly: "Solo cambios",

@@ -23,25 +23,13 @@
             {{ startLabel(theme) }}
           </option>
         </select>
-        <div
+        <SegmentedControl
           v-if="draft.light"
-          class="theme-editor__modes"
-          role="radiogroup"
-          :aria-label="t('settings.appearance.brightness')"
-        >
-          <button
-            v-for="mode in COLOR_MODES"
-            :key="mode"
-            class="theme-editor__mode"
-            :class="{ 'theme-editor__mode--on': mode === editor.shownMode }"
-            type="button"
-            role="radio"
-            :aria-checked="mode === editor.shownMode"
-            @click="editor.setEditMode(mode)"
-          >
-            {{ t(`settings.appearance.editor.edit.${mode}`) }}
-          </button>
-        </div>
+          :model-value="editor.shownMode"
+          :options="editModeOptions"
+          :label="t('settings.appearance.brightness')"
+          @update:model-value="editor.setEditMode"
+        />
         <small v-else class="theme-editor__dark-only">{{
           t("settings.appearance.darkOnly")
         }}</small>
@@ -99,13 +87,15 @@ import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
+import SegmentedControl from "@/components/common/SegmentedControl.vue";
 import { useThemeTexts } from "@/composables/texts/useThemeTexts";
 import { PHONE_PREVIEW_SIDE_MEDIA_QUERY } from "@/constants/settings";
-import { COLOR_MODES, MAX_THEME_NAME_LENGTH } from "@/core/themes/themeFormat";
+import { COLOR_MODES, MAX_THEME_NAME_LENGTH, type ColorMode } from "@/core/themes/themeFormat";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useSettingsWindowStore } from "@/stores/settingsWindowStore";
 import { useThemeEditorStore } from "@/stores/themeEditorStore";
 import { useToastStore } from "@/stores/toastStore";
+import type { SegmentedOption } from "@/types/segmented";
 import {
   BUILT_IN_THEMES,
   STANDARD_THEME_ID,
@@ -132,6 +122,12 @@ const messages = useMessagesStore();
 const toasts = useToastStore();
 const { themeName, reportText } = useThemeTexts();
 const isWide = useMediaQuery(PHONE_PREVIEW_SIDE_MEDIA_QUERY);
+const editModeOptions = computed<SegmentedOption<ColorMode>[]>(() =>
+  COLOR_MODES.map((mode) => ({
+    value: mode,
+    label: t(`settings.appearance.editor.edit.${mode}`),
+  })),
+);
 
 const draft = computed(() => editor.draft);
 /** Only a new theme started from a ready-made one offers the other ready-made starts. */
@@ -230,31 +226,6 @@ async function save(): Promise<void> {
   background: var(--surface);
   color: var(--fg);
   font-weight: 600;
-}
-
-.theme-editor__modes {
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 9px;
-  background: var(--sunken);
-}
-
-.theme-editor__mode {
-  padding: 5px 10px;
-  border: 0;
-  border-radius: 7px;
-  background: none;
-  color: var(--muted);
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.theme-editor__mode--on {
-  background: var(--surface);
-  color: var(--fg);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
 .theme-editor__dark-only {

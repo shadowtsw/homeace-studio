@@ -60,6 +60,78 @@ code,
   background: var(--surface-2);
 }
 
+/*
+ * Every toggle looks like "Ordner | Bereiche" (owner 28.11.): a sunken track, the chosen item
+ * raised. "One of a few" uses SegmentedControl.vue; filters that combine (list, sorting) use the
+ * same classes with several items on. The track wraps instead of hiding items at the edge.
+ */
+.segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  max-width: 100%;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--sunken);
+}
+
+/* Items share the width evenly, like "Ordner | Bereiche" */
+.segmented--fill {
+  display: flex;
+}
+
+.segmented--fill > .segmented__item {
+  flex: 1 1 0;
+}
+
+.segmented__item {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.segmented__item:hover:not(.is-on, :disabled) {
+  color: var(--fg);
+}
+
+.segmented__item.is-on {
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 12%);
+}
+
+/* Read-only or locked (a flow from YAML, Mitternacht only dark): the choice stays clear */
+.segmented__item:disabled {
+  cursor: default;
+}
+
+.segmented__item:disabled:not(.is-on) {
+  opacity: 0.55;
+}
+
+.segmented__item .mdi {
+  font-size: 15px;
+}
+
+.segmented__count {
+  color: var(--faint);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Small buttons inside rows and cards. */
 .btn--sm {
   height: 28px;

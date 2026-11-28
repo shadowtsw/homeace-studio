@@ -37,19 +37,14 @@
       </span>
     </div>
 
-    <div class="category-tree__modes" role="radiogroup" :aria-label="t('areas.view')">
-      <button
-        v-for="option in NAV_MODES"
-        :key="option.mode"
-        type="button"
-        role="radio"
-        :aria-checked="mode === option.mode"
-        :class="{ 'category-tree__mode--active': mode === option.mode }"
-        @click="emit('update:mode', option.mode)"
-      >
-        <span class="mdi" :class="option.icon" />{{ t(option.label) }}
-      </button>
-    </div>
+    <SegmentedControl
+      class="category-tree__modes"
+      :model-value="mode"
+      :options="modeOptions"
+      :label="t('areas.view')"
+      is-fill
+      @update:model-value="(value) => emit('update:mode', value)"
+    />
 
     <!-- The area view brings its own tree. -->
     <slot v-if="mode === NAV_MODE.areas" name="areas" />
@@ -126,12 +121,14 @@
 </template>
 
 <script setup lang="ts">
-import { toRef } from "vue";
+import { computed, toRef } from "vue";
 import { useI18n } from "vue-i18n";
 
+import SegmentedControl from "@/components/common/SegmentedControl.vue";
 import { useEntryDropTarget } from "@/composables/dragDrop/useEntryDropTarget";
 import { useExpandedFolders } from "@/composables/useExpandedFolders";
 import { CATEGORY_FILTER, NAV_MODE, type NavMode } from "@/constants/entries";
+import type { SegmentedOption } from "@/types/segmented";
 import type { CategoryNode } from "@/utils/categories/categoryTree";
 
 import CategoryTreeNode from "./CategoryTreeNode.vue";
@@ -172,12 +169,11 @@ const emit = defineEmits<{
   "update:mode": [mode: NavMode];
 }>();
 
-const NAV_MODES = [
-  { mode: NAV_MODE.folders, icon: "mdi-folder-outline", label: "areas.viewFolders" },
-  { mode: NAV_MODE.areas, icon: "mdi-map-marker-outline", label: "areas.viewAreas" },
-] as const;
-
 const { t } = useI18n();
+const modeOptions = computed<SegmentedOption<NavMode>[]>(() => [
+  { value: NAV_MODE.folders, icon: "mdi-folder-outline", label: t("areas.viewFolders") },
+  { value: NAV_MODE.areas, icon: "mdi-map-marker-outline", label: t("areas.viewAreas") },
+]);
 const {
   isDropOver: isDropOverUncategorized,
   onDragOver,
@@ -211,39 +207,7 @@ function selectNode(path: string): void {
 }
 
 .category-tree__modes {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2px;
   margin: 12px 2px 0;
-  padding: 3px;
-  border-radius: 10px;
-  background: var(--sunken);
-}
-
-.category-tree__modes button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  height: 28px;
-  border: 0;
-  border-radius: 7px;
-  background: none;
-  color: var(--muted);
-  cursor: pointer;
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-}
-
-.category-tree__modes .mdi {
-  font-size: 15px;
-}
-
-.category-tree__modes .category-tree__mode--active {
-  background: var(--surface);
-  color: var(--fg);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 12%);
 }
 
 .category-tree__heading {

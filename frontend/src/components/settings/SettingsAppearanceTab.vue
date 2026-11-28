@@ -5,25 +5,12 @@
       :hint="t(brightnessHintKey)"
       :preference="PREFERENCES.colorMode"
     >
-      <div
-        class="appearance__modes"
-        role="radiogroup"
-        :aria-label="t('settings.appearance.brightness')"
-      >
-        <button
-          v-for="choice in COLOR_MODE_CHOICES"
-          :key="choice"
-          class="appearance__mode"
-          :class="{ 'appearance__mode--on': choice === themeStore.modeChoice }"
-          type="button"
-          role="radio"
-          :aria-checked="choice === themeStore.modeChoice"
-          :disabled="themeStore.isModeLocked"
-          @click="themeStore.selectModeChoice(choice)"
-        >
-          {{ t(`settings.appearance.modes.${choice}`) }}
-        </button>
-      </div>
+      <SegmentedControl
+        :model-value="themeStore.modeChoice"
+        :options="modeOptions"
+        :label="t('settings.appearance.brightness')"
+        @update:model-value="themeStore.selectModeChoice"
+      />
     </SettingsRow>
 
     <SettingsRow
@@ -130,6 +117,7 @@
 import { computed, onMounted, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
+import SegmentedControl from "@/components/common/SegmentedControl.vue";
 import { useThemeTexts } from "@/composables/texts/useThemeTexts";
 import { PREFERENCES } from "@/constants/preferences";
 import { GOOD_TO_KNOW_TOPIC } from "@/constants/settings";
@@ -138,7 +126,8 @@ import { COLOR_MODE, type ThemeTokens } from "@/core/themes/themeFormat";
 import { useOwnThemesStore } from "@/stores/ownThemesStore";
 import { useThemeEditorStore } from "@/stores/themeEditorStore";
 import { useThemeImportStore } from "@/stores/themeImportStore";
-import { COLOR_MODE_CHOICES, useThemeStore } from "@/stores/themeStore";
+import { COLOR_MODE_CHOICES, type ColorModeChoice, useThemeStore } from "@/stores/themeStore";
+import type { SegmentedOption } from "@/types/segmented";
 import {
   BUILT_IN_THEMES,
   STANDARD_THEME,
@@ -172,6 +161,14 @@ const fileInput = useTemplateRef<HTMLInputElement>("fileInput");
 
 // HA's theme may have changed since the last look
 onMounted(() => themeStore.refreshHaTheme());
+
+const modeOptions = computed<SegmentedOption<ColorModeChoice>[]>(() =>
+  COLOR_MODE_CHOICES.map((choice) => ({
+    value: choice,
+    label: t(`settings.appearance.modes.${choice}`),
+    isDisabled: themeStore.isModeLocked,
+  })),
+);
 
 const brightnessHintKey = computed(() => {
   if (themeStore.theme.followsHa) return "settings.appearance.followsHa";
@@ -226,38 +223,7 @@ async function checkChosenFile(event: Event): Promise<void> {
 }
 </script>
 
-<style scoped>
-.appearance__modes {
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 9px;
-  background: var(--sunken);
-}
-
-.appearance__mode {
-  padding: 5px 11px;
-  border: 0;
-  border-radius: 7px;
-  background: none;
-  color: var(--muted);
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.appearance__mode--on {
-  background: var(--surface);
-  color: var(--fg);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
-}
-
-.appearance__mode:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-
-.appearance__themes {
+<style scoped>.appearance__themes {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: 10px;

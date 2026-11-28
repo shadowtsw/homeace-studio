@@ -31,14 +31,16 @@
 
         <li class="mcp__step" :class="{ 'mcp__step--off': !mcp.isEnabled || !url }">
           <b>{{ t("ai.stepClient") }}</b>
-          <div class="mcp__tabs" role="tablist">
+          <!-- Tabs (they switch the snippet below) in the look every toggle shares -->
+          <div class="segmented mcp__tabs" role="tablist">
             <button
               v-for="client in CLIENTS"
               :key="client"
               type="button"
               role="tab"
+              class="segmented__item"
               :aria-selected="selectedClient === client"
-              :class="{ 'mcp__tab--on': selectedClient === client }"
+              :class="{ 'is-on': selectedClient === client }"
               @click="selectedClient = client"
             >
               {{ t(`ai.clients.${client}`) }}
@@ -234,32 +236,6 @@ const connectionText = computed(() => {
   font-size: 13px;
 }
 
-.mcp__tabs {
-  display: flex;
-  justify-self: start;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 9px;
-  background: var(--sunken);
-}
-
-.mcp__tabs button {
-  padding: 5px 10px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--muted);
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.mcp__tabs .mcp__tab--on {
-  background: var(--surface);
-  color: var(--fg);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
-}
-
 .mcp__code {
   margin: 0;
   padding: 10px 12px;
@@ -293,5 +269,9 @@ const connectionText = computed(() => {
 .mcp__ghost {
   border-color: transparent;
   background: transparent;
+}
+
+.mcp__tabs {
+  justify-self: start;
 }
 </style>

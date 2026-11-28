@@ -1,15 +1,23 @@
 <template>
   <div class="suggestions__tools">
-    <button
-      v-for="filter in FILTERS"
-      :key="filter.key"
-      class="suggestions__filter"
-      type="button"
-      :aria-pressed="sorting.filters[filter.key]"
-      @click="sorting.filters[filter.key] = !sorting.filters[filter.key]"
+    <!-- Each filter switches on its own: several can be on, in the look every toggle shares -->
+    <div
+      class="segmented"
+      role="group"
+      :aria-label="t('entitySorting.suggestions.filterLabel')"
     >
-      {{ t(filter.label) }}
-    </button>
+      <button
+        v-for="filter in FILTERS"
+        :key="filter.key"
+        class="segmented__item"
+        :class="{ 'is-on': sorting.filters[filter.key] }"
+        type="button"
+        :aria-pressed="sorting.filters[filter.key]"
+        @click="sorting.filters[filter.key] = !sorting.filters[filter.key]"
+      >
+        {{ t(filter.label) }}
+      </button>
+    </div>
     <input
       v-model="sorting.query"
       class="field-input suggestions__search"
@@ -196,26 +204,6 @@ onKeyStroke("Escape", () => {
   align-items: center;
   gap: 8px;
   margin-bottom: 12px;
-}
-
-.suggestions__filter {
-  display: inline-flex;
-  align-items: center;
-  height: 30px;
-  padding: 0 11px;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--muted);
-  cursor: pointer;
-  font-size: 12.5px;
-  font-weight: 600;
-}
-
-.suggestions__filter[aria-pressed="true"] {
-  border-color: var(--fg);
-  background: var(--fg);
-  color: var(--surface);
 }
 
 .suggestions__search {
