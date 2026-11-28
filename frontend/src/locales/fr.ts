@@ -78,7 +78,7 @@ const fr: MessageSchema = {
       whereStored: {
         title: "Ce qui est enregistré où",
         text: "Ce que vous réglez volontairement vous suit sur tous vos appareils : langue, thème et thèmes personnels, détails techniques, enregistrement automatique des scènes, exécutions conservées.",
-        more: "La luminosité reste sur cet appareil, car elle dépend de l'appareil, tout comme ce que HomeAce retient de lui-même : largeur des colonnes, détails repliés, dossiers ou pièces, filtres choisis. Si vous ouvrez HomeAce sans passer par Home Assistant, tout s'applique uniquement sur cet appareil.",
+        more: "La luminosité reste sur cet appareil, car elle dépend de l'appareil, tout comme ce que HomeAce retient de lui-même : largeur des colonnes, détails repliés, dossiers ou pièces, filtres choisis. Si vous ouvrez HomeAce sans passer par Home Assistant, tout s'applique uniquement sur cet appareil. Les réglages des piles valent pour toute la maison : seuil, règles, types de pile et « Ne plus surveiller ». Ils sont conservés par HomeAce et inclus dans les sauvegardes de Home Assistant.",
       },
       filters: {
         title: "Combiner les filtres",
