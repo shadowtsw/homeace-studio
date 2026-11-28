@@ -52,7 +52,13 @@ export type NotifyChoice = { target: NotifyTarget; label: string };
 
 export type NotifyStatus = {
   /** The automation HomeAce made and still finds in HA; null when there is none. */
-  automation: { entityId: string; name: string; isOn: boolean } | null;
+  automation: {
+    entityId: string;
+    name: string;
+    isOn: boolean;
+    /** What it was made with; the view counts the devices a run by hand would report. */
+    options: NotifyOptions;
+  } | null;
   /** It was there and is gone now (deleted in HA): the view says so once. */
   wasDeleted: boolean;
   choices: NotifyChoice[];

@@ -1366,6 +1366,11 @@ const en: MessageSchema = {
       levelSilent: "no longer reporting",
       create: "Create automation",
       cancel: "Cancel",
+      runTitle: "Run the notification now?",
+      runText:
+        "“{name}” checks every device now and reports each one that is due: 1 message. The quiet time does not apply. | “{name}” checks every device now and reports each one that is due: {count} messages, one per device. The quiet time does not apply.",
+      runNone: "“{name}” checks every device now. None is due right now, so no message is sent.",
+      runConfirm: "Report now",
     },
   },
   checkup: {

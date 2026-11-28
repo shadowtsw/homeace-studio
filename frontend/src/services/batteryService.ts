@@ -146,7 +146,13 @@ export type NotifyOptions = {
 export type NotifyChoice = { target: NotifyTarget; label: string };
 
 export type NotifyStatus = {
-  automation: { entityId: string; name: string; isOn: boolean } | null;
+  automation: {
+    entityId: string;
+    name: string;
+    isOn: boolean;
+    /** What it was made with; "Ausführen" counts the devices it would report. */
+    options: NotifyOptions;
+  } | null;
   /** It was deleted in HA since the last look: said once. */
   wasDeleted: boolean;
   choices: NotifyChoice[];

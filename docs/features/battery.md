@@ -79,6 +79,10 @@ brings new or gone battery devices into it.
   then waits for the quiet time, then sends one message per device. "Once a day" checks at the end of
   the quiet time (else 09:00), "every check" every 1, 3, 6 or 12 hours; both then loop over the
   devices that are due. Only watched devices are covered.
+- **Run by hand** ("Ausführen" in HomeAce, "Aktionen ausführen" in HA): HA passes no trigger, so the
+  run reports every device due right now, like the daily check, without the quiet time. The
+  automation's description says so; HomeAce asks first and names the number of messages (owner
+  28.11.: test6 aborted with "for_each must be a list"; checked in a throwaway HA 2026.12.0b2).
 - **Quiet time:** "once" waits until it ends (`wait_for_trigger`, lost when HA restarts at night); the
   checks simply skip it.
 - **Safe text:** only the four placeholders become template variables; every other brace is removed
@@ -87,8 +91,9 @@ brings new or gone battery devices into it.
   options are checked on the request and on every read (`normalizeNotifyOptions`).
 - **Keeping up:** on every live change (and after the battery settings or a "Nicht überwachen"
   change) `refresh()` rewrites only HomeAce's own triggers and the variable `battery_devices`;
-  everything else the user changed in HA stays. The variable `homeace_format: 2` marks the layout; an
-  automation without it (test builds before 28.11.) is left as it is, delete and set it up again. When the automation is gone, HomeAce forgets it and the view says once "Die Benachrichtigung
+  everything else the user changed in HA stays. The variable `homeace_format: 3` marks the layout. Layout 2
+  (0.15.0-test6) is rebuilt once from its options (name and id kept); an automation without a
+  marker (earlier test builds) is left as it is, delete and set it up again. When the automation is gone, HomeAce forgets it and the view says once "Die Benachrichtigung
   gibt es nicht mehr"; "Benachrichtigen" is offered again.
 - **Bar:** without an automation the button "Benachrichtigen"; with one a switch (on/off through the
   normal entry action) and "Benachrichtigung an/aus", which opens the automation with "‹ Batterien".

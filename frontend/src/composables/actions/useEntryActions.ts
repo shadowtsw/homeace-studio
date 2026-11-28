@@ -1,7 +1,8 @@
 import { ref, type Ref, nextTick } from "vue";
 import { useI18n } from "vue-i18n";
 
-import type { EntryAction } from "@/constants/entries";
+import { ENTRY_ACTION, type EntryAction } from "@/constants/entries";
+import { useBatteryStore } from "@/stores/batteryStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useFoldersStore } from "@/stores/foldersStore";
 import { duplicateEntry } from "@/services/entriesService";
@@ -10,6 +11,7 @@ import { useMessagesStore } from "@/stores/messagesStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Entry, EntryChanges } from "@/types/entry";
+import { notifyHits } from "@/utils/battery/batteryNotify";
 import { goesToTrash } from "@/utils/entries/entryActions";
 
 type EntryActions = {
@@ -24,6 +26,13 @@ type EntryActions = {
   /** Copies an automation or script, opens the copy and lets the user name it right away. */
   duplicate: (options: { entry: Entry; place?: "list" | "title" }) => Promise<void>;
   act: (options: { entry: Entry; action: EntryAction }) => Promise<void>;
+  /**
+   * "Ausführen" on HomeAce's battery notification waits here: run by hand it reports every device
+   * due right now, so it asks first and says how many messages (owner 28.11.). Null when closed.
+   */
+  checkingBatteries: Ref<{ entry: Entry; count: number } | null>;
+  cancelBatteryCheck: () => void;
+  confirmBatteryCheck: () => Promise<void>;
   toggleFavorite: (entry: Entry) => Promise<void>;
   saveNote: (options: { entry: Entry; note: string }) => Promise<void>;
   askDelete: (entry: Entry) => void;
@@ -57,7 +66,16 @@ export function useEntryActions(): EntryActions {
   const deletingEntry = ref<Entry | null>(null);
   const disablingEntry = ref<Entry | null>(null);
   const renamingId = ref<{ entry: Entry; preset: string | null } | null>(null);
+  const checkingBatteries = ref<{ entry: Entry; count: number } | null>(null);
   const studio = useStudioStore();
+  const battery = useBatteryStore();
+
+  async function runNow({ entry, action }: { entry: Entry; action: EntryAction }): Promise<void> {
+    await run({
+      action: () => entriesStore.runAction({ entityId: entry.entityId, action }),
+      successText: t(`toast.action.${action}`, { name: entry.name }),
+    });
+  }
 
   /** The entry gets its new ID; the open entry and every list follow it. */
   async function confirmRenameId({
@@ -207,10 +225,25 @@ export function useEntryActions(): EntryActions {
       if (entry) void rename({ entry, name });
     },
     act: async ({ entry, action }) => {
-      await run({
-        action: () => entriesStore.runAction({ entityId: entry.entityId, action }),
-        successText: t(`toast.action.${action}`, { name: entry.name }),
-      });
+      const notify = battery.notify?.automation;
+      if (action === ENTRY_ACTION.run && notify && notify.entityId === entry.entityId) {
+        checkingBatteries.value = {
+          entry,
+          count: notifyHits(battery.devices, notify.options).length,
+        };
+        return;
+      }
+      await runNow({ entry, action });
+    },
+    checkingBatteries,
+    cancelBatteryCheck: () => {
+      checkingBatteries.value = null;
+    },
+    confirmBatteryCheck: async () => {
+      const check = checkingBatteries.value;
+      if (!check) return;
+      checkingBatteries.value = null;
+      await runNow({ entry: check.entry, action: ENTRY_ACTION.run });
     },
     toggleFavorite: async (entry) => {
       await run({

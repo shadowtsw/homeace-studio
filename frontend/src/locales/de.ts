@@ -1382,6 +1382,12 @@ export default {
       levelSilent: "meldet sich nicht mehr",
       create: "Automation anlegen",
       cancel: "Abbrechen",
+      runTitle: "Benachrichtigung jetzt ausführen?",
+      runText:
+        "„{name}“ prüft jetzt alle Geräte und meldet jedes, das gerade fällig ist: 1 Nachricht. Die Ruhezeit gilt dabei nicht. | „{name}“ prüft jetzt alle Geräte und meldet jedes, das gerade fällig ist: {count} Nachrichten, eine pro Gerät. Die Ruhezeit gilt dabei nicht.",
+      runNone:
+        "„{name}“ prüft jetzt alle Geräte. Gerade ist keines fällig, es kommt keine Nachricht.",
+      runConfirm: "Jetzt melden",
     },
   },
   checkup: {

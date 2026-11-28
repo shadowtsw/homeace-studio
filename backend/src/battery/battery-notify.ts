@@ -17,7 +17,7 @@ const WORDS: Record<
     silent: "meldet sich nicht mehr",
     percent: " %",
     description:
-      "Angelegt von HomeAce Studio (Batterien). Neue Batteriegeräte trägt HomeAce hier von selbst nach.",
+      "Angelegt von HomeAce Studio (Batterien). Neue Batteriegeräte trägt HomeAce hier von selbst nach. Von Hand gestartet, meldet sie sofort jedes Gerät, das gerade fällig ist.",
   },
   en: {
     title: "Battery",
@@ -25,7 +25,7 @@ const WORDS: Record<
     silent: "no longer reporting",
     percent: "%",
     description:
-      "Created by HomeAce Studio (batteries). HomeAce adds new battery devices here by itself.",
+      "Created by HomeAce Studio (batteries). HomeAce adds new battery devices here by itself. Run by hand, it reports every device that is due right now.",
   },
   fr: {
     title: "Pile",
@@ -33,7 +33,7 @@ const WORDS: Record<
     silent: "ne se manifeste plus",
     percent: " %",
     description:
-      "Créée par HomeAce Studio (piles). HomeAce y ajoute lui-même les nouveaux appareils à pile.",
+      "Créée par HomeAce Studio (piles). HomeAce y ajoute lui-même les nouveaux appareils à pile. Lancée à la main, elle signale aussitôt chaque appareil concerné.",
   },
   es: {
     title: "Batería",
@@ -41,7 +41,7 @@ const WORDS: Record<
     silent: "ya no da señales",
     percent: "%",
     description:
-      "Creada por HomeAce Studio (baterías). HomeAce añade aquí por sí mismo los nuevos dispositivos con batería.",
+      "Creada por HomeAce Studio (baterías). HomeAce añade aquí por sí mismo los nuevos dispositivos con batería. Iniciada a mano, avisa al momento de cada dispositivo pendiente.",
   },
   ru: {
     title: "Батарея",
@@ -49,7 +49,7 @@ const WORDS: Record<
     silent: "больше не отвечает",
     percent: "%",
     description:
-      "Создано HomeAce Studio (батареи). Новые устройства с батареей HomeAce добавляет сюда сам.",
+      "Создано HomeAce Studio (батареи). Новые устройства с батареей HomeAce добавляет сюда сам. При ручном запуске сразу сообщает о каждом устройстве, требующем внимания.",
   },
 };
 
@@ -158,14 +158,13 @@ const NEWLY_SILENT =
   "{% set ns.out = ns.out + [e] %}{% endif %}{% endif %}" +
   "{% endfor %}{{ ns.out }}";
 
-/** Which devices a run reports: the one that crossed the threshold, or the newly silent ones. */
-const DUE_NOW = `{% if trigger.id == 'silent' %}${NEWLY_SILENT}{% else %}{{ [trigger.entity_id] }}{% endif %}`;
-
 /**
  * Marks the layout of the automation. HomeAce only brings devices into an automation of this
- * layout; an older one (test builds before 28.11.) stays as it is.
+ * layout; layout 2 (0.15.0-test6) is rebuilt once, older ones stay as they are.
  */
-export const NOTIFY_FORMAT = 2;
+export const NOTIFY_FORMAT = 3;
+/** The layout before the run by hand reported anything (0.15.0-test6): rebuilt from its options. */
+const REBUILT_FORMAT = 2;
 
 /** Weak, low or (when wanted) silent devices right now: for "einmal am Tag" and "bei jeder Prüfung". */
 const DUE_DEVICES =
@@ -177,6 +176,19 @@ const DUE_DEVICES =
   "{% set weak = is_state(e, 'on') if d.binary else (states(e) | float(101)) < battery_percent %}" +
   "{% if weak or (silent_wanted and silent) %}{% set ns.out = ns.out + [e] %}{% endif %}" +
   "{% endfor %}{{ ns.out }}";
+
+/**
+ * Which devices a run reports: the newly silent ones (hourly check), the one that crossed the
+ * threshold, or, run by hand ("Ausführen": HA gives no trigger then), every device due right now,
+ * like the daily check (owner 28.11., variant A; test6 aborted with "for_each must be a list").
+ */
+const DUE_NOW =
+  `{% if trigger.id == 'silent' %}${NEWLY_SILENT}` +
+  `{% elif trigger.entity_id is defined %}{{ [trigger.entity_id] }}` +
+  `{% else %}${DUE_DEVICES}{% endif %}`;
+
+/** True for a run by hand: HA's manual run passes a trigger without id. */
+const RUN_BY_TRIGGER = { condition: "template", value_template: "{{ trigger.id is defined }}" };
 
 const LEVEL =
   "{% set d = battery_devices[battery_entity] %}" +
@@ -322,11 +334,12 @@ export function buildNotifyAutomation({
     ? [
         // Decided before any waiting: the device that crossed the threshold, or the newly silent
         { variables: { battery_due: DUE_NOW } },
-        // Quiet time: wait until it is over, then report (a restart of HA at night loses it)
+        // Quiet time: wait until it is over, then report (a restart of HA at night loses it); a
+        // run by hand reports at once
         ...(quietCondition && quiet
           ? [
               {
-                if: [quietCondition],
+                if: [quietCondition, RUN_BY_TRIGGER],
                 then: [
                   {
                     wait_for_trigger: [{ trigger: "time", at: `${quiet.to}:00` }],
@@ -373,15 +386,24 @@ export function refreshNotifyAutomation({
   config,
   options,
   devices,
+  phones,
 }: {
   config: Record<string, unknown>;
   options: NotifyOptions;
   devices: BatteryDevice[];
+  /** For "alle Handys" when an older layout is rebuilt. */
+  phones: string[];
 }): Record<string, unknown> | null {
   const variables =
     typeof config.variables === "object" && config.variables !== null
       ? (config.variables as Record<string, unknown>)
       : {};
+  // Layout 2 (test6) cannot run by hand: rebuilt once from its options, its name and id kept
+  if (variables.homeace_format === REBUILT_FORMAT) {
+    const name = typeof config.alias === "string" ? config.alias : "";
+    const rebuilt = buildNotifyAutomation({ name, options, devices, phones });
+    return config.id === undefined ? rebuilt : { ...rebuilt, id: config.id };
+  }
   if (variables.homeace_format !== NOTIFY_FORMAT) return null;
 
   const current = Array.isArray(config.triggers)

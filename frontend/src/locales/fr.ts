@@ -1399,6 +1399,12 @@ const fr: MessageSchema = {
       levelSilent: "ne se manifeste plus",
       create: "Créer l'automatisation",
       cancel: "Annuler",
+      runTitle: "Exécuter la notification maintenant ?",
+      runText:
+        "« {name} » vérifie maintenant tous les appareils et signale chacun de ceux qui sont concernés : 1 message. Les heures de silence ne s'appliquent pas. | « {name} » vérifie maintenant tous les appareils et signale chacun de ceux qui sont concernés : {count} messages, un par appareil. Les heures de silence ne s'appliquent pas.",
+      runNone:
+        "« {name} » vérifie maintenant tous les appareils. Aucun n'est concerné pour le moment, aucun message n'est envoyé.",
+      runConfirm: "Signaler maintenant",
     },
   },
   checkup: {

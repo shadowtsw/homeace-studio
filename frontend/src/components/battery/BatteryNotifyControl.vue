@@ -83,10 +83,19 @@ const isOn = computed(() =>
 const automationName = computed(() => entry.value?.name ?? automation.value?.name ?? "");
 
 async function refresh(): Promise<void> {
-  if (await battery.loadNotify()) {
-    toasts.show({ text: t("battery.notify.deleted") });
-  }
+  await battery.loadNotify();
 }
+
+// Said once, wherever the status was loaded
+watch(
+  () => battery.isDeletedNoticePending,
+  (isPending) => {
+    if (!isPending) return;
+    battery.isDeletedNoticePending = false;
+    toasts.show({ text: t("battery.notify.deleted") });
+  },
+  { immediate: true },
+);
 
 async function toggle(on: boolean): Promise<void> {
   const target = automation.value;

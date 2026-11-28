@@ -25,6 +25,16 @@
       </div>
     </template>
   </ConfirmDialog>
+  <!-- "Ausführen" on the battery notification: run by hand it reports every device due now -->
+  <ConfirmDialog
+    v-if="entryActions.checkingBatteries.value"
+    :title="t('battery.notify.runTitle')"
+    :text="batteryCheckText"
+    :confirm-label="t('battery.notify.runConfirm')"
+    :is-busy="entryActions.isBusy.value"
+    @cancel="entryActions.cancelBatteryCheck"
+    @confirm="entryActions.confirmBatteryCheck"
+  />
   <ConfirmDialog
     v-if="entryActions.disablingEntry.value"
     :title="t('visibility.disableTitle', { name: entryActions.disablingEntry.value.name })"
@@ -118,6 +128,14 @@ const deleteUsers = computed(() => {
   const entityId = props.entryActions.deletingEntry.value?.entityId;
   const current = dependencies.current;
   return entityId && current?.entityId === entityId ? current.usedBy : [];
+});
+
+/** How many messages a run by hand of the battery notification sends right now. */
+const batteryCheckText = computed(() => {
+  const check = props.entryActions.checkingBatteries.value;
+  if (!check) return "";
+  if (check.count === 0) return t("battery.notify.runNone", { name: check.entry.name });
+  return t("battery.notify.runText", { name: check.entry.name, count: check.count }, check.count);
 });
 
 /** "Trotzdem löschen" when others use it; "Löschen" for what goes to the trash, else for good. */

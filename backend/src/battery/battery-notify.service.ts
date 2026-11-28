@@ -141,6 +141,7 @@ export class BatteryNotifyService implements OnModuleInit, OnModuleDestroy {
         entityId: record.entityId,
         name: entry?.name ?? (typeof stored.alias === "string" ? stored.alias : record.entityId),
         isOn: entry ? entry.state === "on" : true,
+        options: record.options,
       },
       wasDeleted: false,
       choices,
@@ -203,8 +204,16 @@ export class BatteryNotifyService implements OnModuleInit, OnModuleDestroy {
         return;
       }
 
-      const { devices } = await this.battery.overview();
-      const next = refreshNotifyAutomation({ config: stored, options: record.options, devices });
+      const [{ devices }, { phones }] = await Promise.all([
+        this.battery.overview(),
+        this.choices(),
+      ]);
+      const next = refreshNotifyAutomation({
+        config: stored,
+        options: record.options,
+        devices,
+        phones,
+      });
       if (next) {
         await this.editor.saveConfig({ kind: "automation", key: record.key, config: next });
         this.logger.log(`Battery notification ${record.entityId}: devices brought up to date`);

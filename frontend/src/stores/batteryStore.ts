@@ -44,6 +44,8 @@ export const useBatteryStore = defineStore("battery", () => {
   const editingType = ref<string | null>(null);
   /** "Bei schwacher Batterie benachrichtigen": the automation, if made, and where messages can go. */
   const notify = ref<NotifyStatus | null>(null);
+  /** The automation was deleted in HA: waits until the battery bar has said so once. */
+  const isDeletedNoticePending = ref(false);
   /** The devices left out ("N nicht überwacht · zeigen") are unfolded at the end of the list. */
   const isUnwatchedShown = ref(false);
 
@@ -93,17 +95,16 @@ export const useBatteryStore = defineStore("battery", () => {
   }
 
   /**
-   * Reads the notification's state. Returns true once after the automation was deleted in HA, so
-   * the view can say so a single time. Errors are only logged: the button then waits.
+   * Reads the notification's state. A deletion in HA leaves a notice for the battery bar to say
+   * once. Errors are only logged: the button then waits.
    */
-  async function loadNotify(): Promise<boolean> {
+  async function loadNotify(): Promise<void> {
     try {
       const status = await fetchNotifyStatus();
       notify.value = status;
-      return status.wasDeleted;
+      if (status.wasDeleted) isDeletedNoticePending.value = true;
     } catch (error) {
       console.error("Loading the battery notification failed", error);
-      return false;
     }
   }
 
@@ -134,6 +135,7 @@ export const useBatteryStore = defineStore("battery", () => {
     openUses,
     editingType,
     notify,
+    isDeletedNoticePending,
     isUnwatchedShown,
     load,
     loadNotify,

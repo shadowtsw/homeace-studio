@@ -1390,6 +1390,12 @@ const es: MessageSchema = {
       levelSilent: "ya no da señales",
       create: "Crear automatización",
       cancel: "Cancelar",
+      runTitle: "¿Ejecutar el aviso ahora?",
+      runText:
+        "“{name}” comprueba ahora todos los dispositivos y avisa de cada uno que esté pendiente: 1 mensaje. Las horas de silencio no se aplican. | “{name}” comprueba ahora todos los dispositivos y avisa de cada uno que esté pendiente: {count} mensajes, uno por dispositivo. Las horas de silencio no se aplican.",
+      runNone:
+        "“{name}” comprueba ahora todos los dispositivos. Ahora mismo ninguno está pendiente, no se envía ningún mensaje.",
+      runConfirm: "Avisar ahora",
     },
   },
   checkup: {

@@ -56,5 +56,7 @@ export function useStudioLoading(): void {
     void lookups.loadEntities();
     void ai.loadPlans();
     void battery.load();
+    // "Ausführen" on the battery notification asks first; it needs to know which automation that is
+    void battery.loadNotify();
   });
 }

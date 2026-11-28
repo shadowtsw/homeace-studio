@@ -138,7 +138,10 @@ describe("buildNotifyAutomation", () => {
     expect(due).toContain("age < d.silent_hours * 3600 + 3600");
     expect(due).toContain("{{ [trigger.entity_id] }}");
     expect(actions.at(-1)).toMatchObject({ repeat: { for_each: "{{ battery_due }}" } });
-    expect(variables.homeace_format).toBe(2);
+    expect(variables.homeace_format).toBe(3);
+    // Run by hand (no trigger): every device due right now, like the daily check
+    expect(due).toContain("{% elif trigger.entity_id is defined %}");
+    expect(due).toContain("silent_wanted and silent");
   });
 
   it("leaves devices out that are not watched", () => {
@@ -175,7 +178,11 @@ describe("buildNotifyAutomation", () => {
   it("waits for the end of the quiet time before reporting", () => {
     const { actions } = build();
     expect(actions[1]).toMatchObject({
-      if: [{ condition: "time", after: "22:00:00", before: "07:00:00" }],
+      if: [
+        { condition: "time", after: "22:00:00", before: "07:00:00" },
+        // A run by hand reports at once
+        { condition: "template", value_template: "{{ trigger.id is defined }}" },
+      ],
       then: [
         { wait_for_trigger: [{ trigger: "time", at: "07:00:00" }], continue_on_timeout: true },
       ],
@@ -232,6 +239,7 @@ describe("refreshNotifyAutomation", () => {
       config: edited,
       options: { ...OPTIONS, silent: false, again: false },
       devices: [device("a"), device("c")],
+      phones: [],
     });
 
     expect(next?.triggers).toEqual([
@@ -249,6 +257,7 @@ describe("refreshNotifyAutomation", () => {
         config: next ?? {},
         options: { ...OPTIONS, silent: false, again: false },
         devices: [device("a"), device("c")],
+        phones: [],
       }),
     ).toBeNull();
   });
@@ -260,8 +269,38 @@ describe("refreshNotifyAutomation", () => {
     >;
     const old = { ...config, variables: { battery_devices: {} } };
     expect(
-      refreshNotifyAutomation({ config: old, options: OPTIONS, devices: [device("a")] }),
+      refreshNotifyAutomation({
+        config: old,
+        options: OPTIONS,
+        devices: [device("a")],
+        phones: [],
+      }),
     ).toBeNull();
+  });
+});
+
+describe("an automation of layout 2 (0.15.0-test6)", () => {
+  it("is rebuilt once from its options, keeping its name and id", () => {
+    const built = build({}, [device("a")]) as unknown as Record<string, unknown>;
+    const old = {
+      ...built,
+      id: "1700000",
+      alias: "Meine Batterien",
+      variables: { ...(built.variables as object), homeace_format: 2 },
+      actions: [{ variables: { battery_due: "{{ [trigger.entity_id] }}" } }],
+    };
+    const next = refreshNotifyAutomation({
+      config: old,
+      options: OPTIONS,
+      devices: [device("a")],
+      phones: [],
+    });
+    expect(next).toMatchObject({
+      id: "1700000",
+      alias: "Meine Batterien",
+      variables: { homeace_format: 3 },
+    });
+    expect(JSON.stringify(next?.actions)).toContain("trigger.entity_id is defined");
   });
 });
 
