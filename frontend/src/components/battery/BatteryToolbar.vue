@@ -57,13 +57,18 @@ import {
 const { t } = useI18n();
 const battery = useBatteryStore();
 
+// The numbers of "unter X %" and "still" warn in colour, but only when there is something (owner
+// 28.11.: "still 0" in red looked like a problem)
 const quickOptions = computed<SegmentedOption<BatteryQuick>[]>(() =>
-  BATTERY_QUICK.map((option) => ({
-    value: option,
-    label: quickLabel(option),
-    count: countOf(option),
-    class: `battery-bar__q--${option}`,
-  })),
+  BATTERY_QUICK.map((option) => {
+    const count = countOf(option);
+    return {
+      value: option,
+      label: quickLabel(option),
+      count,
+      class: count > 0 ? `battery-bar__q--${option}` : undefined,
+    };
+  }),
 );
 
 function quickLabel(option: BatteryQuick): string {
