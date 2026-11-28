@@ -31,7 +31,20 @@
           {{ t(`battery.fields.${field}`) }}
         </option>
       </select>
+      <!-- "Name enthält": typed text, counted live, saved when the field is left or Enter -->
+      <input
+        v-if="rule.field === 'name'"
+        class="field-input battery-rule__text"
+        :value="rule.value"
+        :placeholder="t('battery.namePlaceholder')"
+        :aria-label="t('battery.valueLabel')"
+        :maxlength="MAX_RULE_TEXT"
+        autocomplete="off"
+        @input="setText(index, ($event.target as HTMLInputElement).value)"
+        @change="saveText(index)"
+      />
       <select
+        v-else
         class="field-input"
         :value="rule.value"
         :aria-label="t('battery.valueLabel')"
@@ -107,9 +120,10 @@ import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import { LOW_PERCENT_CHOICES, SILENT_HOURS } from "@/utils/battery/batteryView";
 
-const FIELDS: BatteryRuleField[] = ["label", "deviceType", "area"];
+const FIELDS: BatteryRuleField[] = ["label", "deviceType", "area", "name"];
 /** As in the backend. */
 const MAX_RULES = 20;
+const MAX_RULE_TEXT = 64;
 const DEFAULT_RULE_HOURS = 24;
 
 /**
@@ -156,9 +170,11 @@ function valuesFor(field: BatteryRuleField): { id: string; name: string }[] {
 
 function hitsOf(rule: BatteryRule): number {
   const labelName = valuesFor("label").find((label) => label.id === rule.value)?.name;
+  const text = rule.value.trim().toLowerCase();
   return battery.devices.filter((device) => {
     if (rule.field === "label") return labelName !== undefined && device.labels.includes(labelName);
     if (rule.field === "area") return device.areaId === rule.value;
+    if (rule.field === "name") return text !== "" && device.name.toLowerCase().includes(text);
     return device.deviceType === rule.value;
   }).length;
 }
@@ -194,7 +210,27 @@ function setRule(index: number, change: Partial<BatteryRule>): void {
 
 function setField(index: number, value: string): void {
   const field = FIELDS.find((candidate) => candidate === value) ?? "deviceType";
+  const rule = draft.value.rules[index];
+  // "Name enthält" waits for its text: an empty rule would be dropped by the backend
+  if (field === "name" && rule) {
+    draft.value.rules[index] = { ...rule, field, value: "" };
+    return;
+  }
   setRule(index, { field, value: valuesFor(field)[0]?.id ?? "" });
+}
+
+/** Typing: the hits follow at once, saving waits for the field to be left. */
+function setText(index: number, value: string): void {
+  const rule = draft.value.rules[index];
+  if (rule) draft.value.rules[index] = { ...rule, value };
+}
+
+function saveText(index: number): void {
+  const rule = draft.value.rules[index];
+  if (!rule) return;
+  const value = rule.value.trim();
+  if (!value) return;
+  setRule(index, { value });
 }
 
 /** A new rule on the first field that has something to choose. */
@@ -270,6 +306,11 @@ function removeRule(index: number): void {
   width: auto;
   height: 30px;
   font-size: 12.5px;
+}
+
+.battery-rule .battery-rule__text {
+  width: 150px;
+  min-width: 0;
 }
 
 .battery-rule__when {

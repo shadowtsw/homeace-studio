@@ -19,7 +19,8 @@ Without setup: HomeAce Studio finds every device with a battery sensor in HA. Th
   then says "Nicht erreichbar seit …" instead of "Noch kein Lebenszeichen".
 - **Silent** when the last report is older than the first matching rule's hours, else `restHours`
   ("Alle anderen", 3 days). Rules look at a label (id), a device type or an area (id), so renaming them
-  in HA keeps the rule. Durations: 12 h … 14 days (`SILENT_HOURS`).
+  in HA keeps the rule, or at a piece of text the device name contains, in any case ("Name enthält";
+  owner 28.11.: HomeAce cannot put labels on devices yet, a name pattern like "schalter" always works). Durations: 12 h … 14 days (`SILENT_HOURS`).
 - **Weak** below `lowPercent` (30 %) or when the binary sensor says low. The counts call a silent device
   silent, not weak (its value is probably old).
 - **Device type** from what HA knows: an actor domain first (climate → thermostat, lock, cover, valve,

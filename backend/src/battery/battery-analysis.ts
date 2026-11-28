@@ -138,7 +138,12 @@ function reportsLowOf(state: HaState): boolean | null {
   return state.state === "off" ? false : null;
 }
 
-type RuleSubject = { labelIds: Set<string>; deviceType: DeviceType; areaId: string | null };
+type RuleSubject = {
+  labelIds: Set<string>;
+  deviceType: DeviceType;
+  areaId: string | null;
+  name: string;
+};
 
 function matches(rule: BatteryRule, subject: RuleSubject): boolean {
   switch (rule.field) {
@@ -148,6 +153,8 @@ function matches(rule: BatteryRule, subject: RuleSubject): boolean {
       return subject.deviceType === rule.value;
     case BATTERY_RULE_FIELD.area:
       return subject.areaId === rule.value;
+    case BATTERY_RULE_FIELD.name:
+      return subject.name.toLowerCase().includes(rule.value.toLowerCase());
   }
 }
 
@@ -233,13 +240,13 @@ export function analyzeBatteries(input: BatteryInput): BatteryDevice[] {
 
     const areaId = context.areaIdOf(device);
     const deviceType = deviceTypeOf(entities);
+    const name = context.nameOf(device) ?? battery.attributes.friendly_name ?? deviceId;
     const labelIds = new Set([
       ...(device.labels ?? []),
       ...entities.registry.flatMap((entry) => entry.labels),
     ]);
-    const rule =
-      settings.rules.find((candidate) => matches(candidate, { labelIds, deviceType, areaId })) ??
-      null;
+    const subject = { labelIds, deviceType, areaId, name };
+    const rule = settings.rules.find((candidate) => matches(candidate, subject)) ?? null;
     const silentAfterHours = rule?.hours ?? settings.restHours;
     const lastReport = lastReportOf(entities.states);
     const unavailableSince = unavailableSinceOf(entities.states);
@@ -259,7 +266,7 @@ export function analyzeBatteries(input: BatteryInput): BatteryDevice[] {
 
     result.push({
       deviceId,
-      name: context.nameOf(device) ?? battery.attributes.friendly_name ?? deviceId,
+      name,
       areaId,
       areaName: areaId ? (areaName.get(areaId) ?? null) : null,
       categoryPath: folderId ? (folderName.get(folderId) ?? null) : null,

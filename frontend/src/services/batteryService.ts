@@ -2,7 +2,7 @@ import type { EntryKind } from "@/types/entry";
 
 import { apiFetch, apiSend } from "./api";
 
-export type BatteryRuleField = "label" | "deviceType" | "area";
+export type BatteryRuleField = "label" | "deviceType" | "area" | "name";
 export type BatteryRule = { field: BatteryRuleField; value: string; hours: number };
 
 export type BatterySettings = {

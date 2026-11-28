@@ -5,13 +5,16 @@ export const BATTERY_RULE_FIELD = {
   label: "label",
   deviceType: "deviceType",
   area: "area",
+  /** "Name enthält …" (owner 28.11.: devices can have no label yet, a name pattern always works). */
+  name: "name",
 } as const;
 
 export type BatteryRuleField = (typeof BATTERY_RULE_FIELD)[keyof typeof BATTERY_RULE_FIELD];
 
 /**
  * "Wenn Label / Gerätetyp / Bereich = X → still ab N Stunden". `value` is a label id, a device
- * type key or an area id, so renaming a label or area in HA keeps the rule.
+ * type key or an area id, so renaming a label or area in HA keeps the rule; for "name" a piece of
+ * text the device name contains (any case).
  */
 export type BatteryRule = { field: BatteryRuleField; value: string; hours: number };
 

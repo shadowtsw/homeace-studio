@@ -20,9 +20,13 @@ export function useBatteryTexts() {
     return t("battery.duration.days", { count: days }, days);
   }
 
-  /** The value of a rule as people know it: the label or area name, the device type in words. */
+  /**
+   * The value of a rule as people know it: the label or area name, the device type in words, the
+   * typed text of "Name enthält".
+   */
   function ruleValueText(rule: BatteryRule): string {
     const choices = battery.overview?.choices;
+    if (rule.field === "name") return rule.value;
     if (rule.field === "label") {
       return choices?.labels.find((label) => label.id === rule.value)?.name ?? rule.value;
     }

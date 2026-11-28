@@ -245,6 +245,27 @@ describe("analyzeBatteries", () => {
     expect(analyzeBatteries(own)[0]?.usedBy).toEqual([]);
   });
 
+  it("matches a rule on a piece of the device name, in any case", () => {
+    const rule = { field: "name" as const, value: "FLUR", hours: 12 };
+    const [motion] = analyzeBatteries(
+      (() => {
+        const home = motionHome();
+        return { ...home, settings: { ...home.settings, rules: [rule] } };
+      })(),
+    );
+    expect(motion).toMatchObject({ silentAfterHours: 12, silentRule: rule });
+
+    const other = { field: "name" as const, value: "Keller", hours: 12 };
+    expect(
+      analyzeBatteries(
+        (() => {
+          const home = motionHome();
+          return { ...home, settings: { ...home.settings, rules: [other] } };
+        })(),
+      )[0]?.silentRule,
+    ).toBeNull();
+  });
+
   it("says since when a device whose entities are all unavailable cannot be reached", () => {
     const home = motionHome({
       states: [
