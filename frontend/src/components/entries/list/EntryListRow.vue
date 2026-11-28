@@ -47,6 +47,12 @@
           >
           <span v-if="entry.isFavorite" class="mdi mdi-star entry-list-row__star" />
           <span
+            v-if="battery.careByUser.has(entry.entityId)"
+            class="mdi mdi-battery-alert-variant-outline entry-list-row__battery"
+            :title="t('battery.listIcon')"
+            :aria-label="t('battery.listIcon')"
+          />
+          <span
             v-if="hasUnsavedChanges"
             class="entry-list-row__unsaved"
             :title="t('flow.unsaved')"
@@ -118,6 +124,7 @@ import SwitchToggle from "@/components/common/SwitchToggle.vue";
 import { ENTRY_ACTION, ENTRY_KIND_ICON, type EntryAction } from "@/constants/entries";
 import type { Entry } from "@/types/entry";
 import { usePlainEntityDrag } from "@/composables/dragDrop/usePlainEntityDrag";
+import { useBatteryStore } from "@/stores/batteryStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { setDraggedEntity } from "@/utils/dragDrop";
 import { canToggle, isOn, supportsAction, toggleAction } from "@/utils/entries/entryActions";
@@ -163,6 +170,8 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+/** Entries that use a device with a weak or silent battery get a mark (owner, dummy Stand 1). */
+const battery = useBatteryStore();
 
 /** Copies automations, scripts and storage helpers; scenes and template/group helpers not yet. */
 const canDuplicate = computed(() => canDuplicateEntry(props.entry));
@@ -278,11 +287,26 @@ function startDrag(event: DragEvent): void {
   flex-direction: column;
 }
 
+/* Only the name shortens; the marks after it (favorite, battery, unsaved) always stay visible. */
 .entry-list-row__name {
-  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
   font-weight: 600;
   white-space: nowrap;
+}
+
+.entry-list-row__name-text {
+  overflow: hidden;
+  min-width: 0;
   text-overflow: ellipsis;
+}
+
+.entry-list-row__battery {
+  flex: none;
+  color: var(--warn);
+  font-size: 15px;
 }
 
 .entry-list-row__unsaved {

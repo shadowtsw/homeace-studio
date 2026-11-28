@@ -9,7 +9,7 @@ export const MAX_LOW_PERCENT = 80;
 export const DEFAULT_REST_HOURS = 72;
 
 /** The durations a rule can choose: 12 h … 14 days. Nothing else is stored. */
-export const SILENT_HOURS = [12, 24, 48, 72, 120, 168, 336] as const;
+export const SILENT_HOURS = [12, 24, 48, 72, 120, 192, 336] as const;
 
 export const MAX_RULES = 20;
 export const MAX_RULE_VALUE_LENGTH = 64;

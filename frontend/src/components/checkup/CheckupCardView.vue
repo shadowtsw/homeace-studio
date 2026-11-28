@@ -13,11 +13,13 @@
         <div class="checkup-card__kicker">{{ t("checkup.title") }}</div>
         <h1>{{ title }}</h1>
         <p>{{ hint }}</p>
+        <BatteryToolbar v-if="card === CHECKUP_BATTERY" />
       </div>
     </header>
 
     <div class="checkup-card__body">
-      <CheckupTrash v-if="card === CHECKUP_TRASH" @select="(id) => emit('select', id)" />
+      <BatteryList v-if="card === CHECKUP_BATTERY" @open="(id) => emit('select', id)" />
+      <CheckupTrash v-else-if="card === CHECKUP_TRASH" @select="(id) => emit('select', id)" />
 
       <template v-else>
         <div v-for="finding in findings" :key="finding.key" class="checkup-card__row">
@@ -72,7 +74,9 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { CHECKUP_TRASH, type CheckupCard } from "@/constants/checkup";
+import BatteryList from "@/components/battery/BatteryList.vue";
+import BatteryToolbar from "@/components/battery/BatteryToolbar.vue";
+import { CHECKUP_BATTERY, CHECKUP_TRASH, type CheckupCard } from "@/constants/checkup";
 import { ENTRY_KIND_ICON } from "@/constants/entries";
 import type { CheckupFinding } from "@/services/checkupService";
 import { useCheckupStore } from "@/stores/checkupStore";
@@ -101,9 +105,10 @@ const messages = useMessagesStore();
 const toasts = useToastStore();
 
 const title = computed(() => t(cardTitleKey(props.card)));
-const hint = computed(() =>
-  props.card === CHECKUP_TRASH ? t("versions.trash.hint") : t(`checkup.hints.${props.card}`),
-);
+const hint = computed(() => {
+  if (props.card === CHECKUP_BATTERY) return t("battery.hint");
+  return props.card === CHECKUP_TRASH ? t("versions.trash.hint") : t(`checkup.hints.${props.card}`);
+});
 const findings = computed(() => checkup.findings.filter((finding) => finding.kind === props.card));
 
 function reason(finding: CheckupFinding): string {
@@ -295,5 +300,9 @@ async function restore(): Promise<void> {
     padding-left: max(16px, env(safe-area-inset-left, 0px));
     padding-right: max(16px, env(safe-area-inset-right, 0px));
   }
+}
+.checkup-card__head > div {
+  flex: 1;
+  min-width: 0;
 }
 </style>

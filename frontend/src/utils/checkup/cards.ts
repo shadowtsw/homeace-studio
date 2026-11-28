@@ -1,7 +1,8 @@
-import { CHECKUP_TRASH, type CheckupCard } from "@/constants/checkup";
+import { CHECKUP_BATTERY, CHECKUP_TRASH, type CheckupCard } from "@/constants/checkup";
 
 /** The text key of a card's title: the kind of finding, or "Kürzlich gelöscht". */
 export function cardTitleKey(card: CheckupCard): string {
+  if (card === CHECKUP_BATTERY) return "battery.title";
   return card === CHECKUP_TRASH ? "versions.trash.title" : `checkup.kinds.${card}`;
 }
 

@@ -1,4 +1,5 @@
 <template>
+  <BatteryHint :entity-id="entry.entityId" />
   <RunOverlayBar
     v-if="shownRun"
     :run="shownRun"
@@ -23,6 +24,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
+import BatteryHint from "@/components/battery/BatteryHint.vue";
 import FlowView from "@/components/flow/FlowView.vue";
 import RunOverlayBar from "@/components/history/RunOverlayBar.vue";
 import { useEditorStore } from "@/stores/editorStore";

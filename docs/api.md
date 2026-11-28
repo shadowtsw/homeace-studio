@@ -594,7 +594,7 @@ Every device with a battery sensor, read from HA's data (model in
   `batteryNotes`.
 - `PUT /api/battery/settings` `{ lowPercent (5–80), restHours, rules: [{ field, value, hours }] }` →
   the settings (`BATTERY_SETTINGS_SAVED`). `field`: `label` · `deviceType` · `area`; `hours` and
-  `restHours` one of 12, 24, 48, 72, 120, 168, 336; at most 20 rules. Anything else `400`.
+  `restHours` one of 12, 24, 48, 72, 120, 192, 336; at most 20 rules. Anything else `400`.
 - `PUT /api/battery/devices/:deviceId/type` `{ type }` keeps an own battery type (plain text, at most
   40 characters); empty removes it (`BATTERY_TYPE_SAVED`). `404 BATTERY_DEVICE_NOT_FOUND` for an id
   that is no device with a battery.

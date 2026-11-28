@@ -5,7 +5,7 @@
     :total-count="data.scopedEntries.value.length"
     :uncategorized-count="data.uncategorizedCount.value"
     :favorite-count="data.favoriteCount.value"
-    :checkup-count="checkup.hasLoaded ? checkup.findings.length : null"
+    :checkup-count="checkup.hasLoaded ? checkup.findings.length + battery.needsCareCount : null"
     :colors="foldersStore.colors"
     :mode="layout.navMode"
     :renaming-path="actions.inlineRenamingPath.value"
@@ -61,6 +61,7 @@ import type { useEntityBulkMove } from "@/composables/actions/useEntityBulkMove"
 import type { useStudioData } from "@/composables/studio/useStudioData";
 import { CATEGORY_FILTER, NAV_MODE, type NavMode } from "@/constants/entries";
 import { useAreasStore } from "@/stores/areasStore";
+import { useBatteryStore } from "@/stores/batteryStore";
 import { useCheckupStore } from "@/stores/checkupStore";
 import { useCleanupStore } from "@/stores/cleanupStore";
 import { useEntriesStore } from "@/stores/entriesStore";
@@ -95,6 +96,7 @@ const emit = defineEmits<{
 const studio = useStudioStore();
 const layout = useLayoutStore();
 const checkup = useCheckupStore();
+const battery = useBatteryStore();
 const cleanup = useCleanupStore();
 const foldersStore = useFoldersStore();
 const entriesStore = useEntriesStore();

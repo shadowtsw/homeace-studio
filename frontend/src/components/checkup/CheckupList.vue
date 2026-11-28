@@ -48,7 +48,7 @@
               {{ titleOf(card) }}
               <span v-if="isNew(card)" class="checkup-list__new">{{ t("checkup.new") }}</span>
             </span>
-            <small>{{ t(`checkup.cards.${card}`) }}</small>
+            <small>{{ subOf(card) }}</small>
           </span>
           <span class="checkup-list__count">{{ checkup.countOf(card) }}</span>
         </button>
@@ -62,11 +62,13 @@ import { onMounted } from "vue";
 import { useI18n } from "vue-i18n";
 
 import {
+  CHECKUP_BATTERY,
   CHECKUP_CARD_ICON,
   CHECKUP_CARD_NEW_IN,
   CHECKUP_CARDS,
   type CheckupCard,
 } from "@/constants/checkup";
+import { useBatteryStore } from "@/stores/batteryStore";
 import { useCheckupStore } from "@/stores/checkupStore";
 import { cardTitleKey, isNewIn } from "@/utils/checkup/cards";
 
@@ -87,9 +89,17 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const checkup = useCheckupStore();
+const battery = useBatteryStore();
 
 function titleOf(card: CheckupCard): string {
   return t(cardTitleKey(card));
+}
+
+/** The line under a card; the battery card counts its devices. */
+function subOf(card: CheckupCard): string {
+  if (card !== CHECKUP_BATTERY) return t(`checkup.cards.${card}`);
+  const all = battery.overview?.counts.all ?? 0;
+  return t("battery.cardSub", { count: all }, all);
 }
 
 function isNew(card: CheckupCard): boolean {
@@ -221,6 +231,7 @@ onMounted(() => void checkup.load());
   color: var(--err);
 }
 
+.checkup-list__icon--battery,
 .checkup-list__icon--unavailable {
   background: var(--warn-soft);
   color: var(--warn);

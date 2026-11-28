@@ -10,7 +10,7 @@ describe("normalizeBatterySettings", () => {
   it("keeps valid values and drops what is out of range or unknown", () => {
     const settings = normalizeBatterySettings({
       lowPercent: 25,
-      restHours: 168,
+      restHours: 192,
       rules: [
         { field: "label", value: "sicherheit", hours: 24 },
         { field: "script", value: "x", hours: 24 },
@@ -24,7 +24,7 @@ describe("normalizeBatterySettings", () => {
 
     expect(settings).toEqual({
       lowPercent: 25,
-      restHours: 168,
+      restHours: 192,
       rules: [
         { field: "label", value: "sicherheit", hours: 24 },
         { field: "deviceType", value: "thermostat", hours: 12 },

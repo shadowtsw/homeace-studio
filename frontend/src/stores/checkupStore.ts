@@ -1,7 +1,12 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
-import { CHECKUP_CARDS, CHECKUP_TRASH, type CheckupCard } from "@/constants/checkup";
+import {
+  CHECKUP_BATTERY,
+  CHECKUP_CARDS,
+  CHECKUP_TRASH,
+  type CheckupCard,
+} from "@/constants/checkup";
 import {
   fetchCheckup,
   ignoreFinding,
@@ -10,6 +15,8 @@ import {
 } from "@/services/checkupService";
 import { fetchTrash, type TrashItem } from "@/services/versionsService";
 import { defaultCard } from "@/utils/checkup/cards";
+
+import { useBatteryStore } from "./batteryStore";
 
 /**
  * The check-up: findings from HA and the trash, loaded in the background and after changes, and
@@ -35,8 +42,11 @@ export const useCheckupStore = defineStore("checkup", () => {
     return map;
   });
 
+  const battery = useBatteryStore();
+
   function countOf(card: CheckupCard): number {
     if (card === CHECKUP_TRASH) return trash.value.length;
+    if (card === CHECKUP_BATTERY) return battery.needsCareCount;
     return findings.value.filter((finding) => finding.kind === card).length;
   }
 
