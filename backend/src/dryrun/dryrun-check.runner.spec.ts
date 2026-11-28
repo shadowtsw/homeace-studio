@@ -17,6 +17,8 @@ const REPORT: DryRunCheckReport = {
   runs: 3,
   runsHit: 3,
   runsSkipped: 0,
+  runsHaError: 0,
+  haErrors: [],
   blocks: 20,
   blocksHit: 20,
   notCheckable: 0,

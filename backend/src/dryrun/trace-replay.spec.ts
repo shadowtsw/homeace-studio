@@ -8,6 +8,7 @@ import {
   compareRun,
   enginePath,
   entityIdsOf,
+  haErrorOf,
   inputFromTrace,
   isComparable,
   MISS_KIND,
@@ -124,6 +125,26 @@ describe("replaying real runs", () => {
     expect(
       compareRun({ trace: FINISHED, result: broken, steps }).misses.map((miss) => miss.kind),
     ).toContain(MISS_KIND.calls);
+  });
+});
+
+describe("errors HA recorded", () => {
+  // From the owner's HA, 28.11.: the battery notification run by hand with test6.
+  const FAILED_IN_HA: HaRunTrace = {
+    ...FINISHED,
+    script_execution: "aborted",
+    trace: {
+      trigger: [{ path: "trigger" }],
+      "action/2": [{ path: "action/2", error: "Repeat 'for_each' must be a list of items" }],
+    },
+  };
+
+  it("names the first step HA marked with an error", () => {
+    expect(haErrorOf(FAILED_IN_HA)).toEqual({
+      path: "action/2",
+      error: "Repeat 'for_each' must be a list of items",
+    });
+    expect(haErrorOf(FINISHED)).toBeNull();
   });
 });
 

@@ -6,6 +6,7 @@ import {
   answersFromTrace,
   compareRun,
   entityIdsOf,
+  haErrorOf,
   inputFromTrace,
   isComparable,
   stepsByPath,
@@ -28,6 +29,7 @@ export const CHECK_LIMIT = { automations: 200, runs: 500, misses: 300 } as const
 type TraceSummary = { item_id: string; run_id: string; state?: string; script_execution?: string };
 
 export type CheckMiss = Miss & { automation: string; runId: string };
+export type CheckHaError = { automation: string; runId: string; path: string; error: string };
 
 /** The result of one counter-check; the script in Werkzeuge turns it into the statistics. */
 export type DryRunCheckReport = {
@@ -38,6 +40,9 @@ export type DryRunCheckReport = {
   runsHit: number;
   /** Runs still going, cancelled or never started: not compared. */
   runsSkipped: number;
+  /** Runs where HA itself recorded an error: not compared (the engine runs nothing). */
+  runsHaError: number;
+  haErrors: CheckHaError[];
   blocks: number;
   blocksHit: number;
   notCheckable: number;
@@ -74,6 +79,8 @@ export class DryRunCheckService {
       runs: 0,
       runsHit: 0,
       runsSkipped: 0,
+      runsHaError: 0,
+      haErrors: [],
       blocks: 0,
       blocksHit: 0,
       notCheckable: 0,
@@ -105,6 +112,15 @@ export class DryRunCheckService {
       .catch(() => null);
     if (!trace || !isComparable(trace)) {
       report.runsSkipped += 1;
+      return;
+    }
+
+    const haError = haErrorOf(trace);
+    if (haError) {
+      report.runsHaError += 1;
+      if (report.haErrors.length < CHECK_LIMIT.misses) {
+        report.haErrors.push({ automation: summary.item_id, runId: summary.run_id, ...haError });
+      }
       return;
     }
 

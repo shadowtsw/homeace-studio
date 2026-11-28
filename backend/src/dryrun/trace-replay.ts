@@ -320,6 +320,19 @@ export type MissKind = (typeof MISS_KIND)[keyof typeof MISS_KIND];
 
 export type Miss = { path: string; kind: MissKind; engine: string; ha: string };
 
+/**
+ * The first step HA marked with an error (a template that gave no list, a call that failed). The
+ * engine never runs anything, so it cannot know such errors; these runs are counted on their own
+ * ("Fehler in HA"), neither as hit nor as miss.
+ */
+export function haErrorOf(trace: HaRunTrace): { path: string; error: string } | null {
+  for (const [path, entries] of Object.entries(trace.trace ?? {})) {
+    const failed = entries.find((entry) => typeof entry.error === "string" && entry.error);
+    if (failed?.error) return { path, error: failed.error.slice(0, 200) };
+  }
+  return null;
+}
+
 export type RunComparison = {
   /** Blocks the engine worked out itself (not assumed, not answered from the trace). */
   blocks: number;
