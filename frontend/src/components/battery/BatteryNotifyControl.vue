@@ -15,6 +15,7 @@
     <SwitchToggle
       :model-value="isOn"
       :label="isOn ? t('battery.notify.turnOff') : t('battery.notify.turnOn')"
+      :disabled="isToggling"
       @update:model-value="toggle"
     />
     <button
@@ -117,9 +118,9 @@ async function toggle(on: boolean): Promise<void> {
   }
 }
 
-async function onCreated(): Promise<void> {
+/** The dialog already waited until the list shows the new automation. */
+function onCreated(): void {
   isOpen.value = false;
-  await entries.load();
 }
 
 // Gone from the entries (deleted in HA): ask the backend, which then offers "Benachrichtigen" again

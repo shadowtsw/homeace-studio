@@ -75,6 +75,7 @@
         class="btn btn--primary"
         type="button"
         :disabled="themeImport.isTaking"
+        :aria-busy="themeImport.isTaking"
         @click="take"
       >
         <span class="mdi mdi-check" />{{ t("settings.appearance.take") }}

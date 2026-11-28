@@ -24,20 +24,30 @@
     class="version-name__chip"
     type="button"
     :title="t('versions.compare.renameHint')"
+    :disabled="isSaving"
+    :aria-busy="isSaving"
     @click="start"
   >
     <span class="mdi mdi-pin-outline" />„{{ version.name }}“<span class="mdi mdi-pencil-outline" />
   </button>
-  <button v-else class="version-name__pin" type="button" @click="start">
+  <button
+    v-else
+    class="version-name__pin"
+    type="button"
+    :disabled="isSaving"
+    :aria-busy="isSaving"
+    @click="start"
+  >
     <span class="mdi mdi-pin-outline" />{{ t("versions.compare.pin") }}
   </button>
 </template>
 
 <script setup lang="ts">
-import { nextTick, ref, useTemplateRef, watch } from "vue";
+import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type { Version } from "@/services/versionsService";
+import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
 
 const props = defineProps<{ version: Version }>();
 const emit = defineEmits<{
@@ -51,6 +61,9 @@ const { t } = useI18n();
 const isNaming = ref(false);
 const draft = ref("");
 const input = useTemplateRef<HTMLInputElement>("input");
+const busy = useBusyStore();
+/** The name is on its way to the backend. */
+const isSaving = computed(() => busy.isBusy(BUSY_KEY.versionName(props.version.id)));
 
 watch(
   () => props.version.id,

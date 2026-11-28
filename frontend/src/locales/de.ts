@@ -394,6 +394,15 @@ export default {
     resetOrder: "Ordner wieder alphabetisch sortieren",
   },
   common: {
+    /** Waiting for an answer (services/requestWatch.ts, styles/busy.css). */
+    busy: {
+      slow: "Home Assistant antwortet gerade langsam. HomeAce wartet weiter.",
+      noAnswer:
+        "Keine Antwort von Home Assistant. Ob es geklappt hat, siehst du nach dem Neuladen.",
+      reload: "Neu laden",
+      saving: "Wird gespeichert",
+      saved: "Gespeichert",
+    },
     cancel: "Abbrechen",
     create: "Anlegen",
     save: "Speichern",

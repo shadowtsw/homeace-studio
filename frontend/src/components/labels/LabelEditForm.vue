@@ -63,7 +63,7 @@
       <button type="button" class="btn" :disabled="isBusy" @click="emit('back')">
         {{ t("labels.back") }}
       </button>
-      <button type="submit" class="btn btn--primary" :disabled="isBusy">
+      <button type="submit" class="btn btn--primary" :disabled="isBusy" :aria-busy="isBusy">
         {{ t("labels.save") }}
       </button>
     </div>

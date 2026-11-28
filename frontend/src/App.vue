@@ -6,20 +6,35 @@
 import { watchEffect } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { watchRequests } from "@/services/requestWatch";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { usePreferencesStore } from "@/stores/preferencesStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useThemeStore } from "@/stores/themeStore";
+import { useToastStore } from "@/stores/toastStore";
 
 const settings = useSettingsStore();
 const messages = useMessagesStore();
-const { locale } = useI18n();
+const { locale, t } = useI18n();
 
 // The theme's colours are set before the app's first picture, from this browser's copy
 useThemeStore();
 
 // Settings that follow the HA user: the backend's values replace the browser's copy.
 void usePreferencesStore().load();
+
+// Long waits (decision 28.11.2026): say once that HA is slow; after the limit say there was no
+// answer and offer a reload, which shows the real state. Unsaved work still asks before leaving.
+const toasts = useToastStore();
+watchRequests({
+  onSlow: () => toasts.show({ text: t("common.busy.slow"), tone: "info" }),
+  onGiveUp: () =>
+    toasts.show({
+      text: t("common.busy.noAnswer"),
+      tone: "error",
+      action: { label: t("common.busy.reload"), run: () => window.location.reload() },
+    }),
+});
 
 // The chosen language lives in the settings store; i18n, <html lang> and the backend's
 // message catalog (texts for error IDs) follow it.

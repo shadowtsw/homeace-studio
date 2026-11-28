@@ -1,5 +1,7 @@
 <template>
   <section class="helper-settings-view">
+    <!-- Loading: a thin bar at the top (styles/busy.css) next to the text -->
+    <div v-if="isEditable && isLoading" class="busy-bar" aria-hidden="true" />
     <p v-if="!isEditable" class="helper-settings-view__later">
       <span class="mdi mdi-clock-outline" /> {{ t("helperSettings.later") }}
     </p>
@@ -176,6 +178,7 @@ watch(
 
 <style scoped>
 .helper-settings-view {
+  position: relative;
   display: grid;
   gap: 10px;
 }

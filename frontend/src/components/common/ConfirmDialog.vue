@@ -7,7 +7,12 @@
       <button class="btn" type="button" :disabled="isBusy" @click="emit('cancel')">
         {{ t("common.cancel") }}
       </button>
-      <button class="btn confirm-dialog__danger" type="submit" :disabled="isBusy">
+      <button
+        class="btn confirm-dialog__danger"
+        type="submit"
+        :disabled="isBusy"
+        :aria-busy="isBusy"
+      >
         {{ confirmLabel }}
       </button>
     </template>

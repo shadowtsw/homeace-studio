@@ -16,7 +16,11 @@
         </header>
 
         <div class="version-dialog__bar">
-          <SegmentedControl v-model="show" :options="showOptions" :label="t('versions.compare.showLabel')" />
+          <SegmentedControl
+            v-model="show"
+            :options="showOptions"
+            :label="t('versions.compare.showLabel')"
+          />
           <span class="version-dialog__legend">{{ t("versions.compare.legend") }}</span>
           <span class="version-dialog__spacer" />
           <span>{{ t("versions.compare.diffs", { count: diffCount }, diffCount) }}</span>
@@ -63,7 +67,13 @@
             <button class="btn" type="button" @click="mode = 'view'">
               {{ t("versions.compare.cancel") }}
             </button>
-            <button class="btn btn--primary" type="button" :disabled="isBusy" @click="restore">
+            <button
+              class="btn btn--primary"
+              type="button"
+              :disabled="isBusy"
+              :aria-busy="isBusy"
+              @click="restore"
+            >
               <span class="mdi mdi-history" />{{ t("versions.compare.restoreConfirm") }}
             </button>
           </template>
@@ -101,6 +111,7 @@ import SegmentedControl from "@/components/common/SegmentedControl.vue";
 import { useVersionLines } from "@/composables/versions/useVersionLines";
 import type { Version, VersionsView } from "@/services/versionsService";
 import type { SegmentedOption } from "@/types/segmented";
+import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import { VERSION_LIMITS } from "@/constants/versions";
@@ -123,6 +134,7 @@ const emit = defineEmits<{ pick: [versionId: string]; close: [] }>();
 const { t } = useI18n();
 const versions = useVersionsStore();
 const toasts = useToastStore();
+const busy = useBusyStore();
 const messages = useMessagesStore();
 const { linesFor, whenOf, labelOf, whenInText, summaryOf } = useVersionLines({
   entry: toRef(props, "entry"),
@@ -211,7 +223,9 @@ async function nameVersion(change: { name: string | null; confirmDrop?: boolean 
   const { name, confirmDrop } = change;
   const oldName = version.value.name ?? "";
   try {
-    await versions.name({ versionId: version.value.id, name, confirmDrop });
+    await busy.track(BUSY_KEY.versionName(version.value.id), () =>
+      versions.name({ versionId: version.value.id, name, confirmDrop }),
+    );
     if (name) {
       toasts.show({ text: t("versions.named", { name }) });
     } else if (confirmDrop) {

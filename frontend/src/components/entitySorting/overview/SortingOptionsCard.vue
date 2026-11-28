@@ -77,7 +77,14 @@
         }}
       </span>
       <span v-else>{{ t("entitySorting.overview.lastRunNone") }}</span>
-      <button v-if="sorting.lastRun" class="btn btn--sm" type="button" @click="emit('undo')">
+      <button
+        v-if="sorting.lastRun"
+        class="btn btn--sm"
+        type="button"
+        :disabled="busy.isBusy(BUSY_KEY.sortingUndo)"
+        :aria-busy="busy.isBusy(BUSY_KEY.sortingUndo)"
+        @click="emit('undo')"
+      >
         <span class="mdi mdi-undo" />{{ t("entitySorting.overview.undo") }}
       </button>
     </div>
@@ -89,6 +96,7 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import SwitchToggle from "@/components/common/SwitchToggle.vue";
+import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
 import { useEntitySortingStore } from "@/stores/entitySortingStore";
 import type { SortingOverview } from "@/utils/entitySorting/overview";
 
@@ -105,6 +113,7 @@ const emit = defineEmits<{
 
 const { t, locale } = useI18n();
 const sorting = useEntitySortingStore();
+const busy = useBusyStore();
 
 /** "26.11.26, 14:20" in the UI language. */
 function formatWhen(at: string): string {

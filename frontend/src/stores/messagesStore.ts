@@ -1,7 +1,8 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
 
-import { ApiError } from "@/services/api";
+import { i18n } from "@/i18n";
+import { ApiError, NO_ANSWER_ERROR_ID } from "@/services/api";
 import { fetchMessageCatalog } from "@/services/messagesService";
 import { fillPlaceholders } from "@/utils/text";
 
@@ -26,6 +27,8 @@ export const useMessagesStore = defineStore("messages", () => {
    */
   function textFor({ error, fallback }: { error: unknown; fallback: string }): string {
     if (!(error instanceof ApiError)) return fallback;
+    // Built into the frontend: HomeAce stopped waiting, the backend never answered
+    if (error.messageId === NO_ANSWER_ERROR_ID) return i18n.global.t("common.busy.noAnswer");
 
     const template = catalog.value[error.messageId];
 

@@ -109,6 +109,7 @@ export const DELETABLE_FLOW_DOMAINS: readonly string[] = ["automation", "script"
 
 /** HA state of a switched-on automation or input_boolean. */
 export const STATE_ON = "on";
+export const STATE_OFF = "off";
 
 /** What "Neu" in the list can create. */
 export const NEW_ENTRY_KIND = {

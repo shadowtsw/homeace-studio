@@ -36,6 +36,8 @@
         class="btn btn--small"
         :class="{ 'btn--primary': isTrying }"
         :title="isTrying ? t('scene.tryBackHint') : t('scene.tryHint')"
+        :disabled="busy.isBusy(BUSY_KEY.sceneTry(device.entityId))"
+        :aria-busy="busy.isBusy(BUSY_KEY.sceneTry(device.entityId))"
         @click="emit('try')"
       >
         <span class="mdi" :class="isTrying ? 'mdi-undo' : 'mdi-play'" />
@@ -138,6 +140,8 @@ import {
   type SceneValue,
 } from "@/utils/sceneValues";
 
+import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
+
 import SceneLightControls from "./SceneLightControls.vue";
 import SceneRowMenu from "./SceneRowMenu.vue";
 
@@ -151,6 +155,8 @@ const props = defineProps<{
 }>();
 
 const unit = computed(() => props.temperatureUnit ?? DEFAULT_TEMPERATURE_UNIT);
+
+const busy = useBusyStore();
 
 const emit = defineEmits<{
   change: [value: SceneValue];

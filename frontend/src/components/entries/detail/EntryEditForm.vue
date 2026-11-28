@@ -69,7 +69,12 @@
       <button class="btn" type="button" :disabled="isBusy || !isDirty" @click="reset">
         {{ t("common.reset") }}
       </button>
-      <button class="btn btn--primary" type="submit" :disabled="isBusy || !isDirty">
+      <button
+        class="btn btn--primary"
+        type="submit"
+        :disabled="isBusy || !isDirty"
+        :aria-busy="isBusy"
+      >
         {{ t("common.save") }}
       </button>
     </div>

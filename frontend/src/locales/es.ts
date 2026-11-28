@@ -398,6 +398,14 @@ const es: MessageSchema = {
     resetOrder: "Volver a ordenar las carpetas alfabéticamente",
   },
   common: {
+    /** Waiting for an answer (services/requestWatch.ts, styles/busy.css). */
+    busy: {
+      slow: "Home Assistant está respondiendo despacio. HomeAce sigue esperando.",
+      noAnswer: "Home Assistant no responde. Recarga para ver si ha funcionado.",
+      reload: "Recargar",
+      saving: "Guardando",
+      saved: "Guardado",
+    },
     cancel: "Cancelar",
     create: "Crear",
     save: "Guardar",

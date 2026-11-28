@@ -64,7 +64,13 @@
       </button>
       <span class="theme-editor__space" />
       <button class="btn" type="button" @click="cancel">{{ t("common.cancel") }}</button>
-      <button class="btn btn--primary" type="button" :disabled="editor.isSaving" @click="save">
+      <button
+        class="btn btn--primary"
+        type="button"
+        :disabled="editor.isSaving"
+        :aria-busy="editor.isSaving"
+        @click="save"
+      >
         <span class="mdi mdi-content-save-outline" />{{ t("settings.appearance.editor.save") }}
       </button>
     </div>

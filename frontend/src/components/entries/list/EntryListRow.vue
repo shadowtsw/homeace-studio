@@ -6,6 +6,7 @@
       'entry-list-row--off': isOff,
       'entry-list-row--checked': isChecked,
       'entry-list-row--checking': isCheckActive,
+      'entry-list-row--moving': isMoving,
     }"
     :data-entity-id="entry.entityId"
     :draggable="entry.isInRegistry && !isRenaming"
@@ -93,10 +94,12 @@
       <span class="mdi mdi-content-copy" />
     </button>
 
+    <span v-if="isMoving" class="busy-spin entry-list-row__moving" role="status" />
     <SwitchToggle
       v-if="canToggle(entry)"
       :model-value="isOn(entry)"
       :label="t('detail.switch')"
+      :disabled="pendingAction !== undefined"
       @update:model-value="emit('act', entry, toggleAction(entry))"
     />
     <button
@@ -105,6 +108,8 @@
       type="button"
       :aria-label="t(`detail.run.${entry.domain}`)"
       :title="t(`detail.run.${entry.domain}`)"
+      :disabled="pendingAction !== undefined"
+      :aria-busy="pendingAction === ENTRY_ACTION.run"
       @click="emit('act', entry, ENTRY_ACTION.run)"
     >
       <span class="mdi mdi-play" />
@@ -121,17 +126,16 @@ import { useI18n } from "vue-i18n";
 import InlineNameInput from "@/components/common/InlineNameInput.vue";
 import LabelChip from "@/components/labels/LabelChip.vue";
 import SwitchToggle from "@/components/common/SwitchToggle.vue";
-import { ENTRY_ACTION, ENTRY_KIND_ICON, type EntryAction } from "@/constants/entries";
+import { ENTRY_ACTION, ENTRY_KIND_ICON, STATE_OFF, type EntryAction } from "@/constants/entries";
 import type { Entry } from "@/types/entry";
 import { usePlainEntityDrag } from "@/composables/dragDrop/usePlainEntityDrag";
 import { useBatteryStore } from "@/stores/batteryStore";
+import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { setDraggedEntity } from "@/utils/dragDrop";
 import { canToggle, isOn, supportsAction, toggleAction } from "@/utils/entries/entryActions";
 import AppIcon from "@/components/common/AppIcon.vue";
 
-/** HA's state for a switched-off automation or script. */
-const STATE_OFF = "off";
 const SUBTITLE_SEPARATOR = " · ";
 
 const props = defineProps<{
@@ -172,6 +176,11 @@ const emit = defineEmits<{
 const { t } = useI18n();
 /** Entries that use a device with a weak or silent battery get a mark (owner, dummy Stand 1). */
 const battery = useBatteryStore();
+const entriesStore = useEntriesStore();
+/** "Ausführen" or a switch waiting for HA (stores/entriesStore.ts). */
+const pendingAction = computed(() => entriesStore.pendingActions[props.entry.entityId]);
+/** Already in its new folder, the move still on its way. */
+const isMoving = computed(() => entriesStore.pendingMoves.includes(props.entry.entityId));
 
 /** Copies automations, scripts and storage helpers; scenes and template/group helpers not yet. */
 const canDuplicate = computed(() => canDuplicateEntry(props.entry));
@@ -201,6 +210,14 @@ function startDrag(event: DragEvent): void {
 </script>
 
 <style scoped>
+.entry-list-row--moving {
+  opacity: 0.55;
+}
+
+.entry-list-row__moving {
+  color: var(--muted);
+}
+
 .entry-list-row {
   display: flex;
   align-items: center;

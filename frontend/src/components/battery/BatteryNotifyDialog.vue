@@ -1,6 +1,6 @@
 <template>
   <Teleport to="body">
-    <div class="notify-dialog" role="presentation" @click.self="emit('close')">
+    <div class="notify-dialog" role="presentation" @click.self="!isBusy && emit('close')">
       <section
         class="notify-dialog__panel"
         role="dialog"
@@ -14,6 +14,7 @@
             class="icon-btn notify-dialog__x"
             type="button"
             :aria-label="t('battery.notify.close')"
+            :disabled="isBusy"
             @click="emit('close')"
           >
             <span class="mdi mdi-close" />
@@ -136,9 +137,7 @@
             <label :for="ids.folder">{{ t("battery.notify.folderLabel") }}</label>
             <select :id="ids.folder" v-model="folder" class="field-input">
               <option :value="folderName">
-                {{
-                  hasFolder ? folderName : t("battery.notify.newFolder", { name: folderName })
-                }}
+                {{ hasFolder ? folderName : t("battery.notify.newFolder", { name: folderName }) }}
               </option>
               <option v-for="path in otherFolders" :key="path" :value="path">
                 {{ path.split("/").join(" / ") }}
@@ -152,9 +151,7 @@
               <span>{{ t("battery.notify.previewWho", { target: selectedLabel }) }}</span>
               <span class="notify-preview__msg">{{ previewText }}</span>
               <small v-if="hits.length > 1">
-                {{
-                  t("battery.notify.previewMore", { count: hits.length - 1 }, hits.length - 1)
-                }}
+                {{ t("battery.notify.previewMore", { count: hits.length - 1 }, hits.length - 1) }}
               </small>
             </template>
             <span v-else>{{ t("battery.notify.previewNone", { percent }) }}</span>
@@ -165,7 +162,13 @@
           <button class="btn" type="button" :disabled="isBusy" @click="emit('close')">
             {{ t("battery.notify.cancel") }}
           </button>
-          <button class="btn btn--primary" type="button" :disabled="!canCreate" @click="create">
+          <button
+            class="btn btn--primary"
+            type="button"
+            :disabled="!canCreate"
+            :aria-busy="isBusy"
+            @click="create"
+          >
             <span class="mdi mdi-bell-plus-outline" />{{ t("battery.notify.create") }}
           </button>
         </footer>
@@ -182,6 +185,7 @@ import { useI18n } from "vue-i18n";
 import { APP_LOCALES, DEFAULT_LOCALE, type AppLocale } from "@/i18n";
 import type { NotifyChoice, NotifyOptions, NotifyRepeat } from "@/services/batteryService";
 import { useBatteryStore } from "@/stores/batteryStore";
+import { useEntriesStore } from "@/stores/entriesStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import {
@@ -224,6 +228,7 @@ const NAME_MAX_LENGTH = 100;
 
 const { t, locale } = useI18n();
 const battery = useBatteryStore();
+const entries = useEntriesStore();
 const toasts = useToastStore();
 const messages = useMessagesStore();
 const first = useTemplateRef("first");
@@ -382,6 +387,8 @@ async function create(): Promise<void> {
         language: language(),
       },
     });
+    // One wait instead of two (owner 28.11.): the dialog stays until the list shows the automation
+    await entries.refresh();
     toasts.show({ text: t("battery.notify.created", { name: trimmed }) });
     emit("created", entityId);
   } catch (error) {
@@ -394,7 +401,9 @@ async function create(): Promise<void> {
   }
 }
 
-onKeyStroke("Escape", () => emit("close"));
+onKeyStroke("Escape", () => {
+  if (!isBusy.value) emit("close");
+});
 onMounted(() => first.value?.focus());
 </script>
 

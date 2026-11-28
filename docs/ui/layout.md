@@ -156,6 +156,12 @@ Choosing a tree node always sets `isNavOpen = false`, and opening an entry alway
 
 ## Rules
 
+- A button that waits for an answer gets `:aria-busy="isBusy"` next to `:disabled` (`styles/busy.css`
+  draws the spinner, decision "Lade-Anzeigen"). Only the clicked button spins; Cancel and Back are only
+  locked. When several buttons share one action helper, mark the work with `useBusyStore().track(key, …)`
+  and let each button ask `isBusy(key)`. Switches show their new position at once and get only
+  `disabled`; fields that save themselves get a `SaveStatusMark`. A main button that only goes to the
+  next step says `aria-busy="false"`; `styles/__tests__/busyButtons.spec.ts` fails otherwise.
 - Entries with unsaved flow edits make the browser ask before closing the tab (`beforeunload` in `useStudioWindowEvents`).
 - Detail handlers run only while an entry is open. They are wrapped in `onSelected(...)` (StudioDetail).
 - Technical details (entity IDs, domains, API keys, the category name HA stores for a folder) are

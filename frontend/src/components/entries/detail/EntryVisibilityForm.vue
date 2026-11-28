@@ -71,7 +71,12 @@
               :disabled="isBusy"
               maxlength="100"
             />
-            <button class="btn" type="submit" :disabled="isBusy || draft.trim() === ''">
+            <button
+              class="btn"
+              type="submit"
+              :disabled="isBusy || draft.trim() === ''"
+              :aria-busy="isBusy"
+            >
               <span class="mdi mdi-plus" />{{ t("visibility.addAlias") }}
             </button>
           </form>

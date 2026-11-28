@@ -11,6 +11,7 @@
           {{ t("battery.quick.weak", { percent }) }}
         </option>
       </select>
+      <SaveStatusMark :state="marks.markOf('low')" />
     </label>
 
     <h3>
@@ -68,6 +69,7 @@
       <span class="battery-rule__hits">
         {{ t("battery.hits", { count: hitsOf(rule) }, hitsOf(rule)) }}
       </span>
+      <SaveStatusMark :state="marks.markOf(`rule-${index}`)" />
       <button
         class="icon-btn"
         type="button"
@@ -92,6 +94,7 @@
           {{ t("battery.from", { duration: durationText(hours) }) }}
         </option>
       </select>
+      <SaveStatusMark :state="marks.markOf('rest')" />
     </div>
 
     <button
@@ -109,7 +112,9 @@
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import SaveStatusMark from "@/components/common/SaveStatusMark.vue";
 import { useBatteryTexts } from "@/composables/battery/useBatteryTexts";
+import { useSaveMarks } from "@/composables/useSaveMarks";
 import type {
   BatteryRule,
   BatteryRuleField,
@@ -134,6 +139,7 @@ const { t } = useI18n();
 const battery = useBatteryStore();
 const messages = useMessagesStore();
 const toasts = useToastStore();
+const marks = useSaveMarks();
 const { durationText } = useBatteryTexts();
 
 const fromStore = (): BatterySettingsInput => ({
@@ -179,9 +185,10 @@ function hitsOf(rule: BatteryRule): number {
   }).length;
 }
 
-async function save(): Promise<void> {
+/** Every change saves at once; the mark next to the changed field shows it (useSaveMarks). */
+async function save(where: string): Promise<void> {
   try {
-    await battery.saveSettings(draft.value);
+    await marks.track(where, () => battery.saveSettings(draft.value));
   } catch (error) {
     toasts.show({
       text: messages.textFor({ error, fallback: t("errors.actionFailed") }),
@@ -193,19 +200,19 @@ async function save(): Promise<void> {
 
 function setLow(value: string): void {
   draft.value.lowPercent = Number(value);
-  void save();
+  void save("low");
 }
 
 function setRest(hours: number): void {
   draft.value.restHours = hours;
-  void save();
+  void save("rest");
 }
 
 function setRule(index: number, change: Partial<BatteryRule>): void {
   const rule = draft.value.rules[index];
   if (!rule) return;
   draft.value.rules[index] = { ...rule, ...change };
-  void save();
+  void save(`rule-${index}`);
 }
 
 function setField(index: number, value: string): void {
@@ -242,12 +249,12 @@ function addRule(): void {
     value: valuesFor(field)[0]?.id ?? "",
     hours: DEFAULT_RULE_HOURS,
   });
-  void save();
+  void save(`rule-${draft.value.rules.length - 1}`);
 }
 
 function removeRule(index: number): void {
   draft.value.rules.splice(index, 1);
-  void save();
+  void save("rest");
 }
 </script>
 

@@ -49,6 +49,7 @@
       class="btn btn--primary"
       type="button"
       :disabled="isBusy || sorting.moves.length === 0"
+      :aria-busy="isBusy"
       @click="emit('apply')"
     >
       <span class="mdi mdi-check" />
@@ -69,6 +70,7 @@
       class="btn btn--primary"
       type="button"
       :disabled="isBusy"
+      aria-busy="false"
       @click="sorting.goTo(SORTING_STEP.suggestions)"
     >
       {{ t("entitySorting.result.continue") }}

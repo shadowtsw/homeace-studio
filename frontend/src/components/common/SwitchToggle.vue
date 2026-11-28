@@ -6,6 +6,7 @@
     role="switch"
     :aria-checked="isOn"
     :aria-label="label"
+    :disabled="disabled"
     @click="isOn = !isOn"
   />
 </template>
@@ -15,6 +16,8 @@ const isOn = defineModel<boolean>({ required: true });
 
 defineProps<{
   label: string;
+  /** Locked while HA has not answered; the switch already shows the new position. */
+  disabled?: boolean;
 }>();
 </script>
 
@@ -42,6 +45,10 @@ defineProps<{
   background: var(--surface);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
   transition: transform 0.15s;
+}
+
+.switch-toggle:disabled {
+  cursor: progress;
 }
 
 .switch-toggle--on {

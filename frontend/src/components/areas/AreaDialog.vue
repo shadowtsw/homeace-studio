@@ -40,7 +40,12 @@
       <button class="btn" type="button" :disabled="isBusy" @click="emit('cancel')">
         {{ t("common.cancel") }}
       </button>
-      <button class="btn btn--primary" type="submit" :disabled="isBusy || !canSave">
+      <button
+        class="btn btn--primary"
+        type="submit"
+        :disabled="isBusy || !canSave"
+        :aria-busy="isBusy"
+      >
         {{ area ? t("common.save") : t("common.create") }}
       </button>
     </template>

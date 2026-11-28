@@ -64,6 +64,7 @@
             :title="t('detail.duplicate')"
             :aria-label="t('detail.duplicate')"
             :disabled="isBusy"
+            :aria-busy="busy.isBusy(BUSY_KEY.duplicate(entry.entityId))"
             @click="emit('duplicate')"
           >
             <span class="mdi mdi-content-copy" />
@@ -81,6 +82,7 @@
         class="btn btn--primary"
         type="button"
         :disabled="isBusy"
+        :aria-busy="busy.isBusy(BUSY_KEY.save(entry.entityId))"
         @click="emit('enable')"
       >
         <span class="mdi mdi-power-plug-outline" /> {{ t("visibility.enable") }}
@@ -90,6 +92,7 @@
         <SwitchToggle
           :model-value="isOn(entry)"
           :label="t('detail.switch')"
+          :disabled="pendingAction !== undefined"
           @update:model-value="emit('act', toggleAction(entry))"
         />
       </label>
@@ -97,7 +100,8 @@
         v-if="supportsAction({ entry, action: ENTRY_ACTION.run })"
         class="btn"
         type="button"
-        :disabled="isBusy"
+        :disabled="isBusy || pendingAction !== undefined"
+        :aria-busy="pendingAction === ENTRY_ACTION.run"
         @click="emit('act', ENTRY_ACTION.run)"
       >
         <span class="mdi mdi-play" /> {{ t(`detail.run.${entry.domain}`) }}
@@ -140,6 +144,8 @@ import {
   ENTRY_KIND_ICON,
   type EntryAction,
 } from "@/constants/entries";
+import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
+import { useEntriesStore } from "@/stores/entriesStore";
 import type { Entry } from "@/types/entry";
 import {
   canDelete,
@@ -176,6 +182,10 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const entriesStore = useEntriesStore();
+const busy = useBusyStore();
+/** "Ausführen" or the switch waiting for HA (stores/entriesStore.ts). */
+const pendingAction = computed(() => entriesStore.pendingActions[props.entry.entityId]);
 
 /** Long paths keep their last two folders: "… / Küche / Licht"; the whole path is the title. */
 const FOLDER_PARTS_SHOWN = 2;

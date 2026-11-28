@@ -89,8 +89,8 @@
         <button class="btn" type="button" :disabled="isBusy" @click="step = 'pick'">
           {{ t("ai.back") }}
         </button>
-        <button class="btn btn--primary" type="submit" :disabled="isBusy">
-          {{ isBusy ? t("ai.running") : t("ai.apply") }}
+        <button class="btn btn--primary" type="submit" :disabled="isBusy" :aria-busy="isBusy">
+          {{ t("ai.apply") }}
         </button>
       </template>
     </template>

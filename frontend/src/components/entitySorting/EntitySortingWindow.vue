@@ -102,6 +102,7 @@ import { useI18n } from "vue-i18n";
 import BetaBadge from "@/components/common/BetaBadge.vue";
 import DialogFrame from "@/components/common/DialogFrame.vue";
 import { useSortingRun } from "@/composables/useSortingRun";
+import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
 import { SORTING_STEP, useEntitySortingStore } from "@/stores/entitySortingStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
@@ -122,6 +123,7 @@ const { t } = useI18n();
 const sorting = useEntitySortingStore();
 const messages = useMessagesStore();
 const toasts = useToastStore();
+const busy = useBusyStore();
 const run = useSortingRun();
 const panel = useTemplateRef("panel");
 const isConfirmingClose = ref(false);
@@ -143,7 +145,7 @@ function close(): void {
 
 async function undo(): Promise<void> {
   try {
-    const count = await run.undo();
+    const count = await busy.track(BUSY_KEY.sortingUndo, () => run.undo());
     toasts.show({ text: t("entitySorting.result.undone", { count }, count) });
     sorting.goTo(SORTING_STEP.overview);
   } catch (error) {

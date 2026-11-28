@@ -6,6 +6,8 @@ import type { NestExpressApplication } from "@nestjs/platform-express";
 import { API_PREFIX, APP_ENV, DEFAULT_PORT } from "./app.constants";
 import { AppModule } from "./app.module";
 import { VALIDATION_PIPE_OPTIONS } from "./common/pipes/validation-pipe.options";
+import { DEMO_DELAY_ENV, demoDelayMs } from "./demo/demo-delay";
+import { DEMO_ENV } from "./demo/demo.constants";
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
@@ -14,6 +16,18 @@ async function bootstrap(): Promise<void> {
 
   app.setGlobalPrefix(API_PREFIX);
   app.useGlobalPipes(new ValidationPipe(VALIDATION_PIPE_OPTIONS));
+
+  // Demo only: every API answer waits, so the loading indicators can be checked (docs/recipes.md)
+  const delayMs = demoDelayMs({
+    demo: config.get<string>(DEMO_ENV),
+    delay: config.get<string>(DEMO_DELAY_ENV),
+  });
+  if (delayMs > 0) {
+    app.use(`/${API_PREFIX}`, (_request: unknown, _response: unknown, next: () => void) => {
+      setTimeout(next, delayMs);
+    });
+    new Logger("Bootstrap").warn(`Demo: every API answer waits ${delayMs} ms`);
+  }
 
   // In the add-on one container serves both: the UI from / and the API from /api.
   // The frontend uses hash routes, so no fallback to index.html is needed.

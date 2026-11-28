@@ -1,0 +1,117 @@
+/*
+ * Waiting for an answer (docs/decisions.md, "Lade-Anzeigen"). A button that waits gets
+ * `:aria-busy="isBusy"` next to `:disabled`; everything else happens here:
+ * - nothing for the first 0.3 s, so quick answers do not flicker
+ * - then a spinner over the label; the label stays in place (invisible), so the width never changes
+ * - locked but not faded: it is working, not switched off
+ */
+@keyframes busy-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes busy-show {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes busy-hide {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Text nodes have no element to fade: the fill colour goes, currentColor stays for the spinner. */
+@keyframes busy-hide-text {
+  to {
+    -webkit-text-fill-color: transparent;
+  }
+}
+
+button[aria-busy="true"] {
+  position: relative;
+  cursor: progress;
+  animation: busy-hide-text 0s 0.3s forwards;
+}
+
+button[aria-busy="true"]:disabled {
+  opacity: 1;
+}
+
+button[aria-busy="true"] > * {
+  animation: busy-hide 0s 0.3s forwards;
+}
+
+button[aria-busy="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 14px;
+  height: 14px;
+  margin: auto;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  opacity: 0;
+  animation:
+    busy-spin 0.8s linear infinite,
+    busy-show 0s 0.3s forwards;
+}
+
+/* A small spinner of its own: next to a field that saves itself, on a row that is being moved. */
+.busy-spin {
+  display: inline-block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  opacity: 0;
+  animation:
+    busy-spin 0.8s linear infinite,
+    busy-show 0s 0.3s forwards;
+}
+
+/* A thin bar at the top of a column that loads; the parent needs position: relative. */
+@keyframes busy-bar {
+  from {
+    background-position: -60% 0;
+  }
+  to {
+    background-position: 160% 0;
+  }
+}
+
+.busy-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 6;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent) no-repeat;
+  background-size: 40% 100%;
+  pointer-events: none;
+  opacity: 0;
+  animation:
+    busy-bar 1.1s linear infinite,
+    busy-show 0s 0.3s forwards;
+}
+
+/* No motion wanted (base.css stops every animation): a still ring, shown at once. */
+@media (prefers-reduced-motion: reduce) {
+  button[aria-busy="true"] {
+    -webkit-text-fill-color: transparent;
+  }
+
+  button[aria-busy="true"] > * {
+    opacity: 0;
+  }
+
+  button[aria-busy="true"]::after,
+  .busy-spin,
+  .busy-bar {
+    opacity: 1;
+  }
+}

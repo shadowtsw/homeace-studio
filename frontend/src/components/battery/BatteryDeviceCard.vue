@@ -53,7 +53,13 @@
     <div v-if="!device.isWatched" class="battery-card__bottom">
       <span>{{ unwatchedWhy }}</span>
       <span class="battery-card__spacer" />
-      <button class="btn btn--sm" type="button" :disabled="isSaving" @click="setWatch(true)">
+      <button
+        class="btn btn--sm"
+        type="button"
+        :disabled="isSaving"
+        :aria-busy="isSaving"
+        @click="setWatch(true)"
+      >
         <span class="mdi mdi-eye-outline" />{{ t("battery.watchAgain") }}
       </button>
     </div>
@@ -73,6 +79,7 @@
         :title="t('battery.unwatch')"
         :aria-label="t('battery.unwatch')"
         :disabled="isSaving"
+        :aria-busy="isSaving"
         @click="setWatch(false)"
       >
         <span class="mdi mdi-eye-off-outline" />

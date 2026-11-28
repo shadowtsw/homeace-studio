@@ -395,6 +395,14 @@ const ru: MessageSchema = {
     resetOrder: "Снова сортировать папки по алфавиту",
   },
   common: {
+    /** Waiting for an answer (services/requestWatch.ts, styles/busy.css). */
+    busy: {
+      slow: "Home Assistant сейчас отвечает медленно. HomeAce продолжает ждать.",
+      noAnswer: "Нет ответа от Home Assistant. Перезагрузите, чтобы увидеть, получилось ли.",
+      reload: "Перезагрузить",
+      saving: "Сохранение",
+      saved: "Сохранено",
+    },
     cancel: "Отмена",
     create: "Создать",
     save: "Сохранить",

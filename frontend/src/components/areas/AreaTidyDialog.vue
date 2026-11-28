@@ -61,8 +61,13 @@
       <button class="btn" type="button" :disabled="isBusy" @click="emit('cancel')">
         {{ t("common.cancel") }}
       </button>
-      <button class="btn btn--primary" type="submit" :disabled="isBusy || chosen.length === 0">
-        {{ isBusy ? t("areas.tidy.running") : t("areas.tidy.apply") }}
+      <button
+        class="btn btn--primary"
+        type="submit"
+        :disabled="isBusy || chosen.length === 0"
+        :aria-busy="isBusy"
+      >
+        {{ t("areas.tidy.apply") }}
       </button>
     </template>
   </DialogFrame>

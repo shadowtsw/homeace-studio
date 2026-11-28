@@ -1,7 +1,13 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
 
-export type ToastTone = "success" | "error";
+/** "info" is for news without a result yet, e.g. "Home Assistant antwortet gerade langsam". */
+export type ToastTone = "success" | "error" | "info";
+
+export type ToastAction = {
+  label: string;
+  run: () => void;
+};
 
 export type Toast = {
   id: number;
@@ -9,11 +15,14 @@ export type Toast = {
   tone: ToastTone;
   /** Shows "Rückgängig"; the toast then stays a bit longer. */
   undo?: () => void;
+  /** Another button in the toast, e.g. "Neu laden"; the toast then stays a bit longer. */
+  action?: ToastAction;
 };
 
 /** Errors stay a bit longer, because they usually need reading. */
-const TOAST_DURATION_MS: Record<ToastTone, number> = { success: 3200, error: 6000 };
+const TOAST_DURATION_MS: Record<ToastTone, number> = { success: 3200, error: 6000, info: 5000 };
 const UNDO_DURATION_MS = 6500;
+const ACTION_DURATION_MS = 12_000;
 
 /** Short feedback at the bottom of the screen ("Verschoben", "Umbenennen fehlgeschlagen"). */
 export const useToastStore = defineStore("toast", () => {
@@ -24,14 +33,19 @@ export const useToastStore = defineStore("toast", () => {
     text,
     tone = "success",
     undo,
+    action,
   }: {
     text: string;
     tone?: ToastTone;
     undo?: () => void;
+    action?: ToastAction;
   }): void {
+    // The same words twice at once say nothing new (e.g. several requests that got no answer).
+    if (toasts.value.some((toast) => toast.text === text && toast.tone === tone)) return;
+
     const id = nextId++;
-    toasts.value = [...toasts.value, { id, text, tone, undo }];
-    setTimeout(() => dismiss(id), undo ? UNDO_DURATION_MS : TOAST_DURATION_MS[tone]);
+    toasts.value = [...toasts.value, { id, text, tone, undo, action }];
+    setTimeout(() => dismiss(id), durationOf({ tone, undo, action }));
   }
 
   function dismiss(id: number): void {
@@ -40,3 +54,17 @@ export const useToastStore = defineStore("toast", () => {
 
   return { toasts, show, dismiss };
 });
+
+function durationOf({
+  tone,
+  undo,
+  action,
+}: {
+  tone: ToastTone;
+  undo?: () => void;
+  action?: ToastAction;
+}): number {
+  if (action) return ACTION_DURATION_MS;
+
+  return undo ? UNDO_DURATION_MS : TOAST_DURATION_MS[tone];
+}

@@ -6,6 +6,8 @@
     @dragleave="entityDrop.onDragLeave"
     @drop="entityDrop.onDrop"
   >
+    <!-- Loading: a thin bar at the top (styles/busy.css) next to the text -->
+    <div v-if="isLoading" class="busy-bar" aria-hidden="true" />
     <p v-if="isLoading" class="flow-view__state">{{ t("flow.loading") }}</p>
     <p v-else-if="hasError" class="flow-view__state flow-view__state--error">
       {{ t("flow.failed") }}
@@ -22,7 +24,9 @@
           :model-value="flow.mode"
           :options="modeOptions"
           :label="t(`flow.mode.${kind}`)"
-          @update:model-value="(mode) => emit('change', { type: 'set', path: MODE_PATH, value: mode })"
+          @update:model-value="
+            (mode) => emit('change', { type: 'set', path: MODE_PATH, value: mode })
+          "
         />
       </div>
 
@@ -199,6 +203,10 @@ watch(() => props.entityId, close);
 </script>
 
 <style scoped>
+.flow-view {
+  position: relative;
+}
+
 .flow-view__state {
   color: var(--muted);
 }

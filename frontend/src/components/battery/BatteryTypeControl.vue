@@ -21,7 +21,9 @@
         :value="suggestion"
       />
     </datalist>
-    <button class="btn btn--sm" type="submit" :disabled="isBusy">{{ t("battery.save") }}</button>
+    <button class="btn btn--sm" type="submit" :disabled="isBusy" :aria-busy="isBusy">
+      {{ t("battery.save") }}
+    </button>
     <button class="btn btn--sm" type="button" @click="battery.editingType = null">
       {{ t("battery.cancel") }}
     </button>

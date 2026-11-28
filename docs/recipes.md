@@ -113,6 +113,19 @@ Every theme sets every token, so a new colour is added in all places at once
    `frontend/src/styles/tokens.css` (light and dark; a test keeps both equal).
 4. Components use it only through `var(--…)`; no fixed colour values in components.
 
+## Checking the loading indicators
+
+Every place that waits must show it (decision "Lade-Anzeigen"). To find one that does not, run the
+demo with a delay on every API answer and click through the app: where nothing moves for two seconds,
+an indicator is missing.
+
+```sh
+docker run -d --name homeace-busy -p 8097:8099 -e HOMEACE_DEMO=true -e HOMEACE_DEMO_DELAY_MS=2000 <image>
+```
+
+`HOMEACE_DEMO_DELAY_MS` works only together with `HOMEACE_DEMO` and is capped at 70 s (70000 shows
+the "no answer" message after 60 s). New buttons: see docs/ui/layout.md → Rules.
+
 ## Release
 
 See [setup.md](setup.md#releases): version in `homeace-studio/config.yaml`, a `CHANGELOG.md` section, and

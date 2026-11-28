@@ -13,6 +13,7 @@
       type="button"
       class="btn"
       :disabled="isSaving"
+      :aria-busy="isSaving"
       :title="t('save.undoAllTitle')"
       @click="emit('undoAll')"
     >
@@ -34,6 +35,7 @@
       type="button"
       class="btn btn--primary"
       :disabled="isSaving || Boolean(blockedBy)"
+      :aria-busy="isSaving"
       :title="blockedBy ?? undefined"
       @click="emit('save')"
     >

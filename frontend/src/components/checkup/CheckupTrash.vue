@@ -17,7 +17,13 @@
       <span class="checkup-trash__days" :class="{ 'is-soon': item.daysLeft <= SOON_DAYS }">
         {{ t("versions.trash.daysLeft", { count: item.daysLeft }, item.daysLeft) }}
       </span>
-      <button class="btn" type="button" :disabled="busyKey === item.key" @click="restore(item)">
+      <button
+        class="btn"
+        type="button"
+        :disabled="busyKey === item.key"
+        :aria-busy="busyKey === item.key"
+        @click="restore(item)"
+      >
         <span class="mdi mdi-restore" />{{ t("versions.trash.restore") }}
       </button>
     </div>

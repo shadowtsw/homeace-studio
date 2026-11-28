@@ -402,6 +402,14 @@ const fr: MessageSchema = {
     resetOrder: "Trier à nouveau les dossiers par ordre alphabétique",
   },
   common: {
+    /** Waiting for an answer (services/requestWatch.ts, styles/busy.css). */
+    busy: {
+      slow: "Home Assistant répond lentement en ce moment. HomeAce continue d’attendre.",
+      noAnswer: "Pas de réponse de Home Assistant. Rechargez pour voir si cela a fonctionné.",
+      reload: "Recharger",
+      saving: "Enregistrement",
+      saved: "Enregistré",
+    },
     cancel: "Annuler",
     create: "Créer",
     save: "Enregistrer",

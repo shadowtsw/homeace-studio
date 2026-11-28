@@ -59,7 +59,15 @@
       <div v-if="cleanup.ignoredCount" class="cleanup__hidden">
         <span class="mdi mdi-eye-off-outline" />
         {{ t("cleanup.hidden", { count: cleanup.ignoredCount }) }}
-        <button class="btn" type="button" @click="restore">{{ t("cleanup.showHidden") }}</button>
+        <button
+          class="btn"
+          type="button"
+          :disabled="busy.isBusy(BUSY_KEY.showHiddenCleanup)"
+          :aria-busy="busy.isBusy(BUSY_KEY.showHiddenCleanup)"
+          @click="restore"
+        >
+          {{ t("cleanup.showHidden") }}
+        </button>
       </div>
     </template>
 
@@ -73,7 +81,12 @@
         <button class="btn" type="button" :disabled="isBusy" @click="close">
           {{ t("common.cancel") }}
         </button>
-        <button class="btn btn--primary" type="submit" :disabled="isBusy || changes.length === 0">
+        <button
+          class="btn btn--primary"
+          type="submit"
+          :disabled="isBusy || changes.length === 0"
+          aria-busy="false"
+        >
           {{ t("cleanup.next") }}
         </button>
       </template>
@@ -81,8 +94,13 @@
         <button class="btn" type="button" :disabled="isBusy" @click="step = 'pick'">
           {{ t("cleanup.back") }}
         </button>
-        <button class="btn btn--primary" type="submit" :disabled="isBusy || steps.length === 0">
-          {{ isBusy ? t("cleanup.running") : t("cleanup.apply") }}
+        <button
+          class="btn btn--primary"
+          type="submit"
+          :disabled="isBusy || steps.length === 0"
+          :aria-busy="isBusy"
+        >
+          {{ t("cleanup.apply") }}
         </button>
       </template>
     </template>
@@ -96,6 +114,7 @@ import { useI18n } from "vue-i18n";
 import DialogFrame from "@/components/common/DialogFrame.vue";
 import { useCleanupChoices } from "@/composables/useCleanupChoices";
 import type { CleanupStep } from "@/services/cleanupService";
+import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
 import { useCleanupStore } from "@/stores/cleanupStore";
 import { useFoldersStore } from "@/stores/foldersStore";
 import { useMessagesStore } from "@/stores/messagesStore";
@@ -125,6 +144,7 @@ const cleanup = useCleanupStore();
 const folders = useFoldersStore();
 const messages = useMessagesStore();
 const toasts = useToastStore();
+const busy = useBusyStore();
 
 const step = ref<"pick" | "preview">("pick");
 const steps = ref<CleanupStep[]>([]);
@@ -170,7 +190,7 @@ async function hide(key: string): Promise<void> {
 
 async function restore(): Promise<void> {
   try {
-    await cleanup.restore();
+    await busy.track(BUSY_KEY.showHiddenCleanup, () => cleanup.restore());
   } catch (error) {
     showError(error);
   }

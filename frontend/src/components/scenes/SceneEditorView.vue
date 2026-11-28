@@ -1,5 +1,7 @@
 <template>
   <section class="scene-editor">
+    <!-- Loading: a thin bar at the top (styles/busy.css) next to the text -->
+    <div v-if="isLoading" class="busy-bar" aria-hidden="true" />
     <p v-if="isLoading" class="scene-editor__state">{{ t("scene.loading") }}</p>
 
     <p v-else-if="hasError" class="scene-editor__state">
@@ -32,7 +34,8 @@
           type="button"
           class="btn btn--small"
           :class="{ 'btn--primary': preview.isPreviewing }"
-          :disabled="order.length === 0"
+          :disabled="order.length === 0 || busy.isBusy(BUSY_KEY.scenePreview(entry.entityId))"
+          :aria-busy="busy.isBusy(BUSY_KEY.scenePreview(entry.entityId))"
           @click="preview.togglePreview"
         >
           <span class="mdi" :class="preview.isPreviewing ? 'mdi-stop' : 'mdi-eye-outline'" />
@@ -111,6 +114,7 @@ import { toRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import SaveFooter from "@/components/common/SaveFooter.vue";
+import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
 import { useSceneEditor } from "@/composables/scenes/useSceneEditor";
 import type { Entry } from "@/types/entry";
 
@@ -123,6 +127,7 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
+const busy = useBusyStore();
 
 const {
   view,
@@ -150,6 +155,7 @@ const {
 
 <style scoped>
 .scene-editor {
+  position: relative;
   display: grid;
   gap: 12px;
 }

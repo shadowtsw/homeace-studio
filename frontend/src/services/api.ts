@@ -1,3 +1,10 @@
+import {
+  GIVE_UP_REQUEST_MS,
+  SLOW_REQUEST_MS,
+  reportGivenUpRequest,
+  reportSlowRequest,
+} from "./requestWatch";
+
 /**
  * Relative on purpose: behind HA ingress the app runs under /api/hassio_ingress/<token>/, and the
  * Supervisor forwards <prefix>/api/... to the add-on. Locally Vite proxies /api to the backend.
@@ -9,6 +16,8 @@ const NO_RESPONSE_STATUS = 0;
 
 /** Built into the frontend: without a backend there is no catalog to ask. */
 export const NETWORK_ERROR_ID = "NETWORK_ERROR";
+/** Built into the frontend too: HomeAce stopped waiting (services/requestWatch.ts). */
+export const NO_ANSWER_ERROR_ID = "NO_ANSWER";
 const INTERNAL_ERROR_ID = "INTERNAL_ERROR";
 
 /** Envelope of every backend response (docs/api.md). */
@@ -43,25 +52,48 @@ export type ApiFetchOptions = {
 /**
  * Sends a request and returns `data` of the response envelope. All requests go through here.
  *
- * @throws ApiError with the backend's message ID, or NETWORK_ERROR when no answer arrived.
+ * Says once when it takes long and gives up after a while (services/requestWatch.ts).
+ *
+ * @throws ApiError with the backend's message ID, NETWORK_ERROR when no answer arrived, or
+ *   NO_ANSWER when HomeAce stopped waiting.
  */
 export async function apiFetch<T>({ path, options }: ApiFetchOptions): Promise<T> {
-  let response: Response;
+  const stop = new AbortController();
+  const slowTimer = setTimeout(reportSlowRequest, SLOW_REQUEST_MS);
+  const giveUpTimer = setTimeout(() => stop.abort(), GIVE_UP_REQUEST_MS);
 
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, options);
-  } catch {
-    throw new ApiError(NETWORK_ERROR_ID, NO_RESPONSE_STATUS);
+    let response: Response;
+
+    try {
+      response = await fetch(`${API_BASE_URL}${path}`, { ...options, signal: stop.signal });
+    } catch {
+      throw givenUpOr(stop, new ApiError(NETWORK_ERROR_ID, NO_RESPONSE_STATUS));
+    }
+
+    const body = await parseBody<T>(response);
+
+    if (stop.signal.aborted) throw givenUpOr(stop, null);
+
+    if (!response.ok || !body || body.error) {
+      const messageId = body?.message ?? INTERNAL_ERROR_ID;
+      throw new ApiError(messageId, response.status, (body?.data as ApiErrorData | null) ?? null);
+    }
+
+    return body.data as T;
+  } finally {
+    clearTimeout(slowTimer);
+    clearTimeout(giveUpTimer);
   }
+}
 
-  const body = await parseBody<T>(response);
+/** After the time limit every failure is "no answer", said once by the app. */
+function givenUpOr(stop: AbortController, error: ApiError | null): ApiError {
+  if (!stop.signal.aborted && error) return error;
 
-  if (!response.ok || !body || body.error) {
-    const messageId = body?.message ?? INTERNAL_ERROR_ID;
-    throw new ApiError(messageId, response.status, (body?.data as ApiErrorData | null) ?? null);
-  }
+  reportGivenUpRequest();
 
-  return body.data as T;
+  return new ApiError(NO_ANSWER_ERROR_ID, NO_RESPONSE_STATUS);
 }
 
 type BodyMethod = "POST" | "PATCH" | "PUT";

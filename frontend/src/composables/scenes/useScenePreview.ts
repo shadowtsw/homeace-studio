@@ -3,6 +3,7 @@ import { reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { previewScene, restoreScene, restoreSceneOnLeave } from "@/services/scenesService";
+import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
 import type { SceneEntities } from "@/stores/draftsStore";
 import { useToastStore } from "@/stores/toastStore";
 
@@ -25,6 +26,7 @@ type ScenePreviewOptions = {
 export function useScenePreview({ sceneId, entities, nameOf, fail }: ScenePreviewOptions) {
   const { t } = useI18n();
   const toasts = useToastStore();
+  const busy = useBusyStore();
 
   const isPreviewing = ref(false);
   /** Devices shown on their own with "Ausprobieren". */
@@ -52,6 +54,10 @@ export function useScenePreview({ sceneId, entities, nameOf, fail }: ScenePrevie
   }
 
   async function togglePreview(): Promise<void> {
+    await busy.track(BUSY_KEY.scenePreview(sceneId()), togglePreviewNow);
+  }
+
+  async function togglePreviewNow(): Promise<void> {
     try {
       if (isPreviewing.value) {
         await restoreScene({ entityId: sceneId() });
@@ -71,6 +77,10 @@ export function useScenePreview({ sceneId, entities, nameOf, fail }: ScenePrevie
   }
 
   async function tryDevice(deviceId: string): Promise<void> {
+    await busy.track(BUSY_KEY.sceneTry(deviceId), () => tryDeviceNow(deviceId));
+  }
+
+  async function tryDeviceNow(deviceId: string): Promise<void> {
     const name = nameOf(deviceId);
 
     try {

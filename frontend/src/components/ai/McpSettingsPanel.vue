@@ -75,6 +75,7 @@
               class="btn mcp__ghost"
               type="button"
               :disabled="!mcp.token || isBusy"
+              :aria-busy="isBusy"
               @click="renew"
             >
               {{ t("ai.renew") }}

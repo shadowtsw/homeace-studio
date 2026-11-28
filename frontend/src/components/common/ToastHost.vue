@@ -7,11 +7,21 @@
       :class="`toast-host__toast--${toast.tone}`"
       :role="toast.tone === 'error' ? 'alert' : 'status'"
     >
-      <span
-        class="mdi"
-        :class="toast.tone === 'error' ? 'mdi-alert-circle-outline' : 'mdi-check-circle'"
-      />
+      <span class="mdi" :class="TONE_ICON[toast.tone]" />
       <span>{{ toast.text }}</span>
+      <button
+        v-if="toast.action"
+        class="toast-host__undo"
+        type="button"
+        @click="
+          () => {
+            toastStore.dismiss(toast.id);
+            toast.action?.run();
+          }
+        "
+      >
+        {{ toast.action.label }}
+      </button>
       <button
         v-if="toast.undo"
         class="toast-host__undo"
@@ -40,7 +50,13 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 
-import { useToastStore } from "@/stores/toastStore";
+import { useToastStore, type ToastTone } from "@/stores/toastStore";
+
+const TONE_ICON: Record<ToastTone, string> = {
+  success: "mdi-check-circle",
+  error: "mdi-alert-circle-outline",
+  info: "mdi-timer-sand",
+};
 
 const { t } = useI18n();
 const toastStore = useToastStore();
@@ -79,6 +95,10 @@ const toastStore = useToastStore();
 
 .toast-host__toast--error .mdi:first-child {
   color: var(--err);
+}
+
+.toast-host__toast--info .mdi:first-child {
+  color: var(--warn);
 }
 
 .toast-host__close {

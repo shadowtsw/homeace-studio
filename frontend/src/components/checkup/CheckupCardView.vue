@@ -55,6 +55,8 @@
             type="button"
             :title="t('checkup.ignoreTitle')"
             :aria-label="t('checkup.ignoreTitle')"
+            :disabled="busy.isBusy(BUSY_KEY.ignoreFinding(finding.key))"
+            :aria-busy="busy.isBusy(BUSY_KEY.ignoreFinding(finding.key))"
             @click="ignore(finding.key)"
           >
             <span class="mdi mdi-eye-off-outline" />
@@ -68,7 +70,13 @@
         <div v-if="checkup.ignoredCount" class="checkup-card__hidden">
           <span class="mdi mdi-eye-off-outline" />
           {{ t("checkup.hidden", { count: checkup.ignoredCount }) }}
-          <button class="btn btn--sm" type="button" @click="restore">
+          <button
+            class="btn btn--sm"
+            type="button"
+            :disabled="busy.isBusy(BUSY_KEY.showHiddenFindings)"
+            :aria-busy="busy.isBusy(BUSY_KEY.showHiddenFindings)"
+            @click="restore"
+          >
             {{ t("checkup.showHidden") }}
           </button>
         </div>
@@ -87,6 +95,7 @@ import BatteryToolbar from "@/components/battery/BatteryToolbar.vue";
 import { CHECKUP_BATTERY, CHECKUP_TRASH, type CheckupCard } from "@/constants/checkup";
 import { ENTRY_KIND_ICON } from "@/constants/entries";
 import type { CheckupFinding } from "@/services/checkupService";
+import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
 import { useCheckupStore } from "@/stores/checkupStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
@@ -115,6 +124,7 @@ const { t, locale } = useI18n();
 const checkup = useCheckupStore();
 const messages = useMessagesStore();
 const toasts = useToastStore();
+const busy = useBusyStore();
 
 const title = computed(() => t(cardTitleKey(props.card)));
 const hint = computed(() => {
@@ -156,7 +166,7 @@ function showError(error: unknown): void {
 
 async function ignore(key: string): Promise<void> {
   try {
-    await checkup.ignore(key);
+    await busy.track(BUSY_KEY.ignoreFinding(key), () => checkup.ignore(key));
     toasts.show({ text: t("toast.findingIgnored") });
   } catch (error) {
     showError(error);
@@ -165,7 +175,7 @@ async function ignore(key: string): Promise<void> {
 
 async function restore(): Promise<void> {
   try {
-    await checkup.restore();
+    await busy.track(BUSY_KEY.showHiddenFindings, () => checkup.restore());
   } catch (error) {
     showError(error);
   }

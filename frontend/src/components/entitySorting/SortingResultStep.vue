@@ -40,6 +40,7 @@
           class="btn btn--sm"
           type="button"
           :disabled="isUndoing || !sorting.lastRun"
+          :aria-busy="isUndoing"
           @click="emit('undo')"
         >
           <span class="mdi mdi-undo" />{{ t("entitySorting.overview.undo") }}

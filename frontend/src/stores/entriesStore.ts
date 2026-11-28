@@ -2,7 +2,7 @@ import { defineStore } from "pinia";
 import { ref } from "vue";
 
 import { renameCategory as renameCategoryRequest } from "@/services/categoriesService";
-import type { EntryAction } from "@/constants/entries";
+import { ENTRY_ACTION, STATE_OFF, STATE_ON, type EntryAction } from "@/constants/entries";
 import {
   fetchEntries,
   moveEntry as moveEntryRequest,
@@ -22,10 +22,20 @@ import {
 } from "@/services/helpersService";
 import type { Entry, EntryChanges } from "@/types/entry";
 
+/** The state a switch shows at once; "Ausführen" has none and waits for HA. */
+const SWITCHED_STATE: Partial<Record<EntryAction, string>> = {
+  [ENTRY_ACTION.turnOn]: STATE_ON,
+  [ENTRY_ACTION.turnOff]: STATE_OFF,
+};
+
 export const useEntriesStore = defineStore("entries", () => {
   const entries = ref<Entry[]>([]);
   const isLoading = ref(false);
   const hasLoadError = ref(false);
+  /** Actions waiting for HA, per entity ID: the run button spins, the switch is locked. */
+  const pendingActions = ref<Record<string, EntryAction>>({});
+  /** Entries shown in their new folder while the move is on its way (blass, with a spinner). */
+  const pendingMoves = ref<string[]>([]);
 
   async function load(): Promise<void> {
     isLoading.value = true;
@@ -55,8 +65,9 @@ export const useEntriesStore = defineStore("entries", () => {
   }
 
   /**
-   * Moves an entry, then reloads: the backend may have created or deleted categories on the way.
-   * Errors go to the caller, which shows them.
+   * Moves an entry, then reloads quietly: the backend may have created or deleted categories on the
+   * way. The entry stands in its new folder at once and goes back if moving fails (decision
+   * 28.11.2026, "Lade-Anzeigen"). Errors go to the caller, which shows them.
    */
   async function moveEntry({
     entityId,
@@ -65,8 +76,52 @@ export const useEntriesStore = defineStore("entries", () => {
     entityId: string;
     categoryPath: string | null;
   }): Promise<void> {
-    await moveEntryRequest({ entityId, categoryPath });
-    await load();
+    const before = moveLocally([{ entityId, categoryPath }]);
+
+    try {
+      await moveEntryRequest({ entityId, categoryPath });
+      await refresh();
+    } catch (error) {
+      putBack({ entityIds: [entityId], before });
+      throw error;
+    } finally {
+      settleMoves([entityId]);
+    }
+  }
+
+  /** Shows the moves at once and marks the entries as moving. @returns Where they were. */
+  function moveLocally(
+    moves: readonly { entityId: string; categoryPath: string | null }[],
+  ): Map<string, string | null> {
+    const before = new Map<string, string | null>();
+    const targets = new Map(moves.map((move) => [move.entityId, move.categoryPath]));
+
+    entries.value = entries.value.map((entry) => {
+      if (!targets.has(entry.entityId)) return entry;
+      before.set(entry.entityId, entry.categoryPath);
+      return { ...entry, categoryPath: targets.get(entry.entityId) ?? null };
+    });
+    pendingMoves.value = [...pendingMoves.value, ...targets.keys()];
+
+    return before;
+  }
+
+  function putBack({
+    entityIds,
+    before,
+  }: {
+    entityIds: readonly string[];
+    before: Map<string, string | null>;
+  }): void {
+    entries.value = entries.value.map((entry) =>
+      entityIds.includes(entry.entityId) && before.has(entry.entityId)
+        ? { ...entry, categoryPath: before.get(entry.entityId) ?? null }
+        : entry,
+    );
+  }
+
+  function settleMoves(entityIds: readonly string[]): void {
+    pendingMoves.value = pendingMoves.value.filter((id) => !entityIds.includes(id));
   }
 
   /**
@@ -94,16 +149,22 @@ export const useEntriesStore = defineStore("entries", () => {
     moves: readonly { entityId: string; categoryPath: string | null }[],
   ): Promise<{ failed: { entityId: string; error: unknown }[] }> {
     const failed: { entityId: string; error: unknown }[] = [];
+    const before = moveLocally(moves);
 
-    for (const { entityId, categoryPath } of moves) {
-      try {
-        await moveEntryRequest({ entityId, categoryPath });
-      } catch (error) {
-        failed.push({ entityId, error });
+    try {
+      for (const { entityId, categoryPath } of moves) {
+        try {
+          await moveEntryRequest({ entityId, categoryPath });
+        } catch (error) {
+          failed.push({ entityId, error });
+        }
       }
-    }
 
-    await load();
+      putBack({ entityIds: failed.map((item) => item.entityId), before });
+      await refresh();
+    } finally {
+      settleMoves(moves.map((move) => move.entityId));
+    }
 
     return { failed };
   }
@@ -142,7 +203,12 @@ export const useEntriesStore = defineStore("entries", () => {
     replaceEntry(await updateEntryRequest({ entityId, changes }));
   }
 
-  /** Runs or switches an entry, then reloads to show the new state. Errors go to the caller. */
+  /**
+   * Runs or switches an entry, then reloads quietly to show HA's state. A switch shows its new
+   * position at once and goes back if HA refuses (decision 28.11.2026, "Lade-Anzeigen"). While HA
+   * has not answered, the entry is in {@link pendingActions}; a second action on it is ignored.
+   * Errors go to the caller.
+   */
   async function runAction({
     entityId,
     action,
@@ -150,8 +216,27 @@ export const useEntriesStore = defineStore("entries", () => {
     entityId: string;
     action: EntryAction;
   }): Promise<void> {
-    await runEntryAction({ entityId, action });
-    await load();
+    if (pendingActions.value[entityId]) return;
+
+    const before = entries.value.find((entry) => entry.entityId === entityId);
+    const shownState = SWITCHED_STATE[action];
+    pendingActions.value = { ...pendingActions.value, [entityId]: action };
+    if (before && shownState) replaceEntry({ ...before, state: shownState });
+
+    try {
+      await runEntryAction({ entityId, action });
+    } catch (error) {
+      const now = entries.value.find((entry) => entry.entityId === entityId);
+      if (before && shownState && now) replaceEntry({ ...now, state: before.state });
+      throw error;
+    } finally {
+      // Free as soon as HA answered; reading the whole list again need not keep the switch locked
+      pendingActions.value = Object.fromEntries(
+        Object.entries(pendingActions.value).filter(([id]) => id !== entityId),
+      );
+    }
+
+    await refresh();
   }
 
   /**
@@ -214,6 +299,8 @@ export const useEntriesStore = defineStore("entries", () => {
     createHelper,
     updateEntry,
     runAction,
+    pendingActions,
+    pendingMoves,
     updateExtras,
     createFlow,
     deleteEntry,

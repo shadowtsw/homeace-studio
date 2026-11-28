@@ -25,7 +25,7 @@
       <button class="btn" type="button" :disabled="isBusy" @click="emit('cancel')">
         {{ t("common.cancel") }}
       </button>
-      <button class="btn label-delete__danger" type="submit" :disabled="isBusy">
+      <button class="btn label-delete__danger" type="submit" :disabled="isBusy" :aria-busy="isBusy">
         <span class="mdi mdi-delete-outline" />{{ t("labels.deleteConfirm") }}
       </button>
     </template>

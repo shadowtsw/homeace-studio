@@ -3,6 +3,7 @@ import { useI18n } from "vue-i18n";
 
 import { ENTRY_ACTION, type EntryAction } from "@/constants/entries";
 import { useBatteryStore } from "@/stores/batteryStore";
+import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useFoldersStore } from "@/stores/foldersStore";
 import { duplicateEntry } from "@/services/entriesService";
@@ -69,6 +70,7 @@ export function useEntryActions(): EntryActions {
   const checkingBatteries = ref<{ entry: Entry; count: number } | null>(null);
   const studio = useStudioStore();
   const battery = useBatteryStore();
+  const busy = useBusyStore();
 
   async function runNow({ entry, action }: { entry: Entry; action: EntryAction }): Promise<void> {
     await run({
@@ -195,27 +197,31 @@ export function useEntryActions(): EntryActions {
     deletingEntry,
     save: ({ entityId, changes }) =>
       run({
-        action: () => entriesStore.updateEntry({ entityId, changes }),
+        action: () =>
+          busy.track(BUSY_KEY.save(entityId), () =>
+            entriesStore.updateEntry({ entityId, changes }),
+          ),
         successText: t("toast.saved"),
       }),
     duplicate: async ({ entry, place = "title" }) => {
       await run({
-        action: async () => {
-          const entityId = await duplicateEntry({
-            entityId: entry.entityId,
-            name: t("detail.copyName", { name: entry.name }),
-          });
-          await entriesStore.load();
-          studio.selectEntry(entityId);
-          // The name opens where the user started: in the list when the copy's row is shown there.
-          await nextTick();
-          const row = document.querySelector(`[data-entity-id="${CSS.escape(entityId)}"]`);
-          studio.startRename({ entityId, place: place === "list" && row ? "list" : "title" });
-          // An automation copy starts switched off; a helper copy starts with a fresh value.
-          if (entry.kind === "automation") toasts.show({ text: t("toast.duplicatedOff") });
-          else if (entry.kind === "helper") toasts.show({ text: t("toast.duplicatedHelper") });
-          else toasts.show({ text: t("toast.duplicated") });
-        },
+        action: () =>
+          busy.track(BUSY_KEY.duplicate(entry.entityId), async () => {
+            const entityId = await duplicateEntry({
+              entityId: entry.entityId,
+              name: t("detail.copyName", { name: entry.name }),
+            });
+            await entriesStore.load();
+            studio.selectEntry(entityId);
+            // The name opens where the user started: in the list when the copy's row is shown there.
+            await nextTick();
+            const row = document.querySelector(`[data-entity-id="${CSS.escape(entityId)}"]`);
+            studio.startRename({ entityId, place: place === "list" && row ? "list" : "title" });
+            // An automation copy starts switched off; a helper copy starts with a fresh value.
+            if (entry.kind === "automation") toasts.show({ text: t("toast.duplicatedOff") });
+            else if (entry.kind === "helper") toasts.show({ text: t("toast.duplicatedHelper") });
+            else toasts.show({ text: t("toast.duplicated") });
+          }),
       });
     },
     rename,

@@ -24,7 +24,12 @@
       <button class="btn" type="button" :disabled="isBusy" @click="emit('cancel')">
         {{ t("common.cancel") }}
       </button>
-      <button class="btn btn--primary" type="submit" :disabled="isBusy || !target">
+      <button
+        class="btn btn--primary"
+        type="submit"
+        :disabled="isBusy || !target"
+        :aria-busy="isBusy"
+      >
         {{ isBusy ? t("move.running") : t("move.confirm") }}
       </button>
     </template>
