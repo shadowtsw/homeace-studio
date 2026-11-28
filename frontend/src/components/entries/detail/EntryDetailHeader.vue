@@ -30,7 +30,8 @@
           <span
             class="mdi"
             :class="entry.categoryPath ? 'mdi-folder-outline' : 'mdi-folder-off-outline'"
-          />{{ folderText }}
+          />
+          <span class="entry-detail-header__folder-text">{{ folderText }}</span>
         </button>
         <span v-if="entry.isDisabled" class="entry-detail-header__disabled">
           <span class="mdi mdi-power-plug-off-outline" />{{ t("visibility.badge") }}
@@ -272,10 +273,16 @@ const canDuplicate = computed(() => canDuplicateEntry(props.entry));
   font: inherit;
   font-weight: 600;
   letter-spacing: normal;
-  text-overflow: ellipsis;
   text-transform: none;
   white-space: nowrap;
   cursor: pointer;
+}
+
+/* A narrow column cuts the path with "…" instead of a letter */
+.entry-detail-header__folder-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .entry-detail-header__folder:hover {

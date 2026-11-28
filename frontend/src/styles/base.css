@@ -73,6 +73,8 @@ code,
   padding: 3px;
   border-radius: 10px;
   background: var(--sunken);
+  /* A fine line keeps the track visible where a theme's sunken and surface are close (Fjord) */
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 /* Items share the width evenly, like "Ordner | Bereiche" */
@@ -107,10 +109,13 @@ code,
   color: var(--fg);
 }
 
+/* Raised, with an outline: readable in every theme, not only where surface and sunken differ */
 .segmented__item.is-on {
   background: var(--surface);
   color: var(--fg);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 12%);
+  box-shadow:
+    inset 0 0 0 1px var(--line-strong),
+    0 1px 2px rgb(0 0 0 / 12%);
 }
 
 /* Read-only or locked (a flow from YAML, Mitternacht only dark): the choice stays clear */
