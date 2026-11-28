@@ -1,0 +1,248 @@
+import type { BatteryDevice } from "./battery.model";
+import {
+  buildNotifyAutomation,
+  messageTemplate,
+  refreshNotifyAutomation,
+  withoutBraces,
+} from "./battery-notify";
+import { normalizeNotifyOptions, normalizeNotifyRecord } from "./battery-notify-options";
+import type { NotifyOptions } from "./battery-notify.model";
+
+function device(id: string, extra: Partial<BatteryDevice> = {}): BatteryDevice {
+  return {
+    deviceId: id,
+    name: `Gerät ${id}`,
+    areaId: null,
+    areaName: "Flur",
+    categoryPath: null,
+    manufacturer: null,
+    model: null,
+    kind: "sensor",
+    deviceType: "motion",
+    labels: [],
+    batteryEntityId: `sensor.${id}_battery`,
+    entityIds: [`binary_sensor.${id}_motion`, `sensor.${id}_battery`],
+    percent: 50,
+    reportsLow: null,
+    lastReportedAt: null,
+    silentAfterHours: 72,
+    silentRule: null,
+    isSilent: false,
+    isWeak: false,
+    batteryType: null,
+    usedBy: [],
+    ...extra,
+  };
+}
+
+const OPTIONS: NotifyOptions = {
+  percent: 30,
+  scope: "all",
+  target: { kind: "service", service: "notify.mobile_app_pixel_8" },
+  message: "Batterie von {device} ({area}) nur noch {level}",
+  silent: true,
+  repeat: "once",
+  everyHours: 6,
+  again: true,
+  quiet: { from: "22:00", to: "07:00" },
+  language: "de",
+};
+
+const DEVICES = [
+  device("a"),
+  device("b", { usedBy: [{ entityId: "automation.x", name: "X", kind: "automation" }] }),
+  device("smoke", {
+    batteryEntityId: "binary_sensor.smoke_battery",
+    entityIds: ["binary_sensor.smoke_battery"],
+  }),
+];
+
+type Config = {
+  triggers: Record<string, unknown>[];
+  actions: Record<string, unknown>[];
+  conditions: unknown[];
+  variables: Record<string, unknown>;
+};
+const build = (options: Partial<NotifyOptions> = {}, devices = DEVICES): Config =>
+  buildNotifyAutomation({
+    name: "Batterie unter 30 % melden",
+    options: { ...OPTIONS, ...options },
+    devices,
+    phones: ["notify.mobile_app_pixel_8", "notify.mobile_app_iphone"],
+  }) as unknown as Config;
+
+describe("messageTemplate", () => {
+  it("turns the placeholders into variables and drops every other brace", () => {
+    expect(messageTemplate("{device} hat {level} (unter {threshold}) in {area}")).toBe(
+      "{{ battery_name }} hat {{ battery_level }} (unter {{ battery_threshold }}) in {{ battery_area }}",
+    );
+    expect(messageTemplate("{{ states('lock.door') }} {% raw %} {#x#} {Gerät}")).toBe(
+      "states('lock.door')  % raw % #x# Gerät",
+    );
+  });
+
+  it("keeps at most 200 characters", () => {
+    expect(messageTemplate("x".repeat(300))).toHaveLength(200);
+  });
+});
+
+describe("buildNotifyAutomation", () => {
+  it("reports each device once below the threshold, again at 10 % and 5 %, low and silent ones", () => {
+    const { triggers } = build();
+    expect(triggers.map((trigger) => trigger.id)).toEqual([
+      "weak",
+      "weak_10",
+      "weak_5",
+      "low",
+      "silent",
+      "silent",
+      "silent",
+    ]);
+    expect(triggers[0]).toEqual({
+      trigger: "numeric_state",
+      entity_id: ["sensor.a_battery", "sensor.b_battery"],
+      below: 30,
+      id: "weak",
+    });
+    expect(triggers[3]).toEqual({
+      trigger: "state",
+      entity_id: ["binary_sensor.smoke_battery"],
+      to: "on",
+      id: "low",
+    });
+    expect(String(triggers[4]?.value_template)).toContain(
+      'expand(["binary_sensor.a_motion","sensor.a_battery"])',
+    );
+    expect(String(triggers[4]?.value_template)).toContain("> 259200");
+  });
+
+  it("covers only devices used by a flow when asked", () => {
+    const { triggers } = build({ scope: "used", silent: false, again: false });
+    expect(triggers).toEqual([
+      { trigger: "numeric_state", entity_id: ["sensor.b_battery"], below: 30, id: "weak" },
+    ]);
+  });
+
+  it("checks at a time of day or every few hours instead, outside the quiet time", () => {
+    const daily = build({ repeat: "daily" });
+    expect(daily.triggers).toEqual([{ trigger: "time", at: "07:00:00", id: "check" }]);
+    expect(daily.conditions).toEqual([
+      {
+        condition: "not",
+        conditions: [{ condition: "time", after: "22:00:00", before: "07:00:00" }],
+      },
+    ]);
+    expect(build({ repeat: "every", everyHours: 3, quiet: null }).triggers).toEqual([
+      { trigger: "time_pattern", hours: "/3", id: "check" },
+    ]);
+  });
+
+  it("waits for the end of the quiet time before reporting", () => {
+    const { actions } = build();
+    expect(actions[1]).toMatchObject({
+      if: [{ condition: "time", after: "22:00:00", before: "07:00:00" }],
+      then: [
+        { wait_for_trigger: [{ trigger: "time", at: "07:00:00" }], continue_on_timeout: true },
+      ],
+    });
+  });
+
+  it("sends to every phone at once for 'alle Handys', and to HA's own notification", () => {
+    const phones = build({ target: { kind: "allPhones" } }).actions.at(-1);
+    expect(phones).toMatchObject({
+      parallel: [{ action: "notify.mobile_app_pixel_8" }, { action: "notify.mobile_app_iphone" }],
+    });
+    expect(build({ target: { kind: "persistent" } }).actions.at(-1)).toMatchObject({
+      action: "persistent_notification.create",
+    });
+  });
+
+  it("keeps names without braces in its variables", () => {
+    const { variables } = build({}, [device("x", { name: "Flur {{ 1 + 1 }}" })]);
+    expect(variables.battery_devices).toEqual({
+      "sensor.x_battery": {
+        name: "Flur  1 + 1 ",
+        area: "Flur",
+        binary: false,
+        entities: ["binary_sensor.x_motion", "sensor.x_battery"],
+        silent_hours: 72,
+      },
+    });
+    expect(withoutBraces("{a}")).toBe("a");
+  });
+
+  it("leaves out entity IDs that do not look like one", () => {
+    const strange = device("y", { batteryEntityId: "sensor.y_battery'] + states" });
+    expect(build({ silent: false, again: false }, [strange]).triggers).toEqual([]);
+  });
+});
+
+describe("refreshNotifyAutomation", () => {
+  it("brings new devices into its own triggers and keeps the user's changes", () => {
+    const config = build({ silent: false, again: false }, [device("a")]) as unknown as Record<
+      string,
+      unknown
+    >;
+    const edited = {
+      ...config,
+      triggers: [
+        ...(config.triggers as unknown[]),
+        { trigger: "state", entity_id: "input_boolean.x", id: "mine" },
+      ],
+      actions: [{ action: "notify.notify", data: { message: "own text" } }],
+    };
+
+    const next = refreshNotifyAutomation({
+      config: edited,
+      options: { ...OPTIONS, silent: false, again: false },
+      devices: [device("a"), device("c")],
+    });
+
+    expect(next?.triggers).toEqual([
+      {
+        trigger: "numeric_state",
+        entity_id: ["sensor.a_battery", "sensor.c_battery"],
+        below: 30,
+        id: "weak",
+      },
+      { trigger: "state", entity_id: "input_boolean.x", id: "mine" },
+    ]);
+    expect(next?.actions).toEqual(edited.actions);
+    expect(
+      refreshNotifyAutomation({
+        config: next ?? {},
+        options: { ...OPTIONS, silent: false, again: false },
+        devices: [device("a"), device("c")],
+      }),
+    ).toBeNull();
+  });
+});
+
+describe("normalizeNotifyOptions", () => {
+  it("accepts valid options and refuses anything off", () => {
+    expect(normalizeNotifyOptions(OPTIONS)).toEqual(OPTIONS);
+    expect(normalizeNotifyOptions({ ...OPTIONS, percent: 95 })).toBeNull();
+    expect(
+      normalizeNotifyOptions({ ...OPTIONS, target: { kind: "service", service: "lock.unlock" } }),
+    ).toBeNull();
+    expect(
+      normalizeNotifyOptions({ ...OPTIONS, quiet: { from: "25:00", to: "07:00" } }),
+    ).toBeNull();
+    expect(normalizeNotifyOptions({ ...OPTIONS, repeat: "hourly" })).toBeNull();
+    expect(normalizeNotifyOptions({ ...OPTIONS, language: "it" })).toBeNull();
+  });
+
+  it("reads a stored record only when key and entity ID look right", () => {
+    expect(
+      normalizeNotifyRecord({ key: "1700000", entityId: "automation.batterie", options: OPTIONS }),
+    ).toEqual({
+      key: "1700000",
+      entityId: "automation.batterie",
+      options: OPTIONS,
+    });
+    expect(
+      normalizeNotifyRecord({ key: "../x", entityId: "automation.batterie", options: OPTIONS }),
+    ).toBeNull();
+    expect(normalizeNotifyRecord({ key: "1", entityId: "script.x", options: OPTIONS })).toBeNull();
+  });
+});

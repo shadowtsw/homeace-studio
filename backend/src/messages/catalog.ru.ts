@@ -93,6 +93,10 @@ export const CATALOG_RU: Catalog = {
   BATTERY_SETTINGS_SAVED: "Сохранено. Обзор батарей использует новые настройки.",
   BATTERY_TYPE_SAVED: "Тип батареи сохранён.",
   BATTERY_DEVICE_NOT_FOUND: "У этого устройства нет батареи, или его больше нет.",
+  BATTERY_NOTIFY_CREATED: "Автоматизация создана. Она работает и без HomeAce.",
+  BATTERY_NOTIFY_INVALID: "Эти настройки не сочетаются. Проверьте их ещё раз.",
+  BATTERY_NOTIFY_TARGET_UNKNOWN:
+    "Home Assistant сейчас не предлагает этот способ отправки сообщений.",
   TRASH_RESTORED: "{name} снова на месте, заново создано в Home Assistant.",
   TRASH_NOT_FOUND: "Этого больше нет в корзине.",
   FLOW_DELETED: "Удалено в Home Assistant.",

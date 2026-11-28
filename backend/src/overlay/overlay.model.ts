@@ -1,4 +1,5 @@
 import type { AiPlan, McpAccess } from "../ai/ai-plan.model";
+import type { NotifyRecord } from "../battery/battery-notify.model";
 import type { BatterySettings } from "../battery/battery.model";
 import { DEFAULT_BATTERY_SETTINGS } from "../battery/battery.constants";
 import type { OwnThemeRecord } from "../core/themes/ownThemes";
@@ -60,6 +61,10 @@ export type Overlay = {
    * Read through `normalizeBatterySettings`, never as stored.
    */
   battery: BatterySettings;
+  /** The battery notification HomeAce made; read through `normalizeNotifyRecord`. */
+  batteryNotify: NotifyRecord | null;
+  /** It was deleted in HA; the battery view says so once. */
+  batteryNotifyDeleted: boolean;
 };
 
 export const EMPTY_OVERLAY: Overlay = {
@@ -78,4 +83,6 @@ export const EMPTY_OVERLAY: Overlay = {
   userPreferences: {},
   userThemes: {},
   battery: DEFAULT_BATTERY_SETTINGS,
+  batteryNotify: null,
+  batteryNotifyDeleted: false,
 };

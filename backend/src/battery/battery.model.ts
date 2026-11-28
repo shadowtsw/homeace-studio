@@ -68,6 +68,8 @@ export type BatteryDevice = {
   /** Label names of the device and its entities. */
   labels: string[];
   batteryEntityId: string;
+  /** Every enabled entity of the device; the notification checks them for a sign of life. */
+  entityIds: string[];
   /** 0–100; null for devices that only report "low" or whose value is unknown. */
   percent: number | null;
   /** Devices with only a "battery low" sensor: true when low; null when it has a percentage. */

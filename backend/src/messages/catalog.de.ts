@@ -93,6 +93,10 @@ export const CATALOG_DE: Catalog = {
   BATTERY_SETTINGS_SAVED: "Gespeichert. Die Batterie-Ansicht rechnet mit den neuen Einstellungen.",
   BATTERY_TYPE_SAVED: "Batterietyp gespeichert.",
   BATTERY_DEVICE_NOT_FOUND: "Dieses Gerät hat keine Batterie oder gibt es nicht mehr.",
+  BATTERY_NOTIFY_CREATED: "Automation angelegt. Sie läuft auch ohne HomeAce.",
+  BATTERY_NOTIFY_INVALID: "Diese Einstellungen passen nicht zusammen. Bitte prüfe sie noch einmal.",
+  BATTERY_NOTIFY_TARGET_UNKNOWN:
+    "Diesen Weg für Nachrichten bietet Home Assistant gerade nicht an.",
   TRASH_RESTORED: "{name} ist wieder da, in Home Assistant neu angelegt.",
   TRASH_NOT_FOUND: "Das steht nicht mehr im Papierkorb.",
   FLOW_DELETED: "In Home Assistant gelöscht.",

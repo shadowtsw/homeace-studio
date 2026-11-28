@@ -1,0 +1,357 @@
+import type { BatteryDevice } from "./battery.model";
+import {
+  NOTIFY_AGAIN_STEPS,
+  type NotifyLanguage,
+  type NotifyOptions,
+  type NotifyTarget,
+} from "./battery-notify.model";
+
+/** Words inside the automation, in the language of the person who set it up. */
+const WORDS: Record<
+  NotifyLanguage,
+  { title: string; low: string; silent: string; percent: string; description: string }
+> = {
+  de: {
+    title: "Batterie",
+    low: "schwach",
+    silent: "meldet sich nicht mehr",
+    percent: " %",
+    description:
+      "Angelegt von HomeAce Studio (Batterien). Neue Batteriegeräte trägt HomeAce hier von selbst nach.",
+  },
+  en: {
+    title: "Battery",
+    low: "low",
+    silent: "no longer reporting",
+    percent: "%",
+    description:
+      "Created by HomeAce Studio (batteries). HomeAce adds new battery devices here by itself.",
+  },
+  fr: {
+    title: "Pile",
+    low: "faible",
+    silent: "ne se manifeste plus",
+    percent: " %",
+    description:
+      "Créée par HomeAce Studio (piles). HomeAce y ajoute lui-même les nouveaux appareils à pile.",
+  },
+  es: {
+    title: "Batería",
+    low: "baja",
+    silent: "ya no da señales",
+    percent: "%",
+    description:
+      "Creada por HomeAce Studio (baterías). HomeAce añade aquí por sí mismo los nuevos dispositivos con batería.",
+  },
+  ru: {
+    title: "Батарея",
+    low: "низкий заряд",
+    silent: "больше не отвечает",
+    percent: "%",
+    description:
+      "Создано HomeAce Studio (батареи). Новые устройства с батареей HomeAce добавляет сюда сам.",
+  },
+};
+
+/** The trigger ids HomeAce Studio owns; other triggers in the automation stay as they are. */
+export const NOTIFY_TRIGGER_IDS = new Set([
+  "weak",
+  "low",
+  "silent",
+  "check",
+  ...NOTIFY_AGAIN_STEPS.map((step) => `weak_${step}`),
+]);
+
+const MAX_MESSAGE_LENGTH = 200;
+/** Only real entity IDs go into a template (they are code there); anything else is left out. */
+const ENTITY_ID = /^[a-z_]+\.[a-z0-9_]+$/;
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+const TOKENS: Record<string, string> = {
+  "{device}": "{{ battery_name }}",
+  "{area}": "{{ battery_area }}",
+  "{level}": "{{ battery_level }}",
+  "{threshold}": "{{ battery_threshold }}",
+};
+
+/** Braces are what makes HA read text as a template: names and words never carry any. */
+export function withoutBraces(text: string): string {
+  return text.replace(/[{}]/g, "");
+}
+
+/**
+ * The message as a template: the four placeholders become variables, every other brace is removed,
+ * so nothing the user typed can run as code in HA.
+ *
+ * @example messageTemplate("{device} hat nur {level} {{ evil }}") // "{{ battery_name }} hat nur {{ battery_level }}  evil "
+ */
+export function messageTemplate(message: string): string {
+  return message
+    .slice(0, MAX_MESSAGE_LENGTH)
+    .split(/(\{device\}|\{area\}|\{level\}|\{threshold\})/)
+    .map((part) => TOKENS[part] ?? withoutBraces(part))
+    .join("")
+    .trim();
+}
+
+export function isValidTime(value: string): boolean {
+  return TIME.test(value);
+}
+
+/** The devices the automation covers. */
+export function devicesInScope(devices: BatteryDevice[], options: NotifyOptions): BatteryDevice[] {
+  return devices.filter(
+    (device) =>
+      ENTITY_ID.test(device.batteryEntityId) &&
+      (options.scope === "all" || device.usedBy.length > 0),
+  );
+}
+
+const isBinary = (device: BatteryDevice): boolean =>
+  device.batteryEntityId.startsWith("binary_sensor.");
+
+/** True once the newest report of any entity is older than the device's silent hours. */
+function silentTemplate(device: BatteryDevice): string {
+  const ids = device.entityIds.filter((id) => ENTITY_ID.test(id));
+  const seconds = device.silentAfterHours * 3600;
+  return (
+    `{% set reports = expand(${JSON.stringify(ids)}) | rejectattr('state', 'in', ['unavailable', 'unknown'])` +
+    ` | map(attribute='last_reported') | list %}` +
+    `{{ reports | count == 0 or (now() - (reports | max)).total_seconds() > ${seconds} }}`
+  );
+}
+
+/** Weak, low or (when wanted) silent devices right now: for "einmal am Tag" and "bei jeder Prüfung". */
+const DUE_DEVICES =
+  "{% set ns = namespace(out=[]) %}" +
+  "{% for e, d in battery_devices.items() %}" +
+  "{% set reports = expand(d.entities) | rejectattr('state', 'in', ['unavailable', 'unknown'])" +
+  " | map(attribute='last_reported') | list %}" +
+  "{% set silent = reports | count == 0 or (now() - (reports | max)).total_seconds() > d.silent_hours * 3600 %}" +
+  "{% set weak = is_state(e, 'on') if d.binary else (states(e) | float(101)) < battery_percent %}" +
+  "{% if weak or (silent_wanted and silent) %}{% set ns.out = ns.out + [e] %}{% endif %}" +
+  "{% endfor %}{{ ns.out }}";
+
+const LEVEL =
+  "{% set d = battery_devices[battery_entity] %}" +
+  "{% if d.binary %}{{ low_word if is_state(battery_entity, 'on') else silent_word }}" +
+  "{% elif (states(battery_entity) | float(101)) < battery_percent %}{{ states(battery_entity) | int(0) }}{{ percent_suffix }}" +
+  "{% else %}{{ silent_word }}{% endif %}";
+
+function notifySteps({
+  target,
+  phones,
+  message,
+}: {
+  target: NotifyTarget;
+  phones: string[];
+  message: string;
+}): Record<string, unknown>[] {
+  const data = { title: "{{ battery_title }}", message };
+  if (target.kind === "persistent") {
+    return [
+      {
+        action: "persistent_notification.create",
+        data: {
+          ...data,
+          notification_id: "homeace_battery_{{ battery_entity | replace('.', '_') }}",
+        },
+      },
+    ];
+  }
+  const services = target.kind === "allPhones" ? phones : [target.service];
+  const steps = services.map((service) => ({ action: service, data }));
+  return steps.length > 1 ? [{ parallel: steps }] : steps;
+}
+
+export type BuildNotifyOptions = {
+  name: string;
+  options: NotifyOptions;
+  devices: BatteryDevice[];
+  /** The notify services of the phones (`notify.mobile_app_*`), for "alle Handys". */
+  phones: string[];
+};
+
+/** The triggers HomeAce owns: per device, or one check at a time of day. */
+export function notifyTriggers({
+  options,
+  devices,
+}: Pick<BuildNotifyOptions, "options" | "devices">): Record<string, unknown>[] {
+  const covered = devicesInScope(devices, options);
+  if (options.repeat === "daily") {
+    return [{ trigger: "time", at: `${options.quiet?.to ?? "09:00"}:00`, id: "check" }];
+  }
+  if (options.repeat === "every") {
+    return [{ trigger: "time_pattern", hours: `/${options.everyHours}`, id: "check" }];
+  }
+
+  const percentIds = covered
+    .filter((device) => !isBinary(device))
+    .map((device) => device.batteryEntityId);
+  const binaryIds = covered.filter(isBinary).map((device) => device.batteryEntityId);
+  const triggers: Record<string, unknown>[] = [];
+  if (percentIds.length) {
+    // HA fires "below" once when the value drops under it; a new battery arms it again
+    triggers.push({
+      trigger: "numeric_state",
+      entity_id: percentIds,
+      below: options.percent,
+      id: "weak",
+    });
+    if (options.again) {
+      for (const step of NOTIFY_AGAIN_STEPS.filter((value) => value < options.percent)) {
+        triggers.push({
+          trigger: "numeric_state",
+          entity_id: percentIds,
+          below: step,
+          id: `weak_${step}`,
+        });
+      }
+    }
+  }
+  if (binaryIds.length)
+    triggers.push({ trigger: "state", entity_id: binaryIds, to: "on", id: "low" });
+  if (options.silent) {
+    for (const device of covered) {
+      triggers.push({
+        trigger: "template",
+        value_template: silentTemplate(device),
+        id: "silent",
+        variables: { trigger_battery_entity: device.batteryEntityId },
+      });
+    }
+  }
+  return triggers;
+}
+
+/** The devices as the automation's variables know them: names and areas without braces. */
+export function deviceVariables(
+  devices: BatteryDevice[],
+  options: NotifyOptions,
+): Record<string, unknown> {
+  return Object.fromEntries(
+    devicesInScope(devices, options).map((device) => [
+      device.batteryEntityId,
+      {
+        name: withoutBraces(device.name),
+        area: withoutBraces(device.areaName ?? ""),
+        binary: isBinary(device),
+        entities: device.entityIds.filter((id) => ENTITY_ID.test(id)),
+        silent_hours: device.silentAfterHours,
+      },
+    ]),
+  );
+}
+
+/**
+ * The whole automation for "Bei schwacher Batterie benachrichtigen". A normal HA automation that
+ * runs without HomeAce Studio; HomeAce only brings new devices into its triggers later.
+ */
+export function buildNotifyAutomation({
+  name,
+  options,
+  devices,
+  phones,
+}: BuildNotifyOptions): Record<string, unknown> {
+  const words = WORDS[options.language];
+  const isEventMode = options.repeat === "once";
+  const quiet = options.quiet;
+  const quietCondition = quiet
+    ? { condition: "time", after: `${quiet.from}:00`, before: `${quiet.to}:00` }
+    : null;
+  const message = messageTemplate(options.message);
+  const perDevice = [
+    {
+      variables: {
+        battery_name: "{{ battery_devices[battery_entity].name }}",
+        battery_area: "{{ battery_devices[battery_entity].area }}",
+        battery_level: LEVEL,
+      },
+    },
+    ...notifySteps({ target: options.target, phones, message }),
+  ];
+
+  const actions: Record<string, unknown>[] = isEventMode
+    ? [
+        {
+          variables: {
+            battery_entity:
+              "{{ trigger.entity_id if trigger.entity_id is defined else trigger_battery_entity }}",
+          },
+        },
+        // Quiet time: wait until it is over, then report (a restart of HA at night loses it)
+        ...(quietCondition && quiet
+          ? [
+              {
+                if: [quietCondition],
+                then: [
+                  {
+                    wait_for_trigger: [{ trigger: "time", at: `${quiet.to}:00` }],
+                    timeout: "12:00:00",
+                    continue_on_timeout: true,
+                  },
+                ],
+              },
+            ]
+          : []),
+        ...perDevice,
+      ]
+    : [
+        {
+          repeat: {
+            for_each: DUE_DEVICES,
+            sequence: [{ variables: { battery_entity: "{{ repeat.item }}" } }, ...perDevice],
+          },
+        },
+      ];
+
+  return {
+    alias: name,
+    description: words.description,
+    mode: "queued",
+    max: 50,
+    variables: {
+      battery_devices: deviceVariables(devices, options),
+      battery_percent: options.percent,
+      battery_threshold: `${options.percent}${words.percent}`,
+      battery_title: words.title,
+      low_word: words.low,
+      silent_word: words.silent,
+      percent_suffix: words.percent,
+      silent_wanted: options.silent,
+    },
+    triggers: notifyTriggers({ options, devices }),
+    conditions:
+      !isEventMode && quietCondition ? [{ condition: "not", conditions: [quietCondition] }] : [],
+    actions,
+  };
+}
+
+/**
+ * Brings the current devices into an existing automation: only HomeAce's own triggers and the device
+ * list change; everything else the user changed in HA stays. Null when nothing has to change.
+ */
+export function refreshNotifyAutomation({
+  config,
+  options,
+  devices,
+}: {
+  config: Record<string, unknown>;
+  options: NotifyOptions;
+  devices: BatteryDevice[];
+}): Record<string, unknown> | null {
+  const current = Array.isArray(config.triggers)
+    ? (config.triggers as Record<string, unknown>[])
+    : [];
+  const own = current.filter((trigger) => NOTIFY_TRIGGER_IDS.has(String(trigger.id)));
+  const others = current.filter((trigger) => !NOTIFY_TRIGGER_IDS.has(String(trigger.id)));
+  const triggers = [...notifyTriggers({ options, devices }), ...others];
+  const variables =
+    typeof config.variables === "object" && config.variables !== null ? config.variables : {};
+  const nextVariables = { ...variables, battery_devices: deviceVariables(devices, options) };
+
+  const isSame =
+    JSON.stringify(own) === JSON.stringify(notifyTriggers({ options, devices })) &&
+    JSON.stringify((variables as Record<string, unknown>).battery_devices) ===
+      JSON.stringify(nextVariables.battery_devices);
+  return isSame ? null : { ...config, triggers, variables: nextVariables };
+}

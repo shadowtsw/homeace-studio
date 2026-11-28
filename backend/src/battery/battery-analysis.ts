@@ -248,6 +248,7 @@ export function analyzeBatteries(input: BatteryInput): BatteryDevice[] {
       deviceType,
       labels: [...labelIds].map((id) => labelName.get(id) ?? id).sort(),
       batteryEntityId: battery.entity_id,
+      entityIds: entities.registry.map((entry) => entry.entity_id).sort(),
       percent,
       reportsLow,
       lastReportedAt: lastReport === null ? null : new Date(lastReport).toISOString(),

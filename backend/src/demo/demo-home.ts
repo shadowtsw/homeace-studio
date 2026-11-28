@@ -121,6 +121,9 @@ const SERVICES: HaServices = {
     },
   },
   notify: {
+    mobile_app_pixel_8: { description: "Sends a notification to Pixel 8" },
+    mobile_app_iphone: { description: "Sends a notification to iPhone" },
+    telegram_family: { description: "Sends a message to Telegram" },
     notify: {
       fields: {
         message: { required: true, selector: { text: {} } },

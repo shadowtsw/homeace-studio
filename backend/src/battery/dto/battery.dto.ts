@@ -2,6 +2,9 @@ import { Type } from "class-transformer";
 import {
   ArrayMaxSize,
   IsArray,
+  IsNotEmpty,
+  IsObject,
+  IsOptional,
   IsIn,
   IsInt,
   IsString,
@@ -18,6 +21,8 @@ import {
   MIN_LOW_PERCENT,
   SILENT_HOURS,
 } from "../battery.constants";
+import { CATEGORY_PATH_MAX_LENGTH } from "../../categories/categories.constants";
+import { FLOW_NAME_MAX_LENGTH } from "../../editor/editor.constants";
 import { BATTERY_RULE_FIELD, type BatteryRuleField } from "../battery.model";
 
 /** Longer input is refused; the service keeps a cleaned, shorter text. */
@@ -51,6 +56,23 @@ export class BatterySettingsDto {
   @ValidateNested({ each: true })
   @Type(() => BatteryRuleDto)
   rules!: BatteryRuleDto[];
+}
+
+/** "Bei schwacher Batterie benachrichtigen"; the options are checked by normalizeNotifyOptions. */
+export class BatteryNotifyDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(FLOW_NAME_MAX_LENGTH)
+  name!: string;
+
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(CATEGORY_PATH_MAX_LENGTH)
+  categoryPath?: string | null;
+
+  @IsObject()
+  options!: Record<string, unknown>;
 }
 
 export class BatteryTypeDto {

@@ -20,6 +20,7 @@ function device(name: string, extra: Partial<BatteryDevice> = {}): BatteryDevice
     deviceType: "motion",
     labels: [],
     batteryEntityId: `sensor.${name}_battery`,
+    entityIds: [`sensor.${name}_battery`],
     percent: 80,
     reportsLow: null,
     lastReportedAt: hoursAgo(1),

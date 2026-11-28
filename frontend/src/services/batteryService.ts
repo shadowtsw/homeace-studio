@@ -42,6 +42,7 @@ export type BatteryDevice = {
   deviceType: DeviceType;
   labels: string[];
   batteryEntityId: string;
+  entityIds: string[];
   percent: number | null;
   reportsLow: boolean | null;
   lastReportedAt: string | null;
