@@ -482,6 +482,22 @@ describe("repeat, wait and stop", () => {
     actions,
   });
 
+  it("counts each block once per run (found by the trace counter-check)", () => {
+    const result = run(
+      withActions([
+        { delay: 0 },
+        // oxlint-disable-next-line unicorn/no-thenable
+        { if: [], then: [{ event: "a" }] },
+        { repeat: { count: 1, sequence: [{ event: "b" }] } },
+        { parallel: [{ event: "c" }] },
+      ]),
+    );
+
+    expect(Object.values(result.blocks).map((block) => block.runs)).toEqual(
+      Object.values(result.blocks).map((block) => (block.section === "trigger" ? 1 : 1)),
+    );
+  });
+
   it("repeat count runs the sequence that often; a long count is traced only in part", () => {
     const three = run(
       withActions([{ repeat: { count: 3, sequence: [{ action: "light.toggle" }] } }]),

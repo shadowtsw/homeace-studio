@@ -116,7 +116,9 @@ function actionInside(run: Run, raw: Raw, path: string): End | null {
     const verdict = checkCondition(run, raw, path);
     return verdict === VERDICT.pass || verdict === VERDICT.neutral ? null : END.conditionFailed;
   }
-  return branchAction(run, raw, path) ?? simpleAction(run, raw, path);
+  // `undefined` means "none of these"; `null` means "ran, no end" and must not fall through.
+  const end = branchAction(run, raw, path);
+  return end === undefined ? simpleAction(run, raw, path) : end;
 }
 
 /** Actions with blocks inside; undefined when `raw` is none of them. */
