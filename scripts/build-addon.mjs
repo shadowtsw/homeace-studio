@@ -94,6 +94,8 @@ if (process.argv.includes("--dryrun-check")) {
     process.exit(1);
   }
   writeFileSync(switchPath, switchSource.replace(off, "export const DRYRUN_CHECK = true;"));
+  // The guard test (switch off) belongs to the repo; in this copy the switch is on on purpose.
+  rmSync(switchPath.replace(/\.ts$/, ".spec.ts"), { force: true });
   console.log("Trace counter-check of the dry run: ON (test build only)");
 }
 
