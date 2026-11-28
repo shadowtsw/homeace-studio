@@ -77,6 +77,7 @@
           :catalog="catalog"
           @back="isDetailOpen = false"
           @select="selectEntry"
+          @show-folder="showFolder"
         />
       </div>
     </main>
@@ -114,7 +115,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import QuickMenu from "@/components/common/QuickMenu.vue";
@@ -138,7 +139,7 @@ import { useStudioData } from "@/composables/studio/useStudioData";
 import { useStudioLoading } from "@/composables/studio/useStudioLoading";
 import { useStudioSelection } from "@/composables/studio/useStudioSelection";
 import { useStudioWindowEvents } from "@/composables/studio/useStudioWindowEvents";
-import { NAV_MODE } from "@/constants/entries";
+import { CATEGORY_FILTER, NAV_MODE } from "@/constants/entries";
 import { PANE, PANE_WIDTH_LIMITS } from "@/constants/layout";
 import { useDraftsStore } from "@/stores/draftsStore";
 import { useEditorStore } from "@/stores/editorStore";
@@ -195,6 +196,23 @@ const listWidth = computed({
 function onTidied(path: string): void {
   layout.navMode = NAV_MODE.folders;
   selectCategory(path);
+}
+
+/**
+ * The folder in the detail header: the list shows that folder (the folder view, also from
+ * "Bereiche"), the entry stays open and its row comes into view; on phones the list comes up.
+ */
+function showFolder(path: string | null): void {
+  const entityId = studio.selectedEntityId;
+  layout.navMode = NAV_MODE.folders;
+  selectCategory(path ?? CATEGORY_FILTER.uncategorized);
+  isDetailOpen.value = false;
+  if (!entityId) return;
+  void nextTick(() =>
+    document
+      .querySelector(`[data-entity-id="${CSS.escape(entityId)}"]`)
+      ?.scrollIntoView({ block: "center" }),
+  );
 }
 
 /** A plain entity was clicked (or tapped): where it can go in the open flow, and its folder. */

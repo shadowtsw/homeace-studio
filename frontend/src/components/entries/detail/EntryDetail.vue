@@ -23,6 +23,7 @@
           @duplicate="emit('duplicate')"
           @rename="(name) => emit('rename', name)"
           @cancel-rename="emit('cancelRename')"
+          @show-folder="(path) => emit('showFolder', path)"
         />
       </div>
 
@@ -191,6 +192,8 @@ const emit = defineEmits<{
   renameId: [preset: string | null];
   /** Open another entry (from the dependencies). */
   open: [entityId: string];
+  /** The folder in the header was clicked: show it in the list; null: "Ohne Kategorie". */
+  showFolder: [path: string | null];
 }>();
 
 const { t } = useI18n();

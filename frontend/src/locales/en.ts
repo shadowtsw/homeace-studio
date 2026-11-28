@@ -978,6 +978,8 @@ const en: MessageSchema = {
     resize: "Resize list",
   },
   detail: {
+    noFolder: "No folder",
+    showFolder: "Show in the list: {path}",
     tabs: {
       states: "States",
       settings: "Settings",

@@ -19,6 +19,7 @@
     :display-flow="displayFlow"
     :catalog="catalog"
     @back="onBack"
+    @show-folder="(path) => emit('showFolder', path)"
     @move="onMove"
     @save="onSave"
     @act="onAct"
@@ -82,6 +83,8 @@ const emit = defineEmits<{
   back: [];
   /** Open another entry (from the dependencies). */
   select: [entityId: string];
+  /** Show the open entry's folder in the list; null: "Ohne Kategorie". */
+  showFolder: [path: string | null];
 }>();
 
 const { t } = useI18n();

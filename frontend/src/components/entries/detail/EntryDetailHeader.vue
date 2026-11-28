@@ -18,6 +18,20 @@
     <div class="entry-detail-header__title">
       <div class="entry-detail-header__kind">
         {{ t(`kind.${entry.kind}`) }}
+        <span class="entry-detail-header__sep" aria-hidden="true">·</span>
+        <!-- Where it lives: one click shows that folder in the list (owner 28.11.) -->
+        <button
+          class="entry-detail-header__folder"
+          type="button"
+          :title="folderTitle"
+          :aria-label="folderTitle"
+          @click="emit('showFolder', entry.categoryPath)"
+        >
+          <span
+            class="mdi"
+            :class="entry.categoryPath ? 'mdi-folder-outline' : 'mdi-folder-off-outline'"
+          />{{ folderText }}
+        </button>
         <span v-if="entry.isDisabled" class="entry-detail-header__disabled">
           <span class="mdi mdi-power-plug-off-outline" />{{ t("visibility.badge") }}
         </span>
@@ -119,7 +133,12 @@ import { useI18n } from "vue-i18n";
 
 import InlineNameInput from "@/components/common/InlineNameInput.vue";
 import SwitchToggle from "@/components/common/SwitchToggle.vue";
-import { ENTRY_ACTION, ENTRY_KIND_ICON, type EntryAction } from "@/constants/entries";
+import {
+  CATEGORY_SEPARATOR,
+  ENTRY_ACTION,
+  ENTRY_KIND_ICON,
+  type EntryAction,
+} from "@/constants/entries";
 import type { Entry } from "@/types/entry";
 import {
   canDelete,
@@ -151,9 +170,26 @@ const emit = defineEmits<{
   rename: [name: string];
   cancelRename: [];
   delete: [];
+  /** Show the entry's folder in the list; null: "Ohne Kategorie". */
+  showFolder: [path: string | null];
 }>();
 
 const { t } = useI18n();
+
+/** Long paths keep their last two folders: "… / Küche / Licht"; the whole path is the title. */
+const FOLDER_PARTS_SHOWN = 2;
+const folderParts = computed(() => props.entry.categoryPath?.split(CATEGORY_SEPARATOR) ?? []);
+const folderText = computed(() => {
+  const parts = folderParts.value;
+  if (!parts.length) return t("detail.noFolder");
+  const shown = parts.slice(-FOLDER_PARTS_SHOWN).join(" / ");
+  return parts.length > FOLDER_PARTS_SHOWN ? `… / ${shown}` : shown;
+});
+const folderTitle = computed(() =>
+  t("detail.showFolder", {
+    path: folderParts.value.length ? folderParts.value.join(" / ") : t("detail.noFolder"),
+  }),
+);
 
 /** Copies automations, scripts and storage helpers; scenes and template/group helpers not yet. */
 const canDuplicate = computed(() => canDuplicateEntry(props.entry));
@@ -210,11 +246,41 @@ const canDuplicate = computed(() => canDuplicateEntry(props.entry));
 }
 
 .entry-detail-header__kind {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
   color: var(--faint);
   font-size: 11.5px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+.entry-detail-header__folder {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 1px 4px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-overflow: ellipsis;
+  text-transform: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.entry-detail-header__folder:hover {
+  background: var(--sunken);
+  color: var(--accent);
 }
 
 .entry-detail-header__title h1 {

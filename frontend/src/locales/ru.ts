@@ -996,6 +996,8 @@ const ru: MessageSchema = {
     resize: "Изменить ширину списка",
   },
   detail: {
+    noFolder: "Без папки",
+    showFolder: "Показать в списке: {path}",
     tabs: {
       states: "Состояния",
       settings: "Настройки",

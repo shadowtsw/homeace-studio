@@ -988,6 +988,8 @@ export default {
     resize: "Breite der Liste ändern",
   },
   detail: {
+    noFolder: "Ohne Ordner",
+    showFolder: "In der Liste zeigen: {path}",
     tabs: {
       states: "Zustände",
       settings: "Einstellungen",

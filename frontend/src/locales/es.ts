@@ -995,6 +995,8 @@ const es: MessageSchema = {
     resize: "Cambiar el tamaño de la lista",
   },
   detail: {
+    noFolder: "Sin carpeta",
+    showFolder: "Mostrar en la lista: {path}",
     tabs: {
       states: "Estados",
       settings: "Ajustes",

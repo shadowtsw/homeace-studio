@@ -12,7 +12,7 @@ banner, tabs, and a fixed save footer. Only the middle scrolls.
 | Which tabs an entry has, the active tab, the dependency count; a newly opened entry starts on its tab, shows no run on its flow and loads its dependencies | `composables/useDetailTabs.ts`, tab keys in `DETAIL_TAB` (`constants/entries.ts`) |
 | Flow tab: the flow, and a run from the history on its blocks | `components/entries/detail/EntryFlowTab.vue` |
 | Properties tab: folder, identity, visibility, own note, status rows | `components/entries/detail/EntryProperties.vue` |
-| Header: kind, title (inline rename), rename / duplicate buttons, on/off or "Aktivieren", run, favorite, delete, back (phone) | `components/entries/detail/EntryDetailHeader.vue` |
+| Header: kind and folder (click: the list shows that folder, the entry stays open, its row comes into view; long paths keep their last two folders, "Ohne Ordner" leads to "Ohne Kategorie", the area view switches to folders, phones go to the list), title (inline rename), rename / duplicate buttons, on/off or "Aktivieren", run, favorite, delete, back (phone) | `components/entries/detail/EntryDetailHeader.vue` |
 | Start tab of a newly opened entry | `utils/entries/detailTab.ts` (`startTab`) |
 | Check-up banner above the tabs | `components/checkup/CheckupBanner.vue` |
 | Save footer ("Ungespeicherte Änderungen · Verwerfen · In HA speichern", or the status line of automatic saving) | `components/common/SaveFooter.vue` |

@@ -1005,6 +1005,8 @@ const fr: MessageSchema = {
     resize: "Redimensionner la liste",
   },
   detail: {
+    noFolder: "Sans dossier",
+    showFolder: "Afficher dans la liste : {path}",
     tabs: {
       states: "États",
       settings: "Réglages",
