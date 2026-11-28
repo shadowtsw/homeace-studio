@@ -1,14 +1,8 @@
 <template>
-  <template v-if="items.length">
-    <div class="checkup-trash__group">
-      <span class="mdi mdi-delete-restore" />
-      {{ t("versions.trash.title") }}
-      <span class="checkup-trash__line" />
-      <span class="checkup-trash__count">{{ items.length }}</span>
-    </div>
-    <p class="checkup-trash__hint">{{ t("versions.trash.hint") }}</p>
-
-    <div v-for="item in items" :key="`${item.kind}:${item.key}`" class="checkup-trash__row">
+  <!-- Title and hint sit in the card's head (CheckupCardView) -->
+  <p v-if="!checkup.trash.length" class="checkup-trash__empty">{{ t("versions.trash.empty") }}</p>
+  <template v-else>
+    <div v-for="item in checkup.trash" :key="`${item.kind}:${item.key}`" class="checkup-trash__row">
       <span class="checkup-trash__icon" :class="`kind-${item.kind}`">
         <span class="mdi" :class="ENTRY_KIND_ICON[item.kind]" />
       </span>
@@ -31,11 +25,11 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, watch } from "vue";
+import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { ENTRY_KIND_ICON } from "@/constants/entries";
-import { fetchTrash, restoreFromTrash, type TrashItem } from "@/services/versionsService";
+import { restoreFromTrash, type TrashItem } from "@/services/versionsService";
 import { useCheckupStore } from "@/stores/checkupStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useMessagesStore } from "@/stores/messagesStore";
@@ -58,20 +52,7 @@ const entries = useEntriesStore();
 const messages = useMessagesStore();
 const toasts = useToastStore();
 
-const items = ref<TrashItem[]>([]);
 const busyKey = ref<string | null>(null);
-
-async function load(): Promise<void> {
-  try {
-    items.value = await fetchTrash();
-  } catch (error) {
-    console.error("Loading the trash failed", error);
-  }
-}
-
-onMounted(load);
-// A deletion outside HomeAce shows up once the check-up reloads after HA's change.
-watch(() => checkup.findings, load);
 
 function deletedText(iso: string): string {
   const now = new Date();
@@ -94,7 +75,7 @@ async function restore(item: TrashItem): Promise<void> {
           });
     toasts.show({ text });
     await entries.load();
-    await load();
+    await checkup.loadTrash();
     emit("select", back.entityId);
   } catch (error) {
     toasts.show({
@@ -108,32 +89,10 @@ async function restore(item: TrashItem): Promise<void> {
 </script>
 
 <style scoped>
-.checkup-trash__group {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 18px 4px 2px;
+.checkup-trash__empty {
+  margin: 0;
+  padding: 14px 4px;
   color: var(--muted);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.checkup-trash__line {
-  flex: 1;
-  height: 1px;
-  background: var(--line);
-}
-
-.checkup-trash__count {
-  font-variant-numeric: tabular-nums;
-}
-
-.checkup-trash__hint {
-  margin: 0 4px 8px;
-  color: var(--muted);
-  font-size: 12.5px;
 }
 
 .checkup-trash__row {

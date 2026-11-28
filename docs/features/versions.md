@@ -42,8 +42,8 @@ A named version that becomes normal again drops out at once when 20 newer versio
   (`waitForEntityId`) and adds a `restore` version with `fromTrash`. HA may give it a new entity ID; the
   toast then names old and new, because references elsewhere still use the old one (to check on a real
   HA: whether HA keeps the old ID).
-- Shown at the end of the check-up list (`components/checkup/CheckupTrash.vue`); with the battery
-  overview it becomes a card of its own, as in the dummy.
+- A card of its own in the check-up, "Kürzlich gelöscht" (`components/checkup/CheckupTrash.vue`, see
+  [checkup.md](checkup.md#overview-of-cards)).
 
 ## UI
 

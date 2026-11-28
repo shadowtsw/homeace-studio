@@ -18,167 +18,87 @@
     <div class="checkup-list__body">
       <p v-if="!checkup.hasLoaded" class="checkup-list__empty">{{ t("checkup.loading") }}</p>
 
-      <div v-else-if="checkup.findings.length === 0" class="checkup-list__fine">
-        <span class="mdi mdi-check-circle-outline" />
-        <b>{{ t("checkup.allFine") }}</b>
-        {{ t("checkup.allFineText") }}
-      </div>
+      <template v-else>
+        <p v-if="checkup.findings.length === 0" class="checkup-list__fine">
+          <span class="mdi mdi-check-circle-outline" />
+          <span
+            ><b>{{ t("checkup.allFine") }}</b> {{ t("checkup.allFineText") }}</span
+          >
+        </p>
 
-      <template v-for="group in groups" :key="group.kind">
-        <div class="checkup-list__group">
-          <span class="mdi" :class="KIND_ICON[group.kind]" />
-          {{ t(`checkup.kinds.${group.kind}`) }}
-          <span class="checkup-list__line" />
-          <span class="checkup-list__count">{{ group.findings.length }}</span>
-        </div>
-        <p class="checkup-list__hint">{{ t(`checkup.hints.${group.kind}`) }}</p>
-
-        <div
-          v-for="finding in group.findings"
-          :key="finding.key"
-          class="checkup-list__row"
-          :class="{ 'checkup-list__row--active': finding.entityId === selectedEntityId }"
+        <!-- Always all cards, in the same places; without anything to do they fade (like empty
+             folders since 0.14.1). -->
+        <button
+          v-for="card in CHECKUP_CARDS"
+          :key="card"
+          type="button"
+          class="checkup-list__card"
+          :class="{
+            'checkup-list__card--on': card === checkup.card && isCardShown,
+            'checkup-list__card--none': checkup.countOf(card) === 0,
+          }"
+          :aria-current="card === checkup.card && isCardShown ? 'true' : undefined"
+          @click="open(card)"
         >
-          <button
-            class="checkup-list__open"
-            type="button"
-            @click="emit('select', finding.entityId)"
-          >
-            <span class="checkup-list__icon" :class="`kind-${finding.entryKind}`">
-              <span class="mdi" :class="ENTRY_KIND_ICON[finding.entryKind]" />
+          <span class="checkup-list__icon" :class="`checkup-list__icon--${card}`">
+            <span class="mdi" :class="CHECKUP_CARD_ICON[card]" />
+          </span>
+          <span class="checkup-list__main">
+            <span class="checkup-list__title">
+              {{ titleOf(card) }}
+              <span v-if="isNew(card)" class="checkup-list__new">{{ t("checkup.new") }}</span>
             </span>
-            <span class="checkup-list__main">
-              <b>{{ finding.name }}</b>
-              <span class="checkup-list__why">{{ reason(finding) }}</span>
-              <span v-if="finding.refs.length" class="checkup-list__refs">
-                <span
-                  v-for="ref in finding.refs"
-                  :key="ref.entityId"
-                  class="checkup-list__ref"
-                  :class="{ 'checkup-list__ref--gone': finding.kind === 'gone' }"
-                >
-                  {{ ref.name ?? ref.entityId }}
-                </span>
-              </span>
-            </span>
-          </button>
-          <button
-            class="icon-btn"
-            type="button"
-            :title="t('checkup.ignoreTitle')"
-            :aria-label="t('checkup.ignoreTitle')"
-            @click="ignore(finding.key)"
-          >
-            <span class="mdi mdi-eye-off-outline" />
-          </button>
-        </div>
+            <small>{{ t(`checkup.cards.${card}`) }}</small>
+          </span>
+          <span class="checkup-list__count">{{ checkup.countOf(card) }}</span>
+        </button>
       </template>
-
-      <CheckupTrash @select="(id) => emit('select', id)" />
-
-      <div v-if="checkup.ignoredCount" class="checkup-list__hidden">
-        <span class="mdi mdi-eye-off-outline" />
-        {{ t("checkup.hidden", { count: checkup.ignoredCount }) }}
-        <button class="btn" type="button" @click="restore">{{ t("checkup.showHidden") }}</button>
-      </div>
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted } from "vue";
+import { onMounted } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { ENTRY_KIND_ICON } from "@/constants/entries";
-import { CHECKUP_KINDS, type CheckupFinding, type CheckupKind } from "@/services/checkupService";
+import {
+  CHECKUP_CARD_ICON,
+  CHECKUP_CARD_NEW_IN,
+  CHECKUP_CARDS,
+  type CheckupCard,
+} from "@/constants/checkup";
 import { useCheckupStore } from "@/stores/checkupStore";
-import { useMessagesStore } from "@/stores/messagesStore";
-import { useToastStore } from "@/stores/toastStore";
-import { relativeTime } from "@/utils/runs/relativeTime";
+import { cardTitleKey, isNewIn } from "@/utils/checkup/cards";
 
-import CheckupTrash from "./CheckupTrash.vue";
-
-/** The check-up view in the list column: findings grouped by kind; a click opens the entry. */
+/**
+ * The check-up in the list column: one card per kind of finding and the trash. A card's content
+ * shows in the detail column (CheckupCardView).
+ */
 defineProps<{
-  selectedEntityId: string | null;
+  /** The detail column shows the card's content right now (not an entry opened from it). */
+  isCardShown: boolean;
 }>();
 
 const emit = defineEmits<{
-  select: [entityId: string];
+  /** A card was picked; the page shows its content in the detail column. */
+  openCard: [];
   openNav: [];
 }>();
 
-const KIND_ICON: Record<CheckupKind, string> = {
-  gone: "mdi-link-variant-off",
-  unavailable: "mdi-wifi-off",
-  failed: "mdi-alert-circle-outline",
-  unused: "mdi-cancel",
-  stale: "mdi-clock-outline",
-};
-
-const { t, locale } = useI18n();
+const { t } = useI18n();
 const checkup = useCheckupStore();
-const messages = useMessagesStore();
-const toasts = useToastStore();
 
-const groups = computed(() =>
-  CHECKUP_KINDS.map((kind) => ({
-    kind,
-    findings: checkup.findings.filter((finding) => finding.kind === kind),
-  })).filter((group) => group.findings.length > 0),
-);
-
-function reason(finding: CheckupFinding): string {
-  switch (finding.kind) {
-    case "gone":
-      return t("checkup.rows.gone");
-    case "unavailable":
-      return t("checkup.rows.unavailable");
-    case "failed":
-      return finding.failedAt
-        ? t("checkup.rows.failed", {
-            time: relativeTime({ iso: finding.failedAt, now: new Date(), locale: locale.value }),
-          })
-        : t("checkup.kinds.failed");
-    case "unused":
-      return t("checkup.rows.unused");
-    case "stale": {
-      const when = finding.lastTriggered
-        ? t("checkup.rows.lastRun", {
-            time: relativeTime({
-              iso: finding.lastTriggered,
-              now: new Date(),
-              locale: locale.value,
-            }),
-          })
-        : t("checkup.rows.never");
-      return finding.isOn ? when : `${when} · ${t("checkup.rows.off")}`;
-    }
-  }
+function titleOf(card: CheckupCard): string {
+  return t(cardTitleKey(card));
 }
 
-function showError(error: unknown): void {
-  toasts.show({
-    text: messages.textFor({ error, fallback: t("errors.actionFailed") }),
-    tone: "error",
-  });
+function isNew(card: CheckupCard): boolean {
+  return isNewIn({ appVersion: __APP_VERSION__, minor: CHECKUP_CARD_NEW_IN[card] });
 }
 
-async function ignore(key: string): Promise<void> {
-  try {
-    await checkup.ignore(key);
-    toasts.show({ text: t("toast.findingIgnored") });
-  } catch (error) {
-    showError(error);
-  }
-}
-
-async function restore(): Promise<void> {
-  try {
-    await checkup.restore();
-  } catch (error) {
-    showError(error);
-  }
+function open(card: CheckupCard): void {
+  checkup.pick(card);
+  emit("openCard");
 }
 
 // Opening the view checks again, so it always shows the current state.
@@ -218,9 +138,12 @@ onMounted(() => void checkup.load());
 }
 
 .checkup-list__body {
+  display: grid;
   flex: 1;
+  align-content: start;
+  gap: 4px;
   overflow: auto;
-  padding: 6px 10px 30px;
+  padding: 10px 10px 30px;
 }
 
 .checkup-list__empty {
@@ -230,138 +153,120 @@ onMounted(() => void checkup.load());
 }
 
 .checkup-list__fine {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  padding: 44px 20px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--ok-soft);
   color: var(--muted);
-  text-align: center;
+  font-size: 12.5px;
 }
 
 .checkup-list__fine .mdi {
   color: var(--ok);
-  font-size: 40px;
+  font-size: 18px;
 }
 
 .checkup-list__fine b {
   color: var(--fg);
-  font-size: 16px;
 }
 
-.checkup-list__group {
+.checkup-list__card {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin: 14px 6px 2px;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.checkup-list__group .mdi {
-  color: var(--faint);
-  font-size: 15px;
-}
-
-.checkup-list__line {
-  flex: 1;
-  height: 1px;
-  background: var(--line);
-}
-
-.checkup-list__count {
-  color: var(--faint);
-  font-weight: 500;
-}
-
-.checkup-list__hint {
-  margin: 0 6px 6px;
-  color: var(--faint);
-  font-size: 11.5px;
-}
-
-.checkup-list__row {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding-right: 6px;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
   border: 1px solid transparent;
   border-radius: var(--radius-md);
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
-.checkup-list__row:hover {
+.checkup-list__card:hover {
   background: var(--surface);
 }
 
-.checkup-list__row--active {
+.checkup-list__card--on {
   border-color: var(--line-strong);
   background: var(--surface);
 }
 
-.checkup-list__open {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 9px 0 9px 10px;
-  border: 0;
-  background: none;
-  text-align: left;
-  cursor: pointer;
+.checkup-list__card--none .checkup-list__icon,
+.checkup-list__card--none .checkup-list__main,
+.checkup-list__card--none .checkup-list__count {
+  opacity: 0.55;
 }
 
 .checkup-list__icon {
   display: grid;
   place-items: center;
   flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  font-size: 18px;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--sunken);
+  color: var(--muted);
+  font-size: 19px;
 }
 
-.checkup-list__main {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-.checkup-list__why {
-  color: var(--faint);
-  font-size: 11.5px;
-}
-
-.checkup-list__refs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 2px;
-}
-
-.checkup-list__ref {
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: var(--warn-soft);
-  color: var(--warn);
-  font-size: 11.5px;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.checkup-list__ref--gone {
+.checkup-list__icon--gone,
+.checkup-list__icon--failed {
   background: var(--err-soft);
   color: var(--err);
 }
 
-.checkup-list__hidden {
+.checkup-list__icon--unavailable {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.checkup-list__main {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.checkup-list__title {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  margin: 16px 6px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.checkup-list__main small {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 12px;
+}
+
+.checkup-list__new {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.checkup-list__count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--sunken);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 1180px) {

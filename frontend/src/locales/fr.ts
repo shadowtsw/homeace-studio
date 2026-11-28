@@ -259,7 +259,8 @@ const fr: MessageSchema = {
         colorMissing: "{color} ({mode}) manque, Standard utilisé",
         colorInvalid: "{color} ({mode}) n’est pas une couleur (« {value} »), remplacé",
         unknownColor: "Valeur inconnue « {field} » ({mode}) écartée",
-        fineTokensKept: "Un réglage fin conservé ({mode}) | {count} réglages fins conservés ({mode})",
+        fineTokensKept:
+          "Un réglage fin conservé ({mode}) | {count} réglages fins conservés ({mode})",
         fineTokenDropped: "Réglage fin « {field} » ({mode}) écarté : inconnu ou pas une couleur",
         textAdjusted: "Le texte ({mode}) serait illisible, il est ajusté",
         fineTokenUnreadable:
@@ -1214,6 +1215,19 @@ const fr: MessageSchema = {
     showHidden: "Afficher à nouveau",
     ignore: "Ignorer",
     ignoreTitle: "Ignorer, ne plus signaler",
+    new: "Nouveau",
+    open: "Ouvrir",
+    cardEmpty: "Rien à faire ici pour l’instant.",
+    backToCards: "Retour au bilan",
+    /** The short line under each card of the overview. */
+    cards: {
+      gone: "Utilise ce qui n’existe plus",
+      unavailable: "Appareils injoignables en ce moment",
+      failed: "Arrêt lors de la dernière exécution",
+      unused: "Entrées qu’aucun déroulé n’utilise",
+      stale: "Silencieux depuis 30 jours ou jamais lancé",
+      trash: "Gardés 30 jours, avec leurs versions",
+    },
     kinds: {
       gone: "Pointe dans le vide",
       unavailable: "Indisponible",
@@ -2002,6 +2016,7 @@ const fr: MessageSchema = {
     },
     trash: {
       title: "Supprimés récemment",
+      empty: "La corbeille est vide.",
       hint: "Les automatisations, scripts et scènes supprimés restent ici 30 jours, avec leurs versions. Home Assistant n’a pas de corbeille.",
       deleted: "supprimé {when}",
       deletedJustNow: "supprimé à l’instant",

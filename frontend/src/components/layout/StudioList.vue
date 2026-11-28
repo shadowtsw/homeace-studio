@@ -1,8 +1,8 @@
 <template>
   <CheckupList
     v-if="studio.category === CATEGORY_FILTER.checkup"
-    :selected-entity-id="studio.selectedEntityId"
-    @select="(entityId) => emit('select', entityId)"
+    :is-card-shown="!studio.selectedEntityId"
+    @open-card="emit('openCard')"
     @open-nav="emit('openNav')"
   />
   <EntryList
@@ -70,6 +70,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   select: [entityId: string];
+  /** A check-up card was picked; the page shows its content in the detail column. */
+  openCard: [];
   /** Narrow screens: show the navigation as a drawer. */
   openNav: [];
   /** The labels button of the bulk bar: the picker opens (or closes) at the bar. */

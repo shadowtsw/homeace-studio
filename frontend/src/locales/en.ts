@@ -268,8 +268,7 @@ const en: MessageSchema = {
         versionUnknown: "Unknown theme version.",
         versionNewer: "This theme is made for a newer HomeAce version.",
         noColors: "The theme contains no colours.",
-        gateUnavailable:
-          "The isolated check could not start here. Without it, nothing is kept.",
+        gateUnavailable: "The isolated check could not start here. Without it, nothing is kept.",
         gateTooSlow: "The check took too long and was stopped.",
       },
       themes: {
@@ -1184,6 +1183,19 @@ const en: MessageSchema = {
     showHidden: "Show again",
     ignore: "Ignore",
     ignoreTitle: "Ignore, do not report again",
+    new: "New",
+    open: "Open",
+    cardEmpty: "Nothing to do here right now.",
+    backToCards: "Back to the check-up",
+    /** The short line under each card of the overview. */
+    cards: {
+      gone: "Uses what no longer exists",
+      unavailable: "Devices currently unreachable",
+      failed: "Stopped on the last run",
+      unused: "Helpers no flow uses",
+      stale: "Quiet for 30 days or never ran",
+      trash: "Kept 30 days, with versions",
+    },
     kinds: {
       gone: "Points into the void",
       unavailable: "Unavailable",
@@ -1946,6 +1958,7 @@ const en: MessageSchema = {
     },
     trash: {
       title: "Recently deleted",
+      empty: "The trash is empty.",
       hint: "Deleted automations, scripts and scenes stay here for 30 days, with their versions. Home Assistant itself has no trash.",
       deleted: "deleted {when}",
       deletedJustNow: "deleted just now",

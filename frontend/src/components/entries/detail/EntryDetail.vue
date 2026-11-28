@@ -12,6 +12,7 @@
           :entry="entry"
           :is-technical-details-visible="isTechnicalDetailsVisible"
           :is-busy="isBusy"
+          :back-label="backLabel"
           @back="emit('back')"
           @act="(action) => emit('act', action)"
           @toggle-favorite="emit('toggleFavorite')"
@@ -152,6 +153,8 @@ import EntryProperties from "./EntryProperties.vue";
 const props = defineProps<{
   /** The title is being renamed in place. */
   isRenaming: boolean;
+  /** Opened from a check-up card: the header shows the way back to it. */
+  backLabel?: string | null;
   entry: Entry | null;
   isTechnicalDetailsVisible: boolean;
   /** All folder paths, as suggestions for moving. */

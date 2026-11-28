@@ -1,5 +1,14 @@
 <template>
+  <!-- Check-up: the chosen card's content, until an entry is opened from it -->
+  <CheckupCardView
+    v-if="isCheckup && !data.selectedEntry.value"
+    :card="checkup.card"
+    @select="(entityId) => emit('select', entityId)"
+    @back="emit('back')"
+  />
   <EntryDetail
+    v-else
+    :back-label="checkupBackLabel"
     :entry="data.selectedEntry.value"
     :is-technical-details-visible="settings.isTechnicalDetailsVisible"
     :all-category-paths="data.allCategoryPaths.value"
@@ -8,7 +17,7 @@
     :is-busy="isBusy"
     :display-flow="displayFlow"
     :catalog="catalog"
-    @back="emit('back')"
+    @back="onBack"
     @move="onMove"
     @save="onSave"
     @act="onAct"
@@ -39,11 +48,12 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
+import CheckupCardView from "@/components/checkup/CheckupCardView.vue";
 import EntryDetail from "@/components/entries/detail/EntryDetail.vue";
 import type { useCategoryActions } from "@/composables/actions/useCategoryActions";
 import type { useEntryActions } from "@/composables/actions/useEntryActions";
 import type { useStudioData } from "@/composables/studio/useStudioData";
-import type { EntryAction } from "@/constants/entries";
+import { CATEGORY_FILTER, type EntryAction } from "@/constants/entries";
 import { useCheckupStore } from "@/stores/checkupStore";
 import { useEditorStore } from "@/stores/editorStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
@@ -53,6 +63,7 @@ import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { DisplayFlow, EditorCatalog } from "@/types/editor";
 import type { Entry, EntryChanges } from "@/types/entry";
+import { cardTitleKey } from "@/utils/checkup/cards";
 
 /** The detail column: the open entry with its flow, wired to the page's actions. */
 const props = defineProps<{
@@ -140,5 +151,20 @@ async function ignoreFinding(key: string): Promise<void> {
 function startTitleRename(): void {
   const entityId = props.data.selectedEntry.value?.entityId;
   if (entityId) studio.startRename({ entityId, place: "title" });
+}
+
+/** Check-up: an entry opened from a card leads back to it ("‹ Lange nicht gelaufen"). */
+const isCheckup = computed(() => studio.category === CATEGORY_FILTER.checkup);
+const checkupBackLabel = computed(() =>
+  isCheckup.value && props.data.selectedEntry.value ? t(cardTitleKey(checkup.card)) : null,
+);
+
+function onBack(): void {
+  // Back to the card, still in the detail column; elsewhere back to the list (phones)
+  if (checkupBackLabel.value) {
+    studio.selectEntry(null);
+    return;
+  }
+  emit("back");
 }
 </script>

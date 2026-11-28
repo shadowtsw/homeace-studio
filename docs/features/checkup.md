@@ -1,7 +1,20 @@
 # Check-up
 
-"What needs a look", without any setup. It is the special node "Check-up" in the navigation (the list
-column shows `CheckupList`), plus a banner above the tabs of an affected entry.
+"What needs a look", without any setup. It is the special node "Check-up" in the navigation, plus a
+banner above the tabs of an affected entry.
+
+## Overview of cards
+
+The list column shows cards, the detail column the content of the chosen one (owner 28.11.: all cards
+work the same). One card per kind of finding, then "Kürzlich gelöscht"; the battery card joins with the
+battery overview. All cards are always shown, in the same places; those without anything to do fade
+(like empty folders). The number on "Durchsicht" in the navigation counts the findings, not the trash.
+
+- Opening the check-up shows the first card with something to do (`defaultCard`); a picked card stays.
+  On phones the cards come first, a card's content as the detail layer.
+- A finding's "Öffnen" shows the entry in the detail column; its header says "‹ <card>" and leads back
+  to the card (`backLabel` on `EntryDetail`; on phones the header arrow does the same).
+- "Neu" marks cards new in the running minor version (`CHECKUP_CARD_NEW_IN`, `isNewIn`).
 
 ## Findings
 
@@ -31,22 +44,23 @@ see.
 | Analysis | `backend/src/checkup/checkup-analysis.ts` |
 | Findings per snapshot, ignore list | `backend/src/checkup/checkup.service.ts`, `checkup.controller.ts` (`GET /api/checkup`, `POST/DELETE /api/checkup/ignore`) |
 | Shared data (entries, states, registry, every flow config, newest run per flow; 20 s cache, cleared by live changes) | `backend/src/snapshot/home-snapshot.service.ts` |
-| List view (grouped by kind, ignore, restore hidden) | `frontend/src/components/checkup/CheckupList.vue` |
+| Cards in the list column | `frontend/src/components/checkup/CheckupList.vue`, cards in `constants/checkup.ts`, choice in `utils/checkup/cards.ts` |
+| A card's content in the detail column (findings with "Öffnen" and ignore, restore hidden; or the trash) | `frontend/src/components/checkup/CheckupCardView.vue`, `CheckupTrash.vue`; switched in `components/layout/StudioDetail.vue` |
 | Banner in the detail (to the flow, to the history, turn off, delete, ignore) | `frontend/src/components/checkup/CheckupBanner.vue` |
-| Store (`findings`, `findingsFor(entityId)`) | `frontend/src/stores/checkupStore.ts`, `services/checkupService.ts` |
+| Store (`findings`, `trash`, `card`, `countOf`, `findingsFor(entityId)`) | `frontend/src/stores/checkupStore.ts`, `services/checkupService.ts` |
 
 ## Recently deleted
 
-At the end of the list, "Kürzlich gelöscht" shows deleted automations, scripts and scenes for 30 days, with
-when and where they were deleted, how many versions they keep and the days left (warning colour from 7
-days). "Wiederherstellen" creates the entry in HA again and opens it (`components/checkup/CheckupTrash.vue`;
-model and caveats in [versions.md](versions.md#trash-kürzlich-gelöscht)). With the battery overview the
-check-up becomes cards, and this becomes one of them.
+The card "Kürzlich gelöscht" shows deleted automations, scripts and scenes for 30 days, with when and
+where they were deleted, how many versions they keep and the days left (warning colour from 7 days).
+"Wiederherstellen" creates the entry in HA again and opens it (`components/checkup/CheckupTrash.vue`, the
+list in `checkupStore.trash`, loaded with the findings; model and caveats in
+[versions.md](versions.md#trash-kürzlich-gelöscht)).
 
 ## Rules
 
 - Ignored findings are kept in `overlay.checkupIgnored` as `<kind>:<entityId>`.
 - The check-up reloads after every entries change and when its view opens.
-- A new kind needs: `CHECKUP_KIND` (backend) and the frontend type, an icon in `CheckupList` `KIND_ICON`,
-  a reason text in `reason()`, texts `checkup.kinds.*` / `checkup.rows.*` in all five locales, and
-  banner actions if they make sense.
+- A new kind needs: `CHECKUP_KIND` (backend) and the frontend type, an icon in `CHECKUP_CARD_ICON`, a
+  reason text in `reason()` (`CheckupCardView`), texts `checkup.kinds.*` / `checkup.hints.*` /
+  `checkup.cards.*` / `checkup.rows.*` in all five locales, and banner actions if they make sense.

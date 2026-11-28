@@ -1,19 +1,29 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
+import { CHECKUP_CARDS, CHECKUP_TRASH, type CheckupCard } from "@/constants/checkup";
 import {
   fetchCheckup,
   ignoreFinding,
   restoreFindings,
   type CheckupFinding,
 } from "@/services/checkupService";
+import { fetchTrash, type TrashItem } from "@/services/versionsService";
+import { defaultCard } from "@/utils/checkup/cards";
 
-/** The check-up: findings from HA, loaded in the background and after changes. */
+/**
+ * The check-up: findings from HA and the trash, loaded in the background and after changes, and
+ * the card the overview shows.
+ */
 export const useCheckupStore = defineStore("checkup", () => {
   const findings = ref<CheckupFinding[]>([]);
   const ignoredCount = ref(0);
+  /** Deleted automations, scripts and scenes, kept 30 days ("Kürzlich gelöscht"). */
+  const trash = ref<TrashItem[]>([]);
   const isLoading = ref(false);
   const hasLoaded = ref(false);
+  /** The card the user picked; null until then, so the first one with something to do shows. */
+  const pickedCard = ref<CheckupCard | null>(null);
   let running: Promise<void> | null = null;
 
   /** Findings per entity, for the banner in the detail and red chips in the flow. */
@@ -25,12 +35,37 @@ export const useCheckupStore = defineStore("checkup", () => {
     return map;
   });
 
-  /** One load at a time; calls during a load share it. */
+  function countOf(card: CheckupCard): number {
+    if (card === CHECKUP_TRASH) return trash.value.length;
+    return findings.value.filter((finding) => finding.kind === card).length;
+  }
+
+  const card = computed(
+    (): CheckupCard =>
+      pickedCard.value ??
+      defaultCard({ cards: CHECKUP_CARDS, countOf }) ??
+      CHECKUP_CARDS[0] ??
+      CHECKUP_TRASH,
+  );
+
+  function pick(next: CheckupCard): void {
+    pickedCard.value = next;
+  }
+
+  async function loadTrash(): Promise<void> {
+    try {
+      trash.value = await fetchTrash();
+    } catch (error) {
+      console.error("Loading the trash failed", error);
+    }
+  }
+
+  /** One load at a time; calls during a load share it. The trash comes along. */
   function load(): Promise<void> {
     running ??= (async () => {
       isLoading.value = true;
       try {
-        const overview = await fetchCheckup();
+        const [overview] = await Promise.all([fetchCheckup(), loadTrash()]);
         findings.value = overview.findings;
         ignoredCount.value = overview.ignoredCount;
         hasLoaded.value = true;
@@ -60,5 +95,19 @@ export const useCheckupStore = defineStore("checkup", () => {
     return entityId ? (byEntity.value.get(entityId) ?? []) : [];
   }
 
-  return { findings, ignoredCount, isLoading, hasLoaded, load, ignore, restore, findingsFor };
+  return {
+    findings,
+    ignoredCount,
+    trash,
+    isLoading,
+    hasLoaded,
+    card,
+    countOf,
+    pick,
+    load,
+    loadTrash,
+    ignore,
+    restore,
+    findingsFor,
+  };
 });

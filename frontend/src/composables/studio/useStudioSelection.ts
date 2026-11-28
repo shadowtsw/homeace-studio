@@ -1,5 +1,7 @@
 import { ref } from "vue";
 
+import { CATEGORY_FILTER } from "@/constants/entries";
+
 import { useLayoutStore } from "@/stores/layoutStore";
 import { useStudioStore } from "@/stores/studioStore";
 
@@ -18,6 +20,11 @@ export function useStudioSelection() {
   function selectCategory(path: string): void {
     studio.selectCategory(path);
     isNavOpen.value = false;
+    // The check-up starts on its cards: no entry open, on phones the list of cards
+    if (path === CATEGORY_FILTER.checkup) {
+      studio.selectEntry(null);
+      isDetailOpen.value = false;
+    }
   }
 
   function showDetail(): void {
@@ -30,5 +37,11 @@ export function useStudioSelection() {
     showDetail();
   }
 
-  return { isNavOpen, isDetailOpen, selectCategory, selectEntry, showDetail };
+  /** A check-up card: its content shows in the detail column, no entry open. */
+  function openCard(): void {
+    studio.selectEntry(null);
+    showDetail();
+  }
+
+  return { isNavOpen, isDetailOpen, selectCategory, selectEntry, showDetail, openCard };
 }

@@ -52,6 +52,7 @@
           :entity-menu="entityMenu"
           :unsaved-ids="unsavedIds"
           @select="selectEntry"
+          @open-card="openCard"
           @open-nav="isNavOpen = true"
           @label-checked="(bar) => (bulkLabelField = bulkLabelField ? null : bar)"
         />
@@ -174,7 +175,8 @@ const unsavedIds = computed(() => new Set([...editorStore.unsavedIds, ...draftsS
 
 useStudioWindowEvents({ entry: data.selectedEntry, unsavedIds });
 
-const { isNavOpen, isDetailOpen, selectCategory, selectEntry, showDetail } = useStudioSelection();
+const { isNavOpen, isDetailOpen, selectCategory, selectEntry, showDetail, openCard } =
+  useStudioSelection();
 /** The folder whose color dialog is open; null when closed. */
 const colorPath = ref<string | null>(null);
 /** The bulk bar while its label picker is open; null when closed. */

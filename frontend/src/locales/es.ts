@@ -1203,6 +1203,19 @@ const es: MessageSchema = {
     showHidden: "Mostrar de nuevo",
     ignore: "Ignorar",
     ignoreTitle: "Ignorar, no volver a informar",
+    new: "Nuevo",
+    open: "Abrir",
+    cardEmpty: "Aquí no hay nada que hacer ahora.",
+    backToCards: "Volver a la revisión",
+    /** The short line under each card of the overview. */
+    cards: {
+      gone: "Usa lo que ya no existe",
+      unavailable: "Dispositivos sin conexión ahora",
+      failed: "Se detuvo en la última ejecución",
+      unused: "Ayudantes que ningún flujo usa",
+      stale: "Sin actividad en 30 días o nunca ejecutado",
+      trash: "Se guardan 30 días, con versiones",
+    },
     kinds: {
       gone: "Apunta al vacío",
       unavailable: "No disponible",
@@ -1982,6 +1995,7 @@ const es: MessageSchema = {
     },
     trash: {
       title: "Borrados hace poco",
+      empty: "La papelera está vacía.",
       hint: "Las automatizaciones, scripts y escenas borrados se quedan aquí 30 días, con sus versiones. Home Assistant no tiene papelera.",
       deleted: "borrado {when}",
       deletedJustNow: "borrado hace un momento",

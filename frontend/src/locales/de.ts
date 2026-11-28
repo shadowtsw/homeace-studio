@@ -1196,6 +1196,19 @@ export default {
     showHidden: "Wieder zeigen",
     ignore: "Ignorieren",
     ignoreTitle: "Ignorieren, nicht mehr melden",
+    new: "Neu",
+    open: "Öffnen",
+    cardEmpty: "Hier ist gerade nichts zu tun.",
+    backToCards: "Zurück zur Durchsicht",
+    /** The short line under each card of the overview. */
+    cards: {
+      gone: "Benutzt, was es nicht mehr gibt",
+      unavailable: "Geräte gerade nicht erreichbar",
+      failed: "Abbruch beim letzten Lauf",
+      unused: "Helfer, die kein Ablauf benutzt",
+      stale: "Seit 30 Tagen still oder nie gelaufen",
+      trash: "30 Tage aufgehoben, samt Versionen",
+    },
     kinds: {
       gone: "Zeigt ins Leere",
       unavailable: "Nicht erreichbar",
@@ -1976,6 +1989,7 @@ export default {
     },
     trash: {
       title: "Kürzlich gelöscht",
+      empty: "Der Papierkorb ist leer.",
       hint: "Gelöschte Automationen, Skripte und Szenen bleiben 30 Tage hier, samt ihren Versionen. Home Assistant selbst hat keinen Papierkorb.",
       deleted: "gelöscht {when}",
       deletedJustNow: "gerade eben gelöscht",

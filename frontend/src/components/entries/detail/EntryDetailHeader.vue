@@ -1,6 +1,10 @@
 <template>
   <header class="entry-detail-header">
+    <button v-if="backLabel" class="entry-detail-header__crumb" type="button" @click="emit('back')">
+      <span class="mdi mdi-arrow-left" />{{ backLabel }}
+    </button>
     <button
+      v-else
       class="icon-btn entry-detail-header__back"
       type="button"
       :aria-label="t('detail.back')"
@@ -132,6 +136,8 @@ const props = defineProps<{
   isRenaming?: boolean;
   isTechnicalDetailsVisible: boolean;
   isBusy: boolean;
+  /** Opened from a check-up card: a visible way back to it, on every screen ("‹ Lange nicht gelaufen"). */
+  backLabel?: string | null;
 }>();
 
 const emit = defineEmits<{
@@ -170,6 +176,22 @@ const canDuplicate = computed(() => canDuplicateEntry(props.entry));
 .entry-detail-header__back {
   display: none;
   margin-left: -8px;
+}
+
+.entry-detail-header__crumb {
+  display: inline-flex;
+  flex: 1 0 100%;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: -6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .entry-detail-header__icon {
