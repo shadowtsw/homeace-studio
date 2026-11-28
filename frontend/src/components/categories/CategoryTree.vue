@@ -201,8 +201,13 @@ function selectNode(path: string): void {
 </script>
 
 <style scoped>
+/*
+ * One column that never grows past the navigation: a long folder name with its tools (shown on the
+ * chosen folder) gets "…" instead of widening every row and cutting the numbers off (owner 28.11.).
+ */
 .category-tree {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
 }
 
