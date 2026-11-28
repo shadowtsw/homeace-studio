@@ -92,6 +92,7 @@ export const CATALOG_RU: Catalog = {
     "Эта версия старше последних {max} и была бы удалена. Это происходит только после вашего подтверждения.",
   BATTERY_SETTINGS_SAVED: "Сохранено. Обзор батарей использует новые настройки.",
   BATTERY_TYPE_SAVED: "Тип батареи сохранён.",
+  BATTERY_WATCH_SAVED: "Сохранено.",
   BATTERY_DEVICE_NOT_FOUND: "У этого устройства нет батареи, или его больше нет.",
   BATTERY_NOTIFY_CREATED: "Автоматизация создана. Она работает и без HomeAce.",
   BATTERY_NOTIFY_INVALID: "Эти настройки не сочетаются. Проверьте их ещё раз.",

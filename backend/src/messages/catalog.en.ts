@@ -91,6 +91,7 @@ export const CATALOG_EN: Catalog = {
     "This version is older than the last {max} and would be deleted. That only happens after you confirm it.",
   BATTERY_SETTINGS_SAVED: "Saved. The battery view uses the new settings.",
   BATTERY_TYPE_SAVED: "Battery type saved.",
+  BATTERY_WATCH_SAVED: "Saved.",
   BATTERY_DEVICE_NOT_FOUND: "This device has no battery or no longer exists.",
   BATTERY_NOTIFY_CREATED: "Automation created. It also runs without HomeAce.",
   BATTERY_NOTIFY_INVALID: "These settings do not fit together. Please check them again.",

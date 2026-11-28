@@ -7,6 +7,7 @@ import {
   MAX_LOW_PERCENT,
   MAX_RULE_VALUE_LENGTH,
   MAX_RULES,
+  MAX_WATCH_CHOICES,
   MIN_LOW_PERCENT,
   SILENT_HOURS,
 } from "./battery.constants";
@@ -48,6 +49,16 @@ function cleanTypes(raw: unknown): Record<string, string> {
   return types;
 }
 
+function cleanWatch(raw: unknown): Record<string, boolean> {
+  if (!isRecord(raw)) return {};
+
+  const watch: Record<string, boolean> = {};
+  for (const [deviceId, value] of Object.entries(raw).slice(0, MAX_WATCH_CHOICES)) {
+    if (DEVICE_ID_PATTERN.test(deviceId) && typeof value === "boolean") watch[deviceId] = value;
+  }
+  return watch;
+}
+
 /**
  * The battery settings as they may be used: anything unknown or out of range falls back to the
  * default or is dropped. Runs on every read of the overlay and on every write, so a file edited by
@@ -73,5 +84,11 @@ export function normalizeBatterySettings(raw: unknown): BatterySettings {
         .slice(0, MAX_RULES)
     : [];
 
-  return { lowPercent, restHours, rules, types: cleanTypes(raw.types) };
+  return {
+    lowPercent,
+    restHours,
+    rules,
+    types: cleanTypes(raw.types),
+    watch: cleanWatch(raw.watch),
+  };
 }

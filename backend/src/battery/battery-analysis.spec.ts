@@ -240,6 +240,56 @@ describe("analyzeBatteries", () => {
     expect(analyzeBatteries(motionHome({ entries, dependencies }))[0]?.usedBy).toEqual([
       { entityId: "automation.flur_licht", name: "Flur-Licht", kind: "automation" },
     ]);
+    // HomeAce's own battery notification names every device: no "user"
+    const own = motionHome({ entries, dependencies, ownFlowIds: ["automation.flur_licht"] });
+    expect(analyzeBatteries(own)[0]?.usedBy).toEqual([]);
+  });
+
+  it("says since when a device whose entities are all unavailable cannot be reached", () => {
+    const home = motionHome({
+      states: [
+        state("binary_sensor.flur_motion", "unavailable", { reported: hoursAgo(20) }),
+        state("sensor.flur_motion_battery", "unavailable", {
+          deviceClass: "battery",
+          reported: hoursAgo(26),
+        }),
+      ],
+    });
+    expect(analyzeBatteries(home)[0]).toMatchObject({
+      unavailableSince: hoursAgo(20),
+      lastReportedAt: null,
+      isSilent: true,
+    });
+    expect(analyzeBatteries(motionHome())[0]?.unavailableSince).toBeNull();
+  });
+
+  it("leaves phones of the HA app out unless chosen, and any device the user left out", () => {
+    const home = input({
+      devices: [device("phone", { name: "Tims iPhone" }), device("motion")],
+      registry: [
+        entity("sensor.tims_iphone_battery_level", "phone", { platform: "mobile_app" }),
+        entity("sensor.motion_battery", "motion"),
+      ],
+      states: [
+        state("sensor.tims_iphone_battery_level", "12", { deviceClass: "battery" }),
+        state("sensor.motion_battery", "80", { deviceClass: "battery" }),
+      ],
+    });
+    const watched = (settings: Partial<BatterySettings>): [string, boolean, boolean][] =>
+      analyzeBatteries({ ...home, settings: { ...home.settings, ...settings } }).map((item) => [
+        item.deviceId,
+        item.isPhone,
+        item.isWatched,
+      ]);
+
+    expect(watched({})).toEqual([
+      ["motion", false, true],
+      ["phone", true, false],
+    ]);
+    expect(watched({ watch: { phone: true, motion: false } })).toEqual([
+      ["motion", false, false],
+      ["phone", true, true],
+    ]);
   });
 
   it("leaves out disabled entities and service devices", () => {
@@ -263,6 +313,7 @@ describe("countBatteries", () => {
     }));
     expect(countBatteries(devices)).toEqual({
       all: 1,
+      unwatched: 0,
       weak: 1,
       silent: 0,
       needsCare: 1,
@@ -270,10 +321,23 @@ describe("countBatteries", () => {
     });
     expect(countBatteries(devices.map((item) => ({ ...item, isSilent: true })))).toEqual({
       all: 1,
+      unwatched: 0,
       weak: 0,
       silent: 1,
       needsCare: 1,
       inFlows: 1,
+    });
+  });
+
+  it("counts devices not watched only as such", () => {
+    const devices = analyzeBatteries(motionHome()).map((item) => ({ ...item, isWatched: false }));
+    expect(countBatteries(devices)).toEqual({
+      all: 0,
+      unwatched: 1,
+      weak: 0,
+      silent: 0,
+      needsCare: 0,
+      inFlows: 0,
     });
   });
 });

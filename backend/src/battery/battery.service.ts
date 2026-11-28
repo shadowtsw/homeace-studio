@@ -12,8 +12,9 @@ import type { OverlayRepository } from "../overlay/repositories/overlay.reposito
 import { HomeSnapshotService } from "../snapshot/home-snapshot.service";
 import { analyzeBatteries, countBatteries } from "./battery-analysis";
 import { DEVICE_ID_PATTERN } from "./battery.constants";
+import { normalizeNotifyRecord } from "./battery-notify-options";
 import { cleanBatteryType, normalizeBatterySettings } from "./battery-settings";
-import type { BatteryOverview, BatteryRule, BatterySettings } from "./battery.model";
+import type { BatteryDevice, BatteryOverview, BatteryRule, BatterySettings } from "./battery.model";
 
 export type BatterySettingsInput = Pick<BatterySettings, "lowPercent" | "restHours"> & {
   rules: BatteryRule[];
@@ -53,6 +54,7 @@ export class BatteryService {
       dependencies: buildDependencyIndex(snapshot),
       settings,
       now,
+      ownFlowIds: ownFlowIdsOf(overlay.batteryNotify),
     });
     const usedLabels = new Set(devices.flatMap((device) => device.labels));
     const usedAreas = new Set(devices.map((device) => device.areaId));
@@ -91,12 +93,7 @@ export class BatteryService {
    * @throws NotFoundException `BATTERY_DEVICE_NOT_FOUND` for an id that is no device with a battery.
    */
   async saveType({ deviceId, type }: { deviceId: string; type: string }): Promise<BatterySettings> {
-    const known = DEVICE_ID_PATTERN.test(deviceId)
-      ? (await this.overview()).devices.some((device) => device.deviceId === deviceId)
-      : false;
-    if (!known) {
-      throw new NotFoundException(apiError({ message: MESSAGE_ID.batteryDeviceNotFound }));
-    }
+    await this.requireDevice(deviceId);
 
     const text = cleanBatteryType(type);
     const updated = await this.overlay.update((overlay) => {
@@ -108,4 +105,45 @@ export class BatteryService {
     });
     return normalizeBatterySettings(updated.battery);
   }
+
+  /**
+   * "Nicht überwachen" / "Wieder überwachen" for a device. A choice equal to the default (watched,
+   * phones not) is dropped, so a phone left alone follows the default.
+   *
+   * @throws NotFoundException `BATTERY_DEVICE_NOT_FOUND` for an id that is no device with a battery.
+   */
+  async saveWatch({
+    deviceId,
+    watch,
+  }: {
+    deviceId: string;
+    watch: boolean;
+  }): Promise<BatterySettings> {
+    const device = await this.requireDevice(deviceId);
+
+    const updated = await this.overlay.update((overlay) => {
+      const current = normalizeBatterySettings(overlay.battery);
+      const choices = { ...current.watch };
+      if (watch === !device.isPhone) delete choices[deviceId];
+      else choices[deviceId] = watch;
+      return { ...overlay, battery: { ...current, watch: choices } };
+    });
+    return normalizeBatterySettings(updated.battery);
+  }
+
+  private async requireDevice(deviceId: string): Promise<BatteryDevice> {
+    const device = DEVICE_ID_PATTERN.test(deviceId)
+      ? (await this.overview()).devices.find((item) => item.deviceId === deviceId)
+      : undefined;
+    if (!device) {
+      throw new NotFoundException(apiError({ message: MESSAGE_ID.batteryDeviceNotFound }));
+    }
+    return device;
+  }
+}
+
+/** The automation "Bei schwacher Batterie benachrichtigen" HomeAce made, if any. */
+function ownFlowIdsOf(raw: unknown): string[] {
+  const record = normalizeNotifyRecord(raw);
+  return record ? [record.entityId] : [];
 }

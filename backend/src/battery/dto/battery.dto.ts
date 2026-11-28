@@ -2,6 +2,7 @@ import { Type } from "class-transformer";
 import {
   ArrayMaxSize,
   IsArray,
+  IsBoolean,
   IsNotEmpty,
   IsObject,
   IsOptional,
@@ -27,6 +28,12 @@ import { BATTERY_RULE_FIELD, type BatteryRuleField } from "../battery.model";
 
 /** Longer input is refused; the service keeps a cleaned, shorter text. */
 const MAX_TYPE_INPUT_LENGTH = 200;
+
+/** "Nicht überwachen" (false) or "Wieder überwachen" (true) for one device. */
+export class BatteryWatchDto {
+  @IsBoolean()
+  watch!: boolean;
+}
 
 export class BatteryRuleDto {
   @IsIn(Object.values(BATTERY_RULE_FIELD))

@@ -15,6 +15,7 @@ import {
   BATTERY_NOTES_PLATFORM,
   BATTERY_NOTES_TYPE_SUFFIX,
   HOUR_MS,
+  MOBILE_APP_PLATFORM,
   NOT_REPORTED_STATES,
 } from "./battery.constants";
 import { cleanBatteryType } from "./battery-settings";
@@ -42,6 +43,8 @@ export type BatteryInput = {
   dependencies: DependencyIndex;
   settings: BatterySettings;
   now: number;
+  /** HomeAce's own battery notification: it names every device, so it is no "user" of them. */
+  ownFlowIds?: string[];
 };
 
 const BATTERY_CLASS = "battery";
@@ -98,6 +101,16 @@ function lastReportOf(states: HaState[]): number | null {
     .map((state) =>
       Date.parse(state.last_reported ?? state.last_updated ?? state.last_changed ?? ""),
     )
+    .filter((time) => Number.isFinite(time));
+
+  return times.length ? Math.max(...times) : null;
+}
+
+/** Since when every entity has been unavailable or unknown; null while one of them has a value. */
+function unavailableSinceOf(states: HaState[]): number | null {
+  if (!states.length || states.some((state) => !NOT_REPORTED_STATES.has(state.state))) return null;
+  const times = states
+    .map((state) => Date.parse(state.last_changed ?? state.last_updated ?? ""))
     .filter((time) => Number.isFinite(time));
 
   return times.length ? Math.max(...times) : null;
@@ -169,15 +182,18 @@ function usersOf({
   entityIds,
   dependencies,
   entryById,
+  ownFlowIds,
 }: {
   entityIds: Set<string>;
   dependencies: BatteryInput["dependencies"];
   entryById: Map<string, Entry>;
+  ownFlowIds: Set<string>;
 }): BatteryUser[] {
   const users: BatteryUser[] = [];
   for (const [userId, refs] of dependencies) {
     const entry = entryById.get(userId);
-    if (!entry || ![...refs.keys()].some((id) => entityIds.has(id))) continue;
+    if (!entry || ownFlowIds.has(userId)) continue;
+    if (![...refs.keys()].some((id) => entityIds.has(id))) continue;
     users.push({ entityId: entry.entityId, name: entry.name, kind: entry.kind });
   }
   return users.sort((first, second) => first.name.localeCompare(second.name));
@@ -197,6 +213,7 @@ export function analyzeBatteries(input: BatteryInput): BatteryDevice[] {
   const labelName = new Map(input.labels.map((label) => [label.label_id, label.name]));
   const folderName = new Map(input.entityCategories.map((cat) => [cat.category_id, cat.name]));
   const entryById = new Map(input.entries.map((entry) => [entry.entityId, entry]));
+  const ownFlowIds = new Set(input.ownFlowIds ?? []);
 
   const byDevice = new Map<string, DeviceEntities>();
   for (const entry of input.registry) {
@@ -225,7 +242,11 @@ export function analyzeBatteries(input: BatteryInput): BatteryDevice[] {
       null;
     const silentAfterHours = rule?.hours ?? settings.restHours;
     const lastReport = lastReportOf(entities.states);
+    const unavailableSince = unavailableSinceOf(entities.states);
     const isSilent = lastReport === null || now - lastReport >= silentAfterHours * HOUR_MS;
+    const isPhone = entities.registry.some(
+      (entry) => entry.entity_id === battery.entity_id && entry.platform === MOBILE_APP_PLATFORM,
+    );
     const percent = percentOf(battery);
     const reportsLow = reportsLowOf(battery);
     // Its folder: a regular entity of the device first, a diagnostic one (the battery) only else
@@ -252,6 +273,7 @@ export function analyzeBatteries(input: BatteryInput): BatteryDevice[] {
       percent,
       reportsLow,
       lastReportedAt: lastReport === null ? null : new Date(lastReport).toISOString(),
+      unavailableSince: unavailableSince === null ? null : new Date(unavailableSince).toISOString(),
       silentAfterHours,
       silentRule: rule,
       isSilent,
@@ -266,19 +288,24 @@ export function analyzeBatteries(input: BatteryInput): BatteryDevice[] {
         entityIds: new Set(entities.registry.map((entry) => entry.entity_id)),
         dependencies: input.dependencies,
         entryById,
+        ownFlowIds,
       }),
+      isPhone,
+      isWatched: settings.watch[deviceId] ?? !isPhone,
     });
   }
 
   return result.sort((first, second) => first.name.localeCompare(second.name));
 }
 
-/** The numbers on the filters and on the check-up. */
-export function countBatteries(devices: BatteryDevice[]): BatteryCounts {
+/** The numbers on the filters and on the check-up; devices not watched only count as such. */
+export function countBatteries(all: BatteryDevice[]): BatteryCounts {
   const needsCare = (device: BatteryDevice): boolean => device.isWeak || device.isSilent;
+  const devices = all.filter((device) => device.isWatched);
 
   return {
     all: devices.length,
+    unwatched: all.length - devices.length,
     weak: devices.filter((device) => device.isWeak && !device.isSilent).length,
     silent: devices.filter((device) => device.isSilent).length,
     needsCare: devices.filter(needsCare).length,

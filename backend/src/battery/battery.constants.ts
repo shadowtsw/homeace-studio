@@ -23,7 +23,14 @@ export const DEFAULT_BATTERY_SETTINGS: BatterySettings = {
   restHours: DEFAULT_REST_HOURS,
   rules: [],
   types: {},
+  watch: {},
 };
+
+/** At most this many devices with an own "überwachen" choice (more is no real home). */
+export const MAX_WATCH_CHOICES = 1000;
+
+/** Phones and tablets of the companion app: charged every day, not watched unless chosen. */
+export const MOBILE_APP_PLATFORM = "mobile_app";
 
 export const HOUR_MS = 60 * 60 * 1000;
 

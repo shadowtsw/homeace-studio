@@ -4,7 +4,24 @@ import { FLOW_KIND } from "../editor/editor.model";
 import { OVERLAY_REPOSITORY } from "../overlay/overlay.constants";
 import type { OverlayRepository } from "../overlay/repositories/overlay.repository";
 import { HomeSnapshotService, type HomeSnapshot } from "../snapshot/home-snapshot.service";
-import { analyzeCheckup, createdTimes, type CheckupFinding } from "./checkup-analysis";
+import { normalizeNotifyRecord } from "../battery/battery-notify-options";
+import {
+  analyzeCheckup,
+  CHECKUP_KIND,
+  createdTimes,
+  type CheckupFinding,
+} from "./checkup-analysis";
+
+/**
+ * HomeAce's battery notification watches every battery device, so an unavailable or removed one
+ * is what it exists for, not a fault of it; the battery card shows those devices.
+ */
+function isWatcherFinding(finding: CheckupFinding, watcher: string | undefined): boolean {
+  return (
+    finding.entityId === watcher &&
+    (finding.kind === CHECKUP_KIND.unavailable || finding.kind === CHECKUP_KIND.gone)
+  );
+}
 
 export type CheckupOverview = {
   findings: CheckupFinding[];
@@ -27,9 +44,12 @@ export class CheckupService {
     const ignored = new Set(overlay.checkupIgnored);
     const snapshot = await this.snapshots.get();
     const all = this.findingsOf(snapshot);
+    const watcher = normalizeNotifyRecord(overlay.batteryNotify)?.entityId;
 
     return {
-      findings: all.filter((finding) => !ignored.has(finding.key)),
+      findings: all.filter(
+        (finding) => !ignored.has(finding.key) && !isWatcherFinding(finding, watcher),
+      ),
       ignoredCount: ignored.size,
       checkedAt: new Date(snapshot.at).toISOString(),
     };

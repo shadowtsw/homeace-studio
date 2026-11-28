@@ -100,6 +100,7 @@ export const MESSAGE_ID = {
   versionWouldDrop: "VERSION_WOULD_DROP",
   batterySettingsSaved: "BATTERY_SETTINGS_SAVED",
   batteryTypeSaved: "BATTERY_TYPE_SAVED",
+  batteryWatchSaved: "BATTERY_WATCH_SAVED",
   batteryDeviceNotFound: "BATTERY_DEVICE_NOT_FOUND",
   batteryNotifyCreated: "BATTERY_NOTIFY_CREATED",
   batteryNotifyInvalid: "BATTERY_NOTIFY_INVALID",

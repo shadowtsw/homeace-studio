@@ -93,6 +93,7 @@ export const CATALOG_ES: Catalog = {
     "Esta versión es más antigua que las últimas {max} y se borraría. Eso solo ocurre si lo confirmas.",
   BATTERY_SETTINGS_SAVED: "Guardado. La vista de baterías usa los nuevos ajustes.",
   BATTERY_TYPE_SAVED: "Tipo de batería guardado.",
+  BATTERY_WATCH_SAVED: "Guardado.",
   BATTERY_DEVICE_NOT_FOUND: "Este dispositivo no tiene batería o ya no existe.",
   BATTERY_NOTIFY_CREATED: "Automatización creada. También funciona sin HomeAce.",
   BATTERY_NOTIFY_INVALID: "Estos ajustes no encajan. Revísalos de nuevo.",

@@ -6,7 +6,12 @@ import type { NotifyStatus } from "./battery-notify.model";
 import { BatteryNotifyService } from "./battery-notify.service";
 import { BatteryService } from "./battery.service";
 import type { BatteryOverview, BatterySettings } from "./battery.model";
-import { BatteryNotifyDto, BatterySettingsDto, BatteryTypeDto } from "./dto/battery.dto";
+import {
+  BatteryNotifyDto,
+  BatterySettingsDto,
+  BatteryTypeDto,
+  BatteryWatchDto,
+} from "./dto/battery.dto";
 
 /** Batteries of the home (docs/api.md). Not part of the AI access. */
 @Controller("battery")
@@ -54,5 +59,17 @@ export class BatteryController {
     @Body() dto: BatteryTypeDto,
   ): Promise<BatterySettings> {
     return this.battery.saveType({ deviceId, type: dto.type });
+  }
+
+  @Put("devices/:deviceId/watch")
+  @ResponseMessage(MESSAGE_ID.batteryWatchSaved)
+  async saveWatch(
+    @Param("deviceId") deviceId: string,
+    @Body() dto: BatteryWatchDto,
+  ): Promise<BatterySettings> {
+    const settings = await this.battery.saveWatch({ deviceId, watch: dto.watch });
+    // A device left out gets no message any more (never throws)
+    void this.notify.refresh();
+    return settings;
   }
 }

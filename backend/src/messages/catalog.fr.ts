@@ -93,6 +93,7 @@ export const CATALOG_FR: Catalog = {
     "Cette version est plus ancienne que les {max} dernières et serait supprimée. Cela n’arrive qu’après votre confirmation.",
   BATTERY_SETTINGS_SAVED: "Enregistré. La vue des piles utilise les nouveaux réglages.",
   BATTERY_TYPE_SAVED: "Type de pile enregistré.",
+  BATTERY_WATCH_SAVED: "Enregistré.",
   BATTERY_DEVICE_NOT_FOUND: "Cet appareil n’a pas de pile ou n’existe plus.",
   BATTERY_NOTIFY_CREATED: "Automatisation créée. Elle fonctionne aussi sans HomeAce.",
   BATTERY_NOTIFY_INVALID: "Ces réglages ne vont pas ensemble. Merci de les vérifier.",

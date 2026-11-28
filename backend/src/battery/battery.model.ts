@@ -25,6 +25,11 @@ export type BatterySettings = {
   rules: BatteryRule[];
   /** Battery types the user entered, by HA device id; they win over Battery Notes. */
   types: Record<string, string>;
+  /**
+   * "Nicht überwachen" by HA device id: false leaves a device out, true watches it although it is
+   * a phone (owner 28.11.: phones of the HA app are left out by default, to avoid noise).
+   */
+  watch: Record<string, boolean>;
 };
 
 /** What HA tells about a device, as the battery view groups and filters it. */
@@ -76,6 +81,11 @@ export type BatteryDevice = {
   reportsLow: boolean | null;
   /** The newest report of any of its entities (ISO time); null when none is known. */
   lastReportedAt: string | null;
+  /**
+   * Every entity "unavailable" or "unknown" in HA: since when (ISO time, the newest change to that
+   * state). Such a device is silent: "nicht erreichbar seit …". Null while any entity has a value.
+   */
+  unavailableSince: string | null;
   /** From the first matching rule, else the setting for all others. */
   silentAfterHours: number;
   /** The rule that set `silentAfterHours`; null for "Alle anderen". */
@@ -84,12 +94,25 @@ export type BatteryDevice = {
   /** Below the threshold, or reports "low". */
   isWeak: boolean;
   batteryType: { text: string; source: BatteryTypeSource } | null;
-  /** Automations, scripts and scenes that name one of its entities. */
+  /**
+   * Automations, scripts and scenes that name one of its entities; never HomeAce's own battery
+   * notification (it names every device, which says nothing).
+   */
   usedBy: BatteryUser[];
+  /** Its battery sensor comes from the companion app (a phone or tablet). */
+  isPhone: boolean;
+  /**
+   * Counted, notified and hinted at. False when the user chose "Nicht überwachen", or for phones
+   * unless the user chose to watch them.
+   */
+  isWatched: boolean;
 };
 
+/** Every number counts watched devices only. */
 export type BatteryCounts = {
   all: number;
+  /** Left out by "Nicht überwachen" (phones included). */
+  unwatched: number;
   /** Weak and not silent (a silent value is probably old). */
   weak: number;
   silent: number;

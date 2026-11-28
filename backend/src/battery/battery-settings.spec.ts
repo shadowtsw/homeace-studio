@@ -19,6 +19,7 @@ describe("normalizeBatterySettings", () => {
         { field: "deviceType", value: "thermostat", hours: 12, extra: "dropped" },
       ],
       types: { abc123: "CR2032", "../evil": "x", def: 42, ghi: "<b>AA</b>‮" },
+      watch: { abc123: false, phone1: true, "../x": false, def: "no" },
       unknown: true,
     });
 
@@ -30,6 +31,7 @@ describe("normalizeBatterySettings", () => {
         { field: "deviceType", value: "thermostat", hours: 12 },
       ],
       types: { abc123: "CR2032", ghi: "AA" },
+      watch: { abc123: false, phone1: true },
     });
   });
 

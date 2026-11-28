@@ -265,8 +265,28 @@ const smoke = (name: string): DemoEntity[] =>
     parts: [{ domain: "binary_sensor", state: "off", deviceClass: "smoke" }, battery],
   });
 
+/** Phones of the companion app: their battery is left out of the battery view by default. */
+const phone = ({
+  name,
+  manufacturer,
+  level,
+}: {
+  name: string;
+  manufacturer: string;
+  level: string;
+}) =>
+  device({
+    name,
+    platform: "mobile_app",
+    manufacturer,
+    model: name,
+    parts: [{ ...battery, name: "Battery level", state: level, entityCategory: undefined }],
+  });
+
 const ENTITIES: DemoEntity[] = [
   ...ROOMS.flatMap(room),
+  ...phone({ name: "Pixel 8", manufacturer: "Google", level: "15" }),
+  ...phone({ name: "iPhone", manufacturer: "Apple", level: "64" }),
   ...device({
     name: "Dining room floor lamp",
     areaId: "dining_room",
@@ -553,18 +573,25 @@ const SILENT_DEVICES: Record<string, number> = {
   "Guest room motion sensor": 4 * 24,
   "Kids room thermostat": 15,
 };
+/** Devices whose entities are all "unavailable" since this many hours (e.g. a Zigbee device off). */
+const UNAVAILABLE_DEVICES: Record<string, number> = {
+  "Attic motion sensor": 20,
+};
 const HOUR_MS = 60 * 60 * 1000;
+const hoursAgo = (hours: number): string => new Date(Date.now() - hours * HOUR_MS).toISOString();
 
 function withBatteryStory(entity: DemoEntity): DemoEntity {
   const device = entity.device ?? "";
   const level = BATTERY_LEVELS[device];
   const silentHours = SILENT_DEVICES[device];
+  const unavailableHours = UNAVAILABLE_DEVICES[device];
   const isBattery = entity.attributes?.device_class === "battery";
-  const reported =
-    silentHours === undefined
-      ? undefined
-      : new Date(Date.now() - silentHours * HOUR_MS).toISOString();
+  const reported = silentHours === undefined ? undefined : hoursAgo(silentHours);
 
+  if (unavailableHours !== undefined) {
+    const since = hoursAgo(unavailableHours);
+    return { ...entity, state: "unavailable", lastChanged: since, lastReported: since };
+  }
   return {
     ...entity,
     ...(isBattery && level ? { state: level } : {}),

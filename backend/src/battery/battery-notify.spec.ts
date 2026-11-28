@@ -27,12 +27,15 @@ function device(id: string, extra: Partial<BatteryDevice> = {}): BatteryDevice {
     percent: 50,
     reportsLow: null,
     lastReportedAt: null,
+    unavailableSince: null,
     silentAfterHours: 72,
     silentRule: null,
     isSilent: false,
     isWeak: false,
     batteryType: null,
     usedBy: [],
+    isPhone: false,
+    isWatched: true,
     ...extra,
   };
 }
@@ -108,14 +111,12 @@ describe("phone names", () => {
 
 describe("buildNotifyAutomation", () => {
   it("reports each device once below the threshold, again at 10 % and 5 %, low and silent ones", () => {
-    const { triggers } = build();
+    const { triggers, actions, variables } = build();
     expect(triggers.map((trigger) => trigger.id)).toEqual([
       "weak",
       "weak_10",
       "weak_5",
       "low",
-      "silent",
-      "silent",
       "silent",
     ]);
     expect(triggers[0]).toEqual({
@@ -130,10 +131,24 @@ describe("buildNotifyAutomation", () => {
       to: "on",
       id: "low",
     });
-    expect(String(triggers[4]?.value_template)).toContain(
-      'expand(["binary_sensor.a_motion","sensor.a_battery"])',
-    );
-    expect(String(triggers[4]?.value_template)).toContain("> 259200");
+    // Silent: one look per hour for all devices, each reported in the hour it goes silent
+    expect(triggers[4]).toEqual({ trigger: "time_pattern", minutes: 0, id: "silent" });
+    const due = String((actions[0]?.variables as Record<string, unknown>).battery_due);
+    expect(due).toContain("{% if trigger.id == 'silent' %}");
+    expect(due).toContain("age < d.silent_hours * 3600 + 3600");
+    expect(due).toContain("{{ [trigger.entity_id] }}");
+    expect(actions.at(-1)).toMatchObject({ repeat: { for_each: "{{ battery_due }}" } });
+    expect(variables.homeace_format).toBe(2);
+  });
+
+  it("leaves devices out that are not watched", () => {
+    const { triggers } = build({ silent: false, again: false }, [
+      device("a"),
+      device("phone", { isWatched: false }),
+    ]);
+    expect(triggers).toEqual([
+      { trigger: "numeric_state", entity_id: ["sensor.a_battery"], below: 30, id: "weak" },
+    ]);
   });
 
   it("covers only devices used by a flow when asked", () => {
@@ -168,11 +183,12 @@ describe("buildNotifyAutomation", () => {
   });
 
   it("sends to every phone at once for 'alle Handys', and to HA's own notification", () => {
-    const phones = build({ target: { kind: "allPhones" } }).actions.at(-1);
-    expect(phones).toMatchObject({
+    const lastStep = (options: Partial<NotifyOptions>): unknown =>
+      (build(options).actions.at(-1)?.repeat as { sequence: unknown[] }).sequence.at(-1);
+    expect(lastStep({ target: { kind: "allPhones" } })).toMatchObject({
       parallel: [{ action: "notify.mobile_app_pixel_8" }, { action: "notify.mobile_app_iphone" }],
     });
-    expect(build({ target: { kind: "persistent" } }).actions.at(-1)).toMatchObject({
+    expect(lastStep({ target: { kind: "persistent" } })).toMatchObject({
       action: "persistent_notification.create",
     });
   });
@@ -234,6 +250,17 @@ describe("refreshNotifyAutomation", () => {
         options: { ...OPTIONS, silent: false, again: false },
         devices: [device("a"), device("c")],
       }),
+    ).toBeNull();
+  });
+
+  it("leaves an automation of an older layout as it is", () => {
+    const config = build({ silent: false, again: false }, [device("a")]) as unknown as Record<
+      string,
+      unknown
+    >;
+    const old = { ...config, variables: { battery_devices: {} } };
+    expect(
+      refreshNotifyAutomation({ config: old, options: OPTIONS, devices: [device("a")] }),
     ).toBeNull();
   });
 });

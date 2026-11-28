@@ -127,10 +127,11 @@ export function isValidTime(value: string): boolean {
   return TIME.test(value);
 }
 
-/** The devices the automation covers. */
+/** The devices the automation covers: watched ones, all or only those used by a flow. */
 export function devicesInScope(devices: BatteryDevice[], options: NotifyOptions): BatteryDevice[] {
   return devices.filter(
     (device) =>
+      device.isWatched &&
       ENTITY_ID.test(device.batteryEntityId) &&
       (options.scope === "all" || device.usedBy.length > 0),
   );
@@ -139,16 +140,32 @@ export function devicesInScope(devices: BatteryDevice[], options: NotifyOptions)
 const isBinary = (device: BatteryDevice): boolean =>
   device.batteryEntityId.startsWith("binary_sensor.");
 
-/** True once the newest report of any entity is older than the device's silent hours. */
-function silentTemplate(device: BatteryDevice): string {
-  const ids = device.entityIds.filter((id) => ENTITY_ID.test(id));
-  const seconds = device.silentAfterHours * 3600;
-  return (
-    `{% set reports = expand(${JSON.stringify(ids)}) | rejectattr('state', 'in', ['unavailable', 'unknown'])` +
-    ` | map(attribute='last_reported') | list %}` +
-    `{{ reports | count == 0 or (now() - (reports | max)).total_seconds() > ${seconds} }}`
-  );
-}
+/**
+ * Devices that became silent within the last hour: the newest report of any entity (or, when all
+ * are unavailable, the moment they became so) is between its silent hours and one hour more. Run
+ * once an hour, this reports each device once when it goes silent, with one trigger for all of
+ * them (owner 28.11.: one trigger per device made the automation unreadable with ~80 devices).
+ */
+const NEWLY_SILENT =
+  "{% set ns = namespace(out=[]) %}" +
+  "{% for e, d in battery_devices.items() %}" +
+  "{% set all = expand(d.entities) | list %}" +
+  "{% set reports = all | rejectattr('state', 'in', ['unavailable', 'unknown'])" +
+  " | map(attribute='last_reported') | list %}" +
+  "{% set since = (reports | max) if reports | count > 0 else (all | map(attribute='last_changed') | max) %}" +
+  "{% if since %}{% set age = (now() - since).total_seconds() %}" +
+  "{% if age >= d.silent_hours * 3600 and age < d.silent_hours * 3600 + 3600 %}" +
+  "{% set ns.out = ns.out + [e] %}{% endif %}{% endif %}" +
+  "{% endfor %}{{ ns.out }}";
+
+/** Which devices a run reports: the one that crossed the threshold, or the newly silent ones. */
+const DUE_NOW = `{% if trigger.id == 'silent' %}${NEWLY_SILENT}{% else %}{{ [trigger.entity_id] }}{% endif %}`;
+
+/**
+ * Marks the layout of the automation. HomeAce only brings devices into an automation of this
+ * layout; an older one (test builds before 28.11.) stays as it is.
+ */
+export const NOTIFY_FORMAT = 2;
 
 /** Weak, low or (when wanted) silent devices right now: for "einmal am Tag" and "bei jeder Prüfung". */
 const DUE_DEVICES =
@@ -240,15 +257,9 @@ export function notifyTriggers({
   }
   if (binaryIds.length)
     triggers.push({ trigger: "state", entity_id: binaryIds, to: "on", id: "low" });
-  if (options.silent) {
-    for (const device of covered) {
-      triggers.push({
-        trigger: "template",
-        value_template: silentTemplate(device),
-        id: "silent",
-        variables: { trigger_battery_entity: device.batteryEntityId },
-      });
-    }
+  // One hourly look for devices that just went silent, instead of a trigger per device
+  if (options.silent && covered.length) {
+    triggers.push({ trigger: "time_pattern", minutes: 0, id: "silent" });
   }
   return triggers;
 }
@@ -300,14 +311,17 @@ export function buildNotifyAutomation({
     ...notifySteps({ target: options.target, phones, message }),
   ];
 
+  const reportEach = (forEach: string): Record<string, unknown> => ({
+    repeat: {
+      for_each: forEach,
+      sequence: [{ variables: { battery_entity: "{{ repeat.item }}" } }, ...perDevice],
+    },
+  });
+
   const actions: Record<string, unknown>[] = isEventMode
     ? [
-        {
-          variables: {
-            battery_entity:
-              "{{ trigger.entity_id if trigger.entity_id is defined else trigger_battery_entity }}",
-          },
-        },
+        // Decided before any waiting: the device that crossed the threshold, or the newly silent
+        { variables: { battery_due: DUE_NOW } },
         // Quiet time: wait until it is over, then report (a restart of HA at night loses it)
         ...(quietCondition && quiet
           ? [
@@ -323,16 +337,9 @@ export function buildNotifyAutomation({
               },
             ]
           : []),
-        ...perDevice,
+        reportEach("{{ battery_due }}"),
       ]
-    : [
-        {
-          repeat: {
-            for_each: DUE_DEVICES,
-            sequence: [{ variables: { battery_entity: "{{ repeat.item }}" } }, ...perDevice],
-          },
-        },
-      ];
+    : [reportEach(DUE_DEVICES)];
 
   return {
     alias: name,
@@ -340,6 +347,7 @@ export function buildNotifyAutomation({
     mode: "queued",
     max: 50,
     variables: {
+      homeace_format: NOTIFY_FORMAT,
       battery_devices: deviceVariables(devices, options),
       battery_percent: options.percent,
       battery_threshold: `${options.percent}${words.percent}`,
@@ -358,7 +366,8 @@ export function buildNotifyAutomation({
 
 /**
  * Brings the current devices into an existing automation: only HomeAce's own triggers and the device
- * list change; everything else the user changed in HA stays. Null when nothing has to change.
+ * list change; everything else the user changed in HA stays. Null when nothing has to change, or
+ * when the automation has an older layout (its actions would not fit the new triggers).
  */
 export function refreshNotifyAutomation({
   config,
@@ -369,19 +378,22 @@ export function refreshNotifyAutomation({
   options: NotifyOptions;
   devices: BatteryDevice[];
 }): Record<string, unknown> | null {
+  const variables =
+    typeof config.variables === "object" && config.variables !== null
+      ? (config.variables as Record<string, unknown>)
+      : {};
+  if (variables.homeace_format !== NOTIFY_FORMAT) return null;
+
   const current = Array.isArray(config.triggers)
     ? (config.triggers as Record<string, unknown>[])
     : [];
   const own = current.filter((trigger) => NOTIFY_TRIGGER_IDS.has(String(trigger.id)));
   const others = current.filter((trigger) => !NOTIFY_TRIGGER_IDS.has(String(trigger.id)));
   const triggers = [...notifyTriggers({ options, devices }), ...others];
-  const variables =
-    typeof config.variables === "object" && config.variables !== null ? config.variables : {};
   const nextVariables = { ...variables, battery_devices: deviceVariables(devices, options) };
 
   const isSame =
     JSON.stringify(own) === JSON.stringify(notifyTriggers({ options, devices })) &&
-    JSON.stringify((variables as Record<string, unknown>).battery_devices) ===
-      JSON.stringify(nextVariables.battery_devices);
+    JSON.stringify(variables.battery_devices) === JSON.stringify(nextVariables.battery_devices);
   return isSame ? null : { ...config, triggers, variables: nextVariables };
 }
