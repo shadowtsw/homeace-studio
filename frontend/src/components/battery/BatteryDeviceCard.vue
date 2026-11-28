@@ -39,7 +39,10 @@
         <span
           v-else
           class="battery-card__flag"
-          :class="{ 'battery-card__flag--low': device.reportsLow }"
+          :class="{
+            'battery-card__flag--low': device.reportsLow === true,
+            'battery-card__flag--unknown': device.reportsLow === null,
+          }"
         >
           {{ flagText }}
         </span>
@@ -335,6 +338,12 @@ const reportedText = computed(() => {
 .battery-card__flag--low {
   background: var(--err-soft);
   color: var(--err);
+}
+
+/* No value (e.g. unreachable): neither "fine" green nor alarm red */
+.battery-card__flag--unknown {
+  background: var(--sunken);
+  color: var(--muted);
 }
 
 .battery-card__bottom {
