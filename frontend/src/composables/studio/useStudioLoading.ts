@@ -1,6 +1,8 @@
+import { useIntervalFn } from "@vueuse/core";
 import { onMounted, watch } from "vue";
 
 import { useAiStore } from "@/stores/aiStore";
+import { useBatteryStore } from "@/stores/batteryStore";
 import { useCheckupStore } from "@/stores/checkupStore";
 import { useCleanupStore } from "@/stores/cleanupStore";
 import { useDependenciesStore } from "@/stores/dependenciesStore";
@@ -9,6 +11,9 @@ import { useEntryAreasStore } from "@/stores/entryAreasStore";
 import { useFoldersStore } from "@/stores/foldersStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useTracesStore } from "@/stores/tracesStore";
+
+/** How often battery levels are read again while the page is open. */
+const BATTERY_REFRESH_MS = 60_000;
 
 /**
  * Loads what the studio page shows once it is mounted, and reloads what is derived from the
@@ -24,6 +29,7 @@ export function useStudioLoading(): void {
   const dependencies = useDependenciesStore();
   const traces = useTracesStore();
   const entryAreas = useEntryAreasStore();
+  const battery = useBatteryStore();
 
   // Proposals follow the categories: after moves, renames and live updates from HA.
   watch(
@@ -34,8 +40,13 @@ export function useStudioLoading(): void {
       void dependencies.refresh();
       void traces.refresh();
       void entryAreas.load();
+      void battery.load();
     },
   );
+
+  // Battery levels and silent devices change without entry changes (sensor values are no live
+  // updates on purpose): once a minute is enough for both.
+  useIntervalFn(() => void battery.load(), BATTERY_REFRESH_MS);
 
   onMounted(() => {
     void entriesStore.load();
@@ -44,5 +55,6 @@ export function useStudioLoading(): void {
     // Plain entities: counts on the filter and their folders in the tree
     void lookups.loadEntities();
     void ai.loadPlans();
+    void battery.load();
   });
 }
