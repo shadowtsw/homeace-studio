@@ -17,7 +17,7 @@ import {
   type Outcome,
 } from "./dryrunFormat";
 import { markList, reason, record, type Run } from "./trace";
-import { asList, asText, hasOwn, isRecord, join, keyIn, type Raw } from "./values";
+import { asList, asText, hasOwn, isEntityId, isRecord, join, keyIn, type Raw } from "./values";
 
 /**
  * Works out what one run of an automation or script would do: which trigger starts it, which
@@ -87,10 +87,12 @@ export function runDryRun(input: DryRunInput): DryRunResult {
 }
 
 /** Which trigger starts the run; anything unreadable counts as a manual run. */
-function cleanTrigger(trigger: unknown): DryRunTrigger {
+export function cleanTrigger(trigger: unknown): DryRunTrigger {
   const raw: Raw = isRecord(trigger) ? trigger : {};
   if (raw.kind === "trigger" && typeof raw.index === "number") {
-    return { kind: "trigger", index: raw.index };
+    return isEntityId(raw.entityId)
+      ? { kind: "trigger", index: raw.index, entityId: raw.entityId }
+      : { kind: "trigger", index: raw.index };
   }
   return { kind: "manual", withConditions: raw.withConditions === true };
 }

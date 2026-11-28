@@ -27,6 +27,7 @@ import { MessagesModule } from "./messages/messages.module";
 import { PreferencesModule } from "./preferences/preferences.module";
 import { ThemesModule } from "./themes/themes.module";
 import { VersionsModule } from "./versions/versions.module";
+import { DryRunModule } from "./dryrun/dryrun.module";
 
 @Module({
   imports: [
@@ -53,6 +54,7 @@ import { VersionsModule } from "./versions/versions.module";
     ThemesModule,
     EntitySortingModule,
     VersionsModule,
+    DryRunModule,
   ],
   providers: [
     // Every answer uses the { message, error, data } envelope (docs/api.md).

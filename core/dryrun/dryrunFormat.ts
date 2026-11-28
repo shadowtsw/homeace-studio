@@ -216,8 +216,11 @@ export type DryRunClock = {
 };
 
 export type DryRunTrigger =
-  /** The trigger at this place in the trigger list fires. */
-  | { kind: "trigger"; index: number }
+  /**
+   * The trigger at this place in the trigger list fires; `entityId` names the entity that changed
+   * when the trigger lists several (HA's `trigger.entity_id`).
+   */
+  | { kind: "trigger"; index: number; entityId?: string }
   /** Started by hand; HA's "Run actions" skips the conditions, `withConditions` checks them. */
   | { kind: "manual"; withConditions?: boolean };
 
