@@ -3,6 +3,7 @@
   <CheckupCardView
     v-if="isCheckup && !data.selectedEntry.value"
     :card="checkup.card"
+    :all-category-paths="data.allCategoryPaths.value"
     @select="(entityId) => emit('select', entityId)"
     @back="emit('back')"
   />

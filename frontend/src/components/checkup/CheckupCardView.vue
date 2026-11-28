@@ -13,7 +13,14 @@
         <div class="checkup-card__kicker">{{ t("checkup.title") }}</div>
         <h1>{{ title }}</h1>
         <p>{{ hint }}</p>
-        <BatteryToolbar v-if="card === CHECKUP_BATTERY" />
+        <BatteryToolbar v-if="card === CHECKUP_BATTERY">
+          <template #notify>
+            <BatteryNotifyControl
+              :all-category-paths="allCategoryPaths"
+              @open="(id) => emit('select', id)"
+            />
+          </template>
+        </BatteryToolbar>
       </div>
     </header>
 
@@ -75,6 +82,7 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import BatteryList from "@/components/battery/BatteryList.vue";
+import BatteryNotifyControl from "@/components/battery/BatteryNotifyControl.vue";
 import BatteryToolbar from "@/components/battery/BatteryToolbar.vue";
 import { CHECKUP_BATTERY, CHECKUP_TRASH, type CheckupCard } from "@/constants/checkup";
 import { ENTRY_KIND_ICON } from "@/constants/entries";
@@ -91,7 +99,11 @@ import CheckupTrash from "./CheckupTrash.vue";
  * The content of a check-up card in the detail column: its findings with "Öffnen" and "Ignorieren",
  * or the trash. "Öffnen" shows the entry here with a way back to this card.
  */
-const props = defineProps<{ card: CheckupCard }>();
+const props = defineProps<{
+  card: CheckupCard;
+  /** Existing folders, for where the battery notification goes. */
+  allCategoryPaths: string[];
+}>();
 
 const emit = defineEmits<{
   select: [entityId: string];

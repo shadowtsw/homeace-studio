@@ -93,6 +93,36 @@ export function messageTemplate(message: string): string {
     .trim();
 }
 
+/**
+ * A name the way HA turns it into a service or entity name: without accents, lower case, words
+ * joined by "_".
+ *
+ * @example haSlug("Tims iPhone") // "tims_iphone"
+ */
+export function haSlug(text: string): string {
+  return text
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+}
+
+/**
+ * The companion app names its service after the device ("notify.mobile_app_tims_iphone"): the
+ * device's own name by that slug, so the dialog can say "Tims iPhone" instead of "tims_iphone".
+ */
+export function phoneNamesBySlug(
+  devices: { name: string | null; name_by_user: string | null }[],
+): Map<string, string> {
+  const names = new Map<string, string>();
+  for (const device of devices) {
+    if (!device.name) continue;
+    names.set(haSlug(device.name), device.name_by_user ?? device.name);
+  }
+  return names;
+}
+
 export function isValidTime(value: string): boolean {
   return TIME.test(value);
 }

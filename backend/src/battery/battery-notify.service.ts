@@ -22,7 +22,7 @@ import { LiveService } from "../live/live.service";
 import { OVERLAY_REPOSITORY } from "../overlay/overlay.constants";
 import type { OverlayRepository } from "../overlay/repositories/overlay.repository";
 import { HomeSnapshotService } from "../snapshot/home-snapshot.service";
-import { buildNotifyAutomation, refreshNotifyAutomation } from "./battery-notify";
+import { buildNotifyAutomation, phoneNamesBySlug, refreshNotifyAutomation } from "./battery-notify";
 import { normalizeNotifyOptions, normalizeNotifyRecord } from "./battery-notify-options";
 import type {
   NotifyChoice,
@@ -84,7 +84,10 @@ export class BatteryNotifyService implements OnModuleInit, OnModuleDestroy {
 
   /** Services HA offers for messages, and HA's own notification. */
   async choices(): Promise<{ choices: NotifyChoice[]; phones: string[] }> {
-    const services = await this.ha.call<HaServices>({ type: HA_COMMAND.getServices });
+    const [services, snapshot] = await Promise.all([
+      this.ha.call<HaServices>({ type: HA_COMMAND.getServices }),
+      this.snapshots.get(),
+    ]);
     const names = Object.keys(services[NOTIFY_DOMAIN] ?? {}).sort();
     const phones = names
       .filter((name) => name.startsWith(PHONE_PREFIX))
@@ -92,12 +95,16 @@ export class BatteryNotifyService implements OnModuleInit, OnModuleDestroy {
     const others = names.filter(
       (name) => !name.startsWith(PHONE_PREFIX) && !SKIPPED_SERVICES.has(name),
     );
+    const phoneNames = phoneNamesBySlug(snapshot.devices);
 
     const choices: NotifyChoice[] = [
-      ...phones.map((service) => ({
-        target: { kind: "service" as const, service },
-        label: service.slice(`notify.${PHONE_PREFIX}`.length),
-      })),
+      ...phones.map((service) => {
+        const slug = service.slice(`notify.${PHONE_PREFIX}`.length);
+        return {
+          target: { kind: "service" as const, service },
+          label: phoneNames.get(slug) ?? slug,
+        };
+      }),
       ...(phones.length > 1 ? [{ target: { kind: "allPhones" as const }, label: "" }] : []),
       ...others.map((name) => ({
         target: { kind: "service" as const, service: `notify.${name}` },

@@ -96,3 +96,48 @@ export function saveBatteryType({
     body: { type },
   });
 }
+
+/** Where the battery messages go; the backend only accepts what HA offers right now. */
+export type NotifyTarget =
+  { kind: "service"; service: string } | { kind: "allPhones" } | { kind: "persistent" };
+
+export type NotifyRepeat = "once" | "daily" | "every";
+
+/** The settings of "Bei schwacher Batterie benachrichtigen" (docs/features/battery.md). */
+export type NotifyOptions = {
+  percent: number;
+  scope: "all" | "used";
+  target: NotifyTarget;
+  /** With the placeholders {device} {area} {level} {threshold}. */
+  message: string;
+  silent: boolean;
+  repeat: NotifyRepeat;
+  everyHours: number;
+  again: boolean;
+  quiet: { from: string; to: string } | null;
+  language: string;
+};
+
+export type NotifyChoice = { target: NotifyTarget; label: string };
+
+export type NotifyStatus = {
+  automation: { entityId: string; name: string; isOn: boolean } | null;
+  /** It was deleted in HA since the last look: said once. */
+  wasDeleted: boolean;
+  choices: NotifyChoice[];
+};
+
+export type CreateNotifyInput = {
+  name: string;
+  categoryPath: string | null;
+  options: NotifyOptions;
+};
+
+export function fetchNotifyStatus(): Promise<NotifyStatus> {
+  return apiFetch<NotifyStatus>({ path: "/battery/notify" });
+}
+
+/** Makes the HA automation once; later HomeAce only brings new devices into it. */
+export function createNotify(input: CreateNotifyInput): Promise<{ entityId: string }> {
+  return apiSend<{ entityId: string }>({ method: "POST", path: "/battery/notify", body: input });
+}

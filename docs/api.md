@@ -598,6 +598,18 @@ Every device with a battery sensor, read from HA's data (model in
 - `PUT /api/battery/devices/:deviceId/type` `{ type }` keeps an own battery type (plain text, at most
   40 characters); empty removes it (`BATTERY_TYPE_SAVED`). `404 BATTERY_DEVICE_NOT_FOUND` for an id
   that is no device with a battery.
+- `GET /api/battery/notify` → `{ automation: { entityId, name, isOn } | null, wasDeleted, choices:
+  [{ target, label }] }`. `wasDeleted` is true once after the automation HomeAce made was deleted in HA.
+  `target`: `{ kind: "service", service: "notify.…" }` · `{ kind: "allPhones" }` (from two phones on) ·
+  `{ kind: "persistent" }`; `label` of a phone is the device's name when HA's device list has a match,
+  else the service name without `mobile_app_`.
+- `POST /api/battery/notify` `{ name, categoryPath?, options: { percent (5–80), scope: all|used, target,
+  message (placeholders {device} {area} {level} {threshold}, at most 200 characters), silent, repeat:
+  once|daily|every, everyHours: 1|3|6|12, again, quiet: { from, to } | null (HH:MM, different), language:
+  de|en|fr|es|ru } }` → `{ entityId }` (`BATTERY_NOTIFY_CREATED`). Makes a normal HA automation with the
+  label "Batterie" ([features/battery.md](features/battery.md#notification)). `400
+  BATTERY_NOTIFY_INVALID` for options outside these rules, `400 BATTERY_NOTIFY_TARGET_UNKNOWN` for a
+  target HA does not offer right now.
 
 ## Versions (Git light): /api/versions
 

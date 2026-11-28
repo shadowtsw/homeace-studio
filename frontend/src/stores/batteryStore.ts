@@ -2,11 +2,15 @@ import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
 import {
+  createNotify as createNotifyRequest,
   fetchBattery,
+  fetchNotifyStatus,
   saveBatterySettings,
   saveBatteryType,
   type BatteryOverview,
   type BatterySettingsInput,
+  type CreateNotifyInput,
+  type NotifyStatus,
   type SaveBatteryTypeOptions,
 } from "@/services/batteryService";
 import {
@@ -36,6 +40,8 @@ export const useBatteryStore = defineStore("battery", () => {
   const openUses = ref<ReadonlySet<string>>(new Set());
   /** The device whose battery type is being typed; only one at a time. */
   const editingType = ref<string | null>(null);
+  /** "Bei schwacher Batterie benachrichtigen": the automation, if made, and where messages can go. */
+  const notify = ref<NotifyStatus | null>(null);
 
   const devices = computed(() => overview.value?.devices ?? []);
   /** Weak or silent: what the check-up counts. */
@@ -76,6 +82,28 @@ export const useBatteryStore = defineStore("battery", () => {
     await load();
   }
 
+  /**
+   * Reads the notification's state. Returns true once after the automation was deleted in HA, so
+   * the view can say so a single time. Errors are only logged: the button then waits.
+   */
+  async function loadNotify(): Promise<boolean> {
+    try {
+      const status = await fetchNotifyStatus();
+      notify.value = status;
+      return status.wasDeleted;
+    } catch (error) {
+      console.error("Loading the battery notification failed", error);
+      return false;
+    }
+  }
+
+  /** Makes the automation in HA. Errors go to the caller. */
+  async function createNotify(input: CreateNotifyInput): Promise<string> {
+    const { entityId } = await createNotifyRequest(input);
+    await loadNotify();
+    return entityId;
+  }
+
   function toggleUses(deviceId: string): void {
     const next = new Set(openUses.value);
     if (next.has(deviceId)) next.delete(deviceId);
@@ -95,7 +123,10 @@ export const useBatteryStore = defineStore("battery", () => {
     isRulesOpen,
     openUses,
     editingType,
+    notify,
     load,
+    loadNotify,
+    createNotify,
     saveSettings,
     saveType,
     toggleUses,

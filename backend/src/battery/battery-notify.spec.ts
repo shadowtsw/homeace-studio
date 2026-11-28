@@ -1,7 +1,9 @@
 import type { BatteryDevice } from "./battery.model";
 import {
   buildNotifyAutomation,
+  haSlug,
   messageTemplate,
+  phoneNamesBySlug,
   refreshNotifyAutomation,
   withoutBraces,
 } from "./battery-notify";
@@ -83,6 +85,24 @@ describe("messageTemplate", () => {
 
   it("keeps at most 200 characters", () => {
     expect(messageTemplate("x".repeat(300))).toHaveLength(200);
+  });
+});
+
+describe("phone names", () => {
+  it("slugs names the way HA does", () => {
+    expect(haSlug("Tims iPhone")).toBe("tims_iphone");
+    expect(haSlug("Jörg's Pixel 8!")).toBe("jorg_s_pixel_8");
+  });
+
+  it("finds the device behind a companion app service, with the user's own name first", () => {
+    const names = phoneNamesBySlug([
+      { name: "Tims iPhone", name_by_user: null },
+      { name: "Pixel 8", name_by_user: "Annas Handy" },
+      { name: null, name_by_user: "ohne" },
+    ]);
+    expect(names.get("tims_iphone")).toBe("Tims iPhone");
+    expect(names.get("pixel_8")).toBe("Annas Handy");
+    expect(names.size).toBe(2);
   });
 });
 

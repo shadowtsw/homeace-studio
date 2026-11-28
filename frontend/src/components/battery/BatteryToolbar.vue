@@ -56,7 +56,7 @@ import {
   type BatteryQuick,
 } from "@/utils/battery/batteryView";
 
-/** Filters with numbers, devices, grouping, rules (and later the notification) of the battery view. */
+/** Filters with numbers, devices, grouping, rules and the notification of the battery view. */
 const { t } = useI18n();
 const battery = useBatteryStore();
 
