@@ -126,6 +126,15 @@ docker run -d --name homeace-busy -p 8097:8099 -e HOMEACE_DEMO=true -e HOMEACE_D
 `HOMEACE_DEMO_DELAY_MS` works only together with `HOMEACE_DEMO` and is capped at 70 s (70000 shows
 the "no answer" message after 60 s). New buttons: see docs/ui/layout.md → Rules.
 
+## Dry-run counter-check (test builds)
+
+Build with `node scripts/build-addon.mjs --dryrun-check --to <folder>` (never for a release). The app runs
+the check 2 min after the start and then daily and writes `dryrun-check/latest.json` into its config
+folder (`addon_configs` share; in the throwaway HA inside the app container under `/config`). Details,
+what counts and what not: [features/dry-run.md](features/dry-run.md#trace-counter-check-test-builds-only).
+Capture new real traces for the tests from a throwaway HA rather than writing them by hand: HA's paths
+have quirks (`if/condition/0`, `parallel/0/sequence/0`).
+
 ## Release
 
 See [setup.md](setup.md#releases): version in `homeace-studio/config.yaml`, a `CHANGELOG.md` section, and

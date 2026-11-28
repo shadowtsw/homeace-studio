@@ -53,7 +53,8 @@ backend/src/
   entity-sorting/   the tool "Entitäten einsortieren": context, memory, batch moves  features/entity-sorting.md
   versions/         earlier versions of automations, scripts, scenes (Git light)     features/versions.md
   themes/           own themes per HA user, checked again with core/                features/themes.md
-  core/             copy of the shared core/ (theme check); edit core/, not here     recipes.md
+  core/             copy of the shared core/ (theme check, dry run); edit core/      recipes.md
+  dryrun/           dry run with HA's read-only help; trace counter-check (tests)    features/dry-run.md
   demo/             FakeHa, demo home, demo traces, memory overlay                   setup.md
 ```
 
@@ -146,6 +147,8 @@ Risk per area, quick checks and the check per HA release: [ha-compatibility.md](
 | Block catalog of the visual editor | WS `trigger_platforms/subscribe`, `condition_platforms/subscribe`, `get_services`, `frontend/get_translations` |
 | Run, on / off, `scene.apply` | WS `call_service` |
 | Run history | WS `trace/list`, `trace/get` |
+| Dry run: HA answers what the engine cannot (read only) | WS `test_condition`, `render_template` |
+| Dry run: trace counter-check (test builds only) | WS `trace/list`, `trace/get`, `history/history_during_period`, `get_config` |
 | Live changes | WS `subscribe_events` (`state_changed`, `*_registry_updated`) |
 | Dependencies | computed from the flow configs and the members of scenes and groups (no extra API; `search/related` would need one call per entry and knows no roles) |
 | Blueprints (planned) | WS `blueprint/list · import · save · delete · substitute` |
@@ -168,6 +171,7 @@ Risk per area, quick checks and the check per HA release: [ha-compatibility.md](
 | check-up | [features/checkup.md](features/checkup.md) |
 | dependencies | [features/dependencies.md](features/dependencies.md) |
 | run history | [features/run-history.md](features/run-history.md) |
+| dry run ("Probelauf"), trace counter-check | [features/dry-run.md](features/dry-run.md) |
 | run, rename, entity ID, duplicate, delete, favorites, notes | [features/entry-actions.md](features/entry-actions.md) |
 | live updates | [features/live-updates.md](features/live-updates.md) |
 | AI / MCP | [features/ai-mcp.md](features/ai-mcp.md) |
