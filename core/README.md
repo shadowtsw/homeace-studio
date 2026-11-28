@@ -1,9 +1,15 @@
 # core
 
 Plain TypeScript that the frontend and the backend both need, without any dependency and without
-Home Assistant: today the theme model and the check of an imported theme (the browser checks it in
-its gate, the backend checks it again before it stores it). Later the dry-run engine and the
-templates of 0.16 join.
+Home Assistant:
+
+- `themes/`: the theme model and the check of an imported theme (the browser checks it in its gate,
+  the backend checks it again before it stores it).
+- `dryrun/`: the dry run ("Probelauf", 0.15): what one run of an automation or script would do,
+  worked out from its config and the states, without running anything. Entry point
+  `runDryRun.ts`, types in `dryrunFormat.ts`.
+
+The templates of 0.16 join later.
 
 - **Edit only here.** `node scripts/sync-core.mjs` copies everything into `frontend/src/core/` and
   `backend/src/core/`; each side builds its copy like its own code. The checks fail while a copy
