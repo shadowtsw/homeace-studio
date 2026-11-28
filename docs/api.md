@@ -581,6 +581,24 @@ devices to "photograph" them.
   given devices, e.g. after trying one) and forgets them (`SCENE_RESTORED`). No snapshot scene is
   created in HA, so nothing extra shows up there.
 
+## Batteries: /api/battery
+
+Every device with a battery sensor, read from HA's data (model in
+[features/battery.md](features/battery.md)). Not offered through the AI access.
+
+- `GET /api/battery` → `{ devices: [{ deviceId, name, areaId, areaName, categoryPath, manufacturer, model,
+  kind, deviceType, labels, batteryEntityId, percent, reportsLow, lastReportedAt, silentAfterHours,
+  silentRule, isSilent, isWeak, batteryType: { text, source } | null, usedBy: [{ entityId, name, kind }] }],
+  counts: { all, weak, silent, needsCare, inFlows }, settings: { lowPercent, restHours, rules, types },
+  choices: { labels, areas, deviceTypes } }`. `kind`: `sensor` · `actor`; `source`: `own` ·
+  `batteryNotes`.
+- `PUT /api/battery/settings` `{ lowPercent (5–80), restHours, rules: [{ field, value, hours }] }` →
+  the settings (`BATTERY_SETTINGS_SAVED`). `field`: `label` · `deviceType` · `area`; `hours` and
+  `restHours` one of 12, 24, 48, 72, 120, 168, 336; at most 20 rules. Anything else `400`.
+- `PUT /api/battery/devices/:deviceId/type` `{ type }` keeps an own battery type (plain text, at most
+  40 characters); empty removes it (`BATTERY_TYPE_SAVED`). `404 BATTERY_DEVICE_NOT_FOUND` for an id
+  that is no device with a battery.
+
 ## Versions (Git light): /api/versions
 
 Earlier versions of automations, scripts and scenes, kept by `VersionsService` in one gzipped file per

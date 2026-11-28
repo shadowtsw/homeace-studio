@@ -539,4 +539,37 @@ const FLOWS: DemoEntity[] = [
   }),
 ];
 
-export const SORTING_ENTITIES: DemoEntity[] = [...ENTITIES, ...FLOWS];
+/** Battery levels of the demo devices (by device), and devices that stopped reporting (hours ago). */
+const BATTERY_LEVELS: Record<string, string> = {
+  "Kitchen motion sensor": "8",
+  "Office window": "27",
+  "Dining room thermostat": "22",
+  "Guest room motion sensor": "64",
+  "Kids room window": "41",
+  "Attic motion sensor": "96",
+  "Basement motion sensor": "54",
+};
+const SILENT_DEVICES: Record<string, number> = {
+  "Guest room motion sensor": 4 * 24,
+  "Kids room thermostat": 15,
+};
+const HOUR_MS = 60 * 60 * 1000;
+
+function withBatteryStory(entity: DemoEntity): DemoEntity {
+  const device = entity.device ?? "";
+  const level = BATTERY_LEVELS[device];
+  const silentHours = SILENT_DEVICES[device];
+  const isBattery = entity.attributes?.device_class === "battery";
+  const reported =
+    silentHours === undefined
+      ? undefined
+      : new Date(Date.now() - silentHours * HOUR_MS).toISOString();
+
+  return {
+    ...entity,
+    ...(isBattery && level ? { state: level } : {}),
+    ...(reported ? { lastChanged: reported, lastReported: reported } : {}),
+  };
+}
+
+export const SORTING_ENTITIES: DemoEntity[] = [...ENTITIES, ...FLOWS].map(withBatteryStory);

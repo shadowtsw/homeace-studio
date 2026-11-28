@@ -115,6 +115,8 @@ export function addEntity({ ha, entity }: { ha: FakeHaData; entity: DemoEntity }
       ...entity.attributes,
     },
     last_changed: entity.lastChanged ?? now(),
+    last_updated: entity.lastReported ?? entity.lastChanged ?? now(),
+    last_reported: entity.lastReported ?? entity.lastChanged ?? now(),
   });
 
   if (entity.config && domainOf(entity.entityId) === "scene") {

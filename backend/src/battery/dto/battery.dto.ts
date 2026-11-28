@@ -1,0 +1,61 @@
+import { Type } from "class-transformer";
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsIn,
+  IsInt,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+  ValidateNested,
+} from "class-validator";
+
+import {
+  MAX_LOW_PERCENT,
+  MAX_RULE_VALUE_LENGTH,
+  MAX_RULES,
+  MIN_LOW_PERCENT,
+  SILENT_HOURS,
+} from "../battery.constants";
+import { BATTERY_RULE_FIELD, type BatteryRuleField } from "../battery.model";
+
+/** Longer input is refused; the service keeps a cleaned, shorter text. */
+const MAX_TYPE_INPUT_LENGTH = 200;
+
+export class BatteryRuleDto {
+  @IsIn(Object.values(BATTERY_RULE_FIELD))
+  field!: BatteryRuleField;
+
+  /** A label id, a device type key or an area id. */
+  @IsString()
+  @MaxLength(MAX_RULE_VALUE_LENGTH)
+  value!: string;
+
+  @IsIn([...SILENT_HOURS])
+  hours!: number;
+}
+
+/** The whole battery settings at once (threshold and rules); battery types have their own call. */
+export class BatterySettingsDto {
+  @IsInt()
+  @Min(MIN_LOW_PERCENT)
+  @Max(MAX_LOW_PERCENT)
+  lowPercent!: number;
+
+  @IsIn([...SILENT_HOURS])
+  restHours!: number;
+
+  @IsArray()
+  @ArrayMaxSize(MAX_RULES)
+  @ValidateNested({ each: true })
+  @Type(() => BatteryRuleDto)
+  rules!: BatteryRuleDto[];
+}
+
+export class BatteryTypeDto {
+  /** Empty removes the own type; then Battery Notes counts again, if installed. */
+  @IsString()
+  @MaxLength(MAX_TYPE_INPUT_LENGTH)
+  type!: string;
+}

@@ -98,6 +98,9 @@ export const MESSAGE_ID = {
   versionRestored: "VERSION_RESTORED",
   versionClosed: "VERSION_CLOSED",
   versionWouldDrop: "VERSION_WOULD_DROP",
+  batterySettingsSaved: "BATTERY_SETTINGS_SAVED",
+  batteryTypeSaved: "BATTERY_TYPE_SAVED",
+  batteryDeviceNotFound: "BATTERY_DEVICE_NOT_FOUND",
   trashRestored: "TRASH_RESTORED",
   trashNotFound: "TRASH_NOT_FOUND",
 

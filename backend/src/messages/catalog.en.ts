@@ -89,6 +89,9 @@ export const CATALOG_EN: Catalog = {
   VERSION_CLOSED: "Closed. The next change starts a new version.",
   VERSION_WOULD_DROP:
     "This version is older than the last {max} and would be deleted. That only happens after you confirm it.",
+  BATTERY_SETTINGS_SAVED: "Saved. The battery view uses the new settings.",
+  BATTERY_TYPE_SAVED: "Battery type saved.",
+  BATTERY_DEVICE_NOT_FOUND: "This device has no battery or no longer exists.",
   TRASH_RESTORED: "{name} is back, created in Home Assistant again.",
   TRASH_NOT_FOUND: "This is no longer in the trash.",
   FLOW_DELETED: "Deleted in Home Assistant.",

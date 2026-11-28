@@ -1,4 +1,6 @@
 import type { AiPlan, McpAccess } from "../ai/ai-plan.model";
+import type { BatterySettings } from "../battery/battery.model";
+import { DEFAULT_BATTERY_SETTINGS } from "../battery/battery.constants";
 import type { OwnThemeRecord } from "../core/themes/ownThemes";
 import {
   EMPTY_SORTING_MEMORY,
@@ -53,6 +55,11 @@ export type Overlay = {
    * file format plus an id. Checked with the shared rules (core/themes) on the way in and out.
    */
   userThemes: Record<string, OwnThemeRecord[]>;
+  /**
+   * Battery threshold, rules for silent devices and own battery types, once for the whole home.
+   * Read through `normalizeBatterySettings`, never as stored.
+   */
+  battery: BatterySettings;
 };
 
 export const EMPTY_OVERLAY: Overlay = {
@@ -70,4 +77,5 @@ export const EMPTY_OVERLAY: Overlay = {
   entitySorting: EMPTY_SORTING_MEMORY,
   userPreferences: {},
   userThemes: {},
+  battery: DEFAULT_BATTERY_SETTINGS,
 };

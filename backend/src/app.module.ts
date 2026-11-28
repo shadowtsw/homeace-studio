@@ -7,6 +7,7 @@ import { LOCAL_ENV_FILE } from "./app.constants";
 import { CheckupModule } from "./checkup/checkup.module";
 import { CategoriesModule } from "./categories/categories.module";
 import { EntryAreasModule } from "./areas/entry-areas.module";
+import { BatteryModule } from "./battery/battery.module";
 import { LabelsModule } from "./labels/labels.module";
 import { DependenciesModule } from "./dependencies/dependencies.module";
 import { ScenesModule } from "./scenes/scenes.module";
@@ -42,6 +43,7 @@ import { VersionsModule } from "./versions/versions.module";
     CheckupModule,
     DependenciesModule,
     EntryAreasModule,
+    BatteryModule,
     LabelsModule,
     TracesModule,
     ScenesModule,

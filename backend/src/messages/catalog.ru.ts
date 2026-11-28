@@ -90,6 +90,9 @@ export const CATALOG_RU: Catalog = {
   VERSION_CLOSED: "Завершено. Следующее изменение начнёт новую версию.",
   VERSION_WOULD_DROP:
     "Эта версия старше последних {max} и была бы удалена. Это происходит только после вашего подтверждения.",
+  BATTERY_SETTINGS_SAVED: "Сохранено. Обзор батарей использует новые настройки.",
+  BATTERY_TYPE_SAVED: "Тип батареи сохранён.",
+  BATTERY_DEVICE_NOT_FOUND: "У этого устройства нет батареи, или его больше нет.",
   TRASH_RESTORED: "{name} снова на месте, заново создано в Home Assistant.",
   TRASH_NOT_FOUND: "Этого больше нет в корзине.",
   FLOW_DELETED: "Удалено в Home Assistant.",

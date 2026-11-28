@@ -42,6 +42,7 @@ backend/src/
   helpers/          storage helpers: create, settings, copy, delete                  features/helpers.md
   areas/            areas CRUD, derived areas per entry                              features/areas.md
   checkup/          findings                                                         features/checkup.md
+  battery/          battery devices, silent ones, rules, battery types               features/battery.md
   dependencies/     who uses what                                                    features/dependencies.md
   traces/           run history                                                      features/run-history.md
   rename/           entity ID rename with references                                 features/entry-actions.md

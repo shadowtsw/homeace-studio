@@ -47,6 +47,8 @@ export type DemoEntity = {
   attributes?: Record<string, unknown>;
   /** When the state last changed; defaults to now. */
   lastChanged?: string;
+  /** When the integration last reported, also unchanged (HA's last_reported); defaults to lastChanged. */
+  lastReported?: string;
   /** Automation or script config, as automations.yaml / scripts.yaml store it. */
   config?: Record<string, unknown>;
 };
@@ -307,12 +309,15 @@ const DEVICES: DemoEntity[] = [
       device_class: "motion",
     },
   }),
-  sensor({
-    entityId: "sensor.terrace_motion_battery",
-    name: "Terrace motion sensor Battery",
-    state: "78",
-    unit: "%",
-    place: MOTION,
+  withAttributes({
+    entity: sensor({
+      entityId: "sensor.terrace_motion_battery",
+      name: "Terrace motion sensor Battery",
+      state: "78",
+      unit: "%",
+      place: MOTION,
+    }),
+    attributes: { device_class: "battery" },
   }),
   sensor({
     entityId: "sensor.terrace_motion_temperature",
@@ -332,12 +337,15 @@ const DEVICES: DemoEntity[] = [
       device_class: "door",
     },
   }),
-  sensor({
-    entityId: "sensor.front_door_battery",
-    name: "Front door sensor Battery",
-    state: "91",
-    unit: "%",
-    place: DOOR,
+  withAttributes({
+    entity: sensor({
+      entityId: "sensor.front_door_battery",
+      name: "Front door sensor Battery",
+      state: "91",
+      unit: "%",
+      place: DOOR,
+    }),
+    attributes: { device_class: "battery" },
   }),
   withAttributes({
     entity: sensor({ entityId: "binary_sensor.anyone_home", name: "Anyone home", state: "on" }),

@@ -79,6 +79,13 @@ export type HaState = {
   };
   /** When the state itself last changed (ISO time). */
   last_changed?: string;
+  /** When the state or an attribute was last written. */
+  last_updated?: string;
+  /**
+   * When the integration last reported, also with an unchanged value (HA 2024.3+). The best sign
+   * that a battery device still lives.
+   */
+  last_reported?: string;
 };
 
 export type HaLabel = {
