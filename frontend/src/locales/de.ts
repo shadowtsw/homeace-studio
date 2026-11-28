@@ -113,6 +113,11 @@ export default {
         text: "Eigene Themes kannst du als Datei exportieren oder als Text kopieren, zum Beispiel für ein Forum. Ein Theme enthält nur Farben.",
         more: "Was du importierst oder einfügst, prüft HomeAce zuerst und zeigt es als Vorschau mit Prüfbericht. Erst „Übernehmen“ legt es bei dir ab. Zu schwachen Text macht HomeAce lesbar, so bleibt jedes Theme bedienbar.",
       },
+      batteries: {
+        title: "Batterien",
+        text: "HomeAce findet jedes Gerät mit Batterie-Sensor in Home Assistant, ohne Einrichtung. „Schwach“ heißt: unter deiner Schwelle (anfangs 30 %). „Still“ heißt: Das Gerät hat sich länger nicht gemeldet, als seine Regel erlaubt, sonst 3 Tage. Mit Regeln nach Label, Gerätetyp, Bereich oder „Name enthält“ gibst du etwa Tastern mehr Zeit als Thermostaten.",
+        more: "Handys und Tablets mit der HA-App überwacht HomeAce anfangs nicht, weil sie täglich geladen werden. Jedes andere Gerät nimmst du mit dem Auge selbst aus. Den Batterietyp liest HomeAce aus Battery Notes, falls installiert, ein eigener Eintrag hat Vorrang. Die Benachrichtigung ist eine normale Automation in Home Assistant und läuft auch ohne HomeAce. Neue Geräte trägt HomeAce selbst nach. Von Hand gestartet meldet sie sofort alles, was gerade fällig ist.",
+      },
     },
     open: "Einstellungen",
     title: "Einstellungen",

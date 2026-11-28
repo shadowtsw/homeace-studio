@@ -112,6 +112,11 @@ const en: MessageSchema = {
         text: "You can export your own themes as a file or copy them as text, for example for a forum. A theme holds only colours.",
         more: "Whatever you import or paste, HomeAce checks first and shows as a preview with a check report. Only “Use” keeps it. HomeAce makes text that would be too faint readable, so every theme stays usable.",
       },
+      batteries: {
+        title: "Batteries",
+        text: "HomeAce finds every device with a battery sensor in Home Assistant, without any setup. “Weak” means below your threshold (30% at first). “Silent” means the device has not reported for longer than its rule allows, otherwise 3 days. With rules by label, device type, area or “Name contains” you give, say, buttons more time than thermostats.",
+        more: "Phones and tablets with the HA app are not watched at first, because they are charged every day. Any other device you leave out yourself with the eye. HomeAce reads the battery type from Battery Notes if it is installed; your own entry comes first. The notification is a normal automation in Home Assistant and also runs without HomeAce. HomeAce adds new devices by itself. Run by hand, it reports everything that is due right away.",
+      },
     },
     open: "Settings",
     title: "Settings",

@@ -116,6 +116,11 @@ const es: MessageSchema = {
         text: "Tus temas propios puedes exportarlos como archivo o copiarlos como texto, por ejemplo para un foro. Un tema solo contiene colores.",
         more: "Lo que importas o pegas, HomeAce lo comprueba primero y lo muestra como vista previa con un informe de comprobación. Solo “Adoptar” lo guarda. Si un texto quedara demasiado débil, HomeAce lo hace legible, así cada tema sigue siendo utilizable.",
       },
+      batteries: {
+        title: "Baterías",
+        text: "HomeAce encuentra sin configurar nada cada dispositivo con sensor de batería en Home Assistant. “Baja” significa por debajo de tu umbral (30% al principio). “Silenciosa” significa que el dispositivo lleva más tiempo sin dar señales del que permite su regla, si no 3 días. Con reglas por etiqueta, tipo de dispositivo, área o “El nombre contiene” das, por ejemplo, más tiempo a los pulsadores que a los termostatos.",
+        more: "Los móviles y tabletas con la app de HA no se vigilan al principio, porque se cargan cada día. Cualquier otro dispositivo lo excluyes tú con el ojo. HomeAce lee el tipo de batería de Battery Notes si está instalado; tu propia entrada tiene prioridad. El aviso es una automatización normal de Home Assistant y funciona también sin HomeAce. HomeAce añade por sí mismo los dispositivos nuevos. Iniciado a mano, avisa al momento de todo lo pendiente.",
+      },
     },
     open: "Ajustes",
     title: "Ajustes",

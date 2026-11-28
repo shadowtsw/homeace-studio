@@ -117,6 +117,11 @@ const fr: MessageSchema = {
         text: "Vous pouvez exporter vos thèmes personnels sous forme de fichier ou les copier en texte, par exemple pour un forum. Un thème ne contient que des couleurs.",
         more: "Ce que vous importez ou collez, HomeAce le vérifie d’abord et l’affiche en aperçu avec un rapport de vérification. Seul « Utiliser » l’enregistre. Un texte trop pâle est rendu lisible, ainsi chaque thème reste utilisable.",
       },
+      batteries: {
+        title: "Piles",
+        text: "HomeAce trouve sans configuration chaque appareil doté d'un capteur de pile dans Home Assistant. « Faible » signifie sous votre seuil (30 % au départ). « Silencieux » signifie que l'appareil ne s'est plus manifesté depuis plus longtemps que sa règle ne le permet, sinon 3 jours. Avec des règles par étiquette, type d'appareil, pièce ou « Le nom contient », vous laissez par exemple plus de temps aux boutons qu'aux thermostats.",
+        more: "Les téléphones et tablettes avec l'app HA ne sont pas surveillés au départ, car ils sont rechargés chaque jour. Tout autre appareil, vous l'excluez vous-même avec l'œil. HomeAce lit le type de pile dans Battery Notes s'il est installé ; votre propre saisie passe en premier. La notification est une automatisation normale de Home Assistant et fonctionne aussi sans HomeAce. HomeAce y ajoute lui-même les nouveaux appareils. Lancée à la main, elle signale aussitôt tout ce qui est concerné.",
+      },
     },
     open: "Paramètres",
     title: "Paramètres",

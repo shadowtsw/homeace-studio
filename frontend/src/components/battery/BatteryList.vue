@@ -69,7 +69,12 @@
       </template>
     </section>
 
-    <p class="battery-list__foot">{{ t("battery.foot") }}</p>
+    <p class="battery-list__foot">
+      {{ t("battery.foot") }}
+      <button class="battery-list__toggle" type="button" @click="showMore">
+        {{ t("settings.more") }} ›
+      </button>
+    </p>
   </div>
 </template>
 
@@ -77,7 +82,9 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { GOOD_TO_KNOW_TOPIC } from "@/constants/settings";
 import { useBatteryStore } from "@/stores/batteryStore";
+import { useSettingsWindowStore } from "@/stores/settingsWindowStore";
 import { groupDevices, visibleDevices } from "@/utils/battery/batteryView";
 
 import BatteryDeviceCard from "./BatteryDeviceCard.vue";
@@ -88,6 +95,12 @@ const emit = defineEmits<{ open: [entityId: string] }>();
 
 const { t } = useI18n();
 const battery = useBatteryStore();
+const settingsWindow = useSettingsWindowStore();
+
+/** "Mehr dazu": Gut zu wissen → Batterien. */
+function showMore(): void {
+  settingsWindow.showTopic(GOOD_TO_KNOW_TOPIC.batteries);
+}
 
 const shown = computed(() =>
   visibleDevices({ devices: battery.devices, quick: battery.quick, kind: battery.kind }),

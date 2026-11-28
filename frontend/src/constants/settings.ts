@@ -79,6 +79,7 @@ export const GOOD_TO_KNOW_TOPIC = {
   sortingEntities: "sortingEntities",
   versions: "versions",
   themes: "themes",
+  batteries: "batteries",
 } as const;
 
 export type GoodToKnowTopic = (typeof GOOD_TO_KNOW_TOPIC)[keyof typeof GOOD_TO_KNOW_TOPIC];
@@ -97,4 +98,5 @@ export const GOOD_TO_KNOW_TOPICS: readonly { topic: GoodToKnowTopic; icon: strin
   { topic: GOOD_TO_KNOW_TOPIC.sortingEntities, icon: "mdi-auto-fix" },
   { topic: GOOD_TO_KNOW_TOPIC.versions, icon: "mdi-history" },
   { topic: GOOD_TO_KNOW_TOPIC.themes, icon: "mdi-palette-swatch-outline" },
+  { topic: GOOD_TO_KNOW_TOPIC.batteries, icon: "mdi-battery-alert-variant-outline" },
 ];
