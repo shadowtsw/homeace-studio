@@ -32,7 +32,7 @@
 
 button[aria-busy="true"] {
   position: relative;
-  cursor: progress;
+  cursor: default;
   animation: busy-hide-text 0s 0.3s forwards;
 }
 

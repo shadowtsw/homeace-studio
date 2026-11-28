@@ -48,7 +48,7 @@ defineProps<{
 }
 
 .switch-toggle:disabled {
-  cursor: progress;
+  cursor: default;
 }
 
 .switch-toggle--on {
