@@ -54,7 +54,10 @@ export const usePreferencesStore = defineStore("preferences", () => {
     clearTimeout(saveTimers.get(name));
     saveTimers.set(
       name,
-      setTimeout(() => void save({ name, value }), SAVE_DELAY_MS),
+      setTimeout(() => {
+        saveTimers.delete(name);
+        void save({ name, value });
+      }, SAVE_DELAY_MS),
     );
   }
 
