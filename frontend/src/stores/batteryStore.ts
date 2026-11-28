@@ -7,11 +7,13 @@ import {
   fetchNotifyStatus,
   saveBatterySettings,
   saveBatteryType,
+  saveBatteryWatch,
   type BatteryOverview,
   type BatterySettingsInput,
   type CreateNotifyInput,
   type NotifyStatus,
   type SaveBatteryTypeOptions,
+  type SaveBatteryWatchOptions,
 } from "@/services/batteryService";
 import {
   needsCare,
@@ -42,6 +44,8 @@ export const useBatteryStore = defineStore("battery", () => {
   const editingType = ref<string | null>(null);
   /** "Bei schwacher Batterie benachrichtigen": the automation, if made, and where messages can go. */
   const notify = ref<NotifyStatus | null>(null);
+  /** The devices left out ("N nicht überwacht · zeigen") are unfolded at the end of the list. */
+  const isUnwatchedShown = ref(false);
 
   const devices = computed(() => overview.value?.devices ?? []);
   /** Weak or silent: what the check-up counts. */
@@ -79,6 +83,12 @@ export const useBatteryStore = defineStore("battery", () => {
 
   async function saveType(options: SaveBatteryTypeOptions): Promise<void> {
     await saveBatteryType(options);
+    await load();
+  }
+
+  /** "Nicht überwachen" / "Wieder überwachen". Errors go to the caller. */
+  async function saveWatch(options: SaveBatteryWatchOptions): Promise<void> {
+    await saveBatteryWatch(options);
     await load();
   }
 
@@ -124,11 +134,13 @@ export const useBatteryStore = defineStore("battery", () => {
     openUses,
     editingType,
     notify,
+    isUnwatchedShown,
     load,
     loadNotify,
     createNotify,
     saveSettings,
     saveType,
+    saveWatch,
     toggleUses,
   };
 });

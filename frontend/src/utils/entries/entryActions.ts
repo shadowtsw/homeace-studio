@@ -3,10 +3,19 @@ import {
   DELETABLE_FLOW_DOMAINS,
   DELETABLE_HELPER_DOMAINS,
   ENTRY_ACTION,
+  ENTRY_KIND,
   STATE_ON,
   type EntryAction,
 } from "@/constants/entries";
-import type { Entry } from "@/types/entry";
+import type { Entry, EntryKind } from "@/types/entry";
+
+/**
+ * Deleted automations, scripts and scenes are kept 30 days in "Kürzlich gelöscht" (Git light);
+ * helpers are gone for good.
+ */
+export function goesToTrash(kind: EntryKind): boolean {
+  return kind !== ENTRY_KIND.helper;
+}
 
 export type SupportsActionOptions = {
   /** Disabled entities have no state and cannot act. */

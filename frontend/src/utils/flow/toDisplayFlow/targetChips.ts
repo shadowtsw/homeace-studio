@@ -26,10 +26,13 @@ export function entityChip({
   context,
   label,
 }: EntityChipOptions): BlockChip {
+  const ids = asList(value);
+  const nameOf = (id: unknown): string => formatEntities({ value: id, entityNames: context.names });
   return {
     kind: "entity",
     label,
     text: formatEntities({ value, entityNames: context.names }),
+    items: ids.length > 1 ? ids.map(nameOf) : undefined,
     edit: {
       path,
       title: label ?? context.texts.entity,

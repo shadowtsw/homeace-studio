@@ -587,17 +587,21 @@ Every device with a battery sensor, read from HA's data (model in
 [features/battery.md](features/battery.md)). Not offered through the AI access.
 
 - `GET /api/battery` → `{ devices: [{ deviceId, name, areaId, areaName, categoryPath, manufacturer, model,
-  kind, deviceType, labels, batteryEntityId, percent, reportsLow, lastReportedAt, silentAfterHours,
-  silentRule, isSilent, isWeak, batteryType: { text, source } | null, usedBy: [{ entityId, name, kind }] }],
-  counts: { all, weak, silent, needsCare, inFlows }, settings: { lowPercent, restHours, rules, types },
-  choices: { labels, areas, deviceTypes } }`. `kind`: `sensor` · `actor`; `source`: `own` ·
-  `batteryNotes`.
+  kind, deviceType, labels, batteryEntityId, percent, reportsLow, lastReportedAt, unavailableSince,
+  silentAfterHours, silentRule, isSilent, isWeak, batteryType: { text, source } | null, usedBy: [{
+  entityId, name, kind }], isPhone, isWatched }], counts: { all, unwatched, weak, silent, needsCare,
+  inFlows }, settings: { lowPercent, restHours, rules, types, watch }, choices: { labels, areas,
+  deviceTypes } }`. `kind`: `sensor` · `actor`; `source`: `own` · `batteryNotes`. Counts are watched
+  devices only; `usedBy` never lists HomeAce's own battery notification.
 - `PUT /api/battery/settings` `{ lowPercent (5–80), restHours, rules: [{ field, value, hours }] }` →
   the settings (`BATTERY_SETTINGS_SAVED`). `field`: `label` · `deviceType` · `area`; `hours` and
   `restHours` one of 12, 24, 48, 72, 120, 192, 336; at most 20 rules. Anything else `400`.
 - `PUT /api/battery/devices/:deviceId/type` `{ type }` keeps an own battery type (plain text, at most
   40 characters); empty removes it (`BATTERY_TYPE_SAVED`). `404 BATTERY_DEVICE_NOT_FOUND` for an id
   that is no device with a battery.
+- `PUT /api/battery/devices/:deviceId/watch` `{ watch: boolean }`: "Nicht überwachen" (false) or
+  "Wieder überwachen" (true); a choice equal to the default (watched, phones not) is dropped
+  (`BATTERY_WATCH_SAVED`). Same 404 as above. The notification follows right away.
 - `GET /api/battery/notify` → `{ automation: { entityId, name, isOn } | null, wasDeleted, choices:
   [{ target, label }] }`. `wasDeleted` is true once after the automation HomeAce made was deleted in HA.
   `target`: `{ kind: "service", service: "notify.…" }` · `{ kind: "allPhones" }` (from two phones on) ·

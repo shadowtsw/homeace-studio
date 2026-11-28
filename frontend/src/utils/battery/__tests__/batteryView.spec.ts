@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { BatteryDevice } from "@/services/batteryService";
 
-import { groupDevices, levelOf, silentHours, visibleDevices } from "../batteryView";
+import { groupDevices, levelOf, needsCare, silentHours, visibleDevices } from "../batteryView";
 
 const NOW = Date.UTC(2026, 10, 28, 12, 0);
 const hoursAgo = (hours: number): string => new Date(NOW - hours * 3_600_000).toISOString();
@@ -24,12 +24,15 @@ function device(name: string, extra: Partial<BatteryDevice> = {}): BatteryDevice
     percent: 80,
     reportsLow: null,
     lastReportedAt: hoursAgo(1),
+    unavailableSince: null,
     silentAfterHours: 72,
     silentRule: null,
     isSilent: false,
     isWeak: false,
     batteryType: null,
     usedBy: [],
+    isPhone: false,
+    isWatched: true,
     ...extra,
   };
 }
@@ -107,6 +110,17 @@ describe("groupDevices", () => {
     const { groups } = groupDevices({ devices, grouping: "level" });
     expect(groups.map((group) => group.devices.map((item) => item.name))).toEqual([
       ["loose", "flur-motion", "bad", "flur-door"],
+    ]);
+  });
+});
+
+describe("devices not watched", () => {
+  const phone = device("phone", { isPhone: true, isWatched: false, percent: 5, isWeak: true });
+
+  it("never ask for care and stay out of the filters", () => {
+    expect(needsCare(phone)).toBe(false);
+    expect(visibleDevices({ devices: [phone, device("a")], quick: "all", kind: "all" })).toEqual([
+      device("a"),
     ]);
   });
 });

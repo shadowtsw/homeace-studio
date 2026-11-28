@@ -15,14 +15,29 @@
   >
     <span v-if="icon" class="mdi" :class="icon" />
     <span v-if="label" class="flow-block-chip__label">{{ label }}</span>
-    {{ text }}
+    {{ shownText }}
   </component>
+  <!-- Its own button next to the chip: the chip itself opens the editor -->
+  <button
+    v-if="isLong"
+    class="flow-block-chip__more"
+    type="button"
+    :aria-expanded="isExpanded"
+    @click="isExpanded = !isExpanded"
+  >
+    {{ isExpanded ? t("flow.listLess") : t("flow.listMore", { count: hidden }, hidden) }}
+  </button>
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
 
 import type { BlockChip } from "@/types/editor";
+
+/** A long entity list shows this many names, the rest unfolds (owner 28.11., ~80 batteries). */
+const LIST_PREVIEW = 5;
+const LIST_SEPARATOR = ", ";
 
 /** One chip in a block's sentence: an entity, a value or a text, or "+ Hinzufügen" (`add`). */
 const props = defineProps<{
@@ -36,6 +51,8 @@ const props = defineProps<{
   isEditable?: boolean;
   isMissing?: boolean;
   isGone?: boolean;
+  /** The names of an entity list; more than five fold away. */
+  items?: string[];
 }>();
 
 const emit = defineEmits<{
@@ -43,8 +60,18 @@ const emit = defineEmits<{
   open: [event: MouseEvent];
 }>();
 
+const { t } = useI18n();
+const isExpanded = ref(false);
+
 /** Editable chips and "+ Hinzufügen" can be clicked; the others are plain text. */
 const isButton = computed(() => props.isEditable || props.kind === "add");
+const isLong = computed(() => (props.items?.length ?? 0) > LIST_PREVIEW);
+const hidden = computed(() => (props.items?.length ?? 0) - LIST_PREVIEW);
+const shownText = computed(() =>
+  isLong.value && !isExpanded.value
+    ? `${(props.items ?? []).slice(0, LIST_PREVIEW).join(LIST_SEPARATOR)} …`
+    : props.text,
+);
 </script>
 
 <style scoped>
@@ -77,6 +104,21 @@ button.flow-block-chip {
 
 .flow-block-chip--editable:hover {
   background: var(--line);
+}
+
+.flow-block-chip__more {
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.flow-block-chip__more:hover {
+  text-decoration: underline;
 }
 
 /* Names an entity HA no longer has (check-up): red. */

@@ -30,12 +30,15 @@ function device(name: string, extra: Partial<BatteryDevice> = {}): BatteryDevice
     percent: 80,
     reportsLow: null,
     lastReportedAt: null,
+    unavailableSince: null,
     silentAfterHours: 72,
     silentRule: null,
     isSilent: false,
     isWeak: false,
     batteryType: null,
     usedBy: [],
+    isPhone: false,
+    isWatched: true,
     ...extra,
   };
 }
@@ -118,5 +121,12 @@ describe("how often", () => {
     expect(isQuietValid({ from: "22:00", to: "22:00" })).toBe(false);
     expect(isQuietValid({ from: "", to: "07:00" })).toBe(false);
     expect(isQuietValid(null)).toBe(true);
+  });
+});
+
+describe("devices not watched", () => {
+  it("get no message in the preview", () => {
+    const phone = device("phone", { isWatched: false, percent: 5 });
+    expect(notifyHits([phone], { percent: 30, scope: "all", silent: true })).toEqual([]);
   });
 });

@@ -14,7 +14,9 @@ Without setup: HomeAce Studio finds every device with a battery sensor in HA. Th
   percentage sensor first, a "battery low" binary sensor only when there is none (`reportsLow`, no bar).
 - **Last report:** the newest `last_reported` (else `last_updated`, `last_changed`) of **any** entity of
   the device, not only the battery: battery sensors often report every few hours, a motion sensor that
-  still reports motion is alive. `unavailable` / `unknown` count as no report.
+  still reports motion is alive. `unavailable` / `unknown` count as no report. When **every** entity is
+  unavailable or unknown, `unavailableSince` says since when (their newest `last_changed`); the view
+  then says "Nicht erreichbar seit …" instead of "Noch kein Lebenszeichen".
 - **Silent** when the last report is older than the first matching rule's hours, else `restHours`
   ("Alle anderen", 3 days). Rules look at a label (id), a device type or an area (id), so renaming them
   in HA keeps the rule. Durations: 12 h … 14 days (`SILENT_HOURS`).
@@ -26,14 +28,23 @@ Without setup: HomeAce Studio finds every device with a battery sensor in HA. Th
   to switch (`ACTOR_DOMAINS`), else sensor.
 - **Folder** of its entities (HomeAce Studio's own category scope), a regular entity before the
   diagnostic battery. **Used by**: automations, scripts and scenes from the dependency index that name
-  one of its entities.
+  one of its entities; never HomeAce's own battery notification (it names every device, so it would
+  put a hint into its own flow for each one, count every device as "in Abläufen" and make "nur Geräte,
+  die in Abläufen stecken" cover all; owner's test 28.11. with ~80 devices).
+- **Watched** (`isWatched`): "Nicht überwachen" per device leaves it out of the numbers, the
+  notification and the hints; the view folds such devices at the end ("N nicht überwacht · zeigen").
+  **Phones and tablets of the companion app** (battery sensor from `platform: mobile_app`, `isPhone`)
+  are left out by default: they are charged every day, a message would be noise (owner 28.11.). PV or
+  home storage is no separate switch: HA does not mark it reliably (one shows up as a temperature
+  sensor, another as "other"), "Nicht überwachen" covers it.
 - **Battery type:** the one the user entered wins; else the sensor of the HACS integration
   "Battery Notes" (`platform: battery_notes`, entity ID ending in `_battery_type`), when installed.
 
 ## Settings
 
 Once for the whole home (owner 28.11.), in `overlay.battery`: `lowPercent`, `restHours`, `rules`, `types`
-(by device id). `normalizeBatterySettings` checks them on every read and write: unknown fields and rule
+and `watch` (both by device id; `watch` keeps only choices that differ from the default: `false` for a
+device left out, `true` for a phone watched after all, at most 1000). `normalizeBatterySettings` checks them on every read and write: unknown fields and rule
 kinds are dropped, numbers out of range fall back, at most 20 rules, rule values and battery types are
 plain text (`cleanText` from `core/`, at most 64 / 40 characters), device ids must look like ids. The
 DTOs refuse wrong input before that (400). Not offered through the AI access (MCP).
@@ -58,19 +69,25 @@ brings new or gone battery devices into it.
   service (`phoneNamesBySlug`).
 - **Triggers** (ids HomeAce owns: `weak`, `weak_10`, `weak_5`, `low`, `silent`, `check`): "once" uses
   `numeric_state below` per battery sensor (HA fires once when the value drops under it; a new battery
-  arms it again), a state trigger `to: on` for "battery low" binary sensors and one template trigger per
-  device for silent ones (newest `last_reported` of its entities older than its silent hours). "Once a
-  day" checks at the end of the quiet time (else 09:00), "every check" every 1, 3, 6 or 12 hours; both
-  then loop over the devices that are due.
+  arms it again), a state trigger `to: on` for "battery low" binary sensors and **one** hourly
+  `time_pattern` for silent ones: it reports the devices whose newest report (or, all unavailable, the
+  moment they became so) lies between their silent hours and one hour more, so each device once, in
+  the hour it goes silent. Until 28.11. it was one template trigger per device, which made the
+  automation unreadable with ~80 devices; if HA is off exactly in that hour, that one message is lost
+  (the view still shows the device). The run first decides which devices it reports (`battery_due`),
+  then waits for the quiet time, then sends one message per device. "Once a day" checks at the end of
+  the quiet time (else 09:00), "every check" every 1, 3, 6 or 12 hours; both then loop over the
+  devices that are due. Only watched devices are covered.
 - **Quiet time:** "once" waits until it ends (`wait_for_trigger`, lost when HA restarts at night); the
   checks simply skip it.
 - **Safe text:** only the four placeholders become template variables; every other brace is removed
   from the message, device names and areas, so nothing typed can run as a template in HA. Entity IDs
   that do not look like one are left out. The target must be one HA offers at that moment (allow-list),
   options are checked on the request and on every read (`normalizeNotifyOptions`).
-- **Keeping up:** on every live change (and after the battery settings change) `refresh()` rewrites
-  only HomeAce's own triggers and the variable `battery_devices`; everything else the user changed in HA
-  stays. When the automation is gone, HomeAce forgets it and the view says once "Die Benachrichtigung
+- **Keeping up:** on every live change (and after the battery settings or a "Nicht überwachen"
+  change) `refresh()` rewrites only HomeAce's own triggers and the variable `battery_devices`;
+  everything else the user changed in HA stays. The variable `homeace_format: 2` marks the layout; an
+  automation without it (test builds before 28.11.) is left as it is, delete and set it up again. When the automation is gone, HomeAce forgets it and the view says once "Die Benachrichtigung
   gibt es nicht mehr"; "Benachrichtigen" is offered again.
 - **Bar:** without an automation the button "Benachrichtigen"; with one a switch (on/off through the
   normal entry action) and "Benachrichtigung an/aus", which opens the automation with "‹ Batterien".
@@ -79,13 +96,15 @@ brings new or gone battery devices into it.
 
 The sorting part of the demo home has battery devices at different levels; "Guest room motion sensor"
 stopped reporting 4 days ago, "Kids room thermostat" 15 hours ago (silent with a thermostat rule of 12 h).
-It offers the notify services `mobile_app_pixel_8`, `mobile_app_iphone`, `telegram_family` and
-`notify`; there are no phone devices, so the dialog shows the service names ("Pixel 8", "Iphone").
+"Attic motion sensor" is unavailable since 20 hours. Two phones of the companion app ("Pixel 8" at
+15 %, "iPhone") are left out by default. It offers the notify services `mobile_app_pixel_8`,
+`mobile_app_iphone`, `telegram_family` and `notify`; the dialog names the phones after their devices.
 
 ## To check on a real HA
 
 `last_reported` arrives for Zigbee devices (ZHA, Zigbee2MQTT) when the value does not change; a Battery
 Notes installation shows its type. The notification: HA accepts the automation as built (templates,
-`numeric_state` on many entities, the silent template triggers), a message really arrives on the phone
+`numeric_state` on many entities, the hourly silent check with `expand` and `last_reported`), a
+message really arrives on the phone
 with the placeholders filled, phone names come from the device list, and a deletion in HA brings
 "Benachrichtigen" back.

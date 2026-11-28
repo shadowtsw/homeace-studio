@@ -1,8 +1,9 @@
 <template>
-  <div v-for="device in devices" :key="device.deviceId" class="battery-hint" role="note">
+  <!-- One box, however many devices (owner 28.11.: ~20 boxes buried the flow) -->
+  <div v-if="devices.length" class="battery-hint" role="note">
     <span class="mdi mdi-battery-alert-variant-outline" />
     <span>
-      {{ textOf(device) }}
+      {{ text }}
       <button class="battery-hint__link" type="button" @click="toBatteries">
         {{ t("battery.toBatteries") }}
       </button>
@@ -21,7 +22,7 @@ import type { BatteryDevice } from "@/services/batteryService";
 import { useBatteryStore } from "@/stores/batteryStore";
 import { useCheckupStore } from "@/stores/checkupStore";
 import { useStudioStore } from "@/stores/studioStore";
-import { silentHours } from "@/utils/battery/batteryView";
+import { hoursSince, silentHours } from "@/utils/battery/batteryView";
 
 /** On top of a flow that uses a device with a weak or silent battery (owner's wish, dummy Stand 2). */
 const props = defineProps<{ entityId: string }>();
@@ -32,9 +33,27 @@ const checkup = useCheckupStore();
 const studio = useStudioStore();
 const { durationText } = useBatteryTexts();
 
+/** Names shown in the summary before "und N weitere". */
+const NAMES_SHOWN = 3;
+
 const devices = computed(() => battery.careByUser.get(props.entityId) ?? []);
 
+const text = computed(() => {
+  const list = devices.value;
+  const [only] = list;
+  if (list.length === 1 && only) return textOf(only);
+
+  const rest = list.length - NAMES_SHOWN;
+  const names = list.slice(0, NAMES_SHOWN).map((device) => device.name);
+  if (rest > 0) names.push(t("battery.andMore", { count: rest }, rest));
+  return t("battery.hintMany", { count: list.length, names: names.join(", ") }, list.length);
+});
+
 function textOf(device: BatteryDevice): string {
+  if (device.unavailableSince) {
+    const hours = hoursSince({ iso: device.unavailableSince, now: Date.now() });
+    return t("battery.unreachableHint", { name: device.name, since: durationText(hours) });
+  }
   if (device.isSilent) {
     const hours = silentHours({ device, now: Date.now() });
     return hours === null

@@ -10,6 +10,7 @@ import { useMessagesStore } from "@/stores/messagesStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Entry, EntryChanges } from "@/types/entry";
+import { goesToTrash } from "@/utils/entries/entryActions";
 
 type EntryActions = {
   isBusy: Ref<boolean>;
@@ -143,7 +144,9 @@ export function useEntryActions(): EntryActions {
 
     const isDeleted = await run({
       action: () => entriesStore.deleteEntry(entry),
-      successText: t("toast.deleted", { name: entry.name }),
+      successText: goesToTrash(entry.kind)
+        ? t("toast.deletedToTrash", { name: entry.name })
+        : t("toast.deleted", { name: entry.name }),
     });
 
     if (isDeleted) deletingEntry.value = null;

@@ -28,6 +28,7 @@
           :key="index"
           :kind="chip.kind"
           :text="chip.text"
+          :items="chip.items"
           :label="chip.label"
           :is-editable="isChipEditable(chip)"
           :is-missing="chip.isMissing"

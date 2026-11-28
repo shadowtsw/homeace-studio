@@ -115,6 +115,8 @@ export type BlockChip = {
   /** Field name for values, e.g. "Für mindestens"; absent for entities and text. */
   label?: string;
   text: string;
+  /** The names of an entity list, so a long one can show the first few and fold the rest. */
+  items?: string[];
   /** Set when the value can be edited; read-only chips have none. */
   edit?: ChipEdit;
   /** A required value is not set yet; the chip shows the field name and asks for it. */

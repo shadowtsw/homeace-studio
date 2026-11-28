@@ -11,6 +11,8 @@ export type BatterySettings = {
   rules: BatteryRule[];
   /** Own battery types by HA device id. */
   types: Record<string, string>;
+  /** "Nicht überwachen" by HA device id (false), or a phone watched after all (true). */
+  watch: Record<string, boolean>;
 };
 
 export type DeviceType =
@@ -46,16 +48,25 @@ export type BatteryDevice = {
   percent: number | null;
   reportsLow: boolean | null;
   lastReportedAt: string | null;
+  /** All entities unavailable in HA since then ("nicht erreichbar seit …"). */
+  unavailableSince: string | null;
   silentAfterHours: number;
   silentRule: BatteryRule | null;
   isSilent: boolean;
   isWeak: boolean;
   batteryType: { text: string; source: "own" | "batteryNotes" } | null;
+  /** Never HomeAce's own battery notification. */
   usedBy: { entityId: string; name: string; kind: EntryKind }[];
+  /** A phone or tablet of the HA app: not watched unless chosen. */
+  isPhone: boolean;
+  /** Counted, notified and hinted at. */
+  isWatched: boolean;
 };
 
+/** Watched devices only; `unwatched` counts the others. */
 export type BatteryCounts = {
   all: number;
+  unwatched: number;
   weak: number;
   silent: number;
   needsCare: number;
@@ -73,7 +84,7 @@ export type BatteryOverview = {
   };
 };
 
-export type BatterySettingsInput = Omit<BatterySettings, "types">;
+export type BatterySettingsInput = Omit<BatterySettings, "types" | "watch">;
 
 export function fetchBattery(): Promise<BatteryOverview> {
   return apiFetch<BatteryOverview>({ path: "/battery" });
@@ -94,6 +105,20 @@ export function saveBatteryType({
     method: "PUT",
     path: `/battery/devices/${encodeURIComponent(deviceId)}/type`,
     body: { type },
+  });
+}
+
+export type SaveBatteryWatchOptions = { deviceId: string; watch: boolean };
+
+/** "Nicht überwachen" (false) or "Wieder überwachen" (true). */
+export function saveBatteryWatch({
+  deviceId,
+  watch,
+}: SaveBatteryWatchOptions): Promise<BatterySettings> {
+  return apiSend<BatterySettings>({
+    method: "PUT",
+    path: `/battery/devices/${encodeURIComponent(deviceId)}/watch`,
+    body: { watch },
   });
 }
 

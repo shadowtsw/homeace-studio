@@ -7,7 +7,7 @@
         name: entryActions.deletingEntry.value.name,
       })
     "
-    :confirm-label="deleteUsers.length ? t('deps.deleteAnyway') : t('delete.confirm')"
+    :confirm-label="deleteLabel"
     :is-busy="entryActions.isBusy.value"
     @cancel="entryActions.cancelDelete"
     @confirm="entryActions.confirmDelete"
@@ -76,6 +76,7 @@ import type { useEntryActions } from "@/composables/actions/useEntryActions";
 import { useDependenciesStore } from "@/stores/dependenciesStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
+import { goesToTrash } from "@/utils/entries/entryActions";
 
 import RenameEntityDialog from "./RenameEntityDialog.vue";
 
@@ -117,6 +118,13 @@ const deleteUsers = computed(() => {
   const entityId = props.entryActions.deletingEntry.value?.entityId;
   const current = dependencies.current;
   return entityId && current?.entityId === entityId ? current.usedBy : [];
+});
+
+/** "Trotzdem löschen" when others use it; "Löschen" for what goes to the trash, else for good. */
+const deleteLabel = computed(() => {
+  const entry = props.entryActions.deletingEntry.value;
+  if (deleteUsers.value.length) return t("deps.deleteAnyway");
+  return entry && goesToTrash(entry.kind) ? t("delete.confirmFlow") : t("delete.confirm");
 });
 </script>
 

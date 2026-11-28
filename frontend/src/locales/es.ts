@@ -425,13 +425,19 @@ const es: MessageSchema = {
     text: {
       helper:
         "Elimina “{name}” en Home Assistant. Las automatizaciones que lo usan dejan de funcionar correctamente.",
-      automation: "Elimina “{name}” de Home Assistant. Solo una copia de seguridad la recupera.",
+      automation:
+        "Elimina “{name}” de Home Assistant. Durante 30 días puedes recuperarla en Revisión → Borrados hace poco, con sus versiones.",
       script:
-        "Elimina “{name}” de Home Assistant. Las automatizaciones que lo llaman dejan de funcionar correctamente.",
+        "Elimina “{name}” de Home Assistant. Las automatizaciones que lo llaman dejan de funcionar correctamente. Durante 30 días puedes recuperarlo en Revisión → Borrados hace poco.",
     },
     confirm: "Eliminar definitivamente",
+    /** Automations and scripts go to the trash ("Kürzlich gelöscht"); helpers are gone. */
+    confirmFlow: "Eliminar",
   },
   flow: {
+    /** A long entity list in a chip: the first five names, the rest folds. */
+    listMore: "+ 1 más | + {count} más",
+    listLess: "menos",
     scriptStart: {
       title: "Iniciar script sin esperar",
       hint: "Ejecuta el script, pero no espera a que termine: la siguiente acción empieza enseguida. Para esperar, añade el script con “Ejecutar”.",
@@ -1294,6 +1300,21 @@ const es: MessageSchema = {
       "{name} aún no ha dado señales. Por eso este flujo probablemente no se inicie.",
     toBatteries: "A las baterías",
     listIcon: "Batería baja o silenciosa",
+    unreachable: "Inaccesible desde hace {since}",
+    unreachableHint:
+      "{name} está inaccesible desde hace {since}. Por eso este flujo probablemente no se inicie.",
+    hintMany:
+      "1 dispositivo que usa este flujo tiene la batería baja o silenciosa: {names}. | {count} dispositivos que usa este flujo tienen la batería baja o silenciosa: {names}.",
+    andMore: "y 1 más | y {count} más",
+    unwatch: "No vigilar",
+    watchAgain: "Vigilar de nuevo",
+    unwatchedCount: "1 dispositivo sin vigilar | {count} dispositivos sin vigilar",
+    showUnwatched: "mostrar",
+    hideUnwatched: "ocultar",
+    unwatchedGroup: "Sin vigilar",
+    unwatchedNote: "No cuentan, sin aviso ni indicación en los flujos.",
+    phoneNote: "Móvil con la app de HA: se carga a diario, por eso no se vigila",
+    unwatchedByYou: "Sin vigilar, por decisión tuya",
     notify: {
       button: "Avisar",
       buttonTitle: "Avisar cuando una batería esté baja",
@@ -1303,7 +1324,8 @@ const es: MessageSchema = {
       turnOff: "Desactivar el aviso",
       openTitle: "Abrir {name}",
       deleted: "El aviso ya no existe. Puedes volver a crearlo cuando quieras.",
-      created: "“{name}” está creada. HomeAce añade por sí mismo los nuevos dispositivos con batería.",
+      created:
+        "“{name}” está creada. HomeAce añade por sí mismo los nuevos dispositivos con batería.",
       title: "Avisar cuando una batería esté baja",
       sub: "HomeAce crea para ello una automatización normal de HA. Después puedes cambiarla como cualquier otra, y también funciona sin HomeAce.",
       close: "Cerrar",
@@ -1357,8 +1379,10 @@ const es: MessageSchema = {
       newFolder: "{name} (carpeta nueva)",
       noFolder: "Sin carpeta",
       previewWho: "Ahora llegaría este mensaje ({target}):",
-      previewMore: "y 1 mensaje más (uno por dispositivo) | y {count} mensajes más (uno por dispositivo)",
-      previewNone: "Ahora mismo ningún dispositivo está bajo el {percent}%. No llegaría ningún mensaje.",
+      previewMore:
+        "y 1 mensaje más (uno por dispositivo) | y {count} mensajes más (uno por dispositivo)",
+      previewNone:
+        "Ahora mismo ningún dispositivo está bajo el {percent}%. No llegaría ningún mensaje.",
       levelSilent: "ya no da señales",
       create: "Crear automatización",
       cancel: "Cancelar",
@@ -1846,6 +1870,7 @@ const es: MessageSchema = {
     flowSaved: "“{name}” guardado en Home Assistant",
     noteSaved: "Nota guardada",
     deleted: "“{name}” eliminado",
+    deletedToTrash: "“{name}” eliminado. Puedes recuperarlo en Revisión → Borrados hace poco.",
     action: {
       run: "“{name}” ejecutado",
       turnOn: "“{name}” encendido",

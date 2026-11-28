@@ -430,13 +430,18 @@ const fr: MessageSchema = {
       helper:
         "Supprime « {name} » dans Home Assistant. Les automatisations qui l'utilisent ne fonctionnent plus correctement.",
       automation:
-        "Supprime « {name} » de Home Assistant. Seule une sauvegarde permet de la récupérer.",
+        "Supprime « {name} » de Home Assistant. Pendant 30 jours, vous pouvez la restaurer sous Bilan → Supprimés récemment, avec ses versions.",
       script:
-        "Supprime « {name} » de Home Assistant. Les automatisations qui l'appellent ne fonctionnent plus correctement.",
+        "Supprime « {name} » de Home Assistant. Les automatisations qui l'appellent ne fonctionnent plus correctement. Pendant 30 jours, vous pouvez le restaurer sous Bilan → Supprimés récemment.",
     },
     confirm: "Supprimer définitivement",
+    /** Automations and scripts go to the trash ("Kürzlich gelöscht"); helpers are gone. */
+    confirmFlow: "Supprimer",
   },
   flow: {
+    /** A long entity list in a chip: the first five names, the rest folds. */
+    listMore: "+ 1 autre | + {count} autres",
+    listLess: "moins",
     scriptStart: {
       title: "Démarrer le script sans attendre",
       hint: "Exécute le script sans attendre sa fin : l'action suivante démarre aussitôt. Pour attendre, ajoutez le script avec « Exécuter ».",
@@ -1305,6 +1310,21 @@ const fr: MessageSchema = {
       "{name} ne s’est pas encore manifesté. Ce déroulement ne démarrera donc probablement pas.",
     toBatteries: "Vers les piles",
     listIcon: "Pile faible ou silencieuse",
+    unreachable: "Injoignable depuis {since}",
+    unreachableHint:
+      "{name} est injoignable depuis {since}. Ce déroulement ne démarrera donc probablement pas.",
+    hintMany:
+      "1 appareil utilisé par ce déroulement a une pile faible ou silencieuse : {names}. | {count} appareils utilisés par ce déroulement ont une pile faible ou silencieuse : {names}.",
+    andMore: "et 1 autre | et {count} autres",
+    unwatch: "Ne plus surveiller",
+    watchAgain: "Surveiller à nouveau",
+    unwatchedCount: "1 appareil non surveillé | {count} appareils non surveillés",
+    showUnwatched: "afficher",
+    hideUnwatched: "masquer",
+    unwatchedGroup: "Non surveillés",
+    unwatchedNote: "Ne comptent pas, ni notification ni indication dans les déroulements.",
+    phoneNote: "Téléphone avec l'app HA : rechargé chaque jour, donc non surveillé",
+    unwatchedByYou: "Non surveillé, à votre demande",
     notify: {
       button: "Prévenir",
       buttonTitle: "Prévenir quand une pile est faible",
@@ -1368,8 +1388,10 @@ const fr: MessageSchema = {
       newFolder: "{name} (nouveau dossier)",
       noFolder: "Sans dossier",
       previewWho: "Maintenant, ce message arriverait ({target}) :",
-      previewMore: "et 1 autre message (un par appareil) | et {count} autres messages (un par appareil)",
-      previewNone: "Aucun appareil n'est sous {percent} % pour le moment. Aucun message n'arriverait.",
+      previewMore:
+        "et 1 autre message (un par appareil) | et {count} autres messages (un par appareil)",
+      previewNone:
+        "Aucun appareil n'est sous {percent} % pour le moment. Aucun message n'arriverait.",
       levelSilent: "ne se manifeste plus",
       create: "Créer l'automatisation",
       cancel: "Annuler",
@@ -1867,6 +1889,7 @@ const fr: MessageSchema = {
     flowSaved: "« {name} » enregistré dans Home Assistant",
     noteSaved: "Note enregistrée",
     deleted: "« {name} » supprimé",
+    deletedToTrash: "« {name} » supprimé. Restauration possible sous Bilan → Supprimés récemment.",
     action: {
       run: "« {name} » exécuté",
       turnOn: "« {name} » allumé",

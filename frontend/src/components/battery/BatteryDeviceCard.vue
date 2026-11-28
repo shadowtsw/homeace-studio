@@ -1,5 +1,11 @@
 <template>
-  <article class="battery-card" :class="{ 'battery-card--silent': device.isSilent }">
+  <article
+    class="battery-card"
+    :class="{
+      'battery-card--silent': device.isWatched && device.isSilent,
+      'battery-card--unwatched': !device.isWatched,
+    }"
+  >
     <div class="battery-card__top">
       <span class="battery-card__icon" :class="`battery-card__icon--${level}`">
         <span class="mdi" :class="DEVICE_TYPE_ICON[device.deviceType]" />
@@ -40,7 +46,16 @@
       </span>
     </div>
 
-    <div class="battery-card__bottom">
+    <!-- Left out: why, and the way back; no alarm colours -->
+    <div v-if="!device.isWatched" class="battery-card__bottom">
+      <span>{{ unwatchedWhy }}</span>
+      <span class="battery-card__spacer" />
+      <button class="btn btn--sm" type="button" :disabled="isSaving" @click="setWatch(true)">
+        <span class="mdi mdi-eye-outline" />{{ t("battery.watchAgain") }}
+      </button>
+    </div>
+
+    <div v-else class="battery-card__bottom">
       <template v-if="device.isSilent">
         <span class="battery-card__alert">
           <span class="mdi mdi-signal-off" />{{ silentText }}
@@ -49,6 +64,16 @@
       </template>
       <span v-else>{{ reportedText }}</span>
       <span class="battery-card__spacer" />
+      <button
+        class="icon-btn battery-card__unwatch"
+        type="button"
+        :title="t('battery.unwatch')"
+        :aria-label="t('battery.unwatch')"
+        :disabled="isSaving"
+        @click="setWatch(false)"
+      >
+        <span class="mdi mdi-eye-off-outline" />
+      </button>
       <button
         v-if="device.usedBy.length"
         class="battery-card__uses"
@@ -80,7 +105,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { useBatteryTexts } from "@/composables/battery/useBatteryTexts";
@@ -88,7 +113,9 @@ import { DEVICE_TYPE_ICON } from "@/constants/battery";
 import { ENTRY_KIND_ICON } from "@/constants/entries";
 import type { BatteryDevice } from "@/services/batteryService";
 import { useBatteryStore } from "@/stores/batteryStore";
-import { levelOf, silentHours } from "@/utils/battery/batteryView";
+import { useMessagesStore } from "@/stores/messagesStore";
+import { useToastStore } from "@/stores/toastStore";
+import { hoursSince, levelOf, silentHours } from "@/utils/battery/batteryView";
 import { relativeTime } from "@/utils/runs/relativeTime";
 
 import BatteryTypeControl from "./BatteryTypeControl.vue";
@@ -101,6 +128,8 @@ const emit = defineEmits<{ open: [entityId: string] }>();
 
 const { t, locale } = useI18n();
 const battery = useBatteryStore();
+const toasts = useToastStore();
+const messages = useMessagesStore();
 const { durationText, silentWhy } = useBatteryTexts();
 
 const level = computed(() =>
@@ -111,7 +140,34 @@ const flagText = computed(() => {
   if (props.device.reportsLow === true) return t("battery.low");
   return props.device.reportsLow === false ? t("battery.fine") : t("battery.unknown");
 });
+const isSaving = ref(false);
+const unwatchedWhy = computed(() =>
+  props.device.isPhone && battery.overview?.settings.watch[props.device.deviceId] === undefined
+    ? t("battery.phoneNote")
+    : t("battery.unwatchedByYou"),
+);
+
+async function setWatch(watch: boolean): Promise<void> {
+  isSaving.value = true;
+  try {
+    await battery.saveWatch({ deviceId: props.device.deviceId, watch });
+  } catch (error) {
+    toasts.show({
+      text: messages.textFor({ error, fallback: t("errors.actionFailed") }),
+      tone: "error",
+    });
+  } finally {
+    isSaving.value = false;
+  }
+}
+
 const silentText = computed(() => {
+  const since = props.device.unavailableSince;
+  if (since) {
+    return t("battery.unreachable", {
+      since: durationText(hoursSince({ iso: since, now: Date.now() })),
+    });
+  }
   const hours = silentHours({ device: props.device, now: Date.now() });
   return hours === null
     ? t("battery.noSignAtAll")
@@ -144,6 +200,21 @@ const reportedText = computed(() => {
 
 .battery-card--silent {
   border-color: color-mix(in srgb, var(--err) 45%, var(--line));
+}
+
+/* Left out: faded like the empty check-up cards, still readable */
+.battery-card--unwatched {
+  background: var(--sunken);
+}
+
+.battery-card--unwatched .battery-card__top {
+  opacity: 0.6;
+}
+
+.battery-card__unwatch {
+  width: 28px;
+  height: 28px;
+  color: var(--muted);
 }
 
 .battery-card__top {

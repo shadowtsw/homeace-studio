@@ -82,6 +82,7 @@ type HitOptions = Pick<NotifyOptions, "percent" | "scope" | "silent">;
 export function notifyHits(devices: BatteryDevice[], options: HitOptions): NotifyHit[] {
   const hits: NotifyHit[] = [];
   for (const device of devices) {
+    if (!device.isWatched) continue;
     if (options.scope === "used" && !device.usedBy.length) continue;
     if (device.isSilent) {
       if (options.silent) hits.push({ device, reason: "silent" });

@@ -416,13 +416,19 @@ const en: MessageSchema = {
     },
     text: {
       helper: 'Deletes "{name}" in Home Assistant. Automations that use it stop working properly.',
-      automation: 'Deletes "{name}" from Home Assistant. Only a backup brings it back.',
+      automation:
+        'Deletes "{name}" from Home Assistant. For 30 days you can restore it under Check-up → Recently deleted, with its versions.',
       script:
-        'Deletes "{name}" from Home Assistant. Automations that call it stop working properly.',
+        'Deletes "{name}" from Home Assistant. Automations that call it stop working properly. For 30 days you can restore it under Check-up → Recently deleted.',
     },
     confirm: "Delete for good",
+    /** Automations and scripts go to the trash ("Kürzlich gelöscht"); helpers are gone. */
+    confirmFlow: "Delete",
   },
   flow: {
+    /** A long entity list in a chip: the first five names, the rest folds. */
+    listMore: "+ 1 more | + {count} more",
+    listLess: "less",
     scriptStart: {
       title: "Start script without waiting",
       hint: "Runs the script but does not wait for it to finish: the next action starts at once. To wait, add the script with “Run”.",
@@ -1272,6 +1278,21 @@ const en: MessageSchema = {
     silentHintNever: "{name} has not reported yet. So this flow will probably not start.",
     toBatteries: "To the batteries",
     listIcon: "Low or silent battery",
+    unreachable: "Unreachable for {since}",
+    unreachableHint:
+      "{name} has been unreachable for {since}. This flow will probably not start because of that.",
+    hintMany:
+      "1 device this flow uses has a low or silent battery: {names}. | {count} devices this flow uses have a low or silent battery: {names}.",
+    andMore: "and 1 more | and {count} more",
+    unwatch: "Don't watch",
+    watchAgain: "Watch again",
+    unwatchedCount: "1 device not watched | {count} devices not watched",
+    showUnwatched: "show",
+    hideUnwatched: "hide",
+    unwatchedGroup: "Not watched",
+    unwatchedNote: "Not counted, no notification and no hint in flows.",
+    phoneNote: "Phone with the HA app: charged every day, so not watched",
+    unwatchedByYou: "Not watched, your choice",
     notify: {
       button: "Notify",
       buttonTitle: "Notify me about low batteries",
@@ -1335,7 +1356,8 @@ const en: MessageSchema = {
       newFolder: "{name} (new folder)",
       noFolder: "No folder",
       previewWho: "Right now this message would arrive ({target}):",
-      previewMore: "and 1 more message (one per device) | and {count} more messages (one per device)",
+      previewMore:
+        "and 1 more message (one per device) | and {count} more messages (one per device)",
       previewNone: "No device is below {percent}% right now. No message would arrive.",
       levelSilent: "no longer reporting",
       create: "Create automation",
@@ -1816,6 +1838,7 @@ const en: MessageSchema = {
     flowSaved: "“{name}” saved in Home Assistant",
     noteSaved: "Note saved",
     deleted: 'Deleted "{name}"',
+    deletedToTrash: 'Deleted "{name}". Restore it under Check-up → Recently deleted.',
     action: {
       run: 'Ran "{name}"',
       turnOn: 'Switched on "{name}"',

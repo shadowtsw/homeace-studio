@@ -30,8 +30,9 @@ export const BATTERY_TYPE_SUGGESTIONS = [
 
 const HOUR_MS = 60 * 60 * 1000;
 
+/** Weak or silent, and watched: a device left out never asks for care. */
 export function needsCare(device: BatteryDevice): boolean {
-  return device.isWeak || device.isSilent;
+  return device.isWatched && (device.isWeak || device.isSilent);
 }
 
 export type VisibleDevicesOptions = {
@@ -40,9 +41,13 @@ export type VisibleDevicesOptions = {
   kind: BatteryKindFilter;
 };
 
-/** What the filters let through; a silent device counts as silent, not as weak. */
+/**
+ * What the filters let through, watched devices only (the others have their own fold at the end);
+ * a silent device counts as silent, not as weak.
+ */
 export function visibleDevices({ devices, quick, kind }: VisibleDevicesOptions): BatteryDevice[] {
   return devices.filter((device) => {
+    if (!device.isWatched) return false;
     if (kind !== "all" && device.kind !== kind) return false;
     if (quick === "weak") return device.isWeak && !device.isSilent;
     if (quick === "silent") return device.isSilent;
@@ -65,6 +70,11 @@ export function levelOf({
   if (device.percent === null) return "ok";
   if (device.percent <= lowPercent / 2) return "crit";
   return device.percent < lowPercent ? "low" : "ok";
+}
+
+/** Hours since a moment (at least 0). */
+export function hoursSince({ iso, now }: { iso: string; now: number }): number {
+  return Math.max(0, (now - Date.parse(iso)) / HOUR_MS);
 }
 
 /** Hours since the last report; null when none is known. */

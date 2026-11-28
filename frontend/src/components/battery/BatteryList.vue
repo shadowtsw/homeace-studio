@@ -40,6 +40,35 @@
       </section>
     </template>
 
+    <!-- Devices left out (phones by default): folded at the end -->
+    <section v-if="unwatched.length" class="battery-list__group">
+      <p class="battery-list__unwatched">
+        <span class="mdi mdi-eye-off-outline" />
+        {{ t("battery.unwatchedCount", { count: unwatched.length }, unwatched.length) }} ·
+        <button
+          class="battery-list__toggle"
+          type="button"
+          :aria-expanded="battery.isUnwatchedShown"
+          @click="battery.isUnwatchedShown = !battery.isUnwatchedShown"
+        >
+          {{ battery.isUnwatchedShown ? t("battery.hideUnwatched") : t("battery.showUnwatched") }}
+        </button>
+      </p>
+      <template v-if="battery.isUnwatchedShown">
+        <h3 class="battery-list__head">
+          <span class="mdi mdi-eye-off-outline" />{{ t("battery.unwatchedGroup") }}
+          <span class="battery-list__line" />
+        </h3>
+        <p class="battery-list__note">{{ t("battery.unwatchedNote") }}</p>
+        <BatteryDeviceCard
+          v-for="device in unwatched"
+          :key="device.deviceId"
+          :device="device"
+          @open="(id) => emit('open', id)"
+        />
+      </template>
+    </section>
+
     <p class="battery-list__foot">{{ t("battery.foot") }}</p>
   </div>
 </template>
@@ -63,6 +92,7 @@ const battery = useBatteryStore();
 const shown = computed(() =>
   visibleDevices({ devices: battery.devices, quick: battery.quick, kind: battery.kind }),
 );
+const unwatched = computed(() => battery.devices.filter((device) => !device.isWatched));
 const grouped = computed(() => groupDevices({ devices: shown.value, grouping: battery.grouping }));
 
 function groupTitle(key: string): string {
@@ -115,5 +145,26 @@ function groupTitle(key: string): string {
   margin: 8px 2px 0;
   color: var(--faint);
   font-size: 12px;
+}
+
+.battery-list__unwatched,
+.battery-list__note {
+  margin: 4px 2px 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.battery-list__toggle {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.battery-list__toggle:hover {
+  text-decoration: underline;
 }
 </style>

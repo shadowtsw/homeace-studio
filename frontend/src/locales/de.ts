@@ -422,13 +422,18 @@ export default {
       helper:
         "„{name}“ wird in Home Assistant gelöscht. Automationen, die ihn nutzen, funktionieren danach nicht mehr richtig.",
       automation:
-        "„{name}“ wird aus Home Assistant gelöscht. Zurück holst du sie nur aus einem Backup.",
+        "„{name}“ wird aus Home Assistant gelöscht. 30 Tage lang kannst du sie unter Durchsicht → Kürzlich gelöscht wiederherstellen, samt ihren Versionen.",
       script:
-        "„{name}“ wird aus Home Assistant gelöscht. Automationen, die es aufrufen, funktionieren danach nicht mehr richtig.",
+        "„{name}“ wird aus Home Assistant gelöscht. Automationen, die es aufrufen, funktionieren danach nicht mehr richtig. 30 Tage lang kannst du es unter Durchsicht → Kürzlich gelöscht wiederherstellen.",
     },
     confirm: "Endgültig löschen",
+    /** Automations and scripts go to the trash ("Kürzlich gelöscht"); helpers are gone. */
+    confirmFlow: "Löschen",
   },
   flow: {
+    /** A long entity list in a chip: the first five names, the rest folds. */
+    listMore: "+ 1 weitere | + {count} weitere",
+    listLess: "weniger",
     scriptStart: {
       title: "Skript starten, ohne zu warten",
       hint: "Führt das Skript aus, wartet aber nicht auf sein Ende: Die nächste Aktion startet sofort. Zum Warten das Skript als „Ausführen“ einfügen.",
@@ -1287,6 +1292,22 @@ export default {
       "{name} hat sich noch nicht gemeldet. Dieser Ablauf startet deshalb vermutlich nicht.",
     toBatteries: "Zu den Batterien",
     listIcon: "Schwache oder stille Batterie",
+    unreachable: "Nicht erreichbar seit {since}",
+    unreachableHint:
+      "{name} ist seit {since} nicht erreichbar. Dieser Ablauf startet deshalb vermutlich nicht.",
+    hintMany:
+      "1 Gerät, das dieser Ablauf nutzt, hat eine schwache oder stille Batterie: {names}. | {count} Geräte, die dieser Ablauf nutzt, haben eine schwache oder stille Batterie: {names}.",
+    andMore: "und 1 weiteres | und {count} weitere",
+    unwatch: "Nicht überwachen",
+    watchAgain: "Wieder überwachen",
+    unwatchedCount: "1 Gerät nicht überwacht | {count} Geräte nicht überwacht",
+    showUnwatched: "zeigen",
+    hideUnwatched: "ausblenden",
+    unwatchedGroup: "Nicht überwacht",
+    unwatchedNote:
+      "Zählen nicht mit, bekommen keine Benachrichtigung und keinen Hinweis im Ablauf.",
+    phoneNote: "Handy der HA-App: wird täglich geladen, daher nicht überwacht",
+    unwatchedByYou: "Von dir nicht überwacht",
     /** "Bei schwacher Batterie benachrichtigen": a normal HA automation made by HomeAce. */
     notify: {
       button: "Benachrichtigen",
@@ -1351,7 +1372,8 @@ export default {
       newFolder: "{name} (neuer Ordner)",
       noFolder: "Ohne Ordner",
       previewWho: "Jetzt käme diese Nachricht ({target}):",
-      previewMore: "und 1 weitere Nachricht (eine pro Gerät) | und {count} weitere Nachrichten (eine pro Gerät)",
+      previewMore:
+        "und 1 weitere Nachricht (eine pro Gerät) | und {count} weitere Nachrichten (eine pro Gerät)",
       previewNone: "Gerade liegt kein Gerät unter {percent} %. Es käme keine Nachricht.",
       levelSilent: "meldet sich nicht mehr",
       create: "Automation anlegen",
@@ -1843,6 +1865,7 @@ export default {
     flowSaved: "„{name}“ in Home Assistant gespeichert",
     noteSaved: "Notiz gespeichert",
     deleted: "„{name}“ gelöscht",
+    deletedToTrash: "„{name}“ gelöscht. Wiederherstellen unter Durchsicht → Kürzlich gelöscht.",
     action: {
       run: "„{name}“ ausgeführt",
       turnOn: "„{name}“ eingeschaltet",
