@@ -9,13 +9,20 @@
         'flow-block-chip--editable': isEditable,
         'flow-block-chip--missing': isMissing,
         'flow-block-chip--gone': isGone,
+        'flow-block-chip--list': isList,
       },
     ]"
     @click="(event: MouseEvent) => emit('open', event)"
   >
     <span v-if="icon" class="mdi" :class="icon" />
     <span v-if="label" class="flow-block-chip__label">{{ label }}</span>
-    {{ shownText }}
+    <!-- Several entities: one small chip each, so every name reads on its own (owner 28.11.) -->
+    <template v-if="isList">
+      <span v-for="(item, index) in shownItems" :key="index" class="flow-block-chip__item">
+        {{ item }}
+      </span>
+    </template>
+    <template v-else>{{ text }}</template>
   </component>
   <!-- Its own button next to the chip: the chip itself opens the editor -->
   <button
@@ -37,7 +44,6 @@ import type { BlockChip } from "@/types/editor";
 
 /** A long entity list shows this many names, the rest unfolds (owner 28.11., ~80 batteries). */
 const LIST_PREVIEW = 5;
-const LIST_SEPARATOR = ", ";
 
 /** One chip in a block's sentence: an entity, a value or a text, or "+ Hinzufügen" (`add`). */
 const props = defineProps<{
@@ -65,12 +71,11 @@ const isExpanded = ref(false);
 
 /** Editable chips and "+ Hinzufügen" can be clicked; the others are plain text. */
 const isButton = computed(() => props.isEditable || props.kind === "add");
+const isList = computed(() => (props.items?.length ?? 0) > 1);
 const isLong = computed(() => (props.items?.length ?? 0) > LIST_PREVIEW);
 const hidden = computed(() => (props.items?.length ?? 0) - LIST_PREVIEW);
-const shownText = computed(() =>
-  isLong.value && !isExpanded.value
-    ? `${(props.items ?? []).slice(0, LIST_PREVIEW).join(LIST_SEPARATOR)} …`
-    : props.text,
+const shownItems = computed(() =>
+  isLong.value && !isExpanded.value ? (props.items ?? []).slice(0, LIST_PREVIEW) : (props.items ?? []),
 );
 </script>
 
@@ -161,6 +166,38 @@ button.flow-block-chip {
 
 .flow-block-chip--entity.flow-block-chip--editable:hover {
   background: color-mix(in srgb, var(--section-color) 22%, var(--surface));
+}
+
+/*
+ * An entity list: the chip itself steps back (no fill, no line) and each name is a small chip of
+ * its own in the entity look. The whole group still opens the picker for the list.
+ */
+.flow-block-chip--list,
+.flow-block-chip--list.flow-block-chip--entity,
+.flow-block-chip--list.flow-block-chip--entity.flow-block-chip--editable:hover {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.flow-block-chip__item {
+  padding: 2px 9px;
+  border-radius: 7px;
+  background: var(--section-soft, var(--sunken));
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--section-color, var(--line-strong)) 40%, transparent);
+  transition: background 0.12s;
+}
+
+.flow-block-chip--editable:hover .flow-block-chip__item {
+  background: color-mix(in srgb, var(--section-color, var(--line-strong)) 22%, var(--surface));
+}
+
+.flow-block-chip--gone .flow-block-chip__item {
+  background: var(--err-soft);
+  color: var(--err);
 }
 
 .flow-block-chip__label {
