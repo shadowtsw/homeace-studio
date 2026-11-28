@@ -9,6 +9,8 @@
 //   node scripts/build-addon.mjs --to \\homeassistant.local\addons
 //                                                        → <share>/homeace_studio (e.g. Samba share)
 //   node scripts/build-addon.mjs --channel preview       → dist-addon/homeace_studio_preview
+//   node scripts/build-addon.mjs --dryrun-check          → test build with the dry run's trace counter-check
+//                                                          (Probelauf Paket 3; never for releases)
 //
 // The Preview channel (homeace-studio-preview/) holds only what differs from the normal app: config.yaml,
 // DOCS.md, CHANGELOG.md and the icons. Everything else, the Dockerfile included, comes from
@@ -80,6 +82,20 @@ for (const part of SOURCE_PARTS) {
 const configPath = join(target, "config.yaml");
 const config = readFileSync(configPath, "utf8");
 writeFileSync(configPath, config.replace(/^image:.*\r?\n/m, ""));
+
+// Test builds only: switch the dry run's trace counter-check on in the copied sources. The repo keeps
+// it off (a test checks that), so the release workflow can never build it in.
+if (process.argv.includes("--dryrun-check")) {
+  const switchPath = join(target, "backend", "src", "dryrun", "dryrun-check.switch.ts");
+  const switchSource = readFileSync(switchPath, "utf8");
+  const off = "export const DRYRUN_CHECK = false;";
+  if (!switchSource.includes(off)) {
+    console.error(`${switchPath}: the line "${off}" is missing`);
+    process.exit(1);
+  }
+  writeFileSync(switchPath, switchSource.replace(off, "export const DRYRUN_CHECK = true;"));
+  console.log("Trace counter-check of the dry run: ON (test build only)");
+}
 
 console.log(`Add-on folder ready: ${target}`);
 console.log("In HA: Settings → Apps → App store → ⋮ → Check for updates → Local apps.");

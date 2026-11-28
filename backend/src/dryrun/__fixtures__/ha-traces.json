@@ -1,0 +1,1597 @@
+{
+ "traces": {
+  "rich": [
+   {
+    "run_id": "f90b02677120a0fc0151fbd96eab7b6b",
+    "state": "stopped",
+    "script_execution": "aborted",
+    "timestamp": {
+     "start": "2026-11-28T22:32:12.197566+00:00",
+     "finish": "2026-11-28T22:32:12.210671+00:00"
+    },
+    "item_id": "probelauf_muster",
+    "config": {
+     "id": "probelauf_muster",
+     "alias": "Probelauf Muster",
+     "triggers": [
+      {
+       "trigger": "state",
+       "entity_id": "light.bed_light",
+       "to": "on",
+       "id": "an"
+      },
+      {
+       "trigger": "state",
+       "entity_id": "light.bed_light",
+       "to": "off",
+       "id": "aus"
+      }
+     ],
+     "conditions": [
+      {
+       "condition": "numeric_state",
+       "entity_id": "sensor.outside_temperature",
+       "below": 100
+      },
+      {
+       "condition": "or",
+       "conditions": [
+        {
+         "condition": "state",
+         "entity_id": "light.bed_light",
+         "state": "on"
+        },
+        "{{ true }}"
+       ]
+      }
+     ],
+     "actions": [
+      {
+       "if": [
+        {
+         "condition": "trigger",
+         "id": "an"
+        }
+       ],
+       "then": [
+        {
+         "action": "light.turn_on",
+         "target": {
+          "entity_id": "light.ceiling_lights"
+         }
+        }
+       ],
+       "else": [
+        {
+         "action": "light.turn_off",
+         "target": {
+          "entity_id": "light.ceiling_lights"
+         }
+        }
+       ]
+      },
+      {
+       "choose": [
+        {
+         "conditions": [
+          {
+           "condition": "state",
+           "entity_id": "light.bed_light",
+           "state": "nie"
+          }
+         ],
+         "sequence": [
+          {
+           "event": "probelauf_nie"
+          }
+         ]
+        },
+        {
+         "conditions": [
+          "{{ stufe == 2 }}"
+         ],
+         "sequence": [
+          {
+           "event": "probelauf_zwei"
+          }
+         ]
+        }
+       ],
+       "default": [
+        {
+         "event": "probelauf_default"
+        }
+       ]
+      },
+      {
+       "repeat": {
+        "count": 2,
+        "sequence": [
+         {
+          "event": "probelauf_runde"
+         }
+        ]
+       }
+      },
+      {
+       "repeat": {
+        "for_each": [
+         "a",
+         "b"
+        ],
+        "sequence": [
+         {
+          "event": "probelauf_item",
+          "event_data": {
+           "item": "{{ repeat.item }}"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "parallel": [
+        {
+         "event": "probelauf_p1"
+        },
+        {
+         "sequence": [
+          {
+           "event": "probelauf_p2"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "delay": 0
+      },
+      {
+       "condition": "state",
+       "entity_id": "light.bed_light",
+       "state": "on"
+      },
+      {
+       "event": "probelauf_ende"
+      }
+     ],
+     "mode": "parallel",
+     "variables": {
+      "stufe": 2
+     }
+    },
+    "trace": {
+     "trigger/1": [
+      {
+       "path": "trigger/1",
+       "timestamp": "2026-11-28T22:32:12.198469+00:00",
+       "changed_variables": {
+        "stufe": 2,
+        "this": {
+         "entity_id": "automation.probelauf_muster",
+         "state": "on",
+         "attributes": {
+          "id": "probelauf_muster",
+          "last_triggered": null,
+          "mode": "parallel",
+          "current": 0,
+          "max": 10,
+          "friendly_name": "Probelauf Muster"
+         },
+         "last_changed": "2026-11-28T22:32:09.658987+00:00",
+         "last_reported": "2026-11-28T22:32:09.658987+00:00",
+         "last_updated": "2026-11-28T22:32:09.658987+00:00",
+         "context": {
+          "id": "01M8J4K35T33BTF3W4B7Y8F4Z4",
+          "parent_id": null,
+          "user_id": null
+         }
+        },
+        "trigger": {
+         "id": "aus",
+         "idx": "1",
+         "alias": null,
+         "platform": "state",
+         "entity_id": "light.bed_light",
+         "from_state": {
+          "entity_id": "light.bed_light",
+          "state": "on",
+          "attributes": {
+           "min_color_temp_kelvin": 2000,
+           "max_color_temp_kelvin": 6535,
+           "effect_list": [
+            "rainbow",
+            "off"
+           ],
+           "supported_color_modes": [
+            "color_temp",
+            "hs"
+           ],
+           "effect": "rainbow",
+           "color_mode": "color_temp",
+           "brightness": 76,
+           "color_temp_kelvin": 2631,
+           "hs_color": [
+            28.55,
+            67.974
+           ],
+           "rgb_color": [
+            255,
+            164,
+            82
+           ],
+           "xy_color": [
+            0.532,
+            0.388
+           ],
+           "friendly_name": "Bed Light",
+           "supported_features": 4
+          },
+          "last_changed": "2026-11-28T22:31:55.481373+00:00",
+          "last_reported": "2026-11-28T22:31:55.500160+00:00",
+          "last_updated": "2026-11-28T22:31:55.500160+00:00",
+          "context": {
+           "id": "01M8J4JNBB9C16A9GGCP71PF0K",
+           "parent_id": null,
+           "user_id": "cac9f2b63be84e0f8ffe8e86cb8820cb"
+          }
+         },
+         "to_state": {
+          "entity_id": "light.bed_light",
+          "state": "off",
+          "attributes": {
+           "min_color_temp_kelvin": 2000,
+           "max_color_temp_kelvin": 6535,
+           "effect_list": [
+            "rainbow",
+            "off"
+           ],
+           "supported_color_modes": [
+            "color_temp",
+            "hs"
+           ],
+           "effect": null,
+           "color_mode": null,
+           "brightness": null,
+           "color_temp_kelvin": null,
+           "hs_color": null,
+           "rgb_color": null,
+           "xy_color": null,
+           "friendly_name": "Bed Light",
+           "supported_features": 4
+          },
+          "last_changed": "2026-11-28T22:32:12.197410+00:00",
+          "last_reported": "2026-11-28T22:32:12.197410+00:00",
+          "last_updated": "2026-11-28T22:32:12.197410+00:00",
+          "context": {
+           "id": "01M8J4K5N5JXDJCC8MPZBP6QKJ",
+           "parent_id": null,
+           "user_id": "cac9f2b63be84e0f8ffe8e86cb8820cb"
+          }
+         },
+         "for": null,
+         "attribute": null,
+         "description": "state of light.bed_light"
+        }
+       }
+      }
+     ],
+     "condition/0": [
+      {
+       "path": "condition/0",
+       "timestamp": "2026-11-28T22:32:12.198574+00:00",
+       "result": {
+        "result": true
+       }
+      }
+     ],
+     "condition/0/entity_id/0": [
+      {
+       "path": "condition/0/entity_id/0",
+       "timestamp": "2026-11-28T22:32:12.198593+00:00",
+       "result": {
+        "result": true,
+        "state": 15.6
+       }
+      }
+     ],
+     "condition/1": [
+      {
+       "path": "condition/1",
+       "timestamp": "2026-11-28T22:32:12.198677+00:00",
+       "result": {
+        "result": true
+       }
+      }
+     ],
+     "condition/1/conditions/0": [
+      {
+       "path": "condition/1/conditions/0",
+       "timestamp": "2026-11-28T22:32:12.198691+00:00",
+       "result": {
+        "result": false
+       }
+      }
+     ],
+     "condition/1/conditions/0/entity_id/0": [
+      {
+       "path": "condition/1/conditions/0/entity_id/0",
+       "timestamp": "2026-11-28T22:32:12.198704+00:00",
+       "result": {
+        "result": false,
+        "state": "off",
+        "wanted_state": "on"
+       }
+      }
+     ],
+     "condition/1/conditions/1": [
+      {
+       "path": "condition/1/conditions/1",
+       "timestamp": "2026-11-28T22:32:12.198728+00:00",
+       "result": {
+        "result": true,
+        "entities": []
+       }
+      }
+     ],
+     "action/0": [
+      {
+       "path": "action/0",
+       "timestamp": "2026-11-28T22:32:12.199010+00:00",
+       "changed_variables": {
+        "context": {
+         "id": "01M8J4K5N5VF2KNK5H0TG9JHFQ",
+         "parent_id": "01M8J4K5N5JXDJCC8MPZBP6QKJ",
+         "user_id": null
+        }
+       },
+       "result": {
+        "choice": "else"
+       }
+      }
+     ],
+     "action/0/if": [
+      {
+       "path": "action/0/if",
+       "timestamp": "2026-11-28T22:32:12.199158+00:00",
+       "result": {
+        "result": false
+       }
+      }
+     ],
+     "action/0/if/condition/0": [
+      {
+       "path": "action/0/if/condition/0",
+       "timestamp": "2026-11-28T22:32:12.199185+00:00",
+       "result": {
+        "result": false
+       }
+      }
+     ],
+     "action/0/else/0": [
+      {
+       "path": "action/0/else/0",
+       "timestamp": "2026-11-28T22:32:12.199277+00:00",
+       "result": {
+        "params": {
+         "domain": "light",
+         "service": "turn_off",
+         "service_data": {},
+         "target": {
+          "entity_id": [
+           "light.ceiling_lights"
+          ]
+         }
+        },
+        "running_script": false
+       }
+      }
+     ],
+     "action/1": [
+      {
+       "path": "action/1",
+       "timestamp": "2026-11-28T22:32:12.199612+00:00",
+       "result": {
+        "choice": 1
+       }
+      }
+     ],
+     "action/1/choose/0": [
+      {
+       "path": "action/1/choose/0",
+       "timestamp": "2026-11-28T22:32:12.199713+00:00",
+       "result": {
+        "result": false
+       }
+      }
+     ],
+     "action/1/choose/0/conditions/0": [
+      {
+       "path": "action/1/choose/0/conditions/0",
+       "timestamp": "2026-11-28T22:32:12.199732+00:00",
+       "result": {
+        "result": false
+       }
+      }
+     ],
+     "action/1/choose/0/conditions/0/entity_id/0": [
+      {
+       "path": "action/1/choose/0/conditions/0/entity_id/0",
+       "timestamp": "2026-11-28T22:32:12.199745+00:00",
+       "result": {
+        "result": false,
+        "state": "off",
+        "wanted_state": "nie"
+       }
+      }
+     ],
+     "action/1/choose/1": [
+      {
+       "path": "action/1/choose/1",
+       "timestamp": "2026-11-28T22:32:12.199781+00:00",
+       "result": {
+        "result": true
+       }
+      }
+     ],
+     "action/1/choose/1/conditions/0": [
+      {
+       "path": "action/1/choose/1/conditions/0",
+       "timestamp": "2026-11-28T22:32:12.199796+00:00",
+       "result": {
+        "result": true,
+        "entities": []
+       }
+      }
+     ],
+     "action/1/choose/1/sequence/0": [
+      {
+       "path": "action/1/choose/1/sequence/0",
+       "timestamp": "2026-11-28T22:32:12.199981+00:00",
+       "result": {
+        "event": "probelauf_zwei",
+        "event_data": {}
+       }
+      }
+     ],
+     "action/2": [
+      {
+       "path": "action/2",
+       "timestamp": "2026-11-28T22:32:12.200054+00:00"
+      }
+     ],
+     "action/2/repeat/sequence/0": [
+      {
+       "path": "action/2/repeat/sequence/0",
+       "timestamp": "2026-11-28T22:32:12.200155+00:00",
+       "changed_variables": {
+        "repeat": {
+         "first": true,
+         "index": 1,
+         "last": false
+        }
+       },
+       "result": {
+        "event": "probelauf_runde",
+        "event_data": {}
+       }
+      },
+      {
+       "path": "action/2/repeat/sequence/0",
+       "timestamp": "2026-11-28T22:32:12.200264+00:00",
+       "changed_variables": {
+        "repeat": {
+         "first": false,
+         "index": 2,
+         "last": true
+        }
+       },
+       "result": {
+        "event": "probelauf_runde",
+        "event_data": {}
+       }
+      }
+     ],
+     "action/3": [
+      {
+       "path": "action/3",
+       "timestamp": "2026-11-28T22:32:12.200336+00:00"
+      }
+     ],
+     "action/3/repeat/sequence/0": [
+      {
+       "path": "action/3/repeat/sequence/0",
+       "timestamp": "2026-11-28T22:32:12.200431+00:00",
+       "changed_variables": {
+        "repeat": {
+         "first": true,
+         "index": 1,
+         "last": false,
+         "item": "a"
+        }
+       },
+       "result": {
+        "event": "probelauf_item",
+        "event_data": {
+         "item": "a"
+        }
+       }
+      },
+      {
+       "path": "action/3/repeat/sequence/0",
+       "timestamp": "2026-11-28T22:32:12.201075+00:00",
+       "changed_variables": {
+        "repeat": {
+         "first": false,
+         "index": 2,
+         "last": true,
+         "item": "b"
+        }
+       },
+       "result": {
+        "event": "probelauf_item",
+        "event_data": {
+         "item": "b"
+        }
+       }
+      }
+     ],
+     "action/4": [
+      {
+       "path": "action/4",
+       "timestamp": "2026-11-28T22:32:12.201233+00:00"
+      }
+     ],
+     "action/4/parallel/0/sequence/0": [
+      {
+       "path": "action/4/parallel/0/sequence/0",
+       "timestamp": "2026-11-28T22:32:12.202556+00:00",
+       "result": {
+        "event": "probelauf_p1",
+        "event_data": {}
+       }
+      }
+     ],
+     "action/4/parallel/1/sequence/0": [
+      {
+       "path": "action/4/parallel/1/sequence/0",
+       "timestamp": "2026-11-28T22:32:12.202685+00:00",
+       "result": {
+        "event": "probelauf_p2",
+        "event_data": {}
+       }
+      }
+     ],
+     "action/5": [
+      {
+       "path": "action/5",
+       "timestamp": "2026-11-28T22:32:12.207527+00:00",
+       "result": {
+        "delay": 0,
+        "done": true
+       }
+      }
+     ],
+     "action/6": [
+      {
+       "path": "action/6",
+       "timestamp": "2026-11-28T22:32:12.208585+00:00",
+       "result": {
+        "result": false
+       }
+      }
+     ],
+     "action/6/entity_id/0": [
+      {
+       "path": "action/6/entity_id/0",
+       "timestamp": "2026-11-28T22:32:12.208707+00:00",
+       "result": {
+        "result": false,
+        "state": "off",
+        "wanted_state": "on"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "run_id": "dccb17c78e1f397f35b79ddd6143b026",
+    "state": "stopped",
+    "script_execution": "finished",
+    "timestamp": {
+     "start": "2026-11-28T22:32:13.712076+00:00",
+     "finish": "2026-11-28T22:32:13.735256+00:00"
+    },
+    "item_id": "probelauf_muster",
+    "config": {
+     "id": "probelauf_muster",
+     "alias": "Probelauf Muster",
+     "triggers": [
+      {
+       "trigger": "state",
+       "entity_id": "light.bed_light",
+       "to": "on",
+       "id": "an"
+      },
+      {
+       "trigger": "state",
+       "entity_id": "light.bed_light",
+       "to": "off",
+       "id": "aus"
+      }
+     ],
+     "conditions": [
+      {
+       "condition": "numeric_state",
+       "entity_id": "sensor.outside_temperature",
+       "below": 100
+      },
+      {
+       "condition": "or",
+       "conditions": [
+        {
+         "condition": "state",
+         "entity_id": "light.bed_light",
+         "state": "on"
+        },
+        "{{ true }}"
+       ]
+      }
+     ],
+     "actions": [
+      {
+       "if": [
+        {
+         "condition": "trigger",
+         "id": "an"
+        }
+       ],
+       "then": [
+        {
+         "action": "light.turn_on",
+         "target": {
+          "entity_id": "light.ceiling_lights"
+         }
+        }
+       ],
+       "else": [
+        {
+         "action": "light.turn_off",
+         "target": {
+          "entity_id": "light.ceiling_lights"
+         }
+        }
+       ]
+      },
+      {
+       "choose": [
+        {
+         "conditions": [
+          {
+           "condition": "state",
+           "entity_id": "light.bed_light",
+           "state": "nie"
+          }
+         ],
+         "sequence": [
+          {
+           "event": "probelauf_nie"
+          }
+         ]
+        },
+        {
+         "conditions": [
+          "{{ stufe == 2 }}"
+         ],
+         "sequence": [
+          {
+           "event": "probelauf_zwei"
+          }
+         ]
+        }
+       ],
+       "default": [
+        {
+         "event": "probelauf_default"
+        }
+       ]
+      },
+      {
+       "repeat": {
+        "count": 2,
+        "sequence": [
+         {
+          "event": "probelauf_runde"
+         }
+        ]
+       }
+      },
+      {
+       "repeat": {
+        "for_each": [
+         "a",
+         "b"
+        ],
+        "sequence": [
+         {
+          "event": "probelauf_item",
+          "event_data": {
+           "item": "{{ repeat.item }}"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "parallel": [
+        {
+         "event": "probelauf_p1"
+        },
+        {
+         "sequence": [
+          {
+           "event": "probelauf_p2"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "delay": 0
+      },
+      {
+       "condition": "state",
+       "entity_id": "light.bed_light",
+       "state": "on"
+      },
+      {
+       "event": "probelauf_ende"
+      }
+     ],
+     "mode": "parallel",
+     "variables": {
+      "stufe": 2
+     }
+    },
+    "trace": {
+     "trigger/0": [
+      {
+       "path": "trigger/0",
+       "timestamp": "2026-11-28T22:32:13.712248+00:00",
+       "changed_variables": {
+        "stufe": 2,
+        "this": {
+         "entity_id": "automation.probelauf_muster",
+         "state": "on",
+         "attributes": {
+          "id": "probelauf_muster",
+          "last_triggered": "2026-11-28T22:32:12.198932+00:00",
+          "mode": "parallel",
+          "current": 0,
+          "max": 10,
+          "friendly_name": "Probelauf Muster"
+         },
+         "last_changed": "2026-11-28T22:32:09.658987+00:00",
+         "last_reported": "2026-11-28T22:32:12.208842+00:00",
+         "last_updated": "2026-11-28T22:32:12.208842+00:00",
+         "context": {
+          "id": "01M8J4K5N5VF2KNK5H0TG9JHFQ",
+          "parent_id": "01M8J4K5N5JXDJCC8MPZBP6QKJ",
+          "user_id": null
+         }
+        },
+        "trigger": {
+         "id": "an",
+         "idx": "0",
+         "alias": null,
+         "platform": "state",
+         "entity_id": "light.bed_light",
+         "from_state": {
+          "entity_id": "light.bed_light",
+          "state": "off",
+          "attributes": {
+           "min_color_temp_kelvin": 2000,
+           "max_color_temp_kelvin": 6535,
+           "effect_list": [
+            "rainbow",
+            "off"
+           ],
+           "supported_color_modes": [
+            "color_temp",
+            "hs"
+           ],
+           "effect": null,
+           "color_mode": null,
+           "brightness": null,
+           "color_temp_kelvin": null,
+           "hs_color": null,
+           "rgb_color": null,
+           "xy_color": null,
+           "friendly_name": "Bed Light",
+           "supported_features": 4
+          },
+          "last_changed": "2026-11-28T22:32:12.197410+00:00",
+          "last_reported": "2026-11-28T22:32:12.197410+00:00",
+          "last_updated": "2026-11-28T22:32:12.197410+00:00",
+          "context": {
+           "id": "01M8J4K5N5JXDJCC8MPZBP6QKJ",
+           "parent_id": null,
+           "user_id": "cac9f2b63be84e0f8ffe8e86cb8820cb"
+          }
+         },
+         "to_state": {
+          "entity_id": "light.bed_light",
+          "state": "on",
+          "attributes": {
+           "min_color_temp_kelvin": 2000,
+           "max_color_temp_kelvin": 6535,
+           "effect_list": [
+            "rainbow",
+            "off"
+           ],
+           "supported_color_modes": [
+            "color_temp",
+            "hs"
+           ],
+           "effect": "rainbow",
+           "color_mode": "color_temp",
+           "brightness": 76,
+           "color_temp_kelvin": 2631,
+           "hs_color": [
+            28.55,
+            67.974
+           ],
+           "rgb_color": [
+            255,
+            164,
+            82
+           ],
+           "xy_color": [
+            0.532,
+            0.388
+           ],
+           "friendly_name": "Bed Light",
+           "supported_features": 4
+          },
+          "last_changed": "2026-11-28T22:32:13.711781+00:00",
+          "last_reported": "2026-11-28T22:32:13.711781+00:00",
+          "last_updated": "2026-11-28T22:32:13.711781+00:00",
+          "context": {
+           "id": "01M8J4K74ECP8W73CVCR1ZDP2X",
+           "parent_id": null,
+           "user_id": "cac9f2b63be84e0f8ffe8e86cb8820cb"
+          }
+         },
+         "for": null,
+         "attribute": null,
+         "description": "state of light.bed_light"
+        }
+       }
+      }
+     ],
+     "condition/0": [
+      {
+       "path": "condition/0",
+       "timestamp": "2026-11-28T22:32:13.712332+00:00",
+       "result": {
+        "result": true
+       }
+      }
+     ],
+     "condition/0/entity_id/0": [
+      {
+       "path": "condition/0/entity_id/0",
+       "timestamp": "2026-11-28T22:32:13.712373+00:00",
+       "result": {
+        "result": true,
+        "state": 15.6
+       }
+      }
+     ],
+     "condition/1": [
+      {
+       "path": "condition/1",
+       "timestamp": "2026-11-28T22:32:13.712457+00:00",
+       "result": {
+        "result": true
+       }
+      }
+     ],
+     "condition/1/conditions/0": [
+      {
+       "path": "condition/1/conditions/0",
+       "timestamp": "2026-11-28T22:32:13.712489+00:00",
+       "result": {
+        "result": true
+       }
+      }
+     ],
+     "condition/1/conditions/0/entity_id/0": [
+      {
+       "path": "condition/1/conditions/0/entity_id/0",
+       "timestamp": "2026-11-28T22:32:13.712510+00:00",
+       "result": {
+        "result": true,
+        "state": "on",
+        "wanted_state": "on"
+       }
+      }
+     ],
+     "action/0": [
+      {
+       "path": "action/0",
+       "timestamp": "2026-11-28T22:32:13.712845+00:00",
+       "changed_variables": {
+        "context": {
+         "id": "01M8J4K74G6DAJANHX17YJQX1N",
+         "parent_id": "01M8J4K74ECP8W73CVCR1ZDP2X",
+         "user_id": null
+        }
+       },
+       "result": {
+        "choice": "then"
+       }
+      }
+     ],
+     "action/0/if": [
+      {
+       "path": "action/0/if",
+       "timestamp": "2026-11-28T22:32:13.712968+00:00",
+       "result": {
+        "result": true
+       }
+      }
+     ],
+     "action/0/if/condition/0": [
+      {
+       "path": "action/0/if/condition/0",
+       "timestamp": "2026-11-28T22:32:13.713030+00:00",
+       "result": {
+        "result": true
+       }
+      }
+     ],
+     "action/0/then/0": [
+      {
+       "path": "action/0/then/0",
+       "timestamp": "2026-11-28T22:32:13.713282+00:00",
+       "result": {
+        "params": {
+         "domain": "light",
+         "service": "turn_on",
+         "service_data": {},
+         "target": {
+          "entity_id": [
+           "light.ceiling_lights"
+          ]
+         }
+        },
+        "running_script": false
+       }
+      }
+     ],
+     "action/1": [
+      {
+       "path": "action/1",
+       "timestamp": "2026-11-28T22:32:13.714388+00:00",
+       "result": {
+        "choice": 1
+       }
+      }
+     ],
+     "action/1/choose/0": [
+      {
+       "path": "action/1/choose/0",
+       "timestamp": "2026-11-28T22:32:13.714553+00:00",
+       "result": {
+        "result": false
+       }
+      }
+     ],
+     "action/1/choose/0/conditions/0": [
+      {
+       "path": "action/1/choose/0/conditions/0",
+       "timestamp": "2026-11-28T22:32:13.714608+00:00",
+       "result": {
+        "result": false
+       }
+      }
+     ],
+     "action/1/choose/0/conditions/0/entity_id/0": [
+      {
+       "path": "action/1/choose/0/conditions/0/entity_id/0",
+       "timestamp": "2026-11-28T22:32:13.714650+00:00",
+       "result": {
+        "result": false,
+        "state": "on",
+        "wanted_state": "nie"
+       }
+      }
+     ],
+     "action/1/choose/1": [
+      {
+       "path": "action/1/choose/1",
+       "timestamp": "2026-11-28T22:32:13.714751+00:00",
+       "result": {
+        "result": true
+       }
+      }
+     ],
+     "action/1/choose/1/conditions/0": [
+      {
+       "path": "action/1/choose/1/conditions/0",
+       "timestamp": "2026-11-28T22:32:13.714793+00:00",
+       "result": {
+        "result": true,
+        "entities": []
+       }
+      }
+     ],
+     "action/1/choose/1/sequence/0": [
+      {
+       "path": "action/1/choose/1/sequence/0",
+       "timestamp": "2026-11-28T22:32:13.715187+00:00",
+       "result": {
+        "event": "probelauf_zwei",
+        "event_data": {}
+       }
+      }
+     ],
+     "action/2": [
+      {
+       "path": "action/2",
+       "timestamp": "2026-11-28T22:32:13.715405+00:00"
+      }
+     ],
+     "action/2/repeat/sequence/0": [
+      {
+       "path": "action/2/repeat/sequence/0",
+       "timestamp": "2026-11-28T22:32:13.715666+00:00",
+       "changed_variables": {
+        "repeat": {
+         "first": true,
+         "index": 1,
+         "last": false
+        }
+       },
+       "result": {
+        "event": "probelauf_runde",
+        "event_data": {}
+       }
+      },
+      {
+       "path": "action/2/repeat/sequence/0",
+       "timestamp": "2026-11-28T22:32:13.715987+00:00",
+       "changed_variables": {
+        "repeat": {
+         "first": false,
+         "index": 2,
+         "last": true
+        }
+       },
+       "result": {
+        "event": "probelauf_runde",
+        "event_data": {}
+       }
+      }
+     ],
+     "action/3": [
+      {
+       "path": "action/3",
+       "timestamp": "2026-11-28T22:32:13.717760+00:00"
+      }
+     ],
+     "action/3/repeat/sequence/0": [
+      {
+       "path": "action/3/repeat/sequence/0",
+       "timestamp": "2026-11-28T22:32:13.718173+00:00",
+       "changed_variables": {
+        "repeat": {
+         "first": true,
+         "index": 1,
+         "last": false,
+         "item": "a"
+        }
+       },
+       "result": {
+        "event": "probelauf_item",
+        "event_data": {
+         "item": "a"
+        }
+       }
+      },
+      {
+       "path": "action/3/repeat/sequence/0",
+       "timestamp": "2026-11-28T22:32:13.718899+00:00",
+       "changed_variables": {
+        "repeat": {
+         "first": false,
+         "index": 2,
+         "last": true,
+         "item": "b"
+        }
+       },
+       "result": {
+        "event": "probelauf_item",
+        "event_data": {
+         "item": "b"
+        }
+       }
+      }
+     ],
+     "action/4": [
+      {
+       "path": "action/4",
+       "timestamp": "2026-11-28T22:32:13.719295+00:00"
+      }
+     ],
+     "action/4/parallel/0/sequence/0": [
+      {
+       "path": "action/4/parallel/0/sequence/0",
+       "timestamp": "2026-11-28T22:32:13.724788+00:00",
+       "result": {
+        "event": "probelauf_p1",
+        "event_data": {}
+       }
+      }
+     ],
+     "action/4/parallel/1/sequence/0": [
+      {
+       "path": "action/4/parallel/1/sequence/0",
+       "timestamp": "2026-11-28T22:32:13.725427+00:00",
+       "result": {
+        "event": "probelauf_p2",
+        "event_data": {}
+       }
+      }
+     ],
+     "action/5": [
+      {
+       "path": "action/5",
+       "timestamp": "2026-11-28T22:32:13.729599+00:00",
+       "result": {
+        "delay": 0,
+        "done": true
+       }
+      }
+     ],
+     "action/6": [
+      {
+       "path": "action/6",
+       "timestamp": "2026-11-28T22:32:13.730161+00:00",
+       "result": {
+        "result": true
+       }
+      }
+     ],
+     "action/6/entity_id/0": [
+      {
+       "path": "action/6/entity_id/0",
+       "timestamp": "2026-11-28T22:32:13.730272+00:00",
+       "result": {
+        "result": true,
+        "state": "on",
+        "wanted_state": "on"
+       }
+      }
+     ],
+     "action/7": [
+      {
+       "path": "action/7",
+       "timestamp": "2026-11-28T22:32:13.730647+00:00",
+       "result": {
+        "event": "probelauf_ende",
+        "event_data": {}
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "failing": [
+   {
+    "run_id": "2a2578c262759c06281000f2d4132141",
+    "state": "stopped",
+    "script_execution": "failed_conditions",
+    "timestamp": {
+     "start": "2026-11-28T22:32:12.201382+00:00",
+     "finish": "2026-11-28T22:32:12.201452+00:00"
+    },
+    "item_id": "probelauf_muster_scheitert",
+    "config": {
+     "id": "probelauf_muster_scheitert",
+     "alias": "Probelauf Muster scheitert",
+     "triggers": [
+      {
+       "trigger": "state",
+       "entity_id": "light.bed_light"
+      }
+     ],
+     "conditions": [
+      {
+       "condition": "state",
+       "entity_id": "light.bed_light",
+       "state": "nie"
+      },
+      {
+       "condition": "numeric_state",
+       "entity_id": "sensor.outside_temperature",
+       "above": -100
+      }
+     ],
+     "actions": [
+      {
+       "event": "probelauf_nie"
+      }
+     ]
+    },
+    "trace": {
+     "trigger/0": [
+      {
+       "path": "trigger/0",
+       "timestamp": "2026-11-28T22:32:12.201413+00:00",
+       "changed_variables": {
+        "this": {
+         "entity_id": "automation.probelauf_muster_scheitert",
+         "state": "on",
+         "attributes": {
+          "id": "probelauf_muster_scheitert",
+          "last_triggered": null,
+          "mode": "single",
+          "current": 0,
+          "friendly_name": "Probelauf Muster scheitert"
+         },
+         "last_changed": "2026-11-28T22:32:09.697766+00:00",
+         "last_reported": "2026-11-28T22:32:09.697766+00:00",
+         "last_updated": "2026-11-28T22:32:09.697766+00:00",
+         "context": {
+          "id": "01M8J4K37184R1DGZ909J4XQRA",
+          "parent_id": null,
+          "user_id": null
+         }
+        },
+        "trigger": {
+         "id": "0",
+         "idx": "0",
+         "alias": null,
+         "platform": "state",
+         "entity_id": "light.bed_light",
+         "from_state": {
+          "entity_id": "light.bed_light",
+          "state": "on",
+          "attributes": {
+           "min_color_temp_kelvin": 2000,
+           "max_color_temp_kelvin": 6535,
+           "effect_list": [
+            "rainbow",
+            "off"
+           ],
+           "supported_color_modes": [
+            "color_temp",
+            "hs"
+           ],
+           "effect": "rainbow",
+           "color_mode": "color_temp",
+           "brightness": 76,
+           "color_temp_kelvin": 2631,
+           "hs_color": [
+            28.55,
+            67.974
+           ],
+           "rgb_color": [
+            255,
+            164,
+            82
+           ],
+           "xy_color": [
+            0.532,
+            0.388
+           ],
+           "friendly_name": "Bed Light",
+           "supported_features": 4
+          },
+          "last_changed": "2026-11-28T22:31:55.481373+00:00",
+          "last_reported": "2026-11-28T22:31:55.500160+00:00",
+          "last_updated": "2026-11-28T22:31:55.500160+00:00",
+          "context": {
+           "id": "01M8J4JNBB9C16A9GGCP71PF0K",
+           "parent_id": null,
+           "user_id": "cac9f2b63be84e0f8ffe8e86cb8820cb"
+          }
+         },
+         "to_state": {
+          "entity_id": "light.bed_light",
+          "state": "off",
+          "attributes": {
+           "min_color_temp_kelvin": 2000,
+           "max_color_temp_kelvin": 6535,
+           "effect_list": [
+            "rainbow",
+            "off"
+           ],
+           "supported_color_modes": [
+            "color_temp",
+            "hs"
+           ],
+           "effect": null,
+           "color_mode": null,
+           "brightness": null,
+           "color_temp_kelvin": null,
+           "hs_color": null,
+           "rgb_color": null,
+           "xy_color": null,
+           "friendly_name": "Bed Light",
+           "supported_features": 4
+          },
+          "last_changed": "2026-11-28T22:32:12.197410+00:00",
+          "last_reported": "2026-11-28T22:32:12.197410+00:00",
+          "last_updated": "2026-11-28T22:32:12.197410+00:00",
+          "context": {
+           "id": "01M8J4K5N5JXDJCC8MPZBP6QKJ",
+           "parent_id": null,
+           "user_id": "cac9f2b63be84e0f8ffe8e86cb8820cb"
+          }
+         },
+         "for": null,
+         "attribute": null,
+         "description": "state of light.bed_light"
+        }
+       }
+      }
+     ],
+     "condition/0": [
+      {
+       "path": "condition/0",
+       "timestamp": "2026-11-28T22:32:12.201425+00:00",
+       "result": {
+        "result": false
+       }
+      }
+     ],
+     "condition/0/entity_id/0": [
+      {
+       "path": "condition/0/entity_id/0",
+       "timestamp": "2026-11-28T22:32:12.201434+00:00",
+       "result": {
+        "result": false,
+        "state": "off",
+        "wanted_state": "nie"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "run_id": "04f2c6498fe50ce487f5e407df55f94c",
+    "state": "stopped",
+    "script_execution": "failed_conditions",
+    "timestamp": {
+     "start": "2026-11-28T22:32:13.719556+00:00",
+     "finish": "2026-11-28T22:32:13.719731+00:00"
+    },
+    "item_id": "probelauf_muster_scheitert",
+    "config": {
+     "id": "probelauf_muster_scheitert",
+     "alias": "Probelauf Muster scheitert",
+     "triggers": [
+      {
+       "trigger": "state",
+       "entity_id": "light.bed_light"
+      }
+     ],
+     "conditions": [
+      {
+       "condition": "state",
+       "entity_id": "light.bed_light",
+       "state": "nie"
+      },
+      {
+       "condition": "numeric_state",
+       "entity_id": "sensor.outside_temperature",
+       "above": -100
+      }
+     ],
+     "actions": [
+      {
+       "event": "probelauf_nie"
+      }
+     ]
+    },
+    "trace": {
+     "trigger/0": [
+      {
+       "path": "trigger/0",
+       "timestamp": "2026-11-28T22:32:13.719607+00:00",
+       "changed_variables": {
+        "this": {
+         "entity_id": "automation.probelauf_muster_scheitert",
+         "state": "on",
+         "attributes": {
+          "id": "probelauf_muster_scheitert",
+          "last_triggered": null,
+          "mode": "single",
+          "current": 0,
+          "friendly_name": "Probelauf Muster scheitert"
+         },
+         "last_changed": "2026-11-28T22:32:09.697766+00:00",
+         "last_reported": "2026-11-28T22:32:09.697766+00:00",
+         "last_updated": "2026-11-28T22:32:09.697766+00:00",
+         "context": {
+          "id": "01M8J4K37184R1DGZ909J4XQRA",
+          "parent_id": null,
+          "user_id": null
+         }
+        },
+        "trigger": {
+         "id": "0",
+         "idx": "0",
+         "alias": null,
+         "platform": "state",
+         "entity_id": "light.bed_light",
+         "from_state": {
+          "entity_id": "light.bed_light",
+          "state": "off",
+          "attributes": {
+           "min_color_temp_kelvin": 2000,
+           "max_color_temp_kelvin": 6535,
+           "effect_list": [
+            "rainbow",
+            "off"
+           ],
+           "supported_color_modes": [
+            "color_temp",
+            "hs"
+           ],
+           "effect": null,
+           "color_mode": null,
+           "brightness": null,
+           "color_temp_kelvin": null,
+           "hs_color": null,
+           "rgb_color": null,
+           "xy_color": null,
+           "friendly_name": "Bed Light",
+           "supported_features": 4
+          },
+          "last_changed": "2026-11-28T22:32:12.197410+00:00",
+          "last_reported": "2026-11-28T22:32:12.197410+00:00",
+          "last_updated": "2026-11-28T22:32:12.197410+00:00",
+          "context": {
+           "id": "01M8J4K5N5JXDJCC8MPZBP6QKJ",
+           "parent_id": null,
+           "user_id": "cac9f2b63be84e0f8ffe8e86cb8820cb"
+          }
+         },
+         "to_state": {
+          "entity_id": "light.bed_light",
+          "state": "on",
+          "attributes": {
+           "min_color_temp_kelvin": 2000,
+           "max_color_temp_kelvin": 6535,
+           "effect_list": [
+            "rainbow",
+            "off"
+           ],
+           "supported_color_modes": [
+            "color_temp",
+            "hs"
+           ],
+           "effect": "rainbow",
+           "color_mode": "color_temp",
+           "brightness": 76,
+           "color_temp_kelvin": 2631,
+           "hs_color": [
+            28.55,
+            67.974
+           ],
+           "rgb_color": [
+            255,
+            164,
+            82
+           ],
+           "xy_color": [
+            0.532,
+            0.388
+           ],
+           "friendly_name": "Bed Light",
+           "supported_features": 4
+          },
+          "last_changed": "2026-11-28T22:32:13.711781+00:00",
+          "last_reported": "2026-11-28T22:32:13.711781+00:00",
+          "last_updated": "2026-11-28T22:32:13.711781+00:00",
+          "context": {
+           "id": "01M8J4K74ECP8W73CVCR1ZDP2X",
+           "parent_id": null,
+           "user_id": "cac9f2b63be84e0f8ffe8e86cb8820cb"
+          }
+         },
+         "for": null,
+         "attribute": null,
+         "description": "state of light.bed_light"
+        }
+       }
+      }
+     ],
+     "condition/0": [
+      {
+       "path": "condition/0",
+       "timestamp": "2026-11-28T22:32:13.719642+00:00",
+       "result": {
+        "result": false
+       }
+      }
+     ],
+     "condition/0/entity_id/0": [
+      {
+       "path": "condition/0/entity_id/0",
+       "timestamp": "2026-11-28T22:32:13.719672+00:00",
+       "result": {
+        "result": false,
+        "state": "on",
+        "wanted_state": "nie"
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "history": {
+  "light.bed_light": [
+   {
+    "s": "off",
+    "a": {
+     "friendly_name": "Bed Light"
+    },
+    "lu": 1795905082.4700916
+   },
+   {
+    "s": "on",
+    "a": {
+     "friendly_name": "Bed Light"
+    },
+    "lu": 1795905110.252969
+   },
+   {
+    "s": "off",
+    "a": {
+     "friendly_name": "Bed Light"
+    },
+    "lu": 1795905111.7666042
+   },
+   {
+    "s": "on",
+    "a": {
+     "friendly_name": "Bed Light"
+    },
+    "lu": 1795905115.4813728
+   },
+   {
+    "s": "on",
+    "a": {
+     "friendly_name": "Bed Light"
+    },
+    "lu": 1795905115.5001605,
+    "lc": 1795905115.481373
+   },
+   {
+    "s": "off",
+    "a": {
+     "friendly_name": "Bed Light"
+    },
+    "lu": 1795905132.1974096
+   }
+  ],
+  "sensor.outside_temperature": [
+   {
+    "s": "15.6",
+    "a": {
+     "state_class": "measurement",
+     "unit_of_measurement": "°C",
+     "device_class": "temperature",
+     "friendly_name": "Outside Temperature"
+    },
+    "lu": 1795905082.4829183
+   }
+  ]
+ }
+}
