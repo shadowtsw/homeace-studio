@@ -102,6 +102,8 @@ export const CATALOG_ES: Catalog = {
     "Los destinos están guardados. En la automatización solo ha cambiado a quién llegan los mensajes.",
   BATTERY_NOTIFY_MISSING: "El aviso de batería ya no existe. Vuelve a configurarlo.",
   TRASH_RESTORED: "{name} ha vuelto, creado de nuevo en Home Assistant.",
+  TRASH_NOT_KEPT:
+    "No se ha borrado: HomeAce no pudo guardar una copia para “Borrados hace poco”. No se ha cambiado nada. Si debe irse de todos modos, bórralo directamente en Home Assistant.",
   TRASH_NOT_FOUND: "Esto ya no está en la papelera.",
   FLOW_DELETED: "Eliminado en Home Assistant.",
 

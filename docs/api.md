@@ -349,7 +349,8 @@ rejects it.
 
 `DELETE` removes the flow from its file (REST `DELETE /api/config/<kind>/config/<key>`), its favorite and
 note, and its category if HomeAce Studio created it and it became empty. `FLOW_DELETED`;
-`400 FLOW_NOT_EDITABLE` for flows outside those files.
+`400 FLOW_NOT_EDITABLE` for flows outside those files; `503 TRASH_NOT_KEPT` when no backup for "Kürzlich
+gelöscht" could be kept (nothing is deleted then; same for `DELETE /api/scenes/:entityId`).
 
 ## AI access: GET/PUT /api/mcp · POST /api/mcp/token
 

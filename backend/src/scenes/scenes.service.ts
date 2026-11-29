@@ -69,10 +69,10 @@ export class ScenesService {
     if (!found) throw notEditable(entityId);
 
     const categoryId = await this.scenes.loadCategoryId(entityId);
-    // Keeps the last config, so the trash can bring the scene back (never throws).
+    // Keeps the last config first, so the trash can bring the scene back; without it nothing is deleted
     const versionRef = await this.versions.prepareDelete(entityId);
     await this.scenes.deleteConfig(found.id);
-    if (versionRef) await this.versions.markDeleted({ ref: versionRef, where: "homeace" });
+    await this.versions.markDeleted({ ref: versionRef, where: "homeace" });
     await this.overlay.update((overlay) => removeExtras({ overlay, entityId }));
     if (categoryId) await this.categories.cleanUp({ scope: "scene", categoryId });
 

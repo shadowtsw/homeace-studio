@@ -102,6 +102,8 @@ export const CATALOG_FR: Catalog = {
     "Les destinataires sont enregistrés. Dans l’automatisation, seul le destinataire des messages a changé.",
   BATTERY_NOTIFY_MISSING: "La notification de pile n’existe plus. Configurez-la à nouveau.",
   TRASH_RESTORED: "{name} est de retour, recréé dans Home Assistant.",
+  TRASH_NOT_KEPT:
+    "Pas supprimé : HomeAce n’a pas pu garder de sauvegarde pour « Supprimés récemment ». Rien n’a été modifié. Pour le supprimer quand même, faites-le directement dans Home Assistant.",
   TRASH_NOT_FOUND: "Ceci n’est plus dans la corbeille.",
   FLOW_DELETED: "Supprimé dans Home Assistant.",
 

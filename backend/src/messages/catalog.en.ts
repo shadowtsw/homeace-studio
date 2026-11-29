@@ -101,6 +101,8 @@ export const CATALOG_EN: Catalog = {
     "The targets are saved. Only who gets the messages changed in the automation.",
   BATTERY_NOTIFY_MISSING: "The battery notification is gone. Set it up again.",
   TRASH_RESTORED: "{name} is back, created in Home Assistant again.",
+  TRASH_NOT_KEPT:
+    "Not deleted: HomeAce could not keep a backup for “Recently deleted”. Nothing was changed. If it should go anyway, delete it directly in Home Assistant.",
   TRASH_NOT_FOUND: "This is no longer in the trash.",
   FLOW_DELETED: "Deleted in Home Assistant.",
 

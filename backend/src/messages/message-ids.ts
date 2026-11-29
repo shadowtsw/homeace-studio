@@ -109,6 +109,7 @@ export const MESSAGE_ID = {
   batteryNotifyMissing: "BATTERY_NOTIFY_MISSING",
   trashRestored: "TRASH_RESTORED",
   trashNotFound: "TRASH_NOT_FOUND",
+  trashNotKept: "TRASH_NOT_KEPT",
 
   // AI access (MCP) and folder plans
   mcpSaved: "MCP_SAVED",

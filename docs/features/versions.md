@@ -34,7 +34,11 @@ A named version that becomes normal again drops out at once when 20 newer versio
 ## Trash ("Kürzlich gelöscht")
 
 - Deleting in HomeAce Studio keeps the last config first (`prepareDelete`, then `markDeleted` with
-  `where: "homeace"`). An entry deleted outside is noticed by the compare on start or after a reload, but
+  `where: "homeace"`). **No backup, no deletion** (owner 2026-11-29): when `prepareDelete` cannot keep it
+  (no version place, a write error, a broken file) it throws `503 TRASH_NOT_KEPT` and the flow or scene is
+  not deleted; the message says nothing changed and that it can still be deleted directly in HA.
+  `markDeleted` after the deletion still never throws: the backup exists then, and the compare on start
+  marks the entry later. An entry deleted outside is noticed by the compare on start or after a reload, but
   only when HA really has no config any more (missing from the registry for a moment while HA starts does
   not count): `where: "outside"`.
 - Kept 30 days (`TRASH_DAYS`) with all versions, then removed by the compare (`sweepTrash`).

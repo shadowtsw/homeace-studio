@@ -13,7 +13,8 @@ import type { OverlayRepository } from "src/overlay/repositories/overlay.reposit
 const noVersions = {
   recordSaved: () => Promise.resolve(),
   recordRename: () => Promise.resolve(),
-  prepareDelete: () => Promise.resolve(null),
+  prepareDelete: () =>
+    Promise.resolve({ kind: "automation", key: "17", entityId: "automation.alt" }),
   markDeleted: () => Promise.resolve(),
 } as unknown as VersionsService;
 
@@ -224,6 +225,23 @@ describe("ScenesService", () => {
     await expect(service.get("scene.cozy_evening")).resolves.toMatchObject({ isEditable: false });
     expect(overlayUpdates).toHaveLength(1);
     await expect(service.delete("scene.unknown")).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it("deletes no scene when no backup for the trash could be kept", async () => {
+    const fake = new FakeHa(createDemoHome());
+    const failing = {
+      ...noVersions,
+      prepareDelete: () => Promise.reject(new Error("TRASH_NOT_KEPT")),
+    } as unknown as VersionsService;
+    const service = new ScenesService(
+      new HaSceneRepository(new DemoHaConnectionService(fake), new DemoHaRestService(fake)),
+      failing,
+      { cleanUp: () => Promise.resolve() } as unknown as CategoriesService,
+      { update: () => Promise.resolve() } as unknown as OverlayRepository,
+    );
+
+    await expect(service.delete("scene.cozy_evening")).rejects.toThrow("TRASH_NOT_KEPT");
+    await expect(service.get("scene.cozy_evening")).resolves.toMatchObject({ isEditable: true });
   });
 
   it("refuses to save a scene that is not in scenes.yaml", async () => {

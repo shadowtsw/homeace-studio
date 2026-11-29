@@ -7,6 +7,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  ServiceUnavailableException,
   type OnApplicationBootstrap,
   type OnModuleDestroy,
   type OnModuleInit,
@@ -389,19 +390,26 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
 
   /**
    * Before HomeAce Studio deletes an entry: keeps its last config, so the trash can bring it back.
-   * Never throws; returns the ref to mark as deleted afterwards (null: keeps no versions).
+   * Returns the ref to mark as deleted afterwards.
+   *
+   * @throws ServiceUnavailableException `TRASH_NOT_KEPT` when no backup could be kept (no place for
+   *   versions, a write error, a broken file). The caller must then not delete: the app promises 30
+   *   days in "Kürzlich gelöscht", and HA itself has no trash (owner 29.11.).
    */
-  async prepareDelete(entityId: string): Promise<VersionRef | null> {
+  async prepareDelete(entityId: string): Promise<VersionRef> {
     try {
       const ref = await this.target.resolveRef(entityId);
-      if (!ref) return null;
+      if (!ref) throw new Error("no version place for this entry");
 
       const config = await this.target.loadStoredConfig(ref);
+      // No stored config: the last known version is the one in the trash
       if (config) await this.keepLatest({ ref, config });
       return ref;
     } catch (error) {
-      this.logger.warn(`No trash entry prepared for ${entityId}: ${String(error)}`);
-      return null;
+      this.logger.warn(`No trash entry prepared for ${entityId}, not deleted: ${String(error)}`);
+      throw new ServiceUnavailableException(
+        apiError({ message: MESSAGE_ID.trashNotKept, details: { params: { entityId } } }),
+      );
     }
   }
 

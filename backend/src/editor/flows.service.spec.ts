@@ -1,3 +1,4 @@
+import { ServiceUnavailableException } from "@nestjs/common";
 import { Logger } from "@nestjs/common";
 
 import type { CategoriesService } from "../categories/categories.service";
@@ -13,7 +14,8 @@ import type { VersionsService } from "src/versions/versions.service";
 const noVersions = {
   recordSaved: () => Promise.resolve(),
   recordRename: () => Promise.resolve(),
-  prepareDelete: () => Promise.resolve(null),
+  prepareDelete: () =>
+    Promise.resolve({ kind: "automation", key: "17", entityId: "automation.alt" }),
   markDeleted: () => Promise.resolve(),
 } as unknown as VersionsService;
 
@@ -143,6 +145,36 @@ describe("FlowsService", () => {
     expect(deleteConfig).toHaveBeenCalledWith({ kind: "automation", key: "17" });
     expect(overlay.update).toHaveBeenCalled();
     expect(categories.cleanUp).toHaveBeenCalledWith({ scope: "automation", categoryId: "cat-1" });
+  });
+
+  it("deletes nothing when no backup for the trash could be kept", async () => {
+    const failing = {
+      ...noVersions,
+      prepareDelete: () =>
+        Promise.reject(new ServiceUnavailableException({ message: "TRASH_NOT_KEPT" })),
+    } as unknown as VersionsService;
+    const deleteConfig = jest.fn().mockResolvedValue(undefined);
+    const repository = {
+      loadConfig: jest.fn().mockResolvedValue({ id: "17" }),
+      loadStorageKey: jest.fn().mockResolvedValue("17"),
+      loadStoredConfig: jest.fn().mockResolvedValue({ id: "17" }),
+      loadCategoryId: jest.fn().mockResolvedValue(null),
+      deleteConfig,
+    } as unknown as EditorRepository;
+    const service = new FlowsService(
+      repository,
+      new EditorService(repository, failing),
+      { cleanUp: jest.fn() } as unknown as CategoriesService,
+      { update: jest.fn() } as unknown as OverlayRepository,
+      () => Promise.resolve(),
+      () => NOW,
+      failing,
+    );
+
+    await expect(service.delete("automation.alt")).rejects.toMatchObject({
+      response: { message: "TRASH_NOT_KEPT" },
+    });
+    expect(deleteConfig).not.toHaveBeenCalled();
   });
 
   it("refuses to delete flows outside automations.yaml / scripts.yaml", async () => {

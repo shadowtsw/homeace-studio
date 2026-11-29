@@ -102,6 +102,8 @@ export const CATALOG_DE: Catalog = {
     "Die Ziele sind gespeichert. In der Automation hat sich nur geändert, an wen die Nachrichten gehen.",
   BATTERY_NOTIFY_MISSING: "Die Batterie-Benachrichtigung gibt es nicht mehr. Richte sie neu ein.",
   TRASH_RESTORED: "{name} ist wieder da, in Home Assistant neu angelegt.",
+  TRASH_NOT_KEPT:
+    "Nicht gelöscht: HomeAce konnte keine Sicherung für „Kürzlich gelöscht“ anlegen. Es wurde nichts verändert. Soll es trotzdem weg, lösche es direkt in Home Assistant.",
   TRASH_NOT_FOUND: "Das steht nicht mehr im Papierkorb.",
   FLOW_DELETED: "In Home Assistant gelöscht.",
 

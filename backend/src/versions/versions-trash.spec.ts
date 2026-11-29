@@ -127,4 +127,22 @@ describe("VersionsService trash", () => {
       service.restoreFromTrash({ kind: "automation", key: "1800" }),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
+
+  it("refuses to prepare a deletion without a backup, so nothing is deleted", async () => {
+    const { service, ha, repository } = setup();
+    ha.configs.set(COFFEE.key, { id: COFFEE.key, alias: "Kaffee" });
+
+    // no place for versions
+    ha.refs = [];
+    await expect(service.prepareDelete(COFFEE.entityId)).rejects.toMatchObject({
+      response: { message: "TRASH_NOT_KEPT" },
+    });
+
+    // a write error while keeping the last config
+    ha.refs = [COFFEE];
+    jest.spyOn(repository, "update").mockRejectedValueOnce(new Error("disk full"));
+    await expect(service.prepareDelete(COFFEE.entityId)).rejects.toMatchObject({
+      response: { message: "TRASH_NOT_KEPT" },
+    });
+  });
 });
