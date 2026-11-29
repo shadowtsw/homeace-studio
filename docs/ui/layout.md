@@ -36,9 +36,15 @@ they help each other. Use exactly these words in every user text (app, README, D
   380 px for the detail, whatever width the list was dragged to.
 - `PaneSplitter` supports dragging, arrow keys (`SPLITTER_KEYBOARD_STEP` 16 px) and double-click to reset
   (`layout.resetPaneWidth`). `PANE_WIDTH_LIMITS`: nav 200–440, list 300–700 px.
-- **Folding the detail:** the round button on the list splitter toggles `layout.isDetailFolded`. The list
-  then takes the whole width and the button gets a 28 px rail of its own (`--fold-rail`). Opening an entry
-  unfolds the detail again (`selectEntry` in `useStudioSelection`). The button is `components/layout/DetailFoldButton.vue`.
+- **Folding the detail:** the round button on the list splitter (`components/layout/DetailFoldButton.vue`)
+  sets `layout.isDetailFolded` (scope `device`). The detail and its splitter hide, the list takes the
+  width, and a 38 px strip at the right (`--fold-rail`, `components/layout/DetailFoldRail.vue`) names
+  what is open: the entry with its icon, in the check-up without an open entry the card, else
+  "Details". A click on the strip unfolds. Opening an entry or a card unfolds the detail again
+  (`showDetail` in `useStudioSelection`), unless the user chose "Details beim Öffnen eines Eintrags:
+  Eingeklappt lassen" (`settings.isKeepingDetailsFolded`, scope `user`, Einstellungen → Allgemein);
+  then only the strip changes. Phones ignore folding: below 820 px the detail is always the full-screen
+  layer and the strip is hidden (StudioView CSS), so a fold kept from a wider window never hides it.
 
 ## Responsive states
 

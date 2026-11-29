@@ -76,7 +76,7 @@ const es: MessageSchema = {
       },
       whereStored: {
         title: "Qué se guarda dónde",
-        text: "Lo que ajustas a propósito te sigue a todos tus dispositivos: idioma, tema y temas propios, detalles técnicos, guardar escenas automáticamente, ejecuciones guardadas.",
+        text: "Lo que ajustas a propósito te sigue a todos tus dispositivos: idioma, tema y temas propios, detalles técnicos, guardar escenas automáticamente, ejecuciones guardadas, detalles al abrir una entrada.",
         more: "El brillo se queda en este dispositivo, porque depende de él, y también lo que HomeAce recuerda por sí solo: ancho de columnas, detalles plegados, carpetas o áreas, filtros elegidos. Si abres HomeAce sin pasar por Home Assistant, todo se aplica solo en este dispositivo. Los ajustes de las baterías valen para toda la casa: umbral, reglas, tipos de batería y “No vigilar”. Los guarda HomeAce y están incluidos en las copias de seguridad de Home Assistant.",
       },
       filters: {
@@ -335,6 +335,11 @@ const es: MessageSchema = {
     listLabelsHint: "Etiquetas de colores bajo el nombre de cada entrada.",
     paneWidths: "Ancho de columnas",
     paneWidthsHint: "Arrastra los separadores. Un doble clic restablece una columna.",
+    detailsOnOpen: "Detalles al abrir una entrada",
+    detailsOnOpenHint:
+      "Plegados, la franja de la derecha indica lo que está abierto. En el móvil los detalles siempre se abren a pantalla completa.",
+    detailsUnfold: "Desplegar",
+    detailsKeepFolded: "Dejar plegados",
     reset: "Restablecer",
     autoSaveScenes: "Guardar escenas automáticamente",
     autoSaveScenesHint:
@@ -1028,6 +1033,8 @@ const es: MessageSchema = {
     fold: "Plegar los detalles",
     rename: "Renombrar (doble clic o F2)",
     unfold: "Mostrar los detalles",
+    unfoldNamed: "Mostrar los detalles: {name}",
+    foldedNone: "Detalles",
     duplicate: "Duplicar (con carpeta, etiquetas y área)",
     copyName: "{name} (copia)",
     empty: "Elige una entrada a la izquierda.",

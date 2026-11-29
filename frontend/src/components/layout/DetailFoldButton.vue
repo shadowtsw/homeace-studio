@@ -2,12 +2,12 @@
   <button
     class="detail-fold"
     type="button"
-    :title="layout.isDetailFolded ? t('detail.unfold') : t('detail.fold')"
-    :aria-label="layout.isDetailFolded ? t('detail.unfold') : t('detail.fold')"
-    :aria-expanded="!layout.isDetailFolded"
-    @click="layout.isDetailFolded = !layout.isDetailFolded"
+    :title="t('detail.fold')"
+    :aria-label="t('detail.fold')"
+    aria-expanded="true"
+    @click="layout.isDetailFolded = true"
   >
-    <span class="mdi" :class="layout.isDetailFolded ? 'mdi-chevron-left' : 'mdi-chevron-right'" />
+    <span class="mdi mdi-chevron-right" />
   </button>
 </template>
 
@@ -16,7 +16,10 @@ import { useI18n } from "vue-i18n";
 
 import { useLayoutStore } from "@/stores/layoutStore";
 
-/** The round button on the list splitter that folds the detail column away and back. */
+/**
+ * The round button on the list splitter that folds the detail column away. Folded, the splitter
+ * hides and the strip at the right (DetailFoldRail) names the open entry and unfolds again.
+ */
 const { t } = useI18n();
 const layout = useLayoutStore();
 </script>

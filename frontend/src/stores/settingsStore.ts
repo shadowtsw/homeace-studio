@@ -43,8 +43,18 @@ export const useSettingsStore = defineStore("settings", () => {
     defaultValue: DEFAULT_STORED_TRACES,
   });
 
+  /**
+   * Off by default: opening an entry unfolds folded details, as it always did. On, they stay folded
+   * and the strip at the right names the open entry (useStudioSelection).
+   */
+  const isKeepingDetailsFolded = usePreference({
+    preference: PREFERENCES.keepDetailsFolded,
+    defaultValue: false,
+  });
+
   return {
     isTechnicalDetailsVisible,
+    isKeepingDetailsFolded,
     isListLabelsVisible,
     locale,
     isSceneAutoSave,

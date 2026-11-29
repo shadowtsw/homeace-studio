@@ -27,6 +27,8 @@ export const PREFERENCES = {
   /** Label chips under each name in the list. */
   listLabels: { storageKey: "homeace.listLabels", scope: PREFERENCE_SCOPE.user },
   sceneAutoSave: { storageKey: "homeace.sceneAutoSave", scope: PREFERENCE_SCOPE.user },
+  /** Opening an entry leaves folded details folded ("Details beim Öffnen: eingeklappt lassen"). */
+  keepDetailsFolded: { storageKey: "homeace.keepDetailsFolded", scope: PREFERENCE_SCOPE.user },
   /** How many runs new automations and scripts keep. */
   storedTraces: { storageKey: "homeace.storedTraces", scope: PREFERENCE_SCOPE.user },
   /** The version whose "What's new" highlights the user confirmed with "OK". */

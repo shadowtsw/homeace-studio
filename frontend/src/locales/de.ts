@@ -73,7 +73,7 @@ export default {
       },
       whereStored: {
         title: "Was wo gespeichert wird",
-        text: "Was du bewusst einstellst, folgt dir auf jedes Gerät: Sprache, Theme und eigene Themes, Technische Details, Szenen automatisch speichern, Durchläufe merken.",
+        text: "Was du bewusst einstellst, folgt dir auf jedes Gerät: Sprache, Theme und eigene Themes, Technische Details, Szenen automatisch speichern, Durchläufe merken, Details beim Öffnen eines Eintrags.",
         more: "Auf diesem Gerät bleiben die Helligkeit, weil sie vom Gerät abhängt, und was HomeAce sich von selbst merkt: Spaltenbreiten, eingeklappte Details, Ordner oder Bereiche, gewählte Filter. Öffnest du HomeAce ohne Home Assistant davor, gilt alles nur auf diesem Gerät. Für das ganze Haus gelten die Batterie-Einstellungen: Schwelle, Regeln, Batterietypen und „Nicht überwachen“. Sie liegen bei HomeAce und sind in den Backups von Home Assistant enthalten.",
       },
       filters: {
@@ -332,6 +332,11 @@ export default {
     listLabelsHint: "Farbige Labels unter dem Namen jedes Eintrags.",
     paneWidths: "Spaltenbreiten",
     paneWidthsHint: "An den Trennlinien ziehen. Doppelklick setzt eine Spalte zurück.",
+    detailsOnOpen: "Details beim Öffnen eines Eintrags",
+    detailsOnOpenHint:
+      "Eingeklappt nennt der Streifen rechts, was offen ist. Am Handy öffnen sich die Details immer als ganze Seite.",
+    detailsUnfold: "Aufklappen",
+    detailsKeepFolded: "Eingeklappt lassen",
     reset: "Zurücksetzen",
     autoSaveScenes: "Szenen automatisch speichern",
     autoSaveScenesHint:
@@ -1021,7 +1026,9 @@ export default {
     back: "Zurück",
     fold: "Details einklappen",
     rename: "Umbenennen (Doppelklick oder F2)",
-    unfold: "Details ausklappen",
+    unfold: "Details aufklappen",
+    unfoldNamed: "Details aufklappen: {name}",
+    foldedNone: "Details",
     duplicate: "Duplizieren (mit Ordner, Labels und Bereich)",
     copyName: "{name} (Kopie)",
     empty: "Wähle links einen Eintrag aus.",

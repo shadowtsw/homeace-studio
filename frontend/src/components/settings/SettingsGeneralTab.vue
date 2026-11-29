@@ -42,22 +42,42 @@
         {{ t("settings.reset") }}
       </button>
     </SettingsRow>
+
+    <SettingsRow
+      :title="t('settings.detailsOnOpen')"
+      :hint="t('settings.detailsOnOpenHint')"
+      :preference="PREFERENCES.keepDetailsFolded"
+    >
+      <SegmentedControl
+        v-model="settings.isKeepingDetailsFolded"
+        :options="detailsOnOpenOptions"
+        :label="t('settings.detailsOnOpen')"
+      />
+    </SettingsRow>
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
+import SegmentedControl from "@/components/common/SegmentedControl.vue";
 import SelectField from "@/components/common/SelectField.vue";
 import SwitchToggle from "@/components/common/SwitchToggle.vue";
 import { PREFERENCES } from "@/constants/preferences";
 import { APP_LOCALES, LOCALE_NAMES } from "@/i18n";
 import { useLayoutStore } from "@/stores/layoutStore";
 import { useSettingsStore } from "@/stores/settingsStore";
+import type { SegmentedOption } from "@/types/segmented";
 
 import SettingsRow from "./SettingsRow.vue";
 
 const { t } = useI18n();
 const settings = useSettingsStore();
 const layout = useLayoutStore();
+
+const detailsOnOpenOptions = computed<SegmentedOption<boolean>[]>(() => [
+  { value: false, label: t("settings.detailsUnfold") },
+  { value: true, label: t("settings.detailsKeepFolded") },
+]);
 </script>

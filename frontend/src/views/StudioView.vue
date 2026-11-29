@@ -80,6 +80,7 @@
           @show-folder="showFolder"
         />
       </div>
+      <DetailFoldRail v-if="layout.isDetailFolded" class="studio-view__rail" />
     </main>
 
     <div class="studio-view__scrim" @click="isNavOpen = false" />
@@ -122,6 +123,7 @@ import QuickMenu from "@/components/common/QuickMenu.vue";
 import BulkLabelPicker from "@/components/labels/BulkLabelPicker.vue";
 import AppTopBar from "@/components/layout/AppTopBar.vue";
 import DetailFoldButton from "@/components/layout/DetailFoldButton.vue";
+import DetailFoldRail from "@/components/layout/DetailFoldRail.vue";
 import PaneSplitter from "@/components/layout/PaneSplitter.vue";
 import StudioDetail from "@/components/layout/StudioDetail.vue";
 import StudioDialogs from "@/components/layout/StudioDialogs.vue";
@@ -268,8 +270,8 @@ useStudioLoading();
  * min() keeps at least 380px for the detail, whatever width the list was dragged to.
  */
 .studio-view__panes {
-  /* Width of the rail that holds the fold button while the details are folded. */
-  --fold-rail: 28px;
+  /* Width of the strip that names the open entry while the details are folded (DetailFoldRail). */
+  --fold-rail: 38px;
 
   grid-row: 3;
   display: grid;
@@ -303,22 +305,19 @@ useStudioLoading();
   display: none;
 }
 
-/* Folded, the round button gets a slim rail of its own at the right edge, so it covers nothing of
-   the list (neither its scrollbar nor the counts at the right). */
+/* Folded, the details and their splitter give way to a slim strip at the right edge that names the
+   open entry (DetailFoldRail); it covers nothing of the list (neither its scrollbar nor the counts). */
 .studio-view--detail-folded .studio-view__panes {
-  grid-template-columns: var(--w-nav) 0 minmax(0, 1fr) var(--fold-rail) 0;
+  grid-template-columns: var(--w-nav) 0 minmax(0, 1fr) var(--fold-rail);
 }
 
-.studio-view--detail-folded .studio-view__detail {
+.studio-view--detail-folded .studio-view__detail,
+.studio-view--detail-folded .studio-view__splitter-list {
   display: none;
 }
 
-/*
- * Folded, the splitter sits at the right edge: no resizing, and the button stays inside (it keeps
- * taking clicks, see DetailFoldButton).
- */
-.studio-view--detail-folded .studio-view__splitter-list {
-  pointer-events: none;
+.studio-view__rail {
+  min-height: 0;
 }
 
 /* Tablet: categories become a drawer. */
@@ -328,7 +327,7 @@ useStudioLoading();
   }
 
   .studio-view--detail-folded .studio-view__panes {
-    grid-template-columns: minmax(0, 1fr) var(--fold-rail) 0;
+    grid-template-columns: minmax(0, 1fr) var(--fold-rail);
   }
 
   .studio-view__nav {
@@ -372,6 +371,19 @@ useStudioLoading();
   }
 
   .studio-view__splitter-list {
+    display: none;
+  }
+
+  /* Folding exists only next to the list: a phone always shows the details as a layer */
+  .studio-view--detail-folded .studio-view__panes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .studio-view--detail-folded .studio-view__detail {
+    display: block;
+  }
+
+  .studio-view__rail {
     display: none;
   }
 

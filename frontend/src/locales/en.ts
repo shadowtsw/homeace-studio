@@ -72,7 +72,7 @@ const en: MessageSchema = {
       },
       whereStored: {
         title: "What is stored where",
-        text: "What you set on purpose follows you to every device: language, theme and own themes, technical details, saving scenes automatically, keeping runs.",
+        text: "What you set on purpose follows you to every device: language, theme and own themes, technical details, saving scenes automatically, keeping runs, details when opening an entry.",
         more: "The brightness stays on this device, because it depends on the device, and so does what HomeAce remembers by itself: column widths, folded details, folders or areas, chosen filters. If you open HomeAce without Home Assistant in front of it, everything applies only on this device. The battery settings apply to the whole home: threshold, rules, battery types and “Don't watch”. They are kept by HomeAce and included in Home Assistant's backups.",
       },
       filters: {
@@ -328,6 +328,11 @@ const en: MessageSchema = {
     listLabelsHint: "Coloured labels under the name of each entry.",
     paneWidths: "Column widths",
     paneWidthsHint: "Drag the dividers. Double-click resets a column.",
+    detailsOnOpen: "Details when opening an entry",
+    detailsOnOpenHint:
+      "Folded, the strip on the right names what is open. On a phone the details always open as a full page.",
+    detailsUnfold: "Unfold",
+    detailsKeepFolded: "Keep folded",
     reset: "Reset",
     autoSaveScenes: "Save scenes automatically",
     autoSaveScenesHint:
@@ -1011,6 +1016,8 @@ const en: MessageSchema = {
     fold: "Fold the details",
     rename: "Rename (double click or F2)",
     unfold: "Show the details",
+    unfoldNamed: "Show the details: {name}",
+    foldedNone: "Details",
     duplicate: "Duplicate (with folder, labels and area)",
     copyName: "{name} (copy)",
     empty: "Pick an entry on the left.",

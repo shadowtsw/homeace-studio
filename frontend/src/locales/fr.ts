@@ -77,7 +77,7 @@ const fr: MessageSchema = {
       },
       whereStored: {
         title: "Ce qui est enregistré où",
-        text: "Ce que vous réglez volontairement vous suit sur tous vos appareils : langue, thème et thèmes personnels, détails techniques, enregistrement automatique des scènes, exécutions conservées.",
+        text: "Ce que vous réglez volontairement vous suit sur tous vos appareils : langue, thème et thèmes personnels, détails techniques, enregistrement automatique des scènes, exécutions conservées, détails à l'ouverture d'une entrée.",
         more: "La luminosité reste sur cet appareil, car elle dépend de l'appareil, tout comme ce que HomeAce retient de lui-même : largeur des colonnes, détails repliés, dossiers ou pièces, filtres choisis. Si vous ouvrez HomeAce sans passer par Home Assistant, tout s'applique uniquement sur cet appareil. Les réglages des piles valent pour toute la maison : seuil, règles, types de pile et « Ne plus surveiller ». Ils sont conservés par HomeAce et inclus dans les sauvegardes de Home Assistant.",
       },
       filters: {
@@ -338,6 +338,11 @@ const fr: MessageSchema = {
     listLabelsHint: "Des étiquettes colorées sous le nom de chaque entrée.",
     paneWidths: "Largeur des colonnes",
     paneWidthsHint: "Faites glisser les séparateurs. Un double-clic réinitialise une colonne.",
+    detailsOnOpen: "Détails à l'ouverture d'une entrée",
+    detailsOnOpenHint:
+      "Repliés, la bande à droite indique ce qui est ouvert. Sur un téléphone, les détails s'ouvrent toujours en pleine page.",
+    detailsUnfold: "Déplier",
+    detailsKeepFolded: "Laisser repliés",
     reset: "Réinitialiser",
     autoSaveScenes: "Enregistrer les scènes automatiquement",
     autoSaveScenesHint:
@@ -1038,6 +1043,8 @@ const fr: MessageSchema = {
     fold: "Replier les détails",
     rename: "Renommer (double-clic ou F2)",
     unfold: "Afficher les détails",
+    unfoldNamed: "Afficher les détails : {name}",
+    foldedNone: "Détails",
     duplicate: "Dupliquer (avec dossier, étiquettes et pièce)",
     copyName: "{name} (copie)",
     empty: "Choisissez un élément à gauche.",
