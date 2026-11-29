@@ -3,15 +3,37 @@
 Versions of the Preview channel. Once a version becomes the normal HomeAce Studio, its full notes are in
 the normal changelog.
 
+## 0.15.2-preview.1
+
+- Choices look like HomeAce everywhere: lists that opened in the browser's own style are now lists in
+  HomeAce's colours, for example "Language", "Keep runs", "Starting from" in the theme editor, the
+  battery bar, rules and notification, areas and helper settings. Arrow keys, Enter and a typed letter
+  work as before; Escape closes only the list. Phones keep their own picker.
+- New under Settings → General: "Details when opening an entry: Unfold / Keep folded". Folded, a slim
+  strip on the right names the open entry; a click on it unfolds the details. On phones the details
+  always open as a full page.
+- Closing the settings window with unsaved changes to a theme asks first, as "Cancel" does ("Discard
+  changes?"); "Continue editing" goes back to the editor.
+- With the folder tree open (e.g. in "New"), Escape closes only the tree; before, it could close the
+  whole dialog, together with the name already typed.
+- The check-up's eye button is called "Hide", as in "What's new".
+- Fixed: without a Home Assistant user, a 21st own theme was dropped silently; it is now refused with a
+  message, and "Edit as a copy" stays locked until one is deleted.
+- Fixed: after moving or switching entries, the list could show an older state for a moment.
+- Fixed: after Home Assistant restarted, changes made in the meantime showed up under "Versions" only
+  later; an automation or script created again under the name of a deleted one no longer keeps the
+  old deletion date.
+- Less work in the background when many things change in Home Assistant at once.
+
 ## 0.15.1-preview.1
 
 - Automations and scripts made from a blueprint stay linked to it: the editor shows them read-only and
   names the blueprint; their inputs are changed in Home Assistant. Before, saving one in HomeAce Studio,
   even unchanged, turned it into a normal automation. One saved like that gets its blueprint back with
-  "Versionen → Ausgangsstand".
+  "Versions → Starting point".
 - Versions of a blueprint automation show the blueprint and each input, so a changed input no longer
-  reads "keine Änderung am Ablauf".
-- Automations, scripts and scenes deleted in Home Assistant show up in "Kürzlich gelöscht" right away,
+  reads "no change to the flow".
+- Automations, scripts and scenes deleted in Home Assistant show up in "Recently deleted" right away,
   not only after the next change in Home Assistant.
 
 ## 0.15.0-preview.5
@@ -46,8 +68,8 @@ the normal changelog.
 
 ## 0.15.0-preview.2
 
-- Choosing a folder looks like HomeAce everywhere: the battery notification ("Ablegen in"), "Neu" for
-  automations, scripts, scenes and helpers, "Verschieben nach …" and the category in the details. Type
+- Choosing a folder looks like HomeAce everywhere: the battery notification ("Put in"), "New" for
+  automations, scripts, scenes and helpers, "Move to …" and the category in the details. Type
   to filter, or pick from the folder tree; long lists no longer show in the browser's own style. Near
   the bottom of a window the list opens upwards.
 
@@ -55,15 +77,15 @@ the normal changelog.
 
 The next release, complete, for testing before it becomes the normal HomeAce Studio.
 
-- Versions of automations, scripts and scenes: a new tab "Versionen" keeps every change, also one made
+- Versions of automations, scripts and scenes: a new tab "Versions" keeps every change, also one made
   in Home Assistant's own editor or while HomeAce Studio was off. Saves within ten minutes count as
   one version; the footer says which one is open.
 - Compare any version side by side with today or with the one before it, block by block, or only the
   changes. Bring a version back after a preview; today's state is kept as a version first, and
   entities renamed since are brought along.
-- "Merken": keep up to ten versions under a name; the last 20 without a name stay.
+- "Keep" holds on to up to ten versions under a name; the last 20 without a name stay.
 - Recently deleted: automations, scripts and scenes deleted in HomeAce Studio or in Home Assistant
-  stay 30 days under Durchsicht → "Kürzlich gelöscht", with their versions, and come back with one
+  stay 30 days under Check-up → "Recently deleted", with their versions, and come back with one
   click.
 - Versions stay in the add-on's own folder and in Home Assistant's backups; they are never shared
   through the AI access.
@@ -80,23 +102,23 @@ The next release, complete, for testing before it becomes the normal HomeAce Stu
 - Entity lists in flows show one chip per entity, five at first, the rest on demand.
 - Deleting an automation or script says it can be restored from "Recently deleted" for 30 days.
 - Fixed: a long folder name widened the navigation and cut the numbers off.
-- Themes: "Einstellungen → Aussehen" (new, second section) sets the brightness Hell / Dunkel / System
-  on each device and a theme that follows the Home Assistant user: Standard (unchanged), Fjord, Wald,
-  Sand, Mitternacht (dark only), Kontrast. Triggers, conditions and actions keep their colours in
+- Themes: "Settings → Appearance" (new, second section) sets the brightness Light / Dark / System
+  on each device and a theme that follows the Home Assistant user: Standard (unchanged), Fjord, Forest,
+  Sand, Midnight (dark only), Contrast. Triggers, conditions and actions keep their colours in
   every theme.
-- "Wie mein HA" shows HomeAce Studio in the colours Home Assistant shows, when opened from the HA
+- "Like my HA" shows HomeAce Studio in the colours Home Assistant shows, when opened from the HA
   sidebar; its brightness follows HA. If the text reads poorly in those colours, a hint offers
-  "Kontrast einstellen". "Als eigenes Theme übernehmen" turns them into an own theme.
+  "Use Contrast". "Keep as own theme" turns them into an own theme.
 - Own themes, up to 20 per Home Assistant user: a theme editor with four base colours and three flow
-  colours per version, "Dunkel automatisch ableiten", readability hints with "Vorschlag übernehmen",
+  colours per version, "Derive dark automatically", readability hints with "Use suggestion",
   a preview and a phone preview. Ready-made themes can be edited as a copy.
 - Share own themes as a file or as text for a forum; import a file or paste text. Every import is
-  checked first and shown as a preview with a check report, and nothing is kept before "Übernehmen".
+  checked first and shown as a preview with a check report, and nothing is kept before "Use".
   A theme holds only colours; text that would be too faint is made readable.
 - Settings on phones: the settings window lists its sections with their current values, each opens
-  as a page with "‹ Einstellungen", and "Gut zu wissen" topics open as pages. The back gesture or
+  as a page with "‹ Settings", and "Good to know" topics open as pages. The back gesture or
   button goes back exactly one step. On wider screens the tabs show words only.
-- New in "Gut zu wissen": "Themes teilen". "Was wo gespeichert wird" now names the theme, own themes
+- New in "Good to know": "Sharing themes". "What is stored where" now names the theme, own themes
   and the brightness.
 - Loading indicators: buttons that wait for Home Assistant (save, run, delete, restore, create, apply …)
   show a spinner after a short moment, keep their width and cannot be clicked twice; only the clicked
@@ -104,8 +126,8 @@ The next release, complete, for testing before it becomes the normal HomeAce Stu
   message if Home Assistant refuses. Battery rules show a check mark next to the changed field once
   saved; a loading flow, scene or helper shows a thin bar.
 - Long waits: after 8 seconds HomeAce says once that Home Assistant is answering slowly; after 60
-  seconds it stops waiting and offers "Neu laden", which shows the real state.
-- "Automation anlegen" for battery notifications waits once, in the dialog, until the new automation
+  seconds it stops waiting and offers "Reload", which shows the real state.
+- "Create automation" for battery notifications waits once, in the dialog, until the new automation
   is in the list.
 
 ## 0.14.2-preview.2

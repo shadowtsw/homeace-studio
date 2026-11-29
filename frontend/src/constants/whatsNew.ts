@@ -4,11 +4,11 @@ import type { AppLocale } from "@/i18n";
 export type LocalizedText = Record<AppLocale, string>;
 
 /**
- * Where "Zeigen" takes the user: the settings window ("Über HomeAce" or "Aussehen"), the
- * helpers, scenes or entities in the list, or the check-up (its cards, or the battery card).
+ * Where "Zeigen" takes the user: the settings window ("Über HomeAce", "Allgemein" or "Aussehen"),
+ * the helpers, scenes or entities in the list, or the check-up (its cards, or the battery card).
  */
 export type WhatsNewTarget =
-  "settings" | "appearance" | "helpers" | "scenes" | "entities" | "checkup" | "battery";
+  "settings" | "general" | "appearance" | "helpers" | "scenes" | "entities" | "checkup" | "battery";
 
 export type WhatsNewItem = {
   /** MDI icon class, e.g. "mdi-gift-outline". */
@@ -39,6 +39,47 @@ export const RELEASES_URL = "https://github.com/shadowtsw/homeace-studio/release
  * an entry).
  */
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
+  {
+    version: "0.15.2",
+    items: [
+      {
+        icon: "mdi-form-dropdown",
+        title: {
+          de: "Auswahllisten im Stil von HomeAce",
+          en: "Choices in HomeAce's look",
+          fr: "Des listes au style de HomeAce",
+          es: "Listas con el estilo de HomeAce",
+          ru: "Списки в стиле HomeAce",
+        },
+        text: {
+          de: "Wo bisher eine Liste im Stil des Browsers aufging, etwa bei der Sprache, den Batterien oder den Bereichen, wählst du jetzt aus einer Liste in den Farben von HomeAce. Pfeiltasten und Enter gehen wie gewohnt, ein Buchstabe springt zum passenden Eintrag.",
+          en: "Where a list in the browser's own style used to open, for the language, the batteries or the areas for example, you now choose from a list in HomeAce's colours. Arrow keys and Enter work as before, and a letter jumps to the matching choice.",
+          fr: "Là où s'ouvrait une liste au style du navigateur, par exemple pour la langue, les batteries ou les pièces, vous choisissez maintenant dans une liste aux couleurs de HomeAce. Les flèches et Entrée fonctionnent comme avant, et une lettre saute au choix correspondant.",
+          es: "Donde antes se abría una lista con el estilo del navegador, por ejemplo para el idioma, las baterías o las áreas, ahora eliges en una lista con los colores de HomeAce. Las flechas e Intro funcionan como siempre, y una letra salta a la opción que coincide.",
+          ru: "Там, где раньше открывался список в стиле браузера, например для языка, батарей или пространств, теперь вы выбираете из списка в цветах HomeAce. Стрелки и Enter работают как прежде, а буква переходит к подходящему пункту.",
+        },
+      },
+      {
+        icon: "mdi-dock-right",
+        title: {
+          de: "Details eingeklappt lassen",
+          en: "Keep the details folded",
+          fr: "Garder les détails repliés",
+          es: "Mantener los detalles plegados",
+          ru: "Оставлять подробности свёрнутыми",
+        },
+        text: {
+          de: "Unter Einstellungen → Allgemein legst du fest, ob die Details beim Öffnen eines Eintrags aufklappen oder eingeklappt bleiben. Eingeklappt nennt ein schmaler Streifen rechts, was gerade offen ist; ein Klick darauf klappt sie auf.",
+          en: "Under Settings → General you choose whether the details unfold when you open an entry or stay folded. Folded, a slim strip on the right names what is open; a click on it unfolds them.",
+          fr: "Dans Paramètres → Général, vous choisissez si les détails se déplient à l'ouverture d'une entrée ou restent repliés. Repliés, une fine bande à droite indique ce qui est ouvert ; un clic dessus les déplie.",
+          es: "En Ajustes → General eliges si los detalles se despliegan al abrir una entrada o se quedan plegados. Plegados, una franja estrecha a la derecha indica lo que está abierto; un clic en ella los despliega.",
+          ru: "В разделе Настройки → Общие вы выбираете, разворачиваются ли подробности при открытии записи или остаются свёрнутыми. В свёрнутом виде узкая полоса справа показывает, что открыто; щелчок по ней их разворачивает.",
+        },
+        show: "general",
+      },
+    ],
+    more: 7,
+  },
   {
     version: "0.15.1",
     items: [

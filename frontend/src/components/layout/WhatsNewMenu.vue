@@ -107,6 +107,13 @@ async function show(target: WhatsNewTarget): Promise<void> {
     flashElement(document.querySelector(".settings-window__panel"));
   }
 
+  // A setting under "Allgemein", e.g. "Details beim Öffnen eines Eintrags"
+  if (target === "general") {
+    await settingsWindow.open(SETTINGS_TAB.general);
+    await nextTick();
+    flashElement(document.querySelector(".settings-window__panel"));
+  }
+
   // Themes and brightness: the page "Aussehen" itself
   if (target === "appearance") {
     await settingsWindow.open(SETTINGS_TAB.appearance);
