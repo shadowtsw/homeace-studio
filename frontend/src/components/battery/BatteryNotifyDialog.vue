@@ -135,15 +135,18 @@
             />
 
             <label :for="ids.folder">{{ t("battery.notify.folderLabel") }}</label>
-            <select :id="ids.folder" v-model="folder" class="field-input">
-              <option :value="folderName">
-                {{ hasFolder ? folderName : t("battery.notify.newFolder", { name: folderName }) }}
-              </option>
-              <option v-for="path in otherFolders" :key="path" :value="path">
-                {{ path.split("/").join(" / ") }}
-              </option>
-              <option value="">{{ t("battery.notify.noFolder") }}</option>
-            </select>
+            <div>
+              <FolderPathField
+                :id="ids.folder"
+                v-model="folder"
+                :folders="allCategoryPaths"
+                :label="t('battery.notify.folderLabel')"
+                :placeholder="t('battery.notify.noFolder')"
+              />
+              <p v-if="isNewFolder" class="notify-folder-new">
+                {{ t("battery.notify.newFolder", { name: folderTarget }) }}
+              </p>
+            </div>
           </div>
 
           <div class="notify-preview" aria-live="polite">
@@ -182,6 +185,7 @@ import { onKeyStroke } from "@vueuse/core";
 import { computed, onMounted, ref, useId, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import FolderPathField from "@/components/common/FolderPathField.vue";
 import { APP_LOCALES, DEFAULT_LOCALE, type AppLocale } from "@/i18n";
 import type { NotifyChoice, NotifyOptions, NotifyRepeat } from "@/services/batteryService";
 import { useBatteryStore } from "@/stores/batteryStore";
@@ -206,6 +210,7 @@ import {
   type NotifyTokenWords,
 } from "@/utils/battery/batteryNotify";
 import { LOW_PERCENT_CHOICES } from "@/utils/battery/batteryView";
+import { normalizeFolderPath } from "@/utils/categories/cleanupSelection";
 
 /**
  * "Bei schwacher Batterie benachrichtigen" (dummy Stand 10): sets up a normal HA automation once.
@@ -290,9 +295,10 @@ watch(percent, (value) => {
   if (!isNameTouched.value) name.value = t("battery.notify.defaultName", { percent: value });
 });
 
-const hasFolder = computed(() => props.allCategoryPaths.includes(folderName));
-const otherFolders = computed(() =>
-  props.allCategoryPaths.filter((path) => path !== folderName).sort((a, b) => a.localeCompare(b)),
+/** The folder as HA will get it; a path not there yet is created and said so below the field. */
+const folderTarget = computed(() => normalizeFolderPath(folder.value) ?? "");
+const isNewFolder = computed(
+  () => folderTarget.value !== "" && !props.allCategoryPaths.includes(folderTarget.value),
 );
 
 const selected = computed(() =>
@@ -373,7 +379,7 @@ async function create(): Promise<void> {
   try {
     const entityId = await battery.createNotify({
       name: trimmed,
-      categoryPath: folder.value || null,
+      categoryPath: folder.value.trim() || null,
       options: {
         percent: percent.value,
         scope: scope.value,
@@ -551,6 +557,12 @@ onMounted(() => first.value?.focus());
   height: 1px;
   margin: 2px 0;
   background: var(--line);
+}
+
+.notify-folder-new {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12px;
 }
 
 .notify-preview {

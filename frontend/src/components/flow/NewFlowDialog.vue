@@ -13,17 +13,14 @@
     />
 
     <label class="field-label" :for="folderId">{{ t("newFlow.folder") }}</label>
-    <input
+    <FolderPathField
       :id="folderId"
       v-model="folder"
-      class="field-input"
-      :list="foldersListId"
+      :folders="allPaths"
+      :label="t('newFlow.folder')"
       :placeholder="t('detail.categoryPlaceholder')"
-      autocomplete="off"
+      :disabled="isBusy"
     />
-    <datalist :id="foldersListId">
-      <option v-for="path in allPaths" :key="path" :value="path" />
-    </datalist>
 
     <template #buttons>
       <button class="btn" type="button" :disabled="isBusy" @click="emit('cancel')">
@@ -46,6 +43,7 @@ import { onMounted, ref, useId, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import DialogFrame from "@/components/common/DialogFrame.vue";
+import FolderPathField from "@/components/common/FolderPathField.vue";
 import type { NamedKind, NewFlow } from "@/services/flowsService";
 
 /** Name and folder of a new, empty automation, script or scene; it is filled in afterwards. */
@@ -66,7 +64,6 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const nameId = useId();
 const folderId = useId();
-const foldersListId = useId();
 const nameInput = useTemplateRef("nameInput");
 
 const name = ref("");

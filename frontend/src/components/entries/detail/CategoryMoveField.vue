@@ -2,18 +2,15 @@
   <form class="category-move-field" @submit.prevent="submit">
     <label class="category-move-field__label" :for="inputId">{{ t("detail.category") }}</label>
     <div class="category-move-field__row">
-      <input
+      <FolderPathField
         :id="inputId"
         v-model="draft"
         class="category-move-field__input"
-        :list="listId"
+        :folders="allPaths"
+        :label="t('detail.category')"
         :placeholder="t('detail.categoryPlaceholder')"
         :disabled="isDisabled"
-        autocomplete="off"
       />
-      <datalist :id="listId">
-        <option v-for="path in allPaths" :key="path" :value="path" />
-      </datalist>
       <button class="btn btn--primary" type="submit" :disabled="isDisabled || !canMove">
         {{ t("detail.move") }}
       </button>
@@ -37,6 +34,8 @@
 import { computed, ref, useId, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import FolderPathField from "@/components/common/FolderPathField.vue";
+
 const props = defineProps<{
   currentPath: string | null;
   /** Existing folder paths, offered as suggestions. */
@@ -51,7 +50,6 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const inputId = useId();
-const listId = useId();
 const draft = ref(props.currentPath ?? "");
 
 // Another entry was opened, or the move went through: show its real category again.
@@ -95,18 +93,6 @@ function submit(): void {
 .category-move-field__input {
   flex: 1;
   min-width: 0;
-  height: 36px;
-  padding: 0 10px;
-  border: 1px solid var(--line-strong);
-  border-radius: 8px;
-  background: var(--surface-2);
-}
-
-.category-move-field__input:focus {
-  outline: 0;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
-  background: var(--surface);
 }
 
 .category-move-field__hint {

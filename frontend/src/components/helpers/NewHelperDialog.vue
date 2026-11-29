@@ -28,19 +28,16 @@
     />
 
     <div class="new-helper__row">
-      <label class="new-helper__field">
-        <span class="field-label">{{ t("helper.folder") }}</span>
-        <input
+      <div class="new-helper__field">
+        <label class="field-label" :for="folderId">{{ t("helper.folder") }}</label>
+        <FolderPathField
+          :id="folderId"
           v-model="folder"
-          class="field-input"
-          :list="foldersListId"
+          :folders="allPaths"
+          :label="t('helper.folder')"
           :placeholder="t('detail.categoryPlaceholder')"
-          autocomplete="off"
         />
-        <datalist :id="foldersListId">
-          <option v-for="path in allPaths" :key="path" :value="path" />
-        </datalist>
-      </label>
+      </div>
       <label class="new-helper__field">
         <span class="field-label">{{ t("helper.icon") }}</span>
         <input v-model="icon" class="field-input" placeholder="mdi:lightbulb" autocomplete="off" />
@@ -70,6 +67,7 @@ import { onMounted, ref, useId, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import DialogFrame from "@/components/common/DialogFrame.vue";
+import FolderPathField from "@/components/common/FolderPathField.vue";
 import {
   DEFAULT_HELPER_SETTINGS,
   HELPER_TYPE_ICON,
@@ -96,7 +94,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const nameId = useId();
-const foldersListId = useId();
+const folderId = useId();
 const nameInput = useTemplateRef("nameInput");
 
 const type = ref<HelperType>("input_boolean");

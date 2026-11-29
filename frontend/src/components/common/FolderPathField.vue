@@ -1,7 +1,8 @@
 <template>
-  <div ref="root" class="folder-path-field">
+  <div ref="root" class="folder-path-field" :class="{ 'folder-path-field--up': opensUp }">
     <div class="folder-path-field__row">
       <input
+        :id="id"
         ref="input"
         v-model="path"
         class="field-input folder-path-field__input"
@@ -10,6 +11,7 @@
         role="combobox"
         :aria-expanded="suggestions.length > 0"
         autocomplete="off"
+        :disabled="disabled"
         @focus="isTyping = true"
         @input="onInput"
         @keydown="onKey"
@@ -19,6 +21,7 @@
         type="button"
         :aria-expanded="isTreeOpen"
         :title="t('folderPicker.open')"
+        :disabled="disabled"
         @click="isTreeOpen ? (isTreeOpen = false) : openTree()"
       >
         <span class="mdi mdi-file-tree-outline" />{{ t("folderPicker.open") }}
@@ -56,13 +59,14 @@
 
 <script setup lang="ts">
 import { onClickOutside } from "@vueuse/core";
-import { computed, nextTick, ref, useTemplateRef } from "vue";
+import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import FolderTreePanel from "./FolderTreePanel.vue";
 
 /**
- * A folder path to type or to pick from the folder tree, in HomeAce's look. While typing, matching
+ * A folder path to type or to pick from the folder tree, in HomeAce's look; used wherever a folder is
+ * chosen, so no place shows the browser's own (system-looking) list. While typing, matching
  * folders show below (↑↓ and Enter); "Aus dem Baum …" opens the tree. With `appendsSeparator` a "/"
  * follows a picked folder, so the user can go on typing or add a placeholder.
  */
@@ -71,11 +75,16 @@ const props = defineProps<{
   label: string;
   placeholder?: string;
   appendsSeparator?: boolean;
+  /** For a `<label for>` outside. */
+  id?: string;
+  disabled?: boolean;
 }>();
 
 const path = defineModel<string>({ required: true });
 
 const MAX_SUGGESTIONS = 8;
+/** Room the list and the tree need below the field; with less there, they open upwards. */
+const ROOM = { suggestions: 270, tree: 400 } as const;
 
 const { t } = useI18n();
 const root = useTemplateRef("root");
@@ -84,6 +93,8 @@ const isTreeOpen = ref(false);
 /** The list shows only while the user types, not when the field just has a value. */
 const isTyping = ref(false);
 const active = ref(-1);
+/** Near the bottom of a window or a scrolling area the list and the tree open upwards. */
+const opensUp = ref(false);
 
 /** The part of the path being typed: what follows the last "/" of a known folder, or all of it. */
 const needle = computed(() => path.value.trim().toLowerCase());
@@ -143,7 +154,34 @@ function onKey(event: KeyboardEvent): void {
 
 async function openTree(): Promise<void> {
   isTyping.value = false;
+  placeFor(ROOM.tree);
   isTreeOpen.value = true;
+}
+
+watch(
+  () => suggestions.value.length > 0,
+  (isShown) => isShown && placeFor(ROOM.suggestions),
+);
+
+/** Opens upwards when there is less room below the field (inside its scrolling area) than above. */
+function placeFor(needed: number): void {
+  const element = root.value;
+  if (!element) return;
+
+  const field = element.getBoundingClientRect();
+  const area = scrollingArea(element)?.getBoundingClientRect();
+  const below =
+    (area ? Math.min(area.bottom, window.innerHeight) : window.innerHeight) - field.bottom;
+  const above = field.top - (area ? Math.max(area.top, 0) : 0);
+  opensUp.value = below < needed && above > below;
+}
+
+function scrollingArea(element: HTMLElement): HTMLElement | null {
+  for (let node = element.parentElement; node; node = node.parentElement) {
+    const overflow = getComputedStyle(node).overflowY;
+    if (overflow === "auto" || overflow === "scroll") return node;
+  }
+  return null;
 }
 
 async function pick(folder: string): Promise<void> {
@@ -193,6 +231,12 @@ defineExpose({ input });
   top: calc(100% + 4px);
   left: 0;
   z-index: 5;
+}
+
+.folder-path-field--up .folder-path-field__suggestions,
+.folder-path-field--up .folder-path-field__panel {
+  top: auto;
+  bottom: calc(100% + 4px);
 }
 
 .folder-path-field__suggestions {
