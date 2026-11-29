@@ -99,8 +99,10 @@ Choosing a tree node always sets `isNavOpen = false`, and opening an entry alway
   each; a jump ("Mehr dazu", "Was ist neu → Zeigen") first goes back to where its chain branches off,
   so "‹" always leads to the parent. The tab layout keeps one entry for the whole window (another tab
   replaces it). "✕", Escape and a click outside go back `step` entries, so no entry of the window
-  stays behind. An address with the window open at start (a reload, a typed link) is closed at once:
-  how many entries belong to the window is unknown there. Never use `history.pushState` directly:
+  stays behind. With a confirmation open inside the window ("Theme löschen?", "Änderungen
+  verwerfen?"), Escape closes only the confirmation; the window and the editor's draft stay. An
+  address with the window open at start (a reload, a typed link) is closed at once: how many entries
+  belong to the window is unknown there. Never use `history.pushState` directly:
   vue-router keeps its own state in every entry.
 - Every setting is a `SettingsRow` with the `preference` behind it. The row shows where it applies:
   person = follows the user to every device, screen = only on this device (`PREFERENCE_SCOPE`).
