@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.15.1
+
+- Automations and scripts made from a blueprint stay linked to it: the editor shows them read-only and
+  names the blueprint; their inputs are changed in Home Assistant. Before, saving one in HomeAce Studio,
+  even unchanged, turned it into a normal automation. One saved like that gets its blueprint back with
+  "Versionen → Ausgangsstand".
+- Versions of a blueprint automation show the blueprint and each input, so a changed input no longer
+  reads "keine Änderung am Ablauf".
+- Automations, scripts and scenes deleted in Home Assistant show up in "Kürzlich gelöscht" right away,
+  not only after the next change in Home Assistant.
+
 ## 0.15.0
 
 - Versions of automations, scripts and scenes: a new tab "Versionen" keeps every change, also one made
