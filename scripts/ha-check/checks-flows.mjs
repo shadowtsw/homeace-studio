@@ -189,8 +189,8 @@ async function checkBlueprintReadOnly(context) {
 
 async function checkDeletedInHa(context) {
   const { id, path } = TEST_DATA.blueprint;
-  const { entityId } = context.shared.blueprint ?? {};
-  assert(entityId, "no blueprint automation from the check before");
+  // Stands alone: when the check before failed, it makes its own blueprint automation
+  const entityId = context.shared.blueprint?.entityId ?? (await createBlueprintAutomation(context));
 
   // HA sends no reload when deleting, only "removed from the registry" (0.15.1 B3)
   await context.haRest("DELETE", `/api/config/automation/config/${id}`);
