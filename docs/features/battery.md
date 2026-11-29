@@ -97,9 +97,14 @@ brings new or gone battery devices into it.
   `action: "{{ repeat.item }}"` only when the name matches `^notify\.[a-z0-9_]+$`, so even a changed
   variable can never call another service (checked in a throwaway HA: `light.turn_on` in the list is
   skipped). "Ziele ändern" next to the switch changes only that variable.
-- **Keeping up:** on every live change (and after the battery settings or a "Nicht überwachen"
-  change) `refresh()` rewrites only HomeAce's own triggers and the variable `battery_devices`;
-  everything else the user changed in HA stays (and `battery_targets`). The variable `homeace_format: 4` marks
+- **Keeping up:** after live changes, at most once a minute (`NOTIFY_REFRESH_GAP_MS`: the first at
+  once, the last of a busy minute at its end; each look reads the whole home), and at once after the
+  battery settings, a "Nicht überwachen" change or "Ziele ändern", `refresh()` rewrites only
+  HomeAce's own triggers and the variable `battery_devices`; everything else the user changed in HA
+  stays (and `battery_targets`). A call while one runs is not dropped: one more run follows. The write
+  is kept as a HomeAce version (`recordSaved`), not as a change from outside HomeAce. The entity ID is
+  looked up by the config id each time (`withCurrentEntityId`), so a rename in HomeAce or in HA keeps
+  the jump, "Ausführen" and the own automation out of "betrifft N". The variable `homeace_format: 4` marks
   the layout. Layouts 2 (0.15.0-test6) and 3 (up to 0.15.0-preview.2, one target in the actions) are
   rebuilt once from their options (name and id kept); an automation without a
   marker (earlier test builds) is left as it is, delete and set it up again. When the automation is gone, HomeAce forgets it and the view says once "Die Benachrichtigung

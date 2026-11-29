@@ -7,7 +7,11 @@ import {
   refreshNotifyAutomation,
   withoutBraces,
 } from "./battery-notify";
-import { normalizeNotifyOptions, normalizeNotifyRecord } from "./battery-notify-options";
+import {
+  normalizeNotifyOptions,
+  normalizeNotifyRecord,
+  withCurrentEntityId,
+} from "./battery-notify-options";
 import type { NotifyOptions } from "./battery-notify.model";
 
 function device(id: string, extra: Partial<BatteryDevice> = {}): BatteryDevice {
@@ -408,5 +412,23 @@ describe("normalizeNotifyOptions", () => {
       normalizeNotifyRecord({ key: "../x", entityId: "automation.batterie", options: OPTIONS }),
     ).toBeNull();
     expect(normalizeNotifyRecord({ key: "1", entityId: "script.x", options: OPTIONS })).toBeNull();
+  });
+
+  it("follows a renamed entity ID through the automation's config id", () => {
+    const record = { key: "1700000", entityId: "automation.batterie", options: OPTIONS };
+    const registry = [
+      { entity_id: "automation.batterien_melden", platform: "automation", unique_id: "1700000" },
+      { entity_id: "automation.batterie", platform: "automation", unique_id: "other" },
+    ];
+
+    expect(withCurrentEntityId({ record, registry }).entityId).toBe("automation.batterien_melden");
+    // Not (yet) in the registry, or only a look-alike of another platform: the stored ID stays
+    expect(withCurrentEntityId({ record, registry: [] })).toBe(record);
+    expect(
+      withCurrentEntityId({
+        record,
+        registry: [{ entity_id: "automation.x", platform: "template", unique_id: "1700000" }],
+      }),
+    ).toBe(record);
   });
 });

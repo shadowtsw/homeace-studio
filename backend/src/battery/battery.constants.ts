@@ -34,6 +34,12 @@ export const MOBILE_APP_PLATFORM = "mobile_app";
 
 export const HOUR_MS = 60 * 60 * 1000;
 
+/**
+ * The battery notification follows live changes at most this often. Each look reads the whole home,
+ * and a helper or a script run changes many times a day, while new battery devices are rare.
+ */
+export const NOTIFY_REFRESH_GAP_MS = 60_000;
+
 /** States that are no report of the device itself. */
 export const NOT_REPORTED_STATES = new Set(["unavailable", "unknown"]);
 

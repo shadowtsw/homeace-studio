@@ -6,13 +6,13 @@ import { CATEGORY_SCOPE } from "../categories/categories.constants";
 import { buildDependencyIndex } from "../dependencies/dependency-analysis";
 import { HaConnectionService } from "../ha/ha-connection.service";
 import { HA_COMMAND } from "../ha/ha.constants";
-import type { HaCategory, HaLabel } from "../ha/ha.types";
+import type { HaCategory, HaEntityRegistryEntry, HaLabel } from "../ha/ha.types";
 import { OVERLAY_REPOSITORY } from "../overlay/overlay.constants";
 import type { OverlayRepository } from "../overlay/repositories/overlay.repository";
 import { HomeSnapshotService } from "../snapshot/home-snapshot.service";
 import { analyzeBatteries, countBatteries } from "./battery-analysis";
 import { DEVICE_ID_PATTERN } from "./battery.constants";
-import { normalizeNotifyRecord } from "./battery-notify-options";
+import { normalizeNotifyRecord, withCurrentEntityId } from "./battery-notify-options";
 import { cleanBatteryType, normalizeBatterySettings } from "./battery-settings";
 import type { BatteryDevice, BatteryOverview, BatteryRule, BatterySettings } from "./battery.model";
 
@@ -54,7 +54,7 @@ export class BatteryService {
       dependencies: buildDependencyIndex(snapshot),
       settings,
       now,
-      ownFlowIds: ownFlowIdsOf(overlay.batteryNotify),
+      ownFlowIds: ownFlowIdsOf({ raw: overlay.batteryNotify, registry: snapshot.registry }),
     });
     const usedLabels = new Set(devices.flatMap((device) => device.labels));
     const usedAreas = new Set(devices.map((device) => device.areaId));
@@ -142,8 +142,17 @@ export class BatteryService {
   }
 }
 
-/** The automation "Bei schwacher Batterie benachrichtigen" HomeAce made, if any. */
-function ownFlowIdsOf(raw: unknown): string[] {
+/**
+ * The automation "Bei schwacher Batterie benachrichtigen" HomeAce made, if any, under the entity ID
+ * it has now (it may have been renamed since).
+ */
+function ownFlowIdsOf({
+  raw,
+  registry,
+}: {
+  raw: unknown;
+  registry: HaEntityRegistryEntry[];
+}): string[] {
   const record = normalizeNotifyRecord(raw);
-  return record ? [record.entityId] : [];
+  return record ? [withCurrentEntityId({ record, registry }).entityId] : [];
 }

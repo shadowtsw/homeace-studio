@@ -7,10 +7,11 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from "@nestjs/common";
-import type { Subscription } from "rxjs";
+import { asyncScheduler, throttleTime, type Subscription } from "rxjs";
 
 import { apiError } from "src/common/api/api-response";
 import { MESSAGE_ID } from "src/messages/message-ids";
+import { VersionsService } from "src/versions/versions.service";
 import { EDITOR_REPOSITORY } from "../editor/editor.constants";
 import { FlowsService } from "../editor/flows.service";
 import type { EditorRepository } from "../editor/repositories/editor.repository";
@@ -23,8 +24,14 @@ import { LiveService } from "../live/live.service";
 import { OVERLAY_REPOSITORY } from "../overlay/overlay.constants";
 import type { OverlayRepository } from "../overlay/repositories/overlay.repository";
 import { HomeSnapshotService } from "../snapshot/home-snapshot.service";
+import { NOTIFY_REFRESH_GAP_MS } from "./battery.constants";
 import { buildNotifyAutomation, phoneNamesBySlug, refreshNotifyAutomation } from "./battery-notify";
-import { normalizeNotifyOptions, normalizeNotifyRecord, targetsOf } from "./battery-notify-options";
+import {
+  normalizeNotifyOptions,
+  normalizeNotifyRecord,
+  targetsOf,
+  withCurrentEntityId,
+} from "./battery-notify-options";
 import type {
   NotifyChoice,
   NotifyLanguage,
@@ -62,6 +69,8 @@ export class BatteryNotifyService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(BatteryNotifyService.name);
   private subscription: Subscription | null = null;
   private isRefreshing = false;
+  /** Asked again while a refresh was running. */
+  private isRefreshDue = false;
 
   constructor(
     private readonly battery: BatteryService,
@@ -72,11 +81,15 @@ export class BatteryNotifyService implements OnModuleInit, OnModuleDestroy {
     private readonly live: LiveService,
     @Inject(EDITOR_REPOSITORY) private readonly editor: EditorRepository,
     @Inject(OVERLAY_REPOSITORY) private readonly overlay: OverlayRepository,
+    private readonly versions: VersionsService,
   ) {}
 
   onModuleInit(): void {
-    // New devices, renames, a deletion in HA: all arrive as live changes
-    this.subscription = this.live.changes$.subscribe(() => void this.refresh());
+    // New devices, renames, a deletion in HA: all arrive as live changes. At most once a minute
+    // (the first at once, the last of a busy minute at its end): each look reads the whole home.
+    this.subscription = this.live.changes$
+      .pipe(throttleTime(NOTIFY_REFRESH_GAP_MS, asyncScheduler, { leading: true, trailing: true }))
+      .subscribe(() => void this.refresh());
   }
 
   onModuleDestroy(): void {
@@ -136,10 +149,12 @@ export class BatteryNotifyService implements OnModuleInit, OnModuleDestroy {
     }
 
     const snapshot = await this.snapshots.get();
-    const entry = snapshot.entries.find((item) => item.entityId === record.entityId);
+    // Renamed since it was made: the jump and "Ausführen" need the entity ID it has now
+    const { entityId } = withCurrentEntityId({ record, registry: snapshot.registry });
+    const entry = snapshot.entries.find((item) => item.entityId === entityId);
     return {
       automation: {
-        entityId: record.entityId,
+        entityId,
         name: entry?.name ?? (typeof stored.alias === "string" ? stored.alias : record.entityId),
         isOn: entry ? entry.state === "on" : true,
         options: record.options,
@@ -217,24 +232,40 @@ export class BatteryNotifyService implements OnModuleInit, OnModuleDestroy {
   /**
    * New battery devices into the triggers, gone ones out; or notices that the automation was
    * deleted. Only HomeAce's own triggers and the device list change, the rest stays as the user left
-   * it. Never throws: it runs in the background.
+   * it. Never throws: it runs in the background. A call while one runs is not dropped: one more run
+   * follows, so a choice saved meanwhile ("Nicht überwachen", rules) still reaches the automation.
    */
   async refresh(): Promise<void> {
-    if (this.isRefreshing) return;
+    if (this.isRefreshing) {
+      this.isRefreshDue = true;
+      return;
+    }
     this.isRefreshing = true;
     try {
-      const record = normalizeNotifyRecord((await this.overlay.read()).batteryNotify);
-      if (!record) return;
+      do {
+        this.isRefreshDue = false;
+        await this.refreshOnce();
+      } while (this.isRefreshDue);
+    } finally {
+      this.isRefreshing = false;
+    }
+  }
 
-      const stored = await this.editor.loadStoredConfig({ kind: "automation", key: record.key });
+  private async refreshOnce(): Promise<void> {
+    try {
+      const saved = normalizeNotifyRecord((await this.overlay.read()).batteryNotify);
+      if (!saved) return;
+
+      const stored = await this.editor.loadStoredConfig({ kind: "automation", key: saved.key });
       if (!stored) {
         await this.forget();
         return;
       }
 
-      const [{ devices }, { phones }] = await Promise.all([
+      const [{ devices }, { phones }, record] = await Promise.all([
         this.battery.overview(),
         this.choices(),
+        this.currentRecord(saved),
       ]);
       const next = refreshNotifyAutomation({
         config: stored,
@@ -244,13 +275,29 @@ export class BatteryNotifyService implements OnModuleInit, OnModuleDestroy {
       });
       if (next) {
         await this.editor.saveConfig({ kind: "automation", key: record.key, config: next });
+        // HomeAce changed it, not someone outside HomeAce: its version says so (never throws)
+        await this.versions.recordSaved({ entityId: record.entityId });
         this.logger.log(`Battery notification ${record.entityId}: devices brought up to date`);
       }
     } catch (error) {
       this.logger.warn(`Refreshing the battery notification failed: ${String(error)}`);
-    } finally {
-      this.isRefreshing = false;
     }
+  }
+
+  /** The record under the automation's entity ID of now; a rename since is remembered. */
+  private async currentRecord(saved: NotifyRecord): Promise<NotifyRecord> {
+    const { registry } = await this.snapshots.get();
+    const record = withCurrentEntityId({ record: saved, registry });
+    if (record.entityId !== saved.entityId) {
+      await this.overlay.update((overlay) => {
+        const current = normalizeNotifyRecord(overlay.batteryNotify);
+        // Only the entity ID changes; options saved meanwhile ("Ziele ändern") stay
+        return current?.key === record.key
+          ? { ...overlay, batteryNotify: { ...current, entityId: record.entityId } }
+          : overlay;
+      });
+    }
+    return record;
   }
 
   private async forget(): Promise<void> {

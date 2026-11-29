@@ -1,4 +1,5 @@
 import { isRecord } from "../common/utils/record";
+import type { HaEntityRegistryEntry } from "../ha/ha.types";
 import { MAX_LOW_PERCENT, MIN_LOW_PERCENT } from "./battery.constants";
 import { isValidTime } from "./battery-notify";
 import {
@@ -17,6 +18,8 @@ const SERVICE = /^notify\.[a-z0-9_]+$/;
 const MAX_MESSAGE_LENGTH = 200;
 const CONFIG_KEY = /^[A-Za-z0-9_-]{1,64}$/;
 const ENTITY_ID = /^automation\.[a-z0-9_]+$/;
+/** Automations from automations.yaml register under this platform with their config id. */
+const AUTOMATION_PLATFORM = "automation";
 
 function targetOf(raw: unknown): NotifyTarget | null {
   if (!isRecord(raw)) return null;
@@ -118,4 +121,24 @@ export function normalizeNotifyRecord(raw: unknown): NotifyRecord | null {
   if (!options || typeof key !== "string" || typeof entityId !== "string") return null;
   if (!CONFIG_KEY.test(key) || !ENTITY_ID.test(entityId)) return null;
   return { key, entityId, options };
+}
+
+/**
+ * The record with the automation's entity ID as HA has it now. The entity ID can be renamed (in
+ * HomeAce or in HA), its config id (`key`) stays, so the registry entry with that id is the truth.
+ */
+export function withCurrentEntityId({
+  record,
+  registry,
+}: {
+  record: NotifyRecord;
+  registry: readonly Pick<HaEntityRegistryEntry, "entity_id" | "platform" | "unique_id">[];
+}): NotifyRecord {
+  const entry = registry.find(
+    (item) => item.platform === AUTOMATION_PLATFORM && item.unique_id === record.key,
+  );
+  if (!entry || entry.entity_id === record.entityId || !ENTITY_ID.test(entry.entity_id)) {
+    return record;
+  }
+  return { ...record, entityId: entry.entity_id };
 }
