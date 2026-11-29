@@ -212,6 +212,50 @@ describe("VersionsService", () => {
     expect(result.versions.at(-1)?.restoredFrom?.id).toBe(first.versions[0].id);
   });
 
+  it("keeps what HA has now before bringing a version back, even when no compare saw it", async () => {
+    const { service, target, clock } = setup();
+    const first = await service.list(FLUR.entityId);
+
+    clock.now = T0 + MINUTE;
+    target.configs.set(FLUR.key, { id: "1700", alias: "Flur", brightness: 60 });
+    await service.recordSaved({ entityId: FLUR.entityId });
+    // Changed in HA's editor right after; the compare after its reload still counts it as own save
+    clock.now = T0 + MINUTE + 5_000;
+    target.configs.set(FLUR.key, { id: "1700", alias: "Flur", brightness: 20 });
+    await service.compareAll(VERSION_SOURCE.outside);
+
+    const result = await service.restore({
+      entityId: FLUR.entityId,
+      versionId: first.versions[0].id,
+    });
+
+    expect(result.versions.map((version) => version.config.brightness)).toEqual([80, 60, 20, 80]);
+    expect(result.versions.map((version) => version.source)).toEqual([
+      VERSION_SOURCE.base,
+      VERSION_SOURCE.homeace,
+      VERSION_SOURCE.outside,
+      VERSION_SOURCE.restore,
+    ]);
+  });
+
+  it("compares the other entries when one history cannot be read", async () => {
+    const { service, target, repository } = setup();
+    const kueche: VersionRef = { kind: "automation", key: "1701", entityId: "automation.kueche" };
+    target.refs = [FLUR, kueche];
+    target.configs.set(kueche.key, { id: "1701", alias: "Küche" });
+    const read = repository.read.bind(repository);
+    jest
+      .spyOn(repository, "read")
+      .mockImplementation((key) =>
+        key.key === FLUR.key ? Promise.reject(new Error("broken file")) : read(key),
+      );
+
+    await service.compareAll(VERSION_SOURCE.offline);
+
+    expect((await read(kueche))?.versions).toHaveLength(1);
+    expect(await repository.readLastSeen()).toBe(new Date(T0).toISOString());
+  });
+
   it("names versions up to the limit and refuses unknown ones", async () => {
     const { service, target, clock } = setup();
     await service.list(FLUR.entityId);

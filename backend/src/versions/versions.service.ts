@@ -283,6 +283,11 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
     // The id ties an automation or scene to its entity; it never changes, whatever the version says.
     const toSave = ref.kind === VERSION_KIND.script ? config : { ...config, id: ref.key };
 
+    // What HA has now stays a version, also when no compare has seen it yet (a change from outside a
+    // moment ago, or one within the grace after an own save); the dialog promises it stays.
+    const before = await this.target.loadStoredConfig(ref);
+    if (before) await this.keepLatest({ ref, config: before });
+
     this.ownSaves.set(refId(ref), this.now() + OWN_SAVE_GRACE_MS);
     await this.target.saveStoredConfig({ ref, config: toSave });
     const savedConfig = (await this.target.loadStoredConfig(ref)) ?? toSave;
@@ -336,7 +341,12 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
         items: refs,
         limit: COMPARE_CONCURRENCY,
         task: async (ref) => {
-          if (await this.compareOne({ ref, source, since })) changed++;
+          // One entry HA cannot hand out or a broken history file must not stop all the others.
+          try {
+            if (await this.compareOne({ ref, source, since })) changed++;
+          } catch (error) {
+            this.logger.warn(`Versions compare of ${ref.entityId} failed: ${String(error)}`);
+          }
         },
       });
 
@@ -521,7 +531,15 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
   private async missingHistories(refs: readonly VersionRef[]): Promise<VersionHistory[]> {
     const known = new Set(refs.map(refId));
     const missing = (await this.versions.listKeys()).filter((key) => !known.has(refId(key)));
-    const histories = await Promise.all(missing.map((key) => this.versions.read(key)));
+    // A broken file only costs its own entry, not the whole trash or the compare.
+    const histories = await Promise.all(
+      missing.map((key) =>
+        this.versions.read(key).catch((error: unknown) => {
+          this.logger.warn(`Versions of ${key.kind} ${key.key} unreadable: ${String(error)}`);
+          return null;
+        }),
+      ),
+    );
 
     return histories.flatMap((history) => (history ? [history] : []));
   }

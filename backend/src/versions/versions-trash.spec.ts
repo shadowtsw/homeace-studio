@@ -128,6 +128,26 @@ describe("VersionsService trash", () => {
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
+  it("lists the rest of the trash when one deleted entry's file is broken", async () => {
+    const { service, ha, repository } = setup();
+    const tea: VersionRef = { kind: "automation", key: "1801", entityId: "automation.tea" };
+    ha.refs = [COFFEE, tea];
+    ha.configs.set(tea.key, { id: "1801", alias: "Tee", actions: [] });
+    await service.list(COFFEE.entityId);
+    await service.list(tea.entityId);
+    ha.remove(COFFEE);
+    ha.remove(tea);
+    await service.compareAll(VERSION_SOURCE.outside);
+    const read = repository.read.bind(repository);
+    jest
+      .spyOn(repository, "read")
+      .mockImplementation((key) =>
+        key.key === COFFEE.key ? Promise.reject(new Error("broken file")) : read(key),
+      );
+
+    expect(await service.trash()).toEqual([expect.objectContaining({ key: "1801", name: "Tee" })]);
+  });
+
   it("refuses to prepare a deletion without a backup, so nothing is deleted", async () => {
     const { service, ha, repository } = setup();
     ha.configs.set(COFFEE.key, { id: COFFEE.key, alias: "Kaffee" });
