@@ -30,7 +30,12 @@ export const COMPARE_CONCURRENCY = 4;
 export const MAX_KEPT_RENAMES = 500;
 
 /** HA events after which stored configs may have changed. */
-export const RELOAD_EVENTS: readonly string[] = ["automation_reloaded", "scene_reloaded"];
+export const RELOAD_EVENTS: readonly string[] = [
+  "automation_reloaded",
+  "scene_reloaded",
+  // HA finished starting: files may have changed while it was down (review A1-05)
+  "homeassistant_started",
+];
 /** `call_service` events of these domains with service `reload` count as a reload too. */
 export const RELOAD_DOMAINS: readonly string[] = ["automation", "script", "scene"];
 export const CALL_SERVICE_EVENT = "call_service";

@@ -143,7 +143,7 @@ describe("ThemesService", () => {
     const odd = { ...THEME_FILE, id: "own-000000000002", dark: { ...DARK, text: { toString: 1 } } };
     const good = { ...THEME_FILE, id: "own-000000000003", name: "Gut" };
     const service = new ThemesService(
-      new MemoryOverlayRepository({ userThemes: { [ALEX.id]: [odd as never, good] } }),
+      new MemoryOverlayRepository({ userThemes: { [ALEX.id]: [odd as never, good as never] } }),
     );
 
     const themes = await service.list(ALEX);

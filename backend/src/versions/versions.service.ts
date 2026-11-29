@@ -94,6 +94,9 @@ export type RestoreResult = VersionsView & {
  * Versions hold whole configs, so they are only reachable through the app's own API, never through
  * the AI access (MCP).
  */
+/** What a compare calls the changes it finds. */
+type CompareSource = typeof VERSION_SOURCE.outside | typeof VERSION_SOURCE.offline;
+
 @Injectable()
 export class VersionsService implements OnModuleInit, OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(VersionsService.name);
@@ -101,6 +104,13 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
   private readonly ownSaves = new Map<string, number>();
   private compareTimer: NodeJS.Timeout | null = null;
   private comparing: Promise<void> = Promise.resolve();
+  /**
+   * Whether a compare got through since the start. Until then a compare finds what changed while
+   * HomeAce Studio could not look (`offline`), e.g. HA was not up yet when it started (A1-05).
+   */
+  private hasCompared = false;
+  /** The source of the planned compare; "offline" wins, it also covers the time before. */
+  private plannedSource: CompareSource = VERSION_SOURCE.outside;
 
   constructor(
     @Inject(VERSIONS_REPOSITORY) private readonly versions: VersionsRepository,
@@ -116,6 +126,10 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
     for (const eventType of [...RELOAD_EVENTS, CALL_SERVICE_EVENT, REGISTRY_EVENT]) {
       this.ha.subscribe({ eventType, handler });
     }
+    // Back after a drop (HA restarted, or was not up at the start): look again, nothing was heard
+    this.ha.onRestored(() =>
+      this.scheduleCompare(this.hasCompared ? VERSION_SOURCE.outside : VERSION_SOURCE.offline),
+    );
   }
 
   /** Catches what changed while HomeAce Studio was not running; never holds up the start. */
@@ -323,11 +337,14 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
     return run;
   }
 
-  private scheduleCompare(): void {
+  private scheduleCompare(source: CompareSource = VERSION_SOURCE.outside): void {
     if (this.compareTimer) clearTimeout(this.compareTimer);
+    if (this.plannedSource !== VERSION_SOURCE.offline) this.plannedSource = source;
     this.compareTimer = setTimeout(() => {
       this.compareTimer = null;
-      void this.compareAll(VERSION_SOURCE.outside);
+      const planned = this.plannedSource;
+      this.plannedSource = VERSION_SOURCE.outside;
+      void this.compareAll(planned);
     }, RELOAD_SETTLE_MS);
   }
 
@@ -354,6 +371,7 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
 
       await this.sweepTrash(refs);
       await this.versions.writeLastSeen(new Date(this.now()).toISOString());
+      this.hasCompared = true;
       if (changed > 0)
         this.logger.log(`Versions: ${changed} changed ${source} (${refs.length} checked)`);
     } catch (error) {
@@ -379,7 +397,12 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
 
     const stored = await this.versions.read(ref);
     const newest = stored?.versions.at(-1);
-    if (newest && sameConfig(newest.config, config)) return false;
+    if (newest && sameConfig(newest.config, config)) {
+      // Made again with the same key and content (a script of the same name): it is no longer deleted
+      if (stored?.deleted)
+        await this.versions.update({ ref, change: (history) => withRef({ history, ref }) });
+      return false;
+    }
 
     const isFirst = !newest;
     const firstSource = isFirst ? VERSION_SOURCE.base : source;
@@ -587,9 +610,16 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
   }
 }
 
-/** The history under the current entity ID (it may have been renamed since). */
+/**
+ * The history under the current entity ID (it may have been renamed since). Every caller writes for
+ * an entry HA stores right now, so a deleted mark left by an earlier entry with the same key (a
+ * script of the same name, made again within the trash days) goes; otherwise deleting the new one
+ * later would keep the old date (review A1-06).
+ */
 function withRef({ history, ref }: { history: VersionHistory; ref: VersionRef }): VersionHistory {
-  return { ...history, ref };
+  const current: VersionHistory = { ...history, ref };
+  delete current.deleted;
+  return current;
 }
 
 function refId(ref: Pick<VersionRef, "kind" | "key">): string {

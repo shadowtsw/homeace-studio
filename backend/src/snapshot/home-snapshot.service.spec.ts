@@ -22,9 +22,11 @@ const areaIds = (snapshot: HomeSnapshot): string[] => snapshot.areas.map((item) 
 function setup() {
   let areas: HaArea[] = [];
   const held: Deferred[] = [];
+  const reads = { count: 0 };
   const ha = {
     call: ({ type }: { type: string }) => {
       if (type !== HA_COMMAND.areaRegistryList) return Promise.resolve([]);
+      reads.count++;
       return held.shift()?.promise ?? Promise.resolve(areas);
     },
   } as unknown as HaConnectionService;
@@ -37,6 +39,7 @@ function setup() {
   return {
     snapshots,
     live,
+    reads,
     setAreas: (next: HaArea[]) => (areas = next),
     /** The next read of the areas waits until the test resolves it. */
     holdAreas: (): Deferred => {
@@ -58,6 +61,27 @@ describe("HomeSnapshotService", () => {
 
     live.notify();
     expect(areaIds(await snapshots.get())).toEqual([]);
+  });
+
+  it("reads one after the other: changes during a read start one more read, not one each", async () => {
+    const { snapshots, live, holdAreas, reads } = setup();
+    const first = holdAreas();
+    const before = snapshots.get();
+
+    // Three changes, each followed by a request, while the first read is still running (A4-01)
+    const later: Promise<HomeSnapshot>[] = [];
+    for (let change = 0; change < 3; change++) {
+      live.notify();
+      later.push(snapshots.get());
+    }
+    expect(reads.count).toBe(1);
+
+    first.resolve([area("old")]);
+    expect(areaIds(await before)).toEqual(["old"]);
+    const results = await Promise.all(later);
+
+    expect(reads.count).toBe(2);
+    expect(results.map(areaIds)).toEqual([[], [], []]);
   });
 
   it("neither keeps nor shares a read that started before a change", async () => {

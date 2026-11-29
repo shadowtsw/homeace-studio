@@ -15,6 +15,8 @@ function setup(overrides: Partial<SceneRepository> = {}) {
     loadStates: jest.fn(),
     loadTemperatureUnit: jest.fn().mockResolvedValue("°C"),
     apply: jest.fn(),
+    deleteConfig: jest.fn(),
+    loadCategoryId: jest.fn().mockResolvedValue(null),
     ...overrides,
   };
   const assign = jest.fn().mockResolvedValue(undefined);

@@ -38,11 +38,18 @@ const FLOW_KINDS: readonly FlowKind[] = [FLOW_KIND.automation, FLOW_KIND.script]
 /** A read in progress, with the generation of the data it started on. */
 type RunningRead = { generation: number; snapshot: Promise<HomeSnapshot> };
 
+const ignore = (): undefined => undefined;
+
 /** Reads entries, states, registry and every flow config from HA, shared for a short while. */
 @Injectable()
 export class HomeSnapshotService implements OnModuleInit {
   private cached: HomeSnapshot | null = null;
   private running: RunningRead | null = null;
+  /**
+   * The read that starts once the running one is done, for requests after a change: one after the
+   * other, never side by side, however many changes come (review A4-01).
+   */
+  private waiting: Promise<HomeSnapshot> | null = null;
   /** Counts the changes; a read that started before one is neither kept nor shared. */
   private generation = 0;
 
@@ -67,19 +74,37 @@ export class HomeSnapshotService implements OnModuleInit {
     this.generation++;
   }
 
-  /** The current snapshot; requests during a read share it, unless something changed meanwhile. */
+  /**
+   * The current snapshot. Requests during a read share it, unless something changed meanwhile; then
+   * they share one read that starts when the running one is done, with the data as it is then.
+   */
   get(): Promise<HomeSnapshot> {
     const now = this.clock();
 
     if (this.cached && now - this.cached.at < SNAPSHOT_CACHE_MS)
       return Promise.resolve(this.cached);
 
-    if (this.running?.generation !== this.generation) {
-      const generation = this.generation;
-      this.running = { generation, snapshot: this.readAndKeep({ now, generation }) };
-    }
+    if (!this.running) return this.start().snapshot;
+    if (this.running.generation === this.generation) return this.running.snapshot;
 
-    return this.running.snapshot;
+    this.waiting ??= this.running.snapshot.catch(ignore).then(() => {
+      this.waiting = null;
+      return this.start().snapshot;
+    });
+    return this.waiting;
+  }
+
+  /** Starts a read on the data as it is now. */
+  private start(): RunningRead {
+    const generation = this.generation;
+    const read: RunningRead = {
+      generation,
+      snapshot: this.readAndKeep({ now: this.clock(), generation }).finally(() => {
+        if (this.running === read) this.running = null;
+      }),
+    };
+    this.running = read;
+    return read;
   }
 
   /** Reads and keeps the result, unless something changed while reading (it may be old then). */
@@ -90,13 +115,9 @@ export class HomeSnapshotService implements OnModuleInit {
     now: number;
     generation: number;
   }): Promise<HomeSnapshot> {
-    try {
-      const snapshot = await this.read(now);
-      if (generation === this.generation) this.cached = snapshot;
-      return snapshot;
-    } finally {
-      if (this.running?.generation === generation) this.running = null;
-    }
+    const snapshot = await this.read(now);
+    if (generation === this.generation) this.cached = snapshot;
+    return snapshot;
   }
 
   private async read(now: number): Promise<HomeSnapshot> {

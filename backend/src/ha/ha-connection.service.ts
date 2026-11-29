@@ -63,6 +63,8 @@ export class HaConnectionService implements OnModuleDestroy {
   private readonly snapshotWaiters = new Map<number, (event: unknown) => void>();
   /** Events are matched by their type, so the ids of the subscriptions do not matter. */
   private readonly handlersByEventType = new Map<string, HaEventHandler[]>();
+  /** Called after a drop once every subscription is back (HA restarted, or was not up at start). */
+  private readonly restoredHandlers: (() => void)[] = [];
   private socket: WebSocket | null = null;
   private connection: Promise<void> | null = null;
   private reconnectTimer: NodeJS.Timeout | null = null;
@@ -152,6 +154,15 @@ export class HaConnectionService implements OnModuleDestroy {
     if (handlers.length === 0) {
       void this.sendSubscription(eventType);
     }
+  }
+
+  /**
+   * Calls `handler` each time the connection is back after a drop and every subscription is sent
+   * again: after HA restarted, or when HA was not reachable while HomeAce Studio started. Events of
+   * the time in between are lost, so whoever keeps state reads it again here.
+   */
+  onRestored(handler: () => void): void {
+    this.restoredHandlers.push(handler);
   }
 
   onModuleDestroy(): void {
@@ -288,6 +299,7 @@ export class HaConnectionService implements OnModuleDestroy {
     }
 
     this.logger.log("Event subscriptions restored");
+    for (const handler of this.restoredHandlers) handler();
   }
 
   private settleRequest(message: HaMessage): void {

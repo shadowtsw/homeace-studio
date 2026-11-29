@@ -55,7 +55,10 @@ function setup() {
   const ha = new FakeHa();
   ha.configs.set(COFFEE.key, { id: "1800", alias: "Kaffeemaschine morgens", actions: [] });
   const repository = new MemoryVersionsRepository();
-  const connection = { subscribe: () => undefined } as unknown as HaConnectionService;
+  const connection = {
+    subscribe: () => undefined,
+    onRestored: () => undefined,
+  } as unknown as HaConnectionService;
   const service = new VersionsService(repository, ha, () => clock.now, connection);
 
   return { service, ha, repository, clock };
@@ -99,6 +102,28 @@ describe("VersionsService trash", () => {
 
     expect(await service.trash()).toEqual([
       expect.objectContaining({ key: "1800", where: "outside" }),
+    ]);
+  });
+
+  it("forgets the deleted mark once HA has the key again, so a later deletion counts anew", async () => {
+    const { service, ha, clock } = setup();
+    const config = { id: "1800", alias: "Kaffeemaschine morgens", actions: [] };
+    await service.list(COFFEE.entityId);
+    ha.remove(COFFEE);
+    await service.compareAll(VERSION_SOURCE.outside);
+
+    // Made again with the same key and content (review A1-06), then deleted again later
+    clock.now = T0 + 10 * DAY_MS;
+    await ha.saveStoredConfig({ ref: COFFEE, config });
+    await service.compareAll(VERSION_SOURCE.outside);
+    expect(await service.trash()).toEqual([]);
+
+    clock.now = T0 + 25 * DAY_MS;
+    ha.remove(COFFEE);
+    await service.compareAll(VERSION_SOURCE.outside);
+
+    expect(await service.trash()).toEqual([
+      expect.objectContaining({ key: "1800", deletedAt: new Date(T0 + 25 * DAY_MS).toISOString() }),
     ]);
   });
 

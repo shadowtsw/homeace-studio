@@ -52,14 +52,16 @@ function setup() {
   const target = new FakeTarget();
   const repository = new MemoryVersionsRepository();
   const subscriptions: HaSubscribeOptions[] = [];
+  const restored: (() => void)[] = [];
   const ha = {
     subscribe: (options: HaSubscribeOptions) => subscriptions.push(options),
+    onRestored: (handler: () => void) => restored.push(handler),
   } as unknown as HaConnectionService;
   const service = new VersionsService(repository, target, () => clock.now, ha);
   service.onModuleInit();
   target.configs.set(FLUR.key, { id: "1700", alias: "Flur", brightness: 80 });
 
-  return { service, target, repository, clock, subscriptions };
+  return { service, target, repository, clock, subscriptions, restored };
 }
 
 describe("VersionsService", () => {
@@ -165,6 +167,44 @@ describe("VersionsService", () => {
       send({ action: "remove", entity_id: "automation.flur" });
       await jest.advanceTimersByTimeAsync(RELOAD_SETTLE_MS);
       expect(compare).toHaveBeenCalledWith(VERSION_SOURCE.outside);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("compares when HA is back after a drop: offline until a compare got through, outside after", async () => {
+    jest.useFakeTimers();
+    try {
+      const { service, restored } = setup();
+      const compare = jest.spyOn(service, "compareAll");
+      const reconnect = async () => {
+        restored.forEach((handler) => handler());
+        await jest.advanceTimersByTimeAsync(RELOAD_SETTLE_MS);
+      };
+
+      // HA was not up at the start: the start compare never got through (review A1-05)
+      await reconnect();
+      expect(compare).toHaveBeenLastCalledWith(VERSION_SOURCE.offline);
+
+      // HA restarted later: what changed meanwhile happened outside HomeAce
+      await reconnect();
+      expect(compare).toHaveBeenLastCalledWith(VERSION_SOURCE.outside);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("compares once HA has finished starting", async () => {
+    jest.useFakeTimers();
+    try {
+      const { service, subscriptions } = setup();
+      const compare = jest.spyOn(service, "compareAll").mockResolvedValue(undefined);
+      const started = subscriptions.find((item) => item.eventType === "homeassistant_started");
+
+      started?.handler({ event_type: "homeassistant_started", data: {} });
+      await jest.advanceTimersByTimeAsync(RELOAD_SETTLE_MS);
+
+      expect(compare).toHaveBeenCalledTimes(1);
     } finally {
       jest.useRealTimers();
     }
