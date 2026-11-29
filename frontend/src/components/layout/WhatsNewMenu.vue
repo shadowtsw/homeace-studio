@@ -75,9 +75,12 @@ import { computed, nextTick, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import PopoverClose from "@/components/common/PopoverClose.vue";
+import { CHECKUP_BATTERY } from "@/constants/checkup";
+import { CATEGORY_FILTER } from "@/constants/entries";
 import { SETTINGS_TAB } from "@/constants/settings";
 import { RELEASES_URL, type WhatsNewTarget } from "@/constants/whatsNew";
 import type { AppLocale } from "@/i18n";
+import { useCheckupStore } from "@/stores/checkupStore";
 import { useSettingsWindowStore } from "@/stores/settingsWindowStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { useWhatsNewStore } from "@/stores/whatsNewStore";
@@ -87,6 +90,7 @@ const { t, locale: i18nLocale } = useI18n();
 const whatsNew = useWhatsNewStore();
 const settingsWindow = useSettingsWindowStore();
 const studio = useStudioStore();
+const checkup = useCheckupStore();
 
 const locale = computed(() => i18nLocale.value as AppLocale);
 const newest = computed(() => whatsNew.releases[0] ?? null);
@@ -114,6 +118,15 @@ async function show(target: WhatsNewTarget): Promise<void> {
     studio.selectScope(target === "helpers" ? "helper" : "scene");
     await nextTick();
     flashElement(document.querySelector(".entry-list__scope--active"));
+  }
+
+  // The check-up: its cards, or straight to the battery card (like the battery hint in a flow)
+  if (target === "checkup" || target === "battery") {
+    if (target === "battery") checkup.pick(CHECKUP_BATTERY);
+    studio.selectCategory(CATEGORY_FILTER.checkup);
+    studio.selectEntry(null);
+    await nextTick();
+    flashElement(document.querySelector(target === "battery" ? ".checkup-card" : ".checkup-list"));
   }
 
   // Entities come on top of what is shown, so the entries stay next to them

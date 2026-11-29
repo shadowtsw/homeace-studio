@@ -4,10 +4,11 @@ import type { AppLocale } from "@/i18n";
 export type LocalizedText = Record<AppLocale, string>;
 
 /**
- * Where "Zeigen" takes the user: the settings window ("Über HomeAce" or "Aussehen"), or the
- * helpers, scenes or entities in the list.
+ * Where "Zeigen" takes the user: the settings window ("Über HomeAce" or "Aussehen"), the
+ * helpers, scenes or entities in the list, or the check-up (its cards, or the battery card).
  */
-export type WhatsNewTarget = "settings" | "appearance" | "helpers" | "scenes" | "entities";
+export type WhatsNewTarget =
+  "settings" | "appearance" | "helpers" | "scenes" | "entities" | "checkup" | "battery";
 
 export type WhatsNewItem = {
   /** MDI icon class, e.g. "mdi-gift-outline". */
@@ -38,6 +39,118 @@ export const RELEASES_URL = "https://github.com/shadowtsw/homeace-studio/release
  * an entry).
  */
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
+  {
+    version: "0.15.0",
+    items: [
+      {
+        icon: "mdi-history",
+        title: {
+          de: "Versionen deiner Abläufe",
+          en: "Versions of your flows",
+          fr: "Versions de vos déroulements",
+          es: "Versiones de tus flujos",
+          ru: "Версии ваших сценариев",
+        },
+        text: {
+          de: "Automationen, Skripte und Szenen haben jetzt den Reiter „Versionen“: Jede Änderung wird festgehalten, auch eine außerhalb von HomeAce. Vergleiche einen alten Stand nebeneinander mit heute, merk dir gute unter einem Namen und hol einen mit einem Klick zurück.",
+          en: "Automations, scripts and scenes now have a “Versions” tab: every change is kept, also one made outside HomeAce. Compare an earlier version side by side with today, keep good ones under a name and bring one back in one click.",
+          fr: "Les automatisations, scripts et scènes ont désormais un onglet « Versions » : chaque modification est conservée, même faite en dehors de HomeAce. Comparez une version précédente côte à côte avec l’actuelle, gardez les bonnes sous un nom et restaurez-en une en un clic.",
+          es: "Las automatizaciones, scripts y escenas tienen ahora la pestaña “Versiones”: cada cambio queda guardado, también uno hecho fuera de HomeAce. Compara una versión anterior junto a la actual, guarda las buenas con un nombre y recupera una con un clic.",
+          ru: "У автоматизаций, скриптов и сцен теперь есть вкладка «Версии»: каждое изменение сохраняется, даже сделанное вне HomeAce. Сравните прежнюю версию с текущей бок о бок, сохраните удачные под именем и верните любую одним щелчком.",
+        },
+      },
+      {
+        icon: "mdi-battery-alert-variant-outline",
+        title: {
+          de: "Batterien im Blick",
+          en: "Batteries at a glance",
+          fr: "Les piles en un coup d'œil",
+          es: "Las baterías de un vistazo",
+          ru: "Батареи под контролем",
+        },
+        text: {
+          de: "Die Durchsicht zeigt jetzt alle Geräte mit Batterie: welche schwach sind, welche sich nicht mehr melden und welche Abläufe daran hängen. Eine Benachrichtigung richtest du mit einem Klick ein, als normale Automation in Home Assistant. Den Batterietyp liest HomeAce aus Battery Notes, falls installiert, oder du hinterlegst ihn von Hand.",
+          en: "The check-up now shows every device with a battery: which are weak, which stopped reporting and which flows depend on them. Set up a notification in one click, as a normal automation in Home Assistant. HomeAce reads the battery type from Battery Notes if it is installed, or you enter it yourself.",
+          fr: "Le bilan montre désormais tous les appareils à pile : lesquels sont faibles, lesquels ne se manifestent plus et quels déroulements en dépendent. Une notification se crée en un clic, comme automatisation normale de Home Assistant. HomeAce lit le type de pile dans Battery Notes s'il est installé, ou vous le saisissez vous-même.",
+          es: "La revisión muestra ahora todos los dispositivos con batería: cuáles están bajos, cuáles ya no dan señales y qué flujos dependen de ellos. Un aviso se crea con un clic, como automatización normal de Home Assistant. HomeAce lee el tipo de batería de Battery Notes si está instalado, o lo introduces tú.",
+          ru: "Проверка теперь показывает все устройства с батареей: какие разряжены, какие перестали отвечать и какие сценарии от них зависят. Уведомление настраивается одним щелчком — как обычная автоматизация Home Assistant. Тип батареи HomeAce берёт из Battery Notes, если он установлен, или вы указываете его сами.",
+        },
+        show: "battery",
+      },
+      {
+        icon: "mdi-palette-outline",
+        title: {
+          de: "HomeAce in neuen Farben",
+          en: "HomeAce in new colours",
+          fr: "HomeAce en nouvelles couleurs",
+          es: "HomeAce con nuevos colores",
+          ru: "HomeAce в новых цветах",
+        },
+        text: {
+          de: "Unter Einstellungen → Aussehen wählst du ein Theme: Standard, Fjord, Wald, Sand, Mitternacht, Kontrast oder „Wie mein HA“ in den Farben deines Home Assistant. Hell, Dunkel oder System stellst du für jedes Gerät ein, das Theme folgt dir.",
+          en: "Pick a theme under Settings → Appearance: Standard, Fjord, Forest, Sand, Midnight, Contrast or “Like my HA” in your Home Assistant’s colours. Light, dark or system is set per device; the theme follows you.",
+          fr: "Choisissez un thème dans Paramètres → Apparence : Standard, Fjord, Forêt, Sable, Minuit, Contraste ou « Comme mon HA » aux couleurs de votre Home Assistant. Clair, sombre ou système se règle par appareil ; le thème vous suit.",
+          es: "Elige un tema en Ajustes → Apariencia: Estándar, Fiordo, Bosque, Arena, Medianoche, Contraste o “Como mi HA” con los colores de tu Home Assistant. Claro, oscuro o sistema se ajusta en cada dispositivo; el tema te sigue.",
+          ru: "Выберите тему в Настройки → Оформление: Стандарт, Фьорд, Лес, Песок, Полночь, Контраст или «Как мой HA» в цветах вашего Home Assistant. Светлая, тёмная или системная яркость задаётся для каждого устройства, тема следует за вами.",
+        },
+        show: "appearance",
+      },
+      {
+        icon: "mdi-palette-swatch-outline",
+        title: {
+          de: "Eigene Themes",
+          en: "Your own themes",
+          fr: "Vos propres thèmes",
+          es: "Temas propios",
+          ru: "Свои темы",
+        },
+        text: {
+          de: "Im Editor baust du dein eigenes Theme, mit Vorschau auch fürs Handy und Hinweisen, wo Text schwer lesbar wird. Eigene Themes teilst du als Datei oder Text. Themes von anderen prüft HomeAce und zeigt sie dir, bevor du sie übernimmst.",
+          en: "Build your own theme in the editor, with a preview for phones too and hints where text gets hard to read. Share your themes as a file or as text. HomeAce checks themes from others and shows them to you before you use them.",
+          fr: "Créez votre propre thème dans l’éditeur, avec un aperçu aussi pour le téléphone et des indications là où le texte devient difficile à lire. Partagez vos thèmes en fichier ou en texte. HomeAce vérifie les thèmes des autres et vous les montre avant que vous les utilisiez.",
+          es: "Crea tu propio tema en el editor, con vista previa también para el móvil y avisos donde el texto se lee mal. Comparte tus temas como archivo o como texto. HomeAce comprueba los temas de otros y te los muestra antes de que los adoptes.",
+          ru: "Создавайте свою тему в редакторе, с предпросмотром и для телефона и подсказками, где текст плохо читается. Делитесь темами в виде файла или текста. Темы других HomeAce проверяет и показывает вам, прежде чем вы их примете.",
+        },
+        show: "appearance",
+      },
+      {
+        icon: "mdi-shield-check-outline",
+        title: {
+          de: "Durchsicht als Übersicht",
+          en: "The check-up as an overview",
+          fr: "Le bilan en vue d'ensemble",
+          es: "La revisión como resumen",
+          ru: "Проверка в виде обзора",
+        },
+        text: {
+          de: "Die Durchsicht zeigt ihre Funde als Karten: links wählen, rechts die Einträge mit „Öffnen“ und „Ausblenden“. Neu dabei: „Kürzlich gelöscht“ mit Automationen, Skripten und Szenen der letzten 30 Tage.",
+          en: "The check-up shows its findings as cards: pick one on the left, see the entries on the right with “Open” and “Hide”. New: “Recently deleted” with automations, scripts and scenes from the last 30 days.",
+          fr: "Le bilan présente ses constats sous forme de cartes : choisissez à gauche, les entrées s'affichent à droite avec « Ouvrir » et « Masquer ». Nouveau : « Supprimés récemment » avec les automatisations, scripts et scènes des 30 derniers jours.",
+          es: "La revisión muestra sus hallazgos como tarjetas: eliges a la izquierda y a la derecha ves las entradas con “Abrir” y “Ocultar”. Nuevo: “Borrados hace poco” con automatizaciones, scripts y escenas de los últimos 30 días.",
+          ru: "Проверка показывает находки карточками: выберите слева, справа — записи с кнопками «Открыть» и «Скрыть». Новое: «Недавно удалённые» с автоматизациями, скриптами и сценами за последние 30 дней.",
+        },
+        show: "checkup",
+      },
+      {
+        icon: "mdi-cellphone-cog",
+        title: {
+          de: "Einstellungen am Handy",
+          en: "Settings on phones",
+          fr: "Paramètres sur téléphone",
+          es: "Ajustes en el móvil",
+          ru: "Настройки на телефоне",
+        },
+        text: {
+          de: "Am Handy zeigt das Einstellungsfenster alle Bereiche als Liste mit ihren aktuellen Werten, jeder öffnet sich als eigene Seite. Die Zurück-Geste geht genau einen Schritt zurück.",
+          en: "On a phone, the settings window lists all sections with their current values, and each opens as a page of its own. The back gesture goes back exactly one step.",
+          fr: "Sur un téléphone, la fenêtre des paramètres affiche toutes les sections en liste avec leurs valeurs actuelles, chacune s’ouvre sur sa propre page. Le geste retour revient exactement d’un pas.",
+          es: "En el móvil, la ventana de ajustes muestra todas las secciones en una lista con sus valores actuales, y cada una se abre en su propia página. El gesto de volver retrocede exactamente un paso.",
+          ru: "На телефоне окно настроек показывает все разделы списком с текущими значениями, каждый открывается отдельной страницей. Жест «назад» возвращает ровно на один шаг.",
+        },
+      },
+    ],
+    more: 9,
+  },
   {
     version: "0.14.1",
     items: [
