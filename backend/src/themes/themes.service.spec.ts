@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
 
 import { MAX_OWN_THEMES } from "../core/themes/ownThemes";
+import { STANDARD_COLORS } from "../core/themes/themeFormat";
 import { MemoryOverlayRepository } from "../demo/memory-overlay.repository";
 import type { HaUser } from "../preferences/ha-user";
 import { ThemesService } from "./themes.service";
@@ -135,5 +136,19 @@ describe("ThemesService", () => {
     );
 
     expect(await service.list(ALEX)).toEqual([]);
+  });
+
+  it("reads the list on when a stored colour cannot even become text", async () => {
+    // Edited by hand: an object whose "toString" is no function used to break the whole list
+    const odd = { ...THEME_FILE, id: "own-000000000002", dark: { ...DARK, text: { toString: 1 } } };
+    const good = { ...THEME_FILE, id: "own-000000000003", name: "Gut" };
+    const service = new ThemesService(
+      new MemoryOverlayRepository({ userThemes: { [ALEX.id]: [odd as never, good] } }),
+    );
+
+    const themes = await service.list(ALEX);
+
+    expect(themes.map((theme) => theme.id)).toEqual(["own-000000000002", "own-000000000003"]);
+    expect(themes[0]?.dark.text).toBe(STANDARD_COLORS.dark.text);
   });
 });

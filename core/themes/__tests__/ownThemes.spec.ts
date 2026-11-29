@@ -59,6 +59,24 @@ describe("own themes", () => {
     expect(readOwnThemes({ not: "a list" })).toEqual([]);
   });
 
+  it("leave out only a stored entry that cannot be read, never the whole list", () => {
+    // Edited by hand: reading this entry throws
+    const broken = { id: "own-bbbbbbbbbbbb" };
+    Object.defineProperty(broken, "light", {
+      enumerable: true,
+      get: () => {
+        throw new Error("broken entry");
+      },
+    });
+    const odd = { ...ownThemeRecord(OWN), id: "own-cccccccccccc" };
+    const oddColor = { ...odd, light: { ...odd.light, accent: { toString: 1 } } };
+
+    const read = readOwnThemes([broken, oddColor, ownThemeRecord(OWN)]);
+
+    expect(read.map((ownTheme) => ownTheme.id)).toEqual(["own-cccccccccccc", OWN.id]);
+    expect(read[0]?.theme.light?.accent).toBe(STANDARD_COLORS.light.accent);
+  });
+
   it("are kept to MAX_OWN_THEMES", () => {
     const many = Array.from({ length: MAX_OWN_THEMES + 5 }, (_, index) =>
       ownThemeRecord({ ...OWN, id: `own-${String(index).padStart(12, "0")}` }),

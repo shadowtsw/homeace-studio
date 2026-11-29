@@ -68,6 +68,16 @@ function readOwnTheme(value: unknown): OwnTheme | null {
   return { id, theme: result.theme };
 }
 
+/** Like readOwnTheme; an entry that cannot even be read (edited by hand) hides only itself. */
+function readOwnThemeSafely(value: unknown): OwnTheme | null {
+  try {
+    return readOwnTheme(value);
+  } catch {
+    // Stored data can be anything; one broken entry must never break the whole list
+    return null;
+  }
+}
+
 /**
  * Own themes from storage or the backend, checked again: whatever is not a usable theme is left
  * out, and so are themes past MAX_OWN_THEMES and repeated ids.
@@ -78,7 +88,7 @@ export function readOwnThemes(value: unknown): OwnTheme[] {
   const ownThemes: OwnTheme[] = [];
   const seenIds = new Set<string>();
   for (const stored of value.slice(0, MAX_OWN_THEMES)) {
-    const ownTheme = readOwnTheme(stored);
+    const ownTheme = readOwnThemeSafely(stored);
     if (!ownTheme || seenIds.has(ownTheme.id)) continue;
 
     seenIds.add(ownTheme.id);

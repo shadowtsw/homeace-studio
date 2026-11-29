@@ -123,7 +123,18 @@ export function cleanText({ text, maxLength }: { text: string; maxLength: number
 }
 
 function reported(value: unknown): string {
-  return cleanText({ text: String(value), maxLength: MAX_REPORTED_LENGTH });
+  return cleanText({ text: plainText(value), maxLength: MAX_REPORTED_LENGTH });
+}
+
+/**
+ * Only strings, numbers and booleans become text. An object from outside may carry a "toString"
+ * that is no function, and String() throws on it; it is named by its kind ("object") instead.
+ */
+function plainText(value: unknown): string {
+  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+    return String(value);
+  }
+  return value === null ? "null" : typeof value;
 }
 
 function failure(error: CheckError, report: ReportEntry[] = []): CheckResult {

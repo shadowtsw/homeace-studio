@@ -128,6 +128,20 @@ describe("checkThemeText", () => {
     expect(codes(result)).toContain("colorMissing");
   });
 
+  it("replaces a colour that cannot even become text, instead of breaking", () => {
+    // An object whose "toString" is no function: String() would throw on it
+    const accent = { toString: 1, valueOf: 1 };
+    const file = { ...GOOD_FILE, light: { ...GOOD_FILE.light, accent } };
+    const result = checkThemeText(JSON.stringify(file));
+
+    expect(validTheme(result).light?.accent).toBe(STANDARD_COLORS.light.accent);
+    expect(result.report).toContainEqual({
+      kind: "drop",
+      code: "colorInvalid",
+      params: { mode: "light", color: "accent", value: "object" },
+    });
+  });
+
   it("knows dark-only themes", () => {
     const result = checkThemeValue({
       "homeace-theme": 1,
