@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.15.2
+
+- Choices look like HomeAce everywhere: lists that opened in the browser's own style are now lists in
+  HomeAce's colours, for example "Language", "Keep runs", "Starting from" in the theme editor, the
+  battery bar, rules and notification, areas and helper settings. Arrow keys, Enter and a typed letter
+  work as before; Escape closes only the list. Phones keep their own picker.
+- New under Settings → General: "Details when opening an entry: Unfold / Keep folded". Folded, a slim
+  strip on the right names the open entry; a click on it unfolds the details. On phones the details
+  always open as a full page.
+- Closing the settings window with unsaved changes to a theme asks first, as "Cancel" does ("Discard
+  changes?"); "Continue editing" goes back to the editor.
+- With the folder tree open (e.g. in "New"), Escape closes only the tree; before, it could close the
+  whole dialog, together with the name already typed.
+- The check-up's eye button is called "Hide", as in "What's new".
+- Fixed: without a Home Assistant user, a 21st own theme was dropped silently; it is now refused with a
+  message, and "Edit as a copy" stays locked until one is deleted.
+- Fixed: after moving or switching entries, the list could show an older state for a moment.
+- Fixed: after Home Assistant restarted, changes made in the meantime showed up under "Versions" only
+  later; an automation or script created again under the name of a deleted one no longer keeps the
+  old deletion date.
+- Less work in the background when many things change in Home Assistant at once.
+
+
 ## 0.15.1
 
 - Automations and scripts made from a blueprint stay linked to it: the editor shows them read-only and
