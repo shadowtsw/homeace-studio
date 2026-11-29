@@ -56,6 +56,8 @@ jobs:
           node-version: 22
       # The Preview app may differ from the normal one only in name, version, slug, texts and image.
       - run: node scripts/check-preview-config.mjs
+      # The release job turns "## <version>" into the release notes only after the images: check it first.
+      - run: node scripts/check-changelog.mjs
 
   core-copies:
     name: Core copies

@@ -188,7 +188,9 @@ built from the same sources. It holds only what differs: `config.yaml`, `DOCS.md
 icons; `node scripts/build-addon.mjs --channel preview` assembles it from `homeace-studio/` plus these
 files. `scripts/check-preview-config.mjs` (part of the checks) fails when its `config.yaml` differs from the
 normal one in anything but name, version, slug, description, image and panel title, so the Preview never
-asks HA for more access.
+asks HA for more access. `scripts/check-changelog.mjs` (part of the checks too) fails when the
+`CHANGELOG.md` of either app has no section `## <version>` for the version in its `config.yaml`: the
+release job reads it only after the images are built.
 
 Raising `version` in `homeace-studio-preview/config.yaml` on `main` starts
 `.github/workflows/build-preview.yml`: the same checks, then the images
