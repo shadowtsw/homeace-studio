@@ -6,6 +6,8 @@ import { FakeHa } from "../demo/fake-ha";
 import { HaSceneRepository } from "./repositories/ha-scene.repository";
 import { ScenesService } from "./scenes.service";
 import type { VersionsService } from "src/versions/versions.service";
+import type { CategoriesService } from "src/categories/categories.service";
+import type { OverlayRepository } from "src/overlay/repositories/overlay.repository";
 
 /** Versions are not under test here; saving must work without them. */
 const noVersions = {
@@ -19,14 +21,30 @@ const noVersions = {
 function setup() {
   const fake = new FakeHa(createDemoHome());
   const ha = new DemoHaConnectionService(fake);
+  const cleaned: string[] = [];
+  const categories = {
+    cleanUp: ({ categoryId }: { categoryId: string }) => {
+      cleaned.push(categoryId);
+      return Promise.resolve();
+    },
+  } as unknown as CategoriesService;
+  const overlayUpdates: unknown[] = [];
+  const overlay = {
+    update: (change: unknown) => {
+      overlayUpdates.push(change);
+      return Promise.resolve();
+    },
+  } as unknown as OverlayRepository;
   const service = new ScenesService(
     new HaSceneRepository(ha, new DemoHaRestService(fake)),
     noVersions,
+    categories,
+    overlay,
   );
   const stateOf = async (entityId: string) =>
     (await service.candidate(entityId)).current?.state ?? null;
 
-  return { service, fake, stateOf };
+  return { service, fake, stateOf, overlayUpdates };
 }
 
 describe("ScenesService", () => {
@@ -195,6 +213,17 @@ describe("ScenesService", () => {
 
     expect(await stateOf("light.living_room_floor_lamp")).toBe("off");
     expect(await stateOf("light.living_room")).toBe("off");
+  });
+
+  it("deletes a scene from scenes.yaml, with its extras", async () => {
+    const { service, fake, overlayUpdates } = setup();
+
+    await service.delete("scene.cozy_evening");
+
+    expect(fake.restGet("config/scene/config/1723912301777")).toBeNull();
+    await expect(service.get("scene.cozy_evening")).resolves.toMatchObject({ isEditable: false });
+    expect(overlayUpdates).toHaveLength(1);
+    await expect(service.delete("scene.unknown")).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it("refuses to save a scene that is not in scenes.yaml", async () => {

@@ -52,12 +52,13 @@ describe("entry actions", () => {
     expect(toggleAction(entry({ state: "off" }))).toBe("turnOn");
   });
 
-  it("deletes storage helpers, automations and scripts that are in the registry", () => {
+  it("deletes storage helpers, automations, scripts and scenes that are in the registry", () => {
     expect(canDelete(entry({ domain: "input_boolean" }))).toBe(true);
     expect(canDelete(entry({ domain: "automation" }))).toBe(true);
     expect(canDelete(entry({ domain: "script" }))).toBe(true);
     expect(canDelete(entry({ domain: "sensor" }))).toBe(false);
-    expect(canDelete(entry({ domain: "scene" }))).toBe(false);
+    expect(canDelete(entry({ domain: "scene" }))).toBe(true);
+    expect(canDelete(entry({ domain: "scene", isInRegistry: false }))).toBe(false);
     expect(canDelete(entry({ domain: "input_boolean", isInRegistry: false }))).toBe(false);
     expect(canDelete(entry({ domain: "automation", isInRegistry: false }))).toBe(false);
   });

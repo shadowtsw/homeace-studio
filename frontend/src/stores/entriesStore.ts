@@ -20,6 +20,7 @@ import {
   deleteHelper as deleteHelperRequest,
   type NewHelper,
 } from "@/services/helpersService";
+import { deleteScene as deleteSceneRequest } from "@/services/scenesService";
 import type { Entry, EntryChanges } from "@/types/entry";
 
 /** The state a switch shows at once; "Ausführen" has none and waits for HA. */
@@ -276,11 +277,12 @@ export const useEntriesStore = defineStore("entries", () => {
     return entityId;
   }
 
-  /** Deletes a helper, automation or script in HA (each kind has its own endpoint). */
+  /** Deletes a helper, automation, script or scene in HA (each kind has its own endpoint). */
   async function deleteEntry(entry: Entry): Promise<void> {
     const isFlow = entry.kind === "automation" || entry.kind === "script";
 
     if (isFlow) await deleteFlowRequest(entry.entityId);
+    else if (entry.kind === "scene") await deleteSceneRequest(entry.entityId);
     else await deleteHelperRequest(entry.entityId);
 
     await load();

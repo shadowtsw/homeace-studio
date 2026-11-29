@@ -59,6 +59,22 @@ export class HaSceneRepository implements SceneRepository {
     await this.rest.post({ path: this.path(id), body: config });
   }
 
+  async deleteConfig(id: string): Promise<void> {
+    await this.rest.delete(this.path(id));
+  }
+
+  async loadCategoryId(entityId: string): Promise<string | null> {
+    try {
+      const entry = await this.ha.call<HaEntityRegistryEntry>({
+        type: HA_COMMAND.entityRegistryGet,
+        payload: { entity_id: entityId },
+      });
+      return entry.categories[SCENE_DOMAIN] ?? null;
+    } catch {
+      return null;
+    }
+  }
+
   loadStates(): Promise<HaState[]> {
     return this.ha.call<HaState[]>({ type: HA_COMMAND.getStates });
   }

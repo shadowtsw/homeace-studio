@@ -106,6 +106,8 @@ export const DELETABLE_HELPER_DOMAINS: readonly string[] = [
 
 /** Automations and scripts can be deleted when they live in automations.yaml / scripts.yaml. */
 export const DELETABLE_FLOW_DOMAINS: readonly string[] = ["automation", "script"];
+/** Scenes from scenes.yaml can be deleted too (the backend refuses others); they are no flows. */
+export const DELETABLE_SCENE_DOMAINS: readonly string[] = ["scene"];
 
 /** HA state of a switched-on automation or input_boolean. */
 export const STATE_ON = "on";

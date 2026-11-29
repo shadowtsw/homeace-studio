@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Headers,
   HttpCode,
@@ -62,6 +63,13 @@ export class ScenesController {
   @ResponseMessage(MESSAGE_ID.scenePreviewShown)
   async preview(@Param("entityId") entityId: string, @Body() dto: SceneEntitiesDto): Promise<null> {
     await this.scenes.preview({ sceneId: entityId, entities: dto.entities });
+    return null;
+  }
+
+  @Delete(":entityId")
+  @ResponseMessage(MESSAGE_ID.flowDeleted)
+  async delete(@Param("entityId") entityId: string): Promise<null> {
+    await this.scenes.delete(entityId);
     return null;
   }
 

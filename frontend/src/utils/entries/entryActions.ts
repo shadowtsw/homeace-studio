@@ -2,6 +2,7 @@ import {
   ACTION_DOMAINS,
   DELETABLE_FLOW_DOMAINS,
   DELETABLE_HELPER_DOMAINS,
+  DELETABLE_SCENE_DOMAINS,
   ENTRY_ACTION,
   ENTRY_KIND,
   STATE_ON,
@@ -48,14 +49,15 @@ export function toggleAction(entry: Entry): EntryAction {
 }
 
 /**
- * Storage helpers, automations and scripts can be deleted here (the backend refuses flows from
- * packages); template or group helpers only in HA.
+ * Storage helpers, automations, scripts and scenes can be deleted here (the backend refuses flows
+ * and scenes from packages); template or group helpers only in HA.
  */
 export function canDelete(entry: Entry): boolean {
   return (
     entry.isInRegistry &&
     (DELETABLE_HELPER_DOMAINS.includes(entry.domain) ||
-      DELETABLE_FLOW_DOMAINS.includes(entry.domain))
+      DELETABLE_FLOW_DOMAINS.includes(entry.domain) ||
+      DELETABLE_SCENE_DOMAINS.includes(entry.domain))
   );
 }
 

@@ -2,8 +2,8 @@ import { isRecord } from "../../common/utils/record";
 import { HaRestError } from "../../ha/ha-rest.service";
 import { HA_REST_PATH } from "../../ha/ha.constants";
 import { emit, setState, type FakeHaData } from "./data";
-import { addEntity, freeEntityId } from "./registry";
-import { domainOf, HTTP_BAD_REQUEST, now, slugify, type Payload } from "./shared";
+import { addEntity, freeEntityId, removeEntity } from "./registry";
+import { domainOf, HTTP_BAD_REQUEST, HTTP_NOT_FOUND, now, slugify, type Payload } from "./shared";
 
 function sceneIdOf(path: string): string {
   return decodeURIComponent(path.slice(HA_REST_PATH.sceneConfig.length));
@@ -14,6 +14,18 @@ export function readScene({ ha, path }: { ha: FakeHaData; path: string }): unkno
   const config = ha.sceneConfigs.get(sceneIdOf(path));
 
   return config ? structuredClone(config) : null;
+}
+
+/** DELETE from scenes.yaml: the config and its entity go, like after HA's scene reload. */
+export function deleteScene({ ha, path }: { ha: FakeHaData; path: string }): void {
+  const id = sceneIdOf(path);
+  if (!ha.sceneConfigs.has(id)) throw new HaRestError(HTTP_NOT_FOUND, "Resource not found");
+
+  ha.sceneConfigs.delete(id);
+  const entry = [...ha.registry.values()].find(
+    (item) => domainOf(item.entity_id) === "scene" && item.unique_id === id,
+  );
+  if (entry) removeEntity({ ha, entityId: entry.entity_id });
 }
 
 /** POST scenes.yaml: the scene takes over the new config, like after HA's scene reload. */

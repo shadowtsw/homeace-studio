@@ -1,9 +1,13 @@
 import { BadRequestException, Inject, Injectable, Logger } from "@nestjs/common";
 
+import { CategoriesService } from "../categories/categories.service";
 import { apiError } from "../common/api/api-response";
 import { isRecord } from "../common/utils/record";
 import type { HaState } from "../ha/ha.types";
 import { MESSAGE_ID } from "../messages/message-ids";
+import { removeExtras } from "../entries/entry-extras";
+import { OVERLAY_REPOSITORY } from "../overlay/overlay.constants";
+import type { OverlayRepository } from "../overlay/repositories/overlay.repository";
 import type { VersionUser } from "../versions/versions.model";
 import { VersionsService } from "../versions/versions.service";
 import { SCENE_REPOSITORY } from "./scenes.constants";
@@ -49,7 +53,31 @@ export class ScenesService {
   constructor(
     @Inject(SCENE_REPOSITORY) private readonly scenes: SceneRepository,
     private readonly versions: VersionsService,
+    private readonly categories: CategoriesService,
+    @Inject(OVERLAY_REPOSITORY) private readonly overlay: OverlayRepository,
   ) {}
+
+  /**
+   * Deletes a scene from scenes.yaml like an automation or script: its last config goes into the
+   * trash first (30 days, with its versions), then its own extras and its folder if that became empty.
+   *
+   * @throws BadRequestException `SCENE_NOT_EDITABLE` for scenes outside scenes.yaml (from packages
+   *   or integrations; those are removed where they come from).
+   */
+  async delete(entityId: string): Promise<void> {
+    const found = await this.findConfig(entityId);
+    if (!found) throw notEditable(entityId);
+
+    const categoryId = await this.scenes.loadCategoryId(entityId);
+    // Keeps the last config, so the trash can bring the scene back (never throws).
+    const versionRef = await this.versions.prepareDelete(entityId);
+    await this.scenes.deleteConfig(found.id);
+    if (versionRef) await this.versions.markDeleted({ ref: versionRef, where: "homeace" });
+    await this.overlay.update((overlay) => removeExtras({ overlay, entityId }));
+    if (categoryId) await this.categories.cleanUp({ scope: "scene", categoryId });
+
+    this.logger.log(`Deleted scene ${entityId}`);
+  }
 
   /** The scene's devices with what the scene sets and what they do right now. */
   async get(entityId: string): Promise<SceneView> {

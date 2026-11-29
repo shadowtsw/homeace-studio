@@ -22,6 +22,11 @@ export type SceneView = {
 
 const scenePath = (entityId: string): string => `/scenes/${encodeURIComponent(entityId)}`;
 
+/** Deletes a scene from scenes.yaml; it stays 30 days under "Kürzlich gelöscht". */
+export async function deleteScene(entityId: string): Promise<void> {
+  await apiFetch<null>({ path: scenePath(entityId), options: { method: "DELETE" } });
+}
+
 export function fetchScene(entityId: string): Promise<SceneView> {
   return apiFetch<SceneView>({ path: scenePath(entityId) });
 }

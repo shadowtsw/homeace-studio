@@ -8,7 +8,7 @@ import { deleteFlow, flowConfigOf, getTrace, listTraces, readFlow, saveFlow } fr
 import { helperCommand } from "./helpers";
 import { createLabel, deleteLabel, updateLabel } from "./labels";
 import { addEntity, requireEntity, updateEntity } from "./registry";
-import { readScene, saveScene } from "./scenes";
+import { deleteScene, readScene, saveScene } from "./scenes";
 import { callService } from "./services";
 import { ERROR_CODE, type EventHandler, type Payload } from "./shared";
 
@@ -152,8 +152,9 @@ export class FakeHa {
     return saveFlow({ ha: this.ha, path, body });
   }
 
-  /** REST DELETE below `/api`: removes an automation or script and its entity. */
+  /** REST DELETE below `/api`: removes a scene, automation or script and its entity. */
   restDelete(path: string): void {
+    if (path.startsWith(HA_REST_PATH.sceneConfig)) return deleteScene({ ha: this.ha, path });
     deleteFlow({ ha: this.ha, path });
   }
 

@@ -3,6 +3,7 @@ import { Module } from "@nestjs/common";
 import { CategoriesModule } from "../categories/categories.module";
 import { ENTITY_LOOKUP_WAIT, wait } from "../common/utils/wait";
 import { HaModule } from "../ha/ha.module";
+import { OverlayModule } from "../overlay/overlay.module";
 import { VersionsModule } from "../versions/versions.module";
 import { HaSceneRepository } from "./repositories/ha-scene.repository";
 import { SceneCreateService } from "./scene-create.service";
@@ -12,7 +13,7 @@ import { ScenesService } from "./scenes.service";
 
 /** The scene editor: create, edit without switching, preview and try on purpose. */
 @Module({
-  imports: [HaModule, CategoriesModule, VersionsModule],
+  imports: [HaModule, CategoriesModule, OverlayModule, VersionsModule],
   controllers: [ScenesController],
   providers: [
     ScenesService,

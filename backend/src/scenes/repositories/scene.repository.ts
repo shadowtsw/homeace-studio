@@ -19,6 +19,12 @@ export interface SceneRepository {
   /** Writes the scene's config to scenes.yaml; HA reloads its scenes. */
   saveConfig(options: SaveConfigOptions): Promise<void>;
 
+  /** Removes the scene from scenes.yaml; HA removes its entity. */
+  deleteConfig(id: string): Promise<void>;
+
+  /** The scene's folder (HA category of the scope "scene"), or null. */
+  loadCategoryId(entityId: string): Promise<string | null>;
+
   loadStates(): Promise<HaState[]>;
 
   /** The unit HA shows temperatures in ("°C" or "°F"), from its general settings. */
