@@ -7,6 +7,7 @@ import { EditorService } from "../editor/editor.service";
 import type { EditorRepository } from "../editor/repositories/editor.repository";
 import { HaConnectionService } from "../ha/ha-connection.service";
 import { HA_COMMAND } from "../ha/ha.constants";
+import { VersionsService } from "../versions/versions.service";
 import { toRun, type HaTrace } from "./trace-mapper";
 import { DEFAULT_STORED_TRACES } from "./traces.constants";
 import type { Run, RunHistory } from "./traces.model";
@@ -25,6 +26,7 @@ export class TracesService {
     private readonly ha: HaConnectionService,
     @Inject(EDITOR_REPOSITORY) private readonly editor: EditorRepository,
     private readonly flows: EditorService,
+    private readonly versions: VersionsService,
   ) {}
 
   /**
@@ -45,6 +47,8 @@ export class TracesService {
         trace: { ...trace, stored_traces: count },
       },
     });
+    // HomeAce changed the config, not someone outside HomeAce: its version says so (never throws)
+    await this.versions.recordSaved({ entityId });
 
     return { storedTraces: count };
   }

@@ -22,7 +22,7 @@ const noVersions = {
 } as unknown as VersionsService;
 
 /** Renames in the demo home, through the real services. */
-function setup() {
+function setup(versions: VersionsService = noVersions) {
   const fake = new FakeHa(createDemoHome());
   const ha = new DemoHaConnectionService(fake);
   const overlay = new MemoryOverlayRepository({
@@ -40,7 +40,7 @@ function setup() {
     new EditorService(editor, noVersions),
     editor,
     overlay,
-    noVersions,
+    versions,
   );
 
   return { service, editor, overlay };
@@ -80,6 +80,19 @@ describe("RenameService", () => {
     const extras = await overlay.read();
     expect(extras.favorites).toEqual(["input_number.patio_brightness"]);
     expect(extras.notes).toEqual({ "input_number.patio_brightness": "Evening only" });
+  });
+
+  it("keeps the rewritten flows as HomeAce versions, not as changes from outside", async () => {
+    const recordSaved = jest.fn(() => Promise.resolve());
+    const { service } = setup({ ...noVersions, recordSaved } as unknown as VersionsService);
+
+    await service.rename({
+      entityId: "input_number.terrace_brightness",
+      newEntityId: "input_number.patio_brightness",
+      withReferences: true,
+    });
+
+    expect(recordSaved).toHaveBeenCalledWith({ entityId: "script.terrace_evening_mood" });
   });
 
   it("keeps the old references when asked to", async () => {

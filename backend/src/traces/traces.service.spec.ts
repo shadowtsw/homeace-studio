@@ -15,13 +15,13 @@ const noVersions = {
 } as unknown as VersionsService;
 
 /** Runs of the demo home, through the real editor repository. */
-function setup() {
+function setup(versions: VersionsService = noVersions) {
   const fake = new FakeHa(createDemoHome(Date.parse("2026-11-21T20:00:00Z")));
   const ha = new DemoHaConnectionService(fake);
 
   const editor = new HaEditorRepository(ha, new DemoHaRestService(fake));
 
-  return new TracesService(ha, editor, new EditorService(editor, noVersions));
+  return new TracesService(ha, editor, new EditorService(editor, noVersions), versions);
 }
 
 describe("TracesService", () => {
@@ -77,7 +77,8 @@ describe("TracesService", () => {
   });
 
   it("lets HA keep more runs by writing trace.stored_traces into the config", async () => {
-    const service = setup();
+    const recordSaved = jest.fn(() => Promise.resolve());
+    const service = setup({ ...noVersions, recordSaved } as unknown as VersionsService);
 
     await expect(
       service.keepRuns({ entityId: "automation.terrace_light_on_motion", count: 20 }),
@@ -85,5 +86,7 @@ describe("TracesService", () => {
       storedTraces: 20,
     });
     expect((await service.forEntity("automation.terrace_light_on_motion")).storedTraces).toBe(20);
+    // HomeAce's own change: a HomeAce version, never one "from outside HomeAce"
+    expect(recordSaved).toHaveBeenCalledWith({ entityId: "automation.terrace_light_on_motion" });
   });
 });

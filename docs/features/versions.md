@@ -11,12 +11,19 @@ every save and deletes for good), so HomeAce Studio keeps the versions itself. T
   backups), not in the overlay. The key is HA's fixed storage id (automation and scene config `id`,
   script object id), found through the entity registry, so renaming the entity ID keeps the history.
   Model: `backend/src/versions/versions.model.ts`; rules: `version-history.ts` (pure functions, tested).
-- **Sources** (`VERSION_SOURCE`): `base` (first seen), `homeace` (saved here, with the HA user),
+- **Sources** (`VERSION_SOURCE`): `base` (first seen), `homeace` (saved here, with the HA user; also
+  HomeAce's own writes outside the editor: flows rewritten by an entity ID rename, "Die letzten 20
+  merken", the battery notification keeping up; each calls `recordSaved` after writing),
   `outside` (HA reported a reload and the stored config differs), `offline` (changed while HomeAce was
   off, found by the compare on start; `since` = the last compare), `restore` (brought back; `fromTrash`
   when the whole entry came back). `ai` is reserved.
 - **Open version:** saves in HomeAce within 10 minutes (`OPEN_VERSION_MS`) join one version; any other
   source closes it. For 15 s after an own save a reload never counts as outside.
+- **Bringing back** first keeps what HA has now (`keepLatest`, as `outside` when it differs from the
+  newest version), so a change no compare has seen yet (within those 15 s, or a reload still settling)
+  is never overwritten without a version.
+- **Compare:** one entry that fails (an unreadable history file, an HA error) is logged and skipped; the
+  others, the trash sweep and `lastSeen` still happen. An unreadable file in the trash only hides itself.
 - **Limits:** 20 versions without a name per entry (`MAX_UNNAMED_VERSIONS`), the oldest drops out; up
   to 10 named ones (`MAX_NAMED_VERSIONS`) that do not count against the 20. Names are plain text: control
   and direction characters are removed, at most 40 characters (`cleanVersionName`).

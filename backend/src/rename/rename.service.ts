@@ -167,6 +167,8 @@ export class RenameService {
         unknown
       >;
       await this.editor.saveConfig({ kind, key, config: next });
+      // HomeAce changed the flow, not someone outside HomeAce: its version says so (never throws)
+      await this.versions.recordSaved({ entityId: reference.entityId });
       updated.push(reference);
     }
 
