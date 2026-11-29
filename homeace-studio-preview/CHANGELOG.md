@@ -3,6 +3,11 @@
 Versions of the Preview channel. Once a version becomes the normal HomeAce Studio, its full notes are in
 the normal changelog.
 
+## 0.15.0-preview.4
+
+- The battery type field closes when you click beside it or leave the battery view; before, it stayed
+  open, also after switching away and back. Its suggestions now look like HomeAce.
+
 ## 0.15.0-preview.3
 
 - Battery notification to several targets: tick each phone, "all phones" (new ones too), Home
