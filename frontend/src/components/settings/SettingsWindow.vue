@@ -115,6 +115,9 @@ import SettingsSectionList from "./SettingsSectionList.vue";
 import SettingsTabBar from "./SettingsTabBar.vue";
 import SettingsToolsTab from "./SettingsToolsTab.vue";
 
+/** A confirmation open inside the window (components/common/DialogFrame). */
+const OPEN_CONFIRMATION = '[role="dialog"][aria-modal="true"]';
+
 /**
  * The window behind the gear, in a fixed size. Wide: tabs on top, one file per tab. Phone (and
  * wherever the tabs do not fit in one row): the list of sections, each a page with "‹". Every
@@ -197,7 +200,12 @@ function openWhatsNew(): void {
 }
 
 onMounted(() => panel.value?.focus());
-onKeyStroke("Escape", () => settingsWindow.close());
+// A confirmation inside the window ("Theme löschen?", "Änderungen verwerfen?") closes on its own
+// Escape; the window and the editor's draft stay. Its DOM is still there when this runs.
+onKeyStroke("Escape", () => {
+  if (panel.value?.querySelector(OPEN_CONFIRMATION)) return;
+  settingsWindow.close();
+});
 </script>
 
 <style scoped>
