@@ -3,6 +3,16 @@
 Versions of the Preview channel. Once a version becomes the normal HomeAce Studio, its full notes are in
 the normal changelog.
 
+## 0.15.0-preview.3
+
+- Battery notification to several targets: tick each phone, "all phones" (new ones too), Home
+  Assistant's own notification or other services. "Change targets" next to the switch changes only who
+  gets the messages; the rest of the automation stays as it is in Home Assistant. A notification set
+  up with an earlier Preview is brought up to date by itself, with its name kept.
+- Scenes can be deleted like automations and scripts; they stay 30 days under "Recently deleted".
+- The battery bar wraps tidily: in one line its controls sit on the right; on a narrow screen they move
+  below the filters, with the notification on the right.
+
 ## 0.15.0-preview.2
 
 - Choosing a folder looks like HomeAce everywhere: the battery notification ("Ablegen in"), "Neu" for
