@@ -98,6 +98,9 @@ export const CATALOG_RU: Catalog = {
   BATTERY_NOTIFY_INVALID: "Эти настройки не сочетаются. Проверьте их ещё раз.",
   BATTERY_NOTIFY_TARGET_UNKNOWN:
     "Home Assistant сейчас не предлагает этот способ отправки сообщений.",
+  BATTERY_NOTIFY_TARGETS_SAVED:
+    "Получатели сохранены. В автоматизации изменилось только то, кому приходят сообщения.",
+  BATTERY_NOTIFY_MISSING: "Уведомления о батарее больше нет. Настройте его заново.",
   TRASH_RESTORED: "{name} снова на месте, заново создано в Home Assistant.",
   TRASH_NOT_FOUND: "Этого больше нет в корзине.",
   FLOW_DELETED: "Удалено в Home Assistant.",

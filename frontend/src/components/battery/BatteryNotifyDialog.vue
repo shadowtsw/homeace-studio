@@ -38,16 +38,15 @@
               </option>
             </select>
 
-            <label :for="ids.target">{{ t("battery.notify.targetLabel") }}</label>
-            <select :id="ids.target" v-model="targetChoice" class="field-input">
-              <option
-                v-for="choice in choices"
-                :key="targetKey(choice.target)"
-                :value="targetKey(choice.target)"
-              >
-                {{ targetLabel(choice) }}
-              </option>
-            </select>
+            <span :id="ids.target" class="notify-targets-label">{{
+              t("battery.notify.targetLabel")
+            }}</span>
+            <div>
+              <NotifyTargetList v-model="targetKeys" :choices="choices" :labelled-by="ids.target" />
+              <p v-if="!targetKeys.length" class="notify-targets-hint">
+                {{ t("battery.notify.targetsHint") }}
+              </p>
+            </div>
 
             <label :for="ids.message">{{ t("battery.notify.messageLabel") }}</label>
             <div>
@@ -187,7 +186,13 @@ import { useI18n } from "vue-i18n";
 
 import FolderPathField from "@/components/common/FolderPathField.vue";
 import { APP_LOCALES, DEFAULT_LOCALE, type AppLocale } from "@/i18n";
-import type { NotifyChoice, NotifyOptions, NotifyRepeat } from "@/services/batteryService";
+import { useNotifyTargets } from "@/composables/battery/useNotifyTargets";
+import type {
+  NotifyChoice,
+  NotifyOptions,
+  NotifyRepeat,
+  NotifyTarget,
+} from "@/services/batteryService";
 import { useBatteryStore } from "@/stores/batteryStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useMessagesStore } from "@/stores/messagesStore";
@@ -200,17 +205,17 @@ import {
   NOTIFY_WARN_PER_DAY,
   againSteps,
   fillMessage,
-  isPhoneService,
   isQuietValid,
   messagesPerDay,
   notifyHits,
-  phoneName,
   targetKey,
   toBackendMessage,
   type NotifyTokenWords,
 } from "@/utils/battery/batteryNotify";
 import { LOW_PERCENT_CHOICES } from "@/utils/battery/batteryView";
 import { normalizeFolderPath } from "@/utils/categories/cleanupSelection";
+
+import NotifyTargetList from "./NotifyTargetList.vue";
 
 /**
  * "Bei schwacher Batterie benachrichtigen" (dummy Stand 10): sets up a normal HA automation once.
@@ -269,7 +274,8 @@ const choices = computed<NotifyChoice[]>(() => battery.notify?.choices ?? []);
 
 const percent = ref(lowPercent);
 const scope = ref<NotifyOptions["scope"]>("all");
-const targetChoice = ref(choices.value[0] ? targetKey(choices.value[0].target) : "");
+// The first phone, or else the first way HA offers
+const targetKeys = ref<string[]>(choices.value[0] ? [targetKey(choices.value[0].target)] : []);
 const message = ref(
   t("battery.notify.defaultMessage", {
     device: braced(words.value.device),
@@ -301,21 +307,16 @@ const isNewFolder = computed(
   () => folderTarget.value !== "" && !props.allCategoryPaths.includes(folderTarget.value),
 );
 
-const selected = computed(() =>
-  choices.value.find((choice) => targetKey(choice.target) === targetChoice.value),
+const { targetsText } = useNotifyTargets();
+const selectedTargets = computed<NotifyTarget[]>(() => {
+  const keys = new Set(targetKeys.value);
+  return choices.value
+    .filter((choice) => keys.has(targetKey(choice.target)))
+    .map((choice) => choice.target);
+});
+const selectedLabel = computed(() =>
+  targetsText({ targets: selectedTargets.value, choices: choices.value }),
 );
-const selectedLabel = computed(() => (selected.value ? targetLabel(selected.value) : ""));
-
-function targetLabel(choice: NotifyChoice): string {
-  const { target } = choice;
-  if (target.kind === "persistent") return t("battery.notify.targets.persistent");
-  if (target.kind === "allPhones") return t("battery.notify.targets.allPhones");
-  if (target.service === "notify.notify") return t("battery.notify.targets.default");
-  if (isPhoneService(target)) {
-    return t("battery.notify.targets.phone", { name: phoneName(choice.label) });
-  }
-  return t("battery.notify.targets.service", { name: choice.label });
-}
 
 const percentText = (value: number): string => t("battery.notify.percentValue", { percent: value });
 const steps = computed(() => againSteps(percent.value));
@@ -361,7 +362,11 @@ const previewText = computed(() => {
 });
 
 const canCreate = computed(
-  () => !isBusy.value && Boolean(name.value.trim()) && Boolean(selected.value) && isQuietOk.value,
+  () =>
+    !isBusy.value &&
+    Boolean(name.value.trim()) &&
+    selectedTargets.value.length > 0 &&
+    isQuietOk.value,
 );
 
 function language(): AppLocale {
@@ -371,9 +376,9 @@ function language(): AppLocale {
 }
 
 async function create(): Promise<void> {
-  const target = selected.value?.target;
+  const targets = selectedTargets.value;
   const trimmed = name.value.trim();
-  if (!canCreate.value || !target) return;
+  if (!canCreate.value || !targets.length) return;
 
   isBusy.value = true;
   try {
@@ -383,7 +388,7 @@ async function create(): Promise<void> {
       options: {
         percent: percent.value,
         scope: scope.value,
-        target,
+        targets,
         message: toBackendMessage(message.value, words.value),
         silent: silent.value,
         repeat: repeat.value,
@@ -557,6 +562,21 @@ onMounted(() => first.value?.focus());
   height: 1px;
   margin: 2px 0;
   background: var(--line);
+}
+
+/* the label of the target list sits in the first column like the other labels */
+.notify-form > span.notify-targets-label {
+  grid-column: 1;
+  align-self: start;
+  padding-top: 8px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.notify-targets-hint {
+  margin: 4px 0 0;
+  color: var(--err);
+  font-size: 12px;
 }
 
 .notify-folder-new {

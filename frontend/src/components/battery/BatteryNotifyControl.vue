@@ -10,24 +10,37 @@
     <span class="mdi mdi-bell-plus-outline" />{{ t("battery.notify.button") }}
   </button>
 
-  <!-- Two buttons in one frame: the switch turns the automation on/off, the text opens it -->
-  <span v-else class="battery-notify__group" :class="{ 'is-on': isOn }">
-    <SwitchToggle
-      :model-value="isOn"
-      :label="isOn ? t('battery.notify.turnOff') : t('battery.notify.turnOn')"
-      :disabled="isToggling"
-      @update:model-value="toggle"
-    />
+  <!-- The notification and "Ziele ändern" stay together when the bar wraps -->
+  <span v-else class="battery-notify__pair">
+    <!-- Two buttons in one frame: the switch turns the automation on/off, the text opens it -->
+    <span class="battery-notify__group" :class="{ 'is-on': isOn }">
+      <SwitchToggle
+        :model-value="isOn"
+        :label="isOn ? t('battery.notify.turnOff') : t('battery.notify.turnOn')"
+        :disabled="isToggling"
+        @update:model-value="toggle"
+      />
+      <button
+        class="battery-notify__link"
+        type="button"
+        :title="t('battery.notify.openTitle', { name: automationName })"
+        @click="emit('open', automation.entityId)"
+      >
+        <span class="mdi" :class="isOn ? 'mdi-bell-ring-outline' : 'mdi-bell-off-outline'" />
+        {{ isOn ? t("battery.notify.on") : t("battery.notify.off") }}
+      </button>
+    </span>
     <button
-      class="battery-notify__link"
+      class="battery-notify__btn"
       type="button"
-      :title="t('battery.notify.openTitle', { name: automationName })"
-      @click="emit('open', automation.entityId)"
+      :title="t('battery.notify.changeTargetsTitle')"
+      @click="isTargetsOpen = true"
     >
-      <span class="mdi" :class="isOn ? 'mdi-bell-ring-outline' : 'mdi-bell-off-outline'" />
-      {{ isOn ? t("battery.notify.on") : t("battery.notify.off") }}
+      <span class="mdi mdi-account-multiple-outline" />{{ t("battery.notify.changeTargets") }}
     </button>
   </span>
+
+  <BatteryTargetsDialog v-if="isTargetsOpen" @close="isTargetsOpen = false" />
 
   <BatteryNotifyDialog
     v-if="isOpen"
@@ -50,6 +63,7 @@ import { useToastStore } from "@/stores/toastStore";
 import { isOn as isEntryOn } from "@/utils/entries/entryActions";
 
 import BatteryNotifyDialog from "./BatteryNotifyDialog.vue";
+import BatteryTargetsDialog from "./BatteryTargetsDialog.vue";
 
 /**
  * "Benachrichtigen" in the battery bar; once the automation exists, a switch and a link to it.
@@ -69,6 +83,7 @@ const toasts = useToastStore();
 const messages = useMessagesStore();
 
 const isOpen = ref(false);
+const isTargetsOpen = ref(false);
 const isToggling = ref(false);
 
 const automation = computed(() => battery.notify?.automation ?? null);
@@ -138,6 +153,15 @@ onMounted(() => void refresh());
 </script>
 
 <style scoped>
+.battery-notify__pair {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+
 .battery-notify__btn,
 .battery-notify__group {
   display: inline-flex;

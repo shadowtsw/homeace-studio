@@ -1,6 +1,6 @@
 <template>
   <!-- Part of the fixed head (variant A, owner 27.11.): stays while the list scrolls -->
-  <div class="battery-bar">
+  <div ref="bar" class="battery-bar">
     <SegmentedControl
       v-model="battery.quick"
       class="battery-bar__seg"
@@ -8,39 +8,42 @@
       :label="t('battery.show')"
     />
     <span class="battery-bar__spacer" />
-    <select
-      v-model="battery.kind"
-      class="field-input battery-bar__select"
-      :aria-label="t('battery.kindLabel')"
-    >
-      <option v-for="option in BATTERY_KIND_FILTER" :key="option" :value="option">
-        {{ t(`battery.kinds.${option}`) }}
-      </option>
-    </select>
-    <select
-      v-model="battery.grouping"
-      class="field-input battery-bar__select"
-      :aria-label="t('battery.groupingLabel')"
-    >
-      <option v-for="option in BATTERY_GROUPING" :key="option" :value="option">
-        {{ t(`battery.groupings.${option}`) }}
-      </option>
-    </select>
-    <button
-      class="battery-bar__btn"
-      :class="{ 'is-on': battery.isRulesOpen }"
-      type="button"
-      :aria-expanded="battery.isRulesOpen"
-      @click="battery.isRulesOpen = !battery.isRulesOpen"
-    >
-      <span class="mdi mdi-tune-variant" />{{ t("battery.rules") }}
-    </button>
-    <slot name="notify" />
+    <div ref="group" class="battery-bar__group" :class="{ 'is-wrapped': isWrapped }">
+      <select
+        v-model="battery.kind"
+        class="field-input battery-bar__select"
+        :aria-label="t('battery.kindLabel')"
+      >
+        <option v-for="option in BATTERY_KIND_FILTER" :key="option" :value="option">
+          {{ t(`battery.kinds.${option}`) }}
+        </option>
+      </select>
+      <select
+        v-model="battery.grouping"
+        class="field-input battery-bar__select"
+        :aria-label="t('battery.groupingLabel')"
+      >
+        <option v-for="option in BATTERY_GROUPING" :key="option" :value="option">
+          {{ t(`battery.groupings.${option}`) }}
+        </option>
+      </select>
+      <button
+        class="battery-bar__btn"
+        :class="{ 'is-on': battery.isRulesOpen }"
+        type="button"
+        :aria-expanded="battery.isRulesOpen"
+        @click="battery.isRulesOpen = !battery.isRulesOpen"
+      >
+        <span class="mdi mdi-tune-variant" />{{ t("battery.rules") }}
+      </button>
+      <span class="battery-bar__notify"><slot name="notify" /></span>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { useResizeObserver } from "@vueuse/core";
+import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import SegmentedControl from "@/components/common/SegmentedControl.vue";
@@ -56,6 +59,30 @@ import {
 /** Filters with numbers, devices, grouping, rules and the notification of the battery view. */
 const { t } = useI18n();
 const battery = useBatteryStore();
+
+/**
+ * Owner 29.11.: in one line the whole group sits on the right; once it wraps under the filters, its
+ * fields start on the left and only the notification goes to the right. CSS cannot tell whether a
+ * line wrapped, so it is measured (without the class, then set).
+ */
+const bar = useTemplateRef("bar");
+const group = useTemplateRef("group");
+const isWrapped = ref(false);
+
+async function measureWrap(): Promise<void> {
+  const element = group.value;
+  const seg = bar.value?.firstElementChild;
+  if (!element || !seg) return;
+  isWrapped.value = false;
+  await nextTick();
+  isWrapped.value = element.getBoundingClientRect().top > seg.getBoundingClientRect().top + 2;
+}
+
+useResizeObserver(bar, () => void measureWrap());
+watch(
+  () => [battery.notify?.automation, battery.overview?.counts],
+  () => void measureWrap(),
+);
 
 // The numbers of "unter X %" and "still" warn in colour, but only when there is something (owner
 // 28.11.: "still 0" in red looked like a problem)
@@ -104,7 +131,40 @@ function countOf(option: BatteryQuick): number {
 }
 
 .battery-bar__spacer {
-  flex: 1;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.battery-bar__group {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+
+.battery-bar__group.is-wrapped {
+  flex: 1 1 100%;
+  justify-content: flex-start;
+}
+
+.battery-bar__notify {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.battery-bar__group.is-wrapped .battery-bar__notify {
+  margin-left: auto;
+}
+
+.battery-bar :deep(.segmented__item),
+.battery-bar__btn {
+  white-space: nowrap;
 }
 
 .battery-bar__select {

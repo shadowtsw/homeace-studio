@@ -8,6 +8,7 @@ import { BatteryService } from "./battery.service";
 import type { BatteryOverview, BatterySettings } from "./battery.model";
 import {
   BatteryNotifyDto,
+  BatteryNotifyTargetsDto,
   BatterySettingsDto,
   BatteryTypeDto,
   BatteryWatchDto,
@@ -50,6 +51,14 @@ export class BatteryController {
       categoryPath: dto.categoryPath ?? null,
       options: dto.options,
     });
+  }
+
+  /** "Ziele ändern": who gets the messages; only the target list in the automation changes. */
+  @Put("notify/targets")
+  @ResponseMessage(MESSAGE_ID.batteryNotifyTargetsSaved)
+  async saveNotifyTargets(@Body() dto: BatteryNotifyTargetsDto): Promise<NotifyStatus> {
+    await this.notify.setTargets(dto.targets);
+    return this.notify.status();
   }
 
   @Put("devices/:deviceId/type")

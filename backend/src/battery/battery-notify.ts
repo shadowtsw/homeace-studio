@@ -159,12 +159,42 @@ const NEWLY_SILENT =
   "{% endfor %}{{ ns.out }}";
 
 /**
- * Marks the layout of the automation. HomeAce only brings devices into an automation of this
- * layout; layout 2 (0.15.0-test6) is rebuilt once, older ones stay as they are.
+ * Marks the layout of the automation. HomeAce only brings devices and targets into an automation of
+ * this layout; layouts 2 and 3 are rebuilt once from their options (name and id kept), older ones
+ * stay as they are.
  */
-export const NOTIFY_FORMAT = 3;
-/** The layout before the run by hand reported anything (0.15.0-test6): rebuilt from its options. */
-const REBUILT_FORMAT = 2;
+export const NOTIFY_FORMAT = 4;
+/**
+ * Rebuilt from their options: 2 (0.15.0-test6, a run by hand reported nothing), 3 (up to
+ * 0.15.0-preview.2, one target written into the actions).
+ */
+const REBUILT_FORMATS: readonly unknown[] = [2, 3];
+
+/** The value in `battery_targets` that stands for HA's own notification. */
+const PERSISTENT_TARGET = "persistent";
+/** A notify service the automation may call; anything else in `battery_targets` is skipped. */
+const SERVICE_TEST = "repeat.item is string and repeat.item is match('^notify\\.[a-z0-9_]+$')";
+
+/**
+ * The targets as the automation reads them (`battery_targets`): "persistent" or a notify service.
+ * "All phones" becomes the phones HA has right now; HomeAce adds new phones when they appear.
+ */
+export function targetList({
+  targets,
+  phones,
+}: {
+  targets: NotifyTarget[];
+  phones: string[];
+}): string[] {
+  const list = targets.flatMap((target) =>
+    target.kind === "persistent"
+      ? [PERSISTENT_TARGET]
+      : target.kind === "allPhones"
+        ? phones
+        : [target.service],
+  );
+  return [...new Set(list)];
+}
 
 /** Weak, low or (when wanted) silent devices right now: for "einmal am Tag" and "bei jeder Prüfung". */
 const DUE_DEVICES =
@@ -196,30 +226,42 @@ const LEVEL =
   "{% elif (states(battery_entity) | float(101)) < battery_percent %}{{ states(battery_entity) | int(0) }}{{ percent_suffix }}" +
   "{% else %}{{ silent_word }}{% endif %}";
 
-function notifySteps({
-  target,
-  phones,
-  message,
-}: {
-  target: NotifyTarget;
-  phones: string[];
-  message: string;
-}): Record<string, unknown>[] {
+/**
+ * One message per target in `battery_targets`: HA's own notification, or the notify service named
+ * there. The service name is checked inside the automation too, so even a changed variable can only
+ * ever call a notify service.
+ */
+function notifySteps(message: string): Record<string, unknown>[] {
   const data = { title: "{{ battery_title }}", message };
-  if (target.kind === "persistent") {
-    return [
-      {
-        action: "persistent_notification.create",
-        data: {
-          ...data,
-          notification_id: "homeace_battery_{{ battery_entity | replace('.', '_') }}",
-        },
+  return [
+    {
+      repeat: {
+        for_each: "{{ battery_targets }}",
+        sequence: [
+          {
+            choose: [
+              {
+                conditions: `{{ repeat.item == '${PERSISTENT_TARGET}' }}`,
+                sequence: [
+                  {
+                    action: "persistent_notification.create",
+                    data: {
+                      ...data,
+                      notification_id: "homeace_battery_{{ battery_entity | replace('.', '_') }}",
+                    },
+                  },
+                ],
+              },
+              {
+                conditions: `{{ ${SERVICE_TEST} }}`,
+                sequence: [{ action: "{{ repeat.item }}", data }],
+              },
+            ],
+          },
+        ],
       },
-    ];
-  }
-  const services = target.kind === "allPhones" ? phones : [target.service];
-  const steps = services.map((service) => ({ action: service, data }));
-  return steps.length > 1 ? [{ parallel: steps }] : steps;
+    },
+  ];
 }
 
 export type BuildNotifyOptions = {
@@ -320,7 +362,7 @@ export function buildNotifyAutomation({
         battery_level: LEVEL,
       },
     },
-    ...notifySteps({ target: options.target, phones, message }),
+    ...notifySteps(message),
   ];
 
   const reportEach = (forEach: string): Record<string, unknown> => ({
@@ -362,6 +404,7 @@ export function buildNotifyAutomation({
     variables: {
       homeace_format: NOTIFY_FORMAT,
       battery_devices: deviceVariables(devices, options),
+      battery_targets: targetList({ targets: options.targets, phones }),
       battery_percent: options.percent,
       battery_threshold: `${options.percent}${words.percent}`,
       battery_title: words.title,
@@ -378,9 +421,9 @@ export function buildNotifyAutomation({
 }
 
 /**
- * Brings the current devices into an existing automation: only HomeAce's own triggers and the device
- * list change; everything else the user changed in HA stays. Null when nothing has to change, or
- * when the automation has an older layout (its actions would not fit the new triggers).
+ * Brings the current devices and targets into an existing automation: only HomeAce's own triggers,
+ * the device list and the target list change; everything else the user changed in HA stays. Null
+ * when nothing has to change, or when the automation has an unknown layout.
  */
 export function refreshNotifyAutomation({
   config,
@@ -391,15 +434,16 @@ export function refreshNotifyAutomation({
   config: Record<string, unknown>;
   options: NotifyOptions;
   devices: BatteryDevice[];
-  /** For "alle Handys" when an older layout is rebuilt. */
+  /** For "alle Handys": the phones HA has right now. */
   phones: string[];
 }): Record<string, unknown> | null {
   const variables =
     typeof config.variables === "object" && config.variables !== null
       ? (config.variables as Record<string, unknown>)
       : {};
-  // Layout 2 (test6) cannot run by hand: rebuilt once from its options, its name and id kept
-  if (variables.homeace_format === REBUILT_FORMAT) {
+  // Layouts 2 and 3 do not fit (no run by hand / one target in the actions): rebuilt once from the
+  // options, name and id kept
+  if (REBUILT_FORMATS.includes(variables.homeace_format)) {
     const name = typeof config.alias === "string" ? config.alias : "";
     const rebuilt = buildNotifyAutomation({ name, options, devices, phones });
     return config.id === undefined ? rebuilt : { ...rebuilt, id: config.id };
@@ -412,10 +456,15 @@ export function refreshNotifyAutomation({
   const own = current.filter((trigger) => NOTIFY_TRIGGER_IDS.has(String(trigger.id)));
   const others = current.filter((trigger) => !NOTIFY_TRIGGER_IDS.has(String(trigger.id)));
   const triggers = [...notifyTriggers({ options, devices }), ...others];
-  const nextVariables = { ...variables, battery_devices: deviceVariables(devices, options) };
+  const nextVariables = {
+    ...variables,
+    battery_devices: deviceVariables(devices, options),
+    battery_targets: targetList({ targets: options.targets, phones }),
+  };
 
   const isSame =
     JSON.stringify(own) === JSON.stringify(notifyTriggers({ options, devices })) &&
-    JSON.stringify(variables.battery_devices) === JSON.stringify(nextVariables.battery_devices);
+    JSON.stringify(variables.battery_devices) === JSON.stringify(nextVariables.battery_devices) &&
+    JSON.stringify(variables.battery_targets) === JSON.stringify(nextVariables.battery_targets);
   return isSame ? null : { ...config, triggers, variables: nextVariables };
 }

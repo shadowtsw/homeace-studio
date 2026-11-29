@@ -8,10 +8,12 @@ import {
   saveBatterySettings,
   saveBatteryType,
   saveBatteryWatch,
+  saveNotifyTargets as saveNotifyTargetsRequest,
   type BatteryOverview,
   type BatterySettingsInput,
   type CreateNotifyInput,
   type NotifyStatus,
+  type NotifyTarget,
   type SaveBatteryTypeOptions,
   type SaveBatteryWatchOptions,
 } from "@/services/batteryService";
@@ -115,6 +117,11 @@ export const useBatteryStore = defineStore("battery", () => {
     return entityId;
   }
 
+  /** "Ziele ändern"; errors go to the caller. */
+  async function saveNotifyTargets(targets: NotifyTarget[]): Promise<void> {
+    notify.value = await saveNotifyTargetsRequest(targets);
+  }
+
   function toggleUses(deviceId: string): void {
     const next = new Set(openUses.value);
     if (next.has(deviceId)) next.delete(deviceId);
@@ -140,6 +147,7 @@ export const useBatteryStore = defineStore("battery", () => {
     load,
     loadNotify,
     createNotify,
+    saveNotifyTargets,
     saveSettings,
     saveType,
     saveWatch,

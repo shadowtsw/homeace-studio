@@ -43,7 +43,7 @@ function device(id: string, extra: Partial<BatteryDevice> = {}): BatteryDevice {
 const OPTIONS: NotifyOptions = {
   percent: 30,
   scope: "all",
-  target: { kind: "service", service: "notify.mobile_app_pixel_8" },
+  targets: [{ kind: "service", service: "notify.mobile_app_pixel_8" }],
   message: "Batterie von {device} ({area}) nur noch {level}",
   silent: true,
   repeat: "once",
@@ -138,7 +138,8 @@ describe("buildNotifyAutomation", () => {
     expect(due).toContain("age < d.silent_hours * 3600 + 3600");
     expect(due).toContain("{{ [trigger.entity_id] }}");
     expect(actions.at(-1)).toMatchObject({ repeat: { for_each: "{{ battery_due }}" } });
-    expect(variables.homeace_format).toBe(3);
+    expect(variables.homeace_format).toBe(4);
+    expect(variables.battery_targets).toEqual(["notify.mobile_app_pixel_8"]);
     // Run by hand (no trigger): every device due right now, like the daily check
     expect(due).toContain("{% elif trigger.entity_id is defined %}");
     expect(due).toContain("silent_wanted and silent");
@@ -189,15 +190,37 @@ describe("buildNotifyAutomation", () => {
     });
   });
 
-  it("sends to every phone at once for 'alle Handys', and to HA's own notification", () => {
-    const lastStep = (options: Partial<NotifyOptions>): unknown =>
-      (build(options).actions.at(-1)?.repeat as { sequence: unknown[] }).sequence.at(-1);
-    expect(lastStep({ target: { kind: "allPhones" } })).toMatchObject({
-      parallel: [{ action: "notify.mobile_app_pixel_8" }, { action: "notify.mobile_app_iphone" }],
+  it("sends one message per target: every phone for 'alle Handys', HA's own notification", () => {
+    const targets = (list: NotifyOptions["targets"]): unknown =>
+      build({ targets: list }).variables.battery_targets;
+    expect(targets([{ kind: "allPhones" }])).toEqual([
+      "notify.mobile_app_pixel_8",
+      "notify.mobile_app_iphone",
+    ]);
+    expect(
+      targets([{ kind: "persistent" }, { kind: "service", service: "notify.mobile_app_iphone" }]),
+    ).toEqual(["persistent", "notify.mobile_app_iphone"]);
+    // a phone also covered by "alle Handys" gets one message
+    expect(
+      targets([{ kind: "service", service: "notify.mobile_app_iphone" }, { kind: "allPhones" }]),
+    ).toEqual(["notify.mobile_app_iphone", "notify.mobile_app_pixel_8"]);
+  });
+
+  it("calls only HA's notification or a notify service, also when the variable was changed", () => {
+    const perDevice = (build().actions.at(-1)?.repeat as { sequence: Record<string, unknown>[] })
+      .sequence;
+    const send = perDevice.at(-1) as { repeat: { for_each: string; sequence: unknown[] } };
+    expect(send.repeat.for_each).toBe("{{ battery_targets }}");
+    const choose = (send.repeat.sequence[0] as { choose: Record<string, unknown>[] }).choose;
+    expect(choose[0]).toMatchObject({
+      conditions: "{{ repeat.item == 'persistent' }}",
+      sequence: [{ action: "persistent_notification.create" }],
     });
-    expect(lastStep({ target: { kind: "persistent" } })).toMatchObject({
-      action: "persistent_notification.create",
+    expect(choose[1]).toMatchObject({
+      conditions: "{{ repeat.item is string and repeat.item is match('^notify\\.[a-z0-9_]+$') }}",
+      sequence: [{ action: "{{ repeat.item }}" }],
     });
+    expect(choose).toHaveLength(2);
   });
 
   it("keeps names without braces in its variables", () => {
@@ -262,7 +285,32 @@ describe("refreshNotifyAutomation", () => {
     ).toBeNull();
   });
 
-  it("leaves an automation of an older layout as it is", () => {
+  it("brings new phones into 'alle Handys' and keeps the rest", () => {
+    const options = {
+      ...OPTIONS,
+      silent: false,
+      again: false,
+      targets: [{ kind: "allPhones" as const }],
+    };
+    const config = buildNotifyAutomation({
+      name: "x",
+      options,
+      devices: [device("a")],
+      phones: ["notify.mobile_app_pixel_8"],
+    });
+    const next = refreshNotifyAutomation({
+      config,
+      options,
+      devices: [device("a")],
+      phones: ["notify.mobile_app_pixel_8", "notify.mobile_app_ipad"],
+    });
+    expect(next?.variables).toMatchObject({
+      battery_targets: ["notify.mobile_app_pixel_8", "notify.mobile_app_ipad"],
+    });
+    expect(next?.actions).toEqual(config.actions);
+  });
+
+  it("leaves an automation of an unknown layout as it is", () => {
     const config = build({ silent: false, again: false }, [device("a")]) as unknown as Record<
       string,
       unknown
@@ -279,14 +327,14 @@ describe("refreshNotifyAutomation", () => {
   });
 });
 
-describe("an automation of layout 2 (0.15.0-test6)", () => {
+describe.each([2, 3])("an automation of layout %i", (format) => {
   it("is rebuilt once from its options, keeping its name and id", () => {
     const built = build({}, [device("a")]) as unknown as Record<string, unknown>;
     const old = {
       ...built,
       id: "1700000",
       alias: "Meine Batterien",
-      variables: { ...(built.variables as object), homeace_format: 2 },
+      variables: { ...(built.variables as object), homeace_format: format },
       actions: [{ variables: { battery_due: "{{ [trigger.entity_id] }}" } }],
     };
     const next = refreshNotifyAutomation({
@@ -298,7 +346,7 @@ describe("an automation of layout 2 (0.15.0-test6)", () => {
     expect(next).toMatchObject({
       id: "1700000",
       alias: "Meine Batterien",
-      variables: { homeace_format: 3 },
+      variables: { homeace_format: 4, battery_targets: ["notify.mobile_app_pixel_8"] },
     });
     expect(JSON.stringify(next?.actions)).toContain("trigger.entity_id is defined");
   });
@@ -309,13 +357,43 @@ describe("normalizeNotifyOptions", () => {
     expect(normalizeNotifyOptions(OPTIONS)).toEqual(OPTIONS);
     expect(normalizeNotifyOptions({ ...OPTIONS, percent: 95 })).toBeNull();
     expect(
-      normalizeNotifyOptions({ ...OPTIONS, target: { kind: "service", service: "lock.unlock" } }),
+      normalizeNotifyOptions({
+        ...OPTIONS,
+        targets: [{ kind: "service", service: "lock.unlock" }],
+      }),
     ).toBeNull();
+    expect(normalizeNotifyOptions({ ...OPTIONS, targets: [] })).toBeNull();
     expect(
       normalizeNotifyOptions({ ...OPTIONS, quiet: { from: "25:00", to: "07:00" } }),
     ).toBeNull();
     expect(normalizeNotifyOptions({ ...OPTIONS, repeat: "hourly" })).toBeNull();
     expect(normalizeNotifyOptions({ ...OPTIONS, language: "it" })).toBeNull();
+  });
+
+  it("cleans the target list: known ones, each once, at most ten, 'alle Handys' covers the phones", () => {
+    const rest: Record<string, unknown> = { ...OPTIONS };
+    delete rest.targets;
+    // stored before 0.15.0-preview.3: one target
+    expect(normalizeNotifyOptions({ ...rest, target: { kind: "persistent" } })?.targets).toEqual([
+      { kind: "persistent" },
+    ]);
+    const pixel = { kind: "service", service: "notify.mobile_app_pixel_8" };
+    expect(
+      normalizeNotifyOptions({
+        ...OPTIONS,
+        targets: [
+          pixel,
+          pixel,
+          { kind: "allPhones" },
+          { kind: "service", service: "notify.telegram" },
+        ],
+      })?.targets,
+    ).toEqual([{ kind: "allPhones" }, { kind: "service", service: "notify.telegram" }]);
+    const many = Array.from({ length: 15 }, (_, index) => ({
+      kind: "service",
+      service: `notify.service_${index}`,
+    }));
+    expect(normalizeNotifyOptions({ ...OPTIONS, targets: many })?.targets).toHaveLength(10);
   });
 
   it("reads a stored record only when key and entity ID look right", () => {

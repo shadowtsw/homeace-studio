@@ -5,6 +5,8 @@ import {
   NOTIFY_EVERY_HOURS,
   NOTIFY_LANGUAGES,
   NOTIFY_REPEAT,
+  MAX_NOTIFY_TARGETS,
+  PHONE_SERVICE_PREFIX,
   type NotifyLanguage,
   type NotifyOptions,
   type NotifyRecord,
@@ -26,6 +28,37 @@ function targetOf(raw: unknown): NotifyTarget | null {
 }
 
 /**
+ * The targets as a clean list: known kinds only, each once, at most MAX_NOTIFY_TARGETS; with "all
+ * phones" the single phones go (it covers them). Reads the list (`targets`) and the single target
+ * stored before 0.15.0-preview.3 (`target`). Empty when nothing usable is left.
+ */
+export function targetsOf(raw: Record<string, unknown>): NotifyTarget[] {
+  const given = Array.isArray(raw.targets)
+    ? raw.targets
+    : raw.target === undefined
+      ? []
+      : [raw.target];
+  const seen = new Set<string>();
+  const targets: NotifyTarget[] = [];
+  for (const item of given.slice(0, MAX_NOTIFY_TARGETS * 2)) {
+    const target = targetOf(item);
+    const key = JSON.stringify(target);
+    if (!target || seen.has(key)) continue;
+    seen.add(key);
+    targets.push(target);
+  }
+  const hasAllPhones = targets.some((target) => target.kind === "allPhones");
+  return targets
+    .filter(
+      (target) =>
+        !hasAllPhones ||
+        target.kind !== "service" ||
+        !target.service.startsWith(PHONE_SERVICE_PREFIX),
+    )
+    .slice(0, MAX_NOTIFY_TARGETS);
+}
+
+/**
  * The notification settings as they may be used, or null when anything is off. Runs on the request
  * (after the DTO) and on every read of the overlay; the target is checked against HA's services
  * separately when the automation is made.
@@ -33,7 +66,7 @@ function targetOf(raw: unknown): NotifyTarget | null {
 export function normalizeNotifyOptions(raw: unknown): NotifyOptions | null {
   if (!isRecord(raw)) return null;
 
-  const target = targetOf(raw.target);
+  const targets = targetsOf(raw);
   const { percent, everyHours, quiet } = raw;
   const isPercent =
     typeof percent === "number" &&
@@ -52,7 +85,8 @@ export function normalizeNotifyOptions(raw: unknown): NotifyOptions | null {
       isValidTime(quiet.to) &&
       quiet.from !== quiet.to);
 
-  if (!target || !isPercent || !isRepeat || !isLanguage || !isHours || !isQuiet) return null;
+  if (!targets.length || !isPercent || !isRepeat || !isLanguage || !isHours || !isQuiet)
+    return null;
   if (raw.scope !== "all" && raw.scope !== "used") return null;
   if (
     typeof raw.message !== "string" ||
@@ -65,7 +99,7 @@ export function normalizeNotifyOptions(raw: unknown): NotifyOptions | null {
   return {
     percent,
     scope: raw.scope,
-    target,
+    targets,
     message: raw.message.slice(0, MAX_MESSAGE_LENGTH),
     silent: raw.silent,
     repeat: raw.repeat as NotifyOptions["repeat"],

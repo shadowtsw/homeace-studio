@@ -14,19 +14,25 @@ export const NOTIFY_AGAIN_STEPS = [10, 5] as const;
 
 /**
  * Where messages go. Only services HA offers right now are accepted (allow-list), checked when the
- * automation is created; never a service the request names freely.
+ * automation is created and when its targets change; never a service the request names freely.
  */
 export type NotifyTarget =
   { kind: "service"; service: string } | { kind: "allPhones" } | { kind: "persistent" };
 
 export type NotifyQuiet = { from: string; to: string };
 
+/** Targets one notification may have. */
+export const MAX_NOTIFY_TARGETS = 10;
+/** The services of phones with HA's companion app. */
+export const PHONE_SERVICE_PREFIX = "notify.mobile_app_";
+
 /** What the dialog sets; kept in the overlay to bring new devices into the automation later. */
 export type NotifyOptions = {
   percent: number;
   /** "all": every device with a battery, also new ones; "used": only those used by a flow. */
   scope: "all" | "used";
-  target: NotifyTarget;
+  /** One or more (0.15.0-preview.3); "all phones" covers each single phone, so those are left out. */
+  targets: NotifyTarget[];
   /** With the placeholders {device} {area} {level} {threshold}; anything else in braces is removed. */
   message: string;
   /** Also report devices that stopped reporting. */

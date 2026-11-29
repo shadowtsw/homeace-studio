@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Inject,
+  NotFoundException,
   Injectable,
   Logger,
   type OnModuleDestroy,
@@ -23,7 +24,7 @@ import { OVERLAY_REPOSITORY } from "../overlay/overlay.constants";
 import type { OverlayRepository } from "../overlay/repositories/overlay.repository";
 import { HomeSnapshotService } from "../snapshot/home-snapshot.service";
 import { buildNotifyAutomation, phoneNamesBySlug, refreshNotifyAutomation } from "./battery-notify";
-import { normalizeNotifyOptions, normalizeNotifyRecord } from "./battery-notify-options";
+import { normalizeNotifyOptions, normalizeNotifyRecord, targetsOf } from "./battery-notify-options";
 import type {
   NotifyChoice,
   NotifyLanguage,
@@ -160,7 +161,7 @@ export class BatteryNotifyService implements OnModuleInit, OnModuleDestroy {
       throw new BadRequestException(apiError({ message: MESSAGE_ID.batteryNotifyInvalid }));
 
     const { choices, phones } = await this.choices();
-    if (!isOffered(options.target, choices)) {
+    if (!options.targets.every((target) => isOffered(target, choices))) {
       throw new BadRequestException(apiError({ message: MESSAGE_ID.batteryNotifyTargetUnknown }));
     }
 
@@ -184,6 +185,33 @@ export class BatteryNotifyService implements OnModuleInit, OnModuleDestroy {
       }));
     }
     return { entityId };
+  }
+
+  /**
+   * "Ziele ändern": new targets for the existing automation. Only the target list in it changes (the
+   * rest stays as the user left it in HA); older layouts are rebuilt once.
+   *
+   * @throws BadRequestException `BATTERY_NOTIFY_INVALID` for an empty or broken list,
+   *   `BATTERY_NOTIFY_TARGET_UNKNOWN` for a service HA does not offer right now,
+   *   `BATTERY_NOTIFY_MISSING` when there is no notification to change.
+   */
+  async setTargets(rawTargets: unknown): Promise<void> {
+    const targets = targetsOf({ targets: rawTargets });
+    if (!targets.length) {
+      throw new BadRequestException(apiError({ message: MESSAGE_ID.batteryNotifyInvalid }));
+    }
+    const { choices } = await this.choices();
+    if (!targets.every((target) => isOffered(target, choices))) {
+      throw new BadRequestException(apiError({ message: MESSAGE_ID.batteryNotifyTargetUnknown }));
+    }
+    const record = normalizeNotifyRecord((await this.overlay.read()).batteryNotify);
+    if (!record) {
+      throw new NotFoundException(apiError({ message: MESSAGE_ID.batteryNotifyMissing }));
+    }
+
+    const next: NotifyRecord = { ...record, options: { ...record.options, targets } };
+    await this.overlay.update((overlay) => ({ ...overlay, batteryNotify: next }));
+    await this.refresh();
   }
 
   /**

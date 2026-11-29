@@ -1,6 +1,7 @@
 import { Type } from "class-transformer";
 import {
   ArrayMaxSize,
+  ArrayMinSize,
   IsArray,
   IsBoolean,
   IsNotEmpty,
@@ -25,6 +26,7 @@ import {
 import { CATEGORY_PATH_MAX_LENGTH } from "../../categories/categories.constants";
 import { FLOW_NAME_MAX_LENGTH } from "../../editor/editor.constants";
 import { BATTERY_RULE_FIELD, type BatteryRuleField } from "../battery.model";
+import { MAX_NOTIFY_TARGETS } from "../battery-notify.model";
 
 /** Longer input is refused; the service keeps a cleaned, shorter text. */
 const MAX_TYPE_INPUT_LENGTH = 200;
@@ -80,6 +82,15 @@ export class BatteryNotifyDto {
 
   @IsObject()
   options!: Record<string, unknown>;
+}
+
+/** "Ziele ändern": the list is checked by targetsOf and against HA's services. */
+export class BatteryNotifyTargetsDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(MAX_NOTIFY_TARGETS)
+  @IsObject({ each: true })
+  targets!: Record<string, unknown>[];
 }
 
 export class BatteryTypeDto {

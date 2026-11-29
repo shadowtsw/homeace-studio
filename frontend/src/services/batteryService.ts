@@ -132,7 +132,8 @@ export type NotifyRepeat = "once" | "daily" | "every";
 export type NotifyOptions = {
   percent: number;
   scope: "all" | "used";
-  target: NotifyTarget;
+  /** One or more; "Alle Handys" covers the single phones. */
+  targets: NotifyTarget[];
   /** With the placeholders {device} {area} {level} {threshold}. */
   message: string;
   silent: boolean;
@@ -166,6 +167,15 @@ export type CreateNotifyInput = {
 
 export function fetchNotifyStatus(): Promise<NotifyStatus> {
   return apiFetch<NotifyStatus>({ path: "/battery/notify" });
+}
+
+/** "Ziele ändern": only the target list in the automation changes. */
+export function saveNotifyTargets(targets: NotifyTarget[]): Promise<NotifyStatus> {
+  return apiSend<NotifyStatus>({
+    method: "PUT",
+    path: "/battery/notify/targets",
+    body: { targets },
+  });
 }
 
 /** Makes the HA automation once; later HomeAce only brings new devices into it. */

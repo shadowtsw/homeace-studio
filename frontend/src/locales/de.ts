@@ -431,6 +431,7 @@ export default {
       helper: "Helfer löschen?",
       automation: "Automation löschen?",
       script: "Skript löschen?",
+      scene: "Szene löschen?",
     },
     text: {
       helper:
@@ -439,6 +440,8 @@ export default {
         "„{name}“ wird aus Home Assistant gelöscht. 30 Tage lang kannst du sie unter Durchsicht → Kürzlich gelöscht wiederherstellen, samt ihren Versionen.",
       script:
         "„{name}“ wird aus Home Assistant gelöscht. Automationen, die es aufrufen, funktionieren danach nicht mehr richtig. 30 Tage lang kannst du es unter Durchsicht → Kürzlich gelöscht wiederherstellen.",
+      scene:
+        "„{name}“ wird aus Home Assistant gelöscht. Automationen, die sie aktivieren, funktionieren danach nicht mehr richtig. 30 Tage lang kannst du sie unter Durchsicht → Kürzlich gelöscht wiederherstellen, samt ihren Versionen.",
     },
     confirm: "Endgültig löschen",
     /** Automations and scripts go to the trash ("Kürzlich gelöscht"); helpers are gone. */
@@ -1348,6 +1351,14 @@ export default {
         all: "alle Geräte mit Batterie, auch neue",
         used: "nur Geräte, die in Abläufen stecken",
       },
+      allPhonesNote: "auch neue Handys",
+      targetsHint: "Wähle mindestens ein Ziel.",
+      changeTargets: "Ziele ändern",
+      changeTargetsTitle: "Ziele ändern",
+      changeTargetsIntro:
+        "An wen die Batterie-Benachrichtigung geht. Name, Einstellungen und deine Änderungen in HA bleiben, wie sie sind.",
+      targetsSaved:
+        "Ziele gespeichert. In der Automation hat sich nur geändert, an wen die Nachrichten gehen.",
       targetLabel: "Benachrichtigen per",
       targets: {
         phone: "HA-App auf {name}",

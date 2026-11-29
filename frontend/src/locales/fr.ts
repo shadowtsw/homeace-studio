@@ -438,6 +438,7 @@ const fr: MessageSchema = {
       helper: "Supprimer l'entrée ?",
       automation: "Supprimer l'automatisation ?",
       script: "Supprimer le script ?",
+      scene: "Supprimer la scène ?",
     },
     text: {
       helper:
@@ -446,6 +447,8 @@ const fr: MessageSchema = {
         "Supprime « {name} » de Home Assistant. Pendant 30 jours, vous pouvez la restaurer sous Bilan → Supprimés récemment, avec ses versions.",
       script:
         "Supprime « {name} » de Home Assistant. Les automatisations qui l'appellent ne fonctionnent plus correctement. Pendant 30 jours, vous pouvez le restaurer sous Bilan → Supprimés récemment.",
+      scene:
+        "« {name} » est supprimée de Home Assistant. Les automatisations qui l’activent ne fonctionnent plus correctement. Pendant 30 jours, vous pouvez la restaurer sous Bilan → Supprimés récemment, avec ses versions.",
     },
     confirm: "Supprimer définitivement",
     /** Automations and scripts go to the trash ("Kürzlich gelöscht"); helpers are gone. */
@@ -1363,6 +1366,14 @@ const fr: MessageSchema = {
         all: "tous les appareils à pile, y compris les nouveaux",
         used: "seulement les appareils utilisés dans des déroulements",
       },
+      allPhonesNote: "aussi les nouveaux",
+      targetsHint: "Choisissez au moins un destinataire.",
+      changeTargets: "Modifier les destinataires",
+      changeTargetsTitle: "Modifier les destinataires",
+      changeTargetsIntro:
+        "Qui reçoit la notification de pile. Le nom, les réglages et vos modifications dans HA restent tels quels.",
+      targetsSaved:
+        "Destinataires enregistrés. Dans l’automatisation, seul le destinataire des messages a changé.",
       targetLabel: "Prévenir par",
       targets: {
         phone: "App HA sur {name}",

@@ -434,6 +434,7 @@ const es: MessageSchema = {
       helper: "¿Eliminar el ayudante?",
       automation: "¿Eliminar la automatización?",
       script: "¿Eliminar el script?",
+      scene: "¿Borrar la escena?",
     },
     text: {
       helper:
@@ -442,6 +443,8 @@ const es: MessageSchema = {
         "Elimina “{name}” de Home Assistant. Durante 30 días puedes recuperarla en Revisión → Borrados hace poco, con sus versiones.",
       script:
         "Elimina “{name}” de Home Assistant. Las automatizaciones que lo llaman dejan de funcionar correctamente. Durante 30 días puedes recuperarlo en Revisión → Borrados hace poco.",
+      scene:
+        "“{name}” se borra de Home Assistant. Las automatizaciones que la activan dejarán de funcionar bien. Durante 30 días puedes recuperarla en Revisión → Borrados hace poco, con sus versiones.",
     },
     confirm: "Eliminar definitivamente",
     /** Automations and scripts go to the trash ("Kürzlich gelöscht"); helpers are gone. */
@@ -1354,6 +1357,14 @@ const es: MessageSchema = {
         all: "todos los dispositivos con batería, también los nuevos",
         used: "solo dispositivos usados en flujos",
       },
+      allPhonesNote: "también los nuevos",
+      targetsHint: "Elige al menos un destino.",
+      changeTargets: "Cambiar destinos",
+      changeTargetsTitle: "Cambiar destinos",
+      changeTargetsIntro:
+        "A quién llega el aviso de batería. El nombre, los ajustes y tus cambios en HA se quedan como están.",
+      targetsSaved:
+        "Destinos guardados. En la automatización solo ha cambiado a quién llegan los mensajes.",
       targetLabel: "Avisar por",
       targets: {
         phone: "App de HA en {name}",

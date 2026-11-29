@@ -426,6 +426,7 @@ const en: MessageSchema = {
       helper: "Delete helper?",
       automation: "Delete automation?",
       script: "Delete script?",
+      scene: "Delete scene?",
     },
     text: {
       helper: 'Deletes "{name}" in Home Assistant. Automations that use it stop working properly.',
@@ -433,6 +434,8 @@ const en: MessageSchema = {
         'Deletes "{name}" from Home Assistant. For 30 days you can restore it under Check-up → Recently deleted, with its versions.',
       script:
         'Deletes "{name}" from Home Assistant. Automations that call it stop working properly. For 30 days you can restore it under Check-up → Recently deleted.',
+      scene:
+        'Deletes "{name}" from Home Assistant. Automations that turn it on stop working properly. For 30 days you can restore it under Check-up → Recently deleted, with its versions.',
     },
     confirm: "Delete for good",
     /** Automations and scripts go to the trash ("Kürzlich gelöscht"); helpers are gone. */
@@ -1331,6 +1334,13 @@ const en: MessageSchema = {
         all: "all devices with a battery, new ones too",
         used: "only devices used in flows",
       },
+      allPhonesNote: "new phones too",
+      targetsHint: "Choose at least one target.",
+      changeTargets: "Change targets",
+      changeTargetsTitle: "Change targets",
+      changeTargetsIntro:
+        "Who gets the battery notification. The name, the settings and your changes in HA stay as they are.",
+      targetsSaved: "Targets saved. In the automation, only who gets the messages changed.",
       targetLabel: "Notify via",
       targets: {
         phone: "HA app on {name}",

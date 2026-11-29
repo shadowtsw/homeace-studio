@@ -105,6 +105,8 @@ export const MESSAGE_ID = {
   batteryNotifyCreated: "BATTERY_NOTIFY_CREATED",
   batteryNotifyInvalid: "BATTERY_NOTIFY_INVALID",
   batteryNotifyTargetUnknown: "BATTERY_NOTIFY_TARGET_UNKNOWN",
+  batteryNotifyTargetsSaved: "BATTERY_NOTIFY_TARGETS_SAVED",
+  batteryNotifyMissing: "BATTERY_NOTIFY_MISSING",
   trashRestored: "TRASH_RESTORED",
   trashNotFound: "TRASH_NOT_FOUND",
 

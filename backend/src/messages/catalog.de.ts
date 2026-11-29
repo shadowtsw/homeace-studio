@@ -98,6 +98,9 @@ export const CATALOG_DE: Catalog = {
   BATTERY_NOTIFY_INVALID: "Diese Einstellungen passen nicht zusammen. Bitte prüfe sie noch einmal.",
   BATTERY_NOTIFY_TARGET_UNKNOWN:
     "Diesen Weg für Nachrichten bietet Home Assistant gerade nicht an.",
+  BATTERY_NOTIFY_TARGETS_SAVED:
+    "Die Ziele sind gespeichert. In der Automation hat sich nur geändert, an wen die Nachrichten gehen.",
+  BATTERY_NOTIFY_MISSING: "Die Batterie-Benachrichtigung gibt es nicht mehr. Richte sie neu ein.",
   TRASH_RESTORED: "{name} ist wieder da, in Home Assistant neu angelegt.",
   TRASH_NOT_FOUND: "Das steht nicht mehr im Papierkorb.",
   FLOW_DELETED: "In Home Assistant gelöscht.",

@@ -98,6 +98,9 @@ export const CATALOG_FR: Catalog = {
   BATTERY_NOTIFY_CREATED: "Automatisation créée. Elle fonctionne aussi sans HomeAce.",
   BATTERY_NOTIFY_INVALID: "Ces réglages ne vont pas ensemble. Merci de les vérifier.",
   BATTERY_NOTIFY_TARGET_UNKNOWN: "Home Assistant ne propose pas ce moyen d’envoi en ce moment.",
+  BATTERY_NOTIFY_TARGETS_SAVED:
+    "Les destinataires sont enregistrés. Dans l’automatisation, seul le destinataire des messages a changé.",
+  BATTERY_NOTIFY_MISSING: "La notification de pile n’existe plus. Configurez-la à nouveau.",
   TRASH_RESTORED: "{name} est de retour, recréé dans Home Assistant.",
   TRASH_NOT_FOUND: "Ceci n’est plus dans la corbeille.",
   FLOW_DELETED: "Supprimé dans Home Assistant.",
