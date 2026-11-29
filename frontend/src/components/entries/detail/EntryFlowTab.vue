@@ -13,6 +13,7 @@
     :is-loading="editorStore.isFlowLoading"
     :has-error="editorStore.hasFlowError"
     :is-editable="editorStore.flow?.isEditable ?? false"
+    :blueprint="editorStore.flow?.blueprint ?? null"
     :is-technical-details-visible="isTechnicalDetailsVisible"
     :catalog="catalog"
     :area-id="entry.area?.areaId ?? null"

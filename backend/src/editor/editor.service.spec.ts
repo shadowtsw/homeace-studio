@@ -105,17 +105,63 @@ describe("EditorService", () => {
     });
   });
 
-  it("marks flows without a storage key or from a blueprint as read-only", async () => {
+  it("marks flows without a storage key as read-only", async () => {
     const withoutKey = setup({ loadStorageKey: jest.fn().mockResolvedValue(null) });
-    const fromBlueprint = setup({
-      loadConfig: jest.fn().mockResolvedValue({ id: "1", use_blueprint: { path: "x.yaml" } }),
-    });
 
     await expect(withoutKey.service.getFlow("automation.licht")).resolves.toMatchObject({
       isEditable: false,
+      blueprint: null,
     });
-    await expect(fromBlueprint.service.getFlow("automation.licht")).resolves.toMatchObject({
+  });
+
+  // HA's real answers: WS automation/config is filled in, only REST names the blueprint (0.15.1 B1)
+  const FILLED_IN = {
+    id: "1",
+    alias: "Bewegung Flur",
+    mode: "restart",
+    max_exceeded: "silent",
+    triggers: [{ trigger: "state", entity_id: "binary_sensor.flur", to: "on" }],
+    actions: [{ action: "light.turn_on", target: { entity_id: "light.flur" } }],
+  };
+  const STORED_BLUEPRINT = {
+    id: "1",
+    alias: "Bewegung Flur",
+    use_blueprint: {
+      path: "homeassistant/motion_light.yaml",
+      input: { motion_entity: "binary_sensor.flur", light_target: { entity_id: "light.flur" } },
+    },
+  };
+  const blueprintSetup = () =>
+    setup({
+      loadConfig: jest.fn().mockResolvedValue(FILLED_IN),
+      loadStoredConfig: jest.fn().mockResolvedValue(STORED_BLUEPRINT),
+    });
+
+  it("shows blueprint flows read-only, recognised by the stored config", async () => {
+    const { service } = blueprintSetup();
+
+    await expect(service.getFlow("automation.licht")).resolves.toMatchObject({
       isEditable: false,
+      blueprint: "homeassistant/motion_light.yaml",
+    });
+  });
+
+  it("refuses to save a blueprint flow, also when the filled-in config comes back unchanged", async () => {
+    const { service, saveConfig } = blueprintSetup();
+
+    await expect(
+      service.saveFlow({ entityId: "automation.licht", config: FILLED_IN }),
+    ).rejects.toMatchObject({ response: { message: "FLOW_NOT_EDITABLE" } });
+    expect(saveConfig).not.toHaveBeenCalled();
+  });
+
+  it("still finds a blueprint flow for deleting, duplicating and renaming references", async () => {
+    const { service } = blueprintSetup();
+
+    await expect(service.requireStoredFlow("automation.licht")).resolves.toEqual({
+      kind: "automation",
+      key: "1718034411822",
+      stored: STORED_BLUEPRINT,
     });
   });
 

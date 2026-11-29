@@ -49,4 +49,9 @@ export type Flow = {
    * a blueprint. Flows from packages or other YAML files are shown read-only.
    */
   isEditable: boolean;
+  /**
+   * The blueprint's path when the flow is built from one; HomeAce Studio shows it read-only then.
+   * Read from the stored config: HA's `automation/config` answer is already filled in.
+   */
+  blueprint: string | null;
 };

@@ -15,7 +15,12 @@
 
     <template v-else-if="flow">
       <p v-if="!isEditable" class="flow-view__banner">
-        <span class="mdi mdi-lock-outline" /> {{ t("flow.notEditable") }}
+        <span class="mdi mdi-lock-outline" />
+        {{
+          blueprint
+            ? t("flow.notEditableBlueprint", { path: blueprint })
+            : t("flow.notEditable")
+        }}
       </p>
 
       <div class="flow-view__bar">
@@ -124,6 +129,8 @@ const props = defineProps<{
   isLoading: boolean;
   hasError: boolean;
   isEditable: boolean;
+  /** The blueprint's path when the flow is built from one; the read-only note says so. */
+  blueprint?: string | null;
   isTechnicalDetailsVisible: boolean;
   /** Block types for adding; null until HA sent them (then only hand-made ones are offered). */
   catalog: EditorCatalog | null;

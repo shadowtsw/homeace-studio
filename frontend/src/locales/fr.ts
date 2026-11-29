@@ -538,6 +538,8 @@ const fr: MessageSchema = {
       "Touchez une valeur pour la modifier. Rien n'est enregistré tant que vous ne choisissez pas « Enregistrer dans HA ».",
     notEditable:
       "Lecture seule : ce déroulement n'est pas enregistré dans automations.yaml ou scripts.yaml (il provient par ex. d'un package ou d'un blueprint).",
+    notEditableBlueprint:
+      "Lecture seule : ce déroulement provient du blueprint « {path} ». Modifiez ses entrées dans Home Assistant.",
     unsaved: "Modifications non enregistrées",
     discard: "Annuler les modifications",
     save: "Enregistrer dans HA",
@@ -2282,7 +2284,7 @@ const fr: MessageSchema = {
         state: "−{count} appareil | −{count} appareils",
       },
     },
-    about: { name: "Nom", description: "Description", mode: "Mode" },
+    about: { name: "Nom", description: "Description", mode: "Mode", blueprint: "Blueprint" },
     section: {
       about: "Général",
       trigger: "Quand",

@@ -30,6 +30,8 @@ export type Flow = {
   entityNames: Record<string, string>;
   /** Lives in automations.yaml / scripts.yaml and can be saved; otherwise read-only. */
   isEditable: boolean;
+  /** The blueprint's path when the flow is built from one (then read-only); missing in old answers. */
+  blueprint?: string | null;
 };
 
 /** An entity from `GET /api/entities`, for the entity picker. */

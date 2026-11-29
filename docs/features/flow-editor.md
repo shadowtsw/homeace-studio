@@ -52,8 +52,9 @@ saves the whole config back to HA. No YAML in the UI.
 GET /api/editor/flows/:id
   → WS automation/config | script/config (the config HA runs)
   → storage key: automation `id` / script registry unique_id
-  → editable only if REST /api/config/<kind>/config/<key> has it and it has no `use_blueprint`
-  → { config, entityNames, isEditable }
+  → editable only if REST /api/config/<kind>/config/<key> has it and that stored config has no
+    `use_blueprint` (the WS answer of a blueprint automation is already filled in and never has it)
+  → { config, entityNames, isEditable, blueprint }
 editorStore.flow ─┐
 drafts[entityId] ─┴→ editedFlow → toDisplayFlow({ flow, catalog, texts }) → markGoneChips → FlowView
 chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft) (HA untouched)
@@ -98,8 +99,13 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   `hasRemoteChange` shows a note in the save footer. Saving then overwrites HA's version.
 - Saving forces the automation's `id` to the storage key (the id ties config and entity). The backend
   returns the saved config instead of reading it back, because HA reloads in the background.
-- **Read-only:** flows from packages or other YAML, and blueprint automations (`use_blueprint`), get
-  `isEditable: false`. Chips are plain text, and menus and add buttons are hidden.
+- **Read-only:** flows from packages or other YAML, and blueprint automations and scripts, get
+  `isEditable: false`. Chips are plain text, and menus and add buttons are hidden. A blueprint flow is
+  recognised by `use_blueprint` in its **stored** config (REST), because HA's `automation/config` answer
+  is the filled-in flow; `blueprint` carries its path and the note names it. Saving one is refused
+  (`FLOW_NOT_EDITABLE`), since writing the filled-in flow would cut the link to the blueprint (until
+  0.15.1 that happened). Deleting, duplicating and renaming references stay allowed: they keep
+  `use_blueprint`, and the trash brings it back with it.
 
 ## Editors
 

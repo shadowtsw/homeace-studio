@@ -532,6 +532,8 @@ export default {
       "Tippe auf einen Wert, um ihn zu ändern. Gespeichert wird erst mit „In HA speichern“.",
     notEditable:
       "Nur lesen: Dieser Ablauf steht nicht in automations.yaml bzw. scripts.yaml (z. B. aus einem Package oder einer Blueprint).",
+    notEditableBlueprint:
+      "Nur lesen: Dieser Ablauf kommt aus der Blueprint „{path}“. Seine Eingaben änderst du in Home Assistant.",
     unsaved: "Ungespeicherte Änderungen",
     discard: "Verwerfen",
     save: "In HA speichern",
@@ -2257,7 +2259,7 @@ export default {
         state: "−{count} Gerät | −{count} Geräte",
       },
     },
-    about: { name: "Name", description: "Beschreibung", mode: "Modus" },
+    about: { name: "Name", description: "Beschreibung", mode: "Modus", blueprint: "Blueprint" },
     section: {
       about: "Allgemein",
       trigger: "Wenn",

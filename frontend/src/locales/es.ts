@@ -532,6 +532,8 @@ const es: MessageSchema = {
     editHint: "Toca un valor para cambiarlo. No se guarda nada hasta que eliges “Guardar en HA”.",
     notEditable:
       "Solo lectura: este flujo no está guardado en automations.yaml ni en scripts.yaml (p. ej. viene de un paquete o de un blueprint).",
+    notEditableBlueprint:
+      "Solo lectura: este flujo viene del blueprint «{path}». Cambia sus entradas en Home Assistant.",
     unsaved: "Cambios sin guardar",
     discard: "Descartar",
     save: "Guardar en HA",
@@ -2263,7 +2265,7 @@ const es: MessageSchema = {
         state: "−{count} dispositivo | −{count} dispositivos",
       },
     },
-    about: { name: "Nombre", description: "Descripción", mode: "Modo" },
+    about: { name: "Nombre", description: "Descripción", mode: "Modo", blueprint: "Blueprint" },
     section: {
       about: "General",
       trigger: "Cuando",

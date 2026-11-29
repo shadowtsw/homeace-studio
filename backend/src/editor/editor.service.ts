@@ -39,7 +39,11 @@ type DescribeOptions = {
   kind: FlowKind;
   config: Record<string, unknown>;
   isEditable: boolean;
+  blueprint: string | null;
 };
+
+/** Where HA keeps a flow: its key in automations.yaml / scripts.yaml and the config stored there. */
+type StoredFlow = { key: string; stored: Record<string, unknown> };
 
 /** Reads what the visual editor needs: the block catalog and the flow of one entry. */
 @Injectable()
@@ -79,9 +83,16 @@ export class EditorService {
   async getFlow(entityId: string): Promise<Flow> {
     const kind = requireFlowKind(entityId);
     const config = await this.editor.loadConfig({ kind, entityId });
-    const storageKey = await this.findStorageKey({ kind, entityId, config });
+    const found = await this.findStoredFlow({ kind, entityId, config });
+    const blueprint = found ? blueprintOf(found.stored) : null;
 
-    return this.describe({ entityId, kind, config, isEditable: storageKey !== null });
+    return this.describe({
+      entityId,
+      kind,
+      config,
+      isEditable: found !== null && blueprint === null,
+      blueprint,
+    });
   }
 
   /**
@@ -93,9 +104,11 @@ export class EditorService {
    *   or comes from a blueprint; `FLOW_INVALID` when HA rejects the config.
    */
   async saveFlow({ entityId, config, user }: SaveFlowOptions): Promise<Flow> {
-    const { kind, key: storageKey } = await this.requireStoredFlow(entityId);
+    const { kind, key: storageKey, stored } = await this.requireStoredFlow(entityId);
 
-    if (isFromBlueprint(config)) {
+    // HA hands out a blueprint automation already filled in (WS `automation/config`); only the
+    // stored config still names the blueprint. Saving the filled-in one would cut the link.
+    if (blueprintOf(stored) !== null || isFromBlueprint(config)) {
       throw new BadRequestException(
         apiError({ message: MESSAGE_ID.flowNotEditable, details: { params: { entityId } } }),
       );
@@ -117,31 +130,35 @@ export class EditorService {
 
     // HA reloads the flow in the background, so reading it back right away could still return
     // the old version; the saved config is what HA runs once the reload is done.
-    return this.describe({ entityId, kind, config: toSave, isEditable: true });
+    return this.describe({ entityId, kind, config: toSave, isEditable: true, blueprint: null });
   }
 
   /**
-   * Kind and storage key of a flow HomeAce Studio may write or delete.
+   * Kind, storage key and stored config of a flow kept in automations.yaml / scripts.yaml. Blueprint
+   * flows count too: they may be deleted, duplicated and have references renamed (all of that
+   * keeps `use_blueprint`); only `saveFlow` refuses them.
    *
    * @throws BadRequestException `FLOW_UNSUPPORTED` for other entries, `FLOW_NOT_EDITABLE` for flows
-   *   outside automations.yaml / scripts.yaml or from a blueprint.
+   *   outside automations.yaml / scripts.yaml.
    */
-  async requireStoredFlow(entityId: string): Promise<{ kind: FlowKind; key: string }> {
+  async requireStoredFlow(
+    entityId: string,
+  ): Promise<{ kind: FlowKind; key: string; stored: Record<string, unknown> }> {
     const kind = requireFlowKind(entityId);
     const current = await this.editor.loadConfig({ kind, entityId });
-    const key = await this.findStorageKey({ kind, entityId, config: current });
+    const found = await this.findStoredFlow({ kind, entityId, config: current });
 
-    if (key === null) {
+    if (found === null) {
       throw new BadRequestException(
         apiError({ message: MESSAGE_ID.flowNotEditable, details: { params: { entityId } } }),
       );
     }
 
-    return { kind, key };
+    return { kind, ...found };
   }
 
-  /** The storage key when the flow can be written, otherwise null. */
-  private async findStorageKey({
+  /** Key and stored config when the flow is kept in automations.yaml / scripts.yaml, else null. */
+  private async findStoredFlow({
     kind,
     entityId,
     config,
@@ -149,19 +166,23 @@ export class EditorService {
     kind: FlowKind;
     entityId: string;
     config: Record<string, unknown>;
-  }): Promise<string | null> {
-    if (isFromBlueprint(config)) return null;
-
+  }): Promise<StoredFlow | null> {
     const key = await this.editor.loadStorageKey({ kind, entityId, config });
 
     if (key === null) return null;
 
     const stored = await this.editor.loadStoredConfig({ kind, key });
 
-    return stored === null ? null : key;
+    return stored === null ? null : { key, stored };
   }
 
-  private async describe({ entityId, kind, config, isEditable }: DescribeOptions): Promise<Flow> {
+  private async describe({
+    entityId,
+    kind,
+    config,
+    isEditable,
+    blueprint,
+  }: DescribeOptions): Promise<Flow> {
     const states = await this.editor.loadStates();
     const statesById = new Map(states.map((state) => [state.entity_id, state]));
     const mentioned = collectEntityIds({ config, knownEntityIds: new Set(statesById.keys()) });
@@ -169,7 +190,7 @@ export class EditorService {
       mentioned.map((id) => [id, statesById.get(id)?.attributes.friendly_name ?? id]),
     );
 
-    return { entityId, kind, config, entityNames, isEditable };
+    return { entityId, kind, config, entityNames, isEditable, blueprint };
   }
 }
 
@@ -188,4 +209,13 @@ export function requireFlowKind(entityId: string): FlowKind {
 /** Blueprint automations only hold inputs; the blueprint editor (step 7) will handle them. */
 function isFromBlueprint(config: Record<string, unknown>): boolean {
   return BLUEPRINT_KEY in config;
+}
+
+/** The blueprint's path ("homeassistant/motion_light.yaml") of a stored config, else null. */
+function blueprintOf(stored: Record<string, unknown>): string | null {
+  if (!isFromBlueprint(stored)) return null;
+  const use = stored[BLUEPRINT_KEY];
+  const path = typeof use === "object" && use !== null ? (use as { path?: unknown }).path : null;
+
+  return typeof path === "string" && path !== "" ? path : "?";
 }

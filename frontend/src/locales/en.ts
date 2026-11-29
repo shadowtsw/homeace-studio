@@ -523,6 +523,8 @@ const en: MessageSchema = {
     editHint: "Tap a value to change it. Nothing is saved until you choose “Save to HA”.",
     notEditable:
       "Read-only: this flow is not stored in automations.yaml or scripts.yaml (e.g. it comes from a package or a blueprint).",
+    notEditableBlueprint:
+      "Read-only: this flow comes from the blueprint “{path}”. Change its inputs in Home Assistant.",
     unsaved: "Unsaved changes",
     discard: "Discard",
     save: "Save to HA",
@@ -2220,7 +2222,7 @@ const en: MessageSchema = {
         state: "−{count} device | −{count} devices",
       },
     },
-    about: { name: "Name", description: "Description", mode: "Mode" },
+    about: { name: "Name", description: "Description", mode: "Mode", blueprint: "Blueprint" },
     section: {
       about: "General",
       trigger: "When",

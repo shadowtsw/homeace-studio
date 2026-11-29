@@ -530,6 +530,8 @@ const ru: MessageSchema = {
       "Нажмите на значение, чтобы его изменить. Ничего не сохранится, пока вы не нажмёте «Сохранить в HA».",
     notEditable:
       "Только чтение: эта логика хранится не в automations.yaml или scripts.yaml (например, она из пакета или чертежа).",
+    notEditableBlueprint:
+      "Только чтение: эта логика создана по чертежу «{path}». Его входные данные меняются в Home Assistant.",
     unsaved: "Есть несохранённые изменения",
     discard: "Отменить",
     save: "Сохранить в HA",
@@ -2278,7 +2280,7 @@ const ru: MessageSchema = {
         state: "−{count} устройство | −{count} устройства | −{count} устройств",
       },
     },
-    about: { name: "Имя", description: "Описание", mode: "Режим" },
+    about: { name: "Имя", description: "Описание", mode: "Режим", blueprint: "Чертёж" },
     section: {
       about: "Общее",
       trigger: "Когда",
