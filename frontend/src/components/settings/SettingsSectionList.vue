@@ -28,6 +28,7 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { useThemeTexts } from "@/composables/texts/useThemeTexts";
 import { GOOD_TO_KNOW_TOPICS, SETTINGS_TABS, type SettingsTab } from "@/constants/settings";
 import { LOCALE_NAMES } from "@/i18n";
 import { useAiStore } from "@/stores/aiStore";
@@ -51,6 +52,7 @@ const settings = useSettingsStore();
 const ai = useAiStore();
 const whatsNew = useWhatsNewStore();
 const themeStore = useThemeStore();
+const { themeName } = useThemeTexts();
 
 const generalSummary = computed(() => {
   const technicalKey = settings.isTechnicalDetailsVisible
@@ -63,12 +65,11 @@ const generalSummary = computed(() => {
   return [LOCALE_NAMES[settings.locale], t(technicalKey), t(labelsKey)].join(SUMMARY_SEPARATOR);
 });
 
-/** Brightness, then the theme: "System · Standard". */
+/** Brightness, then the theme: "System · Standard"; an own theme by its own name. */
 const appearanceSummary = computed(() => {
   const brightness = t(`settings.appearance.modes.${themeStore.modeChoice}`);
-  const themeName = t(`settings.appearance.themes.${themeStore.theme.id}.name`);
 
-  return [brightness, themeName].join(SUMMARY_SEPARATOR);
+  return [brightness, themeName(themeStore.theme)].join(SUMMARY_SEPARATOR);
 });
 
 const editingSummary = computed(() => {
