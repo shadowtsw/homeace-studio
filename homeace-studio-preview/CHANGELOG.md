@@ -3,6 +3,63 @@
 Versions of the Preview channel. Once a version becomes the normal HomeAce Studio, its full notes are in
 the normal changelog.
 
+## 0.15.0-preview.1
+
+The next release, complete, for testing before it becomes the normal HomeAce Studio.
+
+- Versions of automations, scripts and scenes: a new tab "Versionen" keeps every change, also one made
+  in Home Assistant's own editor or while HomeAce Studio was off. Saves within ten minutes count as
+  one version; the footer says which one is open.
+- Compare any version side by side with today or with the one before it, block by block, or only the
+  changes. Bring a version back after a preview; today's state is kept as a version first, and
+  entities renamed since are brought along.
+- "Merken": keep up to ten versions under a name; the last 20 without a name stay.
+- Recently deleted: automations, scripts and scenes deleted in HomeAce Studio or in Home Assistant
+  stay 30 days under Durchsicht → "Kürzlich gelöscht", with their versions, and come back with one
+  click.
+- Versions stay in the add-on's own folder and in Home Assistant's backups; they are never shared
+  through the AI access.
+- Batteries in the check-up: every device with a battery sensor, which are weak and which stopped
+  reporting, and which automations, scripts and scenes use them. Rules for "silent" by label, device
+  type, area or a piece of the name; battery types entered by you or read from Battery Notes. Devices
+  can be left out; phones and tablets of the HA app are left out by default.
+- Battery notification: set up from the battery view as a normal Home Assistant automation that also
+  runs without HomeAce Studio. New battery devices are added by themselves; run by hand, it reports
+  every device that is due right now (HomeAce asks first and says how many messages).
+- The check-up shows its findings as cards: pick one on the left, the entries show on the right.
+- The detail header names the entry's folder; one click shows that folder in the list.
+- Every toggle shares one look and stays readable in every theme.
+- Entity lists in flows show one chip per entity, five at first, the rest on demand.
+- Deleting an automation or script says it can be restored from "Recently deleted" for 30 days.
+- Fixed: a long folder name widened the navigation and cut the numbers off.
+- Themes: "Einstellungen → Aussehen" (new, second section) sets the brightness Hell / Dunkel / System
+  on each device and a theme that follows the Home Assistant user: Standard (unchanged), Fjord, Wald,
+  Sand, Mitternacht (dark only), Kontrast. Triggers, conditions and actions keep their colours in
+  every theme.
+- "Wie mein HA" shows HomeAce Studio in the colours Home Assistant shows, when opened from the HA
+  sidebar; its brightness follows HA. If the text reads poorly in those colours, a hint offers
+  "Kontrast einstellen". "Als eigenes Theme übernehmen" turns them into an own theme.
+- Own themes, up to 20 per Home Assistant user: a theme editor with four base colours and three flow
+  colours per version, "Dunkel automatisch ableiten", readability hints with "Vorschlag übernehmen",
+  a preview and a phone preview. Ready-made themes can be edited as a copy.
+- Share own themes as a file or as text for a forum; import a file or paste text. Every import is
+  checked first and shown as a preview with a check report, and nothing is kept before "Übernehmen".
+  A theme holds only colours; text that would be too faint is made readable.
+- Settings on phones: the settings window lists its sections with their current values, each opens
+  as a page with "‹ Einstellungen", and "Gut zu wissen" topics open as pages. The back gesture or
+  button goes back exactly one step. On wider screens the tabs show words only.
+- New in "Gut zu wissen": "Themes teilen". "Was wo gespeichert wird" now names the theme, own themes
+  and the brightness.
+- Loading indicators: buttons that wait for Home Assistant (save, run, delete, restore, create, apply …)
+  show a spinner after a short moment, keep their width and cannot be clicked twice; only the clicked
+  button spins. Switches and entries moved to a folder show the result at once and go back with a
+  message if Home Assistant refuses. Battery rules show a check mark next to the changed field once
+  saved; a loading flow, scene or helper shows a thin bar.
+- Long waits: after 8 seconds HomeAce says once that Home Assistant is answering slowly; after 60
+  seconds it stops waiting and offers "Neu laden", which shows the real state.
+- "Automation anlegen" for battery notifications waits once, in the dialog, until the new automation
+  is in the list.
+
 ## 0.14.2-preview.2
 
 - The "Preview" mark in the top bar opens a short note: what the Preview is, what carries over to the
