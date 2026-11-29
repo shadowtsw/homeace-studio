@@ -1,30 +1,24 @@
 <template>
   <form
-    v-if="battery.editingType === device.deviceId"
+    v-if="isEditing"
+    ref="form"
     class="battery-type__edit"
     @submit.prevent="save"
+    @keydown.esc.stop="close"
   >
-    <input
-      ref="input"
+    <TextSuggestField
+      ref="field"
       v-model="draft"
-      class="field-input"
-      :list="listId"
-      maxlength="40"
+      class="battery-type__field"
+      :suggestions="BATTERY_TYPE_SUGGESTIONS"
+      :maxlength="40"
       :placeholder="t('battery.typePlaceholder')"
-      :aria-label="t('battery.typeLabel')"
-      @keydown.esc.stop="battery.editingType = null"
+      :label="t('battery.typeLabel')"
     />
-    <datalist :id="listId">
-      <option
-        v-for="suggestion in BATTERY_TYPE_SUGGESTIONS"
-        :key="suggestion"
-        :value="suggestion"
-      />
-    </datalist>
     <button class="btn btn--sm" type="submit" :disabled="isBusy" :aria-busy="isBusy">
       {{ t("battery.save") }}
     </button>
-    <button class="btn btn--sm" type="button" @click="battery.editingType = null">
+    <button class="btn btn--sm" type="button" @click="close">
       {{ t("battery.cancel") }}
     </button>
   </form>
@@ -44,9 +38,11 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, ref, useTemplateRef } from "vue";
+import { onClickOutside } from "@vueuse/core";
+import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
+import TextSuggestField from "@/components/common/TextSuggestField.vue";
 import type { BatteryDevice } from "@/services/batteryService";
 import { useBatteryStore } from "@/stores/batteryStore";
 import { useMessagesStore } from "@/stores/messagesStore";
@@ -62,14 +58,26 @@ const messages = useMessagesStore();
 const toasts = useToastStore();
 const draft = ref("");
 const isBusy = ref(false);
-const input = useTemplateRef<HTMLInputElement>("input");
-const listId = `battery-types-${props.device.deviceId}`;
+const form = useTemplateRef("form");
+const field = useTemplateRef("field");
+const isEditing = computed(() => battery.editingType === props.device.deviceId);
+
+function close(): void {
+  if (isEditing.value) battery.editingType = null;
+}
+
+// A click beside the field cancels, like "Abbrechen" (owner 29.11.: it stayed open); not while saving
+onClickOutside(form, () => {
+  if (!isBusy.value) close();
+});
+// Leaving the battery view closes it too, so it is not open again on the way back
+onBeforeUnmount(close);
 
 async function start(): Promise<void> {
   draft.value = props.device.batteryType?.text ?? "";
   battery.editingType = props.device.deviceId;
   await nextTick();
-  input.value?.select();
+  field.value?.input?.select();
 }
 
 async function save(): Promise<void> {
@@ -132,8 +140,11 @@ async function save(): Promise<void> {
   gap: 6px;
 }
 
-.battery-type__edit .field-input {
+.battery-type__field {
   width: 140px;
+}
+
+.battery-type__field :deep(.field-input) {
   height: 30px;
 }
 </style>
