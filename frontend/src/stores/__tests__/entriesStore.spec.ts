@@ -76,12 +76,41 @@ describe("entriesStore.runAction (switches answer at once, decision 28.11.2026)"
     vi.mocked(fetchEntries).mockResolvedValue([entry("on")]);
 
     const done = store.runAction({ entityId: "automation.flur", action: ENTRY_ACTION.run });
-    await store.runAction({ entityId: "automation.flur", action: ENTRY_ACTION.turnOff });
+    // Ignored, and it says so: the caller shows no "ausgeführt" toast for it (review B3-01)
+    await expect(
+      store.runAction({ entityId: "automation.flur", action: ENTRY_ACTION.turnOff }),
+    ).resolves.toBe(false);
 
     expect(store.entries[0]?.state).toBe("on");
     expect(runEntryAction).toHaveBeenCalledTimes(1);
 
     answer.arrive();
-    await done;
+    await expect(done).resolves.toBe(true);
+  });
+});
+
+describe("entriesStore loading", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.mocked(fetchEntries).mockReset();
+  });
+
+  it("never lets an older answer replace a newer list (review B3-02)", async () => {
+    const store = useEntriesStore();
+    let answerOld!: (entries: Entry[]) => void;
+    let answerNew!: (entries: Entry[]) => void;
+    vi.mocked(fetchEntries)
+      .mockReturnValueOnce(new Promise((resolve) => (answerOld = resolve)))
+      .mockReturnValueOnce(new Promise((resolve) => (answerNew = resolve)));
+
+    // A live change reloads, a move reloads after it; the move's answer arrives first
+    const older = store.refresh();
+    const newer = store.refresh();
+    answerNew([entry("on")]);
+    await newer;
+    answerOld([entry("off")]);
+    await older;
+
+    expect(store.entries).toEqual([entry("on")]);
   });
 });

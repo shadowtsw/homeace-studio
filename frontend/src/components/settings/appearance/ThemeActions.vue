@@ -18,10 +18,17 @@
         <span class="mdi mdi-delete-outline" />{{ t("settings.appearance.delete") }}
       </button>
     </template>
-    <button v-else-if="isHaTheme" class="btn btn--sm" type="button" @click="takeHaAsOwn">
+    <!-- Both make a new own theme: locked when all are used, like "Neues Theme" -->
+    <button
+      v-else-if="isHaTheme"
+      class="btn btn--sm"
+      type="button"
+      :disabled="ownThemes.isFull"
+      @click="takeHaAsOwn"
+    >
       <span class="mdi mdi-palette-outline" />{{ t("settings.appearance.takeHaAsOwn") }}
     </button>
-    <button v-else class="btn btn--sm" type="button" @click="editCopy">
+    <button v-else class="btn btn--sm" type="button" :disabled="ownThemes.isFull" @click="editCopy">
       <span class="mdi mdi-content-duplicate" />{{ t("settings.appearance.editor.editCopy") }}
     </button>
   </div>

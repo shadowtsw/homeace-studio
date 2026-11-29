@@ -35,7 +35,8 @@ export const COLOR_MODE_CHOICES: readonly ColorModeChoice[] = [
 const PREFERS_DARK_QUERY = "(prefers-color-scheme: dark)";
 /**
  * `…?theme=standard` in the address is the way back when a theme went wrong. It works on the
- * direct port and in a new tab; inside the HA panel the floor keeps every theme readable.
+ * direct port and in a new tab and keeps Standard as the user's theme, so the HA panel shows it
+ * afterwards too; inside the panel the address is HA's, and the floor keeps every theme readable.
  */
 const ESCAPE_PARAMETER = "theme";
 
@@ -110,7 +111,8 @@ export const useThemeStore = defineStore("theme", () => {
   const isModeLocked = computed(() => hasSingleMode(theme.value));
   const tokens = computed(() => themeTokens({ theme: theme.value, mode: mode.value }).tokens);
 
-  // The way back: Standard for this visit, also over a value the backend brings later
+  // The way back: Standard is chosen and kept (also over a value the backend brings later), so the HA
+  // sidebar, where the address cannot carry the parameter, shows it too (owner 29.11., review B1-02)
   const isEscapeActive = ref(hasEscapeParameter());
   watch(
     storedThemeId,

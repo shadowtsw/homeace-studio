@@ -187,4 +187,8 @@ Choosing a tree node always sets `isNavOpen = false`, and opening an entry alway
   Near the bottom of a window or a scrolling area it opens upwards (`useOpensUp`, shared with
   `FolderPathField`). On touch screens (`pointer: coarse`) it renders the native picker. Folders use
   `FolderPathField`, two to four fixed choices `SegmentedControl`. Tests:
-  `components/common/__tests__/SelectField.spec.ts` (jsdom).
+  `components/common/__tests__/SelectField.spec.ts` (jsdom). A click anywhere in its open list keeps
+  the focus on the button, so Escape still reaches the list.
+- While the folder tree of a `FolderPathField` is open, Escape closes only the tree, wherever the focus
+  is (a capture listener on `window`; a click on an empty spot of the tree leaves the focus on the page),
+  and the focus goes back to its button (review B4-01).

@@ -33,7 +33,15 @@
       <span class="mdi mdi-chevron-down select-field__chevron" aria-hidden="true" />
     </button>
 
-    <ul v-if="isOpen" :id="listId" ref="list" class="select-field__list" role="listbox">
+    <!-- mousedown.prevent: a click anywhere in the list keeps the focus (and Escape) on the button -->
+    <ul
+      v-if="isOpen"
+      :id="listId"
+      ref="list"
+      class="select-field__list"
+      role="listbox"
+      @mousedown.prevent
+    >
       <li
         v-for="(option, index) in options"
         :id="optionId(index)"

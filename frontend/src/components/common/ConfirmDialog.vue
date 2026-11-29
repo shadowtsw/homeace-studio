@@ -5,7 +5,7 @@
 
     <template #buttons>
       <button class="btn" type="button" :disabled="isBusy" @click="emit('cancel')">
-        {{ t("common.cancel") }}
+        {{ cancelLabel ?? t("common.cancel") }}
       </button>
       <button
         class="btn confirm-dialog__danger"
@@ -29,6 +29,8 @@ defineProps<{
   text: string;
   confirmLabel: string;
   isBusy: boolean;
+  /** The button that keeps things as they are; "Abbrechen" when not given. */
+  cancelLabel?: string;
 }>();
 
 const emit = defineEmits<{

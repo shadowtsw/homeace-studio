@@ -123,14 +123,15 @@ export function useEntryActions(): EntryActions {
     action,
     successText,
   }: {
-    action: () => Promise<void>;
+    /** May answer false: it did not run (e.g. ignored while another action waits), no toast. */
+    action: () => Promise<void | boolean>;
     successText?: string;
   }): Promise<boolean> {
     isBusy.value = true;
 
     try {
-      await action();
-      if (successText) toasts.show({ text: successText });
+      const hasRun = (await action()) !== false;
+      if (successText && hasRun) toasts.show({ text: successText });
       return true;
     } catch (error) {
       toasts.show({

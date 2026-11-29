@@ -13,6 +13,7 @@ import {
   type OwnTheme,
 } from "@/core/themes/ownThemes";
 import { themeFileValue, type CheckedTheme } from "@/core/themes/themeFormat";
+import { ApiError } from "@/services/api";
 import {
   createOwnTheme,
   deleteOwnTheme,
@@ -22,6 +23,10 @@ import {
 import { usePreferencesStore } from "@/stores/preferencesStore";
 import { isRecord } from "@/utils/record";
 import { ownThemeDefinition } from "@/utils/themes/builtInThemes";
+
+/** The backend's message when all own themes are used; the same text without a HA user. */
+const THEME_LIMIT_REACHED = "THEME_LIMIT_REACHED";
+const CONFLICT_STATUS = 409;
 
 /** What adding a theme gives back: its id and the name it got (a taken name gets " (2)"). */
 export type AddedTheme = { id: string; name: string };
@@ -68,8 +73,16 @@ export const useOwnThemesStore = defineStore("ownThemes", () => {
    * Adds a checked theme. A name another own theme has gets " (2)"; nothing is ever overwritten.
    *
    * @returns The new theme's id and name.
+   * @throws ApiError `THEME_LIMIT_REACHED` when all own themes are used; without a HA user the
+   *   list would otherwise drop the new one silently (review B1-03).
    */
   async function add(theme: CheckedTheme): Promise<AddedTheme> {
+    if (isFull.value) {
+      throw new ApiError(THEME_LIMIT_REACHED, CONFLICT_STATUS, {
+        params: { count: MAX_OWN_THEMES },
+      });
+    }
+
     // A name no other own theme has
     const takenNames = ownThemes.value.map((ownTheme) => ownTheme.theme.name);
     const name = uniqueThemeName({ name: theme.name, takenNames });

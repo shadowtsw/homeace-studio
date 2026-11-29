@@ -17,6 +17,7 @@
         @keydown="onKey"
       />
       <button
+        ref="openButton"
         class="btn btn--sm folder-path-field__open"
         type="button"
         :aria-expanded="isTreeOpen"
@@ -52,13 +53,13 @@
       :folders="folders"
       :current="path"
       @pick="pick"
-      @close="isTreeOpen = false"
+      @close="closeTree"
     />
   </div>
 </template>
 
 <script setup lang="ts">
-import { onClickOutside } from "@vueuse/core";
+import { onClickOutside, useEventListener } from "@vueuse/core";
 import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
@@ -91,6 +92,7 @@ const ROOM = { suggestions: 270, tree: 400 } as const;
 const { t } = useI18n();
 const root = useTemplateRef("root");
 const input = useTemplateRef("input");
+const openButton = useTemplateRef("openButton");
 const isTreeOpen = ref(false);
 /** The list shows only while the user types, not when the field just has a value. */
 const isTyping = ref(false);
@@ -153,6 +155,26 @@ function onKey(event: KeyboardEvent): void {
   event.preventDefault();
   event.stopPropagation();
 }
+
+/** The tree closes; the focus goes back to the button that opened it. */
+function closeTree(): void {
+  isTreeOpen.value = false;
+  openButton.value?.focus();
+}
+
+// While the tree is open, Escape closes only the tree, wherever the focus is: a click on an empty
+// spot of the tree leaves it on the page, and the dialog around would close (review B4-01).
+useEventListener(
+  window,
+  "keydown",
+  (event: KeyboardEvent) => {
+    if (event.key !== "Escape" || !isTreeOpen.value) return;
+    event.preventDefault();
+    event.stopPropagation();
+    closeTree();
+  },
+  { capture: true },
+);
 
 async function openTree(): Promise<void> {
   isTyping.value = false;

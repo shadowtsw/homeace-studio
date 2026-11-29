@@ -77,7 +77,7 @@ describe("translation keys", () => {
   it("keep every placeholder of English in every language", () => {
     const placeholders = (text: string): string =>
       [...new Set(text.match(/\{\w+\}/g) ?? [])].sort().join(" ");
-    const wrong = Object.entries({ fr, es }).flatMap(([code, messages]) =>
+    const wrong = Object.entries({ de, fr, es, ru }).flatMap(([code, messages]) =>
       leaves(en)
         .filter(([key, text]) => placeholders(textAt(messages, key)) !== placeholders(text))
         .map(([key]) => `${code}: ${key}`),

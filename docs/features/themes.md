@@ -40,9 +40,10 @@ section): the brightness for this device and the theme for the user. The layout 
 - **Applying**: `stores/themeStore.ts` sets every token of the chosen theme inline on `<html>` and its
   `color-scheme`, so every `var(--…)` follows at once. App.vue creates the store before the first picture.
   An unknown or broken stored theme (another device's newer one, a typo) shows Standard.
-- **Escape hatch**: `…?theme=standard` (before the `#`) sets Standard for this visit, also over a value
-  the backend brings later, until the user picks a theme. It works on the direct port and in a new tab;
-  inside the HA panel the address is HA's, so there the floor keeps every theme readable.
+- **Escape hatch**: `…?theme=standard` (before the `#`) chooses Standard and keeps it as the user's theme,
+  also over a value the backend brings later, until the user picks a theme. It works on the direct port
+  and in a new tab; inside the HA panel the address is HA's, so the kept choice is what repairs the
+  panel (owner 29.11., review B1-02), and the floor keeps every theme readable meanwhile. Own themes stay.
 
 ## Own themes
 
@@ -119,7 +120,10 @@ the action bar (phone preview · Abbrechen · Speichern) fixed at the bottom.
   app: a frame with the real app would share this browser's storage and need a second live connection.
 - **Draft** (`stores/themeEditorStore.ts`): kept until "Speichern" or "Verwerfen"; the back gesture or
   another tab leave it, "Aussehen" then offers "Weiter bearbeiten · Verwerfen". "Abbrechen" asks once
-  when something changed. Closing the settings window drops it. Fine-tuned values of an imported theme
+  when something changed ("Änderungen verwerfen?" · "Weiter bearbeiten"). Closing the settings window
+  (✕, Escape, a click beside it, a tool or "Was ist neu") asks the same while the draft has changes,
+  also from another tab; "Weiter bearbeiten" shows the editor again (`closeWindow` in
+  `SettingsWindow.vue`, review B2-03). An unchanged draft is dropped without a question. Fine-tuned values of an imported theme
   stay as they are (no UI yet).
 
 ## "Wie mein HA"

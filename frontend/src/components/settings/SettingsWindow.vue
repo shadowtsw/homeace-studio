@@ -3,7 +3,7 @@
     class="settings-window"
     :class="{ 'settings-window--with-side': isSidePhoneShown }"
     role="presentation"
-    @click.self="settingsWindow.close()"
+    @click.self="closeWindow()"
   >
     <section
       ref="panel"
@@ -34,7 +34,7 @@
           type="button"
           :aria-label="t('settings.close')"
           :title="t('settings.close')"
-          @click="settingsWindow.close()"
+          @click="closeWindow()"
         >
           <span class="mdi mdi-close" />
         </button>
@@ -76,6 +76,18 @@
         </template>
         <span v-else><span class="mdi mdi-monitor" />{{ t("settings.scope.noUser") }}</span>
       </footer>
+
+      <!-- Inside the panel: its Escape answers "Weiter bearbeiten", the window stays -->
+      <ConfirmDialog
+        v-if="pendingClose"
+        :title="t('settings.appearance.editor.discardTitle')"
+        :text="t('settings.appearance.editor.discardText')"
+        :confirm-label="t('settings.appearance.editor.discard')"
+        :cancel-label="t('settings.appearance.editor.continue')"
+        :is-busy="false"
+        @cancel="keepEditing"
+        @confirm="discardAndClose"
+      />
     </section>
 
     <!-- The editor's phone preview beside the window (owner's variant B); a click on it closes nothing -->
@@ -87,9 +99,10 @@
 
 <script setup lang="ts">
 import { onKeyStroke, useMediaQuery } from "@vueuse/core";
-import { computed, onMounted, useTemplateRef, watch } from "vue";
+import { computed, onMounted, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
 import {
   PHONE_PREVIEW_SIDE_MEDIA_QUERY,
   SETTINGS_SUB_PAGE,
@@ -178,25 +191,56 @@ watch(
   () => body.value?.scrollTo({ top: 0 }),
 );
 
+/**
+ * What closing the window waits for while "Änderungen verwerfen?" is open: the window closes, and
+ * a tool or "Was ist neu" may open after it. Null while nothing waits.
+ */
+const pendingClose = ref<(() => void) | null>(null);
+
+/**
+ * Closes the window (✕, Escape, a click beside it, a tool). With a changed theme draft, even one
+ * left on another tab, it first asks like "Abbrechen" in the editor (owner 29.11., review B2-03).
+ */
+function closeWindow(after?: () => void): void {
+  const close = (): void => {
+    settingsWindow.close();
+    after?.();
+  };
+  if (themeEditor.isDirty) {
+    pendingClose.value = close;
+    return;
+  }
+  close();
+}
+
+function discardAndClose(): void {
+  const close = pendingClose.value;
+  pendingClose.value = null;
+  themeEditor.discard();
+  close?.();
+}
+
+/** "Weiter bearbeiten": the window stays and shows the editor with the draft again. */
+function keepEditing(): void {
+  pendingClose.value = null;
+  void themeEditor.resume();
+}
+
 // Tools and "Was ist neu" open windows of their own; this one makes room for them.
 function openCleanup(): void {
-  settingsWindow.close();
-  cleanup.open();
+  closeWindow(() => cleanup.open());
 }
 
 function openSorting(): void {
-  settingsWindow.close();
-  sorting.open();
+  closeWindow(() => sorting.open());
 }
 
 function openTidy(): void {
-  settingsWindow.close();
-  emit("tidy");
+  closeWindow(() => emit("tidy"));
 }
 
 function openWhatsNew(): void {
-  settingsWindow.close();
-  whatsNew.open(true);
+  closeWindow(() => whatsNew.open(true));
 }
 
 onMounted(() => panel.value?.focus());
@@ -204,7 +248,7 @@ onMounted(() => panel.value?.focus());
 // Escape; the window and the editor's draft stay. Its DOM is still there when this runs.
 onKeyStroke("Escape", () => {
   if (panel.value?.querySelector(OPEN_CONFIRMATION)) return;
-  settingsWindow.close();
+  closeWindow();
 });
 </script>
 

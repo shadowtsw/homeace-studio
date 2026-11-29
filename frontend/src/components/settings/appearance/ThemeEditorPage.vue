@@ -77,6 +77,7 @@
       :title="t('settings.appearance.editor.discardTitle')"
       :text="t('settings.appearance.editor.discardText')"
       :confirm-label="t('settings.appearance.editor.discard')"
+      :cancel-label="t('settings.appearance.editor.continue')"
       :is-busy="false"
       @cancel="isConfirmingDiscard = false"
       @confirm="discardAndLeave"

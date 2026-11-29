@@ -38,14 +38,22 @@ export const useEntriesStore = defineStore("entries", () => {
   /** Entries shown in their new folder while the move is on its way (blass, with a spinner). */
   const pendingMoves = ref<string[]>([]);
 
+  /**
+   * Counts the list requests. Moving, switching and live changes reload side by side; an answer
+   * that arrives after a newer one would show the older list again (review B3-02).
+   */
+  let lastRequest = 0;
+
   async function load(): Promise<void> {
+    const request = ++lastRequest;
     isLoading.value = true;
     hasLoadError.value = false;
 
     try {
-      entries.value = await fetchEntries();
+      const answer = await fetchEntries();
+      if (request === lastRequest) entries.value = answer;
     } catch (error) {
-      hasLoadError.value = true;
+      if (request === lastRequest) hasLoadError.value = true;
       console.error("Loading entries failed", error);
     } finally {
       isLoading.value = false;
@@ -57,8 +65,11 @@ export const useEntriesStore = defineStore("entries", () => {
    * Errors are only logged; the list keeps what it had.
    */
   async function refresh(): Promise<void> {
+    const request = ++lastRequest;
     try {
-      entries.value = await fetchEntries();
+      const answer = await fetchEntries();
+      if (request !== lastRequest) return;
+      entries.value = answer;
       hasLoadError.value = false;
     } catch (error) {
       console.error("Refreshing entries failed", error);
@@ -209,6 +220,8 @@ export const useEntriesStore = defineStore("entries", () => {
    * position at once and goes back if HA refuses (decision 28.11.2026, "Lade-Anzeigen"). While HA
    * has not answered, the entry is in {@link pendingActions}; a second action on it is ignored.
    * Errors go to the caller.
+   *
+   * @returns Whether it ran; false for an action ignored while another one waits (review B3-01).
    */
   async function runAction({
     entityId,
@@ -216,8 +229,8 @@ export const useEntriesStore = defineStore("entries", () => {
   }: {
     entityId: string;
     action: EntryAction;
-  }): Promise<void> {
-    if (pendingActions.value[entityId]) return;
+  }): Promise<boolean> {
+    if (pendingActions.value[entityId]) return false;
 
     const before = entries.value.find((entry) => entry.entityId === entityId);
     const shownState = SWITCHED_STATE[action];
@@ -238,6 +251,7 @@ export const useEntriesStore = defineStore("entries", () => {
     }
 
     await refresh();
+    return true;
   }
 
   /**
