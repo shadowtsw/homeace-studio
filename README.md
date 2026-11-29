@@ -102,7 +102,22 @@ look: automations that use devices which no longer exist (marked red in the flow
 right now, flows whose last run stopped with an error, helpers no automation or script uses, and
 automations that have not run for a month. New ones get time first. Ignore what is fine as it is.
 
-![The check-up with a flow that points to a removed device](docs/images/checkup-light.png)
+![The check-up as cards, with a flow that points to a removed device](docs/images/checkup-light.png)
+
+**Versions of every automation, script and scene.** Every change is kept, also one made in Home
+Assistant's own editor or while HomeAce Studio was off. Compare an earlier version side by side with
+today, keep good ones under a name and bring one back in one click. Deleted automations, scripts and
+scenes stay 30 days under *Recently deleted*.
+
+![Comparing an earlier version of an automation side by side with today](docs/images/versions-light.png)
+
+**Batteries at a glance.** The check-up lists every device with a battery: which are weak, which
+stopped reporting and which automations depend on them. Battery types come from
+[Battery Notes](https://github.com/andrew-codechimp/HA-Battery-Notes) when it is installed, or you
+enter them yourself. A low-battery notification is set up in one click as a normal Home Assistant
+automation, sent to one or more phones or to Home Assistant's own notifications.
+
+![Batteries in the check-up: weak and silent devices, and the flows that use them](docs/images/batteries-dark.png)
 
 **What happened, step by step.** The *History* tab lists the runs Home Assistant kept: finished,
 condition not met, stopped by an error, still running, restarted or ignored. Pick one and it goes
@@ -126,8 +141,16 @@ names the flows that would break.
 
 ![The dependencies of an automation](docs/images/dependencies-light.png)
 
+**Your colours.** Pick a theme under *Settings → Appearance*: six ready-made ones, one in the colours
+of your Home Assistant, or your own from the theme editor, with a phone preview and hints where text
+gets hard to read. Share themes as a file or as text; a theme from someone else is checked and shown
+before you use it. Light or dark is set per device.
+
+![Settings → Appearance with the theme Fjord in dark mode](docs/images/themes-dark.png)
+
 **Made to be used everywhere.** Light and dark mode, five languages (German, English, French, Spanish and Russian), all columns resizable,
-and on a phone the list comes first and the details slide in full screen. Technical details such
+and on a phone the list comes first, the details slide in full screen and the settings open page by
+page. Technical details such
 as entity IDs stay hidden until you switch them on. Opened from the Home Assistant sidebar, the
 settings you choose follow you to every device.
 
@@ -143,7 +166,7 @@ settings you choose follow you to every device.
 
 The settings window has a *Good to know* tab for quirks like these; a few to start with:
 
-![The settings window with the tab Good to know](docs/images/settings-light.png)
+![The settings window with its sections](docs/images/settings-light.png)
 
 - **Combine filters:** Ctrl+click (⌘+click on a Mac) adds a filter, for example *Automations* and
   *Entities* together. Right-click or a long press on a filter does the same; a plain click shows

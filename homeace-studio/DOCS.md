@@ -7,6 +7,11 @@ A clearer UI for automations, scripts, scenes and helpers.
 - **Move** entries by dragging them onto a folder, or with the category field in the detail view. Missing
   categories are created and emptied ones (created by HomeAce Studio) are removed automatically.
 - **Rename** a folder and everything below it in one go, with a preview.
+- **Versions** of every automation, script and scene; bring one back in one click; deleted ones stay
+  30 days.
+- **Batteries:** see which devices need new batteries or stopped reporting, with a low-battery
+  notification as a normal Home Assistant automation.
+- **Themes:** ready-made, in the colours of your Home Assistant, or your own.
 
 ## Installation
 

@@ -12,17 +12,15 @@ No dates, and plans can change along the way.
 
 | Status | Feature | What it means |
 | --- | --- | --- |
-| 📋 | Battery overview | See which devices are running low |
-| 📋 | Version history | Look back at earlier versions of an automation |
-| 📋 | Themes | Choose how HomeAce Studio looks |
-| 📋 | Settings on phones | The settings window made for small screens |
+| 📋 | Visual blueprint editor | Work with blueprints visually |
 
 ## Ideas for later
 
 | Status | Feature | What it means |
 | --- | --- | --- |
-| 💡 | Visual blueprint editor | Work with blueprints visually |
-| 💡 | Template, group and schedule helpers | Edit and duplicate them too |
+| 💡 | Dry run | Play an automation through before it runs, without switching anything |
+| 💡 | Entity properties | Name, icon, area and labels for lights, sensors and every other device too |
+| 💡 | Template, group and schedule helpers | Edit their settings and members, and duplicate them |
 
 ## On hold
 
@@ -34,6 +32,7 @@ No dates, and plans can change along the way.
 
 | Version | Highlights |
 | --- | --- |
+| ✅ 0.15.0 | Versions of automations, scripts and scenes, compared side by side and brought back in one click, with a trash for 30 days; batteries at a glance with a notification to one or more targets; themes, ready-made, like your Home Assistant or your own, to share as a file or text; settings made for phones; loading indicators wherever HomeAce waits |
 | ✅ 0.14.0 | Edit scenes without your lights changing, and create them with "New"; devices in folders, moved several at once and dragged into flows; helper settings and duplicate helpers; manage labels, with a warning where one is still used; a settings window that follows the Home Assistant user, with "Good to know"; icons from icon packs; what's new after an update; ready for Home Assistant 2026.12 |
 | ✅ 0.13.0 | Five languages: Russian from the community, French and Spanish (machine-assisted, corrections welcome); first start in the browser language |
 | ✅ 0.12.1 | Opening an entry no longer loads the whole entity registry: far less CPU when clicking through |

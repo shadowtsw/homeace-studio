@@ -1,5 +1,55 @@
 # Changelog
 
+## 0.15.0
+
+- Versions of automations, scripts and scenes: a new tab "Versionen" keeps every change, also one made
+  in Home Assistant's own editor or while HomeAce Studio was off. Saves within ten minutes count as
+  one version; the footer says which one is open.
+- Compare any version side by side with today or with the one before it, block by block, or only the
+  changes. Bring a version back after a preview; today's state is kept as a version first, and
+  entities renamed since are brought along.
+- "Merken": keep up to ten versions under a name; the last 20 without a name stay.
+- Recently deleted: automations, scripts and scenes deleted in HomeAce Studio or in Home Assistant
+  stay 30 days under Durchsicht → "Kürzlich gelöscht", with their versions, and come back with one
+  click. Nothing is deleted when its backup cannot be kept. Scenes can now be deleted too.
+- Versions stay in the add-on's own folder and in Home Assistant's backups; they are never shared
+  through the AI access.
+- Batteries in the check-up: every device with a battery sensor, which are weak and which stopped
+  reporting, and which automations, scripts and scenes use them. Rules for "silent" by label, device
+  type, area or a piece of the name; battery types entered by you or read from Battery Notes. Devices
+  can be left out; phones and tablets of the HA app are left out by default.
+- Battery notification: set up from the battery view as a normal Home Assistant automation that also
+  runs without HomeAce Studio, to one or more targets (each phone, all phones, Home Assistant's own
+  notification, other services); "Ziele ändern" changes them later. New battery devices are added by
+  themselves; run by hand, it reports every device that is due right now (HomeAce asks first and says
+  how many messages).
+- The check-up shows its findings as cards: pick one on the left, the entries show on the right.
+- Themes: "Einstellungen → Aussehen" (new, second section) sets the brightness Hell / Dunkel / System
+  on each device and a theme that follows the Home Assistant user: Standard (unchanged), Fjord, Wald,
+  Sand, Mitternacht (dark only), Kontrast. Triggers, conditions and actions keep their colours in
+  every theme.
+- "Wie mein HA" shows HomeAce Studio in the colours Home Assistant shows, when opened from the HA
+  sidebar; its brightness follows HA. If the text reads poorly in those colours, a hint offers
+  "Kontrast einstellen". "Als eigenes Theme übernehmen" turns them into an own theme.
+- Own themes, up to 20 per Home Assistant user: a theme editor with four base colours and three flow
+  colours per version, "Dunkel automatisch ableiten", readability hints with "Vorschlag übernehmen",
+  a preview and a phone preview. Ready-made themes can be edited as a copy.
+- Share own themes as a file or as text for a forum; import a file or paste text. Every import is
+  checked first and shown as a preview with a check report, and nothing is kept before "Übernehmen".
+- Settings on phones: the settings window lists its sections with their current values, each opens
+  as a page, and the back gesture goes back exactly one step. On wider screens the tabs show words only.
+- Loading indicators: buttons that wait for Home Assistant show a spinner after a short moment and
+  cannot be clicked twice; switches and moved entries show the result at once and go back if Home
+  Assistant refuses. After 8 seconds HomeAce says Home Assistant is answering slowly; after 60
+  seconds it stops waiting and offers "Neu laden".
+- Choosing a folder looks like HomeAce everywhere: type to filter, or pick from the folder tree.
+- The detail header names the entry's folder; one click shows that folder in the list.
+- Every toggle shares one look and stays readable in every theme.
+- Entity lists in flows show one chip per entity, five at first, the rest on demand.
+- New in "Gut zu wissen": "Batterien" and "Themes teilen"; "Was wo gespeichert wird" names the new
+  settings.
+- Fixed: a long folder name widened the navigation and cut the numbers off.
+
 ## 0.14.1
 
 - Active filters stand out: a filter other than "Alle" gets a coloured border, and an empty list
