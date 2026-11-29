@@ -87,16 +87,28 @@ brings new or gone battery devices into it.
   checks simply skip it.
 - **Safe text:** only the four placeholders become template variables; every other brace is removed
   from the message, device names and areas, so nothing typed can run as a template in HA. Entity IDs
-  that do not look like one are left out. The target must be one HA offers at that moment (allow-list),
+  that do not look like one are left out. Every target must be one HA offers at that moment (allow-list),
   options are checked on the request and on every read (`normalizeNotifyOptions`).
+- **Targets (0.15.0-preview.3, owner's exception to Preview rule 3):** one or more, ticked in a list
+  (`NotifyTargetList`): each phone, "Alle Handys" (covers the phones, also new ones; they show ticked
+  and greyed out), other notify services, HA's notification. The automation keeps them in the variable
+  `battery_targets` ("persistent" or a `notify.…` service; "Alle Handys" becomes the phones HA has, kept
+  up to date by `refresh()`) and sends one message per target through a `choose`: HA's notification, or
+  `action: "{{ repeat.item }}"` only when the name matches `^notify\.[a-z0-9_]+$`, so even a changed
+  variable can never call another service (checked in a throwaway HA: `light.turn_on` in the list is
+  skipped). "Ziele ändern" next to the switch changes only that variable.
 - **Keeping up:** on every live change (and after the battery settings or a "Nicht überwachen"
   change) `refresh()` rewrites only HomeAce's own triggers and the variable `battery_devices`;
-  everything else the user changed in HA stays. The variable `homeace_format: 3` marks the layout. Layout 2
-  (0.15.0-test6) is rebuilt once from its options (name and id kept); an automation without a
+  everything else the user changed in HA stays (and `battery_targets`). The variable `homeace_format: 4` marks
+  the layout. Layouts 2 (0.15.0-test6) and 3 (up to 0.15.0-preview.2, one target in the actions) are
+  rebuilt once from their options (name and id kept); an automation without a
   marker (earlier test builds) is left as it is, delete and set it up again. When the automation is gone, HomeAce forgets it and the view says once "Die Benachrichtigung
   gibt es nicht mehr"; "Benachrichtigen" is offered again.
 - **Bar:** without an automation the button "Benachrichtigen"; with one a switch (on/off through the
-  normal entry action) and "Benachrichtigung an/aus", which opens the automation with "‹ Batterien".
+  normal entry action) and "Benachrichtigung an/aus", which opens the automation with "‹ Batterien",
+  plus "Ziele ändern"; the two stay together. Owner 29.11.: in one line the whole right group sits on
+  the right; once it wraps under the filters, its fields start on the left and only the notification
+  goes right (measured in `BatteryToolbar`, CSS cannot tell a wrapped line).
 
 ## Demo
 

@@ -51,6 +51,7 @@ Alles rückgängig → PUT :id { the state before the first automatic save }
 
 ## Rules
 
+- **Deleting** (0.15.0-preview.3): like automations and scripts, from the detail header and the list; `ScenesService.delete` keeps the last config in the trash first ("Kürzlich gelöscht", 30 days, with its versions), then removes the scene from scenes.yaml, its extras and an emptied folder. Scenes outside scenes.yaml are refused (`SCENE_NOT_EDITABLE`).
 - A new color or white tone removes **all** old color attributes of a light (`sceneValues/controls.ts`).
   Otherwise HA would get conflicting `hs_color` / `color_temp_kelvin` / `rgb_color`.
 - Attributes without a control stay in the value unchanged and are listed as extras. "Aktuellen Zustand

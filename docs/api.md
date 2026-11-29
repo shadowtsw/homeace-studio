@@ -575,6 +575,9 @@ devices to "photograph" them.
   them (`SCENE_SAVED`) and answers like GET. Name, id and the rest of the config stay; HA's `metadata`
   keeps its entries for remaining devices, new devices get `{ entity_only: true }`.
   `400 SCENE_NOT_EDITABLE` outside scenes.yaml.
+- `DELETE /api/scenes/:entityId` deletes a scene from scenes.yaml (`FLOW_DELETED`): its last config goes
+  into the trash first ("Kürzlich gelöscht", 30 days, with its versions), its extras and an emptied
+  folder go too. `400 SCENE_NOT_EDITABLE` outside scenes.yaml.
 - `POST /api/scenes/:entityId/preview` `{ entities }` shows values on the devices now (`scene.apply`,
   `SCENE_PREVIEW_SHOWN`). The first time a device is touched, the backend keeps its state.
 - `POST /api/scenes/:entityId/restore` `{ entityIds? }` applies the kept states again (all, or only the
@@ -602,18 +605,23 @@ Every device with a battery sensor, read from HA's data (model in
 - `PUT /api/battery/devices/:deviceId/watch` `{ watch: boolean }`: "Nicht überwachen" (false) or
   "Wieder überwachen" (true); a choice equal to the default (watched, phones not) is dropped
   (`BATTERY_WATCH_SAVED`). Same 404 as above. The notification follows right away.
-- `GET /api/battery/notify` → `{ automation: { entityId, name, isOn } | null, wasDeleted, choices:
+- `GET /api/battery/notify` → `{ automation: { entityId, name, isOn, options } | null, wasDeleted, choices:
   [{ target, label }] }`. `wasDeleted` is true once after the automation HomeAce made was deleted in HA.
   `target`: `{ kind: "service", service: "notify.…" }` · `{ kind: "allPhones" }` (from two phones on) ·
   `{ kind: "persistent" }`; `label` of a phone is the device's name when HA's device list has a match,
   else the service name without `mobile_app_`.
-- `POST /api/battery/notify` `{ name, categoryPath?, options: { percent (5–80), scope: all|used, target,
+- `POST /api/battery/notify` `{ name, categoryPath?, options: { percent (5–80), scope: all|used, targets
+  (1–10 targets as above; "allPhones" covers the single phones, which are dropped; before
+  0.15.0-preview.3 one `target`, still read from stored options),
   message (placeholders {device} {area} {level} {threshold}, at most 200 characters), silent, repeat:
   once|daily|every, everyHours: 1|3|6|12, again, quiet: { from, to } | null (HH:MM, different), language:
   de|en|fr|es|ru } }` → `{ entityId }` (`BATTERY_NOTIFY_CREATED`). Makes a normal HA automation with the
   label "Batterie" ([features/battery.md](features/battery.md#notification)). `400
   BATTERY_NOTIFY_INVALID` for options outside these rules, `400 BATTERY_NOTIFY_TARGET_UNKNOWN` for a
   target HA does not offer right now.
+- `PUT /api/battery/notify/targets` `{ targets }` ("Ziele ändern", 1–10) → the status like GET
+  (`BATTERY_NOTIFY_TARGETS_SAVED`). Only the target list in the automation (`battery_targets`) changes;
+  same 400s as above, `404 BATTERY_NOTIFY_MISSING` without a notification.
 
 ## Versions (Git light): /api/versions
 
