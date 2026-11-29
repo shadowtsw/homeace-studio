@@ -45,7 +45,9 @@ A named version that becomes normal again drops out at once when 20 newer versio
   (no version place, a write error, a broken file) it throws `503 TRASH_NOT_KEPT` and the flow or scene is
   not deleted; the message says nothing changed and that it can still be deleted directly in HA.
   `markDeleted` after the deletion still never throws: the backup exists then, and the compare on start
-  marks the entry later. An entry deleted outside is noticed by the compare on start or after a reload, but
+  marks the entry later. An entry deleted outside is noticed by the compare on start, after a reload or after HA's
+  `entity_registry_updated` with `action: "remove"` (deleting in HA sends no reload; until 0.15.1 such an
+  entry only showed up at the next reload), but
   only when HA really has no config any more (missing from the registry for a moment while HA starts does
   not count): `where: "outside"`.
 - Kept 30 days (`TRASH_DAYS`) with all versions, then removed by the compare (`sweepTrash`).
@@ -65,7 +67,7 @@ A named version that becomes normal again drops out at once when 20 newer versio
 | Compare dialog, fixed size (owner rule); title "Version von heute 07:30", button "Version von … zurückholen …" | `VersionCompareDialog.vue` |
 | Row "Links: ‹ … › Rechts: jetzt": three versions in time order (old left, new right), the window slides with the chosen one; phones show two | `VersionPicker.vue`, `quickVersions` in `utils/versions/naming.ts` |
 | Head above both columns: the chosen version with its name control ("Merken", or the name with a pen), right "Jetzt"; in "Mit Vorgänger" the control sits right; the drop question across the whole width | `VersionCompareHead.vue`, `VersionNameControl.vue` |
-| Rows side by side or "Nur Änderungen"; sections in their flow colours (`--flow-when/-if/-then`) | `VersionCompareRows.vue`, lines from `composables/versions/useVersionLines.ts` and `utils/versions/compareLines.ts` |
+| Rows side by side or "Nur Änderungen"; sections in their flow colours (`--flow-when/-if/-then`); a blueprint flow shows its blueprint and one row per input (by key) under "Allgemein" (`linesOfBlueprint`) | `VersionCompareRows.vue`, lines from `composables/versions/useVersionLines.ts` and `utils/versions/compareLines.ts` |
 | Note under a save: which version it went into, minutes left | `VersionSaveNote.vue` |
 
 Rules from the owner that shaped it:

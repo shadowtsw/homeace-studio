@@ -14,6 +14,7 @@ import { describeSceneValue, sceneLineTexts } from "@/utils/sceneTexts";
 import type { SceneValue } from "@/utils/sceneValues";
 import {
   alignLines,
+  linesOfBlueprint,
   linesOfFlow,
   linesOfScene,
   summarizeRows,
@@ -52,6 +53,11 @@ export function useVersionLines({ entry }: { entry: Ref<Entry | null> }) {
     if (!current) return [];
     if (current.kind === "scene") return [...aboutLines(config), ...sceneLines(config)];
     if (current.kind !== "automation" && current.kind !== "script") return [];
+    // Blueprint flows keep only inputs; without own lines every change read "keine Änderung"
+    if ("use_blueprint" in config) {
+      const title = t("versions.about.blueprint");
+      return [...aboutLines(config), ...linesOfBlueprint({ config, title })];
+    }
 
     const areaNames = Object.fromEntries(lookups.areas.map((area) => [area.areaId, area.name]));
     const entityNames = { ...areaNames, ...lookups.entityNames, ...editorStore.flow?.entityNames };

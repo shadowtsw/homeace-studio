@@ -147,6 +147,29 @@ describe("VersionsService", () => {
     expect(view.versions[1].since).toBe(lastSeen);
   });
 
+  it("compares after an automation, script or scene leaves the registry (deleted in HA)", async () => {
+    jest.useFakeTimers();
+    try {
+      const { service, subscriptions } = setup();
+      const compare = jest.spyOn(service, "compareAll").mockResolvedValue(undefined);
+      const registry = subscriptions.find((item) => item.eventType === "entity_registry_updated");
+      const send = (data: Record<string, unknown>) =>
+        registry?.handler({ event_type: "entity_registry_updated", data });
+
+      // HA sends no reload when deleting; only this event says the entry is gone
+      send({ action: "update", entity_id: "automation.flur" });
+      send({ action: "remove", entity_id: "light.flur" });
+      await jest.advanceTimersByTimeAsync(RELOAD_SETTLE_MS);
+      expect(compare).not.toHaveBeenCalled();
+
+      send({ action: "remove", entity_id: "automation.flur" });
+      await jest.advanceTimersByTimeAsync(RELOAD_SETTLE_MS);
+      expect(compare).toHaveBeenCalledWith(VERSION_SOURCE.outside);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it("compares again after HA reports a reload", async () => {
     jest.useFakeTimers();
     try {

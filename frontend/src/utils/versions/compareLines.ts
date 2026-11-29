@@ -68,6 +68,55 @@ function chipText(chip: BlockChip): string {
   return chip.label ? `${chip.label} ${chip.text}` : chip.text;
 }
 
+/**
+ * A flow built from a blueprint holds no blocks, only the blueprint's path and its inputs; each
+ * becomes a line under "Allgemein", the inputs named by their key and sorted, so their order in
+ * automations.yaml does not matter.
+ */
+export function linesOfBlueprint({
+  config,
+  title,
+}: {
+  config: Record<string, unknown>;
+  title: string;
+}): VersionLine[] {
+  const use = config.use_blueprint;
+  if (typeof use !== "object" || use === null) return [];
+  const { path, input } = use as { path?: unknown; input?: unknown };
+  const head: VersionLine = {
+    key: "about|blueprint",
+    section: "about",
+    depth: 0,
+    icon: "mdi-file-cog-outline",
+    title,
+    text: typeof path === "string" ? path : "",
+  };
+  const inputs = typeof input === "object" && input !== null ? Object.entries(input) : [];
+
+  return [
+    head,
+    ...inputs
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([key, value]) => ({
+        key: `about|input|${key}`,
+        section: "about" as const,
+        depth: 0,
+        icon: "mdi-tune-variant",
+        title: key,
+        text: inputText(value),
+      })),
+  ];
+}
+
+/** An input's value in one line: text as it is, lists joined, anything else as compact JSON. */
+function inputText(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value) && value.every((item) => typeof item === "string")) {
+    return value.join(", ");
+  }
+  return JSON.stringify(value) ?? "";
+}
+
 export type SceneDeviceLine = { entityId: string; name: string; icon: string; text: string };
 
 /** A scene's devices as lines, sorted by name so the order in scenes.yaml does not matter. */

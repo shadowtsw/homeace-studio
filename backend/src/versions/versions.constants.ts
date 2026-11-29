@@ -34,4 +34,10 @@ export const RELOAD_EVENTS: readonly string[] = ["automation_reloaded", "scene_r
 /** `call_service` events of these domains with service `reload` count as a reload too. */
 export const RELOAD_DOMAINS: readonly string[] = ["automation", "script", "scene"];
 export const CALL_SERVICE_EVENT = "call_service";
+/**
+ * Deleting an automation, script or scene in HA sends no reload, only this registry event with
+ * `action: "remove"` (checked on HA 2026.12.0b2); it starts the compare that fills the trash.
+ */
+export const REGISTRY_EVENT = "entity_registry_updated";
+export const REGISTRY_REMOVE = "remove";
 export const RELOAD_SERVICE = "reload";

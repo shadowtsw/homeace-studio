@@ -29,6 +29,8 @@ import {
 } from "./version-history";
 import {
   CALL_SERVICE_EVENT,
+  REGISTRY_EVENT,
+  REGISTRY_REMOVE,
   COMPARE_CONCURRENCY,
   MAX_NAMED_VERSIONS,
   MAX_UNNAMED_VERSIONS,
@@ -109,9 +111,9 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
 
   onModuleInit(): void {
     const handler = (event: HaEvent): void => {
-      if (isReload(event)) this.scheduleCompare();
+      if (isReload(event) || isRemoval(event)) this.scheduleCompare();
     };
-    for (const eventType of [...RELOAD_EVENTS, CALL_SERVICE_EVENT]) {
+    for (const eventType of [...RELOAD_EVENTS, CALL_SERVICE_EVENT, REGISTRY_EVENT]) {
       this.ha.subscribe({ eventType, handler });
     }
   }
@@ -603,6 +605,17 @@ function isReload(event: HaEvent): boolean {
     typeof event.data.domain === "string" &&
     RELOAD_DOMAINS.includes(event.data.domain)
   );
+}
+
+const DOMAIN_SEPARATOR = ".";
+
+/** An automation, script or scene left HA's entity registry (deleted in HA, no reload follows). */
+function isRemoval(event: HaEvent): boolean {
+  if (event.event_type !== REGISTRY_EVENT || event.data.action !== REGISTRY_REMOVE) return false;
+  const entityId = event.data.entity_id;
+  const domain = typeof entityId === "string" ? entityId.split(DOMAIN_SEPARATOR)[0] : undefined;
+
+  return domain !== undefined && RELOAD_DOMAINS.includes(domain);
 }
 
 async function forEachLimited<T>({

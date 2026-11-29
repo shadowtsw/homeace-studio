@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { alignLines, linesOfScene, summarizeRows, type VersionLine } from "../compareLines";
+import {
+  alignLines,
+  linesOfBlueprint,
+  linesOfScene,
+  summarizeRows,
+  type VersionLine,
+} from "../compareLines";
 
 const line = (
   key: string,
@@ -72,5 +78,47 @@ describe("linesOfScene", () => {
       ["cover.sued", "state"],
       ["light.wohn", "state"],
     ]);
+  });
+});
+
+describe("linesOfBlueprint", () => {
+  const blueprint = (input: Record<string, unknown>) => ({
+    id: "1",
+    alias: "Bewegung Flur",
+    use_blueprint: { path: "homeassistant/motion_light.yaml", input },
+  });
+
+  it("lists the blueprint and each input by its key, sorted", () => {
+    const lines = linesOfBlueprint({
+      config: blueprint({
+        no_motion_wait: 120,
+        motion_entity: "binary_sensor.flur",
+        light_target: { entity_id: ["light.flur", "light.treppe"] },
+      }),
+      title: "Blueprint",
+    });
+
+    expect(lines.map((item) => [item.key, item.title, item.text])).toEqual([
+      ["about|blueprint", "Blueprint", "homeassistant/motion_light.yaml"],
+      ["about|input|light_target", "light_target", '{"entity_id":["light.flur","light.treppe"]}'],
+      ["about|input|motion_entity", "motion_entity", "binary_sensor.flur"],
+      ["about|input|no_motion_wait", "no_motion_wait", "120"],
+    ]);
+  });
+
+  it("finds a changed input that the flow lines would miss (0.15.1 B2)", () => {
+    const older = linesOfBlueprint({ config: blueprint({ no_motion_wait: 120 }), title: "B" });
+    const newer = linesOfBlueprint({
+      config: blueprint({ no_motion_wait: 300, motion_entity: "binary_sensor.flur" }),
+      title: "B",
+    });
+
+    const summary = summarizeRows(alignLines({ older, newer }));
+
+    expect(summary.changed).toEqual(["motion_entity", "no_motion_wait"]);
+  });
+
+  it("gives nothing for a flow without a blueprint", () => {
+    expect(linesOfBlueprint({ config: { alias: "x", triggers: [] }, title: "B" })).toEqual([]);
   });
 });
