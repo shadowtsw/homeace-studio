@@ -3,6 +3,13 @@
 Versions of the Preview channel. Once a version becomes the normal HomeAce Studio, its full notes are in
 the normal changelog.
 
+## 0.15.0-preview.2
+
+- Choosing a folder looks like HomeAce everywhere: the battery notification ("Ablegen in"), "Neu" for
+  automations, scripts, scenes and helpers, "Verschieben nach …" and the category in the details. Type
+  to filter, or pick from the folder tree; long lists no longer show in the browser's own style. Near
+  the bottom of a window the list opens upwards.
+
 ## 0.15.0-preview.1
 
 The next release, complete, for testing before it becomes the normal HomeAce Studio.
