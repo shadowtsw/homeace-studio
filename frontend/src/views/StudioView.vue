@@ -141,6 +141,7 @@ import { useStudioSelection } from "@/composables/studio/useStudioSelection";
 import { useStudioWindowEvents } from "@/composables/studio/useStudioWindowEvents";
 import { CATEGORY_FILTER, NAV_MODE } from "@/constants/entries";
 import { PANE, PANE_WIDTH_LIMITS } from "@/constants/layout";
+import { useCheckupStore } from "@/stores/checkupStore";
 import { useDraftsStore } from "@/stores/draftsStore";
 import { useEditorStore } from "@/stores/editorStore";
 import { useEntriesStore } from "@/stores/entriesStore";
@@ -178,6 +179,13 @@ useStudioWindowEvents({ entry: data.selectedEntry, unsavedIds });
 
 const { isNavOpen, isDetailOpen, selectCategory, selectEntry, showDetail, openCard } =
   useStudioSelection();
+
+// A check-up card shown from elsewhere ("Was ist neu → Zeigen") opens like a click on the card
+const checkup = useCheckupStore();
+watch(
+  () => checkup.showRequests,
+  () => openCard(),
+);
 /** The folder whose color dialog is open; null when closed. */
 const colorPath = ref<string | null>(null);
 /** The bulk bar while its label picker is open; null when closed. */

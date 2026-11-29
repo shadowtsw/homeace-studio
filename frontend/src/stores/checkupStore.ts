@@ -62,6 +62,18 @@ export const useCheckupStore = defineStore("checkup", () => {
     pickedCard.value = next;
   }
 
+  /**
+   * Counts the requests to show the picked card from outside the check-up (`show`). The studio
+   * watches it and opens the card like a click on it: on phones the detail layer comes up.
+   */
+  const showRequests = ref(0);
+
+  /** Picks a card and asks the studio to show it (on phones too, not only the card list). */
+  function show(next: CheckupCard): void {
+    pick(next);
+    showRequests.value += 1;
+  }
+
   async function loadTrash(): Promise<void> {
     try {
       trash.value = await fetchTrash();
@@ -114,6 +126,8 @@ export const useCheckupStore = defineStore("checkup", () => {
     card,
     countOf,
     pick,
+    show,
+    showRequests,
     load,
     loadTrash,
     ignore,

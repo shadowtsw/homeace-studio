@@ -122,8 +122,9 @@ async function show(target: WhatsNewTarget): Promise<void> {
 
   // The check-up: its cards, or straight to the battery card (like the battery hint in a flow)
   if (target === "checkup" || target === "battery") {
-    if (target === "battery") checkup.pick(CHECKUP_BATTERY);
     studio.selectCategory(CATEGORY_FILTER.checkup);
+    // On phones only the card list would show (review B4-03): the card is opened like a click
+    if (target === "battery") checkup.show(CHECKUP_BATTERY);
     studio.selectEntry(null);
     await nextTick();
     flashElement(document.querySelector(target === "battery" ? ".checkup-card" : ".checkup-list"));
