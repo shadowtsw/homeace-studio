@@ -1,4 +1,4 @@
-import { useIntervalFn } from "@vueuse/core";
+import { useDocumentVisibility, useIntervalFn } from "@vueuse/core";
 import { onMounted, watch } from "vue";
 
 import { useAiStore } from "@/stores/aiStore";
@@ -14,6 +14,7 @@ import { useTracesStore } from "@/stores/tracesStore";
 
 /** How often battery levels are read again while the page is open. */
 const BATTERY_REFRESH_MS = 60_000;
+const VISIBLE = "visible";
 
 /**
  * Loads what the studio page shows once it is mounted, and reloads what is derived from the
@@ -45,8 +46,19 @@ export function useStudioLoading(): void {
   );
 
   // Battery levels and silent devices change without entry changes (sensor values are no live
-  // updates on purpose): once a minute is enough for both.
-  useIntervalFn(() => void battery.load(), BATTERY_REFRESH_MS);
+  // updates on purpose): once a minute is enough for both. Not while the page is hidden (each load
+  // reads the whole home in the backend, also on a wall tablet nobody looks at); back on screen it
+  // loads at once.
+  const batteryTimer = useIntervalFn(() => void battery.load(), BATTERY_REFRESH_MS);
+  const visibility = useDocumentVisibility();
+  watch(visibility, (current) => {
+    if (current !== VISIBLE) {
+      batteryTimer.pause();
+      return;
+    }
+    void battery.load();
+    batteryTimer.resume();
+  });
 
   onMounted(() => {
     void entriesStore.load();
