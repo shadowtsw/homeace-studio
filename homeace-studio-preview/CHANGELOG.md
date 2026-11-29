@@ -3,6 +3,19 @@
 Versions of the Preview channel. Once a version becomes the normal HomeAce Studio, its full notes are in
 the normal changelog.
 
+## 0.15.0-preview.5
+
+- Bringing back an earlier version now always keeps the current one first, also right after a change in Home Assistant's editor.
+- One damaged version file no longer stops versions from being kept for all other entries.
+- The battery notification keeps working after its entity ID is renamed: it no longer counts as using every battery device itself, and opening or running it works again.
+- A battery choice saved while the notification was being updated ("not watched", rules) is no longer lost.
+- Less work in the background: the battery notification looks for new devices at most once a minute, and battery levels are not read while HomeAce is not on screen.
+- Changes HomeAce makes on its own (updating references after a rename, keeping more runs, updating the battery notification) appear as HomeAce versions, not as changes from outside.
+- Pressing Escape on a question inside the settings window ("discard changes?", "delete theme?") now closes only the question; the window and your theme draft stay.
+- On phones, the settings list shows the name of your own theme instead of a technical text.
+- A theme file with a broken colour value is now checked and shown with that colour replaced, instead of the import saying the check is not available; one damaged saved theme no longer hides all others.
+- On phones, "Show" at the battery highlight in "What's new" opens the battery view, not only the list of check-up cards.
+
 ## 0.15.0-preview.4
 
 - Deleting is safe: if HomeAce cannot keep the backup for "Recently deleted", nothing is deleted and it
