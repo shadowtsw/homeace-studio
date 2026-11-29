@@ -5,6 +5,8 @@ the normal changelog.
 
 ## 0.15.0-preview.4
 
+- Deleting is safe: if HomeAce cannot keep the backup for "Recently deleted", nothing is deleted and it
+  says so; the entry can still be deleted directly in Home Assistant.
 - The battery type field closes when you click beside it or leave the battery view; before, it stayed
   open, also after switching away and back. Its suggestions now look like HomeAce.
 
