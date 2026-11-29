@@ -40,6 +40,28 @@ export const RELEASES_URL = "https://github.com/shadowtsw/homeace-studio/release
  */
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    version: "0.15.1",
+    items: [
+      {
+        icon: "mdi-file-cog-outline",
+        title: {
+          de: "Blueprints bleiben verbunden",
+          en: "Blueprints stay linked",
+          fr: "Les blueprints restent liés",
+          es: "Los blueprints siguen vinculados",
+          ru: "Связь с чертежами сохраняется",
+        },
+        text: {
+          de: "Automationen aus einer Blueprint zeigt der Editor jetzt nur zum Lesen, mit dem Namen der Blueprint; ihre Eingaben änderst du in Home Assistant. Hattest du eine davon in HomeAce gespeichert, holt „Versionen → Ausgangsstand“ die Verbindung zurück.",
+          en: "The editor now shows automations made from a blueprint read-only, with the blueprint's name; you change their inputs in Home Assistant. If you saved one in HomeAce, “Versions → Starting point” brings the link back.",
+          fr: "L'éditeur affiche maintenant en lecture seule les automatisations issues d'un blueprint, avec le nom du blueprint ; leurs entrées se modifient dans Home Assistant. Si vous en avez enregistré une dans HomeAce, « Versions → Point de départ » rétablit le lien.",
+          es: "El editor muestra ahora en solo lectura las automatizaciones creadas desde un blueprint, con el nombre del blueprint; sus entradas se cambian en Home Assistant. Si guardaste una en HomeAce, “Versiones → Punto de partida” recupera el vínculo.",
+          ru: "Автоматизации, созданные по чертежу, редактор теперь показывает только для чтения, с названием чертежа; их входные данные меняются в Home Assistant. Если вы сохранили такую автоматизацию в HomeAce, «Версии → Исходное состояние» восстановит связь.",
+        },
+      },
+    ],
+  },
+  {
     version: "0.15.0",
     items: [
       {
