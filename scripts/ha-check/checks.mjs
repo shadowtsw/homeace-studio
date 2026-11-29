@@ -70,6 +70,7 @@ async function createContext({ appUrl, haUrl, token }) {
     entityIdOf,
     lights: entityIds.filter((entityId) => entityId.startsWith("light.")),
     sensor: entityIds.find((entityId) => entityId.startsWith("sensor.")),
+    motionSensor: entityIds.find((entityId) => entityId.startsWith("binary_sensor.")),
     shared: {},
   };
 }

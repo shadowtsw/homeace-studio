@@ -47,6 +47,16 @@ export const FLOW_CHECKS = [
     run: checkCreateDelete,
   },
   {
+    area: "Blueprint",
+    name: "a blueprint automation is read-only, saving it is refused, it stays a blueprint",
+    run: checkBlueprintReadOnly,
+  },
+  {
+    area: "Blueprint",
+    name: "deleted in HA: in the trash without another reload, comes back as a blueprint",
+    run: checkDeletedInHa,
+  },
+  {
     area: "Scene file",
     name: "create a scene, add a light: saving switches nothing",
     run: checkSceneSave,
@@ -139,6 +149,62 @@ async function checkCreateDelete(context) {
   const left = entries.filter((entry) => created.includes(entry.entityId));
   assert(left.length === 0, `still there: ${left.map((entry) => entry.entityId).join(", ")}`);
   return created.join(", ");
+}
+
+/** The blueprint automation as HA's own blueprint dialog stores it. */
+async function createBlueprintAutomation(context) {
+  const { id, name, path } = TEST_DATA.blueprint;
+  const [light] = context.lights;
+  await context.haRest("POST", `/api/config/automation/config/${id}`, {
+    alias: name,
+    description: "",
+    use_blueprint: {
+      path,
+      input: { motion_entity: context.motionSensor, light_target: { entity_id: light } },
+    },
+  });
+  await sleep(TIMING.runMs);
+  return context.entityIdOf(name);
+}
+
+async function checkBlueprintReadOnly(context) {
+  const { id, path } = TEST_DATA.blueprint;
+  const entityId = await createBlueprintAutomation(context);
+
+  // HA hands out the filled-in config; the app must still know it is a blueprint (0.15.1 B1)
+  const flow = await context.app.ok("GET", `/api/editor/flows/${entityId}`);
+  assert(flow.isEditable === false, "the editor offers the blueprint automation for editing");
+  assert(flow.blueprint === path, `blueprint "${flow.blueprint}"`);
+
+  const save = await context.app.request("PUT", `/api/editor/flows/${entityId}`, {
+    config: flow.config,
+  });
+  assert(save.status === 400, `saving answered ${save.status} ${save.message}`);
+  const stored = await context.haRest("GET", `/api/config/automation/config/${id}`);
+  assert(stored.use_blueprint?.path === path, `stored: ${Object.keys(stored).join(",")}`);
+
+  context.shared.blueprint = { entityId };
+  return `${entityId}: read-only, saving ${save.status} ${save.message}`;
+}
+
+async function checkDeletedInHa(context) {
+  const { id, path } = TEST_DATA.blueprint;
+  const { entityId } = context.shared.blueprint ?? {};
+  assert(entityId, "no blueprint automation from the check before");
+
+  // HA sends no reload when deleting, only "removed from the registry" (0.15.1 B3)
+  await context.haRest("DELETE", `/api/config/automation/config/${id}`);
+  await sleep(TIMING.liveEventMs);
+  const trash = await context.app.ok("GET", "/api/versions/trash");
+  const item = trash.find((entry) => entry.key === id);
+  assert(item?.where === "outside", `trash: ${JSON.stringify(trash.map((entry) => entry.key))}`);
+
+  const back = await context.app.ok("POST", `/api/versions/trash/automation/${id}/restore`, {});
+  await sleep(TIMING.settleMs);
+  const stored = await context.haRest("GET", `/api/config/automation/config/${id}`);
+  assert(stored.use_blueprint?.path === path, `restored: ${Object.keys(stored).join(",")}`);
+  await context.app.ok("DELETE", `/api/flows/${back.entityId}`);
+  return `${entityId} in the trash at once, back as ${back.entityId} with its blueprint`;
 }
 
 const stateOf = async (context, entityId) =>

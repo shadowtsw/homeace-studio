@@ -80,4 +80,6 @@ export const TEST_DATA = {
   motionBrightness: { initial: 80, changed: 65 },
   script: { key: "evening_mood", name: "Evening mood" },
   scene: { id: "2001", name: "Living room dimmed" },
+  /** Made from HA's own blueprint by the checks (0.15.1): read-only, then deleted in HA. */
+  blueprint: { id: "3001", name: "Check blueprint", path: "homeassistant/motion_light.yaml" },
 };
