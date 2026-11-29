@@ -16,13 +16,15 @@
       </div>
       <label class="entry-edit__field">
         <span class="field-label">{{ t("detail.area") }}</span>
-        <select v-model="areaId" class="field-input" :disabled="isBusy">
-          <option :value="null">{{ t("detail.noArea") }}</option>
-          <option v-for="area in areas" :key="area.areaId" :value="area.areaId">
-            {{ area.name }}
-          </option>
-          <option :value="NEW_AREA">{{ t("areas.newAreaOption") }}</option>
-        </select>
+        <SelectField
+          v-model="areaId"
+          :options="[
+            { value: null, label: t('detail.noArea') },
+            ...areas.map((area) => ({ value: area.areaId, label: area.name })),
+            { value: NEW_AREA, label: t('areas.newAreaOption') },
+          ]"
+          :disabled="isBusy"
+        />
       </label>
     </div>
 
@@ -85,6 +87,7 @@
 import { computed, ref, toRef, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import SelectField from "@/components/common/SelectField.vue";
 import IconField from "@/components/iconpicker/IconField.vue";
 import LabelChip from "@/components/labels/LabelChip.vue";
 import LabelPicker from "@/components/labels/LabelPicker.vue";

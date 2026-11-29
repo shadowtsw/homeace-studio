@@ -174,3 +174,11 @@ Choosing a tree node always sets `isNavOpen = false`, and opening an entry alway
   `ChipEditorPopover`, scene `SceneDevicePicker`, `WhatsNewMenu`) get the X `PopoverClose` at its right;
   pickers that change something get "Fertig" or "Abbrechen" instead (labels, icons). Small dropdowns
   ("Neu", "DE ▾", the filter menu) close again with their own button.
+- Choices use `components/common/SelectField.vue`, never a native `<select>` (decision 2026-11-29):
+  a button with the chosen label and a list in the app's colours, ↑↓ Home End, Enter or Space, a
+  typed letter jumps, Escape closes only the list (never the dialog around it). `class`, `id` and
+  `aria-*` go to the button, so `.field-input` and call-site classes style it like the old select.
+  Near the bottom of a window or a scrolling area it opens upwards (`useOpensUp`, shared with
+  `FolderPathField`). On touch screens (`pointer: coarse`) it renders the native picker. Folders use
+  `FolderPathField`, two to four fixed choices `SegmentedControl`. Tests:
+  `components/common/__tests__/SelectField.spec.ts` (jsdom).

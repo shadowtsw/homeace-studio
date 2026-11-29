@@ -2,15 +2,16 @@
   <section class="battery-rules">
     <label class="battery-rules__low">
       <span>{{ t("battery.lowLabel") }}</span>
-      <select
-        class="field-input"
-        :value="draft.lowPercent"
-        @change="setLow(($event.target as HTMLSelectElement).value)"
-      >
-        <option v-for="percent in lowChoices" :key="percent" :value="percent">
-          {{ t("battery.quick.weak", { percent }) }}
-        </option>
-      </select>
+      <SelectField
+        :model-value="draft.lowPercent"
+        :options="
+          lowChoices.map((percent) => ({
+            value: percent,
+            label: t('battery.quick.weak', { percent }),
+          }))
+        "
+        @update:model-value="(percent) => setLow(String(percent))"
+      />
       <SaveStatusMark :state="marks.markOf('low')" />
     </label>
 
@@ -22,16 +23,12 @@
 
     <div v-for="(rule, index) in draft.rules" :key="index" class="battery-rule">
       <span class="battery-rule__when">{{ t("battery.when") }}</span>
-      <select
-        class="field-input"
-        :value="rule.field"
+      <SelectField
+        :model-value="rule.field"
+        :options="FIELDS.map((field) => ({ value: field, label: t(`battery.fields.${field}`) }))"
         :aria-label="t('battery.fieldLabel')"
-        @change="setField(index, ($event.target as HTMLSelectElement).value)"
-      >
-        <option v-for="field in FIELDS" :key="field" :value="field">
-          {{ t(`battery.fields.${field}`) }}
-        </option>
-      </select>
+        @update:model-value="(field) => setField(index, field)"
+      />
       <!-- "Name enthält": typed text, counted live, saved when the field is left or Enter -->
       <input
         v-if="rule.field === 'name'"
@@ -44,28 +41,25 @@
         @input="setText(index, ($event.target as HTMLInputElement).value)"
         @change="saveText(index)"
       />
-      <select
+      <SelectField
         v-else
-        class="field-input"
-        :value="rule.value"
+        :model-value="rule.value"
+        :options="valuesFor(rule.field).map((choice) => ({ value: choice.id, label: choice.name }))"
         :aria-label="t('battery.valueLabel')"
-        @change="setRule(index, { value: ($event.target as HTMLSelectElement).value })"
-      >
-        <option v-for="choice in valuesFor(rule.field)" :key="choice.id" :value="choice.id">
-          {{ choice.name }}
-        </option>
-      </select>
+        @update:model-value="(value) => setRule(index, { value })"
+      />
       <span class="battery-rule__arrow">{{ t("battery.arrow") }}</span>
-      <select
-        class="field-input"
-        :value="rule.hours"
+      <SelectField
+        :model-value="rule.hours"
+        :options="
+          SILENT_HOURS.map((hours) => ({
+            value: hours,
+            label: t('battery.from', { duration: durationText(hours) }),
+          }))
+        "
         :aria-label="t('battery.hoursLabel')"
-        @change="setRule(index, { hours: Number(($event.target as HTMLSelectElement).value) })"
-      >
-        <option v-for="hours in SILENT_HOURS" :key="hours" :value="hours">
-          {{ t("battery.from", { duration: durationText(hours) }) }}
-        </option>
-      </select>
+        @update:model-value="(hours) => setRule(index, { hours })"
+      />
       <span class="battery-rule__hits">
         {{ t("battery.hits", { count: hitsOf(rule) }, hitsOf(rule)) }}
       </span>
@@ -84,16 +78,17 @@
     <div class="battery-rule battery-rule--rest">
       <span class="battery-rule__when">{{ t("battery.others") }}</span>
       <span class="battery-rule__arrow">{{ t("battery.arrow") }}</span>
-      <select
-        class="field-input"
-        :value="draft.restHours"
+      <SelectField
+        :model-value="draft.restHours"
+        :options="
+          SILENT_HOURS.map((hours) => ({
+            value: hours,
+            label: t('battery.from', { duration: durationText(hours) }),
+          }))
+        "
         :aria-label="t('battery.hoursLabel')"
-        @change="setRest(Number(($event.target as HTMLSelectElement).value))"
-      >
-        <option v-for="hours in SILENT_HOURS" :key="hours" :value="hours">
-          {{ t("battery.from", { duration: durationText(hours) }) }}
-        </option>
-      </select>
+        @update:model-value="setRest"
+      />
       <SaveStatusMark :state="marks.markOf('rest')" />
     </div>
 
@@ -113,6 +108,7 @@ import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import SaveStatusMark from "@/components/common/SaveStatusMark.vue";
+import SelectField from "@/components/common/SelectField.vue";
 import { useBatteryTexts } from "@/composables/battery/useBatteryTexts";
 import { useSaveMarks } from "@/composables/useSaveMarks";
 import type {

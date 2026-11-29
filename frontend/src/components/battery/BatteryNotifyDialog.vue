@@ -25,18 +25,29 @@
         <div class="notify-dialog__body">
           <div class="notify-form">
             <label :for="ids.percent">{{ t("battery.notify.percentLabel") }}</label>
-            <select :id="ids.percent" ref="first" v-model.number="percent" class="field-input">
-              <option v-for="value in percentChoices" :key="value" :value="value">
-                {{ t("battery.notify.percent", { percent: value }) }}
-              </option>
-            </select>
+            <SelectField
+              :id="ids.percent"
+              ref="first"
+              v-model="percent"
+              :options="
+                percentChoices.map((value) => ({
+                  value,
+                  label: t('battery.notify.percent', { percent: value }),
+                }))
+              "
+            />
 
             <label :for="ids.scope">{{ t("battery.notify.scopeLabel") }}</label>
-            <select :id="ids.scope" v-model="scope" class="field-input">
-              <option v-for="option in SCOPES" :key="option" :value="option">
-                {{ t(`battery.notify.scopes.${option}`) }}
-              </option>
-            </select>
+            <SelectField
+              :id="ids.scope"
+              v-model="scope"
+              :options="
+                SCOPES.map((option) => ({
+                  value: option,
+                  label: t(`battery.notify.scopes.${option}`),
+                }))
+              "
+            />
 
             <span :id="ids.target" class="notify-targets-label">{{
               t("battery.notify.targetLabel")
@@ -68,19 +79,29 @@
             </label>
 
             <label :for="ids.repeat">{{ t("battery.notify.repeatLabel") }}</label>
-            <select :id="ids.repeat" v-model="repeat" class="field-input">
-              <option v-for="option in NOTIFY_REPEAT" :key="option" :value="option">
-                {{ t(`battery.notify.repeats.${option}`) }}
-              </option>
-            </select>
+            <SelectField
+              :id="ids.repeat"
+              v-model="repeat"
+              :options="
+                NOTIFY_REPEAT.map((option) => ({
+                  value: option,
+                  label: t(`battery.notify.repeats.${option}`),
+                }))
+              "
+            />
 
             <template v-if="repeat === 'every'">
               <label :for="ids.every">{{ t("battery.notify.everyLabel") }}</label>
-              <select :id="ids.every" v-model.number="everyHours" class="field-input">
-                <option v-for="hours in NOTIFY_EVERY_HOURS" :key="hours" :value="hours">
-                  {{ t("battery.notify.every", { count: hours }, hours) }}
-                </option>
-              </select>
+              <SelectField
+                :id="ids.every"
+                v-model="everyHours"
+                :options="
+                  NOTIFY_EVERY_HOURS.map((hours) => ({
+                    value: hours,
+                    label: t('battery.notify.every', { count: hours }, hours),
+                  }))
+                "
+              />
             </template>
 
             <label v-if="repeat === 'once' && steps.length" class="notify-form__check">
@@ -185,6 +206,7 @@ import { computed, onMounted, ref, useId, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import FolderPathField from "@/components/common/FolderPathField.vue";
+import SelectField from "@/components/common/SelectField.vue";
 import { APP_LOCALES, DEFAULT_LOCALE, type AppLocale } from "@/i18n";
 import { useNotifyTargets } from "@/composables/battery/useNotifyTargets";
 import type {

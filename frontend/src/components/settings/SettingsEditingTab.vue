@@ -14,17 +14,20 @@
       :hint="t('settings.storedTracesHint')"
       :preference="PREFERENCES.storedTraces"
     >
-      <select
-        v-model.number="settings.storedTraces"
+      <SelectField
+        v-model="settings.storedTraces"
         class="settings-select"
+        :options="
+          STORED_TRACES_CHOICES.map((count) => ({
+            value: count,
+            label:
+              count === DEFAULT_STORED_TRACES
+                ? t('settings.storedTracesDefault', { count })
+                : String(count),
+          }))
+        "
         :aria-label="t('settings.storedTraces')"
-      >
-        <option v-for="count in STORED_TRACES_CHOICES" :key="count" :value="count">
-          {{
-            count === DEFAULT_STORED_TRACES ? t("settings.storedTracesDefault", { count }) : count
-          }}
-        </option>
-      </select>
+      />
     </SettingsRow>
   </div>
 </template>
@@ -32,6 +35,7 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 
+import SelectField from "@/components/common/SelectField.vue";
 import SwitchToggle from "@/components/common/SwitchToggle.vue";
 import { PREFERENCES } from "@/constants/preferences";
 import { GOOD_TO_KNOW_TOPIC } from "@/constants/settings";

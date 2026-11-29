@@ -22,18 +22,16 @@
             {{ t("entitySorting.rules.cancel") }}
           </button>
         </template>
-        <select
+        <SelectField
           v-else
-          class="field-input"
-          :value="current"
+          :model-value="current"
+          :options="[
+            ...options,
+            { value: CUSTOM, label: t('entitySorting.overview.areaParentCustom') },
+          ]"
           :aria-label="t('entitySorting.overview.areaParent')"
-          @change="choose(($event.target as HTMLSelectElement).value)"
-        >
-          <option v-for="option in options" :key="option.value" :value="option.value">
-            {{ option.label }}
-          </option>
-          <option :value="CUSTOM">{{ t("entitySorting.overview.areaParentCustom") }}</option>
-        </select>
+          @update:model-value="choose"
+        />
         <span class="area-parent__example">
           {{ t("entitySorting.overview.areaParentExample", { path: example }) }}
         </span>
@@ -47,6 +45,7 @@ import { computed, nextTick, ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import FolderPathField from "@/components/common/FolderPathField.vue";
+import SelectField from "@/components/common/SelectField.vue";
 import { useEntitySortingStore } from "@/stores/entitySortingStore";
 import { cleanFolderPath } from "@/utils/categories/categoryPath";
 import { areaParents } from "@/utils/entitySorting/home";

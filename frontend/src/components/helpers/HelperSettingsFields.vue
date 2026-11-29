@@ -7,17 +7,19 @@
     <label v-for="field in fields" :key="field.key" class="helper-settings__field">
       <span class="field-label">{{ t(`helper.fields.${field.label}`) }}</span>
 
-      <select
+      <SelectField
         v-if="field.kind === 'choice'"
-        v-model="settings[field.key]"
-        class="field-input"
+        :model-value="String(settings[field.key] ?? '')"
         :class="{ 'is-invalid': isInvalid(field.key) }"
+        :options="
+          (field.choices ?? []).map((choice) => ({
+            value: choice,
+            label: t(`helper.choices.${choice}`),
+          }))
+        "
+        @update:model-value="(choice) => (settings[field.key] = choice)"
         :aria-invalid="isInvalid(field.key) || undefined"
-      >
-        <option v-for="choice in field.choices" :key="choice" :value="choice">
-          {{ t(`helper.choices.${choice}`) }}
-        </option>
-      </select>
+      />
       <span
         v-else-if="field.kind === 'toggle'"
         class="helper-settings__toggle"
@@ -80,6 +82,7 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
+import SelectField from "@/components/common/SelectField.vue";
 import type { HelperSettings, HelperType } from "@/constants/helpers";
 import { badOptionIndexes } from "@/utils/helperSettings";
 

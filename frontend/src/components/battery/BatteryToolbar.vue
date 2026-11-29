@@ -9,24 +9,28 @@
     />
     <span class="battery-bar__spacer" />
     <div ref="group" class="battery-bar__group" :class="{ 'is-wrapped': isWrapped }">
-      <select
+      <SelectField
         v-model="battery.kind"
-        class="field-input battery-bar__select"
+        class="battery-bar__select"
+        :options="
+          BATTERY_KIND_FILTER.map((option) => ({
+            value: option,
+            label: t(`battery.kinds.${option}`),
+          }))
+        "
         :aria-label="t('battery.kindLabel')"
-      >
-        <option v-for="option in BATTERY_KIND_FILTER" :key="option" :value="option">
-          {{ t(`battery.kinds.${option}`) }}
-        </option>
-      </select>
-      <select
+      />
+      <SelectField
         v-model="battery.grouping"
-        class="field-input battery-bar__select"
+        class="battery-bar__select"
+        :options="
+          BATTERY_GROUPING.map((option) => ({
+            value: option,
+            label: t(`battery.groupings.${option}`),
+          }))
+        "
         :aria-label="t('battery.groupingLabel')"
-      >
-        <option v-for="option in BATTERY_GROUPING" :key="option" :value="option">
-          {{ t(`battery.groupings.${option}`) }}
-        </option>
-      </select>
+      />
       <button
         class="battery-bar__btn"
         :class="{ 'is-on': battery.isRulesOpen }"
@@ -47,6 +51,7 @@ import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import SegmentedControl from "@/components/common/SegmentedControl.vue";
+import SelectField from "@/components/common/SelectField.vue";
 import { useBatteryStore } from "@/stores/batteryStore";
 import type { SegmentedOption } from "@/types/segmented";
 import {

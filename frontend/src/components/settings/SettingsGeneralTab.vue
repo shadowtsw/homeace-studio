@@ -5,15 +5,12 @@
       :hint="t('settings.languageHint')"
       :preference="PREFERENCES.locale"
     >
-      <select
+      <SelectField
         v-model="settings.locale"
         class="settings-select"
+        :options="APP_LOCALES.map((code) => ({ value: code, label: LOCALE_NAMES[code] }))"
         :aria-label="t('settings.language')"
-      >
-        <option v-for="code in APP_LOCALES" :key="code" :value="code">
-          {{ LOCALE_NAMES[code] }}
-        </option>
-      </select>
+      />
     </SettingsRow>
 
     <SettingsRow
@@ -51,6 +48,7 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 
+import SelectField from "@/components/common/SelectField.vue";
 import SwitchToggle from "@/components/common/SwitchToggle.vue";
 import { PREFERENCES } from "@/constants/preferences";
 import { APP_LOCALES, LOCALE_NAMES } from "@/i18n";

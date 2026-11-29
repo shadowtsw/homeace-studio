@@ -4,21 +4,14 @@
       <span class="rule-editor__label">
         {{ index ? t("entitySorting.rules.and") : t("entitySorting.rules.when") }}
       </span>
-      <select
-        class="field-input"
-        :value="condition.type"
-        :aria-label="t('entitySorting.rules.when')"
-        @change="
-          setType({
-            index,
-            type: ($event.target as HTMLSelectElement).value as SortingConditionType,
-          })
+      <SelectField
+        :model-value="condition.type"
+        :options="
+          CONDITION_TYPES.map((type) => ({ value: type, label: texts.conditionType(type) }))
         "
-      >
-        <option v-for="type in CONDITION_TYPES" :key="type" :value="type">
-          {{ texts.conditionType(type) }}
-        </option>
-      </select>
+        :aria-label="t('entitySorting.rules.when')"
+        @update:model-value="(type) => setType({ index, type })"
+      />
       <input
         v-if="condition.type === 'nameContains'"
         v-model="condition.value"
@@ -26,21 +19,15 @@
         :placeholder="t('entitySorting.rules.namePlaceholder')"
         :aria-label="texts.conditionType(condition.type)"
       />
-      <select
+      <SelectField
         v-else
         v-model="condition.value"
-        class="field-input"
+        :options="[
+          { value: '', label: t('entitySorting.rules.choose') },
+          ...valueOptions(condition.type),
+        ]"
         :aria-label="texts.conditionType(condition.type)"
-      >
-        <option value="">{{ t("entitySorting.rules.choose") }}</option>
-        <option
-          v-for="option in valueOptions(condition.type)"
-          :key="option.value"
-          :value="option.value"
-        >
-          {{ option.label }}
-        </option>
-      </select>
+      />
       <button
         v-if="conditions.length > 1"
         class="icon-btn"
@@ -106,6 +93,7 @@ import { computed, nextTick, ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import FolderPathField from "@/components/common/FolderPathField.vue";
+import SelectField from "@/components/common/SelectField.vue";
 import { useSortingTexts } from "@/composables/texts/useSortingTexts";
 import { useEntitySortingStore } from "@/stores/entitySortingStore";
 import type { SortingCondition, SortingConditionType, SortingRule } from "@/types/entitySorting";

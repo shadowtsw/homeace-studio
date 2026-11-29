@@ -34,23 +34,15 @@
             <span>{{ move.entry.name }}</span>
             <small>{{ rowNote(move) }}</small>
           </span>
-          <select
+          <SelectField
             v-if="move.areas.length > 1"
-            class="field-input area-tidy__pick"
-            :value="move.area.areaId"
+            class="area-tidy__pick"
+            :model-value="move.area.areaId"
+            :options="move.areas.map((area) => ({ value: area.areaId, label: area.name }))"
             :title="t('areas.tidy.pickArea')"
             :aria-label="t('areas.tidy.pickArea')"
-            @change="
-              pick({
-                entityId: move.entry.entityId,
-                areaId: ($event.target as HTMLSelectElement).value,
-              })
-            "
-          >
-            <option v-for="area in move.areas" :key="area.areaId" :value="area.areaId">
-              {{ area.name }}
-            </option>
-          </select>
+            @update:model-value="(areaId) => pick({ entityId: move.entry.entityId, areaId })"
+          />
         </label>
       </div>
     </div>
@@ -79,6 +71,7 @@ import { useI18n } from "vue-i18n";
 
 import DialogFrame from "@/components/common/DialogFrame.vue";
 import SegmentedControl from "@/components/common/SegmentedControl.vue";
+import SelectField from "@/components/common/SelectField.vue";
 import { ENTRY_KIND_ICON } from "@/constants/entries";
 import type { EntryAreaLink } from "@/services/entryAreasService";
 import type { Entry } from "@/types/entry";

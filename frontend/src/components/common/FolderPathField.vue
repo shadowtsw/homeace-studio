@@ -62,6 +62,8 @@ import { onClickOutside } from "@vueuse/core";
 import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { useOpensUp } from "@/composables/useOpensUp";
+
 import FolderTreePanel from "./FolderTreePanel.vue";
 
 /**
@@ -94,7 +96,7 @@ const isTreeOpen = ref(false);
 const isTyping = ref(false);
 const active = ref(-1);
 /** Near the bottom of a window or a scrolling area the list and the tree open upwards. */
-const opensUp = ref(false);
+const { opensUp, place: placeFor } = useOpensUp(root);
 
 /** The part of the path being typed: what follows the last "/" of a known folder, or all of it. */
 const needle = computed(() => path.value.trim().toLowerCase());
@@ -162,27 +164,6 @@ watch(
   () => suggestions.value.length > 0,
   (isShown) => isShown && placeFor(ROOM.suggestions),
 );
-
-/** Opens upwards when there is less room below the field (inside its scrolling area) than above. */
-function placeFor(needed: number): void {
-  const element = root.value;
-  if (!element) return;
-
-  const field = element.getBoundingClientRect();
-  const area = scrollingArea(element)?.getBoundingClientRect();
-  const below =
-    (area ? Math.min(area.bottom, window.innerHeight) : window.innerHeight) - field.bottom;
-  const above = field.top - (area ? Math.max(area.top, 0) : 0);
-  opensUp.value = below < needed && above > below;
-}
-
-function scrollingArea(element: HTMLElement): HTMLElement | null {
-  for (let node = element.parentElement; node; node = node.parentElement) {
-    const overflow = getComputedStyle(node).overflowY;
-    if (overflow === "auto" || overflow === "scroll") return node;
-  }
-  return null;
-}
 
 async function pick(folder: string): Promise<void> {
   path.value = props.appendsSeparator ? `${folder}/` : folder;

@@ -12,17 +12,14 @@
         />
         <!-- A new theme from a ready-made one can still take another start; an own one, or one
              taken from HA, is what it is -->
-        <select
+        <SelectField
           v-if="isStartChangeable"
           class="settings-select"
-          :value="draft.startId"
+          :model-value="draft.startId"
+          :options="BUILT_IN_THEMES.map((theme) => ({ value: theme.id, label: startLabel(theme) }))"
           :aria-label="t('settings.appearance.editor.startLabel')"
-          @change="changeStart"
-        >
-          <option v-for="theme in BUILT_IN_THEMES" :key="theme.id" :value="theme.id">
-            {{ startLabel(theme) }}
-          </option>
-        </select>
+          @update:model-value="changeStart"
+        />
         <SegmentedControl
           v-if="draft.light"
           :model-value="editor.shownMode"
@@ -94,6 +91,7 @@ import { useI18n } from "vue-i18n";
 
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
 import SegmentedControl from "@/components/common/SegmentedControl.vue";
+import SelectField from "@/components/common/SelectField.vue";
 import { useThemeTexts } from "@/composables/texts/useThemeTexts";
 import { PHONE_PREVIEW_SIDE_MEDIA_QUERY } from "@/constants/settings";
 import { COLOR_MODES, MAX_THEME_NAME_LENGTH, type ColorMode } from "@/core/themes/themeFormat";
@@ -158,8 +156,7 @@ function startLabel(theme: ThemeDefinition): string {
   return t("settings.appearance.editor.startFrom", { name: themeName(theme) });
 }
 
-function changeStart(event: Event): void {
-  const id = (event.target as HTMLSelectElement).value;
+function changeStart(id: string | null): void {
   const theme = BUILT_IN_THEMES.find((entry) => entry.id === id);
   if (theme) editor.changeStart(theme);
 }

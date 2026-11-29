@@ -5,10 +5,15 @@
     @submit="submit"
   >
     <label class="field-label" :for="selectId">{{ t("areas.set.area") }}</label>
-    <select :id="selectId" v-model="areaId" class="field-input" :disabled="isBusy">
-      <option :value="NONE">{{ t("areas.set.none") }}</option>
-      <option v-for="area in areas" :key="area.areaId" :value="area.areaId">{{ area.name }}</option>
-    </select>
+    <SelectField
+      :id="selectId"
+      v-model="areaId"
+      :options="[
+        { value: NONE, label: t('areas.set.none') },
+        ...areas.map((area) => ({ value: area.areaId, label: area.name })),
+      ]"
+      :disabled="isBusy"
+    />
     <p class="set-area__hint">{{ t("areas.set.hint") }}</p>
     <button class="btn set-area__new" type="button" :disabled="isBusy" @click="emit('newArea')">
       <span class="mdi mdi-map-marker-plus-outline" />{{ t("areas.newArea") }}
@@ -30,6 +35,7 @@ import { ref, useId, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import DialogFrame from "@/components/common/DialogFrame.vue";
+import SelectField from "@/components/common/SelectField.vue";
 import type { Area } from "@/types/entry";
 
 /** "Bereich setzen" for ticked entries: an own area for all of them, or none. */
