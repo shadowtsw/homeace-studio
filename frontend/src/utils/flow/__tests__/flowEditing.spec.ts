@@ -185,6 +185,11 @@ describe("value editors", () => {
     expect(classicFieldEditor({ field: "event", kind: "sun", raw: {} })).toMatchObject({
       type: "choice",
     });
+    // A count written as text stays text
+    const countEditor = (count: unknown) =>
+      classicFieldEditor({ field: "count", kind: "repeat", raw: { count } });
+    expect(countEditor(3)).toEqual({ type: "number", min: 1 });
+    expect(countEditor("3")).toEqual({ type: "text", isMultiline: false });
     expect(
       classicFieldEditor({ field: "at", kind: "time", raw: { at: "input_datetime.wecker" } }),
     ).toBeNull();

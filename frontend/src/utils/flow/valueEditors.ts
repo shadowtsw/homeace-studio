@@ -246,7 +246,7 @@ export function classicFieldEditor({
 
   if (field === "weekday") return choiceEditor({ values: WEEKDAYS, isMultiple: true });
   if (field === "zone") return { type: "entity", domains: ["zone"], isMultiple: false };
-  if (field === "count") return { type: "number", min: 1 };
+  if (field === "count") return numberEditor({ options: { min: 1 }, value });
   if (field === "event" || TEXT_FIELDS.has(field)) return { type: "text", isMultiline: false };
 
   return null;
