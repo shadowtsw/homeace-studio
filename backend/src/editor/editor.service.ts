@@ -1,6 +1,7 @@
 import { BadRequestException, Inject, Injectable, Logger } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
+import { hasUnsafeInteger } from "src/common/utils/unsafe-integer";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import type { VersionUser } from "../versions/versions.model";
 import { VersionsService } from "../versions/versions.service";
@@ -40,6 +41,7 @@ type DescribeOptions = {
   config: Record<string, unknown>;
   isEditable: boolean;
   blueprint: string | null;
+  hasUnsafeNumber: boolean;
 };
 
 /** Where HA keeps a flow: its key in automations.yaml / scripts.yaml and the config stored there. */
@@ -85,13 +87,15 @@ export class EditorService {
     const config = await this.editor.loadConfig({ kind, entityId });
     const found = await this.findStoredFlow({ kind, entityId, config });
     const blueprint = found ? blueprintOf(found.stored) : null;
+    const hasUnsafeNumber = found !== null && hasUnsafeInteger(found.stored);
 
     return this.describe({
       entityId,
       kind,
       config,
-      isEditable: found !== null && blueprint === null,
+      isEditable: found !== null && blueprint === null && !hasUnsafeNumber,
       blueprint,
+      hasUnsafeNumber,
     });
   }
 
@@ -130,7 +134,14 @@ export class EditorService {
 
     // HA reloads the flow in the background, so reading it back right away could still return
     // the old version; the saved config is what HA runs once the reload is done.
-    return this.describe({ entityId, kind, config: toSave, isEditable: true, blueprint: null });
+    return this.describe({
+      entityId,
+      kind,
+      config: toSave,
+      isEditable: true,
+      blueprint: null,
+      hasUnsafeNumber: false,
+    });
   }
 
   /**
@@ -182,6 +193,7 @@ export class EditorService {
     config,
     isEditable,
     blueprint,
+    hasUnsafeNumber,
   }: DescribeOptions): Promise<Flow> {
     const states = await this.editor.loadStates();
     const statesById = new Map(states.map((state) => [state.entity_id, state]));
@@ -190,7 +202,7 @@ export class EditorService {
       mentioned.map((id) => [id, statesById.get(id)?.attributes.friendly_name ?? id]),
     );
 
-    return { entityId, kind, config, entityNames, isEditable, blueprint };
+    return { entityId, kind, config, entityNames, isEditable, blueprint, hasUnsafeNumber };
   }
 }
 

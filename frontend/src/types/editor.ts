@@ -32,6 +32,8 @@ export type Flow = {
   isEditable: boolean;
   /** The blueprint's path when the flow is built from one (then read-only); missing in old answers. */
   blueprint?: string | null;
+  /** Read-only because of a number that could only be saved rounded; missing in old answers. */
+  hasUnsafeNumber?: boolean;
 };
 
 /** An entity from `GET /api/entities`, for the entity picker. */

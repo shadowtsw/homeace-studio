@@ -14,8 +14,10 @@ import {
 } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
+import { hasUnsafeInteger } from "src/common/utils/unsafe-integer";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { HaConnectionService } from "../ha/ha-connection.service";
+import { numberNotExact } from "../ha/ha-rest.service";
 import type { HaEvent } from "../ha/ha.types";
 import type { VersionTargetRepository } from "./repositories/version-target.repository";
 import type { VersionsRepository } from "./repositories/versions.repository";
@@ -437,10 +439,13 @@ export class VersionsService implements OnModuleInit, OnApplicationBootstrap, On
       if (!ref) throw new Error("no version place for this entry");
 
       const config = await this.target.loadStoredConfig(ref);
+      // The trash could only bring it back with the rounded number
+      if (hasUnsafeInteger(config)) throw numberNotExact();
       // No stored config: the last known version is the one in the trash
       if (config) await this.keepLatest({ ref, config });
       return ref;
     } catch (error) {
+      if (error instanceof BadRequestException) throw error;
       this.logger.warn(`No trash entry prepared for ${entityId}, not deleted: ${String(error)}`);
       throw new ServiceUnavailableException(
         apiError({ message: MESSAGE_ID.trashNotKept, details: { params: { entityId } } }),

@@ -75,6 +75,9 @@ const CLASSIC_TEMPLATES: Record<BlockSection, Record<string, () => Raw>> = {
   },
 };
 
+/** In the catalog, but stored unlike it: HA refuses what the generic block would write. */
+const NOT_ADDABLE = new Set(["mqtt"]);
+
 /** The key a catalog block is stored under: `trigger: "zone.entered"`, `action: "light.turn_on"`. */
 const KIND_KEY: Record<BlockSection, string> = {
   trigger: "trigger",
@@ -122,6 +125,7 @@ export function blockTypes({ section, catalog, titles }: BlockTypesOptions): Blo
     isClassic: true,
   }));
   const described = Object.entries(catalogFor({ section, catalog }))
+    .filter(([key]) => !NOT_ADDABLE.has(key))
     .map(([key, entry]): BlockType => ({
       key,
       label: entry.name,

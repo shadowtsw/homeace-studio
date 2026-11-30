@@ -36,6 +36,15 @@ describe("HaRestService", () => {
     await expect(service.get("config/automation/config/x")).resolves.toBeNull();
   });
 
+  it("never writes a number it could only write rounded", async () => {
+    const body: unknown = JSON.parse('{"actions":[{"data":{"id":123456789012345678}}]}');
+
+    await expect(service.post({ path: "config/automation/config/1", body })).rejects.toMatchObject({
+      response: { message: "NUMBER_NOT_EXACT" },
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("posts JSON and throws HA's message on errors", async () => {
     fetchMock.mockResolvedValue(answer(400, { message: "Message malformed: bad" }));
 

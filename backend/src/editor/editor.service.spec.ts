@@ -165,6 +165,20 @@ describe("EditorService", () => {
     });
   });
 
+  it("shows a flow read-only when it holds a number that would be saved rounded", async () => {
+    const config = { ...CONFIG, variables: { id: JSON.parse("123456789012345678") as number } };
+    const { service } = setup({
+      loadConfig: jest.fn().mockResolvedValue(config),
+      loadStoredConfig: jest.fn().mockResolvedValue(config),
+    });
+
+    await expect(service.getFlow("automation.licht")).resolves.toMatchObject({
+      isEditable: false,
+      hasUnsafeNumber: true,
+      blueprint: null,
+    });
+  });
+
   it("refuses entries that have no flow", async () => {
     const { service } = setup();
 

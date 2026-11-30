@@ -77,6 +77,8 @@ export const CATALOG_EN: Catalog = {
   FLOW_SAVED: "Flow saved in Home Assistant.",
   FLOW_NOT_EDITABLE:
     "{entityId} cannot be edited or deleted here. Home Assistant does not keep it in automations.yaml or scripts.yaml (e.g. it comes from a package or a blueprint).",
+  NUMBER_NOT_EXACT:
+    "This holds a very large number without quotes. HomeAce Studio could only save it rounded, so it leaves the entry unchanged. Put it in quotes in Home Assistant's YAML file.",
   FLOW_INVALID: "Home Assistant rejected the flow: {reason}",
   FLOW_CREATED: "Created in Home Assistant.",
   TRACES_KEPT: "Home Assistant now keeps the last {count} runs.",

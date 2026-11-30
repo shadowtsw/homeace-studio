@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Inject, Injectable } from "@nestjs/common";
 
 import { apiError } from "../common/api/api-response";
+import { hasUnsafeInteger } from "../common/utils/unsafe-integer";
 import { EDITOR_REPOSITORY } from "../editor/editor.constants";
 import { EditorService } from "../editor/editor.service";
 import type { EditorRepository } from "../editor/repositories/editor.repository";
@@ -178,8 +179,8 @@ export class RenameService {
 
   private async isEditable(flowId: string): Promise<boolean> {
     try {
-      await this.flows.requireStoredFlow(flowId);
-      return true;
+      const { stored } = await this.flows.requireStoredFlow(flowId);
+      return !hasUnsafeInteger(stored);
     } catch {
       return false;
     }

@@ -25,6 +25,8 @@ const CLASSIC_TRIGGER_FIELDS: Record<string, string[]> = {
   template: ["value_template", "for"],
   event: ["event_type"],
   homeassistant: ["event"],
+  // In HA's catalog, but its fields are stored like a classic trigger's; shown only
+  mqtt: ["topic", "payload"],
 };
 
 const CLASSIC_CONDITION_FIELDS: Record<string, string[]> = {

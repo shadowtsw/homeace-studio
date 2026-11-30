@@ -2,6 +2,8 @@ import type { ChoiceOption, ValueEditor } from "@/types/editor";
 import { asList } from "@/utils/list";
 import { asRecord } from "@/utils/record";
 
+import { splitDuration } from "./formatValue";
+
 type Raw = Record<string, unknown>;
 
 /** Choice values of classic fields; their labels come from `flow.choices` in the locale. */
@@ -133,7 +135,7 @@ export function editorForSelector({
         isMultiple,
       };
     case "duration":
-      return { type: "duration" };
+      return durationEditor(value);
     case "time":
       return { type: "time" };
     case "date":
@@ -183,7 +185,7 @@ export function classicFieldEditor({
 
   if (isTemplate(value) || TEMPLATE_FIELDS.has(field)) return { type: "template" };
   if (Array.isArray(value) && field !== "weekday") return null;
-  if (DURATION_FIELDS.has(field)) return { type: "duration" };
+  if (DURATION_FIELDS.has(field)) return durationEditor(value);
 
   if (STATE_FIELDS.has(field)) {
     return { type: "text", isMultiline: false, stateOf: entityIdsOf(raw.entity_id) };
@@ -218,6 +220,17 @@ export function classicFieldEditor({
 
 export function isRequiredClassicField(field: string): boolean {
   return REQUIRED_CLASSIC_FIELDS.has(field);
+}
+
+/**
+ * Hours, minutes and seconds when they can hold the value exactly. Others (30 min before sunset,
+ * fractions of a second) are edited as the text they are, or not at all when they are no text.
+ */
+function durationEditor(value: unknown): ValueEditor | null {
+  if (splitDuration(value) !== null) return { type: "duration" };
+  if (typeof value === "string") return { type: "text", isMultiline: false };
+
+  return null;
 }
 
 /** Choice options whose labels the caller fills from the locale (`flow.choices`). */

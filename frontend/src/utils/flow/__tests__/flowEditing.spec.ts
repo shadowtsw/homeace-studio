@@ -256,11 +256,28 @@ describe("turning input into config values", () => {
     expect(splitDuration("01:30:15")).toEqual({ hours: 1, minutes: 30, seconds: 15 });
     expect(splitDuration(90)).toEqual({ hours: 0, minutes: 1, seconds: 30 });
     expect(splitDuration("{{ x }}")).toBeNull();
+    expect(splitDuration("00:05")).toEqual({ hours: 0, minutes: 5, seconds: 0 });
+    expect(splitDuration(undefined)).toEqual({ hours: 0, minutes: 0, seconds: 0 });
     expect(joinDuration({ hours: 0, minutes: 5, seconds: 0 })).toEqual({
       hours: 0,
       minutes: 5,
       seconds: 0,
     });
+  });
+
+  it("never gives the duration editor a value it would change", () => {
+    const offsetEditor = (offset: unknown) =>
+      classicFieldEditor({ field: "offset", kind: "sun", raw: { offset } });
+    const text = { type: "text", isMultiline: false };
+
+    expect(offsetEditor("00:30:00")).toEqual({ type: "duration" });
+    expect(offsetEditor("-00:30:00")).toEqual(text);
+    expect(offsetEditor("00:00:01.5")).toEqual(text);
+    expect(offsetEditor({ milliseconds: 400 })).toBeNull();
+    expect(offsetEditor({ minutes: -30 })).toBeNull();
+    expect(offsetEditor({ minutes: "{{ x }}" })).toBeNull();
+    expect(offsetEditor(undefined)).toEqual({ type: "duration" });
+    expect(editorForSelector({ selector: { duration: {} }, value: "-00:30:00" })).toEqual(text);
   });
 
   it("suggests states from options, the domain and the current state", () => {

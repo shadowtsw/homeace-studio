@@ -336,6 +336,10 @@ HA validates it and reloads the flow. For automations the `id` is always set to 
   HA reloads in the background and could still return the old version for a moment.
 - `400 FLOW_NOT_EDITABLE` (`params.entityId`) when `isEditable` would be false.
 - `400 FLOW_INVALID` (`params.reason`, HA's own text) when HA rejects the config.
+- `400 NUMBER_NOT_EXACT` when the config holds a whole number beyond 2^53. Every write of a flow or
+  scene config can answer it (save, duplicate, keep more runs, bring back a version or from the trash:
+  `HaRestService.post`), deleting too (`prepareDelete`). The flow's answer has `hasUnsafeNumber: true`
+  and `isEditable: false` then.
 
 ## POST /api/flows · DELETE /api/flows/:entityId
 

@@ -537,6 +537,8 @@ const es: MessageSchema = {
     editHint: "Toca un valor para cambiarlo. No se guarda nada hasta que eliges “Guardar en HA”.",
     notEditable:
       "Solo lectura: este flujo no está guardado en automations.yaml ni en scripts.yaml (p. ej. viene de un paquete o de un blueprint).",
+    notEditableNumber:
+      "Solo lectura: aquí hay un número muy grande sin comillas que HomeAce Studio solo podría guardar redondeado. Ponlo entre comillas en el archivo YAML de Home Assistant.",
     notEditableBlueprint:
       "Solo lectura: este flujo viene del blueprint «{path}». Cambia sus entradas en Home Assistant.",
     unsaved: "Cambios sin guardar",

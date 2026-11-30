@@ -16,11 +16,7 @@
     <template v-else-if="flow">
       <p v-if="!isEditable" class="flow-view__banner">
         <span class="mdi mdi-lock-outline" />
-        {{
-          blueprint
-            ? t("flow.notEditableBlueprint", { path: blueprint })
-            : t("flow.notEditable")
-        }}
+        {{ readOnlyNote }}
       </p>
 
       <div class="flow-view__bar">
@@ -131,6 +127,8 @@ const props = defineProps<{
   isEditable: boolean;
   /** The blueprint's path when the flow is built from one; the read-only note says so. */
   blueprint?: string | null;
+  /** Read-only because of a number that could only be saved rounded; the note says so. */
+  hasUnsafeNumber?: boolean;
   isTechnicalDetailsVisible: boolean;
   /** Block types for adding; null until HA sent them (then only hand-made ones are offered). */
   catalog: EditorCatalog | null;
@@ -146,6 +144,14 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+
+const readOnlyNote = computed(() => {
+  if (props.blueprint) return t("flow.notEditableBlueprint", { path: props.blueprint });
+  if (props.hasUnsafeNumber) return t("flow.notEditableNumber");
+
+  return t("flow.notEditable");
+});
+
 const modeOptions = computed<SegmentedOption<string>[]>(() =>
   FLOW_MODES.map((mode) => ({
     value: mode,

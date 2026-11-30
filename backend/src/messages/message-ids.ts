@@ -86,6 +86,7 @@ export const MESSAGE_ID = {
   flowSaved: "FLOW_SAVED",
   flowNotEditable: "FLOW_NOT_EDITABLE",
   flowInvalid: "FLOW_INVALID",
+  numberNotExact: "NUMBER_NOT_EXACT",
   flowCreated: "FLOW_CREATED",
   flowDeleted: "FLOW_DELETED",
   tracesKept: "TRACES_KEPT",

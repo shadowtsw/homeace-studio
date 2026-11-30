@@ -543,6 +543,8 @@ const fr: MessageSchema = {
       "Touchez une valeur pour la modifier. Rien n'est enregistré tant que vous ne choisissez pas « Enregistrer dans HA ».",
     notEditable:
       "Lecture seule : ce déroulement n'est pas enregistré dans automations.yaml ou scripts.yaml (il provient par ex. d'un package ou d'un blueprint).",
+    notEditableNumber:
+      "Lecture seule : il y a ici un très grand nombre sans guillemets, que HomeAce Studio ne pourrait enregistrer qu'arrondi. Mettez-le entre guillemets dans le fichier YAML de Home Assistant.",
     notEditableBlueprint:
       "Lecture seule : ce déroulement provient du blueprint « {path} ». Modifiez ses entrées dans Home Assistant.",
     unsaved: "Modifications non enregistrées",

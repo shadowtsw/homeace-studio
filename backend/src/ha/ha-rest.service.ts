@@ -1,5 +1,8 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { BadRequestException, Inject, Injectable } from "@nestjs/common";
 
+import { apiError } from "src/common/api/api-response";
+import { hasUnsafeInteger } from "src/common/utils/unsafe-integer";
+import { MESSAGE_ID } from "src/messages/message-ids";
 import type { HaEndpoint } from "./ha-endpoint";
 import { HA_ENDPOINT, HA_REQUEST_TIMEOUT_MS } from "./ha.constants";
 
@@ -15,6 +18,11 @@ export class HaRestError extends Error {
     super(message);
     this.name = HaRestError.name;
   }
+}
+
+/** The config holds a number the app cannot write back unchanged. */
+export function numberNotExact(): BadRequestException {
+  return new BadRequestException(apiError({ message: MESSAGE_ID.numberNotExact }));
 }
 
 export type HaPostOptions = {
@@ -42,7 +50,13 @@ export class HaRestService {
     return (await this.readOrThrow(response)) as TResult;
   }
 
+  /**
+   * @throws BadRequestException `NUMBER_NOT_EXACT` when the body holds a number that was rounded
+   *   while reading it. Every config the app writes passes here, so none changes a number silently.
+   */
   async post<TResult>({ path, body }: HaPostOptions): Promise<TResult> {
+    if (hasUnsafeInteger(body)) throw numberNotExact();
+
     const response = await this.send({ method: "POST", path, body });
 
     return (await this.readOrThrow(response)) as TResult;

@@ -99,6 +99,10 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   `hasRemoteChange` shows a note in the save footer. Saving then overwrites HA's version.
 - Saving forces the automation's `id` to the storage key (the id ties config and entity). The backend
   returns the saved config instead of reading it back, because HA reloads in the background.
+- **Numbers beyond 2^53** (a long ID without quotes) are already rounded when JavaScript reads the
+  JSON. `hasUnsafeInteger` (`backend/src/common/utils/unsafe-integer.ts`) finds them, such a flow is
+  read-only (`hasUnsafeNumber`, own note), a rename lists it as "by hand", and `HaRestService.post`
+  refuses every write that would contain one. `1.0` → `1` and a YAML date → text still happen on saving.
 - **Read-only:** flows from packages or other YAML, and blueprint automations and scripts, get
   `isEditable: false`. Chips are plain text, and menus and add buttons are hidden. A blueprint flow is
   recognised by `use_blueprint` in its **stored** config (REST), because HA's `automation/config` answer
@@ -114,6 +118,14 @@ choice, duration, time, date, text, template, icon → text, state → text with
 that is a template (`{{ … }}`) always gets the template editor. Classic fields have their own mapping
 (`classicFieldEditor`). Values that cannot be a chip (objects, lists of objects) get no editor and stay
 read-only.
+
+**Durations** (`formatValue.ts`) are read as HA reads them: "HH:MM" is hours and minutes, a sign and
+fractions of a second count, objects may have days and milliseconds. The duration editor (h / min / s) only
+gets a value it can hold exactly (`splitDuration`). A text duration it cannot hold ("-00:30:00",
+"00:00:01.5") is edited as text, an object stays read-only.
+
+**`mqtt`** is in HA's trigger catalog, but HA stores its fields beside `trigger`, not under `options`. It is
+shown as a classic block with read-only chips and not offered when adding (`NOT_ADDABLE`).
 
 The entity picker supports free word order and folded umlauts, criteria area / label / kind, an area view
 with device cards, and "Alle Lichter · Wohnzimmer". The last writes `target.area_id` and removes the entity

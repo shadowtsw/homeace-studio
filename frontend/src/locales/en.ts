@@ -528,6 +528,8 @@ const en: MessageSchema = {
     editHint: "Tap a value to change it. Nothing is saved until you choose “Save to HA”.",
     notEditable:
       "Read-only: this flow is not stored in automations.yaml or scripts.yaml (e.g. it comes from a package or a blueprint).",
+    notEditableNumber:
+      "Read-only: this holds a very large number without quotes, which HomeAce Studio could only save rounded. Put it in quotes in Home Assistant's YAML file.",
     notEditableBlueprint:
       "Read-only: this flow comes from the blueprint “{path}”. Change its inputs in Home Assistant.",
     unsaved: "Unsaved changes",

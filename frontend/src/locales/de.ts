@@ -537,6 +537,8 @@ export default {
       "Tippe auf einen Wert, um ihn zu ändern. Gespeichert wird erst mit „In HA speichern“.",
     notEditable:
       "Nur lesen: Dieser Ablauf steht nicht in automations.yaml bzw. scripts.yaml (z. B. aus einem Package oder einer Blueprint).",
+    notEditableNumber:
+      "Nur lesen: Hier steht eine sehr große Zahl ohne Anführungszeichen, die HomeAce Studio nur gerundet speichern könnte. Setz sie in der YAML-Datei von Home Assistant in Anführungszeichen.",
     notEditableBlueprint:
       "Nur lesen: Dieser Ablauf kommt aus der Blueprint „{path}“. Seine Eingaben änderst du in Home Assistant.",
     unsaved: "Ungespeicherte Änderungen",

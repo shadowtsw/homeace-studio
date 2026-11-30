@@ -13,15 +13,22 @@ export type FormatTexts = {
   percent: (value: string) => string;
 };
 
-const TIME_SEPARATOR = ":";
 const LIST_SEPARATOR = ", ";
 /** Longer JSON in a chip helps nobody; the technical view shows the whole block. */
 const MAX_JSON_LENGTH = 60;
 
+const MS = { days: 86_400_000, hours: 3_600_000, minutes: 60_000, seconds: 1000, milliseconds: 1 };
+
+/** The parts HA accepts, by name; a Map, so a part called "constructor" is none of them. */
+const FACTORS = new Map<string, number>(Object.entries(MS));
+
+/** HA's text form: "HH:MM", "HH:MM:SS" or "HH:MM:SS.F", with an optional sign. */
+const TEXT_DURATION = /^([+-]?)(\d+):(\d+)(?::(\d+(?:\.\d+)?))?$/;
+
 type DurationParts = { days?: number; hours?: number; minutes?: number; seconds?: number };
 
 export type FormatDurationOptions = {
-  /** "HH:MM:SS" (or "MM:SS"), seconds as a number, or `{ hours, minutes, seconds }`. */
+  /** "HH:MM:SS" (or "HH:MM"), seconds as a number, or `{ hours, minutes, seconds, … }`. */
   value: unknown;
   texts: FormatTexts;
 };
@@ -29,46 +36,49 @@ export type FormatDurationOptions = {
 /**
  * Turns an HA duration into short text.
  *
- * @returns e.g. "1 h 5 min" or "30 s"; "0 s" for zero; the raw text when it cannot be read.
+ * @returns e.g. "1 h 5 min", "0.4 s" or "-30 min"; "0 s" for zero; the raw value when it cannot be
+ *   read.
  * @example formatDuration({ value: "00:05:00", texts }) // "5 min"
  */
 export function formatDuration({ value, texts }: FormatDurationOptions): string {
-  const parts = toDurationParts(value);
+  const total = toMilliseconds(value);
 
-  if (!parts) return String(value);
+  if (total === null) return formatGeneric(value);
 
-  const totalHours = (parts.days ?? 0) * 24 + (parts.hours ?? 0);
+  const size = Math.abs(total);
+  const hours = Math.floor(size / MS.hours);
+  const minutes = Math.floor((size % MS.hours) / MS.minutes);
+  const seconds = (size % MS.minutes) / MS.seconds;
+  const secondsText = formatNumber({ value: seconds, locale: texts.locale });
   const pieces = [
-    totalHours ? `${totalHours} ${texts.hours}` : "",
-    parts.minutes ? `${parts.minutes} ${texts.minutes}` : "",
-    parts.seconds ? `${parts.seconds} ${texts.seconds}` : "",
+    hours ? `${hours} ${texts.hours}` : "",
+    minutes ? `${minutes} ${texts.minutes}` : "",
+    seconds ? `${secondsText} ${texts.seconds}` : "",
   ].filter(Boolean);
+  const sign = total < 0 ? "-" : "";
 
-  return pieces.length ? pieces.join(" ") : `0 ${texts.seconds}`;
+  return pieces.length ? sign + pieces.join(" ") : `0 ${texts.seconds}`;
 }
 
 /**
  * Splits an HA duration into whole hours, minutes and seconds, for the duration editor.
  *
- * @returns null when the value is no duration (e.g. a template).
+ * @returns null when those three fields cannot hold it: a template, a negative duration (30 min
+ *   before sunset) or fractions of a second. Such a value must not get the duration editor, which
+ *   would change it.
  * @example splitDuration("01:30:00") // { hours: 1, minutes: 30, seconds: 0 }
  */
 export function splitDuration(
   value: unknown,
 ): { hours: number; minutes: number; seconds: number } | null {
-  const parts = value === undefined ? {} : toDurationParts(value);
+  const total = value === undefined ? 0 : toMilliseconds(value);
 
-  if (!parts) return null;
-
-  const total =
-    ((parts.days ?? 0) * 24 + (parts.hours ?? 0)) * 3600 +
-    (parts.minutes ?? 0) * 60 +
-    (parts.seconds ?? 0);
+  if (total === null || total < 0 || total % MS.seconds !== 0) return null;
 
   return {
-    hours: Math.floor(total / 3600),
-    minutes: Math.floor((total % 3600) / 60),
-    seconds: Math.round(total % 60),
+    hours: Math.floor(total / MS.hours),
+    minutes: Math.floor((total % MS.hours) / MS.minutes),
+    seconds: (total % MS.minutes) / MS.seconds,
   };
 }
 
@@ -86,18 +96,50 @@ export function joinDuration({ hours, minutes, seconds }: JoinDurationOptions): 
   return { hours, minutes, seconds };
 }
 
-function toDurationParts(value: unknown): DurationParts | null {
-  if (typeof value === "number") return { seconds: value };
-  if (value && typeof value === "object") return value as DurationParts;
-  if (typeof value !== "string") return null;
+/** The duration as HA reads it, in milliseconds; null when it is none (e.g. a template). */
+function toMilliseconds(value: unknown): number | null {
+  if (typeof value === "number") return Number.isFinite(value) ? exact(value * MS.seconds) : null;
+  if (typeof value === "string") return textToMilliseconds(value);
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
 
-  const numbers = value.split(TIME_SEPARATOR).map(Number);
+  // An unknown part or a template in one of them: not a duration the app can read
+  const parts = Object.entries(value).map(([part, amount]) => {
+    const factor = FACTORS.get(part) ?? null;
+    const number = toNumber(amount);
 
-  if (numbers.some(Number.isNaN)) return null;
+    return factor === null || number === null ? null : number * factor;
+  });
+  const known = parts.filter((part) => part !== null);
+  if (known.length === 0 || known.length < parts.length) return null;
 
-  const [seconds = 0, minutes = 0, hours = 0] = numbers.reverse();
+  return exact(known.reduce((total, part) => total + part, 0));
+}
 
-  return { hours, minutes, seconds };
+/** HA counts in microseconds; without this, 0.1 + 0.2 seconds would not be 300 ms. */
+const exact = (milliseconds: number): number => Math.round(milliseconds * 1000) / 1000;
+
+function textToMilliseconds(value: string): number | null {
+  const seconds = toNumber(value);
+  if (seconds !== null) return exact(seconds * MS.seconds);
+
+  const match = TEXT_DURATION.exec(value.trim());
+  if (!match) return null;
+
+  const [, sign, hours, minutes, rest] = match;
+  const size =
+    Number(hours) * MS.hours + Number(minutes) * MS.minutes + Number(rest ?? 0) * MS.seconds;
+
+  return exact(sign === "-" ? -size : size);
+}
+
+/** A number, also written as text ("5"); null for everything else. */
+function toNumber(value: unknown): number | null {
+  if (typeof value === "string" && value.trim() === "") return null;
+  if (typeof value !== "number" && typeof value !== "string") return null;
+
+  const number = Number(value);
+
+  return Number.isFinite(number) ? number : null;
 }
 
 export type FormatValueOptions = {

@@ -93,6 +93,17 @@ describe("formatDuration and formatValue", () => {
     expect(formatDuration({ value: "00:00:00", texts })).toBe("0 s");
   });
 
+  it("reads durations as HA does: sign, HH:MM, days and fractions of a second", () => {
+    expect(formatDuration({ value: "-00:30:00", texts })).toBe("-30 min");
+    expect(formatDuration({ value: "-01:30:00", texts })).toBe("-1 h 30 min");
+    expect(formatDuration({ value: "00:05", texts })).toBe("5 min");
+    expect(formatDuration({ value: { milliseconds: 400 }, texts })).toBe("0,4 s");
+    expect(formatDuration({ value: "00:00:01.5", texts })).toBe("1,5 s");
+    expect(formatDuration({ value: { days: 1, hours: 2 }, texts })).toBe("26 h");
+    expect(formatDuration({ value: { seconds: "5", minutes: 1 }, texts })).toBe("1 min 5 s");
+    expect(formatDuration({ value: { minutes: "{{ x }}" }, texts })).toBe('{"minutes":"{{ x }}"}');
+  });
+
   it("uses the selector: units for numbers, names for entities", () => {
     expect(
       formatValue({

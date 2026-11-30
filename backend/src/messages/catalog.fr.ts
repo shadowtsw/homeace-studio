@@ -79,6 +79,8 @@ export const CATALOG_FR: Catalog = {
   FLOW_SAVED: "Déroulement enregistré dans Home Assistant.",
   FLOW_NOT_EDITABLE:
     "{entityId} ne peut pas être modifié ni supprimé ici. Home Assistant ne le conserve pas dans automations.yaml ou scripts.yaml (il provient par ex. d'un package ou d'un blueprint).",
+  NUMBER_NOT_EXACT:
+    "Il y a ici un très grand nombre sans guillemets. HomeAce Studio ne pourrait l'enregistrer qu'arrondi et laisse donc l'entrée inchangée. Mettez-le entre guillemets dans le fichier YAML de Home Assistant.",
   FLOW_INVALID: "Home Assistant a refusé le déroulement : {reason}",
   FLOW_CREATED: "Créé dans Home Assistant.",
   TRACES_KEPT: "Home Assistant conserve désormais les {count} dernières exécutions.",

@@ -54,4 +54,6 @@ export type Flow = {
    * Read from the stored config: HA's `automation/config` answer is already filled in.
    */
   blueprint: string | null;
+  /** Read-only because it holds a number that could only be saved rounded (beyond 2^53). */
+  hasUnsafeNumber: boolean;
 };
