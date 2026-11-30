@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.15.3
+
+- New: "Edit in HA" to the right of the tabs opens an automation, a script or a scene in Home Assistant's
+  own editor, for everything HomeAce Studio only shows so far. In a browser it opens a new tab; in the Home
+  Assistant app it stays in the same window and asks first when something is not saved. Where Home Assistant
+  cannot edit an entry either, it reads "View in HA".
+- Fixed: an offset before the sun event, such as 30 minutes before sunset, was shown without its minus
+  sign; opening it and choosing "Apply" turned it into 30 minutes after. It now shows "-30 min" and stays
+  what it is. If you opened and applied such an offset, please check it.
+- Fixed: "Wait" with fractions of a second showed "0 s" when given in milliseconds, and "Apply" removed
+  them. A duration written as hours and minutes ("00:05") was read as minutes and seconds.
+- Fixed: very large numbers without quotes, such as long IDs, were rounded whenever the automation,
+  script or scene was saved. HomeAce Studio now leaves them unchanged: the flow is read-only and says why.
+  Put the number in quotes in Home Assistant's YAML file to edit it here again. "Versions" of such an
+  entry hold the rounded number, so please compare it with the original ID or a backup.
+- Fixed: an MQTT trigger asked for its topic although it was set. Topic and payload are now shown,
+  read-only; adding a new one is done in Home Assistant.
+- Fixed: "Duplicate" in the menu of a block did nothing, and 16 triggers of the sun and the calendar, such
+  as "Sunset", could not be added.
+- Fixed: "Apply" turned numbers and yes/no into text, even when nothing was changed; a trigger or condition
+  on an attribute then no longer matched. Now nothing changes unless you change it, and a number stays a
+  number. If you applied such a value, please check it: in Home Assistant's YAML it must not be in quotes.
+- Fixed: changing a text with several lines in a one-line field removed its line breaks, and a list, such as
+  the options of a dropdown, looked like an empty field; typing replaced it. Such a text now gets a large
+  field, and such a list is read-only.
+- Fixed: "Last run failed" in the check-up stayed empty, and Home Assistant's log got an error line each
+  time. It now lists what failed; the first time, that can be several entries at once.
+
 ## 0.15.2
 
 - Choices look like HomeAce everywhere: lists that opened in the browser's own style are now lists in
