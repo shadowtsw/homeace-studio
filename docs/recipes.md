@@ -155,8 +155,9 @@ beta week, so a fix can be ready on release day. The areas and quick checks are 
 2. **Test** on a real HA, at best a throwaway one with the beta, otherwise the own HA right after the
    release. Run the quick checks of every hit, and the 🔴 rows every time. `node scripts/ha-check/run.mjs`
    does this for the beta on its own: a fresh HA and the app from the working tree in Docker, then the
-   quick checks through the API and a few flows in the UI ([setup.md](setup.md#ha-check)). It does not
-   cover HA user, Supervisor and icon packs. Check those on the own HA after the release.
+   quick checks through the API and a few flows in the UI, clicked through
+   ([setup.md](setup.md#ha-check)). It does not cover HA user, Supervisor and icon packs. Check those on
+   the own HA after the release.
 3. **Write it down:** a line in the "Check log" of ha-compatibility.md, also when nothing was found. A
    real change also goes to "Known changes" with our answer.
 4. **Fix** in a patch release; the CHANGELOG line names the HA version. If an older HA can no longer work

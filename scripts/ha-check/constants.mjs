@@ -47,6 +47,8 @@ export const TIMING = {
   /** Runs and live events need a moment to show up. */
   runMs: 2000,
   liveEventMs: 4000,
+  /** The check-up keeps what it read for 20 seconds. */
+  checkupMs: 30_000,
 };
 
 /** Owner of the throwaway HA; the onboarding API takes these fields as they are. */
@@ -80,6 +82,8 @@ export const TEST_DATA = {
   motionBrightness: { initial: 80, changed: 65 },
   script: { key: "evening_mood", name: "Evening mood" },
   scene: { id: "2001", name: "Living room dimmed" },
+  /** Made, run, repaired and deleted by the check of the check-up. */
+  failingScript: { key: "check_failing", name: "Check failing script" },
   /** Made from HA's own blueprint by the checks (0.15.1): read-only, then deleted in HA. */
   blueprint: { id: "3001", name: "Check blueprint", path: "homeassistant/motion_light.yaml" },
 };

@@ -44,6 +44,8 @@ const WRITE_CONFIGURATION =
   "cat > /config/configuration.yaml && echo '[]' > /config/automations.yaml" +
   " && touch /config/scripts.yaml /config/scenes.yaml";
 const NOT_COVERED = "HA user (ingress headers), Supervisor (install, update), icon packs from HACS";
+/** What HA logs when it refuses a WebSocket command; the app may have swallowed the answer. */
+const REFUSED_COMMAND = new RegExp(`Error handling message: (.+?) ${OWNER.name}`);
 
 const docker = createDocker();
 
@@ -71,7 +73,8 @@ async function main() {
   const results = await runChecks({ checks, appUrl: APP_URL, haUrl: HA_URL, token: setup.token });
 
   // Summary; HA and the app keep running
-  const isGreen = printSummary({ ui, results });
+  const refused = refusedCommands();
+  const isGreen = printSummary({ ui, results, refused });
   process.exitCode = isGreen ? 0 : 1;
 }
 
@@ -85,12 +88,13 @@ function createDocker() {
   const env = isDesktopOnWindows ? envWithDocker : process.env;
   const command = isDesktopOnWindows ? desktopDocker : "docker";
 
-  return function docker(args, { input, mayFail = false } = {}) {
+  return function docker(args, { input, mayFail = false, isLog = false } = {}) {
     const result = spawnSync(command, args, { cwd: ROOT, env, input, encoding: "utf8" });
     const hasFailed = result.status !== 0 && !mayFail;
 
     if (hasFailed) throw new Error(`docker ${args[0]} failed:\n${result.stderr || result.error}`);
-    return result.stdout.trim();
+    // HA and the app log to stderr
+    return (isLog ? result.stdout + result.stderr : result.stdout).trim();
   };
 }
 
@@ -184,23 +188,43 @@ async function startApp({ appImage, token }) {
 
 function printUi({ flows, consoleErrors }) {
   console.log("\nUI");
-  for (const { name, blocks, unknown } of flows) {
-    const mark = unknown === 0 && blocks > 0 ? "✅" : "❌";
-    console.log(`${mark} "${name}": ${blocks} blocks, ${unknown} unknown`);
+  for (const flow of flows) {
+    const { name, blocks, unknown, clicks, problems } = flow;
+    const mark = isFlowOk(flow) ? "✅" : "❌";
+    const summary = `${blocks} blocks, ${unknown} unknown, ${clicks} clicks, ${problems.length} problems`;
+    console.log(`${mark} "${name}": ${summary}`);
+    for (const problem of problems) console.log(`   ${problem}`);
   }
-  const errors = consoleErrors.length ? consoleErrors.join("\n   ") : "none";
+  const errors = [...new Set(consoleErrors)].join("\n   ") || "none";
   console.log(`${consoleErrors.length ? "❌" : "✅"} console errors: ${errors}\n\nAPI`);
 }
 
-function printSummary({ ui, results }) {
+function isFlowOk({ blocks, unknown, problems }) {
+  return blocks > 0 && unknown === 0 && problems.length === 0;
+}
+
+/** The commands HA refused while the checks ran, each once. */
+function refusedCommands() {
+  const lines = docker(["logs", DOCKER_NAME.ha], { isLog: true }).split("\n");
+  const messages = lines.map((line) => REFUSED_COMMAND.exec(line)?.[1]).filter(Boolean);
+
+  return [...new Set(messages)];
+}
+
+function printSummary({ ui, results, refused }) {
   const failedChecks = results.filter((result) => !result.isOk);
-  const failedFlows = ui.flows.filter((flow) => flow.unknown > 0 || flow.blocks === 0);
-  const isGreen =
-    failedChecks.length === 0 && failedFlows.length === 0 && ui.consoleErrors.length === 0;
+  const failedFlows = ui.flows.filter((flow) => !isFlowOk(flow));
+  const failures = [...failedChecks, ...failedFlows, ...ui.consoleErrors, ...refused];
+  const isGreen = failures.length === 0;
   const greenCount = results.length - failedChecks.length;
+  const clickCount = ui.flows.reduce((sum, flow) => sum + flow.clicks, 0);
 
   console.log(
-    `\n${isGreen ? "✅ All green" : "❌ Not green"}: API ${greenCount}/${results.length}, UI ${ui.flows.length - failedFlows.length}/${ui.flows.length} flows`,
+    `${refused.length ? "❌" : "✅"} commands HA refused: ${refused.join("\n   ") || "none"}`,
+  );
+
+  console.log(
+    `\n${isGreen ? "✅ All green" : "❌ Not green"}: API ${greenCount}/${results.length}, UI ${ui.flows.length - failedFlows.length}/${ui.flows.length} flows, ${clickCount} clicks`,
   );
   console.log(`Not covered here: ${NOT_COVERED}.`);
   console.log(

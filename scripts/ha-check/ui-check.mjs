@@ -1,9 +1,10 @@
-// Opens every test flow in the app (headless Edge or Chrome, see ../devtools.mjs) and counts the
-// blocks the editor does not know, plus console errors. Changes nothing, so it runs before the API
-// checks.
+// Opens every test flow in the app (headless Edge or Chrome, see ../devtools.mjs), counts the blocks
+// the editor does not know, and clicks through it (ui-clicks.mjs), plus console errors. Changes
+// nothing in HA, so it runs before the API checks.
 
 import { click, evaluate, open, sleep, startBrowser } from "../devtools.mjs";
 import { TEST_DATA } from "./constants.mjs";
+import { clickThroughFlow } from "./ui-clicks.mjs";
 
 const DEBUG_PORT = 9344;
 const VIEW = { width: 1440, height: 900, scale: 1, isMobile: false, isDark: false };
@@ -15,7 +16,7 @@ const COUNT_BLOCKS = `(() => ({
 }))()`;
 
 /**
- * @returns `{ flows: [{ name, blocks, unknown }], consoleErrors }`.
+ * @returns `{ flows: [{ name, blocks, unknown, clicks, problems }], consoleErrors }`.
  */
 export async function checkUi({ appUrl }) {
   const automationNames = Object.values(TEST_DATA.automations).map((automation) => automation.name);
@@ -27,7 +28,10 @@ export async function checkUi({ appUrl }) {
   try {
     await listenForErrors(page, consoleErrors);
     await open(page, { appUrl, view: VIEW, locale: "en" });
-    for (const name of flowNames) flows.push(await inspectFlow(page, name));
+    for (const [index, name] of flowNames.entries()) {
+      // The picker offers the same kinds of blocks in every automation
+      flows.push(await inspectFlow(page, { name, isAddingTypes: index === 0 }));
+    }
   } finally {
     await stop();
   }
@@ -46,10 +50,12 @@ async function listenForErrors(page, consoleErrors) {
   });
 }
 
-async function inspectFlow(page, name) {
+async function inspectFlow(page, { name, isAddingTypes }) {
   await click(page, ".entry-list-row__open", name);
   await sleep(FLOW_SETTLE_MS);
   const counts = await evaluate(page, COUNT_BLOCKS);
+  const options = JSON.stringify({ isAddingTypes });
+  const clicked = await evaluate(page, `(${clickThroughFlow})(${options})`);
 
-  return { name, ...counts };
+  return { name, ...counts, ...clicked };
 }

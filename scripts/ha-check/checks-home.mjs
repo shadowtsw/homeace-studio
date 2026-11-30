@@ -47,6 +47,11 @@ export const HOME_CHECKS = [
   },
   { area: "Run history", name: "run by hand: history says so", run: checkRunHistory },
   { area: "Run history", name: "keep more runs (stored_traces)", run: checkStoredTraces },
+  {
+    area: "Run history",
+    name: "a failed run is in the check-up, a good one takes it out",
+    run: checkFailedRun,
+  },
   { area: "Live updates", name: "rename in HA, event in the app", run: checkLiveUpdate },
   { area: "Dependencies", name: "who uses the first light", run: checkDependencies },
   { area: "Dashboard resources", name: "lovelace/resources without an error", run: checkResources },
@@ -257,6 +262,40 @@ async function checkStoredTraces(context) {
     `/api/config/automation/config/${TEST_DATA.automations.motion.id}`,
   );
   assert(config.trace?.stored_traces === keep, JSON.stringify(config.trace));
+}
+
+async function checkFailedRun(context) {
+  const { key, name } = TEST_DATA.failingScript;
+  const path = `/api/config/script/config/${key}`;
+  const runWith = async (sequence) => {
+    await context.haRest("POST", path, { alias: name, sequence });
+    await sleep(TIMING.runMs);
+    const entityId = await context.entityIdOf(name);
+    // HA may answer with the script's own error; what counts is the run it keeps
+    await context.app.request("POST", `/api/entries/${entityId}/run`);
+  };
+  const isListed = async () => {
+    const { findings } = await context.app.ok("GET", "/api/checkup");
+    return findings.some((finding) => finding.kind === "failed" && finding.name === name);
+  };
+
+  // An action HA does not have, then the repaired script
+  await runWith([{ action: "light.not_there" }]);
+  assert(await becomes(isListed, true), "the failed run is missing");
+  await runWith([{ delay: 0 }]);
+  assert(await becomes(isListed, false), "the failed run stays after a good one");
+  await context.haRest("DELETE", path);
+}
+
+/** Asks again and again until `read` answers `expected`, as long as the check-up may be behind. */
+async function becomes(read, expected) {
+  const deadline = Date.now() + TIMING.checkupMs;
+
+  while (Date.now() < deadline) {
+    if ((await read()) === expected) return true;
+    await sleep(TIMING.pollMs);
+  }
+  return false;
 }
 
 async function checkLiveUpdate(context) {

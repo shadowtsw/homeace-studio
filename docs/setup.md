@@ -65,7 +65,10 @@ Both share `scripts/devtools.mjs` (start the browser, click, open the app). Pitf
 ([recipes.md](recipes.md#ha-release-check)). It starts a throwaway HA (the current beta by default) with
 the demo integration and the app built from this working tree, both in Docker. Then it fills HA with a
 small test home and runs the quick checks of [ha-compatibility.md](ha-compatibility.md) through the
-app's API, plus a few flows in the UI. Exit code 1 means a check failed.
+app's API, plus a few flows in the UI. There it also clicks (`ui-clicks.mjs`): every value applied
+untouched, every entry of every block menu, every kind of block added once. At the end it looks in
+HA's log for commands HA refused, since the app may swallow such an answer. Exit code 1 means a check
+failed.
 
 ```bash
 node scripts/ha-check/run.mjs                 # HA beta, app from the working tree
