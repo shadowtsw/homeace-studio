@@ -8,7 +8,8 @@
  * @returns `{ clicks, problems }`.
  */
 export async function clickThroughFlow({ isAddingTypes }) {
-  const SETTLE_MS = 50;
+  /** The page is ready once nothing changed in it for this many tasks in a row. */
+  const QUIET_TASKS = 2;
   /** The entries of a block's menu, by their icon: the texts depend on the language. */
   const MENU_ICONS = [
     "mdi-arrow-up",
@@ -21,6 +22,20 @@ export async function clickThroughFlow({ isAddingTypes }) {
   const problems = [];
   let clicks = 0;
 
+  // A task of its own channel: a timer would cost 4 ms every time
+  const channel = new MessageChannel();
+  const waiting = [];
+  channel.port1.onmessage = () => waiting.shift()();
+  const nextTask = () =>
+    new Promise((done) => {
+      waiting.push(done);
+      channel.port2.postMessage(null);
+    });
+  let changes = 0;
+  const everything = { subtree: true, childList: true, attributes: true, characterData: true };
+  const observer = new MutationObserver(() => changes++);
+  observer.observe(document.documentElement, everything);
+
   const all = (selector, root = document) => [...root.querySelectorAll(selector)];
   const values = () => all(".flow-block-chip--editable");
   const blocks = () => all(".flow-block");
@@ -29,10 +44,20 @@ export async function clickThroughFlow({ isAddingTypes }) {
   /** Shown as long as something is unsaved. */
   const saveBar = () => document.querySelector("#entry-detail-footer .save-footer");
 
+  /** Vue redraws before the next task; a page that keeps changing is waited for. */
+  async function settle() {
+    let quiet = 0;
+    while (quiet < QUIET_TASKS) {
+      const changesBefore = changes;
+      await nextTask();
+      quiet = changes === changesBefore ? quiet + 1 : 0;
+    }
+  }
+
   async function press(element) {
     clicks++;
     element.click();
-    await new Promise((done) => setTimeout(done, SETTLE_MS));
+    await settle();
   }
 
   async function closePopover() {
@@ -99,6 +124,7 @@ export async function clickThroughFlow({ isAddingTypes }) {
   await applyValuesUntouched();
   await useBlockMenus();
   if (isAddingTypes) await addEveryType();
+  observer.disconnect();
 
   return { clicks, problems };
 }
