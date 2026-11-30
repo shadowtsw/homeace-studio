@@ -1,4 +1,5 @@
 import type { BlockSection, BlockType, CatalogEntry, EditorCatalog } from "@/types/editor";
+import { plainCopy } from "@/utils/plainCopy";
 
 import { CLASSIC_ICON, iconForKey, iconForSection } from "./blockIcons";
 
@@ -154,7 +155,7 @@ export function newBlock({ section, type, catalog }: NewBlockOptions): Raw {
   const defaults = Object.fromEntries(
     Object.entries(entry?.fields ?? {})
       .filter(([, field]) => field.required && field.default !== undefined)
-      .map(([name, field]) => [name, structuredClone(field.default)]),
+      .map(([name, field]) => [name, plainCopy(field.default)]),
   );
   const block: Raw = { [KIND_KEY[section]]: type.key };
 

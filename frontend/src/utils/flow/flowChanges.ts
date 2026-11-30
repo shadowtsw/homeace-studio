@@ -1,5 +1,6 @@
 import type { ConfigPath, FlowChange } from "@/types/editor";
 import { asList } from "@/utils/list";
+import { plainCopy } from "@/utils/plainCopy";
 
 import { getAtPath, setAtPath } from "./configPath";
 
@@ -62,7 +63,7 @@ export function applyFlowChange({ config, change }: ApplyFlowChangeOptions): Con
 
     case "duplicate": {
       const list = listAt({ config, listPath: change.listPath });
-      list.splice(change.index + 1, 0, structuredClone(list[change.index]));
+      list.splice(change.index + 1, 0, plainCopy(list[change.index]));
       return withList({ config, listPath: change.listPath, list });
     }
 

@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 
 import type { HelperSettings } from "@/constants/helpers";
 import type { SceneDevice } from "@/services/scenesService";
+import { plainCopy } from "@/utils/plainCopy";
 import type { SceneValue } from "@/utils/sceneValues";
 
 /** What a scene sets per device, in the order of its rows. */
@@ -28,9 +29,6 @@ type NoteAutoSaveOptions = { entityId: string; before: SceneEntities; savedAt: s
 const same = (first: unknown, second: unknown): boolean =>
   JSON.stringify(first) === JSON.stringify(second);
 
-/** A plain copy; the values come from Vue proxies, which structuredClone cannot copy. */
-const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
-
 /**
  * Unsaved edits of helper settings and scenes, kept per entry like flow drafts in the editorStore.
  * Their tabs are unmounted when the user opens another tab or entry; the draft waits here, the list
@@ -55,8 +53,8 @@ export const useDraftsStore = defineStore("drafts", () => {
       return;
     }
 
-    const base = helpers.value[entityId]?.base ?? copy(saved);
-    helpers.value = { ...rest, [entityId]: { base, value: copy(value) } };
+    const base = helpers.value[entityId]?.base ?? plainCopy(saved);
+    helpers.value = { ...rest, [entityId]: { base, value: plainCopy(value) } };
   }
 
   /** Keeps a scene's edits with the devices added in the editor; like {@link keepHelper}. */
@@ -69,8 +67,11 @@ export const useDraftsStore = defineStore("drafts", () => {
       return;
     }
 
-    const base = scenes.value[entityId]?.base ?? copy(saved);
-    scenes.value = { ...rest, [entityId]: { base, value: copy(value), added: copy(added) } };
+    const base = scenes.value[entityId]?.base ?? plainCopy(saved);
+    scenes.value = {
+      ...rest,
+      [entityId]: { base, value: plainCopy(value), added: plainCopy(added) },
+    };
   }
 
   /** The scene is saved (or its edits are thrown away): nothing left to keep. */
@@ -83,7 +84,7 @@ export const useDraftsStore = defineStore("drafts", () => {
   /** Notes an automatic save; only the first one since opening the scene keeps how it was. */
   function noteAutoSave({ entityId, before, savedAt }: NoteAutoSaveOptions): void {
     const isSavedBefore = sceneUndo.value?.entityId === entityId;
-    const base = isSavedBefore && sceneUndo.value ? sceneUndo.value.base : copy(before);
+    const base = isSavedBefore && sceneUndo.value ? sceneUndo.value.base : plainCopy(before);
 
     sceneUndo.value = { entityId, base, savedAt };
   }

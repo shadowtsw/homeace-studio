@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { reactive } from "vue";
 
 import type { EditorCatalog, Flow } from "@/types/editor";
 
@@ -35,6 +36,20 @@ const catalog: EditorCatalog = {
           selector: null,
         },
         zone: { name: "Zone", description: null, required: true, selector: { entity: {} } },
+      },
+    },
+    "sun.sunset": {
+      name: "Sonnenuntergang",
+      description: null,
+      target: null,
+      fields: {
+        offset: {
+          name: "Versatz",
+          description: null,
+          required: true,
+          default: { days: 0, hours: 0, minutes: 0, seconds: 0 },
+          selector: { duration: {} },
+        },
       },
     },
   },
@@ -77,6 +92,19 @@ describe("applyFlowChange", () => {
       actions: [{ delay: 1 }, { delay: 3 }],
     });
     expect(config.actions).toHaveLength(3);
+  });
+
+  it("duplicates blocks of the running app, where Vue wraps the config in proxies", () => {
+    const block = { action: "light.turn_on", data: { rgb_color: [255, 0, 0] } };
+    const changed = applyFlowChange({
+      config: reactive({ actions: [block] }),
+      change: { type: "duplicate", listPath: ["actions"], index: 0 },
+    });
+    const [first, second] = changed.actions as (typeof block)[];
+
+    expect([first, second]).toEqual([block, block]);
+    // Two blocks, not twice the same one
+    expect(second?.data).not.toBe(first?.data);
   });
 
   it("ignores moves past either end", () => {
@@ -149,6 +177,21 @@ describe("block types and new blocks", () => {
       trigger: "zone.entered",
       options: { behavior: "each" },
     });
+  });
+
+  it("adds blocks whose default is an object, also from a catalog wrapped by Vue", () => {
+    const wrapped = reactive(catalog);
+    const type = { key: "sun.sunset", label: "Sonnenuntergang", icon: "", isClassic: false };
+    const block = newBlock({ section: "trigger", type, catalog: wrapped });
+
+    expect(block).toEqual({
+      trigger: "sun.sunset",
+      options: { offset: { days: 0, hours: 0, minutes: 0, seconds: 0 } },
+    });
+    // Its own copy: editing the block must not change the default of the next one
+    expect((block.options as Record<string, unknown>).offset).not.toBe(
+      wrapped.triggers["sun.sunset"]?.fields.offset?.default,
+    );
   });
 });
 
