@@ -119,10 +119,15 @@ export function flowConfigOf({
 
 /** Like HA: summaries without steps and context, of one item or of a whole domain. */
 export function listTraces({ ha, payload }: { ha: FakeHaData; payload: Payload }): unknown[] {
+  // Like HA: the domain is required, the item narrows it down
+  if (typeof payload.domain !== "string") {
+    throw new HaCommandError(ERROR_CODE.invalid, "id at 'domain'. Got None");
+  }
+
   return ha.home.traces
     .filter(
       (trace) =>
-        (!payload.domain || trace.domain === payload.domain) &&
+        trace.domain === payload.domain &&
         (payload.item_id === undefined || trace.item_id === payload.item_id),
     )
     .map((trace) => {

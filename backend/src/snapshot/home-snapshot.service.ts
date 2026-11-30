@@ -127,8 +127,7 @@ export class HomeSnapshotService implements OnModuleInit {
       this.ha.call<HaEntityRegistryEntry[]>({ type: HA_COMMAND.entityRegistryList }),
       this.ha.call<HaDevice[]>({ type: HA_COMMAND.deviceRegistryList }),
       this.ha.call<HaArea[]>({ type: HA_COMMAND.areaRegistryList }),
-      // Without the trace integration there is simply no run history.
-      this.ha.call<HaTrace[]>({ type: HA_COMMAND.traceList }).catch((): HaTrace[] => []),
+      this.loadTraces(),
     ]);
     const flows = entries.filter((entry) => (FLOW_KINDS as readonly string[]).includes(entry.kind));
     const configs = new Map<string, unknown>();
@@ -159,6 +158,20 @@ export class HomeSnapshotService implements OnModuleInit {
       configs,
       lastRuns: lastRunsOf({ traces, registry }),
     };
+  }
+
+  /** The runs of every automation and script; HA lists them one domain at a time. */
+  private async loadTraces(): Promise<HaTrace[]> {
+    const perKind = await Promise.all(
+      FLOW_KINDS.map((domain) =>
+        this.ha
+          .call<HaTrace[]>({ type: HA_COMMAND.traceList, payload: { domain } })
+          // Without the trace integration there is simply no run history.
+          .catch((): HaTrace[] => []),
+      ),
+    );
+
+    return perKind.flat();
   }
 }
 

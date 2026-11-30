@@ -2,8 +2,9 @@ import type { EditorRepository } from "../editor/repositories/editor.repository"
 import type { EntriesService } from "../entries/entries.service";
 import type { HaConnectionService } from "../ha/ha-connection.service";
 import { HA_COMMAND } from "../ha/ha.constants";
-import type { HaArea } from "../ha/ha.types";
+import type { HaArea, HaEntityRegistryEntry } from "../ha/ha.types";
 import { LiveService } from "../live/live.service";
+import type { HaTrace } from "../traces/trace-mapper";
 import { HomeSnapshotService, type HomeSnapshot } from "./home-snapshot.service";
 
 type Deferred = { promise: Promise<HaArea[]>; resolve: (areas: HaArea[]) => void };
@@ -49,6 +50,87 @@ function setup() {
     },
   };
 }
+
+type SummaryOptions = { itemId: string; start: string; execution: string; error?: string };
+
+/** A run as HA lists it: without its steps. */
+function summary({ itemId, start, execution, error }: SummaryOptions): HaTrace {
+  return {
+    run_id: `${itemId}-${start}`,
+    item_id: itemId,
+    state: "stopped",
+    script_execution: execution,
+    last_step: null,
+    timestamp: { start, finish: start },
+    ...(error && { error }),
+  } as HaTrace;
+}
+
+/** A home with one automation and one script; like HA, it lists the runs of one domain only. */
+function setupRuns(runs: Record<string, HaTrace[]>) {
+  const registry = [
+    { entity_id: "automation.light", platform: "automation", unique_id: "17" },
+    { entity_id: "script.night", platform: "script", unique_id: "good_night" },
+  ] as HaEntityRegistryEntry[];
+  const listRuns = (domain: unknown): Promise<HaTrace[]> => {
+    if (typeof domain !== "string") return Promise.reject(new Error("id at 'domain'. Got None"));
+    const list = runs[domain];
+    return list
+      ? Promise.resolve(list.map((run) => ({ ...run, domain })))
+      : Promise.reject(new Error("unknown command"));
+  };
+  const ha = {
+    call: ({ type, payload }: { type: string; payload?: Record<string, unknown> }) => {
+      if (type === HA_COMMAND.traceList) return listRuns(payload?.domain);
+      return Promise.resolve(type === HA_COMMAND.entityRegistryList ? registry : []);
+    },
+  } as unknown as HaConnectionService;
+  const entries = { findAll: () => Promise.resolve([]) } as unknown as EntriesService;
+  const editor = { loadStates: () => Promise.resolve([]) } as unknown as EditorRepository;
+
+  return new HomeSnapshotService(entries, ha, editor, () => 0, new LiveService(ha));
+}
+
+describe("HomeSnapshotService: the newest runs", () => {
+  it("asks HA for the runs of automations and of scripts, and keeps the newest of each", async () => {
+    const snapshots = setupRuns({
+      automation: [
+        summary({ itemId: "17", start: "2026-11-30T10:00:00+00:00", execution: "error" }),
+        summary({ itemId: "17", start: "2026-11-30T11:00:00+00:00", execution: "finished" }),
+      ],
+      script: [
+        summary({
+          itemId: "good_night",
+          start: "2026-11-30T09:00:00+00:00",
+          execution: "error",
+          error: "Action light.no not found",
+        }),
+      ],
+    });
+
+    const { lastRuns } = await snapshots.get();
+
+    expect(lastRuns.get("automation.light")).toEqual({
+      startedAt: "2026-11-30T11:00:00+00:00",
+      result: "finished",
+      error: null,
+    });
+    expect(lastRuns.get("script.night")).toEqual({
+      startedAt: "2026-11-30T09:00:00+00:00",
+      result: "error",
+      error: "Action light.no not found",
+    });
+  });
+
+  it("keeps the runs of the other kind when HA refuses one, and works without run history", async () => {
+    const run = summary({ itemId: "17", start: "2026-11-30T10:00:00+00:00", execution: "error" });
+
+    expect([...(await setupRuns({ automation: [run] }).get()).lastRuns.keys()]).toEqual([
+      "automation.light",
+    ]);
+    expect((await setupRuns({}).get()).lastRuns.size).toBe(0);
+  });
+});
 
 describe("HomeSnapshotService", () => {
   it("shares a snapshot and reads again at once after a change, not only after the burst", async () => {

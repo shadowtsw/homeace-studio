@@ -22,7 +22,8 @@ by block, and "Im Ablauf zeigen" puts it on the flow.
    an entry that is no longer open. After live changes, `refresh()` reloads quietly, because a running
    run may be done now.
 2. The backend reads `trace/list` (summaries), then `trace/get` for the runs it shows. If HA dropped a run
-   meanwhile, the summary has to do.
+   meanwhile, the summary has to do. `trace/list` needs a `domain`; HA refuses it without one, so
+   the check-up (`HomeSnapshotService`) asks once for automations and once for scripts.
 3. "Im Ablauf zeigen" → `traces.showOnFlow(runId)` and the tab switches to the flow. `EntryFlowTab` computes
    `runStatesFor(run, displayFlow)` and passes it to `FlowView`, which provides it (`FLOW_RUN_STATES`) to
    every `FlowBlock`. Opening another entry resets it.
