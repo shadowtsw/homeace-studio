@@ -1,0 +1,65 @@
+// @vitest-environment jsdom
+import { mount } from "@vue/test-utils";
+import { createPinia, setActivePinia } from "pinia";
+import { beforeEach, describe, expect, it } from "vitest";
+import { createI18n } from "vue-i18n";
+
+import de from "@/locales/de";
+import type { CheckupFinding } from "@/services/checkupService";
+import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
+
+import CheckupBanner from "../CheckupBanner.vue";
+
+function finding(kind: CheckupFinding["kind"]): CheckupFinding {
+  return {
+    key: `${kind}:automation.a`,
+    kind,
+    entityId: "automation.a",
+    name: "Licht",
+    entryKind: "automation",
+    refs: [],
+    lastTriggered: null,
+    isOn: true,
+    failedAt: null,
+    error: null,
+  };
+}
+
+function setup(...findings: CheckupFinding[]) {
+  const wrapper = mount(CheckupBanner, {
+    props: { findings, hasFlow: true, isBusy: false },
+    global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] },
+  });
+
+  return { wrapper, hide: (index: number) => wrapper.findAll(".checkup-banner__quiet")[index]! };
+}
+
+describe("CheckupBanner: hiding a finding", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  it("shows that it is on its way, and takes no second click meanwhile", async () => {
+    const stale = finding("stale");
+    const { wrapper, hide } = setup(stale, finding("gone"));
+    let finish: () => void = () => undefined;
+    const answer = new Promise<void>((done) => (finish = done));
+
+    expect(hide(0).attributes("aria-busy")).toBe("false");
+    await hide(0).trigger("click");
+    expect(wrapper.emitted("ignore")).toEqual([[stale.key]]);
+
+    const running = useBusyStore().track(BUSY_KEY.ignoreFinding(stale.key), () => answer);
+    await wrapper.vm.$nextTick();
+    expect(hide(0).attributes("aria-busy")).toBe("true");
+    expect(hide(0).attributes("disabled")).toBeDefined();
+    expect(hide(1).attributes("aria-busy")).toBe("false");
+
+    await hide(0).trigger("click");
+    expect(wrapper.emitted("ignore")).toHaveLength(1);
+
+    finish();
+    await running;
+    await wrapper.vm.$nextTick();
+    expect(hide(0).attributes("aria-busy")).toBe("false");
+    expect(hide(0).attributes("disabled")).toBeUndefined();
+  });
+});

@@ -166,7 +166,7 @@ function showError(error: unknown): void {
 
 async function ignore(key: string): Promise<void> {
   try {
-    await busy.track(BUSY_KEY.ignoreFinding(key), () => checkup.ignore(key));
+    await checkup.ignore(key);
     toasts.show({ text: t("toast.findingIgnored") });
   } catch (error) {
     showError(error);

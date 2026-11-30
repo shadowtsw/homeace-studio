@@ -51,6 +51,8 @@
         <button
           class="btn checkup-banner__quiet"
           type="button"
+          :disabled="busy.isBusy(BUSY_KEY.ignoreFinding(finding.key))"
+          :aria-busy="busy.isBusy(BUSY_KEY.ignoreFinding(finding.key))"
           @click="emit('ignore', finding.key)"
         >
           <span class="mdi mdi-eye-off-outline" />{{ t("checkup.ignore") }}
@@ -66,6 +68,7 @@ import { useI18n } from "vue-i18n";
 import { useRunTexts } from "@/composables/texts/useRunTexts";
 
 import type { CheckupFinding, CheckupKind } from "@/services/checkupService";
+import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
 import { relativeTime } from "@/utils/runs/relativeTime";
 
 /** What the check-up found about the open entry, with what to do about it. */
@@ -94,6 +97,7 @@ const KIND_ICON: Record<CheckupKind, string> = {
 
 const { t, locale } = useI18n();
 const { errorText } = useRunTexts();
+const busy = useBusyStore();
 
 function text(finding: CheckupFinding): string {
   const now = new Date();

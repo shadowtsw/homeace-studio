@@ -17,6 +17,7 @@ import { fetchTrash, type TrashItem } from "@/services/versionsService";
 import { defaultCard } from "@/utils/checkup/cards";
 
 import { useBatteryStore } from "./batteryStore";
+import { BUSY_KEY, useBusyStore } from "./busyStore";
 
 /**
  * The check-up: findings from HA and the trash, loaded in the background and after changes, and
@@ -102,8 +103,9 @@ export const useCheckupStore = defineStore("checkup", () => {
     return running;
   }
 
+  /** Marked as waiting here, so its button spins in the card and in the banner alike. */
   async function ignore(key: string): Promise<void> {
-    await ignoreFinding(key);
+    await useBusyStore().track(BUSY_KEY.ignoreFinding(key), () => ignoreFinding(key));
     findings.value = findings.value.filter((finding) => finding.key !== key);
     ignoredCount.value++;
   }
