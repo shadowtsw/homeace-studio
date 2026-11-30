@@ -89,6 +89,8 @@
       type="button"
       :title="t('detail.duplicate')"
       :aria-label="t('detail.duplicate')"
+      :disabled="isDuplicating"
+      :aria-busy="isDuplicating"
       @click="emit('duplicate')"
     >
       <span class="mdi mdi-content-copy" />
@@ -130,6 +132,7 @@ import { ENTRY_ACTION, ENTRY_KIND_ICON, STATE_OFF, type EntryAction } from "@/co
 import type { Entry } from "@/types/entry";
 import { usePlainEntityDrag } from "@/composables/dragDrop/usePlainEntityDrag";
 import { useBatteryStore } from "@/stores/batteryStore";
+import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { setDraggedEntity } from "@/utils/dragDrop";
@@ -177,6 +180,7 @@ const { t } = useI18n();
 /** Entries that use a device with a weak or silent battery get a mark (owner, dummy Stand 1). */
 const battery = useBatteryStore();
 const entriesStore = useEntriesStore();
+const busy = useBusyStore();
 /** "Ausführen" or a switch waiting for HA (stores/entriesStore.ts). */
 const pendingAction = computed(() => entriesStore.pendingActions[props.entry.entityId]);
 /** Already in its new folder, the move still on its way. */
@@ -184,6 +188,8 @@ const isMoving = computed(() => entriesStore.pendingMoves.includes(props.entry.e
 
 /** Copies automations, scripts and storage helpers; scenes and template/group helpers not yet. */
 const canDuplicate = computed(() => canDuplicateEntry(props.entry));
+/** HA takes a moment for a copy; until then the button spins, also when the pointer has moved on. */
+const isDuplicating = computed(() => busy.isBusy(BUSY_KEY.duplicate(props.entry.entityId)));
 
 const isOff = computed(() => props.entry.isDisabled || props.entry.state === STATE_OFF);
 /** Without technical details: kind and area, e.g. "Automation · Terrasse". */
