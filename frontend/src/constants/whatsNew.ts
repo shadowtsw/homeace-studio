@@ -40,6 +40,115 @@ export const RELEASES_URL = "https://github.com/shadowtsw/homeace-studio/release
  */
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    version: "0.15.3",
+    items: [
+      {
+        icon: "mdi-open-in-new",
+        title: {
+          de: "Ein Klick zu Home Assistant",
+          en: "One click to Home Assistant",
+          fr: "Un clic vers Home Assistant",
+          es: "A un clic de Home Assistant",
+          ru: "Один клик до Home Assistant",
+        },
+        text: {
+          de: "„In HA bearbeiten“ rechts neben den Reitern öffnet eine Automation, ein Skript oder eine Szene direkt in Home Assistant. Praktisch für alles, was HomeAce bisher nur zeigt.",
+          en: "“Edit in HA” to the right of the tabs opens an automation, a script or a scene right in Home Assistant. Handy for everything HomeAce only shows so far.",
+          fr: "« Modifier dans HA », à droite des onglets, ouvre une automatisation, un script ou une scène directement dans Home Assistant. Pratique pour tout ce que HomeAce ne fait qu'afficher pour l'instant.",
+          es: "“Editar en HA”, a la derecha de las pestañas, abre una automatización, un script o una escena directamente en Home Assistant. Útil para todo lo que HomeAce por ahora solo muestra.",
+          ru: "«Изменить в HA» справа от вкладок открывает автоматизацию, скрипт или сцену прямо в Home Assistant. Удобно для всего, что HomeAce пока только показывает.",
+        },
+      },
+      {
+        icon: "mdi-timer-check-outline",
+        title: {
+          de: "Zeiten stimmen genau",
+          en: "Times exactly as set",
+          fr: "Des durées exactes",
+          es: "Tiempos exactos",
+          ru: "Точное время",
+        },
+        text: {
+          de: "Ein Versatz vor Sonnenuntergang zeigt jetzt sein Minus und bleibt beim Übernehmen, wie er ist. Auch Bruchteile einer Sekunde und Zeiten wie „00:05“ liest HomeAce richtig. Hast du so einen Versatz schon einmal geöffnet und übernommen, schau bitte kurz nach.",
+          en: "An offset before sunset now shows its minus sign and stays as it is when you choose “Apply”. Fractions of a second and times like “00:05” are read correctly too. If you have opened and applied such an offset before, please check it.",
+          fr: "Un décalage avant le coucher du soleil affiche maintenant son signe moins et reste tel quel quand vous choisissez « Appliquer ». Les fractions de seconde et les durées comme « 00:05 » sont aussi lues correctement. Si vous avez déjà ouvert et appliqué un tel décalage, vérifiez-le.",
+          es: "Un desfase antes de la puesta de sol muestra ahora su signo menos y se queda como está al elegir “Aplicar”. También se leen bien las fracciones de segundo y los tiempos como “00:05”. Si ya abriste y aplicaste un desfase así, revísalo.",
+          ru: "Смещение до заката теперь показывает знак минус и не меняется при нажатии «Применить». Доли секунды и время вида «00:05» тоже читаются правильно. Если вы уже открывали и применяли такое смещение, проверьте его.",
+        },
+      },
+      {
+        icon: "mdi-numeric",
+        title: {
+          de: "Große Zahlen bleiben genau",
+          en: "Large numbers stay exact",
+          fr: "Les grands nombres restent exacts",
+          es: "Los números grandes se mantienen exactos",
+          ru: "Большие числа остаются точными",
+        },
+        text: {
+          de: "Sehr große Zahlen ohne Anführungszeichen, etwa lange IDs, wurden beim Speichern gerundet. Solche Abläufe zeigt HomeAce jetzt nur zum Lesen und sagt, was zu tun ist. Hast du einen davon schon gespeichert, vergleiche die Zahl bitte mit dem Original.",
+          en: "Very large numbers without quotes, such as long IDs, were rounded when saving. HomeAce now shows such flows read-only and says what to do. If you saved one before, please compare the number with the original.",
+          fr: "Les très grands nombres sans guillemets, par exemple de longs identifiants, étaient arrondis à l'enregistrement. HomeAce affiche maintenant ces déroulements en lecture seule et indique quoi faire. Si vous en avez déjà enregistré un, comparez le nombre avec l'original.",
+          es: "Los números muy grandes sin comillas, como los identificadores largos, se redondeaban al guardar. HomeAce muestra ahora esos flujos en solo lectura y dice qué hacer. Si ya guardaste alguno, compara el número con el original.",
+          ru: "Очень большие числа без кавычек, например длинные идентификаторы, округлялись при сохранении. Теперь HomeAce показывает такую логику только для чтения и подсказывает, что сделать. Если вы уже сохраняли её, сравните число с исходным.",
+        },
+      },
+      {
+        icon: "mdi-pencil-lock-outline",
+        title: {
+          de: "Es ändert sich nur, was du änderst",
+          en: "Only what you change changes",
+          fr: "Seul ce que vous modifiez change",
+          es: "Solo cambia lo que tú cambias",
+          ru: "Меняется только то, что меняете вы",
+        },
+        text: {
+          de: "„Übernehmen“ ohne Änderung lässt einen Wert jetzt genau, wie er ist. Zahlen bleiben Zahlen, Zeilenumbrüche bleiben erhalten, und Listen gehen nicht mehr verloren. Hast du bei einem Attribut schon einmal eine Zahl oder Ja/Nein übernommen, schau bitte kurz nach, ob der Wert in Home Assistant ohne Anführungszeichen steht.",
+          en: "“Apply” without a change now leaves a value exactly as it is. Numbers stay numbers, line breaks are kept, and lists no longer get lost. If you have applied a number or yes/no at an attribute before, please check that the value has no quotes in Home Assistant.",
+          fr: "« Appliquer » sans modification laisse maintenant une valeur exactement telle quelle. Les nombres restent des nombres, les sauts de ligne sont conservés et les listes ne se perdent plus. Si vous avez déjà appliqué un nombre ou oui/non à un attribut, vérifiez que la valeur n'a pas de guillemets dans Home Assistant.",
+          es: "“Aplicar” sin cambios deja ahora el valor exactamente como está. Los números siguen siendo números, los saltos de línea se conservan y las listas ya no se pierden. Si ya aplicaste un número o sí/no en un atributo, comprueba que el valor no lleve comillas en Home Assistant.",
+          ru: "«Применить» без изменений теперь оставляет значение точно таким, какое оно есть. Числа остаются числами, переносы строк сохраняются, а списки больше не теряются. Если вы уже применяли число или да/нет для атрибута, проверьте, что в Home Assistant значение стоит без кавычек.",
+        },
+      },
+      {
+        icon: "mdi-content-copy",
+        title: {
+          de: "Duplizieren und Sonne gehen wieder",
+          en: "Duplicating and the sun work again",
+          fr: "Dupliquer et le soleil fonctionnent à nouveau",
+          es: "Duplicar y el sol vuelven a funcionar",
+          ru: "Дублирование и солнце снова работают",
+        },
+        text: {
+          de: "„Duplizieren“ im Menü eines Bausteins legt wieder eine Kopie an, und Auslöser wie „Sonnenuntergang“ oder „Termin beginnt“ lassen sich hinzufügen.",
+          en: "“Duplicate” in the menu of a block makes a copy again, and triggers such as “Sunset” or “Calendar event started” can be added.",
+          fr: "« Dupliquer » dans le menu d'un bloc crée à nouveau une copie, et des déclencheurs comme le coucher du soleil ou le début d'un événement peuvent être ajoutés.",
+          es: "“Duplicar” en el menú de un bloque vuelve a crear una copia, y se pueden añadir desencadenantes como la puesta de sol o el inicio de un evento.",
+          ru: "«Дублировать» в меню блока снова создаёт копию, и можно добавлять такие триггеры, как заход солнца или начало события.",
+        },
+      },
+      {
+        icon: "mdi-alert-circle-outline",
+        title: {
+          de: "Abgebrochene Läufe in der Durchsicht",
+          en: "Failed runs in the check-up",
+          fr: "Les exécutions en échec dans le bilan",
+          es: "Ejecuciones fallidas en la revisión",
+          ru: "Сбои запусков в проверке",
+        },
+        text: {
+          de: "„Zuletzt mit Fehler“ zeigt jetzt, welche Automation oder welches Skript beim letzten Lauf abgebrochen ist. Bisher blieb es leer. Beim ersten Mal kann dort einiges auf einmal stehen.",
+          en: "“Last run failed” now shows which automation or script stopped on its last run. Until now it stayed empty. The first time, it may list several at once.",
+          fr: "« Dernière exécution en échec » montre maintenant quelle automatisation ou quel script s'est arrêté lors de sa dernière exécution. Jusqu'ici, c'était vide. La première fois, il peut y en avoir plusieurs d'un coup.",
+          es: "“La última ejecución falló” muestra ahora qué automatización o script se detuvo en su última ejecución. Hasta ahora estaba vacío. La primera vez puede haber varios de golpe.",
+          ru: "«Последний запуск с ошибкой» теперь показывает, какая автоматизация или какой скрипт остановились при последнем запуске. Раньше здесь было пусто. В первый раз там может оказаться сразу несколько записей.",
+        },
+        show: "checkup",
+      },
+    ],
+    more: 1,
+  },
+  {
     version: "0.15.2",
     items: [
       {
