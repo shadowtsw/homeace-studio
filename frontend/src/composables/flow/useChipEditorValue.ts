@@ -7,8 +7,8 @@ import {
   listValue,
   numberValue,
   selectedValues,
-  textValue,
   timeValue,
+  typedValue,
 } from "@/utils/flow/editValue";
 import { joinDuration, splitDuration } from "@/utils/flow/formatValue";
 import { stateSuggestions } from "@/utils/flow/stateSuggestions";
@@ -16,6 +16,7 @@ import { toggleItem } from "@/utils/list";
 
 /** Menus without a config path ("Aktion hinzufügen") from this length get the wide two-column form. */
 const LONG_MENU = 8;
+const LINE_BREAK = /[\r\n]/;
 
 type UseChipEditorValueOptions = {
   edit: Ref<ChipEdit>;
@@ -47,7 +48,13 @@ export function useChipEditorValue({
       editor.value.type === "choice" &&
       editor.value.options.length > LONG_MENU,
   );
-  const isMultiline = computed(() => editor.value.type === "text" && editor.value.isMultiline);
+  // A one-line field drops the line breaks of its text, whatever HA's selector says
+  const isMultiline = computed(() => {
+    const { value } = edit.value;
+    const hasLineBreak = typeof value === "string" && LINE_BREAK.test(value);
+
+    return editor.value.type === "text" && (editor.value.isMultiline || hasLineBreak);
+  });
   const isMultiple = computed(() => {
     const current = editor.value;
     const canPickSeveral =
@@ -63,6 +70,7 @@ export function useChipEditorValue({
   const duration = reactive(
     splitDuration(edit.value.value) ?? { hours: 0, minutes: 0, seconds: 0 },
   );
+  const inputAtStart = inputState();
 
   const choiceLabel = (value: string): string =>
     te(`flow.choices.${value}`) ? t(`flow.choices.${value}`) : value;
@@ -124,13 +132,33 @@ export function useChipEditorValue({
     () => (listOptions.value === null && editor.value.type !== "entity") || isMultiple.value,
   );
 
+  /** Everything the inputs hold, to tell whether the user changed anything. */
+  function inputState(): string {
+    // A number field turns its text into a number; the order of a list says nothing
+    const chosen = [...selected.value].sort();
+    const { hours, minutes, seconds } = duration;
+
+    return JSON.stringify([chosen, String(text.value), hours || 0, minutes || 0, seconds || 0]);
+  }
+
   function pick(value: string): void {
-    if (!isMultiple.value) {
-      onApply(editor.value.type === "boolean" ? value === "true" : value);
+    if (isMultiple.value) {
+      selected.value = toggleItem({ items: selected.value, item: value });
       return;
     }
 
-    selected.value = toggleItem({ items: selected.value, item: value });
+    // Chosen already: it stays as it is written, e.g. as a number
+    if (selected.value.includes(value)) {
+      onClose();
+      return;
+    }
+
+    onApply(editor.value.type === "boolean" ? value === "true" : value);
+  }
+
+  function pickSuggestion(value: string): void {
+    text.value = value;
+    applyInput();
   }
 
   function pickArea(areaId: string): void {
@@ -142,10 +170,14 @@ export function useChipEditorValue({
   }
 
   function applyInput(): void {
+    // Nothing changed: the value stays exactly as it is written
+    const isSet = edit.value.value !== undefined;
+    const isUnchanged = isSet && inputState() === inputAtStart;
     const value = inputValue();
-
     // A required field cannot be emptied; keep it as it is.
-    if (value === undefined && !edit.value.isRemovable) {
+    const isMissing = value === undefined && !edit.value.isRemovable;
+
+    if (isUnchanged || isMissing) {
       onClose();
       return;
     }
@@ -165,10 +197,11 @@ export function useChipEditorValue({
         hours: duration.hours || 0,
         minutes: duration.minutes || 0,
         seconds: duration.seconds || 0,
+        original: edit.value.value,
       });
     }
 
-    return textValue(text.value);
+    return typedValue({ input: String(text.value), original: edit.value.value });
   }
 
   return {
@@ -186,6 +219,7 @@ export function useChipEditorValue({
     canRemove,
     needsApply,
     pick,
+    pickSuggestion,
     pickArea,
     applyInput,
   };

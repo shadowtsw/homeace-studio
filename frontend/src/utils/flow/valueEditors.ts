@@ -59,11 +59,17 @@ const STATE_FIELDS = new Set(["from", "to", "state"]);
 const TIME_FIELDS = new Set(["at", "after", "before"]);
 /** "07:30" or "07:30:00". */
 const TIME_PATTERN = /^\d{1,2}:\d{2}(:\d{2})?$/;
+/** "2026-12-24". */
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+/** The selectors whose editor can show a list. */
+const LIST_SELECTORS = new Set(["entity", "area", "select"]);
 const TEMPLATE_START = "{{";
 const TEMPLATE_BLOCK_START = "{%";
 
 const asNumber = (value: unknown): number | undefined =>
   typeof value === "number" ? value : undefined;
+
+const isListOrObject = (value: unknown): boolean => typeof value === "object" && value !== null;
 
 /** A Jinja template like "{{ states('sensor.x') }}"; edited as text, never as its value. */
 export function isTemplate(value: unknown): boolean {
@@ -107,8 +113,10 @@ export function editorForSelector({
   if (isTemplate(value)) return { type: "template" };
 
   const type = selector ? Object.keys(selector)[0] : undefined;
+  if (!canShow({ type, value })) return null;
+
   const options = asRecord(type ? selector?.[type] : undefined);
-  const isMultiple = options.multiple === true;
+  const isMultiple = options.multiple === true || Array.isArray(value);
 
   switch (type) {
     case "entity":
@@ -137,9 +145,9 @@ export function editorForSelector({
     case "duration":
       return durationEditor(value);
     case "time":
-      return { type: "time" };
+      return pickerOrText({ value, pattern: TIME_PATTERN, picker: { type: "time" } });
     case "date":
-      return { type: "date" };
+      return pickerOrText({ value, pattern: DATE_PATTERN, picker: { type: "date" } });
     case "text":
       return { type: "text", isMultiline: options.multiline === true };
     case "template":
@@ -151,6 +159,31 @@ export function editorForSelector({
     default:
       return editorForValue(value);
   }
+}
+
+/**
+ * Whether the editor of a selector can show the value. A text field would show a list as empty and
+ * replace all of it with what is typed; such a value is only shown.
+ */
+function canShow({ type, value }: { type: string | undefined; value: unknown }): boolean {
+  if (!isListOrObject(value)) return true;
+  if (!Array.isArray(value)) return type === "duration";
+
+  return LIST_SELECTORS.has(type ?? "") && !value.some(isListOrObject);
+}
+
+type PickerOrTextOptions = {
+  value: unknown;
+  /** What the picker can show. */
+  pattern: RegExp;
+  picker: ValueEditor;
+};
+
+/** The picker when it can show the value (or none is set yet), otherwise a text field. */
+function pickerOrText({ value, pattern, picker }: PickerOrTextOptions): ValueEditor {
+  const canPick = value === undefined || (typeof value === "string" && pattern.test(value));
+
+  return canPick ? picker : { type: "text", isMultiline: false };
 }
 
 /** Without a selector the value itself decides: numbers, yes/no and text can be edited. */
@@ -186,6 +219,7 @@ export function classicFieldEditor({
   if (isTemplate(value) || TEMPLATE_FIELDS.has(field)) return { type: "template" };
   if (Array.isArray(value) && field !== "weekday") return null;
   if (DURATION_FIELDS.has(field)) return durationEditor(value);
+  if (isListOrObject(value) && !Array.isArray(value)) return null;
 
   if (STATE_FIELDS.has(field)) {
     return { type: "text", isMultiline: false, stateOf: entityIdsOf(raw.entity_id) };

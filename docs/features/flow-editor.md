@@ -117,7 +117,21 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
 choice, duration, time, date, text, template, icon → text, state → text with state suggestions. A value
 that is a template (`{{ … }}`) always gets the template editor. Classic fields have their own mapping
 (`classicFieldEditor`). Values that cannot be a chip (objects, lists of objects) get no editor and stay
-read-only.
+read-only. So does a list where the editor is one text field (`canShow`): it would look empty, and
+typing would replace the whole list.
+
+**What "Übernehmen" sends** (`useChipEditorValue.ts`): the config stays as the user wrote it.
+
+- Applying without a change changes nothing (`inputState`), and choosing what is chosen only closes.
+- A value keeps its type (`typedValue`, `listValue`): HA tells `5` from "5" and `true` from "true", so a
+  state or an attribute limit that turned into text would no longer match.
+- A duration keeps its form (`joinDuration`): "00:05:00" stays text, seconds stay a number. Only a new
+  one is written as HA's editor does (`{ hours, minutes, seconds }`).
+- A text with line breaks gets the large field, whatever the selector says; a one-line field drops them.
+
+**Copies** of the config or the catalog go through `plainCopy`, never `structuredClone`: the running app
+hands out Vue proxies, which it refuses (`DataCloneError`). Plain objects in a unit test do not show
+that; use `reactive()` there.
 
 **Durations** (`formatValue.ts`) are read as HA reads them: "HH:MM" is hours and minutes, a sign and
 fractions of a second count, objects may have days and milliseconds. The duration editor (h / min / s) only
@@ -140,6 +154,7 @@ list (`onApplyArea`). Suggestions: entities the flow already uses, then the entr
   `utils/flow/__tests__/flowDisplay.spec.ts` / `flowBlocks.spec.ts`. The demo home should contain an example (`backend/src/demo/demo-home.ts`).
 - **New value editor type:** extend `ValueEditor` in `types/editor.ts`, map it in `valueEditors.ts`,
   render it in `ChipEditorPopover.vue` (its value in `useChipEditorValue.ts`), and convert input in `editValue.ts`.
+  Applying it untouched must change nothing: add a case to `ChipEditorPopover.spec.ts`.
 - **Block menu action:** `BLOCK_ACTION` + `blockChange` in `composables/flow/useFlowPopover.ts`, a new `FlowChange` type in
   `types/editor.ts`, and its handling in `applyFlowChange`.
 

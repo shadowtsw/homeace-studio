@@ -1,8 +1,12 @@
 /** Helpers that turn what the user picked or typed into the value HA expects. */
 
+import { asList } from "@/utils/list";
+
 const SECONDS_SUFFIX = ":00";
 /** "07:30" without seconds; HA's time fields store "07:30:00". */
 const SHORT_TIME = /^\d{1,2}:\d{2}$/;
+/** A number as people write it; "007" and "/5" are text. */
+const PLAIN_NUMBER = /^[+-]?(?:0|[1-9]\d*)(?:[.,]\d+)?$/;
 
 export type ListValueOptions = {
   selected: string[];
@@ -11,17 +15,21 @@ export type ListValueOptions = {
 
 /**
  * The value of a list pick. One entity stays a plain string when it was one before (keeps the
- * config as the user wrote it); several become a list; none removes the value.
+ * config as the user wrote it); several become a list; none removes the value. What was chosen
+ * before keeps its type, e.g. a number.
  *
  * @example listValue({ selected: ["light.a"], original: "light.b" }) // "light.a"
  * @example
  * listValue({ selected: ["light.a", "light.b"], original: "light.b" }) // ["light.a", "light.b"]
  */
 export function listValue({ selected, original }: ListValueOptions): unknown {
-  if (selected.length === 0) return undefined;
-  if (selected.length === 1 && !Array.isArray(original)) return selected[0];
+  const known = asList(original);
+  const values = selected.map((item) => known.find((value) => String(value) === item) ?? item);
 
-  return selected;
+  if (values.length === 0) return undefined;
+  if (values.length === 1 && !Array.isArray(original)) return values[0];
+
+  return values;
 }
 
 /** The values a stored value stands for, as strings: "a" → ["a"], ["a", "b"] → ["a", "b"]. */
@@ -56,4 +64,42 @@ export function numberValue(input: string | number): number | undefined {
 /** Typed text; an empty field removes the value. */
 export function textValue(input: string): string | undefined {
   return input.trim() === "" ? undefined : input;
+}
+
+export type TypedValueOptions = {
+  input: string;
+  /** The value before the edit. */
+  original: unknown;
+};
+
+/**
+ * Typed text as the type the value had: HA tells `5` from "5" and `true` from "true", so a limit
+ * or a state that turned into text would no longer match.
+ *
+ * @example typedValue({ input: "6", original: 5 }) // 6
+ * @example typedValue({ input: "6", original: "5" }) // "6"
+ */
+export function typedValue({
+  input,
+  original,
+}: TypedValueOptions): string | number | boolean | undefined {
+  const value = textValue(input);
+
+  if (value === undefined) return undefined;
+  if (typeof original === "number") return plainNumber(value) ?? value;
+  if (typeof original === "boolean" && value === "true") return true;
+  if (typeof original === "boolean" && value === "false") return false;
+
+  return value;
+}
+
+/** The number a text stands for; undefined when it is none, or one JavaScript would round. */
+function plainNumber(text: string): number | undefined {
+  const trimmed = text.trim();
+  if (!PLAIN_NUMBER.test(trimmed)) return undefined;
+
+  const number = numberValue(trimmed);
+  const isRounded = Number.isInteger(number) && !Number.isSafeInteger(number);
+
+  return isRounded ? undefined : number;
 }

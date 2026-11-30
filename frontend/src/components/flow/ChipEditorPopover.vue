@@ -93,7 +93,7 @@
             type="button"
             class="chip-editor__suggestion"
             :class="{ 'chip-editor__suggestion--on': suggestion.value === text }"
-            @click="emit('apply', suggestion.value)"
+            @click="pickSuggestion(suggestion.value)"
           >
             {{ suggestion.label }}
           </button>
@@ -172,6 +172,7 @@ const {
   canRemove,
   needsApply,
   pick,
+  pickSuggestion,
   pickArea,
   applyInput,
 } = useChipEditorValue({

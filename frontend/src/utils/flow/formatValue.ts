@@ -86,14 +86,42 @@ export type JoinDurationOptions = {
   hours: number;
   minutes: number;
   seconds: number;
+  /** The value before the edit; undefined for a new one. */
+  original?: unknown;
 };
 
 /**
- * The duration as HA's own editor writes it, e.g. `{ hours: 0, minutes: 5, seconds: 0 }`.
- * HA accepts that form everywhere a duration is allowed.
+ * The duration in the form it had: text stays text, seconds stay seconds. A new one is written as
+ * HA's own editor does, e.g. `{ hours: 0, minutes: 5, seconds: 0 }`.
+ *
+ * @example joinDuration({ hours: 0, minutes: 6, seconds: 0, original: "00:05:00" }) // "00:06:00"
  */
-export function joinDuration({ hours, minutes, seconds }: JoinDurationOptions): DurationParts {
+export function joinDuration({
+  hours,
+  minutes,
+  seconds,
+  original,
+}: JoinDurationOptions): DurationParts | string | number {
+  const total = (hours * MS.hours + minutes * MS.minutes + seconds * MS.seconds) / MS.seconds;
+  const isPlain = [hours, minutes, seconds].every((part) => Number.isInteger(part) && part >= 0);
+
+  if (isPlain && typeof original === "number") return total;
+  if (isPlain && typeof original === "string") {
+    return TEXT_DURATION.test(original.trim()) ? toClock(total) : String(total);
+  }
+
   return { hours, minutes, seconds };
+}
+
+/** @example toClock(3930) // "01:05:30" */
+function toClock(totalSeconds: number): string {
+  const parts = [
+    Math.floor(totalSeconds / 3600),
+    Math.floor((totalSeconds % 3600) / 60),
+    totalSeconds % 60,
+  ];
+
+  return parts.map((part) => String(part).padStart(2, "0")).join(":");
 }
 
 /** The duration as HA reads it, in milliseconds; null when it is none (e.g. a template). */

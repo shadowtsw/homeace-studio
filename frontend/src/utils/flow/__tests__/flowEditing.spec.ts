@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { EditorCatalog, Flow } from "@/types/editor";
 
 import { getAtPath, parsePath, setAtPath } from "../configPath";
-import { listValue, numberValue, timeValue } from "../editValue";
+import { listValue, numberValue, timeValue, typedValue } from "../editValue";
 import { joinDuration, splitDuration } from "../formatValue";
 import { stateSuggestions } from "../stateSuggestions";
 import { toDisplayFlow, type FlowTexts } from "../toDisplayFlow";
@@ -142,6 +142,38 @@ describe("value editors", () => {
     expect(editorForSelector({ selector: { object: {} }, value: { a: 1 } })).toBeNull();
   });
 
+  it("gives lists and objects no editor that could not show them", () => {
+    const list = ["a", "b"];
+    for (const type of ["text", "icon", "state", "template", "number", "time", "date", "boolean"]) {
+      expect(editorForSelector({ selector: { [type]: {} }, value: list })).toBeNull();
+      expect(editorForSelector({ selector: { [type]: {} }, value: { a: 1 } })).toBeNull();
+    }
+    expect(editorForSelector({ selector: { text: { multiple: true } }, value: list })).toBeNull();
+    expect(editorForSelector({ selector: { select: {} }, value: { a: 1 } })).toBeNull();
+    expect(editorForSelector({ selector: { entity: {} }, value: [{ id: "light.a" }] })).toBeNull();
+    expect(classicFieldEditor({ field: "to", kind: "state", raw: { to: { a: 1 } } })).toBeNull();
+
+    // A list where the field usually holds one value stays a list
+    for (const type of ["entity", "area", "select"]) {
+      expect(editorForSelector({ selector: { [type]: {} }, value: list })).toMatchObject({
+        isMultiple: true,
+      });
+    }
+  });
+
+  it("edits a time or a date it cannot show as text", () => {
+    const text = { type: "text", isMultiline: false };
+
+    expect(editorForSelector({ selector: { time: {} }, value: "07:30:00" })).toEqual({
+      type: "time",
+    });
+    expect(editorForSelector({ selector: { time: {} }, value: "input_datetime.x" })).toEqual(text);
+    expect(editorForSelector({ selector: { date: {} }, value: "2026-12-24" })).toEqual({
+      type: "date",
+    });
+    expect(editorForSelector({ selector: { date: {} }, value: "heute" })).toEqual(text);
+  });
+
   it("knows the classic fields", () => {
     expect(
       classicFieldEditor({ field: "to", kind: "state", raw: { entity_id: "light.a" } }),
@@ -247,6 +279,34 @@ describe("turning input into config values", () => {
       "light.b",
     ]);
     expect(listValue({ selected: [], original: "light.b" })).toBeUndefined();
+  });
+
+  it("keeps numbers and yes/no what they are, as HA tells them from text", () => {
+    expect(typedValue({ input: "6", original: 5 })).toBe(6);
+    expect(typedValue({ input: "-5,5", original: 5 })).toBe(-5.5);
+    expect(typedValue({ input: "/5", original: 5 })).toBe("/5");
+    expect(typedValue({ input: "007", original: 5 })).toBe("007");
+    expect(typedValue({ input: "123456789012345678", original: 5 })).toBe("123456789012345678");
+    expect(typedValue({ input: "false", original: true })).toBe(false);
+    expect(typedValue({ input: "on", original: true })).toBe("on");
+    expect(typedValue({ input: "6", original: "5" })).toBe("6");
+    expect(typedValue({ input: "true", original: undefined })).toBe("true");
+    expect(typedValue({ input: " ", original: 5 })).toBeUndefined();
+    expect(listValue({ selected: ["1", "3"], original: [1, 2] })).toEqual([1, "3"]);
+  });
+
+  it("writes a duration in the form it had", () => {
+    const parts = { hours: 1, minutes: 5, seconds: 30 };
+
+    expect(joinDuration({ ...parts, original: "00:05:00" })).toBe("01:05:30");
+    expect(joinDuration({ ...parts, original: "00:05" })).toBe("01:05:30");
+    expect(joinDuration({ ...parts, original: "90" })).toBe("3930");
+    expect(joinDuration({ ...parts, original: 90 })).toBe(3930);
+    expect(joinDuration({ ...parts, original: { minutes: 5 } })).toEqual(parts);
+    expect(joinDuration({ ...parts, original: undefined })).toEqual(parts);
+    // What the text form cannot hold is written as HA's editor does
+    const negative = { hours: 0, minutes: -30, seconds: 0 };
+    expect(joinDuration({ ...negative, original: "00:05:00" })).toEqual(negative);
   });
 
   it("reads numbers, times and durations", () => {
