@@ -226,6 +226,22 @@ describe("edit info in the flow view", () => {
     });
   });
 
+  it("keeps a list of entities a list, also where one entity is usual", () => {
+    const flow = toDisplayFlow({
+      flow: automation({
+        conditions: [
+          { condition: "zone", entity_id: ["person.a", "person.b"], zone: "zone.home" },
+          { condition: "zone", entity_id: "person.a", zone: "zone.home" },
+        ],
+      }),
+      catalog,
+      texts,
+    });
+    const editors = flow.conditions.map((block) => block.chips[0]?.edit?.editor);
+
+    expect(editors).toMatchObject([{ isMultiple: true }, { isMultiple: false }]);
+  });
+
   it("offers unset optional fields to add", () => {
     const flow = toDisplayFlow({
       flow: automation({

@@ -36,7 +36,12 @@ export function entityChip({
     edit: {
       path,
       title: label ?? context.texts.entity,
-      editor: { type: "entity", domains, isMultiple, areaPath: targetAreaPath(path) },
+      editor: {
+        type: "entity",
+        domains,
+        isMultiple: isMultiple || Array.isArray(value),
+        areaPath: targetAreaPath(path),
+      },
       value,
       isRemovable,
     },
