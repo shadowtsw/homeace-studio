@@ -16,6 +16,10 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: [version-update:semver-major]
+      # 8.4.0 needs Wasm SIMD, which a CPU without SSE4.1 does not have. Newer versions come as usual; the
+      # job "without SIMD" in checks.yml shows whether they run there.
+      - dependency-name: vite
+        versions: ["8.4.x"]
 
   - package-ecosystem: npm
     directory: /backend
