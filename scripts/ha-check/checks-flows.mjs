@@ -163,7 +163,8 @@ async function createBlueprintAutomation(context) {
       input: { motion_entity: context.motionSensor, light_target: { entity_id: light } },
     },
   });
-  await sleep(TIMING.runMs);
+  // Longer than the app waits before its first compare (2 s): deleted sooner, it was never seen
+  await sleep(TIMING.liveEventMs);
   return context.entityIdOf(name);
 }
 
