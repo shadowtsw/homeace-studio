@@ -78,7 +78,7 @@ export const CATALOG_DE: Catalog = {
   FLOW_NOT_EDITABLE:
     "{entityId} lässt sich hier nicht bearbeiten oder löschen. Home Assistant verwaltet es nicht in automations.yaml bzw. scripts.yaml (z. B. aus einem Package oder einer Blueprint).",
   NUMBER_NOT_EXACT:
-    "Hier steht eine sehr große Zahl ohne Anführungszeichen. HomeAce Studio könnte sie nur gerundet speichern und lässt den Eintrag deshalb unverändert. Setz sie in der YAML-Datei von Home Assistant in Anführungszeichen.",
+    "In diesem Eintrag steht eine sehr große Zahl ohne Anführungszeichen. HomeAce Studio könnte sie nur gerundet speichern und lässt den Eintrag deshalb unverändert. Setz sie in der YAML-Datei von Home Assistant in Anführungszeichen.",
   FLOW_INVALID: "Home Assistant hat den Ablauf abgelehnt: {reason}",
   FLOW_CREATED: "In Home Assistant angelegt.",
   TRACES_KEPT: "Home Assistant merkt sich jetzt die letzten {count} Durchläufe.",

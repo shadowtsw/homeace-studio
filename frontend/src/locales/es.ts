@@ -538,7 +538,7 @@ const es: MessageSchema = {
     notEditable:
       "Solo lectura: este flujo no está guardado en automations.yaml ni en scripts.yaml (p. ej. viene de un paquete o de un blueprint).",
     notEditableNumber:
-      "Solo lectura: aquí hay un número muy grande sin comillas que HomeAce Studio solo podría guardar redondeado. Ponlo entre comillas en el archivo YAML de Home Assistant.",
+      "Solo lectura: este flujo contiene un número muy grande sin comillas que HomeAce Studio solo podría guardar redondeado. Puede que no se vea aquí. Ponlo entre comillas en el archivo YAML de Home Assistant.",
     notEditableBlueprint:
       "Solo lectura: este flujo viene del blueprint «{path}». Cambia sus entradas en Home Assistant.",
     unsaved: "Cambios sin guardar",
@@ -605,6 +605,7 @@ const es: MessageSchema = {
       template: "Plantilla",
       event: "Evento",
       homeassistant: "Home Assistant",
+      mqtt: "MQTT",
       delay: "Esperar",
       if: "Si / entonces",
       choose: "Elegir",
@@ -657,6 +658,8 @@ const es: MessageSchema = {
       while: "mientras",
       until: "hasta que",
       for_each: "para cada",
+      topic: "Topic",
+      payload: "Payload",
       sequence: "Secuencia",
       parallel: "A la vez",
       wait_template: "Plantilla",

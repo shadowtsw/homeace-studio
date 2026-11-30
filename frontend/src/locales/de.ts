@@ -538,7 +538,7 @@ export default {
     notEditable:
       "Nur lesen: Dieser Ablauf steht nicht in automations.yaml bzw. scripts.yaml (z. B. aus einem Package oder einer Blueprint).",
     notEditableNumber:
-      "Nur lesen: Hier steht eine sehr große Zahl ohne Anführungszeichen, die HomeAce Studio nur gerundet speichern könnte. Setz sie in der YAML-Datei von Home Assistant in Anführungszeichen.",
+      "Nur lesen: In diesem Ablauf steht eine sehr große Zahl ohne Anführungszeichen, die HomeAce Studio nur gerundet speichern könnte. Sie ist hier vielleicht nicht zu sehen. Setz sie in der YAML-Datei von Home Assistant in Anführungszeichen.",
     notEditableBlueprint:
       "Nur lesen: Dieser Ablauf kommt aus der Blueprint „{path}“. Seine Eingaben änderst du in Home Assistant.",
     unsaved: "Ungespeicherte Änderungen",
@@ -605,6 +605,7 @@ export default {
       template: "Template",
       event: "Ereignis",
       homeassistant: "Home Assistant",
+      mqtt: "MQTT",
       delay: "Warten",
       if: "Wenn / Dann",
       choose: "Auswählen",
@@ -657,6 +658,8 @@ export default {
       while: "solange",
       until: "bis",
       for_each: "für jedes",
+      topic: "Topic",
+      payload: "Payload",
       sequence: "Ablauf",
       parallel: "Gleichzeitig",
       wait_template: "Template",

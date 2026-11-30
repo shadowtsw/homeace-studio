@@ -536,7 +536,7 @@ const ru: MessageSchema = {
     notEditable:
       "Только чтение: эта логика хранится не в automations.yaml или scripts.yaml (например, она из пакета или чертежа).",
     notEditableNumber:
-      "Только чтение: здесь есть очень большое число без кавычек, которое HomeAce Studio мог бы сохранить только округлённым. Возьмите его в кавычки в YAML-файле Home Assistant.",
+      "Только чтение: в этой логике есть очень большое число без кавычек, которое HomeAce Studio мог бы сохранить только округлённым. Возможно, здесь его не видно. Возьмите его в кавычки в YAML-файле Home Assistant.",
     notEditableBlueprint:
       "Только чтение: эта логика создана по чертежу «{path}». Его входные данные меняются в Home Assistant.",
     unsaved: "Есть несохранённые изменения",
@@ -603,6 +603,7 @@ const ru: MessageSchema = {
       template: "Шаблон",
       event: "Событие",
       homeassistant: "Home Assistant",
+      mqtt: "MQTT",
       delay: "Пауза",
       if: "Если / то",
       choose: "Выбор",
@@ -655,6 +656,8 @@ const ru: MessageSchema = {
       while: "пока",
       until: "пока не",
       for_each: "для каждого",
+      topic: "Топик",
+      payload: "Значение",
       sequence: "Последовательность",
       parallel: "Одновременно",
       wait_template: "Шаблон",

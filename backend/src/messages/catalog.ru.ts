@@ -79,7 +79,7 @@ export const CATALOG_RU: Catalog = {
   FLOW_NOT_EDITABLE:
     "{entityId} нельзя изменить или удалить здесь. Home Assistant хранит его не в automations.yaml или scripts.yaml (например, он из пакета или чертежа).",
   NUMBER_NOT_EXACT:
-    "Здесь есть очень большое число без кавычек. HomeAce Studio мог бы сохранить его только округлённым, поэтому оставляет запись без изменений. Возьмите его в кавычки в YAML-файле Home Assistant.",
+    "В этой записи есть очень большое число без кавычек. HomeAce Studio мог бы сохранить его только округлённым, поэтому оставляет запись без изменений. Возьмите его в кавычки в YAML-файле Home Assistant.",
   FLOW_INVALID: "Home Assistant не принял логику: {reason}",
   FLOW_CREATED: "Создано в Home Assistant.",
   TRACES_KEPT: "Теперь Home Assistant хранит до {count} последних запусков.",

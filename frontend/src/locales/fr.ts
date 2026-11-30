@@ -544,7 +544,7 @@ const fr: MessageSchema = {
     notEditable:
       "Lecture seule : ce déroulement n'est pas enregistré dans automations.yaml ou scripts.yaml (il provient par ex. d'un package ou d'un blueprint).",
     notEditableNumber:
-      "Lecture seule : il y a ici un très grand nombre sans guillemets, que HomeAce Studio ne pourrait enregistrer qu'arrondi. Mettez-le entre guillemets dans le fichier YAML de Home Assistant.",
+      "Lecture seule : ce déroulement contient un très grand nombre sans guillemets, que HomeAce Studio ne pourrait enregistrer qu'arrondi. Il n'est peut-être pas visible ici. Mettez-le entre guillemets dans le fichier YAML de Home Assistant.",
     notEditableBlueprint:
       "Lecture seule : ce déroulement provient du blueprint « {path} ». Modifiez ses entrées dans Home Assistant.",
     unsaved: "Modifications non enregistrées",
@@ -611,6 +611,7 @@ const fr: MessageSchema = {
       template: "Modèle",
       event: "Événement",
       homeassistant: "Home Assistant",
+      mqtt: "MQTT",
       delay: "Attendre",
       if: "Si / alors",
       choose: "Choisir",
@@ -663,6 +664,8 @@ const fr: MessageSchema = {
       while: "tant que",
       until: "jusqu'à ce que",
       for_each: "pour chaque",
+      topic: "Topic",
+      payload: "Charge utile",
       sequence: "Séquence",
       parallel: "En même temps",
       wait_template: "Modèle",

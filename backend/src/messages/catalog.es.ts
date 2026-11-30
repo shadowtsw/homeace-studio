@@ -80,7 +80,7 @@ export const CATALOG_ES: Catalog = {
   FLOW_NOT_EDITABLE:
     "{entityId} no se puede editar ni eliminar aquí. Home Assistant no lo guarda en automations.yaml ni en scripts.yaml (p. ej. viene de un paquete o de un blueprint).",
   NUMBER_NOT_EXACT:
-    "Aquí hay un número muy grande sin comillas. HomeAce Studio solo podría guardarlo redondeado, por eso deja la entrada sin cambios. Ponlo entre comillas en el archivo YAML de Home Assistant.",
+    "Esta entrada contiene un número muy grande sin comillas. HomeAce Studio solo podría guardarlo redondeado, por eso deja la entrada sin cambios. Ponlo entre comillas en el archivo YAML de Home Assistant.",
   FLOW_INVALID: "Home Assistant rechazó el flujo: {reason}",
   FLOW_CREATED: "Creado en Home Assistant.",
   TRACES_KEPT: "Home Assistant guarda ahora las últimas {count} ejecuciones.",

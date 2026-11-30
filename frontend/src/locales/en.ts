@@ -529,7 +529,7 @@ const en: MessageSchema = {
     notEditable:
       "Read-only: this flow is not stored in automations.yaml or scripts.yaml (e.g. it comes from a package or a blueprint).",
     notEditableNumber:
-      "Read-only: this holds a very large number without quotes, which HomeAce Studio could only save rounded. Put it in quotes in Home Assistant's YAML file.",
+      "Read-only: this flow holds a very large number without quotes, which HomeAce Studio could only save rounded. You may not see it here. Put it in quotes in Home Assistant's YAML file.",
     notEditableBlueprint:
       "Read-only: this flow comes from the blueprint “{path}”. Change its inputs in Home Assistant.",
     unsaved: "Unsaved changes",
@@ -596,6 +596,7 @@ const en: MessageSchema = {
       template: "Template",
       event: "Event",
       homeassistant: "Home Assistant",
+      mqtt: "MQTT",
       delay: "Wait",
       if: "If / then",
       choose: "Choose",
@@ -648,6 +649,8 @@ const en: MessageSchema = {
       while: "while",
       until: "until",
       for_each: "for each",
+      topic: "Topic",
+      payload: "Payload",
       sequence: "Sequence",
       parallel: "At the same time",
       wait_template: "Template",
