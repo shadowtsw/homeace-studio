@@ -69,6 +69,24 @@ describe("mapToEntries", () => {
     });
   });
 
+  it("knows HA's own page of an entry, also without a registry entry", () => {
+    const entries = mapToEntries(
+      snapshot({
+        registryEntries: [
+          registryEntry({ entity_id: "automation.terrasse_licht", unique_id: "17" }),
+          registryEntry({ entity_id: "input_number.helligkeit", platform: "input_number" }),
+        ],
+        states: [state("script.alt", "off", "Alt")],
+      }),
+    );
+
+    expect(entries.map((entry) => entry.haPage)).toEqual([
+      "/config/automation/edit/17",
+      null,
+      "/config/script/show/script.alt",
+    ]);
+  });
+
   it("detects helpers by domain and by helper config entry, and skips other entities", () => {
     const entries = mapToEntries(
       snapshot({

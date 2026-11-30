@@ -23,6 +23,7 @@ function entry(entityId: string): Entry {
     isDisabled: false,
     isHidden: false,
     isInRegistry: true,
+    haPage: null,
     isFavorite: false,
     note: null,
   };

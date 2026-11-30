@@ -1034,6 +1034,15 @@ export default {
     unfold: "Details aufklappen",
     unfoldNamed: "Details aufklappen: {name}",
     foldedNone: "Details",
+    ha: {
+      edit: "In HA bearbeiten",
+      editTitle: "In Home Assistant bearbeiten",
+      show: "In HA ansehen",
+      showTitle: "In Home Assistant ansehen",
+      leaveText:
+        "Home Assistant öffnet sich an dieser Stelle und HomeAce schließt sich. Was du noch nicht gespeichert hast, geht dabei verloren.",
+      leaveConfirm: "Trotzdem öffnen",
+    },
     duplicate: "Duplizieren (mit Ordner, Labels und Bereich)",
     copyName: "{name} (Kopie)",
     empty: "Wähle links einen Eintrag aus.",

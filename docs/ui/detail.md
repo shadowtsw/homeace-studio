@@ -9,6 +9,7 @@ banner, tabs, and a fixed save footer. Only the middle scrolls.
 | --- | --- |
 | Column frame, which tab body shows, save footer slot | `components/entries/detail/EntryDetail.vue` |
 | Tab bar with the count on the dependencies tab | `components/entries/detail/EntryDetailTabs.vue` |
+| "In HA bearbeiten" at the right end of the tab bar | `components/entries/detail/EntryHaLink.vue`, pure parts in `utils/haPage.ts` |
 | Which tabs an entry has, the active tab, the dependency count; a newly opened entry starts on its tab, shows no run on its flow and loads its dependencies | `composables/useDetailTabs.ts`, tab keys in `DETAIL_TAB` (`constants/entries.ts`) |
 | Flow tab: the flow, and a run from the history on its blocks | `components/entries/detail/EntryFlowTab.vue` |
 | Properties tab: folder, identity, visibility, own note, status rows | `components/entries/detail/EntryProperties.vue` |
@@ -29,6 +30,22 @@ banner, tabs, and a fixed save footer. Only the middle scrolls.
 The tab the user picked last (`pickedTab`) stays when the next entry has it too, so clicking through the
 list compares the same tab. Otherwise the entry starts on its first tab. The dependencies tab shows a
 badge with uses + users.
+
+## "In HA bearbeiten"
+
+The way to HA's own editor, for everything HomeAce only shows (automations, scripts, scenes; HA has no
+page for helpers). The address is `entry.haPage` ([api.md](../api.md)); `isHaPage` accepts nothing but
+HA's own pages. Where HA can only show the entry, too (YAML without an id, packages), it reads "In HA
+ansehen".
+
+- It shows only inside HA (`haWindow`): with its own port or in the demo, HA's pages are not there.
+- **Browser:** a new tab, so unsaved edits stay. **HA's app, or HA installed like an app** (`isHaApp`): a
+  new tab would open outside, in a browser that is not logged in. There HA's page takes the place of
+  HomeAce (`goToHaPage`: `history.pushState` and `location-changed` in HA's window, as HA's own links
+  do); with unsaved edits a dialog asks first. HA takes the frame away without `beforeunload`, so the
+  browser's own question would not come.
+- **Room:** the words shrink before the tabs do, below 640 px only the icon is left (container query).
+- The dialog sits at the body: the tab bar is a container, and a fixed element inside would be held in it.
 
 ## Properties tab ("Eigenschaften")
 

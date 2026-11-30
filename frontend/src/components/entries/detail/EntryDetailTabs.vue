@@ -1,23 +1,26 @@
 <template>
-  <div class="entry-detail-tabs" role="tablist">
-    <button
-      v-for="tab in tabs"
-      :key="tab"
-      type="button"
-      role="tab"
-      class="entry-detail-tabs__tab"
-      :class="{ 'entry-detail-tabs__tab--active': activeTab === tab }"
-      :aria-selected="activeTab === tab"
-      @click="emit('select', tab)"
-    >
-      {{ t(`detail.tabs.${tab}`) }}
-      <span
-        v-if="tab === DETAIL_TAB.dependencies && dependencyCount"
-        class="entry-detail-tabs__badge"
+  <div class="entry-detail-tabs">
+    <div class="entry-detail-tabs__list" role="tablist">
+      <button
+        v-for="tab in tabs"
+        :key="tab"
+        type="button"
+        role="tab"
+        class="entry-detail-tabs__tab"
+        :class="{ 'entry-detail-tabs__tab--active': activeTab === tab }"
+        :aria-selected="activeTab === tab"
+        @click="emit('select', tab)"
       >
-        {{ dependencyCount }}
-      </span>
-    </button>
+        {{ t(`detail.tabs.${tab}`) }}
+        <span
+          v-if="tab === DETAIL_TAB.dependencies && dependencyCount"
+          class="entry-detail-tabs__badge"
+        >
+          {{ dependencyCount }}
+        </span>
+      </button>
+    </div>
+    <slot />
   </div>
 </template>
 
@@ -26,7 +29,10 @@ import { useI18n } from "vue-i18n";
 
 import { DETAIL_TAB, type DetailTab } from "@/constants/entries";
 
-/** The tab bar of the detail column; the dependencies tab counts uses and users. */
+/**
+ * The tab bar of the detail column; the dependencies tab counts uses and users. The slot sits at its
+ * right end and stays in view when the tabs scroll.
+ */
 defineProps<{
   tabs: DetailTab[];
   activeTab: DetailTab;
@@ -43,13 +49,22 @@ const { t } = useI18n();
 
 <style scoped>
 .entry-detail-tabs {
+  container: entry-detail-tabs / inline-size;
   display: flex;
-  gap: 2px;
-  overflow-x: auto;
+  align-items: center;
+  gap: 8px;
   padding: 0 28px;
-  scrollbar-width: none;
   border-bottom: 1px solid var(--line);
   background: var(--surface);
+}
+
+.entry-detail-tabs__list {
+  display: flex;
+  flex: 0 1 auto;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .entry-detail-tabs__tab {

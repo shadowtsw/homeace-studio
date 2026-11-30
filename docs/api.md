@@ -41,6 +41,10 @@ All automations, scripts, scenes and helpers, sorted by name (case-insensitive).
 - `state` is `null` for disabled entities (HA has no state for them).
 - `isInRegistry: false`: the entity exists only as state (YAML without `unique_id`); it cannot have a category,
   labels or an area.
+- `haPage`: HA's own page of the entry, the way HA links to it: `/config/automation/edit/<id>`,
+  `/config/script/edit/<key>`, `/config/scene/edit/<id>`, or `/config/<kind>/show/<entity_id>` for an
+  automation or script without an id (YAML), which HA can only show. `null` where HA has none: helpers
+  and scenes of integrations. See `backend/src/entries/ha-page.ts`.
 - `isFavorite`, `note`: own extras from the overlay (not in HA).
 
 ## PATCH /api/entries/:entityId

@@ -31,6 +31,8 @@ export type Entry = {
   isHidden: boolean;
   /** False for YAML entities without unique_id: no category, labels or area possible. */
   isInRegistry: boolean;
+  /** HA's own page of it ("/config/automation/edit/17"); null where HA has none. */
+  haPage: string | null;
   /** Own extras (overlay); HA does not know about them. */
   isFavorite: boolean;
   note: string | null;

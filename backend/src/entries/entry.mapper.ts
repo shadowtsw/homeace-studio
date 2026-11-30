@@ -8,6 +8,7 @@ import {
   type EntryKind,
   type EntryLabel,
 } from "./entry.model";
+import { haPageOf } from "./ha-page";
 
 /** Everything the mapper needs, loaded from HA in one go. */
 export type HaSnapshot = {
@@ -146,6 +147,7 @@ function fromRegistry({
     isDisabled: registryEntry.disabled_by !== null,
     isHidden: registryEntry.hidden_by !== null,
     isInRegistry: true,
+    haPage: haPageOf({ entityId: registryEntry.entity_id, kind, registryEntry }),
     isFavorite: false,
     note: null,
   };
@@ -166,6 +168,7 @@ function fromStateOnly({ state, kind }: { state: HaState; kind: EntryKind }): En
     isDisabled: false,
     isHidden: false,
     isInRegistry: false,
+    haPage: haPageOf({ entityId: state.entity_id, kind, registryEntry: null }),
     isFavorite: false,
     note: null,
   };

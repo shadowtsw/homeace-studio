@@ -1041,6 +1041,15 @@ const ru: MessageSchema = {
     unfold: "Показать подробности",
     unfoldNamed: "Показать подробности: {name}",
     foldedNone: "Подробности",
+    ha: {
+      edit: "Изменить в HA",
+      editTitle: "Изменить в Home Assistant",
+      show: "Открыть в HA",
+      showTitle: "Открыть в Home Assistant",
+      leaveText:
+        "Home Assistant откроется здесь, а HomeAce закроется. Всё, что вы ещё не сохранили, будет потеряно.",
+      leaveConfirm: "Всё равно открыть",
+    },
     duplicate: "Дублировать (с папкой, метками и пространством)",
     copyName: "{name} (копия)",
     empty: "Выберите запись слева.",

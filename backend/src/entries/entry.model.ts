@@ -42,6 +42,11 @@ export type Entry = {
    * They cannot get a category, labels or an area.
    */
   isInRegistry: boolean;
+  /**
+   * HA's own page of it, e.g. "/config/automation/edit/17", or "…/show/automation.x" where HA can
+   * only show it. Null where HA has none (helpers, scenes of integrations).
+   */
+  haPage: string | null;
   /** Own extras from the overlay; HA does not know about them. */
   isFavorite: boolean;
   note: string | null;

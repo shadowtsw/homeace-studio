@@ -19,6 +19,7 @@ function entry(entityId: string, overrides: Partial<Entry> = {}): Entry {
     isDisabled: false,
     isHidden: false,
     isInRegistry: true,
+    haPage: null,
     isFavorite: false,
     note: null,
     ...overrides,

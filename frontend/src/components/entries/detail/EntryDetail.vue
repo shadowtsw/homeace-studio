@@ -45,7 +45,9 @@
           :active-tab="activeTab"
           :dependency-count="dependencyCount"
           @select="selectTab"
-        />
+        >
+          <EntryHaLink :path="entry.haPage" :is-view-only="isYamlElsewhere" />
+        </EntryDetailTabs>
 
         <div v-if="hasFlow && activeTab === DETAIL_TAB.flow" class="entry-detail__body">
           <EntryFlowTab
@@ -149,6 +151,7 @@ import type { Area, Entry, EntryChanges, Label } from "@/types/entry";
 import EntryDetailHeader from "./EntryDetailHeader.vue";
 import EntryDetailTabs from "./EntryDetailTabs.vue";
 import EntryFlowTab from "./EntryFlowTab.vue";
+import EntryHaLink from "./EntryHaLink.vue";
 import EntryProperties from "./EntryProperties.vue";
 
 const props = defineProps<{
@@ -202,6 +205,14 @@ const editorStore = useEditorStore();
 
 const { hasFlow, tabs, activeTab, selectTab, showRunOnFlow, dependencyCount } = useDetailTabs({
   entry: toRef(props, "entry"),
+});
+
+/** The flow comes from a package or other YAML, where HA cannot edit it either. */
+const isYamlElsewhere = computed(() => {
+  const { flow } = editorStore;
+  if (!flow || flow.entityId !== props.entry?.entityId) return false;
+
+  return !flow.isEditable && !flow.blueprint && !flow.hasUnsafeNumber;
 });
 
 /** Gone or unavailable things are already named in the check-up banner. */

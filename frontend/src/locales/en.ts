@@ -1023,6 +1023,15 @@ const en: MessageSchema = {
     unfold: "Show the details",
     unfoldNamed: "Show the details: {name}",
     foldedNone: "Details",
+    ha: {
+      edit: "Edit in HA",
+      editTitle: "Edit in Home Assistant",
+      show: "View in HA",
+      showTitle: "View in Home Assistant",
+      leaveText:
+        "Home Assistant opens here and HomeAce closes. What you have not saved yet will be lost.",
+      leaveConfirm: "Open anyway",
+    },
     duplicate: "Duplicate (with folder, labels and area)",
     copyName: "{name} (copy)",
     empty: "Pick an entry on the left.",

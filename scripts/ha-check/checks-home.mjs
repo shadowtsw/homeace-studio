@@ -55,6 +55,11 @@ export const HOME_CHECKS = [
   { area: "Live updates", name: "rename in HA, event in the app", run: checkLiveUpdate },
   { area: "Dependencies", name: "who uses the first light", run: checkDependencies },
   { area: "Dashboard resources", name: "lovelace/resources without an error", run: checkResources },
+  {
+    area: "HA's own pages",
+    name: "an automation, a script and a scene lead to what HA has stored, a helper to none",
+    run: checkHaPages,
+  },
 ];
 
 async function checkEntityFolder(context) {
@@ -341,6 +346,25 @@ async function checkDependencies(context) {
 
   assert(usedBy.length >= 2, `used by: ${users.join(", ")}`);
   return users.join(", ");
+}
+
+async function checkHaPages(context) {
+  const entries = await context.app.ok("GET", "/api/entries");
+  const pageOf = (name) => entries.find((entry) => entry.name === name)?.haPage;
+  const pages = [
+    pageOf(TEST_DATA.automations.motion.name),
+    pageOf(TEST_DATA.script.name),
+    pageOf(TEST_DATA.scene.name),
+  ];
+
+  for (const page of pages) {
+    const [, kind, id] = /^\/config\/([a-z]+)\/edit\/(.+)$/.exec(page ?? "") ?? [];
+    assert(id, `no page: ${pages.join(", ")}`);
+    // HA answers 404 for an id it does not have
+    await context.haRest("GET", `/api/config/${kind}/config/${id}`);
+  }
+  assert(pageOf(TEST_DATA.helpers.mode) === null, "a helper has a page");
+  return pages.join(", ");
 }
 
 async function checkResources(context) {
