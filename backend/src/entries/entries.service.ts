@@ -3,6 +3,8 @@ import { BadRequestException, Inject, Injectable, NotFoundException } from "@nes
 import { apiError } from "src/common/api/api-response";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { CategoriesService } from "../categories/categories.service";
+import { HaCommandError } from "../ha/ha-command.error";
+import { HA_ERROR_CODE } from "../ha/ha.constants";
 import { OVERLAY_REPOSITORY } from "../overlay/overlay.constants";
 import type { OverlayRepository } from "../overlay/repositories/overlay.repository";
 import { CATEGORY_SCOPE_BY_KIND, ENTRY_REPOSITORY, SERVICE_BY_ACTION } from "./entries.constants";
@@ -86,10 +88,19 @@ export class EntriesService {
   /**
    * Changes name, icon, area, labels, aliases, hidden or disabled in HA.
    * @returns The entry as HA now has it.
+   * @throws NotFoundException `AREA_NOT_FOUND`; older HA versions would keep an area that is gone.
+   * @throws BadRequestException `ENTRY_AREA_NEEDS_NAME` (`…_REST_SAVED` when the other changes went
+   *   through) for an area of its own without a name of its own; `ENTRY_UPDATE_REFUSED` with HA's reason.
    */
   async update({ entityId, changes }: UpdateOptions): Promise<Entry> {
     await this.requireRegistered(entityId);
-    await this.entries.update({ entityId, changes: normalizeChanges(changes) });
+    const wanted = normalizeChanges(changes);
+
+    if (wanted.areaId && !(await this.entries.hasArea(wanted.areaId))) {
+      throw new NotFoundException(apiError({ message: MESSAGE_ID.areaNotFound }));
+    }
+
+    await this.save({ entityId, changes: wanted });
 
     return this.requireEntry(entityId);
   }
@@ -121,6 +132,39 @@ export class EntriesService {
     await this.overlay.update((overlay) => applyExtras({ overlay, entityId, extras }));
   }
 
+  /**
+   * HA (2026.11 and newer) takes an area of its own only with a name of its own, and refuses
+   * everything in the same call with it. So the rest is saved without the part it refuses.
+   */
+  private async save({ entityId, changes }: UpdateOptions): Promise<void> {
+    try {
+      await this.entries.update({ entityId, changes });
+    } catch (error) {
+      if (!(error instanceof HaCommandError)) throw error;
+
+      const rest = withoutAreaRule(changes);
+      const isAreaRule = error.code === HA_ERROR_CODE.invalidInfo && rest !== null;
+      if (!isAreaRule) throw refused(error);
+
+      const hasRest = Object.values(rest).some((value) => value !== undefined);
+      if (hasRest) await this.saveRest({ entityId, changes: rest });
+
+      throw new BadRequestException(
+        apiError({
+          message: hasRest ? MESSAGE_ID.entryAreaNeedsNameRestSaved : MESSAGE_ID.entryAreaNeedsName,
+        }),
+      );
+    }
+  }
+
+  private async saveRest({ entityId, changes }: UpdateOptions): Promise<void> {
+    try {
+      await this.entries.update({ entityId, changes });
+    } catch (error) {
+      throw error instanceof HaCommandError ? refused(error) : error;
+    }
+  }
+
   private async requireEntry(entityId: string): Promise<Entry> {
     const entry = await this.entries.findOne(entityId);
 
@@ -147,6 +191,31 @@ export class EntriesService {
 
     return entry;
   }
+}
+
+/** HA's own reason, in its language. */
+function refused(error: HaCommandError): BadRequestException {
+  return new BadRequestException(
+    apiError({
+      message: MESSAGE_ID.entryUpdateRefused,
+      details: { params: { reason: error.message } },
+    }),
+  );
+}
+
+/**
+ * The changes without the part HA's rule about areas can refuse: a new area, or taking the name away
+ * from an entry that has one. Null when there is neither.
+ */
+function withoutAreaRule(changes: EntryChanges): EntryChanges | null {
+  const { areaId, name, ...rest } = changes;
+  if (!areaId && name !== null) return null;
+
+  return {
+    ...rest,
+    ...(areaId || areaId === undefined ? {} : { areaId }),
+    ...(name === null || name === undefined ? {} : { name }),
+  };
 }
 
 /** A blank name or icon means "back to the default", which HA expects as null. */

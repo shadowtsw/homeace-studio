@@ -1,6 +1,7 @@
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 
 import type { CategoriesService } from "../categories/categories.service";
+import { HaCommandError } from "../ha/ha-command.error";
 import { EMPTY_OVERLAY, type Overlay } from "../overlay/overlay.model";
 import { EntriesService } from "./entries.service";
 import type { Entry } from "./entry.model";
@@ -36,7 +37,15 @@ function setup(entries: Entry[], overlayData: Overlay = structuredClone(EMPTY_OV
     Promise.resolve(entries.find((item) => item.entityId === entityId) ?? null),
   );
   const findDetails = jest.fn().mockResolvedValue({ aliases: ["Licht draußen"] });
-  const repository: EntryRepository = { findAll, findOne, update, callService, findDetails };
+  const hasArea = jest.fn((areaId: string) => Promise.resolve(areaId === "kitchen"));
+  const repository: EntryRepository = {
+    findAll,
+    findOne,
+    update,
+    callService,
+    findDetails,
+    hasArea,
+  };
   const overlay = {
     data: overlayData,
     read: () => Promise.resolve(structuredClone(overlay.data)),
@@ -121,6 +130,88 @@ describe("EntriesService", () => {
         labelIds: ["licht"],
       },
     });
+  });
+
+  describe("an entry without a name of its own (HA 2026.11 and newer: no area of its own)", () => {
+    const entityId = "light.switch_as_light";
+    const areaRule = new HaCommandError(
+      "invalid_info",
+      "An entity without a name of its own cannot have an area of its own",
+    );
+    const setupRefusing = () => {
+      const all = setup([entry({ entityId, kind: "helper", domain: "light" })]);
+      all.update.mockImplementation(({ changes }: UpdateEntryOptions) =>
+        changes.areaId || changes.name === null ? Promise.reject(areaRule) : Promise.resolve(),
+      );
+      return all;
+    };
+
+    it("says why the area does not work", async () => {
+      const { service, update } = setupRefusing();
+
+      await expect(
+        service.update({ entityId, changes: { areaId: "kitchen" } }),
+      ).rejects.toMatchObject({ response: { message: "ENTRY_AREA_NEEDS_NAME" } });
+      expect(update).toHaveBeenCalledTimes(1);
+    });
+
+    it("saves everything else and says so", async () => {
+      const { service, update } = setupRefusing();
+
+      await expect(
+        service.update({ entityId, changes: { areaId: "kitchen", icon: "mdi:lamp" } }),
+      ).rejects.toMatchObject({ response: { message: "ENTRY_AREA_NEEDS_NAME_REST_SAVED" } });
+      expect(update).toHaveBeenLastCalledWith({ entityId, changes: { icon: "mdi:lamp" } });
+    });
+
+    it("keeps the name when only its removal is refused, because an area is set", async () => {
+      const { service, update } = setupRefusing();
+
+      await expect(
+        service.update({ entityId, changes: { name: " ", icon: "mdi:lamp" } }),
+      ).rejects.toMatchObject({ response: { message: "ENTRY_AREA_NEEDS_NAME_REST_SAVED" } });
+      expect(update).toHaveBeenLastCalledWith({ entityId, changes: { icon: "mdi:lamp" } });
+    });
+
+    it("takes the area together with a name", async () => {
+      const { service, update } = setup([entry({ entityId, kind: "helper", domain: "light" })]);
+
+      await service.update({ entityId, changes: { areaId: "kitchen", name: "Lamp" } });
+
+      expect(update).toHaveBeenCalledWith({
+        entityId,
+        changes: { areaId: "kitchen", name: "Lamp" },
+      });
+    });
+  });
+
+  it("refuses an area HA does not have, before anything is sent (older HA would keep it)", async () => {
+    const { service, update } = setup([entry({})]);
+
+    await expect(
+      service.update({ entityId: "script.example", changes: { areaId: "gone", icon: "mdi:lamp" } }),
+    ).rejects.toMatchObject({ response: { message: "AREA_NOT_FOUND" } });
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("passes on why HA refuses anything else", async () => {
+    const { service, update } = setup([entry({})]);
+    update.mockRejectedValue(new HaCommandError("invalid_format", "Not a valid icon"));
+
+    await expect(
+      service.update({ entityId: "script.example", changes: { icon: "x" } }),
+    ).rejects.toMatchObject({
+      response: { message: "ENTRY_UPDATE_REFUSED", params: { reason: "Not a valid icon" } },
+    });
+  });
+
+  it("leaves a lost connection what it is", async () => {
+    const { service, update } = setup([entry({})]);
+    update.mockRejectedValue(new Error("Cannot reach Home Assistant"));
+
+    await expect(
+      service.update({ entityId: "script.example", changes: { icon: "mdi:lamp" } }),
+    ).rejects.toThrow("Cannot reach Home Assistant");
   });
 
   it("cleans aliases: trimmed, no blanks, each name once", async () => {

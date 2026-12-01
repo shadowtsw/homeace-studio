@@ -27,6 +27,13 @@ export const CATALOG_ES: Catalog = {
   ENTRY_ID_INVALID:
     "“{entityId}” no sirve como ID de entidad: solo minúsculas, cifras y _, el mismo dominio que antes.",
   ENTRY_ID_TAKEN: "El ID de entidad “{entityId}” ya existe.",
+  ENTRY_ID_CIRCLE:
+    "El grupo “{name}” ya nombra {entityId} como miembro. Con este ID un grupo se contendría a sí mismo. Elige otro.",
+  ENTRY_AREA_NEEDS_NAME:
+    "En Home Assistant, un área propia necesita un nombre propio. Ponle un nombre a la entrada o asigna el área al dispositivo en Home Assistant.",
+  ENTRY_AREA_NEEDS_NAME_REST_SAVED:
+    "En Home Assistant, un área propia necesita un nombre propio. Ponle un nombre a la entrada o asigna el área al dispositivo en Home Assistant. Todo lo demás está guardado.",
+  ENTRY_UPDATE_REFUSED: "Home Assistant no lo ha aceptado: {reason}",
   ENTRY_NOT_IN_REGISTRY:
     "{entityId} viene de YAML sin unique_id y no se puede poner en una categoría.",
   ENTRY_MOVED: "Movido.",

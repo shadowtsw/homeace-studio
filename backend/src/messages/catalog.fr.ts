@@ -27,6 +27,13 @@ export const CATALOG_FR: Catalog = {
   ENTRY_ID_INVALID:
     "« {entityId} » ne convient pas comme ID d'entité : uniquement des minuscules, des chiffres et _, même domaine qu'avant.",
   ENTRY_ID_TAKEN: "L'ID d'entité « {entityId} » existe déjà.",
+  ENTRY_ID_CIRCLE:
+    "Le groupe « {name} » cite déjà {entityId} parmi ses membres. Avec cet ID, un groupe se contiendrait lui-même. Veuillez en choisir un autre.",
+  ENTRY_AREA_NEEDS_NAME:
+    "Dans Home Assistant, une pièce propre exige un nom propre. Donnez un nom à l'élément, ou définissez la pièce sur l'appareil dans Home Assistant.",
+  ENTRY_AREA_NEEDS_NAME_REST_SAVED:
+    "Dans Home Assistant, une pièce propre exige un nom propre. Donnez un nom à l'élément, ou définissez la pièce sur l'appareil dans Home Assistant. Tout le reste est enregistré.",
+  ENTRY_UPDATE_REFUSED: "Home Assistant ne l'a pas accepté : {reason}",
   ENTRY_NOT_IN_REGISTRY:
     "{entityId} provient du YAML sans unique_id et ne peut pas être placé dans une catégorie.",
   ENTRY_MOVED: "Déplacé.",

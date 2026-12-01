@@ -36,6 +36,10 @@ export const MESSAGE_ID = {
   entryDuplicated: "ENTRY_DUPLICATED",
   entryIdInvalid: "ENTRY_ID_INVALID",
   entryIdTaken: "ENTRY_ID_TAKEN",
+  entryIdCircle: "ENTRY_ID_CIRCLE",
+  entryAreaNeedsName: "ENTRY_AREA_NEEDS_NAME",
+  entryAreaNeedsNameRestSaved: "ENTRY_AREA_NEEDS_NAME_REST_SAVED",
+  entryUpdateRefused: "ENTRY_UPDATE_REFUSED",
 
   // Categories
   categoryPathInvalid: "CATEGORY_PATH_INVALID",

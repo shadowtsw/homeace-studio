@@ -112,4 +112,6 @@ export const HA_UNKNOWN_ERROR_CODE = "unknown_error";
 /** Error codes HA answers WebSocket commands with (`success: false`). */
 export const HA_ERROR_CODE = {
   notFound: "not_found",
+  /** The values do not fit together, e.g. an area for an entity without a name of its own. */
+  invalidInfo: "invalid_info",
 } as const;

@@ -27,6 +27,13 @@ export const CATALOG_RU: Catalog = {
   ENTRY_ID_INVALID:
     "«{entityId}» не подходит как ID объекта: только строчные латинские буквы, цифры и _, домен тот же, что и раньше.",
   ENTRY_ID_TAKEN: "ID объекта «{entityId}» уже есть.",
+  ENTRY_ID_CIRCLE:
+    "В группе «{name}» уже указан участник {entityId}. С этим ID группа содержала бы саму себя. Выберите другой.",
+  ENTRY_AREA_NEEDS_NAME:
+    "В Home Assistant своё пространство возможно только со своим названием. Дайте записи название или задайте пространство у устройства в Home Assistant.",
+  ENTRY_AREA_NEEDS_NAME_REST_SAVED:
+    "В Home Assistant своё пространство возможно только со своим названием. Дайте записи название или задайте пространство у устройства в Home Assistant. Остальное сохранено.",
+  ENTRY_UPDATE_REFUSED: "Home Assistant не принял это: {reason}",
   ENTRY_NOT_IN_REGISTRY:
     "{entityId} задан в YAML без unique_id, поэтому его нельзя поместить в категорию.",
   ENTRY_MOVED: "Перемещено.",

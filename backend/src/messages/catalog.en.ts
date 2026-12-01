@@ -29,6 +29,13 @@ export const CATALOG_EN: Catalog = {
   ENTRY_ID_TAKEN: 'The entity ID "{entityId}" already exists.',
   ENTRY_NOT_IN_REGISTRY:
     "{entityId} comes from YAML without a unique_id and cannot be put into a category.",
+  ENTRY_ID_CIRCLE:
+    'The group "{name}" already names {entityId} as a member. With this ID a group would contain itself. Please choose another one.',
+  ENTRY_AREA_NEEDS_NAME:
+    "In Home Assistant, an area of its own needs a name of its own. Give the entry a name, or set the area on the device in Home Assistant.",
+  ENTRY_AREA_NEEDS_NAME_REST_SAVED:
+    "In Home Assistant, an area of its own needs a name of its own. Give the entry a name, or set the area on the device in Home Assistant. Everything else is saved.",
+  ENTRY_UPDATE_REFUSED: "Home Assistant did not accept this: {reason}",
   ENTRY_MOVED: "Moved.",
   ENTRY_UPDATED: "Saved.",
   ENTRY_ACTION_DONE: "Done.",

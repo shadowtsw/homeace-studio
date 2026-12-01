@@ -82,6 +82,12 @@ export class HaEntriesRepository implements EntryRepository {
     });
   }
 
+  async hasArea(areaId: string): Promise<boolean> {
+    const areas = await this.ha.call<HaArea[]>({ type: HA_COMMAND.areaRegistryList });
+
+    return areas.some((area) => area.area_id === areaId);
+  }
+
   async findDetails(entityId: string): Promise<EntryDetails | null> {
     let entry: HaEntityRegistryEntry;
     try {
