@@ -674,6 +674,7 @@ const es: MessageSchema = {
       sequence: "Uno tras otro",
       wait: "Esperar hasta",
       variables: "Definir variables",
+      set_conversation_response: "Establecer respuesta de conversación",
       stop: "Detener",
       scene: "Activar escena",
       and: "Todas",
@@ -738,6 +739,8 @@ const es: MessageSchema = {
       stop: "Motivo",
       error: "por un error",
       response_variable: "Variable de respuesta",
+      set_conversation_response: "Respuesta",
+      no_response: "vacía",
     },
   },
   helper: {

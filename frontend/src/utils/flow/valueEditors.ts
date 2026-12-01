@@ -33,6 +33,7 @@ const REQUIRED_CLASSIC_FIELDS = new Set([
   "wait_template",
   "count",
   "stop",
+  "set_conversation_response",
 ]);
 
 /** Optional fields of classic blocks that can be added when missing, by section and kind. */
@@ -64,7 +65,7 @@ export const OFFSET_FIELDS = new Set(["offset", "after_offset", "before_offset"]
 export const DURATION_FIELDS = new Set(["for", "timeout", "delay"]);
 /** Durations HA's editor has a field for milliseconds for. */
 const FINE_DURATION_FIELDS = new Set(["timeout", "delay"]);
-const TEMPLATE_FIELDS = new Set(["value_template", "wait_template"]);
+const TEMPLATE_FIELDS = new Set(["value_template", "wait_template", "set_conversation_response"]);
 const BOOLEAN_FIELDS = new Set(["continue_on_timeout", "error"]);
 const TEXT_FIELDS = new Set(["hours", "minutes", "seconds", "stop", "response_variable"]);
 const STATE_FIELDS = new Set(["from", "to", "not_from", "not_to", "state"]);

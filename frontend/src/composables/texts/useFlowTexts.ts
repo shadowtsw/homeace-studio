@@ -24,6 +24,7 @@ const TITLE_KEYS = [
   "sequence",
   "wait",
   "variables",
+  "set_conversation_response",
   "stop",
   "scene",
   "and",
@@ -90,6 +91,8 @@ const LABEL_KEYS = [
   "stop",
   "error",
   "response_variable",
+  "set_conversation_response",
+  "no_response",
 ];
 
 /** The ways to give a value with a name in `flow.variants`. */

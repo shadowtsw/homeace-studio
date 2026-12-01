@@ -36,6 +36,8 @@ const OPPOSITE: Record<string, string> = {
   not_to: "to",
 };
 const NEGATED_PREFIX = "not_";
+/** Fields where `null` is a value: HA's "any state", and a response that is cleared. */
+const NULL_FIELDS = new Set(["from", "to", "set_conversation_response"]);
 
 type ClassicFields = {
   raw: Raw;
@@ -47,10 +49,9 @@ type ClassicFields = {
 
 type ClassicField = Omit<ClassicFields, "fields"> & { field: string };
 
-/** `null` is a value only for states: HA's "any state". */
 function isEmpty({ raw, field }: { raw: Raw; field: string }): boolean {
   const value = raw[field];
-  if (value === null) return field !== "from" && field !== "to";
+  if (value === null) return !NULL_FIELDS.has(field);
 
   return value === undefined || value === "";
 }
@@ -258,6 +259,9 @@ type ChipTextOptions = {
 function chipText({ field, value, editor, context }: ChipTextOptions): string {
   const { texts, names } = context;
 
+  if (value === null && field === "set_conversation_response") {
+    return texts.labels.no_response ?? "";
+  }
   if (value === null) return texts.anyState;
 
   const words =

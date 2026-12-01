@@ -672,6 +672,7 @@ const ru: MessageSchema = {
       sequence: "По очереди",
       wait: "Ждать, пока",
       variables: "Задать переменные",
+      set_conversation_response: "Установить ответ в диалоге",
       stop: "Остановить",
       scene: "Активировать сцену",
       and: "Все из",
@@ -736,6 +737,8 @@ const ru: MessageSchema = {
       stop: "Причина",
       error: "из-за ошибки",
       response_variable: "Переменная ответа",
+      set_conversation_response: "Ответ",
+      no_response: "пусто",
     },
   },
   helper: {

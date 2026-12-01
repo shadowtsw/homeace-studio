@@ -220,6 +220,14 @@ function loopOrWaitBlock({
     return block;
   }
 
+  if ("set_conversation_response" in raw) {
+    const kind = "set_conversation_response";
+    const block = make(kind);
+    const response = { raw, fields: [kind], kind, id, context };
+    block.chips = unlabeled([...valueChips(response), ...missingChips(response)]);
+    return block;
+  }
+
   if ("event" in raw) {
     const block = make("event");
     block.chips = unlabeled(valueChips({ raw, fields: ["event"], kind: "event", id, context }));

@@ -45,6 +45,7 @@ export const CLASSIC_ICON: Record<string, string> = {
   sequence: "mdi-format-list-numbered",
   wait: "mdi-pause-circle-outline",
   variables: "mdi-variable",
+  set_conversation_response: "mdi-message-reply-text-outline",
   stop: "mdi-stop-circle-outline",
   group: "mdi-set-center",
 };

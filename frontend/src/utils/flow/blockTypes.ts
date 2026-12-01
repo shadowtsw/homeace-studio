@@ -29,7 +29,16 @@ export const CLASSIC_KINDS: Record<BlockSection, string[]> = {
     "or",
     "not",
   ],
-  action: ["delay", "if", "choose", "repeat", "wait", "parallel", "stop"],
+  action: [
+    "delay",
+    "if",
+    "choose",
+    "repeat",
+    "wait",
+    "parallel",
+    "set_conversation_response",
+    "stop",
+  ],
 };
 
 /** A one-minute delay: a new "Warten" is useful right away and easy to change. */
@@ -72,6 +81,7 @@ const CLASSIC_TEMPLATES: Record<BlockSection, Record<string, () => Raw>> = {
     repeat: () => ({ repeat: { count: DEFAULT_REPEAT_COUNT, sequence: [] } }),
     wait: () => ({ wait_for_trigger: [] }),
     parallel: () => ({ parallel: [] }),
+    set_conversation_response: () => ({ set_conversation_response: "" }),
     stop: () => ({ stop: "" }),
   },
 };

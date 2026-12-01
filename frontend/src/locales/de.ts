@@ -676,6 +676,7 @@ export default {
       sequence: "Nacheinander",
       wait: "Warten bis",
       variables: "Variablen setzen",
+      set_conversation_response: "Konversationsantwort festlegen",
       stop: "Anhalten",
       scene: "Szene aktivieren",
       and: "Alle davon",
@@ -740,6 +741,8 @@ export default {
       stop: "Grund",
       error: "wegen eines Fehlers",
       response_variable: "Antwort-Variable",
+      set_conversation_response: "Antwort",
+      no_response: "leer",
     },
   },
   helper: {

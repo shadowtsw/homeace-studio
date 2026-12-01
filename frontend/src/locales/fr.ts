@@ -680,6 +680,7 @@ const fr: MessageSchema = {
       sequence: "L'un après l'autre",
       wait: "Attendre que",
       variables: "Définir des variables",
+      set_conversation_response: "Définir la réponse de la conversation",
       stop: "Arrêter",
       scene: "Activer la scène",
       and: "Toutes",
@@ -744,6 +745,8 @@ const fr: MessageSchema = {
       stop: "Raison",
       error: "à cause d'une erreur",
       response_variable: "Variable de réponse",
+      set_conversation_response: "Réponse",
+      no_response: "vide",
     },
   },
   helper: {

@@ -198,6 +198,7 @@ describe("ChipEditorPopover", () => {
     ["a number", { editor: { type: "number" }, value: 1.5 }],
     ["one weekday as text", { editor: WEEKDAYS, value: "mon" }],
     ["a value that is null", { editor: { type: "number" }, value: null }],
+    ["a response that is cleared", { editor: { type: "template" }, value: null }],
     ["one state", { editor: STATES, value: "on" }],
     ["one state in a list", { editor: STATES, value: ["on"] }],
     ["several states", { editor: STATES, value: ["off", "on"] }],

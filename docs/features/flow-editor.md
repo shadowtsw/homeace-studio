@@ -119,6 +119,8 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   changed where they are, so the notation stays. What HA takes as neither (two at once) stays unknown. Among the
   actions HA also takes a template as the kind: `condition: "{{ … }}"`. In a run HA names the conditions of all of
   them `conditions` (`tracePathOf`). Checked with 2025.8.0, 2026.11.3 and 2026.12.0b3.
+- **Conversation response:** a template, or `null`, which clears the response. `null` is a value there, not a
+  missing one (`NULL_FIELDS` in `classicChips.ts`), and reads "leer". A new one starts empty, as in HA's editor.
 - **Single item vs. list:** HA allows `triggers: {…}` instead of a list. Index 0 then means the item
   itself, and the item becomes a real list once its length changes.
 - **Disabling** sets `enabled: false` and enabling removes the key. A string condition (template

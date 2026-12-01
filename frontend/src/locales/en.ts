@@ -665,6 +665,7 @@ const en: MessageSchema = {
       sequence: "One after another",
       wait: "Wait until",
       variables: "Set variables",
+      set_conversation_response: "Set conversation response",
       stop: "Stop",
       scene: "Activate scene",
       and: "All of",
@@ -729,6 +730,8 @@ const en: MessageSchema = {
       stop: "Reason",
       error: "because of an error",
       response_variable: "Response variable",
+      set_conversation_response: "Response",
+      no_response: "empty",
     },
   },
   helper: {
