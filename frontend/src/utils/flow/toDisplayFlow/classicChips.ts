@@ -1,0 +1,379 @@
+import type { BlockChip, ChipEdit, ConfigPath, EditVariant, ValueEditor } from "@/types/editor";
+import { asList } from "@/utils/list";
+import { asRecord, isRecord } from "@/utils/record";
+
+import { parsePath } from "../configPath";
+import { formatDuration, formatEntities, formatOffset, formatValue } from "../formatValue";
+import {
+  classicFieldEditor,
+  classicSourceEditor,
+  classicVariantOf,
+  DURATION_FIELDS,
+  isEntityId,
+  isRequiredClassicField,
+  OFFSET_FIELDS,
+  timeOffsetEditor,
+} from "../valueEditors";
+import type { Context, Raw } from "./context";
+
+/**
+ * The fields of hand-made blocks (a state trigger, a delay, a time condition …) as chips. HA does not
+ * describe them, so which there are, what they mean and what HA takes without them is written here.
+ */
+
+/** HA takes these for fields that are not set. */
+const CLASSIC_DEFAULTS: Record<string, Record<string, unknown>> = {
+  wait: { continue_on_timeout: true },
+  stop: { error: false },
+};
+
+/** Fields HA takes only one of: what a state is, and what it is not. */
+const OPPOSITE: Record<string, string> = {
+  from: "not_from",
+  to: "not_to",
+  not_from: "from",
+  not_to: "to",
+};
+const NEGATED_PREFIX = "not_";
+
+type ClassicFields = {
+  raw: Raw;
+  fields: string[];
+  kind: string;
+  id: string;
+  context: Context;
+};
+
+type ClassicField = Omit<ClassicFields, "fields"> & { field: string };
+
+/** `null` is a value only for states: HA's "any state". */
+function isEmpty({ raw, field }: { raw: Raw; field: string }): boolean {
+  const value = raw[field];
+  if (value === null) return field !== "from" && field !== "to";
+
+  return value === undefined || value === "";
+}
+
+// ---- what there is -----------------------------------------------------------------------
+
+/** The set fields; those at HA's default stand apart (`classicDefaults`). */
+export function valueChips({ raw, fields, kind, id, context }: ClassicFields): BlockChip[] {
+  return fields
+    .filter((field) => !isEmpty({ raw, field }) && !isAtDefault({ raw, field, kind }))
+    .flatMap((field): BlockChip[] => {
+      const isHelperWithOffset = field === "at" && isRecord(raw.at) && isEntityId(raw.at.entity_id);
+      if (isHelperWithOffset) return helperTimeChips({ raw, kind, id, context });
+
+      const edit = classicEdit({ raw, field, kind, id, context });
+      const text = chipText({ field, value: raw[field], editor: edit?.editor ?? null, context });
+
+      return [{ kind: "value", label: labelOf({ field, context }), text, edit: edit ?? undefined }];
+    });
+}
+
+/** Required fields that are still empty, as chips that ask for them (e.g. in a new block). */
+export function missingChips({ raw, fields, kind, id, context }: ClassicFields): BlockChip[] {
+  return fields
+    .filter((field) => isEmpty({ raw, field }))
+    .flatMap((field): BlockChip[] => {
+      const edit = classicEdit({ raw, field, kind, id, context });
+      const text = labelOf({ field, context });
+
+      if (!edit) return [];
+
+      return [
+        {
+          kind: "value",
+          text,
+          isMissing: true,
+          edit: { ...edit, value: undefined, isRemovable: false },
+        },
+      ];
+    });
+}
+
+/** Optional fields that are not set, and can be in this block as it is. */
+export function addableClassic({ raw, fields, kind, id, context }: ClassicFields): ChipEdit[] {
+  const edits = fields
+    .filter((field) => raw[field] === undefined && canAdd({ raw, field, kind }))
+    .map((field) => classicEdit({ raw, field, kind, id, context }))
+    .filter((edit) => edit !== null)
+    .map((edit): ChipEdit => ({ ...edit, isRemovable: true }));
+
+  return kind === "time" ? [...edits, ...addableOffset({ raw, id, context })] : edits;
+}
+
+/** Fields at HA's default, each editable in place (`DisplayBlock.defaults`). */
+export function classicDefaults({ raw, fields, kind, id, context }: ClassicFields): BlockChip[] {
+  return fields
+    .filter((field) => isAtDefault({ raw, field, kind }) && isDefaultOffered({ raw, kind }))
+    .flatMap((field): BlockChip[] => {
+      const edit = classicEdit({ raw, field, kind, id, context });
+      const fallback = CLASSIC_DEFAULTS[kind]?.[field];
+
+      if (!edit) return [];
+
+      const text = chipText({ field, value: fallback, editor: edit.editor, context });
+
+      return [
+        {
+          kind: "value",
+          label: edit.title,
+          text,
+          edit: { ...edit, fallback, isRemovable: false },
+        },
+      ];
+    });
+}
+
+/** Set to what HA takes anyway, or not set. */
+function isAtDefault({ raw, field, kind }: { raw: Raw; field: string; kind: string }): boolean {
+  const fallback = CLASSIC_DEFAULTS[kind]?.[field];
+  const value = raw[field] === undefined ? fallback : raw[field];
+
+  return fallback !== undefined && value === fallback;
+}
+
+/**
+ * Whether changing the default would do anything: without a timeout a wait has no end to go on from,
+ * and HA refuses an error together with a response.
+ */
+function isDefaultOffered({ raw, kind }: { raw: Raw; kind: string }): boolean {
+  return kind === "wait" ? raw.timeout !== undefined : raw.response_variable === undefined;
+}
+
+/** Whether HA takes the field in this block, next to what is there already. */
+function canAdd({ raw, field, kind }: { raw: Raw; field: string; kind: string }): boolean {
+  const opposite = OPPOSITE[field];
+
+  if (opposite) return raw[opposite] === undefined;
+  if (field === "after_offset") return raw.after !== undefined;
+  if (field === "before_offset") return raw.before !== undefined;
+  if (field === "response_variable") return raw.error !== true;
+  // A state condition measures the state's age, an attribute has none
+  if (field === "for" && kind === "state" && raw.condition === "state") {
+    return raw.attribute === undefined;
+  }
+
+  return true;
+}
+
+// ---- one field ---------------------------------------------------------------------------
+
+const labelOf = ({ field, context }: { field: string; context: Context }): string =>
+  context.texts.labels[field] ?? field;
+
+/** What clicking a classic field edits; null when a chip cannot edit it. */
+function classicEdit({ raw, field, kind, id, context }: ClassicField): ChipEdit | null {
+  const { names, triggerIds } = context;
+  const editor = classicFieldEditor({ field, kind, raw, names, triggerIds });
+
+  if (!editor) return null;
+
+  const path = [...parsePath(id), field];
+
+  return {
+    path,
+    title: labelOf({ field, context }),
+    editor: withChoiceLabels({ editor, context }),
+    value: raw[field],
+    isRemovable: !isRequiredClassicField({ field, kind }),
+    ...variantsOf({ raw, field, kind, path, editor, context }),
+  };
+}
+
+type VariantsOptions = Omit<ClassicField, "id"> & { path: ConfigPath; editor: ValueEditor };
+
+/** The ways HA has to give this value, when there are several. */
+function variantsOf({
+  raw,
+  field,
+  kind,
+  path,
+  editor,
+  context,
+}: VariantsOptions): Pick<ChipEdit, "variant" | "variants"> {
+  const opposite = OPPOSITE[field];
+  if (opposite && editor.type === "values") {
+    return stateVariants({ raw, field, kind, path, context });
+  }
+
+  const pair = classicSourceEditor({ field, kind });
+  const variant = classicVariantOf({ field, kind, value: raw[field] });
+  if (!pair || !variant) return {};
+
+  return {
+    variant,
+    variants: pair.map((source): EditVariant => ({
+      key: source.key,
+      label: context.texts.variants[source.key] ?? source.key,
+      // The current one keeps the editor its value needs
+      editor: source.key === variant ? editor : source.editor,
+      path,
+    })),
+  };
+}
+
+/** "zu" and "nicht zu" are two fields in HA, and one choice in the editor. */
+function stateVariants({
+  raw,
+  field,
+  kind,
+  path,
+  context,
+}: Omit<VariantsOptions, "editor">): Pick<ChipEdit, "variant" | "variants"> {
+  const isNegated = field.startsWith(NEGATED_PREFIX);
+  const positive = isNegated ? (OPPOSITE[field] ?? field) : field;
+  const negated = isNegated ? field : (OPPOSITE[field] ?? field);
+  const of = (key: "is" | "isNot", name: string): EditVariant[] => {
+    const editor = classicFieldEditor({ field: name, kind, raw: { ...raw, [name]: undefined } });
+
+    return editor
+      ? [
+          {
+            key,
+            label: context.texts.variants[key] ?? key,
+            editor,
+            path: [...path.slice(0, -1), name],
+          },
+        ]
+      : [];
+  };
+
+  return {
+    variant: isNegated ? "isNot" : "is",
+    variants: [...of("is", positive), ...of("isNot", negated)],
+  };
+}
+
+type ChipTextOptions = {
+  field: string;
+  value: unknown;
+  editor: ValueEditor | null;
+  context: Context;
+};
+
+/** Choices show their label ("Sonnenuntergang"), entities their name, the rest its own format. */
+function chipText({ field, value, editor, context }: ChipTextOptions): string {
+  const { texts, names } = context;
+
+  if (value === null) return texts.anyState;
+  if (editor?.type === "choice") {
+    return asList(value)
+      .map((item) => texts.choices[String(item)] ?? String(item))
+      .join(", ");
+  }
+
+  const isEntity = editor?.type === "entity";
+  const isTimes = editor?.type === "rows" && editor.input === "time";
+  if (isEntity || isTimes) return formatEntities({ value, entityNames: names });
+  if (OFFSET_FIELDS.has(field)) return formatOffset({ value, texts });
+  if (DURATION_FIELDS.has(field)) return formatDuration({ value, texts });
+
+  return formatValue({ value, selector: null, entityNames: names, texts });
+}
+
+function withChoiceLabels({
+  editor,
+  context,
+}: {
+  editor: ValueEditor;
+  context: Context;
+}): ValueEditor {
+  if (editor.type !== "choice") return editor;
+
+  return {
+    ...editor,
+    options: editor.options.map((option) => ({
+      ...option,
+      label: context.texts.choices[option.value] ?? option.label,
+    })),
+  };
+}
+
+// ---- the time of a helper, with an offset ------------------------------------------------
+
+/** `at: { entity_id, offset }` is two values: which helper, and how far from its time. */
+function helperTimeChips({ raw, kind, id, context }: Omit<ClassicField, "field">): BlockChip[] {
+  const at = asRecord(raw.at);
+  const atPath = [...parsePath(id), "at"];
+  const title = labelOf({ field: "at", context });
+  // The same as for a helper without an offset; a fixed time replaces the whole object
+  const helper = classicEdit({ raw: { ...raw, at: at.entity_id }, field: "at", kind, id, context });
+  const entityPath = [...atPath, "entity_id"];
+  const variants = helper?.variants?.map((variant) =>
+    variant.key === helper.variant ? { ...variant, path: entityPath } : variant,
+  );
+  const text = formatEntities({ value: at.entity_id, entityNames: context.names });
+  const entityChip: BlockChip = {
+    kind: "value",
+    label: title,
+    text,
+    edit: helper
+      ? { ...helper, path: entityPath, value: at.entity_id, isRemovable: false, variants }
+      : undefined,
+  };
+
+  if (at.offset === undefined) return [entityChip];
+
+  const offset = offsetEdit({ value: at.offset, context });
+  const offsetChip: BlockChip = {
+    kind: "value",
+    label: labelOf({ field: "offset", context }),
+    text: formatOffset({ value: at.offset, texts: context.texts }),
+    edit: offset
+      ? { ...offset, path: atPath, wrap: (value) => withOffset({ at, value }) }
+      : undefined,
+  };
+
+  return [entityChip, offsetChip];
+}
+
+/** A helper's time can have an offset; the plain ID then becomes an object with both. */
+function addableOffset({
+  raw,
+  id,
+  context,
+}: {
+  raw: Raw;
+  id: string;
+  context: Context;
+}): ChipEdit[] {
+  const { at } = raw;
+  const path = [...parsePath(id), "at"];
+  const edit = offsetEdit({ value: undefined, context });
+
+  if (!edit) return [];
+  if (isEntityId(at)) {
+    return [{ ...edit, path, wrap: (value) => withOffset({ at: { entity_id: at }, value }) }];
+  }
+  if (isRecord(at) && isEntityId(at.entity_id) && at.offset === undefined) {
+    return [{ ...edit, path, wrap: (value) => withOffset({ at, value }) }];
+  }
+
+  return [];
+}
+
+/** The helper with this offset; without one just its ID, as HA's editor writes it. */
+function withOffset({ at, value }: { at: Raw; value: unknown }): unknown {
+  const { offset: _before, ...rest } = at;
+  const isPlain = Object.keys(rest).length === 1;
+
+  if (value !== undefined) return { ...at, offset: value };
+
+  return isPlain ? at.entity_id : rest;
+}
+
+function offsetEdit({
+  value,
+  context,
+}: {
+  value: unknown;
+  context: Context;
+}): Omit<ChipEdit, "path"> | null {
+  const editor = timeOffsetEditor(value);
+
+  if (!editor) return null;
+
+  return { title: labelOf({ field: "offset", context }), editor, value, isRemovable: true };
+}

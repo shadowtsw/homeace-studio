@@ -77,7 +77,7 @@
       :is-technical-details-visible="isTechnicalDetailsVisible"
       :used-ids="usedEntityIds"
       :area-id="areaId"
-      @apply="apply"
+      @apply="(value, path) => apply({ value, path })"
       @apply-area="(areaPath, areaId) => applyArea({ areaPath, areaId })"
       @close="close"
     />

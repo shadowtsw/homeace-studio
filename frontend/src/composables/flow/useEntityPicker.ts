@@ -21,6 +21,8 @@ export type EntityPickerInput = {
   selected: string[];
   /** HA's requirement for this field; empty means any entity. */
   domains: string[];
+  /** Of these domains only one device class, e.g. of all sensors only timestamps. */
+  deviceClasses?: Record<string, string>;
   /** Entities the flow already uses, suggested first. */
   usedIds: string[];
   /** The automation's own area, for suggestions. */
@@ -55,11 +57,7 @@ export function useEntityPicker({ picker, query }: UseEntityPickerOptions) {
 
   // What HA allows, and which view the list shows
   /** Only what HA allows for this field. */
-  const allowed = computed(() =>
-    picker.domains.length === 0
-      ? picker.entities
-      : picker.entities.filter((entity) => picker.domains.includes(entity.domain)),
-  );
+  const allowed = computed(() => picker.entities.filter(isAllowed));
   const deviceCounts = computed(() => countByDevice(picker.entities));
   const hasCriteria = computed(() => CRITERIA_KEYS.some((key) => criteria[key] !== null));
   const onlyArea = computed(() => {
@@ -91,13 +89,15 @@ export function useEntityPicker({ picker, query }: UseEntityPickerOptions) {
     allowed.value.filter((entity) => matchesCriteria({ entity, criteria })),
   );
   const deviceGroups = computed(() => groupByDevice(inArea.value));
-  const suggested = computed(() =>
-    suggestEntities({
-      entities: allowed.value,
-      usedIds: new Set(picker.usedIds),
-      areaId: picker.areaId,
-    }),
-  );
+  /** What was chosen when the picker opened: what does not show cannot be taken away again. */
+  const chosenIds = new Set(picker.selected);
+  const suggested = computed(() => {
+    const chosen = allowed.value.filter(({ entityId }) => chosenIds.has(entityId));
+    const usedIds = new Set(picker.usedIds);
+    const others = suggestEntities({ entities: allowed.value, usedIds, areaId: picker.areaId });
+
+    return [...chosen, ...others.filter(({ entityId }) => !chosenIds.has(entityId))];
+  });
   const areaName = computed(
     () => picker.entities.find((entity) => entity.areaId === picker.areaId)?.areaName ?? null,
   );
@@ -123,6 +123,13 @@ export function useEntityPicker({ picker, query }: UseEntityPickerOptions) {
   const goneIds = computed(() =>
     picker.selected.filter((id) => !picker.entities.some((entity) => entity.entityId === id)),
   );
+
+  function isAllowed({ domain, deviceClass }: EntityOption): boolean {
+    const isOfDomain = picker.domains.length === 0 || picker.domains.includes(domain);
+    const needed = picker.deviceClasses?.[domain];
+
+    return isOfDomain && (needed === undefined || needed === deviceClass);
+  }
 
   // Criteria chips
   /** Opens a criterion's values, or closes them when it is open already. */

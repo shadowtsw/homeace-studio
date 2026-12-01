@@ -91,6 +91,10 @@ export type DurationKind = {
   sign?: DurationSign;
   /** With a field for days, where HA's editor has one (an offset to a calendar event). */
   hasDays?: boolean;
+  /** With a field for milliseconds, where HA's editor has one ("Warten") or the value needs it. */
+  hasMilliseconds?: boolean;
+  /** A new one is written as text ("-00:05:00"), where HA's editor takes nothing else. */
+  isText?: boolean;
 };
 
 /** How a value is edited; derived from HA's selector or, for classic blocks, from the field. */
@@ -101,6 +105,8 @@ export type ValueEditor =
       isMultiple: boolean;
       /** Action targets only: where an area goes instead ("all lights in the living room"). */
       areaPath?: ConfigPath;
+      /** Of these domains only one device class, e.g. of all sensors only timestamps. */
+      deviceClasses?: Record<string, string>;
     }
   | { type: "area"; isMultiple: boolean }
   | { type: "number"; min?: number; max?: number; step?: number; unit?: string }
@@ -111,7 +117,36 @@ export type ValueEditor =
   | { type: "date" }
   /** Free text, with the states of these entities as suggestions (for "to", "state", …). */
   | { type: "text"; isMultiline: boolean; stateOf?: string[] }
-  | { type: "template" };
+  | { type: "template" }
+  /** One or several values, picked from suggestions or typed: states, the IDs of triggers. */
+  | {
+      type: "values";
+      /** Suggests the states of these entities. */
+      stateOf?: string[];
+      /** Suggests these. */
+      suggestions?: string[];
+      /** Also offers HA's "any state": `null` in the config, and never together with others. */
+      hasAny?: boolean;
+    }
+  /** One or several values, typed one below the other: times, event types. */
+  | {
+      type: "rows";
+      input: "text" | "time";
+      /** Names of the values that are entities (a helper among the times); those are not typed. */
+      names: Record<string, string>;
+    };
+
+/**
+ * One way to give a value, where HA has several: a number or the value of an entity, a time or a
+ * helper's, a state or everything but that state.
+ */
+export type EditVariant = {
+  key: string;
+  label: string;
+  editor: ValueEditor;
+  /** Where the value goes; `not_to` instead of `to` for "everything but". */
+  path: ConfigPath;
+};
 
 /** What clicking a chip edits: one value at one place in the config. */
 export type ChipEdit = {
@@ -128,6 +163,11 @@ export type ChipEdit = {
   fallback?: unknown;
   /** Optional fields can be removed again; required ones only changed. */
   isRemovable: boolean;
+  /** All ways to give this value, and which one it is now; `editor` and `path` are those of that one. */
+  variants?: EditVariant[];
+  variant?: string;
+  /** The value is only a part of what the config gets at `path` (an offset next to its helper). */
+  wrap?: (value: unknown) => unknown;
 };
 
 /** One piece of a block sentence: an entity, a named value, or plain text. */

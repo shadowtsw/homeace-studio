@@ -17,6 +17,8 @@ export function startValueOf({ value, fallback }: ChipEdit): unknown {
 export type ListValueOptions = {
   selected: string[];
   original: unknown;
+  /** The new ones were typed: among numbers a number is meant. */
+  isTyped?: boolean;
 };
 
 /**
@@ -28,9 +30,14 @@ export type ListValueOptions = {
  * @example
  * listValue({ selected: ["light.a", "light.b"], original: "light.b" }) // ["light.a", "light.b"]
  */
-export function listValue({ selected, original }: ListValueOptions): unknown {
+export function listValue({ selected, original, isTyped = false }: ListValueOptions): unknown {
   const known = asList(original);
-  const values = selected.map((item) => known.find((value) => String(value) === item) ?? item);
+  const values = selected.map((item) => {
+    const before = known.find((value) => String(value) === item);
+    const added = isTyped ? typedValue({ input: item, original: known[0] }) : item;
+
+    return before ?? added;
+  });
 
   if (values.length === 0) return undefined;
   if (values.length === 1 && !Array.isArray(original)) return values[0];

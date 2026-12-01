@@ -4,9 +4,10 @@ import { createPinia } from "pinia";
 import { describe, expect, it } from "vitest";
 import { createI18n } from "vue-i18n";
 
-import type { ChipEdit, ValueEditor } from "@/types/editor";
+import type { ChipEdit, EditVariant, ValueEditor } from "@/types/editor";
 
 import ChipEditorPopover from "../ChipEditorPopover.vue";
+import EntityPicker from "../EntityPicker.vue";
 
 // jsdom lays nothing out, so it watches neither sizes nor media
 window.ResizeObserver = class {
@@ -31,6 +32,14 @@ const WEEKDAYS: ValueEditor = {
 
 const OFFSET: ValueEditor = { type: "duration", sign: "offset", hasDays: true };
 const NO_OFFSET = { days: 0, hours: 0, minutes: 0, seconds: 0 };
+const FINE: ValueEditor = { type: "duration", hasMilliseconds: true };
+const STATES: ValueEditor = { type: "values", suggestions: ["on", "off"] };
+const TIMES: ValueEditor = {
+  type: "rows",
+  input: "time",
+  names: { "input_datetime.wecker": "Wecker" },
+};
+const EVENTS: ValueEditor = { type: "rows", input: "text", names: {} };
 
 type SetupOptions = Partial<ChipEdit> & { editor: ValueEditor };
 
@@ -53,7 +62,13 @@ function setup(options: SetupOptions) {
     global: {
       plugins: [
         createPinia(),
-        createI18n({ legacy: false, locale: "de", missingWarn: false, fallbackWarn: false }),
+        createI18n({
+          legacy: false,
+          locale: "de",
+          messages: { de: { flow: { choices: { an_id: "Wort" } } } },
+          missingWarn: false,
+          fallbackWarn: false,
+        }),
       ],
       stubs: { teleport: true },
     },
@@ -77,6 +92,36 @@ function setup(options: SetupOptions) {
         .find((item) => item.text() === text)
         ?.trigger("click"),
     chosen: () => wrapper.find(".segmented__item.is-on").text(),
+    // Several values: what is chosen, the suggestions below, and the field for another one
+    values: () => wrapper.findAll(".values-editor__item").map((item) => item.text()),
+    removeValue: (text: string) =>
+      wrapper
+        .findAll(".values-editor__item")
+        .find((item) => item.text() === text)
+        ?.trigger("click"),
+    suggest: (text: string) =>
+      wrapper
+        .findAll(".chip-editor__suggestion")
+        .find((item) => item.text() === text)
+        ?.trigger("click"),
+    typeValue: (text: string) => wrapper.get(".values-editor__new input").setValue(text),
+    enterValue: () => wrapper.get(".values-editor__new input").trigger("keydown.enter"),
+    // Several rows: what they hold (a helper by its name), and the field of one
+    rows: () =>
+      wrapper
+        .findAll(".rows-editor__row")
+        .map((row) =>
+          row.find("input").exists()
+            ? row.get<HTMLInputElement>("input").element.value
+            : row.get(".rows-editor__name").text(),
+        ),
+    setRow: (index: number, text: string) =>
+      wrapper.findAll(".rows-editor__row")[index]?.get("input").setValue(text),
+    removeRow: (index: number) =>
+      wrapper.findAll(".rows-editor__row")[index]?.get(".rows-editor__remove").trigger("click"),
+    addRow: () => wrapper.get(".rows-editor__add").trigger("click"),
+    /** With the place in the config the value is for. */
+    sentTo: () => wrapper.emitted("apply") ?? [],
     /** What was sent: nothing, or the new value. */
     sent: () => wrapper.emitted("apply")?.map(([value]) => value) ?? [],
     isClosed: () => wrapper.emitted("close") !== undefined,
@@ -94,6 +139,18 @@ describe("ChipEditorPopover", () => {
     ["a number", { editor: { type: "number" }, value: 1.5 }],
     ["one weekday as text", { editor: WEEKDAYS, value: "mon" }],
     ["a value that is null", { editor: { type: "number" }, value: null }],
+    ["one state", { editor: STATES, value: "on" }],
+    ["one state in a list", { editor: STATES, value: ["on"] }],
+    ["several states", { editor: STATES, value: ["off", "on"] }],
+    ["any state", { editor: { ...STATES, hasAny: true }, value: null }],
+    ["states that are no text", { editor: STATES, value: [1, true] }],
+    ["one time", { editor: TIMES, value: "07:00" }],
+    ["several times", { editor: TIMES, value: ["07:00", "08:00:00"] }],
+    ["a helper among the times", { editor: TIMES, value: ["07:00", "input_datetime.wecker"] }],
+    ["one event", { editor: EVENTS, value: "a" }],
+    ["a delay with a fraction", { editor: FINE, value: { seconds: 1.5 } }],
+    ["a delay in milliseconds", { editor: FINE, value: { milliseconds: 1400 } }],
+    ["a delay as text with a fraction", { editor: FINE, value: "00:00:01.5" }],
   ] satisfies [string, SetupOptions][])(
     "changes nothing when nothing was changed: %s",
     async (_, options) => {
@@ -249,6 +306,300 @@ describe("ChipEditorPopover", () => {
     await plus.choose("+");
     await plus.apply();
     expect(plus.sent()).toEqual(["00:01:00"]);
+  });
+
+  it("has a field for milliseconds where HA's editor has one", async () => {
+    const { fields, setField, apply, sent } = setup({ editor: FINE, value: { seconds: 1.5 } });
+
+    expect(fields()).toEqual([0, 0, 1, 500]);
+    await setField(3, "250");
+    await apply();
+    expect(sent()).toEqual([{ hours: 0, minutes: 0, seconds: 1, milliseconds: 250 }]);
+  });
+
+  it("writes an offset as text where HA's editor takes nothing else", async () => {
+    const editor: ValueEditor = { type: "duration", sign: "offset", isText: true };
+    const { setField, apply, sent } = setup({ editor, value: undefined });
+
+    await setField(1, "5");
+    await apply();
+    expect(sent()).toEqual(["-00:05:00"]);
+  });
+
+  describe("several values", () => {
+    it("adds suggested ones and keeps a single one what it was", async () => {
+      const more = setup({ editor: STATES, value: "on" });
+      expect(more.values()).toEqual(["on"]);
+      await more.suggest("off");
+      expect(more.values()).toEqual(["on", "off"]);
+      await more.apply();
+      expect(more.sent()).toEqual([["on", "off"]]);
+
+      for (const [value, result] of [
+        ["on", "off"],
+        [["on"], ["off"]],
+      ]) {
+        const other = setup({ editor: STATES, value });
+        await other.suggest("off");
+        await other.removeValue("on");
+        await other.apply();
+        expect(other.sent()).toEqual([result]);
+      }
+    });
+
+    it("has words for states, but not for the IDs of triggers", () => {
+      const ids = setup({ editor: { type: "values", suggestions: ["an_id"] }, value: "an_id" });
+      expect(ids.values()).toEqual(["an_id"]);
+      expect(ids.wrapper.get(".chip-editor__suggestion").text()).toBe("an_id");
+
+      const states = setup({ editor: { type: "values", stateOf: [] }, value: "an_id" });
+      expect(states.values()).toEqual(["Wort"]);
+    });
+
+    it("takes typed ones, also without pressing 'add'", async () => {
+      const { values, typeValue, enterValue, apply, sent } = setup({ editor: STATES, value: "on" });
+
+      await typeValue("dimmed");
+      await enterValue();
+      expect(values()).toEqual(["on", "dimmed"]);
+      await typeValue("x");
+      await apply();
+      expect(sent()).toEqual([["on", "dimmed", "x"]]);
+    });
+
+    it("applies with Enter once there is nothing left to add", async () => {
+      const { suggest, enterValue, sent } = setup({ editor: STATES, value: "on" });
+
+      await suggest("off");
+      await enterValue();
+      expect(sent()).toEqual([["on", "off"]]);
+    });
+
+    it("takes a typed number among numbers as a number", async () => {
+      const { typeValue, apply, sent } = setup({ editor: STATES, value: [5] });
+
+      await typeValue("6");
+      await apply();
+      expect(sent()).toEqual([[5, 6]]);
+    });
+
+    it("knows HA's 'any state', which excludes all others", async () => {
+      const editor: ValueEditor = { ...STATES, hasAny: true };
+      const any = setup({ editor, value: "on" });
+      const button = () => any.wrapper.get(".values-editor__any");
+
+      expect(button().attributes("aria-pressed")).toBe("false");
+      await button().trigger("click");
+      expect(button().attributes("aria-pressed")).toBe("true");
+      expect(any.values()).toEqual([]);
+      await any.apply();
+      expect(any.sent()).toEqual([null]);
+
+      const one = setup({ editor, value: null });
+      expect(one.wrapper.get(".values-editor__any").attributes("aria-pressed")).toBe("true");
+      await one.suggest("off");
+      await one.apply();
+      expect(one.sent()).toEqual(["off"]);
+
+      expect(
+        setup({ editor: STATES, value: "on" }).wrapper.find(".values-editor__any").exists(),
+      ).toBe(false);
+    });
+
+    it("removes an optional one that was emptied and keeps a required one", async () => {
+      const optional = setup({ editor: STATES, value: ["on"] });
+      await optional.removeValue("on");
+      await optional.apply();
+      expect(optional.sent()).toEqual([undefined]);
+
+      const required = setup({ editor: STATES, value: "on", isRemovable: false });
+      await required.removeValue("on");
+      await required.apply();
+      expect(required.sent()).toEqual([]);
+      expect(required.isClosed()).toBe(true);
+    });
+
+    it("that went off and on again changed nothing", async () => {
+      const { suggest, apply, sent, isClosed } = setup({ editor: STATES, value: ["on", "off"] });
+
+      await suggest("on");
+      await suggest("on");
+      await apply();
+      expect(sent()).toEqual([]);
+      expect(isClosed()).toBe(true);
+    });
+  });
+
+  describe("several rows", () => {
+    it("hold one time as before", async () => {
+      const { rows, setRow, apply, sent, wrapper } = setup({
+        editor: TIMES,
+        value: "07:00:00",
+        isRemovable: false,
+      });
+
+      expect(rows()).toEqual(["07:00:00"]);
+      // Nothing to take away while there is only one
+      expect(wrapper.find(".rows-editor__remove").exists()).toBe(false);
+      await setRow(0, "08:30");
+      await apply();
+      expect(sent()).toEqual(["08:30:00"]);
+    });
+
+    it("take more times, and leave the others as they are written", async () => {
+      const { rows, addRow, setRow, apply, sent } = setup({ editor: TIMES, value: "07:00" });
+
+      await addRow();
+      expect(rows()).toEqual(["07:00", ""]);
+      await setRow(1, "08:30");
+      await apply();
+      expect(sent()).toEqual([["07:00", "08:30:00"]]);
+    });
+
+    it("can go again; a list stays a list", async () => {
+      const { removeRow, apply, sent } = setup({ editor: TIMES, value: ["07:00", "08:00"] });
+
+      await removeRow(0);
+      await apply();
+      expect(sent()).toEqual([["08:00"]]);
+    });
+
+    it("show a helper by its name and keep it", async () => {
+      const value = ["07:00", "input_datetime.wecker"];
+      const { rows, setRow, apply, sent } = setup({ editor: TIMES, value });
+
+      expect(rows()).toEqual(["07:00", "Wecker"]);
+      await setRow(0, "07:15");
+      await apply();
+      expect(sent()).toEqual([["07:15:00", "input_datetime.wecker"]]);
+    });
+
+    it("take texts as they are, and leave out what is empty", async () => {
+      const { addRow, setRow, apply, sent } = setup({ editor: EVENTS, value: "a" });
+
+      await addRow();
+      await setRow(1, "b");
+      await addRow();
+      await apply();
+      expect(sent()).toEqual([["a", "b"]]);
+    });
+
+    it("keep a number a number and yes/no yes/no", async () => {
+      for (const [value, text, result] of [
+        [5, "6", 6],
+        [[1, 2], "3", [3, 2]],
+        [true, "false", false],
+        ["5", "6", "6"],
+      ] as const) {
+        const { setRow, apply, sent } = setup({ editor: EVENTS, value });
+
+        await setRow(0, text);
+        await apply();
+        expect(sent()).toEqual([result]);
+      }
+    });
+
+    it("keep a required value that was emptied", async () => {
+      const { setRow, apply, sent, isClosed } = setup({
+        editor: EVENTS,
+        value: "a",
+        isRemovable: false,
+      });
+
+      await setRow(0, "");
+      await apply();
+      expect(sent()).toEqual([]);
+      expect(isClosed()).toBe(true);
+    });
+  });
+
+  describe("ways to give a value", () => {
+    const IS: EditVariant = { key: "is", label: "Ist", editor: STATES, path: ["to"] };
+    const IS_NOT: EditVariant = {
+      key: "isNot",
+      label: "Ist nicht",
+      editor: STATES,
+      path: ["not_to"],
+    };
+    const states = { path: ["to"], editor: STATES, variant: "is", variants: [IS, IS_NOT] };
+    const PICKER: ValueEditor = { type: "entity", domains: ["sensor"], isMultiple: false };
+    const NUMBER: EditVariant = {
+      key: "number",
+      label: "Feste Zahl",
+      editor: { type: "number" },
+      path: ["above"],
+    };
+    const limit = {
+      path: ["above"],
+      editor: NUMBER.editor,
+      variant: "number",
+      variants: [NUMBER, { ...NUMBER, key: "entity", label: "Wert einer Entität", editor: PICKER }],
+    };
+
+    it("keep the states when 'is' becomes 'is not', and say where they go", async () => {
+      const { chosen, choose, values, apply, sentTo } = setup({ ...states, value: ["on"] });
+
+      expect(chosen()).toBe("Ist");
+      await choose("Ist nicht");
+      expect(values()).toEqual(["on"]);
+      await apply();
+      expect(sentTo()).toEqual([[["on"], ["not_to"]]]);
+    });
+
+    it("change nothing when the choice went there and back", async () => {
+      const { choose, apply, sent, isClosed } = setup({ ...states, value: ["on"] });
+
+      await choose("Ist nicht");
+      await choose("Ist");
+      await apply();
+      expect(sent()).toEqual([]);
+      expect(isClosed()).toBe(true);
+    });
+
+    it("show the field each of them needs", async () => {
+      const { wrapper, choose, sentTo } = setup({ ...limit, value: 5 });
+
+      expect(wrapper.find(".chip-editor__row input").exists()).toBe(true);
+      await choose("Wert einer Entität");
+      expect(wrapper.find(".chip-editor__row input").exists()).toBe(false);
+      const picker = wrapper.getComponent(EntityPicker);
+      // The number is no entity that is missing
+      expect(picker.props("selected")).toEqual([]);
+      picker.vm.$emit("pick", "sensor.grenze");
+      expect(sentTo()).toEqual([["sensor.grenze", ["above"]]]);
+    });
+
+    it("start empty in the other direction, and leave the value alone then", async () => {
+      const entity = { ...limit, editor: PICKER, variant: "entity", value: "sensor.grenze" };
+      const { wrapper, choose, apply, input, sent } = setup({ ...entity, isRemovable: false });
+
+      expect(wrapper.getComponent(EntityPicker).props("selected")).toEqual(["sensor.grenze"]);
+      await choose("Feste Zahl");
+      expect((input().element as HTMLInputElement).value).toBe("");
+      await apply();
+      expect(sent()).toEqual([]);
+
+      // Not even an optional one goes: nothing was given in the new way
+      const optional = setup(entity);
+      await optional.choose("Feste Zahl");
+      await optional.apply();
+      expect(optional.sent()).toEqual([]);
+      expect(optional.isClosed()).toBe(true);
+
+      const other = setup(entity);
+      await other.choose("Feste Zahl");
+      await other.input().setValue("21.5");
+      await other.apply();
+      expect(other.sent()).toEqual([21.5]);
+    });
+
+    it("have the room of the largest from the start, so nothing jumps", () => {
+      const classes = (options: SetupOptions) =>
+        setup(options).wrapper.get(".chip-editor").classes();
+
+      expect(classes({ ...limit, value: 5 })).toContain("chip-editor--wide");
+      expect(classes({ ...states, value: "on" })).not.toContain("chip-editor--wide");
+    });
   });
 
   it("keeps the order of a list whose entries went off and on again", async () => {

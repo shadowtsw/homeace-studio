@@ -190,8 +190,11 @@ export function useFlowPopover({
     openEdit.value = null;
   }
 
-  /** The popover's value: a menu handles it itself, an editor sets it at its path. */
-  function apply(value: unknown): void {
+  /**
+   * The popover's value: a menu handles it itself, an editor sets it at its path, or at another one
+   * when the value is given in another way now.
+   */
+  function apply({ value, path }: { value: unknown; path?: ConfigPath }): void {
     const current = openEdit.value;
 
     if (!current) return;
@@ -201,7 +204,13 @@ export function useFlowPopover({
       return;
     }
 
-    closeAndEmit({ type: "set", path: current.edit.path, value });
+    const { edit } = current;
+    const place = path ?? edit.path;
+    closeAndEmit({ type: "set", path: place, value: edit.wrap ? edit.wrap(value) : value });
+    // "nicht zu" instead of "zu": HA takes only one of them. A new value around the old place (a time
+    // instead of a helper with an offset) has replaced it already
+    const isReplaced = place.every((part, index) => part === edit.path[index]);
+    if (!isReplaced) onChange({ type: "set", path: edit.path, value: undefined });
   }
 
   /** "All lights in the living room": the target gets the area, its entity list goes. */

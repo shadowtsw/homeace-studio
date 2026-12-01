@@ -155,6 +155,8 @@ const props = defineProps<{
   selected: string[];
   /** HA's requirement for this field; empty means any entity. */
   domains: string[];
+  /** Of these domains only one device class, e.g. of all sensors only timestamps. */
+  deviceClasses?: Record<string, string>;
   /** Entities the flow already uses, suggested first. */
   usedIds: string[];
   /** The automation's own area, for suggestions. */

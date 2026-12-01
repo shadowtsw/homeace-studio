@@ -19,8 +19,8 @@ import { MQTT_KEY, mqttEntry } from "./mqtt";
 /** Classic trigger kinds HA keeps outside the catalog, with the fields shown as chips. */
 const CLASSIC_TRIGGER_FIELDS: Record<string, string[]> = {
   state: ["attribute", "from", "to", "not_from", "not_to", "for"],
-  numeric_state: ["attribute", "above", "below", "for"],
-  time: ["at"],
+  numeric_state: ["attribute", "above", "below", "value_template", "for"],
+  time: ["at", "weekday"],
   time_pattern: ["hours", "minutes", "seconds"],
   sun: ["event", "offset"],
   template: ["value_template", "for"],
@@ -30,10 +30,10 @@ const CLASSIC_TRIGGER_FIELDS: Record<string, string[]> = {
 
 const CLASSIC_CONDITION_FIELDS: Record<string, string[]> = {
   state: ["attribute", "state", "for"],
-  numeric_state: ["attribute", "above", "below"],
+  numeric_state: ["attribute", "above", "below", "value_template"],
   template: ["value_template"],
   time: ["after", "before", "weekday"],
-  sun: ["after", "before"],
+  sun: ["after", "after_offset", "before", "before_offset"],
   zone: ["zone"],
   trigger: ["id"],
 };

@@ -21,6 +21,8 @@ const texts: FlowTexts = {
   titles: { state: "Zustand ändert sich", state_condition: "Zustand ist", delay: "Warten" },
   labels: { at: "um", state: "ist", sequence: "Ablauf" },
   choices: {},
+  variants: {},
+  anyState: "beliebig",
   entity: "Entität",
 };
 

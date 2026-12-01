@@ -24,7 +24,6 @@ export const BEHAVIORS: Record<string, string[]> = {
 const REQUIRED_CLASSIC_FIELDS = new Set([
   "at",
   "event",
-  "value_template",
   "event_type",
   "state",
   "zone",
@@ -39,39 +38,52 @@ const REQUIRED_CLASSIC_FIELDS = new Set([
 export const ADDABLE_CLASSIC_FIELDS: Record<"trigger" | "condition", Record<string, string[]>> = {
   trigger: {
     state: ["attribute", "from", "to", "for"],
-    numeric_state: ["attribute", "above", "below", "for"],
+    numeric_state: ["attribute", "above", "below", "value_template", "for"],
+    time: ["weekday"],
+    time_pattern: ["hours", "minutes", "seconds"],
     sun: ["offset"],
     template: ["for"],
   },
   condition: {
     state: ["attribute", "for"],
-    numeric_state: ["attribute", "above", "below"],
+    numeric_state: ["attribute", "above", "below", "value_template"],
     time: ["after", "before", "weekday"],
-    sun: ["after", "before"],
+    sun: ["after", "after_offset", "before", "before_offset"],
   },
 };
 
 /** Entities whose state a numeric limit can come from instead of a fixed number. */
 const NUMBER_SOURCE_DOMAINS = ["sensor", "input_number", "number"];
-const DURATION_FIELDS = new Set(["for", "offset", "timeout", "delay"]);
+/** Where a time of day can come from instead of a clock; of the sensors only timestamps. */
+const TRIGGER_TIME_DOMAINS = ["input_datetime", "sensor"];
+const CONDITION_TIME_DOMAINS = ["input_datetime", "time", "sensor"];
+/** Durations that may be before or after. */
+export const OFFSET_FIELDS = new Set(["offset", "after_offset", "before_offset"]);
+/** Durations that are a length. */
+export const DURATION_FIELDS = new Set(["for", "timeout", "delay"]);
+/** Durations HA's editor has a field for milliseconds for. */
+const FINE_DURATION_FIELDS = new Set(["timeout", "delay"]);
 const TEMPLATE_FIELDS = new Set(["value_template", "wait_template"]);
+const BOOLEAN_FIELDS = new Set(["continue_on_timeout", "error"]);
 const TEXT_FIELDS = new Set([
   "attribute",
-  "event_type",
   "hours",
   "minutes",
   "seconds",
-  "id",
   "stop",
+  "response_variable",
 ]);
-const STATE_FIELDS = new Set(["from", "to", "state"]);
-const TIME_FIELDS = new Set(["at", "after", "before"]);
+const STATE_FIELDS = new Set(["from", "to", "not_from", "not_to", "state"]);
+/** A limit written as text, "30" or "1.5"; looks like an entity ID otherwise. */
+const NUMBER_TEXT = /^[+-]?\d+(?:\.\d+)?$/;
+const ENTITY_ID = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 /** "07:30" or "07:30:00". */
 const TIME_PATTERN = /^\d{1,2}:\d{2}(:\d{2})?$/;
 /** "2026-12-24". */
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 /** The selectors whose editor can show a list. */
 const LIST_SELECTORS = new Set(["entity", "area", "select"]);
+const LINE_BREAK = /[\r\n]/;
 const TEMPLATE_START = "{{";
 const TEMPLATE_BLOCK_START = "{%";
 
@@ -79,6 +91,11 @@ const asNumber = (value: unknown): number | undefined =>
   typeof value === "number" ? value : undefined;
 
 const isListOrObject = (value: unknown): boolean => typeof value === "object" && value !== null;
+
+/** "sensor.x"; not a number written as text. */
+export function isEntityId(value: unknown): value is string {
+  return typeof value === "string" && ENTITY_ID.test(value) && !NUMBER_TEXT.test(value);
+}
 
 /** A Jinja template like "{{ states('sensor.x') }}"; edited as text, never as its value. */
 export function isTemplate(value: unknown): boolean {
@@ -219,32 +236,56 @@ export type ClassicFieldEditorOptions = {
   kind: string;
   /** The whole block, so state fields can suggest the states of its entities. */
   raw: Raw;
+  /** Entity ID → name, for values that may be entities among others (a helper among times). */
+  names?: Record<string, string>;
+  /** The IDs of the automation's triggers. */
+  triggerIds?: string[];
 };
 
 /**
  * The editor of a field of a classic block (state trigger, delay, time condition, …).
+ *
+ * @returns null when the value cannot be edited as a chip: an object, or a list where one is usual.
  */
 export function classicFieldEditor({
   field,
   kind,
   raw,
+  names = {},
+  triggerIds = [],
 }: ClassicFieldEditorOptions): ValueEditor | null {
   const value = raw[field];
 
   if (isTemplate(value) || TEMPLATE_FIELDS.has(field)) return { type: "template" };
-  if (Array.isArray(value) && field !== "weekday") return null;
-  if (field === "offset") return durationEditor({ value, kind: { sign: "offset" } });
-  if (DURATION_FIELDS.has(field)) return durationEditor({ value, kind: {} });
-  if (isListOrObject(value) && !Array.isArray(value)) return null;
-
-  if (STATE_FIELDS.has(field)) {
-    return { type: "text", isMultiline: false, stateOf: entityIdsOf(raw.entity_id) };
+  if (OFFSET_FIELDS.has(field)) return durationEditor({ value, kind: { sign: "offset" } });
+  if (DURATION_FIELDS.has(field)) {
+    return durationEditor({ value, kind: { hasMilliseconds: FINE_DURATION_FIELDS.has(field) } });
   }
+  if (asList(value).some(isListOrObject)) return null;
 
+  // One value or several
+  if (STATE_FIELDS.has(field)) return statesEditor({ field, raw });
+  if (field === "id") return { type: "values", suggestions: triggerIds };
+  if (field === "event_type") return textsEditor(value);
+  if (field === "at") return timesEditor({ value, names });
+  if (field === "zone") return { type: "entity", domains: ["zone"], isMultiple: true };
+  if (field === "weekday") return choiceEditor({ values: WEEKDAYS, isMultiple: true });
+
+  // The others hold one
+  return Array.isArray(value) ? null : singleFieldEditor({ field, kind, value });
+}
+
+function singleFieldEditor({
+  field,
+  kind,
+  value,
+}: {
+  field: string;
+  kind: string;
+  value: unknown;
+}): ValueEditor | null {
   if (field === "above" || field === "below") {
-    return typeof value === "string"
-      ? { type: "entity", domains: NUMBER_SOURCE_DOMAINS, isMultiple: false }
-      : { type: "number" };
+    return isEntityId(value) ? NUMBER_SOURCE : numberEditor({ options: {}, value });
   }
 
   if (kind === "sun" && (field === "event" || field === "after" || field === "before")) {
@@ -254,28 +295,138 @@ export function classicFieldEditor({
   if (kind === "homeassistant" && field === "event")
     return choiceEditor({ values: HA_EVENTS, isMultiple: false });
 
-  if (TIME_FIELDS.has(field)) {
-    return value === undefined || (typeof value === "string" && TIME_PATTERN.test(value))
-      ? { type: "time" }
-      : null;
+  if (field === "after" || field === "before") {
+    if (isEntityId(value)) return timeSource(CONDITION_TIME_DOMAINS);
+
+    return value === undefined || isTime(value) ? { type: "time" } : null;
   }
 
-  if (field === "weekday") return choiceEditor({ values: WEEKDAYS, isMultiple: true });
-  if (field === "zone") return { type: "entity", domains: ["zone"], isMultiple: false };
+  if (BOOLEAN_FIELDS.has(field)) return { type: "boolean" };
   if (field === "count") return numberEditor({ options: { min: 1 }, value });
   if (field === "event" || TEXT_FIELDS.has(field)) return { type: "text", isMultiline: false };
 
   return null;
 }
 
-export function isRequiredClassicField(field: string): boolean {
+const NUMBER_SOURCE: ValueEditor = {
+  type: "entity",
+  domains: NUMBER_SOURCE_DOMAINS,
+  isMultiple: false,
+};
+
+const timeSource = (domains: string[]): ValueEditor => ({
+  type: "entity",
+  domains,
+  isMultiple: false,
+  deviceClasses: { sensor: "timestamp" },
+});
+
+const isTime = (value: unknown): boolean => typeof value === "string" && TIME_PATTERN.test(value);
+
+/** States are one or several; "any state" only where HA has it: to and from, not of an attribute. */
+function statesEditor({ field, raw }: { field: string; raw: Raw }): ValueEditor {
+  const editor: ValueEditor = { type: "values", stateOf: entityIdsOf(raw.entity_id) };
+  const hasAny = (field === "from" || field === "to") && raw.attribute === undefined;
+
+  return hasAny ? { ...editor, hasAny } : editor;
+}
+
+/** One time or several, helpers among them by name; a single helper is picked, not typed. */
+function timesEditor({
+  value,
+  names,
+}: {
+  value: unknown;
+  names: Record<string, string>;
+}): ValueEditor | null {
+  if (isEntityId(value)) return timeSource(TRIGGER_TIME_DOMAINS);
+
+  const values = asList(value);
+  const isKnown = values.every((item) => isTime(item) || isEntityId(item));
+  const helpers = values.filter(isEntityId).map((item) => [item, names[item] ?? item]);
+
+  return isKnown ? { type: "rows", input: "time", names: Object.fromEntries(helpers) } : null;
+}
+
+/** One text or several, each in a row; a row would drop line breaks. */
+function textsEditor(value: unknown): ValueEditor | null {
+  const hasBreak = asList(value).some((item) => typeof item === "string" && LINE_BREAK.test(item));
+
+  if (!hasBreak) return { type: "rows", input: "text", names: {} };
+
+  return Array.isArray(value) ? null : { type: "text", isMultiline: false };
+}
+
+/** How far a trigger is from the time of its helper; HA's editor has text for it, so a new one is. */
+export function timeOffsetEditor(value: unknown): ValueEditor | null {
+  if (isTemplate(value)) return { type: "template" };
+
+  return durationEditor({ value, kind: { sign: "offset", isText: true } });
+}
+
+type ClassicSource = { key: string; editor: ValueEditor };
+
+/**
+ * The two ways HA has to give some values: fixed, or the state of an entity. Null for all others.
+ */
+export function classicSourceEditor({
+  field,
+  kind,
+}: {
+  field: string;
+  kind: string;
+}): [ClassicSource, ClassicSource] | null {
+  if (field === "above" || field === "below") {
+    return [
+      { key: "number", editor: { type: "number" } },
+      { key: "entity", editor: NUMBER_SOURCE },
+    ];
+  }
+
+  if (kind !== "time") return null;
+  if (field === "at") {
+    return [
+      { key: "time", editor: { type: "rows", input: "time", names: {} } },
+      { key: "timeEntity", editor: timeSource(TRIGGER_TIME_DOMAINS) },
+    ];
+  }
+  if (field === "after" || field === "before") {
+    return [
+      { key: "time", editor: { type: "time" } },
+      { key: "timeEntity", editor: timeSource(CONDITION_TIME_DOMAINS) },
+    ];
+  }
+
+  return null;
+}
+
+/** Which of the two ways the value uses; null for a template, which is neither. */
+export function classicVariantOf({
+  field,
+  kind,
+  value,
+}: {
+  field: string;
+  kind: string;
+  value: unknown;
+}): string | null {
+  const [fixed, source] = classicSourceEditor({ field, kind }) ?? [];
+  if (!fixed || !source || isTemplate(value)) return null;
+
+  return isEntityId(value) ? source.key : fixed.key;
+}
+
+/** A template is all of a template trigger, but only an extra of a limit. */
+export function isRequiredClassicField({ field, kind }: { field: string; kind: string }): boolean {
+  if (field === "value_template") return kind === "template";
+
   return REQUIRED_CLASSIC_FIELDS.has(field);
 }
 
 /**
- * Hours, minutes and seconds when they can hold the value exactly. Others (fractions of a second, a
- * negative one where none is expected) are edited as the text they are, or not at all when they are
- * no text.
+ * Hours, minutes and seconds when they can hold the value exactly, with milliseconds when it has
+ * some. Others (finer ones, a negative one where none is expected) are edited as the text they are, or
+ * not at all when they are no text.
  */
 function durationEditor({
   value,
@@ -284,10 +435,15 @@ function durationEditor({
   value: unknown;
   kind: DurationKind;
 }): ValueEditor | null {
+  const { hasMilliseconds, ...rest } = kind;
   const parts = splitDuration({ value, hasDays: kind.hasDays });
   const canShowSign = kind.sign !== undefined || parts?.isNegative === false;
 
-  if (parts !== null && canShowSign) return { type: "duration", ...kind };
+  if (parts !== null && canShowSign) {
+    const isFine = hasMilliseconds === true || parts.milliseconds > 0;
+
+    return { type: "duration", ...rest, ...(isFine ? { hasMilliseconds: true } : {}) };
+  }
   if (typeof value === "string") return { type: "text", isMultiline: false };
 
   return null;

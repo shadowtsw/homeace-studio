@@ -19,6 +19,8 @@ const texts: FlowTexts = {
   titles: { state: "Zustand ändert sich", delay: "Warten", if: "Wenn", unknown: "Unbekannt" },
   labels: { to: "zu", for: "für", if: "wenn", thenBranch: "dann", else: "sonst" },
   choices: { sunset: "Sonnenuntergang" },
+  variants: {},
+  anyState: "beliebig",
   entity: "Entität",
 };
 

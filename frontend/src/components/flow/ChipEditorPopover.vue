@@ -5,7 +5,10 @@
       class="chip-editor"
       :class="{
         'chip-editor--sheet': isNarrow,
-        'chip-editor--wide': editor.type === 'entity',
+        'chip-editor--wide': isWide,
+        'chip-editor--ways': isWide && variants.length > 0,
+        'chip-editor--values': !isWide && editor.type === 'values',
+        'chip-editor--rows': !isWide && editor.type === 'rows',
         'chip-editor--menu': isLongMenu,
       }"
       :style="positionStyle"
@@ -18,11 +21,20 @@
         <PopoverClose @close="emit('close')" />
       </div>
 
+      <SegmentedControl
+        v-if="variants.length > 0"
+        v-model="variantKey"
+        class="chip-editor__variants"
+        :options="variants"
+        :label="edit.title"
+      />
+
       <EntityPicker
         v-if="editor.type === 'entity'"
         :entities="lookups.entities"
         :selected="selected"
         :domains="editor.domains"
+        :device-classes="editor.deviceClasses"
         :used-ids="usedIds"
         :area-id="areaId"
         :can-pick-area="editor.areaPath !== undefined"
@@ -63,6 +75,29 @@
         </div>
       </template>
 
+      <ValuesEditor
+        v-else-if="editor.type === 'values'"
+        v-model:typed="typed"
+        :items="chosen"
+        :empty-text="isAny && editor.hasAny ? t('flow.anyState') : t('flow.edit.noValues')"
+        @toggle="toggleValue"
+        @add="addTyped"
+        @enter="enterTyped"
+      />
+
+      <RowsEditor
+        v-else-if="editor.type === 'rows'"
+        class="chip-editor__fill"
+        :rows="rows"
+        :input="editor.input"
+        :names="editor.names"
+        :label="edit.title"
+        @set="(index, value) => setRow({ index, text: value })"
+        @add="addRow"
+        @remove="removeRow"
+        @enter="applyInput"
+      />
+
       <template v-else-if="editor.type === 'template' || isMultiline">
         <textarea
           ref="firstInput"
@@ -94,15 +129,26 @@
         </span>
       </div>
 
-      <template v-if="suggestions.length > 0">
+      <template v-if="suggestions.length > 0 || hasAny">
         <div class="chip-editor__subtitle">{{ t("flow.edit.suggestions") }}</div>
         <div class="chip-editor__suggestions">
+          <button
+            v-if="hasAny"
+            type="button"
+            class="chip-editor__suggestion values-editor__any"
+            :class="{ 'chip-editor__suggestion--on': isAny }"
+            :aria-pressed="isAny"
+            :title="t('flow.edit.anyStateHint')"
+            @click="toggleAny"
+          >
+            {{ t("flow.anyState") }}
+          </button>
           <button
             v-for="suggestion in suggestions"
             :key="suggestion.value"
             type="button"
             class="chip-editor__suggestion"
-            :class="{ 'chip-editor__suggestion--on': suggestion.value === text }"
+            :class="{ 'chip-editor__suggestion--on': isOn(suggestion.value) }"
             @click="pickSuggestion(suggestion.value)"
           >
             {{ suggestion.label }}
@@ -110,8 +156,16 @@
         </div>
       </template>
 
+      <!-- What the popover's size leaves over, so the buttons stay at its end -->
+      <div v-if="isSpaced" class="chip-editor__space" />
+
       <div v-if="canRemove || needsApply" class="chip-editor__buttons">
-        <button v-if="canRemove" type="button" class="btn" @click="emit('apply', undefined)">
+        <button
+          v-if="canRemove"
+          type="button"
+          class="btn"
+          @click="emit('apply', undefined, edit.path)"
+        >
           {{ t("flow.edit.remove") }}
         </button>
         <button v-if="needsApply" type="button" class="btn btn--primary" @click="applyInput">
@@ -124,7 +178,7 @@
 
 <script setup lang="ts">
 import { onClickOutside, useMediaQuery } from "@vueuse/core";
-import { nextTick, onMounted, ref, toRef } from "vue";
+import { computed, nextTick, onMounted, ref, toRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import PopoverClose from "@/components/common/PopoverClose.vue";
@@ -136,6 +190,8 @@ import type { ChipEdit, ConfigPath } from "@/types/editor";
 
 import ChoiceList from "./ChoiceList.vue";
 import EntityPicker from "./EntityPicker.vue";
+import RowsEditor from "./RowsEditor.vue";
+import ValuesEditor from "./ValuesEditor.vue";
 
 const props = defineProps<{
   edit: ChipEdit;
@@ -149,8 +205,8 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  /** The new value; undefined removes it. */
-  apply: [value: unknown];
+  /** The new value (undefined removes it), and its place in the config. */
+  apply: [value: unknown, path: ConfigPath];
   /** A whole area instead of entities, at the target's area path. */
   applyArea: [areaPath: ConfigPath, areaId: string];
   close: [];
@@ -169,6 +225,9 @@ const isNarrow = useMediaQuery("(max-width: 560px)");
 
 const {
   editor,
+  variantKey,
+  variants,
+  isWide,
   isLongMenu,
   isMultiline,
   isMultiple,
@@ -181,6 +240,18 @@ const {
   isDurationOff,
   listOptions,
   suggestions,
+  isOn,
+  chosen,
+  isAny,
+  typed,
+  toggleValue,
+  toggleAny,
+  addTyped,
+  enterTyped,
+  rows,
+  setRow,
+  addRow,
+  removeRow,
   inputType,
   inputStep,
   canRemove,
@@ -191,10 +262,16 @@ const {
   applyInput,
 } = useChipEditorValue({
   edit: toRef(props, "edit"),
-  onApply: (value) => emit("apply", value),
+  onApply: ({ value, path }) => emit("apply", value, path),
   onApplyArea: ({ areaPath, areaId }) => emit("applyArea", areaPath, areaId),
   onClose: () => emit("close"),
 });
+
+const hasAny = computed(() => editor.value.type === "values" && editor.value.hasAny === true);
+/** Fixed in size, but without a list that fills it. */
+const isSpaced = computed(
+  () => isWide.value && editor.value.type !== "entity" && editor.value.type !== "rows",
+);
 
 // A click on the chip itself reopens the editor (FlowView handles it), so it is not "outside".
 onClickOutside(popover, () => emit("close"), { ignore: [toRef(props, "anchor")] });
@@ -207,17 +284,19 @@ const { place, positionStyle } = useAnchoredPlacement({
 onMounted(async () => {
   // The entity list, where this editor needs it
   const current = editor.value;
+  const isAboutStates =
+    (current.type === "text" || current.type === "values") && current.stateOf !== undefined;
 
-  if (current.type === "entity" || (current.type === "text" && current.stateOf)) {
-    void lookups.loadEntities();
-  }
+  if (isWide.value || isAboutStates) void lookups.loadEntities();
 
   // Next to the chip, then ready to type
   await nextTick();
   place();
   // preventScroll: focusing must not shift the panes (their overflow is hidden, but still scrollable).
-  firstInput.value?.focus({ preventScroll: true });
-  if (firstInput.value instanceof HTMLInputElement) firstInput.value.select();
+  const row = popover.value?.querySelector<HTMLInputElement>(".rows-editor input");
+  const input = firstInput.value ?? row;
+  input?.focus({ preventScroll: true });
+  if (input instanceof HTMLInputElement) input.select();
 });
 </script>
 
@@ -226,6 +305,15 @@ onMounted(async () => {
 .chip-editor--wide {
   width: 440px;
   height: min(460px, 75vh);
+}
+
+/* Several values or rows: fixed too, so a chosen state or another row moves nothing. */
+.chip-editor--values {
+  height: min(380px, 75vh);
+}
+
+.chip-editor--rows {
+  height: min(250px, 75vh);
 }
 
 /* A column: title, search and buttons stay in view, only the list in between scrolls. */
@@ -244,6 +332,11 @@ onMounted(async () => {
   border-radius: 12px;
   background: var(--surface);
   box-shadow: var(--shadow);
+}
+
+/* A number or an entity: room for the picker from the start, so changing over moves nothing. */
+.chip-editor--ways {
+  height: min(400px, 75vh);
 }
 
 /* Long menus: wide, two columns, and only the list scrolls (search and title stay). */
@@ -319,7 +412,8 @@ onMounted(async () => {
   gap: 8px;
 }
 
-.chip-editor__direction {
+.chip-editor__direction,
+.chip-editor__variants {
   justify-self: start;
   align-self: flex-start;
   max-width: 100%;
@@ -384,6 +478,20 @@ onMounted(async () => {
 
 .chip-editor > * {
   flex: none;
+}
+
+/* The room a fixed size leaves goes to what can scroll. */
+.chip-editor--values > .chip-editor__suggestions {
+  flex: 1 1 auto;
+  align-content: flex-start;
+  min-height: 0;
+  overflow: auto;
+}
+
+.chip-editor > .chip-editor__fill,
+.chip-editor > .chip-editor__space {
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .chip-editor > .entity-picker,

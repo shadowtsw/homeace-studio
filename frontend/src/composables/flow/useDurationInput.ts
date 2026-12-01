@@ -9,8 +9,7 @@ import { startValueOf } from "@/utils/flow/editValue";
 /** Where a duration points; plus and minus count as after and before. */
 export type DurationDirection = "none" | "before" | "after";
 
-const DURATION_PARTS = ["hours", "minutes", "seconds"] as const;
-const PARTS_WITH_DAYS = ["days", ...DURATION_PARTS] as const;
+const ALL_PARTS = ["days", "hours", "minutes", "seconds", "milliseconds"] as const;
 
 const PLUS = "+";
 const MINUS = "−";
@@ -29,9 +28,14 @@ export function useDurationInput({ edit }: { edit: ChipEdit }) {
     hours: start?.hours ?? 0,
     minutes: start?.minutes ?? 0,
     seconds: start?.seconds ?? 0,
+    milliseconds: start?.milliseconds ?? 0,
   });
-  const durationParts = kind.hasDays ? PARTS_WITH_DAYS : DURATION_PARTS;
-  const isZero = PARTS_WITH_DAYS.every((part) => duration[part] === 0);
+  const durationParts = ALL_PARTS.filter(
+    (part) =>
+      (part !== "days" || kind.hasDays === true) &&
+      (part !== "milliseconds" || kind.hasMilliseconds === true),
+  );
+  const isZero = ALL_PARTS.every((part) => duration[part] === 0);
 
   const direction = ref<DurationDirection>(startDirection());
   /** "Kein Versatz": the fields stay where they are, but count for nothing. */
@@ -64,11 +68,11 @@ export function useDurationInput({ edit }: { edit: ChipEdit }) {
 
   /** What the fields hold, to tell whether the user changed anything; an emptied field is zero. */
   function durationState(): unknown[] {
-    return [direction.value, ...PARTS_WITH_DAYS.map((part) => duration[part] || 0)];
+    return [direction.value, ...ALL_PARTS.map((part) => duration[part] || 0)];
   }
 
   function durationValue(): unknown {
-    const amount = (part: (typeof PARTS_WITH_DAYS)[number]): number =>
+    const amount = (part: (typeof ALL_PARTS)[number]): number =>
       isDurationOff.value ? 0 : duration[part] || 0;
 
     return joinDuration({
@@ -76,8 +80,10 @@ export function useDurationInput({ edit }: { edit: ChipEdit }) {
       hours: amount("hours"),
       minutes: amount("minutes"),
       seconds: amount("seconds"),
+      milliseconds: amount("milliseconds"),
       isNegative: direction.value === "before",
       hasDays: kind.hasDays,
+      isText: kind.isText,
       original: edit.value,
     });
   }

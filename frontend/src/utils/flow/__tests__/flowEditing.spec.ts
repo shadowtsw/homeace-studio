@@ -23,6 +23,8 @@ const texts: FlowTexts = {
   titles: {},
   labels: { to: "zu", for: "für", event: "Ereignis", offset: "Versatz" },
   choices: { sunset: "Sonnenuntergang", sunrise: "Sonnenaufgang" },
+  variants: {},
+  anyState: "beliebig",
   entity: "Entität",
 };
 
@@ -181,9 +183,9 @@ describe("value editors", () => {
     expect(
       classicFieldEditor({ field: "to", kind: "state", raw: { entity_id: "light.a" } }),
     ).toEqual({
-      type: "text",
-      isMultiline: false,
+      type: "values",
       stateOf: ["light.a"],
+      hasAny: true,
     });
     expect(classicFieldEditor({ field: "event", kind: "sun", raw: {} })).toMatchObject({
       type: "choice",
@@ -195,7 +197,8 @@ describe("value editors", () => {
     expect(countEditor("3")).toEqual({ type: "text", isMultiline: false });
     expect(
       classicFieldEditor({ field: "at", kind: "time", raw: { at: "input_datetime.wecker" } }),
-    ).toBeNull();
+    ).toMatchObject({ type: "entity", domains: ["input_datetime", "sensor"] });
+    expect(classicFieldEditor({ field: "at", kind: "time", raw: { at: "irgendwann" } })).toBeNull();
     expect(classicFieldEditor({ field: "for", kind: "state", raw: {} })).toEqual({
       type: "duration",
     });
@@ -317,6 +320,12 @@ describe("turning input into config values", () => {
     expect(typedValue({ input: "true", original: undefined })).toBe("true");
     expect(typedValue({ input: " ", original: 5 })).toBeUndefined();
     expect(listValue({ selected: ["1", "3"], original: [1, 2] })).toEqual([1, "3"]);
+    // What was typed next to a number is a number, next to a text a text
+    const typed = { selected: ["1", "3"], isTyped: true };
+    expect(listValue({ ...typed, original: [1, 2] })).toEqual([1, 3]);
+    expect(listValue({ ...typed, original: ["1"] })).toEqual(["1", "3"]);
+    expect(listValue({ ...typed, original: undefined })).toEqual(["1", "3"]);
+    expect(listValue({ selected: ["x"], isTyped: true, original: true })).toBe("x");
   });
 
   it("writes a duration in the form it had", () => {
@@ -350,9 +359,38 @@ describe("turning input into config values", () => {
     const zero = { hours: 0, minutes: 0, seconds: 0, isNegative: true };
     expect(joinDuration({ ...zero, original: "00:05:00" })).toBe("00:00:00");
     expect(joinDuration({ ...zero, original: 90 })).toBe(0);
+    // Text, where HA's editor takes nothing else
+    expect(joinDuration({ ...parts, isText: true })).toBe("-01:00:30");
+    expect(joinDuration({ ...parts, isText: true, original: 90 })).toBe(-3630);
     // A day in a form without days
     const day = { days: 1, hours: 2, minutes: 0, seconds: 0, hasDays: true };
     expect(joinDuration({ ...day, original: "00:05:00" })).toBe("26:00:00");
+  });
+
+  it("writes milliseconds where there are some, or were before", () => {
+    const parts = { hours: 0, minutes: 0, seconds: 1, milliseconds: 250 };
+
+    expect(joinDuration(parts)).toStrictEqual(parts);
+    expect(joinDuration({ ...parts, original: "00:00:01.5" })).toBe("00:00:01.25");
+    expect(joinDuration({ ...parts, milliseconds: 5, original: "00:01" })).toBe("00:00:01.005");
+    expect(joinDuration({ ...parts, original: 1.5 })).toBe(1.25);
+    expect(joinDuration({ ...parts, original: "1.5" })).toBe("1.25");
+    expect(joinDuration({ ...parts, isNegative: true })).toStrictEqual({
+      hours: 0,
+      minutes: 0,
+      seconds: -1,
+      milliseconds: -250,
+    });
+
+    const none = { ...parts, milliseconds: 0 };
+    const whole = { hours: 0, minutes: 0, seconds: 1 };
+    expect(joinDuration(none)).toStrictEqual(whole);
+    expect(joinDuration({ ...none, original: { seconds: 1.5 } })).toStrictEqual(whole);
+    expect(joinDuration({ ...none, original: { milliseconds: 400 } })).toStrictEqual({
+      ...whole,
+      milliseconds: 0,
+    });
+    expect(joinDuration({ ...none, original: "00:00:01.5" })).toBe("00:00:01");
   });
 
   it("knows how HA asks for a duration, and the same length in another spelling", () => {
@@ -363,6 +401,7 @@ describe("turning input into config values", () => {
     });
     expect(durationKind({ mode: "signed" })).toEqual({ sign: "signed" });
     expect(durationKind({ allow_negative: true })).toEqual({ sign: "signed" });
+    expect(durationKind({ enable_millisecond: true })).toEqual({ hasMilliseconds: true });
 
     expect(isSameDuration("00:05", { minutes: 5 })).toBe(true);
     expect(isSameDuration(300, "00:05:00")).toBe(true);
@@ -374,7 +413,26 @@ describe("turning input into config values", () => {
     expect(numberValue("21,5")).toBe(21.5);
     expect(numberValue("")).toBeUndefined();
     expect(timeValue("7:30")).toBe("7:30:00");
-    const zero = { isNegative: false, days: 0, hours: 0, minutes: 0, seconds: 0 };
+    const zero = {
+      isNegative: false,
+      days: 0,
+      hours: 0,
+      minutes: 0,
+      seconds: 0,
+      milliseconds: 0,
+    };
+    expect(splitDuration({ value: { seconds: 1.5 } })).toEqual({
+      ...zero,
+      seconds: 1,
+      milliseconds: 500,
+    });
+    expect(splitDuration({ value: "-00:00:01.25" })).toEqual({
+      ...zero,
+      isNegative: true,
+      seconds: 1,
+      milliseconds: 250,
+    });
+    expect(splitDuration({ value: 0.0005 })).toBeNull();
     expect(splitDuration({ value: "01:30:15" })).toEqual({
       ...zero,
       hours: 1,
@@ -410,14 +468,14 @@ describe("turning input into config values", () => {
 
     expect(forEditor("00:30:00")).toEqual({ type: "duration" });
     expect(forEditor("-00:30:00")).toEqual(text);
-    expect(forEditor("00:00:01.5")).toEqual(text);
-    expect(forEditor({ milliseconds: 400 })).toBeNull();
+    expect(forEditor("00:00:00.0005")).toEqual(text);
+    expect(forEditor({ milliseconds: 0.5 })).toBeNull();
     expect(forEditor({ minutes: -30 })).toBeNull();
     expect(forEditor({ minutes: "{{ x }}" })).toBeNull();
     expect(forEditor(undefined)).toEqual({ type: "duration" });
     expect(editorForSelector({ selector: { duration: {} }, value: "-00:30:00" })).toEqual(text);
 
-    // An offset may be negative, fractions of a second stay what they are
+    // An offset may be negative
     const offsetEditor = (offset: unknown) =>
       classicFieldEditor({ field: "offset", kind: "sun", raw: { offset } });
     const offset = { type: "duration", sign: "offset" };
@@ -426,8 +484,9 @@ describe("turning input into config values", () => {
     expect(offsetEditor("-00:30:00")).toEqual(offset);
     expect(offsetEditor({ minutes: -30 })).toEqual(offset);
     expect(offsetEditor(undefined)).toEqual(offset);
-    expect(offsetEditor("-00:00:01.5")).toEqual(text);
-    expect(offsetEditor({ milliseconds: -400 })).toBeNull();
+    expect(offsetEditor("-00:00:01.5")).toEqual({ ...offset, hasMilliseconds: true });
+    expect(offsetEditor("-00:00:00.0005")).toEqual(text);
+    expect(offsetEditor({ milliseconds: -0.4 })).toBeNull();
     expect(offsetEditor({ minutes: "{{ x }}" })).toBeNull();
   });
 

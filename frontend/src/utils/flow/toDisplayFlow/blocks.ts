@@ -11,16 +11,9 @@ import { asRecord } from "@/utils/record";
 import { CLASSIC_ICON, iconForKey, iconForSection } from "../blockIcons";
 import { parsePath } from "../configPath";
 import { ADDABLE_CLASSIC_FIELDS } from "../valueEditors";
+import { addableClassic, missingChips, valueChips } from "./classicChips";
 import { baseBlock, KEY_SEPARATOR, type Context, type Raw } from "./context";
-import {
-  addableClassic,
-  addableFields,
-  defaultChips,
-  fieldChips,
-  missingChips,
-  missingFields,
-  valueChips,
-} from "./fieldChips";
+import { addableFields, defaultChips, fieldChips, missingFields } from "./fieldChips";
 import { canHaveSeveralTargets, entityChip, missingTarget, targetChips } from "./targetChips";
 
 /** Classic kinds that cannot do without an entity; a missing one shows as a chip asking for it. */

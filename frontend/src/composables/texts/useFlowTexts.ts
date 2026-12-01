@@ -53,6 +53,8 @@ const LABEL_KEYS = [
   "seconds",
   "event",
   "offset",
+  "after_offset",
+  "before_offset",
   "value_template",
   "event_type",
   "state",
@@ -78,6 +80,7 @@ const LABEL_KEYS = [
   "parallel",
   "wait_template",
   "timeout",
+  "continue_on_timeout",
   "area",
   "device",
   "floor",
@@ -85,7 +88,12 @@ const LABEL_KEYS = [
   "exclude",
   "delay",
   "stop",
+  "error",
+  "response_variable",
 ];
+
+/** The ways to give a value with a name in `flow.variants`. */
+const VARIANT_KEYS = ["is", "isNot", "number", "entity", "time", "timeEntity"];
 
 /** Fixed choices with a label in `flow.choices` (sun events, weekdays, …). */
 const CHOICE_KEYS = [
@@ -143,6 +151,8 @@ export function useFlowTexts(): ComputedRef<FlowTexts> {
     titles: Object.fromEntries(TITLE_KEYS.map((key) => [key, t(`flow.titles.${key}`)])),
     labels: Object.fromEntries(LABEL_KEYS.map((key) => [key, t(`flow.labels.${key}`)])),
     choices: Object.fromEntries(CHOICE_KEYS.map((key) => [key, t(`flow.choices.${key}`)])),
+    variants: Object.fromEntries(VARIANT_KEYS.map((key) => [key, t(`flow.variants.${key}`)])),
+    anyState: t("flow.anyState"),
     entity: t("flow.entity"),
   }));
 }

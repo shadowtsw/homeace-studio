@@ -1,4 +1,6 @@
 import type { DisplayFlow, EditorCatalog, Flow } from "@/types/editor";
+import { asList } from "@/utils/list";
+import { asRecord } from "@/utils/record";
 
 import { actionBlocks } from "./actions";
 import {
@@ -38,9 +40,18 @@ export function toDisplayFlow({
   texts,
   targetNames = NO_TARGET_NAMES,
 }: ToDisplayFlowOptions): DisplayFlow {
-  const context: Context = { catalog, names: flow.entityNames, targetNames, texts };
   const config = flow.config;
   const mode = asText(config.mode) ?? DEFAULT_MODE;
+  // New syntax (triggers/conditions/actions) with a fallback to the old one; paths use the key
+  // the config really has.
+  const triggerKey = keyIn({ raw: config, keys: ["triggers", "trigger"] });
+  const conditionKey = keyIn({ raw: config, keys: ["conditions", "condition"] });
+  const actionKey = keyIn({ raw: config, keys: ["actions", "action"] });
+  const triggerIds = asList(config[triggerKey])
+    .map((trigger) => asText(asRecord(trigger).id))
+    .filter((id) => id !== undefined);
+  const names = flow.entityNames;
+  const context: Context = { catalog, names, targetNames, texts, triggerIds };
 
   if (flow.kind === "script") {
     const sequence = addTarget({ section: "action", path: "sequence" });
@@ -53,12 +64,6 @@ export function toDisplayFlow({
       add: { triggers: sequence, conditions: sequence, actions: sequence },
     };
   }
-
-  // New syntax (triggers/conditions/actions) with a fallback to the old one; paths use the key
-  // the config really has.
-  const triggerKey = keyIn({ raw: config, keys: ["triggers", "trigger"] });
-  const conditionKey = keyIn({ raw: config, keys: ["conditions", "condition"] });
-  const actionKey = keyIn({ raw: config, keys: ["actions", "action"] });
 
   return {
     mode,

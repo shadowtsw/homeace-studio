@@ -33,6 +33,8 @@ const texts: FlowTexts = {
   titles: { mqtt: "MQTT" },
   labels: { topic: "Topic", payload: "Payload", value_template: "Template", qos: "QoS" },
   choices: {},
+  variants: {},
+  anyState: "beliebig",
   entity: "Entität",
 };
 

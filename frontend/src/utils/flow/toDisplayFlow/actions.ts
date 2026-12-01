@@ -5,6 +5,7 @@ import { asRecord } from "@/utils/record";
 import { CLASSIC_ICON, iconForKey, iconForSection } from "../blockIcons";
 import { parsePath } from "../configPath";
 import { genericBlock, unknownBlock } from "./blocks";
+import { addableClassic, classicDefaults, missingChips, valueChips } from "./classicChips";
 import {
   addTarget,
   asText,
@@ -17,7 +18,6 @@ import {
   type BlockListOptions,
   type BlockOptions,
 } from "./context";
-import { addableClassic, missingChips, valueChips } from "./fieldChips";
 import { entityChip } from "./targetChips";
 import { conditionBlock, conditionBlocks, triggerBlocks } from "./triggers";
 
@@ -182,14 +182,13 @@ function loopOrWaitBlock({
   if ("wait_for_trigger" in raw || "wait_template" in raw) {
     const block = make("wait");
     const isWaitingForTrigger = "wait_for_trigger" in raw;
+    const wait = { raw, kind: "wait", id, context };
     block.chips = valueChips({
-      raw,
-      fields: ["wait_template", "timeout"],
-      kind: "wait",
-      id,
-      context,
+      ...wait,
+      fields: ["wait_template", "timeout", "continue_on_timeout"],
     });
-    block.addable = addableClassic({ raw, fields: ["timeout"], kind: "wait", id, context });
+    block.defaults = classicDefaults({ ...wait, fields: ["continue_on_timeout"] });
+    block.addable = addableClassic({ ...wait, fields: ["timeout"] });
     block.branches = isWaitingForTrigger
       ? [branch({ label: "until", section: "trigger", key: "wait_for_trigger" })]
       : [];
@@ -207,10 +206,16 @@ function loopOrWaitBlock({
 
   if ("stop" in raw) {
     const block = make("stop");
-    block.chips = unlabeled([
-      ...valueChips({ raw, fields: ["stop"], kind: "stop", id, context }),
-      ...missingChips({ raw, fields: ["stop"], kind: "stop", id, context }),
-    ]);
+    const stop = { raw, kind: "stop", id, context };
+    block.chips = [
+      ...unlabeled([
+        ...valueChips({ ...stop, fields: ["stop"] }),
+        ...missingChips({ ...stop, fields: ["stop"] }),
+      ]),
+      ...valueChips({ ...stop, fields: ["error", "response_variable"] }),
+    ];
+    block.defaults = classicDefaults({ ...stop, fields: ["error"] });
+    block.addable = addableClassic({ ...stop, fields: ["response_variable"] });
     return block;
   }
 

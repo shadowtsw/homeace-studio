@@ -2,7 +2,8 @@ import { computed, ref, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { useLookupsStore } from "@/stores/lookupsStore";
-import type { ChipEdit, ChoiceOption, ConfigPath } from "@/types/editor";
+import type { ChipEdit, ChoiceOption, ConfigPath, ValueEditor } from "@/types/editor";
+import type { SegmentedOption } from "@/types/segmented";
 import {
   listValue,
   numberValue,
@@ -15,15 +16,19 @@ import { stateSuggestions } from "@/utils/flow/stateSuggestions";
 import { toggleItem } from "@/utils/list";
 
 import { useDurationInput } from "./useDurationInput";
+import { useRowsInput } from "./useRowsInput";
+import { useValuesInput } from "./useValuesInput";
 
+/** Editors whose value is chosen from something; the others have a field to type into. */
+const PICKING: ValueEditor["type"][] = ["entity", "area", "choice", "boolean", "values"];
 /** Menus without a config path ("Aktion hinzufügen") from this length get the wide two-column form. */
 const LONG_MENU = 8;
 const LINE_BREAK = /[\r\n]/;
 
 type UseChipEditorValueOptions = {
   edit: Ref<ChipEdit>;
-  /** The new value; undefined removes it. */
-  onApply: (value: unknown) => void;
+  /** The new value (undefined removes it), and its place in the config. */
+  onApply: (options: { value: unknown; path: ConfigPath }) => void;
   /** A whole area instead of entities, at the target's area path. */
   onApplyArea: (options: { areaPath: ConfigPath; areaId: string }) => void;
   onClose: () => void;
@@ -42,8 +47,24 @@ export function useChipEditorValue({
   const { t, te } = useI18n();
   const lookups = useLookupsStore();
 
+  // The way the value is given, where there are several: a number, or an entity's
+  const variantKey = ref(edit.value.variant ?? "");
+  const variants = computed((): SegmentedOption<string>[] =>
+    (edit.value.variants ?? []).map(({ key, label }) => ({ value: key, label })),
+  );
+  const variant = computed(() =>
+    edit.value.variants?.find((item) => item.key === variantKey.value),
+  );
+  const path = computed(() => variant.value?.path ?? edit.value.path);
+
   // What the editor looks like
-  const editor = computed(() => edit.value.editor);
+  const editor = computed(() => variant.value?.editor ?? edit.value.editor);
+  /** The entity picker needs the room, so a popover that may show it has it from the start. */
+  const isWide = computed(() =>
+    [editor.value, ...(edit.value.variants ?? []).map((item) => item.editor)].some(
+      ({ type }) => type === "entity",
+    ),
+  );
   const isLongMenu = computed(
     () =>
       edit.value.path.length === 0 &&
@@ -67,9 +88,18 @@ export function useChipEditorValue({
 
   // The value being edited, or what HA takes without one, in the form each input needs
   const startValue = startValueOf(edit.value);
-  const selected = ref<string[]>(selectedValues(startValue));
-  const isPlainValue = startValue !== undefined && typeof startValue !== "object";
-  const text = ref(isPlainValue ? String(startValue) : "");
+  const isPicking = PICKING.includes(edit.value.editor.type);
+  const selected = ref<string[]>(isPicking ? selectedValues(startValue) : []);
+  const isTyped = !isPicking && startValue !== undefined && typeof startValue !== "object";
+  const text = ref(isTyped ? String(startValue) : "");
+  const { isAny, typed, toggleValue, toggleAny, addTyped } = useValuesInput({
+    selected,
+    startValue,
+  });
+  const { rows, setRow, addRow, removeRow, rowValues } = useRowsInput({
+    editor: edit.value.editor,
+    startValue,
+  });
   const {
     duration,
     durationParts,
@@ -110,12 +140,30 @@ export function useChipEditorValue({
   const suggestions = computed((): ChoiceOption[] => {
     const current = editor.value;
 
-    if (current.type !== "text" || !current.stateOf) return [];
+    if (current.type !== "text" && current.type !== "values") return [];
 
-    const states = stateSuggestions({ entityIds: current.stateOf, entities: lookups.entities });
+    const own = current.type === "values" ? (current.suggestions ?? []) : [];
+    const { stateOf } = current;
+    const states = stateOf
+      ? stateSuggestions({ entityIds: stateOf, entities: lookups.entities })
+      : [];
 
-    return states.map((state) => ({ value: state, label: choiceLabel(state) }));
+    return [...own, ...states].map(toOption);
   });
+
+  /** The chosen values of a "values" editor. */
+  const chosen = computed((): ChoiceOption[] => selected.value.map(toOption));
+
+  /** A state with its words; everything else (the ID of a trigger) as it is. */
+  function toOption(value: string): ChoiceOption {
+    const current = editor.value;
+    const isState = current.type !== "values" || current.stateOf !== undefined;
+
+    return { value, label: isState ? choiceLabel(value) : value };
+  }
+
+  const isOn = (value: string): boolean =>
+    editor.value.type === "values" ? selected.value.includes(value) : value === text.value;
 
   const inputType = computed(() => {
     const type = editor.value.type;
@@ -141,12 +189,17 @@ export function useChipEditorValue({
     () => (listOptions.value === null && editor.value.type !== "entity") || isMultiple.value,
   );
 
+  function apply(value: unknown): void {
+    onApply({ value, path: path.value });
+  }
+
   /** Everything the inputs hold, to tell whether the user changed anything. */
   function inputState(): string {
     // A number field turns its text into a number; the order of a list says nothing
-    const chosen = [...selected.value].sort();
+    const picked = [...selected.value].sort();
+    const inputs = [picked, String(text.value), durationState(), rows.value, isAny.value];
 
-    return JSON.stringify([chosen, String(text.value), durationState()]);
+    return JSON.stringify([variantKey.value, typed.value.trim(), ...inputs]);
   }
 
   function pick(value: string): void {
@@ -161,12 +214,22 @@ export function useChipEditorValue({
       return;
     }
 
-    onApply(editor.value.type === "boolean" ? value === "true" : value);
+    apply(editor.value.type === "boolean" ? value === "true" : value);
   }
 
   function pickSuggestion(value: string): void {
+    if (editor.value.type === "values") {
+      toggleValue(value);
+      return;
+    }
+
     text.value = value;
     applyInput();
+  }
+
+  /** Enter in the field for another value: adds it, or applies when there is none. */
+  function enterTyped(): void {
+    if (!addTyped()) applyInput();
   }
 
   function pickArea(areaId: string): void {
@@ -181,20 +244,26 @@ export function useChipEditorValue({
     // Nothing changed: the value stays exactly as it is written, or not set
     const isUnchanged = startValue !== undefined && inputState() === inputAtStart;
     const value = inputValue();
-    // A required field cannot be emptied; keep it as it is.
-    const isMissing = value === undefined && !edit.value.isRemovable;
+    // A required field cannot be emptied, and nothing given in another way leaves it as it is
+    const isOtherWay = variantKey.value !== (edit.value.variant ?? "");
+    const isMissing = value === undefined && (!edit.value.isRemovable || isOtherWay);
 
     if (isUnchanged || isMissing) {
       onClose();
       return;
     }
 
-    onApply(value);
+    apply(value);
   }
 
   function inputValue(): unknown {
     const current = editor.value;
 
+    if (current.type === "values") return valuesValue(current.hasAny === true);
+    if (current.type === "rows") {
+      const isTyped = current.input === "text";
+      return listValue({ selected: rowValues(current.input), original: edit.value.value, isTyped });
+    }
     if (isMultiple.value)
       return listValue({ selected: selected.value, original: edit.value.value });
     if (current.type === "number") return numberValue(text.value);
@@ -204,8 +273,20 @@ export function useChipEditorValue({
     return typedValue({ input: String(text.value), original: edit.value.value });
   }
 
+  /** The chosen values; what still stands in the field for another one counts as well. */
+  function valuesValue(hasAny: boolean): unknown {
+    addTyped();
+
+    if (hasAny && isAny.value) return null;
+
+    return listValue({ selected: selected.value, original: edit.value.value, isTyped: true });
+  }
+
   return {
     editor,
+    variantKey,
+    variants,
+    isWide,
     isLongMenu,
     isMultiline,
     isMultiple,
@@ -218,6 +299,18 @@ export function useChipEditorValue({
     isDurationOff,
     listOptions,
     suggestions,
+    isOn,
+    chosen,
+    isAny,
+    typed,
+    toggleValue,
+    toggleAny,
+    addTyped,
+    enterTyped,
+    rows,
+    setRow,
+    addRow,
+    removeRow,
     inputType,
     inputStep,
     canRemove,

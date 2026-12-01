@@ -18,6 +18,10 @@ export type FlowTexts = FormatTexts & {
   labels: Record<string, string>;
   /** Labels of fixed choices like "sunset" or "mon". */
   choices: Record<string, string>;
+  /** The ways to give a value by `EditVariant.key`, e.g. "Feste Zahl" and "Wert einer Entität". */
+  variants: Record<string, string>;
+  /** HA's "any state", e.g. "beliebiger Zustand". */
+  anyState: string;
   /** Title of the entity editor, e.g. "Entität". */
   entity: string;
 };
@@ -35,6 +39,8 @@ export type Context = {
   names: Record<string, string>;
   targetNames: TargetNames;
   texts: FlowTexts;
+  /** The IDs of the automation's triggers, for conditions that ask which one it was. */
+  triggerIds: string[];
 };
 
 /** One list of blocks in the config: its value and where it sits (`id` style, "actions.2.then"). */

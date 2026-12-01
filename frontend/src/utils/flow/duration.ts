@@ -1,4 +1,5 @@
 import type { DurationKind } from "@/types/editor";
+import { asRecord } from "@/utils/record";
 
 /** How long each part of a duration is, in milliseconds. */
 export const MS = {
@@ -15,11 +16,20 @@ const FACTORS = new Map<string, number>(Object.entries(MS));
 /** HA's text form: "HH:MM", "HH:MM:SS" or "HH:MM:SS.F", with an optional sign. */
 const TEXT_DURATION = /^([+-]?)(\d+):(\d+)(?::(\d+(?:\.\d+)?))?$/;
 
-type DurationParts = { days?: number; hours?: number; minutes?: number; seconds?: number };
+/** What a new duration in text form looks like. */
+const EMPTY_CLOCK = "00:00:00";
+
+type DurationParts = {
+  days?: number;
+  hours?: number;
+  minutes?: number;
+  seconds?: number;
+  milliseconds?: number;
+};
 
 /**
- * How HA's duration selector asks for its value: whether it may be negative, and whether in days
- * too.
+ * How HA's duration selector asks for its value: whether it may be negative, and whether in days or
+ * milliseconds too.
  *
  * @example durationKind({ mode: "offset", enable_day: true }) // { sign: "offset", hasDays: true }
  */
@@ -29,6 +39,7 @@ export function durationKind(options: Record<string, unknown>): DurationKind {
   if (options.mode === "signed" || options.allow_negative === true) kind.sign = "signed";
   if (options.mode === "offset") kind.sign = "offset";
   if (options.enable_day === true) kind.hasDays = true;
+  if (options.enable_millisecond === true) kind.hasMilliseconds = true;
 
   return kind;
 }
@@ -46,17 +57,18 @@ export type SplitDuration = {
   hours: number;
   minutes: number;
   seconds: number;
+  milliseconds: number;
 };
 
 /**
  * Splits an HA duration into its sign and whole parts, for the duration editor. Without a value all
  * of them are zero.
  *
- * @returns null when those parts cannot hold it: a template or fractions of a second. Such a value
+ * @returns null when those parts cannot hold it: a template, or finer than a millisecond. Such a value
  *   must not get the duration editor, which would change it.
  * @example
- * splitDuration({ value: "-01:30:00" })
- * // { isNegative: true, days: 0, hours: 1, minutes: 30, seconds: 0 }
+ * splitDuration({ value: "-01:30:00.5" })
+ * // { isNegative: true, days: 0, hours: 1, minutes: 30, seconds: 0, milliseconds: 500 }
  */
 export function splitDuration({
   value,
@@ -64,7 +76,7 @@ export function splitDuration({
 }: SplitDurationOptions): SplitDuration | null {
   const total = value === undefined ? 0 : toMilliseconds(value);
 
-  if (total === null || total % MS.seconds !== 0) return null;
+  if (total === null || !Number.isInteger(total)) return null;
 
   const size = Math.abs(total);
   const days = hasDays ? Math.floor(size / MS.days) : 0;
@@ -75,7 +87,8 @@ export function splitDuration({
     days,
     hours: Math.floor(rest / MS.hours),
     minutes: Math.floor((rest % MS.hours) / MS.minutes),
-    seconds: (rest % MS.minutes) / MS.seconds,
+    seconds: Math.floor((rest % MS.minutes) / MS.seconds),
+    milliseconds: rest % MS.seconds,
   };
 }
 
@@ -84,9 +97,12 @@ export type JoinDurationOptions = {
   hours: number;
   minutes: number;
   seconds: number;
+  milliseconds?: number;
   isNegative?: boolean;
   /** Writes the days as a part of their own, as HA's editor does for such a field. */
   hasDays?: boolean;
+  /** A new one is written as text. */
+  isText?: boolean;
   /** The value before the edit; undefined for a new one. */
   original?: unknown;
 };
@@ -94,7 +110,7 @@ export type JoinDurationOptions = {
 /**
  * The duration in the form it had: text stays text, seconds stay seconds. A new one is written as
  * HA's own editor does, e.g. `{ hours: 0, minutes: 5, seconds: 0 }`, a negative one with every part
- * negative.
+ * negative. Milliseconds are only written where there are some, or were before.
  *
  * @example joinDuration({ hours: 0, minutes: 6, seconds: 0, original: "00:05:00" }) // "00:06:00"
  */
@@ -103,28 +119,42 @@ export function joinDuration({
   hours,
   minutes,
   seconds,
+  milliseconds = 0,
   isNegative = false,
   hasDays = false,
+  isText = false,
   original,
 }: JoinDurationOptions): DurationParts | string | number {
-  const size =
-    (days * MS.days + hours * MS.hours + minutes * MS.minutes + seconds * MS.seconds) / MS.seconds;
-  const parts = [days, hours, minutes, seconds];
+  const length =
+    days * MS.days +
+    hours * MS.hours +
+    minutes * MS.minutes +
+    seconds * MS.seconds +
+    milliseconds * MS.milliseconds;
+  const parts = [days, hours, minutes, seconds, milliseconds];
   const isPlain = parts.every((part) => Number.isInteger(part) && part >= 0);
   // Never "-0": it would not equal the zero HA has as default
   const signed = (part: number): number => (isNegative && part !== 0 ? -part : part);
 
-  if (isPlain && typeof original === "number") return signed(size);
-  if (isPlain && typeof original === "string") {
-    const isClock = TEXT_DURATION.test(original.trim());
-    const sign = isNegative && size > 0 ? "-" : "";
+  const text = original === undefined && isText ? EMPTY_CLOCK : original;
 
-    return isClock ? sign + toClock(size) : String(signed(size));
+  if (isPlain && typeof text === "number") return signed(length / MS.seconds);
+  if (isPlain && typeof text === "string") {
+    const isClock = TEXT_DURATION.test(text.trim());
+    const sign = isNegative && length > 0 ? "-" : "";
+
+    return isClock ? sign + toClock(length) : String(signed(length / MS.seconds));
   }
 
-  const time = { hours: signed(hours), minutes: signed(minutes), seconds: signed(seconds) };
+  const result: DurationParts = {
+    hours: signed(hours),
+    minutes: signed(minutes),
+    seconds: signed(seconds),
+  };
+  const isMillisecondsKept = milliseconds !== 0 || "milliseconds" in asRecord(original);
+  if (isMillisecondsKept) result.milliseconds = signed(milliseconds);
 
-  return hasDays ? { days: signed(days), ...time } : time;
+  return hasDays ? { days: signed(days), ...result } : result;
 }
 
 /** True for the same length of time, however it is written: "00:05" and `{ minutes: 5 }`. */
@@ -134,15 +164,18 @@ export function isSameDuration(first: unknown, second: unknown): boolean {
   return total !== null && total === toMilliseconds(second);
 }
 
-/** @example toClock(3930) // "01:05:30" */
-function toClock(totalSeconds: number): string {
+/** @example toClock(3_930_500) // "01:05:30.5" */
+function toClock(length: number): string {
   const parts = [
-    Math.floor(totalSeconds / 3600),
-    Math.floor((totalSeconds % 3600) / 60),
-    totalSeconds % 60,
+    Math.floor(length / MS.hours),
+    Math.floor((length % MS.hours) / MS.minutes),
+    Math.floor((length % MS.minutes) / MS.seconds),
   ];
+  const clock = parts.map((part) => String(part).padStart(2, "0")).join(":");
+  const fraction = (length % MS.seconds) / MS.seconds;
 
-  return parts.map((part) => String(part).padStart(2, "0")).join(":");
+  // "0.5" without its zero
+  return fraction === 0 ? clock : clock + String(fraction).slice(1);
 }
 
 /** The duration as HA reads it, in milliseconds; null when it is none (e.g. a template). */
