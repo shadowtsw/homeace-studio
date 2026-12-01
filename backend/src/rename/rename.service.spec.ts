@@ -1,6 +1,6 @@
 import { CategoriesService } from "../categories/categories.service";
 import { HaCategoriesRepository } from "../categories/repositories/ha-categories.repository";
-import { createDemoHome } from "../demo/demo-home";
+import { createDemoHome, type DemoEntity } from "../demo/demo-home";
 import { DemoHaConnectionService, DemoHaRestService } from "../demo/demo-ha.services";
 import { FakeHa } from "../demo/fake-ha";
 import { MemoryOverlayRepository } from "../demo/memory-overlay.repository";
@@ -8,6 +8,7 @@ import { EditorService } from "../editor/editor.service";
 import { HaEditorRepository } from "../editor/repositories/ha-editor.repository";
 import { EntriesService } from "../entries/entries.service";
 import { HaEntriesRepository } from "../entries/repositories/ha-entries.repository";
+import { GroupsService } from "../groups/groups.service";
 import { LiveService } from "../live/live.service";
 import { HomeSnapshotService } from "../snapshot/home-snapshot.service";
 import { RenameService } from "./rename.service";
@@ -21,9 +22,10 @@ const noVersions = {
   markDeleted: () => Promise.resolve(),
 } as unknown as VersionsService;
 
-/** Renames in the demo home, through the real services. */
-function setup(versions: VersionsService = noVersions) {
-  const fake = new FakeHa(createDemoHome());
+/** Renames in the demo home, through the real services; `extra` are entities added to it. */
+function setup(versions: VersionsService = noVersions, extra: DemoEntity[] = []) {
+  const home = createDemoHome();
+  const fake = new FakeHa({ ...home, entities: [...home.entities, ...extra] });
   const ha = new DemoHaConnectionService(fake);
   const overlay = new MemoryOverlayRepository({
     favorites: ["input_number.terrace_brightness"],
@@ -41,6 +43,7 @@ function setup(versions: VersionsService = noVersions) {
     editor,
     overlay,
     versions,
+    new GroupsService(ha),
   );
 
   return { service, editor, overlay };
@@ -109,6 +112,33 @@ describe("RenameService", () => {
     expect(
       JSON.stringify(await editor.loadConfig({ kind: "script", entityId: "script.good_night" })),
     ).toContain("script.all_off");
+  });
+
+  it("names the groups the entity is in, to be adjusted by hand", async () => {
+    const members = ["input_number.terrace_brightness", "sensor.power"];
+    const group = {
+      name: "Sum",
+      state: "7",
+      platform: "group",
+      attributes: { entity_id: members },
+    };
+    const { service } = setup(noVersions, [
+      { ...group, entityId: "sensor.sum", configEntryId: "demo_group_sum" },
+      { ...group, entityId: "sensor.sum_yaml", name: "Sum from YAML", isStateOnly: true },
+    ]);
+
+    const result = await service.rename({
+      entityId: "input_number.terrace_brightness",
+      newEntityId: "input_number.patio_brightness",
+      withReferences: true,
+    });
+
+    const byHand = { kind: "group", count: 1, isEditable: false };
+    expect(result.updated.map((item) => item.entityId)).toEqual(["script.terrace_evening_mood"]);
+    expect(result.skipped).toEqual([
+      { entityId: "sensor.sum", name: "Sum", ...byHand },
+      { entityId: "sensor.sum_yaml", name: "Sum from YAML", ...byHand },
+    ]);
   });
 
   it("refuses a taken ID and another domain", async () => {

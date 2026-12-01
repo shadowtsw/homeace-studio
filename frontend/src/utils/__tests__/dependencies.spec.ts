@@ -38,8 +38,9 @@ describe("countUses", () => {
 });
 
 describe("goneHintKey", () => {
-  it("sends a scene to its states, everything else to the flow", () => {
+  it("sends a scene to its states, a group to Home Assistant, everything else to the flow", () => {
     expect(goneHintKey("scene")).toBe("deps.goneHintScene");
+    expect(goneHintKey("helper")).toBe("deps.goneHintGroup");
     expect(goneHintKey("automation")).toBe("deps.goneHint");
     expect(goneHintKey("script")).toBe("deps.goneHint");
   });

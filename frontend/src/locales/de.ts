@@ -1756,7 +1756,7 @@ export default {
       "Die ID ist der technische Name von „{name}“. Abläufe und Skripte, die sie benutzen, passt HomeAce Studio gleich mit an.",
     references: "Verweise",
     loading: "Wird gesucht …",
-    none: "Kein Ablauf, kein Skript und keine Szene benutzt diese ID.",
+    none: "Kein Ablauf, kein Skript, keine Szene und keine Gruppe benutzt diese ID.",
     withReferences:
       "Eine Stelle in {flows} Ablauf mit umbenennen | {count} Stellen in {flows} Abläufen mit umbenennen",
     places: "eine Stelle | {count} Stellen",
@@ -1775,7 +1775,7 @@ export default {
     doneWith:
       "Entity-ID ist jetzt {id}, ein Verweis angepasst | Entity-ID ist jetzt {id}, {count} Verweise angepasst",
     skipped:
-      "Ein Ablauf nennt noch die alte ID; bitte selbst anpassen | {count} Abläufe nennen noch die alte ID; bitte selbst anpassen",
+      "Ein Eintrag nennt noch die alte ID; bitte selbst anpassen | {count} Einträge nennen noch die alte ID; bitte selbst anpassen",
   },
   visibility: {
     title: "Sichtbarkeit & Sprache",
@@ -1926,6 +1926,7 @@ export default {
     gone: "gibt es nicht mehr",
     goneHint: "Im Ablauf ersetzen oder entfernen",
     goneHintScene: "In der Szene unter „Zustände“ entfernen",
+    goneHintGroup: "In Home Assistant aus der Gruppe entfernen",
     emptyUses: {
       helper: "Helfer benutzen selbst nichts.",
       other: "Benutzt nichts.",
@@ -1935,11 +1936,11 @@ export default {
         "Kein Skript und keine andere Automation startet sie. Das ist normal: Automationen starten meist von selbst.",
       script: "Keine Automation startet dieses Skript. Es läuft nur, wenn du es selbst startest.",
       scene: "Keine Automation und kein Skript aktiviert diese Szene.",
-      helper: "Kein Ablauf benutzt diesen Helfer.",
+      helper: "Kein Ablauf und keine Gruppe benutzt diesen Helfer.",
     },
     dashboards: "Dashboards prüft HomeAce Studio nicht.",
     deleteWarning:
-      "Wird noch benutzt. Diese Einträge zeigen danach ins Leere und erscheinen in der Durchsicht:",
+      "Wird noch benutzt. Diese Einträge zeigen danach ins Leere; Abläufe erscheinen dann in der Durchsicht:",
     deleteAnyway: "Trotzdem löschen",
   },
   toast: {

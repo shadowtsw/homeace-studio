@@ -1773,7 +1773,7 @@ const fr: MessageSchema = {
       "L'ID est le nom technique de « {name} ». HomeAce Studio réécrit aussitôt les automatisations et scripts qui l'utilisent.",
     references: "Références",
     loading: "Recherche …",
-    none: "Aucune automatisation, aucun script ni aucune scène n'utilise cet ID.",
+    none: "Aucune automatisation, aucun script, aucune scène ni aucun groupe n'utilise cet ID.",
     withReferences:
       "Renommer aussi un endroit dans {flows} déroulement | Renommer aussi {count} endroits dans {flows} déroulements",
     places: "un endroit | {count} endroits",
@@ -1792,7 +1792,7 @@ const fr: MessageSchema = {
     doneWith:
       "L'ID d'entité est maintenant {id}, une référence mise à jour | L'ID d'entité est maintenant {id}, {count} références mises à jour",
     skipped:
-      "Un déroulement mentionne encore l'ancien ID ; veuillez le modifier vous-même | {count} déroulements mentionnent encore l'ancien ID ; veuillez les modifier vous-même",
+      "Un élément mentionne encore l'ancien ID ; veuillez le modifier vous-même | {count} éléments mentionnent encore l'ancien ID ; veuillez les modifier vous-même",
   },
   visibility: {
     title: "Visibilité et voix",
@@ -1945,6 +1945,7 @@ const fr: MessageSchema = {
     gone: "n'existe plus",
     goneHint: "Remplacez-le ou retirez-le dans le déroulement",
     goneHintScene: "Retirez-le dans la scène sous « États »",
+    goneHintGroup: "Retirez-le du groupe dans Home Assistant",
     emptyUses: {
       helper: "Les entrées n'utilisent rien elles-mêmes.",
       other: "N'utilise rien.",
@@ -1955,11 +1956,11 @@ const fr: MessageSchema = {
       script:
         "Aucune automatisation ne lance ce script. Il ne s'exécute que si vous le lancez vous-même.",
       scene: "Aucune automatisation ni aucun script n'active cette scène.",
-      helper: "Aucun déroulement n'utilise cette entrée.",
+      helper: "Aucun déroulement ni aucun groupe n'utilise cette entrée.",
     },
     dashboards: "HomeAce Studio ne vérifie pas les tableaux de bord.",
     deleteWarning:
-      "Encore utilisé. Ces éléments pointeront alors dans le vide et apparaîtront dans le bilan :",
+      "Encore utilisé. Ces éléments pointeront alors dans le vide ; les déroulements apparaîtront dans le bilan :",
     deleteAnyway: "Supprimer quand même",
   },
   toast: {

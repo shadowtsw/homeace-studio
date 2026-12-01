@@ -1,6 +1,8 @@
 import { Inject, Injectable } from "@nestjs/common";
 
 import { FLOW_KIND } from "../editor/editor.model";
+import { groupHelpersOf, groupsWithoutMembers } from "../groups/group-members";
+import { GroupsService } from "../groups/groups.service";
 import { OVERLAY_REPOSITORY } from "../overlay/overlay.constants";
 import type { OverlayRepository } from "../overlay/repositories/overlay.repository";
 import { HomeSnapshotService, type HomeSnapshot } from "../snapshot/home-snapshot.service";
@@ -32,18 +34,19 @@ export type CheckupOverview = {
 /** The check-up: what in the home needs a look, read live from HA. */
 @Injectable()
 export class CheckupService {
-  private analyzed: { snapshot: HomeSnapshot; findings: CheckupFinding[] } | null = null;
+  private analyzed: { snapshot: HomeSnapshot; findings: Promise<CheckupFinding[]> } | null = null;
 
   constructor(
     private readonly snapshots: HomeSnapshotService,
     @Inject(OVERLAY_REPOSITORY) private readonly overlay: OverlayRepository,
+    private readonly groups: GroupsService,
   ) {}
 
   async overview(): Promise<CheckupOverview> {
     const overlay = await this.overlay.read();
     const ignored = new Set(overlay.checkupIgnored);
     const snapshot = await this.snapshots.get();
-    const all = this.findingsOf(snapshot);
+    const all = await this.findingsOf(snapshot);
     const watcher = normalizeNotifyRecord(overlay.batteryNotify)?.entityId;
 
     return {
@@ -67,9 +70,15 @@ export class CheckupService {
   }
 
   /** The same snapshot gives the same findings; analyzed once. */
-  private findingsOf(snapshot: HomeSnapshot): CheckupFinding[] {
+  private findingsOf(snapshot: HomeSnapshot): Promise<CheckupFinding[]> {
     if (this.analyzed?.snapshot === snapshot) return this.analyzed.findings;
 
+    const findings = this.analyze(snapshot);
+    this.analyzed = { snapshot, findings };
+    return findings;
+  }
+
+  private async analyze(snapshot: HomeSnapshot): Promise<CheckupFinding[]> {
     const findings = analyzeCheckup({
       entries: snapshot.entries,
       states: snapshot.states,
@@ -80,13 +89,23 @@ export class CheckupService {
           .map((entry) => entry.unique_id),
       ),
       configs: snapshot.configs,
+      groupMembers: new Set(groupHelpersOf(snapshot).flatMap((helper) => helper.memberIds)),
       lastRuns: snapshot.lastRuns,
       createdAt: createdTimes(snapshot.registry),
       now: new Date(snapshot.at),
       ignored: new Set(),
     });
 
-    this.analyzed = { snapshot, findings };
-    return findings;
+    // A group that shows no members right now may hold a helper nothing else uses
+    if (groupsWithoutMembers(snapshot).length === 0) return findings;
+
+    const isInGroup = await Promise.all(
+      findings.map(async ({ kind, entityId }) => {
+        if (kind !== CHECKUP_KIND.unused) return false;
+
+        return (await this.groups.containing({ entityId, sources: snapshot })).length > 0;
+      }),
+    );
+    return findings.filter((_, index) => !isInGroup[index]);
   }
 }

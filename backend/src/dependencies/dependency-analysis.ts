@@ -187,18 +187,21 @@ export function buildDependencyIndex(input: DependencyIndexInput): DependencyInd
     if (!/^(scene|group)\./.test(state.entity_id)) continue;
 
     const members = Array.isArray(state.attributes.entity_id) ? state.attributes.entity_id : [];
-    const refs: RoleRefs = new Map();
-
-    for (const member of members) {
-      if (typeof member === "string" && member !== state.entity_id) {
-        refs.set(member, new Set([DEPENDENCY_ROLE.member]));
-      }
-    }
+    const refs = memberRefs(
+      members.filter(
+        (member): member is string => typeof member === "string" && member !== state.entity_id,
+      ),
+    );
 
     if (refs.size > 0) index.set(state.entity_id, refs);
   }
 
   return index;
+}
+
+/** What a scene or group holds. */
+export function memberRefs(memberIds: readonly string[]): RoleRefs {
+  return new Map(memberIds.map((id) => [id, new Set([DEPENDENCY_ROLE.member])]));
 }
 
 /** Roles in display order. */

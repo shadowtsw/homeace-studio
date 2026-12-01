@@ -7,6 +7,7 @@ import { EditorService } from "../editor/editor.service";
 import type { EditorRepository } from "../editor/repositories/editor.repository";
 import { EntriesService } from "../entries/entries.service";
 import { renameSortingEntity } from "../entity-sorting/sorting-memory";
+import { GroupsService } from "../groups/groups.service";
 import { HaConnectionService } from "../ha/ha-connection.service";
 import { HA_COMMAND } from "../ha/ha.constants";
 import { MESSAGE_ID } from "../messages/message-ids";
@@ -37,6 +38,7 @@ export type RenameResult = {
 };
 
 const FLOW_KINDS = ["automation", "script"];
+const GROUP_KIND = "group";
 
 export type RenameOptions = {
   entityId: string;
@@ -55,12 +57,17 @@ export class RenameService {
     @Inject(EDITOR_REPOSITORY) private readonly editor: EditorRepository,
     @Inject(OVERLAY_REPOSITORY) private readonly overlay: OverlayRepository,
     private readonly versions: VersionsService,
+    private readonly groups: GroupsService,
   ) {}
 
   /** Where the entity ID appears: flows (with their count) and the members of scenes and groups. */
   async references(entityId: string): Promise<EntityReference[]> {
     const snapshot = await this.snapshots.get();
     const names = new Map(snapshot.entries.map((entry) => [entry.entityId, entry.name]));
+    const friendlyNames = new Map(
+      snapshot.states.map((state) => [state.entity_id, state.attributes.friendly_name]),
+    );
+    const nameOf = (id: string): string => names.get(id) ?? friendlyNames.get(id) ?? id;
     const references: EntityReference[] = [];
 
     for (const [flowId, config] of snapshot.configs) {
@@ -70,7 +77,7 @@ export class RenameService {
 
       references.push({
         entityId: flowId,
-        name: names.get(flowId) ?? flowId,
+        name: nameOf(flowId),
         kind: flowId.split(".")[0] ?? "",
         count,
         isEditable: await this.isEditable(flowId),
@@ -86,8 +93,19 @@ export class RenameService {
 
       references.push({
         entityId: state.entity_id,
-        name: names.get(state.entity_id) ?? state.attributes.friendly_name ?? state.entity_id,
+        name: nameOf(state.entity_id),
         kind,
+        count: 1,
+        isEditable: false,
+      });
+    }
+
+    // Group helpers keep the old ID when a member is renamed, and so does Home Assistant's own page.
+    for (const groupId of await this.groups.containing({ entityId, sources: snapshot })) {
+      references.push({
+        entityId: groupId,
+        name: nameOf(groupId),
+        kind: GROUP_KIND,
         count: 1,
         isEditable: false,
       });

@@ -20,7 +20,14 @@ export function countUses(uses: DependencyUse[]): { total: number; gone: number 
   return { total: uses.length, gone: uses.filter((use) => !use.exists).length };
 }
 
-/** Where a missing entity is fixed: a scene lists it under "Zustände", a flow in its blocks. */
-export function goneHintKey(kind: EntryKind): "deps.goneHint" | "deps.goneHintScene" {
-  return kind === "scene" ? "deps.goneHintScene" : "deps.goneHint";
+/**
+ * Where a missing entity is fixed: a scene lists it under "Zustände", a flow in its blocks. The only
+ * helpers that use something are groups, and those are edited in Home Assistant.
+ */
+export function goneHintKey(
+  kind: EntryKind,
+): "deps.goneHint" | "deps.goneHintScene" | "deps.goneHintGroup" {
+  if (kind === "scene") return "deps.goneHintScene";
+
+  return kind === "helper" ? "deps.goneHintGroup" : "deps.goneHint";
 }

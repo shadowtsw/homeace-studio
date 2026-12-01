@@ -77,6 +77,7 @@ describe("check-up", () => {
       ],
       registryIds: new Set(["light.disabled"]),
       scriptKeys: new Set(["alter_name"]),
+      groupMembers: new Set<string>(),
       configs: new Map([
         [
           "automation.flur",
@@ -114,7 +115,12 @@ describe("check-up", () => {
 
   it("counts helpers used in scenes or groups as used", () => {
     const findings = analyzeCheckup({
-      entries: [entry("input_boolean.in_scene"), entry("input_boolean.in_group")],
+      entries: [
+        entry("input_boolean.in_scene"),
+        entry("input_boolean.in_group"),
+        entry("input_number.in_group_helper"),
+      ],
+      groupMembers: new Set(["input_number.in_group_helper"]),
       states: [
         state("scene.abend", "2026-11-20T10:00:00Z", {
           attributes: { entity_id: ["input_boolean.in_scene"] },
@@ -139,6 +145,7 @@ describe("check-up", () => {
       states: [state("input_boolean.a"), state("input_boolean.b")],
       registryIds: new Set(),
       scriptKeys: new Set(),
+      groupMembers: new Set<string>(),
       configs: new Map(),
       lastRuns: new Map(),
       createdAt: new Map(),
@@ -160,6 +167,7 @@ describe("check-up", () => {
       states: [state("automation.pv", "2026-11-20T11:20:00Z"), state("script.ok")],
       registryIds: new Set<string>(),
       scriptKeys: new Set<string>(),
+      groupMembers: new Set<string>(),
       configs: new Map(),
       lastRuns: new Map<string, { startedAt: string; result: string; error: string | null }>([
         ["automation.pv", failedRun],
@@ -200,6 +208,7 @@ describe("check-up", () => {
       ],
       registryIds: new Set(),
       scriptKeys: new Set(),
+      groupMembers: new Set<string>(),
       configs: new Map(),
       lastRuns: new Map(),
       createdAt: new Map([

@@ -1730,7 +1730,7 @@ const en: MessageSchema = {
       "The ID is the technical name of “{name}”. HomeAce Studio rewrites the automations and scripts that use it right away.",
     references: "References",
     loading: "Searching …",
-    none: "No automation, script or scene uses this ID.",
+    none: "No automation, script, scene or group uses this ID.",
     withReferences:
       "Rename one place in {flows} flow too | Rename {count} places in {flows} flows too",
     places: "one place | {count} places",
@@ -1749,7 +1749,7 @@ const en: MessageSchema = {
     doneWith:
       "The entity ID is now {id}, one reference updated | The entity ID is now {id}, {count} references updated",
     skipped:
-      "One flow still names the old ID; please change it yourself | {count} flows still name the old ID; please change them yourself",
+      "One entry still names the old ID; please change it yourself | {count} entries still name the old ID; please change them yourself",
   },
   visibility: {
     title: "Visibility & voice",
@@ -1898,6 +1898,7 @@ const en: MessageSchema = {
     gone: "no longer exists",
     goneHint: "Replace or remove it in the flow",
     goneHintScene: "Remove it in the scene under “States”",
+    goneHintGroup: "Remove it from the group in Home Assistant",
     emptyUses: {
       helper: "Helpers do not use anything themselves.",
       other: "Uses nothing.",
@@ -1907,11 +1908,11 @@ const en: MessageSchema = {
         "No script and no other automation starts it. That is normal: automations usually start on their own.",
       script: "No automation starts this script. It only runs when you start it yourself.",
       scene: "No automation and no script activates this scene.",
-      helper: "No flow uses this helper.",
+      helper: "No flow and no group uses this helper.",
     },
     dashboards: "HomeAce Studio does not check dashboards.",
     deleteWarning:
-      "Still in use. These entries will then point into the void and show up in the check-up:",
+      "Still in use. These entries will then point into the void; flows show up in the check-up:",
     deleteAnyway: "Delete anyway",
   },
   toast: {

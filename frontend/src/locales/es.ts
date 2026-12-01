@@ -1760,7 +1760,7 @@ const es: MessageSchema = {
       "El ID es el nombre técnico de “{name}”. HomeAce Studio reescribe enseguida las automatizaciones y scripts que lo usan.",
     references: "Referencias",
     loading: "Buscando …",
-    none: "Ninguna automatización, script ni escena usa este ID.",
+    none: "Ninguna automatización, script, escena ni grupo usa este ID.",
     withReferences:
       "Renombrar también un sitio en {flows} flujo | Renombrar también {count} sitios en {flows} flujos",
     places: "un sitio | {count} sitios",
@@ -1779,7 +1779,7 @@ const es: MessageSchema = {
     doneWith:
       "El ID de entidad es ahora {id}, una referencia actualizada | El ID de entidad es ahora {id}, {count} referencias actualizadas",
     skipped:
-      "Un flujo todavía nombra el ID antiguo; cámbialo tú mismo | {count} flujos todavía nombran el ID antiguo; cámbialos tú mismo",
+      "Una entrada todavía nombra el ID antiguo; cámbiala tú mismo | {count} entradas todavía nombran el ID antiguo; cámbialas tú mismo",
   },
   visibility: {
     title: "Visibilidad y voz",
@@ -1928,6 +1928,7 @@ const es: MessageSchema = {
     gone: "ya no existe",
     goneHint: "Sustitúyelo o quítalo en el flujo",
     goneHintScene: "Quítalo en la escena en “Estados”",
+    goneHintGroup: "Quítalo del grupo en Home Assistant",
     emptyUses: {
       helper: "Los ayudantes no usan nada por sí mismos.",
       other: "No usa nada.",
@@ -1937,11 +1938,11 @@ const es: MessageSchema = {
         "Ningún script ni otra automatización la inicia. Es normal: las automatizaciones suelen iniciarse solas.",
       script: "Ninguna automatización inicia este script. Solo se ejecuta cuando lo inicias tú.",
       scene: "Ninguna automatización ni ningún script activa esta escena.",
-      helper: "Ningún flujo usa este ayudante.",
+      helper: "Ningún flujo ni grupo usa este ayudante.",
     },
     dashboards: "HomeAce Studio no revisa los paneles de control.",
     deleteWarning:
-      "Todavía se usa. Estas entradas apuntarán entonces al vacío y aparecerán en la revisión:",
+      "Todavía se usa. Estas entradas apuntarán entonces al vacío; los flujos aparecerán en la revisión:",
     deleteAnyway: "Eliminar de todos modos",
   },
   toast: {

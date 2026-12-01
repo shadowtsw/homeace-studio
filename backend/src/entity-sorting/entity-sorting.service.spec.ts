@@ -10,6 +10,7 @@ import { DependenciesService } from "../dependencies/dependencies.service";
 import { HaEditorRepository } from "../editor/repositories/ha-editor.repository";
 import { EntriesService } from "../entries/entries.service";
 import { HaEntriesRepository } from "../entries/repositories/ha-entries.repository";
+import { GroupsService } from "../groups/groups.service";
 import { LiveService } from "../live/live.service";
 import { HomeSnapshotService } from "../snapshot/home-snapshot.service";
 import { ENTITY_MOVE_STATUS } from "./entity-sorting.model";
@@ -35,7 +36,7 @@ function setup() {
   );
   const service = new EntitySortingService(
     snapshots,
-    new DependenciesService(snapshots),
+    new DependenciesService(snapshots, new GroupsService(ha)),
     categories,
     new HaSortingSourcesRepository(ha),
     overlay,

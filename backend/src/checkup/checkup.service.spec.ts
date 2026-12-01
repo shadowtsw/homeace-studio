@@ -1,19 +1,22 @@
 import { CategoriesService } from "../categories/categories.service";
 import { HaCategoriesRepository } from "../categories/repositories/ha-categories.repository";
-import { createDemoHome } from "../demo/demo-home";
+import { createDemoHome, type DemoEntity } from "../demo/demo-home";
 import { DemoHaConnectionService, DemoHaRestService } from "../demo/demo-ha.services";
 import { FakeHa } from "../demo/fake-ha";
 import { MemoryOverlayRepository } from "../demo/memory-overlay.repository";
 import { HaEditorRepository } from "../editor/repositories/ha-editor.repository";
 import { EntriesService } from "../entries/entries.service";
 import { HaEntriesRepository } from "../entries/repositories/ha-entries.repository";
+import { GroupsService } from "../groups/groups.service";
+import { HA_COMMAND } from "../ha/ha.constants";
 import { LiveService } from "../live/live.service";
 import { HomeSnapshotService } from "../snapshot/home-snapshot.service";
 import { CheckupService } from "./checkup.service";
 
-/** The check-up over the demo home, through the real services. */
-function setup() {
-  const fake = new FakeHa(createDemoHome());
+/** The check-up over the demo home, through the real services; `extra` are entities added to it. */
+function setup(extra: DemoEntity[] = []) {
+  const home = createDemoHome();
+  const fake = new FakeHa({ ...home, entities: [...home.entities, ...extra] });
   const ha = new DemoHaConnectionService(fake);
   const overlay = new MemoryOverlayRepository({});
   const categories = new CategoriesService(new HaCategoriesRepository(ha), overlay);
@@ -21,9 +24,9 @@ function setup() {
   const editor = new HaEditorRepository(ha, new DemoHaRestService(fake));
   let time = Date.parse("2026-11-20T12:00:00Z");
   const snapshots = new HomeSnapshotService(entries, ha, editor, () => time, new LiveService(ha));
-  const service = new CheckupService(snapshots, overlay);
+  const service = new CheckupService(snapshots, overlay, new GroupsService(ha));
 
-  return { service, advance: (ms: number) => (time += ms) };
+  return { service, ha, advance: (ms: number) => (time += ms) };
 }
 
 describe("CheckupService", () => {
@@ -50,6 +53,50 @@ describe("CheckupService", () => {
       "binary_sensor.hallway_motion",
       "light.hallway_ceiling_old",
     ]);
+  });
+
+  describe("a helper that is only in a group helper", () => {
+    const HELPER = "input_number.office_target_temperature";
+    const GROUP: DemoEntity = {
+      entityId: "sensor.sum",
+      name: "Sum",
+      state: "21",
+      platform: "group",
+      configEntryId: "demo_group_sum",
+      attributes: { entity_id: [HELPER] },
+    };
+    const unusedIn = async (service: CheckupService) =>
+      (await service.overview()).findings
+        .map((finding) => finding.key)
+        .includes(`unused:${HELPER}`);
+
+    it("is not called unused", async () => {
+      const { service } = setup([GROUP]);
+
+      expect(await unusedIn(service)).toBe(false);
+    });
+
+    it("is not called unused either while the group shows no members; HA is asked once", async () => {
+      const { service, ha } = setup([{ ...GROUP, state: "unavailable", attributes: {} }]);
+      const call = ha.call.bind(ha);
+      const asked: (string | undefined)[] = [];
+      jest
+        .spyOn(ha, "call")
+        .mockImplementation((options: { type: string; payload?: { item_id?: string } }) => {
+          if (options.type !== HA_COMMAND.searchRelated) return call(options);
+          asked.push(options.payload?.item_id);
+          return Promise.resolve(
+            options.payload?.item_id === HELPER ? { group: ["sensor.sum"] } : {},
+          );
+        });
+
+      expect(await unusedIn(service)).toBe(false);
+      expect(asked).toContain(HELPER);
+
+      const askedBefore = asked.length;
+      await service.overview();
+      expect(asked).toHaveLength(askedBefore);
+    });
   });
 
   it("hides ignored findings and shows them again on request", async () => {

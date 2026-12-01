@@ -1,8 +1,11 @@
 import { Injectable } from "@nestjs/common";
 
+import { groupHelpersOf } from "../groups/group-members";
+import { GroupsService } from "../groups/groups.service";
 import { HomeSnapshotService, type HomeSnapshot } from "../snapshot/home-snapshot.service";
 import {
   buildDependencyIndex,
+  memberRefs,
   sortedRoles,
   type DependencyIndex,
   type DependencyRole,
@@ -39,11 +42,14 @@ export type Dependencies = {
 export class DependenciesService {
   private indexed: { snapshot: HomeSnapshot; index: DependencyIndex } | null = null;
 
-  constructor(private readonly snapshots: HomeSnapshotService) {}
+  constructor(
+    private readonly snapshots: HomeSnapshotService,
+    private readonly groups: GroupsService,
+  ) {}
 
   async forEntity(entityId: string): Promise<Dependencies> {
     const snapshot = await this.snapshots.get();
-    const index = this.indexOf(snapshot);
+    const index = await this.indexWithGroupHelpers({ snapshot, entityId });
     const names = new Map(
       snapshot.states.map((state) => [state.entity_id, state.attributes.friendly_name ?? null]),
     );
@@ -72,6 +78,31 @@ export class DependenciesService {
     }));
 
     return { entityId, uses, usedBy: usersOf({ id: entityId, except: entityId }) };
+  }
+
+  /**
+   * The index with the group helpers, for what one entity is asked about. The area view and the
+   * sorting tool go without them ({@link indexOf}): a group helper there would sort entries into
+   * folders and areas by its members.
+   */
+  private async indexWithGroupHelpers({
+    snapshot,
+    entityId,
+  }: {
+    snapshot: HomeSnapshot;
+    entityId: string;
+  }): Promise<DependencyIndex> {
+    const index: DependencyIndex = new Map(this.indexOf(snapshot));
+
+    for (const helper of groupHelpersOf(snapshot)) {
+      index.set(helper.entityId, memberRefs(helper.memberIds));
+    }
+
+    for (const groupId of await this.groups.containing({ entityId, sources: snapshot })) {
+      if (!index.has(groupId)) index.set(groupId, memberRefs([entityId]));
+    }
+
+    return index;
   }
 
   /** The same snapshot gives the same index; built once (also used by the area view). */

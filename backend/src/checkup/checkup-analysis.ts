@@ -57,6 +57,8 @@ export type CheckupInput = {
   scriptKeys: ReadonlySet<string>;
   /** Config of every automation and script that could be read, by entity ID. */
   configs: ReadonlyMap<string, unknown>;
+  /** Everything that is in a group helper; those in scenes and `group.…` are found in the states. */
+  groupMembers: ReadonlySet<string>;
   /** Newest kept run per automation or script. */
   lastRuns: ReadonlyMap<string, { startedAt: string; result: string; error: string | null }>;
   /** When each entity was created (ms since 1970), from the registry; new ones get some grace. */
@@ -174,13 +176,14 @@ export function analyzeCheckup(input: CheckupInput): CheckupFinding[] {
     });
   };
   // A helper counts as used when its ID appears anywhere in a flow (templates included), or as a
-  // member of a scene or group (HA lists those in their entity_id attribute).
+  // member of a scene or group (HA lists those in their entity_id attribute; group helpers apart).
   const members = input.states
     .filter((item) => /^(scene|group)\./.test(item.entity_id))
     .map((item) => item.attributes.entity_id ?? []);
   const allConfigText = [...input.configs.values(), ...members]
     .map((config) => JSON.stringify(config))
     .join("\n");
+  const isUsed = (id: string): boolean => allConfigText.includes(id) || input.groupMembers.has(id);
 
   for (const entry of input.entries) {
     if (entry.isDisabled) continue;
@@ -237,8 +240,7 @@ export function analyzeCheckup(input: CheckupInput): CheckupFinding[] {
 
     if (entry.kind === "helper" && CHECKED_HELPER_DOMAINS.has(entry.domain)) {
       const isNew = createdAgo(entry.entityId) < UNUSED_GRACE_DAYS * DAY_MS;
-      if (!isNew && !allConfigText.includes(entry.entityId))
-        add({ entry, kind: CHECKUP_KIND.unused });
+      if (!isNew && !isUsed(entry.entityId)) add({ entry, kind: CHECKUP_KIND.unused });
     }
 
     if (entry.kind === "automation") {

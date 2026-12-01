@@ -8,6 +8,7 @@ import { DependenciesService } from "../dependencies/dependencies.service";
 import { HaEditorRepository } from "../editor/repositories/ha-editor.repository";
 import { EntriesService } from "../entries/entries.service";
 import { HaEntriesRepository } from "../entries/repositories/ha-entries.repository";
+import { GroupsService } from "../groups/groups.service";
 import { LiveService } from "../live/live.service";
 import { HomeSnapshotService } from "../snapshot/home-snapshot.service";
 import { EntryAreasService } from "./entry-areas.service";
@@ -22,7 +23,10 @@ async function areasOf(): Promise<Map<string, string[]>> {
   const editor = new HaEditorRepository(ha, new DemoHaRestService(fake));
   const snapshots = new HomeSnapshotService(entries, ha, editor, () => 0, new LiveService(ha));
 
-  const all = await new EntryAreasService(snapshots, new DependenciesService(snapshots)).findAll();
+  const all = await new EntryAreasService(
+    snapshots,
+    new DependenciesService(snapshots, new GroupsService(ha)),
+  ).findAll();
 
   return new Map(
     all.map((entry) => [

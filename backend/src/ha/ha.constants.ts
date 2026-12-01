@@ -63,6 +63,8 @@ export const HA_COMMAND = {
   configEntriesGet: "config_entries/get",
   /** Every loaded integration with its name ("hue" → "Philips Hue"). */
   manifestList: "manifest/list",
+  /** What an entity belongs to or is used by; only the groups it is in are used here. */
+  searchRelated: "search/related",
   callService: "call_service",
   subscribeEvents: "subscribe_events",
   unsubscribeEvents: "unsubscribe_events",

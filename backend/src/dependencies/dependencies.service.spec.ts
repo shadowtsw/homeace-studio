@@ -1,19 +1,31 @@
 import { CategoriesService } from "../categories/categories.service";
 import { HaCategoriesRepository } from "../categories/repositories/ha-categories.repository";
-import { createDemoHome } from "../demo/demo-home";
+import { createDemoHome, type DemoEntity } from "../demo/demo-home";
 import { DemoHaConnectionService, DemoHaRestService } from "../demo/demo-ha.services";
 import { FakeHa } from "../demo/fake-ha";
 import { MemoryOverlayRepository } from "../demo/memory-overlay.repository";
 import { HaEditorRepository } from "../editor/repositories/ha-editor.repository";
 import { EntriesService } from "../entries/entries.service";
 import { HaEntriesRepository } from "../entries/repositories/ha-entries.repository";
+import { GroupsService } from "../groups/groups.service";
+import { HA_COMMAND } from "../ha/ha.constants";
 import { LiveService } from "../live/live.service";
 import { HomeSnapshotService } from "../snapshot/home-snapshot.service";
 import { DependenciesService } from "./dependencies.service";
 
-/** Dependencies in the demo home, through the real services. */
-function setup() {
-  const fake = new FakeHa(createDemoHome());
+const GROUP: DemoEntity = {
+  entityId: "light.outside",
+  name: "Outside",
+  state: "on",
+  platform: "group",
+  configEntryId: "demo_group_outside",
+  attributes: { entity_id: ["light.terrace", "light.old_lamp"] },
+};
+
+/** Dependencies in the demo home, through the real services; `extra` are entities added to it. */
+function setupWith(extra: DemoEntity[] = []) {
+  const home = createDemoHome();
+  const fake = new FakeHa({ ...home, entities: [...home.entities, ...extra] });
   const ha = new DemoHaConnectionService(fake);
   const overlay = new MemoryOverlayRepository({});
   const categories = new CategoriesService(new HaCategoriesRepository(ha), overlay);
@@ -21,8 +33,10 @@ function setup() {
   const editor = new HaEditorRepository(ha, new DemoHaRestService(fake));
   const snapshots = new HomeSnapshotService(entries, ha, editor, () => 0, new LiveService(ha));
 
-  return new DependenciesService(snapshots);
+  return { service: new DependenciesService(snapshots, new GroupsService(ha)), snapshots, ha };
 }
+
+const setup = () => setupWith().service;
 
 describe("DependenciesService", () => {
   it("lists what an automation uses, with roles and who else uses it", async () => {
@@ -52,6 +66,55 @@ describe("DependenciesService", () => {
     const gone = result.uses.filter((use) => !use.exists).map((use) => use.entityId);
 
     expect(gone.sort()).toEqual(["binary_sensor.hallway_motion", "light.hallway_ceiling_old"]);
+  });
+
+  it("knows the group an entity is in, and what a group holds", async () => {
+    const { service } = setupWith([GROUP]);
+
+    const ofMember = await service.forEntity("light.terrace");
+    const ofGroup = await service.forEntity("light.outside");
+
+    expect(ofMember.usedBy).toContainEqual({
+      entityId: "light.outside",
+      name: "Outside",
+      roles: ["member"],
+    });
+    expect(ofGroup.uses.map(({ entityId, roles, exists }) => [entityId, roles, exists])).toEqual([
+      ["light.terrace", ["member"], true],
+      ["light.old_lamp", ["member"], false],
+    ]);
+    expect(ofGroup.uses[0]?.alsoUsedBy.map((user) => user.entityId)).toContain(
+      "automation.terrace_light_on_motion",
+    );
+  });
+
+  it("asks HA about a group that shows no members right now", async () => {
+    const { service, ha } = setupWith([{ ...GROUP, state: "unavailable", attributes: {} }]);
+    const call = ha.call.bind(ha);
+    jest
+      .spyOn(ha, "call")
+      .mockImplementation((options: { type: string }) =>
+        options.type === HA_COMMAND.searchRelated
+          ? Promise.resolve({ group: ["light.outside"] })
+          : call(options),
+      );
+
+    const { usedBy } = await service.forEntity("light.terrace");
+
+    expect(usedBy.find((user) => user.entityId === "light.outside")).toEqual({
+      entityId: "light.outside",
+      name: "Outside",
+      roles: ["member"],
+    });
+  });
+
+  it("leaves the group helpers out of the index of the area view and the sorting tool", async () => {
+    const { service, snapshots } = setupWith([GROUP]);
+
+    const index = service.indexOf(await snapshots.get());
+
+    expect(index.has("light.outside")).toBe(false);
+    expect(index.has("scene.terrace_barbecue")).toBe(true);
   });
 
   it("knows which scripts call another one", async () => {
