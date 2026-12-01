@@ -10,6 +10,8 @@ const CATALOG_PARTS = ["triggers", "conditions", "actions"];
 /** A name that is the key itself, or a raw translation key, means HA's text was not found. */
 const RAW_NAME = /component\.|\[%key/;
 const FLOW_KIND = { automation: "automation", script: "script" };
+/** What the app offers for HA's selector "automation_behavior" (BEHAVIORS in valueEditors.ts). */
+const BEHAVIORS = { trigger: ["each", "first", "all"], condition: ["any", "all"] };
 
 const automationChecks = Object.values(TEST_DATA.automations).map(({ id, name }) => ({
   area: "Flow format",
@@ -94,8 +96,34 @@ async function checkCatalog(context, language) {
   const scriptName = catalog.actions[`script.${TEST_DATA.script.key}`]?.name;
   assert(scriptName === TEST_DATA.script.name, `the script is called "${scriptName}"`);
 
+  checkOptions(entries);
+
   const turnOn = catalog.actions["light.turn_on"]?.name;
   return `${counts.join(", ")}; light.turn_on "${turnOn}"`;
+}
+
+/** What a field offers to pick from: select fields with HA's words, behaviors the app knows. */
+function checkOptions(entries) {
+  const fields = entries.flatMap(([key, entry]) =>
+    Object.entries(entry.fields).map(([name, field]) => ({ id: `${key}.${name}`, ...field })),
+  );
+
+  const selects = fields.filter(({ selector }) => selector?.select?.translation_key);
+  const hasWords = ({ selector }) => selector.select.options.every((option) => option.label);
+  const wordless = selects.filter((field) => !hasWords(field)).map(({ id }) => id);
+  assert(
+    selects.length > 0 && wordless.length === 0,
+    `options without words: ${wordless.join(", ")}`,
+  );
+
+  const behaviors = fields.filter(({ selector }) => selector?.automation_behavior);
+  const isKnown = (field) =>
+    BEHAVIORS[field.selector.automation_behavior.mode]?.includes(field.default);
+  const unknown = behaviors.filter((field) => !isKnown(field)).map(({ id }) => id);
+  assert(
+    behaviors.length > 0 && unknown.length === 0,
+    `behaviors the app does not know: ${unknown.join(", ")}`,
+  );
 }
 
 async function checkUnchangedSave(context, { kind, key, name }) {

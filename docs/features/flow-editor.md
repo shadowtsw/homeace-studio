@@ -11,16 +11,17 @@ saves the whole config back to HA. No YAML in the UI.
 | What | File |
 | --- | --- |
 | Tab view: mode bar, three sections, the one popover for every editor and menu | `components/flow/FlowView.vue`; the popover and its menus in `composables/flow/useFlowPopover.ts`, the sections with their drop signs in `composables/flow/useFlowSections.ts` |
-| One block (recursive): icon, title, chips, "+ Option", ⋮ menu, branches, run state | `components/flow/FlowBlock.vue`; a chip and "+ Option" in `FlowBlockChip.vue`, the run line in `FlowBlockRunNote.vue` |
-| Popover / bottom sheet (≤ 560 px) for a value or a menu | `components/flow/ChipEditorPopover.vue` (+ `ChoiceList.vue`); the value and what "Übernehmen" sends in `composables/flow/useChipEditorValue.ts`, the placement next to the chip in `composables/panels/useAnchoredPlacement.ts` |
+| One block (recursive): icon, title, chips, the quiet line of fields at HA's default, "+ Option", ⋮ menu, branches, run state | `components/flow/FlowBlock.vue`; a chip and "+ Option" in `FlowBlockChip.vue`, the run line in `FlowBlockRunNote.vue` |
+| Popover / bottom sheet (≤ 560 px) for a value or a menu | `components/flow/ChipEditorPopover.vue` (+ `ChoiceList.vue`); the value and what "Übernehmen" sends in `composables/flow/useChipEditorValue.ts`, its duration part (fields, before / after) in `useDurationInput.ts`, the placement next to the chip in `composables/panels/useAnchoredPlacement.ts` |
 | Entity editor | `components/flow/EntityPicker.vue`, `EntityPickerRow.vue`, `EntityPickerCriteria.vue` (area, label, kind chips); its state in `composables/flow/useEntityPicker.ts`, pure parts in `utils/entities/entityPicker.ts` |
 | Add button of a list | `components/flow/AddBlockButton.vue` |
 | New automation / script (name + folder) | `components/flow/NewFlowDialog.vue` |
 | What FlowView provides to nested blocks | `components/flow/flowEditing.ts` (`FLOW_EDITING`, `FLOW_RUN_STATES`) |
-| Config → display blocks | `utils/flow/toDisplayFlow/`: `index.ts` (entry), `triggers.ts` (triggers, conditions), `actions.ts` (actions, loops, waits), `blocks.ts` (generic, classic, unknown), `targetChips.ts`, `fieldChips.ts`, `context.ts` |
+| Config → display blocks | `utils/flow/toDisplayFlow/`: `index.ts` (entry), `triggers.ts` (triggers, conditions), `actions.ts` (actions, loops, waits), `blocks.ts` (generic, classic, unknown), `mqtt.ts`, `targetChips.ts`, `fieldChips.ts`, `context.ts` |
 | Which editor a value gets | `utils/flow/valueEditors.ts` (`editorForSelector`, `classicFieldEditor`) |
 | Typed input → HA value | `utils/flow/editValue.ts` |
 | Chip texts (durations, entity names, values) | `utils/flow/formatValue.ts` |
+| Durations: read as HA does, split for the editor, written back | `utils/flow/duration.ts` |
 | Block types to add and their new config | `utils/flow/blockTypes.ts` (`CLASSIC_KINDS`, `blockTypes`, `newBlock`) |
 | Icons | `utils/flow/blockIcons.ts` |
 | Changing the config | `utils/flow/configPath.ts` (`parsePath`, `setAtPath`, `getAtPath`), `utils/flow/flowChanges.ts` (`applyFlowChange`) |
@@ -67,10 +68,20 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   triggers/conditions (state, numeric_state, time, sun, template, …) are hand-made. Everything HA
   describes (new-style triggers like `zone.entered`, every service action) is a **generic block** from the
   catalog: title from HA, target chips, set fields, missing required fields, addable optional fields.
+- **Fields at HA's default** (`DisplayBlock.defaults`, `defaultChips`): set to the default, or required and
+  not set, because HA takes the default then. They are no part of the sentence (`chips`), so the compare
+  view, the runs and read-only flows stay short. While the flow can be edited, `FlowBlock` shows them in a
+  quiet line of their own, each to be clicked; a value that differs moves up into the sentence, and back.
+  Durations compare by length (`isSameDuration`), since the editor may write another form than HA's
+  default has. The behavior ("Auslösen, sobald: Jedes") is left out with a single target
+  (`canHaveSeveralTargets`), as in HA's editor. While a field is not set, the editor starts with the
+  default (`ChipEdit.fallback`), and "Übernehmen" without a change sets nothing. "+ Option" has the
+  optional fields that are not set; required ones are never there.
 - **Names in the catalog** (`buildCatalog`): HA's translation in the UI language first, then the
   `name` / `description` that `get_services` sends (English, or a script's own alias and field names:
   each script is its own action `script.<key>` without a translation), then the key. Without that
-  middle step, "Aktion hinzufügen" listed scripts as `script.<key>`.
+  middle step, "Aktion hinzufügen" listed scripts as `script.<key>`. The options of a select field get
+  HA's words as well (`withOptionTexts`, category "selector"): `{ value, label }` instead of the bare value.
 - **Targets:** entities and areas are editable chips, devices, floors (`floor_id`) and labels
   (`label_id`) show by name only, and `target.exclude` (what HA leaves out, same keys as the target)
   is one read-only chip "ohne …". Floor and label names come from `lookupsStore` as `TargetNames`
@@ -114,7 +125,8 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
 ## Editors
 
 `editorForSelector` maps HA selectors: entity, area, number (also `color_temp`), boolean, select →
-choice, duration, time, date, text, template, icon → text, state → text with state suggestions. A value
+choice, automation_behavior → choice (`BEHAVIORS`, HA's words from `flow.behavior`), duration, time, date,
+text, template, icon → text, state → text with state suggestions. A value
 that is a template (`{{ … }}`) always gets the template editor. Classic fields have their own mapping
 (`classicFieldEditor`). Values that cannot be a chip (objects, lists of objects) get no editor and stay
 read-only. So does a list where the editor is one text field (`canShow`): it would look empty, and
@@ -133,13 +145,20 @@ typing would replace the whole list.
 hands out Vue proxies, which it refuses (`DataCloneError`). Plain objects in a unit test do not show
 that; use `reactive()` there.
 
-**Durations** (`formatValue.ts`) are read as HA reads them: "HH:MM" is hours and minutes, a sign and
-fractions of a second count, objects may have days and milliseconds. The duration editor (h / min / s) only
-gets a value it can hold exactly (`splitDuration`). A text duration it cannot hold ("-00:30:00",
-"00:00:01.5") is edited as text, an object stays read-only.
+**Durations** (`duration.ts`) are read as HA reads them: "HH:MM" is hours and minutes, a sign and
+fractions of a second count, objects may have days and milliseconds. The duration editor (h / min / s, days
+where HA's editor has them) only gets a value it can hold exactly (`splitDuration`). A text duration it
+cannot hold ("00:00:01.5") is edited as text, an object stays read-only. How a value may be negative
+depends on the field (`durationKind`): an offset (`mode: "offset"`, also of the classic sun trigger) has
+"Kein Versatz | Vorher | Nachher" and reads "30 min vorher", one with `allow_negative` has "+ | −", all
+others have neither. Without an offset the fields are locked, not gone: the window keeps its size.
 
-**`mqtt`** is in HA's trigger catalog, but HA stores its fields beside `trigger`, not under `options`. It is
-shown as a classic block with read-only chips and not offered when adding (`NOT_ADDABLE`).
+**`mqtt`** is a described block like any other, with two particularities (`mqtt.ts`). HA takes its fields
+beside `trigger` and under `options`, but not mixed (checked with 2026.11.2 and 2026.12.0b3): they are read
+and written where they are (`placeOfValues`), a new one gets `options`, as from HA's own editor. And HA
+describes only topic and payload, only once the trigger was used or its integration runs, and has words for
+it only with the integration: `mqttEntry` adds `value_template`, `qos` and `encoding`, and stands in for
+the description and the words when there are none.
 
 The entity picker supports free word order and folded umlauts, criteria area / label / kind, an area view
 with device cards, and "Alle Lichter · Wohnzimmer". The last writes `target.area_id` and removes the entity
