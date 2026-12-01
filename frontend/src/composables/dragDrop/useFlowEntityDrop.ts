@@ -224,10 +224,12 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
       return;
     }
 
+    const firstCommon = fit.choices.findIndex((choice) => choice.isCommon);
     const choiceOptions = fit.choices.map((choice, index) => ({
       value: String(index),
       label: labelText(choice.label),
       ...(choice.sub ? { sub: labelText(choice.sub), isSubPlain: true } : {}),
+      ...(index === firstCommon ? { heading: t("flow.drop.common") } : {}),
     }));
     const title = target.branch ? `${entity.shortName} · ${target.branch.label}` : entity.shortName;
 

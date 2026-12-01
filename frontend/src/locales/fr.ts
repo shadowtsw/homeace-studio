@@ -468,6 +468,7 @@ const fr: MessageSchema = {
       hint: "Exécute le script sans attendre sa fin : l'action suivante démarre aussitôt. Pour attendre, ajoutez le script avec « Exécuter ».",
     },
     drop: {
+      common: "Souvent utilisé aussi",
       choice: {
         runScript: "Exécuter",
         runScriptSub: "Attend la fin du script, puis continue",
@@ -497,6 +498,14 @@ const fr: MessageSchema = {
         isState: "Est « {state} » en ce moment",
         isAbove: "Est au-dessus de …",
         isBelow: "Est en dessous de …",
+        stateChanges: "L'état change",
+        stateChangesSub: "À chaque changement, mais pas quand l'appareil disparaît ou revient",
+        motionOffFor: "Aucun mouvement depuis {minutes} minutes",
+        openFor: "Ouvert depuis {minutes} minutes",
+        onFor: "Allumé depuis {minutes} minutes",
+        awayFor: "Absent depuis {minutes} minutes",
+        aboveFor: "Au-dessus de … depuis {minutes} minutes",
+        unavailableFor: "Injoignable depuis {minutes} minutes",
       },
       why: {
         self: "Une entrée ne peut pas aller en elle-même, cela se répéterait sans fin.",

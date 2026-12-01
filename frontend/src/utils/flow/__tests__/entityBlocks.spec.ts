@@ -39,8 +39,19 @@ const catalog: EditorCatalog = {
   },
 } as unknown as EditorCatalog;
 
+/** The obvious choices; what is "also often used" comes below them. */
 const labels = (fit: ReturnType<typeof entityFit>) =>
-  "choices" in fit ? fit.choices.map((choice) => choice.label) : fit;
+  "choices" in fit
+    ? fit.choices.filter((choice) => !choice.isCommon).map((choice) => choice.label)
+    : fit;
+const common = (
+  entityId: string,
+  overrides: Partial<EntityOption> = {},
+  section: "trigger" | "condition" | "action" = "trigger",
+) => {
+  const fit = entityFit({ entity: entity(entityId, overrides), section, catalog });
+  return "choices" in fit ? fit.choices.filter((choice) => choice.isCommon) : [];
+};
 
 describe("entity blocks", () => {
   it("offers a motion sensor on 'Wenn' as detected / no motion, with HA's states", () => {
@@ -73,10 +84,74 @@ describe("entity blocks", () => {
     const wind = entity("sensor.wind", { state: "12", unit: "km/h" });
     const fit = entityFit({ entity: wind, section: "trigger", catalog });
 
-    expect("choices" in fit && fit.choices.map((choice) => choice.item)).toEqual([
+    expect("choices" in fit && fit.choices.slice(0, 2).map((choice) => choice.item)).toEqual([
       { trigger: "numeric_state", entity_id: "sensor.wind", above: 12 },
       { trigger: "numeric_state", entity_id: "sensor.wind", below: 12 },
     ]);
+  });
+
+  it("offers below them what is also often used: changes, for a while, unreachable (F22)", () => {
+    const real = ["unavailable", "unknown"];
+    const ids = { entity_id: "binary_sensor.flur" };
+    const motion = { deviceClass: "motion", deviceId: "abc" };
+
+    expect(common("binary_sensor.flur", motion)).toEqual([
+      {
+        isCommon: true,
+        label: { key: "stateChanges" },
+        sub: { key: "stateChangesSub" },
+        item: { trigger: "state", ...ids, not_from: real, not_to: real },
+      },
+      {
+        isCommon: true,
+        label: { key: "motionOffFor", params: { minutes: "5" } },
+        item: { trigger: "state", ...ids, to: "off", for: { hours: 0, minutes: 5, seconds: 0 } },
+      },
+      {
+        isCommon: true,
+        label: { key: "unavailableFor", params: { minutes: "5" } },
+        item: {
+          trigger: "state",
+          ...ids,
+          to: "unavailable",
+          for: { hours: 0, minutes: 5, seconds: 0 },
+        },
+      },
+    ]);
+  });
+
+  it.each([
+    ["binary_sensor.tuer", { deviceClass: "door" }, "openFor", { to: "on" }],
+    ["cover.markise", {}, "openFor", { to: "open" }],
+    ["light.flur", {}, "onFor", { to: "on" }],
+    ["script.abend", {}, "onFor", { to: "on" }],
+    ["person.x", { state: "home" }, "awayFor", { to: "not_home" }],
+    ["sensor.wind", { state: "12" }, "aboveFor", { trigger: "numeric_state", above: 12 }],
+  ])("knows the 'for a while' of %s", (entityId, overrides, key, item) => {
+    expect(common(entityId, overrides)[1]).toMatchObject({ label: { key }, item });
+  });
+
+  it("offers 'unreachable' only for something that has a device", () => {
+    const keys = (entityId: string, overrides: Partial<EntityOption> = {}) =>
+      common(entityId, overrides).map(({ label }) => ("key" in label ? label.key : ""));
+
+    expect(keys("input_boolean.gaeste")).toEqual(["stateChanges", "onFor"]);
+    expect(keys("light.flur", { deviceId: "abc" })).toEqual([
+      "stateChanges",
+      "onFor",
+      "unavailableFor",
+    ]);
+    // An automation is switched on all the time, and a select has no state to wait in
+    expect(keys("automation.x")).toEqual(["stateChanges"]);
+    expect(keys("input_select.modus", { options: ["Tag", "Nacht"] })).toEqual(["stateChanges"]);
+  });
+
+  it("adds nothing where one choice goes in at once, and nothing to conditions and actions", () => {
+    expect(common("scene.abend")).toEqual([]);
+    expect(common("button.klingel")).toEqual([]);
+    expect(common("weather.home", { state: "sunny" })).toEqual([]);
+    expect(common("binary_sensor.flur", { deviceClass: "motion" }, "condition")).toEqual([]);
+    expect(common("light.flur", {}, "action")).toEqual([]);
   });
 
   it("names unknown states as they are", () => {

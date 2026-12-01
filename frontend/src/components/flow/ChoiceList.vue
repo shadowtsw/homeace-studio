@@ -10,25 +10,32 @@
       :placeholder="t('flow.edit.search')"
     />
     <div class="choice-list__items" role="listbox" :aria-multiselectable="isMultiple">
-      <button
-        v-for="option in visibleOptions"
-        :key="option.value"
-        type="button"
-        role="option"
-        class="choice-list__item"
-        :class="{ 'choice-list__item--danger': option.isDanger }"
-        :aria-selected="selected.includes(option.value)"
-        @click="emit('pick', option.value)"
-      >
-        <span v-if="option.icon" class="mdi choice-list__icon" :class="option.icon" />
-        <span class="choice-list__main">
-          <span>{{ option.label }}</span>
-          <small v-if="option.sub" :class="{ 'choice-list__sub--plain': option.isSubPlain }">{{
-            option.sub
-          }}</small>
-        </span>
-        <span v-if="selected.includes(option.value)" class="mdi mdi-check choice-list__check" />
-      </button>
+      <template v-for="option in visibleOptions" :key="option.value">
+        <div
+          v-if="option.heading && !query.trim()"
+          class="choice-list__heading"
+          role="presentation"
+        >
+          {{ option.heading }}
+        </div>
+        <button
+          type="button"
+          role="option"
+          class="choice-list__item"
+          :class="{ 'choice-list__item--danger': option.isDanger }"
+          :aria-selected="selected.includes(option.value)"
+          @click="emit('pick', option.value)"
+        >
+          <span v-if="option.icon" class="mdi choice-list__icon" :class="option.icon" />
+          <span class="choice-list__main">
+            <span>{{ option.label }}</span>
+            <small v-if="option.sub" :class="{ 'choice-list__sub--plain': option.isSubPlain }">{{
+              option.sub
+            }}</small>
+          </span>
+          <span v-if="selected.includes(option.value)" class="mdi mdi-check choice-list__check" />
+        </button>
+      </template>
       <p v-if="visibleOptions.length === 0" class="choice-list__empty">
         {{ t("flow.edit.nothingFound") }}
       </p>
@@ -107,6 +114,21 @@ onMounted(() => searchInput.value?.focus({ preventScroll: true }));
 .choice-list__item:hover,
 .choice-list__item:focus-visible {
   background: var(--sunken);
+}
+
+/* A new group; in the wide two-column form it takes the whole line. */
+.choice-list__heading {
+  grid-column: 1 / -1;
+  padding: 9px 9px 3px;
+  border-top: 1px solid var(--line);
+  color: var(--faint);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.choice-list__heading:not(:first-child) {
+  margin-top: 5px;
 }
 
 .choice-list__check {

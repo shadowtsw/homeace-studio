@@ -219,6 +219,25 @@ describe("dropping an entity into a list of another kind (F20)", () => {
     ]);
   });
 
+  it("shows what is also often used below the obvious triggers, with a heading (F22)", async () => {
+    const { wrapper, drop, pick, changes } = setup([]);
+    drag.start(motion);
+    await wrapper.vm.$nextTick();
+    await drop(wrapper.find(".flow-view__section--when > .flow-view__blocks"));
+
+    const list = wrapper.find(".choice-list__items");
+    expect([...list.element.children].map((child) => child.textContent?.trim())).toEqual([
+      de.flow.drop.choice.motionOn,
+      de.flow.drop.choice.motionOff,
+      de.flow.drop.common,
+      `${de.flow.drop.choice.stateChanges}${de.flow.drop.choice.stateChangesSub}`,
+      "Keine Bewegung seit 5 Minuten",
+    ]);
+
+    await pick("Keine Bewegung seit 5 Minuten");
+    expect(changes()).toMatchObject([{ item: { to: "off", for: { minutes: 5 } } }]);
+  });
+
   it("asks 'Wohin genau?' only about lists of the section's own kind", async () => {
     const { wrapper, drop } = setup([IF]);
     drag.start(light);

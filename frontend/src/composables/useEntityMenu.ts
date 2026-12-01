@@ -177,12 +177,15 @@ export function useEntityMenu(options: EntityMenuOptions) {
       return;
     }
 
+    const firstCommon = fit.choices.findIndex((choice) => choice.isCommon);
     menu.value = {
       anchor,
       title: target.branch ? `${entity.shortName} · ${target.branch.label}` : entity.shortName,
       items: fit.choices.map((choice, index) => ({
         id: String(index),
         label: choiceText({ t, label: choice.label }),
+        sub: choice.sub ? choiceText({ t, label: choice.sub }) : undefined,
+        heading: index === firstCommon ? t("flow.drop.common") : undefined,
       })),
       onPick: (id) => {
         const choice = fit.choices[Number(id)];

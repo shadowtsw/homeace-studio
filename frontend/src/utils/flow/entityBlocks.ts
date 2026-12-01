@@ -9,7 +9,13 @@ type Raw = Record<string, unknown>;
 export type ChoiceLabel = { key: string; params?: Record<string, string> } | { text: string };
 
 /** One thing a dropped entity can become in a section, with the new block's config. */
-export type EntityChoice = { label: ChoiceLabel; item: Raw; sub?: ChoiceLabel };
+export type EntityChoice = {
+  label: ChoiceLabel;
+  item: Raw;
+  sub?: ChoiceLabel;
+  /** Not one of the obvious ones, but also often used; listed below them under a heading. */
+  isCommon?: boolean;
+};
 
 /** What an entity can become in a section, or why it does not fit (key below `flow.drop.why`). */
 export type EntityFit = { choices: EntityChoice[] } | { reason: string };
@@ -143,7 +149,85 @@ function stateLabel({
   return key ? { key } : { key: fallback, params: { state } };
 }
 
+/** Long enough to mean "still", short enough to be useful; one click on the chip changes it. */
+const WHILE_MINUTES = 5;
+const A_WHILE = { hours: 0, minutes: WHILE_MINUTES, seconds: 0 };
+
+/** The state worth waiting in, per kind and domain: no motion, open, on, away. */
+function whileState(entity: EntityOption): { key: string; state: string } | null {
+  // "On" for an automation only means it is not switched off
+  if (entity.domain === "automation") return null;
+
+  switch (stateKindOf(entity)) {
+    case "motion":
+      return { key: "motionOffFor", state: "off" };
+    case "opening":
+      return { key: "openFor", state: entity.domain === "binary_sensor" ? "on" : "open" };
+    case "onOff":
+      return { key: "onFor", state: "on" };
+    case "presence":
+      return { key: "awayFor", state: "not_home" };
+    case "other":
+      return null;
+  }
+}
+
+/**
+ * Triggers that are no state of their own, but used all the time: any change, a state that lasts a
+ * while, and a device that cannot be reached any more (owner, F22).
+ */
+function commonTriggers(entity: EntityOption): EntityChoice[] {
+  const entityId = entity.entityId;
+  const params = { minutes: String(WHILE_MINUTES) };
+  const common: EntityChoice[] = [
+    {
+      isCommon: true,
+      label: { key: "stateChanges" },
+      sub: { key: "stateChangesSub" },
+      item: anyRealChange(entityId),
+    },
+  ];
+
+  const lasting = whileState(entity);
+  if (isNumeric(entity)) {
+    common.push({
+      isCommon: true,
+      label: { key: "aboveFor", params },
+      item: {
+        trigger: "numeric_state",
+        entity_id: entityId,
+        above: Number(entity.state),
+        for: { ...A_WHILE },
+      },
+    });
+  } else if (lasting) {
+    common.push({
+      isCommon: true,
+      label: { key: lasting.key, params },
+      item: { trigger: "state", entity_id: entityId, to: lasting.state, for: { ...A_WHILE } },
+    });
+  }
+
+  // A helper cannot drop out, a device can
+  if (entity.deviceId !== null) {
+    common.push({
+      isCommon: true,
+      label: { key: "unavailableFor", params },
+      item: { trigger: "state", entity_id: entityId, to: "unavailable", for: { ...A_WHILE } },
+    });
+  }
+
+  return common;
+}
+
+/** One obvious trigger goes in at once; where there is a menu anyway, the common ones join it. */
 function triggerChoices(entity: EntityOption): EntityChoice[] {
+  const obvious = obviousTriggers(entity);
+
+  return obvious.length > 1 ? [...obvious, ...commonTriggers(entity)] : obvious;
+}
+
+function obviousTriggers(entity: EntityOption): EntityChoice[] {
   const entityId = entity.entityId;
   const value = Number(entity.state);
 

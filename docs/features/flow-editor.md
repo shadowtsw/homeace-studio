@@ -196,6 +196,10 @@ have nothing to check (`noCondition`).
   "Ausführen" (a direct call `action: script.<scriptKey>`, which waits, as HA's own editor adds a
   script; needs no catalog entry, so a script created a moment ago works too) and "Starten, ohne zu
   warten" (`script.turn_on`). Choices may carry an explanation (`sub`), shown wrapped in the menu.
+- **Also often used** (`isCommon`, triggers only): where a menu opens anyway, up to three more come below
+  the obvious ones under a heading: "Zustand ändert sich" (any real change), a state that lasts five
+  minutes (no motion, open, on, away, above), and "nicht erreichbar" for five minutes, only for something
+  that has a device. One obvious trigger still goes in at once.
 - **`script.turn_on` in the flow:** HA calls it "Einschalten", which reads like "activate". `FlowBlock`
   shows it as "Skript starten, ohne zu warten" with an ⓘ that explains it does run the script, only
   without waiting (`isScriptStartBlock` in `utils/flow/scriptStart.ts`, also for the old `service:`).

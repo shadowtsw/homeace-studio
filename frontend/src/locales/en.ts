@@ -455,6 +455,7 @@ const en: MessageSchema = {
       hint: "Runs the script but does not wait for it to finish: the next action starts at once. To wait, add the script with “Run”.",
     },
     drop: {
+      common: "Also often used",
       choice: {
         runScript: "Run",
         runScriptSub: "Waits until the script is done, then goes on",
@@ -484,6 +485,14 @@ const en: MessageSchema = {
         isState: "Is “{state}” right now",
         isAbove: "Is above …",
         isBelow: "Is below …",
+        stateChanges: "State changes",
+        stateChangesSub: "On every change, but not when the device drops out or comes back",
+        motionOffFor: "No motion for {minutes} minutes",
+        openFor: "Open for {minutes} minutes",
+        onFor: "On for {minutes} minutes",
+        awayFor: "Away for {minutes} minutes",
+        aboveFor: "Above … for {minutes} minutes",
+        unavailableFor: "Unavailable for {minutes} minutes",
       },
       why: {
         self: "An entry cannot go into itself; it would repeat endlessly.",

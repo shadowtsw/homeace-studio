@@ -9,8 +9,11 @@
         <span v-if="item.icon" class="mdi" :class="item.icon" />
         <span>{{ item.label }}</span>
       </div>
+      <div v-if="item.heading" class="quick-menu__heading" role="presentation">
+        {{ item.heading }}
+      </div>
       <button
-        v-else
+        v-if="!item.isNote"
         type="button"
         role="menuitem"
         class="quick-menu__item"
@@ -43,6 +46,8 @@ export type QuickMenuItem = {
   /** Indentation for nested targets (a branch inside "Dann"). */
   depth?: number;
   isNote?: boolean;
+  /** A heading above this line: a new group starts here. */
+  heading?: string;
 };
 
 const props = defineProps<{
@@ -151,6 +156,16 @@ useEventListener(
   display: block;
   color: var(--muted);
   font-size: 12px;
+}
+
+.quick-menu__heading {
+  margin-top: 5px;
+  padding: 9px 9px 3px;
+  border-top: 1px solid var(--line);
+  color: var(--faint);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
 }
 
 .quick-menu__note {

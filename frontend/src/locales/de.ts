@@ -461,6 +461,7 @@ export default {
       hint: "Führt das Skript aus, wartet aber nicht auf sein Ende: Die nächste Aktion startet sofort. Zum Warten das Skript als „Ausführen“ einfügen.",
     },
     drop: {
+      common: "Auch oft gebraucht",
       choice: {
         runScript: "Ausführen",
         runScriptSub: "Wartet, bis das Skript fertig ist, dann geht es weiter",
@@ -490,6 +491,14 @@ export default {
         isState: "Ist gerade „{state}“",
         isAbove: "Liegt über …",
         isBelow: "Liegt unter …",
+        stateChanges: "Zustand ändert sich",
+        stateChangesSub: "Bei jeder Änderung, aber nicht, wenn das Gerät ausfällt oder wiederkommt",
+        motionOffFor: "Keine Bewegung seit {minutes} Minuten",
+        openFor: "Steht seit {minutes} Minuten offen",
+        onFor: "Ist seit {minutes} Minuten an",
+        awayFor: "Ist seit {minutes} Minuten weg",
+        aboveFor: "Liegt seit {minutes} Minuten über …",
+        unavailableFor: "Seit {minutes} Minuten nicht erreichbar",
       },
       why: {
         self: "Ein Eintrag kann nicht in sich selbst, das würde sich endlos wiederholen.",

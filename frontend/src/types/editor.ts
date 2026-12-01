@@ -79,6 +79,8 @@ export type ChoiceOption = {
   icon?: string;
   /** Shown in red, e.g. "Löschen". */
   isDanger?: boolean;
+  /** A heading above this option: a new group starts here. Gone while the user searches. */
+  heading?: string;
 };
 
 /** How a value is edited; derived from HA's selector or, for classic blocks, from the field. */
