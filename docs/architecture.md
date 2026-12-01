@@ -44,6 +44,7 @@ backend/src/
   checkup/          findings                                                         features/checkup.md
   battery/          battery devices, silent ones, rules, battery types               features/battery.md
   dependencies/     who uses what                                                    features/dependencies.md
+  groups/           which groups an entity is in, also helpers and YAML              features/dependencies.md
   traces/           run history                                                      features/run-history.md
   rename/           entity ID rename with references                                 features/entry-actions.md
   duplicate/        copies of flows and helpers                                      features/entry-actions.md
@@ -151,7 +152,7 @@ Risk per area, quick checks and the check per HA release: [ha-compatibility.md](
 | Dry run: HA answers what the engine cannot (read only) | WS `test_condition`, `render_template` |
 | Dry run: trace counter-check (test builds only) | WS `trace/list`, `trace/get`, `history/history_during_period`, `get_config` |
 | Live changes | WS `subscribe_events` (`state_changed`, `*_registry_updated`) |
-| Dependencies | computed from the flow configs and the members of scenes and groups (no extra API; `search/related` would need one call per entry and knows no roles) |
+| Dependencies | computed from the flow configs and the members of scenes and groups (no extra API; `search/related` knows no roles and would need one call per entry, so it is only asked about one entity when a group shows no members right now) |
 | Blueprints (planned) | WS `blueprint/list · import · save · delete · substitute` |
 
 ## Which page to read

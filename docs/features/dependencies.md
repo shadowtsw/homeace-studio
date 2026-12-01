@@ -40,6 +40,26 @@ index feeds the derived [areas](areas.md), the rename references and the disable
 - If the check-up banner already names gone or unavailable entities, the tab leaves out its summary line
   (`hasFindingBanner`).
 - A use that no longer exists says where to fix it, after the kind of the open entry (`goneHintKey`):
-  a scene under "Zustände", automations and scripts in the flow.
+  a scene under "Zustände", a group in Home Assistant, automations and scripts in the flow.
 - Entity-ID matching is on whole IDs (`ENTITY_ID` regex). Keep it in step with
   `checkup-analysis.ts` `collectEntityRefs` and `rename/entity-id.ts`.
+
+## Groups
+
+A group is named like its members (`light.living_room`), so its entity ID does not tell. `backend/src/groups/`
+knows three kinds:
+
+| Kind | Recognized by |
+| --- | --- |
+| old groups | the entity ID `group.…` |
+| group helpers | `platform: group` in the entity registry |
+| groups from YAML without `unique_id` | no registry entry, a kind HA can group, and a list in the attribute `entity_id` |
+
+Other entities list members too and are left out: templates may set any attribute, and an integration's own
+groups (Hue, MQTT …) follow when a member is renamed.
+
+HA shows the members in the state, but not while the group is unavailable or disabled. Only then HA is asked
+about the one entity (WS `search/related`, from HA 2026.11 on it names such groups); before that they are not
+found. Where it counts: renaming (named as a place to adjust by hand), this tab, deleting, and "used nowhere"
+in the check-up. The area view, the battery list and "Entitäten einsortieren" go without group helpers: there a
+group would sort entries into areas and folders by its members, or add devices to the battery notification.

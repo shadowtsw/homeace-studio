@@ -72,7 +72,8 @@ aliases that stands for the entity's own name: it is never shown and is kept whe
 
 `GET …/references` lists where the ID appears: automations and scripts (with how often, and
 `isEditable` when they live in automations.yaml / scripts.yaml), and scenes and groups that have it as a
-member (`isEditable: false`, HomeAce Studio does not write them yet):
+member (`isEditable: false`, HomeAce Studio does not write them yet). Groups are old ones (`group.…`),
+group helpers and groups from YAML ([features/dependencies.md](features/dependencies.md#groups)):
 
 ```json
 [{ "entityId": "script.terrace_evening_mood", "name": "Terrace evening mood", "kind": "script",
@@ -478,8 +479,8 @@ other entity, which then only has users):
   automation, also `action: script.x`).
 - Sources: the configs of all automations and scripts (`entity_id` fields and targets; inside templates
   only IDs of entities that exist, so `states.sensor` is not taken for one) and the `entity_id` attribute
-  of scenes and groups. Scripts called by their key are mapped to their entity ID. Dashboards are not
-  covered; device IDs and areas in targets are not resolved.
+  of scenes and groups, group helpers included. Scripts called by their key are mapped to their entity
+  ID. Dashboards are not covered; device IDs and areas in targets are not resolved.
 - `exists`: false when neither the states nor the entity registry know the entity (the check-up's
   `gone`); `name` is null then.
 - Reads the same shared snapshot as the check-up (20 s, dropped on every live change).

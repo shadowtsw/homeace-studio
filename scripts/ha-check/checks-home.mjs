@@ -54,6 +54,11 @@ export const HOME_CHECKS = [
   },
   { area: "Live updates", name: "rename in HA, event in the app", run: checkLiveUpdate },
   { area: "Dependencies", name: "who uses the first light", run: checkDependencies },
+  {
+    area: "Groups",
+    name: "a helper that is only in a group helper: references and dependencies name the group",
+    run: checkGroups,
+  },
   { area: "Dashboard resources", name: "lovelace/resources without an error", run: checkResources },
   {
     area: "HA's own pages",
@@ -346,6 +351,60 @@ async function checkDependencies(context) {
 
   assert(usedBy.length >= 2, `used by: ${users.join(", ")}`);
   return users.join(", ");
+}
+
+async function checkGroups(context) {
+  // A number helper that nothing but a group helper uses
+  const { id } = await context.socket.call("input_number/create", {
+    name: "Check number",
+    min: 0,
+    max: 10,
+  });
+  const number = `input_number.${id}`;
+  const entryId = await createSumGroup(context, { name: "Check group", entities: [number] });
+  await sleep(TIMING.settleMs);
+  const registry = await context.socket.call("config/entity_registry/list");
+  const group = registry.find((entry) => entry.config_entry_id === entryId)?.entity_id;
+  const whoNamesIt = async () => {
+    const references = await context.app.ok("GET", `/api/entries/${number}/references`);
+    const { usedBy } = await context.app.ok("GET", `/api/dependencies/${number}`);
+    return [references, usedBy].map((list) => list.some((item) => item.entityId === group));
+  };
+
+  const [isReferenced, isUser] = await whoNamesIt();
+  assert(isReferenced && isUser, `${group}: references ${isReferenced}, used by ${isUser}`);
+
+  // Disabled it shows no members; whether HA can tell then depends on its version
+  await context.socket.call("config/entity_registry/update", {
+    entity_id: group,
+    disabled_by: "user",
+  });
+  await sleep(TIMING.settleMs);
+  const related = await context.socket.call("search/related", {
+    item_type: "entity",
+    item_id: number,
+  });
+  const canHaTell = related.group?.includes(group) ?? false;
+  const isNamed = await whoNamesIt();
+  assert(
+    isNamed.every((isThere) => isThere === canHaTell),
+    `disabled: HA says ${canHaTell}, the app ${isNamed.join("/")}`,
+  );
+
+  await context.haRest("DELETE", `/api/config/config_entries/entry/${entryId}`);
+  await context.socket.call("input_number/delete", { input_number_id: id });
+  return `${number} in ${group}; disabled: ${canHaTell ? "named too" : "HA does not tell"}`;
+}
+
+/** Creates a sum group through HA's dialog and answers the ID of its config entry. */
+async function createSumGroup(context, { name, entities }) {
+  const start = "/api/config/config_entries/flow";
+  const { flow_id: flowId } = await context.haRest("POST", start, { handler: "group" });
+  await context.haRest("POST", `${start}/${flowId}`, { next_step_id: "sensor" });
+  const values = { name, entities, type: "sum", hide_members: false };
+  const { result } = await context.haRest("POST", `${start}/${flowId}`, values);
+
+  return result.entry_id;
 }
 
 async function checkHaPages(context) {
