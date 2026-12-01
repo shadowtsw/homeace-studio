@@ -39,6 +39,7 @@ All automations, scripts, scenes and helpers, sorted by name (case-insensitive).
 - `categoryPath` is the category name from the scope that fits the kind (`helpers` for helpers); `null` when not
   categorized. Labels HA no longer knows are left out.
 - `state` is `null` for disabled entities (HA has no state for them).
+- `statePlaces`: where HA's words for its states are, as for `GET /api/entities`.
 - `isInRegistry: false`: the entity exists only as state (YAML without `unique_id`); it cannot have a category,
   labels or an area.
 - `haPage`: HA's own page of the entry, the way HA links to it: `/config/automation/edit/<id>`,
@@ -138,7 +139,11 @@ in the list, sorted by name:
   its parent's), otherwise `null`. `deviceName` of a child device starts with the parent's name.
 - `labels` are label names; `unit` is `unit_of_measurement` or `null`.
 - `options` holds the possible states of select-like entities (input_select, select, enum sensors),
-  otherwise `null`.
+  climate devices and water heaters, otherwise `null`. `attributeValues` has what its attributes can be,
+  where it lists that (`{ "fan_mode": ["auto", "high"] }`); left out otherwise.
+- `statePlaces`: where HA's words for its states are (keys of `states` in the catalog), in the order HA
+  looks: `["hue.binary_sensor.contact", "binary_sensor.door"]`. The words of its domain ("binary_sensor")
+  come last and are not named; left out when there are no others.
 - `categoryPath` is the entity's folder: a category in HomeAce Studio's own scope `homeace_entities`
   (see [features/folders.md](features/folders.md)), else `null`. `isInRegistry` is `false` for entities
   without a registry entry; they cannot be put into a folder.
@@ -316,15 +321,21 @@ automations, scripts, scenes and HA-managed helpers. Sensor and attribute-only c
 
 All trigger, condition and action types HA describes, with translated names and fields:
 `{ triggers: { "zone.entered": { name, description, fields: { for: { name, required, default, selector } },
-target } }, conditions: {…}, actions: { "climate.set_temperature": {…} } }`. Built from
+target } }, conditions: {…}, actions: { "climate.set_temperature": {…} }, states }`. Built from
 `trigger_platforms/subscribe`, `condition_platforms/subscribe`, `get_services` and `frontend/get_translations`;
 cached 10 minutes per language (`de`, `en`, `fr`, `es`, `ru`; others fall back to `de`). Classic triggers like `state` are not
 in it; the UI has its own blocks for them.
 
+`states` has HA's words for states, by the place HA keeps them at: a domain (`"sun"`), a device class
+(`"binary_sensor.door"`) or an entity of an integration (`"sun.binary_sensor.solar_rising"`), each with
+state → word (`{ "below_horizon": "Unter dem Horizont" }`). The values of an attribute have a place of
+their own (`"climate:hvac_action"`).
+
 ## GET /api/editor/flows/:entityId
 
-`{ entityId, kind: "automation" | "script", config, entityNames, isEditable }`: the config as HA keeps it
-(`automation/config`, `script/config`) and the names of all entities it mentions.
+`{ entityId, kind: "automation" | "script", config, entityNames, statePlaces, isEditable }`: the config as HA keeps it
+(`automation/config`, `script/config`), the names of all entities it mentions and where HA's words for
+their states are (as in `GET /api/entities`; only those that have a place of their own).
 `isEditable` is true when the flow lives in automations.yaml / scripts.yaml (REST
 `GET /api/config/<kind>/config/<key>` finds it) and is not built from a blueprint. The key is the
 automation's `id`, or the script's unique ID from the entity registry (it stays the same when the

@@ -133,7 +133,7 @@ Risk per area, quick checks and the check per HA release: [ha-compatibility.md](
 | Purpose | API |
 | --- | --- |
 | Categories (per scope: automation, script, scene, helpers) | WS `config/category_registry/list · create · update · delete` |
-| Entity properties: name, icon, area, labels, category, aliases, hidden, disabled, entity ID | WS `config/entity_registry/list · get · update` |
+| Entity properties: name, icon, area, labels, category, aliases, hidden, disabled, entity ID | WS `config/entity_registry/list · get · get_entries · update` |
 | Labels, areas | WS `config/label_registry/*`, `config/area_registry/*` |
 | Floors (names for flow targets) | WS `config/floor_registry/list` |
 | Devices (name and area, for the entity picker and derived areas; child devices through `parent_device_id`) | WS `config/device_registry/list` |

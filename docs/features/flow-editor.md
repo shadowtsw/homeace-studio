@@ -17,7 +17,7 @@ saves the whole config back to HA. No YAML in the UI.
 | Add button of a list | `components/flow/AddBlockButton.vue` |
 | New automation / script (name + folder) | `components/flow/NewFlowDialog.vue` |
 | What FlowView provides to nested blocks | `components/flow/flowEditing.ts` (`FLOW_EDITING`, `FLOW_RUN_STATES`) |
-| Config → display blocks | `utils/flow/toDisplayFlow/`: `index.ts` (entry), `triggers.ts` (triggers, conditions), `actions.ts` (actions, loops, waits), `blocks.ts` (generic, classic, unknown), `mqtt.ts`, `targetChips.ts`, `fieldChips.ts` (what HA describes), `classicChips.ts` (hand-made blocks), `context.ts` |
+| Config → display blocks | `utils/flow/toDisplayFlow/`: `index.ts` (entry), `triggers.ts` (triggers, conditions), `actions.ts` (actions, loops, waits), `blocks.ts` (generic, classic, unknown), `mqtt.ts`, `targetChips.ts`, `fieldChips.ts` (what HA describes), `classicChips.ts` (hand-made blocks), `stateTexts.ts`, `context.ts` |
 | Which editor a value gets | `utils/flow/valueEditors.ts` (`editorForSelector`, `classicFieldEditor`) |
 | Typed input → HA value | `utils/flow/editValue.ts` |
 | Chip texts (durations, entity names, values) | `utils/flow/formatValue.ts` |
@@ -26,6 +26,7 @@ saves the whole config back to HA. No YAML in the UI.
 | Icons | `utils/flow/blockIcons.ts` |
 | Changing the config | `utils/flow/configPath.ts` (`parsePath`, `setAtPath`, `getAtPath`), `utils/flow/flowChanges.ts` (`applyFlowChange`) |
 | Red chips for entities the check-up found gone | `utils/flow/markGoneChips.ts` |
+| States in HA's words, and the state a typed word stands for | `utils/flow/stateWords.ts`; in components `composables/texts/useStateText.ts`, `useStateWords.ts` |
 | State suggestions for "to" / "state" fields | `utils/flow/stateSuggestions.ts` |
 | Texts the converter needs | `composables/texts/useFlowTexts.ts` (`flow.titles`, `flow.labels`, `flow.choices` in the locales) |
 | Catalog, flow, drafts, save | `stores/editorStore.ts`, `services/editorService.ts`, `services/flowsService.ts` |
@@ -44,6 +45,7 @@ saves the whole config back to HA. No YAML in the UI.
 | HA calls (config, storage key, REST save) | `repositories/ha-editor.repository.ts` |
 | HA descriptions + translations → catalog | `catalog.mapper.ts` (`buildCatalog`) |
 | Names for the entities a config mentions | `flow-entities.ts` (`collectEntityIds`) |
+| HA's words for states, and where those of an entity are | `../ha/state-words.ts` (`toStateWords`, `statePlacesOf`) |
 | Script keys from names (`gute_nacht`, `_2` for duplicates) | `flow-key.ts` |
 | HA's rejection → `FLOW_INVALID` | `flow-errors.ts` |
 
@@ -55,7 +57,7 @@ GET /api/editor/flows/:id
   → storage key: automation `id` / script registry unique_id
   → editable only if REST /api/config/<kind>/config/<key> has it and that stored config has no
     `use_blueprint` (the WS answer of a blueprint automation is already filled in and never has it)
-  → { config, entityNames, isEditable, blueprint }
+  → { config, entityNames, statePlaces, isEditable, blueprint }
 editorStore.flow ─┐
 drafts[entityId] ─┴→ editedFlow → toDisplayFlow({ flow, catalog, texts }) → markGoneChips → FlowView
 chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft) (HA untouched)
@@ -82,6 +84,15 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   each script is its own action `script.<key>` without a translation), then the key. Without that
   middle step, "Aktion hinzufügen" listed scripts as `script.<key>`. The options of a select field get
   HA's words as well (`withOptionTexts`, category "selector"): `{ value, label }` instead of the bare value.
+- **States in HA's words** ("Unter dem Horizont" for `below_horizon`), everywhere a state is shown: flow,
+  editor, drop menu, runs, version compare, lists, picker, properties. The config always keeps HA's state.
+  The catalog has the words of the language (`states`), and every entity says where its own are
+  (`statePlaces`): at its integration, then at its device class, then at its domain, the order HA's UI looks
+  in. Without the entity (an old version names one that is gone) the words of its domain are left.
+  Several entities that call a state differently get both words ("Erkannt / Ein"), where HA shows the
+  first one's. `unavailable` and `unknown` have words of our own, since HA does not hand out its; so do
+  on and off while there are no words at all. With `attribute` the value is one of the attribute, which
+  has words of its own ("Auto hoch"). Numbers and times stay as they are stored.
 - **Targets:** entities and areas are editable chips, devices, floors (`floor_id`) and labels
   (`label_id`) show by name only, and `target.exclude` (what HA leaves out, same keys as the target)
   is one read-only chip "ohne …". Floor and label names come from `lookupsStore` as `TargetNames`
@@ -126,7 +137,8 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
 
 `editorForSelector` maps HA selectors: entity, area, number (also `color_temp`), boolean, select →
 choice, automation_behavior → choice (`BEHAVIORS`, HA's words from `flow.behavior`), duration, time, date,
-text, template, icon → text, state → text with state suggestions. A value
+text, template, icon → text, state → values (one or several states of the block's target, or the values
+of an attribute of theirs). A value
 that is a template (`{{ … }}`) always gets the template editor. Classic fields have their own mapping
 (`classicFieldEditor`). Values that cannot be a chip (objects, lists of objects) get no editor and stay
 read-only. So does a list where the editor is one text field (`canShow`): it would look empty, and
@@ -138,6 +150,12 @@ typing would replace the whole list.
 - **Several values** (`values`: states, trigger IDs) are picked from suggestions or typed. HA's editor
   keeps even a single state as a list, so a list is the usual form; what it was it stays (`listValue`).
   HA's "any state" is `null` (only `from` / `to`, not of an attribute) and excludes all others.
+- **States** are shown and suggested in HA's words, and typing the word is enough. What somebody types
+  may be the state itself, though: the state of a sensor and the value of an attribute can be any text, so
+  there a word only counts when it is one of those suggested (`meaningOf`). Suggested is what the entity
+  says it can be (`options`, `attributeValues`), else the usual states of its domain and the one it has now;
+  in an action only the first, because anything else would fail there (`isOwnOnly`). Where HA takes exactly
+  one (`isSingle`), a suggestion is taken at once and replaces the one before.
 - **Several rows** (`rows`: times, event types) are typed one below the other; helpers among the times
   show by name. A text with line breaks keeps the large field.
 - **Ways to give a value** (`ChipEdit.variants`): a number or the value of an entity (limits), a clock or

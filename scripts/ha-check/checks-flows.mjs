@@ -31,6 +31,11 @@ export const FLOW_CHECKS = [
     name: "catalog in English",
     run: (context) => checkCatalog(context, "en"),
   },
+  {
+    area: "Words for states",
+    name: "of domains, device classes and integrations; every entity says where its own are",
+    run: checkStateWords,
+  },
   ...automationChecks,
   {
     area: "Flow format",
@@ -124,6 +129,49 @@ function checkOptions(entries) {
     behaviors.length > 0 && unknown.length === 0,
     `behaviors the app does not know: ${unknown.join(", ")}`,
   );
+}
+
+async function checkStateWords(context) {
+  // The words, in two languages
+  const wordsIn = async (language) =>
+    (await context.app.ok("GET", `/api/editor/catalog?lang=${language}`)).states;
+  const [german, english] = [await wordsIn("de"), await wordsIn("en")];
+  const places = {
+    "a domain": ["sun", "below_horizon"],
+    "a device class": ["binary_sensor.motion", "on"],
+    "an integration": ["demo.select.speed", "light_speed"],
+    "an attribute": ["climate:hvac_action", "heating"],
+  };
+  for (const [what, [place, state]] of Object.entries(places)) {
+    const [de, en] = [german[place]?.[state], english[place]?.[state]];
+    assert(de && en && de !== en, `words of ${what} (${place}): "${de}", "${en}"`);
+  }
+
+  // Where those of an entity are, in the list of entities and in a flow
+  const entities = await context.app.ok("GET", "/api/entities");
+  const find = (entityId) => entities.find((entity) => entity.entityId === entityId);
+  const withPlaces = entities.filter(({ statePlaces }) => statePlaces);
+  const unknown = withPlaces.filter(({ statePlaces }) => statePlaces.length === 0);
+  assert(
+    isDeepStrictEqual(find("select.speed")?.statePlaces, ["demo.select.speed"]),
+    `select.speed: ${JSON.stringify(find("select.speed")?.statePlaces)}`,
+  );
+  assert(unknown.length === 0, `empty places: ${unknown.length}`);
+
+  const { deviceClass, entityId: sensorId } = find(context.motionSensor) ?? {};
+  const flowId = await context.entityIdOf(TEST_DATA.automations.motion.name);
+  const flow = await context.app.ok("GET", `/api/editor/flows/${flowId}`);
+  const ofSensor = flow.statePlaces[sensorId] ?? [];
+  assert(
+    ofSensor.includes(`binary_sensor.${deviceClass}`),
+    `${sensorId} in the flow: ${JSON.stringify(flow.statePlaces)}`,
+  );
+
+  // What a device lists for its attributes
+  const modes = find("climate.ecobee")?.attributeValues?.fan_mode;
+  assert(modes?.length > 0, "climate.ecobee lists no fan modes");
+
+  return `${Object.keys(german).length} places; below_horizon "${german.sun.below_horizon}"`;
 }
 
 async function checkUnchangedSave(context, { kind, key, name }) {
