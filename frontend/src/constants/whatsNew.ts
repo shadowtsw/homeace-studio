@@ -40,6 +40,98 @@ export const RELEASES_URL = "https://github.com/shadowtsw/homeace-studio/release
  */
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    version: "0.15.4",
+    items: [
+      {
+        icon: "mdi-tune-variant",
+        title: {
+          de: "Viel mehr direkt im Ablauf ändern",
+          en: "Change much more right in the flow",
+          fr: "Bien plus à modifier dans le déroulement",
+          es: "Mucho más que cambiar en el flujo",
+          ru: "Гораздо больше можно изменить прямо в логике",
+        },
+        text: {
+          de: "Was Home Assistant von sich aus vorgibt, etwa „Für mindestens“ oder „Auslösen, sobald“, steht jetzt in einer zweiten, ruhigen Zeile des Bausteins. Ein Klick darauf genügt; bisher ging das nur in Home Assistant.",
+          en: "What Home Assistant sets on its own, such as “For at least” or “Trigger when”, is now in a second, quiet line of the block. One click is enough; until now this was only possible in Home Assistant.",
+          fr: "Ce que Home Assistant fixe de lui-même, par exemple « Pendant au moins », se trouve maintenant dans une deuxième ligne discrète du bloc. Un clic suffit ; jusqu'ici, ce n'était possible que dans Home Assistant.",
+          es: "Lo que Home Assistant fija por su cuenta, como “Durante al menos”, está ahora en una segunda línea discreta del bloque. Basta un clic; hasta ahora solo se podía en Home Assistant.",
+          ru: "То, что Home Assistant задаёт сам, например «В течение как минимум», теперь стоит во второй, неяркой строке блока. Достаточно одного нажатия; раньше это было возможно только в Home Assistant.",
+        },
+      },
+      {
+        icon: "mdi-format-list-checks",
+        title: {
+          de: "Mehrere Zustände, Uhrzeiten, Wochentage",
+          en: "Several states, times, weekdays",
+          fr: "Plusieurs états, heures, jours",
+          es: "Varios estados, horas y días",
+          ru: "Несколько состояний, времён, дней недели",
+        },
+        text: {
+          de: "Mehrere Zustände oder „Ist nicht“, mehrere Uhrzeiten, Wochentage, ein Helfer als Uhrzeit, der Wert einer Entität als Grenze, Millisekunden, MQTT: Das alles legst du jetzt direkt im Ablauf fest.",
+          en: "Several states or “Is not”, several times, weekdays, a helper as the time, the value of an entity as a limit, milliseconds, MQTT: you now set all of this right in the flow.",
+          fr: "Plusieurs états ou « N'est pas », plusieurs heures, les jours de la semaine, une entrée comme heure, la valeur d'une entité comme limite, les millisecondes, MQTT : tout cela se règle maintenant directement dans le déroulement.",
+          es: "Varios estados o “No es”, varias horas, días de la semana, un ayudante como hora, el valor de una entidad como límite, milisegundos, MQTT: todo esto se ajusta ahora directamente en el flujo.",
+          ru: "Несколько состояний или «Не является», несколько времён, дни недели, помощник вместо времени, значение объекта как граница, миллисекунды, MQTT: всё это теперь задаётся прямо в логике.",
+        },
+      },
+      {
+        icon: "mdi-translate",
+        title: {
+          de: "Zustände in klaren Worten",
+          en: "States in plain words",
+          fr: "Des états en toutes lettres",
+          es: "Estados con palabras claras",
+          ru: "Состояния понятными словами",
+        },
+        text: {
+          de: "„Unter dem Horizont“ statt below_horizon, „Geöffnet“ statt on, „Lüftermodus“ statt fan_mode: Zustände und Attribute stehen jetzt überall in den Worten von Home Assistant, und zur Auswahl steht, was dein Gerät wirklich kann.",
+          en: "“Below horizon” instead of below_horizon, “Open” instead of on, “Fan mode” instead of fan_mode: states and attributes now read in Home Assistant's own words everywhere, and you choose from what your device really can do.",
+          fr: "« Sous l'horizon » au lieu de below_horizon, « Ouvert » au lieu de on, « Mode de ventilation » au lieu de fan_mode : les états et les attributs s'affichent maintenant partout avec les mots de Home Assistant, et vous choisissez parmi ce que votre appareil sait vraiment faire.",
+          es: "“Bajo el horizonte” en lugar de below_horizon, “Abierto” en lugar de on, “Modo de ventilador” en lugar de fan_mode: los estados y atributos aparecen ahora en todas partes con las palabras de Home Assistant, y eliges entre lo que tu dispositivo realmente sabe hacer.",
+          ru: "«Ниже горизонта» вместо below_horizon, «Открыто» вместо on, «Режим вентиляции» вместо fan_mode: состояния и атрибуты теперь везде показаны словами Home Assistant, а выбирать можно из того, что ваше устройство действительно умеет.",
+        },
+      },
+      {
+        icon: "mdi-cursor-move",
+        title: {
+          de: "Entitäten an mehr Stellen ablegen",
+          en: "Drop entities in more places",
+          fr: "Déposer les entités à plus d'endroits",
+          es: "Soltar entidades en más sitios",
+          ru: "Объекты можно бросать в большее число мест",
+        },
+        text: {
+          de: "Eine Entität geht jetzt auch in die Bedingungen eines „Wenn / Dann“, einer Option oder einer Gruppe; passende Stellen sind beim Ziehen gestrichelt. Und unter „Wenn“ stehen oft gebrauchte Auslöser mit zur Wahl, etwa „Zustand ändert sich“.",
+          en: "An entity can now also go into the conditions of an “If / then”, an option or a group; places that fit are dashed while you drag. And under “When” you can also choose what is often used, such as “State changes”.",
+          fr: "Une entité peut maintenant aussi aller dans les conditions d'un « Si / alors », d'une option ou d'un groupe ; les endroits possibles sont en pointillés pendant le glissement. Et sous « Quand », vous trouvez aussi ce qui est souvent utilisé, par exemple « L'état change ».",
+          es: "Una entidad puede ir ahora también a las condiciones de un “Si / entonces”, de una opción o de un grupo; los sitios posibles aparecen con línea discontinua al arrastrar. Y en “Cuando” también se ofrece lo que se usa a menudo, como “El estado cambia”.",
+          ru: "Объект теперь можно бросить и в условия блока «Если / то», варианта или группы; подходящие места при перетаскивании обведены пунктиром. А в «Когда» предлагаются и часто используемые триггеры, например «Состояние меняется».",
+        },
+      },
+      {
+        icon: "mdi-battery-alert-variant-outline",
+        title: {
+          de: "Klarere Batterie-Nachrichten",
+          en: "Clearer battery messages",
+          fr: "Des messages de batterie plus clairs",
+          es: "Mensajes de batería más claros",
+          ru: "Понятнее сообщения о батареях",
+        },
+        text: {
+          de: "Eine schwache Batterie und ein Gerät, das sich nicht mehr meldet, haben jetzt je einen eigenen Satz. Wurde die Batterie in der Ruhezeit gewechselt, gilt das Gerät danach nicht mehr als still. Deine eigenen Texte bleiben, wie sie sind.",
+          en: "A low battery and a device that is no longer reporting each have a sentence of their own now. A device whose battery was changed during the quiet time no longer counts as silent afterwards. Texts of your own stay as they are.",
+          fr: "Une batterie faible et un appareil qui ne répond plus ont maintenant chacun leur propre phrase. Un appareil dont la batterie a été changée pendant les heures de silence n'est plus considéré ensuite comme muet. Vos propres textes restent tels quels.",
+          es: "Una batería baja y un dispositivo que ya no informa tienen ahora cada uno su propia frase. Un dispositivo cuya batería se cambió durante las horas de silencio ya no cuenta después como mudo. Tus propios textos se quedan como están.",
+          ru: "Для слабой батареи и для устройства, которое больше не отвечает, теперь есть свои фразы. Устройство, батарею которого заменили во время тишины, после этого больше не считается молчащим. Ваши собственные тексты остаются как есть.",
+        },
+        show: "battery",
+      },
+    ],
+    more: 3,
+  },
+  {
     version: "0.15.3",
     items: [
       {
