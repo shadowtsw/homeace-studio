@@ -116,7 +116,7 @@ const STATE = { trigger: "state", entity_id: "light.a" };
 
 describe("states", () => {
   it("are edited as one or several, in every form HA has", () => {
-    const states = { type: "values", stateOf: ["light.a"] };
+    const states = { type: "values", stateOf: { entityIds: ["light.a"] } };
 
     for (const to of ["on", ["on"], ["on", "off"]]) {
       const block = trigger({ ...STATE, to });

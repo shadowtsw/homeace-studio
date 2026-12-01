@@ -65,6 +65,10 @@ const sources: CatalogSources = {
       "component.sun.selector.twilight_type.options.nautical": "Nautische Dämmerung",
       "component.light.selector.twilight_type.options.new": "not this integration",
     },
+    states: {
+      "component.sun.entity_component._.state.below_horizon": "Unter dem Horizont",
+      "component.sun.entity.binary_sensor.solar_rising.state.on": "Zunehmend",
+    },
   },
 };
 
@@ -97,6 +101,13 @@ describe("buildCatalog", () => {
     });
     expect(fields?.order?.selector).toEqual({
       select: { options: [{ value: "a", label: "A" }, "b"] },
+    });
+  });
+
+  it("has HA's words for states", () => {
+    expect(catalog.states).toEqual({
+      sun: { below_horizon: "Unter dem Horizont" },
+      "sun.binary_sensor.solar_rising": { on: "Zunehmend" },
     });
   });
 

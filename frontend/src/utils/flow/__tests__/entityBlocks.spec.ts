@@ -158,8 +158,8 @@ describe("entity blocks", () => {
     const select = entity("input_select.modus", { options: ["Tag", "Nacht"], state: "Tag" });
 
     expect(labels(entityFit({ entity: select, section: "condition", catalog }))).toEqual([
-      { key: "isState", params: { state: "Tag" } },
-      { key: "isState", params: { state: "Nacht" } },
+      { key: "isState", state: "Tag" },
+      { key: "isState", state: "Nacht" },
     ]);
   });
 

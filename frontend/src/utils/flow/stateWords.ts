@@ -1,0 +1,94 @@
+import type { StateSource, StateWords } from "@/types/editor";
+
+/** HA's words in the UI language, and where those of each entity are. */
+export type StateLookup = {
+  words: StateWords;
+  /** The places of an entity's words, the most specific one first, without that of its domain. */
+  placesOf: (entityId: string) => string[];
+};
+
+export type StateTextOptions = {
+  state: string;
+  /** Whose state it is; without it there are only the words all entities share. */
+  of?: StateSource;
+  /** Added to a state without a word ("21,5 °C"). */
+  unit?: string | null;
+};
+
+/** Turns a state, or the value of an attribute, into text as people read it. */
+export type StateText = (options: StateTextOptions) => string;
+
+/** An entity that is not there. HA's words for these are not among those it hands out. */
+export const NO_STATES = ["unavailable", "unknown"];
+
+const DOMAIN_SEPARATOR = ".";
+const ATTRIBUTE_SEPARATOR = ":";
+/** Between words, where several entities call the same state differently. */
+const WORD_SEPARATOR = " / ";
+
+/** Where HA may have words for it, in the order it looks: one list per entity (or domain). */
+function placesFor({ of, lookup }: { of: StateSource; lookup: StateLookup }): string[][] {
+  const { entityIds, domains = [], attribute } = of;
+  const ofEntities = entityIds.map((entityId) => {
+    const domain = entityId.split(DOMAIN_SEPARATOR)[0] ?? "";
+
+    return [...lookup.placesOf(entityId), domain];
+  });
+  const lists = ofEntities.length > 0 ? ofEntities : domains.map((domain) => [domain]);
+
+  if (attribute === undefined) return lists;
+
+  return lists.map((places) => places.map((place) => place + ATTRIBUTE_SEPARATOR + attribute));
+}
+
+/** Unchecked, a state called "constructor" would find what every object has. */
+function wordAt({ words, place, state }: { words: StateWords; place: string; state: string }) {
+  const word: unknown = words[place]?.[state];
+
+  return typeof word === "string" ? word : undefined;
+}
+
+export type StateWordOptions = { state: string; of: StateSource; lookup: StateLookup };
+
+/**
+ * HA's word for a state, found where HA's own UI looks: at the integration's words for the entity, then at
+ * those of its device class, then at those of its domain.
+ *
+ * @returns null when HA has none; both words when the entities call the state differently.
+ * @example stateWord({ state: "on", of: { entityIds: ["binary_sensor.door"] }, lookup }) // "Geöffnet"
+ */
+export function stateWord({ state, of, lookup }: StateWordOptions): string | null {
+  const { words } = lookup;
+  const found = placesFor({ of, lookup })
+    .map((places) => places.map((place) => wordAt({ words, place, state })).find(Boolean))
+    .filter((word) => word !== undefined);
+
+  return found.length > 0 ? [...new Set(found)].join(WORD_SEPARATOR) : null;
+}
+
+export type StateOfWordOptions = { word: string; of: StateSource; lookup: StateLookup };
+
+/**
+ * The state somebody means who types its word.
+ *
+ * @example stateOfWord({ word: "geöffnet", of: { entityIds: ["binary_sensor.door"] }, lookup }) // "on"
+ */
+export function stateOfWord({ word, of, lookup }: StateOfWordOptions): string | null {
+  const wanted = word.toLowerCase();
+  const entries = placesFor({ of, lookup })
+    .flat()
+    .flatMap((place) => Object.entries(lookup.words[place] ?? {}));
+
+  return entries.find(([, text]) => text.toLowerCase() === wanted)?.[0] ?? null;
+}
+
+/** The states HA has words for, for each entity where its words are the most specific. */
+export function statesWithWords({ of, lookup }: Omit<StateWordOptions, "state">): string[] {
+  const states = placesFor({ of, lookup }).flatMap((places) => {
+    const place = places.find((item) => lookup.words[item] !== undefined) ?? "";
+
+    return Object.keys(lookup.words[place] ?? {});
+  });
+
+  return [...new Set(states)];
+}

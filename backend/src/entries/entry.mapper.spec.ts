@@ -87,6 +87,37 @@ describe("mapToEntries", () => {
     ]);
   });
 
+  it("says where HA's words for its states are, also without a registry entry", () => {
+    const entries = mapToEntries(
+      snapshot({
+        registryEntries: [
+          registryEntry({
+            entity_id: "binary_sensor.jemand_da",
+            platform: "template",
+            config_entry_id: "template-entry",
+          }),
+          registryEntry({ entity_id: "timer.licht", platform: "timer" }),
+        ],
+        states: [
+          {
+            entity_id: "binary_sensor.jemand_da",
+            state: "on",
+            attributes: { device_class: "occupancy" },
+          },
+          state("timer.licht", "idle"),
+          { entity_id: "timer.yaml", state: "idle", attributes: { device_class: "window" } },
+        ],
+        helperConfigEntryIds: new Set(["template-entry"]),
+      }),
+    );
+
+    expect(entries.map((entry) => [entry.entityId, entry.statePlaces])).toEqual([
+      ["binary_sensor.jemand_da", ["binary_sensor.occupancy"]],
+      ["timer.licht", undefined],
+      ["timer.yaml", ["timer.window"]],
+    ]);
+  });
+
   it("detects helpers by domain and by helper config entry, and skips other entities", () => {
     const entries = mapToEntries(
       snapshot({

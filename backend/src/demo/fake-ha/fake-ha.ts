@@ -7,7 +7,7 @@ import { createData, type FakeHaData } from "./data";
 import { deleteFlow, flowConfigOf, getTrace, listTraces, readFlow, saveFlow } from "./flows";
 import { helperCommand } from "./helpers";
 import { createLabel, deleteLabel, updateLabel } from "./labels";
-import { addEntity, requireEntity, updateEntity } from "./registry";
+import { addEntity, entriesOf, requireEntity, updateEntity } from "./registry";
 import { deleteScene, readScene, saveScene } from "./scenes";
 import { callService } from "./services";
 import { ERROR_CODE, type EventHandler, type Payload } from "./shared";
@@ -60,6 +60,8 @@ export class FakeHa {
         return structuredClone([...ha.registry.values()]);
       case HA_COMMAND.entityRegistryGet:
         return structuredClone(requireEntity({ ha, entityId: String(payload.entity_id) }));
+      case HA_COMMAND.entityRegistryGetEntries:
+        return structuredClone(entriesOf({ ha, entityIds: payload.entity_ids }));
       case HA_COMMAND.entityRegistryUpdate:
         return updateEntity({ ha, payload });
       case HA_COMMAND.categoryRegistryList:
@@ -159,11 +161,13 @@ export class FakeHa {
   }
 
   private translations(payload: Payload): Record<string, string> {
-    const byLanguage =
-      this.ha.home.translations[String(payload.language)] ??
-      this.ha.home.translations[FALLBACK_LANGUAGE] ??
+    const { translations } = this.ha.home;
+    const category = String(payload.category);
+    const texts =
+      translations[String(payload.language)]?.[category] ??
+      translations[FALLBACK_LANGUAGE]?.[category] ??
       {};
 
-    return structuredClone(byLanguage[String(payload.category)] ?? {});
+    return structuredClone(texts);
   }
 }

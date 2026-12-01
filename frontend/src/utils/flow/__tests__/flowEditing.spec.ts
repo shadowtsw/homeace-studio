@@ -5,7 +5,6 @@ import type { EditorCatalog, Flow } from "@/types/editor";
 import { getAtPath, parsePath, setAtPath } from "../configPath";
 import { durationKind, isSameDuration, joinDuration, splitDuration } from "../duration";
 import { listValue, numberValue, timeValue, typedValue } from "../editValue";
-import { stateSuggestions } from "../stateSuggestions";
 import { toDisplayFlow, type FlowTexts } from "../toDisplayFlow";
 import { classicFieldEditor, editorForSelector } from "../valueEditors";
 
@@ -149,12 +148,13 @@ describe("value editors", () => {
 
   it("gives lists and objects no editor that could not show them", () => {
     const list = ["a", "b"];
-    for (const type of ["text", "icon", "state", "template", "number", "time", "date", "boolean"]) {
+    for (const type of ["text", "icon", "template", "number", "time", "date", "boolean"]) {
       expect(editorForSelector({ selector: { [type]: {} }, value: list })).toBeNull();
       expect(editorForSelector({ selector: { [type]: {} }, value: { a: 1 } })).toBeNull();
     }
     expect(editorForSelector({ selector: { text: { multiple: true } }, value: list })).toBeNull();
     expect(editorForSelector({ selector: { select: {} }, value: { a: 1 } })).toBeNull();
+    expect(editorForSelector({ selector: { state: {} }, value: [{ a: 1 }] })).toBeNull();
     expect(editorForSelector({ selector: { entity: {} }, value: [{ id: "light.a" }] })).toBeNull();
     expect(classicFieldEditor({ field: "to", kind: "state", raw: { to: { a: 1 } } })).toBeNull();
 
@@ -184,7 +184,7 @@ describe("value editors", () => {
       classicFieldEditor({ field: "to", kind: "state", raw: { entity_id: "light.a" } }),
     ).toEqual({
       type: "values",
-      stateOf: ["light.a"],
+      stateOf: { entityIds: ["light.a"] },
       hasAny: true,
     });
     expect(classicFieldEditor({ field: "event", kind: "sun", raw: {} })).toMatchObject({
@@ -501,45 +501,5 @@ describe("turning input into config values", () => {
     });
     expect(editor({ allow_negative: true }, -5)).toEqual({ type: "duration", sign: "signed" });
     expect(editor({ enable_day: true }, "-00:30:00")).toEqual({ type: "text", isMultiline: false });
-  });
-
-  it("suggests states from options, the domain and the current state", () => {
-    const extra = {
-      unit: null,
-      deviceClass: null,
-      deviceId: null,
-      deviceName: null,
-      areaId: null,
-      areaName: null,
-      labels: [],
-      categoryPath: null,
-      isInRegistry: true,
-    };
-    const entities = [
-      {
-        ...extra,
-        entityId: "input_select.modus",
-        name: "Modus",
-        shortName: "Modus",
-        domain: "input_select",
-        state: "Tag",
-        options: ["Tag", "Nacht"],
-      },
-      {
-        ...extra,
-        entityId: "light.a",
-        name: "A",
-        shortName: "A",
-        domain: "light",
-        state: "on",
-        options: null,
-      },
-    ];
-
-    expect(stateSuggestions({ entityIds: ["input_select.modus"], entities })).toEqual([
-      "Tag",
-      "Nacht",
-    ]);
-    expect(stateSuggestions({ entityIds: ["light.a"], entities })).toEqual(["on", "off"]);
   });
 });

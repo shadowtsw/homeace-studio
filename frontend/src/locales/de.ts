@@ -589,6 +589,7 @@ export default {
       suggestions: "Vorschläge",
       templateHint: "Jinja-Template; wird in Home Assistant ausgewertet.",
       newValue: "Weiterer Wert",
+      otherValue: "Anderer Wert",
       addValue: "Hinzufügen",
       noValues: "Noch nichts gewählt",
       addTime: "Weitere Uhrzeit",

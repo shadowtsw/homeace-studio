@@ -1,4 +1,5 @@
-import type { HaPlatformDescription, HaTranslations } from "../editor/catalog.mapper";
+import type { HaPlatformDescription } from "../editor/catalog.mapper";
+import type { HaTranslations } from "../ha/ha.types";
 
 /**
  * The kinds of triggers and conditions the demo home has, as HA describes them

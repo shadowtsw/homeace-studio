@@ -1,17 +1,32 @@
 import { useI18n } from "vue-i18n";
 
 import { formatWithUnit } from "@/utils/formatNumber";
+import { NO_STATES, stateWord, type StateText } from "@/utils/flow/stateWords";
 
-/** Turns a state into text; `unit` is added to values that are no known word. */
-type StateText = (options: { state: string; unit: string | null }) => string;
+import { useStateWords } from "./useStateWords";
 
-/** "nicht erreichbar", "an", "21,3 °C": a state as people read it, numbers in the UI language. */
+/** The most common states, with words of our own where HA's are not to be had. */
+const COMMON_STATES = ["on", "off"];
+
+/**
+ * A state as people read it: in HA's words ("Unter dem Horizont", "Geöffnet"), "nicht erreichbar",
+ * "21,3 °C" with the number in the UI language.
+ */
 export function useStateText(): StateText {
-  const { t, te, locale } = useI18n();
+  const { t, locale } = useI18n();
+  const lookup = useStateWords();
 
-  return ({ state, unit }) => {
-    if (te(`picker.states.${state}`)) return t(`picker.states.${state}`);
-    if (te(`flow.choices.${state}`)) return t(`flow.choices.${state}`);
+  return ({ state, of, unit = null }) => {
+    const isAttribute = of?.attribute !== undefined;
+    if (!isAttribute && NO_STATES.includes(state)) return t(`picker.states.${state}`);
+
+    const { words } = lookup.value;
+    const word = of ? stateWord({ state, of, lookup: lookup.value }) : null;
+    if (word !== null) return word;
+
+    const isCommon = COMMON_STATES.includes(state);
+    const isUnknown = of === undefined || Object.keys(words).length === 0;
+    if (isCommon && isUnknown) return t(`flow.choices.${state}`);
     if (!unit) return state;
 
     return formatWithUnit({

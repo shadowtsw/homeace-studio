@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
 import { mount } from "@vue/test-utils";
-import { createPinia } from "pinia";
+import { createPinia, setActivePinia } from "pinia";
 import { describe, expect, it } from "vitest";
 import { createI18n } from "vue-i18n";
 
-import type { ChipEdit, EditVariant, ValueEditor } from "@/types/editor";
+import { useEditorStore } from "@/stores/editorStore";
+import { useLookupsStore } from "@/stores/lookupsStore";
+import { useSettingsStore } from "@/stores/settingsStore";
+import type { ChipEdit, EditVariant, EntityOption, StateWords, ValueEditor } from "@/types/editor";
 
 import ChipEditorPopover from "../ChipEditorPopover.vue";
 import EntityPicker from "../EntityPicker.vue";
@@ -41,9 +44,43 @@ const TIMES: ValueEditor = {
 };
 const EVENTS: ValueEditor = { type: "rows", input: "text", names: {} };
 
+/** HA's words for the states of a door and of the modes of a climate device. */
+const WORDS: StateWords = {
+  binary_sensor: { on: "Ein", off: "Aus" },
+  "binary_sensor.door": { on: "Geöffnet", off: "Geschlossen" },
+  climate: { off: "Aus", heat: "Heizbetrieb", cool: "Kühlbetrieb" },
+  "climate:fan_mode": { auto: "Auto", high: "Hoch", low: "Niedrig" },
+  sensor: { on: "Ein", off: "Aus" },
+};
+const ENTITIES = [
+  { entityId: "binary_sensor.tuer", state: "off", statePlaces: ["binary_sensor.door"] },
+  {
+    entityId: "climate.bad",
+    state: "heat",
+    options: ["off", "heat", "cool"],
+    attributeValues: { fan_mode: ["Auto", "high"] },
+  },
+  { entityId: "sensor.text", state: "Ein" },
+].map((entity) => ({ options: null, ...entity }) as EntityOption);
+const DOOR: ValueEditor = { type: "values", stateOf: { entityIds: ["binary_sensor.tuer"] } };
+const MODE: ValueEditor = {
+  type: "values",
+  stateOf: { entityIds: ["climate.bad"] },
+  isSingle: true,
+  isOwnOnly: true,
+};
+
 type SetupOptions = Partial<ChipEdit> & { editor: ValueEditor };
 
 function setup(options: SetupOptions) {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  useSettingsStore().locale = "de";
+  useEditorStore().catalogs = {
+    de: { triggers: {}, conditions: {}, actions: {}, states: WORDS },
+  };
+  useLookupsStore().entities = ENTITIES;
+
   const edit: ChipEdit = {
     path: ["x"],
     title: "X",
@@ -61,11 +98,11 @@ function setup(options: SetupOptions) {
     },
     global: {
       plugins: [
-        createPinia(),
+        pinia,
         createI18n({
           legacy: false,
           locale: "de",
-          messages: { de: { flow: { choices: { an_id: "Wort" } } } },
+          messages: { de: { picker: { states: { unavailable: "nicht erreichbar" } } } },
           missingWarn: false,
           fallbackWarn: false,
         }),
@@ -104,6 +141,10 @@ function setup(options: SetupOptions) {
         .findAll(".chip-editor__suggestion")
         .find((item) => item.text() === text)
         ?.trigger("click"),
+    suggestions: () =>
+      wrapper
+        .findAll(".chip-editor__suggestion:not(.values-editor__any)")
+        .map((item) => item.text()),
     typeValue: (text: string) => wrapper.get(".values-editor__new input").setValue(text),
     enterValue: () => wrapper.get(".values-editor__new input").trigger("keydown.enter"),
     // Several rows: what they hold (a helper by its name), and the field of one
@@ -348,12 +389,125 @@ describe("ChipEditorPopover", () => {
     });
 
     it("has words for states, but not for the IDs of triggers", () => {
-      const ids = setup({ editor: { type: "values", suggestions: ["an_id"] }, value: "an_id" });
-      expect(ids.values()).toEqual(["an_id"]);
-      expect(ids.wrapper.get(".chip-editor__suggestion").text()).toBe("an_id");
+      const ids = setup({ editor: { type: "values", suggestions: ["on"] }, value: "on" });
+      expect(ids.values()).toEqual(["on"]);
+      expect(ids.suggestions()).toEqual(["on"]);
 
-      const states = setup({ editor: { type: "values", stateOf: [] }, value: "an_id" });
-      expect(states.values()).toEqual(["Wort"]);
+      const states = setup({ editor: DOOR, value: ["on", "unavailable", "halb_offen"] });
+      expect(states.values()).toEqual(["Geöffnet", "nicht erreichbar", "halb_offen"]);
+      expect(states.suggestions()).toEqual(["Geöffnet", "Geschlossen"]);
+      // The state itself is there for those who know it
+      const [first] = states.wrapper.findAll(".chip-editor__suggestion");
+      expect(first?.attributes("title")).toBe("on");
+    });
+
+    it("writes HA's states, whether their words are clicked or typed", async () => {
+      const clicked = setup({ editor: DOOR, value: "on" });
+      await clicked.suggest("Geschlossen");
+      await clicked.apply();
+      expect(clicked.sent()).toEqual([["on", "off"]]);
+
+      for (const [typed, state] of [
+        ["geschlossen", "off"],
+        ["off", "off"],
+        [" Nicht erreichbar ", "unavailable"],
+        ["halb_offen", "halb_offen"],
+      ] as const) {
+        const { typeValue, enterValue, apply, sent } = setup({ editor: DOOR, value: ["on"] });
+        await typeValue(typed);
+        await enterValue();
+        await apply();
+        expect(sent()).toEqual([["on", state]]);
+      }
+
+      const ids = setup({ editor: STATES, value: "on" });
+      await ids.typeValue("Geschlossen");
+      await ids.apply();
+      expect(ids.sent()).toEqual([["on", "Geschlossen"]]);
+    });
+
+    it("takes a word for a state only where it cannot be one itself", async () => {
+      const states = (entityId: string, attribute?: string): ValueEditor => ({
+        type: "values",
+        stateOf: { entityIds: [entityId], attribute },
+      });
+
+      for (const [editor, typed, value] of [
+        // The state of a sensor can be any text
+        [states("sensor.text"), "Aus", "Aus"],
+        // So can the value of an attribute, but what the device lists is clear
+        [states("climate.bad", "fan_mode"), "hoch", "high"],
+        [states("climate.bad", "fan_mode"), "Auto", "Auto"],
+        [states("climate.bad", "fan_mode"), "Niedrig", "Niedrig"],
+        // HA's modes are what they are, offered or not
+        [states("climate.gibt_es_nicht"), "Kühlbetrieb", "cool"],
+      ] as const) {
+        const { typeValue, apply, sent } = setup({ editor, value: ["x"] });
+        await typeValue(typed);
+        await apply();
+        expect(sent()).toEqual([["x", value]]);
+      }
+    });
+
+    describe("of which a field takes exactly one", () => {
+      it("takes a suggested one at once", async () => {
+        const { values, suggestions, suggest, sent, isClosed } = setup({
+          editor: MODE,
+          value: "heat",
+        });
+
+        expect(values()).toEqual(["Heizbetrieb"]);
+        expect(suggestions()).toEqual(["Aus", "Heizbetrieb", "Kühlbetrieb"]);
+        await suggest("Kühlbetrieb");
+        expect(sent()).toEqual(["cool"]);
+        expect(isClosed()).toBe(false);
+      });
+
+      it("leaves the value alone when the same one is chosen again", async () => {
+        const { suggest, sent, isClosed } = setup({ editor: MODE, value: "heat" });
+
+        await suggest("Heizbetrieb");
+        expect(sent()).toEqual([]);
+        expect(isClosed()).toBe(true);
+      });
+
+      it("takes a typed one with Enter, instead of the one before", async () => {
+        const { wrapper, typeValue, enterValue, sent } = setup({ editor: MODE, value: "heat" });
+
+        // Nothing is added to it
+        expect(wrapper.find(".values-editor__new .btn").exists()).toBe(false);
+        expect(wrapper.get(".values-editor__new input").attributes("placeholder")).toBe(
+          "flow.edit.otherValue",
+        );
+        await typeValue("kühlbetrieb");
+        await enterValue();
+        expect(sent()).toEqual(["cool"]);
+      });
+
+      it("removes an optional one and keeps a required one", async () => {
+        const optional = setup({ editor: MODE, value: "heat" });
+        await optional.removeValue("Heizbetrieb");
+        await optional.apply();
+        expect(optional.sent()).toEqual([undefined]);
+
+        const required = setup({ editor: MODE, value: "heat", isRemovable: false });
+        await required.removeValue("Heizbetrieb");
+        await required.apply();
+        expect(required.sent()).toEqual([]);
+      });
+    });
+
+    it("shows no empty one, and leaves it alone unless something is chosen", async () => {
+      const untouched = setup({ editor: STATES, value: ["", "on"] });
+      expect(untouched.values()).toEqual(["on"]);
+      await untouched.apply();
+      expect(untouched.sent()).toEqual([]);
+
+      const empty = setup({ editor: STATES, value: "" });
+      expect(empty.values()).toEqual([]);
+      await empty.suggest("off");
+      await empty.apply();
+      expect(empty.sent()).toEqual(["off"]);
     });
 
     it("takes typed ones, also without pressing 'add'", async () => {

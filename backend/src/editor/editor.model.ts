@@ -1,3 +1,5 @@
+import type { StateWords } from "../ha/state-words";
+
 /** One input of a trigger, condition or action, e.g. "for" of zone.entered. */
 export type CatalogField = {
   /** Translated name, e.g. "Für mindestens"; null when HA has none. */
@@ -27,6 +29,8 @@ export type EditorCatalog = {
   conditions: Record<string, CatalogEntry>;
   /** Keyed like the `action` value, e.g. "climate.set_temperature". */
   actions: Record<string, CatalogEntry>;
+  /** HA's words for states; which of them are an entity's say its `statePlaces`. */
+  states: StateWords;
 };
 
 export const FLOW_KIND = {
@@ -44,6 +48,11 @@ export type Flow = {
   config: Record<string, unknown>;
   /** Friendly names of every entity the config mentions, e.g. { "person.x": "Mara" }. */
   entityNames: Record<string, string>;
+  /**
+   * Where HA's words for the states of these entities are (see `statePlacesOf`); without those that
+   * only have the words of their domain.
+   */
+  statePlaces: Record<string, string[]>;
   /**
    * HomeAce Studio can save it: it lives in automations.yaml / scripts.yaml and is not built from
    * a blueprint. Flows from packages or other YAML files are shown read-only.

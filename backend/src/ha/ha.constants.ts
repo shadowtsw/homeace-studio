@@ -73,6 +73,8 @@ export const HA_COMMAND = {
   automationConfig: "automation/config",
   scriptConfig: "script/config",
   entityRegistryGet: "config/entity_registry/get",
+  /** Several registry entries at once, by entity ID; `null` for those that have none. */
+  entityRegistryGetEntries: "config/entity_registry/get_entries",
   /** Helper storage collections: `input_boolean/create`, `counter/create`, … */
   helperCreateSuffix: "/create",
   /** `input_boolean/delete` with `{ input_boolean_id: … }`, … */

@@ -12,6 +12,8 @@ export type HaEntityRegistryEntry = {
   /** Icon set by the user, e.g. "mdi:lightbulb"; null means "use the integration's icon". */
   icon: string | null;
   platform: string;
+  /** What the integration calls this kind of entity in its texts ("solar_rising"), if it does. */
+  translation_key?: string | null;
   config_entry_id: string | null;
   /** One category id per scope, e.g. `{ automation: "01J…" }`. */
   categories: Partial<Record<string, string>>;
@@ -60,6 +62,9 @@ export type HaDevice = {
   /** "service" for devices that are a service, not hardware (Sun, Backup, a weather service). */
   entry_type?: "service" | null;
 };
+
+/** `frontend/get_translations` resources: flat keys like "component.zone.triggers.entered.name". */
+export type HaTranslations = Record<string, string>;
 
 export type HaState = {
   entity_id: string;

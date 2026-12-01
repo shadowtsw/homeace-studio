@@ -73,8 +73,9 @@ export function useRunTexts(): RunTexts {
       return t(state.choice === "then" ? "history.status.branchThen" : "history.status.branchElse");
     }
     if ((state.status === "passed" || state.status === "failed") && state.value !== null) {
-      const value = stateText({ state: state.value, unit: null });
-      const wanted = state.wanted === null ? null : stateText({ state: state.wanted, unit: null });
+      const of = state.of ?? undefined;
+      const value = stateText({ state: state.value, of });
+      const wanted = state.wanted === null ? null : stateText({ state: state.wanted, of });
 
       if (state.status === "passed" && (wanted === null || wanted === value)) {
         return t("history.status.passedWas", { value });
@@ -101,7 +102,7 @@ export function useRunTexts(): RunTexts {
     if (start.entityId && start.to !== null) {
       return t("history.start.entity", {
         name: lookups.entityNames[start.entityId] ?? start.entityId,
-        state: stateText({ state: start.to, unit: null }),
+        state: stateText({ state: start.to, of: { entityIds: [start.entityId] } }),
       });
     }
 

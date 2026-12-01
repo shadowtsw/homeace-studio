@@ -176,6 +176,19 @@ export function requireEntity({
   return entry;
 }
 
+/** Several entries at once, by entity ID; null for those without one, as HA answers. */
+export function entriesOf({
+  ha,
+  entityIds,
+}: {
+  ha: FakeHaData;
+  entityIds: unknown;
+}): Record<string, HaEntityRegistryEntry | null> {
+  const ids = Array.isArray(entityIds) ? entityIds.map(String) : [];
+
+  return Object.fromEntries(ids.map((id) => [id, ha.registry.get(id) ?? null]));
+}
+
 function moveEntity({
   ha,
   entry,

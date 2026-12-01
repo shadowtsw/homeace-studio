@@ -11,8 +11,9 @@ import { asRecord } from "@/utils/record";
 
 import { isSameDuration } from "../duration";
 import { formatValue } from "../formatValue";
-import { editorForSelector } from "../valueEditors";
+import { editorForSelector, type BlockStates } from "../valueEditors";
 import type { Context, Raw } from "./context";
+import { statesText } from "./stateTexts";
 
 /** Required without a default: HA cannot run the block until the user sets it. */
 const needsValue = (info: CatalogField): boolean => info.required && info.default === undefined;
@@ -37,10 +38,11 @@ function isDefault({ info, value }: FieldValue): boolean {
 function fieldEditor({
   info,
   value,
+  states,
   context,
-}: FieldValue & { context: Context }): ValueEditor | null {
+}: FieldValue & { states: BlockStates; context: Context }): ValueEditor | null {
   const selector = info?.selector ?? null;
-  const editor = editorForSelector({ selector, value });
+  const editor = editorForSelector({ selector, value, states });
   const behavior = selector?.automation_behavior;
 
   if (editor?.type !== "choice" || !behavior) return editor;
@@ -56,7 +58,12 @@ function fieldEditor({
   return { ...editor, options };
 }
 
-function fieldText({ info, value, context }: FieldValue & { context: Context }): string {
+type FieldTextOptions = FieldValue & { editor: ValueEditor | null; context: Context };
+
+function fieldText({ info, value, editor, context }: FieldTextOptions): string {
+  const states = statesText({ value, editor, context });
+  if (states !== null) return states;
+
   return formatValue({
     value,
     selector: info?.selector ?? null,
@@ -69,19 +76,27 @@ export type FieldChipsOptions = {
   values: Raw;
   valuesPath: ConfigPath;
   entry: CatalogEntry | undefined;
+  /** What the fields that take a state are about. */
+  states: BlockStates;
   context: Context;
 };
 
 /** Set fields as "name: value"; fields still at their default are left out to keep it short. */
-export function fieldChips({ values, valuesPath, entry, context }: FieldChipsOptions): BlockChip[] {
+export function fieldChips({
+  values,
+  valuesPath,
+  entry,
+  states,
+  context,
+}: FieldChipsOptions): BlockChip[] {
   return Object.entries(values).flatMap(([field, value]): BlockChip[] => {
     const info = entry?.fields[field];
 
     if (isDefault({ info, value })) return [];
 
     const label = info?.name ?? field;
-    const text = fieldText({ info, value, context });
-    const editor = fieldEditor({ info, value, context });
+    const editor = fieldEditor({ info, value, states, context });
+    const text = fieldText({ info, value, editor, context });
     const edit: ChipEdit | undefined = editor
       ? {
           path: [...valuesPath, field],
@@ -110,6 +125,7 @@ export function defaultChips({
   values,
   valuesPath,
   entry,
+  states,
   context,
   hasSeveralTargets,
 }: DefaultChipsOptions): BlockChip[] {
@@ -122,10 +138,12 @@ export function defaultChips({
     if (isBehavior && !hasSeveralTargets) return [];
 
     const value = isSet ? values[field] : info.default;
-    const editor = fieldEditor({ info, value, context });
+    const editor = fieldEditor({ info, value, states, context });
     const label = info.name ?? field;
 
     if (!editor) return [];
+
+    const text = fieldText({ info, value, editor, context });
 
     const edit: ChipEdit = {
       path: [...valuesPath, field],
@@ -136,24 +154,25 @@ export function defaultChips({
       isRemovable: !info.required,
     };
 
-    return [{ kind: "value", label, text: fieldText({ info, value, context }), edit }];
+    return [{ kind: "value", label, text, edit }];
   });
 }
 
-export type MissingFieldsOptions = {
-  values: Raw;
-  valuesPath: ConfigPath;
-  entry: CatalogEntry | undefined;
-};
+export type MissingFieldsOptions = Omit<FieldChipsOptions, "context">;
 
 /** Required catalog fields without a default that are not set yet. */
-export function missingFields({ values, valuesPath, entry }: MissingFieldsOptions): BlockChip[] {
+export function missingFields({
+  values,
+  valuesPath,
+  entry,
+  states,
+}: MissingFieldsOptions): BlockChip[] {
   if (!entry) return [];
 
   return Object.entries(entry.fields).flatMap(([field, info]): BlockChip[] => {
     if (field in values || !needsValue(info)) return [];
 
-    const editor = editorForSelector({ selector: info.selector, value: undefined });
+    const editor = editorForSelector({ selector: info.selector, value: undefined, states });
     const title = info.name ?? field;
 
     if (!editor) return [];
@@ -169,20 +188,21 @@ export function missingFields({ values, valuesPath, entry }: MissingFieldsOption
   });
 }
 
-export type AddableFieldsOptions = {
-  values: Raw;
-  valuesPath: ConfigPath;
-  entry: CatalogEntry | undefined;
-};
+export type AddableFieldsOptions = Omit<FieldChipsOptions, "context">;
 
 /** Optional catalog fields the block does not set yet; required ones are asked for or at default. */
-export function addableFields({ values, valuesPath, entry }: AddableFieldsOptions): ChipEdit[] {
+export function addableFields({
+  values,
+  valuesPath,
+  entry,
+  states,
+}: AddableFieldsOptions): ChipEdit[] {
   if (!entry) return [];
 
   return Object.entries(entry.fields).flatMap(([field, info]): ChipEdit[] => {
     if (field in values || info.required) return [];
 
-    const editor = editorForSelector({ selector: info.selector, value: undefined });
+    const editor = editorForSelector({ selector: info.selector, value: undefined, states });
 
     if (!editor) return [];
 

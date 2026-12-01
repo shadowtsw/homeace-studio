@@ -80,6 +80,7 @@
         v-model:typed="typed"
         :items="chosen"
         :empty-text="isAny && editor.hasAny ? t('flow.anyState') : t('flow.edit.noValues')"
+        :is-single="isSingle"
         @toggle="toggleValue"
         @add="addTyped"
         @enter="enterTyped"
@@ -149,6 +150,7 @@
             type="button"
             class="chip-editor__suggestion"
             :class="{ 'chip-editor__suggestion--on': isOn(suggestion.value) }"
+            :title="suggestion.label === suggestion.value ? undefined : suggestion.value"
             @click="pickSuggestion(suggestion.value)"
           >
             {{ suggestion.label }}
@@ -231,6 +233,7 @@ const {
   isLongMenu,
   isMultiline,
   isMultiple,
+  isSingle,
   selected,
   text,
   duration,
@@ -284,8 +287,7 @@ const { place, positionStyle } = useAnchoredPlacement({
 onMounted(async () => {
   // The entity list, where this editor needs it
   const current = editor.value;
-  const isAboutStates =
-    (current.type === "text" || current.type === "values") && current.stateOf !== undefined;
+  const isAboutStates = current.type === "values" && current.stateOf !== undefined;
 
   if (isWide.value || isAboutStates) void lookups.loadEntities();
 

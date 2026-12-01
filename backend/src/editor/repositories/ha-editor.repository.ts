@@ -3,13 +3,8 @@ import { Injectable } from "@nestjs/common";
 import { HaConnectionService } from "../../ha/ha-connection.service";
 import { HaRestService } from "../../ha/ha-rest.service";
 import { HA_COMMAND, HA_REST_PATH } from "../../ha/ha.constants";
-import type { HaEntityRegistryEntry, HaState } from "../../ha/ha.types";
-import type {
-  CatalogSources,
-  HaPlatformDescription,
-  HaServices,
-  HaTranslations,
-} from "../catalog.mapper";
+import type { HaEntityRegistryEntry, HaState, HaTranslations } from "../../ha/ha.types";
+import type { CatalogSources, HaPlatformDescription, HaServices } from "../catalog.mapper";
 import { FLOW_KIND, type FlowKind } from "../editor.model";
 import type {
   EditorRepository,
@@ -27,6 +22,10 @@ const TRANSLATION_CATEGORY = {
   conditions: "conditions",
   services: "services",
   selectors: "selector",
+  /** The words of domains and device classes, those for their states among them. */
+  components: "entity_component",
+  /** The words of integrations for their own entities. */
+  entities: "entity",
 } as const;
 
 const CONFIG_COMMAND: Record<FlowKind, string> = {
@@ -74,6 +73,19 @@ export class HaEditorRepository implements EditorRepository {
 
   loadStates(): Promise<HaState[]> {
     return this.ha.call<HaState[]>({ type: HA_COMMAND.getStates });
+  }
+
+  async loadRegistryEntries(
+    entityIds: string[],
+  ): Promise<Record<string, HaEntityRegistryEntry | null>> {
+    if (entityIds.length === 0) return {};
+
+    return this.ha.call<Record<string, HaEntityRegistryEntry | null>>({
+      type: HA_COMMAND.entityRegistryGetEntries,
+      payload: {
+        entity_ids: entityIds,
+      },
+    });
   }
 
   async loadStorageKey({ kind, entityId, config }: LoadStorageKeyOptions): Promise<string | null> {
@@ -135,14 +147,17 @@ export class HaEditorRepository implements EditorRepository {
   }
 
   private async loadAllTranslations(language: string): Promise<CatalogSources["translations"]> {
-    const [triggers, conditions, services, selectors] = await Promise.all([
+    const [triggers, conditions, services, selectors, components, entities] = await Promise.all([
       this.loadTranslations({ language, category: TRANSLATION_CATEGORY.triggers }),
       this.loadTranslations({ language, category: TRANSLATION_CATEGORY.conditions }),
       this.loadTranslations({ language, category: TRANSLATION_CATEGORY.services }),
       this.loadTranslations({ language, category: TRANSLATION_CATEGORY.selectors }),
+      this.loadTranslations({ language, category: TRANSLATION_CATEGORY.components }),
+      this.loadTranslations({ language, category: TRANSLATION_CATEGORY.entities }),
     ]);
+    const states = { ...components, ...entities };
 
-    return { triggers, conditions, services, selectors };
+    return { triggers, conditions, services, selectors, states };
   }
 
   private async loadTranslations({

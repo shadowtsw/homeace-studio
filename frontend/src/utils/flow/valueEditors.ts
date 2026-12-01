@@ -1,4 +1,4 @@
-import type { ChoiceOption, DurationKind, ValueEditor } from "@/types/editor";
+import type { ChoiceOption, DurationKind, StateSource, ValueEditor } from "@/types/editor";
 import { asList } from "@/utils/list";
 import { asRecord } from "@/utils/record";
 
@@ -82,8 +82,10 @@ const TIME_PATTERN = /^\d{1,2}:\d{2}(:\d{2})?$/;
 /** "2026-12-24". */
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 /** The selectors whose editor can show a list. */
-const LIST_SELECTORS = new Set(["entity", "area", "select"]);
+const LIST_SELECTORS = new Set(["entity", "area", "select", "state"]);
 const LINE_BREAK = /[\r\n]/;
+/** Blocks of humidifiers name the list of the modes where they mean the mode. */
+const VALUE_OF_LIST: Record<string, string> = { available_modes: "mode" };
 const TEMPLATE_START = "{{";
 const TEMPLATE_BLOCK_START = "{%";
 
@@ -105,9 +107,12 @@ export function isTemplate(value: unknown): boolean {
   );
 }
 
+const stringsOf = (value: unknown): string[] =>
+  asList(value).filter((item): item is string => typeof item === "string");
+
 /** The entity IDs of an `entity_id` value (string, list, or missing). */
 export function entityIdsOf(value: unknown): string[] {
-  return asList(value).filter((item): item is string => typeof item === "string");
+  return stringsOf(value);
 }
 
 /**
@@ -120,11 +125,21 @@ export function domainsOf(filter: unknown): string[] {
   return [...new Set(domains.filter((domain): domain is string => typeof domain === "string"))];
 }
 
+/** What the fields of a block that take a state are about. */
+export type BlockStates = {
+  of: StateSource;
+  /** Anything else than what the entities say they can be would fail (an action). */
+  isOwnOnly: boolean;
+};
+
+const NO_BLOCK_STATES: BlockStates = { of: { entityIds: [] }, isOwnOnly: false };
+
 export type EditorForSelectorOptions = {
   /** e.g. `{ number: { min: 0, max: 100, unit_of_measurement: "%" } }`. */
   selector: Record<string, unknown> | null;
   /** The current value; a template always gets the template editor. */
   value: unknown;
+  states?: BlockStates;
 };
 
 /**
@@ -135,6 +150,7 @@ export type EditorForSelectorOptions = {
 export function editorForSelector({
   selector,
   value,
+  states = NO_BLOCK_STATES,
 }: EditorForSelectorOptions): ValueEditor | null {
   if (isTemplate(value)) return { type: "template" };
 
@@ -187,7 +203,7 @@ export function editorForSelector({
     case "icon":
       return { type: "text", isMultiline: false };
     case "state":
-      return { type: "text", isMultiline: false, stateOf: entityIdsOf(options.entity_id) };
+      return stateFieldEditor({ options, isMultiple, states });
     default:
       return editorForValue(value);
   }
@@ -216,6 +232,33 @@ function pickerOrText({ value, pattern, picker }: PickerOrTextOptions): ValueEdi
   const canPick = value === undefined || (typeof value === "string" && pattern.test(value));
 
   return canPick ? picker : { type: "text", isMultiline: false };
+}
+
+/** States of the block's entities (or of those HA names), or the values of an attribute of theirs. */
+function stateFieldEditor({
+  options,
+  isMultiple,
+  states,
+}: {
+  options: Raw;
+  isMultiple: boolean;
+  states: BlockStates;
+}): ValueEditor {
+  const { attribute } = options;
+  const named = entityIdsOf(options.entity_id);
+  const stateOf: StateSource = {
+    ...states.of,
+    ...(named.length > 0 ? { entityIds: named } : {}),
+    ...(typeof attribute === "string" ? { attribute: VALUE_OF_LIST[attribute] ?? attribute } : {}),
+  };
+
+  return {
+    type: "values",
+    stateOf,
+    hiddenStates: stringsOf(options.hide_states),
+    isOwnOnly: states.isOwnOnly,
+    isSingle: !isMultiple,
+  };
 }
 
 /** Without a selector the value itself decides: numbers, yes/no and text can be edited. */
@@ -325,10 +368,13 @@ const isTime = (value: unknown): boolean => typeof value === "string" && TIME_PA
 
 /** States are one or several; "any state" only where HA has it: to and from, not of an attribute. */
 function statesEditor({ field, raw }: { field: string; raw: Raw }): ValueEditor {
-  const editor: ValueEditor = { type: "values", stateOf: entityIdsOf(raw.entity_id) };
-  const hasAny = (field === "from" || field === "to") && raw.attribute === undefined;
+  const { attribute } = raw;
+  const entityIds = entityIdsOf(raw.entity_id);
+  const isAttribute = typeof attribute === "string";
+  const stateOf: StateSource = isAttribute ? { entityIds, attribute } : { entityIds };
+  const hasAny = (field === "from" || field === "to") && attribute === undefined;
 
-  return hasAny ? { ...editor, hasAny } : editor;
+  return { type: "values", stateOf, ...(hasAny ? { hasAny } : {}) };
 }
 
 /** One time or several, helpers among them by name; a single helper is picked, not typed. */

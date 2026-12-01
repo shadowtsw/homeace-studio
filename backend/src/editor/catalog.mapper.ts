@@ -1,4 +1,6 @@
 import { asRecord, isRecord } from "../common/utils/record";
+import type { HaTranslations } from "../ha/ha.types";
+import { toStateWords } from "../ha/state-words";
 import type { CatalogEntry, CatalogField, EditorCatalog } from "./editor.model";
 
 /**
@@ -25,9 +27,6 @@ export type HaFieldDescription = {
 /** `get_services`: domain → service → description. */
 export type HaServices = Record<string, Record<string, HaPlatformDescription>>;
 
-/** `frontend/get_translations` resources: flat keys like "component.zone.triggers.entered.name". */
-export type HaTranslations = Record<string, string>;
-
 export type CatalogSources = {
   triggers: Record<string, HaPlatformDescription>;
   conditions: Record<string, HaPlatformDescription>;
@@ -38,6 +37,8 @@ export type CatalogSources = {
     services: HaTranslations;
     /** The words for the options of select fields. */
     selectors: HaTranslations;
+    /** The words for states, of domains and device classes and of integrations. */
+    states: HaTranslations;
   };
 };
 
@@ -79,6 +80,7 @@ export function buildCatalog(sources: CatalogSources): EditorCatalog {
       translations: services,
       optionTexts: selectors,
     }),
+    states: toStateWords(sources.translations.states),
   };
 }
 

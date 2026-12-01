@@ -10,10 +10,11 @@ import { asRecord } from "@/utils/record";
 
 import { CLASSIC_ICON, iconForKey, iconForSection } from "../blockIcons";
 import { parsePath } from "../configPath";
-import { ADDABLE_CLASSIC_FIELDS } from "../valueEditors";
+import { ADDABLE_CLASSIC_FIELDS, type BlockStates } from "../valueEditors";
 import { addableClassic, missingChips, valueChips } from "./classicChips";
 import { baseBlock, KEY_SEPARATOR, type Context, type Raw } from "./context";
 import { addableFields, defaultChips, fieldChips, missingFields } from "./fieldChips";
+import { stateSourceOf } from "./stateTexts";
 import { canHaveSeveralTargets, entityChip, missingTarget, targetChips } from "./targetChips";
 
 /** Classic kinds that cannot do without an entity; a missing one shows as a chip asking for it. */
@@ -114,15 +115,20 @@ export function genericBlock({
   const path = parsePath(id);
   const { values, valuesPath } = placeOfValues({ raw, key, valuesKey, path });
   const hasSeveralTargets = canHaveSeveralTargets(raw);
+  const states: BlockStates = {
+    of: stateSourceOf({ raw, values, entry }),
+    isOwnOnly: section === "action",
+  };
+  const fields = { values, valuesPath, entry, states };
 
   block.chips = [
     ...targetChips({ raw, path, entry, context }),
     ...missingTarget({ raw, values, path, entry, context }),
-    ...fieldChips({ values, valuesPath, entry, context }),
-    ...missingFields({ values, valuesPath, entry }),
+    ...fieldChips({ ...fields, context }),
+    ...missingFields(fields),
   ];
-  block.defaults = defaultChips({ values, valuesPath, entry, context, hasSeveralTargets });
-  block.addable = addableFields({ values, valuesPath, entry });
+  block.defaults = defaultChips({ ...fields, context, hasSeveralTargets });
+  block.addable = addableFields(fields);
 
   return block;
 }

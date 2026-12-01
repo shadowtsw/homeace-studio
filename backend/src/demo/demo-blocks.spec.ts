@@ -38,6 +38,15 @@ describe("the demo's kinds of triggers and conditions", () => {
     });
   });
 
+  it("come with HA's words for the states of the home, in every language of the UI", async () => {
+    expect((await catalogIn("de")).states).toMatchObject({
+      sun: { below_horizon: "Unter dem Horizont" },
+      "binary_sensor.motion": { on: "Erkannt", off: "Frei" },
+    });
+    expect((await catalogIn("ru")).states.person?.home).toBe("Дома");
+    expect((await catalogIn("xx")).states.person?.home).toBe("Home");
+  });
+
   it("are in English where the demo has no other words", async () => {
     const catalog = await catalogIn("fr");
 

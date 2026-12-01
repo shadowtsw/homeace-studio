@@ -9,6 +9,7 @@ import { asList } from "@/utils/list";
 
 import { parsePath } from "../configPath";
 import type { FormatTexts } from "../formatValue";
+import type { StateText } from "../stateWords";
 
 /** Texts the converter needs; filled from the locale files by the caller. */
 export type FlowTexts = FormatTexts & {
@@ -39,6 +40,7 @@ export type Context = {
   names: Record<string, string>;
   targetNames: TargetNames;
   texts: FlowTexts;
+  stateText: StateText;
   /** The IDs of the automation's triggers, for conditions that ask which one it was. */
   triggerIds: string[];
 };

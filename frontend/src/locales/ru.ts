@@ -587,6 +587,7 @@ const ru: MessageSchema = {
       suggestions: "Подсказки",
       templateHint: "Шаблон Jinja, его вычисляет Home Assistant.",
       newValue: "Ещё значение",
+      otherValue: "Другое значение",
       addValue: "Добавить",
       noValues: "Ничего не выбрано",
       addTime: "Ещё время",

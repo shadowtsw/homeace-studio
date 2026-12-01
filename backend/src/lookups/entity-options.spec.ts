@@ -1,4 +1,4 @@
-import type { HaEntityRegistryEntry } from "../ha/ha.types";
+import type { HaEntityRegistryEntry, HaState } from "../ha/ha.types";
 import { nameWithinDevice, toEntityOptions } from "./entity-options";
 
 function registry(entityId: string, extra: Partial<HaEntityRegistryEntry>): HaEntityRegistryEntry {
@@ -81,6 +81,106 @@ describe("entity options", () => {
       deviceId: null,
       areaName: null,
     });
+  });
+
+  it("says where HA's words for its states are, unless only its domain has some", () => {
+    const options = toEntityOptions({
+      states: [
+        {
+          entity_id: "binary_sensor.tuer",
+          state: "off",
+          attributes: { friendly_name: "A", device_class: "door" },
+        },
+        { entity_id: "select.modus", state: "eco", attributes: { friendly_name: "B" } },
+        { entity_id: "light.flur", state: "off", attributes: { friendly_name: "C" } },
+      ],
+      registry: [
+        registry("binary_sensor.tuer", { platform: "hue", translation_key: "contact" }),
+        registry("select.modus", { platform: "heizung", translation_key: "mode" }),
+        registry("light.flur", { platform: "hue", translation_key: null }),
+      ],
+      devices: [],
+      areas: [],
+      labels: [],
+      entityCategories: [],
+    });
+
+    expect(options.map((option) => option.statePlaces)).toEqual([
+      ["hue.binary_sensor.contact", "binary_sensor.door"],
+      ["heizung.select.mode"],
+      undefined,
+    ]);
+    expect("statePlaces" in (options[2] ?? {})).toBe(false);
+  });
+
+  it("takes the modes of a climate device and a water heater as their possible states", () => {
+    const options = toEntityOptions({
+      states: [
+        {
+          entity_id: "climate.bad",
+          state: "heat",
+          attributes: { friendly_name: "A", hvac_modes: ["off", "heat"] },
+        },
+        {
+          entity_id: "water_heater.keller",
+          state: "eco",
+          attributes: { friendly_name: "B", operation_list: ["eco", "gas"] },
+        },
+        {
+          entity_id: "select.modus",
+          state: "a",
+          attributes: { friendly_name: "C", options: ["a", "b"] },
+        },
+        { entity_id: "light.flur", state: "off", attributes: { friendly_name: "D" } },
+      ] as unknown as HaState[],
+      registry: [],
+      devices: [],
+      areas: [],
+      labels: [],
+      entityCategories: [],
+    });
+
+    expect(options.map((option) => option.options)).toEqual([
+      ["off", "heat"],
+      ["eco", "gas"],
+      ["a", "b"],
+      null,
+    ]);
+  });
+
+  it("says what the attributes of an entity can be, where it lists that", () => {
+    const options = toEntityOptions({
+      states: [
+        {
+          entity_id: "climate.bad",
+          state: "heat",
+          attributes: {
+            friendly_name: "A",
+            hvac_modes: ["off", "heat"],
+            fan_modes: ["auto", "high"],
+            preset_modes: "none",
+          },
+        },
+        {
+          entity_id: "light.flur",
+          state: "on",
+          attributes: { friendly_name: "B", effect_list: ["Regenbogen"], fan_modes: ["x"] },
+        },
+        { entity_id: "light.bad", state: "on", attributes: { friendly_name: "C" } },
+      ] as unknown as HaState[],
+      registry: [],
+      devices: [],
+      areas: [],
+      labels: [],
+      entityCategories: [],
+    });
+
+    expect(options.map((option) => option.attributeValues)).toEqual([
+      { fan_mode: ["auto", "high"] },
+      { effect: ["Regenbogen"] },
+      undefined,
+    ]);
+    expect("attributeValues" in (options[2] ?? {})).toBe(false);
   });
 
   it("takes area and name of a child device from its parent", () => {

@@ -20,6 +20,8 @@ import {
 import { entityFit, type ChoiceLabel, type EntityChoice } from "@/utils/flow/entityBlocks";
 
 import type { OpenMenuOptions } from "@/composables/flow/useFlowPopover";
+import { useStateText } from "@/composables/texts/useStateText";
+import type { StateText } from "@/utils/flow/stateWords";
 
 import { usePlainEntityDrag } from "./usePlainEntityDrag";
 
@@ -52,6 +54,7 @@ export type DropSign = {
 export function useFlowEntityDrop(options: FlowEntityDropOptions) {
   const { flow, selfId, isEditable, catalog, openMenu, emitChange } = options;
   const { t } = useI18n();
+  const stateText = useStateText();
   const drag = usePlainEntityDrag();
 
   /** The list under the pointer while dragging; the template marks it. */
@@ -60,8 +63,6 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
 
   const targetOf = (key: string | null): DropTarget | undefined =>
     targets.value.find((target) => target.key === key);
-
-  const labelText = (label: ChoiceLabel): string => choiceText({ t, label });
 
   function fits({ entity, target }: { entity: EntityOption; target: DropTarget }): boolean {
     if (entity.entityId === selfId.value) return false;
@@ -224,6 +225,8 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
       return;
     }
 
+    const { entityId } = entity;
+    const labelText = (label: ChoiceLabel): string => choiceText({ t, label, entityId, stateText });
     const firstCommon = fit.choices.findIndex((choice) => choice.isCommon);
     const choiceOptions = fit.choices.map((choice, index) => ({
       value: String(index),
@@ -262,11 +265,21 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
 export type ChoiceTextOptions = {
   t: (key: string, params: Record<string, string>) => string;
   label: ChoiceLabel;
+  /** The entity the choice is about, and whose state is in its text. */
+  entityId: string;
+  stateText: StateText;
 };
 
 /** The text of a choice: HA's own name for an action, else ours (`flow.drop.choice`). */
-export function choiceText({ t, label }: ChoiceTextOptions): string {
-  return "text" in label ? label.text : t(`flow.drop.choice.${label.key}`, label.params ?? {});
+export function choiceText({ t, label, entityId, stateText }: ChoiceTextOptions): string {
+  if ("text" in label) return label.text;
+
+  const { key, params = {}, state } = label;
+  if (state === undefined) return t(`flow.drop.choice.${key}`, params);
+
+  const word = stateText({ state, of: { entityIds: [entityId] } });
+
+  return t(`flow.drop.choice.${key}`, { ...params, state: word });
 }
 
 /** The list's own "+" button: the menus open there, like adding by hand. */

@@ -1,6 +1,7 @@
 import { computed, watch, type ComputedRef } from "vue";
 
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
+import { useStateText } from "@/composables/texts/useStateText";
 import { useCheckupStore } from "@/stores/checkupStore";
 import { useEditorStore } from "@/stores/editorStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
@@ -23,6 +24,7 @@ export function useDisplayFlow({ entry }: { entry: ComputedRef<Entry | null> }) 
   const lookups = useLookupsStore();
   const checkup = useCheckupStore();
   const flowTexts = useFlowTexts();
+  const stateText = useStateText();
 
   // Opening an automation or script loads its flow; anything else clears it.
   watch(
@@ -68,6 +70,7 @@ export function useDisplayFlow({ entry }: { entry: ComputedRef<Entry | null> }) 
       catalog: catalog.value,
       texts: flowTexts.value,
       targetNames,
+      stateText,
     });
     // Entities the check-up found missing show in red.
     const gone = new Set(

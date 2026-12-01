@@ -15,10 +15,27 @@ export type CatalogEntry = {
   target: unknown;
 };
 
+/**
+ * HA's words for states, by the place HA keeps them at: "sun", "binary_sensor.door",
+ * "sun.binary_sensor.solar_rising", "climate:hvac_action" → state → word.
+ */
+export type StateWords = Record<string, Record<string, string>>;
+
 export type EditorCatalog = {
   triggers: Record<string, CatalogEntry>;
   conditions: Record<string, CatalogEntry>;
   actions: Record<string, CatalogEntry>;
+  /** Missing in old answers. */
+  states?: StateWords;
+};
+
+/** Whose state a value is. */
+export type StateSource = {
+  entityIds: string[];
+  /** The kinds of entities it can be, where none are named (a whole area). */
+  domains?: string[];
+  /** It is the value of this attribute, not the state. */
+  attribute?: string;
 };
 
 export type FlowKind = "automation" | "script";
@@ -28,6 +45,8 @@ export type Flow = {
   kind: FlowKind;
   config: Record<string, unknown>;
   entityNames: Record<string, string>;
+  /** Where HA's words for the states of these entities are (`StateWords`); missing in old answers. */
+  statePlaces?: Record<string, string[]>;
   /** Lives in automations.yaml / scripts.yaml and can be saved; otherwise read-only. */
   isEditable: boolean;
   /** The blueprint's path when the flow is built from one (then read-only); missing in old answers. */
@@ -49,6 +68,10 @@ export type EntityOption = {
   /** HA's device class ("motion", "door" …), or null. */
   deviceClass: string | null;
   options: string[] | null;
+  /** What its attributes can be ("fan_mode" → ["auto", "high"]), where it lists that. */
+  attributeValues?: Record<string, string[]>;
+  /** Where HA's words for its states are (`StateWords`), unless only its domain has some. */
+  statePlaces?: string[];
   deviceId: string | null;
   deviceName: string | null;
   /** Own area, else the device's. */
@@ -115,18 +138,23 @@ export type ValueEditor =
   | ({ type: "duration" } & DurationKind)
   | { type: "time" }
   | { type: "date" }
-  /** Free text, with the states of these entities as suggestions (for "to", "state", …). */
-  | { type: "text"; isMultiline: boolean; stateOf?: string[] }
+  | { type: "text"; isMultiline: boolean }
   | { type: "template" }
   /** One or several values, picked from suggestions or typed: states, the IDs of triggers. */
   | {
       type: "values";
-      /** Suggests the states of these entities. */
-      stateOf?: string[];
+      /** The values are states: suggested, and shown in HA's words. */
+      stateOf?: StateSource;
+      /** Never suggests these, though an entity may be in them ("unavailable"). */
+      hiddenStates?: string[];
+      /** Suggests only what the entities say they can be: an action with anything else fails. */
+      isOwnOnly?: boolean;
       /** Suggests these. */
       suggestions?: string[];
       /** Also offers HA's "any state": `null` in the config, and never together with others. */
       hasAny?: boolean;
+      /** Exactly one value; another one takes its place. */
+      isSingle?: boolean;
     }
   /** One or several values, typed one below the other: times, event types. */
   | {

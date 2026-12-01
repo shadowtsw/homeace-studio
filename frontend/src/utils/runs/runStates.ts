@@ -1,5 +1,7 @@
 import type { Run, RunStep } from "@/services/tracesService";
-import type { DisplayBlock, DisplayFlow } from "@/types/editor";
+import type { DisplayBlock, DisplayFlow, StateSource } from "@/types/editor";
+import { entityIdsOf } from "@/utils/flow/valueEditors";
+import { asRecord } from "@/utils/record";
 
 /** What a block did in one run. */
 export type BlockRunStatus =
@@ -22,6 +24,8 @@ export type BlockRunState = {
   /** Conditions: the value HA found, and what it wanted ("off"; "< 20"). */
   value: string | null;
   wanted: string | null;
+  /** Whose state these are, so they read in HA's words; null when they are no state of one entity. */
+  of: StateSource | null;
   /** Delays: how long it waited, in seconds. */
   delaySeconds: number | null;
   /** If and choose: the branch HA took ("then", "else", "default" or the option index). */
@@ -73,6 +77,28 @@ function isBranchTaken({ branchKey, choice }: { branchKey: string; choice: unkno
 const stateText = (value: unknown): string | null =>
   value === undefined || value === null ? null : String(value);
 
+/** The place of the entity a condition looked at: "condition/1/entity_id/0" is the first one. */
+const ENTITY_STEP = /\/entity_id\/(\d+)$/;
+
+/** Whose state a step of a condition compared: that of one of the block's entities. */
+function comparedSource({
+  step,
+  block,
+}: {
+  step: RunStep;
+  block: DisplayBlock;
+}): StateSource | null {
+  const { entity_id: ids, attribute } = asRecord(block.raw);
+  const index = ENTITY_STEP.exec(step.path)?.[1];
+  const entityId = index === undefined ? undefined : entityIdsOf(ids)[Number(index)];
+
+  if (entityId === undefined) return null;
+
+  return typeof attribute === "string"
+    ? { entityIds: [entityId], attribute }
+    : { entityIds: [entityId] };
+}
+
 /** "< 20", "> 1500" or HA's wanted state. */
 function wantedText(result: Record<string, unknown>): string | null {
   if (result.wanted_state !== undefined) return stateText(result.wanted_state);
@@ -95,16 +121,27 @@ export function runStatesFor({ run, flow }: RunStatesForOptions): Map<string, Bl
   for (const step of run.steps) byPath.set(step.path, [...(byPath.get(step.path) ?? []), step]);
 
   const states = new Map<string, BlockRunState>();
-  const blank = { error: null, value: null, wanted: null, delaySeconds: null, choice: null };
+  const nothing = { value: null, wanted: null, of: null };
+  const blank = { error: null, ...nothing, delaySeconds: null, choice: null };
 
-  const detailOf = (path: string): Pick<BlockRunState, "value" | "wanted"> => {
+  const detailOf = ({
+    path,
+    block,
+  }: {
+    path: string;
+    block: DisplayBlock;
+  }): Pick<BlockRunState, "value" | "wanted" | "of"> => {
     // Conditions record what they compared one level deeper, e.g. "condition/1/entity_id/0".
     const inner = run.steps.find(
       (step) => step.path.startsWith(`${path}/`) && step.result && "state" in step.result,
     );
-    return inner?.result
-      ? { value: stateText(inner.result.state), wanted: wantedText(inner.result) }
-      : { value: null, wanted: null };
+    if (!inner?.result) return nothing;
+
+    return {
+      value: stateText(inner.result.state),
+      wanted: wantedText(inner.result),
+      of: comparedSource({ step: inner, block }),
+    };
   };
 
   const stateOf = ({
@@ -134,7 +171,11 @@ export function runStatesFor({ run, flow }: RunStatesForOptions): Map<string, Bl
       return { ...blank, status: "interrupted" };
     }
     if (result && typeof result.result === "boolean") {
-      return { ...blank, ...detailOf(path), status: result.result ? "passed" : "failed" };
+      return {
+        ...blank,
+        ...detailOf({ path, block }),
+        status: result.result ? "passed" : "failed",
+      };
     }
 
     const delay = typeof result?.delay === "number" ? result.delay : null;

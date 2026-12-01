@@ -5,8 +5,12 @@ import { DOMAIN_STATES } from "./stateSuggestions";
 
 type Raw = Record<string, unknown>;
 
-/** A text for a choice: an i18n key below `flow.drop.choice` with params, or a name from HA. */
-export type ChoiceLabel = { key: string; params?: Record<string, string> } | { text: string };
+/**
+ * A text for a choice: an i18n key below `flow.drop.choice` with params, or a name from HA. A `state`
+ * goes into the text as well, in HA's words.
+ */
+export type ChoiceLabel =
+  { key: string; params?: Record<string, string>; state?: string } | { text: string };
 
 /** One thing a dropped entity can become in a section, with the new block's config. */
 export type EntityChoice = {
@@ -146,7 +150,7 @@ function stateLabel({
 }): ChoiceLabel {
   const key = words[state];
 
-  return key ? { key } : { key: fallback, params: { state } };
+  return key ? { key } : { key: fallback, state };
 }
 
 /** Long enough to mean "still", short enough to be useful; one click on the chip changes it. */

@@ -1,5 +1,12 @@
-import type { HaPlatformDescription, HaServices, HaTranslations } from "../editor/catalog.mapper";
-import type { HaArea, HaConfigEntry, HaFloor, HaLabel, HaManifest } from "../ha/ha.types";
+import type { HaPlatformDescription, HaServices } from "../editor/catalog.mapper";
+import type {
+  HaArea,
+  HaConfigEntry,
+  HaFloor,
+  HaLabel,
+  HaManifest,
+  HaTranslations,
+} from "../ha/ha.types";
 import type { Overlay } from "../overlay/overlay.model";
 import { DEMO_CONDITIONS, DEMO_TRIGGERS, demoBlockTexts } from "./demo-blocks";
 import {
@@ -9,6 +16,7 @@ import {
   SORTING_FLOORS,
   SORTING_INTEGRATIONS,
 } from "./demo-sorting-home";
+import { demoStateTexts, STATE_LANGUAGES } from "./demo-states";
 import { createDemoTraces, type DemoTrace } from "./demo-traces";
 
 /**
@@ -66,7 +74,10 @@ export type DemoHome = {
   /** The kinds of triggers and conditions HA describes, by key ("light.turned_on"). */
   triggers: Record<string, HaPlatformDescription>;
   conditions: Record<string, HaPlatformDescription>;
-  /** Per language, per translation category ("services"), HA's flat translation keys. */
+  /**
+   * Per language, per translation category ("services"), HA's flat translation keys. A language may
+   * lack a category; then it is in English.
+   */
   translations: Record<string, Record<string, HaTranslations>>;
   /** Runs of automations and scripts (trace/list, trace/get). */
   traces: DemoTrace[];
@@ -218,6 +229,16 @@ function toTranslationKeys(texts: Record<string, string>): HaTranslations {
       return [field ? `${prefix}.fields.${field}.name` : `${prefix}.name`, text];
     }),
   );
+}
+
+/** HA's texts in one language; names of blocks only where the demo has them in it. */
+function translationsIn(language: string): Record<string, HaTranslations> {
+  const services = SERVICE_TEXTS[language];
+  const blocks = services
+    ? { services: toTranslationKeys(services), ...demoBlockTexts(language) }
+    : {};
+
+  return { ...blocks, entity_component: demoStateTexts(language) };
 }
 
 /** An ISO time some days back, for states and last runs. */
@@ -1174,10 +1195,7 @@ export function createDemoHome(now = Date.now()): DemoHome {
     triggers: structuredClone(DEMO_TRIGGERS),
     conditions: structuredClone(DEMO_CONDITIONS),
     translations: Object.fromEntries(
-      Object.entries(SERVICE_TEXTS).map(([language, texts]) => [
-        language,
-        { services: toTranslationKeys(texts), ...demoBlockTexts(language) },
-      ]),
+      STATE_LANGUAGES.map((language) => [language, translationsIn(language)]),
     ),
     overlay: {
       folderColors: {

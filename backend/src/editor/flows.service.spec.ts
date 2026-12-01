@@ -28,6 +28,7 @@ function setup(overrides: Partial<EditorRepository> = {}) {
     loadCatalogSources: jest.fn(),
     loadConfig: jest.fn().mockResolvedValue({ id: "17", alias: "Alt", triggers: [] }),
     loadStates: jest.fn().mockResolvedValue([]),
+    loadRegistryEntries: jest.fn().mockResolvedValue({}),
     loadStorageKey: jest.fn().mockResolvedValue("17"),
     loadStoredConfig: jest.fn().mockResolvedValue(null),
     saveConfig,

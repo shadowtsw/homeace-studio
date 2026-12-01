@@ -589,6 +589,7 @@ const es: MessageSchema = {
       suggestions: "Sugerencias",
       templateHint: "Plantilla Jinja; Home Assistant la evalúa.",
       newValue: "Otro valor",
+      otherValue: "Otro valor",
       addValue: "Añadir",
       noValues: "Nada elegido todavía",
       addTime: "Otra hora",

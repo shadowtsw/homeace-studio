@@ -116,7 +116,7 @@
     >
       <span class="mdi mdi-play" />
     </button>
-    <span v-else-if="entry.state" class="entry-list-row__state">{{ entry.state }}</span>
+    <span v-else-if="entry.state" class="entry-list-row__state">{{ stateText }}</span>
   </div>
 </template>
 
@@ -131,6 +131,7 @@ import SwitchToggle from "@/components/common/SwitchToggle.vue";
 import { ENTRY_ACTION, ENTRY_KIND_ICON, STATE_OFF, type EntryAction } from "@/constants/entries";
 import type { Entry } from "@/types/entry";
 import { usePlainEntityDrag } from "@/composables/dragDrop/usePlainEntityDrag";
+import { useStateText } from "@/composables/texts/useStateText";
 import { useBatteryStore } from "@/stores/batteryStore";
 import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
 import { useEntriesStore } from "@/stores/entriesStore";
@@ -177,6 +178,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const toStateText = useStateText();
 /** Entries that use a device with a weak or silent battery get a mark (owner, dummy Stand 1). */
 const battery = useBatteryStore();
 const entriesStore = useEntriesStore();
@@ -192,6 +194,11 @@ const canDuplicate = computed(() => canDuplicateEntry(props.entry));
 const isDuplicating = computed(() => busy.isBusy(BUSY_KEY.duplicate(props.entry.entityId)));
 
 const isOff = computed(() => props.entry.isDisabled || props.entry.state === STATE_OFF);
+const stateText = computed(() => {
+  const { entityId, state } = props.entry;
+
+  return toStateText({ state: state ?? "", of: { entityIds: [entityId] } });
+});
 /** Without technical details: kind and area, e.g. "Automation · Terrasse". */
 const subtitle = computed(() => {
   const where = props.areaNote === undefined ? props.entry.area?.name : props.areaNote;

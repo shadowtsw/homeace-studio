@@ -1,5 +1,6 @@
 import type { CategoryScope } from "../categories/categories.constants";
 import type { HaArea, HaCategory, HaEntityRegistryEntry, HaLabel, HaState } from "../ha/ha.types";
+import { statePlacesOf, type StatePlacesOptions } from "../ha/state-words";
 import { CATEGORY_SCOPE_BY_KIND, HELPER_DOMAINS, KIND_BY_DOMAIN } from "./entries.constants";
 import {
   ENTRY_KIND,
@@ -144,6 +145,11 @@ function fromRegistry({
     labels: labels.filter((label): label is EntryLabel => label !== undefined),
     area: area ?? null,
     state: state?.state ?? null,
+    ...placesIn({
+      entityId: registryEntry.entity_id,
+      attributes: state?.attributes,
+      registryEntry,
+    }),
     isDisabled: registryEntry.disabled_by !== null,
     isHidden: registryEntry.hidden_by !== null,
     isInRegistry: true,
@@ -165,6 +171,11 @@ function fromStateOnly({ state, kind }: { state: HaState; kind: EntryKind }): En
     labels: [],
     area: null,
     state: state.state,
+    ...placesIn({
+      entityId: state.entity_id,
+      attributes: state.attributes,
+      registryEntry: null,
+    }),
     isDisabled: false,
     isHidden: false,
     isInRegistry: false,
@@ -172,6 +183,13 @@ function fromStateOnly({ state, kind }: { state: HaState; kind: EntryKind }): En
     isFavorite: false,
     note: null,
   };
+}
+
+/** Left out when it has none, as for most: there can be hundreds of entries. */
+function placesIn(options: StatePlacesOptions): Pick<Entry, "statePlaces"> {
+  const statePlaces = statePlacesOf(options);
+
+  return statePlaces.length > 0 ? { statePlaces } : {};
 }
 
 /** Same order as HA: the user's name, then the live friendly name, then the integration's name. */

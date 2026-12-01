@@ -19,10 +19,16 @@
         v-model="typed"
         class="field-input"
         autocomplete="off"
-        :placeholder="t('flow.edit.newValue')"
+        :placeholder="t(isSingle ? 'flow.edit.otherValue' : 'flow.edit.newValue')"
         @keydown.enter.prevent="emit('enter')"
       />
-      <button type="button" class="btn" :disabled="typed.trim() === ''" @click="emit('add')">
+      <button
+        v-if="!isSingle"
+        type="button"
+        class="btn"
+        :disabled="typed.trim() === ''"
+        @click="emit('add')"
+      >
         {{ t("flow.edit.addValue") }}
       </button>
     </div>
@@ -39,6 +45,8 @@ defineProps<{
   items: ChoiceOption[];
   /** Shown while nothing is chosen: that there is nothing, or that any will do. */
   emptyText: string;
+  /** Exactly one: what is typed takes its place, so there is nothing to add to. */
+  isSingle: boolean;
 }>();
 
 const emit = defineEmits<{

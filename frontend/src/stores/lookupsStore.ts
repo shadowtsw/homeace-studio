@@ -11,6 +11,7 @@ import { useEntriesStore } from "./entriesStore";
 
 /** Areas, floors, labels and all entities from HA, for the pickers in the detail view and the editor. */
 export const useLookupsStore = defineStore("lookups", () => {
+  const entriesStore = useEntriesStore();
   const areas = ref<Area[]>([]);
   const floors = ref<Floor[]>([]);
   const labels = ref<Label[]>([]);
@@ -20,6 +21,16 @@ export const useLookupsStore = defineStore("lookups", () => {
   const entityNames = computed(() =>
     Object.fromEntries(entities.value.map((entity) => [entity.entityId, entity.name])),
   );
+
+  /** Entity ID → where HA's words for its states are, of those that have more than their domain's. */
+  const statePlaces = computed((): Record<string, string[]> => {
+    const known = [...entriesStore.entries, ...entities.value];
+    const places = known.flatMap(({ entityId, statePlaces: list }): [string, string[]][] =>
+      list ? [[entityId, list]] : [],
+    );
+
+    return Object.fromEntries(places);
+  });
 
   async function load(): Promise<void> {
     try {
@@ -69,7 +80,6 @@ export const useLookupsStore = defineStore("lookups", () => {
 
   // A helper or script created after the entity list was loaded must be known too, or dragging it
   // into a flow finds nothing and the drop is refused. Reload once the list shows an unknown one.
-  const entriesStore = useEntriesStore();
   watch(
     () => entriesStore.entries,
     (entries) => {
@@ -80,5 +90,5 @@ export const useLookupsStore = defineStore("lookups", () => {
     },
   );
 
-  return { areas, floors, labels, entities, entityNames, load, loadEntities };
+  return { areas, floors, labels, entities, entityNames, statePlaces, load, loadEntities };
 });

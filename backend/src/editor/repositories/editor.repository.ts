@@ -1,4 +1,4 @@
-import type { HaState } from "../../ha/ha.types";
+import type { HaEntityRegistryEntry, HaState } from "../../ha/ha.types";
 import type { CatalogSources } from "../catalog.mapper";
 import type { FlowKind } from "../editor.model";
 
@@ -45,6 +45,8 @@ export interface EditorRepository {
   /** The config of an automation or script as HA runs it. */
   loadConfig(options: LoadConfigOptions): Promise<Record<string, unknown>>;
   loadStates(): Promise<HaState[]>;
+  /** The registry entries of these entities, by entity ID; null for those that have none. */
+  loadRegistryEntries(entityIds: string[]): Promise<Record<string, HaEntityRegistryEntry | null>>;
   /**
    * The key the config file stores the flow under: the `id` of an automation, the object key of a
    * script. Null when there is none (e.g. a YAML automation without `id`).

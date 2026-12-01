@@ -27,6 +27,8 @@ export type Entry = {
   labels: EntryLabel[];
   area: EntryArea | null;
   state: string | null;
+  /** Where HA's words for its states are (`StateWords`), unless only its domain has some. */
+  statePlaces?: string[];
   isDisabled: boolean;
   isHidden: boolean;
   /** False for YAML entities without unique_id: no category, labels or area possible. */

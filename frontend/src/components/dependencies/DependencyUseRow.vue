@@ -105,10 +105,11 @@ const state = computed((): { text: string; tone: "plain" | "warn" | "err" } | nu
 
   const option = props.option;
   if (!option) return null;
-  if (option.state === "unavailable")
-    return { text: toStateText({ state: option.state, unit: null }), tone: "warn" };
 
-  return { text: toStateText({ state: option.state, unit: option.unit }), tone: "plain" };
+  const of = { entityIds: [option.entityId] };
+  const text = toStateText({ state: option.state, of, unit: option.unit });
+
+  return { text, tone: option.state === "unavailable" ? "warn" : "plain" };
 });
 </script>
 

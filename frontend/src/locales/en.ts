@@ -580,6 +580,7 @@ const en: MessageSchema = {
       suggestions: "Suggestions",
       templateHint: "Jinja template; Home Assistant evaluates it.",
       newValue: "Another value",
+      otherValue: "Different value",
       addValue: "Add",
       noValues: "Nothing chosen yet",
       addTime: "Another time",

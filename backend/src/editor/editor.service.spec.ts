@@ -24,6 +24,7 @@ const SOURCES: CatalogSources = {
     conditions: {},
     services: {},
     selectors: {},
+    states: {},
   },
 };
 
@@ -39,6 +40,7 @@ function setup(overrides: Partial<EditorRepository> = {}) {
   const loadStorageKey = jest.fn().mockResolvedValue("1718034411822");
   const loadStoredConfig = jest.fn().mockResolvedValue(CONFIG);
   const saveConfig = jest.fn().mockResolvedValue(undefined);
+  const loadRegistryEntries = jest.fn().mockResolvedValue({ "input_button.licht": null });
   const repository: EditorRepository = {
     loadCatalogSources,
     loadConfig,
@@ -47,6 +49,7 @@ function setup(overrides: Partial<EditorRepository> = {}) {
       .mockResolvedValue([
         { entity_id: "input_button.licht", state: "", attributes: { friendly_name: "Licht aus" } },
       ]),
+    loadRegistryEntries,
     loadStorageKey,
     loadStoredConfig,
     saveConfig,
@@ -96,6 +99,45 @@ describe("EditorService", () => {
     expect(loadConfig).toHaveBeenCalledWith({ kind: "automation", entityId: "automation.licht" });
     expect(flow.entityNames).toEqual({ "input_button.licht": "Licht aus" });
     expect(flow.isEditable).toBe(true);
+  });
+
+  it("says where HA's words for the states of its entities are", async () => {
+    const config = {
+      id: "1",
+      triggers: [{ trigger: "state", entity_id: ["binary_sensor.tuer", "light.flur"], to: "on" }],
+    };
+    const states = [
+      { entity_id: "binary_sensor.tuer", state: "off", attributes: { device_class: "door" } },
+      { entity_id: "light.flur", state: "off", attributes: {} },
+      { entity_id: "binary_sensor.andere", state: "off", attributes: { device_class: "motion" } },
+    ];
+    const loadRegistryEntries = jest.fn().mockResolvedValue({
+      "binary_sensor.tuer": { platform: "hue", translation_key: "contact" },
+      "light.flur": null,
+    });
+    const { service } = setup({
+      loadConfig: jest.fn().mockResolvedValue(config),
+      loadStates: jest.fn().mockResolvedValue(states),
+      loadRegistryEntries,
+    });
+
+    const flow = await service.getFlow("automation.licht");
+
+    expect(flow.statePlaces).toEqual({
+      "binary_sensor.tuer": ["hue.binary_sensor.contact", "binary_sensor.door"],
+    });
+    expect(loadRegistryEntries).toHaveBeenCalledWith(["binary_sensor.tuer", "light.flur"]);
+  });
+
+  it("opens a flow also when HA does not hand out the registry entries", async () => {
+    const { service } = setup({
+      loadRegistryEntries: jest.fn().mockRejectedValue(new Error("unknown command")),
+    });
+
+    await expect(service.getFlow("automation.licht")).resolves.toMatchObject({
+      entityNames: { "input_button.licht": "Licht aus" },
+      statePlaces: {},
+    });
   });
 
   it("marks flows outside automations.yaml / scripts.yaml as read-only", async () => {

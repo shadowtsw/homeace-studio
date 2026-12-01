@@ -54,6 +54,7 @@ const NONE: BlockRunState = {
   error: null,
   value: null,
   wanted: null,
+  of: null,
   delaySeconds: null,
   choice: null,
 };

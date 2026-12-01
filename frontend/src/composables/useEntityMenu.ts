@@ -12,9 +12,15 @@ import type {
 } from "@/types/editor";
 import { flashElement } from "@/utils/flash";
 import { dropTargets, nextBlockId, type DropTarget } from "@/utils/flow/dropTargets";
-import { entityFit, type EntityChoice, type EntityFit } from "@/utils/flow/entityBlocks";
+import {
+  entityFit,
+  type ChoiceLabel,
+  type EntityChoice,
+  type EntityFit,
+} from "@/utils/flow/entityBlocks";
 
 import { choiceText } from "./dragDrop/useFlowEntityDrop";
+import { useStateText } from "./texts/useStateText";
 
 type EntityMenuOptions = {
   /** The open automation or script as shown; null when another kind of entry is open. */
@@ -49,6 +55,7 @@ export function useEntityMenu(options: EntityMenuOptions) {
   const { displayFlow, flowId, flowKind, isFlowEditable, isSceneOpen, catalog } = options;
   const { applyChange, showDetail, startMoveEntity } = options;
   const { t } = useI18n();
+  const stateText = useStateText();
   const menu = ref<OpenMenu | null>(null);
 
   const sectionName = (root: BlockSection): string => {
@@ -177,14 +184,16 @@ export function useEntityMenu(options: EntityMenuOptions) {
       return;
     }
 
+    const { entityId } = entity;
+    const labelText = (label: ChoiceLabel): string => choiceText({ t, label, entityId, stateText });
     const firstCommon = fit.choices.findIndex((choice) => choice.isCommon);
     menu.value = {
       anchor,
       title: target.branch ? `${entity.shortName} · ${target.branch.label}` : entity.shortName,
       items: fit.choices.map((choice, index) => ({
         id: String(index),
-        label: choiceText({ t, label: choice.label }),
-        sub: choice.sub ? choiceText({ t, label: choice.sub }) : undefined,
+        label: labelText(choice.label),
+        sub: choice.sub ? labelText(choice.sub) : undefined,
         heading: index === firstCommon ? t("flow.drop.common") : undefined,
       })),
       onPick: (id) => {

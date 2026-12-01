@@ -35,6 +35,10 @@ export type Entry = {
   area: EntryArea | null;
   /** Current state; null when HA has no state, e.g. for a disabled entity. */
   state: string | null;
+  /**
+   * Where HA's words for its states are (see `statePlacesOf`); left out when only its domain has some.
+   */
+  statePlaces?: string[];
   isDisabled: boolean;
   isHidden: boolean;
   /**

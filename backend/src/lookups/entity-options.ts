@@ -1,5 +1,7 @@
 import { CATEGORY_SCOPE } from "../categories/categories.constants";
 import { createDeviceContext } from "../ha/device-context";
+import { statePlacesOf } from "../ha/state-words";
+import { possibleAttributeValues, possibleStates } from "./value-lists";
 import type {
   HaArea,
   HaCategory,
@@ -22,8 +24,17 @@ export type EntityOption = {
   unit: string | null;
   /** HA's device class ("motion", "door" …); tells a motion sensor from a door contact. */
   deviceClass: string | null;
-  /** The possible states of select-like entities (input_select, select, enum sensors). */
+  /**
+   * The possible states of select-like entities (input_select, select, enum sensors), climate devices
+   * and water heaters.
+   */
   options: string[] | null;
+  /** What its attributes can be ("fan_mode" → ["auto", "high"]); left out when it lists nothing. */
+  attributeValues?: Record<string, string[]>;
+  /**
+   * Where HA's words for its states are (see `statePlacesOf`); left out when only its domain has some.
+   */
+  statePlaces?: string[];
   deviceId: string | null;
   deviceName: string | null;
   /** The entity's own area, else its device's (a child device's parent counts). */
@@ -55,9 +66,6 @@ export type EntitySources = {
 
 const DOMAIN_SEPARATOR = ".";
 const SCRIPT_PLATFORM = "script";
-
-const stringList = (value: unknown): string[] | null =>
-  Array.isArray(value) && value.every((item) => typeof item === "string") ? value : null;
 
 export type NameWithinDeviceOptions = {
   name: string;
@@ -93,17 +101,27 @@ export function toEntityOptions(sources: EntitySources): EntityOption[] {
     const name = state.attributes.friendly_name ?? state.entity_id;
     const unit = state.attributes.unit_of_measurement;
     const categoryId = entry?.categories[CATEGORY_SCOPE.entities];
+    const domain = state.entity_id.split(DOMAIN_SEPARATOR)[0] ?? "";
+    const { attributes } = state;
+    const attributeValues = possibleAttributeValues({ domain, attributes });
+    const statePlaces = statePlacesOf({
+      entityId: state.entity_id,
+      attributes,
+      registryEntry: entry,
+    });
 
     return {
       entityId: state.entity_id,
       name,
       shortName: nameWithinDevice({ name, deviceName }),
-      domain: state.entity_id.split(DOMAIN_SEPARATOR)[0] ?? "",
+      domain,
       state: state.state,
       unit: typeof unit === "string" ? unit : null,
       deviceClass:
         typeof state.attributes.device_class === "string" ? state.attributes.device_class : null,
-      options: stringList(state.attributes.options),
+      options: possibleStates({ domain, attributes }),
+      ...(Object.keys(attributeValues).length > 0 ? { attributeValues } : {}),
+      ...(statePlaces.length > 0 ? { statePlaces } : {}),
       deviceId: device?.id ?? null,
       deviceName,
       areaId,

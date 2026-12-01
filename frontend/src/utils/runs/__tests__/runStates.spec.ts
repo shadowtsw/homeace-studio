@@ -133,6 +133,52 @@ describe("runStatesFor", () => {
     expect(cancelled.get("actions.0")?.status).toBe("interrupted");
   });
 
+  it("knows whose state a condition looked at, to say it in HA's words", () => {
+    const withRaw = (id: string, raw: Record<string, unknown>): DisplayBlock => ({
+      ...block(id, "condition"),
+      raw,
+    });
+    const flow = {
+      triggers: [],
+      conditions: [
+        withRaw("conditions.0", { condition: "state", entity_id: "sun.sun", state: "x" }),
+        withRaw("conditions.1", {
+          condition: "state",
+          entity_id: ["light.a", "binary_sensor.b"],
+          state: "on",
+        }),
+        withRaw("conditions.2", {
+          condition: "state",
+          entity_id: "climate.c",
+          attribute: "fan_mode",
+          state: "high",
+        }),
+        withRaw("conditions.3", { condition: "light.is_on", target: { entity_id: "light.a" } }),
+      ],
+      actions: [],
+    } as unknown as DisplayFlow;
+    const found = { result: false, state: "off", wanted_state: "on" };
+    const states = runStatesFor({
+      run: run([
+        step("condition/0", { result: false }),
+        step("condition/0/entity_id/0", found),
+        step("condition/1", { result: false }),
+        step("condition/1/entity_id/0", { result: true }),
+        step("condition/1/entity_id/1", found),
+        step("condition/2", { result: false }),
+        step("condition/2/entity_id/0", found),
+        step("condition/3", { result: false }),
+      ]),
+      flow,
+    });
+    const of = (id: string) => states.get(id)?.of;
+
+    expect(of("conditions.0")).toEqual({ entityIds: ["sun.sun"] });
+    expect(of("conditions.1")).toEqual({ entityIds: ["binary_sensor.b"] });
+    expect(of("conditions.2")).toEqual({ entityIds: ["climate.c"], attribute: "fan_mode" });
+    expect(of("conditions.3")).toBeNull();
+  });
+
   it("reads numeric conditions as a comparison", () => {
     const states = runStatesFor({
       run: run([

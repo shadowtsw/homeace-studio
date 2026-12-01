@@ -46,7 +46,11 @@ const emit = defineEmits<{
 const icon = computed(() => DOMAIN_ICON[props.entity.domain] ?? FALLBACK_DOMAIN_ICON);
 const toStateText = useStateText();
 const stateText = computed(() =>
-  toStateText({ state: props.entity.state, unit: props.entity.unit }),
+  toStateText({
+    state: props.entity.state,
+    of: { entityIds: [props.entity.entityId] },
+    unit: props.entity.unit,
+  }),
 );
 </script>
 

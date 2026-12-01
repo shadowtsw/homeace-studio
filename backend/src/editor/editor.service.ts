@@ -3,6 +3,8 @@ import { BadRequestException, Inject, Injectable, Logger } from "@nestjs/common"
 import { apiError } from "src/common/api/api-response";
 import { hasUnsafeInteger } from "src/common/utils/unsafe-integer";
 import { MESSAGE_ID } from "src/messages/message-ids";
+import type { HaEntityRegistryEntry } from "../ha/ha.types";
+import { statePlacesOf } from "../ha/state-words";
 import type { VersionUser } from "../versions/versions.model";
 import { VersionsService } from "../versions/versions.service";
 import { buildCatalog } from "./catalog.mapper";
@@ -201,8 +203,35 @@ export class EditorService {
     const entityNames = Object.fromEntries(
       mentioned.map((id) => [id, statesById.get(id)?.attributes.friendly_name ?? id]),
     );
+    const registryEntries = await this.loadRegistryEntries(mentioned);
+    const places = mentioned.map((id): [string, string[]] => {
+      const attributes = statesById.get(id)?.attributes;
+      return [id, statePlacesOf({ entityId: id, attributes, registryEntry: registryEntries[id] })];
+    });
+    const statePlaces = Object.fromEntries(places.filter(([, list]) => list.length > 0));
 
-    return { entityId, kind, config, entityNames, isEditable, blueprint, hasUnsafeNumber };
+    return {
+      entityId,
+      kind,
+      config,
+      entityNames,
+      statePlaces,
+      isEditable,
+      blueprint,
+      hasUnsafeNumber,
+    };
+  }
+
+  /** Only words depend on them, so a flow opens without them as well. */
+  private async loadRegistryEntries(
+    entityIds: string[],
+  ): Promise<Record<string, HaEntityRegistryEntry | null>> {
+    try {
+      return await this.editor.loadRegistryEntries(entityIds);
+    } catch (error) {
+      this.logger.warn(`Reading registry entries failed: ${String(error)}`);
+      return {};
+    }
   }
 }
 
