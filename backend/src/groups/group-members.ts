@@ -2,6 +2,7 @@ import type { HaEntityRegistryEntry, HaState } from "../ha/ha.types";
 
 /** The integration behind group helpers and groups from YAML (`light: - platform: group`). */
 const GROUP_PLATFORM = "group";
+const OLD_GROUP_PREFIX = "group.";
 
 /** What HA can group this way. Such a group is named like its members, e.g. `light.living_room`. */
 const GROUP_DOMAINS: ReadonlySet<string> = new Set([
@@ -64,4 +65,68 @@ export function groupsWithoutMembers(sources: GroupSources): string[] {
   return sources.registry
     .filter((entry) => entry.platform === GROUP_PLATFORM && !known.has(entry.entity_id))
     .map((entry) => entry.entity_id);
+}
+
+/** Every group with its members: helpers, groups from YAML and old ones (`group.…`). */
+export function allGroupsOf(sources: GroupSources): Map<string, string[]> {
+  const groups = new Map(
+    groupHelpersOf(sources).map(({ entityId, memberIds }) => [entityId, memberIds]),
+  );
+
+  for (const { entity_id: entityId, attributes } of sources.states) {
+    const ids = attributes.entity_id;
+    if (!entityId.startsWith(OLD_GROUP_PREFIX) || !Array.isArray(ids)) continue;
+
+    groups.set(
+      entityId,
+      ids.filter((id): id is string => typeof id === "string"),
+    );
+  }
+
+  return groups;
+}
+
+export type CircleOptions = {
+  entityId: string;
+  newEntityId: string;
+  groups: ReadonlyMap<string, readonly string[]>;
+  /** Groups that show no members right now: what is in them is not known. */
+  silentGroups: ReadonlySet<string>;
+  /** Groups that name the new ID, as HA says (the silent ones). */
+  alsoNaming: readonly string[];
+};
+
+/**
+ * Whether a group would contain itself after the rename: a group gets an ID that it, or a group in
+ * it, already names as a (missing) member. HA does not refuse that, and such a group does not work.
+ *
+ * @returns The group that names the new ID, or null when the rename is harmless.
+ */
+export function circleThroughRename({
+  entityId,
+  newEntityId,
+  groups,
+  silentGroups,
+  alsoNaming,
+}: CircleOptions): string | null {
+  const naming = new Set(alsoNaming);
+  for (const [groupId, memberIds] of groups) {
+    if (memberIds.includes(newEntityId)) naming.add(groupId);
+  }
+  const [anyNaming] = naming;
+  if (anyNaming === undefined) return null;
+
+  const seen = new Set<string>();
+  const waiting = [entityId];
+  for (let id = waiting.pop(); id !== undefined; id = waiting.pop()) {
+    if (naming.has(id)) return id;
+    // It may hold the group that names the new ID
+    if (silentGroups.has(id)) return anyNaming;
+    if (seen.has(id)) continue;
+
+    seen.add(id);
+    waiting.push(...(groups.get(id) ?? []));
+  }
+
+  return null;
 }

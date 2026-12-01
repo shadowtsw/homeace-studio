@@ -14,7 +14,7 @@ import { MESSAGE_ID } from "../messages/message-ids";
 import { OVERLAY_REPOSITORY } from "../overlay/overlay.constants";
 import type { Overlay } from "../overlay/overlay.model";
 import type { OverlayRepository } from "../overlay/repositories/overlay.repository";
-import { HomeSnapshotService } from "../snapshot/home-snapshot.service";
+import { HomeSnapshotService, type HomeSnapshot } from "../snapshot/home-snapshot.service";
 import { VersionsService } from "../versions/versions.service";
 import { countEntityId, ENTITY_ID_PATTERN, replaceEntityId } from "./entity-id";
 
@@ -63,11 +63,7 @@ export class RenameService {
   /** Where the entity ID appears: flows (with their count) and the members of scenes and groups. */
   async references(entityId: string): Promise<EntityReference[]> {
     const snapshot = await this.snapshots.get();
-    const names = new Map(snapshot.entries.map((entry) => [entry.entityId, entry.name]));
-    const friendlyNames = new Map(
-      snapshot.states.map((state) => [state.entity_id, state.attributes.friendly_name]),
-    );
-    const nameOf = (id: string): string => names.get(id) ?? friendlyNames.get(id) ?? id;
+    const nameOf = namesIn(snapshot);
     const references: EntityReference[] = [];
 
     for (const [flowId, config] of snapshot.configs) {
@@ -121,7 +117,8 @@ export class RenameService {
    * note and ignored findings over, and rewrites the flows that name it when wanted.
    *
    * @throws BadRequestException `ENTRY_ID_INVALID` for another domain or a malformed ID.
-   * @throws ConflictException `ENTRY_ID_TAKEN` when HA already has the new ID.
+   * @throws ConflictException `ENTRY_ID_TAKEN` when HA already has the new ID, `ENTRY_ID_CIRCLE` when
+   *   a group would contain itself with it.
    */
   async rename({ entityId, newEntityId, withReferences }: RenameOptions): Promise<RenameResult> {
     const domain = entityId.split(".")[0];
@@ -146,6 +143,20 @@ export class RenameService {
         apiError({
           message: MESSAGE_ID.entryIdTaken,
           details: { params: { entityId: newEntityId } },
+        }),
+      );
+    }
+
+    const circle = await this.groups.circleThroughRename({
+      entityId,
+      newEntityId,
+      sources: snapshot,
+    });
+    if (circle !== null) {
+      throw new ConflictException(
+        apiError({
+          message: MESSAGE_ID.entryIdCircle,
+          details: { params: { entityId: newEntityId, name: namesIn(snapshot)(circle) } },
         }),
       );
     }
@@ -203,6 +214,16 @@ export class RenameService {
       return false;
     }
   }
+}
+
+/** What an entity is called: an entry by its name, anything else as HA shows it. */
+function namesIn(snapshot: HomeSnapshot): (id: string) => string {
+  const names = new Map(snapshot.entries.map((entry) => [entry.entityId, entry.name]));
+  const friendlyNames = new Map(
+    snapshot.states.map((state) => [state.entity_id, state.attributes.friendly_name]),
+  );
+
+  return (id) => names.get(id) ?? friendlyNames.get(id) ?? id;
 }
 
 /** Favorite, note and hidden findings belong to the entity, so they move to the new ID. */

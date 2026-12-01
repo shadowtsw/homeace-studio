@@ -141,6 +141,50 @@ describe("RenameService", () => {
     ]);
   });
 
+  it("refuses an ID with which a group would contain itself, and only that", async () => {
+    const group = { platform: "group", state: "on" };
+    const { service } = setup(noVersions, [
+      {
+        ...group,
+        entityId: "light.outside",
+        name: "Outside",
+        configEntryId: "demo_group_outside",
+        attributes: { entity_id: ["light.terrace", "light.garden"] },
+      },
+    ]);
+
+    await expect(
+      service.rename({
+        entityId: "light.outside",
+        newEntityId: "light.garden_missing",
+        withReferences: true,
+      }),
+    ).resolves.toMatchObject({ entityId: "light.garden_missing" });
+
+    const circle = setup(noVersions, [
+      {
+        ...group,
+        entityId: "light.outside",
+        name: "Outside",
+        configEntryId: "demo_group_outside",
+        attributes: { entity_id: ["light.terrace", "light.all_outside"] },
+      },
+    ]).service;
+
+    await expect(
+      circle.rename({
+        entityId: "light.outside",
+        newEntityId: "light.all_outside",
+        withReferences: true,
+      }),
+    ).rejects.toMatchObject({
+      response: {
+        message: "ENTRY_ID_CIRCLE",
+        params: { entityId: "light.all_outside", name: "Outside" },
+      },
+    });
+  });
+
   it("refuses a taken ID and another domain", async () => {
     const { service } = setup();
 
