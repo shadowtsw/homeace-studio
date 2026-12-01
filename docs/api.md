@@ -62,6 +62,10 @@ Changes what HA keeps in its entity registry. Every field is optional; missing o
   (ignoring case).
 - `isHidden` / `isDisabled` set `hidden_by` / `disabled_by` to `user` or back to `null`. HA does not load
   a disabled entity, so it has no state until it is enabled again.
+- `404 AREA_NOT_FOUND` for an area HA does not have (nothing is saved). An area of its own needs a name of
+  its own in HA 2026.11 and newer: `400 ENTRY_AREA_NEEDS_NAME`, or `400 ENTRY_AREA_NEEDS_NAME_REST_SAVED`
+  when the other changes went through without the refused one (a new area, or the name taken away while an
+  area is set). Anything else HA refuses: `400 ENTRY_UPDATE_REFUSED` with HA's `reason`.
 
 `GET /api/entries/:entityId/details` → `{ aliases }`: HA leaves aliases out of the registry list, so
 they are read for the open entry only (`config/entity_registry/get`). Newer HA versions keep a `null` in the
@@ -85,7 +89,8 @@ ID in HA's registry (`new_entity_id`; HA moves history and statistics), carries 
 ignored check-up findings over, and with `withReferences` rewrites every editable flow that names it.
 Answers `{ entityId, updated, skipped }` with `ENTRY_RENAMED`; `skipped` are places that still name the
 old ID. `400 ENTRY_ID_INVALID` (another domain, not `[a-z0-9_]`), `409 ENTRY_ID_TAKEN`,
-`400 ENTRY_NOT_IN_REGISTRY`.
+`409 ENTRY_ID_CIRCLE` (a group gets an ID that it, or a group in it, already names as a member; params
+`name`, the group, and `entityId`), `400 ENTRY_NOT_IN_REGISTRY`.
 
 - Only the whole ID is replaced: `light.terrace` does not touch `light.terrace_paths`. Templates count.
 - Values of `action` / `service` stay as they are: `action: script.x` calls a script by its key in

@@ -91,7 +91,7 @@ New HA command: add a row here and its quick check to `scripts/ha-check/`
 | 2026.12 | WS `supervisor/api` needs an admin | Not affected: we only call the Supervisor's REST `/addons/self/info` with `SUPERVISOR_TOKEN` |
 | Supervisor 2026.12 (new installs), 2027.05 (all) | Apps lose `NET_RAW`, `MKNOD`, `AUDIT_WRITE`, `SETFCAP` | Not affected: no raw sockets, device nodes or `setcap` |
 | 2027.8 | Device fields `config_entries`, `config_entries_subentries`, `primary_config_entry` removed | Not affected: not read |
-| seen in 2026.12.0b1 | `config/entity_registry/update` refuses `area_id` for an entity without a name of its own ("set the area on its device instead") | Not affected: we only set the own area of entries (automations, scripts, scenes, helpers), which have their own name. Area for plain entities: put it on the device |
+| 2026.11.3 (not in 2025.8.0; between not tried) | `config/entity_registry/update` refuses `area_id` for an entity without a name of its own ("set the area on its device instead", `invalid_info`), and taking the name away while an area is set; everything else in the same call is lost with it. Until 0.15.4 this said "not affected", but a "switch as light" is a helper named after its device | The rest is saved without the refused part, and the message says why (`ENTRY_AREA_NEEDS_NAME`, 0.15.5). An area that is gone is refused by us: HA up to 2026.11 keeps it |
 
 ## Check log
 
