@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.15.4
+
+- New: much more can be changed right in the flow. What Home Assistant sets on its own, such as "For at
+  least" or "Trigger when", is in a second, quiet line of its block; click it to change it. Until now that
+  was only possible in Home Assistant.
+- New: triggers, conditions and waits can do what Home Assistant's own editor can: several states, "Is not"
+  and "any state", several times, weekdays, a helper or sensor as the time (with an offset), "Value of an
+  entity" as a limit, several event types and zones, milliseconds, and whether to go on after a timeout. MQTT
+  triggers can be added and changed here as well.
+- New: states and attributes read in Home Assistant's own words everywhere: "Below horizon" instead of
+  below_horizon, "Open" instead of on for a door, "Fan mode" instead of fan_mode. You choose from what the
+  device itself offers, such as its modes and effects, and can type the words too. In Home Assistant everything
+  is stored as before.
+- New: an entity can also be dropped into the conditions of an "If / then" block, of an option or of a group,
+  and into a "Wait until". Lists that can take it are dashed while you drag.
+- New: dropping an entity on "When" also offers what is often used, such as "State changes", "No motion for 5
+  minutes" or "Unavailable for 5 minutes".
+- Lists show when something is in words ("Today, 23:28") and numbers the way your language writes them;
+  comparing versions says "Ignore" instead of single.
+- Security: the app now only accepts connections from Home Assistant's ingress.
+- Fixed: the battery notification used the sentence of a percentage for every reason. A low battery without a
+  percentage and a device that is no longer reporting have a sentence of their own now, and a device without
+  an area no longer leaves empty brackets (#15). A device whose battery was changed during the quiet time is no
+  longer reported. An existing notification is adjusted where HomeAce Studio's own text still stands; texts of
+  your own stay.
+- Fixed: a state trigger last saved in Home Assistant's editor, modes given as a list and durations with
+  fractions of a second could not be changed here.
+- Fixed: the copy button in the list and "Hide" over an entry show that they work, and take no second click
+  meanwhile.
+
 ## 0.15.3
 
 - New: "Edit in HA" to the right of the tabs opens an automation, a script or a scene in Home Assistant's
