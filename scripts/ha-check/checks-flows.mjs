@@ -33,7 +33,7 @@ export const FLOW_CHECKS = [
   },
   {
     area: "Words for states",
-    name: "of domains, device classes and integrations; every entity says where its own are",
+    name: "states and attributes; every entity says where its words are and what it has",
     run: checkStateWords,
   },
   ...automationChecks,
@@ -133,9 +133,11 @@ function checkOptions(entries) {
 
 async function checkStateWords(context) {
   // The words, in two languages
-  const wordsIn = async (language) =>
-    (await context.app.ok("GET", `/api/editor/catalog?lang=${language}`)).states;
-  const [german, english] = [await wordsIn("de"), await wordsIn("en")];
+  const catalogIn = (language) => context.app.ok("GET", `/api/editor/catalog?lang=${language}`);
+  const catalogs = [await catalogIn("de"), await catalogIn("en")];
+  const [german, english] = catalogs.map(({ states }) => states);
+  const [fanMode, fanModeEnglish] = catalogs.map(({ attributes }) => attributes.climate?.fan_mode);
+  assert(fanMode && fanModeEnglish && fanMode !== fanModeEnglish, `fan_mode: "${fanMode}"`);
   const places = {
     "a domain": ["sun", "below_horizon"],
     "a device class": ["binary_sensor.motion", "on"],
@@ -171,7 +173,16 @@ async function checkStateWords(context) {
   const modes = find("climate.ecobee")?.attributeValues?.fan_mode;
   assert(modes?.length > 0, "climate.ecobee lists no fan modes");
 
-  return `${Object.keys(german).length} places; below_horizon "${german.sun.below_horizon}"`;
+  // Which attributes an entity has
+  const ids = "climate.ecobee,light.homeace_missing";
+  const attributes = await context.app.ok("GET", `/api/entities/attributes?ids=${ids}`);
+  assert(
+    isDeepStrictEqual(Object.keys(attributes), ["climate.ecobee"]) &&
+      attributes["climate.ecobee"].includes("fan_mode"),
+    `attributes: ${JSON.stringify(attributes)}`,
+  );
+
+  return `${Object.keys(german).length} places; below_horizon "${german.sun.below_horizon}", fan_mode "${fanMode}"`;
 }
 
 async function checkUnchangedSave(context, { kind, key, name }) {

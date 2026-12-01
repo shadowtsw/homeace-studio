@@ -27,7 +27,9 @@ saves the whole config back to HA. No YAML in the UI.
 | Changing the config | `utils/flow/configPath.ts` (`parsePath`, `setAtPath`, `getAtPath`), `utils/flow/flowChanges.ts` (`applyFlowChange`) |
 | Red chips for entities the check-up found gone | `utils/flow/markGoneChips.ts` |
 | States in HA's words, and the state a typed word stands for | `utils/flow/stateWords.ts`; in components `composables/texts/useStateText.ts`, `useStateWords.ts` |
+| What an entity is right now, in lists: word, value with unit, moment ("Heute, 23:28") | `composables/texts/useCurrentStateText.ts`, `useToday.ts`, `utils/momentText.ts` |
 | State suggestions for "to" / "state" fields | `utils/flow/stateSuggestions.ts` |
+| Attributes by HA's name, and which to choose from | `composables/texts/useAttributeText.ts`, `composables/flow/useAttributeChoices.ts`, `utils/flow/hiddenAttributes.ts` |
 | Texts the converter needs | `composables/texts/useFlowTexts.ts` (`flow.titles`, `flow.labels`, `flow.choices` in the locales) |
 | Catalog, flow, drafts, save | `stores/editorStore.ts`, `services/editorService.ts`, `services/flowsService.ts` |
 | Dropping a plain entity from the list: signs, innermost list, "Wohin genau?", choices | `composables/dragDrop/useFlowEntityDrop.ts` (wired in `FlowView`), drag state in `composables/dragDrop/usePlainEntityDrag.ts` |
@@ -92,7 +94,13 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   Several entities that call a state differently get both words ("Erkannt / Ein"), where HA shows the
   first one's. `unavailable` and `unknown` have words of our own, since HA does not hand out its; so do
   on and off while there are no words at all. With `attribute` the value is one of the attribute, which
-  has words of its own ("Auto hoch"). Numbers and times stay as they are stored.
+  has words of its own ("Auto hoch"). In the flow numbers and times stay as they are stored, because that
+  is what HA compares; only what an entity is right now reads "21,3 °C" or "Heute, 23:28"
+  (`useCurrentStateText`).
+- **Attributes** are shown by HA's name ("Lüftermodus" for `fan_mode`), found where the words for states
+  are. The eight every entity can have ("Symbol", "Geräteklasse" …) HA's own UI names, so they are in our
+  locales; a name nobody has is made of the attribute as HA does it ("Next rising"). They are chosen from
+  those the entities have right now (`GET /api/entities/attributes`), without those HA's editor leaves out.
 - **Targets:** entities and areas are editable chips, devices, floors (`floor_id`) and labels
   (`label_id`) show by name only, and `target.exclude` (what HA leaves out, same keys as the target)
   is one read-only chip "ohne …". Floor and label names come from `lookupsStore` as `TargetNames`

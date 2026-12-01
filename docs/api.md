@@ -148,6 +148,13 @@ in the list, sorted by name:
   (see [features/folders.md](features/folders.md)), else `null`. `isInRegistry` is `false` for entities
   without a registry entry; they cannot be put into a folder.
 
+## GET /api/entities/attributes?ids=climate.bath,light.hall
+
+The names of the attributes these entities have right now (`{ "climate.bath": ["hvac_action", …] }`), for
+choosing one in the flow editor. Read from the first event of HA's `subscribe_entities`, so one command
+for all; at most 20 entities. What is no entity ID is skipped (HA would refuse the whole command), entities
+HA does not have are missing in the answer, and without any ID it is empty.
+
 ## GET /api/icon-packs/resources
 
 The dashboard resources that look like icon packs: scripts (`module`, `js`) whose file name contains
@@ -321,7 +328,7 @@ automations, scripts, scenes and HA-managed helpers. Sensor and attribute-only c
 
 All trigger, condition and action types HA describes, with translated names and fields:
 `{ triggers: { "zone.entered": { name, description, fields: { for: { name, required, default, selector } },
-target } }, conditions: {…}, actions: { "climate.set_temperature": {…} }, states }`. Built from
+target } }, conditions: {…}, actions: { "climate.set_temperature": {…} }, states, attributes }`. Built from
 `trigger_platforms/subscribe`, `condition_platforms/subscribe`, `get_services` and `frontend/get_translations`;
 cached 10 minutes per language (`de`, `en`, `fr`, `es`, `ru`; others fall back to `de`). Classic triggers like `state` are not
 in it; the UI has its own blocks for them.
@@ -329,7 +336,8 @@ in it; the UI has its own blocks for them.
 `states` has HA's words for states, by the place HA keeps them at: a domain (`"sun"`), a device class
 (`"binary_sensor.door"`) or an entity of an integration (`"sun.binary_sensor.solar_rising"`), each with
 state → word (`{ "below_horizon": "Unter dem Horizont" }`). The values of an attribute have a place of
-their own (`"climate:hvac_action"`).
+their own (`"climate:hvac_action"`). `attributes` has HA's names of attributes at the same places
+(`"climate"` → `{ "fan_mode": "Lüftermodus" }`).
 
 ## GET /api/editor/flows/:entityId
 
