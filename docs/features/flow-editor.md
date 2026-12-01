@@ -12,12 +12,12 @@ saves the whole config back to HA. No YAML in the UI.
 | --- | --- |
 | Tab view: mode bar, three sections, the one popover for every editor and menu | `components/flow/FlowView.vue`; the popover and its menus in `composables/flow/useFlowPopover.ts`, the sections with their drop signs in `composables/flow/useFlowSections.ts` |
 | One block (recursive): icon, title, chips, the quiet line of fields at HA's default, "+ Option", ⋮ menu, branches, run state | `components/flow/FlowBlock.vue`; a chip and "+ Option" in `FlowBlockChip.vue`, the run line in `FlowBlockRunNote.vue` |
-| Popover / bottom sheet (≤ 560 px) for a value or a menu | `components/flow/ChipEditorPopover.vue` (+ `ChoiceList.vue`); the value and what "Übernehmen" sends in `composables/flow/useChipEditorValue.ts`, its duration part (fields, before / after) in `useDurationInput.ts`, the placement next to the chip in `composables/panels/useAnchoredPlacement.ts` |
+| Popover / bottom sheet (≤ 560 px) for a value or a menu | `components/flow/ChipEditorPopover.vue` (+ `ChoiceList.vue`); the value and what "Übernehmen" sends in `composables/flow/useChipEditorValue.ts`, its parts in `useDurationInput.ts` (fields, before / after), `useValuesInput.ts` (several values) and `useRowsInput.ts` (one below the other), shown by `ValuesEditor.vue` and `RowsEditor.vue`; the placement next to the chip in `composables/panels/useAnchoredPlacement.ts` |
 | Entity editor | `components/flow/EntityPicker.vue`, `EntityPickerRow.vue`, `EntityPickerCriteria.vue` (area, label, kind chips); its state in `composables/flow/useEntityPicker.ts`, pure parts in `utils/entities/entityPicker.ts` |
 | Add button of a list | `components/flow/AddBlockButton.vue` |
 | New automation / script (name + folder) | `components/flow/NewFlowDialog.vue` |
 | What FlowView provides to nested blocks | `components/flow/flowEditing.ts` (`FLOW_EDITING`, `FLOW_RUN_STATES`) |
-| Config → display blocks | `utils/flow/toDisplayFlow/`: `index.ts` (entry), `triggers.ts` (triggers, conditions), `actions.ts` (actions, loops, waits), `blocks.ts` (generic, classic, unknown), `mqtt.ts`, `targetChips.ts`, `fieldChips.ts`, `context.ts` |
+| Config → display blocks | `utils/flow/toDisplayFlow/`: `index.ts` (entry), `triggers.ts` (triggers, conditions), `actions.ts` (actions, loops, waits), `blocks.ts` (generic, classic, unknown), `mqtt.ts`, `targetChips.ts`, `fieldChips.ts` (what HA describes), `classicChips.ts` (hand-made blocks), `context.ts` |
 | Which editor a value gets | `utils/flow/valueEditors.ts` (`editorForSelector`, `classicFieldEditor`) |
 | Typed input → HA value | `utils/flow/editValue.ts` |
 | Chip texts (durations, entity names, values) | `utils/flow/formatValue.ts` |
@@ -132,6 +132,27 @@ that is a template (`{{ … }}`) always gets the template editor. Classic fields
 read-only. So does a list where the editor is one text field (`canShow`): it would look empty, and
 typing would replace the whole list.
 
+**Hand-made blocks** can do what HA's own editor can, read from its source (frontend 20261028.6 and
+20261125.1) and from the schemas in HA's core:
+
+- **Several values** (`values`: states, trigger IDs) are picked from suggestions or typed. HA's editor
+  keeps even a single state as a list, so a list is the usual form; what it was it stays (`listValue`).
+  HA's "any state" is `null` (only `from` / `to`, not of an attribute) and excludes all others.
+- **Several rows** (`rows`: times, event types) are typed one below the other; helpers among the times
+  show by name. A text with line breaks keeps the large field.
+- **Ways to give a value** (`ChipEdit.variants`): a number or the value of an entity (limits), a clock or
+  a helper or timestamp sensor (times), "ist" or "ist nicht". The last are two fields in HA (`to` and
+  `not_to`), and HA takes only one: `useFlowPopover.apply` sets the new one and removes the old one,
+  unless the new place is around the old (a time replaces `at: { entity_id, offset }`). Nothing given in
+  the new way leaves the value alone. Such a window has the size of its largest editor from the start.
+- **A helper's time with an offset** is two chips; `wrap` puts both together, and without an offset only
+  the ID is left. The offset is text ("-00:05:00"), HA's editor takes nothing else there.
+- **What HA takes only together or only alone** is not offered otherwise (`canAdd`): an offset of the sun
+  condition without its event, `for` next to an attribute in a state condition, a response of a stop that
+  is an error.
+- **Defaults** (`CLASSIC_DEFAULTS`): "bei Zeitüberschreitung fortfahren" of a wait with a timeout, "wegen
+  eines Fehlers" of a stop stand in the quiet line.
+
 **What "Übernehmen" sends** (`useChipEditorValue.ts`): the config stays as the user wrote it.
 
 - Applying without a change changes nothing (`inputState`), and choosing what is chosen only closes.
@@ -147,8 +168,9 @@ that; use `reactive()` there.
 
 **Durations** (`duration.ts`) are read as HA reads them: "HH:MM" is hours and minutes, a sign and
 fractions of a second count, objects may have days and milliseconds. The duration editor (h / min / s, days
-where HA's editor has them) only gets a value it can hold exactly (`splitDuration`). A text duration it
-cannot hold ("00:00:01.5") is edited as text, an object stays read-only. How a value may be negative
+and milliseconds where HA's editor has them, milliseconds also where the value has some) only gets a value
+it can hold exactly (`splitDuration`). Finer than a millisecond, a text is edited as text and an object stays
+read-only. How a value may be negative
 depends on the field (`durationKind`): an offset (`mode: "offset"`, also of the classic sun trigger) has
 "Kein Versatz | Vorher | Nachher" and reads "30 min vorher", one with `allow_negative` has "+ | −", all
 others have neither. Without an offset the fields are locked, not gone: the window keeps its size.
