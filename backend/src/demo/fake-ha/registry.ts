@@ -1,6 +1,6 @@
 import { CATEGORY_SCOPE } from "../../categories/categories.constants";
 import { HaCommandError } from "../../ha/ha-command.error";
-import type { HaDevice, HaEntityRegistryEntry } from "../../ha/ha.types";
+import type { HaDevice, HaEntitiesEvent, HaEntityRegistryEntry } from "../../ha/ha.types";
 import type { DemoEntity } from "../demo-home";
 import { ensureCategory } from "./categories";
 import { emit, type FakeHaData } from "./data";
@@ -187,6 +187,24 @@ export function entriesOf({
   const ids = Array.isArray(entityIds) ? entityIds.map(String) : [];
 
   return Object.fromEntries(ids.map((id) => [id, ha.registry.get(id) ?? null]));
+}
+
+/** The states of several entities, as `subscribe_entities` sends them; those it has not are left out. */
+export function entitiesEvent({
+  ha,
+  entityIds,
+}: {
+  ha: FakeHaData;
+  entityIds: unknown;
+}): HaEntitiesEvent {
+  const ids = Array.isArray(entityIds) ? entityIds.map(String) : [];
+  const found = ids.flatMap((id) => ha.states.get(id) ?? []);
+
+  return {
+    a: Object.fromEntries(
+      found.map(({ entity_id: id, state, attributes }) => [id, { s: state, a: attributes }]),
+    ),
+  };
 }
 
 function moveEntity({

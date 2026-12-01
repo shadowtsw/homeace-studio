@@ -29,6 +29,14 @@ export function statesText({ value, editor, context }: StatesTextOptions): strin
     .join(LIST_SEPARATOR);
 }
 
+/** The name of the attribute a value names; null for a value that names none. */
+export function attributeNameText({ value, editor, context }: StatesTextOptions): string | null {
+  const of = editor?.type === "values" ? editor.attributeOf : undefined;
+  if (!of || typeof value !== "string") return null;
+
+  return context.attributeText({ attribute: value, of: { entityIds: of.entityIds } });
+}
+
 /** A state by its word; without one it reads like any other value: "ja" for true, "21,5" for 21.5. */
 function stateText({
   value,

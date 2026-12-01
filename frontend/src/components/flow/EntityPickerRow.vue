@@ -25,7 +25,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
-import { useStateText } from "@/composables/texts/useStateText";
+import { useCurrentStateText } from "@/composables/texts/useCurrentStateText";
 import { DOMAIN_ICON, FALLBACK_DOMAIN_ICON } from "@/constants/domainIcons";
 import type { EntityOption } from "@/types/editor";
 
@@ -44,14 +44,8 @@ const emit = defineEmits<{
 }>();
 
 const icon = computed(() => DOMAIN_ICON[props.entity.domain] ?? FALLBACK_DOMAIN_ICON);
-const toStateText = useStateText();
-const stateText = computed(() =>
-  toStateText({
-    state: props.entity.state,
-    of: { entityIds: [props.entity.entityId] },
-    unit: props.entity.unit,
-  }),
-);
+const currentStateText = useCurrentStateText();
+const stateText = computed(() => currentStateText(props.entity));
 </script>
 
 <style scoped>

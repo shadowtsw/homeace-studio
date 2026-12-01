@@ -58,7 +58,7 @@ import { useI18n } from "vue-i18n";
 import { DOMAIN_ICON, FALLBACK_DOMAIN_ICON } from "@/constants/domainIcons";
 import type { EntityOption } from "@/types/editor";
 import { usePlainEntityDrag } from "@/composables/dragDrop/usePlainEntityDrag";
-import { useStateText } from "@/composables/texts/useStateText";
+import { useCurrentStateText } from "@/composables/texts/useCurrentStateText";
 import { setDraggedPlainEntity } from "@/utils/dragDrop";
 
 const props = defineProps<{
@@ -79,7 +79,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const toStateText = useStateText();
+const currentStateText = useCurrentStateText();
 const drag = usePlainEntityDrag();
 /**
  * The closed hand while the mouse button is down. Not `:active`: Chromium keeps that state after a
@@ -92,13 +92,7 @@ const subtitle = computed(() =>
     .filter(Boolean)
     .join(" · "),
 );
-const stateText = computed(() =>
-  toStateText({
-    state: props.entity.state,
-    of: { entityIds: [props.entity.entityId] },
-    unit: props.entity.unit,
-  }),
-);
+const stateText = computed(() => currentStateText(props.entity));
 
 function open(event: Event): void {
   emit("open", props.entity, event.currentTarget as HTMLElement);

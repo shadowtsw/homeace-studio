@@ -603,6 +603,17 @@ const fr: MessageSchema = {
       anyStateHint: "N'importe quel état (ignorant les changements d'attribut)",
       noValue: "vide",
     },
+    /** What every entity can have; HA does not hand out its names for these. */
+    attributes: {
+      friendly_name: "Nom convivial",
+      supported_features: "Fonctionnalités prises en charge",
+      icon: "Icône",
+      device_class: "Classe d'appareil",
+      unit_of_measurement: "Unité de mesure",
+      attribution: "Attribution",
+      entity_picture: "Image de l'entité",
+      assumed_state: "État présumé",
+    },
     choices: {
       sunrise: "Lever du soleil",
       sunset: "Coucher du soleil",
@@ -1578,6 +1589,8 @@ const fr: MessageSchema = {
       delete: "Supprimer",
     },
   },
+  /** When something is, in lists: "Heute, 23:28". */
+  moment: { today: "Aujourd'hui", yesterday: "Hier", tomorrow: "Demain", at: "{day}, {time}" },
   picker: {
     search: "Pièce, appareil ou nom, par ex. lumière terrasse",
     suggestions: "Suggestions",

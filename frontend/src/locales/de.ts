@@ -597,6 +597,17 @@ export default {
       anyStateHint: "Beliebiger Zustand (Attributänderungen werden ignoriert)",
       noValue: "leer",
     },
+    /** What every entity can have; HA does not hand out its names for these. */
+    attributes: {
+      friendly_name: "Anzeigename",
+      supported_features: "Unterstützte Funktionen",
+      icon: "Symbol",
+      device_class: "Geräteklasse",
+      unit_of_measurement: "Maßeinheit",
+      attribution: "Zuschreibung",
+      entity_picture: "Entitätsbild",
+      assumed_state: "Angenommener Zustand",
+    },
     choices: {
       sunrise: "Sonnenaufgang",
       sunset: "Sonnenuntergang",
@@ -1562,6 +1573,8 @@ export default {
       delete: "Löschen",
     },
   },
+  /** When something is, in lists: "Heute, 23:28". */
+  moment: { today: "Heute", yesterday: "Gestern", tomorrow: "Morgen", at: "{day}, {time}" },
   picker: {
     search: "Bereich, Gerät oder Name, z. B. terrasse licht",
     suggestions: "Vorschläge",

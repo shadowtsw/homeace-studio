@@ -23,8 +23,8 @@ export class DemoHaConnectionService extends HaConnectionService {
     return Promise.resolve().then(() => this.fake.call({ type, payload }) as TResult);
   }
 
-  override snapshot<TEvent>({ type }: HaSnapshotOptions): Promise<TEvent> {
-    return Promise.resolve().then(() => this.fake.snapshot(type) as TEvent);
+  override snapshot<TEvent>({ type, payload = {} }: HaSnapshotOptions): Promise<TEvent> {
+    return Promise.resolve().then(() => this.fake.snapshot({ type, payload }) as TEvent);
   }
 
   override subscribe({ eventType, handler }: HaSubscribeOptions): void {

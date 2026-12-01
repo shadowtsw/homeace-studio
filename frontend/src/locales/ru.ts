@@ -595,6 +595,17 @@ const ru: MessageSchema = {
       anyStateHint: "Любое состояние (игнорируя изменения атрибутов)",
       noValue: "пусто",
     },
+    /** What every entity can have; HA does not hand out its names for these. */
+    attributes: {
+      friendly_name: "Название",
+      supported_features: "Поддерживаемые функции",
+      icon: "Иконка",
+      device_class: "Класс устройства",
+      unit_of_measurement: "Единица измерения",
+      attribution: "Авторство",
+      entity_picture: "Изображение объекта",
+      assumed_state: "Предполагаемое состояние",
+    },
     choices: {
       sunrise: "Восход",
       sunset: "Закат",
@@ -1570,6 +1581,8 @@ const ru: MessageSchema = {
       delete: "Удалить",
     },
   },
+  /** When something is, in lists: "Heute, 23:28". */
+  moment: { today: "Сегодня", yesterday: "Вчера", tomorrow: "Завтра", at: "{day}, {time}" },
   picker: {
     search: "Пространство, устройство или название, например свет терраса",
     suggestions: "Подсказки",

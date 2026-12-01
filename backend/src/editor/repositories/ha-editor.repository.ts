@@ -22,7 +22,7 @@ const TRANSLATION_CATEGORY = {
   conditions: "conditions",
   services: "services",
   selectors: "selector",
-  /** The words of domains and device classes, those for their states among them. */
+  /** The words of domains and device classes, those for states and attributes among them. */
   components: "entity_component",
   /** The words of integrations for their own entities. */
   entities: "entity",
@@ -147,17 +147,19 @@ export class HaEditorRepository implements EditorRepository {
   }
 
   private async loadAllTranslations(language: string): Promise<CatalogSources["translations"]> {
-    const [triggers, conditions, services, selectors, components, entities] = await Promise.all([
-      this.loadTranslations({ language, category: TRANSLATION_CATEGORY.triggers }),
-      this.loadTranslations({ language, category: TRANSLATION_CATEGORY.conditions }),
-      this.loadTranslations({ language, category: TRANSLATION_CATEGORY.services }),
-      this.loadTranslations({ language, category: TRANSLATION_CATEGORY.selectors }),
-      this.loadTranslations({ language, category: TRANSLATION_CATEGORY.components }),
-      this.loadTranslations({ language, category: TRANSLATION_CATEGORY.entities }),
-    ]);
-    const states = { ...components, ...entities };
+    const [triggers, conditions, services, selectors, components, integrations] = await Promise.all(
+      [
+        this.loadTranslations({ language, category: TRANSLATION_CATEGORY.triggers }),
+        this.loadTranslations({ language, category: TRANSLATION_CATEGORY.conditions }),
+        this.loadTranslations({ language, category: TRANSLATION_CATEGORY.services }),
+        this.loadTranslations({ language, category: TRANSLATION_CATEGORY.selectors }),
+        this.loadTranslations({ language, category: TRANSLATION_CATEGORY.components }),
+        this.loadTranslations({ language, category: TRANSLATION_CATEGORY.entities }),
+      ],
+    );
+    const entities = { ...components, ...integrations };
 
-    return { triggers, conditions, services, selectors, states };
+    return { triggers, conditions, services, selectors, entities };
   }
 
   private async loadTranslations({

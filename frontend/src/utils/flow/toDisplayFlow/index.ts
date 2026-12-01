@@ -2,7 +2,7 @@ import type { DisplayFlow, EditorCatalog, Flow } from "@/types/editor";
 import { asList } from "@/utils/list";
 import { asRecord } from "@/utils/record";
 
-import type { StateText } from "../stateWords";
+import type { AttributeText, StateText } from "../stateWords";
 import { actionBlocks } from "./actions";
 import {
   addTarget,
@@ -28,6 +28,8 @@ export type ToDisplayFlowOptions = {
   targetNames?: TargetNames;
   /** Without it states show as HA stores them. */
   stateText?: StateText;
+  /** Without it attributes show by their technical name. */
+  attributeText?: AttributeText;
 };
 
 /**
@@ -43,6 +45,7 @@ export function toDisplayFlow({
   texts,
   targetNames = NO_TARGET_NAMES,
   stateText = ({ state }) => state,
+  attributeText = ({ attribute }) => attribute,
 }: ToDisplayFlowOptions): DisplayFlow {
   const config = flow.config;
   const mode = asText(config.mode) ?? DEFAULT_MODE;
@@ -55,7 +58,8 @@ export function toDisplayFlow({
     .map((trigger) => asText(asRecord(trigger).id))
     .filter((id) => id !== undefined);
   const names = flow.entityNames;
-  const context: Context = { catalog, names, targetNames, texts, stateText, triggerIds };
+  const words = { stateText, attributeText };
+  const context: Context = { catalog, names, targetNames, texts, ...words, triggerIds };
 
   if (flow.kind === "script") {
     const sequence = addTarget({ section: "action", path: "sequence" });

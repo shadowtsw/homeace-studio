@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createI18n } from "vue-i18n";
 
+import { fetchAttributes } from "@/services/editorService";
 import { useEditorStore } from "@/stores/editorStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useSettingsStore } from "@/stores/settingsStore";
@@ -11,6 +12,11 @@ import type { ChipEdit, EditVariant, EntityOption, StateWords, ValueEditor } fro
 
 import ChipEditorPopover from "../ChipEditorPopover.vue";
 import EntityPicker from "../EntityPicker.vue";
+
+vi.mock("@/services/editorService", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  fetchAttributes: vi.fn<() => Promise<Record<string, string[]>>>(),
+}));
 
 // jsdom lays nothing out, so it watches neither sizes nor media
 window.ResizeObserver = class {
@@ -70,6 +76,12 @@ const MODE: ValueEditor = {
   isOwnOnly: true,
 };
 
+const ATTRIBUTE: ValueEditor = {
+  type: "values",
+  attributeOf: { entityIds: ["climate.bad"], hidden: ["hvac_modes"] },
+  isSingle: true,
+};
+
 type SetupOptions = Partial<ChipEdit> & { editor: ValueEditor };
 
 function setup(options: SetupOptions) {
@@ -77,7 +89,13 @@ function setup(options: SetupOptions) {
   setActivePinia(pinia);
   useSettingsStore().locale = "de";
   useEditorStore().catalogs = {
-    de: { triggers: {}, conditions: {}, actions: {}, states: WORDS },
+    de: {
+      triggers: {},
+      conditions: {},
+      actions: {},
+      states: WORDS,
+      attributes: { climate: { temperature: "Soll-Temperatur", fan_mode: "Lüftermodus" } },
+    },
   };
   useLookupsStore().entities = ENTITIES;
 
@@ -447,6 +465,54 @@ describe("ChipEditorPopover", () => {
         await apply();
         expect(sent()).toEqual([["x", value]]);
       }
+    });
+
+    describe("that are the attribute of an entity", () => {
+      const answer = { "climate.bad": ["hvac_modes", "temperature", "fan_mode", "eigenes"] };
+
+      it("are chosen from those it has, by HA's names", async () => {
+        vi.mocked(fetchAttributes).mockResolvedValue(answer);
+        const { values, suggestions, suggest, sent } = setup({
+          editor: ATTRIBUTE,
+          value: "fan_mode",
+        });
+        await flushPromises();
+
+        expect(fetchAttributes).toHaveBeenCalledWith(["climate.bad"]);
+        expect(values()).toEqual(["Lüftermodus"]);
+        expect(suggestions()).toEqual(["Eigenes", "Lüftermodus", "Soll-Temperatur"]);
+        await suggest("Soll-Temperatur");
+        expect(sent()).toEqual(["temperature"]);
+      });
+
+      it("are understood by name where they are offered, and taken as typed otherwise", async () => {
+        vi.mocked(fetchAttributes).mockResolvedValue(answer);
+
+        for (const [typed, attribute] of [
+          ["soll-temperatur", "temperature"],
+          ["temperature", "temperature"],
+          ["hvac_modes", "hvac_modes"],
+          ["Irgendwas", "Irgendwas"],
+        ] as const) {
+          const { typeValue, enterValue, sent } = setup({ editor: ATTRIBUTE, value: "fan_mode" });
+          await flushPromises();
+          await typeValue(typed);
+          await enterValue();
+          expect(sent()).toEqual([attribute]);
+        }
+      });
+
+      it("can still be typed when HA does not answer", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => undefined);
+        vi.mocked(fetchAttributes).mockRejectedValue(new Error("weg"));
+        const { suggestions, typeValue, enterValue, sent } = setup({ editor: ATTRIBUTE });
+        await flushPromises();
+
+        expect(suggestions()).toEqual([]);
+        await typeValue("temperature");
+        await enterValue();
+        expect(sent()).toEqual(["temperature"]);
+      });
     });
 
     describe("of which a field takes exactly one", () => {

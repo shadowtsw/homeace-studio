@@ -93,6 +93,14 @@ export type HaState = {
   last_reported?: string;
 };
 
+/**
+ * The first event of `subscribe_entities`: the entities that exist, by ID, with their state (`s`) and
+ * attributes (`a`).
+ */
+export type HaEntitiesEvent = {
+  a?: Record<string, { s: string; a?: Record<string, unknown> }>;
+};
+
 export type HaLabel = {
   label_id: string;
   name: string;

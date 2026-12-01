@@ -27,6 +27,8 @@ export type EditorCatalog = {
   actions: Record<string, CatalogEntry>;
   /** Missing in old answers. */
   states?: StateWords;
+  /** HA's names of attributes, at the same places; missing in old answers. */
+  attributes?: StateWords;
 };
 
 /** Whose state a value is. */
@@ -84,6 +86,13 @@ export type EntityOption = {
   isInRegistry: boolean;
   /** Scripts only: the key in scripts.yaml, which `action: script.<key>` calls (and waits for). */
   scriptKey?: string;
+};
+
+/** Whose attribute a value is. */
+export type AttributeSource = {
+  entityIds: string[];
+  /** Attributes HA does not offer there. */
+  hidden: string[];
 };
 
 export type BlockSection = "trigger" | "condition" | "action";
@@ -149,6 +158,8 @@ export type ValueEditor =
       hiddenStates?: string[];
       /** Suggests only what the entities say they can be: an action with anything else fails. */
       isOwnOnly?: boolean;
+      /** The value is an attribute of these entities, shown by HA's name; those they have are suggested. */
+      attributeOf?: AttributeSource;
       /** Suggests these. */
       suggestions?: string[];
       /** Also offers HA's "any state": `null` in the config, and never together with others. */

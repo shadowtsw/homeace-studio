@@ -31,6 +31,13 @@ export function fetchEntities(): Promise<EntityOption[]> {
   return apiFetch<EntityOption[]>({ path: "/entities" });
 }
 
+/** The names of the attributes these entities have right now, by entity. */
+export function fetchAttributes(entityIds: string[]): Promise<Record<string, string[]>> {
+  const ids = encodeURIComponent(entityIds.join(","));
+
+  return apiFetch<Record<string, string[]>>({ path: `/entities/attributes?ids=${ids}` });
+}
+
 export type MoveEntityToFolderOptions = {
   entityId: string;
   categoryPath: string | null;

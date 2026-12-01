@@ -31,6 +31,8 @@ export type EditorCatalog = {
   actions: Record<string, CatalogEntry>;
   /** HA's words for states; which of them are an entity's say its `statePlaces`. */
   states: StateWords;
+  /** HA's names of attributes ("fan_mode" → "Lüftermodus"), at the same places as the states. */
+  attributes: StateWords;
 };
 
 export const FLOW_KIND = {

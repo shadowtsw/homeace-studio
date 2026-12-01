@@ -7,7 +7,7 @@ import { createData, type FakeHaData } from "./data";
 import { deleteFlow, flowConfigOf, getTrace, listTraces, readFlow, saveFlow } from "./flows";
 import { helperCommand } from "./helpers";
 import { createLabel, deleteLabel, updateLabel } from "./labels";
-import { addEntity, entriesOf, requireEntity, updateEntity } from "./registry";
+import { addEntity, entitiesEvent, entriesOf, requireEntity, updateEntity } from "./registry";
 import { deleteScene, readScene, saveScene } from "./scenes";
 import { callService } from "./services";
 import { ERROR_CODE, type EventHandler, type Payload } from "./shared";
@@ -126,13 +126,15 @@ export class FakeHa {
     }
   }
 
-  /** First event of a subscription command: which kinds of triggers and conditions there are. */
-  snapshot(type: string): unknown {
+  /** First event of a subscription command: which kinds of triggers there are, states … */
+  snapshot({ type, payload = {} }: CallOptions): unknown {
     switch (type) {
       case HA_COMMAND.triggerPlatformsSubscribe:
         return structuredClone(this.ha.home.triggers);
       case HA_COMMAND.conditionPlatformsSubscribe:
         return structuredClone(this.ha.home.conditions);
+      case HA_COMMAND.subscribeEntities:
+        return structuredClone(entitiesEvent({ ha: this.ha, entityIds: payload.entity_ids }));
       default:
         throw new HaCommandError(ERROR_CODE.unknownCommand, `Unknown command ${type}`);
     }

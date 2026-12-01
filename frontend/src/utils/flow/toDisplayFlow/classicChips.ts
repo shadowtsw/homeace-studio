@@ -15,7 +15,7 @@ import {
   timeOffsetEditor,
 } from "../valueEditors";
 import type { Context, Raw } from "./context";
-import { statesText } from "./stateTexts";
+import { attributeNameText, statesText } from "./stateTexts";
 
 /**
  * The fields of hand-made blocks (a state trigger, a delay, a time condition …) as chips. HA does not
@@ -254,14 +254,15 @@ type ChipTextOptions = {
   context: Context;
 };
 
-/** States show in HA's words, choices by their label, entities by name, the rest in its own format. */
+/** States and attributes show in HA's words, choices by label, entities by name, the rest as it is. */
 function chipText({ field, value, editor, context }: ChipTextOptions): string {
   const { texts, names } = context;
 
   if (value === null) return texts.anyState;
 
-  const states = statesText({ value, editor, context });
-  if (states !== null) return states;
+  const words =
+    statesText({ value, editor, context }) ?? attributeNameText({ value, editor, context });
+  if (words !== null) return words;
 
   if (editor?.type === "choice") {
     return asList(value)

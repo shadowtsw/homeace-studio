@@ -23,7 +23,8 @@ const PLACES: Record<string, string[]> = {
   "climate.klima": ["demo.climate.ubercool"],
 };
 
-const lookup: StateLookup = { words, placesOf: (entityId) => PLACES[entityId] ?? [] };
+const placesOf = (entityId: string): string[] => PLACES[entityId] ?? [];
+const lookup: StateLookup = { words, attributes: {}, placesOf };
 const word = (state: string, ...entityIds: string[]) =>
   stateWord({ state, of: { entityIds }, lookup });
 

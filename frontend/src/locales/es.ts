@@ -597,6 +597,17 @@ const es: MessageSchema = {
       anyStateHint: "Cualquier estado (ignorando los cambios de atributo)",
       noValue: "vacío",
     },
+    /** What every entity can have; HA does not hand out its names for these. */
+    attributes: {
+      friendly_name: "Nombre (alias)",
+      supported_features: "Funciones compatibles",
+      icon: "Icono",
+      device_class: "Clase de dispositivo",
+      unit_of_measurement: "Unidad de medida",
+      attribution: "Atribución",
+      entity_picture: "Imagen de la entidad",
+      assumed_state: "Estado supuesto",
+    },
     choices: {
       sunrise: "Amanecer",
       sunset: "Atardecer",
@@ -1568,6 +1579,8 @@ const es: MessageSchema = {
       delete: "Eliminar",
     },
   },
+  /** When something is, in lists: "Heute, 23:28". */
+  moment: { today: "Hoy", yesterday: "Ayer", tomorrow: "Mañana", at: "{day}, {time}" },
   picker: {
     search: "Área, dispositivo o nombre, p. ej. luz terraza",
     suggestions: "Sugerencias",

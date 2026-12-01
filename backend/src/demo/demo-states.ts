@@ -167,9 +167,71 @@ const STATE_WORDS: Record<string, Record<string, string[]>> = {
   },
 };
 
+/** HA's own names for the attributes of the demo home's entities, by domain. */
+const ATTRIBUTE_NAMES: Record<string, Record<string, string[]>> = {
+  automation: {
+    last_triggered: [
+      "Last triggered",
+      "Zuletzt ausgelöst",
+      "Dernier déclenchement",
+      "Última activación",
+      "Последний запуск",
+    ],
+  },
+  climate: {
+    current_temperature: [
+      "Current temperature",
+      "Ist-Temperatur",
+      "Température actuelle",
+      "Temperatura actual",
+      "Текущая температура",
+    ],
+    temperature: [
+      "Target temperature",
+      "Soll-Temperatur",
+      "Température cible",
+      "Temperatura deseada",
+      "Целевая температура",
+    ],
+  },
+  cover: {
+    current_position: ["Position", "Position", "Position", "Posición", "Положение"],
+  },
+  light: {
+    brightness: ["Brightness", "Helligkeit", "Luminosité", "Brillo", "Яркость"],
+    color_mode: ["Color mode", "Farbmodus", "Mode de couleur", "Modo de color", "Цветовой режим"],
+    color_temp_kelvin: [
+      "Color temperature (Kelvin)",
+      "Farbtemperatur (Kelvin)",
+      "Température de couleur (Kelvin)",
+      "Temperatura de color (Kelvin)",
+      "Цветовая температура (Кельвин)",
+    ],
+    effect: ["Effect", "Effekt", "Effet", "Efecto", "Эффекты"],
+  },
+  script: {
+    last_triggered: [
+      "Last triggered",
+      "Zuletzt ausgelöst",
+      "Dernier déclenchement",
+      "Última activación",
+      "Последний запуск",
+    ],
+  },
+  valve: {
+    current_position: ["Position", "Position", "Position", "Posición", "Позиция"],
+  },
+};
+
 /** The words in one language, as `frontend/get_translations` delivers them ("entity_component"). */
 export function demoStateTexts(language: string): HaTranslations {
   const column = STATE_LANGUAGES.indexOf(language);
+  const names = Object.entries(ATTRIBUTE_NAMES).flatMap(([domain, attributes]) =>
+    Object.entries(attributes).map(([attribute, words]): [string, string] => [
+      `component.${domain}.entity_component._.state_attributes.${attribute}.name`,
+      words[column] ?? words[0],
+    ]),
+  );
   const texts = Object.entries(STATE_WORDS).flatMap(([place, states]) => {
     const [domain, deviceClass] = place.split(".");
     const prefix = `component.${domain}.entity_component.${deviceClass}.state`;
@@ -180,5 +242,5 @@ export function demoStateTexts(language: string): HaTranslations {
     ]);
   });
 
-  return Object.fromEntries(texts);
+  return Object.fromEntries([...texts, ...names]);
 }

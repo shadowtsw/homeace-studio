@@ -66,7 +66,7 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { useStateText } from "@/composables/texts/useStateText";
+import { useCurrentStateText } from "@/composables/texts/useCurrentStateText";
 import { ENTRY_KIND_ICON } from "@/constants/entries";
 import type { Area, Entry, EntryChanges, Label } from "@/types/entry";
 
@@ -101,12 +101,12 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const toStateText = useStateText();
+const currentStateText = useCurrentStateText();
 
 const yesNo = (value: boolean): string => (value ? t("detail.yes") : t("detail.no"));
 const orNone = (value: string | null): string => value || t("detail.none");
 const stateOf = ({ entityId, state }: Entry): string | null =>
-  state && toStateText({ state, of: { entityIds: [entityId] } });
+  state && currentStateText({ entityId, state });
 
 const statusRows = computed((): DetailRow[] => {
   const entry = props.entry;

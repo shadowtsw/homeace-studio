@@ -116,7 +116,6 @@ describe("useStateText", () => {
     expect(text({ state: "Urlaub", of: of("input_select.modus") })).toBe("Urlaub");
     // "Sunday" is called "sun" in HA, and has the word "So" where days are chosen
     expect(text({ state: "sun", of: of("sensor.planet") })).toBe("sun");
-    expect(text({ state: "21.5", of: of("sensor.t"), unit: "°C" })).toBe("21,5 °C");
-    expect(text({ state: "21.5", of: of("input_number.t") })).toBe("21.5");
+    expect(text({ state: "21.5", of: of("sensor.t") })).toBe("21.5");
   });
 });

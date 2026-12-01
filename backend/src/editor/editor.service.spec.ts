@@ -24,7 +24,7 @@ const SOURCES: CatalogSources = {
     conditions: {},
     services: {},
     selectors: {},
-    states: {},
+    entities: {},
   },
 };
 

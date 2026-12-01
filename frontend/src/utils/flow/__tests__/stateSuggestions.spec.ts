@@ -25,6 +25,7 @@ const lookup: StateLookup = {
     "climate:fan_mode": { auto: "Auto", high: "Hoch" },
     "timer:editable": { true: "Ja", false: "Nein" },
   },
+  attributes: {},
   placesOf: () => [],
 };
 

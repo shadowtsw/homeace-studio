@@ -1,12 +1,14 @@
-import { Controller, Get } from "@nestjs/common";
+import { Controller, Get, Query } from "@nestjs/common";
 
 import { CATEGORY_SCOPE } from "../categories/categories.constants";
+import { entityIdsIn } from "../common/utils/entity-ids";
 import { HaConnectionService } from "../ha/ha-connection.service";
 import { HA_COMMAND } from "../ha/ha.constants";
 import type {
   HaArea,
   HaCategory,
   HaDevice,
+  HaEntitiesEvent,
   HaEntityRegistryEntry,
   HaFloor,
   HaLabel,
@@ -19,6 +21,9 @@ import { iconResourceUrls } from "./icon-resources";
 export type Area = { areaId: string; name: string; icon: string | null };
 export type Floor = { floorId: string; name: string; icon: string | null };
 export type Label = { labelId: string; name: string; icon: string | null; color: string | null };
+
+/** Entities of one block are much alike, so the attributes of a few say what there is to choose. */
+const MAX_ATTRIBUTE_ENTITIES = 20;
 
 const byName = (first: { name: string }, second: { name: string }): number =>
   first.name.localeCompare(second.name, undefined, { sensitivity: "base" });
@@ -64,6 +69,31 @@ export class LookupsController {
     ]);
 
     return toEntityOptions({ states, registry, devices, areas, labels, entityCategories });
+  }
+
+  /**
+   * The names of the attributes these entities have right now (`?ids=light.a,light.b`), for choosing
+   * one in the flow editor. Entities HA does not have are left out.
+   */
+  @Get("entities/attributes")
+  async attributes(@Query("ids") ids?: string): Promise<Record<string, string[]>> {
+    const entityIds = entityIdsIn(ids).slice(0, MAX_ATTRIBUTE_ENTITIES);
+
+    // Without an ID HA would answer with every entity it has
+    if (entityIds.length === 0) return {};
+
+    const { a: entities = {} } = await this.ha.snapshot<HaEntitiesEvent>({
+      type: HA_COMMAND.subscribeEntities,
+      payload: {
+        entity_ids: entityIds,
+      },
+    });
+    const names = Object.entries(entities).map(([entityId, { a: attributes = {} }]) => [
+      entityId,
+      Object.keys(attributes),
+    ]);
+
+    return Object.fromEntries(names) as Record<string, string[]>;
   }
 
   /** Floors in HA's order (by level, then name), for flows that target a floor. */

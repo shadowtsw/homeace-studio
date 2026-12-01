@@ -1,5 +1,6 @@
 import { buildCatalog } from "../editor/catalog.mapper";
 import { HaEditorRepository } from "../editor/repositories/ha-editor.repository";
+import { LookupsController } from "../lookups/lookups.controller";
 import { DemoHaConnectionService, DemoHaRestService } from "./demo-ha.services";
 import { createDemoHome } from "./demo-home";
 import { FakeHa } from "./fake-ha";
@@ -45,6 +46,17 @@ describe("the demo's kinds of triggers and conditions", () => {
     });
     expect((await catalogIn("ru")).states.person?.home).toBe("Дома");
     expect((await catalogIn("xx")).states.person?.home).toBe("Home");
+  });
+
+  it("come with the attributes of its entities", async () => {
+    const ha = new DemoHaConnectionService(new FakeHa(createDemoHome()));
+    const answer = await new LookupsController(ha).attributes(
+      "climate.bathroom,light.gibt_es_nicht",
+    );
+
+    expect(Object.keys(answer)).toEqual(["climate.bathroom"]);
+    expect(answer["climate.bathroom"]).toContain("hvac_modes");
+    expect((await catalogIn("de")).attributes.climate?.temperature).toBe("Soll-Temperatur");
   });
 
   it("are in English where the demo has no other words", async () => {

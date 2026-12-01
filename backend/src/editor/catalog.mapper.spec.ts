@@ -65,7 +65,8 @@ const sources: CatalogSources = {
       "component.sun.selector.twilight_type.options.nautical": "Nautische Dämmerung",
       "component.light.selector.twilight_type.options.new": "not this integration",
     },
-    states: {
+    entities: {
+      "component.sun.entity_component._.state_attributes.elevation.name": "Höhe",
       "component.sun.entity_component._.state.below_horizon": "Unter dem Horizont",
       "component.sun.entity.binary_sensor.solar_rising.state.on": "Zunehmend",
     },
@@ -109,6 +110,10 @@ describe("buildCatalog", () => {
       sun: { below_horizon: "Unter dem Horizont" },
       "sun.binary_sensor.solar_rising": { on: "Zunehmend" },
     });
+  });
+
+  it("has HA's names of attributes", () => {
+    expect(catalog.attributes).toEqual({ sun: { elevation: "Höhe" } });
   });
 
   it("falls back to the key when HA has no translation", () => {

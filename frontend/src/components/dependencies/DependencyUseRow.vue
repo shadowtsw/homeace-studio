@@ -58,7 +58,7 @@
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { useStateText } from "@/composables/texts/useStateText";
+import { useCurrentStateText } from "@/composables/texts/useCurrentStateText";
 import { DOMAIN_ICON, FALLBACK_DOMAIN_ICON } from "@/constants/domainIcons";
 import { ENTRY_KIND_ICON } from "@/constants/entries";
 import type { DependencyUse } from "@/services/dependenciesService";
@@ -87,7 +87,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const toStateText = useStateText();
+const currentStateText = useCurrentStateText();
 const isOpen = ref(false);
 
 const icon = computed(
@@ -106,10 +106,10 @@ const state = computed((): { text: string; tone: "plain" | "warn" | "err" } | nu
   const option = props.option;
   if (!option) return null;
 
-  const of = { entityIds: [option.entityId] };
-  const text = toStateText({ state: option.state, of, unit: option.unit });
-
-  return { text, tone: option.state === "unavailable" ? "warn" : "plain" };
+  return {
+    text: currentStateText(option),
+    tone: option.state === "unavailable" ? "warn" : "plain",
+  };
 });
 </script>
 

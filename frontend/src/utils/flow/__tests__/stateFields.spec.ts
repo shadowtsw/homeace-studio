@@ -9,7 +9,7 @@ import type {
   Flow,
 } from "@/types/editor";
 
-import type { StateText } from "../stateWords";
+import type { AttributeText, StateText } from "../stateWords";
 import { toDisplayFlow, type FlowTexts } from "../toDisplayFlow";
 
 const texts = {
@@ -28,6 +28,9 @@ const texts = {
 /** Marks what was asked for: the state, whose it is, and of which attribute. */
 const stateText: StateText = ({ state, of }) =>
   `‹${state} ${[of?.entityIds, of?.domains?.map((domain) => `(${domain})`), of?.attribute].flat().filter(Boolean).join(" ")}›`;
+
+const attributeText: AttributeText = ({ attribute, of }) =>
+  `«${[attribute, ...of.entityIds].join(" ")}»`;
 
 /** Has a word for one state, like the real one; the others stay as they are. */
 const plain: StateText = ({ state }) => (state === "on" ? "Wort" : state);
@@ -80,7 +83,7 @@ function display(
     isEditable: true,
   };
 
-  return toDisplayFlow({ flow, catalog: known, texts, stateText: words });
+  return toDisplayFlow({ flow, catalog: known, texts, stateText: words, attributeText });
 }
 
 function only(blocks: DisplayBlock[]): DisplayBlock {
@@ -131,7 +134,7 @@ describe("states of a state block", () => {
   it("belong to the attribute where there is one", () => {
     const block = trigger({ ...SUN, attribute: "rising", to: true });
 
-    expect(shown(block.chips)).toEqual(["Attribut: rising", "zu: ‹true sun.sun rising›"]);
+    expect(shown(block.chips)).toEqual(["Attribut: «rising sun.sun»", "zu: ‹true sun.sun rising›"]);
     expect(editOf(block, "to").editor).toEqual({
       type: "values",
       stateOf: { entityIds: ["sun.sun"], attribute: "rising" },
@@ -142,17 +145,59 @@ describe("states of a state block", () => {
     const shownAs = (to: unknown) =>
       shown(display({ triggers: [{ ...SUN, attribute: "rising", to }] }, catalog, plain).triggers);
 
-    expect(shownAs(true)).toEqual(["Attribut: rising", "zu: ja"]);
-    expect(shownAs([false, "x"])).toEqual(["Attribut: rising", "zu: nein, x"]);
-    expect(shownAs(21.5)).toEqual(["Attribut: rising", "zu: 21,5"]);
-    expect(shownAs("21.5")).toEqual(["Attribut: rising", "zu: 21.5"]);
-    expect(shownAs(["on"])).toEqual(["Attribut: rising", "zu: Wort"]);
+    expect(shownAs(true)[1]).toBe("zu: ja");
+    expect(shownAs([false, "x"])[1]).toBe("zu: nein, x");
+    expect(shownAs(21.5)[1]).toBe("zu: 21,5");
+    expect(shownAs("21.5")[1]).toBe("zu: 21.5");
+    expect(shownAs(["on"])[1]).toBe("zu: Wort");
   });
 
   it("that are none keep their own text", () => {
     expect(shown(trigger({ ...SUN, to: null }).chips)).toEqual(["zu: beliebiger Zustand"]);
     expect(shown(trigger({ ...SUN, to: "{{ x }}" }).chips)).toEqual(["zu: {{ x }}"]);
     expect(shown(trigger({ ...SUN, to: [{ a: 1 }] }).chips)).toEqual(['zu: {"a":1}']);
+  });
+});
+
+describe("attributes", () => {
+  const limit = { trigger: "numeric_state", entity_id: ["light.a", "light.b"], above: 5 };
+
+  it("are shown by HA's name, also of a limit and of several entities", () => {
+    expect(shown(trigger({ ...limit, attribute: "brightness" }).chips)[0]).toBe(
+      "Attribut: «brightness light.a light.b»",
+    );
+    expect(shown(trigger({ ...limit, attribute: "{{ x }}" }).chips)[0]).toBe("Attribut: {{ x }}");
+  });
+
+  it("are chosen from those the entities have, without those HA leaves out", () => {
+    const editorOf = (block: DisplayBlock) => {
+      const { editor } = editOf(block, "attribute");
+      return editor.type === "values" ? editor : null;
+    };
+    const ofTrigger = editorOf(trigger({ ...limit, attribute: "brightness" }));
+    const ofState = editorOf(trigger({ trigger: "state", entity_id: "light.a" }));
+    const ofCondition = editorOf(
+      condition({ condition: "state", entity_id: "light.a", state: "on", attribute: "effect" }),
+    );
+
+    expect(ofTrigger).toMatchObject({
+      attributeOf: { entityIds: ["light.a", "light.b"] },
+      isSingle: true,
+    });
+    expect(ofTrigger?.attributeOf?.hidden).toEqual(expect.arrayContaining(["effect", "icon"]));
+    expect(ofState?.attributeOf?.hidden).toContain("min");
+    expect(ofState?.attributeOf?.hidden).not.toContain("effect");
+    expect(ofCondition?.attributeOf?.hidden).not.toContain("min");
+    expect(editOf(trigger({ ...limit, attribute: "{{ x }}" }), "attribute").editor).toEqual({
+      type: "template",
+    });
+  });
+
+  it("that are no text stay as they are", () => {
+    const block = trigger({ ...limit, attribute: ["a", "b"] });
+
+    expect(shown(block.chips)[0]).toBe("Attribut: a, b");
+    expect(block.chips[1]?.edit).toBeUndefined();
   });
 });
 

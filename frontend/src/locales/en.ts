@@ -588,6 +588,17 @@ const en: MessageSchema = {
       anyStateHint: "Any state (ignoring attribute changes)",
       noValue: "empty",
     },
+    /** What every entity can have; HA does not hand out its names for these. */
+    attributes: {
+      friendly_name: "Friendly name",
+      supported_features: "Supported features",
+      icon: "Icon",
+      device_class: "Device class",
+      unit_of_measurement: "Unit of measurement",
+      attribution: "Attribution",
+      entity_picture: "Entity picture",
+      assumed_state: "Assumed state",
+    },
     choices: {
       sunrise: "Sunrise",
       sunset: "Sunset",
@@ -1540,6 +1551,8 @@ const en: MessageSchema = {
       delete: "Delete",
     },
   },
+  /** When something is, in lists: "Heute, 23:28". */
+  moment: { today: "Today", yesterday: "Yesterday", tomorrow: "Tomorrow", at: "{day}, {time}" },
   picker: {
     search: "Area, device or name, e.g. terrace light",
     suggestions: "Suggestions",

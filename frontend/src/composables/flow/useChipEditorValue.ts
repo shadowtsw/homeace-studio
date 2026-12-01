@@ -1,6 +1,7 @@
 import { computed, ref, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { useAttributeText } from "@/composables/texts/useAttributeText";
 import { useStateText } from "@/composables/texts/useStateText";
 import { useStateWords } from "@/composables/texts/useStateWords";
 import { useLookupsStore } from "@/stores/lookupsStore";
@@ -18,6 +19,7 @@ import { stateSuggestions } from "@/utils/flow/stateSuggestions";
 import { NO_STATES, stateOfWord } from "@/utils/flow/stateWords";
 import { toggleItem } from "@/utils/list";
 
+import { useAttributeChoices } from "./useAttributeChoices";
 import { useDurationInput } from "./useDurationInput";
 import { useRowsInput } from "./useRowsInput";
 import { useValuesInput } from "./useValuesInput";
@@ -50,6 +52,7 @@ export function useChipEditorValue({
 }: UseChipEditorValueOptions) {
   const { t } = useI18n();
   const lookups = useLookupsStore();
+  const attributeText = useAttributeText();
   const stateText = useStateText();
   const stateWords = useStateWords();
 
@@ -123,6 +126,12 @@ export function useChipEditorValue({
   } = useDurationInput({ edit: edit.value });
   const inputAtStart = inputState();
 
+  const attributes = useAttributeChoices(
+    computed(() => (editor.value.type === "values" ? editor.value.attributeOf : undefined)),
+  );
+  const byLabel = (first: ChoiceOption, second: ChoiceOption): number =>
+    first.label.localeCompare(second.label);
+
   /** Entities, areas and fixed choices are picked from a list; everything else is typed. */
   const listOptions = computed((): ChoiceOption[] | null => {
     const current = editor.value;
@@ -150,6 +159,7 @@ export function useChipEditorValue({
     const current = editor.value;
 
     if (current.type !== "values") return [];
+    if (current.attributeOf) return attributes.value.map(toOption).sort(byLabel);
 
     const { suggestions: own = [], stateOf, hiddenStates: hidden, isOwnOnly } = current;
     const { entities } = lookups;
@@ -164,21 +174,27 @@ export function useChipEditorValue({
   /** The chosen values of a "values" editor. */
   const chosen = computed((): ChoiceOption[] => selected.value.map(toOption));
 
-  /** A state with its word; everything else (the ID of a trigger) as it is. */
+  /** A state or an attribute with its word; everything else (the ID of a trigger) as it is. */
   function toOption(value: string): ChoiceOption {
-    const of = editor.value.type === "values" ? editor.value.stateOf : undefined;
+    const current = editor.value;
+    if (current.type !== "values") return { value, label: value };
 
-    return { value, label: of ? stateText({ state: value, of }) : value };
+    const { stateOf, attributeOf } = current;
+    if (stateOf) return { value, label: stateText({ state: value, of: stateOf }) };
+    if (attributeOf) return { value, label: attributeText({ attribute: value, of: attributeOf }) };
+
+    return { value, label: value };
   }
 
   /** Who types the word of a state means the state, unless what they typed may be the state itself. */
   function meaningOf(input: string): string {
-    const of = editor.value.type === "values" ? editor.value.stateOf : undefined;
-    const isStateItself = suggestions.value.some((option) => option.value === input);
-    if (!of || isStateItself) return input;
+    if (suggestions.value.some((option) => option.value === input)) return input;
 
     const reads = (text: string): boolean => text.toLowerCase() === input.toLowerCase();
     const offered = suggestions.value.find((option) => reads(option.label));
+    const of = editor.value.type === "values" ? editor.value.stateOf : undefined;
+    if (!of) return offered?.value ?? input;
+
     const none = NO_STATES.find((state) => reads(stateText({ state, of })));
     const isSensor = of.entityIds.some((entityId) => entityId.startsWith(SENSOR_PREFIX));
     // Other states are HA's own; a sensor's state and the value of an attribute can be any text

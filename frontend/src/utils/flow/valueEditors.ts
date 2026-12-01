@@ -3,6 +3,7 @@ import { asList } from "@/utils/list";
 import { asRecord } from "@/utils/record";
 
 import { durationKind, splitDuration } from "./duration";
+import { hiddenAttributes } from "./hiddenAttributes";
 
 type Raw = Record<string, unknown>;
 
@@ -65,14 +66,7 @@ export const DURATION_FIELDS = new Set(["for", "timeout", "delay"]);
 const FINE_DURATION_FIELDS = new Set(["timeout", "delay"]);
 const TEMPLATE_FIELDS = new Set(["value_template", "wait_template"]);
 const BOOLEAN_FIELDS = new Set(["continue_on_timeout", "error"]);
-const TEXT_FIELDS = new Set([
-  "attribute",
-  "hours",
-  "minutes",
-  "seconds",
-  "stop",
-  "response_variable",
-]);
+const TEXT_FIELDS = new Set(["hours", "minutes", "seconds", "stop", "response_variable"]);
 const STATE_FIELDS = new Set(["from", "to", "not_from", "not_to", "state"]);
 /** A limit written as text, "30" or "1.5"; looks like an entity ID otherwise. */
 const NUMBER_TEXT = /^[+-]?\d+(?:\.\d+)?$/;
@@ -315,7 +309,10 @@ export function classicFieldEditor({
   if (field === "weekday") return choiceEditor({ values: WEEKDAYS, isMultiple: true });
 
   // The others hold one
-  return Array.isArray(value) ? null : singleFieldEditor({ field, kind, value });
+  if (Array.isArray(value)) return null;
+  if (field === "attribute") return attributeEditor({ kind, raw });
+
+  return singleFieldEditor({ field, kind, value });
 }
 
 function singleFieldEditor({
@@ -375,6 +372,18 @@ function statesEditor({ field, raw }: { field: string; raw: Raw }): ValueEditor 
   const hasAny = (field === "from" || field === "to") && attribute === undefined;
 
   return { type: "values", stateOf, ...(hasAny ? { hasAny } : {}) };
+}
+
+/** One of the attributes the block's entities have. */
+function attributeEditor({ kind, raw }: { kind: string; raw: Raw }): ValueEditor {
+  const isCondition = raw.condition !== undefined;
+  const hidden = hiddenAttributes({ kind, isCondition });
+
+  return {
+    type: "values",
+    attributeOf: { entityIds: entityIdsOf(raw.entity_id), hidden },
+    isSingle: true,
+  };
 }
 
 /** One time or several, helpers among them by name; a single helper is picked, not typed. */

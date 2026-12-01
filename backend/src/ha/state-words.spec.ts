@@ -1,4 +1,4 @@
-import { statePlacesOf, toStateWords } from "./state-words";
+import { statePlacesOf, toAttributeNames, toStateWords } from "./state-words";
 
 describe("toStateWords", () => {
   it("files HA's words for states under domain, device class and integration", () => {
@@ -44,6 +44,25 @@ describe("toStateWords", () => {
     expect(Object.keys(words)).toEqual(["__proto__", "sun"]);
     expect(words.sun?.["1.5"]).toBe("eineinhalb");
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  });
+});
+
+describe("toAttributeNames", () => {
+  it("files HA's names of attributes where the words for states are", () => {
+    const names = toAttributeNames({
+      "component.climate.entity_component._.state_attributes.fan_mode.name": "Lüftermodus",
+      "component.climate.entity_component._.state_attributes.fan_mode.state.high": "Hoch",
+      "component.climate.entity_component._.name": "Thermostat",
+      "component.event.entity_component.button.state_attributes.event_type.name": "Ereignis",
+      "component.demo.entity.fan.demo.state_attributes.preset_mode.name": "Stufe",
+      "component.demo.entity.fan.demo.name": "Ventilator",
+    });
+
+    expect(names).toEqual({
+      climate: { fan_mode: "Lüftermodus" },
+      "event.button": { event_type: "Ereignis" },
+      "demo.fan.demo": { preset_mode: "Stufe" },
+    });
   });
 });
 

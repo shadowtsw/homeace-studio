@@ -1,6 +1,6 @@
 import { asRecord, isRecord } from "../common/utils/record";
 import type { HaTranslations } from "../ha/ha.types";
-import { toStateWords } from "../ha/state-words";
+import { toAttributeNames, toStateWords } from "../ha/state-words";
 import type { CatalogEntry, CatalogField, EditorCatalog } from "./editor.model";
 
 /**
@@ -37,8 +37,8 @@ export type CatalogSources = {
     services: HaTranslations;
     /** The words for the options of select fields. */
     selectors: HaTranslations;
-    /** The words for states, of domains and device classes and of integrations. */
-    states: HaTranslations;
+    /** What domains, device classes and integrations call their states and attributes. */
+    entities: HaTranslations;
   };
 };
 
@@ -80,7 +80,8 @@ export function buildCatalog(sources: CatalogSources): EditorCatalog {
       translations: services,
       optionTexts: selectors,
     }),
-    states: toStateWords(sources.translations.states),
+    states: toStateWords(sources.translations.entities),
+    attributes: toAttributeNames(sources.translations.entities),
   };
 }
 

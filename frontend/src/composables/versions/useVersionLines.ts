@@ -1,6 +1,7 @@
 import { computed, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { useAttributeText } from "@/composables/texts/useAttributeText";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { useStateText } from "@/composables/texts/useStateText";
 import type { Version } from "@/services/versionsService";
@@ -48,6 +49,7 @@ export function useVersionLines({ entry }: { entry: Ref<Entry | null> }) {
   const settings = useSettingsStore();
   const flowTexts = useFlowTexts();
   const stateText = useStateText();
+  const attributeText = useAttributeText();
   const catalog = computed(() => editorStore.catalogs[settings.locale] ?? null);
 
   function linesFor(config: Record<string, unknown>): VersionLine[] {
@@ -78,8 +80,16 @@ export function useVersionLines({ entry }: { entry: Ref<Entry | null> }) {
         labels: Object.fromEntries(lookups.labels.map((label) => [label.labelId, label.name])),
       },
       stateText,
+      attributeText,
     });
     return [...aboutLines(config), ...linesOfFlow(display)];
+  }
+
+  /** "Ignorieren" for "single", as the flow says it. */
+  function modeText(mode: unknown): unknown {
+    const key = `flow.mode.${String(mode)}`;
+
+    return te(key) ? t(key) : mode;
   }
 
   /** Name, description and mode: not blocks, but part of what a version changes. */
@@ -87,7 +97,7 @@ export function useVersionLines({ entry }: { entry: Ref<Entry | null> }) {
     const fields: [key: string, field: unknown, icon: string][] = [
       ["name", config.alias ?? config.name, "mdi-form-textbox"],
       ["description", config.description, "mdi-text"],
-      ["mode", config.mode, "mdi-repeat"],
+      ["mode", modeText(config.mode), "mdi-repeat"],
     ];
     return fields.flatMap(([key, field, icon]) => {
       if (typeof field !== "string" || field === "") return [];

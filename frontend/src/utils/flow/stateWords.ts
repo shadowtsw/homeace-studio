@@ -3,6 +3,8 @@ import type { StateSource, StateWords } from "@/types/editor";
 /** HA's words in the UI language, and where those of each entity are. */
 export type StateLookup = {
   words: StateWords;
+  /** HA's names of attributes, at the same places as the words for states. */
+  attributes: StateWords;
   /** The places of an entity's words, the most specific one first, without that of its domain. */
   placesOf: (entityId: string) => string[];
 };
@@ -11,12 +13,15 @@ export type StateTextOptions = {
   state: string;
   /** Whose state it is; without it there are only the words all entities share. */
   of?: StateSource;
-  /** Added to a state without a word ("21,5 °C"). */
-  unit?: string | null;
 };
 
 /** Turns a state, or the value of an attribute, into text as people read it. */
 export type StateText = (options: StateTextOptions) => string;
+
+export type AttributeTextOptions = { attribute: string; of: StateSource };
+
+/** Turns the name of an attribute into text as people read it ("Lüftermodus" for fan_mode). */
+export type AttributeText = (options: AttributeTextOptions) => string;
 
 /** An entity that is not there. HA's words for these are not among those it hands out. */
 export const NO_STATES = ["unavailable", "unknown"];
@@ -42,8 +47,8 @@ function placesFor({ of, lookup }: { of: StateSource; lookup: StateLookup }): st
 }
 
 /** Unchecked, a state called "constructor" would find what every object has. */
-function wordAt({ words, place, state }: { words: StateWords; place: string; state: string }) {
-  const word: unknown = words[place]?.[state];
+function wordAt({ words, place, key }: { words: StateWords; place: string; key: string }) {
+  const word: unknown = words[place]?.[key];
 
   return typeof word === "string" ? word : undefined;
 }
@@ -58,9 +63,43 @@ export type StateWordOptions = { state: string; of: StateSource; lookup: StateLo
  * @example stateWord({ state: "on", of: { entityIds: ["binary_sensor.door"] }, lookup }) // "Geöffnet"
  */
 export function stateWord({ state, of, lookup }: StateWordOptions): string | null {
-  const { words } = lookup;
-  const found = placesFor({ of, lookup })
-    .map((places) => places.map((place) => wordAt({ words, place, state })).find(Boolean))
+  return joined({ places: placesFor({ of, lookup }), words: lookup.words, key: state });
+}
+
+/**
+ * HA's name for an attribute, found where the words for states are.
+ *
+ * @returns null when HA has none; both names when the entities call it differently.
+ */
+export function attributeName({
+  attribute,
+  of,
+  lookup,
+}: AttributeTextOptions & { lookup: StateLookup }): string | null {
+  const places = placesFor({ of: { ...of, attribute: undefined }, lookup });
+
+  return joined({ places, words: lookup.attributes, key: attribute });
+}
+
+/** Parts of a name HA writes in capitals. */
+const CAPITALS = new Set(["id", "ip", "mac", "gps"]);
+
+/** A name for an attribute nobody has one for, made the way HA does: "Next rising", "IP address". */
+export function madeUpName(attribute: string): string {
+  const name = attribute
+    .split("_")
+    .map((part) => (CAPITALS.has(part) ? part.toUpperCase() : part))
+    .join(" ");
+
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+type JoinedOptions = { places: string[][]; words: StateWords; key: string };
+
+/** The first word each entity has, every word once. */
+function joined({ places, words, key }: JoinedOptions): string | null {
+  const found = places
+    .map((list) => list.map((place) => wordAt({ words, place, key })).find(Boolean))
     .filter((word) => word !== undefined);
 
   return found.length > 0 ? [...new Set(found)].join(WORD_SEPARATOR) : null;

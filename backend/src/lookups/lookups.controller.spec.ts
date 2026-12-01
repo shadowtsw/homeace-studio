@@ -42,6 +42,63 @@ describe("LookupsController", () => {
     await expect(refusing.iconPackResources()).resolves.toEqual([]);
   });
 
+  describe("the attributes of entities", () => {
+    const answer = {
+      a: {
+        "climate.bad": { s: "heat", a: { hvac_action: "heating", fan_mode: "auto" } },
+        "light.flur": { s: "off" },
+      },
+    };
+    const setup = () => {
+      const snapshot = jest.fn(() => Promise.resolve(answer));
+      const ha = { snapshot } as unknown as HaConnectionService;
+
+      return { snapshot, controller: new LookupsController(ha) };
+    };
+
+    it("are named for each entity, asked for in one go", async () => {
+      const { snapshot, controller } = setup();
+
+      await expect(controller.attributes("climate.bad,light.flur")).resolves.toEqual({
+        "climate.bad": ["hvac_action", "fan_mode"],
+        "light.flur": [],
+      });
+      expect(snapshot).toHaveBeenCalledWith({
+        type: "subscribe_entities",
+        payload: { entity_ids: ["climate.bad", "light.flur"] },
+      });
+    });
+
+    it("leave out what is no entity ID, which HA would refuse altogether", async () => {
+      const { snapshot, controller } = setup();
+
+      await controller.attributes("climate.bad, kaputt,../x,light.flur");
+      expect(snapshot).toHaveBeenCalledWith({
+        type: "subscribe_entities",
+        payload: { entity_ids: ["climate.bad", "light.flur"] },
+      });
+    });
+
+    it("do not ask for every entity there is when none is named", async () => {
+      const { snapshot, controller } = setup();
+
+      await expect(controller.attributes()).resolves.toEqual({});
+      await expect(controller.attributes("kaputt")).resolves.toEqual({});
+      expect(snapshot).not.toHaveBeenCalled();
+    });
+
+    it("are asked for of a few entities, however many a block has", async () => {
+      const { snapshot, controller } = setup();
+      const ids = Array.from({ length: 80 }, (_, index) => `sensor.batterie_${index}`);
+
+      await controller.attributes(ids.join(","));
+      expect(snapshot).toHaveBeenCalledWith({
+        type: "subscribe_entities",
+        payload: { entity_ids: ids.slice(0, 20) },
+      });
+    });
+  });
+
   it("lists floors in HA's order: by level, floors without one last", async () => {
     const call = jest.fn(() =>
       Promise.resolve([
