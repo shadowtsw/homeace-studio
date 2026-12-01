@@ -1,7 +1,9 @@
 import { computed, type ComputedRef } from "vue";
 import { useI18n } from "vue-i18n";
 
+import type { OptionText } from "@/utils/flow/formatValue";
 import type { FlowTexts } from "@/utils/flow/toDisplayFlow";
+import { BEHAVIORS } from "@/utils/flow/valueEditors";
 
 /** Kinds of hand-made blocks with a title in `flow.titles`. */
 const TITLE_KEYS = [
@@ -70,6 +72,8 @@ const LABEL_KEYS = [
   "for_each",
   "topic",
   "payload",
+  "qos",
+  "encoding",
   "sequence",
   "parallel",
   "wait_template",
@@ -104,14 +108,38 @@ const CHOICE_KEYS = [
 export function useFlowTexts(): ComputedRef<FlowTexts> {
   const { t, locale } = useI18n();
 
+  /** What "each", "any" … of one mode are called, and what they mean. */
+  function behaviorTexts(mode: string): Record<string, OptionText> {
+    const values = BEHAVIORS[mode] ?? [];
+
+    return Object.fromEntries(
+      values.map((value) => [
+        value,
+        {
+          label: t(`flow.behavior.${mode}.${value}`),
+          hint: t(`flow.behavior.${mode}.${value}Hint`),
+        },
+      ]),
+    );
+  }
+
   return computed(() => ({
     yes: t("detail.yes"),
     no: t("detail.no"),
+    days: t("flow.units.days"),
     hours: t("flow.units.hours"),
     minutes: t("flow.units.minutes"),
     seconds: t("flow.units.seconds"),
     locale: locale.value,
     percent: (value: string) => t("common.percent", { value }),
+    offset: {
+      none: t("flow.offset.none"),
+      before: (duration: string) => t("flow.offset.beforeBy", { duration }),
+      after: (duration: string) => t("flow.offset.afterBy", { duration }),
+    },
+    behaviors: Object.fromEntries(
+      Object.keys(BEHAVIORS).map((mode) => [mode, behaviorTexts(mode)]),
+    ),
     titles: Object.fromEntries(TITLE_KEYS.map((key) => [key, t(`flow.titles.${key}`)])),
     labels: Object.fromEntries(LABEL_KEYS.map((key) => [key, t(`flow.labels.${key}`)])),
     choices: Object.fromEntries(CHOICE_KEYS.map((key) => [key, t(`flow.choices.${key}`)])),

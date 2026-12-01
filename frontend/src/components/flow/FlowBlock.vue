@@ -33,6 +33,7 @@
           :is-editable="isChipEditable(chip)"
           :is-missing="chip.isMissing"
           :is-gone="chip.isGone"
+          :path="pathOf(chip)"
           @open="(event) => openChip({ chip, event })"
         />
         <FlowBlockChip
@@ -43,6 +44,19 @@
           @open="openAdd"
         />
         <span v-if="block.isDisabled" class="flow-block__tag">{{ t("flow.disabled") }}</span>
+        <!-- A line of its own: what HA takes anyway, quiet until it is changed (owner 01.12.) -->
+        <div v-if="hasDefaults" class="flow-block__defaults">
+          <FlowBlockChip
+            v-for="chip in block.defaults"
+            :key="pathOf(chip)"
+            kind="default"
+            :text="chip.text"
+            :label="chip.label"
+            is-editable
+            :path="pathOf(chip)"
+            @open="(event) => openChip({ chip, event })"
+          />
+        </div>
       </div>
       <button
         v-if="editing?.isEditable.value"
@@ -145,6 +159,16 @@ const editing = inject(FLOW_EDITING, null);
 /** Set while a run is shown on the flow: what this block did in it. */
 const runStates = inject(FLOW_RUN_STATES, null);
 const runState = computed(() => runStates?.value?.get(props.block.id) ?? null);
+
+/** Fields at HA's default only matter to someone who can change them. */
+const hasDefaults = computed(
+  () => Boolean(editing?.isEditable.value) && props.block.defaults.length > 0,
+);
+
+/** Where the chip's value sits in the config; tells the chips of a block apart. */
+function pathOf(chip: BlockChip): string | undefined {
+  return chip.edit?.path.join(".");
+}
 
 function isChipEditable(chip: BlockChip): boolean {
   return Boolean(editing?.isEditable.value && chip.edit);
@@ -270,6 +294,15 @@ function openMenu(event: MouseEvent): void {
 
 .flow-block__title {
   font-weight: 600;
+}
+
+.flow-block__defaults {
+  display: flex;
+  flex: 0 0 100%;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  /* The text starts below the title, not the padding of the first chip. */
+  margin: -2px 0 0 -7px;
 }
 
 .flow-block__info {

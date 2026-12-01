@@ -2,6 +2,7 @@ import type {
   BlockChip,
   BlockSection,
   CatalogEntry,
+  ConfigPath,
   DisplayBlock,
   EditorCatalog,
 } from "@/types/editor";
@@ -14,12 +15,13 @@ import { baseBlock, KEY_SEPARATOR, type Context, type Raw } from "./context";
 import {
   addableClassic,
   addableFields,
+  defaultChips,
   fieldChips,
   missingChips,
   missingFields,
   valueChips,
 } from "./fieldChips";
-import { entityChip, missingTarget, targetChips } from "./targetChips";
+import { canHaveSeveralTargets, entityChip, missingTarget, targetChips } from "./targetChips";
 
 /** Classic kinds that cannot do without an entity; a missing one shows as a chip asking for it. */
 const ENTITY_KINDS: Record<BlockSection, Set<string>> = {
@@ -45,6 +47,21 @@ const REQUIRED_FIELDS: Record<BlockSection, Record<string, string[]>> = {
   },
   action: {},
 };
+
+/** What every trigger and condition may have beside its own fields. */
+const COMMON_KEYS = new Set([
+  "trigger",
+  "platform",
+  "condition",
+  "id",
+  "alias",
+  "enabled",
+  "variables",
+  "note",
+  "target",
+  "options",
+  "metadata",
+]);
 
 /** Classic kinds whose `entity_id` may list several entities. */
 const MULTI_ENTITY_KINDS = new Set(["state", "numeric_state"]);
@@ -74,6 +91,8 @@ export type GenericBlockOptions = {
   valuesKey: string;
   id: string;
   context: Context;
+  /** The kind's description, where it is not simply the one of the catalog. */
+  description?: CatalogEntry;
 };
 
 /**
@@ -86,9 +105,10 @@ export function genericBlock({
   valuesKey,
   id,
   context,
+  description,
 }: GenericBlockOptions): DisplayBlock {
   // Known to HA? Actions with a dot ("light.turn_on") still show without a catalog entry.
-  const entry = catalogFor({ section, catalog: context.catalog })[key];
+  const entry = description ?? catalogFor({ section, catalog: context.catalog })[key];
 
   if (!entry && !key.includes(KEY_SEPARATOR)) return unknownBlock({ section, raw, id, context });
 
@@ -99,8 +119,8 @@ export function genericBlock({
   const block = baseBlock({ section, icon: iconForKey({ key, section }), title, id, raw });
   // Chips: the target, then the set fields; missing ones ask for a value
   const path = parsePath(id);
-  const values = asRecord(raw[valuesKey]);
-  const valuesPath = [...path, valuesKey];
+  const { values, valuesPath } = placeOfValues({ raw, key, valuesKey, path });
+  const hasSeveralTargets = canHaveSeveralTargets(raw);
 
   block.chips = [
     ...targetChips({ raw, path, entry, context }),
@@ -108,9 +128,34 @@ export function genericBlock({
     ...fieldChips({ values, valuesPath, entry, context }),
     ...missingFields({ values, valuesPath, entry }),
   ];
+  block.defaults = defaultChips({ values, valuesPath, entry, context, hasSeveralTargets });
   block.addable = addableFields({ values, valuesPath, entry });
 
   return block;
+}
+
+/**
+ * Where the block has its fields. A kind without a dot in its key (mqtt) may have them beside the
+ * key as well, as old configs do; HA takes both, but not mixed, so they stay where they are.
+ */
+function placeOfValues({
+  raw,
+  key,
+  valuesKey,
+  path,
+}: {
+  raw: Raw;
+  key: string;
+  valuesKey: string;
+  path: ConfigPath;
+}): { values: Raw; valuesPath: ConfigPath } {
+  const own = Object.entries(raw).filter(([name]) => !COMMON_KEYS.has(name));
+  const isBesideKey =
+    !key.includes(KEY_SEPARATOR) && raw[valuesKey] === undefined && own.length > 0;
+
+  if (isBesideKey) return { values: Object.fromEntries(own), valuesPath: path };
+
+  return { values: asRecord(raw[valuesKey]), valuesPath: [...path, valuesKey] };
 }
 
 export type ClassicBlockOptions = {

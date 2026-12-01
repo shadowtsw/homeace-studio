@@ -40,18 +40,28 @@
         @pick="pick"
       />
 
-      <div v-else-if="editor.type === 'duration'" class="chip-editor__duration">
-        <label v-for="part in DURATION_PARTS" :key="part">
-          <input
-            v-model.number="duration[part]"
-            class="field-input"
-            type="number"
-            min="0"
-            @keydown.enter="applyInput"
-          />
-          <span>{{ t(`flow.units.${part}`) }}</span>
-        </label>
-      </div>
+      <template v-else-if="editor.type === 'duration'">
+        <SegmentedControl
+          v-if="directions.length > 0"
+          v-model="direction"
+          class="chip-editor__direction"
+          :options="directions"
+          :label="edit.title"
+        />
+        <div class="chip-editor__duration">
+          <label v-for="part in durationParts" :key="part">
+            <input
+              v-model.number="duration[part]"
+              class="field-input"
+              type="number"
+              min="0"
+              :disabled="isDurationOff"
+              @keydown.enter="applyInput"
+            />
+            <span>{{ t(`flow.units.${part}`) }}</span>
+          </label>
+        </div>
+      </template>
 
       <template v-else-if="editor.type === 'template' || isMultiline">
         <textarea
@@ -118,6 +128,7 @@ import { nextTick, onMounted, ref, toRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import PopoverClose from "@/components/common/PopoverClose.vue";
+import SegmentedControl from "@/components/common/SegmentedControl.vue";
 import { useChipEditorValue } from "@/composables/flow/useChipEditorValue";
 import { useAnchoredPlacement } from "@/composables/panels/useAnchoredPlacement";
 import { useLookupsStore } from "@/stores/lookupsStore";
@@ -150,7 +161,6 @@ const lookups = useLookupsStore();
 
 /** Lists get a search field from this length on. */
 const SEARCH_FROM = 8;
-const DURATION_PARTS = ["hours", "minutes", "seconds"] as const;
 
 const popover = ref<HTMLElement | null>(null);
 const firstInput = ref<HTMLInputElement | HTMLTextAreaElement | null>(null);
@@ -165,6 +175,10 @@ const {
   selected,
   text,
   duration,
+  durationParts,
+  direction,
+  directions,
+  isDurationOff,
   listOptions,
   suggestions,
   inputType,
@@ -297,10 +311,22 @@ onMounted(async () => {
   font-weight: 600;
 }
 
+/* One column per field: three, or four with days. */
 .chip-editor__duration {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 8px;
+}
+
+.chip-editor__direction {
+  justify-self: start;
+  align-self: flex-start;
+  max-width: 100%;
+}
+
+.chip-editor__duration input:disabled {
+  opacity: 0.45;
 }
 
 .chip-editor__duration label {

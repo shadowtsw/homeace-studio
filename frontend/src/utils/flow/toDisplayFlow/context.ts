@@ -120,6 +120,7 @@ export function baseBlock({ section, icon, title, id, raw }: BaseBlockOptions): 
     icon,
     title,
     chips: [],
+    defaults: [],
     branches: [],
     // Set by listBlocks; every block comes from a list.
     position: { listPath: [], index: 0, count: 1 },

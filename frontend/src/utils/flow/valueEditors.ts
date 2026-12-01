@@ -1,8 +1,8 @@
-import type { ChoiceOption, ValueEditor } from "@/types/editor";
+import type { ChoiceOption, DurationKind, ValueEditor } from "@/types/editor";
 import { asList } from "@/utils/list";
 import { asRecord } from "@/utils/record";
 
-import { splitDuration } from "./formatValue";
+import { durationKind, splitDuration } from "./duration";
 
 type Raw = Record<string, unknown>;
 
@@ -10,6 +10,15 @@ type Raw = Record<string, unknown>;
 export const SUN_EVENTS = ["sunrise", "sunset"];
 export const HA_EVENTS = ["start", "shutdown"];
 export const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+
+/**
+ * What HA's selector "automation_behavior" offers, by its mode: when a block with several targets
+ * triggers or is met. Their words come from `flow.behavior` in the locale.
+ */
+export const BEHAVIORS: Record<string, string[]> = {
+  trigger: ["each", "first", "all"],
+  condition: ["any", "all"],
+};
 
 /** Fields a classic block cannot do without; all others can be removed and added. */
 const REQUIRED_CLASSIC_FIELDS = new Set([
@@ -142,8 +151,14 @@ export function editorForSelector({
         options: selectOptions({ options: options.options, value }),
         isMultiple,
       };
+    case "automation_behavior":
+      return {
+        type: "choice",
+        options: selectOptions({ options: BEHAVIORS[String(options.mode)], value }),
+        isMultiple: false,
+      };
     case "duration":
-      return durationEditor(value);
+      return durationEditor({ value, kind: durationKind(options) });
     case "time":
       return pickerOrText({ value, pattern: TIME_PATTERN, picker: { type: "time" } });
     case "date":
@@ -218,7 +233,8 @@ export function classicFieldEditor({
 
   if (isTemplate(value) || TEMPLATE_FIELDS.has(field)) return { type: "template" };
   if (Array.isArray(value) && field !== "weekday") return null;
-  if (DURATION_FIELDS.has(field)) return durationEditor(value);
+  if (field === "offset") return durationEditor({ value, kind: { sign: "offset" } });
+  if (DURATION_FIELDS.has(field)) return durationEditor({ value, kind: {} });
   if (isListOrObject(value) && !Array.isArray(value)) return null;
 
   if (STATE_FIELDS.has(field)) {
@@ -257,11 +273,21 @@ export function isRequiredClassicField(field: string): boolean {
 }
 
 /**
- * Hours, minutes and seconds when they can hold the value exactly. Others (30 min before sunset,
- * fractions of a second) are edited as the text they are, or not at all when they are no text.
+ * Hours, minutes and seconds when they can hold the value exactly. Others (fractions of a second, a
+ * negative one where none is expected) are edited as the text they are, or not at all when they are
+ * no text.
  */
-function durationEditor(value: unknown): ValueEditor | null {
-  if (splitDuration(value) !== null) return { type: "duration" };
+function durationEditor({
+  value,
+  kind,
+}: {
+  value: unknown;
+  kind: DurationKind;
+}): ValueEditor | null {
+  const parts = splitDuration({ value, hasDays: kind.hasDays });
+  const canShowSign = kind.sign !== undefined || parts?.isNegative === false;
+
+  if (parts !== null && canShowSign) return { type: "duration", ...kind };
   if (typeof value === "string") return { type: "text", isMultiline: false };
 
   return null;

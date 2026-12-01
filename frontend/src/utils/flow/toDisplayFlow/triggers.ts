@@ -14,6 +14,7 @@ import {
   type BlockOptions,
   type Context,
 } from "./context";
+import { MQTT_KEY, mqttEntry } from "./mqtt";
 
 /** Classic trigger kinds HA keeps outside the catalog, with the fields shown as chips. */
 const CLASSIC_TRIGGER_FIELDS: Record<string, string[]> = {
@@ -25,8 +26,6 @@ const CLASSIC_TRIGGER_FIELDS: Record<string, string[]> = {
   template: ["value_template", "for"],
   event: ["event_type"],
   homeassistant: ["event"],
-  // In HA's catalog, but its fields are stored like a classic trigger's; shown only
-  mqtt: ["topic", "payload"],
 };
 
 const CLASSIC_CONDITION_FIELDS: Record<string, string[]> = {
@@ -60,7 +59,17 @@ function triggerBlock({ raw, id, context }: BlockOptions): DisplayBlock {
     return classicBlock({ section: "trigger", kind: key, raw, fields: classicFields, id, context });
   }
 
-  return genericBlock({ section: "trigger", key, raw, valuesKey: "options", id, context });
+  const description = key === MQTT_KEY ? mqttEntry(context) : undefined;
+
+  return genericBlock({
+    section: "trigger",
+    key,
+    raw,
+    valuesKey: "options",
+    id,
+    context,
+    description,
+  });
 }
 
 // ---- conditions ------------------------------------------------------------------------

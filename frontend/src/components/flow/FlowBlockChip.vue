@@ -12,6 +12,7 @@
         'flow-block-chip--list': isList,
       },
     ]"
+    :data-path="path"
     @click="(event: MouseEvent) => emit('open', event)"
   >
     <span v-if="icon" class="mdi" :class="icon" />
@@ -45,9 +46,12 @@ import type { BlockChip } from "@/types/editor";
 /** A long entity list shows this many names, the rest unfolds (owner 28.11., ~80 batteries). */
 const LIST_PREVIEW = 5;
 
-/** One chip in a block's sentence: an entity, a value or a text, or "+ Hinzufügen" (`add`). */
+/**
+ * One chip of a block: an entity, a value or a text in its sentence, a field at HA's default in the
+ * line below (`default`), or "+ Option" (`add`).
+ */
 const props = defineProps<{
-  kind: BlockChip["kind"] | "add";
+  kind: BlockChip["kind"] | "default" | "add";
   text: string;
   /** Field name in front of the value, e.g. "Für mindestens". */
   label?: string;
@@ -59,6 +63,8 @@ const props = defineProps<{
   isGone?: boolean;
   /** The names of an entity list; more than five fold away. */
   items?: string[];
+  /** Where its value sits in the config ("triggers.0.options.for"). */
+  path?: string;
 }>();
 
 const emit = defineEmits<{
@@ -157,6 +163,25 @@ button.flow-block-chip {
 .flow-block-chip--add:hover {
   background: var(--sunken);
   color: var(--fg);
+}
+
+/* At HA's default: quiet text, with the thin line of everything that can be changed. */
+button.flow-block-chip--default {
+  padding: 1px 7px;
+  background: transparent;
+  box-shadow: inset 0 -1px 0 var(--line);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+button.flow-block-chip--default:hover {
+  background: var(--sunken);
+  color: var(--fg);
+}
+
+.flow-block-chip--default .flow-block-chip__label {
+  color: var(--faint);
 }
 
 .flow-block-chip--entity {

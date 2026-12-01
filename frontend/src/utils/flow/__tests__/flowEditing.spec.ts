@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import type { EditorCatalog, Flow } from "@/types/editor";
 
 import { getAtPath, parsePath, setAtPath } from "../configPath";
+import { durationKind, isSameDuration, joinDuration, splitDuration } from "../duration";
 import { listValue, numberValue, timeValue, typedValue } from "../editValue";
-import { joinDuration, splitDuration } from "../formatValue";
 import { stateSuggestions } from "../stateSuggestions";
 import { toDisplayFlow, type FlowTexts } from "../toDisplayFlow";
 import { classicFieldEditor, editorForSelector } from "../valueEditors";
@@ -12,11 +12,14 @@ import { classicFieldEditor, editorForSelector } from "../valueEditors";
 const texts: FlowTexts = {
   yes: "ja",
   no: "nein",
+  days: "d",
   hours: "h",
   minutes: "min",
   seconds: "s",
   locale: "de",
   percent: (value) => `${value} %`,
+  offset: { none: "keiner", before: (value) => `-${value}`, after: (value) => `+${value}` },
+  behaviors: {},
   titles: {},
   labels: { to: "zu", for: "für", event: "Ereignis", offset: "Versatz" },
   choices: { sunset: "Sonnenuntergang", sunrise: "Sonnenaufgang" },
@@ -330,15 +333,69 @@ describe("turning input into config values", () => {
     expect(joinDuration({ ...negative, original: "00:05:00" })).toEqual(negative);
   });
 
+  it("writes a negative duration and one with days as HA's editor does", () => {
+    const parts = { hours: 1, minutes: 0, seconds: 30, isNegative: true };
+
+    expect(joinDuration({ ...parts, original: "00:05:00" })).toBe("-01:00:30");
+    expect(joinDuration({ ...parts, original: "90" })).toBe("-3630");
+    expect(joinDuration({ ...parts, original: 90 })).toBe(-3630);
+    expect(joinDuration(parts)).toStrictEqual({ hours: -1, minutes: 0, seconds: -30 });
+    expect(joinDuration({ ...parts, days: 2, hasDays: true })).toStrictEqual({
+      days: -2,
+      hours: -1,
+      minutes: 0,
+      seconds: -30,
+    });
+    // Zero has no sign
+    const zero = { hours: 0, minutes: 0, seconds: 0, isNegative: true };
+    expect(joinDuration({ ...zero, original: "00:05:00" })).toBe("00:00:00");
+    expect(joinDuration({ ...zero, original: 90 })).toBe(0);
+    // A day in a form without days
+    const day = { days: 1, hours: 2, minutes: 0, seconds: 0, hasDays: true };
+    expect(joinDuration({ ...day, original: "00:05:00" })).toBe("26:00:00");
+  });
+
+  it("knows how HA asks for a duration, and the same length in another spelling", () => {
+    expect(durationKind({ enable_second: true })).toEqual({});
+    expect(durationKind({ mode: "offset", enable_day: true })).toEqual({
+      sign: "offset",
+      hasDays: true,
+    });
+    expect(durationKind({ mode: "signed" })).toEqual({ sign: "signed" });
+    expect(durationKind({ allow_negative: true })).toEqual({ sign: "signed" });
+
+    expect(isSameDuration("00:05", { minutes: 5 })).toBe(true);
+    expect(isSameDuration(300, "00:05:00")).toBe(true);
+    expect(isSameDuration("00:05", "00:06")).toBe(false);
+    expect(isSameDuration("{{ x }}", "{{ x }}")).toBe(false);
+  });
+
   it("reads numbers, times and durations", () => {
     expect(numberValue("21,5")).toBe(21.5);
     expect(numberValue("")).toBeUndefined();
     expect(timeValue("7:30")).toBe("7:30:00");
-    expect(splitDuration("01:30:15")).toEqual({ hours: 1, minutes: 30, seconds: 15 });
-    expect(splitDuration(90)).toEqual({ hours: 0, minutes: 1, seconds: 30 });
-    expect(splitDuration("{{ x }}")).toBeNull();
-    expect(splitDuration("00:05")).toEqual({ hours: 0, minutes: 5, seconds: 0 });
-    expect(splitDuration(undefined)).toEqual({ hours: 0, minutes: 0, seconds: 0 });
+    const zero = { isNegative: false, days: 0, hours: 0, minutes: 0, seconds: 0 };
+    expect(splitDuration({ value: "01:30:15" })).toEqual({
+      ...zero,
+      hours: 1,
+      minutes: 30,
+      seconds: 15,
+    });
+    expect(splitDuration({ value: 90 })).toEqual({ ...zero, minutes: 1, seconds: 30 });
+    expect(splitDuration({ value: "{{ x }}" })).toBeNull();
+    expect(splitDuration({ value: "00:05" })).toEqual({ ...zero, minutes: 5 });
+    expect(splitDuration({ value: undefined })).toEqual(zero);
+    expect(splitDuration({ value: "-00:30:00" })).toEqual({
+      ...zero,
+      isNegative: true,
+      minutes: 30,
+    });
+    expect(splitDuration({ value: "26:00:00" })).toEqual({ ...zero, hours: 26 });
+    expect(splitDuration({ value: "26:00:00", hasDays: true })).toEqual({
+      ...zero,
+      days: 1,
+      hours: 2,
+    });
     expect(joinDuration({ hours: 0, minutes: 5, seconds: 0 })).toEqual({
       hours: 0,
       minutes: 5,
@@ -347,18 +404,44 @@ describe("turning input into config values", () => {
   });
 
   it("never gives the duration editor a value it would change", () => {
-    const offsetEditor = (offset: unknown) =>
-      classicFieldEditor({ field: "offset", kind: "sun", raw: { offset } });
+    const forEditor = (value: unknown) =>
+      classicFieldEditor({ field: "for", kind: "state", raw: { for: value } });
     const text = { type: "text", isMultiline: false };
 
-    expect(offsetEditor("00:30:00")).toEqual({ type: "duration" });
-    expect(offsetEditor("-00:30:00")).toEqual(text);
-    expect(offsetEditor("00:00:01.5")).toEqual(text);
-    expect(offsetEditor({ milliseconds: 400 })).toBeNull();
-    expect(offsetEditor({ minutes: -30 })).toBeNull();
-    expect(offsetEditor({ minutes: "{{ x }}" })).toBeNull();
-    expect(offsetEditor(undefined)).toEqual({ type: "duration" });
+    expect(forEditor("00:30:00")).toEqual({ type: "duration" });
+    expect(forEditor("-00:30:00")).toEqual(text);
+    expect(forEditor("00:00:01.5")).toEqual(text);
+    expect(forEditor({ milliseconds: 400 })).toBeNull();
+    expect(forEditor({ minutes: -30 })).toBeNull();
+    expect(forEditor({ minutes: "{{ x }}" })).toBeNull();
+    expect(forEditor(undefined)).toEqual({ type: "duration" });
     expect(editorForSelector({ selector: { duration: {} }, value: "-00:30:00" })).toEqual(text);
+
+    // An offset may be negative, fractions of a second stay what they are
+    const offsetEditor = (offset: unknown) =>
+      classicFieldEditor({ field: "offset", kind: "sun", raw: { offset } });
+    const offset = { type: "duration", sign: "offset" };
+
+    expect(offsetEditor("00:30:00")).toEqual(offset);
+    expect(offsetEditor("-00:30:00")).toEqual(offset);
+    expect(offsetEditor({ minutes: -30 })).toEqual(offset);
+    expect(offsetEditor(undefined)).toEqual(offset);
+    expect(offsetEditor("-00:00:01.5")).toEqual(text);
+    expect(offsetEditor({ milliseconds: -400 })).toBeNull();
+    expect(offsetEditor({ minutes: "{{ x }}" })).toBeNull();
+  });
+
+  it("asks for an offset as HA does, with before and after", () => {
+    const editor = (duration: Record<string, unknown>, value: unknown) =>
+      editorForSelector({ selector: { duration }, value });
+
+    expect(editor({ mode: "offset", enable_day: true }, "-00:30:00")).toEqual({
+      type: "duration",
+      sign: "offset",
+      hasDays: true,
+    });
+    expect(editor({ allow_negative: true }, -5)).toEqual({ type: "duration", sign: "signed" });
+    expect(editor({ enable_day: true }, "-00:30:00")).toEqual({ type: "text", isMultiline: false });
   });
 
   it("suggests states from options, the domain and the current state", () => {

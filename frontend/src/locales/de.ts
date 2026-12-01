@@ -605,7 +605,31 @@ export default {
       on: "an",
       off: "aus",
     },
-    units: { hours: "h", minutes: "min", seconds: "s" },
+    units: { days: "d", hours: "h", minutes: "min", seconds: "s" },
+    offset: {
+      none: "Kein Versatz",
+      before: "Vorher",
+      after: "Nachher",
+      beforeBy: "{duration} vorher",
+      afterBy: "{duration} nachher",
+    },
+    /** HA's own words for the fields "behavior" of triggers and conditions. */
+    behavior: {
+      trigger: {
+        each: "Jedes",
+        eachHint: "Wird einmal für jedes Ziel ausgelöst, das sich ändert",
+        first: "Erstes",
+        firstHint: "Wird ausgelöst, sobald sich das erste Ziel geändert hat",
+        all: "Alle",
+        allHint: "Wird ausgelöst, sobald sich alle Ziele geändert haben",
+      },
+      condition: {
+        any: "Beliebiges",
+        anyHint: "Trifft zu, wenn ein beliebiges Ziel dem gewünschten Zustand entspricht",
+        all: "Alle",
+        allHint: "Trifft zu, wenn alle Ziele dem gewünschten Zustand entsprechen",
+      },
+    },
     titles: {
       state: "Zustand ändert sich",
       numeric_state: "Wert über oder unter Grenze",
@@ -670,6 +694,8 @@ export default {
       for_each: "für jedes",
       topic: "Topic",
       payload: "Payload",
+      qos: "QoS",
+      encoding: "Kodierung",
       sequence: "Ablauf",
       parallel: "Gleichzeitig",
       wait_template: "Template",

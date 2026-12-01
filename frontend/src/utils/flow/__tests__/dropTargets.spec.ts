@@ -14,6 +14,7 @@ function block(id: string, overrides: Partial<DisplayBlock> = {}): DisplayBlock 
     branches: [],
     position: { listPath: [], index: 0, count: 1 },
     isDisabled: false,
+    defaults: [],
     addable: [],
     isUnknown: false,
     raw: {},

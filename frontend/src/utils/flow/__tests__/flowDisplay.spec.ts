@@ -8,11 +8,14 @@ import { toDisplayFlow, type FlowTexts } from "../toDisplayFlow";
 const texts: FlowTexts = {
   yes: "ja",
   no: "nein",
+  days: "d",
   hours: "h",
   minutes: "min",
   seconds: "s",
   locale: "de",
   percent: (value) => `${value} %`,
+  offset: { none: "keiner", before: (value) => `-${value}`, after: (value) => `+${value}` },
+  behaviors: {},
   titles: { state: "Zustand ändert sich", delay: "Warten", if: "Wenn", unknown: "Unbekannt" },
   labels: { to: "zu", for: "für", if: "wenn", thenBranch: "dann", else: "sonst" },
   choices: { sunset: "Sonnenuntergang" },
@@ -138,6 +141,8 @@ describe("formatDuration and formatValue", () => {
     expect(formatValue({ value: 40, selector: percent, entityNames: {}, texts: english })).toBe(
       "40%",
     );
+    // Days on their own only where HA's editor has a field for them
+    expect(formatDuration({ value: { days: 1, hours: 2 }, hasDays: true, texts })).toBe("1 d 2 h");
     // A limit without a selector, e.g. "über 21,5"
     expect(formatValue({ value: 21.5, selector: null, entityNames: {}, texts })).toBe("21,5");
   });

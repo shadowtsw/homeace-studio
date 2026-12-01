@@ -175,6 +175,14 @@ function targetAreaPath(path: ConfigPath): ConfigPath | undefined {
   return [...targetPath, "area_id"];
 }
 
+/** More than one target is possible: several entities, or an area, device, floor or label. */
+export function canHaveSeveralTargets(raw: Raw): boolean {
+  const target = asRecord(raw.target);
+  const groups = [target.area_id, target.device_id, target.floor_id, target.label_id];
+
+  return asList(target.entity_id).length > 1 || groups.some((ids) => asList(ids).length > 0);
+}
+
 export type MissingTargetOptions = {
   raw: Raw;
   values: Raw;

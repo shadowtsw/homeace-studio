@@ -83,6 +83,16 @@ export type ChoiceOption = {
   heading?: string;
 };
 
+/** How a duration may be negative: "offset" is before or after something, "signed" plus or minus. */
+export type DurationSign = "offset" | "signed";
+
+export type DurationKind = {
+  /** The value may be negative, and how the editor asks for it. */
+  sign?: DurationSign;
+  /** With a field for days, where HA's editor has one (an offset to a calendar event). */
+  hasDays?: boolean;
+};
+
 /** How a value is edited; derived from HA's selector or, for classic blocks, from the field. */
 export type ValueEditor =
   | {
@@ -96,7 +106,7 @@ export type ValueEditor =
   | { type: "number"; min?: number; max?: number; step?: number; unit?: string }
   | { type: "boolean" }
   | { type: "choice"; options: ChoiceOption[]; isMultiple: boolean }
-  | { type: "duration" }
+  | ({ type: "duration" } & DurationKind)
   | { type: "time" }
   | { type: "date" }
   /** Free text, with the states of these entities as suggestions (for "to", "state", …). */
@@ -111,6 +121,11 @@ export type ChipEdit = {
   editor: ValueEditor;
   /** The value now; undefined for a field that is not set yet. */
   value: unknown;
+  /**
+   * What HA takes while the field is not set. The editor starts with it, and leaves the field alone
+   * when nothing was changed.
+   */
+  fallback?: unknown;
   /** Optional fields can be removed again; required ones only changed. */
   isRemovable: boolean;
 };
@@ -139,6 +154,11 @@ export type DisplayBlock = {
   icon: string;
   title: string;
   chips: BlockChip[];
+  /**
+   * Fields at HA's default ("Für mindestens 0 s"). They say nothing new, so they stand apart, and only
+   * where they can be changed.
+   */
+  defaults: BlockChip[];
   /** Nested blocks with a label, e.g. "dann" / "sonst" of an if. */
   branches: DisplayBranch[];
   /** Where the block sits: its list in the config, its index and the list length. */

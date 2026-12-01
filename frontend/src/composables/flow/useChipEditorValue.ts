@@ -1,4 +1,4 @@
-import { computed, reactive, ref, type Ref } from "vue";
+import { computed, ref, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { useLookupsStore } from "@/stores/lookupsStore";
@@ -7,12 +7,14 @@ import {
   listValue,
   numberValue,
   selectedValues,
+  startValueOf,
   timeValue,
   typedValue,
 } from "@/utils/flow/editValue";
-import { joinDuration, splitDuration } from "@/utils/flow/formatValue";
 import { stateSuggestions } from "@/utils/flow/stateSuggestions";
 import { toggleItem } from "@/utils/list";
+
+import { useDurationInput } from "./useDurationInput";
 
 /** Menus without a config path ("Aktion hinzufügen") from this length get the wide two-column form. */
 const LONG_MENU = 8;
@@ -63,13 +65,20 @@ export function useChipEditorValue({
     return canPickSeveral && current.isMultiple;
   });
 
-  // The value being edited, in the form each input needs
-  const selected = ref<string[]>(selectedValues(edit.value.value));
-  const isPlainValue = edit.value.value !== undefined && typeof edit.value.value !== "object";
-  const text = ref(isPlainValue ? String(edit.value.value) : "");
-  const duration = reactive(
-    splitDuration(edit.value.value) ?? { hours: 0, minutes: 0, seconds: 0 },
-  );
+  // The value being edited, or what HA takes without one, in the form each input needs
+  const startValue = startValueOf(edit.value);
+  const selected = ref<string[]>(selectedValues(startValue));
+  const isPlainValue = startValue !== undefined && typeof startValue !== "object";
+  const text = ref(isPlainValue ? String(startValue) : "");
+  const {
+    duration,
+    durationParts,
+    direction,
+    directions,
+    isDurationOff,
+    durationState,
+    durationValue,
+  } = useDurationInput({ edit: edit.value });
   const inputAtStart = inputState();
 
   const choiceLabel = (value: string): string =>
@@ -136,9 +145,8 @@ export function useChipEditorValue({
   function inputState(): string {
     // A number field turns its text into a number; the order of a list says nothing
     const chosen = [...selected.value].sort();
-    const { hours, minutes, seconds } = duration;
 
-    return JSON.stringify([chosen, String(text.value), hours || 0, minutes || 0, seconds || 0]);
+    return JSON.stringify([chosen, String(text.value), durationState()]);
   }
 
   function pick(value: string): void {
@@ -170,9 +178,8 @@ export function useChipEditorValue({
   }
 
   function applyInput(): void {
-    // Nothing changed: the value stays exactly as it is written
-    const isSet = edit.value.value !== undefined;
-    const isUnchanged = isSet && inputState() === inputAtStart;
+    // Nothing changed: the value stays exactly as it is written, or not set
+    const isUnchanged = startValue !== undefined && inputState() === inputAtStart;
     const value = inputValue();
     // A required field cannot be emptied; keep it as it is.
     const isMissing = value === undefined && !edit.value.isRemovable;
@@ -192,14 +199,7 @@ export function useChipEditorValue({
       return listValue({ selected: selected.value, original: edit.value.value });
     if (current.type === "number") return numberValue(text.value);
     if (current.type === "time") return timeValue(text.value);
-    if (current.type === "duration") {
-      return joinDuration({
-        hours: duration.hours || 0,
-        minutes: duration.minutes || 0,
-        seconds: duration.seconds || 0,
-        original: edit.value.value,
-      });
-    }
+    if (current.type === "duration") return durationValue();
 
     return typedValue({ input: String(text.value), original: edit.value.value });
   }
@@ -212,6 +212,10 @@ export function useChipEditorValue({
     selected,
     text,
     duration,
+    durationParts,
+    direction,
+    directions,
+    isDurationOff,
     listOptions,
     suggestions,
     inputType,

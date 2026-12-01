@@ -1,9 +1,17 @@
 import { formatNumber, formatWithUnit } from "@/utils/formatNumber";
+import { asList } from "@/utils/list";
+import { asRecord } from "@/utils/record";
+
+import { durationKind, MS, toMilliseconds } from "./duration";
+
+/** An option in words: its name, and what it does. */
+export type OptionText = { label: string; hint: string };
 
 /** Small words the formatters need, from the locale files. */
 export type FormatTexts = {
   yes: string;
   no: string;
+  days: string;
   hours: string;
   minutes: string;
   seconds: string;
@@ -11,25 +19,25 @@ export type FormatTexts = {
   locale: string;
   /** "25 %" in German, "25%" in English, for an already formatted "25". */
   percent: (value: string) => string;
+  /** An offset in words: none, "30 min vorher", "30 min nachher". */
+  offset: {
+    none: string;
+    before: (duration: string) => string;
+    after: (duration: string) => string;
+  };
+  /** The options of a "behavior" field: HA's mode ("trigger", "condition") → value → words. */
+  behaviors: Record<string, Record<string, OptionText>>;
 };
 
 const LIST_SEPARATOR = ", ";
 /** Longer JSON in a chip helps nobody; the technical view shows the whole block. */
 const MAX_JSON_LENGTH = 60;
 
-const MS = { days: 86_400_000, hours: 3_600_000, minutes: 60_000, seconds: 1000, milliseconds: 1 };
-
-/** The parts HA accepts, by name; a Map, so a part called "constructor" is none of them. */
-const FACTORS = new Map<string, number>(Object.entries(MS));
-
-/** HA's text form: "HH:MM", "HH:MM:SS" or "HH:MM:SS.F", with an optional sign. */
-const TEXT_DURATION = /^([+-]?)(\d+):(\d+)(?::(\d+(?:\.\d+)?))?$/;
-
-type DurationParts = { days?: number; hours?: number; minutes?: number; seconds?: number };
-
 export type FormatDurationOptions = {
   /** "HH:MM:SS" (or "HH:MM"), seconds as a number, or `{ hours, minutes, seconds, … }`. */
   value: unknown;
+  /** Days on their own ("1 d 2 h"); otherwise they count as hours ("26 h"). */
+  hasDays?: boolean;
   texts: FormatTexts;
 };
 
@@ -40,134 +48,55 @@ export type FormatDurationOptions = {
  *   read.
  * @example formatDuration({ value: "00:05:00", texts }) // "5 min"
  */
-export function formatDuration({ value, texts }: FormatDurationOptions): string {
+export function formatDuration({ value, hasDays, texts }: FormatDurationOptions): string {
   const total = toMilliseconds(value);
 
   if (total === null) return formatGeneric(value);
 
-  const size = Math.abs(total);
-  const hours = Math.floor(size / MS.hours);
-  const minutes = Math.floor((size % MS.hours) / MS.minutes);
-  const seconds = (size % MS.minutes) / MS.seconds;
+  return (total < 0 ? "-" : "") + lengthText({ size: Math.abs(total), hasDays, texts });
+}
+
+/**
+ * Turns an offset into words.
+ *
+ * @returns e.g. "30 min vorher", "1 h nachher" or "Kein Versatz"; the raw value when it cannot be
+ *   read.
+ */
+export function formatOffset({ value, hasDays, texts }: FormatDurationOptions): string {
+  const total = toMilliseconds(value);
+
+  if (total === null) return formatGeneric(value);
+  if (total === 0) return texts.offset.none;
+
+  const length = lengthText({ size: Math.abs(total), hasDays, texts });
+
+  return total < 0 ? texts.offset.before(length) : texts.offset.after(length);
+}
+
+/** A length of time in milliseconds as "1 h 5 min"; "0 s" for none. */
+function lengthText({
+  size,
+  hasDays,
+  texts,
+}: {
+  size: number;
+  hasDays?: boolean;
+  texts: FormatTexts;
+}): string {
+  const days = hasDays ? Math.floor(size / MS.days) : 0;
+  const rest = size - days * MS.days;
+  const hours = Math.floor(rest / MS.hours);
+  const minutes = Math.floor((rest % MS.hours) / MS.minutes);
+  const seconds = (rest % MS.minutes) / MS.seconds;
   const secondsText = formatNumber({ value: seconds, locale: texts.locale });
   const pieces = [
+    days ? `${days} ${texts.days}` : "",
     hours ? `${hours} ${texts.hours}` : "",
     minutes ? `${minutes} ${texts.minutes}` : "",
     seconds ? `${secondsText} ${texts.seconds}` : "",
   ].filter(Boolean);
-  const sign = total < 0 ? "-" : "";
 
-  return pieces.length ? sign + pieces.join(" ") : `0 ${texts.seconds}`;
-}
-
-/**
- * Splits an HA duration into whole hours, minutes and seconds, for the duration editor.
- *
- * @returns null when those three fields cannot hold it: a template, a negative duration (30 min
- *   before sunset) or fractions of a second. Such a value must not get the duration editor, which
- *   would change it.
- * @example splitDuration("01:30:00") // { hours: 1, minutes: 30, seconds: 0 }
- */
-export function splitDuration(
-  value: unknown,
-): { hours: number; minutes: number; seconds: number } | null {
-  const total = value === undefined ? 0 : toMilliseconds(value);
-
-  if (total === null || total < 0 || total % MS.seconds !== 0) return null;
-
-  return {
-    hours: Math.floor(total / MS.hours),
-    minutes: Math.floor((total % MS.hours) / MS.minutes),
-    seconds: (total % MS.minutes) / MS.seconds,
-  };
-}
-
-export type JoinDurationOptions = {
-  hours: number;
-  minutes: number;
-  seconds: number;
-  /** The value before the edit; undefined for a new one. */
-  original?: unknown;
-};
-
-/**
- * The duration in the form it had: text stays text, seconds stay seconds. A new one is written as
- * HA's own editor does, e.g. `{ hours: 0, minutes: 5, seconds: 0 }`.
- *
- * @example joinDuration({ hours: 0, minutes: 6, seconds: 0, original: "00:05:00" }) // "00:06:00"
- */
-export function joinDuration({
-  hours,
-  minutes,
-  seconds,
-  original,
-}: JoinDurationOptions): DurationParts | string | number {
-  const total = (hours * MS.hours + minutes * MS.minutes + seconds * MS.seconds) / MS.seconds;
-  const isPlain = [hours, minutes, seconds].every((part) => Number.isInteger(part) && part >= 0);
-
-  if (isPlain && typeof original === "number") return total;
-  if (isPlain && typeof original === "string") {
-    return TEXT_DURATION.test(original.trim()) ? toClock(total) : String(total);
-  }
-
-  return { hours, minutes, seconds };
-}
-
-/** @example toClock(3930) // "01:05:30" */
-function toClock(totalSeconds: number): string {
-  const parts = [
-    Math.floor(totalSeconds / 3600),
-    Math.floor((totalSeconds % 3600) / 60),
-    totalSeconds % 60,
-  ];
-
-  return parts.map((part) => String(part).padStart(2, "0")).join(":");
-}
-
-/** The duration as HA reads it, in milliseconds; null when it is none (e.g. a template). */
-function toMilliseconds(value: unknown): number | null {
-  if (typeof value === "number") return Number.isFinite(value) ? exact(value * MS.seconds) : null;
-  if (typeof value === "string") return textToMilliseconds(value);
-  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-
-  // An unknown part or a template in one of them: not a duration the app can read
-  const parts = Object.entries(value).map(([part, amount]) => {
-    const factor = FACTORS.get(part) ?? null;
-    const number = toNumber(amount);
-
-    return factor === null || number === null ? null : number * factor;
-  });
-  const known = parts.filter((part) => part !== null);
-  if (known.length === 0 || known.length < parts.length) return null;
-
-  return exact(known.reduce((total, part) => total + part, 0));
-}
-
-/** HA counts in microseconds; without this, 0.1 + 0.2 seconds would not be 300 ms. */
-const exact = (milliseconds: number): number => Math.round(milliseconds * 1000) / 1000;
-
-function textToMilliseconds(value: string): number | null {
-  const seconds = toNumber(value);
-  if (seconds !== null) return exact(seconds * MS.seconds);
-
-  const match = TEXT_DURATION.exec(value.trim());
-  if (!match) return null;
-
-  const [, sign, hours, minutes, rest] = match;
-  const size =
-    Number(hours) * MS.hours + Number(minutes) * MS.minutes + Number(rest ?? 0) * MS.seconds;
-
-  return exact(sign === "-" ? -size : size);
-}
-
-/** A number, also written as text ("5"); null for everything else. */
-function toNumber(value: unknown): number | null {
-  if (typeof value === "string" && value.trim() === "") return null;
-  if (typeof value !== "number" && typeof value !== "string") return null;
-
-  const number = Number(value);
-
-  return Number.isFinite(number) ? number : null;
+  return pieces.length ? pieces.join(" ") : `0 ${texts.seconds}`;
 }
 
 export type FormatValueOptions = {
@@ -185,16 +114,31 @@ export type FormatValueOptions = {
  */
 export function formatValue({ value, selector, entityNames, texts }: FormatValueOptions): string {
   const selectorType = selector ? Object.keys(selector)[0] : undefined;
-  const options = (selectorType ? selector?.[selectorType] : undefined) as
-    Record<string, unknown> | undefined;
+  const options = asRecord(selectorType ? selector?.[selectorType] : undefined);
 
-  if (selectorType === "duration") return formatDuration({ value, texts });
+  if (selectorType === "duration") {
+    const { sign, hasDays } = durationKind(options);
+    const format = sign === "offset" ? formatOffset : formatDuration;
+
+    return format({ value, hasDays, texts });
+  }
   if (selectorType === "entity") return formatEntities({ value, entityNames });
+  if (selectorType === "automation_behavior" || selectorType === "select") {
+    const labels = optionLabels({ type: selectorType, options, texts });
+    const items = asList(value);
+    const isKnown = items.some((item) => labels.has(String(item)));
+
+    // Without words for it, it reads like any other value
+    if (isKnown) {
+      return items
+        .map((item) => labels.get(String(item)) ?? formatGeneric(item))
+        .join(LIST_SEPARATOR);
+    }
+  }
   if (typeof value === "boolean") return value ? texts.yes : texts.no;
 
   if (selectorType === "number" && typeof value === "number") {
-    const unit =
-      typeof options?.unit_of_measurement === "string" ? options.unit_of_measurement : "";
+    const unit = typeof options.unit_of_measurement === "string" ? options.unit_of_measurement : "";
     return unit
       ? formatWithUnit({ value, unit, locale: texts.locale, percent: texts.percent })
       : formatNumber({ value, locale: texts.locale });
@@ -203,6 +147,30 @@ export function formatValue({ value, selector, entityNames, texts }: FormatValue
   if (typeof value === "number") return formatNumber({ value, locale: texts.locale });
 
   return formatGeneric(value);
+}
+
+/** What the options of a selector are called, by value; those without words are left out. */
+function optionLabels({
+  type,
+  options,
+  texts,
+}: {
+  type: "automation_behavior" | "select";
+  options: Record<string, unknown>;
+  texts: FormatTexts;
+}): Map<string, string> {
+  if (type === "automation_behavior") {
+    const words = texts.behaviors[String(options.mode)] ?? {};
+
+    return new Map(Object.entries(words).map(([value, { label }]) => [value, label]));
+  }
+
+  const pairs = asList(options.options)
+    .map(asRecord)
+    .filter(({ label }) => typeof label === "string")
+    .map(({ value, label }): [string, string] => [String(value), String(label)]);
+
+  return new Map(pairs);
 }
 
 export type FormatEntitiesOptions = {

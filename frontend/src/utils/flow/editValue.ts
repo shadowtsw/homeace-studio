@@ -1,5 +1,6 @@
 /** Helpers that turn what the user picked or typed into the value HA expects. */
 
+import type { ChipEdit } from "@/types/editor";
 import { asList } from "@/utils/list";
 
 const SECONDS_SUFFIX = ":00";
@@ -7,6 +8,11 @@ const SECONDS_SUFFIX = ":00";
 const SHORT_TIME = /^\d{1,2}:\d{2}$/;
 /** A number as people write it; "007" and "/5" are text. */
 const PLAIN_NUMBER = /^[+-]?(?:0|[1-9]\d*)(?:[.,]\d+)?$/;
+
+/** What the editor starts with: the value, also `null`; while it is not set, what HA takes instead. */
+export function startValueOf({ value, fallback }: ChipEdit): unknown {
+  return value === undefined ? fallback : value;
+}
 
 export type ListValueOptions = {
   selected: string[];
