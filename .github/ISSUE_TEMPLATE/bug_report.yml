@@ -47,6 +47,7 @@ body:
       options:
         - Home Assistant OS
         - Home Assistant Supervised
+        - Docker (own container)
         - Other
     validations:
       required: true
