@@ -9,6 +9,20 @@ const sources: CatalogSources = {
       },
       target: { entity: [{ domain: ["person"] }] },
     },
+    "sun.dusk": {
+      fields: {
+        type: {
+          required: true,
+          default: "civil",
+          selector: {
+            select: { options: ["civil", "nautical", "new"], translation_key: "twilight_type" },
+          },
+        },
+        // Some options come with their words already
+        order: { selector: { select: { options: [{ value: "a", label: "A" }, "b"] } } },
+      },
+      target: null,
+    },
   },
   conditions: { "switch.is_on": { fields: {}, target: { entity: [{ domain: ["switch"] }] } } },
   services: {
@@ -46,6 +60,11 @@ const sources: CatalogSources = {
       "component.climate.services.set_temperature.name": "Solltemperatur einstellen",
       "component.climate.services.set_temperature.fields.temperature.name": "Soll-Temperatur",
     },
+    selectors: {
+      "component.sun.selector.twilight_type.options.civil": "Bürgerliche Dämmerung",
+      "component.sun.selector.twilight_type.options.nautical": "Nautische Dämmerung",
+      "component.light.selector.twilight_type.options.new": "not this integration",
+    },
   },
 };
 
@@ -60,6 +79,24 @@ describe("buildCatalog", () => {
         for: { name: "Für mindestens", required: true, default: "00:00:00" },
         zone: { name: null, required: true, selector: { entity: { domain: ["zone"] } } },
       },
+    });
+  });
+
+  it("gives the options of a select field HA's words; those without stay as they are", () => {
+    const fields = catalog.triggers["sun.dusk"]?.fields;
+
+    expect(fields?.type?.selector).toEqual({
+      select: {
+        options: [
+          { value: "civil", label: "Bürgerliche Dämmerung" },
+          { value: "nautical", label: "Nautische Dämmerung" },
+          "new",
+        ],
+        translation_key: "twilight_type",
+      },
+    });
+    expect(fields?.order?.selector).toEqual({
+      select: { options: [{ value: "a", label: "A" }, "b"] },
     });
   });
 

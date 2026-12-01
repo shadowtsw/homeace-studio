@@ -1,3 +1,4 @@
+import { asRecord, isRecord } from "../common/utils/record";
 import type { CatalogEntry, CatalogField, EditorCatalog } from "./editor.model";
 
 /**
@@ -31,7 +32,13 @@ export type CatalogSources = {
   triggers: Record<string, HaPlatformDescription>;
   conditions: Record<string, HaPlatformDescription>;
   services: HaServices;
-  translations: { triggers: HaTranslations; conditions: HaTranslations; services: HaTranslations };
+  translations: {
+    triggers: HaTranslations;
+    conditions: HaTranslations;
+    services: HaTranslations;
+    /** The words for the options of select fields. */
+    selectors: HaTranslations;
+  };
 };
 
 const KEY_SEPARATOR = ".";
@@ -51,21 +58,26 @@ export function buildCatalog(sources: CatalogSources): EditorCatalog {
     }
   }
 
+  const { triggers, conditions, services, selectors } = sources.translations;
+
   return {
     triggers: mapEntries({
       descriptions: sources.triggers,
       category: "triggers",
-      translations: sources.translations.triggers,
+      translations: triggers,
+      optionTexts: selectors,
     }),
     conditions: mapEntries({
       descriptions: sources.conditions,
       category: "conditions",
-      translations: sources.translations.conditions,
+      translations: conditions,
+      optionTexts: selectors,
     }),
     actions: mapEntries({
       descriptions: actionDescriptions,
       category: "services",
-      translations: sources.translations.services,
+      translations: services,
+      optionTexts: selectors,
     }),
   };
 }
@@ -74,10 +86,12 @@ function mapEntries({
   descriptions,
   category,
   translations,
+  optionTexts,
 }: {
   descriptions: Record<string, HaPlatformDescription>;
   category: string;
   translations: HaTranslations;
+  optionTexts: HaTranslations;
 }): Record<string, CatalogEntry> {
   const entries = Object.entries(descriptions).map(([key, description]): [string, CatalogEntry] => {
     const prefix = translationPrefix({ key, category });
@@ -91,7 +105,11 @@ function mapEntries({
             translations[`${prefix}.fields.${fieldKey}.description`] ?? filled(field.description),
           required: field.required ?? false,
           ...(field.default !== undefined ? { default: field.default } : {}),
-          selector: field.selector ?? null,
+          selector: withOptionTexts({
+            selector: field.selector ?? null,
+            domain: domainOf(key),
+            texts: optionTexts,
+          }),
         },
       ]),
     );
@@ -115,6 +133,38 @@ function mapEntries({
  * "script.<key>" without translations). HA sends "" for a missing description.
  */
 const filled = (value: string | undefined): string | null => (value?.trim() ? value : null);
+
+/**
+ * The selector with HA's words for the options of a select field. HA sends bare values ("civil") and
+ * where their words are; the app gets both as `{ value, label }`, the form HA itself uses for options
+ * that bring their words along. An option without words stays as it is.
+ */
+function withOptionTexts({
+  selector,
+  domain,
+  texts,
+}: {
+  selector: Record<string, unknown> | null;
+  domain: string;
+  texts: HaTranslations;
+}): Record<string, unknown> | null {
+  const select = asRecord(selector?.select);
+  const { options, translation_key: key } = select;
+
+  if (!isRecord(selector) || !Array.isArray(options) || typeof key !== "string") return selector;
+
+  const prefix = `component.${domain}.selector.${key}.options.`;
+  const labeled = options.map((option: unknown): unknown => {
+    const label = typeof option === "string" ? texts[prefix + option] : undefined;
+
+    return label ? { value: option, label } : option;
+  });
+
+  return { ...selector, select: { ...select, options: labeled } };
+}
+
+/** @example domainOf("zone.entered") // "zone" */
+const domainOf = (key: string): string => key.split(KEY_SEPARATOR)[0] ?? key;
 
 /**
  * Where HA keeps the texts of a key: "zone.entered" → "component.zone.triggers.entered".

@@ -26,6 +26,7 @@ const TRANSLATION_CATEGORY = {
   triggers: "triggers",
   conditions: "conditions",
   services: "services",
+  selectors: "selector",
 } as const;
 
 const CONFIG_COMMAND: Record<FlowKind, string> = {
@@ -46,26 +47,18 @@ export class HaEditorRepository implements EditorRepository {
   ) {}
 
   async loadCatalogSources(language: string): Promise<CatalogSources> {
-    const [triggers, conditions, services, triggerTexts, conditionTexts, serviceTexts] =
-      await Promise.all([
-        this.ha.snapshot<Record<string, HaPlatformDescription>>({
-          type: HA_COMMAND.triggerPlatformsSubscribe,
-        }),
-        this.ha.snapshot<Record<string, HaPlatformDescription>>({
-          type: HA_COMMAND.conditionPlatformsSubscribe,
-        }),
-        this.ha.call<HaServices>({ type: HA_COMMAND.getServices }),
-        this.loadTranslations({ language, category: TRANSLATION_CATEGORY.triggers }),
-        this.loadTranslations({ language, category: TRANSLATION_CATEGORY.conditions }),
-        this.loadTranslations({ language, category: TRANSLATION_CATEGORY.services }),
-      ]);
+    const [triggers, conditions, services, translations] = await Promise.all([
+      this.ha.snapshot<Record<string, HaPlatformDescription>>({
+        type: HA_COMMAND.triggerPlatformsSubscribe,
+      }),
+      this.ha.snapshot<Record<string, HaPlatformDescription>>({
+        type: HA_COMMAND.conditionPlatformsSubscribe,
+      }),
+      this.ha.call<HaServices>({ type: HA_COMMAND.getServices }),
+      this.loadAllTranslations(language),
+    ]);
 
-    return {
-      triggers,
-      conditions,
-      services,
-      translations: { triggers: triggerTexts, conditions: conditionTexts, services: serviceTexts },
-    };
+    return { triggers, conditions, services, translations };
   }
 
   async loadConfig({ kind, entityId }: LoadConfigOptions): Promise<Record<string, unknown>> {
@@ -139,6 +132,17 @@ export class HaEditorRepository implements EditorRepository {
     } catch {
       return null;
     }
+  }
+
+  private async loadAllTranslations(language: string): Promise<CatalogSources["translations"]> {
+    const [triggers, conditions, services, selectors] = await Promise.all([
+      this.loadTranslations({ language, category: TRANSLATION_CATEGORY.triggers }),
+      this.loadTranslations({ language, category: TRANSLATION_CATEGORY.conditions }),
+      this.loadTranslations({ language, category: TRANSLATION_CATEGORY.services }),
+      this.loadTranslations({ language, category: TRANSLATION_CATEGORY.selectors }),
+    ]);
+
+    return { triggers, conditions, services, selectors };
   }
 
   private async loadTranslations({

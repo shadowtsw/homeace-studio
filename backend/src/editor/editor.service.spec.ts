@@ -23,6 +23,7 @@ const SOURCES: CatalogSources = {
     triggers: { "component.button.triggers.pressed.name": "Taste gedrückt" },
     conditions: {},
     services: {},
+    selectors: {},
   },
 };
 
