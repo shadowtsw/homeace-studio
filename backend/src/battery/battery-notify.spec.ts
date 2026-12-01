@@ -85,6 +85,13 @@ describe("messageTemplate", () => {
     expect(messageTemplate("{device} hat {level} (unter {threshold}) in {area}")).toBe(
       "{{ battery_name }} hat {{ battery_level }} (unter {{ battery_threshold }}) in {{ battery_area }}",
     );
+    // A device without an area: no empty brackets, and no second space in their place
+    expect(messageTemplate("Batterie von {device} ({area}) leer")).toBe(
+      "Batterie von {{ battery_name }}{% if battery_area %} ({{ battery_area }}){% endif %} leer",
+    );
+    expect(messageTemplate("({area}) {device}")).toBe(
+      "{% if battery_area %}({{ battery_area }}){% endif %} {{ battery_name }}",
+    );
     expect(messageTemplate("{{ states('lock.door') }} {% raw %} {#x#} {Gerät}")).toBe(
       "states('lock.door')  % raw % #x# Gerät",
     );
@@ -247,6 +254,44 @@ describe("buildNotifyAutomation", () => {
   });
 });
 
+/** Every step of an automation that sends something. */
+function sendSteps(value: unknown): { title: string; message: string }[] {
+  if (Array.isArray(value)) return value.flatMap(sendSteps);
+  if (typeof value !== "object" || value === null) return [];
+  const { data } = value as { data?: { title: string; message: string } };
+  return [...(data?.message ? [data] : []), ...Object.values(value).flatMap(sendSteps)];
+}
+
+describe("the words of the message (issue 15)", () => {
+  it("has a sentence of its own for a weak and for a silent device; the dialog's text is for a percentage", () => {
+    const [first, second] = sendSteps(build().actions);
+    expect(first?.message).toBe(
+      "{% if battery_level == silent_word %}" +
+        "{{ battery_name }}{% if battery_area %} ({{ battery_area }}){% endif %} meldet sich nicht mehr" +
+        "{% elif battery_level == low_word %}" +
+        "Batterie von {{ battery_name }}{% if battery_area %} ({{ battery_area }}){% endif %} ist schwach" +
+        "{% else %}" +
+        "Batterie von {{ battery_name }}{% if battery_area %} ({{ battery_area }}){% endif %} nur noch {{ battery_level }}" +
+        "{% endif %}",
+    );
+    expect(first?.title).toBe(
+      "{{ 'Gerät still' if battery_level == silent_word else battery_title }}",
+    );
+    expect(second).toMatchObject({ title: first?.title, message: first?.message });
+  });
+
+  it.each(["de", "en", "fr", "es", "ru"] as const)("is complete in %s", (language) => {
+    const [step] = sendSteps(build({ language, message: "{device}: {level}" }).actions);
+    const parts = String(step?.message).split(/\{% (?:if battery_level|elif|else|endif)[^%]*%\}/);
+    const sentences = parts.map((part) => part.trim()).filter(Boolean);
+    expect(sentences.length).toBeGreaterThanOrEqual(3);
+    expect(String(step?.message)).toContain("{{ battery_name }}: {{ battery_level }}");
+    expect(String(step?.title)).toMatch(
+      /^\{\{ '[^'{}]+' if battery_level == silent_word else battery_title \}\}$/,
+    );
+  });
+});
+
 describe("refreshNotifyAutomation", () => {
   it("brings new devices into its own triggers and keeps the user's changes", () => {
     const config = build({ silent: false, again: false }, [device("a")]) as unknown as Record<
@@ -287,6 +332,51 @@ describe("refreshNotifyAutomation", () => {
         phones: [],
       }),
     ).toBeNull();
+  });
+
+  it("swaps the title and message of 0.15.3, where they still stand as HomeAce wrote them", () => {
+    const now = build({}, [device("a")]) as unknown as Record<string, unknown>;
+    const [step] = sendSteps(now.actions);
+    const earlier = {
+      title: "{{ battery_title }}",
+      message: "Batterie von {{ battery_name }} ({{ battery_area }}) nur noch {{ battery_level }}",
+    };
+    const written = JSON.parse(
+      JSON.stringify(now)
+        .split(JSON.stringify(step?.title))
+        .join(JSON.stringify(earlier.title))
+        .split(JSON.stringify(step?.message))
+        .join(JSON.stringify(earlier.message)),
+    ) as Record<string, unknown>;
+    expect(sendSteps(written.actions)[0]).toMatchObject(earlier);
+    const refresh = (config: Record<string, unknown>) =>
+      refreshNotifyAutomation({ config, options: OPTIONS, devices: [device("a")], phones: [] });
+
+    // Only these two texts change, at every place they stand, and only once
+    const next = refresh({ ...written, id: "1700000", alias: "Meine Batterien" });
+    expect(next).toEqual({ ...now, id: "1700000", alias: "Meine Batterien" });
+    expect(Object.keys(next ?? {})).toEqual([...Object.keys(now), "id"]);
+    expect(refresh(next ?? {})).toBeNull();
+
+    // A text of the user's own stays, also next to one of HomeAce's
+    const own = JSON.parse(
+      JSON.stringify(written).split(JSON.stringify(earlier.message)).join('"Bitte wechseln!"'),
+    ) as Record<string, unknown>;
+    expect(sendSteps(refresh(own)?.actions)[0]).toMatchObject({
+      title: step?.title,
+      message: "Bitte wechseln!",
+    });
+    const ownTitle = JSON.parse(
+      JSON.stringify(written).split(JSON.stringify(earlier.title)).join('"Achtung"'),
+    ) as Record<string, unknown>;
+    expect(sendSteps(refresh(ownTitle)?.actions)[0]).toMatchObject({
+      title: "Achtung",
+      message: step?.message,
+    });
+    const both = JSON.parse(
+      JSON.stringify(own).split(JSON.stringify(earlier.title)).join('"Achtung"'),
+    ) as Record<string, unknown>;
+    expect(refresh(both)).toBeNull();
   });
 
   it("brings new phones into 'alle Handys' and keeps the rest", () => {

@@ -9,44 +9,70 @@ import {
 /** Words inside the automation, in the language of the person who set it up. */
 const WORDS: Record<
   NotifyLanguage,
-  { title: string; low: string; silent: string; percent: string; description: string }
+  {
+    title: string;
+    /** Whether the battery is to blame for the silence, HomeAce does not know. */
+    silentTitle: string;
+    low: string;
+    silent: string;
+    /** Weak without a percentage ("battery low"), and silent: "only … left" fits neither. */
+    lowMessage: string;
+    silentMessage: string;
+    percent: string;
+    description: string;
+  }
 > = {
   de: {
     title: "Batterie",
+    silentTitle: "Gerät still",
     low: "schwach",
     silent: "meldet sich nicht mehr",
+    lowMessage: "Batterie von {device} ({area}) ist schwach",
+    silentMessage: "{device} ({area}) meldet sich nicht mehr",
     percent: " %",
     description:
       "Angelegt von HomeAce Studio (Batterien). Neue Batteriegeräte trägt HomeAce hier von selbst nach. Von Hand gestartet, meldet sie sofort jedes Gerät, das gerade fällig ist.",
   },
   en: {
     title: "Battery",
+    silentTitle: "Device silent",
     low: "low",
     silent: "no longer reporting",
+    lowMessage: "Battery of {device} ({area}) is low",
+    silentMessage: "{device} ({area}) is no longer reporting",
     percent: "%",
     description:
       "Created by HomeAce Studio (batteries). HomeAce adds new battery devices here by itself. Run by hand, it reports every device that is due right now.",
   },
   fr: {
     title: "Pile",
+    silentTitle: "Appareil silencieux",
     low: "faible",
     silent: "ne se manifeste plus",
+    lowMessage: "La pile de {device} ({area}) est faible",
+    silentMessage: "{device} ({area}) ne se manifeste plus",
     percent: " %",
     description:
       "Créée par HomeAce Studio (piles). HomeAce y ajoute lui-même les nouveaux appareils à pile. Lancée à la main, elle signale aussitôt chaque appareil concerné.",
   },
   es: {
     title: "Batería",
+    silentTitle: "Dispositivo en silencio",
     low: "baja",
     silent: "ya no da señales",
+    lowMessage: "La batería de {device} ({area}) está baja",
+    silentMessage: "{device} ({area}) ya no da señales",
     percent: "%",
     description:
       "Creada por HomeAce Studio (baterías). HomeAce añade aquí por sí mismo los nuevos dispositivos con batería. Iniciada a mano, avisa al momento de cada dispositivo pendiente.",
   },
   ru: {
     title: "Батарея",
+    silentTitle: "Устройство молчит",
     low: "низкий заряд",
     silent: "больше не отвечает",
+    lowMessage: "Низкий заряд батареи: {device} ({area})",
+    silentMessage: "{device} ({area}) больше не отвечает",
     percent: "%",
     description:
       "Создано HomeAce Studio (батареи). Новые устройства с батареей HomeAce добавляет сюда сам. При ручном запуске сразу сообщает о каждом устройстве, требующем внимания.",
@@ -72,6 +98,11 @@ const TOKENS: Record<string, string> = {
   "{level}": "{{ battery_level }}",
   "{threshold}": "{{ battery_threshold }}",
 };
+/** A device without an area leaves no empty brackets behind. */
+const AREA_TOKENS: Record<string, string> = {
+  " ({area})": "{% if battery_area %} ({{ battery_area }}){% endif %}",
+  "({area})": "{% if battery_area %}({{ battery_area }}){% endif %}",
+};
 
 /** Braces are what makes HA read text as a template: names and words never carry any. */
 export function withoutBraces(text: string): string {
@@ -87,10 +118,39 @@ export function withoutBraces(text: string): string {
 export function messageTemplate(message: string): string {
   return message
     .slice(0, MAX_MESSAGE_LENGTH)
+    .split(/( ?\(\{area\}\)|\{device\}|\{area\}|\{level\}|\{threshold\})/)
+    .map((part) => AREA_TOKENS[part] ?? TOKENS[part] ?? withoutBraces(part))
+    .join("")
+    .trim();
+}
+
+/** The message as HomeAce wrote it up to 0.15.3: one text for every reason, brackets always. */
+function earlierMessageTemplate(message: string): string {
+  return message
+    .slice(0, MAX_MESSAGE_LENGTH)
     .split(/(\{device\}|\{area\}|\{level\}|\{threshold\})/)
     .map((part) => TOKENS[part] ?? withoutBraces(part))
     .join("")
     .trim();
+}
+
+type NotifyTexts = { title: string; message: string };
+
+/**
+ * Title and message: a sentence of their own for a weak and for a silent device, the dialog's text
+ * where there is a percentage (issue 15: "only no longer reporting left"). They read the variables
+ * every automation of this layout has, so they also fit into an existing one.
+ */
+function notifyTexts(options: NotifyOptions): NotifyTexts {
+  const words = WORDS[options.language];
+
+  return {
+    title: `{{ '${words.silentTitle}' if battery_level == silent_word else battery_title }}`,
+    message:
+      `{% if battery_level == silent_word %}${messageTemplate(words.silentMessage)}` +
+      `{% elif battery_level == low_word %}${messageTemplate(words.lowMessage)}` +
+      `{% else %}${messageTemplate(options.message)}{% endif %}`,
+  };
 }
 
 /**
@@ -231,8 +291,7 @@ const LEVEL =
  * there. The service name is checked inside the automation too, so even a changed variable can only
  * ever call a notify service.
  */
-function notifySteps(message: string): Record<string, unknown>[] {
-  const data = { title: "{{ battery_title }}", message };
+function notifySteps(data: NotifyTexts): Record<string, unknown>[] {
   return [
     {
       repeat: {
@@ -353,7 +412,6 @@ export function buildNotifyAutomation({
   const quietCondition = quiet
     ? { condition: "time", after: `${quiet.from}:00`, before: `${quiet.to}:00` }
     : null;
-  const message = messageTemplate(options.message);
   const perDevice = [
     {
       variables: {
@@ -362,7 +420,7 @@ export function buildNotifyAutomation({
         battery_level: LEVEL,
       },
     },
-    ...notifySteps(message),
+    ...notifySteps(notifyTexts(options)),
   ];
 
   const reportEach = (forEach: string): Record<string, unknown> => ({
@@ -421,9 +479,33 @@ export function buildNotifyAutomation({
 }
 
 /**
+ * The same steps with the title and message of now, wherever exactly those stand that HomeAce wrote
+ * up to 0.15.3. A text the user changed stays, and so does everything else.
+ */
+function withCurrentTexts(value: unknown, options: NotifyOptions): unknown {
+  const current = notifyTexts(options);
+  const earlier: NotifyTexts = {
+    title: "{{ battery_title }}",
+    message: earlierMessageTemplate(options.message),
+  };
+  const swap = (item: unknown, key: string): unknown => {
+    if (key === "title" && item === earlier.title) return current.title;
+    if (key === "message" && item === earlier.message) return current.message;
+    if (Array.isArray(item)) return item.map((entry: unknown) => swap(entry, ""));
+    if (typeof item !== "object" || item === null) return item;
+
+    return Object.fromEntries(
+      Object.entries(item).map(([name, entry]: [string, unknown]) => [name, swap(entry, name)]),
+    );
+  };
+
+  return swap(value, "");
+}
+
+/**
  * Brings the current devices and targets into an existing automation: only HomeAce's own triggers,
- * the device list and the target list change; everything else the user changed in HA stays. Null
- * when nothing has to change, or when the automation has an unknown layout.
+ * the device list, the target list and HomeAce's own texts change; everything else the user changed
+ * in HA stays. Null when nothing has to change, or when the automation has an unknown layout.
  */
 export function refreshNotifyAutomation({
   config,
@@ -456,6 +538,7 @@ export function refreshNotifyAutomation({
   const own = current.filter((trigger) => NOTIFY_TRIGGER_IDS.has(String(trigger.id)));
   const others = current.filter((trigger) => !NOTIFY_TRIGGER_IDS.has(String(trigger.id)));
   const triggers = [...notifyTriggers({ options, devices }), ...others];
+  const actions = withCurrentTexts(config.actions, options);
   const nextVariables = {
     ...variables,
     battery_devices: deviceVariables(devices, options),
@@ -465,6 +548,10 @@ export function refreshNotifyAutomation({
   const isSame =
     JSON.stringify(own) === JSON.stringify(notifyTriggers({ options, devices })) &&
     JSON.stringify(variables.battery_devices) === JSON.stringify(nextVariables.battery_devices) &&
-    JSON.stringify(variables.battery_targets) === JSON.stringify(nextVariables.battery_targets);
-  return isSame ? null : { ...config, triggers, variables: nextVariables };
+    JSON.stringify(variables.battery_targets) === JSON.stringify(nextVariables.battery_targets) &&
+    JSON.stringify(config.actions) === JSON.stringify(actions);
+  if (isSame) return null;
+
+  const next = { ...config, triggers, variables: nextVariables };
+  return config.actions === undefined ? next : { ...next, actions };
 }

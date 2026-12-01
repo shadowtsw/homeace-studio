@@ -89,6 +89,11 @@ brings new or gone battery devices into it.
   from the message, device names and areas, so nothing typed can run as a template in HA. Entity IDs
   that do not look like one are left out. Every target must be one HA offers at that moment (allow-list),
   options are checked on the request and on every read (`normalizeNotifyOptions`).
+- **Words (issue 15):** the dialog's text is for a percentage. A device that only says "battery low" and
+  one that went silent have a fixed sentence of their own in the five languages (`WORDS`; the preview
+  has the same ones in the locales), and the title of a silent one is "Gerät still": whether the battery
+  is to blame, HomeAce does not know. `({area})` disappears without an area. Title and message decide by
+  `battery_level`, which every automation of layout 4 has, so they fit into an existing one.
 - **Targets (0.15.0-preview.3, owner's exception to Preview rule 3):** one or more, ticked in a list
   (`NotifyTargetList`): each phone, "Alle Handys" (covers the phones, also new ones; they show ticked
   and greyed out), other notify services, HA's notification. The automation keeps them in the variable
@@ -100,8 +105,9 @@ brings new or gone battery devices into it.
 - **Keeping up:** after live changes, at most once a minute (`NOTIFY_REFRESH_GAP_MS`: the first at
   once, the last of a busy minute at its end; each look reads the whole home), and at once after the
   battery settings, a "Nicht überwachen" change or "Ziele ändern", `refresh()` rewrites only
-  HomeAce's own triggers and the variable `battery_devices`; everything else the user changed in HA
-  stays (and `battery_targets`). A call while one runs is not dropped: one more run follows. The write
+  HomeAce's own triggers, the variables `battery_devices` and `battery_targets`, and a title or
+  message that still is exactly what HomeAce wrote up to 0.15.3 (`withCurrentTexts`); everything else
+  the user changed in HA stays. A call while one runs is not dropped: one more run follows. The write
   is kept as a HomeAce version (`recordSaved`), not as a change from outside HomeAce. The entity ID is
   looked up by the config id each time (`withCurrentEntityId`), so a rename in HomeAce or in HA keeps
   the jump, "Ausführen" and the own automation out of "betrifft N". The variable `homeace_format: 4` marks

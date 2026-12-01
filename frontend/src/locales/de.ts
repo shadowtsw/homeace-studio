@@ -1427,7 +1427,8 @@ export default {
       previewMore:
         "und 1 weitere Nachricht (eine pro Gerät) | und {count} weitere Nachrichten (eine pro Gerät)",
       previewNone: "Gerade liegt kein Gerät unter {percent} %. Es käme keine Nachricht.",
-      levelSilent: "meldet sich nicht mehr",
+      lowMessage: "Batterie von {device} ({area}) ist schwach",
+      silentMessage: "{device} ({area}) meldet sich nicht mehr",
       create: "Automation anlegen",
       cancel: "Abbrechen",
       runTitle: "Benachrichtigung jetzt ausführen?",

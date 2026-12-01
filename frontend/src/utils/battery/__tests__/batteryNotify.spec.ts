@@ -65,6 +65,17 @@ describe("messages", () => {
     ).toBe("Batterie von Flur (EG) nur noch 8 %");
   });
 
+  it("leaves no empty brackets behind for a device without an area", () => {
+    const values = { device: "Flur", area: "", level: "8 %", threshold: "30 %" };
+    const fill = (message: string): string => fillMessage({ message, words: WORDS, values });
+
+    expect(fill("Batterie von {Gerät} ({Bereich}) nur noch {Stand}")).toBe(
+      "Batterie von Flur nur noch 8 %",
+    );
+    expect(fill("({area}) {Gerät}")).toBe("Flur");
+    expect(fill("{Gerät} in {Bereich}: {Stand}")).toBe("Flur in : 8 %");
+  });
+
   it("names phones the way the companion app made them a service", () => {
     expect(phoneName("pixel_8")).toBe("Pixel 8");
     expect(phoneName("Tims iPhone")).toBe("Tims iPhone");

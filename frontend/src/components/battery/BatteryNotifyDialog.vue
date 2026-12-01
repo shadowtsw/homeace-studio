@@ -362,22 +362,25 @@ const perDay = computed(() =>
   }),
 );
 
+/** The sentences the automation has for a weak and for a silent device (backend, WORDS). */
+const sentence = (key: "lowMessage" | "silentMessage"): string =>
+  t(`battery.notify.${key}`, { device: braced("device"), area: braced("area") });
+
 const previewText = computed(() => {
   const hit = firstHit.value;
   if (!hit) return "";
-  const level =
-    hit.reason === "percent"
-      ? percentText(hit.device.percent ?? 0)
-      : hit.reason === "low"
-        ? t("battery.low")
-        : t("battery.notify.levelSilent");
+  const texts = {
+    percent: message.value,
+    low: sentence("lowMessage"),
+    silent: sentence("silentMessage"),
+  };
   return fillMessage({
-    message: message.value,
+    message: texts[hit.reason],
     words: words.value,
     values: {
       device: hit.device.name,
       area: hit.device.areaName ?? "",
-      level,
+      level: percentText(hit.device.percent ?? 0),
       threshold: percentText(percent.value),
     },
   });

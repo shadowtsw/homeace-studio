@@ -1434,7 +1434,8 @@ const es: MessageSchema = {
         "y 1 mensaje más (uno por dispositivo) | y {count} mensajes más (uno por dispositivo)",
       previewNone:
         "Ahora mismo ningún dispositivo está bajo el {percent}%. No llegaría ningún mensaje.",
-      levelSilent: "ya no da señales",
+      lowMessage: "La batería de {device} ({area}) está baja",
+      silentMessage: "{device} ({area}) ya no da señales",
       create: "Crear automatización",
       cancel: "Cancelar",
       runTitle: "¿Ejecutar el aviso ahora?",

@@ -1443,7 +1443,8 @@ const fr: MessageSchema = {
         "et 1 autre message (un par appareil) | et {count} autres messages (un par appareil)",
       previewNone:
         "Aucun appareil n'est sous {percent} % pour le moment. Aucun message n'arriverait.",
-      levelSilent: "ne se manifeste plus",
+      lowMessage: "La pile de {device} ({area}) est faible",
+      silentMessage: "{device} ({area}) ne se manifeste plus",
       create: "Créer l'automatisation",
       cancel: "Annuler",
       runTitle: "Exécuter la notification maintenant ?",

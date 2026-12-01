@@ -54,6 +54,9 @@ export function toBackendMessage(message: string, words: NotifyTokenWords): stri
   );
 }
 
+/** Brackets around the area; without one they go, like in the automation (backend). */
+const AREA_IN_BRACKETS = / ?\(\{area\}\)/g;
+
 /** The message filled in for the preview, with either spelling of the placeholders. */
 export function fillMessage({
   message,
@@ -64,10 +67,13 @@ export function fillMessage({
   words: NotifyTokenWords;
   values: Record<NotifyToken, string>;
 }): string {
+  const template = toBackendMessage(message, words);
+  const fitting = values.area ? template : template.replace(AREA_IN_BRACKETS, "");
+
   return NOTIFY_TOKENS.reduce(
     (text, token) => text.split(`{${token}}`).join(values[token]),
-    toBackendMessage(message, words),
-  );
+    fitting,
+  ).trim();
 }
 
 export type NotifyHit = {

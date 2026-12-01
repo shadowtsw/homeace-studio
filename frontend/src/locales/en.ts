@@ -1409,7 +1409,8 @@ const en: MessageSchema = {
       previewMore:
         "and 1 more message (one per device) | and {count} more messages (one per device)",
       previewNone: "No device is below {percent}% right now. No message would arrive.",
-      levelSilent: "no longer reporting",
+      lowMessage: "Battery of {device} ({area}) is low",
+      silentMessage: "{device} ({area}) is no longer reporting",
       create: "Create automation",
       cancel: "Cancel",
       runTitle: "Run the notification now?",
