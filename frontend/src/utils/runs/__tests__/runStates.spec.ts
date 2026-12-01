@@ -65,6 +65,14 @@ describe("tracePathOf", () => {
     expect(tracePathOf("sequence.2")).toBe("sequence/2");
     expect(tracePathOf("triggers.0")).toBe("trigger/0");
   });
+
+  it("names the conditions of a short form like those of a long one", () => {
+    expect(tracePathOf("conditions.0.or.1")).toBe("condition/0/conditions/1");
+    expect(tracePathOf("conditions.0.condition.0")).toBe("condition/0/conditions/0");
+    expect(tracePathOf("condition.0.and.0.not.1")).toBe("condition/0/conditions/0/conditions/1");
+    expect(tracePathOf("actions.1.if.0.and.0")).toBe("action/1/if/condition/0/conditions/0");
+    expect(tracePathOf("conditions.0.conditions.1")).toBe("condition/0/conditions/1");
+  });
 });
 
 describe("runStatesFor", () => {

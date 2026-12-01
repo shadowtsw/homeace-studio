@@ -114,6 +114,11 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   changed branch and keeps key order and untouched objects.
 - **Block positions:** every block knows `position = { listPath, index, count }`. Move, duplicate, remove
   and toggle work on that list.
+- **Short forms of groups:** `and: […]`, `or: […]`, `not: […]` and a list as the `condition` (it means "and") are
+  the same as `condition: or` with its `conditions` (`groupOf` in `toDisplayFlow/triggers.ts`). They are read and
+  changed where they are, so the notation stays. What HA takes as neither (two at once) stays unknown. Among the
+  actions HA also takes a template as the kind: `condition: "{{ … }}"`. In a run HA names the conditions of all of
+  them `conditions` (`tracePathOf`). Checked with 2025.8.0, 2026.11.3 and 2026.12.0b3.
 - **Single item vs. list:** HA allows `triggers: {…}` instead of a list. Index 0 then means the item
   itself, and the item becomes a real list once its length changes.
 - **Disabling** sets `enabled: false` and enabling removes the key. A string condition (template

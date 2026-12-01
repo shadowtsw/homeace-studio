@@ -19,7 +19,7 @@ import {
   type BlockOptions,
 } from "./context";
 import { entityChip } from "./targetChips";
-import { conditionBlock, conditionBlocks, triggerBlocks } from "./triggers";
+import { conditionBlock, conditionBlocks, groupOf, triggerBlocks } from "./triggers";
 
 /** A block of a hand-made kind ("delay", "if", …) without chips or branches yet. */
 type MakeBlock = (kind: string) => DisplayBlock;
@@ -56,7 +56,8 @@ function actionBlock({ raw, id, context }: BlockOptions): DisplayBlock {
     });
   }
 
-  if ("condition" in raw) return conditionBlock({ value: raw, id, context });
+  const isCondition = "condition" in raw || groupOf(raw) !== null;
+  if (isCondition) return conditionBlock({ value: raw, id, context, isAction: true });
 
   return (
     structuralBlock({ raw, id, context }) ?? unknownBlock({ section: "action", raw, id, context })

@@ -42,19 +42,27 @@ const TOP_LEVEL: Record<string, string> = {
   action: "action",
 };
 
+/** Keys that hold a list of conditions in HA's short forms; in a run HA names it "conditions". */
+const SHORT_FORM_KEYS = new Set(["and", "or", "not", "condition"]);
+const INDEX = /^\d+$/;
+
 /**
  * HA's trace path of a block, from its id (its config path).
  *
  * @example tracePathOf("actions.1.then.0") // "action/1/then/0"
  * @example tracePathOf("actions.1.if.0") // "action/1/if/condition/0" (HA files if-conditions there)
+ * @example tracePathOf("conditions.0.or.1") // "condition/0/conditions/1"
  */
 export function tracePathOf(blockId: string): string {
   const [first = "", ...rest] = blockId.split(".");
   const segments = [TOP_LEVEL[first] ?? first];
 
   rest.forEach((segment, index) => {
-    segments.push(segment);
-    if (segment === "if" && /^\d+$/.test(rest[index + 1] ?? "")) segments.push("condition");
+    const isList = INDEX.test(rest[index + 1] ?? "");
+    const isShortForm = isList && SHORT_FORM_KEYS.has(segment);
+
+    segments.push(isShortForm ? "conditions" : segment);
+    if (isList && segment === "if") segments.push("condition");
   });
 
   return segments.join("/");

@@ -3,7 +3,8 @@ import { asRecord } from "@/utils/record";
 
 import { CLASSIC_ICON } from "../blockIcons";
 import { parsePath } from "../configPath";
-import { classicBlock, genericBlock } from "./blocks";
+import { isTemplate } from "../valueEditors";
+import { classicBlock, genericBlock, unknownBlock } from "./blocks";
 import {
   addTarget,
   asText,
@@ -13,6 +14,7 @@ import {
   type BlockListOptions,
   type BlockOptions,
   type Context,
+  type Raw,
 } from "./context";
 import { MQTT_KEY, mqttEntry } from "./mqtt";
 
@@ -40,6 +42,8 @@ const CLASSIC_CONDITION_FIELDS: Record<string, string[]> = {
 
 /** Condition kinds that only group other conditions. */
 const GROUP_CONDITIONS = ["and", "or", "not"];
+/** Where the long form of a group keeps its conditions. */
+const GROUP_LIST_KEY = "conditions";
 
 // ---- triggers --------------------------------------------------------------------------
 
@@ -87,44 +91,30 @@ export type ConditionBlockOptions = {
   value: unknown;
   id: string;
   context: Context;
+  /** It is a step of the actions, where HA also takes a template as the kind of condition. */
+  isAction?: boolean;
 };
 
-export function conditionBlock({ value, id, context }: ConditionBlockOptions): DisplayBlock {
+export function conditionBlock({
+  value,
+  id,
+  context,
+  isAction = false,
+}: ConditionBlockOptions): DisplayBlock {
   // A plain string is HA's shorthand for a template condition; editing replaces the string.
   if (typeof value === "string") {
-    const block = classicBlock({
-      section: "condition",
-      kind: "template",
-      raw: { value_template: value },
-      fields: ["value_template"],
-      id,
-      context,
-    });
-    const chip = block.chips[0];
-    if (chip?.edit) chip.edit = { ...chip.edit, path: parsePath(id) };
-    return block;
+    return templateBlock({ template: value, raw: {}, id, path: id, context });
   }
 
   const raw = asRecord(value);
   const key = asText(raw.condition) ?? "";
+  const group = groupOf(raw);
 
-  if (GROUP_CONDITIONS.includes(key)) {
-    const block = baseBlock({
-      section: "condition",
-      icon: CLASSIC_ICON.group ?? "",
-      title: context.texts.titles[key] ?? key,
-      id,
-      raw,
-    });
-    const listPath = join(id, "conditions");
-    block.branches = [
-      {
-        label: "",
-        blocks: conditionBlocks({ value: raw.conditions, path: listPath, context }),
-        add: [addTarget({ section: "condition", path: listPath })],
-      },
-    ];
-    return block;
+  if (group) return groupBlock({ ...group, raw, id, context });
+  if (isTemplate(key)) {
+    return isAction
+      ? templateBlock({ template: key, raw, id, path: join(id, "condition"), context })
+      : unknownBlock({ section: "condition", raw, id, context });
   }
 
   const classicFields = CLASSIC_CONDITION_FIELDS[key];
@@ -141,4 +131,74 @@ export function conditionBlock({ value, id, context }: ConditionBlockOptions): D
   }
 
   return genericBlock({ section: "condition", key, raw, valuesKey: "options", id, context });
+}
+
+/** A template where HA takes one instead of a whole condition; `path` is where the text stands. */
+function templateBlock({
+  template,
+  raw,
+  id,
+  path,
+  context,
+}: BlockOptions & { template: string; path: string }): DisplayBlock {
+  const block = classicBlock({
+    section: "condition",
+    kind: "template",
+    raw: { ...raw, value_template: template },
+    fields: ["value_template"],
+    id,
+    context,
+  });
+  const chip = block.chips[0];
+  if (chip?.edit) chip.edit = { ...chip.edit, path: parsePath(path) };
+
+  return block;
+}
+
+type Group = {
+  kind: string;
+  /** The key that holds the conditions; in the short form it is the kind itself. */
+  listKey: string;
+};
+
+/**
+ * Whether the condition only groups others: `condition: or` with its `conditions`, or one of HA's short
+ * forms, `or: […]` and `condition: […]` (a list means "and"). Null for all others, also for what HA
+ * takes as neither, like two short forms at once.
+ */
+export function groupOf(raw: Raw): Group | null {
+  const { condition } = raw;
+
+  if (typeof condition === "string") {
+    return GROUP_CONDITIONS.includes(condition)
+      ? { kind: condition, listKey: GROUP_LIST_KEY }
+      : null;
+  }
+  if (GROUP_LIST_KEY in raw) return null;
+  if (Array.isArray(condition)) return { kind: "and", listKey: "condition" };
+
+  const [key, ...others] = GROUP_CONDITIONS.filter((kind) => kind in raw);
+  const isShortForm = key !== undefined && others.length === 0 && condition === undefined;
+
+  return isShortForm ? { kind: key, listKey: key } : null;
+}
+
+function groupBlock({ kind, listKey, raw, id, context }: BlockOptions & Group): DisplayBlock {
+  const block = baseBlock({
+    section: "condition",
+    icon: CLASSIC_ICON.group ?? "",
+    title: context.texts.titles[kind] ?? kind,
+    id,
+    raw,
+  });
+  const listPath = join(id, listKey);
+  block.branches = [
+    {
+      label: "",
+      blocks: conditionBlocks({ value: raw[listKey], path: listPath, context }),
+      add: [addTarget({ section: "condition", path: listPath })],
+    },
+  ];
+
+  return block;
 }
