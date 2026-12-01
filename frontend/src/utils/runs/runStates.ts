@@ -1,5 +1,6 @@
 import type { Run, RunStep } from "@/services/tracesService";
 import type { DisplayBlock, DisplayFlow, StateSource } from "@/types/editor";
+import { flatTriggers } from "@/utils/flow/flatTriggers";
 import { entityIdsOf } from "@/utils/flow/valueEditors";
 import { asRecord } from "@/utils/record";
 
@@ -128,6 +129,19 @@ export function runStatesFor({ run, flow }: RunStatesForOptions): Map<string, Bl
   const byPath = new Map<string, RunStep[]>();
   for (const step of run.steps) byPath.set(step.path, [...(byPath.get(step.path) ?? []), step]);
 
+  // HA counts the triggers through, those in a list one after the other
+  const triggerPaths = new Map(
+    flatTriggers(flow.triggers).map((block, index) => [block.id, `trigger/${index}`]),
+  );
+  const listIds = new Set(
+    flow.triggers.map((block) => block.id).filter((id) => !triggerPaths.has(id)),
+  );
+  const pathOf = (id: string): string => triggerPaths.get(id) ?? tracePathOf(id);
+  const hasFired = (block: DisplayBlock): boolean =>
+    listIds.has(block.id)
+      ? flatTriggers([block]).some((inner) => byPath.has(pathOf(inner.id)))
+      : byPath.has(pathOf(block.id));
+
   const states = new Map<string, BlockRunState>();
   const nothing = { value: null, wanted: null, of: null };
   const blank = { error: null, ...nothing, delaySeconds: null, choice: null };
@@ -159,11 +173,11 @@ export function runStatesFor({ run, flow }: RunStatesForOptions): Map<string, Bl
     block: DisplayBlock;
     isSkipped: boolean;
   }): BlockRunState => {
-    const path = tracePathOf(block.id);
+    const path = pathOf(block.id);
     const steps = byPath.get(path);
 
-    if (block.section === "trigger" && /^trigger\/\d+$/.test(path)) {
-      return { ...blank, status: steps ? "fired" : "notFired" };
+    if (triggerPaths.has(block.id) || listIds.has(block.id)) {
+      return { ...blank, status: hasFired(block) ? "fired" : "notFired" };
     }
     if (!steps) {
       if (block.isDisabled) return { ...blank, status: "disabled" };

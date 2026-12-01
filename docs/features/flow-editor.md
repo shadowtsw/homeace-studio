@@ -132,6 +132,11 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   tag trigger are only shown. **Sentences** are typed one below the other, and not applied with punctuation
   (`sentence.ts`, HA's rules): only what every supported HA refuses counts, the rest HA says on saving. Braces in a
   sentence are a list of words, no template.
+- **A list of triggers** (`{ triggers: […] }`, also in a wait) is a block with a branch. HA takes it only with this
+  one key and not inside another one: with an alias, an ID or `enabled` the whole automation would be refused. So its
+  menu has no "Deaktivieren" (`isAlwaysOn`), and what HA refuses stays unknown. HA's own menu does not add one, ours
+  neither. HA counts all triggers through, those in a list one after the other (`flatTriggers`): runs and "Ausgelöst
+  durch" go by that.
 - **Single item vs. list:** HA allows `triggers: {…}` instead of a list. Index 0 then means the item
   itself, and the item becomes a real list once its length changes.
 - **Disabling** sets `enabled: false` and enabling removes the key. A string condition (template

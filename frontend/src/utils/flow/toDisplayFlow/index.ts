@@ -1,5 +1,4 @@
 import type { DisplayFlow, EditorCatalog, Flow } from "@/types/editor";
-import { asList } from "@/utils/list";
 import { asRecord } from "@/utils/record";
 
 import type { AttributeText, StateText } from "../stateWords";
@@ -12,7 +11,7 @@ import {
   type FlowTexts,
   type TargetNames,
 } from "./context";
-import { conditionBlocks, triggerBlocks } from "./triggers";
+import { conditionBlocks, flatTriggerConfigs, triggerBlocks } from "./triggers";
 
 export type { FlowTexts, TargetNames } from "./context";
 
@@ -54,7 +53,7 @@ export function toDisplayFlow({
   const triggerKey = keyIn({ raw: config, keys: ["triggers", "trigger"] });
   const conditionKey = keyIn({ raw: config, keys: ["conditions", "condition"] });
   const actionKey = keyIn({ raw: config, keys: ["actions", "action"] });
-  const triggerIds = asList(config[triggerKey])
+  const triggerIds = flatTriggerConfigs(config[triggerKey])
     .map((trigger) => asText(asRecord(trigger).id))
     .filter((id) => id !== undefined);
   const names = flow.entityNames;

@@ -43,6 +43,7 @@ export const CLASSIC_ICON: Record<string, string> = {
   zone: "mdi-map-marker-radius-outline",
   calendar: "mdi-calendar-outline",
   geo_location: "mdi-map-marker-outline",
+  trigger_list: "mdi-format-list-bulleted",
   delay: "mdi-timer-sand",
   if: "mdi-call-split",
   choose: "mdi-source-branch",

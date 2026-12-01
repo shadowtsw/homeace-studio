@@ -108,16 +108,23 @@ export function useFlowPopover({
       ? [{ value: BLOCK_ACTION.down, label: t("flow.block.down"), icon: "mdi-arrow-down" }]
       : [];
 
+    // A list of triggers HA takes only as it is
+    const toggleOptions = block.isAlwaysOn
+      ? []
+      : [
+          {
+            value: BLOCK_ACTION.toggle,
+            label: block.isDisabled ? t("flow.block.enable") : t("flow.block.disable"),
+            icon: block.isDisabled ? "mdi-play-circle-outline" : "mdi-pause-circle-outline",
+          },
+        ];
+
     // The full menu
     const options: ChoiceOption[] = [
       ...upOptions,
       ...downOptions,
       { value: BLOCK_ACTION.duplicate, label: t("flow.block.duplicate"), icon: "mdi-content-copy" },
-      {
-        value: BLOCK_ACTION.toggle,
-        label: block.isDisabled ? t("flow.block.enable") : t("flow.block.disable"),
-        icon: block.isDisabled ? "mdi-play-circle-outline" : "mdi-pause-circle-outline",
-      },
+      ...toggleOptions,
       {
         value: BLOCK_ACTION.remove,
         label: t("flow.block.remove"),

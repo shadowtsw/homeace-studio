@@ -21,6 +21,7 @@ const TITLE_KEYS = [
   "zone_trigger",
   "calendar",
   "geo_location",
+  "trigger_list",
   "mqtt",
   "delay",
   "if",

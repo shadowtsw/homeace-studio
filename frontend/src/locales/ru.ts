@@ -681,6 +681,7 @@ const ru: MessageSchema = {
       zone_trigger: "Зона",
       calendar: "Календарь",
       geo_location: "Геолокация",
+      trigger_list: "Список",
       mqtt: "MQTT",
       delay: "Пауза",
       if: "Если / то",

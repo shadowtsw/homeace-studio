@@ -683,6 +683,7 @@ const es: MessageSchema = {
       zone_trigger: "Zona",
       calendar: "Calendario",
       geo_location: "Geolocalización",
+      trigger_list: "Lista",
       mqtt: "MQTT",
       delay: "Esperar",
       if: "Si / entonces",

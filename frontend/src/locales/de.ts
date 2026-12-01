@@ -685,6 +685,7 @@ export default {
       zone_trigger: "Zone",
       calendar: "Kalender",
       geo_location: "Geolokalisierung",
+      trigger_list: "Liste",
       mqtt: "MQTT",
       delay: "Warten",
       if: "Wenn / Dann",

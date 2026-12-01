@@ -1,4 +1,5 @@
 import type { DisplayBlock } from "@/types/editor";
+import { asList } from "@/utils/list";
 import { asRecord } from "@/utils/record";
 
 import { CLASSIC_ICON } from "../blockIcons";
@@ -36,6 +37,9 @@ const CLASSIC_TRIGGER_FIELDS: Record<string, string[]> = {
   geo_location: ["source", "zone", "event"],
 };
 
+/** The one key of HA's list of triggers. */
+const TRIGGER_LIST_KEY = "triggers";
+
 /** Newer versions of HA take the fields of these under `options` as well, but not mixed. */
 const OPTIONS_KINDS = new Set(["zone", "calendar"]);
 
@@ -60,8 +64,50 @@ export function triggerBlocks({ value, path, context }: BlockListOptions): Displ
   return listBlocks({
     value,
     path,
-    build: ({ raw, id }) => triggerBlock({ raw: asRecord(raw), id, context }),
+    build: ({ raw, id }) => {
+      const trigger = asRecord(raw);
+
+      return isTriggerList(trigger)
+        ? triggerListBlock({ raw: trigger, id, context })
+        : triggerBlock({ raw: trigger, id, context });
+    },
   });
+}
+
+/** HA takes a list of triggers only with this one key: no alias, no ID, no `enabled`. */
+function isTriggerList(raw: Raw): boolean {
+  return TRIGGER_LIST_KEY in raw && Object.keys(raw).length === 1;
+}
+
+/** The triggers of a config as HA counts them: those in a list one after the other. */
+export function flatTriggerConfigs(value: unknown): unknown[] {
+  return asList(value).flatMap((item) => {
+    const raw = asRecord(item);
+
+    return isTriggerList(raw) ? asList(raw[TRIGGER_LIST_KEY]) : [item];
+  });
+}
+
+/** A list in a list HA refuses, so inside it every item is a trigger. */
+function triggerListBlock({ raw, id, context }: BlockOptions): DisplayBlock {
+  const block = baseBlock({
+    section: "trigger",
+    icon: CLASSIC_ICON.trigger_list ?? "",
+    title: context.texts.titles.trigger_list ?? TRIGGER_LIST_KEY,
+    id,
+    raw,
+  });
+  const path = join(id, TRIGGER_LIST_KEY);
+  const blocks = listBlocks({
+    value: raw[TRIGGER_LIST_KEY],
+    path,
+    build: (item) => triggerBlock({ raw: asRecord(item.raw), id: item.id, context }),
+  });
+
+  block.branches = [{ label: "", blocks, add: [addTarget({ section: "trigger", path })] }];
+  block.isAlwaysOn = true;
+
+  return block;
 }
 
 function triggerBlock({ raw, id, context }: BlockOptions): DisplayBlock {

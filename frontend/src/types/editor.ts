@@ -247,6 +247,8 @@ export type DisplayBlock = {
   /** Where the block sits: its list in the config, its index and the list length. */
   position: BlockPosition;
   isDisabled: boolean;
+  /** HA takes nothing beside its list (a list of triggers), so it cannot be disabled. */
+  isAlwaysOn?: boolean;
   /** Optional fields that are not set yet, offered behind a "+" chip. */
   addable: ChipEdit[];
   /** HomeAce Studio does not know this kind of block; it is kept as it is. */

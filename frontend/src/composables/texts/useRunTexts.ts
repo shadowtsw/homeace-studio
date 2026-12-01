@@ -5,6 +5,7 @@ import type { Run } from "@/services/tracesService";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import type { DisplayFlow } from "@/types/editor";
+import { flatTriggers } from "@/utils/flow/flatTriggers";
 import { runSeconds, type BlockRunState, type BlockRunStatus } from "@/utils/runs/runStates";
 import { clockTime, dayLabel, runDuration } from "@/utils/runs/runTime";
 
@@ -106,7 +107,8 @@ export function useRunTexts(): RunTexts {
       });
     }
 
-    const trigger = start.triggerIndex !== null ? flow?.triggers[start.triggerIndex] : undefined;
+    const triggers = flatTriggers(flow?.triggers ?? []);
+    const trigger = start.triggerIndex !== null ? triggers[start.triggerIndex] : undefined;
     if (trigger) {
       return t("history.start.trigger", {
         text: [trigger.title, ...trigger.chips.map((chip) => chip.text)].join(" "),
