@@ -802,6 +802,96 @@ const AUTOMATIONS: DemoEntity[] = [
       actions: [{ action: "light.turn_on", target: { entity_id: "light.terrace" } }],
     },
   },
+  {
+    entityId: "automation.coming_home",
+    name: "Coming home",
+    state: "on",
+    platform: "automation",
+    uniqueId: "1724000300115",
+    category: "House/Entrance",
+    areaId: "hallway",
+    labels: ["comfort"],
+    config: {
+      id: "1724000300115",
+      alias: "Coming home",
+      description: "",
+      mode: "single",
+      triggers: [
+        { trigger: "tag", tag_id: "demo-tag-door" },
+        { trigger: "zone", entity_id: "person.alex", zone: "zone.home", event: "enter" },
+      ],
+      // The short form of "or"
+      conditions: [
+        {
+          or: [
+            { condition: "sun", after: "sunset" },
+            { condition: "state", entity_id: "input_boolean.guest_mode", state: "on" },
+          ],
+        },
+      ],
+      actions: [{ action: "scene.turn_on", target: { entity_id: "scene.cozy_evening" } }],
+    },
+  },
+  {
+    entityId: "automation.good_night_by_voice",
+    name: "Good night by voice",
+    state: "on",
+    platform: "automation",
+    uniqueId: "1724000300116",
+    category: "Routines",
+    labels: ["comfort"],
+    config: {
+      id: "1724000300116",
+      alias: "Good night by voice",
+      description: "",
+      mode: "single",
+      triggers: [
+        { trigger: "conversation", command: ["good night", "[it is] (bedtime|time for bed)"] },
+      ],
+      conditions: [],
+      actions: [
+        { set_conversation_response: "Sleep well, the house is going to bed." },
+        { action: "script.turn_on", target: { entity_id: "script.good_night" } },
+      ],
+    },
+  },
+  {
+    entityId: "automation.heads_up",
+    name: "Heads-up on the phone",
+    state: "on",
+    platform: "automation",
+    uniqueId: "1724000300117",
+    category: "Notifications",
+    labels: ["comfort"],
+    config: {
+      id: "1724000300117",
+      alias: "Heads-up on the phone",
+      description: "",
+      mode: "queued",
+      // HA counts the triggers of a list like any other: this is the first and the second
+      triggers: [
+        {
+          triggers: [
+            {
+              trigger: "calendar",
+              entity_id: "calendar.family",
+              event: "start",
+              offset: "-00:15:00",
+            },
+            { trigger: "persistent_notification", update_type: ["added"] },
+          ],
+        },
+        {
+          trigger: "geo_location",
+          source: "usgs_earthquakes_feed",
+          zone: "zone.home",
+          event: "enter",
+        },
+      ],
+      conditions: [],
+      actions: [{ action: "notify.notify", data: { message: "There is something new at home" } }],
+    },
+  },
 ];
 
 /** Still uses a motion sensor and a lamp that were removed from HA: the check-up reports it. */

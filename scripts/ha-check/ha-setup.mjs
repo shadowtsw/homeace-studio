@@ -120,6 +120,8 @@ async function createHome({ socket, states, notes }) {
     labelId,
     lights,
     motionSensor: entityIdsOf(states, "binary_sensor")[0],
+    calendar: entityIdsOf(states, "calendar")[0],
+    tracker: entityIdsOf(states, "device_tracker")[0],
   };
 }
 
@@ -204,9 +206,12 @@ async function createFlows({ haRest, home, helpers, notes, version, leftOut }) {
 
 const dropExclude = (key, value) => (key === "exclude" ? undefined : value);
 
-/** New syntax, old syntax, floor + label targets with `exclude`, and if / then / else. */
+/**
+ * New syntax, old syntax, floor + label targets with `exclude`, if / then / else, and the rarer kinds
+ * of blocks.
+ */
 function automationConfigs({ home, helpers }) {
-  const { motion, oldSyntax, floorOff, ifThen } = TEST_DATA.automations;
+  const { motion, oldSyntax, floorOff, ifThen, moreBlocks } = TEST_DATA.automations;
   const [firstLight] = home.lights;
   const guestIsOff = { condition: "state", entity_id: helpers.guest, state: "off" };
   const brightness = { brightness_pct: TEST_DATA.motionBrightness.initial };
@@ -253,6 +258,35 @@ function automationConfigs({ home, helpers }) {
           else: [{ action: "light.turn_off", target: { entity_id: firstLight } }],
         },
         { delay: { seconds: 1 } },
+      ],
+    },
+    {
+      id: moreBlocks.id,
+      alias: moreBlocks.name,
+      mode: "single",
+      triggers: moreTriggers(home),
+      conditions: [{ or: [guestIsOff, { not: [{ condition: [guestIsOff] }] }, "{{ true }}"] }],
+      actions: [
+        { and: guestIsOff },
+        { set_conversation_response: "Done" },
+        { wait_for_trigger: moreTriggers(home), timeout: "00:00:01" },
+        { set_conversation_response: null },
+      ],
+    },
+  ];
+}
+
+/** Tag, sentence, notification, zone, calendar and geolocation, two of them in a list of triggers. */
+function moreTriggers({ calendar, tracker }) {
+  return [
+    { trigger: "tag", tag_id: ["check-tag", "another-tag"] },
+    { trigger: "conversation", command: ["check the [whole] house", "(check|try) it"] },
+    { trigger: "persistent_notification", update_type: ["added", "removed"] },
+    { trigger: "geo_location", source: "check", zone: "zone.home", event: "leave" },
+    {
+      triggers: [
+        { trigger: "zone", entity_id: tracker, zone: "zone.home", event: "enter" },
+        { trigger: "calendar", entity_id: calendar, event: "start", offset: "-00:15:00" },
       ],
     },
   ];

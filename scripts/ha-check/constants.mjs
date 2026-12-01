@@ -77,6 +77,7 @@ export const TEST_DATA = {
     oldSyntax: { id: "1002", name: "Old syntax" },
     floorOff: { id: "1003", name: "Floor off except kitchen" },
     ifThen: { id: "1004", name: "If then" },
+    moreBlocks: { id: "1005", name: "More blocks" },
   },
   /** Brightness of the motion automation, and the value the edit check sets. */
   motionBrightness: { initial: 80, changed: 65 },

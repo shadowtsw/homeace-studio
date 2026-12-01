@@ -381,6 +381,12 @@ const ENTITIES: DemoEntity[] = [
   plain({ entityId: "person.alex", name: "Alex", platform: "person", extra: { state: "home" } }),
   plain({ entityId: "person.sam", name: "Sam", platform: "person", extra: { state: "not_home" } }),
   plain({
+    entityId: "calendar.family",
+    name: "Family",
+    platform: "local_calendar",
+    extra: { state: "off" },
+  }),
+  plain({
     entityId: "weather.forecast_home",
     name: "Forecast Home",
     platform: "met",
