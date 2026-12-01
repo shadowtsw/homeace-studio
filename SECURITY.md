@@ -27,5 +27,6 @@ So you can judge the impact of a finding:
 - **Files:** only the app's own config folder (`addon_config`), where HomeAce Studio keeps its own
   extras (folder colors, notes, favorites). No access to `/config` of Home Assistant.
 - **Network:** the UI is only reachable through Home Assistant's ingress, behind the Home Assistant
-  login. The AI access (MCP) is closed by default; it needs a host port set by the user and has to be
-  switched on in the app, and then requires a token.
+  login: as an app it refuses every connection that does not come from there. The AI access (MCP) is
+  closed by default; it needs a host port set by the user and has to be switched on in the app, and
+  then requires a token.

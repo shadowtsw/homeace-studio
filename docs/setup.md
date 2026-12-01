@@ -263,7 +263,9 @@ A local app and the installed one can exist side by side; they have separate con
 
 Inside the container: `PORT=8099` (ingress port), `STATIC_DIR=/app/public` (built frontend),
 `OVERLAY_FILE=/config/overlay.json` (`addon_config` mapping, part of HA backups). HA access comes from
-`SUPERVISOR_TOKEN` (`homeassistant_api: true`); no `.env` is needed.
+`SUPERVISOR_TOKEN` (`homeassistant_api: true`); no `.env` is needed. With that token set, port 8099 only
+answers HA's ingress (172.30.32.2) and refuses everybody else with `403`; a refused address is named once
+in the app's log.
 
 To try the production setup without Docker: build both parts, then
 

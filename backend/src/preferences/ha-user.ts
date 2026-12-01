@@ -10,8 +10,8 @@ export type HaUser = {
 
 /**
  * Headers HA's Supervisor adds to every request that comes through ingress, i.e. when HomeAce Studio
- * is opened from HA's sidebar. Port 8099 is not published, so requests only arrive that way. Opened
- * locally or in the demo, they are missing.
+ * is opened from HA's sidebar. Port 8099 only answers ingress (`ha/ingress-only.ts`), so nobody else
+ * can set them. Opened locally or in the demo, they are missing.
  */
 export const INGRESS_USER_HEADER = {
   id: "x-remote-user-id",

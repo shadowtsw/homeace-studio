@@ -15,6 +15,9 @@ export const HA_ENV = {
 export const SUPERVISOR_REST_URL = "http://supervisor/core/api";
 export const SUPERVISOR_WEBSOCKET_URL = "ws://supervisor/core/websocket";
 
+/** Ingress, i.e. the Supervisor's proxy, always reaches an add-on from this address. */
+export const INGRESS_PROXY_ADDRESS = "172.30.32.2";
+
 /** Paths below HA_URL when connecting directly (local development). */
 export const LOCAL_REST_PATH = "/api";
 export const LOCAL_WEBSOCKET_PATH = "/api/websocket";

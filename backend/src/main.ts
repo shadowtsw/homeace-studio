@@ -8,11 +8,18 @@ import { AppModule } from "./app.module";
 import { VALIDATION_PIPE_OPTIONS } from "./common/pipes/validation-pipe.options";
 import { DEMO_DELAY_ENV, demoDelayMs } from "./demo/demo-delay";
 import { DEMO_ENV } from "./demo/demo.constants";
+import { HA_ENDPOINT } from "./ha/ha.constants";
+import type { HaEndpoint } from "./ha/ha-endpoint";
+import { createIngressOnly } from "./ha/ingress-only";
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const config = app.get(ConfigService);
   const staticDir = config.get<string>(APP_ENV.staticDir)?.trim();
+
+  // First of all, so it stands before the UI's files and the API. Locally and in the demo there is
+  // no ingress in front.
+  if (app.get<HaEndpoint>(HA_ENDPOINT).isAddon) app.use(createIngressOnly());
 
   app.setGlobalPrefix(API_PREFIX);
   app.useGlobalPipes(new ValidationPipe(VALIDATION_PIPE_OPTIONS));

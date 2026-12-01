@@ -527,8 +527,8 @@ The backend catalog: message ID → text, for `de` (default) and `en`. Placehold
 
 The user always comes from the headers HA's Supervisor adds to every ingress request
 (`X-Remote-User-Id`, `-Name`, `-Display-Name`; `backend/src/preferences/ha-user.ts`), never from the
-body, so nobody can write another user's settings. Port 8099 is not published, so requests only arrive
-through ingress; locally and in the demo there is no user.
+body, so nobody can write another user's settings. As an app, port 8099 only answers ingress
+(`backend/src/ha/ingress-only.ts`), so nobody else can set them; locally and in the demo there is no user.
 
 - `GET` → `{ user: { id, name } | null, values }`. `values` is `null` without a user or on the user's
   first visit (nothing kept yet).

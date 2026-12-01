@@ -70,7 +70,7 @@ Those three need the own HA.
 | 🟠 | Panel frame for theme import and sharing | a Web Worker, a file download and the clipboard inside the ingress frame (panel and companion app) | `utils/themes/themeGate.ts`, `themeCheck.worker.ts`, `composables/useThemeSharing.ts` | import says the isolated check cannot start (nothing taken over); export or copy does nothing | Einstellungen → Aussehen: "Text einfügen" with an exported theme → check report; "Exportieren" saves a file; "Kopieren" copies or shows the text page |
 | 🟠 | HA user | ingress headers `x-remote-user-*` | `preferences/ha-user.ts`, `preferences/preferences.service.ts` | user not recognized: settings no longer follow the user and stay in the browser | With technical details on, "Über HomeAce" shows the user; the settings footer names them |
 | 🟢 | Core | WS auth, `get_states`, `call_service`, `subscribe_events` | `ha/ha-connection.service.ts`, `entries/` | nothing loads, run and on/off fail | App loads; run a script |
-| 🟢 | Supervisor | proxy URLs, `SUPERVISOR_TOKEN`, ingress prefix, `config.yaml` schema, app store | `ha/ha.constants.ts`, `homeace-studio/config.yaml` | app does not start, open or update | Install or update the app, open it from the sidebar |
+| 🟢 | Supervisor | proxy URLs, `SUPERVISOR_TOKEN`, ingress prefix, ingress address 172.30.32.2 (`ha/ingress-only.ts`; from another one HomeAce answers `403` and the app's log names it), `config.yaml` schema, app store | `ha/ha.constants.ts`, `homeace-studio/config.yaml` | app does not start, open or update | Install or update the app, open it from the sidebar |
 
 New HA command: add a row here and its quick check to `scripts/ha-check/`
 ([recipes.md](recipes.md#new-ha-command-or-rest-call)).
