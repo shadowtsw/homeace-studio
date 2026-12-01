@@ -277,6 +277,25 @@ const DUE_NOW =
   `{% elif trigger.entity_id is defined %}{{ [trigger.entity_id] }}` +
   `{% else %}${DUE_DEVICES}{% endif %}`;
 
+/** The devices a run decided on, as the loop read them up to 0.15.3. */
+const EARLIER_LOOP = "{{ battery_due }}";
+
+/**
+ * Of those, the ones still due right before the message. In the quiet time hours may have passed: a
+ * battery changed meanwhile was reported as "no longer reporting" (BN3). A device whose state cannot
+ * be read stays in: it got weak and may be empty by now.
+ */
+const STILL_DUE =
+  "{% set ns = namespace(out=[]) %}" +
+  "{% for e in battery_due %}" +
+  "{% set d = battery_devices[e] %}" +
+  "{% set reports = expand(d.entities) | rejectattr('state', 'in', ['unavailable', 'unknown'])" +
+  " | map(attribute='last_reported') | list %}" +
+  "{% set silent = reports | count == 0 or (now() - (reports | max)).total_seconds() >= d.silent_hours * 3600 %}" +
+  "{% set weak = is_state(e, 'on') if d.binary else (states(e) | float(101)) < battery_percent %}" +
+  "{% if weak or silent or states(e) in ['unavailable', 'unknown'] %}{% set ns.out = ns.out + [e] %}{% endif %}" +
+  "{% endfor %}{{ ns.out }}";
+
 /** True for a run by hand: HA's manual run passes a trigger without id. */
 const RUN_BY_TRIGGER = { condition: "template", value_template: "{{ trigger.id is defined }}" };
 
@@ -450,7 +469,7 @@ export function buildNotifyAutomation({
               },
             ]
           : []),
-        reportEach("{{ battery_due }}"),
+        reportEach(STILL_DUE),
       ]
     : [reportEach(DUE_DEVICES)];
 
@@ -479,18 +498,19 @@ export function buildNotifyAutomation({
 }
 
 /**
- * The same steps with the title and message of now, wherever exactly those stand that HomeAce wrote
- * up to 0.15.3. A text the user changed stays, and so does everything else.
+ * The same steps with the title, message and loop of now, wherever exactly those stand that HomeAce
+ * wrote up to 0.15.3. What the user changed stays, and so does everything else.
  */
-function withCurrentTexts(value: unknown, options: NotifyOptions): unknown {
+function withCurrentParts(value: unknown, options: NotifyOptions): unknown {
   const current = notifyTexts(options);
-  const earlier: NotifyTexts = {
-    title: "{{ battery_title }}",
-    message: earlierMessageTemplate(options.message),
-  };
+  const parts = new Map([
+    ["title", { earlier: "{{ battery_title }}", now: current.title }],
+    ["message", { earlier: earlierMessageTemplate(options.message), now: current.message }],
+    ["for_each", { earlier: EARLIER_LOOP, now: STILL_DUE }],
+  ]);
   const swap = (item: unknown, key: string): unknown => {
-    if (key === "title" && item === earlier.title) return current.title;
-    if (key === "message" && item === earlier.message) return current.message;
+    const part = parts.get(key);
+    if (part && item === part.earlier) return part.now;
     if (Array.isArray(item)) return item.map((entry: unknown) => swap(entry, ""));
     if (typeof item !== "object" || item === null) return item;
 
@@ -504,8 +524,8 @@ function withCurrentTexts(value: unknown, options: NotifyOptions): unknown {
 
 /**
  * Brings the current devices and targets into an existing automation: only HomeAce's own triggers,
- * the device list, the target list and HomeAce's own texts change; everything else the user changed
- * in HA stays. Null when nothing has to change, or when the automation has an unknown layout.
+ * the device list, the target list and HomeAce's own words and loop change; everything else the user
+ * changed in HA stays. Null when nothing has to change, or when the automation has an unknown layout.
  */
 export function refreshNotifyAutomation({
   config,
@@ -538,7 +558,7 @@ export function refreshNotifyAutomation({
   const own = current.filter((trigger) => NOTIFY_TRIGGER_IDS.has(String(trigger.id)));
   const others = current.filter((trigger) => !NOTIFY_TRIGGER_IDS.has(String(trigger.id)));
   const triggers = [...notifyTriggers({ options, devices }), ...others];
-  const actions = withCurrentTexts(config.actions, options);
+  const actions = withCurrentParts(config.actions, options);
   const nextVariables = {
     ...variables,
     battery_devices: deviceVariables(devices, options),

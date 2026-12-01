@@ -84,7 +84,9 @@ brings new or gone battery devices into it.
   automation's description says so; HomeAce asks first and names the number of messages (owner
   28.11.: test6 aborted with "for_each must be a list"; checked in a throwaway HA 2026.12.0b2).
 - **Quiet time:** "once" waits until it ends (`wait_for_trigger`, lost when HA restarts at night); the
-  checks simply skip it.
+  checks simply skip it. After waiting, each device is looked at once more (`STILL_DUE`): one that got a
+  new battery meanwhile is left out (up to 0.15.3 it was reported as silent), one that cannot be read
+  stays in.
 - **Safe text:** only the four placeholders become template variables; every other brace is removed
   from the message, device names and areas, so nothing typed can run as a template in HA. Entity IDs
   that do not look like one are left out. Every target must be one HA offers at that moment (allow-list),
@@ -105,9 +107,9 @@ brings new or gone battery devices into it.
 - **Keeping up:** after live changes, at most once a minute (`NOTIFY_REFRESH_GAP_MS`: the first at
   once, the last of a busy minute at its end; each look reads the whole home), and at once after the
   battery settings, a "Nicht überwachen" change or "Ziele ändern", `refresh()` rewrites only
-  HomeAce's own triggers, the variables `battery_devices` and `battery_targets`, and a title or
-  message that still is exactly what HomeAce wrote up to 0.15.3 (`withCurrentTexts`); everything else
-  the user changed in HA stays. A call while one runs is not dropped: one more run follows. The write
+  HomeAce's own triggers, the variables `battery_devices` and `battery_targets`, and a title, message or
+  loop that still is exactly what HomeAce wrote up to 0.15.3 (`withCurrentParts`); everything else the
+  user changed in HA stays. A call while one runs is not dropped: one more run follows. The write
   is kept as a HomeAce version (`recordSaved`), not as a change from outside HomeAce. The entity ID is
   looked up by the config id each time (`withCurrentEntityId`), so a rename in HomeAce or in HA keeps
   the jump, "Ausführen" and the own automation out of "betrifft N". The variable `homeace_format: 4` marks

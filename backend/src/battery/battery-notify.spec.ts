@@ -148,7 +148,12 @@ describe("buildNotifyAutomation", () => {
     expect(due).toContain("{% if trigger.id == 'silent' %}");
     expect(due).toContain("age < d.silent_hours * 3600 + 3600");
     expect(due).toContain("{{ [trigger.entity_id] }}");
-    expect(actions.at(-1)).toMatchObject({ repeat: { for_each: "{{ battery_due }}" } });
+    // Once more right before the message: the quiet time may have passed in between (BN3)
+    const { repeat } = actions.at(-1) as { repeat: { for_each: string } };
+    expect(repeat.for_each).toContain("{% for e in battery_due %}");
+    expect(repeat.for_each).toContain(
+      "{% if weak or silent or states(e) in ['unavailable', 'unknown'] %}",
+    );
     expect(variables.homeace_format).toBe(4);
     expect(variables.battery_targets).toEqual(["notify.mobile_app_pixel_8"]);
     // Run by hand (no trigger): every device due right now, like the daily check
@@ -334,25 +339,29 @@ describe("refreshNotifyAutomation", () => {
     ).toBeNull();
   });
 
-  it("swaps the title and message of 0.15.3, where they still stand as HomeAce wrote them", () => {
+  it("swaps the parts of 0.15.3, where they still stand as HomeAce wrote them", () => {
     const now = build({}, [device("a")]) as unknown as Record<string, unknown>;
     const [step] = sendSteps(now.actions);
     const earlier = {
       title: "{{ battery_title }}",
       message: "Batterie von {{ battery_name }} ({{ battery_area }}) nur noch {{ battery_level }}",
     };
+    const { repeat } = (now.actions as { repeat: { for_each: string } }[]).at(-1)!;
     const written = JSON.parse(
       JSON.stringify(now)
         .split(JSON.stringify(step?.title))
         .join(JSON.stringify(earlier.title))
         .split(JSON.stringify(step?.message))
-        .join(JSON.stringify(earlier.message)),
+        .join(JSON.stringify(earlier.message))
+        .split(JSON.stringify(repeat.for_each))
+        .join(JSON.stringify("{{ battery_due }}")),
     ) as Record<string, unknown>;
     expect(sendSteps(written.actions)[0]).toMatchObject(earlier);
+    expect(JSON.stringify(written)).toContain('"for_each":"{{ battery_due }}"');
     const refresh = (config: Record<string, unknown>) =>
       refreshNotifyAutomation({ config, options: OPTIONS, devices: [device("a")], phones: [] });
 
-    // Only these two texts change, at every place they stand, and only once
+    // Only these three parts change, at every place they stand, and only once
     const next = refresh({ ...written, id: "1700000", alias: "Meine Batterien" });
     expect(next).toEqual({ ...now, id: "1700000", alias: "Meine Batterien" });
     expect(Object.keys(next ?? {})).toEqual([...Object.keys(now), "id"]);
@@ -376,7 +385,13 @@ describe("refreshNotifyAutomation", () => {
     const both = JSON.parse(
       JSON.stringify(own).split(JSON.stringify(earlier.title)).join('"Achtung"'),
     ) as Record<string, unknown>;
-    expect(refresh(both)).toBeNull();
+    const ownLoop = JSON.parse(
+      JSON.stringify(both)
+        .split(JSON.stringify("{{ battery_due }}"))
+        .join(JSON.stringify("{{ battery_due | sort }}")),
+    ) as Record<string, unknown>;
+    expect(JSON.stringify(refresh(both)?.actions)).toContain("{% for e in battery_due %}");
+    expect(refresh(ownLoop)).toBeNull();
   });
 
   it("brings new phones into 'alle Handys' and keeps the rest", () => {
