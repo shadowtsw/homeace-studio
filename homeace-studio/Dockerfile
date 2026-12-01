@@ -33,6 +33,7 @@ RUN npm run lint:check && npm test && npm run build && npm prune --omit=dev
 FROM node:22-alpine
 ENV NODE_ENV=production \
     PORT=8099 \
+    HOST=0.0.0.0 \
     STATIC_DIR=/app/public \
     OVERLAY_FILE=/config/overlay.json
 WORKDIR /app

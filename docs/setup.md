@@ -20,6 +20,16 @@ access (MCP) on 8098.
 Against your HA both really change things, like the installed app; extras go to `data/overlay.json`.
 Open http://localhost:8099.
 
+There is no login outside HA, so against your HA:
+
+- `local.mjs`, `npm run start:dev` and the compose profile `ha` only answer this computer (127.0.0.1,
+  `backend/src/ha/listen-host.ts`). The demo stays open to the network, e.g. for a phone.
+- Only `localhost` and IP addresses are answered, and changes only from the app's own page
+  (`backend/src/ha/local-only.ts`), so no web page in the browser can read or change your home. Scripts
+  without an `Origin` header work as before.
+- The image sets `HOST=0.0.0.0`, since Docker's port mapping decides there: publish it as
+  `127.0.0.1:8099:8099`, never as `8099:8099`.
+
 ## Demo mode (no Home Assistant needed)
 
 With `HOMEACE_DEMO=true` the backend uses an invented home kept in memory (`backend/src/demo/`):

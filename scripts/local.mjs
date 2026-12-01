@@ -6,6 +6,7 @@
 //   --skip-build                     → start the last build again
 //
 // Against your HA it changes things for real, like the installed app; extras go to data/overlay.json.
+// It has no login there, so only this computer can open it; the demo is open to the network.
 // Needs Node.js 22+. Installs missing packages on the first run.
 
 import { spawn, spawnSync } from "node:child_process";
@@ -52,6 +53,8 @@ const server = spawn("node", ["dist/main.js"], {
   env: {
     ...process.env,
     PORT,
+    // Against your HA: only this computer, whatever the environment says.
+    HOST: "127.0.0.1",
     STATIC_DIR: join(ROOT, "frontend", "dist"),
     // Wins over a value in .env, so --demo always means demo.
     HOMEACE_DEMO: isDemo ? "true" : "false",

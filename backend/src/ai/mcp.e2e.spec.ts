@@ -27,7 +27,7 @@ async function setup() {
   const live = new LiveService(ha);
   const plans = new AiPlansService(overlay, entries, categories, live);
   const access = new McpAccessService(overlay, { ...DEMO_ENDPOINT }, 0);
-  const server = new McpHttpServer(access, plans, entries, overlay);
+  const server = new McpHttpServer(access, plans, entries, overlay, null);
   const port = await server.start(0);
   const url = new URL(`http://127.0.0.1:${port}/mcp`);
 

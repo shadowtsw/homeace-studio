@@ -8,7 +8,8 @@ import { FakeHa } from "../demo/fake-ha";
 import { HaConnectionService } from "./ha-connection.service";
 import { HaRestService } from "./ha-rest.service";
 import { resolveHaEndpoint, type HaEndpoint } from "./ha-endpoint";
-import { FAKE_HA, HA_ENDPOINT, HA_ENV } from "./ha.constants";
+import { FAKE_HA, HA_ENDPOINT, HA_ENV, LISTEN_HOST, LISTEN_HOST_ENV } from "./ha.constants";
+import { listenHost } from "./listen-host";
 
 @Module({
   providers: [
@@ -38,6 +39,20 @@ import { FAKE_HA, HA_ENDPOINT, HA_ENV } from "./ha.constants";
             }),
     },
     {
+      provide: LISTEN_HOST,
+      inject: [ConfigService, HA_ENDPOINT, FAKE_HA],
+      useFactory: (
+        config: ConfigService,
+        endpoint: HaEndpoint,
+        fake: FakeHa | null,
+      ): string | null =>
+        listenHost({
+          isAddon: endpoint.isAddon,
+          isDemo: fake !== null,
+          host: config.get<string>(LISTEN_HOST_ENV),
+        }),
+    },
+    {
       provide: HaConnectionService,
       inject: [HA_ENDPOINT, FAKE_HA],
       useFactory: (endpoint: HaEndpoint, fake: FakeHa | null): HaConnectionService =>
@@ -50,6 +65,6 @@ import { FAKE_HA, HA_ENDPOINT, HA_ENV } from "./ha.constants";
         fake ? new DemoHaRestService(fake) : new HaRestService(endpoint),
     },
   ],
-  exports: [HaConnectionService, HaRestService, FAKE_HA, HA_ENDPOINT],
+  exports: [HaConnectionService, HaRestService, FAKE_HA, HA_ENDPOINT, LISTEN_HOST],
 })
 export class HaModule {}

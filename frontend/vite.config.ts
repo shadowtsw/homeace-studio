@@ -39,9 +39,10 @@ export default defineConfig({
     },
   },
   server: {
-    // The backend keeps the /api prefix itself, so no path rewrite.
+    // The backend keeps the /api prefix itself, so no path rewrite. The Host header stays the page's
+    // own: the backend only takes changes whose Origin is the address that was asked (local-only.ts).
     proxy: {
-      "/api": { target: BACKEND_URL, changeOrigin: true },
+      "/api": { target: BACKEND_URL, changeOrigin: false },
     },
   },
 });

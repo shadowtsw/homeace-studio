@@ -4,6 +4,12 @@ export const HA_ENDPOINT = Symbol("HA_ENDPOINT");
 /** Injection token for the in-memory home of demo mode; null when a real HA is used. */
 export const FAKE_HA = Symbol("FAKE_HA");
 
+/** Injection token for the address the servers listen on; null for every address. */
+export const LISTEN_HOST = Symbol("LISTEN_HOST");
+
+/** Environment variable behind {@link LISTEN_HOST}; only counts against a real HA outside of it. */
+export const LISTEN_HOST_ENV = "HOST";
+
 export const HA_ENV = {
   url: "HA_URL",
   token: "HA_TOKEN",

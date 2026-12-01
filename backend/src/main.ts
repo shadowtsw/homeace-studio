@@ -7,19 +7,24 @@ import { API_PREFIX, APP_ENV, DEFAULT_PORT } from "./app.constants";
 import { AppModule } from "./app.module";
 import { VALIDATION_PIPE_OPTIONS } from "./common/pipes/validation-pipe.options";
 import { DEMO_DELAY_ENV, demoDelayMs } from "./demo/demo-delay";
-import { DEMO_ENV } from "./demo/demo.constants";
-import { HA_ENDPOINT } from "./ha/ha.constants";
+import { DEMO_ENV, isDemoMode } from "./demo/demo.constants";
+import { HA_ENDPOINT, LISTEN_HOST } from "./ha/ha.constants";
 import type { HaEndpoint } from "./ha/ha-endpoint";
 import { createIngressOnly } from "./ha/ingress-only";
+import { localOnly } from "./ha/local-only";
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const config = app.get(ConfigService);
   const staticDir = config.get<string>(APP_ENV.staticDir)?.trim();
 
-  // First of all, so it stands before the UI's files and the API. Locally and in the demo there is
-  // no ingress in front.
-  if (app.get<HaEndpoint>(HA_ENDPOINT).isAddon) app.use(createIngressOnly());
+  // First of all, so it stands before the UI's files and the API. The demo's home is invented, it
+  // needs no guard.
+  if (app.get<HaEndpoint>(HA_ENDPOINT).isAddon) {
+    app.use(createIngressOnly());
+  } else if (!isDemoMode(config.get<string>(DEMO_ENV))) {
+    app.use(localOnly);
+  }
 
   app.setGlobalPrefix(API_PREFIX);
   app.useGlobalPipes(new ValidationPipe(VALIDATION_PIPE_OPTIONS));
@@ -43,7 +48,14 @@ async function bootstrap(): Promise<void> {
     new Logger("Bootstrap").log(`Serving the UI from ${staticDir}`);
   }
 
-  await app.listen(config.get<number>(APP_ENV.port) ?? DEFAULT_PORT);
+  const port = config.get<number>(APP_ENV.port) ?? DEFAULT_PORT;
+  const host = app.get<string | null>(LISTEN_HOST);
+
+  if (host === null) {
+    await app.listen(port);
+  } else {
+    await app.listen(port, host);
+  }
 }
 
 void bootstrap();

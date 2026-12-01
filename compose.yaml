@@ -5,6 +5,7 @@
 #
 # The "ha" profile reads HA_URL and HA_TOKEN from .env (see .env.example) and really changes your HA,
 # exactly like the installed app. Its extras (folder colors, notes, AI plans) go to data/overlay.json.
+# There is no login there, so only this computer can open it; the demo is open to the network.
 # Port 8098 is the AI access (MCP); switch it on in the app's settings to use it.
 # Without Docker: node scripts/local.mjs [--demo]  (docs/setup.md).
 
@@ -14,20 +15,23 @@ x-app: &app
     dockerfile: homeace-studio/Dockerfile
     args:
       BUILD_VERSION: local
-  ports:
-    - "8099:8099"
-    - "8098:8098"
 
 services:
   demo:
     <<: *app
     profiles: [demo]
+    ports:
+      - "8099:8099"
+      - "8098:8098"
     environment:
       HOMEACE_DEMO: "true"
 
   ha:
     <<: *app
     profiles: [ha]
+    ports:
+      - "127.0.0.1:8099:8099"
+      - "127.0.0.1:8098:8098"
     env_file: .env
     environment:
       HOMEACE_DEMO: "false"

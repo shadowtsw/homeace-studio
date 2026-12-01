@@ -12,6 +12,7 @@ import {
 
 import { asRecord, isRecord } from "../common/utils/record";
 import { EntriesService } from "../entries/entries.service";
+import { LISTEN_HOST } from "../ha/ha.constants";
 import { OVERLAY_REPOSITORY } from "../overlay/overlay.constants";
 import type { OverlayRepository } from "../overlay/repositories/overlay.repository";
 import { AiPlansService } from "./ai-plans.service";
@@ -91,6 +92,8 @@ export class McpHttpServer implements OnApplicationBootstrap, OnModuleDestroy {
     private readonly plans: AiPlansService,
     private readonly entries: EntriesService,
     @Inject(OVERLAY_REPOSITORY) private readonly overlay: OverlayRepository,
+    /** Null: every address. */
+    @Inject(LISTEN_HOST) private readonly host: string | null,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -107,7 +110,7 @@ export class McpHttpServer implements OnApplicationBootstrap, OnModuleDestroy {
 
     return new Promise((resolve, reject) => {
       server.once("error", reject);
-      server.listen(port, () => {
+      server.listen({ port, host: this.host ?? undefined }, () => {
         const actualPort = (server.address() as AddressInfo).port;
         this.logger.log(`MCP endpoint listening on port ${actualPort}${MCP_PATH}`);
         resolve(actualPort);
