@@ -12,10 +12,11 @@ export function assert(condition, message) {
  * Runs the checks in order, so later ones see what earlier ones changed (renames, a new scene).
  *
  * @param checks - `{ area, name, run(context) }`; `run` answers a short detail or nothing.
+ * @param leftOut - What this HA is too old for (older-ha.mjs); a check may add to it.
  * @returns `{ area, name, isOk, detail }` per check.
  */
-export async function runChecks({ checks, appUrl, haUrl, token }) {
-  const context = await createContext({ appUrl, haUrl, token });
+export async function runChecks({ checks, appUrl, haUrl, token, leftOut }) {
+  const context = await createContext({ appUrl, haUrl, token, leftOut });
   const results = [];
 
   for (const check of checks) {
@@ -45,10 +46,10 @@ function printResult({ area, name, isOk, detail }) {
 }
 
 /**
- * What every check gets: the app's API, HA's REST and WebSocket API, the demo entities it uses and a
- * `shared` object for values one check hands to a later one.
+ * What every check gets: the app's API, HA's REST and WebSocket API, the demo entities it uses, what
+ * this HA is too old for, and a `shared` object for values one check hands to a later one.
  */
-async function createContext({ appUrl, haUrl, token }) {
+async function createContext({ appUrl, haUrl, token, leftOut }) {
   const app = createAppApi(appUrl);
   const haRest = createHaRest({ haUrl, token });
   const socket = await connectHaSocket({ haUrl, token });
@@ -67,6 +68,7 @@ async function createContext({ appUrl, haUrl, token }) {
     haRest,
     socket,
     appUrl,
+    leftOut,
     entityIdOf,
     lights: entityIds.filter((entityId) => entityId.startsWith("light.")),
     sensor: entityIds.find((entityId) => entityId.startsWith("sensor.")),

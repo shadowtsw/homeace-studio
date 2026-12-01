@@ -80,6 +80,11 @@ untouched, every entry of every block menu, every kind of block added once. At t
 HA's log for commands HA refused, since the app may swallow such an answer. Exit code 1 means a check
 failed.
 
+On an older HA (the app supports 2025.8 and newer) some of this does not exist yet, e.g. targets with
+`exclude`. `older-ha.mjs` knows since which release each of them works. Before it, the gap is left out,
+listed at the end, and the result is yellow ("Not everything checked, the rest is green", exit code 0).
+From that release on, the same gap is red.
+
 ```bash
 node scripts/ha-check/run.mjs                 # HA beta, app from the working tree
 node scripts/ha-check/run.mjs --ha 2026.12.0  # another HA image tag (stable, a version)

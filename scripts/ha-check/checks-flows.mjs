@@ -5,8 +5,11 @@ import { isDeepStrictEqual } from "node:util";
 import { sleep } from "../devtools.mjs";
 import { assert } from "./checks.mjs";
 import { TEST_DATA, TIMING } from "./constants.mjs";
+import { SINCE } from "./older-ha.mjs";
 
 const CATALOG_PARTS = ["triggers", "conditions", "actions"];
+/** Since when HA has something in these parts; actions are always there. */
+const PART_SINCE = { triggers: SINCE.newBlocks, conditions: SINCE.newBlocks };
 /** A name that is the key itself, or a raw translation key, means HA's text was not found. */
 const RAW_NAME = /component\.|\[%key/;
 const FLOW_KIND = { automation: "automation", script: "script" };
@@ -91,10 +94,13 @@ async function checkCatalog(context, language) {
   const unnamed = entries.filter(([key, entry]) => entry.name === key || RAW_NAME.test(entry.name));
   const unnamedKeys = unnamed.map(([key]) => key);
 
-  assert(
-    CATALOG_PARTS.every((part) => Object.keys(catalog[part] ?? {}).length > 0),
-    counts.join(", "),
-  );
+  for (const part of CATALOG_PARTS) {
+    const isEmpty = Object.keys(catalog[part] ?? {}).length === 0;
+    assert(!isEmpty || PART_SINCE[part], counts.join(", "));
+    if (isEmpty) {
+      context.leftOut.add(`${part} in the block catalog (${language})`, PART_SINCE[part]);
+    }
+  }
   assert(unnamed.length === 0, `without a name: ${unnamedKeys.join(", ")}`);
 
   // A script is its own action, named by its alias
@@ -102,33 +108,39 @@ async function checkCatalog(context, language) {
   assert(scriptName === TEST_DATA.script.name, `the script is called "${scriptName}"`);
 
   checkOptions(entries);
+  checkBehaviors({ entries, language, leftOut: context.leftOut });
 
   const turnOn = catalog.actions["light.turn_on"]?.name;
   return `${counts.join(", ")}; light.turn_on "${turnOn}"`;
 }
 
-/** What a field offers to pick from: select fields with HA's words, behaviors the app knows. */
-function checkOptions(entries) {
-  const fields = entries.flatMap(([key, entry]) =>
+const fieldsOf = (entries) =>
+  entries.flatMap(([key, entry]) =>
     Object.entries(entry.fields).map(([name, field]) => ({ id: `${key}.${name}`, ...field })),
   );
 
-  const selects = fields.filter(({ selector }) => selector?.select?.translation_key);
+/** What a select field offers to pick from has HA's words. */
+function checkOptions(entries) {
+  const selects = fieldsOf(entries).filter(({ selector }) => selector?.select?.translation_key);
   const hasWords = ({ selector }) => selector.select.options.every((option) => option.label);
   const wordless = selects.filter((field) => !hasWords(field)).map(({ id }) => id);
   assert(
     selects.length > 0 && wordless.length === 0,
     `options without words: ${wordless.join(", ")}`,
   );
+}
 
-  const behaviors = fields.filter(({ selector }) => selector?.automation_behavior);
+/** The behaviors a field offers are ones the app knows; an older HA has no such field. */
+function checkBehaviors({ entries, language, leftOut }) {
+  const behaviors = fieldsOf(entries).filter(({ selector }) => selector?.automation_behavior);
   const isKnown = (field) =>
     BEHAVIORS[field.selector.automation_behavior.mode]?.includes(field.default);
   const unknown = behaviors.filter((field) => !isKnown(field)).map(({ id }) => id);
-  assert(
-    behaviors.length > 0 && unknown.length === 0,
-    `behaviors the app does not know: ${unknown.join(", ")}`,
-  );
+  assert(unknown.length === 0, `behaviors the app does not know: ${unknown.join(", ")}`);
+
+  if (behaviors.length === 0) {
+    leftOut.add(`behaviors in the block catalog (${language})`, SINCE.automationBehavior);
+  }
 }
 
 async function checkStateWords(context) {

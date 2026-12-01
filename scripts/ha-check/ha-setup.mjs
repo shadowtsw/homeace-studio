@@ -1,8 +1,10 @@
 // Onboards a fresh Home Assistant and fills it with the test home of the HA check.
 
+import { isDeepStrictEqual } from "node:util";
 import { sleep } from "../devtools.mjs";
 import { connectHaSocket, createHaRest } from "./clients.mjs";
 import { OWNER, TEST_DATA, TIMING } from "./constants.mjs";
+import { createLeftOut, isOlderThan, SINCE } from "./older-ha.mjs";
 
 const TOKEN_CLIENT_NAME = "homeace-ha-check";
 const TOKEN_LIFESPAN_DAYS = 30;
@@ -12,7 +14,8 @@ const TOKEN_LIFESPAN_DAYS = 30;
  * integration: a floor, two areas, a label, helpers, automations in old and new syntax, a script and
  * a scene.
  *
- * @returns `{ token, version, notes }`. `notes` lists what HA refused: worth a look in a new release.
+ * @returns `{ token, version, notes, leftOut }`. `notes` lists what HA refused: worth a look in a new
+ *   release. `leftOut` is what this HA is too old for (older-ha.mjs).
  */
 export async function setUpHa({ haUrl }) {
   // Owner and a long-lived token
@@ -22,15 +25,15 @@ export async function setUpHa({ haUrl }) {
 
   // The demo devices, then the home around them
   const states = await waitForDemo(haRest);
+  const { version } = await haRest("GET", "/api/config");
+  const leftOut = createLeftOut(version);
   const notes = [];
   const home = await createHome({ socket, states, notes });
   const helpers = await createHelpers(socket);
-  await createFlows({ haRest, home, helpers, notes });
-
-  const { version } = await haRest("GET", "/api/config");
+  await createFlows({ haRest, home, helpers, notes, version, leftOut });
   socket.close();
 
-  return { token, version, notes };
+  return { token, version, notes, leftOut };
 }
 
 async function onboard(haUrl) {
@@ -176,11 +179,16 @@ async function createHelpers(socket) {
   return { guest: `input_boolean.${guest.id}`, brightness: `input_number.${evening.id}` };
 }
 
-async function createFlows({ haRest, home, helpers, notes }) {
+async function createFlows({ haRest, home, helpers, notes, version, leftOut }) {
   // Automations; a refused one is noted, its checks then fail with "no entry"
+  const isTooOldForExclude = isOlderThan(version, SINCE.targetExclude);
   for (const config of automationConfigs({ home, helpers })) {
     const path = `/api/config/automation/config/${config.id}`;
-    await haRest("POST", path, config).catch((error) =>
+    const withoutExclude = JSON.parse(JSON.stringify(config, dropExclude));
+    const isSimplified = isTooOldForExclude && !isDeepStrictEqual(withoutExclude, config);
+    if (isSimplified) leftOut.add(`"exclude" in "${config.alias}"`, SINCE.targetExclude);
+
+    await haRest("POST", path, isSimplified ? withoutExclude : config).catch((error) =>
       notes.push(`automation "${config.alias}": ${error.message}`),
     );
   }
@@ -193,6 +201,8 @@ async function createFlows({ haRest, home, helpers, notes }) {
   );
   await haRest("POST", `/api/config/scene/config/${TEST_DATA.scene.id}`, sceneConfig(home));
 }
+
+const dropExclude = (key, value) => (key === "exclude" ? undefined : value);
 
 /** New syntax, old syntax, floor + label targets with `exclude`, and if / then / else. */
 function automationConfigs({ home, helpers }) {

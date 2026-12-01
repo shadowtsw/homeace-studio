@@ -3,7 +3,8 @@
 // docs/ha-compatibility.md in the UI and through the app's API. See docs/recipes.md#ha-release-check.
 //
 //   node scripts/ha-check/run.mjs                    → HA beta, app built from this working tree
-//   node scripts/ha-check/run.mjs --ha stable        → another HA image tag (e.g. 2026.12.0)
+//   node scripts/ha-check/run.mjs --ha stable        → another HA image tag (e.g. 2026.12.0); what an
+//                                                      older HA cannot do is left out and said so
 //   node scripts/ha-check/run.mjs --image <tag>      → an app image built before (no build)
 //   node scripts/ha-check/run.mjs --down             → remove containers, volumes and network
 //
@@ -70,11 +71,12 @@ async function main() {
   const ui = await checkUi({ appUrl: APP_URL });
   printUi(ui);
   const checks = [...FLOW_CHECKS, ...HOME_CHECKS];
-  const results = await runChecks({ checks, appUrl: APP_URL, haUrl: HA_URL, token: setup.token });
+  const { token, leftOut } = setup;
+  const results = await runChecks({ checks, appUrl: APP_URL, haUrl: HA_URL, token, leftOut });
 
   // Summary; HA and the app keep running
   const refused = refusedCommands();
-  const isGreen = printSummary({ ui, results, refused });
+  const isGreen = printSummary({ ui, results, refused, leftOut: leftOut.items });
   process.exitCode = isGreen ? 0 : 1;
 }
 
@@ -211,7 +213,7 @@ function refusedCommands() {
   return [...new Set(messages)];
 }
 
-function printSummary({ ui, results, refused }) {
+function printSummary({ ui, results, refused, leftOut }) {
   const failedChecks = results.filter((result) => !result.isOk);
   const failedFlows = ui.flows.filter((flow) => !isFlowOk(flow));
   const failures = [...failedChecks, ...failedFlows, ...ui.consoleErrors, ...refused];
@@ -223,8 +225,14 @@ function printSummary({ ui, results, refused }) {
     `${refused.length ? "❌" : "✅"} commands HA refused: ${refused.join("\n   ") || "none"}`,
   );
 
+  if (leftOut.length > 0) {
+    console.log(`\n⏭️ Left out, this HA is too old for it:\n   ${leftOut.join("\n   ")}`);
+  }
+  const isComplete = leftOut.length === 0;
+  const greenText = isComplete ? "✅ All green" : "🟡 Not everything checked, the rest is green";
+
   console.log(
-    `\n${isGreen ? "✅ All green" : "❌ Not green"}: API ${greenCount}/${results.length}, UI ${ui.flows.length - failedFlows.length}/${ui.flows.length} flows, ${clickCount} clicks`,
+    `\n${isGreen ? greenText : "❌ Not green"}: API ${greenCount}/${results.length}, UI ${ui.flows.length - failedFlows.length}/${ui.flows.length} flows, ${clickCount} clicks`,
   );
   console.log(`Not covered here: ${NOT_COVERED}.`);
   console.log(
