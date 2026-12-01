@@ -10,7 +10,13 @@ import type {
 } from "@/types/editor";
 import { carriesEntity, carriesPlainEntity } from "@/utils/dragDrop";
 import { flashElement } from "@/utils/flash";
-import { branchesOf, dropTargets, nextBlockId, type DropTarget } from "@/utils/flow/dropTargets";
+import {
+  branchesOf,
+  dropTargets,
+  listsInside,
+  nextBlockId,
+  type DropTarget,
+} from "@/utils/flow/dropTargets";
 import { entityFit, type ChoiceLabel, type EntityChoice } from "@/utils/flow/entityBlocks";
 
 import type { OpenMenuOptions } from "@/composables/flow/useFlowPopover";
@@ -29,13 +35,19 @@ type FlowEntityDropOptions = {
 };
 
 /** What the sign of a section says while an entity is dragged over the flow. */
-export type DropSign = { text: string; isOk: boolean };
+export type DropSign = {
+  text: string;
+  isOk: boolean;
+  /** The section itself cannot use the entity, but a list of another kind inside it can. */
+  isInside?: boolean;
+};
 
 /**
  * Dropping a plain entity from the list onto a flow: the innermost list under the pointer wins
- * (a section, or a branch inside it), the section's sign says what happens or why it cannot, and a
- * drop onto a section with branches asks "Wohin genau?" first. Then the entity's choices
- * ("Bewegung erkannt", "Einschalten" …), and the new block goes to the end of that list.
+ * (a section, a branch inside it, or a list of another kind like the conditions of a Wenn block),
+ * the section's sign says what happens or why it cannot, and a drop onto a section with branches
+ * asks "Wohin genau?" first. Then the entity's choices ("Bewegung erkannt", "Einschalten" …), and
+ * the new block goes to the end of that list.
  */
 export function useFlowEntityDrop(options: FlowEntityDropOptions) {
   const { flow, selfId, isEditable, catalog, openMenu, emitChange } = options;
@@ -51,22 +63,52 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
 
   const labelText = (label: ChoiceLabel): string => choiceText({ t, label });
 
+  function fits({ entity, target }: { entity: EntityOption; target: DropTarget }): boolean {
+    if (entity.entityId === selfId.value) return false;
+
+    return !("reason" in entityFit({ entity, section: target.section, catalog: catalog.value }));
+  }
+
+  /** Lists of another kind that take the dragged entity; the template marks them while it drags. */
+  const openKeys = computed((): ReadonlySet<string> => {
+    const entity = drag.dragged.value;
+    if (!entity || !isEditable.value) return new Set();
+
+    const open = targets.value.filter(
+      (target) => target.section !== target.root && fits({ entity, target }),
+    );
+    return new Set(open.map((target) => target.key));
+  });
+
   /** The sign of a section: what a drop does there, or why it cannot. Null while nothing drags. */
   function signFor(section: BlockSection): DropSign | null {
     const entity = drag.dragged.value;
     if (!entity || !isEditable.value) return null;
 
-    // Why not
     if (entity.entityId === selfId.value) return { text: t("flow.drop.why.self"), isOk: false };
-    const fit = entityFit({ entity, section, catalog: catalog.value });
-    if ("reason" in fit) return { text: t(`flow.drop.why.${fit.reason}`), isOk: false };
 
-    // A branch under the pointer, or a section with branches (then the user picks)
+    const fit = entityFit({ entity, section, catalog: catalog.value });
+    const isInside = "reason" in fit;
+
+    // A list inside it under the pointer
     const hovered = targetOf(hoverKey.value);
     if (hovered?.root === section && hovered.branch) {
       const { label, context } = hovered.branch;
-      return { text: t("flow.drop.sign.branch", { branch: label, context }), isOk: true };
+      const what = t(`flow.drop.new.${hovered.section}`);
+      const text = t("flow.drop.sign.branch", { what, branch: label, context });
+      return { text, isOk: true, isInside };
     }
+
+    // Why not, unless a list of another kind inside can use it
+    if ("reason" in fit) {
+      const inside = listsInside({ targets: targets.value, root: section });
+      if (inside.some((target) => openKeys.value.has(target.key))) {
+        return { text: t("flow.drop.sign.inside"), isOk: true, isInside: true };
+      }
+      return { text: t(`flow.drop.why.${fit.reason}`), isOk: false };
+    }
+
+    // A section with branches: then the user picks
     if (
       hovered?.root === section &&
       branchesOf({ targets: targets.value, root: section }).length > 0
@@ -80,12 +122,15 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
   /** The drop list under the pointer, if an entity fits there. */
   function listAt(event: DragEvent): { element: HTMLElement; target: DropTarget } | null {
     const element = (event.target as HTMLElement | null)?.closest<HTMLElement>("[data-drop-key]");
-    const target = targetOf(element?.dataset.dropKey ?? null);
     const entity = drag.dragged.value;
-    if (!element || !target || !entity || entity.entityId === selfId.value) return null;
+    if (!element || !entity) return null;
 
-    const fit = entityFit({ entity, section: target.section, catalog: catalog.value });
-    return "reason" in fit ? null : { element, target };
+    // A choose option shows two lists: its actions win, its conditions take what is no action
+    const { dropKey, dropAlt } = element.dataset;
+    const target = [dropKey, dropAlt]
+      .map((key) => targetOf(key ?? null))
+      .find((item) => item !== undefined && fits({ entity, target: item }));
+    return target ? { element, target } : null;
   }
 
   function onDragOver(event: DragEvent): void {
@@ -209,7 +254,7 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
     });
   }
 
-  return { hoverKey, signFor, onDragOver, onDragLeave, onDrop, offerChoices, targets };
+  return { hoverKey, openKeys, signFor, onDragOver, onDragLeave, onDrop, offerChoices, targets };
 }
 
 export type ChoiceTextOptions = {

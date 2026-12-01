@@ -504,7 +504,8 @@ export default {
       },
       sign: {
         new: "Loslassen: {what}",
-        branch: "Loslassen: neue Aktion in „{branch}“ · {context}",
+        branch: "Loslassen: {what} in „{branch}“ · {context}",
+        inside: "Passt hier nur in die gestrichelten Felder",
         pick: "Loslassen: du wählst gleich, wohin genau",
       },
       new: {

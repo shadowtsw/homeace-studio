@@ -20,6 +20,8 @@ export type FlowEditing = {
   openTypePicker: (options: { target: AddTarget; anchor: HTMLElement }) => void;
   /** The list a dragged entity would land in (`data-drop-key`); null while nothing drags. */
   dropHoverKey: Ref<string | null>;
+  /** Lists of another kind than their section that take the dragged entity (a Wenn's conditions). */
+  dropOpenKeys: Ref<ReadonlySet<string>>;
 };
 
 export const FLOW_EDITING: InjectionKey<FlowEditing> = Symbol("flowEditing");

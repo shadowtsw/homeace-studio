@@ -510,7 +510,8 @@ const fr: MessageSchema = {
       },
       sign: {
         new: "Relâcher : {what}",
-        branch: "Relâcher : nouvelle action dans « {branch} » · {context}",
+        branch: "Relâcher : {what} dans « {branch} » · {context}",
+        inside: "Ne va ici que dans les zones en pointillés",
         pick: "Relâcher : vous choisissez ensuite où exactement",
       },
       new: {

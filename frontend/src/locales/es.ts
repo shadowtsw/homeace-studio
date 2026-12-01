@@ -506,7 +506,8 @@ const es: MessageSchema = {
       },
       sign: {
         new: "Suelta: {what}",
-        branch: "Suelta: nueva acción en “{branch}” · {context}",
+        branch: "Suelta: {what} en “{branch}” · {context}",
+        inside: "Aquí solo encaja en las zonas con borde discontinuo",
         pick: "Suelta: después eliges dónde exactamente",
       },
       new: {

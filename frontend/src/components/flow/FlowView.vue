@@ -35,12 +35,7 @@
         v-for="section in sections"
         :key="section.key"
         class="flow-view__section"
-        :class="[
-          `flow-view__section--${section.key}`,
-          dropSigns[section.key]
-            ? `flow-view__section--drop-${dropSigns[section.key]?.isOk ? 'ok' : 'no'}`
-            : '',
-        ]"
+        :class="[`flow-view__section--${section.key}`, dropClass(dropSigns[section.key])]"
       >
         <div class="flow-view__head">
           <span class="flow-view__keyword">{{ section.title }}</span>
@@ -94,7 +89,7 @@ import { computed, provide, toRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import SegmentedControl from "@/components/common/SegmentedControl.vue";
-import { useFlowEntityDrop } from "@/composables/dragDrop/useFlowEntityDrop";
+import { useFlowEntityDrop, type DropSign } from "@/composables/dragDrop/useFlowEntityDrop";
 import { useFlowPopover } from "@/composables/flow/useFlowPopover";
 import { useFlowSections } from "@/composables/flow/useFlowSections";
 import {
@@ -194,6 +189,14 @@ const { sections, dropSigns } = useFlowSections({
   signFor: entityDrop.signFor,
 });
 
+/** Fitting sections light up, the others step back, unless a list inside takes the entity. */
+function dropClass(sign: DropSign | null | undefined): string {
+  if (!sign) return "";
+  if (sign.isInside) return "flow-view__section--drop-inside";
+
+  return sign.isOk ? "flow-view__section--drop-ok" : "flow-view__section--drop-no";
+}
+
 /** Every entity the flow names, for the picker's suggestions. */
 const usedEntityIds = computed(() => (props.flow ? entityIdsInFlow(props.flow) : []));
 
@@ -209,6 +212,7 @@ provide(FLOW_EDITING, {
   openBlockMenu,
   openTypePicker,
   dropHoverKey: entityDrop.hoverKey,
+  dropOpenKeys: entityDrop.openKeys,
 });
 
 // Another entry is open: the editor would point at the old one.

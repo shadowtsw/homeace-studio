@@ -503,7 +503,8 @@ const ru: MessageSchema = {
       },
       sign: {
         new: "Отпустите: {what}",
-        branch: "Отпустите: новое действие в «{branch}» · {context}",
+        branch: "Отпустите: {what} в «{branch}» · {context}",
+        inside: "Здесь подходит только для областей с пунктиром",
         pick: "Отпустите: затем выберите, куда именно",
       },
       new: {

@@ -168,15 +168,21 @@ dragged row goes into a flow, never the ticked ones. The open entry is no target
 (`selfId`, reason `self`), so nothing runs itself. Scenes and buttons trigger ("Wird ausgelöst") but
 have nothing to check (`noCondition`).
 
-- **Targets:** every section and every branch list of the same kind (`dropTargets`). The innermost list
-  under the pointer wins (`closest("[data-drop-key]")`: sections set it on `.flow-view__blocks`,
-  `FlowBlock` on its branches). A Wenn block's own conditions are no target (that would be replacing).
+- **Targets:** every list of the flow (`dropTargets`): the sections, their branches, and lists of another
+  kind inside them, like the conditions of a Wenn block or the triggers a wait is for; the new block goes
+  to the end of that list. The innermost list under the pointer wins (`closest("[data-drop-key]")`:
+  sections set it on `.flow-view__blocks`, `FlowBlock` on its branches). A choose option shows two lists
+  in one branch (`data-drop-key` its actions, `data-drop-alt` its conditions): the actions win, the
+  conditions take what is no action.
+- **Marks:** lists of another kind that take the dragged entity are dashed while it drags (`openKeys`). A
+  section that cannot use it itself is not dimmed then and says so ("Passt hier nur in die gestrichelten
+  Felder").
 - **Signs:** while dragging, each section shows what a drop does ("Loslassen: neue Aktion") or why it
   cannot ("Ein Messwert lässt sich nicht steuern."). The signs float (absolute), so nothing moves under
   the pointer. A branch says which one it is with its condition ("· Lawn moisture unter 20"), because
   "Dann" of a Wenn block reads like the section "Dann".
 - **Unclear drop:** onto a section that has branches, but not into one → "Wohin genau?" lists the
-  section's end and every branch; then the choices.
+  section's end and every branch of its own kind; then the choices.
 - **Choices** (`entityFit`): triggers and conditions from the entity's states (device class tells a
   motion sensor from a door contact; passing states like "opening" are left out); a measured value
   offers "Steigt über / Fällt unter …" with its current value as the limit, so the block is valid at

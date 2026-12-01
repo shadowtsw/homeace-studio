@@ -68,10 +68,11 @@
       :key="index"
       class="flow-block__branch"
       :class="{
-        'flow-block__branch--drop':
-          branchDropKey(branch) !== null && editing?.dropHoverKey.value === branchDropKey(branch),
+        'flow-block__branch--open': isOpenFor(branch),
+        'flow-block__branch--drop': dropKeysOf(branch).includes(editing?.dropHoverKey.value ?? ''),
       }"
-      :data-drop-key="branchDropKey(branch) ?? undefined"
+      :data-drop-key="dropKeysOf(branch)[0]"
+      :data-drop-alt="dropKeysOf(branch)[1]"
     >
       <div v-if="branch.label" class="flow-block__branch-label">{{ branch.label }}</div>
       <FlowBlock
@@ -111,13 +112,20 @@ import { FLOW_EDITING, FLOW_RUN_STATES } from "./flowEditing";
 const JSON_INDENT = 2;
 
 /**
- * A branch takes a dropped entity into its list of the block's own kind ("dann" / "sonst" of a
- * Wenn in "Dann"); a Wenn's own conditions are no target (that would be replacing).
+ * The lists of a branch that take a dropped entity, the one of the block's own kind first ("dann" /
+ * "sonst" of a Wenn, the actions of a choose option), then the others (a Wenn's conditions, the
+ * triggers a wait is for, the conditions of a choose option).
  */
-function branchDropKey(branch: DisplayBranch): string | null {
-  const target = branch.add.find((item) => item.section === props.block.section);
+function dropKeysOf(branch: DisplayBranch): string[] {
+  const own = branch.add.filter((item) => item.section === props.block.section);
+  const others = branch.add.filter((item) => item.section !== props.block.section);
 
-  return target ? dropKey(target) : null;
+  return [...own, ...others].map(dropKey);
+}
+
+/** Takes the dragged entity as something else than its section would, so it is marked. */
+function isOpenFor(branch: DisplayBranch): boolean {
+  return dropKeysOf(branch).some((key) => editing?.dropOpenKeys.value.has(key));
 }
 
 const props = defineProps<{
@@ -291,6 +299,13 @@ function openMenu(event: MouseEvent): void {
   border-radius: 8px;
   background: var(--sunken);
   font: 12px/1.45 var(--font-mono);
+}
+
+/* Takes the dragged entity although its section may not: a condition inside "Dann". */
+.flow-block__branch--open {
+  border-radius: 10px;
+  outline: 2px dashed var(--accent);
+  outline-offset: 3px;
 }
 
 .flow-block__branch--drop {

@@ -497,7 +497,8 @@ const en: MessageSchema = {
       },
       sign: {
         new: "Drop: {what}",
-        branch: "Drop: new action in “{branch}” · {context}",
+        branch: "Drop: {what} in “{branch}” · {context}",
+        inside: "Fits only into the dashed areas here",
         pick: "Drop: you choose where exactly next",
       },
       new: {

@@ -12,7 +12,7 @@ import type {
 } from "@/types/editor";
 import { flashElement } from "@/utils/flash";
 import { dropTargets, nextBlockId, type DropTarget } from "@/utils/flow/dropTargets";
-import { entityFit, type EntityChoice } from "@/utils/flow/entityBlocks";
+import { entityFit, type EntityChoice, type EntityFit } from "@/utils/flow/entityBlocks";
 
 import { choiceText } from "./dragDrop/useFlowEntityDrop";
 
@@ -107,7 +107,10 @@ export function useEntityMenu(options: EntityMenuOptions) {
     };
   }
 
-  /** One section: its own line and its branches, or a note why the entity does not fit there. */
+  /**
+   * One section: its own line and its branches, or a note why the entity does not fit there; then
+   * the lists of another kind inside it that take the entity (the conditions of a Wenn block).
+   */
   function rootItems({
     entity,
     root,
@@ -117,33 +120,42 @@ export function useEntityMenu(options: EntityMenuOptions) {
     root: BlockSection;
     targets: DropTarget[];
   }): QuickMenuItem[] {
-    const fit =
+    const fitIn = (section: BlockSection): EntityFit =>
       entity.entityId === flowId.value
         ? { reason: "self" }
-        : entityFit({ entity, section: root, catalog: catalog.value });
+        : entityFit({ entity, section, catalog: catalog.value });
+    const fit = fitIn(root);
+    const notes: QuickMenuItem[] = [];
     if ("reason" in fit) {
       const why = t(`flow.drop.why.${fit.reason}`);
-      return [
-        {
-          id: `why:${root}`,
-          label: `${sectionName(root)}: ${why}`,
-          icon: "mdi-cancel",
-          isNote: true,
-        },
-      ];
+      notes.push({
+        id: `why:${root}`,
+        label: `${sectionName(root)}: ${why}`,
+        icon: "mdi-cancel",
+        isNote: true,
+      });
     }
 
-    return targets
-      .filter((target) => target.root === root)
+    const items = targets
+      .filter((target) => target.root === root && "choices" in fitIn(target.section))
       .map((target) => ({
         id: target.key,
         label: target.branch
           ? t("flow.drop.inBranch", { branch: target.branch.label })
           : sectionName(root),
-        sub: target.branch ? target.branch.context : t(`flow.drop.new.${root}`),
+        sub: subOf(target),
         icon: target.branch ? "mdi-subdirectory-arrow-right" : "mdi-plus-circle-outline",
         depth: target.depth,
       }));
+    return [...notes, ...items];
+  }
+
+  /** What it becomes there; inside a branch which one it is, and what when the kind is another. */
+  function subOf({ root, section, branch }: DropTarget): string {
+    const what = t(`flow.drop.new.${section}`);
+    if (!branch) return what;
+
+    return section === root ? branch.context : `${what} · ${branch.context}`;
   }
 
   /** The second step: what it does there ("Bewegung erkannt", "Einschalten" …). */
