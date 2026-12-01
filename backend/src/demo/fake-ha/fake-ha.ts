@@ -124,16 +124,16 @@ export class FakeHa {
     }
   }
 
-  /** First event of a subscription command: the demo has no new-style triggers or conditions. */
+  /** First event of a subscription command: which kinds of triggers and conditions there are. */
   snapshot(type: string): unknown {
-    if (
-      type === HA_COMMAND.triggerPlatformsSubscribe ||
-      type === HA_COMMAND.conditionPlatformsSubscribe
-    ) {
-      return {};
+    switch (type) {
+      case HA_COMMAND.triggerPlatformsSubscribe:
+        return structuredClone(this.ha.home.triggers);
+      case HA_COMMAND.conditionPlatformsSubscribe:
+        return structuredClone(this.ha.home.conditions);
+      default:
+        throw new HaCommandError(ERROR_CODE.unknownCommand, `Unknown command ${type}`);
     }
-
-    throw new HaCommandError(ERROR_CODE.unknownCommand, `Unknown command ${type}`);
   }
 
   subscribe({ eventType, handler }: SubscribeOptions): void {

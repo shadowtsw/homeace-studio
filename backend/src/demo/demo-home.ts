@@ -1,6 +1,7 @@
 import type { HaPlatformDescription, HaServices, HaTranslations } from "../editor/catalog.mapper";
 import type { HaArea, HaConfigEntry, HaFloor, HaLabel, HaManifest } from "../ha/ha.types";
 import type { Overlay } from "../overlay/overlay.model";
+import { DEMO_CONDITIONS, DEMO_TRIGGERS, demoBlockTexts } from "./demo-blocks";
 import {
   SORTING_AREA_FLOORS,
   SORTING_AREAS,
@@ -62,6 +63,9 @@ export type DemoHome = {
   /** Integration names (`manifest/list`). */
   integrations: HaManifest[];
   services: HaServices;
+  /** The kinds of triggers and conditions HA describes, by key ("light.turned_on"). */
+  triggers: Record<string, HaPlatformDescription>;
+  conditions: Record<string, HaPlatformDescription>;
   /** Per language, per translation category ("services"), HA's flat translation keys. */
   translations: Record<string, Record<string, HaTranslations>>;
   /** Runs of automations and scripts (trace/list, trace/get). */
@@ -1167,10 +1171,12 @@ export function createDemoHome(now = Date.now()): DemoHome {
     ],
     integrations: structuredClone(SORTING_INTEGRATIONS),
     services: structuredClone(SERVICES),
+    triggers: structuredClone(DEMO_TRIGGERS),
+    conditions: structuredClone(DEMO_CONDITIONS),
     translations: Object.fromEntries(
       Object.entries(SERVICE_TEXTS).map(([language, texts]) => [
         language,
-        { services: toTranslationKeys(texts), triggers: {}, conditions: {} },
+        { services: toTranslationKeys(texts), ...demoBlockTexts(language) },
       ]),
     ),
     overlay: {
