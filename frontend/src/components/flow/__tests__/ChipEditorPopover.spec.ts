@@ -49,6 +49,12 @@ const TIMES: ValueEditor = {
   names: { "input_datetime.wecker": "Wecker" },
 };
 const EVENTS: ValueEditor = { type: "rows", input: "text", names: {} };
+const SENTENCES: ValueEditor = { ...EVENTS, isSentence: true };
+const TAGS: ValueEditor = {
+  type: "values",
+  suggestions: ["tag-1", "tag-2"],
+  names: { "tag-1": "Küchentür", "tag-2": "Schreibtisch" },
+};
 
 /** HA's words for the states of a door and of the modes of a climate device. */
 const WORDS: StateWords = {
@@ -208,6 +214,11 @@ describe("ChipEditorPopover", () => {
     ["several times", { editor: TIMES, value: ["07:00", "08:00:00"] }],
     ["a helper among the times", { editor: TIMES, value: ["07:00", "input_datetime.wecker"] }],
     ["one event", { editor: EVENTS, value: "a" }],
+    ["a sentence", { editor: SENTENCES, value: "licht an" }],
+    ["sentences in a list", { editor: SENTENCES, value: ["licht an"] }],
+    ["a sentence HA would refuse", { editor: SENTENCES, value: "licht an." }],
+    ["a tag", { editor: TAGS, value: "tag-1" }],
+    ["a tag nobody has a name for", { editor: TAGS, value: ["tag-9"] }],
     ["a delay with a fraction", { editor: FINE, value: { seconds: 1.5 } }],
     ["a delay in milliseconds", { editor: FINE, value: { milliseconds: 1400 } }],
     ["a delay as text with a fraction", { editor: FINE, value: "00:00:01.5" }],
@@ -731,6 +742,64 @@ describe("ChipEditorPopover", () => {
       await apply();
       expect(sent()).toEqual([]);
       expect(isClosed()).toBe(true);
+    });
+  });
+
+  describe("sentences", () => {
+    it("are not applied with punctuation, and say why", async () => {
+      const { setRow, apply, sent, isClosed, wrapper } = setup({
+        editor: SENTENCES,
+        value: "licht an",
+      });
+      const problem = () => wrapper.get(".rows-editor__problem").text();
+
+      expect(problem()).toBe("");
+      await setRow(0, "licht an!");
+      expect(problem()).toBe("flow.edit.noPunctuation");
+      expect(wrapper.get<HTMLButtonElement>(".btn--primary").element.disabled).toBe(true);
+      // Enter in the field is no way around it
+      await wrapper.get(".rows-editor__row input").trigger("keydown.enter");
+      expect(sent()).toEqual([]);
+      expect(isClosed()).toBe(false);
+
+      await setRow(0, "licht aus");
+      expect(problem()).toBe("");
+      await apply();
+      expect(sent()).toEqual(["licht aus"]);
+    });
+
+    it("are the only rows with that rule", async () => {
+      const { setRow, apply, sent, wrapper } = setup({ editor: EVENTS, value: "a" });
+
+      await setRow(0, "b.");
+      await apply();
+      expect(sent()).toEqual(["b."]);
+      expect(wrapper.find(".rows-editor__problem").exists()).toBe(false);
+    });
+  });
+
+  describe("values that are IDs with names", () => {
+    it("show the names, and write the IDs, picked or typed", async () => {
+      const picked = setup({ editor: TAGS, value: "tag-1" });
+
+      expect(picked.values()).toEqual(["Küchentür"]);
+      expect(picked.suggestions()).toEqual(["Küchentür", "Schreibtisch"]);
+      await picked.suggest("Schreibtisch");
+      await picked.apply();
+      expect(picked.sent()).toEqual([["tag-1", "tag-2"]]);
+
+      const typed = setup({ editor: TAGS, value: undefined });
+      await typed.typeValue("schreibtisch");
+      await typed.apply();
+      expect(typed.sent()).toEqual(["tag-2"]);
+    });
+
+    it("take an ID nobody has a name for", async () => {
+      const { typeValue, apply, sent } = setup({ editor: TAGS, value: undefined });
+
+      await typeValue("04-A2-2F");
+      await apply();
+      expect(sent()).toEqual(["04-A2-2F"]);
     });
   });
 

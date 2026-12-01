@@ -58,6 +58,8 @@ export const HA_COMMAND = {
   traceGet: "trace/get",
   deviceRegistryList: "config/device_registry/list",
   floorRegistryList: "config/floor_registry/list",
+  /** Tags (NFC, QR codes); unknown to HA without its integration "tag". */
+  tagList: "tag/list",
   /** Dashboard resources; icon packs like custom-brand-icons are among them. */
   lovelaceResources: "lovelace/resources",
   configEntriesGet: "config_entries/get",

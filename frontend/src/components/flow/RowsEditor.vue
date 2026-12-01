@@ -27,25 +27,30 @@
         </button>
       </div>
     </div>
+    <!-- Its line is always there, so the window does not move when it fills -->
+    <p v-if="isSentence" class="rows-editor__problem" role="alert">{{ problem }}</p>
     <button type="button" class="btn btn--sm rows-editor__add" @click="emit('add')">
-      <span class="mdi mdi-plus" />{{
-        input === "time" ? t("flow.edit.addTime") : t("flow.edit.addRow")
-      }}
+      <span class="mdi mdi-plus" />{{ addText }}
     </button>
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 /** One or several values, typed one below the other. */
-defineProps<{
+const { input, isSentence = false } = defineProps<{
   rows: string[];
   input: "text" | "time";
   /** Names of rows that are entities; those are shown, not typed. */
   names: Record<string, string>;
   /** Read out for every field. */
   label: string;
+  /** Sentences for Assist. */
+  isSentence?: boolean;
+  /** Why what is typed cannot be applied. */
+  problem?: string | null;
 }>();
 
 const emit = defineEmits<{
@@ -57,6 +62,12 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+
+const addText = computed(() => {
+  if (isSentence) return t("flow.edit.addSentence");
+
+  return input === "time" ? t("flow.edit.addTime") : t("flow.edit.addRow");
+});
 </script>
 
 <style scoped>
@@ -91,6 +102,14 @@ const { t } = useI18n();
   border-radius: 8px;
   background: var(--sunken);
   font-weight: 600;
+}
+
+.rows-editor__problem {
+  min-height: 2.6em;
+  margin: 0;
+  color: var(--err);
+  font-size: 12px;
+  line-height: 1.3;
 }
 
 .rows-editor__remove {

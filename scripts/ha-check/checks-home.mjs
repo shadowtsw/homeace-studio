@@ -40,6 +40,7 @@ export const HOME_CHECKS = [
   },
   { area: "Categories, labels, areas", name: "area: create, change, delete", run: checkAreas },
   { area: "Floors", name: "floors by name", run: checkFloors },
+  { area: "Tags", name: "a tag by its name, and nothing else about it", run: checkTags },
   {
     area: "Devices, config entries",
     name: "area from the device in the area view",
@@ -232,6 +233,20 @@ async function checkFloors(context) {
 
   assert(names.includes(TEST_DATA.floor), names.join(", "));
   return names.join(", ");
+}
+
+async function checkTags(context) {
+  const { id } = await context.socket.call("tag/create", {
+    tag_id: "check-tag",
+    name: "Check tag",
+  });
+  const tags = await context.app.ok("GET", "/api/tags");
+  await context.socket.call("tag/delete", { tag_id: id });
+  const tag = tags.find((item) => item.tagId === id);
+  const keys = Object.keys(tag ?? {}).join(", ");
+
+  assert(tag?.name === "Check tag" && keys === "tagId, name", JSON.stringify(tags));
+  return `${tag.name} (${keys})`;
 }
 
 async function checkDeviceArea(context) {

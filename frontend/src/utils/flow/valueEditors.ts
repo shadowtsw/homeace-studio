@@ -11,6 +11,9 @@ type Raw = Record<string, unknown>;
 export const SUN_EVENTS = ["sunrise", "sunset"];
 export const HA_EVENTS = ["start", "shutdown"];
 export const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+export const ZONE_EVENTS = ["enter", "leave"];
+export const CALENDAR_EVENTS = ["start", "end"];
+export const NOTIFICATION_UPDATES = ["added", "removed", "current", "updated"];
 
 /**
  * What HA's selector "automation_behavior" offers, by its mode: when a block with several targets
@@ -34,6 +37,9 @@ const REQUIRED_CLASSIC_FIELDS = new Set([
   "count",
   "stop",
   "set_conversation_response",
+  "tag_id",
+  "command",
+  "source",
 ]);
 
 /** Optional fields of classic blocks that can be added when missing, by section and kind. */
@@ -45,6 +51,7 @@ export const ADDABLE_CLASSIC_FIELDS: Record<"trigger" | "condition", Record<stri
     time_pattern: ["hours", "minutes", "seconds"],
     sun: ["offset"],
     template: ["for"],
+    persistent_notification: ["notification_id", "update_type"],
   },
   condition: {
     state: ["attribute", "for"],
@@ -67,7 +74,15 @@ export const DURATION_FIELDS = new Set(["for", "timeout", "delay"]);
 const FINE_DURATION_FIELDS = new Set(["timeout", "delay"]);
 const TEMPLATE_FIELDS = new Set(["value_template", "wait_template", "set_conversation_response"]);
 const BOOLEAN_FIELDS = new Set(["continue_on_timeout", "error"]);
-const TEXT_FIELDS = new Set(["hours", "minutes", "seconds", "stop", "response_variable"]);
+const TEXT_FIELDS = new Set([
+  "hours",
+  "minutes",
+  "seconds",
+  "stop",
+  "response_variable",
+  "notification_id",
+  "source",
+]);
 const STATE_FIELDS = new Set(["from", "to", "not_from", "not_to", "state"]);
 /** A limit written as text, "30" or "1.5"; looks like an entity ID otherwise. */
 const NUMBER_TEXT = /^[+-]?\d+(?:\.\d+)?$/;
@@ -278,6 +293,8 @@ export type ClassicFieldEditorOptions = {
   names?: Record<string, string>;
   /** The IDs of the automation's triggers. */
   triggerIds?: string[];
+  /** Tag ID → name. */
+  tags?: Record<string, string>;
 };
 
 /**
@@ -291,11 +308,16 @@ export function classicFieldEditor({
   raw,
   names = {},
   triggerIds = [],
+  tags = {},
 }: ClassicFieldEditorOptions): ValueEditor | null {
   const value = raw[field];
 
+  // Braces in a sentence are a list of words, no template
+  if (field === "command") return sentencesEditor(value);
   if (isTemplate(value) || TEMPLATE_FIELDS.has(field)) return { type: "template" };
-  if (OFFSET_FIELDS.has(field)) return durationEditor({ value, kind: { sign: "offset" } });
+  if (OFFSET_FIELDS.has(field)) {
+    return durationEditor({ value, kind: { sign: "offset", ...daysOf(kind) } });
+  }
   if (DURATION_FIELDS.has(field)) {
     return durationEditor({ value, kind: { hasMilliseconds: FINE_DURATION_FIELDS.has(field) } });
   }
@@ -304,10 +326,14 @@ export function classicFieldEditor({
   // One value or several
   if (STATE_FIELDS.has(field)) return statesEditor({ field, raw });
   if (field === "id") return { type: "values", suggestions: triggerIds };
+  if (field === "tag_id") return { type: "values", suggestions: Object.keys(tags), names: tags };
   if (field === "event_type") return textsEditor(value);
   if (field === "at") return timesEditor({ value, names });
-  if (field === "zone") return { type: "entity", domains: ["zone"], isMultiple: true };
+  if (field === "zone") return zoneEditor(raw);
   if (field === "weekday") return choiceEditor({ values: WEEKDAYS, isMultiple: true });
+  if (field === "update_type") {
+    return choiceEditor({ values: NOTIFICATION_UPDATES, isMultiple: true });
+  }
 
   // The others hold one
   if (Array.isArray(value)) return null;
@@ -333,8 +359,8 @@ function singleFieldEditor({
     return choiceEditor({ values: SUN_EVENTS, isMultiple: false });
   }
 
-  if (kind === "homeassistant" && field === "event")
-    return choiceEditor({ values: HA_EVENTS, isMultiple: false });
+  const events = field === "event" ? TRIGGER_EVENTS[kind] : undefined;
+  if (events) return choiceEditor({ values: events, isMultiple: false });
 
   if (field === "after" || field === "before") {
     if (isEntityId(value)) return timeSource(CONDITION_TIME_DOMAINS);
@@ -347,6 +373,34 @@ function singleFieldEditor({
   if (field === "event" || TEXT_FIELDS.has(field)) return { type: "text", isMultiline: false };
 
   return null;
+}
+
+/** The events of these triggers are fixed; everywhere else an event is a name to type. */
+const TRIGGER_EVENTS: Record<string, string[]> = {
+  homeassistant: HA_EVENTS,
+  zone: ZONE_EVENTS,
+  geo_location: ZONE_EVENTS,
+  calendar: CALENDAR_EVENTS,
+};
+
+/** Durations HA's editor has a field for days for: how far from an appointment. */
+export const daysOf = (kind: string): { hasDays?: boolean } =>
+  kind === "calendar" ? { hasDays: true } : {};
+
+/** A condition takes several zones, a trigger exactly one. */
+function zoneEditor(raw: Raw): ValueEditor {
+  const isMultiple = raw.condition !== undefined || Array.isArray(raw.zone);
+
+  return { type: "entity", domains: ["zone"], isMultiple };
+}
+
+/** One sentence for Assist or several, each in a row. */
+function sentencesEditor(value: unknown): ValueEditor | null {
+  if (asList(value).some(isListOrObject)) return null;
+
+  const editor = textsEditor(value);
+
+  return editor?.type === "rows" ? { ...editor, isSentence: true } : editor;
 }
 
 const NUMBER_SOURCE: ValueEditor = {

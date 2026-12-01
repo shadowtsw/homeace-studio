@@ -16,6 +16,12 @@ export const CLASSIC_KINDS: Record<BlockSection, string[]> = {
     "template",
     "event",
     "homeassistant",
+    "tag",
+    "conversation",
+    "persistent_notification",
+    "zone",
+    "calendar",
+    "geo_location",
   ],
   condition: [
     "state",
@@ -41,6 +47,9 @@ export const CLASSIC_KINDS: Record<BlockSection, string[]> = {
   ],
 };
 
+/** Kinds HA's own menu no longer offers once it has triggers of its own for them. */
+const SUCCESSORS: Record<string, string> = { zone: "zone.", calendar: "calendar." };
+
 /** A one-minute delay: a new "Warten" is useful right away and easy to change. */
 const DEFAULT_DELAY = { hours: 0, minutes: 1, seconds: 0 };
 const DEFAULT_REPEAT_COUNT = 2;
@@ -59,6 +68,15 @@ const CLASSIC_TEMPLATES: Record<BlockSection, Record<string, () => Raw>> = {
     template: () => ({ trigger: "template" }),
     event: () => ({ trigger: "event" }),
     homeassistant: () => ({ trigger: "homeassistant", event: "start" }),
+    tag: () => ({ trigger: "tag" }),
+    conversation: () => ({ trigger: "conversation" }),
+    persistent_notification: () => ({
+      trigger: "persistent_notification",
+      update_type: ["added", "removed"],
+    }),
+    zone: () => ({ trigger: "zone", event: "enter" }),
+    calendar: () => ({ trigger: "calendar", event: "start" }),
+    geo_location: () => ({ trigger: "geo_location", event: "enter" }),
   },
   condition: {
     state: () => ({ condition: "state" }),
@@ -126,7 +144,13 @@ export type BlockTypesOptions = {
  * describes, sorted by name.
  */
 export function blockTypes({ section, catalog, titles }: BlockTypesOptions): BlockType[] {
-  const classic = CLASSIC_KINDS[section].map((kind): BlockType => ({
+  const triggers = section === "trigger" ? Object.keys(catalog?.triggers ?? {}) : [];
+  const isReplaced = (kind: string): boolean => {
+    const prefix = SUCCESSORS[kind];
+    return prefix !== undefined && triggers.some((key) => key.startsWith(prefix));
+  };
+  const kinds = CLASSIC_KINDS[section].filter((kind) => !isReplaced(kind));
+  const classic = kinds.map((kind): BlockType => ({
     key: kind,
     label: titles[`${kind}_${section}`] ?? titles[kind] ?? kind,
     icon: CLASSIC_ICON[kind] ?? CLASSIC_ICON.group ?? iconForSection(section),

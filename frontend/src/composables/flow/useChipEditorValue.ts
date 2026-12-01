@@ -16,6 +16,7 @@ import {
   typedValue,
 } from "@/utils/flow/editValue";
 import { stateSuggestions } from "@/utils/flow/stateSuggestions";
+import { hasPunctuation } from "@/utils/flow/sentence";
 import { NO_STATES, stateOfWord } from "@/utils/flow/stateWords";
 import { toggleItem } from "@/utils/list";
 
@@ -179,7 +180,8 @@ export function useChipEditorValue({
     const current = editor.value;
     if (current.type !== "values") return { value, label: value };
 
-    const { stateOf, attributeOf } = current;
+    const { stateOf, attributeOf, names } = current;
+    if (names) return { value, label: names[value] ?? value };
     if (stateOf) return { value, label: stateText({ state: value, of: stateOf }) };
     if (attributeOf) return { value, label: attributeText({ attribute: value, of: attributeOf }) };
 
@@ -223,6 +225,17 @@ export function useChipEditorValue({
     if (current.type === "number") return current.step ?? "any";
 
     return undefined;
+  });
+
+  const rowsAtStart = [...rows.value];
+  /** Why HA would refuse what is typed; shown instead of applying it. What was there before may stay. */
+  const problem = computed((): string | null => {
+    const isSentence = editor.value.type === "rows" && editor.value.isSentence === true;
+    const typedRows = rows.value.filter((row) => !rowsAtStart.includes(row));
+
+    return isSentence && typedRows.some((row) => hasPunctuation(row.trim()))
+      ? t("flow.edit.noPunctuation")
+      : null;
   });
 
   const canRemove = computed(() => edit.value.isRemovable && edit.value.value !== undefined);
@@ -294,6 +307,7 @@ export function useChipEditorValue({
       onClose();
       return;
     }
+    if (problem.value) return;
 
     apply(value);
   }
@@ -326,6 +340,7 @@ export function useChipEditorValue({
 
   return {
     editor,
+    problem,
     variantKey,
     variants,
     isWide,

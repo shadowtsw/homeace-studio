@@ -93,6 +93,8 @@
         :input="editor.input"
         :names="editor.names"
         :label="edit.title"
+        :is-sentence="editor.isSentence"
+        :problem="problem"
         @set="(index, value) => setRow({ index, text: value })"
         @add="addRow"
         @remove="removeRow"
@@ -170,7 +172,13 @@
         >
           {{ t("flow.edit.remove") }}
         </button>
-        <button v-if="needsApply" type="button" class="btn btn--primary" @click="applyInput">
+        <button
+          v-if="needsApply"
+          type="button"
+          class="btn btn--primary"
+          :disabled="problem !== null"
+          @click="applyInput"
+        >
           {{ t("flow.edit.apply") }}
         </button>
       </div>
@@ -227,6 +235,7 @@ const isNarrow = useMediaQuery("(max-width: 560px)");
 
 const {
   editor,
+  problem,
   variantKey,
   variants,
   isWide,

@@ -31,6 +31,8 @@ export type FlowTexts = FormatTexts & {
 export type TargetNames = {
   floors: Record<string, string>;
   labels: Record<string, string>;
+  /** Tags, which a trigger names by their ID. */
+  tags?: Record<string, string>;
 };
 
 export type Raw = Record<string, unknown>;

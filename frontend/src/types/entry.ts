@@ -62,3 +62,6 @@ export type Area = { areaId: string; name: string; icon: string | null };
 export type Floor = { floorId: string; name: string; icon: string | null };
 
 export type Label = { labelId: string; name: string; icon: string | null; color: string | null };
+
+/** Something HA scans (NFC, QR code); triggers name it by its ID. */
+export type Tag = { tagId: string; name: string };

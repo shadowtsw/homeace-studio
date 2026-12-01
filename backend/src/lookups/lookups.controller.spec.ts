@@ -42,6 +42,28 @@ describe("LookupsController", () => {
     await expect(refusing.iconPackResources()).resolves.toEqual([]);
   });
 
+  it("names the tags, and has none when HA has no tags at all", async () => {
+    const tags = [
+      { id: "t2", name: "Schreibtisch", device_id: "secret", last_scanned: "2026-12-01" },
+      { id: "t1", name: "bad" },
+      { id: "t3" },
+    ];
+    const working = new LookupsController({
+      call: jest.fn(() => Promise.resolve(tags)),
+    } as unknown as HaConnectionService);
+    const refusing = new LookupsController({
+      call: jest.fn(() => Promise.reject(new Error("unknown command"))),
+    } as unknown as HaConnectionService);
+
+    // By name; nothing but ID and name leaves the backend
+    await expect(working.tags()).resolves.toEqual([
+      { tagId: "t1", name: "bad" },
+      { tagId: "t2", name: "Schreibtisch" },
+      { tagId: "t3", name: "t3" },
+    ]);
+    await expect(refusing.tags()).resolves.toEqual([]);
+  });
+
   describe("the attributes of entities", () => {
     const answer = {
       a: {

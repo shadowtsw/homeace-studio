@@ -86,6 +86,8 @@ export class FakeHa {
         return structuredClone(ha.areas);
       case HA_COMMAND.floorRegistryList:
         return structuredClone(ha.home.floors);
+      case HA_COMMAND.tagList:
+        return structuredClone(ha.home.tags);
       // A card, no icon pack: the demo runs outside HA, where packs cannot load anyway
       case HA_COMMAND.lovelaceResources:
         return [{ id: "1", type: "module", url: "/local/community/lovelace-mushroom/mushroom.js" }];

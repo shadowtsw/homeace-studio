@@ -14,6 +14,7 @@ import type {
   HaLabel,
   HaLovelaceResource,
   HaState,
+  HaTag,
 } from "../ha/ha.types";
 import { toEntityOptions, type EntityOption } from "./entity-options";
 import { iconResourceUrls } from "./icon-resources";
@@ -21,6 +22,7 @@ import { iconResourceUrls } from "./icon-resources";
 export type Area = { areaId: string; name: string; icon: string | null };
 export type Floor = { floorId: string; name: string; icon: string | null };
 export type Label = { labelId: string; name: string; icon: string | null; color: string | null };
+export type Tag = { tagId: string; name: string };
 
 /** Entities of one block are much alike, so the attributes of a few say what there is to choose. */
 const MAX_ATTRIBUTE_ENTITIES = 20;
@@ -139,5 +141,18 @@ export class LookupsController {
     }));
 
     return mapped.sort(byName);
+  }
+
+  /** HA's tags by name, for triggers that wait for one. Without its integration "tag" there are none. */
+  @Get("tags")
+  async tags(): Promise<Tag[]> {
+    try {
+      const tags = await this.ha.call<HaTag[]>({ type: HA_COMMAND.tagList });
+      const named = tags.map(({ id, name }) => ({ tagId: id, name: name ?? id }));
+
+      return named.sort(byName);
+    } catch {
+      return [];
+    }
   }
 }

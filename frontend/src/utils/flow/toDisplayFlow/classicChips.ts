@@ -3,11 +3,13 @@ import { asList } from "@/utils/list";
 import { asRecord, isRecord } from "@/utils/record";
 
 import { parsePath } from "../configPath";
+import { isSameDuration } from "../duration";
 import { formatDuration, formatEntities, formatOffset, formatValue } from "../formatValue";
 import {
   classicFieldEditor,
   classicSourceEditor,
   classicVariantOf,
+  daysOf,
   DURATION_FIELDS,
   isEntityId,
   isRequiredClassicField,
@@ -26,6 +28,14 @@ import { attributeNameText, statesText } from "./stateTexts";
 const CLASSIC_DEFAULTS: Record<string, Record<string, unknown>> = {
   wait: { continue_on_timeout: true },
   stop: { error: false },
+  calendar: { offset: 0 },
+};
+
+/** HA takes these, too, but they are half of what the block says, so they are always in the sentence. */
+const ASSUMED: Record<string, Record<string, unknown>> = {
+  zone: { event: "enter" },
+  geo_location: { event: "enter" },
+  calendar: { event: "start" },
 };
 
 /** Fields HA takes only one of: what a state is, and what it is not. */
@@ -60,17 +70,36 @@ function isEmpty({ raw, field }: { raw: Raw; field: string }): boolean {
 
 /** The set fields; those at HA's default stand apart (`classicDefaults`). */
 export function valueChips({ raw, fields, kind, id, context }: ClassicFields): BlockChip[] {
-  return fields
-    .filter((field) => !isEmpty({ raw, field }) && !isAtDefault({ raw, field, kind }))
-    .flatMap((field): BlockChip[] => {
-      const isHelperWithOffset = field === "at" && isRecord(raw.at) && isEntityId(raw.at.entity_id);
-      if (isHelperWithOffset) return helperTimeChips({ raw, kind, id, context });
+  const isShown = (field: string): boolean => {
+    const isSet = !isEmpty({ raw, field }) && !isAtDefault({ raw, field, kind });
 
-      const edit = classicEdit({ raw, field, kind, id, context });
-      const text = chipText({ field, value: raw[field], editor: edit?.editor ?? null, context });
+    return isSet || assumedOf({ raw, field, kind }) !== undefined;
+  };
 
-      return [{ kind: "value", label: labelOf({ field, context }), text, edit: edit ?? undefined }];
-    });
+  return fields.filter(isShown).flatMap((field): BlockChip[] => {
+    const isHelperWithOffset = field === "at" && isRecord(raw.at) && isEntityId(raw.at.entity_id);
+    if (isHelperWithOffset) return helperTimeChips({ raw, kind, id, context });
+
+    const edit = classicEdit({ raw, field, kind, id, context });
+    const fallback = assumedOf({ raw, field, kind });
+    const value = fallback ?? raw[field];
+    const text = chipText({ field, kind, value, editor: edit?.editor ?? null, context });
+    const own = fallback === undefined ? {} : { fallback, isRemovable: false };
+
+    return [
+      {
+        kind: "value",
+        label: labelOf({ field, kind, context }),
+        text,
+        edit: edit ? { ...edit, ...own } : undefined,
+      },
+    ];
+  });
+}
+
+/** What HA takes for a field that is not set, where the sentence says so. */
+function assumedOf({ raw, field, kind }: { raw: Raw; field: string; kind: string }): unknown {
+  return raw[field] === undefined ? ASSUMED[kind]?.[field] : undefined;
 }
 
 /** Required fields that are still empty, as chips that ask for them (e.g. in a new block). */
@@ -79,7 +108,7 @@ export function missingChips({ raw, fields, kind, id, context }: ClassicFields):
     .filter((field) => isEmpty({ raw, field }))
     .flatMap((field): BlockChip[] => {
       const edit = classicEdit({ raw, field, kind, id, context });
-      const text = labelOf({ field, context });
+      const text = labelOf({ field, kind, context });
 
       if (!edit) return [];
 
@@ -97,13 +126,17 @@ export function missingChips({ raw, fields, kind, id, context }: ClassicFields):
 /** Optional fields that are not set, and can be in this block as it is. */
 export function addableClassic({ raw, fields, kind, id, context }: ClassicFields): ChipEdit[] {
   const edits = fields
-    .filter((field) => raw[field] === undefined && canAdd({ raw, field, kind }))
+    .filter((field) => isUnset({ raw, field }) && canAdd({ raw, field, kind }))
     .map((field) => classicEdit({ raw, field, kind, id, context }))
     .filter((edit) => edit !== null)
     .map((edit): ChipEdit => ({ ...edit, isRemovable: true }));
 
   return kind === "time" ? [...edits, ...addableOffset({ raw, id, context })] : edits;
 }
+
+/** Not set; HA's editor leaves an empty ID of a notification, which says nothing either. */
+const isUnset = ({ raw, field }: { raw: Raw; field: string }): boolean =>
+  raw[field] === undefined || (field === "notification_id" && raw[field] === "");
 
 /** Fields at HA's default, each editable in place (`DisplayBlock.defaults`). */
 export function classicDefaults({ raw, fields, kind, id, context }: ClassicFields): BlockChip[] {
@@ -115,7 +148,7 @@ export function classicDefaults({ raw, fields, kind, id, context }: ClassicField
 
       if (!edit) return [];
 
-      const text = chipText({ field, value: fallback, editor: edit.editor, context });
+      const text = chipText({ field, kind, value: fallback, editor: edit.editor, context });
 
       return [
         {
@@ -133,7 +166,9 @@ function isAtDefault({ raw, field, kind }: { raw: Raw; field: string; kind: stri
   const fallback = CLASSIC_DEFAULTS[kind]?.[field];
   const value = raw[field] === undefined ? fallback : raw[field];
 
-  return fallback !== undefined && value === fallback;
+  if (fallback === undefined) return false;
+
+  return OFFSET_FIELDS.has(field) ? isSameDuration(value, fallback) : value === fallback;
 }
 
 /**
@@ -162,13 +197,36 @@ function canAdd({ raw, field, kind }: { raw: Raw; field: string; kind: string })
 
 // ---- one field ---------------------------------------------------------------------------
 
-const labelOf = ({ field, context }: { field: string; context: Context }): string =>
-  context.texts.labels[field] ?? field;
+type LabelOptions = { field: string; kind: string; context: Context };
+
+/** Some fields are called differently in one kind of block (an appointment is no event). */
+function labelOf({ field, kind, context }: LabelOptions): string {
+  const { labels } = context.texts;
+  if (field === "device_id") return labels.device ?? field;
+
+  return labels[`${kind}_${field}`] ?? labels[field] ?? field;
+}
+
+/** Some choices, too: the start of an appointment is not the start of Home Assistant. */
+function choiceOf({
+  value,
+  kind,
+  context,
+}: {
+  value: string;
+  kind: string;
+  context: Context;
+}): string | undefined {
+  const { choices } = context.texts;
+
+  return choices[`${kind}_${value}`] ?? choices[value];
+}
 
 /** What clicking a classic field edits; null when a chip cannot edit it. */
 function classicEdit({ raw, field, kind, id, context }: ClassicField): ChipEdit | null {
-  const { names, triggerIds } = context;
-  const editor = classicFieldEditor({ field, kind, raw, names, triggerIds });
+  const { names, triggerIds, targetNames } = context;
+  const { tags } = targetNames;
+  const editor = classicFieldEditor({ field, kind, raw, names, triggerIds, tags });
 
   if (!editor) return null;
 
@@ -176,8 +234,8 @@ function classicEdit({ raw, field, kind, id, context }: ClassicField): ChipEdit 
 
   return {
     path,
-    title: labelOf({ field, context }),
-    editor: withChoiceLabels({ editor, context }),
+    title: labelOf({ field, kind, context }),
+    editor: withChoiceLabels({ editor, kind, context }),
     value: raw[field],
     isRemovable: !isRequiredClassicField({ field, kind }),
     ...variantsOf({ raw, field, kind, path, editor, context }),
@@ -250,13 +308,14 @@ function stateVariants({
 
 type ChipTextOptions = {
   field: string;
+  kind: string;
   value: unknown;
   editor: ValueEditor | null;
   context: Context;
 };
 
 /** States and attributes show in HA's words, choices by label, entities by name, the rest as it is. */
-function chipText({ field, value, editor, context }: ChipTextOptions): string {
+function chipText({ field, kind, value, editor, context }: ChipTextOptions): string {
   const { texts, names } = context;
 
   if (value === null && field === "set_conversation_response") {
@@ -270,14 +329,23 @@ function chipText({ field, value, editor, context }: ChipTextOptions): string {
 
   if (editor?.type === "choice") {
     return asList(value)
-      .map((item) => texts.choices[String(item)] ?? String(item))
+      .map((item) => choiceOf({ value: String(item), kind, context }) ?? String(item))
+      .join(", ");
+  }
+
+  // IDs with names, e.g. tags
+  if (editor?.type === "values" && editor.names) {
+    const { names: known } = editor;
+
+    return asList(value)
+      .map((item) => known[String(item)] ?? String(item))
       .join(", ");
   }
 
   const isEntity = editor?.type === "entity";
   const isTimes = editor?.type === "rows" && editor.input === "time";
   if (isEntity || isTimes) return formatEntities({ value, entityNames: names });
-  if (OFFSET_FIELDS.has(field)) return formatOffset({ value, texts });
+  if (OFFSET_FIELDS.has(field)) return formatOffset({ value, ...daysOf(kind), texts });
   if (DURATION_FIELDS.has(field)) return formatDuration({ value, texts });
 
   return formatValue({ value, selector: null, entityNames: names, texts });
@@ -285,9 +353,11 @@ function chipText({ field, value, editor, context }: ChipTextOptions): string {
 
 function withChoiceLabels({
   editor,
+  kind,
   context,
 }: {
   editor: ValueEditor;
+  kind: string;
   context: Context;
 }): ValueEditor {
   if (editor.type !== "choice") return editor;
@@ -296,7 +366,7 @@ function withChoiceLabels({
     ...editor,
     options: editor.options.map((option) => ({
       ...option,
-      label: context.texts.choices[option.value] ?? option.label,
+      label: choiceOf({ value: option.value, kind, context }) ?? option.label,
     })),
   };
 }
@@ -307,7 +377,7 @@ function withChoiceLabels({
 function helperTimeChips({ raw, kind, id, context }: Omit<ClassicField, "field">): BlockChip[] {
   const at = asRecord(raw.at);
   const atPath = [...parsePath(id), "at"];
-  const title = labelOf({ field: "at", context });
+  const title = labelOf({ field: "at", kind, context });
   // The same as for a helper without an offset; a fixed time replaces the whole object
   const helper = classicEdit({ raw: { ...raw, at: at.entity_id }, field: "at", kind, id, context });
   const entityPath = [...atPath, "entity_id"];
@@ -329,7 +399,7 @@ function helperTimeChips({ raw, kind, id, context }: Omit<ClassicField, "field">
   const offset = offsetEdit({ value: at.offset, context });
   const offsetChip: BlockChip = {
     kind: "value",
-    label: labelOf({ field: "offset", context }),
+    label: labelOf({ field: "offset", kind, context }),
     text: formatOffset({ value: at.offset, texts: context.texts }),
     edit: offset
       ? { ...offset, path: atPath, wrap: (value) => withOffset({ at, value }) }
@@ -385,5 +455,7 @@ function offsetEdit({
 
   if (!editor) return null;
 
-  return { title: labelOf({ field: "offset", context }), editor, value, isRemovable: true };
+  const title = labelOf({ field: "offset", kind: "time", context });
+
+  return { title, editor, value, isRemovable: true };
 }

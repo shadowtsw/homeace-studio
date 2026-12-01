@@ -1,4 +1,4 @@
-import type { Area, Floor, Label } from "@/types/entry";
+import type { Area, Floor, Label, Tag } from "@/types/entry";
 
 import { apiFetch } from "./api";
 
@@ -13,4 +13,9 @@ export function fetchFloors(): Promise<Floor[]> {
 
 export function fetchLabels(): Promise<Label[]> {
   return apiFetch<Label[]>({ path: "/labels" });
+}
+
+/** The tags HA knows (NFC, QR codes), by name. */
+export function fetchTags(): Promise<Tag[]> {
+  return apiFetch<Tag[]>({ path: "/tags" });
 }

@@ -11,7 +11,7 @@ import { asRecord } from "@/utils/record";
 import { CLASSIC_ICON, iconForKey, iconForSection } from "../blockIcons";
 import { parsePath } from "../configPath";
 import { ADDABLE_CLASSIC_FIELDS, type BlockStates } from "../valueEditors";
-import { addableClassic, missingChips, valueChips } from "./classicChips";
+import { addableClassic, classicDefaults, missingChips, valueChips } from "./classicChips";
 import { baseBlock, KEY_SEPARATOR, type Context, type Raw } from "./context";
 import { addableFields, defaultChips, fieldChips, missingFields } from "./fieldChips";
 import { stateSourceOf } from "./stateTexts";
@@ -19,7 +19,7 @@ import { canHaveSeveralTargets, entityChip, missingTarget, targetChips } from ".
 
 /** Classic kinds that cannot do without an entity; a missing one shows as a chip asking for it. */
 const ENTITY_KINDS: Record<BlockSection, Set<string>> = {
-  trigger: new Set(["state", "numeric_state"]),
+  trigger: new Set(["state", "numeric_state", "zone", "calendar"]),
   condition: new Set(["state", "numeric_state", "zone"]),
   action: new Set(),
 };
@@ -32,6 +32,10 @@ const REQUIRED_FIELDS: Record<BlockSection, Record<string, string[]>> = {
     template: ["value_template"],
     event: ["event_type"],
     homeassistant: ["event"],
+    tag: ["tag_id"],
+    conversation: ["command"],
+    zone: ["zone"],
+    geo_location: ["source", "zone"],
   },
   condition: {
     state: ["state"],
@@ -58,7 +62,17 @@ const COMMON_KEYS = new Set([
 ]);
 
 /** Classic kinds whose `entity_id` may list several entities. */
-const MULTI_ENTITY_KINDS = new Set(["state", "numeric_state"]);
+const MULTI_ENTITY_KINDS: Record<BlockSection, Set<string>> = {
+  trigger: new Set(["state", "numeric_state", "zone"]),
+  condition: new Set(["state", "numeric_state"]),
+  action: new Set(),
+};
+
+/** The kinds of entities a classic trigger is about; the others take any. */
+const TRIGGER_DOMAINS: Record<string, string[]> = {
+  zone: ["person", "device_tracker"],
+  calendar: ["calendar"],
+};
 
 function catalogFor({
   section,
@@ -164,6 +178,8 @@ export type ClassicBlockOptions = {
   fields: string[];
   id: string;
   context: Context;
+  /** Where the fields are when they do not stand beside the kind. */
+  place?: { values: Raw; id: string };
 };
 
 /** Hand-made block: the kind's title, the entities of `entity_id`, then the listed fields. */
@@ -174,6 +190,7 @@ export function classicBlock({
   fields,
   id,
   context,
+  place = { values: raw, id },
 }: ClassicBlockOptions): DisplayBlock {
   // Title: some kinds read differently as a condition ("Zustand ist", not "Zustand ändert sich")
   const { titles } = context.texts;
@@ -186,18 +203,19 @@ export function classicBlock({
     raw,
   });
   // The entity chip, or one asking for it when the kind cannot do without
-  const entityIdPath = [...parsePath(id), "entity_id"];
+  const { values } = place;
+  const entityIdPath = [...parsePath(place.id), "entity_id"];
   const entity = entityChip({
-    value: raw.entity_id,
+    value: values.entity_id,
     path: entityIdPath,
-    domains: [],
-    isMultiple: MULTI_ENTITY_KINDS.has(kind),
+    domains: section === "trigger" ? (TRIGGER_DOMAINS[kind] ?? []) : [],
+    isMultiple: MULTI_ENTITY_KINDS[section].has(kind),
     isRemovable: false,
     context,
   });
   const entityChips = entityChipsOf({
     entity,
-    hasEntity: Boolean(raw.entity_id),
+    hasEntity: Boolean(values.entity_id),
     needsEntity: ENTITY_KINDS[section].has(kind),
     context,
   });
@@ -206,12 +224,15 @@ export function classicBlock({
   const addable = section === "action" ? [] : (ADDABLE_CLASSIC_FIELDS[section][kind] ?? []);
   const required = REQUIRED_FIELDS[section][kind] ?? [];
 
+  const classic = { raw: values, kind, id: place.id, context };
+
   block.chips = [
     ...entityChips,
-    ...valueChips({ raw, fields, kind, id, context }),
-    ...missingChips({ raw, fields: required, kind, id, context }),
+    ...valueChips({ ...classic, fields }),
+    ...missingChips({ ...classic, fields: required }),
   ];
-  block.addable = addableClassic({ raw, fields: addable, kind, id, context });
+  block.defaults = section === "trigger" ? classicDefaults({ ...classic, fields }) : [];
+  block.addable = addableClassic({ ...classic, fields: addable });
 
   return block;
 }

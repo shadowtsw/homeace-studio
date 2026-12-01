@@ -4,6 +4,7 @@ import type {
   HaConfigEntry,
   HaFloor,
   HaLabel,
+  HaTag,
   HaManifest,
   HaTranslations,
 } from "../ha/ha.types";
@@ -66,6 +67,7 @@ export type DemoHome = {
   areas: HaArea[];
   floors: HaFloor[];
   labels: HaLabel[];
+  tags: HaTag[];
   entities: DemoEntity[];
   helperConfigEntries: HaConfigEntry[];
   /** Integration names (`manifest/list`). */
@@ -1168,6 +1170,10 @@ export function createDemoHome(now = Date.now()): DemoHome {
       { floor_id: "upstairs", name: "Upstairs", icon: null, level: 1 },
       { floor_id: "ground_floor", name: "Ground floor", icon: null, level: 0 },
       ...SORTING_FLOORS,
+    ],
+    tags: [
+      { id: "demo-tag-door", name: "Front door" },
+      { id: "demo-tag-desk", name: "Desk" },
     ],
     labels: [
       { label_id: "lights", name: "Lights", icon: null, color: "amber" },

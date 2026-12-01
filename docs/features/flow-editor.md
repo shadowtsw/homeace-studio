@@ -121,6 +121,17 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   them `conditions` (`tracePathOf`). Checked with 2025.8.0, 2026.11.3 and 2026.12.0b3.
 - **Conversation response:** a template, or `null`, which clears the response. `null` is a value there, not a
   missing one (`NULL_FIELDS` in `classicChips.ts`), and reads "leer". A new one starts empty, as in HA's editor.
+- **Tag, sentence, notification, zone, calendar, geolocation** are hand-made triggers in HA's own words (read
+  from its frontend, not from the WebSocket, so they are in our locales). Some fields and choices are called
+  differently in one kind of block: `labels.calendar_event`, `choices.calendar_start` stand before `labels.event`,
+  `choices.start`. What happens (enter, leave, start, end) is always in the sentence, also while HA takes its
+  default (`ASSUMED`). An offset of zero stays in the quiet line. Zone and calendar keep their fields where they
+  are: beside `trigger`, or under `options` (newer HA); mixed HA refuses them, they stay unknown. Like HA's own
+  menu, "+ Auslöser" leaves those two out where HA has its newer triggers (`SUCCESSORS`).
+- **Tags** show by name (`GET /api/tags`) and are picked from those there are; an ID can be typed. The devices of a
+  tag trigger are only shown. **Sentences** are typed one below the other, and not applied with punctuation
+  (`sentence.ts`, HA's rules): only what every supported HA refuses counts, the rest HA says on saving. Braces in a
+  sentence are a list of words, no template.
 - **Single item vs. list:** HA allows `triggers: {…}` instead of a list. Index 0 then means the item
   itself, and the item becomes a real list once its length changes.
 - **Disabling** sets `enabled: false` and enabling removes the key. A string condition (template

@@ -2,19 +2,20 @@ import { defineStore } from "pinia";
 import { computed, ref, watch } from "vue";
 
 import { fetchEntities } from "@/services/editorService";
-import { fetchAreas, fetchFloors, fetchLabels } from "@/services/lookupsService";
+import { fetchAreas, fetchFloors, fetchLabels, fetchTags } from "@/services/lookupsService";
 import type { EntityOption } from "@/types/editor";
-import type { Area, Floor, Label } from "@/types/entry";
+import type { Area, Floor, Label, Tag } from "@/types/entry";
 import { hasUnknownEntry } from "@/utils/entries/unknownEntries";
 
 import { useEntriesStore } from "./entriesStore";
 
-/** Areas, floors, labels and all entities from HA, for the pickers in the detail view and the editor. */
+/** Areas, floors, labels, tags and all entities from HA, for the pickers in the detail view and the editor. */
 export const useLookupsStore = defineStore("lookups", () => {
   const entriesStore = useEntriesStore();
   const areas = ref<Area[]>([]);
   const floors = ref<Floor[]>([]);
   const labels = ref<Label[]>([]);
+  const tags = ref<Tag[]>([]);
   const entities = ref<EntityOption[]>([]);
 
   /** Entity ID → friendly name, so newly picked entities show their name right away. */
@@ -34,14 +35,15 @@ export const useLookupsStore = defineStore("lookups", () => {
 
   async function load(): Promise<void> {
     try {
-      [areas.value, floors.value, labels.value] = await Promise.all([
+      [areas.value, floors.value, labels.value, tags.value] = await Promise.all([
         fetchAreas(),
         fetchFloors(),
         fetchLabels(),
+        fetchTags(),
       ]);
     } catch (error) {
       // The detail still shows the names that come with each entry.
-      console.error("Loading areas, floors and labels failed", error);
+      console.error("Loading areas, floors, labels and tags failed", error);
     }
   }
 
@@ -90,5 +92,5 @@ export const useLookupsStore = defineStore("lookups", () => {
     },
   );
 
-  return { areas, floors, labels, entities, entityNames, statePlaces, load, loadEntities };
+  return { areas, floors, labels, tags, entities, entityNames, statePlaces, load, loadEntities };
 });

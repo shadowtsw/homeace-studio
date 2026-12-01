@@ -15,6 +15,12 @@ const TITLE_KEYS = [
   "template",
   "event",
   "homeassistant",
+  "tag",
+  "conversation",
+  "persistent_notification",
+  "zone_trigger",
+  "calendar",
+  "geo_location",
   "mqtt",
   "delay",
   "if",
@@ -93,6 +99,12 @@ const LABEL_KEYS = [
   "response_variable",
   "set_conversation_response",
   "no_response",
+  "tag_id",
+  "command",
+  "notification_id",
+  "update_type",
+  "source",
+  "calendar_event",
 ];
 
 /** The ways to give a value with a name in `flow.variants`. */
@@ -113,6 +125,16 @@ const CHOICE_KEYS = [
   "sun",
   "on",
   "off",
+  "zone_enter",
+  "zone_leave",
+  "geo_location_enter",
+  "geo_location_leave",
+  "calendar_start",
+  "calendar_end",
+  "persistent_notification_added",
+  "persistent_notification_removed",
+  "persistent_notification_current",
+  "persistent_notification_updated",
 ];
 
 /** The texts `toDisplayFlow` needs, in the current UI language. */

@@ -128,6 +128,9 @@ export type HaFloor = {
   level: number | null;
 };
 
+/** A tag (`tag/list`); HA sends more, which is nobody's business here. */
+export type HaTag = { id: string; name?: string | null };
+
 /** A dashboard resource (`lovelace/resources`): a card, a theme helper or an icon pack. */
 export type HaLovelaceResource = {
   id: string;

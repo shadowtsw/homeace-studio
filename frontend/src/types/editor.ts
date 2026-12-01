@@ -162,6 +162,8 @@ export type ValueEditor =
       attributeOf?: AttributeSource;
       /** Suggests these. */
       suggestions?: string[];
+      /** Names of values that are IDs (tags); shown instead of them, and typing one is enough. */
+      names?: Record<string, string>;
       /** Also offers HA's "any state": `null` in the config, and never together with others. */
       hasAny?: boolean;
       /** Exactly one value; another one takes its place. */
@@ -173,6 +175,8 @@ export type ValueEditor =
       input: "text" | "time";
       /** Names of the values that are entities (a helper among the times); those are not typed. */
       names: Record<string, string>;
+      /** Sentences for Assist: without punctuation, HA refuses it. */
+      isSentence?: boolean;
     };
 
 /**

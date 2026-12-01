@@ -28,7 +28,16 @@ const CLASSIC_TRIGGER_FIELDS: Record<string, string[]> = {
   template: ["value_template", "for"],
   event: ["event_type"],
   homeassistant: ["event"],
+  tag: ["tag_id", "device_id"],
+  conversation: ["command"],
+  persistent_notification: ["notification_id", "update_type"],
+  zone: ["zone", "event"],
+  calendar: ["event", "offset"],
+  geo_location: ["source", "zone", "event"],
 };
+
+/** Newer versions of HA take the fields of these under `options` as well, but not mixed. */
+const OPTIONS_KINDS = new Set(["zone", "calendar"]);
 
 const CLASSIC_CONDITION_FIELDS: Record<string, string[]> = {
   state: ["attribute", "state", "for"],
@@ -60,7 +69,22 @@ function triggerBlock({ raw, id, context }: BlockOptions): DisplayBlock {
   const classicFields = CLASSIC_TRIGGER_FIELDS[key];
 
   if (classicFields) {
-    return classicBlock({ section: "trigger", kind: key, raw, fields: classicFields, id, context });
+    const block = {
+      section: "trigger" as const,
+      kind: key,
+      raw,
+      fields: classicFields,
+      id,
+      context,
+    };
+    const isInOptions = OPTIONS_KINDS.has(key) && "options" in raw;
+    const isMixed = isInOptions && ["entity_id", ...classicFields].some((field) => field in raw);
+
+    if (isMixed) return unknownBlock({ section: "trigger", raw, id, context });
+    if (!isInOptions) return classicBlock(block);
+
+    const place = { values: asRecord(raw.options), id: join(id, "options") };
+    return classicBlock({ ...block, place });
   }
 
   const description = key === MQTT_KEY ? mqttEntry(context) : undefined;

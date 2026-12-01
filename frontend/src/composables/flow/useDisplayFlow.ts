@@ -65,6 +65,7 @@ export function useDisplayFlow({ entry }: { entry: ComputedRef<Entry | null> }) 
     const targetNames = {
       floors: Object.fromEntries(lookups.floors.map((floor) => [floor.floorId, floor.name])),
       labels: Object.fromEntries(lookups.labels.map((label) => [label.labelId, label.name])),
+      tags: Object.fromEntries(lookups.tags.map((tag) => [tag.tagId, tag.name])),
     };
 
     const display = toDisplayFlow({

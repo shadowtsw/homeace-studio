@@ -120,11 +120,13 @@ Calls the matching HA service: run = `automation.trigger` (ignores conditions), 
 stops a running `script`. Returns `null` with `ENTRY_ACTION_DONE`;
 `400 ENTRY_ACTION_UNSUPPORTED` (`params.entityId`, `params.action`) for other domains.
 
-## GET /api/areas · GET /api/floors · GET /api/labels
+## GET /api/areas · GET /api/floors · GET /api/labels · GET /api/tags
 
 HA's areas `[{ areaId, name, icon }]` and labels `[{ labelId, name, icon, color }]`, sorted by name.
 Floors `[{ floorId, name, icon }]` come in HA's order: by `level`, floors without a level last, then by
 name. The flow editor uses floor and label names for targets (`target.floor_id`, `target.label_id`).
+Tags `[{ tagId, name }]` (NFC, QR codes) are for triggers that wait for one; nothing else HA knows about a
+tag (when and where it was scanned) leaves the backend. Without HA's integration "tag" the list is empty.
 
 `GET /api/entities` lists every entity HA has, for the entity picker of the flow editor and the entities
 in the list, sorted by name:
