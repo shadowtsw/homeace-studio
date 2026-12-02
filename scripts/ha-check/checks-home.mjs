@@ -41,6 +41,7 @@ export const HOME_CHECKS = [
   { area: "Categories, labels, areas", name: "area: create, change, delete", run: checkAreas },
   { area: "Floors", name: "floors by name", run: checkFloors },
   { area: "Tags", name: "a tag by its name, and nothing else about it", run: checkTags },
+  { area: "Device blocks", name: "devices by name, HA's words for them", run: checkDeviceBlocks },
   {
     area: "Devices, config entries",
     name: "area from the device in the area view",
@@ -247,6 +248,27 @@ async function checkTags(context) {
 
   assert(tag?.name === "Check tag" && keys === "tagId, name", JSON.stringify(tags));
   return `${tag.name} (${keys})`;
+}
+
+async function checkDeviceBlocks(context) {
+  const entityId = await context.entityIdOf(TEST_DATA.automations.moreBlocks.name);
+  const flow = await context.app.ok("GET", `/api/editor/flows/${entityId}`);
+  const devices = Object.values(flow.deviceNames ?? {});
+  const entities = Object.entries(flow.deviceEntities ?? {});
+  const words = await context.app.ok(
+    "GET",
+    "/api/editor/device-words?lang=de&domains=light,mobile_app",
+  );
+  const turnOn = words.light?.["action_type.turn_on"] ?? "";
+  const ways = entities.map(([ref, id]) => `${ref.includes(".") ? "entity ID" : "registry ID"} → ${id}`);
+
+  assert(devices.length === 1 && devices[0], `devices: ${JSON.stringify(flow.deviceNames)}`);
+  assert(
+    entities.length === 2 && entities.every(([, id]) => id?.startsWith("light.")),
+    `entities: ${JSON.stringify(flow.deviceEntities)}`,
+  );
+  assert(turnOn.includes("{entity_name}") && "mobile_app" in words, JSON.stringify(words));
+  return `${devices[0]}; ${ways.join(", ")}; "${turnOn}"`;
 }
 
 async function checkDeviceArea(context) {

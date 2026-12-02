@@ -1,8 +1,8 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
-import { fetchCatalog, fetchFlow, saveFlow } from "@/services/editorService";
-import type { EditorCatalog, Flow, FlowChange } from "@/types/editor";
+import { fetchCatalog, fetchDeviceWords, fetchFlow, saveFlow } from "@/services/editorService";
+import type { DeviceWords, EditorCatalog, Flow, FlowChange } from "@/types/editor";
 import { applyFlowChange } from "@/utils/flow/flowChanges";
 
 import { useVersionsStore } from "./versionsStore";
@@ -24,6 +24,10 @@ const sameConfig = (first: Config, second: Config): boolean =>
  */
 export const useEditorStore = defineStore("editor", () => {
   const catalogs = ref<Record<string, EditorCatalog>>({});
+  /** HA's words of device blocks per language and integration. */
+  const deviceWords = ref<Record<string, DeviceWords>>({});
+  /** Integrations per language whose words are loaded or on their way. */
+  const deviceWordsAsked = new Map<string, Set<string>>();
   const flow = ref<Flow | null>(null);
   const isFlowLoading = ref(false);
   const hasFlowError = ref(false);
@@ -151,8 +155,42 @@ export const useEditorStore = defineStore("editor", () => {
     }
   }
 
+  /**
+   * Loads HA's words of device blocks for these integrations, each once per language (also while a
+   * load is on its way). Without them device blocks read "Gerät" and their kind.
+   */
+  async function loadDeviceWords({
+    language,
+    domains,
+  }: {
+    language: string;
+    domains: string[];
+  }): Promise<void> {
+    const asked = deviceWordsAsked.get(language) ?? new Set<string>();
+    const missing = domains.filter((domain) => !asked.has(domain));
+
+    if (missing.length === 0) return;
+
+    missing.forEach((domain) => asked.add(domain));
+    deviceWordsAsked.set(language, asked);
+
+    try {
+      const words = await fetchDeviceWords({ language, domains: missing });
+      deviceWords.value = {
+        ...deviceWords.value,
+        [language]: { ...deviceWords.value[language], ...words },
+      };
+    } catch (error) {
+      // Asked again with the next flow that needs them
+      missing.forEach((domain) => asked.delete(domain));
+      console.error("Loading the words of device blocks failed", error);
+    }
+  }
+
   return {
     catalogs,
+    deviceWords,
+    loadDeviceWords,
     flow,
     editedFlow,
     isFlowLoading,

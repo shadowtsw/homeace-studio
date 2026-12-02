@@ -1,6 +1,7 @@
 import { HaCommandError } from "../../ha/ha-command.error";
 import { HA_COMMAND, HA_REST_PATH } from "../../ha/ha.constants";
-import type { HaCategory, HaEntityRegistryEntry, HaState } from "../../ha/ha.types";
+import type { HaCategory, HaDevice, HaEntityRegistryEntry, HaState } from "../../ha/ha.types";
+import { collectDeviceRefs } from "../../editor/device-blocks";
 import { createDemoHome } from "../demo-home";
 import { FakeHa } from "./fake-ha";
 
@@ -13,6 +14,31 @@ function categories(fake: FakeHa, scope: string): HaCategory[] {
 }
 
 describe("FakeHa (demo mode)", () => {
+  it("has every device and entity the device blocks of the demo flows name", () => {
+    const fake = new FakeHa(createDemoHome());
+    const devices = fake.call({ type: HA_COMMAND.deviceRegistryList }) as HaDevice[];
+    const entries = registry(fake);
+    const known = new Set([
+      ...entries.map((entry) => entry.entity_id),
+      ...entries.map((entry) => entry.id),
+    ]);
+    const flows = [
+      "automation.floor_lamp_follows_the_ceiling_light",
+      "script.confirmable_notification",
+    ];
+    const configs = flows.map((entityId) => {
+      const type = entityId.startsWith("script")
+        ? HA_COMMAND.scriptConfig
+        : HA_COMMAND.automationConfig;
+      return (fake.call({ type, payload: { entity_id: entityId } }) as { config: unknown }).config;
+    });
+    const refs = collectDeviceRefs(configs);
+
+    expect(refs.deviceIds).toHaveLength(3);
+    expect(refs.deviceIds.filter((id) => !devices.some((device) => device.id === id))).toEqual([]);
+    expect(refs.entityRefs.filter((ref) => !known.has(ref))).toEqual([]);
+  });
+
   it("keeps one category list per scope with nested names", () => {
     const fake = new FakeHa(createDemoHome());
     const automationNames = categories(fake, "automation").map((category) => category.name);

@@ -541,6 +541,9 @@ const ru: MessageSchema = {
     failed: "Не удалось загрузить логику.",
     disabled: "отключено",
     unknownHint: "HomeAce Studio пока не знает этот блок. При сохранении он останется как есть.",
+    deviceHint: "Только чтение: блоки устройств меняются в Home Assistant.",
+    /** HA's own words (frontend: ui.panel.config.automation.editor.unknown_entity) */
+    unknownEntity: "неизвестный объект",
     editHint:
       "Нажмите на значение, чтобы его изменить. Ничего не сохранится, пока вы не нажмёте «Сохранить в HA».",
     notEditable:

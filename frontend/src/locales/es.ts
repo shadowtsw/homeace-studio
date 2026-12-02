@@ -544,6 +544,9 @@ const es: MessageSchema = {
     failed: "No se pudo cargar el flujo.",
     disabled: "desactivado",
     unknownHint: "HomeAce Studio aún no conoce este bloque. Se mantiene sin cambios al guardar.",
+    deviceHint: "Solo lectura: los bloques de dispositivo se cambian en Home Assistant.",
+    /** HA's own words (frontend: ui.panel.config.automation.editor.unknown_entity) */
+    unknownEntity: "Entidad desconocida",
     editHint: "Toca un valor para cambiarlo. No se guarda nada hasta que eliges “Guardar en HA”.",
     notEditable:
       "Solo lectura: este flujo no está guardado en automations.yaml ni en scripts.yaml (p. ej. viene de un paquete o de un blueprint).",

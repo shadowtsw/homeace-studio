@@ -543,6 +543,9 @@ export default {
     disabled: "deaktiviert",
     unknownHint:
       "Diesen Baustein kennt HomeAce Studio noch nicht. Er bleibt beim Speichern unverändert.",
+    deviceHint: "Nur lesen: Geräte-Bausteine änderst du in Home Assistant.",
+    /** HA's own words (frontend: ui.panel.config.automation.editor.unknown_entity) */
+    unknownEntity: "unbekannte Entität",
     editHint:
       "Tippe auf einen Wert, um ihn zu ändern. Gespeichert wird erst mit „In HA speichern“.",
     notEditable:

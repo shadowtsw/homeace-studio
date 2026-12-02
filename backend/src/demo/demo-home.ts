@@ -11,6 +11,12 @@ import type {
 import type { Overlay } from "../overlay/overlay.model";
 import { DEMO_CONDITIONS, DEMO_TRIGGERS, demoBlockTexts } from "./demo-blocks";
 import {
+  DEMO_DEVICE_AUTOMATION,
+  DEMO_DEVICE_SCRIPT,
+  DEMO_PHONE,
+  deviceBlockTexts,
+} from "./demo-device-blocks";
+import {
   SORTING_AREA_FLOORS,
   SORTING_AREAS,
   SORTING_ENTITIES,
@@ -237,7 +243,11 @@ function toTranslationKeys(texts: Record<string, string>): HaTranslations {
 function translationsIn(language: string): Record<string, HaTranslations> {
   const services = SERVICE_TEXTS[language];
   const blocks = services
-    ? { services: toTranslationKeys(services), ...demoBlockTexts(language) }
+    ? {
+        services: toTranslationKeys(services),
+        device_automation: deviceBlockTexts(language),
+        ...demoBlockTexts(language),
+      }
     : {};
 
   return { ...blocks, entity_component: demoStateTexts(language) };
@@ -1275,8 +1285,11 @@ export function createDemoHome(now = Date.now()): DemoHome {
     ],
     entities: structuredClone([
       ...DEVICES.map(inEntityFolder),
+      DEMO_PHONE,
       ...AUTOMATIONS,
+      DEMO_DEVICE_AUTOMATION,
       ...SCRIPTS,
+      DEMO_DEVICE_SCRIPT,
       ...SCENES,
       ...HELPERS,
       ...LEGACY,

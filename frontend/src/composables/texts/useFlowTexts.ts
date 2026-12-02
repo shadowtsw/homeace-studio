@@ -180,5 +180,6 @@ export function useFlowTexts(): ComputedRef<FlowTexts> {
     variants: Object.fromEntries(VARIANT_KEYS.map((key) => [key, t(`flow.variants.${key}`)])),
     anyState: t("flow.anyState"),
     entity: t("flow.entity"),
+    unknownEntity: t("flow.unknownEntity"),
   }));
 }

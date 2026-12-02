@@ -9,7 +9,7 @@ import { useEditorStore } from "@/stores/editorStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import type { Entry } from "@/types/entry";
-import { toDisplayFlow } from "@/utils/flow/toDisplayFlow";
+import { deviceDomainsIn, toDisplayFlow } from "@/utils/flow/toDisplayFlow";
 import { isRecord } from "@/utils/record";
 import { clockTime, dayLabel } from "@/utils/runs/runTime";
 import { describeSceneValue, sceneLineTexts } from "@/utils/sceneTexts";
@@ -65,6 +65,13 @@ export function useVersionLines({ entry }: { entry: Ref<Entry | null> }) {
 
     const areaNames = Object.fromEntries(lookups.areas.map((area) => [area.areaId, area.name]));
     const entityNames = { ...areaNames, ...lookups.entityNames, ...editorStore.flow?.entityNames };
+    // Devices as the open flow names them; one only an older version has shows by its ID
+    const open = editorStore.flow?.entityId === current.entityId ? editorStore.flow : null;
+    // The store asks HA once per integration; the lines follow when the words are there
+    void editorStore.loadDeviceWords({
+      language: settings.locale,
+      domains: deviceDomainsIn(config),
+    });
     const display = toDisplayFlow({
       flow: {
         entityId: current.entityId,
@@ -72,7 +79,10 @@ export function useVersionLines({ entry }: { entry: Ref<Entry | null> }) {
         config,
         entityNames,
         isEditable: false,
+        deviceNames: open?.deviceNames,
+        deviceEntities: open?.deviceEntities,
       },
+      deviceWords: editorStore.deviceWords[settings.locale],
       catalog: catalog.value,
       texts: flowTexts.value,
       targetNames: {

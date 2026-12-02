@@ -35,6 +35,9 @@ function setup(overrides: Partial<EditorRepository> = {}) {
     deleteConfig,
     findEntityId: jest.fn().mockResolvedValue("automation.neu"),
     loadCategoryId: jest.fn().mockResolvedValue("cat-1"),
+    loadDevices: jest.fn().mockResolvedValue([]),
+    loadEntityRegistry: jest.fn().mockResolvedValue([]),
+    loadDeviceWords: jest.fn().mockResolvedValue({}),
     ...overrides,
   };
   const categories = {

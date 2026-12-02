@@ -3,23 +3,38 @@ import { BadRequestException, Inject, Injectable, Logger } from "@nestjs/common"
 import { apiError } from "src/common/api/api-response";
 import { hasUnsafeInteger } from "src/common/utils/unsafe-integer";
 import { MESSAGE_ID } from "src/messages/message-ids";
-import type { HaEntityRegistryEntry } from "../ha/ha.types";
+import { createDeviceContext } from "../ha/device-context";
+import type { HaEntityRegistryEntry, HaState } from "../ha/ha.types";
 import { statePlacesOf } from "../ha/state-words";
 import type { VersionUser } from "../versions/versions.model";
 import { VersionsService } from "../versions/versions.service";
 import { buildCatalog } from "./catalog.mapper";
+import { collectDeviceRefs, deviceWordsByDomain, type DeviceRefs } from "./device-blocks";
 import {
   EDITOR_REPOSITORY,
   CATALOG_CACHE_MS,
   CATALOG_LANGUAGES,
   DEFAULT_CATALOG_LANGUAGE,
+  MAX_CACHED_DEVICE_WORDS,
 } from "./editor.constants";
-import { FLOW_KIND, type EditorCatalog, type Flow, type FlowKind } from "./editor.model";
+import {
+  FLOW_KIND,
+  type DeviceWords,
+  type EditorCatalog,
+  type Flow,
+  type FlowKind,
+} from "./editor.model";
 import { collectEntityIds } from "./flow-entities";
 import { toFlowError } from "./flow-errors";
 import type { EditorRepository } from "./repositories/editor.repository";
 
 type CachedCatalog = { catalog: EditorCatalog; loadedAt: number };
+type CachedWords = { words: Record<string, string>; loadedAt: number };
+
+/** What the device blocks of a flow refer to, as `Flow` carries it. */
+type DeviceNames = Pick<Flow, "deviceNames" | "deviceEntities" | "entityNames">;
+
+const NO_DEVICE_NAMES: DeviceNames = { deviceNames: {}, deviceEntities: {}, entityNames: {} };
 
 const DOMAIN_SEPARATOR = ".";
 const BLUEPRINT_KEY = "use_blueprint";
@@ -29,6 +44,19 @@ export type GetCatalogOptions = {
   language: string | undefined;
   now?: number;
 };
+
+export type GetDeviceWordsOptions = {
+  /** One of CATALOG_LANGUAGES; anything else falls back to German. */
+  language: string | undefined;
+  /** Integrations, already checked (see `integrationDomainsIn`). */
+  domains: string[];
+  now?: number;
+};
+
+/** One of the UI languages; German for anything else. */
+function catalogLanguage(language: string | undefined): string {
+  return CATALOG_LANGUAGES.find((code) => code === language) ?? DEFAULT_CATALOG_LANGUAGE;
+}
 
 export type SaveFlowOptions = {
   entityId: string;
@@ -54,6 +82,8 @@ type StoredFlow = { key: string; stored: Record<string, unknown> };
 export class EditorService {
   private readonly logger = new Logger(EditorService.name);
   private readonly catalogs = new Map<string, CachedCatalog>();
+  /** HA's words of device blocks by "language:domain". */
+  private readonly deviceWords = new Map<string, CachedWords>();
 
   constructor(
     @Inject(EDITOR_REPOSITORY) private readonly editor: EditorRepository,
@@ -65,8 +95,7 @@ export class EditorService {
    * because it only changes when integrations are added or HA is updated.
    */
   async getCatalog({ language, now = Date.now() }: GetCatalogOptions): Promise<EditorCatalog> {
-    const supported = CATALOG_LANGUAGES.find((code) => code === language);
-    const code = supported ?? DEFAULT_CATALOG_LANGUAGE;
+    const code = catalogLanguage(language);
     const cached = this.catalogs.get(code);
 
     if (cached && now - cached.loadedAt < CATALOG_CACHE_MS) return cached.catalog;
@@ -76,6 +105,40 @@ export class EditorService {
     this.logger.log(`Loaded editor catalog (${code})`);
 
     return catalog;
+  }
+
+  /**
+   * HA's words of device blocks for these integrations in one language. Each integration is asked
+   * once and kept as long as the catalog; one call fetches all that are missing.
+   */
+  async getDeviceWords({
+    language,
+    domains,
+    now = Date.now(),
+  }: GetDeviceWordsOptions): Promise<DeviceWords> {
+    const code = catalogLanguage(language);
+    const keyOf = (domain: string): string => `${code}:${domain}`;
+    const isFresh = (domain: string): boolean => {
+      const cached = this.deviceWords.get(keyOf(domain));
+      return cached !== undefined && now - cached.loadedAt < CATALOG_CACHE_MS;
+    };
+    const missing = domains.filter((domain) => !isFresh(domain));
+
+    if (missing.length > 0) {
+      const resources = await this.editor.loadDeviceWords({ language: code, domains: missing });
+      const loaded = deviceWordsByDomain({ resources, domains: missing });
+
+      // Integration names come from the request: never let them grow the cache without end.
+      if (this.deviceWords.size + missing.length > MAX_CACHED_DEVICE_WORDS)
+        this.deviceWords.clear();
+      for (const domain of missing) {
+        this.deviceWords.set(keyOf(domain), { words: loaded[domain] ?? {}, loadedAt: now });
+      }
+    }
+
+    return Object.fromEntries(
+      domains.map((domain) => [domain, this.deviceWords.get(keyOf(domain))?.words ?? {}]),
+    );
   }
 
   /**
@@ -209,17 +272,80 @@ export class EditorService {
       return [id, statePlacesOf({ entityId: id, attributes, registryEntry: registryEntries[id] })];
     });
     const statePlaces = Object.fromEntries(places.filter(([, list]) => list.length > 0));
+    const devices = await this.describeDevices({ refs: collectDeviceRefs(config), statesById });
 
     return {
       entityId,
       kind,
       config,
-      entityNames,
+      entityNames: { ...devices.entityNames, ...entityNames },
       statePlaces,
       isEditable,
       blueprint,
       hasUnsafeNumber,
+      deviceNames: devices.deviceNames,
+      deviceEntities: devices.deviceEntities,
     };
+  }
+
+  /**
+   * Names the devices and entities of the flow's device blocks, and which of them HA no longer has.
+   * Newer HA names the entity by its registry ID, older by its entity ID; HA's own editor reads both.
+   * The registries are only read when there is something to look up; without them the flow still
+   * opens, the blocks then show IDs.
+   */
+  private async describeDevices({
+    refs,
+    statesById,
+  }: {
+    refs: DeviceRefs;
+    statesById: ReadonlyMap<string, HaState>;
+  }): Promise<DeviceNames> {
+    if (refs.deviceIds.length === 0 && refs.entityRefs.length === 0) return NO_DEVICE_NAMES;
+
+    const isEntityId = (ref: string): boolean => ref.includes(DOMAIN_SEPARATOR);
+    // An entity ID with a state exists; the others need the registry (disabled entities have none).
+    const needsRegistry = refs.entityRefs.some((ref) => !isEntityId(ref) || !statesById.has(ref));
+
+    try {
+      const [devices, registry] = await Promise.all([
+        refs.deviceIds.length > 0 ? this.editor.loadDevices() : Promise.resolve([]),
+        needsRegistry ? this.editor.loadEntityRegistry() : Promise.resolve([]),
+      ]);
+      const devicesById = new Map(devices.map((device) => [device.id, device]));
+      const { nameOf } = createDeviceContext(devices);
+      const byRegistryId = new Map(registry.map((entry) => [entry.id, entry]));
+      const byEntityId = new Map(registry.map((entry) => [entry.entity_id, entry]));
+      const entryOf = (ref: string): HaEntityRegistryEntry | undefined =>
+        isEntityId(ref) ? byEntityId.get(ref) : byRegistryId.get(ref);
+      const entityIdOf = (ref: string): string | null =>
+        isEntityId(ref) && statesById.has(ref) ? ref : (entryOf(ref)?.entity_id ?? null);
+      // Like HA: the state's name, else the one set in the registry, else the entity ID.
+      const nameOfEntity = (entityId: string): string =>
+        statesById.get(entityId)?.attributes.friendly_name ??
+        byEntityId.get(entityId)?.name ??
+        byEntityId.get(entityId)?.original_name ??
+        entityId;
+
+      const deviceNames = refs.deviceIds.map((id): [string, string | null] => {
+        const device = devicesById.get(id);
+        return [id, device ? (nameOf(device) ?? id) : null];
+      });
+      const deviceEntities = refs.entityRefs.map((ref): [string, string | null] => [
+        ref,
+        entityIdOf(ref),
+      ]);
+      const found = deviceEntities.flatMap(([, entityId]) => (entityId ? [entityId] : []));
+
+      return {
+        deviceNames: Object.fromEntries(deviceNames),
+        deviceEntities: Object.fromEntries(deviceEntities),
+        entityNames: Object.fromEntries(found.map((id) => [id, nameOfEntity(id)])),
+      };
+    } catch (error) {
+      this.logger.warn(`Reading devices of device blocks failed: ${String(error)}`);
+      return NO_DEVICE_NAMES;
+    }
   }
 
   /** Only words depend on them, so a flow opens without them as well. */

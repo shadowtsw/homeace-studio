@@ -7,6 +7,12 @@ export const DEFAULT_CATALOG_LANGUAGE = "de";
 /** The catalog changes only when integrations change; reload it at most every 10 minutes. */
 export const CATALOG_CACHE_MS = 10 * 60 * 1000;
 
+/**
+ * Words of device blocks kept at most (language × integration); far more than a home has, so
+ * requests naming made-up integrations cannot fill the memory.
+ */
+export const MAX_CACHED_DEVICE_WORDS = 2000;
+
 /** Automations and scripts, the kinds that have a flow (same values as FLOW_KIND). */
 export const FLOW_KINDS = ["automation", "script"] as const;
 

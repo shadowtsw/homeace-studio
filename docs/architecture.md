@@ -147,6 +147,7 @@ Risk per area, quick checks and the check per HA release: [ha-compatibility.md](
 | Config-entry helpers (template, group, …) | WS `config_entries/get` (listed only) |
 | Integration names for the tool "Entitäten einsortieren" ("hue" → "Philips Hue") | WS `manifest/list` (optional: without it the domains are used) |
 | Block catalog of the visual editor | WS `trigger_platforms/subscribe`, `condition_platforms/subscribe`, `get_services`, `frontend/get_translations` |
+| Device blocks: HA's words per integration, names of their devices and entities (registry ID → entity ID) | WS `frontend/get_translations` (category `device_automation`, `integration`), `config/device_registry/list`, `config/entity_registry/list` |
 | Attributes of a few entities, for choosing one in the flow editor | WS `subscribe_entities` (its first event only) |
 | Run, on / off, `scene.apply` | WS `call_service` |
 | Run history | WS `trace/list`, `trace/get` |

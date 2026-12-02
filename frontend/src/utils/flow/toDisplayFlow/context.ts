@@ -2,6 +2,7 @@ import type {
   AddTarget,
   BlockChip,
   BlockSection,
+  DeviceWords,
   DisplayBlock,
   EditorCatalog,
 } from "@/types/editor";
@@ -25,6 +26,17 @@ export type FlowTexts = FormatTexts & {
   anyState: string;
   /** Title of the entity editor, e.g. "Entität". */
   entity: string;
+  /** HA's "unknown entity", for device blocks whose entity HA does not have. */
+  unknownEntity?: string;
+};
+
+/** What device blocks name, and HA's words for them. */
+export type DeviceContext = {
+  /** Device names by ID; null for devices HA no longer has. */
+  names: Record<string, string | null>;
+  /** Entity IDs by what the blocks name (entity or registry ID); null for those HA no longer has. */
+  entities: Record<string, string | null>;
+  words: DeviceWords;
 };
 
 /** Names for target IDs that are neither entities nor areas; IDs without a name show as they are. */
@@ -46,6 +58,7 @@ export type Context = {
   attributeText: AttributeText;
   /** The IDs of the automation's triggers, for conditions that ask which one it was. */
   triggerIds: string[];
+  devices: DeviceContext;
 };
 
 /** One list of blocks in the config: its value and where it sits (`id` style, "actions.2.then"). */

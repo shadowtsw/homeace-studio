@@ -18,6 +18,7 @@ import {
   type BlockListOptions,
   type BlockOptions,
 } from "./context";
+import { deviceBlock, isDeviceAction } from "./devices";
 import { entityChip } from "./targetChips";
 import { conditionBlock, conditionBlocks, groupOf, triggerBlocks } from "./triggers";
 
@@ -43,6 +44,9 @@ export function actionBlocks({ value, path, context }: BlockListOptions): Displa
 }
 
 function actionBlock({ raw, id, context }: BlockOptions): DisplayBlock {
+  // HA's order: a device action wins over a call of an action and most other steps
+  if (isDeviceAction(raw)) return deviceBlock({ section: "action", raw, id, context });
+
   const service = asText(raw.action) ?? asText(raw.service);
 
   if (service?.includes(KEY_SEPARATOR)) {

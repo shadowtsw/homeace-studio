@@ -113,6 +113,8 @@ async function createHome({ socket, states, notes }) {
   const labelId = label.label_id;
   await placeLight({ socket, entityId: lights[0], areaId: livingRoom.area_id, labelId, notes });
   await placeLight({ socket, entityId: lights[1], areaId: kitchen.area_id, labelId, notes });
+  // Its device and registry ID, for the device blocks of "More blocks"
+  const firstLight = await socket.call("config/entity_registry/get", { entity_id: lights[0] });
 
   return {
     floorId: floor.floor_id,
@@ -122,6 +124,7 @@ async function createHome({ socket, states, notes }) {
     motionSensor: entityIdsOf(states, "binary_sensor")[0],
     calendar: entityIdsOf(states, "calendar")[0],
     tracker: entityIdsOf(states, "device_tracker")[0],
+    lightDevice: { deviceId: firstLight.device_id, registryId: firstLight.id },
   };
 }
 
@@ -265,20 +268,40 @@ function automationConfigs({ home, helpers }) {
       alias: moreBlocks.name,
       mode: "single",
       triggers: moreTriggers(home),
-      conditions: [{ or: [guestIsOff, { not: [{ condition: [guestIsOff] }] }, "{{ true }}"] }],
+      conditions: [
+        { or: [guestIsOff, { not: [{ condition: [guestIsOff] }] }, "{{ true }}"] },
+        // Older HA wrote the entity ID, newer the registry ID
+        { ...deviceBlock(home), condition: "device", entity_id: firstLight, type: "is_on" },
+      ],
       actions: [
         { and: guestIsOff },
         { set_conversation_response: "Done" },
         { wait_for_trigger: moreTriggers(home), timeout: "00:00:01" },
         { set_conversation_response: null },
+        { ...deviceBlock(home), type: "turn_on", brightness_pct: 40 },
       ],
     },
   ];
 }
 
-/** Tag, sentence, notification, zone, calendar and geolocation, two of them in a list of triggers. */
-function moreTriggers({ calendar, tracker }) {
+/** What a device block of the first light needs; the kind is added by each. */
+function deviceBlock({ lightDevice }) {
+  return {
+    device_id: lightDevice.deviceId,
+    domain: "light",
+    entity_id: lightDevice.registryId,
+  };
+}
+
+/**
+ * Tag, sentence, notification, zone, calendar, geolocation and a device, two of them in a list of
+ * triggers.
+ */
+function moreTriggers(home) {
+  const { calendar, tracker } = home;
+
   return [
+    { trigger: "device", ...deviceBlock(home), type: "turned_on" },
     { trigger: "tag", tag_id: ["check-tag", "another-tag"] },
     { trigger: "conversation", command: ["check the [whole] house", "(check|try) it"] },
     { trigger: "persistent_notification", update_type: ["added", "removed"] },

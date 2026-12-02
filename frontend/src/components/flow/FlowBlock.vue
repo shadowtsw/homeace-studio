@@ -73,9 +73,14 @@
     <FlowBlockRunNote v-if="runState" :run-state="runState" />
 
     <p v-if="block.isUnknown" class="flow-block__hint">{{ t("flow.unknownHint") }}</p>
-    <pre v-if="block.isUnknown && isTechnicalDetailsVisible" class="flow-block__raw">{{
-      rawText
-    }}</pre>
+    <!-- Only where the rest of the flow can be changed; a read-only flow says so once above -->
+    <p v-if="block.isReadOnly && editing?.isEditable.value" class="flow-block__hint">
+      {{ t("flow.deviceHint") }}
+    </p>
+    <pre
+      v-if="(block.isUnknown || block.isReadOnly) && isTechnicalDetailsVisible"
+      class="flow-block__raw"
+      >{{ rawText }}</pre>
 
     <div
       v-for="(branch, index) in block.branches"

@@ -347,15 +347,31 @@ state → word (`{ "below_horizon": "Unter dem Horizont" }`). The values of an a
 their own (`"climate:hvac_action"`). `attributes` has HA's names of attributes at the same places
 (`"climate"` → `{ "fan_mode": "Lüftermodus" }`).
 
+## GET /api/editor/device-words?lang=de&domains=light,mobile_app
+
+HA's words of device triggers, conditions and actions for these integrations, below `device_automation`:
+`{ light: { "action_type.turn_on": "{entity_name} einschalten", "extra_fields.brightness_pct": "Helligkeit" },
+mobile_app: {…} }`. Every asked integration has an entry, an empty one when HA has no words for it. From
+`frontend/get_translations` (category `device_automation`, `integration` = the list); each integration is
+asked once and cached 10 minutes per language (same languages as the catalog). `domains` is comma-separated;
+names that are no integration (`[a-z0-9_]`, up to 64 characters) are skipped, at most 50 are kept. The
+placeholders (`{entity_name}`, `{subtype}`) are filled in by the UI, as text.
+
 ## GET /api/editor/flows/:entityId
 
-`{ entityId, kind: "automation" | "script", config, entityNames, statePlaces, isEditable }`: the config as HA keeps it
+`{ entityId, kind: "automation" | "script", config, entityNames, statePlaces, isEditable, deviceNames, deviceEntities }`: the config as HA keeps it
 (`automation/config`, `script/config`), the names of all entities it mentions and where HA's words for
 their states are (as in `GET /api/entities`; only those that have a place of their own).
 `isEditable` is true when the flow lives in automations.yaml / scripts.yaml (REST
 `GET /api/config/<kind>/config/<key>` finds it) and is not built from a blueprint. The key is the
 automation's `id`, or the script's unique ID from the entity registry (it stays the same when the
 entity ID is renamed). `400 FLOW_UNSUPPORTED` for other entries.
+
+`deviceNames` and `deviceEntities` are about its device blocks only: the name of each device (`null` when HA
+no longer has it), and for each entity as the blocks name it (newer HA: the registry ID, older: the entity ID)
+its entity ID (`null` when HA no longer has it); the names of those entities are in `entityNames`. Both are
+empty without device blocks, and when HA does not hand out its registries (`config/device_registry/list`,
+`config/entity_registry/list`, read only for flows with device blocks).
 
 ## PUT /api/editor/flows/:entityId
 

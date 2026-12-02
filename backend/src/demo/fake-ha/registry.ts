@@ -2,6 +2,7 @@ import { CATEGORY_SCOPE } from "../../categories/categories.constants";
 import { HaCommandError } from "../../ha/ha-command.error";
 import type { HaDevice, HaEntitiesEvent, HaEntityRegistryEntry } from "../../ha/ha.types";
 import type { DemoEntity } from "../demo-home";
+import { deviceIdOf, registryIdOf } from "../demo-ids";
 import { ensureCategory } from "./categories";
 import { emit, type FakeHaData } from "./data";
 import {
@@ -31,8 +32,10 @@ function ensureDevice({ ha, name, areaId, parentId, info }: EnsureDeviceOptions)
 
   if (existing) return existing;
 
+  const parent = parentId ? (ha.devices.get(parentId)?.name ?? undefined) : undefined;
   const device: HaDevice = {
-    id: `demo_device_${ha.nextId++}`,
+    // Fixed by name, so the device blocks of the demo flows can name it
+    id: deviceIdOf({ name, parent }),
     name,
     name_by_user: null,
     area_id: areaId,
@@ -83,6 +86,7 @@ export function addEntity({ ha, entity }: { ha: FakeHaData; entity: DemoEntity }
 
   if (!entity.isStateOnly)
     ha.registry.set(entity.entityId, {
+      id: registryIdOf(entity.entityId),
       entity_id: entity.entityId,
       unique_id: entity.uniqueId ?? entity.entityId,
       name: null,

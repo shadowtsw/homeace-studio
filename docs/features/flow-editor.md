@@ -17,7 +17,7 @@ saves the whole config back to HA. No YAML in the UI.
 | Add button of a list | `components/flow/AddBlockButton.vue` |
 | New automation / script (name + folder) | `components/flow/NewFlowDialog.vue` |
 | What FlowView provides to nested blocks | `components/flow/flowEditing.ts` (`FLOW_EDITING`, `FLOW_RUN_STATES`) |
-| Config → display blocks | `utils/flow/toDisplayFlow/`: `index.ts` (entry), `triggers.ts` (triggers, conditions), `actions.ts` (actions, loops, waits), `blocks.ts` (generic, classic, unknown), `mqtt.ts`, `targetChips.ts`, `fieldChips.ts` (what HA describes), `classicChips.ts` (hand-made blocks), `stateTexts.ts`, `context.ts` |
+| Config → display blocks | `utils/flow/toDisplayFlow/`: `index.ts` (entry), `triggers.ts` (triggers, conditions), `actions.ts` (actions, loops, waits), `blocks.ts` (generic, classic, unknown), `devices.ts` (device blocks), `mqtt.ts`, `targetChips.ts`, `fieldChips.ts` (what HA describes), `classicChips.ts` (hand-made blocks), `stateTexts.ts`, `context.ts` |
 | Which editor a value gets | `utils/flow/valueEditors.ts` (`editorForSelector`, `classicFieldEditor`) |
 | Typed input → HA value | `utils/flow/editValue.ts` |
 | Chip texts (durations, entity names, values) | `utils/flow/formatValue.ts` |
@@ -137,6 +137,18 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   menu has no "Deaktivieren" (`isAlwaysOn`), and what HA refuses stays unknown. HA's own menu does not add one, ours
   neither. HA counts all triggers through, those in a list one after the other (`flatTriggers`): runs and "Ausgelöst
   durch" go by that.
+- **Device blocks** (`trigger: device`, old `platform: device`; `condition: device`; a step with `device_id`) are read-only
+  (`isReadOnly`, `toDisplayFlow/devices.ts`): HA's sentence with the entity's name, as HA's own editor builds it,
+  the device by name, then the integration's fields with HA's names (a list or object short, e.g. "actions (2)"; the
+  technical view shows the whole block). A step counts as a device action exactly as HA tells: by `device_id`,
+  unless `delay`, `wait_template`, `condition`, `and`, `or`, `not` or `event` is in it (HA's `ACTIONS_MAP`);
+  it needs a `domain` too, else it stays what it was. The words come per integration and language from
+  `GET /api/editor/device-words` (`editorStore.loadDeviceWords`); without them the title is HA's word for "Gerät"
+  and the kind follows as text. Newer HA names the entity by its registry ID, older by its entity ID; the flow's
+  `deviceNames` and `deviceEntities` resolve both and say what HA no longer has: that chip is red. Moving,
+  duplicating, disabling and deleting work as for every block; "+ Auslöser / Bedingung / Aktion" does not offer them.
+  Where the flow can be changed, the block says in one line that it is changed in HA. Checked with 2025.8.0,
+  2026.11.3 and 2026.12.0b6.
 - **Single item vs. list:** HA allows `triggers: {…}` instead of a list. Index 0 then means the item
   itself, and the item becomes a real list once its length changes.
 - **Disabling** sets `enabled: false` and enabling removes the key. A string condition (template

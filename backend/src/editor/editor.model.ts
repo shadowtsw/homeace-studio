@@ -67,4 +67,20 @@ export type Flow = {
   blueprint: string | null;
   /** Read-only because it holds a number that could only be saved rounded (beyond 2^53). */
   hasUnsafeNumber: boolean;
+  /**
+   * The devices of its device blocks by ID: their name, or null when HA no longer has the device.
+   * Empty when the flow has none, or HA did not hand out its device registry.
+   */
+  deviceNames: Record<string, string | null>;
+  /**
+   * The entities of its device blocks as the blocks name them (entity ID, or newer HA's registry
+   * ID): the entity ID, or null when HA no longer has the entity. Their names are in `entityNames`.
+   */
+  deviceEntities: Record<string, string | null>;
 };
+
+/**
+ * HA's words of device blocks per integration, keyed below `device_automation`:
+ * `{ light: { "action_type.turn_on": "Turn on {entity_name}" } }`.
+ */
+export type DeviceWords = Record<string, Record<string, string>>;

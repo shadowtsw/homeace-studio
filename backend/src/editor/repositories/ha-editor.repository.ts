@@ -3,7 +3,7 @@ import { Injectable } from "@nestjs/common";
 import { HaConnectionService } from "../../ha/ha-connection.service";
 import { HaRestService } from "../../ha/ha-rest.service";
 import { HA_COMMAND, HA_REST_PATH } from "../../ha/ha.constants";
-import type { HaEntityRegistryEntry, HaState, HaTranslations } from "../../ha/ha.types";
+import type { HaDevice, HaEntityRegistryEntry, HaState, HaTranslations } from "../../ha/ha.types";
 import type { CatalogSources, HaPlatformDescription, HaServices } from "../catalog.mapper";
 import { FLOW_KIND, type FlowKind } from "../editor.model";
 import type {
@@ -15,6 +15,7 @@ import type {
   DeleteConfigOptions,
   FindEntityIdOptions,
   LoadCategoryIdOptions,
+  LoadDeviceWordsOptions,
 } from "./editor.repository";
 
 const TRANSLATION_CATEGORY = {
@@ -26,6 +27,8 @@ const TRANSLATION_CATEGORY = {
   components: "entity_component",
   /** The words of integrations for their own entities. */
   entities: "entity",
+  /** What device triggers, conditions and actions are called ("{entity_name} turned on"). */
+  deviceBlocks: "device_automation",
 } as const;
 
 const CONFIG_COMMAND: Record<FlowKind, string> = {
@@ -144,6 +147,30 @@ export class HaEditorRepository implements EditorRepository {
     } catch {
       return null;
     }
+  }
+
+  loadDevices(): Promise<HaDevice[]> {
+    return this.ha.call<HaDevice[]>({ type: HA_COMMAND.deviceRegistryList });
+  }
+
+  loadEntityRegistry(): Promise<HaEntityRegistryEntry[]> {
+    return this.ha.call<HaEntityRegistryEntry[]>({ type: HA_COMMAND.entityRegistryList });
+  }
+
+  async loadDeviceWords({ language, domains }: LoadDeviceWordsOptions): Promise<HaTranslations> {
+    // Without integrations HA would answer with the words of all of them.
+    if (domains.length === 0) return {};
+
+    const result = await this.ha.call<{ resources: HaTranslations }>({
+      type: HA_COMMAND.getTranslations,
+      payload: {
+        language,
+        category: TRANSLATION_CATEGORY.deviceBlocks,
+        integration: domains,
+      },
+    });
+
+    return result.resources;
   }
 
   private async loadAllTranslations(language: string): Promise<CatalogSources["translations"]> {

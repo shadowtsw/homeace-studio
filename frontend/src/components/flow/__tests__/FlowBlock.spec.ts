@@ -39,7 +39,31 @@ const block: DisplayBlock = {
   raw: {},
 };
 
-function setup({ isEditable }: { isEditable: boolean }) {
+/** A device action: shown, but its values are changed in HA. */
+const deviceBlock: DisplayBlock = {
+  ...block,
+  id: "actions.0",
+  section: "action",
+  icon: "mdi-devices",
+  title: "Bed Light einschalten",
+  chips: [
+    { kind: "entity", label: "Gerät", text: "Nachttisch" },
+    { kind: "value", label: "Helligkeit", text: "60" },
+  ],
+  defaults: [],
+  isReadOnly: true,
+  raw: { device_id: "dev_bed", domain: "light", type: "turn_on", brightness_pct: 60 },
+};
+
+function setup({
+  isEditable,
+  shown = block,
+  isTechnicalDetailsVisible = false,
+}: {
+  isEditable: boolean;
+  shown?: DisplayBlock;
+  isTechnicalDetailsVisible?: boolean;
+}) {
   const openEditor = vi.fn<FlowEditing["openEditor"]>();
   const editing: FlowEditing = {
     isEditable: ref(isEditable),
@@ -51,7 +75,7 @@ function setup({ isEditable }: { isEditable: boolean }) {
     dropOpenKeys: ref(new Set<string>()),
   };
   const wrapper = mount(FlowBlock, {
-    props: { block, isTechnicalDetailsVisible: false },
+    props: { block: shown, isTechnicalDetailsVisible },
     global: {
       plugins: [
         createI18n({ legacy: false, locale: "de", missingWarn: false, fallbackWarn: false }),
@@ -83,6 +107,28 @@ describe("FlowBlock", () => {
       edit: block.defaults[1]?.edit,
       anchor: buttons[1]?.element,
     });
+  });
+
+  it("says in short that a device block is changed in HA, where the rest can be changed", () => {
+    const { wrapper } = setup({ isEditable: true, shown: deviceBlock });
+
+    expect(wrapper.get(".flow-block__hint").text()).toBe("flow.deviceHint");
+    // Its values are no buttons; the menu (move, delete, …) stays
+    expect(wrapper.findAll("button.flow-block-chip")).toHaveLength(0);
+    expect(wrapper.text()).toContain("Nachttisch");
+    expect(wrapper.find(".flow-block__menu").exists()).toBe(true);
+    expect(wrapper.find(".flow-block__raw").exists()).toBe(false);
+  });
+
+  it("leaves the hint out where nothing can be changed, and shows the block in the technical view", () => {
+    const { wrapper } = setup({
+      isEditable: false,
+      shown: deviceBlock,
+      isTechnicalDetailsVisible: true,
+    });
+
+    expect(wrapper.find(".flow-block__hint").exists()).toBe(false);
+    expect(wrapper.get(".flow-block__raw").text()).toContain('"brightness_pct": 60');
   });
 
   it("leaves it out where nothing can be changed", () => {

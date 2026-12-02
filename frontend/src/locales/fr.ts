@@ -549,6 +549,9 @@ const fr: MessageSchema = {
     disabled: "désactivé",
     unknownHint:
       "HomeAce Studio ne connaît pas encore ce bloc. Il reste inchangé lors de l'enregistrement.",
+    deviceHint: "Lecture seule : les blocs d'appareil se modifient dans Home Assistant.",
+    /** HA's own words (frontend: ui.panel.config.automation.editor.unknown_entity) */
+    unknownEntity: "entité inconnue",
     editHint:
       "Touchez une valeur pour la modifier. Rien n'est enregistré tant que vous ne choisissez pas « Enregistrer dans HA ».",
     notEditable:

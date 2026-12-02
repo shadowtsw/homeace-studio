@@ -1,4 +1,4 @@
-import type { DisplayFlow, EditorCatalog, Flow } from "@/types/editor";
+import type { DeviceWords, DisplayFlow, EditorCatalog, Flow } from "@/types/editor";
 import { asRecord } from "@/utils/record";
 
 import type { AttributeText, StateText } from "../stateWords";
@@ -14,6 +14,7 @@ import {
 import { conditionBlocks, flatTriggerConfigs, triggerBlocks } from "./triggers";
 
 export type { FlowTexts, TargetNames } from "./context";
+export { deviceDomainsIn } from "./devices";
 
 const NO_TARGET_NAMES: TargetNames = { floors: {}, labels: {} };
 
@@ -29,6 +30,8 @@ export type ToDisplayFlowOptions = {
   stateText?: StateText;
   /** Without it attributes show by their technical name. */
   attributeText?: AttributeText;
+  /** HA's words of device blocks by integration; without them they read "Gerät" and their kind. */
+  deviceWords?: DeviceWords;
 };
 
 /**
@@ -45,6 +48,7 @@ export function toDisplayFlow({
   targetNames = NO_TARGET_NAMES,
   stateText = ({ state }) => state,
   attributeText = ({ attribute }) => attribute,
+  deviceWords = {},
 }: ToDisplayFlowOptions): DisplayFlow {
   const config = flow.config;
   const mode = asText(config.mode) ?? DEFAULT_MODE;
@@ -58,7 +62,12 @@ export function toDisplayFlow({
     .filter((id) => id !== undefined);
   const names = flow.entityNames;
   const words = { stateText, attributeText };
-  const context: Context = { catalog, names, targetNames, texts, ...words, triggerIds };
+  const devices = {
+    names: flow.deviceNames ?? {},
+    entities: flow.deviceEntities ?? {},
+    words: deviceWords,
+  };
+  const context: Context = { catalog, names, targetNames, texts, ...words, triggerIds, devices };
 
   if (flow.kind === "script") {
     const sequence = addTarget({ section: "action", path: "sequence" });

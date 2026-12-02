@@ -1,10 +1,26 @@
-import type { EditorCatalog, EntityOption, Flow } from "@/types/editor";
+import type { DeviceWords, EditorCatalog, EntityOption, Flow } from "@/types/editor";
 
 import { apiFetch, apiPost, apiSend } from "./api";
 
 /** All trigger, condition and action types with names in this language. */
 export function fetchCatalog(language: string): Promise<EditorCatalog> {
   return apiFetch<EditorCatalog>({ path: `/editor/catalog?lang=${encodeURIComponent(language)}` });
+}
+
+export type FetchDeviceWordsOptions = {
+  language: string;
+  /** Integrations of the device blocks, e.g. ["light", "mobile_app"]. */
+  domains: string[];
+};
+
+/** HA's words of device blocks for these integrations, in this language. */
+export function fetchDeviceWords({
+  language,
+  domains,
+}: FetchDeviceWordsOptions): Promise<DeviceWords> {
+  const query = new URLSearchParams({ lang: language, domains: domains.join(",") });
+
+  return apiFetch<DeviceWords>({ path: `/editor/device-words?${query.toString()}` });
 }
 
 /** The stored config of an automation or script, with names of its entities. */

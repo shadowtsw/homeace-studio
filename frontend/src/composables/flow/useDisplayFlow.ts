@@ -9,7 +9,7 @@ import { useLookupsStore } from "@/stores/lookupsStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import type { Entry } from "@/types/entry";
 import { markGoneChips } from "@/utils/flow/markGoneChips";
-import { toDisplayFlow } from "@/utils/flow/toDisplayFlow";
+import { deviceDomainsIn, toDisplayFlow } from "@/utils/flow/toDisplayFlow";
 
 /** Kinds whose flow the detail view shows. */
 const FLOW_KINDS = ["automation", "script"];
@@ -53,6 +53,16 @@ export function useDisplayFlow({ entry }: { entry: ComputedRef<Entry | null> }) 
   /** Block types in the UI language; null until HA sent them. */
   const catalog = computed(() => editorStore.catalogs[settings.locale] ?? null);
 
+  // HA's words of device blocks: for the integrations of the open flow, in the UI language.
+  const deviceDomains = computed(() => deviceDomainsIn(editorStore.editedFlow?.config ?? {}));
+  watch(
+    // As text, so an edit elsewhere in the flow does not count as a change
+    () => [settings.locale, ...deviceDomains.value].join(","),
+    () =>
+      void editorStore.loadDeviceWords({ language: settings.locale, domains: deviceDomains.value }),
+    { immediate: true },
+  );
+
   const displayFlow = computed(() => {
     const flow = editorStore.editedFlow;
 
@@ -75,6 +85,7 @@ export function useDisplayFlow({ entry }: { entry: ComputedRef<Entry | null> }) 
       targetNames,
       stateText,
       attributeText,
+      deviceWords: editorStore.deviceWords[settings.locale],
     });
     // Entities the check-up found missing show in red.
     const gone = new Set(

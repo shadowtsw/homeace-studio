@@ -55,7 +55,20 @@ export type Flow = {
   blueprint?: string | null;
   /** Read-only because of a number that could only be saved rounded; missing in old answers. */
   hasUnsafeNumber?: boolean;
+  /** Names of the devices of its device blocks; null for those HA no longer has. Missing in old answers. */
+  deviceNames?: Record<string, string | null>;
+  /**
+   * The entities of its device blocks as the blocks name them (entity or registry ID) → entity ID;
+   * null for those HA no longer has. Missing in old answers.
+   */
+  deviceEntities?: Record<string, string | null>;
 };
+
+/**
+ * HA's words of device blocks per integration (`GET /api/editor/device-words`), keyed below
+ * `device_automation`: `{ light: { "action_type.turn_on": "{entity_name} einschalten" } }`.
+ */
+export type DeviceWords = Record<string, Record<string, string>>;
 
 /** An entity from `GET /api/entities`, for the entity picker. */
 export type EntityOption = {
@@ -253,6 +266,8 @@ export type DisplayBlock = {
   addable: ChipEdit[];
   /** HomeAce Studio does not know this kind of block; it is kept as it is. */
   isUnknown: boolean;
+  /** Shown, but its values are changed in HA (device blocks); moving, deleting and the like still work. */
+  isReadOnly?: boolean;
   /** The block's own config, e.g. for the technical view. */
   raw: unknown;
 };

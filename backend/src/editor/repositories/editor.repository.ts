@@ -1,4 +1,4 @@
-import type { HaEntityRegistryEntry, HaState } from "../../ha/ha.types";
+import type { HaDevice, HaEntityRegistryEntry, HaState, HaTranslations } from "../../ha/ha.types";
 import type { CatalogSources } from "../catalog.mapper";
 import type { FlowKind } from "../editor.model";
 
@@ -67,4 +67,16 @@ export interface EditorRepository {
   findEntityId(options: FindEntityIdOptions): Promise<string | null>;
   /** The entity's category in the flow's own scope (automation / script), if any. */
   loadCategoryId(options: LoadCategoryIdOptions): Promise<string | null>;
+  /** Every device HA has (device registry). */
+  loadDevices(): Promise<HaDevice[]>;
+  /** Every entity HA has registered, also those without a state (disabled ones). */
+  loadEntityRegistry(): Promise<HaEntityRegistryEntry[]>;
+  /** HA's words of device blocks of these integrations in one language, as HA's flat keys. */
+  loadDeviceWords(options: LoadDeviceWordsOptions): Promise<HaTranslations>;
 }
+
+export type LoadDeviceWordsOptions = {
+  language: string;
+  /** Integrations, e.g. ["light", "mobile_app"]. */
+  domains: string[];
+};

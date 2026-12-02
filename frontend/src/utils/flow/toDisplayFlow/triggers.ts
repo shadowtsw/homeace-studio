@@ -17,7 +17,11 @@ import {
   type Context,
   type Raw,
 } from "./context";
+import { deviceBlock, isDeviceBlock } from "./devices";
 import { MQTT_KEY, mqttEntry } from "./mqtt";
+
+/** The kind of a device trigger or condition; HA's catalog leaves it out. */
+const DEVICE_KIND = "device";
 
 /** Classic trigger kinds HA keeps outside the catalog, with the fields shown as chips. */
 const CLASSIC_TRIGGER_FIELDS: Record<string, string[]> = {
@@ -112,6 +116,11 @@ function triggerListBlock({ raw, id, context }: BlockOptions): DisplayBlock {
 
 function triggerBlock({ raw, id, context }: BlockOptions): DisplayBlock {
   const key = asText(raw.trigger) ?? asText(raw.platform) ?? "";
+
+  if (key === DEVICE_KIND && isDeviceBlock(raw)) {
+    return deviceBlock({ section: "trigger", raw, id, context });
+  }
+
   const classicFields = CLASSIC_TRIGGER_FIELDS[key];
 
   if (classicFields) {
@@ -185,6 +194,10 @@ export function conditionBlock({
     return isAction
       ? templateBlock({ template: key, raw, id, path: join(id, "condition"), context })
       : unknownBlock({ section: "condition", raw, id, context });
+  }
+
+  if (key === DEVICE_KIND && isDeviceBlock(raw)) {
+    return deviceBlock({ section: "condition", raw, id, context });
   }
 
   const classicFields = CLASSIC_CONDITION_FIELDS[key];

@@ -3,6 +3,11 @@
  */
 
 export type HaEntityRegistryEntry = {
+  /**
+   * HA's own ID of the entry (32 hex characters); stays when the entity ID is renamed, so newer
+   * device blocks name their entity by it. Missing in older demo data.
+   */
+  id?: string;
   entity_id: string;
   /** The integration's own id, e.g. the storage id of a helper ("gaestemodus"). */
   unique_id: string;

@@ -56,6 +56,9 @@ function setup(overrides: Partial<EditorRepository> = {}) {
     deleteConfig: jest.fn().mockResolvedValue(undefined),
     findEntityId: jest.fn().mockResolvedValue(null),
     loadCategoryId: jest.fn().mockResolvedValue(null),
+    loadDevices: jest.fn().mockResolvedValue([]),
+    loadEntityRegistry: jest.fn().mockResolvedValue([]),
+    loadDeviceWords: jest.fn().mockResolvedValue({}),
     ...overrides,
   };
 
@@ -65,6 +68,85 @@ function setup(overrides: Partial<EditorRepository> = {}) {
     loadConfig,
     saveConfig,
   };
+}
+
+const BED_LIGHT_REGISTRY_ID = "8f4e2c4d7a1b4e0f9c3d2b1a0e9f8d7c";
+
+/** A device block of each kind: by registry ID, by entity ID, a gone device, a gone entity. */
+const DEVICE_CONFIG = {
+  id: "1",
+  triggers: [
+    {
+      trigger: "device",
+      device_id: "dev_bed",
+      domain: "light",
+      entity_id: BED_LIGHT_REGISTRY_ID,
+      type: "turned_on",
+    },
+  ],
+  conditions: [
+    {
+      condition: "device",
+      device_id: "dev_bed",
+      domain: "light",
+      entity_id: "light.bed_light",
+      type: "is_on",
+    },
+    {
+      condition: "device",
+      device_id: "dev_bed",
+      domain: "light",
+      entity_id: "light.hidden",
+      type: "is_on",
+    },
+  ],
+  actions: [
+    { device_id: "dev_phone", domain: "mobile_app", type: "notify", message: "Hallo" },
+    {
+      device_id: "dev_gone",
+      domain: "light",
+      entity_id: "0123456789abcdef0123456789abcdef",
+      type: "turn_on",
+    },
+    { device_id: "dev_bed", domain: "light", entity_id: "light.gone", type: "turn_off" },
+  ],
+};
+
+const DEVICES = [
+  { id: "dev_bed", name: "Bed Light", name_by_user: null, area_id: null },
+  { id: "dev_phone", name: "Pixel 8", name_by_user: "Maras Handy", area_id: null },
+];
+
+const ENTITY_REGISTRY = [
+  {
+    id: BED_LIGHT_REGISTRY_ID,
+    entity_id: "light.bed_light",
+    name: null,
+    original_name: "Bed Light",
+  },
+  // Disabled: no state, but HA still has it
+  {
+    id: "77777777777777777777777777777777",
+    entity_id: "light.hidden",
+    name: null,
+    original_name: "Hidden lamp",
+  },
+];
+
+function deviceSetup(overrides: Partial<EditorRepository> = {}) {
+  return setup({
+    loadConfig: jest.fn().mockResolvedValue(DEVICE_CONFIG),
+    loadStoredConfig: jest.fn().mockResolvedValue(DEVICE_CONFIG),
+    loadStates: jest
+      .fn()
+      .mockResolvedValue([
+        { entity_id: "light.bed_light", state: "off", attributes: { friendly_name: "Bed Light" } },
+      ]),
+    loadRegistryEntries: jest.fn().mockResolvedValue({}),
+    loadDevices: jest.fn().mockResolvedValue(DEVICES),
+    loadEntityRegistry: jest.fn().mockResolvedValue(ENTITY_REGISTRY),
+    ...overrides,
+  });
 }
 
 describe("EditorService", () => {
@@ -138,6 +220,109 @@ describe("EditorService", () => {
       entityNames: { "input_button.licht": "Licht aus" },
       statePlaces: {},
     });
+  });
+
+  it("names the devices and entities of device blocks and says which HA no longer has", async () => {
+    const { service } = deviceSetup();
+
+    const flow = await service.getFlow("automation.licht");
+
+    expect(flow.deviceNames).toEqual({
+      dev_bed: "Bed Light",
+      dev_phone: "Maras Handy",
+      dev_gone: null,
+    });
+    expect(flow.deviceEntities).toEqual({
+      [BED_LIGHT_REGISTRY_ID]: "light.bed_light",
+      "light.bed_light": "light.bed_light",
+      "light.hidden": "light.hidden",
+      "0123456789abcdef0123456789abcdef": null,
+      "light.gone": null,
+    });
+    expect(flow.entityNames).toMatchObject({
+      "light.bed_light": "Bed Light",
+      "light.hidden": "Hidden lamp",
+    });
+  });
+
+  it("asks HA for devices only when the flow has device blocks", async () => {
+    const loadDevices = jest.fn().mockResolvedValue([]);
+    const loadEntityRegistry = jest.fn().mockResolvedValue([]);
+    const { service } = setup({ loadDevices, loadEntityRegistry });
+
+    const flow = await service.getFlow("automation.licht");
+
+    expect(loadDevices).not.toHaveBeenCalled();
+    expect(loadEntityRegistry).not.toHaveBeenCalled();
+    expect(flow.deviceNames).toEqual({});
+    expect(flow.deviceEntities).toEqual({});
+  });
+
+  it("needs no entity registry when every entity of a device block has a state", async () => {
+    const config = {
+      id: "1",
+      actions: [
+        { device_id: "dev_bed", domain: "light", entity_id: "light.bed_light", type: "turn_on" },
+      ],
+    };
+    const loadEntityRegistry = jest.fn().mockResolvedValue([]);
+    const { service } = deviceSetup({
+      loadConfig: jest.fn().mockResolvedValue(config),
+      loadStoredConfig: jest.fn().mockResolvedValue(config),
+      loadEntityRegistry,
+    });
+
+    const flow = await service.getFlow("automation.licht");
+
+    expect(loadEntityRegistry).not.toHaveBeenCalled();
+    expect(flow.deviceEntities).toEqual({ "light.bed_light": "light.bed_light" });
+  });
+
+  it("opens a flow with device blocks also when HA does not hand out its registries", async () => {
+    const { service } = deviceSetup({
+      loadDevices: jest.fn().mockRejectedValue(new Error("unknown command")),
+    });
+
+    await expect(service.getFlow("automation.licht")).resolves.toMatchObject({
+      deviceNames: {},
+      deviceEntities: {},
+    });
+  });
+
+  it("loads HA's words of device blocks per integration once and keeps them a while", async () => {
+    const loadDeviceWords = jest.fn().mockResolvedValue({
+      "component.light.device_automation.action_type.turn_on": "{entity_name} einschalten",
+      "component.light.services.turn_on.name": "Einschalten",
+    });
+    const { service } = setup({ loadDeviceWords });
+    const words = (domains: string[], now: number) =>
+      service.getDeviceWords({ language: "de", domains, now });
+
+    const first = await words(["light", "zha"], 0);
+    const second = await words(["light"], 1);
+    await words(["light", "mqtt"], 2);
+    await words(["light"], CATALOG_CACHE_MS + 1);
+
+    const turnOn = { "action_type.turn_on": "{entity_name} einschalten" };
+    expect(first).toEqual({ light: turnOn, zha: {} });
+    expect(second).toEqual({ light: turnOn });
+    expect(loadDeviceWords.mock.calls).toEqual([
+      [{ language: "de", domains: ["light", "zha"] }],
+      [{ language: "de", domains: ["mqtt"] }],
+      [{ language: "de", domains: ["light"] }],
+    ]);
+  });
+
+  it("asks HA for the words of device blocks in German when the language is unknown", async () => {
+    const loadDeviceWords = jest.fn().mockResolvedValue({});
+    const { service } = setup({ loadDeviceWords });
+
+    await service.getDeviceWords({ language: "it", domains: ["light"] });
+    const none = await service.getDeviceWords({ language: "de", domains: [] });
+
+    expect(loadDeviceWords).toHaveBeenCalledTimes(1);
+    expect(loadDeviceWords).toHaveBeenCalledWith({ language: "de", domains: ["light"] });
+    expect(none).toEqual({});
   });
 
   it("marks flows outside automations.yaml / scripts.yaml as read-only", async () => {
