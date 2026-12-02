@@ -162,6 +162,17 @@ describe("repeat for each", () => {
     expect(chip?.text).toBe(template);
     expect(edit?.editor.type).toBe("template");
   });
+
+  it("only shows anything else: yes or no, a single value, a list with yes or no in it", () => {
+    // Rows would write a list back ([false] for false): HA reads that as something else
+    for (const value of [true, false, 3, "eins", [true, "a"], ["a", null]]) {
+      const { chip, edit } = forEach(value);
+
+      expect(chip?.label).toBe("für jedes");
+      expect(edit).toBeUndefined();
+    }
+    expect(forEach(false).chip?.text).toBe("nein");
+  });
 });
 
 describe("durations with templates in their parts", () => {

@@ -328,8 +328,10 @@ export function classicFieldEditor({
   if (STATE_FIELDS.has(field)) return statesEditor({ field, raw });
   if (field === "id") return { type: "values", suggestions: triggerIds };
   if (field === "tag_id") return { type: "values", suggestions: Object.keys(tags), names: tags };
-  // Texts and numbers one below the other; a number stays one (listValue), a list stays a list
-  if (field === "event_type" || field === "for_each") return textsEditor(value);
+  if (field === "event_type") return textsEditor(value);
+  // Only a list of texts and numbers, one below the other; a number stays one (listValue), the list a
+  // list. Anything else there (yes or no, a single value) rows would write back as a list: only shown
+  if (field === "for_each") return isTextsAndNumbers(value) ? textsEditor(value) : null;
   if (field === "at") return timesEditor({ value, names });
   if (field === "zone") return zoneEditor(raw);
   if (field === "weekday") return choiceEditor({ values: WEEKDAYS, isMultiple: true });
@@ -458,6 +460,14 @@ function timesEditor({
   const helpers = values.filter(isEntityId).map((item) => [item, names[item] ?? item]);
 
   return isKnown ? { type: "rows", input: "time", names: Object.fromEntries(helpers) } : null;
+}
+
+/** A list that holds texts and numbers only, nothing else (no yes or no, no lists, no objects). */
+function isTextsAndNumbers(value: unknown): boolean {
+  return (
+    Array.isArray(value) &&
+    value.every((item) => typeof item === "string" || typeof item === "number")
+  );
 }
 
 /** One text or several, each in a row; a row would drop line breaks. */

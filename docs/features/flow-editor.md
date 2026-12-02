@@ -153,8 +153,8 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   adding and dropping like the „Wenn“ of an if. HA takes a list, a single condition or a template there; each stays as it is
   written (index 0 of a single item is the item itself). In a run HA files them under `repeat/while/0`.
 - **Repeat „für jedes“** (`for_each`): texts and numbers are typed one below the other (rows); a number stays a number
-  (`listValue`), a list stays a list, also with one item. A template is edited as one. A list with lists or objects in it is only
-  shown, in words (`formatReadable`: "eins, (name: drei, wert: 3), … (2)"), never as raw text.
+  (`listValue`), a list stays a list, also with one item. A template is edited as one. Anything else is only shown, in words: a list with
+  yes or no, lists or objects in it, a single value (rows would write it back as a list) (`formatReadable`: "eins, (name: drei, wert: 3), … (2)"), never as raw text.
 - **Durations with templates in their parts** (`delay: { minutes: "{{ x }}" }`, the `timeout` of a wait): read part by part as
   written ("{{ x }} min 30 s", `formatDuration`), only shown; HA adds them up only when the flow runs. A template of the whole
   duration (`delay: "{{ x }}"`) and a plain one stay editable.
