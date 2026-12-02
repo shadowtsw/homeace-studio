@@ -9,7 +9,8 @@ import { HaEditorRepository } from "../editor/repositories/ha-editor.repository"
 import { EntriesService } from "../entries/entries.service";
 import { HaEntriesRepository } from "../entries/repositories/ha-entries.repository";
 import { GroupsService } from "../groups/groups.service";
-import type { GroupHelpersService } from "../helpers/groups/group-helpers.service";
+import { GroupHelpersService } from "../helpers/groups/group-helpers.service";
+import { HaGroupsRepository } from "../helpers/groups/ha-groups.repository";
 import { LiveService } from "../live/live.service";
 import { HomeSnapshotService } from "../snapshot/home-snapshot.service";
 import { RenameService } from "./rename.service";
@@ -32,7 +33,8 @@ const noGroupHelpers = {
 function setup(
   versions: VersionsService = noVersions,
   extra: DemoEntity[] = [],
-  groupHelpers: GroupHelpersService = noGroupHelpers,
+  /** "demo": the real service on the demo's group dialogs. */
+  groupHelpers: GroupHelpersService | "demo" = noGroupHelpers,
 ) {
   const home = createDemoHome();
   const fake = new FakeHa({ ...home, entities: [...home.entities, ...extra] });
@@ -54,7 +56,14 @@ function setup(
     overlay,
     versions,
     new GroupsService(ha),
-    groupHelpers,
+    groupHelpers === "demo"
+      ? new GroupHelpersService(
+          new HaGroupsRepository(ha, new DemoHaRestService(fake)),
+          categories,
+          overlay,
+          () => Promise.resolve(),
+        )
+      : groupHelpers,
   );
 
   return { service, editor, overlay };
@@ -203,6 +212,26 @@ describe("RenameService", () => {
       "script.terrace_evening_mood",
     ]);
     expect(result.skipped.map((item) => item.entityId)).toEqual(["sensor.sum", "sensor.sum_yaml"]);
+  });
+
+  it("renames a light in the demo's group helper too", async () => {
+    const { service } = setup(noVersions, [], "demo");
+
+    const references = await service.references("light.terrace");
+    expect(references).toContainEqual(
+      expect.objectContaining({ entityId: "light.outdoor_lights", isEditable: true }),
+    );
+
+    const result = await service.rename({
+      entityId: "light.terrace",
+      newEntityId: "light.terrace_main",
+      withReferences: true,
+    });
+
+    expect(result.updated.map((item) => item.entityId)).toContain("light.outdoor_lights");
+    expect((await service.references("light.terrace_main")).map((item) => item.entityId)).toContain(
+      "light.outdoor_lights",
+    );
   });
 
   it("leaves group helpers alone when the references stay", async () => {

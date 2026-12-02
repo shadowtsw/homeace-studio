@@ -15,6 +15,9 @@ export const DEMO_ENDPOINT = {
   isAddon: false,
 } as const;
 
+/** The HA version the demo answers `get_config` with. */
+export const DEMO_HA_VERSION = "2026.12.0";
+
 /** Events reach subscribers a moment later, like over a real connection. */
 export const DEMO_EVENT_DELAY_MS = 20;
 

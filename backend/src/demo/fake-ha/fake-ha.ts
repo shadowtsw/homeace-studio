@@ -5,12 +5,14 @@ import { createArea, deleteArea, updateArea } from "./areas";
 import { categoryList, createCategory, deleteCategory, renameCategory } from "./categories";
 import { createData, type FakeHaData } from "./data";
 import { deleteFlow, flowConfigOf, getTrace, listTraces, readFlow, saveFlow } from "./flows";
+import { deleteConfigEntryPath, isConfigEntryPath, postConfigEntryFlow, seedGroup } from "./groups";
 import { helperCommand } from "./helpers";
 import { createLabel, deleteLabel, updateLabel } from "./labels";
 import { addEntity, entitiesEvent, entriesOf, requireEntity, updateEntity } from "./registry";
 import { deleteScene, readScene, saveScene } from "./scenes";
 import { callService } from "./services";
-import { ERROR_CODE, type EventHandler, type Payload } from "./shared";
+import { DEMO_HA_VERSION } from "../demo.constants";
+import { ERROR_CODE, text, type EventHandler, type Payload } from "./shared";
 
 const FALLBACK_LANGUAGE = "en";
 
@@ -45,8 +47,16 @@ export class FakeHa {
   constructor(home: DemoHome) {
     this.ha = createData(home);
 
-    for (const entity of home.entities) addEntity({ ha: this.ha, entity });
+    for (const entity of home.entities) {
+      addEntity({ ha: this.ha, entity });
+      seedGroup({ ha: this.ha, entity });
+    }
     this.ha.isSeeded = true;
+  }
+
+  /** Dialogs of group helpers that are still open; HA keeps them until they are closed. */
+  get openGroupDialogs(): number {
+    return this.ha.groupFlows.size;
   }
 
   /** Answers one WebSocket command like HA would, or throws {@link HaCommandError}. */
@@ -102,7 +112,11 @@ export class FakeHa {
       case HA_COMMAND.areaRegistryDelete:
         return deleteArea({ ha, payload });
       case HA_COMMAND.configEntriesGet:
-        return structuredClone(ha.home.helperConfigEntries);
+        return structuredClone(
+          ha.configEntries.filter(
+            (entry) => !payload.domain || entry.domain === text(payload.domain),
+          ),
+        );
       case HA_COMMAND.manifestList:
         return structuredClone(ha.home.integrations);
       case HA_COMMAND.callService:
@@ -120,7 +134,7 @@ export class FakeHa {
           config: flowConfigOf({ ha, kind: "script", entityId: String(payload.entity_id) }),
         };
       case HA_COMMAND.getConfig:
-        return { unit_system: { temperature: this.temperatureUnit } };
+        return { version: DEMO_HA_VERSION, unit_system: { temperature: this.temperatureUnit } };
       case HA_COMMAND.unsubscribeEvents:
         return null;
       default:
@@ -152,14 +166,19 @@ export class FakeHa {
     return readFlow({ ha: this.ha, path });
   }
 
-  /** REST POST below `/api`: saves a scene, automation or script; a new key creates its entity. */
+  /**
+   * REST POST below `/api`: saves a scene, automation or script (a new key creates its entity), or
+   * goes a step in a group helper's dialog.
+   */
   restPost({ path, body }: RestPostOptions): unknown {
+    if (isConfigEntryPath(path)) return postConfigEntryFlow({ ha: this.ha, path, body });
     if (path.startsWith(HA_REST_PATH.sceneConfig)) return saveScene({ ha: this.ha, path, body });
     return saveFlow({ ha: this.ha, path, body });
   }
 
-  /** REST DELETE below `/api`: removes a scene, automation or script and its entity. */
+  /** REST DELETE below `/api`: removes a scene, automation, script or config entry, or closes a dialog. */
   restDelete(path: string): void {
+    if (isConfigEntryPath(path)) return deleteConfigEntryPath({ ha: this.ha, path });
     if (path.startsWith(HA_REST_PATH.sceneConfig)) return deleteScene({ ha: this.ha, path });
     deleteFlow({ ha: this.ha, path });
   }

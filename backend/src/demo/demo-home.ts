@@ -51,6 +51,8 @@ export type DemoEntity = {
   icon?: string;
   /** Set for config-entry helpers such as template sensors. */
   configEntryId?: string;
+  /** Group helpers: options besides the members (from `attributes.entity_id`), e.g. `{ all: true }`. */
+  groupOptions?: Record<string, unknown>;
   isDisabled?: boolean;
   isHidden?: boolean;
   /** "diagnostic" (battery, signal) or "config" (restart button); like integrations mark them. */
@@ -1246,6 +1248,18 @@ const HELPERS: DemoEntity[] = [
     category: "Energy/Solar",
     labels: ["energy"],
     attributes: { unit_of_measurement: "W" },
+  },
+  {
+    // A group helper: HA's config entry ID is also the entity's unique ID
+    entityId: "light.outdoor_lights",
+    name: "Outdoor lights",
+    state: "off",
+    platform: "group",
+    uniqueId: "01DEMOGROUPOUTDOORLIGHTS00",
+    configEntryId: "01DEMOGROUPOUTDOORLIGHTS00",
+    category: "House/Garden",
+    labels: ["lights"],
+    attributes: { entity_id: ["light.terrace", "light.garden_paths"] },
   },
 ];
 
