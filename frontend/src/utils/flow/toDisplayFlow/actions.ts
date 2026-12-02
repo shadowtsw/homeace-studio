@@ -20,6 +20,7 @@ import {
 } from "./context";
 import { deviceBlock, isDeviceAction } from "./devices";
 import { entityChip } from "./targetChips";
+import { actionTemplateOf, templateActionBlock } from "./templateAction";
 import { conditionBlock, conditionBlocks, groupOf, triggerBlocks } from "./triggers";
 
 /** The conditions a repeat can run by: a list, a single one or a template, as HA takes them. */
@@ -49,6 +50,10 @@ export function actionBlocks({ value, path, context }: BlockListOptions): Displa
 function actionBlock({ raw, id, context }: BlockOptions): DisplayBlock {
   // HA's order: a device action wins over a call of an action and most other steps
   if (isDeviceAction(raw)) return deviceBlock({ section: "action", raw, id, context });
+
+  // A template as its name, which may contain a dot as well
+  const template = actionTemplateOf(raw);
+  if (template !== undefined) return templateActionBlock({ raw, id, context, template });
 
   const service = asText(raw.action) ?? asText(raw.service);
 

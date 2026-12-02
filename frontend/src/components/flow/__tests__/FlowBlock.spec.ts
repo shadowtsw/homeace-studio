@@ -51,7 +51,7 @@ const deviceBlock: DisplayBlock = {
     { kind: "value", label: "Helligkeit", text: "60" },
   ],
   defaults: [],
-  isReadOnly: true,
+  readOnly: "device",
   raw: { device_id: "dev_bed", domain: "light", type: "turn_on", brightness_pct: 60 },
 };
 
@@ -118,6 +118,15 @@ describe("FlowBlock", () => {
     expect(wrapper.text()).toContain("Nachttisch");
     expect(wrapper.find(".flow-block__menu").exists()).toBe(true);
     expect(wrapper.find(".flow-block__raw").exists()).toBe(false);
+  });
+
+  it("says why an action named by a template is only shown", () => {
+    const { wrapper } = setup({
+      isEditable: true,
+      shown: { ...deviceBlock, readOnly: "templateAction", title: "Aktion ausführen" },
+    });
+
+    expect(wrapper.get(".flow-block__hint").text()).toBe("flow.templateActionHint");
   });
 
   it("leaves the hint out where nothing can be changed, and shows the block in the technical view", () => {

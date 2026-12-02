@@ -32,6 +32,7 @@ const TITLE_KEYS = [
   "wait",
   "variables",
   "set_conversation_response",
+  "service",
   "stop",
   "scene",
   "and",

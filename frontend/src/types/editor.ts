@@ -242,6 +242,9 @@ export type BlockChip = {
   isGone?: boolean;
 };
 
+/** Why a block is only shown (`DisplayBlock.readOnly`); each says so in a line of its own. */
+export type ReadOnlyReason = "device" | "templateAction";
+
 /** A block as the flow view shows it; built from HA config by `toDisplayFlow`. */
 export type DisplayBlock = {
   /** Stable within one flow: its path in the config, e.g. "actions.2.then.0". */
@@ -266,8 +269,11 @@ export type DisplayBlock = {
   addable: ChipEdit[];
   /** HomeAce Studio does not know this kind of block; it is kept as it is. */
   isUnknown: boolean;
-  /** Shown, but its values are changed in HA (device blocks); moving, deleting and the like still work. */
-  isReadOnly?: boolean;
+  /**
+   * Shown, but its values cannot be changed here, and why: a device block (changed in HA), an action
+   * named by a template (known only when it runs). Moving, deleting and the like still work.
+   */
+  readOnly?: ReadOnlyReason;
   /** The block's own config, e.g. for the technical view. */
   raw: unknown;
 };

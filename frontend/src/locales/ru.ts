@@ -541,6 +541,8 @@ const ru: MessageSchema = {
     failed: "Не удалось загрузить логику.",
     disabled: "отключено",
     unknownHint: "HomeAce Studio пока не знает этот блок. При сохранении он останется как есть.",
+    templateActionHint:
+      "Только чтение: какое это действие, становится известно только при выполнении.",
     deviceHint: "Только чтение: блоки устройств меняются в Home Assistant.",
     /** HA's own words (frontend: ui.panel.config.automation.editor.unknown_entity) */
     unknownEntity: "неизвестный объект",
@@ -670,6 +672,7 @@ const ru: MessageSchema = {
       },
     },
     titles: {
+      service: "Выполнить действие",
       state: "Изменение состояния",
       numeric_state: "Значение выше или ниже порога",
       time: "Время",

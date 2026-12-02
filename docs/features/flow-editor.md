@@ -17,7 +17,7 @@ saves the whole config back to HA. No YAML in the UI.
 | Add button of a list | `components/flow/AddBlockButton.vue` |
 | New automation / script (name + folder) | `components/flow/NewFlowDialog.vue` |
 | What FlowView provides to nested blocks | `components/flow/flowEditing.ts` (`FLOW_EDITING`, `FLOW_RUN_STATES`) |
-| Config → display blocks | `utils/flow/toDisplayFlow/`: `index.ts` (entry), `triggers.ts` (triggers, conditions), `actions.ts` (actions, loops, waits), `blocks.ts` (generic, classic, unknown), `devices.ts` (device blocks), `mqtt.ts`, `targetChips.ts`, `fieldChips.ts` (what HA describes), `classicChips.ts` (hand-made blocks), `stateTexts.ts`, `context.ts` |
+| Config → display blocks | `utils/flow/toDisplayFlow/`: `index.ts` (entry), `triggers.ts` (triggers, conditions), `actions.ts` (actions, loops, waits), `blocks.ts` (generic, classic, unknown), `devices.ts` (device blocks), `templateAction.ts` (an action named by a template), `mqtt.ts`, `targetChips.ts`, `fieldChips.ts` (what HA describes), `classicChips.ts` (hand-made blocks), `stateTexts.ts`, `context.ts` |
 | Which editor a value gets | `utils/flow/valueEditors.ts` (`editorForSelector`, `classicFieldEditor`) |
 | Typed input → HA value | `utils/flow/editValue.ts` |
 | Chip texts (durations, entity names, values) | `utils/flow/formatValue.ts` |
@@ -138,7 +138,7 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   neither. HA counts all triggers through, those in a list one after the other (`flatTriggers`): runs and "Ausgelöst
   durch" go by that.
 - **Device blocks** (`trigger: device`, old `platform: device`; `condition: device`; a step with `device_id`) are read-only
-  (`isReadOnly`, `toDisplayFlow/devices.ts`): HA's sentence with the entity's name, as HA's own editor builds it,
+  (`readOnly: "device"`, `toDisplayFlow/devices.ts`): HA's sentence with the entity's name, as HA's own editor builds it,
   the device by name, then the integration's fields with HA's names (a list or object short, e.g. "actions (2)"; the
   technical view shows the whole block). A step counts as a device action exactly as HA tells: by `device_id`,
   unless `delay`, `wait_template`, `condition`, `and`, `or`, `not` or `event` is in it (HA's `ACTIONS_MAP`);
@@ -158,6 +158,10 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
 - **Durations with templates in their parts** (`delay: { minutes: "{{ x }}" }`, the `timeout` of a wait): read part by part as
   written ("{{ x }} min 30 s", `formatDuration`), only shown; HA adds them up only when the flow runs. A template of the whole
   duration (`delay: "{{ x }}"`) and a plain one stay editable.
+- **An action named by a template** (`action: "{{ notify_service }}"`, also `service`, `service_template`) reads as HA's
+  "Aktion ausführen" with the template, then its target and data (`readOnly: "templateAction"`, `toDisplayFlow/templateAction.ts`):
+  which action it is, and so which fields it takes, is known only when it runs. It is recognized before the plain name, since a
+  template may contain a dot; a device action still comes first (HA's order).
 - **Single item vs. list:** HA allows `triggers: {…}` instead of a list. Index 0 then means the item
   itself, and the item becomes a real list once its length changes.
 - **Disabling** sets `enabled: false` and enabling removes the key. A string condition (template

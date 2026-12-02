@@ -543,6 +543,7 @@ export default {
     disabled: "deaktiviert",
     unknownHint:
       "Diesen Baustein kennt HomeAce Studio noch nicht. Er bleibt beim Speichern unverändert.",
+    templateActionHint: "Nur lesen: Welche Aktion das ist, steht erst beim Ausführen fest.",
     deviceHint: "Nur lesen: Geräte-Bausteine änderst du in Home Assistant.",
     /** HA's own words (frontend: ui.panel.config.automation.editor.unknown_entity) */
     unknownEntity: "unbekannte Entität",
@@ -674,6 +675,7 @@ export default {
       },
     },
     titles: {
+      service: "Aktion ausführen",
       state: "Zustand ändert sich",
       numeric_state: "Wert über oder unter Grenze",
       time: "Uhrzeit",

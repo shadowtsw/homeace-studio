@@ -549,6 +549,7 @@ const fr: MessageSchema = {
     disabled: "désactivé",
     unknownHint:
       "HomeAce Studio ne connaît pas encore ce bloc. Il reste inchangé lors de l'enregistrement.",
+    templateActionHint: "Lecture seule : l'action n'est connue qu'à l'exécution.",
     deviceHint: "Lecture seule : les blocs d'appareil se modifient dans Home Assistant.",
     /** HA's own words (frontend: ui.panel.config.automation.editor.unknown_entity) */
     unknownEntity: "entité inconnue",
@@ -678,6 +679,7 @@ const fr: MessageSchema = {
       },
     },
     titles: {
+      service: "Effectuer une action",
       state: "L'état change",
       numeric_state: "Valeur au-dessus ou en dessous d'un seuil",
       time: "Heure",

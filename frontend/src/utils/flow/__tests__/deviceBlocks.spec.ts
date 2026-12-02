@@ -80,7 +80,7 @@ const LIGHT_ACTION = {
 
 /** Nothing in it can be changed: no editor, nothing to add, no defaults. */
 function expectReadOnly(block: DisplayBlock | undefined): void {
-  expect(block?.isReadOnly).toBe(true);
+  expect(block?.readOnly).toBe("device");
   expect(block?.isUnknown).toBe(false);
   expect(block?.chips.every((chip) => chip.edit === undefined)).toBe(true);
   expect(block?.addable).toEqual([]);

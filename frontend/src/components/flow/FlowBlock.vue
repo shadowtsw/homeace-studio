@@ -74,11 +74,11 @@
 
     <p v-if="block.isUnknown" class="flow-block__hint">{{ t("flow.unknownHint") }}</p>
     <!-- Only where the rest of the flow can be changed; a read-only flow says so once above -->
-    <p v-if="block.isReadOnly && editing?.isEditable.value" class="flow-block__hint">
-      {{ t("flow.deviceHint") }}
+    <p v-if="block.readOnly && editing?.isEditable.value" class="flow-block__hint">
+      {{ t(READ_ONLY_HINTS[block.readOnly]) }}
     </p>
     <pre
-      v-if="(block.isUnknown || block.isReadOnly) && isTechnicalDetailsVisible"
+      v-if="(block.isUnknown || block.readOnly) && isTechnicalDetailsVisible"
       class="flow-block__raw"
       >{{ rawText }}</pre>
 
@@ -119,7 +119,7 @@ import { computed, inject } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { runStatusTone } from "@/composables/texts/useRunTexts";
-import type { BlockChip, DisplayBlock, DisplayBranch } from "@/types/editor";
+import type { BlockChip, DisplayBlock, DisplayBranch, ReadOnlyReason } from "@/types/editor";
 import { dropKey } from "@/utils/flow/dropTargets";
 import { isScriptStartBlock } from "@/utils/flow/scriptStart";
 
@@ -129,6 +129,12 @@ import FlowBlockRunNote from "./FlowBlockRunNote.vue";
 import { FLOW_EDITING, FLOW_RUN_STATES } from "./flowEditing";
 
 const JSON_INDENT = 2;
+
+/** Why a block is only shown, in one line: where it is changed, or why it cannot be. */
+const READ_ONLY_HINTS: Record<ReadOnlyReason, string> = {
+  device: "flow.deviceHint",
+  templateAction: "flow.templateActionHint",
+};
 
 /**
  * The lists of a branch that take a dropped entity, the one of the block's own kind first ("dann" /

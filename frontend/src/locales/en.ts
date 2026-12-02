@@ -535,6 +535,7 @@ const en: MessageSchema = {
     failed: "The flow could not be loaded.",
     disabled: "disabled",
     unknownHint: "HomeAce Studio does not know this block yet. It stays unchanged when saving.",
+    templateActionHint: "Read-only: which action this is is known only when it runs.",
     deviceHint: "Read-only: device blocks are changed in Home Assistant.",
     /** HA's own words (frontend: ui.panel.config.automation.editor.unknown_entity) */
     unknownEntity: "unknown entity",
@@ -663,6 +664,7 @@ const en: MessageSchema = {
       },
     },
     titles: {
+      service: "Perform action",
       state: "State changes",
       numeric_state: "Value above or below a limit",
       time: "Time",

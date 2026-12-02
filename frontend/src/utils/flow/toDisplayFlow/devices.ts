@@ -224,7 +224,7 @@ export function deviceBlock({ section, raw, id, context }: DeviceBlockOptions): 
   const kindText = subtype ? `"${subtype}" ${type}` : type;
 
   const block = baseBlock({ section, icon: DEVICE_ICON, title, id, raw });
-  block.isReadOnly = true;
+  block.readOnly = "device";
   block.chips = [
     ...deviceChips({ value: raw.device_id, context }),
     ...entityChips.map((chip) => (entity.isGone ? { ...chip, isGone: true } : chip)),
