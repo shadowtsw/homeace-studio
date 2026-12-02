@@ -22,6 +22,6 @@ import { HaHelpersRepository } from "./repositories/ha-helpers.repository";
     { provide: GROUPS_REPOSITORY, useClass: HaGroupsRepository },
     { provide: ENTITY_LOOKUP_WAIT, useValue: wait },
   ],
-  exports: [HelpersService],
+  exports: [HelpersService, GroupHelpersService],
 })
 export class HelpersModule {}

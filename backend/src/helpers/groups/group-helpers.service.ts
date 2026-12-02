@@ -78,6 +78,26 @@ export type CreateGroupOptions = {
   categoryPath?: string | null;
 };
 
+export type CopyGroupOptions = {
+  entityId: string;
+  name: string;
+  categoryPath?: string | null;
+};
+
+export type CopiedGroup = {
+  entityId: string;
+  /** How many members HA does not have; they are not in the copy. */
+  leftOut: number;
+};
+
+export type RenameMemberOptions = {
+  /** The group helper. */
+  entityId: string;
+  /** The member's old and new entity ID. */
+  from: string;
+  to: string;
+};
+
 export type UpdateGroupOptions = {
   entityId: string;
   /** The settings to save; left out ones keep what HA has. */
@@ -160,42 +180,66 @@ export class GroupHelpersService {
    *
    * @returns The entity ID of the new group.
    */
-  create({
-    name,
-    kind,
-    settings,
-    categoryPath,
-  }: CreateGroupOptions): Promise<{ entityId: string }> {
+  create(options: CreateGroupOptions): Promise<{ entityId: string }> {
+    return this.exclusive(() => this.createGroup(options));
+  }
+
+  /**
+   * A new group helper of the same kind with the same settings. Members HA does not have can only
+   * stay in a group that has them stored already, so the copy leaves them out.
+   */
+  copy({ entityId, name, categoryPath }: CopyGroupOptions): Promise<CopiedGroup> {
     return this.exclusive(async () => {
-      if (!isGroupKind(kind)) throw badRequest(MESSAGE_ID.groupKindUnknown, { kind });
+      const source = await this.requireGroup(entityId);
+      const [home, haVersion] = await Promise.all([this.home(), this.groups.haVersion()]);
+      const { form } = await this.withForm(source, (opened) => Promise.resolve(opened));
+      const { kind, settings, missing } = this.viewOf({ group: source, form, home, haVersion });
+      const members = this.entityIdsOf({
+        refs: settings.members.filter((member) => !missing.includes(member)),
+        home,
+      });
 
-      const entryId = await this.createEmpty({ name, kind, settings });
-      const entityId = await this.waitForEntityId(entryId);
+      const copy = await this.createGroup({
+        name,
+        kind,
+        settings: { ...settings, members },
+        categoryPath,
+      });
+      this.logger.log(`Copied group ${entityId} to ${copy.entityId}`);
 
-      if (!entityId) {
-        await this.groups.deleteEntry(entryId);
-        throw badRequest(MESSAGE_ID.groupRefused, { field: "name" });
-      }
+      return { entityId: copy.entityId, leftOut: missing.length };
+    });
+  }
 
-      try {
-        const group = await this.requireGroup(entityId);
-        await this.save({ group, settings, showAgain: [] });
-      } catch (error) {
-        await this.groups.deleteEntry(entryId);
-        throw error;
-      }
+  /** Whether HomeAce Studio writes this group: a group helper that passes every check. */
+  async isGroupHelper(entityId: string): Promise<boolean> {
+    try {
+      await this.requireGroup(entityId);
+      return true;
+    } catch {
+      return false;
+    }
+  }
 
-      if (categoryPath) {
-        await this.categories.assign({
-          entityId,
-          scope: CATEGORY_SCOPE.helpers,
-          currentCategoryId: null,
-          targetPath: categoryPath,
-        });
-      }
-      this.logger.log(`Created group ${entityId}`);
+  /**
+   * After a member got a new entity ID: the group names the new ID in the old one's place. HA keeps
+   * the old ID in a group helper, so it would miss the member from then on.
+   *
+   * @returns false when the group does not name the old ID.
+   */
+  renameMember({ entityId, from, to }: RenameMemberOptions): Promise<boolean> {
+    return this.exclusive(async () => {
+      const group = await this.requireGroup(entityId);
+      const haVersion = await this.groups.haVersion();
+      const { members } = await this.withForm(group, ({ form }) =>
+        Promise.resolve(groupSettingsOf({ form, haVersion })),
+      );
+      if (!members.includes(from)) return false;
 
-      return { entityId };
+      const renamed = members.map((member) => (member === from ? to : member));
+      await this.save({ group, settings: { members: renamed }, showAgain: [] });
+
+      return true;
     });
   }
 
@@ -331,6 +375,44 @@ export class GroupHelpersService {
   }
 
   // ---- create and save ---------------------------------------------------------------------
+
+  /** See {@link create}; runs inside the lock. */
+  private async createGroup({
+    name,
+    kind,
+    settings,
+    categoryPath,
+  }: CreateGroupOptions): Promise<{ entityId: string }> {
+    if (!isGroupKind(kind)) throw badRequest(MESSAGE_ID.groupKindUnknown, { kind });
+
+    const entryId = await this.createEmpty({ name, kind, settings });
+    const entityId = await this.waitForEntityId(entryId);
+
+    if (!entityId) {
+      await this.groups.deleteEntry(entryId);
+      throw badRequest(MESSAGE_ID.groupRefused, { field: "name" });
+    }
+
+    try {
+      const group = await this.requireGroup(entityId);
+      await this.save({ group, settings, showAgain: [] });
+    } catch (error) {
+      await this.groups.deleteEntry(entryId);
+      throw error;
+    }
+
+    if (categoryPath) {
+      await this.categories.assign({
+        entityId,
+        scope: CATEGORY_SCOPE.helpers,
+        currentCategoryId: null,
+        targetPath: categoryPath,
+      });
+    }
+    this.logger.log(`Created group ${entityId}`);
+
+    return { entityId };
+  }
 
   /** Step 1: an empty group of this kind with this name; returns its config entry ID. */
   private async createEmpty({

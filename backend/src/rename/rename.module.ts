@@ -4,6 +4,7 @@ import { EditorModule } from "../editor/editor.module";
 import { EntriesModule } from "../entries/entries.module";
 import { GroupsModule } from "../groups/groups.module";
 import { HaModule } from "../ha/ha.module";
+import { HelpersModule } from "../helpers/helpers.module";
 import { OverlayModule } from "../overlay/overlay.module";
 import { SnapshotModule } from "../snapshot/snapshot.module";
 import { VersionsModule } from "../versions/versions.module";
@@ -17,6 +18,7 @@ import { RenameService } from "./rename.service";
     EntriesModule,
     EditorModule,
     GroupsModule,
+    HelpersModule,
     OverlayModule,
     SnapshotModule,
     VersionsModule,

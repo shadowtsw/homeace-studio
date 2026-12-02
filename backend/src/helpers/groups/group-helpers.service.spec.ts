@@ -726,6 +726,58 @@ describe("GroupHelpersService", () => {
     });
   });
 
+  describe("rename a member", () => {
+    /** HA's rename: registry and state move to the new ID, group helpers keep the old one. */
+    function renameInHa(ha: FakeGroups, from: string, to: string): void {
+      for (const entry of ha.registryEntries) if (entry.entity_id === from) entry.entity_id = to;
+      for (const state of ha.stateList) if (state.entity_id === from) state.entity_id = to;
+    }
+
+    it("puts the new ID in the old one's place and keeps what was hidden", async () => {
+      const { ha, service } = setup();
+      ha.addGroup("light.flur", { entities: ["light.eins", "light.zwei"], hide_members: false });
+      ha.setHidden("light.zwei", "user");
+      renameInHa(ha, "light.eins", "light.vorne");
+
+      const isRenamed = await service.renameMember({
+        entityId: "light.flur",
+        from: "light.eins",
+        to: "light.vorne",
+      });
+
+      expect(isRenamed).toBe(true);
+      expect(ha.sent).toEqual([
+        {
+          step: "options",
+          body: { entities: ["light.vorne", "light.zwei"], hide_members: false, all: false },
+        },
+      ]);
+      expect(ha.hiddenBy("light.zwei")).toBe("user");
+      expect(ha.openFlows).toBe(0);
+    });
+
+    it("writes nothing into a group that does not name the old ID", async () => {
+      const { ha, service } = setup();
+      ha.addGroup("light.flur", { entities: ["light.zwei"] });
+
+      await expect(
+        service.renameMember({ entityId: "light.flur", from: "light.eins", to: "light.vorne" }),
+      ).resolves.toBe(false);
+      expect(ha.sent).toEqual([]);
+    });
+
+    it("tells group helpers from everything else", async () => {
+      const { ha, service } = setup();
+      ha.addGroup("light.flur", { entities: [] });
+      ha.addEntity("light.yaml", { platform: "group" });
+
+      expect(await service.isGroupHelper("light.flur")).toBe(true);
+      expect(await service.isGroupHelper("light.yaml")).toBe(false);
+      expect(await service.isGroupHelper("light.eins")).toBe(false);
+      expect(await service.isGroupHelper("light.nirgends")).toBe(false);
+    });
+  });
+
   describe("delete", () => {
     it("deletes the entry, keeps members hidden by others, removes extras and the empty folder", async () => {
       const { ha, service, cleanUp, overlay } = setup();
