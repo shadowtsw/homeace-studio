@@ -514,4 +514,18 @@ describe("fields HA takes a default for", () => {
     expect(shown(both.chips)).toEqual(["Ende", "Antwort-Variable: x"]);
     expect(both.defaults).toEqual([]);
   });
+
+  it("leave 'no error' out instead of writing it, since older HA refuses it next to a response", () => {
+    /** What the editor writes for this choice at this place, as the flow view applies it. */
+    const written = (edit: ChipEdit, value: boolean) => (edit.wrap ? edit.wrap(value) : value);
+    const failed = editOf(action({ stop: "Ende", error: true }), "error");
+    const quiet = editOf(action({ stop: "Ende" }), "error");
+
+    expect(written(failed, false)).toBeUndefined();
+    expect(written(failed, true)).toBe(true);
+    expect(written(quiet, true)).toBe(true);
+    expect(written(quiet, false)).toBeUndefined();
+    // As it is written it stays, as long as nobody changes it
+    expect(editOf(action({ stop: "Ende", error: false }), "error").value).toBe(false);
+  });
 });

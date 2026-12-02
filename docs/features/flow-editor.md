@@ -213,6 +213,8 @@ typing would replace the whole list.
   is an error.
 - **Defaults** (`CLASSIC_DEFAULTS`): "bei Zeitüberschreitung fortfahren" of a wait with a timeout, "wegen
   eines Fehlers" of a stop stand in the quiet line.
+  Choosing "Nein" there leaves `error` out instead of writing `error: false` (`LEFT_OUT_AT_DEFAULT`, through `wrap`):
+  HA 2025.8 refuses `error: false` next to a response variable. What a flow has written already stays until it is changed.
 
 **What "Übernehmen" sends** (`useChipEditorValue.ts`): the config stays as the user wrote it.
 

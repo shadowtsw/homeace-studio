@@ -31,6 +31,14 @@ const CLASSIC_DEFAULTS: Record<string, Record<string, unknown>> = {
   calendar: { offset: 0 },
 };
 
+/**
+ * Fields whose default is left out when chosen, not written: older HA (2025.8) refuses `error: false`
+ * next to a response variable. What is written already stays as it is until it is changed.
+ */
+const LEFT_OUT_AT_DEFAULT: Record<string, Set<string>> = {
+  stop: new Set(["error"]),
+};
+
 /** HA takes these, too, but they are half of what the block says, so they are always in the sentence. */
 const ASSUMED: Record<string, Record<string, unknown>> = {
   zone: { event: "enter" },
@@ -231,6 +239,10 @@ function classicEdit({ raw, field, kind, id, context }: ClassicField): ChipEdit 
   if (!editor) return null;
 
   const path = [...parsePath(id), field];
+  const fallback = CLASSIC_DEFAULTS[kind]?.[field];
+  const leaveOut = LEFT_OUT_AT_DEFAULT[kind]?.has(field)
+    ? { wrap: (value: unknown) => (value === fallback ? undefined : value) }
+    : {};
 
   return {
     path,
@@ -238,6 +250,7 @@ function classicEdit({ raw, field, kind, id, context }: ClassicField): ChipEdit 
     editor: withChoiceLabels({ editor, kind, context }),
     value: raw[field],
     isRemovable: !isRequiredClassicField({ field, kind }),
+    ...leaveOut,
     ...variantsOf({ raw, field, kind, path, editor, context }),
   };
 }
