@@ -22,6 +22,9 @@ import { deviceBlock, isDeviceAction } from "./devices";
 import { entityChip } from "./targetChips";
 import { conditionBlock, conditionBlocks, groupOf, triggerBlocks } from "./triggers";
 
+/** The conditions a repeat can run by: a list, a single one or a template, as HA takes them. */
+const REPEAT_CONDITIONS = ["while", "until"];
+
 /** A block of a hand-made kind ("delay", "if", …) without chips or branches yet. */
 type MakeBlock = (kind: string) => DisplayBlock;
 
@@ -160,14 +163,27 @@ function loopOrWaitBlock({
     const block = make("repeat");
     const repeatId = join(id, "repeat");
     const sequencePath = join(id, "repeat.sequence");
+    // "solange" / "bis" are conditions like those of an if, before the sequence as in HA's editor
+    const conditions = REPEAT_CONDITIONS.filter((key) => key in repeat).map(
+      (key): DisplayBranch => {
+        const path = join(repeatId, key);
+
+        return {
+          label: texts.labels[key] ?? key,
+          blocks: conditionBlocks({ value: repeat[key], path, context }),
+          add: [addTarget({ section: "condition", path })],
+        };
+      },
+    );
     block.chips = valueChips({
       raw: repeat,
-      fields: ["count", "while", "until", "for_each"],
+      fields: ["count", "for_each"],
       kind: "repeat",
       id: repeatId,
       context,
     });
     block.branches = [
+      ...conditions,
       {
         label: texts.labels.sequence ?? "sequence",
         blocks: actionBlocks({ value: repeat.sequence, path: sequencePath, context }),

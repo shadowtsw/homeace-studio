@@ -64,6 +64,11 @@ describe("tracePathOf", () => {
     expect(tracePathOf("actions.1.if.0")).toBe("action/1/if/condition/0");
     expect(tracePathOf("sequence.2")).toBe("sequence/2");
     expect(tracePathOf("triggers.0")).toBe("trigger/0");
+    // The conditions of a repeat, as HA files them
+    expect(tracePathOf("actions.2.repeat.while.0")).toBe("action/2/repeat/while/0");
+    expect(tracePathOf("actions.2.repeat.until.1.or.0")).toBe(
+      "action/2/repeat/until/1/conditions/0",
+    );
   });
 
   it("names the conditions of a short form like those of a long one", () => {

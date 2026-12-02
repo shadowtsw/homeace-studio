@@ -149,6 +149,9 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   duplicating, disabling and deleting work as for every block; "+ Auslöser / Bedingung / Aktion" does not offer them.
   Where the flow can be changed, the block says in one line that it is changed in HA. Checked with 2025.8.0,
   2026.11.3 and 2026.12.0b6.
+- **Repeat „solange“ / „bis“** (`while`, `until`): its conditions are a branch before the sequence, as in HA's editor, with
+  adding and dropping like the „Wenn“ of an if. HA takes a list, a single condition or a template there; each stays as it is
+  written (index 0 of a single item is the item itself). In a run HA files them under `repeat/while/0`.
 - **Single item vs. list:** HA allows `triggers: {…}` instead of a list. Index 0 then means the item
   itself, and the item becomes a real list once its length changes.
 - **Disabling** sets `enabled: false` and enabling removes the key. A string condition (template

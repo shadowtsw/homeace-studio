@@ -1,0 +1,112 @@
+import { describe, expect, it } from "vitest";
+
+import type { DisplayBlock, Flow } from "@/types/editor";
+
+import { toDisplayFlow, type FlowTexts } from "../toDisplayFlow";
+
+const texts: FlowTexts = {
+  yes: "ja",
+  no: "nein",
+  days: "d",
+  hours: "h",
+  minutes: "min",
+  seconds: "s",
+  locale: "de",
+  percent: (value) => `${value} %`,
+  offset: { none: "keiner", before: (value) => `-${value}`, after: (value) => `+${value}` },
+  behaviors: {},
+  titles: {
+    repeat: "Wiederholen",
+    template: "Template",
+    state_condition: "Zustand ist",
+    delay: "Warten",
+  },
+  labels: {
+    count: "Anzahl",
+    while: "solange",
+    until: "bis",
+    for_each: "für jedes",
+    sequence: "Ablauf",
+    value_template: "Template",
+    state: "ist",
+  },
+  choices: {},
+  variants: {},
+  anyState: "beliebiger Zustand",
+  entity: "Entität",
+};
+
+function display(actions: unknown[]) {
+  const flow: Flow = {
+    entityId: "automation.x",
+    kind: "automation",
+    config: { actions },
+    entityNames: { "light.a": "Lampe" },
+    isEditable: true,
+  };
+
+  return toDisplayFlow({ flow, catalog: null, texts });
+}
+
+const actionOf = (action: Record<string, unknown>): DisplayBlock | undefined =>
+  display([action]).actions[0];
+
+const IS_ON = { condition: "state", entity_id: "light.a", state: "on" };
+const SEQUENCE = [{ delay: "00:00:01" }];
+
+describe("repeat while / until", () => {
+  it("shows the conditions as a branch before the sequence, as HA's editor does", () => {
+    for (const key of ["while", "until"]) {
+      const block = actionOf({ repeat: { [key]: [IS_ON, "{{ true }}"], sequence: SEQUENCE } });
+
+      expect(block?.title).toBe("Wiederholen");
+      // No raw text in the sentence any more
+      expect(block?.chips).toEqual([]);
+      expect(block?.branches.map((branch) => branch.label)).toEqual([texts.labels[key], "Ablauf"]);
+      const [conditions] = block?.branches ?? [];
+      expect(conditions?.blocks.map((item) => item.id)).toEqual([
+        `actions.0.repeat.${key}.0`,
+        `actions.0.repeat.${key}.1`,
+      ]);
+      expect(conditions?.blocks.map((item) => item.title)).toEqual(["Zustand ist", "Template"]);
+      // Adding and dropping go into HA's list there
+      expect(conditions?.add).toEqual([
+        { section: "condition", listPath: ["actions", 0, "repeat", key] },
+      ]);
+      expect(conditions?.blocks[0]?.position).toEqual({
+        listPath: ["actions", 0, "repeat", key],
+        index: 0,
+        count: 2,
+      });
+    }
+  });
+
+  it("reads a single condition and a template on its own, as HA takes them", () => {
+    const single = actionOf({ repeat: { while: IS_ON, sequence: SEQUENCE } });
+    expect(single?.branches[0]?.blocks.map((item) => item.title)).toEqual(["Zustand ist"]);
+    expect(single?.branches[0]?.blocks[0]?.id).toBe("actions.0.repeat.while.0");
+
+    const template = actionOf({
+      repeat: { until: "{{ is_state('light.a', 'on') }}", sequence: [] },
+    });
+    const [shorthand] = template?.branches[0]?.blocks ?? [];
+    expect(shorthand?.title).toBe("Template");
+    // Changing it changes the text where it stands (index 0 of a single item is the item itself)
+    expect(shorthand?.chips[0]?.edit?.path).toEqual(["actions", 0, "repeat", "until", 0]);
+  });
+
+  it("keeps the count in the sentence, and a repeat without conditions has no such branch", () => {
+    const counted = actionOf({ repeat: { count: 3, sequence: SEQUENCE } });
+
+    expect(counted?.chips.map((chip) => chip.label)).toEqual(["Anzahl"]);
+    expect(counted?.branches.map((branch) => branch.label)).toEqual(["Ablauf"]);
+  });
+
+  it("leaves the config as it is", () => {
+    const action = { repeat: { while: [IS_ON], sequence: SEQUENCE }, alias: "Schleife" };
+    const block = actionOf(action);
+
+    expect(block?.raw).toEqual(action);
+    expect(block?.isUnknown).toBe(false);
+  });
+});
