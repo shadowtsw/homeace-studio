@@ -180,6 +180,8 @@ export function formatValue({ value, selector, entityNames, texts }: FormatValue
   }
   // A number without a selector, e.g. a limit like "über 21,5"
   if (typeof value === "number") return formatNumber({ value, locale: texts.locale });
+  // Lists and objects (variables of a script, options, answers): in words, never as raw text
+  if (value !== null && typeof value === "object") return formatReadable({ value, texts });
 
   return formatGeneric(value);
 }
@@ -222,6 +224,10 @@ export function formatEntities({ value, entityNames }: FormatEntitiesOptions): s
 
 /** Longer words in a chip help nobody either; the technical view shows the whole block. */
 const MAX_READABLE_LENGTH = 120;
+/** An empty list or object. */
+const NOTHING = "–";
+
+const isEmpty = (value: object): boolean => Object.keys(value).length === 0;
 
 type Scalar = string | number | boolean | null;
 
@@ -239,6 +245,7 @@ function scalarText({ value, texts }: { value: Scalar; texts: FormatTexts }): st
 function readablePart({ value, texts }: { value: unknown; texts: FormatTexts }): string {
   const scalar = (item: Scalar): string => scalarText({ value: item, texts });
 
+  if (value && typeof value === "object" && isEmpty(value)) return NOTHING;
   if (Array.isArray(value)) {
     return value.every(isScalar)
       ? `(${value.map(scalar).join(LIST_SEPARATOR)})`
@@ -269,7 +276,8 @@ export function formatReadable({ value, texts }: FormatReadableOptions): string 
   const part = (item: unknown): string => readablePart({ value: item, texts });
   let text: string;
 
-  if (Array.isArray(value)) text = value.map(part).join(LIST_SEPARATOR);
+  if (value && typeof value === "object" && isEmpty(value)) text = NOTHING;
+  else if (Array.isArray(value)) text = value.map(part).join(LIST_SEPARATOR);
   else if (value && typeof value === "object") {
     text = Object.entries(value)
       .map(([key, item]) => `${key}: ${part(item)}`)

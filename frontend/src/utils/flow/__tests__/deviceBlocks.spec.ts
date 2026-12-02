@@ -231,7 +231,7 @@ describe("device blocks", () => {
       { kind: "entity", label: "Gerät", text: "Maras Handy" },
       { kind: "value", label: "Titel", text: "Licht noch an" },
       { kind: "value", label: "Nachricht", text: "Alles ausschalten?" },
-      { kind: "value", label: "data", text: "actions (2), priority: high, ttl: 0" },
+      { kind: "value", label: "data", text: "actions: … (2), priority: high, ttl: 0" },
     ]);
   });
 

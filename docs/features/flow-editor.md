@@ -162,6 +162,10 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   "Aktion ausführen" with the template, then its target and data (`readOnly: "templateAction"`, `toDisplayFlow/templateAction.ts`):
   which action it is, and so which fields it takes, is known only when it runs. It is recognized before the plain name, since a
   template may contain a dot; a device action still comes first (HA's order).
+- **Lists and objects as values** (the `variables` of a script call, options, answers, `metadata`): read in words, never as raw
+  text (`formatReadable` in `formatValue`): an object as "key: value", a list as an enumeration, one level further in brackets,
+  deeper ones shortened to how many there are ("… (3)"), empty ones as "–"; templates as written. Only shown; device blocks use
+  the same words.
 - **Single item vs. list:** HA allows `triggers: {…}` instead of a list. Index 0 then means the item
   itself, and the item becomes a real list once its length changes.
 - **Disabling** sets `enabled: false` and enabling removes the key. A string condition (template

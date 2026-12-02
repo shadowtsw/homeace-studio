@@ -1,8 +1,7 @@
 import type { BlockChip, BlockSection, DisplayBlock } from "@/types/editor";
-import { formatNumber } from "@/utils/formatNumber";
 import { isRecord } from "@/utils/record";
 
-import { formatDuration } from "../formatValue";
+import { formatDuration, formatReadable } from "../formatValue";
 import { asText, baseBlock, type BlockOptions, type Context, type Raw } from "./context";
 
 /**
@@ -39,9 +38,6 @@ const DURATION_FIELD = "for";
 const ENTITY_PLACEHOLDER = "entity_name";
 const PLACEHOLDER = /\{(\w+)\}/g;
 const ENTITY_ID_SEPARATOR = ".";
-const LIST_SEPARATOR = ", ";
-/** Longer text in a chip helps nobody; the technical view shows the whole block. */
-const MAX_SUMMARY_LENGTH = 60;
 
 /** An own key of the record, not one of its prototype ("constructor", "__proto__"). */
 function hasOwnKey(record: object, key: string): boolean {
@@ -135,33 +131,7 @@ function deviceChips({ value, context }: { value: unknown; context: Context }): 
   return [isGone ? { ...chip, isGone } : chip];
 }
 
-function isScalar(value: unknown): value is string | number | boolean {
-  return ["string", "number", "boolean"].includes(typeof value);
-}
-
-function scalarText({ value, context }: { value: unknown; context: Context }): string {
-  if (typeof value === "boolean") return value ? context.texts.yes : context.texts.no;
-  if (typeof value === "number") return formatNumber({ value, locale: context.texts.locale });
-
-  return String(value);
-}
-
-/** A list or object short and readable: "actions (2), priority: high". */
-function summary({ value, context }: { value: unknown; context: Context }): string {
-  const sizeOf = (item: unknown): number =>
-    Array.isArray(item) ? item.length : Object.keys(isRecord(item) ? item : {}).length;
-  const part = ([key, item]: [string, unknown]): string =>
-    isScalar(item) ? `${key}: ${scalarText({ value: item, context })}` : `${key} (${sizeOf(item)})`;
-  const text = Array.isArray(value)
-    ? value.map((item) =>
-        isScalar(item) ? scalarText({ value: item, context }) : `(${sizeOf(item)})`,
-      )
-    : Object.entries(isRecord(value) ? value : {}).map(part);
-  const joined = text.join(LIST_SEPARATOR);
-
-  return joined.length > MAX_SUMMARY_LENGTH ? `${joined.slice(0, MAX_SUMMARY_LENGTH)}…` : joined;
-}
-
+/** A duration as such; anything else in words, as in every other chip ("actions: … (2)"). */
 function fieldText({
   field,
   value,
@@ -172,9 +142,8 @@ function fieldText({
   context: Context;
 }): string {
   if (field === DURATION_FIELD) return formatDuration({ value, texts: context.texts });
-  if (value === null || isScalar(value)) return scalarText({ value, context });
 
-  return summary({ value, context });
+  return formatReadable({ value, texts: context.texts });
 }
 
 /** The integration's own fields, in the order of the config, named with HA's words. */

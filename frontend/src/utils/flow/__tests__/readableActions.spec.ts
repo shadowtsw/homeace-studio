@@ -70,6 +70,44 @@ describe("an action whose name is a template", () => {
     expect(actionOf({ action: "{{ 'light.turn_' ~ an_aus }}" })?.title).toBe("Aktion ausführen");
   });
 
+  it("leaves actions with a plain name as they were (template test)", () => {
+    expect(actionOf({ action: "notify.notify" })?.readOnly).toBeUndefined();
+  });
+});
+
+describe("lists and objects in the data of an action", () => {
+  it("read as words: an object as 'key: value', a list as an enumeration, deeper ones shortened", () => {
+    const block = actionOf({
+      action: "script.turn_on",
+      target: { entity_id: "light.a" },
+      data: {
+        variables: { name: "Mara", rooms: ["Küche", "Bad"], deep: [{ a: 1 }], ok: true },
+        actions: [{ action: "CONFIRM", title: "Ja" }],
+        options: ["a", 2.5],
+        message: "{{ x }}",
+        metadata: {},
+      },
+    });
+
+    expect(shown(block)).toEqual([
+      "Lampe",
+      "variables: name: Mara, rooms: (Küche, Bad), deep: … (1), ok: ja",
+      "actions: (action: CONFIRM, title: Ja)",
+      "options: a, 2,5",
+      // Templates stay templates
+      "message: {{ x }}",
+      "metadata: –",
+    ]);
+  });
+
+  it("are only shown, never edited as text", () => {
+    const block = actionOf({ action: "script.turn_on", data: { variables: { a: 1 } } });
+
+    expect(block?.chips[0]?.edit).toBeUndefined();
+  });
+});
+
+describe("plain names", () => {
   it("leaves actions with a plain name as they were", () => {
     const plain = actionOf({ action: "notify.notify", data: { message: "Hallo" } });
 
