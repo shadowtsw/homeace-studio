@@ -106,7 +106,8 @@ describe("formatDuration and formatValue", () => {
     expect(formatDuration({ value: "00:00:01.5", texts })).toBe("1,5 s");
     expect(formatDuration({ value: { days: 1, hours: 2 }, texts })).toBe("26 h");
     expect(formatDuration({ value: { seconds: "5", minutes: 1 }, texts })).toBe("1 min 5 s");
-    expect(formatDuration({ value: { minutes: "{{ x }}" }, texts })).toBe('{"minutes":"{{ x }}"}');
+    // A template in a part: read part by part, as written
+    expect(formatDuration({ value: { minutes: "{{ x }}" }, texts })).toBe("{{ x }} min");
   });
 
   it("uses the selector: units for numbers, names for entities", () => {

@@ -155,6 +155,9 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
 - **Repeat „für jedes“** (`for_each`): texts and numbers are typed one below the other (rows); a number stays a number
   (`listValue`), a list stays a list, also with one item. A template is edited as one. A list with lists or objects in it is only
   shown, in words (`formatReadable`: "eins, (name: drei, wert: 3), … (2)"), never as raw text.
+- **Durations with templates in their parts** (`delay: { minutes: "{{ x }}" }`, the `timeout` of a wait): read part by part as
+  written ("{{ x }} min 30 s", `formatDuration`), only shown; HA adds them up only when the flow runs. A template of the whole
+  duration (`delay: "{{ x }}"`) and a plain one stay editable.
 - **Single item vs. list:** HA allows `triggers: {…}` instead of a list. Index 0 then means the item
   itself, and the item becomes a real list once its length changes.
 - **Disabling** sets `enabled: false` and enabling removes the key. A string condition (template

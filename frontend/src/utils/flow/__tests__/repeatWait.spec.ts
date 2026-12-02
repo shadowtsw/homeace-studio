@@ -30,6 +30,8 @@ const texts: FlowTexts = {
     sequence: "Ablauf",
     value_template: "Template",
     state: "ist",
+    timeout: "höchstens",
+    wait_template: "Template",
   },
   choices: {},
   variants: {},
@@ -159,6 +161,46 @@ describe("repeat for each", () => {
 
     expect(chip?.text).toBe(template);
     expect(edit?.editor.type).toBe("template");
+  });
+});
+
+describe("durations with templates in their parts", () => {
+  const chipOf = (action: Record<string, unknown>, label?: string) =>
+    actionOf(action)?.chips.find((chip) => chip.label === label);
+
+  it("read like any duration, the templates in it as written, and cannot be changed", () => {
+    const delay = (value: unknown) => actionOf({ delay: value })?.chips[0];
+
+    expect(delay({ minutes: "{{ 5 }}" })?.text).toBe("{{ 5 }} min");
+    expect(delay({ minutes: "{{ 5 }}" })?.edit).toBeUndefined();
+    expect(delay({ hours: 0, minutes: "{{ m }}", seconds: 30 })?.text).toBe("{{ m }} min 30 s");
+    expect(delay({ seconds: "{{ s }}", milliseconds: "{{ ms }}" })?.text).toBe(
+      "{{ s }} s {{ ms }} ms",
+    );
+  });
+
+  it("leave a template of the whole duration, and a plain one, to be changed", () => {
+    const whole = actionOf({ delay: "{{ wartezeit }}" })?.chips[0];
+    expect(whole?.text).toBe("{{ wartezeit }}");
+    expect(whole?.edit?.editor.type).toBe("template");
+
+    const plain = actionOf({ delay: { minutes: 5 } })?.chips[0];
+    expect(plain?.text).toBe("5 min");
+    expect(plain?.edit?.editor.type).toBe("duration");
+  });
+
+  it("read the same as the time limit of a wait", () => {
+    const limit = { seconds: "{{ zeitlimit }}" };
+    const forTemplate = chipOf({ wait_template: "{{ x }}", timeout: limit }, "höchstens");
+    const forTrigger = chipOf(
+      { wait_for_trigger: [{ trigger: "event", event_type: "x" }], timeout: limit },
+      "höchstens",
+    );
+
+    for (const chip of [forTemplate, forTrigger]) {
+      expect(chip?.text).toBe("{{ zeitlimit }} s");
+      expect(chip?.edit).toBeUndefined();
+    }
   });
 });
 

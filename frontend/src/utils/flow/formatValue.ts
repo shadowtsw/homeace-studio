@@ -41,16 +41,50 @@ export type FormatDurationOptions = {
   texts: FormatTexts;
 };
 
+/** The parts of HA's duration object, in the order they are read, with their unit. */
+const DURATION_PARTS: [key: string, unit: (texts: FormatTexts) => string][] = [
+  ["days", (texts) => texts.days],
+  ["hours", (texts) => texts.hours],
+  ["minutes", (texts) => texts.minutes],
+  ["seconds", (texts) => texts.seconds],
+  ["milliseconds", () => "ms"],
+];
+
+/**
+ * A duration object that cannot be added up, because templates stand in its parts: each part with
+ * its unit, as written ("{{ 5 }} min 30 s"). Anything else that cannot be read is shown in words.
+ */
+function durationPartsText({ value, texts }: { value: unknown; texts: FormatTexts }): string {
+  const record = value && typeof value === "object" && !Array.isArray(value) ? value : null;
+  const known = new Set(DURATION_PARTS.map(([key]) => key));
+  const isDuration = record !== null && Object.keys(record).every((key) => known.has(key));
+
+  if (!record || !isDuration) return formatReadable({ value, texts });
+
+  const parts = DURATION_PARTS.flatMap(([key, unit]): string[] => {
+    const part = (record as Record<string, unknown>)[key];
+
+    if (part === undefined || part === 0) return [];
+    const amount =
+      typeof part === "number" ? formatNumber({ value: part, locale: texts.locale }) : String(part);
+
+    return [`${amount} ${unit(texts)}`];
+  });
+
+  return parts.length ? parts.join(" ") : `0 ${texts.seconds}`;
+}
+
 /**
  * Turns an HA duration into short text.
  *
- * @returns e.g. "1 h 5 min", "0.4 s" or "-30 min"; "0 s" for zero; the raw value when it cannot be
- *   read.
+ * @returns e.g. "1 h 5 min", "0.4 s" or "-30 min"; "0 s" for zero; templates in its parts as written
+ *   ("{{ 5 }} min"); the raw value when it cannot be read.
  * @example formatDuration({ value: "00:05:00", texts }) // "5 min"
  */
 export function formatDuration({ value, hasDays, texts }: FormatDurationOptions): string {
   const total = toMilliseconds(value);
 
+  if (total === null && typeof value === "object") return durationPartsText({ value, texts });
   if (total === null) return formatGeneric(value);
 
   return (total < 0 ? "-" : "") + lengthText({ size: Math.abs(total), hasDays, texts });
@@ -65,6 +99,7 @@ export function formatDuration({ value, hasDays, texts }: FormatDurationOptions)
 export function formatOffset({ value, hasDays, texts }: FormatDurationOptions): string {
   const total = toMilliseconds(value);
 
+  if (total === null && typeof value === "object") return durationPartsText({ value, texts });
   if (total === null) return formatGeneric(value);
   if (total === 0) return texts.offset.none;
 
