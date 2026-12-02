@@ -370,7 +370,9 @@ their states are (as in `GET /api/entities`; only those that have a place of the
 `isEditable` is true when the flow lives in automations.yaml / scripts.yaml (REST
 `GET /api/config/<kind>/config/<key>` finds it) and is not built from a blueprint. The key is the
 automation's `id`, or the script's unique ID from the entity registry (it stays the same when the
-entity ID is renamed). `400 FLOW_UNSUPPORTED` for other entries.
+entity ID is renamed). `400 FLOW_UNSUPPORTED` for other entries. `404 FLOW_GONE` (`params.entityId`) when HA
+does not find it: deleted, or for a moment while HA reloads its automations (no error in the log). Saving,
+duplicating, deleting and renaming references answer the same.
 
 `deviceNames` and `deviceEntities` are about its device blocks only: the name of each device (`null` when HA
 no longer has it), and for each entity as the blocks name it (newer HA: the registry ID, older: the entity ID)

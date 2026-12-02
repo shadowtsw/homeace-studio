@@ -179,6 +179,9 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
 - Editing back to the original removes the draft (`sameConfig(config, base)`).
 - Live updates refresh `flow` quietly (`refreshFlow`). If HA's config no longer equals `base`,
   `hasRemoteChange` shows a note in the save footer. Saving then overwrites HA's version.
+- A flow HA no longer finds (`404 FLOW_GONE`: deleted, or HA is reloading its automations) is no error:
+  `refreshFlow` says nothing (the list shows that it went), opening it sets `isFlowGone` and the flow tab
+  says kindly that the entry is gone (`flow.gone`).
 - Saving forces the automation's `id` to the storage key (the id ties config and entity). The backend
   returns the saved config instead of reading it back, because HA reloads in the background.
 - **Numbers beyond 2^53** (a long ID without quotes) are already rounded when JavaScript reads the

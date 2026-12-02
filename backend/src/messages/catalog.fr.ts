@@ -84,6 +84,7 @@ export const CATALOG_FR: Catalog = {
   FLOW_UNSUPPORTED:
     "{entityId} n'a pas de déroulement. Seules les automatisations et les scripts en ont un.",
   FLOW_SAVED: "Déroulement enregistré dans Home Assistant.",
+  FLOW_GONE: "{entityId} n'existe plus dans Home Assistant.",
   FLOW_NOT_EDITABLE:
     "{entityId} ne peut pas être modifié ni supprimé ici. Home Assistant ne le conserve pas dans automations.yaml ou scripts.yaml (il provient par ex. d'un package ou d'un blueprint).",
   NUMBER_NOT_EXACT:

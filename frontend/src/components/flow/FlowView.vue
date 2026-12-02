@@ -9,6 +9,7 @@
     <!-- Loading: a thin bar at the top (styles/busy.css) next to the text -->
     <div v-if="isLoading" class="busy-bar" aria-hidden="true" />
     <p v-if="isLoading" class="flow-view__state">{{ t("flow.loading") }}</p>
+    <p v-else-if="isGone" class="flow-view__state">{{ t("flow.gone") }}</p>
     <p v-else-if="hasError" class="flow-view__state flow-view__state--error">
       {{ t("flow.failed") }}
     </p>
@@ -119,6 +120,8 @@ const props = defineProps<{
   kind: FlowKind;
   isLoading: boolean;
   hasError: boolean;
+  /** HA does not have the flow any more; said kindly instead of an error. */
+  isGone?: boolean;
   isEditable: boolean;
   /** The blueprint's path when the flow is built from one; the read-only note says so. */
   blueprint?: string | null;

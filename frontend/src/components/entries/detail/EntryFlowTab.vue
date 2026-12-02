@@ -12,6 +12,7 @@
     :kind="entry.kind === 'script' ? 'script' : 'automation'"
     :is-loading="editorStore.isFlowLoading"
     :has-error="editorStore.hasFlowError"
+    :is-gone="editorStore.isFlowGone"
     :is-editable="editorStore.flow?.isEditable ?? false"
     :blueprint="editorStore.flow?.blueprint ?? null"
     :has-unsafe-number="editorStore.flow?.hasUnsafeNumber ?? false"
