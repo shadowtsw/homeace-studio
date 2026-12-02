@@ -215,11 +215,28 @@ export type FormatEntitiesOptions = {
   entityNames: Record<string, string>;
 };
 
+/**
+ * Something else where an entity ID belongs (a blueprint input whose default is an object): in plain
+ * words, as it is, never "[object Object]".
+ */
+function plainText(value: unknown): string {
+  if (Array.isArray(value)) return value.map(plainText).join(LIST_SEPARATOR);
+  if (value && typeof value === "object") {
+    const pairs = Object.entries(value).map(([key, item]) => `${key}: ${plainText(item)}`);
+
+    return pairs.length ? `(${pairs.join(LIST_SEPARATOR)})` : NOTHING;
+  }
+
+  return String(value);
+}
+
 /** One or more entity IDs as their friendly names, e.g. "Licht Terrasse, Gartenwege". */
 export function formatEntities({ value, entityNames }: FormatEntitiesOptions): string {
   const ids = Array.isArray(value) ? value : [value];
+  const nameOf = (id: unknown): string =>
+    typeof id === "string" ? (entityNames[id] ?? id) : plainText(id);
 
-  return ids.map((id) => entityNames[String(id)] ?? String(id)).join(LIST_SEPARATOR);
+  return ids.map(nameOf).join(LIST_SEPARATOR);
 }
 
 /** Longer words in a chip help nobody either; the technical view shows the whole block. */

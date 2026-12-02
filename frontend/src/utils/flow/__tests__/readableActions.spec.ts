@@ -100,6 +100,22 @@ describe("lists and objects in the data of an action", () => {
     ]);
   });
 
+  it("never print '[object Object]', also where an entity is expected", () => {
+    // A blueprint input whose default is an object, put where HA wants an entity ID
+    const inEntity = actionOf({
+      condition: "state",
+      entity_id: { entity_id: "light.a" },
+      state: "on",
+    });
+    const legacy = actionOf({ service: "script.turn_on", entity_id: {} });
+
+    expect(inEntity?.chips[0]?.text).toBe("(entity_id: light.a)");
+    expect(legacy?.chips.map((chip) => chip.text)).toContain("–");
+    for (const block of [inEntity, legacy]) {
+      expect(block?.chips.some((chip) => chip.text.includes("[object Object]"))).toBe(false);
+    }
+  });
+
   it("are only shown, never edited as text", () => {
     const block = actionOf({ action: "script.turn_on", data: { variables: { a: 1 } } });
 
