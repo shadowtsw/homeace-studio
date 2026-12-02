@@ -46,7 +46,13 @@ describe("HaGroupsRepository", () => {
 
   it("refuses IDs that are none of HA's before anything is sent", async () => {
     const { repository, post, remove } = setup();
-    const bad = ["../entry/x", "abc", `${FLOW_ID}\n`, "0123456789ABCDEF0123456789ABCDEF"];
+    const bad = [
+      "../entry/x",
+      "abc",
+      `${FLOW_ID}\n`,
+      "01M8W68ZPA19HBZKB1644X8ME",
+      "01M8W68ZPA19HBZKB1644X8M%2F",
+    ];
 
     for (const flowId of bad) {
       await expect(repository.continueCreate({ flowId, body: {} })).rejects.toThrow();
@@ -58,6 +64,18 @@ describe("HaGroupsRepository", () => {
     }
     expect(post).not.toHaveBeenCalled();
     expect(remove).not.toHaveBeenCalled();
+  });
+
+  it("takes HA's flow IDs as they are today (ULIDs) and as they were (32 hex characters)", async () => {
+    const { repository, post } = setup();
+
+    await repository.continueCreate({ flowId: "01M8W68ZPA19HBZKB1644X8MEX", body: {} });
+    await repository.submitOptions({ flowId: FLOW_ID, body: {} });
+
+    expect(post.mock.calls.map(([options]) => options.path)).toEqual([
+      "config/config_entries/flow/01M8W68ZPA19HBZKB1644X8MEX",
+      `config/config_entries/options/flow/${FLOW_ID}`,
+    ]);
   });
 
   it("closes a dialog, and takes one that is closed already as done", async () => {

@@ -14,9 +14,12 @@ import type {
 
 /** The one integration whose dialogs HomeAce Studio opens; never taken from a request. */
 export const GROUP_HANDLER = "group";
-/** HA's flow IDs. */
-const FLOW_ID_PATTERN = /^[0-9a-f]{32}$/;
-/** HA's config entry IDs (26 characters today, 32 in older entries). */
+/**
+ * HA's flow IDs: ULIDs (26 characters, "01M8W68ZPA19HBZKB1644X8MEX"), in older code 32 hex characters.
+ * Letters and digits only, so they are safe in a path.
+ */
+export const FLOW_ID_PATTERN = /^[0-9A-Za-z]{26,32}$/;
+/** HA's config entry IDs (ULIDs, 26 characters today; 32 in older entries). */
 const ENTRY_ID_PATTERN = /^[0-9A-Za-z]{26,32}$/;
 const HTTP_NOT_FOUND = 404;
 const PATH_SEPARATOR = "/";

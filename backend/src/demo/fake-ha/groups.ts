@@ -39,9 +39,10 @@ const SENSOR_TYPES = [
   "first_available",
 ];
 const HTTP_SERVER_ERROR = 500;
-const FLOW_ID_LENGTH = 32;
+/** HA's flow and entry IDs are ULIDs: 26 letters and digits. */
+const ULID_LENGTH = 26;
+const FLOW_ID_PREFIX = "01DEMOFLOW";
 const ENTRY_ID_PREFIX = "01DEMOGROUP";
-const ENTRY_ID_LENGTH = 26;
 const ON = "on";
 const OFF = "off";
 const UNKNOWN = "unknown";
@@ -60,13 +61,11 @@ export type GroupEntry = { kind: string; options: Payload };
 const notFound = (): HaRestError => new HaRestError(HTTP_NOT_FOUND, "Not Found");
 
 function flowIdOf(ha: FakeHaData): string {
-  return (ha.nextId++).toString(16).padStart(FLOW_ID_LENGTH, "0");
+  return FLOW_ID_PREFIX + String(ha.nextId++).padStart(ULID_LENGTH - FLOW_ID_PREFIX.length, "0");
 }
 
 function entryIdOf(ha: FakeHaData): string {
-  return (
-    ENTRY_ID_PREFIX + String(ha.nextId++).padStart(ENTRY_ID_LENGTH - ENTRY_ID_PREFIX.length, "0")
-  );
+  return ENTRY_ID_PREFIX + String(ha.nextId++).padStart(ULID_LENGTH - ENTRY_ID_PREFIX.length, "0");
 }
 
 /** HA's form of a kind: in the options dialog with what is stored as suggested values. */

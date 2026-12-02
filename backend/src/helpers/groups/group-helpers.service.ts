@@ -28,9 +28,8 @@ import {
 import { hiddenRepairs, type HiddenBy } from "./group-hidden";
 import { isGroupKind, offeredKinds, type GroupKind } from "./group-kinds";
 import { GROUPS_REPOSITORY, type FlowStep, type GroupsRepository } from "./groups.repository";
+import { FLOW_ID_PATTERN } from "./ha-groups.repository";
 
-/** HA's flow IDs; only those from its own answers are used. */
-const FLOW_ID_PATTERN = /^[0-9a-f]{32}$/;
 const ENTITY_ID_PATTERN = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 const ENTITY_ID_SEPARATOR = ".";
 /** The integration behind group helpers (and groups from YAML). */
@@ -321,7 +320,7 @@ export class GroupHelpersService {
     };
   }
 
-  /** A flow ID from HA's own answer. */
+  /** A flow ID from HA's own answer; only those are used. */
   private flowIdOf(step: FlowStep): string {
     const flowId = step.flow_id;
 

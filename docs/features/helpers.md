@@ -78,8 +78,8 @@ so:
 2. Registry entry of that entity: `platform: group` and a `config_entry_id`.
 3. That config entry is one of `group` (`config_entries/get`), and the entity's `unique_id` is its ID.
 4. After opening: HA's answer names this entry as `handler` and the entity's kind as `step_id`.
-5. Flow IDs only from HA's answer (`^[0-9a-f]{32}$`), entry IDs `^[0-9A-Za-z]{26,32}$`; both checked before
-   they go into a path, and encoded.
+5. Flow IDs only from HA's answer. Flow and entry IDs are ULIDs (26 letters and digits) today, older ones 32;
+   both are checked against `^[0-9A-Za-z]{26,32}$` before they go into a path, and encoded.
 6. The handler for a new group is the fixed text `group`; an entry ID is never sent along.
 7. Every field is built from a fixed list (`entities` ↔ `members`, `hide_members` ↔ `hideMembers`, `all`,
    `type`, `ignore_non_numeric` ↔ `ignoreNonNumeric`), nothing is passed through. Members: a list of at
