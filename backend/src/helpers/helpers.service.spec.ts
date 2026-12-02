@@ -41,10 +41,22 @@ function setup(
   };
   const noWait = () => Promise.resolve();
   const deleteGroup = jest.fn<Promise<void>, [string]>().mockResolvedValue(undefined);
-  const groupHelpers = { delete: deleteGroup } as unknown as GroupHelpersService;
+  const copyGroup = jest.fn().mockResolvedValue({ entityId: "light.flur_2", leftOutMembers: 1 });
+  const groupHelpers = { delete: deleteGroup, copy: copyGroup } as unknown as GroupHelpersService;
   const service = new HelpersService(helpers, categories, overlay, noWait, groupHelpers);
 
-  return { service, create, remove, update, findStored, assign, cleanUp, overlay, deleteGroup };
+  return {
+    service,
+    create,
+    remove,
+    update,
+    findStored,
+    assign,
+    cleanUp,
+    overlay,
+    deleteGroup,
+    copyGroup,
+  };
 }
 
 describe("HelpersService", () => {
@@ -209,6 +221,25 @@ describe("HelpersService", () => {
       await expect(service.settings("sensor.pv_surplus")).rejects.toBeInstanceOf(
         BadRequestException,
       );
+    });
+
+    it("hands group helpers to their own copy and says how many members it left out", async () => {
+      const group = { platform: "group", uniqueId: "01JDXQ2V3W4X5Y6Z7A8B9C0D1E", categoryId: null };
+      const { service, create, copyGroup } = setup(1, group);
+
+      const copy = await service.copy({
+        entityId: "light.flur",
+        name: "Flur 2",
+        categoryPath: "Haus",
+      });
+
+      expect(copy).toEqual({ entityId: "light.flur_2", leftOutMembers: 1 });
+      expect(copyGroup).toHaveBeenCalledWith({
+        entityId: "light.flur",
+        name: "Flur 2",
+        categoryPath: "Haus",
+      });
+      expect(create).not.toHaveBeenCalled();
     });
 
     it("copies a helper with all its settings and a new name into the folder", async () => {

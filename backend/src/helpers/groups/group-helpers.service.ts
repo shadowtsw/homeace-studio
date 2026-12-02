@@ -87,7 +87,7 @@ export type CopyGroupOptions = {
 export type CopiedGroup = {
   entityId: string;
   /** How many members HA does not have; they are not in the copy. */
-  leftOut: number;
+  leftOutMembers: number;
 };
 
 export type RenameMemberOptions = {
@@ -207,7 +207,7 @@ export class GroupHelpersService {
       });
       this.logger.log(`Copied group ${entityId} to ${copy.entityId}`);
 
-      return { entityId: copy.entityId, leftOut: missing.length };
+      return { entityId: copy.entityId, leftOutMembers: missing.length };
     });
   }
 

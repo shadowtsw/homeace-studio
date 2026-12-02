@@ -778,6 +778,46 @@ describe("GroupHelpersService", () => {
     });
   });
 
+  describe("copy", () => {
+    it("creates the same kind with the same settings, leaving out members HA does not have", async () => {
+      const { ha, service, assign } = setup();
+      ha.addGroup("light.flur", {
+        entities: ["light.eins", "light.weg", "light.zwei"],
+        hide_members: true,
+        all: true,
+      });
+
+      const copy = await service.copy({
+        entityId: "light.flur",
+        name: "Flur2",
+        categoryPath: "Haus",
+      });
+
+      expect(copy).toEqual({ entityId: "light.flur2", leftOutMembers: 1 });
+      expect(ha.sent.slice(-1)).toEqual([
+        {
+          step: "options",
+          body: { entities: ["light.eins", "light.zwei"], hide_members: true, all: true },
+        },
+      ]);
+      expect(ha.entries.size).toBe(2);
+      expect(assign).toHaveBeenCalledWith(
+        expect.objectContaining({ entityId: "light.flur2", targetPath: "Haus" }),
+      );
+      expect(ha.openFlows).toBe(0);
+    });
+
+    it("copies only group helpers", async () => {
+      const { ha, service } = setup();
+      ha.addEntity("light.yaml", { platform: "group" });
+
+      expect(await messageOf(service.copy({ entityId: "light.yaml", name: "X" }))).toBe(
+        "HELPER_NOT_EDITABLE",
+      );
+      expect(ha.sent).toEqual([]);
+    });
+  });
+
   describe("delete", () => {
     it("deletes the entry, keeps members hidden by others, removes extras and the empty folder", async () => {
       const { ha, service, cleanUp, overlay } = setup();

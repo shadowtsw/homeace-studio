@@ -3,9 +3,10 @@ import { Body, Controller, Param, Post } from "@nestjs/common";
 import { ResponseMessage } from "../common/api/response-message.decorator";
 import { MESSAGE_ID } from "../messages/message-ids";
 import { DuplicateEntryDto } from "./dto/duplicate-entry.dto";
+import type { CopyResult } from "../helpers/helpers.service";
 import { DuplicateService } from "./duplicate.service";
 
-/** Copies an automation or script with folder, labels and area (docs/api.md). */
+/** Copies an automation, script or helper with folder, labels and area (docs/api.md). */
 @Controller("entries")
 export class DuplicateController {
   constructor(private readonly duplicates: DuplicateService) {}
@@ -15,7 +16,7 @@ export class DuplicateController {
   duplicate(
     @Param("entityId") entityId: string,
     @Body() dto: DuplicateEntryDto,
-  ): Promise<{ entityId: string }> {
+  ): Promise<CopyResult> {
     return this.duplicates.duplicate({ entityId, name: dto.name.trim() });
   }
 }
