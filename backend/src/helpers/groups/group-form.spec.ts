@@ -1,4 +1,5 @@
 import {
+  buildGroupCreate,
   buildGroupOptions,
   GroupSettingsError,
   groupSettingsOf,
@@ -214,5 +215,73 @@ describe("buildGroupOptions", () => {
     });
 
     expect(Object.keys(sent)).toEqual(["entities", "hide_members", "all"]);
+  });
+});
+
+describe("buildGroupCreate", () => {
+  /** HA's form for a new sensor group, as `POST flow/{id}` with the kind answers it. */
+  const SENSOR_CREATE = readGroupForm({
+    type: "form",
+    step_id: "sensor",
+    data_schema: [
+      { name: "name", required: true, selector: { text: {} } },
+      {
+        name: "entities",
+        required: true,
+        selector: { entity: { domain: ["sensor"], multiple: true } },
+      },
+      { name: "hide_members", required: true, default: false, selector: { boolean: {} } },
+      { name: "type", required: true, selector: { select: { options: ["sum", "mean"] } } },
+    ],
+  });
+
+  it("creates the group empty first: the name, no members, nothing hidden, the kind of sum", () => {
+    expect(
+      buildGroupCreate({ form: SENSOR_CREATE, name: "Strom", settings: { type: "mean" } }),
+    ).toEqual({
+      name: "Strom",
+      entities: [],
+      hide_members: false,
+      type: "mean",
+    });
+  });
+
+  it("refuses a kind of sum HA does not offer, and a field it cannot fill", () => {
+    expect(() =>
+      buildGroupCreate({ form: SENSOR_CREATE, name: "Strom", settings: { type: "x" } }),
+    ).toThrow(expect.objectContaining({ field: "type", reason: "format" }) as Error);
+    expect(() => buildGroupCreate({ form: SENSOR_CREATE, name: "Strom", settings: {} })).toThrow(
+      expect.objectContaining({ field: "type", reason: "format" }) as Error,
+    );
+    const withRequired = readGroupForm({
+      type: "form",
+      step_id: "light",
+      data_schema: [
+        { name: "name", required: true },
+        { name: "needed", required: true },
+      ],
+    });
+    expect(() => buildGroupCreate({ form: withRequired, name: "A", settings: {} })).toThrow(
+      expect.objectContaining({ field: "needed", reason: "onlyInHa" }) as Error,
+    );
+  });
+
+  it("leaves out what has a default; the second step sets it", () => {
+    const light = readGroupForm({
+      type: "form",
+      step_id: "light",
+      data_schema: [
+        { name: "name", required: true },
+        { name: "entities", required: true },
+        { name: "hide_members", required: true, default: false },
+        { name: "all", required: true, default: false },
+      ],
+    });
+
+    expect(buildGroupCreate({ form: light, name: "Flur", settings: { all: true } })).toEqual({
+      name: "Flur",
+      entities: [],
+      hide_members: false,
+    });
   });
 });

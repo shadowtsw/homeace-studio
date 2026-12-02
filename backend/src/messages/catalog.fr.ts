@@ -75,6 +75,16 @@ export const CATALOG_FR: Catalog = {
   HELPER_NOT_EDITABLE:
     "{entityId} ne peut pas encore être réglé ici. Les entrées de type modèle et groupe viendront plus tard ; d'ici là, dans Home Assistant.",
   HELPER_SETTINGS_SAVED: "Réglages enregistrés dans Home Assistant.",
+  GROUP_KIND_UNKNOWN: "Home Assistant ne propose pas ce type de groupe ici : {kind}.",
+  GROUP_MEMBER_KIND: "{member} ne convient pas à ce type de groupe.",
+  GROUP_MEMBER_MISSING: "{member} n'existe pas dans Home Assistant.",
+  GROUP_TOO_MANY_MEMBERS: "Un groupe peut avoir au plus {max} membres ici.",
+  GROUP_ONLY_IN_HA:
+    "HomeAce Studio ne connaît pas encore le réglage « {field} ». Veuillez régler ce groupe dans Home Assistant.",
+  GROUP_REFUSED: "Home Assistant n'a pas accepté le groupe. Rien n'a été modifié.",
+  GROUP_CONTAINS_ITSELF: "Le groupe se contiendrait lui-même : {path}.",
+  GROUP_UNCHECKABLE:
+    "Le groupe {group} ne peut pas être lu pour le moment. Sans lui, impossible de vérifier si le groupe se contient lui-même ; rien n'a donc été enregistré.",
   SCENE_SAVED: "Scène enregistrée dans Home Assistant.",
   SCENE_NOT_EDITABLE:
     "{entityId} ne peut pas être modifiée ici : la scène n'est pas dans scenes.yaml (elle provient par ex. d'un package).",

@@ -75,6 +75,16 @@ export const CATALOG_ES: Catalog = {
   HELPER_NOT_EDITABLE:
     "{entityId} todavía no se puede configurar aquí. Los ayudantes de plantilla y de grupo llegarán más adelante; hasta entonces, en Home Assistant.",
   HELPER_SETTINGS_SAVED: "Ajustes guardados en Home Assistant.",
+  GROUP_KIND_UNKNOWN: "Home Assistant no ofrece aquí este tipo de grupo: {kind}.",
+  GROUP_MEMBER_KIND: "{member} no encaja en este tipo de grupo.",
+  GROUP_MEMBER_MISSING: "{member} no existe en Home Assistant.",
+  GROUP_TOO_MANY_MEMBERS: "Un grupo puede tener aquí como máximo {max} miembros.",
+  GROUP_ONLY_IN_HA:
+    "HomeAce Studio todavía no conoce el ajuste “{field}”. Configura este grupo en Home Assistant.",
+  GROUP_REFUSED: "Home Assistant no aceptó el grupo. No se ha cambiado nada.",
+  GROUP_CONTAINS_ITSELF: "El grupo se contendría a sí mismo: {path}.",
+  GROUP_UNCHECKABLE:
+    "El grupo {group} no se puede leer ahora mismo. Sin él no se puede comprobar si el grupo se contiene a sí mismo, así que no se ha guardado nada.",
   SCENE_SAVED: "Escena guardada en Home Assistant.",
   SCENE_NOT_EDITABLE:
     "{entityId} no se puede editar aquí: la escena no está en scenes.yaml (p. ej. viene de un paquete).",

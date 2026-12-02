@@ -3,17 +3,40 @@ import { Body, Controller, Delete, Get, Param, Post, Put } from "@nestjs/common"
 import { ResponseMessage } from "src/common/api/response-message.decorator";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { CreateHelperDto } from "./dto/create-helper.dto";
+import { CreateGroupDto, UpdateGroupDto } from "./dto/group.dto";
 import { UpdateHelperSettingsDto } from "./dto/update-helper-settings.dto";
+import { GroupHelpersService, type GroupView } from "./groups/group-helpers.service";
+import type { GroupKind } from "./groups/group-kinds";
 import { HelpersService, type HelperSettingsView } from "./helpers.service";
 
 @Controller("helpers")
 export class HelpersController {
-  constructor(private readonly helpersService: HelpersService) {}
+  constructor(
+    private readonly helpersService: HelpersService,
+    private readonly groupHelpers: GroupHelpersService,
+  ) {}
 
   @Post()
   @ResponseMessage(MESSAGE_ID.helperCreated)
   create(@Body() dto: CreateHelperDto): Promise<{ entityId: string }> {
     return this.helpersService.create(dto);
+  }
+
+  /** The kinds of group helpers this HA offers. */
+  @Get("groups/kinds")
+  groupKinds(): Promise<GroupKind[]> {
+    return this.groupHelpers.kinds();
+  }
+
+  @Post("groups")
+  @ResponseMessage(MESSAGE_ID.helperCreated)
+  createGroup(@Body() dto: CreateGroupDto): Promise<{ entityId: string }> {
+    return this.groupHelpers.create({
+      name: dto.name,
+      kind: dto.kind,
+      settings: { ...dto.settings },
+      categoryPath: dto.categoryPath,
+    });
   }
 
   @Get(":entityId/settings")
@@ -30,6 +53,26 @@ export class HelpersController {
     return this.helpersService.updateSettings({ entityId, settings: dto.settings });
   }
 
+  /** A group helper's settings, with the members HA does not have. */
+  @Get(":entityId/group")
+  group(@Param("entityId") entityId: string): Promise<GroupView> {
+    return this.groupHelpers.settings(entityId);
+  }
+
+  @Put(":entityId/group")
+  @ResponseMessage(MESSAGE_ID.helperSettingsSaved)
+  updateGroup(
+    @Param("entityId") entityId: string,
+    @Body() dto: UpdateGroupDto,
+  ): Promise<GroupView> {
+    return this.groupHelpers.update({
+      entityId,
+      settings: { ...dto.settings },
+      showAgain: dto.showAgain,
+    });
+  }
+
+  /** Any helper HomeAce Studio can delete, group helpers too. */
   @Delete(":entityId")
   @ResponseMessage(MESSAGE_ID.helperDeleted)
   async delete(@Param("entityId") entityId: string): Promise<null> {

@@ -8,6 +8,7 @@ import { removeExtras } from "../entries/entry-extras";
 import { OVERLAY_REPOSITORY } from "../overlay/overlay.constants";
 import type { OverlayRepository } from "../overlay/repositories/overlay.repository";
 import type { CreateHelperDto } from "./dto/create-helper.dto";
+import { GROUP_PLATFORM, GroupHelpersService } from "./groups/group-helpers.service";
 import {
   buildCopyPayload,
   buildHelperPayload,
@@ -59,6 +60,7 @@ export class HelpersService {
     private readonly categories: CategoriesService,
     @Inject(OVERLAY_REPOSITORY) private readonly overlay: OverlayRepository,
     @Inject(ENTITY_LOOKUP_WAIT) private readonly pause: (milliseconds: number) => Promise<void>,
+    private readonly groupHelpers: GroupHelpersService,
   ) {}
 
   /**
@@ -94,8 +96,10 @@ export class HelpersService {
   /**
    * Deletes a helper in HA, then its own extras and its category if that became empty.
    *
-   * @throws BadRequestException `HELPER_NOT_DELETABLE` for helpers that are config entries
-   *   (template, group, …); those have their own delete flow in HA.
+   * Group helpers go through their own checks ({@link GroupHelpersService.delete}).
+   *
+   * @throws BadRequestException `HELPER_NOT_DELETABLE` for other helpers that are config entries
+   *   (template, …); those have their own delete flow in HA.
    */
   async delete(entityId: string): Promise<void> {
     const registration = await this.helpers.findRegistration(entityId);
@@ -104,6 +108,11 @@ export class HelpersService {
       throw new NotFoundException(
         apiError({ message: MESSAGE_ID.entryNotFound, details: { params: { entityId } } }),
       );
+    }
+
+    if (registration.platform === GROUP_PLATFORM) {
+      await this.groupHelpers.delete(entityId);
+      return;
     }
 
     const type = HELPER_TYPES.find((helperType) => helperType === registration.platform);

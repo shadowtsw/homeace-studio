@@ -2,6 +2,7 @@ import { BadRequestException, Logger, NotFoundException } from "@nestjs/common";
 
 import type { CategoriesService } from "../categories/categories.service";
 import { EMPTY_OVERLAY, type Overlay } from "../overlay/overlay.model";
+import type { GroupHelpersService } from "./groups/group-helpers.service";
 import { HelpersService } from "./helpers.service";
 import type { HelperRegistration, HelperRepository } from "./repositories/helper.repository";
 
@@ -39,9 +40,11 @@ function setup(
     },
   };
   const noWait = () => Promise.resolve();
-  const service = new HelpersService(helpers, categories, overlay, noWait);
+  const deleteGroup = jest.fn<Promise<void>, [string]>().mockResolvedValue(undefined);
+  const groupHelpers = { delete: deleteGroup } as unknown as GroupHelpersService;
+  const service = new HelpersService(helpers, categories, overlay, noWait, groupHelpers);
 
-  return { service, create, remove, update, findStored, assign, cleanUp, overlay };
+  return { service, create, remove, update, findStored, assign, cleanUp, overlay, deleteGroup };
 }
 
 describe("HelpersService", () => {
@@ -106,6 +109,16 @@ describe("HelpersService", () => {
     expect(remove).toHaveBeenCalledWith({ type: "input_boolean", helperId: "gaestemodus" });
     expect(cleanUp).toHaveBeenCalledWith({ scope: "helpers", categoryId: "cat-1" });
     expect(overlay.data.favorites).toEqual([]);
+  });
+
+  it("hands group helpers to their own delete, which checks them itself", async () => {
+    const group = { platform: "group", uniqueId: "01JDXQ2V3W4X5Y6Z7A8B9C0D1E", categoryId: null };
+    const { service, remove, deleteGroup } = setup(1, group);
+
+    await service.delete("light.flur");
+
+    expect(deleteGroup).toHaveBeenCalledWith("light.flur");
+    expect(remove).not.toHaveBeenCalled();
   });
 
   it("refuses to delete config-entry helpers and unknown entities", async () => {

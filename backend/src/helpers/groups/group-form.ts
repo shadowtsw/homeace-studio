@@ -299,3 +299,59 @@ export function buildGroupOptions({
 
   return options;
 }
+
+export type BuildGroupCreateOptions = {
+  /** HA's form for a new group of one kind. */
+  form: GroupForm;
+  /** Trimmed, not empty: HA itself checks neither. */
+  name: string;
+  settings: Record<string, unknown>;
+};
+
+/**
+ * What a new group is created with first: its name, no members, nothing hidden, and what HA needs at
+ * once (the kind of sum of a sensor group). The rest has a default here and is set by the second step,
+ * the options dialog, where every kind and version of HA takes all fields.
+ *
+ * @throws GroupSettingsError for a kind of sum HA does not offer, or a field HA requires that
+ *   HomeAce Studio cannot fill.
+ */
+export function buildGroupCreate({
+  form,
+  name,
+  settings,
+}: BuildGroupCreateOptions): Record<string, unknown> {
+  const body: Record<string, unknown> = {};
+
+  for (const field of form.fields) {
+    switch (field.name) {
+      case "name":
+        body.name = name;
+        break;
+      case "entities":
+        body.entities = [];
+        break;
+      case "hide_members":
+        body.hide_members = false;
+        break;
+      case "type":
+        // A new group has nothing stored yet: its type must come with the request
+        if (settings.type === undefined) {
+          throw new GroupSettingsError({ field: KNOWN_FIELDS.type, reason: "format" });
+        }
+        body.type = knownValue({
+          field: { ...field, name: "type" },
+          value: settings.type,
+          form,
+          exists: () => false,
+        });
+        break;
+      default:
+        if (field.required && field.default === undefined) {
+          throw new GroupSettingsError({ field: field.name, reason: "onlyInHa" });
+        }
+    }
+  }
+
+  return body;
+}

@@ -9,6 +9,7 @@ import { FlowsService } from "../editor/flows.service";
 import { HaEditorRepository } from "../editor/repositories/ha-editor.repository";
 import { EntriesService } from "../entries/entries.service";
 import { HaEntriesRepository } from "../entries/repositories/ha-entries.repository";
+import type { GroupHelpersService } from "../helpers/groups/group-helpers.service";
 import { HelpersService } from "../helpers/helpers.service";
 import { HaHelpersRepository } from "../helpers/repositories/ha-helpers.repository";
 import { DuplicateService } from "./duplicate.service";
@@ -41,8 +42,13 @@ function setup() {
     noVersions,
   );
 
-  const helpers = new HelpersService(new HaHelpersRepository(ha), categories, overlay, () =>
-    Promise.resolve(),
+  const noGroups = {} as GroupHelpersService;
+  const helpers = new HelpersService(
+    new HaHelpersRepository(ha),
+    categories,
+    overlay,
+    () => Promise.resolve(),
+    noGroups,
   );
   const service = new DuplicateService(flows, editorService, entries, helpers, editor);
 
