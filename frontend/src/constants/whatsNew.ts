@@ -40,6 +40,64 @@ export const RELEASES_URL = "https://github.com/shadowtsw/homeace-studio/release
  */
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    version: "0.15.5",
+    items: [
+      {
+        icon: "mdi-puzzle-outline",
+        title: {
+          de: "Mehr Bausteine lesbar",
+          en: "More blocks readable",
+          fr: "Plus de blocs lisibles",
+          es: "Más bloques legibles",
+          ru: "Больше понятных блоков",
+        },
+        text: {
+          de: "Viele Bausteine, die bisher als „Unbekannter Baustein“ dastanden, zeigt HomeAce jetzt richtig an und lässt sie ändern, zum Beispiel Tag, Satz, Kalender und Zone als Auslöser, Listen von Auslösern und „Alle davon“, „Eines davon“, „Keines davon“ in Kurzform. Geräte-Bausteine stehen in den Worten von Home Assistant da und werden dort geändert. Auch „Wiederholen“, „Warten“, Aktionen mit einer Formel als Namen und die Daten von Aktionen zeigen keinen Rohtext mehr.",
+          en: "Many blocks that showed as “Unknown block” are now shown properly and can be changed, for example Tag, Sentence, Calendar and Zone as triggers, lists of triggers and “All of”, “Any of”, “None of” in short form. Device blocks are shown in Home Assistant's words and are changed there. “Repeat”, “Wait”, actions named by a template and the data of actions no longer show raw text either.",
+          fr: "Beaucoup de blocs affichés comme « Bloc inconnu » sont maintenant bien affichés et modifiables, par exemple Tag, Phrase, Calendrier et Zone comme déclencheurs, les listes de déclencheurs et « Toutes », « Au moins une », « Aucune » en forme courte. Les blocs d'appareil sont affichés avec les mots de Home Assistant et se modifient là-bas. « Répéter », « Attendre », les actions nommées par un modèle et les données des actions n'affichent plus de texte brut non plus.",
+          es: "Muchos bloques que aparecían como “Bloque desconocido” ahora se muestran bien y se pueden cambiar, por ejemplo Etiqueta, Frase, Calendario y Zona como desencadenantes, las listas de desencadenantes y “Todas”, “Alguna”, “Ninguna” en forma corta. Los bloques de dispositivo se muestran con las palabras de Home Assistant y se cambian allí. “Repetir”, “Esperar”, las acciones nombradas por una plantilla y los datos de las acciones tampoco muestran ya texto sin formato.",
+          ru: "Многие блоки, которые показывались как «Неизвестный блок», теперь отображаются правильно и их можно менять, например Метка, Фраза, Календарь и Зона как триггеры, списки триггеров и «Все из», «Любое из», «Ни одно из» в краткой форме. Блоки устройств показаны словами Home Assistant и меняются там. «Повтор», «Пауза», действия, названные шаблоном, и данные действий тоже больше не показывают сырой текст.",
+        },
+      },
+      {
+        icon: "mdi-select-group",
+        title: {
+          de: "Gruppen-Helfer werden erkannt",
+          en: "Group helpers are recognized",
+          fr: "Les groupes créés comme entrées sont reconnus",
+          es: "Se reconocen los grupos creados como ayudantes",
+          ru: "Группы, созданные как вспомогательные элементы, распознаются",
+        },
+        text: {
+          de: "Gehört etwas zu einer Gruppe, die als Helfer angelegt ist, steht das jetzt unter „Abhängigkeiten“, beim Löschen und beim Ändern der Entity-ID. Und die Durchsicht sagt nicht mehr „Wird nirgends benutzt“.",
+          en: "When something belongs to a group made as a helper, this is now said under “Dependencies”, when deleting it and when changing its entity ID. And the check-up no longer says “Not used anywhere”.",
+          fr: "Si un élément fait partie d'un groupe créé comme entrée, c'est maintenant indiqué sous « Dépendances », à la suppression et au changement de l'ID d'entité. Et le bilan ne dit plus « Utilisée nulle part ».",
+          es: "Si algo pertenece a un grupo creado como ayudante, ahora se indica en “Dependencias”, al eliminarlo y al cambiar su ID de entidad. Y la revisión ya no dice “No se usa en ningún sitio”.",
+          ru: "Если что-то входит в группу, созданную как вспомогательный элемент, теперь это видно в «Связях», при удалении и при смене ID объекта. И проверка больше не пишет «Нигде не используется».",
+        },
+        show: "helpers",
+      },
+      {
+        icon: "mdi-message-alert-outline",
+        title: {
+          de: "Klarere Antworten beim Speichern",
+          en: "Clearer answers when saving",
+          fr: "Des réponses plus claires à l'enregistrement",
+          es: "Respuestas más claras al guardar",
+          ru: "Понятнее ответы при сохранении",
+        },
+        text: {
+          de: "Nimmt Home Assistant etwas nicht an, zum Beispiel einen eigenen Bereich für einen Eintrag ohne eigenen Namen, sagt HomeAce jetzt, warum. Alles andere aus demselben Speichern bleibt erhalten.",
+          en: "When Home Assistant does not accept something, such as an area of its own for an entry without a name of its own, HomeAce now says why. Everything else of the same save is kept.",
+          fr: "Quand Home Assistant n'accepte pas quelque chose, par exemple une pièce propre pour un élément sans nom propre, HomeAce dit maintenant pourquoi. Tout le reste du même enregistrement est conservé.",
+          es: "Cuando Home Assistant no acepta algo, por ejemplo un área propia para una entrada sin nombre propio, HomeAce dice ahora por qué. Todo lo demás de ese guardado se conserva.",
+          ru: "Если Home Assistant чего-то не принимает, например своё пространство для записи без своего названия, HomeAce теперь говорит почему. Всё остальное из того же сохранения остаётся.",
+        },
+      },
+    ],
+    more: 3,
+  },
+  {
     version: "0.15.4",
     items: [
       {
