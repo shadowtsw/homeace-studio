@@ -270,8 +270,9 @@ function automationConfigs({ home, helpers }) {
       triggers: moreTriggers(home),
       conditions: [
         { or: [guestIsOff, { not: [{ condition: [guestIsOff] }] }, "{{ true }}"] },
-        // Older HA wrote the entity ID, newer the registry ID
-        { ...deviceBlock(home), condition: "device", entity_id: firstLight, type: "is_on" },
+        // Older HA wrote the entity ID, newer the registry ID. Never true when its device trigger fires (the light
+        // just went on), so the automation never switches the light while the other checks use it
+        { ...deviceBlock(home), condition: "device", entity_id: firstLight, type: "is_off" },
       ],
       actions: [
         { and: guestIsOff },
