@@ -336,10 +336,15 @@ automations, scripts, scenes and HA-managed helpers. Sensor and attribute-only c
 
 All trigger, condition and action types HA describes, with translated names and fields:
 `{ triggers: { "zone.entered": { name, description, fields: { for: { name, required, default, selector } },
-target } }, conditions: {…}, actions: { "climate.set_temperature": {…} }, states, attributes }`. Built from
+target } }, conditions: {…}, actions: { "climate.set_temperature": {…} }, states, attributes, haVersion }`. Built from
 `trigger_platforms/subscribe`, `condition_platforms/subscribe`, `get_services` and `frontend/get_translations`;
 cached 10 minutes per language (`de`, `en`, `fr`, `es`, `ru`; others fall back to `de`). Classic triggers like `state` are not
 in it; the UI has its own blocks for them.
+
+`haVersion` is HA's version from `get_config` (`"2026.12.0"`; missing when HA does not say). The few words of
+HA's own page that HomeAce keeps itself (names of what every entity can have, `ui.components.attributes.names`
+of HA's frontend) are those of the newest HA; `frontend/src/utils/flow/olderHaWords.ts` gives an older HA the
+word it still shows.
 
 `states` has HA's words for states, by the place HA keeps them at: a domain (`"sun"`), a device class
 (`"binary_sensor.door"`) or an entity of an integration (`"sun.binary_sensor.solar_rising"`), each with

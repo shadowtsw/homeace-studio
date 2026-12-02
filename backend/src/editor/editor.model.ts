@@ -33,6 +33,11 @@ export type EditorCatalog = {
   states: StateWords;
   /** HA's names of attributes ("fan_mode" → "Lüftermodus"), at the same places as the states. */
   attributes: StateWords;
+  /**
+   * HA's version ("2026.12.0"), for the words of HA's own page that HomeAce keeps and HA changed with a
+   * release. Missing when HA does not say.
+   */
+  haVersion?: string;
 };
 
 export const FLOW_KIND = {

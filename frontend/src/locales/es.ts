@@ -605,7 +605,7 @@ const es: MessageSchema = {
     },
     /** What every entity can have; HA does not hand out its names for these. */
     attributes: {
-      friendly_name: "Nombre (alias)",
+      friendly_name: "Nombre descriptivo",
       supported_features: "Funciones compatibles",
       icon: "Icono",
       device_class: "Clase de dispositivo",

@@ -40,6 +40,8 @@ export type CatalogSources = {
     /** What domains, device classes and integrations call their states and attributes. */
     entities: HaTranslations;
   };
+  /** HA's version ("2026.12.0"); missing when HA does not say. */
+  haVersion?: string;
 };
 
 const KEY_SEPARATOR = ".";
@@ -82,6 +84,7 @@ export function buildCatalog(sources: CatalogSources): EditorCatalog {
     }),
     states: toStateWords(sources.translations.entities),
     attributes: toAttributeNames(sources.translations.entities),
+    ...(sources.haVersion ? { haVersion: sources.haVersion } : {}),
   };
 }
 

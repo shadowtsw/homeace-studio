@@ -49,7 +49,7 @@ export class HaEditorRepository implements EditorRepository {
   ) {}
 
   async loadCatalogSources(language: string): Promise<CatalogSources> {
-    const [triggers, conditions, services, translations] = await Promise.all([
+    const [triggers, conditions, services, translations, haVersion] = await Promise.all([
       this.ha.snapshot<Record<string, HaPlatformDescription>>({
         type: HA_COMMAND.triggerPlatformsSubscribe,
       }),
@@ -58,9 +58,20 @@ export class HaEditorRepository implements EditorRepository {
       }),
       this.ha.call<HaServices>({ type: HA_COMMAND.getServices }),
       this.loadAllTranslations(language),
+      this.loadHaVersion(),
     ]);
 
-    return { triggers, conditions, services, translations };
+    return { triggers, conditions, services, translations, ...(haVersion ? { haVersion } : {}) };
+  }
+
+  /** HA's version ("2026.12.0"); undefined when HA does not say, the catalog works without it. */
+  private async loadHaVersion(): Promise<string | undefined> {
+    try {
+      const config = await this.ha.call<{ version?: unknown }>({ type: HA_COMMAND.getConfig });
+      return typeof config.version === "string" ? config.version : undefined;
+    } catch {
+      return undefined;
+    }
   }
 
   async loadConfig({ kind, entityId }: LoadConfigOptions): Promise<Record<string, unknown>> {
