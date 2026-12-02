@@ -1,0 +1,77 @@
+// @vitest-environment jsdom
+import { flushPromises, mount } from "@vue/test-utils";
+import { createPinia, setActivePinia } from "pinia";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createI18n } from "vue-i18n";
+
+import de from "@/locales/de";
+import { fetchVersions, type Version, type VersionsView } from "@/services/versionsService";
+import type { Entry } from "@/types/entry";
+
+import VersionsViewComponent from "../VersionsView.vue";
+
+vi.mock("@/services/versionsService", async (original) => ({
+  ...(await original<typeof import("@/services/versionsService")>()),
+  fetchVersions: vi.fn<() => Promise<VersionsView>>(),
+}));
+
+const ENTRY = { entityId: "automation.licht", kind: "automation", name: "Licht" } as Entry;
+const EMPTY_NAMED = de.versions.emptyNamed;
+
+function version(id: string, extra: Partial<Version> = {}): Version {
+  return {
+    id,
+    at: "2026-12-02T10:00:00.000Z",
+    source: "homeace",
+    config: { alias: "Licht", triggers: [], conditions: [], actions: [] },
+    ...extra,
+  };
+}
+
+async function setup(view: VersionsView) {
+  vi.mocked(fetchVersions).mockResolvedValue(view);
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const wrapper = mount(VersionsViewComponent, {
+    props: { entry: ENTRY },
+    global: {
+      plugins: [pinia, createI18n({ legacy: false, locale: "de", messages: { de } })],
+      stubs: { VersionsGuide: true, VersionCompareDialog: true },
+    },
+  });
+  await flushPromises();
+
+  return wrapper;
+}
+
+const ref = { kind: "automation" as const, key: "1", entityId: ENTRY.entityId };
+
+describe("VersionsView: the line below the list", () => {
+  beforeEach(() => {
+    vi.mocked(fetchVersions).mockReset();
+  });
+
+  it("says nothing more under 'Alle' when there is only the open version", async () => {
+    const open = version("v1", { openUntil: Date.now() + 600_000, saves: 1 });
+    const wrapper = await setup({ ref, versions: [open], openVersionId: "v1" });
+
+    expect(wrapper.find(".versions-view__open").exists()).toBe(true);
+    expect(wrapper.text()).not.toContain(EMPTY_NAMED);
+  });
+
+  it("says that nothing is kept yet under 'Nur gemerkte'", async () => {
+    const wrapper = await setup({
+      ref,
+      versions: [version("v1"), version("v2")],
+      openVersionId: null,
+    });
+
+    expect(wrapper.text()).not.toContain(EMPTY_NAMED);
+    const named = wrapper
+      .findAll("button")
+      .find((button) => button.text() === de.versions.filter.named);
+    await named?.trigger("click");
+
+    expect(wrapper.text()).toContain(EMPTY_NAMED);
+  });
+});

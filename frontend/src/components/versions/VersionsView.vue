@@ -11,7 +11,11 @@
         <b>{{ t("detail.tabs.versions") }}</b>
         <small>{{ countText }}</small>
         <span class="versions-view__spacer" />
-        <SegmentedControl v-model="filter" :options="filterOptions" :label="t('versions.filterLabel')" />
+        <SegmentedControl
+          v-model="filter"
+          :options="filterOptions"
+          :label="t('versions.filterLabel')"
+        />
       </div>
 
       <div v-if="openVersion" class="versions-view__open">
@@ -40,7 +44,10 @@
           :is-newest="item.index === view.versions.length - 1"
           @open="openId = item.version.id"
         />
-        <p v-if="!shown.length" class="versions-view__empty">{{ t("versions.emptyNamed") }}</p>
+        <!-- Only about kept versions: under "Alle" the open version may be the only one, in its own row -->
+        <p v-if="!shown.length && filter === 'named'" class="versions-view__empty">
+          {{ t("versions.emptyNamed") }}
+        </p>
       </div>
       <p class="versions-view__foot">{{ t("versions.storageNote") }}</p>
     </template>

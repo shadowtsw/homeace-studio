@@ -155,7 +155,9 @@ onKeyStroke("Escape", () => emit("close"));
 const index = computed(() => props.view.versions.findIndex((item) => item.id === props.versionId));
 const version = computed((): Version => props.view.versions[index.value] ?? NO_VERSION);
 const previous = computed((): Version | null => props.view.versions[index.value - 1] ?? null);
-const newest = computed((): Version => props.view.versions.at(-1) ?? NO_VERSION);
+const newest = computed(
+  (): Version => props.view.versions[props.view.versions.length - 1] ?? NO_VERSION,
+);
 const isNewest = computed(() => version.value.id === newest.value.id);
 
 /** Always in time order: the older version left, the newer (or "Jetzt") right (owner rule). */
