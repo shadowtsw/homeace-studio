@@ -155,7 +155,8 @@ describe("states of a state block", () => {
   it("that are none keep their own text", () => {
     expect(shown(trigger({ ...SUN, to: null }).chips)).toEqual(["zu: beliebiger Zustand"]);
     expect(shown(trigger({ ...SUN, to: "{{ x }}" }).chips)).toEqual(["zu: {{ x }}"]);
-    expect(shown(trigger({ ...SUN, to: [{ a: 1 }] }).chips)).toEqual(['zu: {"a":1}']);
+    // Not to be changed here, but still no raw text
+    expect(shown(trigger({ ...SUN, to: [{ a: 1 }] }).chips)).toEqual(["zu: (a: 1)"]);
   });
 });
 

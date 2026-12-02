@@ -4,7 +4,13 @@ import { asRecord, isRecord } from "@/utils/record";
 
 import { parsePath } from "../configPath";
 import { isSameDuration } from "../duration";
-import { formatDuration, formatEntities, formatOffset, formatValue } from "../formatValue";
+import {
+  formatDuration,
+  formatEntities,
+  formatOffset,
+  formatReadable,
+  formatValue,
+} from "../formatValue";
 import {
   classicFieldEditor,
   classicSourceEditor,
@@ -360,6 +366,8 @@ function chipText({ field, kind, value, editor, context }: ChipTextOptions): str
   if (isEntity || isTimes) return formatEntities({ value, entityNames: names });
   if (OFFSET_FIELDS.has(field)) return formatOffset({ value, ...daysOf(kind), texts });
   if (DURATION_FIELDS.has(field)) return formatDuration({ value, texts });
+  // What cannot be changed here is still no raw text
+  if (!editor && typeof value === "object") return formatReadable({ value, texts });
 
   return formatValue({ value, selector: null, entityNames: names, texts });
 }

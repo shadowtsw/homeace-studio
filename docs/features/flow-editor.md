@@ -152,6 +152,9 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
 - **Repeat „solange“ / „bis“** (`while`, `until`): its conditions are a branch before the sequence, as in HA's editor, with
   adding and dropping like the „Wenn“ of an if. HA takes a list, a single condition or a template there; each stays as it is
   written (index 0 of a single item is the item itself). In a run HA files them under `repeat/while/0`.
+- **Repeat „für jedes“** (`for_each`): texts and numbers are typed one below the other (rows); a number stays a number
+  (`listValue`), a list stays a list, also with one item. A template is edited as one. A list with lists or objects in it is only
+  shown, in words (`formatReadable`: "eins, (name: drei, wert: 3), … (2)"), never as raw text.
 - **Single item vs. list:** HA allows `triggers: {…}` instead of a list. Index 0 then means the item
   itself, and the item becomes a real list once its length changes.
 - **Disabling** sets `enabled: false` and enabling removes the key. A string condition (template

@@ -35,6 +35,7 @@ const REQUIRED_CLASSIC_FIELDS = new Set([
   "delay",
   "wait_template",
   "count",
+  "for_each",
   "stop",
   "set_conversation_response",
   "tag_id",
@@ -327,7 +328,8 @@ export function classicFieldEditor({
   if (STATE_FIELDS.has(field)) return statesEditor({ field, raw });
   if (field === "id") return { type: "values", suggestions: triggerIds };
   if (field === "tag_id") return { type: "values", suggestions: Object.keys(tags), names: tags };
-  if (field === "event_type") return textsEditor(value);
+  // Texts and numbers one below the other; a number stays one (listValue), a list stays a list
+  if (field === "event_type" || field === "for_each") return textsEditor(value);
   if (field === "at") return timesEditor({ value, names });
   if (field === "zone") return zoneEditor(raw);
   if (field === "weekday") return choiceEditor({ values: WEEKDAYS, isMultiple: true });

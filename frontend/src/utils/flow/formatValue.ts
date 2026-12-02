@@ -185,6 +185,65 @@ export function formatEntities({ value, entityNames }: FormatEntitiesOptions): s
   return ids.map((id) => entityNames[String(id)] ?? String(id)).join(LIST_SEPARATOR);
 }
 
+/** Longer words in a chip help nobody either; the technical view shows the whole block. */
+const MAX_READABLE_LENGTH = 120;
+
+type Scalar = string | number | boolean | null;
+
+const isScalar = (value: unknown): value is Scalar =>
+  value === null || ["string", "number", "boolean"].includes(typeof value);
+
+function scalarText({ value, texts }: { value: Scalar; texts: FormatTexts }): string {
+  if (typeof value === "boolean") return value ? texts.yes : texts.no;
+  if (typeof value === "number") return formatNumber({ value, locale: texts.locale });
+
+  return String(value);
+}
+
+/** One level down a list or object is in brackets; deeper ones only say how many there are. */
+function readablePart({ value, texts }: { value: unknown; texts: FormatTexts }): string {
+  const scalar = (item: Scalar): string => scalarText({ value: item, texts });
+
+  if (Array.isArray(value)) {
+    return value.every(isScalar)
+      ? `(${value.map(scalar).join(LIST_SEPARATOR)})`
+      : `… (${value.length})`;
+  }
+  if (value && typeof value === "object") {
+    const entries = Object.entries(value);
+    const isFlat = entries.every(([, item]) => isScalar(item));
+    const pairs = entries.map(([key, item]) => `${key}: ${scalar(item as Scalar)}`);
+
+    return isFlat ? `(${pairs.join(LIST_SEPARATOR)})` : `… (${entries.length})`;
+  }
+
+  return isScalar(value) ? scalar(value) : String(value);
+}
+
+export type FormatReadableOptions = { value: unknown; texts: FormatTexts };
+
+/**
+ * A list or object of a config in words, never as raw text: a list as an enumeration, an object as
+ * "key: value", one level further in brackets, deeper ones shortened to how many there are.
+ * Templates stay as they are written.
+ *
+ * @example formatReadable({ value: ["a", { name: "b", n: 3 }, [1, 2]], texts }) // "a, (name: b, n: 3), (1, 2)"
+ * @example formatReadable({ value: { options: ["x", "y"], deep: [{ a: 1 }] }, texts }) // "options: (x, y), deep: … (1)"
+ */
+export function formatReadable({ value, texts }: FormatReadableOptions): string {
+  const part = (item: unknown): string => readablePart({ value: item, texts });
+  let text: string;
+
+  if (Array.isArray(value)) text = value.map(part).join(LIST_SEPARATOR);
+  else if (value && typeof value === "object") {
+    text = Object.entries(value)
+      .map(([key, item]) => `${key}: ${part(item)}`)
+      .join(LIST_SEPARATOR);
+  } else text = part(value);
+
+  return text.length > MAX_READABLE_LENGTH ? `${text.slice(0, MAX_READABLE_LENGTH)}…` : text;
+}
+
 function formatGeneric(value: unknown): string {
   if (Array.isArray(value)) return value.map(formatGeneric).join(LIST_SEPARATOR);
   if (value && typeof value === "object") {

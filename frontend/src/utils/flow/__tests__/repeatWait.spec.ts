@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { DisplayBlock, Flow } from "@/types/editor";
 
+import { listValue } from "../editValue";
 import { toDisplayFlow, type FlowTexts } from "../toDisplayFlow";
 
 const texts: FlowTexts = {
@@ -102,6 +103,66 @@ describe("repeat while / until", () => {
     expect(counted?.branches.map((branch) => branch.label)).toEqual(["Ablauf"]);
   });
 
+  it("leaves the config as it is (while)", () => {
+    const action = { repeat: { while: [IS_ON], sequence: SEQUENCE }, alias: "Schleife" };
+
+    expect(actionOf(action)?.raw).toEqual(action);
+  });
+});
+
+describe("repeat for each", () => {
+  /** The chip of "für jedes" and what applying these rows writes, as the editor and the flow view do it. */
+  function forEach(items: unknown) {
+    const [chip] = actionOf({ repeat: { for_each: items, sequence: SEQUENCE } })?.chips ?? [];
+
+    return { chip, edit: chip?.edit };
+  }
+
+  it("edits texts and numbers one below the other, as a list", () => {
+    const { chip, edit } = forEach(["eins", "zwei", 3]);
+
+    expect(chip?.label).toBe("für jedes");
+    expect(chip?.text).toBe("eins, zwei, 3");
+    expect(edit?.editor).toEqual({ type: "rows", input: "text", names: {} });
+    expect(edit?.path).toEqual(["actions", 0, "repeat", "for_each"]);
+    // HA needs it: it can be changed, not taken away
+    expect(edit?.isRemovable).toBe(false);
+
+    // What the rows write: a number stays a number, and a list stays a list
+    const original = ["eins", "zwei", 3];
+    expect(listValue({ selected: ["eins", "3", "vier"], original, isTyped: true })).toEqual([
+      "eins",
+      3,
+      "vier",
+    ]);
+    expect(listValue({ selected: ["10", "25"], original: [10, 20], isTyped: true })).toEqual([
+      10, 25,
+    ]);
+    expect(listValue({ selected: ["eins"], original, isTyped: true })).toEqual(["eins"]);
+  });
+
+  it("is never raw text: lists and objects in it read as words, and cannot be changed", () => {
+    const { chip, edit } = forEach([
+      "eins",
+      { name: "drei", wert: 3 },
+      [1, 2],
+      { a: [1, { b: 2 }] },
+    ]);
+
+    expect(chip?.text).toBe("eins, (name: drei, wert: 3), (1, 2), … (1)");
+    expect(edit).toBeUndefined();
+  });
+
+  it("edits a template as a template", () => {
+    const template = "{{ states.light | map(attribute='entity_id') | list }}";
+    const { chip, edit } = forEach(template);
+
+    expect(chip?.text).toBe(template);
+    expect(edit?.editor.type).toBe("template");
+  });
+});
+
+describe("repeat in general", () => {
   it("leaves the config as it is", () => {
     const action = { repeat: { while: [IS_ON], sequence: SEQUENCE }, alias: "Schleife" };
     const block = actionOf(action);
