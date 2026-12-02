@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.15.5
+
+- Fixed: many blocks showed as "Unknown block". Tag, Sentence, Persistent notification, Zone, Calendar and
+  Geolocation as triggers, lists of triggers, "All of", "Any of" and "None of" in short form, and "Set
+  conversation response" are now shown and can be changed. Device triggers, conditions and actions are shown in
+  Home Assistant's words; they are changed in Home Assistant.
+- Fixed: the conditions of "Repeat" "while" and "until" showed as raw text; they are now blocks that can be
+  opened, changed, added, moved and deleted. "for each" is a list of texts and numbers, and "Wait" with a template
+  in a part of the time reads part by part.
+- Fixed: an action named by a template showed as "Unknown block". It now reads "Perform action" with its
+  template, target and data; it is shown only, because which action it is is known only when it runs.
+- Fixed: lists and objects in the data of an action, and other values that cannot be changed here, showed as raw
+  text; they now read as words.
+- Fixed: groups made as a helper or in YAML were not recognized. What belongs to such a group now says so under
+  "Dependencies", when deleting it and when changing its entity ID (Home Assistant keeps the old ID in the group,
+  so please adjust it there), and the group itself lists its members. A helper that is only in a group is no
+  longer listed as "Not used anywhere" in the check-up.
+- Fixed: an area of its own for an entry without a name of its own, such as a switch shown as a light, ended in
+  "An unexpected error occurred" and took the rest of the save with it. HomeAce Studio now says why and keeps the
+  rest; anything else Home Assistant refuses comes with its reason, and an area that no longer exists is refused.
+- Fixed: an entity ID with which a group would contain itself can no longer be chosen.
+- Fixed: the "Versions" tab said "Nothing named yet" under "All" when only the open version existed.
+- Fixed: on older Home Assistant (2025.8), a "Stop" with a response could not be saved after choosing "No" for
+  "because of an error".
+
 ## 0.15.4
 
 - New: much more can be changed right in the flow. What Home Assistant sets on its own, such as "For at
