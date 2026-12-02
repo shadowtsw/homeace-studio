@@ -154,26 +154,39 @@ Node 24 versions only print a warning.
 
 ## Releases
 
-Raising `version` in `homeace-studio/config.yaml` on `main` starts the workflow
-`.github/workflows/build-images.yml`. It runs in three steps:
+A release goes to a branch `release/<version>` first and to `main` only after its images are built and
+checked (see below). Raising `version` in `homeace-studio/config.yaml` on such a branch or on `main` starts
+the workflow `.github/workflows/build-images.yml`. It runs in three steps:
 
 1. **Checks** (`.github/workflows/checks.yml`): lint, tests and build of frontend and backend, and the
    same once more without Wasm SIMD (a CPU without SSE4.1, like some HA machines); the Preview's config;
    and that `frontend/src/core/` and `backend/src/core/` are exact copies of `core/`
    (`scripts/check-core-copies.mjs`, see [recipes.md](recipes.md#shared-code-in-core)).
 2. **Images** for amd64 and aarch64, only when the checks pass, pushed to
-   `ghcr.io/shadowtsw/homeace-studio-<arch>:<version>`. `config.yaml` names that image (`image:`), so HA
-   downloads it.
-3. **Release:** tag `v<version>` and a GitHub release whose notes are the section `## <version>` of
-   `homeace-studio/CHANGELOG.md`; it fails when that section is missing.
+   `ghcr.io/shadowtsw/homeace-studio-<arch>:<version>` with the commit in the label
+   `org.opencontainers.image.revision`. `config.yaml` names that image (`image:`), so HA downloads it. On
+   `main`, an image the release branch already built from the very same commit is not built again; `latest`
+   only follows on `main`.
+3. **Release** (only on `main`): tag `v<version>` and a GitHub release whose notes are the section
+   `## <version>` of `homeace-studio/CHANGELOG.md`; it fails when that section is missing.
 
 Write the highlights for "Was ist neu" in `frontend/src/constants/whatsNew.ts` (3–6 points in plain words,
 every UI language; a test fails when the new version has none). A local image (`BUILD_VERSION=local`)
 shows the newest highlights, so `docker compose --profile demo up --build` previews them.
 
-Push the version change only together with that CHANGELOG section (rename "## Unreleased"); HA shows the
-update right away, and the download works once the workflow is done (a few minutes). The packages on
-ghcr.io must be public (GitHub → profile → Packages → package → Package settings → Change visibility).
+Push the version change only together with that CHANGELOG section (rename "## Unreleased"). HA reads the
+version from `main` and shows the update at once, so the images come first:
+
+1. Push the release commit to `release/<version>` (e.g. `release/0.15.5`). The workflow builds the images;
+   HA still sees the old version.
+2. Check the published images (both architectures, the label `org.opencontainers.image.revision`).
+3. Fast-forward `main` to the same commit. The workflow finds the images of that commit, does not build
+   them again, points `latest` at them and creates the tag and the GitHub release. HA now shows the update,
+   and the download works right away.
+
+A push straight to `main` still works (the workflow builds there), but then HA may show the update a few
+minutes before the download works. The packages on ghcr.io must be public (GitHub → profile → Packages →
+package → Package settings → Change visibility).
 
 The checks also run on every push to `main` and `next` and on every pull request, Dependabot's included
 (`.github/dependabot.yml`: weekly npm updates, grouped; monthly actions and the Node base image).
@@ -186,7 +199,8 @@ The checks also run on every push to `main` and `next` and on every pull request
 | `next` | the next version, collected piece by piece | finished pieces (features, clean-ups), each after the checks and one approval |
 | feature branches | one piece of work | merged into `next` when done |
 
-Both image workflows build from `main` only, so nothing on `next` ever reaches a user by accident.
+Both image workflows build from `main` and `release/*` only, so nothing on `next` ever reaches a user by
+accident; what a `release/*` branch builds stays invisible to HA until `main` moves to it.
 
 - **A new version goes out:** test build from `next` on a real HA, the two release approvals, then `main`
   fast-forwards to `next` and `homeace-studio-preview/config.yaml` gets the new version
@@ -211,8 +225,9 @@ asks HA for more access. `scripts/check-changelog.mjs` (part of the checks too) 
 `CHANGELOG.md` of either app has no section `## <version>` for the version in its `config.yaml`: the
 release job reads it only after the images are built.
 
-Raising `version` in `homeace-studio-preview/config.yaml` on `main` starts
-`.github/workflows/build-preview.yml`: the same checks, then the images
+Raising `version` in `homeace-studio-preview/config.yaml` on `release/<version>` or `main` starts
+`.github/workflows/build-preview.yml`: the same checks, then the images (in the same order as above:
+release branch first, `main` after the images are checked)
 `ghcr.io/shadowtsw/homeace-studio-preview-<arch>:<version>`. On purpose there is no tag and no GitHub
 release (a release notifies everyone who watches the repository); the image label
 `org.opencontainers.image.revision` keeps the commit. Make the two new packages public once, like the

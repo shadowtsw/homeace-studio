@@ -1,14 +1,18 @@
 # Builds the images of the Preview channel (homeace-studio-preview/), one per architecture, and pushes them
 # to ghcr.io/<owner>/homeace-studio-preview-<arch>:<version>. Runs when the version in
-# homeace-studio-preview/config.yaml changes on main, or by hand (Actions → Build preview images).
+# homeace-studio-preview/config.yaml changes on a branch release/<version> or on main, or by hand
+# (Actions → Build preview images).
 # The Preview is a release before its announcement: same checks and same sources as the normal app,
 # but on purpose no tag and no GitHub release, because a GitHub release notifies everyone who watches
 # the repository. The commit is kept in the image label org.opencontainers.image.revision.
+# A release goes to release/<version> first: the images are built there, while HA still sees the old version
+# on main. When main then moves to the same commit, the images of that commit are there already and are not
+# built again.
 name: Build preview images
 
 on:
   push:
-    branches: [main]
+    branches: [main, "release/**"]
     paths: ["homeace-studio-preview/config.yaml"]
   workflow_dispatch:
 
@@ -35,6 +39,8 @@ jobs:
             platform: linux/amd64
           - arch: aarch64
             platform: linux/arm64
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/homeace-studio-preview-${{ matrix.arch }}
     steps:
       - uses: actions/checkout@v7
 
@@ -45,20 +51,37 @@ jobs:
           test -n "$version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      # The same folder the HA Supervisor would build from, with the Preview's config and texts.
-      - name: Assemble the build folder
-        run: node scripts/build-addon.mjs --channel preview
-
       - uses: docker/setup-qemu-action@v4
       - uses: docker/setup-buildx-action@v4
 
+      # Built on release/<version> before main moved: the very commit, so nothing to build again.
+      - name: Is this image built from this commit already?
+        id: built
+        run: |
+          revision="$(docker buildx imagetools inspect "$IMAGE:${{ steps.version.outputs.version }}" \
+            --format '{{ json .Image }}' 2>/dev/null \
+            | jq -r '.config.Labels["org.opencontainers.image.revision"] // empty' || true)"
+          if [ "$revision" = "$GITHUB_SHA" ]; then
+            echo "$IMAGE:${{ steps.version.outputs.version }} is built from $GITHUB_SHA already."
+            echo "done=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "done=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # The same folder the HA Supervisor would build from, with the Preview's config and texts.
+      - name: Assemble the build folder
+        if: steps.built.outputs.done != 'true'
+        run: node scripts/build-addon.mjs --channel preview
+
       - uses: docker/login-action@v4
+        if: steps.built.outputs.done != 'true'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - uses: docker/build-push-action@v7
+        if: steps.built.outputs.done != 'true'
         with:
           context: dist-addon/homeace_studio_preview
           platforms: ${{ matrix.platform }}
@@ -66,7 +89,7 @@ jobs:
             BUILD_VERSION=${{ steps.version.outputs.version }}
           push: true
           tags: |
-            ghcr.io/${{ github.repository_owner }}/homeace-studio-preview-${{ matrix.arch }}:${{ steps.version.outputs.version }}
+            ${{ env.IMAGE }}:${{ steps.version.outputs.version }}
           labels: |
             io.hass.name=HomeAce Studio Preview
             io.hass.version=${{ steps.version.outputs.version }}

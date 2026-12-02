@@ -1,13 +1,16 @@
 # Builds the app images that Home Assistant downloads, one per architecture, and pushes them to
-# ghcr.io/<owner>/homeace-studio-<arch>:<version>. Runs when the version in config.yaml changes on
-# main, or by hand (Actions → Build app images → Run workflow).
-# Order: checks (lint, tests, build) → both images → tag v<version> and a GitHub release with the
+# ghcr.io/<owner>/homeace-studio-<arch>:<version>. Runs when the version in config.yaml changes on a
+# branch release/<version> or on main, or by hand (Actions → Build app images → Run workflow).
+# Order: checks (lint, tests, build) → both images → on main: tag v<version> and a GitHub release with the
 # changelog section. Nothing is built when a check fails; no release when an image fails.
+# A release goes to release/<version> first: the images are built there, while HA still sees the old version
+# on main. When main then moves to the same commit, the images of that commit are there already (label
+# org.opencontainers.image.revision) and are not built again; main only points "latest" at them and releases.
 name: Build app images
 
 on:
   push:
-    branches: [main]
+    branches: [main, "release/**"]
     paths: ["homeace-studio/config.yaml"]
   workflow_dispatch:
 
@@ -34,6 +37,8 @@ jobs:
             platform: linux/amd64
           - arch: aarch64
             platform: linux/arm64
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/homeace-studio-${{ matrix.arch }}
     steps:
       - uses: actions/checkout@v7
 
@@ -44,12 +49,22 @@ jobs:
           test -n "$version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      # The same folder the HA Supervisor would build from: Dockerfile plus sources.
-      - name: Assemble the build folder
-        run: node scripts/build-addon.mjs
-
       - uses: docker/setup-qemu-action@v4
       - uses: docker/setup-buildx-action@v4
+
+      # Built on release/<version> before main moved: the very commit, so nothing to build again.
+      - name: Is this image built from this commit already?
+        id: built
+        run: |
+          revision="$(docker buildx imagetools inspect "$IMAGE:${{ steps.version.outputs.version }}" \
+            --format '{{ json .Image }}' 2>/dev/null \
+            | jq -r '.config.Labels["org.opencontainers.image.revision"] // empty' || true)"
+          if [ "$revision" = "$GITHUB_SHA" ]; then
+            echo "$IMAGE:${{ steps.version.outputs.version }} is built from $GITHUB_SHA already."
+            echo "done=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "done=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - uses: docker/login-action@v4
         with:
@@ -57,7 +72,14 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # The same folder the HA Supervisor would build from: Dockerfile plus sources.
+      - name: Assemble the build folder
+        if: steps.built.outputs.done != 'true'
+        run: node scripts/build-addon.mjs
+
+      # "latest" only from main: on a release branch the version is not out yet.
       - uses: docker/build-push-action@v7
+        if: steps.built.outputs.done != 'true'
         with:
           context: dist-addon/homeace_studio
           platforms: ${{ matrix.platform }}
@@ -65,22 +87,30 @@ jobs:
             BUILD_VERSION=${{ steps.version.outputs.version }}
           push: true
           tags: |
-            ghcr.io/${{ github.repository_owner }}/homeace-studio-${{ matrix.arch }}:${{ steps.version.outputs.version }}
-            ghcr.io/${{ github.repository_owner }}/homeace-studio-${{ matrix.arch }}:latest
+            ${{ env.IMAGE }}:${{ steps.version.outputs.version }}
+            ${{ github.ref == 'refs/heads/main' && format('{0}:latest', env.IMAGE) || '' }}
           labels: |
             io.hass.name=HomeAce Studio
             io.hass.version=${{ steps.version.outputs.version }}
             io.hass.type=addon
             io.hass.arch=${{ matrix.arch }}
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.description=A clearer UI for Home Assistant automations, scripts, scenes and helpers
             org.opencontainers.image.licenses=MIT
           cache-from: type=gha,scope=${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=${{ matrix.arch }}
 
+      - name: Point latest at the image built on the release branch
+        if: steps.built.outputs.done == 'true' && github.ref == 'refs/heads/main'
+        run: |
+          docker buildx imagetools create --tag "$IMAGE:latest" "$IMAGE:${{ steps.version.outputs.version }}"
+
   release:
     name: Tag and GitHub release
     needs: build
+    # Only when HA sees the version: on main, not on the release branch before it.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
