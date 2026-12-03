@@ -94,6 +94,18 @@ jobs:
       # The release job turns "## <version>" into the release notes only after the images: check it first.
       - run: node scripts/check-changelog.mjs
 
+  release-plan:
+    name: Release plan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # Which branch builds which image, that main never builds and that a published version is never built
+      # again (scripts/release-plan.mjs, used by both image workflows).
+      - run: node --test scripts/release-plan.test.mjs
+
   core-copies:
     name: Core copies
     runs-on: ubuntu-latest

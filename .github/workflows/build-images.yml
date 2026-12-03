@@ -1,11 +1,14 @@
-# Builds the app images that Home Assistant downloads, one per architecture, and pushes them to
-# ghcr.io/<owner>/homeace-studio-<arch>:<version>. Runs when the version in config.yaml changes on a
-# branch release/<version> or on main, or by hand (Actions → Build app images → Run workflow).
-# Order: checks (lint, tests, build) → both images → on main: tag v<version> and a GitHub release with the
-# changelog section. Nothing is built when a check fails; no release when an image fails.
-# A release goes to release/<version> first: the images are built there, while HA still sees the old version
-# on main. When main then moves to the same commit, the images of that commit are there already (label
-# org.opencontainers.image.revision) and are not built again; main only points "latest" at them and releases.
+# Builds the app images that Home Assistant downloads, one per architecture
+# (ghcr.io/<owner>/homeace-studio-<arch>:<version>), and publishes them. Runs when the version in
+# homeace-studio/config.yaml changes on main or on a release branch, or by hand (Actions → Build app images →
+# Run workflow). scripts/release-plan.mjs decides what happens (docs/setup.md → Releases):
+# - On the release branch of the version's line (0.15.7 on release/0.15): checks (lint, tests, build), then
+#   both images from this very commit (label org.opencontainers.image.revision). HA does not see them yet.
+# - On main nothing is built: when both images of the version exist, come from one commit and main contains
+#   it, "latest" points at them, the tag v<version> marks that commit and the GitHub release gets the
+#   changelog section.
+# - A version of another line is not built on a branch; a version published from another commit is never
+#   built again (the workflow stops).
 name: Build app images
 
 on:
@@ -23,12 +26,35 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  plan:
+    name: What to do
+    runs-on: ubuntu-latest
+    outputs:
+      action: ${{ steps.plan.outputs.action }}
+      version: ${{ steps.plan.outputs.version }}
+      revision: ${{ steps.plan.outputs.revision }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # On main, the plan checks that main contains the commit the images were built from.
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: docker/setup-buildx-action@v4
+      - name: Decide from the version, the branch and the published images
+        id: plan
+        run: node scripts/release-plan.mjs --channel stable
+
   checks:
+    needs: plan
+    if: needs.plan.outputs.action == 'build'
     uses: ./.github/workflows/checks.yml
 
   build:
     name: Image ${{ matrix.arch }}
-    needs: checks
+    needs: [plan, checks]
+    if: needs.plan.outputs.action == 'build'
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -39,34 +65,28 @@ jobs:
             platform: linux/arm64
     env:
       IMAGE: ghcr.io/${{ github.repository_owner }}/homeace-studio-${{ matrix.arch }}
+      VERSION: ${{ needs.plan.outputs.version }}
     steps:
       - uses: actions/checkout@v7
-
-      - name: Read the version from config.yaml
-        id: version
-        run: |
-          version="$(sed -n 's/^version: *"\(.*\)"/\1/p' homeace-studio/config.yaml)"
-          test -n "$version"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-qemu-action@v4
       - uses: docker/setup-buildx-action@v4
 
-      # Built on release/<version> before main moved: the very commit, so nothing to build again.
+      # A run started again: an architecture built from this very commit already is not built twice.
       - name: Is this image built from this commit already?
         id: built
         run: |
-          revision="$(docker buildx imagetools inspect "$IMAGE:${{ steps.version.outputs.version }}" \
-            --format '{{ json .Image }}' 2>/dev/null \
+          revision="$(docker buildx imagetools inspect "$IMAGE:$VERSION" --format '{{ json .Image }}' 2>/dev/null \
             | jq -r '.config.Labels["org.opencontainers.image.revision"] // empty' || true)"
           if [ "$revision" = "$GITHUB_SHA" ]; then
-            echo "$IMAGE:${{ steps.version.outputs.version }} is built from $GITHUB_SHA already."
+            echo "$IMAGE:$VERSION is built from $GITHUB_SHA already."
             echo "done=true" >> "$GITHUB_OUTPUT"
           else
             echo "done=false" >> "$GITHUB_OUTPUT"
           fi
 
       - uses: docker/login-action@v4
+        if: steps.built.outputs.done != 'true'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -77,21 +97,19 @@ jobs:
         if: steps.built.outputs.done != 'true'
         run: node scripts/build-addon.mjs
 
-      # "latest" only from main: on a release branch the version is not out yet.
+      # Only the version tag: "latest" follows on main, after the images are checked.
       - uses: docker/build-push-action@v7
         if: steps.built.outputs.done != 'true'
         with:
           context: dist-addon/homeace_studio
           platforms: ${{ matrix.platform }}
           build-args: |
-            BUILD_VERSION=${{ steps.version.outputs.version }}
+            BUILD_VERSION=${{ env.VERSION }}
           push: true
-          tags: |
-            ${{ env.IMAGE }}:${{ steps.version.outputs.version }}
-            ${{ github.ref == 'refs/heads/main' && format('{0}:latest', env.IMAGE) || '' }}
+          tags: ${{ env.IMAGE }}:${{ env.VERSION }}
           labels: |
             io.hass.name=HomeAce Studio
-            io.hass.version=${{ steps.version.outputs.version }}
+            io.hass.version=${{ env.VERSION }}
             io.hass.type=addon
             io.hass.arch=${{ matrix.arch }}
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
@@ -101,39 +119,57 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=${{ matrix.arch }}
 
-      - name: Point latest at the image built on the release branch
-        if: steps.built.outputs.done == 'true' && github.ref == 'refs/heads/main'
-        run: |
-          docker buildx imagetools create --tag "$IMAGE:latest" "$IMAGE:${{ steps.version.outputs.version }}"
-
-  release:
-    name: Tag and GitHub release
-    needs: build
-    # Only when HA sees the version: on main, not on the release branch before it.
-    if: github.ref == 'refs/heads/main'
+  publish:
+    name: Latest, tag and GitHub release
+    needs: plan
+    if: needs.plan.outputs.action == 'publish'
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      packages: write
+    env:
+      PREFIX: ghcr.io/${{ github.repository_owner }}/homeace-studio
+      VERSION: ${{ needs.plan.outputs.version }}
+      REVISION: ${{ needs.plan.outputs.revision }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The tags and the changelog of the built commit.
+          fetch-depth: 0
 
-      # The section "## <version>" of the changelog becomes the release notes. A second run for the
-      # same version (Run workflow by hand) leaves an existing release alone.
-      - name: Create the release
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Point latest at the published images
+        run: |
+          for arch in amd64 aarch64; do
+            docker buildx imagetools create --tag "$PREFIX-$arch:latest" "$PREFIX-$arch:$VERSION"
+          done
+
+      # The section "## <version>" of the changelog in the built commit becomes the release notes. A second run
+      # for the same version leaves an existing release alone, as long as its tag marks the built commit.
+      - name: Tag the built commit and create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version="$(sed -n 's/^version: *"\(.*\)"/\1/p' homeace-studio/config.yaml)"
-          test -n "$version"
-          if gh release view "v$version" > /dev/null 2>&1; then
-            echo "Release v$version exists already."
+          tagged="$(git rev-list -n 1 "refs/tags/v$VERSION" 2>/dev/null || true)"
+          if [ -n "$tagged" ] && [ "$tagged" != "$REVISION" ]; then
+            echo "v$VERSION marks $tagged, not $REVISION, the commit the images were built from."
+            exit 1
+          fi
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            echo "Release v$VERSION exists already."
             exit 0
           fi
-          awk -v head="## $version" '
+          git show "$REVISION:homeace-studio/CHANGELOG.md" | awk -v head="## $VERSION" '
             $0 == head { found = 1; next }
             found && /^## / { exit }
             found { print }
-          ' homeace-studio/CHANGELOG.md > notes.md
-          test -s notes.md || { echo "No changelog section for $version"; exit 1; }
-          gh release create "v$version" --target "$GITHUB_SHA" --title "HomeAce Studio $version" \
+          ' > notes.md
+          test -s notes.md || { echo "No changelog section for $VERSION"; exit 1; }
+          gh release create "v$VERSION" --target "$REVISION" --title "HomeAce Studio $VERSION" \
             --notes-file notes.md
