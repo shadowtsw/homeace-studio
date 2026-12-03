@@ -1,8 +1,12 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
 
+import { ApiError } from "@/services/api";
 import { fetchEntityProperties } from "@/services/entitiesService";
 import type { EntityProperties } from "@/types/entity";
+
+const isGone = (error: unknown): boolean =>
+  error instanceof ApiError && error.messageId === "ENTITY_NOT_FOUND";
 
 /**
  * The properties of the open plain entity (GET /api/entities/:id/properties). Answers for an entity
@@ -31,7 +35,8 @@ export const useEntityDetailStore = defineStore("entityDetail", () => {
       const properties = await fetchEntityProperties(entityId);
       if (wanted === entityId) current.value = properties;
     } catch (error) {
-      console.error("Loading the entity's properties failed", error);
+      // Gone meanwhile (renamed or removed; the lists catch up a moment later): no error worth logging
+      if (!isGone(error)) console.error("Loading the entity's properties failed", error);
       if (wanted === entityId) hasError.value = true;
     } finally {
       if (wanted === entityId) isLoading.value = false;

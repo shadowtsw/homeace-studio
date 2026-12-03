@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ApiError } from "@/services/api";
 import { fetchEntityProperties } from "@/services/entitiesService";
 import { useEntityDetailStore } from "@/stores/entityDetailStore";
 import type { EntityProperties } from "@/types/entity";
@@ -36,6 +37,18 @@ describe("entityDetailStore", () => {
     await first;
 
     expect(store.current?.entityId).toBe("light.b");
+  });
+
+  it("logs no error for an entity that is gone meanwhile, but still shows it", async () => {
+    vi.mocked(fetchEntityProperties).mockRejectedValueOnce(new ApiError("ENTITY_NOT_FOUND", 404));
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const store = useEntityDetailStore();
+
+    await store.load("input_boolean.old_name");
+
+    expect(logged).not.toHaveBeenCalled();
+    expect(store.hasError).toBe(true);
+    logged.mockRestore();
   });
 
   it("applies a save only for the open entity", async () => {
