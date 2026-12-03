@@ -3,6 +3,13 @@
 Versions of the Preview channel. Once a version becomes the normal HomeAce Studio, its full notes are in
 the normal changelog.
 
+## 0.15.6-preview.1
+
+- Fixed: an automation or script that Home Assistant does not find, for example because it was just deleted, now
+  reads "This entry no longer exists in Home Assistant." instead of an error, and the app's log stays quiet.
+- Fixed: in Spanish, the name of an entity reads "Nombre descriptivo" with Home Assistant 2026.12, as on Home
+  Assistant's own page; older versions keep "Nombre (alias)".
+
 ## 0.15.5-preview.1
 
 - Fixed: many blocks showed as "Unknown block". Tag, Sentence, Persistent notification, Zone, Calendar and

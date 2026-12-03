@@ -40,6 +40,29 @@ export const RELEASES_URL = "https://github.com/shadowtsw/homeace-studio/release
  */
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    version: "0.15.6",
+    items: [
+      {
+        icon: "mdi-file-question-outline",
+        title: {
+          de: "Klare Meldung, wenn es einen Eintrag nicht mehr gibt",
+          en: "A clear message when an entry is gone",
+          fr: "Un message clair quand une entrée n'existe plus",
+          es: "Un mensaje claro cuando una entrada ya no existe",
+          ru: "Понятное сообщение, если записи больше нет",
+        },
+        text: {
+          de: "Wurde eine Automation oder ein Skript in Home Assistant gerade gelöscht, sagt HomeAce jetzt „Diesen Eintrag gibt es in Home Assistant nicht mehr.“ statt einen Fehler zu melden.",
+          en: "When an automation or a script was just deleted in Home Assistant, HomeAce now says “This entry no longer exists in Home Assistant.” instead of reporting an error.",
+          fr: "Si une automatisation ou un script vient d'être supprimé dans Home Assistant, HomeAce affiche maintenant « Cette entrée n'existe plus dans Home Assistant. » au lieu de signaler une erreur.",
+          es: "Si una automatización o un script se acaba de eliminar en Home Assistant, HomeAce dice ahora “Esta entrada ya no existe en Home Assistant.” en lugar de informar de un error.",
+          ru: "Если автоматизацию или скрипт только что удалили в Home Assistant, HomeAce теперь пишет «Этой записи больше нет в Home Assistant.» вместо сообщения об ошибке.",
+        },
+      },
+    ],
+    more: 1,
+  },
+  {
     version: "0.15.5",
     items: [
       {
