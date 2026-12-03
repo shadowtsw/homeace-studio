@@ -867,6 +867,11 @@ export default {
     hintKind: "Nur Entitäten, die zu einer {kind} passen.",
     hintOrder:
       "Die Reihenfolge zählt nur bei „Erster verfügbarer Wert“; „Aktuellster Wert“ nimmt den zuletzt aktualisierten.",
+    hintHelpers: {
+      sensor: "Zahl-Helfer ziehst du aus dem Reiter „Helfer“.",
+      button: "Tasten-Helfer ziehst du aus dem Reiter „Helfer“.",
+      any: "Zahl- und Tasten-Helfer ziehst du aus dem Reiter „Helfer“.",
+    },
     missing: "fehlt in Home Assistant · bleibt in der Gruppe, bis du ihn herausnimmst",
     moveUp: "„{name}“ nach oben",
     moveDown: "„{name}“ nach unten",

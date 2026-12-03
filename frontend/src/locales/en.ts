@@ -856,6 +856,11 @@ const en: MessageSchema = {
     hintKind: "Only entities that fit this kind: {kind}.",
     hintOrder:
       "The order only counts for “First available”; “Most recently updated” takes the one updated last.",
+    hintHelpers: {
+      sensor: "Drag number helpers from the “Helpers” tab.",
+      button: "Drag button helpers from the “Helpers” tab.",
+      any: "Drag number and button helpers from the “Helpers” tab.",
+    },
     missing: "missing in Home Assistant · stays in the group until you take it out",
     moveUp: "Move “{name}” up",
     moveDown: "Move “{name}” down",

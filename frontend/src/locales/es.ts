@@ -865,6 +865,11 @@ const es: MessageSchema = {
     hintKind: "Solo entidades de este tipo: {kind}.",
     hintOrder:
       "El orden solo cuenta para “Primer valor disponible”; “Valor más reciente” toma el que se actualizó por último.",
+    hintHelpers: {
+      sensor: "Arrastra los ayudantes “Número” desde la pestaña “Ayudantes”.",
+      button: "Arrastra los ayudantes “Botón” desde la pestaña “Ayudantes”.",
+      any: "Arrastra los ayudantes “Número” y “Botón” desde la pestaña “Ayudantes”.",
+    },
     missing: "falta en Home Assistant · sigue en el grupo hasta que lo saques",
     moveUp: "Subir “{name}”",
     moveDown: "Bajar “{name}”",

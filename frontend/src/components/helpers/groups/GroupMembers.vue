@@ -183,13 +183,27 @@ const pickerDomains = computed(() =>
     : GROUP_KINDS.flatMap((kind) => GROUP_MEMBER_DOMAINS[kind]),
 );
 const sensorTypes = useSensorGroupTypes();
+/**
+ * Helpers that fit a group (number, button) are entries of the "Helfer" tab, never of "Entitäten"
+ * (owner, 03.12.): where a drag is possible, the hint says where to find them.
+ */
+const helperHint = computed(() => {
+  if (!props.canDrop) return null;
+  if (!props.kind) return t("group.hintHelpers.any");
+  return props.kind === "sensor" || props.kind === "button"
+    ? t(`group.hintHelpers.${props.kind}`)
+    : null;
+});
 const hint = computed(() => {
-  if (!props.kind) return t("group.hintFirst");
-  const fits = t("group.hintKind", { kind: t(`group.kinds.${props.kind}`) });
+  const parts = props.kind
+    ? [t("group.hintKind", { kind: t(`group.kinds.${props.kind}`) })]
+    : [t("group.hintFirst")];
   // The order counts only for "Erster verfügbarer Wert", which an older HA does not offer
-  return props.kind === "sensor" && sensorTypes.hasFirstAvailable.value
-    ? `${fits} ${t("group.hintOrder")}`
-    : fits;
+  if (props.kind === "sensor" && sensorTypes.hasFirstAvailable.value) {
+    parts.push(t("group.hintOrder"));
+  }
+  if (helperHint.value) parts.push(helperHint.value);
+  return parts.join(" ");
 });
 
 function tryAdd(entityId: string): void {

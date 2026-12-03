@@ -873,6 +873,11 @@ const fr: MessageSchema = {
     hintKind: "Seules les entités de ce type conviennent : {kind}.",
     hintOrder:
       "L'ordre ne compte que pour « Première valeur disponible » ; « Valeur la plus récente » prend celle mise à jour en dernier.",
+    hintHelpers: {
+      sensor: "Glissez les entrées « Nombre » depuis l'onglet « Entrées ».",
+      button: "Glissez les entrées « Bouton » depuis l'onglet « Entrées ».",
+      any: "Glissez les entrées « Nombre » et « Bouton » depuis l'onglet « Entrées ».",
+    },
     missing: "absent de Home Assistant · reste dans le groupe jusqu'à ce que vous le retiriez",
     moveUp: "Monter « {name} »",
     moveDown: "Descendre « {name} »",
