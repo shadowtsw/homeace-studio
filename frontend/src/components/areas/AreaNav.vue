@@ -34,6 +34,7 @@
         <AreaNavNode
           v-for="area in areas"
           :key="area.areaId"
+          :area-id="area.areaId"
           :name="area.name"
           :count="area.count"
           :icon="area.icon"
@@ -47,6 +48,7 @@
           @rename-inline="(name) => emit('renameArea', area.areaId, name)"
         />
         <AreaNavNode
+          :area-id="null"
           :name="t('areas.none')"
           :count="noAreaCount"
           icon-class="mdi-map-marker-off-outline"

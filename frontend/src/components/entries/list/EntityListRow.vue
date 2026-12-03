@@ -12,6 +12,7 @@
       'entity-list-row--disabled': entity.isDisabled,
     }"
     :data-plain-entity-id="entity.entityId"
+    :data-ctx="ctxKey"
     :draggable="!entity.isDisabled"
     :aria-current="isSelected ? 'true' : undefined"
     :title="rowHint"
@@ -22,7 +23,6 @@
     @dragstart="startDrag"
     @dragend="endDrag"
     @click="emit('select', entity.entityId)"
-    @contextmenu="openMenu"
     @keydown.enter.prevent="emit('select', entity.entityId)"
     @keydown.space.prevent="emit('select', entity.entityId)"
   >
@@ -68,6 +68,7 @@
       <span v-else class="entity-list-row__sub">{{ subtitle }}</span>
     </span>
     <span v-if="!entity.isDisabled" class="entity-list-row__state">{{ stateText }}</span>
+    <RowMenuButton :ctx-key="ctxKey" :name="entity.shortName" />
     <span
       v-if="!entity.isDisabled"
       class="mdi mdi-drag-vertical entity-list-row__grip"
@@ -80,10 +81,12 @@
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
+import RowMenuButton from "@/components/common/RowMenuButton.vue";
 import { DOMAIN_ICON, FALLBACK_DOMAIN_ICON } from "@/constants/domainIcons";
 import type { EntityOption } from "@/types/editor";
 import { usePlainEntityDrag } from "@/composables/dragDrop/usePlainEntityDrag";
 import { useCurrentStateText } from "@/composables/texts/useCurrentStateText";
+import { CONTEXT_KIND, contextKey } from "@/utils/contextMenu";
 import { setDraggedPlainEntity } from "@/utils/dragDrop";
 
 const props = defineProps<{
@@ -103,11 +106,6 @@ const props = defineProps<{
 const emit = defineEmits<{
   /** A click (or tap): its details open. */
   select: [entityId: string];
-  /**
-   * Right click: what can be done with it (into the open flow, into a folder). Until the context
-   * menu of 0.16 part B (P3), the former click menu.
-   */
-  menu: [entity: EntityOption, anchor: HTMLElement];
   /** Its box was clicked; with Shift, everything from the last clicked box to here. */
   check: [entityId: string, withShift: boolean];
 }>();
@@ -132,12 +130,8 @@ const rowHint = computed(() => {
   return props.entity.isInRegistry ? t("entityRow.hint") : t("entityRow.hintNoFolder");
 });
 
-function openMenu(event: MouseEvent): void {
-  // In a text selection the browser's own menu stays (copying the name)
-  if (window.getSelection()?.toString()) return;
-  event.preventDefault();
-  emit("menu", props.entity, event.currentTarget as HTMLElement);
-}
+/** Its context menu (right click, long press, "⋮", menu key): useStudioContextMenu builds it. */
+const ctxKey = computed(() => contextKey({ kind: CONTEXT_KIND.entity, id: props.entity.entityId }));
 
 function press(event: PointerEvent): void {
   if (event.pointerType === "mouse" && event.button === 0) isPressed.value = true;

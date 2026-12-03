@@ -35,7 +35,7 @@ saves the whole config back to HA. No YAML in the UI.
 | Dropping a plain entity from the list: signs, innermost list, "Wohin genau?", choices | `composables/dragDrop/useFlowEntityDrop.ts` (wired in `FlowView`), drag state in `composables/dragDrop/usePlainEntityDrag.ts` |
 | Every list an entity can go into (sections, branches) | `utils/flow/dropTargets.ts` (`dropTargets`, `branchesOf`, `nextBlockId`) |
 | Entity + section → choices and the new block ("Bewegung erkannt", HA's "Einschalten") | `utils/flow/entityBlocks.ts` (`entityFit`) |
-| Clicking an entity in the list (the way on a phone) | `composables/useEntityMenu.ts`, `components/common/QuickMenu.vue` |
+| An entity's context menu in the list (the way on a phone) | `composables/useEntityMenu.ts` (the flow part), `composables/contextMenu/useStudioContextMenu.ts`, `components/common/QuickMenu.vue` |
 | Types (mirror the backend) | `types/editor.ts` |
 
 **Backend** (`backend/src/editor/`)
@@ -328,8 +328,8 @@ have nothing to check (`noCondition`).
   shows it as "Skript starten, ohne zu warten" with an ⓘ that explains it does run the script, only
   without waiting (`isScriptStartBlock` in `utils/flow/scriptStart.ts`, also for the old `service:`).
 - **The new block** goes to the end of its list (`insert`) and flashes (`data-block-id`, `nextBlockId`).
-- **Click / tap:** the list's entity menu (`useEntityMenu`) offers the same targets and choices without
-  dragging, plus "In einen Ordner verschieben …".
+- **Context menu (right click, long press, "⋮"):** the entity's menu in the list starts with the same
+  targets ("Hinzufügen zu „…“") and its next step offers the same choices, without dragging.
 
 ## Related
 

@@ -49,14 +49,13 @@
           :create="create"
           :entry-actions="entryActions"
           :entity-move="entityMove"
-          :entity-menu="entityMenu"
           :entity-actions="entityActions"
           :unsaved-ids="unsavedIds"
           @select="selectEntry"
           @open-card="openCard"
           @open-nav="isNavOpen = true"
-          @label-checked="(bar) => (bulkLabelField = bulkLabelField ? null : bar)"
-          @label-checked-entities="(bar) => (entityLabelField = entityLabelField ? null : bar)"
+          @label-checked="(bar) => toggleBarLabels('entries', bar)"
+          @label-checked-entities="(bar) => toggleBarLabels('entities', bar)"
         />
       </div>
       <PaneSplitter
@@ -90,24 +89,31 @@
     <div class="studio-view__scrim" @click="isNavOpen = false" />
 
     <BulkLabelPicker
-      v-if="bulkLabelField && studio.checkedIds.size > 0"
-      :field="bulkLabelField"
-      @close="bulkLabelField = null"
+      v-if="labelTarget?.kind === 'entries' && labelIds(labelTarget).length > 0"
+      :field="labelTarget.field"
+      :entity-ids="labelIds(labelTarget)"
+      @close="labelTarget = null"
     />
     <EntityBulkLabelPicker
-      v-if="entityLabelField && studio.checkedEntityIds.size > 0"
-      :field="entityLabelField"
+      v-if="labelTarget?.kind === 'entities' && labelIds(labelTarget).length > 0"
+      :field="labelTarget.field"
+      :entity-ids="labelIds(labelTarget)"
       :entity-actions="entityActions"
-      @close="entityLabelField = null"
+      @close="labelTarget = null"
     />
     <EntityDialogs :entity-actions="entityActions" />
     <QuickMenu
-      v-if="entityMenu.menu.value"
-      :anchor="entityMenu.menu.value.anchor"
-      :title="entityMenu.menu.value.title"
-      :items="entityMenu.menu.value.items"
-      @pick="entityMenu.pick"
-      @close="entityMenu.close"
+      v-if="contextMenu.current"
+      :key="contextMenu.current.key"
+      :anchor="contextMenu.current.anchor"
+      :point="contextMenu.current.point"
+      :title="contextMenu.current.title"
+      :items="contextMenu.current.items"
+      :is-keyboard="contextMenu.current.isKeyboard"
+      :empty-text="t('contextMenu.empty')"
+      :footer="contextMenu.current.isTouch ? undefined : t('contextMenu.browserHint')"
+      @pick="contextMenu.pick"
+      @close="contextMenu.close({ refocus: contextMenu.current?.isKeyboard })"
     />
     <StudioDialogs
       :all-paths="data.allCategoryPaths.value"
@@ -149,6 +155,11 @@ import { useEntityActions } from "@/composables/actions/useEntityActions";
 import { useEntityBulkMove } from "@/composables/actions/useEntityBulkMove";
 import { useEntryActions } from "@/composables/actions/useEntryActions";
 import { useDisplayFlow } from "@/composables/flow/useDisplayFlow";
+import { useContextMenuTriggers } from "@/composables/contextMenu/useContextMenuTriggers";
+import {
+  useStudioContextMenu,
+  type LabelTarget,
+} from "@/composables/contextMenu/useStudioContextMenu";
 import { useEntityMenu } from "@/composables/useEntityMenu";
 import { useLiveUpdates } from "@/composables/useLiveUpdates";
 import { useStudioData } from "@/composables/studio/useStudioData";
@@ -159,6 +170,7 @@ import { CATEGORY_FILTER, NAV_MODE } from "@/constants/entries";
 import { NEW_GROUP_ID } from "@/constants/groupHelpers";
 import { PANE, PANE_WIDTH_LIMITS } from "@/constants/layout";
 import { useCheckupStore } from "@/stores/checkupStore";
+import { useContextMenuStore } from "@/stores/contextMenuStore";
 import { useDraftsStore } from "@/stores/draftsStore";
 import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
 import { useEditorStore } from "@/stores/editorStore";
@@ -219,10 +231,20 @@ watch(
 );
 /** The folder whose color dialog is open; null when closed. */
 const colorPath = ref<string | null>(null);
-/** The bulk bar while its label picker is open; null when closed. */
-const bulkLabelField = ref<HTMLElement | null>(null);
-/** The same for ticked plain entities. */
-const entityLabelField = ref<HTMLElement | null>(null);
+/**
+ * The open label picker: at the bulk bar for the ticked rows (`ids` null), or at a row for the rows
+ * of a context menu.
+ */
+const labelTarget = ref<(Omit<LabelTarget, "ids"> & { ids: string[] | null }) | null>(null);
+
+function toggleBarLabels(kind: LabelTarget["kind"], bar: HTMLElement): void {
+  labelTarget.value = labelTarget.value ? null : { kind, field: bar, ids: null };
+}
+
+function labelIds(target: { kind: LabelTarget["kind"]; ids: string[] | null }): string[] {
+  if (target.ids) return target.ids;
+  return [...(target.kind === "entries" ? studio.checkedIds : studio.checkedEntityIds)];
+}
 
 const navWidth = computed({
   get: () => layout.paneWidths.nav,
@@ -256,10 +278,11 @@ function showFolder(path: string | null): void {
   );
 }
 
-/** A plain entity was clicked (or tapped): where it can go in the open flow, and its folder. */
+/** The part of an entity's context menu about the open flow. */
 const entityMenu = useEntityMenu({
   displayFlow,
   flowId: computed(() => editorStore.flow?.entityId ?? null),
+  flowName: computed(() => data.selectedEntry.value?.name ?? null),
   flowKind: computed(() => editorStore.flow?.kind ?? null),
   isFlowEditable: computed(
     () => editorStore.flow?.isEditable === true && displayFlow.value !== null,
@@ -268,8 +291,24 @@ const entityMenu = useEntityMenu({
   catalog,
   applyChange: (change) => editorStore.applyChange(change),
   showDetail,
-  startMoveEntity: (entity) => actions.startMoveEntity(entity),
 });
+
+/** The one context menu: right click, long press, "⋮", menu key (0.16). */
+const contextMenu = useContextMenuStore();
+useContextMenuTriggers(
+  useStudioContextMenu({
+    data,
+    actions,
+    create,
+    entryActions,
+    entityActions,
+    entityMove,
+    entityMenu,
+    select: selectEntry,
+    openLabels: (target) => (labelTarget.value = target),
+    pickColor: (path) => (colorPath.value = path),
+  }),
+);
 
 useStudioLoading();
 </script>

@@ -9,6 +9,7 @@
       'entry-list-row--moving': isMoving,
     }"
     :data-entity-id="entry.entityId"
+    :data-ctx="contextKey({ kind: CONTEXT_KIND.entry, id: entry.entityId })"
     :draggable="entry.isInRegistry && !isRenaming"
     @dragstart="startDrag"
     @dragend="drag.end()"
@@ -95,6 +96,11 @@
     >
       <span class="mdi mdi-content-copy" />
     </button>
+    <RowMenuButton
+      v-if="!isRenaming"
+      :ctx-key="contextKey({ kind: CONTEXT_KIND.entry, id: entry.entityId })"
+      :name="entry.name"
+    />
 
     <span v-if="isMoving" class="busy-spin entry-list-row__moving" role="status" />
     <SwitchToggle
@@ -127,6 +133,7 @@ import { useI18n } from "vue-i18n";
 
 import InlineNameInput from "@/components/common/InlineNameInput.vue";
 import LabelChip from "@/components/labels/LabelChip.vue";
+import RowMenuButton from "@/components/common/RowMenuButton.vue";
 import SwitchToggle from "@/components/common/SwitchToggle.vue";
 import { ENTRY_ACTION, ENTRY_KIND_ICON, STATE_OFF, type EntryAction } from "@/constants/entries";
 import type { Entry } from "@/types/entry";
@@ -136,6 +143,7 @@ import { useBatteryStore } from "@/stores/batteryStore";
 import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
+import { CONTEXT_KIND, contextKey } from "@/utils/contextMenu";
 import { setDraggedEntity } from "@/utils/dragDrop";
 import { canToggle, isOn, supportsAction, toggleAction } from "@/utils/entries/entryActions";
 import AppIcon from "@/components/common/AppIcon.vue";

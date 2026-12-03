@@ -68,7 +68,6 @@
           :has-entries="group.entries.length > 0"
           :is-area-shown="!areaView"
           @select="(entityId) => emit('select', entityId)"
-          @menu="(item, anchor) => emit('entityMenu', item, anchor)"
           @check="onEntityCheck"
           @more="showMoreEntities(group)"
         />
@@ -183,8 +182,6 @@ const emit = defineEmits<{
   labelChecked: [bar: HTMLElement];
   duplicate: [entityId: string];
   rename: [entityId: string, name: string];
-  /** Right click on a plain entity: where it can go in the open flow, and its folder. */
-  entityMenu: [entity: EntityOption, anchor: HTMLElement];
 }>();
 
 const { t } = useI18n();

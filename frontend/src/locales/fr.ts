@@ -38,6 +38,11 @@ const fr: MessageSchema = {
       "Non reconnu. HomeAce n'a pas été ouvert depuis la barre latérale de Home Assistant.",
     more: "En savoir plus",
     goodToKnow: {
+      contextMenu: {
+        title: "Menu du clic droit",
+        text: "Un clic droit sur une entrée, une entité, un dossier ou une pièce montre ce que vous pouvez en faire. Sur un téléphone, appuyez longuement ou touchez « ⋮ » ; au clavier, utilisez la touche menu ou Maj+F10.",
+        more: "Dans les champs de texte et sur un texte sélectionné, le menu du navigateur reste. Vous l'obtenez aussi avec Maj+clic droit ou un second clic droit. Si plusieurs lignes sont cochées, le menu d'une ligne cochée vaut pour toutes.",
+      },
       columns: {
         title: "Où est quoi",
         text: "HomeAce a trois colonnes : à gauche la Navigation avec vos dossiers ou pièces, au milieu la Liste avec les entrées, à droite les Détails de l'entrée ouverte.",
@@ -1180,8 +1185,54 @@ const fr: MessageSchema = {
     faster: "Plus rapide : {key}+clic",
     ctrl: "Ctrl",
   },
+  contextMenu: {
+    empty: "Rien à faire avec cet élément ici.",
+    browserHint: "Menu du navigateur : Maj+clic droit, ou encore un clic droit",
+    moreFor: "Menu pour « {name} »",
+    group: {
+      organize: "Ranger",
+      ha: "Home Assistant",
+      entry: "Entrée",
+      selection: "Sélection",
+      studio: "HomeAce Studio",
+    },
+    manyEntities: "1 entité sélectionnée | {count} entités sélectionnées",
+    manyEntries: "1 entrée sélectionnée | {count} entrées sélectionnées",
+    area: "Pièce …",
+    areaNow: "Actuellement {area}",
+    noArea: "Aucune pièce",
+    labels: "Étiquettes …",
+    noLabels: "Aucune",
+    more: "Autres propriétés …",
+    favoriteAdd: "Ajouter aux favoris",
+    favoriteRemove: "Retirer des favoris",
+    hide: "Masquer",
+    show: "Afficher à nouveau",
+    hideWhileDisabled: "Seulement une fois activée",
+    enable: "Activer",
+    disable: "Désactiver …",
+    renameId: "Modifier l'ID d'entité …",
+    disabledNote:
+      "Désactivée : elle n'entre dans aucun déroulement ni aucun groupe tant que vous ne l'activez pas.",
+    noRegistry:
+      "Cette entité n'a pas d'entrée dans le registre de HA (YAML sans unique_id). Dossiers, pièces et étiquettes ne fonctionnent pas pour elle.",
+    turnOn: "Allumer",
+    turnOff: "Éteindre",
+    rename: "Renommer",
+    renameSub: "ou double-clic, F2",
+    duplicate: "Dupliquer",
+    duplicateSub: "avec dossier, étiquettes et pièce",
+    delete: "Supprimer …",
+    subfolder: "Nouveau sous-dossier",
+    color: "Couleur …",
+    renameFolder: "Renommer …",
+    deleteFolder: "Supprimer le dossier vide",
+    deleteOnlyEmpty: "Seuls les dossiers vides peuvent être supprimés.",
+    editArea: "Modifier la pièce …",
+    deleteArea: "Supprimer la pièce …",
+  },
   entityMenu: {
-    title: "Ajouter {name} à",
+    addTo: "Ajouter à « {name} »",
     folder: "Déplacer dans un dossier …",
     folderNow: "Actuellement dans {path}",
     noFolder: "Dans aucun dossier pour l'instant",
@@ -1195,7 +1246,7 @@ const fr: MessageSchema = {
     moveTitle: "Déplacer « {name} » dans un dossier",
     hint: "Clic : détails · Glisser sur un dossier ou dans un déroulement · Clic droit : menu",
     hintDisabled:
-      "Désactivée : elle n'entre dans aucun déroulement tant que tu ne l'actives pas. Clic : détails",
+      "Désactivée : elle n'entre dans aucun déroulement tant que vous ne l'activez pas. Clic : détails",
     disabled: "désactivée",
     hidden: "masquée",
     favorite: "Favori",
@@ -2644,9 +2695,9 @@ const fr: MessageSchema = {
       "Possible à nouveau seulement une fois activée (comme dans Home Assistant).",
     byIntegration: {
       disabled:
-        "Désactivée par l'intégration. Si tu la changes, elle ne pourra ensuite revenir que comme « désactivée par toi ».",
+        "Désactivée par l'intégration. Si vous la changez, elle ne pourra ensuite revenir que comme « désactivée par vous ».",
       hidden:
-        "Masquée par l'intégration. Si tu la changes, elle ne pourra ensuite revenir que comme « masquée par toi ».",
+        "Masquée par l'intégration. Si vous la changez, elle ne pourra ensuite revenir que comme « masquée par vous ».",
     },
     enableBlocked: {
       device:
@@ -2656,14 +2707,14 @@ const fr: MessageSchema = {
     },
     by: {
       disabled: {
-        user: "désactivée par toi",
+        user: "désactivée par vous",
         integration: "désactivée par l'intégration",
         device: "appareil désactivé",
         config_entry: "intégration désactivée",
         other: "désactivée",
       },
       hidden: {
-        user: "par toi",
+        user: "par vous",
         integration: "par l'intégration",
         device: "par l'appareil",
         config_entry: "par l'intégration",
@@ -2671,7 +2722,7 @@ const fr: MessageSchema = {
       },
     },
     disableText:
-      "Home Assistant ne la chargera plus. Elle n'a pas d'état et manque dans les tableaux de bord jusqu'à ce que tu la réactives. Réglages et historique sont conservés.",
+      "Home Assistant ne la chargera plus. Elle n'a pas d'état et manque dans les tableaux de bord jusqu'à ce que vous la réactiviez. Réglages et historique sont conservés.",
     display: {
       title: "Affichage dans Home Assistant",
       showAs: "Afficher comme",

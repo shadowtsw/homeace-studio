@@ -7,6 +7,7 @@
       'area-node--drop': isDropOver,
       'area-node--actions': hasActions,
     }"
+    :data-ctx="contextKey({ kind: CONTEXT_KIND.area, id: areaId ?? '' })"
     @dragover="onDragOver"
     @dragleave="onDragLeave"
     @drop="onDrop"
@@ -49,6 +50,11 @@
       >
         <span class="mdi mdi-delete-outline" />
       </button>
+      <RowMenuButton
+        :ctx-key="contextKey({ kind: CONTEXT_KIND.area, id: areaId ?? '' })"
+        :name="name"
+        is-plain
+      />
     </span>
   </li>
 </template>
@@ -59,11 +65,15 @@ import { useI18n } from "vue-i18n";
 
 import AppIcon from "@/components/common/AppIcon.vue";
 import InlineNameInput from "@/components/common/InlineNameInput.vue";
+import RowMenuButton from "@/components/common/RowMenuButton.vue";
 
 import { useEntryDropTarget } from "@/composables/dragDrop/useEntryDropTarget";
+import { CONTEXT_KIND, contextKey } from "@/utils/contextMenu";
 
 /** One area in the tree of the area view; entries dropped on it get it as their own area. */
 defineProps<{
+  /** Null for "Ohne Bereich" (its context menu shows the placeholder). */
+  areaId: string | null;
   name: string;
   count: number;
   /** The area's own icon in HA ("mdi:sofa", also from an icon pack); without one, iconClass. */
@@ -162,7 +172,8 @@ const { isDropOver, onDragOver, onDragLeave, onDrop } = useEntryDropTarget({
   padding-right: 2px;
 }
 
-.area-node__actions .icon-btn {
+.area-node__actions .icon-btn,
+.area-node__actions .row-menu-button {
   width: 26px;
   height: 26px;
   font-size: 15px;

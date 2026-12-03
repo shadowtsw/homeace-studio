@@ -158,3 +158,23 @@ export function flattenCategoryPaths(nodes: readonly CategoryNode[]): string[] {
 export function isEmptyInFilter(node: CategoryNode): boolean {
   return node.totalCount === 0;
 }
+
+/** Only a user's empty folder can be deleted; folders with entries vanish with their last entry. */
+export function canDeleteFolder(node: CategoryNode): boolean {
+  return (
+    node.isSavedFolder && !node.isCategory && node.totalCount === 0 && node.children.length === 0
+  );
+}
+
+/** The node of a path anywhere in the tree; null when there is none. */
+export function findCategoryNode(
+  nodes: readonly CategoryNode[],
+  path: string,
+): CategoryNode | null {
+  for (const node of nodes) {
+    if (node.path === path) return node;
+    const found = findCategoryNode(node.children, path);
+    if (found) return found;
+  }
+  return null;
+}

@@ -85,11 +85,10 @@ the list:
 - Clicking a row (or Enter/Space) opens the entity's details (`studio.selectedEntityId` holds the entity ID,
   `useStudioData.selectedEntity` resolves it when no entry has that ID); see [detail.md](detail.md#entity-detail).
   Since 0.16 (part B) this replaced the old click menu.
-- A right click opens the entity menu (`useEntityMenu`, `QuickMenu`) for now: where it can go in the open
-  flow (sections, branches, or why not), then what it does there; plus "In einen Ordner verschieben …"
-  (`MoveEntriesDialog` with a title of its own). The common context menu (long press, "⋮", Shift+F10)
-  replaces this bridge in the next step. A right click inside selected text keeps the browser's menu.
-  Dragging into flows and scenes: [../features/flow-editor.md](../features/flow-editor.md),
+- Right click, long press, "⋮" or Shift+F10 open the context menu ([layout.md](layout.md#context-menu)):
+  where it can go in the open flow (sections, branches, or why not), then what it does there; folder
+  (`MoveEntriesDialog` with a title of its own), area, labels, favorite, hide, enable/disable, entity ID.
+  Entry rows have the same menu with their own actions. Dragging into flows and scenes: [../features/flow-editor.md](../features/flow-editor.md),
   [../features/scenes.md](../features/scenes.md).
 - Entities without a registry entry (YAML without `unique_id`) cannot have a folder; they say so.
 

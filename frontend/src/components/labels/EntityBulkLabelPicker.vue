@@ -20,7 +20,6 @@ import { computed } from "vue";
 import type { useEntityActions } from "@/composables/actions/useEntityActions";
 import { useLabelActions } from "@/composables/actions/useLabelActions";
 import { useLookupsStore } from "@/stores/lookupsStore";
-import { useStudioStore } from "@/stores/studioStore";
 import type { Label } from "@/types/entry";
 
 import LabelPicker from "./LabelPicker.vue";
@@ -32,6 +31,8 @@ import LabelPicker from "./LabelPicker.vue";
  */
 const props = defineProps<{
   field: HTMLElement;
+  /** The ticked entities, or the one of a context menu. */
+  entityIds: string[];
   entityActions: ReturnType<typeof useEntityActions>;
 }>();
 
@@ -39,13 +40,12 @@ const emit = defineEmits<{
   close: [];
 }>();
 
-const studio = useStudioStore();
 const lookups = useLookupsStore();
 const labelActions = useLabelActions();
 
 const ticked = computed(() =>
   [...lookups.entities, ...lookups.disabledEntities].filter((entity) =>
-    studio.checkedEntityIds.has(entity.entityId),
+    props.entityIds.includes(entity.entityId),
   ),
 );
 
@@ -63,7 +63,7 @@ const bulkLabels = computed(() => {
 async function toggle(labelId: string): Promise<void> {
   const hasAll = bulkLabels.value.all.includes(labelId);
   await props.entityActions.applyMany({
-    entityIds: [...studio.checkedEntityIds],
+    entityIds: [...props.entityIds],
     changes: hasAll ? { removeLabelIds: [labelId] } : { addLabelIds: [labelId] },
   });
 }
@@ -73,7 +73,7 @@ async function createBulkLabel(name: string): Promise<void> {
   const label = await labelActions.create(name);
   if (label)
     await props.entityActions.applyMany({
-      entityIds: [...studio.checkedEntityIds],
+      entityIds: [...props.entityIds],
       changes: { addLabelIds: [label.labelId] },
     });
 }

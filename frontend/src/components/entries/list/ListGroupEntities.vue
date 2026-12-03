@@ -13,7 +13,6 @@
     :is-selected="entity.entityId === studio.selectedEntityId"
     :is-favorite="extras.favorites.has(entity.entityId)"
     @select="(entityId) => emit('select', entityId)"
-    @menu="(item, anchor) => emit('menu', item, anchor)"
     @check="(entityId, withShift) => emit('check', entityId, withShift)"
   />
   <!-- A big HA has hundreds of loose entities; they come in pages, so the list stays fast. -->
@@ -52,8 +51,6 @@ defineProps<{
 const emit = defineEmits<{
   /** An entity was clicked: its details open. */
   select: [entityId: string];
-  /** Right click on an entity: what can be done with it. */
-  menu: [entity: EntityOption, anchor: HTMLElement];
   check: [entityId: string, withShift: boolean];
   /** "Weitere … anzeigen". */
   more: [];

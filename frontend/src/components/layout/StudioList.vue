@@ -33,7 +33,6 @@
     @set-area-checked="areas.startSetArea([...studio.checkedIds])"
     @act="(entry, action) => entryActions.act({ entry, action })"
     @label-checked="(bar) => emit('labelChecked', bar)"
-    @entity-menu="(entity, anchor) => entityMenu.open({ entity, anchor })"
   />
 </template>
 
@@ -48,7 +47,6 @@ import type { useCreateActions } from "@/composables/actions/useCreateActions";
 import type { useEntityActions } from "@/composables/actions/useEntityActions";
 import type { useEntityBulkMove } from "@/composables/actions/useEntityBulkMove";
 import type { useEntryActions } from "@/composables/actions/useEntryActions";
-import type { useEntityMenu } from "@/composables/useEntityMenu";
 import type { useStudioData } from "@/composables/studio/useStudioData";
 import {
   CATEGORY_FILTER,
@@ -75,8 +73,6 @@ const props = defineProps<{
   entryActions: ReturnType<typeof useEntryActions>;
   /** Several ticked entities into a folder at once. */
   entityMove: ReturnType<typeof useEntityBulkMove>;
-  /** The menu of a plain entity: where it can go in the open flow, and its folder. */
-  entityMenu: ReturnType<typeof useEntityMenu>;
   /** Area and "Weitere …" for ticked entities. */
   entityActions: ReturnType<typeof useEntityActions>;
   /** Entries with unsaved edits: flows, helper settings and scenes. */

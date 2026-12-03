@@ -1,7 +1,8 @@
-import { nextTick, ref, type Ref } from "vue";
+import { nextTick, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type { QuickMenuItem } from "@/components/common/QuickMenu.vue";
+import { useContextMenuStore } from "@/stores/contextMenuStore";
 import type {
   BlockSection,
   DisplayFlow,
@@ -27,6 +28,8 @@ type EntityMenuOptions = {
   displayFlow: Ref<DisplayFlow | null>;
   /** The open automation or script; it is no target for itself. */
   flowId: Ref<string | null>;
+  /** Its name, for the heading "Hinzufügen zu „…“". */
+  flowName: Ref<string | null>;
   flowKind: Ref<FlowKind | null>;
   isFlowEditable: Ref<boolean>;
   isSceneOpen: Ref<boolean>;
@@ -34,29 +37,22 @@ type EntityMenuOptions = {
   applyChange: (change: FlowChange) => void;
   /** Phone: the details open over the list, so the new block is seen right away. */
   showDetail: () => void;
-  startMoveEntity: (entity: EntityOption) => void;
 };
 
-type OpenMenu = {
-  anchor: HTMLElement;
-  title: string;
-  items: QuickMenuItem[];
-  onPick: (id: string) => void;
-};
-
-const FOLDER_ID = "__folder";
+/** Ids of the flow targets in the context menu; other ids belong to the rest of the menu. */
+const FLOW_PREFIX = "flow:";
 
 /**
- * Clicking (or tapping) a plain entity in the list: where it can go in the open flow (every section
- * and branch, or why not), then what it does there; plus "In einen Ordner verschieben …". This is
- * the way on a phone, where nothing can be dragged next to the flow.
+ * The part of an entity's context menu about the open flow: where it can go (every section and
+ * branch, or why not), then, as the menu's next step, what it does there. This is the way on a
+ * phone, where nothing can be dragged next to the flow.
  */
 export function useEntityMenu(options: EntityMenuOptions) {
-  const { displayFlow, flowId, flowKind, isFlowEditable, isSceneOpen, catalog } = options;
-  const { applyChange, showDetail, startMoveEntity } = options;
+  const { displayFlow, flowId, flowName, flowKind, isFlowEditable, isSceneOpen, catalog } = options;
+  const { applyChange, showDetail } = options;
   const { t } = useI18n();
   const stateText = useStateText();
-  const menu = ref<OpenMenu | null>(null);
+  const contextMenu = useContextMenuStore();
 
   const sectionName = (root: BlockSection): string => {
     if (root === "trigger") return t("flow.when");
@@ -64,54 +60,34 @@ export function useEntityMenu(options: EntityMenuOptions) {
     return flowKind.value === "script" ? t("flow.sequence") : t("flow.thenSection");
   };
 
-  function open({ entity, anchor }: { entity: EntityOption; anchor: HTMLElement }): void {
-    // Where it can go in the open flow
-    const flow = isFlowEditable.value ? displayFlow.value : null;
-    const targets = flow ? dropTargets(flow) : [];
-    const roots: BlockSection[] =
-      flowKind.value === "script" ? ["action"] : ["trigger", "condition", "action"];
-    const items: QuickMenuItem[] = flow
-      ? roots.flatMap((root) => rootItems({ entity, root, targets }))
-      : [];
+  const openFlow = (): DisplayFlow | null => (isFlowEditable.value ? displayFlow.value : null);
 
+  /** The lines about the open flow, or a note how an entity gets into one. */
+  function flowItems(entity: EntityOption): QuickMenuItem[] {
+    const flow = openFlow();
     if (!flow) {
       const hint = isSceneOpen.value ? "entityMenu.sceneHint" : "entityMenu.openFlow";
-      items.push({ id: "hint", label: t(hint), icon: "mdi-information-outline", isNote: true });
+      return [{ id: "hint", label: t(hint), icon: "mdi-information-outline", isNote: true }];
     }
 
-    // Its folder, if it can have one
-    items.push(
-      entity.isInRegistry
-        ? {
-            id: FOLDER_ID,
-            label: t("entityMenu.folder"),
-            sub: entity.categoryPath
-              ? t("entityMenu.folderNow", { path: entity.categoryPath })
-              : t("entityMenu.noFolder"),
-            icon: "mdi-folder-move-outline",
-          }
-        : {
-            id: "noFolder",
-            label: t("entityRow.hintNoFolder"),
-            icon: "mdi-folder-off-outline",
-            isNote: true,
-          },
-    );
+    const targets = dropTargets(flow);
+    const roots: BlockSection[] =
+      flowKind.value === "script" ? ["action"] : ["trigger", "condition", "action"];
+    const items = roots.flatMap((root) => rootItems({ entity, root, targets }));
+    const [first] = items;
+    if (first) first.heading = t("entityMenu.addTo", { name: flowName.value ?? "" });
+    return items;
+  }
 
-    menu.value = {
-      anchor,
-      title: t("entityMenu.title", { name: entity.shortName }),
-      items,
-      onPick: (id) => {
-        if (id === FOLDER_ID) {
-          menu.value = null;
-          startMoveEntity(entity);
-          return;
-        }
-        const target = targets.find((item) => item.key === id);
-        if (target) offerChoices({ entity, target, anchor });
-      },
-    };
+  /** A flow line was picked: the next step, or the block right away when there is only one choice. */
+  function pick(entity: EntityOption, id: string): boolean {
+    if (!id.startsWith(FLOW_PREFIX)) return false;
+    const flow = openFlow();
+    const target = flow
+      ? dropTargets(flow).find((item) => item.key === id.slice(FLOW_PREFIX.length))
+      : undefined;
+    if (target) offerChoices({ entity, target });
+    return true;
   }
 
   /**
@@ -146,7 +122,7 @@ export function useEntityMenu(options: EntityMenuOptions) {
     const items = targets
       .filter((target) => target.root === root && "choices" in fitIn(target.section))
       .map((target) => ({
-        id: target.key,
+        id: `${FLOW_PREFIX}${target.key}`,
         label: target.branch
           ? t("flow.drop.inBranch", { branch: target.branch.label })
           : sectionName(root),
@@ -166,15 +142,7 @@ export function useEntityMenu(options: EntityMenuOptions) {
   }
 
   /** The second step: what it does there ("Bewegung erkannt", "Einschalten" …). */
-  function offerChoices({
-    entity,
-    target,
-    anchor,
-  }: {
-    entity: EntityOption;
-    target: DropTarget;
-    anchor: HTMLElement;
-  }): void {
+  function offerChoices({ entity, target }: { entity: EntityOption; target: DropTarget }): void {
     const fit = entityFit({ entity, section: target.section, catalog: catalog.value });
     if ("reason" in fit) return;
 
@@ -187,8 +155,7 @@ export function useEntityMenu(options: EntityMenuOptions) {
     const { entityId } = entity;
     const labelText = (label: ChoiceLabel): string => choiceText({ t, label, entityId, stateText });
     const firstCommon = fit.choices.findIndex((choice) => choice.isCommon);
-    menu.value = {
-      anchor,
+    contextMenu.replace({
       title: target.branch ? `${entity.shortName} · ${target.branch.label}` : entity.shortName,
       items: fit.choices.map((choice, index) => ({
         id: String(index),
@@ -200,12 +167,12 @@ export function useEntityMenu(options: EntityMenuOptions) {
         const choice = fit.choices[Number(id)];
         if (choice) insert({ target, choice });
       },
-    };
+    });
   }
 
   function insert({ target, choice }: { target: DropTarget; choice: EntityChoice }): void {
     const id = nextBlockId(target);
-    menu.value = null;
+    contextMenu.close();
     applyChange({ type: "insert", listPath: target.listPath, item: choice.item });
     showDetail();
 
@@ -216,12 +183,5 @@ export function useEntityMenu(options: EntityMenuOptions) {
     });
   }
 
-  return {
-    menu,
-    open,
-    pick: (id: string): void => menu.value?.onPick(id),
-    close: (): void => {
-      menu.value = null;
-    },
-  };
+  return { flowItems, pick };
 }

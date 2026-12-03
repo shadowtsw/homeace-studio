@@ -25,7 +25,7 @@ they help each other. Use exactly these words in every user text (app, README, D
 | Top bar (connection status, live dot, language menu, gear, What's new) | `components/layout/AppTopBar.vue`, `LanguageMenu.vue`, `WhatsNewMenu.vue` |
 | Settings window (tabs or list → page, one file per section, scope symbol per setting, history steps) | `components/settings/SettingsWindow.vue`, `SettingsTabBar.vue`, `SettingsSectionList.vue`, `SettingsRow.vue`, `Settings*Tab.vue`, `SettingsTopicText.vue`, `stores/settingsWindowStore.ts`, `utils/settingsPlace.ts`, `constants/settings.ts` |
 | Splitters between the columns | `components/layout/PaneSplitter.vue`, limits in `constants/layout.ts` |
-| Every dialog and the toasts of the page (the entity menu and the label picker for ticked rows sit in StudioView) | `components/layout/StudioDialogs.vue` with its topic parts `components/areas/AreaDialogs.vue`, `components/entries/EntryDialogs.vue`, `components/layout/CreateDialogs.vue` (folder, helper, automation/script); `components/common/ToastHost.vue` |
+| Every dialog and the toasts of the page (the context menu and the label pickers for ticked rows sit in StudioView) | `components/layout/StudioDialogs.vue` with its topic parts `components/areas/AreaDialogs.vue`, `components/entries/EntryDialogs.vue`, `components/layout/CreateDialogs.vue` (folder, helper, automation/script); `components/common/ToastHost.vue` |
 | Actions with toasts and error texts | `composables/actions/useCategoryActions/` (move, rename, order, sort by area), `useCreateActions.ts` (folders, helpers, flows), `useEntryActions.ts` (entry actions), `useAreaActions.ts` |
 
 ## Grid and splitters
@@ -162,6 +162,42 @@ Choosing a tree node always sets `isNavOpen = false`, and opening an entry alway
 - `F2` renames the open entry, in its list row when that row is visible, otherwise in the detail title
   (`useStudioWindowEvents`).
 
+## Context menu
+
+One menu for entries, entities, folders and areas (0.16 part B, dummy v60), built like `QuickMenu`: title
+line with X, groups with headings, notes for what is not possible, a placeholder when nothing fits
+("Für dieses Element gibt es hier nichts."), and a quiet last line how to reach the browser's own menu
+(not on touch screens).
+
+| What | File |
+| --- | --- |
+| The menu itself (at the pointer or at the anchor, arrow keys, disabled and danger lines) | `components/common/QuickMenu.vue` |
+| What is open, the next step of the same menu, focus back after a keyboard close | `stores/contextMenuStore.ts` |
+| Opening: right click, long press, "⋮", menu key / Shift+F10; where the browser's menu stays | `composables/contextMenu/useContextMenuTriggers.ts`, rules in `utils/contextMenu.ts` |
+| What each element offers | `composables/contextMenu/useStudioContextMenu.ts` (entities, entries, folders, areas; the flow part from `useEntityMenu`) |
+| "⋮" of a row or node | `components/common/RowMenuButton.vue` |
+
+- **Marking an element:** `data-ctx="entity:light.kitchen"` on the row (`contextKey`); kinds `entry`,
+  `entity`, `folder`, `area` (`area:` with an empty id is "Ohne Bereich"). "⋮" carries the same key in
+  `data-ctx-button`. The listeners sit once at the document (StudioView), so rows need no handlers.
+- **Opening:** right click (at the pointer); long press on touch (550 ms, 10 px slop; the click that
+  follows is swallowed); "⋮" (at the button; desktop on hover or focus, touch always; in the tree it sits in
+  the node's action bar); menu key or Shift+F10 on a focused row (the first line gets the focus, Escape
+  gives it back to the row).
+- **Browser menu stays:** in fields, on selected text, with Shift+right click, and on a second right click
+  while the menu is open. Android also sends `contextmenu` on a long press: within 800 ms it counts as the
+  same press (`isSamePress`). Elements that use the right click themselves (the filter bar) call
+  `preventDefault` first and are left alone.
+- **Ticked rows:** a right click on a ticked row while others are ticked offers the bulk bar's actions for
+  all ticked rows of that kind ("2 ausgewählte Entitäten").
+- **Contents follow the app:** each line is an action the row, the bulk bar, the details or the tree
+  already has. "Deaktivieren …" and "Löschen …" open the element's details first, because their dialogs
+  list who still uses it. "Labels …" opens the `LabelPicker` next to the row. No "In HA bearbeiten" here:
+  it lives in the details' tab bar with its own question about unsaved edits.
+- **Entities:** first the open flow ("Hinzufügen zu „…“" with its sections and branches, or a note), then
+  Ordnen (folder, area, labels, favorite) and Home Assistant (hide, enable/disable, entity ID). Disabled
+  entities get a note instead of the flow part.
+
 ## Consistency
 
 Owner, 2026-12-03: „gute software zeichnet sich durch konsistenz aus … die sollten wir beibehalten“. One kind of task
@@ -180,11 +216,11 @@ works the same way everywhere in HomeAce, so what users learn in one place carri
 
 | Task | The app's way | Where |
 | --- | --- | --- |
-| Open something | A click on a row opens its details, for plain entities too since 0.16 part B (their old click menu sits on the right click until the common context menu comes) | `EntryListRow`, `EntityListRow`, `useStudioSelection` |
-| Actions on one element | Decided 2026-12-03, comes with 0.16 part B: one context menu, built the same everywhere (right click, long press, "⋮" per row, menu key or Shift+F10); empty menus show a placeholder | – |
+| Open something | A click on a row opens its details, for plain entities too since 0.16 part B (their old click menu is part of the context menu now) | `EntryListRow`, `EntityListRow`, `useStudioSelection` |
+| Actions on one element | One context menu, built the same everywhere (right click, long press, "⋮" per row, menu key or Shift+F10); empty menus show a placeholder; see [Context menu](#context-menu) | `useStudioContextMenu`, `QuickMenu` |
 | Look elsewhere while working | A folder or area in the navigation changes only the list; the open entry stays open (exception: "Durchsicht") | `useStudioSelection.selectCategory` |
 | Folders or areas | The "Ordner \| Bereiche" switch at the top of the navigation; no second tree anywhere else | `CategoryTree`, `AreaNav` |
-| Put entities into the open thing (flow, scene, group) | Drag from the list onto the target, or the target's own "+ …" button with a picker that searches everything ("+ Gerät hinzufügen", "+ Mitglied", the section buttons of a flow). Phones: the button (for flows also the entity menu), no dragging next to the detail. No add buttons in list rows | `FlowView`, `SceneEditorView`, `useEntityMenu` |
+| Put entities into the open thing (flow, scene, group) | Drag from the list onto the target, or the target's own "+ …" button with a picker that searches everything ("+ Gerät hinzufügen", "+ Mitglied", the section buttons of a flow). Phones: the button (for flows also the entity's context menu), no dragging next to the detail. No add buttons in list rows | `FlowView`, `SceneEditorView`, `useEntityMenu` |
 | Dragging | Drop areas light up when the drag starts: fitting ones dashed, the one under the pointer solid, the others step back; a floating sign says "Loslassen: …" or, in grey, why not | `FlowView`, scene editor |
 | Unsaved work | Nothing goes to HA before "In HA speichern" (or "In HA anlegen"); changes stay when the tab or the entry changes; the row shows the yellow dot (`--warn`), the save footer the same dot; closing the browser tab asks first. A draft that is not in HA yet is such a row too, never a banner of its own | `EntryListRow`, `SaveFooter`, `useStudioWindowEvents` |
 | Several at once | Tick rows, then the bulk bar of the list; labels through the `LabelPicker` at the bar (entries and entities) | `EntryList`, `EntryBulkBar`, `EntityBulkBar` |

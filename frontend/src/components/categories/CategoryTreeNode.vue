@@ -10,6 +10,7 @@
         'category-tree-node--after': sortDrop === 'after',
       }"
       :style="{ '--depth': depth }"
+      :data-ctx="contextKey({ kind: CONTEXT_KIND.folder, id: node.path })"
       :draggable="renamingPath !== node.path"
       @dragstart="startFolderDrag"
       @dragend="endFolderDrag"
@@ -87,6 +88,11 @@
         >
           <span class="mdi mdi-delete-outline" />
         </button>
+        <RowMenuButton
+          :ctx-key="contextKey({ kind: CONTEXT_KIND.folder, id: node.path })"
+          :name="node.name"
+          is-plain
+        />
       </span>
     </div>
 
@@ -122,11 +128,17 @@ import { computed, toRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import InlineNameInput from "@/components/common/InlineNameInput.vue";
+import RowMenuButton from "@/components/common/RowMenuButton.vue";
 
 import { useEntryDropTarget } from "@/composables/dragDrop/useEntryDropTarget";
 import { useFolderDrag } from "@/composables/dragDrop/useFolderDrag";
 import { folderColor } from "@/utils/categories/categoryPath";
-import { isEmptyInFilter, type CategoryNode } from "@/utils/categories/categoryTree";
+import { CONTEXT_KIND, contextKey } from "@/utils/contextMenu";
+import {
+  canDeleteFolder,
+  isEmptyInFilter,
+  type CategoryNode,
+} from "@/utils/categories/categoryTree";
 
 const props = defineProps<{
   node: CategoryNode;
@@ -183,14 +195,8 @@ const isExpanded = computed(() => props.expandedPaths.has(props.node.path));
 /** Nothing in the chosen filter: faded, but it still opens and takes dropped entries. */
 const isEmptyHere = computed(() => isEmptyInFilter(props.node));
 
-/** Only a user's empty folder can be deleted; folders with entries vanish with their last entry. */
-const canDelete = computed(
-  () =>
-    props.node.isSavedFolder &&
-    !props.node.isCategory &&
-    props.node.totalCount === 0 &&
-    !hasChildren.value,
-);
+/** Only a user's empty folder can be deleted (`canDeleteFolder`). */
+const canDelete = computed(() => canDeleteFolder(props.node));
 </script>
 
 <style scoped>
@@ -277,6 +283,12 @@ const canDelete = computed(
 .category-tree-node:hover .category-tree-node__count,
 .category-tree-node--active .category-tree-node__count {
   display: none;
+}
+
+.category-tree-node__actions .row-menu-button {
+  width: 22px;
+  height: 22px;
+  font-size: 15px;
 }
 
 .category-tree-node__actions .category-tree-node__action {

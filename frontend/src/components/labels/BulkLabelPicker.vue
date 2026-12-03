@@ -6,9 +6,7 @@
     :partial-ids="bulkLabels.some"
     :counts="labelActions.counts.value"
     :is-busy="labelActions.isBusy.value"
-    @toggle="
-      (labelId) => labelActions.toggleOnEntries({ labelId, entityIds: [...studio.checkedIds] })
-    "
+    @toggle="(labelId) => labelActions.toggleOnEntries({ labelId, entityIds: [...entityIds] })"
     @create="createBulkLabel"
     @update="(labelId, fields) => void labelActions.update({ labelId, fields })"
     @delete="deleteBulkLabel"
@@ -22,29 +20,29 @@ import { computed } from "vue";
 import { useLabelActions } from "@/composables/actions/useLabelActions";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
-import { useStudioStore } from "@/stores/studioStore";
 import type { Label } from "@/types/entry";
 
 import LabelPicker from "./LabelPicker.vue";
 
-/** The label picker for the ticked rows (Mehrfachauswahl), opened at the bulk bar. */
-defineProps<{
-  /** The bulk bar the picker opens at. */
+/** The label picker for several entries: the ticked rows at the bulk bar, or a context menu's rows. */
+const props = defineProps<{
+  /** The bulk bar (or row) the picker opens at. */
   field: HTMLElement;
+  entityIds: string[];
 }>();
 
 const emit = defineEmits<{
   close: [];
 }>();
 
-const studio = useStudioStore();
 const entriesStore = useEntriesStore();
 const lookups = useLookupsStore();
 const labelActions = useLabelActions();
 
 /** Labels on every ticked entry (ticked in the picker) and on some of them (a dash). */
 const bulkLabels = computed(() => {
-  const ticked = entriesStore.entries.filter((entry) => studio.checkedIds.has(entry.entityId));
+  const wanted = new Set(props.entityIds);
+  const ticked = entriesStore.entries.filter((entry) => wanted.has(entry.entityId));
   const countOf = new Map<string, number>();
   for (const entry of ticked)
     for (const label of entry.labels)
@@ -61,7 +59,7 @@ async function createBulkLabel(name: string): Promise<void> {
   if (label)
     await labelActions.toggleOnEntries({
       labelId: label.labelId,
-      entityIds: [...studio.checkedIds],
+      entityIds: [...props.entityIds],
     });
 }
 

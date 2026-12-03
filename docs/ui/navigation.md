@@ -45,12 +45,14 @@ compare against the prefix by hand. Changing the selection or the scope tab clea
   Ordner" in "Gut zu wissen" explains counts and faded folders to users.
 - Node flags (`CategoryNode`): `isFolderOnly` (no entry directly here; HA has no such category),
   `isSavedFolder` (user's empty folder from the overlay), `isCategory` (HA has this category in some scope).
-- Only a saved, empty folder without children and without an HA category can be deleted (`canDelete`).
+- Only a saved, empty folder without children and without an HA category can be deleted (`canDeleteFolder` in `utils/categories/categoryTree.ts`).
   Folders with entries disappear with their last entry.
 - Expanded nodes are local UI state of `CategoryTree` (`expandedPaths`). Selecting a node from elsewhere
   (a new folder, the list) opens the tree down to it.
-- Hover actions on a node: new subfolder, color, rename (dialog), delete. Double-clicking the name renames
-  it inline (`InlineNameInput`, `actions.inlineRenamingPath`).
+- Hover actions on a node: new subfolder, color, rename (dialog), delete, and "⋮" for the context menu
+  ([layout.md](layout.md#context-menu)), which offers the same plus a note why a folder cannot be removed.
+  A right click or a long press opens it too. Double-clicking the name renames it inline
+  (`InlineNameInput`, `actions.inlineRenamingPath`).
 - Colors are inherited: `folderColor()` takes the nearest colored parent.
 
 ## Drag and drop
@@ -75,6 +77,8 @@ Two kinds of drags, told apart by their own MIME types:
 - `useStudioData.areaNav` lists every HA area, also empty ones (they are drop targets). Areas with entries
   in the scope come first, then the rest by name; an area with 0 shows its name grey. An entry counts in each area it belongs to: its own area,
   or derived ones, see [../features/areas.md](../features/areas.md).
+- An area node has edit, delete and "⋮" on hover; its context menu ([layout.md](layout.md#context-menu))
+  offers editing and deleting. "Ohne Bereich" has nothing to offer, its menu shows the placeholder.
 - The tidy-up card ("Ordnung in einem Klick") shows while entries without a folder have an area
   (`looseAreaCount`). It opens `AreaTidyDialog`.
 
