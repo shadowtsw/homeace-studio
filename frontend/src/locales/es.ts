@@ -908,12 +908,6 @@ const es: MessageSchema = {
     kindByMembers: "Lo fijan los miembros. Sácalos para elegir otro tipo.",
     kindChosen: "Solo encajan entidades de este tipo. “Automático” deja decidir al primer miembro.",
     kindOpen: "Queda fijado en cuanto entra la primera entidad.",
-    needsType: "Elige un tipo.",
-    problem: {
-      name: "Escribe un nombre.",
-      kind: "Primero añade un miembro o elige el tipo.",
-      type: "Elige un tipo.",
-    },
     circleTitle: "Un grupo no puede contenerse a sí mismo.",
     circleText: "Así lo haría: {way}. Vuelve a sacar “{member}”. No se ha guardado nada.",
     savedShown: "“{name}” guardado. Visibles de nuevo: {names}",
@@ -971,6 +965,9 @@ const es: MessageSchema = {
     autoSaved: "Guardado automáticamente · {time}",
     undoAll: "Deshacer todo",
     undoAllTitle: "Volver a cómo estaba la escena al abrirla, también en Home Assistant",
+  },
+  required: {
+    open: "Falta por rellenar: {names}",
   },
   scene: {
     drop: {
@@ -1130,7 +1127,6 @@ const es: MessageSchema = {
     back: "Volver",
     save: "Guardar",
     delete: "Eliminar …",
-    nameEmpty: "El nombre no puede estar vacío.",
     nameTaken: "“{name}” ya existe.",
     deleteTitle: "¿Eliminar “{name}”?",
     deleteIntro: "Home Assistant quita la etiqueta en todas partes, no solo aquí:",
@@ -1916,7 +1912,6 @@ const es: MessageSchema = {
     history: "Home Assistant traslada el historial y las estadísticas al nuevo ID.",
     dashboards:
       "HomeAce Studio no revisa los paneles de control ni los comandos de voz. Las tarjetas con el ID antiguo mostrarán “no disponible”.",
-    empty: "Introduce un ID.",
     invalid: "Solo minúsculas, cifras y _ (sin tildes ni espacios).",
     taken: "Este ID ya existe.",
     confirm: "Cambiar ID",
@@ -2250,6 +2245,7 @@ const es: MessageSchema = {
       and: "Y",
       when: "Si",
       folder: "Carpeta",
+      condition: "Condición",
       addCondition: "+ Condición (Y)",
       removeCondition: "Quitar condición",
       choose: "Elige …",

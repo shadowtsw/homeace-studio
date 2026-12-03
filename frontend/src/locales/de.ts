@@ -912,12 +912,6 @@ export default {
     kindChosen:
       "Nur Entitäten dieser Art passen hinein. „Automatisch“ lässt das erste Mitglied entscheiden.",
     kindOpen: "Steht fest, sobald die erste Entität drin ist.",
-    needsType: "Bitte einen Typ wählen.",
-    problem: {
-      name: "Bitte einen Namen eingeben.",
-      kind: "Erst ein Mitglied hinzufügen oder die Art wählen.",
-      type: "Bitte einen Typ wählen.",
-    },
     circleTitle: "Eine Gruppe darf sich nicht selbst enthalten.",
     circleText: "So würde sie es: {way}. Nimm „{member}“ wieder heraus. Gespeichert ist nichts.",
     savedShown: "„{name}“ gespeichert. Wieder sichtbar: {names}",
@@ -974,6 +968,9 @@ export default {
     autoSaved: "Automatisch gespeichert · {time}",
     undoAll: "Alles rückgängig",
     undoAllTitle: "Zurück zum Stand beim Öffnen der Szene, auch in Home Assistant",
+  },
+  required: {
+    open: "Noch offen: {names}",
   },
   scene: {
     drop: {
@@ -1131,7 +1128,6 @@ export default {
     back: "Zurück",
     save: "Speichern",
     delete: "Löschen …",
-    nameEmpty: "Der Name darf nicht leer sein.",
     nameTaken: "„{name}“ gibt es schon.",
     deleteTitle: "„{name}“ löschen?",
     deleteIntro: "Home Assistant entfernt das Label überall, nicht nur hier:",
@@ -1918,7 +1914,6 @@ export default {
     history: "Verlauf und Statistiken nimmt Home Assistant mit zur neuen ID.",
     dashboards:
       "Dashboards und Sprachbefehle prüft HomeAce Studio nicht. Karten mit der alten ID zeigen danach „nicht verfügbar“.",
-    empty: "Bitte eine ID eingeben.",
     invalid: "Nur Kleinbuchstaben, Ziffern und _ (keine Umlaute, keine Leerzeichen).",
     taken: "Diese ID gibt es schon.",
     confirm: "ID ändern",
@@ -2253,6 +2248,7 @@ export default {
       and: "UND",
       when: "Wenn",
       folder: "Ordner",
+      condition: "Bedingung",
       addCondition: "+ Bedingung (UND)",
       removeCondition: "Bedingung entfernen",
       choose: "Bitte wählen …",

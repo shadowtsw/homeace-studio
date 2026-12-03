@@ -39,8 +39,10 @@
         </div>
 
         <GroupFields
+          ref="groupFields"
           v-model="draft"
           :kind="view.kind"
+          :is-type-missing="required.isMarked('type')"
           :missing="view.missing"
           :self-id="entry.entityId"
           :asks-on-remove="asksOnRemove"
@@ -49,11 +51,6 @@
           @add="add"
           @remove="remove"
         />
-
-        <p v-if="problem" class="group-settings-view__problem" role="alert">
-          <span class="mdi mdi-alert-circle-outline" />
-          {{ problem }}
-        </p>
       </div>
     </template>
 
@@ -61,7 +58,8 @@
       <SaveFooter
         v-if="isDirty"
         :is-saving="isSaving"
-        :blocked-by="problem"
+        :is-incomplete="!required.isComplete.value"
+        :open-labels="required.openLabels.value"
         :note="hasRemoteChange ? t('save.remoteChanged') : null"
         @save="save"
         @discard="discard"
@@ -71,10 +69,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, toRaw, watch } from "vue";
+import { computed, ref, toRaw, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import SaveFooter from "@/components/common/SaveFooter.vue";
+import { useGroupRequiredFields } from "@/composables/groups/useGroupRequiredFields";
 import { DOMAIN_ICON } from "@/constants/domainIcons";
 import { GROUP_ICON, type GroupSettings } from "@/constants/groupHelpers";
 import { ApiError } from "@/services/api";
@@ -132,9 +131,15 @@ const hasRemoteChange = computed(() => {
 
   return !sameGroupSettings(kept.base, view.value.settings);
 });
-const problem = computed(() =>
-  view.value?.kind === "sensor" && draft.value && !draft.value.type ? t("group.needsType") : null,
-);
+const groupFields = useTemplateRef("groupFields");
+/** The "Typ" of a sensor group: "*", and marked on a click on "In HA speichern" while empty. */
+const required = useGroupRequiredFields({
+  kind: () => view.value?.kind ?? null,
+  settings: () => draft.value,
+  focus: {
+    type: () => (groupFields.value ? { focus: () => groupFields.value?.focusType() } : null),
+  },
+});
 const leftOut = computed(() => groupDrafts.copyNotes[props.entry.entityId] ?? 0);
 
 const nameOf = (entityId: string): string | null =>
@@ -188,7 +193,7 @@ async function load(): Promise<void> {
 }
 
 async function save(): Promise<void> {
-  if (!draft.value || problem.value) return;
+  if (!draft.value || !required.check()) return;
 
   const entityId = props.entry.entityId;
   const members = draft.value.members;
@@ -228,6 +233,7 @@ function discard(): void {
   if (!view.value) return;
   draft.value = plainCopy(view.value.settings);
   showAgain.value = [];
+  required.reset();
   circle.value = null;
 }
 

@@ -2,7 +2,9 @@
   <DialogFrame :title="t('renameId.title')" is-wide @close="emit('cancel')" @submit="submit">
     <p class="rename__intro">{{ t("renameId.intro", { name: entry.name }) }}</p>
 
-    <label class="field-label" :for="inputId">{{ t("renameId.label") }}</label>
+    <label class="field-label field-label--required" :for="inputId">
+      {{ t("renameId.label") }}
+    </label>
     <div class="rename__input">
       <span class="mono">{{ domain }}.</span>
       <input
@@ -10,6 +12,9 @@
         ref="input"
         v-model="objectId"
         class="field-input mono"
+        :class="{ 'is-missing': required.isMarked('objectId') }"
+        aria-required="true"
+        :aria-invalid="required.isMarked('objectId') || Boolean(problem) || undefined"
         autocomplete="off"
         spellcheck="false"
         :disabled="isBusy"
@@ -61,13 +66,16 @@
     </section>
 
     <template #buttons>
+      <MissingNote :labels="required.openLabels.value" />
       <button class="btn" type="button" :disabled="isBusy" @click="emit('cancel')">
         {{ t("common.cancel") }}
       </button>
       <button
         class="btn btn--primary"
         type="submit"
-        :disabled="isBusy || !canSave"
+        :class="{ 'btn--dimmed': !canSave }"
+        :disabled="isBusy"
+        :aria-disabled="!canSave || undefined"
         :aria-busy="isBusy"
       >
         {{ isBusy ? t("renameId.running") : t("renameId.confirm") }}
@@ -81,6 +89,8 @@ import { computed, onMounted, ref, useId, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import DialogFrame from "@/components/common/DialogFrame.vue";
+import MissingNote from "@/components/common/MissingNote.vue";
+import { useRequiredFields } from "@/composables/forms/useRequiredFields";
 import { fetchReferences, type EntityReference } from "@/services/renameService";
 import type { Entry } from "@/types/entry";
 import { domainOf, OBJECT_ID_PATTERN, objectIdOf } from "@/utils/entities/entityId";
@@ -136,9 +146,20 @@ const editableWhere = computed(() => {
 });
 const editablePlaces = computed(() => editable.value.reduce((sum, item) => sum + item.count, 0));
 
+/** The new ID is required: "*", and marked on a click while empty. */
+const required = useRequiredFields(() => [
+  {
+    key: "objectId",
+    label: t("renameId.label"),
+    isEmpty: objectId.value.trim() === "",
+    focusTarget: () => input.value,
+  },
+]);
+
 const problem = computed(() => {
   const value = objectId.value.trim();
-  if (!value) return t("renameId.empty");
+  // Empty is no problem but a required field (Noch offen).
+  if (!value) return "";
   if (!OBJECT_ID_PATTERN.test(value)) return t("renameId.invalid");
   if (newEntityId.value !== props.entry.entityId && props.takenIds.has(newEntityId.value)) {
     return t("renameId.taken");
@@ -146,11 +167,21 @@ const problem = computed(() => {
   return "";
 });
 const canSave = computed(
-  () => !problem.value && newEntityId.value !== props.entry.entityId && references.value !== null,
+  () =>
+    required.isComplete.value &&
+    !problem.value &&
+    newEntityId.value !== props.entry.entityId &&
+    references.value !== null,
 );
 
 function submit(): void {
-  if (canSave.value && !props.isBusy) emit("confirm", newEntityId.value, withReferences.value);
+  if (props.isBusy || !required.check()) return;
+  // A wrong or taken ID is already named below the field; an unchanged one needs nothing.
+  if (!canSave.value) {
+    input.value?.focus();
+    return;
+  }
+  emit("confirm", newEntityId.value, withReferences.value);
 }
 </script>
 

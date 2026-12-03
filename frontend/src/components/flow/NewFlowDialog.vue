@@ -2,11 +2,14 @@
   <DialogFrame :title="t(`newFlow.title.${kind}`)" @close="emit('cancel')" @submit="submit">
     <p class="new-flow__hint">{{ t(`newFlow.hint.${kind}`) }}</p>
 
-    <label class="field-label" :for="nameId">{{ t("newFlow.name") }}</label>
+    <label class="field-label field-label--required" :for="nameId">{{ t("newFlow.name") }}</label>
     <input
       :id="nameId"
       ref="nameInput"
       v-model="name"
+      :class="{ 'is-missing': required.isMarked('name') }"
+      aria-required="true"
+      :aria-invalid="required.isMarked('name') || undefined"
       class="field-input"
       autocomplete="off"
       :disabled="isBusy"
@@ -23,13 +26,16 @@
     />
 
     <template #buttons>
+      <MissingNote :labels="required.openLabels.value" />
       <button class="btn" type="button" :disabled="isBusy" @click="emit('cancel')">
         {{ t("common.cancel") }}
       </button>
       <button
         class="btn btn--primary"
         type="submit"
-        :disabled="isBusy || !name.trim()"
+        :class="{ 'btn--dimmed': !required.isComplete.value }"
+        :disabled="isBusy"
+        :aria-disabled="!required.isComplete.value || undefined"
         :aria-busy="isBusy"
       >
         {{ t("common.create") }}
@@ -44,6 +50,8 @@ import { useI18n } from "vue-i18n";
 
 import DialogFrame from "@/components/common/DialogFrame.vue";
 import FolderPathField from "@/components/common/FolderPathField.vue";
+import MissingNote from "@/components/common/MissingNote.vue";
+import { useRequiredFields } from "@/composables/forms/useRequiredFields";
 import type { NamedKind, NewFlow } from "@/services/flowsService";
 
 /** Name and folder of a new, empty automation, script or scene; it is filled in afterwards. */
@@ -69,10 +77,20 @@ const nameInput = useTemplateRef("nameInput");
 const name = ref("");
 const folder = ref(props.initialFolder ?? "");
 
+/** The name is required: "*", and marked on a click on the button while empty. */
+const required = useRequiredFields(() => [
+  {
+    key: "name",
+    label: t("newFlow.name"),
+    isEmpty: name.value.trim() === "",
+    focusTarget: () => nameInput.value,
+  },
+]);
+
 function submit(): void {
   const trimmedName = name.value.trim();
 
-  if (!trimmedName) return;
+  if (!required.check()) return;
 
   emit("confirm", {
     kind: props.kind,

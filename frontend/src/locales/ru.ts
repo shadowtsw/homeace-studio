@@ -907,12 +907,6 @@ const ru: MessageSchema = {
     kindByMembers: "Задан участниками. Уберите их, чтобы выбрать другой вид.",
     kindChosen: "Подходят только объекты этого вида. «Автоматически» — решает первый участник.",
     kindOpen: "Определится, как только будет добавлен первый объект.",
-    needsType: "Выберите тип.",
-    problem: {
-      name: "Введите название.",
-      kind: "Сначала добавьте участника или выберите вид.",
-      type: "Выберите тип.",
-    },
     circleTitle: "Группа не может содержать саму себя.",
     circleText: "Вот как это получилось бы: {way}. Уберите «{member}». Ничего не сохранено.",
     savedShown: "«{name}» сохранена. Снова видны: {names}",
@@ -969,6 +963,9 @@ const ru: MessageSchema = {
     autoSaved: "Сохранено автоматически · {time}",
     undoAll: "Отменить всё",
     undoAllTitle: "Вернуть сцену к состоянию на момент открытия, также в Home Assistant",
+  },
+  required: {
+    open: "Ещё не заполнено: {names}",
   },
   scene: {
     drop: {
@@ -1127,7 +1124,6 @@ const ru: MessageSchema = {
     back: "Назад",
     save: "Сохранить",
     delete: "Удалить …",
-    nameEmpty: "Название не может быть пустым.",
     nameTaken: "«{name}» уже существует.",
     deleteTitle: "Удалить «{name}»?",
     deleteIntro: "Home Assistant удалит метку везде, а не только здесь:",
@@ -1924,7 +1920,6 @@ const ru: MessageSchema = {
     history: "Home Assistant перенесёт историю и статистику на новый ID.",
     dashboards:
       "Панели и голосовые команды HomeAce Studio не проверяет. Карточки со старым ID покажут «недоступно».",
-    empty: "Введите ID.",
     invalid: "Только строчные латинские буквы, цифры и _ (без пробелов).",
     taken: "Такой ID уже есть.",
     confirm: "Изменить ID",
@@ -2267,6 +2262,7 @@ const ru: MessageSchema = {
       and: "И",
       when: "Если",
       folder: "Папка",
+      condition: "Условие",
       addCondition: "+ Условие (И)",
       removeCondition: "Убрать условие",
       choose: "Выберите …",

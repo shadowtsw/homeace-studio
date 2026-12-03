@@ -200,6 +200,23 @@ works the same way everywhere in HomeAce, so what users learn in one place carri
   and let each button ask `isBusy(key)`. Switches show their new position at once and get only
   `disabled`; fields that save themselves get a `SaveStatusMark`. A main button that only goes to the
   next step says `aria-busy="false"`; `styles/__tests__/busyButtons.spec.ts` fails otherwise.
+- Required fields (owner 2026-12-03, patch 0.15.7) work the same in every form, through
+  `composables/forms/useRequiredFields.ts` and `components/common/MissingNote.vue`:
+  - the name gets "*" like in Home Assistant (`.field-label--required`, plus `aria-required`);
+  - "Anlegen" / "In HA speichern" stays clickable but looks dimmed (`.btn--dimmed` and
+    `aria-disabled`, never `disabled`) while one is empty or a value is wrong;
+  - a click then saves nothing: every empty required field gets the warning frame (`.is-missing`,
+    `var(--warn)` like an empty required value in the flow, plus `aria-invalid`), the cursor goes
+    into the first one, and "Noch offen: Name, Optionen" stands next to the button;
+  - the frame and the note go with the input; a wrong value (not empty) keeps its own text at the
+    field and says only "Erst die markierte Einstellung korrigieren" next to the button.
+  `SaveFooter` takes it as `isIncomplete` / `openLabels` (the handler calls `check()`) and
+  `blockedBy`; dialogs put `MissingNote` first in their buttons. Used by: new automation, script or
+  scene, new helper and helper settings (min and max of a number, the options of a selection), group
+  helpers (name and "Art der Gruppe" of a new one, "Typ" of a sensor group: `useGroupRequiredFields`), new
+  and renamed folder, area, entity ID, label, battery notification, sorting rule. Not required: an
+  entry's own name (empty means Home Assistant's default name). "Nothing changed" stays a real
+  `disabled`. Tests: `useRequiredFields.spec.ts`, `SaveFooter.spec.ts`, `NewHelperDialog.spec.ts`.
 - Entries with unsaved flow edits make the browser ask before closing the tab (`beforeunload` in `useStudioWindowEvents`).
 - Detail handlers run only while an entry is open. They are wrapped in `onSelected(...)` (StudioDetail).
 - Technical details (entity IDs, domains, API keys, the category name HA stores for a folder) are

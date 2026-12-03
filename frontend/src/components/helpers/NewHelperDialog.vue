@@ -28,13 +28,16 @@
     </div>
     <p class="new-helper__later">{{ t("helper.later") }}</p>
 
-    <label class="field-label" :for="nameId">{{ t("helper.name") }}</label>
+    <label class="field-label field-label--required" :for="nameId">{{ t("helper.name") }}</label>
     <input
       :id="nameId"
       ref="nameInput"
       v-model="name"
       class="field-input"
+      :class="{ 'is-missing': required.isMarked('name') }"
       autocomplete="off"
+      aria-required="true"
+      :aria-invalid="required.isMarked('name') || undefined"
       :disabled="isBusy"
     />
 
@@ -57,33 +60,53 @@
 
     <template v-if="isGroup">
       <GroupKindField
+        ref="kindField"
         :draft="group"
         :kinds="groupKinds"
+        :is-missing="required.isMarked('kind')"
         @choose="(kind) => chooseNewGroupKind({ draft: group, kind })"
       />
       <GroupFields
+        ref="groupFields"
         v-model="group.settings"
         :kind="group.kind"
         :missing="[]"
         :self-id="null"
         :can-drop="false"
         :is-technical-details-visible="isTechnicalDetailsVisible"
+        :is-type-missing="required.isMarked('type')"
         @add="(entityId) => addNewGroupMember({ draft: group, entityId })"
         @remove="(entityId) => removeNewGroupMember({ draft: group, entityId })"
       />
     </template>
-    <HelperSettingsFields v-else v-model="settings" :type="type" />
+    <template v-else>
+      <HelperSettingsFields
+        ref="fieldsView"
+        v-model="settings"
+        :type="type"
+        :invalid-fields="isProblemShown ? (problem?.fields ?? []) : []"
+        :missing-fields="missingSettings"
+      />
+      <p v-if="isProblemShown && problem" class="field-problem" role="alert">
+        {{ t(`helperSettings.problems.${problem.message}`) }}
+      </p>
+    </template>
 
     <template #buttons>
+      <MissingNote
+        :labels="required.openLabels.value"
+        :reason="isProblemShown && problem ? t('helperSettings.fixFirst') : null"
+      />
       <button class="btn" type="button" :disabled="isBusy" @click="emit('cancel')">
         {{ t("common.cancel") }}
       </button>
       <button
         class="btn btn--primary"
         type="submit"
-        :disabled="isBusy || Boolean(problem)"
+        :class="{ 'btn--dimmed': !required.isComplete.value || problem }"
+        :disabled="isBusy"
+        :aria-disabled="!required.isComplete.value || Boolean(problem) || undefined"
         :aria-busy="isBusy"
-        :title="problem ?? undefined"
       >
         {{ t("common.create") }}
       </button>
@@ -92,13 +115,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, useId, useTemplateRef } from "vue";
+import { computed, onMounted, ref, useId, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import DialogFrame from "@/components/common/DialogFrame.vue";
 import FolderPathField from "@/components/common/FolderPathField.vue";
+import MissingNote from "@/components/common/MissingNote.vue";
 import GroupFields from "@/components/helpers/groups/GroupFields.vue";
 import GroupKindField from "@/components/helpers/groups/GroupKindField.vue";
+import { useRequiredFields } from "@/composables/forms/useRequiredFields";
+import { useGroupRequiredFields } from "@/composables/groups/useGroupRequiredFields";
 import { GROUP_ICON, type GroupKind } from "@/constants/groupHelpers";
 import {
   DEFAULT_HELPER_SETTINGS,
@@ -109,7 +135,11 @@ import {
 } from "@/constants/helpers";
 import { fetchGroupKinds, type NewGroupWithIcon } from "@/services/groupHelpersService";
 import type { NewHelper } from "@/services/helpersService";
-import { newGroupProblem } from "@/utils/groupHelpers";
+import {
+  helperSettingsProblem,
+  isSettingEmpty,
+  REQUIRED_HELPER_SETTINGS,
+} from "@/utils/helperSettings";
 import {
   addNewGroupMember,
   chooseNewGroupKind,
@@ -144,23 +174,64 @@ const name = ref("");
 const icon = ref("");
 const folder = ref(props.initialFolder ?? "");
 const settings = ref<HelperSettings>(structuredClone(DEFAULT_HELPER_SETTINGS.input_boolean));
+const fieldsView = useTemplateRef("fieldsView");
 
 /** "Gruppe": its own fields; name, folder and icon stay as typed. */
 const isGroup = ref(false);
 const group = ref(emptyNewGroup(null));
 /** The kinds HA offers; null until known (then every kind HomeAce Studio knows). */
 const groupKinds = ref<GroupKind[] | null>(null);
+const kindField = useTemplateRef("kindField");
+const groupFields = useTemplateRef("groupFields");
 
-/** Why "Anlegen" is not possible yet; shown as its tooltip. */
-const problem = computed((): string | null => {
-  if (!isGroup.value) return name.value.trim() ? null : t("group.problem.name");
+/** The name, and what Home Assistant needs for the type (min and max, options). */
+const helperRequired = useRequiredFields(() => [
+  {
+    key: "name",
+    label: t("helper.name"),
+    isEmpty: name.value.trim() === "",
+    focusTarget: () => nameInput.value,
+  },
+  ...(REQUIRED_HELPER_SETTINGS[type.value] ?? []).map((key) => ({
+    key,
+    label: t(`helper.fields.${key}`),
+    isEmpty: isSettingEmpty(settings.value, key),
+    focusTarget: () => fieldsView.value?.inputFor(key),
+  })),
+]);
+/** A group: its name, "Art der Gruppe" and the "Typ" of a sensor group. */
+const groupRequired = useGroupRequiredFields({
+  name: () => name.value,
+  kind: () => group.value.kind,
+  settings: () => group.value.settings,
+  focus: {
+    name: () => nameInput.value,
+    kind: () => kindField.value,
+    type: () => (groupFields.value ? { focus: () => groupFields.value?.focusType() } : null),
+  },
+});
+/** Whichever part is shown: a helper type or a group. */
+const shown = () => (isGroup.value ? groupRequired : helperRequired);
+const required = {
+  isComplete: computed(() => shown().isComplete.value),
+  openLabels: computed(() => shown().openLabels.value),
+  isMarked: (key: string) => shown().isMarked(key),
+  check: () => shown().check(),
+};
+const missingSettings = computed(() =>
+  (REQUIRED_HELPER_SETTINGS[type.value] ?? []).filter(helperRequired.isMarked),
+);
+/** A wrong value such as max below min, checked like in the helper's settings. */
+const problem = computed(() =>
+  !isGroup.value && helperRequired.isComplete.value
+    ? helperSettingsProblem({ type: type.value, settings: settings.value })
+    : null,
+);
+/** Wrong values are named after a click on "Anlegen", like empty required fields. */
+const isProblemShown = ref(false);
 
-  const found = newGroupProblem({
-    name: name.value,
-    kind: group.value.kind,
-    settings: group.value.settings,
-  });
-  return found ? t(`group.problem.${found}`) : null;
+watch(problem, (next) => {
+  if (!next) isProblemShown.value = false;
 });
 
 /** Each type starts from its own defaults; switching type discards the other type's values. */
@@ -168,12 +239,15 @@ function selectType(next: HelperType): void {
   isGroup.value = false;
   type.value = next;
   settings.value = structuredClone(DEFAULT_HELPER_SETTINGS[next]);
+  isProblemShown.value = false;
+  helperRequired.reset();
 }
 
 async function selectGroup(): Promise<void> {
   if (isGroup.value) return;
   isGroup.value = true;
   group.value = emptyNewGroup(null);
+  groupRequired.reset();
   if (groupKinds.value) return;
 
   try {
@@ -186,7 +260,12 @@ async function selectGroup(): Promise<void> {
 
 function submit(): void {
   const trimmedName = name.value.trim();
-  if (!trimmedName || problem.value) return;
+
+  if (!required.check()) return;
+  if (problem.value) {
+    isProblemShown.value = true;
+    return;
+  }
 
   const common = {
     name: trimmedName,

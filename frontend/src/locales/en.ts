@@ -900,12 +900,6 @@ const en: MessageSchema = {
     kindByMembers: "Set by the members. Take them out to choose another kind.",
     kindChosen: "Only entities of this kind fit. “Automatic” lets the first member decide.",
     kindOpen: "Set as soon as the first entity is in.",
-    needsType: "Please choose a type.",
-    problem: {
-      name: "Please enter a name.",
-      kind: "Add a member or choose the kind first.",
-      type: "Please choose a type.",
-    },
     circleTitle: "A group may not contain itself.",
     circleText: "This is how it would: {way}. Take “{member}” out again. Nothing was saved.",
     savedShown: "“{name}” saved. Shown again: {names}",
@@ -962,6 +956,9 @@ const en: MessageSchema = {
     autoSaved: "Saved automatically · {time}",
     undoAll: "Undo all",
     undoAllTitle: "Back to how the scene was when you opened it, also in Home Assistant",
+  },
+  required: {
+    open: "Still missing: {names}",
   },
   scene: {
     drop: {
@@ -1119,7 +1116,6 @@ const en: MessageSchema = {
     back: "Back",
     save: "Save",
     delete: "Delete …",
-    nameEmpty: "The name must not be empty.",
     nameTaken: "“{name}” already exists.",
     deleteTitle: "Delete “{name}”?",
     deleteIntro: "Home Assistant removes the label everywhere, not just here:",
@@ -1890,7 +1886,6 @@ const en: MessageSchema = {
     history: "Home Assistant moves history and statistics to the new ID.",
     dashboards:
       "HomeAce Studio does not check dashboards and voice commands. Cards with the old ID will show “unavailable”.",
-    empty: "Please enter an ID.",
     invalid: "Only lowercase letters, digits and _ (no accents, no spaces).",
     taken: "This ID already exists.",
     confirm: "Change ID",
@@ -2217,6 +2212,7 @@ const en: MessageSchema = {
       and: "AND",
       when: "If",
       folder: "Folder",
+      condition: "Condition",
       addCondition: "+ Condition (AND)",
       removeCondition: "Remove condition",
       choose: "Please choose …",

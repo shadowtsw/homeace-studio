@@ -31,8 +31,12 @@
 
     <template v-if="kind === 'sensor'">
       <div class="group-fields__field">
-        <span class="field-label">{{ t("group.type") }}</span>
+        <span class="field-label field-label--required">{{ t("group.type") }}</span>
         <SelectField
+          ref="typeSelect"
+          :class="{ 'is-missing': isTypeMissing }"
+          aria-required="true"
+          :aria-invalid="isTypeMissing || undefined"
           :model-value="settings.type ?? ''"
           :options="typeOptions"
           :placeholder="t('group.typePlaceholder')"
@@ -53,7 +57,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import SelectField from "@/components/common/SelectField.vue";
@@ -78,6 +82,8 @@ const props = defineProps<{
   asksOnRemove?: (entityId: string) => boolean;
   canDrop: boolean;
   isTechnicalDetailsVisible: boolean;
+  /** The sensor's "Typ" is still open after a click on save or create (warning frame). */
+  isTypeMissing?: boolean;
 }>();
 
 const settings = defineModel<GroupSettings>({ required: true });
@@ -94,6 +100,10 @@ const hasAll = computed(() => props.kind !== null && GROUP_KINDS_WITH_ALL.includ
 const typeOptions = computed(() =>
   SENSOR_GROUP_TYPES.map((type) => ({ value: type, label: t(`group.types.${type}`) })),
 );
+
+const typeSelect = useTemplateRef("typeSelect");
+
+defineExpose({ focusType: () => typeSelect.value?.focus() });
 
 function move(index: number, step: -1 | 1): void {
   settings.value.members = movedMember({ members: settings.value.members, index, step });

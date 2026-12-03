@@ -1,7 +1,11 @@
 <template>
   <div class="group-kind-field">
-    <span class="field-label">{{ t("group.kindOfNew") }}</span>
+    <span class="field-label field-label--required">{{ t("group.kindOfNew") }}</span>
     <SelectField
+      ref="select"
+      :class="{ 'is-missing': isMissing }"
+      aria-required="true"
+      :aria-invalid="isMissing || undefined"
       :model-value="draft.isKindAuto ? AUTO : (draft.kind ?? AUTO)"
       :options="options"
       :disabled="hasMembers"
@@ -13,7 +17,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import SelectField from "@/components/common/SelectField.vue";
@@ -29,11 +33,16 @@ const props = defineProps<{
   draft: NewGroupDraft;
   /** The kinds HA offers; null until known (then every kind HomeAce Studio knows). */
   kinds: GroupKind[] | null;
+  /** Still open after a click on "Anlegen" (warning frame). */
+  isMissing?: boolean;
 }>();
 
 const emit = defineEmits<{ choose: [kind: GroupKind | null] }>();
 
 const AUTO = "auto";
+const select = useTemplateRef("select");
+
+defineExpose({ focus: () => select.value?.focus() });
 
 const { t } = useI18n();
 const lookups = useLookupsStore();

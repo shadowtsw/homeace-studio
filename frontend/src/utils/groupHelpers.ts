@@ -98,25 +98,6 @@ export function movedMember({
   return result;
 }
 
-/** What still keeps a group from being created; null when it can be. */
-export type NewGroupProblem = "name" | "kind" | "type";
-
-export function newGroupProblem({
-  name,
-  kind,
-  settings,
-}: {
-  name: string;
-  kind: GroupKind | null;
-  settings: GroupSettings;
-}): NewGroupProblem | null {
-  if (!name.trim()) return "name";
-  if (!kind) return "kind";
-  if (kind === "sensor" && !settings.type) return "type";
-
-  return null;
-}
-
 /** The arrow the backend joins the way of a group in itself with (`GROUP_CONTAINS_ITSELF`). */
 const PATH_ARROW = " → ";
 

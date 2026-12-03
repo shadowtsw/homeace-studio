@@ -6,7 +6,6 @@ import {
   groupKindOf,
   groupMisfit,
   movedMember,
-  newGroupProblem,
   sameGroupSettings,
   withKindFields,
 } from "@/utils/groupHelpers";
@@ -81,19 +80,6 @@ describe("movedMember", () => {
     expect(movedMember({ members, index: 1, step: 1 })).toEqual(["a", "c", "b"]);
     expect(movedMember({ members, index: 0, step: -1 })).toEqual(members);
     expect(movedMember({ members, index: 2, step: 1 })).toEqual(members);
-  });
-});
-
-describe("newGroupProblem", () => {
-  const settings = { members: [], hideMembers: false };
-
-  it("asks for a name, a kind and a sensor's type, in that order", () => {
-    expect(newGroupProblem({ name: " ", kind: "light", settings })).toBe("name");
-    expect(newGroupProblem({ name: "Lights", kind: null, settings })).toBe("kind");
-    expect(newGroupProblem({ name: "Temp", kind: "sensor", settings })).toBe("type");
-    expect(
-      newGroupProblem({ name: "Temp", kind: "sensor", settings: { ...settings, type: "max" } }),
-    ).toBeNull();
   });
 });
 

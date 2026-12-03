@@ -124,7 +124,7 @@ gets the group's settings tab, "Kopieren" and "Löschen" (`entryActions.ts`).
 | What | File |
 | --- | --- |
 | Kinds, member domains per kind, fields, `NEW_GROUP_ID` | `frontend/src/constants/groupHelpers.ts` |
-| Pure rules: kind of a domain, why an entity cannot join, fields per kind, order, problems before creating | `frontend/src/utils/groupHelpers.ts` |
+| Pure rules: kind of a domain, why an entity cannot join, fields per kind, order | `frontend/src/utils/groupHelpers.ts` |
 | The group not in HA yet: kind from the first member, add, remove | `frontend/src/utils/newGroupDraft.ts` |
 | Draft and unsaved edits (yellow dot), last read groups, notes of a copy | `frontend/src/stores/groupDraftsStore.ts` |
 | Requests (`/api/helpers/groups…`, `/api/helpers/:id/group`) | `frontend/src/services/groupHelpersService.ts` |
@@ -135,6 +135,7 @@ gets the group's settings tab, "Kopieren" and "Löschen" (`entryActions.ts`).
 | Settings tab of a group helper, the refused circle, the copy's note | `frontend/src/components/helpers/groups/GroupSettingsView.vue` |
 | The draft in the detail column, and its row in the list | `frontend/src/components/helpers/groups/NewGroupView.vue`, `GroupDraftRow.vue` |
 | Dropping an entity on the members (sign, flash) | `frontend/src/composables/groups/useGroupMemberDrop.ts` |
+| Required fields: name and "Art der Gruppe" of a new group, "Typ" of a sensor group ("*", "Noch offen: …", see `docs/ui/layout.md` → Rules) | `frontend/src/composables/groups/useGroupRequiredFields.ts` |
 
 **Two ways to create.** "+ Neu → Gruppe" starts a draft in the detail column (`studio.selectedEntityId` is
 `NEW_GROUP_ID`, `StudioDetail` shows `NewGroupView`) and switches the list to "Entitäten", so members can be

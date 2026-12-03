@@ -25,11 +25,14 @@
       <div class="new-group__body">
         <div class="new-group__card">
           <label class="new-group__field">
-            <span class="field-label">{{ t("helper.name") }}</span>
+            <span class="field-label field-label--required">{{ t("helper.name") }}</span>
             <input
               ref="nameInput"
               v-model="draft.name"
               class="field-input"
+              :class="{ 'is-missing': required.isMarked('name') }"
+              aria-required="true"
+              :aria-invalid="required.isMarked('name') || undefined"
               autocomplete="off"
               :placeholder="t('group.namePlaceholder')"
             />
@@ -47,13 +50,17 @@
           </div>
 
           <GroupKindField
+            ref="kindField"
             :draft="draft"
+            :is-missing="required.isMarked('kind')"
             :kinds="kinds"
             @choose="(kind) => groupDrafts.chooseNewKind(kind)"
           />
 
           <GroupFields
+            ref="groupFields"
             v-model="draft.settings"
+            :is-type-missing="required.isMarked('type')"
             :kind="draft.kind"
             :missing="[]"
             :self-id="null"
@@ -73,7 +80,8 @@
         :save-label="t('group.create')"
         :saving-label="t('group.creating')"
         :discard-label="t('group.discard')"
-        :blocked-by="problem ? t(`group.problem.${problem}`) : null"
+        :is-incomplete="!required.isComplete.value"
+        :open-labels="required.openLabels.value"
         @save="create"
         @discard="discard"
       />
@@ -87,6 +95,7 @@ import { useI18n } from "vue-i18n";
 
 import FolderPathField from "@/components/common/FolderPathField.vue";
 import SaveFooter from "@/components/common/SaveFooter.vue";
+import { useGroupRequiredFields } from "@/composables/groups/useGroupRequiredFields";
 import { DOMAIN_ICON } from "@/constants/domainIcons";
 import { GROUP_ICON, type GroupKind } from "@/constants/groupHelpers";
 import { createGroup, fetchGroupKinds } from "@/services/groupHelpersService";
@@ -94,7 +103,6 @@ import { useEntriesStore } from "@/stores/entriesStore";
 import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
-import { newGroupProblem } from "@/utils/groupHelpers";
 
 import GroupFields from "./GroupFields.vue";
 import GroupKindField from "./GroupKindField.vue";
@@ -130,19 +138,23 @@ const draft = computed(() => groupDrafts.newGroup);
 const kinds = ref<GroupKind[] | null>(null);
 const isCreating = ref(false);
 
-const problem = computed(() =>
-  draft.value
-    ? newGroupProblem({
-        name: draft.value.name,
-        kind: draft.value.kind,
-        settings: draft.value.settings,
-      })
-    : null,
-);
+const kindField = useTemplateRef("kindField");
+const groupFields = useTemplateRef("groupFields");
+/** Name, "Art der Gruppe" and the "Typ" of a sensor group: "*", and marked on "In HA anlegen". */
+const required = useGroupRequiredFields({
+  name: () => draft.value?.name ?? "",
+  kind: () => draft.value?.kind ?? null,
+  settings: () => draft.value?.settings ?? null,
+  focus: {
+    name: () => nameInput.value,
+    kind: () => kindField.value,
+    type: () => (groupFields.value ? { focus: () => groupFields.value?.focusType() } : null),
+  },
+});
 
 async function create(): Promise<void> {
   const current = draft.value;
-  if (!current?.kind || problem.value) return;
+  if (!current || !required.check() || !current.kind) return;
 
   const name = current.name.trim();
   isCreating.value = true;
