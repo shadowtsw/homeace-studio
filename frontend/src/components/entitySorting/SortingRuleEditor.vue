@@ -1,7 +1,7 @@
 <template>
-  <form class="rule-editor" @submit.prevent="save">
+  <form ref="form" class="rule-editor" @submit.prevent="save">
     <div v-for="(condition, index) in conditions" :key="index" class="rule-editor__row">
-      <span class="rule-editor__label">
+      <span class="rule-editor__label" :class="{ 'field-label--required': index === 0 }">
         {{ index ? t("entitySorting.rules.and") : t("entitySorting.rules.when") }}
       </span>
       <SelectField
@@ -16,12 +16,16 @@
         v-if="condition.type === 'nameContains'"
         v-model="condition.value"
         class="field-input"
+        :class="{ 'is-missing': required.isMarked('condition') }"
+        data-condition-value
         :placeholder="t('entitySorting.rules.namePlaceholder')"
         :aria-label="texts.conditionType(condition.type)"
       />
       <SelectField
         v-else
         v-model="condition.value"
+        :class="{ 'is-missing': required.isMarked('condition') }"
+        data-condition-value
         :options="[
           { value: '', label: t('entitySorting.rules.choose') },
           ...valueOptions(condition.type),
@@ -50,10 +54,13 @@
     </div>
 
     <div class="rule-editor__row">
-      <span class="rule-editor__label">{{ t("entitySorting.rules.folder") }}</span>
+      <span class="rule-editor__label field-label--required">
+        {{ t("entitySorting.rules.folder") }}
+      </span>
       <FolderPathField
         ref="targetField"
         v-model="target"
+        :class="{ 'is-missing': required.isMarked('folder') }"
         :folders="folderPaths"
         :label="t('entitySorting.rules.folder')"
         :placeholder="t('entitySorting.rules.targetPlaceholder', { example: areaToken })"
@@ -78,10 +85,16 @@
     <p class="rule-editor__preview">{{ preview }}</p>
 
     <div class="rule-editor__row rule-editor__buttons">
+      <MissingNote :labels="required.openLabels.value" />
       <button class="btn" type="button" @click="emit('cancel')">
         {{ t("entitySorting.rules.cancel") }}
       </button>
-      <button class="btn btn--primary" type="submit" :disabled="!isComplete">
+      <button
+        class="btn btn--primary"
+        type="submit"
+        :class="{ 'btn--dimmed': !isComplete }"
+        :aria-disabled="!isComplete || undefined"
+      >
         {{ t("entitySorting.rules.save") }}
       </button>
     </div>
@@ -93,6 +106,8 @@ import { computed, nextTick, ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import FolderPathField from "@/components/common/FolderPathField.vue";
+import MissingNote from "@/components/common/MissingNote.vue";
+import { useRequiredFields } from "@/composables/forms/useRequiredFields";
 import SelectField from "@/components/common/SelectField.vue";
 import { useSortingTexts } from "@/composables/texts/useSortingTexts";
 import { useEntitySortingStore } from "@/stores/entitySortingStore";
@@ -136,7 +151,23 @@ const draft = computed<SortingRule>(() => ({
   conditions: conditions.value.filter((condition) => (condition.value ?? "").trim()),
   target: fromDisplayTarget({ text: target.value, words: words.value }),
 }));
-const isComplete = computed(() => draft.value.conditions.length > 0 && draft.value.target !== "");
+const form = useTemplateRef("form");
+/** A condition with a value and a folder: "*", and marked on a click while missing. */
+const required = useRequiredFields(() => [
+  {
+    key: "condition",
+    label: t("entitySorting.rules.condition"),
+    isEmpty: draft.value.conditions.length === 0,
+    focusTarget: () => form.value?.querySelector<HTMLElement>("[data-condition-value]"),
+  },
+  {
+    key: "folder",
+    label: t("entitySorting.rules.folder"),
+    isEmpty: draft.value.target === "",
+    focusTarget: () => targetField.value?.input,
+  },
+]);
+const isComplete = computed(() => required.isComplete.value);
 
 // What it would do, as one sentence
 const scope = computed(() =>
@@ -186,7 +217,7 @@ async function insert(word: string): Promise<void> {
 }
 
 function save(): void {
-  if (isComplete.value) emit("save", draft.value);
+  if (required.check()) emit("save", draft.value);
 }
 </script>
 

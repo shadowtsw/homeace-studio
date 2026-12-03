@@ -864,6 +864,9 @@ const es: MessageSchema = {
     undoAll: "Deshacer todo",
     undoAllTitle: "Volver a cómo estaba la escena al abrirla, también en Home Assistant",
   },
+  required: {
+    open: "Falta por rellenar: {names}",
+  },
   scene: {
     drop: {
       add: "Suelta: el dispositivo entra en la escena con su estado actual",
@@ -1022,7 +1025,6 @@ const es: MessageSchema = {
     back: "Volver",
     save: "Guardar",
     delete: "Eliminar …",
-    nameEmpty: "El nombre no puede estar vacío.",
     nameTaken: "“{name}” ya existe.",
     deleteTitle: "¿Eliminar “{name}”?",
     deleteIntro: "Home Assistant quita la etiqueta en todas partes, no solo aquí:",
@@ -1804,7 +1806,6 @@ const es: MessageSchema = {
     history: "Home Assistant traslada el historial y las estadísticas al nuevo ID.",
     dashboards:
       "HomeAce Studio no revisa los paneles de control ni los comandos de voz. Las tarjetas con el ID antiguo mostrarán “no disponible”.",
-    empty: "Introduce un ID.",
     invalid: "Solo minúsculas, cifras y _ (sin tildes ni espacios).",
     taken: "Este ID ya existe.",
     confirm: "Cambiar ID",
@@ -2138,6 +2139,7 @@ const es: MessageSchema = {
       and: "Y",
       when: "Si",
       folder: "Carpeta",
+      condition: "Condición",
       addCondition: "+ Condición (Y)",
       removeCondition: "Quitar condición",
       choose: "Elige …",

@@ -6,11 +6,14 @@
   >
     <p class="new-folder__hint">{{ t("folder.hint") }}</p>
 
-    <label class="field-label" :for="inputId">{{ t("folder.name") }}</label>
+    <label class="field-label field-label--required" :for="inputId">{{ t("folder.name") }}</label>
     <input
       :id="inputId"
       ref="input"
       v-model="name"
+      :class="{ 'is-missing': required.isMarked('name') }"
+      aria-required="true"
+      :aria-invalid="required.isMarked('name') || Boolean(problem) || undefined"
       class="field-input"
       autocomplete="off"
       :disabled="isBusy"
@@ -23,13 +26,16 @@
     </div>
 
     <template #buttons>
+      <MissingNote :labels="required.openLabels.value" />
       <button class="btn" type="button" :disabled="isBusy" @click="emit('cancel')">
         {{ t("common.cancel") }}
       </button>
       <button
         class="btn btn--primary"
         type="submit"
-        :disabled="isBusy || !canSubmit"
+        :class="{ 'btn--dimmed': !canSubmit }"
+        :disabled="isBusy"
+        :aria-disabled="!canSubmit || undefined"
         :aria-busy="isBusy"
       >
         {{ t("common.create") }}
@@ -43,6 +49,8 @@ import { computed, onMounted, ref, useId, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import DialogFrame from "@/components/common/DialogFrame.vue";
+import MissingNote from "@/components/common/MissingNote.vue";
+import { useRequiredFields } from "@/composables/forms/useRequiredFields";
 import { CATEGORY_SEPARATOR } from "@/constants/entries";
 import { lastLevel } from "@/utils/categories/categoryPath";
 
@@ -66,6 +74,16 @@ const inputId = useId();
 const input = useTemplateRef("input");
 const name = ref("");
 
+/** The name is required: "*", and marked on a click on the button while empty. */
+const required = useRequiredFields(() => [
+  {
+    key: "name",
+    label: t("folder.name"),
+    isEmpty: name.value.trim() === "",
+    focusTarget: () => input.value,
+  },
+]);
+
 const trimmedName = computed(() => name.value.trim());
 const path = computed(() => {
   if (!trimmedName.value) return "";
@@ -82,7 +100,12 @@ const problem = computed(() => {
 const canSubmit = computed(() => trimmedName.value !== "" && !problem.value);
 
 function submit(): void {
-  if (!canSubmit.value) return;
+  if (!required.check()) return;
+  // The reason is already shown below the name.
+  if (problem.value) {
+    input.value?.focus();
+    return;
+  }
 
   emit("confirm", path.value);
 }

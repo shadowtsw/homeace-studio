@@ -92,3 +92,21 @@ export function badOptionIndexes(options: readonly string[]): number[] {
     option === "" || trimmed.indexOf(option) !== trimmed.lastIndexOf(option) ? [index] : [],
   );
 }
+
+/**
+ * Settings Home Assistant needs before it takes the helper, by type. They get "*" and count as
+ * required fields (useRequiredFields); their label is the same key under helper.fields.
+ */
+export const REQUIRED_HELPER_SETTINGS: Partial<Record<HelperType, readonly string[]>> = {
+  input_number: ["min", "max"],
+  input_select: ["options"],
+};
+
+/** A required setting still empty: no number typed, or no option with text. */
+export function isSettingEmpty(settings: HelperSettings, key: string): boolean {
+  const value = settings[key];
+
+  if (Array.isArray(value)) return !value.some((option) => String(option).trim() !== "");
+
+  return numberOf(value) === null && String(value ?? "").trim() === "";
+}

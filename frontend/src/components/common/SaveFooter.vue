@@ -28,16 +28,23 @@
       <strong>{{ t("save.unsaved") }}</strong>
       <small v-if="note">{{ note }}</small>
     </div>
+    <MissingNote
+      class="save-footer__missing"
+      :labels="openLabels ?? []"
+      :reason="isReasonShown ? blockedBy : null"
+    />
     <button type="button" class="btn" :disabled="isSaving" @click="emit('discard')">
       {{ t("save.discard") }}
     </button>
     <button
       type="button"
       class="btn btn--primary"
-      :disabled="isSaving || Boolean(blockedBy)"
+      :class="{ 'btn--dimmed': isIncomplete || Boolean(blockedBy) }"
+      :disabled="isSaving"
       :aria-busy="isSaving"
+      :aria-disabled="isIncomplete || Boolean(blockedBy) || undefined"
       :title="blockedBy ?? undefined"
-      @click="emit('save')"
+      @click="clickSave"
     >
       <span class="mdi mdi-cloud-upload-outline" />
       {{ isSaving ? t("save.saving") : t("save.save") }}
@@ -46,14 +53,27 @@
 </template>
 
 <script setup lang="ts">
+import { ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
-defineProps<{
+import MissingNote from "./MissingNote.vue";
+
+const props = defineProps<{
   isSaving: boolean;
   /** A short line below "Ungespeicherte Änderungen", e.g. that HA changed meanwhile. */
   note?: string | null;
-  /** Why saving is not possible right now; disables the button and is its tooltip. */
+  /**
+   * Why saving is not possible right now, e.g. a wrong value. Dims the button and is its
+   * tooltip; a click says it next to the button and saves nothing.
+   */
   blockedBy?: string | null;
+  /**
+   * A required field is empty (useRequiredFields): the button looks dimmed but still emits
+   * "save", whose handler calls check() to mark the fields.
+   */
+  isIncomplete?: boolean;
+  /** The names for "Noch offen: …" from useRequiredFields' openLabels. */
+  openLabels?: readonly string[];
   /** Set when the editor saves by itself: waiting for the next save, or saved. */
   autoStatus?: "pending" | "saved" | null;
   /** When the last automatic save happened, e.g. "14:25". */
@@ -65,6 +85,25 @@ defineProps<{
 const emit = defineEmits<{ save: []; discard: []; undoAll: [] }>();
 
 const { t } = useI18n();
+
+/** A click while blocked shows the reason until the problem is gone. */
+const isReasonShown = ref(false);
+
+watch(
+  () => props.blockedBy,
+  (reason) => {
+    if (!reason) isReasonShown.value = false;
+  },
+);
+
+function clickSave(): void {
+  // Required fields first: the handler marks them and puts the cursor into the first one.
+  if (props.blockedBy && !props.isIncomplete) {
+    isReasonShown.value = true;
+    return;
+  }
+  emit("save");
+}
 </script>
 
 <style scoped>
@@ -130,6 +169,10 @@ const { t } = useI18n();
 .save-footer__text small {
   color: var(--muted);
   font-size: 12px;
+}
+
+.save-footer__missing {
+  margin: 0;
 }
 
 @keyframes save-footer-in {
