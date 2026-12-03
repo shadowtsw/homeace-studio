@@ -58,6 +58,18 @@ describe("group helpers in the demo home", () => {
     const { service } = setup();
 
     expect(await service.kinds()).toHaveLength(13);
+    expect(await service.sensorTypes()).toEqual([
+      "last",
+      "first_available",
+      "max",
+      "mean",
+      "median",
+      "min",
+      "product",
+      "range",
+      "stdev",
+      "sum",
+    ]);
     await expect(service.settings("light.outdoor_lights")).resolves.toEqual({
       kind: "light",
       settings: {

@@ -339,6 +339,9 @@ Only the entity ID and the settings come from the client.
 
 - `GET /api/helpers/groups/kinds` → the kinds this HA offers that HomeAce Studio knows, in HA's order
   (`["binary_sensor", "button", …]`; HA 2025.8 has no `calendar` and `valve`).
+- `GET /api/helpers/groups/sensor-types` → the types of a sensor group this HA's form offers that HomeAce
+  Studio knows, in the form's order (`["last", "first_available", "max", …]`; HA 2025.8 has no
+  `first_available`). Opens HA's dialog up to the sensor form and closes it again; `[]` without sensor groups.
 - `POST /api/helpers/groups` creates one (`HELPER_CREATED`, 201):
 
   ```json

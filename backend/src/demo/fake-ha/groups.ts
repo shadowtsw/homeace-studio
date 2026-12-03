@@ -26,17 +26,18 @@ const MEMBER_DOMAINS: Record<string, string[]> = {
 };
 /** Kinds with "all members on"; only these have the field. */
 const ALL_KINDS: ReadonlySet<string> = new Set(["binary_sensor", "light", "switch"]);
+/** In the order of HA's form (`_STATISTIC_MEASURES`). */
 const SENSOR_TYPES = [
-  "min",
+  "last",
+  "first_available",
   "max",
   "mean",
   "median",
-  "last",
-  "range",
+  "min",
   "product",
+  "range",
   "stdev",
   "sum",
-  "first_available",
 ];
 const HTTP_SERVER_ERROR = 500;
 /** HA's flow and entry IDs are ULIDs: 26 letters and digits. */

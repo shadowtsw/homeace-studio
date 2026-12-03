@@ -20,9 +20,8 @@
       @pointerdown="(event: PointerEvent) => startLongPress({ event, scope: option })"
     >
       <span v-if="option === SCOPE_ENTITIES" class="mdi mdi-devices" />
-      {{ t(`scope.${option}`) }}<span class="segmented__count list-scope-tabs__count">{{
-        counts[option]
-      }}</span>
+      {{ t(`scope.${option}`)
+      }}<span class="segmented__count list-scope-tabs__count">{{ counts[option] }}</span>
     </button>
 
     <div v-if="menu" class="list-scope-tabs__menu" role="menu" :style="menu.style">

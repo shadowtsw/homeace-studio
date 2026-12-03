@@ -61,12 +61,8 @@ import { computed, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import SelectField from "@/components/common/SelectField.vue";
-import {
-  GROUP_KINDS_WITH_ALL,
-  SENSOR_GROUP_TYPES,
-  type GroupKind,
-  type GroupSettings,
-} from "@/constants/groupHelpers";
+import { useSensorGroupTypes } from "@/composables/groups/useSensorGroupTypes";
+import { GROUP_KINDS_WITH_ALL, type GroupKind, type GroupSettings } from "@/constants/groupHelpers";
 import { movedMember } from "@/utils/groupHelpers";
 
 import GroupMembers from "./GroupMembers.vue";
@@ -97,9 +93,15 @@ const emit = defineEmits<{
 const { t } = useI18n();
 
 const hasAll = computed(() => props.kind !== null && GROUP_KINDS_WITH_ALL.includes(props.kind));
-const typeOptions = computed(() =>
-  SENSOR_GROUP_TYPES.map((type) => ({ value: type, label: t(`group.types.${type}`) })),
-);
+const sensorTypes = useSensorGroupTypes();
+/** HA's choices in HA's order; a stored type it does not offer stays visible as it is. */
+const typeOptions = computed(() => {
+  const current = settings.value.type;
+  const types = sensorTypes.types.value;
+  const all = current && !types.includes(current) ? [...types, current] : types;
+
+  return all.map((type) => ({ value: type, label: t(`group.types.${type}`, type) }));
+});
 
 const typeSelect = useTemplateRef("typeSelect");
 

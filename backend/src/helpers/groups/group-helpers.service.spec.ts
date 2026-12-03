@@ -345,6 +345,13 @@ describe("GroupHelpersService", () => {
       await expect(service.kinds()).resolves.toEqual(KINDS);
       expect(ha.openFlows).toBe(0);
     });
+
+    it("reads the types of a sensor group from HA's form and closes the dialog again", async () => {
+      const { ha, service } = setup();
+
+      await expect(service.sensorTypes()).resolves.toEqual(["sum", "mean"]);
+      expect(ha.openFlows).toBe(0);
+    });
   });
 
   describe("checks", () => {

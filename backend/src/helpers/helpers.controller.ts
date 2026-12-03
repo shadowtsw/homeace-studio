@@ -6,7 +6,7 @@ import { CreateHelperDto } from "./dto/create-helper.dto";
 import { CreateGroupDto, UpdateGroupDto } from "./dto/group.dto";
 import { UpdateHelperSettingsDto } from "./dto/update-helper-settings.dto";
 import { GroupHelpersService, type GroupView } from "./groups/group-helpers.service";
-import type { GroupKind } from "./groups/group-kinds";
+import type { GroupKind, SensorGroupType } from "./groups/group-kinds";
 import { HelpersService, type HelperSettingsView } from "./helpers.service";
 
 @Controller("helpers")
@@ -26,6 +26,12 @@ export class HelpersController {
   @Get("groups/kinds")
   groupKinds(): Promise<GroupKind[]> {
     return this.groupHelpers.kinds();
+  }
+
+  /** The types of a sensor group this HA's form offers, in its order. */
+  @Get("groups/sensor-types")
+  groupSensorTypes(): Promise<SensorGroupType[]> {
+    return this.groupHelpers.sensorTypes();
   }
 
   @Post("groups")

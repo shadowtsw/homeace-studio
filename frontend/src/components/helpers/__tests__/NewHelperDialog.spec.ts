@@ -11,6 +11,10 @@ import NewHelperDialog from "../NewHelperDialog.vue";
 
 vi.mock("@/services/groupHelpersService", () => ({
   fetchGroupKinds: vi.fn<() => Promise<string[]>>(() => Promise.resolve(["light", "sensor"])),
+  // As HA 2025.8 answers: no "first_available"
+  fetchSensorGroupTypes: vi.fn<() => Promise<string[]>>(() =>
+    Promise.resolve(["last", "max", "mean", "median", "min", "product", "range", "stdev", "sum"]),
+  ),
 }));
 
 // jsdom lays nothing out, so it has no scrollIntoView
@@ -136,5 +140,35 @@ describe("NewHelperDialog: required fields of a group", () => {
 
     expect(wrapper.emitted("confirmGroup")).toBeUndefined();
     expect(wrapper.findAll(".field-label--required").map((label) => label.text())).toContain("Typ");
+  });
+
+  it("offers the types of HA's form in its order, the order hint only with first_available", async () => {
+    const { wrapper, pickType } = setup();
+    await pickType("Gruppe");
+    await flushPromises();
+    await wrapper.get(".group-kind-field button.field-input").trigger("click");
+    await wrapper
+      .findAll("[role=option]")
+      .find((option) => option.text() === "Sensor-Gruppe")!
+      .trigger("mousedown");
+    await flushPromises();
+
+    const typeField = wrapper
+      .findAll(".group-fields__field")
+      .find((field) => field.text().startsWith("Typ"))!;
+    await typeField.get("button.field-input").trigger("click");
+
+    expect(typeField.findAll("[role=option]").map((option) => option.text())).toEqual([
+      "Aktuellster Wert",
+      "Maximum",
+      "Arithmetisches Mittel",
+      "Median",
+      "Minimum",
+      "Produkt",
+      "Spannweite",
+      "Standardabweichung",
+      "Summe",
+    ]);
+    expect(wrapper.text()).not.toContain("Die Reihenfolge zählt");
   });
 });

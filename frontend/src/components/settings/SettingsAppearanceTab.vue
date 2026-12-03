@@ -223,7 +223,8 @@ async function checkChosenFile(event: Event): Promise<void> {
 }
 </script>
 
-<style scoped>.appearance__themes {
+<style scoped>
+.appearance__themes {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: 10px;

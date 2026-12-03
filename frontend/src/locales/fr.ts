@@ -871,7 +871,8 @@ const fr: MessageSchema = {
       "Pas encore de membres. Glissez ici des entités qui conviennent ou utilisez « + Membre ».",
     hintFirst: "La première entité décide du type de groupe.",
     hintKind: "Seules les entités de ce type conviennent : {kind}.",
-    hintOrder: "L'ordre compte pour « Valeur la plus récente » et « Première valeur disponible ».",
+    hintOrder:
+      "L'ordre ne compte que pour « Première valeur disponible » ; « Valeur la plus récente » prend celle mise à jour en dernier.",
     missing: "absent de Home Assistant · reste dans le groupe jusqu'à ce que vous le retiriez",
     moveUp: "Monter « {name} »",
     moveDown: "Descendre « {name} »",

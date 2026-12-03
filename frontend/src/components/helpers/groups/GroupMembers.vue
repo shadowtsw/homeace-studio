@@ -111,6 +111,7 @@ import { computed, onMounted, ref, toRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { useGroupMemberDrop } from "@/composables/groups/useGroupMemberDrop";
+import { useSensorGroupTypes } from "@/composables/groups/useSensorGroupTypes";
 import { DOMAIN_ICON, FALLBACK_DOMAIN_ICON } from "@/constants/domainIcons";
 import {
   GROUP_KINDS,
@@ -181,10 +182,14 @@ const pickerDomains = computed(() =>
     ? [...GROUP_MEMBER_DOMAINS[props.kind]]
     : GROUP_KINDS.flatMap((kind) => GROUP_MEMBER_DOMAINS[kind]),
 );
+const sensorTypes = useSensorGroupTypes();
 const hint = computed(() => {
   if (!props.kind) return t("group.hintFirst");
   const fits = t("group.hintKind", { kind: t(`group.kinds.${props.kind}`) });
-  return props.kind === "sensor" ? `${fits} ${t("group.hintOrder")}` : fits;
+  // The order counts only for "Erster verfügbarer Wert", which an older HA does not offer
+  return props.kind === "sensor" && sensorTypes.hasFirstAvailable.value
+    ? `${fits} ${t("group.hintOrder")}`
+    : fits;
 });
 
 function tryAdd(entityId: string): void {

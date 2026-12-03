@@ -865,7 +865,8 @@ export default {
     emptyDrop: "Noch keine Mitglieder. Zieh passende Entitäten hier rein oder nutze „+ Mitglied“.",
     hintFirst: "Die erste Entität legt die Art der Gruppe fest.",
     hintKind: "Nur Entitäten, die zu einer {kind} passen.",
-    hintOrder: "Die Reihenfolge zählt bei „Aktuellster Wert“ und „Erster verfügbarer Wert“.",
+    hintOrder:
+      "Die Reihenfolge zählt nur bei „Erster verfügbarer Wert“; „Aktuellster Wert“ nimmt den zuletzt aktualisierten.",
     missing: "fehlt in Home Assistant · bleibt in der Gruppe, bis du ihn herausnimmst",
     moveUp: "„{name}“ nach oben",
     moveDown: "„{name}“ nach unten",

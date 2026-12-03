@@ -23,6 +23,11 @@ export function fetchGroupKinds(): Promise<GroupKind[]> {
   return apiFetch<GroupKind[]>({ path: "/helpers/groups/kinds" });
 }
 
+/** The types of a sensor group this HA's form offers, in its order. */
+export function fetchSensorGroupTypes(): Promise<string[]> {
+  return apiFetch<string[]>({ path: "/helpers/groups/sensor-types" });
+}
+
 /** Creates a group helper in HA; @returns its entity ID. */
 export async function createGroup(group: NewGroup): Promise<string> {
   const result = await apiPost<{ entityId: string }>({ path: "/helpers/groups", body: group });

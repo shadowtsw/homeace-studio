@@ -40,18 +40,22 @@ export const GROUP_MEMBER_DOMAINS: Record<GroupKind, readonly string[]> = {
 /** Kinds with HA's field "Alle Entitäten" (on only when all members are on). */
 export const GROUP_KINDS_WITH_ALL: readonly GroupKind[] = ["binary_sensor", "light", "switch"];
 
-/** How a sensor group combines its members' values, in the order of HA's form. */
+/**
+ * How a sensor group combines its members' values: the types of HA 2026.12, in the order of its
+ * form (`_STATISTIC_MEASURES` of HA's group sensor). The choice shows what this HA's form offers
+ * (useSensorGroupTypes, older versions lack first_available); this list is only the fallback.
+ */
 export const SENSOR_GROUP_TYPES = [
-  "min",
+  "last",
+  "first_available",
   "max",
   "mean",
   "median",
-  "last",
-  "range",
+  "min",
   "product",
+  "range",
   "stdev",
   "sum",
-  "first_available",
 ] as const;
 
 export type SensorGroupType = (typeof SENSOR_GROUP_TYPES)[number];

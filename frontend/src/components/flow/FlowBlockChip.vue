@@ -81,7 +81,9 @@ const isList = computed(() => (props.items?.length ?? 0) > 1);
 const isLong = computed(() => (props.items?.length ?? 0) > LIST_PREVIEW);
 const hidden = computed(() => (props.items?.length ?? 0) - LIST_PREVIEW);
 const shownItems = computed(() =>
-  isLong.value && !isExpanded.value ? (props.items ?? []).slice(0, LIST_PREVIEW) : (props.items ?? []),
+  isLong.value && !isExpanded.value
+    ? (props.items ?? []).slice(0, LIST_PREVIEW)
+    : (props.items ?? []),
 );
 </script>
 
@@ -212,7 +214,8 @@ button.flow-block-chip--default:hover {
   padding: 2px 9px;
   border-radius: 7px;
   background: var(--section-soft, var(--sunken));
-  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--section-color, var(--line-strong)) 40%, transparent);
+  box-shadow: inset 0 -2px 0
+    color-mix(in srgb, var(--section-color, var(--line-strong)) 40%, transparent);
   transition: background 0.12s;
 }
 

@@ -854,7 +854,8 @@ const en: MessageSchema = {
     emptyDrop: "No members yet. Drag fitting entities here or use “+ Member”.",
     hintFirst: "The first entity decides the kind of the group.",
     hintKind: "Only entities that fit this kind: {kind}.",
-    hintOrder: "The order counts for “Most recently updated” and “First available”.",
+    hintOrder:
+      "The order only counts for “First available”; “Most recently updated” takes the one updated last.",
     missing: "missing in Home Assistant · stays in the group until you take it out",
     moveUp: "Move “{name}” up",
     moveDown: "Move “{name}” down",

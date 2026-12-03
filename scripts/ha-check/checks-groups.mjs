@@ -10,6 +10,7 @@ import { TIMING } from "./constants.mjs";
 
 const GROUP_DOMAIN = "group";
 const OPTIONS_FLOW = "/api/config/config_entries/options/flow";
+const CREATE_FLOW = "/api/config/config_entries/flow";
 /** Kinds every HA since 2025.8 offers; 2026.11 added calendar and valve. */
 const KINDS_SINCE_2025_8 = 11;
 
@@ -18,6 +19,11 @@ export const GROUP_CHECKS = [
     area: "Writing config entries",
     name: "group helper: kinds, create with hidden members, read back",
     run: checkCreate,
+  },
+  {
+    area: "Writing config entries",
+    name: "group helper: the types of a sensor group are those of HA's own form, in its order",
+    run: checkSensorTypes,
   },
   {
     area: "Writing config entries",
@@ -87,6 +93,30 @@ async function checkCreate(context) {
   context.shared.lightGroup = entityId;
 
   return `${kinds.length} kinds; ${entityId} with ${first}, ${second}; hidden_by ${hidden.join("/")}`;
+}
+
+/** The types HA's own form for a new sensor group offers, read directly (the dialog is closed again). */
+async function haSensorTypes(context) {
+  const menu = await context.haRest("POST", CREATE_FLOW, { handler: GROUP_DOMAIN });
+  try {
+    const form = await context.haRest("POST", `${CREATE_FLOW}/${menu.flow_id}`, { next_step_id: "sensor" });
+    const options = form.data_schema.find((field) => field.name === "type")?.selector?.select?.options ?? [];
+    return options.map((option) => (typeof option === "string" ? option : option.value));
+  } finally {
+    await context.haRest("DELETE", `${CREATE_FLOW}/${menu.flow_id}`).catch(() => {});
+  }
+}
+
+async function checkSensorTypes(context) {
+  const [fromApp, fromHa] = [await context.app.ok("GET", "/api/helpers/groups/sensor-types"), await haSensorTypes(context)];
+
+  // The app offers exactly HA's types in HA's order (a type the app does not know yet would be missing: red)
+  assert(JSON.stringify(fromApp) === JSON.stringify(fromHa), `app ${fromApp.join(", ")} / HA ${fromHa.join(", ")}`);
+  assert(fromApp.length >= 9 && fromApp.includes("sum"), `types: ${fromApp.join(", ")}`);
+  const flows = await context.socket.call("config_entries/flow/progress");
+  assert(!flows.some((flow) => flow.handler === GROUP_DOMAIN), "a group dialog stayed open");
+
+  return `${fromApp.length} types: ${fromApp.join(", ")}`;
 }
 
 async function checkChange(context) {

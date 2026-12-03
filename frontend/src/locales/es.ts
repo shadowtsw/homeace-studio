@@ -863,7 +863,8 @@ const es: MessageSchema = {
     emptyDrop: "Todavía no hay miembros. Arrastra aquí entidades que encajen o usa “+ Miembro”.",
     hintFirst: "La primera entidad decide el tipo de grupo.",
     hintKind: "Solo entidades de este tipo: {kind}.",
-    hintOrder: "El orden cuenta para “Valor más reciente” y “Primer valor disponible”.",
+    hintOrder:
+      "El orden solo cuenta para “Primer valor disponible”; “Valor más reciente” toma el que se actualizó por último.",
     missing: "falta en Home Assistant · sigue en el grupo hasta que lo saques",
     moveUp: "Subir “{name}”",
     moveDown: "Bajar “{name}”",

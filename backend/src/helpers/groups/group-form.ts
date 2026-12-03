@@ -169,6 +169,13 @@ export function memberDomainsOf(form: GroupForm): string[] {
   return typeof domains === "string" ? [domains] : [];
 }
 
+/** The types of a sensor group HA offers in this form, in its order; none for other kinds. */
+export function sensorTypesOf(form: GroupForm): string[] {
+  const field = form.fields.find((item) => item.name === "type");
+
+  return field ? optionsOf(field) : [];
+}
+
 /** The kinds of sum HA offers in this form. */
 function optionsOf(field: GroupFormField): string[] {
   const select = field.selector.select;

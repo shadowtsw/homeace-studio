@@ -22,11 +22,18 @@ import {
   groupSettingsOf,
   MAX_GROUP_MEMBERS,
   readGroupForm,
+  sensorTypesOf,
   type GroupForm,
   type GroupSettings,
 } from "./group-form";
 import { hiddenRepairs, type HiddenBy } from "./group-hidden";
-import { isGroupKind, offeredKinds, type GroupKind } from "./group-kinds";
+import {
+  isGroupKind,
+  offeredKinds,
+  offeredSensorTypes,
+  type GroupKind,
+  type SensorGroupType,
+} from "./group-kinds";
 import { GROUPS_REPOSITORY, type FlowStep, type GroupsRepository } from "./groups.repository";
 import { FLOW_ID_PATTERN } from "./ha-groups.repository";
 
@@ -158,6 +165,27 @@ export class GroupHelpersService {
 
     try {
       return offeredKinds(menu.menu_options);
+    } finally {
+      await this.groups.closeCreate(flowId);
+    }
+  }
+
+  /**
+   * The types of a sensor group this HA offers and HomeAce Studio knows, read from HA's own form
+   * like the kinds, so an older HA never gets one it lacks. Opens the dialog up to the sensor's form
+   * and closes it again; none when this HA has no sensor groups.
+   */
+  async sensorTypes(): Promise<SensorGroupType[]> {
+    const menu = await this.groups.startCreate();
+    const flowId = this.flowIdOf(menu);
+
+    try {
+      if (menu.type !== STEP_TYPE.menu || !offeredKinds(menu.menu_options).includes("sensor")) {
+        return [];
+      }
+      const step = await this.groups.continueCreate({ flowId, body: { next_step_id: "sensor" } });
+
+      return offeredSensorTypes(sensorTypesOf(readGroupForm(step)));
     } finally {
       await this.groups.closeCreate(flowId);
     }
