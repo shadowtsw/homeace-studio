@@ -5,7 +5,9 @@
 
   <div v-if="fields.length" class="helper-settings__grid">
     <label v-for="field in fields" :key="field.key" class="helper-settings__field">
-      <span class="field-label">{{ t(`helper.fields.${field.label}`) }}</span>
+      <span class="field-label" :class="{ 'field-label--required': isRequired(field.key) }">
+        {{ t(`helper.fields.${field.label}`) }}
+      </span>
 
       <SelectField
         v-if="field.kind === 'choice'"
@@ -34,10 +36,12 @@
       </span>
       <input
         v-else-if="field.kind === 'number'"
+        :ref="(element) => remember(field.key, element)"
         v-model.number="settings[field.key]"
         class="field-input"
-        :class="{ 'is-invalid': isInvalid(field.key) }"
-        :aria-invalid="isInvalid(field.key) || undefined"
+        :class="{ 'is-invalid': isInvalid(field.key), 'is-missing': isMissing(field.key) }"
+        :aria-invalid="isInvalid(field.key) || isMissing(field.key) || undefined"
+        :aria-required="isRequired(field.key) || undefined"
         type="number"
         :step="field.step ?? 'any'"
       />
@@ -53,13 +57,17 @@
   </div>
 
   <div v-if="type === 'input_select'" class="helper-settings__options">
-    <span class="field-label">{{ t("helper.fields.options") }}</span>
+    <span class="field-label" :class="{ 'field-label--required': isRequired('options') }">
+      {{ t("helper.fields.options") }}
+    </span>
     <div v-for="(_, index) in options" :key="index" class="helper-settings__option">
       <input
+        :ref="(element) => index === 0 && remember('options', element)"
         v-model="options[index]"
         class="field-input"
-        :class="{ 'is-invalid': badOptions.includes(index) }"
-        :aria-invalid="badOptions.includes(index) || undefined"
+        :class="{ 'is-invalid': badOptions.includes(index), 'is-missing': isMissing('options') }"
+        :aria-invalid="badOptions.includes(index) || isMissing('options') || undefined"
+        :aria-required="isRequired('options') || undefined"
         :aria-label="t('helper.fields.options')"
       />
       <button
@@ -84,7 +92,7 @@ import { useI18n } from "vue-i18n";
 
 import SelectField from "@/components/common/SelectField.vue";
 import type { HelperSettings, HelperType } from "@/constants/helpers";
-import { badOptionIndexes } from "@/utils/helperSettings";
+import { badOptionIndexes, REQUIRED_HELPER_SETTINGS } from "@/utils/helperSettings";
 
 type Field = {
   key: string;
@@ -137,6 +145,8 @@ const props = defineProps<{
   type: HelperType;
   /** Fields to mark as wrong (red border, aria-invalid), e.g. ["min", "max"]. */
   invalidFields?: readonly string[];
+  /** Required fields still empty after a click on save or create (warning frame). */
+  missingFields?: readonly string[];
 }>();
 
 const { t } = useI18n();
@@ -148,6 +158,28 @@ const options = computed(() => {
   const value = settings.value.options;
 
   return Array.isArray(value) ? value : [];
+});
+
+/** Shown with "*": what Home Assistant needs for this type. */
+function isRequired(key: string): boolean {
+  return REQUIRED_HELPER_SETTINGS[props.type]?.includes(key) ?? false;
+}
+
+function isMissing(key: string): boolean {
+  return props.missingFields?.includes(key) ?? false;
+}
+
+/** The inputs of the required fields, to put the cursor into the first empty one. */
+const inputs = new Map<string, HTMLElement>();
+
+function remember(key: string, element: unknown): void {
+  if (element instanceof HTMLElement) inputs.set(key, element);
+  else inputs.delete(key);
+}
+
+defineExpose({
+  /** The input of a setting, e.g. "min", or the first option. */
+  inputFor: (key: string): HTMLElement | null => inputs.get(key) ?? null,
 });
 
 function isInvalid(key: string): boolean {

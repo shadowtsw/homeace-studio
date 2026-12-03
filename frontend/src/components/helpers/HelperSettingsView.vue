@@ -22,7 +22,13 @@
       </h3>
 
       <div class="helper-settings-view__card">
-        <HelperSettingsFields v-model="draft" :type="type" :invalid-fields="invalidFields" />
+        <HelperSettingsFields
+          ref="fieldsView"
+          v-model="draft"
+          :type="type"
+          :invalid-fields="invalidFields"
+          :missing-fields="missingFields"
+        />
 
         <p v-if="problem" class="helper-settings-view__problem" role="alert">
           <span class="mdi mdi-alert-circle-outline" />
@@ -36,6 +42,8 @@
         v-if="isDirty"
         :is-saving="isSaving"
         :blocked-by="problem ? t('helperSettings.fixFirst') : null"
+        :is-incomplete="!required.isComplete.value"
+        :open-labels="required.openLabels.value"
         :note="hasRemoteChange ? t('save.remoteChanged') : null"
         @save="save"
         @discard="discard"
@@ -45,17 +53,22 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch, toRaw } from "vue";
+import { computed, ref, watch, toRaw, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type { HelperSettings, HelperType } from "@/constants/helpers";
 import { fetchHelperSettings, saveHelperSettings } from "@/services/helpersService";
+import { useRequiredFields } from "@/composables/forms/useRequiredFields";
 import { useDraftsStore } from "@/stores/draftsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
 import { hasEditableSettings } from "@/utils/entries/entryActions";
-import { helperSettingsProblem } from "@/utils/helperSettings";
+import {
+  helperSettingsProblem,
+  isSettingEmpty,
+  REQUIRED_HELPER_SETTINGS,
+} from "@/utils/helperSettings";
 
 import SaveFooter from "@/components/common/SaveFooter.vue";
 
@@ -95,8 +108,25 @@ const hasRemoteChange = computed(() => {
 
   return !isSameAsBase;
 });
+const fieldsView = useTemplateRef("fieldsView");
+/** Min and max of a number, the options of a selection: "*", and marked on a click on save. */
+const required = useRequiredFields(() => {
+  const settings = draft.value;
+  const keys = type.value ? (REQUIRED_HELPER_SETTINGS[type.value] ?? []) : [];
+
+  return keys.map((key) => ({
+    key,
+    label: t(`helper.fields.${key}`),
+    isEmpty: settings ? isSettingEmpty(settings, key) : false,
+    focusTarget: () => fieldsView.value?.inputFor(key),
+  }));
+});
+const missingFields = computed(() =>
+  (type.value ? (REQUIRED_HELPER_SETTINGS[type.value] ?? []) : []).filter(required.isMarked),
+);
+/** A wrong value; empty required fields are not a problem but "Noch offen". */
 const problem = computed(() =>
-  type.value && draft.value
+  type.value && draft.value && required.isComplete.value
     ? helperSettingsProblem({ type: type.value, settings: draft.value })
     : null,
 );
@@ -126,7 +156,7 @@ async function load(): Promise<void> {
 }
 
 async function save(): Promise<void> {
-  if (!draft.value || problem.value) return;
+  if (!draft.value || !required.check() || problem.value) return;
 
   isSaving.value = true;
 
@@ -151,6 +181,7 @@ async function save(): Promise<void> {
 function discard(): void {
   // toRaw: Vue wraps refs in proxies, which structuredClone cannot copy.
   draft.value = structuredClone(toRaw(saved.value));
+  required.reset();
 }
 
 // Every edit goes into the drafts store, so it survives switching tabs and entries.
@@ -167,6 +198,7 @@ watch(
   () => props.entry.entityId,
   () => {
     loadedId.value = null;
+    required.reset();
     type.value = null;
     saved.value = null;
     draft.value = null;

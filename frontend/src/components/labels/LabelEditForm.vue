@@ -1,8 +1,17 @@
 <template>
   <form class="label-edit" @submit.prevent="save">
     <label class="label-edit__field">
-      <span>{{ t("labels.name") }}</span>
-      <input v-model="name" class="field-input" autocomplete="off" :disabled="isBusy" />
+      <span class="field-label--required">{{ t("labels.name") }}</span>
+      <input
+        ref="nameInput"
+        v-model="name"
+        class="field-input"
+        :class="{ 'is-missing': required.isMarked('name') }"
+        autocomplete="off"
+        aria-required="true"
+        :aria-invalid="required.isMarked('name') || Boolean(problem) || undefined"
+        :disabled="isBusy"
+      />
     </label>
     <p v-if="problem" class="label-edit__problem" role="alert">{{ problem }}</p>
 
@@ -60,10 +69,18 @@
         <span class="mdi mdi-delete-outline" />{{ t("labels.delete") }}
       </button>
       <span class="label-edit__space" />
+      <MissingNote :labels="required.openLabels.value" />
       <button type="button" class="btn" :disabled="isBusy" @click="emit('back')">
         {{ t("labels.back") }}
       </button>
-      <button type="submit" class="btn btn--primary" :disabled="isBusy" :aria-busy="isBusy">
+      <button
+        type="submit"
+        class="btn btn--primary"
+        :class="{ 'btn--dimmed': !required.isComplete.value }"
+        :disabled="isBusy"
+        :aria-disabled="!required.isComplete.value || undefined"
+        :aria-busy="isBusy"
+      >
         {{ t("labels.save") }}
       </button>
     </div>
@@ -71,10 +88,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
+import MissingNote from "@/components/common/MissingNote.vue";
 import IconField from "@/components/iconpicker/IconField.vue";
+import { useRequiredFields } from "@/composables/forms/useRequiredFields";
 import type { LabelFields } from "@/services/labelsService";
 import type { Label } from "@/types/entry";
 import { LABEL_COLORS } from "@/utils/labelColors";
@@ -101,6 +120,17 @@ const iconValue = computed(() => icon.value.trim() || null);
 
 /** Checked here first, so the user sees it at once; the backend checks again. */
 const problem = ref<string | null>(null);
+const nameInput = useTemplateRef("nameInput");
+
+/** The name is required: "*", and marked on a click on "Speichern" while empty. */
+const required = useRequiredFields(() => [
+  {
+    key: "name",
+    label: t("labels.name"),
+    isEmpty: name.value.trim() === "",
+    focusTarget: () => nameInput.value,
+  },
+]);
 
 function save(): void {
   const trimmed = name.value.trim();
@@ -114,8 +144,9 @@ function save(): void {
     color.value === props.label.color &&
     iconValue.value === props.label.icon;
 
-  if (!trimmed) problem.value = t("labels.nameEmpty");
-  else if (isTaken) problem.value = t("labels.nameTaken", { name: trimmed });
+  problem.value = null;
+  if (!required.check()) return;
+  if (isTaken) problem.value = t("labels.nameTaken", { name: trimmed });
   // Nothing to send: "Speichern" then just leads back, like after a save
   else if (isUnchanged) emit("back");
   else emit("save", { name: trimmed, color: color.value, icon: iconValue.value });

@@ -10,11 +10,16 @@
       <h2>{{ t("rename.title") }}</h2>
       <p>{{ t("rename.hint") }}</p>
 
-      <label class="rename-dialog__label" :for="inputId">{{ t("rename.name") }}</label>
+      <label class="rename-dialog__label field-label--required" :for="inputId">{{
+        t("rename.name")
+      }}</label>
       <input
         :id="inputId"
         ref="input"
         v-model="name"
+        :class="{ 'is-missing': required.isMarked('name') }"
+        aria-required="true"
+        :aria-invalid="required.isMarked('name') || Boolean(problem) || undefined"
         class="rename-dialog__input"
         autocomplete="off"
         :disabled="isBusy"
@@ -34,13 +39,16 @@
       </div>
 
       <div class="rename-dialog__buttons">
+        <MissingNote :labels="required.openLabels.value" />
         <button class="btn" type="button" :disabled="isBusy" @click="emit('cancel')">
           {{ t("rename.cancel") }}
         </button>
         <button
           class="btn btn--primary"
           type="submit"
-          :disabled="isBusy || !canSubmit"
+          :class="{ 'btn--dimmed': !canSubmit }"
+          :disabled="isBusy || newPath === folderPath"
+          :aria-disabled="!canSubmit || undefined"
           :aria-busy="isBusy"
         >
           {{ t("rename.confirm") }}
@@ -56,6 +64,8 @@ import { computed, onMounted, ref, useId, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { CATEGORY_SEPARATOR } from "@/constants/entries";
+import MissingNote from "@/components/common/MissingNote.vue";
+import { useRequiredFields } from "@/composables/forms/useRequiredFields";
 import {
   isSameOrBelow,
   lastLevel,
@@ -81,6 +91,16 @@ const inputId = useId();
 const input = useTemplateRef("input");
 const name = ref(lastLevel(props.folderPath));
 
+/** The name is required: "*", and marked on a click on the button while empty. */
+const required = useRequiredFields(() => [
+  {
+    key: "name",
+    label: t("rename.name"),
+    isEmpty: name.value.trim() === "",
+    focusTarget: () => input.value,
+  },
+]);
+
 const trimmedName = computed(() => name.value.trim());
 const newPath = computed(() =>
   renameLastLevel({ path: props.folderPath, newName: trimmedName.value }),
@@ -102,7 +122,12 @@ const canSubmit = computed(
 );
 
 function submit(): void {
-  if (!canSubmit.value) return;
+  if (!required.check()) return;
+  // The reason is already shown below the name.
+  if (!canSubmit.value) {
+    input.value?.focus();
+    return;
+  }
 
   emit("confirm", newPath.value);
 }
@@ -165,6 +190,12 @@ onMounted(() => {
   outline: 0;
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* Same warning frame as .field-input.is-missing in styles/base.css. */
+.rename-dialog__input.is-missing {
+  border-color: var(--warn);
+  box-shadow: 0 0 0 1px var(--warn);
 }
 
 .rename-dialog__panel .rename-dialog__problem {

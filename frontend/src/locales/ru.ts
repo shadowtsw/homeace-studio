@@ -863,6 +863,9 @@ const ru: MessageSchema = {
     undoAll: "Отменить всё",
     undoAllTitle: "Вернуть сцену к состоянию на момент открытия, также в Home Assistant",
   },
+  required: {
+    open: "Ещё не заполнено: {names}",
+  },
   scene: {
     drop: {
       add: "Отпустите: устройство войдёт в сцену с текущим состоянием",
@@ -1020,7 +1023,6 @@ const ru: MessageSchema = {
     back: "Назад",
     save: "Сохранить",
     delete: "Удалить …",
-    nameEmpty: "Название не может быть пустым.",
     nameTaken: "«{name}» уже существует.",
     deleteTitle: "Удалить «{name}»?",
     deleteIntro: "Home Assistant удалит метку везде, а не только здесь:",
@@ -1812,7 +1814,6 @@ const ru: MessageSchema = {
     history: "Home Assistant перенесёт историю и статистику на новый ID.",
     dashboards:
       "Панели и голосовые команды HomeAce Studio не проверяет. Карточки со старым ID покажут «недоступно».",
-    empty: "Введите ID.",
     invalid: "Только строчные латинские буквы, цифры и _ (без пробелов).",
     taken: "Такой ID уже есть.",
     confirm: "Изменить ID",
@@ -2155,6 +2156,7 @@ const ru: MessageSchema = {
       and: "И",
       when: "Если",
       folder: "Папка",
+      condition: "Условие",
       addCondition: "+ Условие (И)",
       removeCondition: "Убрать условие",
       choose: "Выберите …",

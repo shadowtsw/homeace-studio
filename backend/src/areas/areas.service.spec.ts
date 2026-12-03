@@ -22,6 +22,19 @@ describe("AreasService", () => {
     ).toContain("Bedroom");
   });
 
+  it("creates an area without an icon, which HA only takes without the key", async () => {
+    const { ha, service } = setup();
+    const call = jest.spyOn(ha, "call");
+
+    const area = await service.create({ name: "Pantry", icon: null });
+
+    expect(area).toEqual({ areaId: "pantry", name: "Pantry", icon: null });
+    expect(call).toHaveBeenCalledWith({
+      type: HA_COMMAND.areaRegistryCreate,
+      payload: { name: "Pantry" },
+    });
+  });
+
   it("refuses a name that exists, ignoring case", async () => {
     await expect(setup().service.create({ name: "terrace", icon: null })).rejects.toMatchObject({
       response: { message: "AREA_NAME_TAKEN", params: { name: "terrace" } },

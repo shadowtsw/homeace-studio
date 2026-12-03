@@ -872,6 +872,9 @@ const fr: MessageSchema = {
     undoAll: "Tout annuler",
     undoAllTitle: "Revenir à l'état de la scène à son ouverture, aussi dans Home Assistant",
   },
+  required: {
+    open: "Encore à remplir : {names}",
+  },
   scene: {
     drop: {
       add: "Relâcher : l'appareil rejoint la scène avec son état actuel",
@@ -1035,7 +1038,6 @@ const fr: MessageSchema = {
     back: "Retour",
     save: "Enregistrer",
     delete: "Supprimer …",
-    nameEmpty: "Le nom ne doit pas être vide.",
     nameTaken: "« {name} » existe déjà.",
     deleteTitle: "Supprimer « {name} » ?",
     deleteIntro: "Home Assistant retire l'étiquette partout, pas seulement ici :",
@@ -1817,7 +1819,6 @@ const fr: MessageSchema = {
     history: "Home Assistant transfère l'historique et les statistiques vers le nouvel ID.",
     dashboards:
       "HomeAce Studio ne vérifie pas les tableaux de bord ni les commandes vocales. Les cartes avec l'ancien ID afficheront « indisponible ».",
-    empty: "Veuillez saisir un ID.",
     invalid: "Uniquement des minuscules, des chiffres et _ (sans accents, sans espaces).",
     taken: "Cet ID existe déjà.",
     confirm: "Modifier l'ID",
@@ -2156,6 +2157,7 @@ const fr: MessageSchema = {
       and: "ET",
       when: "Si",
       folder: "Dossier",
+      condition: "Condition",
       addCondition: "+ Condition (ET)",
       removeCondition: "Retirer la condition",
       choose: "Veuillez choisir …",

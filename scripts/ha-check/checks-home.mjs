@@ -225,7 +225,11 @@ async function checkAreas(context) {
   const area = await context.app.ok("POST", "/api/areas", { name: "Check area", icon: "mdi:bed" });
   await context.app.ok("PATCH", `/api/areas/${area.areaId}`, { name: "Check area 2", icon: null });
   await context.app.ok("DELETE", `/api/areas/${area.areaId}`);
-  return area.areaId;
+  // Without an icon: HA refuses an icon of null when it creates an area (500 before 0.15.7)
+  const bare = await context.app.ok("POST", "/api/areas", { name: "Check area bare", icon: null });
+  assert(bare.icon === null, JSON.stringify(bare));
+  await context.app.ok("DELETE", `/api/areas/${bare.areaId}`);
+  return `${area.areaId}, ${bare.areaId}`;
 }
 
 async function checkFloors(context) {
