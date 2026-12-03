@@ -1,5 +1,8 @@
 import { computed, nextTick, ref } from "vue";
 
+/** An input, or a component that exposes focus() such as SelectField. */
+export type Focusable = { focus: () => void };
+
 /** One field that must be filled before saving or creating. */
 export type RequiredField = {
   key: string;
@@ -7,7 +10,7 @@ export type RequiredField = {
   label: string;
   isEmpty: boolean;
   /** Where the cursor goes when it is the first empty one; null when it cannot take it. */
-  focusTarget?: () => HTMLElement | null | undefined;
+  focusTarget?: () => Focusable | null | undefined;
 };
 
 /**
