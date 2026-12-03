@@ -34,6 +34,22 @@ export const CATALOG_RU: Catalog = {
   ENTRY_AREA_NEEDS_NAME_REST_SAVED:
     "В Home Assistant своё пространство возможно только со своим названием. Дайте записи название или задайте пространство у устройства в Home Assistant. Остальное сохранено.",
   ENTRY_UPDATE_REFUSED: "Home Assistant не принял это: {reason}",
+  ENTITY_NOT_FOUND: "В Home Assistant нет объекта {entityId}.",
+  ENTITY_ENABLE_BLOCKED_DEVICE:
+    "Устройство отключено. Пока оно выключено, объект тоже остаётся выключенным; сначала включите устройство в Home Assistant.",
+  ENTITY_ENABLE_BLOCKED_INTEGRATION:
+    "Интеграция отключена. Пока она выключена, объект тоже остаётся выключенным; сначала включите интеграцию в Home Assistant.",
+  ENTITY_ENABLE_NO_EFFECT:
+    "Home Assistant принял это, но объект по-прежнему отключён. Обычно выключено его устройство или интеграция.",
+  ENTITY_DEVICE_CLASS_NOT_OFFERED:
+    "Home Assistant не предлагает «{deviceClass}» для этого объекта.",
+  ENTITY_UNIT_NOT_OFFERED: "Home Assistant не предлагает единицу «{unit}» для этого объекта.",
+  ENTITY_PRECISION_NOT_OFFERED:
+    "Home Assistant не предлагает знаки после запятой для этого объекта.",
+  ENTITY_NO_DEVICE: "Этот объект не относится ни к одному устройству.",
+  ENTITY_DEVICE_AREA_SAVED: "Пространство устройства изменено.",
+  ENTITIES_BULK_DONE: "Готово.",
+  ENTITY_DEVICE_AREA_MISSING: "Укажите, какое пространство нужно (или никакое).",
   ENTRY_NOT_IN_REGISTRY:
     "{entityId} задан в YAML без unique_id, поэтому его нельзя поместить в категорию.",
   ENTRY_MOVED: "Перемещено.",

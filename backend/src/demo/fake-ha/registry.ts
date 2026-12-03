@@ -101,6 +101,11 @@ export function addEntity({ ha, entity }: { ha: FakeHaData; entity: DemoEntity }
       disabled_by: entity.isDisabled ? "user" : null,
       hidden_by: entity.isHidden ? "user" : null,
       entity_category: entity.entityCategory ?? null,
+      // Like HA: the integration's device class (the state shows the chosen one)
+      original_device_class:
+        typeof entity.attributes?.device_class === "string" ? entity.attributes.device_class : null,
+      device_class: null,
+      options: {},
       created_at: ha.isSeeded ? Date.now() / 1000 : 0,
       // Like newer HA versions: null stands for the entity's own name.
       aliases: [null],
@@ -281,15 +286,47 @@ function setLoaded({
   });
 }
 
-export function updateEntity({
+/** Like HA 2026.11+: the name decides whether an entity of a device may have an area of its own. */
+function hasOwnName({
   ha,
-  payload,
+  entry,
+  name,
 }: {
   ha: FakeHaData;
-  payload: Payload;
-}): HaEntityRegistryEntry {
+  entry: HaEntityRegistryEntry;
+  name: string | null;
+}): boolean {
+  if (!entry.device_id) return true;
+  if (name) return true;
+  const device = ha.devices.get(entry.device_id);
+  const deviceName = device?.name_by_user ?? device?.name ?? null;
+  return Boolean(entry.original_name) && entry.original_name !== deviceName;
+}
+
+export function updateEntity({ ha, payload }: { ha: FakeHaData; payload: Payload }): {
+  entity_entry: HaEntityRegistryEntry;
+} {
   const entry = requireEntity({ ha, entityId: String(payload.entity_id) });
-  const fields = ["name", "icon", "area_id", "labels", "aliases", "hidden_by"] as const;
+  const fields = [
+    "name",
+    "icon",
+    "area_id",
+    "labels",
+    "aliases",
+    "hidden_by",
+    "device_class",
+  ] as const;
+
+  // Like HA 2026.11+: refused as a whole, nothing of the call is stored
+  const nextName = payload.name === undefined ? entry.name : (payload.name as string | null);
+  const nextArea =
+    payload.area_id === undefined ? entry.area_id : (payload.area_id as string | null);
+  if (nextArea && !hasOwnName({ ha, entry, name: nextName })) {
+    throw new HaCommandError(
+      ERROR_CODE.invalidInfo,
+      "An entity without a name of its own cannot have an area of its own, set the area on its device instead",
+    );
+  }
 
   for (const field of fields) {
     if (payload[field] !== undefined) Object.assign(entry, { [field]: payload[field] });
@@ -300,8 +337,27 @@ export function updateEntity({
     moveEntity({ ha, entry, next: payload.new_entity_id });
   }
 
+  // Like HA: the options of one domain are replaced as a whole
+  if (
+    typeof payload.options_domain === "string" &&
+    payload.options &&
+    typeof payload.options === "object"
+  ) {
+    entry.options = {
+      ...entry.options,
+      [payload.options_domain]: structuredClone(payload.options as Payload),
+    };
+    applyDisplay({ ha, entry });
+  }
+
+  // Like HA 2026.11+: "ok" while the device or integration is off, and nothing happens
+  const isBlocked = entry.disabled_by === "device" || entry.disabled_by === "config_entry";
   // Like HA: a disabled entity is not loaded, so it has no state until it is enabled again.
-  if (payload.disabled_by !== undefined && payload.disabled_by !== entry.disabled_by) {
+  if (
+    !isBlocked &&
+    payload.disabled_by !== undefined &&
+    payload.disabled_by !== entry.disabled_by
+  ) {
     entry.disabled_by = payload.disabled_by as string | null;
     setLoaded({ ha, entityId: entry.entity_id, isLoaded: entry.disabled_by === null });
   }
@@ -327,5 +383,44 @@ export function updateEntity({
     data: { action: "update", entity_id: entry.entity_id },
   });
 
-  return structuredClone(entry);
+  return { entity_entry: structuredClone(entry) };
+}
+
+/** Factors from the base unit, for the units the demo offers (`DISPLAY_UNITS`). */
+const UNIT_FACTORS: Record<string, number> = { W: 1, kW: 1000, Wh: 1, kWh: 1000, MWh: 1_000_000 };
+
+/** The units a device class can be shown in, like `sensor/device_class_convertible_units`. */
+export const DISPLAY_UNITS: Record<string, string[]> = {
+  power: ["W", "kW"],
+  energy: ["Wh", "kWh", "MWh"],
+};
+
+/** Like HA: a new unit converts the state; decimal places only change what HA shows. */
+function applyDisplay({ ha, entry }: { ha: FakeHaData; entry: HaEntityRegistryEntry }): void {
+  const state = ha.states.get(entry.entity_id);
+  const domain = domainOf(entry.entity_id);
+  const unit = entry.options?.[domain]?.unit_of_measurement;
+  if (!state || typeof unit !== "string") return;
+
+  const from = String(state.attributes.unit_of_measurement ?? "");
+  const value = Number(state.state);
+  const factorFrom = UNIT_FACTORS[from];
+  const factorTo = UNIT_FACTORS[unit];
+  if (factorFrom && factorTo && Number.isFinite(value)) {
+    state.state = String((value * factorFrom) / factorTo);
+  }
+  state.attributes.unit_of_measurement = unit;
+}
+
+/** Like `config/device_registry/update`, area only (the only field HomeAce Studio writes). */
+export function updateDevice({ ha, payload }: { ha: FakeHaData; payload: Payload }): HaDevice {
+  const device = ha.devices.get(text(payload.device_id));
+  if (!device) throw new HaCommandError(ERROR_CODE.notFound, "Device not found");
+  if (payload.area_id !== undefined) device.area_id = (payload.area_id as string | null) ?? null;
+  emit({
+    ha,
+    eventType: "device_registry_updated",
+    data: { action: "update", device_id: device.id },
+  });
+  return structuredClone(device);
 }

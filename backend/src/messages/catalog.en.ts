@@ -36,6 +36,20 @@ export const CATALOG_EN: Catalog = {
   ENTRY_AREA_NEEDS_NAME_REST_SAVED:
     "In Home Assistant, an area of its own needs a name of its own. Give the entry a name, or set the area on the device in Home Assistant. Everything else is saved.",
   ENTRY_UPDATE_REFUSED: "Home Assistant did not accept this: {reason}",
+  ENTITY_NOT_FOUND: "Home Assistant has no entity {entityId}.",
+  ENTITY_ENABLE_BLOCKED_DEVICE:
+    "The device is disabled. As long as it is off, the entity stays off too; enable the device in Home Assistant first.",
+  ENTITY_ENABLE_BLOCKED_INTEGRATION:
+    "The integration is disabled. As long as it is off, the entity stays off too; enable the integration in Home Assistant first.",
+  ENTITY_ENABLE_NO_EFFECT:
+    "Home Assistant accepted this, but the entity is still disabled. Usually its device or integration is off.",
+  ENTITY_DEVICE_CLASS_NOT_OFFERED: 'Home Assistant does not offer "{deviceClass}" for this entity.',
+  ENTITY_UNIT_NOT_OFFERED: 'Home Assistant does not offer the unit "{unit}" for this entity.',
+  ENTITY_PRECISION_NOT_OFFERED: "Home Assistant does not offer decimal places for this entity.",
+  ENTITY_NO_DEVICE: "This entity belongs to no device.",
+  ENTITY_DEVICE_AREA_SAVED: "Device area changed.",
+  ENTITIES_BULK_DONE: "Done.",
+  ENTITY_DEVICE_AREA_MISSING: "Say which area it should be (or none).",
   ENTRY_MOVED: "Moved.",
   ENTRY_UPDATED: "Saved.",
   ENTRY_ACTION_DONE: "Done.",

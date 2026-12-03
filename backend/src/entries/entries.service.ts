@@ -10,6 +10,7 @@ import type { OverlayRepository } from "../overlay/repositories/overlay.reposito
 import { CATEGORY_SCOPE_BY_KIND, ENTRY_REPOSITORY, SERVICE_BY_ACTION } from "./entries.constants";
 import { applyExtras, withExtras } from "./entry-extras";
 import type { Entry, EntryAction, EntryChanges, EntryDetails } from "./entry.model";
+import { hasChanges, normalizeChanges, refused, withoutAreaRule } from "./registry-changes";
 import type { EntryRepository } from "./repositories/entry.repository";
 
 export type EntryExtras = { isFavorite?: boolean; note?: string | null };
@@ -146,7 +147,7 @@ export class EntriesService {
       const isAreaRule = error.code === HA_ERROR_CODE.invalidInfo && rest !== null;
       if (!isAreaRule) throw refused(error);
 
-      const hasRest = Object.values(rest).some((value) => value !== undefined);
+      const hasRest = hasChanges(rest);
       if (hasRest) await this.saveRest({ entityId, changes: rest });
 
       throw new BadRequestException(
@@ -191,56 +192,4 @@ export class EntriesService {
 
     return entry;
   }
-}
-
-/** HA's own reason, in its language. */
-function refused(error: HaCommandError): BadRequestException {
-  return new BadRequestException(
-    apiError({
-      message: MESSAGE_ID.entryUpdateRefused,
-      details: { params: { reason: error.message } },
-    }),
-  );
-}
-
-/**
- * The changes without the part HA's rule about areas can refuse: a new area, or taking the name away
- * from an entry that has one. Null when there is neither.
- */
-function withoutAreaRule(changes: EntryChanges): EntryChanges | null {
-  const { areaId, name, ...rest } = changes;
-  if (!areaId && name !== null) return null;
-
-  return {
-    ...rest,
-    ...(areaId || areaId === undefined ? {} : { areaId }),
-    ...(name === null || name === undefined ? {} : { name }),
-  };
-}
-
-/** A blank name or icon means "back to the default", which HA expects as null. */
-function normalizeChanges(changes: EntryChanges): EntryChanges {
-  const blankToNull = (value: string | null | undefined): string | null | undefined =>
-    value === undefined ? undefined : value?.trim() || null;
-
-  return {
-    ...changes,
-    name: blankToNull(changes.name),
-    icon: blankToNull(changes.icon),
-    aliases: changes.aliases === undefined ? undefined : cleanAliases(changes.aliases),
-  };
-}
-
-/** Trimmed, no blanks, each name once (ignoring case), in the given order. */
-function cleanAliases(aliases: string[]): string[] {
-  const seen = new Set<string>();
-
-  return aliases
-    .map((alias) => alias.trim())
-    .filter((alias) => {
-      const key = alias.toLocaleLowerCase();
-      if (!alias || seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
 }

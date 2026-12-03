@@ -7,7 +7,15 @@ import { createData, type FakeHaData } from "./data";
 import { deleteFlow, flowConfigOf, getTrace, listTraces, readFlow, saveFlow } from "./flows";
 import { helperCommand } from "./helpers";
 import { createLabel, deleteLabel, updateLabel } from "./labels";
-import { addEntity, entitiesEvent, entriesOf, requireEntity, updateEntity } from "./registry";
+import {
+  addEntity,
+  DISPLAY_UNITS,
+  entitiesEvent,
+  entriesOf,
+  requireEntity,
+  updateDevice,
+  updateEntity,
+} from "./registry";
 import { deleteScene, readScene, saveScene } from "./scenes";
 import { callService } from "./services";
 import { ERROR_CODE, type EventHandler, type Payload } from "./shared";
@@ -82,6 +90,11 @@ export class FakeHa {
         return deleteLabel({ ha, payload });
       case HA_COMMAND.deviceRegistryList:
         return structuredClone([...ha.devices.values()]);
+      case HA_COMMAND.deviceRegistryUpdate:
+        return updateDevice({ ha, payload });
+      case HA_COMMAND.sensorConvertibleUnits:
+      case HA_COMMAND.numberConvertibleUnits:
+        return { units: [...(DISPLAY_UNITS[String(payload.device_class)] ?? [])] };
       case HA_COMMAND.areaRegistryList:
         return structuredClone(ha.areas);
       case HA_COMMAND.floorRegistryList:

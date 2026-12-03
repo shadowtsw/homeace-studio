@@ -478,12 +478,15 @@ const DEVICES: DemoEntity[] = [
     state: "closed",
     place: IRRIGATION,
   }),
-  sensor({
-    entityId: "sensor.solar_power",
-    name: "Solar power",
-    state: "3420",
-    unit: "W",
-    place: INVERTER,
+  withAttributes({
+    entity: sensor({
+      entityId: "sensor.solar_power",
+      name: "Solar power",
+      state: "3420",
+      unit: "W",
+      place: INVERTER,
+    }),
+    attributes: { device_class: "power", state_class: "measurement" },
   }),
   sensor({
     entityId: "sensor.house_consumption",

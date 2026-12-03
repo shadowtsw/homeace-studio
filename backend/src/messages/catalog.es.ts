@@ -34,6 +34,20 @@ export const CATALOG_ES: Catalog = {
   ENTRY_AREA_NEEDS_NAME_REST_SAVED:
     "En Home Assistant, un área propia necesita un nombre propio. Ponle un nombre a la entrada o asigna el área al dispositivo en Home Assistant. Todo lo demás está guardado.",
   ENTRY_UPDATE_REFUSED: "Home Assistant no lo ha aceptado: {reason}",
+  ENTITY_NOT_FOUND: "Home Assistant no tiene la entidad {entityId}.",
+  ENTITY_ENABLE_BLOCKED_DEVICE:
+    "El dispositivo está desactivado. Mientras lo esté, la entidad también; activa primero el dispositivo en Home Assistant.",
+  ENTITY_ENABLE_BLOCKED_INTEGRATION:
+    "La integración está desactivada. Mientras lo esté, la entidad también; activa primero la integración en Home Assistant.",
+  ENTITY_ENABLE_NO_EFFECT:
+    "Home Assistant lo ha aceptado, pero la entidad sigue desactivada. Normalmente su dispositivo o su integración está desactivado.",
+  ENTITY_DEVICE_CLASS_NOT_OFFERED: "Home Assistant no ofrece «{deviceClass}» para esta entidad.",
+  ENTITY_UNIT_NOT_OFFERED: "Home Assistant no ofrece la unidad «{unit}» para esta entidad.",
+  ENTITY_PRECISION_NOT_OFFERED: "Home Assistant no ofrece decimales para esta entidad.",
+  ENTITY_NO_DEVICE: "Esta entidad no pertenece a ningún dispositivo.",
+  ENTITY_DEVICE_AREA_SAVED: "Área del dispositivo cambiada.",
+  ENTITIES_BULK_DONE: "Hecho.",
+  ENTITY_DEVICE_AREA_MISSING: "Indica qué área debe ser (o ninguna).",
   ENTRY_NOT_IN_REGISTRY:
     "{entityId} viene de YAML sin unique_id y no se puede poner en una categoría.",
   ENTRY_MOVED: "Movido.",

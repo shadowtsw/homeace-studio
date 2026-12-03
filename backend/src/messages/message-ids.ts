@@ -40,6 +40,17 @@ export const MESSAGE_ID = {
   entryAreaNeedsName: "ENTRY_AREA_NEEDS_NAME",
   entryAreaNeedsNameRestSaved: "ENTRY_AREA_NEEDS_NAME_REST_SAVED",
   entryUpdateRefused: "ENTRY_UPDATE_REFUSED",
+  entityNotFound: "ENTITY_NOT_FOUND",
+  entityEnableBlockedDevice: "ENTITY_ENABLE_BLOCKED_DEVICE",
+  entityEnableBlockedIntegration: "ENTITY_ENABLE_BLOCKED_INTEGRATION",
+  entityEnableNoEffect: "ENTITY_ENABLE_NO_EFFECT",
+  entityDeviceClassNotOffered: "ENTITY_DEVICE_CLASS_NOT_OFFERED",
+  entityUnitNotOffered: "ENTITY_UNIT_NOT_OFFERED",
+  entityPrecisionNotOffered: "ENTITY_PRECISION_NOT_OFFERED",
+  entityNoDevice: "ENTITY_NO_DEVICE",
+  entityDeviceAreaSaved: "ENTITY_DEVICE_AREA_SAVED",
+  entitiesBulkDone: "ENTITIES_BULK_DONE",
+  entityDeviceAreaMissing: "ENTITY_DEVICE_AREA_MISSING",
 
   // Categories
   categoryPathInvalid: "CATEGORY_PATH_INVALID",

@@ -41,6 +41,15 @@ export type EntityOption = {
   areaId: string | null;
   areaName: string | null;
   labels: string[];
+  /** HA's label IDs, for adding and taking away several at once. */
+  labelIds: string[];
+  /** Hidden in dashboards HA builds itself (by the user or the integration). */
+  isHidden: boolean;
+  /**
+   * Disabled: HA does not load it, so it has no state (`state` is ""). Only in the list when asked
+   * for (`?withDisabled=true`); never offered in the flow editor.
+   */
+  isDisabled: boolean;
   /** Its folder ("Haus/Terrasse"), a category in HomeAce Studio's own scope; null when none. */
   categoryPath: string | null;
   /**
@@ -62,6 +71,8 @@ export type EntitySources = {
   labels: HaLabel[];
   /** The categories of the scope `homeace_entities`, for the folder names. */
   entityCategories: HaCategory[];
+  /** Also the disabled entities of the registry, which have no state. */
+  withDisabled?: boolean;
 };
 
 const DOMAIN_SEPARATOR = ".";
@@ -93,7 +104,19 @@ export function toEntityOptions(sources: EntitySources): EntityOption[] {
     sources.entityCategories.map((category) => [category.category_id, category.name]),
   );
 
-  const options = sources.states.map((state): EntityOption => {
+  const withState = new Set(sources.states.map((state) => state.entity_id));
+  // A disabled entity has no state; for the list it gets an empty one
+  const disabled: HaState[] = sources.withDisabled
+    ? sources.registry
+        .filter((entry) => entry.disabled_by && !withState.has(entry.entity_id))
+        .map((entry) => ({
+          entity_id: entry.entity_id,
+          state: "",
+          attributes: { friendly_name: entry.name ?? entry.original_name ?? entry.entity_id },
+        }))
+    : [];
+
+  const options = [...sources.states, ...disabled].map((state): EntityOption => {
     const entry = registry.get(state.entity_id);
     const device = entry?.device_id ? devices.get(entry.device_id) : undefined;
     const deviceName = device ? deviceContext.nameOf(device) : null;
@@ -127,6 +150,9 @@ export function toEntityOptions(sources: EntitySources): EntityOption[] {
       areaId,
       areaName: areaId ? (areaNames.get(areaId) ?? null) : null,
       labels: (entry?.labels ?? []).map((id) => labelNames.get(id) ?? id),
+      labelIds: entry?.labels ?? [],
+      isHidden: Boolean(entry?.hidden_by),
+      isDisabled: Boolean(entry?.disabled_by),
       categoryPath: categoryId ? (folderNames.get(categoryId) ?? null) : null,
       isInRegistry: entry !== undefined,
       ...(entry?.platform === SCRIPT_PLATFORM ? { scriptKey: entry.unique_id } : {}),

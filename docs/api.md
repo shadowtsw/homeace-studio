@@ -135,8 +135,12 @@ in the list, sorted by name:
 [{ "entityId": "sensor.front_door_battery", "name": "Front door sensor Battery", "shortName": "Battery",
    "domain": "sensor", "state": "91", "unit": "%", "options": null,
    "deviceId": "…", "deviceName": "Front door sensor", "areaId": "hallway", "areaName": "Hallway",
-   "labels": [], "categoryPath": "Haus/Flur", "isInRegistry": true }]
+   "labels": [], "labelIds": [], "categoryPath": "Haus/Flur", "isInRegistry": true,
+   "isHidden": false, "isDisabled": false }]
 ```
+
+`?withDisabled=true` adds the disabled entities from the registry (HA has no state for them): `state` is
+`""`, the name comes from the registry. Only the entities list asks for them, never the flow editor.
 
 - `scriptKey` (scripts only): the key in scripts.yaml (registry `unique_id`). `action: script.<key>`
   runs the script and waits for it; the key stays when the entity ID is renamed.
@@ -178,6 +182,48 @@ cleaning up owned categories, message `ENTRY_MOVED`. The category lives in the s
 
 - Errors: `400 ENTRY_NOT_IN_REGISTRY` (`params.entityId`; also for an unknown entity),
   `400 CATEGORY_PATH_INVALID`, `400 VALIDATION_FAILED`.
+
+## Entities: GET /api/entities/:entityId/properties · PATCH · POST bulk
+
+Properties of a plain entity (light, sensor …) as HA's entity settings have them (0.16). Not offered to
+the AI assistant. The registry field `options` never leaves the backend as a whole: it can hold the code
+of a lock or an alarm panel.
+
+- `GET /api/entities/:entityId/properties` → `{ entityId, domain, isInRegistry, name, originalName,
+  displayName, icon, originalIcon, deviceId, deviceName, deviceAreaId, deviceEntityCount, areaId,
+  hasOwnName, labelIds, aliases, isHidden, hiddenBy, isDisabled, disabledBy, canEnable, display,
+  isFavorite, note }`. `display` is `{ deviceClass, isDeviceClassChanged, deviceClassChoices, unit,
+  unitChoices, precision, suggestedPrecision, canSetPrecision }`. `hiddenBy` / `disabledBy`: `user`,
+  `integration`, `device`, `config_entry`, `other` or `null`. `hasOwnName` is an estimate (HA's answer
+  decides); `deviceEntityCount` counts the entities of the device that follow its area.
+- `PATCH /api/entities/:entityId` with any of `{ name, icon, areaId, labelIds, aliases, isHidden,
+  isDisabled, deviceClass }` (`null` goes back to HA's) → `{ properties, reloadDelay, requiresRestart }`,
+  message `ENTRY_UPDATED`. `deviceClass` only from `deviceClassChoices` (HA's groups: a door can become a
+  window, not a smoke detector). A new entity ID goes through `POST /api/entries/:entityId/rename`.
+- `PATCH /api/entities/:entityId/display` with `{ unit, precision }`: the unit only from `unitChoices`
+  (sensors and numbers with a device class, HA's `*/device_class_convertible_units`; HA 2025.8 has no
+  list for numbers), decimal places 0–6 for sensors where `canSetPrecision`. The options of the entity's
+  own domain are read, changed and written back whole.
+- `PATCH /api/entities/:entityId/extras` with `{ isFavorite, note }` (any entity HA knows, also without a
+  registry entry), message `ENTRY_EXTRAS_SAVED`. `GET /api/entities/extras` → `{ favorites, notes }`.
+- `POST /api/entities/:entityId/device-area` with `{ "areaId": "kitchen" }` (`null` takes it out): writes
+  only `area_id` of the entity's device, so every entity of it without an area of its own follows →
+  `{ deviceId, deviceName, followingEntityIds }`, message `ENTITY_DEVICE_AREA_SAVED`. Only on purpose
+  (the user confirms it), never as a side effect of the entity's own area.
+- `POST /api/entities/bulk` with `{ entityIds (1–200), changes: { areaId, useDeviceArea, addLabelIds,
+  removeLabelIds, icon, isHidden, isDisabled, deviceClass, isFavorite, note } }` → one
+  `{ entityId, isOk, message?, params? }` per entity, message `ENTITIES_BULK_DONE`. One entity after the
+  other; a refusal does not stop the rest. Labels are added or taken away, never replaced. With
+  `useDeviceArea`, an entity without a name of its own moves its device (once per device) and gives up
+  its own area.
+- Errors: `404 ENTITY_NOT_FOUND`, `404 AREA_NOT_FOUND`, `404 LABEL_NOT_FOUND`,
+  `400 ENTRY_NOT_IN_REGISTRY`, `400 ENTRY_AREA_NEEDS_NAME` / `ENTRY_AREA_NEEDS_NAME_REST_SAVED` (HA
+  2026.11 and newer: no area of its own without a name of its own; the rest of the call is saved),
+  `400 ENTITY_ENABLE_BLOCKED_DEVICE` / `ENTITY_ENABLE_BLOCKED_INTEGRATION` (switched off with its device
+  or integration), `400 ENTITY_ENABLE_NO_EFFECT` (HA answered ok, but it stays off),
+  `400 ENTITY_DEVICE_CLASS_NOT_OFFERED`, `400 ENTITY_UNIT_NOT_OFFERED`,
+  `400 ENTITY_PRECISION_NOT_OFFERED`, `400 ENTITY_NO_DEVICE`, `400 ENTITY_DEVICE_AREA_MISSING`,
+  `400 VALIDATION_FAILED`.
 
 ## Labels: POST /api/labels · PATCH /api/labels/:labelId · DELETE /api/labels/:labelId
 

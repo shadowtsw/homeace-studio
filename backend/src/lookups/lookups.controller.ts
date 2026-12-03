@@ -52,10 +52,11 @@ export class LookupsController {
 
   /**
    * Every entity HA has right now, with device, area, labels and its folder: for the flow editor's
-   * picker and the entities in the list.
+   * picker and the entities in the list. `?withDisabled=true` adds the disabled ones (no state), for
+   * the list only.
    */
   @Get("entities")
-  async entities(): Promise<EntityOption[]> {
+  async entities(@Query("withDisabled") withDisabled?: string): Promise<EntityOption[]> {
     const [states, registry, devices, areas, labels, entityCategories] = await Promise.all([
       this.ha.call<HaState[]>({ type: HA_COMMAND.getStates }),
       this.ha.call<HaEntityRegistryEntry[]>({ type: HA_COMMAND.entityRegistryList }),
@@ -70,7 +71,15 @@ export class LookupsController {
       }),
     ]);
 
-    return toEntityOptions({ states, registry, devices, areas, labels, entityCategories });
+    return toEntityOptions({
+      states,
+      registry,
+      devices,
+      areas,
+      labels,
+      entityCategories,
+      withDisabled: withDisabled === "true",
+    });
   }
 
   /**

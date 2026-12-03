@@ -14,13 +14,8 @@ import type {
 } from "../../ha/ha.types";
 import { mapToEntries } from "../entry.mapper";
 import type { Entry, EntryDetails } from "../entry.model";
+import { userFlag } from "../registry-changes";
 import type { EntryRepository, UpdateEntryOptions, CallServiceOptions } from "./entry.repository";
-
-/** For `hidden_by` / `disabled_by`: only "user" is ours to set; null gives the switch back to HA. */
-function userFlag(isSet: boolean | undefined): "user" | null | undefined {
-  if (isSet === undefined) return undefined;
-  return isSet ? "user" : null;
-}
 
 /** Reads entries straight from HA on every call; a cache follows once live updates exist. */
 @Injectable()

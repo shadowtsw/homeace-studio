@@ -1,0 +1,429 @@
+import { createDemoHome, type DemoEntity } from "../demo/demo-home";
+import { DemoHaConnectionService } from "../demo/demo-ha.services";
+import { FakeHa } from "../demo/fake-ha";
+import { MemoryOverlayRepository } from "../demo/memory-overlay.repository";
+import { HaCommandError } from "../ha/ha-command.error";
+import type { HaConnectionService } from "../ha/ha-connection.service";
+import { HA_COMMAND } from "../ha/ha.constants";
+import type { HaDevice, HaEntityRegistryEntry, HaState } from "../ha/ha.types";
+import type { OverlayRepository } from "../overlay/repositories/overlay.repository";
+import { EntitiesService } from "./entities.service";
+
+/** Named like its device "Terrace light": no area of its own since HA 2026.11. */
+const NO_OWN_NAME = "light.terrace";
+/** Has a name of its own ("Solar power" on the device "Inverter"), a unit and a device class. */
+const SOLAR = "sensor.solar_power";
+const DOOR = "binary_sensor.front_door";
+/** Only a state, no registry entry (YAML without unique_id). */
+const STATE_ONLY = "sensor.yaml_only";
+
+const EXTRA: DemoEntity[] = [
+  { entityId: STATE_ONLY, name: "YAML only", state: "1", platform: "template", isStateOnly: true },
+];
+
+function setup() {
+  const home = createDemoHome();
+  home.entities.push(...EXTRA);
+  const ha = new DemoHaConnectionService(new FakeHa(home));
+  const overlay = new MemoryOverlayRepository({});
+
+  return { ha, overlay, service: new EntitiesService(ha, overlay) };
+}
+
+async function registryEntry(ha: HaConnectionService, entityId: string) {
+  return ha.call<HaEntityRegistryEntry>({
+    type: HA_COMMAND.entityRegistryGet,
+    payload: { entity_id: entityId },
+  });
+}
+
+async function stateOf(ha: HaConnectionService, entityId: string): Promise<HaState | undefined> {
+  const states = await ha.call<HaState[]>({ type: HA_COMMAND.getStates });
+  return states.find((state) => state.entity_id === entityId);
+}
+
+describe("EntitiesService", () => {
+  describe("properties", () => {
+    it("shows the device, its area and whether the entity has a name of its own", async () => {
+      const properties = await setup().service.properties(NO_OWN_NAME);
+
+      expect(properties).toMatchObject({
+        isInRegistry: true,
+        hasOwnName: false,
+        deviceName: "Terrace light",
+        deviceAreaId: "terrace",
+        areaId: null,
+      });
+      expect(properties.deviceEntityCount).toBeGreaterThanOrEqual(1);
+    });
+
+    it("offers HA's units and decimal places for a sensor, and 'Show as' for a door", async () => {
+      const { service } = setup();
+
+      expect((await service.properties(SOLAR)).display).toMatchObject({
+        unit: "W",
+        unitChoices: ["W", "kW"],
+        canSetPrecision: true,
+      });
+      expect((await service.properties(DOOR)).display.deviceClassChoices).toContain("window");
+    });
+
+    it("has favorite and note only for an entity without a registry entry", async () => {
+      const properties = await setup().service.properties(STATE_ONLY);
+
+      expect(properties).toMatchObject({ isInRegistry: false, labelIds: [], isFavorite: false });
+      expect(properties.display.unitChoices).toEqual([]);
+    });
+
+    it("refuses an entity HA does not have", async () => {
+      await expect(setup().service.properties("light.nowhere")).rejects.toMatchObject({
+        response: { message: "ENTITY_NOT_FOUND" },
+      });
+    });
+  });
+
+  describe("update", () => {
+    it("saves name, icon, labels, hidden and aliases", async () => {
+      const { ha, service } = setup();
+
+      const result = await service.update({
+        entityId: SOLAR,
+        changes: {
+          name: "Roof",
+          icon: "mdi:solar-power",
+          labelIds: ["energy"],
+          isHidden: true,
+          aliases: ["PV", " pv "],
+        },
+      });
+
+      expect(result.properties).toMatchObject({
+        name: "Roof",
+        icon: "mdi:solar-power",
+        isHidden: true,
+      });
+      expect(await registryEntry(ha, SOLAR)).toMatchObject({
+        labels: ["energy"],
+        hidden_by: "user",
+        aliases: [null, "PV"],
+      });
+    });
+
+    it("refuses an area of its own without a name of its own, and keeps the rest", async () => {
+      const { ha, service } = setup();
+
+      await expect(
+        service.update({ entityId: NO_OWN_NAME, changes: { areaId: "garden", icon: "mdi:lamp" } }),
+      ).rejects.toMatchObject({ response: { message: "ENTRY_AREA_NEEDS_NAME_REST_SAVED" } });
+      expect(await registryEntry(ha, NO_OWN_NAME)).toMatchObject({
+        area_id: null,
+        icon: "mdi:lamp",
+      });
+
+      // Name and area in one call are fine
+      await service.update({ entityId: NO_OWN_NAME, changes: { name: "Lamp", areaId: "garden" } });
+      expect(await registryEntry(ha, NO_OWN_NAME)).toMatchObject({
+        name: "Lamp",
+        area_id: "garden",
+      });
+    });
+
+    it("never sends an empty text as name", async () => {
+      const { ha, service } = setup();
+
+      await service.update({ entityId: SOLAR, changes: { name: "   " } });
+
+      expect((await registryEntry(ha, SOLAR)).name).toBeNull();
+    });
+
+    it("refuses areas and labels HA does not have", async () => {
+      const { service } = setup();
+
+      await expect(
+        service.update({ entityId: SOLAR, changes: { areaId: "moon" } }),
+      ).rejects.toMatchObject({ response: { message: "AREA_NOT_FOUND" } });
+      await expect(
+        service.update({ entityId: SOLAR, changes: { labelIds: ["energy", "ghost"] } }),
+      ).rejects.toMatchObject({ response: { message: "LABEL_NOT_FOUND" } });
+    });
+
+    it("changes 'Show as' within HA's group only", async () => {
+      const { ha, service } = setup();
+
+      await service.update({ entityId: DOOR, changes: { deviceClass: "window" } });
+      expect((await registryEntry(ha, DOOR)).device_class).toBe("window");
+
+      await expect(
+        service.update({ entityId: DOOR, changes: { deviceClass: "smoke" } }),
+      ).rejects.toMatchObject({ response: { message: "ENTITY_DEVICE_CLASS_NOT_OFFERED" } });
+      await expect(
+        service.update({ entityId: SOLAR, changes: { deviceClass: "window" } }),
+      ).rejects.toMatchObject({ response: { message: "ENTITY_DEVICE_CLASS_NOT_OFFERED" } });
+    });
+
+    it("refuses changes to an entity without a registry entry", async () => {
+      await expect(
+        setup().service.update({ entityId: STATE_ONLY, changes: { icon: "mdi:x" } }),
+      ).rejects.toMatchObject({ response: { message: "ENTRY_NOT_IN_REGISTRY" } });
+    });
+
+    it("disables and enables again; the state goes and comes back", async () => {
+      const { ha, service } = setup();
+
+      await service.update({ entityId: SOLAR, changes: { isDisabled: true } });
+      expect(await stateOf(ha, SOLAR)).toBeUndefined();
+
+      const result = await service.update({ entityId: SOLAR, changes: { isDisabled: false } });
+      expect(result.properties.isDisabled).toBe(false);
+      expect(await stateOf(ha, SOLAR)).toBeDefined();
+    });
+  });
+
+  describe("enabling while the device or integration is off", () => {
+    function withRegistry(
+      entry: Partial<HaEntityRegistryEntry>,
+      updated: Partial<HaEntityRegistryEntry>,
+    ) {
+      const full = {
+        entity_id: SOLAR,
+        labels: [],
+        platform: "demo",
+        ...entry,
+      } as HaEntityRegistryEntry;
+      const call = jest.fn(({ type }: { type: string }) => {
+        if (type === HA_COMMAND.entityRegistryGet) return Promise.resolve(full);
+        if (type === HA_COMMAND.entityRegistryUpdate) {
+          return Promise.resolve({ entity_entry: { ...full, ...updated } });
+        }
+        return Promise.resolve([]);
+      });
+      const snapshot = jest.fn(() => Promise.resolve({ a: {} }));
+      const ha = { call, snapshot } as unknown as HaConnectionService;
+      const overlay = new MemoryOverlayRepository({}) as OverlayRepository;
+
+      return { call, service: new EntitiesService(ha, overlay) };
+    }
+
+    it("says so before asking HA", async () => {
+      const { call, service } = withRegistry({ disabled_by: "device" }, {});
+
+      await expect(
+        service.update({ entityId: SOLAR, changes: { isDisabled: false } }),
+      ).rejects.toMatchObject({ response: { message: "ENTITY_ENABLE_BLOCKED_DEVICE" } });
+      expect(call).not.toHaveBeenCalledWith(
+        expect.objectContaining({ type: HA_COMMAND.entityRegistryUpdate }),
+      );
+
+      await expect(
+        withRegistry({ disabled_by: "config_entry" }, {}).service.update({
+          entityId: SOLAR,
+          changes: { isDisabled: false },
+        }),
+      ).rejects.toMatchObject({ response: { message: "ENTITY_ENABLE_BLOCKED_INTEGRATION" } });
+    });
+
+    it("does not take HA's 'ok' for done when the entity stays disabled", async () => {
+      const { service } = withRegistry({ disabled_by: "user" }, { disabled_by: "device" });
+
+      await expect(
+        service.update({ entityId: SOLAR, changes: { isDisabled: false } }),
+      ).rejects.toMatchObject({ response: { message: "ENTITY_ENABLE_NO_EFFECT" } });
+    });
+  });
+
+  describe("updateDisplay", () => {
+    it("changes the unit from HA's list; HA converts the state", async () => {
+      const { ha, service } = setup();
+
+      const properties = await service.updateDisplay({
+        entityId: SOLAR,
+        changes: { unit: "kW", precision: 2 },
+      });
+
+      expect(properties.display).toMatchObject({ unit: "kW", precision: 2 });
+      expect((await stateOf(ha, SOLAR))?.state).toBe("3.42");
+    });
+
+    it("refuses units and decimal places HA does not offer", async () => {
+      const { service } = setup();
+
+      await expect(
+        service.updateDisplay({ entityId: SOLAR, changes: { unit: "bananas" } }),
+      ).rejects.toMatchObject({ response: { message: "ENTITY_UNIT_NOT_OFFERED" } });
+      await expect(
+        service.updateDisplay({ entityId: NO_OWN_NAME, changes: { precision: 1 } }),
+      ).rejects.toMatchObject({ response: { message: "ENTITY_PRECISION_NOT_OFFERED" } });
+      await expect(
+        service.updateDisplay({ entityId: SOLAR, changes: { precision: 9 } }),
+      ).rejects.toMatchObject({ response: { message: "ENTITY_PRECISION_NOT_OFFERED" } });
+    });
+
+    it("writes the options of the entity's own domain only, and keeps the other keys", async () => {
+      const entry = {
+        entity_id: SOLAR,
+        labels: [],
+        platform: "demo",
+        original_device_class: "power",
+        options: { sensor: { suggested_display_precision: 1 }, lock: { default_code: "4711" } },
+      } as unknown as HaEntityRegistryEntry;
+      const call = jest.fn(({ type }: { type: string }) => {
+        if (type === HA_COMMAND.entityRegistryGet) return Promise.resolve(entry);
+        if (type === HA_COMMAND.sensorConvertibleUnits)
+          return Promise.resolve({ units: ["W", "kW"] });
+        return Promise.resolve([]);
+      });
+      const snapshot = jest.fn(() =>
+        Promise.resolve({ a: { [SOLAR]: { s: "3420", a: { unit_of_measurement: "W" } } } }),
+      );
+      const service = new EntitiesService(
+        { call, snapshot } as unknown as HaConnectionService,
+        new MemoryOverlayRepository({}),
+      );
+
+      const properties = await service.updateDisplay({ entityId: SOLAR, changes: { unit: "kW" } });
+
+      expect(call).toHaveBeenCalledWith({
+        type: HA_COMMAND.entityRegistryUpdate,
+        payload: {
+          entity_id: SOLAR,
+          options_domain: "sensor",
+          options: { suggested_display_precision: 1, unit_of_measurement: "kW" },
+        },
+      });
+      expect(JSON.stringify(properties)).not.toContain("4711");
+    });
+  });
+
+  describe("updateDeviceArea", () => {
+    it("moves the device; its entities without an area of their own follow", async () => {
+      const { ha, service } = setup();
+
+      const result = await service.updateDeviceArea({ entityId: NO_OWN_NAME, areaId: "garden" });
+
+      const devices = await ha.call<HaDevice[]>({ type: HA_COMMAND.deviceRegistryList });
+      expect(devices.find((device) => device.id === result.deviceId)?.area_id).toBe("garden");
+      expect(result).toMatchObject({ deviceName: "Terrace light" });
+      expect(result.followingEntityIds).toContain(NO_OWN_NAME);
+    });
+
+    it("needs a device, an area HA has and an explicit choice", async () => {
+      const { service } = setup();
+
+      await expect(
+        service.updateDeviceArea({ entityId: NO_OWN_NAME, areaId: undefined }),
+      ).rejects.toMatchObject({ response: { message: "ENTITY_DEVICE_AREA_MISSING" } });
+      await expect(
+        service.updateDeviceArea({ entityId: NO_OWN_NAME, areaId: "moon" }),
+      ).rejects.toMatchObject({ response: { message: "AREA_NOT_FOUND" } });
+      await expect(
+        service.updateDeviceArea({ entityId: STATE_ONLY, areaId: "garden" }),
+      ).rejects.toMatchObject({ response: { message: "ENTRY_NOT_IN_REGISTRY" } });
+    });
+  });
+
+  describe("updateExtras", () => {
+    it("keeps favorite and note of any entity, also without a registry entry", async () => {
+      const { service } = setup();
+
+      await service.updateExtras({
+        entityId: STATE_ONLY,
+        extras: { isFavorite: true, note: " Hm " },
+      });
+
+      expect(await service.extras()).toEqual({
+        favorites: [STATE_ONLY],
+        notes: { [STATE_ONLY]: "Hm" },
+      });
+      await expect(
+        service.updateExtras({ entityId: "light.nowhere", extras: { isFavorite: true } }),
+      ).rejects.toMatchObject({ response: { message: "ENTITY_NOT_FOUND" } });
+    });
+  });
+
+  describe("updateMany", () => {
+    it("adds and takes away labels, never replaces them", async () => {
+      const { ha, service } = setup();
+      await service.update({ entityId: SOLAR, changes: { labelIds: ["weather"] } });
+
+      const results = await service.updateMany({
+        entityIds: [SOLAR, DOOR],
+        changes: { addLabelIds: ["energy"], removeLabelIds: ["weather"] },
+      });
+
+      expect(results.every((result) => result.isOk)).toBe(true);
+      expect((await registryEntry(ha, SOLAR)).labels).toEqual(["energy"]);
+      expect((await registryEntry(ha, DOOR)).labels).toContain("energy");
+    });
+
+    it("goes on after a refusal and says why for each", async () => {
+      const { service } = setup();
+
+      const results = await service.updateMany({
+        entityIds: [NO_OWN_NAME, SOLAR, STATE_ONLY],
+        changes: { areaId: "garden" },
+      });
+
+      expect(results).toEqual([
+        { entityId: NO_OWN_NAME, isOk: false, message: "ENTRY_AREA_NEEDS_NAME", params: undefined },
+        { entityId: SOLAR, isOk: true },
+        { entityId: STATE_ONLY, isOk: false, message: "ENTRY_NOT_IN_REGISTRY" },
+      ]);
+    });
+
+    it("moves the device instead when asked, once per device", async () => {
+      const { ha, service } = setup();
+
+      const [result] = await service.updateMany({
+        entityIds: [NO_OWN_NAME],
+        changes: { areaId: "garden", useDeviceArea: true },
+      });
+
+      expect(result).toMatchObject({ isOk: true, message: "ENTITY_DEVICE_AREA_SAVED" });
+      const devices = await ha.call<HaDevice[]>({ type: HA_COMMAND.deviceRegistryList });
+      expect(devices.find((device) => device.name === "Terrace light")?.area_id).toBe("garden");
+    });
+
+    it("sets favorite and note also for entities without a registry entry", async () => {
+      const { service } = setup();
+
+      const results = await service.updateMany({
+        entityIds: [SOLAR, STATE_ONLY],
+        changes: { isFavorite: true },
+      });
+
+      expect(results.every((result) => result.isOk)).toBe(true);
+      expect((await service.extras()).favorites).toEqual([SOLAR, STATE_ONLY]);
+    });
+
+    it("refuses an unknown area before touching anything", async () => {
+      await expect(
+        setup().service.updateMany({ entityIds: [SOLAR], changes: { areaId: "moon" } }),
+      ).rejects.toMatchObject({ response: { message: "AREA_NOT_FOUND" } });
+    });
+  });
+
+  it("passes on HA's own reason when it refuses", async () => {
+    const call = jest.fn(({ type }: { type: string }) => {
+      if (type === HA_COMMAND.entityRegistryGet) {
+        return Promise.resolve({ entity_id: SOLAR, labels: [], platform: "demo" });
+      }
+      if (type === HA_COMMAND.entityRegistryUpdate) {
+        return Promise.reject(new HaCommandError("invalid_format", "No way"));
+      }
+      return Promise.resolve([]);
+    });
+    const service = new EntitiesService(
+      {
+        call,
+        snapshot: jest.fn(() => Promise.resolve({ a: {} })),
+      } as unknown as HaConnectionService,
+      new MemoryOverlayRepository({}),
+    );
+
+    await expect(
+      service.update({ entityId: SOLAR, changes: { icon: "mdi:x" } }),
+    ).rejects.toMatchObject({
+      response: { message: "ENTRY_UPDATE_REFUSED", params: { reason: "No way" } },
+    });
+  });
+});

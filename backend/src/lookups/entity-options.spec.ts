@@ -83,6 +83,30 @@ describe("entity options", () => {
     });
   });
 
+  it("adds the disabled entities without a state only when asked, marked as disabled", () => {
+    const sources = {
+      states: [{ entity_id: "light.on", state: "on", attributes: { friendly_name: "On" } }],
+      registry: [
+        registry("light.on", { hidden_by: "integration", labels: ["batt"] }),
+        registry("light.off", { disabled_by: "user", original_name: "Old lamp" }),
+      ],
+      devices: [],
+      areas: [],
+      labels: [],
+      entityCategories: [],
+    };
+
+    expect(toEntityOptions(sources).map((option) => option.entityId)).toEqual(["light.on"]);
+
+    const options = toEntityOptions({ ...sources, withDisabled: true });
+    expect(options.map((option) => [option.entityId, option.isDisabled])).toEqual([
+      ["light.off", true],
+      ["light.on", false],
+    ]);
+    expect(options[0]).toMatchObject({ name: "Old lamp", state: "" });
+    expect(options[1]).toMatchObject({ isHidden: true, labelIds: ["batt"] });
+  });
+
   it("says where HA's words for its states are, unless only its domain has some", () => {
     const options = toEntityOptions({
       states: [

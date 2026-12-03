@@ -15,6 +15,8 @@ export const DOMAIN_SEPARATOR = ".";
 export const ERROR_CODE = {
   notFound: "not_found",
   invalid: "invalid_format",
+  /** HA 2026.11+: an area of its own needs a name of its own. */
+  invalidInfo: "invalid_info",
   unknownCommand: "unknown_command",
 } as const;
 

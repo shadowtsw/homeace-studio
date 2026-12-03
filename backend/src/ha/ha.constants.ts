@@ -57,6 +57,12 @@ export const HA_COMMAND = {
   traceList: "trace/list",
   traceGet: "trace/get",
   deviceRegistryList: "config/device_registry/list",
+  /** Only `area_id` is ever written (docs/api.md, entities). */
+  deviceRegistryUpdate: "config/device_registry/update",
+  /** The units a sensor of a device class can be shown in. */
+  sensorConvertibleUnits: "sensor/device_class_convertible_units",
+  /** The same for numbers; HA 2025.8 has none, then a number keeps its unit. */
+  numberConvertibleUnits: "number/device_class_convertible_units",
   floorRegistryList: "config/floor_registry/list",
   /** Tags (NFC, QR codes); unknown to HA without its integration "tag". */
   tagList: "tag/list",

@@ -34,6 +34,21 @@ export const CATALOG_FR: Catalog = {
   ENTRY_AREA_NEEDS_NAME_REST_SAVED:
     "Dans Home Assistant, une pièce propre exige un nom propre. Donnez un nom à l'élément, ou définissez la pièce sur l'appareil dans Home Assistant. Tout le reste est enregistré.",
   ENTRY_UPDATE_REFUSED: "Home Assistant ne l'a pas accepté : {reason}",
+  ENTITY_NOT_FOUND: "Home Assistant n'a pas d'entité {entityId}.",
+  ENTITY_ENABLE_BLOCKED_DEVICE:
+    "L'appareil est désactivé. Tant qu'il l'est, l'entité reste désactivée ; activez d'abord l'appareil dans Home Assistant.",
+  ENTITY_ENABLE_BLOCKED_INTEGRATION:
+    "L'intégration est désactivée. Tant qu'elle l'est, l'entité reste désactivée ; activez d'abord l'intégration dans Home Assistant.",
+  ENTITY_ENABLE_NO_EFFECT:
+    "Home Assistant l'a accepté, mais l'entité est toujours désactivée. Le plus souvent, son appareil ou son intégration est désactivé.",
+  ENTITY_DEVICE_CLASS_NOT_OFFERED:
+    "Home Assistant ne propose pas « {deviceClass} » pour cette entité.",
+  ENTITY_UNIT_NOT_OFFERED: "Home Assistant ne propose pas l'unité « {unit} » pour cette entité.",
+  ENTITY_PRECISION_NOT_OFFERED: "Home Assistant ne propose pas de décimales pour cette entité.",
+  ENTITY_NO_DEVICE: "Cette entité n'appartient à aucun appareil.",
+  ENTITY_DEVICE_AREA_SAVED: "Pièce de l'appareil modifiée.",
+  ENTITIES_BULK_DONE: "Terminé.",
+  ENTITY_DEVICE_AREA_MISSING: "Indiquez la pièce voulue (ou aucune).",
   ENTRY_NOT_IN_REGISTRY:
     "{entityId} provient du YAML sans unique_id et ne peut pas être placé dans une catégorie.",
   ENTRY_MOVED: "Déplacé.",

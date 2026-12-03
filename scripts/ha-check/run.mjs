@@ -17,6 +17,7 @@ import { existsSync } from "node:fs";
 import { delimiter, join, resolve } from "node:path";
 import { argument, sleep } from "../devtools.mjs";
 import { FLOW_CHECKS } from "./checks-flows.mjs";
+import { ENTITY_CHECKS } from "./checks-entities.mjs";
 import { HOME_CHECKS } from "./checks-home.mjs";
 import { runChecks } from "./checks.mjs";
 import { waitForHa } from "./clients.mjs";
@@ -44,9 +45,12 @@ const WINDOWS_DOCKER_DIR = "C:\\Program Files\\Docker\\Docker\\resources\\bin";
 const WRITE_CONFIGURATION =
   "cat > /config/configuration.yaml && echo '[]' > /config/automations.yaml" +
   " && touch /config/scripts.yaml /config/scenes.yaml";
-const NOT_COVERED = "HA user (ingress headers), Supervisor (install, update), icon packs from HACS";
+const NOT_COVERED =
+  "HA user (ingress headers), Supervisor (install, update), icon packs from HACS";
 /** What HA logs when it refuses a WebSocket command; the app may have swallowed the answer. */
-const REFUSED_COMMAND = new RegExp(`Error handling message: (.+?) ${OWNER.name}`);
+const REFUSED_COMMAND = new RegExp(
+  `Error handling message: (.+?) ${OWNER.name}`,
+);
 
 const docker = createDocker();
 
@@ -55,13 +59,18 @@ await main();
 async function main() {
   // Start from scratch, or only clean up
   removeAll();
-  if (process.argv.includes("--down")) return console.log("Removed the HA check containers.");
+  if (process.argv.includes("--down"))
+    return console.log("Removed the HA check containers.");
 
   // HA with the demo integration and the test home
   const haImage = `${HA_IMAGE}:${argument("--ha", DEFAULT_HA_TAG)}`;
   startHa(haImage);
   const appImage = argument("--image", "") || buildApp();
-  await waitForHa({ haUrl: HA_URL, timeoutMs: TIMING.haStartMs, pollMs: TIMING.pollMs });
+  await waitForHa({
+    haUrl: HA_URL,
+    timeoutMs: TIMING.haStartMs,
+    pollMs: TIMING.pollMs,
+  });
   const setup = await setUpHa({ haUrl: HA_URL });
   console.log(`\nHA ${setup.version} (${haImage}) · app ${appImage}`);
   for (const note of setup.notes) console.log(`  HA refused: ${note}`);
@@ -70,31 +79,53 @@ async function main() {
   await startApp({ appImage, token: setup.token });
   const ui = await checkUi({ appUrl: APP_URL });
   printUi(ui);
-  const checks = [...FLOW_CHECKS, ...HOME_CHECKS];
+  const checks = [...FLOW_CHECKS, ...HOME_CHECKS, ...ENTITY_CHECKS];
   const { token, leftOut } = setup;
-  const results = await runChecks({ checks, appUrl: APP_URL, haUrl: HA_URL, token, leftOut });
+  const results = await runChecks({
+    checks,
+    appUrl: APP_URL,
+    haUrl: HA_URL,
+    token,
+    leftOut,
+  });
 
   // Summary; HA and the app keep running
   const refused = refusedCommands();
-  const isGreen = printSummary({ ui, results, refused, leftOut: leftOut.items });
+  const isGreen = printSummary({
+    ui,
+    results,
+    refused,
+    leftOut: leftOut.items,
+  });
   process.exitCode = isGreen ? 0 : 1;
 }
 
 /** `docker(args, { input })` runs Docker and throws with its output when it fails. */
 function createDocker() {
   const desktopDocker = join(WINDOWS_DOCKER_DIR, "docker.exe");
-  const isDesktopOnWindows = process.platform === "win32" && existsSync(desktopDocker);
-  const pathKey = Object.keys(process.env).find((key) => key.toUpperCase() === "PATH") ?? "PATH";
+  const isDesktopOnWindows =
+    process.platform === "win32" && existsSync(desktopDocker);
+  const pathKey =
+    Object.keys(process.env).find((key) => key.toUpperCase() === "PATH") ??
+    "PATH";
   const pathWithDocker = `${WINDOWS_DOCKER_DIR}${delimiter}${process.env[pathKey]}`;
   const envWithDocker = { ...process.env, [pathKey]: pathWithDocker };
   const env = isDesktopOnWindows ? envWithDocker : process.env;
   const command = isDesktopOnWindows ? desktopDocker : "docker";
 
   return function docker(args, { input, mayFail = false, isLog = false } = {}) {
-    const result = spawnSync(command, args, { cwd: ROOT, env, input, encoding: "utf8" });
+    const result = spawnSync(command, args, {
+      cwd: ROOT,
+      env,
+      input,
+      encoding: "utf8",
+    });
     const hasFailed = result.status !== 0 && !mayFail;
 
-    if (hasFailed) throw new Error(`docker ${args[0]} failed:\n${result.stderr || result.error}`);
+    if (hasFailed)
+      throw new Error(
+        `docker ${args[0]} failed:\n${result.stderr || result.error}`,
+      );
     // HA and the app log to stderr
     return (isLog ? result.stdout + result.stderr : result.stdout).trim();
   };
@@ -116,7 +147,18 @@ function startHa(haImage) {
   const volume = `${DOCKER_NAME.haVolume}:/config`;
   docker(["volume", "create", DOCKER_NAME.haVolume]);
   docker(
-    ["run", "--rm", "-i", "-v", volume, "--entrypoint", "sh", haImage, "-c", WRITE_CONFIGURATION],
+    [
+      "run",
+      "--rm",
+      "-i",
+      "-v",
+      volume,
+      "--entrypoint",
+      "sh",
+      haImage,
+      "-c",
+      WRITE_CONFIGURATION,
+    ],
     {
       input: HA_CONFIGURATION,
     },
@@ -144,7 +186,14 @@ function startHa(haImage) {
 function buildApp() {
   console.log("Building the app from this working tree (lint, tests, build) …");
   const buildArgs = ["--build-arg", "BUILD_VERSION=ha-check", "-t", APP_IMAGE];
-  docker(["build", "--quiet", "-f", "homeace-studio/Dockerfile", ...buildArgs, "."]);
+  docker([
+    "build",
+    "--quiet",
+    "-f",
+    "homeace-studio/Dockerfile",
+    ...buildArgs,
+    ".",
+  ]);
   return APP_IMAGE;
 }
 
@@ -198,7 +247,9 @@ function printUi({ flows, consoleErrors }) {
     for (const problem of problems) console.log(`   ${problem}`);
   }
   const errors = [...new Set(consoleErrors)].join("\n   ") || "none";
-  console.log(`${consoleErrors.length ? "❌" : "✅"} console errors: ${errors}\n\nAPI`);
+  console.log(
+    `${consoleErrors.length ? "❌" : "✅"} console errors: ${errors}\n\nAPI`,
+  );
 }
 
 function isFlowOk({ blocks, unknown, problems }) {
@@ -208,7 +259,9 @@ function isFlowOk({ blocks, unknown, problems }) {
 /** The commands HA refused while the checks ran, each once. */
 function refusedCommands() {
   const lines = docker(["logs", DOCKER_NAME.ha], { isLog: true }).split("\n");
-  const messages = lines.map((line) => REFUSED_COMMAND.exec(line)?.[1]).filter(Boolean);
+  const messages = lines
+    .map((line) => REFUSED_COMMAND.exec(line)?.[1])
+    .filter(Boolean);
 
   return [...new Set(messages)];
 }
@@ -216,7 +269,12 @@ function refusedCommands() {
 function printSummary({ ui, results, refused, leftOut }) {
   const failedChecks = results.filter((result) => !result.isOk);
   const failedFlows = ui.flows.filter((flow) => !isFlowOk(flow));
-  const failures = [...failedChecks, ...failedFlows, ...ui.consoleErrors, ...refused];
+  const failures = [
+    ...failedChecks,
+    ...failedFlows,
+    ...ui.consoleErrors,
+    ...refused,
+  ];
   const isGreen = failures.length === 0;
   const greenCount = results.length - failedChecks.length;
   const clickCount = ui.flows.reduce((sum, flow) => sum + flow.clicks, 0);
@@ -226,10 +284,14 @@ function printSummary({ ui, results, refused, leftOut }) {
   );
 
   if (leftOut.length > 0) {
-    console.log(`\n⏭️ Left out, this HA is too old for it:\n   ${leftOut.join("\n   ")}`);
+    console.log(
+      `\n⏭️ Left out, this HA is too old for it:\n   ${leftOut.join("\n   ")}`,
+    );
   }
   const isComplete = leftOut.length === 0;
-  const greenText = isComplete ? "✅ All green" : "🟡 Not everything checked, the rest is green";
+  const greenText = isComplete
+    ? "✅ All green"
+    : "🟡 Not everything checked, the rest is green";
 
   console.log(
     `\n${isGreen ? greenText : "❌ Not green"}: API ${greenCount}/${results.length}, UI ${ui.flows.length - failedFlows.length}/${ui.flows.length} flows, ${clickCount} clicks`,

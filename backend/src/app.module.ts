@@ -17,6 +17,7 @@ import { DuplicateModule } from "./duplicate/duplicate.module";
 import { ApiExceptionFilter } from "./common/api/api-exception.filter";
 import { ResponseEnvelopeInterceptor } from "./common/api/response-envelope.interceptor";
 import { EditorModule } from "./editor/editor.module";
+import { EntitiesModule } from "./entities/entities.module";
 import { EntriesModule } from "./entries/entries.module";
 import { EntitySortingModule } from "./entity-sorting/entity-sorting.module";
 import { HaModule } from "./ha/ha.module";
@@ -35,6 +36,7 @@ import { DryRunModule } from "./dryrun/dryrun.module";
     HaModule,
     MessagesModule,
     CategoriesModule,
+    EntitiesModule,
     EntriesModule,
     HelpersModule,
     LookupsModule,

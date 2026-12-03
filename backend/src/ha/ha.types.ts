@@ -45,6 +45,28 @@ export type HaEntityRegistryEntry = {
    * keep a `null` in it that stands for the entity's own name.
    */
   aliases?: (string | null)[];
+  /** Only in `get`: the device class the user chose; null means the integration's. */
+  device_class?: string | null;
+  /** Only in `get`: the integration's device class. */
+  original_device_class?: string | null;
+  /** Only in `get`: the integration's icon. */
+  original_icon?: string | null;
+  /** Only in `get`: e.g. `{ state_class: "measurement" }`. */
+  capabilities?: Record<string, unknown> | null;
+  /**
+   * Display options per domain (`{ sensor: { unit_of_measurement, display_precision } }`). Can hold
+   * the default code of a lock or an alarm panel: **never** pass it on (UI, log, versions, AI).
+   */
+  options?: Record<string, Record<string, unknown> | undefined> | null;
+};
+
+/** The answer of `config/entity_registry/update`. */
+export type HaEntityRegistryUpdateResult = {
+  entity_entry: HaEntityRegistryEntry;
+  /** Seconds until the integration is reloaded after enabling (HA reloads it, 25.8 waits). */
+  reload_delay?: number;
+  /** Enabling a YAML entity without config entry: HA must restart (or reload) first. */
+  require_restart?: boolean;
 };
 
 /** A device from `config/device_registry/list`. */
@@ -82,6 +104,8 @@ export type HaState = {
     unit_of_measurement?: string;
     /** "motion", "door", "temperature" …; set by the integration. */
     device_class?: string;
+    /** "measurement", "total" …: a sensor with one can have decimal places. */
+    state_class?: string;
     /** Automations and scripts: when they last ran; null when never. */
     last_triggered?: string | null;
     /** Scenes and groups: their member entities. */

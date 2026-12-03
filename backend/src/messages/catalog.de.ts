@@ -34,6 +34,22 @@ export const CATALOG_DE: Catalog = {
   ENTRY_AREA_NEEDS_NAME_REST_SAVED:
     "Ein eigener Bereich geht in Home Assistant nur mit einem eigenen Namen. Gib dem Eintrag einen Namen, oder setz den Bereich in Home Assistant am Gerät. Alles andere ist gespeichert.",
   ENTRY_UPDATE_REFUSED: "Home Assistant hat das nicht angenommen: {reason}",
+  ENTITY_NOT_FOUND: "Die Entität {entityId} gibt es in Home Assistant nicht.",
+  ENTITY_ENABLE_BLOCKED_DEVICE:
+    "Das Gerät ist deaktiviert. Solange es aus ist, bleibt auch die Entität aus; schalte zuerst das Gerät in Home Assistant ein.",
+  ENTITY_ENABLE_BLOCKED_INTEGRATION:
+    "Die Integration ist deaktiviert. Solange sie aus ist, bleibt auch die Entität aus; schalte zuerst die Integration in Home Assistant ein.",
+  ENTITY_ENABLE_NO_EFFECT:
+    "Home Assistant hat das angenommen, die Entität ist aber weiter deaktiviert. Meist ist ihr Gerät oder ihre Integration aus.",
+  ENTITY_DEVICE_CLASS_NOT_OFFERED:
+    "„{deviceClass}“ bietet Home Assistant für diese Entität nicht an.",
+  ENTITY_UNIT_NOT_OFFERED: "Die Einheit „{unit}“ bietet Home Assistant für diese Entität nicht an.",
+  ENTITY_PRECISION_NOT_OFFERED:
+    "Nachkommastellen bietet Home Assistant für diese Entität nicht an.",
+  ENTITY_NO_DEVICE: "Diese Entität gehört zu keinem Gerät.",
+  ENTITY_DEVICE_AREA_SAVED: "Bereich des Geräts geändert.",
+  ENTITIES_BULK_DONE: "Fertig.",
+  ENTITY_DEVICE_AREA_MISSING: "Gib an, welcher Bereich es sein soll (oder keiner).",
   ENTRY_NOT_IN_REGISTRY:
     "{entityId} stammt aus YAML ohne unique_id und kann keiner Kategorie zugeordnet werden.",
   ENTRY_MOVED: "Verschoben.",
