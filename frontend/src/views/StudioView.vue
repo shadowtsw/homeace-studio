@@ -142,9 +142,11 @@ import { useStudioLoading } from "@/composables/studio/useStudioLoading";
 import { useStudioSelection } from "@/composables/studio/useStudioSelection";
 import { useStudioWindowEvents } from "@/composables/studio/useStudioWindowEvents";
 import { CATEGORY_FILTER, NAV_MODE } from "@/constants/entries";
+import { NEW_GROUP_ID } from "@/constants/groupHelpers";
 import { PANE, PANE_WIDTH_LIMITS } from "@/constants/layout";
 import { useCheckupStore } from "@/stores/checkupStore";
 import { useDraftsStore } from "@/stores/draftsStore";
+import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
 import { useEditorStore } from "@/stores/editorStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useLayoutStore } from "@/stores/layoutStore";
@@ -161,6 +163,7 @@ const entryActions = useEntryActions();
 const { isLive } = useLiveUpdates();
 const editorStore = useEditorStore();
 const draftsStore = useDraftsStore();
+const groupDrafts = useGroupDraftsStore();
 /** Several ticked entities into a folder, with its own folder dialog. */
 const entityMove = useEntityBulkMove();
 const areaActions = useAreaActions();
@@ -174,8 +177,18 @@ watch(
 
 const { displayFlow, catalog } = useDisplayFlow({ entry: data.selectedEntry });
 
-/** Entries with unsaved edits: flows, helper settings and scenes. */
-const unsavedIds = computed(() => new Set([...editorStore.unsavedIds, ...draftsStore.unsavedIds]));
+/** Entries with unsaved edits: flows, helper settings, scenes, groups and a group not in HA yet. */
+const unsavedIds = computed(
+  () => new Set([...editorStore.unsavedIds, ...draftsStore.unsavedIds, ...groupDrafts.unsavedIds]),
+);
+
+// A new group nothing was put into is not kept once something else is opened.
+watch(
+  () => studio.selectedEntityId,
+  (entityId) => {
+    if (entityId !== NEW_GROUP_ID) groupDrafts.dropUnstarted();
+  },
+);
 
 useStudioWindowEvents({ entry: data.selectedEntry, unsavedIds });
 

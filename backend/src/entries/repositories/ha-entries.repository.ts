@@ -16,6 +16,9 @@ import { mapToEntries } from "../entry.mapper";
 import type { Entry, EntryDetails } from "../entry.model";
 import type { EntryRepository, UpdateEntryOptions, CallServiceOptions } from "./entry.repository";
 
+/** The integration of group helpers. */
+const GROUP_DOMAIN = "group";
+
 /** For `hidden_by` / `disabled_by`: only "user" is ours to set; null gives the switch back to HA. */
 function userFlag(isSet: boolean | undefined): "user" | null | undefined {
   if (isSet === undefined) return undefined;
@@ -41,11 +44,17 @@ export class HaEntriesRepository implements EntryRepository {
       ]);
 
     const helperConfigEntryIds = new Set(helperConfigEntries.map((entry) => entry.entry_id));
+    const groupConfigEntryIds = new Set(
+      helperConfigEntries
+        .filter((entry) => entry.domain === GROUP_DOMAIN)
+        .map((entry) => entry.entry_id),
+    );
 
     return mapToEntries({
       registryEntries,
       states,
       helperConfigEntryIds,
+      groupConfigEntryIds,
       categoriesByScope,
       labels,
       areas,

@@ -51,6 +51,11 @@ export type Entry = {
    * only show it. Null where HA has none (helpers, scenes of integrations).
    */
   haPage: string | null;
+  /**
+   * A group helper (config entry of the integration "group"), whose settings HomeAce Studio can
+   * change; left out for everything else. The backend checks it again on every change.
+   */
+  isGroupHelper?: true;
   /** Own extras from the overlay; HA does not know about them. */
   isFavorite: boolean;
   note: string | null;

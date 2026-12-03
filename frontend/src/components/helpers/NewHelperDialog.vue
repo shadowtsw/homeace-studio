@@ -1,5 +1,5 @@
 <template>
-  <DialogFrame :title="t('helper.title')" @close="emit('cancel')" @submit="submit">
+  <DialogFrame :title="t('helper.title')" is-fixed-height @close="emit('cancel')" @submit="submit">
     <div class="new-helper__types" role="radiogroup" :aria-label="t('helper.type')">
       <button
         v-for="option in HELPER_TYPES"
@@ -7,12 +7,23 @@
         type="button"
         role="radio"
         class="new-helper__type"
-        :class="{ 'new-helper__type--active': type === option }"
-        :aria-checked="type === option"
+        :class="{ 'new-helper__type--active': !isGroup && type === option }"
+        :aria-checked="!isGroup && type === option"
         @click="selectType(option)"
       >
         <span class="mdi" :class="HELPER_TYPE_ICON[option]" />
         <span>{{ t(`helper.types.${option}`) }}</span>
+      </button>
+      <button
+        type="button"
+        role="radio"
+        class="new-helper__type"
+        :class="{ 'new-helper__type--active': isGroup }"
+        :aria-checked="isGroup"
+        @click="selectGroup"
+      >
+        <span class="mdi" :class="GROUP_ICON" />
+        <span>{{ t("group.label") }}</span>
       </button>
     </div>
     <p class="new-helper__later">{{ t("helper.later") }}</p>
@@ -44,7 +55,24 @@
       </label>
     </div>
 
-    <HelperSettingsFields v-model="settings" :type="type" />
+    <template v-if="isGroup">
+      <GroupKindField
+        :draft="group"
+        :kinds="groupKinds"
+        @choose="(kind) => chooseNewGroupKind({ draft: group, kind })"
+      />
+      <GroupFields
+        v-model="group.settings"
+        :kind="group.kind"
+        :missing="[]"
+        :self-id="null"
+        :can-drop="false"
+        :is-technical-details-visible="isTechnicalDetailsVisible"
+        @add="(entityId) => addNewGroupMember({ draft: group, entityId })"
+        @remove="(entityId) => removeNewGroupMember({ draft: group, entityId })"
+      />
+    </template>
+    <HelperSettingsFields v-else v-model="settings" :type="type" />
 
     <template #buttons>
       <button class="btn" type="button" :disabled="isBusy" @click="emit('cancel')">
@@ -53,8 +81,9 @@
       <button
         class="btn btn--primary"
         type="submit"
-        :disabled="isBusy || !name.trim()"
+        :disabled="isBusy || Boolean(problem)"
         :aria-busy="isBusy"
+        :title="problem ?? undefined"
       >
         {{ t("common.create") }}
       </button>
@@ -63,11 +92,14 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, useId, useTemplateRef } from "vue";
+import { computed, onMounted, ref, useId, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import DialogFrame from "@/components/common/DialogFrame.vue";
 import FolderPathField from "@/components/common/FolderPathField.vue";
+import GroupFields from "@/components/helpers/groups/GroupFields.vue";
+import GroupKindField from "@/components/helpers/groups/GroupKindField.vue";
+import { GROUP_ICON, type GroupKind } from "@/constants/groupHelpers";
 import {
   DEFAULT_HELPER_SETTINGS,
   HELPER_TYPE_ICON,
@@ -75,7 +107,15 @@ import {
   type HelperSettings,
   type HelperType,
 } from "@/constants/helpers";
+import { fetchGroupKinds, type NewGroupWithIcon } from "@/services/groupHelpersService";
 import type { NewHelper } from "@/services/helpersService";
+import { newGroupProblem } from "@/utils/groupHelpers";
+import {
+  addNewGroupMember,
+  chooseNewGroupKind,
+  emptyNewGroup,
+  removeNewGroupMember,
+} from "@/utils/newGroupDraft";
 
 import HelperSettingsFields from "./HelperSettingsFields.vue";
 
@@ -85,11 +125,13 @@ const props = defineProps<{
   /** Existing folder paths, offered as suggestions. */
   allPaths: string[];
   isBusy: boolean;
+  isTechnicalDetailsVisible: boolean;
 }>();
 
 const emit = defineEmits<{
   cancel: [];
   confirm: [helper: NewHelper];
+  confirmGroup: [group: NewGroupWithIcon];
 }>();
 
 const { t } = useI18n();
@@ -103,24 +145,60 @@ const icon = ref("");
 const folder = ref(props.initialFolder ?? "");
 const settings = ref<HelperSettings>(structuredClone(DEFAULT_HELPER_SETTINGS.input_boolean));
 
+/** "Gruppe": its own fields; name, folder and icon stay as typed. */
+const isGroup = ref(false);
+const group = ref(emptyNewGroup(null));
+/** The kinds HA offers; null until known (then every kind HomeAce Studio knows). */
+const groupKinds = ref<GroupKind[] | null>(null);
+
+/** Why "Anlegen" is not possible yet; shown as its tooltip. */
+const problem = computed((): string | null => {
+  if (!isGroup.value) return name.value.trim() ? null : t("group.problem.name");
+
+  const found = newGroupProblem({
+    name: name.value,
+    kind: group.value.kind,
+    settings: group.value.settings,
+  });
+  return found ? t(`group.problem.${found}`) : null;
+});
+
 /** Each type starts from its own defaults; switching type discards the other type's values. */
 function selectType(next: HelperType): void {
+  isGroup.value = false;
   type.value = next;
   settings.value = structuredClone(DEFAULT_HELPER_SETTINGS[next]);
 }
 
+async function selectGroup(): Promise<void> {
+  if (isGroup.value) return;
+  isGroup.value = true;
+  group.value = emptyNewGroup(null);
+  if (groupKinds.value) return;
+
+  try {
+    groupKinds.value = await fetchGroupKinds();
+  } catch (error) {
+    // Without HA's list every kind HomeAce Studio knows is offered; HA refuses one it lacks.
+    console.error("Loading the group kinds failed", error);
+  }
+}
+
 function submit(): void {
   const trimmedName = name.value.trim();
+  if (!trimmedName || problem.value) return;
 
-  if (!trimmedName) return;
-
-  emit("confirm", {
-    type: type.value,
+  const common = {
     name: trimmedName,
     icon: icon.value.trim() || undefined,
     categoryPath: folder.value.trim() || null,
-    settings: settings.value,
-  });
+  };
+  if (!isGroup.value) {
+    emit("confirm", { ...common, type: type.value, settings: settings.value });
+    return;
+  }
+  const { kind } = group.value;
+  if (kind) emit("confirmGroup", { ...common, kind, settings: group.value.settings });
 }
 
 onMounted(() => nameInput.value?.focus());

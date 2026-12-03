@@ -73,7 +73,7 @@ export const CATALOG_RU: Catalog = {
   HELPER_CREATED: "Вспомогательный элемент создан.",
   HELPER_SETTINGS_INVALID: "Недопустимое значение настройки «{field}».",
   HELPER_NOT_EDITABLE:
-    "{entityId} пока нельзя настроить здесь. Вспомогательные элементы шаблонов и групп появятся позже; до тех пор — в Home Assistant.",
+    "{entityId} пока нельзя настроить здесь. Вспомогательные элементы этого вида появятся позже; до тех пор — в Home Assistant.",
   HELPER_SETTINGS_SAVED: "Настройки сохранены в Home Assistant.",
   GROUP_KIND_UNKNOWN: "Home Assistant не предлагает здесь такой тип группы: {kind}.",
   GROUP_MEMBER_KIND: "{member} не подходит для этого типа группы.",

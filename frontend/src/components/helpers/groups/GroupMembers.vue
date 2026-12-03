@@ -1,0 +1,380 @@
+<template>
+  <!-- Entities from the list can be dropped here, like devices onto a scene. -->
+  <div
+    class="group-members"
+    :class="{
+      'group-members--drop-ok': canDrop && drop.sign.value?.isOk,
+      'group-members--drop-no': canDrop && drop.sign.value && !drop.sign.value.isOk,
+      'group-members--drop-over': drop.isDropOver.value,
+    }"
+    @dragover="canDrop && drop.onDragOver($event)"
+    @dragleave="canDrop && drop.onDragLeave($event)"
+    @drop="canDrop && drop.onDrop($event)"
+  >
+    <span class="field-label">{{ t("group.members") }}</span>
+    <span
+      v-if="canDrop && drop.sign.value"
+      class="group-members__sign"
+      :class="{ 'group-members__sign--no': !drop.sign.value.isOk }"
+    >
+      <span class="mdi" :class="drop.sign.value.isOk ? 'mdi-plus-circle-outline' : 'mdi-cancel'" />
+      {{ drop.sign.value.text }}
+    </span>
+
+    <ol v-if="members.length" class="group-members__list">
+      <li
+        v-for="(id, index) in members"
+        :key="id"
+        class="group-members__row"
+        :class="{ 'group-members__row--missing': isMissing(id) }"
+        :data-group-member="id"
+      >
+        <!-- Taken out of a group that hides it: show it again in HA? -->
+        <div v-if="asking === id" class="group-members__ask" role="alertdialog">
+          <p>{{ t("group.askShow", { name: nameOf(id) }) }}</p>
+          <div class="group-members__ask-buttons">
+            <button class="btn btn--primary" type="button" @click="answer(id, true)">
+              {{ t("group.showAgain") }}
+            </button>
+            <button class="btn" type="button" @click="answer(id, false)">
+              {{ t("group.keepHidden") }}
+            </button>
+            <button class="btn" type="button" @click="asking = null">
+              {{ t("group.keepIn") }}
+            </button>
+          </div>
+        </div>
+        <template v-else>
+          <span
+            class="mdi group-members__icon"
+            :class="isMissing(id) ? 'mdi-link-variant-off' : iconOf(id)"
+          />
+          <span class="group-members__main">
+            <span class="group-members__name">{{ nameOf(id) }}</span>
+            <small v-if="isMissing(id)">{{ t("group.missing") }}</small>
+            <small v-else class="mono">{{ subOf(id) }}</small>
+          </span>
+          <button
+            class="icon-btn"
+            type="button"
+            :disabled="index === 0"
+            :aria-label="t('group.moveUp', { name: nameOf(id) })"
+            :title="t('group.moveUp', { name: nameOf(id) })"
+            @click="emit('move', index, -1)"
+          >
+            <span class="mdi mdi-arrow-up" />
+          </button>
+          <button
+            class="icon-btn"
+            type="button"
+            :disabled="index === members.length - 1"
+            :aria-label="t('group.moveDown', { name: nameOf(id) })"
+            :title="t('group.moveDown', { name: nameOf(id) })"
+            @click="emit('move', index, 1)"
+          >
+            <span class="mdi mdi-arrow-down" />
+          </button>
+          <button
+            class="icon-btn"
+            type="button"
+            :aria-label="t('group.remove', { name: nameOf(id) })"
+            :title="t('group.remove', { name: nameOf(id) })"
+            @click="startRemove(id)"
+          >
+            <span class="mdi mdi-close" />
+          </button>
+        </template>
+      </li>
+    </ol>
+    <p v-else class="group-members__empty">
+      <span class="mdi mdi-tray-arrow-down" />
+      {{ canDrop ? t("group.emptyDrop") : t("group.empty") }}
+    </p>
+
+    <p v-if="message" class="group-members__message" role="alert">
+      <span class="mdi mdi-cancel" />{{ message }}
+    </p>
+
+    <GroupMemberPicker
+      :selected="members"
+      :domains="pickerDomains"
+      :is-technical-details-visible="isTechnicalDetailsVisible"
+      :disabled="members.length >= MAX_GROUP_MEMBERS"
+      @pick="tryAdd"
+    />
+    <small class="group-members__hint">{{ hint }}</small>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, onMounted, ref, toRef } from "vue";
+import { useI18n } from "vue-i18n";
+
+import { useGroupMemberDrop } from "@/composables/groups/useGroupMemberDrop";
+import { DOMAIN_ICON, FALLBACK_DOMAIN_ICON } from "@/constants/domainIcons";
+import {
+  GROUP_KINDS,
+  GROUP_MEMBER_DOMAINS,
+  MAX_GROUP_MEMBERS,
+  type GroupKind,
+} from "@/constants/groupHelpers";
+import { useLookupsStore } from "@/stores/lookupsStore";
+import { domainOf } from "@/utils/entities/entityId";
+import { groupMisfit } from "@/utils/groupHelpers";
+
+import GroupMemberPicker from "./GroupMemberPicker.vue";
+
+/**
+ * The members of a group in their order: dragging from the list or "+ Mitglied" adds, arrows move,
+ * "×" takes one out (asking first, when the group hides its members). What does not fit is said.
+ */
+const props = defineProps<{
+  members: string[];
+  /** Null while a new group has no member yet: the first one decides. */
+  kind: GroupKind | null;
+  /** Members HA does not have (any more); they stay until taken out. */
+  missing: readonly string[];
+  /** The group's own entity ID; null for a group not in HA yet. */
+  selfId: string | null;
+  /** Taking this member out asks "wieder anzeigen?" first. */
+  asksOnRemove?: (entityId: string) => boolean;
+  /** Dropping from the list; not inside a dialog, which covers the list. */
+  canDrop: boolean;
+  isTechnicalDetailsVisible: boolean;
+}>();
+
+const emit = defineEmits<{
+  add: [entityId: string];
+  /** `showAgain`: the answer to "wieder anzeigen?", null when nothing was asked. */
+  remove: [entityId: string, showAgain: boolean | null];
+  move: [index: number, step: -1 | 1];
+}>();
+
+const { t } = useI18n();
+const lookups = useLookupsStore();
+
+/** The member asking "wieder anzeigen?"; null when nothing asks. */
+const asking = ref<string | null>(null);
+/** Why the last pick could not join; null after one that did. */
+const message = ref<string | null>(null);
+
+const drop = useGroupMemberDrop({
+  kind: toRef(props, "kind"),
+  members: toRef(props, "members"),
+  selfId: toRef(props, "selfId"),
+  add: tryAdd,
+});
+
+const entityOf = (entityId: string) =>
+  lookups.entities.find((entity) => entity.entityId === entityId);
+const isMissing = (entityId: string): boolean => props.missing.includes(entityId);
+const nameOf = (entityId: string): string => entityOf(entityId)?.name ?? entityId;
+const iconOf = (entityId: string): string =>
+  DOMAIN_ICON[domainOf(entityId)] ?? FALLBACK_DOMAIN_ICON;
+const subOf = (entityId: string): string => {
+  const area = entityOf(entityId)?.areaName;
+  return area ? `${entityId} · ${area}` : entityId;
+};
+
+const pickerDomains = computed(() =>
+  props.kind
+    ? [...GROUP_MEMBER_DOMAINS[props.kind]]
+    : GROUP_KINDS.flatMap((kind) => GROUP_MEMBER_DOMAINS[kind]),
+);
+const hint = computed(() => {
+  if (!props.kind) return t("group.hintFirst");
+  const fits = t("group.hintKind", { kind: t(`group.kinds.${props.kind}`) });
+  return props.kind === "sensor" ? `${fits} ${t("group.hintOrder")}` : fits;
+});
+
+function tryAdd(entityId: string): void {
+  const misfit = groupMisfit({
+    entityId,
+    kind: props.kind,
+    members: props.members,
+    selfId: props.selfId,
+  });
+
+  if (misfit === "already") {
+    message.value = null;
+    return;
+  }
+  if (misfit) {
+    const kind = props.kind ? t(`group.kinds.${props.kind}`) : "";
+    message.value = t(`group.misfit.${misfit}`, { name: nameOf(entityId), kind });
+    return;
+  }
+
+  message.value = null;
+  emit("add", entityId);
+}
+
+function startRemove(entityId: string): void {
+  message.value = null;
+  if (props.asksOnRemove?.(entityId)) asking.value = entityId;
+  else emit("remove", entityId, null);
+}
+
+function answer(entityId: string, showAgain: boolean): void {
+  asking.value = null;
+  emit("remove", entityId, showAgain);
+}
+
+onMounted(() => void lookups.loadEntities());
+</script>
+
+<style scoped>
+.group-members {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.group-members__list {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.group-members__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.group-members__row--missing {
+  border-color: var(--err);
+  background: var(--err-soft);
+}
+
+.group-members__icon {
+  color: var(--kind-helper);
+  font-size: 18px;
+}
+
+.group-members__row--missing .group-members__icon,
+.group-members__row--missing small {
+  color: var(--err);
+}
+
+.group-members__main {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.group-members__name {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.group-members__main small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.group-members__ask {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+
+.group-members__ask p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.group-members__ask-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.group-members__empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 14px 12px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.group-members__message {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  width: 100%;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--err-soft);
+  color: var(--err);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.group-members__hint {
+  color: var(--faint);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* While an entity is dragged: the members light up, or step back with the reason (as scenes). */
+.group-members--drop-ok {
+  outline: 2px dashed var(--kind-helper);
+  outline-offset: 6px;
+  border-radius: 12px;
+}
+
+.group-members--drop-over {
+  outline-style: solid;
+  background: var(--kind-helper-soft);
+}
+
+.group-members--drop-no > .group-members__list,
+.group-members--drop-no > .group-members__empty {
+  opacity: 0.4;
+}
+
+/* Floats above the members, so nothing moves under the pointer. */
+.group-members__sign {
+  position: absolute;
+  top: -8px;
+  right: 0;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--kind-helper);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.group-members__sign--no {
+  background: var(--sunken);
+  color: var(--muted);
+  font-weight: 500;
+}
+</style>

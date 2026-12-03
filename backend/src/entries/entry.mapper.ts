@@ -17,6 +17,8 @@ export type HaSnapshot = {
   states: HaState[];
   /** Ids of config entries of type "helper" (template, group, utility_meter, …). */
   helperConfigEntryIds: ReadonlySet<string>;
+  /** Of these, the ids of the integration "group" (group helpers); none when left out. */
+  groupConfigEntryIds?: ReadonlySet<string>;
   categoriesByScope: Record<CategoryScope, HaCategory[]>;
   labels: HaLabel[];
   areas: HaArea[];
@@ -24,6 +26,7 @@ export type HaSnapshot = {
 
 /** Lookups built once per snapshot, so each entry resolves its ids in constant time. */
 type Lookups = {
+  groupConfigEntryIds: ReadonlySet<string>;
   statesById: Map<string, HaState>;
   categoryNames: Map<CategoryScope, Map<string, string>>;
   labelsById: Map<string, EntryLabel>;
@@ -31,6 +34,8 @@ type Lookups = {
 };
 
 const DOMAIN_SEPARATOR = ".";
+/** The registry platform of group helpers. */
+const GROUP_PLATFORM = "group";
 
 /**
  * Turns raw HA data into the entries the UI lists: automations, scripts, scenes and helpers.
@@ -86,6 +91,7 @@ function buildLookups(snapshot: HaSnapshot): Lookups {
   ]);
 
   return {
+    groupConfigEntryIds: snapshot.groupConfigEntryIds ?? new Set(),
     statesById: new Map(snapshot.states.map((state) => [state.entity_id, state])),
     categoryNames: indexCategoryNames(snapshot.categoriesByScope),
     labelsById: new Map(labels),
@@ -154,9 +160,27 @@ function fromRegistry({
     isHidden: registryEntry.hidden_by !== null,
     isInRegistry: true,
     haPage: haPageOf({ entityId: registryEntry.entity_id, kind, registryEntry }),
+    ...groupHelperFlag({ registryEntry, lookups }),
     isFavorite: false,
     note: null,
   };
+}
+
+/** Left out unless it is a group helper: platform "group" and a config entry of "group". */
+function groupHelperFlag({
+  registryEntry,
+  lookups,
+}: {
+  registryEntry: HaEntityRegistryEntry;
+  lookups: Lookups;
+}): Pick<Entry, "isGroupHelper"> {
+  const configEntryId = registryEntry.config_entry_id;
+  const isGroupHelper =
+    registryEntry.platform === GROUP_PLATFORM &&
+    configEntryId !== null &&
+    lookups.groupConfigEntryIds.has(configEntryId);
+
+  return isGroupHelper ? { isGroupHelper: true } : {};
 }
 
 function fromStateOnly({ state, kind }: { state: HaState; kind: EntryKind }): Entry {

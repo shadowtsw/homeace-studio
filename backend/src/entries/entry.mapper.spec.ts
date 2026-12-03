@@ -136,6 +136,33 @@ describe("mapToEntries", () => {
     expect(entries.every((entry) => entry.kind === "helper")).toBe(true);
   });
 
+  it("marks group helpers, and nothing else", () => {
+    const entries = mapToEntries(
+      snapshot({
+        registryEntries: [
+          registryEntry({
+            entity_id: "light.erdgeschoss",
+            platform: "group",
+            config_entry_id: "group-entry",
+          }),
+          registryEntry({ entity_id: "sensor.pv", platform: "template", config_entry_id: "tpl" }),
+          registryEntry({ entity_id: "light.fremd", platform: "group", config_entry_id: "tpl" }),
+          registryEntry({ entity_id: "input_boolean.gast", platform: "input_boolean" }),
+        ],
+        helperConfigEntryIds: new Set(["group-entry", "tpl"]),
+        groupConfigEntryIds: new Set(["group-entry"]),
+      }),
+    );
+
+    expect(entries.map((entry) => [entry.entityId, entry.isGroupHelper])).toEqual([
+      ["light.erdgeschoss", true],
+      ["sensor.pv", undefined],
+      ["light.fremd", undefined],
+      ["input_boolean.gast", undefined],
+    ]);
+    expect("isGroupHelper" in (entries[1] ?? {})).toBe(false);
+  });
+
   it("prefers the user's name, then the friendly name, then the integration name", () => {
     const entries = mapToEntries(
       snapshot({

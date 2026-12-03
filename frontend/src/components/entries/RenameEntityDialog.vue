@@ -27,7 +27,7 @@
           {{
             t(
               "renameId.withReferences",
-              { count: editablePlaces, flows: editableCount },
+              { count: editablePlaces, where: editableWhere },
               editablePlaces,
             )
           }}
@@ -85,7 +85,7 @@ import { fetchReferences, type EntityReference } from "@/services/renameService"
 import type { Entry } from "@/types/entry";
 import { domainOf, OBJECT_ID_PATTERN, objectIdOf } from "@/utils/entities/entityId";
 
-/** "Entity-ID ändern": the new ID, and which flows are rewritten with it. */
+/** "Entity-ID ändern": the new ID, and which flows and group helpers are rewritten with it. */
 const props = defineProps<{
   entry: Entry;
   /** A suggested new ID ("Angleichen"); null starts from the current one. */
@@ -99,6 +99,9 @@ const emit = defineEmits<{
   cancel: [];
   confirm: [newEntityId: string, withReferences: boolean];
 }>();
+
+/** A group helper among the references (the backend's kind). */
+const GROUP_KIND = "group";
 
 const { t } = useI18n();
 const inputId = useId();
@@ -122,6 +125,15 @@ onMounted(async () => {
 const newEntityId = computed(() => `${domain}.${objectId.value.trim()}`);
 const editable = computed(() => (references.value ?? []).filter((item) => item.isEditable));
 const editableCount = computed(() => editable.value.length);
+/** "2 Abläufen und 1 Gruppe": groups are rewritten like flows, counted apart. */
+const editableWhere = computed(() => {
+  const groups = editable.value.filter((item) => item.kind === GROUP_KIND).length;
+  const flows = editableCount.value - groups;
+  const inFlows = t("renameId.inFlows", { count: flows }, flows);
+  const inGroups = t("renameId.inGroups", { count: groups }, groups);
+  if (flows && groups) return t("renameId.inBoth", { flows: inFlows, groups: inGroups });
+  return groups ? inGroups : inFlows;
+});
 const editablePlaces = computed(() => editable.value.reduce((sum, item) => sum + item.count, 0));
 
 const problem = computed(() => {

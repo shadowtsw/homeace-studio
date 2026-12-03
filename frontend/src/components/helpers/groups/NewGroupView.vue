@@ -1,0 +1,281 @@
+<template>
+  <section v-if="draft" class="new-group">
+    <header class="new-group__header">
+      <button
+        class="icon-btn new-group__back"
+        type="button"
+        :aria-label="t('detail.back')"
+        @click="emit('back')"
+      >
+        <span class="mdi mdi-arrow-left" />
+      </button>
+      <span class="new-group__icon kind-helper">
+        <span
+          class="mdi"
+          :class="draft.kind ? (DOMAIN_ICON[draft.kind] ?? GROUP_ICON) : GROUP_ICON"
+        />
+      </span>
+      <div class="new-group__title">
+        <div class="new-group__kind">{{ t("group.newKicker") }}</div>
+        <h1>{{ draft.name.trim() || t("group.newName") }}</h1>
+      </div>
+    </header>
+
+    <div class="new-group__scroll">
+      <div class="new-group__body">
+        <div class="new-group__card">
+          <label class="new-group__field">
+            <span class="field-label">{{ t("helper.name") }}</span>
+            <input
+              ref="nameInput"
+              v-model="draft.name"
+              class="field-input"
+              autocomplete="off"
+              :placeholder="t('group.namePlaceholder')"
+            />
+          </label>
+
+          <div class="new-group__field">
+            <label class="field-label" :for="folderId">{{ t("helper.folder") }}</label>
+            <FolderPathField
+              :id="folderId"
+              v-model="draft.categoryPath"
+              :folders="allPaths"
+              :label="t('helper.folder')"
+              :placeholder="t('detail.categoryPlaceholder')"
+            />
+          </div>
+
+          <GroupKindField
+            :draft="draft"
+            :kinds="kinds"
+            @choose="(kind) => groupDrafts.chooseNewKind(kind)"
+          />
+
+          <GroupFields
+            v-model="draft.settings"
+            :kind="draft.kind"
+            :missing="[]"
+            :self-id="null"
+            can-drop
+            :is-technical-details-visible="isTechnicalDetailsVisible"
+            @add="(entityId) => groupDrafts.addNewMember(entityId)"
+            @remove="(entityId) => groupDrafts.removeNewMember(entityId)"
+          />
+        </div>
+      </div>
+    </div>
+
+    <div class="new-group__footer">
+      <SaveFooter
+        :is-saving="isCreating"
+        :label="t('group.notInHa')"
+        :save-label="t('group.create')"
+        :saving-label="t('group.creating')"
+        :discard-label="t('group.discard')"
+        :blocked-by="problem ? t(`group.problem.${problem}`) : null"
+        @save="create"
+        @discard="discard"
+      />
+    </div>
+  </section>
+</template>
+
+<script setup lang="ts">
+import { computed, onMounted, ref, useId, useTemplateRef } from "vue";
+import { useI18n } from "vue-i18n";
+
+import FolderPathField from "@/components/common/FolderPathField.vue";
+import SaveFooter from "@/components/common/SaveFooter.vue";
+import { DOMAIN_ICON } from "@/constants/domainIcons";
+import { GROUP_ICON, type GroupKind } from "@/constants/groupHelpers";
+import { createGroup, fetchGroupKinds } from "@/services/groupHelpersService";
+import { useEntriesStore } from "@/stores/entriesStore";
+import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
+import { useMessagesStore } from "@/stores/messagesStore";
+import { useToastStore } from "@/stores/toastStore";
+import { newGroupProblem } from "@/utils/groupHelpers";
+
+import GroupFields from "./GroupFields.vue";
+import GroupKindField from "./GroupKindField.vue";
+
+/**
+ * A group that is not in HA yet, in the detail column like any open entry: entities are dragged in
+ * from the list or picked with "+ Mitglied"; the first one decides the kind. It stays when another
+ * entry is opened (a row with the yellow dot) and goes to HA with "In HA anlegen".
+ */
+defineProps<{
+  allPaths: string[];
+  isTechnicalDetailsVisible: boolean;
+}>();
+
+const emit = defineEmits<{
+  /** Narrow screens: back to the list. */
+  back: [];
+  /** The group exists in HA now; the page opens it. */
+  created: [entityId: string];
+  /** "Verwerfen": the draft is gone. */
+  discarded: [];
+}>();
+
+const { t } = useI18n();
+const groupDrafts = useGroupDraftsStore();
+const entriesStore = useEntriesStore();
+const messages = useMessagesStore();
+const toasts = useToastStore();
+const folderId = useId();
+const nameInput = useTemplateRef("nameInput");
+
+const draft = computed(() => groupDrafts.newGroup);
+const kinds = ref<GroupKind[] | null>(null);
+const isCreating = ref(false);
+
+const problem = computed(() =>
+  draft.value
+    ? newGroupProblem({
+        name: draft.value.name,
+        kind: draft.value.kind,
+        settings: draft.value.settings,
+      })
+    : null,
+);
+
+async function create(): Promise<void> {
+  const current = draft.value;
+  if (!current?.kind || problem.value) return;
+
+  const name = current.name.trim();
+  isCreating.value = true;
+
+  try {
+    const entityId = await createGroup({
+      kind: current.kind,
+      name,
+      categoryPath: current.categoryPath.trim() || null,
+      settings: current.settings,
+    });
+    await entriesStore.load();
+    groupDrafts.discardNew();
+    toasts.show({ text: t("group.created", { name }) });
+    emit("created", entityId);
+  } catch (error) {
+    toasts.show({
+      text: messages.textFor({ error, fallback: t("errors.actionFailed") }),
+      tone: "error",
+    });
+  } finally {
+    isCreating.value = false;
+  }
+}
+
+function discard(): void {
+  groupDrafts.discardNew();
+  emit("discarded");
+}
+
+onMounted(async () => {
+  if (!draft.value?.name) nameInput.value?.focus();
+  try {
+    kinds.value = await fetchGroupKinds();
+  } catch (error) {
+    // Without HA's list every kind HomeAce Studio knows is offered; HA refuses one it lacks.
+    console.error("Loading the group kinds failed", error);
+  }
+});
+</script>
+
+<style scoped>
+/* Header on top, the content scrolls in between, the footer at the bottom (as EntryDetail). */
+.new-group {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.new-group__header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 28px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.new-group__back {
+  display: none;
+  margin-left: -8px;
+}
+
+.new-group__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  font-size: 26px;
+}
+
+.new-group__title {
+  flex: 1;
+  min-width: 0;
+}
+
+.new-group__kind {
+  color: var(--faint);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.new-group__title h1 {
+  margin: 1px 0 2px;
+  font: 700 26px/1.15 var(--font-display);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.new-group__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.new-group__body {
+  max-width: 980px;
+  padding: 22px 28px 60px;
+}
+
+.new-group__card {
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.new-group__field {
+  display: grid;
+  gap: 5px;
+}
+
+.new-group__footer {
+  flex: none;
+}
+
+@media (max-width: 820px) {
+  .new-group__back {
+    display: inline-grid;
+  }
+
+  .new-group__header,
+  .new-group__body {
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+}
+</style>

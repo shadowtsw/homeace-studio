@@ -25,11 +25,11 @@
   <div v-else class="save-footer" role="status">
     <span class="save-footer__dot" />
     <div class="save-footer__text">
-      <strong>{{ t("save.unsaved") }}</strong>
+      <strong>{{ label ?? t("save.unsaved") }}</strong>
       <small v-if="note">{{ note }}</small>
     </div>
     <button type="button" class="btn" :disabled="isSaving" @click="emit('discard')">
-      {{ t("save.discard") }}
+      {{ discardLabel ?? t("save.discard") }}
     </button>
     <button
       type="button"
@@ -40,7 +40,7 @@
       @click="emit('save')"
     >
       <span class="mdi mdi-cloud-upload-outline" />
-      {{ isSaving ? t("save.saving") : t("save.save") }}
+      {{ isSaving ? (savingLabel ?? t("save.saving")) : (saveLabel ?? t("save.save")) }}
     </button>
   </div>
 </template>
@@ -60,6 +60,11 @@ defineProps<{
   savedAt?: string | null;
   /** Offers "Alles rückgängig" (back to how it was when opened). */
   canUndoAll?: boolean;
+  /** Other words where nothing exists yet, e.g. "Noch nicht in HA" and "In HA anlegen". */
+  label?: string;
+  saveLabel?: string;
+  savingLabel?: string;
+  discardLabel?: string;
 }>();
 
 const emit = defineEmits<{ save: []; discard: []; undoAll: [] }>();

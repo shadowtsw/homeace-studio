@@ -2,7 +2,10 @@
   <div class="dialog-frame" role="presentation" @click.self="emit('close')">
     <form
       class="dialog-frame__panel"
-      :class="{ 'dialog-frame__panel--wide': isWide }"
+      :class="{
+        'dialog-frame__panel--wide': isWide,
+        'dialog-frame__panel--fixed': isFixedHeight,
+      }"
       role="dialog"
       aria-modal="true"
       :aria-label="title"
@@ -24,6 +27,8 @@ defineProps<{
   title: string;
   /** For dialogs with long lists, like the tidy-up assistant; the buttons then stay in view. */
   isWide?: boolean;
+  /** Keeps one height while choices inside change what is shown (a popup never resizes on clicks). */
+  isFixedHeight?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -75,6 +80,22 @@ onKeyStroke("Escape", () => emit("close"));
   margin: 4px -22px -22px;
   padding: 12px 22px 16px;
   background: var(--surface);
+}
+
+/* One height for every choice inside; short contents leave room, the buttons stay at the bottom. */
+.dialog-frame__panel--fixed {
+  display: flex;
+  flex-direction: column;
+  height: min(760px, 90vh);
+}
+
+.dialog-frame__panel--fixed > *,
+.dialog-frame__panel--fixed > :slotted(*) {
+  flex: none;
+}
+
+.dialog-frame__panel--fixed .dialog-frame__buttons {
+  margin-top: auto;
 }
 
 .dialog-frame__panel--wide {

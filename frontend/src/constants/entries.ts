@@ -113,12 +113,13 @@ export const DELETABLE_SCENE_DOMAINS: readonly string[] = ["scene"];
 export const STATE_ON = "on";
 export const STATE_OFF = "off";
 
-/** What "Neu" in the list can create. */
+/** What "Neu" in the list can create; a group starts as a draft in the detail column. */
 export const NEW_ENTRY_KIND = {
   automation: "automation",
   script: "script",
   scene: "scene",
   helper: "helper",
+  group: "group",
 } as const;
 
 export type NewEntryKind = (typeof NEW_ENTRY_KIND)[keyof typeof NEW_ENTRY_KIND];

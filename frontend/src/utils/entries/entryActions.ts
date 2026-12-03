@@ -49,26 +49,28 @@ export function toggleAction(entry: Entry): EntryAction {
 }
 
 /**
- * Storage helpers, automations, scripts and scenes can be deleted here (the backend refuses flows
- * and scenes from packages); template or group helpers only in HA.
+ * Storage helpers, group helpers, automations, scripts and scenes can be deleted here (the backend
+ * refuses flows and scenes from packages); template helpers and YAML groups only in HA.
  */
 export function canDelete(entry: Entry): boolean {
   return (
     entry.isInRegistry &&
-    (DELETABLE_HELPER_DOMAINS.includes(entry.domain) ||
+    (entry.isGroupHelper === true ||
+      DELETABLE_HELPER_DOMAINS.includes(entry.domain) ||
       DELETABLE_FLOW_DOMAINS.includes(entry.domain) ||
       DELETABLE_SCENE_DOMAINS.includes(entry.domain))
   );
 }
 
 /**
- * HomeAce Studio copies automations, scripts and storage helpers with folder, labels and area;
- * scenes and template or group helpers not yet.
+ * HomeAce Studio copies automations, scripts, storage helpers and group helpers with folder, labels
+ * and area; scenes and template helpers not yet.
  */
 export function canDuplicate(entry: Entry): boolean {
   return (
     entry.isInRegistry &&
-    (DELETABLE_FLOW_DOMAINS.includes(entry.domain) ||
+    (entry.isGroupHelper === true ||
+      DELETABLE_FLOW_DOMAINS.includes(entry.domain) ||
       DELETABLE_HELPER_DOMAINS.includes(entry.domain))
   );
 }

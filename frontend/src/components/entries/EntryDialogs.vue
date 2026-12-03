@@ -24,6 +24,7 @@
         />
       </div>
     </template>
+    <p v-if="isHidingGroup" class="entry-dialogs__note">{{ t("group.deleteShows") }}</p>
   </ConfirmDialog>
   <!-- "Ausführen" on the battery notification: run by hand it reports every device due now -->
   <ConfirmDialog
@@ -83,8 +84,10 @@ import { useI18n } from "vue-i18n";
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
 import DependencyUserRow from "@/components/dependencies/DependencyUserRow.vue";
 import type { useEntryActions } from "@/composables/actions/useEntryActions";
+import { fetchGroup } from "@/services/groupHelpersService";
 import { useDependenciesStore } from "@/stores/dependenciesStore";
 import { useEntriesStore } from "@/stores/entriesStore";
+import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { goesToTrash } from "@/utils/entries/entryActions";
 
@@ -99,6 +102,7 @@ const { t } = useI18n();
 const dependencies = useDependenciesStore();
 const entriesStore = useEntriesStore();
 const lookups = useLookupsStore();
+const groupDrafts = useGroupDraftsStore();
 
 // "Gibt es schon" needs every entity ID HA has.
 watch(
@@ -130,6 +134,25 @@ const deleteUsers = computed(() => {
   return entityId && current?.entityId === entityId ? current.usedBy : [];
 });
 
+/** A group helper that hides its members: deleting it shows them again. */
+const isHidingGroup = computed(() => {
+  const entry = props.entryActions.deletingEntry.value;
+  return Boolean(entry?.isGroupHelper && groupDrafts.views[entry.entityId]?.settings.hideMembers);
+});
+
+// Deleted from the list, the group's settings may not have been read yet.
+watch(
+  () => props.entryActions.deletingEntry.value,
+  async (entry) => {
+    if (!entry?.isGroupHelper || groupDrafts.views[entry.entityId]) return;
+    try {
+      groupDrafts.noteView({ entityId: entry.entityId, view: await fetchGroup(entry.entityId) });
+    } catch {
+      // Without it the dialog only lacks the sentence about hidden members.
+    }
+  },
+);
+
 /** How many messages a run by hand of the battery notification sends right now. */
 const batteryCheckText = computed(() => {
   const check = props.entryActions.checkingBatteries.value;
@@ -147,6 +170,13 @@ const deleteLabel = computed(() => {
 </script>
 
 <style scoped>
+.entry-dialogs__note {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
 .entry-dialogs__warn {
   margin: 14px 0 8px;
   color: var(--fg);

@@ -73,7 +73,7 @@ export const CATALOG_FR: Catalog = {
   HELPER_CREATED: "Entrée créée.",
   HELPER_SETTINGS_INVALID: "Le réglage « {field} » n'est pas valide.",
   HELPER_NOT_EDITABLE:
-    "{entityId} ne peut pas encore être réglé ici. Les entrées de type modèle et groupe viendront plus tard ; d'ici là, dans Home Assistant.",
+    "{entityId} ne peut pas encore être réglé ici. Les entrées de ce type viendront plus tard ; d'ici là, dans Home Assistant.",
   HELPER_SETTINGS_SAVED: "Réglages enregistrés dans Home Assistant.",
   GROUP_KIND_UNKNOWN: "Home Assistant ne propose pas ce type de groupe ici : {kind}.",
   GROUP_MEMBER_KIND: "{member} ne convient pas à ce type de groupe.",

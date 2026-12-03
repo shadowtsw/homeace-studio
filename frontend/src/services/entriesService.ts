@@ -35,13 +35,18 @@ export type DuplicateEntryOptions = {
   name: string;
 };
 
-/** Copies an automation or script with folder, labels and area. @returns The new entity ID. */
-export async function duplicateEntry({ entityId, name }: DuplicateEntryOptions): Promise<string> {
-  const result = await apiPost<{ entityId: string }>({
+/** The copy; for a group, how many members HA no longer has and the copy left out. */
+export type DuplicatedEntry = { entityId: string; leftOutMembers?: number };
+
+/** Copies an automation, script or helper with folder, labels and area. */
+export function duplicateEntry({
+  entityId,
+  name,
+}: DuplicateEntryOptions): Promise<DuplicatedEntry> {
+  return apiPost<DuplicatedEntry>({
     path: `${entryPath(entityId)}/duplicate`,
     body: { name },
   });
-  return result.entityId;
 }
 
 /** Aliases: HA sends them only for one entry at a time. */

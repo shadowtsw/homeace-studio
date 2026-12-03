@@ -72,7 +72,7 @@ export const CATALOG_EN: Catalog = {
   HELPER_CREATED: "Helper created.",
   HELPER_SETTINGS_INVALID: 'The setting "{field}" is not valid.',
   HELPER_NOT_EDITABLE:
-    "{entityId} cannot be set up here yet. Template and group helpers come later; until then in Home Assistant.",
+    "{entityId} cannot be set up here yet. Helpers of this kind come later; until then in Home Assistant.",
   HELPER_SETTINGS_SAVED: "Settings saved in Home Assistant.",
   GROUP_KIND_UNKNOWN: "Home Assistant does not offer this kind of group here: {kind}.",
   GROUP_MEMBER_KIND: "{member} does not fit into this kind of group.",
