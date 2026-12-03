@@ -14,10 +14,31 @@ type UseEntryFormOptions = {
   onSave: (changes: EntryChanges) => void;
 };
 
+type SentValues = Partial<Pick<EntryFormValues, "name" | "icon" | "areaId">>;
+
+type ShowsHaOptions<T> = {
+  /** The form's value, trimmed for text. */
+  typed: T;
+  /** The field in the entry the form was filled from. */
+  was: T;
+  /** The field in the new entry. */
+  now: T;
+  /** What the last "Speichern" sent for it; undefined when nothing waits for HA. */
+  sent: T | undefined;
+};
+
 /**
- * The properties form of an entry: name, icon, area and labels. "Changed" always means changed
- * against what the form was filled from, never against HA now, so saving cannot undo something
- * that changed elsewhere while the form was open.
+ * Whether a field shows HA's value after a new entry: when the user did not touch it, or when HA
+ * changed it while the form still holds what was saved (the save came back, maybe rewritten).
+ */
+function showsHa<T>({ typed, was, now, sent }: ShowsHaOptions<T>): boolean {
+  return typed === was || (now !== was && typed === sent);
+}
+
+/**
+ * The properties form of an entry: name, icon, area and labels. "Changed" always means what the
+ * user typed, never a difference HA got elsewhere meanwhile, so saving cannot undo something that
+ * changed elsewhere while the form was open.
  */
 export function useEntryForm({ entry, onSave }: UseEntryFormOptions) {
   const name = ref("");
@@ -35,28 +56,61 @@ export function useEntryForm({ entry, onSave }: UseEntryFormOptions) {
     labelIds: labelIds.value,
   });
 
-  /** Fills the form from the entry; runs when another entry opens or after saving. */
+  /**
+   * What the last "Speichern" sent (trimmed, as {@link isFormEdited} compares), until HA changes
+   * that field. Lets a save come back rewritten by HA without staying "changed".
+   */
+  let sent: SentValues = {};
+
+  /** Fills the form from the entry; runs when another entry opens, or on "Zurücksetzen". */
   function reset(): void {
     base.value = entryFormValuesOf(entry.value);
     name.value = base.value.name;
     icon.value = base.value.icon;
     areaId.value = base.value.areaId;
     labelIds.value = [...base.value.labelIds];
+    sent = {};
   }
 
-  /** Set by save(): the next entry from HA is the saved one, so the form takes it over. */
-  let isSaving = false;
+  /**
+   * A new entry of the same entity (a save coming back, a live update, a change elsewhere), field by
+   * field: what the user has not touched shows HA now, and so does a field HA changed while it still
+   * holds what was saved (HA may rewrite it: spaces trimmed, a cleared icon becomes the entity's
+   * own). What they typed otherwise stays, and is a change only where HA has something else. Ticked
+   * and unticked labels stay on top of HA's labels now. Never "the next entry is the saved one": HA
+   * may refuse a save and send nothing, or answer late while the user types on (both lost the
+   * typing before).
+   */
+  function takeOver(): void {
+    const now = entryFormValuesOf(entry.value);
+    const was = base.value;
+    if (showsHa({ typed: name.value.trim(), was: was.name, now: now.name, sent: sent.name })) {
+      name.value = now.name;
+    }
+    if (showsHa({ typed: icon.value.trim(), was: was.icon, now: now.icon, sent: sent.icon })) {
+      icon.value = now.icon;
+    }
+    if (showsHa({ typed: areaId.value, was: was.areaId, now: now.areaId, sent: sent.areaId })) {
+      areaId.value = now.areaId;
+    }
+    const ticked = labelIds.value.filter((id) => !was.labelIds.includes(id));
+    const unticked = was.labelIds.filter((id) => !labelIds.value.includes(id));
+    labelIds.value = [
+      ...now.labelIds.filter((id) => !unticked.includes(id)),
+      ...ticked.filter((id) => !now.labelIds.includes(id)),
+    ];
+    // A field HA changed is answered: typing the same again later is the user's, not the save's.
+    if (now.name !== was.name) delete sent.name;
+    if (now.icon !== was.icon) delete sent.icon;
+    if (now.areaId !== was.areaId) delete sent.areaId;
+    base.value = now;
+  }
 
-  // Live updates and changes from elsewhere (renaming in the list) bring a new entry object. The
-  // form takes it over unless the user is editing it.
   watch(
     entry,
     (next, previous) => {
-      const isOtherEntry = !previous || next.entityId !== previous.entityId;
-      const isEdited = isFormEdited({ form: formValues(), base: base.value });
-
-      if (isOtherEntry || isSaving || !isEdited) reset();
-      isSaving = false;
+      if (!previous || next.entityId !== previous.entityId) reset();
+      else takeOver();
     },
     { immediate: true },
   );
@@ -68,7 +122,7 @@ export function useEntryForm({ entry, onSave }: UseEntryFormOptions) {
    * made elsewhere meanwhile; ticked and unticked labels are applied to the labels the entry has now.
    */
   function save(): void {
-    isSaving = true;
+    sent = { name: name.value.trim(), icon: icon.value.trim(), areaId: areaId.value };
     onSave(
       entryFormChanges({
         form: formValues(),
