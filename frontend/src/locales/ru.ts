@@ -539,6 +539,7 @@ const ru: MessageSchema = {
     emptyBranch: "Пусто.",
     loading: "Загрузка логики из Home Assistant …",
     failed: "Не удалось загрузить логику.",
+    gone: "Этой записи больше нет в Home Assistant.",
     disabled: "отключено",
     unknownHint: "HomeAce Studio пока не знает этот блок. При сохранении он останется как есть.",
     templateActionHint:

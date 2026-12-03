@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
+import { ApiError } from "@/services/api";
 import { fetchCatalog, fetchDeviceWords, fetchFlow, saveFlow } from "@/services/editorService";
 import type { DeviceWords, EditorCatalog, Flow, FlowChange } from "@/types/editor";
 import { applyFlowChange } from "@/utils/flow/flowChanges";
@@ -14,6 +15,12 @@ type Config = Record<string, unknown>;
  * differs from it later, someone changed the flow meanwhile.
  */
 type Draft = { base: Config; config: Config };
+
+const HTTP_NOT_FOUND = 404;
+
+/** HA does not find the flow: deleted, or for a moment while HA reloads its automations. */
+const isGone = (error: unknown): boolean =>
+  error instanceof ApiError && error.status === HTTP_NOT_FOUND;
 
 const sameConfig = (first: Config, second: Config): boolean =>
   JSON.stringify(first) === JSON.stringify(second);
@@ -31,6 +38,8 @@ export const useEditorStore = defineStore("editor", () => {
   const flow = ref<Flow | null>(null);
   const isFlowLoading = ref(false);
   const hasFlowError = ref(false);
+  /** The flow to open is gone from HA; no error, the flow tab says so kindly. */
+  const isFlowGone = ref(false);
   const drafts = ref<Record<string, Draft>>({});
   const isSaving = ref(false);
 
@@ -65,15 +74,20 @@ export const useEditorStore = defineStore("editor", () => {
   async function loadFlow(entityId: string): Promise<void> {
     isFlowLoading.value = true;
     hasFlowError.value = false;
+    isFlowGone.value = false;
 
     try {
       const loaded = await fetchFlow(entityId);
       // Another entry may have been opened while this one was loading.
       if (loaded.entityId === entityId) flow.value = loaded;
     } catch (error) {
-      hasFlowError.value = true;
       flow.value = null;
-      console.error("Loading the flow failed", error);
+      if (isGone(error)) {
+        isFlowGone.value = true;
+      } else {
+        hasFlowError.value = true;
+        console.error("Loading the flow failed", error);
+      }
     } finally {
       isFlowLoading.value = false;
     }
@@ -81,7 +95,8 @@ export const useEditorStore = defineStore("editor", () => {
 
   /**
    * Reloads the open flow quietly, e.g. after a live change in HA. Unsaved edits stay; if HA's
-   * version changed, `hasRemoteChange` tells the user.
+   * version changed, `hasRemoteChange` tells the user. A flow that is gone says nothing here: the
+   * list shows that it went, and HA may only be reloading its automations.
    */
   async function refreshFlow(): Promise<void> {
     const entityId = flow.value?.entityId;
@@ -92,13 +107,14 @@ export const useEditorStore = defineStore("editor", () => {
       const loaded = await fetchFlow(entityId);
       if (flow.value?.entityId === entityId) flow.value = loaded;
     } catch (error) {
-      console.error("Refreshing the flow failed", error);
+      if (!isGone(error)) console.error("Refreshing the flow failed", error);
     }
   }
 
   function clearFlow(): void {
     flow.value = null;
     hasFlowError.value = false;
+    isFlowGone.value = false;
   }
 
   /**
@@ -195,6 +211,7 @@ export const useEditorStore = defineStore("editor", () => {
     editedFlow,
     isFlowLoading,
     hasFlowError,
+    isFlowGone,
     isDirty,
     isSaving,
     hasRemoteChange,

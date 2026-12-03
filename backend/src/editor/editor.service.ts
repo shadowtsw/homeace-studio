@@ -1,9 +1,11 @@
-import { BadRequestException, Inject, Injectable, Logger } from "@nestjs/common";
+import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
 import { hasUnsafeInteger } from "src/common/utils/unsafe-integer";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { createDeviceContext } from "../ha/device-context";
+import { HaCommandError } from "../ha/ha-command.error";
+import { HA_ERROR_CODE } from "../ha/ha.constants";
 import type { HaEntityRegistryEntry, HaState } from "../ha/ha.types";
 import { statePlacesOf } from "../ha/state-words";
 import type { VersionUser } from "../versions/versions.model";
@@ -146,10 +148,11 @@ export class EditorService {
    * HomeAce Studio can save it.
    *
    * @throws BadRequestException `FLOW_UNSUPPORTED` for anything but automations and scripts.
+   * @throws NotFoundException `FLOW_GONE` when HA does not find it (see {@link loadConfig}).
    */
   async getFlow(entityId: string): Promise<Flow> {
     const kind = requireFlowKind(entityId);
-    const config = await this.editor.loadConfig({ kind, entityId });
+    const config = await this.loadConfig({ kind, entityId });
     const found = await this.findStoredFlow({ kind, entityId, config });
     const blueprint = found ? blueprintOf(found.stored) : null;
     const hasUnsafeNumber = found !== null && hasUnsafeInteger(found.stored);
@@ -216,12 +219,13 @@ export class EditorService {
    *
    * @throws BadRequestException `FLOW_UNSUPPORTED` for other entries, `FLOW_NOT_EDITABLE` for flows
    *   outside automations.yaml / scripts.yaml.
+   * @throws NotFoundException `FLOW_GONE` when HA does not find it.
    */
   async requireStoredFlow(
     entityId: string,
   ): Promise<{ kind: FlowKind; key: string; stored: Record<string, unknown> }> {
     const kind = requireFlowKind(entityId);
-    const current = await this.editor.loadConfig({ kind, entityId });
+    const current = await this.loadConfig({ kind, entityId });
     const found = await this.findStoredFlow({ kind, entityId, config: current });
 
     if (found === null) {
@@ -231,6 +235,29 @@ export class EditorService {
     }
 
     return { kind, ...found };
+  }
+
+  /**
+   * The config HA runs. HA does not find a flow that was deleted, nor one while it reloads its
+   * automations; that is no error of the app, so it becomes 404 `FLOW_GONE` (no error in the log).
+   */
+  private async loadConfig({
+    kind,
+    entityId,
+  }: {
+    kind: FlowKind;
+    entityId: string;
+  }): Promise<Record<string, unknown>> {
+    try {
+      return await this.editor.loadConfig({ kind, entityId });
+    } catch (error) {
+      if (error instanceof HaCommandError && error.code === HA_ERROR_CODE.notFound) {
+        throw new NotFoundException(
+          apiError({ message: MESSAGE_ID.flowGone, details: { params: { entityId } } }),
+        );
+      }
+      throw error;
+    }
   }
 
   /** Key and stored config when the flow is kept in automations.yaml / scripts.yaml, else null. */

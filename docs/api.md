@@ -377,10 +377,15 @@ automations, scripts, scenes and HA-managed helpers. Sensor and attribute-only c
 
 All trigger, condition and action types HA describes, with translated names and fields:
 `{ triggers: { "zone.entered": { name, description, fields: { for: { name, required, default, selector } },
-target } }, conditions: {…}, actions: { "climate.set_temperature": {…} }, states, attributes }`. Built from
+target } }, conditions: {…}, actions: { "climate.set_temperature": {…} }, states, attributes, haVersion }`. Built from
 `trigger_platforms/subscribe`, `condition_platforms/subscribe`, `get_services` and `frontend/get_translations`;
 cached 10 minutes per language (`de`, `en`, `fr`, `es`, `ru`; others fall back to `de`). Classic triggers like `state` are not
 in it; the UI has its own blocks for them.
+
+`haVersion` is HA's version from `get_config` (`"2026.12.0"`; missing when HA does not say). The few words of
+HA's own page that HomeAce keeps itself (names of what every entity can have, `ui.components.attributes.names`
+of HA's frontend) are those of the newest HA; `frontend/src/utils/flow/olderHaWords.ts` gives an older HA the
+word it still shows.
 
 `states` has HA's words for states, by the place HA keeps them at: a domain (`"sun"`), a device class
 (`"binary_sensor.door"`) or an entity of an integration (`"sun.binary_sensor.solar_rising"`), each with
@@ -406,7 +411,9 @@ their states are (as in `GET /api/entities`; only those that have a place of the
 `isEditable` is true when the flow lives in automations.yaml / scripts.yaml (REST
 `GET /api/config/<kind>/config/<key>` finds it) and is not built from a blueprint. The key is the
 automation's `id`, or the script's unique ID from the entity registry (it stays the same when the
-entity ID is renamed). `400 FLOW_UNSUPPORTED` for other entries.
+entity ID is renamed). `400 FLOW_UNSUPPORTED` for other entries. `404 FLOW_GONE` (`params.entityId`) when HA
+does not find it: deleted, or for a moment while HA reloads its automations (no error in the log). Saving,
+duplicating, deleting and renaming references answer the same.
 
 `deviceNames` and `deviceEntities` are about its device blocks only: the name of each device (`null` when HA
 no longer has it), and for each entity as the blocks name it (newer HA: the registry ID, older: the entity ID)

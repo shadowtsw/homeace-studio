@@ -546,6 +546,7 @@ const fr: MessageSchema = {
     emptyBranch: "Vide.",
     loading: "Chargement du déroulement depuis Home Assistant …",
     failed: "Le déroulement n'a pas pu être chargé.",
+    gone: "Cette entrée n'existe plus dans Home Assistant.",
     disabled: "désactivé",
     unknownHint:
       "HomeAce Studio ne connaît pas encore ce bloc. Il reste inchangé lors de l'enregistrement.",

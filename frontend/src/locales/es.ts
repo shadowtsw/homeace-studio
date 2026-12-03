@@ -542,6 +542,7 @@ const es: MessageSchema = {
     emptyBranch: "Vacío.",
     loading: "Cargando el flujo desde Home Assistant …",
     failed: "No se pudo cargar el flujo.",
+    gone: "Esta entrada ya no existe en Home Assistant.",
     disabled: "desactivado",
     unknownHint: "HomeAce Studio aún no conoce este bloque. Se mantiene sin cambios al guardar.",
     templateActionHint: "Solo lectura: qué acción es solo se sabe al ejecutarla.",
@@ -605,7 +606,7 @@ const es: MessageSchema = {
     },
     /** What every entity can have; HA does not hand out its names for these. */
     attributes: {
-      friendly_name: "Nombre (alias)",
+      friendly_name: "Nombre descriptivo",
       supported_features: "Funciones compatibles",
       icon: "Icono",
       device_class: "Clase de dispositivo",

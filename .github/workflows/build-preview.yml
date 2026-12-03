@@ -1,14 +1,16 @@
-# Builds the images of the Preview channel (homeace-studio-preview/), one per architecture, and pushes them
-# to ghcr.io/<owner>/homeace-studio-preview-<arch>:<version>. Runs when the version in
-# homeace-studio-preview/config.yaml changes on main, or by hand (Actions → Build preview images).
-# The Preview is a release before its announcement: same checks and same sources as the normal app,
-# but on purpose no tag and no GitHub release, because a GitHub release notifies everyone who watches
-# the repository. The commit is kept in the image label org.opencontainers.image.revision.
+# Builds the images of the Preview channel (homeace-studio-preview/), one per architecture
+# (ghcr.io/<owner>/homeace-studio-preview-<arch>:<version>), and publishes them. Runs when the version in
+# homeace-studio-preview/config.yaml changes on main or on a release branch, or by hand (Actions → Build preview
+# images). scripts/release-plan.mjs decides what happens, as for the normal app (docs/setup.md → Releases):
+# built only on the release branch of the version's line (0.16.0-preview.3 on release/0.16), never on main,
+# and a published version is never built again.
+# The Preview is a release before its announcement: on main it gets the tag v<version> at the built commit, but
+# on purpose no GitHub release, because a GitHub release notifies everyone who watches the repository.
 name: Build preview images
 
 on:
   push:
-    branches: [main]
+    branches: [main, "release/**"]
     paths: ["homeace-studio-preview/config.yaml"]
   workflow_dispatch:
 
@@ -21,12 +23,35 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  plan:
+    name: What to do
+    runs-on: ubuntu-latest
+    outputs:
+      action: ${{ steps.plan.outputs.action }}
+      version: ${{ steps.plan.outputs.version }}
+      revision: ${{ steps.plan.outputs.revision }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # On main, the plan checks that main contains the commit the images were built from.
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: docker/setup-buildx-action@v4
+      - name: Decide from the version, the branch and the published images
+        id: plan
+        run: node scripts/release-plan.mjs --channel preview
+
   checks:
+    needs: plan
+    if: needs.plan.outputs.action == 'build'
     uses: ./.github/workflows/checks.yml
 
   build:
     name: Preview image ${{ matrix.arch }}
-    needs: checks
+    needs: [plan, checks]
+    if: needs.plan.outputs.action == 'build'
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -35,41 +60,52 @@ jobs:
             platform: linux/amd64
           - arch: aarch64
             platform: linux/arm64
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/homeace-studio-preview-${{ matrix.arch }}
+      VERSION: ${{ needs.plan.outputs.version }}
     steps:
       - uses: actions/checkout@v7
-
-      - name: Read the version from the preview config.yaml
-        id: version
-        run: |
-          version="$(sed -n 's/^version: *"\(.*\)"/\1/p' homeace-studio-preview/config.yaml)"
-          test -n "$version"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-
-      # The same folder the HA Supervisor would build from, with the Preview's config and texts.
-      - name: Assemble the build folder
-        run: node scripts/build-addon.mjs --channel preview
 
       - uses: docker/setup-qemu-action@v4
       - uses: docker/setup-buildx-action@v4
 
+      # A run started again: an architecture built from this very commit already is not built twice.
+      - name: Is this image built from this commit already?
+        id: built
+        run: |
+          revision="$(docker buildx imagetools inspect "$IMAGE:$VERSION" --format '{{ json .Image }}' 2>/dev/null \
+            | jq -r '.config.Labels["org.opencontainers.image.revision"] // empty' || true)"
+          if [ "$revision" = "$GITHUB_SHA" ]; then
+            echo "$IMAGE:$VERSION is built from $GITHUB_SHA already."
+            echo "done=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "done=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # The same folder the HA Supervisor would build from, with the Preview's config and texts.
+      - name: Assemble the build folder
+        if: steps.built.outputs.done != 'true'
+        run: node scripts/build-addon.mjs --channel preview
+
       - uses: docker/login-action@v4
+        if: steps.built.outputs.done != 'true'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - uses: docker/build-push-action@v7
+        if: steps.built.outputs.done != 'true'
         with:
           context: dist-addon/homeace_studio_preview
           platforms: ${{ matrix.platform }}
           build-args: |
-            BUILD_VERSION=${{ steps.version.outputs.version }}
+            BUILD_VERSION=${{ env.VERSION }}
           push: true
-          tags: |
-            ghcr.io/${{ github.repository_owner }}/homeace-studio-preview-${{ matrix.arch }}:${{ steps.version.outputs.version }}
+          tags: ${{ env.IMAGE }}:${{ env.VERSION }}
           labels: |
             io.hass.name=HomeAce Studio Preview
-            io.hass.version=${{ steps.version.outputs.version }}
+            io.hass.version=${{ env.VERSION }}
             io.hass.type=addon
             io.hass.arch=${{ matrix.arch }}
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
@@ -78,3 +114,35 @@ jobs:
             org.opencontainers.image.licenses=MIT
           cache-from: type=gha,scope=preview-${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=preview-${{ matrix.arch }}
+
+  publish:
+    name: Tag
+    needs: plan
+    if: needs.plan.outputs.action == 'publish'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      REVISION: ${{ needs.plan.outputs.revision }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # A tag notifies no one; it only shows which commit a Preview version was built from.
+      - name: Tag the built commit (no GitHub release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tagged="$(git rev-list -n 1 "refs/tags/v$VERSION" 2>/dev/null || true)"
+          if [ -n "$tagged" ]; then
+            if [ "$tagged" != "$REVISION" ]; then
+              echo "v$VERSION marks $tagged, not $REVISION, the commit the images were built from."
+              exit 1
+            fi
+            echo "Tag v$VERSION exists already."
+            exit 0
+          fi
+          gh api "repos/${{ github.repository }}/git/refs" -f ref="refs/tags/v$VERSION" -f sha="$REVISION" > /dev/null
+          echo "Tagged v$VERSION at $REVISION."

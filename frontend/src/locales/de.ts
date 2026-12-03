@@ -540,6 +540,7 @@ export default {
     emptyBranch: "Leer.",
     loading: "Lade den Ablauf aus Home Assistant …",
     failed: "Der Ablauf konnte nicht geladen werden.",
+    gone: "Diesen Eintrag gibt es in Home Assistant nicht mehr.",
     disabled: "deaktiviert",
     unknownHint:
       "Diesen Baustein kennt HomeAce Studio noch nicht. Er bleibt beim Speichern unverändert.",

@@ -29,6 +29,8 @@ export type EditorCatalog = {
   states?: StateWords;
   /** HA's names of attributes, at the same places; missing in old answers. */
   attributes?: StateWords;
+  /** HA's version ("2026.12.0"), for words of HA's page that HA changed with a release. */
+  haVersion?: string;
 };
 
 /** Whose state a value is. */

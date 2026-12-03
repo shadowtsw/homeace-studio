@@ -165,6 +165,16 @@ describe("EditorService", () => {
     expect(loadCatalogSources).toHaveBeenCalledTimes(2);
   });
 
+  it("names HA's version in the catalog, for words that changed with a release", async () => {
+    const { service } = setup({
+      loadCatalogSources: jest.fn().mockResolvedValue({ ...SOURCES, haVersion: "2026.11.3" }),
+    });
+    const { service: silent } = setup();
+
+    expect((await service.getCatalog({ language: "es" })).haVersion).toBe("2026.11.3");
+    expect(await silent.getCatalog({ language: "es" })).not.toHaveProperty("haVersion");
+  });
+
   it("falls back to German for unsupported languages", async () => {
     const { service, loadCatalogSources } = setup();
 

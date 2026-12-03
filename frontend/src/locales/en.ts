@@ -533,6 +533,7 @@ const en: MessageSchema = {
     emptyBranch: "Empty.",
     loading: "Loading the flow from Home Assistant …",
     failed: "The flow could not be loaded.",
+    gone: "This entry no longer exists in Home Assistant.",
     disabled: "disabled",
     unknownHint: "HomeAce Studio does not know this block yet. It stays unchanged when saving.",
     templateActionHint: "Read-only: which action this is is known only when it runs.",

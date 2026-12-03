@@ -6,6 +6,7 @@ import { defineComponent } from "vue";
 import { createI18n } from "vue-i18n";
 
 import de from "@/locales/de";
+import es from "@/locales/es";
 import { useEditorStore } from "@/stores/editorStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useSettingsStore } from "@/stores/settingsStore";
@@ -16,7 +17,7 @@ import { useAttributeText } from "../useAttributeText";
 
 let pinia: Pinia;
 
-function attributeText(): AttributeText {
+function attributeText(locale = "de"): AttributeText {
   const holder: { text?: AttributeText } = {};
   const Reader = defineComponent({
     setup() {
@@ -24,7 +25,7 @@ function attributeText(): AttributeText {
       return () => null;
     },
   });
-  const i18n = createI18n({ legacy: false, locale: "de", messages: { de } });
+  const i18n = createI18n({ legacy: false, locale, messages: { de, es } });
   mount(Reader, { global: { plugins: [pinia, i18n] } });
   if (!holder.text) throw new Error("no texts");
 
@@ -66,6 +67,19 @@ describe("useAttributeText", () => {
   it("has names of our own for what every entity can have, HA does not hand those out", () => {
     expect(name("friendly_name", "light.flur")).toBe("Anzeigename");
     expect(name("icon", "light.flur")).toBe("Symbol");
+  });
+
+  it("says what HA's own page says, also where HA changed the word with a release", () => {
+    const catalog = { triggers: {}, conditions: {}, actions: {}, attributes: {} };
+    const friendlyName = (haVersion?: string) => {
+      useSettingsStore().locale = "es";
+      useEditorStore().catalogs = { es: { ...catalog, ...(haVersion ? { haVersion } : {}) } };
+      return attributeText("es")({ attribute: "friendly_name", of: { entityIds: ["sun.sun"] } });
+    };
+
+    expect(friendlyName("2026.12.0")).toBe("Nombre descriptivo");
+    expect(friendlyName("2026.11.3")).toBe("Nombre (alias)");
+    expect(friendlyName()).toBe("Nombre descriptivo");
   });
 
   it("makes a name of the attribute where nobody has one, as HA does", () => {

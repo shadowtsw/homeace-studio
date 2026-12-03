@@ -92,6 +92,7 @@ export const CATALOG_DE: Catalog = {
   HELPER_DELETED: "Helfer gelöscht.",
   FLOW_UNSUPPORTED: "{entityId} hat keinen Ablauf. Nur Automationen und Skripte haben einen.",
   FLOW_SAVED: "Ablauf in Home Assistant gespeichert.",
+  FLOW_GONE: "{entityId} gibt es in Home Assistant nicht mehr.",
   FLOW_NOT_EDITABLE:
     "{entityId} lässt sich hier nicht bearbeiten oder löschen. Home Assistant verwaltet es nicht in automations.yaml bzw. scripts.yaml (z. B. aus einem Package oder einer Blueprint).",
   NUMBER_NOT_EXACT:

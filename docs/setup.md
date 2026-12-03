@@ -154,51 +154,71 @@ Node 24 versions only print a warning.
 
 ## Releases
 
-Raising `version` in `homeace-studio/config.yaml` on `main` starts the workflow
-`.github/workflows/build-images.yml`. It runs in three steps:
+Releases follow **lines**: a line is a minor version (`0.15`) and has one branch, `release/0.15`. The normal
+app (Stable) and the Preview each show one line; the Preview runs the same line as Stable or the next one,
+never an older one (see Branches below). Raising `version` in `homeace-studio/config.yaml` or in
+`homeace-studio-preview/config.yaml` on `main` or on a release branch starts
+`.github/workflows/build-images.yml` or `.github/workflows/build-preview.yml`. `scripts/release-plan.mjs`
+decides what the workflow does:
 
-1. **Checks** (`.github/workflows/checks.yml`): lint, tests and build of frontend and backend, and the
-   same once more without Wasm SIMD (a CPU without SSE4.1, like some HA machines); the Preview's config;
-   and that `frontend/src/core/` and `backend/src/core/` are exact copies of `core/`
-   (`scripts/check-core-copies.mjs`, see [recipes.md](recipes.md#shared-code-in-core)).
-2. **Images** for amd64 and aarch64, only when the checks pass, pushed to
-   `ghcr.io/shadowtsw/homeace-studio-<arch>:<version>`. `config.yaml` names that image (`image:`), so HA
-   downloads it.
-3. **Release:** tag `v<version>` and a GitHub release whose notes are the section `## <version>` of
-   `homeace-studio/CHANGELOG.md`; it fails when that section is missing.
+- **On the release branch of the version's line** (0.15.7 and 0.15.7-preview.1 on `release/0.15`,
+  0.16.0-preview.3 on `release/0.16`): the checks, then both images from this very commit,
+  `ghcr.io/shadowtsw/homeace-studio-<arch>:<version>` or `ghcr.io/shadowtsw/homeace-studio-preview-<arch>:<version>`,
+  with the commit in the label `org.opencontainers.image.revision`. HA does not see them yet.
+- **On `main` nothing is built.** When both images of the version exist, come from one commit and `main`
+  contains that commit, the workflow publishes them: the tag `v<version>` at the built commit, and for the
+  normal app also `latest` and a GitHub release whose notes are the section `## <version>` of
+  `homeace-studio/CHANGELOG.md` in that commit. When an image is missing, the workflow stops.
+- **A version of another line is not built** on a release branch (a fix of the normal app merged forward into
+  `release/0.16` builds nothing there), and **a published version is never built again**: when an image of
+  the version exists from another commit, the workflow stops. Raise the version instead.
+
+The checks (`.github/workflows/checks.yml`) are lint, tests and build of frontend and backend, the same once
+more without Wasm SIMD (a CPU without SSE4.1, like some HA machines), the Preview's config and both changelogs,
+the tests of the release plan, and that `frontend/src/core/` and `backend/src/core/` are exact copies of
+`core/` (`scripts/check-core-copies.mjs`, see [recipes.md](recipes.md#shared-code-in-core)). They also run on
+every push to `main` and `next` and on every pull request, Dependabot's included (`.github/dependabot.yml`:
+weekly npm updates, grouped; monthly actions and the Node base image).
 
 Write the highlights for "Was ist neu" in `frontend/src/constants/whatsNew.ts` (3–6 points in plain words,
 every UI language; a test fails when the new version has none). A local image (`BUILD_VERSION=local`)
 shows the newest highlights, so `docker compose --profile demo up --build` previews them.
 
-Push the version change only together with that CHANGELOG section (rename "## Unreleased"); HA shows the
-update right away, and the download works once the workflow is done (a few minutes). The packages on
-ghcr.io must be public (GitHub → profile → Packages → package → Package settings → Change visibility).
+Push the version change only together with its CHANGELOG section. HA reads the versions from `main` and shows
+an update at once, so the images come first:
 
-The checks also run on every push to `main` and `next` and on every pull request, Dependabot's included
-(`.github/dependabot.yml`: weekly npm updates, grouped; monthly actions and the Node base image).
+1. Push the release commit to the release branch of its line (`release/0.15`). The workflow builds the
+   images; HA still sees the old version.
+2. Check the published images (both architectures, the label `org.opencontainers.image.revision`).
+3. Move `main` forward to a commit that contains the release commit: the release commit itself, or the newest
+   release branch after the fix was merged into it. The workflow publishes; HA now shows the update, and the
+   download works right away.
+
+The packages on ghcr.io must be public (GitHub → profile → Packages → package → Package settings → Change
+visibility).
 
 ### Branches
 
 | Branch | Holds | Gets |
 | --- | --- | --- |
-| `main` | the release line: exactly what is in the Preview, plus its fixes | fixes only while a version waits in the Preview |
-| `next` | the next version, collected piece by piece | finished pieces (features, clean-ups), each after the checks and one approval |
-| feature branches | one piece of work | merged into `next` when done |
+| `release/0.15` | one line: its normal versions (0.15.6, 0.15.7 …) and, while the Preview runs this line, its Preview versions | fixes and release commits only |
+| `release/0.16` | the next line, from the day it goes into the Preview (branched off `next`) | fixes and release commits only |
+| `next` | the version after the Preview's line, collected piece by piece | finished pieces, each after the checks and one approval |
+| `feat/…`, `fix/…`, `docs/…` | one piece of work | merged into `next` (features) or into the oldest release branch that has the bug (fixes) |
+| `main` | what HA shows: the versions in both `config.yaml` | moves forward only after the images are checked; never builds |
 
-Both image workflows build from `main` only, so nothing on `next` ever reaches a user by accident.
-
-- **A new version goes out:** test build from `next` on a real HA, the two release approvals, then `main`
-  fast-forwards to `next` and `homeace-studio-preview/config.yaml` gets the new version
-  (`0.15.0-preview.1`). The Preview workflow builds it.
-- **Moving on to the normal app:** `homeace-studio/config.yaml` on `main` gets the same version without
-  the suffix (`0.15.0`), with its CHANGELOG section; the normal workflow builds it from the very code the
-  Preview ran.
-- **Fixes while a version waits in the Preview:** on `main` (bump `preview.N`), then merged into `next`.
-- **An urgent fix for the normal app while a newer version waits in the Preview** (rare): a branch from the
-  last normal tag (e.g. `v0.14.1`), the fix there, the normal version raised on that branch, and "Build app
-  images" started by hand on it (Actions → Run workflow → that branch). Afterwards the fix goes into `main`
-  and `next` too (rule 8 below).
+- **Versions:** a new feature comes with the next minor (`0.16.0`) and goes into the Preview first
+  (`0.16.0-preview.1`, `.2` …). A fix of the normal app is a patch (`0.15.7`); visible repairs and
+  improvements of the UI are fixes too.
+- **At most two versions ahead of the normal app:** the Preview (one ahead) and `next` (two ahead). A third
+  one is worked on only on its own branch, only when it touches no essential part the other two still change,
+  and only on top of what the normal app has released; it comes onto `next` when `next` becomes its version.
+- **Fixes go forward only:** first onto the oldest line that has the bug, then merged into the newer release
+  branch and into `next` (`release/0.15` → `release/0.16` → `next`), never back, so no feature slips into an
+  older line.
+- **A release branch lives while its line is the normal app's or the Preview's.** Then it is frozen: no more
+  fixes; the branch stays, and the tags mark every released commit.
+- `main`, `next` and the release branches are protected on GitHub: no force push, no deletion.
 
 ### Preview channel
 
@@ -211,12 +231,10 @@ asks HA for more access. `scripts/check-changelog.mjs` (part of the checks too) 
 `CHANGELOG.md` of either app has no section `## <version>` for the version in its `config.yaml`: the
 release job reads it only after the images are built.
 
-Raising `version` in `homeace-studio-preview/config.yaml` on `main` starts
-`.github/workflows/build-preview.yml`: the same checks, then the images
-`ghcr.io/shadowtsw/homeace-studio-preview-<arch>:<version>`. On purpose there is no tag and no GitHub
-release (a release notifies everyone who watches the repository); the image label
-`org.opencontainers.image.revision` keeps the commit. Make the two new packages public once, like the
-normal ones.
+The Preview's images are built and published like the normal ones (see Releases above), into
+`ghcr.io/shadowtsw/homeace-studio-preview-<arch>:<version>`. A Preview version gets the tag `v<version>` at
+the built commit, but on purpose no GitHub release (a release notifies everyone who watches the repository).
+Make the two new packages public once, like the normal ones.
 
 The app knows it is the Preview from its version (`0.15.0-preview.2`, `utils/releaseChannel.ts`): it then
 shows a "Preview" mark in the top bar and "Give feedback" under About HomeAce, which opens the issue form
@@ -232,17 +250,24 @@ there, so the dot shows again (planned with new wording for 0.15).
 The rules the maintainer works by:
 
 1. Only finished releases go into the Preview, with the same quality as a normal release.
-2. Before the Preview: the same steps as before any release (test build on a real HA, two approvals).
-3. While a version waits in the Preview: fixes only; no new features, no logic or breaking changes.
-4. Fixes count up only in the Preview (`0.15.0-preview.1` → `.2`); the normal line gets no extra version.
-5. When it moves on, the very code that last ran in the Preview becomes the normal version (`0.15.0`); the
-   normal changelog does not list the Preview fixes one by one.
+2. Before every release: a test build on a real HA, the full checks and two approvals. The test build runs as a
+   local app (see below), which is for development and testing only; it never replaces a release step.
+3. While a line is in the Preview: fixes only; no new features, no logic or breaking changes.
+4. Every fix goes through the Preview first, a fix of the normal app too, and the normal app gets it only after
+   the Preview's update went well on a real HA. While both apps run the same line, that is the very commit
+   (`0.15.7-preview.1`, then `0.15.7`). While the Preview is a line ahead, it gets the fix with its next
+   version (`0.16.0-preview.3`), and the normal app gets it as a patch (`0.15.8`) from its own branch.
+5. When a line moves on, the very code that last ran in the Preview becomes the normal version (`0.16.0`);
+   the normal changelog does not list the Preview fixes one by one.
 6. It moves on when the announcement is ready and nothing serious is open; there is no fixed waiting time.
 7. Moving on needs its own approval; announcements come only after that.
-8. An urgent fix for the normal app also goes into the Preview, so the Preview is never behind.
+8. Only in an emergency (a security hole or a risk of data loss in the normal app) may a fix reach the normal
+   app without the Preview step, after a second, independent check of the emergency. The test build, the
+   checks and the two approvals stay.
 9. A serious problem gets a quick `preview.N+1`, or the Preview goes back to the normal app's state; so the
    Preview never changes its own stored data in a way that going back would break.
-10. After moving on, both apps are the same until the next release comes into the Preview.
+10. After moving on, both apps run the same line until the next line comes into the Preview
+    (`0.17.0-preview.1`).
 
 ## As an add-on (local app on HA OS, for development)
 
@@ -253,6 +278,9 @@ The Supervisor builds the image on HA, from the add-on folder only. That folder 
 next to `config.yaml` and the `Dockerfile`; `scripts/build-addon.mjs` assembles it and removes the
 `image:` line, so HA builds the local app from source instead of downloading the released image.
 A local app and the installed one can exist side by side; they have separate config folders.
+A local app is only ever updated to a newer version, since an older one may not understand what a newer one
+stored. While the Preview is a line ahead, fixes of the normal app's line are therefore tried in a second
+local app with its own slug and config folder.
 
 1. On HA, install the **Samba share** app (or **Advanced SSH & Web Terminal**) so `/addons` is reachable.
    Settings → Apps → App store (direct: `/config/apps/available`); Samba needs a username and password.
