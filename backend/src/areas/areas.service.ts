@@ -33,12 +33,11 @@ export class AreasService {
     const trimmed = name.trim();
     await this.requireFreeName({ name: trimmed, ownId: null });
 
+    // HA refuses an icon of null when it creates an area (only an update takes null), so a new area
+    // without an icon leaves the key out.
     const created = await this.ha.call<HaArea>({
       type: HA_COMMAND.areaRegistryCreate,
-      payload: {
-        name: trimmed,
-        icon,
-      },
+      payload: icon ? { name: trimmed, icon } : { name: trimmed },
     });
     return toArea(created);
   }

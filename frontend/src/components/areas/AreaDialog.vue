@@ -7,11 +7,16 @@
     <p class="area-dialog__intro">
       {{ area ? t("areas.dialog.editIntro") : t("areas.dialog.newIntro") }}
     </p>
-    <label class="field-label" :for="nameId">{{ t("areas.dialog.name") }}</label>
+    <label class="field-label field-label--required" :for="nameId">{{
+      t("areas.dialog.name")
+    }}</label>
     <input
       :id="nameId"
       ref="nameInput"
       v-model="name"
+      :class="{ 'is-missing': required.isMarked('name') }"
+      aria-required="true"
+      :aria-invalid="required.isMarked('name') || Boolean(problem) || undefined"
       class="field-input"
       :placeholder="t('areas.dialog.placeholder')"
       autocomplete="off"
@@ -37,13 +42,16 @@
     </div>
 
     <template #buttons>
+      <MissingNote :labels="required.openLabels.value" />
       <button class="btn" type="button" :disabled="isBusy" @click="emit('cancel')">
         {{ t("common.cancel") }}
       </button>
       <button
         class="btn btn--primary"
         type="submit"
-        :disabled="isBusy || !canSave"
+        :class="{ 'btn--dimmed': !canSave }"
+        :disabled="isBusy"
+        :aria-disabled="!canSave || undefined"
         :aria-busy="isBusy"
       >
         {{ area ? t("common.save") : t("common.create") }}
@@ -57,6 +65,8 @@ import { computed, onMounted, ref, useId, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import DialogFrame from "@/components/common/DialogFrame.vue";
+import MissingNote from "@/components/common/MissingNote.vue";
+import { useRequiredFields } from "@/composables/forms/useRequiredFields";
 import type { Area } from "@/types/entry";
 import { AREA_ICONS, DEFAULT_AREA_ICON, guessAreaIcon } from "@/utils/areas/areaIcons";
 import { mdiIconClass } from "@/utils/text";
@@ -84,6 +94,16 @@ const icon = ref(props.area?.icon ?? DEFAULT_AREA_ICON);
 /** Once the user picked an icon, typing no longer changes it. */
 const isIconPicked = ref(props.area !== null);
 
+/** The name is required: "*", and marked on a click on the button while empty. */
+const required = useRequiredFields(() => [
+  {
+    key: "name",
+    label: t("areas.dialog.name"),
+    isEmpty: name.value.trim() === "",
+    focusTarget: () => nameInput.value,
+  },
+]);
+
 onMounted(() => nameInput.value?.focus());
 
 const isTaken = computed(() => {
@@ -107,7 +127,13 @@ function pickIcon(value: string): void {
 }
 
 function submit(): void {
-  if (canSave.value && !props.isBusy) emit("confirm", name.value.trim(), icon.value);
+  if (props.isBusy || !required.check()) return;
+  // The reason is already shown below the name.
+  if (!canSave.value) {
+    nameInput.value?.focus();
+    return;
+  }
+  emit("confirm", name.value.trim(), icon.value);
 }
 </script>
 

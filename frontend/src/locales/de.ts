@@ -866,6 +866,9 @@ export default {
     undoAll: "Alles rückgängig",
     undoAllTitle: "Zurück zum Stand beim Öffnen der Szene, auch in Home Assistant",
   },
+  required: {
+    open: "Noch offen: {names}",
+  },
   scene: {
     drop: {
       add: "Loslassen: Gerät kommt in die Szene, mit seinem jetzigen Zustand",
@@ -1022,7 +1025,6 @@ export default {
     back: "Zurück",
     save: "Speichern",
     delete: "Löschen …",
-    nameEmpty: "Der Name darf nicht leer sein.",
     nameTaken: "„{name}“ gibt es schon.",
     deleteTitle: "„{name}“ löschen?",
     deleteIntro: "Home Assistant entfernt das Label überall, nicht nur hier:",
@@ -1800,7 +1802,6 @@ export default {
     history: "Verlauf und Statistiken nimmt Home Assistant mit zur neuen ID.",
     dashboards:
       "Dashboards und Sprachbefehle prüft HomeAce Studio nicht. Karten mit der alten ID zeigen danach „nicht verfügbar“.",
-    empty: "Bitte eine ID eingeben.",
     invalid: "Nur Kleinbuchstaben, Ziffern und _ (keine Umlaute, keine Leerzeichen).",
     taken: "Diese ID gibt es schon.",
     confirm: "ID ändern",
@@ -2135,6 +2136,7 @@ export default {
       and: "UND",
       when: "Wenn",
       folder: "Ordner",
+      condition: "Bedingung",
       addCondition: "+ Bedingung (UND)",
       removeCondition: "Bedingung entfernen",
       choose: "Bitte wählen …",

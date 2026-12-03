@@ -3,6 +3,13 @@
 Versions of the Preview channel. Once a version becomes the normal HomeAce Studio, its full notes are in
 the normal changelog.
 
+## 0.15.7-preview.1
+
+- Fixed: required fields are marked with *. "Create" and "Save to HA" stay clickable while one is empty: a click
+  saves nothing, frames every empty required field, puts the cursor into the first one and says "Still missing: …"
+  next to the button.
+- Fixed: a new area without an icon could not be created; Home Assistant refused it.
+
 ## 0.15.6-preview.1
 
 - Fixed: an automation or script that Home Assistant does not find, for example because it was just deleted, now

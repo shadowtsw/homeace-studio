@@ -76,7 +76,9 @@ The footer `<div id="entry-detail-footer">` always exists while an entry is open
 - **Flows:** `EntryDetail` renders the `SaveFooter` itself (`editorStore.isDirty`, note when HA changed
   meanwhile).
 - **Helper settings and scenes:** the tab teleports its own `SaveFooter` in
-  (`<Teleport defer to="#entry-detail-footer">`). `blockedBy` disables saving while the form has a problem.
+  (`<Teleport defer to="#entry-detail-footer">`). `blockedBy` (a wrong value) and
+  `isIncomplete` / `openLabels` (empty required fields) dim the button; see "Required fields" in
+  `layout.md` → Rules.
 - **Scenes with "Szenen automatisch speichern"** (Settings → Bearbeiten, off by default): the footer becomes a status
   line (`autoStatus`: "Speichert gleich von selbst …" → "✓ Automatisch gespeichert · 14:25") with
   "Alles rückgängig". It stays up between saves, so it slides in only once. No toast per save.

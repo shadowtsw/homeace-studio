@@ -49,14 +49,15 @@
               "
             />
 
-            <span :id="ids.target" class="notify-targets-label">{{
+            <span :id="ids.target" class="notify-targets-label field-label--required">{{
               t("battery.notify.targetLabel")
             }}</span>
-            <div>
+            <div
+              ref="targetsBox"
+              class="notify-targets"
+              :class="{ 'notify-targets--missing': required.isMarked('targets') }"
+            >
               <NotifyTargetList v-model="targetKeys" :choices="choices" :labelled-by="ids.target" />
-              <p v-if="!targetKeys.length" class="notify-targets-hint">
-                {{ t("battery.notify.targetsHint") }}
-              </p>
             </div>
 
             <label :for="ids.message">{{ t("battery.notify.messageLabel") }}</label>
@@ -144,11 +145,17 @@
 
             <span class="notify-form__sep" />
 
-            <label :for="ids.name">{{ t("battery.notify.nameLabel") }}</label>
+            <label :for="ids.name" class="field-label--required">
+              {{ t("battery.notify.nameLabel") }}
+            </label>
             <input
               :id="ids.name"
+              ref="nameInput"
               v-model="name"
               class="field-input"
+              :class="{ 'is-missing': required.isMarked('name') }"
+              aria-required="true"
+              :aria-invalid="required.isMarked('name') || undefined"
               :maxlength="NAME_MAX_LENGTH"
               autocomplete="off"
               @input="isNameTouched = true"
@@ -182,13 +189,16 @@
         </div>
 
         <footer class="notify-dialog__foot">
+          <MissingNote :labels="required.openLabels.value" />
           <button class="btn" type="button" :disabled="isBusy" @click="emit('close')">
             {{ t("battery.notify.cancel") }}
           </button>
           <button
             class="btn btn--primary"
             type="button"
-            :disabled="!canCreate"
+            :class="{ 'btn--dimmed': !canCreate }"
+            :disabled="isBusy"
+            :aria-disabled="!canCreate || undefined"
             :aria-busy="isBusy"
             @click="create"
           >
@@ -206,9 +216,11 @@ import { computed, onMounted, ref, useId, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import FolderPathField from "@/components/common/FolderPathField.vue";
+import MissingNote from "@/components/common/MissingNote.vue";
 import SelectField from "@/components/common/SelectField.vue";
 import { APP_LOCALES, DEFAULT_LOCALE, type AppLocale } from "@/i18n";
 import { useNotifyTargets } from "@/composables/battery/useNotifyTargets";
+import { useRequiredFields } from "@/composables/forms/useRequiredFields";
 import type {
   NotifyChoice,
   NotifyOptions,
@@ -264,6 +276,8 @@ const entries = useEntriesStore();
 const toasts = useToastStore();
 const messages = useMessagesStore();
 const first = useTemplateRef("first");
+const targetsBox = useTemplateRef("targetsBox");
+const nameInput = useTemplateRef("nameInput");
 const ids = {
   title: useId(),
   percent: useId(),
@@ -394,6 +408,22 @@ const canCreate = computed(
     isQuietOk.value,
 );
 
+/** At least one target and a name: "*", and marked on a click on "Anlegen" while missing. */
+const required = useRequiredFields(() => [
+  {
+    key: "targets",
+    label: t("battery.notify.targetLabel"),
+    isEmpty: targetKeys.value.length === 0,
+    focusTarget: () => targetsBox.value?.querySelector<HTMLElement>("input, button"),
+  },
+  {
+    key: "name",
+    label: t("battery.notify.nameLabel"),
+    isEmpty: name.value.trim() === "",
+    focusTarget: () => nameInput.value,
+  },
+]);
+
 function language(): AppLocale {
   return (APP_LOCALES as readonly string[]).includes(locale.value)
     ? (locale.value as AppLocale)
@@ -403,7 +433,8 @@ function language(): AppLocale {
 async function create(): Promise<void> {
   const targets = selectedTargets.value;
   const trimmed = name.value.trim();
-  if (!canCreate.value || !targets.length) return;
+  // Quiet hours the wrong way round are already marked in red next to them.
+  if (isBusy.value || !required.check() || !canCreate.value || !targets.length) return;
 
   isBusy.value = true;
   try {
@@ -598,10 +629,13 @@ onMounted(() => first.value?.focus());
   font-weight: 600;
 }
 
-.notify-targets-hint {
-  margin: 4px 0 0;
-  color: var(--err);
-  font-size: 12px;
+.notify-targets {
+  border-radius: 10px;
+}
+
+/* Same warning frame as .field-input.is-missing in styles/base.css. */
+.notify-targets--missing {
+  box-shadow: 0 0 0 1.5px var(--warn);
 }
 
 .notify-folder-new {

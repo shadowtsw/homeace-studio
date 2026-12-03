@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { badOptionIndexes, helperSettingsProblem } from "@/utils/helperSettings";
+import {
+  badOptionIndexes,
+  helperSettingsProblem,
+  isSettingEmpty,
+  REQUIRED_HELPER_SETTINGS,
+} from "@/utils/helperSettings";
 
 describe("helperSettingsProblem", () => {
   it("accepts valid settings", () => {
@@ -68,5 +73,21 @@ describe("helperSettingsProblem", () => {
 describe("badOptionIndexes", () => {
   it("marks empty options and both copies of a doubled one", () => {
     expect(badOptionIndexes(["a", "", "b", "a "])).toEqual([0, 1, 3]);
+  });
+});
+
+describe("required helper settings", () => {
+  it("are what HA needs: min and max of a number, the options of a selection", () => {
+    expect(REQUIRED_HELPER_SETTINGS.input_number).toEqual(["min", "max"]);
+    expect(REQUIRED_HELPER_SETTINGS.input_select).toEqual(["options"]);
+    expect(REQUIRED_HELPER_SETTINGS.counter).toBeUndefined();
+  });
+
+  it("count as empty without a number or without an option with text", () => {
+    expect(isSettingEmpty({ min: "" }, "min")).toBe(true);
+    expect(isSettingEmpty({}, "max")).toBe(true);
+    expect(isSettingEmpty({ min: 0 }, "min")).toBe(false);
+    expect(isSettingEmpty({ options: ["", " "] }, "options")).toBe(true);
+    expect(isSettingEmpty({ options: ["", "Ein"] }, "options")).toBe(false);
   });
 });

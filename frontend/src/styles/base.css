@@ -201,6 +201,26 @@ code,
   font-size: 12.5px;
 }
 
+/* Required fields (composables/forms/useRequiredFields.ts): "*" at the name like in HA. After a
+   click on save or create while one is empty it gets the warning frame, the same color the flow
+   uses for empty required values; the frame goes with the first input. */
+.field-label--required::after {
+  content: "*";
+  margin-left: 1px;
+}
+
+.field-input.is-missing,
+.is-missing .field-input {
+  border-color: var(--warn);
+  box-shadow: 0 0 0 1px var(--warn);
+}
+
+/* Save or create while something is missing or wrong: looks dimmed like a disabled button but
+   stays clickable, so a click can say what is missing. */
+.btn.btn--dimmed {
+  opacity: 0.5;
+}
+
 /* Color pair per entry kind, used for icons in list and detail. */
 .kind-automation {
   background: var(--kind-automation-soft);

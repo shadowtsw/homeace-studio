@@ -855,6 +855,9 @@ const en: MessageSchema = {
     undoAll: "Undo all",
     undoAllTitle: "Back to how the scene was when you opened it, also in Home Assistant",
   },
+  required: {
+    open: "Still missing: {names}",
+  },
   scene: {
     drop: {
       add: "Drop: the device joins the scene with its current state",
@@ -1011,7 +1014,6 @@ const en: MessageSchema = {
     back: "Back",
     save: "Save",
     delete: "Delete …",
-    nameEmpty: "The name must not be empty.",
     nameTaken: "“{name}” already exists.",
     deleteTitle: "Delete “{name}”?",
     deleteIntro: "Home Assistant removes the label everywhere, not just here:",
@@ -1774,7 +1776,6 @@ const en: MessageSchema = {
     history: "Home Assistant moves history and statistics to the new ID.",
     dashboards:
       "HomeAce Studio does not check dashboards and voice commands. Cards with the old ID will show “unavailable”.",
-    empty: "Please enter an ID.",
     invalid: "Only lowercase letters, digits and _ (no accents, no spaces).",
     taken: "This ID already exists.",
     confirm: "Change ID",
@@ -2101,6 +2102,7 @@ const en: MessageSchema = {
       and: "AND",
       when: "If",
       folder: "Folder",
+      condition: "Condition",
       addCondition: "+ Condition (AND)",
       removeCondition: "Remove condition",
       choose: "Please choose …",
