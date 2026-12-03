@@ -29,6 +29,9 @@ function requireFreeAreaName({
 export function createArea({ ha, payload }: { ha: FakeHaData; payload: Payload }): HaArea {
   const name = text(payload.name).trim();
   requireFreeAreaName({ ha, name, ownId: null });
+  // Like HA: creating takes a text or no icon at all; null is refused (an update takes it)
+  if ("icon" in payload && typeof payload.icon !== "string")
+    throw new HaCommandError(ERROR_CODE.invalid, "expected str at 'icon'. Got None");
 
   const base = slugify(name) || "area";
   let areaId = base;

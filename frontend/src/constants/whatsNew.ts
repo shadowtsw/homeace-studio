@@ -40,6 +40,29 @@ export const RELEASES_URL = "https://github.com/shadowtsw/homeace-studio/release
  */
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    version: "0.15.7",
+    items: [
+      {
+        icon: "mdi-form-textbox",
+        title: {
+          de: "Pflichtfelder sagen, was noch fehlt",
+          en: "Required fields say what is still missing",
+          fr: "Les champs obligatoires disent ce qu'il manque",
+          es: "Los campos obligatorios dicen qué falta",
+          ru: "Обязательные поля подсказывают, чего не хватает",
+        },
+        text: {
+          de: "Pflichtfelder tragen ein *. Fehlt etwas, bleibt der Knopf klickbar: Ein Klick rahmt das leere Feld ein, setzt den Cursor hinein und zeigt daneben „Noch offen: …“.",
+          en: "Required fields carry a *. If something is missing, the button stays clickable: a click frames the empty field, puts the cursor into it and shows “Still missing: …” next to it.",
+          fr: "Les champs obligatoires portent un *. S'il manque quelque chose, le bouton reste cliquable : un clic encadre le champ vide, y place le curseur et affiche « Encore à remplir : … » à côté.",
+          es: "Los campos obligatorios llevan un *. Si falta algo, el botón sigue activo: un clic marca el campo vacío, pone el cursor en él y muestra al lado “Falta por rellenar: …”.",
+          ru: "Обязательные поля отмечены *. Если чего-то не хватает, кнопка остаётся активной: щелчок выделяет пустое поле, ставит в него курсор и показывает рядом «Ещё не заполнено: …».",
+        },
+      },
+    ],
+    more: 1,
+  },
+  {
     version: "0.15.6",
     items: [
       {
