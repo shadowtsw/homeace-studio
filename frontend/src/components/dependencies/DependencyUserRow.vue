@@ -7,7 +7,7 @@
     @click="isLink && emit('open', user.entityId)"
   >
     <span class="dep-user__icon" :class="entry ? `kind-${entry.kind}` : 'dep-user__icon--plain'">
-      <span class="mdi" :class="entry ? ENTRY_KIND_ICON[entry.kind] : icon" />
+      <span class="mdi" :class="entryIcon ?? icon" />
     </span>
     <span class="dep-user__main">
       <b>{{ user.name }}</b>
@@ -23,6 +23,7 @@ import { useI18n } from "vue-i18n";
 
 import { DOMAIN_ICON, FALLBACK_DOMAIN_ICON } from "@/constants/domainIcons";
 import { ENTRY_KIND_ICON } from "@/constants/entries";
+import { GROUP_ICON } from "@/constants/groupHelpers";
 import type { DependencyUser } from "@/services/dependenciesService";
 import type { Entry } from "@/types/entry";
 
@@ -47,8 +48,17 @@ const isLink = computed(() => props.entry !== null && !props.isPlain);
 const domain = computed(() => props.user.entityId.split(".")[0] ?? "");
 const icon = computed(() => DOMAIN_ICON[domain.value] ?? FALLBACK_DOMAIN_ICON);
 
-/** "Automation" for an entry; otherwise the domain's name ("Licht"), or the domain itself. */
+const entryIcon = computed(() => {
+  if (!props.entry) return null;
+  return props.entry.isGroupHelper ? GROUP_ICON : ENTRY_KIND_ICON[props.entry.kind];
+});
+
+/**
+ * "Automation" or "Gruppe" for an entry; otherwise the domain's name ("Licht"), or the domain
+ * itself.
+ */
 const kind = computed(() => {
+  if (props.entry?.isGroupHelper) return t("group.label");
   if (props.entry) return t(`kind.${props.entry.kind}`);
 
   const domainKey = `picker.kinds.${domain.value}`;

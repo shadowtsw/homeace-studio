@@ -18,6 +18,7 @@ import { delimiter, join, resolve } from "node:path";
 import { argument, sleep } from "../devtools.mjs";
 import { FLOW_CHECKS } from "./checks-flows.mjs";
 import { ENTITY_CHECKS } from "./checks-entities.mjs";
+import { GROUP_CHECKS } from "./checks-groups.mjs";
 import { HOME_CHECKS } from "./checks-home.mjs";
 import { runChecks } from "./checks.mjs";
 import { waitForHa } from "./clients.mjs";
@@ -79,7 +80,7 @@ async function main() {
   await startApp({ appImage, token: setup.token });
   const ui = await checkUi({ appUrl: APP_URL });
   printUi(ui);
-  const checks = [...FLOW_CHECKS, ...HOME_CHECKS, ...ENTITY_CHECKS];
+  const checks = [...FLOW_CHECKS, ...HOME_CHECKS, ...ENTITY_CHECKS, ...GROUP_CHECKS];
   const { token, leftOut } = setup;
   const results = await runChecks({
     checks,

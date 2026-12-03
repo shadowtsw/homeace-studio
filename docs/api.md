@@ -46,6 +46,8 @@ All automations, scripts, scenes and helpers, sorted by name (case-insensitive).
   `/config/script/edit/<key>`, `/config/scene/edit/<id>`, or `/config/<kind>/show/<entity_id>` for an
   automation or script without an id (YAML), which HA can only show. `null` where HA has none: helpers
   and scenes of integrations. See `backend/src/entries/ha-page.ts`.
+- `isGroupHelper: true`: a group helper made in HA's UI (config entry of `group`); its settings are under
+  `GET/PUT /api/helpers/:id/group`. Missing for everything else, YAML groups too.
 - `isFavorite`, `note`: own extras from the overlay (not in HA).
 
 ## PATCH /api/entries/:entityId
@@ -76,8 +78,10 @@ aliases that stands for the entity's own name: it is never shown and is kept whe
 
 `GET …/references` lists where the ID appears: automations and scripts (with how often, and
 `isEditable` when they live in automations.yaml / scripts.yaml), and scenes and groups that have it as a
-member (`isEditable: false`, HomeAce Studio does not write them yet). Groups are old ones (`group.…`),
-group helpers and groups from YAML ([features/dependencies.md](features/dependencies.md#groups)):
+member. Groups are old ones (`group.…`), group helpers and groups from YAML
+([features/dependencies.md](features/dependencies.md#groups)); group helpers are `isEditable: true`
+(HomeAce Studio writes them, [features/helpers.md](features/helpers.md#group-helpers)), scenes and the
+other groups `false`:
 
 ```json
 [{ "entityId": "script.terrace_evening_mood", "name": "Terrace evening mood", "kind": "script",
@@ -86,7 +90,9 @@ group helpers and groups from YAML ([features/dependencies.md](features/dependen
 
 `POST …/rename` `{ "newEntityId": "input_number.patio_brightness", "withReferences": true }` changes the
 ID in HA's registry (`new_entity_id`; HA moves history and statistics), carries favorite, note and
-ignored check-up findings over, and with `withReferences` rewrites every editable flow that names it.
+ignored check-up findings over, and with `withReferences` rewrites every editable flow that names it and
+puts the new ID into every group helper in the old one's place (a group that cannot be saved right now
+stays in `skipped`).
 Answers `{ entityId, updated, skipped }` with `ENTRY_RENAMED`; `skipped` are places that still name the
 old ID. `400 ENTRY_ID_INVALID` (another domain, not `[a-z0-9_]`), `409 ENTRY_ID_TAKEN`,
 `409 ENTRY_ID_CIRCLE` (a group gets an ID that it, or a group in it, already names as a member; params
@@ -106,7 +112,9 @@ original and copy do not both react to the same triggers. Answers `{ entityId }`
 
 Storage helpers (the 8 types of `POST /api/helpers`) are copied too: everything `<type>/list` has for
 them except the id, with the new name, through `<type>/create`; then folder, labels and area. HA starts
-the copy's value fresh. Template and group helpers: `400 HELPER_NOT_EDITABLE`.
+the copy's value fresh. Group helpers are copied through HA's dialogs with kind and settings; members
+HA does not have are left out, and the answer says how many: `{ entityId, leftOutMembers }`. Other
+config-entry helpers (template …): `400 HELPER_NOT_EDITABLE`.
 
 ## PATCH /api/entries/:entityId/extras
 
@@ -357,8 +365,9 @@ Creates a helper in HA and optionally sorts it into a folder.
 - Returns `{ "entityId": "input_number.terrasse_helligkeit" }` with `HELPER_CREATED` (201).
 - `400 HELPER_SETTINGS_INVALID` (`params.field`, the camelCase name) before anything is created in HA.
 - `DELETE /api/helpers/:entityId` deletes a storage helper (the 8 types above) via `<type>/delete`, removes
-  its favorite and note, and deletes its category if HomeAce Studio created it and it became empty.
-  `400 HELPER_NOT_DELETABLE` for template, group and other config-entry helpers; `404 ENTRY_NOT_FOUND`.
+  its favorite and note, and deletes its category if HomeAce Studio created it and it became empty. A
+  group helper goes to its own delete ([below](#group-helpers-apihelpersgroups)).
+  `400 HELPER_NOT_DELETABLE` for template and other config-entry helpers; `404 ENTRY_NOT_FOUND`.
 - HA registers the entity a moment after creating the helper; the backend looks it up a few times
   (10 × 200 ms) before sorting it into the folder.
 - `GET /api/helpers/:entityId/settings` → `{ type, settings }`: a storage helper's settings as the form
@@ -367,7 +376,44 @@ Creates a helper in HA and optionally sorts it into a folder.
   like GET. HA's `<type>/update` replaces the stored helper, so the backend sends all of it: name, icon
   and every field the form does not show (e.g. an `initial` of a number) go along unchanged; an
   optional field left empty is removed. `400 HELPER_SETTINGS_INVALID` (`params.field`) like creating;
-  `400 HELPER_NOT_EDITABLE` for template, group and other config-entry helpers.
+  `400 HELPER_NOT_EDITABLE` for config-entry helpers (group helpers have their own endpoint below).
+
+## Group helpers: /api/helpers/groups
+
+Through HA's own dialogs, with the checks of [features/helpers.md](features/helpers.md#group-helpers).
+Only the entity ID and the settings come from the client.
+
+- `GET /api/helpers/groups/kinds` → the kinds this HA offers that HomeAce Studio knows, in HA's order
+  (`["binary_sensor", "button", …]`; HA 2025.8 has no `calendar` and `valve`).
+- `GET /api/helpers/groups/sensor-types` → the types of a sensor group this HA's form offers that HomeAce
+  Studio knows, in the form's order (`["last", "first_available", "max", …]`; HA 2025.8 has no
+  `first_available`). Opens HA's dialog up to the sensor form and closes it again; `[]` without sensor groups.
+- `POST /api/helpers/groups` creates one (`HELPER_CREATED`, 201):
+
+  ```json
+  {
+    "kind": "light",
+    "name": "Outdoor lights",
+    "categoryPath": "House/Garden",
+    "settings": { "members": ["light.terrace", "light.garden_paths"], "hideMembers": false, "all": false }
+  }
+  ```
+
+  Returns `{ "entityId": "light.outdoor_lights" }`. A sensor group needs `settings.type` (`sum`, `mean` …,
+  from HA's form).
+- `GET /api/helpers/:entityId/group` → `{ kind, settings, missing }`: `settings` as above (sensor also
+  `type`, `ignoreNonNumeric`), `missing` the members HA does not have (they stay until removed).
+- `PUT /api/helpers/:entityId/group` `{ settings, showAgain? }` saves (`HELPER_SETTINGS_SAVED`) and answers
+  like GET. Settings left out keep what HA has; nothing changed saves nothing. `showAgain`: members taken
+  out of a group with "hide members" on that should be seen again.
+- `DELETE /api/helpers/:entityId` deletes a group helper too (`HELPER_DELETED`).
+- Errors (`400`, with `params`): `GROUP_KIND_UNKNOWN` (`kind`), `GROUP_MEMBER_KIND` / `GROUP_MEMBER_MISSING`
+  (`member`), `GROUP_TOO_MANY_MEMBERS` (`max`), `GROUP_ONLY_IN_HA` (`field`, a field HA requires that
+  HomeAce Studio does not know), `GROUP_REFUSED` (`field`, HA refused the form), `GROUP_CONTAINS_ITSELF`
+  (`path`, e.g. "light.a → light.b → light.a"), `GROUP_UNCHECKABLE` (`group`, one on the way cannot be
+  read), `HELPER_SETTINGS_INVALID` (`field`), `HELPER_NOT_EDITABLE` for anything but a group helper;
+  `404 ENTRY_NOT_FOUND`. Bad shapes (unknown kind, "yes" for true, more than 500 members) are refused as
+  `VALIDATION_FAILED`.
 
 ## GET /api/events
 

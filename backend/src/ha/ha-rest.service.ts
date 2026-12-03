@@ -14,10 +14,22 @@ export class HaRestError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    /** The fields a dialog refused, by name (HA's own words, English): `{ entities: "…" }`. */
+    readonly errors?: Record<string, string>,
   ) {
     super(message);
     this.name = HaRestError.name;
   }
+}
+
+/** The refused fields of HA's answer, as text; undefined when it names none. */
+function errorsOf(answer: unknown): Record<string, string> | undefined {
+  const errors =
+    answer && typeof answer === "object" && "errors" in answer ? answer.errors : undefined;
+
+  if (!errors || typeof errors !== "object" || Array.isArray(errors)) return undefined;
+
+  return Object.fromEntries(Object.entries(errors).map(([field, text]) => [field, String(text)]));
 }
 
 /** The config holds a number the app cannot write back unchanged. */
@@ -86,7 +98,10 @@ export class HaRestService {
     });
   }
 
-  /** HA sends errors as `{ "message": "Message malformed: …" }`. */
+  /**
+   * HA sends errors as `{ "message": "Message malformed: …" }`, a dialog that refuses fields as
+   * `{ "errors": { "entities": "…" } }`.
+   */
   private async readOrThrow(response: Response): Promise<unknown> {
     const answer: unknown = await response.json().catch(() => null);
 
@@ -97,6 +112,6 @@ export class HaRestService {
         ? String(answer.message)
         : response.statusText;
 
-    throw new HaRestError(response.status, message);
+    throw new HaRestError(response.status, message, errorsOf(answer));
   }
 }

@@ -74,6 +74,16 @@ describe("canDuplicate and hasEditableSettings", () => {
     expect(canDuplicate(entry({ domain: "input_number", isInRegistry: false }))).toBe(false);
   });
 
+  it("copy and delete group helpers made in HA's UI, never YAML groups", () => {
+    const group = entry({ domain: "light", kind: "helper", isGroupHelper: true });
+
+    expect(canDuplicate(group)).toBe(true);
+    expect(canDelete(group)).toBe(true);
+    expect(canDuplicate(entry({ domain: "light", kind: "helper" }))).toBe(false);
+    expect(canDelete(entry({ domain: "light", kind: "helper" }))).toBe(false);
+    expect(hasEditableSettings(group)).toBe(false);
+  });
+
   it("edit the settings of storage helpers only", () => {
     expect(hasEditableSettings(entry({ domain: "timer" }))).toBe(true);
     expect(hasEditableSettings(entry({ domain: "sensor" }))).toBe(false);

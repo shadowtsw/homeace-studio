@@ -132,5 +132,7 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /** Both times set and different: what the backend accepts. */
 export function isQuietValid(quiet: NotifyOptions["quiet"]): boolean {
-  return quiet === null || (TIME.test(quiet.from) && TIME.test(quiet.to) && quiet.from !== quiet.to);
+  return (
+    quiet === null || (TIME.test(quiet.from) && TIME.test(quiet.to) && quiet.from !== quiet.to)
+  );
 }

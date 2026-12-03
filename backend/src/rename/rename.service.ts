@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Inject, Injectable } from "@nestjs/common";
+import { BadRequestException, ConflictException, Inject, Injectable, Logger } from "@nestjs/common";
 
 import { apiError } from "../common/api/api-response";
 import { hasUnsafeInteger } from "../common/utils/unsafe-integer";
@@ -9,6 +9,7 @@ import { EntriesService } from "../entries/entries.service";
 import { renameSortingEntity } from "../entity-sorting/sorting-memory";
 import { GroupsService } from "../groups/groups.service";
 import { HaConnectionService } from "../ha/ha-connection.service";
+import { GroupHelpersService } from "../helpers/groups/group-helpers.service";
 import { HA_COMMAND } from "../ha/ha.constants";
 import { MESSAGE_ID } from "../messages/message-ids";
 import { OVERLAY_REPOSITORY } from "../overlay/overlay.constants";
@@ -25,13 +26,13 @@ export type EntityReference = {
   /** "automation", "script", "scene" or "group". */
   kind: string;
   count: number;
-  /** In automations.yaml / scripts.yaml, so HomeAce Studio can rewrite it. */
+  /** In automations.yaml / scripts.yaml, or a group helper: HomeAce Studio can rewrite it. */
   isEditable: boolean;
 };
 
 export type RenameResult = {
   entityId: string;
-  /** Flows rewritten with the new ID. */
+  /** Flows and group helpers rewritten with the new ID. */
   updated: EntityReference[];
   /** Places that still name the old ID: not editable here, or "Verweise" was unticked. */
   skipped: EntityReference[];
@@ -49,6 +50,8 @@ export type RenameOptions = {
 /** Changes an entity ID in HA and, if wanted, in every flow that names it (docs/api.md). */
 @Injectable()
 export class RenameService {
+  private readonly logger = new Logger(RenameService.name);
+
   constructor(
     private readonly ha: HaConnectionService,
     private readonly entries: EntriesService,
@@ -58,6 +61,7 @@ export class RenameService {
     @Inject(OVERLAY_REPOSITORY) private readonly overlay: OverlayRepository,
     private readonly versions: VersionsService,
     private readonly groups: GroupsService,
+    private readonly groupHelpers: GroupHelpersService,
   ) {}
 
   /** Where the entity ID appears: flows (with their count) and the members of scenes and groups. */
@@ -96,14 +100,15 @@ export class RenameService {
       });
     }
 
-    // Group helpers keep the old ID when a member is renamed, and so does Home Assistant's own page.
+    // Group helpers keep the old ID when a member is renamed, and so does Home Assistant's own page;
+    // HomeAce Studio writes the new one into them. Groups from YAML stay as they are.
     for (const groupId of await this.groups.containing({ entityId, sources: snapshot })) {
       references.push({
         entityId: groupId,
         name: nameOf(groupId),
         kind: GROUP_KIND,
         count: 1,
-        isEditable: false,
+        isEditable: await this.groupHelpers.isGroupHelper(groupId),
       });
     }
 
@@ -114,7 +119,7 @@ export class RenameService {
 
   /**
    * Renames the entity in HA's registry (HA moves history and statistics along), carries favorite,
-   * note and ignored findings over, and rewrites the flows that name it when wanted.
+   * note and ignored findings over, and rewrites the flows and group helpers that name it when wanted.
    *
    * @throws BadRequestException `ENTRY_ID_INVALID` for another domain or a malformed ID.
    * @throws ConflictException `ENTRY_ID_TAKEN` when HA already has the new ID, `ENTRY_ID_CIRCLE` when
@@ -184,6 +189,15 @@ export class RenameService {
         skipped.push(reference);
         continue;
       }
+      if (reference.kind === GROUP_KIND) {
+        const isRenamed = await this.renameInGroup({
+          group: reference.entityId,
+          entityId,
+          newEntityId,
+        });
+        (isRenamed ? updated : skipped).push(reference);
+        continue;
+      }
 
       const { kind, key } = await this.flows.requireStoredFlow(reference.entityId);
       const stored = await this.editor.loadStoredConfig({ kind, key });
@@ -204,6 +218,28 @@ export class RenameService {
 
     this.snapshots.invalidate();
     return { entityId: newEntityId, updated, skipped };
+  }
+
+  /** The new ID in a group helper; a group that cannot be saved now is left for the user. */
+  private async renameInGroup({
+    group,
+    entityId,
+    newEntityId,
+  }: {
+    group: string;
+    entityId: string;
+    newEntityId: string;
+  }): Promise<boolean> {
+    try {
+      return await this.groupHelpers.renameMember({
+        entityId: group,
+        from: entityId,
+        to: newEntityId,
+      });
+    } catch (error) {
+      this.logger.warn(`${group} still names ${entityId}: ${(error as Error).message}`);
+      return false;
+    }
   }
 
   private async isEditable(flowId: string): Promise<boolean> {

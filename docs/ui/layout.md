@@ -189,7 +189,7 @@ works the same way everywhere in HomeAce, so what users learn in one place carri
 | Unsaved work | Nothing goes to HA before "In HA speichern" (or "In HA anlegen"); changes stay when the tab or the entry changes; the row shows the yellow dot (`--warn`), the save footer the same dot; closing the browser tab asks first. A draft that is not in HA yet is such a row too, never a banner of its own | `EntryListRow`, `SaveFooter`, `useStudioWindowEvents` |
 | Several at once | Tick rows, then the bulk bar of the list; labels through the `LabelPicker` at the bar (entries and entities) | `EntryList`, `EntryBulkBar`, `EntityBulkBar` |
 | Choices, waiting buttons, closing popups | See [Rules](#rules): `SelectField`, `FolderPathField`, `SegmentedControl`; `:aria-busy`; two ways to close plus Escape | – |
-| Dialog size | Fixed size with a scrolling area; a click inside never makes a dialog grow or shrink. `DialogFrame` gets it with `isFixed` (its slot must be one element, which scrolls) | `SettingsWindow`, `VersionCompareDialog`, `DialogFrame` `isFixed` |
+| Dialog size | Fixed size with a scrolling area; a click inside never makes a dialog grow or shrink. `DialogFrame` gets it with `isFixedHeight` | `SettingsWindow`, `VersionCompareDialog`, `DialogFrame` `isFixedHeight` |
 | Words | HA's own words for HA things (e.g. "Mitglieder verstecken"); the columns are Navigation · Liste · Details | locales |
 
 ## Rules
@@ -212,7 +212,8 @@ works the same way everywhere in HomeAce, so what users learn in one place carri
     field and says only "Erst die markierte Einstellung korrigieren" next to the button.
   `SaveFooter` takes it as `isIncomplete` / `openLabels` (the handler calls `check()`) and
   `blockedBy`; dialogs put `MissingNote` first in their buttons. Used by: new automation, script or
-  scene, new helper and helper settings (min and max of a number, the options of a selection), new
+  scene, new helper and helper settings (min and max of a number, the options of a selection), group
+  helpers (name and "Art der Gruppe" of a new one, "Typ" of a sensor group: `useGroupRequiredFields`), new
   and renamed folder, area, entity ID, label, battery notification, sorting rule. Not required: an
   entry's own name (empty means Home Assistant's default name). "Nothing changed" stays a real
   `disabled`. Tests: `useRequiredFields.spec.ts`, `SaveFooter.spec.ts`, `NewHelperDialog.spec.ts`.

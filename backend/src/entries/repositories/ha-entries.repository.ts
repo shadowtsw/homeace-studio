@@ -17,6 +17,9 @@ import type { Entry, EntryDetails } from "../entry.model";
 import { userFlag } from "../registry-changes";
 import type { EntryRepository, UpdateEntryOptions, CallServiceOptions } from "./entry.repository";
 
+/** The integration of group helpers. */
+const GROUP_DOMAIN = "group";
+
 /** Reads entries straight from HA on every call; a cache follows once live updates exist. */
 @Injectable()
 export class HaEntriesRepository implements EntryRepository {
@@ -36,11 +39,17 @@ export class HaEntriesRepository implements EntryRepository {
       ]);
 
     const helperConfigEntryIds = new Set(helperConfigEntries.map((entry) => entry.entry_id));
+    const groupConfigEntryIds = new Set(
+      helperConfigEntries
+        .filter((entry) => entry.domain === GROUP_DOMAIN)
+        .map((entry) => entry.entry_id),
+    );
 
     return mapToEntries({
       registryEntries,
       states,
       helperConfigEntryIds,
+      groupConfigEntryIds,
       categoriesByScope,
       labels,
       areas,

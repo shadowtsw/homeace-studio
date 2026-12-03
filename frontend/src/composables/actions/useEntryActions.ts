@@ -6,6 +6,7 @@ import { useBatteryStore } from "@/stores/batteryStore";
 import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useFoldersStore } from "@/stores/foldersStore";
+import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { duplicateEntry } from "@/services/entriesService";
 import { renameEntity } from "@/services/renameService";
@@ -64,6 +65,7 @@ export function useEntryActions(): EntryActions {
   const lookups = useLookupsStore();
   const messages = useMessagesStore();
   const toasts = useToastStore();
+  const groupDrafts = useGroupDraftsStore();
 
   const isBusy = ref(false);
   const deletingEntry = ref<Entry | null>(null);
@@ -212,10 +214,12 @@ export function useEntryActions(): EntryActions {
       await run({
         action: () =>
           busy.track(BUSY_KEY.duplicate(entry.entityId), async () => {
-            const entityId = await duplicateEntry({
+            const { entityId, leftOutMembers = 0 } = await duplicateEntry({
               entityId: entry.entityId,
               name: t("detail.copyName", { name: entry.name }),
             });
+            // The copy's settings say which members were left out, until another entry is opened.
+            groupDrafts.noteCopy({ entityId, leftOut: leftOutMembers });
             await entriesStore.load();
             studio.selectEntry(entityId);
             // The name opens where the user started: in the list when the copy's row is shown there.
@@ -224,6 +228,12 @@ export function useEntryActions(): EntryActions {
             studio.startRename({ entityId, place: place === "list" && row ? "list" : "title" });
             // An automation copy starts switched off; a helper copy starts with a fresh value.
             if (entry.kind === "automation") toasts.show({ text: t("toast.duplicatedOff") });
+            else if (entry.isGroupHelper)
+              toasts.show({
+                text: leftOutMembers
+                  ? t("group.copiedLeftOut", { count: leftOutMembers }, leftOutMembers)
+                  : t("toast.duplicated"),
+              });
             else if (entry.kind === "helper") toasts.show({ text: t("toast.duplicatedHelper") });
             else toasts.show({ text: t("toast.duplicated") });
           }),

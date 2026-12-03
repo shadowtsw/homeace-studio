@@ -1,7 +1,7 @@
 <template>
   <DialogFrame
     :title="t('entity.bulkMore.title', { count: entities.length }, entities.length)"
-    is-fixed
+    is-fixed-height
     @close="emit('cancel')"
     @submit="submit"
   >

@@ -56,4 +56,15 @@ describe("HaRestService", () => {
       body: JSON.stringify({ alias: "A" }),
     });
   });
+
+  it("hands on which fields HA refused, where a dialog says so", async () => {
+    fetchMock.mockResolvedValue(answer(400, { errors: { entities: "invalid_entity" } }));
+
+    const result = service.post({ path: "config/config_entries/flow/abc", body: {} });
+
+    await expect(result).rejects.toMatchObject({
+      status: 400,
+      errors: { entities: "invalid_entity" },
+    });
+  });
 });

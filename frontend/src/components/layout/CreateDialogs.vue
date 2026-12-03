@@ -13,8 +13,10 @@
     :initial-folder="currentFolder"
     :all-paths="allPaths"
     :is-busy="create.isBusy.value"
+    :is-technical-details-visible="settings.isTechnicalDetailsVisible"
     @cancel="create.closeHelperDialog"
     @confirm="createHelper"
+    @confirm-group="createGroup"
   />
   <NewFlowDialog
     v-if="create.newFlowKind.value"
@@ -33,10 +35,14 @@ import NewFlowDialog from "@/components/flow/NewFlowDialog.vue";
 import NewHelperDialog from "@/components/helpers/NewHelperDialog.vue";
 import type { useCreateActions } from "@/composables/actions/useCreateActions";
 import type { NewFlow } from "@/services/flowsService";
+import type { NewGroupWithIcon } from "@/services/groupHelpersService";
 import type { NewHelper } from "@/services/helpersService";
 import { useSettingsStore } from "@/stores/settingsStore";
 
-/** The dialogs for something new on the studio page: a folder, a helper, an automation or script. */
+/**
+ * The dialogs for something new on the studio page: a folder, a helper (or group), an automation or
+ * script.
+ */
 const props = defineProps<{
   allPaths: string[];
   /** The open folder, preset as the place for something new. */
@@ -61,6 +67,12 @@ async function createFolder(path: string): Promise<void> {
 
 async function createHelper(helper: NewHelper): Promise<void> {
   const entityId = await props.create.confirmHelper(helper);
+
+  if (entityId) emit("created", entityId);
+}
+
+async function createGroup(group: NewGroupWithIcon): Promise<void> {
+  const entityId = await props.create.confirmGroup(group);
 
   if (entityId) emit("created", entityId);
 }

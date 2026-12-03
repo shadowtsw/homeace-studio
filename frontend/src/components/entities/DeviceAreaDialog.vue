@@ -1,7 +1,7 @@
 <template>
   <DialogFrame
     :title="t('entity.deviceArea.title')"
-    is-fixed
+    is-fixed-height
     @close="emit('cancel')"
     @submit="submit"
   >

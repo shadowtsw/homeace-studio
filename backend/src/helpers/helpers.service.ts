@@ -8,6 +8,7 @@ import { removeExtras } from "../entries/entry-extras";
 import { OVERLAY_REPOSITORY } from "../overlay/overlay.constants";
 import type { OverlayRepository } from "../overlay/repositories/overlay.repository";
 import type { CreateHelperDto } from "./dto/create-helper.dto";
+import { GROUP_PLATFORM, GroupHelpersService } from "./groups/group-helpers.service";
 import {
   buildCopyPayload,
   buildHelperPayload,
@@ -50,6 +51,12 @@ export type CopyOptions = {
   categoryPath: string | null;
 };
 
+export type CopyResult = {
+  entityId: string;
+  /** Group helpers: how many members HA does not have; the copy leaves them out. */
+  leftOutMembers?: number;
+};
+
 @Injectable()
 export class HelpersService {
   private readonly logger = new Logger(HelpersService.name);
@@ -59,6 +66,7 @@ export class HelpersService {
     private readonly categories: CategoriesService,
     @Inject(OVERLAY_REPOSITORY) private readonly overlay: OverlayRepository,
     @Inject(ENTITY_LOOKUP_WAIT) private readonly pause: (milliseconds: number) => Promise<void>,
+    private readonly groupHelpers: GroupHelpersService,
   ) {}
 
   /**
@@ -94,8 +102,10 @@ export class HelpersService {
   /**
    * Deletes a helper in HA, then its own extras and its category if that became empty.
    *
-   * @throws BadRequestException `HELPER_NOT_DELETABLE` for helpers that are config entries
-   *   (template, group, …); those have their own delete flow in HA.
+   * Group helpers go through their own checks ({@link GroupHelpersService.delete}).
+   *
+   * @throws BadRequestException `HELPER_NOT_DELETABLE` for other helpers that are config entries
+   *   (template, …); those have their own delete flow in HA.
    */
   async delete(entityId: string): Promise<void> {
     const registration = await this.helpers.findRegistration(entityId);
@@ -104,6 +114,11 @@ export class HelpersService {
       throw new NotFoundException(
         apiError({ message: MESSAGE_ID.entryNotFound, details: { params: { entityId } } }),
       );
+    }
+
+    if (registration.platform === GROUP_PLATFORM) {
+      await this.groupHelpers.delete(entityId);
+      return;
     }
 
     const type = HELPER_TYPES.find((helperType) => helperType === registration.platform);
@@ -162,11 +177,17 @@ export class HelpersService {
 
   /**
    * Creates a copy of a storage helper with all its settings and puts it into `categoryPath`.
-   * HA starts its value fresh, like for any new helper.
+   * HA starts its value fresh, like for any new helper. A group helper is copied by
+   * {@link GroupHelpersService.copy}, which leaves out the members HA does not have.
    *
-   * @returns The entity ID of the copy.
+   * @returns The entity ID of the copy; for a group also how many members were left out.
    */
-  async copy({ entityId, name, categoryPath }: CopyOptions): Promise<string> {
+  async copy({ entityId, name, categoryPath }: CopyOptions): Promise<CopyResult> {
+    const registration = await this.helpers.findRegistration(entityId);
+    if (registration?.platform === GROUP_PLATFORM) {
+      return this.groupHelpers.copy({ entityId, name, categoryPath });
+    }
+
     const helper = await this.requireStorageHelper(entityId);
     const helperId = await this.helpers.create({
       type: helper.type,
@@ -176,7 +197,7 @@ export class HelpersService {
 
     if (!copyId) {
       this.logger.warn(`Entity of the copy of ${entityId} not found; category not set`);
-      return helper.type + ENTITY_ID_SEPARATOR + helperId;
+      return { entityId: helper.type + ENTITY_ID_SEPARATOR + helperId };
     }
 
     if (categoryPath) {
@@ -189,7 +210,12 @@ export class HelpersService {
     }
     this.logger.log(`Copied ${entityId} to ${copyId}`);
 
-    return copyId;
+    return { entityId: copyId };
+  }
+
+  /** Whether this is a group helper HomeAce Studio writes (see {@link GroupHelpersService}). */
+  isGroupHelper(entityId: string): Promise<boolean> {
+    return this.groupHelpers.isGroupHelper(entityId);
   }
 
   /**

@@ -9,6 +9,8 @@ import { FlowsService } from "../editor/flows.service";
 import { HaEditorRepository } from "../editor/repositories/ha-editor.repository";
 import { EntriesService } from "../entries/entries.service";
 import { HaEntriesRepository } from "../entries/repositories/ha-entries.repository";
+import { GroupHelpersService } from "../helpers/groups/group-helpers.service";
+import { HaGroupsRepository } from "../helpers/groups/ha-groups.repository";
 import { HelpersService } from "../helpers/helpers.service";
 import { HaHelpersRepository } from "../helpers/repositories/ha-helpers.repository";
 import { DuplicateService } from "./duplicate.service";
@@ -41,12 +43,23 @@ function setup() {
     noVersions,
   );
 
-  const helpers = new HelpersService(new HaHelpersRepository(ha), categories, overlay, () =>
-    Promise.resolve(),
+  const noWait = () => Promise.resolve();
+  const groupHelpers = new GroupHelpersService(
+    new HaGroupsRepository(ha, new DemoHaRestService(fake)),
+    categories,
+    overlay,
+    noWait,
+  );
+  const helpers = new HelpersService(
+    new HaHelpersRepository(ha),
+    categories,
+    overlay,
+    noWait,
+    groupHelpers,
   );
   const service = new DuplicateService(flows, editorService, entries, helpers, editor);
 
-  return { service, entries, editor, helpers };
+  return { service, entries, editor, helpers, groupHelpers };
 }
 
 describe("DuplicateService", () => {
@@ -113,5 +126,34 @@ describe("DuplicateService", () => {
     await expect(helpers.settings(entityId)).resolves.toEqual(
       await helpers.settings("input_number.terrace_brightness"),
     );
+  });
+
+  it("copies a group helper with its settings, folder, labels and area", async () => {
+    const { service, entries, groupHelpers } = setup();
+
+    const copy = await service.duplicate({
+      entityId: "light.outdoor_lights",
+      name: "Outdoor lights 2",
+    });
+
+    expect(copy).toEqual({ entityId: "light.outdoor_lights_2", leftOutMembers: 0 });
+    const all = await entries.findAll();
+    const original = all.find((entry) => entry.entityId === "light.outdoor_lights");
+    expect(all.find((entry) => entry.entityId === copy.entityId)).toMatchObject({
+      name: "Outdoor lights 2",
+      categoryPath: original?.categoryPath,
+      labels: original?.labels,
+    });
+    await expect(groupHelpers.settings(copy.entityId)).resolves.toEqual(
+      await groupHelpers.settings("light.outdoor_lights"),
+    );
+  });
+
+  it("does not take a plain light for a group", async () => {
+    const { service } = setup();
+
+    await expect(
+      service.duplicate({ entityId: "light.terrace", name: "Terrace 2" }),
+    ).rejects.toMatchObject({ response: { message: "FLOW_UNSUPPORTED" } });
   });
 });

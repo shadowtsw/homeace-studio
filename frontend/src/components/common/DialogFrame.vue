@@ -2,7 +2,10 @@
   <div class="dialog-frame" role="presentation" @click.self="emit('close')">
     <form
       class="dialog-frame__panel"
-      :class="{ 'dialog-frame__panel--wide': isWide, 'dialog-frame__panel--fixed': isFixed }"
+      :class="{
+        'dialog-frame__panel--wide': isWide,
+        'dialog-frame__panel--fixed': isFixedHeight,
+      }"
       role="dialog"
       aria-modal="true"
       :aria-label="title"
@@ -24,11 +27,8 @@ defineProps<{
   title: string;
   /** For dialogs with long lists, like the tidy-up assistant; the buttons then stay in view. */
   isWide?: boolean;
-  /**
-   * A fixed height: choices inside that show more fields (an own icon, a note) scroll instead of
-   * making the dialog grow (rule "Dialog size" in docs/ui/layout.md). The slot is then one element.
-   */
-  isFixed?: boolean;
+  /** Keeps one height while choices inside change what is shown (a popup never resizes on clicks). */
+  isFixedHeight?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -82,18 +82,24 @@ onKeyStroke("Escape", () => emit("close"));
   background: var(--surface);
 }
 
+/* One height for every choice inside; short contents leave room, the buttons stay at the bottom. */
+.dialog-frame__panel--fixed {
+  display: flex;
+  flex-direction: column;
+  height: min(760px, 90vh);
+}
+
+.dialog-frame__panel--fixed > *,
+.dialog-frame__panel--fixed > :slotted(*) {
+  flex: none;
+}
+
+.dialog-frame__panel--fixed .dialog-frame__buttons {
+  margin-top: auto;
+}
+
 .dialog-frame__panel--wide {
   width: min(780px, 100%);
-}
-
-/* Title, one scrolling body (the slot), the buttons */
-.dialog-frame__panel--fixed {
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  height: min(620px, 90vh);
-}
-
-.dialog-frame__panel--fixed > :nth-child(2) {
-  overflow: auto;
 }
 
 .dialog-frame__panel--wide .dialog-frame__buttons {

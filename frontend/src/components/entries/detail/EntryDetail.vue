@@ -82,7 +82,13 @@
         </div>
 
         <div v-else-if="activeTab === DETAIL_TAB.settings" class="entry-detail__body">
+          <GroupSettingsView
+            v-if="entry.isGroupHelper"
+            :entry="entry"
+            :is-technical-details-visible="isTechnicalDetailsVisible"
+          />
           <HelperSettingsView
+            v-else
             :entry="entry"
             :is-technical-details-visible="isTechnicalDetailsVisible"
           />
@@ -139,6 +145,7 @@ import CheckupBanner from "@/components/checkup/CheckupBanner.vue";
 import DependencyView from "@/components/dependencies/DependencyView.vue";
 import RunHistoryView from "@/components/history/RunHistoryView.vue";
 import SaveFooter from "@/components/common/SaveFooter.vue";
+import GroupSettingsView from "@/components/helpers/groups/GroupSettingsView.vue";
 import HelperSettingsView from "@/components/helpers/HelperSettingsView.vue";
 import SceneEditorView from "@/components/scenes/SceneEditorView.vue";
 import VersionSaveNote from "@/components/versions/VersionSaveNote.vue";

@@ -103,6 +103,12 @@ export const HA_REST_PATH = {
   scriptConfig: "config/script/config/",
   /** scenes.yaml, by the scene's id; HA's own scene editor uses it too. */
   sceneConfig: "config/scene/config/",
+  /** The dialog that sets up a config entry (a group helper), and its next steps by flow ID. */
+  configEntryFlow: "config/config_entries/flow",
+  /** The options dialog of a config entry, and its next steps by flow ID. */
+  configEntryOptionsFlow: "config/config_entries/options/flow",
+  /** A config entry by its ID (DELETE removes it). */
+  configEntry: "config/config_entries/entry",
 } as const;
 
 export const HA_CONFIG_ENTRY_TYPE = {

@@ -2,6 +2,7 @@ import { CATEGORY_SCOPE, type CategoryScope } from "../../categories/categories.
 import type {
   HaArea,
   HaCategory,
+  HaConfigEntry,
   HaDevice,
   HaEntityRegistryEntry,
   HaLabel,
@@ -9,6 +10,7 @@ import type {
 } from "../../ha/ha.types";
 import { DEMO_EVENT_DELAY_MS } from "../demo.constants";
 import type { DemoHome } from "../demo-home";
+import type { GroupEntry, GroupFlow } from "./groups";
 import type { EventHandler, FlowKind, Payload } from "./shared";
 
 /** Everything the fake HA keeps. `FakeHa` owns it; the topic modules read and change it. */
@@ -28,6 +30,12 @@ export type FakeHaData = {
   readonly devices: Map<string, HaDevice>;
   readonly areas: HaArea[];
   readonly labels: HaLabel[];
+  /** Config entries of helpers (template, group …); group helpers come and go. */
+  readonly configEntries: HaConfigEntry[];
+  /** Kind and options of each group helper, by config entry ID. */
+  readonly groupEntries: Map<string, GroupEntry>;
+  /** Open dialogs of group helpers, by flow ID. */
+  readonly groupFlows: Map<string, GroupFlow>;
   /** Counts up for the ids of new devices and categories. */
   nextId: number;
   /** The demo home's own entities count as old, like a home in use; later ones are new. */
@@ -56,6 +64,9 @@ export function createData(home: DemoHome): FakeHaData {
     devices: new Map<string, HaDevice>(),
     areas: home.areas,
     labels: home.labels,
+    configEntries: structuredClone(home.helperConfigEntries),
+    groupEntries: new Map<string, GroupEntry>(),
+    groupFlows: new Map<string, GroupFlow>(),
     nextId: 1,
     isSeeded: false,
   };

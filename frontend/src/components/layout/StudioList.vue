@@ -50,12 +50,20 @@ import type { useEntityBulkMove } from "@/composables/actions/useEntityBulkMove"
 import type { useEntryActions } from "@/composables/actions/useEntryActions";
 import type { useEntityMenu } from "@/composables/useEntityMenu";
 import type { useStudioData } from "@/composables/studio/useStudioData";
-import { CATEGORY_FILTER, NEW_ENTRY_KIND, type NewEntryKind } from "@/constants/entries";
+import {
+  CATEGORY_FILTER,
+  NEW_ENTRY_KIND,
+  SCOPE_ENTITIES,
+  type NewEntryKind,
+} from "@/constants/entries";
+import { NEW_GROUP_ID } from "@/constants/groupHelpers";
 import { useAreasStore } from "@/stores/areasStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useEntryAreasStore } from "@/stores/entryAreasStore";
+import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useStudioStore } from "@/stores/studioStore";
+import { useToastStore } from "@/stores/toastStore";
 import { areaNote, type AreaListView } from "@/utils/areas/areaNotes";
 import { areaOfFilter } from "@/utils/entries/entryFilter";
 
@@ -93,6 +101,8 @@ const areas = useAreasStore();
 const entriesStore = useEntriesStore();
 const entryAreas = useEntryAreasStore();
 const lookups = useLookupsStore();
+const groupDrafts = useGroupDraftsStore();
+const toasts = useToastStore();
 
 /** Title and per-row reasons while an area is selected. */
 const areaView = computed((): AreaListView | null => {
@@ -124,10 +134,26 @@ const areaView = computed((): AreaListView | null => {
   return { name, subtitle: isEmpty ? t("areas.emptySubtitle") : t("areas.subtitle"), notes };
 });
 
-/** "Neu" in the list: automations, scripts and scenes get a name dialog, helpers their own. */
+/**
+ * "Neu" in the list: automations, scripts and scenes get a name dialog, helpers their own; a group
+ * opens as a draft in the detail column.
+ */
 function onCreate(kind: NewEntryKind): void {
-  if (kind === NEW_ENTRY_KIND.helper) props.create.openHelperDialog();
+  if (kind === NEW_ENTRY_KIND.group) startGroup();
+  else if (kind === NEW_ENTRY_KIND.helper) props.create.openHelperDialog();
   else props.create.openFlowDialog(kind);
+}
+
+/** A started group is opened again, never replaced; the list shows what can go into it. */
+function startGroup(): void {
+  const isReopened = groupDrafts.startNew(props.data.currentFolder.value);
+  if (isReopened) {
+    const name = groupDrafts.newGroup?.name.trim() || t("group.newName");
+    toasts.show({ text: t("group.reopened", { name }) });
+  } else if (!studio.isShowingEntities) {
+    studio.selectScope(SCOPE_ENTITIES);
+  }
+  emit("select", NEW_GROUP_ID);
 }
 
 function duplicateFromList(entityId: string): void {

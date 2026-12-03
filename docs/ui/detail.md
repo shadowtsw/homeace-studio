@@ -96,8 +96,8 @@ so the picked tab stays when clicking through), and no save footer: each part sa
   over HA's answer to its own save at once (`PATCH /api/entities/:id` returns the new properties), so a
   live update that arrives during the save cannot leave the form stale. A refused save keeps the input.
   `ENTRY_AREA_NEEDS_NAME_REST_SAVED` means the rest was saved: the detail reloads.
-- **Dialogs** (`EntityDialogs` in StudioView) use `DialogFrame` with `isFixed`: fixed height, the
-  middle scrolls, so a choice inside never resizes the dialog.
+- **Dialogs** (`EntityDialogs` in StudioView) use `DialogFrame` with `isFixedHeight`: one height, the
+  content scrolls above the buttons, so a choice inside never resizes the dialog.
 
 ## Save footer
 

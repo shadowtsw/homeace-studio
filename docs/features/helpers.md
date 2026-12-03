@@ -1,11 +1,13 @@
 # Helpers
 
-HA has two kinds of helpers, and HomeAce Studio treats them differently:
+HA has two kinds of helpers, and HomeAce Studio treats them differently. Group helpers are config-entry
+helpers HomeAce Studio can write too ([below](#group-helpers), UI in [Group helpers in the UI](#group-helpers-in-the-ui)):
 
 | Kind | Domains | Create, settings, copy, delete here | How the backend tells them apart |
 | --- | --- | --- | --- |
 | **Storage helpers** (HA keeps them in its storage collections) | `input_boolean`, `input_button`, `input_number`, `input_text`, `input_select`, `input_datetime`, `counter`, `timer` | yes | registry `platform` is one of `HELPER_TYPES` |
-| **Config-entry helpers** (template, group, utility_meter, …) | ordinary domains like `sensor` | no, only list, move, properties ("later" note in the settings tab) | `config_entries/get` of type `helper` (`entry.mapper.ts` `detectKind`) |
+| **Group helpers** (a config entry of the integration `group`) | the members' kind: `light`, `sensor`, `switch` … (13 kinds) | yes, through HA's own dialogs ([below](#group-helpers)) | registry `platform: group` with a `config_entry_id`, that entry is of `group`, and the entity's `unique_id` is the entry ID |
+| **Other config-entry helpers** (template, utility_meter, …) | ordinary domains like `sensor` | no, only list, move, properties ("later" note in the settings tab) | `config_entries/get` of type `helper` (`entry.mapper.ts` `detectKind`) |
 
 ## Where what lives
 
@@ -46,6 +48,128 @@ HA has two kinds of helpers, and HomeAce Studio treats them differently:
 - Unsaved settings are kept per entry in `draftsStore` (`keepHelper`), so they survive switching tabs
   and entries. The tab reloads HA's settings on entity change and puts the kept draft on top; when HA's
   settings differ from the draft's `base`, the footer says so (`save.remoteChanged`).
+
+## Group helpers
+
+HA keeps a group helper as a config entry of the integration `group`. HomeAce Studio changes it through the
+dialogs HA's own UI uses ("config flows", REST below `/api/config/config_entries/`), never through a file.
+
+| What | File |
+| --- | --- |
+| Create, settings, change, copy, delete, rename a member; the checks and the lock | `backend/src/helpers/groups/group-helpers.service.ts` |
+| HA's dialogs and what they touch (REST `flow`, `options/flow`, `entry`; registry, states, `hidden_by`, version) | `backend/src/helpers/groups/ha-groups.repository.ts` |
+| Reading HA's form and filling it in (fixed list of fields) | `backend/src/helpers/groups/group-form.ts` |
+| A group in itself (pure function) | `backend/src/helpers/groups/group-circle.ts` |
+| Who hid the members, put back after a save or delete (pure function) | `backend/src/helpers/groups/group-hidden.ts` |
+| The kinds HomeAce Studio knows | `backend/src/helpers/groups/group-kinds.ts` |
+| Request shapes | `backend/src/helpers/dto/group.dto.ts` |
+| The dialogs in the demo | `backend/src/demo/fake-ha/groups.ts` |
+
+**HA's dialogs.** Create: `POST flow {handler: "group"}` answers a menu of kinds, `POST flow/{flow_id}
+{next_step_id: kind}` the form, `POST flow/{flow_id}` with the fields `create_entry` with `result.entry_id`.
+Change: `POST options/flow {handler: entry_id}` answers the form with what is stored as
+`description.suggested_value`, `POST options/flow/{flow_id}` saves. Every dialog is closed in a `finally`
+(`DELETE flow/{id}`, `DELETE options/flow/{id}`; 404 there means closed already). Delete: `DELETE entry/{id}`.
+
+**Checks, before anything is sent.** HA's dialogs check little and work on any config entry they are given,
+so:
+
+1. The client sends only the entity ID (and the settings), never an entry ID, a flow ID or a handler.
+2. Registry entry of that entity: `platform: group` and a `config_entry_id`.
+3. That config entry is one of `group` (`config_entries/get`), and the entity's `unique_id` is its ID.
+4. After opening: HA's answer names this entry as `handler` and the entity's kind as `step_id`.
+5. Flow IDs only from HA's answer. Flow and entry IDs are ULIDs (26 letters and digits) today, older ones 32;
+   both are checked against `^[0-9A-Za-z]{26,32}$` before they go into a path, and encoded.
+6. The handler for a new group is the fixed text `group`; an entry ID is never sent along.
+7. Every field is built from a fixed list (`entities` ↔ `members`, `hide_members` ↔ `hideMembers`, `all`,
+   `type`, `ignore_non_numeric` ↔ `ignoreNonNumeric`), nothing is passed through. Members: a list of at
+   most 500, each an entity ID of a kind the form's selector allows, that HA has; members HA had stored
+   already stay as they are (also registry IDs and gone ones). `type` from the form's own list. True and
+   false only as real booleans (HA takes "yes" too).
+8. Delete goes through checks 1 to 3 once more right before the call.
+
+**Rules.**
+
+- One group is written at a time (a promise chain in the service), also across create, change, copy,
+  delete and rename.
+- Leaving a field out of HA's options form changes it, so every field is always sent. A field HA requires
+  that HomeAce Studio does not know refuses the save (`GROUP_ONLY_IN_HA`): such a group is set up in HA.
+- `ignore_non_numeric` that HA has not stored counts as yes before HA 2026.12 and as no from 2026.12 on.
+- Nothing changed: nothing is saved, since every save shows or hides all members anew.
+- **Create** runs in two steps, the same for every kind and version: an empty group first (name, no
+  members, nothing hidden, the kind of sum for a sensor), then, once its entity is found and checked, all
+  settings through the options dialog. When the second step fails, the new entry is deleted again.
+- **A group in itself** is refused before saving (`GROUP_CONTAINS_ITSELF`, the way in `params.path`). The
+  graph holds group helpers (read through their own options dialog, also unavailable ones) and groups from
+  YAML (their state's `entity_id`); members may be registry IDs. The same member over two ways is fine.
+  When a group on the way cannot be read, nothing is saved (`GROUP_UNCHECKABLE`).
+- **Hidden members.** HA sets `hidden_by` of every member on each save (`integration` or none) and on
+  delete, also over what the user hid. Afterwards (about 500 ms later) the service puts it back
+  (`hiddenRepairs`): what the user hid stays hidden; what another group with "hide members" holds stays
+  hidden. HA lets nobody set `integration` again, so that comes back as `user`. Members taken out of a
+  hiding group stay hidden unless the request names them in `showAgain`.
+- **Rename a member** (`POST /api/entries/:id/rename` with references): HA keeps the old ID in a group
+  helper. The new ID goes in the old one's place, through the same checks; a group that cannot be saved
+  stays in `skipped`.
+- **Copy**: same kind and settings under a new name; members HA does not have are left out
+  (`leftOutMembers` in the answer), since only a group that has them stored already can keep them.
+- No MCP tool creates or deletes groups.
+
+### Group helpers in the UI
+
+The list knows a group helper by `isGroupHelper` on the entry (set by `entry.mapper.ts` when the registry
+entry is `platform: group` and its config entry is one of `group`; YAML groups never carry it). Such an entry
+gets the group's settings tab, "Kopieren" and "Löschen" (`entryActions.ts`).
+
+| What | File |
+| --- | --- |
+| Kinds, member domains per kind, fields, `NEW_GROUP_ID` | `frontend/src/constants/groupHelpers.ts` |
+| Pure rules: kind of a domain, why an entity cannot join, fields per kind, order | `frontend/src/utils/groupHelpers.ts` |
+| The group not in HA yet: kind from the first member, add, remove | `frontend/src/utils/newGroupDraft.ts` |
+| Draft and unsaved edits (yellow dot), last read groups, notes of a copy | `frontend/src/stores/groupDraftsStore.ts` |
+| Requests (`/api/helpers/groups…`, `/api/helpers/:id/group`) | `frontend/src/services/groupHelpersService.ts` |
+| Members: drop area, rows with arrows, "wieder anzeigen?", missing members | `frontend/src/components/helpers/groups/GroupMembers.vue` |
+| "+ Mitglied" (search over every folder and area, only fitting domains) | `frontend/src/components/helpers/groups/GroupMemberPicker.vue` |
+| Fields of a kind ("Mitglieder verstecken", "Alle Entitäten", "Typ", "Nicht-numerisch ignorieren") | `frontend/src/components/helpers/groups/GroupFields.vue` |
+| "Art der Gruppe" of a new group | `frontend/src/components/helpers/groups/GroupKindField.vue` |
+| Settings tab of a group helper, the refused circle, the copy's note | `frontend/src/components/helpers/groups/GroupSettingsView.vue` |
+| The draft in the detail column, and its row in the list | `frontend/src/components/helpers/groups/NewGroupView.vue`, `GroupDraftRow.vue` |
+| Dropping an entity on the members (sign, flash) | `frontend/src/composables/groups/useGroupMemberDrop.ts` |
+| Required fields: name and "Art der Gruppe" of a new group, "Typ" of a sensor group ("*", "Noch offen: …", see `docs/ui/layout.md` → Rules) | `frontend/src/composables/groups/useGroupRequiredFields.ts` |
+
+**Two ways to create.** "+ Neu → Gruppe" starts a draft in the detail column (`studio.selectedEntityId` is
+`NEW_GROUP_ID`, `StudioDetail` shows `NewGroupView`) and switches the list to "Entitäten", so members can be
+dragged in. "+ Neu → Helfer → Gruppe" does the same in `NewHelperDialog` with "+ Mitglied" only (a dialog
+covers the list). Both create with `POST /api/helpers/groups`; the dialog sets the icon afterwards, since HA's
+group form has none.
+
+**The draft.**
+
+- HA needs the kind when a group is created and never changes it. The kind follows the first member
+  ("Automatisch") or is chosen while the group is empty; with members the select is off, since each domain
+  fits one kind only. Taking the last member out of an automatic draft opens the kind again.
+- The draft counts as unsaved once it has a name or a member: `NEW_GROUP_ID` is in `unsavedIds` (yellow
+  dot, the browser asks before closing). It stays when another entry opens and shows as a row on top of the
+  list where a helper in its folder would. An empty one is dropped when another entry opens.
+- A second "+ Neu → Gruppe" opens the started draft again and says so (`group.reopened`); it is never
+  replaced.
+
+**Editing a group.**
+
+- The settings tab reads `GET /api/helpers/:id/group` and keeps edits in the store per entry, like helper
+  settings. "In HA speichern" appears only when something changed (`sameGroupSettings`).
+- Taking out a member that HA hides because of this group asks "wieder anzeigen?" with three answers; "Wieder
+  anzeigen" puts it into `showAgain` of the save.
+- A refused save with `GROUP_CONTAINS_ITSELF` shows the way with names and which member to take out.
+- Members HA does not have are red with a sentence; they stay until taken out.
+- Copy: the toast and the copy's settings say how many members were left out (`leftOutMembers`).
+- Delete: "Wird benutzt von" lists flows and groups; a group with "Mitglieder verstecken" adds that its
+  members are visible again afterwards (what the user hid stays hidden).
+- "Entity-ID ändern" counts the places in flows and in groups apart; group helpers are rewritten like flows.
+
+**Dragging.** The members' area lights like a flow's drop areas (dashed, solid under the pointer, a sign
+"Loslassen: …"); an entity that cannot join greys the area and the sign says why. The drag data comes from the
+entity and entry rows (`usePlainEntityDrag`); the list's click and menu stay as they are.
 
 ## Recipe: support a new storage helper type
 

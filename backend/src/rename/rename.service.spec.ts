@@ -9,6 +9,8 @@ import { HaEditorRepository } from "../editor/repositories/ha-editor.repository"
 import { EntriesService } from "../entries/entries.service";
 import { HaEntriesRepository } from "../entries/repositories/ha-entries.repository";
 import { GroupsService } from "../groups/groups.service";
+import { GroupHelpersService } from "../helpers/groups/group-helpers.service";
+import { HaGroupsRepository } from "../helpers/groups/ha-groups.repository";
 import { LiveService } from "../live/live.service";
 import { HomeSnapshotService } from "../snapshot/home-snapshot.service";
 import { RenameService } from "./rename.service";
@@ -22,8 +24,18 @@ const noVersions = {
   markDeleted: () => Promise.resolve(),
 } as unknown as VersionsService;
 
+/** No group helper HomeAce Studio writes. */
+const noGroupHelpers = {
+  isGroupHelper: () => Promise.resolve(false),
+} as unknown as GroupHelpersService;
+
 /** Renames in the demo home, through the real services; `extra` are entities added to it. */
-function setup(versions: VersionsService = noVersions, extra: DemoEntity[] = []) {
+function setup(
+  versions: VersionsService = noVersions,
+  extra: DemoEntity[] = [],
+  /** "demo": the real service on the demo's group dialogs. */
+  groupHelpers: GroupHelpersService | "demo" = noGroupHelpers,
+) {
   const home = createDemoHome();
   const fake = new FakeHa({ ...home, entities: [...home.entities, ...extra] });
   const ha = new DemoHaConnectionService(fake);
@@ -44,6 +56,14 @@ function setup(versions: VersionsService = noVersions, extra: DemoEntity[] = [])
     overlay,
     versions,
     new GroupsService(ha),
+    groupHelpers === "demo"
+      ? new GroupHelpersService(
+          new HaGroupsRepository(ha, new DemoHaRestService(fake)),
+          categories,
+          overlay,
+          () => Promise.resolve(),
+        )
+      : groupHelpers,
   );
 
   return { service, editor, overlay };
@@ -139,6 +159,109 @@ describe("RenameService", () => {
       { entityId: "sensor.sum", name: "Sum", ...byHand },
       { entityId: "sensor.sum_yaml", name: "Sum from YAML", ...byHand },
     ]);
+  });
+
+  it("writes the new ID into group helpers, and leaves those it cannot save to the user", async () => {
+    const members = ["input_number.terrace_brightness", "sensor.power"];
+    const group = { state: "7", platform: "group", attributes: { entity_id: members } };
+    const renameMember = jest
+      .fn<Promise<boolean>, [{ entityId: string; from: string; to: string }]>()
+      .mockResolvedValueOnce(true)
+      .mockRejectedValueOnce(new Error("refused"));
+    const groupHelpers = {
+      isGroupHelper: (entityId: string) => Promise.resolve(entityId !== "sensor.sum_yaml"),
+      renameMember,
+    } as unknown as GroupHelpersService;
+    const { service } = setup(
+      noVersions,
+      [
+        { ...group, entityId: "sensor.sum", name: "Sum", configEntryId: "demo_group_sum" },
+        { ...group, entityId: "sensor.mean", name: "Mean", configEntryId: "demo_group_mean" },
+        { ...group, entityId: "sensor.sum_yaml", name: "Sum from YAML", isStateOnly: true },
+      ],
+      groupHelpers,
+    );
+
+    const references = await service.references("input_number.terrace_brightness");
+    expect(references.filter((item) => item.kind === "group")).toEqual([
+      expect.objectContaining({ entityId: "sensor.mean", isEditable: true }),
+      expect.objectContaining({ entityId: "sensor.sum", isEditable: true }),
+      expect.objectContaining({ entityId: "sensor.sum_yaml", isEditable: false }),
+    ]);
+
+    const result = await service.rename({
+      entityId: "input_number.terrace_brightness",
+      newEntityId: "input_number.patio_brightness",
+      withReferences: true,
+    });
+
+    expect(renameMember.mock.calls.map(([options]) => options)).toEqual([
+      {
+        entityId: "sensor.mean",
+        from: "input_number.terrace_brightness",
+        to: "input_number.patio_brightness",
+      },
+      {
+        entityId: "sensor.sum",
+        from: "input_number.terrace_brightness",
+        to: "input_number.patio_brightness",
+      },
+    ]);
+    expect(result.updated.map((item) => item.entityId)).toEqual([
+      "sensor.mean",
+      "script.terrace_evening_mood",
+    ]);
+    expect(result.skipped.map((item) => item.entityId)).toEqual(["sensor.sum", "sensor.sum_yaml"]);
+  });
+
+  it("renames a light in the demo's group helper too", async () => {
+    const { service } = setup(noVersions, [], "demo");
+
+    const references = await service.references("light.terrace");
+    expect(references).toContainEqual(
+      expect.objectContaining({ entityId: "light.outdoor_lights", isEditable: true }),
+    );
+
+    const result = await service.rename({
+      entityId: "light.terrace",
+      newEntityId: "light.terrace_main",
+      withReferences: true,
+    });
+
+    expect(result.updated.map((item) => item.entityId)).toContain("light.outdoor_lights");
+    expect((await service.references("light.terrace_main")).map((item) => item.entityId)).toContain(
+      "light.outdoor_lights",
+    );
+  });
+
+  it("leaves group helpers alone when the references stay", async () => {
+    const renameMember = jest.fn();
+    const groupHelpers = {
+      isGroupHelper: () => Promise.resolve(true),
+      renameMember,
+    } as unknown as GroupHelpersService;
+    const group = { state: "7", platform: "group", configEntryId: "demo_group_sum" };
+    const { service } = setup(
+      noVersions,
+      [
+        {
+          ...group,
+          entityId: "sensor.sum",
+          name: "Sum",
+          attributes: { entity_id: ["input_number.terrace_brightness"] },
+        },
+      ],
+      groupHelpers,
+    );
+
+    const result = await service.rename({
+      entityId: "input_number.terrace_brightness",
+      newEntityId: "input_number.patio_brightness",
+      withReferences: false,
+    });
+
+    expect(renameMember).not.toHaveBeenCalled();
+    expect(result.skipped.map((item) => item.entityId)).toContain("sensor.sum");
   });
 
   it("refuses an ID with which a group would contain itself, and only that", async () => {

@@ -8,8 +8,9 @@ import { FlowsService } from "../editor/flows.service";
 import type { EditorRepository } from "../editor/repositories/editor.repository";
 import { EntriesService } from "../entries/entries.service";
 import { ENTRY_ACTION, type Entry } from "../entries/entry.model";
+import { isGroupKind } from "../helpers/groups/group-kinds";
 import { HELPER_TYPES } from "../helpers/helpers.constants";
-import { HelpersService } from "../helpers/helpers.service";
+import { HelpersService, type CopyResult } from "../helpers/helpers.service";
 import { MESSAGE_ID } from "../messages/message-ids";
 
 const DOMAIN_SEPARATOR = ".";
@@ -21,9 +22,9 @@ export type DuplicateOptions = {
 };
 
 /**
- * Copies an automation, script or storage helper with what HA's own "duplicate" leaves out: folder,
- * labels and area. An automation copy starts switched off, so original and copy do not both react
- * to the same triggers; a helper copy keeps its settings and starts with a fresh value.
+ * Copies an automation, script, storage helper or group helper with what HA's own "duplicate" leaves
+ * out: folder, labels and area. An automation copy starts switched off, so original and copy do not
+ * both react to the same triggers; a helper copy keeps its settings and starts with a fresh value.
  */
 @Injectable()
 export class DuplicateService {
@@ -38,8 +39,12 @@ export class DuplicateService {
   /**
    * @throws BadRequestException `FLOW_UNSUPPORTED` / `FLOW_NOT_EDITABLE` like the flow editor.
    */
-  async duplicate({ entityId, name }: DuplicateOptions): Promise<{ entityId: string }> {
+  async duplicate({ entityId, name }: DuplicateOptions): Promise<CopyResult> {
     if (HELPER_TYPES.some((type) => entityId.startsWith(type + DOMAIN_SEPARATOR))) {
+      return this.duplicateHelper({ entityId, name });
+    }
+    const domain = entityId.split(DOMAIN_SEPARATOR)[0];
+    if (isGroupKind(domain) && (await this.helpers.isGroupHelper(entityId))) {
       return this.duplicateHelper({ entityId, name });
     }
 
@@ -73,7 +78,7 @@ export class DuplicateService {
   }
 
   /**
-   * @throws BadRequestException `HELPER_NOT_EDITABLE` for config-entry helpers (template, group …).
+   * @throws BadRequestException `HELPER_NOT_EDITABLE` for other config-entry helpers (template …).
    */
   private async duplicateHelper({
     entityId,
@@ -81,9 +86,10 @@ export class DuplicateService {
   }: {
     entityId: string;
     name: string;
-  }): Promise<{ entityId: string }> {
+  }): Promise<CopyResult> {
     const entry = await this.requireEntry(entityId);
-    const copyId = await this.helpers.copy({ entityId, name, categoryPath: entry.categoryPath });
+    const copy = await this.helpers.copy({ entityId, name, categoryPath: entry.categoryPath });
+    const copyId = copy.entityId;
 
     await this.entries.update({
       entityId: copyId,
@@ -93,7 +99,7 @@ export class DuplicateService {
       },
     });
 
-    return { entityId: copyId };
+    return copy;
   }
 
   private async requireEntry(entityId: string): Promise<Entry> {

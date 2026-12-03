@@ -89,8 +89,18 @@ export const CATALOG_RU: Catalog = {
   HELPER_CREATED: "Вспомогательный элемент создан.",
   HELPER_SETTINGS_INVALID: "Недопустимое значение настройки «{field}».",
   HELPER_NOT_EDITABLE:
-    "{entityId} пока нельзя настроить здесь. Вспомогательные элементы шаблонов и групп появятся позже; до тех пор — в Home Assistant.",
+    "{entityId} пока нельзя настроить здесь. Вспомогательные элементы этого вида появятся позже; до тех пор — в Home Assistant.",
   HELPER_SETTINGS_SAVED: "Настройки сохранены в Home Assistant.",
+  GROUP_KIND_UNKNOWN: "Home Assistant не предлагает здесь такой тип группы: {kind}.",
+  GROUP_MEMBER_KIND: "{member} не подходит для этого типа группы.",
+  GROUP_MEMBER_MISSING: "{member} нет в Home Assistant.",
+  GROUP_TOO_MANY_MEMBERS: "Здесь в группе может быть не более {max} участников.",
+  GROUP_ONLY_IN_HA:
+    "HomeAce Studio пока не знает настройку «{field}». Настройте эту группу в Home Assistant.",
+  GROUP_REFUSED: "Home Assistant не принял группу. Ничего не изменено.",
+  GROUP_CONTAINS_ITSELF: "Группа содержала бы саму себя: {path}.",
+  GROUP_UNCHECKABLE:
+    "Группу {group} сейчас не удаётся прочитать. Без неё нельзя проверить, не содержит ли группа саму себя, поэтому ничего не сохранено.",
   SCENE_SAVED: "Сцена сохранена в Home Assistant.",
   SCENE_NOT_EDITABLE:
     "{entityId} нельзя изменить здесь: сцены нет в scenes.yaml (например, она из пакета).",

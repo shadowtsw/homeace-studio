@@ -45,8 +45,11 @@
             role="menuitem"
             @click="pickNew(kind)"
           >
-            <span class="entry-list-head__new-icon" :class="`kind-${kind}`">
-              <span class="mdi" :class="ENTRY_KIND_ICON[kind]" />
+            <span class="entry-list-head__new-icon" :class="`kind-${kindOf(kind)}`">
+              <span
+                class="mdi"
+                :class="kind === NEW_ENTRY_KIND.group ? GROUP_ICON : ENTRY_KIND_ICON[kind]"
+              />
             </span>
             {{ t(`list.newMenu.${kind}`) }}
           </button>
@@ -87,12 +90,15 @@ import { useI18n } from "vue-i18n";
 
 import type { ListTitle } from "@/composables/entryList/useListTitle";
 import {
+  ENTRY_KIND,
   ENTRY_KIND_ICON,
+  NEW_ENTRY_KIND,
   NEW_ENTRY_KINDS,
   type ListScope,
   type NewEntryKind,
 } from "@/constants/entries";
 import SwitchToggle from "@/components/common/SwitchToggle.vue";
+import { GROUP_ICON } from "@/constants/groupHelpers";
 import { useStudioStore } from "@/stores/studioStore";
 
 import ListScopeTabs from "./ListScopeTabs.vue";
@@ -124,6 +130,10 @@ const isNewMenuOpen = ref(false);
 const newMenu = useTemplateRef("newMenu");
 
 onClickOutside(newMenu, () => (isNewMenuOpen.value = false));
+
+/** A group is a helper: it gets the helpers' color. */
+const kindOf = (kind: NewEntryKind): string =>
+  kind === NEW_ENTRY_KIND.group ? ENTRY_KIND.helper : kind;
 
 function pickNew(kind: NewEntryKind): void {
   isNewMenuOpen.value = false;

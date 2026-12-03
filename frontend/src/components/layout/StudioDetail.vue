@@ -1,7 +1,16 @@
 <template>
+  <!-- A group that is not in HA yet ("+ Neu → Gruppe") -->
+  <NewGroupView
+    v-if="isNewGroup"
+    :all-paths="data.allCategoryPaths.value"
+    :is-technical-details-visible="settings.isTechnicalDetailsVisible"
+    @back="emit('back')"
+    @created="(entityId) => emit('select', entityId)"
+    @discarded="studio.selectEntry(null)"
+  />
   <!-- Check-up: the chosen card's content, until an entry is opened from it -->
   <CheckupCardView
-    v-if="isCheckup && !data.selectedEntry.value"
+    v-else-if="isCheckup && !data.selectedEntry.value"
     :card="checkup.card"
     :all-category-paths="data.allCategoryPaths.value"
     @select="(entityId) => emit('select', entityId)"
@@ -64,14 +73,17 @@ import { useI18n } from "vue-i18n";
 import CheckupCardView from "@/components/checkup/CheckupCardView.vue";
 import EntityDetail from "@/components/entities/EntityDetail.vue";
 import EntryDetail from "@/components/entries/detail/EntryDetail.vue";
+import NewGroupView from "@/components/helpers/groups/NewGroupView.vue";
 import type { useCategoryActions } from "@/composables/actions/useCategoryActions";
 import type { useEntityActions } from "@/composables/actions/useEntityActions";
 import type { useEntityBulkMove } from "@/composables/actions/useEntityBulkMove";
 import type { useEntryActions } from "@/composables/actions/useEntryActions";
 import type { useStudioData } from "@/composables/studio/useStudioData";
 import { CATEGORY_FILTER, type EntryAction } from "@/constants/entries";
+import { NEW_GROUP_ID } from "@/constants/groupHelpers";
 import { useCheckupStore } from "@/stores/checkupStore";
 import { useEditorStore } from "@/stores/editorStore";
+import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useSettingsStore } from "@/stores/settingsStore";
@@ -112,7 +124,11 @@ const editorStore = useEditorStore();
 const checkup = useCheckupStore();
 const toasts = useToastStore();
 const messages = useMessagesStore();
+const groupDrafts = useGroupDraftsStore();
 
+const isNewGroup = computed(
+  () => studio.selectedEntityId === NEW_GROUP_ID && groupDrafts.newGroup !== null,
+);
 const isBusy = computed(() => props.actions.isBusy.value || props.entryActions.isBusy.value);
 
 /**
