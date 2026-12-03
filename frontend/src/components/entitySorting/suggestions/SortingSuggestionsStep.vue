@@ -1,7 +1,11 @@
 <template>
   <div class="suggestions__tools">
     <!-- Each filter switches on its own: several can be on, in the look every toggle shares -->
-    <div class="segmented" role="group" :aria-label="t('entitySorting.suggestions.filterLabel')">
+    <div
+      class="segmented"
+      role="group"
+      :aria-label="t('entitySorting.suggestions.filterLabel')"
+    >
       <button
         v-for="filter in FILTERS"
         :key="filter.key"
