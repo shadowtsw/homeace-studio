@@ -1,7 +1,7 @@
 # Helpers
 
 HA has two kinds of helpers, and HomeAce Studio treats them differently. Group helpers are config-entry
-helpers HomeAce Studio can write (backend only so far; the UI follows):
+helpers HomeAce Studio can write too ([below](#group-helpers), UI in [Group helpers in the UI](#group-helpers-in-the-ui)):
 
 | Kind | Domains | Create, settings, copy, delete here | How the backend tells them apart |
 | --- | --- | --- | --- |
@@ -114,6 +114,61 @@ so:
 - **Copy**: same kind and settings under a new name; members HA does not have are left out
   (`leftOutMembers` in the answer), since only a group that has them stored already can keep them.
 - No MCP tool creates or deletes groups.
+
+### Group helpers in the UI
+
+The list knows a group helper by `isGroupHelper` on the entry (set by `entry.mapper.ts` when the registry
+entry is `platform: group` and its config entry is one of `group`; YAML groups never carry it). Such an entry
+gets the group's settings tab, "Kopieren" and "Löschen" (`entryActions.ts`).
+
+| What | File |
+| --- | --- |
+| Kinds, member domains per kind, fields, `NEW_GROUP_ID` | `frontend/src/constants/groupHelpers.ts` |
+| Pure rules: kind of a domain, why an entity cannot join, fields per kind, order, problems before creating | `frontend/src/utils/groupHelpers.ts` |
+| The group not in HA yet: kind from the first member, add, remove | `frontend/src/utils/newGroupDraft.ts` |
+| Draft and unsaved edits (yellow dot), last read groups, notes of a copy | `frontend/src/stores/groupDraftsStore.ts` |
+| Requests (`/api/helpers/groups…`, `/api/helpers/:id/group`) | `frontend/src/services/groupHelpersService.ts` |
+| Members: drop area, rows with arrows, "wieder anzeigen?", missing members | `frontend/src/components/helpers/groups/GroupMembers.vue` |
+| "+ Mitglied" (search over every folder and area, only fitting domains) | `frontend/src/components/helpers/groups/GroupMemberPicker.vue` |
+| Fields of a kind ("Mitglieder verstecken", "Alle Entitäten", "Typ", "Nicht-numerisch ignorieren") | `frontend/src/components/helpers/groups/GroupFields.vue` |
+| "Art der Gruppe" of a new group | `frontend/src/components/helpers/groups/GroupKindField.vue` |
+| Settings tab of a group helper, the refused circle, the copy's note | `frontend/src/components/helpers/groups/GroupSettingsView.vue` |
+| The draft in the detail column, and its row in the list | `frontend/src/components/helpers/groups/NewGroupView.vue`, `GroupDraftRow.vue` |
+| Dropping an entity on the members (sign, flash) | `frontend/src/composables/groups/useGroupMemberDrop.ts` |
+
+**Two ways to create.** "+ Neu → Gruppe" starts a draft in the detail column (`studio.selectedEntityId` is
+`NEW_GROUP_ID`, `StudioDetail` shows `NewGroupView`) and switches the list to "Entitäten", so members can be
+dragged in. "+ Neu → Helfer → Gruppe" does the same in `NewHelperDialog` with "+ Mitglied" only (a dialog
+covers the list). Both create with `POST /api/helpers/groups`; the dialog sets the icon afterwards, since HA's
+group form has none.
+
+**The draft.**
+
+- HA needs the kind when a group is created and never changes it. The kind follows the first member
+  ("Automatisch") or is chosen while the group is empty; with members the select is off, since each domain
+  fits one kind only. Taking the last member out of an automatic draft opens the kind again.
+- The draft counts as unsaved once it has a name or a member: `NEW_GROUP_ID` is in `unsavedIds` (yellow
+  dot, the browser asks before closing). It stays when another entry opens and shows as a row on top of the
+  list where a helper in its folder would. An empty one is dropped when another entry opens.
+- A second "+ Neu → Gruppe" opens the started draft again and says so (`group.reopened`); it is never
+  replaced.
+
+**Editing a group.**
+
+- The settings tab reads `GET /api/helpers/:id/group` and keeps edits in the store per entry, like helper
+  settings. "In HA speichern" appears only when something changed (`sameGroupSettings`).
+- Taking out a member that HA hides because of this group asks "wieder anzeigen?" with three answers; "Wieder
+  anzeigen" puts it into `showAgain` of the save.
+- A refused save with `GROUP_CONTAINS_ITSELF` shows the way with names and which member to take out.
+- Members HA does not have are red with a sentence; they stay until taken out.
+- Copy: the toast and the copy's settings say how many members were left out (`leftOutMembers`).
+- Delete: "Wird benutzt von" lists flows and groups; a group with "Mitglieder verstecken" adds that its
+  members are visible again afterwards (what the user hid stays hidden).
+- "Entity-ID ändern" counts the places in flows and in groups apart; group helpers are rewritten like flows.
+
+**Dragging.** The members' area lights like a flow's drop areas (dashed, solid under the pointer, a sign
+"Loslassen: …"); an entity that cannot join greys the area and the sign says why. The drag data comes from the
+entity and entry rows (`usePlainEntityDrag`); the list's click and menu stay as they are.
 
 ## Recipe: support a new storage helper type
 

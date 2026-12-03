@@ -46,6 +46,8 @@ All automations, scripts, scenes and helpers, sorted by name (case-insensitive).
   `/config/script/edit/<key>`, `/config/scene/edit/<id>`, or `/config/<kind>/show/<entity_id>` for an
   automation or script without an id (YAML), which HA can only show. `null` where HA has none: helpers
   and scenes of integrations. See `backend/src/entries/ha-page.ts`.
+- `isGroupHelper: true`: a group helper made in HA's UI (config entry of `group`); its settings are under
+  `GET/PUT /api/helpers/:id/group`. Missing for everything else, YAML groups too.
 - `isFavorite`, `note`: own extras from the overlay (not in HA).
 
 ## PATCH /api/entries/:entityId
