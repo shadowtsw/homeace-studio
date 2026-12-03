@@ -46,6 +46,11 @@ export const PREFERENCES = {
   detailFolded: { storageKey: "homeace.detailFolded", scope: PREFERENCE_SCOPE.device },
   navMode: { storageKey: "homeace.navMode", scope: PREFERENCE_SCOPE.device },
   listScopes: { storageKey: "homeace.scopes", scope: PREFERENCE_SCOPE.device },
+  /** "Deaktivierte ausblenden" over the entities of the list; off at the start. */
+  hideDisabledEntities: {
+    storageKey: "homeace.hideDisabledEntities",
+    scope: PREFERENCE_SCOPE.device,
+  },
   /** The tab the settings window opened last. */
   settingsTab: { storageKey: "homeace.settingsTab", scope: PREFERENCE_SCOPE.device },
   /** Which edition of the Preview note was opened here; a newer one shows the dot again. */

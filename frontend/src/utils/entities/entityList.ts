@@ -11,6 +11,8 @@ export type EntityListFilter = {
   search: string;
   /** Automations, scripts, scenes and helpers have rows of their own; they are not listed twice. */
   entryIds: ReadonlySet<string>;
+  /** Entities marked as favorite in HomeAce Studio; "Favoriten" shows them. */
+  favoriteIds?: ReadonlySet<string>;
 };
 
 /** A group of the list: entries of a folder, then the plain entities sorted into it. */
@@ -19,19 +21,25 @@ export type ListGroup = EntryGroup & { entities: EntityOption[] };
 export type IsEntityInCategoryOptions = {
   entity: EntityOption;
   category: string;
+  favoriteIds?: ReadonlySet<string>;
 };
 
 /**
  * Whether a plain entity belongs to a tree selection: its folder (and everything below), "Ohne
- * Kategorie", or HA's area. Favorites and the check-up are entries only.
+ * Kategorie", HA's area, or "Favoriten" when marked so. The check-up is entries only.
  */
-export function isEntityInCategory({ entity, category }: IsEntityInCategoryOptions): boolean {
+export function isEntityInCategory({
+  entity,
+  category,
+  favoriteIds,
+}: IsEntityInCategoryOptions): boolean {
   const area = areaOfFilter(category);
 
   if (area !== undefined) return entity.areaId === area;
   if (category === CATEGORY_FILTER.all) return true;
   if (category === CATEGORY_FILTER.uncategorized) return entity.categoryPath === null;
-  if (category === CATEGORY_FILTER.favorites || category === CATEGORY_FILTER.checkup) return false;
+  if (category === CATEGORY_FILTER.favorites) return favoriteIds?.has(entity.entityId) ?? false;
+  if (category === CATEGORY_FILTER.checkup) return false;
 
   return (
     entity.categoryPath !== null && isSameOrBelow({ path: entity.categoryPath, ancestor: category })
@@ -67,7 +75,11 @@ export function filterListEntities({
   return entities.filter(
     (entity) =>
       !filter.entryIds.has(entity.entityId) &&
-      isEntityInCategory({ entity, category: filter.category }) &&
+      isEntityInCategory({
+        entity,
+        category: filter.category,
+        favoriteIds: filter.favoriteIds,
+      }) &&
       matchesEntitySearch({ entity, search: filter.search }),
   );
 }

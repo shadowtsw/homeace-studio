@@ -16,8 +16,9 @@ folder, with search, scope tabs, a "Neu" menu and bulk actions. A click opens th
 | Groups (open, toggled, paged) · title and group labels · ticking with shift ranges and its toasts · arrow keys · room for the floating bar | `composables/entryList/useListGroups.ts`, `composables/entryList/useListTitle.ts`, `composables/entryList/useListTicking.ts`, `composables/entryList/useListArrowKeys.ts`, `composables/entryList/useDockRoom.ts` |
 | Filter bar (combinable: Strg/⌘+Klick, right-click menu, long press on touch; accent border while not "Alle") | `components/entries/list/ListScopeTabs.vue`, rules in `utils/entries/listScopes.ts`, `isListNarrowed` in `utils/entries/emptyList.ts` |
 | What an empty list says (what the filters hide, "Alle zeigen") | `components/entries/list/EntryListEmpty.vue`, `emptyListReason` in `utils/entries/emptyList.ts` |
-| One plain entity (light, sensor …): drag source, click offers its folder, checkbox | `components/entries/list/EntityListRow.vue` |
-| Selection bar of ticked entities, moving them | `components/entries/list/EntityBulkBar.vue`, `composables/actions/useEntityBulkMove.ts` |
+| One plain entity (light, sensor …): click opens its details, drag source, checkbox, marks (deaktiviert, hidden, star) | `components/entries/list/EntityListRow.vue` |
+| Selection bar of ticked entities (move, area, label, more, take out) and its dialogs | `components/entries/list/EntityBulkBar.vue`, `composables/actions/useEntityBulkMove.ts`, `composables/actions/useEntityActions.ts` (`applyMany`, chunks of 200), `components/entities/EntityBulkAreaDialog.vue`, `EntityBulkMoreDialog.vue`, `components/labels/EntityBulkLabelPicker.vue` |
+| Count line "182 Entitäten · 12 deaktiviert" with the switch "ausblenden" | `EntryListHead.vue`, `studio.isHidingDisabled` (`PREFERENCES.hideDisabledEntities`, scope `device`) |
 | Which plain entities a view shows, groups of entries + entities | `utils/entities/entityList.ts` (`filterListEntities`, `groupListItems`) |
 | One row: checkbox, icon, name (inline rename), star, unsaved dot, quick actions, drag source | `components/entries/list/EntryListRow.vue` |
 | Check-up instead of the list (node "Check-up") | `components/checkup/CheckupList.vue` |
@@ -69,16 +70,27 @@ the list:
 
 - A folder shows the entities sorted into it, after its entries (`groupListItems`); entities without a
   folder belong to "Ohne Kategorie". In the area view, an area shows the entities HA puts there (own area
-  or the device's). Favorites and the check-up never show entities.
+  or the device's). The check-up never shows entities. Favorite entities (kept in HomeAce Studio,
+  `entityExtrasStore`) show under "Favoriten" with the filter "Entitäten", per folder after the
+  entries like everywhere else (`isEntityInCategory` with `favoriteIds`).
+- Disabled entities come along (`GET /api/entities?withDisabled=true`, `lookups.disabledEntities`):
+  dimmed, with the badge "deaktiviert", no state, not draggable. The head counts them
+  ("182 Entitäten · 12 deaktiviert") and its switch "ausblenden" hides them, kept per device.
+  Hidden entities show an eye-off mark, favorites a star.
 - Search covers name, entity ID, device and area.
 - A group shows 150 entities at first, then "Weitere … anzeigen" (`ENTITY_PAGE`), so a big HA stays fast.
 - A row is a `div role="button"`, not a `button`: browsers (Firefox at all) do not start a drag from a
   button. Its drag allows `copyMove` (onto a folder it moves, into a flow it will copy); a browser
   silently refuses a drop whose effect the drag did not allow.
-- Clicking a row opens the entity menu (`useEntityMenu`, `QuickMenu`): where it can go in the open
+- Clicking a row (or Enter/Space) opens the entity's details (`studio.selectedEntityId` holds the entity ID,
+  `useStudioData.selectedEntity` resolves it when no entry has that ID); see [detail.md](detail.md#entity-detail).
+  Since 0.16 (part B) this replaced the old click menu.
+- A right click opens the entity menu (`useEntityMenu`, `QuickMenu`) for now: where it can go in the open
   flow (sections, branches, or why not), then what it does there; plus "In einen Ordner verschieben …"
-  (`MoveEntriesDialog` with a title of its own). This is the way on a phone. Dragging into flows and
-  scenes: [../features/flow-editor.md](../features/flow-editor.md), [../features/scenes.md](../features/scenes.md).
+  (`MoveEntriesDialog` with a title of its own). The common context menu (long press, "⋮", Shift+F10)
+  replaces this bridge in the next step. A right click inside selected text keeps the browser's menu.
+  Dragging into flows and scenes: [../features/flow-editor.md](../features/flow-editor.md),
+  [../features/scenes.md](../features/scenes.md).
 - Entities without a registry entry (YAML without `unique_id`) cannot have a folder; they say so.
 
 ## Groups
@@ -99,7 +111,12 @@ the list:
   entries (see [labels](../features/labels.md)).
 - **Ticking entities:** plain entities have a checkbox too (its click never opens the row's menu), with
   shift-click ranges and "Alle auswählen" over the shown rows. Their own bar (`EntityBulkBar`) offers
-  "Verschieben nach …" (the folder dialog) and "Aus Ordner nehmen". Entries and entities are ticked
+  "Verschieben nach …" (the folder dialog), "Bereich" (one area for all; entities named like their device
+  cannot own one in HA since 2026.11, the dialog lists them and offers to set their device's area instead),
+  "Label" (the same `LabelPicker` at the bar as for entries, with partial ticks), "Weitere …" (icon,
+  favorite, hidden, enabled, "Anzeigen als" only when all have the same kind and class, note; "Nicht ändern"
+  by default) and "Aus Ordner nehmen". The backend takes 200 at a time (`POST /api/entities/bulk`), the app
+  sends bigger selections in chunks and toasts one sum, with the first reason when some failed. Entries and entities are ticked
   separately (`studio.checkedIds` / `checkedEntityIds`): ticking one kind clears the other, with a
   toast that says so, so the bar always fits what is ticked.
 - **Selection bars float** at the bottom of the list column (`.entry-list__dock`), over the rows, and

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { asList, toggleItem } from "../list";
+import { asList, chunked, toggleItem } from "../list";
 
 describe("toggleItem", () => {
   it("takes an item out that is in the list", () => {
@@ -35,5 +35,12 @@ describe("asList", () => {
     expect(asList("light.a")).toEqual(["light.a"]);
     expect(asList(0)).toEqual([0]);
     expect(asList(false)).toEqual([false]);
+  });
+});
+
+describe("chunked", () => {
+  it("splits into parts of at most the size, in order", () => {
+    expect(chunked({ items: [1, 2, 3, 4, 5], size: 2 })).toEqual([[1, 2], [3, 4], [5]]);
+    expect(chunked({ items: [], size: 200 })).toEqual([]);
   });
 });

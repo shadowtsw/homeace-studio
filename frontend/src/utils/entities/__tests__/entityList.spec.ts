@@ -22,6 +22,9 @@ function entity(overrides: Partial<EntityOption>): EntityOption {
     labels: [],
     categoryPath: null,
     isInRegistry: true,
+    labelIds: [],
+    isHidden: false,
+    isDisabled: false,
     ...overrides,
   };
 }
@@ -77,5 +80,29 @@ describe("plain entities in the list", () => {
     expect(groups.map((group) => group.path)).toEqual(["Haus/Terrasse", null]);
     expect(groups[0]).toMatchObject({ entries: [entry], entities: [lamp] });
     expect(groups[1]).toMatchObject({ entries: [], entities: [loose] });
+  });
+});
+
+describe("favorite entities", () => {
+  it("belong to Favoriten when marked, and only then", () => {
+    const favoriteIds = new Set([lamp.entityId]);
+
+    expect(isEntityInCategory({ entity: lamp, category: "__favorites", favoriteIds })).toBe(true);
+    expect(isEntityInCategory({ entity: loose, category: "__favorites", favoriteIds })).toBe(false);
+    expect(isEntityInCategory({ entity: lamp, category: "__checkup", favoriteIds })).toBe(false);
+  });
+
+  it("are filtered with the search like the others", () => {
+    const result = filterListEntities({
+      entities: [lamp, loose],
+      filter: {
+        category: "__favorites",
+        search: "terr",
+        entryIds: new Set(),
+        favoriteIds: new Set([lamp.entityId, loose.entityId]),
+      },
+    });
+
+    expect(result.map((item) => item.entityId)).toEqual([lamp.entityId]);
   });
 });

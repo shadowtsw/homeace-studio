@@ -1065,10 +1065,14 @@ const es: MessageSchema = {
       "En una escena: arrastra la entidad a los dispositivos o usa “+ Añadir dispositivo”.",
   },
   entityRow: {
-    hint: "Arrastra a una carpeta o a un flujo · Clic: mover a una carpeta",
     hintNoFolder:
       "Esta entidad no tiene entrada en el registro de HA (YAML sin unique_id), así que no puede ir a ninguna carpeta.",
     moveTitle: "Mover “{name}” a una carpeta",
+    hint: "Clic: detalles · Arrastra a una carpeta o a un flujo · Clic derecho: menú",
+    hintDisabled: "Desactivada: no entra en ningún flujo hasta que la actives. Clic: detalles",
+    disabled: "desactivada",
+    hidden: "oculta",
+    favorite: "Favorito",
   },
   list: {
     moreEntities: "Mostrar {count} más",
@@ -1080,6 +1084,10 @@ const es: MessageSchema = {
     bulk: "Entradas seleccionadas",
     checkedCount: "{count} seleccionadas",
     checkedEntities: "1 entidad seleccionada | {count} entidades seleccionadas",
+    entityCount: "1 entidad | {count} entidades",
+    disabledCount: "1 desactivada | {count} desactivadas",
+    hideDisabled: "Ocultar desactivadas",
+    hideDisabledShort: "ocultar",
     entityMoveTitle: "Mover una entidad a una carpeta | Mover {count} entidades a una carpeta",
     moveTo: "Mover a …",
     takeOut: "Sacar de la carpeta",
@@ -1969,6 +1977,7 @@ const es: MessageSchema = {
       other: "No usa nada.",
     },
     emptyUsedBy: {
+      entity: "Ningún flujo, escena ni grupo usa esta entidad.",
       automation:
         "Ningún script ni otra automatización la inicia. Es normal: las automatizaciones suelen iniciarse solas.",
       script: "Ninguna automatización inicia este script. Solo se ejecuta cuando lo inicias tú.",
@@ -2463,6 +2472,178 @@ const es: MessageSchema = {
         "Esta versión es más antigua que tus últimas {max} y se borrará si dejas de guardarla.",
       keep: "Mantenerla",
       unpinDrop: "Dejar de guardar y borrar",
+    },
+  },
+  entity: {
+    kind: "Entidad",
+    stateLine: "Estado: {state}",
+    noStateDisabled: "Sin estado mientras esté desactivada",
+    loading: "Cargando las propiedades …",
+    loadFailed: "No se pudieron cargar las propiedades.",
+    notInRegistry:
+      "Esta entidad viene de YAML sin unique_id. Nombre, área, etiquetas, carpeta y los demás ajustes de Home Assistant no se pueden definir. Nota y favorito sí; se guardan en HomeAce Studio.",
+    device: "Dispositivo",
+    devicePrefixHint: "Home Assistant pone delante el nombre del dispositivo.",
+    noOwnName: "sin nombre propio",
+    areaFromDevice: "{area} (del dispositivo {device})",
+    areaWillFall:
+      "Sin nombre propio, el área pertenece al dispositivo. Al guardar desaparece su área propia «{own}»; vale «{area}» del dispositivo.",
+    areaNeedsName:
+      "Se llama como su dispositivo. Home Assistant no permite entonces un área propia; pertenece al dispositivo.",
+    areaWithName:
+      "Con nombre propio puede tener un área propia. HomeAce guarda nombre y área juntos.",
+    deviceStands:
+      "El dispositivo «{device}» está en {area} (1 entidad). | El dispositivo «{device}» está en {area} ({count} entidades).",
+    changeDeviceArea: "Cambiar el área del dispositivo …",
+    areaLikeDevice: "Como el dispositivo: {area}",
+    pleaseChoose: "Elige",
+    enabledHint: "Home Assistant no carga las entidades desactivadas; no tienen estado.",
+    hiddenHint:
+      "Solo afecta a los paneles que Home Assistant compone por sí mismo. Los flujos siguen usando la entidad.",
+    hiddenWhileDisabled: "Solo vuelve a ser posible cuando esté activada (como en Home Assistant).",
+    byIntegration: {
+      disabled:
+        "Desactivada por la integración. Si la cambias, después solo podrá volver como «desactivada por ti».",
+      hidden:
+        "Ocultada por la integración. Si la cambias, después solo podrá volver como «ocultada por ti».",
+    },
+    enableBlocked: {
+      device:
+        "El dispositivo «{device}» está desactivado en Home Assistant. Mientras esté apagado, la entidad no se puede activar.",
+      integration:
+        "La integración está desactivada. Mientras esté apagada, la entidad no se puede activar.",
+    },
+    by: {
+      disabled: {
+        user: "desactivada por ti",
+        integration: "desactivada por la integración",
+        device: "dispositivo desactivado",
+        config_entry: "integración desactivada",
+        other: "desactivada",
+      },
+      hidden: {
+        user: "por ti",
+        integration: "por la integración",
+        device: "por el dispositivo",
+        config_entry: "por la integración",
+        other: "oculta",
+      },
+    },
+    disableText:
+      "Home Assistant dejará de cargarla. No tiene estado y falta en los paneles hasta que la vuelvas a activar. Los ajustes y el historial se conservan.",
+    display: {
+      title: "Visualización en Home Assistant",
+      showAs: "Mostrar como",
+      showAsHint: "Define el icono y las palabras en Home Assistant, p. ej. «Abierto» y «Cerrado».",
+      unit: "Unidad",
+      unitFixed: "Home Assistant no ofrece otra aquí.",
+      precision: "Decimales",
+      preview: "Así muestra Home Assistant el valor:",
+      standard: "Predeterminado de Home Assistant",
+      standardWith: "Predeterminado de Home Assistant ({value})",
+      unitWarning:
+        "Otra unidad también cambia el valor con el que calculan los flujos. Revisa los límites en: {flows}.",
+      onlyHa: "Solo la visualización en Home Assistant.",
+    },
+    deviceClass: {
+      awning: "Toldo",
+      blind: "Persiana",
+      curtain: "Cortina",
+      damper: "Compuerta",
+      door: "Puerta",
+      garage: "Puerta de garaje",
+      gate: "Portón",
+      shade: "Estor",
+      shutter: "Contraventana",
+      window: "Ventana",
+      lock: "Cerradura",
+      garage_door: "Puerta de garaje",
+      opening: "Apertura",
+      battery: "Batería",
+      battery_charging: "Cargando",
+      cold: "Frío",
+      gas: "Gas",
+      heat: "Calor",
+      running: "En marcha",
+      motion: "Movimiento",
+      moving: "En movimiento",
+      occupancy: "Ocupación",
+      presence: "Presencia",
+      vibration: "Vibración",
+      power: "Corriente",
+      plug: "Enchufe",
+      light: "Luz",
+      smoke: "Humo",
+      safety: "Seguridad",
+      glass_break: "Rotura de cristal",
+      sound: "Sonido",
+      problem: "Problema",
+      tamper: "Manipulación",
+      carbon_monoxide: "Monóxido de carbono",
+      moisture: "Humedad",
+      connectivity: "Conectividad",
+      update: "Actualización",
+    },
+    deviceArea: {
+      title: "Cambiar el área del dispositivo",
+      intro:
+        "«{device}» está en {area}. Un área nueva vale para todas las entidades del dispositivo sin área propia, aquí 1 entidad. | «{device}» está en {area}. Un área nueva vale para todas las entidades del dispositivo sin área propia, aquí {count} entidades.",
+      new: "Área nueva del dispositivo",
+      affects: "Afecta a",
+      keeps: "mantiene «{area}»",
+      confirm: "Cambiar para todo el dispositivo",
+    },
+    bulk: {
+      more: "Más …",
+    },
+    bulkArea: {
+      title: "Área para 1 entidad | Área para {count} entidades",
+      hint: "Se guarda como área propia en Home Assistant. Sin área propia vuelve a contar el área del dispositivo.",
+      none: "Sin área propia",
+      boundTitle:
+        "Una de ellas se llama como su dispositivo. | {count} de ellas se llaman como sus dispositivos.",
+      boundText: "Home Assistant no les permite un área propia; pertenece al dispositivo.",
+      useDevice:
+        "En su lugar, cambiar el área del dispositivo | En su lugar, cambiar el área de los {count} dispositivos",
+      deviceCount: "vale para su única entidad | vale para las {count} entidades del dispositivo",
+      withDevice: "Todas las entidades de estos dispositivos sin área propia se mueven con él.",
+      withoutDevice: "Sin la marca se queda como está. | Sin la marca se quedan como están.",
+    },
+    bulkMore: {
+      title: "Más propiedades para 1 entidad | Más propiedades para {count} entidades",
+      keep: "No cambiar",
+      ownIcon: "Icono propio …",
+      favoriteOn: "Añadir a favoritos",
+      favoriteOff: "Quitar de favoritos",
+      hide: "Ocultar",
+      show: "Volver a mostrar",
+      enable: "Activar",
+      disable: "Desactivar",
+      disableWarning: "Los flujos que las usan ya no las encontrarán; la revisión lo muestra.",
+      enableNote:
+        "Mientras su dispositivo o su integración esté apagado, una entidad sigue apagada; el resultado la nombra.",
+      displayOnlySame:
+        "«Mostrar como» solo aparece aquí si todas las seleccionadas son del mismo tipo y se muestran igual (ahora: {kinds}).",
+      note: "Nota",
+      noteSet: "Reemplazar por …",
+      noteClear: "Vaciar",
+      onlySingle:
+        "Solo de una en una: nombre, ID de entidad, alias, unidad y decimales, porque son distintos para cada entidad. Carpeta, área y etiquetas están en la barra.",
+      confirm: "Aplicar | Aplicar a {count}",
+    },
+    toast: {
+      saved: "Guardado en HA.",
+      enabled: "Activada.",
+      enabledReload:
+        "Activada. Home Assistant recarga la integración; estará en unos {seconds} segundos.",
+      enabledRestart: "Activada. Estará en cuanto Home Assistant se haya reiniciado.",
+      disabled: "Desactivada.",
+      favoriteOn: "«{name}» está ahora en favoritos.",
+      favoriteOff: "«{name}» ya no está en favoritos.",
+      deviceArea:
+        "El dispositivo «{device}» está ahora en {area}; 1 entidad se mueve con él. | El dispositivo «{device}» está ahora en {area}; {count} entidades se mueven con él.",
+      bulkDone: "Guardado en HA. | Guardado en HA, para {count} entidades.",
+      bulkPartly: "Guardado para {done} de {total}.",
     },
   },
 };

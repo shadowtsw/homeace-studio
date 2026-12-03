@@ -30,6 +30,9 @@ function entity(entityId: string, extra: Partial<EntityOption> = {}): EntityOpti
     labels: [],
     categoryPath: null,
     isInRegistry: true,
+    labelIds: [],
+    isHidden: false,
+    isDisabled: false,
     ...extra,
   };
 }

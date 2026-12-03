@@ -16,6 +16,11 @@ export const useStudioStore = defineStore("studio", () => {
   });
   const scopes = computed<ListScope[]>(() => validScopes(storedScopes.value));
   const isShowingEntities = computed(() => showsEntities(scopes.value));
+  /** "Deaktivierte ausblenden": off at the start, then the choice is kept on this device. */
+  const isHidingDisabled = usePreference<boolean>({
+    preference: PREFERENCES.hideDisabledEntities,
+    defaultValue: false,
+  });
   const search = ref("");
   const selectedEntityId = ref<string | null>(null);
   /** Rows ticked for moving several entries at once. */
@@ -105,6 +110,7 @@ export const useStudioStore = defineStore("studio", () => {
     category,
     scopes,
     isShowingEntities,
+    isHidingDisabled,
     selectScope,
     toggleListScope,
     search,

@@ -90,7 +90,8 @@
 
         <div v-else-if="activeTab === DETAIL_TAB.dependencies" class="entry-detail__body">
           <DependencyView
-            :entry="entry"
+            :entity-id="entry.entityId"
+            :kind="entry.kind"
             :has-finding-banner="hasProblemFinding"
             :is-technical-details-visible="isTechnicalDetailsVisible"
             @open="(id) => emit('open', id)"

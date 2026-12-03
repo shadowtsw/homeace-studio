@@ -180,16 +180,16 @@ works the same way everywhere in HomeAce, so what users learn in one place carri
 
 | Task | The app's way | Where |
 | --- | --- | --- |
-| Open something | A click on a row opens its details. Since 2026-12-03 also for entities (their click menu moves into the context menu with 0.16 part B) | `EntryListRow`, `useStudioSelection` |
+| Open something | A click on a row opens its details, for plain entities too since 0.16 part B (their old click menu sits on the right click until the common context menu comes) | `EntryListRow`, `EntityListRow`, `useStudioSelection` |
 | Actions on one element | Decided 2026-12-03, comes with 0.16 part B: one context menu, built the same everywhere (right click, long press, "⋮" per row, menu key or Shift+F10); empty menus show a placeholder | – |
 | Look elsewhere while working | A folder or area in the navigation changes only the list; the open entry stays open (exception: "Durchsicht") | `useStudioSelection.selectCategory` |
 | Folders or areas | The "Ordner \| Bereiche" switch at the top of the navigation; no second tree anywhere else | `CategoryTree`, `AreaNav` |
 | Put entities into the open thing (flow, scene, group) | Drag from the list onto the target, or the target's own "+ …" button with a picker that searches everything ("+ Gerät hinzufügen", "+ Mitglied", the section buttons of a flow). Phones: the button (for flows also the entity menu), no dragging next to the detail. No add buttons in list rows | `FlowView`, `SceneEditorView`, `useEntityMenu` |
 | Dragging | Drop areas light up when the drag starts: fitting ones dashed, the one under the pointer solid, the others step back; a floating sign says "Loslassen: …" or, in grey, why not | `FlowView`, scene editor |
 | Unsaved work | Nothing goes to HA before "In HA speichern" (or "In HA anlegen"); changes stay when the tab or the entry changes; the row shows the yellow dot (`--warn`), the save footer the same dot; closing the browser tab asks first. A draft that is not in HA yet is such a row too, never a banner of its own | `EntryListRow`, `SaveFooter`, `useStudioWindowEvents` |
-| Several at once | Tick rows, then the bulk bar of the list | `EntryList` |
+| Several at once | Tick rows, then the bulk bar of the list; labels through the `LabelPicker` at the bar (entries and entities) | `EntryList`, `EntryBulkBar`, `EntityBulkBar` |
 | Choices, waiting buttons, closing popups | See [Rules](#rules): `SelectField`, `FolderPathField`, `SegmentedControl`; `:aria-busy`; two ways to close plus Escape | – |
-| Dialog size | Fixed size with a scrolling area; a click inside never makes a dialog grow or shrink | `SettingsWindow`, `VersionCompareDialog` |
+| Dialog size | Fixed size with a scrolling area; a click inside never makes a dialog grow or shrink. `DialogFrame` gets it with `isFixed` (its slot must be one element, which scrolls) | `SettingsWindow`, `VersionCompareDialog`, `DialogFrame` `isFixed` |
 | Words | HA's own words for HA things (e.g. "Mitglieder verstecken"); the columns are Navigation · Liste · Details | locales |
 
 ## Rules

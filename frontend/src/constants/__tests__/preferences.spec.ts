@@ -28,6 +28,7 @@ describe("PREFERENCES", () => {
     expect(preferenceNamesWithScope(PREFERENCE_SCOPE.device)).toEqual([
       "colorMode",
       "detailFolded",
+      "hideDisabledEntities",
       "listScopes",
       "navMode",
       "ownThemes",

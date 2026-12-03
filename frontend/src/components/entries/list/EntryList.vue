@@ -4,6 +4,8 @@
       :title="title"
       :is-real-category="isRealCategory"
       :scope-counts="scopeCounts"
+      :entity-count="entities.length"
+      :disabled-entity-count="disabledEntityCount"
       @open-nav="emit('openNav')"
       @create="(kind) => emit('create', kind)"
       @add-folder="addFolder"
@@ -58,7 +60,8 @@
           :hidden-count="group.entities.length - shownEntities(group).length"
           :has-entries="group.entries.length > 0"
           :is-area-shown="!areaView"
-          @open="(item, anchor) => emit('openEntity', item, anchor)"
+          @select="(entityId) => emit('select', entityId)"
+          @menu="(item, anchor) => emit('entityMenu', item, anchor)"
           @check="onEntityCheck"
           @more="showMoreEntities(group)"
         />
@@ -85,6 +88,9 @@
         v-else
         :count="studio.checkedEntityIds.size"
         @move="emit('moveCheckedEntities')"
+        @set-area="emit('setAreaCheckedEntities')"
+        @label="(bar) => emit('labelCheckedEntities', bar)"
+        @more="emit('moreCheckedEntities')"
         @take-out="emit('uncategorizeCheckedEntities')"
         @check-all="checkAllEntities"
         @clear="clearCheckedEntities"
@@ -131,6 +137,8 @@ const props = defineProps<{
   entries: Entry[];
   /** Plain entities of the view; empty unless the filter "Entitäten" is chosen. */
   entities: EntityOption[];
+  /** Disabled entities of the view, also while "Deaktivierte ausblenden" hides them. */
+  disabledEntityCount: number;
   scopeCounts: Record<ListScope, number>;
   /** Entries whose flow has unsaved edits. */
   unsavedIds: ReadonlySet<string>;
@@ -148,6 +156,12 @@ const emit = defineEmits<{
   addFolder: [parent: string | null];
   moveCheckedEntities: [];
   uncategorizeCheckedEntities: [];
+  /** "Bereich" for the ticked entities. */
+  setAreaCheckedEntities: [];
+  /** "Label" for the ticked entities; the picker opens next to the bar. */
+  labelCheckedEntities: [bar: HTMLElement];
+  /** "Weitere …": everything else one entity can change, for all ticked. */
+  moreCheckedEntities: [];
   moveChecked: [];
   uncategorizeChecked: [];
   /** "Bereich" for the ticked rows. */
@@ -156,8 +170,8 @@ const emit = defineEmits<{
   labelChecked: [bar: HTMLElement];
   duplicate: [entityId: string];
   rename: [entityId: string, name: string];
-  /** A plain entity was clicked: the page offers where it can go. */
-  openEntity: [entity: EntityOption, anchor: HTMLElement];
+  /** Right click on a plain entity: where it can go in the open flow, and its folder. */
+  entityMenu: [entity: EntityOption, anchor: HTMLElement];
 }>();
 
 const { t } = useI18n();

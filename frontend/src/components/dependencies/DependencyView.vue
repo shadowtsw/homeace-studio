@@ -9,7 +9,8 @@
         <span>{{ summary }}</span>
       </p>
 
-      <section class="deps__section">
+      <!-- A plain entity uses nothing (a YAML group aside): the section only when it does -->
+      <section v-if="kind !== null || result.uses.length > 0" class="deps__section">
         <h3>
           {{ t("deps.uses") }} <small>{{ result.uses.length }}</small>
         </h3>
@@ -33,7 +34,7 @@
             />
           </template>
           <p v-if="groups.length === 0" class="deps__empty">
-            {{ entry.kind === "helper" ? t("deps.emptyUses.helper") : t("deps.emptyUses.other") }}
+            {{ kind === "helper" ? t("deps.emptyUses.helper") : t("deps.emptyUses.other") }}
           </p>
         </div>
       </section>
@@ -51,7 +52,7 @@
             @open="(id) => emit('open', id)"
           />
           <p v-if="result.usedBy.length === 0" class="deps__empty">
-            {{ t(`deps.emptyUsedBy.${entry.kind}`) }}
+            {{ t(`deps.emptyUsedBy.${kind ?? "entity"}`) }}
           </p>
         </div>
         <p class="deps__hint">
@@ -71,16 +72,18 @@ import { useDependenciesStore } from "@/stores/dependenciesStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import type { EntityOption } from "@/types/editor";
-import type { Entry } from "@/types/entry";
+import type { Entry, EntryKind } from "@/types/entry";
 import { countUses, goneHintKey, groupUsesByRole } from "@/utils/dependencies";
 import { countByDevice, rowLabel } from "@/utils/entities/entityPicker";
 
 import DependencyUseRow from "./DependencyUseRow.vue";
 import DependencyUserRow from "./DependencyUserRow.vue";
 
-/** The "Abhängigkeiten" tab: what an entry uses, by role, and who uses it. */
+/** The "Abhängigkeiten" tab: what an entry (or plain entity) uses, by role, and who uses it. */
 const props = defineProps<{
-  entry: Entry;
+  entityId: string;
+  /** The entry's kind; null for a plain entity (a light, a sensor …). */
+  kind: EntryKind | null;
   /** The check-up banner above already says what is wrong; no summary line then. */
   hasFindingBanner: boolean;
   isTechnicalDetailsVisible: boolean;
@@ -106,20 +109,18 @@ const entriesStore = useEntriesStore();
 
 // States are shown as they are now.
 watch(
-  () => props.entry.entityId,
+  () => props.entityId,
   () => void lookups.loadEntities(true),
   { immediate: true },
 );
 
-const result = computed(() =>
-  deps.current?.entityId === props.entry.entityId ? deps.current : null,
-);
+const result = computed(() => (deps.current?.entityId === props.entityId ? deps.current : null));
 
-const goneHint = computed(() => t(goneHintKey(props.entry.kind)));
+const goneHint = computed(() => t(props.kind ? goneHintKey(props.kind) : "deps.goneHint"));
 
 // The detail loads the dependencies with the entry; if that failed, opening the tab tries again.
 onMounted(() => {
-  if (!result.value && !deps.isLoading) void deps.load(props.entry.entityId);
+  if (!result.value && !deps.isLoading) void deps.load(props.entityId);
 });
 const groups = computed(() => groupUsesByRole(result.value?.uses ?? []));
 

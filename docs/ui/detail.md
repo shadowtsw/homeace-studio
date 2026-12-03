@@ -1,7 +1,8 @@
 # Detail column
 
 The right column. It shows the entry opened in the [list](list.md): a fixed header, an optional check-up
-banner, tabs, and a fixed save footer. Only the middle scrolls.
+banner, tabs, and a fixed save footer. Only the middle scrolls. A plain entity opens its own, smaller
+detail ([Entity detail](#entity-detail)).
 
 ## Where what lives
 
@@ -18,6 +19,8 @@ banner, tabs, and a fixed save footer. Only the middle scrolls.
 | Check-up banner above the tabs | `components/checkup/CheckupBanner.vue` |
 | Save footer ("Ungespeicherte Änderungen · Verwerfen · In HA speichern", or the status line of automatic saving) | `components/common/SaveFooter.vue` |
 | Unsaved helper settings and scene edits per entry | `stores/draftsStore.ts` |
+| Entity detail: header, tabs, properties, its dialogs | `components/entities/EntityDetail.vue`, `EntityProperties.vue`, `EntityIdentityForm.vue`, `EntityVisibilityForm.vue`, `EntityDisplayForm.vue`, `EntityDialogs.vue` |
+| Entity data and actions | `stores/entityDetailStore.ts` (`GET /api/entities/:id/properties`), `stores/entityExtrasStore.ts` (favorites, notes), `composables/actions/useEntityActions.ts`, form state in `composables/useEntityForm.ts`, pure parts in `utils/entities/entityForm.ts`, `entityDisplay.ts` |
 
 ## Tabs per kind
 
@@ -69,6 +72,33 @@ Top to bottom:
 
 Entries outside the registry (YAML without `unique_id`) only get a hint, the note and the status.
 
+## Entity detail
+
+A click on a plain entity in the list opens `EntityDetail` instead of `EntryDetail` (`StudioDetail` asks
+`data.selectedEntity` first). It has two tabs, Eigenschaften and Abhängigkeiten (the same `EntryDetailTabs`,
+so the picked tab stays when clicking through), and no save footer: each part saves on its own.
+
+- **Header:** "Entität · {kind} · folder", the name, "Zustand: …" with the area (a disabled entity has no
+  state), badges (deaktiviert, ausgeblendet), the star (favorite, kept in HomeAce Studio), back on phones.
+  No "In HA ansehen": `isHaPage` only accepts HA's editor pages of automations, scripts and scenes.
+- **Properties, top to bottom:** `CategoryMoveField`; `EntityIdentityForm` (name with the device's name
+  in front, as HA shows it; icon; area with "Wie das Gerät: …"; labels; "Zurücksetzen"/"Speichern");
+  `EntityIdField`; `EntityVisibilityForm` (enabled, hidden, aliases, saved at once; switching off asks
+  first and lists who uses it; switching on is locked with the reason when the device or integration
+  disabled it); "Anzeige in Home Assistant" (`EntityDisplayForm`: "Anzeigen als", unit, decimal places,
+  only what HA offers, with a preview while the unit stays and a warning naming the flows when it
+  changes); `NoteField`; status rows. Without a registry entry only a hint, the note and the status.
+- **Area rule (HA 2026.11):** an entity named like its device cannot own an area (`canOwnArea`). The
+  form then shows the device's area locked ("Bathroom (vom Gerät Bathroom thermostat)") with "Bereich des
+  Geräts ändern …" (`DeviceAreaDialog`, `POST /api/entities/:id/device-area`, lists which entities of
+  the device follow). A typed name lifts the lock, and the note says the area needs the name.
+- **Saving:** `useEntityForm` follows the pattern above (base values, only changed fields), and takes
+  over HA's answer to its own save at once (`PATCH /api/entities/:id` returns the new properties), so a
+  live update that arrives during the save cannot leave the form stale. A refused save keeps the input.
+  `ENTRY_AREA_NEEDS_NAME_REST_SAVED` means the rest was saved: the detail reloads.
+- **Dialogs** (`EntityDialogs` in StudioView) use `DialogFrame` with `isFixed`: fixed height, the
+  middle scrolls, so a choice inside never resizes the dialog.
+
 ## Save footer
 
 The footer `<div id="entry-detail-footer">` always exists while an entry is open.
@@ -88,7 +118,8 @@ The footer `<div id="entry-detail-footer">` always exists while an entry is open
 | Data | Loaded by |
 | --- | --- |
 | Flow (automation, script) | `useDisplayFlow` watch (StudioView) → `editorStore.loadFlow` |
-| Dependencies | `useDetailTabs` watch → `dependenciesStore.load` |
+| Dependencies | `useDetailTabs` watch → `dependenciesStore.load` (entity detail: its own watch) |
+| Entity properties | `EntityDetail` watch → `entityDetailStore.load`; live updates → `refresh()` |
 | Run history | `RunHistoryView` → `tracesStore.load`. The run shown on the flow is reset when the entry changes |
 | Scene / helper settings | their tab components on mount and on entity change; a kept draft from `draftsStore` comes back on top |
 

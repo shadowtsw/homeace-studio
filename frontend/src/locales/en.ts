@@ -1053,10 +1053,14 @@ const en: MessageSchema = {
     sceneHint: "In a scene: drag the entity onto the devices or use “+ Add device”.",
   },
   entityRow: {
-    hint: "Drag onto a folder or into a flow · Click: move to a folder",
     hintNoFolder:
       "This entity has no entry in HA's registry (YAML without unique_id), so it cannot go into a folder.",
     moveTitle: "Move “{name}” to a folder",
+    hint: "Click: details · Drag onto a folder or into a flow · Right click: menu",
+    hintDisabled: "Disabled: it goes into no flow until you enable it. Click: details",
+    disabled: "disabled",
+    hidden: "hidden",
+    favorite: "Favorite",
   },
   list: {
     moreEntities: "Show {count} more",
@@ -1068,6 +1072,10 @@ const en: MessageSchema = {
     bulk: "Selected entries",
     checkedCount: "{count} selected",
     checkedEntities: "1 entity selected | {count} entities selected",
+    entityCount: "1 entity | {count} entities",
+    disabledCount: "1 disabled | {count} disabled",
+    hideDisabled: "Hide disabled",
+    hideDisabledShort: "hide",
     entityMoveTitle: "Move one entity into a folder | Move {count} entities into a folder",
     moveTo: "Move to …",
     takeOut: "Take out of folder",
@@ -1939,6 +1947,7 @@ const en: MessageSchema = {
       other: "Uses nothing.",
     },
     emptyUsedBy: {
+      entity: "No flow, scene or group uses this entity.",
       automation:
         "No script and no other automation starts it. That is normal: automations usually start on their own.",
       script: "No automation starts this script. It only runs when you start it yourself.",
@@ -2420,6 +2429,178 @@ const en: MessageSchema = {
         "This version is older than your last {max} and will be deleted if you stop keeping it.",
       keep: "Keep it",
       unpinDrop: "Stop keeping and delete",
+    },
+  },
+  entity: {
+    kind: "Entity",
+    stateLine: "State: {state}",
+    noStateDisabled: "No state while it is disabled",
+    loading: "Loading the properties …",
+    loadFailed: "The properties could not be loaded.",
+    notInRegistry:
+      "This entity comes from YAML without unique_id. Name, area, labels, folder and Home Assistant's other settings cannot be set for it. Note and favorite work; they are kept in HomeAce Studio.",
+    device: "Device",
+    devicePrefixHint: "Home Assistant puts the device's name in front.",
+    noOwnName: "no name of its own",
+    areaFromDevice: "{area} (from device {device})",
+    areaWillFall:
+      "Without a name of its own the area belongs to the device. Saving drops its own area “{own}”; “{area}” from the device applies.",
+    areaNeedsName:
+      "It is named like its device. Home Assistant then allows no area of its own; it belongs to the device.",
+    areaWithName:
+      "With a name of its own it can have an area of its own. HomeAce saves name and area together.",
+    deviceStands:
+      "The device “{device}” is in {area} (1 entity). | The device “{device}” is in {area} ({count} entities).",
+    changeDeviceArea: "Change the device's area …",
+    areaLikeDevice: "Like the device: {area}",
+    pleaseChoose: "Please choose",
+    enabledHint: "Home Assistant does not load disabled entities; they have no state.",
+    hiddenHint:
+      "Only affects dashboards Home Assistant builds itself. Flows keep using the entity.",
+    hiddenWhileDisabled: "Only possible again once it is enabled (as in Home Assistant).",
+    byIntegration: {
+      disabled:
+        "Disabled by the integration. If you switch it, it can afterwards only go back as “disabled by you”.",
+      hidden:
+        "Hidden by the integration. If you switch it, it can afterwards only go back as “hidden by you”.",
+    },
+    enableBlocked: {
+      device:
+        "The device “{device}” is disabled in Home Assistant. While it is off, the entity cannot be enabled.",
+      integration: "The integration is disabled. While it is off, the entity cannot be enabled.",
+    },
+    by: {
+      disabled: {
+        user: "disabled by you",
+        integration: "disabled by the integration",
+        device: "device disabled",
+        config_entry: "integration disabled",
+        other: "disabled",
+      },
+      hidden: {
+        user: "by you",
+        integration: "by the integration",
+        device: "by the device",
+        config_entry: "by the integration",
+        other: "hidden",
+      },
+    },
+    disableText:
+      "Home Assistant will no longer load it. It has no state and is missing from dashboards until you enable it again. Settings and history are kept.",
+    display: {
+      title: "Display in Home Assistant",
+      showAs: "Show as",
+      showAsHint: "Sets icon and words in Home Assistant, e.g. “Open” and “Closed”.",
+      unit: "Unit",
+      unitFixed: "Home Assistant offers no other here.",
+      precision: "Decimal places",
+      preview: "This is how Home Assistant shows the value:",
+      standard: "Home Assistant's default",
+      standardWith: "Home Assistant's default ({value})",
+      unitWarning:
+        "Another unit also changes the value flows calculate with. Check the limits in: {flows}.",
+      onlyHa: "Only the display in Home Assistant.",
+    },
+    deviceClass: {
+      awning: "Awning",
+      blind: "Blind",
+      curtain: "Curtain",
+      damper: "Damper",
+      door: "Door",
+      garage: "Garage door",
+      gate: "Gate",
+      shade: "Shade",
+      shutter: "Shutter",
+      window: "Window",
+      lock: "Lock",
+      garage_door: "Garage door",
+      opening: "Opening",
+      battery: "Battery",
+      battery_charging: "Charging",
+      cold: "Cold",
+      gas: "Gas",
+      heat: "Heat",
+      running: "Running",
+      motion: "Motion",
+      moving: "Moving",
+      occupancy: "Occupancy",
+      presence: "Presence",
+      vibration: "Vibration",
+      power: "Power",
+      plug: "Plug",
+      light: "Light",
+      smoke: "Smoke",
+      safety: "Safety",
+      glass_break: "Glass break",
+      sound: "Sound",
+      problem: "Problem",
+      tamper: "Tampering",
+      carbon_monoxide: "Carbon monoxide",
+      moisture: "Moisture",
+      connectivity: "Connectivity",
+      update: "Update",
+    },
+    deviceArea: {
+      title: "Change the device's area",
+      intro:
+        "“{device}” is in {area}. A new area applies to every entity of the device without an area of its own, here 1 entity. | “{device}” is in {area}. A new area applies to every entity of the device without an area of its own, here {count} entities.",
+      new: "New area of the device",
+      affects: "Affects",
+      keeps: "keeps “{area}”",
+      confirm: "Change for the whole device",
+    },
+    bulk: {
+      more: "More …",
+    },
+    bulkArea: {
+      title: "Area for 1 entity | Area for {count} entities",
+      hint: "Saved as its own area in Home Assistant. Without an area of its own, the device's area counts again.",
+      none: "No area of its own",
+      boundTitle:
+        "One of them is named like its device. | {count} of them are named like their devices.",
+      boundText: "Home Assistant allows them no area of their own; it belongs to the device.",
+      useDevice:
+        "Change the device's area instead | Change the area of the {count} devices instead",
+      deviceCount: "applies to its one entity | applies to all {count} entities of the device",
+      withDevice: "Every entity of these devices without an area of its own moves along.",
+      withoutDevice:
+        "Without the tick it stays as it is. | Without the tick they stay as they are.",
+    },
+    bulkMore: {
+      title: "More properties for 1 entity | More properties for {count} entities",
+      keep: "Don't change",
+      ownIcon: "Own icon …",
+      favoriteOn: "Add to favorites",
+      favoriteOff: "Remove from favorites",
+      hide: "Hide",
+      show: "Show again",
+      enable: "Enable",
+      disable: "Disable",
+      disableWarning: "Flows that use them will no longer find them; the check-up shows that.",
+      enableNote:
+        "While its device or integration is off, an entity stays off; the result names it.",
+      displayOnlySame:
+        "“Show as” is only here when all selected are of the same kind and shown the same (now: {kinds}).",
+      note: "Note",
+      noteSet: "Replace with …",
+      noteClear: "Clear",
+      onlySingle:
+        "Only one at a time: name, entity ID, aliases, unit and decimal places, because they differ per entity. Folder, area and labels are right in the bar.",
+      confirm: "Apply | Apply to {count}",
+    },
+    toast: {
+      saved: "Saved in HA.",
+      enabled: "Enabled.",
+      enabledReload:
+        "Enabled. Home Assistant reloads the integration; it is there in about {seconds} seconds.",
+      enabledRestart: "Enabled. It is there once Home Assistant has restarted.",
+      disabled: "Disabled.",
+      favoriteOn: "“{name}” is now a favorite.",
+      favoriteOff: "“{name}” is no longer a favorite.",
+      deviceArea:
+        "The device “{device}” is now in {area}; 1 entity moves along. | The device “{device}” is now in {area}; {count} entities move along.",
+      bulkDone: "Saved in HA. | Saved in HA, for {count} entities.",
+      bulkPartly: "Saved for {done} of {total}.",
     },
   },
 };

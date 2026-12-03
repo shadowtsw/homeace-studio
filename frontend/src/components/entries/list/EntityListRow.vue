@@ -8,21 +8,25 @@
       'entity-list-row--pressed': isPressed,
       'entity-list-row--checked': isChecked,
       'entity-list-row--checking': isCheckActive,
+      'entity-list-row--active': isSelected,
+      'entity-list-row--disabled': entity.isDisabled,
     }"
     :data-plain-entity-id="entity.entityId"
-    draggable="true"
-    :title="entity.isInRegistry ? t('entityRow.hint') : t('entityRow.hintNoFolder')"
+    :draggable="!entity.isDisabled"
+    :aria-current="isSelected ? 'true' : undefined"
+    :title="rowHint"
     @pointerdown="press"
     @pointerup="release"
     @pointercancel="release"
     @pointerleave="release"
     @dragstart="startDrag"
     @dragend="endDrag"
-    @click="open"
-    @keydown.enter.prevent="open"
-    @keydown.space.prevent="open"
+    @click="emit('select', entity.entityId)"
+    @contextmenu="openMenu"
+    @keydown.enter.prevent="emit('select', entity.entityId)"
+    @keydown.space.prevent="emit('select', entity.entityId)"
   >
-    <!-- Its own click: ticking never opens the row's menu -->
+    <!-- Its own click: ticking never opens the details -->
     <input
       class="entity-list-row__check"
       type="checkbox"
@@ -40,14 +44,35 @@
       <span class="mdi" :class="DOMAIN_ICON[entity.domain] ?? FALLBACK_DOMAIN_ICON" />
     </span>
     <span class="entity-list-row__main">
-      <span class="entity-list-row__name">{{ entity.shortName }}</span>
+      <span class="entity-list-row__name">
+        <span class="entity-list-row__name-text">{{ entity.shortName }}</span>
+        <span v-if="entity.isDisabled" class="entity-list-row__badge">
+          {{ t("entityRow.disabled") }}
+        </span>
+        <span
+          v-if="entity.isHidden"
+          class="mdi mdi-eye-off-outline entity-list-row__mark"
+          :title="t('entityRow.hidden')"
+          :aria-label="t('entityRow.hidden')"
+        />
+        <span
+          v-if="isFavorite"
+          class="mdi mdi-star entity-list-row__star"
+          :title="t('entityRow.favorite')"
+          :aria-label="t('entityRow.favorite')"
+        />
+      </span>
       <span v-if="isTechnicalDetailsVisible" class="entity-list-row__sub mono">
         {{ entity.entityId }}
       </span>
       <span v-else class="entity-list-row__sub">{{ subtitle }}</span>
     </span>
-    <span class="entity-list-row__state">{{ stateText }}</span>
-    <span class="mdi mdi-drag-vertical entity-list-row__grip" aria-hidden="true" />
+    <span v-if="!entity.isDisabled" class="entity-list-row__state">{{ stateText }}</span>
+    <span
+      v-if="!entity.isDisabled"
+      class="mdi mdi-drag-vertical entity-list-row__grip"
+      aria-hidden="true"
+    />
   </div>
 </template>
 
@@ -69,11 +94,20 @@ const props = defineProps<{
   isChecked: boolean;
   /** Some entity is ticked: the boxes stay visible, not only on hover. */
   isCheckActive: boolean;
+  /** Its details are open. */
+  isSelected: boolean;
+  /** Marked as favorite in HomeAce Studio. */
+  isFavorite: boolean;
 }>();
 
 const emit = defineEmits<{
-  /** A click (or tap): the page offers where the entity can go. */
-  open: [entity: EntityOption, anchor: HTMLElement];
+  /** A click (or tap): its details open. */
+  select: [entityId: string];
+  /**
+   * Right click: what can be done with it (into the open flow, into a folder). Until the context
+   * menu of 0.16 part B (P3), the former click menu.
+   */
+  menu: [entity: EntityOption, anchor: HTMLElement];
   /** Its box was clicked; with Shift, everything from the last clicked box to here. */
   check: [entityId: string, withShift: boolean];
 }>();
@@ -93,9 +127,16 @@ const subtitle = computed(() =>
     .join(" · "),
 );
 const stateText = computed(() => currentStateText(props.entity));
+const rowHint = computed(() => {
+  if (props.entity.isDisabled) return t("entityRow.hintDisabled");
+  return props.entity.isInRegistry ? t("entityRow.hint") : t("entityRow.hintNoFolder");
+});
 
-function open(event: Event): void {
-  emit("open", props.entity, event.currentTarget as HTMLElement);
+function openMenu(event: MouseEvent): void {
+  // In a text selection the browser's own menu stays (copying the name)
+  if (window.getSelection()?.toString()) return;
+  event.preventDefault();
+  emit("menu", props.entity, event.currentTarget as HTMLElement);
 }
 
 function press(event: PointerEvent): void {
@@ -152,6 +193,45 @@ function endDrag(): void {
   cursor: grabbing;
 }
 
+/* Like the open entry row */
+.entity-list-row--active {
+  border-color: var(--line-strong);
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+/* Disabled: HA does not load it, so it cannot go into a flow; grey, never dragged. */
+.entity-list-row--disabled {
+  cursor: pointer;
+}
+
+.entity-list-row--disabled .entity-list-row__name-text,
+.entity-list-row--disabled .entity-list-row__icon {
+  color: var(--faint);
+}
+
+.entity-list-row__badge {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--sunken);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.entity-list-row__mark {
+  flex: none;
+  color: var(--faint);
+  font-size: 13px;
+}
+
+.entity-list-row__star {
+  flex: none;
+  color: var(--kind-automation);
+  font-size: 13px;
+}
+
 .entity-list-row__icon {
   display: grid;
   place-items: center;
@@ -171,11 +251,20 @@ function endDrag(): void {
   flex-direction: column;
 }
 
+/* Only the name shortens; the marks after it stay visible. */
 .entity-list-row__name {
-  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
   font-size: 13.5px;
   font-weight: 600;
   white-space: nowrap;
+}
+
+.entity-list-row__name-text {
+  overflow: hidden;
+  min-width: 0;
   text-overflow: ellipsis;
 }
 
@@ -205,6 +294,13 @@ function endDrag(): void {
 
 .entity-list-row:hover .entity-list-row__grip {
   opacity: 1;
+}
+
+/* Phones: the state gives way to the name */
+@media (max-width: 820px) {
+  .entity-list-row__state {
+    display: none;
+  }
 }
 
 @media (hover: none) {

@@ -1,6 +1,7 @@
 import { computed, type ComputedRef } from "vue";
 
 import { CATEGORY_FILTER, SCOPE_ALL, SCOPE_ENTITIES, type ListScope } from "@/constants/entries";
+import { useEntityExtrasStore } from "@/stores/entityExtrasStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useEntryAreasStore } from "@/stores/entryAreasStore";
 import { useFoldersStore } from "@/stores/foldersStore";
@@ -32,13 +33,20 @@ type StudioData = {
   favoriteCount: ComputedRef<number>;
   scopeCounts: ComputedRef<Record<ListScope, number>>;
   visibleEntries: ComputedRef<Entry[]>;
-  /** Plain entities of the selection and search; empty unless the filter "Entitäten" is chosen. */
+  /**
+   * Plain entities of the selection and search; empty unless the filter "Entitäten" is chosen
+   * ("Favoriten" also shows its entities under "Alle").
+   */
   visibleEntities: ComputedRef<EntityOption[]>;
+  /** Disabled entities of the view, also while "Deaktivierte ausblenden" hides them. */
+  disabledEntityCount: ComputedRef<number>;
   /** Every area, those with entries in the current scope first, then by name. */
   areaNav: ComputedRef<AreaNavItem[]>;
   /** Entries of the current scope without any area. */
   noAreaCount: ComputedRef<number>;
   selectedEntry: ComputedRef<Entry | null>;
+  /** The open plain entity (a click on its row); null while an entry or nothing is open. */
+  selectedEntity: ComputedRef<EntityOption | null>;
 };
 
 /** Everything the studio page derives from entries, folders and the current selection. */
@@ -48,6 +56,7 @@ export function useStudioData(): StudioData {
   const studio = useStudioStore();
   const entryAreas = useEntryAreasStore();
   const lookups = useLookupsStore();
+  const extras = useEntityExtrasStore();
   const areaIdsOf = (entityId: string): string[] =>
     entryAreas.linksOf(entityId).map((link) => link.areaId);
 
@@ -64,8 +73,16 @@ export function useStudioData(): StudioData {
   );
   // Plain entities: everything HA has minus the entries, which have rows of their own.
   const entryIds = computed(() => new Set(entriesStore.entries.map((entry) => entry.entityId)));
+  const allPlainEntities = computed(() =>
+    [...lookups.entities, ...lookups.disabledEntities].filter(
+      (entity) => !entryIds.value.has(entity.entityId),
+    ),
+  );
+  /** Without the disabled ones while "Deaktivierte ausblenden" is on. */
   const plainEntities = computed(() =>
-    lookups.entities.filter((entity) => !entryIds.value.has(entity.entityId)),
+    studio.isHidingDisabled
+      ? allPlainEntities.value.filter((entity) => !entity.isDisabled)
+      : allPlainEntities.value,
   );
   /** Plain entities count and show only while their filter is chosen. */
   const scopedEntities = computed(() => (studio.isShowingEntities ? plainEntities.value : []));
@@ -106,7 +123,9 @@ export function useStudioData(): StudioData {
       scopedEntities.value.filter((entity) => entity.categoryPath === null).length,
   );
   const favoriteCount = computed(
-    () => scopedEntries.value.filter((entry) => entry.isFavorite).length,
+    () =>
+      scopedEntries.value.filter((entry) => entry.isFavorite).length +
+      allPlainEntities.value.filter((entity) => extras.favorites.has(entity.entityId)).length,
   );
   // The numbers on the filters: what each one would show here, whatever is chosen right now
   const scopeCounts = computed(() => {
@@ -125,6 +144,7 @@ export function useStudioData(): StudioData {
         category: studio.category,
         search: studio.search,
         entryIds: entryIds.value,
+        favoriteIds: extras.favorites,
       },
     });
 
@@ -141,16 +161,28 @@ export function useStudioData(): StudioData {
       },
     }),
   );
-  const visibleEntities = computed(() =>
+  /** "Favoriten" shows its entities also under "Alle": the user marked each one on purpose. */
+  const entitiesOfView = (entities: readonly EntityOption[]): EntityOption[] =>
     filterListEntities({
-      entities: scopedEntities.value,
+      entities,
       filter: {
         category: studio.category,
         search: studio.search,
         entryIds: entryIds.value,
+        favoriteIds: extras.favorites,
       },
-    }),
+    });
+  const isFavoritesWithEntries = computed(
+    () => studio.category === CATEGORY_FILTER.favorites && studio.scopes.includes(SCOPE_ALL),
   );
+  const visibleEntities = computed(() =>
+    entitiesOfView(isFavoritesWithEntries.value ? plainEntities.value : scopedEntities.value),
+  );
+  const disabledEntityCount = computed(() => {
+    const isShown = isFavoritesWithEntries.value || studio.isShowingEntities;
+    if (!isShown) return 0;
+    return entitiesOfView(allPlainEntities.value).filter((entity) => entity.isDisabled).length;
+  });
   // Every area HA has, also empty ones (a target for dragged entries); those with entries first.
   const areaNav = computed(() => {
     const counts = new Map<string, number>();
@@ -190,6 +222,12 @@ export function useStudioData(): StudioData {
   const selectedEntry = computed(
     () => entriesStore.entries.find((entry) => entry.entityId === studio.selectedEntityId) ?? null,
   );
+  const selectedEntity = computed(() => {
+    if (selectedEntry.value || !studio.selectedEntityId) return null;
+    return (
+      allPlainEntities.value.find((entity) => entity.entityId === studio.selectedEntityId) ?? null
+    );
+  });
 
   return {
     scopedEntries,
@@ -201,8 +239,10 @@ export function useStudioData(): StudioData {
     scopeCounts,
     visibleEntries,
     visibleEntities,
+    disabledEntityCount,
     areaNav,
     noAreaCount,
     selectedEntry,
+    selectedEntity,
   };
 }

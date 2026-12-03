@@ -92,12 +92,12 @@ import DialogFrame from "@/components/common/DialogFrame.vue";
 import MissingNote from "@/components/common/MissingNote.vue";
 import { useRequiredFields } from "@/composables/forms/useRequiredFields";
 import { fetchReferences, type EntityReference } from "@/services/renameService";
-import type { Entry } from "@/types/entry";
+import type { RenameTarget } from "@/types/entry";
 import { domainOf, OBJECT_ID_PATTERN, objectIdOf } from "@/utils/entities/entityId";
 
 /** "Entity-ID ändern": the new ID, and which flows are rewritten with it. */
 const props = defineProps<{
-  entry: Entry;
+  entry: RenameTarget;
   /** A suggested new ID ("Angleichen"); null starts from the current one. */
   preset: string | null;
   /** IDs HA already has, to say "gibt es schon" before HA does. */

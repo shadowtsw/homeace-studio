@@ -9,6 +9,7 @@
     v-else
     :entries="data.visibleEntries.value"
     :entities="data.visibleEntities.value"
+    :disabled-entity-count="data.disabledEntityCount.value"
     :scope-counts="data.scopeCounts.value"
     :unsaved-ids="unsavedIds"
     :area-view="areaView"
@@ -22,6 +23,9 @@
     @uncategorize-checked-entities="
       entityMove.move({ entityIds: [...studio.checkedEntityIds], categoryPath: null })
     "
+    @set-area-checked-entities="entityActions.openBulkArea([...studio.checkedEntityIds])"
+    @label-checked-entities="(bar) => emit('labelCheckedEntities', bar)"
+    @more-checked-entities="entityActions.openBulkMore([...studio.checkedEntityIds])"
     @move-checked="actions.startMoveMany([...studio.checkedIds])"
     @uncategorize-checked="
       actions.moveEntries({ entityIds: [...studio.checkedIds], categoryPath: null })
@@ -29,7 +33,7 @@
     @set-area-checked="areas.startSetArea([...studio.checkedIds])"
     @act="(entry, action) => entryActions.act({ entry, action })"
     @label-checked="(bar) => emit('labelChecked', bar)"
-    @open-entity="(entity, anchor) => entityMenu.open({ entity, anchor })"
+    @entity-menu="(entity, anchor) => entityMenu.open({ entity, anchor })"
   />
 </template>
 
@@ -41,6 +45,7 @@ import CheckupList from "@/components/checkup/CheckupList.vue";
 import EntryList from "@/components/entries/list/EntryList.vue";
 import type { useCategoryActions } from "@/composables/actions/useCategoryActions";
 import type { useCreateActions } from "@/composables/actions/useCreateActions";
+import type { useEntityActions } from "@/composables/actions/useEntityActions";
 import type { useEntityBulkMove } from "@/composables/actions/useEntityBulkMove";
 import type { useEntryActions } from "@/composables/actions/useEntryActions";
 import type { useEntityMenu } from "@/composables/useEntityMenu";
@@ -64,6 +69,8 @@ const props = defineProps<{
   entityMove: ReturnType<typeof useEntityBulkMove>;
   /** The menu of a plain entity: where it can go in the open flow, and its folder. */
   entityMenu: ReturnType<typeof useEntityMenu>;
+  /** Area and "Weitere …" for ticked entities. */
+  entityActions: ReturnType<typeof useEntityActions>;
   /** Entries with unsaved edits: flows, helper settings and scenes. */
   unsavedIds: Set<string>;
 }>();
@@ -76,6 +83,8 @@ const emit = defineEmits<{
   openNav: [];
   /** The labels button of the bulk bar: the picker opens (or closes) at the bar. */
   labelChecked: [bar: HTMLElement];
+  /** The same for ticked plain entities. */
+  labelCheckedEntities: [bar: HTMLElement];
 }>();
 
 const { t } = useI18n();

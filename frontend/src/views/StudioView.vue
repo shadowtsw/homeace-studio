@@ -50,11 +50,13 @@
           :entry-actions="entryActions"
           :entity-move="entityMove"
           :entity-menu="entityMenu"
+          :entity-actions="entityActions"
           :unsaved-ids="unsavedIds"
           @select="selectEntry"
           @open-card="openCard"
           @open-nav="isNavOpen = true"
           @label-checked="(bar) => (bulkLabelField = bulkLabelField ? null : bar)"
+          @label-checked-entities="(bar) => (entityLabelField = entityLabelField ? null : bar)"
         />
       </div>
       <PaneSplitter
@@ -73,6 +75,8 @@
           :data="data"
           :actions="actions"
           :entry-actions="entryActions"
+          :entity-actions="entityActions"
+          :entity-move="entityMove"
           :display-flow="displayFlow"
           :catalog="catalog"
           @back="isDetailOpen = false"
@@ -90,6 +94,13 @@
       :field="bulkLabelField"
       @close="bulkLabelField = null"
     />
+    <EntityBulkLabelPicker
+      v-if="entityLabelField && studio.checkedEntityIds.size > 0"
+      :field="entityLabelField"
+      :entity-actions="entityActions"
+      @close="entityLabelField = null"
+    />
+    <EntityDialogs :entity-actions="entityActions" />
     <QuickMenu
       v-if="entityMenu.menu.value"
       :anchor="entityMenu.menu.value.anchor"
@@ -120,7 +131,9 @@ import { computed, nextTick, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import QuickMenu from "@/components/common/QuickMenu.vue";
+import EntityDialogs from "@/components/entities/EntityDialogs.vue";
 import BulkLabelPicker from "@/components/labels/BulkLabelPicker.vue";
+import EntityBulkLabelPicker from "@/components/labels/EntityBulkLabelPicker.vue";
 import AppTopBar from "@/components/layout/AppTopBar.vue";
 import DetailFoldButton from "@/components/layout/DetailFoldButton.vue";
 import DetailFoldRail from "@/components/layout/DetailFoldRail.vue";
@@ -132,6 +145,7 @@ import StudioNav from "@/components/layout/StudioNav.vue";
 import { useAreaActions } from "@/composables/actions/useAreaActions";
 import { useCategoryActions } from "@/composables/actions/useCategoryActions";
 import { useCreateActions } from "@/composables/actions/useCreateActions";
+import { useEntityActions } from "@/composables/actions/useEntityActions";
 import { useEntityBulkMove } from "@/composables/actions/useEntityBulkMove";
 import { useEntryActions } from "@/composables/actions/useEntryActions";
 import { useDisplayFlow } from "@/composables/flow/useDisplayFlow";
@@ -164,6 +178,8 @@ const draftsStore = useDraftsStore();
 /** Several ticked entities into a folder, with its own folder dialog. */
 const entityMove = useEntityBulkMove();
 const areaActions = useAreaActions();
+/** Plain entities: their details, favorite and note, several at once (0.16). */
+const entityActions = useEntityActions();
 
 // "Alles rückgängig" of a scene only reaches back while that scene stays open.
 watch(
@@ -192,6 +208,8 @@ watch(
 const colorPath = ref<string | null>(null);
 /** The bulk bar while its label picker is open; null when closed. */
 const bulkLabelField = ref<HTMLElement | null>(null);
+/** The same for ticked plain entities. */
+const entityLabelField = ref<HTMLElement | null>(null);
 
 const navWidth = computed({
   get: () => layout.paneWidths.nav,

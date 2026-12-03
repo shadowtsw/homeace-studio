@@ -7,6 +7,17 @@
     @select="(entityId) => emit('select', entityId)"
     @back="emit('back')"
   />
+  <EntityDetail
+    v-else-if="data.selectedEntity.value"
+    :entity="data.selectedEntity.value"
+    :is-technical-details-visible="settings.isTechnicalDetailsVisible"
+    :all-category-paths="data.allCategoryPaths.value"
+    :entity-actions="entityActions"
+    :entity-move="entityMove"
+    :entry-actions="entryActions"
+    @back="onBack"
+    @open="(entityId) => emit('select', entityId)"
+  />
   <EntryDetail
     v-else
     :back-label="checkupBackLabel"
@@ -51,8 +62,11 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import CheckupCardView from "@/components/checkup/CheckupCardView.vue";
+import EntityDetail from "@/components/entities/EntityDetail.vue";
 import EntryDetail from "@/components/entries/detail/EntryDetail.vue";
 import type { useCategoryActions } from "@/composables/actions/useCategoryActions";
+import type { useEntityActions } from "@/composables/actions/useEntityActions";
+import type { useEntityBulkMove } from "@/composables/actions/useEntityBulkMove";
 import type { useEntryActions } from "@/composables/actions/useEntryActions";
 import type { useStudioData } from "@/composables/studio/useStudioData";
 import { CATEGORY_FILTER, type EntryAction } from "@/constants/entries";
@@ -72,6 +86,9 @@ const props = defineProps<{
   data: ReturnType<typeof useStudioData>;
   actions: ReturnType<typeof useCategoryActions>;
   entryActions: ReturnType<typeof useEntryActions>;
+  /** Plain entities: their details and dialogs (0.16). */
+  entityActions: ReturnType<typeof useEntityActions>;
+  entityMove: ReturnType<typeof useEntityBulkMove>;
   /** The open flow as shown; null while loading or for other kinds. */
   displayFlow: DisplayFlow | null;
   /** Block types in the UI language; null until HA sent them. */

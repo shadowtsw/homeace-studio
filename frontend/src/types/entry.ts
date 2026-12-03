@@ -54,6 +54,9 @@ export type EntryChanges = {
   isDisabled?: boolean;
 };
 
+/** What "Entity-ID ändern" needs of an entry or a plain entity. */
+export type RenameTarget = Pick<Entry, "entityId" | "name">;
+
 /** Registry fields the list does not carry (aliases), for the open entry. */
 export type EntryDetails = { aliases: string[] };
 

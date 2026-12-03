@@ -25,6 +25,9 @@ function entity(entityId: string, deviceClass: string | null = null): EntityOpti
     labels: [],
     categoryPath: null,
     isInRegistry: true,
+    labelIds: [],
+    isHidden: false,
+    isDisabled: false,
   };
 }
 

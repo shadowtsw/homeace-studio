@@ -10,7 +10,10 @@
     :is-area-shown="isAreaShown"
     :is-checked="studio.checkedEntityIds.has(entity.entityId)"
     :is-check-active="studio.checkedEntityIds.size > 0"
-    @open="(item, anchor) => emit('open', item, anchor)"
+    :is-selected="entity.entityId === studio.selectedEntityId"
+    :is-favorite="extras.favorites.has(entity.entityId)"
+    @select="(entityId) => emit('select', entityId)"
+    @menu="(item, anchor) => emit('menu', item, anchor)"
     @check="(entityId, withShift) => emit('check', entityId, withShift)"
   />
   <!-- A big HA has hundreds of loose entities; they come in pages, so the list stays fast. -->
@@ -27,6 +30,7 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 
+import { useEntityExtrasStore } from "@/stores/entityExtrasStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import type { EntityOption } from "@/types/editor";
@@ -46,8 +50,10 @@ defineProps<{
 }>();
 
 const emit = defineEmits<{
-  /** An entity was clicked: the page offers where it can go. */
-  open: [entity: EntityOption, anchor: HTMLElement];
+  /** An entity was clicked: its details open. */
+  select: [entityId: string];
+  /** Right click on an entity: what can be done with it. */
+  menu: [entity: EntityOption, anchor: HTMLElement];
   check: [entityId: string, withShift: boolean];
   /** "Weitere … anzeigen". */
   more: [];
@@ -56,6 +62,7 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const studio = useStudioStore();
 const settings = useSettingsStore();
+const extras = useEntityExtrasStore();
 </script>
 
 <style scoped>

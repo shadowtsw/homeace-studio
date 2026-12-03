@@ -1,8 +1,17 @@
 <template>
-  <div class="entity-bulk" role="toolbar" :aria-label="t('list.bulk')">
+  <div ref="bar" class="entity-bulk" role="toolbar" :aria-label="t('list.bulk')">
     <b>{{ t("list.checkedEntities", { count }, count) }}</b>
     <button class="btn btn--primary" type="button" @click="emit('move')">
       <span class="mdi mdi-folder-move-outline" />{{ t("list.moveTo") }}
+    </button>
+    <button class="btn" type="button" @click="emit('setArea')">
+      <span class="mdi mdi-map-marker-outline" />{{ t("areas.set.button") }}
+    </button>
+    <button class="btn" type="button" data-label-toggle @click="bar && emit('label', bar)">
+      <span class="mdi mdi-label-outline" />{{ t("labels.add") }}
+    </button>
+    <button class="btn" type="button" @click="emit('more')">
+      <span class="mdi mdi-tune-variant" />{{ t("entity.bulk.more") }}
     </button>
     <button class="btn" type="button" @click="emit('takeOut')">
       {{ t("list.takeOut") }}
@@ -23,19 +32,28 @@
 </template>
 
 <script setup lang="ts">
+import { useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
-/** The selection bar while plain entities are ticked: into a folder, out of it, all, none. */
+/**
+ * The selection bar while plain entities are ticked: into a folder, area, labels, "Weitere …"
+ * (everything else one entity can change), out of the folder, all, none.
+ */
 defineProps<{ count: number }>();
 
 const emit = defineEmits<{
   move: [];
+  setArea: [];
+  /** "Label": the picker opens next to the bar and never covers it (as for entries). */
+  label: [bar: HTMLElement];
+  more: [];
   takeOut: [];
   checkAll: [];
   clear: [];
 }>();
 
 const { t } = useI18n();
+const bar = useTemplateRef<HTMLElement>("bar");
 </script>
 
 <style scoped>

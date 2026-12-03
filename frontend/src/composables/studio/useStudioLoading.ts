@@ -6,6 +6,7 @@ import { useBatteryStore } from "@/stores/batteryStore";
 import { useCheckupStore } from "@/stores/checkupStore";
 import { useCleanupStore } from "@/stores/cleanupStore";
 import { useDependenciesStore } from "@/stores/dependenciesStore";
+import { useEntityExtrasStore } from "@/stores/entityExtrasStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useEntryAreasStore } from "@/stores/entryAreasStore";
 import { useFoldersStore } from "@/stores/foldersStore";
@@ -31,6 +32,7 @@ export function useStudioLoading(): void {
   const traces = useTracesStore();
   const entryAreas = useEntryAreasStore();
   const battery = useBatteryStore();
+  const entityExtras = useEntityExtrasStore();
 
   // Proposals follow the categories: after moves, renames and live updates from HA.
   watch(
@@ -66,6 +68,8 @@ export function useStudioLoading(): void {
     void lookups.load();
     // Plain entities: counts on the filter and their folders in the tree
     void lookups.loadEntities();
+    // Stars of entities in the list and their section in "Favoriten"
+    void entityExtras.load();
     void ai.loadPlans();
     void battery.load();
     // "Ausführen" on the battery notification asks first; it needs to know which automation that is

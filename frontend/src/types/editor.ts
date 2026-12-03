@@ -95,6 +95,12 @@ export type EntityOption = {
   areaId: string | null;
   areaName: string | null;
   labels: string[];
+  /** HA's label IDs, for adding and taking away several at once. */
+  labelIds: string[];
+  /** Hidden in dashboards HA builds itself. */
+  isHidden: boolean;
+  /** Disabled: HA does not load it, it has no state. Never offered in the flow editor. */
+  isDisabled: boolean;
   /** Its folder (HomeAce Studio's own category scope in HA); null when none. */
   categoryPath: string | null;
   /** Without a registry entry (YAML without unique_id) it cannot have a folder. */

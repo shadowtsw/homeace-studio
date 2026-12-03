@@ -13,6 +13,18 @@
         <div v-if="title.crumb" class="entry-list-head__crumb">{{ title.crumb }} ›</div>
         <h2>{{ title.name }}</h2>
         <div v-if="title.subtitle" class="entry-list-head__subtitle">{{ title.subtitle }}</div>
+        <!-- Only where the view has disabled entities: how many, and a switch to hide them -->
+        <div v-if="disabledEntityCount > 0" class="entry-list-head__entities">
+          <span>{{
+            t("list.entityCount", { count: entityCount }, entityCount) +
+            " · " +
+            t("list.disabledCount", { count: disabledEntityCount }, disabledEntityCount)
+          }}</span>
+          <label class="entry-list-head__hide">
+            <SwitchToggle v-model="studio.isHidingDisabled" :label="t('list.hideDisabled')" />
+            {{ t("list.hideDisabledShort") }}
+          </label>
+        </div>
       </div>
       <div ref="newMenu" class="entry-list-head__new">
         <button
@@ -80,6 +92,7 @@ import {
   type ListScope,
   type NewEntryKind,
 } from "@/constants/entries";
+import SwitchToggle from "@/components/common/SwitchToggle.vue";
 import { useStudioStore } from "@/stores/studioStore";
 
 import ListScopeTabs from "./ListScopeTabs.vue";
@@ -90,6 +103,10 @@ defineProps<{
   /** A real folder is selected (not a filter): "Neu" offers a subfolder of it. */
   isRealCategory: boolean;
   scopeCounts: Record<ListScope, number>;
+  /** Plain entities the list shows now. */
+  entityCount: number;
+  /** Disabled entities of the view, also while hidden; 0 hides the line. */
+  disabledEntityCount: number;
 }>();
 
 const emit = defineEmits<{
@@ -211,6 +228,23 @@ function pickFolder(): void {
   margin-top: 3px;
   color: var(--muted);
   font-size: 12.5px;
+}
+
+.entry-list-head__entities {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.entry-list-head__hide {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
 }
 
 .entry-list-head__search {

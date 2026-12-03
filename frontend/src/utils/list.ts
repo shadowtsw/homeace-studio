@@ -30,3 +30,14 @@ export function asList(value: unknown): unknown[] {
 
   return Array.isArray(value) ? value : [value];
 }
+
+export type ChunkedOptions<T> = { items: readonly T[]; size: number };
+
+/** The items in parts of at most `size`, in their order. */
+export function chunked<T>({ items, size }: ChunkedOptions<T>): T[][] {
+  const parts: T[][] = [];
+  for (let start = 0; start < items.length; start += size) {
+    parts.push(items.slice(start, start + size));
+  }
+  return parts;
+}

@@ -16,7 +16,10 @@ export const useLookupsStore = defineStore("lookups", () => {
   const floors = ref<Floor[]>([]);
   const labels = ref<Label[]>([]);
   const tags = ref<Tag[]>([]);
+  /** The entities HA loads; pickers, flows and scenes only ever offer these. */
   const entities = ref<EntityOption[]>([]);
+  /** Disabled entities of the registry (no state): only the list and their details show them. */
+  const disabledEntities = ref<EntityOption[]>([]);
 
   /** Entity ID → friendly name, so newly picked entities show their name right away. */
   const entityNames = computed(() =>
@@ -69,7 +72,9 @@ export const useLookupsStore = defineStore("lookups", () => {
       do {
         isOutdated = false;
         try {
-          entities.value = await fetchEntities();
+          const all = await fetchEntities(true);
+          entities.value = all.filter((entity) => !entity.isDisabled);
+          disabledEntities.value = all.filter((entity) => entity.isDisabled);
         } catch (error) {
           console.error("Loading the entities failed", error);
         }
@@ -92,5 +97,16 @@ export const useLookupsStore = defineStore("lookups", () => {
     },
   );
 
-  return { areas, floors, labels, tags, entities, entityNames, statePlaces, load, loadEntities };
+  return {
+    areas,
+    floors,
+    labels,
+    tags,
+    entities,
+    disabledEntities,
+    entityNames,
+    statePlaces,
+    load,
+    loadEntities,
+  };
 });

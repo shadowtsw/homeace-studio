@@ -6,12 +6,13 @@ import { useBatteryStore } from "@/stores/batteryStore";
 import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useFoldersStore } from "@/stores/foldersStore";
+import { useLookupsStore } from "@/stores/lookupsStore";
 import { duplicateEntry } from "@/services/entriesService";
 import { renameEntity } from "@/services/renameService";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
-import type { Entry, EntryChanges } from "@/types/entry";
+import type { Entry, EntryChanges, RenameTarget } from "@/types/entry";
 import { notifyHits } from "@/utils/battery/batteryNotify";
 import { goesToTrash } from "@/utils/entries/entryActions";
 
@@ -39,9 +40,9 @@ type EntryActions = {
   askDelete: (entry: Entry) => void;
   /** The entry in the "deaktivieren?" dialog; null when it is closed. */
   disablingEntry: Ref<Entry | null>;
-  /** The entry in "Entity-ID ändern", with a suggested ID; null when it is closed. */
-  renamingId: Ref<{ entry: Entry; preset: string | null } | null>;
-  startRenameId: (options: { entry: Entry; preset: string | null }) => void;
+  /** The entry or plain entity in "Entity-ID ändern", with a suggested ID; null when closed. */
+  renamingId: Ref<{ entry: RenameTarget; preset: string | null } | null>;
+  startRenameId: (options: { entry: RenameTarget; preset: string | null }) => void;
   cancelRenameId: () => void;
   confirmRenameId: (options: { newEntityId: string; withReferences: boolean }) => Promise<void>;
   askDisable: (entry: Entry) => void;
@@ -60,13 +61,14 @@ export function useEntryActions(): EntryActions {
   const { t } = useI18n();
   const entriesStore = useEntriesStore();
   const foldersStore = useFoldersStore();
+  const lookups = useLookupsStore();
   const messages = useMessagesStore();
   const toasts = useToastStore();
 
   const isBusy = ref(false);
   const deletingEntry = ref<Entry | null>(null);
   const disablingEntry = ref<Entry | null>(null);
-  const renamingId = ref<{ entry: Entry; preset: string | null } | null>(null);
+  const renamingId = ref<{ entry: RenameTarget; preset: string | null } | null>(null);
   const checkingBatteries = ref<{ entry: Entry; count: number } | null>(null);
   const studio = useStudioStore();
   const battery = useBatteryStore();
@@ -98,6 +100,8 @@ export function useEntryActions(): EntryActions {
           withReferences,
         });
         await entriesStore.load();
+        // A plain entity is only in the entity list (its row, its details)
+        void lookups.loadEntities(true);
         if (studio.selectedEntityId === current.entry.entityId) studio.selectEntry(result.entityId);
 
         const places = result.updated.reduce((sum, item) => sum + item.count, 0);

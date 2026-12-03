@@ -42,9 +42,14 @@ export function saveFlow({ entityId, config }: SaveFlowOptions): Promise<Flow> {
   });
 }
 
-/** Every entity HA has, for the entity picker and the entities in the list. */
-export function fetchEntities(): Promise<EntityOption[]> {
-  return apiFetch<EntityOption[]>({ path: "/entities" });
+/**
+ * Every entity HA has, for the entity picker and the entities in the list; with `withDisabled` also
+ * the disabled ones of the registry (no state, `isDisabled`).
+ */
+export function fetchEntities(withDisabled = false): Promise<EntityOption[]> {
+  return apiFetch<EntityOption[]>({
+    path: withDisabled ? "/entities?withDisabled=true" : "/entities",
+  });
 }
 
 /** The names of the attributes these entities have right now, by entity. */

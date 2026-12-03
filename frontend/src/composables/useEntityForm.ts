@@ -1,0 +1,86 @@
+import { computed, ref, watch, type Ref } from "vue";
+
+import type { EntityChanges, EntityProperties } from "@/types/entity";
+import { isFormEdited, type EntryFormValues } from "@/utils/entries/entryForm";
+import { canOwnArea, entityFormChanges, entityFormValuesOf } from "@/utils/entities/entityForm";
+
+type UseEntityFormOptions = {
+  properties: Ref<EntityProperties>;
+  /**
+   * Sends only what the user changed since the form was filled. @returns The entity as HA has it
+   * after saving, or null when it did not work (the form keeps what was typed).
+   */
+  onSave: (changes: EntityChanges) => Promise<EntityProperties | null>;
+};
+
+/**
+ * The identity form of a plain entity (name, icon, area, labels). Like the entry form, "changed"
+ * means changed against what the form was filled from. After saving it takes over HA's answer to
+ * exactly that save, never the next message that happens to arrive, so typing on meanwhile is not
+ * lost and a refused save keeps the input.
+ */
+export function useEntityForm({ properties, onSave }: UseEntityFormOptions) {
+  const name = ref("");
+  const icon = ref("");
+  const areaId = ref<string | null>(null);
+  const labelIds = ref<string[]>([]);
+  const base = ref<EntryFormValues>(entityFormValuesOf(properties.value));
+  const isSaving = ref(false);
+
+  const formValues = (): EntryFormValues => ({
+    name: name.value,
+    icon: icon.value,
+    areaId: areaId.value,
+    labelIds: labelIds.value,
+  });
+
+  function fill(from: EntityProperties): void {
+    base.value = entityFormValuesOf(from);
+    name.value = base.value.name;
+    icon.value = base.value.icon;
+    areaId.value = base.value.areaId;
+    labelIds.value = [...base.value.labelIds];
+  }
+
+  /** Back to what the entity has now. */
+  function reset(): void {
+    fill(properties.value);
+  }
+
+  const isEdited = computed(() => isFormEdited({ form: formValues(), base: base.value }));
+  /** With this name it may have an area of its own (see `canOwnArea`). */
+  const mayOwnArea = computed(() => canOwnArea({ properties: properties.value, name: name.value }));
+
+  // Another entity, or news from HA while the user is not editing: the form follows.
+  watch(
+    properties,
+    (next, previous) => {
+      const isOther = !previous || next.entityId !== previous.entityId;
+      if (isOther || (!isSaving.value && !isEdited.value)) fill(next);
+    },
+    { immediate: true },
+  );
+
+  async function save(): Promise<void> {
+    if (isSaving.value) return;
+    const entityId = properties.value.entityId;
+    const sent = formValues();
+    isSaving.value = true;
+
+    try {
+      const saved = await onSave(
+        entityFormChanges({ form: sent, base: base.value, properties: properties.value }),
+      );
+      if (!saved || saved.entityId !== entityId || properties.value.entityId !== entityId) return;
+
+      // Typed on while saving: keep that, but compare with what HA has now
+      const typedOn = isFormEdited({ form: formValues(), base: sent });
+      if (typedOn) base.value = entityFormValuesOf(saved);
+      else fill(saved);
+    } finally {
+      isSaving.value = false;
+    }
+  }
+
+  return { name, icon, areaId, labelIds, isEdited, isSaving, mayOwnArea, reset, save };
+}

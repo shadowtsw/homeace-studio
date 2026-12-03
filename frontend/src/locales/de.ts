@@ -1064,10 +1064,14 @@ export default {
     sceneHint: "In einer Szene: zieh die Entität auf die Geräte oder nimm „+ Gerät hinzufügen“.",
   },
   entityRow: {
-    hint: "Ziehen: auf einen Ordner oder in einen Ablauf · Klick: in einen Ordner verschieben",
     hintNoFolder:
       "Diese Entität hat keinen Eintrag in HAs Registry (YAML ohne unique_id) und kann deshalb in keinen Ordner.",
     moveTitle: "„{name}“ in einen Ordner verschieben",
+    hint: "Klick: Details · Ziehen: auf einen Ordner oder in einen Ablauf · Rechtsklick: Menü",
+    hintDisabled: "Deaktiviert: kommt in keinen Ablauf, bis du sie aktivierst. Klick: Details",
+    disabled: "deaktiviert",
+    hidden: "ausgeblendet",
+    favorite: "Favorit",
   },
   list: {
     moreEntities: "Weitere {count} anzeigen",
@@ -1079,6 +1083,10 @@ export default {
     bulk: "Ausgewählte Einträge",
     checkedCount: "{count} ausgewählt",
     checkedEntities: "1 Entität ausgewählt | {count} Entitäten ausgewählt",
+    entityCount: "1 Entität | {count} Entitäten",
+    disabledCount: "1 deaktiviert | {count} deaktiviert",
+    hideDisabled: "Deaktivierte ausblenden",
+    hideDisabledShort: "ausblenden",
     entityMoveTitle:
       "Eine Entität in einen Ordner verschieben | {count} Entitäten in einen Ordner verschieben",
     moveTo: "Verschieben nach …",
@@ -1967,6 +1975,7 @@ export default {
       other: "Benutzt nichts.",
     },
     emptyUsedBy: {
+      entity: "Kein Ablauf, keine Szene und keine Gruppe benutzt diese Entität.",
       automation:
         "Kein Skript und keine andere Automation startet sie. Das ist normal: Automationen starten meist von selbst.",
       script: "Keine Automation startet dieses Skript. Es läuft nur, wenn du es selbst startest.",
@@ -2459,6 +2468,178 @@ export default {
         "Diese Version ist älter als deine letzten {max} und wird gelöscht, wenn du sie nicht mehr merkst.",
       keep: "Behalten",
       unpinDrop: "Nicht mehr merken und löschen",
+    },
+  },
+  entity: {
+    kind: "Entität",
+    stateLine: "Zustand: {state}",
+    noStateDisabled: "Kein Zustand, solange sie deaktiviert ist",
+    loading: "Lädt die Eigenschaften …",
+    loadFailed: "Die Eigenschaften ließen sich nicht laden.",
+    notInRegistry:
+      "Diese Entität stammt aus YAML ohne unique_id. Name, Bereich, Labels, Ordner und die anderen Einstellungen von Home Assistant lassen sich dafür nicht setzen. Notiz und Favorit gehen, sie liegen in HomeAce Studio.",
+    device: "Gerät",
+    devicePrefixHint: "Home Assistant setzt den Namen des Geräts davor.",
+    noOwnName: "kein eigener Name",
+    areaFromDevice: "{area} (vom Gerät {device})",
+    areaWillFall:
+      "Ohne eigenen Namen gehört der Bereich ans Gerät. Beim Speichern fällt der eigene Bereich „{own}“ weg, es gilt „{area}“ vom Gerät.",
+    areaNeedsName:
+      "Sie heißt wie ihr Gerät. Home Assistant erlaubt dann keinen eigenen Bereich, er gehört ans Gerät.",
+    areaWithName:
+      "Mit eigenem Namen kann sie einen eigenen Bereich haben. Name und Bereich speichert HomeAce zusammen.",
+    deviceStands:
+      "Das Gerät „{device}“ steht in {area} (1 Entität). | Das Gerät „{device}“ steht in {area} ({count} Entitäten).",
+    changeDeviceArea: "Bereich des Geräts ändern …",
+    areaLikeDevice: "Wie das Gerät: {area}",
+    pleaseChoose: "Bitte wählen",
+    enabledHint: "Deaktivierte Entitäten lädt Home Assistant nicht; sie haben keinen Zustand.",
+    hiddenHint:
+      "Betrifft nur Dashboards, die Home Assistant selbst zusammenstellt. Abläufe benutzen die Entität weiter.",
+    hiddenWhileDisabled: "Geht erst wieder, wenn sie aktiviert ist (wie in Home Assistant).",
+    byIntegration: {
+      disabled:
+        "Von der Integration deaktiviert. Schaltest du um, geht es danach nur noch als „von dir deaktiviert“ zurück.",
+      hidden:
+        "Von der Integration ausgeblendet. Schaltest du um, geht es danach nur noch als „von dir ausgeblendet“ zurück.",
+    },
+    enableBlocked: {
+      device:
+        "Das Gerät „{device}“ ist in Home Assistant deaktiviert. Solange es aus ist, lässt sich die Entität nicht aktivieren.",
+      integration:
+        "Die Integration ist deaktiviert. Solange sie aus ist, lässt sich die Entität nicht aktivieren.",
+    },
+    by: {
+      disabled: {
+        user: "von dir deaktiviert",
+        integration: "von der Integration deaktiviert",
+        device: "Gerät deaktiviert",
+        config_entry: "Integration deaktiviert",
+        other: "deaktiviert",
+      },
+      hidden: {
+        user: "von dir",
+        integration: "von der Integration",
+        device: "vom Gerät",
+        config_entry: "von der Integration",
+        other: "ausgeblendet",
+      },
+    },
+    disableText:
+      "Home Assistant lädt sie dann nicht mehr. Sie hat keinen Zustand und fehlt in Dashboards, bis du sie wieder aktivierst. Einstellungen und Verlauf bleiben erhalten.",
+    display: {
+      title: "Anzeige in Home Assistant",
+      showAs: "Anzeigen als",
+      showAsHint: "Bestimmt Symbol und Wörter in Home Assistant, z. B. „Offen“ und „Geschlossen“.",
+      unit: "Einheit",
+      unitFixed: "Home Assistant bietet hier keine andere an.",
+      precision: "Nachkommastellen",
+      preview: "So zeigt Home Assistant den Wert:",
+      standard: "Standard von Home Assistant",
+      standardWith: "Standard von Home Assistant ({value})",
+      unitWarning:
+        "Eine andere Einheit ändert auch den Wert, mit dem Abläufe rechnen. Prüf die Grenzwerte in: {flows}.",
+      onlyHa: "Nur die Anzeige in Home Assistant.",
+    },
+    deviceClass: {
+      awning: "Markise",
+      blind: "Jalousie",
+      curtain: "Vorhang",
+      damper: "Klappe",
+      door: "Tür",
+      garage: "Garagentor",
+      gate: "Tor",
+      shade: "Rollo",
+      shutter: "Rollladen",
+      window: "Fenster",
+      lock: "Schloss",
+      garage_door: "Garagentor",
+      opening: "Öffnung",
+      battery: "Batterie",
+      battery_charging: "Batterie lädt",
+      cold: "Kälte",
+      gas: "Gas",
+      heat: "Hitze",
+      running: "In Betrieb",
+      motion: "Bewegung",
+      moving: "Bewegt sich",
+      occupancy: "Belegung",
+      presence: "Anwesenheit",
+      vibration: "Vibration",
+      power: "Strom",
+      plug: "Stecker",
+      light: "Licht",
+      smoke: "Rauch",
+      safety: "Sicherheit",
+      glass_break: "Glasbruch",
+      sound: "Geräusch",
+      problem: "Problem",
+      tamper: "Manipulation",
+      carbon_monoxide: "Kohlenmonoxid",
+      moisture: "Feuchtigkeit",
+      connectivity: "Verbindung",
+      update: "Update",
+    },
+    deviceArea: {
+      title: "Bereich des Geräts ändern",
+      intro:
+        "„{device}“ steht in {area}. Ein neuer Bereich gilt für alle Entitäten des Geräts ohne eigenen Bereich, hier 1 Entität. | „{device}“ steht in {area}. Ein neuer Bereich gilt für alle Entitäten des Geräts ohne eigenen Bereich, hier {count} Entitäten.",
+      new: "Neuer Bereich des Geräts",
+      affects: "Betrifft",
+      keeps: "behält „{area}“",
+      confirm: "Für das ganze Gerät ändern",
+    },
+    bulk: {
+      more: "Weitere …",
+    },
+    bulkArea: {
+      title: "Bereich für 1 Entität | Bereich für {count} Entitäten",
+      hint: "Wird als eigener Bereich in Home Assistant gespeichert. Ohne eigenen Bereich zählt wieder der Bereich des Geräts.",
+      none: "Kein eigener Bereich",
+      boundTitle: "Eine davon heißt wie ihr Gerät. | {count} davon heißen wie ihre Geräte.",
+      boundText: "Home Assistant erlaubt ihnen keinen eigenen Bereich, er gehört ans Gerät.",
+      useDevice:
+        "Stattdessen den Bereich des Geräts ändern | Stattdessen den Bereich der {count} Geräte ändern",
+      deviceCount: "gilt für seine eine Entität | gilt für alle {count} Entitäten des Geräts",
+      withDevice: "Alle Entitäten dieser Geräte ohne eigenen Bereich ziehen mit um.",
+      withoutDevice: "Ohne Haken bleibt sie, wie sie ist. | Ohne Haken bleiben sie, wie sie sind.",
+    },
+    bulkMore: {
+      title: "Weitere Eigenschaften für 1 Entität | Weitere Eigenschaften für {count} Entitäten",
+      keep: "Nicht ändern",
+      ownIcon: "Eigenes Icon …",
+      favoriteOn: "Zu den Favoriten",
+      favoriteOff: "Aus den Favoriten",
+      hide: "Ausblenden",
+      show: "Wieder zeigen",
+      enable: "Aktivieren",
+      disable: "Deaktivieren",
+      disableWarning:
+        "Abläufe, die sie benutzen, finden sie dann nicht mehr; die Durchsicht zeigt das an.",
+      enableNote:
+        "Solange ihr Gerät oder ihre Integration aus ist, bleibt eine Entität aus; das Ergebnis nennt sie.",
+      displayOnlySame:
+        "„Anzeigen als“ gibt es hier nur, wenn alle ausgewählten von derselben Art sind und gleich angezeigt werden (jetzt: {kinds}).",
+      note: "Notiz",
+      noteSet: "Ersetzen durch …",
+      noteClear: "Leeren",
+      onlySingle:
+        "Nur einzeln: Name, Entity-ID, Aliasse, Einheit und Nachkommastellen, weil sie für jede Entität anders sind. Ordner, Bereich und Labels stehen direkt in der Leiste.",
+      confirm: "Übernehmen | Für {count} übernehmen",
+    },
+    toast: {
+      saved: "In HA gespeichert.",
+      enabled: "Aktiviert.",
+      enabledReload:
+        "Aktiviert. Home Assistant lädt die Integration neu; in etwa {seconds} Sekunden ist sie da.",
+      enabledRestart: "Aktiviert. Sie ist da, sobald Home Assistant neu gestartet ist.",
+      disabled: "Deaktiviert.",
+      favoriteOn: "„{name}“ steht jetzt in den Favoriten.",
+      favoriteOff: "„{name}“ ist nicht mehr in den Favoriten.",
+      deviceArea:
+        "Bereich des Geräts „{device}“ ist jetzt {area}; 1 Entität zieht mit. | Bereich des Geräts „{device}“ ist jetzt {area}; {count} Entitäten ziehen mit.",
+      bulkDone: "In HA gespeichert. | In HA gespeichert, für {count} Entitäten.",
+      bulkPartly: "Für {done} von {total} gespeichert.",
     },
   },
 };

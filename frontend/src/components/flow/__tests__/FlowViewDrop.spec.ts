@@ -58,6 +58,9 @@ function entity(entityId: string, overrides: Partial<EntityOption> = {}): Entity
     labels: [],
     categoryPath: null,
     isInRegistry: true,
+    labelIds: [],
+    isHidden: false,
+    isDisabled: false,
     ...overrides,
   };
 }

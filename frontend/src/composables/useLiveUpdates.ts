@@ -3,6 +3,7 @@ import { computed, watch, type ComputedRef } from "vue";
 
 import { useAiStore } from "@/stores/aiStore";
 import { useEditorStore } from "@/stores/editorStore";
+import { useEntityDetailStore } from "@/stores/entityDetailStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useFoldersStore } from "@/stores/foldersStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
@@ -26,6 +27,7 @@ export function useLiveUpdates(): { isLive: ComputedRef<boolean> } {
   const ai = useAiStore();
   const lookups = useLookupsStore();
   const studio = useStudioStore();
+  const entityDetail = useEntityDetailStore();
   const { data, status } = useEventSource(EVENTS_URL, [], { autoReconnect: true });
   const visibility = useDocumentVisibility();
 
@@ -36,6 +38,8 @@ export function useLiveUpdates(): { isLive: ComputedRef<boolean> } {
     void editorStore.refreshFlow();
     // Plain entities only while they are shown; reading every state is not free in a big HA.
     if (studio.isShowingEntities) void lookups.loadEntities(true);
+    // An open entity's details follow HA (its form keeps what the user is typing)
+    if (entityDetail.current) void entityDetail.refresh();
     // New folder plans from an AI arrive the same way.
     void ai.loadPlans();
   });

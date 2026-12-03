@@ -1079,10 +1079,15 @@ const fr: MessageSchema = {
       "Dans une scène : glissez l'entité sur les appareils ou utilisez « + Ajouter un appareil ».",
   },
   entityRow: {
-    hint: "Glisser sur un dossier ou dans un déroulement · Clic : déplacer dans un dossier",
     hintNoFolder:
       "Cette entité n'a pas d'entrée dans le registre de HA (YAML sans unique_id), elle ne peut donc aller dans aucun dossier.",
     moveTitle: "Déplacer « {name} » dans un dossier",
+    hint: "Clic : détails · Glisser sur un dossier ou dans un déroulement · Clic droit : menu",
+    hintDisabled:
+      "Désactivée : elle n'entre dans aucun déroulement tant que tu ne l'actives pas. Clic : détails",
+    disabled: "désactivée",
+    hidden: "masquée",
+    favorite: "Favori",
   },
   list: {
     moreEntities: "Afficher {count} de plus",
@@ -1094,6 +1099,10 @@ const fr: MessageSchema = {
     bulk: "Éléments sélectionnés",
     checkedCount: "{count} sélectionné(s)",
     checkedEntities: "1 entité sélectionnée | {count} entités sélectionnées",
+    entityCount: "1 entité | {count} entités",
+    disabledCount: "1 désactivée | {count} désactivées",
+    hideDisabled: "Masquer les désactivées",
+    hideDisabledShort: "masquer",
     entityMoveTitle:
       "Déplacer une entité dans un dossier | Déplacer {count} entités dans un dossier",
     moveTo: "Déplacer vers …",
@@ -1986,6 +1995,7 @@ const fr: MessageSchema = {
       other: "N'utilise rien.",
     },
     emptyUsedBy: {
+      entity: "Aucun déroulement, aucune scène et aucun groupe n'utilise cette entité.",
       automation:
         "Aucun script ni aucune autre automatisation ne la lance. C'est normal : les automatisations démarrent généralement d'elles-mêmes.",
       script:
@@ -2482,6 +2492,183 @@ const fr: MessageSchema = {
         "Cette version est plus ancienne que vos {max} dernières et sera supprimée si vous ne la gardez plus.",
       keep: "La garder",
       unpinDrop: "Ne plus garder et supprimer",
+    },
+  },
+  entity: {
+    kind: "Entité",
+    stateLine: "État : {state}",
+    noStateDisabled: "Pas d'état tant qu'elle est désactivée",
+    loading: "Chargement des propriétés …",
+    loadFailed: "Les propriétés n'ont pas pu être chargées.",
+    notInRegistry:
+      "Cette entité vient de YAML sans unique_id. Nom, pièce, étiquettes, dossier et les autres réglages de Home Assistant ne peuvent pas être définis. Note et favori fonctionnent ; ils sont gardés dans HomeAce Studio.",
+    device: "Appareil",
+    devicePrefixHint: "Home Assistant place le nom de l'appareil devant.",
+    noOwnName: "pas de nom propre",
+    areaFromDevice: "{area} (de l'appareil {device})",
+    areaWillFall:
+      "Sans nom propre, la pièce appartient à l'appareil. À l'enregistrement, sa pièce propre « {own} » disparaît ; « {area} » de l'appareil s'applique.",
+    areaNeedsName:
+      "Elle porte le nom de son appareil. Home Assistant n'autorise alors pas de pièce propre ; elle appartient à l'appareil.",
+    areaWithName:
+      "Avec un nom propre, elle peut avoir sa propre pièce. HomeAce enregistre nom et pièce ensemble.",
+    deviceStands:
+      "L'appareil « {device} » est dans {area} (1 entité). | L'appareil « {device} » est dans {area} ({count} entités).",
+    changeDeviceArea: "Changer la pièce de l'appareil …",
+    areaLikeDevice: "Comme l'appareil : {area}",
+    pleaseChoose: "Choisir",
+    enabledHint: "Home Assistant ne charge pas les entités désactivées ; elles n'ont pas d'état.",
+    hiddenHint:
+      "Ne concerne que les tableaux de bord que Home Assistant compose lui-même. Les déroulements continuent d'utiliser l'entité.",
+    hiddenWhileDisabled:
+      "Possible à nouveau seulement une fois activée (comme dans Home Assistant).",
+    byIntegration: {
+      disabled:
+        "Désactivée par l'intégration. Si tu la changes, elle ne pourra ensuite revenir que comme « désactivée par toi ».",
+      hidden:
+        "Masquée par l'intégration. Si tu la changes, elle ne pourra ensuite revenir que comme « masquée par toi ».",
+    },
+    enableBlocked: {
+      device:
+        "L'appareil « {device} » est désactivé dans Home Assistant. Tant qu'il est éteint, l'entité ne peut pas être activée.",
+      integration:
+        "L'intégration est désactivée. Tant qu'elle est éteinte, l'entité ne peut pas être activée.",
+    },
+    by: {
+      disabled: {
+        user: "désactivée par toi",
+        integration: "désactivée par l'intégration",
+        device: "appareil désactivé",
+        config_entry: "intégration désactivée",
+        other: "désactivée",
+      },
+      hidden: {
+        user: "par toi",
+        integration: "par l'intégration",
+        device: "par l'appareil",
+        config_entry: "par l'intégration",
+        other: "masquée",
+      },
+    },
+    disableText:
+      "Home Assistant ne la chargera plus. Elle n'a pas d'état et manque dans les tableaux de bord jusqu'à ce que tu la réactives. Réglages et historique sont conservés.",
+    display: {
+      title: "Affichage dans Home Assistant",
+      showAs: "Afficher comme",
+      showAsHint:
+        "Définit l'icône et les mots dans Home Assistant, p. ex. « Ouvert » et « Fermé ».",
+      unit: "Unité",
+      unitFixed: "Home Assistant n'en propose pas d'autre ici.",
+      precision: "Décimales",
+      preview: "Voici comment Home Assistant affiche la valeur :",
+      standard: "Par défaut de Home Assistant",
+      standardWith: "Par défaut de Home Assistant ({value})",
+      unitWarning:
+        "Une autre unité change aussi la valeur avec laquelle les déroulements calculent. Vérifie les seuils dans : {flows}.",
+      onlyHa: "Seulement l'affichage dans Home Assistant.",
+    },
+    deviceClass: {
+      awning: "Auvent",
+      blind: "Store vénitien",
+      curtain: "Rideau",
+      damper: "Clapet",
+      door: "Porte",
+      garage: "Porte de garage",
+      gate: "Portail",
+      shade: "Store",
+      shutter: "Volet",
+      window: "Fenêtre",
+      lock: "Serrure",
+      garage_door: "Porte de garage",
+      opening: "Ouverture",
+      battery: "Batterie",
+      battery_charging: "En charge",
+      cold: "Froid",
+      gas: "Gaz",
+      heat: "Chaleur",
+      running: "En marche",
+      motion: "Mouvement",
+      moving: "En mouvement",
+      occupancy: "Occupation",
+      presence: "Présence",
+      vibration: "Vibration",
+      power: "Alimentation",
+      plug: "Prise",
+      light: "Lumière",
+      smoke: "Fumée",
+      safety: "Sécurité",
+      glass_break: "Bris de vitre",
+      sound: "Son",
+      problem: "Problème",
+      tamper: "Sabotage",
+      carbon_monoxide: "Monoxyde de carbone",
+      moisture: "Humidité",
+      connectivity: "Connectivité",
+      update: "Mise à jour",
+    },
+    deviceArea: {
+      title: "Changer la pièce de l'appareil",
+      intro:
+        "« {device} » est dans {area}. Une nouvelle pièce vaut pour toutes les entités de l'appareil sans pièce propre, ici 1 entité. | « {device} » est dans {area}. Une nouvelle pièce vaut pour toutes les entités de l'appareil sans pièce propre, ici {count} entités.",
+      new: "Nouvelle pièce de l'appareil",
+      affects: "Concerne",
+      keeps: "garde « {area} »",
+      confirm: "Changer pour tout l'appareil",
+    },
+    bulk: {
+      more: "Plus …",
+    },
+    bulkArea: {
+      title: "Pièce pour 1 entité | Pièce pour {count} entités",
+      hint: "Enregistrée comme pièce propre dans Home Assistant. Sans pièce propre, la pièce de l'appareil compte à nouveau.",
+      none: "Pas de pièce propre",
+      boundTitle:
+        "L'une d'elles porte le nom de son appareil. | {count} d'entre elles portent le nom de leur appareil.",
+      boundText:
+        "Home Assistant ne leur autorise pas de pièce propre ; elle appartient à l'appareil.",
+      useDevice:
+        "Changer plutôt la pièce de l'appareil | Changer plutôt la pièce des {count} appareils",
+      deviceCount: "vaut pour son unique entité | vaut pour les {count} entités de l'appareil",
+      withDevice: "Toutes les entités de ces appareils sans pièce propre suivent.",
+      withoutDevice:
+        "Sans la coche, elle reste telle quelle. | Sans la coche, elles restent telles quelles.",
+    },
+    bulkMore: {
+      title: "Autres propriétés pour 1 entité | Autres propriétés pour {count} entités",
+      keep: "Ne pas changer",
+      ownIcon: "Icône propre …",
+      favoriteOn: "Ajouter aux favoris",
+      favoriteOff: "Retirer des favoris",
+      hide: "Masquer",
+      show: "Afficher à nouveau",
+      enable: "Activer",
+      disable: "Désactiver",
+      disableWarning:
+        "Les déroulements qui les utilisent ne les trouveront plus ; la revue le signale.",
+      enableNote:
+        "Tant que son appareil ou son intégration est éteint, une entité reste éteinte ; le résultat la nomme.",
+      displayOnlySame:
+        "« Afficher comme » n'apparaît ici que si toutes les sélectionnées sont du même type et affichées pareil (maintenant : {kinds}).",
+      note: "Note",
+      noteSet: "Remplacer par …",
+      noteClear: "Vider",
+      onlySingle:
+        "Une par une seulement : nom, ID d'entité, alias, unité et décimales, car ils diffèrent pour chaque entité. Dossier, pièce et étiquettes sont directement dans la barre.",
+      confirm: "Appliquer | Appliquer aux {count}",
+    },
+    toast: {
+      saved: "Enregistré dans HA.",
+      enabled: "Activée.",
+      enabledReload:
+        "Activée. Home Assistant recharge l'intégration ; elle sera là dans environ {seconds} secondes.",
+      enabledRestart: "Activée. Elle sera là dès que Home Assistant aura redémarré.",
+      disabled: "Désactivée.",
+      favoriteOn: "« {name} » est maintenant dans les favoris.",
+      favoriteOff: "« {name} » n'est plus dans les favoris.",
+      deviceArea:
+        "L'appareil « {device} » est maintenant dans {area} ; 1 entité suit. | L'appareil « {device} » est maintenant dans {area} ; {count} entités suivent.",
+      bulkDone: "Enregistré dans HA. | Enregistré dans HA, pour {count} entités.",
+      bulkPartly: "Enregistré pour {done} sur {total}.",
     },
   },
 };
