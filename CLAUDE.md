@@ -18,6 +18,9 @@ git-ignored.
 - Code both sides need lives once in `core/` (plain TypeScript, no dependencies); edit it there and run
   `node scripts/sync-core.mjs`, never edit `frontend/src/core/` or `backend/src/core/` (see
   [docs/recipes.md](docs/recipes.md#shared-code-in-core)).
+- UI: one kind of task works the same way everywhere. Before building a UI piece (app or click dummy), read
+  [docs/ui/layout.md → Consistency](docs/ui/layout.md#consistency) and reuse the app's pattern; a new one only after
+  naming it to the owner.
 - Commits: Conventional Commits (`feat(frontend): …`).
 
 ## HA releases first
