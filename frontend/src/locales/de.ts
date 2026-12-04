@@ -836,6 +836,16 @@ export default {
   group: {
     label: "Gruppe",
     draft: "Entwurf",
+    together: "Als Gruppe zusammenfassen",
+    disabledLeftOut: "Deaktivierte Entitäten kommen in keine Gruppe; sie bleiben außen vor.",
+    leftOut: {
+      title: "Nicht übernommen: {names}.",
+      one: "{name} ({why})",
+      noGroup: "passt in keine Gruppe",
+      otherKind: "passt nicht zu einer {kind}",
+      already: "schon in der Gruppe",
+      self: "die Gruppe selbst",
+    },
     kinds: {
       binary_sensor: "Binärsensor-Gruppe",
       button: "Tasten-Gruppe",

@@ -98,6 +98,7 @@
         @label="(bar) => emit('labelCheckedEntities', bar)"
         @more="emit('moreCheckedEntities')"
         @take-out="emit('uncategorizeCheckedEntities')"
+        @group="emit('groupCheckedEntities')"
         @check-all="checkAllEntities"
         @clear="clearCheckedEntities"
       />
@@ -174,6 +175,8 @@ const emit = defineEmits<{
   labelCheckedEntities: [bar: HTMLElement];
   /** "Weitere …": everything else one entity can change, for all ticked. */
   moreCheckedEntities: [];
+  /** "Als Gruppe zusammenfassen": a new group from the ticked entities. */
+  groupCheckedEntities: [];
   moveChecked: [];
   uncategorizeChecked: [];
   /** "Bereich" for the ticked rows. */

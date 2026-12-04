@@ -22,6 +22,19 @@ describe("groupDraftsStore", () => {
     expect(drafts.newGroup?.settings.members).toEqual(["light.hall"]);
   });
 
+  it("„Als Gruppe zusammenfassen“ starts from the ticked ones, never in place of a started group", () => {
+    const drafts = useGroupDraftsStore();
+
+    expect(drafts.startFrom({ categoryPath: "Haus", entityIds: ["light.a", "person.tim"] })).toBe(
+      false,
+    );
+    expect(drafts.newGroup?.settings.members).toEqual(["light.a"]);
+    expect(drafts.newGroup?.leftOut).toEqual([{ entityId: "person.tim", misfit: "noGroup" }]);
+
+    expect(drafts.startFrom({ categoryPath: null, entityIds: ["switch.b"] })).toBe(true);
+    expect(drafts.newGroup?.settings.members).toEqual(["light.a"]);
+  });
+
   it("drops a new group nothing was put into when something else opens", () => {
     const drafts = useGroupDraftsStore();
     drafts.startNew(null);

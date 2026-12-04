@@ -833,6 +833,16 @@ const ru: MessageSchema = {
   group: {
     label: "Группа",
     draft: "Черновик",
+    together: "Объединить в группу",
+    disabledLeftOut: "Отключённые сущности не входят ни в одну группу и остаются в стороне.",
+    leftOut: {
+      title: "Не включены: {names}.",
+      one: "{name} ({why})",
+      noGroup: "не входит ни в одну группу",
+      otherKind: "не подходит: {kind}",
+      already: "уже в группе",
+      self: "сама группа",
+    },
     kinds: {
       binary_sensor: "Группа бинарных сенсоров",
       button: "Группа кнопок",

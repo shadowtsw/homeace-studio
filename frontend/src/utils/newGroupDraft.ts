@@ -24,7 +24,11 @@ export type NewGroupDraft = {
   /** The member the automatic kind was taken from. */
   kindFrom: string | null;
   settings: GroupSettings;
+  /** "Als Gruppe zusammenfassen": the ticked entities that did not fit, with why. */
+  leftOut: LeftOutMember[];
 };
+
+export type LeftOutMember = { entityId: string; misfit: GroupMisfit };
 
 export function emptyNewGroup(categoryPath: string | null): NewGroupDraft {
   return {
@@ -34,7 +38,28 @@ export function emptyNewGroup(categoryPath: string | null): NewGroupDraft {
     isKindAuto: true,
     kindFrom: null,
     settings: defaultGroupSettings(null),
+    leftOut: [],
   };
+}
+
+/**
+ * "Als Gruppe zusammenfassen": the first entity that fits decides the kind, the others of that kind
+ * come along in their order, the rest is left out with why.
+ */
+export function newGroupFrom({
+  categoryPath,
+  entityIds,
+}: {
+  categoryPath: string | null;
+  entityIds: readonly string[];
+}): NewGroupDraft {
+  const draft = emptyNewGroup(categoryPath);
+  for (const entityId of entityIds) {
+    const misfit = addNewGroupMember({ draft, entityId });
+    if (misfit) draft.leftOut.push({ entityId, misfit });
+  }
+
+  return draft;
 }
 
 /** Something was put in: it counts as unsaved work. */
@@ -81,6 +106,8 @@ export function addNewGroupMember({
     draft.settings = withKindFields({ settings, kind: memberKind });
   }
   draft.settings.members = [...draft.settings.members, entityId];
+  // Put in later after all: no longer "Nicht übernommen"
+  draft.leftOut = draft.leftOut.filter((left) => left.entityId !== entityId);
 
   return null;
 }

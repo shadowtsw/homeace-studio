@@ -23,6 +23,10 @@
 
     <div class="new-group__scroll">
       <div class="new-group__body">
+        <p v-if="leftOutText" class="new-group__note" role="status">
+          <span class="mdi mdi-information-outline" />
+          {{ leftOutText }}
+        </p>
         <div class="new-group__card">
           <label class="new-group__field">
             <span class="field-label field-label--required">{{ t("helper.name") }}</span>
@@ -101,6 +105,7 @@ import { GROUP_ICON, type GroupKind } from "@/constants/groupHelpers";
 import { createGroup, fetchGroupKinds } from "@/services/groupHelpersService";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
+import { useLookupsStore } from "@/stores/lookupsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 
@@ -129,6 +134,7 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const groupDrafts = useGroupDraftsStore();
 const entriesStore = useEntriesStore();
+const lookups = useLookupsStore();
 const messages = useMessagesStore();
 const toasts = useToastStore();
 const folderId = useId();
@@ -136,6 +142,22 @@ const nameInput = useTemplateRef("nameInput");
 
 const draft = computed(() => groupDrafts.newGroup);
 const kinds = ref<GroupKind[] | null>(null);
+
+const nameOf = (entityId: string): string =>
+  [...lookups.entities, ...lookups.disabledEntities].find((entity) => entity.entityId === entityId)
+    ?.name ?? entityId;
+
+/** "Als Gruppe zusammenfassen": "Nicht übernommen: Tim (passt in keine Gruppe) · …". */
+const leftOutText = computed((): string | null => {
+  const current = draft.value;
+  if (!current || current.leftOut.length === 0) return null;
+
+  const kind = current.kind ? t(`group.kinds.${current.kind}`) : "";
+  const names = current.leftOut.map(({ entityId, misfit }) =>
+    t("group.leftOut.one", { name: nameOf(entityId), why: t(`group.leftOut.${misfit}`, { kind }) }),
+  );
+  return t("group.leftOut.title", { names: names.join(" · ") });
+});
 const isCreating = ref(false);
 
 const kindField = useTemplateRef("kindField");
@@ -259,6 +281,20 @@ onMounted(async () => {
 .new-group__body {
   max-width: 980px;
   padding: 22px 28px 60px;
+}
+
+/* The same note as a copy's "left out" in the group settings. */
+.new-group__note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0 0 14px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--sunken);
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
 }
 
 .new-group__card {

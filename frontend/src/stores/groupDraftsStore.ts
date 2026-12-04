@@ -9,6 +9,7 @@ import {
   chooseNewGroupKind,
   emptyNewGroup,
   isNewGroupStarted,
+  newGroupFrom,
   removeNewGroupMember,
   type NewGroupDraft,
 } from "@/utils/newGroupDraft";
@@ -56,6 +57,25 @@ export const useGroupDraftsStore = defineStore("groupDrafts", () => {
     if (isNewStarted.value) return true;
 
     newGroup.value = emptyNewGroup(categoryPath);
+    return false;
+  }
+
+  /**
+   * "Als Gruppe zusammenfassen": a group from ticked entities, like {@link startNew} never in place
+   * of a started one.
+   *
+   * @returns Whether a started group was opened again instead of a new one.
+   */
+  function startFrom({
+    categoryPath,
+    entityIds,
+  }: {
+    categoryPath: string | null;
+    entityIds: readonly string[];
+  }): boolean {
+    if (isNewStarted.value) return true;
+
+    newGroup.value = newGroupFrom({ categoryPath, entityIds });
     return false;
   }
 
@@ -126,6 +146,7 @@ export const useGroupDraftsStore = defineStore("groupDrafts", () => {
     isNewStarted,
     unsavedIds,
     startNew,
+    startFrom,
     discardNew,
     dropUnstarted,
     chooseNewKind,

@@ -5,6 +5,7 @@ import {
   chooseNewGroupKind,
   emptyNewGroup,
   isNewGroupStarted,
+  newGroupFrom,
   removeNewGroupMember,
 } from "@/utils/newGroupDraft";
 
@@ -72,5 +73,48 @@ describe("newGroupDraft", () => {
     chooseNewGroupKind({ draft, kind: null });
     expect(draft.kind).toBeNull();
     expect(draft.isKindAuto).toBe(true);
+  });
+});
+
+describe("newGroupFrom: „Als Gruppe zusammenfassen“", () => {
+  it("the first that fits decides the kind, the same kind comes along, the rest is left out", () => {
+    const draft = newGroupFrom({
+      categoryPath: "Haus",
+      entityIds: [
+        "person.tim",
+        "binary_sensor.window_bath",
+        "light.garden",
+        "binary_sensor.window_bed",
+      ],
+    });
+
+    expect(draft.kind).toBe("binary_sensor");
+    expect(draft.isKindAuto).toBe(true);
+    expect(draft.kindFrom).toBe("binary_sensor.window_bath");
+    expect(draft.settings.members).toEqual(["binary_sensor.window_bath", "binary_sensor.window_bed"]);
+    expect(draft.categoryPath).toBe("Haus");
+    expect(draft.leftOut).toEqual([
+      { entityId: "person.tim", misfit: "noGroup" },
+      { entityId: "light.garden", misfit: "otherKind" },
+    ]);
+    expect(isNewGroupStarted(draft)).toBe(true);
+  });
+
+  it("with nothing that fits, it stays empty and not started", () => {
+    const draft = newGroupFrom({ categoryPath: null, entityIds: ["person.tim", "input_boolean.x"] });
+
+    expect(draft.kind).toBeNull();
+    expect(draft.settings.members).toEqual([]);
+    expect(draft.leftOut.map((left) => left.misfit)).toEqual(["noGroup", "noGroup"]);
+    expect(isNewGroupStarted(draft)).toBe(false);
+  });
+
+  it("one put in later is no longer named as left out", () => {
+    const draft = newGroupFrom({ categoryPath: null, entityIds: ["light.hall", "switch.fan"] });
+    removeNewGroupMember({ draft, entityId: "light.hall" });
+    addNewGroupMember({ draft, entityId: "switch.fan" });
+
+    expect(draft.kind).toBe("switch");
+    expect(draft.leftOut).toEqual([]);
   });
 });

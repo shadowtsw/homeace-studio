@@ -825,6 +825,16 @@ const en: MessageSchema = {
   group: {
     label: "Group",
     draft: "Draft",
+    together: "Combine into a group",
+    disabledLeftOut: "Disabled entities go into no group; they are left out.",
+    leftOut: {
+      title: "Left out: {names}.",
+      one: "{name} ({why})",
+      noGroup: "fits no group",
+      otherKind: "does not fit: {kind}",
+      already: "already in the group",
+      self: "the group itself",
+    },
     kinds: {
       binary_sensor: "Binary sensor group",
       button: "Button group",

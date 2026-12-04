@@ -16,6 +16,9 @@
     <button class="btn" type="button" @click="emit('takeOut')">
       {{ t("list.takeOut") }}
     </button>
+    <button class="btn" type="button" @click="emit('group')">
+      <span class="mdi" :class="GROUP_ICON" />{{ t("group.together") }}
+    </button>
     <button class="btn entity-bulk__quiet" type="button" @click="emit('checkAll')">
       {{ t("list.checkAll") }}
     </button>
@@ -35,9 +38,11 @@
 import { useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { GROUP_ICON } from "@/constants/groupHelpers";
+
 /**
  * The selection bar while plain entities are ticked: into a folder, area, labels, "Weitere …"
- * (everything else one entity can change), out of the folder, all, none.
+ * (everything else one entity can change), out of the folder, into a new group, all, none.
  */
 defineProps<{ count: number }>();
 
@@ -48,6 +53,8 @@ const emit = defineEmits<{
   label: [bar: HTMLElement];
   more: [];
   takeOut: [];
+  /** "Als Gruppe zusammenfassen": a new group, not in HA yet, from the ticked ones. */
+  group: [];
   checkAll: [];
   clear: [];
 }>();

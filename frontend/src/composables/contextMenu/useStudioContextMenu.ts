@@ -7,9 +7,11 @@ import type { useCreateActions } from "@/composables/actions/useCreateActions";
 import type { useEntityActions } from "@/composables/actions/useEntityActions";
 import type { useEntityBulkMove } from "@/composables/actions/useEntityBulkMove";
 import type { useEntryActions } from "@/composables/actions/useEntryActions";
+import { useNewGroup } from "@/composables/groups/useNewGroup";
 import type { useStudioData } from "@/composables/studio/useStudioData";
 import type { useEntityMenu } from "@/composables/useEntityMenu";
 import { ENTRY_ACTION } from "@/constants/entries";
+import { GROUP_ICON } from "@/constants/groupHelpers";
 import { useAreasStore } from "@/stores/areasStore";
 import { useContextMenuStore, type ContextMenuModel } from "@/stores/contextMenuStore";
 import { useEntriesStore } from "@/stores/entriesStore";
@@ -71,6 +73,10 @@ export function useStudioContextMenu(options: StudioContextMenuOptions): Context
   const extras = useEntityExtrasStore();
   const areas = useAreasStore();
   const contextMenu = useContextMenuStore();
+  const newGroup = useNewGroup({
+    select: options.select,
+    currentFolder: () => data.currentFolder.value,
+  });
   /** The row of the last pick: pickers open next to it (the menu is closed by then). */
   let pickedAt: HTMLElement | null = null;
 
@@ -151,6 +157,12 @@ export function useStudioContextMenu(options: StudioContextMenuOptions): Context
         label: t("list.takeOut"),
         icon: "mdi-folder-remove-outline",
         run: () => void entityMove.move({ entityIds: ids, categoryPath: null }),
+      },
+      {
+        id: "group",
+        label: t("group.together"),
+        icon: GROUP_ICON,
+        run: () => newGroup.startFrom(ids),
       },
       ...clearLine(() => studio.clearChecked()),
     ]);

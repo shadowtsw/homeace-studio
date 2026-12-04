@@ -841,6 +841,16 @@ const fr: MessageSchema = {
   group: {
     label: "Groupe",
     draft: "Brouillon",
+    together: "Réunir en un groupe",
+    disabledLeftOut: "Les entités désactivées ne vont dans aucun groupe ; elles restent de côté.",
+    leftOut: {
+      title: "Non reprises : {names}.",
+      one: "{name} ({why})",
+      noGroup: "ne va dans aucun groupe",
+      otherKind: "ne convient pas : {kind}",
+      already: "déjà dans le groupe",
+      self: "le groupe lui-même",
+    },
     kinds: {
       binary_sensor: "Groupe de capteurs binaires",
       button: "Groupe de boutons",

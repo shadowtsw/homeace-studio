@@ -136,12 +136,17 @@ gets the group's settings tab, "Kopieren" and "Löschen" (`entryActions.ts`).
 | The draft in the detail column, and its row in the list | `frontend/src/components/helpers/groups/NewGroupView.vue`, `GroupDraftRow.vue` |
 | Dropping an entity on the members (sign, flash) | `frontend/src/composables/groups/useGroupMemberDrop.ts` |
 | Required fields: name and "Art der Gruppe" of a new group, "Typ" of a sensor group ("*", "Noch offen: …", see `docs/ui/layout.md` → Rules) | `frontend/src/composables/groups/useGroupRequiredFields.ts` |
+| Starting a draft: "+ Neu → Gruppe" and "Als Gruppe zusammenfassen" (bar and menu of ticked entities) | `frontend/src/composables/groups/useNewGroup.ts` |
 
-**Two ways to create.** "+ Neu → Gruppe" starts a draft in the detail column (`studio.selectedEntityId` is
+**Three ways to create.** "+ Neu → Gruppe" starts a draft in the detail column (`studio.selectedEntityId` is
 `NEW_GROUP_ID`, `StudioDetail` shows `NewGroupView`) and switches the list to "Entitäten", so members can be
-dragged in. "+ Neu → Helfer → Gruppe" does the same in `NewHelperDialog` with "+ Mitglied" only (a dialog
-covers the list). Both create with `POST /api/helpers/groups`; the dialog sets the icon afterwards, since HA's
-group form has none.
+dragged in. "Als Gruppe zusammenfassen" in the bar (`EntityBulkBar`) and the context menu of ticked
+entities starts the same draft from them (`newGroupFrom`): the first one that fits decides the kind, the
+others of that kind come along in tick order, the rest stays out and is named with why above the form
+("Nicht übernommen: …", `draft.leftOut`, dropped from there when put in later). Disabled entities go into no
+group and are only named in a toast (`group.disabledLeftOut`); the ticks are cleared. "+ Neu → Helfer →
+Gruppe" does the same in `NewHelperDialog` with "+ Mitglied" only (a dialog covers the list). All create with
+`POST /api/helpers/groups`; the dialog sets the icon afterwards, since HA's group form has none.
 
 **The draft.**
 
@@ -151,8 +156,8 @@ group form has none.
 - The draft counts as unsaved once it has a name or a member: `NEW_GROUP_ID` is in `unsavedIds` (yellow
   dot, the browser asks before closing). It stays when another entry opens and shows as a row on top of the
   list where a helper in its folder would. An empty one is dropped when another entry opens.
-- A second "+ Neu → Gruppe" opens the started draft again and says so (`group.reopened`); it is never
-  replaced.
+- A second "+ Neu → Gruppe" or "Als Gruppe zusammenfassen" opens the started draft again and says so
+  (`group.reopened`); it is never replaced, and the ticks stay.
 
 **Editing a group.**
 
