@@ -3,6 +3,30 @@
 Versions of the Preview channel. Once a version becomes the normal HomeAce Studio, its full notes are in
 the normal changelog.
 
+## 0.16.0-preview.1
+
+The next release, complete, before it becomes the normal HomeAce Studio.
+
+- Group helpers can now be created and changed here. "New helper" has a tile "Group", and New → Group starts a
+  group in the detail column; Home Assistant gets it only with "Create in HA". Add members by dragging them from
+  the list or with "+ Member"; the first member decides the kind of group.
+- The settings of a group helper can be changed: its members and their order, "Hide members", "All entities", and
+  for sensor groups "Type" and "Ignore non-numeric". Taking out a hidden member asks whether to show it again. A
+  group may not contain itself.
+- "Combine into a group": tick entities in the list and make one group of them. Disabled entities are left out.
+- Changing an entity ID also changes it in group helpers. A copy of a group leaves out members that are missing in
+  Home Assistant and says how many; deleting a group says that the members it hid appear again.
+- Entity details: a click on an entity opens "Properties" and "Dependencies". Change its name, icon, area, labels
+  and entity ID, enable or disable it, hide it, give it aliases, a note and a star ("Favorite"), and under "Display
+  in Home Assistant" set "Show as", the unit and "Decimal places". For an entity named like its device, "Change the
+  device's area …" moves the device.
+- Disabled entities are dimmed and marked "disabled"; "Hide disabled" takes them out of the list.
+- Ticked entities: "Move to …", area, labels and "More …" (icon, favorite, hidden, enabled, "Show as", note) for all
+  of them at once.
+- One right-click menu for entries, entities, folders and areas: right click, a long press on the phone, "⋮" on a
+  row, or Shift+F10. On ticked rows it applies to all ticked rows. In text fields the browser's own menu stays.
+  "Good to know" has a new topic "Right-click menu".
+
 ## 0.15.7-preview.2
 
 - Fixed: the "Properties" tab keeps what you type after "Save". When Home Assistant refused the save, or the saved
