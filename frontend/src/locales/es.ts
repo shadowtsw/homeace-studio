@@ -872,6 +872,7 @@ const es: MessageSchema = {
       first_available: "Primer valor disponible",
     },
     members: "Miembros",
+    behavior: "Comportamiento",
     addMember: "Miembro",
     pickTitle: "Añadir un miembro",
     empty: "Todavía no hay miembros. Añádelos con “+ Miembro”.",
@@ -950,7 +951,18 @@ const es: MessageSchema = {
       "“{name}” todavía no está creado. Créalo o descártalo, después puedes empezar uno nuevo.",
   },
   helperSettings: {
-    title: "Ajustes",
+    /** Headings of the sections of a helper's "Einstellungen" tab. */
+    sections: {
+      range: "Rango de valores",
+      display: "Visualización",
+      length: "Longitud",
+      input: "Entrada",
+      choices: "Selección",
+      dateTime: "Fecha y hora",
+      counting: "Conteo",
+      behavior: "Comportamiento",
+      run: "Funcionamiento",
+    },
     loading: "Cargando los ajustes …",
     error: "No se pudieron cargar los ajustes.",
     later:

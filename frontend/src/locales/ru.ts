@@ -871,6 +871,7 @@ const ru: MessageSchema = {
       first_available: "Первое доступное значение",
     },
     members: "Участники",
+    behavior: "Поведение",
     addMember: "Участник",
     pickTitle: "Добавить участника",
     empty: "Участников пока нет. Добавьте их кнопкой «+ Участник».",
@@ -948,7 +949,18 @@ const ru: MessageSchema = {
     reopened: "«{name}» ещё не создана. Создайте или отмените её, тогда можно начать новую.",
   },
   helperSettings: {
-    title: "Настройки",
+    /** Headings of the sections of a helper's "Einstellungen" tab. */
+    sections: {
+      range: "Диапазон",
+      display: "Отображение",
+      length: "Длина",
+      input: "Ввод",
+      choices: "Выбор",
+      dateTime: "Дата и время",
+      counting: "Счёт",
+      behavior: "Поведение",
+      run: "Работа",
+    },
     loading: "Загрузка настроек …",
     error: "Не удалось загрузить настройки.",
     later:

@@ -1,58 +1,70 @@
 <template>
-  <div class="group-fields">
-    <GroupMembers
-      :members="settings.members"
-      :kind="kind"
-      :missing="missing"
-      :self-id="selfId"
-      :asks-on-remove="asksOnRemove"
-      :can-drop="canDrop"
-      :is-technical-details-visible="isTechnicalDetailsVisible"
-      @add="(entityId) => emit('add', entityId)"
-      @remove="(entityId, showAgain) => emit('remove', entityId, showAgain)"
-      @move="move"
-    />
-
-    <div class="group-fields__field">
-      <span class="field-label">{{ t("group.hideMembers") }}</span>
-      <label class="group-fields__toggle">
-        <input v-model="settings.hideMembers" type="checkbox" />
-        {{ t("group.hideMembersHint") }}
-      </label>
-    </div>
-
-    <div v-if="hasAll" class="group-fields__field">
-      <span class="field-label">{{ t("group.all") }}</span>
-      <label class="group-fields__toggle">
-        <input v-model="settings.all" type="checkbox" />
-        {{ t("group.allHint") }}
-      </label>
-    </div>
-
-    <template v-if="kind === 'sensor'">
-      <div class="group-fields__field">
-        <span class="field-label field-label--required">{{ t("group.type") }}</span>
-        <SelectField
-          ref="typeSelect"
-          :class="{ 'is-missing': isTypeMissing }"
-          aria-required="true"
-          :aria-invalid="isTypeMissing || undefined"
-          :model-value="settings.type ?? ''"
-          :options="typeOptions"
-          :placeholder="t('group.typePlaceholder')"
-          :aria-label="t('group.type')"
-          @update:model-value="(type) => (settings.type = type)"
+  <!-- In the detail column two sections like "Eigenschaften" (heading, card); flat in a dialog -->
+  <div class="group-fields" :class="{ 'group-fields--sections': hasSections }">
+    <section class="group-fields__section">
+      <h3 v-if="hasSections">{{ t("group.members") }}</h3>
+      <div class="group-fields__card">
+        <GroupMembers
+          :members="settings.members"
+          :kind="kind"
+          :missing="missing"
+          :self-id="selfId"
+          :asks-on-remove="asksOnRemove"
+          :can-drop="canDrop"
+          :has-label="!hasSections"
+          :is-technical-details-visible="isTechnicalDetailsVisible"
+          @add="(entityId) => emit('add', entityId)"
+          @remove="(entityId, showAgain) => emit('remove', entityId, showAgain)"
+          @move="move"
         />
-        <small class="group-fields__hint">{{ t("group.typeHint") }}</small>
       </div>
-      <div class="group-fields__field">
-        <span class="field-label">{{ t("group.ignoreNonNumeric") }}</span>
-        <label class="group-fields__toggle">
-          <input v-model="settings.ignoreNonNumeric" type="checkbox" />
-          {{ t("group.ignoreNonNumericHint") }}
-        </label>
+    </section>
+
+    <section class="group-fields__section">
+      <h3 v-if="hasSections">{{ t("group.behavior") }}</h3>
+      <div class="group-fields__card">
+        <div class="group-fields__field">
+          <span class="field-label">{{ t("group.hideMembers") }}</span>
+          <label class="group-fields__toggle">
+            <input v-model="settings.hideMembers" type="checkbox" />
+            {{ t("group.hideMembersHint") }}
+          </label>
+        </div>
+
+        <div v-if="hasAll" class="group-fields__field">
+          <span class="field-label">{{ t("group.all") }}</span>
+          <label class="group-fields__toggle">
+            <input v-model="settings.all" type="checkbox" />
+            {{ t("group.allHint") }}
+          </label>
+        </div>
+
+        <template v-if="kind === 'sensor'">
+          <div class="group-fields__field">
+            <span class="field-label field-label--required">{{ t("group.type") }}</span>
+            <SelectField
+              ref="typeSelect"
+              :class="{ 'is-missing': isTypeMissing }"
+              aria-required="true"
+              :aria-invalid="isTypeMissing || undefined"
+              :model-value="settings.type ?? ''"
+              :options="typeOptions"
+              :placeholder="t('group.typePlaceholder')"
+              :aria-label="t('group.type')"
+              @update:model-value="(type) => (settings.type = type)"
+            />
+            <small class="group-fields__hint">{{ t("group.typeHint") }}</small>
+          </div>
+          <div class="group-fields__field">
+            <span class="field-label">{{ t("group.ignoreNonNumeric") }}</span>
+            <label class="group-fields__toggle">
+              <input v-model="settings.ignoreNonNumeric" type="checkbox" />
+              {{ t("group.ignoreNonNumericHint") }}
+            </label>
+          </div>
+        </template>
       </div>
-    </template>
+    </section>
   </div>
 </template>
 
@@ -80,6 +92,8 @@ const props = defineProps<{
   isTechnicalDetailsVisible: boolean;
   /** The sensor's "Typ" is still open after a click on save or create (warning frame). */
   isTypeMissing?: boolean;
+  /** "Mitglieder" and "Verhalten" as sections with heading and card (detail column); flat without. */
+  hasSections?: boolean;
 }>();
 
 const settings = defineModel<GroupSettings>({ required: true });
@@ -113,9 +127,32 @@ function move(index: number, step: -1 | 1): void {
 </script>
 
 <style scoped>
-.group-fields {
+.group-fields,
+.group-fields__section,
+.group-fields__card {
   display: grid;
   gap: 16px;
+}
+
+/* Like "Eigenschaften" (EntryProperties): heading, then a card per section */
+.group-fields--sections {
+  gap: 24px;
+}
+
+.group-fields--sections .group-fields__section {
+  gap: 10px;
+}
+
+.group-fields__section h3 {
+  margin: 0;
+  font: 700 15px/1.2 var(--font-display);
+}
+
+.group-fields--sections .group-fields__card {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
 }
 
 .group-fields__field {

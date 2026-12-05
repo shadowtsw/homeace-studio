@@ -16,25 +16,24 @@
     </p>
 
     <template v-else>
-      <h3 class="helper-settings-view__title">
-        {{ t("helperSettings.title") }}
-        <small v-if="isTechnicalDetailsVisible" class="mono">{{ type }}/update</small>
-      </h3>
+      <small v-if="isTechnicalDetailsVisible" class="helper-settings-view__tech mono">
+        {{ type }}/update
+      </small>
 
-      <div class="helper-settings-view__card">
-        <HelperSettingsFields
-          ref="fieldsView"
-          v-model="draft"
-          :type="type"
-          :invalid-fields="invalidFields"
-          :missing-fields="missingFields"
-        />
+      <!-- Sections like "Eigenschaften" (heading, card), named after what the fields are -->
+      <HelperSettingsFields
+        ref="fieldsView"
+        v-model="draft"
+        :type="type"
+        :invalid-fields="invalidFields"
+        :missing-fields="missingFields"
+        has-sections
+      />
 
-        <p v-if="problem" class="helper-settings-view__problem" role="alert">
-          <span class="mdi mdi-alert-circle-outline" />
-          {{ t(`helperSettings.problems.${problem.message}`) }}
-        </p>
-      </div>
+      <p v-if="problem" class="helper-settings-view__problem" role="alert">
+        <span class="mdi mdi-alert-circle-outline" />
+        {{ t(`helperSettings.problems.${problem.message}`) }}
+      </p>
     </template>
 
     <Teleport defer to="#entry-detail-footer">
@@ -212,30 +211,14 @@ watch(
 .helper-settings-view {
   position: relative;
   display: grid;
-  gap: 10px;
+  gap: 24px;
 }
 
-.helper-settings-view__title {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 0;
-  font-size: 15px;
-}
-
-.helper-settings-view__title small {
+.helper-settings-view__tech {
+  margin-bottom: -14px;
   color: var(--faint);
   font-size: 11.5px;
   font-weight: 500;
-}
-
-.helper-settings-view__card {
-  display: grid;
-  gap: 14px;
-  padding: 16px;
-  border-radius: 12px;
-  border: 1px solid var(--line);
-  background: var(--surface);
 }
 
 .helper-settings-view__problem {

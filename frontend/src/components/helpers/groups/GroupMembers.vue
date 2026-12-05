@@ -11,7 +11,7 @@
     @dragleave="canDrop && drop.onDragLeave($event)"
     @drop="canDrop && drop.onDrop($event)"
   >
-    <span class="field-label">{{ t("group.members") }}</span>
+    <span v-if="hasLabel" class="field-label">{{ t("group.members") }}</span>
     <span
       v-if="canDrop && drop.sign.value"
       class="group-members__sign"
@@ -130,20 +130,25 @@ import GroupMemberPicker from "./GroupMemberPicker.vue";
  * The members of a group in their order: dragging from the list or "+ Mitglied" adds, arrows move,
  * "×" takes one out (asking first, when the group hides its members). What does not fit is said.
  */
-const props = defineProps<{
-  members: string[];
-  /** Null while a new group has no member yet: the first one decides. */
-  kind: GroupKind | null;
-  /** Members HA does not have (any more); they stay until taken out. */
-  missing: readonly string[];
-  /** The group's own entity ID; null for a group not in HA yet. */
-  selfId: string | null;
-  /** Taking this member out asks "wieder anzeigen?" first. */
-  asksOnRemove?: (entityId: string) => boolean;
-  /** Dropping from the list; not inside a dialog, which covers the list. */
-  canDrop: boolean;
-  isTechnicalDetailsVisible: boolean;
-}>();
+const props = withDefaults(
+  defineProps<{
+    members: string[];
+    /** "Mitglieder" above the members; a section heading says it instead. */
+    hasLabel?: boolean;
+    /** Null while a new group has no member yet: the first one decides. */
+    kind: GroupKind | null;
+    /** Members HA does not have (any more); they stay until taken out. */
+    missing: readonly string[];
+    /** The group's own entity ID; null for a group not in HA yet. */
+    selfId: string | null;
+    /** Taking this member out asks "wieder anzeigen?" first. */
+    asksOnRemove?: (entityId: string) => boolean;
+    /** Dropping from the list; not inside a dialog, which covers the list. */
+    canDrop: boolean;
+    isTechnicalDetailsVisible: boolean;
+  }>(),
+  { hasLabel: true },
+);
 
 const emit = defineEmits<{
   add: [entityId: string];

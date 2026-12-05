@@ -39,6 +39,28 @@ helpers HomeAce Studio can write too ([below](#group-helpers), UI in [Group help
 - An invalid setting throws `HelperSettingsError(field)` → `HELPER_SETTINGS_INVALID` with
   `params.field`, so the UI can name the field.
 
+**The "Einstellungen" tab** (owner, 05.12., 0.16.0) is laid out like "Eigenschaften" (`EntryProperties`): no
+heading "Einstellungen" under the tab of that name, one section per topic, each a heading (15px, 700) and its
+own card. `HelperSettingsFields` with `hasSections` groups the fields by their `section`:
+
+| Type | Sections |
+| --- | --- |
+| Number (`input_number`) | "Wertebereich" (Minimum, Maximum, Schrittweite), "Anzeige" (Einheit, Darstellung) |
+| Text (`input_text`) | "Länge" (Mindest-, Höchstlänge), "Eingabe" (Anzeige, Muster) |
+| Selection (`input_select`) | "Auswahl" (Optionen) |
+| Date/time (`input_datetime`) | "Datum und Uhrzeit" |
+| Counter (`counter`) | "Zählen" (Startwert, Schrittweite, Minimum, Maximum), "Verhalten" (Neustart) |
+| Timer (`timer`) | "Ablauf" (Dauer, Neustart) |
+| On/off, button | no section, only "Keine weiteren Einstellungen nötig." |
+
+Group helpers: "Art der Gruppe" (`GroupSettingsView`), then "Mitglieder" and "Verhalten" (`GroupFields` with
+`hasSections`; "Mitglieder verstecken", "Alle Entitäten", a sensor's "Typ" and "Nicht-numerisch ignorieren").
+The draft of a new group (`NewGroupView`) has the same sections, with "Identität" (name, folder, kind) first,
+since there the kind is a required field next to the name. The "Neuer Helfer" dialog stays flat as before (it
+has no "Einstellungen" heading and no outer card): without `hasSections` the section wrappers are
+`display: contents`.
+Problems (min/max, a circle, left-out members) stay where they were, above or below the sections.
+
 ## Rules
 
 - The frontend check (`helperSettings.ts`) shows problems while typing and marks the fields red. It must
@@ -195,8 +217,8 @@ clears another's.
    `buildHelperPayload`, `helperSettingsOf` and `buildUpdatePayload`. Add tests.
 2. Frontend: add it to `HELPER_TYPES`, `HELPER_TYPE_ICON` and `DEFAULT_HELPER_SETTINGS`
    (`constants/helpers.ts`), add it to `DELETABLE_HELPER_DOMAINS` (`constants/entries.ts`), add fields in
-   `HelperSettingsFields.vue` and checks in `helperSettings.ts`, and add texts under `helper.*` /
-   `helperSettings.*` in all five locales.
+   `HelperSettingsFields.vue` (each with its `section`, a heading under `helperSettings.sections`) and checks
+   in `helperSettings.ts`, and add texts under `helper.*` / `helperSettings.*` in all five locales.
 3. Backend `HELPER_DOMAINS` (`entries/entries.constants.ts`) so it lists as a helper and its state
    changes reach the live updates, and `CHECKED_HELPER_DOMAINS` (`checkup/checkup-analysis.ts`) if unused
    ones should be reported.

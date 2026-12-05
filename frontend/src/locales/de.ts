@@ -874,6 +874,7 @@ export default {
       first_available: "Erster verfügbarer Wert",
     },
     members: "Mitglieder",
+    behavior: "Verhalten",
     addMember: "Mitglied",
     pickTitle: "Mitglied hinzufügen",
     empty: "Noch keine Mitglieder. Füge sie mit „+ Mitglied“ hinzu.",
@@ -953,7 +954,18 @@ export default {
     reopened: "„{name}“ ist noch nicht angelegt. Leg sie an oder verwirf sie, dann geht eine neue.",
   },
   helperSettings: {
-    title: "Einstellungen",
+    /** Headings of the sections of a helper's "Einstellungen" tab. */
+    sections: {
+      range: "Wertebereich",
+      display: "Anzeige",
+      length: "Länge",
+      input: "Eingabe",
+      choices: "Auswahl",
+      dateTime: "Datum und Uhrzeit",
+      counting: "Zählen",
+      behavior: "Verhalten",
+      run: "Ablauf",
+    },
     loading: "Lade die Einstellungen …",
     error: "Die Einstellungen ließen sich nicht laden.",
     later:

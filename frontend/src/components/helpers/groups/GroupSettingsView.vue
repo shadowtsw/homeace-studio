@@ -10,11 +10,6 @@
     </p>
 
     <template v-else>
-      <h3 class="group-settings-view__title">
-        {{ t("helperSettings.title") }}
-        <small v-if="isTechnicalDetailsVisible" class="mono">group · options flow</small>
-      </h3>
-
       <p v-if="leftOut" class="group-settings-view__note" role="status">
         <span class="mdi mdi-information-outline" />
         {{ t("group.copyLeftOut", { count: leftOut }, leftOut) }}
@@ -28,30 +23,35 @@
         </span>
       </p>
 
-      <div class="group-settings-view__card">
-        <div class="group-settings-view__kind">
-          <span class="field-label">{{ t("group.kind") }}</span>
+      <!-- Sections like "Eigenschaften": Art der Gruppe, then Mitglieder and Verhalten (GroupFields) -->
+      <section class="group-settings-view__section">
+        <h3 class="group-settings-view__title">
+          {{ t("group.kind") }}
+          <small v-if="isTechnicalDetailsVisible" class="mono">group · options flow</small>
+        </h3>
+        <div class="group-settings-view__card group-settings-view__kind">
           <span class="group-settings-view__kind-value">
             <span class="mdi" :class="DOMAIN_ICON[view.kind] ?? GROUP_ICON" />
             {{ t(`group.kinds.${view.kind}`) }}
           </span>
           <small>{{ t("group.kindFixed") }}</small>
         </div>
+      </section>
 
-        <GroupFields
-          ref="groupFields"
-          v-model="draft"
-          :kind="view.kind"
-          :is-type-missing="required.isMarked('type')"
-          :missing="view.missing"
-          :self-id="entry.entityId"
-          :asks-on-remove="asksOnRemove"
-          can-drop
-          :is-technical-details-visible="isTechnicalDetailsVisible"
-          @add="add"
-          @remove="remove"
-        />
-      </div>
+      <GroupFields
+        ref="groupFields"
+        v-model="draft"
+        :kind="view.kind"
+        :is-type-missing="required.isMarked('type')"
+        :missing="view.missing"
+        :self-id="entry.entityId"
+        :asks-on-remove="asksOnRemove"
+        can-drop
+        has-sections
+        :is-technical-details-visible="isTechnicalDetailsVisible"
+        @add="add"
+        @remove="remove"
+      />
     </template>
 
     <Teleport defer to="#entry-detail-footer">
@@ -271,15 +271,21 @@ watch(
 .group-settings-view {
   position: relative;
   display: grid;
+  gap: 24px;
+}
+
+.group-settings-view__section {
+  display: grid;
   gap: 10px;
 }
 
+/* Like the headings of "Eigenschaften" (EntryProperties) */
 .group-settings-view__title {
   display: flex;
   align-items: baseline;
   gap: 8px;
   margin: 0;
-  font-size: 15px;
+  font: 700 15px/1.2 var(--font-display);
 }
 
 .group-settings-view__title small {
@@ -290,16 +296,11 @@ watch(
 
 .group-settings-view__card {
   display: grid;
-  gap: 16px;
+  gap: 5px;
   padding: 16px;
   border-radius: 12px;
   border: 1px solid var(--line);
   background: var(--surface);
-}
-
-.group-settings-view__kind {
-  display: grid;
-  gap: 5px;
 }
 
 .group-settings-view__kind-value {

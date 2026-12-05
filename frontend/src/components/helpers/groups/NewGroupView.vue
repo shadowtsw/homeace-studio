@@ -27,53 +27,58 @@
           <span class="mdi mdi-information-outline" />
           {{ leftOutText }}
         </p>
-        <div class="new-group__card">
-          <label class="new-group__field">
-            <span class="field-label field-label--required">{{ t("helper.name") }}</span>
-            <input
-              ref="nameInput"
-              v-model="draft.name"
-              class="field-input"
-              :class="{ 'is-missing': required.isMarked('name') }"
-              aria-required="true"
-              :aria-invalid="required.isMarked('name') || undefined"
-              autocomplete="off"
-              :placeholder="t('group.namePlaceholder')"
-            />
-          </label>
+        <!-- The same sections as a group's "Einstellungen": what makes it, then Mitglieder and Verhalten -->
+        <section class="new-group__section">
+          <h3>{{ t("detail.identity") }}</h3>
+          <div class="new-group__card">
+            <label class="new-group__field">
+              <span class="field-label field-label--required">{{ t("helper.name") }}</span>
+              <input
+                ref="nameInput"
+                v-model="draft.name"
+                class="field-input"
+                :class="{ 'is-missing': required.isMarked('name') }"
+                aria-required="true"
+                :aria-invalid="required.isMarked('name') || undefined"
+                autocomplete="off"
+                :placeholder="t('group.namePlaceholder')"
+              />
+            </label>
 
-          <div class="new-group__field">
-            <label class="field-label" :for="folderId">{{ t("helper.folder") }}</label>
-            <FolderPathField
-              :id="folderId"
-              v-model="draft.categoryPath"
-              :folders="allPaths"
-              :label="t('helper.folder')"
-              :placeholder="t('detail.categoryPlaceholder')"
+            <div class="new-group__field">
+              <label class="field-label" :for="folderId">{{ t("helper.folder") }}</label>
+              <FolderPathField
+                :id="folderId"
+                v-model="draft.categoryPath"
+                :folders="allPaths"
+                :label="t('helper.folder')"
+                :placeholder="t('detail.categoryPlaceholder')"
+              />
+            </div>
+
+            <GroupKindField
+              ref="kindField"
+              :draft="draft"
+              :is-missing="required.isMarked('kind')"
+              :kinds="kinds"
+              @choose="(kind) => groupDrafts.chooseNewKind(kind)"
             />
           </div>
+        </section>
 
-          <GroupKindField
-            ref="kindField"
-            :draft="draft"
-            :is-missing="required.isMarked('kind')"
-            :kinds="kinds"
-            @choose="(kind) => groupDrafts.chooseNewKind(kind)"
-          />
-
-          <GroupFields
-            ref="groupFields"
-            v-model="draft.settings"
-            :is-type-missing="required.isMarked('type')"
-            :kind="draft.kind"
-            :missing="[]"
-            :self-id="null"
-            can-drop
-            :is-technical-details-visible="isTechnicalDetailsVisible"
-            @add="(entityId) => groupDrafts.addNewMember(entityId)"
-            @remove="(entityId) => groupDrafts.removeNewMember(entityId)"
-          />
-        </div>
+        <GroupFields
+          ref="groupFields"
+          v-model="draft.settings"
+          :is-type-missing="required.isMarked('type')"
+          :kind="draft.kind"
+          :missing="[]"
+          :self-id="null"
+          can-drop
+          has-sections
+          :is-technical-details-visible="isTechnicalDetailsVisible"
+          @add="(entityId) => groupDrafts.addNewMember(entityId)"
+          @remove="(entityId) => groupDrafts.removeNewMember(entityId)"
+        />
       </div>
     </div>
 
@@ -295,6 +300,18 @@ onMounted(async () => {
   color: var(--muted);
   font-size: 12.5px;
   line-height: 1.45;
+}
+
+/* Like "Eigenschaften" (EntryProperties): heading, then a card per section */
+.new-group__section {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.new-group__section h3 {
+  margin: 0;
+  font: 700 15px/1.2 var(--font-display);
 }
 
 .new-group__card {

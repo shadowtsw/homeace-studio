@@ -863,6 +863,7 @@ const en: MessageSchema = {
       first_available: "First available",
     },
     members: "Members",
+    behavior: "Behavior",
     addMember: "Member",
     pickTitle: "Add a member",
     empty: "No members yet. Add them with “+ Member”.",
@@ -941,7 +942,18 @@ const en: MessageSchema = {
     reopened: "“{name}” is not created yet. Create or discard it, then a new one is possible.",
   },
   helperSettings: {
-    title: "Settings",
+    /** Headings of the sections of a helper's "Einstellungen" tab. */
+    sections: {
+      range: "Range",
+      display: "Display",
+      length: "Length",
+      input: "Input",
+      choices: "Choices",
+      dateTime: "Date and time",
+      counting: "Counting",
+      behavior: "Behavior",
+      run: "Running",
+    },
     loading: "Loading the settings …",
     error: "The settings could not be loaded.",
     later:
