@@ -167,7 +167,9 @@ Choosing a tree node always sets `isNavOpen = false`, and opening an entry alway
 One menu for entries, entities, folders and areas (0.16 part B, dummy v60), built like `QuickMenu`: title
 line with X, groups with headings, notes for what is not possible, a placeholder when nothing fits
 ("Für dieses Element gibt es hier nichts."), and a quiet last line how to reach the browser's own menu
-(not on touch screens).
+(not on touch screens). It never scrolls sideways (owner, 0.16.0-test5): one column as wide as the menu, a long
+title shortened with … (the full name in its tooltip), long lines wrap. Up and down it scrolls only when it does
+not fit into the window (12px margin above and below).
 
 | What | File |
 | --- | --- |

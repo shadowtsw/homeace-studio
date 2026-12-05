@@ -8,7 +8,7 @@
     @keydown="onKeydown"
   >
     <div class="quick-menu__head">
-      <div class="quick-menu__title">{{ title }}</div>
+      <div class="quick-menu__title" :title="title">{{ title }}</div>
       <PopoverClose @close="emit('close')" />
     </div>
     <template v-for="(item, index) in items" :key="item.id">
@@ -177,9 +177,13 @@ useEventListener(
   position: fixed;
   z-index: 120;
   display: grid;
+  /* One column as wide as the menu: a long title or line never makes it wider (no sideways scroll) */
+  grid-template-columns: minmax(0, 1fr);
   gap: 1px;
-  max-height: min(460px, 75vh);
-  overflow: auto;
+  /* Scrolls only when it does not fit into the window (12px margin above and below) */
+  max-height: calc(100vh - 24px);
+  overflow-x: hidden;
+  overflow-y: auto;
   padding: 6px;
   border: 1px solid var(--line-strong);
   border-radius: 12px;
@@ -241,6 +245,14 @@ useEventListener(
 .quick-menu__item--danger,
 .quick-menu__item--danger .mdi {
   color: var(--err);
+}
+
+/* Long names and words (ru) wrap inside the menu */
+.quick-menu__text,
+.quick-menu__note,
+.quick-menu__heading {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .quick-menu__text small {
