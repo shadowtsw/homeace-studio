@@ -106,11 +106,14 @@ async function checkNoOptions(context) {
       await context.app.ok("GET", "/api/entities?withDisabled=true"),
     );
 
+    // The code as a value of its own: random IDs (devices, contexts) may contain the same digits
+    const carriesCode = (json) =>
+      json.includes(`"${SECRET_CODE}"`) || json.includes("default_code");
     assert(
-      !properties.includes(SECRET_CODE) && !properties.includes('"options"'),
+      !carriesCode(properties) && !properties.includes('"options"'),
       properties,
     );
-    assert(!list.includes(SECRET_CODE), "the list carries the code");
+    assert(!carriesCode(list), "the list carries the code");
     return `${lock}: ${properties.length} characters of properties, no options`;
   } finally {
     await context.socket.call("config/entity_registry/update", {
