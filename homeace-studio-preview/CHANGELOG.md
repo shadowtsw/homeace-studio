@@ -3,6 +3,12 @@
 Versions of the Preview channel. Once a version becomes the normal HomeAce Studio, its full notes are in
 the normal changelog.
 
+## 0.15.7-preview.2
+
+- Fixed: the "Properties" tab keeps what you type after "Save". When Home Assistant refused the save, or the saved
+  entry arrived late, the next update could throw the typing away. Fields you did not touch still show what Home
+  Assistant has.
+
 ## 0.15.7-preview.1
 
 - Fixed: required fields are marked with *. "Create" and "Save to HA" stay clickable while one is empty: a click
