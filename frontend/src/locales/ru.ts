@@ -875,6 +875,7 @@ const ru: MessageSchema = {
     },
     members: "Участники",
     behavior: "Поведение",
+    openMember: "Открыть «{name}»",
     addMember: "Участник",
     pickTitle: "Добавить участника",
     empty: "Участников пока нет. Добавьте их кнопкой «+ Участник».",

@@ -78,6 +78,7 @@
           :is-technical-details-visible="isTechnicalDetailsVisible"
           @add="(entityId) => groupDrafts.addNewMember(entityId)"
           @remove="(entityId) => groupDrafts.removeNewMember(entityId)"
+          @open="openMember"
         />
       </div>
     </div>
@@ -106,9 +107,10 @@ import FolderPathField from "@/components/common/FolderPathField.vue";
 import SaveFooter from "@/components/common/SaveFooter.vue";
 import { useGroupRequiredFields } from "@/composables/groups/useGroupRequiredFields";
 import { DOMAIN_ICON } from "@/constants/domainIcons";
-import { GROUP_ICON, type GroupKind } from "@/constants/groupHelpers";
+import { GROUP_ICON, NEW_GROUP_ID, type GroupKind } from "@/constants/groupHelpers";
 import { createGroup, fetchGroupKinds } from "@/services/groupHelpersService";
 import { useEntriesStore } from "@/stores/entriesStore";
+import { useDetailTrailStore } from "@/stores/detailTrailStore";
 import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
@@ -138,6 +140,22 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const groupDrafts = useGroupDraftsStore();
+const trail = useDetailTrailStore();
+
+/**
+ * A member's name: its details, "← <the new group>" back here. The draft lives in the store and
+ * stays while something else is open, once it has a member or a name (it always has a member
+ * here); without that it would be dropped, so nothing opens then.
+ */
+function openMember(entityId: string): void {
+  const current = draft.value;
+  if (!current || !groupDrafts.isNewStarted) return;
+
+  trail.jump({
+    from: { entityId: NEW_GROUP_ID, name: current.name.trim() || t("group.newName"), tab: null },
+    to: entityId,
+  });
+}
 const entriesStore = useEntriesStore();
 const lookups = useLookupsStore();
 const messages = useMessagesStore();

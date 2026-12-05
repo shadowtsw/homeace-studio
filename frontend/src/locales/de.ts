@@ -878,6 +878,7 @@ export default {
     },
     members: "Mitglieder",
     behavior: "Verhalten",
+    openMember: "„{name}“ öffnen",
     addMember: "Mitglied",
     pickTitle: "Mitglied hinzufügen",
     empty: "Noch keine Mitglieder. Füge sie mit „+ Mitglied“ hinzu.",

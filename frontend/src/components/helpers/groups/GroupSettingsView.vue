@@ -51,6 +51,7 @@
         :is-technical-details-visible="isTechnicalDetailsVisible"
         @add="add"
         @remove="remove"
+        @open="openMember"
       />
     </template>
 
@@ -76,10 +77,12 @@ import SaveFooter from "@/components/common/SaveFooter.vue";
 import { useGroupRequiredFields } from "@/composables/groups/useGroupRequiredFields";
 import { useOpenGroup } from "@/composables/groups/useOpenGroup";
 import { DOMAIN_ICON } from "@/constants/domainIcons";
+import { DETAIL_TAB } from "@/constants/entries";
 import { GROUP_ICON, type GroupSettings } from "@/constants/groupHelpers";
 import { ApiError } from "@/services/api";
 import { fetchGroup, saveGroup, type GroupView } from "@/services/groupHelpersService";
 import { useEntriesStore } from "@/stores/entriesStore";
+import { useDetailTrailStore } from "@/stores/detailTrailStore";
 import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
@@ -103,6 +106,7 @@ const { t } = useI18n();
 const toasts = useToastStore();
 const messages = useMessagesStore();
 const groupDrafts = useGroupDraftsStore();
+const trail = useDetailTrailStore();
 const entriesStore = useEntriesStore();
 const lookups = useLookupsStore();
 
@@ -167,6 +171,14 @@ function add(entityId: string): void {
   draft.value.members = [...draft.value.members, entityId];
   showAgain.value = showAgain.value.filter((id) => id !== entityId);
   circle.value = null;
+}
+
+/** A member's name: its details, "← <this group>" back to this tab (edits stay, like any switch). */
+function openMember(entityId: string): void {
+  trail.jump({
+    from: { entityId: props.entry.entityId, name: props.entry.name, tab: DETAIL_TAB.settings },
+    to: entityId,
+  });
 }
 
 function remove(entityId: string, again: boolean | null): void {

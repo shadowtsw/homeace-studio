@@ -2,7 +2,12 @@
   <section class="entity-detail">
     <div class="entity-detail__top">
       <header class="entity-detail__header">
+        <!-- After a jump by link: "← <where it came from>", like EntryDetailHeader -->
+        <button v-if="backLabel" class="entity-detail__crumb" type="button" @click="emit('back')">
+          <span class="mdi mdi-arrow-left" />{{ backLabel }}
+        </button>
         <button
+          v-else
           class="icon-btn entity-detail__back"
           type="button"
           :aria-label="t('detail.back')"
@@ -129,6 +134,7 @@ import { useCurrentStateText } from "@/composables/texts/useCurrentStateText";
 import { DOMAIN_ICON, FALLBACK_DOMAIN_ICON } from "@/constants/domainIcons";
 import { DETAIL_TAB, type DetailTab } from "@/constants/entries";
 import { useDependenciesStore } from "@/stores/dependenciesStore";
+import { useDetailTrailStore } from "@/stores/detailTrailStore";
 import { useEntityDetailStore } from "@/stores/entityDetailStore";
 import { useEntityExtrasStore } from "@/stores/entityExtrasStore";
 import { useEntriesStore } from "@/stores/entriesStore";
@@ -150,10 +156,12 @@ const props = defineProps<{
   entityMove: ReturnType<typeof useEntityBulkMove>;
   /** "Entity-ID ändern" is the entries' dialog, with references in flows and groups. */
   entryActions: ReturnType<typeof useEntryActions>;
+  /** Opened by a link from another detail: its name for "← …"; null otherwise. */
+  backLabel?: string | null;
 }>();
 
 const emit = defineEmits<{
-  /** Phones: back to the list. */
+  /** "← …" after a jump by link; on phones without one: back to the list. */
   back: [];
   /** Open an entry that uses it (from the dependencies). */
   open: [entityId: string];
@@ -165,16 +173,20 @@ const { t, te } = useI18n();
 const detail = useEntityDetailStore();
 const extras = useEntityExtrasStore();
 const deps = useDependenciesStore();
+const trail = useDetailTrailStore();
 const lookups = useLookupsStore();
 const entriesStore = useEntriesStore();
 const currentStateText = useCurrentStateText();
 
 const activeTab = ref<DetailTab>(DETAIL_TAB.properties);
 
-// Another entity: its properties and who uses it; the tab stays, like between entries
+// Another entity: its properties and who uses it; the tab stays, like between entries. "← …"
+// after a jump by link returns to the tab the jump started from.
 watch(
   () => props.entity.entityId,
   (entityId) => {
+    const returnTab = trail.takeReturnTab(entityId);
+    if (returnTab && TABS.includes(returnTab)) activeTab.value = returnTab;
     void detail.load(entityId);
     void deps.load(entityId);
   },
@@ -254,6 +266,23 @@ function saveDisplay(changes: EntityDisplayChanges): Promise<Properties | null> 
 .entity-detail__back {
   display: none;
   margin-left: -8px;
+}
+
+/* The line "← …" above the title, as in EntryDetailHeader */
+.entity-detail__crumb {
+  display: inline-flex;
+  flex: 1 0 100%;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: -6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .entity-detail__icon {

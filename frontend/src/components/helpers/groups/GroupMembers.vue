@@ -49,11 +49,19 @@
             class="mdi group-members__icon"
             :class="isMissing(id) ? 'mdi-link-variant-off' : iconOf(id)"
           />
-          <span class="group-members__main">
+          <!-- Next to the list (not in a dialog): name and ID open the member's details (owner, 05.12.) -->
+          <component
+            :is="isOpenable(id) ? 'button' : 'span'"
+            class="group-members__main"
+            :class="{ 'group-members__main--link': isOpenable(id) }"
+            :type="isOpenable(id) ? 'button' : undefined"
+            :title="isOpenable(id) ? t('group.openMember', { name: nameOf(id) }) : undefined"
+            @click="isOpenable(id) && emit('open', id)"
+          >
             <span class="group-members__name">{{ nameOf(id) }}</span>
             <small v-if="isMissing(id)">{{ t("group.missing") }}</small>
             <small v-else class="mono">{{ subOf(id) }}</small>
-          </span>
+          </component>
           <button
             class="icon-btn"
             type="button"
@@ -155,6 +163,8 @@ const emit = defineEmits<{
   /** `showAgain`: the answer to "wieder anzeigen?", null when nothing was asked. */
   remove: [entityId: string, showAgain: boolean | null];
   move: [index: number, step: -1 | 1];
+  /** A click on a member's name or ID: its details open, "← <group>" leads back. */
+  open: [entityId: string];
 }>();
 
 const { t } = useI18n();
@@ -175,6 +185,9 @@ const drop = useGroupMemberDrop({
 const entityOf = (entityId: string) =>
   lookups.entities.find((entity) => entity.entityId === entityId);
 const isMissing = (entityId: string): boolean => props.missing.includes(entityId);
+/** Next to the list, a member HA has opens its details; in a dialog (no drop) nothing opens. */
+const isOpenable = (entityId: string): boolean =>
+  props.canDrop && !isMissing(entityId) && entityOf(entityId) !== undefined;
 const nameOf = (entityId: string): string => entityOf(entityId)?.name ?? entityId;
 const iconOf = (entityId: string): string =>
   DOMAIN_ICON[domainOf(entityId)] ?? FALLBACK_DOMAIN_ICON;
@@ -307,6 +320,24 @@ onMounted(() => void lookups.loadEntities());
   display: grid;
   flex: 1;
   min-width: 0;
+}
+
+/* A member that opens its details: like a link row of "Abhängigkeiten" (DependencyUserRow) */
+.group-members__main--link {
+  margin: -4px 0 -4px -6px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.group-members__main--link:hover,
+.group-members__main--link:focus-visible {
+  background: var(--sunken);
 }
 
 .group-members__name {

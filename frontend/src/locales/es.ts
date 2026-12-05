@@ -876,6 +876,7 @@ const es: MessageSchema = {
     },
     members: "Miembros",
     behavior: "Comportamiento",
+    openMember: "Abrir «{name}»",
     addMember: "Miembro",
     pickTitle: "Añadir un miembro",
     empty: "Todavía no hay miembros. Añádelos con “+ Miembro”.",
