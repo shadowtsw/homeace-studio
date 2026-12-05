@@ -135,6 +135,7 @@ gets the group's settings tab, "Kopieren" and "Löschen" (`entryActions.ts`).
 | Settings tab of a group helper, the refused circle, the copy's note | `frontend/src/components/helpers/groups/GroupSettingsView.vue` |
 | The draft in the detail column, and its row in the list | `frontend/src/components/helpers/groups/NewGroupView.vue`, `GroupDraftRow.vue` |
 | Dropping an entity on the members (sign, flash) | `frontend/src/composables/groups/useGroupMemberDrop.ts` |
+| Pre-filter: the group open next to the list, pale rows that cannot join | `frontend/src/composables/groups/useOpenGroup.ts` |
 | Required fields: name and "Art der Gruppe" of a new group, "Typ" of a sensor group ("*", "Noch offen: …", see `docs/ui/layout.md` → Rules) | `frontend/src/composables/groups/useGroupRequiredFields.ts` |
 | Starting a draft: "+ Neu → Gruppe" and "Als Gruppe zusammenfassen" (bar and menu of ticked entities) | `frontend/src/composables/groups/useNewGroup.ts` |
 
@@ -175,6 +176,18 @@ Gruppe" does the same in `NewHelperDialog` with "+ Mitglied" only (a dialog cove
 **Dragging.** The members' area lights like a flow's drop areas (dashed, solid under the pointer, a sign
 "Loslassen: …"); an entity that cannot join greys the area and the sign says why. The drag data comes from the
 entity and entry rows (`usePlainEntityDrag`); the list's click and menu stay as they are.
+
+**Pre-filter (owner, 05.12., 0.16.0).** While a group's members are open next to the list (the draft in
+`NewGroupView` or a group helper's `GroupSettingsView`; not `NewHelperDialog`, which covers the list),
+`GroupMembers` puts the group into `useOpenGroup`. Every entity and entry row asks `groupMisfit` and is pale when
+the entity cannot join, with the sign's words as its tooltip (`group.drop.*`: "Passt nicht zu einer
+Leuchten-Gruppe", "Schon in der Gruppe", "Diese Art passt in keine Gruppe", the group itself). Pale is the
+list's own look: an entity row like a disabled one (name and icon `--faint`), an entry row like one that is off
+(name `--muted`); disabled ones keep their own look and tooltip. A new group without a kind pales only what fits
+no group; after the first member, what does not fit its kind; taking all members out again makes the rest
+normal. Pale rows still open and drag (the sign says why a drop cannot be); nothing is hidden. With no group open
+nothing changes. Only the one that showed the group takes it away (`hide(token)`), so closing one view never
+clears another's.
 
 ## Recipe: support a new storage helper type
 

@@ -7,7 +7,9 @@
       'entry-list-row--checked': isChecked,
       'entry-list-row--checking': isCheckActive,
       'entry-list-row--moving': isMoving,
+      'entry-list-row--misfit': misfitHint !== null,
     }"
+    :title="misfitHint ?? undefined"
     :data-entity-id="entry.entityId"
     :data-ctx="contextKey({ kind: CONTEXT_KIND.entry, id: entry.entityId })"
     :draggable="entry.isInRegistry && !isRenaming"
@@ -138,6 +140,7 @@ import SwitchToggle from "@/components/common/SwitchToggle.vue";
 import { ENTRY_ACTION, ENTRY_KIND_ICON, STATE_OFF, type EntryAction } from "@/constants/entries";
 import type { Entry } from "@/types/entry";
 import { usePlainEntityDrag } from "@/composables/dragDrop/usePlainEntityDrag";
+import { useOpenGroup } from "@/composables/groups/useOpenGroup";
 import { useCurrentStateText } from "@/composables/texts/useCurrentStateText";
 import { useBatteryStore } from "@/stores/batteryStore";
 import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
@@ -202,6 +205,11 @@ const canDuplicate = computed(() => canDuplicateEntry(props.entry));
 const isDuplicating = computed(() => busy.isBusy(BUSY_KEY.duplicate(props.entry.entityId)));
 
 const isOff = computed(() => props.entry.isDisabled || props.entry.state === STATE_OFF);
+const openGroup = useOpenGroup();
+/** While a group is open: why this entry cannot join it (pale like an entry that is off). */
+const misfitHint = computed(() =>
+  props.entry.isDisabled ? null : openGroup.misfitHint(props.entry.entityId),
+);
 const stateText = computed(() => {
   const { entityId, state } = props.entry;
 
@@ -290,7 +298,9 @@ function startDrag(event: DragEvent): void {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
-.entry-list-row--off .entry-list-row__name {
+.entry-list-row--off .entry-list-row__name,
+/* Cannot join the open group: pale like an entry that is off, still opened and dragged */
+.entry-list-row--misfit .entry-list-row__name {
   color: var(--muted);
 }
 

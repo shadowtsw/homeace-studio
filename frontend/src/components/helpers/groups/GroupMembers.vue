@@ -107,10 +107,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, toRef } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, toRef, watchEffect } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { useGroupMemberDrop } from "@/composables/groups/useGroupMemberDrop";
+import { useOpenGroup } from "@/composables/groups/useOpenGroup";
 import { useSensorGroupTypes } from "@/composables/groups/useSensorGroupTypes";
 import { DOMAIN_ICON, FALLBACK_DOMAIN_ICON } from "@/constants/domainIcons";
 import {
@@ -238,6 +239,19 @@ function answer(entityId: string, showAgain: boolean): void {
   asking.value = null;
   emit("remove", entityId, showAgain);
 }
+
+// Next to the list (not in a dialog), rows that cannot join turn pale while this group is open
+const openGroup = useOpenGroup();
+const openGroupToken = Symbol("group-members");
+watchEffect(() => {
+  if (!props.canDrop) return openGroup.hide(openGroupToken);
+  openGroup.show(openGroupToken, {
+    kind: props.kind,
+    members: [...props.members],
+    selfId: props.selfId,
+  });
+});
+onBeforeUnmount(() => openGroup.hide(openGroupToken));
 
 onMounted(() => void lookups.loadEntities());
 </script>

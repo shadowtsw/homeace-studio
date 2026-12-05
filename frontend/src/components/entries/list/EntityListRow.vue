@@ -10,6 +10,7 @@
       'entity-list-row--checking': isCheckActive,
       'entity-list-row--active': isSelected,
       'entity-list-row--disabled': entity.isDisabled,
+      'entity-list-row--misfit': misfitHint !== null,
     }"
     :data-plain-entity-id="entity.entityId"
     :data-ctx="ctxKey"
@@ -85,6 +86,7 @@ import RowMenuButton from "@/components/common/RowMenuButton.vue";
 import { DOMAIN_ICON, FALLBACK_DOMAIN_ICON } from "@/constants/domainIcons";
 import type { EntityOption } from "@/types/editor";
 import { usePlainEntityDrag } from "@/composables/dragDrop/usePlainEntityDrag";
+import { useOpenGroup } from "@/composables/groups/useOpenGroup";
 import { useCurrentStateText } from "@/composables/texts/useCurrentStateText";
 import { CONTEXT_KIND, contextKey } from "@/utils/contextMenu";
 import { setDraggedPlainEntity } from "@/utils/dragDrop";
@@ -113,6 +115,7 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const currentStateText = useCurrentStateText();
 const drag = usePlainEntityDrag();
+const openGroup = useOpenGroup();
 /**
  * The closed hand while the mouse button is down. Not `:active`: Chromium keeps that state after a
  * drag that ends without a drop (or back on the row), so the closed hand would stay.
@@ -125,8 +128,13 @@ const subtitle = computed(() =>
     .join(" · "),
 );
 const stateText = computed(() => currentStateText(props.entity));
+/** While a group is open: why this entity cannot join it (pale row); disabled ones stay as they are. */
+const misfitHint = computed(() =>
+  props.entity.isDisabled ? null : openGroup.misfitHint(props.entity.entityId),
+);
 const rowHint = computed(() => {
   if (props.entity.isDisabled) return t("entityRow.hintDisabled");
+  if (misfitHint.value) return misfitHint.value;
   return props.entity.isInRegistry ? t("entityRow.hint") : t("entityRow.hintNoFolder");
 });
 
@@ -200,7 +208,10 @@ function endDrag(): void {
 }
 
 .entity-list-row--disabled .entity-list-row__name-text,
-.entity-list-row--disabled .entity-list-row__icon {
+.entity-list-row--disabled .entity-list-row__icon,
+/* Cannot join the open group: pale like disabled, but still opened and dragged (the sign says why) */
+.entity-list-row--misfit .entity-list-row__name-text,
+.entity-list-row--misfit .entity-list-row__icon {
   color: var(--faint);
 }
 
