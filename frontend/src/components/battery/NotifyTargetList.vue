@@ -113,7 +113,7 @@ function toggle(key: string, isChecked: boolean): void {
 }
 
 .notify-targets__row:hover {
-  background: var(--sunken);
+  background: var(--hover);
 }
 
 .notify-targets__row.is-covered {

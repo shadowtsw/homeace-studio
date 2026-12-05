@@ -104,7 +104,7 @@ watch(
 }
 
 .good-to-know__topic:hover {
-  background: var(--sunken);
+  background: var(--hover);
 }
 
 .good-to-know__topic .mdi {
@@ -139,7 +139,7 @@ watch(
 }
 
 .good-to-know__row:hover {
-  background: var(--surface-2);
+  background: var(--hover);
 }
 
 .good-to-know__row .mdi {

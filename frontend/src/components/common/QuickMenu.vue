@@ -228,7 +228,7 @@ useEventListener(
 
 .quick-menu__item:hover:not(:disabled),
 .quick-menu__item:focus-visible {
-  background: var(--sunken);
+  background: var(--hover);
 }
 
 .quick-menu__item:disabled {

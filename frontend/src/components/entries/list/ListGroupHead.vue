@@ -41,7 +41,7 @@ const emit = defineEmits<{
 }
 
 .list-group-head:hover {
-  background: var(--sunken);
+  background: var(--hover);
   color: var(--fg);
 }
 

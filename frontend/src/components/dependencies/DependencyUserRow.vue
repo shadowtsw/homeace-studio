@@ -96,7 +96,7 @@ const what = computed(() => {
 
 .dep-user--link:hover,
 .dep-user--link:focus-visible {
-  background: var(--sunken);
+  background: var(--hover);
 }
 
 .dep-user--compact {

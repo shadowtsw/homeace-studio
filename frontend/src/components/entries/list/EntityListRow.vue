@@ -188,7 +188,7 @@ function endDrag(): void {
 }
 
 .entity-list-row:hover {
-  background: var(--surface);
+  background: var(--hover);
 }
 
 .entity-list-row--pressed {

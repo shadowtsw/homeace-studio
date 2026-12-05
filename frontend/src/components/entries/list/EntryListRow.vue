@@ -257,7 +257,7 @@ function startDrag(event: DragEvent): void {
 }
 
 .entry-list-row:hover {
-  background: var(--surface);
+  background: var(--hover);
 }
 
 .entry-list-row__check {

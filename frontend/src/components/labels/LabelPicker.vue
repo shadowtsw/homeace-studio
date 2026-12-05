@@ -221,7 +221,7 @@ useCloseWhenFieldScrolls({
 }
 
 .label-picker__row:hover {
-  background: var(--sunken);
+  background: var(--hover);
 }
 
 .label-picker__pick {
@@ -289,7 +289,7 @@ useCloseWhenFieldScrolls({
 }
 
 .label-picker__create:hover {
-  background: var(--sunken);
+  background: var(--hover);
 }
 
 .label-picker__create small {

@@ -227,7 +227,7 @@ onKeyStroke("Escape", () => whatsNew.close());
 }
 
 .whats-new__item:hover {
-  background: var(--sunken);
+  background: var(--hover);
 }
 
 .whats-new__item > .mdi {

@@ -337,7 +337,7 @@ onMounted(() => void lookups.loadEntities());
 
 .group-members__main--link:hover,
 .group-members__main--link:focus-visible {
-  background: var(--sunken);
+  background: var(--hover);
 }
 
 .group-members__name {

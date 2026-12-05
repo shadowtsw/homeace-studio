@@ -66,7 +66,7 @@ const subtitle = computed(() =>
 }
 
 .group-draft-row:hover {
-  background: var(--surface);
+  background: var(--hover);
 }
 
 .group-draft-row--active {

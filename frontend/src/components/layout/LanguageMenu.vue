@@ -106,7 +106,7 @@ onKeyStroke("Escape", () => (isOpen.value = false));
 }
 
 .language-menu__item:hover {
-  background: var(--sunken);
+  background: var(--hover);
 }
 
 .language-menu__item .mdi {

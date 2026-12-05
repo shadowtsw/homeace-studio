@@ -65,7 +65,7 @@ const stateText = computed(() => currentStateText(props.entity));
 
 .picker-row:hover,
 .picker-row:focus-visible {
-  background: var(--sunken);
+  background: var(--hover);
 }
 
 .picker-row--on {

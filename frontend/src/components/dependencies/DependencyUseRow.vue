@@ -137,7 +137,7 @@ const state = computed((): { text: string; tone: "plain" | "warn" | "err" } | nu
 
 .dep-use__row--link:hover,
 .dep-use__row--link:focus-visible {
-  background: var(--sunken);
+  background: var(--hover);
 }
 
 .dep-use__icon {

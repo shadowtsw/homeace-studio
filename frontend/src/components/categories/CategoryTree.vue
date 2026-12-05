@@ -273,7 +273,7 @@ function selectNode(path: string): void {
 }
 
 .category-tree__special:hover {
-  background: var(--sunken);
+  background: var(--hover);
 }
 
 .category-tree__special--active {

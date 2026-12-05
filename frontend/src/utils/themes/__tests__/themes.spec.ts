@@ -12,15 +12,27 @@ import {
   type ThemeDefinition,
 } from "@/utils/themes/builtInThemes";
 import { contrastRatio, isHexColor } from "@/core/themes/color";
-import { COLOR_MODE, THEME_TOKENS, type ColorMode } from "@/core/themes/themeFormat";
-import { deriveTokens, pairsBelowFloor } from "@/utils/themes/tokens";
+import {
+  COLOR_MODE,
+  STANDARD_COLORS,
+  THEME_TOKENS,
+  type ColorMode,
+} from "@/core/themes/themeFormat";
+import {
+  HOVER_CONTRAST,
+  HOVER_GROUNDS,
+  deriveTokens,
+  laidOn,
+  pairsBelowFloor,
+  parseHover,
+} from "@/utils/themes/tokens";
 
 const TOKENS_CSS = readFileSync(join(__dirname, "..", "..", "..", "styles", "tokens.css"), "utf8");
 const DARK_BLOCK_START = "@media (prefers-color-scheme: dark)";
 /** Good reading contrast for text (WCAG AA); the floor itself is lower. */
 const TEXT_CONTRAST = 4.5;
 /** Tokens that are no single colour. */
-const NOT_A_COLOR = new Set(["--scrim", "--shadow"]);
+const NOT_A_COLOR = new Set(["--scrim", "--shadow", "--hover"]);
 
 function cssValues(block: string): Record<string, string> {
   const declarations = [...block.matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)];
@@ -157,6 +169,72 @@ describe("text on the filled flow labels (--on-flow-*)", () => {
           );
         }
       }
+    }
+  });
+});
+
+/** How far `--hover` stands out on its weakest ground. */
+function weakestHover(tokens: ReturnType<typeof deriveTokens>): number {
+  const hover = parseHover(tokens["--hover"]);
+  if (!hover) throw new Error(`no hover: ${tokens["--hover"]}`);
+
+  return Math.min(
+    ...HOVER_GROUNDS.map((ground) =>
+      contrastRatio(laidOn({ ...hover, ground: tokens[ground] }), tokens[ground]),
+    ),
+  );
+}
+
+/** Colours like HA's own default themes and odd own ones: the hover must stand out on all. */
+const OTHER_COLORS = [
+  { background: "#fafafa", surface: "#ffffff", text: "#212121", mode: "light" },
+  { background: "#111111", surface: "#1c1c1c", text: "#e1e1e1", mode: "dark" },
+  { background: "#7a7a7a", surface: "#8a8a8a", text: "#000000", mode: "light" },
+  { background: "#000000", surface: "#000000", text: "#5a5a5a", mode: "dark" },
+  { background: "#ffffff", surface: "#ffffff", text: "#9a9a9a", mode: "light" },
+] as const;
+
+describe("hover of clickable rows (--hover, owner 05.12.: „etwas unscheinbar“)", () => {
+  it.each(versions().map(([theme, mode]) => [theme.id, mode, theme] as const))(
+    "%s (%s): stands out on every ground by at least 1.3 : 1",
+    (_id, mode, theme) => {
+      const { tokens } = themeTokens({ theme, mode });
+
+      expect(weakestHover(tokens)).toBeGreaterThanOrEqual(HOVER_CONTRAST);
+    },
+  );
+
+  it.each(OTHER_COLORS)("HA-like and own colours ($background on $mode) as well", (colors) => {
+    const tokens = deriveTokens({
+      colors: { ...STANDARD_COLORS[colors.mode], ...colors },
+      mode: colors.mode,
+      isStrong: false,
+    });
+
+    expect(weakestHover(tokens)).toBeGreaterThanOrEqual(HOVER_CONTRAST);
+  });
+
+  it("follows the text after fine-tuned values", () => {
+    const fjord = BUILT_IN_THEMES.find((theme) => theme.id === "fjord");
+    if (!fjord) throw new Error("theme fjord is missing");
+    const tuned = { ...fjord, fineTokens: { dark: { "--surface": "#2a3440" } } };
+
+    expect(weakestHover(themeTokens({ theme: tuned, mode: "dark" }).tokens)).toBeGreaterThanOrEqual(
+      HOVER_CONTRAST,
+    );
+  });
+
+  it("stays apart from an open row (surface and frame) on the list's ground", () => {
+    for (const [theme, mode] of versions()) {
+      const { tokens } = themeTokens({ theme, mode });
+      const hover = parseHover(tokens["--hover"]);
+      if (!hover) throw new Error("no hover");
+      const hovered = laidOn({ ...hover, ground: tokens["--bg"] });
+
+      expect(
+        contrastRatio(hovered, tokens["--surface"]),
+        `${theme.id} ${mode}`,
+      ).toBeGreaterThanOrEqual(1.1);
     }
   });
 });
