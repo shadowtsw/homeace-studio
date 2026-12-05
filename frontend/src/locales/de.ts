@@ -335,6 +335,9 @@ export default {
       "Entity-IDs, Speicherorte und API-Aufrufe anzeigen. Für den Einstieg ausgeschaltet.",
     listLabels: "Labels in der Liste zeigen",
     listLabelsHint: "Farbige Labels unter dem Namen jedes Eintrags.",
+    groupMisfits: "Bei offener Gruppe unpassende Entitäten ausblenden",
+    groupMisfitsHint:
+      "Ist eine Gruppe offen, zeigt der Reiter „Entitäten“ nur, was hineinpasst. In den anderen Reitern bleibt alles da, Unpassendes blass.",
     paneWidths: "Spaltenbreiten",
     paneWidthsHint: "An den Trennlinien ziehen. Doppelklick setzt eine Spalte zurück.",
     detailsOnOpen: "Details beim Öffnen eines Eintrags",
@@ -1268,6 +1271,9 @@ export default {
     disabledCount: "1 deaktiviert | {count} deaktiviert",
     hideDisabled: "Deaktivierte ausblenden",
     hideDisabledShort: "ausblenden",
+    groupHidden:
+      "1 ausgeblendet: passt nicht in die Gruppe | {count} ausgeblendet: passen nicht in die Gruppe",
+    groupHiddenShow: "Anzeigen",
     entityMoveTitle:
       "Eine Entität in einen Ordner verschieben | {count} Entitäten in einen Ordner verschieben",
     moveTo: "Verschieben nach …",

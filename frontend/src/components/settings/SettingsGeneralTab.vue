@@ -34,6 +34,14 @@
     </SettingsRow>
 
     <SettingsRow
+      :title="t('settings.groupMisfits')"
+      :hint="t('settings.groupMisfitsHint')"
+      :preference="PREFERENCES.hideGroupMisfits"
+    >
+      <SwitchToggle v-model="settings.isHidingGroupMisfits" :label="t('settings.groupMisfits')" />
+    </SettingsRow>
+
+    <SettingsRow
       :title="t('settings.paneWidths')"
       :hint="t('settings.paneWidthsHint')"
       :preference="PREFERENCES.paneWidths"

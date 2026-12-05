@@ -341,6 +341,9 @@ const fr: MessageSchema = {
       "Afficher les ID d'entité, les emplacements de stockage et les appels API. Désactivé pour les débutants.",
     listLabels: "Afficher les étiquettes dans la liste",
     listLabelsHint: "Des étiquettes colorées sous le nom de chaque entrée.",
+    groupMisfits: "Masquer les entités incompatibles avec un groupe ouvert",
+    groupMisfitsHint:
+      "Quand un groupe est ouvert, l'onglet « Entités » ne montre que ce qui peut y entrer. Les autres onglets gardent tout, l'incompatible en estompé.",
     paneWidths: "Largeur des colonnes",
     paneWidthsHint: "Faites glisser les séparateurs. Un double-clic réinitialise une colonne.",
     detailsOnOpen: "Détails à l'ouverture d'une entrée",
@@ -1287,6 +1290,9 @@ const fr: MessageSchema = {
     disabledCount: "1 désactivée | {count} désactivées",
     hideDisabled: "Masquer les désactivées",
     hideDisabledShort: "masquer",
+    groupHidden:
+      "1 masquée : ne convient pas au groupe | {count} masquées : ne conviennent pas au groupe",
+    groupHiddenShow: "Afficher",
     entityMoveTitle:
       "Déplacer une entité dans un dossier | Déplacer {count} entités dans un dossier",
     moveTo: "Déplacer vers …",

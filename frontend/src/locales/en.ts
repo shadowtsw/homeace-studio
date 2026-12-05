@@ -331,6 +331,9 @@ const en: MessageSchema = {
     technicalDetailsHint: "Show entity IDs, storage locations and API calls. Off for beginners.",
     listLabels: "Show labels in the list",
     listLabelsHint: "Coloured labels under the name of each entry.",
+    groupMisfits: "Hide entities that don't fit an open group",
+    groupMisfitsHint:
+      "While a group is open, the “Entities” tab shows only what fits into it. The other tabs keep everything, with what doesn't fit faded.",
     paneWidths: "Column widths",
     paneWidthsHint: "Drag the dividers. Double-click resets a column.",
     detailsOnOpen: "Details when opening an entry",
@@ -1256,6 +1259,8 @@ const en: MessageSchema = {
     disabledCount: "1 disabled | {count} disabled",
     hideDisabled: "Hide disabled",
     hideDisabledShort: "hide",
+    groupHidden: "1 hidden: doesn't fit the group | {count} hidden: don't fit the group",
+    groupHiddenShow: "Show",
     entityMoveTitle: "Move one entity into a folder | Move {count} entities into a folder",
     moveTo: "Move to …",
     takeOut: "Take out of folder",

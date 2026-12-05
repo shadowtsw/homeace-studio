@@ -338,6 +338,9 @@ const es: MessageSchema = {
       "Mostrar ID de entidad, ubicaciones de almacenamiento y llamadas a la API. Desactivado para principiantes.",
     listLabels: "Mostrar etiquetas en la lista",
     listLabelsHint: "Etiquetas de colores bajo el nombre de cada entrada.",
+    groupMisfits: "Ocultar entidades que no encajan en un grupo abierto",
+    groupMisfitsHint:
+      "Con un grupo abierto, la pestaña «Entidades» solo muestra lo que encaja en él. Las demás pestañas lo muestran todo, lo que no encaja atenuado.",
     paneWidths: "Ancho de columnas",
     paneWidthsHint: "Arrastra los separadores. Un doble clic restablece una columna.",
     detailsOnOpen: "Detalles al abrir una entrada",
@@ -1268,6 +1271,8 @@ const es: MessageSchema = {
     disabledCount: "1 desactivada | {count} desactivadas",
     hideDisabled: "Ocultar desactivadas",
     hideDisabledShort: "ocultar",
+    groupHidden: "1 oculta: no encaja en el grupo | {count} ocultas: no encajan en el grupo",
+    groupHiddenShow: "Mostrar",
     entityMoveTitle: "Mover una entidad a una carpeta | Mover {count} entidades a una carpeta",
     moveTo: "Mover a …",
     takeOut: "Sacar de la carpeta",

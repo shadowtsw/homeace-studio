@@ -6,6 +6,7 @@
       :scope-counts="scopeCounts"
       :entity-count="entities.length"
       :disabled-entity-count="disabledEntityCount"
+      :group-hidden-count="groupHiddenCount"
       @open-nav="emit('openNav')"
       @create="(kind) => emit('create', kind)"
       @add-folder="addFolder"
@@ -23,8 +24,9 @@
         :has-unsaved-changes="unsavedIds.has(NEW_GROUP_ID)"
         @select="(entityId) => emit('select', entityId)"
       />
+      <!-- Left out for the open group: the head says how many, so no "nothing found" here -->
       <EntryListEmpty
-        v-if="entries.length === 0 && entities.length === 0"
+        v-if="entries.length === 0 && entities.length === 0 && groupHiddenCount === 0"
         :scopes="studio.scopes"
         :counts="scopeCounts"
         :place="category === CATEGORY_FILTER.all ? null : title.name"
@@ -152,6 +154,8 @@ const props = defineProps<{
   entities: EntityOption[];
   /** Disabled entities of the view, also while "Deaktivierte ausblenden" hides them. */
   disabledEntityCount: number;
+  /** Entities left out because they cannot join the open group ("Anzeigen" in the head). */
+  groupHiddenCount: number;
   scopeCounts: Record<ListScope, number>;
   /** Entries whose flow has unsaved edits. */
   unsavedIds: ReadonlySet<string>;

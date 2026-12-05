@@ -298,10 +298,29 @@ function startDrag(event: DragEvent): void {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
-.entry-list-row--off .entry-list-row__name,
-/* Cannot join the open group: pale like an entry that is off, still opened and dragged */
-.entry-list-row--misfit .entry-list-row__name {
+.entry-list-row--off .entry-list-row__name {
   color: var(--muted);
+}
+
+/*
+ * Cannot join the open group: pale exactly like an entity row that cannot (EntityListRow): symbol,
+ * name, line below and state in the faint color, the symbol without its kind color, switch, play
+ * button and labels quiet (owner, 05.12.). Still opened, dragged and switched.
+ */
+.entry-list-row--misfit .entry-list-row__name,
+.entry-list-row--misfit .entry-list-row__state {
+  color: var(--faint);
+}
+
+.entry-list-row--misfit .entry-list-row__icon {
+  background: var(--sunken);
+  color: var(--faint);
+}
+
+.entry-list-row--misfit .switch-toggle,
+.entry-list-row--misfit .entry-list-row__run,
+.entry-list-row--misfit .entry-list-row__labels {
+  opacity: 0.45;
 }
 
 .entry-list-row__open {

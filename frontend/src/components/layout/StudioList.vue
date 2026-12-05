@@ -10,6 +10,7 @@
     :entries="data.visibleEntries.value"
     :entities="data.visibleEntities.value"
     :disabled-entity-count="data.disabledEntityCount.value"
+    :group-hidden-count="data.groupHiddenCount.value"
     :scope-counts="data.scopeCounts.value"
     :unsaved-ids="unsavedIds"
     :area-view="areaView"

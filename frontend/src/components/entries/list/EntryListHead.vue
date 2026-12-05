@@ -25,6 +25,15 @@
             {{ t("list.hideDisabledShort") }}
           </label>
         </div>
+        <!-- Left out because they cannot join the open group (setting): how many, and "Anzeigen" -->
+        <!-- One run of text, so a narrow list wraps it like a sentence -->
+        <p v-if="groupHiddenCount > 0" class="entry-list-head__group-hidden" role="status">
+          {{ t("list.groupHidden", { count: groupHiddenCount }, groupHiddenCount) }}
+          <span aria-hidden="true">·</span>
+          <button class="entry-list-head__show" type="button" @click="openGroup.showMisfits()">
+            {{ t("list.groupHiddenShow") }}
+          </button>
+        </p>
       </div>
       <div ref="newMenu" class="entry-list-head__new">
         <button
@@ -89,6 +98,7 @@ import { ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type { ListTitle } from "@/composables/entryList/useListTitle";
+import { useOpenGroup } from "@/composables/groups/useOpenGroup";
 import {
   ENTRY_KIND,
   ENTRY_KIND_ICON,
@@ -113,6 +123,8 @@ defineProps<{
   entityCount: number;
   /** Disabled entities of the view, also while hidden; 0 hides the line. */
   disabledEntityCount: number;
+  /** Entities left out for the open group; 0 hides the line. */
+  groupHiddenCount: number;
 }>();
 
 const emit = defineEmits<{
@@ -125,6 +137,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const studio = useStudioStore();
+const openGroup = useOpenGroup();
 
 const isNewMenuOpen = ref(false);
 const newMenu = useTemplateRef("newMenu");
@@ -255,6 +268,30 @@ function pickFolder(): void {
   align-items: center;
   gap: 6px;
   cursor: pointer;
+}
+
+/* Quiet like the line of disabled entities above it */
+.entry-list-head__group-hidden {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+/* "Anzeigen": quiet like "Weitere … anzeigen" under the entities (ListGroupEntities) */
+.entry-list-head__show {
+  padding: 1px 4px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.entry-list-head__show:hover {
+  background: var(--sunken);
 }
 
 .entry-list-head__search {

@@ -72,11 +72,41 @@ describe("useOpenGroup", () => {
     expect(open.misfitHint("switch.fan")).toBeNull();
   });
 
-  it("a group helper's settings pale the group itself", () => {
+  it("never pales the open group itself (owner, 05.12.)", () => {
     const open = setUp();
     open.show(token, draft({ kind: "light", members: ["light.a"], selfId: "light.living" }));
 
-    expect(open.misfitHint("light.living")).toBe("Die Gruppe kann nicht in sich selbst");
+    expect(open.misfitOf("light.living")).toBeNull();
+    expect(open.misfitHint("light.living")).toBeNull();
+    // Another light group still fits; the drop sign keeps saying why the group cannot hold itself
+    expect(open.misfitOf("light.other_group")).toBeNull();
+  });
+
+  it("„Anzeigen“ lasts for this group only: closing it or opening another ends it", () => {
+    const open = setUp();
+    const view = Symbol("settings view");
+    open.show(token, draft({ kind: "light", members: ["light.a"] }));
+    open.showMisfits();
+    expect(open.isMisfitsShown.value).toBe(true);
+
+    // The same group with one more member: still shown
+    open.show(token, draft({ kind: "light", members: ["light.a", "light.b"] }));
+    expect(open.isMisfitsShown.value).toBe(true);
+
+    // Clicking another group: left out again
+    open.keep(view);
+    expect(open.isMisfitsShown.value).toBe(false);
+
+    open.showMisfits();
+    open.hide(view);
+    expect(open.isMisfitsShown.value).toBe(false);
+  });
+
+  it("„Anzeigen“ without an open group does nothing", () => {
+    const open = setUp();
+    open.showMisfits();
+
+    expect(open.isMisfitsShown.value).toBe(false);
   });
 
   it("only the one that showed the group takes it away", () => {
@@ -88,5 +118,38 @@ describe("useOpenGroup", () => {
 
     open.hide(token);
     expect(open.misfitOf("switch.fan")).toBeNull();
+  });
+
+  it("from group to group: the last group stays while the next loads, then switches straight over", () => {
+    const open = setUp();
+    const view = Symbol("settings view");
+    const membersA = Symbol("members of A");
+    const membersB = Symbol("members of B");
+    open.show(membersA, draft({ kind: "light", members: ["light.a"], selfId: "light.group_a" }));
+
+    // Group B is clicked: the view keeps A, A's members leave the page
+    open.keep(view);
+    open.hide(membersA);
+    expect(open.misfitOf("switch.fan")).toBe("otherKind");
+
+    // B is loaded: its members show it, no normal state in between
+    open.show(membersB, draft({ kind: "switch", members: ["switch.b"], selfId: "switch.group_b" }));
+    expect(open.misfitOf("switch.fan")).toBeNull();
+    expect(open.misfitOf("light.hall")).toBe("otherKind");
+    expect(open.misfitOf("light.group_a")).toBe("otherKind");
+    expect(open.misfitOf("switch.group_b")).toBeNull();
+
+    // Leaving the tab later: the view's own hide changes nothing, the members' hide ends it
+    open.hide(view);
+    expect(open.misfitOf("light.hall")).toBe("otherKind");
+    open.hide(membersB);
+    expect(open.misfitOf("light.hall")).toBeNull();
+  });
+
+  it("keeping without an open group opens none", () => {
+    const open = setUp();
+    open.keep(token);
+
+    expect(open.misfitOf("person.anna")).toBeNull();
   });
 });

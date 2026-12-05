@@ -26,6 +26,8 @@ export const PREFERENCES = {
   technicalDetails: { storageKey: "homeace.technicalDetails", scope: PREFERENCE_SCOPE.user },
   /** Label chips under each name in the list. */
   listLabels: { storageKey: "homeace.listLabels", scope: PREFERENCE_SCOPE.user },
+  /** While a group is open, the "Entitäten" tab leaves out what cannot join it (on by default). */
+  hideGroupMisfits: { storageKey: "homeace.hideGroupMisfits", scope: PREFERENCE_SCOPE.user },
   sceneAutoSave: { storageKey: "homeace.sceneAutoSave", scope: PREFERENCE_SCOPE.user },
   /** Opening an entry leaves folded details folded ("Details beim Öffnen: eingeklappt lassen"). */
   keepDetailsFolded: { storageKey: "homeace.keepDetailsFolded", scope: PREFERENCE_SCOPE.user },

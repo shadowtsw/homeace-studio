@@ -13,21 +13,40 @@ export type OpenGroup = {
   selfId: string | null;
 };
 
-/** Who showed the open group last; only that one may take it away again. */
-const shownBy = ref<symbol | null>(null);
+/**
+ * Who showed the open group last; only that one may take it away again. Not reactive: `show` runs
+ * inside the members' watchEffect, which must not depend on it.
+ */
+let shownBy: symbol | null = null;
 const openGroup = ref<OpenGroup | null>(null);
+/**
+ * "Anzeigen" under the list: the entities the setting leaves out show pale for this group only. A
+ * group that closes or another one that opens hides them again; the setting stays as it is.
+ */
+const isMisfitsShown = ref(false);
+
+/** Another one owns the open group now: a closed group or the next one. */
+function changeOwner(by: symbol | null): void {
+  if (shownBy !== by) isMisfitsShown.value = false;
+  shownBy = by;
+}
 
 /**
  * The pre-filter of the list while a group is open (owner, 05.12.): rows that cannot join are pale,
- * the reason in their tooltip, the same words as the sign when dragging. Nothing is hidden or locked.
+ * the reason in their tooltip, the same words as the sign when dragging. The "Entitäten" tab may
+ * leave them out (setting, on by default; useStudioData). Nothing is locked.
  */
 export function useOpenGroup() {
   const { t } = useI18n();
 
-  /** Why this entity cannot join the open group; null when it can or no group is open. */
+  /**
+   * Why this entity cannot join the open group; null when it can or no group is open. The group
+   * itself is never pale (owner, 05.12.): it is the open one, not one to add (dropping it onto its
+   * own members still says why not).
+   */
   function misfitOf(entityId: string): GroupMisfit | null {
     const group = openGroup.value;
-    if (!group) return null;
+    if (!group || entityId === group.selfId) return null;
 
     return groupMisfit({ entityId, ...group });
   }
@@ -43,16 +62,29 @@ export function useOpenGroup() {
 
   return {
     openGroup,
+    isMisfitsShown,
     misfitOf,
     misfitHint,
     show: (by: symbol, group: OpenGroup): void => {
-      shownBy.value = by;
+      changeOwner(by);
       openGroup.value = group;
     },
     hide: (by: symbol): void => {
-      if (shownBy.value !== by) return;
-      shownBy.value = null;
+      if (shownBy !== by) return;
+      changeOwner(null);
       openGroup.value = null;
+    },
+    /**
+     * Keeps the shown group while the next one loads (clicking from group to group): the pale rows
+     * go straight to the next group's state, never back to normal in between (owner, 05.12.).
+     * `by` owns it from now on: its next show or hide ends the wait.
+     */
+    keep: (by: symbol): void => {
+      if (openGroup.value) changeOwner(by);
+    },
+    /** "Anzeigen": the left-out entities show pale until this group closes or another opens. */
+    showMisfits: (): void => {
+      if (openGroup.value) isMisfitsShown.value = true;
     },
   };
 }

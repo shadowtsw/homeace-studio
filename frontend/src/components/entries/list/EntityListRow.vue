@@ -211,7 +211,8 @@ function endDrag(): void {
 .entity-list-row--disabled .entity-list-row__icon,
 /* Cannot join the open group: pale like disabled, but still opened and dragged (the sign says why) */
 .entity-list-row--misfit .entity-list-row__name-text,
-.entity-list-row--misfit .entity-list-row__icon {
+.entity-list-row--misfit .entity-list-row__icon,
+.entity-list-row--misfit .entity-list-row__state {
   color: var(--faint);
 }
 

@@ -69,11 +69,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, toRaw, useTemplateRef, watch } from "vue";
+import { computed, onBeforeUnmount, ref, toRaw, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import SaveFooter from "@/components/common/SaveFooter.vue";
 import { useGroupRequiredFields } from "@/composables/groups/useGroupRequiredFields";
+import { useOpenGroup } from "@/composables/groups/useOpenGroup";
 import { DOMAIN_ICON } from "@/constants/domainIcons";
 import { GROUP_ICON, type GroupSettings } from "@/constants/groupHelpers";
 import { ApiError } from "@/services/api";
@@ -141,6 +142,12 @@ const required = useGroupRequiredFields({
   },
 });
 const leftOut = computed(() => groupDrafts.copyNotes[props.entry.entityId] ?? 0);
+/**
+ * The list's pre-filter shows the members' group (GroupMembers); while the next group loads, this
+ * view keeps the last one, so the pale rows never flash back to normal in between (owner, 05.12.).
+ */
+const openGroup = useOpenGroup();
+const openGroupToken = Symbol("group-settings-view");
 
 const nameOf = (entityId: string): string | null =>
   entriesStore.entries.find((entry) => entry.entityId === entityId)?.name ??
@@ -187,6 +194,8 @@ async function load(): Promise<void> {
     loadedId.value = entityId;
   } catch {
     hasError.value = true;
+    // No members to show: the kept group goes
+    openGroup.hide(openGroupToken);
   } finally {
     isLoading.value = false;
   }
@@ -255,7 +264,11 @@ watch(
 watch(
   () => props.entry.entityId,
   (entityId, before) => {
-    if (before) groupDrafts.forgetCopyNote(before);
+    if (before) {
+      groupDrafts.forgetCopyNote(before);
+      // Runs before the members leave the page: the last group stays until the next one is there
+      openGroup.keep(openGroupToken);
+    }
     loadedId.value = null;
     view.value = null;
     draft.value = null;
@@ -265,6 +278,7 @@ watch(
   },
   { immediate: true },
 );
+onBeforeUnmount(() => openGroup.hide(openGroupToken));
 </script>
 
 <style scoped>

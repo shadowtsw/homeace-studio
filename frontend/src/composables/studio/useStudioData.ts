@@ -1,11 +1,13 @@
 import { computed, type ComputedRef } from "vue";
 
+import { useOpenGroup } from "@/composables/groups/useOpenGroup";
 import { CATEGORY_FILTER, SCOPE_ALL, SCOPE_ENTITIES, type ListScope } from "@/constants/entries";
 import { useEntityExtrasStore } from "@/stores/entityExtrasStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useEntryAreasStore } from "@/stores/entryAreasStore";
 import { useFoldersStore } from "@/stores/foldersStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
+import { useSettingsStore } from "@/stores/settingsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import type { EntityOption } from "@/types/editor";
 import type { Entry } from "@/types/entry";
@@ -40,6 +42,11 @@ type StudioData = {
   visibleEntities: ComputedRef<EntityOption[]>;
   /** Disabled entities of the view, also while "Deaktivierte ausblenden" hides them. */
   disabledEntityCount: ComputedRef<number>;
+  /**
+   * Entities the "Entitäten" tab leaves out because they cannot join the open group (setting, on
+   * by default); 0 when nothing is left out. The list says how many, with "Anzeigen".
+   */
+  groupHiddenCount: ComputedRef<number>;
   /** Every area, those with entries in the current scope first, then by name. */
   areaNav: ComputedRef<AreaNavItem[]>;
   /** Entries of the current scope without any area. */
@@ -57,6 +64,8 @@ export function useStudioData(): StudioData {
   const entryAreas = useEntryAreasStore();
   const lookups = useLookupsStore();
   const extras = useEntityExtrasStore();
+  const settings = useSettingsStore();
+  const openGroup = useOpenGroup();
   const areaIdsOf = (entityId: string): string[] =>
     entryAreas.linksOf(entityId).map((link) => link.areaId);
 
@@ -175,8 +184,32 @@ export function useStudioData(): StudioData {
   const isFavoritesWithEntries = computed(
     () => studio.category === CATEGORY_FILTER.favorites && studio.scopes.includes(SCOPE_ALL),
   );
-  const visibleEntities = computed(() =>
+  const entitiesBeforeGroup = computed(() =>
     entitiesOfView(isFavoritesWithEntries.value ? plainEntities.value : scopedEntities.value),
+  );
+  /**
+   * A group is open and the setting is on: the "Entitäten" tab shows only what can join it. Only
+   * there: in the entry tabs every row stays, pale, so other helpers can still be opened (owner).
+   */
+  const isHidingGroupMisfits = computed(
+    () =>
+      settings.isHidingGroupMisfits &&
+      studio.isShowingEntities &&
+      openGroup.openGroup.value !== null &&
+      !openGroup.isMisfitsShown.value,
+  );
+  /** Cannot join at all (another kind, no group for its kind); members already in stay, pale. */
+  const isIncompatible = (entityId: string): boolean => {
+    const misfit = openGroup.misfitOf(entityId);
+    return misfit === "noGroup" || misfit === "otherKind";
+  };
+  const visibleEntities = computed(() =>
+    isHidingGroupMisfits.value
+      ? entitiesBeforeGroup.value.filter((entity) => !isIncompatible(entity.entityId))
+      : entitiesBeforeGroup.value,
+  );
+  const groupHiddenCount = computed(
+    () => entitiesBeforeGroup.value.length - visibleEntities.value.length,
   );
   const disabledEntityCount = computed(() => {
     const isShown = isFavoritesWithEntries.value || studio.isShowingEntities;
@@ -240,6 +273,7 @@ export function useStudioData(): StudioData {
     visibleEntries,
     visibleEntities,
     disabledEntityCount,
+    groupHiddenCount,
     areaNav,
     noAreaCount,
     selectedEntry,

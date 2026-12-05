@@ -22,6 +22,14 @@ export const useSettingsStore = defineStore("settings", () => {
     defaultValue: false,
   });
   /**
+   * On by default (owner, 05.12.): while a group is open, the "Entitäten" tab shows only what can
+   * join it; the entry tabs keep everything, pale. Off, entities are pale too, as in 0.16.0-test4.
+   */
+  const isHidingGroupMisfits = usePreference({
+    preference: PREFERENCES.hideGroupMisfits,
+    defaultValue: true,
+  });
+  /**
    * The user's choice wins; without one, the browser language. Not written to storage until the
    * user picks a language, so a later change of the browser language still counts.
    */
@@ -56,6 +64,7 @@ export const useSettingsStore = defineStore("settings", () => {
     isTechnicalDetailsVisible,
     isKeepingDetailsFolded,
     isListLabelsVisible,
+    isHidingGroupMisfits,
     locale,
     isSceneAutoSave,
     storedTraces,
