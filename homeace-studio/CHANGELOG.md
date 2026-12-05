@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.15.7
+
+- Fixed: required fields are marked with *. "Create" and "Save to HA" stay clickable while one is empty: a click
+  saves nothing, frames every empty required field, puts the cursor into the first one and says "Still missing: …"
+  next to the button.
+- Fixed: a new area without an icon could not be created; Home Assistant refused it.
+- Fixed: the "Properties" tab keeps what you type after "Save". When Home Assistant refused the save, or the saved
+  entry arrived late, the next update could throw the typing away. Fields you did not touch still show what Home
+  Assistant has.
+
 ## 0.15.6
 
 - Fixed: an automation or script that Home Assistant does not find, for example because it was just deleted, now
