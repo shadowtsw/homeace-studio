@@ -223,7 +223,7 @@ function pickFolder(): void {
 
 .entry-list-head__new-menu button:hover,
 .entry-list-head__new-menu button:focus-visible {
-  background: var(--sunken);
+  background: var(--hover);
 }
 
 .entry-list-head__new-icon {

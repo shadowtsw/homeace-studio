@@ -175,7 +175,11 @@ onMounted(() => searchInput.value?.focus());
   text-align: left;
 }
 
-.folder-tree-panel__folder:hover,
+/* Under the pointer like every clickable row; the current folder keeps its accent */
+.folder-tree-panel__folder:hover {
+  background: var(--hover);
+}
+
 .folder-tree-panel__folder:focus-visible,
 .folder-tree-panel__folder--current {
   background: var(--accent-soft);

@@ -268,7 +268,7 @@ usePageScrollLock();
 }
 
 .icon-picker__cell:hover {
-  background: var(--sunken);
+  background: var(--hover);
 }
 
 .icon-picker__cell--on {

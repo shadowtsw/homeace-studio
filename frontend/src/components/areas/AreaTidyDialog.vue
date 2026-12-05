@@ -248,7 +248,7 @@ function submit(): void {
 }
 
 .area-tidy__row:hover {
-  background: var(--sunken);
+  background: var(--hover);
 }
 
 .area-tidy__icon {

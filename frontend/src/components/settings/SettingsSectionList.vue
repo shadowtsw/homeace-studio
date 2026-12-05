@@ -151,7 +151,7 @@ if (!ai.mcp) {
 }
 
 .settings-sections__row:hover {
-  background: var(--surface-2);
+  background: var(--hover);
 }
 
 .settings-sections__icon {

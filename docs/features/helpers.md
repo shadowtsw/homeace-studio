@@ -199,6 +199,12 @@ Gruppe" does the same in `NewHelperDialog` with "+ Mitglied" only (a dialog cove
 "Loslassen: …"); an entity that cannot join greys the area and the sign says why. The drag data comes from the
 entity and entry rows (`usePlainEntityDrag`); the list's click and menu stay as they are.
 
+**A member opens its details (owner, 05.12., 0.16.0).** Next to the list (a group's "Einstellungen" and the
+draft, where `canDrop` is set) the name and ID of a member HA has are one button: it opens that member's
+details through `detailTrailStore.jump`, and "← <group>" leads back to the group's tab (the draft: back to the
+draft, which stays in the store because it has a member). Arrows and X stay buttons of their own; missing
+members and the "Neuer Helfer" dialog open nothing. The hover is the one of the link rows in "Abhängigkeiten".
+
 **Pre-filter (owner, 05.12., 0.16.0).** While a group's members are open next to the list (the draft in
 `NewGroupView` or a group helper's `GroupSettingsView`; not `NewHelperDialog`, which covers the list),
 `GroupMembers` puts the group into `useOpenGroup`. Every entity and entry row asks `misfitOf` (`groupMisfit`)

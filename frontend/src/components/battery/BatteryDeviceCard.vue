@@ -418,7 +418,7 @@ const reportedText = computed(() => {
 }
 
 .battery-card__user:hover {
-  background: var(--sunken);
+  background: var(--hover);
 }
 
 @media (max-width: 640px) {

@@ -883,6 +883,7 @@ const fr: MessageSchema = {
     },
     members: "Membres",
     behavior: "Comportement",
+    openMember: "Ouvrir « {name} »",
     addMember: "Membre",
     pickTitle: "Ajouter un membre",
     empty: "Pas encore de membres. Ajoutez-les avec « + Membre ».",

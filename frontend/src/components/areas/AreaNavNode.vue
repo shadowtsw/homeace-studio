@@ -120,7 +120,7 @@ const { isDropOver, zone } = useEntryDropTarget({
 }
 
 .area-node:hover {
-  background: var(--sunken);
+  background: var(--hover);
 }
 
 .area-node__main {

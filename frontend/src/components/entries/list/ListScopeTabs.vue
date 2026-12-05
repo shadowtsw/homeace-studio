@@ -193,7 +193,7 @@ onClickOutside(root, () => (menu.value = null));
 }
 
 .list-scope-tabs__menu button:hover {
-  background: var(--sunken);
+  background: var(--hover);
 }
 
 .list-scope-tabs__menu .mdi {

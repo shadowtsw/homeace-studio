@@ -132,7 +132,7 @@ watch(
 }
 
 .ai-hint__entry:hover {
-  background: var(--sunken);
+  background: var(--hover);
   color: var(--fg);
 }
 

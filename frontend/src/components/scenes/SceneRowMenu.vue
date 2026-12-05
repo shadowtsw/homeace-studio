@@ -86,7 +86,7 @@ function pick(action: "take" | "remove"): void {
 }
 
 .scene-row__popup button:hover:not(:disabled) {
-  background: var(--sunken);
+  background: var(--hover);
 }
 
 .scene-row__popup button:disabled {

@@ -24,12 +24,13 @@
     :entity-actions="entityActions"
     :entity-move="entityMove"
     :entry-actions="entryActions"
+    :back-label="trail.backLabel"
     @back="onBack"
-    @open="(entityId) => emit('select', entityId)"
+    @open="(entityId) => jumpFromDependencies(entityId)"
   />
   <EntryDetail
     v-else
-    :back-label="checkupBackLabel"
+    :back-label="trail.backLabel ?? checkupBackLabel"
     :entry="data.selectedEntry.value"
     :is-technical-details-visible="settings.isTechnicalDetailsVisible"
     :all-category-paths="data.allCategoryPaths.value"
@@ -49,7 +50,7 @@
     @save-flow="onSaveFlow"
     :findings="checkup.findingsFor(data.selectedEntry.value?.entityId)"
     @ignore-finding="ignoreFinding"
-    @open="(entityId) => emit('select', entityId)"
+    @open="(entityId) => jumpFromDependencies(entityId)"
     @ask-disable="onAskDisable"
     :is-renaming="
       studio.renaming?.place === 'title' &&
@@ -79,9 +80,10 @@ import type { useEntityActions } from "@/composables/actions/useEntityActions";
 import type { useEntityBulkMove } from "@/composables/actions/useEntityBulkMove";
 import type { useEntryActions } from "@/composables/actions/useEntryActions";
 import type { useStudioData } from "@/composables/studio/useStudioData";
-import { CATEGORY_FILTER, type EntryAction } from "@/constants/entries";
+import { CATEGORY_FILTER, DETAIL_TAB, type EntryAction } from "@/constants/entries";
 import { NEW_GROUP_ID } from "@/constants/groupHelpers";
 import { useCheckupStore } from "@/stores/checkupStore";
+import { useDetailTrailStore } from "@/stores/detailTrailStore";
 import { useEditorStore } from "@/stores/editorStore";
 import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
@@ -125,6 +127,7 @@ const checkup = useCheckupStore();
 const toasts = useToastStore();
 const messages = useMessagesStore();
 const groupDrafts = useGroupDraftsStore();
+const trail = useDetailTrailStore();
 
 const isNewGroup = computed(
   () => studio.selectedEntityId === NEW_GROUP_ID && groupDrafts.newGroup !== null,
@@ -196,8 +199,24 @@ const checkupBackLabel = computed(() =>
   isCheckup.value && props.data.selectedEntry.value ? t(cardTitleKey(checkup.card)) : null,
 );
 
+/**
+ * A link in "Abhängigkeiten" opens another detail; "← <this one>" leads back to this tab
+ * (detailTrailStore). Entries and plain entities alike.
+ */
+function jumpFromDependencies(to: string): void {
+  const here = props.data.selectedEntry.value ?? props.data.selectedEntity.value;
+  if (!here) return;
+
+  trail.jump({
+    from: { entityId: here.entityId, name: here.name, tab: DETAIL_TAB.dependencies },
+    to,
+  });
+}
+
 function onBack(): void {
-  // Back to the card, still in the detail column; elsewhere back to the list (phones)
+  // After a jump by link: one step back. Else back to the card, still in the detail column;
+  // elsewhere back to the list (phones)
+  if (trail.back()) return;
   if (checkupBackLabel.value) {
     studio.selectEntry(null);
     return;

@@ -31,6 +31,7 @@ export const THEME_TOKENS = [
   "--surface",
   "--surface-2",
   "--sunken",
+  "--hover",
   "--line",
   "--line-strong",
   "--fg",
@@ -69,9 +70,12 @@ export const THEME_TOKENS = [
 export type ThemeToken = (typeof THEME_TOKENS)[number];
 export type ThemeTokens = Record<ThemeToken, string>;
 
-/** Tokens a fine-tuned value may set: the plain colours (not the overlay shade and the shadow). */
+/**
+ * Tokens a fine-tuned value may set: the plain colours (not the overlay shade, the shadow and the
+ * see-through hover, which always follows the theme's text).
+ */
 export const FINE_TOKENS: readonly ThemeToken[] = THEME_TOKENS.filter(
-  (token) => token !== "--scrim" && token !== "--shadow",
+  (token) => token !== "--scrim" && token !== "--shadow" && token !== "--hover",
 );
 
 /**

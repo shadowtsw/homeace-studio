@@ -218,7 +218,7 @@ onMounted(() => void refresh());
 }
 
 .battery-notify__link:hover {
-  background: color-mix(in srgb, var(--fg) 8%, transparent);
+  background: var(--hover);
   text-decoration: underline;
 }
 </style>

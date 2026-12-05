@@ -227,7 +227,7 @@ const canDelete = computed(() => canDeleteFolder(props.node));
 }
 
 .category-tree-node:hover {
-  background: var(--sunken);
+  background: var(--hover);
 }
 
 /* Empty in the scope shown, but used in another one: still there, just quieter. */

@@ -16,6 +16,7 @@
           @add="(entityId) => emit('add', entityId)"
           @remove="(entityId, showAgain) => emit('remove', entityId, showAgain)"
           @move="move"
+          @open="(entityId) => emit('open', entityId)"
         />
       </div>
     </section>
@@ -102,6 +103,8 @@ const emit = defineEmits<{
   /** Adding and taking out may change the kind of a new group, so the owner does it. */
   add: [entityId: string];
   remove: [entityId: string, showAgain: boolean | null];
+  /** A member's name or ID was clicked: open its details. */
+  open: [entityId: string];
 }>();
 
 const { t } = useI18n();

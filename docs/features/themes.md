@@ -34,6 +34,14 @@ section): the brightness for this device and the theme for the user. The layout 
   text, accent, text on accent buttons, the flow, kind and state colours on the surface, the label text
   on each flow colour (`FLOOR_PAIRS`). Derived colours below it are moved in lightness (`ensureContrast`), so every theme stays
   readable, the settings window included. The ready-made themes reach at least 4.5 : 1 for text (test).
+- **Hover of clickable rows** (`--hover`, owner 05.12.: „der hover marker ist etwas unscheinbar“): the
+  theme's text as `rgba(…)`, see-through, so one value works on every ground. `hoverOf` picks the share
+  in steps of 0.01 until the row stands out by `HOVER_CONTRAST` (1.3 : 1) on `--bg`, `--surface`,
+  `--surface-2` and `--sunken` alike: dark versions get lighter rows, light ones darker. Before, the rows
+  used `--sunken` or `--surface`, which in dark Standard stood out by about 1.06 : 1. Standard holds the
+  derived values literally (light 14 %, dark 12 %). It is no fine-tuned token and is computed again after
+  fine-tuned values, so it always fits the theme in the end; the test checks every ready-made version, HA-
+  like colours and odd own ones. Which rows use it: [../ui/layout.md](../ui/layout.md#consistency).
 - **Fine-tuned values** (prepared pro mode, no UI): single tokens per version on top of the derived ones
   (`fineTokens.light` / `.dark`). One that adds a pair below the floor is dropped (`withFineTokens`
   reports it). Found in the dummy: a white `--bg` made the dark version unreadable.

@@ -113,7 +113,7 @@ onMounted(() => searchInput.value?.focus({ preventScroll: true }));
 
 .choice-list__item:hover,
 .choice-list__item:focus-visible {
-  background: var(--sunken);
+  background: var(--hover);
 }
 
 /* A new group; in the wide two-column form it takes the whole line. */

@@ -2,6 +2,7 @@ import { computed, ref, watch, type Ref } from "vue";
 
 import { DETAIL_TAB, type DetailTab } from "@/constants/entries";
 import { useDependenciesStore } from "@/stores/dependenciesStore";
+import { useDetailTrailStore } from "@/stores/detailTrailStore";
 import { useTracesStore } from "@/stores/tracesStore";
 import type { Entry } from "@/types/entry";
 import { startTab } from "@/utils/entries/detailTab";
@@ -17,6 +18,7 @@ const FLOW_KINDS = ["automation", "script"];
 export function useDetailTabs({ entry }: { entry: Ref<Entry | null> }) {
   const deps = useDependenciesStore();
   const traces = useTracesStore();
+  const trail = useDetailTrailStore();
 
   const hasFlow = computed(() => FLOW_KINDS.includes(entry.value?.kind ?? ""));
   const isHelper = computed(() => entry.value?.kind === "helper");
@@ -56,11 +58,15 @@ export function useDetailTabs({ entry }: { entry: Ref<Entry | null> }) {
   }
 
   // A newly opened entry starts on its tab, shows no run on its flow, and its dependencies load.
+  // "← …" after a jump by link returns to the tab the jump started from.
   watch(
     () => entry.value?.entityId,
     (entityId) => {
+      const returnTab = entityId ? trail.takeReturnTab(entityId) : null;
       activeTab.value =
-        startTab({ tabs: tabs.value, preferred: pickedTab.value }) ?? DETAIL_TAB.properties;
+        (returnTab && tabs.value.includes(returnTab) ? returnTab : null) ??
+        startTab({ tabs: tabs.value, preferred: pickedTab.value }) ??
+        DETAIL_TAB.properties;
       traces.showOnFlow(null);
       void deps.load(entityId ?? null);
     },
