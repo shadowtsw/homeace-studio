@@ -1536,6 +1536,21 @@ const ru: MessageSchema = {
     review: "Проверить",
     navEntry: "Предложения ИИ",
   },
+  /** The chip at the pointer while dragging onto folders and areas (useDragSession). */
+  drag: {
+    folder: "Отпустите: попадёт в «{name}»",
+    folderMany: "Отпустите: попадут в «{name}» ({count})",
+    area: "Отпустите: получит пространство «{name}»",
+    areaMany: "Отпустите: получат пространство «{name}» ({count})",
+    noArea: "Отпустите: без своего пространства",
+    noAreaMany: "Отпустите: без своего пространства ({count})",
+    sortBefore: "Отпустите: поставить перед",
+    sortAfter: "Отпустите: поставить после",
+    why: {
+      areaEntity: "Пространство здесь получают только записи",
+      sortLevel: "Только между папками одного уровня",
+    },
+  },
   move: {
     title: "Переместить {count} запись | Переместить {count} записи | Переместить {count} записей",
     folder: "Целевая папка",

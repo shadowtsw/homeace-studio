@@ -51,12 +51,11 @@
           'scene-editor__list--drop-no': entityDrop.sign.value && !entityDrop.sign.value.isOk,
           'scene-editor__list--drop-over': entityDrop.isDropOver.value,
         }"
-        @dragover="entityDrop.onDragOver"
-        @dragleave="entityDrop.onDragLeave"
-        @drop="entityDrop.onDrop"
+        v-drop-zone="entityDrop.zone"
       >
+        <!-- Steps aside while the chip at the pointer says the same -->
         <span
-          v-if="entityDrop.sign.value"
+          v-if="entityDrop.sign.value && !entityDrop.isPointerOver.value"
           class="scene-editor__drop-sign"
           :class="{ 'scene-editor__drop-sign--no': !entityDrop.sign.value.isOk }"
         >
@@ -114,6 +113,7 @@ import { toRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import SaveFooter from "@/components/common/SaveFooter.vue";
+import { vDropZone } from "@/composables/dragDrop/useDragSession";
 import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
 import { useSceneEditor } from "@/composables/scenes/useSceneEditor";
 import type { Entry } from "@/types/entry";

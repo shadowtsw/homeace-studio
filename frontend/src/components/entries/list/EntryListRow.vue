@@ -8,13 +8,13 @@
       'entry-list-row--checking': isCheckActive,
       'entry-list-row--moving': isMoving,
       'entry-list-row--misfit': misfitHint !== null,
+      'entry-list-row--lifted': session.lifted.value.has(entry.entityId),
     }"
     :title="misfitHint ?? undefined"
     :data-entity-id="entry.entityId"
     :data-ctx="contextKey({ kind: CONTEXT_KIND.entry, id: entry.entityId })"
-    :draggable="entry.isInRegistry && !isRenaming"
-    @dragstart="startDrag"
-    @dragend="drag.end()"
+    @pointerdown="startPress"
+    @dragstart.prevent
   >
     <input
       class="entry-list-row__check"
@@ -139,6 +139,7 @@ import RowMenuButton from "@/components/common/RowMenuButton.vue";
 import SwitchToggle from "@/components/common/SwitchToggle.vue";
 import { ENTRY_ACTION, ENTRY_KIND_ICON, STATE_OFF, type EntryAction } from "@/constants/entries";
 import type { Entry } from "@/types/entry";
+import { DRAG_KIND, pressToDrag, useDragSession } from "@/composables/dragDrop/useDragSession";
 import { usePlainEntityDrag } from "@/composables/dragDrop/usePlainEntityDrag";
 import { useOpenGroup } from "@/composables/groups/useOpenGroup";
 import { useCurrentStateText } from "@/composables/texts/useCurrentStateText";
@@ -146,8 +147,8 @@ import { useBatteryStore } from "@/stores/batteryStore";
 import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
+import { useStudioStore } from "@/stores/studioStore";
 import { CONTEXT_KIND, contextKey } from "@/utils/contextMenu";
-import { setDraggedEntity } from "@/utils/dragDrop";
 import { canToggle, isOn, supportsAction, toggleAction } from "@/utils/entries/entryActions";
 import AppIcon from "@/components/common/AppIcon.vue";
 
@@ -175,7 +176,9 @@ const props = defineProps<{
 }>();
 
 const lookups = useLookupsStore();
+const studio = useStudioStore();
 const drag = usePlainEntityDrag();
+const session = useDragSession();
 
 const emit = defineEmits<{
   select: [entityId: string];
@@ -223,24 +226,39 @@ const subtitle = computed(() => {
   return parts.filter(Boolean).join(SUBTITLE_SEPARATOR);
 });
 
-function startDrag(event: DragEvent): void {
-  if (!event.dataTransfer) return;
+/** Pressed and moved: the row is dragged, with every ticked one if it is ticked itself. */
+function startPress(event: PointerEvent): void {
+  if (!props.entry.isInRegistry || props.isRenaming) return;
 
-  // Onto a folder it moves, into a flow it becomes a new block (a copy); the drag has to allow
-  // both, or the browser silently refuses one of them.
-  event.dataTransfer.effectAllowed = "copyMove";
-  setDraggedEntity({ transfer: event.dataTransfer, entityId: props.entry.entityId });
+  pressToDrag(event, () => {
+    const { entityId, kind, icon, name } = props.entry;
+    // Flows, scenes and groups read it here; they take only this row, never the ticked ones
+    const option = lookups.entities.find((entity) => entity.entityId === entityId);
+    if (option) drag.start(option);
 
-  // Flows read it here (browsers hide the drag data until the drop); only this row, never the
-  // ticked ones, which only move together onto a folder
-  const option = lookups.entities.find((entity) => entity.entityId === props.entry.entityId);
-  if (option) drag.start(option);
+    return {
+      kind: DRAG_KIND.entry,
+      id: entityId,
+      ids: studio.checkedIds.has(entityId) ? [...studio.checkedIds] : [entityId],
+      look: { icon, fallback: ENTRY_KIND_ICON[kind], tone: `kind-${kind}`, name },
+      onEnd: drag.end,
+    };
+  });
 }
 </script>
 
 <style scoped>
 .entry-list-row--moving {
   opacity: 0.55;
+}
+
+/* Being dragged: stays as a pale placeholder, the chip at the pointer carries it. */
+.entry-list-row--lifted,
+.entry-list-row--lifted:hover {
+  border-style: dashed;
+  border-color: var(--line-strong);
+  background: transparent;
+  opacity: 0.38;
 }
 
 .entry-list-row__moving {

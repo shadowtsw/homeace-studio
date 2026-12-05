@@ -1515,6 +1515,21 @@ const en: MessageSchema = {
     review: "Review",
     navEntry: "AI suggestions",
   },
+  /** The chip at the pointer while dragging onto folders and areas (useDragSession). */
+  drag: {
+    folder: "Drop: goes into “{name}”",
+    folderMany: "Drop: {count} go into “{name}”",
+    area: "Drop: gets the area “{name}”",
+    areaMany: "Drop: {count} get the area “{name}”",
+    noArea: "Drop: no area of its own",
+    noAreaMany: "Drop: {count} without an area of their own",
+    sortBefore: "Drop: sort in before",
+    sortAfter: "Drop: sort in after",
+    why: {
+      areaEntity: "Only entries get an area here",
+      sortLevel: "Only between folders on the same level",
+    },
+  },
   move: {
     title: "Move one entry | Move {count} entries",
     folder: "Target folder",

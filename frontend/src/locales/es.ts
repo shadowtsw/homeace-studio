@@ -1530,6 +1530,21 @@ const es: MessageSchema = {
     review: "Revisar",
     navEntry: "Propuestas de la IA",
   },
+  /** The chip at the pointer while dragging onto folders and areas (useDragSession). */
+  drag: {
+    folder: "Suelta: va a “{name}”",
+    folderMany: "Suelta: {count} van a “{name}”",
+    area: "Suelta: recibe el área “{name}”",
+    areaMany: "Suelta: {count} reciben el área “{name}”",
+    noArea: "Suelta: sin área propia",
+    noAreaMany: "Suelta: {count} sin área propia",
+    sortBefore: "Suelta: colocar antes",
+    sortAfter: "Suelta: colocar después",
+    why: {
+      areaEntity: "Aquí solo las entradas reciben un área",
+      sortLevel: "Solo entre carpetas del mismo nivel",
+    },
+  },
   move: {
     title: "Mover una entrada | Mover {count} entradas",
     folder: "Carpeta de destino",

@@ -8,17 +8,15 @@
         'category-tree-node--empty': isEmptyHere,
         'category-tree-node--before': sortDrop === 'before',
         'category-tree-node--after': sortDrop === 'after',
+        'category-tree-node--lifted': session.lifted.value.has(node.path),
       }"
       :style="{ '--depth': depth }"
       :data-ctx="contextKey({ kind: CONTEXT_KIND.folder, id: node.path })"
-      :draggable="renamingPath !== node.path"
-      @dragstart="startFolderDrag"
-      @dragend="endFolderDrag"
+      :data-folder-path="node.path"
       :title="node.isFolderOnly ? t('nav.folderOnly') : undefined"
+      v-drop-zone="folderZone"
+      @pointerdown="pressFolder"
       @click="emit('select', node.path)"
-      @dragover="onAnyDragOver"
-      @dragleave="onAnyDragLeave"
-      @drop="onAnyDrop"
     >
       <button
         class="category-tree-node__twisty"
@@ -130,6 +128,7 @@ import { useI18n } from "vue-i18n";
 import InlineNameInput from "@/components/common/InlineNameInput.vue";
 import RowMenuButton from "@/components/common/RowMenuButton.vue";
 
+import { useDragSession, vDropZone } from "@/composables/dragDrop/useDragSession";
 import { useEntryDropTarget } from "@/composables/dragDrop/useEntryDropTarget";
 import { useFolderDrag } from "@/composables/dragDrop/useFolderDrag";
 import { folderColor } from "@/utils/categories/categoryPath";
@@ -169,28 +168,38 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const { isDropOver, onDragOver, onDragLeave, onDrop } = useEntryDropTarget({
+const session = useDragSession();
+const { isDropOver, zone: entryZone } = useEntryDropTarget({
+  text: (count) =>
+    count > 1
+      ? t("drag.folderMany", { name: props.node.name, count })
+      : t("drag.folder", { name: props.node.name }),
   onEntryDropped: (entityId) => emit("dropEntry", props.node.path, entityId),
   onPlainEntityDropped: (entityId) => emit("dropEntity", props.node.path, entityId),
-});
-
-// Sorting this folder among its siblings by drag & drop; entries and entities go to the drop target
-const {
-  sortDrop,
-  startDrag: startFolderDrag,
-  endDrag: endFolderDrag,
-  onDragOver: onAnyDragOver,
-  onDragLeave: onAnyDragLeave,
-  onDrop: onAnyDrop,
-} = useFolderDrag({
-  path: toRef(() => props.node.path),
-  entryDrop: { onDragOver, onDragLeave, onDrop },
-  onReorder: ({ moved, target, isBefore }) => emit("reorder", moved, target, isBefore),
 });
 
 const hasChildren = computed(() => props.node.children.length > 0);
 /** Own color, or the one inherited from the nearest colored parent folder. */
 const color = computed(() => folderColor({ path: props.node.path, colors: props.colors }));
+
+// Sorting this folder among its siblings by dragging; entries and entities go to the folder
+const {
+  sortDrop,
+  press: pressFolder,
+  zone: folderZone,
+} = useFolderDrag({
+  path: toRef(() => props.node.path),
+  look: () => ({
+    icon: null,
+    fallback: props.node.isFolderOnly ? "mdi-folder-outline" : "mdi-folder",
+    tone: "",
+    color: color.value ?? undefined,
+    name: props.node.name,
+  }),
+  isLocked: () => props.renamingPath === props.node.path,
+  entryZone,
+  onReorder: ({ moved, target, isBefore }) => emit("reorder", moved, target, isBefore),
+});
 const isExpanded = computed(() => props.expandedPaths.has(props.node.path));
 /** Nothing in the chosen filter: faded, but it still opens and takes dropped entries. */
 const isEmptyHere = computed(() => isEmptyInFilter(props.node));
@@ -356,5 +365,13 @@ const canDelete = computed(() => canDeleteFolder(props.node));
 
 .category-tree-node--after {
   box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+/* Being dragged: stays as a pale placeholder, like a dragged row of the list. */
+.category-tree-node--lifted {
+  outline: 1px dashed var(--line-strong);
+  outline-offset: -1px;
+  background: transparent;
+  opacity: 0.38;
 }
 </style>

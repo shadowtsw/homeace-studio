@@ -3,9 +3,9 @@ import { ref } from "vue";
 import type { EntityOption } from "@/types/editor";
 
 /**
- * The plain entity being dragged from the list. Browsers hide the drag data during dragover, so
- * drop targets (flow sections, the scene list) read it here to show what would happen, like
- * `draggedFolder` does for folders.
+ * The entity being dragged from the list (a plain one, or an entry HA knows as an entity), with
+ * all its details: flows, scenes and groups read it to light up and say what a drop would do
+ * from the moment the drag starts (useDragSession carries only IDs).
  */
 const dragged = ref<EntityOption | null>(null);
 /** When the last drop happened: a scroll right after it must not close the menu it opened. */

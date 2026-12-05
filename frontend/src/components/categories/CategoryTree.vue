@@ -107,10 +107,8 @@
           'category-tree__special--active': selected === CATEGORY_FILTER.uncategorized,
           'category-tree__special--drop': isDropOverUncategorized,
         }"
+        v-drop-zone="uncategorizedZone"
         @click="emit('select', CATEGORY_FILTER.uncategorized)"
-        @dragover="onDragOver"
-        @dragleave="onDragLeave"
-        @drop="onDrop"
       >
         <span class="mdi mdi-folder-off-outline" />
         <span>{{ t("nav.uncategorized") }}</span>
@@ -125,6 +123,7 @@ import { computed, toRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import SegmentedControl from "@/components/common/SegmentedControl.vue";
+import { vDropZone } from "@/composables/dragDrop/useDragSession";
 import { useEntryDropTarget } from "@/composables/dragDrop/useEntryDropTarget";
 import { useExpandedFolders } from "@/composables/useExpandedFolders";
 import { CATEGORY_FILTER, NAV_MODE, type NavMode } from "@/constants/entries";
@@ -174,12 +173,11 @@ const modeOptions = computed<SegmentedOption<NavMode>[]>(() => [
   { value: NAV_MODE.folders, icon: "mdi-folder-outline", label: t("areas.viewFolders") },
   { value: NAV_MODE.areas, icon: "mdi-map-marker-outline", label: t("areas.viewAreas") },
 ]);
-const {
-  isDropOver: isDropOverUncategorized,
-  onDragOver,
-  onDragLeave,
-  onDrop,
-} = useEntryDropTarget({
+const { isDropOver: isDropOverUncategorized, zone: uncategorizedZone } = useEntryDropTarget({
+  text: (count) => {
+    const name = t("nav.uncategorized");
+    return count > 1 ? t("drag.folderMany", { name, count }) : t("drag.folder", { name });
+  },
   onEntryDropped: (entityId) => emit("dropEntry", null, entityId),
   onPlainEntityDropped: (entityId) => emit("dropEntity", null, entityId),
 });

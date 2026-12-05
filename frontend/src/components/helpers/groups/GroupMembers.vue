@@ -7,13 +7,12 @@
       'group-members--drop-no': canDrop && drop.sign.value && !drop.sign.value.isOk,
       'group-members--drop-over': drop.isDropOver.value,
     }"
-    @dragover="canDrop && drop.onDragOver($event)"
-    @dragleave="canDrop && drop.onDragLeave($event)"
-    @drop="canDrop && drop.onDrop($event)"
+    v-drop-zone="canDrop ? drop.zone : null"
   >
     <span v-if="hasLabel" class="field-label">{{ t("group.members") }}</span>
+    <!-- Steps aside while the chip at the pointer says the same -->
     <span
-      v-if="canDrop && drop.sign.value"
+      v-if="canDrop && drop.sign.value && !drop.isPointerOver.value"
       class="group-members__sign"
       :class="{ 'group-members__sign--no': !drop.sign.value.isOk }"
     >
@@ -110,6 +109,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, toRef, watchEffect } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { vDropZone } from "@/composables/dragDrop/useDragSession";
 import { useGroupMemberDrop } from "@/composables/groups/useGroupMemberDrop";
 import { useOpenGroup } from "@/composables/groups/useOpenGroup";
 import { useSensorGroupTypes } from "@/composables/groups/useSensorGroupTypes";

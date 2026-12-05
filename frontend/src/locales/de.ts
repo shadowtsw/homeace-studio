@@ -1532,6 +1532,21 @@ export default {
     review: "Prüfen",
     navEntry: "KI-Vorschläge",
   },
+  /** The chip at the pointer while dragging onto folders and areas (useDragSession). */
+  drag: {
+    folder: "Loslassen: kommt nach „{name}“",
+    folderMany: "Loslassen: {count} kommen nach „{name}“",
+    area: "Loslassen: bekommt den Bereich „{name}“",
+    areaMany: "Loslassen: {count} bekommen den Bereich „{name}“",
+    noArea: "Loslassen: ohne eigenen Bereich",
+    noAreaMany: "Loslassen: {count} ohne eigenen Bereich",
+    sortBefore: "Loslassen: davor einsortieren",
+    sortAfter: "Loslassen: dahinter einsortieren",
+    why: {
+      areaEntity: "Einen Bereich bekommen hier nur Einträge",
+      sortLevel: "Nur zwischen Ordnern derselben Ebene",
+    },
+  },
   move: {
     title: "Einen Eintrag verschieben | {count} Einträge verschieben",
     folder: "Zielordner",

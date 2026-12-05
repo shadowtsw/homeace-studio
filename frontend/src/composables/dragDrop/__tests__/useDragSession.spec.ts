@@ -1,0 +1,219 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createApp, defineComponent, h, withDirectives } from "vue";
+
+import {
+  DRAG_KIND,
+  pressToDrag,
+  useDragSession,
+  vDropZone,
+  type Drag,
+  type DropZone,
+} from "../useDragSession";
+
+const session = useDragSession();
+
+/** What lies under the pointer: jsdom lays nothing out, so the test says it. */
+let under: Element | null = null;
+document.elementFromPoint = () => under;
+window.requestAnimationFrame = (run: FrameRequestCallback) => {
+  run(0);
+  return 1;
+};
+window.cancelAnimationFrame = () => undefined;
+
+function look(name: string): Drag["look"] {
+  return { icon: null, fallback: "mdi-lightbulb", tone: "", name };
+}
+
+/** Two nested zones: an outer list that takes everything, an inner one that takes nothing. */
+function mountZones(outer: DropZone, inner: DropZone) {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const app = createApp(
+    defineComponent({
+      setup: () => () =>
+        withDirectives(
+          h("div", { id: "outer" }, [
+            withDirectives(h("div", { id: "inner" }, [h("span", { id: "leaf" })]), [
+              [vDropZone, inner],
+            ]),
+          ]),
+          [[vDropZone, outer]],
+        ),
+    }),
+  );
+  app.mount(host);
+  return { app, byId: (id: string) => document.getElementById(id)! };
+}
+
+function pointer(type: string, x: number, y: number, extra: PointerEventInit = {}): PointerEvent {
+  // jsdom has no PointerEvent; a MouseEvent with the pointer's fields does
+  const event = new MouseEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    clientX: x,
+    clientY: y,
+    button: 0,
+  });
+  Object.assign(event, { pointerType: "mouse", pointerId: 1, ...extra });
+  return event as PointerEvent;
+}
+
+/** A row: pressing it starts `drag` once the pointer has moved far enough. */
+function row(drag: Drag): HTMLElement {
+  const element = document.createElement("div");
+  element.addEventListener("pointerdown", (event) =>
+    pressToDrag(event as PointerEvent, () => drag),
+  );
+  document.body.append(element);
+  return element;
+}
+
+/** A zone that always gives `answer`, and records what happens to it. */
+function zone(answer: ReturnType<DropZone["over"]>) {
+  return {
+    over: vi.fn<DropZone["over"]>(() => answer),
+    leave: vi.fn<() => void>(),
+    drop: vi.fn<DropZone["drop"]>(),
+  };
+}
+
+beforeEach(() => {
+  under = null;
+});
+afterEach(() => {
+  session.cancel();
+  document.body.innerHTML = "";
+  document.body.className = "";
+});
+
+describe("useDragSession", () => {
+  it("drags only after a few pixels, and a press that stays is still a click", () => {
+    const onEnd = vi.fn<() => void>();
+    const source = row({
+      kind: DRAG_KIND.entity,
+      id: "light.a",
+      ids: ["light.a"],
+      look: look("A"),
+      onEnd,
+    });
+
+    source.dispatchEvent(pointer("pointerdown", 10, 10));
+    window.dispatchEvent(pointer("pointermove", 12, 11));
+    expect(session.active.value).toBeNull();
+
+    window.dispatchEvent(pointer("pointermove", 20, 10));
+    expect(session.active.value?.id).toBe("light.a");
+    expect(document.body.classList.contains("is-dragging")).toBe(true);
+    expect(session.lifted.value.has("light.a")).toBe(true);
+
+    window.dispatchEvent(pointer("pointerup", 20, 10));
+    expect(session.active.value).toBeNull();
+    expect(onEnd).toHaveBeenCalledOnce();
+    expect(document.body.classList.contains("is-dragging")).toBe(false);
+  });
+
+  it("never starts on touch: a long press opens the context menu there", () => {
+    const source = row({
+      kind: DRAG_KIND.entity,
+      id: "light.a",
+      ids: ["light.a"],
+      look: look("A"),
+    });
+    source.dispatchEvent(pointer("pointerdown", 10, 10, { pointerType: "touch" }));
+    window.dispatchEvent(pointer("pointermove", 60, 10, { pointerType: "touch" }));
+    expect(session.active.value).toBeNull();
+  });
+
+  it("asks the innermost zone first and falls back to the one around it", () => {
+    const outer = zone({ text: "Loslassen: kommt nach „Haus“", isOk: true });
+    const inner = zone(null);
+    const { app, byId } = mountZones(outer, inner);
+
+    session.begin({
+      kind: DRAG_KIND.entry,
+      id: "automation.a",
+      ids: ["automation.a"],
+      look: look("A"),
+    });
+    expect(session.overElement(byId("leaf"))?.text).toBe("Loslassen: kommt nach „Haus“");
+    expect(inner.over).toHaveBeenCalled();
+
+    // Dropped where it fits: the outer zone takes it
+    expect(session.release()).toBe(true);
+    expect(outer.drop).toHaveBeenCalledOnce();
+    expect(inner.drop).not.toHaveBeenCalled();
+    app.unmount();
+  });
+
+  it("drops nothing where it does not fit, and the zone is told the pointer left", () => {
+    const outer = zone({ text: "Schon in der Gruppe", isOk: false });
+    const { app, byId } = mountZones(outer, zone(null));
+
+    session.begin({ kind: DRAG_KIND.entity, id: "light.a", ids: ["light.a"], look: look("A") });
+    expect(session.overElement(byId("leaf"))).toMatchObject({ isOk: false });
+    expect(session.release()).toBe(false);
+    expect(outer.drop).not.toHaveBeenCalled();
+    expect(outer.leave).toHaveBeenCalled();
+    expect(session.active.value).toBeNull();
+    app.unmount();
+  });
+
+  it("cancels on Escape, and the button coming up afterwards is no click", () => {
+    const outer = zone({ text: "Loslassen", isOk: true });
+    const { app, byId } = mountZones(outer, zone(null));
+    const source = row({
+      kind: DRAG_KIND.entity,
+      id: "light.a",
+      ids: ["light.a"],
+      look: look("A"),
+    });
+    const clicked = vi.fn<() => void>();
+    byId("leaf").addEventListener("click", clicked);
+
+    source.dispatchEvent(pointer("pointerdown", 0, 0));
+    under = byId("leaf");
+    window.dispatchEvent(pointer("pointermove", 30, 0));
+    expect(session.status.value?.isOk).toBe(true);
+
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(session.active.value).toBeNull();
+    expect(outer.drop).not.toHaveBeenCalled();
+    app.unmount();
+
+    // A real drop swallows the click that follows on the element under the pointer
+    const target = zone({ text: "Loslassen", isOk: true });
+    // Like the flow's choice menu: opened by the drop, closed by a click outside on the window
+    const closesMenu = vi.fn<() => void>();
+    target.drop.mockImplementation(() =>
+      window.addEventListener("click", closesMenu, { capture: true, once: true }),
+    );
+    const second = mountZones(target, zone(null));
+    second.byId("leaf").addEventListener("click", clicked);
+    source.dispatchEvent(pointer("pointerdown", 0, 0));
+    under = second.byId("leaf");
+    window.dispatchEvent(pointer("pointermove", 30, 0));
+    window.dispatchEvent(pointer("pointerup", 30, 0));
+    second.byId("leaf").dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(target.drop).toHaveBeenCalledOnce();
+    expect(clicked).not.toHaveBeenCalled();
+    expect(closesMenu).not.toHaveBeenCalled();
+    window.removeEventListener("click", closesMenu, { capture: true });
+    second.app.unmount();
+  });
+
+  it("does not start from a checkbox or a field in the row", () => {
+    const source = row({
+      kind: DRAG_KIND.entity,
+      id: "light.a",
+      ids: ["light.a"],
+      look: look("A"),
+    });
+    const box = document.createElement("input");
+    source.append(box);
+    box.dispatchEvent(pointer("pointerdown", 0, 0));
+    window.dispatchEvent(pointer("pointermove", 40, 0));
+    expect(session.active.value).toBeNull();
+  });
+});

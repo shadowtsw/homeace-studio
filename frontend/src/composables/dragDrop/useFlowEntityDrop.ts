@@ -8,7 +8,6 @@ import type {
   EntityOption,
   FlowChange,
 } from "@/types/editor";
-import { carriesEntity, carriesPlainEntity } from "@/utils/dragDrop";
 import { flashElement } from "@/utils/flash";
 import {
   branchesOf,
@@ -23,6 +22,7 @@ import type { OpenMenuOptions } from "@/composables/flow/useFlowPopover";
 import { useStateText } from "@/composables/texts/useStateText";
 import type { StateText } from "@/utils/flow/stateWords";
 
+import { DRAG_KIND, type DropZone } from "./useDragSession";
 import { usePlainEntityDrag } from "./usePlainEntityDrag";
 
 type FlowEntityDropOptions = {
@@ -59,6 +59,8 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
 
   /** The list under the pointer while dragging; the template marks it. */
   const hoverKey = ref<string | null>(null);
+  /** The section whose words the chip at the pointer shows: its own sign steps aside. */
+  const chipSection = ref<BlockSection | null>(null);
   const targets = computed(() => (flow.value ? dropTargets(flow.value) : []));
 
   const targetOf = (key: string | null): DropTarget | undefined =>
@@ -121,8 +123,8 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
   }
 
   /** The drop list under the pointer, if an entity fits there. */
-  function listAt(event: DragEvent): { element: HTMLElement; target: DropTarget } | null {
-    const element = (event.target as HTMLElement | null)?.closest<HTMLElement>("[data-drop-key]");
+  function listAt(under: Element): { element: HTMLElement; target: DropTarget } | null {
+    const element = under.closest<HTMLElement>("[data-drop-key]");
     const entity = drag.dragged.value;
     if (!element || !entity) return null;
 
@@ -134,44 +136,59 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
     return target ? { element, target } : null;
   }
 
-  function onDragOver(event: DragEvent): void {
-    // Plain entities and entries (helpers, scripts …) alike; files or text are no target
-    const carriesOurs = carriesPlainEntity(event.dataTransfer) || carriesEntity(event.dataTransfer);
-    if (!isEditable.value || !carriesOurs) return;
-
-    const hit = listAt(event);
-    hoverKey.value = hit?.target.key ?? null;
-    if (!hit) return;
-
-    // preventDefault() is what tells the browser "dropping here is allowed".
-    event.preventDefault();
-    if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
+  /** The section under the pointer ("Wenn", "Dann" …), also where no list takes the entity. */
+  function sectionAt(under: Element): BlockSection | null {
+    const element = under.closest<HTMLElement>("[data-drop-section]");
+    return (element?.dataset.dropSection as BlockSection | undefined) ?? null;
   }
 
-  function onDragLeave(event: DragEvent): void {
-    const into = event.relatedTarget as Node | null;
-    if (!into || !(event.currentTarget as HTMLElement).contains(into)) hoverKey.value = null;
-  }
-
-  function onDrop(event: DragEvent): void {
-    // Find the target before the marks go away
-    const hit = listAt(event);
-    const entity = drag.dragged.value;
+  function leave(): void {
     hoverKey.value = null;
-    drag.markDrop();
-    if (!hit || !entity) return;
-    event.preventDefault();
-
-    // A section with branches: ask where exactly first
-    const anchor = addButtonOf(hit.element);
-    const branches = branchesOf({ targets: targets.value, root: hit.target.root });
-    if (!hit.target.branch && branches.length > 0) {
-      askWhere({ entity, choices: [hit.target, ...branches], anchor });
-      return;
-    }
-
-    offerChoices({ entity, target: hit.target, anchor });
+    chipSection.value = null;
   }
+
+  /**
+   * Plain entities and entries (helpers, scripts …) alike. Over a list that takes it the chip says
+   * what happens; elsewhere in a section it says in grey why not. Over the head of a section that
+   * takes it, the section's own sign speaks.
+   */
+  const zone: DropZone = {
+    over(dragged, point) {
+      if (dragged.kind === DRAG_KIND.folder || !drag.dragged.value || !isEditable.value) {
+        leave();
+        return null;
+      }
+      const hit = listAt(point.element);
+      hoverKey.value = hit?.target.key ?? null;
+      const section = hit?.target.root ?? sectionAt(point.element);
+      const sign = section ? signFor(section) : null;
+      if (!section || !sign || (!hit && sign.isOk && !sign.isInside)) {
+        chipSection.value = null;
+        return null;
+      }
+      chipSection.value = section;
+      return { text: sign.text, isOk: hit !== null, isSingle: true };
+    },
+    leave,
+    drop(_dragged, point) {
+      // Find the target before the marks go away
+      const hit = listAt(point.element);
+      const entity = drag.dragged.value;
+      leave();
+      drag.markDrop();
+      if (!hit || !entity) return;
+
+      // A section with branches: ask where exactly first
+      const anchor = addButtonOf(hit.element);
+      const branches = branchesOf({ targets: targets.value, root: hit.target.root });
+      if (!hit.target.branch && branches.length > 0) {
+        askWhere({ entity, choices: [hit.target, ...branches], anchor });
+        return;
+      }
+
+      offerChoices({ entity, target: hit.target, anchor });
+    },
+  };
 
   /** "Wohin genau?": the section's end or one of its branches, each with where it sits. */
   function askWhere({
@@ -259,7 +276,7 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
     });
   }
 
-  return { hoverKey, openKeys, signFor, onDragOver, onDragLeave, onDrop, offerChoices, targets };
+  return { hoverKey, chipSection, openKeys, signFor, zone, offerChoices, targets };
 }
 
 export type ChoiceTextOptions = {

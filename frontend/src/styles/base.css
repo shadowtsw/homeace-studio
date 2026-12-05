@@ -248,6 +248,14 @@ body.is-resizing {
   user-select: none;
 }
 
+/* Set while something is dragged (useDragSession): the closed hand everywhere, never the
+   browser's "no entry" sign; whether a drop fits, the chip at the pointer says. */
+body.is-dragging,
+body.is-dragging * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
 @media (pointer: coarse) {
   .icon-btn {
     width: 40px;

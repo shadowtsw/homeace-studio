@@ -4,10 +4,10 @@ import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createI18n } from "vue-i18n";
 
+import { DRAG_KIND, useDragSession } from "@/composables/dragDrop/useDragSession";
 import { usePlainEntityDrag } from "@/composables/dragDrop/usePlainEntityDrag";
 import de from "@/locales/de";
 import type { EditorCatalog, EntityOption, Flow } from "@/types/editor";
-import { PLAIN_ENTITY_DRAG_TYPE } from "@/utils/dragDrop";
 import { toDisplayFlow, type FlowTexts } from "@/utils/flow/toDisplayFlow";
 
 import FlowView from "../FlowView.vue";
@@ -100,19 +100,23 @@ function setup(actions: unknown[]) {
     wrapper
       .findAll(".flow-block__branch")
       .find((item) => item.find(".flow-block__branch-label").text() === label)!;
-  const fire = async (target: DOMWrapper<Element>, type: "dragover" | "drop"): Promise<boolean> => {
-    const event = new Event(type, { bubbles: true, cancelable: true });
-    Object.assign(event, { dataTransfer: { types: [PLAIN_ENTITY_DRAG_TYPE], dropEffect: "none" } });
-    target.element.dispatchEvent(event);
+  /** The pointer over the element: whether the chip says a drop fits there. */
+  const over = async (target: DOMWrapper<Element>): Promise<boolean> => {
+    const status = session.overElement(target.element, 0, 0);
     await wrapper.vm.$nextTick();
-    return event.defaultPrevented;
+    return status?.isOk === true;
+  };
+  const drop = async (target: DOMWrapper<Element>): Promise<void> => {
+    session.overElement(target.element, 0, 0);
+    session.release();
+    await wrapper.vm.$nextTick();
   };
 
   return {
     wrapper,
     branch,
-    over: (target: DOMWrapper<Element>) => fire(target, "dragover"),
-    drop: (target: DOMWrapper<Element>) => fire(target, "drop"),
+    over,
+    drop,
     sign: (section: "when" | "if" | "then") => wrapper.find(`.flow-view__section--${section}`),
     signText: (section: "when" | "if" | "then") =>
       wrapper.find(`.flow-view__section--${section} .flow-view__drop-sign`).text(),
@@ -125,9 +129,23 @@ function setup(actions: unknown[]) {
 }
 
 const drag = usePlainEntityDrag();
+const session = useDragSession();
+
+/** Grabs the entity in the list, as its row does. */
+function start(option: EntityOption): void {
+  drag.start(option);
+  session.begin({
+    kind: DRAG_KIND.entity,
+    id: option.entityId,
+    ids: [option.entityId],
+    look: { icon: null, fallback: "mdi-help", tone: "", name: option.shortName },
+    onEnd: drag.end,
+  });
+}
 
 beforeEach(() => setActivePinia(createPinia()));
 afterEach(() => {
+  session.cancel();
   drag.end();
   document.body.innerHTML = "";
 });
@@ -138,7 +156,7 @@ const IF = { if: [{ condition: "state", entity_id: "sun.sun", state: "x" }], the
 describe("dropping an entity into a list of another kind (F20)", () => {
   it("takes a sensor as a condition of a Wenn block, although 'Dann' cannot use it", async () => {
     const { wrapper, branch, over, drop, sign, signText, pick, changes } = setup([IF]);
-    drag.start(motion);
+    start(motion);
     await wrapper.vm.$nextTick();
 
     // The section is not dimmed: something inside takes it, and that is marked
@@ -147,12 +165,22 @@ describe("dropping an entity into a list of another kind (F20)", () => {
     expect(branch("Wenn").classes()).toContain("flow-block__branch--open");
     expect(branch("Dann").classes()).not.toContain("flow-block__branch--open");
 
+    // Over "Dann" the chip says in grey why, and only it: the section's sign steps aside
     expect(await over(branch("Dann"))).toBe(false);
+    expect(session.status.value).toMatchObject({ text: de.flow.drop.sign.inside, isOk: false });
+    expect(sign("then").find(".flow-view__drop-sign").exists()).toBe(false);
+
     expect(await over(branch("Wenn"))).toBe(true);
     expect(branch("Wenn").classes()).toContain("flow-block__branch--drop");
     // Only the Wenn lights up; "Dann" itself still cannot use a sensor
     expect(sign("then").classes()).not.toContain("flow-view__section--drop-ok");
-    expect(signText("then")).toContain("neue Bedingung in „Wenn“");
+    expect(session.status.value).toMatchObject({ isOk: true, isSingle: true });
+    expect(session.status.value?.text).toContain("neue Bedingung in „Wenn“");
+
+    // Back over the mode bar, outside any section: the sign is back with the same words
+    await over(wrapper.find(".flow-view__bar"));
+    expect(session.status.value).toBeNull();
+    expect(signText("then")).toBe(de.flow.drop.sign.inside);
 
     await drop(branch("Wenn"));
     await pick("Keine Bewegung");
@@ -167,7 +195,7 @@ describe("dropping an entity into a list of another kind (F20)", () => {
 
   it("still refuses what can be no condition, and says why", async () => {
     const { wrapper, branch, over, sign } = setup([IF]);
-    drag.start(scene);
+    start(scene);
     await wrapper.vm.$nextTick();
 
     // A scene is an action, so it fits "Dann", but there is nothing to check about it
@@ -178,7 +206,7 @@ describe("dropping an entity into a list of another kind (F20)", () => {
 
   it("dims a section without such a list, as before", async () => {
     const { wrapper, sign, signText } = setup([{ delay: "00:00:05" }]);
-    drag.start(motion);
+    start(motion);
     await wrapper.vm.$nextTick();
 
     expect(sign("then").classes()).toContain("flow-view__section--drop-no");
@@ -187,7 +215,7 @@ describe("dropping an entity into a list of another kind (F20)", () => {
 
   it("takes it as a trigger where a wait is for one", async () => {
     const { wrapper, branch, over, drop, pick, changes } = setup([{ wait_for_trigger: [] }]);
-    drag.start(motion);
+    start(motion);
     await wrapper.vm.$nextTick();
 
     expect(await over(branch("Bis"))).toBe(true);
@@ -205,14 +233,14 @@ describe("dropping an entity into a list of another kind (F20)", () => {
   it("puts a light into the actions of an option, a sensor into its conditions", async () => {
     const option = { conditions: [], sequence: [] };
     const first = setup([{ choose: [option] }]);
-    drag.start(light);
+    start(light);
     await first.wrapper.vm.$nextTick();
     expect(await first.over(first.branch("Option 1"))).toBe(true);
     await first.drop(first.branch("Option 1"));
     expect(first.changes()).toMatchObject([{ listPath: ["actions", 0, "choose", 0, "sequence"] }]);
 
     const second = setup([{ choose: [option] }]);
-    drag.start(motion);
+    start(motion);
     await second.wrapper.vm.$nextTick();
     expect(await second.over(second.branch("Option 1"))).toBe(true);
     await second.drop(second.branch("Option 1"));
@@ -224,7 +252,7 @@ describe("dropping an entity into a list of another kind (F20)", () => {
 
   it("shows what is also often used below the obvious triggers, with a heading (F22)", async () => {
     const { wrapper, drop, pick, changes } = setup([]);
-    drag.start(motion);
+    start(motion);
     await wrapper.vm.$nextTick();
     await drop(wrapper.find(".flow-view__section--when > .flow-view__blocks"));
 
@@ -243,7 +271,7 @@ describe("dropping an entity into a list of another kind (F20)", () => {
 
   it("asks 'Wohin genau?' only about lists of the section's own kind", async () => {
     const { wrapper, drop } = setup([IF]);
-    drag.start(light);
+    start(light);
     await wrapper.vm.$nextTick();
     await drop(wrapper.find(".flow-view__section--then > .flow-view__blocks"));
 

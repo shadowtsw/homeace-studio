@@ -1,5 +1,5 @@
 <template>
-  <!-- A div, not a button: browsers (Firefox at all) do not start a drag from a button. -->
+  <!-- A div, not a button: it holds a checkbox and the "⋮" button. -->
   <div
     role="button"
     tabindex="0"
@@ -11,18 +11,17 @@
       'entity-list-row--active': isSelected,
       'entity-list-row--disabled': entity.isDisabled,
       'entity-list-row--misfit': misfitHint !== null,
+      'entity-list-row--lifted': session.lifted.value.has(entity.entityId),
     }"
     :data-plain-entity-id="entity.entityId"
     :data-ctx="ctxKey"
-    :draggable="!entity.isDisabled"
     :aria-current="isSelected ? 'true' : undefined"
     :title="rowHint"
     @pointerdown="press"
     @pointerup="release"
     @pointercancel="release"
     @pointerleave="release"
-    @dragstart="startDrag"
-    @dragend="endDrag"
+    @dragstart.prevent
     @click="emit('select', entity.entityId)"
     @keydown.enter.prevent="emit('select', entity.entityId)"
     @keydown.space.prevent="emit('select', entity.entityId)"
@@ -85,11 +84,12 @@ import { useI18n } from "vue-i18n";
 import RowMenuButton from "@/components/common/RowMenuButton.vue";
 import { DOMAIN_ICON, FALLBACK_DOMAIN_ICON } from "@/constants/domainIcons";
 import type { EntityOption } from "@/types/editor";
+import { DRAG_KIND, pressToDrag, useDragSession } from "@/composables/dragDrop/useDragSession";
 import { usePlainEntityDrag } from "@/composables/dragDrop/usePlainEntityDrag";
 import { useOpenGroup } from "@/composables/groups/useOpenGroup";
 import { useCurrentStateText } from "@/composables/texts/useCurrentStateText";
+import { useStudioStore } from "@/stores/studioStore";
 import { CONTEXT_KIND, contextKey } from "@/utils/contextMenu";
-import { setDraggedPlainEntity } from "@/utils/dragDrop";
 
 const props = defineProps<{
   entity: EntityOption;
@@ -115,6 +115,8 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const currentStateText = useCurrentStateText();
 const drag = usePlainEntityDrag();
+const session = useDragSession();
+const studio = useStudioStore();
 const openGroup = useOpenGroup();
 /**
  * The closed hand while the mouse button is down. Not `:active`: Chromium keeps that state after a
@@ -143,25 +145,32 @@ const ctxKey = computed(() => contextKey({ kind: CONTEXT_KIND.entity, id: props.
 
 function press(event: PointerEvent): void {
   if (event.pointerType === "mouse" && event.button === 0) isPressed.value = true;
+  if (props.entity.isDisabled) return;
+
+  // Pressed and moved: dragged, with every ticked one if it is ticked itself
+  pressToDrag(event, () => {
+    release();
+    const { entityId, domain, shortName } = props.entity;
+    // Flows, scenes and groups read it here; they take only this row, never the ticked ones
+    drag.start(props.entity);
+
+    return {
+      kind: DRAG_KIND.entity,
+      id: entityId,
+      ids: studio.checkedEntityIds.has(entityId) ? [...studio.checkedEntityIds] : [entityId],
+      look: {
+        icon: null,
+        fallback: DOMAIN_ICON[domain] ?? FALLBACK_DOMAIN_ICON,
+        tone: "",
+        name: shortName,
+      },
+      onEnd: drag.end,
+    };
+  });
 }
 
 function release(): void {
   isPressed.value = false;
-}
-
-function startDrag(event: DragEvent): void {
-  // From here the browser shows its own drag cursor
-  release();
-  if (!event.dataTransfer) return;
-
-  setDraggedPlainEntity({ transfer: event.dataTransfer, entityId: props.entity.entityId });
-  // Drop targets read it here: browsers hide the drag data until the drop
-  drag.start(props.entity);
-}
-
-function endDrag(): void {
-  release();
-  drag.end();
 }
 </script>
 
@@ -193,6 +202,15 @@ function endDrag(): void {
 
 .entity-list-row--pressed {
   cursor: grabbing;
+}
+
+/* Being dragged: stays as a pale placeholder, the chip at the pointer carries it. */
+.entity-list-row--lifted,
+.entity-list-row--lifted:hover {
+  border-style: dashed;
+  border-color: var(--line-strong);
+  background: transparent;
+  opacity: 0.38;
 }
 
 /* Like the open entry row */

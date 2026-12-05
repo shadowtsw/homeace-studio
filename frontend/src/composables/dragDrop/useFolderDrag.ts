@@ -1,50 +1,46 @@
 import { ref, type Ref } from "vue";
+import { useI18n } from "vue-i18n";
 
 import { parentOf } from "@/utils/categories/folderOrder";
 
-/** Own MIME type, so a dragged folder is not mistaken for an entry or a file. */
-export const FOLDER_DRAG_TYPE = "application/x-homeace-folder";
-
-/**
- * The folder being dragged to sort it. Browsers hide drag data during dragover, so the tree nodes
- * read the path from here to decide where it may go (only between its siblings).
- */
-export const draggedFolder = ref<string | null>(null);
-
-/** The drag handlers of what else may be dropped on a folder (entries, plain entities). */
-type EntryDropHandlers = {
-  onDragOver: (event: DragEvent) => void;
-  onDragLeave: () => void;
-  onDrop: (event: DragEvent) => void;
-};
+import { DRAG_KIND, pressToDrag, type DragLook, type DropZone } from "./useDragSession";
 
 type UseFolderDragOptions = {
   /** The folder of this tree node. */
   path: Ref<string>;
-  entryDrop: EntryDropHandlers;
+  /** What the chip shows while this folder is dragged. */
+  look: () => DragLook;
+  /** It cannot be dragged now (its name is an input). */
+  isLocked: () => boolean;
+  /** What else may be dropped on the folder (entries, plain entities). */
+  entryZone: DropZone;
   /** A sibling folder was dropped before or after this one. */
   onReorder: (options: { moved: string; target: string; isBefore: boolean }) => void;
 };
 
 /**
- * Sorting folders by drag & drop in the tree: a folder can be dragged before or after one of its
- * siblings. Everything else dragged over a folder (entries, entities) goes to `entryDrop`.
+ * Sorting folders by dragging in the tree: a folder can be dropped before or after one of its
+ * siblings. Everything else dragged over a folder (entries, entities) goes to `entryZone`.
  */
-export function useFolderDrag({ path, entryDrop, onReorder }: UseFolderDragOptions) {
+export function useFolderDrag({
+  path,
+  look,
+  isLocked,
+  entryZone,
+  onReorder,
+}: UseFolderDragOptions) {
+  const { t } = useI18n();
   /** Where a dragged sibling folder would land: a line above or below this one. */
   const sortDrop = ref<"before" | "after" | null>(null);
 
-  function startDrag(event: DragEvent): void {
-    if (!event.dataTransfer) return;
-    event.stopPropagation();
-    event.dataTransfer.effectAllowed = "move";
-    event.dataTransfer.setData(FOLDER_DRAG_TYPE, path.value);
-    draggedFolder.value = path.value;
-  }
-
-  /** The drag ended, dropped or not. */
-  function endDrag(): void {
-    draggedFolder.value = null;
+  function press(event: PointerEvent): void {
+    if (isLocked()) return;
+    pressToDrag(event, () => ({
+      kind: DRAG_KIND.folder,
+      id: path.value,
+      ids: [path.value],
+      look: look(),
+    }));
   }
 
   /** Only a sibling can be sorted here, not the folder itself. */
@@ -52,43 +48,35 @@ export function useFolderDrag({ path, entryDrop, onReorder }: UseFolderDragOptio
     return moved !== path.value && parentOf(moved) === parentOf(path.value);
   }
 
-  function onDragOver(event: DragEvent): void {
-    const moved = draggedFolder.value;
+  const zone: DropZone = {
+    over(drag, point) {
+      if (drag.kind !== DRAG_KIND.folder) return entryZone.over(drag, point);
 
-    if (moved === null) {
-      entryDrop.onDragOver(event);
-      return;
-    }
-    if (!isSortableHere(moved)) return;
+      sortDrop.value = null;
+      if (drag.id === path.value) return null;
+      if (!isSortableHere(drag.id)) return { text: t("drag.why.sortLevel"), isOk: false };
 
-    event.preventDefault();
-    event.stopPropagation();
-    const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    const isUpperHalf = event.clientY < box.top + box.height / 2;
-    sortDrop.value = isUpperHalf ? "before" : "after";
-  }
+      const box = point.zone.getBoundingClientRect();
+      const isUpperHalf = point.y < box.top + box.height / 2;
+      sortDrop.value = isUpperHalf ? "before" : "after";
+      return { text: t(isUpperHalf ? "drag.sortBefore" : "drag.sortAfter"), isOk: true };
+    },
+    leave() {
+      sortDrop.value = null;
+      entryZone.leave?.();
+    },
+    drop(drag, point) {
+      if (drag.kind !== DRAG_KIND.folder) {
+        entryZone.drop(drag, point);
+        return;
+      }
+      const position = sortDrop.value;
+      sortDrop.value = null;
+      if (position && isSortableHere(drag.id)) {
+        onReorder({ moved: drag.id, target: path.value, isBefore: position === "before" });
+      }
+    },
+  };
 
-  function onDragLeave(): void {
-    sortDrop.value = null;
-    entryDrop.onDragLeave();
-  }
-
-  function onDrop(event: DragEvent): void {
-    const moved = draggedFolder.value;
-    const position = sortDrop.value;
-    sortDrop.value = null;
-
-    if (moved === null) {
-      entryDrop.onDrop(event);
-      return;
-    }
-    event.preventDefault();
-    event.stopPropagation();
-    draggedFolder.value = null;
-    if (position && isSortableHere(moved)) {
-      onReorder({ moved, target: path.value, isBefore: position === "before" });
-    }
-  }
-
-  return { sortDrop, startDrag, endDrag, onDragOver, onDragLeave, onDrop };
+  return { sortDrop, press, zone };
 }

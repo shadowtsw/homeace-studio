@@ -1,12 +1,12 @@
-import { computed, nextTick, ref, type Ref } from "vue";
+import { computed, nextTick, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { carriesEntity, carriesPlainEntity } from "@/utils/dragDrop";
 import { flashElement } from "@/utils/flash";
 import { sceneMisfit } from "@/utils/flow/entityBlocks";
 
-import { usePlainEntityDrag } from "../dragDrop/usePlainEntityDrag";
 import type { DropSign } from "../dragDrop/useFlowEntityDrop";
+import { usePlainEntityDrag } from "../dragDrop/usePlainEntityDrag";
+import { useSignZone } from "../dragDrop/useSignZone";
 
 type SceneEntityDropOptions = {
   isEditable: Ref<boolean>;
@@ -24,7 +24,6 @@ type SceneEntityDropOptions = {
 export function useSceneEntityDrop({ isEditable, deviceIds, add }: SceneEntityDropOptions) {
   const { t } = useI18n();
   const drag = usePlainEntityDrag();
-  const isDropOver = ref(false);
 
   /** While an entity is dragged: what a drop does here, or why it cannot. */
   const sign = computed((): DropSign | null => {
@@ -38,27 +37,10 @@ export function useSceneEntityDrop({ isEditable, deviceIds, add }: SceneEntityDr
     return { text: isAlreadyIn ? t("scene.drop.already") : t("scene.drop.add"), isOk: true };
   });
 
-  function onDragOver(event: DragEvent): void {
-    const carriesOurs = carriesPlainEntity(event.dataTransfer) || carriesEntity(event.dataTransfer);
-    if (!carriesOurs || !sign.value?.isOk) return;
-
-    event.preventDefault();
-    if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
-    isDropOver.value = true;
-  }
-
-  function onDragLeave(event: DragEvent): void {
-    const into = event.relatedTarget as Node | null;
-    if (!into || !(event.currentTarget as HTMLElement).contains(into)) isDropOver.value = false;
-  }
-
-  async function onDrop(event: DragEvent): Promise<void> {
+  async function drop(): Promise<void> {
     const entity = drag.dragged.value;
-    const canDrop = sign.value?.isOk === true;
-    isDropOver.value = false;
     drag.markDrop();
-    if (!entity || !canDrop) return;
-    event.preventDefault();
+    if (!entity) return;
 
     // A new device joins; one already there is shown instead
     if (!deviceIds.value.includes(entity.entityId)) await add(entity.entityId);
@@ -70,5 +52,7 @@ export function useSceneEntityDrop({ isEditable, deviceIds, add }: SceneEntityDr
     flashElement(row);
   }
 
-  return { sign, isDropOver, onDragOver, onDragLeave, onDrop };
+  const { isDropOver, isPointerOver, zone } = useSignZone({ sign, drop });
+
+  return { sign, isDropOver, isPointerOver, zone };
 }

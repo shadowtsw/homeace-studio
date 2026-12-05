@@ -1,71 +1,58 @@
 import { ref, type Ref } from "vue";
 
-import {
-  carriesEntity,
-  carriesPlainEntity,
-  getDraggedEntity,
-  getDraggedPlainEntity,
-} from "@/utils/dragDrop";
+import { DRAG_KIND, type DropZone } from "./useDragSession";
 
 type DropTarget = {
-  /** True while one of our entries hovers over the target, for the highlight. */
+  /** True while an entry or entity it takes is over the target, for the highlight. */
   isDropOver: Ref<boolean>;
-  onDragOver: (event: DragEvent) => void;
-  onDragLeave: () => void;
-  onDrop: (event: DragEvent) => void;
+  /** For `v-drop-zone`. */
+  zone: DropZone;
 };
 
 export type UseEntryDropTargetOptions = {
+  /** The chip's text, "Loslassen: kommt nach „Haus“"; `count` rows come along. */
+  text: (count: number) => string;
   /** Called with the entity ID when an entry is dropped here. */
   onEntryDropped: (entityId: string) => void;
   /**
-   * Called for a plain entity (light, sensor …); without it, they are not accepted (areas, for
-   * example, do not take them).
+   * Called for a plain entity (light, sensor …); without it, they are not taken (areas, for
+   * example), and `plainRefusal` says why.
    */
   onPlainEntityDropped?: (entityId: string) => void;
+  plainRefusal?: () => string;
 };
 
 /**
- * Makes an element accept dragged list entries, and plain entities when it can take them.
+ * A folder or area: takes dragged list entries, and plain entities when it can. Folders dragged
+ * to be sorted pass through (`useFolderDrag`).
  */
 export function useEntryDropTarget({
+  text,
   onEntryDropped,
   onPlainEntityDropped,
+  plainRefusal,
 }: UseEntryDropTargetOptions): DropTarget {
   const isDropOver = ref(false);
 
-  function onDragOver(event: DragEvent): void {
-    const carriesPlain =
-      onPlainEntityDropped !== undefined && carriesPlainEntity(event.dataTransfer);
-    if (!carriesEntity(event.dataTransfer) && !carriesPlain) return;
+  const zone: DropZone = {
+    over(drag) {
+      if (drag.kind === DRAG_KIND.folder) return null;
+      if (drag.kind === DRAG_KIND.entity && !onPlainEntityDropped) {
+        isDropOver.value = false;
+        return plainRefusal ? { text: plainRefusal(), isOk: false } : null;
+      }
+      isDropOver.value = true;
+      return { text: text(drag.ids.length), isOk: true };
+    },
+    leave() {
+      isDropOver.value = false;
+    },
+    drop(drag) {
+      isDropOver.value = false;
+      if (drag.kind === DRAG_KIND.entity) onPlainEntityDropped?.(drag.id);
+      else onEntryDropped(drag.id);
+    },
+  };
 
-    // preventDefault() is what tells the browser "dropping here is allowed".
-    event.preventDefault();
-    if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
-    isDropOver.value = true;
-  }
-
-  function onDragLeave(): void {
-    isDropOver.value = false;
-  }
-
-  function onDrop(event: DragEvent): void {
-    isDropOver.value = false;
-    const plainEntityId = onPlainEntityDropped ? getDraggedPlainEntity(event.dataTransfer) : null;
-
-    if (plainEntityId) {
-      event.preventDefault();
-      onPlainEntityDropped?.(plainEntityId);
-      return;
-    }
-
-    const entityId = getDraggedEntity(event.dataTransfer);
-
-    if (!entityId) return;
-
-    event.preventDefault();
-    onEntryDropped(entityId);
-  }
-
-  return { isDropOver, onDragOver, onDragLeave, onDrop };
+  return { isDropOver, zone };
 }

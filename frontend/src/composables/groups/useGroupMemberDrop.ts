@@ -1,13 +1,13 @@
-import { computed, nextTick, ref, type Ref } from "vue";
+import { computed, nextTick, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type { GroupKind } from "@/constants/groupHelpers";
-import { carriesEntity, carriesPlainEntity } from "@/utils/dragDrop";
 import { flashElement } from "@/utils/flash";
 import { groupKindOf, groupMisfit } from "@/utils/groupHelpers";
 
 import type { DropSign } from "../dragDrop/useFlowEntityDrop";
 import { usePlainEntityDrag } from "../dragDrop/usePlainEntityDrag";
+import { useSignZone } from "../dragDrop/useSignZone";
 
 type GroupMemberDropOptions = {
   /** Null while a new group has no member yet: the first one decides. */
@@ -25,7 +25,6 @@ type GroupMemberDropOptions = {
 export function useGroupMemberDrop({ kind, members, selfId, add }: GroupMemberDropOptions) {
   const { t } = useI18n();
   const drag = usePlainEntityDrag();
-  const isDropOver = ref(false);
 
   /** While an entity is dragged: what a drop does here, or why it cannot. */
   const sign = computed((): DropSign | null => {
@@ -48,27 +47,10 @@ export function useGroupMemberDrop({ kind, members, selfId, add }: GroupMemberDr
     return { text: t("group.drop.becomes", { kind: t(`group.kinds.${becomes}`) }), isOk: true };
   });
 
-  function onDragOver(event: DragEvent): void {
-    const carriesOurs = carriesPlainEntity(event.dataTransfer) || carriesEntity(event.dataTransfer);
-    if (!carriesOurs || !sign.value?.isOk) return;
-
-    event.preventDefault();
-    if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
-    isDropOver.value = true;
-  }
-
-  function onDragLeave(event: DragEvent): void {
-    const into = event.relatedTarget as Node | null;
-    if (!into || !(event.currentTarget as HTMLElement).contains(into)) isDropOver.value = false;
-  }
-
-  async function onDrop(event: DragEvent): Promise<void> {
+  async function drop(): Promise<void> {
     const entity = drag.dragged.value;
-    const canDrop = sign.value?.isOk === true;
-    isDropOver.value = false;
     drag.markDrop();
-    if (!entity || !canDrop) return;
-    event.preventDefault();
+    if (!entity) return;
 
     add(entity.entityId);
     await nextTick();
@@ -79,5 +61,7 @@ export function useGroupMemberDrop({ kind, members, selfId, add }: GroupMemberDr
     flashElement(row);
   }
 
-  return { sign, isDropOver, onDragOver, onDragLeave, onDrop };
+  const { isDropOver, isPointerOver, zone } = useSignZone({ sign, drop });
+
+  return { sign, isDropOver, isPointerOver, zone };
 }

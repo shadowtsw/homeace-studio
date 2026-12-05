@@ -1551,6 +1551,21 @@ const fr: MessageSchema = {
     review: "Vérifier",
     navEntry: "Propositions de l'IA",
   },
+  /** The chip at the pointer while dragging onto folders and areas (useDragSession). */
+  drag: {
+    folder: "Relâcher : va dans « {name} »",
+    folderMany: "Relâcher : {count} vont dans « {name} »",
+    area: "Relâcher : reçoit la pièce « {name} »",
+    areaMany: "Relâcher : {count} reçoivent la pièce « {name} »",
+    noArea: "Relâcher : sans pièce propre",
+    noAreaMany: "Relâcher : {count} sans pièce propre",
+    sortBefore: "Relâcher : placer avant",
+    sortAfter: "Relâcher : placer après",
+    why: {
+      areaEntity: "Ici, seules les entrées reçoivent une pièce",
+      sortLevel: "Seulement entre dossiers du même niveau",
+    },
+  },
   move: {
     title: "Déplacer un élément | Déplacer {count} éléments",
     folder: "Dossier cible",

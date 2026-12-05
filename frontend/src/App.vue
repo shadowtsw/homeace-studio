@@ -1,11 +1,13 @@
 <template>
   <RouterView />
+  <DragGhost />
 </template>
 
 <script setup lang="ts">
 import { watchEffect } from "vue";
 import { useI18n } from "vue-i18n";
 
+import DragGhost from "@/components/common/DragGhost.vue";
 import { watchRequests } from "@/services/requestWatch";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { usePreferencesStore } from "@/stores/preferencesStore";

@@ -1,11 +1,6 @@
 <template>
   <!-- Plain entities from the list can be dropped on the sections and their branches. -->
-  <div
-    class="flow-view"
-    @dragover="entityDrop.onDragOver"
-    @dragleave="entityDrop.onDragLeave"
-    @drop="entityDrop.onDrop"
-  >
+  <div v-drop-zone="entityDrop.zone" class="flow-view">
     <!-- Loading: a thin bar at the top (styles/busy.css) next to the text -->
     <div v-if="isLoading" class="busy-bar" aria-hidden="true" />
     <p v-if="isLoading" class="flow-view__state">{{ t("flow.loading") }}</p>
@@ -37,12 +32,14 @@
         :key="section.key"
         class="flow-view__section"
         :class="[`flow-view__section--${section.key}`, dropClass(dropSigns[section.key])]"
+        :data-drop-section="section.add.section"
       >
         <div class="flow-view__head">
           <span class="flow-view__keyword">{{ section.title }}</span>
           <small>{{ section.hint }}</small>
+          <!-- Steps aside while the chip at the pointer says the same -->
           <span
-            v-if="dropSigns[section.key]"
+            v-if="dropSigns[section.key] && entityDrop.chipSection.value !== section.add.section"
             class="flow-view__drop-sign"
             :class="{ 'flow-view__drop-sign--no': !dropSigns[section.key]?.isOk }"
           >
@@ -90,6 +87,7 @@ import { computed, provide, toRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import SegmentedControl from "@/components/common/SegmentedControl.vue";
+import { vDropZone } from "@/composables/dragDrop/useDragSession";
 import { useFlowEntityDrop, type DropSign } from "@/composables/dragDrop/useFlowEntityDrop";
 import { useFlowPopover } from "@/composables/flow/useFlowPopover";
 import { useFlowSections } from "@/composables/flow/useFlowSections";

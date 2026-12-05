@@ -8,9 +8,8 @@
       'area-node--actions': hasActions,
     }"
     :data-ctx="contextKey({ kind: CONTEXT_KIND.area, id: areaId ?? '' })"
-    @dragover="onDragOver"
-    @dragleave="onDragLeave"
-    @drop="onDrop"
+    :data-area-id="areaId ?? ''"
+    v-drop-zone="zone"
   >
     <button type="button" class="area-node__main" @click="emit('select')">
       <AppIcon :icon="icon" :fallback="iconClass" />
@@ -67,11 +66,12 @@ import AppIcon from "@/components/common/AppIcon.vue";
 import InlineNameInput from "@/components/common/InlineNameInput.vue";
 import RowMenuButton from "@/components/common/RowMenuButton.vue";
 
+import { vDropZone } from "@/composables/dragDrop/useDragSession";
 import { useEntryDropTarget } from "@/composables/dragDrop/useEntryDropTarget";
 import { CONTEXT_KIND, contextKey } from "@/utils/contextMenu";
 
 /** One area in the tree of the area view; entries dropped on it get it as their own area. */
-defineProps<{
+const props = defineProps<{
   /** Null for "Ohne Bereich" (its context menu shows the placeholder). */
   areaId: string | null;
   name: string;
@@ -97,8 +97,17 @@ const emit = defineEmits<{
 const isRenaming = ref(false);
 
 const { t } = useI18n();
-const { isDropOver, onDragOver, onDragLeave, onDrop } = useEntryDropTarget({
+const { isDropOver, zone } = useEntryDropTarget({
+  text: (count) => {
+    const name = props.name;
+    if (props.areaId === null) {
+      return count > 1 ? t("drag.noAreaMany", { count }) : t("drag.noArea");
+    }
+    return count > 1 ? t("drag.areaMany", { name, count }) : t("drag.area", { name });
+  },
   onEntryDropped: (entityId) => emit("dropEntry", entityId),
+  // Only entries take an area by a drop; the chip says so instead of a silent refusal
+  plainRefusal: () => t("drag.why.areaEntity"),
 });
 </script>
 
