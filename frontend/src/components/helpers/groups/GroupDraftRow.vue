@@ -69,7 +69,8 @@ const subtitle = computed(() =>
   background: var(--hover);
 }
 
-.group-draft-row--active {
+.group-draft-row--active,
+.group-draft-row--active:hover {
   background: var(--surface);
   border-color: var(--line-strong);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);

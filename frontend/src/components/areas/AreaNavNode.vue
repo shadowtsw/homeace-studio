@@ -161,7 +161,8 @@ const { isDropOver, zone } = useEntryDropTarget({
   color: var(--faint);
 }
 
-.area-node--active {
+.area-node--active,
+.area-node--active:hover {
   background: var(--surface);
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
@@ -171,7 +172,8 @@ const { isDropOver, zone } = useEntryDropTarget({
   font-weight: 600;
 }
 
-.area-node--drop {
+.area-node--drop,
+.area-node--drop:hover {
   background: var(--accent-soft);
   box-shadow: inset 0 0 0 2px var(--accent);
 }

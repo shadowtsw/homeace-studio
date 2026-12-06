@@ -237,7 +237,8 @@ const canDelete = computed(() => canDeleteFolder(props.node));
   opacity: 0.5;
 }
 
-.category-tree-node--active {
+.category-tree-node--active,
+.category-tree-node--active:hover {
   background: var(--surface);
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
@@ -246,7 +247,8 @@ const canDelete = computed(() => canDeleteFolder(props.node));
   font-weight: 600;
 }
 
-.category-tree-node--drop {
+.category-tree-node--drop,
+.category-tree-node--drop:hover {
   background: var(--accent-soft);
   box-shadow: inset 0 0 0 2px var(--accent);
 }
@@ -368,7 +370,8 @@ const canDelete = computed(() => canDeleteFolder(props.node));
 }
 
 /* Being dragged: stays as a pale placeholder, like a dragged row of the list. */
-.category-tree-node--lifted {
+.category-tree-node--lifted,
+.category-tree-node--lifted:hover {
   outline: 1px dashed var(--line-strong);
   outline-offset: -1px;
   background: transparent;

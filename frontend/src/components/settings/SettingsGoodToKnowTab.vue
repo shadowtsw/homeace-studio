@@ -113,6 +113,7 @@ watch(
 }
 
 .good-to-know__topic--on,
+.good-to-know__topic--on:hover,
 .good-to-know__topic--on .mdi {
   background: var(--accent-soft);
   color: var(--accent);

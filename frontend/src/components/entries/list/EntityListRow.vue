@@ -204,17 +204,9 @@ function release(): void {
   cursor: grabbing;
 }
 
-/* Being dragged: stays as a pale placeholder, the chip at the pointer carries it. */
-.entity-list-row--lifted,
-.entity-list-row--lifted:hover {
-  border-style: dashed;
-  border-color: var(--line-strong);
-  background: transparent;
-  opacity: 0.38;
-}
-
 /* Like the open entry row */
-.entity-list-row--active {
+.entity-list-row--active,
+.entity-list-row--active:hover {
   border-color: var(--line-strong);
   background: var(--surface);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
@@ -337,8 +329,18 @@ function release(): void {
   }
 }
 
-.entity-list-row--checked {
+.entity-list-row--checked,
+.entity-list-row--checked:hover {
   background: var(--accent-soft);
+}
+
+/* Being dragged: stays as a pale placeholder, the chip at the pointer carries it. */
+.entity-list-row--lifted,
+.entity-list-row--lifted:hover {
+  border-style: dashed;
+  border-color: var(--line-strong);
+  background: transparent;
+  opacity: 0.38;
 }
 
 /* Like the boxes of entry rows: faint until hovered or something is ticked */

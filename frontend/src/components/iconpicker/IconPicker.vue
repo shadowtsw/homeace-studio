@@ -271,7 +271,8 @@ usePageScrollLock();
   background: var(--hover);
 }
 
-.icon-picker__cell--on {
+.icon-picker__cell--on,
+.icon-picker__cell--on:hover {
   border-color: var(--accent);
   background: var(--accent-soft);
   color: var(--accent);

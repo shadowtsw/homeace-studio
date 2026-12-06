@@ -274,14 +274,16 @@ function selectNode(path: string): void {
   background: var(--hover);
 }
 
-.category-tree__special--active {
+.category-tree__special--active,
+.category-tree__special--active:hover {
   background: var(--surface);
   color: var(--fg);
   font-weight: 600;
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 
-.category-tree__special--drop {
+.category-tree__special--drop,
+.category-tree__special--drop:hover {
   background: var(--accent-soft);
   box-shadow: inset 0 0 0 2px var(--accent);
 }

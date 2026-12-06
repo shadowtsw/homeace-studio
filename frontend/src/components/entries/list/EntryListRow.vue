@@ -252,15 +252,6 @@ function startPress(event: PointerEvent): void {
   opacity: 0.55;
 }
 
-/* Being dragged: stays as a pale placeholder, the chip at the pointer carries it. */
-.entry-list-row--lifted,
-.entry-list-row--lifted:hover {
-  border-style: dashed;
-  border-color: var(--line-strong);
-  background: transparent;
-  opacity: 0.38;
-}
-
 .entry-list-row__moving {
   color: var(--muted);
 }
@@ -300,7 +291,8 @@ function startPress(event: PointerEvent): void {
   opacity: 0.15;
 }
 
-.entry-list-row--checked {
+.entry-list-row--checked,
+.entry-list-row--checked:hover {
   background: var(--accent-soft);
 }
 
@@ -310,10 +302,20 @@ function startPress(event: PointerEvent): void {
   }
 }
 
-.entry-list-row--active {
+.entry-list-row--active,
+.entry-list-row--active:hover {
   background: var(--surface);
   border-color: var(--line-strong);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+/* Being dragged: stays as a pale placeholder, the chip at the pointer carries it. */
+.entry-list-row--lifted,
+.entry-list-row--lifted:hover {
+  border-style: dashed;
+  border-color: var(--line-strong);
+  background: transparent;
+  opacity: 0.38;
 }
 
 .entry-list-row--off .entry-list-row__name {

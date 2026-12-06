@@ -181,7 +181,8 @@ onMounted(() => searchInput.value?.focus());
 }
 
 .folder-tree-panel__folder:focus-visible,
-.folder-tree-panel__folder--current {
+.folder-tree-panel__folder--current,
+.folder-tree-panel__folder--current:hover {
   background: var(--accent-soft);
   color: var(--accent);
 }
