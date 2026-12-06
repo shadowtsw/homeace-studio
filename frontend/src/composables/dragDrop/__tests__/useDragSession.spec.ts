@@ -217,3 +217,59 @@ describe("useDragSession", () => {
     expect(session.active.value).toBeNull();
   });
 });
+
+describe("useDragSession: the flight back after Escape (review T2)", () => {
+  it("runs no frame of the drag any more: nothing scrolls along or lights up again", () => {
+    // Frames wait until the test runs them, like the browser's next paint
+    const frames = new Map<number, FrameRequestCallback>();
+    let nextFrame = 1;
+    const runFrame = window.requestAnimationFrame;
+    const stopFrame = window.cancelAnimationFrame;
+    window.requestAnimationFrame = (run) => {
+      frames.set(nextFrame, run);
+      return nextFrame++;
+    };
+    window.cancelAnimationFrame = (id) => void frames.delete(id);
+    const runFrames = () => {
+      const waiting = [...frames.values()];
+      frames.clear();
+      waiting.forEach((run) => run(0));
+    };
+    let landed: (() => void) | null = null;
+    session.bindGhost({ move: () => undefined, flyBack: (_box, done) => (landed = done) });
+
+    try {
+      const target = zone({ text: "Loslassen", isOk: true });
+      const { app, byId } = mountZones(target, zone(null));
+      const source = row({
+        kind: DRAG_KIND.entity,
+        id: "light.a",
+        ids: ["light.a"],
+        look: look("A"),
+      });
+      source.dispatchEvent(pointer("pointerdown", 0, 0));
+      under = byId("leaf");
+      window.dispatchEvent(pointer("pointermove", 30, 0));
+      runFrames();
+      expect(session.status.value?.isOk).toBe(true);
+
+      // A frame is waiting when Escape comes
+      window.dispatchEvent(pointer("pointermove", 31, 0));
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      target.over.mockClear();
+      runFrames();
+
+      expect(target.over).not.toHaveBeenCalled();
+      expect(session.status.value).toBeNull();
+      // Landed: the drag is over
+      (landed as (() => void) | null)?.();
+      expect(session.active.value).toBeNull();
+      expect(target.drop).not.toHaveBeenCalled();
+      app.unmount();
+    } finally {
+      session.bindGhost(null);
+      window.requestAnimationFrame = runFrame;
+      window.cancelAnimationFrame = stopFrame;
+    }
+  });
+});

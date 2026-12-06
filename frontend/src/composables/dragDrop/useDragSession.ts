@@ -196,7 +196,10 @@ function cancel(): void {
     finish();
     return;
   }
-  // Nothing under the pointer counts any more while it flies
+  // Nothing under the pointer counts any more while it flies: no frame that scrolls along at an
+  // edge or lights a drop place again (the pointer's listeners are off by now)
+  if (frame) cancelAnimationFrame(frame);
+  frame = 0;
   current?.zone.leave?.();
   current = null;
   status.value = null;
