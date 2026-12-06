@@ -7,9 +7,9 @@
   "exclude": [],
 
   "compilerOptions": {
-    // Vitest runs in a different environment than the application code.
-    // Adjust lib and types accordingly.
-    "lib": [],
+    // Vitest runs in a different environment than the application code: Node and jsdom types on
+    // top. The language and DOM stay those of the app, or code a test pulls in fails here only.
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": ["node", "jsdom"],
 
     // `vue-tsc --build` produces a .tsbuildinfo file for incremental type-checking.

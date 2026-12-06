@@ -17,6 +17,5 @@ export function deviceClassLabel({
   deviceClass: string;
 }): string {
   const key = `entity.deviceClass.${deviceClass}`;
-  // Not replaceAll: the type check of the tests has no ES2021
-  return i18n.global.te(key) ? t(key) : deviceClass.replace(/_/g, " ");
+  return i18n.global.te(key) ? t(key) : deviceClass.replaceAll("_", " ");
 }
