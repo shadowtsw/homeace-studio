@@ -48,15 +48,18 @@ function mountZones(outer: DropZone, inner: DropZone) {
 }
 
 function pointer(type: string, x: number, y: number, extra: PointerEventInit = {}): PointerEvent {
-  // jsdom has no PointerEvent; a MouseEvent with the pointer's fields does
+  // jsdom has no PointerEvent; a MouseEvent with the pointer's fields does. Like a browser, the
+  // left button counts as held from the press until it comes up.
+  const { buttons = type === "pointerup" ? 0 : 1, ...rest } = extra;
   const event = new MouseEvent(type, {
     bubbles: true,
     cancelable: true,
     clientX: x,
     clientY: y,
     button: 0,
+    buttons,
   });
-  Object.assign(event, { pointerType: "mouse", pointerId: 1, ...extra });
+  Object.assign(event, { pointerType: "mouse", pointerId: 1, ...rest });
   return event as PointerEvent;
 }
 
@@ -271,5 +274,62 @@ describe("useDragSession: the flight back after Escape (review T2)", () => {
       window.requestAnimationFrame = runFrame;
       window.cancelAnimationFrame = stopFrame;
     }
+  });
+});
+
+describe("useDragSession: a button-up that never reached the page (review T4)", () => {
+  /** A drag over a fitting place, with the left button held. */
+  function dragOverTarget() {
+    const target = zone({ text: "Loslassen: kommt nach „Haus“", isOk: true });
+    const mounted = mountZones(target, zone(null));
+    const source = row({
+      kind: DRAG_KIND.entry,
+      id: "automation.a",
+      ids: ["automation.a"],
+      look: look("A"),
+    });
+    source.dispatchEvent(pointer("pointerdown", 0, 0));
+    under = mounted.byId("leaf");
+    window.dispatchEvent(pointer("pointermove", 30, 0));
+    expect(session.status.value?.isOk).toBe(true);
+    return { target, source, ...mounted };
+  }
+
+  it("a move without the button ends the drag without a drop; the next click drops nothing", () => {
+    const { target, app } = dragOverTarget();
+
+    // The browser's menu took the button-up; the pointer moves on with no button held
+    window.dispatchEvent(pointer("pointermove", 40, 0, { buttons: 0 }));
+    expect(session.active.value).toBeNull();
+    expect(document.body.classList.contains("is-dragging")).toBe(false);
+
+    window.dispatchEvent(pointer("pointerdown", 40, 0));
+    window.dispatchEvent(pointer("pointerup", 40, 0));
+    expect(target.drop).not.toHaveBeenCalled();
+    app.unmount();
+  });
+
+  it("a click right away, without moving, drops nothing either", () => {
+    const { target, app } = dragOverTarget();
+
+    window.dispatchEvent(pointer("pointerdown", 30, 0));
+    window.dispatchEvent(pointer("pointerup", 30, 0));
+
+    expect(target.drop).not.toHaveBeenCalled();
+    expect(session.active.value).toBeNull();
+    app.unmount();
+  });
+
+  it("a right click while dragging opens no browser menu and ends the drag", () => {
+    const { target, app } = dragOverTarget();
+
+    const menu = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
+    window.dispatchEvent(menu);
+
+    expect(menu.defaultPrevented).toBe(true);
+    expect(session.active.value).toBeNull();
+    window.dispatchEvent(pointer("pointerup", 30, 0));
+    expect(target.drop).not.toHaveBeenCalled();
+    app.unmount();
   });
 });

@@ -244,7 +244,23 @@ function swallowClick(): void {
   window.setTimeout(() => window.removeEventListener("click", stop, { capture: true }), 0);
 }
 
+/** The primary button in `PointerEvent.buttons`. */
+const PRIMARY_BUTTON = 1;
+
+/**
+ * The button came up where no `pointerup` reached the page (a browser menu took the pointer): ends
+ * the press or the drag without a drop, so the next click never drops it somewhere.
+ */
+function endLost(): void {
+  stopListening();
+  if (active.value) finish();
+}
+
 function onMove(event: PointerEvent): void {
+  if ((event.buttons & PRIMARY_BUTTON) === 0) {
+    endLost();
+    return;
+  }
   if (press && !active.value) {
     if (Math.hypot(event.clientX - press.x, event.clientY - press.y) < START_PX) return;
     const drag = press.begin();
@@ -285,6 +301,22 @@ function onLost(event: Event): void {
   if (active.value) finish();
 }
 
+/**
+ * A new press while one is held: the browser sends no `pointerdown` for a second button, so the
+ * first one came up unseen. Ends it without a drop; the new press goes on as usual.
+ */
+function onPressAgain(): void {
+  endLost();
+}
+
+/** A right click while dragging: no browser menu (it would swallow the button-up), the drag ends. */
+function onMenu(event: Event): void {
+  if (!active.value) return;
+  event.preventDefault();
+  stopListening();
+  cancel();
+}
+
 /** Pressing and moving over rows must not select their text. */
 function noSelect(event: Event): void {
   event.preventDefault();
@@ -293,7 +325,9 @@ function noSelect(event: Event): void {
 const LISTENERS = [
   ["pointermove", onMove],
   ["pointerup", onUp],
+  ["pointerdown", onPressAgain],
   ["pointercancel", onLost],
+  ["contextmenu", onMenu],
   ["keydown", onKey],
   ["blur", onLost],
   ["selectstart", noSelect],
