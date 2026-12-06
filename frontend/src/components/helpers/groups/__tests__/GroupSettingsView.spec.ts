@@ -5,15 +5,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h } from "vue";
 import { createI18n } from "vue-i18n";
 
+import SaveFooter from "@/components/common/SaveFooter.vue";
 import { useOpenGroup } from "@/composables/groups/useOpenGroup";
 import de from "@/locales/de";
-import type { GroupView } from "@/services/groupHelpersService";
+import { saveGroup, type GroupView } from "@/services/groupHelpersService";
+import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
 import type { Entry } from "@/types/entry";
 
 import GroupSettingsView from "../GroupSettingsView.vue";
 
 /** Each group's answer waits until the test lets it through, like HA taking a moment. */
 const answers = new Map<string, (view: GroupView) => void>();
+/** The same for saves. */
+const saves = new Map<string, (view: GroupView) => void>();
 
 vi.mock("@/services/editorService", () => ({
   fetchEntities: vi.fn<() => Promise<never[]>>(() => Promise.resolve([])),
@@ -23,7 +27,9 @@ vi.mock("@/services/groupHelpersService", () => ({
   fetchGroup: vi.fn<(entityId: string) => Promise<GroupView>>(
     (entityId) => new Promise((resolve) => answers.set(entityId, resolve)),
   ),
-  saveGroup: vi.fn<() => Promise<never>>(),
+  saveGroup: vi.fn<(options: { entityId: string }) => Promise<GroupView>>(
+    ({ entityId }) => new Promise((resolve) => saves.set(entityId, resolve)),
+  ),
 }));
 
 const groupOf = (kind: GroupView["kind"], members: string[]): GroupView => ({
@@ -64,6 +70,7 @@ function setUp() {
 beforeEach(() => {
   setActivePinia(createPinia());
   answers.clear();
+  saves.clear();
 });
 
 describe("GroupSettingsView: the list's pre-filter from group to group (owner, 05.12.)", () => {
@@ -98,5 +105,56 @@ describe("GroupSettingsView: the list's pre-filter from group to group (owner, 0
 
     wrapper.unmount();
     expect(open.misfitOf("switch.fan")).toBeNull();
+  });
+});
+
+describe("GroupSettingsView: another group opened while one saves (review R2)", () => {
+  it("never shows or keeps the saved group's members in the next one", async () => {
+    const groupDrafts = useGroupDraftsStore();
+    // Unsaved edits of both groups, as switching entries keeps them
+    groupDrafts.keepEdit({
+      entityId: "light.group_a",
+      saved: groupOf("light", ["light.kitchen"]).settings,
+      value: groupOf("light", ["light.kitchen", "light.hall"]).settings,
+      showAgain: [],
+    });
+    groupDrafts.keepEdit({
+      entityId: "switch.group_b",
+      saved: groupOf("switch", ["switch.fan"]).settings,
+      value: groupOf("switch", ["switch.fan", "switch.pump"]).settings,
+      showAgain: [],
+    });
+    const { wrapper } = setUp();
+    await flushPromises();
+    answers.get("light.group_a")?.(groupOf("light", ["light.kitchen"]));
+    await flushPromises();
+
+    // A is saved; HA takes a moment, and B is opened and loaded meanwhile
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+    await wrapper.setProps({ entry: entryOf("switch.group_b") });
+    await flushPromises();
+    answers.get("switch.group_b")?.(groupOf("switch", ["switch.fan"]));
+    await flushPromises();
+
+    saves.get("light.group_a")?.(groupOf("light", ["light.kitchen", "light.hall"]));
+    await flushPromises();
+
+    expect(groupDrafts.edits["light.group_a"]).toBeUndefined();
+    expect(groupDrafts.edits["switch.group_b"]?.value.members).toEqual([
+      "switch.fan",
+      "switch.pump",
+    ]);
+    expect(wrapper.text()).not.toContain("light.hall");
+
+    // Saving B sends B's own members
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+    expect(vi.mocked(saveGroup)).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        entityId: "switch.group_b",
+        settings: expect.objectContaining({ members: ["switch.fan", "switch.pump"] }),
+      }),
+    );
   });
 });

@@ -148,25 +148,26 @@ async function load(): Promise<void> {
     draft.value = structuredClone(toRaw(drafts.helpers[entityId]?.value) ?? view.settings);
     loadedId.value = entityId;
   } catch {
-    hasError.value = true;
+    if (entityId === props.entry.entityId) hasError.value = true;
   } finally {
-    isLoading.value = false;
+    if (entityId === props.entry.entityId) isLoading.value = false;
   }
 }
 
 async function save(): Promise<void> {
   if (!draft.value || !required.check() || problem.value) return;
 
+  const { entityId, name } = props.entry;
   isSaving.value = true;
 
   try {
-    const view = await saveHelperSettings({
-      entityId: props.entry.entityId,
-      settings: draft.value,
-    });
+    const view = await saveHelperSettings({ entityId, settings: draft.value });
+    drafts.dropHelper(entityId);
+    toasts.show({ text: t("helperSettings.saved", { name }) });
+    // Another entry opened meanwhile shows its own settings, never this answer
+    if (entityId !== props.entry.entityId) return;
     saved.value = view.settings;
     draft.value = structuredClone(view.settings);
-    toasts.show({ text: t("helperSettings.saved", { name: props.entry.name }) });
   } catch (error) {
     toasts.show({
       text: messages.textFor({ error, fallback: t("errors.actionFailed") }),

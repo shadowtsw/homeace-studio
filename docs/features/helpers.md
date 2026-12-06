@@ -70,6 +70,10 @@ Problems (min/max, a circle, left-out members) stay where they were, above or be
 - Unsaved settings are kept per entry in `draftsStore` (`keepHelper`), so they survive switching tabs
   and entries. The tab reloads HA's settings on entity change and puts the kept draft on top; when HA's
   settings differ from the draft's `base`, the footer says so (`save.remoteChanged`).
+- Pitfall: the settings tab (helper and group) is the same component for every entry. A save that answers
+  after another entry was opened only drops the saved entry's draft and shows its toast; it never writes
+  into the open view (that would show the old entry's settings under the new title, and the next save
+  would send them to the wrong entry). The same for a load that fails late.
 
 ## Group helpers
 

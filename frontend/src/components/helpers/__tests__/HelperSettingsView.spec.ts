@@ -1,0 +1,94 @@
+// @vitest-environment jsdom
+import { flushPromises, mount } from "@vue/test-utils";
+import { createPinia, setActivePinia } from "pinia";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createI18n } from "vue-i18n";
+
+import SaveFooter from "@/components/common/SaveFooter.vue";
+import type { HelperSettings } from "@/constants/helpers";
+import de from "@/locales/de";
+import { saveHelperSettings, type HelperSettingsView } from "@/services/helpersService";
+import { useDraftsStore } from "@/stores/draftsStore";
+import type { Entry } from "@/types/entry";
+
+import HelperSettingsViewComponent from "../HelperSettingsView.vue";
+
+/** Each answer waits until the test lets it through, like HA taking a moment. */
+const answers = new Map<string, (view: HelperSettingsView) => void>();
+const saves = new Map<string, (view: HelperSettingsView) => void>();
+
+vi.mock("@/services/helpersService", () => ({
+  fetchHelperSettings: vi.fn<(entityId: string) => Promise<HelperSettingsView>>(
+    (entityId) => new Promise((resolve) => answers.set(entityId, resolve)),
+  ),
+  saveHelperSettings: vi.fn<(options: { entityId: string }) => Promise<HelperSettingsView>>(
+    ({ entityId }) => new Promise((resolve) => saves.set(entityId, resolve)),
+  ),
+}));
+
+const counter = (initial: number): HelperSettings => ({
+  initial,
+  step: 1,
+  minimum: "",
+  maximum: "",
+  restore: true,
+});
+const viewOf = (initial: number): HelperSettingsView => ({
+  type: "counter",
+  settings: counter(initial),
+});
+const entryOf = (entityId: string): Entry =>
+  ({
+    entityId,
+    name: entityId,
+    domain: "counter",
+    isInRegistry: true,
+    labels: [],
+  }) as unknown as Entry;
+
+beforeEach(() => {
+  setActivePinia(createPinia());
+  answers.clear();
+  saves.clear();
+});
+
+describe("HelperSettingsView: another helper opened while one saves (review R2)", () => {
+  it("never shows or keeps the saved helper's settings in the next one", async () => {
+    const drafts = useDraftsStore();
+    drafts.keepHelper({ entityId: "counter.a", saved: counter(1), value: counter(5) });
+    drafts.keepHelper({ entityId: "counter.b", saved: counter(2), value: counter(7) });
+    const wrapper = mount(HelperSettingsViewComponent, {
+      props: { entry: entryOf("counter.a"), isTechnicalDetailsVisible: false },
+      global: {
+        plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })],
+        stubs: { teleport: true },
+      },
+    });
+    await flushPromises();
+    answers.get("counter.a")?.(viewOf(1));
+    await flushPromises();
+
+    // A is saved; B is opened and loaded meanwhile
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+    await wrapper.setProps({ entry: entryOf("counter.b") });
+    await flushPromises();
+    answers.get("counter.b")?.(viewOf(2));
+    await flushPromises();
+
+    saves.get("counter.a")?.(viewOf(5));
+    await flushPromises();
+
+    expect(drafts.helpers["counter.a"]).toBeUndefined();
+    expect(drafts.helpers["counter.b"]?.value.initial).toBe(7);
+
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+    expect(vi.mocked(saveHelperSettings)).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        entityId: "counter.b",
+        settings: expect.objectContaining({ initial: 7 }),
+      }),
+    );
+  });
+});

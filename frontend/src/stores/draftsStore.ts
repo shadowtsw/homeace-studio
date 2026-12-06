@@ -57,6 +57,13 @@ export const useDraftsStore = defineStore("drafts", () => {
     helpers.value = { ...rest, [entityId]: { base, value: plainCopy(value) } };
   }
 
+  /** The helper is saved (also from another entry opened meanwhile): nothing left to keep. */
+  function dropHelper(entityId: string): void {
+    const rest = { ...helpers.value };
+    delete rest[entityId];
+    helpers.value = rest;
+  }
+
   /** Keeps a scene's edits with the devices added in the editor; like {@link keepHelper}. */
   function keepScene({ entityId, saved, value, added }: KeepSceneOptions): void {
     const rest = { ...scenes.value };
@@ -100,6 +107,7 @@ export const useDraftsStore = defineStore("drafts", () => {
     sceneUndo,
     unsavedIds,
     keepHelper,
+    dropHelper,
     keepScene,
     dropScene,
     noteAutoSave,

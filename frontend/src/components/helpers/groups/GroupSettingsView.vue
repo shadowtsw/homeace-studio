@@ -205,18 +205,20 @@ async function load(): Promise<void> {
     showAgain.value = kept ? [...kept.showAgain] : [];
     loadedId.value = entityId;
   } catch {
+    // Another entry may have been opened meanwhile: its own load decides
+    if (entityId !== props.entry.entityId) return;
     hasError.value = true;
     // No members to show: the kept group goes
     openGroup.hide(openGroupToken);
   } finally {
-    isLoading.value = false;
+    if (entityId === props.entry.entityId) isLoading.value = false;
   }
 }
 
 async function save(): Promise<void> {
   if (!draft.value || !required.check()) return;
 
-  const entityId = props.entry.entityId;
+  const { entityId, name } = props.entry;
   const members = draft.value.members;
   const again = showAgain.value.filter((id) => !members.includes(id));
   isSaving.value = true;
@@ -224,20 +226,23 @@ async function save(): Promise<void> {
 
   try {
     const saved = await saveGroup({ entityId, settings: draft.value, showAgain: again });
-    view.value = saved;
     groupDrafts.noteView({ entityId, view: saved });
-    draft.value = plainCopy(saved.settings);
-    showAgain.value = [];
     groupDrafts.dropEdit(entityId);
     const names = again.map((id) => nameOf(id) ?? id).join(", ");
     toasts.show({
       text: again.length
-        ? t("group.savedShown", { name: props.entry.name, names })
-        : t("helperSettings.saved", { name: props.entry.name }),
+        ? t("group.savedShown", { name, names })
+        : t("helperSettings.saved", { name }),
     });
+    // Saving takes a moment: another group opened meanwhile never shows this group's answer
+    if (entityId !== props.entry.entityId) return;
+    view.value = saved;
+    draft.value = plainCopy(saved.settings);
+    showAgain.value = [];
   } catch (error) {
     const path = error instanceof ApiError ? error.data?.params?.path : undefined;
-    if (error instanceof ApiError && error.messageId === CONTAINS_ITSELF && path) {
+    const isStillOpen = entityId === props.entry.entityId;
+    if (isStillOpen && error instanceof ApiError && error.messageId === CONTAINS_ITSELF && path) {
       circle.value = circleWayNames({ path: String(path), nameOf });
       return;
     }
