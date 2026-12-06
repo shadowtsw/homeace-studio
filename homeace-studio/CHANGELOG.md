@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.16.0
+
+- Group helpers can be created and changed here. "New helper" has a tile "Group", and New → Group starts a group in
+  the detail column; Home Assistant gets it with "Create in HA". Drag members in from the list; the first member
+  decides the kind of group. Change the members and their order, "Hide members", "All entities" and, for sensor
+  groups, "Type"; copy and delete groups. "Combine into a group" makes one from ticked entities.
+- Entity details: a click on an entity opens "Properties" and "Dependencies". Change its name, icon, area, labels
+  and entity ID, enable, disable or hide it, give it aliases, a note and a star, and set "Display in Home
+  Assistant". Ticked entities get "Move to …", area, labels and "More …" for all of them at once. Disabled entities
+  are dimmed; "Hide disabled" takes them out of the list.
+- One right-click menu for entries, entities, folders and areas: right click, a long press on the phone, "⋮" on a
+  row or Shift+F10. On ticked rows it applies to all of them; "Good to know" explains it.
+- Dragging shows a chip at the pointer that says in green what letting go does ("Drop: …") and in grey why not.
+  Letting go where it does not fit, or Escape, changes nothing.
+- While a group is open, rows that cannot join it are dimmed, with the reason. "Hide entities that don't fit an open
+  group" (General, on by default) leaves them out of the "Entities" tab.
+- A member's name in a group opens its details, and every jump by link into another detail shows "← <where it came
+  from>" to go back step by step.
+- Helpers in the list say which kind they are ("Helper · Number", "Helper · Light group"), the "Settings" tab has
+  sections like "Properties", and the row under the mouse stands out in every theme.
+- Fixed: changing an entity ID also changes it in group helpers; saving a group or helper and opening another one
+  right away keeps their members apart; deleting an entry drops its unsaved changes; the right-click menu no longer
+  scrolls sideways.
+
 ## 0.15.7
 
 - Fixed: required fields are marked with *. "Create" and "Save to HA" stay clickable while one is empty: a click

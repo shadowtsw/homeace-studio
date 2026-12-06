@@ -40,6 +40,65 @@ export const RELEASES_URL = "https://github.com/shadowtsw/homeace-studio/release
  */
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    version: "0.16.0",
+    items: [
+      {
+        icon: "mdi-group",
+        title: {
+          de: "Gruppen direkt hier anlegen",
+          en: "Create groups right here",
+          fr: "Créer des groupes ici même",
+          es: "Crea grupos aquí mismo",
+          ru: "Группы прямо здесь",
+        },
+        text: {
+          de: "Unter „Neuer Helfer“ oder „Neu → Gruppe“ entsteht eine Gruppe: Mitglieder aus der Liste hineinziehen, wählen, ob sie versteckt werden, und mit „In HA anlegen“ speichern. Bestehende Gruppen lassen sich ändern, kopieren und löschen.",
+          en: "Start a group under “New helper” or “New → Group”: drag members in from the list, choose whether to hide them, and save with “Create in HA”. Existing groups can be changed, copied and deleted.",
+          fr: "Un groupe se crée via « Nouvelle entrée » ou « Nouveau → Groupe » : glissez-y des membres depuis la liste, choisissez de les masquer ou non, puis enregistrez avec « Créer dans HA ». Les groupes existants se modifient, se copient et se suppriment.",
+          es: "Empieza un grupo con “Nuevo ayudante” o “Nuevo → Grupo”: arrastra miembros desde la lista, elige si se ocultan y guarda con “Crear en HA”. Los grupos existentes se pueden cambiar, copiar y eliminar.",
+          ru: "Группа создаётся через «Новый вспомогательный элемент» или «Создать → Группа»: перетащите участников из списка, решите, скрывать ли их, и сохраните кнопкой «Создать в HA». Существующие группы можно менять, копировать и удалять.",
+        },
+        show: "helpers",
+      },
+      {
+        icon: "mdi-tune-variant",
+        title: {
+          de: "Entitäten mit eigenen Eigenschaften",
+          en: "Entities with properties of their own",
+          fr: "Des propriétés pour les entités",
+          es: "Propiedades para las entidades",
+          ru: "Свойства объектов",
+        },
+        text: {
+          de: "Ein Klick auf eine Entität öffnet ihre „Eigenschaften“: Name, Symbol, Bereich, Labels, Aliasse, aktiviert oder ausgeblendet und die „Anzeige in Home Assistant“. Mehrere angehakte Entitäten änderst du auf einmal oder machst mit „Als Gruppe zusammenfassen“ eine Gruppe daraus.",
+          en: "A click on an entity opens its “Properties”: name, icon, area, labels, aliases, enabled or hidden, and “Display in Home Assistant”. Tick several entities to change them all at once, or use “Combine into a group”.",
+          fr: "Un clic sur une entité ouvre ses « Propriétés » : nom, icône, pièce, étiquettes, alias, activée ou masquée, et « Affichage dans Home Assistant ». Cochez plusieurs entités pour les modifier d'un coup, ou utilisez « Réunir en un groupe ».",
+          es: "Un clic en una entidad abre sus “Propiedades”: nombre, icono, área, etiquetas, alias, activada u oculta, y “Visualización en Home Assistant”. Marca varias entidades para cambiarlas a la vez o usa “Combinar en un grupo”.",
+          ru: "Щелчок по объекту открывает его «Свойства»: название, значок, пространство, метки, псевдонимы, включён или скрыт и «Отображение в Home Assistant». Отметьте несколько объектов, чтобы изменить их сразу, или нажмите «Объединить в группу».",
+        },
+        show: "entities",
+      },
+      {
+        icon: "mdi-menu-open",
+        title: {
+          de: "Ein Menü für alles per Rechtsklick",
+          en: "One menu on right click",
+          fr: "Un menu au clic droit",
+          es: "Un menú con el clic derecho",
+          ru: "Одно меню по правому клику",
+        },
+        text: {
+          de: "Rechtsklick, langes Drücken am Handy oder „⋮“ öffnet ein Menü für Einträge, Entitäten, Ordner und Bereiche. Auf angehakten Zeilen gilt es für alle. Mehr dazu unter „Gut zu wissen“.",
+          en: "A right click, a long press on the phone or “⋮” opens one menu for entries, entities, folders and areas. On ticked rows it acts on all of them. More under “Good to know”.",
+          fr: "Un clic droit, un appui long sur le téléphone ou « ⋮ » ouvre un même menu pour les entrées, entités, dossiers et pièces. Sur des lignes cochées, il agit sur toutes. Plus de détails dans « Bon à savoir ».",
+          es: "Un clic derecho, una pulsación larga en el móvil o “⋮” abre un mismo menú para entradas, entidades, carpetas y áreas. En filas marcadas actúa sobre todas. Más en “Conviene saber”.",
+          ru: "Правый клик, долгое нажатие на телефоне или «⋮» открывает одно меню для записей, объектов, папок и пространств. На отмеченных строках оно действует на все. Подробнее в разделе «Полезно знать».",
+        },
+      },
+    ],
+    more: 1,
+  },
+  {
     version: "0.15.7",
     items: [
       {
