@@ -339,7 +339,7 @@ export class EntitiesService {
           movedDevices.add(entry.device_id);
         }
         // Its own area goes, so it follows the device
-        await this.checkChanges({ entry, changes: rest });
+        await this.checkChanges({ entry, changes: rest, hasCheckedAreaAndLabels: true });
         const result = await this.save({ entityId, changes: { ...rest, areaId: null } });
         checkEnabled({ wanted: rest, result });
         return {
@@ -350,7 +350,8 @@ export class EntitiesService {
         };
       }
 
-      await this.checkChanges({ entry, changes: registryChanges });
+      // Area and labels were checked once for all in updateMany
+      await this.checkChanges({ entry, changes: registryChanges, hasCheckedAreaAndLabels: true });
       const result = await this.save({ entityId, changes: registryChanges });
       checkEnabled({ wanted: registryChanges, result });
       return { entityId, isOk: true };
@@ -393,16 +394,24 @@ export class EntitiesService {
     return new Set(entityIds.filter((entityId) => known.has(entityId)));
   }
 
-  /** Checks against HA before anything is written: area, labels, "Show as", enabling. */
+  /**
+   * Checks against HA before anything is written: area, labels, "Show as", enabling. Several at once
+   * check area and labels once before the first (`hasCheckedAreaAndLabels`); the labels an entity
+   * already has are HA's own.
+   */
   private async checkChanges({
     entry,
     changes,
+    hasCheckedAreaAndLabels = false,
   }: {
     entry: HaEntityRegistryEntry;
     changes: EntityChanges;
+    hasCheckedAreaAndLabels?: boolean;
   }): Promise<void> {
-    if (changes.areaId) await this.requireArea(changes.areaId);
-    if (changes.labelIds) await this.requireLabels(changes.labelIds);
+    if (!hasCheckedAreaAndLabels) {
+      if (changes.areaId) await this.requireArea(changes.areaId);
+      if (changes.labelIds) await this.requireLabels(changes.labelIds);
+    }
 
     if (changes.isDisabled === false) {
       const by = flagBy(entry.disabled_by);

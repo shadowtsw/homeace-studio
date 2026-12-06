@@ -221,7 +221,8 @@ of a lock or an alarm panel.
 - `POST /api/entities/bulk` with `{ entityIds (1–200), changes: { areaId, useDeviceArea, addLabelIds,
   removeLabelIds, icon, isHidden, isDisabled, deviceClass, isFavorite, note } }` → one
   `{ entityId, isOk, message?, params? }` per entity, message `ENTITIES_BULK_DONE`. One entity after the
-  other; a refusal does not stop the rest. Labels are added or taken away, never replaced. With
+  other; a refusal does not stop the rest. Area and labels are checked once before the first entity
+  (an unknown one refuses the whole request). Labels are added or taken away, never replaced. With
   `useDeviceArea`, an entity without a name of its own moves its device (once per device) and gives up
   its own area.
 - Errors: `404 ENTITY_NOT_FOUND`, `404 AREA_NOT_FOUND`, `404 LABEL_NOT_FOUND`,

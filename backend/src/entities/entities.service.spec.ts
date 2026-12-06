@@ -395,6 +395,21 @@ describe("EntitiesService", () => {
       expect((await service.extras()).favorites).toEqual([SOLAR, STATE_ONLY]);
     });
 
+    it("asks HA for areas and labels once, not once per entity", async () => {
+      const { ha, service } = setup();
+      const call = jest.spyOn(ha, "call");
+
+      const results = await service.updateMany({
+        entityIds: [SOLAR, DOOR, NO_OWN_NAME],
+        changes: { areaId: "garden", useDeviceArea: true, addLabelIds: ["energy"] },
+      });
+
+      expect(results.every((result) => result.isOk)).toBe(true);
+      const asked = (type: string) => call.mock.calls.filter(([options]) => options.type === type);
+      expect(asked(HA_COMMAND.areaRegistryList)).toHaveLength(1);
+      expect(asked(HA_COMMAND.labelRegistryList)).toHaveLength(1);
+    });
+
     it("refuses an unknown area before touching anything", async () => {
       await expect(
         setup().service.updateMany({ entityIds: [SOLAR], changes: { areaId: "moon" } }),
