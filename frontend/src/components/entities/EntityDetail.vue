@@ -121,7 +121,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import AppIcon from "@/components/common/AppIcon.vue";
@@ -192,6 +192,8 @@ watch(
   },
   { immediate: true },
 );
+// Left for an entry or another view: live updates no longer read this entity
+onBeforeUnmount(() => detail.close(props.entity.entityId));
 
 const properties = computed(() =>
   detail.current?.entityId === props.entity.entityId ? detail.current : null,

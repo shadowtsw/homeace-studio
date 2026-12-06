@@ -119,7 +119,7 @@ The footer `<div id="entry-detail-footer">` always exists while an entry is open
 | --- | --- |
 | Flow (automation, script) | `useDisplayFlow` watch (StudioView) → `editorStore.loadFlow` |
 | Dependencies | `useDetailTabs` watch → `dependenciesStore.load` (entity detail: its own watch) |
-| Entity properties | `EntityDetail` watch → `entityDetailStore.load`; live updates → `refresh()` |
+| Entity properties | `EntityDetail` watch → `entityDetailStore.load`; live updates → `refresh()`, only while the details are open (leaving them calls `close`) |
 | Run history | `RunHistoryView` → `tracesStore.load`. The run shown on the flow is reset when the entry changes |
 | Scene / helper settings | their tab components on mount and on entity change; a kept draft from `draftsStore` comes back on top |
 

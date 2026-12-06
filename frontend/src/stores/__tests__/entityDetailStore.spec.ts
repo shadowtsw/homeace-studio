@@ -59,4 +59,29 @@ describe("entityDetailStore", () => {
     store.apply(props("light.other"));
     expect(store.current?.entityId).toBe("light.a");
   });
+
+  it("reads nothing more once the details were left", async () => {
+    vi.mocked(fetchEntityProperties).mockResolvedValue(props("light.a"));
+    const store = useEntityDetailStore();
+    await store.load("light.a");
+
+    store.close("light.a");
+    await store.refresh();
+
+    expect(store.current).toBeNull();
+    expect(fetchEntityProperties).toHaveBeenCalledTimes(1);
+  });
+
+  it("closing one entity leaves another one opened meanwhile", async () => {
+    vi.mocked(fetchEntityProperties).mockImplementation((entityId) =>
+      Promise.resolve(props(entityId)),
+    );
+    const store = useEntityDetailStore();
+    await store.load("light.a");
+    await store.load("light.b");
+
+    store.close("light.a");
+
+    expect(store.current?.entityId).toBe("light.b");
+  });
 });

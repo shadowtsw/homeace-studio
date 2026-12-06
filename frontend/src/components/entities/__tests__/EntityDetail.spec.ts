@@ -1,0 +1,95 @@
+// @vitest-environment jsdom
+import { flushPromises, mount } from "@vue/test-utils";
+import { createPinia, setActivePinia } from "pinia";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ref } from "vue";
+import { createI18n } from "vue-i18n";
+
+import de from "@/locales/de";
+import type { Dependencies } from "@/services/dependenciesService";
+import { fetchEntityProperties } from "@/services/entitiesService";
+import { useEntityDetailStore } from "@/stores/entityDetailStore";
+import type { EntityOption } from "@/types/editor";
+import type { EntityProperties } from "@/types/entity";
+
+import EntityDetail from "../EntityDetail.vue";
+
+vi.mock("@/services/entitiesService", () => ({
+  fetchEntityProperties: vi.fn<(entityId: string) => Promise<EntityProperties>>((entityId) =>
+    Promise.resolve({ entityId, displayName: entityId } as EntityProperties),
+  ),
+}));
+vi.mock("@/services/dependenciesService", () => ({
+  fetchDependencies: vi.fn<(entityId: string) => Promise<Dependencies>>((entityId) =>
+    Promise.resolve({ entityId, uses: [], usedBy: [] }),
+  ),
+}));
+vi.mock("@/composables/texts/useCurrentStateText", () => ({
+  useCurrentStateText: () => () => "",
+}));
+
+const entityOf = (entityId: string): EntityOption =>
+  ({
+    entityId,
+    name: entityId,
+    domain: entityId.split(".")[0],
+    state: "on",
+    categoryPath: null,
+    areaName: null,
+    isHidden: false,
+    isDisabled: false,
+  }) as unknown as EntityOption;
+
+function mountDetail(entityId: string) {
+  return mount(EntityDetail, {
+    props: {
+      entity: entityOf(entityId),
+      isTechnicalDetailsVisible: false,
+      allCategoryPaths: [],
+      entityActions: { isBusy: ref(false) } as never,
+      entityMove: {} as never,
+      entryActions: {} as never,
+    },
+    global: {
+      plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })],
+      stubs: {
+        AppIcon: true,
+        DependencyView: true,
+        EntityProperties: true,
+        EntryDetailTabs: true,
+      },
+    },
+  });
+}
+
+beforeEach(() => {
+  setActivePinia(createPinia());
+  vi.mocked(fetchEntityProperties).mockClear();
+});
+
+describe("EntityDetail: leaving the details (review R1)", () => {
+  it("live updates no longer read an entity whose details were left", async () => {
+    const wrapper = mountDetail("light.kitchen");
+    await flushPromises();
+    const detail = useEntityDetailStore();
+    expect(detail.current?.entityId).toBe("light.kitchen");
+
+    wrapper.unmount();
+    // What useLiveUpdates does on every message
+    if (detail.current) await detail.refresh();
+    await detail.refresh();
+
+    expect(detail.current).toBeNull();
+    expect(fetchEntityProperties).toHaveBeenCalledTimes(1);
+  });
+
+  it("switching to another entity keeps reading the open one", async () => {
+    const wrapper = mountDetail("light.kitchen");
+    await flushPromises();
+
+    await wrapper.setProps({ entity: entityOf("light.hall") });
+    await flushPromises();
+
+    expect(useEntityDetailStore().current?.entityId).toBe("light.hall");
+  });
+});

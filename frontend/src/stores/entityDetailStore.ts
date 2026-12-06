@@ -58,5 +58,17 @@ export const useEntityDetailStore = defineStore("entityDetail", () => {
     wanted = entityId;
   }
 
-  return { current, isLoading, hasError, load, refresh, apply, follow };
+  /**
+   * The details of this entity were left: nothing is open any more, so live updates stop reading it.
+   * Another entity opened meanwhile stays.
+   */
+  function close(entityId: string): void {
+    if (wanted !== entityId) return;
+    wanted = null;
+    current.value = null;
+    isLoading.value = false;
+    hasError.value = false;
+  }
+
+  return { current, isLoading, hasError, load, refresh, apply, follow, close };
 });
