@@ -8,9 +8,9 @@
     @created="(entityId) => emit('select', entityId)"
     @discarded="studio.selectEntry(null)"
   />
-  <!-- Check-up: the chosen card's content, until an entry is opened from it -->
+  <!-- Check-up: the chosen card's content, until an entry or a plain entity is opened from it -->
   <CheckupCardView
-    v-else-if="isCheckup && !data.selectedEntry.value"
+    v-else-if="isCheckup && !data.selectedEntry.value && !data.selectedEntity.value"
     :card="checkup.card"
     :all-category-paths="data.allCategoryPaths.value"
     @select="(entityId) => emit('select', entityId)"
@@ -24,7 +24,7 @@
     :entity-actions="entityActions"
     :entity-move="entityMove"
     :entry-actions="entryActions"
-    :back-label="trail.backLabel"
+    :back-label="trail.backLabel ?? checkupBackLabel"
     @back="onBack"
     @open="(entityId) => jumpFromDependencies(entityId)"
   />
@@ -193,10 +193,15 @@ function startTitleRename(): void {
   if (entityId) studio.startRename({ entityId, place: "title" });
 }
 
-/** Check-up: an entry opened from a card leads back to it ("‹ Lange nicht gelaufen"). */
+/**
+ * Check-up: an entry or a plain entity opened from a card (or by a link from there) leads back to it
+ * ("‹ Lange nicht gelaufen").
+ */
 const isCheckup = computed(() => studio.category === CATEGORY_FILTER.checkup);
 const checkupBackLabel = computed(() =>
-  isCheckup.value && props.data.selectedEntry.value ? t(cardTitleKey(checkup.card)) : null,
+  isCheckup.value && (props.data.selectedEntry.value || props.data.selectedEntity.value)
+    ? t(cardTitleKey(checkup.card))
+    : null,
 );
 
 /**

@@ -65,6 +65,9 @@ list in `checkupStore.trash`, loaded with the findings; model and caveats in
 
 - Ignored findings are kept in `overlay.checkupIgnored` as `<kind>:<entityId>`.
 - The check-up reloads after every entries change and when its view opens.
+- The card's content shows while neither an entry nor a plain entity is open (`StudioDetail.vue`). Both
+  opened from a card, or by a link from there (a group's member, "Abhängigkeiten"), lead back with
+  "← <link source>" step by step, then "← <card>".
 - A new kind needs: `CHECKUP_KIND` (backend) and the frontend type, an icon in `CHECKUP_CARD_ICON`, a
   reason text in `reason()` (`CheckupCardView`), texts `checkup.kinds.*` / `checkup.hints.*` /
   `checkup.cards.*` / `checkup.rows.*` in all five locales, and banner actions if they make sense.
