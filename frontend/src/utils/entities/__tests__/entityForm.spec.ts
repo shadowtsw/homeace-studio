@@ -59,6 +59,17 @@ describe("canOwnArea", () => {
   it("keeps the area at the device for an entity named like it", () => {
     expect(canOwnArea({ properties: properties(), name: "  " })).toBe(false);
   });
+
+  it("counts the integration's name only when it is not just the device's, like the backend", () => {
+    // Review R6: the integration calls it "washer" on the device "Washer"
+    expect(canOwnArea({ properties: properties({ originalName: "washer" }), name: "" })).toBe(
+      false,
+    );
+    expect(canOwnArea({ properties: properties({ originalName: " " }), name: "" })).toBe(false);
+    expect(
+      canOwnArea({ properties: properties({ originalName: "Power", deviceName: null }), name: "" }),
+    ).toBe(true);
+  });
 });
 
 describe("entityFormChanges", () => {

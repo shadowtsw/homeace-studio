@@ -88,7 +88,8 @@ so the picked tab stays when clicking through), and no save footer: each part sa
   disabled it); "Anzeige in Home Assistant" (`EntityDisplayForm`: "Anzeigen als", unit, decimal places,
   only what HA offers, with a preview while the unit stays and a warning naming the flows when it
   changes); `NoteField`; status rows. Without a registry entry only a hint, the note and the status.
-- **Area rule (HA 2026.11):** an entity named like its device cannot own an area (`canOwnArea`). The
+- **Area rule (HA 2026.11):** an entity named like its device cannot own an area (`canOwnArea`, the same
+  estimate as the backend's `hasOwnName`: an integration name that is just the device's does not count). The
   form then shows the device's area locked ("Bathroom (vom Gerät Bathroom thermostat)") with "Bereich des
   Geräts ändern …" (`DeviceAreaDialog`, `POST /api/entities/:id/device-area`, lists which entities of
   the device follow). A typed name lifts the lock, and the note says the area needs the name.

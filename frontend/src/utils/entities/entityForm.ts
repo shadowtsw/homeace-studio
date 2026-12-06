@@ -19,18 +19,25 @@ export function entityFormValuesOf(properties: EntityProperties): EntryFormValue
 }
 
 export type CanOwnAreaOptions = {
-  properties: Pick<EntityProperties, "deviceId" | "originalName">;
+  properties: Pick<EntityProperties, "deviceId" | "deviceName" | "originalName">;
   /** The name as typed now. */
   name: string;
 };
 
 /**
  * Whether it may have an area of its own with this name: without a device always; with one only
- * with a name of its own (since HA 2026.11 an entity named like its device takes the device's
- * area). The same estimate as the backend's `hasOwnName`; HA's answer decides.
+ * with a name of its own, typed or from the integration, as long as that is not just the device's
+ * (since HA 2026.11 an entity named like its device takes the device's area). The same estimate as
+ * the backend's `hasOwnName` (entity-properties.ts); HA's answer decides.
  */
 export function canOwnArea({ properties, name }: CanOwnAreaOptions): boolean {
-  return properties.deviceId === null || name.trim() !== "" || properties.originalName !== null;
+  if (properties.deviceId === null || name.trim() !== "") return true;
+
+  const original = properties.originalName?.trim();
+  if (!original) return false;
+
+  const device = properties.deviceName;
+  return device === null || original.toLocaleLowerCase() !== device.toLocaleLowerCase();
 }
 
 export type EntityFormChangesOptions = {
