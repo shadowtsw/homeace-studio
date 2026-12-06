@@ -150,6 +150,7 @@ import { useLookupsStore } from "@/stores/lookupsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { CONTEXT_KIND, contextKey } from "@/utils/contextMenu";
 import { canToggle, isOn, supportsAction, toggleAction } from "@/utils/entries/entryActions";
+import { helperTypeKey } from "@/utils/entries/helperType";
 import AppIcon from "@/components/common/AppIcon.vue";
 
 const SUBTITLE_SEPARATOR = " · ";
@@ -218,10 +219,14 @@ const stateText = computed(() => {
 
   return currentStateText({ entityId, state: state ?? "" });
 });
-/** Without technical details: kind and area, e.g. "Automation · Terrasse". */
+/**
+ * Without technical details: kind and area, e.g. "Automation · Terrasse"; a helper also says which
+ * one ("Helfer · Zahl · Terrasse", "Helfer · Leuchten-Gruppe"), unless HomeAce has no word for it.
+ */
 const subtitle = computed(() => {
   const where = props.areaNote === undefined ? props.entry.area?.name : props.areaNote;
-  const parts = [t(`kind.${props.entry.kind}`), where];
+  const helperType = helperTypeKey(props.entry);
+  const parts = [t(`kind.${props.entry.kind}`), helperType && t(helperType), where];
 
   return parts.filter(Boolean).join(SUBTITLE_SEPARATOR);
 });

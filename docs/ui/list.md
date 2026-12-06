@@ -134,8 +134,11 @@ the list:
   scripts, storage helpers).
 - **Unsaved dot:** `unsavedIds` in StudioView, the entries with flow drafts (`editorStore`) plus helper
   and scene drafts (`draftsStore`).
-- **Subtitle:** kind and area. Technical details show the entity ID instead. In the area view, the area
-  note replaces the area.
+- **Subtitle:** kind and area. A helper also names which one with the words HomeAce has
+  (`helper.types.*`, a group helper `group.kinds.*`): "Helfer · Zahl · Terrasse"; helpers of other
+  integrations stay "Helfer" (`utils/entries/helperType.ts`). Too long: the line ends in "…", the row
+  keeps its height. Technical details show the entity ID instead. In the area view, the area note
+  replaces the area. The detail header and the check-up keep the plain kind.
 
 ## "Neu" menu
 
