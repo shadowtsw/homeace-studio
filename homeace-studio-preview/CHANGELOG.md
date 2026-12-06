@@ -3,6 +3,34 @@
 Versions of the Preview channel. Once a version becomes the normal HomeAce Studio, its full notes are in
 the normal changelog.
 
+## 0.16.0-preview.2
+
+- Dragging shows a chip at the pointer: the row's icon, its name and "+N" for more ticked rows. Where it fits, it
+  says in green what letting go does ("Drop: …"); where it does not, in grey, why. Letting go where it does not
+  fit, or Escape, changes nothing and the chip flies back. Dragged rows stay in the list, dimmed. This works
+  everywhere you drag: onto folders and areas, sorting folders, into flows, scenes and group members. A right click
+  while dragging cancels it. Phones do not drag; a long press still opens the menu.
+- While a group is open next to the list, rows that cannot join it are dimmed, with the reason as their tooltip. The
+  new setting "Hide entities that don't fit an open group" (General, on by default) leaves them out of the
+  "Entities" tab; the list says "N hidden: don't fit the group · Show". Going from one group to the next no longer
+  flashes.
+- The "Settings" tab has sections like "Properties": for a group "Kind of group", "Members" and "Behavior"; for
+  other helpers by topic, for example "Range" and "Display" for a number.
+- A member's name in a group opens its details. Every jump by link into another detail, from "Dependencies" or from
+  a group's members, shows "← <where it came from>" at the top left; several jumps go back one by one, each to the
+  tab it started from, from the check-up back to its card.
+- Helpers in the list say which kind they are: "Helper · Number", "Helper · Counter", "Helper · Light group".
+- The row under the mouse stands out in every theme. Ticked rows, the open row and the place you drag to keep their
+  own color under the mouse.
+- Fixed: the right-click menu no longer scrolls sideways with a long name, and it uses the window's height.
+- Fixed: saving a group or helper and opening another one right away no longer shows the first one's members in
+  the second.
+- Fixed: deleting an entry also drops its unsaved changes, so no question about them comes up later.
+- Fixed: "←" skips a place that was deleted or renamed in the meantime.
+- Fixed: for an entity named like its device, the form no longer offers an area of its own that Home Assistant
+  would refuse.
+- Faster: starring an entity, a note, and changing several entities at once do less work.
+
 ## 0.16.0-preview.1
 
 The next release, complete, before it becomes the normal HomeAce Studio.
