@@ -9,9 +9,12 @@ import SaveFooter from "@/components/common/SaveFooter.vue";
 import { useOpenGroup } from "@/composables/groups/useOpenGroup";
 import de from "@/locales/de";
 import { saveGroup, type GroupView } from "@/services/groupHelpersService";
+import { useDetailTrailStore } from "@/stores/detailTrailStore";
 import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
+import { useStudioStore } from "@/stores/studioStore";
 import type { Entry } from "@/types/entry";
 
+import GroupFields from "../GroupFields.vue";
 import GroupSettingsView from "../GroupSettingsView.vue";
 
 /** Each group's answer waits until the test lets it through, like HA taking a moment. */
@@ -156,5 +159,42 @@ describe("GroupSettingsView: another group opened while one saves (review R2)", 
         settings: expect.objectContaining({ members: ["switch.fan", "switch.pump"] }),
       }),
     );
+  });
+});
+
+describe("GroupSettingsView: a member that is a group itself, opened while saving (review R2)", () => {
+  it("the saved group's answer stays out of the member group, and the way back works", async () => {
+    const groupDrafts = useGroupDraftsStore();
+    // A gets a new member, the group "light.group_inner"
+    groupDrafts.keepEdit({
+      entityId: "light.group_a",
+      saved: groupOf("light", ["light.kitchen"]).settings,
+      value: groupOf("light", ["light.kitchen", "light.group_inner"]).settings,
+      showAgain: [],
+    });
+    const { wrapper } = setUp();
+    await flushPromises();
+    answers.get("light.group_a")?.(groupOf("light", ["light.kitchen"]));
+    await flushPromises();
+
+    // A is saved; while HA takes a moment, its member "light.group_inner" is opened by its name
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+    wrapper.findComponent(GroupFields).vm.$emit("open", "light.group_inner");
+    const studio = useStudioStore();
+    expect(studio.selectedEntityId).toBe("light.group_inner");
+    // The detail follows the selection with the same view
+    await wrapper.setProps({ entry: entryOf("light.group_inner") });
+    await flushPromises();
+    answers.get("light.group_inner")?.(groupOf("light", ["light.desk"]));
+    await flushPromises();
+
+    saves.get("light.group_a")?.(groupOf("light", ["light.kitchen", "light.group_inner"]));
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("light.desk");
+    expect(wrapper.text()).not.toContain("light.kitchen");
+    expect(groupDrafts.edits["light.group_inner"]).toBeUndefined();
+    expect(useDetailTrailStore().backLabel).toBe("light.group_a");
   });
 });
