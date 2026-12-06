@@ -140,11 +140,12 @@ const isHidingGroup = computed(() => {
   return Boolean(entry?.isGroupHelper && groupDrafts.views[entry.entityId]?.settings.hideMembers);
 });
 
-// Deleted from the list, the group's settings may not have been read yet.
+// Read fresh each time: deleted from the list it may not have been read yet, and "Mitglieder
+// verstecken" may have changed in HA since (the last read shows until the answer is there).
 watch(
   () => props.entryActions.deletingEntry.value,
   async (entry) => {
-    if (!entry?.isGroupHelper || groupDrafts.views[entry.entityId]) return;
+    if (!entry?.isGroupHelper) return;
     try {
       groupDrafts.noteView({ entityId: entry.entityId, view: await fetchGroup(entry.entityId) });
     } catch {

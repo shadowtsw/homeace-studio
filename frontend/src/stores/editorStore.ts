@@ -144,6 +144,7 @@ export const useEditorStore = defineStore("editor", () => {
     if (flow.value) removeDraft(flow.value.entityId);
   }
 
+  /** Throws away the edits of one flow, open or not (it was deleted, so they have nowhere to go). */
   function removeDraft(entityId: string): void {
     const rest = { ...drafts.value };
     delete rest[entityId];
@@ -222,6 +223,7 @@ export const useEditorStore = defineStore("editor", () => {
     clearFlow,
     applyChange,
     discard,
+    dropDraft: removeDraft,
     save,
   };
 });

@@ -176,6 +176,8 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
 - `drafts[entityId] = { base, config }`. `base` is the config the edits started from. Edits survive
   switching entries. The list shows a dot for every `unsavedIds` entry, and the tab asks before closing
   (`beforeunload`).
+- Deleting an entry drops its drafts in every store (flow, helper, scene, group; `confirmDelete` in
+  `useEntryActions`): otherwise the tab would keep asking about edits that have nowhere to go.
 - Editing back to the original removes the draft (`sameConfig(config, base)`).
 - Live updates refresh `flow` quietly (`refreshFlow`). If HA's config no longer equals `base`,
   `hasRemoteChange` shows a note in the save footer. Saving then overwrites HA's version.

@@ -4,6 +4,8 @@ import { useI18n } from "vue-i18n";
 import { ENTRY_ACTION, type EntryAction } from "@/constants/entries";
 import { useBatteryStore } from "@/stores/batteryStore";
 import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
+import { useDraftsStore } from "@/stores/draftsStore";
+import { useEditorStore } from "@/stores/editorStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useFoldersStore } from "@/stores/foldersStore";
 import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
@@ -66,6 +68,8 @@ export function useEntryActions(): EntryActions {
   const messages = useMessagesStore();
   const toasts = useToastStore();
   const groupDrafts = useGroupDraftsStore();
+  const drafts = useDraftsStore();
+  const editorStore = useEditorStore();
 
   const isBusy = ref(false);
   const deletingEntry = ref<Entry | null>(null);
@@ -176,7 +180,13 @@ export function useEntryActions(): EntryActions {
         : t("toast.deleted", { name: entry.name }),
     });
 
-    if (isDeleted) deletingEntry.value = null;
+    if (!isDeleted) return;
+    deletingEntry.value = null;
+    // Unsaved edits of a deleted entry have nowhere to go: the browser must not ask about them
+    editorStore.dropDraft(entry.entityId);
+    drafts.dropHelper(entry.entityId);
+    drafts.dropScene(entry.entityId);
+    groupDrafts.dropEdit(entry.entityId);
   }
 
   async function rename({ entry, name }: { entry: Entry; name: string }): Promise<void> {
