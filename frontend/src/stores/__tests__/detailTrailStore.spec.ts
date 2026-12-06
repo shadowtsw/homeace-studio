@@ -3,8 +3,12 @@ import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { DETAIL_TAB } from "@/constants/entries";
+import type { EntityOption } from "@/types/editor";
+import type { Entry } from "@/types/entry";
 
 import { useDetailTrailStore } from "../detailTrailStore";
+import { useEntriesStore } from "../entriesStore";
+import { useLookupsStore } from "../lookupsStore";
 import { useStudioStore } from "../studioStore";
 
 beforeEach(() => {
@@ -79,5 +83,55 @@ describe("detailTrailStore: back after a jump by link (owner, 05.12.)", () => {
     trail.jump({ from: fromA, to: "automation.a" });
 
     expect(trail.backLabel).toBeNull();
+  });
+});
+
+describe("detailTrailStore: a place gone meanwhile (review T5)", () => {
+  /** HA's entries and entities, as the list knows them. */
+  function have(entryIds: string[], entityIds: string[] = []) {
+    useEntriesStore().entries = entryIds.map((entityId) => ({ entityId }) as Entry);
+    useLookupsStore().entities = entityIds.map((entityId) => ({ entityId }) as EntityOption);
+  }
+
+  it("skips a step deleted meanwhile and goes back to the one before", () => {
+    const { studio, trail } = setUp();
+    have(["automation.a", "script.b"], ["light.hall"]);
+    trail.jump({ from: fromA, to: "script.b" });
+    trail.jump({
+      from: { entityId: "script.b", name: "Licht an", tab: DETAIL_TAB.dependencies },
+      to: "light.hall",
+    });
+
+    // script.b is deleted (or gets another entity ID) while light.hall is open
+    have(["automation.a"], ["light.hall"]);
+
+    expect(trail.backLabel).toBe("Morgens");
+    expect(trail.back()).toBe(true);
+    expect(studio.selectedEntityId).toBe("automation.a");
+    expect(trail.back()).toBe(false);
+  });
+
+  it("with nothing left to go back to there is no way back", () => {
+    const { studio, trail } = setUp();
+    have(["automation.a", "script.b"]);
+    trail.jump({ from: fromA, to: "script.b" });
+
+    have(["script.b"]);
+
+    expect(trail.backLabel).toBeNull();
+    expect(trail.back()).toBe(false);
+    expect(studio.selectedEntityId).toBe("script.b");
+  });
+
+  it("a disabled entity is still a place to go back to", () => {
+    const { trail } = setUp();
+    have(["automation.a"]);
+    useLookupsStore().disabledEntities = [{ entityId: "light.off" } as EntityOption];
+    trail.jump({
+      from: { entityId: "light.off", name: "Aus", tab: DETAIL_TAB.dependencies },
+      to: "script.b",
+    });
+
+    expect(trail.backLabel).toBe("Aus");
   });
 });

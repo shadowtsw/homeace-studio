@@ -2,6 +2,10 @@ import { defineStore } from "pinia";
 import { computed, ref, watch } from "vue";
 
 import type { DetailTab } from "@/constants/entries";
+import { NEW_GROUP_ID } from "@/constants/groupHelpers";
+import { useEntriesStore } from "@/stores/entriesStore";
+import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
+import { useLookupsStore } from "@/stores/lookupsStore";
 import { useStudioStore } from "@/stores/studioStore";
 
 /** Where a jump by link started: the detail, its name for "← …" and the tab it was on. */
@@ -18,9 +22,13 @@ export type TrailStep = {
  * The detail then shows "← <where it came from>" at the top left, like an entry opened from the
  * check-up. Several jumps go back one by one. The trail ends as soon as something is opened the
  * normal way (list, navigation, search …): every other change of the open entry clears it.
+ * A place deleted or renamed in the meantime is skipped: "←" never leads into an empty detail.
  */
 export const useDetailTrailStore = defineStore("detailTrail", () => {
   const studio = useStudioStore();
+  const entriesStore = useEntriesStore();
+  const lookups = useLookupsStore();
+  const groupDrafts = useGroupDraftsStore();
   const steps = ref<TrailStep[]>([]);
   /** The entry a jump or "back" is opening right now; any other change of the selection ends the trail. */
   let expected: string | null = null;
@@ -36,8 +44,25 @@ export const useDetailTrailStore = defineStore("detailTrail", () => {
     { flush: "sync" },
   );
 
+  /** Every entry and entity HA has now; empty until they have loaded. */
+  const knownIds = computed(
+    () =>
+      new Set(
+        [...entriesStore.entries, ...lookups.entities, ...lookups.disabledEntities].map(
+          (item) => item.entityId,
+        ),
+      ),
+  );
+  /** Whether a step still leads somewhere; before anything has loaded, every step does. */
+  function isThere(entityId: string): boolean {
+    if (entityId === NEW_GROUP_ID) return groupDrafts.newGroup !== null;
+    return knownIds.value.size === 0 || knownIds.value.has(entityId);
+  }
+  /** The steps that still lead somewhere: one deleted or renamed meanwhile drops out. */
+  const reachable = computed(() => steps.value.filter((step) => isThere(step.entityId)));
+
   /** The name for "← …"; null without a trail. */
-  const lastStep = (): TrailStep | undefined => steps.value[steps.value.length - 1];
+  const lastStep = (): TrailStep | undefined => reachable.value[reachable.value.length - 1];
   const backLabel = computed(() => lastStep()?.name ?? null);
 
   function open(entityId: string): void {
@@ -57,7 +82,7 @@ export const useDetailTrailStore = defineStore("detailTrail", () => {
     const step = lastStep();
     if (!step) return false;
 
-    steps.value = steps.value.slice(0, -1);
+    steps.value = reachable.value.slice(0, -1);
     returnTab.value = step.tab ? { entityId: step.entityId, tab: step.tab } : null;
     open(step.entityId);
     return true;
