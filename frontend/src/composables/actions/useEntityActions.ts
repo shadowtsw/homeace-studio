@@ -26,6 +26,8 @@ import { chunked } from "@/utils/list";
 const BULK_MAX = 200;
 /** HA has saved the rest of the change; only the area stayed (no name of its own). */
 const REST_SAVED = "ENTRY_AREA_NEEDS_NAME_REST_SAVED";
+/** Favorite and note: HomeAce Studio's own data, nothing in HA changes. */
+const NOT_IN_HA = { isHaChange: false };
 
 /** An entity named in a dialog: the one open, or one of several ticked. */
 export type EntityRef = { entityId: string; name: string };
@@ -59,8 +61,14 @@ export function useEntityActions() {
     });
   }
 
-  /** Runs one change; the list and the open details follow what HA has now. */
-  async function run(action: () => Promise<void>): Promise<boolean> {
+  /**
+   * Runs one change; the list and the open details follow what HA has now. Favorite and note live in
+   * HomeAce Studio only (`isHaChange: false`): the list is not read again for them.
+   */
+  async function run(
+    action: () => Promise<void>,
+    { isHaChange = true }: { isHaChange?: boolean } = {},
+  ): Promise<boolean> {
     isBusy.value = true;
     try {
       await action();
@@ -72,7 +80,7 @@ export function useEntityActions() {
       return false;
     } finally {
       isBusy.value = false;
-      void lookups.loadEntities(true);
+      if (isHaChange) void lookups.loadEntities(true);
     }
   }
 
@@ -144,7 +152,7 @@ export function useEntityActions() {
           name: entity.name,
         }),
       });
-    });
+    }, NOT_IN_HA);
   }
 
   async function saveNote({ entityId, note }: { entityId: string; note: string }) {
@@ -156,7 +164,7 @@ export function useEntityActions() {
       if (detail.current?.entityId === entityId)
         detail.apply({ ...detail.current, note: note.trim() || null });
       toasts.show({ text: t("toast.noteSaved") });
-    });
+    }, NOT_IN_HA);
   }
 
   /** Switching off asks first: flows that use it no longer find it. */

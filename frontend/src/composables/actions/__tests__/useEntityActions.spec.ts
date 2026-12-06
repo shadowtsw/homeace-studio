@@ -1,0 +1,63 @@
+// @vitest-environment jsdom
+import { flushPromises, mount } from "@vue/test-utils";
+import { createPinia, setActivePinia } from "pinia";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { defineComponent } from "vue";
+import { createI18n } from "vue-i18n";
+
+import de from "@/locales/de";
+import { useLookupsStore } from "@/stores/lookupsStore";
+import type { EntityProperties } from "@/types/entity";
+
+import { useEntityActions } from "../useEntityActions";
+
+vi.mock("@/services/entitiesService", () => ({
+  updateEntityExtras: vi.fn<() => Promise<void>>(() => Promise.resolve()),
+  updateEntity: vi.fn<(options: { entityId: string }) => Promise<unknown>>(({ entityId }) =>
+    Promise.resolve({
+      properties: { entityId } as EntityProperties,
+      reloadDelay: null,
+      requiresRestart: false,
+    }),
+  ),
+}));
+
+function setUp() {
+  let actions!: ReturnType<typeof useEntityActions>;
+  mount(
+    defineComponent({
+      setup() {
+        actions = useEntityActions();
+        return () => null;
+      },
+    }),
+    { global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] } },
+  );
+  const loadEntities = vi
+    .spyOn(useLookupsStore(), "loadEntities")
+    .mockImplementation(() => Promise.resolve());
+
+  return { actions, loadEntities };
+}
+
+beforeEach(() => setActivePinia(createPinia()));
+
+describe("useEntityActions: what reads the list again (review R5)", () => {
+  it("a star or a note changes nothing in HA: the list is not read again", async () => {
+    const { actions, loadEntities } = setUp();
+
+    await actions.toggleFavorite({ entityId: "light.kitchen", name: "Küche" });
+    await actions.saveNote({ entityId: "light.kitchen", note: "Birne tauschen" });
+    await flushPromises();
+
+    expect(loadEntities).not.toHaveBeenCalled();
+  });
+
+  it("a change in HA reads the list again", async () => {
+    const { actions, loadEntities } = setUp();
+
+    await actions.save({ entityId: "light.kitchen", changes: { isHidden: true } });
+
+    expect(loadEntities).toHaveBeenCalledWith(true);
+  });
+});
