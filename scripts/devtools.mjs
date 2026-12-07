@@ -122,7 +122,12 @@ export async function startBrowser({ debugPort, windowSize = "1440,900" }) {
     `--window-size=${windowSize}`,
     "about:blank",
   ]);
+  let page;
   const stop = async () => {
+    // On Windows kill() may end only the process that started the browser; the browser itself kept
+    // running and its open DevTools connection kept Node alive (07.12.2026). Ask it to quit first.
+    page?.close();
+    await closeBrowser(debugPort);
     browser.kill();
     await sleep(500);
     try {
@@ -146,13 +151,25 @@ export async function startBrowser({ debugPort, windowSize = "1440,900" }) {
     await stop();
     throw new Error("The browser did not start.");
   }
-  const page = await connect(target.webSocketDebuggerUrl);
+  page = await connect(target.webSocketDebuggerUrl);
   // "Leave the page?" for unsaved edits would block the next reload; scripts always leave.
   page.on("Page.javascriptDialogOpening", () =>
     page.send("Page.handleJavaScriptDialog", { accept: true }),
   );
   await page.send("Page.enable");
   return { page, stop };
+}
+
+/** Quits the browser through its own DevTools connection; waits at most two seconds. */
+async function closeBrowser(debugPort) {
+  try {
+    const version = await (await fetch(`http://127.0.0.1:${debugPort}/json/version`)).json();
+    const browser = await connect(version.webSocketDebuggerUrl);
+    await Promise.race([browser.send("Browser.close").catch(() => {}), sleep(2000)]);
+    browser.close();
+  } catch {
+    // Already gone, or it never started.
+  }
 }
 
 /** Runs code in the page and returns its result. */
