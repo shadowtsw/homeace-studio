@@ -110,7 +110,12 @@ export class BlueprintFlowsService {
     return checked.warnings;
   }
 
-  private async checkValues({
+  /**
+   * Values for a blueprint file as HomeAce takes them: a fresh plain copy, checked against the home.
+   *
+   * @throws like {@link create}.
+   */
+  async checkValues({
     domain,
     path,
     values,

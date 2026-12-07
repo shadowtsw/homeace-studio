@@ -433,6 +433,22 @@ describe("EditorService", () => {
     });
   });
 
+  it("moves a blueprint flow onto another file with three saves, keeping its state before", async () => {
+    const { service, saveConfig } = blueprintSetup();
+    const input = { motion_entity: "binary_sensor.flur" };
+
+    await service.moveToBlueprint({
+      entityId: "automation.licht",
+      path: "homeace/licht_v1.yaml",
+      input,
+    });
+
+    const moved = { ...STORED_BLUEPRINT, use_blueprint: { path: "homeace/licht_v1.yaml", input } };
+    expect(
+      saveConfig.mock.calls.map(([options]) => (options as { config: unknown }).config),
+    ).toEqual([moved, { ...moved, description: " " }, moved]);
+  });
+
   it("refuses blueprint values for a flow of its own", async () => {
     const { service, saveConfig } = setup();
 

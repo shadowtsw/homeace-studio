@@ -8,8 +8,8 @@ existing automation ("Blueprint daraus machen").
 **Status (0.17, in build):** the core (`core/blueprints/`) is done with tests: reader, gate, recipe,
 form model, room presets, formulas, "Je nachdem", YAML writer, dry-run interface. The backend
 (package 2) lists, reads, checks, imports and deletes blueprints ([api.md](../api.md#blueprints-apiblueprints)),
-makes automations and scripts from one, changes their values, and delivers the device facts; own
-blueprints with versions follow. No UI yet.
+makes automations and scripts from one, changes their values, delivers the device facts, and keeps
+own blueprints with versions and frozen copies. No UI yet.
 
 ## Words
 
@@ -51,6 +51,11 @@ blueprints with versions follow. No UI yet.
 | Backend: make a flow from a blueprint, change its values (A3, A4) | `backend/src/blueprints/blueprint-flows.service.ts`, `blueprint-flows.controller.ts` |
 | Backend: values from the browser → fresh plain copy within limits | `backend/src/blueprints/blueprint-values.ts` |
 | Backend: read and save `use_blueprint` of a stored flow | `EditorService.getBlueprintUse`, `saveBlueprintInput` (`backend/src/editor/editor.service.ts`) |
+| Backend: own blueprints, versions, frozen copies, moving forward (B, E3) | `backend/src/blueprints/own/own-blueprints.service.ts`, `own-blueprints.controller.ts` |
+| Backend: version rules (numbers, limit, which file holds which) | `backend/src/blueprints/own/own-history.ts` |
+| Backend: name and note of a frozen copy per language | `backend/src/blueprints/own/frozen-copy.ts` |
+| Backend: versions stored, one gzipped file per own blueprint | `backend/src/blueprints/repositories/own-history.repository.ts` |
+| Backend: move a flow onto another blueprint file (three saves) | `EditorService.moveToBlueprint` |
 | Backend: home facts for `buildForm`, device list | `backend/src/lookups/home-facts.ts`, `home-facts.service.ts`, `devices.controller.ts` |
 | Demo: blueprint files and HA's `blueprint/*` answers | `backend/src/demo/demo-blueprints.ts`, `demo/fake-ha/blueprints.ts` (also: a blueprint flow is refused without a required value and handed out filled in, like HA) |
 
@@ -78,9 +83,17 @@ and labels. The flow is a plain HA blueprint automation and runs without HomeAce
 **Changing values** (A4): `GET …/flows/:entityId/values` → form → `PUT …/values` → same checks →
 `EditorService.saveBlueprintInput` replaces only `use_blueprint.input` and records a version.
 
-**Planned** (rest of package 2): own blueprints: recipe → same check → `blueprint/save` under
-`blueprints/<domain>/homeace/`, versions with frozen copies. The frontend shows `fillRecipe` /
-`dryRunInputForBlueprint` before anything is saved.
+**Own blueprint** (B): recipe → `POST /api/blueprints/own` → worker check (`checkRecipe`) → free path
+in `homeace/` → `blueprint/save` without overwrite → version 1 in its history.
+
+**Next version** (E, dialog "Für welche Automationen soll Version N gelten?"): `POST …/own/plan` gives
+per automation what would be missing or lose its effect → `PUT …/own` with `stayOn` → worker check →
+frozen copy of the version so far (`frozenRecipe`, checked again) → `blueprint/save` → each automation
+in `stayOn` moves onto it (`EditorService.moveToBlueprint`: keep its state as a version, three saves)
+→ main file overwritten (`allow_override`) → version N+1. **Forward** (E3 c): `POST
+…/flows/:entityId/move` → values checked against that version → `moveToBlueprint`; a copy nobody uses
+any more is named, the app offers "Datei entfernen" (`DELETE /api/blueprints`), its version stays in the
+list. The frontend shows `fillRecipe` / `dryRunInputForBlueprint` before anything is saved.
 
 ## Rules
 
@@ -132,6 +145,15 @@ and labels. The flow is a plain HA blueprint automation and runs without HomeAce
   actions or mode replace the blueprint's. Changing values keeps them.
 - **Saving values ends a run** (probe11/12): HA reloads the flow, a run in progress stops. The app says
   so before saving.
+- **Versions of own blueprints** (`own-history.ts`): fixed numbers, never reused; the newest lives in
+  the main file, older ones automations stay on in frozen copies `<name>_vN.yaml` ("… (Version N)").
+  Which version an automation runs on follows from HA alone (its `use_blueprint.path`), so nothing per
+  automation is kept outside HA. At most 30 versions without a copy; one with a copy and the newest
+  never drop out. Stored next to the overlay in `blueprint-versions/` (one gzipped file per own
+  blueprint, part of HA backups), in memory in the demo. Only own blueprints (`homeace/`) have
+  versions; imported and HA's own follow with pool #22.
+- **Moving only forward**, and the automation's state before is kept as a version of its own first
+  (`closeOpen`), so it can be brought back.
 - **Values from the browser** (`blueprint-values.ts`): only the blueprint's inputs, plain JSON, no
   `!input` or prototype keys at any depth, ≤ 20 deep, ≤ 5,000 parts, texts ≤ 100,000 characters. An
   empty value is left out, so HA takes the default instead of an empty one.

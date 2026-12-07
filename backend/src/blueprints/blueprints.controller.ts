@@ -2,15 +2,20 @@ import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Post, Query } from
 
 import { ResponseMessage } from "src/common/api/response-message.decorator";
 import { MESSAGE_ID } from "src/messages/message-ids";
+import { isOwnPath } from "./blueprint-paths";
 import { BLUEPRINTS_ROUTE } from "./blueprints.constants";
 import type { BlueprintSummary, BlueprintView, ImportPreview } from "./blueprints.model";
 import { BlueprintsService } from "./blueprints.service";
 import { BlueprintRefQuery, CheckBlueprintDto, ImportBlueprintDto } from "./dto/blueprint.dto";
+import { OwnBlueprintsService } from "./own/own-blueprints.service";
 
 /** HA's blueprints (docs/api.md, "Blueprints"). Paths contain `/`, so they travel as query. */
 @Controller(BLUEPRINTS_ROUTE)
 export class BlueprintsController {
-  constructor(private readonly blueprints: BlueprintsService) {}
+  constructor(
+    private readonly blueprints: BlueprintsService,
+    private readonly own: OwnBlueprintsService,
+  ) {}
 
   @Get()
   list(): Promise<BlueprintSummary[]> {
@@ -48,10 +53,12 @@ export class BlueprintsController {
     });
   }
 
+  /** An own file goes through its versions: a frozen copy keeps its version in the list. */
   @Delete()
   @ResponseMessage(MESSAGE_ID.blueprintDeleted)
   async delete(@Query() ref: BlueprintRefQuery): Promise<null> {
-    await this.blueprints.delete(ref);
+    if (isOwnPath(ref.path)) await this.own.delete(ref);
+    else await this.blueprints.delete(ref);
     return null;
   }
 }

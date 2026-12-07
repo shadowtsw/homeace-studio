@@ -176,6 +176,9 @@ export const CATALOG_EN: Catalog = {
   BLUEPRINT_VALUES_MISSING: "Values this blueprint needs are still missing.",
   BLUEPRINT_NOT_USED: "“{entityId}” is not made from a blueprint.",
   BLUEPRINT_VALUES_SAVED: "Values saved.",
+  BLUEPRINT_VERSION_INVALID: "Cannot switch to version {number}.",
+  BLUEPRINT_VERSION_SAVED: "New version saved.",
+  BLUEPRINT_MOVED: "Switched.",
   HELPER_NOT_DELETABLE:
     "{entityId} cannot be deleted here. Delete template and group helpers in Home Assistant for now.",
 };

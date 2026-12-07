@@ -1,0 +1,225 @@
+import { Logger } from "@nestjs/common";
+
+import type { Recipe } from "../../core/blueprints/recipe";
+import { createDemoHome } from "../../demo/demo-home";
+import { DemoHaConnectionService, DemoHaRestService } from "../../demo/demo-ha.services";
+import { FakeHa } from "../../demo/fake-ha";
+import { EditorService } from "../../editor/editor.service";
+import type { FlowsService } from "../../editor/flows.service";
+import { HaEditorRepository } from "../../editor/repositories/ha-editor.repository";
+import type { EntriesService } from "../../entries/entries.service";
+import { HA_COMMAND, HA_REST_PATH } from "../../ha/ha.constants";
+import type { HaEntityRegistryEntry } from "../../ha/ha.types";
+import { HomeFactsService } from "../../lookups/home-facts.service";
+import type { VersionsService } from "../../versions/versions.service";
+import { BlueprintFlowsService } from "../blueprint-flows.service";
+import { BlueprintsService } from "../blueprints.service";
+import { runCheck } from "../check/blueprint-check";
+import { BlueprintCheckerService } from "../check/blueprint-checker.service";
+import { HaBlueprintRepository } from "../repositories/ha-blueprint.repository";
+import { MemoryOwnHistoryRepository } from "../repositories/own-history.repository";
+import { OwnBlueprintsService } from "./own-blueprints.service";
+
+const DOMAIN = "automation" as const;
+const MAIN = "homeace/hall_light.yaml";
+const COPY = "homeace/hall_light_v1.yaml";
+const VALUES = { motion: "binary_sensor.terrace_motion", light: { entity_id: "light.terrace" } };
+
+function setup() {
+  const fake = new FakeHa(createDemoHome());
+  const ha = new DemoHaConnectionService(fake);
+  const rest = new DemoHaRestService(fake);
+  // The check in-process; the JSON copy stands for the worker's (blueprints.service.spec.ts)
+  const checker = new BlueprintCheckerService(({ request }) =>
+    Promise.resolve(runCheck(JSON.parse(JSON.stringify(request)) as typeof request)),
+  );
+  const blueprints = new BlueprintsService(new HaBlueprintRepository(ha), checker);
+  const versions = { recordSaved: jest.fn(), closeOpen: jest.fn() };
+  const editor = new EditorService(
+    new HaEditorRepository(ha, rest),
+    versions as unknown as VersionsService,
+  );
+  const flows = new BlueprintFlowsService(
+    blueprints,
+    new HomeFactsService(ha),
+    {} as FlowsService,
+    editor,
+    {} as EntriesService,
+  );
+  const own = new OwnBlueprintsService(
+    blueprints,
+    checker,
+    flows,
+    editor,
+    new MemoryOwnHistoryRepository(),
+  );
+
+  /** A recipe from the demo's motion light, under another name. */
+  async function recipe(): Promise<Recipe> {
+    const view = await blueprints.read({ domain: DOMAIN, path: "demo/light_on_motion.yaml" });
+    if (!view.checked.isOk) throw new Error("demo blueprint refused");
+    return { ...view.checked.recipe, name: "Hall light" };
+  }
+
+  /** Version 2: "wait" becomes required, so an automation without it would stand still. */
+  async function version2(): Promise<Recipe> {
+    const first = await recipe();
+    return {
+      ...first,
+      ingredients: first.ingredients.map((item) => {
+        if (item.key !== "wait") return item;
+        const required = { ...item, role: "required" as const };
+        delete required.default;
+        return required;
+      }),
+    };
+  }
+
+  /** An automation on a blueprint file, saved the way HA's own dialog does. */
+  async function automationOn(path: string, id = "own1"): Promise<string> {
+    await rest.post({
+      path: HA_REST_PATH.automationConfig + id,
+      body: { id, alias: `Hall ${id}`, use_blueprint: { path, input: VALUES } },
+    });
+    const registry = await ha.call<HaEntityRegistryEntry[]>({
+      type: HA_COMMAND.entityRegistryList,
+    });
+    const entityId = registry.find((entry) => entry.unique_id === id)?.entity_id;
+    if (!entityId) throw new Error(`no entity for ${id}`);
+    return entityId;
+  }
+
+  const storedPath = async (id = "own1"): Promise<unknown> => {
+    const stored = await rest.get<{ use_blueprint: { path: string } }>(
+      HA_REST_PATH.automationConfig + id,
+    );
+    return stored?.use_blueprint.path;
+  };
+
+  return { own, blueprints, versions, recipe, version2, automationOn, storedPath };
+}
+
+beforeEach(() => {
+  jest.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
+  // Jest runs the code in its own realm; structuredClone makes objects of the outer one, which the
+  // gate refuses as no plain objects. In the worker both are one realm.
+  jest
+    .spyOn(globalThis, "structuredClone")
+    .mockImplementation(<T>(value: T): T =>
+      value === undefined ? value : (JSON.parse(JSON.stringify(value)) as T),
+    );
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
+describe("OwnBlueprintsService", () => {
+  it("saves a recipe as an own blueprint, never over another file", async () => {
+    const { own, recipe } = setup();
+
+    const first = await own.create({ recipe: await recipe(), note: "<b>Erste</b> Fassung" });
+    const second = await own.create({ recipe: await recipe() });
+
+    expect([first.path, first.isOwn, second.path]).toEqual([
+      MAIN,
+      true,
+      "homeace/hall_light_2.yaml",
+    ]);
+    expect((await own.versions({ domain: DOMAIN, path: MAIN })).versions).toEqual([
+      { number: 1, at: expect.any(String) as string, note: "Erste Fassung", path: MAIN, users: [] },
+    ]);
+  });
+
+  it("starts the versions of an own blueprint made elsewhere with its content", async () => {
+    const { own } = setup();
+
+    const view = await own.versions({ domain: DOMAIN, path: "homeace/evening_light.yaml" });
+
+    expect(view.versions.map((version) => [version.number, version.path])).toEqual([
+      [1, "homeace/evening_light.yaml"],
+    ]);
+  });
+
+  it("plans a new version: values that would be missing per automation", async () => {
+    const { own, recipe, version2, automationOn } = setup();
+    await own.create({ recipe: await recipe() });
+    const entityId = await automationOn(MAIN);
+
+    const plan = await own.plan({ domain: DOMAIN, path: MAIN, recipe: await version2() });
+
+    expect(plan).toEqual([{ entityId, missing: ["wait"], unused: [] }]);
+  });
+
+  it("freezes the version so far for automations that stay on it, then overwrites the main file", async () => {
+    const { own, blueprints, versions, recipe, version2, automationOn, storedPath } = setup();
+    await own.create({ recipe: await recipe() });
+    const entityId = await automationOn(MAIN);
+
+    const view = await own.update({
+      domain: DOMAIN,
+      path: MAIN,
+      recipe: await version2(),
+      note: "Warten ist Pflicht",
+      stayOn: [entityId],
+      language: "de",
+    });
+
+    expect(await storedPath()).toBe(COPY);
+    expect(versions.closeOpen).toHaveBeenCalledWith(entityId);
+    expect(view.versions.map((version) => [version.number, version.path, version.users])).toEqual([
+      [1, COPY, [entityId]],
+      [2, MAIN, []],
+    ]);
+    const copy = (await blueprints.list()).find((item) => item.path === COPY);
+    expect(copy?.name).toBe("Hall light (Version 1)");
+    expect(copy?.description).toMatch(/^Version 1 von „Hall light“, eingefroren/);
+    const main = await blueprints.read({ domain: DOMAIN, path: MAIN });
+    expect(main.checked.isOk && main.checked.recipe.ingredients.at(-1)?.role).toBe("required");
+  });
+
+  it("moves an automation forward with the values the new version needs, and names the copy it left", async () => {
+    const { own, recipe, version2, automationOn, storedPath } = setup();
+    await own.create({ recipe: await recipe() });
+    const entityId = await automationOn(MAIN);
+    const update = { domain: DOMAIN, path: MAIN, stayOn: [entityId], language: "en" as const };
+    await own.update({ ...update, recipe: await version2() });
+
+    await expect(own.moveFlow({ entityId, number: 2, values: VALUES })).rejects.toMatchObject({
+      response: { message: "BLUEPRINT_VALUES_MISSING" },
+    });
+    const moved = await own.moveFlow({ entityId, number: 2, values: { ...VALUES, wait: 30 } });
+
+    expect(moved).toEqual({ warnings: [], unusedCopy: COPY });
+    expect(await storedPath()).toBe(MAIN);
+    await expect(own.moveFlow({ entityId, number: 1, values: VALUES })).rejects.toMatchObject({
+      response: { message: "BLUEPRINT_VERSION_INVALID" },
+    });
+
+    await own.delete({ domain: DOMAIN, path: COPY });
+    const view = await own.versions({ domain: DOMAIN, path: MAIN });
+    expect(view.versions.map((version) => [version.number, version.path])).toEqual([
+      [1, null],
+      [2, MAIN],
+    ]);
+  });
+
+  it("refuses foreign automations to stay, copies as main file and paths outside homeace/", async () => {
+    const { own, recipe, version2, automationOn } = setup();
+    await own.create({ recipe: await recipe() });
+    const elsewhere = await automationOn("demo/light_on_motion.yaml", "other1");
+
+    await expect(
+      own.update({
+        domain: DOMAIN,
+        path: MAIN,
+        recipe: await version2(),
+        stayOn: [elsewhere],
+        language: "en",
+      }),
+    ).rejects.toMatchObject({ response: { message: "BLUEPRINT_NOT_USED" } });
+    await expect(
+      own.versions({ domain: DOMAIN, path: "demo/light_on_motion.yaml" }),
+    ).rejects.toMatchObject({ response: { message: "BLUEPRINT_PATH_INVALID" } });
+  });
+});

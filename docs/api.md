@@ -844,7 +844,9 @@ Express's 100 KB, and a larger body is `413 PAYLOAD_TOO_LARGE`.
   `422 BLUEPRINT_REFUSED` with `data.problems`, `409 BLUEPRINT_EXISTS` without `allowOverride`,
   `422 BLUEPRINT_INVALID` (`params.reason`, HA's own refusal as plain text).
 - `DELETE /api/blueprints?domain&path` (`BLUEPRINT_DELETED`); `409 BLUEPRINT_IN_USE` while an automation
-  or script uses it, `404 BLUEPRINT_NOT_FOUND`.
+  or script uses it, `404 BLUEPRINT_NOT_FOUND`. An own file (`homeace/…`) goes through its versions: a
+  frozen copy keeps its version in the list (without a file); the main file takes its versions along
+  unless a copy still exists.
 - `POST /api/blueprints/flows` `{ domain, path, name, categoryPath?, areaId?, labelIds?, values }` makes
   an automation or script from an installed blueprint (`FLOW_CREATED`, 201) → `{ entityId, warnings,
   isPlaced }`. `values`: input key → value; only the blueprint's inputs, plain JSON, no `!input` key,
@@ -859,3 +861,27 @@ Express's 100 KB, and a larger body is `413 PAYLOAD_TOO_LARGE`.
 - `PUT /api/blueprints/flows/:entityId/values` `{ values }` replaces all values (A4,
   `BLUEPRINT_VALUES_SAVED`) → `warnings`; checked like `POST`. The rest of the stored flow stays, own
   keys too. HA reloads the flow, which ends a run in progress: the app says so before.
+- `POST /api/blueprints/own` `{ recipe, note? }` saves a recipe as an own blueprint (`BLUEPRINT_SAVED`, 201)
+  → the list row. The recipe goes through the same check in the worker as a file; the path is
+  `homeace/<name>.yaml` or the first free `<name>_2.yaml` …, never over another file (frozen copies
+  on record count as taken). Version 1. `note`: plain text, at most 500 characters.
+- `GET /api/blueprints/own/versions?domain&path` → `{ domain, path, versions: [{ number, at, note, user?,
+  path, users }] }`, oldest first. `path` is the file in HA that holds the version (the main file for
+  the newest, its frozen copy, or `null`), `users` the entity IDs running on it. An own blueprint made
+  elsewhere starts with its content as version 1. `400 BLUEPRINT_PATH_INVALID` outside `homeace/` or
+  for a frozen copy.
+- `GET /api/blueprints/own/version?domain&path&number` → the recipe of that version (comparing,
+  bringing back as a draft). `404 VERSION_NOT_FOUND`.
+- `POST /api/blueprints/own/plan` `{ domain, path, recipe }` → `[{ entityId, missing, unused }]` for each
+  automation on the main file: required ingredients of the new version it has no value for (it would
+  stand still), and own values the new version no longer has (they lose their effect). Saves nothing.
+- `PUT /api/blueprints/own` `{ domain, path, recipe, note?, stayOn, language? }` saves the next version
+  (`BLUEPRINT_VERSION_SAVED`) → the versions. `stayOn`: entity IDs that keep the version so far:
+  its frozen copy `<name>_vN.yaml` ("… (Version N)", a note in `language` above the description) is
+  written once, they move onto it, then the main file is overwritten. `400 BLUEPRINT_NOT_USED` for an
+  entity that does not run on it.
+- `POST /api/blueprints/flows/:entityId/move` `{ number, values }` puts an automation on an own blueprint
+  onto a newer version (`BLUEPRINT_MOVED`) → `{ warnings, unusedCopy }`. Values are checked like
+  `POST /api/blueprints/flows`; `unusedCopy` names the frozen copy it left when nothing uses it any
+  more (the app offers to remove it). `400 BLUEPRINT_VERSION_INVALID` for the same or an older
+  version, or one no file holds.

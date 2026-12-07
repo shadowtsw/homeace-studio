@@ -58,6 +58,11 @@ export const BLUEPRINT_CHECKS = [
   },
   {
     area: "Blueprint files",
+    name: "app: own blueprint, version 2 with one automation staying on a frozen copy, moved forward later",
+    run: checkOwnThroughApp,
+  },
+  {
+    area: "Blueprint files",
     name: "own blueprint: saved in the blueprint folder, listed at once; again only with allow_override",
     run: checkSave,
   },
@@ -304,6 +309,109 @@ async function checkFrozenCopy(context) {
     return `${entityId} on ${copy} ran; ${main} is version 2 and refuses a missing input`;
   } finally {
     await tidyUp(context, target);
+  }
+}
+
+async function checkOwnThroughApp(context) {
+  const { main, copy } = TEST_DATA.appOwnBlueprint;
+  const ref = `domain=${DOMAIN}&path=${encodeURIComponent(main)}`;
+  const recipeOf = async (text) =>
+    (await context.app.ok("POST", "/api/blueprints/check", { text })).recipe;
+  const own = (text) =>
+    text.replace("  name: HA check light\n", "  name: HA check own\n");
+  const version1 = await recipeOf(own(VERSION_1));
+  const version2 = await recipeOf(own(VERSION_2));
+
+  const saved = await context.app.ok("POST", "/api/blueprints/own", {
+    recipe: version1,
+  });
+  assert(saved.path === main, `saved at ${saved.path}`);
+  const target = await createBoolean(context);
+  const other = await createBoolean(context);
+  let entityId = null;
+  try {
+    entityId = (
+      await context.app.ok("POST", "/api/blueprints/flows", {
+        domain: DOMAIN,
+        path: main,
+        name: "Check own",
+        values: { target },
+      })
+    ).entityId;
+
+    // Version 2 needs a door: this automation stays on version 1, through its frozen copy
+    const plan = await context.app.ok("POST", "/api/blueprints/own/plan", {
+      domain: DOMAIN,
+      path: main,
+      recipe: version2,
+    });
+    assert(plan[0]?.missing.join() === "door", `plan ${JSON.stringify(plan)}`);
+    const view = await context.app.ok("PUT", "/api/blueprints/own", {
+      domain: DOMAIN,
+      path: main,
+      recipe: version2,
+      note: "door added",
+      stayOn: [entityId],
+      language: "en",
+    });
+    const rows = view.versions.map(
+      (row) => `${row.number}:${row.path}:${row.users.join()}`,
+    );
+    assert(
+      rows.join() === `1:${copy}:${entityId},2:${main}:`,
+      `versions ${rows.join(" ")}`,
+    );
+    const copyName = (await listed(context))[copy]?.metadata?.name;
+    assert(
+      copyName === "HA check own (Version 1)",
+      `copy listed as ${JSON.stringify(copyName)}`,
+    );
+    await sleep(TIMING.settleMs);
+    await runsAndSwitches(context, { entityId, target });
+
+    // Forward to version 2 only with the door; the copy is then unused and can go
+    const move = `/api/blueprints/flows/${entityId}/move`;
+    const refused = await context.app.request("POST", move, {
+      number: 2,
+      values: { target: other },
+    });
+    assert(
+      refused.status === 422,
+      `a move without the door gave ${refused.status}`,
+    );
+    const moved = await context.app.ok("POST", move, {
+      number: 2,
+      values: { target: other, door: target },
+    });
+    assert(moved.unusedCopy === copy, `moved ${JSON.stringify(moved)}`);
+    await sleep(TIMING.settleMs);
+    await runsAndSwitches(context, { entityId, target: other });
+
+    const copyRef = `domain=${DOMAIN}&path=${encodeURIComponent(copy)}`;
+    await context.app.ok("DELETE", `/api/blueprints?${copyRef}`);
+    const after = await context.app.ok(
+      "GET",
+      `/api/blueprints/own/versions?${ref}`,
+    );
+    assert(
+      after.versions[0]?.path === null,
+      `version 1 still has ${after.versions[0]?.path}`,
+    );
+    return `${entityId}: ran on ${copy}, moved to version 2 and ran, copy removed, version 1 kept`;
+  } finally {
+    if (entityId) await context.app.request("DELETE", `/api/flows/${entityId}`);
+    await sleep(TIMING.settleMs);
+    for (const path of [copy, main]) {
+      await context.socket
+        .call("blueprint/delete", { domain: DOMAIN, path })
+        .catch(() => {});
+    }
+    for (const boolean of [target, other]) {
+      const booleanId = boolean.slice("input_boolean.".length);
+      await context.socket
+        .call("input_boolean/delete", { input_boolean_id: booleanId })
+        .catch(() => {});
+    }
   }
 }
 

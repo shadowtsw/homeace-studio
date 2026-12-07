@@ -179,6 +179,9 @@ export const CATALOG_RU: Catalog = {
   BLUEPRINT_VALUES_MISSING: "Ещё не хватает значений, которые нужны этому blueprint.",
   BLUEPRINT_NOT_USED: "«{entityId}» сделан не из blueprint.",
   BLUEPRINT_VALUES_SAVED: "Значения сохранены.",
+  BLUEPRINT_VERSION_INVALID: "Нельзя перейти на версию {number}.",
+  BLUEPRINT_VERSION_SAVED: "Новая версия сохранена.",
+  BLUEPRINT_MOVED: "Переключено.",
   HELPER_NOT_DELETABLE:
     "{entityId} здесь удалить нельзя. Вспомогательные элементы-шаблоны и группы пока удаляйте в Home Assistant.",
 };

@@ -77,6 +77,14 @@ export type SaveBlueprintInputOptions = {
   user?: VersionUser;
 };
 
+export type MoveToBlueprintOptions = SaveBlueprintInputOptions & {
+  /** The blueprint file it runs on from now on, below `blueprints/<domain>/`. */
+  path: string;
+};
+
+/** Added to the description for the middle one of the three saves of a move. */
+const NUDGE = " ";
+
 type DescribeOptions = {
   entityId: string;
   kind: FlowKind;
@@ -266,6 +274,49 @@ export class EditorService {
 
     this.logger.log(`Saved blueprint values of ${entityId}`);
     await this.versions.recordSaved({ entityId, user });
+  }
+
+  /**
+   * Puts a blueprint flow onto another blueprint file (a frozen copy, or a newer version) with these
+   * values. HA compares the filled-in flow and keeps the old one when both fill in the same (seen on
+   * 2026.12, `moveToBlueprint` in scripts/ha-check): one save with a changed description and one
+   * back make HA build it anew. The flow's state before is kept as a version of its own first.
+   *
+   * @throws BadRequestException `BLUEPRINT_NOT_USED`, `FLOW_INVALID` when HA refuses.
+   */
+  async moveToBlueprint({ entityId, path, input, user }: MoveToBlueprintOptions): Promise<void> {
+    const { kind, key, stored } = await this.requireStoredFlow(entityId);
+    const use = stored[BLUEPRINT_KEY];
+
+    if (!isRecord(use) || blueprintOf(stored) === null) {
+      throw new BadRequestException(
+        apiError({ message: MESSAGE_ID.blueprintNotUsed, details: { params: { entityId } } }),
+      );
+    }
+
+    await this.keepVersionBefore(entityId);
+    const config = { ...stored, [BLUEPRINT_KEY]: { ...use, path, input } };
+    const description = typeof stored.description === "string" ? stored.description : "";
+    const nudged = { ...config, description: description + NUDGE };
+
+    for (const step of [config, nudged, config]) {
+      await this.editor.saveConfig({ kind, key, config: step }).catch((error: unknown) => {
+        throw toFlowError(error);
+      });
+    }
+
+    this.logger.log(`Moved ${entityId} onto blueprint ${path}`);
+    await this.versions.recordSaved({ entityId, user });
+  }
+
+  /** The current state as a closed version, so the next save starts a new one (never throws). */
+  private async keepVersionBefore(entityId: string): Promise<void> {
+    await this.versions.recordSaved({ entityId });
+    try {
+      await this.versions.closeOpen(entityId);
+    } catch (error) {
+      this.logger.warn(`Version of ${entityId} before the move not closed: ${String(error)}`);
+    }
   }
 
   /**

@@ -48,7 +48,7 @@ backend/src/
   traces/           run history                                                      features/run-history.md
   rename/           entity ID rename with references                                 features/entry-actions.md
   duplicate/        copies of flows and helpers                                      features/entry-actions.md
-  lookups/          GET /api/areas, /api/labels, /api/entities (picker rows)
+  lookups/          GET /api/areas, /api/labels, /api/entities, /api/devices; home facts
   live/             HA events → SSE GET /api/events                                  features/live-updates.md
   ai/               MCP server, access, AI folder plans                              features/ai-mcp.md
   entity-sorting/   the tool "Entitäten einsortieren": context, memory, batch moves  features/entity-sorting.md
@@ -56,8 +56,8 @@ backend/src/
   themes/           own themes per HA user, checked again with core/                features/themes.md
   core/             copy of the shared core/ (themes, dry run, blueprints); edit core/ recipes.md
   dryrun/           dry run with HA's read-only help; trace counter-check (tests)    features/dry-run.md
-  blueprints/       blueprints: list, read, check/ (YAML reader + gate in a worker), import
-                                                                                     features/blueprints.md
+  blueprints/       blueprints: list, read, check/ (YAML reader + gate in a worker), import,
+                    flows from a blueprint, own/ (versions, frozen copies)           features/blueprints.md
   demo/             FakeHa, demo home, demo traces, memory overlay                   setup.md
 ```
 

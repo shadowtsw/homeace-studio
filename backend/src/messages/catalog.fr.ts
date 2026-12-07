@@ -179,6 +179,9 @@ export const CATALOG_FR: Catalog = {
   BLUEPRINT_VALUES_MISSING: "Il manque encore des valeurs dont ce blueprint a besoin.",
   BLUEPRINT_NOT_USED: "« {entityId} » n'est pas fait à partir d'un blueprint.",
   BLUEPRINT_VALUES_SAVED: "Valeurs enregistrées.",
+  BLUEPRINT_VERSION_INVALID: "Impossible de passer à la version {number}.",
+  BLUEPRINT_VERSION_SAVED: "Nouvelle version enregistrée.",
+  BLUEPRINT_MOVED: "Changement effectué.",
   HELPER_NOT_DELETABLE:
     "{entityId} ne peut pas être supprimé ici. Pour l'instant, supprimez les entrées de type modèle et groupe dans Home Assistant.",
 };

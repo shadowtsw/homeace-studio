@@ -93,6 +93,11 @@ export const TEST_DATA = {
   },
   /** A text imported through the app's check (0.17); the app makes an automation from it; removed after. */
   importedBlueprint: { path: "ha_check/imported_light.yaml" },
+  /** An own blueprint made through the app and its frozen copy (0.17); removed afterwards. */
+  appOwnBlueprint: {
+    main: "homeace/ha_check_own.yaml",
+    copy: "homeace/ha_check_own_v1.yaml",
+  },
   /** An own blueprint where the app keeps them, and its frozen copy (0.17); removed afterwards. */
   ownBlueprint: {
     main: "homeace/ha_check_light.yaml",
