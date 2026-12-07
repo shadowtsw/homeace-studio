@@ -71,6 +71,18 @@
           </button>
         </span>
       </h1>
+      <!-- Made from a blueprint (0.17 scene A1): the way to it, "← <this entry>" leads back -->
+      <button
+        v-if="blueprintRow"
+        class="entry-detail-header__blueprint"
+        type="button"
+        data-blueprint-link
+        @click="openBlueprint"
+      >
+        <span class="mdi mdi-floor-plan" />
+        <span>{{ t("blueprints.link", { name: blueprintRow.name }) }}</span>
+        <span class="mdi mdi-chevron-right" />
+      </button>
       <div v-if="isTechnicalDetailsVisible" class="entry-detail-header__entity-id mono">
         {{ entry.entityId }}
       </div>
@@ -139,12 +151,15 @@ import { useI18n } from "vue-i18n";
 import InlineNameInput from "@/components/common/InlineNameInput.vue";
 import SwitchToggle from "@/components/common/SwitchToggle.vue";
 import {
+  CATEGORY_FILTER,
   CATEGORY_SEPARATOR,
   ENTRY_ACTION,
   ENTRY_KIND_ICON,
   type EntryAction,
 } from "@/constants/entries";
+import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
+import { useStudioStore } from "@/stores/studioStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import type { Entry } from "@/types/entry";
 import {
@@ -184,6 +199,22 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const entriesStore = useEntriesStore();
 const busy = useBusyStore();
+const blueprints = useBlueprintsStore();
+const studio = useStudioStore();
+
+const blueprintRow = computed(() => blueprints.byUser.get(props.entry.entityId) ?? null);
+
+/** Shows the blueprint in its place (the navigation node "Blueprints"), with the way back. */
+function openBlueprint(): void {
+  const row = blueprintRow.value;
+  if (!row) return;
+  blueprints.jump({
+    target: row,
+    from: { entityId: props.entry.entityId, name: props.entry.name, category: studio.category },
+  });
+  studio.selectCategory(CATEGORY_FILTER.blueprints);
+  studio.selectEntry(null);
+}
 /** "Ausführen" or the switch waiting for HA (stores/entriesStore.ts). */
 const pendingAction = computed(() => entriesStore.pendingActions[props.entry.entityId]);
 
@@ -305,6 +336,21 @@ const canDuplicate = computed(() => canDuplicateEntry(props.entry));
   font: 700 26px/1.15 var(--font-display);
   letter-spacing: -0.02em;
   text-wrap: balance;
+}
+
+.entry-detail-header__blueprint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .entry-detail-header__entity-id {

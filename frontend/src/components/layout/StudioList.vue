@@ -1,8 +1,17 @@
 <template>
+  <!-- A blueprint being filled in, or a marked thing of a finished one: what can go in (A3, A4) -->
+  <BlueprintFillList v-if="fillStore.isListShown" @open-nav="emit('openNav')" />
   <CheckupList
-    v-if="studio.category === CATEGORY_FILTER.checkup"
+    v-else-if="studio.category === CATEGORY_FILTER.checkup"
     :is-card-shown="!studio.selectedEntityId"
     @open-card="emit('openCard')"
+    @open-nav="emit('openNav')"
+  />
+  <BlueprintList
+    v-else-if="studio.category === CATEGORY_FILTER.blueprints"
+    :is-blueprint-shown="!studio.selectedEntityId && !importStore.isOpen"
+    @open="openBlueprint"
+    @fetch="openImport"
     @open-nav="emit('openNav')"
   />
   <EntryList
@@ -42,6 +51,8 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
+import BlueprintFillList from "@/components/blueprints/BlueprintFillList.vue";
+import BlueprintList from "@/components/blueprints/BlueprintList.vue";
 import CheckupList from "@/components/checkup/CheckupList.vue";
 import EntryList from "@/components/entries/list/EntryList.vue";
 import type { useCategoryActions } from "@/composables/actions/useCategoryActions";
@@ -52,7 +63,11 @@ import type { useEntryActions } from "@/composables/actions/useEntryActions";
 import type { useStudioData } from "@/composables/studio/useStudioData";
 import { useNewGroup } from "@/composables/groups/useNewGroup";
 import { CATEGORY_FILTER, NEW_ENTRY_KIND, type NewEntryKind } from "@/constants/entries";
+import type { BlueprintListRow } from "@/services/blueprintsService";
 import { useAreasStore } from "@/stores/areasStore";
+import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
+import { useBlueprintImportStore } from "@/stores/blueprintImportStore";
+import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useEntryAreasStore } from "@/stores/entryAreasStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
@@ -92,6 +107,23 @@ const areas = useAreasStore();
 const entriesStore = useEntriesStore();
 const entryAreas = useEntryAreasStore();
 const lookups = useLookupsStore();
+const blueprints = useBlueprintsStore();
+const fillStore = useBlueprintFillStore();
+const importStore = useBlueprintImportStore();
+
+/** A blueprint row: it shows in the detail column like a check-up card, no entry open. */
+function openBlueprint(row: BlueprintListRow): void {
+  importStore.close();
+  blueprints.pick(row);
+  emit("openCard");
+}
+
+/** "Blueprint holen" (A5): the import page in the detail column, nothing saved until confirmed. */
+function openImport(): void {
+  importStore.open();
+  studio.selectEntry(null);
+  emit("openCard");
+}
 
 /** Title and per-row reasons while an area is selected. */
 const areaView = computed((): AreaListView | null => {

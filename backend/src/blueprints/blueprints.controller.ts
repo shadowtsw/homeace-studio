@@ -4,8 +4,14 @@ import { ResponseMessage } from "src/common/api/response-message.decorator";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { isOwnPath } from "./blueprint-paths";
 import { BLUEPRINTS_ROUTE } from "./blueprints.constants";
-import type { BlueprintSummary, BlueprintView, ImportPreview } from "./blueprints.model";
+import type {
+  BlueprintListRow,
+  BlueprintSummary,
+  BlueprintView,
+  ImportPreview,
+} from "./blueprints.model";
 import { BlueprintsService } from "./blueprints.service";
+import { BlueprintStandStillService } from "./stand-still.service";
 import { BlueprintRefQuery, CheckBlueprintDto, ImportBlueprintDto } from "./dto/blueprint.dto";
 import { OwnBlueprintsService } from "./own/own-blueprints.service";
 
@@ -15,11 +21,12 @@ export class BlueprintsController {
   constructor(
     private readonly blueprints: BlueprintsService,
     private readonly own: OwnBlueprintsService,
+    private readonly standStill: BlueprintStandStillService,
   ) {}
 
   @Get()
-  list(): Promise<BlueprintSummary[]> {
-    return this.blueprints.list();
+  async list(): Promise<BlueprintListRow[]> {
+    return this.blueprints.list(await this.standStill.find());
   }
 
   /** An installed blueprint as a recipe, or why HomeAce cannot show it as one. */

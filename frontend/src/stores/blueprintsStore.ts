@@ -1,0 +1,117 @@
+import { defineStore } from "pinia";
+import { computed, ref } from "vue";
+
+import {
+  fetchBlueprint,
+  fetchBlueprints,
+  type BlueprintListRow,
+  type BlueprintRef,
+  type BlueprintView,
+} from "@/services/blueprintsService";
+import { blueprintKey, isUnusable } from "@/utils/blueprints/blueprintList";
+
+/** Where "Aus Blueprint: …" was clicked, for "← <name>" on the blueprint (scene A1). */
+export type BlueprintReturn = { entityId: string; name: string; category: string };
+
+/** A blueprint read through HA, or why it could not be read. */
+export type BlueprintRead =
+  | { status: "loading" }
+  | { status: "ok"; view: BlueprintView }
+  | { status: "error"; error: unknown };
+
+/**
+ * The blueprints of the navigation node "Blueprints" (0.17 scene A1): the list with who uses each,
+ * the open one, and each one read as a recipe once it was opened (A2).
+ */
+export const useBlueprintsStore = defineStore("blueprints", () => {
+  const rows = ref<BlueprintListRow[]>([]);
+  const isLoading = ref(false);
+  const hasLoaded = ref(false);
+  const loadError = ref<unknown>(null);
+  /** The open blueprint; null until one is picked (then the first usable one shows). */
+  const pickedKey = ref<string | null>(null);
+  const reads = ref<Record<string, BlueprintRead>>({});
+  /** The entry "Aus Blueprint: …" was clicked in; cleared by any other way of opening. */
+  const returnTo = ref<BlueprintReturn | null>(null);
+  let running: Promise<void> | null = null;
+
+  const byKey = computed(() => new Map(rows.value.map((row) => [blueprintKey(row), row])));
+
+  /** The open row: the picked one, else the first one HA can load. */
+  const selected = computed<BlueprintListRow | null>(() => {
+    const picked = pickedKey.value ? byKey.value.get(pickedKey.value) : undefined;
+    return picked ?? rows.value.find((row) => !isUnusable(row)) ?? rows.value[0] ?? null;
+  });
+
+  /** The blueprint an entity was made from, by entity ID. */
+  const byUser = computed(() => {
+    const map = new Map<string, BlueprintListRow>();
+    for (const row of rows.value) for (const user of row.users) map.set(user, row);
+    return map;
+  });
+
+  async function load(): Promise<void> {
+    if (running) return running;
+    isLoading.value = true;
+    running = (async () => {
+      try {
+        rows.value = await fetchBlueprints();
+        loadError.value = null;
+        hasLoaded.value = true;
+      } catch (error) {
+        loadError.value = error;
+      } finally {
+        isLoading.value = false;
+        running = null;
+      }
+    })();
+    return running;
+  }
+
+  /** Opens a blueprint the normal way (the list): a way back from an entry ends. */
+  function pick(target: BlueprintRef): void {
+    returnTo.value = null;
+    pickedKey.value = blueprintKey(target);
+    void read(target);
+  }
+
+  /** "Aus Blueprint: …" in an entry: opens the blueprint, "← <entry>" leads back. */
+  function jump({ target, from }: { target: BlueprintRef; from: BlueprintReturn }): void {
+    pick(target);
+    returnTo.value = from;
+  }
+
+  /** Reads the blueprint as a recipe once; `force` reads it again. */
+  async function read(target: BlueprintRef, { force = false } = {}): Promise<void> {
+    const key = blueprintKey(target);
+    const known = reads.value[key];
+    if (!force && known && known.status !== "error") return;
+
+    reads.value = { ...reads.value, [key]: { status: "loading" } };
+    try {
+      const view = await fetchBlueprint(target);
+      reads.value = { ...reads.value, [key]: { status: "ok", view } };
+    } catch (error) {
+      reads.value = { ...reads.value, [key]: { status: "error", error } };
+    }
+  }
+
+  function readOf(target: BlueprintRef | null): BlueprintRead | null {
+    return target ? (reads.value[blueprintKey(target)] ?? null) : null;
+  }
+
+  return {
+    rows,
+    isLoading,
+    hasLoaded,
+    loadError,
+    selected,
+    byUser,
+    returnTo,
+    load,
+    pick,
+    jump,
+    read,
+    readOf,
+  };
+});

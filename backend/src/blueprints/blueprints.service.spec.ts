@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { STAND_STILL_REASON } from "./stand-still";
 
 import { ConflictException, UnprocessableEntityException } from "@nestjs/common";
 
@@ -40,12 +41,14 @@ describe("BlueprintsService", () => {
       ["script", "demo/ask_and_act.yaml", false],
       ["automation", "homeace/evening_light.yaml", true],
       ["automation", "demo/light_on_motion.yaml", false],
+      ["automation", "demo/room_climate.yaml", false],
     ]);
     expect(list[2]).toMatchObject({
       name: "Light on motion",
       sourceUrl: "https://example.com/blueprints/light_on_motion.yaml",
       inputCount: 3,
       error: null,
+      users: [],
     });
   });
 
@@ -75,7 +78,48 @@ describe("BlueprintsService", () => {
       suggestedPath: "imported/motion_light_now.yaml",
       exists: false,
     });
-    expect((await service.list()).length).toBe(3);
+    expect((await service.list()).length).toBe(4);
+  });
+
+  it("adds a row for a missing file that flows still name, with those flows", async () => {
+    const { service } = setup();
+    const still = {
+      domain: "automation" as const,
+      path: "community/appliance_done.yaml",
+      blueprintName: "appliance_done",
+      reason: STAND_STILL_REASON.missing,
+    };
+
+    const list = await service.list([
+      { ...still, entityId: "automation.dryer_done" },
+      { ...still, entityId: "automation.washer_done" },
+      {
+        ...still,
+        path: "demo/light_on_motion.yaml",
+        entityId: "automation.x",
+        reason: "needsInput",
+      },
+    ]);
+
+    expect(list.filter((row) => row.isMissing)).toEqual([
+      expect.objectContaining({
+        path: "community/appliance_done.yaml",
+        name: "appliance_done",
+        error: null,
+        users: ["automation.dryer_done", "automation.washer_done"],
+      }),
+    ]);
+  });
+
+  it("names the blueprint that is there already, and a free path next to it", async () => {
+    const { service } = setup();
+    const path = "imported/motion_light_now.yaml";
+    await service.importText({ text: MOTION_LIGHT, path, allowOverride: false });
+
+    const preview = await service.preview(MOTION_LIGHT);
+
+    expect(preview).toMatchObject({ isOk: true, exists: true, existingPath: path });
+    expect(preview.suggestedPath).not.toBe(path);
   });
 
   it("answers a refused text with the gate's problems", async () => {

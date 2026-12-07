@@ -225,6 +225,7 @@ onMounted(() => void checkup.load());
   font-size: 19px;
 }
 
+.checkup-list__icon--standStill,
 .checkup-list__icon--gone,
 .checkup-list__icon--failed {
   background: var(--err-soft);

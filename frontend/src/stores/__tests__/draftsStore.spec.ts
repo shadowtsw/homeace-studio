@@ -86,4 +86,20 @@ describe("draftsStore", () => {
     drafts.forgetUndo(OTHER_SCENE);
     expect(drafts.sceneUndo).toBeNull();
   });
+
+  it("keeps changed blueprint values with the dot, and drops them when changed back", () => {
+    const drafts = useDraftsStore();
+    const saved = { wait: 120, motion: "binary_sensor.hall" };
+
+    drafts.keepBlueprintValues({ entityId: "automation.a", saved, value: { ...saved, wait: 300 } });
+    expect(drafts.unsavedIds.has("automation.a")).toBe(true);
+    expect(drafts.blueprintValues["automation.a"]?.value.wait).toBe(300);
+
+    drafts.keepBlueprintValues({ entityId: "automation.a", saved, value: { ...saved } });
+    expect(drafts.unsavedIds.has("automation.a")).toBe(false);
+
+    drafts.keepBlueprintValues({ entityId: "automation.a", saved, value: {} });
+    drafts.dropBlueprintValues("automation.a");
+    expect(drafts.blueprintValues).toEqual({});
+  });
 });

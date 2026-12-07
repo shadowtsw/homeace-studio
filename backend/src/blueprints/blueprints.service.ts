@@ -18,14 +18,20 @@ import {
   type GateProblem,
 } from "../core/blueprints/blueprintFormat";
 import { hasOwn, plainText } from "../core/blueprints/tree";
-import { freePathFor, importPathFor, isWritablePath } from "./blueprint-paths";
+import { freePathFor, importPathFor, isOwnPath, isWritablePath } from "./blueprint-paths";
 import { createMarkers, inputKeysOf, summaryOf, toChecked } from "./blueprint-read";
+import { STAND_STILL_REASON, type StandStill } from "./stand-still";
 import {
   BLUEPRINT_REPOSITORY,
   HA_BLUEPRINT_ERROR,
   HA_REASON_MAX_LENGTH,
 } from "./blueprints.constants";
-import type { BlueprintSummary, BlueprintView, ImportPreview } from "./blueprints.model";
+import type {
+  BlueprintListRow,
+  BlueprintSummary,
+  BlueprintView,
+  ImportPreview,
+} from "./blueprints.model";
 import type { BlueprintCheck } from "./check/blueprint-check";
 import { BlueprintCheckerService } from "./check/blueprint-checker.service";
 import type {
@@ -59,16 +65,26 @@ export class BlueprintsService {
     private readonly checker: BlueprintCheckerService,
   ) {}
 
-  /** Every automation and script blueprint, sorted by name. */
-  async list(): Promise<BlueprintSummary[]> {
+  /**
+   * Every automation and script blueprint, sorted by name, with who uses it (scene A1: "benutzt von
+   * 3" on every row without a request per row).
+   */
+  async list(standStill: readonly StandStill[] = []): Promise<BlueprintListRow[]> {
     const lists = await Promise.all(
       DOMAINS.map(async (domain) => ({ domain, entries: await this.blueprints.list(domain) })),
     );
-    return lists
+    const summaries = lists
       .flatMap(({ domain, entries }) =>
         Object.entries(entries).map(([path, entry]) => summaryOf({ domain, path, entry })),
       )
       .sort((a, b) => a.name.localeCompare(b.name) || a.path.localeCompare(b.path));
+    const rows = await Promise.all(
+      summaries.map(async (summary) => ({
+        ...summary,
+        users: await this.blueprints.users(summary),
+      })),
+    );
+    return [...rows, ...missingRows(standStill)];
   }
 
   /**
@@ -110,6 +126,7 @@ export class BlueprintsService {
       ...toChecked(check),
       suggestedPath: exists ? freePathFor({ path: suggestedPath, taken }) : suggestedPath,
       exists,
+      ...(exists ? { existingPath: suggestedPath } : {}),
     };
   }
 
@@ -224,4 +241,29 @@ function toSaveError(error: unknown, path: string): unknown {
     );
   }
   return error;
+}
+
+/** One row per missing file, with the flows that still name it (sorted like the list). */
+function missingRows(standStill: readonly StandStill[]): BlueprintListRow[] {
+  const rows = new Map<string, BlueprintListRow>();
+  for (const item of standStill) {
+    if (item.reason !== STAND_STILL_REASON.missing) continue;
+    const key = `${item.domain}:${item.path}`;
+    const row = rows.get(key) ?? {
+      domain: item.domain,
+      path: item.path,
+      name: item.blueprintName,
+      description: "",
+      author: "",
+      sourceUrl: "",
+      inputCount: 0,
+      isOwn: isOwnPath(item.path),
+      error: null,
+      users: [],
+      isMissing: true,
+    };
+    row.users.push(item.entityId);
+    rows.set(key, row);
+  }
+  return [...rows.values()].sort((a, b) => a.name.localeCompare(b.name));
 }

@@ -393,6 +393,7 @@ const es: MessageSchema = {
   },
   nav: {
     checkup: "Revisión",
+    blueprints: "Blueprints",
     open: "Abrir categorías",
     all: "Todas las entradas",
     uncategorized: "Sin categoría",
@@ -1392,6 +1393,372 @@ const es: MessageSchema = {
     noteHint: "Se guarda solo en HomeAce Studio. Al salir del campo.",
     domain: "Dominio",
   },
+  /** Blueprints (0.17 scenes A1–A4). */
+  blueprints: {
+    link: "Desde el blueprint: {name}",
+    kind: { automation: "Automatización", script: "Script" },
+    list: {
+      count: "1 blueprint | {count} blueprints",
+      usedCount: "1 en uso | {count} en uso",
+      loading: "Cargando blueprints …",
+      none: "Todavía no hay blueprints en Home Assistant.",
+      brokenCount:
+        "Home Assistant no puede cargar 1 blueprint | Home Assistant no puede cargar {count} blueprints",
+      groups: {
+        broken: "No utilizables",
+        own: "Propios",
+        imported: "Importados",
+        homeAssistant: "De Home Assistant",
+      },
+      missing: "Falta el archivo",
+      broken: "Archivo dañado",
+      standStill: "1 parado | {count} parados",
+      unused: "sin usar",
+      usedBy: "usado por 1 | usado por {count}",
+    },
+    detail: {
+      back: "Volver a los blueprints",
+      kind: { automation: "Blueprint para automatizaciones", script: "Blueprint para scripts" },
+      use: "Usar",
+      tabs: { recipe: "Ingredientes y flujo", users: "Usado por" },
+      origin: {
+        own: "Blueprint propio",
+        imported: "Importado",
+        missing: "Falta el archivo; por eso aquí aparece el nombre del archivo.",
+        importedFrom: "Importado de {host}",
+        homeAssistant: "De Home Assistant",
+        broken:
+          "El nombre y el origen solo están en el archivo, por eso aquí aparece el nombre del archivo.",
+      },
+      author: "Autor {name}",
+      more: "más",
+      less: "menos",
+      readOnly: "HomeAce solo muestra este blueprint; los blueprints propios se pueden editar.",
+      loading: "Leyendo el blueprint …",
+      missingTitle: "El archivo de este blueprint ya no está.",
+      missingText:
+        "Home Assistant las muestra como «no disponibles». Sus valores siguen guardados: cuando el archivo vuelva al mismo sitio, volverán a funcionar tras recargar.",
+      brokenTitle: "Home Assistant no puede leer este archivo.",
+      standStill: "Por eso una entrada está parada. | Por eso {count} entradas están paradas.",
+      refusedTitle: "HomeAce no muestra este blueprint como receta.",
+      refusedText:
+        "Algo en él no pasa la comprobación. Home Assistant puede usarlo de todos modos.",
+    },
+    users: {
+      none: "Todavía sin usar.",
+      noFolder: "Sin carpeta",
+      off: "apagado",
+      still: "parado",
+    },
+    card: {
+      label: "Receta",
+      need: "Necesitas",
+      plug: "Puedes conectar",
+      plugHint: "1 · opcional | {count} · opcionales",
+      settings: "Ajustes",
+      settingsHint: "puedes dejarlo así | puedes dejar los {count} así",
+      search: "Buscar en los ajustes",
+      noMatch: "Ningún ajuste coincide con la búsqueda.",
+      mine: "Solo los míos",
+      mineHint: "Solo lo que esta entrada ha fijado, lo que cambias y lo que no encaja",
+      noneMine:
+        "Aquí no hay nada fijado, en todas partes valen los valores predeterminados. Desactiva «Solo los míos» para verlo todo.",
+      nothing: "ninguno",
+    },
+    window: {
+      required: "Obligatorio",
+      optional: "Opcional",
+      default: "Predeterminado",
+      section: "Sección",
+      noDescription: "El autor no escribió nada sobre esto.",
+      noPlace: "No aparece en el flujo.",
+      places: "1 lugar en el flujo | {count} lugares en el flujo",
+      placeOf: "{index} de 1 lugar | {index} de {count} lugares",
+      previous: "Lugar anterior",
+      next: "Lugar siguiente",
+    },
+    flow: {
+      slot: "Lugar para tus propios pasos: {name}",
+      formula: "ƒ Fórmula de",
+      formulaText: "Texto",
+    },
+    fill: {
+      kicker: "Nuevo desde el blueprint «{name}»",
+      noName: "Sin nombre",
+      name: "Nombre",
+      folder: "Carpeta",
+      area: "Área",
+      noArea: "Sin área",
+      flow: "Secuencia",
+      steps: "1 paso | {count} pasos",
+      on: "encendido",
+      off: "apagado",
+      durationHint: "Horas:minutos:segundos, por ejemplo 0:05:00",
+      durationUnit: "h:mm:ss",
+      fixedAgain: "De nuevo un valor fijo",
+      fromHelper: "de «{name}»",
+      helperNow: "del ayudante, ahora {state}",
+      clear: "Vaciar {name}",
+      more: "+ {count}",
+      missing: "todavía falta",
+      suggested: "Sugerencia: lo único que encaja en el área",
+      problems: {
+        notInHome: "no existe en Home Assistant",
+        wrongKind: "no encaja con lo que se espera",
+        notMultiple: "aquí solo cabe uno",
+        outOfRange: "fuera del rango previsto",
+        notAnOption: "ninguna de las opciones",
+        wrongType: "no encaja con el tipo de valor",
+      },
+      wrongNote: "Aviso en {names}: Home Assistant lo acepta de todos modos.",
+      notInHa: "Todavía no está en Home Assistant",
+      create: "Crear en HA",
+      creating: "Creando …",
+      discard: "Descartar",
+      keep: "Seguir rellenando",
+      leaveTitle: "¿Dejar de rellenar?",
+      leaveText: "Lo que has introducido se perderá.",
+      created: "«{name}» creado.",
+      isOn: "Activar ya",
+      offNote: "Home Assistant la crea activada; HomeAce la desactiva justo después.",
+      leftOn: "«{name}» se ha quedado activada. Desactívala si todavía no debe funcionar.",
+      notPlaced:
+        "Creado, pero Home Assistant no aceptó el área o las etiquetas. Ponlas en las propiedades.",
+      list: {
+        fits: "Encaja con: {name}",
+        unmark: "Quitar filtro",
+        pick: "Haz clic en un ingrediente y la lista muestra lo que puede ir dentro.",
+        default: "Predeterminado",
+        search: "Buscar",
+        more: "… y {count} más. La búsqueda acota.",
+        nothingHere: "Aquí no encaja nada.",
+        nothingFound: "No se encontró nada.",
+        nothingAtAll: "No tienes nada de esto.",
+        everywhere: "Mostrar en todas partes ({count})",
+        loose: "No pertenece a ninguna habitación",
+        others: "En realidad no encaja",
+        showOthers: "Mostrar también lo que no encaja",
+        helperHint:
+          "Un ayudante puede sustituir a un valor fijo: entonces cuenta lo que tenga en ese momento.",
+        fixedOnly: "Aquí solo sirve un valor fijo. Escríbelo en la tarjeta de la derecha.",
+        typed: "El valor lo escribes directamente en la tarjeta.",
+        notYet: "Esto aún no es posible aquí. Se aplica el valor predeterminado.",
+        device: "Dispositivo",
+        noArea: "Sin área",
+      },
+    },
+    values: {
+      loading: "Cargando valores …",
+      unreadable: "Ahora mismo no se puede leer el blueprint. Los valores se quedan como están.",
+      standStill:
+        "Esta automatización está parada porque el blueprint ahora pide «{names}». Rellénalo y guarda, y volverá a funcionar.",
+      gone: "{names} ya no existe en el blueprint. El valor no molesta, simplemente no tiene efecto.",
+      removeGone: "Quitar",
+      reset: "Volver al valor predeterminado: {value}",
+      save: "Guardar en HA",
+      saved: "Guardado en HA.",
+      awake: "Guardado, vuelve a funcionar.",
+      backToList: "Volver a la lista",
+    },
+    import: {
+      title: "Traer blueprint",
+      kicker: "Blueprints",
+      fromHost: "De {host}",
+      fromText: "De un texto o archivo",
+      hint: "Pega un enlace (GitHub, Gist u otra dirección) o el texto del blueprint, o arrastra un archivo aquí. HomeAce lo revisa y te muestra una vista previa; no se guarda nada hasta que hagas clic.",
+      placeholder: "Enlace o texto del blueprint",
+      drop: "Suelta: revisar el archivo",
+      fetch: {
+        notHttp:
+          "Este no es un enlace que HomeAce pueda traer. Solo funcionan direcciones con http o https.",
+        forum:
+          "El navegador no puede cargar mensajes del foro. Abre el mensaje, copia el texto del blueprint (o el enlace al archivo en GitHub) y pégalo aquí.",
+        tooLarge: "Esto pasa de 1 MB. Ningún blueprint es tan grande, HomeAce no lo acepta.",
+        timeout:
+          "La dirección no respondió a tiempo. Inténtalo más tarde, o copia el texto y pégalo.",
+        blocked:
+          "El navegador no pudo cargar la dirección. Ábrela tú, copia el texto y pégalo aquí.",
+        status: "La dirección responde con el error {status}. ¿Es correcto el enlace?",
+        empty: "No hay nada dentro.",
+      },
+      refusedTitle: "No se ha tomado.",
+      problems: {
+        tooLarge: "El texto es demasiado grande para un blueprint.",
+        domain: "Esto no es un blueprint para una automatización o un script.",
+        foreign:
+          "El texto contiene marcas YAML que no pintan nada en un blueprint (por ejemplo referencias a archivos o secretos).",
+        odd: "El texto está construido de forma inusual (muy anidado, muchísimos valores o referencias). Ningún blueprint tiene este aspecto.",
+        timeout: "La revisión tardó demasiado. Ningún blueprint es tan complejo.",
+        unreadable:
+          "Esto no es un blueprint legible. ¿Falta la sección «blueprint:» o el YAML está roto?",
+      },
+      line: "(línea {line})",
+      check: "Revisar",
+      checking: "Revisando …",
+      file: "Elegir archivo",
+      shield:
+        "HomeAce solo lee el texto. No se ejecuta ni se guarda nada antes de que lo hayas mirado.",
+      shieldDone:
+        "Revisado. Aún no se ha guardado nada; Home Assistant solo verá el blueprint después.",
+      previewTitle: "Vista previa.",
+      previewText: "Así es el blueprint. Aún no se ha guardado nada.",
+      existsTitle: "Ya existe.",
+      existsText: "Ya tienes este blueprint. Guardado como copia, el actual se queda como está.",
+      does: "Qué hace",
+      needs: "Necesita",
+      look: "Échale un vistazo",
+      lookFormula: "Una fórmula decide qué acción se llama; cuál, solo se ve al ejecutarse.",
+      lookPowerful: "Llama a {action}, que va más allá de los dispositivos.",
+      replaceTitle: "¿Reemplazar el blueprint actual?",
+      replaceText:
+        "{count} entrada lo usa y después funcionará con la nueva versión. Si la nueva pide algo que falta, se queda parada hasta que lo rellenes. | {count} entradas lo usan y después funcionarán con la nueva versión. Si la nueva pide algo que falta, se quedan paradas hasta que lo rellenes.",
+      replaceTextUnused: "La versión actual se sobrescribe. Ninguna entrada la usa.",
+      replace: "Reemplazar",
+      replaceAsk: "Reemplazar el actual …",
+      copy: "Guardar como copia",
+      save: "Guardar en HA",
+      saved: "«{name}» está guardado.",
+      replaced: "«{name}» está reemplazado.",
+    },
+    /** What an entity field asks for, by domain and device class (any = the domain itself). */
+    thing: {
+      binary_sensor: {
+        any: "un sensor de encendido/apagado",
+        motion: "un sensor de movimiento",
+        occupancy: "un sensor de ocupación",
+        presence: "un sensor de presencia",
+        door: "un sensor de puerta",
+        window: "un sensor de ventana",
+        opening: "un sensor de apertura",
+        garage_door: "un sensor de puerta de garaje",
+        moisture: "un sensor de fugas de agua",
+        smoke: "un detector de humo",
+        gas: "un detector de gas",
+        vibration: "un sensor de vibración",
+      },
+      sensor: {
+        any: "un sensor",
+        temperature: "un sensor de temperatura",
+        humidity: "un sensor de humedad",
+        illuminance: "un sensor de luminosidad",
+        power: "un medidor de potencia",
+        energy: "un contador de energía",
+        battery: "un nivel de batería",
+      },
+      cover: {
+        any: "una persiana, puerta o similar",
+        shutter: "una persiana enrollable",
+        blind: "una persiana",
+        garage: "una puerta de garaje",
+        awning: "un toldo",
+        curtain: "una cortina",
+      },
+      light: {
+        any: "una luz",
+      },
+      switch: {
+        any: "un interruptor",
+      },
+      climate: {
+        any: "un termostato",
+      },
+      fan: {
+        any: "un ventilador",
+      },
+      lock: {
+        any: "una cerradura",
+      },
+      media_player: {
+        any: "un reproductor multimedia",
+      },
+      person: {
+        any: "una persona",
+      },
+      device_tracker: {
+        any: "un rastreador",
+      },
+      zone: {
+        any: "una zona",
+      },
+      scene: {
+        any: "una escena",
+      },
+      script: {
+        any: "un script",
+      },
+      automation: {
+        any: "una automatización",
+      },
+      input_boolean: {
+        any: "un ayudante de interruptor",
+      },
+      input_number: {
+        any: "un ayudante de número",
+      },
+      input_select: {
+        any: "un ayudante de selección",
+      },
+      input_datetime: {
+        any: "un ayudante de fecha/hora",
+      },
+      button: {
+        any: "un botón",
+      },
+      vacuum: {
+        any: "un robot aspirador",
+      },
+      camera: {
+        any: "una cámara",
+      },
+      alarm_control_panel: {
+        any: "una alarma",
+      },
+      siren: {
+        any: "una sirena",
+      },
+      valve: {
+        any: "una válvula",
+      },
+      humidifier: {
+        any: "un humidificador",
+      },
+      calendar: {
+        any: "un calendario",
+      },
+      timer: {
+        any: "un temporizador",
+      },
+      weather: {
+        any: "un pronóstico del tiempo",
+      },
+      remote: {
+        any: "un mando a distancia",
+      },
+    },
+    selector: {
+      entity: "una entidad",
+      device: "un dispositivo",
+      area: "un área",
+      target: "entidades, dispositivos o áreas",
+      floor: "una planta",
+      label: "una etiqueta",
+      action: "tus propios pasos",
+      condition: "tus propias condiciones",
+      trigger: "tus propios disparadores",
+      time: "una hora",
+      date: "una fecha",
+      datetime: "fecha y hora",
+      duration: "una duración",
+      number: "un número",
+      boolean: "encendido o apagado",
+      text: "un texto",
+      select: "una opción",
+      color_rgb: "un color",
+      color_temp: "una temperatura de color",
+      template: "una fórmula",
+      object: "un ajuste en YAML",
+    },
+  },
   errors: {
     loadFailed: "Home Assistant no está disponible en este momento.",
     retry: "Reintentar",
@@ -1775,6 +2142,7 @@ const es: MessageSchema = {
     backToCards: "Volver a la revisión",
     /** The short line under each card of the overview. */
     cards: {
+      standStill: "Falta el blueprint o pide más",
       gone: "Usa lo que ya no existe",
       unavailable: "Dispositivos sin conexión ahora",
       failed: "Se detuvo en la última ejecución",
@@ -1783,6 +2151,7 @@ const es: MessageSchema = {
       trash: "Se guardan 30 días, con versiones",
     },
     kinds: {
+      standStill: "Está parada",
       gone: "Apunta al vacío",
       unavailable: "No disponible",
       failed: "La última ejecución falló",
@@ -1790,6 +2159,8 @@ const es: MessageSchema = {
       stale: "Inactiva desde hace mucho",
     },
     hints: {
+      standStill:
+        "Home Assistant no puede ejecutar estas automatizaciones y scripts porque su blueprint falta, está roto o ahora pide algo nuevo.",
       gone: "Usa un dispositivo que ya no existe en Home Assistant, así que no se ejecuta, o solo en parte.",
       unavailable:
         "Usa un dispositivo que ahora mismo no está disponible (batería vacía, sin conexión).",
@@ -1799,6 +2170,11 @@ const es: MessageSchema = {
       stale: "Sin desencadenarse desde hace más de 30 días, o nunca. ¿Todavía hace falta?",
     },
     rows: {
+      standStill: {
+        missing: "Falta el blueprint «{name}»",
+        broken: "El blueprint «{name}» está roto",
+        needsInput: "El blueprint «{name}» ahora pide algo nuevo",
+      },
       gone: "Usa lo que ya no existe:",
       unavailable: "No disponible:",
       unused: "Ningún flujo lo usa",
@@ -1808,6 +2184,15 @@ const es: MessageSchema = {
       off: "apagada",
     },
     banner: {
+      standStill: {
+        missing:
+          "Home Assistant no ejecuta esto: el archivo del blueprint «{name}» ya no está ({path}). Los valores siguen guardados; cuando el archivo vuelva al mismo sitio, volverá a funcionar tras recargar.",
+        broken:
+          "Home Assistant no ejecuta esto: no puede cargar el archivo del blueprint «{name}» ({path}).",
+        needsInput:
+          "Home Assistant no ejecuta esto: el blueprint «{name}» ahora pide algo que aquí falta. Rellénalo y guarda, y volverá a funcionar.",
+      },
+      fillIn: "Rellenar valor",
       gone: "Este flujo usa {ids}. Home Assistant ya no lo tiene; el flujo lo marca en rojo.",
       unavailable:
         "Sin conexión desde {since}: {names}. Hasta que se arregle, este flujo no funciona bien.",

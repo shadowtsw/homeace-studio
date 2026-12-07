@@ -27,6 +27,7 @@ The left column. It holds the special nodes at the top, a switch between **folde
 | `"Haus/Terrasse"` | a folder; includes everything below it (`Haus` matches `Haus/Terrasse`, not `Hausflur`) |
 | `CATEGORY_FILTER.all` / `.favorites` / `.uncategorized` | special nodes (`__all`, …) |
 | `CATEGORY_FILTER.checkup` | not a filter: the list column shows `CheckupList` instead of `EntryList` |
+| `CATEGORY_FILTER.blueprints` | not a filter: the list column shows `BlueprintList`, the detail the open blueprint ([blueprints](../features/blueprints.md)) |
 | `areaFilter(areaId)` → `"__area:<id>"`, `areaFilter(null)` → `"__area:"` | an area, or "no area" |
 
 Use `isSpecialCategory()` and `areaOfFilter()` from `utils/entries/entryFilter.ts` to tell them apart. Never

@@ -1,0 +1,158 @@
+import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
+import type { Ingredient } from "@/core/blueprints/recipe";
+import { isMultiple, readThingFilter } from "@/core/blueprints/selectors";
+import { formatValue } from "@/utils/flow/formatValue";
+import { helperIdOf } from "@/utils/blueprints/helperValues";
+import type { FlowTexts } from "@/utils/flow/toDisplayFlow";
+
+/** Selector kinds with a word of their own; the others are named by their field kind. */
+export const SELECTOR_WORDS = [
+  "entity",
+  "device",
+  "area",
+  "target",
+  "floor",
+  "label",
+  "action",
+  "condition",
+  "trigger",
+  "time",
+  "date",
+  "datetime",
+  "duration",
+  "number",
+  "boolean",
+  "text",
+  "select",
+  "color_rgb",
+  "color_temp",
+  "template",
+  "object",
+] as const;
+
+const WORDS: ReadonlySet<string> = new Set(SELECTOR_WORDS);
+
+/**
+ * Things with a word of their own (`blueprints.thing.*`): domain → device classes that have one; the
+ * domain itself is "any".
+ */
+const THING_WORDS: ReadonlyMap<string, readonly string[]> = new Map([
+  [
+    "binary_sensor",
+    [
+      "motion",
+      "occupancy",
+      "presence",
+      "door",
+      "window",
+      "opening",
+      "garage_door",
+      "moisture",
+      "smoke",
+      "gas",
+      "vibration",
+    ],
+  ],
+  ["sensor", ["temperature", "humidity", "illuminance", "power", "energy", "battery"]],
+  ["cover", ["shutter", "blind", "garage", "awning", "curtain"]],
+  ["light", []],
+  ["switch", []],
+  ["climate", []],
+  ["fan", []],
+  ["lock", []],
+  ["media_player", []],
+  ["person", []],
+  ["device_tracker", []],
+  ["zone", []],
+  ["scene", []],
+  ["script", []],
+  ["automation", []],
+  ["input_boolean", []],
+  ["input_number", []],
+  ["input_select", []],
+  ["input_datetime", []],
+  ["button", []],
+  ["vacuum", []],
+  ["camera", []],
+  ["alarm_control_panel", []],
+  ["siren", []],
+  ["valve", []],
+  ["humidifier", []],
+  ["calendar", []],
+  ["timer", []],
+  ["weather", []],
+  ["remote", []],
+]);
+
+/**
+ * "ein Bewegungsmelder" instead of "eine Entität": a single entity field whose filters all name the
+ * same domain (and device class). Null when the field allows more than one kind of thing.
+ */
+function thingWordKey(ingredient: Ingredient): string | null {
+  const { selector } = ingredient;
+  if (selector.kind !== "entity" || isMultiple(selector)) return null;
+  const { entities } = readThingFilter(selector);
+  if (entities.length === 0 || entities.some((filter) => filter.domains.length === 0)) return null;
+  const domains = new Set(entities.flatMap((filter) => filter.domains));
+  if (domains.size !== 1) return null;
+  const [domain = ""] = domains;
+  const classes = THING_WORDS.get(domain);
+  if (!classes) return null;
+  const deviceClasses = new Set(entities.flatMap((filter) => filter.deviceClasses));
+  const isOneClass =
+    deviceClasses.size === 1 && entities.every((filter) => filter.deviceClasses.length > 0);
+  const [deviceClass = ""] = deviceClasses;
+  return isOneClass && classes.includes(deviceClass)
+    ? `blueprints.thing.${domain}.${deviceClass}`
+    : `blueprints.thing.${domain}.any`;
+}
+
+/**
+ * The locale key of what an ingredient takes ("ein Bewegungsmelder", "eine Entität", "eine Zahl",
+ * "eigene Schritte").
+ */
+export function selectorWordKey(ingredient: Ingredient): string {
+  const thing = thingWordKey(ingredient);
+  if (thing) return thing;
+  const kind = ingredient.selector.kind;
+  if (WORDS.has(kind)) return `blueprints.selector.${kind}`;
+  return ingredient.field === FIELD_KIND.yaml
+    ? "blueprints.selector.object"
+    : "blueprints.selector.text";
+}
+
+/** Nothing given: no default, an empty text or an empty list. */
+export function isEmptyValue(value: unknown): boolean {
+  return (
+    value === undefined ||
+    value === null ||
+    value === "" ||
+    (Array.isArray(value) && value.length === 0)
+  );
+}
+
+/** A value of an ingredient in words, the way the flow view shows values; "" for none. */
+export function valueText({
+  ingredient,
+  value,
+  entityNames,
+  texts,
+  fromHelper,
+}: {
+  ingredient: Ingredient;
+  value: unknown;
+  entityNames: Record<string, string>;
+  texts: FlowTexts;
+  /** "aus „{name}“" for a helper in place of the value; without it the value is shown as it is. */
+  fromHelper?: (name: string) => string;
+}): string {
+  if (isEmptyValue(value)) return "";
+  const helperId = fromHelper ? helperIdOf({ field: ingredient.field, value }) : null;
+  if (helperId && fromHelper) return fromHelper(entityNames[helperId] ?? helperId);
+  return formatValue({
+    value,
+    selector: { [ingredient.selector.kind]: ingredient.selector.options },
+    entityNames,
+    texts,
+  });
+}

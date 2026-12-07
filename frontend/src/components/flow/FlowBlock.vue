@@ -1,11 +1,27 @@
 <template>
+  <!-- A blueprint's place for own steps (0.17): one block that names it -->
+  <button
+    v-if="block.slot && marks"
+    type="button"
+    class="flow-block flow-block--slot"
+    :class="placeClass(block.slot)"
+    :data-block-id="block.id"
+    :data-input="block.slot"
+    @click="marks.pick({ key: block.slot, blockId: block.id })"
+  >
+    <span class="mdi mdi-playlist-plus" />
+    <span>{{ t("blueprints.flow.slot", { name: block.title }) }}</span>
+    <b v-if="marks.valueText?.(block.slot)">{{ marks.valueText(block.slot) }}</b>
+  </button>
   <div
+    v-else
     class="flow-block"
     :data-block-id="block.id"
     :class="[
       {
         'flow-block--disabled': block.isDisabled,
         'flow-block--unknown': block.isUnknown,
+        'flow-block--place-now': marks?.currentBlock.value === block.id,
       },
       runState ? `flow-block--run-${runStatusTone(runState.status)}` : '',
     ]"
@@ -23,19 +39,59 @@
           :title="t('flow.scriptStart.hint')"
           :aria-label="t('flow.scriptStart.hint')"
         />
-        <FlowBlockChip
-          v-for="(chip, index) in block.chips"
-          :key="index"
-          :kind="chip.kind"
-          :text="chip.text"
-          :items="chip.items"
-          :label="chip.label"
-          :is-editable="isChipEditable(chip)"
-          :is-missing="chip.isMissing"
-          :is-gone="chip.isGone"
-          :path="pathOf(chip)"
-          @open="(event) => openChip({ chip, event })"
-        />
+        <template v-for="(chip, index) in block.chips" :key="index">
+          <!-- A place of a blueprint ingredient (0.17): named by it, a click marks it -->
+          <button
+            v-if="chip.input && marks"
+            type="button"
+            class="flow-block__place"
+            :class="placeClass(chip.input)"
+            :data-input="chip.input"
+            @click="marks.pick({ key: chip.input, blockId: block.id })"
+          >
+            <span v-if="chip.label" class="flow-block__place-label">{{ chip.label }}</span>
+            {{ marks.valueText?.(chip.input) ?? chip.text }}
+          </button>
+          <!-- A formula: the ingredients it reads, its text on demand -->
+          <span v-else-if="chip.formula && marks" class="flow-block__formula">
+            <span v-if="chip.label" class="flow-block__place-label">{{ chip.label }}</span>
+            <span class="flow-block__formula-word">{{ t("blueprints.flow.formula") }}</span>
+            <button
+              v-for="key in chip.formula"
+              :key="key"
+              type="button"
+              class="flow-block__place"
+              :class="placeClass(key)"
+              :data-input="key"
+              @click="marks.pick({ key, blockId: block.id })"
+            >
+              {{ marks.nameOf(key) }}
+            </button>
+            <button
+              type="button"
+              class="flow-block__formula-toggle"
+              :aria-expanded="openFormulas.has(index)"
+              @click="toggleFormula(index)"
+            >
+              {{ t("blueprints.flow.formulaText") }}
+            </button>
+            <code v-if="openFormulas.has(index)" class="flow-block__formula-text">{{
+              chip.text
+            }}</code>
+          </span>
+          <FlowBlockChip
+            v-else
+            :kind="chip.kind"
+            :text="chip.text"
+            :items="chip.items"
+            :label="chip.label"
+            :is-editable="isChipEditable(chip)"
+            :is-missing="chip.isMissing"
+            :is-gone="chip.isGone"
+            :path="pathOf(chip)"
+            @open="(event) => openChip({ chip, event })"
+          />
+        </template>
         <FlowBlockChip
           v-if="editing?.isEditable.value && block.addable.length > 0"
           kind="add"
@@ -115,7 +171,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject } from "vue";
+import { computed, inject, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { runStatusTone } from "@/composables/texts/useRunTexts";
@@ -126,6 +182,7 @@ import { isScriptStartBlock } from "@/utils/flow/scriptStart";
 import AddBlockButton from "./AddBlockButton.vue";
 import FlowBlockChip from "./FlowBlockChip.vue";
 import FlowBlockRunNote from "./FlowBlockRunNote.vue";
+import { RECIPE_MARKS } from "../blueprints/recipeMarks";
 import { FLOW_EDITING, FLOW_RUN_STATES } from "./flowEditing";
 
 const JSON_INDENT = 2;
@@ -170,6 +227,26 @@ const editing = inject(FLOW_EDITING, null);
 /** Set while a run is shown on the flow: what this block did in it. */
 const runStates = inject(FLOW_RUN_STATES, null);
 const runState = computed(() => runStates?.value?.get(props.block.id) ?? null);
+
+/** Provided by a blueprint page (0.17): places of ingredients show and mark them. */
+const marks = inject(RECIPE_MARKS, null);
+/** Formulas whose text is open, by chip index. */
+const openFormulas = ref<ReadonlySet<number>>(new Set());
+
+function toggleFormula(index: number): void {
+  const next = new Set(openFormulas.value);
+  if (!next.delete(index)) next.add(index);
+  openFormulas.value = next;
+}
+
+/** A place lights up with its marked ingredient; an open required one says it needs a value. */
+function placeClass(key: string): Record<string, boolean> {
+  return {
+    "flow-place--marked": marks?.marked.value === key,
+    "flow-place--open": Boolean(marks?.isOpen?.(key)),
+    "flow-place--filled": marks?.valueText?.(key) !== undefined && marks?.valueText?.(key) !== null,
+  };
+}
 
 /** Fields at HA's default only matter to someone who can change them. */
 const hasDefaults = computed(
@@ -373,5 +450,115 @@ function openMenu(event: MouseEvent): void {
   font-weight: 700;
   letter-spacing: 0.07em;
   text-transform: uppercase;
+}
+/* Blueprint places (0.17 scene A2): dashed until filled, the marked ingredient in the accent */
+.flow-block__place {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  max-width: 100%;
+  padding: 1px 8px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 7px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.flow-block__place:hover {
+  background: var(--hover);
+}
+
+.flow-block__place.flow-place--filled {
+  border-style: solid;
+  border-color: var(--line);
+  background: var(--sunken);
+}
+
+.flow-block__place.flow-place--open {
+  border-color: var(--warn);
+}
+
+.flow-block__place.flow-place--marked,
+.flow-block__place.flow-place--marked:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.flow-block__place-label {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.flow-block__formula {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+
+.flow-block__formula-word {
+  color: var(--muted);
+  font-style: italic;
+  font-weight: 600;
+}
+
+.flow-block__formula-toggle {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 12.5px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.flow-block__formula-text {
+  flex: 0 0 100%;
+  padding: 6px 8px;
+  border-radius: 7px;
+  background: var(--sunken);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.flow-block--slot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border-style: dashed;
+  border-width: 1.5px;
+  color: var(--muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.flow-block--slot:hover {
+  background: var(--hover);
+}
+
+.flow-block--slot b {
+  color: var(--fg);
+}
+
+.flow-block--slot.flow-place--marked,
+.flow-block--slot.flow-place--marked:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* The current place of the marked ingredient ("2 von 5 Stellen") */
+.flow-block--place-now {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
 }
 </style>

@@ -1,0 +1,297 @@
+<template>
+  <span class="fill-value">
+    <!-- A helper in place of the value, taken from the list like a thing; "×": a fixed one again -->
+    <template v-if="helperId">
+      <span class="mdi fill-value__icon" :class="helperIcon" />
+      <span class="fill-value__text" :title="helperId" data-fill-helper>{{
+        names[helperId] ?? helperId
+      }}</span>
+      <button
+        type="button"
+        class="fill-value__clear"
+        :aria-label="t('blueprints.fill.fixedAgain')"
+        :title="t('blueprints.fill.fixedAgain')"
+        data-fill-fixed-again
+        @click.stop="emit('update', undefined)"
+      >
+        <span class="mdi mdi-close" />
+      </button>
+    </template>
+
+    <!-- A number, a switch, a text, a time or a duration is typed right in the tile -->
+    <template v-else-if="ingredient.field === FIELD_KIND.number">
+      <input
+        class="field-input fill-value__input fill-value__input--short"
+        type="number"
+        :value="typeof shown === 'number' || typeof shown === 'string' ? shown : ''"
+        :min="numberOption(ingredient, 'min')"
+        :max="numberOption(ingredient, 'max')"
+        :step="numberOption(ingredient, 'step') ?? 'any'"
+        :aria-label="ingredient.name"
+        :data-fill-input="ingredient.key"
+        @input="onNumber"
+      />
+      <span v-if="unit" class="fill-value__unit">{{ unit }}</span>
+    </template>
+
+    <template v-else-if="ingredient.field === FIELD_KIND.boolean">
+      <SwitchToggle
+        :model-value="shown === true"
+        :label="ingredient.name"
+        :data-fill-input="ingredient.key"
+        @update:model-value="(isOn) => emit('update', isOn)"
+      />
+      <span>{{ shown === true ? t("blueprints.fill.on") : t("blueprints.fill.off") }}</span>
+    </template>
+
+    <template v-else-if="ingredient.field === FIELD_KIND.time">
+      <input
+        class="field-input fill-value__input fill-value__input--short"
+        type="time"
+        step="1"
+        :value="typeof shown === 'string' ? shown : ''"
+        :aria-label="ingredient.name"
+        :data-fill-input="ingredient.key"
+        @input="onText"
+      />
+    </template>
+
+    <template v-else-if="ingredient.field === FIELD_KIND.duration">
+      <input
+        class="field-input fill-value__input fill-value__input--short"
+        :value="durationText(shown)"
+        placeholder="0:05:00"
+        :aria-label="ingredient.name"
+        :title="t('blueprints.fill.durationHint')"
+        :data-fill-input="ingredient.key"
+        @change="onDuration"
+      />
+      <span class="fill-value__unit">{{ t("blueprints.fill.durationUnit") }}</span>
+    </template>
+
+    <template
+      v-else-if="ingredient.field === FIELD_KIND.text || ingredient.field === FIELD_KIND.formula"
+    >
+      <input
+        class="field-input fill-value__input"
+        :class="{ 'fill-value__input--code': ingredient.field === FIELD_KIND.formula }"
+        :value="typeof shown === 'string' ? shown : ''"
+        :aria-label="ingredient.name"
+        :data-fill-input="ingredient.key"
+        autocomplete="off"
+        @input="onText"
+      />
+    </template>
+
+    <!-- Things and choices come from the list column; the tile shows what was taken -->
+    <template v-else>
+      <span
+        class="fill-value__text"
+        :class="{ 'fill-value__text--none': !text }"
+        :title="text || placeholder"
+        >{{ text || placeholder }}</span
+      >
+      <button
+        v-if="isGiven"
+        type="button"
+        class="fill-value__clear"
+        :aria-label="t('blueprints.fill.clear', { name: ingredient.name })"
+        :title="t('blueprints.fill.clear', { name: ingredient.name })"
+        @click.stop="emit('update', undefined)"
+      >
+        <span class="mdi mdi-close" />
+      </button>
+    </template>
+    <!-- A finished entry: a changed setting goes back to the blueprint's default (scene A4) -->
+    <button
+      v-if="canReset && isTyped && isGiven && !isRequired && !helperId"
+      type="button"
+      class="fill-value__clear"
+      :aria-label="t('blueprints.values.reset', { value: defaultText })"
+      :title="t('blueprints.values.reset', { value: defaultText })"
+      data-fill-reset
+      @click.stop="emit('update', undefined)"
+    >
+      <span class="mdi mdi-undo-variant" />
+    </button>
+  </span>
+</template>
+
+<script setup lang="ts">
+import { computed } from "vue";
+import { useI18n } from "vue-i18n";
+
+import SwitchToggle from "@/components/common/SwitchToggle.vue";
+import { DOMAIN_ICON } from "@/constants/domainIcons";
+import { useFlowTexts } from "@/composables/texts/useFlowTexts";
+import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
+import { INGREDIENT_ROLE, type Ingredient } from "@/core/blueprints/recipe";
+import {
+  durationText,
+  numberOption,
+  parseDuration,
+  selectOptions,
+  thingText,
+  unitOf,
+} from "@/utils/blueprints/fillValues";
+import { helperIdOf } from "@/utils/blueprints/helperValues";
+import { isEmptyValue, selectorWordKey, valueText } from "@/utils/blueprints/ingredientText";
+
+/** The value line of a tile while filling in (0.17 scene A3, dummy version 74). */
+const props = defineProps<{
+  ingredient: Ingredient;
+  /** The value given; undefined: none (HA takes the default). */
+  value: unknown;
+  /** Names of entities, devices and areas, for the things taken. */
+  names: Record<string, string>;
+  /** A finished entry: a set value can go back to the default. */
+  canReset?: boolean;
+}>();
+
+const emit = defineEmits<{
+  /** undefined: take the value away. */
+  update: [value: unknown];
+}>();
+
+const { t } = useI18n();
+const flowTexts = useFlowTexts();
+
+const isRequired = computed(() => props.ingredient.role === INGREDIENT_ROLE.required);
+const isGiven = computed(() => !isEmptyValue(props.value));
+/** What the field shows: the value, else the default. */
+const shown = computed(() => (isGiven.value ? props.value : props.ingredient.default));
+const unit = computed(() => unitOf(props.ingredient));
+const helperId = computed(() => helperIdOf({ field: props.ingredient.field, value: props.value }));
+const helperIcon = computed(
+  () => DOMAIN_ICON[helperId.value?.split(".")[0] ?? ""] ?? "mdi-shape-outline",
+);
+
+const text = computed(() => {
+  if (props.ingredient.field === FIELD_KIND.select && typeof shown.value === "string") {
+    const option = selectOptions(props.ingredient).find((item) => item.value === shown.value);
+    if (option) return option.label;
+  }
+  if (!isGiven.value && isRequired.value) return "";
+  if (props.ingredient.field === FIELD_KIND.thing && isGiven.value) {
+    return thingText({
+      value: shown.value,
+      names: props.names,
+      more: (count) => t("blueprints.fill.more", { count }),
+    });
+  }
+  return valueText({
+    ingredient: props.ingredient,
+    value: shown.value,
+    entityNames: props.names,
+    texts: flowTexts.value,
+  });
+});
+
+const placeholder = computed(() =>
+  isRequired.value ? t("blueprints.fill.missing") : t(selectorWordKey(props.ingredient)),
+);
+
+/** Typed right in the tile; things and choices come from the list and are cleared with "×". */
+const isTyped = computed(() =>
+  (
+    [
+      FIELD_KIND.number,
+      FIELD_KIND.boolean,
+      FIELD_KIND.time,
+      FIELD_KIND.duration,
+      FIELD_KIND.text,
+      FIELD_KIND.formula,
+    ] as string[]
+  ).includes(props.ingredient.field),
+);
+const defaultText = computed(() =>
+  valueText({
+    ingredient: props.ingredient,
+    value: props.ingredient.default,
+    entityNames: props.names,
+    texts: flowTexts.value,
+  }),
+);
+
+function onNumber(event: Event): void {
+  const raw = (event.target as HTMLInputElement).value;
+  emit("update", raw === "" ? undefined : Number(raw));
+}
+
+function onText(event: Event): void {
+  const raw = (event.target as HTMLInputElement).value;
+  emit("update", raw === "" ? undefined : raw);
+}
+
+/** A duration HomeAce cannot read stays as typed, so the tile warns instead of losing it. */
+function onDuration(event: Event): void {
+  const raw = (event.target as HTMLInputElement).value;
+  emit("update", raw.trim() === "" ? undefined : (parseDuration(raw) ?? raw));
+}
+</script>
+
+<style scoped>
+.fill-value {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.fill-value__input {
+  width: 100%;
+  min-width: 0;
+  height: 30px;
+  font-size: 13.5px;
+}
+
+.fill-value__input--short {
+  width: 9em;
+}
+
+.fill-value__input--code {
+  font-family: var(--font-mono);
+}
+
+.fill-value__unit {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 400;
+}
+
+.fill-value__icon {
+  flex: none;
+  color: var(--muted);
+}
+
+.fill-value__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fill-value__text--none {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.fill-value__clear {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.fill-value__clear:hover {
+  background: var(--hover);
+  color: var(--fg);
+}
+</style>

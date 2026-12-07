@@ -10,12 +10,13 @@
     </p>
 
     <template v-else-if="flow">
-      <p v-if="!isEditable" class="flow-view__banner">
+      <p v-if="!isEditable && !isRecipe" class="flow-view__banner">
         <span class="mdi mdi-lock-outline" />
         {{ readOnlyNote }}
       </p>
 
-      <div class="flow-view__bar">
+      <!-- A blueprint sets the mode in its file; in the recipe it would only look clickable -->
+      <div v-if="!isRecipe" class="flow-view__bar">
         <span class="flow-view__bar-label">{{ t(`flow.mode.${kind}`) }}</span>
         <SegmentedControl
           :model-value="flow.mode"
@@ -132,6 +133,11 @@ const props = defineProps<{
   areaId: string | null;
   /** A run shown on the blocks ("Im Ablauf zeigen"); null for the plain flow. */
   runStates?: ReadonlyMap<string, BlockRunState> | null;
+  /**
+   * A blueprint's flow (0.17): no note that it cannot be edited here (the page says what it is) and
+   * no mode row (the blueprint sets it).
+   */
+  isRecipe?: boolean;
 }>();
 
 const emit = defineEmits<{

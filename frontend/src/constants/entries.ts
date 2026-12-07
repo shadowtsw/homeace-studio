@@ -47,6 +47,8 @@ export const CATEGORY_FILTER = {
   uncategorized: "__uncategorized",
   /** Not a folder: the check-up view (what needs a look). */
   checkup: "__checkup",
+  /** Not a folder: the blueprints, where they are and who uses them (0.17 scene A1). */
+  blueprints: "__blueprints",
 } as const;
 
 /**

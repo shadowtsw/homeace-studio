@@ -740,6 +740,47 @@ const AUTOMATIONS: DemoEntity[] = [
     },
   },
   {
+    // Made from a blueprint file that is gone: HA shows it as unavailable (0.17 "fehlt", "Steht still")
+    entityId: "automation.dryer_done",
+    name: "Dryer done",
+    state: "unavailable",
+    platform: "automation",
+    uniqueId: "1722448800032",
+    category: "Notifications",
+    config: {
+      id: "1722448800032",
+      alias: "Dryer done",
+      description: "",
+      use_blueprint: {
+        path: "community/appliance_done.yaml",
+        input: { power_sensor: "sensor.dryer_power", message: "The dryer is done" },
+      },
+    },
+  },
+  {
+    // A large blueprint in use: three values set, the rest by default (0.17 "Nur meine")
+    entityId: "automation.office_climate",
+    name: "Office climate",
+    state: "on",
+    platform: "automation",
+    uniqueId: "1722448800033",
+    category: "Climate",
+    areaId: "office",
+    config: {
+      id: "1722448800033",
+      alias: "Office climate",
+      description: "",
+      use_blueprint: {
+        path: "demo/room_climate.yaml",
+        input: {
+          thermostat: "climate.office_thermostat",
+          comfort_temp: 22,
+          windows: ["binary_sensor.office_window"],
+        },
+      },
+    },
+  },
+  {
     entityId: "automation.preheat_bathroom",
     attributes: { last_triggered: daysAgo(160) },
     name: "Preheat the bathroom",

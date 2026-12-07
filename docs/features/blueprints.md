@@ -9,7 +9,14 @@ existing automation ("Blueprint daraus machen").
 form model, room presets, formulas, "Je nachdem", YAML writer, dry-run interface. The backend
 (package 2) lists, reads, checks, imports and deletes blueprints ([api.md](../api.md#blueprints-apiblueprints)),
 makes automations and scripts from one, changes their values, delivers the device facts, and keeps
-own blueprints with versions and frozen copies. No UI yet.
+own blueprints with versions and frozen copies. The UI (package 3) has the navigation node
+"Blueprints" with the list (A1), a blueprint as recipe card and flow (A2), filling one in (A3) and
+changing the values of a finished flow (A4); package 4 adds "Blueprint holen" from a link, a file or
+a pasted text (A5); a missing file shows under "Nicht nutzbar" and the check-up has the card "Steht
+still". The rest package adds: no mode row in a recipe, tiles that name the thing ("ein
+Bewegungsmelder"), navigation counts of what fits, labels and "Gleich einschalten" when creating,
+helpers in place of a value, "Nur meine" in a finished entry of a large blueprint. Not yet: own steps in slots, "Je nachdem" in the fill page, helpers for
+durations, "Ansehen, was sich ändert" before replacing a blueprint.
 
 ## Words
 
@@ -58,18 +65,49 @@ own blueprints with versions and frozen copies. No UI yet.
 | Backend: versions stored, one gzipped file per own blueprint | `backend/src/blueprints/repositories/own-history.repository.ts` |
 | Backend: move a flow onto another blueprint file (three saves) | `EditorService.moveToBlueprint` |
 | Backend: home facts for `buildForm`, device list | `backend/src/lookups/home-facts.ts`, `home-facts.service.ts`, `devices.controller.ts` |
+| Backend: flows that stand still because of their blueprint (missing, broken, asks more) | `backend/src/blueprints/stand-still.ts`, `stand-still.service.ts`; used by `GET /api/blueprints` and the check-up |
 | Demo: blueprint files and HA's `blueprint/*` answers | `backend/src/demo/demo-blueprints.ts`, `demo/fake-ha/blueprints.ts` (also: a blueprint flow is refused without a required value and handed out filled in, like HA) |
+
+**Frontend** (package 3):
+
+| What | File |
+| --- | --- |
+| Endpoints and types | `frontend/src/services/blueprintsService.ts` |
+| The list, the open blueprint, each one read once, "Aus Blueprint: …" and back | `stores/blueprintsStore.ts` |
+| List rows in groups (not usable, own, imported, HA's), source host | `utils/blueprints/blueprintList.ts` |
+| Navigation node, list column, detail with tabs, "Benutzt von" | `CategoryTree.vue`, `components/blueprints/BlueprintList.vue`, `BlueprintDetail.vue`, `BlueprintUsers.vue` |
+| Recipe as one page: card (need / plug / settings) and the app's flow view | `components/blueprints/RecipeView.vue`, `RecipeCard.vue`, `RecipeTile.vue`, `IngredientWindow.vue` |
+| The flow with places: `!input` → marker → chips, formulas, slot blocks | `utils/blueprints/recipeFlow.ts`, `composables/blueprints/useRecipeFlow.ts`, `recipeMarks.ts`, `FlowBlock.vue` |
+| Filling in (A3): form state, suggestions per area, labels, "Gleich einschalten", create | `stores/blueprintFillStore.ts`, `components/blueprints/BlueprintFill.vue` |
+| A tile's words for a thing ("ein Bewegungsmelder"; domain and device class → `blueprints.thing.*`) | `utils/blueprints/ingredientText.ts` (`thingWordKey`) |
+| Navigation counts of what fits while a thing or a helper value is marked | `fitCountsFor`, `helperFitCountsFor` in `fillCandidates.ts`, used by `StudioNav.vue` |
+| "Nur meine" (large blueprint, finished entry): switch, kept tiles; what counts as own | `RecipeCard.vue` (`isMine` from `BlueprintValuesView.vue`) |
+| A helper in place of a value: which helpers, ID or formula, read back | `utils/blueprints/helperValues.ts` (on `valueModesAt`) |
+| A tile's input (number, switch, text, time, duration; things and choices from the list) | `components/blueprints/FillValue.vue` |
+| The list column "Passt zu: …" (A3 and A4), narrowed by the navigation | `BlueprintFillList.vue`, `FillListRow.vue`, `utils/blueprints/fillCandidates.ts` |
+| Value shapes (single, list, target), durations, home facts | `utils/blueprints/fillValues.ts` |
+| Changing values (A4): the flow tab, drafts per entry | `components/blueprints/BlueprintValuesView.vue`, `EntryFlowTab.vue`, `draftsStore.blueprintValues` |
+| "Blueprint holen" (A5): link → raw file, fetch with limits, file read | `utils/blueprints/fetchBlueprint.ts` |
+| A5 steps (start, checking, refused, preview), save new / copy / replace | `stores/blueprintImportStore.ts`, `components/blueprints/BlueprintImport.vue` (button in `BlueprintList.vue`) |
 
 `core/` is copied to the frontend and the backend (see [recipes.md](../recipes.md#shared-code-in-core)).
 
 ## Call chain
 
-**From outside** (file, link, pasted text; scene A5): the browser reads the file or fetches the link
-(HomeAce's backend never goes to the internet) → `POST /api/blueprints/check` → worker: size ≤ 1 MB,
+**From outside** (file, link, pasted text; scene A5): "Blueprint holen" in the list head →
+`BlueprintImport` in the detail column. The browser reads the file (size checked before reading) or
+fetches the link (`fetchBlueprintText`: only http(s), user and password dropped, a GitHub page or a
+gist turned into its raw file, no cookies, no referrer, 15 s, `content-length` and the streamed body
+cut at 1 MB; a forum link is not tried and asks for the copied text). HomeAce's backend never goes to
+the internet → `POST /api/blueprints/check` → worker: size ≤ 1 MB,
 `readHaYaml` (HA's rules, only `!input`) → `checkBlueprint` (gate) → `recipeFromBlueprint` →
 `writeYaml(blueprintTree(recipe))` → that YAML read back must be the same tree → answer: recipe and
-texts, never the YAML. Saving (`POST /api/blueprints/import`) sends the text again and runs the whole
-check again; `blueprint/save` gets only the YAML HomeAce wrote.
+texts, never the YAML. The preview shows name and description as text, what it needs, and "Schau
+drauf" for powerful actions and actions picked by a formula. Saving (`POST /api/blueprints/import`)
+sends the text again and runs the whole check again; `blueprint/save` gets only the YAML HomeAce
+wrote. When the blueprint is there already, the preview names it (`existingPath`): "Als Kopie
+speichern" uses the free `suggestedPath`, "Bisherige ersetzen" asks in the confirm dialog and then
+sends `existingPath` with `allowOverride`.
 
 **Installed** (scene A2): `blueprint/list` gives the header; `blueprint/substitute` with a marker
 (`homeace-input-<random>-<key>`) for every input gives the body; markers become `!input` places again;
@@ -81,7 +119,13 @@ against the home facts (missing refuses, wrong warns) → `FlowsService.create` 
 `{ use_blueprint: { path, input } }` (name, folder, first version) → `EntriesService.update` for area
 and labels. The flow is a plain HA blueprint automation and runs without HomeAce.
 
-**Changing values** (A4): `GET …/flows/:entityId/values` → form → `PUT …/values` → same checks →
+In the UI: "Verwenden" → `blueprintFill.start` (devices once, `prefillForArea`; the area field runs
+it again) → the detail column shows `BlueprintFill`, the list column `BlueprintFillList` until the
+form is created or dropped; the navigation only narrows the list (`scopeOf`). Created → the page
+opens the entry in its folder, then the form is dropped.
+
+**Changing values** (A4): the flow tab of a flow whose `blueprint` is set shows
+`BlueprintValuesView` → `GET …/flows/:entityId/values` → form → `PUT …/values` → same checks →
 `EditorService.saveBlueprintInput` replaces only `use_blueprint.input` and records a version.
 
 **Own blueprint** (B): recipe → `POST /api/blueprints/own` → worker check (`checkRecipe`) → free path
@@ -226,11 +270,45 @@ in (one with a formula comes back reading a variable).
 
 ## Pitfalls
 
+- **Drop the form after the page reacted:** `BlueprintFill` emits `created` and only then drops the
+  form; dropped first, the component is gone and its event is lost (the new entry did not open).
+- **Fetching is the browser's job:** many hosts do not allow it (CORS); the page then says to copy
+  the text. Do not add a backend proxy for it: the add-on would fetch any address from inside the home
+  network.
+- **The list column belongs to the ingredient:** while filling in always; in a finished entry only
+  while a thing, a choice or a value that takes a helper is marked (`blueprintFill.isListShown`),
+  with "Zurück zur Liste".
+- **A helper goes in only where every place takes it:** `ingredientModes` asks `valueModesAt` for
+  each place of the ingredient (and its bridges: a variable takes a formula, a trigger variable not).
+  All take a helper's ID (numeric_state `above`/`below`, a time trigger's `at`) → the ID; all take a
+  formula → `{{ states('…') | float(0) }}`, `{{ is_state('…', 'on') }}` or `{{ states('…') }}`;
+  mixed → only a fixed value, and the list says so. Only plain entity IDs are written into a formula.
+  All of these ran on HA 2026.12.1 (probe16): delay, action data, numeric_state `below`, time `at`,
+  the variable bridge, text, and a text helper ID in a state condition's `state`.
+  On/off is never an ID in place of the value. Durations get no helper until a probe shows the unit
+  HA reads from a number (seconds?).
+- **"Nur meine" shows the entry, not the blueprint:** only in a finished entry of a large blueprint
+  (more than 12 ingredients), on at first. Own = stored in the entry (even when equal to the default),
+  changed in the draft, missing or wrong. A tile that was marked stays until another entry opens, so a
+  value set back to its default does not vanish under the cursor. A search shows all matches. The demo
+  has `automation.office_climate` on `demo/room_climate.yaml` (14 ingredients in sections) for it.
+- **"Gleich einschalten" off is a second step:** HA makes every new automation switched on;
+  HomeAce switches it off right after (`entries` action `turnOff`). Fails that, a message says it stayed
+  on.
+
 - **Frozen copy and HA's stale reference** (seen on 2026.12.0): moving an automation onto a blueprint
   whose filled-in config is the same as before (the frozen copy `<name>_vN.yaml`) keeps HA's old
   entity and its reference until a restart; HA then deletes the copy although it is in use. Save
   three times: on the copy, once with a changed description, then back. Probe and note in
   [ha-compatibility.md](../ha-compatibility.md).
+- **Standing still is read from unavailable flows:** HA cannot set up a flow whose blueprint is missing,
+  broken or lacks a required value; HomeAce looks only at `unavailable` automations and scripts and
+  reads their stored config (automations.yaml / scripts.yaml by registry `unique_id`), which still
+  names the blueprint. A YAML flow without unique ID is not found. Probed on HA 2026.12.1 (internals
+  `blueprint-probe/probe16.mjs`): a missing file, a broken file and a new required input make the
+  automation and the script `unavailable`, the registry keeps the `unique_id`, the stored config keeps
+  the path; the backend against that HA showed "fehlt" and all four "Steht still" with the right reason.
+  The demo has `automation.dryer_done` for it.
 - **Overwrite only on purpose:** `blueprint/save` refuses an existing path without
   `allow_override: true`; HomeAce never overwrites silently.
 - **HA refuses some originals itself:** e.g. a `target` selector with `area: {}` ("not a valid

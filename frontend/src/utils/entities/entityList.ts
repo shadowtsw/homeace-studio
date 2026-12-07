@@ -39,7 +39,7 @@ export function isEntityInCategory({
   if (category === CATEGORY_FILTER.all) return true;
   if (category === CATEGORY_FILTER.uncategorized) return entity.categoryPath === null;
   if (category === CATEGORY_FILTER.favorites) return favoriteIds?.has(entity.entityId) ?? false;
-  if (category === CATEGORY_FILTER.checkup) return false;
+  if (category === CATEGORY_FILTER.checkup || category === CATEGORY_FILTER.blueprints) return false;
 
   return (
     entity.categoryPath !== null && isSameOrBelow({ path: entity.categoryPath, ancestor: category })

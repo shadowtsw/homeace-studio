@@ -138,6 +138,10 @@ function reason(finding: CheckupFinding): string {
     relativeTime({ iso, now: new Date(), locale: locale.value });
 
   switch (finding.kind) {
+    case "standStill":
+      return finding.blueprint
+        ? t(`checkup.rows.standStill.${finding.blueprint.reason}`, { name: finding.blueprint.name })
+        : t("checkup.kinds.standStill");
     case "gone":
       return t("checkup.rows.gone");
     case "unavailable":

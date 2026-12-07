@@ -1,3 +1,5 @@
+import { HaBlueprintRepository } from "../blueprints/repositories/ha-blueprint.repository";
+import { BlueprintStandStillService } from "../blueprints/stand-still.service";
 import { CategoriesService } from "../categories/categories.service";
 import { HaCategoriesRepository } from "../categories/repositories/ha-categories.repository";
 import { createDemoHome, type DemoEntity } from "../demo/demo-home";
@@ -24,12 +26,44 @@ function setup(extra: DemoEntity[] = []) {
   const editor = new HaEditorRepository(ha, new DemoHaRestService(fake));
   let time = Date.parse("2026-11-20T12:00:00Z");
   const snapshots = new HomeSnapshotService(entries, ha, editor, () => time, new LiveService(ha));
-  const service = new CheckupService(snapshots, overlay, new GroupsService(ha));
+  const standStill = new BlueprintStandStillService(
+    snapshots,
+    new HaBlueprintRepository(ha),
+    editor,
+  );
+  const service = new CheckupService(snapshots, overlay, new GroupsService(ha), standStill);
 
   return { service, ha, advance: (ms: number) => (time += ms) };
 }
 
 describe("CheckupService", () => {
+  it("names a blueprint flow that stands still, and why", async () => {
+    const { service } = setup([
+      {
+        entityId: "automation.dryer_done",
+        name: "Dryer done",
+        state: "unavailable",
+        platform: "automation",
+        uniqueId: "1765000000001",
+        config: {
+          id: "1765000000001",
+          alias: "Dryer done",
+          use_blueprint: { path: "community/appliance_done.yaml", input: {} },
+        },
+      },
+    ]);
+
+    const { findings } = await service.overview();
+    const found = findings.filter((finding) => finding.entityId === "automation.dryer_done");
+
+    expect(found.map((finding) => finding.kind)).toEqual(["standStill"]);
+    expect(found[0].blueprint).toEqual({
+      name: "appliance_done",
+      path: "community/appliance_done.yaml",
+      reason: "missing",
+    });
+  });
+
   it("finds what the demo home has wrong", async () => {
     const { service } = setup();
 

@@ -3,6 +3,7 @@ import { onMounted, watch } from "vue";
 
 import { useAiStore } from "@/stores/aiStore";
 import { useBatteryStore } from "@/stores/batteryStore";
+import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useCheckupStore } from "@/stores/checkupStore";
 import { useCleanupStore } from "@/stores/cleanupStore";
 import { useDependenciesStore } from "@/stores/dependenciesStore";
@@ -33,6 +34,7 @@ export function useStudioLoading(): void {
   const entryAreas = useEntryAreasStore();
   const battery = useBatteryStore();
   const entityExtras = useEntityExtrasStore();
+  const blueprints = useBlueprintsStore();
 
   // Proposals follow the categories: after moves, renames and live updates from HA.
   watch(
@@ -44,6 +46,8 @@ export function useStudioLoading(): void {
       void traces.refresh();
       void entryAreas.load();
       void battery.load();
+      // Who uses a blueprint changes with the entries (a new automation made from one)
+      void blueprints.load();
     },
   );
 

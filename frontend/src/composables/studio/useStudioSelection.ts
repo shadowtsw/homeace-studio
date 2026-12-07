@@ -23,8 +23,9 @@ export function useStudioSelection() {
   function selectCategory(path: string): void {
     studio.selectCategory(path);
     isNavOpen.value = false;
-    // The check-up starts on its cards: no entry open, on phones the list of cards
-    if (path === CATEGORY_FILTER.checkup) {
+    // The check-up starts on its cards, the blueprints on their list: no entry open, on phones the
+    // list column
+    if (path === CATEGORY_FILTER.checkup || path === CATEGORY_FILTER.blueprints) {
       studio.selectEntry(null);
       isDetailOpen.value = false;
     }

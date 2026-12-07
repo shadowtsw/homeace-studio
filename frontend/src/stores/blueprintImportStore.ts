@@ -1,0 +1,150 @@
+import { defineStore } from "pinia";
+import { computed, ref } from "vue";
+
+import { MAX_BLUEPRINT_BYTES } from "@/core/blueprints/blueprintFormat";
+import {
+  checkBlueprintText,
+  importBlueprint,
+  type BlueprintSummary,
+  type ImportPreview,
+} from "@/services/blueprintsService";
+import {
+  FETCH_PROBLEM,
+  fetchBlueprintText,
+  linkIn,
+  readBlueprintFile,
+  type FetchResult,
+} from "@/utils/blueprints/fetchBlueprint";
+
+/** Where "Blueprint holen" stands (0.17 scene A5). */
+export type ImportStage = "start" | "checking" | "fetchFailed" | "refused" | "preview";
+
+/** How a checked blueprint is saved: new, next to the one there already, or in its place. */
+export type ImportSaveMode = "new" | "copy" | "replace";
+
+/**
+ * "Blueprint holen": a link, a file or a pasted text → the browser gets the text → the backend's
+ * gate checks it → a preview → saved only on "In Home Assistant speichern". The backend checks the
+ * text again when saving.
+ */
+export const useBlueprintImportStore = defineStore("blueprintImport", () => {
+  const isOpen = ref(false);
+  const stage = ref<ImportStage>("start");
+  /** What the user typed or pasted: a link or the text itself. */
+  const input = ref("");
+  const fetchFailure = ref<Extract<FetchResult, { isOk: false }> | null>(null);
+  const preview = ref<ImportPreview | null>(null);
+  /** The checked text and where it came from; sent again when saving. */
+  let text = "";
+  const sourceUrl = ref<string | null>(null);
+  const isSaving = ref(false);
+  const checkError = ref<unknown>(null);
+
+  const host = computed(() => {
+    if (!sourceUrl.value) return null;
+    try {
+      return new URL(sourceUrl.value).hostname;
+    } catch {
+      return null;
+    }
+  });
+
+  function open(): void {
+    isOpen.value = true;
+    restart();
+  }
+
+  /** Back to the start card, the input kept so a typo can be fixed. */
+  function restart(): void {
+    stage.value = "start";
+    fetchFailure.value = null;
+    preview.value = null;
+    checkError.value = null;
+    text = "";
+    sourceUrl.value = null;
+  }
+
+  function close(): void {
+    isOpen.value = false;
+    input.value = "";
+    restart();
+  }
+
+  async function checkInput(): Promise<void> {
+    const link = linkIn(input.value);
+    if (!link) {
+      await check({ isOk: true, text: input.value, sourceUrl: null });
+      return;
+    }
+    stage.value = "checking";
+    await check(await fetchBlueprintText({ link }));
+  }
+
+  async function checkFile(file: Blob): Promise<void> {
+    stage.value = "checking";
+    await check(await readBlueprintFile(file));
+  }
+
+  async function check(got: FetchResult): Promise<void> {
+    if (!got.isOk) {
+      fetchFailure.value = got;
+      stage.value = "fetchFailed";
+      return;
+    }
+    // The backend refuses more as well; this spares sending it
+    if (new TextEncoder().encode(got.text).length > MAX_BLUEPRINT_BYTES) {
+      fetchFailure.value = { isOk: false, problem: FETCH_PROBLEM.tooLarge };
+      stage.value = "fetchFailed";
+      return;
+    }
+    stage.value = "checking";
+    checkError.value = null;
+    try {
+      const answer = await checkBlueprintText(got.text);
+      text = got.text;
+      sourceUrl.value = got.sourceUrl;
+      preview.value = answer;
+      stage.value = answer.isOk ? "preview" : "refused";
+    } catch (error) {
+      checkError.value = error;
+      stage.value = "start";
+    }
+  }
+
+  /** Saves what was checked; the backend checks the text again. */
+  async function save(mode: ImportSaveMode): Promise<BlueprintSummary | null> {
+    const current = preview.value;
+    if (!current?.isOk || isSaving.value) return null;
+    const path = mode === "replace" ? current.existingPath : current.suggestedPath;
+    if (!path) return null;
+    isSaving.value = true;
+    try {
+      return await importBlueprint({
+        text,
+        path,
+        allowOverride: mode === "replace",
+        sourceUrl: sourceUrl.value,
+      });
+    } finally {
+      isSaving.value = false;
+    }
+  }
+
+  return {
+    isOpen,
+    stage,
+    input,
+    fetchFailure,
+    preview,
+    sourceUrl,
+    host,
+    isSaving,
+    checkError,
+    open,
+    restart,
+    close,
+    checkInput,
+    checkFile,
+    save,
+  };
+});

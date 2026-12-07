@@ -385,6 +385,7 @@ const en: MessageSchema = {
   },
   nav: {
     checkup: "Check-up",
+    blueprints: "Blueprints",
     open: "Open categories",
     all: "All entries",
     uncategorized: "Uncategorized",
@@ -1380,6 +1381,370 @@ const en: MessageSchema = {
     noteHint: "Stored in HomeAce Studio only. Saved when you leave the field.",
     domain: "Domain",
   },
+  /** Blueprints (0.17 scenes A1–A4). */
+  blueprints: {
+    link: "From blueprint: {name}",
+    kind: { automation: "Automation", script: "Script" },
+    list: {
+      count: "1 blueprint | {count} blueprints",
+      usedCount: "1 of them in use | {count} of them in use",
+      loading: "Loading blueprints …",
+      none: "No blueprints in Home Assistant yet.",
+      brokenCount:
+        "Home Assistant cannot load 1 blueprint | Home Assistant cannot load {count} blueprints",
+      groups: {
+        broken: "Not usable",
+        own: "Your own",
+        imported: "Imported",
+        homeAssistant: "From Home Assistant",
+      },
+      missing: "File missing",
+      broken: "File broken",
+      standStill: "1 stands still | {count} stand still",
+      unused: "not used",
+      usedBy: "used by 1 | used by {count}",
+    },
+    detail: {
+      back: "Back to the blueprints",
+      kind: { automation: "Blueprint for automations", script: "Blueprint for scripts" },
+      use: "Use",
+      tabs: { recipe: "Ingredients and flow", users: "Used by" },
+      origin: {
+        own: "Your own blueprint",
+        imported: "Imported",
+        missing: "The file is missing, so the file name stands here.",
+        importedFrom: "Imported from {host}",
+        homeAssistant: "From Home Assistant",
+        broken: "Name and origin are only in the file, so the file name shows here.",
+      },
+      author: "Author {name}",
+      more: "more",
+      less: "less",
+      readOnly: "HomeAce only shows this blueprint; your own blueprints can be edited.",
+      loading: "Reading the blueprint …",
+      missingTitle: "The file of this blueprint is gone.",
+      missingText:
+        "Home Assistant shows them as “unavailable”. Their values are still stored: once the file is back in the same place, they run again after a reload.",
+      brokenTitle: "Home Assistant cannot read this file.",
+      standStill:
+        "One entry stands still because of it. | {count} entries stand still because of it.",
+      refusedTitle: "HomeAce does not show this blueprint as a recipe.",
+      refusedText: "Something in it does not pass the check. Home Assistant can still use it.",
+    },
+    users: {
+      none: "Not used yet.",
+      noFolder: "No folder",
+      off: "off",
+      still: "stands still",
+    },
+    card: {
+      label: "Recipe",
+      need: "You need",
+      plug: "You can connect",
+      plugHint: "1 · optional | {count} · optional",
+      settings: "Settings",
+      settingsHint: "you can leave it as it is | you can leave all {count} as they are",
+      search: "Search the settings",
+      noMatch: "No setting matches the search.",
+      mine: "Only mine",
+      mineHint: "Only what this entry has set, what you change and what does not fit",
+      noneMine:
+        "Nothing is set here, the defaults apply everywhere. Turn off “Only mine” to see all.",
+      nothing: "none",
+    },
+    window: {
+      required: "Required",
+      optional: "Optional",
+      default: "Default",
+      section: "Section",
+      noDescription: "The author wrote nothing about it.",
+      noPlace: "Not used in the flow.",
+      places: "1 place in the flow | {count} places in the flow",
+      placeOf: "{index} of 1 place | {index} of {count} places",
+      previous: "Previous place",
+      next: "Next place",
+    },
+    flow: {
+      slot: "Place for your own steps: {name}",
+      formula: "ƒ Formula from",
+      formulaText: "Text",
+    },
+    fill: {
+      kicker: "New from blueprint “{name}”",
+      noName: "No name",
+      name: "Name",
+      folder: "Folder",
+      area: "Area",
+      noArea: "No area",
+      flow: "Flow",
+      steps: "1 step | {count} steps",
+      on: "on",
+      off: "off",
+      durationHint: "Hours:minutes:seconds, for example 0:05:00",
+      durationUnit: "h:mm:ss",
+      fixedAgain: "Fixed value again",
+      fromHelper: "from “{name}”",
+      helperNow: "from the helper, now {state}",
+      clear: "Clear {name}",
+      more: "+ {count}",
+      missing: "still missing",
+      suggested: "Suggestion: the only match in the area",
+      problems: {
+        notInHome: "does not exist in Home Assistant",
+        wrongKind: "does not fit what is expected",
+        notMultiple: "only one fits here",
+        outOfRange: "outside the intended range",
+        notAnOption: "none of the options",
+        wrongType: "does not fit the kind of value",
+      },
+      wrongNote: "Note on {names}: Home Assistant accepts it anyway.",
+      notInHa: "Not in Home Assistant yet",
+      create: "Create in HA",
+      creating: "Creating …",
+      discard: "Discard",
+      keep: "Keep filling in",
+      leaveTitle: "Stop filling in?",
+      leaveText: "What you entered will be lost.",
+      created: "“{name}” created.",
+      isOn: "Switch on right away",
+      offNote: "Home Assistant creates it switched on; HomeAce switches it off right after.",
+      leftOn: "“{name}” stayed switched on. Switch it off if it should not run yet.",
+      notPlaced:
+        "Created, but Home Assistant did not take the area or labels. Set them in the properties.",
+      list: {
+        fits: "Fits: {name}",
+        unmark: "Clear filter",
+        pick: "Click an ingredient and the list shows what can go in.",
+        default: "Default",
+        search: "Search",
+        more: "… and {count} more. The search narrows it down.",
+        nothingHere: "Nothing fits here.",
+        nothingFound: "Nothing found.",
+        nothingAtAll: "You have none of these.",
+        everywhere: "Show everywhere ({count})",
+        loose: "Belongs to no room",
+        others: "Does not really fit",
+        showOthers: "Also show what does not fit",
+        helperHint:
+          "A helper can stand in for a fixed value: then whatever it holds at the time counts.",
+        fixedOnly: "Only a fixed value works here. Type it into the tile on the right.",
+        typed: "You type the value right into the tile.",
+        notYet: "This is not possible here yet. The default applies.",
+        device: "Device",
+        noArea: "No area",
+      },
+    },
+    values: {
+      loading: "Loading values …",
+      unreadable: "The blueprint cannot be read right now. The values stay as they are.",
+      standStill:
+        "This automation stands still because the blueprint now asks for “{names}”. Fill it in and save, then it runs again.",
+      gone: "{names} no longer exists in the blueprint. The value does no harm, it just has no effect.",
+      removeGone: "Remove",
+      reset: "Back to default: {value}",
+      save: "Save in HA",
+      saved: "Saved in HA.",
+      awake: "Saved, it runs again.",
+      backToList: "Back to the list",
+    },
+    import: {
+      title: "Get blueprint",
+      kicker: "Blueprints",
+      fromHost: "From {host}",
+      fromText: "From text or file",
+      hint: "Paste a link (GitHub, Gist or another address) or the blueprint's text, or drag a file here. HomeAce checks it and shows you a preview; nothing is saved until you click.",
+      placeholder: "Link or blueprint text",
+      drop: "Drop: check the file",
+      fetch: {
+        notHttp: "This is not a link HomeAce may fetch. Only http or https addresses work.",
+        forum:
+          "The browser cannot load forum posts. Open the post, copy the blueprint's text (or the link to the file on GitHub) and paste it here.",
+        tooLarge: "This is larger than 1 MB. No blueprint is that large, HomeAce does not take it.",
+        timeout:
+          "The address did not answer in time. Try again later, or copy the text and paste it.",
+        blocked:
+          "The browser was not allowed to load the address. Open it yourself, copy the text and paste it here.",
+        status: "The address answers with error {status}. Is the link right?",
+        empty: "There is nothing in it.",
+      },
+      refusedTitle: "Not taken over.",
+      problems: {
+        tooLarge: "The text is too large for a blueprint.",
+        domain: "This is not a blueprint for an automation or a script.",
+        foreign:
+          "The text contains YAML marks that have no place in a blueprint (for example references to files or secrets).",
+        odd: "The text is built in an unusual way (very deeply nested, very many values or references). No blueprint looks like this.",
+        timeout: "Checking took too long. No blueprint is that complex.",
+        unreadable:
+          "This is not a readable blueprint. Is the “blueprint:” section missing, or is the YAML broken?",
+      },
+      line: "(line {line})",
+      check: "Check",
+      checking: "Checking …",
+      file: "Choose file",
+      shield: "HomeAce only reads the text. Nothing is run or saved before you have looked at it.",
+      shieldDone:
+        "Checked. Nothing is saved yet; Home Assistant sees the blueprint only after that.",
+      previewTitle: "Preview.",
+      previewText: "This is what the blueprint looks like. Nothing is saved yet.",
+      existsTitle: "Already there.",
+      existsText:
+        "You have this blueprint already. Saved as a copy, the current one stays as it is.",
+      does: "What it does",
+      needs: "Needs",
+      look: "Take a look",
+      lookFormula: "A formula decides which action is called; which one shows only when it runs.",
+      lookPowerful: "Calls {action}, which reaches beyond devices.",
+      replaceTitle: "Replace the current blueprint?",
+      replaceText:
+        "{count} entry uses it and runs with the new version afterwards. If the new one asks for something missing, it stands still until you fill it in. | {count} entries use it and run with the new version afterwards. If the new one asks for something missing, they stand still until you fill it in.",
+      replaceTextUnused: "The current version is overwritten. No entry uses it.",
+      replace: "Replace",
+      replaceAsk: "Replace current …",
+      copy: "Save as copy",
+      save: "Save in HA",
+      saved: "“{name}” is saved.",
+      replaced: "“{name}” is replaced.",
+    },
+    /** What an entity field asks for, by domain and device class (any = the domain itself). */
+    thing: {
+      binary_sensor: {
+        any: "an on/off sensor",
+        motion: "a motion sensor",
+        occupancy: "an occupancy sensor",
+        presence: "a presence sensor",
+        door: "a door sensor",
+        window: "a window sensor",
+        opening: "an opening sensor",
+        garage_door: "a garage door sensor",
+        moisture: "a water leak sensor",
+        smoke: "a smoke detector",
+        gas: "a gas detector",
+        vibration: "a vibration sensor",
+      },
+      sensor: {
+        any: "a sensor",
+        temperature: "a temperature sensor",
+        humidity: "a humidity sensor",
+        illuminance: "a light level sensor",
+        power: "a power meter",
+        energy: "an energy meter",
+        battery: "a battery level",
+      },
+      cover: {
+        any: "a shutter, gate or the like",
+        shutter: "a roller shutter",
+        blind: "a blind",
+        garage: "a garage door",
+        awning: "an awning",
+        curtain: "a curtain",
+      },
+      light: {
+        any: "a light",
+      },
+      switch: {
+        any: "a switch",
+      },
+      climate: {
+        any: "a thermostat",
+      },
+      fan: {
+        any: "a fan",
+      },
+      lock: {
+        any: "a lock",
+      },
+      media_player: {
+        any: "a media player",
+      },
+      person: {
+        any: "a person",
+      },
+      device_tracker: {
+        any: "a tracker",
+      },
+      zone: {
+        any: "a zone",
+      },
+      scene: {
+        any: "a scene",
+      },
+      script: {
+        any: "a script",
+      },
+      automation: {
+        any: "an automation",
+      },
+      input_boolean: {
+        any: "a toggle helper",
+      },
+      input_number: {
+        any: "a number helper",
+      },
+      input_select: {
+        any: "a dropdown helper",
+      },
+      input_datetime: {
+        any: "a date/time helper",
+      },
+      button: {
+        any: "a button",
+      },
+      vacuum: {
+        any: "a robot vacuum",
+      },
+      camera: {
+        any: "a camera",
+      },
+      alarm_control_panel: {
+        any: "an alarm system",
+      },
+      siren: {
+        any: "a siren",
+      },
+      valve: {
+        any: "a valve",
+      },
+      humidifier: {
+        any: "a humidifier",
+      },
+      calendar: {
+        any: "a calendar",
+      },
+      timer: {
+        any: "a timer",
+      },
+      weather: {
+        any: "a weather forecast",
+      },
+      remote: {
+        any: "a remote",
+      },
+    },
+    selector: {
+      entity: "an entity",
+      device: "a device",
+      area: "an area",
+      target: "entities, devices or areas",
+      floor: "a floor",
+      label: "a label",
+      action: "your own steps",
+      condition: "your own conditions",
+      trigger: "your own triggers",
+      time: "a time",
+      date: "a date",
+      datetime: "date and time",
+      duration: "a duration",
+      number: "a number",
+      boolean: "on or off",
+      text: "a text",
+      select: "a choice",
+      color_rgb: "a color",
+      color_temp: "a color temperature",
+      template: "a formula",
+      object: "a setting in YAML",
+    },
+  },
   errors: {
     loadFailed: "Home Assistant cannot be reached right now.",
     retry: "Try again",
@@ -1754,6 +2119,7 @@ const en: MessageSchema = {
     backToCards: "Back to the check-up",
     /** The short line under each card of the overview. */
     cards: {
+      standStill: "Blueprint missing or asks for more",
       gone: "Uses what no longer exists",
       unavailable: "Devices currently unreachable",
       failed: "Stopped on the last run",
@@ -1762,6 +2128,7 @@ const en: MessageSchema = {
       trash: "Kept 30 days, with versions",
     },
     kinds: {
+      standStill: "Stands still",
       gone: "Points into the void",
       unavailable: "Unavailable",
       failed: "Last run failed",
@@ -1769,6 +2136,8 @@ const en: MessageSchema = {
       stale: "Idle for a long time",
     },
     hints: {
+      standStill:
+        "Home Assistant cannot run these automations and scripts because their blueprint is missing, broken or now asks for something new.",
       gone: "Uses a device that no longer exists in Home Assistant, so it does not run, or only partly.",
       unavailable: "Uses a device that cannot be reached right now (empty battery, offline).",
       failed: "The last run stopped with an error. The history shows where and why.",
@@ -1776,6 +2145,11 @@ const en: MessageSchema = {
       stale: "Not triggered for more than 30 days, or never. Is it still needed?",
     },
     rows: {
+      standStill: {
+        missing: "Blueprint “{name}” is missing",
+        broken: "Blueprint “{name}” is broken",
+        needsInput: "Blueprint “{name}” now asks for something new",
+      },
       gone: "Uses what no longer exists:",
       unavailable: "Unavailable:",
       unused: "Not used by any flow",
@@ -1785,6 +2159,15 @@ const en: MessageSchema = {
       off: "switched off",
     },
     banner: {
+      standStill: {
+        missing:
+          "Home Assistant does not run this: the file of the blueprint “{name}” is gone ({path}). The values are still stored; once the file is back in the same place, it runs again after a reload.",
+        broken:
+          "Home Assistant does not run this: it cannot load the file of the blueprint “{name}” ({path}).",
+        needsInput:
+          "Home Assistant does not run this: the blueprint “{name}” now asks for something missing here. Fill it in and save, then it runs again.",
+      },
+      fillIn: "Fill in value",
       gone: "This flow uses {ids}. Home Assistant no longer has this; the flow marks it in red.",
       unavailable:
         "Went offline {since}: {names}. Until that is fixed, this flow does not work properly.",

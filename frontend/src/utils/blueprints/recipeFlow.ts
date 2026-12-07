@@ -1,0 +1,174 @@
+import { FIELD_KIND, INPUT_TAG } from "@/core/blueprints/blueprintFormat";
+import { variablesIn } from "@/core/blueprints/formulas";
+import type { Recipe } from "@/core/blueprints/recipe";
+import { isInputRef, isRecord, isTemplate, type Raw } from "@/core/blueprints/tree";
+import type { BlockChip, DisplayBlock, DisplayFlow } from "@/types/editor";
+import { toDisplayFlow, type ToDisplayFlowOptions } from "@/utils/flow/toDisplayFlow";
+
+/**
+ * A recipe's flow in the app's own flow view (0.17 scene A2): every place of an ingredient becomes
+ * a chip named by the ingredient, every place for own steps a block of its own, every formula a chip
+ * that names the ingredients it reads. The flow view itself stays as it is: the places travel through
+ * it as marker texts, which are taken back here.
+ */
+
+/** Stands for an input while the flow view builds its chips; never shown, never saved. */
+const MARK = "homeace_input.";
+const MARK_FIND = /homeace_input\.([A-Za-z0-9_-]+)/;
+/** A place for own steps, as an item of its list. */
+const SLOT_KEY = "homeace_slot";
+
+/** The flow with every `!input` replaced by a marker the flow view can show. */
+export function markedFlow(recipe: Recipe): Raw {
+  const slots = new Set(
+    recipe.ingredients.filter((item) => item.field === FIELD_KIND.slot).map((item) => item.key),
+  );
+  return mark({ value: recipe.flow, parentKey: null, isInList: false, slots }) as Raw;
+}
+
+function mark({
+  value,
+  parentKey,
+  isInList,
+  slots,
+}: {
+  value: unknown;
+  parentKey: string | null;
+  isInList: boolean;
+  slots: ReadonlySet<string>;
+}): unknown {
+  if (isInputRef(value)) {
+    const key = value[INPUT_TAG];
+    if (slots.has(key)) return isInList ? { [SLOT_KEY]: key } : [{ [SLOT_KEY]: key }];
+    // A whole target is shown like a target that names entities
+    return parentKey === "target" ? { entity_id: MARK + key } : MARK + key;
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => mark({ value: item, parentKey, isInList: true, slots }));
+  }
+  if (isRecord(value)) {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [
+        key,
+        mark({ value: item, parentKey: key, isInList: false, slots }),
+      ]),
+    );
+  }
+  return value;
+}
+
+export type RecipeFlowOptions = Omit<ToDisplayFlowOptions, "flow"> & {
+  recipe: Recipe;
+  entityNames: Record<string, string>;
+};
+
+/** The recipe's flow as blocks: ingredient chips (`input`), formulas (`formula`), slots (`slot`). */
+export function recipeDisplayFlow({
+  recipe,
+  entityNames,
+  ...options
+}: RecipeFlowOptions): DisplayFlow {
+  const names = Object.fromEntries(recipe.ingredients.map((item) => [item.key, item.name]));
+  const byVariable = new Map<string, string>();
+  for (const item of recipe.ingredients) {
+    for (const bridge of item.bridges ?? []) byVariable.set(bridge.variable, item.key);
+  }
+
+  const display = toDisplayFlow({
+    ...options,
+    flow: {
+      entityId: "",
+      kind: recipe.domain,
+      config: markedFlow(recipe),
+      entityNames,
+      isEditable: false,
+    },
+  });
+
+  const chip = (item: BlockChip): BlockChip => {
+    const found = MARK_FIND.exec([item.text, ...(item.items ?? [])].join(" "));
+    if (found) {
+      const key = found[1] ?? "";
+      return { ...item, text: names[key] ?? key, items: undefined, input: key };
+    }
+    const formula = formulaInputs({ text: item.text, byVariable });
+    return formula.length > 0 ? { ...item, formula } : item;
+  };
+
+  const block = (item: DisplayBlock): DisplayBlock => {
+    const slot = slotOf(item.raw);
+    if (slot !== null) {
+      return {
+        ...item,
+        slot,
+        title: names[slot] ?? slot,
+        isUnknown: false,
+        chips: [],
+        defaults: [],
+      };
+    }
+    return {
+      ...item,
+      chips: item.chips.map(chip),
+      defaults: item.defaults.map(chip),
+      branches: item.branches.map((branch) => ({ ...branch, blocks: branch.blocks.map(block) })),
+    };
+  };
+
+  return {
+    ...display,
+    triggers: display.triggers.map(block),
+    conditions: display.conditions.map(block),
+    actions: display.actions.map(block),
+  };
+}
+
+function slotOf(raw: unknown): string | null {
+  if (!isRecord(raw)) return null;
+  const key = raw[SLOT_KEY];
+  return typeof key === "string" ? key : null;
+}
+
+/** The ingredients a formula reads through their variables, in order. */
+function formulaInputs({
+  text,
+  byVariable,
+}: {
+  text: string;
+  byVariable: ReadonlyMap<string, string>;
+}): string[] {
+  if (!isTemplate(text)) return [];
+  const keys = variablesIn(text)
+    .map((name) => byVariable.get(name))
+    .filter((key): key is string => key !== undefined);
+  return [...new Set(keys)];
+}
+
+/** Every place of an ingredient in a flow, in the order the view shows them (blocks and chips). */
+export type RecipePlace = { key: string; blockId: string };
+
+/** The places of the ingredients, top to bottom: chips, formulas and slots. */
+export function placesIn(flow: DisplayFlow): RecipePlace[] {
+  const places: RecipePlace[] = [];
+  const visit = (block: DisplayBlock): void => {
+    if (block.slot) places.push({ key: block.slot, blockId: block.id });
+    for (const item of [...block.chips, ...block.defaults]) {
+      if (item.input) places.push({ key: item.input, blockId: block.id });
+      for (const key of item.formula ?? []) places.push({ key, blockId: block.id });
+    }
+    for (const branch of block.branches) branch.blocks.forEach(visit);
+  };
+  [...flow.triggers, ...flow.conditions, ...flow.actions].forEach(visit);
+  return places;
+}
+
+/** How many steps a flow shows, branches included (for "Ablauf · 12 Schritte"). */
+export function countBlocks(flow: DisplayFlow): number {
+  const count = (blocks: DisplayBlock[]): number =>
+    blocks.reduce(
+      (sum, block) =>
+        sum + 1 + block.branches.reduce((inner, branch) => inner + count(branch.blocks), 0),
+      0,
+    );
+  return count(flow.triggers) + count(flow.conditions) + count(flow.actions);
+}

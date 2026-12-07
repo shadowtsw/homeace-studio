@@ -2,6 +2,7 @@ import { entityIdsIn } from "../common/utils/entity-ids";
 import { isRecord } from "../common/utils/record";
 import type { Entry, EntryKind } from "../entries/entry.model";
 import type { HaEntityRegistryEntry, HaState } from "../ha/ha.types";
+import type { StandStill, StandStillReason } from "../blueprints/stand-still";
 
 /** What the check-up reports, in the order the UI shows it. */
 export const CHECKUP_KIND = {
@@ -15,6 +16,8 @@ export const CHECKUP_KIND = {
   unused: "unused",
   /** An automation that has not run for a long time, or never. */
   stale: "stale",
+  /** An automation or script HA cannot run because of its blueprint (missing, broken, asks more). */
+  standStill: "standStill",
 } as const;
 
 export type CheckupKind = (typeof CHECKUP_KIND)[keyof typeof CHECKUP_KIND];
@@ -43,6 +46,8 @@ export type CheckupFinding = {
   /** failed: when the run started and HA's error. */
   failedAt: string | null;
   error: string | null;
+  /** standStill: the blueprint and why. */
+  blueprint?: { name: string; path: string; reason: StandStillReason };
 };
 
 export type CheckupInput = {
@@ -65,6 +70,8 @@ export type CheckupInput = {
   createdAt: ReadonlyMap<string, number>;
   now: Date;
   ignored: ReadonlySet<string>;
+  /** Flows that stand still because of their blueprint (`BlueprintStandStillService`). */
+  standStill?: readonly StandStill[];
 };
 
 const ENTITY_ID_KEY = "entity_id";
@@ -184,6 +191,7 @@ export function analyzeCheckup(input: CheckupInput): CheckupFinding[] {
     .map((config) => JSON.stringify(config))
     .join("\n");
   const isUsed = (id: string): boolean => allConfigText.includes(id) || input.groupMembers.has(id);
+  const standStill = new Map((input.standStill ?? []).map((item) => [item.entityId, item]));
 
   for (const entry of input.entries) {
     if (entry.isDisabled) continue;
@@ -241,6 +249,19 @@ export function analyzeCheckup(input: CheckupInput): CheckupFinding[] {
     if (entry.kind === "helper" && CHECKED_HELPER_DOMAINS.has(entry.domain)) {
       const isNew = createdAgo(entry.entityId) < UNUSED_GRACE_DAYS * DAY_MS;
       if (!isNew && !isUsed(entry.entityId)) add({ entry, kind: CHECKUP_KIND.unused });
+    }
+
+    const still = standStill.get(entry.entityId);
+    if (still) {
+      add({
+        entry,
+        kind: CHECKUP_KIND.standStill,
+        extra: {
+          blueprint: { name: still.blueprintName, path: still.path, reason: still.reason },
+        },
+      });
+      // It cannot run at all; "not run for weeks" would say the same thing again
+      continue;
     }
 
     if (entry.kind === "automation") {

@@ -1,6 +1,7 @@
 /**
  * Blueprint files of the demo home (0.17), as HA keeps them below `blueprints/<domain>/`: one made
- * in HomeAce (`homeace/`), one imported from a link, one script blueprint. Own words, read by the
+ * in HomeAce (`homeace/`), one imported from a link, one script blueprint, one large one in sections
+ * ("Nur meine" in a finished entry). Own words, read by the
  * same YAML reader as files from outside (`readHaYaml`).
  */
 export type DemoBlueprint = { domain: "automation" | "script"; path: string; yaml: string };
@@ -134,8 +135,204 @@ sequence:
   - sequence: !input on_yes
 `;
 
+const ROOM_CLIMATE = `blueprint:
+  name: Room climate
+  description: Heats a room by the clock, saves while nobody is home and while a window is open.
+  domain: automation
+  author: demo
+  input:
+    thermostat:
+      name: Thermostat
+      selector:
+        entity:
+          filter:
+            domain: climate
+    comfort_section:
+      name: Comfort
+      input:
+        comfort_temp:
+          name: Comfort temperature
+          default: 21
+          selector:
+            number:
+              min: 5
+              max: 30
+              step: 0.5
+              unit_of_measurement: °C
+        morning_start:
+          name: Morning from
+          default: "06:30:00"
+          selector:
+            time: {}
+        weekend_start:
+          name: Weekend morning from
+          default: "08:00:00"
+          selector:
+            time: {}
+        evening_end:
+          name: Evening from
+          default: "22:00:00"
+          selector:
+            time: {}
+    saving_section:
+      name: Saving
+      collapsed: true
+      input:
+        eco_temp:
+          name: Evening temperature
+          default: 18
+          selector:
+            number:
+              min: 5
+              max: 30
+              step: 0.5
+              unit_of_measurement: °C
+        away_temp:
+          name: Away temperature
+          default: 16
+          selector:
+            number:
+              min: 5
+              max: 30
+              step: 0.5
+              unit_of_measurement: °C
+        presence:
+          name: Who counts as home
+          default: []
+          selector:
+            entity:
+              multiple: true
+              filter:
+                domain: person
+    window_section:
+      name: Windows
+      collapsed: true
+      input:
+        windows:
+          name: Windows
+          default: []
+          selector:
+            entity:
+              multiple: true
+              filter:
+                domain: binary_sensor
+                device_class: window
+        window_wait:
+          name: Open for
+          default: 60
+          selector:
+            number:
+              min: 0
+              max: 600
+              unit_of_measurement: s
+        window_temp:
+          name: Temperature while open
+          default: 7
+          selector:
+            number:
+              min: 5
+              max: 30
+              unit_of_measurement: °C
+        notify_open:
+          name: Tell me about open windows
+          default: false
+          selector:
+            boolean: {}
+    extras_section:
+      name: Extras
+      collapsed: true
+      input:
+        frost_temp:
+          name: Frost warning below
+          default: 5
+          selector:
+            number:
+              min: 0
+              max: 15
+              unit_of_measurement: °C
+        warning_text:
+          name: Frost warning
+          default: The room is getting cold
+          selector:
+            text: {}
+mode: restart
+variables:
+  notify_open: !input notify_open
+triggers:
+  - trigger: time
+    at: !input morning_start
+    id: morning
+  - trigger: time
+    at: !input weekend_start
+    id: weekend
+  - trigger: time
+    at: !input evening_end
+    id: evening
+  - trigger: state
+    entity_id: !input windows
+    to: "on"
+    for: !input window_wait
+    id: window
+  - trigger: state
+    entity_id: !input presence
+    to: not_home
+    id: away
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: window
+        sequence:
+          - action: climate.set_temperature
+            target:
+              entity_id: !input thermostat
+            data:
+              temperature: !input window_temp
+          - if:
+              - condition: template
+                value_template: "{{ notify_open }}"
+            then:
+              - action: notify.notify
+                data:
+                  message: A window is open
+      - conditions:
+          - condition: trigger
+            id: away
+        sequence:
+          - action: climate.set_temperature
+            target:
+              entity_id: !input thermostat
+            data:
+              temperature: !input away_temp
+      - conditions:
+          - condition: trigger
+            id: evening
+        sequence:
+          - action: climate.set_temperature
+            target:
+              entity_id: !input thermostat
+            data:
+              temperature: !input eco_temp
+    default:
+      - action: climate.set_temperature
+        target:
+          entity_id: !input thermostat
+        data:
+          temperature: !input comfort_temp
+      - if:
+          - condition: numeric_state
+            entity_id: !input thermostat
+            attribute: current_temperature
+            below: !input frost_temp
+        then:
+          - action: notify.notify
+            data:
+              message: !input warning_text
+`;
+
 export const DEMO_BLUEPRINTS: DemoBlueprint[] = [
   { domain: "automation", path: "homeace/evening_light.yaml", yaml: EVENING_LIGHT },
   { domain: "automation", path: "demo/light_on_motion.yaml", yaml: MOTION_LIGHT },
   { domain: "script", path: "demo/ask_and_act.yaml", yaml: NOTIFY_ANSWER },
+  { domain: "automation", path: "demo/room_climate.yaml", yaml: ROOM_CLIMATE },
 ];
