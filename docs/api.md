@@ -844,7 +844,7 @@ Express's 100 KB, and a larger body is `413 PAYLOAD_TOO_LARGE`.
   fetched, or pasted; nothing is saved. → `{ isOk: true, recipe, text, actions, suggestedPath,
   exists }` or `{ isOk: false, problems: [{ code, path, params? }] }` (200 both: refusing is an
   answer). `params` of reader problems: `line`, `column`, never the text. `suggestedPath` is free;
-  `exists` says the first proposal was taken. `actions`: `{ actions: [{ action, source, isPowerful,
+  `exists` says the first proposal was taken; then `existingPath` names it (for "Ersetzen", asked first). `actions`: `{ actions: [{ action, source, isPowerful,
   count, paths, inputs }], hiddenCount }`, what the blueprint calls (`source` `fixed` / `template` /
   `input` / `steps`; `paths` in `recipe.flow`, `inputs` whose default calls it), written powerful
   names first, all templates as one entry (core `flowActions`). `429 BLUEPRINT_BUSY` while two texts from outside are checked;

@@ -37,4 +37,6 @@ export type ImportPreview = CheckedBlueprint & {
   /** Where it would be saved, and whether a blueprint is there already. */
   suggestedPath?: string;
   exists?: boolean;
+  /** When `exists`: the blueprint that is there already, for "Ersetzen" (asked first). */
+  existingPath?: string;
 };

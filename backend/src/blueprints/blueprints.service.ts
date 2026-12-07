@@ -124,6 +124,7 @@ export class BlueprintsService {
       ...toChecked(check),
       suggestedPath: exists ? freePathFor({ path: suggestedPath, taken }) : suggestedPath,
       exists,
+      ...(exists ? { existingPath: suggestedPath } : {}),
     };
   }
 

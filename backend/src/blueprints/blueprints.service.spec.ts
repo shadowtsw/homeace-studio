@@ -79,6 +79,17 @@ describe("BlueprintsService", () => {
     expect((await service.list()).length).toBe(3);
   });
 
+  it("names the blueprint that is there already, and a free path next to it", async () => {
+    const { service } = setup();
+    const path = "imported/motion_light_now.yaml";
+    await service.importText({ text: MOTION_LIGHT, path, allowOverride: false });
+
+    const preview = await service.preview(MOTION_LIGHT);
+
+    expect(preview).toMatchObject({ isOk: true, exists: true, existingPath: path });
+    expect(preview.suggestedPath).not.toBe(path);
+  });
+
   it("answers a refused text with the gate's problems", async () => {
     const { service } = setup();
 
