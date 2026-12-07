@@ -7,8 +7,9 @@ existing automation ("Blueprint daraus machen").
 
 **Status (0.17, in build):** the core (`core/blueprints/`) is done with tests: reader, gate, recipe,
 form model, room presets, formulas, "Je nachdem", YAML writer, dry-run interface. The backend
-(package 2) lists, reads, checks, imports and deletes blueprints ([api.md](../api.md#blueprints-apiblueprints));
-using one, changing values, own blueprints with versions and the device facts follow. No UI yet.
+(package 2) lists, reads, checks, imports and deletes blueprints ([api.md](../api.md#blueprints-apiblueprints)),
+makes automations and scripts from one, changes their values, and delivers the device facts; own
+blueprints with versions follow. No UI yet.
 
 ## Words
 
@@ -47,7 +48,11 @@ using one, changing values, own blueprints with versions and the device facts fo
 | Backend: the check in a worker with time and memory limits, at most two at once | `check/run-in-worker.ts`, `check/blueprint-check.worker.ts`, `check/blueprint-checker.service.ts` |
 | Backend: list rows, reading an installed blueprint through markers | `backend/src/blueprints/blueprint-read.ts` |
 | Backend: paths HomeAce writes (import, own, frozen copy, free name) | `backend/src/blueprints/blueprint-paths.ts` |
-| Demo: blueprint files and HA's `blueprint/*` answers | `backend/src/demo/demo-blueprints.ts`, `demo/fake-ha/blueprints.ts` |
+| Backend: make a flow from a blueprint, change its values (A3, A4) | `backend/src/blueprints/blueprint-flows.service.ts`, `blueprint-flows.controller.ts` |
+| Backend: values from the browser → fresh plain copy within limits | `backend/src/blueprints/blueprint-values.ts` |
+| Backend: read and save `use_blueprint` of a stored flow | `EditorService.getBlueprintUse`, `saveBlueprintInput` (`backend/src/editor/editor.service.ts`) |
+| Backend: home facts for `buildForm`, device list | `backend/src/lookups/home-facts.ts`, `home-facts.service.ts`, `devices.controller.ts` |
+| Demo: blueprint files and HA's `blueprint/*` answers | `backend/src/demo/demo-blueprints.ts`, `demo/fake-ha/blueprints.ts` (also: a blueprint flow is refused without a required value and handed out filled in, like HA) |
 
 `core/` is copied to the frontend and the backend (see [recipes.md](../recipes.md#shared-code-in-core)).
 
@@ -64,10 +69,18 @@ check again; `blueprint/save` gets only the YAML HomeAce wrote.
 (`homeace-input-<random>-<key>`) for every input gives the body; markers become `!input` places again;
 the tree goes through the same worker check.
 
-**Planned** (rest of package 2): frontend `openWithArea` / `buildForm` → values → backend: automation
-with `use_blueprint` and the values; own blueprints: recipe → same check → `blueprint/save` under
-`blueprints/<domain>/homeace/`. The frontend shows `fillRecipe` / `dryRunInputForBlueprint` before
-anything is saved.
+**Using one** (A3): frontend `openWithArea` / `buildForm` → `POST /api/blueprints/flows` → read the
+blueprint as a recipe (as above) → `cleanValues` (only its inputs, plain JSON, limits) → `buildForm`
+against the home facts (missing refuses, wrong warns) → `FlowsService.create` with
+`{ use_blueprint: { path, input } }` (name, folder, first version) → `EntriesService.update` for area
+and labels. The flow is a plain HA blueprint automation and runs without HomeAce.
+
+**Changing values** (A4): `GET …/flows/:entityId/values` → form → `PUT …/values` → same checks →
+`EditorService.saveBlueprintInput` replaces only `use_blueprint.input` and records a version.
+
+**Planned** (rest of package 2): own blueprints: recipe → same check → `blueprint/save` under
+`blueprints/<domain>/homeace/`, versions with frozen copies. The frontend shows `fillRecipe` /
+`dryRunInputForBlueprint` before anything is saved.
 
 ## Rules
 
@@ -116,7 +129,12 @@ anything is saved.
   entity that does not exist, a number out of range). Missing required values block creating; wrong
   values warn (`VALUE_PROBLEM`).
 - **The automation's own keys win** (probe9): alias, description and also own triggers, conditions,
-  actions or mode replace the blueprint's.
+  actions or mode replace the blueprint's. Changing values keeps them.
+- **Saving values ends a run** (probe11/12): HA reloads the flow, a run in progress stops. The app says
+  so before saving.
+- **Values from the browser** (`blueprint-values.ts`): only the blueprint's inputs, plain JSON, no
+  `!input` or prototype keys at any depth, ≤ 20 deep, ≤ 5,000 parts, texts ≤ 100,000 characters. An
+  empty value is left out, so HA takes the default instead of an empty one.
 - **Things are never fixed, slots neither** (`fixIngredient` refuses). From an automation, every thing
   becomes a required ingredient; `sun.sun` stays fixed (same in every home).
 - **Places by name, not entity ID** (ground for pool #24): a recipe names places by the ingredient
@@ -133,13 +151,14 @@ by model, 1 by model ID), 119 targets, 10 areas.
 | Fact | Today | Needed for |
 | --- | --- | --- |
 | entity: ID, domain, device class, device, area | `/api/entities` (`EntityOption`) | all entity filters |
-| entity: integration (registry `platform`) | missing in `EntityOption` | `integration` filter (144 + 8) |
+| entity: integration (registry `platform`) | `EntityOption.integration` | `integration` filter (144 + 8) |
 | entity: supported features | missing | not checked (2 inputs), shown only |
-| device: ID, name, area, manufacturer, model | `config/device_registry/list` (`HaDevice`), no device list endpoint | device fields |
-| device: model ID | missing in `HaDevice` | `model_id` filter (1) |
-| device: integrations | missing | `integration` filter (50); from its entities' `platform` and their config entries' domain, not from the device's `config_entries` (removed in HA 2027.8, see [ha-compatibility.md](../ha-compatibility.md)) |
+| device: ID, name, area, manufacturer, model | `GET /api/devices` (`DeviceOption`) | device fields |
+| device: model ID | `HaDevice.model_id`, `DeviceOption.modelId` | `model_id` filter (1) |
+| device: integrations | `DeviceOption.integrations` | `integration` filter (50); from its entities' `platform` and their config entries' domain, not from the device's `config_entries` (removed in HA 2027.8, see [ha-compatibility.md](../ha-compatibility.md)) |
 
-Package 2 adds these as `EntityFacts` / `DeviceFacts` (`selectors.ts`).
+The backend builds `EntityFacts` / `DeviceFacts` (`selectors.ts`) from them in `home-facts.ts` and checks
+values with them; the frontend gets the same facts from `/api/entities` and `/api/devices`.
 
 ## Coverage
 

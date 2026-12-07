@@ -168,6 +168,12 @@ in the list, sorted by name:
   (see [features/folders.md](features/folders.md)), else `null`. `isInRegistry` is `false` for entities
   without a registry entry; they cannot be put into a folder.
 
+`GET /api/devices` lists every device for the device field of a blueprint form, sorted by name:
+`[{ deviceId, name, manufacturer, model, modelId, integrations, areaId, areaName }]`. `integrations`
+are the integrations of its entities (registry `platform`) and of their config entries, not the
+device's own `config_entries`. Entities carry their integration as `integration` (registry
+`platform`, `null` without a registry entry).
+
 ## GET /api/entities/attributes?ids=climate.bath,light.hall
 
 The names of the attributes these entities have right now (`{ "climate.bath": ["hvac_action", …] }`), for
@@ -839,3 +845,17 @@ Express's 100 KB, and a larger body is `413 PAYLOAD_TOO_LARGE`.
   `422 BLUEPRINT_INVALID` (`params.reason`, HA's own refusal as plain text).
 - `DELETE /api/blueprints?domain&path` (`BLUEPRINT_DELETED`); `409 BLUEPRINT_IN_USE` while an automation
   or script uses it, `404 BLUEPRINT_NOT_FOUND`.
+- `POST /api/blueprints/flows` `{ domain, path, name, categoryPath?, areaId?, labelIds?, values }` makes
+  an automation or script from an installed blueprint (`FLOW_CREATED`, 201) → `{ entityId, warnings,
+  isPlaced }`. `values`: input key → value; only the blueprint's inputs, plain JSON, no `!input` key,
+  at most 20 deep and 5,000 parts (`400 BLUEPRINT_VALUES_INVALID`, `params.input` and one problem
+  `unknownInput` / `notPlain` / `limit`). Empty values are left out, so HA takes the default.
+  A required value missing: `422 BLUEPRINT_VALUES_MISSING`, one problem `missing` per input. A value
+  that does not fit (a lamp as motion sensor, out of range) only warns: `warnings: [{ key, problems }]`
+  (core `VALUE_PROBLEM`). `isPlaced` is `false` when HA refused area or labels; the flow stays.
+  `422 BLUEPRINT_REFUSED` for a blueprint HomeAce cannot read as a recipe.
+- `GET /api/blueprints/flows/:entityId/values` → `{ domain, path, values }` as stored;
+  `400 BLUEPRINT_NOT_USED` for a flow of its own.
+- `PUT /api/blueprints/flows/:entityId/values` `{ values }` replaces all values (A4,
+  `BLUEPRINT_VALUES_SAVED`) → `warnings`; checked like `POST`. The rest of the stored flow stays, own
+  keys too. HA reloads the flow, which ends a run in progress: the app says so before.

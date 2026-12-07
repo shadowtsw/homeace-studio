@@ -86,6 +86,8 @@ export type HaDevice = {
   labels?: string[];
   manufacturer?: string | null;
   model?: string | null;
+  /** The product's model number as the integration reports it; blueprint device filters ask for it. */
+  model_id?: string | null;
   /** "service" for devices that are a service, not hardware (Sun, Backup, a weather service). */
   entry_type?: "service" | null;
 };

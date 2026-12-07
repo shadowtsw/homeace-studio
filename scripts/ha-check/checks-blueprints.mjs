@@ -45,12 +45,15 @@ const COPY_OF_VERSION_1 = VERSION_1.replace(
 );
 
 /** A text from outside, as the browser would hand it over: comments, a tag in the name. */
-const IMPORTED = VERSION_1.replace("  name: HA check light\n", "# from outside\n  name: HA check <b>import</b>\n");
+const IMPORTED = VERSION_1.replace(
+  "  name: HA check light\n",
+  "# from outside\n  name: HA check <b>import</b>\n",
+);
 
 export const BLUEPRINT_CHECKS = [
   {
     area: "Blueprint files",
-    name: "app: check and import a text, read it as a recipe; refused twice and while in use",
+    name: "app: check and import a text, read it as a recipe, make and change an automation from it",
     run: checkThroughApp,
   },
   {
@@ -73,7 +76,8 @@ const save = (context, { path, yaml, allowOverride = false }) =>
     ...(allowOverride ? { allow_override: true } : {}),
   });
 
-const listed = async (context) => context.socket.call("blueprint/list", { domain: DOMAIN });
+const listed = async (context) =>
+  context.socket.call("blueprint/list", { domain: DOMAIN });
 
 /** Answers whether `run` was refused by HA, so a refusal can be a passing check. */
 async function isRefused(run) {
@@ -91,7 +95,9 @@ async function checkSave(context) {
   assert(name === "HA check light", `listed as ${JSON.stringify(name)}`);
 
   // HA never overwrites by itself: the app asks first and then sends allow_override
-  const isOverwriteRefused = await isRefused(() => save(context, { path: main, yaml: VERSION_1 }));
+  const isOverwriteRefused = await isRefused(() =>
+    save(context, { path: main, yaml: VERSION_1 }),
+  );
   assert(isOverwriteRefused, "a second save without allow_override was taken");
   await save(context, { path: main, yaml: VERSION_1, allowOverride: true });
 
@@ -104,46 +110,134 @@ async function checkThroughApp(context) {
   const ref = `domain=${DOMAIN}&path=${encodeURIComponent(path)}`;
 
   // The check saves nothing and answers with a recipe, never with YAML
-  const preview = await context.app.ok("POST", "/api/blueprints/check", { text: IMPORTED });
-  assert(preview.isOk && !("yaml" in preview), `check answered ${JSON.stringify(preview).slice(0, 200)}`);
-  const refused = await context.app.ok("POST", "/api/blueprints/check", {
-    text: IMPORTED.replace("event_type: homeace_ha_check_never", "event_type: !secret x"),
+  const preview = await context.app.ok("POST", "/api/blueprints/check", {
+    text: IMPORTED,
   });
-  assert(refused.isOk === false && refused.problems[0]?.code === "forbiddenTag", "a !secret got in");
+  assert(
+    preview.isOk && !("yaml" in preview),
+    `check answered ${JSON.stringify(preview).slice(0, 200)}`,
+  );
+  const refused = await context.app.ok("POST", "/api/blueprints/check", {
+    text: IMPORTED.replace(
+      "event_type: homeace_ha_check_never",
+      "event_type: !secret x",
+    ),
+  });
+  assert(
+    refused.isOk === false && refused.problems[0]?.code === "forbiddenTag",
+    "a !secret got in",
+  );
 
-  const saved = await context.app.ok("POST", "/api/blueprints/import", { text: IMPORTED, path });
-  assert(saved.name === "HA check import", `saved as ${JSON.stringify(saved.name)}`);
-  const again = await context.app.request("POST", "/api/blueprints/import", { text: IMPORTED, path });
-  assert(again.status === 409, `a second import without allowOverride gave ${again.status}`);
+  const saved = await context.app.ok("POST", "/api/blueprints/import", {
+    text: IMPORTED,
+    path,
+  });
+  assert(
+    saved.name === "HA check import",
+    `saved as ${JSON.stringify(saved.name)}`,
+  );
+  const again = await context.app.request("POST", "/api/blueprints/import", {
+    text: IMPORTED,
+    path,
+  });
+  assert(
+    again.status === 409,
+    `a second import without allowOverride gave ${again.status}`,
+  );
 
   const target = await createBoolean(context);
-  const { id } = TEST_DATA.importedBlueprint;
+  const other = await createBoolean(context);
+  let entityId = null;
   try {
     // HA reads what HomeAce wrote: the app reads it back through blueprint/substitute
     const view = await context.app.ok("GET", `/api/blueprints/read?${ref}`);
     const keys = view.checked.recipe?.ingredients.map((item) => item.key) ?? [];
-    assert(view.checked.isOk && keys.join() === "target", `read as ${JSON.stringify(view.checked)}`);
+    assert(
+      view.checked.isOk && keys.join() === "target",
+      `read as ${JSON.stringify(view.checked)}`,
+    );
 
-    await createFromBlueprint(context, { id, name: "Check imported", path, input: { target } });
+    // Made by the app: a plain HA blueprint automation, run by HA itself
+    const missing = await context.app.request("POST", "/api/blueprints/flows", {
+      domain: DOMAIN,
+      path,
+      name: "Check imported",
+      values: {},
+    });
+    assert(missing.status === 422, `a missing value gave ${missing.status}`);
+    const created = await context.app.ok("POST", "/api/blueprints/flows", {
+      domain: DOMAIN,
+      path,
+      name: "Check imported",
+      values: { target },
+    });
+    entityId = created.entityId;
+    assert(
+      created.warnings.length === 0,
+      `warnings ${JSON.stringify(created.warnings)}`,
+    );
+    await runsAndSwitches(context, { entityId, target });
+
+    // A4: new values; HA runs the automation with them
+    await context.app.ok("PUT", `/api/blueprints/flows/${entityId}/values`, {
+      values: { target: other },
+    });
+    await sleep(TIMING.settleMs);
+    const values = await context.app.ok(
+      "GET",
+      `/api/blueprints/flows/${entityId}/values`,
+    );
+    assert(
+      values.values.target === other,
+      `stored values ${JSON.stringify(values)}`,
+    );
+    await runsAndSwitches(context, { entityId, target: other });
+
     const users = await context.app.ok("GET", `/api/blueprints/users?${ref}`);
     assert(users.length === 1, `the app names ${users.length} users`);
     const inUse = await context.app.request("DELETE", `/api/blueprints?${ref}`);
-    assert(inUse.status === 409 && inUse.message === "BLUEPRINT_IN_USE", `delete in use: ${inUse.status}`);
+    assert(
+      inUse.status === 409 && inUse.message === "BLUEPRINT_IN_USE",
+      `delete in use: ${inUse.status}`,
+    );
   } finally {
-    await context.haRest("DELETE", `/api/config/automation/config/${id}`).catch(() => {});
+    if (entityId) await context.app.request("DELETE", `/api/flows/${entityId}`);
     await sleep(TIMING.settleMs);
     await context.app.request("DELETE", `/api/blueprints?${ref}`);
-    const booleanId = target.slice("input_boolean.".length);
-    await context.socket.call("input_boolean/delete", { input_boolean_id: booleanId }).catch(() => {});
+    for (const boolean of [target, other]) {
+      const booleanId = boolean.slice("input_boolean.".length);
+      await context.socket
+        .call("input_boolean/delete", { input_boolean_id: booleanId })
+        .catch(() => {});
+    }
   }
 
   const listed = await context.app.ok("GET", "/api/blueprints");
-  assert(!listed.some((item) => item.path === path), "the imported blueprint is still listed");
-  return `${path}: checked, imported once, read as a recipe, delete refused in use, deleted`;
+  assert(
+    !listed.some((item) => item.path === path),
+    "the imported blueprint is still listed",
+  );
+  return `${path}: checked, imported once, read as a recipe, automation made and changed, delete refused in use, deleted`;
+}
+
+/** HA starts the automation itself (its trigger never fires) and the boolean goes on. */
+async function runsAndSwitches(context, { entityId, target }) {
+  const hasState = await becomes(
+    async () => (await stateOf(context, entityId)) === "on",
+  );
+  assert(hasState, `${entityId} is not on`);
+  await context.haRest("POST", "/api/services/automation/trigger", {
+    entity_id: entityId,
+  });
+  const hasRun = await becomes(
+    async () => (await stateOf(context, target)) === "on",
+  );
+  assert(hasRun, `${target} stayed ${await stateOf(context, target)}`);
 }
 
 async function checkFrozenCopy(context) {
-  if (!context.shared.ownBlueprint?.isSaved) await save(context, { path: main, yaml: VERSION_1 });
+  if (!context.shared.ownBlueprint?.isSaved)
+    await save(context, { path: main, yaml: VERSION_1 });
   const target = await createBoolean(context);
 
   try {
@@ -163,12 +257,21 @@ async function checkFrozenCopy(context) {
     });
     await save(context, { path: main, yaml: VERSION_2, allowOverride: true });
     const users = await usersOf(context, copy);
-    assert(users.length === 1, `HA names ${users.length} automations on the copy`);
+    assert(
+      users.length === 1,
+      `HA names ${users.length} automations on the copy`,
+    );
 
     const blueprints = await listed(context);
     const copyName = blueprints[copy]?.metadata?.name;
-    assert(copyName === "HA check light (Version 1)", `copy listed as ${JSON.stringify(copyName)}`);
-    assert(blueprints[main]?.metadata?.input?.door, "the main file is not version 2");
+    assert(
+      copyName === "HA check light (Version 1)",
+      `copy listed as ${JSON.stringify(copyName)}`,
+    );
+    assert(
+      blueprints[main]?.metadata?.input?.door,
+      "the main file is not version 2",
+    );
 
     // Without the new required input HA refuses an automation on version 2
     const isMissingRefused = await isRefused(() =>
@@ -182,12 +285,15 @@ async function checkFrozenCopy(context) {
 
     // The automation on the copy runs, started by HA itself
     const entityId = await automationEntity(context, onCopy.id);
-    const state = (await context.haRest("GET", `/api/states/${entityId}`)).state;
+    const state = (await context.haRest("GET", `/api/states/${entityId}`))
+      .state;
     assert(state === "on", `${entityId} is ${state}`);
     await context.haRest("POST", "/api/services/automation/trigger", {
       entity_id: entityId,
     });
-    const hasRun = await becomes(async () => (await stateOf(context, target)) === "on");
+    const hasRun = await becomes(
+      async () => (await stateOf(context, target)) === "on",
+    );
     assert(hasRun, `${target} stayed ${await stateOf(context, target)}`);
 
     // A copy still in use cannot be deleted; tidying up is only ever offered
@@ -210,7 +316,10 @@ async function createBoolean(context) {
   return `input_boolean.${id}`;
 }
 
-async function createFromBlueprint(context, { id, name, path, input, description = "" }) {
+async function createFromBlueprint(
+  context,
+  { id, name, path, input, description = "" },
+) {
   await context.haRest("POST", `/api/config/automation/config/${id}`, {
     alias: name,
     description,
@@ -248,7 +357,8 @@ async function automationEntity(context, id) {
   await becomes(async () => {
     const states = await context.haRest("GET", "/api/states");
     entityId = states.find(
-      (state) => state.entity_id.startsWith("automation.") && state.attributes.id === id,
+      (state) =>
+        state.entity_id.startsWith("automation.") && state.attributes.id === id,
     )?.entity_id;
     return Boolean(entityId);
   });
@@ -269,12 +379,18 @@ async function becomes(read) {
 /** Leaves the test home as it was, also after a failed step. */
 async function tidyUp(context, target) {
   for (const { id } of [onCopy, onMain]) {
-    await context.haRest("DELETE", `/api/config/automation/config/${id}`).catch(() => {});
+    await context
+      .haRest("DELETE", `/api/config/automation/config/${id}`)
+      .catch(() => {});
   }
   await sleep(TIMING.settleMs);
   for (const path of [copy, main]) {
-    await context.socket.call("blueprint/delete", { domain: DOMAIN, path }).catch(() => {});
+    await context.socket
+      .call("blueprint/delete", { domain: DOMAIN, path })
+      .catch(() => {});
   }
   const id = target.slice("input_boolean.".length);
-  await context.socket.call("input_boolean/delete", { input_boolean_id: id }).catch(() => {});
+  await context.socket
+    .call("input_boolean/delete", { input_boolean_id: id })
+    .catch(() => {});
 }

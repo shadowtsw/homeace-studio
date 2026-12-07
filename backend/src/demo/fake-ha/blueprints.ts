@@ -131,3 +131,72 @@ function usersOf({ ha, kind, path }: { ha: FakeHaData; kind: FlowKind; path: str
     .filter((entry) => entry.platform === kind && keys.includes(entry.unique_id))
     .map((entry) => entry.entity_id);
 }
+
+const USE_BLUEPRINT = "use_blueprint";
+
+/**
+ * What HA runs for a flow made from a blueprint (WS `automation/config`): the body with the values,
+ * the flow's own keys on top (probe9). Any other flow as it is stored.
+ */
+export function filledIn({
+  ha,
+  kind,
+  config,
+}: {
+  ha: FakeHaData;
+  kind: FlowKind;
+  config: Payload;
+}): Payload {
+  const use = own(config, USE_BLUEPRINT);
+  if (!isRecord(use)) return config;
+  const result = substituteUse({ ha, kind, use, config });
+  return result?.config ?? config;
+}
+
+/**
+ * Why HA would refuse to save this flow: its blueprint is missing or a required value is (HA's
+ * `Message malformed` text); null when it is fine or no blueprint flow.
+ */
+export function blueprintFlowError({
+  ha,
+  kind,
+  config,
+}: {
+  ha: FakeHaData;
+  kind: FlowKind;
+  config: Payload;
+}): string | null {
+  const use = own(config, USE_BLUEPRINT);
+  if (use === undefined) return null;
+  if (!isRecord(use))
+    return "Message malformed: expected a dictionary for dictionary value @ data['use_blueprint']";
+  const result = substituteUse({ ha, kind, use, config });
+  if (!result)
+    return `Message malformed: Failed to load blueprint: Unable to find ${text(use.path)}`;
+  return result.config ? null : `Message malformed: Missing input ${result.missing.join(", ")}`;
+}
+
+function substituteUse({
+  ha,
+  kind,
+  use,
+  config,
+}: {
+  ha: FakeHaData;
+  kind: FlowKind;
+  use: Payload;
+  config: Payload;
+}) {
+  const tree = ha.blueprints.get(kind)?.get(text(use.path));
+  if (!tree) return null;
+  const blueprint = readBlueprint(tree);
+  const ownKeys = Object.fromEntries(
+    Object.entries(config).filter(([key]) => key !== USE_BLUEPRINT),
+  );
+  return substitute({
+    body: blueprint.body,
+    inputs: blueprint.inputs,
+    values: isRecord(use.input) ? use.input : {},
+    own: ownKeys,
+  });
+}

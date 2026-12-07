@@ -2,6 +2,7 @@ import { HaCommandError } from "../../ha/ha-command.error";
 import { HaRestError } from "../../ha/ha-rest.service";
 import { HA_REST_PATH } from "../../ha/ha.constants";
 import type { DemoTrace } from "../demo-traces";
+import { blueprintFlowError, filledIn } from "./blueprints";
 import { emit, setState, type FakeHaData } from "./data";
 import { addEntity, freeEntityId, removeEntity, requireEntity } from "./registry";
 import {
@@ -51,6 +52,9 @@ export function saveFlow({
     throw new HaRestError(HTTP_BAD_REQUEST, "Message malformed: expected a dictionary");
   }
 
+  const blueprintError = blueprintFlowError({ ha, kind, config });
+  if (blueprintError) throw new HaRestError(HTTP_BAD_REQUEST, blueprintError);
+
   ha.flowConfigs.get(kind)?.set(key, config);
   const name = typeof config.alias === "string" && config.alias ? config.alias : key;
   const existing = [...ha.registry.values()].find(
@@ -99,7 +103,7 @@ export function deleteFlow({ ha, path }: { ha: FakeHaData; path: string }): void
   if (entry) removeEntity({ ha, entityId: entry.entity_id });
 }
 
-/** The stored config of an automation or script, looked up by its entity. */
+/** The config HA runs for an automation or script, looked up by its entity; blueprint ones filled in. */
 export function flowConfigOf({
   ha,
   kind,
@@ -114,7 +118,7 @@ export function flowConfigOf({
 
   if (!config) throw new HaCommandError(ERROR_CODE.notFound, "Config not found");
 
-  return structuredClone(config);
+  return structuredClone(filledIn({ ha, kind, config }));
 }
 
 /** Like HA: summaries without steps and context, of one item or of a whole domain. */

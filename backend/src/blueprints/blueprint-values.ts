@@ -1,0 +1,100 @@
+import { INPUT_TAG, MAX_TEXT_LENGTH } from "../core/blueprints/blueprintFormat";
+import { FORBIDDEN_KEYS, type Raw } from "../core/blueprints/tree";
+
+/**
+ * The values of a blueprint automation or script (A3 "Ausfüllen", A4 "Werte ändern") come from the
+ * browser and go into HA's automations.yaml / scripts.yaml. Before that they are copied into a fresh
+ * object of plain JSON: only the blueprint's own inputs, within limits, without `!input` keys. What
+ * a value means (a lamp where a motion sensor belongs) is core `buildForm`'s part, which only warns.
+ */
+
+/** Deepest nesting of one value; HA's own selectors need four (a target with lists). */
+export const MAX_VALUE_DEPTH = 20;
+/** Parts of all values together. */
+export const MAX_VALUE_NODES = 5_000;
+
+export const VALUES_PROBLEM = {
+  /** Not an object of input keys. */
+  notAnObject: "notAnObject",
+  /** A key the blueprint has no input for. */
+  unknownInput: "unknownInput",
+  /** Something that is no plain JSON, an `!input` key or a key that reaches the prototype. */
+  notPlain: "notPlain",
+  /** Too deep, too many parts or a text too long. */
+  limit: "limit",
+} as const;
+export type ValuesProblem = (typeof VALUES_PROBLEM)[keyof typeof VALUES_PROBLEM];
+
+export type ValuesCheck =
+  { isOk: true; values: Raw } | { isOk: false; problem: ValuesProblem; input?: string };
+
+class RefusedValue extends Error {
+  constructor(readonly problem: ValuesProblem) {
+    super(problem);
+  }
+}
+
+/**
+ * A fresh copy of the values for these input keys. An empty value (null, "", [] or {}) is left out,
+ * so HA takes the input's default instead of an empty one.
+ */
+export function cleanValues({ values, keys }: { values: unknown; keys: string[] }): ValuesCheck {
+  if (!isPlainRecord(values)) return { isOk: false, problem: VALUES_PROBLEM.notAnObject };
+
+  const known = new Set(keys);
+  const clean: Raw = {};
+  let nodes = 0;
+
+  const copy = (value: unknown, depth: number): unknown => {
+    nodes += 1;
+    if (nodes > MAX_VALUE_NODES || depth > MAX_VALUE_DEPTH)
+      throw new RefusedValue(VALUES_PROBLEM.limit);
+    if (typeof value === "string") {
+      if (value.length > MAX_TEXT_LENGTH) throw new RefusedValue(VALUES_PROBLEM.limit);
+      return value;
+    }
+    if (typeof value === "number") {
+      if (!Number.isFinite(value)) throw new RefusedValue(VALUES_PROBLEM.notPlain);
+      return value;
+    }
+    if (typeof value === "boolean" || value === null) return value;
+    if (Array.isArray(value)) return value.map((item) => copy(item, depth + 1));
+    if (!isPlainRecord(value)) throw new RefusedValue(VALUES_PROBLEM.notPlain);
+
+    const object: Raw = {};
+    for (const key of Object.keys(value)) {
+      if (key === INPUT_TAG || FORBIDDEN_KEYS.has(key))
+        throw new RefusedValue(VALUES_PROBLEM.notPlain);
+      if (key.length > MAX_TEXT_LENGTH) throw new RefusedValue(VALUES_PROBLEM.limit);
+      object[key] = copy(value[key], depth + 1);
+    }
+    return object;
+  };
+
+  for (const key of Object.keys(values)) {
+    if (!known.has(key) || FORBIDDEN_KEYS.has(key))
+      return { isOk: false, problem: VALUES_PROBLEM.unknownInput, input: key.slice(0, 100) };
+    try {
+      const value = copy(values[key], 1);
+      if (!isEmpty(value)) clean[key] = value;
+    } catch (error) {
+      if (error instanceof RefusedValue) return { isOk: false, problem: error.problem, input: key };
+      throw error;
+    }
+  }
+
+  return { isOk: true, values: clean };
+}
+
+/** An object as JSON makes it: no class, no getters of its own kind (also from another realm). */
+function isPlainRecord(value: unknown): value is Raw {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const prototype: unknown = Object.getPrototypeOf(value);
+  return prototype === null || Object.getPrototypeOf(prototype) === null;
+}
+
+function isEmpty(value: unknown): boolean {
+  if (value === null || value === "") return true;
+  if (Array.isArray(value)) return value.length === 0;
+  return isPlainRecord(value) && Object.keys(value).length === 0;
+}

@@ -174,6 +174,10 @@ export const CATALOG_ES: Catalog = {
   BLUEPRINT_IN_USE: "“{path}” todavía está en uso y no se puede eliminar.",
   BLUEPRINT_SAVED: "Blueprint guardado.",
   BLUEPRINT_DELETED: "Blueprint eliminado.",
+  BLUEPRINT_VALUES_INVALID: "El valor de “{input}” no sirve así.",
+  BLUEPRINT_VALUES_MISSING: "Todavía faltan valores que este blueprint necesita.",
+  BLUEPRINT_NOT_USED: "“{entityId}” no está hecho a partir de un blueprint.",
+  BLUEPRINT_VALUES_SAVED: "Valores guardados.",
   HELPER_NOT_DELETABLE:
     "{entityId} no se puede eliminar aquí. Por ahora, elimina los ayudantes de plantilla y de grupo en Home Assistant.",
 };

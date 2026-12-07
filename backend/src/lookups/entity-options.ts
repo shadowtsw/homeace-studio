@@ -24,6 +24,8 @@ export type EntityOption = {
   unit: string | null;
   /** HA's device class ("motion", "door" …); tells a motion sensor from a door contact. */
   deviceClass: string | null;
+  /** The integration that provides it (the registry's `platform`); null without a registry entry. */
+  integration: string | null;
   /**
    * The possible states of select-like entities (input_select, select, enum sensors), climate devices
    * and water heaters.
@@ -142,6 +144,7 @@ export function toEntityOptions(sources: EntitySources): EntityOption[] {
       unit: typeof unit === "string" ? unit : null,
       deviceClass:
         typeof state.attributes.device_class === "string" ? state.attributes.device_class : null,
+      integration: entry?.platform ?? null,
       options: possibleStates({ domain, attributes }),
       ...(Object.keys(attributeValues).length > 0 ? { attributeValues } : {}),
       ...(statePlaces.length > 0 ? { statePlaces } : {}),

@@ -122,7 +122,14 @@ describe("BlueprintsService", () => {
     const ref = { domain: "automation" as const, path: "demo/light_on_motion.yaml" };
     await rest.post({
       path: HA_REST_PATH.automationConfig + "bp1",
-      body: { id: "bp1", alias: "Hall light", use_blueprint: { path: ref.path, input: {} } },
+      body: {
+        id: "bp1",
+        alias: "Hall light",
+        use_blueprint: {
+          path: ref.path,
+          input: { motion: "binary_sensor.terrace_motion", light: { entity_id: "light.terrace" } },
+        },
+      },
     });
 
     expect(await service.users(ref)).toEqual(["automation.hall_light"]);

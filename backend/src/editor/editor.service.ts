@@ -67,6 +67,16 @@ export type SaveFlowOptions = {
   user?: VersionUser;
 };
 
+/** The blueprint a flow is made from (`use_blueprint`), as stored. */
+export type BlueprintUse = { kind: FlowKind; path: string; input: Record<string, unknown> };
+
+export type SaveBlueprintInputOptions = {
+  entityId: string;
+  /** All values; inputs left out take the blueprint's default. */
+  input: Record<string, unknown>;
+  user?: VersionUser;
+};
+
 type DescribeOptions = {
   entityId: string;
   kind: FlowKind;
@@ -210,6 +220,52 @@ export class EditorService {
       blueprint: null,
       hasUnsafeNumber: false,
     });
+  }
+
+  /**
+   * The blueprint a stored automation or script is made from, and its values as stored.
+   *
+   * @throws BadRequestException `BLUEPRINT_NOT_USED` for a flow of its own; see also
+   *   {@link requireStoredFlow}.
+   */
+  async getBlueprintUse(entityId: string): Promise<BlueprintUse> {
+    const { kind, stored } = await this.requireStoredFlow(entityId);
+    const use = stored[BLUEPRINT_KEY];
+    const path = blueprintOf(stored);
+
+    if (path === null || path === "?" || !isRecord(use)) {
+      throw new BadRequestException(
+        apiError({ message: MESSAGE_ID.blueprintNotUsed, details: { params: { entityId } } }),
+      );
+    }
+
+    return { kind, path, input: isRecord(use.input) ? use.input : {} };
+  }
+
+  /**
+   * Replaces the values of a blueprint automation or script (A4 "Werte ändern"). Everything else
+   * stored stays, own keys too (they replace the blueprint's, probe9). HA reloads the flow, which
+   * ends a run in progress (probe11/12); the app says so before.
+   *
+   * @throws BadRequestException `BLUEPRINT_NOT_USED`, `FLOW_INVALID` when HA rejects the values.
+   */
+  async saveBlueprintInput({ entityId, input, user }: SaveBlueprintInputOptions): Promise<void> {
+    const { kind, key, stored } = await this.requireStoredFlow(entityId);
+    const use = stored[BLUEPRINT_KEY];
+
+    if (!isRecord(use) || blueprintOf(stored) === null) {
+      throw new BadRequestException(
+        apiError({ message: MESSAGE_ID.blueprintNotUsed, details: { params: { entityId } } }),
+      );
+    }
+
+    const config = { ...stored, [BLUEPRINT_KEY]: { ...use, input } };
+    await this.editor.saveConfig({ kind, key, config }).catch((error: unknown) => {
+      throw toFlowError(error);
+    });
+
+    this.logger.log(`Saved blueprint values of ${entityId}`);
+    await this.versions.recordSaved({ entityId, user });
   }
 
   /**
@@ -403,6 +459,10 @@ export function requireFlowKind(entityId: string): FlowKind {
 /** Blueprint automations only hold inputs; the blueprint editor (step 7) will handle them. */
 function isFromBlueprint(config: Record<string, unknown>): boolean {
   return BLUEPRINT_KEY in config;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /** The blueprint's path ("homeassistant/motion_light.yaml") of a stored config, else null. */

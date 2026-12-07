@@ -403,6 +403,48 @@ describe("EditorService", () => {
     });
   });
 
+  it("reads the blueprint and stored values of a blueprint flow", async () => {
+    const { service } = blueprintSetup();
+
+    await expect(service.getBlueprintUse("automation.licht")).resolves.toEqual({
+      kind: "automation",
+      path: "homeassistant/motion_light.yaml",
+      input: STORED_BLUEPRINT.use_blueprint.input,
+    });
+  });
+
+  it("saves new values of a blueprint flow and keeps its own keys (A4)", async () => {
+    const stored = { ...STORED_BLUEPRINT, mode: "queued" };
+    const { service, saveConfig } = setup({
+      loadConfig: jest.fn().mockResolvedValue(FILLED_IN),
+      loadStoredConfig: jest.fn().mockResolvedValue(stored),
+    });
+    const input = { motion_entity: "binary_sensor.kueche", light_target: { area_id: "kueche" } };
+
+    await service.saveBlueprintInput({ entityId: "automation.licht", input });
+
+    expect(saveConfig).toHaveBeenCalledWith({
+      kind: "automation",
+      key: "1718034411822",
+      config: {
+        ...stored,
+        use_blueprint: { path: "homeassistant/motion_light.yaml", input },
+      },
+    });
+  });
+
+  it("refuses blueprint values for a flow of its own", async () => {
+    const { service, saveConfig } = setup();
+
+    await expect(service.getBlueprintUse("automation.licht")).rejects.toMatchObject({
+      response: { message: "BLUEPRINT_NOT_USED" },
+    });
+    await expect(
+      service.saveBlueprintInput({ entityId: "automation.licht", input: {} }),
+    ).rejects.toMatchObject({ response: { message: "BLUEPRINT_NOT_USED" } });
+    expect(saveConfig).not.toHaveBeenCalled();
+  });
+
   it("shows a flow read-only when it holds a number that would be saved rounded", async () => {
     const config = { ...CONFIG, variables: { id: JSON.parse("123456789012345678") as number } };
     const { service } = setup({

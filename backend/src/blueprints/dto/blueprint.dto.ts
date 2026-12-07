@@ -1,7 +1,10 @@
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsIn,
   IsNotEmpty,
+  IsObject,
   IsOptional,
   IsString,
   IsUrl,
@@ -9,7 +12,9 @@ import {
   MaxLength,
 } from "class-validator";
 
+import { CATEGORY_PATH_MAX_LENGTH } from "../../categories/categories.constants";
 import { BLUEPRINT_DOMAIN, type BlueprintDomain } from "../../core/blueprints/blueprintFormat";
+import { FLOW_NAME_MAX_LENGTH } from "../../editor/editor.constants";
 import {
   BLUEPRINT_PATH_MAX_LENGTH,
   BLUEPRINT_TEXT_MAX_LENGTH,
@@ -53,4 +58,48 @@ export class ImportBlueprintDto extends CheckBlueprintDto {
   @IsUrl({ protocols: ["http", "https"], require_protocol: true, require_tld: false })
   @MaxLength(SOURCE_URL_MAX_LENGTH)
   sourceUrl?: string;
+}
+
+/** Labels one new flow gets at most; HA's own dialog has no limit, a request needs one. */
+const LABELS_MAX = 50;
+const ID_MAX_LENGTH = 100;
+
+/** Values of a blueprint flow: input key → value. Checked by `cleanValues` and `buildForm`. */
+export class BlueprintValuesDto {
+  @IsObject()
+  values!: Record<string, unknown>;
+}
+
+/** A new automation or script from an installed blueprint (A3), placed like a new flow (probe8). */
+export class CreateFromBlueprintDto extends BlueprintValuesDto {
+  @IsIn(DOMAINS)
+  domain!: BlueprintDomain;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(BLUEPRINT_PATH_MAX_LENGTH)
+  path!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(FLOW_NAME_MAX_LENGTH)
+  name!: string;
+
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(CATEGORY_PATH_MAX_LENGTH)
+  categoryPath?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(ID_MAX_LENGTH)
+  areaId?: string | null;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(LABELS_MAX)
+  @IsString({ each: true })
+  @MaxLength(ID_MAX_LENGTH, { each: true })
+  labelIds?: string[];
 }

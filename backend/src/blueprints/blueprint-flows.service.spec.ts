@@ -1,0 +1,178 @@
+import { BadRequestException, Logger, UnprocessableEntityException } from "@nestjs/common";
+
+import { createDemoHome } from "../demo/demo-home";
+import { DemoHaConnectionService, DemoHaRestService } from "../demo/demo-ha.services";
+import { FakeHa } from "../demo/fake-ha";
+import type { EditorService } from "../editor/editor.service";
+import type { FlowsService } from "../editor/flows.service";
+import type { EntriesService } from "../entries/entries.service";
+import { HA_COMMAND, HA_REST_PATH } from "../ha/ha.constants";
+import type { HaEntityRegistryEntry } from "../ha/ha.types";
+import { HomeFactsService } from "../lookups/home-facts.service";
+import { BlueprintFlowsService } from "./blueprint-flows.service";
+import { BlueprintsService } from "./blueprints.service";
+import { runCheck } from "./check/blueprint-check";
+import { BlueprintCheckerService } from "./check/blueprint-checker.service";
+import { HaBlueprintRepository } from "./repositories/ha-blueprint.repository";
+
+const PATH = "demo/light_on_motion.yaml";
+const MOTION = "binary_sensor.terrace_motion";
+const LIGHT = { entity_id: ["light.terrace"] };
+
+function setup() {
+  const fake = new FakeHa(createDemoHome());
+  const ha = new DemoHaConnectionService(fake);
+  // The check in-process; the JSON copy stands for the worker's (blueprints.service.spec.ts)
+  const checker = new BlueprintCheckerService(({ request }) =>
+    Promise.resolve(runCheck(JSON.parse(JSON.stringify(request)) as typeof request)),
+  );
+  const blueprints = new BlueprintsService(new HaBlueprintRepository(ha), checker);
+  const flows = { create: jest.fn().mockResolvedValue({ entityId: "automation.new" }) };
+  const editor = {
+    getBlueprintUse: jest.fn().mockResolvedValue({ kind: "automation", path: PATH, input: {} }),
+    saveBlueprintInput: jest.fn().mockResolvedValue(undefined),
+  };
+  const entries = { update: jest.fn().mockResolvedValue({}) };
+  const service = new BlueprintFlowsService(
+    blueprints,
+    new HomeFactsService(ha),
+    flows as unknown as FlowsService,
+    editor as unknown as EditorService,
+    entries as unknown as EntriesService,
+  );
+  return { ha, rest: new DemoHaRestService(fake), service, flows, editor, entries };
+}
+
+async function errorOf(run: Promise<unknown>): Promise<unknown> {
+  try {
+    await run;
+  } catch (error) {
+    return error;
+  }
+  throw new Error("did not throw");
+}
+
+describe("BlueprintFlowsService", () => {
+  it("creates a blueprint automation with folder, area and labels; a lamp as sensor only warns", async () => {
+    const { service, flows, entries } = setup();
+
+    const created = await service.create({
+      domain: "automation",
+      path: PATH,
+      name: "Terrace light",
+      categoryPath: "Outside",
+      areaId: "terrace",
+      labelIds: ["lights"],
+      values: { motion: "light.terrace", light: LIGHT, wait: "" },
+    });
+
+    expect(flows.create).toHaveBeenCalledWith({
+      dto: { kind: "automation", name: "Terrace light", categoryPath: "Outside" },
+      copyOf: { use_blueprint: { path: PATH, input: { motion: "light.terrace", light: LIGHT } } },
+    });
+    expect(entries.update).toHaveBeenCalledWith({
+      entityId: "automation.new",
+      changes: { areaId: "terrace", labelIds: ["lights"] },
+    });
+    expect(created).toEqual({
+      entityId: "automation.new",
+      isPlaced: true,
+      warnings: [
+        { key: "motion", problems: [{ code: "wrongKind", params: { value: "light.terrace" } }] },
+      ],
+    });
+  });
+
+  it("refuses missing required values and unknown inputs before anything is made", async () => {
+    const { service, flows } = setup();
+    const base = { domain: "automation" as const, path: PATH, name: "X" };
+
+    const missing = await errorOf(service.create({ ...base, values: { motion: MOTION } }));
+    const unknown = await errorOf(
+      service.create({ ...base, values: { motion: MOTION, light: LIGHT, door: "x" } }),
+    );
+
+    expect(missing).toBeInstanceOf(UnprocessableEntityException);
+    expect((missing as UnprocessableEntityException).getResponse()).toEqual({
+      message: "BLUEPRINT_VALUES_MISSING",
+      problems: [{ code: "missing", path: "light" }],
+    });
+    expect(unknown).toBeInstanceOf(BadRequestException);
+    expect(flows.create).not.toHaveBeenCalled();
+  });
+
+  it("keeps the new flow when area or labels fail", async () => {
+    const { service, entries } = setup();
+    entries.update.mockRejectedValue(new Error("area gone"));
+    const warn = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+
+    const created = await service.create({
+      domain: "automation",
+      path: PATH,
+      name: "X",
+      areaId: "gone",
+      values: { motion: MOTION, light: LIGHT },
+    });
+
+    expect(created).toMatchObject({ entityId: "automation.new", isPlaced: false, warnings: [] });
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it("changes the values of a blueprint flow (A4), checked like new ones", async () => {
+    const { service, editor } = setup();
+
+    const warnings = await service.changeValues({
+      entityId: "automation.terrace",
+      values: { motion: MOTION, light: LIGHT, wait: 30 },
+    });
+
+    expect(warnings).toEqual([]);
+    expect(editor.saveBlueprintInput).toHaveBeenCalledWith({
+      entityId: "automation.terrace",
+      input: { motion: MOTION, light: LIGHT, wait: 30 },
+      user: undefined,
+    });
+    await expect(
+      service.changeValues({ entityId: "automation.terrace", values: { motion: MOTION } }),
+    ).rejects.toBeInstanceOf(UnprocessableEntityException);
+  });
+});
+
+describe("demo HA and blueprint flows", () => {
+  it("refuses a missing value like HA and hands the flow out filled in, own keys on top", async () => {
+    const { rest, ha } = setup();
+    const path = HA_REST_PATH.automationConfig + "bp7";
+
+    await expect(
+      rest.post({
+        path,
+        body: { id: "bp7", alias: "BP", use_blueprint: { path: PATH, input: {} } },
+      }),
+    ).rejects.toThrow("Missing input motion, light");
+
+    await rest.post({
+      path,
+      body: {
+        id: "bp7",
+        alias: "BP",
+        mode: "single",
+        use_blueprint: { path: PATH, input: { motion: MOTION, light: LIGHT } },
+      },
+    });
+    const registry = await ha.call<HaEntityRegistryEntry[]>({
+      type: HA_COMMAND.entityRegistryList,
+    });
+    const entityId = registry.find((item) => item.unique_id === "bp7")?.entity_id;
+    const { config } = await ha.call<{ config: Record<string, unknown> }>({
+      type: HA_COMMAND.automationConfig,
+      payload: { entity_id: entityId },
+    });
+
+    expect(config).toMatchObject({ id: "bp7", alias: "BP", mode: "single" });
+    expect(config.use_blueprint).toBeUndefined();
+    expect(config.triggers).toEqual([
+      { trigger: "state", entity_id: MOTION, from: "off", to: "on" },
+    ]);
+  });
+});
