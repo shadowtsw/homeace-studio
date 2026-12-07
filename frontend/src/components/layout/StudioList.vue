@@ -5,6 +5,12 @@
     @open-card="emit('openCard')"
     @open-nav="emit('openNav')"
   />
+  <BlueprintList
+    v-else-if="studio.category === CATEGORY_FILTER.blueprints"
+    :is-blueprint-shown="!studio.selectedEntityId"
+    @open="openBlueprint"
+    @open-nav="emit('openNav')"
+  />
   <EntryList
     v-else
     :entries="data.visibleEntries.value"
@@ -42,6 +48,7 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
+import BlueprintList from "@/components/blueprints/BlueprintList.vue";
 import CheckupList from "@/components/checkup/CheckupList.vue";
 import EntryList from "@/components/entries/list/EntryList.vue";
 import type { useCategoryActions } from "@/composables/actions/useCategoryActions";
@@ -52,7 +59,9 @@ import type { useEntryActions } from "@/composables/actions/useEntryActions";
 import type { useStudioData } from "@/composables/studio/useStudioData";
 import { useNewGroup } from "@/composables/groups/useNewGroup";
 import { CATEGORY_FILTER, NEW_ENTRY_KIND, type NewEntryKind } from "@/constants/entries";
+import type { BlueprintListRow } from "@/services/blueprintsService";
 import { useAreasStore } from "@/stores/areasStore";
+import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useEntryAreasStore } from "@/stores/entryAreasStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
@@ -92,6 +101,13 @@ const areas = useAreasStore();
 const entriesStore = useEntriesStore();
 const entryAreas = useEntryAreasStore();
 const lookups = useLookupsStore();
+const blueprints = useBlueprintsStore();
+
+/** A blueprint row: it shows in the detail column like a check-up card, no entry open. */
+function openBlueprint(row: BlueprintListRow): void {
+  blueprints.pick(row);
+  emit("openCard");
+}
 
 /** Title and per-row reasons while an area is selected. */
 const areaView = computed((): AreaListView | null => {

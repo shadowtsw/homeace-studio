@@ -832,7 +832,8 @@ these routes take bodies up to 4 MB (a blueprint text has at most 1 MB); every o
 Express's 100 KB, and a larger body is `413 PAYLOAD_TOO_LARGE`.
 
 - `GET /api/blueprints` → `[{ domain, path, name, description, author, sourceUrl, inputCount, isOwn,
-  error }]` for both domains, sorted by name. Texts are plain text (tags and invisible characters
+  error, users }]` for both domains, sorted by name; `users` are the entity IDs made from it (as
+  `/users`), so the list needs no request per row. Texts are plain text (tags and invisible characters
   removed), `sourceUrl` only http(s), `isOwn` for `homeace/…`, `error` is HA's reason when it cannot
   load the file.
 - `GET /api/blueprints/read?domain&path` → `{ summary, checked }`: `checked` is `{ isOk: true, recipe,

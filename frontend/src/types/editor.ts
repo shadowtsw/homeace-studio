@@ -248,6 +248,10 @@ export type BlockChip = {
   isMissing?: boolean;
   /** Names an entity HA no longer has (check-up); shown in red. */
   isGone?: boolean;
+  /** A place of a blueprint ingredient (0.17): its key; the chip shows the ingredient. */
+  input?: string;
+  /** A formula of a blueprint: the ingredients it reads, by key. */
+  formula?: string[];
 };
 
 /** Why a block is only shown (`DisplayBlock.readOnly`); each says so in a line of its own. */
@@ -284,6 +288,8 @@ export type DisplayBlock = {
   readOnly?: ReadOnlyReason;
   /** The block's own config, e.g. for the technical view. */
   raw: unknown;
+  /** A blueprint's place for own steps (0.17): the ingredient's key. */
+  slot?: string;
 };
 
 export type BlockPosition = { listPath: ConfigPath; index: number; count: number };

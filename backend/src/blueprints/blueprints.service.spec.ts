@@ -46,6 +46,7 @@ describe("BlueprintsService", () => {
       sourceUrl: "https://example.com/blueprints/light_on_motion.yaml",
       inputCount: 3,
       error: null,
+      users: [],
     });
   });
 

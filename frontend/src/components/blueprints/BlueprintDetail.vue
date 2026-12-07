@@ -1,0 +1,409 @@
+<template>
+  <section v-if="row" class="blueprint-detail">
+    <header class="blueprint-detail__head">
+      <button
+        v-if="blueprints.returnTo"
+        class="blueprint-detail__crumb"
+        type="button"
+        @click="emit('return')"
+      >
+        <span class="mdi mdi-arrow-left" />{{ blueprints.returnTo.name }}
+      </button>
+      <button
+        v-else
+        class="icon-btn blueprint-detail__back"
+        type="button"
+        :aria-label="t('blueprints.detail.back')"
+        @click="emit('back')"
+      >
+        <span class="mdi mdi-arrow-left" />
+      </button>
+      <div class="blueprint-detail__titles">
+        <div class="blueprint-detail__kicker">{{ t(`blueprints.detail.kind.${row.domain}`) }}</div>
+        <h1>{{ row.name }}</h1>
+        <p>{{ originLine }}</p>
+      </div>
+      <button
+        v-if="canUse"
+        class="btn btn--primary blueprint-detail__use"
+        type="button"
+        aria-busy="false"
+        data-blueprint-use
+        @click="emit('use')"
+      >
+        <span class="mdi mdi-plus" />{{ t("blueprints.detail.use") }}
+      </button>
+    </header>
+
+    <!-- HA cannot load the file: why, where it lies, and who stands still therefore -->
+    <div v-if="row.error !== null" class="blueprint-detail__body">
+      <div class="blueprint-detail__note blueprint-detail__note--err">
+        <span class="mdi mdi-alert-circle-outline" />
+        <div>
+          <b>{{ t("blueprints.detail.brokenTitle") }}</b>
+          {{
+            row.users.length
+              ? t("blueprints.detail.standStill", { count: row.users.length }, row.users.length)
+              : ""
+          }}
+          <code>{{ row.path }}</code>
+          <code>{{ row.error }}</code>
+        </div>
+      </div>
+      <BlueprintUsers :users="row.users" @select="(id) => emit('select', id)" />
+    </div>
+
+    <template v-else>
+      <div class="blueprint-detail__tabs" role="tablist">
+        <button
+          v-for="tab in TABS"
+          :key="tab"
+          type="button"
+          role="tab"
+          class="blueprint-detail__tab"
+          :class="{ 'blueprint-detail__tab--active': activeTab === tab }"
+          :aria-selected="activeTab === tab"
+          :data-blueprint-tab="tab"
+          @click="activeTab = tab"
+        >
+          {{ t(`blueprints.detail.tabs.${tab}`) }}
+          <span v-if="tab === 'users'" class="blueprint-detail__badge">{{ row.users.length }}</span>
+        </button>
+      </div>
+
+      <div class="blueprint-detail__body">
+        <BlueprintUsers
+          v-if="activeTab === 'users'"
+          :users="row.users"
+          @select="(id) => emit('select', id)"
+        />
+        <template v-else>
+          <div v-if="row.description" class="blueprint-detail__desc">
+            <p :class="{ 'is-clamped': !isDescriptionOpen }">{{ row.description }}</p>
+            <button
+              v-if="isLongDescription"
+              type="button"
+              class="blueprint-detail__more"
+              @click="isDescriptionOpen = !isDescriptionOpen"
+            >
+              {{ isDescriptionOpen ? t("blueprints.detail.less") : t("blueprints.detail.more") }}
+            </button>
+          </div>
+          <p v-if="!row.isOwn" class="blueprint-detail__note">
+            <span class="mdi mdi-lock-outline" />
+            {{ t("blueprints.detail.readOnly") }}
+          </p>
+
+          <p v-if="!read || read.status === 'loading'" class="blueprint-detail__state">
+            {{ t("blueprints.detail.loading") }}
+          </p>
+          <p v-else-if="read.status === 'error'" class="blueprint-detail__state">
+            {{ messages.textFor({ error: read.error, fallback: t("errors.loadFailed") }) }}
+          </p>
+          <div
+            v-else-if="!read.view.checked.isOk"
+            class="blueprint-detail__note blueprint-detail__note--err"
+          >
+            <span class="mdi mdi-shield-alert-outline" />
+            <div>
+              <b>{{ t("blueprints.detail.refusedTitle") }}</b>
+              {{ t("blueprints.detail.refusedText") }}
+              <ul v-if="isTechnicalDetailsVisible" class="mono">
+                <li v-for="(problem, index) in read.view.checked.problems" :key="index">
+                  {{ problem.code }} {{ problem.path }}
+                </li>
+              </ul>
+            </div>
+          </div>
+          <RecipeView
+            v-else
+            :recipe="read.view.checked.recipe"
+            :flow-id="blueprintKey(row)"
+            :is-technical-details-visible="isTechnicalDetailsVisible"
+          />
+        </template>
+      </div>
+    </template>
+  </section>
+  <section v-else class="blueprint-detail">
+    <p class="blueprint-detail__state">
+      {{ blueprints.hasLoaded ? t("blueprints.list.none") : t("blueprints.list.loading") }}
+    </p>
+  </section>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
+
+import { useBlueprintsStore } from "@/stores/blueprintsStore";
+import { useMessagesStore } from "@/stores/messagesStore";
+import {
+  BLUEPRINT_GROUP,
+  blueprintKey,
+  groupOf,
+  sourceHost,
+} from "@/utils/blueprints/blueprintList";
+
+import BlueprintUsers from "./BlueprintUsers.vue";
+import RecipeView from "./RecipeView.vue";
+
+const TABS = ["recipe", "users"] as const;
+type BlueprintTab = (typeof TABS)[number];
+/** Longer descriptions start folded to a few lines. */
+const LONG_DESCRIPTION = 200;
+
+/**
+ * One blueprint in the detail column (0.17 scenes A1 and A2): where it comes from, "Verwenden",
+ * the tabs "Zutaten und Ablauf" and "Benutzt von". A file HA cannot load says why instead.
+ */
+defineProps<{
+  isTechnicalDetailsVisible: boolean;
+}>();
+
+const emit = defineEmits<{
+  /** Phones: back to the list. */
+  back: [];
+  /** "← <entry>": back to the entry "Aus Blueprint: …" was clicked in. */
+  return: [];
+  /** Open an entry made from it. */
+  select: [entityId: string];
+  /** "Verwenden": fill it in to a new automation or script (A3). */
+  use: [];
+}>();
+
+const { t } = useI18n();
+const blueprints = useBlueprintsStore();
+const messages = useMessagesStore();
+
+const row = computed(() => blueprints.selected);
+const read = computed(() => blueprints.readOf(row.value));
+const activeTab = ref<BlueprintTab>("recipe");
+const isDescriptionOpen = ref(false);
+
+// Another blueprint starts on its recipe, with its description folded; it is read once
+watch(
+  () => (row.value ? blueprintKey(row.value) : null),
+  () => {
+    activeTab.value = "recipe";
+    isDescriptionOpen.value = false;
+    if (row.value && row.value.error === null) void blueprints.read(row.value);
+  },
+  { immediate: true },
+);
+
+const isLongDescription = computed(() => (row.value?.description.length ?? 0) > LONG_DESCRIPTION);
+const canUse = computed(
+  () => row.value?.error === null && read.value?.status === "ok" && read.value.view.checked.isOk,
+);
+
+/** "Eigene Blueprint", "Importiert von github.com · Autor X", "Von Home Assistant". */
+const originLine = computed(() => {
+  const current = row.value;
+  if (!current) return "";
+  if (current.error !== null) return t("blueprints.detail.origin.broken");
+  const group = groupOf(current);
+  const host = sourceHost(current.sourceUrl);
+  const origin =
+    group === BLUEPRINT_GROUP.own
+      ? t("blueprints.detail.origin.own")
+      : group === BLUEPRINT_GROUP.homeAssistant
+        ? t("blueprints.detail.origin.homeAssistant")
+        : host
+          ? t("blueprints.detail.origin.importedFrom", { host })
+          : t("blueprints.detail.origin.imported");
+  return current.author && group !== BLUEPRINT_GROUP.own
+    ? `${origin} · ${t("blueprints.detail.author", { name: current.author })}`
+    : origin;
+});
+</script>
+
+<style scoped>
+.blueprint-detail {
+  container: blueprint-detail / inline-size;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.blueprint-detail__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 18px 28px 14px;
+  background: var(--surface);
+}
+
+.blueprint-detail__crumb {
+  display: inline-flex;
+  flex: 1 0 100%;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: -6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.blueprint-detail__back {
+  display: none;
+  margin-left: -8px;
+}
+
+.blueprint-detail__titles {
+  flex: 1;
+  min-width: 0;
+}
+
+.blueprint-detail__kicker {
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.blueprint-detail__head h1 {
+  margin: 2px 0 4px;
+  font: 700 24px/1.15 var(--font-display);
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+.blueprint-detail__head p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.blueprint-detail__tabs {
+  display: flex;
+  gap: 2px;
+  padding: 0 28px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.blueprint-detail__tab {
+  flex: none;
+  padding: 10px 12px 11px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.blueprint-detail__tab:hover {
+  color: var(--fg);
+}
+
+.blueprint-detail__tab--active {
+  border-bottom-color: var(--fg);
+  color: var(--fg);
+}
+
+.blueprint-detail__badge {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--sunken);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.blueprint-detail__body {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 14px;
+  overflow: auto;
+  padding: 16px 28px 40px;
+}
+
+.blueprint-detail__desc p {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.blueprint-detail__desc p.is-clamped {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.blueprint-detail__more {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.blueprint-detail__note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--sunken);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.blueprint-detail__note--err {
+  border-color: var(--err);
+  background: var(--err-soft);
+  color: var(--fg);
+}
+
+.blueprint-detail__note--err > .mdi {
+  color: var(--err);
+}
+
+.blueprint-detail__note code {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.blueprint-detail__state {
+  padding: 30px 0;
+  color: var(--muted);
+  text-align: center;
+}
+
+@media (max-width: 820px) {
+  .blueprint-detail__back {
+    display: inline-grid;
+  }
+
+  .blueprint-detail__head,
+  .blueprint-detail__body {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .blueprint-detail__tabs {
+    padding: 0 16px;
+  }
+}
+</style>

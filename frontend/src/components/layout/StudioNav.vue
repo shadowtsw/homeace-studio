@@ -6,6 +6,8 @@
     :uncategorized-count="data.uncategorizedCount.value"
     :favorite-count="data.favoriteCount.value"
     :checkup-count="checkup.hasLoaded ? checkup.findings.length + battery.needsCareCount : null"
+    :blueprint-count="blueprints.hasLoaded ? blueprints.rows.length : null"
+    :broken-blueprint-count="blueprints.rows.filter((row) => row.error !== null).length"
     :colors="foldersStore.colors"
     :mode="layout.navMode"
     :renaming-path="actions.inlineRenamingPath.value"
@@ -62,6 +64,7 @@ import type { useStudioData } from "@/composables/studio/useStudioData";
 import { CATEGORY_FILTER, NAV_MODE, type NavMode } from "@/constants/entries";
 import { useAreasStore } from "@/stores/areasStore";
 import { useBatteryStore } from "@/stores/batteryStore";
+import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useCheckupStore } from "@/stores/checkupStore";
 import { useCleanupStore } from "@/stores/cleanupStore";
 import { useEntriesStore } from "@/stores/entriesStore";
@@ -96,6 +99,7 @@ const emit = defineEmits<{
 const studio = useStudioStore();
 const layout = useLayoutStore();
 const checkup = useCheckupStore();
+const blueprints = useBlueprintsStore();
 const battery = useBatteryStore();
 const cleanup = useCleanupStore();
 const foldersStore = useFoldersStore();

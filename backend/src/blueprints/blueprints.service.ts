@@ -25,7 +25,12 @@ import {
   HA_BLUEPRINT_ERROR,
   HA_REASON_MAX_LENGTH,
 } from "./blueprints.constants";
-import type { BlueprintSummary, BlueprintView, ImportPreview } from "./blueprints.model";
+import type {
+  BlueprintListRow,
+  BlueprintSummary,
+  BlueprintView,
+  ImportPreview,
+} from "./blueprints.model";
 import type { BlueprintCheck } from "./check/blueprint-check";
 import { BlueprintCheckerService } from "./check/blueprint-checker.service";
 import type {
@@ -59,16 +64,25 @@ export class BlueprintsService {
     private readonly checker: BlueprintCheckerService,
   ) {}
 
-  /** Every automation and script blueprint, sorted by name. */
-  async list(): Promise<BlueprintSummary[]> {
+  /**
+   * Every automation and script blueprint, sorted by name, with who uses it (scene A1: "benutzt von
+   * 3" on every row without a request per row).
+   */
+  async list(): Promise<BlueprintListRow[]> {
     const lists = await Promise.all(
       DOMAINS.map(async (domain) => ({ domain, entries: await this.blueprints.list(domain) })),
     );
-    return lists
+    const summaries = lists
       .flatMap(({ domain, entries }) =>
         Object.entries(entries).map(([path, entry]) => summaryOf({ domain, path, entry })),
       )
       .sort((a, b) => a.name.localeCompare(b.name) || a.path.localeCompare(b.path));
+    return Promise.all(
+      summaries.map(async (summary) => ({
+        ...summary,
+        users: await this.blueprints.users(summary),
+      })),
+    );
   }
 
   /**

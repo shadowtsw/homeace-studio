@@ -10,7 +10,7 @@
     </p>
 
     <template v-else-if="flow">
-      <p v-if="!isEditable" class="flow-view__banner">
+      <p v-if="!isEditable && !isRecipe" class="flow-view__banner">
         <span class="mdi mdi-lock-outline" />
         {{ readOnlyNote }}
       </p>
@@ -132,6 +132,8 @@ const props = defineProps<{
   areaId: string | null;
   /** A run shown on the blocks ("Im Ablauf zeigen"); null for the plain flow. */
   runStates?: ReadonlyMap<string, BlockRunState> | null;
+  /** A blueprint's flow (0.17): no note that it cannot be edited here, the page says what it is. */
+  isRecipe?: boolean;
 }>();
 
 const emit = defineEmits<{

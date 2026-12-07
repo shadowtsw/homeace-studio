@@ -16,6 +16,14 @@
     @select="(entityId) => emit('select', entityId)"
     @back="emit('back')"
   />
+  <!-- Blueprints: the open one, until an entry made from it is opened -->
+  <BlueprintDetail
+    v-else-if="isBlueprints && !data.selectedEntry.value && !data.selectedEntity.value"
+    :is-technical-details-visible="settings.isTechnicalDetailsVisible"
+    @back="emit('back')"
+    @return="returnFromBlueprint"
+    @select="(entityId) => emit('select', entityId)"
+  />
   <EntityDetail
     v-else-if="data.selectedEntity.value"
     :entity="data.selectedEntity.value"
@@ -24,13 +32,13 @@
     :entity-actions="entityActions"
     :entity-move="entityMove"
     :entry-actions="entryActions"
-    :back-label="trail.backLabel ?? checkupBackLabel"
+    :back-label="trail.backLabel ?? checkupBackLabel ?? blueprintBackLabel"
     @back="onBack"
     @open="(entityId) => jumpFromDependencies(entityId)"
   />
   <EntryDetail
     v-else
-    :back-label="trail.backLabel ?? checkupBackLabel"
+    :back-label="trail.backLabel ?? checkupBackLabel ?? blueprintBackLabel"
     :entry="data.selectedEntry.value"
     :is-technical-details-visible="settings.isTechnicalDetailsVisible"
     :all-category-paths="data.allCategoryPaths.value"
@@ -71,6 +79,7 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
+import BlueprintDetail from "@/components/blueprints/BlueprintDetail.vue";
 import CheckupCardView from "@/components/checkup/CheckupCardView.vue";
 import EntityDetail from "@/components/entities/EntityDetail.vue";
 import EntryDetail from "@/components/entries/detail/EntryDetail.vue";
@@ -82,6 +91,7 @@ import type { useEntryActions } from "@/composables/actions/useEntryActions";
 import type { useStudioData } from "@/composables/studio/useStudioData";
 import { CATEGORY_FILTER, DETAIL_TAB, type EntryAction } from "@/constants/entries";
 import { NEW_GROUP_ID } from "@/constants/groupHelpers";
+import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useCheckupStore } from "@/stores/checkupStore";
 import { useDetailTrailStore } from "@/stores/detailTrailStore";
 import { useEditorStore } from "@/stores/editorStore";
@@ -218,11 +228,32 @@ function jumpFromDependencies(to: string): void {
   });
 }
 
+/**
+ * Blueprints: an entry opened from "Benutzt von" leads back to its blueprint ("‹ Bewegungslicht"),
+ * like an entry opened from a check-up card.
+ */
+const blueprints = useBlueprintsStore();
+const isBlueprints = computed(() => studio.category === CATEGORY_FILTER.blueprints);
+const blueprintBackLabel = computed(() =>
+  isBlueprints.value && (props.data.selectedEntry.value || props.data.selectedEntity.value)
+    ? (blueprints.selected?.name ?? null)
+    : null,
+);
+
+/** "← <entry>" on a blueprint opened by "Aus Blueprint: …": back to that entry, where it was. */
+function returnFromBlueprint(): void {
+  const from = blueprints.returnTo;
+  if (!from) return;
+  blueprints.returnTo = null;
+  studio.selectCategory(from.category);
+  emit("select", from.entityId);
+}
+
 function onBack(): void {
-  // After a jump by link: one step back. Else back to the card, still in the detail column;
-  // elsewhere back to the list (phones)
+  // After a jump by link: one step back. Else back to the card or the blueprint, still in the
+  // detail column; elsewhere back to the list (phones)
   if (trail.back()) return;
-  if (checkupBackLabel.value) {
+  if (checkupBackLabel.value || blueprintBackLabel.value) {
     studio.selectEntry(null);
     return;
   }

@@ -18,6 +18,9 @@ export type BlueprintSummary = {
   error: string | null;
 };
 
+/** A row of the list: the summary and the automations or scripts made from it, by entity ID. */
+export type BlueprintListRow = BlueprintSummary & { users: string[] };
+
 /**
  * A checked blueprint as a recipe with the actions its flow calls (powerful ones marked, for "Have a
  * look"), or why HomeAce does not take it.

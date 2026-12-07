@@ -4,7 +4,12 @@ import { ResponseMessage } from "src/common/api/response-message.decorator";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { isOwnPath } from "./blueprint-paths";
 import { BLUEPRINTS_ROUTE } from "./blueprints.constants";
-import type { BlueprintSummary, BlueprintView, ImportPreview } from "./blueprints.model";
+import type {
+  BlueprintListRow,
+  BlueprintSummary,
+  BlueprintView,
+  ImportPreview,
+} from "./blueprints.model";
 import { BlueprintsService } from "./blueprints.service";
 import { BlueprintRefQuery, CheckBlueprintDto, ImportBlueprintDto } from "./dto/blueprint.dto";
 import { OwnBlueprintsService } from "./own/own-blueprints.service";
@@ -18,7 +23,7 @@ export class BlueprintsController {
   ) {}
 
   @Get()
-  list(): Promise<BlueprintSummary[]> {
+  list(): Promise<BlueprintListRow[]> {
     return this.blueprints.list();
   }
 

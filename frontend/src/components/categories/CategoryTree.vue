@@ -20,6 +20,25 @@
       <span class="category-tree__count">{{ favoriteCount }}</span>
     </div>
 
+    <!-- Blueprints (0.17 scene A1): where they lie and who uses them -->
+    <div
+      class="category-tree__special"
+      :class="{ 'category-tree__special--active': selected === CATEGORY_FILTER.blueprints }"
+      data-nav="blueprints"
+      @click="emit('select', CATEGORY_FILTER.blueprints)"
+    >
+      <span class="mdi mdi-floor-plan" />
+      <span>{{ t("nav.blueprints") }}</span>
+      <span
+        v-if="brokenBlueprintCount > 0"
+        class="mdi mdi-alert-circle-outline category-tree__broken"
+        role="img"
+        :title="brokenTitle"
+        :aria-label="brokenTitle"
+      />
+      <span v-if="blueprintCount !== null" class="category-tree__count">{{ blueprintCount }}</span>
+    </div>
+
     <div
       class="category-tree__special"
       :class="{ 'category-tree__special--active': selected === CATEGORY_FILTER.checkup }"
@@ -140,6 +159,10 @@ const props = defineProps<{
   favoriteCount: number;
   /** Findings of the check-up; null while not loaded yet. */
   checkupCount: number | null;
+  /** Installed blueprints; null until they have loaded. */
+  blueprintCount: number | null;
+  /** Blueprints HA cannot load: the node says so with a red sign (dummy version 36). */
+  brokenBlueprintCount: number;
   colors: Record<string, string>;
   /** Folders (HA categories) or areas; the special nodes on top stay in both. */
   mode: NavMode;
@@ -169,6 +192,13 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const brokenTitle = computed(() =>
+  t(
+    "blueprints.list.brokenCount",
+    { count: props.brokenBlueprintCount },
+    props.brokenBlueprintCount,
+  ),
+);
 const modeOptions = computed<SegmentedOption<NavMode>[]>(() => [
   { value: NAV_MODE.folders, icon: "mdi-folder-outline", label: t("areas.viewFolders") },
   { value: NAV_MODE.areas, icon: "mdi-map-marker-outline", label: t("areas.viewAreas") },
@@ -305,6 +335,11 @@ function selectNode(path: string): void {
 .category-tree__badge--ok {
   background: var(--ok-soft);
   color: var(--ok);
+}
+
+.category-tree__broken {
+  color: var(--err);
+  font-size: 15px;
 }
 
 .category-tree__count {

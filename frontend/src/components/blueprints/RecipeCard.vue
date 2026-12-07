@@ -1,0 +1,244 @@
+<template>
+  <div class="recipe-card">
+    <section v-if="form.need.length > 0" class="recipe-card__group">
+      <h3 class="recipe-card__title">{{ t("blueprints.card.need") }}</h3>
+      <div class="recipe-card__tiles">
+        <RecipeTile
+          v-for="key in form.need"
+          :key="key"
+          :ingredient="ingredientOf(key)"
+          :is-marked="marked === key"
+          :tone="toneOf?.(key) ?? null"
+          @pick="(anchor) => emit('pick', { key, anchor })"
+        >
+          <template v-if="$slots.value" #value
+            ><slot name="value" :ingredient="ingredientOf(key)"
+          /></template>
+        </RecipeTile>
+      </div>
+    </section>
+
+    <section v-if="form.plug.length > 0" class="recipe-card__group">
+      <button
+        type="button"
+        class="recipe-card__fold"
+        :aria-expanded="isPlugOpen"
+        @click="openGroups = { ...openGroups, plug: !isPlugOpen }"
+      >
+        <span class="mdi" :class="isPlugOpen ? 'mdi-chevron-down' : 'mdi-chevron-right'" />
+        <span class="recipe-card__title">{{ t("blueprints.card.plug") }}</span>
+        <small>{{
+          t("blueprints.card.plugHint", { count: form.plug.length }, form.plug.length)
+        }}</small>
+      </button>
+      <div v-if="isPlugOpen" class="recipe-card__tiles">
+        <RecipeTile
+          v-for="key in form.plug"
+          :key="key"
+          :ingredient="ingredientOf(key)"
+          :is-marked="marked === key"
+          :tone="toneOf?.(key) ?? null"
+          @pick="(anchor) => emit('pick', { key, anchor })"
+        >
+          <template v-if="$slots.value" #value
+            ><slot name="value" :ingredient="ingredientOf(key)"
+          /></template>
+        </RecipeTile>
+      </div>
+    </section>
+
+    <section v-if="settingsCount > 0" class="recipe-card__group">
+      <div class="recipe-card__head">
+        <span class="recipe-card__title">{{ t("blueprints.card.settings") }}</span>
+        <small>{{
+          t("blueprints.card.settingsHint", { count: settingsCount }, settingsCount)
+        }}</small>
+      </div>
+      <input
+        v-if="form.isLarge"
+        v-model="search"
+        class="field-input recipe-card__search"
+        type="search"
+        :placeholder="t('blueprints.card.search')"
+        :aria-label="t('blueprints.card.search')"
+      />
+      <template v-for="section in shownSections" :key="section.key ?? ''">
+        <button
+          v-if="section.key !== null"
+          type="button"
+          class="recipe-card__fold recipe-card__fold--section"
+          :aria-expanded="isSectionOpen(section.key)"
+          @click="toggleSection(section.key)"
+        >
+          <span
+            class="mdi"
+            :class="isSectionOpen(section.key) ? 'mdi-chevron-down' : 'mdi-chevron-right'"
+          />
+          <span>{{ sectionName(section.key) }}</span>
+          <small>{{ section.fields.length }}</small>
+        </button>
+        <div v-if="section.key === null || isSectionOpen(section.key)" class="recipe-card__tiles">
+          <RecipeTile
+            v-for="key in section.fields"
+            :key="key"
+            :ingredient="ingredientOf(key)"
+            :is-marked="marked === key"
+            :tone="toneOf?.(key) ?? null"
+            @pick="(anchor) => emit('pick', { key, anchor })"
+          >
+            <template v-if="$slots.value" #value
+              ><slot name="value" :ingredient="ingredientOf(key)"
+            /></template>
+          </RecipeTile>
+        </div>
+      </template>
+      <p v-if="search && shownSections.length === 0" class="recipe-card__none">
+        {{ t("blueprints.card.noMatch") }}
+      </p>
+    </section>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
+
+import type { FormModel, FormSection } from "@/core/blueprints/formModel";
+import type { Ingredient, Recipe } from "@/core/blueprints/recipe";
+
+import RecipeTile, { type TileTone } from "./RecipeTile.vue";
+
+/**
+ * The recipe card (0.17, dummy version 74): what a blueprint needs, what can be plugged in, and its
+ * settings, as tiles. "Das brauchst du" always open; "Kannst du anschließen" open up to six; the
+ * settings of a large blueprint in the author's sections, folded, with a search.
+ */
+const props = defineProps<{
+  recipe: Recipe;
+  form: FormModel;
+  marked: string | null;
+  /** A tile's frame while filling in: missing, wrong, or none. */
+  toneOf?: (key: string) => TileTone | null;
+}>();
+
+const emit = defineEmits<{
+  /** A tile was clicked: mark it and open its window next to it. */
+  pick: [options: { key: string; anchor: HTMLElement }];
+}>();
+
+defineSlots<{
+  /** The value line of a tile while filling in; empty while only looking. */
+  value?: (props: { ingredient: Ingredient }) => unknown;
+}>();
+
+const { t, locale } = useI18n();
+const search = ref("");
+/** Folded or open by a click; until then the rule of the form decides. */
+const openGroups = ref<Record<string, boolean>>({});
+
+const byKey = computed(() => new Map(props.recipe.ingredients.map((item) => [item.key, item])));
+
+function ingredientOf(key: string): Ingredient {
+  // The form is built from the same recipe, so every key is there
+  return byKey.value.get(key) as Ingredient;
+}
+
+const isPlugOpen = computed(() => openGroups.value.plug ?? props.form.isPlugOpen);
+const settingsCount = computed(() =>
+  props.form.settings.reduce((count, section) => count + section.fields.length, 0),
+);
+
+/** The sections with the tiles that match the search; a search opens every section. */
+const shownSections = computed<FormSection[]>(() => {
+  const words = search.value.trim().toLocaleLowerCase(locale.value);
+  if (!words) return props.form.settings;
+  return props.form.settings
+    .map((section) => ({
+      ...section,
+      fields: section.fields.filter((key) =>
+        ingredientOf(key).name.toLocaleLowerCase(locale.value).includes(words),
+      ),
+    }))
+    .filter((section) => section.fields.length > 0);
+});
+
+function isSectionOpen(key: string): boolean {
+  if (search.value.trim()) return true;
+  const section = props.recipe.sections.find((item) => item.key === key);
+  return openGroups.value[`section:${key}`] ?? !(props.form.isLarge || section?.collapsed);
+}
+
+function toggleSection(key: string): void {
+  openGroups.value = { ...openGroups.value, [`section:${key}`]: !isSectionOpen(key) };
+}
+
+function sectionName(key: string): string {
+  return props.recipe.sections.find((item) => item.key === key)?.name || key;
+}
+</script>
+
+<style scoped>
+.recipe-card {
+  display: grid;
+  gap: 14px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.recipe-card__group {
+  display: grid;
+  gap: 8px;
+}
+
+.recipe-card__title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.recipe-card__head,
+.recipe-card__fold {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.recipe-card__head small,
+.recipe-card__fold small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.recipe-card__fold {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.recipe-card__fold--section {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.recipe-card__tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+}
+
+.recipe-card__search {
+  width: 100%;
+}
+
+.recipe-card__none {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+</style>

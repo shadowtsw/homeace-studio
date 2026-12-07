@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+
+import type { BlueprintListRow } from "@/services/blueprintsService";
+
+import { BLUEPRINT_GROUP, groupOf, groupRows, sourceHost } from "../blueprintList";
+
+const row = (over: Partial<BlueprintListRow>): BlueprintListRow => ({
+  domain: "automation",
+  path: "someone/x.yaml",
+  name: "X",
+  description: "",
+  author: "",
+  sourceUrl: "",
+  inputCount: 1,
+  isOwn: false,
+  error: null,
+  users: [],
+  ...over,
+});
+
+describe("blueprint list", () => {
+  it("sorts into broken, own, imported and HA's own", () => {
+    expect(groupOf(row({ error: "no such file", isOwn: true }))).toBe(BLUEPRINT_GROUP.broken);
+    expect(groupOf(row({ path: "homeace/a.yaml", isOwn: true }))).toBe(BLUEPRINT_GROUP.own);
+    expect(groupOf(row({ path: "homeassistant/motion_light.yaml" }))).toBe(
+      BLUEPRINT_GROUP.homeAssistant,
+    );
+    expect(groupOf(row({}))).toBe(BLUEPRINT_GROUP.imported);
+  });
+
+  it("groups in a fixed order, by name inside, empty groups left out", () => {
+    const groups = groupRows({
+      locale: "de",
+      rows: [
+        row({ name: "Zone", path: "homeassistant/z.yaml" }),
+        row({ name: "Bewegung", path: "a/b.yaml" }),
+        row({ name: "Ärger", path: "a/c.yaml" }),
+        row({ name: "Kaputt", error: "?" }),
+      ],
+    });
+
+    expect(groups.map((g) => [g.group, g.rows.map((r) => r.name)])).toEqual([
+      ["broken", ["Kaputt"]],
+      ["imported", ["Ärger", "Bewegung"]],
+      ["homeAssistant", ["Zone"]],
+    ]);
+  });
+
+  it("names the host of a source address, nothing for none or a broken one", () => {
+    expect(sourceHost("https://community.home-assistant.io/t/x/1")).toBe(
+      "community.home-assistant.io",
+    );
+    expect(sourceHost("")).toBe("");
+    expect(sourceHost("not a url")).toBe("");
+  });
+});
