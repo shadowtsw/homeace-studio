@@ -16,6 +16,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { delimiter, join, resolve } from "node:path";
 import { argument, sleep } from "../devtools.mjs";
+import { BLUEPRINT_CHECKS } from "./checks-blueprints.mjs";
 import { FLOW_CHECKS } from "./checks-flows.mjs";
 import { ENTITY_CHECKS } from "./checks-entities.mjs";
 import { GROUP_CHECKS } from "./checks-groups.mjs";
@@ -80,7 +81,13 @@ async function main() {
   await startApp({ appImage, token: setup.token });
   const ui = await checkUi({ appUrl: APP_URL });
   printUi(ui);
-  const checks = [...FLOW_CHECKS, ...HOME_CHECKS, ...ENTITY_CHECKS, ...GROUP_CHECKS];
+  const checks = [
+    ...FLOW_CHECKS,
+    ...HOME_CHECKS,
+    ...ENTITY_CHECKS,
+    ...GROUP_CHECKS,
+    ...BLUEPRINT_CHECKS,
+  ];
   const { token, leftOut } = setup;
   const results = await runChecks({
     checks,

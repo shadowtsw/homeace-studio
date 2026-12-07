@@ -1,0 +1,229 @@
+// Checks for own blueprints (0.17): what HomeAce Studio will write through HA's `blueprint/save`, done
+// here straight against HA, so the row "Blueprint files" of docs/ha-compatibility.md is proven before
+// the app writes anything. The versions of an own blueprint rest on it: the main file is always the
+// newest; an older version that automations still run on becomes a normal blueprint file of its own
+// (`<name>_v1.yaml`), and those automations keep running without HomeAce.
+
+import { sleep } from "../devtools.mjs";
+import { assert } from "./checks.mjs";
+import { TEST_DATA, TIMING } from "./constants.mjs";
+
+const DOMAIN = "automation";
+const { main, copy, onCopy, onMain } = TEST_DATA.ownBlueprint;
+
+/** Version 1: one entity to switch on. Version 2 adds a required input, as the dummy's "Tür". */
+const VERSION_1 = [
+  "blueprint:",
+  "  name: HA check light",
+  "  description: Switches the chosen boolean on.",
+  "  domain: automation",
+  "  input:",
+  "    target:",
+  "      name: Target",
+  "      selector:",
+  "        entity:",
+  "          filter:",
+  "            domain: input_boolean",
+  "triggers:",
+  "  - trigger: event",
+  "    event_type: homeace_ha_check_never",
+  "actions:",
+  "  - action: input_boolean.turn_on",
+  "    target:",
+  "      entity_id: !input target",
+  "",
+].join("\n");
+
+const VERSION_2 = VERSION_1.replace(
+  "  input:\n",
+  "  input:\n    door:\n      name: Door\n      selector:\n        entity:\n",
+);
+
+const COPY_OF_VERSION_1 = VERSION_1.replace(
+  "  name: HA check light\n",
+  "  name: HA check light (Version 1)\n",
+);
+
+export const BLUEPRINT_CHECKS = [
+  {
+    area: "Blueprint files",
+    name: "own blueprint: saved in the blueprint folder, listed at once; again only with allow_override",
+    run: checkSave,
+  },
+  {
+    area: "Blueprint files",
+    name: "frozen copy _v1: the automation on it keeps running without HomeAce, new version needs its input",
+    run: checkFrozenCopy,
+  },
+];
+
+const save = (context, { path, yaml, allowOverride = false }) =>
+  context.socket.call("blueprint/save", {
+    domain: DOMAIN,
+    path,
+    yaml,
+    ...(allowOverride ? { allow_override: true } : {}),
+  });
+
+const listed = async (context) => context.socket.call("blueprint/list", { domain: DOMAIN });
+
+/** Answers whether `run` was refused by HA, so a refusal can be a passing check. */
+async function isRefused(run) {
+  try {
+    await run();
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+async function checkSave(context) {
+  await save(context, { path: main, yaml: VERSION_1 });
+  const name = (await listed(context))[main]?.metadata?.name;
+  assert(name === "HA check light", `listed as ${JSON.stringify(name)}`);
+
+  // HA never overwrites by itself: the app asks first and then sends allow_override
+  const isOverwriteRefused = await isRefused(() => save(context, { path: main, yaml: VERSION_1 }));
+  assert(isOverwriteRefused, "a second save without allow_override was taken");
+  await save(context, { path: main, yaml: VERSION_1, allowOverride: true });
+
+  context.shared.ownBlueprint = { isSaved: true };
+  return `${main}: listed, overwrite refused, taken with allow_override`;
+}
+
+async function checkFrozenCopy(context) {
+  if (!context.shared.ownBlueprint?.isSaved) await save(context, { path: main, yaml: VERSION_1 });
+  const target = await createBoolean(context);
+
+  try {
+    // An automation on version 1, made the way HA's own blueprint dialog makes it
+    await createFromBlueprint(context, {
+      ...onCopy,
+      path: main,
+      input: { target },
+    });
+
+    // Version 2 arrives: freeze version 1 first, move the automation over, then overwrite the main file
+    await save(context, { path: copy, yaml: COPY_OF_VERSION_1 });
+    await moveToBlueprint(context, {
+      ...onCopy,
+      path: copy,
+      input: { target },
+    });
+    await save(context, { path: main, yaml: VERSION_2, allowOverride: true });
+    const users = await usersOf(context, copy);
+    assert(users.length === 1, `HA names ${users.length} automations on the copy`);
+
+    const blueprints = await listed(context);
+    const copyName = blueprints[copy]?.metadata?.name;
+    assert(copyName === "HA check light (Version 1)", `copy listed as ${JSON.stringify(copyName)}`);
+    assert(blueprints[main]?.metadata?.input?.door, "the main file is not version 2");
+
+    // Without the new required input HA refuses an automation on version 2
+    const isMissingRefused = await isRefused(() =>
+      createFromBlueprint(context, {
+        ...onMain,
+        path: main,
+        input: { target },
+      }),
+    );
+    assert(isMissingRefused, "HA took version 2 without its required input");
+
+    // The automation on the copy runs, started by HA itself
+    const entityId = await automationEntity(context, onCopy.id);
+    const state = (await context.haRest("GET", `/api/states/${entityId}`)).state;
+    assert(state === "on", `${entityId} is ${state}`);
+    await context.haRest("POST", "/api/services/automation/trigger", {
+      entity_id: entityId,
+    });
+    const hasRun = await becomes(async () => (await stateOf(context, target)) === "on");
+    assert(hasRun, `${target} stayed ${await stateOf(context, target)}`);
+
+    // A copy still in use cannot be deleted; tidying up is only ever offered
+    const isDeleteRefused = await isRefused(() =>
+      context.socket.call("blueprint/delete", { domain: DOMAIN, path: copy }),
+    );
+    assert(isDeleteRefused, "HA deleted the copy while an automation used it");
+    return `${entityId} on ${copy} ran; ${main} is version 2 and refuses a missing input`;
+  } finally {
+    await tidyUp(context, target);
+  }
+}
+
+/** A boolean only this check switches, so nothing else in the test home reacts. */
+async function createBoolean(context) {
+  const { id } = await context.socket.call("input_boolean/create", {
+    name: "Check blueprint",
+  });
+  await sleep(TIMING.settleMs);
+  return `input_boolean.${id}`;
+}
+
+async function createFromBlueprint(context, { id, name, path, input, description = "" }) {
+  await context.haRest("POST", `/api/config/automation/config/${id}`, {
+    alias: name,
+    description,
+    use_blueprint: { path, input },
+  });
+  await sleep(TIMING.settleMs);
+}
+
+/**
+ * Puts an automation on another blueprint the way the app must: HA compares the filled-in automation,
+ * and the frozen copy fills in the same, so HA would keep the old entity and its old blueprint (until
+ * a restart: the copy counts as unused and can be deleted in HA). One save with a changed description
+ * and one back make HA build the automation anew.
+ */
+async function moveToBlueprint(context, automation) {
+  await createFromBlueprint(context, automation);
+  await createFromBlueprint(context, { ...automation, description: " " });
+  await createFromBlueprint(context, automation);
+}
+
+const usersOf = async (context, path) =>
+  (
+    await context.socket.call("search/related", {
+      item_type: "automation_blueprint",
+      item_id: path,
+    })
+  ).automation ?? [];
+
+const stateOf = async (context, entityId) =>
+  (await context.haRest("GET", `/api/states/${entityId}`)).state;
+
+/** The entity of the automation with this config ID, once HA has loaded it. */
+async function automationEntity(context, id) {
+  let entityId;
+  await becomes(async () => {
+    const states = await context.haRest("GET", "/api/states");
+    entityId = states.find(
+      (state) => state.entity_id.startsWith("automation.") && state.attributes.id === id,
+    )?.entity_id;
+    return Boolean(entityId);
+  });
+  assert(entityId, `HA did not load automation ${id}`);
+  return entityId;
+}
+
+async function becomes(read) {
+  const deadline = Date.now() + TIMING.runMs * 5;
+
+  while (Date.now() < deadline) {
+    if (await read()) return true;
+    await sleep(TIMING.pollMs);
+  }
+  return false;
+}
+
+/** Leaves the test home as it was, also after a failed step. */
+async function tidyUp(context, target) {
+  for (const { id } of [onCopy, onMain]) {
+    await context.haRest("DELETE", `/api/config/automation/config/${id}`).catch(() => {});
+  }
+  await sleep(TIMING.settleMs);
+  for (const path of [copy, main]) {
+    await context.socket.call("blueprint/delete", { domain: DOMAIN, path }).catch(() => {});
+  }
+  const id = target.slice("input_boolean.".length);
+  await context.socket.call("input_boolean/delete", { input_boolean_id: id }).catch(() => {});
+}
