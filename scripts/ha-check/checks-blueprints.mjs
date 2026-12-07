@@ -71,7 +71,16 @@ export const BLUEPRINT_CHECKS = [
     name: "frozen copy _v1: the automation on it keeps running without HomeAce, new version needs its input",
     run: checkFrozenCopy,
   },
+  {
+    area: "Blueprint files",
+    name: "app: a line break only HA's YAML knows (NEL) is refused raw and written as an escape",
+    run: checkLineBreaks,
+  },
 ];
+
+/** NEL (U+0085): a line break for HA's YAML, not for the yaml library the app reads with. */
+const NEL = String.fromCharCode(0x85);
+const DESCRIPTION = "  description: Switches the chosen boolean on.\n";
 
 const save = (context, { path, yaml, allowOverride = false }) =>
   context.socket.call("blueprint/save", {
@@ -223,6 +232,57 @@ async function checkThroughApp(context) {
     "the imported blueprint is still listed",
   );
   return `${path}: checked, imported once, read as a recipe, automation made and changed, delete refused in use, deleted`;
+}
+
+/**
+ * Before: the YAML the writer made up to 0.17 package 2 kept a NEL raw in a block, and HA read a key
+ * after it that HomeAce never wrote (here a harmless `author`). After: the app refuses the raw
+ * character and writes the escaped one as an escape, so HA reads the description as one text.
+ */
+async function checkLineBreaks(context) {
+  const { before, after } = TEST_DATA.lineBreakBlueprint;
+  const metadataOf = async (path) => (await listed(context))[path]?.metadata ?? {};
+  try {
+    const oldYaml = VERSION_1.replace(
+      DESCRIPTION,
+      `  description: |-\n    first\n    second${NEL}  author: Injected\n`,
+    );
+    await save(context, { path: before, yaml: oldYaml });
+    const beforeAuthor = (await metadataOf(before)).author;
+    assert(
+      beforeAuthor === "Injected",
+      `HA read no key after NEL (author ${JSON.stringify(beforeAuthor)}): the old risk is not shown`,
+    );
+
+    const raw = await context.app.ok("POST", "/api/blueprints/check", {
+      text: VERSION_1.replace(DESCRIPTION, `  description: "second${NEL}  author: Injected"\n`),
+    });
+    assert(
+      raw.isOk === false && raw.problems[0]?.code === "unreadable",
+      `a raw NEL was taken: ${JSON.stringify(raw).slice(0, 200)}`,
+    );
+
+    await context.app.ok("POST", "/api/blueprints/import", {
+      text: VERSION_1.replace(
+        DESCRIPTION,
+        '  description: "first\\nsecond\\N  author: Injected"\n',
+      ),
+      path: after,
+    });
+    const metadata = await metadataOf(after);
+    // The description may lose the invisible NEL on the way (texts are cleaned); no key is added
+    assert(
+      metadata.author === undefined && String(metadata.description).startsWith("first"),
+      `HA read ${JSON.stringify(metadata).slice(0, 200)}`,
+    );
+  } finally {
+    for (const path of [before, after]) {
+      await context.socket
+        .call("blueprint/delete", { domain: DOMAIN, path })
+        .catch(() => {});
+    }
+  }
+  return `before: HA read author "Injected" after a raw NEL; after: raw refused, escaped text imported as one description`;
 }
 
 /** HA starts the automation itself (its trigger never fires) and the boolean goes on. */

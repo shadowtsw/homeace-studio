@@ -26,7 +26,7 @@ export const BLUEPRINT_PATH_MAX_LENGTH = 300;
  */
 export const BLUEPRINT_BODY_LIMIT = "4mb";
 
-/** A text is checked in its own worker; more at once wait for none, they are refused (busy). */
+/** Checks at once per lane (outside texts, own work); more are refused (busy), none wait. */
 export const MAX_PARALLEL_CHECKS = 2;
 
 /** Characters of a blueprint text; the check counts the bytes (`MAX_BLUEPRINT_BYTES`). */

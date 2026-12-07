@@ -39,13 +39,14 @@ own blueprints with versions and frozen copies. No UI yet.
 | Presets for a room, "Vorlage mit diesem Raum öffnen" (`openWithArea`) | `core/blueprints/prefill.ts` |
 | "Je nachdem" as one formula, "Ausprobieren" through the dry run | `core/blueprints/conditional.ts` |
 | Dry run of a blueprint automation; request for "Ergebnis jetzt" | `core/blueprints/blueprintDryRun.ts` |
-| YAML writer (no dependency) | `core/blueprints/yamlWriter.ts` |
+| YAML writer (no dependency); characters HA must never get raw (`HA_UNSAFE_TEXT`) | `core/blueprints/yamlWriter.ts` |
+| Actions a blueprint calls (flow and defaults), powerful ones marked (for "Schau drauf") | `core/blueprints/flowActions.ts` |
 | Coverage of field kinds | `core/blueprints/coverage.ts` |
 | HA check probes: save, overwrite, frozen copy | `scripts/ha-check/checks-blueprints.mjs` |
 | Backend: list, read, check, import, delete | `backend/src/blueprints/blueprints.service.ts`, `blueprints.controller.ts` |
 | Backend: YAML reader with HA's rules, only `!input` | `backend/src/blueprints/check/ha-yaml.ts` |
 | Backend: the whole check of a text, recipe or tree (reader → gate → recipe → written → read back) | `backend/src/blueprints/check/blueprint-check.ts` |
-| Backend: the check in a worker with time and memory limits, at most two at once | `check/run-in-worker.ts`, `check/blueprint-check.worker.ts`, `check/blueprint-checker.service.ts` |
+| Backend: the check in a worker with time and memory limits, at most two at once per lane | `check/run-in-worker.ts`, `check/blueprint-check.worker.ts`, `check/blueprint-checker.service.ts` |
 | Backend: list rows, reading an installed blueprint through markers | `backend/src/blueprints/blueprint-read.ts` |
 | Backend: paths HomeAce writes (import, own, frozen copy, free name) | `backend/src/blueprints/blueprint-paths.ts` |
 | Backend: make a flow from a blueprint, change its values (A3, A4) | `backend/src/blueprints/blueprint-flows.service.ts`, `blueprint-flows.controller.ts` |
@@ -114,22 +115,53 @@ list. The frontend shows `fillRecipe` / `dryRunInputForBlueprint` before anythin
   final line break keeps no line break. Dates (`2024-01-02`) become date objects, which the gate
   refuses. Measured against HA's own loader on 616 community files: same reading for all.
 - **The reader takes nothing else** (`ha-yaml.ts`, library `yaml` 2.x): every tag but `!input` (also
-  `!!str`), a `%TAG` directive, `%YAML` other than 1.1, a key twice in one mapping, a mapping or list
-  as a key, more than one document, and more aliases than `MAX_ALIAS_COUNT` (100 by the library's
-  weighting; the most demanding of 626 community files needs 3) refuse the file. A problem names line
+  `!!str`), a `%TAG` directive, `%YAML` other than 1.1, a key twice in one mapping (checked in one
+  pass with a set per mapping; the library's own `uniqueKeys` compares every pair, 30 000 keys took
+  20 s), more colons than `MAX_TREE_NODES` (counted before parsing), a mapping or list as a key,
+  more than one document, more than 1000 anchors and aliases (counted roughly before parsing: the
+  library looks each alias up among all anchors, 15 000 ran past the time limit), and more aliases
+  than `MAX_ALIAS_COUNT` (100 by the library's weighting; the most demanding of 626 community files
+  needs 3) refuse the file. A problem names line
   and column, never the text. When an update of the library changes its YAML 1.1 rules, `pyYamlTags`
   throws and every check fails closed (a test names it).
+- **Characters HA reads otherwise refuse the text** (`HA_UNSAFE_TEXT`, before parsing): NEL
+  (U+0085), LS and PS (U+2028/9) and a carriage return without a line feed are line breaks for PyYAML
+  but not for the library, so HA would see other keys and tags than the check; C0 and C1 controls,
+  DEL, U+FFFE/F and lone surrogates PyYAML refuses; a BOM only at the very start. As escapes inside
+  double quotes (`\N`, `\L`, `\P`) they are text and pass. Real blueprints have none of them raw.
 - **The check runs apart** (`run-in-worker.ts`): its own worker thread, 8 s, 128 MB heap, 4 MB stack,
-  at most two at once (`429 BLUEPRINT_BUSY`); then the worker is ended and the file refused
-  (`timeout`). The largest community file (150 KB) takes 167 ms, a 900 KB text about 200 ms.
+  at most two at once per lane (`429 BLUEPRINT_BUSY`): texts from outside in one, HomeAce's own work
+  (installed blueprints, own recipes) in the other, so texts from outside never keep the list from
+  opening blueprints. At the time limit the worker is ended and the file refused (`timeout`). 1 MB
+  of nothing but keys (about 115 000) takes about 3.5 s on a desktop PC. The largest community file
+  (150 KB) takes 167 ms, a 900 KB text about 200 ms.
 - **Reading an installed blueprint has a gap:** an input HA hides with `visible` comes back from
   `blueprint/substitute` as its default instead of a marker, so its place is missing in the recipe.
 - **Write YAML like HA reads it.** `writeYaml` leaves a text plain only when it is a word, an entity ID
   or a sentence without YAML signs, and not a reserved word; everything else is in double quotes.
   Numbers with an exponent get a dot and a sign (`1.0e+21`). Texts over several lines become literal
-  blocks (`|`, `|-`, `|+`), quotes where a block cannot hold them. HA's loader reads all 611 written
-  community blueprints exactly as written, and `blueprint/substitute` gives the same as for the
-  originals (609 of 609 HA took).
+  blocks (`|`, `|-`, `|+`), quotes where a block cannot hold them: every carriage return and every
+  `HA_UNSAFE_TEXT` character, which inside quotes become escapes (`\u0085`), never raw. The check
+  reads the written YAML back with the same reader, so a raw one would refuse instead of reaching HA.
+  An `!input` name that is no plain name goes in double quotes (`!input "a #c"`).
+  HA's loader reads all 611 written community blueprints exactly as written, and
+  `blueprint/substitute` gives the same as for the originals (609 of 609 HA took).
+- **Actions a blueprint calls** (`flowActions`, in every accepted check as `actions`): HA runs any
+  action a blueprint names, like HA's own import. One entry per action with `count`, up to 20 places
+  in the recipe's flow (`paths`) and up to 20 inputs whose default calls it (`inputs`: a default list
+  of steps, or the default name behind `action: !input key`). A name counts as written (`fixed`) only
+  when it is `domain.action` after lowercasing, as HA takes it; everything else (`{{ }}`, `{% %}`,
+  `{# #}`, odd spellings, `service_template`) is a template, can become any action and is powerful;
+  all templates form one entry. `isPowerful` also for whole domains that reach beyond devices
+  (`hassio`, `shell_command`, `python_script`, `pyscript`, `rest_command`, `homeassistant`,
+  `recorder`, `downloader`, `backup`, `update`, `cloud`, `mqtt`; `automation` and `script` stay
+  normal) and single file actions (`camera.snapshot`, `camera.record`). `action: !input key` is the
+  user's choice (`source: input`); an input with the `action` selector and no default is a place for
+  the user's own steps (`source: steps`). `data`, `target`, `variables` and `event_data` are not
+  walked (a notification's `actions` live there). Order: written powerful names, templates, own
+  steps, inputs, the rest; at most 300 entries, `hiddenCount` for the rest, so nothing hides a
+  powerful name. The frontend shows them in "Schau drauf" of "Was sie tut" (package 4, owner 07.12.:
+  no new element).
 - **Formulas read inputs through variables** (probe14): HA refuses `!input` inside `{{ }}`. Writing a
   blueprint adds the bridges first in `variables`, or in `trigger_variables` when a template trigger
   reads it (it renders before `variables` exist). Bridges stand before other variables, which may use
@@ -210,5 +242,5 @@ in (one with a formula comes back reading a variable).
 
 `core/blueprints/__tests__/` (run with the frontend's tests): gate, reader, recipe round trips
 (blueprint → recipe → blueprint, automation → recipe → automation), formulas, substitute, value
-modes, YAML writer output, form model, presets, "Je nachdem" with the dry run, live result,
-coverage.
+modes, YAML writer output (no raw NEL, LS, PS, C1), actions of a flow, form model, presets,
+"Je nachdem" with the dry run, live result, coverage.

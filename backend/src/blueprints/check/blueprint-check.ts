@@ -4,6 +4,7 @@ import {
   type GateProblem,
   type GateTexts,
 } from "../../core/blueprints/blueprintFormat";
+import { flowActions, type FlowActions } from "../../core/blueprints/flowActions";
 import { checkBlueprint } from "../../core/blueprints/gate";
 import { blueprintTree, recipeFromBlueprint, type Recipe } from "../../core/blueprints/recipe";
 import { hasOwn, isRecord } from "../../core/blueprints/tree";
@@ -13,9 +14,10 @@ import { readHaYaml } from "./ha-yaml";
 /**
  * What the check of a blueprint from outside found: the recipe and the YAML HomeAce writes for HA,
  * or why it is refused. `yaml` is the only text HA ever gets; the original is never passed on.
+ * `actions` lists what the flow calls, the powerful ones marked (core `flowActions`).
  */
 export type BlueprintCheck =
-  | { isOk: true; recipe: Recipe; text: GateTexts; yaml: string }
+  | { isOk: true; recipe: Recipe; text: GateTexts; actions: FlowActions; yaml: string }
   | { isOk: false; problems: GateProblem[] };
 
 /**
@@ -73,7 +75,9 @@ function checkTree(tree: unknown, bytes: number): BlueprintCheck {
   const written = blueprintTree(recipe);
   const yaml = writeYaml(written);
 
-  // What HA reads from the written text must be what was checked, nothing more
+  // What HA reads from the written text must be what was checked, nothing more. The reader refuses
+  // every character PyYAML reads otherwise (NEL, LS, PS, C1, a lone CR), so a writer that let one
+  // through raw would be refused here instead of handing HA another tree
   const again = readHaYaml(yaml);
   if (!again.isOk || !isSameTree(again.tree, written)) {
     return refuse({ code: GATE_PROBLEM.unreadable, path: "" });
@@ -82,7 +86,7 @@ function checkTree(tree: unknown, bytes: number): BlueprintCheck {
     return refuse({ code: GATE_PROBLEM.tooLarge, path: "", params: { max: MAX_BLUEPRINT_BYTES } });
   }
 
-  return { isOk: true, recipe, text: gate.text, yaml };
+  return { isOk: true, recipe, text: gate.text, actions: flowActions(recipe), yaml };
 }
 
 /** The same plain JSON tree (no prototypes compared: tests run in another realm). */

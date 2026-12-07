@@ -13,9 +13,10 @@ import {
 import {
   GATE_PROBLEM,
   INPUT_TAG,
+  MAX_TREE_NODES,
   type GateProblem,
-  type GateProblemCode,
 } from "../../core/blueprints/blueprintFormat";
+import { HA_UNSAFE_TEXT } from "../../core/blueprints/yamlWriter";
 
 /**
  * Reads a blueprint's YAML the way HA reads it (PyYAML, YAML 1.1 rules) and nothing more. Only
@@ -33,6 +34,14 @@ export type HaYamlResult = { isOk: true; tree: unknown } | { isOk: false; proble
  * laughs" file needs millions. Memory limit and the gate's value count stand behind it.
  */
 export const MAX_ALIAS_COUNT = 100;
+
+/**
+ * Anchors (`&name`) and aliases (`*name`) a text may hold, counted roughly before parsing: the sign
+ * where a node starts (line start, after a space, a bracket or a comma), followed by a name. Text
+ * like `*bold*` in a description counts too; real blueprints stay far below.
+ */
+export const MAX_ANCHORS_AND_ALIASES = 1000;
+const ANCHOR_OR_ALIAS = /(?:^|[\s[\]{},])[&*][^\s[\]{},]/gm;
 
 const YAML_VERSION = "1.1";
 /** A `%YAML` directive for any version but 1.1 (directives stand at the start of a line). */
@@ -118,9 +127,42 @@ export function readHaYaml(text: string): HaYamlResult {
   if (OTHER_YAML_VERSION.test(text))
     return { isOk: false, problem: { code: GATE_PROBLEM.unreadable, path: "" } };
 
+  // A character HA reads differently (NEL, LS and PS are line breaks for PyYAML only) would let
+  // HA see keys and tags this check never saw: such a text is refused, never repaired
+  const unsafe = unsafePosition(text);
+  if (unsafe !== null) {
+    return {
+      isOk: false,
+      problem: { code: GATE_PROBLEM.unreadable, path: "", params: lineOf(text, unsafe) },
+    };
+  }
+
+  // Every key has a colon; far more than the gate lets through is refused before parsing
+  if (countOf(text, ":") > MAX_TREE_NODES) {
+    return {
+      isOk: false,
+      problem: { code: GATE_PROBLEM.limit, path: "", params: { max: MAX_TREE_NODES } },
+    };
+  }
+
+  // The library looks each alias up among all anchors before it (15 000 anchors with an alias each
+  // ran past the time limit); real blueprints use a handful
+  if (countMatches(text, ANCHOR_OR_ALIAS) > MAX_ANCHORS_AND_ALIASES) {
+    return {
+      isOk: false,
+      problem: {
+        code: GATE_PROBLEM.tooManyAliases,
+        path: "",
+        params: { max: MAX_ANCHORS_AND_ALIASES },
+      },
+    };
+  }
+
   const doc = parseDocument(text, {
     version: YAML_VERSION,
-    uniqueKeys: true,
+    // The library compares each key with all before it (quadratic: 30 000 keys take 20 s);
+    // `problemOfDuplicateKeys` does the same check in one pass
+    uniqueKeys: false,
     customTags: pyYamlTags,
     // Not "silent": that would also drop the error for a second document
     logLevel: "error",
@@ -129,6 +171,9 @@ export function readHaYaml(text: string): HaYamlResult {
 
   const parseProblem = problemOfErrors(doc, text);
   if (parseProblem) return { isOk: false, problem: parseProblem };
+
+  const duplicateProblem = problemOfDuplicateKeys(doc, text);
+  if (duplicateProblem) return { isOk: false, problem: duplicateProblem };
 
   const directiveProblem = problemOfDirectives(doc);
   if (directiveProblem) return { isOk: false, problem: directiveProblem };
@@ -150,14 +195,68 @@ export function readHaYaml(text: string): HaYamlResult {
   }
 }
 
+/** Where the first character HA must not get stands (`HA_UNSAFE_TEXT`); a BOM at the start is fine. */
+function unsafePosition(text: string): number | null {
+  const start = text.startsWith("\ufeff") ? 1 : 0;
+  const match = HA_UNSAFE_TEXT.exec(text.slice(start));
+  return match ? match.index + start : null;
+}
+
+function countOf(text: string, character: string): number {
+  let count = 0;
+  for (
+    let index = text.indexOf(character);
+    index !== -1;
+    index = text.indexOf(character, index + 1)
+  )
+    count += 1;
+  return count;
+}
+
+/** Matches of a global pattern, counted without building a list of them. */
+function countMatches(text: string, pattern: RegExp): number {
+  let count = 0;
+  pattern.lastIndex = 0;
+  while (pattern.exec(text) !== null) count += 1;
+  return count;
+}
+
 function problemOfErrors(doc: Document, text: string): GateProblem | null {
   const error = doc.errors[0];
   if (!error) return null;
 
-  const code: GateProblemCode =
-    error.code === "DUPLICATE_KEY" ? GATE_PROBLEM.duplicateKey : GATE_PROBLEM.unreadable;
   // Only where; the library's message may quote the foreign text
-  return { code, path: "", params: lineOf(text, error.pos[0]) };
+  return { code: GATE_PROBLEM.unreadable, path: "", params: lineOf(text, error.pos[0]) };
+}
+
+/**
+ * A key twice in one mapping, compared like the library's own `uniqueKeys` (same node, or scalars
+ * with the same value), with a set per mapping instead of comparing every pair.
+ */
+function problemOfDuplicateKeys(doc: Document, text: string): GateProblem | null {
+  let found: GateProblem | null = null;
+
+  visit(doc, {
+    Map(_key, map) {
+      const seen = new Set<unknown>();
+      for (const { key } of map.items) {
+        // Aliases and collections as keys never equal another key here; the tag check refuses
+        // collections, an alias stays what it was for the library
+        if (!isScalar(key)) continue;
+        if (seen.has(key.value)) {
+          found = {
+            code: GATE_PROBLEM.duplicateKey,
+            path: "",
+            params: lineOf(text, key.range?.[0]),
+          };
+          return visit.BREAK;
+        }
+        seen.add(key.value);
+      }
+      return undefined;
+    },
+  });
+  return found;
 }
 
 /** `%YAML` other than 1.1 changes the rules (caught before parsing as well), `%TAG` what a tag means. */

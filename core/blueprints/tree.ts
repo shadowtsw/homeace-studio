@@ -75,7 +75,8 @@ export function copyTree<T>(value: T): T {
   return structuredClone(value);
 }
 
-const TEMPLATE_MARK = /\{\{|\{%/;
+/** HA's own test (`is_template_string`): an expression, a statement or a comment. */
+const TEMPLATE_MARK = /\{\{|\{%|\{#/;
 
 /** A value HA renders as a template. */
 export function isTemplate(value: unknown): value is string {

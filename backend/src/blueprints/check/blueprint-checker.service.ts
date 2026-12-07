@@ -11,32 +11,41 @@ export const RUN_BLUEPRINT_CHECK = Symbol("RUN_BLUEPRINT_CHECK");
 export type RunBlueprintCheck = typeof runCheckInWorker;
 
 /**
- * Checks blueprints from outside, each in its own worker (time and memory limits, see
- * run-in-worker.ts). At most a few at once, so nobody can tie up the app with many large files.
+ * Who a check's places belong to: texts from outside (file, link, pasted) and HomeAce's own work
+ * (installed blueprints read through HA, own recipes). Each has its own places, so texts from
+ * outside can never keep the installed blueprints from opening.
+ */
+export type CheckLane = "outside" | "own";
+
+/**
+ * Checks blueprints, each in its own worker (time and memory limits, see run-in-worker.ts). At most
+ * a few at once per lane, so nobody can tie up the app with many large files.
  */
 @Injectable()
 export class BlueprintCheckerService {
   private readonly logger = new Logger(BlueprintCheckerService.name);
-  private running = 0;
+  private readonly running: Record<CheckLane, number> = { outside: 0, own: 0 };
 
   constructor(@Inject(RUN_BLUEPRINT_CHECK) private readonly run: RunBlueprintCheck) {}
 
   /**
-   * @throws HttpException 429 `BLUEPRINT_BUSY` while `MAX_PARALLEL_CHECKS` checks run.
+   * @throws HttpException 429 `BLUEPRINT_BUSY` while `MAX_PARALLEL_CHECKS` checks of the same lane
+   * run.
    */
   async check(request: BlueprintCheckRequest): Promise<BlueprintCheck> {
-    if (this.running >= MAX_PARALLEL_CHECKS) {
+    const lane = laneOf(request);
+    if (this.running[lane] >= MAX_PARALLEL_CHECKS) {
       throw new HttpException(
         apiError({ message: MESSAGE_ID.blueprintBusy }),
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }
 
-    this.running += 1;
+    this.running[lane] += 1;
     try {
       return await this.run({ request, onFailure: (failure, error) => this.log(failure, error) });
     } finally {
-      this.running -= 1;
+      this.running[lane] -= 1;
     }
   }
 
@@ -45,4 +54,8 @@ export class BlueprintCheckerService {
     if (failure === "crash") this.logger.error(`Blueprint check failed: ${String(error)}`);
     else this.logger.warn(`Blueprint check refused a file: ${failure} limit reached`);
   }
+}
+
+export function laneOf(request: BlueprintCheckRequest): CheckLane {
+  return "text" in request ? "outside" : "own";
 }
