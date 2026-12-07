@@ -837,9 +837,10 @@ Express's 100 KB, and a larger body is `413 PAYLOAD_TOO_LARGE`.
   fetched, or pasted; nothing is saved. → `{ isOk: true, recipe, text, actions, suggestedPath,
   exists }` or `{ isOk: false, problems: [{ code, path, params? }] }` (200 both: refusing is an
   answer). `params` of reader problems: `line`, `column`, never the text. `suggestedPath` is free;
-  `exists` says the first proposal was taken. `actions`: `{ actions: [{ action, source, isPowerful, paths }], hiddenCount }`,
-  what the flow calls (`source` `fixed` / `template` / `input`; `paths` in `recipe.flow`), powerful
-  ones first (core `flowActions`). `429 BLUEPRINT_BUSY` while two texts from outside are checked;
+  `exists` says the first proposal was taken. `actions`: `{ actions: [{ action, source, isPowerful,
+  count, paths, inputs }], hiddenCount }`, what the blueprint calls (`source` `fixed` / `template` /
+  `input` / `steps`; `paths` in `recipe.flow`, `inputs` whose default calls it), written powerful
+  names first, all templates as one entry (core `flowActions`). `429 BLUEPRINT_BUSY` while two texts from outside are checked;
   reading installed blueprints and own recipes have places of their own.
 - `POST /api/blueprints/import` `{ text, path, allowOverride?, sourceUrl? }` checks the text again and
   saves what HomeAce writes from it (`BLUEPRINT_SAVED`) → the list row. `path`: one folder and a file,

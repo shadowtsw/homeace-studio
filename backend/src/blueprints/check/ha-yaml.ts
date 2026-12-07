@@ -35,6 +35,14 @@ export type HaYamlResult = { isOk: true; tree: unknown } | { isOk: false; proble
  */
 export const MAX_ALIAS_COUNT = 100;
 
+/**
+ * Anchors (`&name`) and aliases (`*name`) a text may hold, counted roughly before parsing: the sign
+ * where a node starts (line start, after a space, a bracket or a comma), followed by a name. Text
+ * like `*bold*` in a description counts too; real blueprints stay far below.
+ */
+export const MAX_ANCHORS_AND_ALIASES = 1000;
+const ANCHOR_OR_ALIAS = /(?:^|[\s[\]{},])[&*][^\s[\]{},]/gm;
+
 const YAML_VERSION = "1.1";
 /** A `%YAML` directive for any version but 1.1 (directives stand at the start of a line). */
 const OTHER_YAML_VERSION = /^%YAML(?![ \t]+1\.1[ \t]*(?:#.*)?\r?$)/m;
@@ -137,6 +145,19 @@ export function readHaYaml(text: string): HaYamlResult {
     };
   }
 
+  // The library looks each alias up among all anchors before it (15 000 anchors with an alias each
+  // ran past the time limit); real blueprints use a handful
+  if (countMatches(text, ANCHOR_OR_ALIAS) > MAX_ANCHORS_AND_ALIASES) {
+    return {
+      isOk: false,
+      problem: {
+        code: GATE_PROBLEM.tooManyAliases,
+        path: "",
+        params: { max: MAX_ANCHORS_AND_ALIASES },
+      },
+    };
+  }
+
   const doc = parseDocument(text, {
     version: YAML_VERSION,
     // The library compares each key with all before it (quadratic: 30 000 keys take 20 s);
@@ -189,6 +210,14 @@ function countOf(text: string, character: string): number {
     index = text.indexOf(character, index + 1)
   )
     count += 1;
+  return count;
+}
+
+/** Matches of a global pattern, counted without building a list of them. */
+function countMatches(text: string, pattern: RegExp): number {
+  let count = 0;
+  pattern.lastIndex = 0;
+  while (pattern.exec(text) !== null) count += 1;
   return count;
 }
 

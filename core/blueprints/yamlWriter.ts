@@ -140,8 +140,15 @@ function isEmptyContainer(value: unknown): boolean {
   );
 }
 
+/** An input name that reads back as itself without quotes (the gate allows no other). */
+const PLAIN_INPUT_NAME = /^[A-Za-z0-9_][A-Za-z0-9_-]*$/;
+
 function inline(value: unknown): string {
-  if (isInputRef(value)) return `${INPUT_TAG} ${value[INPUT_TAG]}`;
+  if (isInputRef(value)) {
+    // Quoted when it is no plain name: `a #c` or `&x y` would read back as something else
+    const name = value[INPUT_TAG];
+    return `${INPUT_TAG} ${PLAIN_INPUT_NAME.test(name) ? name : quoted(name)}`;
+  }
   if (Array.isArray(value)) return "[]";
   if (isRecord(value)) return "{}";
   return scalar(value);

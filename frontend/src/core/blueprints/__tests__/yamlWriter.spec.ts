@@ -61,6 +61,15 @@ describe("writeYaml", () => {
     );
   });
 
+  it("quotes an input name that would read back as something else", () => {
+    const yaml = writeYaml({
+      a: { "!input": "motion-2" },
+      b: { "!input": "a #c" },
+      c: { "!input": "&x y" },
+    });
+    expect(yaml).toBe(lines("a: !input motion-2", 'b: !input "a #c"', 'c: !input "&x y"'));
+  });
+
   it("writes texts over several lines as literal blocks with the right ending", () => {
     expect(writeYaml({ a: "one\ntwo\n", b: "one\ntwo", c: "one\n\n" })).toBe(
       lines("a: |", "  one", "  two", "b: |-", "  one", "  two", "c: |+", "  one", ""),

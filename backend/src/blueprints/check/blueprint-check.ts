@@ -86,7 +86,7 @@ function checkTree(tree: unknown, bytes: number): BlueprintCheck {
     return refuse({ code: GATE_PROBLEM.tooLarge, path: "", params: { max: MAX_BLUEPRINT_BYTES } });
   }
 
-  return { isOk: true, recipe, text: gate.text, actions: flowActions(recipe.flow), yaml };
+  return { isOk: true, recipe, text: gate.text, actions: flowActions(recipe), yaml };
 }
 
 /** The same plain JSON tree (no prototypes compared: tests run in another realm). */

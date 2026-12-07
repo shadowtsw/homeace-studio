@@ -40,7 +40,7 @@ own blueprints with versions and frozen copies. No UI yet.
 | "Je nachdem" as one formula, "Ausprobieren" through the dry run | `core/blueprints/conditional.ts` |
 | Dry run of a blueprint automation; request for "Ergebnis jetzt" | `core/blueprints/blueprintDryRun.ts` |
 | YAML writer (no dependency); characters HA must never get raw (`HA_UNSAFE_TEXT`) | `core/blueprints/yamlWriter.ts` |
-| Actions a flow calls, powerful ones marked (for "Schau drauf") | `core/blueprints/flowActions.ts` |
+| Actions a blueprint calls (flow and defaults), powerful ones marked (for "Schau drauf") | `core/blueprints/flowActions.ts` |
 | Coverage of field kinds | `core/blueprints/coverage.ts` |
 | HA check probes: save, overwrite, frozen copy | `scripts/ha-check/checks-blueprints.mjs` |
 | Backend: list, read, check, import, delete | `backend/src/blueprints/blueprints.service.ts`, `blueprints.controller.ts` |
@@ -118,8 +118,10 @@ list. The frontend shows `fillRecipe` / `dryRunInputForBlueprint` before anythin
   `!!str`), a `%TAG` directive, `%YAML` other than 1.1, a key twice in one mapping (checked in one
   pass with a set per mapping; the library's own `uniqueKeys` compares every pair, 30 000 keys took
   20 s), more colons than `MAX_TREE_NODES` (counted before parsing), a mapping or list as a key,
-  more than one document, and more aliases than `MAX_ALIAS_COUNT` (100 by the library's weighting;
-  the most demanding of 626 community files needs 3) refuse the file. A problem names line
+  more than one document, more than 1000 anchors and aliases (counted roughly before parsing: the
+  library looks each alias up among all anchors, 15 000 ran past the time limit), and more aliases
+  than `MAX_ALIAS_COUNT` (100 by the library's weighting; the most demanding of 626 community files
+  needs 3) refuse the file. A problem names line
   and column, never the text. When an update of the library changes its YAML 1.1 rules, `pyYamlTags`
   throws and every check fails closed (a test names it).
 - **Characters HA reads otherwise refuse the text** (`HA_UNSAFE_TEXT`, before parsing): NEL
@@ -141,18 +143,25 @@ list. The frontend shows `fillRecipe` / `dryRunInputForBlueprint` before anythin
   blocks (`|`, `|-`, `|+`), quotes where a block cannot hold them: every carriage return and every
   `HA_UNSAFE_TEXT` character, which inside quotes become escapes (`\u0085`), never raw. The check
   reads the written YAML back with the same reader, so a raw one would refuse instead of reaching HA.
+  An `!input` name that is no plain name goes in double quotes (`!input "a #c"`).
   HA's loader reads all 611 written community blueprints exactly as written, and
   `blueprint/substitute` gives the same as for the originals (609 of 609 HA took).
-- **Actions a flow calls** (`flowActions`, in every accepted check as `actions`): HA runs any action a
-  blueprint names, like HA's own import. The list has one entry per action with up to 20 places in
-  the recipe's flow; `isPowerful` for whole domains that reach beyond devices (`hassio`,
-  `shell_command`, `python_script`, `pyscript`, `rest_command`, `homeassistant`, `recorder`,
-  `downloader`, `backup`) and single file actions (`camera.snapshot`, `camera.record`), and for every
-  name from a template (`source: template`, any action possible). `!input` names are the user's choice
-  (`source: input`). Names are lowercased like HA does. `data`, `target`, `variables` and `event_data`
-  are not walked (a notification's `actions` live there). Powerful first, at most 300 entries,
-  `hiddenCount` for the rest. The frontend shows them in "Schau drauf" of "Was sie tut" (package 4,
-  owner 07.12.: no new element).
+- **Actions a blueprint calls** (`flowActions`, in every accepted check as `actions`): HA runs any
+  action a blueprint names, like HA's own import. One entry per action with `count`, up to 20 places
+  in the recipe's flow (`paths`) and up to 20 inputs whose default calls it (`inputs`: a default list
+  of steps, or the default name behind `action: !input key`). A name counts as written (`fixed`) only
+  when it is `domain.action` after lowercasing, as HA takes it; everything else (`{{ }}`, `{% %}`,
+  `{# #}`, odd spellings, `service_template`) is a template, can become any action and is powerful;
+  all templates form one entry. `isPowerful` also for whole domains that reach beyond devices
+  (`hassio`, `shell_command`, `python_script`, `pyscript`, `rest_command`, `homeassistant`,
+  `recorder`, `downloader`, `backup`, `update`, `cloud`, `mqtt`; `automation` and `script` stay
+  normal) and single file actions (`camera.snapshot`, `camera.record`). `action: !input key` is the
+  user's choice (`source: input`); an input with the `action` selector and no default is a place for
+  the user's own steps (`source: steps`). `data`, `target`, `variables` and `event_data` are not
+  walked (a notification's `actions` live there). Order: written powerful names, templates, own
+  steps, inputs, the rest; at most 300 entries, `hiddenCount` for the rest, so nothing hides a
+  powerful name. The frontend shows them in "Schau drauf" of "Was sie tut" (package 4, owner 07.12.:
+  no new element).
 - **Formulas read inputs through variables** (probe14): HA refuses `!input` inside `{{ }}`. Writing a
   blueprint adds the bridges first in `variables`, or in `trigger_variables` when a template trigger
   reads it (it renders before `variables` exist). Bridges stand before other variables, which may use

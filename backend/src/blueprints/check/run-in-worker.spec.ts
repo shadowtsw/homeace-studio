@@ -73,8 +73,22 @@ describe("checkBlueprintText", () => {
     if (!result.isOk) throw new Error(JSON.stringify(result.problems));
     expect(result.actions).toEqual({
       actions: [
-        { action: "hassio.addon_stdin", source: "fixed", isPowerful: true, paths: ["actions.2"] },
-        { action: "light.turn_on", source: "fixed", isPowerful: false, paths: ["actions.0"] },
+        {
+          action: "hassio.addon_stdin",
+          source: "fixed",
+          isPowerful: true,
+          count: 1,
+          paths: ["actions.2"],
+          inputs: [],
+        },
+        {
+          action: "light.turn_on",
+          source: "fixed",
+          isPowerful: false,
+          count: 1,
+          paths: ["actions.0"],
+          inputs: [],
+        },
       ],
       hiddenCount: 0,
     });

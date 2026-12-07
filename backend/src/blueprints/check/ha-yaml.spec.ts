@@ -120,6 +120,25 @@ describe("readHaYaml", () => {
     expect(problem(lines.join("\n") + "\n")).toBe(GATE_PROBLEM.tooManyAliases);
   });
 
+  it("refuses many anchors and aliases before parsing, and takes an input name in quotes", () => {
+    // Each alias is looked up among all anchors before it: 15 000 ran past the time limit
+    const many = Array.from(
+      { length: 15_000 },
+      (_, index) => `a${index}: &a${index} 1\nb${index}: *a${index}`,
+    );
+    const started = Date.now();
+    expect(problem(`${many.join("\n")}\n`)).toBe(GATE_PROBLEM.tooManyAliases);
+    expect(Date.now() - started).toBeLessThan(1_000);
+
+    // Markdown like *bold* in a long description counts too, far below the limit
+    expect(tree('a: "*one* and *two*"\nb: &x 1\nc: *x\n')).toEqual({
+      a: "*one* and *two*",
+      b: 1,
+      c: 1,
+    });
+    expect(tree('a: !input "a #c"\n')).toEqual({ a: { "!input": "a #c" } });
+  });
+
   it("refuses an alias without its anchor", () => {
     expect(problem("a: *nothing\n")).toBe(GATE_PROBLEM.unreadable);
   });
