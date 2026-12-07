@@ -17,6 +17,9 @@ export const DOCKER_NAME = {
   appVolume: "homeace-ha-check-app-data",
 };
 
+/** A throwaway HA must never take the memory or CPU of other containers, even caught in a loop. */
+export const HA_LIMITS = ["--memory", "1400m", "--memory-swap", "1400m", "--cpus", "2"];
+
 /** Ports inside the containers: HA's default and the app's (homeace-studio/Dockerfile). */
 export const CONTAINER_PORT = { ha: 8123, app: 8099 };
 
