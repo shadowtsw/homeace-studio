@@ -1,9 +1,9 @@
 <template>
   <CategoryTree
-    :tree="data.tree.value"
+    :tree="tree"
     :selected="studio.category"
-    :total-count="data.scopedEntries.value.length"
-    :uncategorized-count="data.uncategorizedCount.value"
+    :total-count="fitCounts ? fitCounts.total : data.scopedEntries.value.length"
+    :uncategorized-count="fitCounts ? fitCounts.folder(null) : data.uncategorizedCount.value"
     :favorite-count="data.favoriteCount.value"
     :checkup-count="checkup.hasLoaded ? checkup.findings.length + battery.needsCareCount : null"
     :blueprint-count="blueprints.hasLoaded ? blueprints.rows.length : null"
@@ -32,8 +32,8 @@
     </template>
     <template #areas>
       <AreaNav
-        :areas="data.areaNav.value"
-        :no-area-count="data.noAreaCount.value"
+        :areas="areaItems"
+        :no-area-count="fitCounts ? fitCounts.area(null) : data.noAreaCount.value"
         :loose-count="looseAreaCount"
         :selected="studio.category"
         :has-loaded="entryAreas.hasLoaded"
@@ -72,10 +72,13 @@ import { useEntryAreasStore } from "@/stores/entryAreasStore";
 import { useFoldersStore } from "@/stores/foldersStore";
 import { useLayoutStore } from "@/stores/layoutStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
+import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useStudioStore } from "@/stores/studioStore";
 import type { Area } from "@/types/entry";
 import { tidyCandidates } from "@/utils/areas/areaTidy";
 import { isUnusable } from "@/utils/blueprints/blueprintList";
+import { fitCountsFor, type FitCounts } from "@/utils/blueprints/fillCandidates";
+import { isPickable } from "@/utils/blueprints/fillValues";
 import type { CategoryNode } from "@/utils/categories/categoryTree";
 import { moveSibling, parentOf } from "@/utils/categories/folderOrder";
 import { areaFilter, areaOfFilter } from "@/utils/entries/entryFilter";
@@ -108,6 +111,42 @@ const entriesStore = useEntriesStore();
 const entryAreas = useEntryAreasStore();
 const areas = useAreasStore();
 const lookups = useLookupsStore();
+const fillStore = useBlueprintFillStore();
+
+/**
+ * While a thing of a blueprint is marked, the navigation narrows the list "Passt zu: …" and counts
+ * only what fits there (dummy version 74); otherwise the entries as always.
+ */
+const fitCounts = computed((): FitCounts | null => {
+  const session = fillStore.isListShown ? fillStore.session : null;
+  const key = session?.marked;
+  const ingredient = key ? session.recipe.ingredients.find((item) => item.key === key) : undefined;
+  if (!ingredient || !isPickable(ingredient)) return null;
+  return fitCountsFor({
+    ingredient,
+    entities: lookups.entities,
+    devices: fillStore.devices,
+    home: fillStore.home,
+  });
+});
+
+const tree = computed(() => {
+  const counts = fitCounts.value;
+  if (!counts) return props.data.tree.value;
+  const recount = (nodes: CategoryNode[]): CategoryNode[] =>
+    nodes.map((node) => ({
+      ...node,
+      totalCount: counts.folder(node.path),
+      children: recount(node.children),
+    }));
+  return recount(props.data.tree.value);
+});
+
+const areaItems = computed(() => {
+  const counts = fitCounts.value;
+  const areas = props.data.areaNav.value;
+  return counts ? areas.map((area) => ({ ...area, count: counts.area(area.areaId) })) : areas;
+});
 
 function withArea({ areaId, action }: { areaId: string; action: (area: Area) => void }): void {
   const area = lookups.areas.find((item) => item.areaId === areaId);

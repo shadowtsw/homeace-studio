@@ -4,7 +4,7 @@ import type { Ingredient } from "@/core/blueprints/recipe";
 import type { DeviceOption } from "@/services/blueprintsService";
 import type { EntityOption } from "@/types/editor";
 
-import { candidatesFor, scopeOf } from "../fillCandidates";
+import { candidatesFor, fitCountsFor, scopeOf } from "../fillCandidates";
 import {
   durationText,
   givenValues,
@@ -174,5 +174,16 @@ describe("fillCandidates", () => {
 
   it("finds by name", () => {
     expect(run("__all", "cell").here.map((row) => row.id)).toEqual(["binary_sensor.cellar"]);
+  });
+
+  it("counts what fits per folder and area, for the navigation", () => {
+    const counts = fitCountsFor({ ingredient: motion, entities, devices, home });
+
+    expect(counts.total).toBe(3);
+    expect([counts.folder("House"), counts.folder("House/Hall"), counts.folder("Hous")]).toEqual([
+      1, 1, 0,
+    ]);
+    expect(counts.folder(null)).toBe(2);
+    expect([counts.area("cellar"), counts.area("hall"), counts.area(null)]).toEqual([1, 1, 1]);
   });
 });

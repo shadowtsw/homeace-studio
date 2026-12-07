@@ -119,3 +119,58 @@ function split(
     fitCount: fitting.length,
   };
 }
+
+/** How many fitting things lie in a folder (with its subfolders) or an area; for the navigation. */
+export type FitCounts = {
+  total: number;
+  /** null: in no folder. */
+  folder: (path: string | null) => number;
+  /** null: in no area. */
+  area: (areaId: string | null) => number;
+};
+
+/**
+ * While a thing is marked, the navigation counts only what fits (dummy version 74): every folder and
+ * area says how many of the fitting things lie there. A device counts in the folders of its entities.
+ */
+export function fitCountsFor({
+  ingredient,
+  entities,
+  devices,
+  home,
+}: {
+  ingredient: Ingredient;
+  entities: readonly EntityOption[];
+  devices: readonly DeviceOption[];
+  home: HomeFacts;
+}): FitCounts {
+  const filter = readThingFilter(ingredient.selector);
+  const fitting: { folders: (string | null)[]; areaId: string | null }[] = [];
+
+  if (ingredient.selector.kind === "device") {
+    const facts = new Map(home.devices.map((device) => [device.id, device]));
+    for (const device of devices) {
+      const fact = facts.get(device.deviceId);
+      if (!fact || !deviceFits(fact, filter)) continue;
+      const folders = entities
+        .filter((entity) => entity.deviceId === device.deviceId)
+        .map((entity) => entity.categoryPath);
+      fitting.push({ folders: [...new Set(folders)], areaId: device.areaId });
+    }
+  } else {
+    const facts = new Map(home.entities.map((entity) => [entity.entityId, entity]));
+    for (const entity of entities) {
+      const fact = facts.get(entity.entityId);
+      if (fact && entityFits(fact, filter)) {
+        fitting.push({ folders: [entity.categoryPath], areaId: entity.areaId });
+      }
+    }
+  }
+
+  return {
+    total: fitting.length,
+    folder: (path) =>
+      fitting.filter((item) => item.folders.some((folder) => inFolder(folder, path))).length,
+    area: (areaId) => fitting.filter((item) => item.areaId === areaId).length,
+  };
+}
