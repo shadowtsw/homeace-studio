@@ -9,7 +9,10 @@ existing automation ("Blueprint daraus machen").
 form model, room presets, formulas, "Je nachdem", YAML writer, dry-run interface. The backend
 (package 2) lists, reads, checks, imports and deletes blueprints ([api.md](../api.md#blueprints-apiblueprints)),
 makes automations and scripts from one, changes their values, delivers the device facts, and keeps
-own blueprints with versions and frozen copies. No UI yet.
+own blueprints with versions and frozen copies. The UI (package 3) has the navigation node
+"Blueprints" with the list (A1), a blueprint as recipe card and flow (A2), filling one in (A3) and
+changing the values of a finished flow (A4). Not yet: the group "fehlt", the check-up card "Steht
+still", own steps in slots, helpers in place of a value, "Nur meine" for large blueprints.
 
 ## Words
 
@@ -60,6 +63,22 @@ own blueprints with versions and frozen copies. No UI yet.
 | Backend: home facts for `buildForm`, device list | `backend/src/lookups/home-facts.ts`, `home-facts.service.ts`, `devices.controller.ts` |
 | Demo: blueprint files and HA's `blueprint/*` answers | `backend/src/demo/demo-blueprints.ts`, `demo/fake-ha/blueprints.ts` (also: a blueprint flow is refused without a required value and handed out filled in, like HA) |
 
+**Frontend** (package 3):
+
+| What | File |
+| --- | --- |
+| Endpoints and types | `frontend/src/services/blueprintsService.ts` |
+| The list, the open blueprint, each one read once, "Aus Blueprint: …" and back | `stores/blueprintsStore.ts` |
+| List rows in groups (not usable, own, imported, HA's), source host | `utils/blueprints/blueprintList.ts` |
+| Navigation node, list column, detail with tabs, "Benutzt von" | `CategoryTree.vue`, `components/blueprints/BlueprintList.vue`, `BlueprintDetail.vue`, `BlueprintUsers.vue` |
+| Recipe as one page: card (need / plug / settings) and the app's flow view | `components/blueprints/RecipeView.vue`, `RecipeCard.vue`, `RecipeTile.vue`, `IngredientWindow.vue` |
+| The flow with places: `!input` → marker → chips, formulas, slot blocks | `utils/blueprints/recipeFlow.ts`, `composables/blueprints/useRecipeFlow.ts`, `recipeMarks.ts`, `FlowBlock.vue` |
+| Filling in (A3): form state, suggestions per area, create | `stores/blueprintFillStore.ts`, `components/blueprints/BlueprintFill.vue` |
+| A tile's input (number, switch, text, time, duration; things and choices from the list) | `components/blueprints/FillValue.vue` |
+| The list column "Passt zu: …" (A3 and A4), narrowed by the navigation | `BlueprintFillList.vue`, `FillListRow.vue`, `utils/blueprints/fillCandidates.ts` |
+| Value shapes (single, list, target), durations, home facts | `utils/blueprints/fillValues.ts` |
+| Changing values (A4): the flow tab, drafts per entry | `components/blueprints/BlueprintValuesView.vue`, `EntryFlowTab.vue`, `draftsStore.blueprintValues` |
+
 `core/` is copied to the frontend and the backend (see [recipes.md](../recipes.md#shared-code-in-core)).
 
 ## Call chain
@@ -81,7 +100,13 @@ against the home facts (missing refuses, wrong warns) → `FlowsService.create` 
 `{ use_blueprint: { path, input } }` (name, folder, first version) → `EntriesService.update` for area
 and labels. The flow is a plain HA blueprint automation and runs without HomeAce.
 
-**Changing values** (A4): `GET …/flows/:entityId/values` → form → `PUT …/values` → same checks →
+In the UI: "Verwenden" → `blueprintFill.start` (devices once, `prefillForArea`; the area field runs
+it again) → the detail column shows `BlueprintFill`, the list column `BlueprintFillList` until the
+form is created or dropped; the navigation only narrows the list (`scopeOf`). Created → the page
+opens the entry in its folder, then the form is dropped.
+
+**Changing values** (A4): the flow tab of a flow whose `blueprint` is set shows
+`BlueprintValuesView` → `GET …/flows/:entityId/values` → form → `PUT …/values` → same checks →
 `EditorService.saveBlueprintInput` replaces only `use_blueprint.input` and records a version.
 
 **Own blueprint** (B): recipe → `POST /api/blueprints/own` → worker check (`checkRecipe`) → free path
@@ -225,6 +250,11 @@ back 621/621. Demo automations and scripts: 32 of 32 come back the same after co
 in (one with a formula comes back reading a variable).
 
 ## Pitfalls
+
+- **Drop the form after the page reacted:** `BlueprintFill` emits `created` and only then drops the
+  form; dropped first, the component is gone and its event is lost (the new entry did not open).
+- **The list column belongs to the ingredient:** while filling in always; in a finished entry only
+  while a thing or a choice is marked (`blueprintFill.isListShown`), with "Zurück zur Liste".
 
 - **Frozen copy and HA's stale reference** (seen on 2026.12.0): moving an automation onto a blueprint
   whose filled-in config is the same as before (the frozen copy `<name>_vN.yaml`) keeps HA's old

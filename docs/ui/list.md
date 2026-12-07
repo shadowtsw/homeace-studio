@@ -22,6 +22,8 @@ folder, with search, scope tabs, a "Neu" menu and bulk actions. A click opens th
 | Which plain entities a view shows, groups of entries + entities | `utils/entities/entityList.ts` (`filterListEntities`, `groupListItems`) |
 | One row: checkbox, icon, name (inline rename), star, unsaved dot, quick actions, drag source | `components/entries/list/EntryListRow.vue` |
 | Check-up instead of the list (node "Check-up") | `components/checkup/CheckupList.vue` |
+| Blueprints instead of the list (node "Blueprints") | `components/blueprints/BlueprintList.vue` |
+| What can go into a blueprint's marked ingredient (filling in, changing values) | `components/blueprints/BlueprintFillList.vue` |
 | Filter, search, counts, grouping, which groups start open | `utils/entries/entryFilter.ts` |
 | The filtered entries and the scope counts | `composables/studio/useStudioData.ts` (`visibleEntries`, `scopeCounts`) |
 | Which quick actions a row offers | `utils/entries/entryActions.ts` (`supportsAction`, `canToggle`, `canDuplicate`) |
@@ -145,6 +147,14 @@ the list:
 Automation, script, helper, then "new folder", or "new subfolder" while a real folder is selected.
 StudioList `onCreate` opens `NewFlowDialog` (automation, script) or `NewHelperDialog`. A new entry is
 created in the current folder and opened (`@created` → `selectEntry`).
+
+## Blueprints node and "Passt zu: …"
+
+While `studio.category === CATEGORY_FILTER.blueprints`, the column shows `BlueprintList`. While a
+blueprint is filled in, or a thing of a finished blueprint flow is marked, it shows
+`BlueprintFillList` in place of everything else: what fits where the navigation points, what
+belongs to no room below, what does not fit on request. See
+[../features/blueprints.md](../features/blueprints.md).
 
 ## Check-up node
 
