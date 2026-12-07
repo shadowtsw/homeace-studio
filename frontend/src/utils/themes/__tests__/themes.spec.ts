@@ -239,6 +239,42 @@ describe("hover of clickable rows (--hover, owner 05.12.: â€žetwas unscheinbarâ€
   });
 });
 
+describe("raised ground of the chip editor (--surface-raised, owner 07.12.)", () => {
+  it.each(versions().map(([theme, mode]) => [theme.id, mode, theme] as const))(
+    "%s (%s): white stays white in light, lighter than the card in dark, rows still stand out",
+    (_id, mode, theme) => {
+      const { tokens } = themeTokens({ theme, mode });
+      const raised = tokens["--surface-raised"];
+      const hover = parseHover(tokens["--hover"]);
+      if (!hover) throw new Error("no hover");
+
+      // Light: the same as the card (1 : 1); dark: lighter, it stands out
+      const standsOut = contrastRatio(raised, tokens["--surface"]);
+      const expected = mode === COLOR_MODE.light ? [1, 1] : [1.1, Infinity];
+
+      expect(standsOut).toBeGreaterThanOrEqual(expected[0] ?? 0);
+      expect(standsOut).toBeLessThanOrEqual(expected[1] ?? 0);
+      expect(contrastRatio(tokens["--fg"], raised)).toBeGreaterThanOrEqual(TEXT_CONTRAST);
+      expect(contrastRatio(laidOn({ ...hover, ground: raised }), raised)).toBeGreaterThanOrEqual(
+        HOVER_CONTRAST,
+      );
+    },
+  );
+
+  it.each(OTHER_COLORS)(
+    "keeps the floor with HA-like and own colours ($background on $mode)",
+    (colors) => {
+      const tokens = deriveTokens({
+        colors: { ...STANDARD_COLORS[colors.mode], ...colors },
+        mode: colors.mode,
+        isStrong: false,
+      });
+
+      expect(pairsBelowFloor(tokens)).toEqual([]);
+    },
+  );
+});
+
 describe("fine-tuned values", () => {
   const fjord = BUILT_IN_THEMES.find((theme) => theme.id === "fjord");
 

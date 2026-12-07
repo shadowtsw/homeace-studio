@@ -9,6 +9,7 @@
   --bg: #eef0f4;
   --surface: #ffffff;
   --surface-2: #f6f7fa;
+  --surface-raised: #ffffff;
   --sunken: #e8ebf1;
   /* Clickable rows under the pointer: the text, see-through, at least 1.3 : 1 on every ground */
   --hover: rgba(22, 26, 36, 0.14);
@@ -64,6 +65,7 @@
     --bg: #0e1117;
     --surface: #161a22;
     --surface-2: #1b2029;
+    --surface-raised: #262d3a;
     --sunken: #11141a;
     --hover: rgba(230, 233, 240, 0.12);
     --line: #262c37;

@@ -327,8 +327,14 @@ onMounted(async () => {
   height: min(250px, 75vh);
 }
 
-/* A column: title, search and buttons stay in view, only the list in between scrolls. */
+/*
+ * A column: title, search and buttons stay in view, only the list in between scrolls.
+ * It stands out from the card below (owner 07.12.): a raised ground (lighter in dark versions,
+ * white in light ones) and an accent frame like a marked block. Buttons and chips inside use the
+ * same ground, as they use the surface elsewhere.
+ */
 .chip-editor {
+  --surface: var(--surface-raised);
   position: fixed;
   z-index: 100;
   display: flex;
@@ -339,10 +345,12 @@ onMounted(async () => {
   max-height: min(460px, 75vh);
   overflow: hidden;
   padding: 10px;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--accent);
   border-radius: 12px;
   background: var(--surface);
-  box-shadow: var(--shadow);
+  box-shadow:
+    var(--shadow),
+    0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
 /* A number or an entity: room for the picker from the start, so changing over moves nothing. */
