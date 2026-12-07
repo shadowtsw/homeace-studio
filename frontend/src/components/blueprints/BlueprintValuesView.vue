@@ -1,0 +1,337 @@
+<template>
+  <section class="blueprint-values" data-blueprint-values>
+    <p v-if="loadError" class="blueprint-values__state">
+      {{ messages.textFor({ error: loadError, fallback: t("errors.loadFailed") }) }}
+    </p>
+    <p v-else-if="!saved || !read || read.status === 'loading'" class="blueprint-values__state">
+      {{ t("blueprints.values.loading") }}
+    </p>
+    <p v-else-if="!recipe" class="blueprint-values__note blueprint-values__note--err">
+      <span class="mdi mdi-alert-circle-outline" />
+      <span>{{ t("blueprints.values.unreadable") }}</span>
+    </p>
+
+    <template v-else>
+      <!-- Why it stands still, and values the blueprint no longer has (dummy version 74) -->
+      <p
+        v-if="standStill.length > 0"
+        class="blueprint-values__note blueprint-values__note--err"
+        data-values-still
+      >
+        <span class="mdi mdi-link-off" />
+        <span>{{ t("blueprints.values.standStill", { names: standStill.join(", ") }) }}</span>
+      </p>
+      <p v-if="gone.length > 0" class="blueprint-values__note" data-values-gone>
+        <span class="mdi mdi-information-outline" />
+        <span>
+          {{ t("blueprints.values.gone", { names: gone.join(", ") }) }}
+          <button type="button" class="blueprint-values__link" @click="removeGone">
+            {{ t("blueprints.values.removeGone") }}
+          </button>
+        </span>
+      </p>
+
+      <RecipeView
+        v-model:marked="marked"
+        :recipe="recipe"
+        :flow-id="entry.entityId"
+        :is-technical-details-visible="isTechnicalDetailsVisible"
+        :values="values"
+        :home="fillStore.home"
+        :tone-of="toneOf"
+        :note-of="noteOf"
+        :value-text="placeText"
+        :is-open="isOpenPlace"
+        is-filling
+      >
+        <template #value="{ ingredient }">
+          <FillValue
+            :ingredient="ingredient"
+            :value="values[ingredient.key]"
+            :names="names"
+            can-reset
+            @update="(value) => setValue(ingredient.key, value)"
+          />
+        </template>
+      </RecipeView>
+    </template>
+
+    <Teleport defer to="#entry-detail-footer">
+      <SaveFooter
+        v-if="isDirty"
+        :is-saving="isSaving"
+        :save-label="t('blueprints.values.save')"
+        :is-incomplete="!required.isComplete.value"
+        :open-labels="required.openLabels.value"
+        @save="save"
+        @discard="discard"
+      />
+    </Teleport>
+  </section>
+</template>
+
+<script setup lang="ts">
+import { computed, onBeforeUnmount, reactive, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
+
+import SaveFooter from "@/components/common/SaveFooter.vue";
+import { useRequiredFields } from "@/composables/forms/useRequiredFields";
+import { useFlowTexts } from "@/composables/texts/useFlowTexts";
+import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
+import { buildForm, FIELD_STATE, VALUE_PROBLEM } from "@/core/blueprints/formModel";
+import { formInputsOf } from "@/core/blueprints/prefill";
+import { INGREDIENT_ROLE, type Recipe } from "@/core/blueprints/recipe";
+import type { Raw } from "@/core/blueprints/tree";
+import {
+  fetchBlueprintValues,
+  saveBlueprintValues,
+  type BlueprintFlowValues,
+} from "@/services/blueprintsService";
+import { useBlueprintFillStore, type FillSession } from "@/stores/blueprintFillStore";
+import { useBlueprintsStore } from "@/stores/blueprintsStore";
+import { useDraftsStore } from "@/stores/draftsStore";
+import { useLookupsStore } from "@/stores/lookupsStore";
+import { useMessagesStore } from "@/stores/messagesStore";
+import { useToastStore } from "@/stores/toastStore";
+import type { Entry } from "@/types/entry";
+import { givenValues, thingText } from "@/utils/blueprints/fillValues";
+import { isEmptyValue, valueText } from "@/utils/blueprints/ingredientText";
+
+import FillValue from "./FillValue.vue";
+import RecipeView from "./RecipeView.vue";
+import type { TileNote, TileTone } from "./RecipeTile.vue";
+
+const PROBLEM_CODES: ReadonlySet<string> = new Set(Object.values(VALUE_PROBLEM));
+
+/**
+ * The flow tab of an automation or script made from a blueprint (0.17 scene A4, dummy version 74):
+ * the same tiles as filling in, with the stored values; no mode of its own. Changes wait as a draft
+ * per entry (the list shows the dot) until "In HA speichern".
+ */
+const props = defineProps<{
+  entry: Entry;
+  isTechnicalDetailsVisible: boolean;
+}>();
+
+const { t } = useI18n();
+const fillStore = useBlueprintFillStore();
+const blueprints = useBlueprintsStore();
+const drafts = useDraftsStore();
+const lookups = useLookupsStore();
+const messages = useMessagesStore();
+const toasts = useToastStore();
+const flowTexts = useFlowTexts();
+
+/** What HA has stored, with the blueprint it comes from. */
+const stored = ref<BlueprintFlowValues | null>(null);
+const loadError = ref<unknown>(null);
+const marked = ref<string | null>(null);
+const isSaving = ref(false);
+
+const saved = computed(() => stored.value?.values ?? null);
+const read = computed(() => blueprints.readOf(stored.value));
+const recipe = computed(() =>
+  read.value?.status === "ok" && read.value.view.checked.isOk
+    ? read.value.view.checked.recipe
+    : null,
+);
+const values = computed<Raw>(
+  () => drafts.blueprintValues[props.entry.entityId]?.value ?? saved.value ?? {},
+);
+const isDirty = computed(() => props.entry.entityId in drafts.blueprintValues);
+
+watch(
+  () => props.entry.entityId,
+  async (entityId) => {
+    stored.value = null;
+    loadError.value = null;
+    marked.value = null;
+    void fillStore.loadDevices();
+    try {
+      const answer = await fetchBlueprintValues(entityId);
+      if (entityId !== props.entry.entityId) return;
+      stored.value = answer;
+      await blueprints.read({ domain: answer.domain, path: answer.path });
+    } catch (error) {
+      if (entityId === props.entry.entityId) loadError.value = error;
+    }
+  },
+  { immediate: true },
+);
+
+function setValue(key: string, value: unknown): void {
+  if (!saved.value) return;
+  const next = { ...values.value };
+  if (value === undefined) delete next[key];
+  else next[key] = value;
+  drafts.keepBlueprintValues({ entityId: props.entry.entityId, saved: saved.value, value: next });
+}
+
+// The list column offers things for a marked thing of this entry, like while filling in
+const session = reactive<FillSession>({
+  get recipe() {
+    // Handed to the list column only while the recipe is there
+    return recipe.value as Recipe;
+  },
+  get values() {
+    return values.value;
+  },
+  get marked() {
+    return marked.value;
+  },
+  setValue,
+  mark: (key) => (marked.value = key),
+  isEntry: true,
+});
+watch(recipe, (current) => fillStore.setEntrySession(current ? (session as FillSession) : null), {
+  immediate: true,
+});
+onBeforeUnmount(() => fillStore.setEntrySession(null));
+
+const names = computed<Record<string, string>>(() => ({
+  ...Object.fromEntries(lookups.areas.map((area) => [area.areaId, area.name])),
+  ...Object.fromEntries(fillStore.devices.map((device) => [device.deviceId, device.name])),
+  ...lookups.entityNames,
+}));
+
+const form = computed(() =>
+  recipe.value
+    ? buildForm({
+        inputs: formInputsOf(recipe.value.ingredients),
+        sections: recipe.value.sections,
+        values: values.value,
+        home: fillStore.home,
+      })
+    : null,
+);
+const fieldOf = (key: string) => form.value?.fields.find((field) => field.key === key) ?? null;
+const ingredientOf = (key: string) =>
+  recipe.value?.ingredients.find((item) => item.key === key) ?? null;
+
+/** Required values the blueprint asks for and the entry lacks: HA does not run it then. */
+const standStill = computed(() =>
+  (form.value?.missing ?? []).map((key) => ingredientOf(key)?.name ?? key),
+);
+/** Values for inputs the blueprint no longer has: harmless, without effect. */
+const gone = computed(() =>
+  recipe.value ? Object.keys(values.value).filter((key) => !ingredientOf(key)) : [],
+);
+
+function removeGone(): void {
+  const next = Object.fromEntries(
+    Object.entries(values.value).filter(([key]) => ingredientOf(key) !== null),
+  );
+  if (saved.value) {
+    drafts.keepBlueprintValues({ entityId: props.entry.entityId, saved: saved.value, value: next });
+  }
+}
+
+const required = useRequiredFields(() =>
+  (recipe.value?.ingredients ?? [])
+    .filter((item) => item.role === INGREDIENT_ROLE.required)
+    .map((item) => ({
+      key: item.key,
+      label: item.name,
+      isEmpty: fieldOf(item.key)?.state === FIELD_STATE.missing,
+      focusTarget: () => ({ focus: () => (marked.value = item.key) }),
+    })),
+);
+
+function toneOf(key: string): TileTone | null {
+  if (fieldOf(key)?.state === FIELD_STATE.wrong) return "wrong";
+  return fieldOf(key)?.state === FIELD_STATE.missing ? "missing" : null;
+}
+
+function noteOf(key: string): TileNote | null {
+  const problem = fieldOf(key)?.problems[0];
+  if (!problem) return null;
+  const code = PROBLEM_CODES.has(problem.code) ? problem.code : VALUE_PROBLEM.wrongType;
+  return { text: t(`blueprints.fill.problems.${code}`), isWarning: true };
+}
+
+function placeText(key: string): string | null {
+  const ingredient = ingredientOf(key);
+  const value = values.value[key];
+  if (!ingredient || isEmptyValue(value)) return null;
+  if (ingredient.field === FIELD_KIND.thing) {
+    const more = (count: number) => t("blueprints.fill.more", { count });
+    return thingText({ value, names: names.value, more }) || null;
+  }
+  return valueText({ ingredient, value, entityNames: names.value, texts: flowTexts.value }) || null;
+}
+
+function isOpenPlace(key: string): boolean {
+  return fieldOf(key)?.state === FIELD_STATE.missing;
+}
+
+async function save(): Promise<void> {
+  if (!required.check() || !stored.value) return;
+  const entityId = props.entry.entityId;
+  const wasStill = standStill.value.length > 0;
+  const next = givenValues(values.value);
+  isSaving.value = true;
+  try {
+    await saveBlueprintValues({ entityId, values: next });
+    stored.value = { ...stored.value, values: next };
+    drafts.dropBlueprintValues(entityId);
+    toasts.show({ text: wasStill ? t("blueprints.values.awake") : t("blueprints.values.saved") });
+  } catch (error) {
+    toasts.show({
+      text: messages.textFor({ error, fallback: t("errors.actionFailed") }),
+      tone: "error",
+    });
+  } finally {
+    isSaving.value = false;
+  }
+}
+
+function discard(): void {
+  drafts.dropBlueprintValues(props.entry.entityId);
+  required.reset();
+}
+</script>
+
+<style scoped>
+.blueprint-values {
+  container: blueprint-detail / inline-size;
+  display: grid;
+  gap: 12px;
+}
+
+.blueprint-values__state {
+  margin: 0;
+  color: var(--muted);
+}
+
+.blueprint-values__note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.blueprint-values__note--err {
+  border-color: var(--err);
+  color: var(--fg);
+}
+
+.blueprint-values__note--err .mdi {
+  color: var(--err);
+}
+
+.blueprint-values__link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+</style>

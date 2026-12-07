@@ -6,7 +6,14 @@
     @to-history="emit('toHistory')"
     @hide="traces.showOnFlow(null)"
   />
+  <!-- Made from a blueprint: its values as tiles, the flow below (0.17 scene A4) -->
+  <BlueprintValuesView
+    v-if="editorStore.flow?.blueprint && !editorStore.isFlowLoading"
+    :entry="entry"
+    :is-technical-details-visible="isTechnicalDetailsVisible"
+  />
   <FlowView
+    v-else
     :entity-id="entry.entityId"
     :flow="displayFlow"
     :kind="entry.kind === 'script' ? 'script' : 'automation'"
@@ -28,6 +35,7 @@
 import { computed } from "vue";
 
 import BatteryHint from "@/components/battery/BatteryHint.vue";
+import BlueprintValuesView from "@/components/blueprints/BlueprintValuesView.vue";
 import FlowView from "@/components/flow/FlowView.vue";
 import RunOverlayBar from "@/components/history/RunOverlayBar.vue";
 import { useEditorStore } from "@/stores/editorStore";

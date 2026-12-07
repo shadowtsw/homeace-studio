@@ -10,6 +10,16 @@
         <span class="mdi mdi-menu" />
       </button>
       <div class="fill-list__titles">
+        <!-- A finished entry: the list goes back to its entries (scene A4) -->
+        <button
+          v-if="current.isEntry"
+          type="button"
+          class="fill-list__back"
+          data-fill-list-back
+          @click="current.mark(null)"
+        >
+          <span class="mdi mdi-arrow-left" />{{ t("blueprints.values.backToList") }}
+        </button>
         <h2>{{ scopeName }}</h2>
         <button
           v-if="ingredient"
@@ -17,7 +27,7 @@
           class="fill-list__fits"
           :title="t('blueprints.fill.list.unmark')"
           data-fill-unmark
-          @click="fillStore.mark(null)"
+          @click="current.mark(null)"
         >
           {{ t("blueprints.fill.list.fits", { name: ingredient.name }) }}
           <span class="mdi mdi-close" />
@@ -51,7 +61,7 @@
           class="fill-list__row"
           :class="{ 'fill-list__row--on': chosenOption === option.value }"
           :data-fill-option="option.value"
-          @click="fillStore.setValue(ingredient.key, option.value)"
+          @click="current?.setValue(ingredient.key, option.value)"
         >
           <span class="fill-list__icon">
             <span
@@ -199,7 +209,7 @@ const search = ref("");
 const isOthersShown = ref(false);
 const isHelpOpen = ref(false);
 
-const current = computed(() => fillStore.fill);
+const current = computed(() => fillStore.session);
 const ingredient = computed(() => {
   const key = current.value?.marked;
   return key ? (current.value?.recipe.ingredients.find((item) => item.key === key) ?? null) : null;
@@ -258,7 +268,7 @@ function toggle(id: string): void {
   const next = chosen.value.includes(id)
     ? withoutThing({ ingredient: item, value: value.value, id })
     : withThing({ ingredient: item, value: value.value, id });
-  fillStore.setValue(item.key, next);
+  current.value?.setValue(item.key, next);
 }
 </script>
 
@@ -305,6 +315,26 @@ function toggle(id: string): void {
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
+}
+
+.fill-list__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: -6px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.fill-list__back:hover {
+  background: var(--hover);
+  color: var(--fg);
 }
 
 .fill-list__hint {

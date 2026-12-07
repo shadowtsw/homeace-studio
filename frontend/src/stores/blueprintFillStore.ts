@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
-import { computed, ref } from "vue";
+import { computed, ref, shallowRef } from "vue";
 
+import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
 import type { HomeFacts } from "@/core/blueprints/formModel";
 import { prefillForArea } from "@/core/blueprints/prefill";
 import { INGREDIENT_ROLE, type Recipe } from "@/core/blueprints/recipe";
@@ -14,7 +15,7 @@ import {
 } from "@/services/blueprintsService";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { isEmptyValue } from "@/utils/blueprints/ingredientText";
-import { givenValues, homeFactsOf } from "@/utils/blueprints/fillValues";
+import { givenValues, homeFactsOf, isPickable } from "@/utils/blueprints/fillValues";
 
 /** A new automation or script from a blueprint while it is filled in (0.17 scene A3). */
 export type BlueprintFill = {
@@ -33,6 +34,20 @@ export type BlueprintFill = {
 };
 
 /**
+ * What the list column works on: the form being filled in (A3), or the values of a finished entry
+ * (A4). Its getters stay reactive when the page hands in a `reactive` object.
+ */
+export type FillSession = {
+  recipe: Recipe;
+  values: Raw;
+  marked: string | null;
+  setValue: (key: string, value: unknown) => void;
+  mark: (key: string | null) => void;
+  /** A finished entry: the list column has a way back to its entries. */
+  isEntry: boolean;
+};
+
+/**
  * Filling in a blueprint (scene A3): one at a time, in the list and detail columns until it is
  * created or dropped. The home (entities, devices, areas) checks the values and suggests things.
  */
@@ -43,6 +58,8 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
   const devices = ref<DeviceOption[]>([]);
   const hasDevices = ref(false);
   const isCreating = ref(false);
+  /** The values of the open finished entry (A4), handed in by its flow tab. */
+  const entrySession = shallowRef<FillSession | null>(null);
   /** Name, place and values as they were opened, to ask before dropping typed work. */
   let opened = "";
 
@@ -169,8 +186,40 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
     }
   }
 
+  const session = computed<FillSession | null>(() => {
+    const current = fill.value;
+    if (!current) return entrySession.value;
+    return {
+      recipe: current.recipe,
+      values: current.values,
+      marked: current.marked,
+      setValue,
+      mark,
+      isEntry: false,
+    };
+  });
+
+  /**
+   * The list belongs to the ingredient: always while filling in; in a finished entry while a
+   * thing or a choice is marked (dummy version 74).
+   */
+  const isListShown = computed(() => {
+    if (fill.value) return true;
+    const current = entrySession.value;
+    const marked = current?.recipe.ingredients.find((item) => item.key === current.marked);
+    return marked ? isPickable(marked) || marked.field === FIELD_KIND.select : false;
+  });
+
+  /** The flow tab of a finished entry hands in its values; null when it closes. */
+  function setEntrySession(next: FillSession | null): void {
+    entrySession.value = next;
+  }
+
   return {
     fill,
+    session,
+    isListShown,
+    setEntrySession,
     devices,
     home,
     isDirty,

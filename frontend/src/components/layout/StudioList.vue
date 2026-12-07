@@ -1,6 +1,6 @@
 <template>
-  <!-- Filling in a blueprint: what can go into the marked ingredient (0.17 scene A3) -->
-  <BlueprintFillList v-if="fillStore.fill" @open-nav="emit('openNav')" />
+  <!-- A blueprint being filled in, or a marked thing of a finished one: what can go in (A3, A4) -->
+  <BlueprintFillList v-if="fillStore.isListShown" @open-nav="emit('openNav')" />
   <CheckupList
     v-else-if="studio.category === CATEGORY_FILTER.checkup"
     :is-card-shown="!studio.selectedEntityId"

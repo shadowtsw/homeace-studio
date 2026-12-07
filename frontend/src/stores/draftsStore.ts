@@ -2,6 +2,7 @@ import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
 import type { HelperSettings } from "@/constants/helpers";
+import type { Raw } from "@/core/blueprints/tree";
 import type { SceneDevice } from "@/services/scenesService";
 import { plainCopy } from "@/utils/plainCopy";
 import type { SceneValue } from "@/utils/sceneValues";
@@ -38,10 +39,38 @@ export const useDraftsStore = defineStore("drafts", () => {
   const helpers = ref<Record<string, Draft<HelperSettings>>>({});
   const scenes = ref<Record<string, SceneDraft>>({});
   const sceneUndo = ref<SceneUndo | null>(null);
+  /** The values of flows made from a blueprint (0.17 scene A4). */
+  const blueprintValues = ref<Record<string, Draft<Raw>>>({});
 
   const unsavedIds = computed(
-    () => new Set([...Object.keys(helpers.value), ...Object.keys(scenes.value)]),
+    () =>
+      new Set([
+        ...Object.keys(helpers.value),
+        ...Object.keys(scenes.value),
+        ...Object.keys(blueprintValues.value),
+      ]),
   );
+
+  /** Keeps changed blueprint values; changed back to what HA has, nothing is left to save. */
+  function keepBlueprintValues({ entityId, saved, value }: KeepOptions<Raw>): void {
+    const rest = { ...blueprintValues.value };
+    delete rest[entityId];
+
+    if (same(value, saved)) {
+      blueprintValues.value = rest;
+      return;
+    }
+
+    const base = blueprintValues.value[entityId]?.base ?? plainCopy(saved);
+    blueprintValues.value = { ...rest, [entityId]: { base, value: plainCopy(value) } };
+  }
+
+  /** The values are saved or thrown away. */
+  function dropBlueprintValues(entityId: string): void {
+    const rest = { ...blueprintValues.value };
+    delete rest[entityId];
+    blueprintValues.value = rest;
+  }
 
   /** Keeps the edited settings; edited back to what HA has, nothing is left to save. */
   function keepHelper({ entityId, saved, value }: KeepOptions<HelperSettings>): void {
@@ -105,7 +134,10 @@ export const useDraftsStore = defineStore("drafts", () => {
     helpers,
     scenes,
     sceneUndo,
+    blueprintValues,
     unsavedIds,
+    keepBlueprintValues,
+    dropBlueprintValues,
     keepHelper,
     dropHelper,
     keepScene,

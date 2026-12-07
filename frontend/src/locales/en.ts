@@ -1515,6 +1515,19 @@ const en: MessageSchema = {
         noArea: "No area",
       },
     },
+    values: {
+      loading: "Loading values …",
+      unreadable: "The blueprint cannot be read right now. The values stay as they are.",
+      standStill:
+        "This automation stands still because the blueprint now asks for “{names}”. Fill it in and save, then it runs again.",
+      gone: "{names} no longer exists in the blueprint. The value does no harm, it just has no effect.",
+      removeGone: "Remove",
+      reset: "Back to default: {value}",
+      save: "Save in HA",
+      saved: "Saved in HA.",
+      awake: "Saved, it runs again.",
+      backToList: "Back to the list",
+    },
     selector: {
       entity: "an entity",
       device: "a device",

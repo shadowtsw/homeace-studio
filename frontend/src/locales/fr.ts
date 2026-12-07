@@ -1550,6 +1550,20 @@ const fr: MessageSchema = {
         noArea: "Sans pièce",
       },
     },
+    values: {
+      loading: "Chargement des valeurs …",
+      unreadable:
+        "Le blueprint ne peut pas être lu pour le moment. Les valeurs restent telles quelles.",
+      standStill:
+        "Cette automatisation est à l’arrêt, car le blueprint demande maintenant « {names} ». Remplissez-le et enregistrez, elle repartira.",
+      gone: "{names} n’existe plus dans le blueprint. La valeur ne gêne pas, elle n’a simplement aucun effet.",
+      removeGone: "Supprimer",
+      reset: "Revenir à la valeur par défaut : {value}",
+      save: "Enregistrer dans HA",
+      saved: "Enregistré dans HA.",
+      awake: "Enregistré, elle repart.",
+      backToList: "Retour à la liste",
+    },
     selector: {
       entity: "une entité",
       device: "un appareil",

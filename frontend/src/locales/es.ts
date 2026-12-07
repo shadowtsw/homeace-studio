@@ -1528,6 +1528,19 @@ const es: MessageSchema = {
         noArea: "Sin área",
       },
     },
+    values: {
+      loading: "Cargando valores …",
+      unreadable: "Ahora mismo no se puede leer el blueprint. Los valores se quedan como están.",
+      standStill:
+        "Esta automatización está parada porque el blueprint ahora pide «{names}». Rellénalo y guarda, y volverá a funcionar.",
+      gone: "{names} ya no existe en el blueprint. El valor no molesta, simplemente no tiene efecto.",
+      removeGone: "Quitar",
+      reset: "Volver al valor predeterminado: {value}",
+      save: "Guardar en HA",
+      saved: "Guardado en HA.",
+      awake: "Guardado, vuelve a funcionar.",
+      backToList: "Volver a la lista",
+    },
     selector: {
       entity: "una entidad",
       device: "un dispositivo",

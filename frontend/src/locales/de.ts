@@ -1531,6 +1531,19 @@ export default {
         noArea: "Ohne Bereich",
       },
     },
+    values: {
+      loading: "Werte werden geladen …",
+      unreadable: "Die Blueprint lässt sich gerade nicht lesen. Die Werte bleiben, wie sie sind.",
+      standStill:
+        "Diese Automation steht still, weil die Blueprint jetzt „{names}“ verlangt. Trag es ein und speichere, dann läuft sie wieder.",
+      gone: "{names} gibt es in der Blueprint nicht mehr. Der Wert stört nicht, er hat nur keine Wirkung.",
+      removeGone: "Entfernen",
+      reset: "Auf Vorgabe zurück: {value}",
+      save: "In HA speichern",
+      saved: "In HA gespeichert.",
+      awake: "Gespeichert, sie läuft wieder.",
+      backToList: "Zurück zur Liste",
+    },
     selector: {
       entity: "eine Entität",
       device: "ein Gerät",

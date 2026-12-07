@@ -1,87 +1,100 @@
 <template>
-  <!-- A number, a switch, a text, a time or a duration is typed right in the tile -->
-  <span v-if="ingredient.field === FIELD_KIND.number" class="fill-value">
-    <input
-      class="field-input fill-value__input fill-value__input--short"
-      type="number"
-      :value="typeof shown === 'number' || typeof shown === 'string' ? shown : ''"
-      :min="numberOption(ingredient, 'min')"
-      :max="numberOption(ingredient, 'max')"
-      :step="numberOption(ingredient, 'step') ?? 'any'"
-      :aria-label="ingredient.name"
-      :data-fill-input="ingredient.key"
-      @input="onNumber"
-    />
-    <span v-if="unit" class="fill-value__unit">{{ unit }}</span>
-  </span>
+  <span class="fill-value">
+    <!-- A number, a switch, a text, a time or a duration is typed right in the tile -->
+    <template v-if="ingredient.field === FIELD_KIND.number">
+      <input
+        class="field-input fill-value__input fill-value__input--short"
+        type="number"
+        :value="typeof shown === 'number' || typeof shown === 'string' ? shown : ''"
+        :min="numberOption(ingredient, 'min')"
+        :max="numberOption(ingredient, 'max')"
+        :step="numberOption(ingredient, 'step') ?? 'any'"
+        :aria-label="ingredient.name"
+        :data-fill-input="ingredient.key"
+        @input="onNumber"
+      />
+      <span v-if="unit" class="fill-value__unit">{{ unit }}</span>
+    </template>
 
-  <span v-else-if="ingredient.field === FIELD_KIND.boolean" class="fill-value">
-    <SwitchToggle
-      :model-value="shown === true"
-      :label="ingredient.name"
-      :data-fill-input="ingredient.key"
-      @update:model-value="(isOn) => emit('update', isOn)"
-    />
-    <span>{{ shown === true ? t("blueprints.fill.on") : t("blueprints.fill.off") }}</span>
-  </span>
+    <template v-else-if="ingredient.field === FIELD_KIND.boolean">
+      <SwitchToggle
+        :model-value="shown === true"
+        :label="ingredient.name"
+        :data-fill-input="ingredient.key"
+        @update:model-value="(isOn) => emit('update', isOn)"
+      />
+      <span>{{ shown === true ? t("blueprints.fill.on") : t("blueprints.fill.off") }}</span>
+    </template>
 
-  <span v-else-if="ingredient.field === FIELD_KIND.time" class="fill-value">
-    <input
-      class="field-input fill-value__input fill-value__input--short"
-      type="time"
-      step="1"
-      :value="typeof shown === 'string' ? shown : ''"
-      :aria-label="ingredient.name"
-      :data-fill-input="ingredient.key"
-      @input="onText"
-    />
-  </span>
+    <template v-else-if="ingredient.field === FIELD_KIND.time">
+      <input
+        class="field-input fill-value__input fill-value__input--short"
+        type="time"
+        step="1"
+        :value="typeof shown === 'string' ? shown : ''"
+        :aria-label="ingredient.name"
+        :data-fill-input="ingredient.key"
+        @input="onText"
+      />
+    </template>
 
-  <span v-else-if="ingredient.field === FIELD_KIND.duration" class="fill-value">
-    <input
-      class="field-input fill-value__input fill-value__input--short"
-      :value="durationText(shown)"
-      placeholder="0:05:00"
-      :aria-label="ingredient.name"
-      :title="t('blueprints.fill.durationHint')"
-      :data-fill-input="ingredient.key"
-      @change="onDuration"
-    />
-    <span class="fill-value__unit">{{ t("blueprints.fill.durationUnit") }}</span>
-  </span>
+    <template v-else-if="ingredient.field === FIELD_KIND.duration">
+      <input
+        class="field-input fill-value__input fill-value__input--short"
+        :value="durationText(shown)"
+        placeholder="0:05:00"
+        :aria-label="ingredient.name"
+        :title="t('blueprints.fill.durationHint')"
+        :data-fill-input="ingredient.key"
+        @change="onDuration"
+      />
+      <span class="fill-value__unit">{{ t("blueprints.fill.durationUnit") }}</span>
+    </template>
 
-  <span
-    v-else-if="ingredient.field === FIELD_KIND.text || ingredient.field === FIELD_KIND.formula"
-    class="fill-value"
-  >
-    <input
-      class="field-input fill-value__input"
-      :class="{ 'fill-value__input--code': ingredient.field === FIELD_KIND.formula }"
-      :value="typeof shown === 'string' ? shown : ''"
-      :aria-label="ingredient.name"
-      :data-fill-input="ingredient.key"
-      autocomplete="off"
-      @input="onText"
-    />
-  </span>
-
-  <!-- Things and choices come from the list column; the tile shows what was taken -->
-  <span v-else class="fill-value">
-    <span
-      class="fill-value__text"
-      :class="{ 'fill-value__text--none': !text }"
-      :title="text || placeholder"
-      >{{ text || placeholder }}</span
+    <template
+      v-else-if="ingredient.field === FIELD_KIND.text || ingredient.field === FIELD_KIND.formula"
     >
+      <input
+        class="field-input fill-value__input"
+        :class="{ 'fill-value__input--code': ingredient.field === FIELD_KIND.formula }"
+        :value="typeof shown === 'string' ? shown : ''"
+        :aria-label="ingredient.name"
+        :data-fill-input="ingredient.key"
+        autocomplete="off"
+        @input="onText"
+      />
+    </template>
+
+    <!-- Things and choices come from the list column; the tile shows what was taken -->
+    <template v-else>
+      <span
+        class="fill-value__text"
+        :class="{ 'fill-value__text--none': !text }"
+        :title="text || placeholder"
+        >{{ text || placeholder }}</span
+      >
+      <button
+        v-if="isGiven"
+        type="button"
+        class="fill-value__clear"
+        :aria-label="t('blueprints.fill.clear', { name: ingredient.name })"
+        :title="t('blueprints.fill.clear', { name: ingredient.name })"
+        @click.stop="emit('update', undefined)"
+      >
+        <span class="mdi mdi-close" />
+      </button>
+    </template>
+    <!-- A finished entry: a changed setting goes back to the blueprint's default (scene A4) -->
     <button
-      v-if="canClear"
+      v-if="canReset && isTyped && isGiven && !isRequired"
       type="button"
       class="fill-value__clear"
-      :aria-label="t('blueprints.fill.clear', { name: ingredient.name })"
-      :title="t('blueprints.fill.clear', { name: ingredient.name })"
+      :aria-label="t('blueprints.values.reset', { value: defaultText })"
+      :title="t('blueprints.values.reset', { value: defaultText })"
+      data-fill-reset
       @click.stop="emit('update', undefined)"
     >
-      <span class="mdi mdi-close" />
+      <span class="mdi mdi-undo-variant" />
     </button>
   </span>
 </template>
@@ -111,6 +124,8 @@ const props = defineProps<{
   value: unknown;
   /** Names of entities, devices and areas, for the things taken. */
   names: Record<string, string>;
+  /** A finished entry: a set value can go back to the default. */
+  canReset?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -152,8 +167,27 @@ const placeholder = computed(() =>
   isRequired.value ? t("blueprints.fill.missing") : t(selectorWordKey(props.ingredient)),
 );
 
-/** Only things and choices are cleared here; typed values are emptied in their input. */
-const canClear = computed(() => isGiven.value);
+/** Typed right in the tile; things and choices come from the list and are cleared with "×". */
+const isTyped = computed(() =>
+  (
+    [
+      FIELD_KIND.number,
+      FIELD_KIND.boolean,
+      FIELD_KIND.time,
+      FIELD_KIND.duration,
+      FIELD_KIND.text,
+      FIELD_KIND.formula,
+    ] as string[]
+  ).includes(props.ingredient.field),
+);
+const defaultText = computed(() =>
+  valueText({
+    ingredient: props.ingredient,
+    value: props.ingredient.default,
+    entityNames: props.names,
+    texts: flowTexts.value,
+  }),
+);
 
 function onNumber(event: Event): void {
   const raw = (event.target as HTMLInputElement).value;
