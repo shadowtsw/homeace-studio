@@ -31,6 +31,7 @@ import {
   DOCKER_NAME,
   HA_CONFIGURATION,
   HA_IMAGE,
+  HA_LIMITS,
   HA_URL,
   HA_URL_IN_NETWORK,
   OWNER,
@@ -62,6 +63,9 @@ const EXPECTED_REFUSALS = new Set(["Blueprint in use (home_assistant_error)"]);
 const docker = createDocker();
 
 await main();
+// Nothing may keep the process alive once the summary is out: since HA 2026.12.1 it no longer ended
+// on its own, and pruefen.mjs waits for the end.
+process.exit(process.exitCode ?? 0);
 
 async function main() {
   // Start from scratch, or only clean up
@@ -187,6 +191,7 @@ function startHa(haImage) {
     DOCKER_NAME.ha,
     "--network",
     DOCKER_NAME.network,
+    ...HA_LIMITS,
     "-p",
     ports,
     "-v",
