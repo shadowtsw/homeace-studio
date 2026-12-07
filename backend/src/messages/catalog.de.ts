@@ -8,6 +8,7 @@ export const CATALOG_DE: Catalog = {
   NOT_FOUND: "Nicht gefunden.",
   CONFLICT: "Die Aktion steht im Konflikt mit dem aktuellen Stand.",
   REQUEST_FAILED: "Die Anfrage konnte nicht verarbeitet werden.",
+  PAYLOAD_TOO_LARGE: "Das ist zu groß zum Senden.",
   INTERNAL_ERROR: "Ein unerwarteter Fehler ist aufgetreten.",
 
   INVALID_VALUE: "Ungültiger Wert.",
@@ -165,6 +166,15 @@ export const CATALOG_DE: Catalog = {
   THEME_INVALID: "Das ist kein gültiges Theme.",
   THEME_LIMIT_REACHED: "Höchstens {count} eigene Themes. Lösche eines, um ein neues anzulegen.",
   THEME_NOT_FOUND: "Dieses Theme gibt es nicht mehr.",
+  BLUEPRINT_NOT_FOUND: "Diese Blueprint gibt es in Home Assistant nicht (mehr).",
+  BLUEPRINT_REFUSED: "HomeAce nimmt diese Blueprint nicht an.",
+  BLUEPRINT_BUSY: "Gerade werden schon andere Blueprints geprüft. Versuch es gleich noch einmal.",
+  BLUEPRINT_PATH_INVALID: "„{path}“ geht als Dateiname nicht.",
+  BLUEPRINT_EXISTS: "„{path}“ gibt es schon.",
+  BLUEPRINT_INVALID: "Home Assistant nimmt diese Blueprint nicht an: {reason}",
+  BLUEPRINT_IN_USE: "„{path}“ wird noch benutzt und lässt sich nicht löschen.",
+  BLUEPRINT_SAVED: "Blueprint gespeichert.",
+  BLUEPRINT_DELETED: "Blueprint gelöscht.",
   HELPER_NOT_DELETABLE:
     "{entityId} lässt sich hier nicht löschen. Template- und Gruppen-Helfer löschst du vorerst in Home Assistant.",
 };

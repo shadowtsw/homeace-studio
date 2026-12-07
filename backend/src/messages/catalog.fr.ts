@@ -8,6 +8,7 @@ export const CATALOG_FR: Catalog = {
   NOT_FOUND: "Introuvable.",
   CONFLICT: "Cela entre en conflit avec l'état actuel.",
   REQUEST_FAILED: "La requête n'a pas pu être traitée.",
+  PAYLOAD_TOO_LARGE: "C'est trop volumineux pour être envoyé.",
   INTERNAL_ERROR: "Une erreur inattendue s'est produite.",
 
   INVALID_VALUE: "Valeur non valide.",
@@ -165,6 +166,15 @@ export const CATALOG_FR: Catalog = {
   THEME_LIMIT_REACHED:
     "{count} thèmes personnels au maximum. Supprimez-en un pour en ajouter un nouveau.",
   THEME_NOT_FOUND: "Ce thème n'existe plus.",
+  BLUEPRINT_NOT_FOUND: "Home Assistant n'a pas (ou plus) ce blueprint.",
+  BLUEPRINT_REFUSED: "HomeAce n'accepte pas ce blueprint.",
+  BLUEPRINT_BUSY: "D'autres blueprints sont en cours de vérification. Réessayez dans un instant.",
+  BLUEPRINT_PATH_INVALID: "« {path} » ne convient pas comme nom de fichier.",
+  BLUEPRINT_EXISTS: "« {path} » existe déjà.",
+  BLUEPRINT_INVALID: "Home Assistant n'accepte pas ce blueprint : {reason}",
+  BLUEPRINT_IN_USE: "« {path} » est encore utilisé et ne peut pas être supprimé.",
+  BLUEPRINT_SAVED: "Blueprint enregistré.",
+  BLUEPRINT_DELETED: "Blueprint supprimé.",
   HELPER_NOT_DELETABLE:
     "{entityId} ne peut pas être supprimé ici. Pour l'instant, supprimez les entrées de type modèle et groupe dans Home Assistant.",
 };

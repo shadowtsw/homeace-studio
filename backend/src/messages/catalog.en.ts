@@ -8,6 +8,7 @@ export const CATALOG_EN: Catalog = {
   NOT_FOUND: "Not found.",
   CONFLICT: "This conflicts with the current state.",
   REQUEST_FAILED: "The request could not be processed.",
+  PAYLOAD_TOO_LARGE: "This is too large to send.",
   INTERNAL_ERROR: "An unexpected error occurred.",
 
   INVALID_VALUE: "Invalid value.",
@@ -162,6 +163,15 @@ export const CATALOG_EN: Catalog = {
   THEME_INVALID: "This is no valid theme.",
   THEME_LIMIT_REACHED: "At most {count} own themes. Delete one to add a new one.",
   THEME_NOT_FOUND: "This theme no longer exists.",
+  BLUEPRINT_NOT_FOUND: "Home Assistant does not have this blueprint (anymore).",
+  BLUEPRINT_REFUSED: "HomeAce does not accept this blueprint.",
+  BLUEPRINT_BUSY: "Other blueprints are being checked right now. Try again in a moment.",
+  BLUEPRINT_PATH_INVALID: "“{path}” cannot be used as a file name.",
+  BLUEPRINT_EXISTS: "“{path}” already exists.",
+  BLUEPRINT_INVALID: "Home Assistant does not accept this blueprint: {reason}",
+  BLUEPRINT_IN_USE: "“{path}” is still in use and cannot be deleted.",
+  BLUEPRINT_SAVED: "Blueprint saved.",
+  BLUEPRINT_DELETED: "Blueprint deleted.",
   HELPER_NOT_DELETABLE:
     "{entityId} cannot be deleted here. Delete template and group helpers in Home Assistant for now.",
 };

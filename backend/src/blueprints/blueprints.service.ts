@@ -1,0 +1,227 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Inject,
+  Injectable,
+  Logger,
+  NotFoundException,
+  UnprocessableEntityException,
+} from "@nestjs/common";
+
+import { apiError } from "src/common/api/api-response";
+import { HaCommandError } from "src/ha/ha-command.error";
+import { MESSAGE_ID } from "src/messages/message-ids";
+import {
+  BLUEPRINT_DOMAIN,
+  GATE_PROBLEM,
+  type BlueprintDomain,
+  type GateProblem,
+} from "../core/blueprints/blueprintFormat";
+import { hasOwn, plainText } from "../core/blueprints/tree";
+import { freePathFor, importPathFor, isWritablePath } from "./blueprint-paths";
+import { createMarkers, inputKeysOf, summaryOf, toChecked } from "./blueprint-read";
+import {
+  BLUEPRINT_REPOSITORY,
+  HA_BLUEPRINT_ERROR,
+  HA_REASON_MAX_LENGTH,
+} from "./blueprints.constants";
+import type { BlueprintSummary, BlueprintView, ImportPreview } from "./blueprints.model";
+import type { BlueprintCheck } from "./check/blueprint-check";
+import { BlueprintCheckerService } from "./check/blueprint-checker.service";
+import type {
+  BlueprintRef,
+  BlueprintRepository,
+  HaBlueprintEntry,
+  SaveBlueprintOptions,
+} from "./repositories/blueprint.repository";
+
+const DOMAINS: BlueprintDomain[] = [BLUEPRINT_DOMAIN.automation, BLUEPRINT_DOMAIN.script];
+
+export type ImportOptions = {
+  text: string;
+  path: string;
+  allowOverride: boolean;
+  /** The link the browser fetched it from (http or https). */
+  sourceUrl?: string;
+};
+
+/**
+ * HA's blueprints in HomeAce: list, read as a recipe, check and import a file from outside, delete.
+ * Every text from outside goes through the checker (worker, gate) and only the YAML HomeAce wrote
+ * reaches HA. Own blueprints and their versions: OwnBlueprintsService.
+ */
+@Injectable()
+export class BlueprintsService {
+  private readonly logger = new Logger(BlueprintsService.name);
+
+  constructor(
+    @Inject(BLUEPRINT_REPOSITORY) private readonly blueprints: BlueprintRepository,
+    private readonly checker: BlueprintCheckerService,
+  ) {}
+
+  /** Every automation and script blueprint, sorted by name. */
+  async list(): Promise<BlueprintSummary[]> {
+    const lists = await Promise.all(
+      DOMAINS.map(async (domain) => ({ domain, entries: await this.blueprints.list(domain) })),
+    );
+    return lists
+      .flatMap(({ domain, entries }) =>
+        Object.entries(entries).map(([path, entry]) => summaryOf({ domain, path, entry })),
+      )
+      .sort((a, b) => a.name.localeCompare(b.name) || a.path.localeCompare(b.path));
+  }
+
+  /**
+   * An installed blueprint as a recipe (scene A2). A blueprint the gate refuses still opens, with the
+   * gate's problems instead of the recipe.
+   *
+   * @throws NotFoundException `BLUEPRINT_NOT_FOUND` when HA does not list it.
+   */
+  async read(ref: BlueprintRef): Promise<BlueprintView> {
+    const entry = await this.requireEntry(ref);
+    const summary = summaryOf({ ...ref, entry });
+    if (summary.error !== null || !entry.metadata) {
+      return { summary, checked: refused(GATE_PROBLEM.notBlueprint) };
+    }
+
+    const markers = createMarkers(inputKeysOf(entry.metadata.input));
+    const body = markers.restore(
+      await this.blueprints.substitute({ ...ref, input: markers.input }),
+    );
+    if (body === null) return { summary, checked: refused(GATE_PROBLEM.limit) };
+
+    const tree = { ...(body as Record<string, unknown>), blueprint: entry.metadata };
+    return { summary, checked: toChecked(await this.checker.check({ tree })) };
+  }
+
+  /**
+   * A text from outside checked, before anything is saved (scene A5): the recipe and where it would
+   * go, or why it is refused. Refusing is an answer here, not an error.
+   */
+  async preview(text: string): Promise<ImportPreview> {
+    const check = await this.checker.check({ text });
+    if (!check.isOk) return toChecked(check);
+
+    const { domain, name, author } = check.recipe;
+    const taken = new Set(Object.keys(await this.blueprints.list(domain)));
+    const suggestedPath = importPathFor({ name, author });
+    const exists = taken.has(suggestedPath);
+    return {
+      ...toChecked(check),
+      suggestedPath: exists ? freePathFor({ path: suggestedPath, taken }) : suggestedPath,
+      exists,
+    };
+  }
+
+  /**
+   * Checks the text again (never trusts the preview) and saves the YAML HomeAce wrote from it.
+   *
+   * @throws BadRequestException `BLUEPRINT_PATH_INVALID` for a path HomeAce does not write.
+   * @throws UnprocessableEntityException `BLUEPRINT_REFUSED` with the gate's problems.
+   * @throws ConflictException `BLUEPRINT_EXISTS` when the path is taken and not to be replaced.
+   */
+  async importText({
+    text,
+    path,
+    allowOverride,
+    sourceUrl,
+  }: ImportOptions): Promise<BlueprintSummary> {
+    requireWritablePath({ path, isOwn: false });
+    const check = requireAccepted(await this.checker.check({ text }));
+    const domain = check.recipe.domain;
+
+    await this.save({ domain, path, yaml: check.yaml, sourceUrl, allowOverride });
+    this.logger.log(`Imported blueprint ${domain}/${path}`);
+    return this.summary({ domain, path });
+  }
+
+  /**
+   * @throws NotFoundException `BLUEPRINT_NOT_FOUND`.
+   * @throws ConflictException `BLUEPRINT_IN_USE` while an automation or script uses it.
+   */
+  async delete(ref: BlueprintRef): Promise<void> {
+    await this.requireEntry(ref);
+    try {
+      await this.blueprints.delete(ref);
+    } catch (error) {
+      if (error instanceof HaCommandError && error.code === HA_BLUEPRINT_ERROR.inUse) {
+        throw new ConflictException(
+          apiError({ message: MESSAGE_ID.blueprintInUse, details: { params: { path: ref.path } } }),
+        );
+      }
+      throw error;
+    }
+    this.logger.log(`Deleted blueprint ${ref.domain}/${ref.path}`);
+  }
+
+  /** The automations or scripts made from the blueprint, by entity ID. */
+  async users(ref: BlueprintRef): Promise<string[]> {
+    await this.requireEntry(ref);
+    return this.blueprints.users(ref);
+  }
+
+  /**
+   * Writes YAML HomeAce wrote itself; HA's refusals become messages.
+   *
+   * @throws ConflictException `BLUEPRINT_EXISTS`; UnprocessableEntityException `BLUEPRINT_INVALID`.
+   */
+  async save(options: SaveBlueprintOptions): Promise<void> {
+    try {
+      await this.blueprints.save(options);
+    } catch (error) {
+      throw toSaveError(error, options.path);
+    }
+  }
+
+  async summary(ref: BlueprintRef): Promise<BlueprintSummary> {
+    return summaryOf({ ...ref, entry: await this.requireEntry(ref) });
+  }
+
+  /** @throws NotFoundException `BLUEPRINT_NOT_FOUND` when HA does not list it. */
+  async requireEntry({ domain, path }: BlueprintRef): Promise<HaBlueprintEntry> {
+    const entries = await this.blueprints.list(domain);
+    if (!hasOwn(entries, path)) {
+      throw new NotFoundException(
+        apiError({ message: MESSAGE_ID.blueprintNotFound, details: { params: { path } } }),
+      );
+    }
+    return entries[path];
+  }
+}
+
+function refused(code: GateProblem["code"]): { isOk: false; problems: GateProblem[] } {
+  return { isOk: false, problems: [{ code, path: "" }] };
+}
+
+/** @throws BadRequestException `BLUEPRINT_PATH_INVALID`. */
+export function requireWritablePath({ path, isOwn }: { path: string; isOwn: boolean }): void {
+  if (!isWritablePath({ path, isOwn })) {
+    throw new BadRequestException(
+      apiError({ message: MESSAGE_ID.blueprintPathInvalid, details: { params: { path } } }),
+    );
+  }
+}
+
+/** @throws UnprocessableEntityException `BLUEPRINT_REFUSED` with the gate's problems. */
+export function requireAccepted(check: BlueprintCheck): Extract<BlueprintCheck, { isOk: true }> {
+  if (check.isOk) return check;
+  throw new UnprocessableEntityException(
+    apiError({ message: MESSAGE_ID.blueprintRefused, details: { problems: check.problems } }),
+  );
+}
+
+function toSaveError(error: unknown, path: string): unknown {
+  if (!(error instanceof HaCommandError)) return error;
+  if (error.code === HA_BLUEPRINT_ERROR.alreadyExists) {
+    return new ConflictException(
+      apiError({ message: MESSAGE_ID.blueprintExists, details: { params: { path } } }),
+    );
+  }
+  if (error.code === HA_BLUEPRINT_ERROR.invalidFormat) {
+    const reason = plainText({ text: error.message, maxLength: HA_REASON_MAX_LENGTH });
+    return new UnprocessableEntityException(
+      apiError({ message: MESSAGE_ID.blueprintInvalid, details: { params: { reason } } }),
+    );
+  }
+  return error;
+}

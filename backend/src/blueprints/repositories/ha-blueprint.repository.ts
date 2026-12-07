@@ -1,0 +1,69 @@
+import { Injectable } from "@nestjs/common";
+
+import type { BlueprintDomain } from "../../core/blueprints/blueprintFormat";
+import { HaConnectionService } from "../../ha/ha-connection.service";
+import { HA_COMMAND } from "../../ha/ha.constants";
+import type {
+  BlueprintRef,
+  BlueprintRepository,
+  HaBlueprintEntry,
+  SaveBlueprintOptions,
+  SubstituteOptions,
+} from "./blueprint.repository";
+
+/** `search/related` names the users of a blueprint under its domain. */
+type HaRelated = Partial<Record<BlueprintDomain, string[]>>;
+
+/** `search/related` item types of blueprints: `automation_blueprint`, `script_blueprint`. */
+const RELATED_SUFFIX = "_blueprint";
+
+@Injectable()
+export class HaBlueprintRepository implements BlueprintRepository {
+  constructor(private readonly ha: HaConnectionService) {}
+
+  list(domain: BlueprintDomain): Promise<Record<string, HaBlueprintEntry>> {
+    return this.ha.call<Record<string, HaBlueprintEntry>>({
+      type: HA_COMMAND.blueprintList,
+      payload: { domain },
+    });
+  }
+
+  async substitute({ domain, path, input }: SubstituteOptions): Promise<Record<string, unknown>> {
+    const answer = await this.ha.call<{ substituted_config: Record<string, unknown> }>({
+      type: HA_COMMAND.blueprintSubstitute,
+      payload: { domain, path, input },
+    });
+    return answer.substituted_config;
+  }
+
+  async save({
+    domain,
+    path,
+    yaml,
+    sourceUrl,
+    allowOverride,
+  }: SaveBlueprintOptions): Promise<void> {
+    await this.ha.call({
+      type: HA_COMMAND.blueprintSave,
+      payload: {
+        domain,
+        path,
+        yaml,
+        ...(sourceUrl ? { source_url: sourceUrl } : {}),
+        ...(allowOverride ? { allow_override: true } : {}),
+      },
+    });
+  }
+
+  async delete({ domain, path }: BlueprintRef): Promise<void> {
+    await this.ha.call({ type: HA_COMMAND.blueprintDelete, payload: { domain, path } });
+  }
+
+  async users({ domain, path }: BlueprintRef): Promise<string[]> {
+    const related = await this.ha.call<HaRelated>({
+      type: HA_COMMAND.searchRelated,
+      payload: { item_type: domain + RELATED_SUFFIX, item_id: path },
+    });
+    return related[domain] ?? [];
+  }
+}

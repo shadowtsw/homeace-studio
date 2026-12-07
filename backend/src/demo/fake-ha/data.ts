@@ -10,6 +10,7 @@ import type {
 } from "../../ha/ha.types";
 import { DEMO_EVENT_DELAY_MS } from "../demo.constants";
 import type { DemoHome } from "../demo-home";
+import { seedBlueprints } from "./blueprints";
 import type { GroupEntry, GroupFlow } from "./groups";
 import type { EventHandler, FlowKind, Payload } from "./shared";
 
@@ -26,6 +27,8 @@ export type FakeHaData = {
   /** scenes.yaml by scene id. */
   readonly sceneConfigs: Map<string, Payload>;
   readonly flowConfigs: Map<FlowKind, Map<string, Payload>>;
+  /** Blueprint files below `blueprints/<domain>/` by path, as parsed trees. */
+  readonly blueprints: Map<FlowKind, Map<string, Payload>>;
   readonly handlers: Map<string, EventHandler[]>;
   readonly devices: Map<string, HaDevice>;
   readonly areas: HaArea[];
@@ -60,6 +63,7 @@ export function createData(home: DemoHome): FakeHaData {
       ["automation", new Map()],
       ["script", new Map()],
     ]),
+    blueprints: seedBlueprints(),
     handlers: new Map<string, EventHandler[]>(),
     devices: new Map<string, HaDevice>(),
     areas: home.areas,

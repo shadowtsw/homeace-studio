@@ -1,0 +1,29 @@
+import type { BlueprintDomain } from "../../core/blueprints/blueprintFormat";
+
+/** One entry of HA's `blueprint/list`: the header of a file, or why HA could not load it. */
+export type HaBlueprintEntry = { metadata?: Record<string, unknown>; error?: string };
+
+export type BlueprintRef = { domain: BlueprintDomain; path: string };
+
+export type SaveBlueprintOptions = BlueprintRef & {
+  /** Only YAML HomeAce wrote itself (`checkBlueprintText` / `checkRecipe`). */
+  yaml: string;
+  sourceUrl?: string;
+  /** HA refuses an existing path without it; HomeAce sends it only after asking. */
+  allowOverride: boolean;
+};
+
+export type SubstituteOptions = BlueprintRef & { input: Record<string, unknown> };
+
+export interface BlueprintRepository {
+  /** Every blueprint of a domain by path (`blueprint/list`). */
+  list(domain: BlueprintDomain): Promise<Record<string, HaBlueprintEntry>>;
+  /** The blueprint's body filled with these values, as HA does it (`blueprint/substitute`). */
+  substitute(options: SubstituteOptions): Promise<Record<string, unknown>>;
+  /** Writes a blueprint file below `blueprints/<domain>/` (`blueprint/save`). */
+  save(options: SaveBlueprintOptions): Promise<void>;
+  /** Deletes the file; HA refuses while an automation or script uses it (`blueprint/delete`). */
+  delete(ref: BlueprintRef): Promise<void>;
+  /** The automations or scripts made from it, by entity ID (`search/related`). */
+  users(ref: BlueprintRef): Promise<string[]>;
+}

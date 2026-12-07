@@ -44,7 +44,15 @@ const COPY_OF_VERSION_1 = VERSION_1.replace(
   "  name: HA check light (Version 1)\n",
 );
 
+/** A text from outside, as the browser would hand it over: comments, a tag in the name. */
+const IMPORTED = VERSION_1.replace("  name: HA check light\n", "# from outside\n  name: HA check <b>import</b>\n");
+
 export const BLUEPRINT_CHECKS = [
+  {
+    area: "Blueprint files",
+    name: "app: check and import a text, read it as a recipe; refused twice and while in use",
+    run: checkThroughApp,
+  },
   {
     area: "Blueprint files",
     name: "own blueprint: saved in the blueprint folder, listed at once; again only with allow_override",
@@ -89,6 +97,49 @@ async function checkSave(context) {
 
   context.shared.ownBlueprint = { isSaved: true };
   return `${main}: listed, overwrite refused, taken with allow_override`;
+}
+
+async function checkThroughApp(context) {
+  const path = TEST_DATA.importedBlueprint.path;
+  const ref = `domain=${DOMAIN}&path=${encodeURIComponent(path)}`;
+
+  // The check saves nothing and answers with a recipe, never with YAML
+  const preview = await context.app.ok("POST", "/api/blueprints/check", { text: IMPORTED });
+  assert(preview.isOk && !("yaml" in preview), `check answered ${JSON.stringify(preview).slice(0, 200)}`);
+  const refused = await context.app.ok("POST", "/api/blueprints/check", {
+    text: IMPORTED.replace("event_type: homeace_ha_check_never", "event_type: !secret x"),
+  });
+  assert(refused.isOk === false && refused.problems[0]?.code === "forbiddenTag", "a !secret got in");
+
+  const saved = await context.app.ok("POST", "/api/blueprints/import", { text: IMPORTED, path });
+  assert(saved.name === "HA check import", `saved as ${JSON.stringify(saved.name)}`);
+  const again = await context.app.request("POST", "/api/blueprints/import", { text: IMPORTED, path });
+  assert(again.status === 409, `a second import without allowOverride gave ${again.status}`);
+
+  const target = await createBoolean(context);
+  const { id } = TEST_DATA.importedBlueprint;
+  try {
+    // HA reads what HomeAce wrote: the app reads it back through blueprint/substitute
+    const view = await context.app.ok("GET", `/api/blueprints/read?${ref}`);
+    const keys = view.checked.recipe?.ingredients.map((item) => item.key) ?? [];
+    assert(view.checked.isOk && keys.join() === "target", `read as ${JSON.stringify(view.checked)}`);
+
+    await createFromBlueprint(context, { id, name: "Check imported", path, input: { target } });
+    const users = await context.app.ok("GET", `/api/blueprints/users?${ref}`);
+    assert(users.length === 1, `the app names ${users.length} users`);
+    const inUse = await context.app.request("DELETE", `/api/blueprints?${ref}`);
+    assert(inUse.status === 409 && inUse.message === "BLUEPRINT_IN_USE", `delete in use: ${inUse.status}`);
+  } finally {
+    await context.haRest("DELETE", `/api/config/automation/config/${id}`).catch(() => {});
+    await sleep(TIMING.settleMs);
+    await context.app.request("DELETE", `/api/blueprints?${ref}`);
+    const booleanId = target.slice("input_boolean.".length);
+    await context.socket.call("input_boolean/delete", { input_boolean_id: booleanId }).catch(() => {});
+  }
+
+  const listed = await context.app.ok("GET", "/api/blueprints");
+  assert(!listed.some((item) => item.path === path), "the imported blueprint is still listed");
+  return `${path}: checked, imported once, read as a recipe, delete refused in use, deleted`;
 }
 
 async function checkFrozenCopy(context) {

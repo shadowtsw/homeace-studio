@@ -1,0 +1,32 @@
+import type { BlueprintDomain, GateProblem, GateTexts } from "../core/blueprints/blueprintFormat";
+import type { Recipe } from "../core/blueprints/recipe";
+
+/** One blueprint HA has installed, as the list shows it. Texts are plain text, never markup. */
+export type BlueprintSummary = {
+  domain: BlueprintDomain;
+  /** Below `blueprints/<domain>/`, as HA names it: `homeace/motion_light.yaml`. */
+  path: string;
+  name: string;
+  description: string;
+  author: string;
+  sourceUrl: string;
+  inputCount: number;
+  /** Made in HomeAce: in the `homeace/` folder. */
+  isOwn: boolean;
+  /** HA could not load the file (its reason, plain text); null when it is fine. */
+  error: string | null;
+};
+
+/** A checked blueprint as a recipe, or why HomeAce does not take it. */
+export type CheckedBlueprint =
+  { isOk: true; recipe: Recipe; text: GateTexts } | { isOk: false; problems: GateProblem[] };
+
+/** An installed blueprint read through HA, shown as a recipe (scene A2). */
+export type BlueprintView = { summary: BlueprintSummary; checked: CheckedBlueprint };
+
+/** A text from outside (file, link, pasted) after the check, before anything is saved (scene A5). */
+export type ImportPreview = CheckedBlueprint & {
+  /** Where it would be saved, and whether a blueprint is there already. */
+  suggestedPath?: string;
+  exists?: boolean;
+};

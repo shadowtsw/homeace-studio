@@ -810,3 +810,32 @@ as outside. 20 versions without a name per entry, the oldest drops out; at most 
   (`TRASH_RESTORED`, `404 TRASH_NOT_FOUND`). Both trash routes are declared before `:entityId`.
 
 More on the model, the trash and the UI: [features/versions.md](features/versions.md).
+
+## Blueprints: /api/blueprints
+
+HA's blueprint files (automation and script) as recipes; model, rules and the check in
+[features/blueprints.md](features/blueprints.md). HA's `blueprint/*` commands need an HA admin, so these
+routes do too. Paths contain `/` and travel as query (`?domain=automation&path=homeace/x.yaml`). Only
+these routes take bodies up to 4 MB (a blueprint text has at most 1 MB); every other route keeps
+Express's 100 KB, and a larger body is `413 PAYLOAD_TOO_LARGE`.
+
+- `GET /api/blueprints` → `[{ domain, path, name, description, author, sourceUrl, inputCount, isOwn,
+  error }]` for both domains, sorted by name. Texts are plain text (tags and invisible characters
+  removed), `sourceUrl` only http(s), `isOwn` for `homeace/…`, `error` is HA's reason when it cannot
+  load the file.
+- `GET /api/blueprints/read?domain&path` → `{ summary, checked }`: `checked` is `{ isOk: true, recipe,
+  text }` or `{ isOk: false, problems }` (the gate's codes, core `GATE_PROBLEM`). Read through
+  `blueprint/substitute` with markers. `404 BLUEPRINT_NOT_FOUND` when HA does not list it.
+- `GET /api/blueprints/users?domain&path` → entity IDs of the automations or scripts made from it.
+- `POST /api/blueprints/check` `{ text }` (at most 1 MB) checks a text from a file, a link the browser
+  fetched, or pasted; nothing is saved. → `{ isOk: true, recipe, text, suggestedPath, exists }` or
+  `{ isOk: false, problems: [{ code, path, params? }] }` (200 both: refusing is an answer). `params` of
+  reader problems: `line`, `column`, never the text. `suggestedPath` is free; `exists` says the first
+  proposal was taken. `429 BLUEPRINT_BUSY` while two checks run.
+- `POST /api/blueprints/import` `{ text, path, allowOverride?, sourceUrl? }` checks the text again and
+  saves what HomeAce writes from it (`BLUEPRINT_SAVED`) → the list row. `path`: one folder and a file,
+  `[a-z0-9_-]`, `.yaml`, never `homeace/` (`400 BLUEPRINT_PATH_INVALID`); `sourceUrl` http(s).
+  `422 BLUEPRINT_REFUSED` with `data.problems`, `409 BLUEPRINT_EXISTS` without `allowOverride`,
+  `422 BLUEPRINT_INVALID` (`params.reason`, HA's own refusal as plain text).
+- `DELETE /api/blueprints?domain&path` (`BLUEPRINT_DELETED`); `409 BLUEPRINT_IN_USE` while an automation
+  or script uses it, `404 BLUEPRINT_NOT_FOUND`.

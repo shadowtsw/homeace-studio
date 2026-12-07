@@ -8,6 +8,7 @@ import { CheckupModule } from "./checkup/checkup.module";
 import { CategoriesModule } from "./categories/categories.module";
 import { EntryAreasModule } from "./areas/entry-areas.module";
 import { BatteryModule } from "./battery/battery.module";
+import { BlueprintsModule } from "./blueprints/blueprints.module";
 import { LabelsModule } from "./labels/labels.module";
 import { DependenciesModule } from "./dependencies/dependencies.module";
 import { ScenesModule } from "./scenes/scenes.module";
@@ -57,6 +58,7 @@ import { DryRunModule } from "./dryrun/dryrun.module";
     EntitySortingModule,
     VersionsModule,
     DryRunModule,
+    BlueprintsModule,
   ],
   providers: [
     // Every answer uses the { message, error, data } envelope (docs/api.md).

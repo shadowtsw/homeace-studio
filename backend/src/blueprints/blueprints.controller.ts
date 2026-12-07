@@ -1,0 +1,57 @@
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Post, Query } from "@nestjs/common";
+
+import { ResponseMessage } from "src/common/api/response-message.decorator";
+import { MESSAGE_ID } from "src/messages/message-ids";
+import { BLUEPRINTS_ROUTE } from "./blueprints.constants";
+import type { BlueprintSummary, BlueprintView, ImportPreview } from "./blueprints.model";
+import { BlueprintsService } from "./blueprints.service";
+import { BlueprintRefQuery, CheckBlueprintDto, ImportBlueprintDto } from "./dto/blueprint.dto";
+
+/** HA's blueprints (docs/api.md, "Blueprints"). Paths contain `/`, so they travel as query. */
+@Controller(BLUEPRINTS_ROUTE)
+export class BlueprintsController {
+  constructor(private readonly blueprints: BlueprintsService) {}
+
+  @Get()
+  list(): Promise<BlueprintSummary[]> {
+    return this.blueprints.list();
+  }
+
+  /** An installed blueprint as a recipe, or why HomeAce cannot show it as one. */
+  @Get("read")
+  read(@Query() ref: BlueprintRefQuery): Promise<BlueprintView> {
+    return this.blueprints.read(ref);
+  }
+
+  /** The automations or scripts made from it, by entity ID. */
+  @Get("users")
+  users(@Query() ref: BlueprintRefQuery): Promise<string[]> {
+    return this.blueprints.users(ref);
+  }
+
+  /** Checks a text from outside; nothing is saved. A refusal is an answer (`isOk: false`). */
+  @Post("check")
+  @HttpCode(HttpStatus.OK)
+  preview(@Body() dto: CheckBlueprintDto): Promise<ImportPreview> {
+    return this.blueprints.preview(dto.text);
+  }
+
+  /** Checks the text again and saves what HomeAce writes from it. */
+  @Post("import")
+  @ResponseMessage(MESSAGE_ID.blueprintSaved)
+  import(@Body() dto: ImportBlueprintDto): Promise<BlueprintSummary> {
+    return this.blueprints.importText({
+      text: dto.text,
+      path: dto.path,
+      allowOverride: dto.allowOverride === true,
+      sourceUrl: dto.sourceUrl,
+    });
+  }
+
+  @Delete()
+  @ResponseMessage(MESSAGE_ID.blueprintDeleted)
+  async delete(@Query() ref: BlueprintRefQuery): Promise<null> {
+    await this.blueprints.delete(ref);
+    return null;
+  }
+}

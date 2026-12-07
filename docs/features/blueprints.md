@@ -6,8 +6,9 @@ writes a blueprint again, or fills it in to an automation or script. A recipe al
 existing automation ("Blueprint daraus machen").
 
 **Status (0.17, in build):** the core (`core/blueprints/`) is done with tests: reader, gate, recipe,
-form model, room presets, formulas, "Je nachdem", YAML writer, dry-run interface. Backend endpoints and
-UI follow (build plan 0.17: package 2 backend, then the UI packages). Nothing of it is visible yet.
+form model, room presets, formulas, "Je nachdem", YAML writer, dry-run interface. The backend
+(package 2) lists, reads, checks, imports and deletes blueprints ([api.md](../api.md#blueprints-apiblueprints));
+using one, changing values, own blueprints with versions and the device facts follow. No UI yet.
 
 ## Words
 
@@ -40,16 +41,33 @@ UI follow (build plan 0.17: package 2 backend, then the UI packages). Nothing of
 | YAML writer (no dependency) | `core/blueprints/yamlWriter.ts` |
 | Coverage of field kinds | `core/blueprints/coverage.ts` |
 | HA check probes: save, overwrite, frozen copy | `scripts/ha-check/checks-blueprints.mjs` |
+| Backend: list, read, check, import, delete | `backend/src/blueprints/blueprints.service.ts`, `blueprints.controller.ts` |
+| Backend: YAML reader with HA's rules, only `!input` | `backend/src/blueprints/check/ha-yaml.ts` |
+| Backend: the whole check of a text, recipe or tree (reader → gate → recipe → written → read back) | `backend/src/blueprints/check/blueprint-check.ts` |
+| Backend: the check in a worker with time and memory limits, at most two at once | `check/run-in-worker.ts`, `check/blueprint-check.worker.ts`, `check/blueprint-checker.service.ts` |
+| Backend: list rows, reading an installed blueprint through markers | `backend/src/blueprints/blueprint-read.ts` |
+| Backend: paths HomeAce writes (import, own, frozen copy, free name) | `backend/src/blueprints/blueprint-paths.ts` |
+| Demo: blueprint files and HA's `blueprint/*` answers | `backend/src/demo/demo-blueprints.ts`, `demo/fake-ha/blueprints.ts` |
 
 `core/` is copied to the frontend and the backend (see [recipes.md](../recipes.md#shared-code-in-core)).
 
-## Call chain (planned for package 2)
+## Call chain
 
-File, link or pasted text → backend: size check, YAML parse with HA's rules, only `!input` as a tag →
-`checkBlueprint` (gate) → `recipeFromBlueprint` → frontend: `openWithArea` / `buildForm` → values →
-backend: gate again, `writeYaml(blueprintTree(recipe))` → `blueprint/save` under
-`blueprints/<domain>/homeace/` → automation with `use_blueprint` and the values. The frontend shows
-`fillRecipe` / `dryRunInputForBlueprint` before anything is saved.
+**From outside** (file, link, pasted text; scene A5): the browser reads the file or fetches the link
+(HomeAce's backend never goes to the internet) → `POST /api/blueprints/check` → worker: size ≤ 1 MB,
+`readHaYaml` (HA's rules, only `!input`) → `checkBlueprint` (gate) → `recipeFromBlueprint` →
+`writeYaml(blueprintTree(recipe))` → that YAML read back must be the same tree → answer: recipe and
+texts, never the YAML. Saving (`POST /api/blueprints/import`) sends the text again and runs the whole
+check again; `blueprint/save` gets only the YAML HomeAce wrote.
+
+**Installed** (scene A2): `blueprint/list` gives the header; `blueprint/substitute` with a marker
+(`homeace-input-<random>-<key>`) for every input gives the body; markers become `!input` places again;
+the tree goes through the same worker check.
+
+**Planned** (rest of package 2): frontend `openWithArea` / `buildForm` → values → backend: automation
+with `use_blueprint` and the values; own blueprints: recipe → same check → `blueprint/save` under
+`blueprints/<domain>/homeace/`. The frontend shows `fillRecipe` / `dryRunInputForBlueprint` before
+anything is saved.
 
 ## Rules
 
@@ -69,6 +87,17 @@ backend: gate again, `writeYaml(blueprintTree(recipe))` → `blueprint/save` und
   sign (`1e5` and `1.5e3` are text, `1.5e+3` is 1500); a block scalar at the end of a file without a
   final line break keeps no line break. Dates (`2024-01-02`) become date objects, which the gate
   refuses. Measured against HA's own loader on 616 community files: same reading for all.
+- **The reader takes nothing else** (`ha-yaml.ts`, library `yaml` 2.x): every tag but `!input` (also
+  `!!str`), a `%TAG` directive, `%YAML` other than 1.1, a key twice in one mapping, a mapping or list
+  as a key, more than one document, and more aliases than `MAX_ALIAS_COUNT` (100 by the library's
+  weighting; the most demanding of 626 community files needs 3) refuse the file. A problem names line
+  and column, never the text. When an update of the library changes its YAML 1.1 rules, `pyYamlTags`
+  throws and every check fails closed (a test names it).
+- **The check runs apart** (`run-in-worker.ts`): its own worker thread, 8 s, 128 MB heap, 4 MB stack,
+  at most two at once (`429 BLUEPRINT_BUSY`); then the worker is ended and the file refused
+  (`timeout`). The largest community file (150 KB) takes 167 ms, a 900 KB text about 200 ms.
+- **Reading an installed blueprint has a gap:** an input HA hides with `visible` comes back from
+  `blueprint/substitute` as its default instead of a marker, so its place is missing in the recipe.
 - **Write YAML like HA reads it.** `writeYaml` leaves a text plain only when it is a word, an entity ID
   or a sentence without YAML signs, and not a reserved word; everything else is in double quotes.
   Numbers with an exponent get a dot and a sign (`1.0e+21`). Texts over several lines become literal

@@ -56,6 +56,8 @@ backend/src/
   themes/           own themes per HA user, checked again with core/                features/themes.md
   core/             copy of the shared core/ (themes, dry run, blueprints); edit core/ recipes.md
   dryrun/           dry run with HA's read-only help; trace counter-check (tests)    features/dry-run.md
+  blueprints/       blueprints: list, read, check/ (YAML reader + gate in a worker), import
+                                                                                     features/blueprints.md
   demo/             FakeHa, demo home, demo traces, memory overlay                   setup.md
 ```
 
@@ -155,7 +157,7 @@ Risk per area, quick checks and the check per HA release: [ha-compatibility.md](
 | Dry run: trace counter-check (test builds only) | WS `trace/list`, `trace/get`, `history/history_during_period`, `get_config` |
 | Live changes | WS `subscribe_events` (`state_changed`, `*_registry_updated`) |
 | Dependencies | computed from the flow configs and the members of scenes and groups (no extra API; `search/related` knows no roles and would need one call per entry, so it is only asked about one entity when a group shows no members right now) |
-| Blueprints (planned) | WS `blueprint/list · import · save · delete · substitute` |
+| Blueprints: list, read (with markers), save, delete, who uses one (admins only) | WS `blueprint/list · substitute · save · delete`, `search/related` (`automation_blueprint`, `script_blueprint`); `blueprint/import` is not used (the browser fetches, HomeAce checks) |
 
 ## Which page to read
 

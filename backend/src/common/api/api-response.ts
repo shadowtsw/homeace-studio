@@ -16,6 +16,8 @@ export interface ApiErrorPayload {
   message: MessageId;
   params?: Record<string, string | number>;
   fields?: { field: string; message: MessageId }[];
+  /** Codes the frontend words itself, e.g. why the blueprint gate refused a file (core GATE_PROBLEM). */
+  problems?: { code: string; path: string; params?: Record<string, string | number> }[];
 }
 
 export type ApiErrorOptions = {

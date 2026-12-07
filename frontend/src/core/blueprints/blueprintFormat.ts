@@ -146,6 +146,17 @@ export const GATE_PROBLEM = {
   forbiddenKey: "forbiddenKey",
   /** An object with `!input` and other keys, or `!input` without a text. */
   badInputTag: "badInputTag",
+  // Found by the YAML reader in the backend, before there is a tree (params: line, column)
+  /** Not readable as YAML, or more than one document. */
+  unreadable: "unreadable",
+  /** A YAML tag other than `!input`, or a `%TAG` directive. */
+  forbiddenTag: "forbiddenTag",
+  /** The same key twice in one mapping. */
+  duplicateKey: "duplicateKey",
+  /** More anchors and aliases (`&a`, `*a`) than a blueprint needs. */
+  tooManyAliases: "tooManyAliases",
+  /** Reading and checking took longer than the time limit, or more memory than allowed. */
+  timeout: "timeout",
 } as const;
 export type GateProblemCode = (typeof GATE_PROBLEM)[keyof typeof GATE_PROBLEM];
 
