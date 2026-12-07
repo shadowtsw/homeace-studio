@@ -8,6 +8,7 @@ import {
 } from "@nestjs/common";
 import type { Response } from "express";
 
+import { HaTimeoutError } from "src/ha/ha-timeout.error";
 import { isKnownMessageId } from "src/messages/catalog";
 import { MESSAGE_ID, type MessageId } from "src/messages/message-ids";
 import type { ApiResponse } from "./api-response";
@@ -34,6 +35,15 @@ export class ApiExceptionFilter implements ExceptionFilter {
 
   catch(exception: unknown, host: ArgumentsHost): void {
     const response = host.switchToHttp().getResponse<Response>();
+
+    // HA was too slow: not our error, and HA may still have done it (the text says: reload and look)
+    if (exception instanceof HaTimeoutError) {
+      this.logger.warn(exception.message);
+      const answer: ApiResponse = { message: MESSAGE_ID.haTimeout, error: true, data: null };
+      response.status(HttpStatus.GATEWAY_TIMEOUT).json(answer);
+      return;
+    }
+
     const status =
       exception instanceof HttpException
         ? exception.getStatus()

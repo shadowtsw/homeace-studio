@@ -30,6 +30,7 @@ export const THEME_TOKENS = [
   "--bg",
   "--surface",
   "--surface-2",
+  "--surface-raised",
   "--sunken",
   "--hover",
   "--line",

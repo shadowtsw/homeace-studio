@@ -7,6 +7,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 
+import { HaTimeoutError } from "src/ha/ha-timeout.error";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { ApiExceptionFilter } from "./api-exception.filter";
 import { apiError } from "./api-response";
@@ -108,5 +109,19 @@ describe("ApiExceptionFilter", () => {
     });
     expect(logError.mock.calls).toHaveLength(1);
     logError.mockRestore();
+  });
+
+  it("answers HA's missing answer with 504 HA_TIMEOUT, a warning instead of an error", () => {
+    const logError = jest.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+    const logWarn = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+
+    const { status, body } = captureResponse(new HaTimeoutError('the command "config/x"'));
+
+    expect(status).toBe(504);
+    expect(body).toEqual({ message: MESSAGE_ID.haTimeout, error: true, data: null });
+    expect(logError).not.toHaveBeenCalled();
+    expect(logWarn).toHaveBeenCalledTimes(1);
+    logError.mockRestore();
+    logWarn.mockRestore();
   });
 });

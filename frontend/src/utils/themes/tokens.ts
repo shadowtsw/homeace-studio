@@ -22,6 +22,10 @@ const FLOOR_PAIRS: readonly [ThemeToken, ThemeToken][] = [
   ["--fg", "--surface"],
   ["--muted", "--surface"],
   ["--accent", "--surface"],
+  // The raised ground of small windows on top of a card (chip editor)
+  ["--fg", "--surface-raised"],
+  ["--muted", "--surface-raised"],
+  ["--accent", "--surface-raised"],
   ["--on-accent", "--accent"],
   ["--flow-when", "--surface"],
   ["--flow-if", "--surface"],
@@ -80,6 +84,36 @@ const TEXT_SHARES = {
   strong: { line: 0.45, lineStrong: 0.7, muted: 0.88, faint: 0.75 },
 };
 const SUNKEN_TEXT_SHARE: Record<ColorMode, number> = { light: 0.06, dark: 0.05 };
+
+/**
+ * `--surface-raised`, the ground of small windows on top of a card (chip editor, owner 07.12.): light
+ * versions keep the surface (white stays white), dark ones mix in some text so the window stands
+ * out from the card below. Less where text, quiet text or accent would fall below the floor.
+ */
+const RAISED_TEXT_SHARE: Record<ColorMode, number> = { light: 0, dark: 0.08 };
+const RAISED_STEP = 0.01;
+
+function raisedSurface({
+  surface,
+  mode,
+  text,
+  mustRead,
+}: {
+  surface: string;
+  mode: ColorMode;
+  text: string;
+  mustRead: readonly string[];
+}): string {
+  const raised = (weight: number): string => mixColors({ color: text, other: surface, weight });
+  const readable = (ground: string): boolean =>
+    mustRead.every((color) => contrastRatio(color, ground) >= MIN_CONTRAST);
+  let weight = RAISED_TEXT_SHARE[mode];
+  while (weight > 0 && !readable(raised(weight))) {
+    weight = Math.round((weight - RAISED_STEP) * 100) / 100;
+  }
+
+  return weight > 0 ? raised(weight) : surface;
+}
 
 /**
  * How far a hovered row stands out from the ground it sits on (owner, 05.12.: "der hover marker ist
@@ -187,6 +221,12 @@ export function deriveTokens({ colors, mode, isStrong }: DeriveTokensOptions): T
     "--bg": background,
     "--surface": surface,
     "--surface-2": mixColors({ color: surface, other: background, weight: 0.5 }),
+    "--surface-raised": raisedSurface({
+      surface,
+      mode,
+      text: readable.text,
+      mustRead: [readable.text, muted, readable.accent],
+    }),
     "--sunken": mixColors({
       color: readable.text,
       other: background,

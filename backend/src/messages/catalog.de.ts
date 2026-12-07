@@ -10,6 +10,8 @@ export const CATALOG_DE: Catalog = {
   REQUEST_FAILED: "Die Anfrage konnte nicht verarbeitet werden.",
   PAYLOAD_TOO_LARGE: "Das ist zu groß zum Senden.",
   INTERNAL_ERROR: "Ein unerwarteter Fehler ist aufgetreten.",
+  HA_TIMEOUT:
+    "Home Assistant antwortet nicht rechtzeitig. Ob es trotzdem geklappt hat, siehst du nach dem Neuladen.",
 
   INVALID_VALUE: "Ungültiger Wert.",
   IS_NOT_EMPTY: "Darf nicht leer sein.",

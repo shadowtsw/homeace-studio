@@ -10,6 +10,8 @@ export const CATALOG_RU: Catalog = {
   REQUEST_FAILED: "Не удалось обработать запрос.",
   PAYLOAD_TOO_LARGE: "Это слишком большой объём для отправки.",
   INTERNAL_ERROR: "Произошла непредвиденная ошибка.",
+  HA_TIMEOUT:
+    "Home Assistant не ответил вовремя. Перезагрузите, чтобы увидеть, получилось ли всё же.",
 
   INVALID_VALUE: "Недопустимое значение.",
   IS_NOT_EMPTY: "Не может быть пустым.",

@@ -3,6 +3,8 @@ import { Logger } from "@nestjs/common";
 import { HaCommandError } from "./ha-command.error";
 import { HaConnectionService } from "./ha-connection.service";
 import type { HaEndpoint } from "./ha-endpoint";
+import { HaTimeoutError } from "./ha-timeout.error";
+import { HA_REQUEST_TIMEOUT_MS } from "./ha.constants";
 
 type Listener = (event: { data?: string }) => void;
 
@@ -133,6 +135,16 @@ describe("HaConnectionService", () => {
     expect(subscriptionsOn(second)).toEqual([
       expect.objectContaining({ event_type: "state_changed" }),
     ]);
+  });
+
+  it("says HA did not answer in time when a command gets no result", async () => {
+    jest.useFakeTimers({ doNotFake: ["setImmediate"] });
+    const { result } = await startLoggedIn(service, "config/config_entries/flow");
+    const settled = result.catch((error: unknown) => error);
+
+    jest.advanceTimersByTime(HA_REQUEST_TIMEOUT_MS);
+
+    expect(await settled).toBeInstanceOf(HaTimeoutError);
   });
 
   it("logs in with the token and resolves the command result", async () => {

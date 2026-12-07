@@ -42,6 +42,13 @@ section): the brightness for this device and the theme for the user. The layout 
   derived values literally (light 14 %, dark 12 %). It is no fine-tuned token and is computed again after
   fine-tuned values, so it always fits the theme in the end; the test checks every ready-made version, HA-
   like colours and odd own ones. Which rows use it: [../ui/layout.md](../ui/layout.md#consistency).
+- **Raised ground** (`--surface-raised`, owner 07.12., dummy version 74): the ground of a small window
+  on top of a card, today the chip editor (`ChipEditorPopover.vue`), so it stands out from the flow
+  below. Light versions keep the surface (white stays white); dark ones mix 8 % text into the surface
+  (`raisedSurface`), less where text, quiet text or accent would fall below the floor (`FLOOR_PAIRS`).
+  Standard holds the dummy's value (dark `#262d3a`). The window sets `--surface` to it inside, so its
+  buttons and chips sit on the same ground, and adds an accent frame (1 px accent plus a 35 % ring).
+  The test checks every ready-made version: text, hover rows and the step from the card.
 - **Fine-tuned values** (prepared pro mode, no UI): single tokens per version on top of the derived ones
   (`fineTokens.light` / `.dark`). One that adds a pair below the floor is dropped (`withFineTokens`
   reports it). Found in the dummy: a white `--bg` made the dark version unreadable.

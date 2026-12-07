@@ -1,4 +1,5 @@
 import { HaRestError, HaRestService } from "./ha-rest.service";
+import { HaTimeoutError } from "./ha-timeout.error";
 
 const ENDPOINT = {
   restUrl: "http://ha.local:8123/api",
@@ -66,5 +67,20 @@ describe("HaRestService", () => {
       status: 400,
       errors: { entities: "invalid_entity" },
     });
+  });
+
+  it("says HA did not answer in time when the time limit ends the request", async () => {
+    fetchMock.mockRejectedValue(new DOMException("The operation timed out.", "TimeoutError"));
+
+    const result = service.post({ path: "config/config_entries/flow/abc", body: {} });
+
+    await expect(result).rejects.toBeInstanceOf(HaTimeoutError);
+  });
+
+  it("hands on other failures unchanged", async () => {
+    const refused = new TypeError("fetch failed");
+    fetchMock.mockRejectedValue(refused);
+
+    await expect(service.get("config/x")).rejects.toBe(refused);
   });
 });

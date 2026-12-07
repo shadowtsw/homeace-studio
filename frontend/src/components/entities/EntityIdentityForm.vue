@@ -56,11 +56,10 @@
           :id="areaFieldId"
           class="field-input entity-identity__locked"
           type="button"
+          :title="areaFromDeviceText"
           disabled
         >
-          <span>{{
-            t("entity.areaFromDevice", { area: deviceAreaName, device: deviceLabel })
-          }}</span>
+          <span>{{ areaFromDeviceText }}</span>
           <span class="mdi mdi-lock-outline" aria-hidden="true" />
         </button>
 
@@ -201,6 +200,10 @@ const areaName = (id: string | null): string =>
   props.areas.find((area) => area.areaId === id)?.name ?? t("detail.noArea");
 const deviceAreaName = computed(() => areaName(props.properties.deviceAreaId));
 const deviceLabel = computed(() => props.properties.deviceName ?? "");
+/** The locked area field; a long device name ends with "…", the whole text is the tooltip. */
+const areaFromDeviceText = computed(() =>
+  t("entity.areaFromDevice", { area: deviceAreaName.value, device: deviceLabel.value }),
+);
 
 /** Value of "+ Neuer Bereich …"; never saved. */
 const NEW_AREA = "__new_area__";
@@ -284,8 +287,13 @@ watch(
   grid-column: 1 / -1;
 }
 
+/*
+ * One column as wide as the field, not as its longest content: without it a long device name in the
+ * locked area field pushed field, lock and hint out of the card (0.16-Fund 1).
+ */
 .entity-identity__field {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 5px;
   min-width: 0;
 }
@@ -342,6 +350,7 @@ watch(
 }
 
 .entity-identity__locked span:first-child {
+  min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
