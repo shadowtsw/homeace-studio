@@ -1592,6 +1592,121 @@ const en: MessageSchema = {
       saved: "“{name}” is saved.",
       replaced: "“{name}” is replaced.",
     },
+    /** What an entity field asks for, by domain and device class (any = the domain itself). */
+    thing: {
+      binary_sensor: {
+        any: "an on/off sensor",
+        motion: "a motion sensor",
+        occupancy: "an occupancy sensor",
+        presence: "a presence sensor",
+        door: "a door sensor",
+        window: "a window sensor",
+        opening: "an opening sensor",
+        garage_door: "a garage door sensor",
+        moisture: "a water leak sensor",
+        smoke: "a smoke detector",
+        gas: "a gas detector",
+        vibration: "a vibration sensor",
+      },
+      sensor: {
+        any: "a sensor",
+        temperature: "a temperature sensor",
+        humidity: "a humidity sensor",
+        illuminance: "a light level sensor",
+        power: "a power meter",
+        energy: "an energy meter",
+        battery: "a battery level",
+      },
+      cover: {
+        any: "a shutter, gate or the like",
+        shutter: "a roller shutter",
+        blind: "a blind",
+        garage: "a garage door",
+        awning: "an awning",
+        curtain: "a curtain",
+      },
+      light: {
+        any: "a light",
+      },
+      switch: {
+        any: "a switch",
+      },
+      climate: {
+        any: "a thermostat",
+      },
+      fan: {
+        any: "a fan",
+      },
+      lock: {
+        any: "a lock",
+      },
+      media_player: {
+        any: "a media player",
+      },
+      person: {
+        any: "a person",
+      },
+      device_tracker: {
+        any: "a tracker",
+      },
+      zone: {
+        any: "a zone",
+      },
+      scene: {
+        any: "a scene",
+      },
+      script: {
+        any: "a script",
+      },
+      automation: {
+        any: "an automation",
+      },
+      input_boolean: {
+        any: "a toggle helper",
+      },
+      input_number: {
+        any: "a number helper",
+      },
+      input_select: {
+        any: "a dropdown helper",
+      },
+      input_datetime: {
+        any: "a date/time helper",
+      },
+      button: {
+        any: "a button",
+      },
+      vacuum: {
+        any: "a robot vacuum",
+      },
+      camera: {
+        any: "a camera",
+      },
+      alarm_control_panel: {
+        any: "an alarm system",
+      },
+      siren: {
+        any: "a siren",
+      },
+      valve: {
+        any: "a valve",
+      },
+      humidifier: {
+        any: "a humidifier",
+      },
+      calendar: {
+        any: "a calendar",
+      },
+      timer: {
+        any: "a timer",
+      },
+      weather: {
+        any: "a weather forecast",
+      },
+      remote: {
+        any: "a remote",
+      },
+    },
     selector: {
       entity: "an entity",
       device: "a device",

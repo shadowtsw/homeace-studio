@@ -1609,6 +1609,121 @@ const ru: MessageSchema = {
       saved: "«{name}» сохранён.",
       replaced: "«{name}» заменён.",
     },
+    /** What an entity field asks for, by domain and device class (any = the domain itself). */
+    thing: {
+      binary_sensor: {
+        any: "датчик вкл/выкл",
+        motion: "датчик движения",
+        occupancy: "датчик присутствия",
+        presence: "датчик присутствия",
+        door: "датчик двери",
+        window: "датчик окна",
+        opening: "датчик открытия",
+        garage_door: "датчик гаражных ворот",
+        moisture: "датчик протечки",
+        smoke: "датчик дыма",
+        gas: "датчик газа",
+        vibration: "датчик вибрации",
+      },
+      sensor: {
+        any: "датчик",
+        temperature: "датчик температуры",
+        humidity: "датчик влажности",
+        illuminance: "датчик освещённости",
+        power: "датчик мощности",
+        energy: "счётчик энергии",
+        battery: "уровень заряда",
+      },
+      cover: {
+        any: "штора, ворота или подобное",
+        shutter: "рольставня",
+        blind: "жалюзи",
+        garage: "гаражные ворота",
+        awning: "маркиза",
+        curtain: "штора",
+      },
+      light: {
+        any: "светильник",
+      },
+      switch: {
+        any: "выключатель",
+      },
+      climate: {
+        any: "термостат",
+      },
+      fan: {
+        any: "вентилятор",
+      },
+      lock: {
+        any: "замок",
+      },
+      media_player: {
+        any: "медиаплеер",
+      },
+      person: {
+        any: "человек",
+      },
+      device_tracker: {
+        any: "трекер",
+      },
+      zone: {
+        any: "зона",
+      },
+      scene: {
+        any: "сцена",
+      },
+      script: {
+        any: "скрипт",
+      },
+      automation: {
+        any: "автоматизация",
+      },
+      input_boolean: {
+        any: "помощник-переключатель",
+      },
+      input_number: {
+        any: "помощник-число",
+      },
+      input_select: {
+        any: "помощник-список",
+      },
+      input_datetime: {
+        any: "помощник даты/времени",
+      },
+      button: {
+        any: "кнопка",
+      },
+      vacuum: {
+        any: "робот-пылесос",
+      },
+      camera: {
+        any: "камера",
+      },
+      alarm_control_panel: {
+        any: "сигнализация",
+      },
+      siren: {
+        any: "сирена",
+      },
+      valve: {
+        any: "клапан",
+      },
+      humidifier: {
+        any: "увлажнитель",
+      },
+      calendar: {
+        any: "календарь",
+      },
+      timer: {
+        any: "таймер",
+      },
+      weather: {
+        any: "прогноз погоды",
+      },
+      remote: {
+        any: "пульт",
+      },
+    },
     selector: {
       entity: "сущность",
       device: "устройство",

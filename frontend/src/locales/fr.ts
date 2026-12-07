@@ -1630,6 +1630,121 @@ const fr: MessageSchema = {
       saved: "« {name} » est enregistré.",
       replaced: "« {name} » est remplacé.",
     },
+    /** What an entity field asks for, by domain and device class (any = the domain itself). */
+    thing: {
+      binary_sensor: {
+        any: "un capteur tout-ou-rien",
+        motion: "un détecteur de mouvement",
+        occupancy: "un détecteur d’occupation",
+        presence: "un capteur de présence",
+        door: "un capteur de porte",
+        window: "un capteur de fenêtre",
+        opening: "un capteur d’ouverture",
+        garage_door: "un capteur de porte de garage",
+        moisture: "un détecteur de fuite d’eau",
+        smoke: "un détecteur de fumée",
+        gas: "un détecteur de gaz",
+        vibration: "un capteur de vibration",
+      },
+      sensor: {
+        any: "un capteur",
+        temperature: "un capteur de température",
+        humidity: "un capteur d’humidité",
+        illuminance: "un capteur de luminosité",
+        power: "un capteur de puissance",
+        energy: "un compteur d’énergie",
+        battery: "un niveau de batterie",
+      },
+      cover: {
+        any: "un volet, un portail ou similaire",
+        shutter: "un volet roulant",
+        blind: "un store",
+        garage: "une porte de garage",
+        awning: "un store banne",
+        curtain: "un rideau",
+      },
+      light: {
+        any: "une lumière",
+      },
+      switch: {
+        any: "un interrupteur",
+      },
+      climate: {
+        any: "un thermostat",
+      },
+      fan: {
+        any: "un ventilateur",
+      },
+      lock: {
+        any: "une serrure",
+      },
+      media_player: {
+        any: "un lecteur multimédia",
+      },
+      person: {
+        any: "une personne",
+      },
+      device_tracker: {
+        any: "un traceur",
+      },
+      zone: {
+        any: "une zone",
+      },
+      scene: {
+        any: "une scène",
+      },
+      script: {
+        any: "un script",
+      },
+      automation: {
+        any: "une automatisation",
+      },
+      input_boolean: {
+        any: "une entrée booléenne",
+      },
+      input_number: {
+        any: "une entrée numérique",
+      },
+      input_select: {
+        any: "une liste déroulante",
+      },
+      input_datetime: {
+        any: "une entrée date et heure",
+      },
+      button: {
+        any: "un bouton",
+      },
+      vacuum: {
+        any: "un aspirateur robot",
+      },
+      camera: {
+        any: "une caméra",
+      },
+      alarm_control_panel: {
+        any: "une alarme",
+      },
+      siren: {
+        any: "une sirène",
+      },
+      valve: {
+        any: "une vanne",
+      },
+      humidifier: {
+        any: "un humidificateur",
+      },
+      calendar: {
+        any: "un calendrier",
+      },
+      timer: {
+        any: "un minuteur",
+      },
+      weather: {
+        any: "une météo",
+      },
+      remote: {
+        any: "une télécommande",
+      },
+    },
     selector: {
       entity: "une entité",
       device: "un appareil",

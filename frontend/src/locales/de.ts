@@ -1612,6 +1612,121 @@ export default {
       saved: "„{name}“ ist gespeichert.",
       replaced: "„{name}“ ist ersetzt.",
     },
+    /** What an entity field asks for, by domain and device class (any = the domain itself). */
+    thing: {
+      binary_sensor: {
+        any: "ein Sensor mit an/aus",
+        motion: "ein Bewegungsmelder",
+        occupancy: "ein Anwesenheitsmelder",
+        presence: "ein Anwesenheitssensor",
+        door: "ein Türkontakt",
+        window: "ein Fensterkontakt",
+        opening: "ein Öffnungskontakt",
+        garage_door: "ein Garagentor-Kontakt",
+        moisture: "ein Wassermelder",
+        smoke: "ein Rauchmelder",
+        gas: "ein Gasmelder",
+        vibration: "ein Vibrationssensor",
+      },
+      sensor: {
+        any: "ein Sensor",
+        temperature: "ein Temperatursensor",
+        humidity: "ein Feuchtigkeitssensor",
+        illuminance: "ein Helligkeitssensor",
+        power: "ein Leistungsmesser",
+        energy: "ein Energiezähler",
+        battery: "ein Akkustand",
+      },
+      cover: {
+        any: "ein Rollladen, Tor oder Ähnliches",
+        shutter: "ein Rollladen",
+        blind: "eine Jalousie",
+        garage: "ein Garagentor",
+        awning: "eine Markise",
+        curtain: "ein Vorhang",
+      },
+      light: {
+        any: "eine Lampe",
+      },
+      switch: {
+        any: "ein Schalter",
+      },
+      climate: {
+        any: "ein Thermostat",
+      },
+      fan: {
+        any: "ein Ventilator",
+      },
+      lock: {
+        any: "ein Schloss",
+      },
+      media_player: {
+        any: "ein Mediaplayer",
+      },
+      person: {
+        any: "eine Person",
+      },
+      device_tracker: {
+        any: "ein Ortungsgerät",
+      },
+      zone: {
+        any: "eine Zone",
+      },
+      scene: {
+        any: "eine Szene",
+      },
+      script: {
+        any: "ein Skript",
+      },
+      automation: {
+        any: "eine Automation",
+      },
+      input_boolean: {
+        any: "ein Schalter-Helfer",
+      },
+      input_number: {
+        any: "ein Zahlen-Helfer",
+      },
+      input_select: {
+        any: "ein Auswahl-Helfer",
+      },
+      input_datetime: {
+        any: "ein Datum-/Zeit-Helfer",
+      },
+      button: {
+        any: "ein Knopf",
+      },
+      vacuum: {
+        any: "ein Saugroboter",
+      },
+      camera: {
+        any: "eine Kamera",
+      },
+      alarm_control_panel: {
+        any: "eine Alarmanlage",
+      },
+      siren: {
+        any: "eine Sirene",
+      },
+      valve: {
+        any: "ein Ventil",
+      },
+      humidifier: {
+        any: "ein Luftbefeuchter",
+      },
+      calendar: {
+        any: "ein Kalender",
+      },
+      timer: {
+        any: "ein Timer",
+      },
+      weather: {
+        any: "eine Wettervorhersage",
+      },
+      remote: {
+        any: "eine Fernbedienung",
+      },
+    },
     selector: {
       entity: "eine Entität",
       device: "ein Gerät",
