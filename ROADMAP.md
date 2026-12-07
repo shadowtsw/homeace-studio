@@ -19,8 +19,7 @@ No dates, and plans can change along the way.
 | Status | Feature | What it means |
 | --- | --- | --- |
 | 💡 | Dry run | Play an automation through before it runs, without switching anything |
-| 💡 | Entity properties | Name, icon, area and labels for lights, sensors and every other device too |
-| 💡 | Template, group and schedule helpers | Edit their settings and members, and duplicate them |
+| 💡 | Template and schedule helpers | Edit their settings and duplicate them |
 
 ## On hold
 
@@ -32,6 +31,8 @@ No dates, and plans can change along the way.
 
 | Version | Highlights |
 | --- | --- |
+| ✅ 0.16.0 – 0.16.1 | Group helpers: create them, drag members in from the list, change members and their order, copy and delete them, or combine ticked entities into a group; lights, sensors and every other device get the details of an entry: name, icon, area, labels, entity ID, aliases, enabled, hidden, for several at once too; one right-click menu for entries, entities, folders and areas; dragging says what letting go will do; links between details with a way back; the window on a value stands out from the flow |
+| ✅ 0.15.1 – 0.15.7 | Automations made from a blueprint stay linked to it; much more can be changed right in the flow, with what Home Assistant's own editor offers for triggers, conditions and waits; every kind of block is shown, and states read in Home Assistant's own words; "Edit in HA" for whatever HomeAce only shows; choices look like HomeAce everywhere; required fields say what is still missing; many fixes |
 | ✅ 0.15.0 | Versions of automations, scripts and scenes, compared side by side and brought back in one click, with a trash for 30 days; batteries at a glance with a notification to one or more targets; themes, ready-made, like your Home Assistant or your own, to share as a file or text; settings made for phones; loading indicators wherever HomeAce waits |
 | ✅ 0.14.0 | Edit scenes without your lights changing, and create them with "New"; devices in folders, moved several at once and dragged into flows; helper settings and duplicate helpers; manage labels, with a warning where one is still used; a settings window that follows the Home Assistant user, with "Good to know"; icons from icon packs; what's new after an update; ready for Home Assistant 2026.12 |
 | ✅ 0.13.0 | Five languages: Russian from the community, French and Spanish (machine-assisted, corrections welcome); first start in the browser language |

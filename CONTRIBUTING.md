@@ -37,6 +37,15 @@ Assistant (`homeace-studio/`). [docs/setup.md](docs/setup.md) explains the local
 [docs/architecture.md](docs/architecture.md), [docs/api.md](docs/api.md) and
 [docs/decisions.md](docs/decisions.md) explain how it is built and why.
 
+```text
+frontend/        Vue 3 + TypeScript, own components, vue-i18n
+backend/         NestJS; talks to HA over its WebSocket and REST APIs and serves the built UI
+homeace-studio/  app definition for HA: config.yaml, Dockerfile, DOCS.md, CHANGELOG.md
+scripts/         build-addon.mjs (assembles the app folder), screenshots.mjs and recordings.mjs
+                 (README pictures and clips), ha-check/ (tests a new HA version in Docker)
+docs/            setup, architecture, API, decisions
+```
+
 The quickest way to try a change is a local test environment in demo mode, which needs no Home
 Assistant. It runs the app the way the add-on does (Node.js 22 or newer, or Docker):
 
@@ -58,8 +67,8 @@ cd ../backend && npm run lint:check && npm test && npm run build
 
 Some conventions:
 
-- Code, comments and docs in English; the UI in German and English (`frontend/src/locales`), every
-  text in both.
+- Code, comments and docs in English; the UI in five languages (`frontend/src/locales`: German,
+  English, French, Spanish and Russian), every new text in all of them.
 - Small, focused pull requests; user-visible changes get a line under "Unreleased" in
   [homeace-studio/CHANGELOG.md](homeace-studio/CHANGELOG.md).
 - Do not change the version in `homeace-studio/config.yaml`: that starts a release.

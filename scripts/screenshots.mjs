@@ -216,6 +216,62 @@ const SHOTS = [
     },
   },
   {
+    // A group open in the details; entities that cannot join it are dimmed in the list.
+    name: "group-helper-light.png",
+    view: { ...DESKTOP, isDark: false },
+    stored: { "homeace.scopes": JSON.stringify(["all", "entities"]) },
+    steps: async (page) => {
+      await click(page, ".category-tree-node", "House");
+      await click(page, ".category-tree-node", "Garden");
+      await click(page, ".entry-list-row__open", "Outdoor lights");
+      await click(page, ".entry-detail-tabs__tab", "Settings");
+    },
+  },
+  {
+    // For the posts: the details of a light, everything an entry has, for every device.
+    name: "entity-properties-dark.png",
+    isForPostsOnly: true,
+    view: { ...DESKTOP, isDark: true },
+    stored: { "homeace.scopes": JSON.stringify(["all", "entities"]) },
+    steps: async (page) => {
+      await click(page, ".category-tree-node", "House");
+      await click(page, ".category-tree-node", "Terrace");
+      await click(page, ".entity-list-row", "Terrace light");
+      await click(page, ".entry-detail-tabs__tab", "Properties");
+    },
+  },
+  {
+    // For the posts: a real right click on a row of the list; a little taller, so the menu opens
+    // right at the row.
+    name: "context-menu-light.png",
+    isForPostsOnly: true,
+    view: { ...DESKTOP, height: 1000, isDark: false },
+    steps: async (page) => {
+      await click(page, ".category-tree-node", "House");
+      await click(page, ".category-tree-node", "Terrace");
+      const at = JSON.parse(
+        await evaluate(
+          page,
+          `(() => {
+            const row = [...document.querySelectorAll(".entry-list-row__open")]
+              .find((button) => button.textContent.includes("Retract awning in strong wind"));
+            const box = row.getBoundingClientRect();
+            return JSON.stringify({ x: box.left + 120, y: box.top + box.height / 2 });
+          })()`,
+        ),
+      );
+      for (const type of ["mousePressed", "mouseReleased"]) {
+        await page.send("Input.dispatchMouseEvent", {
+          type,
+          ...at,
+          button: "right",
+          clickCount: 1,
+        });
+      }
+      await sleep(SETTLE_MS);
+    },
+  },
+  {
     // For the posts: the scene editor as a still picture.
     name: "scenes-light.png",
     isForPostsOnly: true,
