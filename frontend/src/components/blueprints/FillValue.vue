@@ -1,0 +1,234 @@
+<template>
+  <!-- A number, a switch, a text, a time or a duration is typed right in the tile -->
+  <span v-if="ingredient.field === FIELD_KIND.number" class="fill-value">
+    <input
+      class="field-input fill-value__input fill-value__input--short"
+      type="number"
+      :value="typeof shown === 'number' || typeof shown === 'string' ? shown : ''"
+      :min="numberOption(ingredient, 'min')"
+      :max="numberOption(ingredient, 'max')"
+      :step="numberOption(ingredient, 'step') ?? 'any'"
+      :aria-label="ingredient.name"
+      :data-fill-input="ingredient.key"
+      @input="onNumber"
+    />
+    <span v-if="unit" class="fill-value__unit">{{ unit }}</span>
+  </span>
+
+  <span v-else-if="ingredient.field === FIELD_KIND.boolean" class="fill-value">
+    <SwitchToggle
+      :model-value="shown === true"
+      :label="ingredient.name"
+      :data-fill-input="ingredient.key"
+      @update:model-value="(isOn) => emit('update', isOn)"
+    />
+    <span>{{ shown === true ? t("blueprints.fill.on") : t("blueprints.fill.off") }}</span>
+  </span>
+
+  <span v-else-if="ingredient.field === FIELD_KIND.time" class="fill-value">
+    <input
+      class="field-input fill-value__input fill-value__input--short"
+      type="time"
+      step="1"
+      :value="typeof shown === 'string' ? shown : ''"
+      :aria-label="ingredient.name"
+      :data-fill-input="ingredient.key"
+      @input="onText"
+    />
+  </span>
+
+  <span v-else-if="ingredient.field === FIELD_KIND.duration" class="fill-value">
+    <input
+      class="field-input fill-value__input fill-value__input--short"
+      :value="durationText(shown)"
+      placeholder="0:05:00"
+      :aria-label="ingredient.name"
+      :title="t('blueprints.fill.durationHint')"
+      :data-fill-input="ingredient.key"
+      @change="onDuration"
+    />
+    <span class="fill-value__unit">{{ t("blueprints.fill.durationUnit") }}</span>
+  </span>
+
+  <span
+    v-else-if="ingredient.field === FIELD_KIND.text || ingredient.field === FIELD_KIND.formula"
+    class="fill-value"
+  >
+    <input
+      class="field-input fill-value__input"
+      :class="{ 'fill-value__input--code': ingredient.field === FIELD_KIND.formula }"
+      :value="typeof shown === 'string' ? shown : ''"
+      :aria-label="ingredient.name"
+      :data-fill-input="ingredient.key"
+      autocomplete="off"
+      @input="onText"
+    />
+  </span>
+
+  <!-- Things and choices come from the list column; the tile shows what was taken -->
+  <span v-else class="fill-value">
+    <span
+      class="fill-value__text"
+      :class="{ 'fill-value__text--none': !text }"
+      :title="text || placeholder"
+      >{{ text || placeholder }}</span
+    >
+    <button
+      v-if="canClear"
+      type="button"
+      class="fill-value__clear"
+      :aria-label="t('blueprints.fill.clear', { name: ingredient.name })"
+      :title="t('blueprints.fill.clear', { name: ingredient.name })"
+      @click.stop="emit('update', undefined)"
+    >
+      <span class="mdi mdi-close" />
+    </button>
+  </span>
+</template>
+
+<script setup lang="ts">
+import { computed } from "vue";
+import { useI18n } from "vue-i18n";
+
+import SwitchToggle from "@/components/common/SwitchToggle.vue";
+import { useFlowTexts } from "@/composables/texts/useFlowTexts";
+import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
+import { INGREDIENT_ROLE, type Ingredient } from "@/core/blueprints/recipe";
+import {
+  durationText,
+  numberOption,
+  parseDuration,
+  selectOptions,
+  thingText,
+  unitOf,
+} from "@/utils/blueprints/fillValues";
+import { isEmptyValue, selectorWordKey, valueText } from "@/utils/blueprints/ingredientText";
+
+/** The value line of a tile while filling in (0.17 scene A3, dummy version 74). */
+const props = defineProps<{
+  ingredient: Ingredient;
+  /** The value given; undefined: none (HA takes the default). */
+  value: unknown;
+  /** Names of entities, devices and areas, for the things taken. */
+  names: Record<string, string>;
+}>();
+
+const emit = defineEmits<{
+  /** undefined: take the value away. */
+  update: [value: unknown];
+}>();
+
+const { t } = useI18n();
+const flowTexts = useFlowTexts();
+
+const isRequired = computed(() => props.ingredient.role === INGREDIENT_ROLE.required);
+const isGiven = computed(() => !isEmptyValue(props.value));
+/** What the field shows: the value, else the default. */
+const shown = computed(() => (isGiven.value ? props.value : props.ingredient.default));
+const unit = computed(() => unitOf(props.ingredient));
+
+const text = computed(() => {
+  if (props.ingredient.field === FIELD_KIND.select && typeof shown.value === "string") {
+    const option = selectOptions(props.ingredient).find((item) => item.value === shown.value);
+    if (option) return option.label;
+  }
+  if (!isGiven.value && isRequired.value) return "";
+  if (props.ingredient.field === FIELD_KIND.thing && isGiven.value) {
+    return thingText({
+      value: shown.value,
+      names: props.names,
+      more: (count) => t("blueprints.fill.more", { count }),
+    });
+  }
+  return valueText({
+    ingredient: props.ingredient,
+    value: shown.value,
+    entityNames: props.names,
+    texts: flowTexts.value,
+  });
+});
+
+const placeholder = computed(() =>
+  isRequired.value ? t("blueprints.fill.missing") : t(selectorWordKey(props.ingredient)),
+);
+
+/** Only things and choices are cleared here; typed values are emptied in their input. */
+const canClear = computed(() => isGiven.value);
+
+function onNumber(event: Event): void {
+  const raw = (event.target as HTMLInputElement).value;
+  emit("update", raw === "" ? undefined : Number(raw));
+}
+
+function onText(event: Event): void {
+  const raw = (event.target as HTMLInputElement).value;
+  emit("update", raw === "" ? undefined : raw);
+}
+
+/** A duration HomeAce cannot read stays as typed, so the tile warns instead of losing it. */
+function onDuration(event: Event): void {
+  const raw = (event.target as HTMLInputElement).value;
+  emit("update", raw.trim() === "" ? undefined : (parseDuration(raw) ?? raw));
+}
+</script>
+
+<style scoped>
+.fill-value {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.fill-value__input {
+  width: 100%;
+  min-width: 0;
+  height: 30px;
+  font-size: 13.5px;
+}
+
+.fill-value__input--short {
+  width: 9em;
+}
+
+.fill-value__input--code {
+  font-family: var(--font-mono);
+}
+
+.fill-value__unit {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 400;
+}
+
+.fill-value__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fill-value__text--none {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.fill-value__clear {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.fill-value__clear:hover {
+  background: var(--hover);
+  color: var(--fg);
+}
+</style>

@@ -56,6 +56,22 @@ export type CreatedBlueprintFlow = {
 /** The values of a flow made from a blueprint, as stored (scene A4). */
 export type BlueprintFlowValues = BlueprintRef & { values: Raw };
 
+/** One device for a device field (`GET /api/devices`), sorted by name. */
+export type DeviceOption = {
+  deviceId: string;
+  name: string;
+  manufacturer: string | null;
+  model: string | null;
+  modelId: string | null;
+  integrations: string[];
+  areaId: string | null;
+  areaName: string | null;
+};
+
+export function fetchDevices(): Promise<DeviceOption[]> {
+  return apiFetch<DeviceOption[]>({ path: "/devices" });
+}
+
 const refQuery = ({ domain, path }: BlueprintRef): string =>
   `domain=${encodeURIComponent(domain)}&path=${encodeURIComponent(path)}`;
 

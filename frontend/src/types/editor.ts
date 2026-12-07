@@ -84,6 +84,8 @@ export type EntityOption = {
   unit: string | null;
   /** HA's device class ("motion", "door" …), or null. */
   deviceClass: string | null;
+  /** The integration that provides it (the registry's `platform`), for blueprint filters. */
+  integration?: string | null;
   options: string[] | null;
   /** What its attributes can be ("fan_mode" → ["auto", "high"]), where it lists that. */
   attributeValues?: Record<string, string[]>;

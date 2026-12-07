@@ -1,0 +1,392 @@
+<template>
+  <section v-if="current" class="blueprint-fill" data-blueprint-fill>
+    <header class="blueprint-fill__head">
+      <button class="blueprint-fill__crumb" type="button" data-fill-back @click="leave">
+        <span class="mdi mdi-arrow-left" />{{ current.blueprintName }}
+      </button>
+      <div class="blueprint-fill__kicker">
+        {{ t("blueprints.fill.kicker", { name: current.blueprintName }) }}
+      </div>
+      <h1>{{ current.name.trim() || t("blueprints.fill.noName") }}</h1>
+    </header>
+
+    <div class="blueprint-fill__scroll">
+      <div class="blueprint-fill__body">
+        <!-- Name, folder and area, like "Neue Automation"; the area also guides the suggestions -->
+        <div class="blueprint-fill__card">
+          <label class="blueprint-fill__field">
+            <span class="field-label field-label--required">{{ t("blueprints.fill.name") }}</span>
+            <input
+              ref="nameInput"
+              v-model="current.name"
+              class="field-input"
+              :class="{ 'is-missing': required.isMarked('name') }"
+              aria-required="true"
+              :aria-invalid="required.isMarked('name') || undefined"
+              autocomplete="off"
+              data-fill-name
+            />
+          </label>
+          <div class="blueprint-fill__field">
+            <label class="field-label" :for="folderId">{{ t("blueprints.fill.folder") }}</label>
+            <FolderPathField
+              :id="folderId"
+              v-model="current.categoryPath"
+              :folders="allPaths"
+              :label="t('blueprints.fill.folder')"
+              :placeholder="t('detail.categoryPlaceholder')"
+            />
+          </div>
+          <div class="blueprint-fill__field">
+            <label class="field-label" :for="areaId">{{ t("blueprints.fill.area") }}</label>
+            <SelectField
+              :id="areaId"
+              :model-value="current.areaId ?? NONE"
+              :options="areaOptions"
+              data-fill-area
+              @update:model-value="(value) => fillStore.setArea(value === NONE ? null : value)"
+            />
+          </div>
+        </div>
+
+        <RecipeView
+          :recipe="current.recipe"
+          :flow-id="`fill:${current.target.domain}:${current.target.path}`"
+          :is-technical-details-visible="isTechnicalDetailsVisible"
+          :values="current.values"
+          :home="fillStore.home"
+          :marked="current.marked"
+          :tone-of="toneOf"
+          :note-of="noteOf"
+          :value-text="placeText"
+          :is-open="isOpenPlace"
+          is-filling
+          @update:marked="(key) => fillStore.mark(key)"
+        >
+          <template #value="{ ingredient }">
+            <FillValue
+              :ingredient="ingredient"
+              :value="current.values[ingredient.key]"
+              :names="names"
+              @update="(value) => fillStore.setValue(ingredient.key, value)"
+            />
+          </template>
+        </RecipeView>
+      </div>
+    </div>
+
+    <div class="blueprint-fill__footer">
+      <SaveFooter
+        :is-saving="fillStore.isCreating"
+        :label="t('blueprints.fill.notInHa')"
+        :note="footerNote"
+        :save-label="t('blueprints.fill.create')"
+        :saving-label="t('blueprints.fill.creating')"
+        :discard-label="t('blueprints.fill.discard')"
+        :is-incomplete="!required.isComplete.value"
+        :open-labels="required.openLabels.value"
+        @save="create"
+        @discard="drop"
+      />
+    </div>
+
+    <ConfirmDialog
+      v-if="isLeaving"
+      :title="t('blueprints.fill.leaveTitle')"
+      :text="t('blueprints.fill.leaveText')"
+      :confirm-label="t('blueprints.fill.discard')"
+      :cancel-label="t('blueprints.fill.keep')"
+      :is-busy="false"
+      @cancel="isLeaving = false"
+      @confirm="drop"
+    />
+  </section>
+</template>
+
+<script setup lang="ts">
+import { computed, nextTick, onMounted, ref, useId, useTemplateRef } from "vue";
+import { useI18n } from "vue-i18n";
+
+import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
+import FolderPathField from "@/components/common/FolderPathField.vue";
+import SaveFooter from "@/components/common/SaveFooter.vue";
+import SelectField from "@/components/common/SelectField.vue";
+import { useRequiredFields } from "@/composables/forms/useRequiredFields";
+import { useFlowTexts } from "@/composables/texts/useFlowTexts";
+import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
+import { buildForm, FIELD_STATE, VALUE_PROBLEM } from "@/core/blueprints/formModel";
+import { formInputsOf } from "@/core/blueprints/prefill";
+import { INGREDIENT_ROLE } from "@/core/blueprints/recipe";
+import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
+import { useBlueprintsStore } from "@/stores/blueprintsStore";
+import { useEntriesStore } from "@/stores/entriesStore";
+import { useLookupsStore } from "@/stores/lookupsStore";
+import { useMessagesStore } from "@/stores/messagesStore";
+import { useToastStore } from "@/stores/toastStore";
+import { thingText } from "@/utils/blueprints/fillValues";
+import { isEmptyValue, valueText } from "@/utils/blueprints/ingredientText";
+
+import FillValue from "./FillValue.vue";
+import RecipeView from "./RecipeView.vue";
+import type { TileNote, TileTone } from "./RecipeTile.vue";
+
+/** "Kein Bereich" in the area field (SelectField takes strings). */
+const NONE = "";
+const PROBLEM_CODES: ReadonlySet<string> = new Set(Object.values(VALUE_PROBLEM));
+
+/**
+ * A new automation or script from a blueprint (0.17 scene A3, dummy version 74): name, folder and
+ * area on top, the tiles over the full width, the flow below. A click on a tile marks it and the
+ * list column shows what can go in; numbers, switches and texts are typed in the tile.
+ */
+defineProps<{
+  allPaths: string[];
+  isTechnicalDetailsVisible: boolean;
+}>();
+
+const emit = defineEmits<{
+  /** It is in HA now; the page opens it. */
+  created: [entityId: string];
+  /** Dropped: back to the blueprint. */
+  dropped: [];
+}>();
+
+const { t } = useI18n();
+const fillStore = useBlueprintFillStore();
+const blueprints = useBlueprintsStore();
+const entriesStore = useEntriesStore();
+const lookups = useLookupsStore();
+const messages = useMessagesStore();
+const toasts = useToastStore();
+const flowTexts = useFlowTexts();
+const folderId = useId();
+const areaId = useId();
+const nameInput = useTemplateRef("nameInput");
+const isLeaving = ref(false);
+
+const current = computed(() => fillStore.fill);
+
+const areaOptions = computed(() => [
+  { value: NONE, label: t("blueprints.fill.noArea") },
+  ...lookups.areas.map((area) => ({ value: area.areaId, label: area.name })),
+]);
+
+/** Names of everything a thing field can hold: entities, devices, areas. */
+const names = computed<Record<string, string>>(() => ({
+  ...Object.fromEntries(lookups.areas.map((area) => [area.areaId, area.name])),
+  ...Object.fromEntries(fillStore.devices.map((device) => [device.deviceId, device.name])),
+  ...lookups.entityNames,
+}));
+
+const form = computed(() =>
+  current.value
+    ? buildForm({
+        inputs: formInputsOf(current.value.recipe.ingredients),
+        sections: current.value.recipe.sections,
+        values: current.value.values,
+        home: fillStore.home,
+      })
+    : null,
+);
+const fieldOf = (key: string) => form.value?.fields.find((field) => field.key === key) ?? null;
+const ingredientOf = (key: string) =>
+  current.value?.recipe.ingredients.find((item) => item.key === key) ?? null;
+
+/** The name and every required ingredient: "*", "Noch offen: …", the cursor into the first. */
+const required = useRequiredFields(() => [
+  {
+    key: "name",
+    label: t("blueprints.fill.name"),
+    isEmpty: (current.value?.name.trim() ?? "") === "",
+    focusTarget: () => nameInput.value,
+  },
+  ...(current.value?.recipe.ingredients ?? [])
+    .filter((item) => item.role === INGREDIENT_ROLE.required)
+    .map((item) => ({
+      key: item.key,
+      label: item.name,
+      isEmpty: fieldOf(item.key)?.state === FIELD_STATE.missing,
+      focusTarget: () => ({ focus: () => focusIngredient(item.key) }),
+    })),
+]);
+
+/** Marks the ingredient; its own input takes the cursor when it has one. */
+function focusIngredient(key: string): void {
+  fillStore.mark(key);
+  void nextTick(() => {
+    const input = document.querySelector<HTMLElement>(`[data-fill-input="${CSS.escape(key)}"]`);
+    input?.focus();
+  });
+}
+
+function toneOf(key: string): TileTone | null {
+  if (fieldOf(key)?.state === FIELD_STATE.wrong) return "wrong";
+  return required.isMarked(key) ? "missing" : null;
+}
+
+/** Under the value: why it may not fit, or that HomeAce suggested it. */
+function noteOf(key: string): TileNote | null {
+  const problem = fieldOf(key)?.problems[0];
+  if (problem) {
+    const code = PROBLEM_CODES.has(problem.code) ? problem.code : VALUE_PROBLEM.wrongType;
+    return { text: t(`blueprints.fill.problems.${code}`), isWarning: true };
+  }
+  if (current.value?.suggested.includes(key)) {
+    return { text: t("blueprints.fill.suggested"), isWarning: false };
+  }
+  return null;
+}
+
+/** A place in the flow shows the value while filling in; none keeps the ingredient's name. */
+function placeText(key: string): string | null {
+  const ingredient = ingredientOf(key);
+  const value = current.value?.values[key];
+  if (!ingredient || isEmptyValue(value)) return null;
+  if (ingredient.field === FIELD_KIND.thing) {
+    const more = (count: number) => t("blueprints.fill.more", { count });
+    return thingText({ value, names: names.value, more }) || null;
+  }
+  return valueText({ ingredient, value, entityNames: names.value, texts: flowTexts.value }) || null;
+}
+
+function isOpenPlace(key: string): boolean {
+  return fieldOf(key)?.state === FIELD_STATE.missing;
+}
+
+/** HA takes values that do not fit; the footer says so before creating. */
+const footerNote = computed(() => {
+  const wrong = form.value?.wrong ?? [];
+  if (wrong.length === 0) return undefined;
+  const list = wrong.map((key) => ingredientOf(key)?.name ?? key).join(", ");
+  return t("blueprints.fill.wrongNote", { names: list });
+});
+
+async function create(): Promise<void> {
+  if (!required.check()) return;
+  const name = current.value?.name.trim() ?? "";
+  try {
+    const created = await fillStore.create();
+    if (!created) return;
+    // It is in HA now: whatever reloading does, the form must not be sent twice
+    await Promise.allSettled([entriesStore.load(), blueprints.load()]);
+    toasts.show({ text: t("blueprints.fill.created", { name }) });
+    if (!created.isPlaced) toasts.show({ text: t("blueprints.fill.notPlaced"), tone: "error" });
+    emit("created", created.entityId);
+    fillStore.drop();
+  } catch (error) {
+    toasts.show({
+      text: messages.textFor({ error, fallback: t("errors.actionFailed") }),
+      tone: "error",
+    });
+  }
+}
+
+/** "← <blueprint>": asks first when something was typed or picked. */
+function leave(): void {
+  if (fillStore.isDirty) isLeaving.value = true;
+  else drop();
+}
+
+function drop(): void {
+  isLeaving.value = false;
+  fillStore.drop();
+  emit("dropped");
+}
+
+onMounted(() => nameInput.value?.focus());
+</script>
+
+<style scoped>
+/* Header on top, the content scrolls in between, the footer at the bottom (as "Neue Gruppe"). */
+.blueprint-fill {
+  container: blueprint-detail / inline-size;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.blueprint-fill__head {
+  flex: none;
+  padding: 14px 28px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.blueprint-fill__crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 6px -6px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.blueprint-fill__crumb:hover {
+  background: var(--hover);
+  color: var(--fg);
+}
+
+.blueprint-fill__kicker {
+  color: var(--faint);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.blueprint-fill__head h1 {
+  margin: 1px 0 0;
+  font: 700 26px/1.15 var(--font-display);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.blueprint-fill__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.blueprint-fill__body {
+  display: grid;
+  gap: 16px;
+  padding: 18px 28px 60px;
+}
+
+.blueprint-fill__card {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.blueprint-fill__field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 5px;
+  min-width: 0;
+}
+
+.blueprint-fill__footer {
+  flex: none;
+}
+
+@media (max-width: 820px) {
+  .blueprint-fill__head,
+  .blueprint-fill__body {
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+}
+</style>

@@ -1,18 +1,21 @@
 <template>
-  <button
+  <component
+    :is="isFilling ? 'div' : 'button'"
     ref="tile"
-    type="button"
+    :type="isFilling ? undefined : 'button'"
     class="recipe-tile"
     :class="[
       {
         'recipe-tile--need': isRequired,
         'recipe-tile--marked': isMarked,
+        'recipe-tile--filling': isFilling,
       },
       tone ? `recipe-tile--${tone}` : '',
     ]"
     :data-tile="ingredient.key"
-    :aria-pressed="isMarked"
+    :aria-pressed="isFilling ? undefined : isMarked"
     @click="emit('pick', tile as HTMLElement)"
+    @focusin="isFilling && !isMarked && emit('pick', tile as HTMLElement)"
   >
     <span class="recipe-tile__label">
       <span class="mdi" :class="FIELD_ICON[ingredient.field] ?? 'mdi-tune-variant'" />
@@ -24,10 +27,17 @@
         <template v-else>{{ defaultText || t("blueprints.card.nothing") }}</template>
       </slot>
     </span>
-    <span v-if="ingredient.description" class="recipe-tile__desc">{{
+    <span
+      v-if="note"
+      class="recipe-tile__desc"
+      :class="{ 'recipe-tile__desc--warn': note.isWarning }"
+      :title="note.text"
+      >{{ note.text }}</span
+    >
+    <span v-else-if="ingredient.description" class="recipe-tile__desc">{{
       ingredient.description
     }}</span>
-  </button>
+  </component>
 </template>
 
 <script setup lang="ts">
@@ -41,6 +51,9 @@ import { selectorWordKey, valueText } from "@/utils/blueprints/ingredientText";
 
 /** How a tile is framed while filling in: a value missing, or one that does not fit. */
 export type TileTone = "missing" | "wrong";
+
+/** A line under the value while filling in, in place of the author's words. */
+export type TileNote = { text: string; isWarning: boolean };
 
 /** An icon per field kind, the way the flow view marks values. */
 const FIELD_ICON: Record<string, string> = {
@@ -62,6 +75,9 @@ const props = defineProps<{
   ingredient: Ingredient;
   isMarked: boolean;
   tone: TileTone | null;
+  /** Filling in: the tile holds inputs, so it is no button; a click or focus marks it. */
+  isFilling?: boolean;
+  note?: TileNote | null;
 }>();
 
 const emit = defineEmits<{ pick: [anchor: HTMLElement] }>();
@@ -143,6 +159,14 @@ const defaultText = computed(() =>
   overflow-wrap: anywhere;
   font-size: 14px;
   font-weight: 600;
+}
+
+.recipe-tile--filling {
+  cursor: default;
+}
+
+.recipe-tile__desc--warn {
+  color: var(--warn);
 }
 
 .recipe-tile__desc {

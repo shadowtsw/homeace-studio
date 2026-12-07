@@ -1,6 +1,8 @@
 <template>
+  <!-- Filling in a blueprint: what can go into the marked ingredient (0.17 scene A3) -->
+  <BlueprintFillList v-if="fillStore.fill" @open-nav="emit('openNav')" />
   <CheckupList
-    v-if="studio.category === CATEGORY_FILTER.checkup"
+    v-else-if="studio.category === CATEGORY_FILTER.checkup"
     :is-card-shown="!studio.selectedEntityId"
     @open-card="emit('openCard')"
     @open-nav="emit('openNav')"
@@ -48,6 +50,7 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
+import BlueprintFillList from "@/components/blueprints/BlueprintFillList.vue";
 import BlueprintList from "@/components/blueprints/BlueprintList.vue";
 import CheckupList from "@/components/checkup/CheckupList.vue";
 import EntryList from "@/components/entries/list/EntryList.vue";
@@ -61,6 +64,7 @@ import { useNewGroup } from "@/composables/groups/useNewGroup";
 import { CATEGORY_FILTER, NEW_ENTRY_KIND, type NewEntryKind } from "@/constants/entries";
 import type { BlueprintListRow } from "@/services/blueprintsService";
 import { useAreasStore } from "@/stores/areasStore";
+import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useEntryAreasStore } from "@/stores/entryAreasStore";
@@ -102,6 +106,7 @@ const entriesStore = useEntriesStore();
 const entryAreas = useEntryAreasStore();
 const lookups = useLookupsStore();
 const blueprints = useBlueprintsStore();
+const fillStore = useBlueprintFillStore();
 
 /** A blueprint row: it shows in the detail column like a check-up card, no entry open. */
 function openBlueprint(row: BlueprintListRow): void {

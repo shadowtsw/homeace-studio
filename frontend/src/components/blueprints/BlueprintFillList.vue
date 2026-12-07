@@ -1,0 +1,445 @@
+<template>
+  <section v-if="current" class="fill-list" data-fill-list>
+    <div class="fill-list__head">
+      <button
+        class="icon-btn fill-list__nav-toggle"
+        type="button"
+        :aria-label="t('nav.open')"
+        @click="emit('openNav')"
+      >
+        <span class="mdi mdi-menu" />
+      </button>
+      <div class="fill-list__titles">
+        <h2>{{ scopeName }}</h2>
+        <button
+          v-if="ingredient"
+          type="button"
+          class="fill-list__fits"
+          :title="t('blueprints.fill.list.unmark')"
+          data-fill-unmark
+          @click="fillStore.mark(null)"
+        >
+          {{ t("blueprints.fill.list.fits", { name: ingredient.name }) }}
+          <span class="mdi mdi-close" />
+        </button>
+        <p v-else class="fill-list__hint">{{ t("blueprints.fill.list.pick") }}</p>
+      </div>
+    </div>
+
+    <div v-if="ingredient" class="fill-list__body">
+      <div class="fill-list__help">
+        <span class="fill-list__expects">{{ t(selectorWordKey(ingredient)) }}</span>
+        <p v-if="ingredient.description" :class="{ 'is-clamped': !isHelpOpen }">
+          {{ ingredient.description }}
+        </p>
+        <button
+          v-if="ingredient.description.length > LONG_HELP"
+          type="button"
+          class="fill-list__more"
+          @click="isHelpOpen = !isHelpOpen"
+        >
+          {{ isHelpOpen ? t("blueprints.detail.less") : t("blueprints.detail.more") }}
+        </button>
+      </div>
+
+      <!-- A choice: its options, the current one ticked -->
+      <template v-if="ingredient.field === FIELD_KIND.select">
+        <button
+          v-for="option in selectOptions(ingredient)"
+          :key="option.value"
+          type="button"
+          class="fill-list__row"
+          :class="{ 'fill-list__row--on': chosenOption === option.value }"
+          :data-fill-option="option.value"
+          @click="fillStore.setValue(ingredient.key, option.value)"
+        >
+          <span class="fill-list__icon">
+            <span
+              class="mdi"
+              :class="chosenOption === option.value ? 'mdi-check' : 'mdi-radiobox-blank'"
+            />
+          </span>
+          <span class="fill-list__main">
+            <span class="fill-list__name">{{ option.label }}</span>
+            <span v-if="option.value === ingredient.default" class="fill-list__sub">
+              {{ t("blueprints.fill.list.default") }}
+            </span>
+          </span>
+        </button>
+      </template>
+
+      <!-- Things: what fits, where the navigation points -->
+      <template v-else-if="candidates">
+        <input
+          v-model="search"
+          class="field-input fill-list__search"
+          type="search"
+          :placeholder="t('blueprints.fill.list.search')"
+          :aria-label="t('blueprints.fill.list.search')"
+        />
+        <FillListRow
+          v-for="row in shown(candidates.here)"
+          :key="row.id"
+          :row="row"
+          :is-chosen="chosen.includes(row.id)"
+          :area-name="areaName(row.areaId)"
+          @toggle="toggle(row.id)"
+        />
+        <p v-if="candidates.here.length > LIMIT" class="fill-list__say">
+          {{ t("blueprints.fill.list.more", { count: candidates.here.length - LIMIT }) }}
+        </p>
+        <div
+          v-if="candidates.here.length === 0 && candidates.loose.length === 0"
+          class="fill-list__say"
+        >
+          <span>{{
+            candidates.fitCount > 0
+              ? t("blueprints.fill.list.nothingHere")
+              : search
+                ? t("blueprints.fill.list.nothingFound")
+                : t("blueprints.fill.list.nothingAtAll")
+          }}</span>
+          <button
+            v-if="candidates.fitCount > 0 && scope.kind !== 'all'"
+            type="button"
+            class="btn"
+            data-fill-everywhere
+            @click="studio.category = CATEGORY_FILTER.all"
+          >
+            {{ t("blueprints.fill.list.everywhere", { count: candidates.fitCount }) }}
+          </button>
+        </div>
+
+        <template v-if="candidates.loose.length > 0">
+          <div class="fill-list__group">{{ t("blueprints.fill.list.loose") }}</div>
+          <FillListRow
+            v-for="row in shown(candidates.loose)"
+            :key="row.id"
+            :row="row"
+            :is-chosen="chosen.includes(row.id)"
+            :area-name="null"
+            @toggle="toggle(row.id)"
+          />
+        </template>
+
+        <template v-if="candidates.others.length > 0">
+          <template v-if="isOthersShown">
+            <div class="fill-list__group">{{ t("blueprints.fill.list.others") }}</div>
+            <FillListRow
+              v-for="row in shown(candidates.others)"
+              :key="row.id"
+              :row="row"
+              :is-chosen="chosen.includes(row.id)"
+              :area-name="areaName(row.areaId)"
+              @toggle="toggle(row.id)"
+            />
+          </template>
+          <button v-else type="button" class="fill-list__row" @click="isOthersShown = true">
+            <span class="fill-list__icon"><span class="mdi mdi-dots-horizontal" /></span>
+            <span class="fill-list__main">
+              <span class="fill-list__name">{{ t("blueprints.fill.list.showOthers") }}</span>
+            </span>
+          </button>
+        </template>
+      </template>
+
+      <!-- Typed in the tile, or not possible here yet -->
+      <p v-else class="fill-list__say">
+        {{ isTyped ? t("blueprints.fill.list.typed") : t("blueprints.fill.list.notYet") }}
+      </p>
+    </div>
+  </section>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
+
+import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
+import { CATEGORY_FILTER } from "@/constants/entries";
+import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
+import { useLookupsStore } from "@/stores/lookupsStore";
+import { useStudioStore } from "@/stores/studioStore";
+import { candidatesFor, scopeOf, type FillRow } from "@/utils/blueprints/fillCandidates";
+import {
+  isPickable,
+  selectOptions,
+  thingIds,
+  withoutThing,
+  withThing,
+} from "@/utils/blueprints/fillValues";
+import { selectorWordKey } from "@/utils/blueprints/ingredientText";
+
+import FillListRow from "./FillListRow.vue";
+
+/** Rows shown at once; the search narrows a long list. */
+const LIMIT = 150;
+const LONG_HELP = 160;
+/** Fields typed right in their tile. */
+const TYPED: ReadonlySet<string> = new Set([
+  FIELD_KIND.number,
+  FIELD_KIND.boolean,
+  FIELD_KIND.text,
+  FIELD_KIND.time,
+  FIELD_KIND.duration,
+  FIELD_KIND.formula,
+]);
+
+/**
+ * The list column while filling in a blueprint (0.17 scene A3): what can go into the marked
+ * ingredient. The navigation narrows it down and never changes where the new entry goes.
+ */
+const emit = defineEmits<{ openNav: [] }>();
+
+const { t } = useI18n();
+const fillStore = useBlueprintFillStore();
+const lookups = useLookupsStore();
+const studio = useStudioStore();
+const search = ref("");
+const isOthersShown = ref(false);
+const isHelpOpen = ref(false);
+
+const current = computed(() => fillStore.fill);
+const ingredient = computed(() => {
+  const key = current.value?.marked;
+  return key ? (current.value?.recipe.ingredients.find((item) => item.key === key) ?? null) : null;
+});
+const value = computed(() =>
+  ingredient.value ? current.value?.values[ingredient.value.key] : undefined,
+);
+const chosen = computed(() => thingIds(value.value));
+const chosenOption = computed(() =>
+  typeof value.value === "string" ? value.value : ingredient.value?.default,
+);
+const isTyped = computed(() => TYPED.has(ingredient.value?.field ?? ""));
+
+// Another ingredient starts with an empty search and without what does not fit
+watch(
+  () => ingredient.value?.key,
+  () => {
+    search.value = "";
+    isOthersShown.value = false;
+    isHelpOpen.value = false;
+  },
+);
+
+const scope = computed(() => scopeOf(studio.category));
+const areaName = (areaId: string | null): string | null =>
+  areaId ? (lookups.areas.find((area) => area.areaId === areaId)?.name ?? null) : null;
+
+const scopeName = computed(() => {
+  const current = scope.value;
+  if (current.kind === "area") return areaName(current.areaId) ?? t("blueprints.fill.list.noArea");
+  if (current.kind === "folder") {
+    return current.path?.split("/").pop() ?? t("nav.uncategorized");
+  }
+  return t("nav.all");
+});
+
+const candidates = computed(() =>
+  ingredient.value && isPickable(ingredient.value)
+    ? candidatesFor({
+        ingredient: ingredient.value,
+        entities: lookups.entities,
+        devices: fillStore.devices,
+        home: fillStore.home,
+        scope: scope.value,
+        search: search.value,
+      })
+    : null,
+);
+
+const shown = (rows: FillRow[]): FillRow[] => rows.slice(0, LIMIT);
+
+/** A click takes it, or gives it back when it is in already. */
+function toggle(id: string): void {
+  const item = ingredient.value;
+  if (!item) return;
+  const next = chosen.value.includes(id)
+    ? withoutThing({ ingredient: item, value: value.value, id })
+    : withThing({ ingredient: item, value: value.value, id });
+  fillStore.setValue(item.key, next);
+}
+</script>
+
+<style scoped>
+.fill-list {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.fill-list__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.fill-list__titles {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.fill-list__head h2 {
+  margin: 0;
+  font: 700 22px/1.15 var(--font-display);
+  letter-spacing: -0.015em;
+}
+
+.fill-list__fits {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 3px 8px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--fg);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fill-list__hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.fill-list__nav-toggle {
+  display: none;
+}
+
+.fill-list__body {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 2px;
+  overflow: auto;
+  padding: 8px 10px 30px;
+}
+
+.fill-list__help {
+  display: grid;
+  gap: 4px;
+  margin: 0 6px 8px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.fill-list__help p {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.fill-list__help p.is-clamped {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.fill-list__expects {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.fill-list__more {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.fill-list__search {
+  margin: 0 0 6px;
+}
+
+.fill-list__group {
+  margin: 12px 6px 4px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.fill-list__say {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin: 8px 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* The same row as the blueprint list */
+.fill-list__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fill-list__row:hover {
+  background: var(--hover);
+}
+
+.fill-list__row--on,
+.fill-list__row--on:hover {
+  border-color: var(--line-strong);
+  background: var(--surface);
+}
+
+.fill-list__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--sunken);
+  color: var(--muted);
+  font-size: 17px;
+}
+
+.fill-list__main {
+  display: grid;
+  min-width: 0;
+}
+
+.fill-list__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fill-list__sub {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+@media (max-width: 820px) {
+  .fill-list__nav-toggle {
+    display: inline-grid;
+  }
+}
+</style>

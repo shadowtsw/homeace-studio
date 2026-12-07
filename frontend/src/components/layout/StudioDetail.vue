@@ -1,7 +1,14 @@
 <template>
+  <!-- A blueprint being filled in, until it is created or dropped (0.17 scene A3) -->
+  <BlueprintFill
+    v-if="fillStore.fill"
+    :all-paths="data.allCategoryPaths.value"
+    :is-technical-details-visible="settings.isTechnicalDetailsVisible"
+    @created="openCreated"
+  />
   <!-- A group that is not in HA yet ("+ Neu → Gruppe") -->
   <NewGroupView
-    v-if="isNewGroup"
+    v-else-if="isNewGroup"
     :all-paths="data.allCategoryPaths.value"
     :is-technical-details-visible="settings.isTechnicalDetailsVisible"
     @back="emit('back')"
@@ -80,6 +87,7 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import BlueprintDetail from "@/components/blueprints/BlueprintDetail.vue";
+import BlueprintFill from "@/components/blueprints/BlueprintFill.vue";
 import CheckupCardView from "@/components/checkup/CheckupCardView.vue";
 import EntityDetail from "@/components/entities/EntityDetail.vue";
 import EntryDetail from "@/components/entries/detail/EntryDetail.vue";
@@ -91,8 +99,10 @@ import type { useEntryActions } from "@/composables/actions/useEntryActions";
 import type { useStudioData } from "@/composables/studio/useStudioData";
 import { CATEGORY_FILTER, DETAIL_TAB, type EntryAction } from "@/constants/entries";
 import { NEW_GROUP_ID } from "@/constants/groupHelpers";
+import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useCheckupStore } from "@/stores/checkupStore";
+import { useEntriesStore } from "@/stores/entriesStore";
 import { useDetailTrailStore } from "@/stores/detailTrailStore";
 import { useEditorStore } from "@/stores/editorStore";
 import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
@@ -233,6 +243,8 @@ function jumpFromDependencies(to: string): void {
  * like an entry opened from a check-up card.
  */
 const blueprints = useBlueprintsStore();
+const fillStore = useBlueprintFillStore();
+const entriesStore = useEntriesStore();
 const isBlueprints = computed(() => studio.category === CATEGORY_FILTER.blueprints);
 const blueprintBackLabel = computed(() =>
   isBlueprints.value && (props.data.selectedEntry.value || props.data.selectedEntity.value)
@@ -241,6 +253,13 @@ const blueprintBackLabel = computed(() =>
 );
 
 /** "← <entry>" on a blueprint opened by "Aus Blueprint: …": back to that entry, where it was. */
+/** The new entry from a blueprint opens in its folder, like an entry made with "+ Neu". */
+function openCreated(entityId: string): void {
+  const path = entriesStore.entries.find((entry) => entry.entityId === entityId)?.categoryPath;
+  studio.selectCategory(path ?? CATEGORY_FILTER.all);
+  emit("select", entityId);
+}
+
 function returnFromBlueprint(): void {
   const from = blueprints.returnTo;
   if (!from) return;

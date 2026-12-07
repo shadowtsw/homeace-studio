@@ -1,14 +1,36 @@
 <template>
-  <div ref="root" class="recipe-view">
+  <div ref="root" class="recipe-view" :class="{ 'recipe-view--filling': isFilling }">
     <aside class="recipe-view__card" :aria-label="t('blueprints.card.label')">
-      <RecipeCard :recipe="recipe" :form="form" :marked="marked" :tone-of="toneOf" @pick="openTile">
+      <RecipeCard
+        :recipe="recipe"
+        :form="form"
+        :marked="marked"
+        :tone-of="toneOf"
+        :note-of="noteOf"
+        :is-filling="isFilling"
+        @pick="openTile"
+      >
         <template v-if="$slots.value" #value="{ ingredient }">
           <slot name="value" :ingredient="ingredient" />
         </template>
       </RecipeCard>
     </aside>
     <div class="recipe-view__flow">
+      <!-- Filling in: the flow below the tiles, folded when it is large (dummy version 74) -->
+      <button
+        v-if="isFilling"
+        type="button"
+        class="recipe-view__fold"
+        :aria-expanded="isFlowOpen"
+        data-recipe-flow
+        @click="isFlowOpen = !isFlowOpen"
+      >
+        <span class="mdi" :class="isFlowOpen ? 'mdi-chevron-down' : 'mdi-chevron-right'" />
+        <span>{{ t("blueprints.fill.flow") }}</span>
+        <small>{{ t("blueprints.fill.steps", { count: stepCount }, stepCount) }}</small>
+      </button>
       <FlowView
+        v-if="!isFilling || isFlowOpen"
         :entity-id="flowId"
         :flow="displayFlow"
         :kind="recipe.domain"
@@ -43,14 +65,15 @@ import { useI18n } from "vue-i18n";
 
 import FlowView from "@/components/flow/FlowView.vue";
 import { useRecipeFlow } from "@/composables/blueprints/useRecipeFlow";
-import { buildForm } from "@/core/blueprints/formModel";
+import { buildForm, type HomeFacts } from "@/core/blueprints/formModel";
 import { formInputsOf } from "@/core/blueprints/prefill";
 import type { Ingredient, Recipe } from "@/core/blueprints/recipe";
 import type { Raw } from "@/core/blueprints/tree";
+import { countBlocks } from "@/utils/blueprints/recipeFlow";
 
 import IngredientWindow from "./IngredientWindow.vue";
 import RecipeCard from "./RecipeCard.vue";
-import type { TileTone } from "./RecipeTile.vue";
+import type { TileNote, TileTone } from "./RecipeTile.vue";
 import { RECIPE_MARKS } from "./recipeMarks";
 
 /**
@@ -69,7 +92,18 @@ const props = defineProps<{
   valueText?: (key: string) => string | null;
   isOpen?: (key: string) => boolean;
   toneOf?: (key: string) => TileTone | null;
+  noteOf?: (key: string) => TileNote | null;
+  /** Checks values against the home while filling in; an empty home while only looking. */
+  home?: HomeFacts;
+  /**
+   * Filling in (scene A3): tiles on top over the full width, the flow below; a click only marks,
+   * the list column shows what can go in. No window.
+   */
+  isFilling?: boolean;
 }>();
+
+/** The marked ingredient; the page may hold it (the list column follows it while filling in). */
+const marked = defineModel<string | null>("marked", { default: null });
 
 defineSlots<{
   value?: (props: { ingredient: Ingredient }) => unknown;
@@ -77,7 +111,6 @@ defineSlots<{
 
 const { t } = useI18n();
 const root = ref<HTMLElement | null>(null);
-const marked = ref<string | null>(null);
 /** The current place of the marked ingredient; -1 before one was picked. */
 const placeIndex = ref(-1);
 const tileWindow = ref<{ key: string; anchor: HTMLElement } | null>(null);
@@ -89,9 +122,16 @@ const form = computed(() =>
     inputs: formInputsOf(props.recipe.ingredients),
     sections: props.recipe.sections,
     values: props.values ?? {},
-    home: { entities: [], devices: [], areaIds: [] },
+    home: props.home ?? { entities: [], devices: [], areaIds: [] },
   }),
 );
+
+/** A flow of up to this many steps starts open while filling in. */
+const OPEN_FLOW_UP_TO = 40;
+const stepCount = computed(() => (displayFlow.value ? countBlocks(displayFlow.value) : 0));
+const isFlowOpen = ref(stepCount.value <= OPEN_FLOW_UP_TO);
+
+defineExpose({ form });
 
 const byKey = computed(() => new Map(props.recipe.ingredients.map((item) => [item.key, item])));
 const windowIngredient = computed(() =>
@@ -110,11 +150,12 @@ function showPlace(): void {
   if (currentBlock.value) scrollTo(`[data-block-id="${CSS.escape(currentBlock.value)}"]`);
 }
 
-/** A tile: mark it, open its window, the flow jumps to its first place. */
+/** A tile: mark it, open its window (not while filling in), the flow jumps to its first place. */
 function openTile({ key, anchor }: { key: string; anchor: HTMLElement }): void {
+  if (props.isFilling && marked.value === key) return;
   marked.value = key;
   placeIndex.value = markedPlaces.value.length > 0 ? 0 : -1;
-  tileWindow.value = { key, anchor };
+  tileWindow.value = props.isFilling ? null : { key, anchor };
   showPlace();
 }
 
@@ -142,11 +183,40 @@ provide(RECIPE_MARKS, {
   valueText: (key) => props.valueText?.(key) ?? null,
   isOpen: (key) => props.isOpen?.(key) ?? false,
 });
-
-defineExpose({ mark: (key: string) => (marked.value = key) });
 </script>
 
 <style scoped>
+.recipe-view.recipe-view--filling {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.recipe-view.recipe-view--filling .recipe-view__card {
+  position: static;
+  max-height: none;
+  overflow: visible;
+}
+
+.recipe-view__fold {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.recipe-view__fold small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
 .recipe-view {
   display: grid;
   grid-template-columns: minmax(260px, 2fr) minmax(0, 3fr);

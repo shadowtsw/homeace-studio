@@ -9,6 +9,8 @@
           :ingredient="ingredientOf(key)"
           :is-marked="marked === key"
           :tone="toneOf?.(key) ?? null"
+          :note="noteOf?.(key) ?? null"
+          :is-filling="isFilling"
           @pick="(anchor) => emit('pick', { key, anchor })"
         >
           <template v-if="$slots.value" #value
@@ -38,6 +40,8 @@
           :ingredient="ingredientOf(key)"
           :is-marked="marked === key"
           :tone="toneOf?.(key) ?? null"
+          :note="noteOf?.(key) ?? null"
+          :is-filling="isFilling"
           @pick="(anchor) => emit('pick', { key, anchor })"
         >
           <template v-if="$slots.value" #value
@@ -84,6 +88,8 @@
             :ingredient="ingredientOf(key)"
             :is-marked="marked === key"
             :tone="toneOf?.(key) ?? null"
+            :note="noteOf?.(key) ?? null"
+            :is-filling="isFilling"
             @pick="(anchor) => emit('pick', { key, anchor })"
           >
             <template v-if="$slots.value" #value
@@ -100,13 +106,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type { FormModel, FormSection } from "@/core/blueprints/formModel";
 import type { Ingredient, Recipe } from "@/core/blueprints/recipe";
 
-import RecipeTile, { type TileTone } from "./RecipeTile.vue";
+import RecipeTile, { type TileNote, type TileTone } from "./RecipeTile.vue";
 
 /**
  * The recipe card (0.17, dummy version 74): what a blueprint needs, what can be plugged in, and its
@@ -119,6 +125,9 @@ const props = defineProps<{
   marked: string | null;
   /** A tile's frame while filling in: missing, wrong, or none. */
   toneOf?: (key: string) => TileTone | null;
+  noteOf?: (key: string) => TileNote | null;
+  /** Filling in (scene A3): tiles hold inputs. */
+  isFilling?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -161,6 +170,19 @@ const shownSections = computed<FormSection[]>(() => {
     }))
     .filter((section) => section.fields.length > 0);
 });
+
+/** A tile marked from elsewhere (the flow, "Noch offen: …") opens its folded group. */
+watch(
+  () => props.marked,
+  (key) => {
+    if (!key) return;
+    if (props.form.plug.includes(key) && !isPlugOpen.value) {
+      openGroups.value = { ...openGroups.value, plug: true };
+    }
+    const section = props.form.settings.find((item) => item.fields.includes(key));
+    if (section?.key && !isSectionOpen(section.key)) toggleSection(section.key);
+  },
+);
 
 function isSectionOpen(key: string): boolean {
   if (search.value.trim()) return true;

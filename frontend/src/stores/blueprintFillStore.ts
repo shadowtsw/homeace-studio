@@ -1,0 +1,186 @@
+import { defineStore } from "pinia";
+import { computed, ref } from "vue";
+
+import type { HomeFacts } from "@/core/blueprints/formModel";
+import { prefillForArea } from "@/core/blueprints/prefill";
+import { INGREDIENT_ROLE, type Recipe } from "@/core/blueprints/recipe";
+import type { Raw } from "@/core/blueprints/tree";
+import {
+  createBlueprintFlow,
+  fetchDevices,
+  type BlueprintRef,
+  type CreatedBlueprintFlow,
+  type DeviceOption,
+} from "@/services/blueprintsService";
+import { useLookupsStore } from "@/stores/lookupsStore";
+import { isEmptyValue } from "@/utils/blueprints/ingredientText";
+import { givenValues, homeFactsOf } from "@/utils/blueprints/fillValues";
+
+/** A new automation or script from a blueprint while it is filled in (0.17 scene A3). */
+export type BlueprintFill = {
+  target: BlueprintRef;
+  recipe: Recipe;
+  /** The blueprint's name, for the kicker and the way back. */
+  blueprintName: string;
+  name: string;
+  categoryPath: string;
+  areaId: string | null;
+  values: Raw;
+  /** Values HomeAce suggested (exactly one thing fits); the tile says so until it is changed. */
+  suggested: string[];
+  /** The ingredient the list column shows candidates for. */
+  marked: string | null;
+};
+
+/**
+ * Filling in a blueprint (scene A3): one at a time, in the list and detail columns until it is
+ * created or dropped. The home (entities, devices, areas) checks the values and suggests things.
+ */
+export const useBlueprintFillStore = defineStore("blueprintFill", () => {
+  const lookups = useLookupsStore();
+
+  const fill = ref<BlueprintFill | null>(null);
+  const devices = ref<DeviceOption[]>([]);
+  const hasDevices = ref(false);
+  const isCreating = ref(false);
+  /** Name, place and values as they were opened, to ask before dropping typed work. */
+  let opened = "";
+
+  const home = computed<HomeFacts>(() =>
+    homeFactsOf({
+      entities: lookups.entities,
+      devices: devices.value,
+      areaIds: lookups.areas.map((area) => area.areaId),
+    }),
+  );
+
+  const snapshot = (current: BlueprintFill): string =>
+    JSON.stringify([
+      current.name,
+      current.categoryPath,
+      current.areaId,
+      givenValues(current.values),
+    ]);
+
+  /** Something was typed or picked since it opened. */
+  const isDirty = computed(() => (fill.value ? snapshot(fill.value) !== opened : false));
+
+  async function loadDevices(): Promise<void> {
+    if (hasDevices.value) return;
+    try {
+      devices.value = await fetchDevices();
+      hasDevices.value = true;
+    } catch (error) {
+      // Without devices a device field offers nothing; entities still work.
+      console.error("Loading the devices failed", error);
+    }
+  }
+
+  /** "Verwenden": opens the form, with suggestions for the area (the folder's, if it has one). */
+  async function start({
+    target,
+    recipe,
+    blueprintName,
+    categoryPath,
+    areaId,
+  }: {
+    target: BlueprintRef;
+    recipe: Recipe;
+    blueprintName: string;
+    categoryPath: string | null;
+    areaId: string | null;
+  }): Promise<void> {
+    await loadDevices();
+    const prefill = prefillForArea({ ingredients: recipe.ingredients, home: home.value, areaId });
+    const folderName = categoryPath?.split("/").pop() ?? "";
+    const firstOpen = recipe.ingredients.find(
+      (item) =>
+        item.role === INGREDIENT_ROLE.required && isEmptyValue(prefill.values[item.key] ?? null),
+    );
+
+    fill.value = {
+      target,
+      recipe,
+      blueprintName,
+      name: folderName ? `${blueprintName} ${folderName}` : blueprintName,
+      categoryPath: categoryPath ?? "",
+      areaId,
+      values: prefill.values,
+      suggested: prefill.suggested,
+      marked: firstOpen?.key ?? null,
+    };
+    opened = snapshot(fill.value);
+  }
+
+  /** A value of an ingredient; undefined takes it away (HA uses the default then). */
+  function setValue(key: string, value: unknown): void {
+    const current = fill.value;
+    if (!current) return;
+    const values = { ...current.values };
+    if (value === undefined) delete values[key];
+    else values[key] = value;
+    current.values = values;
+    current.suggested = current.suggested.filter((item) => item !== key);
+  }
+
+  /** Another area: the suggestions follow it; what was typed or picked stays. */
+  function setArea(areaId: string | null): void {
+    const current = fill.value;
+    if (!current) return;
+    const given = Object.fromEntries(
+      Object.entries(current.values).filter(([key]) => !current.suggested.includes(key)),
+    );
+    const prefill = prefillForArea({
+      ingredients: current.recipe.ingredients,
+      home: home.value,
+      areaId,
+      given,
+    });
+    current.areaId = areaId;
+    current.values = prefill.values;
+    current.suggested = prefill.suggested;
+  }
+
+  function mark(key: string | null): void {
+    if (fill.value) fill.value.marked = key;
+  }
+
+  function drop(): void {
+    fill.value = null;
+    opened = "";
+  }
+
+  /** Creates it in HA; the page drops the form after it opened the new entry. */
+  async function create(): Promise<CreatedBlueprintFlow | null> {
+    const current = fill.value;
+    if (!current || isCreating.value) return null;
+    isCreating.value = true;
+    try {
+      const created = await createBlueprintFlow({
+        ...current.target,
+        name: current.name.trim(),
+        categoryPath: current.categoryPath.trim() || null,
+        areaId: current.areaId,
+        values: givenValues(current.values),
+      });
+      return created;
+    } finally {
+      isCreating.value = false;
+    }
+  }
+
+  return {
+    fill,
+    devices,
+    home,
+    isDirty,
+    isCreating,
+    loadDevices,
+    start,
+    setValue,
+    setArea,
+    mark,
+    drop,
+    create,
+  };
+});

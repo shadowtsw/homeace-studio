@@ -29,7 +29,7 @@
         type="button"
         aria-busy="false"
         data-blueprint-use
-        @click="emit('use')"
+        @click="use"
       >
         <span class="mdi mdi-plus" />{{ t("blueprints.detail.use") }}
       </button>
@@ -136,6 +136,7 @@
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import {
@@ -168,13 +169,12 @@ const emit = defineEmits<{
   return: [];
   /** Open an entry made from it. */
   select: [entityId: string];
-  /** "Verwenden": fill it in to a new automation or script (A3). */
-  use: [];
 }>();
 
 const { t } = useI18n();
 const blueprints = useBlueprintsStore();
 const messages = useMessagesStore();
+const fillStore = useBlueprintFillStore();
 
 const row = computed(() => blueprints.selected);
 const read = computed(() => blueprints.readOf(row.value));
@@ -196,6 +196,20 @@ const isLongDescription = computed(() => (row.value?.description.length ?? 0) > 
 const canUse = computed(
   () => row.value?.error === null && read.value?.status === "ok" && read.value.view.checked.isOk,
 );
+
+/** "Verwenden": fill it in to a new automation or script (scene A3), in place of this page. */
+async function use(): Promise<void> {
+  const current = row.value;
+  const checked = read.value?.status === "ok" ? read.value.view.checked : null;
+  if (!current || !checked?.isOk) return;
+  await fillStore.start({
+    target: { domain: current.domain, path: current.path },
+    recipe: checked.recipe,
+    blueprintName: current.name,
+    categoryPath: null,
+    areaId: null,
+  });
+}
 
 /** "Eigene Blueprint", "Importiert von github.com · Autor X", "Von Home Assistant". */
 const originLine = computed(() => {

@@ -161,3 +161,14 @@ export function placesIn(flow: DisplayFlow): RecipePlace[] {
   [...flow.triggers, ...flow.conditions, ...flow.actions].forEach(visit);
   return places;
 }
+
+/** How many steps a flow shows, branches included (for "Ablauf · 12 Schritte"). */
+export function countBlocks(flow: DisplayFlow): number {
+  const count = (blocks: DisplayBlock[]): number =>
+    blocks.reduce(
+      (sum, block) =>
+        sum + 1 + block.branches.reduce((inner, branch) => inner + count(branch.blocks), 0),
+      0,
+    );
+  return count(flow.triggers) + count(flow.conditions) + count(flow.actions);
+}

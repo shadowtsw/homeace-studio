@@ -1,0 +1,178 @@
+import { describe, expect, it } from "vitest";
+
+import type { Ingredient } from "@/core/blueprints/recipe";
+import type { DeviceOption } from "@/services/blueprintsService";
+import type { EntityOption } from "@/types/editor";
+
+import { candidatesFor, scopeOf } from "../fillCandidates";
+import {
+  durationText,
+  givenValues,
+  homeFactsOf,
+  parseDuration,
+  selectOptions,
+  thingIds,
+  withoutThing,
+  withThing,
+} from "../fillValues";
+
+const ingredient = (selector: Ingredient["selector"], extra: Partial<Ingredient> = {}) =>
+  ({
+    key: "x",
+    name: "X",
+    description: "",
+    selector,
+    field: "thing",
+    role: "required",
+    section: null,
+    ...extra,
+  }) as Ingredient;
+
+const entity = (entityId: string, extra: Partial<EntityOption> = {}) =>
+  ({
+    entityId,
+    name: entityId,
+    deviceClass: null,
+    deviceId: null,
+    areaId: null,
+    categoryPath: null,
+    ...extra,
+  }) as EntityOption;
+
+describe("fillValues", () => {
+  const single = ingredient({ kind: "entity", options: {} });
+  const many = ingredient({ kind: "entity", options: { multiple: true } });
+  const target = ingredient({ kind: "target", options: {} });
+
+  it("reads the IDs of every value shape HA stores", () => {
+    expect(thingIds("light.a")).toEqual(["light.a"]);
+    expect(thingIds(["light.a", 3, "light.b"])).toEqual(["light.a", "light.b"]);
+    expect(thingIds({ entity_id: ["light.a"], device_id: "d1" })).toEqual(["light.a", "d1"]);
+    expect(thingIds(undefined)).toEqual([]);
+  });
+
+  it("puts a thing in the shape of the field", () => {
+    expect(withThing({ ingredient: single, value: "light.a", id: "light.b" })).toBe("light.b");
+    expect(withThing({ ingredient: many, value: ["light.a"], id: "light.b" })).toEqual([
+      "light.a",
+      "light.b",
+    ]);
+    expect(withThing({ ingredient: many, value: ["light.a"], id: "light.a" })).toEqual(["light.a"]);
+    expect(withThing({ ingredient: target, value: undefined, id: "light.a" })).toEqual({
+      entity_id: ["light.a"],
+    });
+  });
+
+  it("gives nothing back when the last thing goes", () => {
+    expect(withoutThing({ ingredient: single, value: "light.a", id: "light.a" })).toBeUndefined();
+    expect(
+      withoutThing({ ingredient: many, value: ["light.a", "light.b"], id: "light.a" }),
+    ).toEqual(["light.b"]);
+  });
+
+  it("leaves empty values out, so HA takes the default", () => {
+    expect(givenValues({ a: "", b: [], c: null, d: 0, e: false, f: "x" })).toEqual({
+      d: 0,
+      e: false,
+      f: "x",
+    });
+  });
+
+  it("reads select options as plain values or with labels", () => {
+    const select = ingredient(
+      { kind: "select", options: { options: ["a", { value: "b", label: "Bee" }, 5] } },
+      { field: "select" },
+    );
+    expect(selectOptions(select)).toEqual([
+      { value: "a", label: "a" },
+      { value: "b", label: "Bee" },
+    ]);
+  });
+
+  it("writes and reads durations", () => {
+    expect(durationText({ minutes: 5 })).toBe("0:05:00");
+    expect(durationText({ hours: 1, seconds: 90 })).toBe("1:01:30");
+    expect(parseDuration("0:05:00")).toEqual({ hours: 0, minutes: 5, seconds: 0 });
+    expect(parseDuration("90")).toEqual({ hours: 0, minutes: 0, seconds: 90 });
+    expect(parseDuration("5 min")).toBeNull();
+    expect(parseDuration("1:2:3:4")).toBeNull();
+  });
+
+  it("groups the entities of a device into the device's facts", () => {
+    const home = homeFactsOf({
+      entities: [entity("sensor.a", { deviceId: "d1", integration: "zha" })],
+      devices: [
+        {
+          deviceId: "d1",
+          name: "D",
+          manufacturer: null,
+          model: null,
+          modelId: null,
+          integrations: ["zha"],
+          areaId: null,
+          areaName: null,
+        },
+      ],
+      areaIds: [],
+    });
+    expect(home.devices[0]?.entities.map((item) => item.entityId)).toEqual(["sensor.a"]);
+    expect(home.entities[0]?.integration).toBe("zha");
+  });
+});
+
+describe("fillCandidates", () => {
+  const motion = ingredient({
+    kind: "entity",
+    options: { filter: { domain: "binary_sensor", device_class: "motion" } },
+  });
+  const entities = [
+    entity("binary_sensor.cellar", { deviceClass: "motion", areaId: "cellar" }),
+    entity("binary_sensor.hall", {
+      deviceClass: "motion",
+      areaId: "hall",
+      categoryPath: "House/Hall",
+    }),
+    entity("binary_sensor.loose", { deviceClass: "motion" }),
+    entity("light.cellar", { areaId: "cellar" }),
+  ];
+  const devices: DeviceOption[] = [];
+  const home = homeFactsOf({ entities, devices, areaIds: ["cellar", "hall"] });
+  const run = (category: string, search = "") =>
+    candidatesFor({
+      ingredient: motion,
+      entities,
+      devices,
+      home,
+      scope: scopeOf(category),
+      search,
+    });
+
+  it("reads the navigation's pick as a scope", () => {
+    expect(scopeOf("__all")).toEqual({ kind: "all" });
+    expect(scopeOf("__blueprints")).toEqual({ kind: "all" });
+    expect(scopeOf("__uncategorized")).toEqual({ kind: "folder", path: null });
+    expect(scopeOf("House/Hall")).toEqual({ kind: "folder", path: "House/Hall" });
+  });
+
+  it("offers what fits everywhere", () => {
+    const found = run("__all");
+    expect(found.here.map((row) => row.id)).toEqual([
+      "binary_sensor.cellar",
+      "binary_sensor.hall",
+      "binary_sensor.loose",
+    ]);
+    expect(found.loose).toEqual([]);
+    expect(found.others.map((row) => row.id)).toEqual(["light.cellar"]);
+  });
+
+  it("narrows to a folder and keeps what belongs to no room below", () => {
+    const found = run("House");
+    expect(found.here.map((row) => row.id)).toEqual(["binary_sensor.hall"]);
+    expect(found.loose.map((row) => row.id)).toEqual(["binary_sensor.loose"]);
+    expect(found.fitCount).toBe(3);
+  });
+
+  it("finds by name", () => {
+    expect(run("__all", "cell").here.map((row) => row.id)).toEqual(["binary_sensor.cellar"]);
+  });
+});
