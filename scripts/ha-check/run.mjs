@@ -53,6 +53,11 @@ const NOT_COVERED =
 const REFUSED_COMMAND = new RegExp(
   `Error handling message: (.+?) ${OWNER.name}`,
 );
+/**
+ * Refusals a check provokes on purpose and asserts itself: deleting a blueprint while an automation
+ * uses it (checks-blueprints.mjs). Exactly HA's text, so any other refusal still turns the run red.
+ */
+const EXPECTED_REFUSALS = new Set(["Blueprint in use (home_assistant_error)"]);
 
 const docker = createDocker();
 
@@ -264,12 +269,12 @@ function isFlowOk({ blocks, unknown, problems }) {
   return blocks > 0 && unknown === 0 && problems.length === 0;
 }
 
-/** The commands HA refused while the checks ran, each once. */
+/** The commands HA refused while the checks ran, each once; the ones provoked on purpose left out. */
 function refusedCommands() {
   const lines = docker(["logs", DOCKER_NAME.ha], { isLog: true }).split("\n");
   const messages = lines
     .map((line) => REFUSED_COMMAND.exec(line)?.[1])
-    .filter(Boolean);
+    .filter((message) => message && !EXPECTED_REFUSALS.has(message));
 
   return [...new Set(messages)];
 }
