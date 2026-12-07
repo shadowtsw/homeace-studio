@@ -4,6 +4,12 @@ All routes are under `/api`. Every response uses one envelope:
 `{ message, error, data }`. `message` is always a message ID; the texts live in the
 backend catalog (`GET /api/messages`). Below, "returns" means the content of `data`.
 
+Errors every route can send: an unexpected one is `500 INTERNAL_ERROR` (logged, no details). When
+Home Assistant gives no answer within 15 s (`HA_REQUEST_TIMEOUT_MS`, WebSocket or REST) the answer
+is `504 HA_TIMEOUT` instead ("Home Assistant antwortet nicht rechtzeitig …", a warning in the log):
+HA may still have done it, so the text says to reload and look (`HaTimeoutError` in `ha/`, mapped
+in `common/api/api-exception.filter.ts`).
+
 ## GET /api/entries
 
 All automations, scripts, scenes and helpers, sorted by name (case-insensitive).

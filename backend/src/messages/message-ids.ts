@@ -11,6 +11,7 @@ export const MESSAGE_ID = {
   conflict: "CONFLICT",
   requestFailed: "REQUEST_FAILED",
   internalError: "INTERNAL_ERROR",
+  haTimeout: "HA_TIMEOUT",
 
   // Validation constraints, used in `data.fields[].message`
   invalidValue: "INVALID_VALUE",

@@ -9,6 +9,7 @@ export const CATALOG_EN: Catalog = {
   CONFLICT: "This conflicts with the current state.",
   REQUEST_FAILED: "The request could not be processed.",
   INTERNAL_ERROR: "An unexpected error occurred.",
+  HA_TIMEOUT: "Home Assistant did not answer in time. Reload to see whether it worked anyway.",
 
   INVALID_VALUE: "Invalid value.",
   IS_NOT_EMPTY: "Must not be empty.",

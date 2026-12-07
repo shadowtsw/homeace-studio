@@ -4,10 +4,13 @@ import { apiError } from "src/common/api/api-response";
 import { hasUnsafeInteger } from "src/common/utils/unsafe-integer";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import type { HaEndpoint } from "./ha-endpoint";
+import { HaTimeoutError } from "./ha-timeout.error";
 import { HA_ENDPOINT, HA_REQUEST_TIMEOUT_MS } from "./ha.constants";
 
 const HTTP_NOT_FOUND = 404;
 const PATH_SEPARATOR = "/";
+/** What fetch throws when `AbortSignal.timeout` ends the request. */
+const TIMEOUT_ERROR_NAME = "TimeoutError";
 
 /** Home Assistant answered a REST request with an error status. */
 export class HaRestError extends Error {
@@ -95,6 +98,13 @@ export class HaRestService {
       },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(HA_REQUEST_TIMEOUT_MS),
+    }).catch((error: unknown) => {
+      // The time limit above: said as "HA did not answer in time", not as an unexpected error
+      // A DOMException; checked by name, it is no Error in every runtime (Jest)
+      if ((error as { name?: unknown } | null)?.name === TIMEOUT_ERROR_NAME) {
+        throw new HaTimeoutError(`${method} ${path.split("?")[0]}`);
+      }
+      throw error;
     });
   }
 

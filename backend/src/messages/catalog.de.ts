@@ -9,6 +9,8 @@ export const CATALOG_DE: Catalog = {
   CONFLICT: "Die Aktion steht im Konflikt mit dem aktuellen Stand.",
   REQUEST_FAILED: "Die Anfrage konnte nicht verarbeitet werden.",
   INTERNAL_ERROR: "Ein unerwarteter Fehler ist aufgetreten.",
+  HA_TIMEOUT:
+    "Home Assistant antwortet nicht rechtzeitig. Ob es trotzdem geklappt hat, siehst du nach dem Neuladen.",
 
   INVALID_VALUE: "Ungültiger Wert.",
   IS_NOT_EMPTY: "Darf nicht leer sein.",

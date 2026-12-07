@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger, type OnModuleDestroy } from "@nestjs/common
 
 import { HaCommandError } from "./ha-command.error";
 import type { HaEndpoint } from "./ha-endpoint";
+import { HaTimeoutError } from "./ha-timeout.error";
 import {
   HA_COMMAND,
   HA_ENDPOINT,
@@ -96,7 +97,7 @@ export class HaConnectionService implements OnModuleDestroy {
     const firstEvent = new Promise<unknown>((resolve, reject) => {
       const timer = setTimeout(() => {
         this.snapshotWaiters.delete(id);
-        reject(new Error(`Home Assistant sent no data for "${type}"`));
+        reject(new HaTimeoutError(`the data of "${type}"`));
       }, HA_REQUEST_TIMEOUT_MS);
 
       this.snapshotWaiters.set(id, (event) => {
@@ -134,7 +135,7 @@ export class HaConnectionService implements OnModuleDestroy {
     payload: Record<string, unknown>;
   }): Promise<unknown> {
     return new Promise<unknown>((resolve, reject) => {
-      const timeoutError = new Error(`Home Assistant command "${type}" timed out`);
+      const timeoutError = new HaTimeoutError(`the command "${type}"`);
       const timer = setTimeout(
         () => this.failRequest({ id, error: timeoutError }),
         HA_REQUEST_TIMEOUT_MS,

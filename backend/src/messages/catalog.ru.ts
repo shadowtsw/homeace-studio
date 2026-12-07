@@ -9,6 +9,8 @@ export const CATALOG_RU: Catalog = {
   CONFLICT: "Это противоречит текущему состоянию.",
   REQUEST_FAILED: "Не удалось обработать запрос.",
   INTERNAL_ERROR: "Произошла непредвиденная ошибка.",
+  HA_TIMEOUT:
+    "Home Assistant не ответил вовремя. Перезагрузите, чтобы увидеть, получилось ли всё же.",
 
   INVALID_VALUE: "Недопустимое значение.",
   IS_NOT_EMPTY: "Не может быть пустым.",
