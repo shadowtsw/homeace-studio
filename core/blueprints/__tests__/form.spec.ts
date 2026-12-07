@@ -1,0 +1,258 @@
+import { describe, expect, it } from "vitest";
+
+import { FIELD_KIND } from "../blueprintFormat";
+import { liveResultRequest, dryRunInputForBlueprint } from "../blueprintDryRun";
+import { conditionalFormula, CONDITIONAL_PROBLEM, tryOutConditional } from "../conditional";
+import { measureCoverage } from "../coverage";
+import {
+  buildForm,
+  FIELD_STATE,
+  FORM_GROUP,
+  VALUE_KIND,
+  VALUE_PROBLEM,
+  type FormInput,
+} from "../formModel";
+import { checkBlueprint } from "../gate";
+import { formInputsOf, openWithArea, prefillForArea } from "../prefill";
+import { readBlueprint } from "../readBlueprint";
+import { recipeFromBlueprint, type Recipe } from "../recipe";
+import { home, motionLight } from "./fixtures";
+
+function motionRecipe(): Recipe {
+  const result = checkBlueprint({ tree: motionLight() });
+  if (!result.isOk) throw new Error("fixture refused");
+  return recipeFromBlueprint(result.blueprint);
+}
+
+describe("buildForm", () => {
+  const inputs = formInputsOf(motionRecipe().ingredients);
+
+  it("groups need, can connect and settings", () => {
+    const form = buildForm({ inputs, sections: motionRecipe().sections, values: {}, home: home() });
+    expect(form.need).toEqual(["motion", "light"]);
+    expect(form.plug).toEqual(["extra"]);
+    expect(form.settings).toEqual([{ key: null, fields: ["wait", "lux_limit"] }]);
+    expect(form.isPlugOpen).toBe(true);
+    expect(form.isLarge).toBe(false);
+    expect(form.canCreate).toBe(false);
+    expect(form.missing).toEqual(["motion", "light"]);
+  });
+
+  it("blocks what is missing and warns about what is wrong", () => {
+    const form = buildForm({
+      inputs,
+      sections: [],
+      values: {
+        motion: "light.kitchen",
+        light: { entity_id: "binary_sensor.ghost" },
+        wait: 99999,
+        lux_limit: "input_number.lux_limit",
+      },
+      home: home(),
+    });
+    const field = (key: string) => form.fields.find((item) => item.key === key);
+
+    expect(form.canCreate).toBe(true);
+    expect(form.wrong).toEqual(["motion", "light", "wait"]);
+    expect(field("motion")?.problems).toEqual([
+      { code: VALUE_PROBLEM.wrongKind, params: { value: "light.kitchen" } },
+    ]);
+    expect(field("light")?.problems).toEqual([
+      { code: VALUE_PROBLEM.notInHome, params: { value: "binary_sensor.ghost" } },
+    ]);
+    expect(field("wait")?.problems).toEqual([
+      { code: VALUE_PROBLEM.outOfRange, params: { min: 0, max: 3600 } },
+    ]);
+    expect(field("lux_limit")).toMatchObject({
+      valueKind: VALUE_KIND.helper,
+      state: FIELD_STATE.ok,
+    });
+    expect(field("extra")?.state).toBe(FIELD_STATE.byDefault);
+  });
+
+  it("warns about a list where one value belongs, and a missing option", () => {
+    const form = buildForm({
+      inputs: [
+        {
+          key: "one",
+          selector: { kind: "entity", options: {} },
+          field: FIELD_KIND.thing,
+          isRequired: true,
+          section: null,
+        },
+        {
+          key: "pick",
+          selector: { kind: "select", options: { options: [{ value: "a", label: "A" }, "b"] } },
+          field: FIELD_KIND.select,
+          isRequired: true,
+          section: null,
+        },
+      ],
+      sections: [],
+      values: { one: ["light.hall", "light.kitchen"], pick: "c" },
+      home: home(),
+    });
+    expect(form.fields.map((field) => field.problems.map((problem) => problem.code))).toEqual([
+      [VALUE_PROBLEM.notMultiple],
+      [VALUE_PROBLEM.notAnOption],
+    ]);
+  });
+
+  it("follows the author's sections from 13 inputs on", () => {
+    const many: FormInput[] = Array.from({ length: 13 }, (_, index) => ({
+      key: `n${index}`,
+      selector: { kind: "number", options: {} },
+      field: FIELD_KIND.number,
+      isRequired: false,
+      section: index < 3 ? null : "more",
+    }));
+    const section = {
+      key: "more",
+      name: "More",
+      description: "",
+      icon: "",
+      collapsed: true,
+      inputs: [],
+    };
+    const form = buildForm({ inputs: many, sections: [section], values: {}, home: home() });
+    expect(form.isLarge).toBe(true);
+    expect(form.settings.map((item) => [item.key, item.fields.length])).toEqual([
+      [null, 3],
+      ["more", 10],
+    ]);
+    expect(form.fields.every((field) => field.group === FORM_GROUP.settings)).toBe(true);
+  });
+});
+
+describe("open with a room (ground for pool #23)", () => {
+  it("suggests what exactly one thing of the room fits, and builds the form", () => {
+    const { prefill, form } = openWithArea({
+      recipe: motionRecipe(),
+      home: home(),
+      areaId: "hall",
+    });
+    expect(prefill.values).toEqual({
+      motion: "binary_sensor.hall_motion",
+      light: { entity_id: "light.hall" },
+    });
+    expect(prefill.suggested).toEqual(["motion", "light"]);
+    expect(form.canCreate).toBe(true);
+  });
+
+  it("suggests nothing when several fit, and never overwrites a given value", () => {
+    const prefill = prefillForArea({
+      ingredients: motionRecipe().ingredients,
+      home: home(),
+      areaId: null,
+      given: { motion: "binary_sensor.hall_door" },
+    });
+    expect(prefill.values).toEqual({ motion: "binary_sensor.hall_door" });
+    expect(prefill.suggested).toEqual([]);
+    expect(prefill.candidates).toEqual({
+      motion: ["binary_sensor.hall_motion"],
+      light: ["light.hall", "light.kitchen"],
+    });
+  });
+});
+
+describe("Je nachdem", () => {
+  const rows = [
+    {
+      conditions: [{ condition: "state", entity_id: "person.anna", state: "not_home" }],
+      value: { fixed: 17 },
+    },
+    {
+      conditions: [{ condition: "numeric_state", entity_id: "sensor.outside", below: 5 }],
+      value: { variable: "cold_temperature" },
+    },
+  ];
+
+  it("writes one formula, the first row that fits wins", () => {
+    expect(conditionalFormula({ rows, otherwise: { fixed: 21 } })).toEqual({
+      isOk: true,
+      template:
+        "{{ 17 if (is_state('person.anna', 'not_home')) else " +
+        "(cold_temperature if (states('sensor.outside') | float(0) < 5) else 21) }}",
+    });
+    expect(
+      conditionalFormula({
+        rows: [{ conditions: [], value: { fixed: "it's" } }],
+        otherwise: { fixed: false },
+      }),
+    ).toEqual({ isOk: true, template: "{{ 'it\\'s' if true else false }}" });
+  });
+
+  it("says what it cannot write", () => {
+    expect(conditionalFormula({ rows: [], otherwise: { fixed: 1 } })).toEqual({
+      isOk: false,
+      problem: CONDITIONAL_PROBLEM.noRows,
+    });
+    expect(
+      conditionalFormula({
+        rows: [{ conditions: [{ condition: "sun", after: "sunset" }], value: { fixed: 1 } }],
+        otherwise: { fixed: 0 },
+      }),
+    ).toEqual({ isOk: false, problem: CONDITIONAL_PROBLEM.unsupportedCondition, row: 0 });
+    expect(conditionalFormula({ rows, otherwise: { variable: "not a name" } })).toEqual({
+      isOk: false,
+      problem: CONDITIONAL_PROBLEM.badVariable,
+    });
+  });
+
+  it("tries the rows out with the dry run", () => {
+    const conditional = { rows, otherwise: { fixed: 21 } };
+    const away = { "person.anna": { state: "not_home" }, "sensor.outside": { state: "3" } };
+    const coldAtHome = { "person.anna": { state: "home" }, "sensor.outside": { state: "3" } };
+    const warmAtHome = { "person.anna": { state: "home" }, "sensor.outside": { state: "12" } };
+
+    expect(tryOutConditional({ conditional, states: away }).row).toBe(0);
+    expect(tryOutConditional({ conditional, states: coldAtHome }).row).toBe(1);
+    expect(tryOutConditional({ conditional, states: warmAtHome }).row).toBe(-1);
+  });
+});
+
+describe("dry run and live result of a blueprint", () => {
+  it("fills the blueprint in before the dry run, or names what is missing", () => {
+    const blueprint = readBlueprint(motionLight());
+    const base = { states: {}, trigger: { kind: "manual" as const } };
+
+    expect(dryRunInputForBlueprint({ blueprint, values: {}, ...base })).toEqual({
+      input: null,
+      missing: ["motion", "light"],
+    });
+    const { input } = dryRunInputForBlueprint({
+      blueprint,
+      values: { motion: "binary_sensor.a", light: { entity_id: "light.a" } },
+      ...base,
+    });
+    expect(input?.config).toMatchObject({ triggers: [{ entity_id: "binary_sensor.a" }] });
+  });
+
+  it("asks HA for a formula's result with the ingredients' values", () => {
+    const template = "{{ states('sensor.lux') | float(0) < lux_limit }}";
+    expect(liveResultRequest({ template, recipe: motionRecipe(), values: {} })).toEqual({
+      template,
+      variables: { lux_limit: 30 },
+      missing: [],
+    });
+    expect(
+      liveResultRequest({ template, recipe: motionRecipe(), values: { lux_limit: 80 } }).variables,
+    ).toEqual({ lux_limit: 80 });
+  });
+});
+
+describe("measureCoverage", () => {
+  it("counts inputs with an own field", () => {
+    const covered = readBlueprint(motionLight());
+    const tree = motionLight();
+    (tree.blueprint.input as Record<string, unknown>).raw = {
+      name: "Raw",
+      selector: { object: {} },
+    };
+    const withYaml = readBlueprint(tree);
+
+    const coverage = measureCoverage([covered, withYaml]);
+    expect(coverage).toMatchObject({ blueprints: 2, fullyCovered: 1, inputs: 11, covered: 10 });
+    expect(coverage.bySelector.object).toEqual({ inputs: 1, isCovered: false });
+  });
+});

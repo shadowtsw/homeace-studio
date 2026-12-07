@@ -1,0 +1,144 @@
+# Blueprints and recipes ("Rezept")
+
+HomeAce reads HA blueprints (automation and script), shows them as a recipe ("Rezept"): ingredients
+("Zutaten") the user fills in, and a flow whose places are named by the ingredient. From a recipe it
+writes a blueprint again, or fills it in to an automation or script. A recipe also comes from an
+existing automation ("Blueprint daraus machen").
+
+**Status (0.17, in build):** the core (`core/blueprints/`) is done with tests: reader, gate, recipe,
+form model, room presets, formulas, "Je nachdem", YAML writer, dry-run interface. Backend endpoints and
+UI follow (build plan 0.17: package 2 backend, then the UI packages). Nothing of it is visible yet.
+
+## Words
+
+| Word | Meaning | In code |
+| --- | --- | --- |
+| Blueprint | HA's file: `blueprint:` header with inputs, then the automation or script with `!input name` | `BlueprintModel` |
+| Recipe | HomeAce's form of it: ingredients + flow, no bridges | `Recipe` |
+| Ingredient | One input: key, name, selector, required or optional (with default), section | `Ingredient` |
+| Place | Where an input sits in the flow: a value, a whole list (own steps), or a variable | `InputPlace` |
+| Bridge | `variables: { lux: !input lux }`: how a formula reads an input | `IngredientBridge`, `Bridge` |
+| Slot | A place for own steps (`action`, `condition`, `trigger` selector) | `FIELD_KIND.slot` |
+| Thing | Something of the home: entity, device, area, target, floor, label; never "fest" | `THING_SELECTORS` |
+
+## Where what lives
+
+| What | File |
+| --- | --- |
+| Types, codes, limits, allow-lists (header, input, section, body keys per domain) | `core/blueprints/blueprintFormat.ts` |
+| Gate ("Türsteher"): size, fresh copy, schema, undefined inputs | `core/blueprints/gate.ts` |
+| Reader: tree → model (inputs flat with section, places, formulas, unused, undefined) | `core/blueprints/readBlueprint.ts` |
+| Selector → field kind, thing filters (new `filter:` and old fields), matching against facts | `core/blueprints/selectors.ts` |
+| Recipe: from blueprint / automation, back to a blueprint tree, fill in, make / fix ingredients, things in a flow | `core/blueprints/recipe.ts` |
+| Fill in like HA's `blueprint/substitute` (values, defaults, own keys on top) | `core/blueprints/substitute.ts` |
+| Formulas: variables a template reads, quoted entity → variable, bridges | `core/blueprints/formulas.ts` |
+| Which value kinds a place takes (fixed / helper entity / formula) | `core/blueprints/valueModes.ts` |
+| Form model: groups, states, value problems | `core/blueprints/formModel.ts` |
+| Presets for a room, "Vorlage mit diesem Raum öffnen" (`openWithArea`) | `core/blueprints/prefill.ts` |
+| "Je nachdem" as one formula, "Ausprobieren" through the dry run | `core/blueprints/conditional.ts` |
+| Dry run of a blueprint automation; request for "Ergebnis jetzt" | `core/blueprints/blueprintDryRun.ts` |
+| YAML writer (no dependency) | `core/blueprints/yamlWriter.ts` |
+| Coverage of field kinds | `core/blueprints/coverage.ts` |
+| HA check probes: save, overwrite, frozen copy | `scripts/ha-check/checks-blueprints.mjs` |
+
+`core/` is copied to the frontend and the backend (see [recipes.md](../recipes.md#shared-code-in-core)).
+
+## Call chain (planned for package 2)
+
+File, link or pasted text → backend: size check, YAML parse with HA's rules, only `!input` as a tag →
+`checkBlueprint` (gate) → `recipeFromBlueprint` → frontend: `openWithArea` / `buildForm` → values →
+backend: gate again, `writeYaml(blueprintTree(recipe))` → `blueprint/save` under
+`blueprints/<domain>/homeace/` → automation with `use_blueprint` and the values. The frontend shows
+`fillRecipe` / `dryRunInputForBlueprint` before anything is saved.
+
+## Rules
+
+- **Gate.** Size ≤ 1 MB first. Then a fresh copy of plain JSON: no class instances, no `__proto__` /
+  `constructor` / `prototype` keys, depth ≤ 60, ≤ 200 000 values, texts ≤ 100 000 characters, every
+  `!input` exactly `{ "!input": "name" }` with a name of `A-Z a-z 0-9 _ -`. Then the schema with
+  allow-lists (header, `homeassistant`, inputs, sections, top keys per domain), selectors with exactly
+  one kind, no input twice, no `!input` without a definition. Name, description and author are plain
+  text (tags, control and direction characters removed); `source_url` only http(s). The backend runs
+  the gate again before it saves anything.
+- **HA only gets what HomeAce wrote.** The original text is never passed on: HomeAce writes the YAML
+  again from the checked tree. What the user saw is what HA runs.
+- **Read YAML like HA.** HA reads with PyYAML (YAML 1.1 rules). The parser in the backend must resolve
+  plain values the same way: booleans only `yes/no/true/false/on/off` (any case form HA knows), `y` and
+  `n` stay text; an int has no leading zero (`0123` is octal, `089` is text); sexagesimal ints start
+  with 1–9 (`1:30` is 90, `00:00:15` and `07:00` are text); a float needs a dot and an exponent needs a
+  sign (`1e5` and `1.5e3` are text, `1.5e+3` is 1500); a block scalar at the end of a file without a
+  final line break keeps no line break. Dates (`2024-01-02`) become date objects, which the gate
+  refuses. Measured against HA's own loader on 616 community files: same reading for all.
+- **Write YAML like HA reads it.** `writeYaml` leaves a text plain only when it is a word, an entity ID
+  or a sentence without YAML signs, and not a reserved word; everything else is in double quotes.
+  Numbers with an exponent get a dot and a sign (`1.0e+21`). Texts over several lines become literal
+  blocks (`|`, `|-`, `|+`), quotes where a block cannot hold them. HA's loader reads all 611 written
+  community blueprints exactly as written, and `blueprint/substitute` gives the same as for the
+  originals (609 of 609 HA took).
+- **Formulas read inputs through variables** (probe14): HA refuses `!input` inside `{{ }}`. Writing a
+  blueprint adds the bridges first in `variables`, or in `trigger_variables` when a template trigger
+  reads it (it renders before `variables` exist). Bridges stand before other variables, which may use
+  them (probe15: the other order renders 0). Reading takes them back into the ingredient.
+- **Value kinds per place** (probe10): a formula works in actions, waits, repeats, `for` and variables;
+  numeric_state `above`/`below`, time `at`/`after`/`before` and a state condition's `state` take a
+  helper's entity ID but no formula; `trigger_variables` and `max` take fixed values only. "Je
+  nachdem" is a formula, so only where a formula goes.
+- **HomeAce checks values itself** (probe8): HA takes almost anything (a lamp as a motion sensor, an
+  entity that does not exist, a number out of range). Missing required values block creating; wrong
+  values warn (`VALUE_PROBLEM`).
+- **The automation's own keys win** (probe9): alias, description and also own triggers, conditions,
+  actions or mode replace the blueprint's.
+- **Things are never fixed, slots neither** (`fixIngredient` refuses). From an automation, every thing
+  becomes a required ingredient; `sun.sun` stays fixed (same in every home).
+- **Places by name, not entity ID** (ground for pool #24): a recipe names places by the ingredient
+  key; only the automation made from it has IDs.
+- **Presets** (ground for pool #23): `openWithArea` takes a room and known values and suggests a thing
+  only when exactly one of the room fits; with two or more it lists the candidates and guesses nothing.
+
+## Device fields: what the backend delivers (package 0, 2026-12-07)
+
+Thing filters in 621 community blueprints: 1837 entity inputs (144 filter by integration, 41 by device
+class, 2 by supported features, 66 none), 56 device inputs (50 by integration, 14 by manufacturer, 13
+by model, 1 by model ID), 119 targets, 10 areas.
+
+| Fact | Today | Needed for |
+| --- | --- | --- |
+| entity: ID, domain, device class, device, area | `/api/entities` (`EntityOption`) | all entity filters |
+| entity: integration (registry `platform`) | missing in `EntityOption` | `integration` filter (144 + 8) |
+| entity: supported features | missing | not checked (2 inputs), shown only |
+| device: ID, name, area, manufacturer, model | `config/device_registry/list` (`HaDevice`), no device list endpoint | device fields |
+| device: model ID | missing in `HaDevice` | `model_id` filter (1) |
+| device: integrations | missing | `integration` filter (50); from its entities' `platform` and their config entries' domain, not from the device's `config_entries` (removed in HA 2027.8, see [ha-compatibility.md](../ha-compatibility.md)) |
+
+Package 2 adds these as `EntityFacts` / `DeviceFacts` (`selectors.ts`).
+
+## Coverage
+
+An input is covered when its selector has its own field (not the YAML fallback). On 621 community
+blueprints the gate takes (of 626; refused: 2 with a `script:` key in an automation, 2 with an
+undefined input, 1 without `blueprint:`): **8643 of 8682 inputs (99.6 %)**, **593 of 621 blueprints
+(95.5 %)** fully covered. Without a field: `object` 26, `config_entry` 6, `media` 3, `choose` 2,
+`conversation_agent` 2. Round trips on the same files: recipe → blueprint 621/621, written YAML reads
+back 621/621. Demo automations and scripts: 32 of 32 come back the same after config → recipe → filled
+in (one with a formula comes back reading a variable).
+
+## Pitfalls
+
+- **Frozen copy and HA's stale reference** (seen on 2026.12.0): moving an automation onto a blueprint
+  whose filled-in config is the same as before (the frozen copy `<name>_vN.yaml`) keeps HA's old
+  entity and its reference until a restart; HA then deletes the copy although it is in use. Save
+  three times: on the copy, once with a changed description, then back. Probe and note in
+  [ha-compatibility.md](../ha-compatibility.md).
+- **Overwrite only on purpose:** `blueprint/save` refuses an existing path without
+  `allow_override: true`; HomeAce never overwrites silently.
+- **HA refuses some originals itself:** e.g. a `target` selector with `area: {}` ("not a valid
+  option"). HA validates selectors on save; HomeAce shows HA's answer.
+- **`trigger_variables` take fixed values only** (HA 2026.12): a bridge there is fine, a formula is
+  not; `valueModesAt` says so per place.
+
+## Tests
+
+`core/blueprints/__tests__/` (run with the frontend's tests): gate, reader, recipe round trips
+(blueprint → recipe → blueprint, automation → recipe → automation), formulas, substitute, value
+modes, YAML writer output, form model, presets, "Je nachdem" with the dry run, live result,
+coverage.

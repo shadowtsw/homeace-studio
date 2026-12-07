@@ -1,0 +1,183 @@
+import type { InputRef } from "./blueprintFormat";
+import { inputRef, isInputRef, isRecord, own, type Raw } from "./tree";
+
+/**
+ * Formulas (Jinja templates) and inputs. HA refuses an automation from a blueprint that writes
+ * `!input` straight into `{{ … }}` ("invalid template", probe14 on 2026.12.0b3); the input has to be
+ * bound to a variable first (`variables:`, in a template trigger `trigger_variables:`), and the
+ * formula reads the variable. HomeAce writes that bridge itself and reads it back as the input.
+ */
+
+const JINJA_PART = /\{\{([\s\S]*?)\}\}|\{%([\s\S]*?)%\}/g;
+const STRING_LITERAL = /'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"/g;
+const NAME = /[A-Za-z_][A-Za-z0-9_]*/g;
+/** Jinja's own words and the literals HA knows; never a variable. */
+const JINJA_WORDS = new Set([
+  "and",
+  "or",
+  "not",
+  "in",
+  "is",
+  "if",
+  "else",
+  "elif",
+  "endif",
+  "for",
+  "endfor",
+  "set",
+  "endset",
+  "true",
+  "false",
+  "none",
+  "True",
+  "False",
+  "None",
+  "macro",
+  "endmacro",
+  "import",
+  "from",
+  "as",
+  "with",
+  "endwith",
+  "filter",
+  "endfilter",
+  "recursive",
+  "loop",
+  "break",
+  "continue",
+  "do",
+]);
+
+/** The code parts of a template: what stands inside `{{ }}` and `{% %}`. */
+function codeParts(template: string): string[] {
+  return [...template.matchAll(JINJA_PART)].map((match) => match[1] ?? match[2] ?? "");
+}
+
+/**
+ * The names a template reads as variables: not inside strings, not after a dot (attributes), not
+ * after `|` (filters), not called as a function, not Jinja's own words.
+ *
+ * @example variablesIn("{{ states(sensor) | float(0) < dark }}") // ["sensor", "dark"]
+ */
+export function variablesIn(template: string): string[] {
+  const names = new Set<string>();
+  for (const code of codeParts(template)) {
+    const withoutStrings = code.replace(STRING_LITERAL, (literal) => " ".repeat(literal.length));
+    for (const match of withoutStrings.matchAll(NAME)) {
+      const name = match[0];
+      const start = match.index ?? 0;
+      const before = withoutStrings.slice(0, start).trimEnd().at(-1);
+      const after = withoutStrings.slice(start + name.length).trimStart()[0];
+      const isAttributeOrFilter = before === "." || before === "|";
+      if (isAttributeOrFilter || after === "(" || JINJA_WORDS.has(name)) continue;
+      names.add(name);
+    }
+  }
+  return [...names];
+}
+
+/** A name HA's templates can read as a variable. */
+export function isJinjaName(name: string): boolean {
+  return /^[A-Za-z_][A-Za-z0-9_]*$/.test(name) && !JINJA_WORDS.has(name);
+}
+
+/**
+ * Puts a variable where a formula names an entity in quotes: `states('sensor.lux')` →
+ * `states(lux)`. Only inside `{{ }}` / `{% %}`; text outside stays.
+ *
+ * @returns The new template and how often it replaced; 0 when the entity is not quoted there.
+ */
+export function useVariableForEntity({
+  template,
+  entityId,
+  variable,
+}: {
+  template: string;
+  entityId: string;
+  variable: string;
+}): { template: string; count: number } {
+  let count = 0;
+  const quoted = new RegExp(`'${escape(entityId)}'|"${escape(entityId)}"`, "g");
+  const next = template.replace(JINJA_PART, (part) =>
+    part.replace(quoted, () => {
+      count += 1;
+      return variable;
+    }),
+  );
+  return { template: next, count };
+}
+
+const escape = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+export type Bridge = {
+  variable: string;
+  input: string;
+  /** For template triggers: HA renders them before `variables` exist. */
+  isTriggerVariable?: boolean;
+};
+
+/**
+ * Adds the bridges to the body: `variables: { lux: !input lux }`, first in their list, because a
+ * variable that uses another one must come after it (probe15: the other order renders 0). A bridge
+ * already there stays where it is; other variables keep their order behind the new ones.
+ */
+export function addBridges(body: Raw, bridges: Bridge[]): Raw {
+  const result: Raw = { ...body };
+  for (const key of ["trigger_variables", "variables"] as const) {
+    const wanted = bridges.filter(
+      (bridge) => (key === "trigger_variables") === Boolean(bridge.isTriggerVariable),
+    );
+    if (wanted.length === 0) continue;
+
+    const existing = isRecord(own(body, key)) ? (own(body, key) as Raw) : {};
+    const added: Record<string, InputRef> = {};
+    for (const bridge of wanted) {
+      const current = own(existing, bridge.variable);
+      if (isInputRef(current) && current["!input"] === bridge.input) continue;
+      added[bridge.variable] = inputRef(bridge.input);
+    }
+    const rest = Object.fromEntries(Object.entries(existing).filter(([name]) => !(name in added)));
+    result[key] = { ...added, ...rest };
+  }
+  return withVariablesFirst(result);
+}
+
+/** HA reads the keys in any order; written blueprints put the variables before the steps. */
+function withVariablesFirst(body: Raw): Raw {
+  const front = [
+    "alias",
+    "description",
+    "mode",
+    "max",
+    "max_exceeded",
+    "icon",
+    "fields",
+    "trigger_variables",
+    "variables",
+  ];
+  const ordered: Raw = {};
+  for (const key of front) if (key in body) ordered[key] = body[key];
+  for (const key of Object.keys(body)) if (!(key in ordered)) ordered[key] = body[key];
+  return ordered;
+}
+
+/**
+ * Bridges in a body: variables whose value is exactly one input. Only the top level, the places
+ * HomeAce writes them; a bridge inside a step stays a normal step.
+ */
+export function bridgesIn(body: Raw): Bridge[] {
+  const bridges: Bridge[] = [];
+  for (const key of ["trigger_variables", "variables"] as const) {
+    const variables = own(body, key);
+    if (!isRecord(variables)) continue;
+    for (const [variable, value] of Object.entries(variables)) {
+      if (!isInputRef(value)) continue;
+      bridges.push({
+        variable,
+        input: value["!input"],
+        ...(key === "trigger_variables" ? { isTriggerVariable: true } : {}),
+      });
+    }
+  }
+  return bridges;
+}

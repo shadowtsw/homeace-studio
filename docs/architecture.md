@@ -12,8 +12,8 @@ Browser (HA ingress) ──► backend (NestJS) ──► Home Assistant (REST +
                               └──◄ MCP clients (own port 8098, token)   see features/ai-mcp.md
 ```
 
-**Shared core** (`core/`): plain TypeScript both sides need, today the theme model and the check of an
-imported theme. Each side builds a copy in its own `src/core/`; see [recipes.md](recipes.md#shared-code-in-core).
+**Shared core** (`core/`): plain TypeScript both sides need: the theme model and the check of an
+imported theme, the dry run, blueprints and recipes. Each side builds a copy in its own `src/core/`; see [recipes.md](recipes.md#shared-code-in-core).
 
 The HA token stays in the backend. As an add-on it is `SUPERVISOR_TOKEN` with `http://supervisor/core/api`
 and `ws://supervisor/core/websocket`. Locally it is `HA_URL` + `HA_TOKEN` from `.env`. With
@@ -54,7 +54,7 @@ backend/src/
   entity-sorting/   the tool "Entitäten einsortieren": context, memory, batch moves  features/entity-sorting.md
   versions/         earlier versions of automations, scripts, scenes (Git light)     features/versions.md
   themes/           own themes per HA user, checked again with core/                features/themes.md
-  core/             copy of the shared core/ (theme check, dry run); edit core/      recipes.md
+  core/             copy of the shared core/ (themes, dry run, blueprints); edit core/ recipes.md
   dryrun/           dry run with HA's read-only help; trace counter-check (tests)    features/dry-run.md
   demo/             FakeHa, demo home, demo traces, memory overlay                   setup.md
 ```
@@ -176,6 +176,7 @@ Risk per area, quick checks and the check per HA release: [ha-compatibility.md](
 | dependencies | [features/dependencies.md](features/dependencies.md) |
 | run history | [features/run-history.md](features/run-history.md) |
 | dry run ("Probelauf"), trace counter-check | [features/dry-run.md](features/dry-run.md) |
+| blueprints, recipes ("Rezept"), ingredients, YAML for HA | [features/blueprints.md](features/blueprints.md) |
 | run, rename, entity ID, duplicate, delete, favorites, notes | [features/entry-actions.md](features/entry-actions.md) |
 | live updates | [features/live-updates.md](features/live-updates.md) |
 | AI / MCP | [features/ai-mcp.md](features/ai-mcp.md) |

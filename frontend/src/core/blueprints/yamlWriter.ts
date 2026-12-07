@@ -1,0 +1,181 @@
+// Copied from core/blueprints/yamlWriter.ts by scripts/sync-core.mjs. Edit it there and run the script.
+import { INPUT_TAG } from "./blueprintFormat";
+import { isInputRef, isRecord } from "./tree";
+
+/**
+ * Writes a JSON tree as YAML for HA (`blueprint/save` takes text), with every `InputRef` as
+ * `!input name`. No dependency: the trees are plain JSON, so a small writer is enough.
+ *
+ * HA reads YAML with 1.1 rules (PyYAML): `on`, `yes`, `no`, `07:00`, `1:30`, `1e3`, `~` and dates
+ * are not text there. The writer leaves a text plain only when it is plainly a word, an entity ID or
+ * a sentence without YAML signs, and puts everything else in double quotes. A text over several lines
+ * becomes a literal block (`|`), the way templates read best.
+ */
+export function writeYaml(tree: unknown): string {
+  const lines: string[] = [];
+  writeNode(tree, 0, lines, null);
+  return `${lines.join("\n")}\n`;
+}
+
+const INDENT = "  ";
+
+/** Words YAML 1.1 or 1.2 reads as something else than text. */
+const RESERVED = new Set([
+  "y",
+  "Y",
+  "yes",
+  "Yes",
+  "YES",
+  "n",
+  "N",
+  "no",
+  "No",
+  "NO",
+  "true",
+  "True",
+  "TRUE",
+  "false",
+  "False",
+  "FALSE",
+  "on",
+  "On",
+  "ON",
+  "off",
+  "Off",
+  "OFF",
+  "null",
+  "Null",
+  "NULL",
+  "~",
+]);
+
+/** A text that stays plain: starts with a letter or `_`, then letters, digits and `_ . / + -`, spaces between words. */
+const PLAIN = /^[A-Za-z_][A-Za-z0-9_./+-]*(?: [A-Za-z0-9_./+-]+)*$/;
+
+function isPlain(text: string): boolean {
+  return PLAIN.test(text) && !RESERVED.has(text);
+}
+
+/** A text in double quotes, escaped like JSON (YAML's double quotes read JSON escapes). */
+function quoted(text: string): string {
+  // JSON.stringify escapes quotes, backslashes and control characters; U+2028/9 as well, for safety
+  return JSON.stringify(text)
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
+}
+
+function scalar(value: unknown): string {
+  if (value === null || value === undefined) return "null";
+  if (typeof value === "boolean") return value ? "true" : "false";
+  if (typeof value === "number") return numberText(value);
+  if (typeof value === "string") return isPlain(value) ? value : quoted(value);
+  // The trees are JSON: nothing else reaches here; should it, it is written as nothing
+  return "null";
+}
+
+/** Characters a literal block cannot hold: controls except tab and line break, separators, BOM. */
+function needsEscape(text: string): boolean {
+  return [...text].some((character) => {
+    const code = character.codePointAt(0) ?? 0;
+    const isControl = (code < 0x20 && code !== 0x09 && code !== 0x0a) || code === 0x7f;
+    return isControl || code === 0x2028 || code === 0x2029 || code === 0xfeff;
+  });
+}
+
+/** PyYAML reads a float only with a dot, and an exponent only with a sign: 1e21 → 1.0e+21. */
+function numberText(value: number): string {
+  if (!Number.isFinite(value)) return "null";
+  if (Object.is(value, -0)) return "0";
+  const text = String(value);
+  if (!/e/i.test(text)) return text;
+  const [mantissa = "0", exponent = "0"] = text.split(/e/i);
+  const withDot = mantissa.includes(".") ? mantissa : `${mantissa}.0`;
+  const signed = /^[+-]/.test(exponent) ? exponent : `+${exponent}`;
+  return `${withDot}e${signed}`;
+}
+
+/** A multi-line text as a literal block, when YAML can hold it exactly; null otherwise. */
+function literalBlock(text: string, indent: string): string[] | null {
+  if (!text.includes("\n")) return null;
+  // Control characters need escapes; YAML takes the block's indentation from its first line with
+  // text, so that line must not start with a space, and no line may be spaces only
+  const hasControl = needsEscape(text);
+  const startsIndented = /^\n*[ \t]/.test(text);
+  const hasBlankWithSpaces = text.split("\n").some((line) => line !== "" && line.trim() === "");
+  if (hasControl || startsIndented || hasBlankWithSpaces) return null;
+  const trailing = /\n*$/.exec(text)?.[0].length ?? 0;
+  const chomping = trailing === 0 ? "-" : trailing === 1 ? "" : "+";
+  const body = trailing === 0 ? text : text.slice(0, text.length - trailing);
+  const lines = body.split("\n").map((line) => (line === "" ? "" : `${indent}${line}`));
+  const extra = trailing > 1 ? Array.from({ length: trailing - 1 }, () => "") : [];
+  return [`|${chomping}`, ...lines, ...extra];
+}
+
+function keyText(key: string): string {
+  return isPlain(key) ? key : quoted(key);
+}
+
+function isEmptyContainer(value: unknown): boolean {
+  return (
+    (Array.isArray(value) && value.length === 0) ||
+    (isRecord(value) && !isInputRef(value) && Object.keys(value).length === 0)
+  );
+}
+
+function inline(value: unknown): string {
+  if (isInputRef(value)) return `${INPUT_TAG} ${value[INPUT_TAG]}`;
+  if (Array.isArray(value)) return "[]";
+  if (isRecord(value)) return "{}";
+  return scalar(value);
+}
+
+const isScalarLike = (value: unknown): boolean =>
+  isInputRef(value) || isEmptyContainer(value) || !(Array.isArray(value) || isRecord(value));
+
+/**
+ * @param prefix - What starts the first line (`key:` or `-`); null at the top.
+ */
+function writeNode(value: unknown, level: number, lines: string[], prefix: string | null): void {
+  const indent = INDENT.repeat(level);
+
+  if (isScalarLike(value)) {
+    const block = typeof value === "string" ? literalBlock(value, INDENT.repeat(level + 1)) : null;
+    if (block) {
+      const [head, ...rest] = block;
+      lines.push(`${indent}${prefix ? `${prefix} ` : ""}${head}`, ...rest);
+    } else {
+      lines.push(`${indent}${prefix ? `${prefix} ` : ""}${inline(value)}`);
+    }
+    return;
+  }
+
+  if (prefix !== null) lines.push(`${indent}${prefix}`);
+  const inner = prefix === null ? level : level + 1;
+
+  if (Array.isArray(value)) {
+    for (const item of value) writeListItem(item, inner, lines);
+    return;
+  }
+  for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+    writeNode(child, inner, lines, `${keyText(key)}:`);
+  }
+}
+
+/** `- key: value` with the item's further keys under it, the way HA writes steps. */
+function writeListItem(item: unknown, level: number, lines: string[]): void {
+  const indent = INDENT.repeat(level);
+  if (isScalarLike(item)) {
+    writeNode(item, level, lines, "-");
+    return;
+  }
+  const start = lines.length;
+  // The item is written one level deeper, then its first line gets the dash
+  if (Array.isArray(item)) {
+    lines.push(`${indent}-`);
+    for (const inner of item) writeListItem(inner, level + 1, lines);
+    return;
+  }
+  writeNode(item, level + 1, lines, null);
+  const first = lines[start] ?? "";
+  lines[start] = `${indent}- ${first.slice(indent.length + INDENT.length)}`;
+}

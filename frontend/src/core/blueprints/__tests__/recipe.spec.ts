@@ -1,0 +1,328 @@
+// Copied from core/blueprints/__tests__/recipe.spec.ts by scripts/sync-core.mjs. Edit it there and run the script.
+import { describe, expect, it } from "vitest";
+
+import { FIELD_KIND, PLACE_KIND } from "../blueprintFormat";
+import { checkBlueprint } from "../gate";
+import { readBlueprint } from "../readBlueprint";
+import {
+  blueprintTree,
+  emptyRecipe,
+  fillRecipe,
+  fixIngredient,
+  keyFromName,
+  makeIngredient,
+  RECIPE_PROBLEM,
+  recipeFromAutomation,
+  recipeFromBlueprint,
+  thingsIn,
+  withThingsAsIngredients,
+  type Recipe,
+  type ThingFound,
+} from "../recipe";
+import { valueAt } from "../tree";
+import { motionLight, terraceLight } from "./fixtures";
+
+function motionRecipe(): Recipe {
+  const result = checkBlueprint({ tree: motionLight() });
+  if (!result.isOk) throw new Error("fixture refused");
+  return recipeFromBlueprint(result.blueprint);
+}
+
+/** Names a found thing for its key: the entity ID, or the kind for a target. */
+const nameOf = (thing: ThingFound) =>
+  typeof thing.value === "string" ? thing.value : `${thing.kind} ${thing.paths[0] ?? ""}`;
+
+describe("readBlueprint", () => {
+  it("reads inputs flat with their section, places and formulas", () => {
+    const model = readBlueprint(motionLight());
+
+    expect(
+      model.inputs.map((input) => [input.key, input.field, input.hasDefault, input.section]),
+    ).toEqual([
+      ["motion", FIELD_KIND.thing, false, null],
+      ["light", FIELD_KIND.thing, false, null],
+      ["wait", FIELD_KIND.number, true, "timing"],
+      ["lux_limit", FIELD_KIND.number, true, "timing"],
+      ["extra", FIELD_KIND.slot, true, null],
+    ]);
+    expect(model.sections).toEqual([
+      {
+        key: "timing",
+        name: "Timing",
+        description: "",
+        icon: "",
+        collapsed: true,
+        inputs: ["wait", "lux_limit"],
+      },
+    ]);
+    expect(model.places).toEqual([
+      {
+        input: "lux_limit",
+        path: "variables.lux_limit",
+        kind: PLACE_KIND.variable,
+        variable: "lux_limit",
+      },
+      { input: "motion", path: "triggers.0.entity_id", kind: PLACE_KIND.value },
+      { input: "light", path: "actions.0.target", kind: PLACE_KIND.value },
+      { input: "motion", path: "actions.1.wait_for_trigger.0.entity_id", kind: PLACE_KIND.value },
+      { input: "wait", path: "actions.2.delay", kind: PLACE_KIND.value },
+      { input: "light", path: "actions.3.target", kind: PLACE_KIND.value },
+      { input: "extra", path: "actions.4.sequence", kind: PLACE_KIND.whole },
+    ]);
+    expect(model.formulas).toEqual([
+      { path: "conditions.0.value_template", inputs: ["lux_limit"] },
+    ]);
+    expect(model.minVersion).toBe("2024.6.0");
+    expect(model.unused).toEqual([]);
+    expect(model.undefinedInputs).toEqual([]);
+  });
+
+  it("names inputs that are defined but unused, and used but undefined", () => {
+    const tree = motionLight() as Record<string, unknown>;
+    tree.actions = [{ delay: { "!input": "ghost" } }];
+    const model = readBlueprint(tree);
+    expect(model.unused).toEqual(["light", "wait", "extra"]);
+    expect(model.undefinedInputs).toEqual(["ghost"]);
+  });
+});
+
+describe("recipe from a blueprint and back", () => {
+  it("keeps the bridge with the ingredient and leaves it out of the flow", () => {
+    const recipe = motionRecipe();
+    const luxLimit = recipe.ingredients.find((ingredient) => ingredient.key === "lux_limit");
+    expect(luxLimit?.bridges).toEqual([{ variable: "lux_limit" }]);
+    expect(recipe.flow.variables).toBeUndefined();
+    expect(recipe.ingredients.map((ingredient) => ingredient.role)).toEqual([
+      "required",
+      "required",
+      "optional",
+      "optional",
+      "optional",
+    ]);
+  });
+
+  it("writes the same blueprint again, sections where the author had them", () => {
+    const tree = blueprintTree(motionRecipe());
+    expect(tree).toEqual(motionLight());
+    const header = tree.blueprint as { input: Record<string, unknown> };
+    expect(Object.keys(header.input)).toEqual(["motion", "light", "timing", "extra"]);
+    expect(Object.keys(tree).slice(0, 3)).toEqual(["blueprint", "mode", "variables"]);
+  });
+
+  it("fills in like HA: values, defaults, own keys on top", () => {
+    const filled = fillRecipe({
+      recipe: motionRecipe(),
+      values: { motion: "binary_sensor.hall_motion", light: { entity_id: "light.hall" } },
+      own: { alias: "Hall light", use_blueprint: { path: "x.yaml" } },
+    });
+
+    expect(filled.missing).toEqual([]);
+    expect(filled.config).toMatchObject({
+      alias: "Hall light",
+      variables: { lux_limit: 30 },
+      triggers: [{ trigger: "state", entity_id: "binary_sensor.hall_motion", to: "on" }],
+      actions: [
+        { action: "light.turn_on", target: { entity_id: "light.hall" } },
+        expect.anything(),
+        { delay: 120 },
+        expect.anything(),
+        { sequence: [] },
+      ],
+    });
+    expect(filled.config?.use_blueprint).toBeUndefined();
+  });
+
+  it("names what is missing instead of filling in", () => {
+    const filled = fillRecipe({ recipe: motionRecipe(), values: {} });
+    expect(filled).toEqual({ config: null, missing: ["motion", "light"] });
+  });
+});
+
+describe("recipe from an automation and back (round trip)", () => {
+  it("makes every thing an ingredient and gives the same automation again", () => {
+    const config = terraceLight();
+    const { recipe, values, skipped } = withThingsAsIngredients({
+      recipe: recipeFromAutomation({ config, domain: "automation" }),
+      nameOf,
+      deviceClassOf: (entityId) => (entityId.startsWith("binary_sensor.") ? "motion" : null),
+    });
+
+    expect(skipped).toEqual([]);
+    expect(recipe.ingredients.map((ingredient) => [ingredient.key, ingredient.selector])).toEqual([
+      [
+        "binary_sensor_terrace_motion",
+        {
+          kind: "entity",
+          options: { filter: [{ domain: "binary_sensor", device_class: "motion" }] },
+        },
+      ],
+      ["light_terrace", { kind: "entity", options: { filter: [{ domain: "light" }] } }],
+      ["target_actions_0_target", { kind: "target", options: {} }],
+    ]);
+    // Places are named by the ingredient, never by the entity ID (ground for pool #24)
+    expect(JSON.stringify(recipe.flow)).not.toContain("binary_sensor.terrace_motion");
+    expect(recipe.name).toBe("Terrace light on motion");
+
+    const filled = fillRecipe({
+      recipe,
+      values,
+      own: { id: config.id, alias: config.alias, description: config.description },
+    });
+    expect(filled.config).toEqual(config);
+  });
+
+  it("reads a quoted entity in a formula by a variable, and fills it back in", () => {
+    const config = {
+      alias: "Hall",
+      triggers: [{ trigger: "time", at: "07:00:00" }],
+      conditions: [{ condition: "template", value_template: "{{ is_state('light.hall', 'on') }}" }],
+      actions: [{ action: "light.turn_off", target: { entity_id: "light.kitchen" } }],
+    };
+    const { recipe, values } = withThingsAsIngredients({
+      recipe: recipeFromAutomation({ config, domain: "automation" }),
+      nameOf,
+    });
+
+    const hall = recipe.ingredients.find((ingredient) => ingredient.key === "light_hall");
+    expect(hall?.bridges).toEqual([{ variable: "light_hall" }]);
+    expect(recipe.flow.conditions).toEqual([
+      { condition: "template", value_template: "{{ is_state(light_hall, 'on') }}" },
+    ]);
+
+    const filled = fillRecipe({ recipe, values, own: { alias: "Hall" } });
+    expect(filled.config).toEqual({
+      ...config,
+      variables: { light_hall: "light.hall" },
+      conditions: [{ condition: "template", value_template: "{{ is_state(light_hall, 'on') }}" }],
+    });
+  });
+
+  it("puts the bridge into trigger_variables for a template trigger", () => {
+    const config = {
+      triggers: [
+        {
+          trigger: "template",
+          value_template:
+            "{{ is_state('sun.sun', 'below_horizon') and is_state('light.hall', 'off') }}",
+        },
+      ],
+      actions: [],
+    };
+    const { recipe } = withThingsAsIngredients({
+      recipe: recipeFromAutomation({ config, domain: "automation" }),
+      nameOf,
+    });
+    expect(recipe.ingredients[0]?.bridges).toEqual([
+      { variable: "light_hall", isTriggerVariable: true },
+    ]);
+    // HA's own entities are the same in every home: they stay fixed
+    expect(JSON.stringify(recipe.flow)).toContain("'sun.sun'");
+    expect(blueprintTree(recipe).trigger_variables).toEqual({
+      light_hall: { "!input": "light_hall" },
+    });
+  });
+});
+
+describe("making and fixing ingredients", () => {
+  it("refuses different values, taken keys and missing places", () => {
+    const recipe = recipeFromAutomation({ config: terraceLight(), domain: "automation" });
+    const base = { name: "X", selector: { kind: "text", options: {} }, role: "required" as const };
+
+    expect(
+      makeIngredient(recipe, { ...base, key: "x", paths: ["mode", "conditions.0.after"] }),
+    ).toEqual({ isOk: false, problem: RECIPE_PROBLEM.differentValues });
+    expect(makeIngredient(recipe, { ...base, key: "x", paths: ["nothing.here"] })).toEqual({
+      isOk: false,
+      problem: RECIPE_PROBLEM.noValue,
+    });
+    expect(makeIngredient(recipe, { ...base, key: "bad key", paths: ["mode"] })).toEqual({
+      isOk: false,
+      problem: RECIPE_PROBLEM.badKey,
+    });
+  });
+
+  it("turns a value into an ingredient and fixes it again", () => {
+    const recipe = recipeFromAutomation({ config: terraceLight(), domain: "automation" });
+    const made = makeIngredient(recipe, {
+      key: "brightness",
+      name: "Brightness",
+      selector: { kind: "number", options: { min: 1, max: 100 } },
+      role: "optional",
+      default: 50,
+      paths: ["actions.0.data.brightness_pct"],
+    });
+    expect(made.isOk).toBe(true);
+    if (!made.isOk) return;
+    expect(made.value).toBe(70);
+    expect(valueAt(made.recipe.flow, "actions.0.data")).toEqual({
+      brightness_pct: { "!input": "brightness" },
+    });
+
+    const fixed = fixIngredient(made.recipe, { key: "brightness", value: 40 });
+    expect(fixed.isOk).toBe(true);
+    if (!fixed.isOk) return;
+    expect(fixed.recipe.ingredients).toEqual([]);
+    expect(valueAt(fixed.recipe.flow, "actions.0.data")).toEqual({ brightness_pct: 40 });
+  });
+
+  it("never fixes things or places for own steps", () => {
+    const recipe = motionRecipe();
+    expect(fixIngredient(recipe, { key: "motion", value: "binary_sensor.x" })).toEqual({
+      isOk: false,
+      problem: RECIPE_PROBLEM.thingNeverFixed,
+    });
+    expect(fixIngredient(recipe, { key: "extra", value: [] })).toEqual({
+      isOk: false,
+      problem: RECIPE_PROBLEM.slotNeverFixed,
+    });
+  });
+
+  it("keeps the variable when a formula ingredient is fixed", () => {
+    const fixed = fixIngredient(motionRecipe(), { key: "lux_limit", value: 12 });
+    expect(fixed.isOk).toBe(true);
+    if (!fixed.isOk) return;
+    expect(fixed.recipe.flow.variables).toEqual({ lux_limit: 12 });
+    expect(fixed.recipe.sections[0]?.inputs).toEqual(["wait"]);
+  });
+});
+
+describe("things in a flow", () => {
+  it("finds entities, targets and formulas, and names other mentions", () => {
+    const things = thingsIn({
+      triggers: [{ trigger: "state", entity_id: ["light.a", "light.b"] }],
+      actions: [
+        { action: "light.turn_on", target: { area_id: "hall" } },
+        {
+          action: "notify.x",
+          data: {
+            message: "{{ states.light.a.state }} {{ is_state('sun.sun', 'above_horizon') }}",
+          },
+        },
+        { device_id: "abc123", domain: "zha", type: "turn_on" },
+      ],
+    });
+    expect(things.map((thing) => [thing.kind, thing.value, thing.paths])).toEqual([
+      ["entity", ["light.a", "light.b"], ["triggers.0.entity_id"]],
+      ["target", { area_id: "hall" }, ["actions.0.target"]],
+      ["device", "abc123", ["actions.2.device_id"]],
+    ]);
+    expect(
+      thingsIn({
+        actions: [{ entity_id: "light.a" }, { data: { m: "{{ states.light.a.state }}" } }],
+      })[0]?.otherFormulaPaths,
+    ).toEqual(["actions.1.data.m"]);
+  });
+
+  it("makes keys from names", () => {
+    expect(keyFromName("Bewegungsmelder Flur", [])).toBe("bewegungsmelder_flur");
+    expect(keyFromName("Größe", [])).toBe("groesse");
+    expect(keyFromName("1st light", [])).toBe("z_1st_light");
+    expect(keyFromName("Lamp", ["lamp", "lamp_2"])).toBe("lamp_3");
+    expect(keyFromName("!!!", [])).toBe("zutat");
+  });
+
+  it("starts an empty recipe per domain", () => {
+    expect(emptyRecipe().flow).toEqual({ triggers: [], conditions: [], actions: [] });
+    expect(emptyRecipe("script").flow).toEqual({ sequence: [] });
+  });
+});
