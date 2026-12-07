@@ -1,4 +1,4 @@
-import { GATE_PROBLEM } from "../../core/blueprints/blueprintFormat";
+import { GATE_PROBLEM, MAX_TREE_NODES } from "../../core/blueprints/blueprintFormat";
 import { readHaYaml } from "./ha-yaml";
 
 function tree(text: string): unknown {
@@ -127,5 +127,37 @@ describe("readHaYaml", () => {
   it("refuses YAML 1.2 rules by directive", () => {
     expect(problem("%YAML 1.2\n---\na: 1\n")).toBe(GATE_PROBLEM.unreadable);
     expect(tree("%YAML 1.1\n---\na: y\n")).toEqual({ a: "y" });
+  });
+
+  it("refuses raw characters HA's YAML reads otherwise, with the line", () => {
+    // NEL, LS, PS and a lone CR break lines for PyYAML only; C1, DEL, NUL it refuses
+    const unsafe = ["\u0085", "\u2028", "\u2029", "\r", "\u0090", "\u007f", "\u0000", "\ufeff"];
+    for (const character of unsafe) {
+      expect(readHaYaml(`a: 1\nb: |-\n  x${character}  token: !env_var X\n`)).toEqual({
+        isOk: false,
+        problem: { code: GATE_PROBLEM.unreadable, path: "", params: { line: 3, column: 4 } },
+      });
+    }
+    // A BOM at the start and Windows line ends are fine; escapes are text, not breaks
+    expect(tree("\ufeffa: 1\r\nb: 2\r\n")).toEqual({ a: 1, b: 2 });
+    expect(tree('a: "x\\Ny\\Lz"\n')).toEqual({ a: "x\u0085y\u2028z" });
+  });
+
+  it("refuses a key twice in a flow mapping and by another spelling of the same value", () => {
+    expect(problem("a: {b: 1, b: 2}\n")).toBe(GATE_PROBLEM.duplicateKey);
+    expect(problem("a: 1\n'a': 2\n")).toBe(GATE_PROBLEM.duplicateKey);
+    expect(problem("on: 1\ntrue: 2\n")).toBe(GATE_PROBLEM.duplicateKey);
+    expect(tree("a: {b: 1}\nc: {b: 2}\n")).toEqual({ a: { b: 1 }, c: { b: 2 } });
+  });
+
+  it("reads many keys in one pass, and refuses far more keys than the gate takes unread", () => {
+    // Compared pair by pair, 20 000 keys took about 7 s and 30 000 keys 20 s (time limit 8 s);
+    // in one pass 20 000 keys take well under a second
+    const keys = Array.from({ length: 20_000 }, (_, index) => `k${index}: 1`).join("\n");
+    const started = Date.now();
+    expect(problem(`${keys}\n`)).toBe("ok");
+    expect(Date.now() - started).toBeLessThan(4_000);
+
+    expect(problem(`a: "${":".repeat(MAX_TREE_NODES + 1)}"\n`)).toBe(GATE_PROBLEM.limit);
   });
 });

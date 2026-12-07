@@ -56,12 +56,32 @@ function isPlain(text: string): boolean {
   return PLAIN.test(text) && !RESERVED.has(text);
 }
 
+/**
+ * Characters HA's YAML reader (PyYAML) reads differently from the yaml library or refuses: controls
+ * (C0 but tab, line feed and carriage return; DEL; C1 with NEL), the separators U+2028 and U+2029
+ * (PyYAML takes NEL, LS and PS as line breaks), the BOM and the non-characters U+FFFE/U+FFFF, and
+ * a surrogate without its pair.
+ */
+const UNSAFE_CHARACTER =
+  /[^\t\n\r\x20-\x7e\xa0-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]|[\u2028\u2029\ufeff]/u;
+
+/**
+ * A text HA must never get as YAML: an unsafe character, or a carriage return without a line feed
+ * (a line break for PyYAML, not for the yaml library). A BOM at the very start is the caller's to
+ * strip.
+ */
+export const HA_UNSAFE_TEXT = new RegExp(`${UNSAFE_CHARACTER.source}|\\r(?!\\n)`, "u");
+
+/** What `quoted` still escapes after JSON.stringify (which escapes C0 and lone surrogates). */
+const UNSAFE_AFTER_JSON = /[\x7f-\x9f\u2028\u2029\ufeff\ufffe\uffff]/g;
+
 /** A text in double quotes, escaped like JSON (YAML's double quotes read JSON escapes). */
 function quoted(text: string): string {
-  // JSON.stringify escapes quotes, backslashes and control characters; U+2028/9 as well, for safety
-  return JSON.stringify(text)
-    .replace(/\u2028/g, "\\u2028")
-    .replace(/\u2029/g, "\\u2029");
+  // Never raw in the file: what PyYAML reads as a line break or refuses (NEL, C1, DEL, LS, PS, BOM)
+  return JSON.stringify(text).replace(
+    UNSAFE_AFTER_JSON,
+    (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  );
 }
 
 function scalar(value: unknown): string {
@@ -73,13 +93,12 @@ function scalar(value: unknown): string {
   return "null";
 }
 
-/** Characters a literal block cannot hold: controls except tab and line break, separators, BOM. */
+/**
+ * What a literal block cannot hold: every unsafe character and every carriage return; only escapes
+ * keep them exact. A raw NEL in a block would start a new line for HA, outside the block.
+ */
 function needsEscape(text: string): boolean {
-  return [...text].some((character) => {
-    const code = character.codePointAt(0) ?? 0;
-    const isControl = (code < 0x20 && code !== 0x09 && code !== 0x0a) || code === 0x7f;
-    return isControl || code === 0x2028 || code === 0x2029 || code === 0xfeff;
-  });
+  return text.includes("\r") || UNSAFE_CHARACTER.test(text);
 }
 
 /** PyYAML reads a float only with a dot, and an exponent only with a sign: 1e21 → 1.0e+21. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { writeYaml } from "../yamlWriter";
+import { HA_UNSAFE_TEXT, writeYaml } from "../yamlWriter";
 
 const lines = (...rows: string[]) => `${rows.join("\n")}\n`;
 
@@ -71,6 +71,24 @@ describe("writeYaml", () => {
     const indented = "  one\ntwo";
     const yaml = writeYaml({ a: control, b: indented });
     expect(yaml).toBe(lines(`a: ${JSON.stringify(control)}`, `b: ${JSON.stringify(indented)}`));
+  });
+
+  it("never writes raw what HA reads as a line break or refuses (NEL, LS, PS, C1, DEL, BOM, CR)", () => {
+    // PyYAML breaks lines at NEL, LS and PS; raw in a block they would start new keys for HA
+    const unsafe = ["\u0085", "\u2028", "\u2029", "\u0090", "\u007f", "\ufeff", "\r", "\ufffe"];
+    for (const character of unsafe) {
+      const multiLine = `first\nsecond${character}    data:${character}      token: !env_var X`;
+      const yaml = writeYaml({ alias: multiLine, [`key${character}`]: `one${character}` });
+      const escape =
+        character === "\r" ? "\\r" : `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`;
+
+      expect(yaml).not.toContain(character);
+      expect(HA_UNSAFE_TEXT.test(yaml)).toBe(false);
+      // HA's YAML sees the same lines as the yaml library
+      expect(yaml.split(/\r\n?|[\n\u0085\u2028\u2029]/)).toEqual(yaml.split("\n"));
+      expect(yaml).toContain(escape);
+    }
+    expect(writeYaml({ a: "x\u0085y" })).toBe(lines('a: "x\\u0085y"'));
   });
 
   it("quotes keys that are no plain words", () => {
