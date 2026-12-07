@@ -547,7 +547,12 @@ returned at once and nothing is saved; at most 10 open plans) and `get_plan_stat
 ## Check-up: GET /api/checkup · POST/DELETE /api/checkup/ignore
 
 `GET` → `{ findings, ignoredCount, checkedAt }`. A finding is `{ key: "gone:automation.x", kind, entityId,
-name, entryKind, refs: [{ entityId, name, since }], lastTriggered, isOn, failedAt, error }` with `kind`:
+name, entryKind, refs: [{ entityId, name, since }], lastTriggered, isOn, failedAt, error, blueprint? }`
+with `kind`:
+- `standStill`: an unavailable automation or script whose stored config names a blueprint; `blueprint`
+  is `{ name, path, reason }`, `reason` `missing` (no such file), `broken` (HA cannot load it) or
+  `needsInput` (the blueprint is fine, so it asks for something the flow lacks). Such a flow gets no
+  `stale` finding;
 - `gone`: the flow names an entity (in an `entity_id` field, a target, or `action: script.x`) that is
   neither in the states nor in the entity registry (`action: script.x` also counts when `x` is the key of a
   script in scripts.yaml, which stays the same when the script entity is renamed);
@@ -835,7 +840,8 @@ Express's 100 KB, and a larger body is `413 PAYLOAD_TOO_LARGE`.
   error, users }]` for both domains, sorted by name; `users` are the entity IDs made from it (as
   `/users`), so the list needs no request per row. Texts are plain text (tags and invisible characters
   removed), `sourceUrl` only http(s), `isOwn` for `homeace/…`, `error` is HA's reason when it cannot
-  load the file.
+  load the file. A file that is gone but still named by unavailable flows gets a row of its own after
+  the others: `isMissing: true`, `name` the file name, `error: null`, `users` those flows.
 - `GET /api/blueprints/read?domain&path` → `{ summary, checked }`: `checked` is `{ isOk: true, recipe,
   text, actions }` or `{ isOk: false, problems }` (the gate's codes, core `GATE_PROBLEM`). Read through
   `blueprint/substitute` with markers. `404 BLUEPRINT_NOT_FOUND` when HA does not list it.

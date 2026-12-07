@@ -20,6 +20,7 @@ export const CHECKUP_CARDS: readonly CheckupCard[] = [
 
 export const CHECKUP_CARD_ICON: Record<CheckupCard, string> = {
   battery: "mdi-battery-alert-variant-outline",
+  standStill: "mdi-pause-circle-outline",
   gone: "mdi-link-variant-off",
   unavailable: "mdi-wifi-off",
   failed: "mdi-alert-circle-outline",
@@ -31,5 +32,6 @@ export const CHECKUP_CARD_ICON: Record<CheckupCard, string> = {
 /** Cards new in a minor version; they carry "Neu" while that version is the running one. */
 export const CHECKUP_CARD_NEW_IN: Partial<Record<CheckupCard, string>> = {
   battery: "0.15",
+  standStill: "0.17",
   trash: "0.15",
 };

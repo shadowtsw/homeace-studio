@@ -12,9 +12,9 @@ makes automations and scripts from one, changes their values, delivers the devic
 own blueprints with versions and frozen copies. The UI (package 3) has the navigation node
 "Blueprints" with the list (A1), a blueprint as recipe card and flow (A2), filling one in (A3) and
 changing the values of a finished flow (A4); package 4 adds "Blueprint holen" from a link, a file or
-a pasted text (A5). Not yet: the group "fehlt", the check-up card "Steht
-still", own steps in slots, helpers in place of a value, "Nur meine" for large blueprints, "Ansehen,
-was sich ändert" before replacing a blueprint.
+a pasted text (A5); a missing file shows under "Nicht nutzbar" and the check-up has the card "Steht
+still". Not yet: own steps in slots, helpers in place of a value, "Nur meine" for large
+blueprints, "Ansehen, was sich ändert" before replacing a blueprint.
 
 ## Words
 
@@ -63,6 +63,7 @@ was sich ändert" before replacing a blueprint.
 | Backend: versions stored, one gzipped file per own blueprint | `backend/src/blueprints/repositories/own-history.repository.ts` |
 | Backend: move a flow onto another blueprint file (three saves) | `EditorService.moveToBlueprint` |
 | Backend: home facts for `buildForm`, device list | `backend/src/lookups/home-facts.ts`, `home-facts.service.ts`, `devices.controller.ts` |
+| Backend: flows that stand still because of their blueprint (missing, broken, asks more) | `backend/src/blueprints/stand-still.ts`, `stand-still.service.ts`; used by `GET /api/blueprints` and the check-up |
 | Demo: blueprint files and HA's `blueprint/*` answers | `backend/src/demo/demo-blueprints.ts`, `demo/fake-ha/blueprints.ts` (also: a blueprint flow is refused without a required value and handed out filled in, like HA) |
 
 **Frontend** (package 3):
@@ -276,6 +277,11 @@ in (one with a formula comes back reading a variable).
   entity and its reference until a restart; HA then deletes the copy although it is in use. Save
   three times: on the copy, once with a changed description, then back. Probe and note in
   [ha-compatibility.md](../ha-compatibility.md).
+- **Standing still is read from unavailable flows:** HA cannot set up a flow whose blueprint is missing,
+  broken or lacks a required value; HomeAce looks only at `unavailable` automations and scripts and
+  reads their stored config (automations.yaml / scripts.yaml by registry `unique_id`), which still
+  names the blueprint. A YAML flow without unique ID is not found. How HA shows such a flow is checked
+  in the demo (`automation.dryer_done`); the probe on a throwaway HA is open.
 - **Overwrite only on purpose:** `blueprint/save` refuses an existing path without
   `allow_override: true`; HomeAce never overwrites silently.
 - **HA refuses some originals itself:** e.g. a `target` selector with `area: {}` ("not a valid

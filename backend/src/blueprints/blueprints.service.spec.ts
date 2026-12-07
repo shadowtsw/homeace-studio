@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { STAND_STILL_REASON } from "./stand-still";
 
 import { ConflictException, UnprocessableEntityException } from "@nestjs/common";
 
@@ -77,6 +78,36 @@ describe("BlueprintsService", () => {
       exists: false,
     });
     expect((await service.list()).length).toBe(3);
+  });
+
+  it("adds a row for a missing file that flows still name, with those flows", async () => {
+    const { service } = setup();
+    const still = {
+      domain: "automation" as const,
+      path: "community/appliance_done.yaml",
+      blueprintName: "appliance_done",
+      reason: STAND_STILL_REASON.missing,
+    };
+
+    const list = await service.list([
+      { ...still, entityId: "automation.dryer_done" },
+      { ...still, entityId: "automation.washer_done" },
+      {
+        ...still,
+        path: "demo/light_on_motion.yaml",
+        entityId: "automation.x",
+        reason: "needsInput",
+      },
+    ]);
+
+    expect(list.filter((row) => row.isMissing)).toEqual([
+      expect.objectContaining({
+        path: "community/appliance_done.yaml",
+        name: "appliance_done",
+        error: null,
+        users: ["automation.dryer_done", "automation.washer_done"],
+      }),
+    ]);
   });
 
   it("names the blueprint that is there already, and a free path next to it", async () => {

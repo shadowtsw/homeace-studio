@@ -15,6 +15,16 @@
       <small v-if="finding.kind === 'unused'">{{ t("checkup.banner.unusedNote") }}</small>
       <div class="checkup-banner__buttons">
         <button
+          v-if="
+            finding.kind === 'standStill' && finding.blueprint?.reason === 'needsInput' && hasFlow
+          "
+          class="btn btn--primary"
+          type="button"
+          @click="emit('showFlow')"
+        >
+          {{ t("checkup.banner.fillIn") }}
+        </button>
+        <button
           v-if="finding.kind === 'gone' && hasFlow"
           class="btn btn--primary"
           type="button"
@@ -88,6 +98,7 @@ const emit = defineEmits<{
 }>();
 
 const KIND_ICON: Record<CheckupKind, string> = {
+  standStill: "mdi-pause-circle-outline",
   gone: "mdi-link-variant-off",
   unavailable: "mdi-wifi-off",
   failed: "mdi-alert-circle-outline",
@@ -103,6 +114,13 @@ function text(finding: CheckupFinding): string {
   const now = new Date();
 
   switch (finding.kind) {
+    case "standStill":
+      return finding.blueprint
+        ? t(`checkup.banner.standStill.${finding.blueprint.reason}`, {
+            name: finding.blueprint.name,
+            path: finding.blueprint.path,
+          })
+        : t("checkup.hints.standStill");
     case "gone":
       return t("checkup.banner.gone", { ids: finding.refs.map((ref) => ref.entityId).join(", ") });
     case "unavailable": {

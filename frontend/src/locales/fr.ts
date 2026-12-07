@@ -1431,6 +1431,7 @@ const fr: MessageSchema = {
         imported: "Importés",
         homeAssistant: "De Home Assistant",
       },
+      missing: "Fichier manquant",
       broken: "Fichier défectueux",
       standStill: "1 à l'arrêt | {count} à l'arrêt",
       unused: "non utilisé",
@@ -1444,6 +1445,7 @@ const fr: MessageSchema = {
       origin: {
         own: "Votre propre blueprint",
         imported: "Importé",
+        missing: "Le fichier manque ; c’est pourquoi le nom du fichier figure ici.",
         importedFrom: "Importé de {host}",
         homeAssistant: "De Home Assistant",
         broken: "Le nom et l'origine ne figurent que dans le fichier, d'où le nom du fichier ici.",
@@ -1454,6 +1456,9 @@ const fr: MessageSchema = {
       readOnly:
         "HomeAce affiche seulement ce blueprint ; vos propres blueprints peuvent être modifiés.",
       loading: "Lecture du blueprint …",
+      missingTitle: "Le fichier de ce blueprint n’est plus là.",
+      missingText:
+        "Home Assistant les indique comme « indisponibles ». Leurs valeurs restent enregistrées : dès que le fichier revient au même endroit, elles repartent après un rechargement.",
       brokenTitle: "Home Assistant ne peut pas lire ce fichier.",
       standStill: "Une entrée est donc à l'arrêt. | {count} entrées sont donc à l'arrêt.",
       refusedTitle: "HomeAce n'affiche pas ce blueprint comme recette.",
@@ -2032,6 +2037,7 @@ const fr: MessageSchema = {
     backToCards: "Retour au bilan",
     /** The short line under each card of the overview. */
     cards: {
+      standStill: "Blueprint manquant ou qui demande plus",
       gone: "Utilise ce qui n’existe plus",
       unavailable: "Appareils injoignables en ce moment",
       failed: "Arrêt lors de la dernière exécution",
@@ -2040,6 +2046,7 @@ const fr: MessageSchema = {
       trash: "Gardés 30 jours, avec leurs versions",
     },
     kinds: {
+      standStill: "À l’arrêt",
       gone: "Pointe dans le vide",
       unavailable: "Indisponible",
       failed: "Dernière exécution en échec",
@@ -2047,6 +2054,8 @@ const fr: MessageSchema = {
       stale: "Inactive depuis longtemps",
     },
     hints: {
+      standStill:
+        "Home Assistant ne peut pas exécuter ces automatisations et scripts, car leur blueprint manque, est défectueux ou demande maintenant quelque chose de nouveau.",
       gone: "Utilise un appareil qui n'existe plus dans Home Assistant ; elle ne s'exécute donc pas, ou seulement en partie.",
       unavailable: "Utilise un appareil injoignable pour le moment (pile vide, hors ligne).",
       failed:
@@ -2056,6 +2065,11 @@ const fr: MessageSchema = {
       stale: "Pas déclenchée depuis plus de 30 jours, ou jamais. Est-elle encore utile ?",
     },
     rows: {
+      standStill: {
+        missing: "Le blueprint « {name} » manque",
+        broken: "Le blueprint « {name} » est défectueux",
+        needsInput: "Le blueprint « {name} » demande maintenant quelque chose de nouveau",
+      },
       gone: "Utilise ce qui n'existe plus :",
       unavailable: "Indisponible :",
       unused: "Utilisée par aucun déroulement",
@@ -2065,6 +2079,15 @@ const fr: MessageSchema = {
       off: "désactivée",
     },
     banner: {
+      standStill: {
+        missing:
+          "Home Assistant n’exécute pas ceci : le fichier du blueprint « {name} » n’est plus là ({path}). Les valeurs restent enregistrées ; dès que le fichier revient au même endroit, cela repart après un rechargement.",
+        broken:
+          "Home Assistant n’exécute pas ceci : il ne peut pas charger le fichier du blueprint « {name} » ({path}).",
+        needsInput:
+          "Home Assistant n’exécute pas ceci : le blueprint « {name} » demande maintenant quelque chose qui manque ici. Renseignez-le et enregistrez, cela repartira.",
+      },
+      fillIn: "Renseigner la valeur",
       gone: "Ce déroulement utilise {ids}. Home Assistant ne l'a plus ; le déroulement le marque en rouge.",
       unavailable:
         "Hors ligne depuis {since} : {names}. Tant que ce n'est pas réglé, ce déroulement ne fonctionne pas correctement.",

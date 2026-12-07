@@ -2,7 +2,10 @@ import type { EntryKind } from "@/types/entry";
 
 import { apiFetch, apiPost } from "./api";
 
-export type CheckupKind = "gone" | "unavailable" | "failed" | "unused" | "stale";
+export type CheckupKind = "standStill" | "gone" | "unavailable" | "failed" | "unused" | "stale";
+
+/** Why a blueprint flow stands still (backend `STAND_STILL_REASON`). */
+export type StandStillReason = "missing" | "broken" | "needsInput";
 
 export type CheckupRef = { entityId: string; name: string | null; since: string | null };
 
@@ -18,6 +21,8 @@ export type CheckupFinding = {
   /** failed: when the failed run started, and HA's error. */
   failedAt: string | null;
   error: string | null;
+  /** standStill: the blueprint (its file name when it is missing) and why. */
+  blueprint?: { name: string; path: string; reason: StandStillReason };
 };
 
 export type CheckupOverview = {
@@ -27,6 +32,7 @@ export type CheckupOverview = {
 };
 
 export const CHECKUP_KINDS: readonly CheckupKind[] = [
+  "standStill",
   "gone",
   "unavailable",
   "failed",

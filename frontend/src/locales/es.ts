@@ -1410,6 +1410,7 @@ const es: MessageSchema = {
         imported: "Importados",
         homeAssistant: "De Home Assistant",
       },
+      missing: "Falta el archivo",
       broken: "Archivo dañado",
       standStill: "1 parado | {count} parados",
       unused: "sin usar",
@@ -1423,6 +1424,7 @@ const es: MessageSchema = {
       origin: {
         own: "Blueprint propio",
         imported: "Importado",
+        missing: "Falta el archivo; por eso aquí aparece el nombre del archivo.",
         importedFrom: "Importado de {host}",
         homeAssistant: "De Home Assistant",
         broken:
@@ -1433,6 +1435,9 @@ const es: MessageSchema = {
       less: "menos",
       readOnly: "HomeAce solo muestra este blueprint; los blueprints propios se pueden editar.",
       loading: "Leyendo el blueprint …",
+      missingTitle: "El archivo de este blueprint ya no está.",
+      missingText:
+        "Home Assistant las muestra como «no disponibles». Sus valores siguen guardados: cuando el archivo vuelva al mismo sitio, volverán a funcionar tras recargar.",
       brokenTitle: "Home Assistant no puede leer este archivo.",
       standStill: "Por eso una entrada está parada. | Por eso {count} entradas están paradas.",
       refusedTitle: "HomeAce no muestra este blueprint como receta.",
@@ -2008,6 +2013,7 @@ const es: MessageSchema = {
     backToCards: "Volver a la revisión",
     /** The short line under each card of the overview. */
     cards: {
+      standStill: "Falta el blueprint o pide más",
       gone: "Usa lo que ya no existe",
       unavailable: "Dispositivos sin conexión ahora",
       failed: "Se detuvo en la última ejecución",
@@ -2016,6 +2022,7 @@ const es: MessageSchema = {
       trash: "Se guardan 30 días, con versiones",
     },
     kinds: {
+      standStill: "Está parada",
       gone: "Apunta al vacío",
       unavailable: "No disponible",
       failed: "La última ejecución falló",
@@ -2023,6 +2030,8 @@ const es: MessageSchema = {
       stale: "Inactiva desde hace mucho",
     },
     hints: {
+      standStill:
+        "Home Assistant no puede ejecutar estas automatizaciones y scripts porque su blueprint falta, está roto o ahora pide algo nuevo.",
       gone: "Usa un dispositivo que ya no existe en Home Assistant, así que no se ejecuta, o solo en parte.",
       unavailable:
         "Usa un dispositivo que ahora mismo no está disponible (batería vacía, sin conexión).",
@@ -2032,6 +2041,11 @@ const es: MessageSchema = {
       stale: "Sin desencadenarse desde hace más de 30 días, o nunca. ¿Todavía hace falta?",
     },
     rows: {
+      standStill: {
+        missing: "Falta el blueprint «{name}»",
+        broken: "El blueprint «{name}» está roto",
+        needsInput: "El blueprint «{name}» ahora pide algo nuevo",
+      },
       gone: "Usa lo que ya no existe:",
       unavailable: "No disponible:",
       unused: "Ningún flujo lo usa",
@@ -2041,6 +2055,15 @@ const es: MessageSchema = {
       off: "apagada",
     },
     banner: {
+      standStill: {
+        missing:
+          "Home Assistant no ejecuta esto: el archivo del blueprint «{name}» ya no está ({path}). Los valores siguen guardados; cuando el archivo vuelva al mismo sitio, volverá a funcionar tras recargar.",
+        broken:
+          "Home Assistant no ejecuta esto: no puede cargar el archivo del blueprint «{name}» ({path}).",
+        needsInput:
+          "Home Assistant no ejecuta esto: el blueprint «{name}» ahora pide algo que aquí falta. Rellénalo y guarda, y volverá a funcionar.",
+      },
+      fillIn: "Rellenar valor",
       gone: "Este flujo usa {ids}. Home Assistant ya no lo tiene; el flujo lo marca en rojo.",
       unavailable:
         "Sin conexión desde {since}: {names}. Hasta que se arregle, este flujo no funciona bien.",

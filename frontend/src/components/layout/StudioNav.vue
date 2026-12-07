@@ -7,7 +7,7 @@
     :favorite-count="data.favoriteCount.value"
     :checkup-count="checkup.hasLoaded ? checkup.findings.length + battery.needsCareCount : null"
     :blueprint-count="blueprints.hasLoaded ? blueprints.rows.length : null"
-    :broken-blueprint-count="blueprints.rows.filter((row) => row.error !== null).length"
+    :broken-blueprint-count="blueprints.rows.filter(isUnusable).length"
     :colors="foldersStore.colors"
     :mode="layout.navMode"
     :renaming-path="actions.inlineRenamingPath.value"
@@ -75,6 +75,7 @@ import { useLookupsStore } from "@/stores/lookupsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import type { Area } from "@/types/entry";
 import { tidyCandidates } from "@/utils/areas/areaTidy";
+import { isUnusable } from "@/utils/blueprints/blueprintList";
 import type { CategoryNode } from "@/utils/categories/categoryTree";
 import { moveSibling, parentOf } from "@/utils/categories/folderOrder";
 import { areaFilter, areaOfFilter } from "@/utils/entries/entryFilter";

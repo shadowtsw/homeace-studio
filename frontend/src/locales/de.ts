@@ -1413,6 +1413,7 @@ export default {
         imported: "Importiert",
         homeAssistant: "Von Home Assistant",
       },
+      missing: "Datei fehlt",
       broken: "Datei fehlerhaft",
       standStill: "1 steht still | {count} stehen still",
       unused: "nicht benutzt",
@@ -1426,6 +1427,7 @@ export default {
       origin: {
         own: "Eigene Blueprint",
         imported: "Importiert",
+        missing: "Die Datei fehlt; hier steht deshalb der Dateiname.",
         importedFrom: "Importiert von {host}",
         homeAssistant: "Von Home Assistant",
         broken: "Name und Herkunft stehen nur in der Datei, hier steht deshalb der Dateiname.",
@@ -1435,6 +1437,9 @@ export default {
       less: "weniger",
       readOnly: "HomeAce zeigt diese Blueprint nur an; bearbeiten lassen sich eigene Blueprints.",
       loading: "Die Blueprint wird gelesen …",
+      missingTitle: "Die Datei dieser Blueprint ist nicht mehr da.",
+      missingText:
+        "Home Assistant meldet sie als „nicht verfügbar“. Ihre Werte sind noch gespeichert: Liegt die Datei wieder an derselben Stelle, laufen sie nach dem Neuladen weiter.",
       brokenTitle: "Home Assistant kann diese Datei nicht lesen.",
       standStill: "Ein Eintrag steht deshalb still. | {count} Einträge stehen deshalb still.",
       refusedTitle: "HomeAce zeigt diese Blueprint nicht als Rezept.",
@@ -2013,6 +2018,7 @@ export default {
     backToCards: "Zurück zur Durchsicht",
     /** The short line under each card of the overview. */
     cards: {
+      standStill: "Blueprint fehlt oder verlangt mehr",
       gone: "Benutzt, was es nicht mehr gibt",
       unavailable: "Geräte gerade nicht erreichbar",
       failed: "Abbruch beim letzten Lauf",
@@ -2021,6 +2027,7 @@ export default {
       trash: "30 Tage aufgehoben, samt Versionen",
     },
     kinds: {
+      standStill: "Steht still",
       gone: "Zeigt ins Leere",
       unavailable: "Nicht erreichbar",
       failed: "Zuletzt mit Fehler",
@@ -2028,6 +2035,8 @@ export default {
       stale: "Lange nicht gelaufen",
     },
     hints: {
+      standStill:
+        "Home Assistant kann diese Automationen und Skripte nicht ausführen, weil ihre Blueprint fehlt, fehlerhaft ist oder jetzt etwas Neues verlangt.",
       gone: "Benutzt ein Gerät, das es in Home Assistant nicht mehr gibt. Läuft deshalb nicht oder nur halb.",
       unavailable: "Benutzt ein Gerät, das gerade nicht erreichbar ist (Akku leer, offline).",
       failed:
@@ -2037,6 +2046,11 @@ export default {
       stale: "Seit mehr als 30 Tagen nicht ausgelöst, oder noch nie. Wird sie noch gebraucht?",
     },
     rows: {
+      standStill: {
+        missing: "Blueprint „{name}“ fehlt",
+        broken: "Blueprint „{name}“ ist fehlerhaft",
+        needsInput: "Blueprint „{name}“ verlangt jetzt etwas Neues",
+      },
       gone: "Benutzt, was es nicht mehr gibt:",
       unavailable: "Nicht erreichbar:",
       unused: "Von keinem Ablauf benutzt",
@@ -2046,6 +2060,15 @@ export default {
       off: "ausgeschaltet",
     },
     banner: {
+      standStill: {
+        missing:
+          "Home Assistant führt das nicht aus: Die Datei der Blueprint „{name}“ ist nicht mehr da ({path}). Die Werte sind noch gespeichert; liegt die Datei wieder an derselben Stelle, läuft es nach dem Neuladen weiter.",
+        broken:
+          "Home Assistant führt das nicht aus: Es kann die Datei der Blueprint „{name}“ nicht laden ({path}).",
+        needsInput:
+          "Home Assistant führt das nicht aus: Die Blueprint „{name}“ verlangt jetzt etwas, das hier fehlt. Trag es ein und speichere, dann läuft es wieder.",
+      },
+      fillIn: "Wert eintragen",
       gone: "Dieser Ablauf benutzt {ids}. Das gibt es in Home Assistant nicht mehr; im Ablauf ist es rot markiert.",
       unavailable: "Ausgefallen {since}: {names}. Solange läuft dieser Ablauf nicht richtig.",
       unused: "Kein Ablauf und kein Skript benutzt diesen Helfer.",

@@ -2,7 +2,7 @@ import type { BlueprintListRow, BlueprintRef } from "@/services/blueprintsServic
 
 /** The groups of the blueprint list, in this order (dummy version 36). */
 export const BLUEPRINT_GROUP = {
-  /** HA cannot load the file. */
+  /** HA cannot load the file, or it is missing. */
   broken: "broken",
   /** Made in HomeAce (`homeace/`). */
   own: "own",
@@ -32,8 +32,13 @@ export function isSameBlueprint(a: BlueprintRef | null, b: BlueprintRef | null):
   return a !== null && b !== null && a.domain === b.domain && a.path === b.path;
 }
 
+/** HA cannot use it: the file is missing or cannot be loaded ("Nicht nutzbar"). */
+export function isUnusable(row: Pick<BlueprintListRow, "error" | "isMissing">): boolean {
+  return row.error !== null || row.isMissing === true;
+}
+
 export function groupOf(row: BlueprintListRow): BlueprintGroup {
-  if (row.error !== null) return BLUEPRINT_GROUP.broken;
+  if (isUnusable(row)) return BLUEPRINT_GROUP.broken;
   if (row.isOwn) return BLUEPRINT_GROUP.own;
   if (row.path.startsWith(HOME_ASSISTANT_FOLDER)) return BLUEPRINT_GROUP.homeAssistant;
   return BLUEPRINT_GROUP.imported;

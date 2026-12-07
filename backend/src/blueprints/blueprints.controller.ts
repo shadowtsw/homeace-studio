@@ -11,6 +11,7 @@ import type {
   ImportPreview,
 } from "./blueprints.model";
 import { BlueprintsService } from "./blueprints.service";
+import { BlueprintStandStillService } from "./stand-still.service";
 import { BlueprintRefQuery, CheckBlueprintDto, ImportBlueprintDto } from "./dto/blueprint.dto";
 import { OwnBlueprintsService } from "./own/own-blueprints.service";
 
@@ -20,11 +21,12 @@ export class BlueprintsController {
   constructor(
     private readonly blueprints: BlueprintsService,
     private readonly own: OwnBlueprintsService,
+    private readonly standStill: BlueprintStandStillService,
   ) {}
 
   @Get()
-  list(): Promise<BlueprintListRow[]> {
-    return this.blueprints.list();
+  async list(): Promise<BlueprintListRow[]> {
+    return this.blueprints.list(await this.standStill.find());
   }
 
   /** An installed blueprint as a recipe, or why HomeAce cannot show it as one. */

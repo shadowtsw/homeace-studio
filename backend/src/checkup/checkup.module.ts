@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 
+import { BlueprintsModule } from "../blueprints/blueprints.module";
 import { GroupsModule } from "../groups/groups.module";
 import { OverlayModule } from "../overlay/overlay.module";
 import { SnapshotModule } from "../snapshot/snapshot.module";
@@ -8,7 +9,7 @@ import { CheckupService } from "./checkup.service";
 
 /** The check-up: references to missing or unavailable entities, unused helpers, idle automations. */
 @Module({
-  imports: [GroupsModule, OverlayModule, SnapshotModule],
+  imports: [BlueprintsModule, GroupsModule, OverlayModule, SnapshotModule],
   controllers: [CheckupController],
   providers: [CheckupService],
 })

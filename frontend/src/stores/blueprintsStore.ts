@@ -8,7 +8,7 @@ import {
   type BlueprintRef,
   type BlueprintView,
 } from "@/services/blueprintsService";
-import { blueprintKey } from "@/utils/blueprints/blueprintList";
+import { blueprintKey, isUnusable } from "@/utils/blueprints/blueprintList";
 
 /** Where "Aus Blueprint: …" was clicked, for "← <name>" on the blueprint (scene A1). */
 export type BlueprintReturn = { entityId: string; name: string; category: string };
@@ -40,7 +40,7 @@ export const useBlueprintsStore = defineStore("blueprints", () => {
   /** The open row: the picked one, else the first one HA can load. */
   const selected = computed<BlueprintListRow | null>(() => {
     const picked = pickedKey.value ? byKey.value.get(pickedKey.value) : undefined;
-    return picked ?? rows.value.find((row) => row.error === null) ?? rows.value[0] ?? null;
+    return picked ?? rows.value.find((row) => !isUnusable(row)) ?? rows.value[0] ?? null;
   });
 
   /** The blueprint an entity was made from, by entity ID. */

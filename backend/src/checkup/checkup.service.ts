@@ -1,5 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 
+import { BlueprintStandStillService } from "../blueprints/stand-still.service";
 import { FLOW_KIND } from "../editor/editor.model";
 import { groupHelpersOf, groupsWithoutMembers } from "../groups/group-members";
 import { GroupsService } from "../groups/groups.service";
@@ -40,6 +41,7 @@ export class CheckupService {
     private readonly snapshots: HomeSnapshotService,
     @Inject(OVERLAY_REPOSITORY) private readonly overlay: OverlayRepository,
     private readonly groups: GroupsService,
+    private readonly standStill: BlueprintStandStillService,
   ) {}
 
   async overview(): Promise<CheckupOverview> {
@@ -79,6 +81,8 @@ export class CheckupService {
   }
 
   private async analyze(snapshot: HomeSnapshot): Promise<CheckupFinding[]> {
+    // The check-up still works when HA's blueprints cannot be read
+    const standStill = await this.standStill.find().catch(() => []);
     const findings = analyzeCheckup({
       entries: snapshot.entries,
       states: snapshot.states,
@@ -94,6 +98,7 @@ export class CheckupService {
       createdAt: createdTimes(snapshot.registry),
       now: new Date(snapshot.at),
       ignored: new Set(),
+      standStill,
     });
 
     // A group that shows no members right now may hold a helper nothing else uses

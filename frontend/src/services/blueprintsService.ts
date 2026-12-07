@@ -25,7 +25,11 @@ export type BlueprintSummary = BlueprintRef & {
 };
 
 /** A row of the list: the summary and the automations or scripts made from it. */
-export type BlueprintListRow = BlueprintSummary & { users: string[] };
+export type BlueprintListRow = BlueprintSummary & {
+  users: string[];
+  /** The file is not there; flows still name it and stand still. Name is the file name. */
+  isMissing?: boolean;
+};
 
 export type CheckedBlueprint =
   | { isOk: true; recipe: Recipe; text: GateTexts; actions: FlowActions }

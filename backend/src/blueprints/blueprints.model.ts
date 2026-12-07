@@ -19,7 +19,14 @@ export type BlueprintSummary = {
 };
 
 /** A row of the list: the summary and the automations or scripts made from it, by entity ID. */
-export type BlueprintListRow = BlueprintSummary & { users: string[] };
+export type BlueprintListRow = BlueprintSummary & {
+  users: string[];
+  /**
+   * The file is not there, but automations or scripts still name it and stand still (group "Nicht
+   * nutzbar", "fehlt"). Name is the file name, the rest is empty.
+   */
+  isMissing?: boolean;
+};
 
 /**
  * A checked blueprint as a recipe with the actions its flow calls (powerful ones marked, for "Have a

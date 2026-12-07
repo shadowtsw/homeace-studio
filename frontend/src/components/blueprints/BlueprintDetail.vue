@@ -35,19 +35,25 @@
       </button>
     </header>
 
-    <!-- HA cannot load the file: why, where it lies, and who stands still therefore -->
-    <div v-if="row.error !== null" class="blueprint-detail__body">
-      <div class="blueprint-detail__note blueprint-detail__note--err">
-        <span class="mdi mdi-alert-circle-outline" />
+    <!-- HA cannot load the file or it is gone: why, where it lies, and who stands still -->
+    <div v-if="isUnusable(row)" class="blueprint-detail__body">
+      <div class="blueprint-detail__note blueprint-detail__note--err" data-blueprint-unusable>
+        <span
+          class="mdi"
+          :class="row.isMissing ? 'mdi-link-variant-off' : 'mdi-alert-circle-outline'"
+        />
         <div>
-          <b>{{ t("blueprints.detail.brokenTitle") }}</b>
+          <b>{{
+            row.isMissing ? t("blueprints.detail.missingTitle") : t("blueprints.detail.brokenTitle")
+          }}</b>
           {{
             row.users.length
               ? t("blueprints.detail.standStill", { count: row.users.length }, row.users.length)
               : ""
           }}
+          <template v-if="row.isMissing">{{ t("blueprints.detail.missingText") }}</template>
           <code>{{ row.path }}</code>
-          <code>{{ row.error }}</code>
+          <code v-if="row.error">{{ row.error }}</code>
         </div>
       </div>
       <BlueprintUsers :users="row.users" @select="(id) => emit('select', id)" />
@@ -143,6 +149,7 @@ import {
   BLUEPRINT_GROUP,
   blueprintKey,
   groupOf,
+  isUnusable,
   sourceHost,
 } from "@/utils/blueprints/blueprintList";
 
@@ -187,14 +194,18 @@ watch(
   () => {
     activeTab.value = "recipe";
     isDescriptionOpen.value = false;
-    if (row.value && row.value.error === null) void blueprints.read(row.value);
+    if (row.value && !isUnusable(row.value)) void blueprints.read(row.value);
   },
   { immediate: true },
 );
 
 const isLongDescription = computed(() => (row.value?.description.length ?? 0) > LONG_DESCRIPTION);
 const canUse = computed(
-  () => row.value?.error === null && read.value?.status === "ok" && read.value.view.checked.isOk,
+  () =>
+    row.value !== null &&
+    !isUnusable(row.value) &&
+    read.value?.status === "ok" &&
+    read.value.view.checked.isOk,
 );
 
 /** "Verwenden": fill it in to a new automation or script (scene A3), in place of this page. */
@@ -215,6 +226,7 @@ async function use(): Promise<void> {
 const originLine = computed(() => {
   const current = row.value;
   if (!current) return "";
+  if (current.isMissing) return t("blueprints.detail.origin.missing");
   if (current.error !== null) return t("blueprints.detail.origin.broken");
   const group = groupOf(current);
   const host = sourceHost(current.sourceUrl);

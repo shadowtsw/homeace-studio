@@ -16,6 +16,7 @@ import { BlueprintsController } from "./blueprints.controller";
 import { BlueprintsService } from "./blueprints.service";
 import { BlueprintCheckerService, RUN_BLUEPRINT_CHECK } from "./check/blueprint-checker.service";
 import { runCheckInWorker } from "./check/run-in-worker";
+import { SnapshotModule } from "../snapshot/snapshot.module";
 import { OwnBlueprintsController } from "./own/own-blueprints.controller";
 import { OwnBlueprintsService } from "./own/own-blueprints.service";
 import { HaBlueprintRepository } from "./repositories/ha-blueprint.repository";
@@ -27,19 +28,21 @@ import {
   OWN_HISTORY_REPOSITORY,
   type OwnHistoryRepository,
 } from "./repositories/own-history.repository";
+import { BlueprintStandStillService } from "./stand-still.service";
 
 /**
  * Blueprints and recipes (0.17): list, read, check and import from outside, delete; automations and
  * scripts made from one; own blueprints with versions.
  */
 @Module({
-  imports: [HaModule, EditorModule, EntriesModule, LookupsModule],
+  imports: [HaModule, EditorModule, EntriesModule, LookupsModule, SnapshotModule],
   controllers: [BlueprintsController, BlueprintFlowsController, OwnBlueprintsController],
   providers: [
     BlueprintsService,
     BlueprintFlowsService,
     OwnBlueprintsService,
     BlueprintCheckerService,
+    BlueprintStandStillService,
     { provide: RUN_BLUEPRINT_CHECK, useValue: runCheckInWorker },
     { provide: BLUEPRINT_REPOSITORY, useClass: HaBlueprintRepository },
     {
@@ -61,6 +64,6 @@ import {
           : new FileOwnHistoryRepository(dir),
     },
   ],
-  exports: [BlueprintsService, BlueprintCheckerService],
+  exports: [BlueprintsService, BlueprintCheckerService, BlueprintStandStillService],
 })
 export class BlueprintsModule {}

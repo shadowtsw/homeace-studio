@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { BlueprintListRow } from "@/services/blueprintsService";
 
-import { BLUEPRINT_GROUP, groupOf, groupRows, sourceHost } from "../blueprintList";
+import { BLUEPRINT_GROUP, groupOf, groupRows, isUnusable, sourceHost } from "../blueprintList";
 
 const row = (over: Partial<BlueprintListRow>): BlueprintListRow => ({
   domain: "automation",
@@ -26,6 +26,15 @@ describe("blueprint list", () => {
       BLUEPRINT_GROUP.homeAssistant,
     );
     expect(groupOf(row({}))).toBe(BLUEPRINT_GROUP.imported);
+  });
+
+  it("puts a missing file with the broken ones, as not usable", () => {
+    const missing = row({ name: "appliance_done", isMissing: true, users: ["automation.dryer"] });
+
+    expect(groupOf(missing)).toBe(BLUEPRINT_GROUP.broken);
+    expect(isUnusable(missing)).toBe(true);
+    expect(isUnusable(row({ error: "?" }))).toBe(true);
+    expect(isUnusable(row({}))).toBe(false);
   });
 
   it("groups in a fixed order, by name inside, empty groups left out", () => {

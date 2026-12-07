@@ -1398,6 +1398,7 @@ const en: MessageSchema = {
         imported: "Imported",
         homeAssistant: "From Home Assistant",
       },
+      missing: "File missing",
       broken: "File broken",
       standStill: "1 stands still | {count} stand still",
       unused: "not used",
@@ -1411,6 +1412,7 @@ const en: MessageSchema = {
       origin: {
         own: "Your own blueprint",
         imported: "Imported",
+        missing: "The file is missing, so the file name stands here.",
         importedFrom: "Imported from {host}",
         homeAssistant: "From Home Assistant",
         broken: "Name and origin are only in the file, so the file name shows here.",
@@ -1420,6 +1422,9 @@ const en: MessageSchema = {
       less: "less",
       readOnly: "HomeAce only shows this blueprint; your own blueprints can be edited.",
       loading: "Reading the blueprint …",
+      missingTitle: "The file of this blueprint is gone.",
+      missingText:
+        "Home Assistant shows them as “unavailable”. Their values are still stored: once the file is back in the same place, they run again after a reload.",
       brokenTitle: "Home Assistant cannot read this file.",
       standStill:
         "One entry stands still because of it. | {count} entries stand still because of it.",
@@ -1985,6 +1990,7 @@ const en: MessageSchema = {
     backToCards: "Back to the check-up",
     /** The short line under each card of the overview. */
     cards: {
+      standStill: "Blueprint missing or asks for more",
       gone: "Uses what no longer exists",
       unavailable: "Devices currently unreachable",
       failed: "Stopped on the last run",
@@ -1993,6 +1999,7 @@ const en: MessageSchema = {
       trash: "Kept 30 days, with versions",
     },
     kinds: {
+      standStill: "Stands still",
       gone: "Points into the void",
       unavailable: "Unavailable",
       failed: "Last run failed",
@@ -2000,6 +2007,8 @@ const en: MessageSchema = {
       stale: "Idle for a long time",
     },
     hints: {
+      standStill:
+        "Home Assistant cannot run these automations and scripts because their blueprint is missing, broken or now asks for something new.",
       gone: "Uses a device that no longer exists in Home Assistant, so it does not run, or only partly.",
       unavailable: "Uses a device that cannot be reached right now (empty battery, offline).",
       failed: "The last run stopped with an error. The history shows where and why.",
@@ -2007,6 +2016,11 @@ const en: MessageSchema = {
       stale: "Not triggered for more than 30 days, or never. Is it still needed?",
     },
     rows: {
+      standStill: {
+        missing: "Blueprint “{name}” is missing",
+        broken: "Blueprint “{name}” is broken",
+        needsInput: "Blueprint “{name}” now asks for something new",
+      },
       gone: "Uses what no longer exists:",
       unavailable: "Unavailable:",
       unused: "Not used by any flow",
@@ -2016,6 +2030,15 @@ const en: MessageSchema = {
       off: "switched off",
     },
     banner: {
+      standStill: {
+        missing:
+          "Home Assistant does not run this: the file of the blueprint “{name}” is gone ({path}). The values are still stored; once the file is back in the same place, it runs again after a reload.",
+        broken:
+          "Home Assistant does not run this: it cannot load the file of the blueprint “{name}” ({path}).",
+        needsInput:
+          "Home Assistant does not run this: the blueprint “{name}” now asks for something missing here. Fill it in and save, then it runs again.",
+      },
+      fillIn: "Fill in value",
       gone: "This flow uses {ids}. Home Assistant no longer has this; the flow marks it in red.",
       unavailable:
         "Went offline {since}: {names}. Until that is fixed, this flow does not work properly.",

@@ -61,16 +61,13 @@
         >
           <span
             class="blueprint-list__icon"
-            :class="{ 'blueprint-list__icon--broken': row.error !== null }"
+            :class="{ 'blueprint-list__icon--broken': isUnusable(row) }"
           >
-            <span
-              class="mdi"
-              :class="row.error !== null ? 'mdi-alert-circle-outline' : ENTRY_KIND_ICON[row.domain]"
-            />
+            <span class="mdi" :class="iconOf(row)" />
           </span>
           <span class="blueprint-list__main">
             <span class="blueprint-list__name">{{ row.name }}</span>
-            <small :class="{ 'blueprint-list__sub--broken': row.error !== null }">
+            <small :class="{ 'blueprint-list__sub--broken': isUnusable(row) }">
               {{ subOf(row) }}
             </small>
           </span>
@@ -94,6 +91,7 @@ import {
   blueprintKey,
   groupRows,
   isSameBlueprint,
+  isUnusable,
 } from "@/utils/blueprints/blueprintList";
 
 /**
@@ -119,6 +117,11 @@ const messages = useMessagesStore();
 const groups = computed(() => groupRows({ rows: blueprints.rows, locale: locale.value }));
 const usedCount = computed(() => blueprints.rows.filter((row) => row.users.length > 0).length);
 
+function iconOf(row: BlueprintListRow): string {
+  if (row.isMissing) return "mdi-link-variant-off";
+  return row.error !== null ? "mdi-alert-circle-outline" : ENTRY_KIND_ICON[row.domain];
+}
+
 function isOpen(row: BlueprintListRow): boolean {
   return props.isBlueprintShown && isSameBlueprint(row, blueprints.selected);
 }
@@ -126,11 +129,12 @@ function isOpen(row: BlueprintListRow): boolean {
 /** "Automation · benutzt von 3", or why HA cannot load it and who stands still therefore. */
 function subOf(row: BlueprintListRow): string {
   const count = row.users.length;
-  if (row.error !== null) {
+  if (isUnusable(row)) {
     const users = count
       ? t("blueprints.list.standStill", { count }, count)
       : t("blueprints.list.unused");
-    return `${t("blueprints.list.broken")} · ${users}`;
+    const what = row.isMissing ? t("blueprints.list.missing") : t("blueprints.list.broken");
+    return `${what} · ${users}`;
   }
   const users = count ? t("blueprints.list.usedBy", { count }, count) : t("blueprints.list.unused");
   return `${t(`blueprints.kind.${row.domain}`)} · ${users}`;
