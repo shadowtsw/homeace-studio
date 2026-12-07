@@ -1,4 +1,5 @@
 import type { BlueprintDomain, GateProblem, GateTexts } from "../core/blueprints/blueprintFormat";
+import type { FlowActions } from "../core/blueprints/flowActions";
 import type { Recipe } from "../core/blueprints/recipe";
 
 /** One blueprint HA has installed, as the list shows it. Texts are plain text, never markup. */
@@ -17,9 +18,13 @@ export type BlueprintSummary = {
   error: string | null;
 };
 
-/** A checked blueprint as a recipe, or why HomeAce does not take it. */
+/**
+ * A checked blueprint as a recipe with the actions its flow calls (powerful ones marked, for "Have a
+ * look"), or why HomeAce does not take it.
+ */
 export type CheckedBlueprint =
-  { isOk: true; recipe: Recipe; text: GateTexts } | { isOk: false; problems: GateProblem[] };
+  | { isOk: true; recipe: Recipe; text: GateTexts; actions: FlowActions }
+  | { isOk: false; problems: GateProblem[] };
 
 /** An installed blueprint read through HA, shown as a recipe (scene A2). */
 export type BlueprintView = { summary: BlueprintSummary; checked: CheckedBlueprint };

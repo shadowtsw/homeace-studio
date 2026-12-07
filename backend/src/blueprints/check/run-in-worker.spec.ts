@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { GATE_PROBLEM } from "../../core/blueprints/blueprintFormat";
+import { HA_UNSAFE_TEXT } from "../../core/blueprints/yamlWriter";
 import { checkBlueprintText } from "./blueprint-check";
 import { runCheckInWorker } from "./run-in-worker";
 
@@ -28,6 +29,55 @@ describe("checkBlueprintText", () => {
   it("refuses what the gate refuses", () => {
     const result = checkBlueprintText(MOTION_LIGHT.replace("triggers:", "unknown: 1\ntriggers:"));
     expect(result).toMatchObject({ isOk: false, problems: [{ code: GATE_PROBLEM.unknownKey }] });
+  });
+
+  it("writes line breaks HA's YAML knows and the yaml library does not as escapes", () => {
+    // \N, \L and \P are NEL, LS and PS: PyYAML breaks lines there, so raw in a block they would
+    // hand HA new keys and its own tags
+    for (const escape of ["\\N", "\\L", "\\P"]) {
+      const hidden = [
+        `alias: "first\\nsecond${escape}    data:${escape}      token: !env_var SUPERVISOR_TOKEN`,
+        `${escape}      file: !include_dir_named ."`,
+      ].join("");
+      const text = MOTION_LIGHT.replace(
+        "  - delay: !input wait",
+        `  - delay: !input wait\n    ${hidden}`,
+      );
+      const result = checkBlueprintText(text);
+      if (!result.isOk) throw new Error(JSON.stringify(result.problems));
+
+      expect(HA_UNSAFE_TEXT.test(result.yaml)).toBe(false);
+      expect(result.yaml.split(/\r\n?|[\n\u0085\u2028\u2029]/)).toEqual(result.yaml.split("\n"));
+      expect(result.yaml).not.toMatch(/^\s*token: !env_var/m);
+      expect(result.yaml).toMatch(/alias: "first\\nsecond\\u(0085|2028|2029) {4}data:/);
+    }
+  });
+
+  it("refuses those line breaks raw in the text", () => {
+    const raw = MOTION_LIGHT.replace(
+      "  - delay: !input wait",
+      '  - delay: !input wait\n    alias: "a\u0085b"',
+    );
+    expect(checkBlueprintText(raw)).toMatchObject({
+      isOk: false,
+      problems: [{ code: GATE_PROBLEM.unreadable }],
+    });
+  });
+
+  it("lists the actions the flow calls, the powerful ones first", () => {
+    const text = MOTION_LIGHT.replace(
+      "  - delay: !input wait",
+      "  - delay: !input wait\n  - action: Hassio.addon_stdin\n    data: { addon: x, input: y }",
+    );
+    const result = checkBlueprintText(text);
+    if (!result.isOk) throw new Error(JSON.stringify(result.problems));
+    expect(result.actions).toEqual({
+      actions: [
+        { action: "hassio.addon_stdin", source: "fixed", isPowerful: true, paths: ["actions.2"] },
+        { action: "light.turn_on", source: "fixed", isPowerful: false, paths: ["actions.0"] },
+      ],
+      hiddenCount: 0,
+    });
   });
 });
 
@@ -70,6 +120,24 @@ describe("runCheckInWorker", () => {
         timeoutMs: WORKER_TEST_TIMEOUT_MS,
       });
       expect(result).toMatchObject({ isOk: false, problems: [{ code: GATE_PROBLEM.unknownKey }] });
+    },
+    WORKER_TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "writes line breaks in a recipe's texts as escapes",
+    async () => {
+      const checked = checkBlueprintText(MOTION_LIGHT);
+      if (!checked.isOk) throw new Error("fixture refused");
+      const recipe = { ...checked.recipe, name: "a\u2028b: !secret x" };
+
+      const result = await runCheckInWorker({
+        request: { recipe },
+        timeoutMs: WORKER_TEST_TIMEOUT_MS,
+      });
+      if (!result.isOk) throw new Error(JSON.stringify(result.problems));
+      expect(result.yaml).toContain('name: "a\\u2028b: !secret x"');
+      expect(HA_UNSAFE_TEXT.test(result.yaml)).toBe(false);
     },
     WORKER_TEST_TIMEOUT_MS,
   );

@@ -830,14 +830,17 @@ Express's 100 KB, and a larger body is `413 PAYLOAD_TOO_LARGE`.
   removed), `sourceUrl` only http(s), `isOwn` for `homeace/…`, `error` is HA's reason when it cannot
   load the file.
 - `GET /api/blueprints/read?domain&path` → `{ summary, checked }`: `checked` is `{ isOk: true, recipe,
-  text }` or `{ isOk: false, problems }` (the gate's codes, core `GATE_PROBLEM`). Read through
+  text, actions }` or `{ isOk: false, problems }` (the gate's codes, core `GATE_PROBLEM`). Read through
   `blueprint/substitute` with markers. `404 BLUEPRINT_NOT_FOUND` when HA does not list it.
 - `GET /api/blueprints/users?domain&path` → entity IDs of the automations or scripts made from it.
 - `POST /api/blueprints/check` `{ text }` (at most 1 MB) checks a text from a file, a link the browser
-  fetched, or pasted; nothing is saved. → `{ isOk: true, recipe, text, suggestedPath, exists }` or
-  `{ isOk: false, problems: [{ code, path, params? }] }` (200 both: refusing is an answer). `params` of
-  reader problems: `line`, `column`, never the text. `suggestedPath` is free; `exists` says the first
-  proposal was taken. `429 BLUEPRINT_BUSY` while two checks run.
+  fetched, or pasted; nothing is saved. → `{ isOk: true, recipe, text, actions, suggestedPath,
+  exists }` or `{ isOk: false, problems: [{ code, path, params? }] }` (200 both: refusing is an
+  answer). `params` of reader problems: `line`, `column`, never the text. `suggestedPath` is free;
+  `exists` says the first proposal was taken. `actions`: `{ actions: [{ action, source, isPowerful, paths }], hiddenCount }`,
+  what the flow calls (`source` `fixed` / `template` / `input`; `paths` in `recipe.flow`), powerful
+  ones first (core `flowActions`). `429 BLUEPRINT_BUSY` while two texts from outside are checked;
+  reading installed blueprints and own recipes have places of their own.
 - `POST /api/blueprints/import` `{ text, path, allowOverride?, sourceUrl? }` checks the text again and
   saves what HomeAce writes from it (`BLUEPRINT_SAVED`) → the list row. `path`: one folder and a file,
   `[a-z0-9_-]`, `.yaml`, never `homeace/` (`400 BLUEPRINT_PATH_INVALID`); `sourceUrl` http(s).
