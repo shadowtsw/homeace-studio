@@ -283,6 +283,8 @@ in (one with a formula comes back reading a variable).
   All take a helper's ID (numeric_state `above`/`below`, a time trigger's `at`) → the ID; all take a
   formula → `{{ states('…') | float(0) }}`, `{{ is_state('…', 'on') }}` or `{{ states('…') }}`;
   mixed → only a fixed value, and the list says so. Only plain entity IDs are written into a formula.
+  All of these ran on HA 2026.12.1 (probe16): delay, action data, numeric_state `below`, time `at`,
+  the variable bridge, text, and a text helper ID in a state condition's `state`.
   On/off is never an ID in place of the value. Durations get no helper until a probe shows the unit
   HA reads from a number (seconds?).
 - **"Nur meine" shows the entry, not the blueprint:** only in a finished entry of a large blueprint
@@ -302,8 +304,11 @@ in (one with a formula comes back reading a variable).
 - **Standing still is read from unavailable flows:** HA cannot set up a flow whose blueprint is missing,
   broken or lacks a required value; HomeAce looks only at `unavailable` automations and scripts and
   reads their stored config (automations.yaml / scripts.yaml by registry `unique_id`), which still
-  names the blueprint. A YAML flow without unique ID is not found. How HA shows such a flow is checked
-  in the demo (`automation.dryer_done`); the probe on a throwaway HA is open.
+  names the blueprint. A YAML flow without unique ID is not found. Probed on HA 2026.12.1 (internals
+  `blueprint-probe/probe16.mjs`): a missing file, a broken file and a new required input make the
+  automation and the script `unavailable`, the registry keeps the `unique_id`, the stored config keeps
+  the path; the backend against that HA showed "fehlt" and all four "Steht still" with the right reason.
+  The demo has `automation.dryer_done` for it.
 - **Overwrite only on purpose:** `blueprint/save` refuses an existing path without
   `allow_override: true`; HomeAce never overwrites silently.
 - **HA refuses some originals itself:** e.g. a `target` selector with `area: {}` ("not a valid
