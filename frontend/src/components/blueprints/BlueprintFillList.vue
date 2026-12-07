@@ -78,8 +78,11 @@
         </button>
       </template>
 
-      <!-- Things: what fits, where the navigation points -->
+      <!-- Things, or helpers for a value: what fits, where the navigation points -->
       <template v-else-if="candidates">
+        <p v-if="helperUse" class="fill-list__say" data-fill-helper-hint>
+          {{ t("blueprints.fill.list.helperHint") }}
+        </p>
         <input
           v-model="search"
           class="field-input fill-list__search"
@@ -153,6 +156,14 @@
         </template>
       </template>
 
+      <!-- A value whose places take only a fixed one -->
+      <p
+        v-else-if="isTyped && HELPER_DOMAINS[ingredient.field]"
+        class="fill-list__say"
+        data-fill-fixed-only
+      >
+        {{ t("blueprints.fill.list.fixedOnly") }}
+      </p>
       <!-- Typed in the tile, or not possible here yet -->
       <p v-else class="fill-list__say">
         {{ isTyped ? t("blueprints.fill.list.typed") : t("blueprints.fill.list.notYet") }}
@@ -170,7 +181,12 @@ import { CATEGORY_FILTER } from "@/constants/entries";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useStudioStore } from "@/stores/studioStore";
-import { candidatesFor, scopeOf, type FillRow } from "@/utils/blueprints/fillCandidates";
+import {
+  candidatesFor,
+  helperCandidatesFor,
+  scopeOf,
+  type FillRow,
+} from "@/utils/blueprints/fillCandidates";
 import {
   isPickable,
   selectOptions,
@@ -178,6 +194,12 @@ import {
   withoutThing,
   withThing,
 } from "@/utils/blueprints/fillValues";
+import {
+  HELPER_DOMAINS,
+  helperIdOf,
+  helperUseOf,
+  helperValue,
+} from "@/utils/blueprints/helperValues";
 import { selectorWordKey } from "@/utils/blueprints/ingredientText";
 
 import FillListRow from "./FillListRow.vue";
@@ -217,7 +239,16 @@ const ingredient = computed(() => {
 const value = computed(() =>
   ingredient.value ? current.value?.values[ingredient.value.key] : undefined,
 );
-const chosen = computed(() => thingIds(value.value));
+const helperUse = computed(() =>
+  current.value && ingredient.value && !isPickable(ingredient.value)
+    ? helperUseOf({ recipe: current.value.recipe, ingredient: ingredient.value })
+    : null,
+);
+const chosen = computed(() => {
+  if (!helperUse.value || !ingredient.value) return thingIds(value.value);
+  const helperId = helperIdOf({ field: ingredient.value.field, value: value.value });
+  return helperId ? [helperId] : [];
+});
 const chosenOption = computed(() =>
   typeof value.value === "string" ? value.value : ingredient.value?.default,
 );
@@ -246,25 +277,42 @@ const scopeName = computed(() => {
   return t("nav.all");
 });
 
-const candidates = computed(() =>
-  ingredient.value && isPickable(ingredient.value)
-    ? candidatesFor({
-        ingredient: ingredient.value,
+const candidates = computed(() => {
+  if (!ingredient.value) return null;
+  if (isPickable(ingredient.value)) {
+    return candidatesFor({
+      ingredient: ingredient.value,
+      entities: lookups.entities,
+      devices: fillStore.devices,
+      home: fillStore.home,
+      scope: scope.value,
+      search: search.value,
+    });
+  }
+  return helperUse.value
+    ? helperCandidatesFor({
+        domains: helperUse.value.domains,
         entities: lookups.entities,
-        devices: fillStore.devices,
-        home: fillStore.home,
         scope: scope.value,
         search: search.value,
       })
-    : null,
-);
+    : null;
+});
 
 const shown = (rows: FillRow[]): FillRow[] => rows.slice(0, LIMIT);
 
-/** A click takes it, or gives it back when it is in already. */
+/** A click takes it, or gives it back when it is in already (a value then has its default). */
 function toggle(id: string): void {
   const item = ingredient.value;
   if (!item) return;
+  const use = helperUse.value;
+  if (use) {
+    const next = chosen.value.includes(id)
+      ? undefined
+      : helperValue({ field: item.field, entityId: id, as: use.as });
+    if (next !== null) current.value?.setValue(item.key, next);
+    return;
+  }
   const next = chosen.value.includes(id)
     ? withoutThing({ ingredient: item, value: value.value, id })
     : withThing({ ingredient: item, value: value.value, id });

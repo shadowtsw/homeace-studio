@@ -2,6 +2,7 @@ import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
 import type { Ingredient } from "@/core/blueprints/recipe";
 import { isMultiple, readThingFilter } from "@/core/blueprints/selectors";
 import { formatValue } from "@/utils/flow/formatValue";
+import { helperIdOf } from "@/utils/blueprints/helperValues";
 import type { FlowTexts } from "@/utils/flow/toDisplayFlow";
 
 /** Selector kinds with a word of their own; the others are named by their field kind. */
@@ -136,13 +137,18 @@ export function valueText({
   value,
   entityNames,
   texts,
+  fromHelper,
 }: {
   ingredient: Ingredient;
   value: unknown;
   entityNames: Record<string, string>;
   texts: FlowTexts;
+  /** "aus „{name}“" for a helper in place of the value; without it the value is shown as it is. */
+  fromHelper?: (name: string) => string;
 }): string {
   if (isEmptyValue(value)) return "";
+  const helperId = fromHelper ? helperIdOf({ field: ingredient.field, value }) : null;
+  if (helperId && fromHelper) return fromHelper(entityNames[helperId] ?? helperId);
   return formatValue({
     value,
     selector: { [ingredient.selector.kind]: ingredient.selector.options },

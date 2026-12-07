@@ -1,9 +1,7 @@
 import { defineStore } from "pinia";
-
-import { ENTRY_ACTION } from "@/constants/entries";
-import { runEntryAction } from "@/services/entriesService";
 import { computed, ref, shallowRef } from "vue";
 
+import { ENTRY_ACTION } from "@/constants/entries";
 import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
 import type { HomeFacts } from "@/core/blueprints/formModel";
 import { prefillForArea } from "@/core/blueprints/prefill";
@@ -16,16 +14,18 @@ import {
   type CreatedBlueprintFlow,
   type DeviceOption,
 } from "@/services/blueprintsService";
+import { runEntryAction } from "@/services/entriesService";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { isEmptyValue } from "@/utils/blueprints/ingredientText";
 import { givenValues, homeFactsOf, isPickable } from "@/utils/blueprints/fillValues";
+import { helperUseOf } from "@/utils/blueprints/helperValues";
 
-/** A new automation or script from a blueprint while it is filled in (0.17 scene A3). */
 /** What creating gave: the new flow, and whether switching it off failed. */
 export type CreatedFill = CreatedBlueprintFlow & { isLeftOn: boolean };
 
 const FLOW_DOMAIN_AUTOMATION = "automation";
 
+/** A new automation or script from a blueprint while it is filled in (0.17 scene A3). */
 export type BlueprintFill = {
   target: BlueprintRef;
   recipe: Recipe;
@@ -226,13 +226,18 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
 
   /**
    * The list belongs to the ingredient: always while filling in; in a finished entry while a
-   * thing or a choice is marked (dummy version 74).
+   * thing, a choice or a value that takes a helper is marked (dummy version 74).
    */
   const isListShown = computed(() => {
     if (fill.value) return true;
     const current = entrySession.value;
     const marked = current?.recipe.ingredients.find((item) => item.key === current.marked);
-    return marked ? isPickable(marked) || marked.field === FIELD_KIND.select : false;
+    if (!current || !marked) return false;
+    return (
+      isPickable(marked) ||
+      marked.field === FIELD_KIND.select ||
+      helperUseOf({ recipe: current.recipe, ingredient: marked }) !== null
+    );
   });
 
   /** The flow tab of a finished entry hands in its values; null when it closes. */

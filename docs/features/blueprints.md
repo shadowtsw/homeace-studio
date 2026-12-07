@@ -13,8 +13,10 @@ own blueprints with versions and frozen copies. The UI (package 3) has the navig
 "Blueprints" with the list (A1), a blueprint as recipe card and flow (A2), filling one in (A3) and
 changing the values of a finished flow (A4); package 4 adds "Blueprint holen" from a link, a file or
 a pasted text (A5); a missing file shows under "Nicht nutzbar" and the check-up has the card "Steht
-still". Not yet: own steps in slots, helpers in place of a value, "Nur meine" for large
-blueprints, "Ansehen, was sich ändert" before replacing a blueprint.
+still". The rest package adds: no mode row in a recipe, tiles that name the thing ("ein
+Bewegungsmelder"), navigation counts of what fits, labels and "Gleich einschalten" when creating,
+helpers in place of a value. Not yet: own steps in slots, "Je nachdem" in the fill page, helpers for
+durations, "Ansehen, was sich ändert" before replacing a blueprint.
 
 ## Words
 
@@ -76,7 +78,10 @@ blueprints, "Ansehen, was sich ändert" before replacing a blueprint.
 | Navigation node, list column, detail with tabs, "Benutzt von" | `CategoryTree.vue`, `components/blueprints/BlueprintList.vue`, `BlueprintDetail.vue`, `BlueprintUsers.vue` |
 | Recipe as one page: card (need / plug / settings) and the app's flow view | `components/blueprints/RecipeView.vue`, `RecipeCard.vue`, `RecipeTile.vue`, `IngredientWindow.vue` |
 | The flow with places: `!input` → marker → chips, formulas, slot blocks | `utils/blueprints/recipeFlow.ts`, `composables/blueprints/useRecipeFlow.ts`, `recipeMarks.ts`, `FlowBlock.vue` |
-| Filling in (A3): form state, suggestions per area, create | `stores/blueprintFillStore.ts`, `components/blueprints/BlueprintFill.vue` |
+| Filling in (A3): form state, suggestions per area, labels, "Gleich einschalten", create | `stores/blueprintFillStore.ts`, `components/blueprints/BlueprintFill.vue` |
+| A tile's words for a thing ("ein Bewegungsmelder"; domain and device class → `blueprints.thing.*`) | `utils/blueprints/ingredientText.ts` (`thingWordKey`) |
+| Navigation counts of what fits while a thing or a helper value is marked | `fitCountsFor`, `helperFitCountsFor` in `fillCandidates.ts`, used by `StudioNav.vue` |
+| A helper in place of a value: which helpers, ID or formula, read back | `utils/blueprints/helperValues.ts` (on `valueModesAt`) |
 | A tile's input (number, switch, text, time, duration; things and choices from the list) | `components/blueprints/FillValue.vue` |
 | The list column "Passt zu: …" (A3 and A4), narrowed by the navigation | `BlueprintFillList.vue`, `FillListRow.vue`, `utils/blueprints/fillCandidates.ts` |
 | Value shapes (single, list, target), durations, home facts | `utils/blueprints/fillValues.ts` |
@@ -270,7 +275,18 @@ in (one with a formula comes back reading a variable).
   the text. Do not add a backend proxy for it: the add-on would fetch any address from inside the home
   network.
 - **The list column belongs to the ingredient:** while filling in always; in a finished entry only
-  while a thing or a choice is marked (`blueprintFill.isListShown`), with "Zurück zur Liste".
+  while a thing, a choice or a value that takes a helper is marked (`blueprintFill.isListShown`),
+  with "Zurück zur Liste".
+- **A helper goes in only where every place takes it:** `ingredientModes` asks `valueModesAt` for
+  each place of the ingredient (and its bridges: a variable takes a formula, a trigger variable not).
+  All take a helper's ID (numeric_state `above`/`below`, a time trigger's `at`) → the ID; all take a
+  formula → `{{ states('…') | float(0) }}`, `{{ is_state('…', 'on') }}` or `{{ states('…') }}`;
+  mixed → only a fixed value, and the list says so. Only plain entity IDs are written into a formula.
+  On/off is never an ID in place of the value. Durations get no helper until a probe shows the unit
+  HA reads from a number (seconds?).
+- **"Gleich einschalten" off is a second step:** HA makes every new automation switched on;
+  HomeAce switches it off right after (`entries` action `turnOff`). Fails that, a message says it stayed
+  on.
 
 - **Frozen copy and HA's stale reference** (seen on 2026.12.0): moving an automation onto a blueprint
   whose filled-in config is the same as before (the frozen copy `<name>_vN.yaml`) keeps HA's old

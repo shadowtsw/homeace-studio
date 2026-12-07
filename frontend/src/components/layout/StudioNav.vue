@@ -77,8 +77,13 @@ import { useStudioStore } from "@/stores/studioStore";
 import type { Area } from "@/types/entry";
 import { tidyCandidates } from "@/utils/areas/areaTidy";
 import { isUnusable } from "@/utils/blueprints/blueprintList";
-import { fitCountsFor, type FitCounts } from "@/utils/blueprints/fillCandidates";
+import {
+  fitCountsFor,
+  helperFitCountsFor,
+  type FitCounts,
+} from "@/utils/blueprints/fillCandidates";
 import { isPickable } from "@/utils/blueprints/fillValues";
+import { helperUseOf } from "@/utils/blueprints/helperValues";
 import type { CategoryNode } from "@/utils/categories/categoryTree";
 import { moveSibling, parentOf } from "@/utils/categories/folderOrder";
 import { areaFilter, areaOfFilter } from "@/utils/entries/entryFilter";
@@ -121,7 +126,11 @@ const fitCounts = computed((): FitCounts | null => {
   const session = fillStore.isListShown ? fillStore.session : null;
   const key = session?.marked;
   const ingredient = key ? session.recipe.ingredients.find((item) => item.key === key) : undefined;
-  if (!ingredient || !isPickable(ingredient)) return null;
+  if (!session || !ingredient) return null;
+  if (!isPickable(ingredient)) {
+    const use = helperUseOf({ recipe: session.recipe, ingredient });
+    return use ? helperFitCountsFor({ domains: use.domains, entities: lookups.entities }) : null;
+  }
   return fitCountsFor({
     ingredient,
     entities: lookups.entities,

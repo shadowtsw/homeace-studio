@@ -95,6 +95,7 @@ import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
 import { givenValues, thingText } from "@/utils/blueprints/fillValues";
+import { helperIdOf } from "@/utils/blueprints/helperValues";
 import { isEmptyValue, valueText } from "@/utils/blueprints/ingredientText";
 
 import FillValue from "./FillValue.vue";
@@ -244,7 +245,7 @@ function toneOf(key: string): TileTone | null {
 
 function noteOf(key: string): TileNote | null {
   const problem = fieldOf(key)?.problems[0];
-  if (!problem) return null;
+  if (!problem) return helperNote(key, values.value[key]);
   const code = PROBLEM_CODES.has(problem.code) ? problem.code : VALUE_PROBLEM.wrongType;
   return { text: t(`blueprints.fill.problems.${code}`), isWarning: true };
 }
@@ -257,7 +258,25 @@ function placeText(key: string): string | null {
     const more = (count: number) => t("blueprints.fill.more", { count });
     return thingText({ value, names: names.value, more }) || null;
   }
-  return valueText({ ingredient, value, entityNames: names.value, texts: flowTexts.value }) || null;
+  return (
+    valueText({
+      ingredient,
+      value,
+      entityNames: names.value,
+      texts: flowTexts.value,
+      fromHelper: (name) => t("blueprints.fill.fromHelper", { name }),
+    }) || null
+  );
+}
+
+/** A helper in place of the value: what it holds right now ("aus dem Helfer, gerade 21 °C"). */
+function helperNote(key: string, value: unknown): TileNote | null {
+  const ingredient = ingredientOf(key);
+  const helperId = ingredient ? helperIdOf({ field: ingredient.field, value }) : null;
+  const entity = helperId ? lookups.entities.find((item) => item.entityId === helperId) : null;
+  if (!entity) return null;
+  const state = entity.unit ? `${entity.state} ${entity.unit}` : entity.state;
+  return { text: t("blueprints.fill.helperNow", { state }), isWarning: false };
 }
 
 function isOpenPlace(key: string): boolean {

@@ -153,9 +153,11 @@ created in the current folder and opened (`@created` → `selectEntry`).
 While `studio.category === CATEGORY_FILTER.blueprints`, the column shows `BlueprintList`. Its head
 has "Blueprint holen"; it opens `BlueprintImport` in the detail column, and no row counts as open
 meanwhile (leaving the node or opening a row drops the unsaved import). While a
-blueprint is filled in, or a thing of a finished blueprint flow is marked, it shows
-`BlueprintFillList` in place of everything else: what fits where the navigation points, what
-belongs to no room below, what does not fit on request. See
+blueprint is filled in, or a thing, a choice or a helper value of a finished blueprint flow is
+marked, it shows `BlueprintFillList` in place of everything else: what fits where the navigation
+points, what belongs to no room below, what does not fit on request. A value that takes a helper
+lists helpers of its kind (value helpers first, with what they hold); the navigation then counts
+only what fits. See
 [../features/blueprints.md](../features/blueprints.md).
 
 ## Check-up node

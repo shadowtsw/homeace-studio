@@ -26,7 +26,14 @@ export function scopeOf(category: string): FillScope {
   return { kind: "folder", path: category };
 }
 
-export type FillRow = { id: string; name: string; areaId: string | null; isDevice: boolean };
+export type FillRow = {
+  id: string;
+  name: string;
+  areaId: string | null;
+  isDevice: boolean;
+  /** What a helper holds right now, for a value ("21 °C"). */
+  state?: string;
+};
 
 export type FillCandidates = {
   /** What fits, where the navigation points. */
@@ -104,6 +111,48 @@ export function candidatesFor({
   return split(rows, scope);
 }
 
+/**
+ * Helpers for a value (rest point 5, dummy `HELPS`): the kinds that fit, value helpers first, then
+ * sensors. Nothing else is offered, so there is no "Auch zeigen, was nicht passt".
+ */
+export function helperCandidatesFor({
+  domains,
+  entities,
+  scope,
+  search,
+}: {
+  domains: readonly string[];
+  entities: readonly EntityOption[];
+  scope: FillScope;
+  search: string;
+}): FillCandidates {
+  const words = search.trim().toLocaleLowerCase();
+  const named = (name: string): boolean => !words || name.toLocaleLowerCase().includes(words);
+  const helpersFirst = (entity: EntityOption): number =>
+    entity.domain.startsWith("input_") ? 0 : 1;
+  const rows = [...entities]
+    .filter((entity) => domains.includes(entity.domain))
+    .filter((entity) => named(entity.name) || named(entity.entityId))
+    .sort((a, b) => helpersFirst(a) - helpersFirst(b))
+    .map((entity) => ({
+      row: {
+        id: entity.entityId,
+        name: entity.name,
+        areaId: entity.areaId,
+        isDevice: false,
+        state: entity.unit ? `${entity.state} ${entity.unit}` : entity.state,
+      },
+      fits: true,
+      isHere:
+        scope.kind === "all" ||
+        (scope.kind === "area"
+          ? entity.areaId === scope.areaId
+          : inFolder(entity.categoryPath, scope.path)),
+      isLoose: entity.areaId === null && entity.categoryPath === null,
+    }));
+  return split(rows, scope);
+}
+
 function split(
   rows: { row: FillRow; fits: boolean; isHere: boolean; isLoose: boolean }[],
   scope: FillScope,
@@ -167,6 +216,25 @@ export function fitCountsFor({
     }
   }
 
+  return countsOf(fitting);
+}
+
+/** The navigation's counts while a value that takes a helper is marked: the fitting helpers. */
+export function helperFitCountsFor({
+  domains,
+  entities,
+}: {
+  domains: readonly string[];
+  entities: readonly EntityOption[];
+}): FitCounts {
+  return countsOf(
+    entities
+      .filter((entity) => domains.includes(entity.domain))
+      .map((entity) => ({ folders: [entity.categoryPath], areaId: entity.areaId })),
+  );
+}
+
+function countsOf(fitting: { folders: (string | null)[]; areaId: string | null }[]): FitCounts {
   return {
     total: fitting.length,
     folder: (path) =>

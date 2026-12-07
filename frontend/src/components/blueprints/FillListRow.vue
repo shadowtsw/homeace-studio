@@ -41,7 +41,11 @@ const icon = computed(() =>
     : (DOMAIN_ICON[props.row.id.split(".")[0] ?? ""] ?? "mdi-shape-outline"),
 );
 const sub = computed(() =>
-  [props.row.isDevice ? t("blueprints.fill.list.device") : props.row.id, props.areaName]
+  [
+    props.row.isDevice ? t("blueprints.fill.list.device") : props.row.id,
+    props.areaName,
+    props.row.state,
+  ]
     .filter(Boolean)
     .join(" · "),
 );

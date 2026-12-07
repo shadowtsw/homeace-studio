@@ -179,6 +179,7 @@ import { useLookupsStore } from "@/stores/lookupsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import { thingText } from "@/utils/blueprints/fillValues";
+import { helperIdOf } from "@/utils/blueprints/helperValues";
 import { isEmptyValue, valueText } from "@/utils/blueprints/ingredientText";
 import type { Label } from "@/types/entry";
 import { toggleItem } from "@/utils/list";
@@ -291,7 +292,7 @@ function noteOf(key: string): TileNote | null {
   if (current.value?.suggested.includes(key)) {
     return { text: t("blueprints.fill.suggested"), isWarning: false };
   }
-  return null;
+  return helperNote(key, current.value?.values[key]);
 }
 
 /** A place in the flow shows the value while filling in; none keeps the ingredient's name. */
@@ -303,7 +304,25 @@ function placeText(key: string): string | null {
     const more = (count: number) => t("blueprints.fill.more", { count });
     return thingText({ value, names: names.value, more }) || null;
   }
-  return valueText({ ingredient, value, entityNames: names.value, texts: flowTexts.value }) || null;
+  return (
+    valueText({
+      ingredient,
+      value,
+      entityNames: names.value,
+      texts: flowTexts.value,
+      fromHelper: (name) => t("blueprints.fill.fromHelper", { name }),
+    }) || null
+  );
+}
+
+/** A helper in place of the value: what it holds right now ("aus dem Helfer, gerade 21 °C"). */
+function helperNote(key: string, value: unknown): TileNote | null {
+  const ingredient = ingredientOf(key);
+  const helperId = ingredient ? helperIdOf({ field: ingredient.field, value }) : null;
+  const entity = helperId ? lookups.entities.find((item) => item.entityId === helperId) : null;
+  if (!entity) return null;
+  const state = entity.unit ? `${entity.state} ${entity.unit}` : entity.state;
+  return { text: t("blueprints.fill.helperNow", { state }), isWarning: false };
 }
 
 function isOpenPlace(key: string): boolean {

@@ -1,7 +1,25 @@
 <template>
   <span class="fill-value">
+    <!-- A helper in place of the value, taken from the list like a thing; "×": a fixed one again -->
+    <template v-if="helperId">
+      <span class="mdi fill-value__icon" :class="helperIcon" />
+      <span class="fill-value__text" :title="helperId" data-fill-helper>{{
+        names[helperId] ?? helperId
+      }}</span>
+      <button
+        type="button"
+        class="fill-value__clear"
+        :aria-label="t('blueprints.fill.fixedAgain')"
+        :title="t('blueprints.fill.fixedAgain')"
+        data-fill-fixed-again
+        @click.stop="emit('update', undefined)"
+      >
+        <span class="mdi mdi-close" />
+      </button>
+    </template>
+
     <!-- A number, a switch, a text, a time or a duration is typed right in the tile -->
-    <template v-if="ingredient.field === FIELD_KIND.number">
+    <template v-else-if="ingredient.field === FIELD_KIND.number">
       <input
         class="field-input fill-value__input fill-value__input--short"
         type="number"
@@ -86,7 +104,7 @@
     </template>
     <!-- A finished entry: a changed setting goes back to the blueprint's default (scene A4) -->
     <button
-      v-if="canReset && isTyped && isGiven && !isRequired"
+      v-if="canReset && isTyped && isGiven && !isRequired && !helperId"
       type="button"
       class="fill-value__clear"
       :aria-label="t('blueprints.values.reset', { value: defaultText })"
@@ -104,6 +122,7 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import SwitchToggle from "@/components/common/SwitchToggle.vue";
+import { DOMAIN_ICON } from "@/constants/domainIcons";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
 import { INGREDIENT_ROLE, type Ingredient } from "@/core/blueprints/recipe";
@@ -115,6 +134,7 @@ import {
   thingText,
   unitOf,
 } from "@/utils/blueprints/fillValues";
+import { helperIdOf } from "@/utils/blueprints/helperValues";
 import { isEmptyValue, selectorWordKey, valueText } from "@/utils/blueprints/ingredientText";
 
 /** The value line of a tile while filling in (0.17 scene A3, dummy version 74). */
@@ -141,6 +161,10 @@ const isGiven = computed(() => !isEmptyValue(props.value));
 /** What the field shows: the value, else the default. */
 const shown = computed(() => (isGiven.value ? props.value : props.ingredient.default));
 const unit = computed(() => unitOf(props.ingredient));
+const helperId = computed(() => helperIdOf({ field: props.ingredient.field, value: props.value }));
+const helperIcon = computed(
+  () => DOMAIN_ICON[helperId.value?.split(".")[0] ?? ""] ?? "mdi-shape-outline",
+);
 
 const text = computed(() => {
   if (props.ingredient.field === FIELD_KIND.select && typeof shown.value === "string") {
@@ -233,6 +257,11 @@ function onDuration(event: Event): void {
   color: var(--muted);
   font-size: 12.5px;
   font-weight: 400;
+}
+
+.fill-value__icon {
+  flex: none;
+  color: var(--muted);
 }
 
 .fill-value__text {

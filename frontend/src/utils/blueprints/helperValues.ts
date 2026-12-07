@@ -1,0 +1,108 @@
+import { FIELD_KIND, INPUT_TAG, type FieldKind } from "@/core/blueprints/blueprintFormat";
+import type { Ingredient, Recipe } from "@/core/blueprints/recipe";
+import { isInputRef, walk } from "@/core/blueprints/tree";
+import { valueModesAt, type ValueModes } from "@/core/blueprints/valueModes";
+
+/**
+ * A helper in place of a fixed value (0.17, rest point 5; dummy `HELPS`): the list column offers
+ * helpers of the kind the value is, where the places of the ingredient take one. A place that takes
+ * a helper's entity ID gets the ID (numeric_state `above`, a time trigger's `at`); a place that takes
+ * a formula gets one that reads the helper. Where neither works, only a fixed value goes.
+ */
+
+/** Which helpers fit which kind of value. Durations wait for a probe of the unit (seconds?). */
+export const HELPER_DOMAINS: Partial<Record<FieldKind, readonly string[]>> = {
+  [FIELD_KIND.number]: ["input_number", "number", "sensor"],
+  [FIELD_KIND.boolean]: ["input_boolean", "binary_sensor"],
+  [FIELD_KIND.time]: ["input_datetime"],
+  [FIELD_KIND.text]: ["input_text"],
+};
+
+/** How the helper goes in: its entity ID as it is, or a formula reading it. */
+export const HELPER_AS = { entity: "entity", formula: "formula" } as const;
+export type HelperAs = (typeof HELPER_AS)[keyof typeof HELPER_AS];
+
+export type HelperUse = { domains: readonly string[]; as: HelperAs };
+
+/** Only plain entity IDs go into a formula: nothing that could close the quotes. */
+const ENTITY_ID = /^([a-z0-9_]+)\.[a-z0-9_]+$/;
+const ONLY_FIXED: ValueModes = { fixed: true, helperEntity: false, formula: false };
+const FORMULA: ValueModes = { fixed: true, helperEntity: false, formula: true };
+
+/**
+ * What every place of the ingredient takes: a kind of value only when all of them take it. The
+ * variable bridge renders a formula; a trigger variable takes fixed values only.
+ *
+ * @example ingredientModes(recipe, "lux_limit") // { fixed: true, helperEntity: true, formula: false }
+ */
+export function ingredientModes(recipe: Recipe, key: string): ValueModes {
+  const all: ValueModes[] = [];
+  walk(recipe.flow, (value, path) => {
+    if (isInputRef(value) && value[INPUT_TAG] === key) all.push(valueModesAt(recipe.flow, path));
+  });
+  const ingredient = recipe.ingredients.find((item) => item.key === key);
+  for (const bridge of ingredient?.bridges ?? []) {
+    all.push(bridge.isTriggerVariable ? ONLY_FIXED : FORMULA);
+  }
+  if (all.length === 0) return ONLY_FIXED;
+  return {
+    fixed: true,
+    helperEntity: all.every((modes) => modes.helperEntity),
+    formula: all.every((modes) => modes.formula),
+  };
+}
+
+/** Which helpers the ingredient can take and how; null when only a fixed value goes. */
+export function helperUseOf({
+  recipe,
+  ingredient,
+}: {
+  recipe: Recipe;
+  ingredient: Ingredient;
+}): HelperUse | null {
+  const domains = HELPER_DOMAINS[ingredient.field];
+  if (!domains) return null;
+  const modes = ingredientModes(recipe, ingredient.key);
+  // On or off is never an entity ID in place of the value: a state condition would compare names
+  if (modes.helperEntity && ingredient.field !== FIELD_KIND.boolean) {
+    return { domains, as: HELPER_AS.entity };
+  }
+  return modes.formula ? { domains, as: HELPER_AS.formula } : null;
+}
+
+/**
+ * The value that reads the helper; null for an ID that is not a plain entity ID of a fitting kind.
+ *
+ * @example helperValue({ field: "number", entityId: "input_number.x", as: "formula" })
+ *   // "{{ states('input_number.x') | float(0) }}"
+ */
+export function helperValue({
+  field,
+  entityId,
+  as,
+}: {
+  field: FieldKind;
+  entityId: string;
+  as: HelperAs;
+}): string | null {
+  const domain = ENTITY_ID.exec(entityId)?.[1];
+  if (!domain || !(HELPER_DOMAINS[field] ?? []).includes(domain)) return null;
+  if (as === HELPER_AS.entity) return entityId;
+  if (field === FIELD_KIND.number) return `{{ states('${entityId}') | float(0) }}`;
+  if (field === FIELD_KIND.boolean) return `{{ is_state('${entityId}', 'on') }}`;
+  return `{{ states('${entityId}') }}`;
+}
+
+/** The helper a value reads, when it is one `helperValue` writes; else null. */
+export function helperIdOf({ field, value }: { field: FieldKind; value: unknown }): string | null {
+  if (typeof value !== "string") return null;
+  const entityId =
+    ENTITY_ID.test(value) && field !== FIELD_KIND.boolean
+      ? value
+      : (/^\{\{ (?:states|is_state)\('([a-z0-9_]+\.[a-z0-9_]+)'/.exec(value)?.[1] ?? null);
+  if (!entityId) return null;
+  const isOurs = [HELPER_AS.entity, HELPER_AS.formula].some(
+    (as) => helperValue({ field, entityId, as }) === value,
+  );
+  return isOurs ? entityId : null;
+}
