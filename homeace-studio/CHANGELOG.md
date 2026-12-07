@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.16.1
+
+- The window that opens on a chip in a flow stands out from the flow below: in dark mode it is a little lighter,
+  and it has a frame in the accent color.
+- Fixed: for an entity whose area comes from its device, a long device name no longer pushes the locked "Area"
+  field ("Kitchen (from device …)") and the hint below it out of the "Identity" card. The text ends with "…", the
+  whole text shows as a tooltip.
+- When Home Assistant does not answer in time, the message now says so ("Home Assistant did not answer in time.
+  Reload to see whether it worked anyway.") instead of "An unexpected error occurred."
+
 ## 0.16.0
 
 - Group helpers can be created and changed here. "New helper" has a tile "Group", and New → Group starts a group in

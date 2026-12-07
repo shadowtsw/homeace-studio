@@ -40,6 +40,29 @@ export const RELEASES_URL = "https://github.com/shadowtsw/homeace-studio/release
  */
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    version: "0.16.1",
+    items: [
+      {
+        icon: "mdi-card-outline",
+        title: {
+          de: "Das Fenster an einem Wert hebt sich ab",
+          en: "The window on a value stands out",
+          fr: "La fenêtre d'une valeur se détache",
+          es: "La ventana de un valor se distingue",
+          ru: "Окно значения выделяется",
+        },
+        text: {
+          de: "Tippst du im Ablauf auf einen Wert, hebt sich das Fenster jetzt deutlich vom Ablauf darunter ab: im Dunkeln etwas heller, immer mit einem Rahmen in der Akzentfarbe.",
+          en: "When you tap a value in the flow, its window now stands out clearly from the flow below: a little lighter in dark mode, always with a frame in the accent color.",
+          fr: "Quand vous touchez une valeur dans le déroulement, sa fenêtre se détache maintenant nettement du déroulement : un peu plus claire en mode sombre, toujours avec un cadre dans la couleur d'accent.",
+          es: "Al tocar un valor en el flujo, su ventana se distingue ahora claramente del flujo: un poco más clara en modo oscuro, siempre con un marco en el color de acento.",
+          ru: "Если нажать на значение в логике, его окно теперь хорошо выделяется на её фоне: в тёмном режиме оно чуть светлее и всегда обведено рамкой акцентного цвета.",
+        },
+      },
+    ],
+    more: 2,
+  },
+  {
     version: "0.16.0",
     items: [
       {
