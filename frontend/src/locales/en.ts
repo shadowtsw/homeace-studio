@@ -1499,7 +1499,11 @@ const en: MessageSchema = {
       leaveTitle: "Stop filling in?",
       leaveText: "What you entered will be lost.",
       created: "“{name}” created.",
-      notPlaced: "Created, but Home Assistant did not take the area. Set it in the properties.",
+      isOn: "Switch on right away",
+      offNote: "Home Assistant creates it switched on; HomeAce switches it off right after.",
+      leftOn: "“{name}” stayed switched on. Switch it off if it should not run yet.",
+      notPlaced:
+        "Created, but Home Assistant did not take the area or labels. Set them in the properties.",
       list: {
         fits: "Fits: {name}",
         unmark: "Clear filter",

@@ -1,4 +1,7 @@
 import { defineStore } from "pinia";
+
+import { ENTRY_ACTION } from "@/constants/entries";
+import { runEntryAction } from "@/services/entriesService";
 import { computed, ref, shallowRef } from "vue";
 
 import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
@@ -18,6 +21,11 @@ import { isEmptyValue } from "@/utils/blueprints/ingredientText";
 import { givenValues, homeFactsOf, isPickable } from "@/utils/blueprints/fillValues";
 
 /** A new automation or script from a blueprint while it is filled in (0.17 scene A3). */
+/** What creating gave: the new flow, and whether switching it off failed. */
+export type CreatedFill = CreatedBlueprintFlow & { isLeftOn: boolean };
+
+const FLOW_DOMAIN_AUTOMATION = "automation";
+
 export type BlueprintFill = {
   target: BlueprintRef;
   recipe: Recipe;
@@ -26,6 +34,9 @@ export type BlueprintFill = {
   name: string;
   categoryPath: string;
   areaId: string | null;
+  labelIds: string[];
+  /** Automations: on right after creating ("Gleich einschalten"); scripts have no on/off. */
+  isOn: boolean;
   values: Raw;
   /** Values HomeAce suggested (exactly one thing fits); the tile says so until it is changed. */
   suggested: string[];
@@ -122,6 +133,8 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
       name: folderName ? `${blueprintName} ${folderName}` : blueprintName,
       categoryPath: categoryPath ?? "",
       areaId,
+      labelIds: [],
+      isOn: true,
       values: prefill.values,
       suggested: prefill.suggested,
       marked: firstOpen?.key ?? null,
@@ -167,8 +180,11 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
     opened = "";
   }
 
-  /** Creates it in HA; the page drops the form after it opened the new entry. */
-  async function create(): Promise<CreatedBlueprintFlow | null> {
+  /**
+   * Creates it in HA; the page drops the form after it opened the new entry. HA makes every new
+   * automation switched on; "Gleich einschalten" off switches it off right after.
+   */
+  async function create(): Promise<CreatedFill | null> {
     const current = fill.value;
     if (!current || isCreating.value) return null;
     isCreating.value = true;
@@ -178,9 +194,18 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
         name: current.name.trim(),
         categoryPath: current.categoryPath.trim() || null,
         areaId: current.areaId,
+        labelIds: [...current.labelIds],
         values: givenValues(current.values),
       });
-      return created;
+      if (current.target.domain !== FLOW_DOMAIN_AUTOMATION || current.isOn) {
+        return { ...created, isLeftOn: false };
+      }
+      try {
+        await runEntryAction({ entityId: created.entityId, action: ENTRY_ACTION.turnOff });
+        return { ...created, isLeftOn: false };
+      } catch {
+        return { ...created, isLeftOn: true };
+      }
     } finally {
       isCreating.value = false;
     }

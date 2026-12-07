@@ -47,6 +47,57 @@
               @update:model-value="(value) => fillStore.setArea(value === NONE ? null : value)"
             />
           </div>
+          <!-- Labels as in the entry's edit form: chips, "+ Label" opens the picker -->
+          <div class="blueprint-fill__field blueprint-fill__field--wide">
+            <span class="field-label">{{ t("detail.labels") }}</span>
+            <div ref="labelField" class="blueprint-fill__labels">
+              <LabelChip
+                v-for="label in pickedLabels"
+                :key="label.labelId"
+                :label="label"
+                is-removable
+                @remove="toggleLabel(label.labelId)"
+              />
+              <button
+                class="btn btn--small"
+                type="button"
+                :aria-expanded="isLabelPickerOpen"
+                data-fill-labels
+                @click="isLabelPickerOpen = !isLabelPickerOpen"
+              >
+                <span class="mdi mdi-plus" />{{ t("labels.add") }}
+              </button>
+            </div>
+            <LabelPicker
+              v-if="isLabelPickerOpen && labelField"
+              :field="labelField"
+              :labels="lookups.labels"
+              :checked-ids="current.labelIds"
+              :counts="labelActions.counts.value"
+              :is-busy="labelActions.isBusy.value"
+              @toggle="toggleLabel"
+              @create="createLabel"
+              @update="(labelId, fields) => void labelActions.update({ labelId, fields })"
+              @delete="deleteLabel"
+              @close="isLabelPickerOpen = false"
+            />
+          </div>
+          <div
+            v-if="current.target.domain === 'automation'"
+            class="blueprint-fill__field blueprint-fill__field--wide"
+          >
+            <div class="blueprint-fill__switch">
+              <span class="field-label">{{ t("blueprints.fill.isOn") }}</span>
+              <SwitchToggle
+                v-model="current.isOn"
+                :label="t('blueprints.fill.isOn')"
+                data-fill-on
+              />
+            </div>
+            <small v-if="!current.isOn" class="blueprint-fill__hint">
+              {{ t("blueprints.fill.offNote") }}
+            </small>
+          </div>
         </div>
 
         <RecipeView
@@ -111,6 +162,10 @@ import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
 import FolderPathField from "@/components/common/FolderPathField.vue";
 import SaveFooter from "@/components/common/SaveFooter.vue";
 import SelectField from "@/components/common/SelectField.vue";
+import SwitchToggle from "@/components/common/SwitchToggle.vue";
+import LabelChip from "@/components/labels/LabelChip.vue";
+import LabelPicker from "@/components/labels/LabelPicker.vue";
+import { useLabelActions } from "@/composables/actions/useLabelActions";
 import { useRequiredFields } from "@/composables/forms/useRequiredFields";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
@@ -125,6 +180,8 @@ import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import { thingText } from "@/utils/blueprints/fillValues";
 import { isEmptyValue, valueText } from "@/utils/blueprints/ingredientText";
+import type { Label } from "@/types/entry";
+import { toggleItem } from "@/utils/list";
 
 import FillValue from "./FillValue.vue";
 import RecipeView from "./RecipeView.vue";
@@ -271,6 +328,9 @@ async function create(): Promise<void> {
     await Promise.allSettled([entriesStore.load(), blueprints.load()]);
     toasts.show({ text: t("blueprints.fill.created", { name }) });
     if (!created.isPlaced) toasts.show({ text: t("blueprints.fill.notPlaced"), tone: "error" });
+    if (created.isLeftOn) {
+      toasts.show({ text: t("blueprints.fill.leftOn", { name }), tone: "error" });
+    }
     emit("created", created.entityId);
     fillStore.drop();
   } catch (error) {
@@ -279,6 +339,43 @@ async function create(): Promise<void> {
       tone: "error",
     });
   }
+}
+
+// ---- labels: as in the entry's edit form ----------------------------------------------------
+
+const labelActions = useLabelActions();
+const labelField = useTemplateRef<HTMLElement>("labelField");
+const isLabelPickerOpen = ref(false);
+
+const pickedLabels = computed(() =>
+  (current.value?.labelIds ?? []).map(
+    (labelId) =>
+      lookups.labels.find((label) => label.labelId === labelId) ?? {
+        labelId,
+        name: labelId,
+        icon: null,
+        color: null,
+      },
+  ),
+);
+
+function toggleLabel(labelId: string): void {
+  const fill = current.value;
+  if (fill) fill.labelIds = toggleItem({ items: fill.labelIds, item: labelId });
+}
+
+/** A new label is made in HA right away and ticked here; creating gives it to the new entry. */
+async function createLabel(labelName: string): Promise<void> {
+  const label = await labelActions.create(labelName);
+  const fill = current.value;
+  if (label && fill && !fill.labelIds.includes(label.labelId)) {
+    fill.labelIds = [...fill.labelIds, label.labelId];
+  }
+}
+
+function deleteLabel(label: Label): void {
+  isLabelPickerOpen.value = false;
+  void labelActions.startDelete(label);
 }
 
 /** "← <blueprint>": asks first when something was typed or picked. */
@@ -376,6 +473,28 @@ onMounted(() => nameInput.value?.focus());
   align-content: start;
   gap: 5px;
   min-width: 0;
+}
+
+.blueprint-fill__field--wide {
+  grid-column: 1 / -1;
+}
+
+.blueprint-fill__labels {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.blueprint-fill__switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.blueprint-fill__hint {
+  color: var(--muted);
+  font-size: 12.5px;
 }
 
 .blueprint-fill__footer {

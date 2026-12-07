@@ -1533,8 +1533,11 @@ const fr: MessageSchema = {
       leaveTitle: "Arrêter de remplir ?",
       leaveText: "Ce que vous avez saisi sera perdu.",
       created: "« {name} » créé.",
+      isOn: "Activer tout de suite",
+      offNote: "Home Assistant la crée activée ; HomeAce la désactive juste après.",
+      leftOn: "« {name} » est restée activée. Désactivez-la si elle ne doit pas encore tourner.",
       notPlaced:
-        "Créé, mais Home Assistant n’a pas repris la pièce. Définissez-la dans les propriétés.",
+        "Créé, mais Home Assistant n’a pas repris la pièce ou les étiquettes. Définissez-les dans les propriétés.",
       list: {
         fits: "Convient à : {name}",
         unmark: "Retirer le filtre",

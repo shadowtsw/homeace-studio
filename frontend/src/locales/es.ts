@@ -1512,7 +1512,11 @@ const es: MessageSchema = {
       leaveTitle: "¿Dejar de rellenar?",
       leaveText: "Lo que has introducido se perderá.",
       created: "«{name}» creado.",
-      notPlaced: "Creado, pero Home Assistant no aceptó el área. Ponla en las propiedades.",
+      isOn: "Activar ya",
+      offNote: "Home Assistant la crea activada; HomeAce la desactiva justo después.",
+      leftOn: "«{name}» se ha quedado activada. Desactívala si todavía no debe funcionar.",
+      notPlaced:
+        "Creado, pero Home Assistant no aceptó el área o las etiquetas. Ponlas en las propiedades.",
       list: {
         fits: "Encaja con: {name}",
         unmark: "Quitar filtro",

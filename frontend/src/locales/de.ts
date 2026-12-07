@@ -1514,8 +1514,12 @@ export default {
       leaveTitle: "Ausfüllen abbrechen?",
       leaveText: "Was du eingetragen hast, geht dabei verloren.",
       created: "„{name}“ angelegt.",
+      isOn: "Gleich einschalten",
+      offNote: "Home Assistant legt sie eingeschaltet an; HomeAce schaltet sie direkt danach aus.",
+      leftOn:
+        "„{name}“ ist eingeschaltet geblieben. Schalte sie aus, wenn sie noch nicht laufen soll.",
       notPlaced:
-        "Angelegt, aber Home Assistant hat den Bereich nicht übernommen. Setz ihn in den Eigenschaften.",
+        "Angelegt, aber Home Assistant hat Bereich oder Labels nicht übernommen. Setz sie in den Eigenschaften.",
       list: {
         fits: "Passt zu: {name}",
         unmark: "Filter aufheben",
