@@ -1446,6 +1446,10 @@ const en: MessageSchema = {
       settingsHint: "you can leave it as it is | you can leave all {count} as they are",
       search: "Search the settings",
       noMatch: "No setting matches the search.",
+      mine: "Only mine",
+      mineHint: "Only what this entry has set, what you change and what does not fit",
+      noneMine:
+        "Nothing is set here, the defaults apply everywhere. Turn off “Only mine” to see all.",
       nothing: "none",
     },
     window: {

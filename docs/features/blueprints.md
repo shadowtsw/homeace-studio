@@ -15,7 +15,7 @@ changing the values of a finished flow (A4); package 4 adds "Blueprint holen" fr
 a pasted text (A5); a missing file shows under "Nicht nutzbar" and the check-up has the card "Steht
 still". The rest package adds: no mode row in a recipe, tiles that name the thing ("ein
 Bewegungsmelder"), navigation counts of what fits, labels and "Gleich einschalten" when creating,
-helpers in place of a value. Not yet: own steps in slots, "Je nachdem" in the fill page, helpers for
+helpers in place of a value, "Nur meine" in a finished entry of a large blueprint. Not yet: own steps in slots, "Je nachdem" in the fill page, helpers for
 durations, "Ansehen, was sich ändert" before replacing a blueprint.
 
 ## Words
@@ -81,6 +81,7 @@ durations, "Ansehen, was sich ändert" before replacing a blueprint.
 | Filling in (A3): form state, suggestions per area, labels, "Gleich einschalten", create | `stores/blueprintFillStore.ts`, `components/blueprints/BlueprintFill.vue` |
 | A tile's words for a thing ("ein Bewegungsmelder"; domain and device class → `blueprints.thing.*`) | `utils/blueprints/ingredientText.ts` (`thingWordKey`) |
 | Navigation counts of what fits while a thing or a helper value is marked | `fitCountsFor`, `helperFitCountsFor` in `fillCandidates.ts`, used by `StudioNav.vue` |
+| "Nur meine" (large blueprint, finished entry): switch, kept tiles; what counts as own | `RecipeCard.vue` (`isMine` from `BlueprintValuesView.vue`) |
 | A helper in place of a value: which helpers, ID or formula, read back | `utils/blueprints/helperValues.ts` (on `valueModesAt`) |
 | A tile's input (number, switch, text, time, duration; things and choices from the list) | `components/blueprints/FillValue.vue` |
 | The list column "Passt zu: …" (A3 and A4), narrowed by the navigation | `BlueprintFillList.vue`, `FillListRow.vue`, `utils/blueprints/fillCandidates.ts` |
@@ -284,6 +285,11 @@ in (one with a formula comes back reading a variable).
   mixed → only a fixed value, and the list says so. Only plain entity IDs are written into a formula.
   On/off is never an ID in place of the value. Durations get no helper until a probe shows the unit
   HA reads from a number (seconds?).
+- **"Nur meine" shows the entry, not the blueprint:** only in a finished entry of a large blueprint
+  (more than 12 ingredients), on at first. Own = stored in the entry (even when equal to the default),
+  changed in the draft, missing or wrong. A tile that was marked stays until another entry opens, so a
+  value set back to its default does not vanish under the cursor. A search shows all matches. The demo
+  has `automation.office_climate` on `demo/room_climate.yaml` (14 ingredients in sections) for it.
 - **"Gleich einschalten" off is a second step:** HA makes every new automation switched on;
   HomeAce switches it off right after (`entries` action `turnOff`). Fails that, a message says it stayed
   on.

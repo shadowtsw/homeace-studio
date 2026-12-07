@@ -758,6 +758,29 @@ const AUTOMATIONS: DemoEntity[] = [
     },
   },
   {
+    // A large blueprint in use: three values set, the rest by default (0.17 "Nur meine")
+    entityId: "automation.office_climate",
+    name: "Office climate",
+    state: "on",
+    platform: "automation",
+    uniqueId: "1722448800033",
+    category: "Climate",
+    areaId: "office",
+    config: {
+      id: "1722448800033",
+      alias: "Office climate",
+      description: "",
+      use_blueprint: {
+        path: "demo/room_climate.yaml",
+        input: {
+          thermostat: "climate.office_thermostat",
+          comfort_temp: 22,
+          windows: ["binary_sensor.office_window"],
+        },
+      },
+    },
+  },
+  {
     entityId: "automation.preheat_bathroom",
     attributes: { last_triggered: daysAgo(160) },
     name: "Preheat the bathroom",

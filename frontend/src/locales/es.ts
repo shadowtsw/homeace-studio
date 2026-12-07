@@ -1459,6 +1459,10 @@ const es: MessageSchema = {
       settingsHint: "puedes dejarlo así | puedes dejar los {count} así",
       search: "Buscar en los ajustes",
       noMatch: "Ningún ajuste coincide con la búsqueda.",
+      mine: "Solo los míos",
+      mineHint: "Solo lo que esta entrada ha fijado, lo que cambias y lo que no encaja",
+      noneMine:
+        "Aquí no hay nada fijado, en todas partes valen los valores predeterminados. Desactiva «Solo los míos» para verlo todo.",
       nothing: "ninguno",
     },
     window: {

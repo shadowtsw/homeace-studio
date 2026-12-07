@@ -1,5 +1,22 @@
 <template>
   <div class="recipe-card">
+    <!-- A finished entry of a large blueprint: only what is its own, at first (dummy "Nur meine") -->
+    <div v-if="canNarrow" class="recipe-card__tools">
+      <div class="segmented">
+        <button
+          type="button"
+          class="segmented__item"
+          :class="{ 'is-on': isMineOnly }"
+          :aria-pressed="isMineOnly"
+          :title="t('blueprints.card.mineHint')"
+          data-recipe-mine
+          @click="isMineOnly = !isMineOnly"
+        >
+          {{ t("blueprints.card.mine") }}<span class="segmented__count">{{ mineCount }}</span>
+        </button>
+      </div>
+    </div>
+
     <section v-if="form.need.length > 0" class="recipe-card__group">
       <h3 class="recipe-card__title">{{ t("blueprints.card.need") }}</h3>
       <div class="recipe-card__tiles">
@@ -20,7 +37,7 @@
       </div>
     </section>
 
-    <section v-if="form.plug.length > 0" class="recipe-card__group">
+    <section v-if="shownPlug.length > 0" class="recipe-card__group">
       <button
         type="button"
         class="recipe-card__fold"
@@ -35,7 +52,7 @@
       </button>
       <div v-if="isPlugOpen" class="recipe-card__tiles">
         <RecipeTile
-          v-for="key in form.plug"
+          v-for="key in shownPlug"
           :key="key"
           :ingredient="ingredientOf(key)"
           :is-marked="marked === key"
@@ -101,6 +118,9 @@
       <p v-if="search && shownSections.length === 0" class="recipe-card__none">
         {{ t("blueprints.card.noMatch") }}
       </p>
+      <p v-else-if="isNarrowed && shownSections.length === 0" class="recipe-card__none">
+        {{ t("blueprints.card.noneMine") }}
+      </p>
     </section>
   </div>
 </template>
@@ -128,6 +148,11 @@ const props = defineProps<{
   noteOf?: (key: string) => TileNote | null;
   /** Filling in (scene A3): tiles hold inputs. */
   isFilling?: boolean;
+  /**
+   * A finished entry: whether a value is its own (stored, changed, or in need of attention). With
+   * it, a large blueprint shows only those at first ("Nur meine").
+   */
+  isMine?: (key: string) => boolean;
 }>();
 
 const emit = defineEmits<{
@@ -152,7 +177,46 @@ function ingredientOf(key: string): Ingredient {
   return byKey.value.get(key) as Ingredient;
 }
 
-const isPlugOpen = computed(() => openGroups.value.plug ?? props.form.isPlugOpen);
+// ---- "Nur meine": a large blueprint in a finished entry starts with its own values only ----
+
+const isMineOnly = ref(true);
+/** Tiles marked while narrowed stay, so a value set back to its default does not vanish. */
+const kept = ref<ReadonlySet<string>>(new Set());
+const canNarrow = computed(() => Boolean(props.isMine) && props.form.isLarge);
+const isNarrowed = computed(() => canNarrow.value && isMineOnly.value && !search.value.trim());
+const settingKeys = computed(() => props.form.settings.flatMap((section) => section.fields));
+const mineCount = computed(
+  () => [...props.form.plug, ...settingKeys.value].filter((key) => props.isMine?.(key)).length,
+);
+
+function isShown(key: string): boolean {
+  return (
+    !isNarrowed.value ||
+    key === props.marked ||
+    kept.value.has(key) ||
+    (props.isMine?.(key) ?? true)
+  );
+}
+
+watch(
+  () => props.marked,
+  (_key, previous) => {
+    if (previous && isNarrowed.value) kept.value = new Set([...kept.value, previous]);
+  },
+);
+// Another entry starts narrowed again
+watch(
+  () => props.recipe,
+  () => {
+    isMineOnly.value = true;
+    kept.value = new Set();
+  },
+);
+
+const shownPlug = computed(() => props.form.plug.filter(isShown));
+const isPlugOpen = computed(
+  () => openGroups.value.plug ?? (isNarrowed.value || props.form.isPlugOpen),
+);
 const settingsCount = computed(() =>
   props.form.settings.reduce((count, section) => count + section.fields.length, 0),
 );
@@ -160,14 +224,11 @@ const settingsCount = computed(() =>
 /** The sections with the tiles that match the search; a search opens every section. */
 const shownSections = computed<FormSection[]>(() => {
   const words = search.value.trim().toLocaleLowerCase(locale.value);
-  if (!words) return props.form.settings;
+  if (!words && !isNarrowed.value) return props.form.settings;
+  const fits = (key: string): boolean =>
+    words ? ingredientOf(key).name.toLocaleLowerCase(locale.value).includes(words) : isShown(key);
   return props.form.settings
-    .map((section) => ({
-      ...section,
-      fields: section.fields.filter((key) =>
-        ingredientOf(key).name.toLocaleLowerCase(locale.value).includes(words),
-      ),
-    }))
+    .map((section) => ({ ...section, fields: section.fields.filter(fits) }))
     .filter((section) => section.fields.length > 0);
 });
 
@@ -185,7 +246,7 @@ watch(
 );
 
 function isSectionOpen(key: string): boolean {
-  if (search.value.trim()) return true;
+  if (search.value.trim() || isNarrowed.value) return true;
   const section = props.recipe.sections.find((item) => item.key === key);
   return openGroups.value[`section:${key}`] ?? !(props.form.isLarge || section?.collapsed);
 }
@@ -207,6 +268,21 @@ function sectionName(key: string): string {
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--surface);
+}
+
+/* The switch sits at the right of the first group's title line, not in a row of its own */
+.recipe-card__tools {
+  z-index: 1;
+  grid-row: 1;
+  grid-column: 1;
+  align-self: start;
+  justify-self: end;
+  margin-top: -6px;
+}
+
+.recipe-card__tools + .recipe-card__group {
+  grid-row: 1;
+  grid-column: 1;
 }
 
 .recipe-card__group {

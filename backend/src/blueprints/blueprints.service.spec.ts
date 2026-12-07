@@ -41,6 +41,7 @@ describe("BlueprintsService", () => {
       ["script", "demo/ask_and_act.yaml", false],
       ["automation", "homeace/evening_light.yaml", true],
       ["automation", "demo/light_on_motion.yaml", false],
+      ["automation", "demo/room_climate.yaml", false],
     ]);
     expect(list[2]).toMatchObject({
       name: "Light on motion",
@@ -77,7 +78,7 @@ describe("BlueprintsService", () => {
       suggestedPath: "imported/motion_light_now.yaml",
       exists: false,
     });
-    expect((await service.list()).length).toBe(3);
+    expect((await service.list()).length).toBe(4);
   });
 
   it("adds a row for a missing file that flows still name, with those flows", async () => {

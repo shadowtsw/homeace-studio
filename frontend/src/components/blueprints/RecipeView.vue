@@ -8,6 +8,7 @@
         :tone-of="toneOf"
         :note-of="noteOf"
         :is-filling="isFilling"
+        :is-mine="isMine"
         @pick="openTile"
       >
         <template v-if="$slots.value" #value="{ ingredient }">
@@ -100,6 +101,8 @@ const props = defineProps<{
    * the list column shows what can go in. No window.
    */
   isFilling?: boolean;
+  /** A finished entry: whether a value is its own ("Nur meine" of a large blueprint). */
+  isMine?: (key: string) => boolean;
 }>();
 
 /** The marked ingredient; the page may hold it (the list column follows it while filling in). */

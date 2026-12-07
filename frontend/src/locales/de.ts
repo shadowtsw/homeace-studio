@@ -1461,6 +1461,9 @@ export default {
       settingsHint: "die eine kannst du so lassen | alle {count} kannst du so lassen",
       search: "In den Einstellungen suchen",
       noMatch: "Keine Einstellung passt zur Suche.",
+      mine: "Nur meine",
+      mineHint: "Nur was dieser Eintrag gesetzt hat, was du änderst und was nicht passt",
+      noneMine: "Hier ist nichts gesetzt, überall gilt die Vorgabe. „Nur meine“ aus zeigt alle.",
       nothing: "keine",
     },
     window: {

@@ -1480,6 +1480,11 @@ const fr: MessageSchema = {
       settingsHint: "vous pouvez le laisser tel quel | vous pouvez laisser les {count} tels quels",
       search: "Chercher dans les réglages",
       noMatch: "Aucun réglage ne correspond à la recherche.",
+      mine: "Seulement les miens",
+      mineHint:
+        "Seulement ce que cette entrée a défini, ce que vous modifiez et ce qui ne convient pas",
+      noneMine:
+        "Rien n’est défini ici, les valeurs par défaut s’appliquent partout. Désactivez « Seulement les miens » pour tout voir.",
       nothing: "aucun",
     },
     window: {

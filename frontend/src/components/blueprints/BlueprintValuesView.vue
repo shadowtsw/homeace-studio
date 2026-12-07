@@ -40,6 +40,7 @@
         :home="fillStore.home"
         :tone-of="toneOf"
         :note-of="noteOf"
+        :is-mine="isMine"
         :value-text="placeText"
         :is-open="isOpenPlace"
         is-filling
@@ -277,6 +278,17 @@ function helperNote(key: string, value: unknown): TileNote | null {
   if (!entity) return null;
   const state = entity.unit ? `${entity.state} ${entity.unit}` : entity.state;
   return { text: t("blueprints.fill.helperNow", { state }), isWarning: false };
+}
+
+/** "Nur meine": stored in the entry (even if equal to the default), changed now, or to look at. */
+function isMine(key: string): boolean {
+  const state = fieldOf(key)?.state;
+  return (
+    Object.hasOwn(saved.value ?? {}, key) ||
+    Object.hasOwn(values.value, key) ||
+    state === FIELD_STATE.wrong ||
+    state === FIELD_STATE.missing
+  );
 }
 
 function isOpenPlace(key: string): boolean {
