@@ -1564,6 +1564,67 @@ const fr: MessageSchema = {
       awake: "Enregistré, elle repart.",
       backToList: "Retour à la liste",
     },
+    import: {
+      title: "Récupérer un blueprint",
+      kicker: "Blueprints",
+      fromHost: "Depuis {host}",
+      fromText: "Depuis un texte ou un fichier",
+      hint: "Collez un lien (GitHub, Gist ou une autre adresse) ou le texte du blueprint, ou glissez un fichier ici. HomeAce le vérifie et vous montre un aperçu ; rien n’est enregistré avant votre clic.",
+      placeholder: "Lien ou texte du blueprint",
+      drop: "Relâcher : vérifier le fichier",
+      fetch: {
+        notHttp:
+          "Ce n’est pas un lien que HomeAce peut récupérer. Seules les adresses http ou https fonctionnent.",
+        forum:
+          "Le navigateur ne peut pas charger les messages du forum. Ouvrez le message, copiez le texte du blueprint (ou le lien vers le fichier sur GitHub) et collez-le ici.",
+        tooLarge: "Cela dépasse 1 Mo. Aucun blueprint n’est aussi gros, HomeAce ne l’accepte pas.",
+        timeout:
+          "L’adresse n’a pas répondu à temps. Réessayez plus tard, ou copiez le texte et collez-le.",
+        blocked:
+          "Le navigateur n’a pas eu le droit de charger l’adresse. Ouvrez-la vous-même, copiez le texte et collez-le ici.",
+        status: "L’adresse répond avec l’erreur {status}. Le lien est-il correct ?",
+        empty: "Il n’y a rien dedans.",
+      },
+      refusedTitle: "Non repris.",
+      problems: {
+        tooLarge: "Le texte est trop gros pour un blueprint.",
+        domain: "Ce n’est pas un blueprint pour une automatisation ou un script.",
+        foreign:
+          "Le texte contient des marques YAML qui n’ont rien à faire dans un blueprint (par exemple des renvois vers des fichiers ou des secrets).",
+        odd: "Le texte est construit de façon inhabituelle (très profondément imbriqué, beaucoup de valeurs ou de renvois). Aucun blueprint ne ressemble à cela.",
+        timeout: "La vérification a pris trop de temps. Aucun blueprint n’est aussi complexe.",
+        unreadable:
+          "Ce n’est pas un blueprint lisible. La section « blueprint: » manque-t-elle, ou le YAML est-il cassé ?",
+      },
+      line: "(ligne {line})",
+      check: "Vérifier",
+      checking: "Vérification …",
+      file: "Choisir un fichier",
+      shield:
+        "HomeAce lit seulement le texte. Rien n’est exécuté ni enregistré avant que vous l’ayez regardé.",
+      shieldDone:
+        "Vérifié. Rien n’est encore enregistré ; Home Assistant ne voit le blueprint qu’après.",
+      previewTitle: "Aperçu.",
+      previewText: "Voici à quoi ressemble le blueprint. Rien n’est encore enregistré.",
+      existsTitle: "Existe déjà.",
+      existsText: "Vous avez déjà ce blueprint. Enregistré comme copie, l’actuel reste tel quel.",
+      does: "Ce qu’il fait",
+      needs: "Il lui faut",
+      look: "À regarder",
+      lookFormula:
+        "Une formule décide quelle action est appelée ; laquelle, cela ne se voit qu’à l’exécution.",
+      lookPowerful: "Appelle {action}, ce qui va au-delà des appareils.",
+      replaceTitle: "Remplacer le blueprint actuel ?",
+      replaceText:
+        "{count} entrée l’utilise et fonctionnera ensuite avec la nouvelle version. Si la nouvelle demande quelque chose qui manque, elle s’arrête jusqu’à ce que vous le renseigniez. | {count} entrées l’utilisent et fonctionneront ensuite avec la nouvelle version. Si la nouvelle demande quelque chose qui manque, elles s’arrêtent jusqu’à ce que vous le renseigniez.",
+      replaceTextUnused: "La version actuelle est écrasée. Aucune entrée ne l’utilise.",
+      replace: "Remplacer",
+      replaceAsk: "Remplacer l’actuel …",
+      copy: "Enregistrer comme copie",
+      save: "Enregistrer dans HA",
+      saved: "« {name} » est enregistré.",
+      replaced: "« {name} » est remplacé.",
+    },
     selector: {
       entity: "une entité",
       device: "un appareil",

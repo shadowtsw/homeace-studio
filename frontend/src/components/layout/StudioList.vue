@@ -9,8 +9,9 @@
   />
   <BlueprintList
     v-else-if="studio.category === CATEGORY_FILTER.blueprints"
-    :is-blueprint-shown="!studio.selectedEntityId"
+    :is-blueprint-shown="!studio.selectedEntityId && !importStore.isOpen"
     @open="openBlueprint"
+    @fetch="openImport"
     @open-nav="emit('openNav')"
   />
   <EntryList
@@ -65,6 +66,7 @@ import { CATEGORY_FILTER, NEW_ENTRY_KIND, type NewEntryKind } from "@/constants/
 import type { BlueprintListRow } from "@/services/blueprintsService";
 import { useAreasStore } from "@/stores/areasStore";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
+import { useBlueprintImportStore } from "@/stores/blueprintImportStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useEntryAreasStore } from "@/stores/entryAreasStore";
@@ -107,10 +109,19 @@ const entryAreas = useEntryAreasStore();
 const lookups = useLookupsStore();
 const blueprints = useBlueprintsStore();
 const fillStore = useBlueprintFillStore();
+const importStore = useBlueprintImportStore();
 
 /** A blueprint row: it shows in the detail column like a check-up card, no entry open. */
 function openBlueprint(row: BlueprintListRow): void {
+  importStore.close();
   blueprints.pick(row);
+  emit("openCard");
+}
+
+/** "Blueprint holen" (A5): the import page in the detail column, nothing saved until confirmed. */
+function openImport(): void {
+  importStore.open();
+  studio.selectEntry(null);
   emit("openCard");
 }
 

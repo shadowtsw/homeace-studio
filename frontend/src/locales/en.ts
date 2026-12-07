@@ -1528,6 +1528,65 @@ const en: MessageSchema = {
       awake: "Saved, it runs again.",
       backToList: "Back to the list",
     },
+    import: {
+      title: "Get blueprint",
+      kicker: "Blueprints",
+      fromHost: "From {host}",
+      fromText: "From text or file",
+      hint: "Paste a link (GitHub, Gist or another address) or the blueprint's text, or drag a file here. HomeAce checks it and shows you a preview; nothing is saved until you click.",
+      placeholder: "Link or blueprint text",
+      drop: "Drop: check the file",
+      fetch: {
+        notHttp: "This is not a link HomeAce may fetch. Only http or https addresses work.",
+        forum:
+          "The browser cannot load forum posts. Open the post, copy the blueprint's text (or the link to the file on GitHub) and paste it here.",
+        tooLarge: "This is larger than 1 MB. No blueprint is that large, HomeAce does not take it.",
+        timeout:
+          "The address did not answer in time. Try again later, or copy the text and paste it.",
+        blocked:
+          "The browser was not allowed to load the address. Open it yourself, copy the text and paste it here.",
+        status: "The address answers with error {status}. Is the link right?",
+        empty: "There is nothing in it.",
+      },
+      refusedTitle: "Not taken over.",
+      problems: {
+        tooLarge: "The text is too large for a blueprint.",
+        domain: "This is not a blueprint for an automation or a script.",
+        foreign:
+          "The text contains YAML marks that have no place in a blueprint (for example references to files or secrets).",
+        odd: "The text is built in an unusual way (very deeply nested, very many values or references). No blueprint looks like this.",
+        timeout: "Checking took too long. No blueprint is that complex.",
+        unreadable:
+          "This is not a readable blueprint. Is the “blueprint:” section missing, or is the YAML broken?",
+      },
+      line: "(line {line})",
+      check: "Check",
+      checking: "Checking …",
+      file: "Choose file",
+      shield: "HomeAce only reads the text. Nothing is run or saved before you have looked at it.",
+      shieldDone:
+        "Checked. Nothing is saved yet; Home Assistant sees the blueprint only after that.",
+      previewTitle: "Preview.",
+      previewText: "This is what the blueprint looks like. Nothing is saved yet.",
+      existsTitle: "Already there.",
+      existsText:
+        "You have this blueprint already. Saved as a copy, the current one stays as it is.",
+      does: "What it does",
+      needs: "Needs",
+      look: "Take a look",
+      lookFormula: "A formula decides which action is called; which one shows only when it runs.",
+      lookPowerful: "Calls {action}, which reaches beyond devices.",
+      replaceTitle: "Replace the current blueprint?",
+      replaceText:
+        "{count} entry uses it and runs with the new version afterwards. If the new one asks for something missing, it stands still until you fill it in. | {count} entries use it and run with the new version afterwards. If the new one asks for something missing, they stand still until you fill it in.",
+      replaceTextUnused: "The current version is overwritten. No entry uses it.",
+      replace: "Replace",
+      replaceAsk: "Replace current …",
+      copy: "Save as copy",
+      save: "Save in HA",
+      saved: "“{name}” is saved.",
+      replaced: "“{name}” is replaced.",
+    },
     selector: {
       entity: "an entity",
       device: "a device",

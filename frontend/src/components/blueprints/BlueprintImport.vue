@@ -1,0 +1,577 @@
+<template>
+  <section class="blueprint-import" data-blueprint-import>
+    <header class="blueprint-import__head">
+      <button class="blueprint-import__crumb" type="button" data-import-back @click="leave">
+        <span class="mdi mdi-arrow-left" />{{
+          isPreview ? t("blueprints.import.title") : t("nav.blueprints")
+        }}
+      </button>
+      <div class="blueprint-import__kicker">{{ kicker }}</div>
+      <h1>{{ isPreview && checked?.isOk ? checked.text.name : t("blueprints.import.title") }}</h1>
+    </header>
+
+    <div class="blueprint-import__scroll">
+      <div class="blueprint-import__body">
+        <!-- Start: a link, a pasted text or a file; the browser gets it, never HomeAce's backend -->
+        <div
+          v-if="!isPreview"
+          class="blueprint-import__card"
+          :class="{ 'blueprint-import__card--drop': isDropOver }"
+          data-import-card
+          @dragover="onDragOver"
+          @dragleave="isDropOver = false"
+          @drop="onDrop"
+        >
+          <p class="blueprint-import__hint">{{ t("blueprints.import.hint") }}</p>
+          <textarea
+            v-model="importStore.input"
+            class="field-input blueprint-import__box"
+            :placeholder="t('blueprints.import.placeholder')"
+            :aria-label="t('blueprints.import.placeholder')"
+            spellcheck="false"
+            data-import-input
+          />
+          <p v-if="isDropOver" class="blueprint-import__sign">{{ t("blueprints.import.drop") }}</p>
+
+          <!-- Why it did not work, in words -->
+          <p
+            v-if="importStore.stage === 'fetchFailed' && importStore.fetchFailure"
+            class="blueprint-import__note"
+            :class="{
+              'blueprint-import__note--err': importStore.fetchFailure.problem !== 'forum',
+            }"
+            data-import-failed
+          >
+            <span
+              class="mdi"
+              :class="
+                importStore.fetchFailure.problem === 'forum'
+                  ? 'mdi-forum-outline'
+                  : 'mdi-block-helper'
+              "
+            />
+            <span>{{
+              t(`blueprints.import.fetch.${importStore.fetchFailure.problem}`, {
+                status: importStore.fetchFailure.status ?? "",
+              })
+            }}</span>
+          </p>
+          <div
+            v-if="importStore.stage === 'refused'"
+            class="blueprint-import__note blueprint-import__note--err"
+            data-import-refused
+          >
+            <span class="mdi mdi-shield-alert-outline" />
+            <div>
+              <b>{{ t("blueprints.import.refusedTitle") }}</b>
+              {{ refusedText }}
+              <ul v-if="isTechnicalDetailsVisible && problems.length > 0" class="mono">
+                <li v-for="(problem, index) in problems" :key="index">
+                  {{ problem.code }} {{ problem.path }}
+                </li>
+              </ul>
+            </div>
+          </div>
+          <p
+            v-if="importStore.checkError"
+            class="blueprint-import__note blueprint-import__note--err"
+          >
+            <span class="mdi mdi-alert-circle-outline" />
+            <span>{{
+              messages.textFor({
+                error: importStore.checkError,
+                fallback: t("errors.actionFailed"),
+              })
+            }}</span>
+          </p>
+
+          <div class="blueprint-import__actions">
+            <button
+              class="btn btn--primary"
+              type="button"
+              :disabled="isChecking || !importStore.input.trim()"
+              :aria-busy="isChecking"
+              data-import-check
+              @click="importStore.checkInput()"
+            >
+              <span class="mdi mdi-shield-check-outline" />
+              {{ isChecking ? t("blueprints.import.checking") : t("blueprints.import.check") }}
+            </button>
+            <button class="btn" type="button" :disabled="isChecking" @click="fileInput?.click()">
+              <span class="mdi mdi-file-upload-outline" />{{ t("blueprints.import.file") }}
+            </button>
+            <!-- Only the file's size and text are used, never its name or path -->
+            <input
+              ref="fileInput"
+              class="blueprint-import__file"
+              type="file"
+              accept=".yaml,.yml,text/yaml,text/plain"
+              tabindex="-1"
+              aria-hidden="true"
+              data-import-file
+              @change="onFileChosen"
+            />
+          </div>
+          <p class="blueprint-import__shield">
+            <span class="mdi mdi-shield-outline" />{{ t("blueprints.import.shield") }}
+          </p>
+        </div>
+
+        <!-- Preview: what it does, then the recipe as on its own page; nothing is saved yet -->
+        <template v-else-if="checked?.isOk">
+          <p class="blueprint-import__note">
+            <span class="mdi mdi-eye-outline" />
+            <span>
+              <b>{{ t("blueprints.import.previewTitle") }}</b>
+              {{ t("blueprints.import.previewText") }}
+            </span>
+          </p>
+          <p
+            v-if="importStore.preview?.exists"
+            class="blueprint-import__note blueprint-import__note--info"
+            data-import-exists
+          >
+            <span class="mdi mdi-sync" />
+            <span>
+              <b>{{ t("blueprints.import.existsTitle") }}</b>
+              {{ t("blueprints.import.existsText") }}
+            </span>
+          </p>
+
+          <dl class="blueprint-import__does">
+            <template v-if="checked.text.description">
+              <dt>{{ t("blueprints.import.does") }}</dt>
+              <dd>{{ checked.text.description }}</dd>
+            </template>
+            <template v-if="needs">
+              <dt>{{ t("blueprints.import.needs") }}</dt>
+              <dd>{{ needs }}</dd>
+            </template>
+            <template v-if="looks.length > 0">
+              <dt>{{ t("blueprints.import.look") }}</dt>
+              <dd>
+                <ul data-import-look>
+                  <li v-for="(look, index) in looks" :key="index">{{ look }}</li>
+                </ul>
+              </dd>
+            </template>
+          </dl>
+
+          <RecipeView
+            :recipe="checked.recipe"
+            flow-id="import-preview"
+            :is-technical-details-visible="isTechnicalDetailsVisible"
+          />
+          <p class="blueprint-import__shield">
+            <span class="mdi mdi-shield-outline" />{{ t("blueprints.import.shieldDone") }}
+          </p>
+        </template>
+      </div>
+    </div>
+
+    <footer v-if="isPreview" class="blueprint-import__footer">
+      <template v-if="importStore.preview?.exists">
+        <span class="blueprint-import__grow" />
+        <button class="btn" type="button" data-import-replace @click="isConfirmingReplace = true">
+          {{ t("blueprints.import.replaceAsk") }}
+        </button>
+        <button
+          class="btn btn--primary"
+          type="button"
+          :disabled="importStore.isSaving"
+          :aria-busy="importStore.isSaving"
+          data-import-copy
+          @click="save('copy')"
+        >
+          <span class="mdi mdi-content-copy" />{{ t("blueprints.import.copy") }}
+        </button>
+      </template>
+      <template v-else>
+        <span class="blueprint-import__grow" />
+        <button class="btn" type="button" @click="importStore.restart()">
+          {{ t("common.cancel") }}
+        </button>
+        <button
+          class="btn btn--primary"
+          type="button"
+          :disabled="importStore.isSaving"
+          :aria-busy="importStore.isSaving"
+          data-import-save
+          @click="save('new')"
+        >
+          <span class="mdi mdi-check" />{{ t("blueprints.import.save") }}
+        </button>
+      </template>
+    </footer>
+
+    <ConfirmDialog
+      v-if="isConfirmingReplace"
+      :title="t('blueprints.import.replaceTitle')"
+      :text="replaceText"
+      :confirm-label="t('blueprints.import.replace')"
+      :is-busy="importStore.isSaving"
+      @cancel="isConfirmingReplace = false"
+      @confirm="save('replace')"
+    />
+  </section>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, useTemplateRef, watch } from "vue";
+import { useI18n } from "vue-i18n";
+
+import { GATE_PROBLEM, type GateProblem } from "@/core/blueprints/blueprintFormat";
+import { INGREDIENT_ROLE } from "@/core/blueprints/recipe";
+import { useBlueprintImportStore, type ImportSaveMode } from "@/stores/blueprintImportStore";
+import { useBlueprintsStore } from "@/stores/blueprintsStore";
+import { useMessagesStore } from "@/stores/messagesStore";
+import { useToastStore } from "@/stores/toastStore";
+
+import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
+
+import RecipeView from "./RecipeView.vue";
+
+/** Gate problems in a few plain groups; the codes only with the technical details. */
+const PROBLEM_GROUP: Record<string, string> = {
+  [GATE_PROBLEM.tooLarge]: "tooLarge",
+  [GATE_PROBLEM.unsupportedDomain]: "domain",
+  [GATE_PROBLEM.forbiddenTag]: "foreign",
+  [GATE_PROBLEM.forbiddenKey]: "odd",
+  [GATE_PROBLEM.tooManyAliases]: "odd",
+  [GATE_PROBLEM.limit]: "odd",
+  [GATE_PROBLEM.timeout]: "timeout",
+};
+
+/**
+ * "Blueprint holen" (0.17 scene A5, dummy version 74): a link, a file or a pasted text; the gate
+ * checks it; a preview with "Was sie tut" and the recipe; saved only on a click. Texts from the
+ * blueprint are shown as plain text.
+ */
+defineProps<{ isTechnicalDetailsVisible: boolean }>();
+
+const { t } = useI18n();
+const importStore = useBlueprintImportStore();
+const blueprints = useBlueprintsStore();
+const messages = useMessagesStore();
+const toasts = useToastStore();
+const fileInput = useTemplateRef("fileInput");
+const isDropOver = ref(false);
+const isConfirmingReplace = ref(false);
+
+const isChecking = computed(() => importStore.stage === "checking");
+const isPreview = computed(() => importStore.stage === "preview");
+const checked = computed(() => importStore.preview);
+
+watch(isPreview, () => (isConfirmingReplace.value = false));
+
+const kicker = computed(() => {
+  if (!isPreview.value) return t("blueprints.import.kicker");
+  return importStore.host
+    ? t("blueprints.import.fromHost", { host: importStore.host })
+    : t("blueprints.import.fromText");
+});
+
+const problems = computed<GateProblem[]>(() =>
+  checked.value && !checked.value.isOk ? checked.value.problems : [],
+);
+const refusedText = computed(() => {
+  const first = problems.value[0];
+  const group = first ? (PROBLEM_GROUP[first.code] ?? "unreadable") : "unreadable";
+  const line = first?.params?.line;
+  const text = t(`blueprints.import.problems.${group}`);
+  return typeof line === "number" ? `${text} ${t("blueprints.import.line", { line })}` : text;
+});
+
+/** "Braucht": the required ingredients by name. */
+const needs = computed(() =>
+  checked.value?.isOk
+    ? checked.value.recipe.ingredients
+        .filter((item) => item.role === INGREDIENT_ROLE.required)
+        .map((item) => item.name)
+        .join(", ")
+    : "",
+);
+
+/** "Schau drauf": what reaches beyond devices, and where a formula decides what is called. */
+const looks = computed(() => {
+  if (!checked.value?.isOk) return [];
+  return checked.value.actions.actions
+    .filter((action) => action.isPowerful || action.source === "template")
+    .map((action) =>
+      action.source === "template"
+        ? t("blueprints.import.lookFormula")
+        : t("blueprints.import.lookPowerful", { action: action.action }),
+    );
+});
+
+const existingUsers = computed(() => {
+  const preview = importStore.preview;
+  if (!preview?.isOk || !preview.existingPath) return 0;
+  const row = blueprints.rows.find(
+    (item) => item.domain === preview.recipe.domain && item.path === preview.existingPath,
+  );
+  return row?.users.length ?? 0;
+});
+
+const replaceText = computed(() =>
+  existingUsers.value > 0
+    ? t("blueprints.import.replaceText", { count: existingUsers.value }, existingUsers.value)
+    : t("blueprints.import.replaceTextUnused"),
+);
+
+function onDragOver(event: DragEvent): void {
+  if (!event.dataTransfer?.types.includes("Files")) return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect = "copy";
+  isDropOver.value = true;
+}
+
+function onDrop(event: DragEvent): void {
+  isDropOver.value = false;
+  const file = event.dataTransfer?.files[0];
+  if (!file) return;
+  event.preventDefault();
+  void importStore.checkFile(file);
+}
+
+function onFileChosen(event: Event): void {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  // The same file can be chosen again after a fix
+  input.value = "";
+  if (file) void importStore.checkFile(file);
+}
+
+async function save(mode: ImportSaveMode): Promise<void> {
+  try {
+    const saved = await importStore.save(mode);
+    if (!saved) return;
+    await blueprints.load();
+    blueprints.pick(saved);
+    toasts.show({
+      text:
+        mode === "replace"
+          ? t("blueprints.import.replaced", { name: saved.name })
+          : t("blueprints.import.saved", { name: saved.name }),
+    });
+    isConfirmingReplace.value = false;
+    importStore.close();
+  } catch (error) {
+    toasts.show({
+      text: messages.textFor({ error, fallback: t("errors.actionFailed") }),
+      tone: "error",
+    });
+  }
+}
+
+/** "←": from the preview back to the start card, from there back to the blueprints. */
+function leave(): void {
+  if (isPreview.value) importStore.restart();
+  else importStore.close();
+}
+</script>
+
+<style scoped>
+.blueprint-import {
+  container: blueprint-detail / inline-size;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.blueprint-import__head {
+  flex: none;
+  padding: 14px 28px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.blueprint-import__crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 6px -6px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.blueprint-import__crumb:hover {
+  background: var(--hover);
+  color: var(--fg);
+}
+
+.blueprint-import__kicker {
+  color: var(--faint);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.blueprint-import__head h1 {
+  margin: 1px 0 0;
+  font: 700 26px/1.15 var(--font-display);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.blueprint-import__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.blueprint-import__body {
+  display: grid;
+  gap: 14px;
+  padding: 18px 28px 60px;
+}
+
+.blueprint-import__card {
+  display: grid;
+  gap: 12px;
+  max-width: 760px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+/* A file over the card: the drop area lights like every drop area of the app */
+.blueprint-import__card--drop {
+  border: 2px dashed var(--accent);
+  background: var(--accent-soft);
+}
+
+.blueprint-import__hint,
+.blueprint-import__shield {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.blueprint-import__shield {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+}
+
+.blueprint-import__box {
+  min-height: 140px;
+  resize: vertical;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+
+.blueprint-import__sign {
+  margin: 0;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.blueprint-import__file {
+  display: none;
+}
+
+.blueprint-import__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.blueprint-import__note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 760px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--fg);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.blueprint-import__note .mdi {
+  color: var(--muted);
+}
+
+.blueprint-import__note--err {
+  border-color: var(--err);
+}
+
+.blueprint-import__note--err .mdi {
+  color: var(--err);
+}
+
+.blueprint-import__note--info {
+  border-color: var(--accent);
+}
+
+.blueprint-import__note ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.blueprint-import__does {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 14px;
+  max-width: 760px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 13.5px;
+}
+
+.blueprint-import__does dt {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.blueprint-import__does dd {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.blueprint-import__does ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.blueprint-import__footer {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 28px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.blueprint-import__grow {
+  flex: 1;
+}
+
+@media (max-width: 820px) {
+  .blueprint-import__head,
+  .blueprint-import__body,
+  .blueprint-import__footer {
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+}
+</style>

@@ -11,8 +11,10 @@ form model, room presets, formulas, "Je nachdem", YAML writer, dry-run interface
 makes automations and scripts from one, changes their values, delivers the device facts, and keeps
 own blueprints with versions and frozen copies. The UI (package 3) has the navigation node
 "Blueprints" with the list (A1), a blueprint as recipe card and flow (A2), filling one in (A3) and
-changing the values of a finished flow (A4). Not yet: the group "fehlt", the check-up card "Steht
-still", own steps in slots, helpers in place of a value, "Nur meine" for large blueprints.
+changing the values of a finished flow (A4); package 4 adds "Blueprint holen" from a link, a file or
+a pasted text (A5). Not yet: the group "fehlt", the check-up card "Steht
+still", own steps in slots, helpers in place of a value, "Nur meine" for large blueprints, "Ansehen,
+was sich ändert" before replacing a blueprint.
 
 ## Words
 
@@ -78,17 +80,27 @@ still", own steps in slots, helpers in place of a value, "Nur meine" for large b
 | The list column "Passt zu: …" (A3 and A4), narrowed by the navigation | `BlueprintFillList.vue`, `FillListRow.vue`, `utils/blueprints/fillCandidates.ts` |
 | Value shapes (single, list, target), durations, home facts | `utils/blueprints/fillValues.ts` |
 | Changing values (A4): the flow tab, drafts per entry | `components/blueprints/BlueprintValuesView.vue`, `EntryFlowTab.vue`, `draftsStore.blueprintValues` |
+| "Blueprint holen" (A5): link → raw file, fetch with limits, file read | `utils/blueprints/fetchBlueprint.ts` |
+| A5 steps (start, checking, refused, preview), save new / copy / replace | `stores/blueprintImportStore.ts`, `components/blueprints/BlueprintImport.vue` (button in `BlueprintList.vue`) |
 
 `core/` is copied to the frontend and the backend (see [recipes.md](../recipes.md#shared-code-in-core)).
 
 ## Call chain
 
-**From outside** (file, link, pasted text; scene A5): the browser reads the file or fetches the link
-(HomeAce's backend never goes to the internet) → `POST /api/blueprints/check` → worker: size ≤ 1 MB,
+**From outside** (file, link, pasted text; scene A5): "Blueprint holen" in the list head →
+`BlueprintImport` in the detail column. The browser reads the file (size checked before reading) or
+fetches the link (`fetchBlueprintText`: only http(s), user and password dropped, a GitHub page or a
+gist turned into its raw file, no cookies, no referrer, 15 s, `content-length` and the streamed body
+cut at 1 MB; a forum link is not tried and asks for the copied text). HomeAce's backend never goes to
+the internet → `POST /api/blueprints/check` → worker: size ≤ 1 MB,
 `readHaYaml` (HA's rules, only `!input`) → `checkBlueprint` (gate) → `recipeFromBlueprint` →
 `writeYaml(blueprintTree(recipe))` → that YAML read back must be the same tree → answer: recipe and
-texts, never the YAML. Saving (`POST /api/blueprints/import`) sends the text again and runs the whole
-check again; `blueprint/save` gets only the YAML HomeAce wrote.
+texts, never the YAML. The preview shows name and description as text, what it needs, and "Schau
+drauf" for powerful actions and actions picked by a formula. Saving (`POST /api/blueprints/import`)
+sends the text again and runs the whole check again; `blueprint/save` gets only the YAML HomeAce
+wrote. When the blueprint is there already, the preview names it (`existingPath`): "Als Kopie
+speichern" uses the free `suggestedPath`, "Bisherige ersetzen" asks in the confirm dialog and then
+sends `existingPath` with `allowOverride`.
 
 **Installed** (scene A2): `blueprint/list` gives the header; `blueprint/substitute` with a marker
 (`homeace-input-<random>-<key>`) for every input gives the body; markers become `!input` places again;
@@ -253,6 +265,9 @@ in (one with a formula comes back reading a variable).
 
 - **Drop the form after the page reacted:** `BlueprintFill` emits `created` and only then drops the
   form; dropped first, the component is gone and its event is lost (the new entry did not open).
+- **Fetching is the browser's job:** many hosts do not allow it (CORS); the page then says to copy
+  the text. Do not add a backend proxy for it: the add-on would fetch any address from inside the home
+  network.
 - **The list column belongs to the ingredient:** while filling in always; in a finished entry only
   while a thing or a choice is marked (`blueprintFill.isListShown`), with "Zurück zur Liste".
 

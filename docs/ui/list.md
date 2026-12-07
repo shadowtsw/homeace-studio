@@ -150,7 +150,9 @@ created in the current folder and opened (`@created` → `selectEntry`).
 
 ## Blueprints node and "Passt zu: …"
 
-While `studio.category === CATEGORY_FILTER.blueprints`, the column shows `BlueprintList`. While a
+While `studio.category === CATEGORY_FILTER.blueprints`, the column shows `BlueprintList`. Its head
+has "Blueprint holen"; it opens `BlueprintImport` in the detail column, and no row counts as open
+meanwhile (leaving the node or opening a row drops the unsaved import). While a
 blueprint is filled in, or a thing of a finished blueprint flow is marked, it shows
 `BlueprintFillList` in place of everything else: what fits where the navigation points, what
 belongs to no room below, what does not fit on request. See

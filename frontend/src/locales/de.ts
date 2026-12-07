@@ -1544,6 +1544,69 @@ export default {
       awake: "Gespeichert, sie läuft wieder.",
       backToList: "Zurück zur Liste",
     },
+    import: {
+      title: "Blueprint holen",
+      kicker: "Blueprints",
+      fromHost: "Von {host}",
+      fromText: "Aus Text oder Datei",
+      hint: "Füg einen Link ein (GitHub, Gist oder eine andere Adresse) oder den Text der Blueprint, oder zieh eine Datei hierher. HomeAce prüft sie und zeigt dir eine Vorschau; gespeichert wird erst auf deinen Klick.",
+      placeholder: "Link oder Text der Blueprint",
+      drop: "Loslassen: Datei prüfen",
+      fetch: {
+        notHttp:
+          "Das ist kein Link, den HomeAce holen darf. Es gehen nur Adressen mit http oder https.",
+        forum:
+          "Forenbeiträge kann der Browser nicht laden. Öffne den Beitrag, kopier den Text der Blueprint (oder den Link zur Datei auf GitHub) und füg ihn hier ein.",
+        tooLarge:
+          "Das ist größer als 1 MB. So groß ist keine Blueprint, HomeAce nimmt es nicht an.",
+        timeout:
+          "Die Adresse hat nicht rechtzeitig geantwortet. Versuch es später noch einmal oder kopier den Text und füg ihn ein.",
+        blocked:
+          "Der Browser durfte die Adresse nicht laden. Öffne sie selbst, kopier den Text und füg ihn hier ein.",
+        status: "Die Adresse antwortet mit Fehler {status}. Stimmt der Link?",
+        empty: "Da steht nichts drin.",
+      },
+      refusedTitle: "Nicht übernommen.",
+      problems: {
+        tooLarge: "Der Text ist zu groß für eine Blueprint.",
+        domain: "Das ist keine Blueprint für eine Automation oder ein Skript.",
+        foreign:
+          "Der Text enthält YAML-Zeichen, die in einer Blueprint nichts zu suchen haben (zum Beispiel Verweise auf Dateien oder Geheimnisse).",
+        odd: "Der Text ist ungewöhnlich gebaut (sehr tief verschachtelt, sehr viele Werte oder Verweise). So sieht keine Blueprint aus.",
+        timeout: "Das Prüfen hat zu lange gedauert. So aufwendig ist keine Blueprint.",
+        unreadable:
+          "Das ist keine lesbare Blueprint. Fehlt der Abschnitt „blueprint:“, oder ist das YAML kaputt?",
+      },
+      line: "(Zeile {line})",
+      check: "Prüfen",
+      checking: "Wird geprüft …",
+      file: "Datei wählen",
+      shield:
+        "HomeAce liest nur den Text. Nichts wird ausgeführt oder gespeichert, bevor du es angesehen hast.",
+      shieldDone:
+        "Geprüft. Gespeichert ist noch nichts; Home Assistant sieht die Blueprint erst danach.",
+      previewTitle: "Vorschau.",
+      previewText: "So sieht die Blueprint aus. Noch ist nichts gespeichert.",
+      existsTitle: "Gibt es schon.",
+      existsText:
+        "Diese Blueprint hast du schon. Als Kopie gespeichert bleibt die bisherige, wie sie ist.",
+      does: "Was sie tut",
+      needs: "Braucht",
+      look: "Schau drauf",
+      lookFormula:
+        "Eine Formel entscheidet, welche Aktion aufgerufen wird; welche, zeigt sich erst beim Laufen.",
+      lookPowerful: "Ruft {action} auf, das reicht über Geräte hinaus.",
+      replaceTitle: "Bisherige Blueprint ersetzen?",
+      replaceText:
+        "{count} Eintrag nutzt sie und läuft danach mit der neuen Fassung. Verlangt die neue etwas, das fehlt, steht er still, bis du es einträgst. | {count} Einträge nutzen sie und laufen danach mit der neuen Fassung. Verlangt die neue etwas, das fehlt, stehen sie still, bis du es einträgst.",
+      replaceTextUnused: "Die bisherige Fassung wird überschrieben. Kein Eintrag nutzt sie.",
+      replace: "Ersetzen",
+      replaceAsk: "Bisherige ersetzen …",
+      copy: "Als Kopie speichern",
+      save: "In HA speichern",
+      saved: "„{name}“ ist gespeichert.",
+      replaced: "„{name}“ ist ersetzt.",
+    },
     selector: {
       entity: "eine Entität",
       device: "ein Gerät",

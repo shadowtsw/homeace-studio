@@ -18,6 +18,17 @@
           · {{ t("blueprints.list.usedCount", { count: usedCount }, usedCount) }}
         </div>
       </div>
+      <!-- A5: a link, a file or a pasted text; opens in the detail column -->
+      <button
+        class="btn btn--primary blueprint-list__fetch"
+        type="button"
+        :aria-pressed="importStore.isOpen"
+        data-blueprint-fetch
+        @click="emit('fetch')"
+      >
+        <span class="mdi mdi-download-outline" />
+        <span class="blueprint-list__fetch-label">{{ t("blueprints.import.title") }}</span>
+      </button>
     </div>
 
     <div class="blueprint-list__body">
@@ -75,6 +86,7 @@ import { useI18n } from "vue-i18n";
 
 import { ENTRY_KIND_ICON } from "@/constants/entries";
 import type { BlueprintListRow } from "@/services/blueprintsService";
+import { useBlueprintImportStore } from "@/stores/blueprintImportStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import {
@@ -95,11 +107,13 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   open: [row: BlueprintListRow];
+  fetch: [];
   openNav: [];
 }>();
 
 const { t, locale } = useI18n();
 const blueprints = useBlueprintsStore();
+const importStore = useBlueprintImportStore();
 const messages = useMessagesStore();
 
 const groups = computed(() => groupRows({ rows: blueprints.rows, locale: locale.value }));
@@ -137,6 +151,15 @@ function subOf(row: BlueprintListRow): string {
   gap: 8px;
   padding: 14px 16px 12px;
   border-bottom: 1px solid var(--line);
+}
+
+.blueprint-list__head > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.blueprint-list__fetch {
+  flex: none;
 }
 
 .blueprint-list__head h2 {

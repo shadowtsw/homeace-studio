@@ -23,6 +23,13 @@
     @select="(entityId) => emit('select', entityId)"
     @back="emit('back')"
   />
+  <!-- "Blueprint holen" (A5): link, file or text → check → preview → saved on a click -->
+  <BlueprintImport
+    v-else-if="
+      importStore.isOpen && isBlueprints && !data.selectedEntry.value && !data.selectedEntity.value
+    "
+    :is-technical-details-visible="settings.isTechnicalDetailsVisible"
+  />
   <!-- Blueprints: the open one, until an entry made from it is opened -->
   <BlueprintDetail
     v-else-if="isBlueprints && !data.selectedEntry.value && !data.selectedEntity.value"
@@ -83,11 +90,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import BlueprintDetail from "@/components/blueprints/BlueprintDetail.vue";
 import BlueprintFill from "@/components/blueprints/BlueprintFill.vue";
+import BlueprintImport from "@/components/blueprints/BlueprintImport.vue";
 import CheckupCardView from "@/components/checkup/CheckupCardView.vue";
 import EntityDetail from "@/components/entities/EntityDetail.vue";
 import EntryDetail from "@/components/entries/detail/EntryDetail.vue";
@@ -100,6 +108,7 @@ import type { useStudioData } from "@/composables/studio/useStudioData";
 import { CATEGORY_FILTER, DETAIL_TAB, type EntryAction } from "@/constants/entries";
 import { NEW_GROUP_ID } from "@/constants/groupHelpers";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
+import { useBlueprintImportStore } from "@/stores/blueprintImportStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useCheckupStore } from "@/stores/checkupStore";
 import { useEntriesStore } from "@/stores/entriesStore";
@@ -244,8 +253,13 @@ function jumpFromDependencies(to: string): void {
  */
 const blueprints = useBlueprintsStore();
 const fillStore = useBlueprintFillStore();
+const importStore = useBlueprintImportStore();
 const entriesStore = useEntriesStore();
 const isBlueprints = computed(() => studio.category === CATEGORY_FILTER.blueprints);
+// Leaving the blueprints drops a half-done import; nothing of it was saved
+watch(isBlueprints, (isShown) => {
+  if (!isShown) importStore.close();
+});
 const blueprintBackLabel = computed(() =>
   isBlueprints.value && (props.data.selectedEntry.value || props.data.selectedEntity.value)
     ? (blueprints.selected?.name ?? null)

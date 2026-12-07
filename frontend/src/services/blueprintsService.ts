@@ -106,3 +106,32 @@ export function saveBlueprintValues({
     body: { values },
   });
 }
+
+/** A text from outside after the check (scene A5); nothing is saved yet. */
+export type ImportPreview = CheckedBlueprint & {
+  suggestedPath?: string;
+  /** A blueprint is at the first proposal already; `suggestedPath` is free next to it. */
+  exists?: boolean;
+  existingPath?: string;
+};
+
+export function checkBlueprintText(text: string): Promise<ImportPreview> {
+  return apiPost<ImportPreview>({ path: "/blueprints/check", body: { text } });
+}
+
+export function importBlueprint(options: {
+  text: string;
+  path: string;
+  allowOverride: boolean;
+  sourceUrl: string | null;
+}): Promise<BlueprintSummary> {
+  return apiPost<BlueprintSummary>({
+    path: "/blueprints/import",
+    body: {
+      text: options.text,
+      path: options.path,
+      allowOverride: options.allowOverride,
+      ...(options.sourceUrl ? { sourceUrl: options.sourceUrl } : {}),
+    },
+  });
+}
