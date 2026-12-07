@@ -2,6 +2,14 @@ import { HaCommandError } from "../../ha/ha-command.error";
 import { HA_COMMAND, HA_REST_PATH } from "../../ha/ha.constants";
 import type { DemoHome } from "../demo-home";
 import { createArea, deleteArea, updateArea } from "./areas";
+import {
+  blueprintUsers,
+  deleteBlueprint,
+  isBlueprintSearch,
+  listBlueprints,
+  saveBlueprint,
+  substituteBlueprint,
+} from "./blueprints";
 import { categoryList, createCategory, deleteCategory, renameCategory } from "./categories";
 import { createData, type FakeHaData } from "./data";
 import { deleteFlow, flowConfigOf, getTrace, listTraces, readFlow, saveFlow } from "./flows";
@@ -150,6 +158,17 @@ export class FakeHa {
         return { version: DEMO_HA_VERSION, unit_system: { temperature: this.temperatureUnit } };
       case HA_COMMAND.unsubscribeEvents:
         return null;
+      case HA_COMMAND.blueprintList:
+        return listBlueprints({ ha, payload });
+      case HA_COMMAND.blueprintSubstitute:
+        return substituteBlueprint({ ha, payload });
+      case HA_COMMAND.blueprintSave:
+        return saveBlueprint({ ha, payload });
+      case HA_COMMAND.blueprintDelete:
+        return deleteBlueprint({ ha, payload });
+      case HA_COMMAND.searchRelated:
+        if (isBlueprintSearch(payload)) return blueprintUsers({ ha, payload });
+        return helperCommand({ ha, type, payload });
       default:
         return helperCommand({ ha, type, payload });
     }

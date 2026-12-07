@@ -48,7 +48,7 @@ backend/src/
   traces/           run history                                                      features/run-history.md
   rename/           entity ID rename with references                                 features/entry-actions.md
   duplicate/        copies of flows and helpers                                      features/entry-actions.md
-  lookups/          GET /api/areas, /api/labels, /api/entities (picker rows)
+  lookups/          GET /api/areas, /api/labels, /api/entities, /api/devices; home facts
   live/             HA events → SSE GET /api/events                                  features/live-updates.md
   ai/               MCP server, access, AI folder plans                              features/ai-mcp.md
   entity-sorting/   the tool "Entitäten einsortieren": context, memory, batch moves  features/entity-sorting.md
@@ -56,6 +56,8 @@ backend/src/
   themes/           own themes per HA user, checked again with core/                features/themes.md
   core/             copy of the shared core/ (themes, dry run, blueprints); edit core/ recipes.md
   dryrun/           dry run with HA's read-only help; trace counter-check (tests)    features/dry-run.md
+  blueprints/       blueprints: list, read, check/ (YAML reader + gate in a worker), import,
+                    flows from a blueprint, own/ (versions, frozen copies)           features/blueprints.md
   demo/             FakeHa, demo home, demo traces, memory overlay                   setup.md
 ```
 
@@ -155,7 +157,7 @@ Risk per area, quick checks and the check per HA release: [ha-compatibility.md](
 | Dry run: trace counter-check (test builds only) | WS `trace/list`, `trace/get`, `history/history_during_period`, `get_config` |
 | Live changes | WS `subscribe_events` (`state_changed`, `*_registry_updated`) |
 | Dependencies | computed from the flow configs and the members of scenes and groups (no extra API; `search/related` knows no roles and would need one call per entry, so it is only asked about one entity when a group shows no members right now) |
-| Blueprints (planned) | WS `blueprint/list · import · save · delete · substitute` |
+| Blueprints: list, read (with markers), save, delete, who uses one (admins only) | WS `blueprint/list · substitute · save · delete`, `search/related` (`automation_blueprint`, `script_blueprint`); `blueprint/import` is not used (the browser fetches, HomeAce checks) |
 
 ## Which page to read
 

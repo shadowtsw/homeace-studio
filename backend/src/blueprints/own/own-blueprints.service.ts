@@ -1,0 +1,453 @@
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  Logger,
+  NotFoundException,
+  UnprocessableEntityException,
+} from "@nestjs/common";
+
+import { apiError } from "src/common/api/api-response";
+import { MESSAGE_ID } from "src/messages/message-ids";
+import { GATE_PROBLEM, type BlueprintDomain } from "../../core/blueprints/blueprintFormat";
+import { INGREDIENT_ROLE, type Recipe } from "../../core/blueprints/recipe";
+import { hasOwn, plainText } from "../../core/blueprints/tree";
+import { EditorService } from "../../editor/editor.service";
+import type { VersionUser } from "../../versions/versions.model";
+import { BlueprintFlowsService, type ValueWarning } from "../blueprint-flows.service";
+import { freePathFor, frozenPathFor, isOwnPath, ownPathFor } from "../blueprint-paths";
+import type { BlueprintSummary } from "../blueprints.model";
+import { BlueprintsService, requireAccepted } from "../blueprints.service";
+import { BlueprintCheckerService } from "../check/blueprint-checker.service";
+import type { BlueprintRef } from "../repositories/blueprint.repository";
+import {
+  OWN_HISTORY_REPOSITORY,
+  type OwnHistoryRepository,
+} from "../repositories/own-history.repository";
+import { frozenRecipe, type CopyLanguage } from "./frozen-copy";
+import {
+  NOTE_MAX_LENGTH,
+  addOwnVersion,
+  emptyOwnHistory,
+  latestVersion,
+  versionOfPath,
+  withCopy,
+  withoutCopy,
+  type OwnHistory,
+  type OwnVersion,
+} from "./own-history";
+
+/** One version as the tab "Versionen" lists it (E3 a). */
+export type OwnVersionRow = {
+  number: number;
+  at: string;
+  note: string;
+  user?: VersionUser;
+  /** The file in HA that holds it: the main file for the newest, else its frozen copy, else null. */
+  path: string | null;
+  /** Automations and scripts running on it, by entity ID. */
+  users: string[];
+};
+
+export type OwnVersionsView = { domain: BlueprintDomain; path: string; versions: OwnVersionRow[] };
+
+/** What saving a new version means for one automation on the main file (dialog "Version N"). */
+export type UpdatePlanRow = {
+  entityId: string;
+  /** Required ingredients of the new version it has no value for: it would stand still. */
+  missing: string[];
+  /** Own values for ingredients the new version no longer has: they lose their effect. */
+  unused: string[];
+};
+
+export type CreateOwnOptions = { recipe: unknown; note?: string; user?: VersionUser };
+
+export type UpdateOwnOptions = BlueprintRef & {
+  recipe: unknown;
+  note?: string;
+  /** Automations that stay on the version so far; they move onto its frozen copy first. */
+  stayOn: string[];
+  language: CopyLanguage;
+  user?: VersionUser;
+};
+
+export type MoveFlowOptions = {
+  entityId: string;
+  /** A newer version than the one it runs on. */
+  number: number;
+  values: unknown;
+  user?: VersionUser;
+};
+
+export type MovedFlow = {
+  warnings: ValueWarning[];
+  /** The frozen copy it left when no automation uses it any more: offer to remove it (E3 d). */
+  unusedCopy: string | null;
+};
+
+/**
+ * Own blueprints (`homeace/…`) and their versions (scenes B, E3). HA only ever runs files: the main
+ * file holds the newest version, frozen copies hold older ones automations stay on. Without HomeAce
+ * all of them keep running; HA then just shows the copies as blueprints of their own.
+ */
+@Injectable()
+export class OwnBlueprintsService {
+  private readonly logger = new Logger(OwnBlueprintsService.name);
+
+  constructor(
+    private readonly blueprints: BlueprintsService,
+    private readonly checker: BlueprintCheckerService,
+    private readonly blueprintFlows: BlueprintFlowsService,
+    private readonly editor: EditorService,
+    @Inject(OWN_HISTORY_REPOSITORY) private readonly histories: OwnHistoryRepository,
+  ) {}
+
+  /**
+   * A new own blueprint from a recipe (scene B): checked again in the worker, saved at a free path
+   * in `homeace/` (never over another file), version 1.
+   *
+   * @throws UnprocessableEntityException `BLUEPRINT_REFUSED`; ConflictException `BLUEPRINT_EXISTS` when
+   *   no free name is left.
+   */
+  async create({ recipe, note = "", user }: CreateOwnOptions): Promise<BlueprintSummary> {
+    const checked = requireAccepted(await this.checker.check({ recipe }));
+    const { domain } = checked.recipe;
+    const path = freePathFor({
+      path: ownPathFor(checked.recipe.name),
+      taken: await this.takenPaths(domain),
+    });
+
+    await this.blueprints.save({ domain, path, yaml: checked.yaml, allowOverride: false });
+    // A history left from a file removed outside HomeAce does not belong to this one
+    await this.histories.update({
+      domain,
+      path,
+      change: () =>
+        addOwnVersion({
+          history: emptyOwnHistory({ domain, path }),
+          recipe: checked.recipe,
+          note: cleanNote(note),
+          at: this.now(),
+          user,
+        }),
+    });
+    this.logger.log(`Created own blueprint ${domain}/${path}`);
+
+    return this.blueprints.summary({ domain, path });
+  }
+
+  /** The versions of an own blueprint with the files and automations on each. */
+  async versions(ref: BlueprintRef): Promise<OwnVersionsView> {
+    const history = await this.requireMainHistory(ref);
+    return this.view(history);
+  }
+
+  /**
+   * The recipe of one version, for comparing and bringing it back (a draft the user saves as a new
+   * version).
+   *
+   * @throws NotFoundException `VERSION_NOT_FOUND`.
+   */
+  async version({ number, ...ref }: BlueprintRef & { number: number }): Promise<Recipe> {
+    const history = await this.requireMainHistory(ref);
+    return this.requireVersion(history, number).recipe;
+  }
+
+  /** Before saving a new version: what it means for each automation on the main file. */
+  async plan({ recipe, ...ref }: BlueprintRef & { recipe: unknown }): Promise<UpdatePlanRow[]> {
+    await this.requireMainHistory(ref);
+    const next = await this.checkedFor(ref.domain, recipe);
+    const users = await this.blueprints.users(ref);
+
+    return Promise.all(
+      users.map(async (entityId): Promise<UpdatePlanRow> => {
+        const { input } = await this.editor.getBlueprintUse(entityId);
+        return { entityId, ...planFor(next.recipe, input) };
+      }),
+    );
+  }
+
+  /**
+   * Saves the next version into the main file. Automations in `stayOn` keep the version so far: its
+   * frozen copy is written first and they move onto it, then the main file is overwritten. All
+   * others run the new version from then on.
+   *
+   * @throws BadRequestException `BLUEPRINT_PATH_INVALID` for a path outside `homeace/` or a copy,
+   *   `BLUEPRINT_NOT_USED` for an entity in `stayOn` that does not run on it;
+   *   UnprocessableEntityException `BLUEPRINT_REFUSED`.
+   */
+  async update({ recipe, note = "", stayOn, language, user, ...ref }: UpdateOwnOptions) {
+    const history = await this.requireMainHistory(ref);
+    const checked = await this.checkedFor(ref.domain, recipe);
+    const users = new Set(await this.blueprints.users(ref));
+    const stray = stayOn.find((entityId) => !users.has(entityId));
+
+    if (stray !== undefined) {
+      throw new BadRequestException(
+        apiError({
+          message: MESSAGE_ID.blueprintNotUsed,
+          details: { params: { entityId: stray } },
+        }),
+      );
+    }
+
+    if (stayOn.length > 0) {
+      const copyPath = await this.freeze({ history, language });
+      for (const entityId of stayOn) {
+        const { input } = await this.editor.getBlueprintUse(entityId);
+        await this.editor.moveToBlueprint({ entityId, path: copyPath, input, user });
+      }
+    }
+
+    await this.blueprints.save({ ...ref, yaml: checked.yaml, allowOverride: true });
+    const changed = await this.histories.update({
+      ...ref,
+      change: (stored) =>
+        addOwnVersion({
+          history: stored,
+          recipe: checked.recipe,
+          note: cleanNote(note),
+          at: this.now(),
+          user,
+        }),
+    });
+    this.logger.log(`Saved version ${latestVersion(changed)?.number} of ${ref.domain}/${ref.path}`);
+
+    return this.view(changed);
+  }
+
+  /**
+   * "Auf Version N umstellen" (E3 c): only forward. The values are checked against that version
+   * like new ones; the automation's state before is kept as a version first.
+   *
+   * @throws BadRequestException `BLUEPRINT_VERSION_INVALID` for the same or an older version, or
+   *   one no file holds any more; NotFoundException `VERSION_NOT_FOUND`.
+   */
+  async moveFlow({ entityId, number, values, user }: MoveFlowOptions): Promise<MovedFlow> {
+    const use = await this.editor.getBlueprintUse(entityId);
+    const history = isOwnPath(use.path) ? await this.historyOfFile(use.kind, use.path) : null;
+    const from = history ? versionOfPath(history, use.path) : null;
+
+    if (!history || !from) {
+      throw new BadRequestException(
+        apiError({ message: MESSAGE_ID.blueprintVersionInvalid, details: { params: { number } } }),
+      );
+    }
+
+    const target = this.requireVersion(history, number);
+    const targetPath = target === latestVersion(history) ? history.path : target.copyPath;
+
+    if (target.number <= from.number || !targetPath) {
+      throw new BadRequestException(
+        apiError({ message: MESSAGE_ID.blueprintVersionInvalid, details: { params: { number } } }),
+      );
+    }
+
+    const checked = await this.blueprintFlows.checkValues({
+      domain: use.kind,
+      path: targetPath,
+      values,
+    });
+    await this.editor.moveToBlueprint({ entityId, path: targetPath, input: checked.values, user });
+
+    const isCopy = use.path !== history.path;
+    const isLeft =
+      isCopy && (await this.blueprints.users({ domain: use.kind, path: use.path })).length === 0;
+    return { warnings: checked.warnings, unusedCopy: isLeft ? use.path : null };
+  }
+
+  /**
+   * Deletes an own blueprint file: a frozen copy keeps its version in the list (without a file); the
+   * main file takes its versions along unless a copy still exists.
+   *
+   * @throws ConflictException `BLUEPRINT_IN_USE` (BlueprintsService.delete).
+   */
+  async delete(ref: BlueprintRef): Promise<void> {
+    const history = await this.historyOfFile(ref.domain, ref.path);
+    await this.blueprints.delete(ref);
+    if (!history) return;
+
+    if (ref.path !== history.path) {
+      await this.histories.update({
+        domain: ref.domain,
+        path: history.path,
+        change: (stored) => withoutCopy({ history: stored, copyPath: ref.path }),
+      });
+      return;
+    }
+    if (!history.versions.some((version) => version.copyPath)) await this.histories.remove(ref);
+  }
+
+  /**
+   * The history of an own main file. One made outside HomeAce, or before it kept versions, starts
+   * with its current content as version 1.
+   *
+   * @throws BadRequestException `BLUEPRINT_PATH_INVALID` for a path outside `homeace/` or a copy;
+   *   NotFoundException `BLUEPRINT_NOT_FOUND`; UnprocessableEntityException `BLUEPRINT_REFUSED`.
+   */
+  private async requireMainHistory(ref: BlueprintRef): Promise<OwnHistory> {
+    const history = isOwnPath(ref.path) ? await this.historyOfFile(ref.domain, ref.path) : null;
+    if (!isOwnPath(ref.path) || (history && history.path !== ref.path)) {
+      throw new BadRequestException(
+        apiError({
+          message: MESSAGE_ID.blueprintPathInvalid,
+          details: { params: { path: ref.path } },
+        }),
+      );
+    }
+    if (history) {
+      await this.blueprints.requireEntry(ref);
+      return history;
+    }
+
+    const { checked } = await this.blueprints.read(ref);
+    if (!checked.isOk) {
+      throw new UnprocessableEntityException(
+        apiError({ message: MESSAGE_ID.blueprintRefused, details: { problems: checked.problems } }),
+      );
+    }
+    return this.histories.update({
+      ...ref,
+      change: (stored) =>
+        stored.versions.length > 0
+          ? stored
+          : addOwnVersion({ history: stored, recipe: checked.recipe, note: "", at: this.now() }),
+    });
+  }
+
+  /** The history a file belongs to: as its main file or as one of its frozen copies. */
+  private async historyOfFile(domain: BlueprintDomain, path: string): Promise<OwnHistory | null> {
+    const own = await this.histories.read({ domain, path });
+    if (own && own.versions.length > 0) return own;
+    const all = await this.histories.list(domain);
+    return all.find((history) => history.versions.some((item) => item.copyPath === path)) ?? null;
+  }
+
+  /** Writes the frozen copy of the newest version once; answers its path. */
+  private async freeze({
+    history,
+    language,
+  }: {
+    history: OwnHistory;
+    language: CopyLanguage;
+  }): Promise<string> {
+    const current = latestVersion(history);
+    if (!current) throw new Error(`Empty history of ${history.path}`);
+    if (current.copyPath) return current.copyPath;
+
+    const { domain } = history;
+    const copyPath = freePathFor({
+      path: frozenPathFor({ path: history.path, version: current.number }),
+      taken: await this.takenPaths(domain),
+    });
+    const frozen = requireAccepted(
+      await this.checker.check({
+        recipe: frozenRecipe({ recipe: current.recipe, number: current.number, language }),
+      }),
+    );
+
+    await this.blueprints.save({ domain, path: copyPath, yaml: frozen.yaml, allowOverride: false });
+    await this.histories.update({
+      domain,
+      path: history.path,
+      change: (stored) => withCopy({ history: stored, number: current.number, copyPath }),
+    });
+    this.logger.log(`Froze version ${current.number} of ${domain}/${history.path} as ${copyPath}`);
+    return copyPath;
+  }
+
+  /** A recipe for this domain, checked in the worker. */
+  private async checkedFor(domain: BlueprintDomain, recipe: unknown) {
+    const checked = requireAccepted(await this.checker.check({ recipe }));
+    if (checked.recipe.domain !== domain) {
+      throw new UnprocessableEntityException(
+        apiError({
+          message: MESSAGE_ID.blueprintRefused,
+          details: {
+            problems: [{ code: GATE_PROBLEM.unsupportedDomain, path: "blueprint.domain" }],
+          },
+        }),
+      );
+    }
+    return checked;
+  }
+
+  private async view(history: OwnHistory): Promise<OwnVersionsView> {
+    const latest = latestVersion(history);
+    const versions = await Promise.all(
+      history.versions.map(async (version): Promise<OwnVersionRow> => {
+        const path = version === latest ? history.path : (version.copyPath ?? null);
+        const users = path ? await this.usersOf({ domain: history.domain, path }) : [];
+        const row: OwnVersionRow = {
+          number: version.number,
+          at: version.at,
+          note: version.note,
+          path,
+          users,
+        };
+        if (version.user) row.user = version.user;
+        return row;
+      }),
+    );
+    return { domain: history.domain, path: history.path, versions };
+  }
+
+  /** Users of a file; none when it is gone (a copy removed outside HomeAce). */
+  private async usersOf(ref: BlueprintRef): Promise<string[]> {
+    try {
+      return await this.blueprints.users(ref);
+    } catch (error) {
+      if (error instanceof NotFoundException) return [];
+      throw error;
+    }
+  }
+
+  private requireVersion(history: OwnHistory, number: number): OwnVersion {
+    const version = history.versions.find((item) => item.number === number);
+    if (!version) {
+      throw new NotFoundException(apiError({ message: MESSAGE_ID.versionNotFound }));
+    }
+    return version;
+  }
+
+  /** Paths a new file must not take: every listed file and every frozen copy on record. */
+  private async takenPaths(domain: BlueprintDomain): Promise<Set<string>> {
+    const [listed, histories] = await Promise.all([
+      this.blueprints.list(),
+      this.histories.list(domain),
+    ]);
+    const taken = new Set(listed.filter((item) => item.domain === domain).map((item) => item.path));
+    for (const history of histories) {
+      taken.add(history.path);
+      for (const version of history.versions) if (version.copyPath) taken.add(version.copyPath);
+    }
+    return taken;
+  }
+
+  private now(): string {
+    return new Date().toISOString();
+  }
+}
+
+function cleanNote(note: string): string {
+  return plainText({ text: note, maxLength: NOTE_MAX_LENGTH, isMultiline: true });
+}
+
+/** Missing required values and values for ingredients the new recipe no longer has. */
+export function planFor(
+  recipe: Recipe,
+  values: Record<string, unknown>,
+): Pick<UpdatePlanRow, "missing" | "unused"> {
+  const keys = new Set(recipe.ingredients.map((item) => item.key));
+  const missing = recipe.ingredients
+    .filter((item) => item.role === INGREDIENT_ROLE.required && !hasValue(values, item.key))
+    .map((item) => item.key);
+  const unused = Object.keys(values).filter((key) => !keys.has(key));
+  return { missing, unused };
+}
+
+function hasValue(values: Record<string, unknown>, key: string): boolean {
+  if (!hasOwn(values, key)) return false;
+  const value = values[key];
+  return value !== null && value !== "" && !(Array.isArray(value) && value.length === 0);
+}

@@ -1,0 +1,215 @@
+import {
+  isAlias,
+  isCollection,
+  isScalar,
+  parseDocument,
+  Scalar,
+  visit,
+  type Document,
+  type ScalarTag,
+  type Tags,
+} from "yaml";
+
+import {
+  GATE_PROBLEM,
+  INPUT_TAG,
+  type GateProblem,
+  type GateProblemCode,
+} from "../../core/blueprints/blueprintFormat";
+
+/**
+ * Reads a blueprint's YAML the way HA reads it (PyYAML, YAML 1.1 rules) and nothing more. Only
+ * `!input` is taken as a tag; it becomes `{ "!input": "name" }` (see core `blueprintFormat.ts`). Any
+ * other tag, a `%TAG` directive, a key twice in one mapping or too many anchors and aliases refuse
+ * the file. Runs inside the blueprint check's worker (see `blueprint-check.worker.ts`), never on the
+ * main thread: the time and memory limits are set there.
+ */
+
+export type HaYamlResult = { isOk: true; tree: unknown } | { isOk: false; problem: GateProblem };
+
+/**
+ * How many aliases may be written out, weighted by what they contain (the yaml library's
+ * `maxAliasCount`, its default). Of 626 community blueprints the most demanding needs 3; a "billion
+ * laughs" file needs millions. Memory limit and the gate's value count stand behind it.
+ */
+export const MAX_ALIAS_COUNT = 100;
+
+const YAML_VERSION = "1.1";
+/** A `%YAML` directive for any version but 1.1 (directives stand at the start of a line). */
+const OTHER_YAML_VERSION = /^%YAML(?![ \t]+1\.1[ \t]*(?:#.*)?\r?$)/m;
+const TAG_PREFIX = "tag:yaml.org,2002:";
+const BOOL = `${TAG_PREFIX}bool`;
+const INT = `${TAG_PREFIX}int`;
+const FLOAT = `${TAG_PREFIX}float`;
+
+// PyYAML's resolvers where the yaml library's YAML 1.1 differs (docs/features/blueprints.md)
+/** Booleans: `y` and `n` stay text. */
+const PY_TRUE = /^(?:yes|Yes|YES|true|True|TRUE|on|On|ON)$/;
+const PY_FALSE = /^(?:no|No|NO|false|False|FALSE|off|Off|OFF)$/;
+/** A decimal int has no leading zero (`0123` is octal, `089` is text). */
+const PY_DECIMAL = /^[-+]?(?:0|[1-9][0-9_]*)$/;
+/** A sexagesimal int starts with 1–9 (`1:30` is 90, `00:00:15` and `07:00` are text). */
+const PY_SEXAGESIMAL = /^[-+]?[1-9][0-9_]*(?::[0-5]?[0-9])+$/;
+/** A float needs a dot; an exponent needs a sign (`1e5`, `1.5e3` and `.` are text). */
+const PY_FLOAT =
+  /^(?:[-+]?[0-9][0-9_]*\.[0-9_]*(?:[eE][-+][0-9]+)?|[-+]?\.[0-9_]+(?:[eE][-+][0-9]+)?)$/;
+
+/** The library's own tests, by which its tags are found (checked by a test on every update). */
+const LIBRARY_TEST = {
+  decimal: "^[-+]?[0-9][0-9_]*$",
+  sexagesimal: "^[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+$",
+  float: "^[-+]?(?:[0-9][0-9_]*)?\\.[0-9_]*$",
+} as const;
+/** bool true, bool false, decimal int, sexagesimal int, float exponent (dropped), float. */
+const EXPECTED_REPLACEMENTS = 6;
+
+const inputTag: ScalarTag = {
+  tag: INPUT_TAG,
+  resolve: (value: string) => ({ [INPUT_TAG]: value }),
+};
+
+/**
+ * The library's YAML 1.1 tags with PyYAML's rules, plus `!input`. Throws when the library's tags
+ * are not the ones known here (an update changed them), so no file is read by other rules.
+ */
+export function pyYamlTags(tags: Tags): Tags {
+  let replaced = 0;
+  const out: Tags = [];
+
+  for (const tag of tags) {
+    const scalar = tag as ScalarTag;
+    const source = scalar.test?.source ?? "";
+    if (scalar.tag === BOOL) {
+      out.push({ ...scalar, test: scalar.identify?.(true) ? PY_TRUE : PY_FALSE });
+      replaced += 1;
+    } else if (scalar.tag === INT && source === LIBRARY_TEST.decimal) {
+      out.push({ ...scalar, test: PY_DECIMAL });
+      replaced += 1;
+    } else if (scalar.tag === INT && source === LIBRARY_TEST.sexagesimal) {
+      out.push({ ...scalar, test: PY_SEXAGESIMAL });
+      replaced += 1;
+    } else if (scalar.tag === FLOAT && /\[eE\]/.test(source)) {
+      // PyYAML has no float without a dot: `1e5` is text
+      replaced += 1;
+    } else if (scalar.tag === FLOAT && source === LIBRARY_TEST.float) {
+      out.push({
+        ...scalar,
+        test: PY_FLOAT,
+        resolve: (text) => parseFloat(text.replace(/_/g, "")),
+      });
+      replaced += 1;
+    } else {
+      out.push(tag);
+    }
+  }
+
+  if (replaced !== EXPECTED_REPLACEMENTS) {
+    throw new Error(`yaml library tags changed: ${replaced} of ${EXPECTED_REPLACEMENTS} found`);
+  }
+  return [...out, inputTag];
+}
+
+/**
+ * The tree of a blueprint text, or why it cannot be read. The caller checks the size first and runs
+ * the gate (core `checkBlueprint`) on the tree.
+ */
+export function readHaYaml(text: string): HaYamlResult {
+  // Another version would switch the library to other rules (and other tags) while parsing
+  if (OTHER_YAML_VERSION.test(text))
+    return { isOk: false, problem: { code: GATE_PROBLEM.unreadable, path: "" } };
+
+  const doc = parseDocument(text, {
+    version: YAML_VERSION,
+    uniqueKeys: true,
+    customTags: pyYamlTags,
+    // Not "silent": that would also drop the error for a second document
+    logLevel: "error",
+    prettyErrors: false,
+  });
+
+  const parseProblem = problemOfErrors(doc, text);
+  if (parseProblem) return { isOk: false, problem: parseProblem };
+
+  const directiveProblem = problemOfDirectives(doc);
+  if (directiveProblem) return { isOk: false, problem: directiveProblem };
+
+  const tagProblem = problemOfTags(doc, text);
+  if (tagProblem) return { isOk: false, problem: tagProblem };
+
+  if (!/[\r\n]$/.test(text)) dropFinalLineBreak(doc, text);
+
+  try {
+    return { isOk: true, tree: doc.toJS({ maxAliasCount: MAX_ALIAS_COUNT }) as unknown };
+  } catch (error) {
+    // The library only throws here for aliases: too many, or one that names no anchor
+    const message = error instanceof Error ? error.message : "";
+    const code = /alias count/i.test(message)
+      ? GATE_PROBLEM.tooManyAliases
+      : GATE_PROBLEM.unreadable;
+    return { isOk: false, problem: { code, path: "" } };
+  }
+}
+
+function problemOfErrors(doc: Document, text: string): GateProblem | null {
+  const error = doc.errors[0];
+  if (!error) return null;
+
+  const code: GateProblemCode =
+    error.code === "DUPLICATE_KEY" ? GATE_PROBLEM.duplicateKey : GATE_PROBLEM.unreadable;
+  // Only where; the library's message may quote the foreign text
+  return { code, path: "", params: lineOf(text, error.pos[0]) };
+}
+
+/** `%YAML` other than 1.1 changes the rules (caught before parsing as well), `%TAG` what a tag means. */
+function problemOfDirectives(doc: Document): GateProblem | null {
+  const { directives } = doc;
+  if (directives?.yaml.version !== YAML_VERSION) return { code: GATE_PROBLEM.unreadable, path: "" };
+  const handles = Object.entries(directives?.tags ?? {});
+  const isDefault = handles.every(([handle, prefix]) => handle === "!!" && prefix === TAG_PREFIX);
+  return isDefault ? null : { code: GATE_PROBLEM.forbiddenTag, path: "" };
+}
+
+/** Only `!input` on a plain text; every other tag (`!!str` included) refuses the file. */
+function problemOfTags(doc: Document, text: string): GateProblem | null {
+  let found: GateProblem | null = null;
+
+  visit(doc, {
+    Node(_key, node) {
+      if (isAlias(node) || node.tag === undefined) return undefined;
+      if (node.tag === INPUT_TAG && isScalar(node)) return undefined;
+      found = { code: GATE_PROBLEM.forbiddenTag, path: "", params: lineOf(text, node.range?.[0]) };
+      return visit.BREAK;
+    },
+    Pair(_key, pair) {
+      // A mapping or a list as a key: PyYAML refuses it, JSON cannot hold it
+      if (isCollection(pair.key)) {
+        found = { code: GATE_PROBLEM.unreadable, path: "" };
+        return visit.BREAK;
+      }
+      return undefined;
+    },
+  });
+  return found;
+}
+
+/** PyYAML keeps no line break of a block scalar that ends the file without one. */
+function dropFinalLineBreak(doc: Document, text: string): void {
+  visit(doc, {
+    Scalar(_key, node) {
+      const isBlock = node.type === Scalar.BLOCK_LITERAL || node.type === Scalar.BLOCK_FOLDED;
+      const end = node.range?.[1] ?? 0;
+      if (isBlock && end >= text.length && typeof node.value === "string") {
+        if (node.value.endsWith("\n")) node.value = node.value.slice(0, -1);
+      }
+    },
+  });
+}
+
+/** Line and column (from 1) of a position in the text. */
+function lineOf(text: string, position: number | undefined): Record<string, number> | undefined {
+  if (position === undefined || position < 0) return undefined;
+  const before = text.slice(0, position);
+  const line = (before.match(/\n/g)?.length ?? 0) + 1;
+  const column = position - before.lastIndexOf("\n");
+  return { line, column };
+}

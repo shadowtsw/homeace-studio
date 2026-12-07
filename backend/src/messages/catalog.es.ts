@@ -8,6 +8,7 @@ export const CATALOG_ES: Catalog = {
   NOT_FOUND: "No encontrado.",
   CONFLICT: "Esto entra en conflicto con el estado actual.",
   REQUEST_FAILED: "No se pudo procesar la solicitud.",
+  PAYLOAD_TOO_LARGE: "Es demasiado grande para enviarlo.",
   INTERNAL_ERROR: "Se produjo un error inesperado.",
 
   INVALID_VALUE: "Valor no válido.",
@@ -163,6 +164,23 @@ export const CATALOG_ES: Catalog = {
   THEME_INVALID: "No es un tema válido.",
   THEME_LIMIT_REACHED: "Como máximo {count} temas propios. Borra uno para añadir otro nuevo.",
   THEME_NOT_FOUND: "Este tema ya no existe.",
+  BLUEPRINT_NOT_FOUND: "Home Assistant no tiene (ya) este blueprint.",
+  BLUEPRINT_REFUSED: "HomeAce no acepta este blueprint.",
+  BLUEPRINT_BUSY:
+    "Ahora mismo se están comprobando otros blueprints. Vuelve a intentarlo en un momento.",
+  BLUEPRINT_PATH_INVALID: "“{path}” no sirve como nombre de archivo.",
+  BLUEPRINT_EXISTS: "“{path}” ya existe.",
+  BLUEPRINT_INVALID: "Home Assistant no acepta este blueprint: {reason}",
+  BLUEPRINT_IN_USE: "“{path}” todavía está en uso y no se puede eliminar.",
+  BLUEPRINT_SAVED: "Blueprint guardado.",
+  BLUEPRINT_DELETED: "Blueprint eliminado.",
+  BLUEPRINT_VALUES_INVALID: "El valor de “{input}” no sirve así.",
+  BLUEPRINT_VALUES_MISSING: "Todavía faltan valores que este blueprint necesita.",
+  BLUEPRINT_NOT_USED: "“{entityId}” no está hecho a partir de un blueprint.",
+  BLUEPRINT_VALUES_SAVED: "Valores guardados.",
+  BLUEPRINT_VERSION_INVALID: "No se puede cambiar a la versión {number}.",
+  BLUEPRINT_VERSION_SAVED: "Nueva versión guardada.",
+  BLUEPRINT_MOVED: "Cambiado.",
   HELPER_NOT_DELETABLE:
     "{entityId} no se puede eliminar aquí. Por ahora, elimina los ayudantes de plantilla y de grupo en Home Assistant.",
 };

@@ -95,6 +95,14 @@ export const HA_COMMAND = {
   helperListSuffix: "/list",
   /** `input_number/update` with `{ input_number_id: … }`; HA replaces the stored helper with it. */
   helperUpdateSuffix: "/update",
+  /** Every blueprint file of a domain with its header (admins only, like all `blueprint/*`). */
+  blueprintList: "blueprint/list",
+  /** A blueprint's body filled with values; reads an installed blueprint (docs/features/blueprints.md). */
+  blueprintSubstitute: "blueprint/substitute",
+  /** Writes a blueprint file; an existing one only with `allow_override`. */
+  blueprintSave: "blueprint/save",
+  /** Deletes a blueprint file; refused while it is in use. */
+  blueprintDelete: "blueprint/delete",
 } as const;
 
 /** REST paths (below `/api`) of the files behind HA's automation and script editors. */

@@ -1,0 +1,66 @@
+import { dirname, join } from "node:path";
+
+import { Module } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+
+import { DEMO_ENV, isDemoMode } from "../demo/demo.constants";
+import { EditorModule } from "../editor/editor.module";
+import { EntriesModule } from "../entries/entries.module";
+import { HaModule } from "../ha/ha.module";
+import { LookupsModule } from "../lookups/lookups.module";
+import { DEFAULT_OVERLAY_FILE, OVERLAY_ENV } from "../overlay/overlay.constants";
+import { BlueprintFlowsController } from "./blueprint-flows.controller";
+import { BlueprintFlowsService } from "./blueprint-flows.service";
+import { BLUEPRINT_REPOSITORY } from "./blueprints.constants";
+import { BlueprintsController } from "./blueprints.controller";
+import { BlueprintsService } from "./blueprints.service";
+import { BlueprintCheckerService, RUN_BLUEPRINT_CHECK } from "./check/blueprint-checker.service";
+import { runCheckInWorker } from "./check/run-in-worker";
+import { OwnBlueprintsController } from "./own/own-blueprints.controller";
+import { OwnBlueprintsService } from "./own/own-blueprints.service";
+import { HaBlueprintRepository } from "./repositories/ha-blueprint.repository";
+import {
+  FileOwnHistoryRepository,
+  MemoryOwnHistoryRepository,
+  OWN_HISTORY_DIR,
+  OWN_HISTORY_FOLDER,
+  OWN_HISTORY_REPOSITORY,
+  type OwnHistoryRepository,
+} from "./repositories/own-history.repository";
+
+/**
+ * Blueprints and recipes (0.17): list, read, check and import from outside, delete; automations and
+ * scripts made from one; own blueprints with versions.
+ */
+@Module({
+  imports: [HaModule, EditorModule, EntriesModule, LookupsModule],
+  controllers: [BlueprintsController, BlueprintFlowsController, OwnBlueprintsController],
+  providers: [
+    BlueprintsService,
+    BlueprintFlowsService,
+    OwnBlueprintsService,
+    BlueprintCheckerService,
+    { provide: RUN_BLUEPRINT_CHECK, useValue: runCheckInWorker },
+    { provide: BLUEPRINT_REPOSITORY, useClass: HaBlueprintRepository },
+    {
+      // Next to the overlay file: in the add-on /config/blueprint-versions (part of HA backups)
+      provide: OWN_HISTORY_DIR,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService): string => {
+        const overlayFile = config.get<string>(OVERLAY_ENV.file)?.trim() || DEFAULT_OVERLAY_FILE;
+        return join(dirname(overlayFile), OWN_HISTORY_FOLDER);
+      },
+    },
+    {
+      // The demo keeps them in memory, like its overlay
+      provide: OWN_HISTORY_REPOSITORY,
+      inject: [ConfigService, OWN_HISTORY_DIR],
+      useFactory: (config: ConfigService, dir: string): OwnHistoryRepository =>
+        isDemoMode(config.get<string>(DEMO_ENV))
+          ? new MemoryOwnHistoryRepository()
+          : new FileOwnHistoryRepository(dir),
+    },
+  ],
+  exports: [BlueprintsService, BlueprintCheckerService],
+})
+export class BlueprintsModule {}

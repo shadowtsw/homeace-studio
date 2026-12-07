@@ -1,0 +1,208 @@
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  UnprocessableEntityException,
+} from "@nestjs/common";
+
+import { apiError } from "src/common/api/api-response";
+import { MESSAGE_ID } from "src/messages/message-ids";
+import type { BlueprintDomain } from "../core/blueprints/blueprintFormat";
+import { FIELD_STATE, buildForm, type ValueProblem } from "../core/blueprints/formModel";
+import { formInputsOf } from "../core/blueprints/prefill";
+import type { Recipe } from "../core/blueprints/recipe";
+import type { Raw } from "../core/blueprints/tree";
+import { EditorService } from "../editor/editor.service";
+import { FlowsService } from "../editor/flows.service";
+import { EntriesService } from "../entries/entries.service";
+import { HomeFactsService } from "../lookups/home-facts.service";
+import type { VersionUser } from "../versions/versions.model";
+import { cleanValues } from "./blueprint-values";
+import { BlueprintsService } from "./blueprints.service";
+
+/** A value that does not fit; the flow is made or saved anyway (core `buildForm`, probe8). */
+export type ValueWarning = { key: string; problems: ValueProblem[] };
+
+export type CreateFromBlueprintOptions = {
+  domain: BlueprintDomain;
+  path: string;
+  name: string;
+  categoryPath?: string | null;
+  areaId?: string | null;
+  labelIds?: string[];
+  values: unknown;
+};
+
+export type CreatedFromBlueprint = {
+  entityId: string;
+  warnings: ValueWarning[];
+  /**
+   * Area and labels are set after HA made the flow; false when that failed. The flow is there, its
+   * area and labels can be set in the detail view.
+   */
+  isPlaced: boolean;
+};
+
+export type BlueprintValues = { domain: BlueprintDomain; path: string; values: Raw };
+
+export type ChangeValuesOptions = { entityId: string; values: unknown; user?: VersionUser };
+
+/**
+ * Automations and scripts made from a blueprint (A3 "Ausfüllen", A4 "Werte ändern"). They stay plain
+ * HA blueprint automations (`use_blueprint`) and run without HomeAce.
+ */
+@Injectable()
+export class BlueprintFlowsService {
+  private readonly logger = new Logger(BlueprintFlowsService.name);
+
+  constructor(
+    private readonly blueprints: BlueprintsService,
+    private readonly homeFacts: HomeFactsService,
+    private readonly flows: FlowsService,
+    private readonly editor: EditorService,
+    private readonly entries: EntriesService,
+  ) {}
+
+  /**
+   * Makes an automation or script from an installed blueprint, with name, folder, area and labels.
+   * HA itself takes almost any value (probe8), so HomeAce checks: a missing value refuses, a value
+   * that does not fit only warns.
+   *
+   * @throws BadRequestException `BLUEPRINT_VALUES_INVALID`; UnprocessableEntityException
+   *   `BLUEPRINT_VALUES_MISSING` (one problem `missing` per input), `BLUEPRINT_REFUSED` when HomeAce cannot read the
+   *   blueprint; NotFoundException `BLUEPRINT_NOT_FOUND`; `FLOW_INVALID` when HA refuses.
+   */
+  async create(options: CreateFromBlueprintOptions): Promise<CreatedFromBlueprint> {
+    const { domain, path } = options;
+    const { values, warnings } = await this.checkValues({ domain, path, values: options.values });
+
+    const { entityId } = await this.flows.create({
+      dto: { kind: domain, name: options.name, categoryPath: options.categoryPath },
+      copyOf: { use_blueprint: { path, input: values } },
+    });
+
+    const isPlaced = await this.place({
+      entityId,
+      areaId: options.areaId ?? null,
+      labelIds: options.labelIds ?? [],
+    });
+
+    return { entityId, warnings, isPlaced };
+  }
+
+  /** The blueprint and the stored values of a flow made from one, for A4. */
+  async values(entityId: string): Promise<BlueprintValues> {
+    const use = await this.editor.getBlueprintUse(entityId);
+    return { domain: use.kind, path: use.path, values: use.input };
+  }
+
+  /**
+   * Replaces all values of a flow made from a blueprint (A4). Saving ends a run in progress
+   * (probe11/12).
+   *
+   * @throws like {@link create}, and `BLUEPRINT_NOT_USED` for a flow of its own.
+   */
+  async changeValues({ entityId, values, user }: ChangeValuesOptions): Promise<ValueWarning[]> {
+    const use = await this.editor.getBlueprintUse(entityId);
+    const checked = await this.checkValues({ domain: use.kind, path: use.path, values });
+
+    await this.editor.saveBlueprintInput({ entityId, input: checked.values, user });
+    return checked.warnings;
+  }
+
+  /**
+   * Values for a blueprint file as HomeAce takes them: a fresh plain copy, checked against the home.
+   *
+   * @throws like {@link create}.
+   */
+  async checkValues({
+    domain,
+    path,
+    values,
+  }: {
+    domain: BlueprintDomain;
+    path: string;
+    values: unknown;
+  }): Promise<{ values: Raw; warnings: ValueWarning[] }> {
+    const recipe = await this.recipeOf({ domain, path });
+    const clean = cleanValues({ values, keys: recipe.ingredients.map((item) => item.key) });
+
+    if (!clean.isOk) {
+      throw new BadRequestException(
+        apiError({
+          message: MESSAGE_ID.blueprintValuesInvalid,
+          details: {
+            params: { input: clean.input ?? "" },
+            problems: [{ code: clean.problem, path: clean.input ?? "" }],
+          },
+        }),
+      );
+    }
+
+    const form = buildForm({
+      inputs: formInputsOf(recipe.ingredients),
+      sections: recipe.sections,
+      values: clean.values,
+      home: await this.homeFacts.facts(),
+    });
+
+    if (!form.canCreate) {
+      throw new UnprocessableEntityException(
+        apiError({
+          message: MESSAGE_ID.blueprintValuesMissing,
+          details: {
+            problems: form.missing.map((key) => ({ code: FIELD_STATE.missing, path: key })),
+          },
+        }),
+      );
+    }
+
+    const warnings = form.fields
+      .filter((field) => field.state === FIELD_STATE.wrong)
+      .map((field) => ({ key: field.key, problems: field.problems }));
+
+    return { values: clean.values, warnings };
+  }
+
+  private async recipeOf({
+    domain,
+    path,
+  }: {
+    domain: BlueprintDomain;
+    path: string;
+  }): Promise<Recipe> {
+    const { checked } = await this.blueprints.read({ domain, path });
+
+    if (!checked.isOk) {
+      throw new UnprocessableEntityException(
+        apiError({ message: MESSAGE_ID.blueprintRefused, details: { problems: checked.problems } }),
+      );
+    }
+
+    return checked.recipe;
+  }
+
+  /** Area and labels of a new flow; false when HA refused them (the flow stays). */
+  private async place({
+    entityId,
+    areaId,
+    labelIds,
+  }: {
+    entityId: string;
+    areaId: string | null;
+    labelIds: string[];
+  }): Promise<boolean> {
+    if (areaId === null && labelIds.length === 0) return true;
+
+    try {
+      await this.entries.update({
+        entityId,
+        changes: { ...(areaId ? { areaId } : {}), ...(labelIds.length > 0 ? { labelIds } : {}) },
+      });
+      return true;
+    } catch (error) {
+      this.logger.warn(`Area or labels of ${entityId} not set: ${String(error)}`);
+      return false;
+    }
+  }
+}

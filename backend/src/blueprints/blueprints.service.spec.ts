@@ -1,0 +1,142 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { ConflictException, UnprocessableEntityException } from "@nestjs/common";
+
+import { GATE_PROBLEM } from "../core/blueprints/blueprintFormat";
+import { createDemoHome } from "../demo/demo-home";
+import { DemoHaConnectionService, DemoHaRestService } from "../demo/demo-ha.services";
+import { FakeHa } from "../demo/fake-ha";
+import { HA_REST_PATH } from "../ha/ha.constants";
+import { BlueprintsService } from "./blueprints.service";
+import { runCheck } from "./check/blueprint-check";
+import { BlueprintCheckerService } from "./check/blueprint-checker.service";
+import { HaBlueprintRepository } from "./repositories/ha-blueprint.repository";
+
+const MOTION_LIGHT = readFileSync(
+  join(__dirname, "check", "__fixtures__", "motion-light.yaml"),
+  "utf8",
+);
+
+function setup() {
+  const fake = new FakeHa(createDemoHome());
+  const ha = new DemoHaConnectionService(fake);
+  const rest = new DemoHaRestService(fake);
+  // The check in-process (the worker has its own test, run-in-worker.spec.ts). The JSON copy stands
+  // for the worker's copy: the demo's structuredClone makes objects of Jest's outer realm.
+  const checker = new BlueprintCheckerService(({ request }) =>
+    Promise.resolve(runCheck(JSON.parse(JSON.stringify(request)) as typeof request)),
+  );
+  return { rest, service: new BlueprintsService(new HaBlueprintRepository(ha), checker) };
+}
+
+describe("BlueprintsService", () => {
+  it("lists automation and script blueprints, own ones marked", async () => {
+    const { service } = setup();
+
+    const list = await service.list();
+
+    expect(list.map((item) => [item.domain, item.path, item.isOwn])).toEqual([
+      ["script", "demo/ask_and_act.yaml", false],
+      ["automation", "homeace/evening_light.yaml", true],
+      ["automation", "demo/light_on_motion.yaml", false],
+    ]);
+    expect(list[2]).toMatchObject({
+      name: "Light on motion",
+      sourceUrl: "https://example.com/blueprints/light_on_motion.yaml",
+      inputCount: 3,
+      error: null,
+    });
+  });
+
+  it("reads an installed blueprint as a recipe through markers", async () => {
+    const { service } = setup();
+
+    const view = await service.read({ domain: "automation", path: "demo/light_on_motion.yaml" });
+
+    if (!view.checked.isOk) throw new Error(JSON.stringify(view.checked.problems));
+    const { recipe } = view.checked;
+    expect(recipe.ingredients.map((item) => [item.key, item.role])).toEqual([
+      ["motion", "required"],
+      ["light", "required"],
+      ["wait", "optional"],
+    ]);
+    expect(JSON.stringify(recipe.flow)).not.toContain("homeace-input-");
+    expect(recipe.flow.actions).toContainEqual({ delay: { "!input": "wait" } });
+  });
+
+  it("previews a text from outside with a free path, saving nothing", async () => {
+    const { service } = setup();
+
+    const preview = await service.preview(MOTION_LIGHT);
+
+    expect(preview).toMatchObject({
+      isOk: true,
+      suggestedPath: "imported/motion_light_now.yaml",
+      exists: false,
+    });
+    expect((await service.list()).length).toBe(3);
+  });
+
+  it("answers a refused text with the gate's problems", async () => {
+    const { service } = setup();
+
+    const preview = await service.preview(
+      "blueprint:\n  name: x\n  domain: automation\nx: !secret a\n",
+    );
+
+    expect(preview).toMatchObject({
+      isOk: false,
+      problems: [{ code: GATE_PROBLEM.forbiddenTag, params: { line: 4 } }],
+    });
+  });
+
+  it("imports only what it wrote itself and never overwrites unasked", async () => {
+    const { service } = setup();
+    const path = "imported/motion_light_now.yaml";
+
+    const saved = await service.importText({ text: MOTION_LIGHT, path, allowOverride: false });
+    expect(saved).toMatchObject({ path, name: "Motion light now", isOwn: false });
+
+    await expect(
+      service.importText({ text: MOTION_LIGHT, path, allowOverride: false }),
+    ).rejects.toBeInstanceOf(ConflictException);
+    await expect(
+      service.importText({ text: MOTION_LIGHT, path, allowOverride: true }),
+    ).resolves.toMatchObject({ path });
+  });
+
+  it("refuses to import into the own folder or a refused text", async () => {
+    const { service } = setup();
+
+    await expect(
+      service.importText({ text: MOTION_LIGHT, path: "homeace/x.yaml", allowOverride: false }),
+    ).rejects.toMatchObject({ response: { message: "BLUEPRINT_PATH_INVALID" } });
+    await expect(
+      service.importText({ text: "a: 1\n", path: "imported/x.yaml", allowOverride: false }),
+    ).rejects.toBeInstanceOf(UnprocessableEntityException);
+  });
+
+  it("does not delete a blueprint in use, then does", async () => {
+    const { rest, service } = setup();
+    const ref = { domain: "automation" as const, path: "demo/light_on_motion.yaml" };
+    await rest.post({
+      path: HA_REST_PATH.automationConfig + "bp1",
+      body: {
+        id: "bp1",
+        alias: "Hall light",
+        use_blueprint: {
+          path: ref.path,
+          input: { motion: "binary_sensor.terrace_motion", light: { entity_id: "light.terrace" } },
+        },
+      },
+    });
+
+    expect(await service.users(ref)).toEqual(["automation.hall_light"]);
+    await expect(service.delete(ref)).rejects.toBeInstanceOf(ConflictException);
+
+    await rest.delete(HA_REST_PATH.automationConfig + "bp1");
+    await service.delete(ref);
+    expect((await service.list()).map((item) => item.path)).not.toContain(ref.path);
+  });
+});

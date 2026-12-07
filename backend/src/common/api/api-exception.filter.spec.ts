@@ -28,6 +28,28 @@ function captureResponse(exception: unknown) {
 }
 
 describe("ApiExceptionFilter", () => {
+  it("keeps the 4xx status of a body parser error instead of a server error", () => {
+    // What express's body parser throws for a body over its limit
+    const tooLarge = Object.assign(new Error("request entity too large"), {
+      status: 413,
+      expose: true,
+      type: "entity.too.large",
+    });
+
+    expect(captureResponse(tooLarge)).toEqual({
+      status: 413,
+      body: { message: "PAYLOAD_TOO_LARGE", error: true, data: null },
+    });
+  });
+
+  it("never takes a status from an error that does not expose it", () => {
+    const internal = Object.assign(new Error("boom"), { status: 404 });
+    const log = jest.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+
+    expect(captureResponse(internal).status).toBe(500);
+    log.mockRestore();
+  });
+
   it("keeps the message ID and details of apiError payloads", () => {
     const exception = new NotFoundException(
       apiError({ message: MESSAGE_ID.notFound, details: { params: { id: "booking-1" } } }),

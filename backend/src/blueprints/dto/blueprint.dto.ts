@@ -1,0 +1,174 @@
+import { Type } from "class-transformer";
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsNotEmpty,
+  IsObject,
+  IsOptional,
+  IsString,
+  IsUrl,
+  Matches,
+  MaxLength,
+  Min,
+} from "class-validator";
+
+import { CATEGORY_PATH_MAX_LENGTH } from "../../categories/categories.constants";
+import { BLUEPRINT_DOMAIN, type BlueprintDomain } from "../../core/blueprints/blueprintFormat";
+import { FLOW_NAME_MAX_LENGTH } from "../../editor/editor.constants";
+import {
+  BLUEPRINT_PATH_MAX_LENGTH,
+  BLUEPRINT_TEXT_MAX_LENGTH,
+  SOURCE_URL_MAX_LENGTH,
+  WRITABLE_PATH,
+} from "../blueprints.constants";
+import { COPY_LANGUAGES, type CopyLanguage } from "../own/frozen-copy";
+import { NOTE_MAX_LENGTH } from "../own/own-history";
+
+const DOMAINS = Object.values(BLUEPRINT_DOMAIN);
+
+/** One installed blueprint, as HA lists it (`?domain=automation&path=homeace/motion_light.yaml`). */
+export class BlueprintRefQuery {
+  @IsIn(DOMAINS)
+  domain!: BlueprintDomain;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(BLUEPRINT_PATH_MAX_LENGTH)
+  path!: string;
+}
+
+/** A blueprint text from outside: a file, a link the browser fetched, pasted text. */
+export class CheckBlueprintDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(BLUEPRINT_TEXT_MAX_LENGTH)
+  text!: string;
+}
+
+export class ImportBlueprintDto extends CheckBlueprintDto {
+  /** Below `blueprints/<domain>/`, never in `homeace/` (own blueprints only). */
+  @IsString()
+  @Matches(WRITABLE_PATH)
+  path!: string;
+
+  /** Replace a blueprint that is there already; only after the user said so. */
+  @IsOptional()
+  @IsBoolean()
+  allowOverride?: boolean;
+
+  @IsOptional()
+  @IsUrl({ protocols: ["http", "https"], require_protocol: true, require_tld: false })
+  @MaxLength(SOURCE_URL_MAX_LENGTH)
+  sourceUrl?: string;
+}
+
+/** Labels one new flow gets at most; HA's own dialog has no limit, a request needs one. */
+const LABELS_MAX = 50;
+const ID_MAX_LENGTH = 100;
+
+/** Values of a blueprint flow: input key → value. Checked by `cleanValues` and `buildForm`. */
+export class BlueprintValuesDto {
+  @IsObject()
+  values!: Record<string, unknown>;
+}
+
+/** A new automation or script from an installed blueprint (A3), placed like a new flow (probe8). */
+export class CreateFromBlueprintDto extends BlueprintValuesDto {
+  @IsIn(DOMAINS)
+  domain!: BlueprintDomain;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(BLUEPRINT_PATH_MAX_LENGTH)
+  path!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(FLOW_NAME_MAX_LENGTH)
+  name!: string;
+
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(CATEGORY_PATH_MAX_LENGTH)
+  categoryPath?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(ID_MAX_LENGTH)
+  areaId?: string | null;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(LABELS_MAX)
+  @IsString({ each: true })
+  @MaxLength(ID_MAX_LENGTH, { each: true })
+  labelIds?: string[];
+}
+
+/** Automations listed to stay on the version so far; more than HA could hold is refused. */
+const STAY_ON_MAX = 1_000;
+const ENTITY_ID_MAX_LENGTH = 255;
+
+/** A recipe the frontend sends; the worker checks it like a file (`checkRecipe`). */
+export class OwnRecipeDto {
+  @IsObject()
+  recipe!: Record<string, unknown>;
+}
+
+/** A new own blueprint (scene B). */
+export class CreateOwnBlueprintDto extends OwnRecipeDto {
+  /** What it is for or what changed, plain text. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(NOTE_MAX_LENGTH)
+  note?: string;
+}
+
+/** An own blueprint's main file and the recipe of its next version. */
+export class OwnPlanDto extends OwnRecipeDto {
+  @IsIn(DOMAINS)
+  domain!: BlueprintDomain;
+
+  @IsString()
+  @Matches(WRITABLE_PATH)
+  path!: string;
+}
+
+/** The next version of an own blueprint (dialog "Für welche Automationen soll Version N gelten?"). */
+export class UpdateOwnBlueprintDto extends OwnPlanDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(NOTE_MAX_LENGTH)
+  note?: string;
+
+  /** Entity IDs that stay on the version so far. */
+  @IsArray()
+  @ArrayMaxSize(STAY_ON_MAX)
+  @IsString({ each: true })
+  @MaxLength(ENTITY_ID_MAX_LENGTH, { each: true })
+  stayOn!: string[];
+
+  /** The UI language, for the texts of a frozen copy. */
+  @IsOptional()
+  @IsIn(COPY_LANGUAGES)
+  language?: CopyLanguage;
+}
+
+/** One version of an own blueprint (`?domain&path&number`). */
+export class OwnVersionQuery extends BlueprintRefQuery {
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  number!: number;
+}
+
+/** "Auf Version N umstellen" with the values for that version. */
+export class MoveFlowDto extends BlueprintValuesDto {
+  @IsInt()
+  @Min(1)
+  number!: number;
+}

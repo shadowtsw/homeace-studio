@@ -6,8 +6,10 @@ writes a blueprint again, or fills it in to an automation or script. A recipe al
 existing automation ("Blueprint daraus machen").
 
 **Status (0.17, in build):** the core (`core/blueprints/`) is done with tests: reader, gate, recipe,
-form model, room presets, formulas, "Je nachdem", YAML writer, dry-run interface. Backend endpoints and
-UI follow (build plan 0.17: package 2 backend, then the UI packages). Nothing of it is visible yet.
+form model, room presets, formulas, "Je nachdem", YAML writer, dry-run interface. The backend
+(package 2) lists, reads, checks, imports and deletes blueprints ([api.md](../api.md#blueprints-apiblueprints)),
+makes automations and scripts from one, changes their values, delivers the device facts, and keeps
+own blueprints with versions and frozen copies. No UI yet.
 
 ## Words
 
@@ -40,16 +42,58 @@ UI follow (build plan 0.17: package 2 backend, then the UI packages). Nothing of
 | YAML writer (no dependency) | `core/blueprints/yamlWriter.ts` |
 | Coverage of field kinds | `core/blueprints/coverage.ts` |
 | HA check probes: save, overwrite, frozen copy | `scripts/ha-check/checks-blueprints.mjs` |
+| Backend: list, read, check, import, delete | `backend/src/blueprints/blueprints.service.ts`, `blueprints.controller.ts` |
+| Backend: YAML reader with HA's rules, only `!input` | `backend/src/blueprints/check/ha-yaml.ts` |
+| Backend: the whole check of a text, recipe or tree (reader → gate → recipe → written → read back) | `backend/src/blueprints/check/blueprint-check.ts` |
+| Backend: the check in a worker with time and memory limits, at most two at once | `check/run-in-worker.ts`, `check/blueprint-check.worker.ts`, `check/blueprint-checker.service.ts` |
+| Backend: list rows, reading an installed blueprint through markers | `backend/src/blueprints/blueprint-read.ts` |
+| Backend: paths HomeAce writes (import, own, frozen copy, free name) | `backend/src/blueprints/blueprint-paths.ts` |
+| Backend: make a flow from a blueprint, change its values (A3, A4) | `backend/src/blueprints/blueprint-flows.service.ts`, `blueprint-flows.controller.ts` |
+| Backend: values from the browser → fresh plain copy within limits | `backend/src/blueprints/blueprint-values.ts` |
+| Backend: read and save `use_blueprint` of a stored flow | `EditorService.getBlueprintUse`, `saveBlueprintInput` (`backend/src/editor/editor.service.ts`) |
+| Backend: own blueprints, versions, frozen copies, moving forward (B, E3) | `backend/src/blueprints/own/own-blueprints.service.ts`, `own-blueprints.controller.ts` |
+| Backend: version rules (numbers, limit, which file holds which) | `backend/src/blueprints/own/own-history.ts` |
+| Backend: name and note of a frozen copy per language | `backend/src/blueprints/own/frozen-copy.ts` |
+| Backend: versions stored, one gzipped file per own blueprint | `backend/src/blueprints/repositories/own-history.repository.ts` |
+| Backend: move a flow onto another blueprint file (three saves) | `EditorService.moveToBlueprint` |
+| Backend: home facts for `buildForm`, device list | `backend/src/lookups/home-facts.ts`, `home-facts.service.ts`, `devices.controller.ts` |
+| Demo: blueprint files and HA's `blueprint/*` answers | `backend/src/demo/demo-blueprints.ts`, `demo/fake-ha/blueprints.ts` (also: a blueprint flow is refused without a required value and handed out filled in, like HA) |
 
 `core/` is copied to the frontend and the backend (see [recipes.md](../recipes.md#shared-code-in-core)).
 
-## Call chain (planned for package 2)
+## Call chain
 
-File, link or pasted text → backend: size check, YAML parse with HA's rules, only `!input` as a tag →
-`checkBlueprint` (gate) → `recipeFromBlueprint` → frontend: `openWithArea` / `buildForm` → values →
-backend: gate again, `writeYaml(blueprintTree(recipe))` → `blueprint/save` under
-`blueprints/<domain>/homeace/` → automation with `use_blueprint` and the values. The frontend shows
-`fillRecipe` / `dryRunInputForBlueprint` before anything is saved.
+**From outside** (file, link, pasted text; scene A5): the browser reads the file or fetches the link
+(HomeAce's backend never goes to the internet) → `POST /api/blueprints/check` → worker: size ≤ 1 MB,
+`readHaYaml` (HA's rules, only `!input`) → `checkBlueprint` (gate) → `recipeFromBlueprint` →
+`writeYaml(blueprintTree(recipe))` → that YAML read back must be the same tree → answer: recipe and
+texts, never the YAML. Saving (`POST /api/blueprints/import`) sends the text again and runs the whole
+check again; `blueprint/save` gets only the YAML HomeAce wrote.
+
+**Installed** (scene A2): `blueprint/list` gives the header; `blueprint/substitute` with a marker
+(`homeace-input-<random>-<key>`) for every input gives the body; markers become `!input` places again;
+the tree goes through the same worker check.
+
+**Using one** (A3): frontend `openWithArea` / `buildForm` → `POST /api/blueprints/flows` → read the
+blueprint as a recipe (as above) → `cleanValues` (only its inputs, plain JSON, limits) → `buildForm`
+against the home facts (missing refuses, wrong warns) → `FlowsService.create` with
+`{ use_blueprint: { path, input } }` (name, folder, first version) → `EntriesService.update` for area
+and labels. The flow is a plain HA blueprint automation and runs without HomeAce.
+
+**Changing values** (A4): `GET …/flows/:entityId/values` → form → `PUT …/values` → same checks →
+`EditorService.saveBlueprintInput` replaces only `use_blueprint.input` and records a version.
+
+**Own blueprint** (B): recipe → `POST /api/blueprints/own` → worker check (`checkRecipe`) → free path
+in `homeace/` → `blueprint/save` without overwrite → version 1 in its history.
+
+**Next version** (E, dialog "Für welche Automationen soll Version N gelten?"): `POST …/own/plan` gives
+per automation what would be missing or lose its effect → `PUT …/own` with `stayOn` → worker check →
+frozen copy of the version so far (`frozenRecipe`, checked again) → `blueprint/save` → each automation
+in `stayOn` moves onto it (`EditorService.moveToBlueprint`: keep its state as a version, three saves)
+→ main file overwritten (`allow_override`) → version N+1. **Forward** (E3 c): `POST
+…/flows/:entityId/move` → values checked against that version → `moveToBlueprint`; a copy nobody uses
+any more is named, the app offers "Datei entfernen" (`DELETE /api/blueprints`), its version stays in the
+list. The frontend shows `fillRecipe` / `dryRunInputForBlueprint` before anything is saved.
 
 ## Rules
 
@@ -69,6 +113,17 @@ backend: gate again, `writeYaml(blueprintTree(recipe))` → `blueprint/save` und
   sign (`1e5` and `1.5e3` are text, `1.5e+3` is 1500); a block scalar at the end of a file without a
   final line break keeps no line break. Dates (`2024-01-02`) become date objects, which the gate
   refuses. Measured against HA's own loader on 616 community files: same reading for all.
+- **The reader takes nothing else** (`ha-yaml.ts`, library `yaml` 2.x): every tag but `!input` (also
+  `!!str`), a `%TAG` directive, `%YAML` other than 1.1, a key twice in one mapping, a mapping or list
+  as a key, more than one document, and more aliases than `MAX_ALIAS_COUNT` (100 by the library's
+  weighting; the most demanding of 626 community files needs 3) refuse the file. A problem names line
+  and column, never the text. When an update of the library changes its YAML 1.1 rules, `pyYamlTags`
+  throws and every check fails closed (a test names it).
+- **The check runs apart** (`run-in-worker.ts`): its own worker thread, 8 s, 128 MB heap, 4 MB stack,
+  at most two at once (`429 BLUEPRINT_BUSY`); then the worker is ended and the file refused
+  (`timeout`). The largest community file (150 KB) takes 167 ms, a 900 KB text about 200 ms.
+- **Reading an installed blueprint has a gap:** an input HA hides with `visible` comes back from
+  `blueprint/substitute` as its default instead of a marker, so its place is missing in the recipe.
 - **Write YAML like HA reads it.** `writeYaml` leaves a text plain only when it is a word, an entity ID
   or a sentence without YAML signs, and not a reserved word; everything else is in double quotes.
   Numbers with an exponent get a dot and a sign (`1.0e+21`). Texts over several lines become literal
@@ -87,7 +142,21 @@ backend: gate again, `writeYaml(blueprintTree(recipe))` → `blueprint/save` und
   entity that does not exist, a number out of range). Missing required values block creating; wrong
   values warn (`VALUE_PROBLEM`).
 - **The automation's own keys win** (probe9): alias, description and also own triggers, conditions,
-  actions or mode replace the blueprint's.
+  actions or mode replace the blueprint's. Changing values keeps them.
+- **Saving values ends a run** (probe11/12): HA reloads the flow, a run in progress stops. The app says
+  so before saving.
+- **Versions of own blueprints** (`own-history.ts`): fixed numbers, never reused; the newest lives in
+  the main file, older ones automations stay on in frozen copies `<name>_vN.yaml` ("… (Version N)").
+  Which version an automation runs on follows from HA alone (its `use_blueprint.path`), so nothing per
+  automation is kept outside HA. At most 30 versions without a copy; one with a copy and the newest
+  never drop out. Stored next to the overlay in `blueprint-versions/` (one gzipped file per own
+  blueprint, part of HA backups), in memory in the demo. Only own blueprints (`homeace/`) have
+  versions; imported and HA's own follow with pool #22.
+- **Moving only forward**, and the automation's state before is kept as a version of its own first
+  (`closeOpen`), so it can be brought back.
+- **Values from the browser** (`blueprint-values.ts`): only the blueprint's inputs, plain JSON, no
+  `!input` or prototype keys at any depth, ≤ 20 deep, ≤ 5,000 parts, texts ≤ 100,000 characters. An
+  empty value is left out, so HA takes the default instead of an empty one.
 - **Things are never fixed, slots neither** (`fixIngredient` refuses). From an automation, every thing
   becomes a required ingredient; `sun.sun` stays fixed (same in every home).
 - **Places by name, not entity ID** (ground for pool #24): a recipe names places by the ingredient
@@ -104,13 +173,14 @@ by model, 1 by model ID), 119 targets, 10 areas.
 | Fact | Today | Needed for |
 | --- | --- | --- |
 | entity: ID, domain, device class, device, area | `/api/entities` (`EntityOption`) | all entity filters |
-| entity: integration (registry `platform`) | missing in `EntityOption` | `integration` filter (144 + 8) |
+| entity: integration (registry `platform`) | `EntityOption.integration` | `integration` filter (144 + 8) |
 | entity: supported features | missing | not checked (2 inputs), shown only |
-| device: ID, name, area, manufacturer, model | `config/device_registry/list` (`HaDevice`), no device list endpoint | device fields |
-| device: model ID | missing in `HaDevice` | `model_id` filter (1) |
-| device: integrations | missing | `integration` filter (50); from its entities' `platform` and their config entries' domain, not from the device's `config_entries` (removed in HA 2027.8, see [ha-compatibility.md](../ha-compatibility.md)) |
+| device: ID, name, area, manufacturer, model | `GET /api/devices` (`DeviceOption`) | device fields |
+| device: model ID | `HaDevice.model_id`, `DeviceOption.modelId` | `model_id` filter (1) |
+| device: integrations | `DeviceOption.integrations` | `integration` filter (50); from its entities' `platform` and their config entries' domain, not from the device's `config_entries` (removed in HA 2027.8, see [ha-compatibility.md](../ha-compatibility.md)) |
 
-Package 2 adds these as `EntityFacts` / `DeviceFacts` (`selectors.ts`).
+The backend builds `EntityFacts` / `DeviceFacts` (`selectors.ts`) from them in `home-facts.ts` and checks
+values with them; the frontend gets the same facts from `/api/entities` and `/api/devices`.
 
 ## Coverage
 

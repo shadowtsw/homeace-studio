@@ -14,11 +14,13 @@ import type { ApiResponse } from "./api-response";
 
 /** Statuses from here on are server errors: logged, and never expose details. */
 const FIRST_SERVER_ERROR_STATUS: number = HttpStatus.INTERNAL_SERVER_ERROR;
+const FIRST_CLIENT_ERROR_STATUS: number = HttpStatus.BAD_REQUEST;
 
 const FALLBACK_MESSAGE_ID_BY_STATUS: Partial<Record<number, MessageId>> = {
   [HttpStatus.BAD_REQUEST]: MESSAGE_ID.validationFailed,
   [HttpStatus.NOT_FOUND]: MESSAGE_ID.notFound,
   [HttpStatus.CONFLICT]: MESSAGE_ID.conflict,
+  [HttpStatus.PAYLOAD_TOO_LARGE]: MESSAGE_ID.payloadTooLarge,
 };
 
 /**
@@ -33,7 +35,9 @@ export class ApiExceptionFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
     const response = host.switchToHttp().getResponse<Response>();
     const status =
-      exception instanceof HttpException ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
+      exception instanceof HttpException
+        ? exception.getStatus()
+        : (clientErrorStatusOf(exception) ?? HttpStatus.INTERNAL_SERVER_ERROR);
 
     if (status >= FIRST_SERVER_ERROR_STATUS) {
       this.logger.error(exception);
@@ -70,6 +74,20 @@ function hasKnownMessageId(
   }
 
   return isKnownMessageId((payload as { message?: unknown }).message);
+}
+
+/**
+ * The 4xx status of an error the body parser throws (body too large, broken JSON): it marks them
+ * with `expose: true`. They are the client's, not a server error.
+ */
+function clientErrorStatusOf(exception: unknown): number | null {
+  if (typeof exception !== "object" || exception === null) return null;
+  const { status, expose } = exception as { status?: unknown; expose?: unknown };
+  const isClientError =
+    typeof status === "number" &&
+    status >= FIRST_CLIENT_ERROR_STATUS &&
+    status < FIRST_SERVER_ERROR_STATUS;
+  return isClientError && expose === true ? status : null;
 }
 
 function fallbackMessageId(status: number): MessageId {

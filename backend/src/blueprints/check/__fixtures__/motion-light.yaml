@@ -1,0 +1,28 @@
+# comments never reach HA
+blueprint:
+  name: Motion light <b>now</b>
+  domain: automation
+  input:
+    motion:
+      name: Motion sensor
+      selector:
+        entity:
+          filter:
+            domain: binary_sensor
+    light:
+      name: Light
+      selector:
+        target: {}
+    wait:
+      name: Wait
+      default: 120
+      selector:
+        number: { min: 0, max: 3600 }
+triggers:
+  - trigger: state
+    entity_id: !input motion
+    to: "on"
+actions:
+  - action: light.turn_on
+    target: !input light
+  - delay: !input wait

@@ -2,9 +2,11 @@ import { Logger, ValidationPipe } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
+import { json } from "express";
 
 import { API_PREFIX, APP_ENV, DEFAULT_PORT } from "./app.constants";
 import { AppModule } from "./app.module";
+import { BLUEPRINT_BODY_LIMIT, BLUEPRINTS_ROUTE } from "./blueprints/blueprints.constants";
 import { VALIDATION_PIPE_OPTIONS } from "./common/pipes/validation-pipe.options";
 import { DEMO_DELAY_ENV, demoDelayMs } from "./demo/demo-delay";
 import { DEMO_ENV, isDemoMode } from "./demo/demo.constants";
@@ -14,7 +16,8 @@ import { createIngressOnly } from "./ha/ingress-only";
 import { localOnly } from "./ha/local-only";
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // Body parsers come below, after the guard: only the blueprint routes take large bodies
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bodyParser: false });
   const config = app.get(ConfigService);
   const staticDir = config.get<string>(APP_ENV.staticDir)?.trim();
 
@@ -25,6 +28,11 @@ async function bootstrap(): Promise<void> {
   } else if (!isDemoMode(config.get<string>(DEMO_ENV))) {
     app.use(localOnly);
   }
+
+  // A blueprint text may have 1 MB (more as JSON); everything else keeps Express's 100 KB
+  app.use(`/${API_PREFIX}/${BLUEPRINTS_ROUTE}`, json({ limit: BLUEPRINT_BODY_LIMIT }));
+  app.useBodyParser("json");
+  app.useBodyParser("urlencoded", { extended: true });
 
   app.setGlobalPrefix(API_PREFIX);
   app.useGlobalPipes(new ValidationPipe(VALIDATION_PIPE_OPTIONS));

@@ -10,6 +10,7 @@ export const MESSAGE_ID = {
   notFound: "NOT_FOUND",
   conflict: "CONFLICT",
   requestFailed: "REQUEST_FAILED",
+  payloadTooLarge: "PAYLOAD_TOO_LARGE",
   internalError: "INTERNAL_ERROR",
 
   // Validation constraints, used in `data.fields[].message`
@@ -164,6 +165,24 @@ export const MESSAGE_ID = {
   themeInvalid: "THEME_INVALID",
   themeLimitReached: "THEME_LIMIT_REACHED",
   themeNotFound: "THEME_NOT_FOUND",
+
+  // Blueprints (0.17)
+  blueprintNotFound: "BLUEPRINT_NOT_FOUND",
+  blueprintRefused: "BLUEPRINT_REFUSED",
+  blueprintBusy: "BLUEPRINT_BUSY",
+  blueprintPathInvalid: "BLUEPRINT_PATH_INVALID",
+  blueprintExists: "BLUEPRINT_EXISTS",
+  blueprintInvalid: "BLUEPRINT_INVALID",
+  blueprintInUse: "BLUEPRINT_IN_USE",
+  blueprintSaved: "BLUEPRINT_SAVED",
+  blueprintDeleted: "BLUEPRINT_DELETED",
+  blueprintValuesInvalid: "BLUEPRINT_VALUES_INVALID",
+  blueprintValuesMissing: "BLUEPRINT_VALUES_MISSING",
+  blueprintNotUsed: "BLUEPRINT_NOT_USED",
+  blueprintValuesSaved: "BLUEPRINT_VALUES_SAVED",
+  blueprintVersionInvalid: "BLUEPRINT_VERSION_INVALID",
+  blueprintVersionSaved: "BLUEPRINT_VERSION_SAVED",
+  blueprintMoved: "BLUEPRINT_MOVED",
 } as const;
 
 export type MessageId = (typeof MESSAGE_ID)[keyof typeof MESSAGE_ID];
