@@ -9,7 +9,9 @@ Home Assistant:
   worked out from its config and the states, without running anything. Entry point
   `runDryRun.ts`, types in `dryrunFormat.ts`.
 
-The templates of 0.16 join later.
+- `blueprints/`: blueprints and recipes (0.17): the gate for a blueprint from outside, the reader,
+  the recipe (blueprint ↔ recipe ↔ automation), the form model, presets for a room, formulas and
+  "Je nachdem", the YAML writer. See `docs/features/blueprints.md`.
 
 - **Edit only here.** `node scripts/sync-core.mjs` copies everything into `frontend/src/core/` and
   `backend/src/core/`; each side builds its copy like its own code. The checks fail while a copy

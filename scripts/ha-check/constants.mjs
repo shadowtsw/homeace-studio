@@ -87,4 +87,11 @@ export const TEST_DATA = {
   failingScript: { key: "check_failing", name: "Check failing script" },
   /** Made from HA's own blueprint by the checks (0.15.1): read-only, then deleted in HA. */
   blueprint: { id: "3001", name: "Check blueprint", path: "homeassistant/motion_light.yaml" },
+  /** An own blueprint where the app keeps them, and its frozen copy (0.17); removed afterwards. */
+  ownBlueprint: {
+    main: "homeace/ha_check_light.yaml",
+    copy: "homeace/ha_check_light_v1.yaml",
+    onCopy: { id: "3002", name: "Check on version 1" },
+    onMain: { id: "3003", name: "Check on version 2" },
+  },
 };
