@@ -90,6 +90,25 @@
           :placeholder="t('blueprints.fill.list.search')"
           :aria-label="t('blueprints.fill.list.search')"
         />
+        <!-- "Je nachdem" (D1): where a helper goes in as a formula, rows of conditions go too -->
+        <button
+          v-if="isConditionalOffered && !search"
+          type="button"
+          class="fill-list__row"
+          :class="{ 'fill-list__row--on': isConditional }"
+          data-fill-conditional-row
+          @click="conditionalStore.open(ingredient.key)"
+        >
+          <span class="fill-list__icon">
+            <span class="mdi" :class="isConditional ? 'mdi-check' : 'mdi-call-split'" />
+          </span>
+          <span class="fill-list__main">
+            <span class="fill-list__name">{{ t("blueprints.conditional.listRow") }}</span>
+            <span class="fill-list__sub">{{
+              t(`blueprints.conditional.example.${ingredient.field}`)
+            }}</span>
+          </span>
+        </button>
         <FillListRow
           v-for="row in shown(candidates.here)"
           :key="row.id"
@@ -179,6 +198,7 @@ import { useI18n } from "vue-i18n";
 import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
 import { CATEGORY_FILTER } from "@/constants/entries";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
+import { useConditionalStore } from "@/stores/conditionalStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import {
@@ -187,6 +207,7 @@ import {
   scopeOf,
   type FillRow,
 } from "@/utils/blueprints/fillCandidates";
+import { canBeConditional, conditionalOf } from "@/utils/blueprints/conditionalValues";
 import {
   isPickable,
   selectOptions,
@@ -225,6 +246,7 @@ const emit = defineEmits<{ openNav: [] }>();
 
 const { t } = useI18n();
 const fillStore = useBlueprintFillStore();
+const conditionalStore = useConditionalStore();
 const lookups = useLookupsStore();
 const studio = useStudioStore();
 const search = ref("");
@@ -249,6 +271,12 @@ const chosen = computed(() => {
   const helperId = helperIdOf({ field: ingredient.value.field, value: value.value });
   return helperId ? [helperId] : [];
 });
+const isConditionalOffered = computed(() =>
+  current.value && ingredient.value
+    ? canBeConditional({ recipe: current.value.recipe, ingredient: ingredient.value })
+    : false,
+);
+const isConditional = computed(() => conditionalOf(value.value) !== null);
 const chosenOption = computed(() =>
   typeof value.value === "string" ? value.value : ingredient.value?.default,
 );

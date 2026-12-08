@@ -151,6 +151,7 @@
       @cancel="isLeaving = false"
       @confirm="drop"
     />
+    <ConditionalDialog :is-technical-details-visible="isTechnicalDetailsVisible" />
   </section>
 </template>
 
@@ -184,6 +185,7 @@ import { isEmptyValue, valueText } from "@/utils/blueprints/ingredientText";
 import type { Label } from "@/types/entry";
 import { toggleItem } from "@/utils/list";
 
+import ConditionalDialog from "./ConditionalDialog.vue";
 import FillValue from "./FillValue.vue";
 import RecipeView from "./RecipeView.vue";
 import type { TileNote, TileTone } from "./RecipeTile.vue";
@@ -311,6 +313,7 @@ function placeText(key: string): string | null {
       entityNames: names.value,
       texts: flowTexts.value,
       fromHelper: (name) => t("blueprints.fill.fromHelper", { name }),
+      fromConditional: (count) => t("blueprints.conditional.cases", { count }),
     }) || null
   );
 }
