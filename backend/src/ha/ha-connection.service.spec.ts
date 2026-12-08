@@ -147,6 +147,36 @@ describe("HaConnectionService", () => {
     expect(await settled).toBeInstanceOf(HaTimeoutError);
   });
 
+  it("does not end the app when the first event times out while the subscription still waits", async () => {
+    // Node ends the app on an unhandled rejection, and Jest fails the test on one. The request
+    // hangs here on purpose: in real Node the first event's timer runs as a task of its own
+    // before the request's timer of the same length, so nothing else would handle it in time.
+    jest.useFakeTimers({ doNotFake: ["setImmediate"] });
+    const hanging = new Promise<unknown>(() => undefined);
+    const internals = service as unknown as { request: () => Promise<unknown> };
+    jest.spyOn(internals, "request").mockReturnValue(hanging);
+    const result = service.snapshot({ type: "subscribe_entities" });
+    void result.catch(() => undefined);
+    await logIn(FakeSocket.instances[0]);
+
+    await jest.advanceTimersByTimeAsync(HA_REQUEST_TIMEOUT_MS);
+    await flushPromises();
+    await flushPromises();
+
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it("says HA did not answer in time when a subscription gets no answer at all", async () => {
+    jest.useFakeTimers({ doNotFake: ["setImmediate"] });
+    const result = service.snapshot({ type: "subscribe_entities" });
+    const settled = result.catch((error: unknown) => error);
+    await logIn(FakeSocket.instances[0]);
+
+    await jest.advanceTimersByTimeAsync(HA_REQUEST_TIMEOUT_MS);
+
+    expect(await settled).toBeInstanceOf(HaTimeoutError);
+  });
+
   it("logs in with the token and resolves the command result", async () => {
     const { socket, result } = await startLoggedIn<string[]>(service, "get_states");
 
