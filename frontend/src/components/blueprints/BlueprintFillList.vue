@@ -90,6 +90,9 @@
           :placeholder="t('blueprints.fill.list.search')"
           :aria-label="t('blueprints.fill.list.search')"
         />
+        <p v-if="isNarrowHintShown" class="fill-list__say" data-fill-narrow-hint>
+          {{ t("blueprints.fill.list.narrowHint") }}
+        </p>
         <!-- "Je nachdem" (D1): where a helper goes in as a formula, rows of conditions go too -->
         <button
           v-if="isConditionalOffered && !search"
@@ -109,14 +112,32 @@
             }}</span>
           </span>
         </button>
-        <FillListRow
-          v-for="row in shown(candidates.here)"
-          :key="row.id"
-          :row="row"
-          :is-chosen="chosen.includes(row.id)"
-          :area-name="areaName(row.areaId)"
-          @toggle="toggle(row.id)"
-        />
+        <!-- A long list in groups by area, the new entry's area first (0.17-Fund 5) -->
+        <template v-if="hereGroups">
+          <template v-for="group in hereGroups" :key="group.areaId ?? ''">
+            <div class="fill-list__group" :data-fill-area-group="group.areaId ?? ''">
+              {{ areaName(group.areaId) ?? t("blueprints.fill.list.noArea") }}
+            </div>
+            <FillListRow
+              v-for="row in group.rows"
+              :key="row.id"
+              :row="row"
+              :is-chosen="chosen.includes(row.id)"
+              :area-name="null"
+              @toggle="toggle(row.id)"
+            />
+          </template>
+        </template>
+        <template v-else>
+          <FillListRow
+            v-for="row in shown(candidates.here)"
+            :key="row.id"
+            :row="row"
+            :is-chosen="chosen.includes(row.id)"
+            :area-name="areaName(row.areaId)"
+            @toggle="toggle(row.id)"
+          />
+        </template>
         <p v-if="candidates.here.length > LIMIT" class="fill-list__say">
           {{ t("blueprints.fill.list.more", { count: candidates.here.length - LIMIT }) }}
         </p>
@@ -213,7 +234,9 @@ import { useLookupsStore } from "@/stores/lookupsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import {
   candidatesFor,
+  groupByArea,
   helperCandidatesFor,
+  LONG_FILL_LIST,
   scopeOf,
   type FillRow,
 } from "@/utils/blueprints/fillCandidates";
@@ -339,6 +362,20 @@ const candidates = computed(() => {
 });
 
 const shown = (rows: FillRow[]): FillRow[] => rows.slice(0, LIMIT);
+
+/** 0.17-Fund 5: past about a dozen, the list groups by area; under "Alle" a hint says how to narrow. */
+const isLong = computed(() => (candidates.value?.here.length ?? 0) > LONG_FILL_LIST);
+const isNarrowHintShown = computed(() => scope.value.kind === "all" && isLong.value);
+/** Null while short, or when the navigation already points at one area. */
+const hereGroups = computed(() => {
+  const list = candidates.value;
+  if (!list || !isLong.value || scope.value.kind === "area") return null;
+  return groupByArea({
+    rows: shown(list.here),
+    firstAreaId: fillStore.fill?.areaId ?? null,
+    nameOf: (areaId) => areaName(areaId) ?? areaId,
+  });
+});
 
 /** A click takes it, or gives it back when it is in already (a value then has its default). */
 function toggle(id: string): void {

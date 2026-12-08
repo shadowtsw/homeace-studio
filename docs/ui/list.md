@@ -158,7 +158,10 @@ marked, it shows `BlueprintFillList` in place of everything else: what fits wher
 points, what belongs to no room below, what does not fit on request. A value that takes a helper
 lists helpers of its kind (value helpers first, with what they hold); the navigation then counts
 only what fits. A YAML field (an input without a field of its own) shows its code editor here, as in
-the dummy; a place for own steps says that its steps are edited in the flow. See
+the dummy; a place for own steps says that its steps are edited in the flow. A long list (more than
+12) groups by area, the new entry's area first; under "Alle" a grey hint points to the navigation
+(0.17-Fund 5). A usable row of `BlueprintList` drags onto a folder of the navigation to fill it in
+there (0.17-Fund 4). See
 [../features/blueprints.md](../features/blueprints.md).
 
 ## Check-up node

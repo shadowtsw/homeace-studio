@@ -97,6 +97,12 @@ export class McpHttpServer implements OnApplicationBootstrap, OnModuleDestroy {
   ) {}
 
   onApplicationBootstrap(): void {
+    // The demo app has no part for an AI: no second port in HA's network (ha.constants.ts, DEMO_ADDON)
+    if (this.access.isDemoAddon) {
+      this.logger.log("Demo app: the AI access (MCP) stays off");
+      return;
+    }
+
     // A taken port (e.g. a second local backend) must not stop the app; MCP is optional.
     this.start(this.access.port).catch((error: Error) =>
       this.logger.error(`MCP endpoint not started: ${error.message}`),

@@ -1,15 +1,24 @@
 import { Logger, Module } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 
-import { DEMO_ENDPOINT, DEMO_ENV, isDemoMode } from "../demo/demo.constants";
+import { isEnvFlagOn } from "../common/utils/env-flag";
+import { DEMO_ENDPOINT, DEMO_ENV, INGRESS_ONLY_ENV, isDemoMode } from "../demo/demo.constants";
 import { createDemoHome } from "../demo/demo-home";
 import { DemoHaConnectionService, DemoHaRestService } from "../demo/demo-ha.services";
 import { FakeHa } from "../demo/fake-ha";
 import { HaConnectionService } from "./ha-connection.service";
 import { HaRestService } from "./ha-rest.service";
 import { resolveHaEndpoint, type HaEndpoint } from "./ha-endpoint";
-import { FAKE_HA, HA_ENDPOINT, HA_ENV, LISTEN_HOST, LISTEN_HOST_ENV } from "./ha.constants";
+import {
+  DEMO_ADDON,
+  FAKE_HA,
+  HA_ENDPOINT,
+  HA_ENV,
+  LISTEN_HOST,
+  LISTEN_HOST_ENV,
+} from "./ha.constants";
 import { listenHost } from "./listen-host";
+import { isDemoAddon, isSupervisorTokenSet } from "./request-guard";
 
 @Module({
   providers: [
@@ -39,6 +48,16 @@ import { listenHost } from "./listen-host";
             }),
     },
     {
+      provide: DEMO_ADDON,
+      inject: [ConfigService, FAKE_HA],
+      useFactory: (config: ConfigService, fake: FakeHa | null): boolean =>
+        isDemoAddon({
+          isDemo: fake !== null,
+          isIngressOnly: isEnvFlagOn(config.get<string>(INGRESS_ONLY_ENV)),
+          hasSupervisorToken: isSupervisorTokenSet(config.get<string>(HA_ENV.supervisorToken)),
+        }),
+    },
+    {
       provide: LISTEN_HOST,
       inject: [ConfigService, HA_ENDPOINT, FAKE_HA],
       useFactory: (
@@ -65,6 +84,6 @@ import { listenHost } from "./listen-host";
         fake ? new DemoHaRestService(fake) : new HaRestService(endpoint),
     },
   ],
-  exports: [HaConnectionService, HaRestService, FAKE_HA, HA_ENDPOINT, LISTEN_HOST],
+  exports: [HaConnectionService, HaRestService, FAKE_HA, HA_ENDPOINT, LISTEN_HOST, DEMO_ADDON],
 })
 export class HaModule {}

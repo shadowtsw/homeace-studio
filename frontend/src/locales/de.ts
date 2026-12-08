@@ -4,6 +4,18 @@ export default {
     tagline: "Automationen · Skripte · Szenen · Helfer",
     preview: "Preview",
     previewAbout: "Was ist die Preview?",
+    demo: "Demo",
+    demoAbout: "Was ist die Demo?",
+  },
+  /** The note behind the "DEMO" mark of the demo app. */
+  demoNote: {
+    title: "Willkommen in der Demo",
+    home: "Das ist ein erfundenes Zuhause. Alles funktioniert wie in der echten App: verschieben, umbenennen, bearbeiten, anlegen, löschen.",
+    safe: "Nichts davon landet in deinem Home Assistant. Diese App hat keine Rechte in Home Assistant, das kannst du auf ihrer Seite in Home Assistant nachsehen.",
+    shared:
+      "Alle Benutzer dieses Home Assistant teilen sich das Demo-Zuhause. Ein Neustart der App setzt es zurück.",
+    real: "Die echte App liegt im selben Repository. Wenn sie dir gefällt, installiere sie und entferne danach die Demo.",
+    realOpen: "Echte App ansehen",
   },
   /** The note behind the "Preview" mark of the Preview app. */
   previewNote: {
@@ -28,6 +40,10 @@ export default {
     failed: "Keine Verbindung",
   },
   settings: {
+    demoHome: "Demo-Zuhause",
+    demoHomeHint:
+      "Ein erfundenes Zuhause, nur im Speicher dieser App. Nichts landet in deinem Home Assistant.",
+    aiDemo: "In der Demo nicht verfügbar. Der KI-Zugang braucht die echte App.",
     haUser: "HA-Benutzer",
     haUserFound: "Erkannt: {name} (ID {id})",
     haUserMissing:
@@ -1635,6 +1651,9 @@ export default {
       created: "„{name}“ angelegt.",
       isOn: "Gleich einschalten",
       offNote: "Home Assistant legt sie eingeschaltet an; HomeAce schaltet sie direkt danach aus.",
+      onNote: "Die Automation läuft nach dem Anlegen sofort.",
+      /** Heading of the card with folder and area. */
+      place: "Ort",
       leftOn:
         "„{name}“ ist eingeschaltet geblieben. Schalte sie aus, wenn sie noch nicht laufen soll.",
       notPlaced:
@@ -1651,6 +1670,8 @@ export default {
         nothingAtAll: "Nichts davon gibt es bei dir.",
         everywhere: "Überall zeigen ({count})",
         loose: "Gehört zu keinem Raum",
+        /** Under "Alle" with a long list (0.17-Fund 5); the navigation narrows it, no filter bar. */
+        narrowHint: "Bereich links wählen grenzt ein.",
         others: "Passt eigentlich nicht",
         showOthers: "Auch zeigen, was nicht passt",
         helperHint: "Statt eines festen Werts geht ein Helfer: Dann gilt immer, was er gerade hat.",
@@ -2172,9 +2193,22 @@ export default {
     noAreaMany: "Loslassen: {count} ohne eigenen Bereich",
     sortBefore: "Loslassen: davor einsortieren",
     sortAfter: "Loslassen: dahinter einsortieren",
+    /** Dropping a row of the fill list onto a tile (0.17-Fund 2). */
+    tileInsert: "Loslassen: in „{name}“ einsetzen",
+    tileReplace: "Loslassen: in „{name}“ ersetzen",
+    tileAdd: "Loslassen: zu „{name}“ hinzufügen",
+    /** A blueprint of the list dropped onto a folder of the navigation (0.17-Fund 4). */
+    blueprintFolder: "Loslassen: in „{name}“ ausfüllen",
     why: {
       areaEntity: "Einen Bereich bekommen hier nur Einträge",
       sortLevel: "Nur zwischen Ordnern derselben Ebene",
+      /** A device row of the fill list: only a tile takes it, never an entity's place. */
+      deviceOnlyTile: "Ein Gerät passt nur in eine Kachel",
+      /** A blueprint anywhere but on a folder. */
+      blueprintOnlyFolder: "Eine Blueprint geht nur auf einen Ordner",
+      tileTaken: "Ist schon in „{name}“",
+      tileMisfit: "Passt nicht zu „{name}“",
+      tileNoThing: "„{name}“ nimmt nichts aus der Liste",
     },
   },
   move: {
@@ -2372,7 +2406,6 @@ export default {
       defaultName: "Batterie unter {percent} % melden",
       folderLabel: "Ablegen in",
       folderName: "Benachrichtigungen",
-      newFolder: "{name} (neuer Ordner)",
       noFolder: "Ohne Ordner",
       previewWho: "Jetzt käme diese Nachricht ({target}):",
       previewMore:
@@ -2919,6 +2952,9 @@ export default {
     expand: "Aufklappen",
     collapse: "Zuklappen",
     none: "Kein Ordner passt.",
+    takeNew: "„{path}“ als neuen Ordner nehmen",
+    isNew: "neu",
+    isNewTitle: "Diesen Ordner gibt es noch nicht. Er wird beim Speichern angelegt.",
   },
   entitySorting: {
     title: "Entitäten einsortieren",

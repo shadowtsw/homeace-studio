@@ -3,6 +3,7 @@ import { HaCommandError } from "../../ha/ha-command.error";
 import type { HaEntityRegistryEntry } from "../../ha/ha.types";
 import { emit, setState, type FakeHaData } from "./data";
 import { addEntity, freeEntityId, removeEntity } from "./registry";
+import { requireRoom } from "./limits";
 import { DOMAIN_SEPARATOR, ERROR_CODE, slugify, text, type Payload } from "./shared";
 
 const HELPER_COMMAND = /^([a-z_]+)\/(create|delete|list|update)$/;
@@ -128,6 +129,7 @@ export function helperCommand({
     return null;
   }
 
+  requireRoom({ ha, kind: "entries" });
   const name = text(payload.name).trim();
   const helperId = slugify(name);
   const entityId = freeEntityId({ ha, domain: helperType, objectId: helperId });

@@ -3,6 +3,9 @@ export const API_PREFIX = "api";
 
 export const DEFAULT_PORT = 3000;
 
+/** Largest request body; set on purpose, so an update of Nest or Express cannot change it. */
+export const API_BODY_LIMIT = "100kb";
+
 /** Local development reads the shared .env in the project root; the add-on has no .env file. */
 export const LOCAL_ENV_FILE = "../.env";
 

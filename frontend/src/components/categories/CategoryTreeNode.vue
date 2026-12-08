@@ -128,6 +128,7 @@ import { useI18n } from "vue-i18n";
 import InlineNameInput from "@/components/common/InlineNameInput.vue";
 import RowMenuButton from "@/components/common/RowMenuButton.vue";
 
+import { useFillFrom } from "@/composables/blueprints/useFillFrom";
 import { useDragSession, vDropZone } from "@/composables/dragDrop/useDragSession";
 import { useEntryDropTarget } from "@/composables/dragDrop/useEntryDropTarget";
 import { useFolderDrag } from "@/composables/dragDrop/useFolderDrag";
@@ -169,6 +170,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const session = useDragSession();
+const { fillFrom } = useFillFrom();
 const { isDropOver, zone: entryZone } = useEntryDropTarget({
   text: (count) =>
     count > 1
@@ -176,6 +178,11 @@ const { isDropOver, zone: entryZone } = useEntryDropTarget({
       : t("drag.folder", { name: props.node.name }),
   onEntryDropped: (entityId) => emit("dropEntry", props.node.path, entityId),
   onPlainEntityDropped: (entityId) => emit("dropEntity", props.node.path, entityId),
+  // 0.17-Fund 4: a blueprint of the list is filled in, landing in this folder
+  blueprint: {
+    text: () => t("drag.blueprintFolder", { name: props.node.name }),
+    onDropped: (key) => void fillFrom({ key, categoryPath: props.node.path }),
+  },
 });
 
 const hasChildren = computed(() => props.node.children.length > 0);

@@ -1,6 +1,7 @@
 import { HaCommandError } from "../../ha/ha-command.error";
 import type { HaArea } from "../../ha/ha.types";
 import { emit, type FakeHaData } from "./data";
+import { requireRoom } from "./limits";
 import { ERROR_CODE, slugify, text, type Payload } from "./shared";
 
 function requireArea({ ha, areaId }: { ha: FakeHaData; areaId: unknown }): HaArea {
@@ -42,6 +43,7 @@ export function createArea({ ha, payload }: { ha: FakeHaData; payload: Payload }
     name,
     icon: typeof payload.icon === "string" ? payload.icon : null,
   };
+  requireRoom({ ha, kind: "areas" });
   ha.areas.push(area);
   emit({ ha, eventType: "area_registry_updated", data: { action: "create", area_id: areaId } });
 

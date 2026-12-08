@@ -9,6 +9,18 @@ const es: MessageSchema = {
     tagline: "Automatizaciones · Scripts · Escenas · Ayudantes",
     preview: "Vista previa",
     previewAbout: "¿Qué es la vista previa?",
+    demo: "Demo",
+    demoAbout: "¿Qué es la demo?",
+  },
+  /** The note behind the "DEMO" mark of the demo app. */
+  demoNote: {
+    title: "Bienvenido a la demo",
+    home: "Esta es una casa inventada. Todo funciona como en la aplicación real: mover, renombrar, editar, crear, borrar.",
+    safe: "Nada de esto llega a tu Home Assistant. Esta aplicación no tiene permisos en Home Assistant; puedes comprobarlo en su página de Home Assistant.",
+    shared:
+      "Todos los usuarios de este Home Assistant comparten la casa de demostración. Reiniciar la aplicación la restablece.",
+    real: "La aplicación real está en el mismo repositorio. Si te gusta, instálala y después elimina la demo.",
+    realOpen: "Ver la aplicación real",
   },
   /** The note behind the "Preview" mark of the Preview app. */
   previewNote: {
@@ -32,6 +44,10 @@ const es: MessageSchema = {
     failed: "Sin conexión",
   },
   settings: {
+    demoHome: "Casa de demostración",
+    demoHomeHint:
+      "Una casa inventada, guardada solo en la memoria de esta aplicación. Nada llega a tu Home Assistant.",
+    aiDemo: "No disponible en la demo. El acceso de IA necesita la aplicación real.",
     haUser: "Usuario de HA",
     haUserFound: "Reconocido: {name} (ID {id})",
     haUserMissing: "No reconocido. HomeAce no se abrió desde la barra lateral de Home Assistant.",
@@ -1637,6 +1653,9 @@ const es: MessageSchema = {
       created: "«{name}» creado.",
       isOn: "Activar ya",
       offNote: "Home Assistant la crea activada; HomeAce la desactiva justo después.",
+      onNote: "La automatización funciona nada más crearla.",
+      /** Heading of the card with folder and area. */
+      place: "Ubicación",
       leftOn: "«{name}» se ha quedado activada. Desactívala si todavía no debe funcionar.",
       notPlaced:
         "Creado, pero Home Assistant no aceptó el área o las etiquetas. Ponlas en las propiedades.",
@@ -1652,6 +1671,8 @@ const es: MessageSchema = {
         nothingAtAll: "No tienes nada de esto.",
         everywhere: "Mostrar en todas partes ({count})",
         loose: "No pertenece a ninguna habitación",
+        /** Under "Alle" with a long list (0.17-Fund 5); the navigation narrows it, no filter bar. */
+        narrowHint: "Elegir un área a la izquierda acota la lista.",
         others: "En realidad no encaja",
         showOthers: "Mostrar también lo que no encaja",
         helperHint:
@@ -2172,9 +2193,22 @@ const es: MessageSchema = {
     noAreaMany: "Suelta: {count} sin área propia",
     sortBefore: "Suelta: colocar antes",
     sortAfter: "Suelta: colocar después",
+    /** Dropping a row of the fill list onto a tile (0.17-Fund 2). */
+    tileInsert: "Suelta: poner en “{name}”",
+    tileReplace: "Suelta: reemplazar en “{name}”",
+    tileAdd: "Suelta: añadir a “{name}”",
+    /** A blueprint of the list dropped onto a folder of the navigation (0.17-Fund 4). */
+    blueprintFolder: "Suelta: rellenar, va a “{name}”",
     why: {
       areaEntity: "Aquí solo las entradas reciben un área",
       sortLevel: "Solo entre carpetas del mismo nivel",
+      /** A device row of the fill list: only a tile takes it, never an entity's place. */
+      deviceOnlyTile: "Un dispositivo solo cabe en una tarjeta",
+      /** A blueprint anywhere but on a folder. */
+      blueprintOnlyFolder: "Un blueprint solo va sobre una carpeta",
+      tileTaken: "Ya está en “{name}”",
+      tileMisfit: "No encaja en “{name}”",
+      tileNoThing: "“{name}” no admite nada de la lista",
     },
   },
   move: {
@@ -2371,7 +2405,6 @@ const es: MessageSchema = {
       defaultName: "Avisar de baterías bajo el {percent}%",
       folderLabel: "Guardar en",
       folderName: "Avisos",
-      newFolder: "{name} (carpeta nueva)",
       noFolder: "Sin carpeta",
       previewWho: "Ahora llegaría este mensaje ({target}):",
       previewMore:
@@ -2916,6 +2949,9 @@ const es: MessageSchema = {
     expand: "Desplegar",
     collapse: "Plegar",
     none: "Ninguna carpeta coincide.",
+    takeNew: "Usar “{path}” como carpeta nueva",
+    isNew: "nueva",
+    isNewTitle: "Esta carpeta aún no existe. Se crea al guardar.",
   },
   entitySorting: {
     title: "Ordenar entidades en carpetas",

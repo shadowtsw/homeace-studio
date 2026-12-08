@@ -94,6 +94,19 @@ jobs:
       # The release job turns "## <version>" into the release notes only after the images: check it first.
       - run: node scripts/check-changelog.mjs
 
+  demo-config:
+    name: Demo config
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # The demo app's promise "no rights in HA" stands in its config.yaml: an allow list of keys, both APIs
+      # off, both demo flags on, and the normal app's version and changelog (scripts/check-demo-config.mjs).
+      - run: node --test scripts/check-demo-config.test.mjs
+      - run: node scripts/check-demo-config.mjs
+
   release-plan:
     name: Release plan
     runs-on: ubuntu-latest

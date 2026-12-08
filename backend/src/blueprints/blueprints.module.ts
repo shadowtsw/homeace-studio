@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { Module } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 
-import { DEMO_ENV, isDemoMode } from "../demo/demo.constants";
+import { DEMO_ENV, DEMO_LIMITS, isDemoMode } from "../demo/demo.constants";
 import { EditorModule } from "../editor/editor.module";
 import { EntriesModule } from "../entries/entries.module";
 import { HaModule } from "../ha/ha.module";
@@ -62,7 +62,7 @@ import { BlueprintStandStillService } from "./stand-still.service";
       inject: [ConfigService, OWN_HISTORY_DIR],
       useFactory: (config: ConfigService, dir: string): OwnHistoryRepository =>
         isDemoMode(config.get<string>(DEMO_ENV))
-          ? new MemoryOwnHistoryRepository()
+          ? new MemoryOwnHistoryRepository(DEMO_LIMITS.ownBlueprintHistories)
           : new FileOwnHistoryRepository(dir),
     },
   ],

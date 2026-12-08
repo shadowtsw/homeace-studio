@@ -1,0 +1,123 @@
+import { nextTick, ref } from "vue";
+import { useI18n } from "vue-i18n";
+
+import {
+  DRAG_KIND,
+  useDragSession,
+  type Drag,
+  type DropStatus,
+  type DropZone,
+} from "@/composables/dragDrop/useDragSession";
+import { usePlainEntityDrag } from "@/composables/dragDrop/usePlainEntityDrag";
+import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
+import { flashElement } from "@/utils/flash";
+import {
+  TILE_DROP,
+  TILE_REFUSAL,
+  tileDropFor,
+  type TileDragged,
+  type TileDrop,
+} from "@/utils/blueprints/tileDrop";
+
+export type FillTileDrop = {
+  /** For `v-drop-zone` on the tile of an ingredient. */
+  zoneOf: (key: string) => DropZone;
+  /** While a row is dragged: `is-drop-ok`, with `is-drop-over` under the pointer, or `is-drop-no`. */
+  classOf: (key: string) => string;
+};
+
+const DROP_TEXT = {
+  [TILE_DROP.insert]: "drag.tileInsert",
+  [TILE_DROP.replace]: "drag.tileReplace",
+  [TILE_DROP.add]: "drag.tileAdd",
+} as const;
+const REFUSAL_TEXT = {
+  [TILE_REFUSAL.taken]: "drag.why.tileTaken",
+  [TILE_REFUSAL.misfit]: "drag.why.tileMisfit",
+  [TILE_REFUSAL.noThing]: "drag.why.tileNoThing",
+} as const;
+
+/** Only rows of the list: entities and the devices of a device field. */
+function tileDraggedOf(drag: Drag | null): TileDragged | null {
+  if (drag?.kind === DRAG_KIND.entity || drag?.kind === DRAG_KIND.device) {
+    return { kind: drag.kind, id: drag.id };
+  }
+  return null;
+}
+
+/**
+ * Filling in a blueprint (0.17-Fund 2): a row of the list column dragged onto a tile, in addition
+ * to the click. Fitting tiles light up dashed, the one under the pointer solid, the others step
+ * back; the chip at the pointer says "Loslassen: in „…“ einsetzen", or in grey why not.
+ */
+export function useFillTileDrop(): FillTileDrop {
+  const { t } = useI18n();
+  const fillStore = useBlueprintFillStore();
+  const session = useDragSession();
+  const plainDrag = usePlainEntityDrag();
+  /** The tile under the pointer, for the solid outline. */
+  const overKey = ref<string | null>(null);
+  const zones = new Map<string, DropZone>();
+
+  function answerFor(key: string, dragged: TileDragged): TileDrop | null {
+    const fill = fillStore.fill;
+    const ingredient = fill?.recipe.ingredients.find((item) => item.key === key);
+    if (!fill || !ingredient) return null;
+    return tileDropFor({
+      ingredient,
+      recipe: fill.recipe,
+      value: fill.values[key],
+      home: fillStore.home,
+      dragged,
+    });
+  }
+
+  function statusOf(key: string, answer: TileDrop): DropStatus {
+    const name = fillStore.fill?.recipe.ingredients.find((item) => item.key === key)?.name ?? key;
+    if ("refusal" in answer) {
+      return { text: t(REFUSAL_TEXT[answer.refusal], { name }), isOk: false, isSingle: true };
+    }
+    return { text: t(DROP_TEXT[answer.kind], { name }), isOk: true, isSingle: true };
+  }
+
+  function zoneOf(key: string): DropZone {
+    const known = zones.get(key);
+    if (known) return known;
+    const zone: DropZone = {
+      over(drag) {
+        const dragged = tileDraggedOf(drag);
+        const answer = dragged ? answerFor(key, dragged) : null;
+        if (!answer) return null;
+        overKey.value = key;
+        return statusOf(key, answer);
+      },
+      leave() {
+        if (overKey.value === key) overKey.value = null;
+      },
+      drop(drag) {
+        if (overKey.value === key) overKey.value = null;
+        const dragged = tileDraggedOf(drag);
+        if (dragged?.kind === DRAG_KIND.entity) plainDrag.markDrop();
+        const answer = dragged ? answerFor(key, dragged) : null;
+        if (!answer || "refusal" in answer) return;
+        fillStore.setValue(key, answer.value);
+        fillStore.mark(key);
+        void nextTick(() =>
+          flashElement(document.querySelector<HTMLElement>(`[data-tile="${CSS.escape(key)}"]`)),
+        );
+      },
+    };
+    zones.set(key, zone);
+    return zone;
+  }
+
+  function classOf(key: string): string {
+    const dragged = tileDraggedOf(session.active.value);
+    const answer = dragged ? answerFor(key, dragged) : null;
+    if (!answer) return "";
+    if ("refusal" in answer) return "is-drop-no";
+    return overKey.value === key ? "is-drop-ok is-drop-over" : "is-drop-ok";
+  }
+
+  return { zoneOf, classOf };
+}

@@ -3,36 +3,59 @@ import { ConfigService } from "@nestjs/config";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { json } from "express";
+import { getHeapStatistics } from "node:v8";
 
-import { API_PREFIX, APP_ENV, DEFAULT_PORT } from "./app.constants";
+import { API_BODY_LIMIT, API_PREFIX, APP_ENV, DEFAULT_PORT } from "./app.constants";
 import { AppModule } from "./app.module";
 import { BLUEPRINT_BODY_LIMIT, BLUEPRINTS_ROUTE } from "./blueprints/blueprints.constants";
 import { VALIDATION_PIPE_OPTIONS } from "./common/pipes/validation-pipe.options";
 import { DEMO_DELAY_ENV, demoDelayMs } from "./demo/demo-delay";
-import { DEMO_ENV, isDemoMode } from "./demo/demo.constants";
-import { HA_ENDPOINT, LISTEN_HOST } from "./ha/ha.constants";
+import { demoStartLog } from "./demo/demo-start-log";
+import { isEnvFlagOn } from "./common/utils/env-flag";
+import { DEMO_ENV, INGRESS_ONLY_ENV, isDemoMode } from "./demo/demo.constants";
+import { HA_ENDPOINT, HA_ENV, LISTEN_HOST } from "./ha/ha.constants";
 import type { HaEndpoint } from "./ha/ha-endpoint";
 import { createIngressOnly } from "./ha/ingress-only";
 import { localOnly } from "./ha/local-only";
+import { isSupervisorTokenSet, REQUEST_GUARD_LOG, requestGuard } from "./ha/request-guard";
 
 async function bootstrap(): Promise<void> {
-  // Body parsers come below, after the guard: only the blueprint routes take large bodies
+  // Body parsers come below, after the guard, with their limits set here and not left to Express:
+  // only the blueprint routes take large bodies
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { bodyParser: false });
   const config = app.get(ConfigService);
   const staticDir = config.get<string>(APP_ENV.staticDir)?.trim();
 
-  // First of all, so it stands before the UI's files and the API. The demo's home is invented, it
-  // needs no guard.
-  if (app.get<HaEndpoint>(HA_ENDPOINT).isAddon) {
+  // First of all, so it stands before the UI's files and the API (ha/request-guard.ts)
+  const isDemo = isDemoMode(config.get<string>(DEMO_ENV));
+  const hasSupervisorToken = isSupervisorTokenSet(config.get<string>(HA_ENV.supervisorToken));
+  const guard = requestGuard({
+    isAddon: app.get<HaEndpoint>(HA_ENDPOINT).isAddon,
+    isDemo,
+    isIngressOnly: isEnvFlagOn(config.get<string>(INGRESS_ONLY_ENV)),
+    hasSupervisorToken,
+  });
+  if (guard === "ingress") {
     app.use(createIngressOnly());
-  } else if (!isDemoMode(config.get<string>(DEMO_ENV))) {
+  } else if (guard === "local") {
     app.use(localOnly);
   }
+  // Open is meant for the demo outside HA only; said loudly, in case it ever starts like this in HA
+  if (guard === "open") {
+    new Logger("Bootstrap").warn(REQUEST_GUARD_LOG[guard]);
+  } else {
+    new Logger("Bootstrap").log(REQUEST_GUARD_LOG[guard]);
+  }
+  // Shows in the demo app's log that its heap limit and the Supervisor's token arrived
+  if (isDemo) {
+    const heapLimitBytes = getHeapStatistics().heap_size_limit;
+    new Logger("Bootstrap").log(demoStartLog({ heapLimitBytes, hasSupervisorToken }));
+  }
 
-  // A blueprint text may have 1 MB (more as JSON); everything else keeps Express's 100 KB
+  // A blueprint text may have 1 MB (more as JSON); everything else gets API_BODY_LIMIT
   app.use(`/${API_PREFIX}/${BLUEPRINTS_ROUTE}`, json({ limit: BLUEPRINT_BODY_LIMIT }));
-  app.useBodyParser("json");
-  app.useBodyParser("urlencoded", { extended: true });
+  app.useBodyParser("json", { limit: API_BODY_LIMIT });
+  app.useBodyParser("urlencoded", { extended: true, limit: API_BODY_LIMIT });
 
   app.setGlobalPrefix(API_PREFIX);
   app.useGlobalPipes(new ValidationPipe(VALIDATION_PIPE_OPTIONS));

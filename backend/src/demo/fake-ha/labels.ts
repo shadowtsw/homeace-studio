@@ -1,6 +1,7 @@
 import { HaCommandError } from "../../ha/ha-command.error";
 import type { HaLabel } from "../../ha/ha.types";
 import { emit, type FakeHaData } from "./data";
+import { requireRoom } from "./limits";
 import { ERROR_CODE, slugify, text, type Payload } from "./shared";
 
 function requireLabel({ ha, labelId }: { ha: FakeHaData; labelId: unknown }): HaLabel {
@@ -42,6 +43,7 @@ export function createLabel({ ha, payload }: { ha: FakeHaData; payload: Payload 
     icon: typeof payload.icon === "string" ? payload.icon : null,
     color: typeof payload.color === "string" ? payload.color : null,
   };
+  requireRoom({ ha, kind: "labels" });
   ha.labels.push(label);
   emit({
     ha,

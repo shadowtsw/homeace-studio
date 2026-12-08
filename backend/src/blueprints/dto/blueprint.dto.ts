@@ -20,6 +20,7 @@ import { CATEGORY_PATH_MAX_LENGTH } from "../../categories/categories.constants"
 import { BLUEPRINT_DOMAIN, type BlueprintDomain } from "../../core/blueprints/blueprintFormat";
 import { isWellFormedText } from "../../core/blueprints/tree";
 import { FLOW_NAME_MAX_LENGTH } from "../../editor/editor.constants";
+import { ICON_MAX_LENGTH } from "../../helpers/helpers.constants";
 import {
   BLUEPRINT_PATH_MAX_LENGTH,
   BLUEPRINT_TEXT_MAX_LENGTH,
@@ -124,6 +125,12 @@ export class CreateFromBlueprintDto extends BlueprintValuesDto {
   @IsNotEmpty()
   @MaxLength(CATEGORY_PATH_MAX_LENGTH)
   categoryPath?: string | null;
+
+  /** "mdi:…"; blank or missing: the default icon. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(ICON_MAX_LENGTH)
+  icon?: string | null;
 
   @IsOptional()
   @IsString()

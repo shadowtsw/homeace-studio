@@ -12,92 +12,98 @@
 
     <div class="blueprint-fill__scroll">
       <div class="blueprint-fill__body">
-        <!-- Name, folder and area, like "Neue Automation"; the area also guides the suggestions -->
-        <div class="blueprint-fill__card">
-          <label class="blueprint-fill__field">
-            <span class="field-label field-label--required">{{ t("blueprints.fill.name") }}</span>
-            <input
-              ref="nameInput"
-              v-model="current.name"
-              class="field-input"
-              :class="{ 'is-missing': required.isMarked('name') }"
-              aria-required="true"
-              :aria-invalid="required.isMarked('name') || undefined"
-              autocomplete="off"
-              data-fill-name
-            />
-          </label>
-          <div class="blueprint-fill__field">
-            <label class="field-label" :for="folderId">{{ t("blueprints.fill.folder") }}</label>
-            <FolderPathField
-              :id="folderId"
-              v-model="current.categoryPath"
-              :folders="allPaths"
-              :label="t('blueprints.fill.folder')"
-              :placeholder="t('detail.categoryPlaceholder')"
-            />
-          </div>
-          <div class="blueprint-fill__field">
-            <label class="field-label" :for="areaId">{{ t("blueprints.fill.area") }}</label>
-            <SelectField
-              :id="areaId"
-              :model-value="current.areaId ?? NONE"
-              :options="areaOptions"
-              data-fill-area
-              @update:model-value="(value) => fillStore.setArea(value === NONE ? null : value)"
-            />
-          </div>
-          <!-- Labels as in the entry's edit form: chips, "+ Label" opens the picker -->
-          <div class="blueprint-fill__field blueprint-fill__field--wide">
-            <span class="field-label">{{ t("detail.labels") }}</span>
-            <div ref="labelField" class="blueprint-fill__labels">
-              <LabelChip
-                v-for="label in pickedLabels"
-                :key="label.labelId"
-                :label="label"
-                is-removable
-                @remove="toggleLabel(label.labelId)"
+        <!-- Two cards, always one below the other (docs/ui/layout.md → "Edit fields"); the area
+             also guides the suggestions -->
+        <div class="blueprint-fill__head-cards">
+          <FormSection :title="t('detail.identity')" data-fill-identity>
+            <FormField v-slot="{ field }" :label="t('blueprints.fill.name')" is-required>
+              <input
+                ref="nameInput"
+                v-bind="field"
+                v-model="current.name"
+                class="field-input"
+                :class="{ 'is-missing': required.isMarked('name') }"
+                :aria-invalid="required.isMarked('name') || undefined"
+                autocomplete="off"
+                data-fill-name
               />
-              <button
-                class="btn btn--small"
-                type="button"
-                :aria-expanded="isLabelPickerOpen"
-                data-fill-labels
-                @click="isLabelPickerOpen = !isLabelPickerOpen"
-              >
-                <span class="mdi mdi-plus" />{{ t("labels.add") }}
-              </button>
-            </div>
-            <LabelPicker
-              v-if="isLabelPickerOpen && labelField"
-              :field="labelField"
-              :labels="lookups.labels"
-              :checked-ids="current.labelIds"
-              :counts="labelActions.counts.value"
-              :is-busy="labelActions.isBusy.value"
-              @toggle="toggleLabel"
-              @create="createLabel"
-              @update="(labelId, fields) => void labelActions.update({ labelId, fields })"
-              @delete="deleteLabel"
-              @close="isLabelPickerOpen = false"
-            />
-          </div>
-          <div
-            v-if="current.target.domain === 'automation'"
-            class="blueprint-fill__field blueprint-fill__field--wide"
-          >
-            <div class="blueprint-fill__switch">
-              <span class="field-label">{{ t("blueprints.fill.isOn") }}</span>
+            </FormField>
+            <FormField :label="t('detail.icon')" is-group>
+              <IconField
+                v-model="current.icon"
+                :fallback="ENTRY_KIND_ICON[current.target.domain]"
+                :label="t('detail.icon')"
+              />
+            </FormField>
+            <!-- Labels as in the entry's edit form: chips, "+ Label" opens the picker -->
+            <FormField :label="t('detail.labels')" is-group>
+              <div ref="labelField" class="blueprint-fill__labels">
+                <LabelChip
+                  v-for="label in pickedLabels"
+                  :key="label.labelId"
+                  :label="label"
+                  is-removable
+                  @remove="toggleLabel(label.labelId)"
+                />
+                <button
+                  class="btn btn--small"
+                  type="button"
+                  :aria-expanded="isLabelPickerOpen"
+                  data-fill-labels
+                  @click="isLabelPickerOpen = !isLabelPickerOpen"
+                >
+                  <span class="mdi mdi-plus" />{{ t("labels.add") }}
+                </button>
+              </div>
+              <LabelPicker
+                v-if="isLabelPickerOpen && labelField"
+                :field="labelField"
+                :labels="lookups.labels"
+                :checked-ids="current.labelIds"
+                :counts="labelActions.counts.value"
+                :is-busy="labelActions.isBusy.value"
+                @toggle="toggleLabel"
+                @create="createLabel"
+                @update="(labelId, fields) => void labelActions.update({ labelId, fields })"
+                @delete="deleteLabel"
+                @close="isLabelPickerOpen = false"
+              />
+            </FormField>
+          </FormSection>
+
+          <FormSection :title="t('blueprints.fill.place')" data-fill-place>
+            <FormField v-slot="{ id }" :label="t('blueprints.fill.folder')">
+              <FolderPathField
+                :id="id"
+                v-model="current.categoryPath"
+                :folders="allPaths"
+                :label="t('blueprints.fill.folder')"
+                :placeholder="t('detail.categoryPlaceholder')"
+              />
+            </FormField>
+            <FormField v-slot="{ id }" :label="t('blueprints.fill.area')">
+              <SelectField
+                :id="id"
+                :model-value="current.areaId ?? NONE"
+                :options="areaOptions"
+                data-fill-area
+                @update:model-value="(value) => fillStore.setArea(value === NONE ? null : value)"
+              />
+            </FormField>
+          </FormSection>
+
+          <FormSection v-if="current.target.domain === 'automation'" is-rows>
+            <SettingsRow
+              :title="t('blueprints.fill.isOn')"
+              :hint="current.isOn ? t('blueprints.fill.onNote') : t('blueprints.fill.offNote')"
+            >
               <SwitchToggle
                 v-model="current.isOn"
                 :label="t('blueprints.fill.isOn')"
                 data-fill-on
               />
-            </div>
-            <small v-if="!current.isOn" class="blueprint-fill__hint">
-              {{ t("blueprints.fill.offNote") }}
-            </small>
-          </div>
+            </SettingsRow>
+          </FormSection>
         </div>
 
         <RecipeView
@@ -112,6 +118,7 @@
           :value-text="placeText"
           :is-open="isOpenPlace"
           is-filling
+          :tile-drop="tileDrop"
           @update:marked="(key) => fillStore.mark(key)"
           @set-value="(key, value) => fillStore.setValue(key, value)"
         >
@@ -157,19 +164,25 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, useId, useTemplateRef } from "vue";
+import { computed, nextTick, onMounted, ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
 import FolderPathField from "@/components/common/FolderPathField.vue";
+import FormField from "@/components/common/FormField.vue";
+import FormSection from "@/components/common/FormSection.vue";
 import SaveFooter from "@/components/common/SaveFooter.vue";
 import SelectField from "@/components/common/SelectField.vue";
 import SwitchToggle from "@/components/common/SwitchToggle.vue";
+import IconField from "@/components/iconpicker/IconField.vue";
 import LabelChip from "@/components/labels/LabelChip.vue";
 import LabelPicker from "@/components/labels/LabelPicker.vue";
+import SettingsRow from "@/components/settings/SettingsRow.vue";
 import { useLabelActions } from "@/composables/actions/useLabelActions";
+import { useFillTileDrop } from "@/composables/blueprints/useFillTileDrop";
 import { useRequiredFields } from "@/composables/forms/useRequiredFields";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
+import { ENTRY_KIND_ICON } from "@/constants/entries";
 import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
 import { buildForm, FIELD_STATE, VALUE_PROBLEM } from "@/core/blueprints/formModel";
 import { formInputsOf } from "@/core/blueprints/prefill";
@@ -196,8 +209,9 @@ const NONE = "";
 const PROBLEM_CODES: ReadonlySet<string> = new Set(Object.values(VALUE_PROBLEM));
 
 /**
- * A new automation or script from a blueprint (0.17 scene A3, dummy version 74): name, folder and
- * area on top, the tiles over the full width, the flow below. A click on a tile marks it and the
+ * A new automation or script from a blueprint (0.17 scene A3, dummy version 74): the cards
+ * "Identität" and "Ort" and the switch "Gleich einschalten" on top (0.17-Fund 1), the tiles over the
+ * full width, the flow below. A click on a tile marks it and the
  * list column shows what can go in; numbers, switches and texts are typed in the tile.
  */
 defineProps<{
@@ -220,10 +234,10 @@ const lookups = useLookupsStore();
 const messages = useMessagesStore();
 const toasts = useToastStore();
 const flowTexts = useFlowTexts();
-const folderId = useId();
-const areaId = useId();
 const nameInput = useTemplateRef("nameInput");
 const isLeaving = ref(false);
+/** Rows of the list column dropped onto a tile (0.17-Fund 2). */
+const tileDrop = useFillTileDrop();
 
 const current = computed(() => fillStore.fill);
 
@@ -489,26 +503,9 @@ onMounted(() => nameInput.value?.focus());
   padding: 18px 28px 60px;
 }
 
-.blueprint-fill__card {
+.blueprint-fill__head-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 12px 16px;
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-}
-
-.blueprint-fill__field {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  gap: 5px;
-  min-width: 0;
-}
-
-.blueprint-fill__field--wide {
-  grid-column: 1 / -1;
+  gap: 16px;
 }
 
 .blueprint-fill__labels {
@@ -516,17 +513,6 @@ onMounted(() => nameInput.value?.focus());
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-}
-
-.blueprint-fill__switch {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.blueprint-fill__hint {
-  color: var(--muted);
-  font-size: 12.5px;
 }
 
 .blueprint-fill__footer {

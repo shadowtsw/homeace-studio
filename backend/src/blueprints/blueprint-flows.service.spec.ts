@@ -53,7 +53,7 @@ async function errorOf(run: Promise<unknown>): Promise<unknown> {
 }
 
 describe("BlueprintFlowsService", () => {
-  it("creates a blueprint automation with folder, area and labels; a lamp as sensor only warns", async () => {
+  it("creates a blueprint automation with icon, folder, area and labels; a lamp as sensor only warns", async () => {
     const { service, flows, entries } = setup();
 
     const created = await service.create({
@@ -61,6 +61,7 @@ describe("BlueprintFlowsService", () => {
       path: PATH,
       name: "Terrace light",
       categoryPath: "Outside",
+      icon: " mdi:lightbulb ",
       areaId: "terrace",
       labelIds: ["lights"],
       values: { motion: "light.terrace", light: LIGHT, wait: "" },
@@ -72,7 +73,7 @@ describe("BlueprintFlowsService", () => {
     });
     expect(entries.update).toHaveBeenCalledWith({
       entityId: "automation.new",
-      changes: { areaId: "terrace", labelIds: ["lights"] },
+      changes: { icon: "mdi:lightbulb", areaId: "terrace", labelIds: ["lights"] },
     });
     expect(created).toEqual({
       entityId: "automation.new",

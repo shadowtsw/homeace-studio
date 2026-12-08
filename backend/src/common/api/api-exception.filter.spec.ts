@@ -7,6 +7,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 
+import { DemoLimitError } from "src/demo/demo-limit.error";
 import { HaTimeoutError } from "src/ha/ha-timeout.error";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { ApiExceptionFilter } from "./api-exception.filter";
@@ -111,6 +112,32 @@ describe("ApiExceptionFilter", () => {
     logError.mockRestore();
   });
 
+  it("answers a body parser's client error with its own status, not logged as an error", () => {
+    const logError = jest.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+    const tooLarge = Object.assign(new Error("request entity too large"), {
+      status: 413,
+      expose: true,
+      type: "entity.too.large",
+    });
+
+    const { status, body } = captureResponse(tooLarge);
+
+    expect(status).toBe(413);
+    expect(body).toEqual({ message: "PAYLOAD_TOO_LARGE", error: true, data: null });
+    expect(logError).not.toHaveBeenCalled();
+    logError.mockRestore();
+  });
+
+  it("keeps 500 for an error that does not mark itself as a client's", () => {
+    const logError = jest.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+
+    expect(captureResponse(Object.assign(new Error("x"), { status: 413 })).status).toBe(500);
+    expect(
+      captureResponse(Object.assign(new Error("x"), { status: 503, expose: true })).status,
+    ).toBe(500);
+    logError.mockRestore();
+  });
+
   it("answers HA's missing answer with 504 HA_TIMEOUT, a warning instead of an error", () => {
     const logError = jest.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
     const logWarn = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
@@ -122,6 +149,38 @@ describe("ApiExceptionFilter", () => {
     expect(logError).not.toHaveBeenCalled();
     expect(logWarn).toHaveBeenCalledTimes(1);
     logError.mockRestore();
+    logWarn.mockRestore();
+  });
+
+  it("answers a full demo home with 409 DEMO_LIMIT_REACHED, a warning instead of an error", () => {
+    const logError = jest.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+    const logWarn = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+
+    const { status, body } = captureResponse(new DemoLimitError("entries"));
+
+    expect(status).toBe(409);
+    expect(body).toEqual({ message: MESSAGE_ID.demoLimitReached, error: true, data: null });
+    expect(logError).not.toHaveBeenCalled();
+    expect(logWarn).toHaveBeenCalledTimes(1);
+    logError.mockRestore();
+    logWarn.mockRestore();
+  });
+
+  it("logs a full demo home once per kind, however often it is hit", () => {
+    const logWarn = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+    const response = { status: jest.fn(), json: jest.fn() };
+    response.status.mockReturnValue(response);
+    const host = {
+      switchToHttp: () => ({ getResponse: () => response }),
+    } as unknown as ArgumentsHost;
+    const filter = new ApiExceptionFilter();
+
+    for (let n = 0; n < 5; n++) filter.catch(new DemoLimitError("entries"), host);
+    filter.catch(new DemoLimitError("areas"), host);
+
+    expect(logWarn).toHaveBeenCalledTimes(2);
+    expect(response.status).toHaveBeenCalledTimes(6);
+    expect(response.status).toHaveBeenLastCalledWith(409);
     logWarn.mockRestore();
   });
 });

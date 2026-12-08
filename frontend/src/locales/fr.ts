@@ -9,6 +9,18 @@ const fr: MessageSchema = {
     tagline: "Automatisations · Scripts · Scènes · Entrées",
     preview: "Aperçu",
     previewAbout: "Qu’est-ce que l’aperçu ?",
+    demo: "Démo",
+    demoAbout: "Qu’est-ce que la démo ?",
+  },
+  /** The note behind the "DEMO" mark of the demo app. */
+  demoNote: {
+    title: "Bienvenue dans la démo",
+    home: "Ceci est une maison inventée. Tout fonctionne comme dans la vraie application : déplacer, renommer, modifier, créer, supprimer.",
+    safe: "Rien de tout cela n’arrive dans votre Home Assistant. Cette application n’a aucun droit dans Home Assistant ; vous pouvez le vérifier sur sa page dans Home Assistant.",
+    shared:
+      "Tous les utilisateurs de ce Home Assistant partagent la maison de démo. Un redémarrage de l’application la réinitialise.",
+    real: "La vraie application se trouve dans le même dépôt. Si elle vous plaît, installez-la puis supprimez la démo.",
+    realOpen: "Voir la vraie application",
   },
   /** The note behind the "Preview" mark of the Preview app. */
   previewNote: {
@@ -32,6 +44,10 @@ const fr: MessageSchema = {
     failed: "Non connecté",
   },
   settings: {
+    demoHome: "Maison de démo",
+    demoHomeHint:
+      "Une maison inventée, gardée uniquement dans la mémoire de cette application. Rien n’arrive dans votre Home Assistant.",
+    aiDemo: "Non disponible dans la démo. L’accès IA nécessite la vraie application.",
     haUser: "Utilisateur HA",
     haUserFound: "Reconnu : {name} (ID {id})",
     haUserMissing:
@@ -1662,6 +1678,9 @@ const fr: MessageSchema = {
       created: "« {name} » créé.",
       isOn: "Activer tout de suite",
       offNote: "Home Assistant la crée activée ; HomeAce la désactive juste après.",
+      onNote: "L’automatisation fonctionne dès sa création.",
+      /** Heading of the card with folder and area. */
+      place: "Emplacement",
       leftOn: "« {name} » est restée activée. Désactivez-la si elle ne doit pas encore tourner.",
       notPlaced:
         "Créé, mais Home Assistant n’a pas repris la pièce ou les étiquettes. Définissez-les dans les propriétés.",
@@ -1677,6 +1696,8 @@ const fr: MessageSchema = {
         nothingAtAll: "Vous n’avez rien de tel.",
         everywhere: "Afficher partout ({count})",
         loose: "N’appartient à aucune pièce",
+        /** Under "Alle" with a long list (0.17-Fund 5); the navigation narrows it, no filter bar. */
+        narrowHint: "Choisir une pièce à gauche réduit la liste.",
         others: "Ne convient pas vraiment",
         showOthers: "Afficher aussi ce qui ne convient pas",
         helperHint:
@@ -2200,9 +2221,22 @@ const fr: MessageSchema = {
     noAreaMany: "Relâcher : {count} sans pièce propre",
     sortBefore: "Relâcher : placer avant",
     sortAfter: "Relâcher : placer après",
+    /** Dropping a row of the fill list onto a tile (0.17-Fund 2). */
+    tileInsert: "Relâcher : mettre dans « {name} »",
+    tileReplace: "Relâcher : remplacer dans « {name} »",
+    tileAdd: "Relâcher : ajouter à « {name} »",
+    /** A blueprint of the list dropped onto a folder of the navigation (0.17-Fund 4). */
+    blueprintFolder: "Relâcher : remplir, va dans « {name} »",
     why: {
       areaEntity: "Ici, seules les entrées reçoivent une pièce",
       sortLevel: "Seulement entre dossiers du même niveau",
+      /** A device row of the fill list: only a tile takes it, never an entity's place. */
+      deviceOnlyTile: "Un appareil ne va que dans une tuile",
+      /** A blueprint anywhere but on a folder. */
+      blueprintOnlyFolder: "Un blueprint ne va que sur un dossier",
+      tileTaken: "Déjà dans « {name} »",
+      tileMisfit: "Ne convient pas à « {name} »",
+      tileNoThing: "« {name} » ne prend rien de la liste",
     },
   },
   move: {
@@ -2398,7 +2432,6 @@ const fr: MessageSchema = {
       defaultName: "Signaler les piles sous {percent} %",
       folderLabel: "Ranger dans",
       folderName: "Notifications",
-      newFolder: "{name} (nouveau dossier)",
       noFolder: "Sans dossier",
       previewWho: "Maintenant, ce message arriverait ({target}) :",
       previewMore:
@@ -2953,6 +2986,9 @@ const fr: MessageSchema = {
     expand: "Déplier",
     collapse: "Replier",
     none: "Aucun dossier ne correspond.",
+    takeNew: "Utiliser « {path} » comme nouveau dossier",
+    isNew: "nouveau",
+    isNewTitle: "Ce dossier n'existe pas encore. Il est créé à l'enregistrement.",
   },
   entitySorting: {
     title: "Classer les entités",

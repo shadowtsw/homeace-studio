@@ -28,6 +28,7 @@ describe("PREFERENCES", () => {
   it("keeps the look of the columns, the filters and the brightness on this device", () => {
     expect(preferenceNamesWithScope(PREFERENCE_SCOPE.device)).toEqual([
       "colorMode",
+      "demoNoteRead",
       "detailFolded",
       "hideDisabledEntities",
       "listScopes",

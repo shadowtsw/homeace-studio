@@ -87,19 +87,33 @@ export const useBlueprintsStore = defineStore("blueprints", () => {
     returnTo.value = from;
   }
 
-  /** Reads the blueprint as a recipe once; `force` reads it again. */
+  /** Reads running right now, so a second caller waits for the same answer. */
+  const pending = new Map<string, Promise<void>>();
+
+  /**
+   * Reads the blueprint as a recipe once; `force` reads it again. While a read runs, a caller
+   * waits for it, so `readOf` afterwards holds its answer (a blueprint dropped onto a folder).
+   */
   async function read(target: BlueprintRef, { force = false } = {}): Promise<void> {
     const key = blueprintKey(target);
+    const running = pending.get(key);
+    if (!force && running) return running;
     const known = reads.value[key];
     if (!force && known && known.status !== "error") return;
 
     reads.value = { ...reads.value, [key]: { status: "loading" } };
-    try {
-      const view = await fetchBlueprint(target);
-      reads.value = { ...reads.value, [key]: { status: "ok", view } };
-    } catch (error) {
-      reads.value = { ...reads.value, [key]: { status: "error", error } };
-    }
+    const reading = fetchBlueprint(target)
+      .then((view) => {
+        reads.value = { ...reads.value, [key]: { status: "ok", view } };
+      })
+      .catch((error: unknown) => {
+        reads.value = { ...reads.value, [key]: { status: "error", error } };
+      })
+      .finally(() => {
+        if (pending.get(key) === reading) pending.delete(key);
+      });
+    pending.set(key, reading);
+    return reading;
   }
 
   function readOf(target: BlueprintRef | null): BlueprintRead | null {

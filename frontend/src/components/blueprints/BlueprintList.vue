@@ -58,6 +58,8 @@
           :aria-current="isOpen(row) ? 'true' : undefined"
           :data-blueprint="blueprintKey(row)"
           @click="emit('open', row)"
+          @pointerdown="press($event, row)"
+          @dragstart.prevent
         >
           <span
             class="blueprint-list__icon"
@@ -81,6 +83,7 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { DRAG_KIND, pressToDrag } from "@/composables/dragDrop/useDragSession";
 import { ENTRY_KIND_ICON } from "@/constants/entries";
 import type { BlueprintListRow } from "@/services/blueprintsService";
 import { useBlueprintImportStore } from "@/stores/blueprintImportStore";
@@ -120,6 +123,19 @@ const usedCount = computed(() => blueprints.rows.filter((row) => row.users.lengt
 function iconOf(row: BlueprintListRow): string {
   if (row.isMissing) return "mdi-link-variant-off";
   return row.error !== null ? "mdi-alert-circle-outline" : ENTRY_KIND_ICON[row.domain];
+}
+
+/**
+ * A usable blueprint can be dragged onto a folder of the navigation: filled in, landing there
+ * (0.17-Fund 4). A press that does not move stays a click that opens it.
+ */
+function press(event: PointerEvent, row: BlueprintListRow): void {
+  if (isUnusable(row)) return;
+  pressToDrag(event, () => {
+    const key = blueprintKey(row);
+    const look = { icon: null, fallback: iconOf(row), tone: "", name: row.name };
+    return { kind: DRAG_KIND.blueprint, id: key, ids: [key], look };
+  });
 }
 
 function isOpen(row: BlueprintListRow): boolean {

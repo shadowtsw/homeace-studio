@@ -1,6 +1,7 @@
 import { BadRequestException, Inject, Injectable } from "@nestjs/common";
 
 import { apiError } from "../common/api/api-response";
+import { DEMO_ADDON } from "../ha/ha.constants";
 import { MESSAGE_ID } from "../messages/message-ids";
 import { OVERLAY_REPOSITORY } from "../overlay/overlay.constants";
 import type { UserPreferences } from "../overlay/overlay.model";
@@ -18,6 +19,11 @@ export type PreferencesAnswer = {
   user: HaUser | null;
   /** Their kept settings; null when there is no user or nothing kept yet (first visit). */
   values: UserPreferences | null;
+  /**
+   * The demo app: an invented home inside HA without rights in HA. The UI then shows the "DEMO" mark
+   * and leaves out what has no part in it. False in the local demo and the real app.
+   */
+  demoAddon: boolean;
 };
 
 export type SetOptions = {
@@ -34,14 +40,18 @@ export type ImportFirstOptions = {
 /** Settings that follow a HA user to every device, kept in the overlay by HA user ID. */
 @Injectable()
 export class PreferencesService {
-  constructor(@Inject(OVERLAY_REPOSITORY) private readonly overlay: OverlayRepository) {}
+  constructor(
+    @Inject(OVERLAY_REPOSITORY) private readonly overlay: OverlayRepository,
+    @Inject(DEMO_ADDON) private readonly isDemoAddon: boolean,
+  ) {}
 
   async read(user: HaUser | null): Promise<PreferencesAnswer> {
-    if (!user) return { user: null, values: null };
+    const { isDemoAddon: demoAddon } = this;
+    if (!user) return { user: null, values: null, demoAddon };
 
     const overlay = await this.overlay.read();
 
-    return { user, values: overlay.userPreferences[user.id] ?? null };
+    return { user, values: overlay.userPreferences[user.id] ?? null, demoAddon };
   }
 
   /** Sets one setting of the user; the others stay. */

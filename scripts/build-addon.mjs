@@ -9,12 +9,14 @@
 //   node scripts/build-addon.mjs --to \\homeassistant.local\addons
 //                                                        → <share>/homeace_studio (e.g. Samba share)
 //   node scripts/build-addon.mjs --channel preview       → dist-addon/homeace_studio_preview
+//   node scripts/build-addon.mjs --channel demo          → dist-addon/homeace_studio_demo
 //   node scripts/build-addon.mjs --dryrun-check          → test build with the dry run's trace counter-check
 //                                                          (Probelauf Paket 3; never for releases)
 //
 // The Preview channel (homeace-studio-preview/) holds only what differs from the normal app: config.yaml,
 // DOCS.md, CHANGELOG.md and the icons. Everything else, the Dockerfile included, comes from
-// homeace-studio/, so both channels build the same app from the same sources.
+// homeace-studio/, so both channels build the same app from the same sources. The demo app
+// (homeace-studio-demo/) works the same way; its config.yaml has no rights in HA (check-demo-config.mjs).
 
 import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
@@ -22,6 +24,7 @@ import { basename, join, resolve } from "node:path";
 const CHANNELS = {
   stable: { slug: "homeace_studio", folder: "homeace-studio" },
   preview: { slug: "homeace_studio_preview", folder: "homeace-studio-preview" },
+  demo: { slug: "homeace_studio_demo", folder: "homeace-studio-demo" },
 };
 const PROJECT_ROOT = resolve(import.meta.dirname, "..");
 const ADDON_SOURCE = join(PROJECT_ROOT, CHANNELS.stable.folder);
@@ -52,6 +55,11 @@ if (!channel) {
   process.exit(1);
 }
 
+if (!existsSync(join(PROJECT_ROOT, channel.folder))) {
+  console.error(`No ${channel.folder}/ on this branch (the demo app's folder exists since 0.16.2)`);
+  process.exit(1);
+}
+
 const targetParent = flagValue("--to") ?? join(PROJECT_ROOT, "dist-addon");
 
 if (!targetParent) {
@@ -69,7 +77,7 @@ if (existsSync(target)) {
 
 cpSync(ADDON_SOURCE, target, { recursive: true });
 
-// The Preview's own files replace the normal app's ones of the same name.
+// The Preview's and the demo's own files replace the normal app's ones of the same name.
 if (channel !== CHANNELS.stable) {
   cpSync(join(PROJECT_ROOT, channel.folder), target, { recursive: true });
 }

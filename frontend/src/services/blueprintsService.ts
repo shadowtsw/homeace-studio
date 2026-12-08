@@ -65,6 +65,8 @@ export type ValueWarning = { key: string; problems: ValueProblem[] };
 
 export type NewBlueprintFlow = BlueprintRef & {
   name: string;
+  /** "mdi:…"; null keeps the default icon. */
+  icon?: string | null;
   categoryPath?: string | null;
   areaId?: string | null;
   labelIds?: string[];

@@ -92,7 +92,7 @@ id. Fields (`overlay/overlay.model.ts`): `ownedCategoryIds`, `folders`, `favorit
 frontend/src/
   views/StudioView.vue   the one page; wires Navigation · List · Detail        ui/layout.md
   components/<feature>/  one folder per feature (categories, entries, flow, scenes, helpers, areas, …)
-  components/common/     DialogFrame, ConfirmDialog, SaveFooter, InlineNameInput, SwitchToggle, ToastHost
+  components/common/     DialogFrame, ConfirmDialog, SaveFooter, FormSection, FormField, InlineNameInput, SwitchToggle, ToastHost
   components/layout/     AppTopBar, LanguageMenu, WhatsNewMenu, PaneSplitter, DetailFoldButton, the columns
                          StudioNav · StudioList · StudioDetail, StudioDialogs, CreateDialogs
   components/settings/   the settings window and one file per tab

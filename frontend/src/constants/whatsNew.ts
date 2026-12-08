@@ -40,6 +40,45 @@ export const RELEASES_URL = "https://github.com/shadowtsw/homeace-studio/release
  */
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    version: "0.16.2",
+    items: [
+      {
+        icon: "mdi-home-search-outline",
+        title: {
+          de: "Erst ausprobieren: HomeAce Studio Demo",
+          en: "Try it first: HomeAce Studio Demo",
+          fr: "Essayer d'abord : HomeAce Studio Demo",
+          es: "Pruébalo primero: HomeAce Studio Demo",
+          ru: "Сначала попробовать: HomeAce Studio Demo",
+        },
+        text: {
+          de: "HomeAce Studio Demo zeigt die App an einem erfundenen Zuhause, ganz ohne Rechte in Home Assistant. Du findest sie im selben Repository wie diese App.",
+          en: "HomeAce Studio Demo shows the app on an invented home, without any rights in Home Assistant. You find it in the same repository as this app.",
+          fr: "HomeAce Studio Demo montre l'application sur une maison inventée, sans aucun droit dans Home Assistant. Vous la trouvez dans le même dépôt que cette application.",
+          es: "HomeAce Studio Demo muestra la aplicación en una casa inventada, sin ningún permiso en Home Assistant. La encuentras en el mismo repositorio que esta aplicación.",
+          ru: "HomeAce Studio Demo показывает приложение на выдуманном доме, без каких-либо прав в Home Assistant. Оно находится в том же репозитории, что и это приложение.",
+        },
+      },
+      {
+        icon: "mdi-timer-alert-outline",
+        title: {
+          de: "Ein langsames Home Assistant beendet die App nicht mehr",
+          en: "A slow Home Assistant no longer stops the app",
+          fr: "Un Home Assistant lent n'arrête plus l'application",
+          es: "Un Home Assistant lento ya no detiene la aplicación",
+          ru: "Медленный Home Assistant больше не останавливает приложение",
+        },
+        text: {
+          de: "Antwortet Home Assistant zu spät, bleibt HomeAce Studio an und sagt Bescheid. Nach dem Neuladen ist alles wieder da.",
+          en: "If Home Assistant answers too late, HomeAce Studio stays on and tells you. Reload, and everything is back.",
+          fr: "Si Home Assistant répond trop tard, HomeAce Studio reste allumé et vous prévient. Rechargez, et tout est de retour.",
+          es: "Si Home Assistant responde demasiado tarde, HomeAce Studio sigue encendido y te avisa. Recarga y todo vuelve a estar ahí.",
+          ru: "Если Home Assistant отвечает слишком поздно, HomeAce Studio продолжает работать и сообщает об этом. Перезагрузите страницу, и всё снова на месте.",
+        },
+      },
+    ],
+  },
+  {
     version: "0.16.1",
     items: [
       {

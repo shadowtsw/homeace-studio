@@ -8,8 +8,8 @@ import { PreferencesService } from "./preferences.service";
 const ALEX: HaUser = { id: "user-alex", name: "Alex" };
 const SAM: HaUser = { id: "user-sam", name: "Sam" };
 
-function createService(): PreferencesService {
-  return new PreferencesService(new MemoryOverlayRepository({}));
+function createService(isDemoAddon = false): PreferencesService {
+  return new PreferencesService(new MemoryOverlayRepository({}), isDemoAddon);
 }
 
 describe("preference values", () => {
@@ -35,8 +35,15 @@ describe("PreferencesService", () => {
   it("has nothing for a first visit, and nothing without a user", async () => {
     const service = createService();
 
-    expect(await service.read(ALEX)).toEqual({ user: ALEX, values: null });
-    expect(await service.read(null)).toEqual({ user: null, values: null });
+    expect(await service.read(ALEX)).toEqual({ user: ALEX, values: null, demoAddon: false });
+    expect(await service.read(null)).toEqual({ user: null, values: null, demoAddon: false });
+  });
+
+  it("says so in the demo app, with a user and without", async () => {
+    const service = createService(true);
+
+    expect(await service.read(ALEX)).toMatchObject({ demoAddon: true });
+    expect(await service.read(null)).toMatchObject({ demoAddon: true });
   });
 
   it("imports the first browser's values; a later device does not overwrite them", async () => {

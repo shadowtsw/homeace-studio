@@ -43,6 +43,7 @@ function setup() {
     recipe,
     blueprintName: "Heizung",
     name: "Heizung",
+    icon: "",
     categoryPath: "",
     areaId: null,
     labelIds: [],

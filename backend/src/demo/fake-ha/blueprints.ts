@@ -5,6 +5,7 @@ import { isRecord, own } from "../../core/blueprints/tree";
 import { HaCommandError } from "../../ha/ha-command.error";
 import { DEMO_BLUEPRINTS } from "../demo-blueprints";
 import type { FakeHaData } from "./data";
+import { requireBlueprintRoom } from "./limits";
 import { text, type FlowKind, type Payload } from "./shared";
 
 /** HA's error codes of `blueprint/*`, as measured on HA 2026.12 (blueprints.constants.ts). */
@@ -88,6 +89,7 @@ export function saveBlueprint({ ha, payload }: { ha: FakeHaData; payload: Payloa
   if (exists && payload.allow_override !== true) {
     throw new HaCommandError(BLUEPRINT_ERROR.alreadyExists, "File already exists");
   }
+  requireBlueprintRoom({ count: files.size, isNew: !exists, yaml: text(payload.yaml) });
   if (typeof payload.source_url === "string") header.source_url = payload.source_url;
   files.set(path, read.tree);
   return { overrides_existing: exists };

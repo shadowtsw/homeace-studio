@@ -5,6 +5,7 @@ import type { DemoTrace } from "../demo-traces";
 import { blueprintFlowError, filledIn } from "./blueprints";
 import { emit, setState, type FakeHaData } from "./data";
 import { addEntity, freeEntityId, removeEntity, requireEntity } from "./registry";
+import { requireRoom, requireSmallConfig } from "./limits";
 import {
   ERROR_CODE,
   HTTP_BAD_REQUEST,
@@ -51,15 +52,18 @@ export function saveFlow({
   if (typeof config !== "object" || config === null || Array.isArray(config)) {
     throw new HaRestError(HTTP_BAD_REQUEST, "Message malformed: expected a dictionary");
   }
+  requireSmallConfig(config);
 
   const blueprintError = blueprintFlowError({ ha, kind, config });
   if (blueprintError) throw new HaRestError(HTTP_BAD_REQUEST, blueprintError);
 
-  ha.flowConfigs.get(kind)?.set(key, config);
-  const name = typeof config.alias === "string" && config.alias ? config.alias : key;
   const existing = [...ha.registry.values()].find(
     (entry) => entry.platform === kind && entry.unique_id === key,
   );
+  if (!existing) requireRoom({ ha, kind: "entries" });
+
+  ha.flowConfigs.get(kind)?.set(key, config);
+  const name = typeof config.alias === "string" && config.alias ? config.alias : key;
 
   if (existing) {
     setState({

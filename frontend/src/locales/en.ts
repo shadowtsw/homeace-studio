@@ -5,6 +5,18 @@ const en: MessageSchema = {
     tagline: "Automations · Scripts · Scenes · Helpers",
     preview: "Preview",
     previewAbout: "What is the Preview?",
+    demo: "Demo",
+    demoAbout: "What is the demo?",
+  },
+  /** The note behind the "DEMO" mark of the demo app. */
+  demoNote: {
+    title: "Welcome to the demo",
+    home: "This is an invented home. Everything works as in the real app: move, rename, edit, create, delete.",
+    safe: "Nothing of it ends up in your Home Assistant. This app has no rights in Home Assistant; you can check that on its page in Home Assistant.",
+    shared:
+      "Everyone using this Home Assistant shares the demo home. Restarting the app resets it.",
+    real: "The real app is in the same repository. If you like it, install it and remove the demo afterwards.",
+    realOpen: "View the real app",
   },
   /** The note behind the "Preview" mark of the Preview app. */
   previewNote: {
@@ -28,6 +40,10 @@ const en: MessageSchema = {
     failed: "Not connected",
   },
   settings: {
+    demoHome: "Demo home",
+    demoHomeHint:
+      "An invented home, kept only in this app’s memory. Nothing ends up in your Home Assistant.",
+    aiDemo: "Not available in the demo. The AI access needs the real app.",
     haUser: "HA user",
     haUserFound: "Recognized: {name} (ID {id})",
     haUserMissing: "Not recognized. HomeAce was not opened from Home Assistant's sidebar.",
@@ -1620,6 +1636,9 @@ const en: MessageSchema = {
       created: "“{name}” created.",
       isOn: "Switch on right away",
       offNote: "Home Assistant creates it switched on; HomeAce switches it off right after.",
+      onNote: "The automation runs right after it is created.",
+      /** Heading of the card with folder and area. */
+      place: "Location",
       leftOn: "“{name}” stayed switched on. Switch it off if it should not run yet.",
       notPlaced:
         "Created, but Home Assistant did not take the area or labels. Set them in the properties.",
@@ -1635,6 +1654,8 @@ const en: MessageSchema = {
         nothingAtAll: "You have none of these.",
         everywhere: "Show everywhere ({count})",
         loose: "Belongs to no room",
+        /** Under "Alle" with a long list (0.17-Fund 5); the navigation narrows it, no filter bar. */
+        narrowHint: "Choosing an area on the left narrows it down.",
         others: "Does not really fit",
         showOthers: "Also show what does not fit",
         helperHint:
@@ -2148,9 +2169,22 @@ const en: MessageSchema = {
     noAreaMany: "Drop: {count} without an area of their own",
     sortBefore: "Drop: sort in before",
     sortAfter: "Drop: sort in after",
+    /** Dropping a row of the fill list onto a tile (0.17-Fund 2). */
+    tileInsert: "Drop: put into “{name}”",
+    tileReplace: "Drop: replace in “{name}”",
+    tileAdd: "Drop: add to “{name}”",
+    /** A blueprint of the list dropped onto a folder of the navigation (0.17-Fund 4). */
+    blueprintFolder: "Drop: fill in, goes into “{name}”",
     why: {
       areaEntity: "Only entries get an area here",
       sortLevel: "Only between folders on the same level",
+      /** A device row of the fill list: only a tile takes it, never an entity's place. */
+      deviceOnlyTile: "A device only goes into a tile",
+      /** A blueprint anywhere but on a folder. */
+      blueprintOnlyFolder: "A blueprint only goes onto a folder",
+      tileTaken: "Already in “{name}”",
+      tileMisfit: "Does not fit “{name}”",
+      tileNoThing: "“{name}” takes nothing from the list",
     },
   },
   move: {
@@ -2343,7 +2377,6 @@ const en: MessageSchema = {
       defaultName: "Report batteries below {percent}%",
       folderLabel: "Put in",
       folderName: "Notifications",
-      newFolder: "{name} (new folder)",
       noFolder: "No folder",
       previewWho: "Right now this message would arrive ({target}):",
       previewMore:
@@ -2877,6 +2910,9 @@ const en: MessageSchema = {
     expand: "Expand",
     collapse: "Collapse",
     none: "No folder matches.",
+    takeNew: 'Use "{path}" as a new folder',
+    isNew: "new",
+    isNewTitle: "This folder does not exist yet. It is created when you save.",
   },
   entitySorting: {
     title: "Sort entities into folders",

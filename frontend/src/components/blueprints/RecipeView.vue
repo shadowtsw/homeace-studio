@@ -20,6 +20,8 @@
         :zone-of="isAuthoring ? zoneOf : undefined"
         :zone-class="isAuthoring ? zoneClass : undefined"
         :tile-attrs="isAuthoring ? tileAttrs : undefined"
+        :tile-zone-of="isFilling ? tileDrop?.zoneOf : undefined"
+        :tile-drop-class="isFilling ? tileDrop?.classOf : undefined"
         @pick="openTile"
         @pick-fixed="openFixedTile"
       >
@@ -89,10 +91,12 @@ import { computed, nextTick, onBeforeUnmount, provide, ref, toRef, watch } from 
 import { useI18n } from "vue-i18n";
 
 import FlowView from "@/components/flow/FlowView.vue";
+import type { FillTileDrop } from "@/composables/blueprints/useFillTileDrop";
 import { useRecipeFlow } from "@/composables/blueprints/useRecipeFlow";
 import {
   DRAG_KIND,
   pressToDrag,
+  refusalKeyOf,
   useDragSession,
   type DropZone,
 } from "@/composables/dragDrop/useDragSession";
@@ -156,6 +160,8 @@ const props = defineProps<{
   isMine?: (key: string) => boolean;
   /** An own blueprint being edited; its `recipe` is the one shown. */
   draft?: OwnDraft | null;
+  /** Filling in: rows of the list column dropped onto a tile (0.17-Fund 2, `useFillTileDrop`). */
+  tileDrop?: FillTileDrop;
 }>();
 
 /** The marked ingredient; the page may hold it (the list column follows it while filling in). */
@@ -390,6 +396,9 @@ const zones = Object.fromEntries(
     name,
     {
       over(drag) {
+        // A device of the fill list never goes into a group of an own blueprint, nor a blueprint
+        const refusal = refusalKeyOf(drag.kind);
+        if (refusal) return { text: t(refusal), isOk: false, isSingle: true };
         if (drag.kind !== DRAG_KIND.place) return null;
         overZone.value = name;
         const answer = canMode(drag.id, ZONE_MODE[name]);
@@ -400,6 +409,7 @@ const zones = Object.fromEntries(
       },
       drop(drag) {
         overZone.value = null;
+        if (drag.kind !== DRAG_KIND.place) return;
         applyMode(drag.id, ZONE_MODE[name]);
       },
     },

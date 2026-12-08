@@ -97,11 +97,14 @@ Not yet: helpers for durations, "Ansehen, was sich ändert" before replacing a b
 | Navigation node, list column, detail with tabs, "Benutzt von" | `CategoryTree.vue`, `components/blueprints/BlueprintList.vue`, `BlueprintDetail.vue`, `BlueprintUsers.vue` |
 | Recipe as one page: card (need / plug / settings) and the app's flow view | `components/blueprints/RecipeView.vue`, `RecipeCard.vue`, `RecipeTile.vue`, `IngredientWindow.vue` |
 | The flow with places: `!input` → marker → chips, formulas, slot blocks | `utils/blueprints/recipeFlow.ts`, `composables/blueprints/useRecipeFlow.ts`, `recipeMarks.ts`, `FlowBlock.vue` |
-| Filling in (A3): form state, suggestions per area, labels, "Gleich einschalten", create | `stores/blueprintFillStore.ts`, `components/blueprints/BlueprintFill.vue` |
+| Filling in (A3): form state, suggestions per area, the cards "Identität" (name, icon, labels) and "Ort" (folder, area) and the row "Gleich einschalten" (0.17-Fund 1, `FormSection`), create | `stores/blueprintFillStore.ts`, `components/blueprints/BlueprintFill.vue` |
 | A tile's words for a thing ("ein Bewegungsmelder"; domain and device class → `blueprints.thing.*`) | `utils/blueprints/ingredientText.ts` (`thingWordKey`) |
 | Navigation counts of what fits while a thing or a helper value is marked | `fitCountsFor`, `helperFitCountsFor` in `fillCandidates.ts`, used by `StudioNav.vue` |
 | "Nur meine" (large blueprint, finished entry): switch, kept tiles; what counts as own | `RecipeCard.vue` (`isMine` from `BlueprintValuesView.vue`) |
 | A helper in place of a value: which helpers, ID or formula, read back | `utils/blueprints/helperValues.ts` (on `valueModesAt`) |
+| Dragging a row of the fill list onto a tile (0.17-Fund 2): what a drop does or why not, the tile zones and their light | `utils/blueprints/tileDrop.ts`, `composables/blueprints/useFillTileDrop.ts`, `FillListRow.vue` (press), `RecipeCard.vue` (`tileZoneOf`) |
+| Dragging a blueprint onto a folder of the navigation (0.17-Fund 4): fill in, landing there | `BlueprintList.vue` (press), `CategoryTreeNode.vue` (`blueprint` of `useEntryDropTarget`), `composables/blueprints/useFillFrom.ts` |
+| A long fill list (0.17-Fund 5): groups by area, the hint under "Alle" | `groupByArea`, `LONG_FILL_LIST` in `fillCandidates.ts`, `BlueprintFillList.vue` |
 | A tile's input (number, switch, text, time, duration; things and choices from the list) | `components/blueprints/FillValue.vue` |
 | Own steps in a place (point 6): the lane inside the slot block, its own editing scope | `components/blueprints/SlotLane.vue` (handed to `FlowBlock` through `RECIPE_MARKS.slotLane`, values through `SLOT_STEPS` from `RecipeView`), `utils/blueprints/slotSteps.ts` |
 | A YAML field (point 6): text in the `CodeEditor`, check through the backend, what holds saving back | `components/blueprints/FillYamlField.vue` (in `BlueprintFillList`), `yamlTexts` / `yamlOpen` in `stores/blueprintFillStore.ts`; the editor: [layout.md → Consistency](../ui/layout.md#consistency) |
@@ -158,8 +161,8 @@ the tree goes through the same worker check.
 **Using one** (A3): frontend `openWithArea` / `buildForm` → `POST /api/blueprints/flows` → read the
 blueprint as a recipe (as above) → `cleanValues` (only its inputs, plain JSON, limits) → `buildForm`
 against the home facts (missing refuses, wrong warns) → `FlowsService.create` with
-`{ use_blueprint: { path, input } }` (name, folder, first version) → `EntriesService.update` for area
-and labels. The flow is a plain HA blueprint automation and runs without HomeAce.
+`{ use_blueprint: { path, input } }` (name, folder, first version) → `EntriesService.update` for icon,
+area and labels. The flow is a plain HA blueprint automation and runs without HomeAce.
 
 In the UI: "Verwenden" → `blueprintFill.start` (devices once, `prefillForArea`; the area field runs
 it again) → the detail column shows `BlueprintFill`, the list column `BlueprintFillList` until the
@@ -229,6 +232,26 @@ before anything is saved.
 
 ## Rules
 
+- **Dragging while filling in (0.17-Fund 2).** A row of the list goes onto a tile in addition to the
+  click, with the same value a click gives (`tileDropFor`: a single field takes it instead, a list
+  adds it, a value tile takes a helper as the recipe uses it). Two drag kinds: an entity row is
+  `DRAG_KIND.entity` like a row of the entity list (a flow, a folder or an area takes it there too);
+  a device row is `DRAG_KIND.device`, by its device ID, and only a tile of a device field takes it.
+  Every other drop place (folders, areas, flows, scene devices, group members, the groups of an own
+  blueprint) refuses it by name in grey and calls nothing on a drop, so a device ID never reaches HA
+  as an entity ID (`deviceDrag.spec.ts`).
+- **A blueprint onto a folder (0.17-Fund 4, dummy A3 version 38).** A usable row of `BlueprintList`
+  drags as `DRAG_KIND.blueprint` by its key. A folder of the navigation lights like for entries and
+  says "Loslassen: in „…“ ausfüllen"; the drop opens the blueprint and fills it in like
+  "Verwenden", the folder in the card "Ort" (`useFillFrom`). Nothing reaches HA before "In HA
+  anlegen". A blueprint that fails the check stays open and says why. Every other place (areas,
+  "Ohne Kategorie", flows, scenes, groups, the groups of an own blueprint) refuses it in grey and
+  never treats the key as an entry. "Neu aus Blueprint" (dummy: in the list head of a folder) is not
+  built yet.
+- **A long fill list (0.17-Fund 5).** Past `LONG_FILL_LIST` (12) fitting rows the list groups by area
+  (heading like "Gehört zu keinem Raum"; the area of the new entry from the card "Ort" first, then by
+  name, "Ohne Bereich" last); not when the navigation points at one area. Under "Alle" a grey hint
+  says "Bereich links wählen grenzt ein." No filter bar: the navigation narrows.
 - **Gate.** Size ≤ 1 MB first. Then a fresh copy of plain JSON: no class instances, no `__proto__` /
   `constructor` / `prototype` keys, depth ≤ 60, ≤ 50 000 values (`MAX_TREE_NODES`; of 178 real
   blueprints the largest has 11 442), texts ≤ 100 000 characters, no text or key with half a
@@ -507,4 +530,7 @@ modes, YAML writer output (no raw NEL, LS, PS, C1), actions of a flow, form mode
 `components/blueprints/__tests__/SlotLane.spec.ts`, `FillYamlField.spec.ts`; backend
 `check/yaml-value.spec.ts`, `run-in-worker.spec.ts` (YAML in the worker), `blueprint-values.spec.ts`
 (slot shape). The demo's `demo/light_on_motion.yaml` has a YAML field ("Light settings") and a place
-for own steps ("Also do").
+for own steps ("Also do"). Dragging onto tiles: `utils/blueprints/__tests__/tileDrop.spec.ts`,
+`composables/dragDrop/__tests__/deviceDrag.spec.ts` (a device refused on areas, flows, scenes, groups; a
+blueprint filled in on a folder, refused elsewhere). Long list: `utils/blueprints/__tests__/groupByArea.spec.ts`;
+the read a drop waits for: `stores/__tests__/blueprintsStore.spec.ts`.

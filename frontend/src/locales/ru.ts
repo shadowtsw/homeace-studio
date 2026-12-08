@@ -8,6 +8,18 @@ const ru: MessageSchema = {
     tagline: "Автоматизации · Скрипты · Сцены · Вспомогательные",
     preview: "Превью",
     previewAbout: "Что такое превью?",
+    demo: "Демо",
+    demoAbout: "Что такое демо?",
+  },
+  /** The note behind the "DEMO" mark of the demo app. */
+  demoNote: {
+    title: "Добро пожаловать в демо",
+    home: "Это вымышленный дом. Всё работает как в настоящем приложении: перемещать, переименовывать, редактировать, создавать, удалять.",
+    safe: "Ничего из этого не попадает в ваш Home Assistant. У этого приложения нет прав в Home Assistant — это можно проверить на его странице в Home Assistant.",
+    shared:
+      "Все пользователи этого Home Assistant делят один демо-дом. Перезапуск приложения сбрасывает его.",
+    real: "Настоящее приложение находится в том же репозитории. Если оно вам понравится, установите его, а затем удалите демо.",
+    realOpen: "Открыть настоящее приложение",
   },
   /** The note behind the "Preview" mark of the Preview app. */
   previewNote: {
@@ -31,6 +43,10 @@ const ru: MessageSchema = {
     failed: "Нет подключения",
   },
   settings: {
+    demoHome: "Демо-дом",
+    demoHomeHint:
+      "Вымышленный дом, хранится только в памяти этого приложения. Ничего не попадает в ваш Home Assistant.",
+    aiDemo: "Недоступно в демо. Для доступа ИИ нужно настоящее приложение.",
     haUser: "Пользователь HA",
     haUserFound: "Распознан: {name} (ID {id})",
     haUserMissing: "Не распознан. HomeAce открыт не через боковую панель Home Assistant.",
@@ -1643,6 +1659,9 @@ const ru: MessageSchema = {
       created: "«{name}» создано.",
       isOn: "Сразу включить",
       offNote: "Home Assistant создаёт её включённой; HomeAce выключает её сразу после этого.",
+      onNote: "Автоматизация работает сразу после создания.",
+      /** Heading of the card with folder and area. */
+      place: "Расположение",
       leftOn: "«{name}» осталась включённой. Выключи её, если она ещё не должна работать.",
       notPlaced:
         "Создано, но Home Assistant не принял пространство или метки. Укажи их в свойствах.",
@@ -1658,6 +1677,8 @@ const ru: MessageSchema = {
         nothingAtAll: "У тебя такого нет.",
         everywhere: "Показать везде ({count})",
         loose: "Не относится ни к одной комнате",
+        /** Under "Alle" with a long list (0.17-Fund 5); the navigation narrows it, no filter bar. */
+        narrowHint: "Выбор пространства слева сужает список.",
         others: "На самом деле не подходит",
         showOthers: "Показать и то, что не подходит",
         helperHint:
@@ -2178,9 +2199,22 @@ const ru: MessageSchema = {
     noAreaMany: "Отпустите: без своего пространства ({count})",
     sortBefore: "Отпустите: поставить перед",
     sortAfter: "Отпустите: поставить после",
+    /** Dropping a row of the fill list onto a tile (0.17-Fund 2). */
+    tileInsert: "Отпустите: вставить в «{name}»",
+    tileReplace: "Отпустите: заменить в «{name}»",
+    tileAdd: "Отпустите: добавить в «{name}»",
+    /** A blueprint of the list dropped onto a folder of the navigation (0.17-Fund 4). */
+    blueprintFolder: "Отпустите: заполнить, попадёт в «{name}»",
     why: {
       areaEntity: "Пространство здесь получают только записи",
       sortLevel: "Только между папками одного уровня",
+      /** A device row of the fill list: only a tile takes it, never an entity's place. */
+      deviceOnlyTile: "Устройство подходит только в плитку",
+      /** A blueprint anywhere but on a folder. */
+      blueprintOnlyFolder: "Blueprint можно бросить только на папку",
+      tileTaken: "Уже в «{name}»",
+      tileMisfit: "Не подходит к «{name}»",
+      tileNoThing: "«{name}» ничего не берёт из списка",
     },
   },
   move: {
@@ -2378,7 +2412,6 @@ const ru: MessageSchema = {
       defaultName: "Сообщать о батареях ниже {percent}%",
       folderLabel: "Положить в",
       folderName: "Уведомления",
-      newFolder: "{name} (новая папка)",
       noFolder: "Без папки",
       previewWho: "Сейчас пришло бы такое сообщение ({target}):",
       previewMore:
@@ -2934,6 +2967,9 @@ const ru: MessageSchema = {
     expand: "Развернуть",
     collapse: "Свернуть",
     none: "Подходящих папок нет.",
+    takeNew: "Взять «{path}» как новую папку",
+    isNew: "новая",
+    isNewTitle: "Такой папки ещё нет. Она будет создана при сохранении.",
   },
   entitySorting: {
     title: "Разложить объекты по папкам",
