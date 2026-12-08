@@ -2134,9 +2134,18 @@ export default {
     noAreaMany: "Loslassen: {count} ohne eigenen Bereich",
     sortBefore: "Loslassen: davor einsortieren",
     sortAfter: "Loslassen: dahinter einsortieren",
+    /** Dropping a row of the fill list onto a tile (0.17-Fund 2). */
+    tileInsert: "Loslassen: in „{name}“ einsetzen",
+    tileReplace: "Loslassen: in „{name}“ ersetzen",
+    tileAdd: "Loslassen: zu „{name}“ hinzufügen",
     why: {
       areaEntity: "Einen Bereich bekommen hier nur Einträge",
       sortLevel: "Nur zwischen Ordnern derselben Ebene",
+      /** A device row of the fill list: only a tile takes it, never an entity's place. */
+      deviceOnlyTile: "Ein Gerät passt nur in eine Kachel",
+      tileTaken: "Ist schon in „{name}“",
+      tileMisfit: "Passt nicht zu „{name}“",
+      tileNoThing: "„{name}“ nimmt nichts aus der Liste",
     },
   },
   move: {

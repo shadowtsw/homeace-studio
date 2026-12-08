@@ -98,6 +98,7 @@ blueprint.
 | Navigation counts of what fits while a thing or a helper value is marked | `fitCountsFor`, `helperFitCountsFor` in `fillCandidates.ts`, used by `StudioNav.vue` |
 | "Nur meine" (large blueprint, finished entry): switch, kept tiles; what counts as own | `RecipeCard.vue` (`isMine` from `BlueprintValuesView.vue`) |
 | A helper in place of a value: which helpers, ID or formula, read back | `utils/blueprints/helperValues.ts` (on `valueModesAt`) |
+| Dragging a row of the fill list onto a tile (0.17-Fund 2): what a drop does or why not, the tile zones and their light | `utils/blueprints/tileDrop.ts`, `composables/blueprints/useFillTileDrop.ts`, `FillListRow.vue` (press), `RecipeCard.vue` (`tileZoneOf`) |
 | A tile's input (number, switch, text, time, duration; things and choices from the list) | `components/blueprints/FillValue.vue` |
 | "Je nachdem" (D1): where it is offered, start rows, demo values, the try-out row | `utils/blueprints/conditionalValues.ts` |
 | "Je nachdem" dialog: rows with "⋮", "Sonst", "Ausprobieren"; which ingredient it is open for | `ConditionalDialog.vue`, `ConditionalRow.vue`, `ConditionalValueInput.vue`, `ConditionalTryOut.vue`, `stores/conditionalStore.ts` (mounted in `BlueprintFill` and `BlueprintValuesView`; opened by the list row and the tile) |
@@ -200,6 +201,14 @@ before anything is saved.
 
 ## Rules
 
+- **Dragging while filling in (0.17-Fund 2).** A row of the list goes onto a tile in addition to the
+  click, with the same value a click gives (`tileDropFor`: a single field takes it instead, a list
+  adds it, a value tile takes a helper as the recipe uses it). Two drag kinds: an entity row is
+  `DRAG_KIND.entity` like a row of the entity list (a flow, a folder or an area takes it there too);
+  a device row is `DRAG_KIND.device`, by its device ID, and only a tile of a device field takes it.
+  Every other drop place (folders, areas, flows, scene devices, group members, the groups of an own
+  blueprint) refuses it by name in grey and calls nothing on a drop, so a device ID never reaches HA
+  as an entity ID (`deviceDrag.spec.ts`).
 - **Gate.** Size ≤ 1 MB first. Then a fresh copy of plain JSON: no class instances, no `__proto__` /
   `constructor` / `prototype` keys, depth ≤ 60, ≤ 200 000 values, texts ≤ 100 000 characters, every
   `!input` exactly `{ "!input": "name" }` with a name of `A-Z a-z 0-9 _ -`. Then the schema with
@@ -446,4 +455,5 @@ modes, YAML writer output (no raw NEL, LS, PS, C1), actions of a flow, form mode
 `utils/blueprints/__tests__/versionTargets.spec.ts`, `recipeVersionLines.spec.ts`, the fold in
 `blueprintList.spec.ts`, `components/blueprints/__tests__/VersionTargetDialog.spec.ts`; backend
 `own-blueprints.service.spec.ts` (behind, version marks), `checkup-analysis.spec.ts` (behind),
-`editor.service.spec.ts` (running).
+`editor.service.spec.ts` (running). Dragging onto tiles: `utils/blueprints/__tests__/tileDrop.spec.ts`,
+`composables/dragDrop/__tests__/deviceDrag.spec.ts` (a device refused on areas, flows, scenes, groups).

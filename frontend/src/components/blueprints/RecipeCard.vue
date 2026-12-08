@@ -38,6 +38,8 @@
           :note="noteOf?.(key) ?? null"
           :is-filling="isFilling"
           v-bind="tileAttrs?.(`in:${key}`) ?? {}"
+          v-drop-zone="tileZoneOf?.(key) ?? null"
+          :class="tileDropClass?.(key)"
           @pick="(anchor) => emit('pick', { key, anchor })"
         >
           <template v-if="$slots.value" #value
@@ -76,6 +78,8 @@
           :note="noteOf?.(key) ?? null"
           :is-filling="isFilling"
           v-bind="tileAttrs?.(`in:${key}`) ?? {}"
+          v-drop-zone="tileZoneOf?.(key) ?? null"
+          :class="tileDropClass?.(key)"
           @pick="(anchor) => emit('pick', { key, anchor })"
         >
           <template v-if="$slots.value" #value
@@ -134,6 +138,8 @@
             :note="noteOf?.(key) ?? null"
             :is-filling="isFilling"
             v-bind="tileAttrs?.(`in:${key}`) ?? {}"
+            v-drop-zone="tileZoneOf?.(key) ?? null"
+            :class="tileDropClass?.(key)"
             @pick="(anchor) => emit('pick', { key, anchor })"
           >
             <template v-if="$slots.value" #value
@@ -236,6 +242,10 @@ const props = defineProps<{
   zoneClass?: (zone: RecipeZone) => string;
   /** Context menu and drag of a tile (`in:<key>` / `fx:<path>`). */
   tileAttrs?: (place: string) => Record<string, unknown>;
+  /** Filling in: each tile takes rows of the list dropped on it (0.17-Fund 2). */
+  tileZoneOf?: (key: string) => DropZone | null;
+  /** While a row is dragged: the tile lights up, or steps back where it does not fit. */
+  tileDropClass?: (key: string) => string;
 }>();
 
 const emit = defineEmits<{
@@ -450,6 +460,21 @@ function sectionName(key: string): string {
 }
 
 .recipe-card__group.is-drop-no {
+  opacity: 0.4;
+}
+
+/* Filling in: a row of the list dragged onto a tile (0.17-Fund 2), like the groups above */
+.recipe-card__tiles > .is-drop-ok {
+  outline: 2px dashed var(--accent);
+  outline-offset: 2px;
+}
+
+.recipe-card__tiles > .is-drop-over {
+  outline-style: solid;
+  background: var(--accent-soft);
+}
+
+.recipe-card__tiles > .is-drop-no {
   opacity: 0.4;
 }
 

@@ -2132,9 +2132,18 @@ const es: MessageSchema = {
     noAreaMany: "Suelta: {count} sin área propia",
     sortBefore: "Suelta: colocar antes",
     sortAfter: "Suelta: colocar después",
+    /** Dropping a row of the fill list onto a tile (0.17-Fund 2). */
+    tileInsert: "Suelta: poner en “{name}”",
+    tileReplace: "Suelta: reemplazar en “{name}”",
+    tileAdd: "Suelta: añadir a “{name}”",
     why: {
       areaEntity: "Aquí solo las entradas reciben un área",
       sortLevel: "Solo entre carpetas del mismo nivel",
+      /** A device row of the fill list: only a tile takes it, never an entity's place. */
+      deviceOnlyTile: "Un dispositivo solo cabe en una tarjeta",
+      tileTaken: "Ya está en “{name}”",
+      tileMisfit: "No encaja en “{name}”",
+      tileNoThing: "“{name}” no admite nada de la lista",
     },
   },
   move: {

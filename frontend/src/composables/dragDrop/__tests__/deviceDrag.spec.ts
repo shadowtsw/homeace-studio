@@ -1,0 +1,105 @@
+// @vitest-environment jsdom
+import { mount } from "@vue/test-utils";
+import { createPinia } from "pinia";
+import { describe, expect, it, vi } from "vitest";
+import { defineComponent, ref } from "vue";
+import { createI18n } from "vue-i18n";
+
+import de from "@/locales/de";
+import type { EntityOption } from "@/types/editor";
+
+import { DRAG_KIND, type Drag, type DropPoint } from "../useDragSession";
+import { useEntryDropTarget } from "../useEntryDropTarget";
+import { useFlowEntityDrop } from "../useFlowEntityDrop";
+import { usePlainEntityDrag } from "../usePlainEntityDrag";
+import { useSignZone } from "../useSignZone";
+
+/** Runs a composable inside a component, as it runs on the page. */
+function within<T>(use: () => T): T {
+  let result!: T;
+  mount(
+    defineComponent({
+      setup() {
+        result = use();
+        return () => null;
+      },
+    }),
+    {
+      global: {
+        plugins: [createPinia(), createI18n({ legacy: false, locale: "de", messages: { de } })],
+      },
+    },
+  );
+  return result;
+}
+
+const look = { icon: null, fallback: "mdi-devices", tone: "", name: "Pixel 8" };
+const deviceDrag: Drag = { kind: DRAG_KIND.device, id: "pixel", ids: ["pixel"], look };
+const entityDrag: Drag = {
+  kind: DRAG_KIND.entity,
+  id: "light.hall",
+  ids: ["light.hall"],
+  look: { ...look, name: "Hall" },
+};
+const point = (): DropPoint => {
+  const element = document.createElement("div");
+  return { element, zone: element, x: 0, y: 0 };
+};
+const REFUSAL = "Ein Gerät passt nur in eine Kachel";
+
+describe("a device of the fill list (DRAG_KIND.device)", () => {
+  it("is refused by name on an area or folder, and a drop there calls nothing", () => {
+    const onEntryDropped = vi.fn<(entityId: string) => void>();
+    const onPlainEntityDropped = vi.fn<(entityId: string) => void>();
+    const { zone } = within(() =>
+      useEntryDropTarget({ text: () => "Loslassen: …", onEntryDropped, onPlainEntityDropped }),
+    );
+
+    expect(zone.over(deviceDrag, point())).toEqual({ text: REFUSAL, isOk: false, isSingle: true });
+    zone.drop(deviceDrag, point());
+    expect(onPlainEntityDropped).not.toHaveBeenCalled();
+    expect(onEntryDropped).not.toHaveBeenCalled();
+
+    // The same place takes an entity: the refusal is the device's, not the place's
+    zone.drop(entityDrag, point());
+    expect(onPlainEntityDropped).toHaveBeenCalledWith("light.hall");
+  });
+
+  it("is refused by name on a flow, and a drop there opens nothing and changes nothing", () => {
+    const openMenu = vi.fn<(options: unknown) => void>();
+    const emitChange = vi.fn<(change: unknown) => void>();
+    const plain = usePlainEntityDrag();
+    // Even with an entity left over from an earlier drag
+    plain.start({ entityId: "light.hall", name: "Hall", domain: "light" } as EntityOption);
+    const { zone } = within(() =>
+      useFlowEntityDrop({
+        flow: ref(null),
+        selfId: ref("automation.x"),
+        isEditable: ref(true),
+        catalog: ref(null),
+        openMenu,
+        emitChange,
+      }),
+    );
+
+    expect(zone.over(deviceDrag, point())).toEqual({ text: REFUSAL, isOk: false, isSingle: true });
+    zone.drop(deviceDrag, point());
+    expect(openMenu).not.toHaveBeenCalled();
+    expect(emitChange).not.toHaveBeenCalled();
+    plain.end();
+  });
+
+  it("is refused by name on a scene's devices or a group's members, and never dropped there", () => {
+    const drop = vi.fn<() => void>();
+    const { zone } = within(() =>
+      useSignZone({ sign: ref({ text: "Loslassen: hinzufügen", isOk: true }), drop }),
+    );
+
+    expect(zone.over(deviceDrag, point())).toEqual({ text: REFUSAL, isOk: false, isSingle: true });
+    zone.drop(deviceDrag, point());
+    expect(drop).not.toHaveBeenCalled();
+
+    zone.drop(entityDrag, point());
+    expect(drop).toHaveBeenCalledOnce();
+  });
+});

@@ -1,4 +1,5 @@
 import { ref, type Ref } from "vue";
+import { useI18n } from "vue-i18n";
 
 import { DRAG_KIND, type DropZone } from "./useDragSession";
 
@@ -32,10 +33,16 @@ export function useEntryDropTarget({
   onPlainEntityDropped,
   plainRefusal,
 }: UseEntryDropTargetOptions): DropTarget {
+  const { t } = useI18n();
   const isDropOver = ref(false);
 
   const zone: DropZone = {
     over(drag) {
+      // A device ID is never an entity ID: refused by name, never passed on
+      if (drag.kind === DRAG_KIND.device) {
+        isDropOver.value = false;
+        return { text: t("drag.why.deviceOnlyTile"), isOk: false, isSingle: true };
+      }
       // Folders sort elsewhere; a blueprint place belongs to its recipe only
       if (drag.kind === DRAG_KIND.folder || drag.kind === DRAG_KIND.place) return null;
       if (drag.kind === DRAG_KIND.entity && !onPlainEntityDropped) {
@@ -50,6 +57,7 @@ export function useEntryDropTarget({
     },
     drop(drag) {
       isDropOver.value = false;
+      if (drag.kind === DRAG_KIND.device) return;
       if (drag.kind === DRAG_KIND.entity) onPlainEntityDropped?.(drag.id);
       else onEntryDropped(drag.id);
     },

@@ -2140,9 +2140,18 @@ const ru: MessageSchema = {
     noAreaMany: "Отпустите: без своего пространства ({count})",
     sortBefore: "Отпустите: поставить перед",
     sortAfter: "Отпустите: поставить после",
+    /** Dropping a row of the fill list onto a tile (0.17-Fund 2). */
+    tileInsert: "Отпустите: вставить в «{name}»",
+    tileReplace: "Отпустите: заменить в «{name}»",
+    tileAdd: "Отпустите: добавить в «{name}»",
     why: {
       areaEntity: "Пространство здесь получают только записи",
       sortLevel: "Только между папками одного уровня",
+      /** A device row of the fill list: only a tile takes it, never an entity's place. */
+      deviceOnlyTile: "Устройство подходит только в плитку",
+      tileTaken: "Уже в «{name}»",
+      tileMisfit: "Не подходит к «{name}»",
+      tileNoThing: "«{name}» ничего не берёт из списка",
     },
   },
   move: {

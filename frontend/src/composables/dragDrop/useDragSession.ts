@@ -19,6 +19,12 @@ export const DRAG_KIND = {
   folder: "folder",
   /** A place of an own blueprint (0.17): `in:<key>` or `fx:<path>`, onto a group of its recipe. */
   place: "place",
+  /**
+   * A device of the fill list (0.17-Fund 2), by its device ID: only a tile that takes devices
+   * takes it. Every other drop place refuses it by name, so a device ID never reaches HA as an
+   * entity ID.
+   */
+  device: "device",
 } as const;
 export type DragKind = (typeof DRAG_KIND)[keyof typeof DRAG_KIND];
 

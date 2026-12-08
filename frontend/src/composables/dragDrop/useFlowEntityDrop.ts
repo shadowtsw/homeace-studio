@@ -154,6 +154,11 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
    */
   const zone: DropZone = {
     over(dragged, point) {
+      // A device of the fill list: only a tile takes it, a flow never
+      if (dragged.kind === DRAG_KIND.device) {
+        leave();
+        return { text: t("drag.why.deviceOnlyTile"), isOk: false, isSingle: true };
+      }
       if (dragged.kind !== DRAG_KIND.entity && dragged.kind !== DRAG_KIND.entry) {
         leave();
         return null;
@@ -174,7 +179,11 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
       return { text: sign.text, isOk: hit !== null, isSingle: true };
     },
     leave,
-    drop(_dragged, point) {
+    drop(dragged, point) {
+      if (dragged.kind === DRAG_KIND.device) {
+        leave();
+        return;
+      }
       // Find the target before the marks go away
       const hit = listAt(point.element);
       const entity = drag.dragged.value;

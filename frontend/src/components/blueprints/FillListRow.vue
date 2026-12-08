@@ -5,6 +5,8 @@
     :class="{ 'fill-row--on': isChosen }"
     :aria-pressed="isChosen"
     :data-fill-candidate="row.id"
+    @pointerdown="press"
+    @dragstart.prevent
     @click="emit('toggle')"
   >
     <span class="fill-row__icon">
@@ -21,10 +23,16 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { DOMAIN_ICON } from "@/constants/domainIcons";
+import { DRAG_KIND, pressToDrag } from "@/composables/dragDrop/useDragSession";
+import { usePlainEntityDrag } from "@/composables/dragDrop/usePlainEntityDrag";
+import { DOMAIN_ICON, FALLBACK_DOMAIN_ICON } from "@/constants/domainIcons";
+import { useLookupsStore } from "@/stores/lookupsStore";
 import type { FillRow } from "@/utils/blueprints/fillCandidates";
 
-/** One thing the marked ingredient can take; ticked when it is in. */
+/**
+ * One thing the marked ingredient can take; ticked when it is in. A click puts it into the marked
+ * tile; dragged, it goes onto any tile that takes it (0.17-Fund 2).
+ */
 const props = defineProps<{
   row: FillRow;
   isChosen: boolean;
@@ -34,12 +42,30 @@ const props = defineProps<{
 const emit = defineEmits<{ toggle: [] }>();
 
 const { t } = useI18n();
+const lookups = useLookupsStore();
+const plainDrag = usePlainEntityDrag();
 
 const icon = computed(() =>
   props.row.isDevice
     ? "mdi-devices"
     : (DOMAIN_ICON[props.row.id.split(".")[0] ?? ""] ?? "mdi-shape-outline"),
 );
+
+/**
+ * Pressed and moved: dragged. An entity goes like a row of the entity list (a flow, a folder or
+ * an area takes it there too); a device has its own kind, which only a tile takes.
+ */
+function press(event: PointerEvent): void {
+  pressToDrag(event, () => {
+    const { id, name, isDevice } = props.row;
+    const look = { icon: null, fallback: icon.value ?? FALLBACK_DOMAIN_ICON, tone: "", name };
+    if (isDevice) return { kind: DRAG_KIND.device, id, ids: [id], look };
+
+    const entity = lookups.entities.find((item) => item.entityId === id);
+    if (entity) plainDrag.start(entity);
+    return { kind: DRAG_KIND.entity, id, ids: [id], look, onEnd: plainDrag.end };
+  });
+}
 const sub = computed(() =>
   [
     props.row.isDevice ? t("blueprints.fill.list.device") : props.row.id,
@@ -64,7 +90,7 @@ const sub = computed(() =>
   color: var(--fg);
   font: inherit;
   text-align: left;
-  cursor: pointer;
+  cursor: grab;
 }
 
 .fill-row:hover {

@@ -2159,9 +2159,18 @@ const fr: MessageSchema = {
     noAreaMany: "Relâcher : {count} sans pièce propre",
     sortBefore: "Relâcher : placer avant",
     sortAfter: "Relâcher : placer après",
+    /** Dropping a row of the fill list onto a tile (0.17-Fund 2). */
+    tileInsert: "Relâcher : mettre dans « {name} »",
+    tileReplace: "Relâcher : remplacer dans « {name} »",
+    tileAdd: "Relâcher : ajouter à « {name} »",
     why: {
       areaEntity: "Ici, seules les entrées reçoivent une pièce",
       sortLevel: "Seulement entre dossiers du même niveau",
+      /** A device row of the fill list: only a tile takes it, never an entity's place. */
+      deviceOnlyTile: "Un appareil ne va que dans une tuile",
+      tileTaken: "Déjà dans « {name} »",
+      tileMisfit: "Ne convient pas à « {name} »",
+      tileNoThing: "« {name} » ne prend rien de la liste",
     },
   },
   move: {

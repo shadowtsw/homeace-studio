@@ -1,0 +1,119 @@
+import { describe, expect, it } from "vitest";
+
+import type { HomeFacts } from "@/core/blueprints/formModel";
+import type { Ingredient, Recipe } from "@/core/blueprints/recipe";
+
+import { tileDropFor, type TileDragged } from "../tileDrop";
+
+const ingredient = (key: string, selector: Ingredient["selector"], field = "thing") =>
+  ({
+    key,
+    name: key,
+    description: "",
+    selector,
+    field,
+    role: "required",
+    section: null,
+  }) as Ingredient;
+
+const motion = ingredient("motion", {
+  kind: "entity",
+  options: { filter: { domain: "binary_sensor", device_class: "motion" } },
+});
+const lights = ingredient("lights", { kind: "entity", options: { multiple: true } });
+const phone = ingredient("phone", {
+  kind: "device",
+  options: { filter: { integration: "mobile_app" } },
+});
+const bright = ingredient("bright", { kind: "number", options: {} }, "number");
+const note = ingredient("note", { kind: "text", options: {} }, "text");
+
+const recipe = {
+  ingredients: [motion, lights, phone, bright, note],
+  flow: {
+    actions: [{ action: "light.turn_on", data: { brightness_pct: { "!input": "bright" } } }],
+  },
+} as unknown as Recipe;
+
+const sensor = (entityId: string, deviceClass: string | null) => ({
+  entityId,
+  deviceClass,
+  integration: null,
+  deviceId: null,
+});
+const home: HomeFacts = {
+  entities: [
+    sensor("binary_sensor.hall", "motion"),
+    sensor("binary_sensor.door", "door"),
+    sensor("light.a", null),
+    sensor("light.b", null),
+    sensor("input_number.level", null),
+  ],
+  devices: [
+    {
+      id: "pixel",
+      manufacturer: "Google",
+      model: "Pixel 8",
+      modelId: null,
+      integrations: ["mobile_app"],
+      entities: [],
+    },
+    {
+      id: "plug",
+      manufacturer: "Shelly",
+      model: "Plug",
+      modelId: null,
+      integrations: ["shelly"],
+      entities: [],
+    },
+  ],
+  areaIds: [],
+};
+
+const entity = (id: string): TileDragged => ({ kind: "entity", id });
+const device = (id: string): TileDragged => ({ kind: "device", id });
+const drop = (item: Ingredient, dragged: TileDragged, value?: unknown) =>
+  tileDropFor({ ingredient: item, recipe, value, home, dragged });
+
+describe("tileDropFor", () => {
+  it("puts a fitting entity in, replaces a single value and adds to a list", () => {
+    expect(drop(motion, entity("binary_sensor.hall"))).toEqual({
+      kind: "insert",
+      value: "binary_sensor.hall",
+    });
+    expect(drop(motion, entity("binary_sensor.hall"), "binary_sensor.old")).toEqual({
+      kind: "replace",
+      value: "binary_sensor.hall",
+    });
+    expect(drop(lights, entity("light.b"), ["light.a"])).toEqual({
+      kind: "add",
+      value: ["light.a", "light.b"],
+    });
+  });
+
+  it("says why not: already in, does not fit the filter, takes nothing from the list", () => {
+    expect(drop(motion, entity("binary_sensor.hall"), "binary_sensor.hall")).toEqual({
+      refusal: "taken",
+    });
+    expect(drop(motion, entity("binary_sensor.door"))).toEqual({ refusal: "misfit" });
+    expect(drop(motion, entity("binary_sensor.unknown"))).toEqual({ refusal: "misfit" });
+    expect(drop(note, entity("light.a"))).toEqual({ refusal: "noThing" });
+  });
+
+  it("takes a device only on a device tile, and an entity never there", () => {
+    expect(drop(phone, device("pixel"))).toEqual({ kind: "insert", value: "pixel" });
+    expect(drop(phone, device("plug"))).toEqual({ refusal: "misfit" });
+    expect(drop(phone, entity("light.a"))).toEqual({ refusal: "misfit" });
+    // A device ID never becomes the value of an entity field or of a value tile
+    expect(drop(motion, device("pixel"))).toEqual({ refusal: "misfit" });
+    expect(drop(lights, device("pixel"))).toEqual({ refusal: "misfit" });
+    expect(drop(bright, device("pixel"))).toEqual({ refusal: "misfit" });
+  });
+
+  it("puts a helper into a value tile the way a click in the list does", () => {
+    const helper = drop(bright, entity("input_number.level"));
+    expect(helper).toMatchObject({ kind: "insert" });
+    expect(String((helper as { value: unknown }).value)).toContain("input_number.level");
+    expect(drop(bright, entity("light.a"))).toEqual({ refusal: "misfit" });
+  });
+});
