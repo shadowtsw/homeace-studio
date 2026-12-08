@@ -103,7 +103,7 @@ Not yet: helpers for durations, "Ansehen, was sich ändert" before replacing a b
 | A helper in place of a value: which helpers, ID or formula, read back | `utils/blueprints/helperValues.ts` (on `valueModesAt`) |
 | A tile's input (number, switch, text, time, duration; things and choices from the list) | `components/blueprints/FillValue.vue` |
 | Own steps in a place (point 6): the lane inside the slot block, its own editing scope | `components/blueprints/SlotLane.vue` (handed to `FlowBlock` through `RECIPE_MARKS.slotLane`, values through `SLOT_STEPS` from `RecipeView`), `utils/blueprints/slotSteps.ts` |
-| A YAML field (point 6): text, check through the backend, what holds saving back | `components/blueprints/FillYamlField.vue` (in `BlueprintFillList`), `yamlTexts` / `yamlOpen` in `stores/blueprintFillStore.ts` |
+| A YAML field (point 6): text in the `CodeEditor`, check through the backend, what holds saving back | `components/blueprints/FillYamlField.vue` (in `BlueprintFillList`), `yamlTexts` / `yamlOpen` in `stores/blueprintFillStore.ts`; the editor: [layout.md → Consistency](../ui/layout.md#consistency) |
 | "Je nachdem" (D1): where it is offered, start rows, demo values, the try-out row | `utils/blueprints/conditionalValues.ts` |
 | "Je nachdem" dialog: rows with "⋮", "Sonst", "Ausprobieren"; which ingredient it is open for | `ConditionalDialog.vue`, `ConditionalRow.vue`, `ConditionalValueInput.vue`, `ConditionalTryOut.vue`, `stores/conditionalStore.ts` (mounted in `BlueprintFill` and `BlueprintValuesView`; opened by the list row and the tile) |
 | The list column "Passt zu: …" (A3 and A4), narrowed by the navigation | `BlueprintFillList.vue`, `FillListRow.vue`, `utils/blueprints/fillCandidates.ts` |
@@ -172,7 +172,7 @@ step menu "⋮" and a dropped entity change the steps (`applyStepChange` with th
 every value and their shape (`notSteps`).
 
 **A YAML field** (point 6): an input whose selector has no field (`FIELD_KIND.yaml`, e.g. `object`)
-shows a text field in the list column (`FillYamlField`). 450 ms after typing →
+shows a code editor in the list column (`FillYamlField` with `CodeEditor`). 450 ms after typing →
 `POST /api/blueprints/yaml-value` → worker (`checkYamlValue`: size, `readHaYaml`, `cleanValues`) →
 the plain JSON becomes the value; only the newest answer counts. While a text is being checked or
 was refused, saving is held back (`yamlOpen` in the required list) and the old value stays. Saving

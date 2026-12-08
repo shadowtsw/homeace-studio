@@ -3508,6 +3508,27 @@ const ru: MessageSchema = {
       bulkPartly: "Сохранено для {done} из {total}.",
     },
   },
+  codeEditor: {
+    find: "Найти",
+    replace: "Заменить",
+    next: "Далее",
+    previous: "Назад",
+    all: "Все",
+    matchCase: "С учётом регистра",
+    regexp: "Регулярное выражение",
+    byWord: "Слово целиком",
+    replaceOne: "Заменить",
+    replaceAll: "Заменить все",
+    close: "Закрыть",
+    currentMatch: "Текущее совпадение",
+    onLine: "в строке",
+    replacedMatches: "Заменено совпадений: $",
+    replacedOnLine: "Совпадение в строке $ заменено",
+    goToLine: "Перейти к строке",
+    go: "Перейти",
+    controlCharacter: "Управляющий символ",
+    selectionDeleted: "Выделение удалено",
+  },
 };
 
 export default ru;

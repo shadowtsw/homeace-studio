@@ -3437,6 +3437,27 @@ const en: MessageSchema = {
       bulkPartly: "Saved for {done} of {total}.",
     },
   },
+  codeEditor: {
+    find: "Find",
+    replace: "Replace",
+    next: "Next",
+    previous: "Previous",
+    all: "All",
+    matchCase: "Match case",
+    regexp: "Regular expression",
+    byWord: "Whole word",
+    replaceOne: "Replace",
+    replaceAll: "Replace all",
+    close: "Close",
+    currentMatch: "Current match",
+    onLine: "on line",
+    replacedMatches: "Replaced $ matches",
+    replacedOnLine: "Replaced match on line $",
+    goToLine: "Go to line",
+    go: "Go",
+    controlCharacter: "Control character",
+    selectionDeleted: "Selection deleted",
+  },
 };
 
 export default en;

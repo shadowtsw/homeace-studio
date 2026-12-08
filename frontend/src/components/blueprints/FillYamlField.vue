@@ -1,19 +1,14 @@
 <template>
   <div class="fill-yaml">
-    <textarea
-      :id="fieldId"
-      v-model="text"
-      class="field-input fill-yaml__text"
-      :class="{ 'is-missing': state?.state === 'refused' }"
-      :aria-label="ingredient.name"
-      :aria-invalid="state?.state === 'refused' || undefined"
-      :aria-describedby="noteId"
+    <CodeEditor
+      :model-value="text"
+      :language="CODE_LANGUAGE.yaml"
+      :label="ingredient.name"
+      :described-by="noteId"
+      :is-invalid="state?.state === 'refused'"
       :data-fill-input="ingredient.key"
       data-fill-yaml
-      spellcheck="false"
-      autocomplete="off"
-      placeholder="YAML"
-      @input="onInput"
+      @update:model-value="onInput"
     />
     <!-- Space kept for the note, so the field does not jump when it appears -->
     <p
@@ -32,6 +27,8 @@
 import { computed, onBeforeUnmount, ref, useId, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import CodeEditor from "@/components/common/CodeEditor.vue";
+import { CODE_LANGUAGE } from "@/components/common/codeEditor/codeLanguage";
 import { GATE_PROBLEM, type GateProblem } from "@/core/blueprints/blueprintFormat";
 import type { Ingredient } from "@/core/blueprints/recipe";
 import { writeYaml } from "@/core/blueprints/yamlWriter";
@@ -66,7 +63,6 @@ const props = defineProps<{
 
 const { t } = useI18n();
 const fillStore = useBlueprintFillStore();
-const fieldId = useId();
 const noteId = useId();
 
 const state = computed(() => fillStore.yamlTexts[props.ingredient.key] ?? null);
@@ -95,7 +91,8 @@ const note = computed(() => {
   return t("blueprints.fill.yaml.hint");
 });
 
-function onInput(): void {
+function onInput(typed: string): void {
+  text.value = typed;
   const key = props.ingredient.key;
   fillStore.setYamlText(key, { text: text.value, state: "checking" });
   stop();
@@ -155,15 +152,6 @@ onBeforeUnmount(() => {
 .fill-yaml {
   display: grid;
   gap: 4px;
-}
-
-.fill-yaml__text {
-  min-height: 180px;
-  font-family: var(--font-mono);
-  font-size: 12.5px;
-  line-height: 1.5;
-  resize: vertical;
-  white-space: pre;
 }
 
 .fill-yaml__note {

@@ -2,6 +2,7 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { defineComponent, h } from "vue";
 import { createI18n } from "vue-i18n";
 
 import type { Ingredient, Recipe } from "@/core/blueprints/recipe";
@@ -15,6 +16,20 @@ vi.mock("@/services/blueprintsService", async (original) => ({
   ...(await original<object>()),
   checkYamlValue: vi.fn<typeof checkYamlValue>(),
 }));
+
+/** The editor as a plain field: these tests are about the checking, not about CodeMirror. */
+const PlainEditor = defineComponent({
+  props: { modelValue: { type: String, required: true } },
+  emits: ["update:modelValue"],
+  setup(props, { emit }) {
+    return () =>
+      h("textarea", {
+        value: props.modelValue,
+        onInput: (event: Event) =>
+          emit("update:modelValue", (event.target as HTMLTextAreaElement).value),
+      });
+  },
+});
 
 const schedule = {
   key: "schedule",
@@ -44,7 +59,10 @@ function setup(value: unknown) {
   } as never;
   const wrapper = mount(FillYamlField, {
     props: { ingredient: schedule, value },
-    global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] },
+    global: {
+      plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })],
+      stubs: { CodeEditor: PlainEditor },
+    },
   });
   return { wrapper, fill };
 }

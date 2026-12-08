@@ -3526,6 +3526,27 @@ const fr: MessageSchema = {
       bulkPartly: "Enregistré pour {done} sur {total}.",
     },
   },
+  codeEditor: {
+    find: "Rechercher",
+    replace: "Remplacer",
+    next: "Suivant",
+    previous: "Précédent",
+    all: "Tous",
+    matchCase: "Respecter la casse",
+    regexp: "Expression régulière",
+    byWord: "Mot entier",
+    replaceOne: "Remplacer",
+    replaceAll: "Tout remplacer",
+    close: "Fermer",
+    currentMatch: "Résultat actuel",
+    onLine: "à la ligne",
+    replacedMatches: "$ résultats remplacés",
+    replacedOnLine: "Résultat remplacé à la ligne $",
+    goToLine: "Aller à la ligne",
+    go: "OK",
+    controlCharacter: "Caractère de contrôle",
+    selectionDeleted: "Sélection supprimée",
+  },
 };
 
 export default fr;

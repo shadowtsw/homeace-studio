@@ -3484,6 +3484,27 @@ const es: MessageSchema = {
       bulkPartly: "Guardado para {done} de {total}.",
     },
   },
+  codeEditor: {
+    find: "Buscar",
+    replace: "Reemplazar",
+    next: "Siguiente",
+    previous: "Anterior",
+    all: "Todos",
+    matchCase: "Distinguir mayúsculas",
+    regexp: "Expresión regular",
+    byWord: "Palabra completa",
+    replaceOne: "Reemplazar",
+    replaceAll: "Reemplazar todo",
+    close: "Cerrar",
+    currentMatch: "Resultado actual",
+    onLine: "en la línea",
+    replacedMatches: "$ resultados reemplazados",
+    replacedOnLine: "Resultado reemplazado en la línea $",
+    goToLine: "Ir a la línea",
+    go: "Ir",
+    controlCharacter: "Carácter de control",
+    selectionDeleted: "Selección eliminada",
+  },
 };
 
 export default es;
