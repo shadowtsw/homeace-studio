@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { GATE_PROBLEM } from "../../core/blueprints/blueprintFormat";
 import { HA_UNSAFE_TEXT } from "../../core/blueprints/yamlWriter";
 import { checkBlueprintText } from "./blueprint-check";
+import * as haYaml from "./ha-yaml";
 import { runCheckInWorker } from "./run-in-worker";
 
 const MOTION_LIGHT = readFileSync(join(__dirname, "__fixtures__", "motion-light.yaml"), "utf8");
@@ -24,6 +25,23 @@ describe("checkBlueprintText", () => {
   it("refuses a file over 1 MB before reading it", () => {
     const result = checkBlueprintText("a: " + "x".repeat(1_100_000));
     expect(result).toMatchObject({ isOk: false, problems: [{ code: GATE_PROBLEM.tooLarge }] });
+  });
+
+  it("refuses a written text over 1 MB before reading it back", () => {
+    // 720 KB of escapes become more than 2 MB written: refused without the slow second read
+    const variables = Array.from(
+      { length: 4 },
+      (_, index) => `  v${index}: "${"\\N".repeat(90_000)}"`,
+    ).join("\n");
+    const text = MOTION_LIGHT.replace("triggers:", `variables:\n${variables}\ntriggers:`);
+    const read = jest.spyOn(haYaml, "readHaYaml");
+    try {
+      const result = checkBlueprintText(text);
+      expect(result).toMatchObject({ isOk: false, problems: [{ code: GATE_PROBLEM.tooLarge }] });
+      expect(read).toHaveBeenCalledTimes(1);
+    } finally {
+      read.mockRestore();
+    }
   });
 
   it("refuses what the gate refuses", () => {

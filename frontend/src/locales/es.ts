@@ -1846,12 +1846,33 @@ const es: MessageSchema = {
       previewTitle: "Vista previa.",
       previewText: "Así es el blueprint. Aún no se ha guardado nada.",
       existsTitle: "Ya existe.",
-      existsText: "Ya tienes este blueprint. Guardado como copia, el actual se queda como está.",
+      existsText:
+        "Ya existe un blueprint con este nombre. Guardado como copia, el actual se queda como está.",
       does: "Qué hace",
       needs: "Necesita",
       look: "Échale un vistazo",
       lookFormula: "Una fórmula decide qué acción se llama; cuál, solo se ve al ejecutarse.",
       lookPowerful: "Llama a {action}, que va más allá de los dispositivos.",
+      lookWebhook:
+        "Se puede activar desde fuera (webhook): cualquiera en tu red doméstica que conozca la dirección.",
+      lookWebhookInternet:
+        "Se puede activar desde fuera (webhook), también desde internet: cualquiera que conozca la dirección.",
+      lookKinds: {
+        unlocks: "Abre cerraduras.",
+        disarms: "Desactiva la alarma.",
+        opens: "Abre puertas o persianas.",
+        allDevices: "Actúa sobre todos los dispositivos de este tipo.",
+      },
+      lookNew: "Nuevo: {look}",
+      origin: {
+        before: "Actual",
+        after: "Nuevo",
+        unknown: "sin indicar",
+        differs:
+          "Los dos vienen de sitios distintos. El nombre y el autor por sí solos no hacen que sea el mismo blueprint.",
+        missing:
+          "No se sabe de dónde viene uno de los dos. El nombre y el autor por sí solos no hacen que sea el mismo blueprint.",
+      },
       replaceTitle: "¿Reemplazar el blueprint actual?",
       replaceText:
         "{count} entrada lo usa y después funcionará con la nueva versión. Si la nueva pide algo que falta, se queda parada hasta que lo rellenes. | {count} entradas lo usan y después funcionarán con la nueva versión. Si la nueva pide algo que falta, se quedan paradas hasta que lo rellenes.",

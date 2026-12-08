@@ -17,11 +17,11 @@ export const RUN_BLUEPRINT_CHECK = Symbol("RUN_BLUEPRINT_CHECK");
 export type RunBlueprintCheck = typeof runCheckInWorker;
 
 /**
- * Who a check's places belong to: texts from outside (file, link, pasted) and HomeAce's own work
- * (installed blueprints read through HA, own recipes). Each has its own places, so texts from
- * outside can never keep the installed blueprints from opening.
+ * Who a check's places belong to: texts from outside (file, link, pasted), recipes the frontend
+ * sends (own blueprints) and installed blueprints read through HA. Each has its own places, so
+ * neither texts nor recipes from a client can keep the installed blueprints from opening.
  */
-export type CheckLane = "outside" | "own";
+export type CheckLane = "outside" | "recipe" | "installed";
 
 /**
  * Checks blueprints, each in its own worker (time and memory limits, see run-in-worker.ts). At most
@@ -30,7 +30,7 @@ export type CheckLane = "outside" | "own";
 @Injectable()
 export class BlueprintCheckerService {
   private readonly logger = new Logger(BlueprintCheckerService.name);
-  private readonly running: Record<CheckLane, number> = { outside: 0, own: 0 };
+  private readonly running: Record<CheckLane, number> = { outside: 0, recipe: 0, installed: 0 };
 
   constructor(@Inject(RUN_BLUEPRINT_CHECK) private readonly run: RunBlueprintCheck) {}
 
@@ -78,5 +78,6 @@ export class BlueprintCheckerService {
 
 /** Texts typed or brought in (a blueprint, a YAML value) are from outside. */
 export function laneOf(request: WorkerRequest): CheckLane {
-  return "text" in request || "yamlValue" in request ? "outside" : "own";
+  if ("text" in request || "yamlValue" in request) return "outside";
+  return "recipe" in request ? "recipe" : "installed";
 }

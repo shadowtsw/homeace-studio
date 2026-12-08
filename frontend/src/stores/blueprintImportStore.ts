@@ -39,6 +39,12 @@ export const useBlueprintImportStore = defineStore("blueprintImport", () => {
   const sourceUrl = ref<string | null>(null);
   const isSaving = ref(false);
   const checkError = ref<unknown>(null);
+  /**
+   * Counts the checks, like the theme import. A link still loading (up to 15 s) must not fill the
+   * page after the user went back, opened it again or put in something else: only the newest
+   * check's result counts.
+   */
+  let lastCheck = 0;
 
   const host = computed(() => {
     if (!sourceUrl.value) return null;
@@ -56,6 +62,7 @@ export const useBlueprintImportStore = defineStore("blueprintImport", () => {
 
   /** Back to the start card, the input kept so a typo can be fixed. */
   function restart(): void {
+    lastCheck++;
     stage.value = "start";
     fetchFailure.value = null;
     preview.value = null;
@@ -71,21 +78,25 @@ export const useBlueprintImportStore = defineStore("blueprintImport", () => {
   }
 
   async function checkInput(): Promise<void> {
+    const run = ++lastCheck;
     const link = linkIn(input.value);
     if (!link) {
-      await check({ isOk: true, text: input.value, sourceUrl: null });
+      await check({ isOk: true, text: input.value, sourceUrl: null }, run);
       return;
     }
     stage.value = "checking";
-    await check(await fetchBlueprintText({ link }));
+    const got = await fetchBlueprintText({ link });
+    if (run === lastCheck) await check(got, run);
   }
 
   async function checkFile(file: Blob): Promise<void> {
+    const run = ++lastCheck;
     stage.value = "checking";
-    await check(await readBlueprintFile(file));
+    const got = await readBlueprintFile(file);
+    if (run === lastCheck) await check(got, run);
   }
 
-  async function check(got: FetchResult): Promise<void> {
+  async function check(got: FetchResult, run: number): Promise<void> {
     if (!got.isOk) {
       fetchFailure.value = got;
       stage.value = "fetchFailed";
@@ -101,11 +112,13 @@ export const useBlueprintImportStore = defineStore("blueprintImport", () => {
     checkError.value = null;
     try {
       const answer = await checkBlueprintText(got.text);
+      if (run !== lastCheck) return;
       text = got.text;
       sourceUrl.value = got.sourceUrl;
       preview.value = answer;
       stage.value = answer.isOk ? "preview" : "refused";
     } catch (error) {
+      if (run !== lastCheck) return;
       checkError.value = error;
       stage.value = "start";
     }

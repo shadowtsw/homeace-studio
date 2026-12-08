@@ -126,7 +126,28 @@ export class BlueprintsService {
       ...toChecked(check),
       suggestedPath: exists ? freePathFor({ path: suggestedPath, taken }) : suggestedPath,
       exists,
-      ...(exists ? { existingPath: suggestedPath } : {}),
+      ...(exists ? await this.existing({ domain, path: suggestedPath }) : {}),
+    };
+  }
+
+  /**
+   * The blueprint a text from outside would replace (A5-2): name and author only claim to be the
+   * same, so "Ersetzen" shows where each came from and what the new one brings. Without them when
+   * it cannot be read; the dialog then says the origin is unknown.
+   */
+  private async existing(
+    ref: BlueprintRef,
+  ): Promise<Pick<ImportPreview, "existingPath" | "existingSourceUrl" | "existingLooks">> {
+    let view: BlueprintView | null = null;
+    try {
+      view = await this.read(ref);
+    } catch (error) {
+      this.logger.warn(`Could not read ${ref.domain}/${ref.path} to compare: ${String(error)}`);
+    }
+    return {
+      existingPath: ref.path,
+      existingSourceUrl: view?.summary.sourceUrl ?? "",
+      existingLooks: view?.checked.isOk ? view.checked.looks : null,
     };
   }
 

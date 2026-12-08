@@ -846,18 +846,20 @@ Express's 100 KB, and a larger body is `413 PAYLOAD_TOO_LARGE`.
   newest, its main file and the blueprint's name; a frozen copy names its main file there (the app
   shows it under that blueprint, not as a row of its own).
 - `GET /api/blueprints/read?domain&path` → `{ summary, checked }`: `checked` is `{ isOk: true, recipe,
-  text, actions }` or `{ isOk: false, problems }` (the gate's codes, core `GATE_PROBLEM`). Read through
+  text, actions, looks }` or `{ isOk: false, problems }` (the gate's codes, core `GATE_PROBLEM`). Read through
   `blueprint/substitute` with markers. `404 BLUEPRINT_NOT_FOUND` when HA does not list it.
 - `GET /api/blueprints/users?domain&path` → entity IDs of the automations or scripts made from it.
 - `POST /api/blueprints/check` `{ text }` (at most 1 MB) checks a text from a file, a link the browser
-  fetched, or pasted; nothing is saved. → `{ isOk: true, recipe, text, actions, suggestedPath,
-  exists }` or `{ isOk: false, problems: [{ code, path, params? }] }` (200 both: refusing is an
+  fetched, or pasted; nothing is saved. → `{ isOk: true, recipe, text, actions, looks,
+  suggestedPath, exists }` or `{ isOk: false, problems: [{ code, path, params? }] }` (200 both: refusing is an
   answer). `params` of reader problems: `line`, `column`, never the text. `suggestedPath` is free;
-  `exists` says the first proposal was taken; then `existingPath` names it (for "Ersetzen", asked first). `actions`: `{ actions: [{ action, source, isPowerful,
+  `exists` says the first proposal was taken; then `existingPath` names it (for "Ersetzen", asked first),
+  with `existingSourceUrl` ("" when it names none) and `existingLooks` (null when unreadable). `actions`: `{ actions: [{ action, source, isPowerful,
   count, paths, inputs }], hiddenCount }`, what the blueprint calls (`source` `fixed` / `template` /
   `input` / `steps`; `paths` in `recipe.flow`, `inputs` whose default calls it), written powerful
-  names first, all templates as one entry (core `flowActions`). `429 BLUEPRINT_BUSY` while two texts from outside are checked;
-  reading installed blueprints and own recipes have places of their own.
+  names first, all templates as one entry (core `flowActions`). `looks`: the lines of "Schau drauf"
+  (`[{ kind, action?, isFromInternet? }]`, core `haveALook`). `429 BLUEPRINT_BUSY` while two texts
+  from outside are checked; own recipes and reading installed blueprints each have places of their own.
 - `POST /api/blueprints/yaml-value` `{ text }` (at most 32 KB) reads a value typed as YAML for an
   input without a field of its own (selector `object` and the like), in the same worker as a text from
   outside; nothing is saved. → `{ isOk: true, value }` (the plain JSON HA would read; an empty text is
@@ -867,7 +869,8 @@ Express's 100 KB, and a larger body is `413 PAYLOAD_TOO_LARGE`.
   `429 BLUEPRINT_BUSY` shares the lane of texts from outside. Saving checks the value again.
 - `POST /api/blueprints/import` `{ text, path, allowOverride?, sourceUrl? }` checks the text again and
   saves what HomeAce writes from it (`BLUEPRINT_SAVED`) → the list row. `path`: one folder and a file,
-  `[a-z0-9_-]`, `.yaml`, never `homeace/` (`400 BLUEPRINT_PATH_INVALID`); `sourceUrl` http(s).
+  `[a-z0-9_-]`, `.yaml`, never `homeace/` (`400 BLUEPRINT_PATH_INVALID`); `sourceUrl` http(s),
+  without user name or password, no lone surrogates (`400`).
   `422 BLUEPRINT_REFUSED` with `data.problems`, `409 BLUEPRINT_EXISTS` without `allowOverride`,
   `422 BLUEPRINT_INVALID` (`params.reason`, HA's own refusal as plain text).
 - `DELETE /api/blueprints?domain&path` (`BLUEPRINT_DELETED`); `409 BLUEPRINT_IN_USE` while an automation

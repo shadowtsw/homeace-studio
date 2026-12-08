@@ -78,6 +78,19 @@ describe("fetchBlueprintText", () => {
     );
   });
 
+  it("keeps the link without user, password, token or anything after it", async () => {
+    // A private GitHub file carries a token; it must not land in HA's file and its backups
+    const link = "https://user:ghp_secret@raw.githubusercontent.com/a/b/c.yaml?token=abc#top";
+
+    const got = await fetchBlueprintText({ link, fetchFn: answer(TEXT) });
+
+    expect(got).toEqual({
+      isOk: true,
+      text: TEXT,
+      sourceUrl: "https://raw.githubusercontent.com/a/b/c.yaml",
+    });
+  });
+
   it("asks for the copied text on a forum link without trying to load it", async () => {
     const fetchFn = answer(TEXT);
 

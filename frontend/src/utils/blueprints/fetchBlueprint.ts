@@ -66,6 +66,25 @@ export function rawUrlOf(link: string): URL | null {
   return url;
 }
 
+/**
+ * The link as the blueprint keeps it (`source_url`): without user, password, query and fragment, so
+ * no access token (`?token=…` of a private GitHub file) lands in HA's file, its backups or a repo.
+ *
+ * @example storedSourceUrl("https://me:secret@example.com/a.yaml?token=abc#x") // "https://example.com/a.yaml"
+ */
+export function storedSourceUrl(link: string): string | null {
+  try {
+    const url = new URL(link);
+    url.username = "";
+    url.password = "";
+    url.search = "";
+    url.hash = "";
+    return url.href;
+  } catch {
+    return null;
+  }
+}
+
 export function isForumLink(link: string): boolean {
   try {
     return new URL(link).hostname === FORUM_HOST;
@@ -106,7 +125,7 @@ export async function fetchBlueprintText({
     const text = await readLimited(response, controller);
     if (text === null) return { isOk: false, problem: FETCH_PROBLEM.tooLarge };
     if (!text.trim()) return { isOk: false, problem: FETCH_PROBLEM.empty };
-    return { isOk: true, text, sourceUrl: link };
+    return { isOk: true, text, sourceUrl: storedSourceUrl(link) };
   } catch {
     return {
       isOk: false,
