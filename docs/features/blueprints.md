@@ -17,8 +17,10 @@ still". The rest package adds: no mode row in a recipe, tiles that name the thin
 Bewegungsmelder"), navigation counts of what fits, labels and "Gleich einschalten" when creating,
 helpers in place of a value, "Nur meine" in a finished entry of a large blueprint. Package 5 adds
 "Blueprint daraus machen" (B), editing an own blueprint and its flow (E, E2) and "Automation auf die
-Blueprint umstellen" right after B (owner 08.12., "nur A"; no ⋮ entry for other automations). Not yet: own steps in slots, "Je nachdem" in the fill page, helpers for
-durations, "Ansehen, was sich ändert" before replacing a blueprint.
+Blueprint umstellen" right after B (owner 08.12., "nur A"; no ⋮ entry for other automations). D1
+adds "Je nachdem" (rows of conditions, the first that fits wins, with "Ausprobieren") in A3 and A4.
+Not yet: own steps in slots, helpers for durations, "Ansehen, was sich ändert" before replacing a
+blueprint.
 
 ## Words
 
@@ -46,7 +48,7 @@ durations, "Ansehen, was sich ändert" before replacing a blueprint.
 | Which value kinds a place takes (fixed / helper entity / formula) | `core/blueprints/valueModes.ts` |
 | Form model: groups, states, value problems | `core/blueprints/formModel.ts` |
 | Presets for a room, "Vorlage mit diesem Raum öffnen" (`openWithArea`) | `core/blueprints/prefill.ts` |
-| "Je nachdem" as one formula, "Ausprobieren" through the dry run | `core/blueprints/conditional.ts` |
+| "Je nachdem" as one formula, the dialog's five kinds of sentence, reading its own formula back, "Ausprobieren" through the dry run | `core/blueprints/conditional.ts` |
 | Dry run of a blueprint automation; request for "Ergebnis jetzt" | `core/blueprints/blueprintDryRun.ts` |
 | YAML writer (no dependency); characters HA must never get raw (`HA_UNSAFE_TEXT`) | `core/blueprints/yamlWriter.ts` |
 | Actions a blueprint calls (flow and defaults), powerful ones marked (for "Schau drauf") | `core/blueprints/flowActions.ts` |
@@ -89,6 +91,8 @@ durations, "Ansehen, was sich ändert" before replacing a blueprint.
 | "Nur meine" (large blueprint, finished entry): switch, kept tiles; what counts as own | `RecipeCard.vue` (`isMine` from `BlueprintValuesView.vue`) |
 | A helper in place of a value: which helpers, ID or formula, read back | `utils/blueprints/helperValues.ts` (on `valueModesAt`) |
 | A tile's input (number, switch, text, time, duration; things and choices from the list) | `components/blueprints/FillValue.vue` |
+| "Je nachdem" (D1): where it is offered, start rows, demo values, the try-out row | `utils/blueprints/conditionalValues.ts` |
+| "Je nachdem" dialog: rows with "⋮", "Sonst", "Ausprobieren"; which ingredient it is open for | `ConditionalDialog.vue`, `ConditionalRow.vue`, `ConditionalValueInput.vue`, `ConditionalTryOut.vue`, `stores/conditionalStore.ts` (mounted in `BlueprintFill` and `BlueprintValuesView`; opened by the list row and the tile) |
 | The list column "Passt zu: …" (A3 and A4), narrowed by the navigation | `BlueprintFillList.vue`, `FillListRow.vue`, `utils/blueprints/fillCandidates.ts` |
 | Value shapes (single, list, target), durations, home facts | `utils/blueprints/fillValues.ts` |
 | Changing values (A4): the flow tab, drafts per entry | `components/blueprints/BlueprintValuesView.vue`, `EntryFlowTab.vue`, `draftsStore.blueprintValues` |
@@ -331,6 +335,22 @@ in (one with a formula comes back reading a variable).
   the variable bridge, text, and a text helper ID in a state condition's `state`.
   On/off is never an ID in place of the value. Durations get no helper until a probe shows the unit
   HA reads from a number (seconds?).
+- **"Je nachdem" (D1, dummy version 74):** offered only where a helper goes in as a formula
+  (`canBeConditional` = `helperUseOf(...).as === "formula"`, number, on/off, time, text; not durations
+  until their probe), as the first row of the list column (gone while searching) and as the tile's
+  chip "Je nachdem (N Fälle)" (click opens, "×" a fixed value again). Five kinds of sentence, never
+  typed (owner 01.12.): someone home or not (`zone.home` counts people: `> 0` / `< 1`), sun down or up
+  (`sun.sun`), something on or off (input_boolean, binary_sensor, switch, light, fan), a number above or
+  below (sensor, input_number, number), a time span (HA's rule: `after` counts, `before` not, over
+  midnight when `after` is later). Row values are fixed values of the field's kind; "Sonst" starts
+  with the value as it was. The value is one formula (`simpleFormula`); a finished value opens as rows
+  again only when `readSimpleConditional` writes back exactly the same text, so a formula changed by
+  hand stays "Formel". The row menu "⋮" (also a right click) is the step menu of the flow editor
+  (`ChipEditorPopover` with `isOverDialog`, above the dialog's scrim); Escape with it open closes only
+  the menu. "Ausprobieren" starts from the home as it is now (states, clock) and runs the rows through
+  the dry run; nothing in HA is switched. Click case: internals `Werkzeuge/flow-probe/38-je-nachdem.mjs`;
+  the time span and `zone.home` parts on a real HA (2026.12.1, also as a blueprint value):
+  `Werkzeuge/blueprint-probe/probe17.mjs`.
 - **"Nur meine" shows the entry, not the blueprint:** only in a finished entry of a large blueprint
   (more than 12 ingredients), on at first. Own = stored in the entry (even when equal to the default),
   changed in the draft, missing or wrong. A tile that was marked stays until another entry opens, so a

@@ -18,6 +18,30 @@
       </button>
     </template>
 
+    <!-- "Je nachdem" (D1): the rows open again with a click; "×": a fixed value again -->
+    <template v-else-if="conditional">
+      <button
+        type="button"
+        class="fill-value__conditional"
+        :title="t('blueprints.conditional.open')"
+        data-fill-conditional
+        @click="conditionalStore.open(ingredient.key)"
+      >
+        <span class="mdi mdi-call-split" />
+        {{ t("blueprints.conditional.cases", { count: conditional.rows.length + 1 }) }}
+      </button>
+      <button
+        type="button"
+        class="fill-value__clear"
+        :aria-label="t('blueprints.fill.fixedAgain')"
+        :title="t('blueprints.fill.fixedAgain')"
+        data-fill-fixed-again
+        @click.stop="emit('update', undefined)"
+      >
+        <span class="mdi mdi-close" />
+      </button>
+    </template>
+
     <!-- A number, a switch, a text, a time or a duration is typed right in the tile -->
     <template v-else-if="ingredient.field === FIELD_KIND.number">
       <input
@@ -104,7 +128,7 @@
     </template>
     <!-- A finished entry: a changed setting goes back to the blueprint's default (scene A4) -->
     <button
-      v-if="canReset && isTyped && isGiven && !isRequired && !helperId"
+      v-if="canReset && isTyped && isGiven && !isRequired && !helperId && !conditional"
       type="button"
       class="fill-value__clear"
       :aria-label="t('blueprints.values.reset', { value: defaultText })"
@@ -134,6 +158,8 @@ import {
   thingText,
   unitOf,
 } from "@/utils/blueprints/fillValues";
+import { useConditionalStore } from "@/stores/conditionalStore";
+import { conditionalOf } from "@/utils/blueprints/conditionalValues";
 import { helperIdOf } from "@/utils/blueprints/helperValues";
 import { isEmptyValue, selectorWordKey, valueText } from "@/utils/blueprints/ingredientText";
 
@@ -154,6 +180,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const conditionalStore = useConditionalStore();
 const flowTexts = useFlowTexts();
 
 const isRequired = computed(() => props.ingredient.role === INGREDIENT_ROLE.required);
@@ -162,6 +189,7 @@ const isGiven = computed(() => !isEmptyValue(props.value));
 const shown = computed(() => (isGiven.value ? props.value : props.ingredient.default));
 const unit = computed(() => unitOf(props.ingredient));
 const helperId = computed(() => helperIdOf({ field: props.ingredient.field, value: props.value }));
+const conditional = computed(() => conditionalOf(props.value));
 const helperIcon = computed(
   () => DOMAIN_ICON[helperId.value?.split(".")[0] ?? ""] ?? "mdi-shape-outline",
 );
@@ -273,6 +301,28 @@ function onDuration(event: Event): void {
 .fill-value__text--none {
   color: var(--muted);
   font-weight: 400;
+}
+
+/* Like a chip in the flow: the value is the rows, a click opens them */
+.fill-value__conditional {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 2px 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--fg);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.fill-value__conditional:hover {
+  border-color: var(--accent);
 }
 
 .fill-value__clear {

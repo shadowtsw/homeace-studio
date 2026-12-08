@@ -1,4 +1,5 @@
 import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
+import { readSimpleConditional } from "@/core/blueprints/conditional";
 import type { Ingredient } from "@/core/blueprints/recipe";
 import { isMultiple, readThingFilter } from "@/core/blueprints/selectors";
 import { formatValue } from "@/utils/flow/formatValue";
@@ -138,6 +139,7 @@ export function valueText({
   entityNames,
   texts,
   fromHelper,
+  fromConditional,
 }: {
   ingredient: Ingredient;
   value: unknown;
@@ -145,10 +147,14 @@ export function valueText({
   texts: FlowTexts;
   /** "aus „{name}“" for a helper in place of the value; without it the value is shown as it is. */
   fromHelper?: (name: string) => string;
+  /** "Je nachdem (3 Fälle)" for rows of conditions (D1); without it the formula as it is. */
+  fromConditional?: (cases: number) => string;
 }): string {
   if (isEmptyValue(value)) return "";
   const helperId = fromHelper ? helperIdOf({ field: ingredient.field, value }) : null;
   if (helperId && fromHelper) return fromHelper(entityNames[helperId] ?? helperId);
+  const conditional = fromConditional ? readSimpleConditional(value) : null;
+  if (conditional && fromConditional) return fromConditional(conditional.rows.length + 1);
   return formatValue({
     value,
     selector: { [ingredient.selector.kind]: ingredient.selector.options },

@@ -8,6 +8,11 @@ later "Regler" (sliders) of a dry-run view.
 **Status (0.15):** internal only, no UI and no endpoint. A UI comes after the counter-check's numbers,
 after 0.15 at the earliest, and first as a beta (owner's decision 2026-11-27).
 
+**First user in the UI (0.17 D1):** "Ausprobieren" in the dialog "Je nachdem" runs the rows as a
+`choose` through the engine with demo states and a demo clock, in the browser, without HA
+(`tryOutConditional` in `core/blueprints/conditional.ts`, `tryOutRow` in
+`frontend/src/utils/blueprints/conditionalValues.ts`; see [blueprints.md](blueprints.md)).
+
 ## Where what lives
 
 | What | File |
