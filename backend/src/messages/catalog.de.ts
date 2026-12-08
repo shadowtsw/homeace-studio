@@ -184,6 +184,10 @@ export const CATALOG_DE: Catalog = {
   BLUEPRINT_VERSION_INVALID: "Auf Version {number} lässt sich nicht umstellen.",
   BLUEPRINT_VERSION_SAVED: "Neue Version gespeichert.",
   BLUEPRINT_MOVED: "Umgestellt.",
+  BLUEPRINT_ADOPTED: "Umgestellt.",
+  BLUEPRINT_ADOPT_DIFFERS:
+    "Mit der Blueprint liefe „{entityId}“ anders als jetzt. Bitte ausdrücklich bestätigen.",
+  BLUEPRINT_ALREADY_USED: "„{entityId}“ läuft schon aus einer Blueprint.",
   HELPER_NOT_DELETABLE:
     "{entityId} lässt sich hier nicht löschen. Template- und Gruppen-Helfer löschst du vorerst in Home Assistant.",
 };

@@ -114,6 +114,7 @@ import { useOwnBlueprintStore, type OwnDraft } from "@/stores/ownBlueprintStore"
 import { useToastStore } from "@/stores/toastStore";
 import type { ChipEdit, FlowChange } from "@/types/editor";
 import { fixedPlacesIn, type FixedPlace } from "@/utils/blueprints/ownPlaces";
+import { plainCopy } from "@/utils/plainCopy";
 import { placeMenu } from "@/utils/blueprints/placeMenu";
 import { countBlocks, markedFlow } from "@/utils/blueprints/recipeFlow";
 
@@ -513,7 +514,7 @@ function newBlockId(recipe: Recipe, listPath: (string | number)[]): string {
 /** "Löschen" of a step names what leaves the recipe with it. */
 function removeNote(block: { id: string }): string | null {
   if (!props.draft) return null;
-  const gone = onlyUsedIn(props.draft.recipe, block.id);
+  const gone = onlyUsedIn(plainCopy(props.draft.recipe), block.id);
   if (gone.length === 0) return null;
   return t(
     "blueprints.own.removeNote",

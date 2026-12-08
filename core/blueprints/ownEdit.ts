@@ -153,7 +153,8 @@ export type OpenPlace = {
  */
 export function openPlace(recipe: Recipe, wanted: OpenPlace): RecipeChange {
   const taken = recipe.ingredients.map((item) => item.key);
-  const key = wanted.key && !taken.includes(wanted.key) ? wanted.key : keyFromName(wanted.name, taken);
+  const key =
+    wanted.key && !taken.includes(wanted.key) ? wanted.key : keyFromName(wanted.name, taken);
   const value = wanted.paths.length > 0 ? valueAt(recipe.flow, wanted.paths[0] ?? "") : undefined;
   const role =
     wanted.mode === PLACE_MODE.required ? INGREDIENT_ROLE.required : INGREDIENT_ROLE.optional;
@@ -179,8 +180,9 @@ export function setRole(
   return mapIngredient(recipe, key, (item) => {
     if (item.role === role) return item;
     if (role === INGREDIENT_ROLE.required) {
-      const { default: _dropped, ...rest } = item;
-      return { ...rest, role };
+      const required: Ingredient = { ...item, role };
+      delete required.default;
+      return required;
     }
     return { ...item, role, default: copyTree(fallback ?? null) };
   });
@@ -207,7 +209,10 @@ export function editIngredient(
 }
 
 /** "Fest": like `fixIngredient`, but also refuses places a formula reads. */
-export function fixPlace(recipe: Recipe, { key, value }: { key: string; value: unknown }): RecipeChange {
+export function fixPlace(
+  recipe: Recipe,
+  { key, value }: { key: string; value: unknown },
+): RecipeChange {
   const ingredient = recipe.ingredients.find((item) => item.key === key);
   if (ingredient && fixLockOf(ingredient) === FIX_LOCK.formula) {
     return { isOk: false, problem: "formulaNotReplaced" };

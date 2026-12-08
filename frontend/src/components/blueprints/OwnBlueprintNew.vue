@@ -134,6 +134,7 @@ import { useMessagesStore } from "@/stores/messagesStore";
 import { useOwnBlueprintStore } from "@/stores/ownBlueprintStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
+import { plainCopy } from "@/utils/plainCopy";
 
 import RecipeView from "./RecipeView.vue";
 
@@ -205,10 +206,11 @@ async function save(): Promise<void> {
 const adoptCheck = computed(() => {
   const draft = current.value;
   if (!draft?.savedAs) return { isSame: false, missing: [] as string[] };
+  // Plain copies: the draft is reactive, and the core copies with structuredClone
   return checkAdopt({
-    recipe: draft.recipe,
+    recipe: plainCopy(draft.recipe),
     values: own.adoptValues(draft),
-    config: draft.originFlow,
+    config: plainCopy(draft.originFlow),
   });
 });
 

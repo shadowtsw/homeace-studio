@@ -52,7 +52,13 @@ describe("placesOf and keysInUse", () => {
       "triggers.0.entity_id",
       "actions.1.wait_for_trigger.0.entity_id",
     ]);
-    expect([...keysInUse(recipe)].sort()).toEqual(["extra", "light", "lux_limit", "motion", "wait"]);
+    expect([...keysInUse(recipe)].sort()).toEqual([
+      "extra",
+      "light",
+      "lux_limit",
+      "motion",
+      "wait",
+    ]);
   });
 });
 

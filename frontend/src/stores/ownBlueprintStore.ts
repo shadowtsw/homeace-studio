@@ -22,7 +22,7 @@ import {
   type Recipe,
   type ThingFound,
 } from "@/core/blueprints/recipe";
-import { copyTree, valueAt, type Raw } from "@/core/blueprints/tree";
+import { valueAt, type Raw } from "@/core/blueprints/tree";
 import { fetchFlow } from "@/services/editorService";
 import {
   adoptBlueprint,
@@ -36,6 +36,7 @@ import { blueprintKey } from "@/utils/blueprints/blueprintList";
 import { markedFlow, markOf, unmarkedFlow } from "@/utils/blueprints/recipeFlow";
 import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
 import { applyFlowChange } from "@/utils/flow/flowChanges";
+import { plainCopy } from "@/utils/plainCopy";
 import { i18n } from "@/i18n";
 
 import { useBlueprintsStore } from "./blueprintsStore";
@@ -105,8 +106,8 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
   function newDraft(target: BlueprintRef | null, recipe: Recipe): OwnDraft {
     return {
       target,
-      base: copyTree(recipe),
-      recipe: copyTree(recipe),
+      base: plainCopy(recipe),
+      recipe: plainCopy(recipe),
       was: {},
       fallbacks: {},
       missing: [],
@@ -168,7 +169,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
       fresh.value = {
         ...newDraft(null, recipe),
         from: { entityId, name: recipe.name || entityId, domain },
-        originFlow: copyTree(plain.flow),
+        originFlow: plainCopy(plain.flow),
         thingValues: made.values,
         savedAs: null,
         isAdopted: false,
@@ -198,19 +199,20 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
    * one (the page marks it and puts the cursor into its name), else null.
    */
   function setMode(draft: OwnDraft, place: PlaceRef, mode: PlaceMode): string | null {
+    const recipe = plainCopy(draft.recipe);
     if ("fixed" in place) {
       if (mode === PLACE_MODE.fixed) return null;
       const { fixed } = place;
       const earlier = Object.entries(draft.was).find(([, item]) => item.paths.includes(fixed.path));
       const paths = earlier
-        ? earlier[1].paths.filter((path) => valueAt(draft.recipe.flow, path) !== undefined)
+        ? earlier[1].paths.filter((path) => valueAt(recipe.flow, path) !== undefined)
         : [fixed.path];
-      const change = openPlace(draft.recipe, {
+      const change = openPlace(recipe, {
         paths,
         name: earlier?.[1].ingredient.name ?? fixed.title,
         description: earlier?.[1].ingredient.description,
         key: earlier?.[0],
-        selector: earlier?.[1].ingredient.selector ?? fixed.selector,
+        selector: plainCopy(earlier?.[1].ingredient.selector ?? fixed.selector),
         mode,
       });
       if (!change.isOk) return null;
@@ -225,17 +227,17 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
       return key;
     }
 
-    const ingredient = draft.recipe.ingredients.find((item) => item.key === place.key);
+    const ingredient = recipe.ingredients.find((item) => item.key === place.key);
     if (!ingredient) return null;
     if (mode === PLACE_MODE.fixed) {
-      const paths = placesOf(draft.recipe, ingredient.key);
+      const paths = placesOf(recipe, ingredient.key);
       const value =
         ingredient.role === INGREDIENT_ROLE.optional
           ? ingredient.default
-          : draft.fallbacks[ingredient.key];
-      const change = fixPlace(draft.recipe, { key: ingredient.key, value: value ?? null });
+          : plainCopy(draft.fallbacks[ingredient.key]);
+      const change = fixPlace(recipe, { key: ingredient.key, value: value ?? null });
       if (!change.isOk) return null;
-      draft.was = { ...draft.was, [ingredient.key]: { ingredient: copyTree(ingredient), paths } };
+      draft.was = { ...draft.was, [ingredient.key]: { ingredient: plainCopy(ingredient), paths } };
       if (value === undefined || value === null || value === "") {
         draft.missing = [...new Set([...draft.missing, ...paths])];
       }
@@ -247,10 +249,10 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     if (role === INGREDIENT_ROLE.required && ingredient.default !== undefined) {
       draft.fallbacks[ingredient.key] = ingredient.default;
     }
-    draft.recipe = setRole(draft.recipe, {
+    draft.recipe = setRole(recipe, {
       key: ingredient.key,
       role,
-      fallback: draft.fallbacks[ingredient.key],
+      fallback: plainCopy(draft.fallbacks[ingredient.key]),
     });
     return null;
   }
@@ -259,11 +261,14 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     draft: OwnDraft,
     { key, name, description }: { key: string; name?: string; description?: string },
   ): void {
-    draft.recipe = editIngredient(draft.recipe, { key, name, description });
+    draft.recipe = editIngredient(plainCopy(draft.recipe), { key, name, description });
   }
 
   function setDefault(draft: OwnDraft, key: string, value: unknown): void {
-    draft.recipe = editIngredient(draft.recipe, { key, defaultValue: value ?? null });
+    draft.recipe = editIngredient(plainCopy(draft.recipe), {
+      key,
+      defaultValue: plainCopy(value) ?? null,
+    });
   }
 
   /**
@@ -271,11 +276,12 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
    * place went leave the recipe. Answers those that left.
    */
   function changeFlow(draft: OwnDraft, change: FlowChange): Ingredient[] {
-    const before = keysInUse(draft.recipe);
-    const config = applyFlowChange({ config: markedFlow(draft.recipe), change });
-    const changed = { ...draft.recipe, flow: unmarkedFlow(config) };
-    const { recipe, dropped } = dropUnused(changed, before);
-    draft.recipe = recipe;
+    const recipe = plainCopy(draft.recipe);
+    const before = keysInUse(recipe);
+    const config = applyFlowChange({ config: markedFlow(recipe), change: plainCopy(change) });
+    const changed = { ...recipe, flow: unmarkedFlow(config) };
+    const cleaned = dropUnused(changed, before);
+    draft.recipe = cleaned.recipe;
     if (change.type === "set") {
       const path = change.path.join(".");
       if (change.value !== undefined && change.value !== null && change.value !== "") {
@@ -285,7 +291,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
       draft.missing = [];
     }
     draft.ops = [...draft.ops, opOf(change)];
-    return dropped;
+    return cleaned.dropped;
   }
 
   function opOf(change: FlowChange): FlowOp {
@@ -310,7 +316,8 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     const parts = splitPath(path);
     // An entity of a target: the whole target becomes the input, as blueprints write it
     const targetAt = parts.at(-2) === "target" ? parts.slice(0, -1) : null;
-    const config = markedFlow(draft.recipe);
+    const recipe = plainCopy(draft.recipe);
+    const config = markedFlow(recipe);
     const changed = applyFlowChange({
       config,
       change: targetAt
@@ -318,7 +325,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
         : { type: "set", path: parts, value: markOf(key) },
     });
     // The marker text stands for the input until the flow is taken back
-    draft.recipe = { ...draft.recipe, flow: unmarkedFlow(changed) };
+    draft.recipe = { ...recipe, flow: unmarkedFlow(changed) };
   }
 
   /** "Neue Zutat": a new required ingredient for the thing a step needs, at that place. */
@@ -326,14 +333,17 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     draft: OwnDraft,
     { path, name, selector }: { path: string; name: string; selector: Selector },
   ): string {
-    const made = newThingIngredient(draft.recipe, { name, selector });
+    const made = newThingIngredient(plainCopy(draft.recipe), {
+      name,
+      selector: plainCopy(selector),
+    });
     draft.recipe = made.recipe;
     useIngredientAt(draft, { path, key: made.key });
     return made.key;
   }
 
   function discard(draft: OwnDraft): void {
-    draft.recipe = copyTree(draft.base);
+    draft.recipe = plainCopy(draft.base);
     draft.was = {};
     draft.fallbacks = {};
     draft.missing = [];
@@ -359,7 +369,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
         drafts.value = rest;
       } else {
         const row = await createOwnBlueprint(draft.recipe);
-        draft.base = copyTree(draft.recipe);
+        draft.base = plainCopy(draft.recipe);
         draft.ops = [];
         if (fresh.value === draft) fresh.value.savedAs = { domain: row.domain, path: row.path };
       }
@@ -371,11 +381,13 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
 
   /** The values the automation had for each ingredient of its new blueprint. */
   function adoptValues(draft: FreshDraft): Raw {
-    const values: Raw = { ...draft.thingValues };
-    for (const item of draft.recipe.ingredients) {
-      const first = placesOf(draft.recipe, item.key)[0];
-      const value = first !== undefined ? valueAt(draft.originFlow, first) : undefined;
-      if (value !== undefined) values[item.key] = copyTree(value);
+    const values: Raw = plainCopy({ ...draft.thingValues });
+    const recipe = plainCopy(draft.recipe);
+    const origin = plainCopy(draft.originFlow);
+    for (const item of recipe.ingredients) {
+      const first = placesOf(recipe, item.key)[0];
+      const value = first !== undefined ? valueAt(origin, first) : undefined;
+      if (value !== undefined) values[item.key] = plainCopy(value);
     }
     return values;
   }

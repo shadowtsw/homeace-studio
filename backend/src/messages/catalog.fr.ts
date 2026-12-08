@@ -184,6 +184,10 @@ export const CATALOG_FR: Catalog = {
   BLUEPRINT_VERSION_INVALID: "Impossible de passer à la version {number}.",
   BLUEPRINT_VERSION_SAVED: "Nouvelle version enregistrée.",
   BLUEPRINT_MOVED: "Changement effectué.",
+  BLUEPRINT_ADOPTED: "Changement effectué.",
+  BLUEPRINT_ADOPT_DIFFERS:
+    "Avec le blueprint, « {entityId} » fonctionnerait autrement qu’aujourd’hui. Veuillez confirmer explicitement.",
+  BLUEPRINT_ALREADY_USED: "« {entityId} » fonctionne déjà à partir d’un blueprint.",
   HELPER_NOT_DELETABLE:
     "{entityId} ne peut pas être supprimé ici. Pour l'instant, supprimez les entrées de type modèle et groupe dans Home Assistant.",
 };

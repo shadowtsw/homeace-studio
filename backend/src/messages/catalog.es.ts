@@ -183,6 +183,10 @@ export const CATALOG_ES: Catalog = {
   BLUEPRINT_VERSION_INVALID: "No se puede cambiar a la versión {number}.",
   BLUEPRINT_VERSION_SAVED: "Nueva versión guardada.",
   BLUEPRINT_MOVED: "Cambiado.",
+  BLUEPRINT_ADOPTED: "Cambiado.",
+  BLUEPRINT_ADOPT_DIFFERS:
+    "Con el blueprint, “{entityId}” funcionaría de otra forma que ahora. Confírmalo expresamente.",
+  BLUEPRINT_ALREADY_USED: "“{entityId}” ya funciona desde un blueprint.",
   HELPER_NOT_DELETABLE:
     "{entityId} no se puede eliminar aquí. Por ahora, elimina los ayudantes de plantilla y de grupo en Home Assistant.",
 };

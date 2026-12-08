@@ -172,3 +172,22 @@ export class MoveFlowDto extends BlueprintValuesDto {
   @Min(1)
   number!: number;
 }
+
+/**
+ * "Automation auf die Blueprint umstellen" (scene B, owner 08.12. "nur A"): a plain automation or
+ * script runs from an own blueprint with these values afterwards.
+ */
+export class AdoptFlowDto extends BlueprintValuesDto {
+  @IsIn(DOMAINS)
+  domain!: BlueprintDomain;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(BLUEPRINT_PATH_MAX_LENGTH)
+  path!: string;
+
+  /** It would run differently from now: only on an explicit confirmation. */
+  @IsOptional()
+  @IsBoolean()
+  allowDifferent?: boolean;
+}
