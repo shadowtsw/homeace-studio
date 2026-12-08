@@ -95,6 +95,7 @@ import { useFlowSections } from "@/composables/flow/useFlowSections";
 import {
   FLOW_MODES,
   type ConfigPath,
+  type DisplayBlock,
   type DisplayFlow,
   type EditorCatalog,
   type FlowChange,
@@ -138,6 +139,8 @@ const props = defineProps<{
    * no mode row (the blueprint sets it).
    */
   isRecipe?: boolean;
+  /** A line under "Löschen" in the block menu (an own blueprint: ingredients that leave with it). */
+  removeNote?: (block: DisplayBlock) => string | null;
 }>();
 
 const emit = defineEmits<{
@@ -178,7 +181,11 @@ const {
   catalog: toRef(props, "catalog"),
   isTechnicalDetailsVisible: toRef(props, "isTechnicalDetailsVisible"),
   onChange: (change) => emit("change", change),
+  removeNote: toRef(props, "removeNote"),
 });
+
+/** The page may open the value editor of a chip itself (an own blueprint's window: "Wert ändern"). */
+defineExpose({ openEditor, openMenu, close });
 
 // Plain entities dropped from the list, and the sections they land in
 const entityDrop = useFlowEntityDrop({

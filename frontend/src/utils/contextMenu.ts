@@ -13,6 +13,8 @@ export const CONTEXT_KIND = {
   entity: "entity",
   folder: "folder",
   area: "area",
+  /** A place of an own blueprint (0.17): `in:<key>` or `fx:<path>`. */
+  place: "place",
 } as const;
 export type ContextKind = (typeof CONTEXT_KIND)[keyof typeof CONTEXT_KIND];
 

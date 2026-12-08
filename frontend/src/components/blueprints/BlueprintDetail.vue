@@ -123,13 +123,39 @@
           </div>
           <RecipeView
             v-else
-            :recipe="read.view.checked.recipe"
+            v-model:marked="marked"
+            :recipe="ownDraft?.recipe ?? read.view.checked.recipe"
             :flow-id="blueprintKey(row)"
             :is-technical-details-visible="isTechnicalDetailsVisible"
+            :draft="ownDraft"
           />
         </template>
       </div>
+
+      <!-- An own blueprint with changes: the save line of the app (0.17 scene E) -->
+      <div v-if="ownDraft && own.isDirty(ownDraft)" class="blueprint-detail__footer">
+        <SaveFooter
+          :is-saving="own.isSaving"
+          :label="t('blueprints.own.changes', { count: changes.length }, changes.length)"
+          :note="changesNote"
+          :blocked-by="blockedBy"
+          :save-label="t('blueprints.own.save')"
+          data-own-save
+          @save="askSave"
+          @discard="discardDraft"
+        />
+      </div>
     </template>
+
+    <ConfirmDialog
+      v-if="isConfirmingSave && row"
+      :title="t('blueprints.own.saveTitle')"
+      :text="t('blueprints.own.saveText', { count: row.users.length }, row.users.length)"
+      :confirm-label="t('blueprints.own.save')"
+      :is-busy="own.isSaving"
+      @cancel="isConfirmingSave = false"
+      @confirm="saveDraft"
+    />
   </section>
   <section v-else class="blueprint-detail">
     <p class="blueprint-detail__state">
@@ -142,7 +168,13 @@
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
+import SaveFooter from "@/components/common/SaveFooter.vue";
+import { useOwnChangeText } from "@/composables/blueprints/useOwnChangeText";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
+import { useOwnBlueprintStore } from "@/stores/ownBlueprintStore";
+import { useToastStore } from "@/stores/toastStore";
+import { ownChanges } from "@/utils/blueprints/ownChanges";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import {
@@ -182,6 +214,11 @@ const { t } = useI18n();
 const blueprints = useBlueprintsStore();
 const messages = useMessagesStore();
 const fillStore = useBlueprintFillStore();
+const own = useOwnBlueprintStore();
+const toasts = useToastStore();
+const changeText = useOwnChangeText();
+const marked = ref<string | null>(null);
+const isConfirmingSave = ref(false);
 
 const row = computed(() => blueprints.selected);
 const read = computed(() => blueprints.readOf(row.value));
@@ -194,10 +231,70 @@ watch(
   () => {
     activeTab.value = "recipe";
     isDescriptionOpen.value = false;
+    marked.value = null;
     if (row.value && !isUnusable(row.value)) void blueprints.read(row.value);
   },
   { immediate: true },
 );
+
+/** The draft of an own blueprint HomeAce could read; others are only shown. */
+const ownDraft = computed(() => {
+  const current = row.value;
+  if (!current?.isOwn || read.value?.status !== "ok" || !read.value.view.checked.isOk) return null;
+  return own.drafts[blueprintKey(current)] ?? null;
+});
+
+// The draft starts from the saved recipe once it was read; it stays while switching, like flows
+watch(
+  () => (read.value?.status === "ok" ? read.value.view : null),
+  (view) => {
+    const current = row.value;
+    if (!current?.isOwn || !view?.checked.isOk) return;
+    own.draftFor(current, view.checked.recipe);
+  },
+  { immediate: true },
+);
+
+const changes = computed(() => (ownDraft.value ? ownChanges(ownDraft.value) : []));
+const changesNote = computed(() => {
+  const words = changes.value.map(changeText);
+  return words.length > 2 ? `${words.slice(0, 2).join(", ")} …` : words.join(", ");
+});
+const blockedBy = computed(() => {
+  const count = ownDraft.value?.missing.length ?? 0;
+  return count > 0 ? t("blueprints.own.blockedMissing", { count }, count) : null;
+});
+
+/**
+ * Saving the next version. While automations use it, the app asks first: they run with it then
+ * (the dialog that lets some stay on the version so far comes with the versions, package 6).
+ */
+function askSave(): void {
+  if ((row.value?.users.length ?? 0) > 0) isConfirmingSave.value = true;
+  else void saveDraft();
+}
+
+async function saveDraft(): Promise<void> {
+  const draft = ownDraft.value;
+  if (!draft) return;
+  try {
+    await own.save(draft, { stayOn: [] });
+    isConfirmingSave.value = false;
+    marked.value = null;
+    toasts.show({ text: t("blueprints.own.saved") });
+  } catch (error) {
+    isConfirmingSave.value = false;
+    toasts.show({
+      text: messages.textFor({ error, fallback: t("blueprints.own.saveFailed") }),
+      tone: "error",
+    });
+  }
+}
+
+function discardDraft(): void {
+  if (ownDraft.value) own.discard(ownDraft.value);
+  marked.value = null;
+}
 
 const isLongDescription = computed(() => (row.value?.description.length ?? 0) > LONG_DESCRIPTION);
 const canUse = computed(
@@ -355,6 +452,10 @@ const originLine = computed(() => {
   gap: 14px;
   overflow: auto;
   padding: 16px 28px 40px;
+}
+
+.blueprint-detail__footer {
+  flex: none;
 }
 
 .blueprint-detail__desc p {

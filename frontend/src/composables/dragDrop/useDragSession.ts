@@ -17,6 +17,8 @@ export const DRAG_KIND = {
   entity: "entity",
   /** A folder of the tree, sorted among its siblings. */
   folder: "folder",
+  /** A place of an own blueprint (0.17): `in:<key>` or `fx:<path>`, onto a group of its recipe. */
+  place: "place",
 } as const;
 export type DragKind = (typeof DRAG_KIND)[keyof typeof DRAG_KIND];
 

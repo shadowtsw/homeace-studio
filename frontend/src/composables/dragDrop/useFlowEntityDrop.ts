@@ -154,7 +154,11 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
    */
   const zone: DropZone = {
     over(dragged, point) {
-      if (dragged.kind === DRAG_KIND.folder || !drag.dragged.value || !isEditable.value) {
+      if (dragged.kind !== DRAG_KIND.entity && dragged.kind !== DRAG_KIND.entry) {
+        leave();
+        return null;
+      }
+      if (!drag.dragged.value || !isEditable.value) {
         leave();
         return null;
       }

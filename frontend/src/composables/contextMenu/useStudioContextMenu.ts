@@ -13,14 +13,18 @@ import type { useEntityMenu } from "@/composables/useEntityMenu";
 import { ENTRY_ACTION } from "@/constants/entries";
 import { GROUP_ICON } from "@/constants/groupHelpers";
 import { useAreasStore } from "@/stores/areasStore";
+import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useContextMenuStore, type ContextMenuModel } from "@/stores/contextMenuStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useEntityExtrasStore } from "@/stores/entityExtrasStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
+import { useOwnBlueprintStore } from "@/stores/ownBlueprintStore";
 import { useStudioStore } from "@/stores/studioStore";
 import type { EntityOption } from "@/types/editor";
 import type { Entry } from "@/types/entry";
 import { canDeleteFolder, findCategoryNode } from "@/utils/categories/categoryTree";
+import { canMakeBlueprintOf } from "@/utils/blueprints/blueprintList";
+import { placeMenu } from "@/utils/blueprints/placeMenu";
 import { CONTEXT_KIND, parseContextKey } from "@/utils/contextMenu";
 import {
   canDelete,
@@ -68,6 +72,8 @@ export function useStudioContextMenu(options: StudioContextMenuOptions): Context
   const { data, actions, create, entryActions, entityActions, entityMove, entityMenu } = options;
   const { t } = useI18n();
   const studio = useStudioStore();
+  const blueprints = useBlueprintsStore();
+  const ownBlueprint = useOwnBlueprintStore();
   const entriesStore = useEntriesStore();
   const lookups = useLookupsStore();
   const extras = useEntityExtrasStore();
@@ -314,6 +320,15 @@ export function useStudioContextMenu(options: StudioContextMenuOptions): Context
         icon: "mdi-content-copy",
         run: () => void entryActions.duplicate({ entry, place: "list" }),
       });
+    // 0.17 scene B: right under "Duplizieren", only for flows not made from a blueprint
+    if (canMakeBlueprintOf(entry, blueprints.byUser.get(entry.entityId)))
+      own.push({
+        id: "makeBlueprint",
+        label: t("blueprints.own.make"),
+        sub: t("blueprints.own.makeSub"),
+        icon: "mdi-floor-plan",
+        run: () => void ownBlueprint.startFromEntry(entry.entityId),
+      });
     own.push(favoriteLine(entry.isFavorite, () => void entryActions.toggleFavorite(entry)));
 
     const organize = entry.isInRegistry
@@ -462,6 +477,7 @@ export function useStudioContextMenu(options: StudioContextMenuOptions): Context
     if (parsed.kind === CONTEXT_KIND.entity) return entityMenuOf(parsed.id);
     if (parsed.kind === CONTEXT_KIND.entry) return entryMenuOf(parsed.id);
     if (parsed.kind === CONTEXT_KIND.folder) return folderMenuOf(parsed.id);
+    if (parsed.kind === CONTEXT_KIND.place) return placeMenu.value?.(parsed.id) ?? null;
     return areaMenuOf(parsed.id);
   };
 }
