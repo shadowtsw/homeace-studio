@@ -180,7 +180,7 @@ function lastRunsOf({
   traces,
   registry,
 }: {
-  traces: (HaTrace & { domain?: string; item_id?: string })[];
+  traces: HaTrace[];
   registry: HaEntityRegistryEntry[];
 }): Map<string, LastRun> {
   const entityOf = new Map(

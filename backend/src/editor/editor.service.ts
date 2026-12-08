@@ -244,8 +244,9 @@ export class EditorService {
   }
 
   /**
-   * Which of these automations and scripts are in a run right now (HA's `current`; a script is also
-   * `on` while it runs). Saving one ends that run, so the app says so before (probe11/12).
+   * Which of these automations and scripts HA's state shows in a run (`current`; a script is also
+   * `on` while it runs). Not enough for automations: HA leaves their `current` at 0 while they run,
+   * so "Läuft gerade" asks TracesService.runningOf, which also reads the trace list.
    */
   async runningOf(entityIds: readonly string[]): Promise<string[]> {
     if (entityIds.length === 0) return [];

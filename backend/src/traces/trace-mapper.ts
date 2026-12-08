@@ -14,6 +14,9 @@ export type HaTrace = {
   error?: string;
   context?: { parent_id?: string | null; user_id?: string | null };
   trace?: Record<string, HaTraceStep[]>;
+  /** Only in the list of a whole domain: whose run it is (automation id / script key). */
+  domain?: string;
+  item_id?: string;
 };
 
 type HaTraceStep = {

@@ -86,6 +86,11 @@ export const BLUEPRINT_CHECKS = [
     name: "app: a plain automation onto its own blueprint, a different one only on purpose, runs after",
     run: checkAdoptThroughApp,
   },
+  {
+    area: "Blueprint files",
+    name: "app: a script and an automation in a run count as running (\"Läuft gerade\"), stopped ones not",
+    run: checkRunning,
+  },
 ];
 
 /** A script blueprint with the same input as VERSION_1 (0.17 package 5). */
@@ -757,5 +762,63 @@ async function checkAdoptThroughApp(context) {
         })
         .catch(() => {});
     }
+  }
+}
+
+/**
+ * "Läuft gerade" (0.17 package 6, point 11): the app reads a run in progress from HA's trace list
+ * (state "running") and from HA's state (a script is `on`). An automation's `current` stays 0
+ * while it runs (found here on 08.12.). Both wait here; after stopping, neither counts.
+ */
+async function checkRunning(context) {
+  const { script, automation } = TEST_DATA.running;
+  const scriptId = `script.${script.key}`;
+  const scriptPath = `/api/config/script/config/${script.key}`;
+  const automationPath = `/api/config/automation/config/${automation.id}`;
+  const wait = { delay: { seconds: 60 } };
+  const running = (entityIds) =>
+    context.app.ok("POST", "/api/blueprints/flows/running", { entityIds });
+
+  await context.haRest("POST", scriptPath, { alias: script.name, sequence: [wait] });
+  await context.haRest("POST", automationPath, {
+    alias: automation.name,
+    triggers: [],
+    actions: [wait],
+  });
+  await sleep(TIMING.settleMs);
+  const automationId = await automationEntity(context, automation.id);
+  // HA ignores turn_on for a script it has not loaded yet
+  const scriptLoaded = await becomes(async () => {
+    const states = await context.haRest("GET", "/api/states");
+    return states.some((state) => state.entity_id === scriptId);
+  });
+  assert(scriptLoaded, `HA did not load ${scriptId}`);
+  const ids = [scriptId, automationId, "automation.ha_check_not_there"];
+  try {
+    assert((await running(ids)).length === 0, "something counts as running before it started");
+
+    await context.haRest("POST", "/api/services/script/turn_on", { entity_id: scriptId });
+    await context.haRest("POST", "/api/services/automation/trigger", {
+      entity_id: automationId,
+    });
+    let now = [];
+    const both = await becomes(async () => {
+      now = await running(ids);
+      return now.includes(scriptId) && now.includes(automationId);
+    });
+    assert(both, `running: ${JSON.stringify(now)}`);
+    assert(!now.includes("automation.ha_check_not_there"), "an unknown flow counts as running");
+
+    await context.haRest("POST", "/api/services/script/turn_off", { entity_id: scriptId });
+    await context.haRest("POST", "/api/services/automation/turn_off", {
+      entity_id: automationId,
+    });
+    const stopped = await becomes(async () => (await running(ids)).length === 0);
+    assert(stopped, `still running after stopping: ${JSON.stringify(await running(ids))}`);
+    return `${scriptId} and ${automationId} counted while waiting, not before or after`;
+  } finally {
+    await context.haRest("DELETE", scriptPath).catch(() => {});
+    await context.haRest("DELETE", automationPath).catch(() => {});
+    await sleep(TIMING.settleMs);
   }
 }

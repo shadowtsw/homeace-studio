@@ -14,6 +14,7 @@ import type { IncomingHttpHeaders } from "node:http";
 import { ResponseMessage } from "src/common/api/response-message.decorator";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { haUserFrom } from "../preferences/ha-user";
+import { TracesService } from "../traces/traces.service";
 import {
   BlueprintFlowsService,
   type BlueprintValues,
@@ -26,7 +27,10 @@ import { BlueprintValuesDto, CreateFromBlueprintDto, RunningFlowsDto } from "./d
 /** Automations and scripts made from a blueprint (docs/api.md, "Blueprints"). */
 @Controller(`${BLUEPRINTS_ROUTE}/flows`)
 export class BlueprintFlowsController {
-  constructor(private readonly blueprintFlows: BlueprintFlowsService) {}
+  constructor(
+    private readonly blueprintFlows: BlueprintFlowsService,
+    private readonly traces: TracesService,
+  ) {}
 
   /** A new flow from an installed blueprint; values that do not fit come back as warnings. */
   @Post()
@@ -39,7 +43,7 @@ export class BlueprintFlowsController {
   @Post("running")
   @HttpCode(HttpStatus.OK)
   running(@Body() dto: RunningFlowsDto): Promise<string[]> {
-    return this.blueprintFlows.running(dto.entityIds);
+    return this.traces.runningOf(dto.entityIds);
   }
 
   @Get(":entityId/values")

@@ -17,6 +17,7 @@ import { BlueprintsService } from "./blueprints.service";
 import { BlueprintCheckerService, RUN_BLUEPRINT_CHECK } from "./check/blueprint-checker.service";
 import { runCheckInWorker } from "./check/run-in-worker";
 import { SnapshotModule } from "../snapshot/snapshot.module";
+import { TracesModule } from "../traces/traces.module";
 import { OwnBlueprintsController } from "./own/own-blueprints.controller";
 import { OwnBlueprintsService } from "./own/own-blueprints.service";
 import { OwnVersionMarksService } from "./own/own-version-marks";
@@ -36,7 +37,7 @@ import { BlueprintStandStillService } from "./stand-still.service";
  * scripts made from one; own blueprints with versions.
  */
 @Module({
-  imports: [HaModule, EditorModule, EntriesModule, LookupsModule, SnapshotModule],
+  imports: [HaModule, EditorModule, EntriesModule, LookupsModule, SnapshotModule, TracesModule],
   controllers: [BlueprintsController, BlueprintFlowsController, OwnBlueprintsController],
   providers: [
     BlueprintsService,

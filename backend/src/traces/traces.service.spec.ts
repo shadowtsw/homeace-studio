@@ -25,6 +25,21 @@ function setup(versions: VersionsService = noVersions) {
 }
 
 describe("TracesService", () => {
+  it("counts an automation as running while HA lists its trace as running", async () => {
+    // The demo's terrace light has a run without an end (demo-traces.ts); its state says current 0
+    const service = setup();
+
+    const running = await service.runningOf([
+      "automation.terrace_light_on_motion",
+      "automation.solar_surplus_to_wallbox",
+      "script.terrace_evening_mood",
+      "automation.not_there",
+    ]);
+
+    expect(running).toEqual(["automation.terrace_light_on_motion"]);
+    expect(await service.runningOf([])).toEqual([]);
+  });
+
   it("lists the runs of an automation, newest first, with what started them", async () => {
     const history = await setup().forEntity("automation.terrace_light_on_motion");
 
