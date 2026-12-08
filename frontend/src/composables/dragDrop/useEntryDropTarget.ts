@@ -36,7 +36,8 @@ export function useEntryDropTarget({
 
   const zone: DropZone = {
     over(drag) {
-      if (drag.kind === DRAG_KIND.folder) return null;
+      // Folders sort elsewhere; a blueprint place belongs to its recipe only
+      if (drag.kind === DRAG_KIND.folder || drag.kind === DRAG_KIND.place) return null;
       if (drag.kind === DRAG_KIND.entity && !onPlainEntityDropped) {
         isDropOver.value = false;
         return plainRefusal ? { text: plainRefusal(), isOk: false } : null;

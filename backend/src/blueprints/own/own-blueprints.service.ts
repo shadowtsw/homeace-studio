@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Inject,
   Injectable,
   Logger,
@@ -9,6 +10,7 @@ import {
 
 import { apiError } from "src/common/api/api-response";
 import { MESSAGE_ID } from "src/messages/message-ids";
+import { checkAdopt } from "../../core/blueprints/adopt";
 import { GATE_PROBLEM, type BlueprintDomain } from "../../core/blueprints/blueprintFormat";
 import { INGREDIENT_ROLE, type Recipe } from "../../core/blueprints/recipe";
 import { hasOwn, plainText } from "../../core/blueprints/tree";
@@ -77,6 +79,20 @@ export type MoveFlowOptions = {
   number: number;
   values: unknown;
   user?: VersionUser;
+};
+
+export type AdoptFlowOptions = BlueprintRef & {
+  entityId: string;
+  values: unknown;
+  /** Confirmed on purpose that it runs differently from now. */
+  allowDifferent: boolean;
+  user?: VersionUser;
+};
+
+export type AdoptedFlow = {
+  warnings: ValueWarning[];
+  /** It runs exactly as before. */
+  isSame: boolean;
 };
 
 export type MovedFlow = {
@@ -254,6 +270,55 @@ export class OwnBlueprintsService {
     const isLeft =
       isCopy && (await this.blueprints.users({ domain: use.kind, path: use.path })).length === 0;
     return { warnings: checked.warnings, unusedCopy: isLeft ? use.path : null };
+  }
+
+  /**
+   * "Automation auf die Blueprint umstellen" (scene B, owner 08.12. "nur A"): a plain automation or
+   * script runs from the main file of an own blueprint with these values afterwards. The values are
+   * checked like new ones; what the blueprint makes with them is compared with the flow as it is, and
+   * a different one needs `allowDifferent`. The state before is kept as a version first.
+   *
+   * @throws BadRequestException `BLUEPRINT_PATH_INVALID` for a path outside `homeace/`, a copy or
+   *   another domain, `BLUEPRINT_ALREADY_USED`; ConflictException `BLUEPRINT_ADOPT_DIFFERS`;
+   *   UnprocessableEntityException `BLUEPRINT_VALUES_MISSING`.
+   */
+  async adoptFlow({
+    entityId,
+    values,
+    allowDifferent,
+    user,
+    ...ref
+  }: AdoptFlowOptions): Promise<AdoptedFlow> {
+    await this.requireMainHistory(ref);
+    const { kind, stored } = await this.editor.requireStoredFlow(entityId);
+
+    if (kind !== ref.domain) {
+      throw new BadRequestException(
+        apiError({
+          message: MESSAGE_ID.blueprintPathInvalid,
+          details: { params: { path: ref.path } },
+        }),
+      );
+    }
+    if (stored.use_blueprint !== undefined) {
+      throw new BadRequestException(
+        apiError({ message: MESSAGE_ID.blueprintAlreadyUsed, details: { params: { entityId } } }),
+      );
+    }
+
+    const checked = await this.blueprintFlows.checkValues({ ...ref, values });
+    const recipe = await this.blueprintFlows.recipeOf(ref);
+    const { isSame } = checkAdopt({ recipe, values: checked.values, config: stored });
+
+    if (!isSame && !allowDifferent) {
+      throw new ConflictException(
+        apiError({ message: MESSAGE_ID.blueprintAdoptDiffers, details: { params: { entityId } } }),
+      );
+    }
+
+    await this.editor.adoptBlueprint({ entityId, path: ref.path, input: checked.values, user });
+    this.logger.log(`Put ${entityId} onto own blueprint ${ref.domain}/${ref.path}`);
+    return { warnings: checked.warnings, isSame };
   }
 
   /**

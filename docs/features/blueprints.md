@@ -15,9 +15,12 @@ changing the values of a finished flow (A4); package 4 adds "Blueprint holen" fr
 a pasted text (A5); a missing file shows under "Nicht nutzbar" and the check-up has the card "Steht
 still". The rest package adds: no mode row in a recipe, tiles that name the thing ("ein
 Bewegungsmelder"), navigation counts of what fits, labels and "Gleich einschalten" when creating,
-helpers in place of a value, "Nur meine" in a finished entry of a large blueprint. D1 adds "Je
-nachdem" (rows of conditions, the first that fits wins, with "Ausprobieren") in A3 and A4. Not yet:
-own steps in slots, helpers for durations, "Ansehen, was sich ändert" before replacing a blueprint.
+helpers in place of a value, "Nur meine" in a finished entry of a large blueprint. Package 5 adds
+"Blueprint daraus machen" (B), editing an own blueprint and its flow (E, E2) and "Automation auf die
+Blueprint umstellen" right after B (owner 08.12., "nur A"; no ⋮ entry for other automations). D1
+adds "Je nachdem" (rows of conditions, the first that fits wins, with "Ausprobieren") in A3 and A4.
+Not yet: own steps in slots, helpers for durations, "Ansehen, was sich ändert" before replacing a
+blueprint.
 
 ## Words
 
@@ -50,6 +53,8 @@ own steps in slots, helpers for durations, "Ansehen, was sich ändert" before re
 | YAML writer (no dependency); characters HA must never get raw (`HA_UNSAFE_TEXT`) | `core/blueprints/yamlWriter.ts` |
 | Actions a blueprint calls (flow and defaults), powerful ones marked (for "Schau drauf") | `core/blueprints/flowActions.ts` |
 | Coverage of field kinds | `core/blueprints/coverage.ts` |
+| Own blueprint edits: fixed / optional / required, open and fix places, unused ingredients drop out | `core/blueprints/ownEdit.ts` |
+| Before switching a flow onto its blueprint: same flow with these values? | `core/blueprints/adopt.ts` |
 | HA check probes: save, overwrite, frozen copy | `scripts/ha-check/checks-blueprints.mjs` |
 | Backend: list, read, check, import, delete | `backend/src/blueprints/blueprints.service.ts`, `blueprints.controller.ts` |
 | Backend: YAML reader with HA's rules, only `!input` | `backend/src/blueprints/check/ha-yaml.ts` |
@@ -65,6 +70,7 @@ own steps in slots, helpers for durations, "Ansehen, was sich ändert" before re
 | Backend: name and note of a frozen copy per language | `backend/src/blueprints/own/frozen-copy.ts` |
 | Backend: versions stored, one gzipped file per own blueprint | `backend/src/blueprints/repositories/own-history.repository.ts` |
 | Backend: move a flow onto another blueprint file (three saves) | `EditorService.moveToBlueprint` |
+| Backend: switch a plain flow onto an own blueprint (check, three saves) | `OwnBlueprintsService.adoptFlow`, `EditorService.adoptBlueprint` |
 | Backend: home facts for `buildForm`, device list | `backend/src/lookups/home-facts.ts`, `home-facts.service.ts`, `devices.controller.ts` |
 | Backend: flows that stand still because of their blueprint (missing, broken, asks more) | `backend/src/blueprints/stand-still.ts`, `stand-still.service.ts`; used by `GET /api/blueprints` and the check-up |
 | Demo: blueprint files and HA's `blueprint/*` answers | `backend/src/demo/demo-blueprints.ts`, `demo/fake-ha/blueprints.ts` (also: a blueprint flow is refused without a required value and handed out filled in, like HA) |
@@ -92,6 +98,11 @@ own steps in slots, helpers for durations, "Ansehen, was sich ändert" before re
 | Changing values (A4): the flow tab, drafts per entry | `components/blueprints/BlueprintValuesView.vue`, `EntryFlowTab.vue`, `draftsStore.blueprintValues` |
 | "Blueprint holen" (A5): link → raw file, fetch with limits, file read | `utils/blueprints/fetchBlueprint.ts` |
 | A5 steps (start, checking, refused, preview), save new / copy / replace | `stores/blueprintImportStore.ts`, `components/blueprints/BlueprintImport.vue` (button in `BlueprintList.vue`) |
+| Drafts of own blueprints (B new, E existing): modes, words, flow changes, save, switch over | `stores/ownBlueprintStore.ts` |
+| B page ("Blueprint daraus machen"): name, recipe, save line, then "umstellen" | `components/blueprints/OwnBlueprintNew.vue` (opened from `EntryDetailHeader.vue` and the entry's context menu, shown by `StudioDetail.vue`) |
+| Editing on the recipe page: drag zones, "Fest eingestellt", window with mode switch, context menu on places | `RecipeView.vue`, `RecipeCard.vue`, `FixedTile.vue`, `IngredientWindow.vue`, `utils/blueprints/placeMenu.ts` |
+| Fixed values in the flow (chips with an editor), marker flow back to `!input` | `utils/blueprints/ownPlaces.ts`, `unmarkedFlow` in `utils/blueprints/recipeFlow.ts` |
+| The save line's list of changes | `utils/blueprints/ownChanges.ts`, `composables/blueprints/useOwnChangeText.ts` |
 
 `core/` is copied to the frontend and the backend (see [recipes.md](../recipes.md#shared-code-in-core)).
 
@@ -131,8 +142,26 @@ opens the entry in its folder, then the form is dropped.
 `BlueprintValuesView` → `GET …/flows/:entityId/values` → form → `PUT …/values` → same checks →
 `EditorService.saveBlueprintInput` replaces only `use_blueprint.input` and records a version.
 
-**Own blueprint** (B): recipe → `POST /api/blueprints/own` → worker check (`checkRecipe`) → free path
-in `homeace/` → `blueprint/save` without overwrite → version 1 in its history.
+**Own blueprint** (B): "Blueprint daraus machen" (head of an automation or script without a blueprint,
+or its context menu) → `ownBlueprint.startFromEntry` → `recipeFromAutomation` +
+`withThingsAsIngredients` → `OwnBlueprintNew`: things required, everything else under "Fest
+eingestellt". A place moves by dragging between the groups, the context menu (`data-ctx="place:…"`)
+or the window's switch (`ownEdit.ts`: `openPlace`, `setRole`, `fixPlace`). Save → `POST
+/api/blueprints/own` → worker check (`checkRecipe`) → free path in `homeace/` → `blueprint/save`
+without overwrite → version 1 in its history. The automation stays as it was.
+
+**Switching over** (right after B): "Automation auf die Blueprint umstellen …" → the confirm dialog
+says from `checkAdopt` whether it runs exactly as before (a missing required value locks the button)
+→ `POST …/flows/:entityId/adopt` → values checked → `checkAdopt` again on the stored flow →
+`EditorService.adoptBlueprint`: state kept as a version, `{ id, alias, description, use_blueprint }`
+saved three times.
+
+**Editing an own blueprint** (E, E2): the recipe page of an own blueprint is editable at once
+(`ownBlueprint.draftFor`). The flow uses the app's flow editor on the marker flow; each change goes
+back through `unmarkedFlow` to `!input`, ingredients without a place drop out (`dropUnused`, a
+toast names them). A new step asks "Welche Zutat?" for its thing. The save line lists the changes;
+saving asks in the confirm dialog when automations use it, then `PUT …/own` with `stayOn: []` (the
+package-6 dialog docks here later).
 
 **Next version** (E, dialog "Für welche Automationen soll Version N gelten?"): `POST …/own/plan` gives
 per automation what would be missing or lose its effect → `PUT …/own` with `stayOn` → worker check →
@@ -242,6 +271,15 @@ list. The frontend shows `fillRecipe` / `dryRunInputForBlueprint` before anythin
   key; only the automation made from it has IDs.
 - **Presets** (ground for pool #23): `openWithArea` takes a room and known values and suggests a thing
   only when exactly one of the room fits; with two or more it lists the candidates and guesses nothing.
+- **Switching over is never done by itself** (owner 08.12., "nur A"): only from the B page right
+  after saving, only after the confirm dialog, and a different flow only when confirmed on purpose
+  (`allowDifferent`; the backend compares again). A missing required value locks the button. Other
+  automations are not switched from a menu; they are made anew from the blueprint.
+- **Formulas and bridged values stay open** (`fixPlace` → `formulaNotReplaced`): a template reads
+  them by name, fixing would leave the template reading nothing. Things and slots stay open too
+  (`fixLockOf`); the switch names why.
+- **An edited flow keeps only used ingredients** (`dropUnused`): one that loses its last place goes,
+  and the toast names it; a variable a template reads counts as used.
 
 ## Device fields: what the backend delivers (package 0, 2026-12-07)
 

@@ -118,6 +118,18 @@
       >
         <span class="mdi mdi-play" /> {{ t(`detail.run.${entry.domain}`) }}
       </button>
+      <!-- 0.17 scene B: an own blueprint from this flow; the flow itself stays as it is -->
+      <button
+        v-if="canMakeBlueprint"
+        class="btn"
+        type="button"
+        :disabled="own.isStarting"
+        :aria-busy="own.isStarting"
+        data-make-blueprint
+        @click="makeBlueprint"
+      >
+        <span class="mdi mdi-floor-plan" /> {{ t("blueprints.own.make") }}
+      </button>
       <button
         class="icon-btn"
         :class="{ 'entry-detail-header__star--on': entry.isFavorite }"
@@ -158,6 +170,8 @@ import {
   type EntryAction,
 } from "@/constants/entries";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
+import { useOwnBlueprintStore } from "@/stores/ownBlueprintStore";
+import { canMakeBlueprintOf } from "@/utils/blueprints/blueprintList";
 import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { useEntriesStore } from "@/stores/entriesStore";
@@ -201,8 +215,16 @@ const entriesStore = useEntriesStore();
 const busy = useBusyStore();
 const blueprints = useBlueprintsStore();
 const studio = useStudioStore();
+const own = useOwnBlueprintStore();
 
 const blueprintRow = computed(() => blueprints.byUser.get(props.entry.entityId) ?? null);
+
+/** Automations and scripts of their own (not made from a blueprint) can become one. */
+const canMakeBlueprint = computed(() => canMakeBlueprintOf(props.entry, blueprintRow.value));
+
+function makeBlueprint(): void {
+  void own.startFromEntry(props.entry.entityId);
+}
 
 /** Shows the blueprint in its place (the navigation node "Blueprints"), with the way back. */
 function openBlueprint(): void {

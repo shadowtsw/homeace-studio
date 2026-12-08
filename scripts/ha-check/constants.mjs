@@ -113,4 +113,15 @@ export const TEST_DATA = {
     onCopy: { id: "3002", name: "Check on version 1" },
     onMain: { id: "3003", name: "Check on version 2" },
   },
+  /** A script on a script blueprint, moved onto a second file (0.17 package 5); removed afterwards. */
+  scriptBlueprint: {
+    first: "homeace/ha_check_script.yaml",
+    second: "homeace/ha_check_script_v1.yaml",
+    script: { key: "ha_check_on_blueprint", name: "Check script on blueprint" },
+  },
+  /** A plain automation made into an own blueprint through the app and switched over (0.17); removed after. */
+  adoptBlueprint: {
+    main: "homeace/ha_check_adopt.yaml",
+    automation: { id: "3004", name: "Check adopt" },
+  },
 };

@@ -47,6 +47,8 @@
             class="flow-block__place"
             :class="placeClass(chip.input)"
             :data-input="chip.input"
+            :data-ctx="marks.isAuthoring ? `place:in:${chip.input}` : undefined"
+            @pointerdown="(event: PointerEvent) => marks?.pressPlace?.(event, `in:${chip.input}`)"
             @click="marks.pick({ key: chip.input, blockId: block.id })"
           >
             <span v-if="chip.label" class="flow-block__place-label">{{ chip.label }}</span>
@@ -63,6 +65,7 @@
               class="flow-block__place"
               :class="placeClass(key)"
               :data-input="key"
+              :data-ctx="marks.isAuthoring ? `place:in:${key}` : undefined"
               @click="marks.pick({ key, blockId: block.id })"
             >
               {{ marks.nameOf(key) }}
@@ -78,6 +81,27 @@
             <code v-if="openFormulas.has(index)" class="flow-block__formula-text">{{
               chip.text
             }}</code>
+          </span>
+          <!-- A fixed value of an own blueprint (0.17): it can be dragged into the recipe -->
+          <span
+            v-else-if="fixedOf(chip)"
+            class="flow-block__fixed"
+            :class="{ 'flow-place--marked': marks?.markedFixed?.value === fixedOf(chip) }"
+            :data-ctx="`place:fx:${fixedOf(chip)}`"
+            :data-fixed="fixedOf(chip)"
+            @pointerdown="(event: PointerEvent) => marks?.pressPlace?.(event, `fx:${fixedOf(chip)}`)"
+          >
+            <FlowBlockChip
+              :kind="chip.kind"
+              :text="chip.text"
+              :items="chip.items"
+              :label="chip.label"
+              :is-editable="isChipEditable(chip)"
+              :is-missing="chip.isMissing || marks?.isFixedMissing?.(fixedOf(chip) ?? '')"
+              :is-gone="chip.isGone"
+              :path="pathOf(chip)"
+              @open="(event) => openChip({ chip, event })"
+            />
           </span>
           <FlowBlockChip
             v-else
@@ -259,13 +283,26 @@ function pathOf(chip: BlockChip): string | undefined {
 }
 
 function isChipEditable(chip: BlockChip): boolean {
+  // An own blueprint keeps its formulas as they are (0.17 scene E2: only readable)
+  if (marks?.isAuthoring && chip.edit?.editor.type === "template") return false;
   return Boolean(editing?.isEditable.value && chip.edit);
 }
 
+/** The path of a fixed value an own blueprint can open as an ingredient; null for others. */
+function fixedOf(chip: BlockChip): string | null {
+  const path = pathOf(chip);
+  return path && marks?.isFixed?.(path) ? path : null;
+}
+
 function openChip({ chip, event }: { chip: BlockChip; event: MouseEvent }): void {
+  const anchor = event.currentTarget as HTMLElement;
+  // A thing in an own blueprint: "welche Zutat?" instead of an entity of this home
+  if (marks?.askThing && chip.edit && marks.askThing({ edit: chip.edit, anchor })) return;
+  const fixed = fixedOf(chip);
+  if (fixed) marks?.pickFixed?.({ path: fixed, blockId: props.block.id });
   if (!editing || !chip.edit || !isChipEditable(chip)) return;
 
-  editing.openEditor({ edit: chip.edit, anchor: event.currentTarget as HTMLElement });
+  editing.openEditor({ edit: chip.edit, anchor });
 }
 
 function openAdd(event: MouseEvent): void {
@@ -560,5 +597,16 @@ function openMenu(event: MouseEvent): void {
 .flow-block--place-now {
   border-color: var(--accent);
   box-shadow: 0 0 0 1px var(--accent);
+}
+
+/* A fixed value of an own blueprint: marked with its tile (0.17), grabbed to drag it */
+.flow-block__fixed {
+  display: inline-flex;
+  border-radius: 8px;
+}
+
+.flow-block__fixed.flow-place--marked {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 </style>

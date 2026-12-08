@@ -6,6 +6,12 @@
     :is-technical-details-visible="settings.isTechnicalDetailsVisible"
     @created="openCreated"
   />
+  <!-- "Blueprint daraus machen" (0.17 scene B): until it is dropped or left after saving -->
+  <OwnBlueprintNew
+    v-else-if="own.fresh"
+    :is-technical-details-visible="settings.isTechnicalDetailsVisible"
+    @back="(entityId) => emit('select', entityId)"
+  />
   <!-- A group that is not in HA yet ("+ Neu → Gruppe") -->
   <NewGroupView
     v-else-if="isNewGroup"
@@ -96,6 +102,7 @@ import { useI18n } from "vue-i18n";
 import BlueprintDetail from "@/components/blueprints/BlueprintDetail.vue";
 import BlueprintFill from "@/components/blueprints/BlueprintFill.vue";
 import BlueprintImport from "@/components/blueprints/BlueprintImport.vue";
+import OwnBlueprintNew from "@/components/blueprints/OwnBlueprintNew.vue";
 import CheckupCardView from "@/components/checkup/CheckupCardView.vue";
 import EntityDetail from "@/components/entities/EntityDetail.vue";
 import EntryDetail from "@/components/entries/detail/EntryDetail.vue";
@@ -116,6 +123,7 @@ import { useDetailTrailStore } from "@/stores/detailTrailStore";
 import { useEditorStore } from "@/stores/editorStore";
 import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
+import { useOwnBlueprintStore } from "@/stores/ownBlueprintStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useStudioStore } from "@/stores/studioStore";
@@ -253,6 +261,7 @@ function jumpFromDependencies(to: string): void {
  */
 const blueprints = useBlueprintsStore();
 const fillStore = useBlueprintFillStore();
+const own = useOwnBlueprintStore();
 const importStore = useBlueprintImportStore();
 const entriesStore = useEntriesStore();
 const isBlueprints = computed(() => studio.category === CATEGORY_FILTER.blueprints);

@@ -48,6 +48,8 @@ type UseFlowPopoverOptions = {
   isTechnicalDetailsVisible: Ref<boolean>;
   /** Sends one change to the flow; only the draft changes, not HA. */
   onChange: (change: FlowChange) => void;
+  /** A line under "Löschen" of a block (an own blueprint: what leaves the recipe with it). */
+  removeNote?: Ref<((block: DisplayBlock) => string | null) | undefined>;
 };
 
 /**
@@ -58,6 +60,7 @@ export function useFlowPopover({
   catalog,
   isTechnicalDetailsVisible,
   onChange,
+  removeNote,
 }: UseFlowPopoverOptions) {
   const { t, te } = useI18n();
   const flowTexts = useFlowTexts();
@@ -130,6 +133,7 @@ export function useFlowPopover({
         label: t("flow.block.remove"),
         icon: "mdi-delete-outline",
         isDanger: true,
+        ...(removeNote?.value?.(block) ? { sub: removeNote.value(block) ?? "", isSubPlain: true } : {}),
       },
     ];
 

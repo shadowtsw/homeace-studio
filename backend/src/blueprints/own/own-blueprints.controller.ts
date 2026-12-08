@@ -19,6 +19,7 @@ import { haUserFrom } from "../../preferences/ha-user";
 import { BLUEPRINTS_ROUTE } from "../blueprints.constants";
 import type { BlueprintSummary } from "../blueprints.model";
 import {
+  AdoptFlowDto,
   BlueprintRefQuery,
   CreateOwnBlueprintDto,
   MoveFlowDto,
@@ -29,6 +30,7 @@ import {
 import { DEFAULT_COPY_LANGUAGE } from "./frozen-copy";
 import {
   OwnBlueprintsService,
+  type AdoptedFlow,
   type MovedFlow,
   type OwnVersionsView,
   type UpdatePlanRow,
@@ -97,6 +99,25 @@ export class OwnBlueprintsController {
       entityId,
       number: dto.number,
       values: dto.values,
+      user: userOf(headers),
+    });
+  }
+
+  /** "Automation auf die Blueprint umstellen": a plain flow runs from an own blueprint afterwards. */
+  @Post("flows/:entityId/adopt")
+  @HttpCode(HttpStatus.OK)
+  @ResponseMessage(MESSAGE_ID.blueprintAdopted)
+  adopt(
+    @Param("entityId") entityId: string,
+    @Body() dto: AdoptFlowDto,
+    @Headers() headers: IncomingHttpHeaders,
+  ): Promise<AdoptedFlow> {
+    return this.own.adoptFlow({
+      entityId,
+      domain: dto.domain,
+      path: dto.path,
+      values: dto.values,
+      allowDifferent: dto.allowDifferent === true,
       user: userOf(headers),
     });
   }

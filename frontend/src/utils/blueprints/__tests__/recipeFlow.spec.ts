@@ -5,7 +5,8 @@ import type { Ingredient, Recipe } from "@/core/blueprints/recipe";
 import type { DisplayBlock } from "@/types/editor";
 import type { FlowTexts } from "@/utils/flow/toDisplayFlow";
 
-import { markedFlow, placesIn, recipeDisplayFlow } from "../recipeFlow";
+import { fixedPlacesIn, selectorForEdit } from "../ownPlaces";
+import { markOf, markedFlow, placesIn, recipeDisplayFlow, unmarkedFlow } from "../recipeFlow";
 
 const texts = {
   yes: "ja",
@@ -147,5 +148,55 @@ describe("a recipe's flow in the flow view", () => {
       "steps",
       "steps",
     ]);
+  });
+});
+
+describe("an edited flow back to places", () => {
+  it("turns every marker back into its place, so nothing changes without an edit", () => {
+    expect(unmarkedFlow(markedFlow(recipe))).toEqual(recipe.flow);
+  });
+
+  it("makes a place of a marker the editor put somewhere new", () => {
+    const flow = markedFlow(recipe);
+    const actions = flow.actions as Record<string, unknown>[];
+    actions.push({ action: "light.turn_off", target: markOf("light", { isTarget: true }) });
+    actions.push({ delay: markOf("wait") });
+
+    const back = unmarkedFlow(flow).actions as unknown[];
+    expect(back.slice(-2)).toEqual([
+      { action: "light.turn_off", target: inputRef("light") },
+      { delay: inputRef("wait") },
+    ]);
+  });
+});
+
+describe("fixed values of an own blueprint", () => {
+  it("lists values the flow view edits, never places or formulas", () => {
+    const withFixed: Recipe = {
+      ...recipe,
+      flow: {
+        ...recipe.flow,
+        actions: [...(recipe.flow.actions as unknown[]), { delay: "00:02:00" }],
+      },
+    };
+    const display = recipeDisplayFlow({ recipe: withFixed, entityNames: {}, catalog: null, texts });
+    const fixed = fixedPlacesIn(display);
+    const paths = fixed.map((place) => place.path);
+    expect(paths).toEqual(["actions.4.delay"]);
+    expect(fixed[0]?.selector).toEqual({ kind: "duration", options: {} });
+    expect(paths).not.toContain("triggers.0.entity_id");
+    expect(paths).not.toContain("actions.1.delay");
+    expect(paths.every((path) => !path.startsWith("conditions.0"))).toBe(true);
+  });
+
+  it("gives each editor HA's selector, none for rows and things", () => {
+    const edit = (editor: unknown) => ({ path: ["x"], title: "x", editor }) as never;
+    expect(selectorForEdit(edit({ type: "number", min: 0, max: 100, unit: "%" }))).toEqual({
+      kind: "number",
+      options: { mode: "box", min: 0, max: 100, unit_of_measurement: "%" },
+    });
+    expect(selectorForEdit(edit({ type: "choice", options: [] }))).toBeNull();
+    expect(selectorForEdit(edit({ type: "entity" }))).toBeNull();
+    expect(selectorForEdit(edit({ type: "duration" }))).toEqual({ kind: "duration", options: {} });
   });
 });
