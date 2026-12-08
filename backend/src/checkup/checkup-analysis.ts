@@ -18,6 +18,11 @@ export const CHECKUP_KIND = {
   stale: "stale",
   /** An automation or script HA cannot run because of its blueprint (missing, broken, asks more). */
   standStill: "standStill",
+  /**
+   * Runs on an older version of an own blueprint (a frozen copy). Allowed, no fault: the card only
+   * offers to move it on (0.17 package 6).
+   */
+  behind: "behind",
 } as const;
 
 export type CheckupKind = (typeof CHECKUP_KIND)[keyof typeof CHECKUP_KIND];
@@ -48,7 +53,12 @@ export type CheckupFinding = {
   error: string | null;
   /** standStill: the blueprint and why. */
   blueprint?: { name: string; path: string; reason: StandStillReason };
+  /** behind: the own blueprint (its main file), the version it runs on and the newest. */
+  older?: OlderVersion;
 };
+
+/** An automation or script on an older version of an own blueprint. */
+export type OlderVersion = { name: string; path: string; number: number; latest: number };
 
 export type CheckupInput = {
   entries: Entry[];
@@ -72,6 +82,8 @@ export type CheckupInput = {
   ignored: ReadonlySet<string>;
   /** Flows that stand still because of their blueprint (`BlueprintStandStillService`). */
   standStill?: readonly StandStill[];
+  /** Flows on an older version of an own blueprint, by entity ID. */
+  olderVersions?: ReadonlyMap<string, OlderVersion>;
 };
 
 const ENTITY_ID_KEY = "entity_id";
@@ -263,6 +275,9 @@ export function analyzeCheckup(input: CheckupInput): CheckupFinding[] {
       // It cannot run at all; "not run for weeks" would say the same thing again
       continue;
     }
+
+    const older = input.olderVersions?.get(entry.entityId);
+    if (older) add({ entry, kind: CHECKUP_KIND.behind, extra: { older } });
 
     if (entry.kind === "automation") {
       const lastTriggered = stateById.get(entry.entityId)?.attributes.last_triggered ?? null;

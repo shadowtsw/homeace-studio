@@ -221,6 +221,27 @@ describe("EditorService", () => {
     expect(loadRegistryEntries).toHaveBeenCalledWith(["binary_sensor.tuer", "light.flur"]);
   });
 
+  it("names the automations and scripts in a run right now", async () => {
+    const states = [
+      { entity_id: "automation.a", state: "on", attributes: { current: 1 } },
+      { entity_id: "automation.b", state: "on", attributes: { current: 0 } },
+      { entity_id: "script.c", state: "on", attributes: {} },
+      { entity_id: "script.d", state: "off", attributes: {} },
+      { entity_id: "automation.e", state: "on", attributes: { current: 2 } },
+    ];
+    const { service } = setup({ loadStates: jest.fn().mockResolvedValue(states) });
+
+    const running = await service.runningOf([
+      "automation.a",
+      "automation.b",
+      "script.c",
+      "script.d",
+    ]);
+
+    expect(running).toEqual(["automation.a", "script.c"]);
+    expect(await service.runningOf([])).toEqual([]);
+  });
+
   it("opens a flow also when HA does not hand out the registry entries", async () => {
     const { service } = setup({
       loadRegistryEntries: jest.fn().mockRejectedValue(new Error("unknown command")),

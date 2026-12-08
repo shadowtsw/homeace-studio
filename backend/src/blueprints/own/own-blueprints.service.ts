@@ -62,6 +62,12 @@ export type UpdatePlanRow = {
   unused: string[];
 };
 
+/** An automation on an older version: what moving it onto the newest would mean (E3 c). */
+export type BehindRow = UpdatePlanRow & {
+  /** The version it runs on now. */
+  number: number;
+};
+
 export type CreateOwnOptions = { recipe: unknown; note?: string; user?: VersionUser };
 
 export type UpdateOwnOptions = BlueprintRef & {
@@ -181,6 +187,27 @@ export class OwnBlueprintsService {
         return { entityId, ...planFor(next.recipe, input) };
       }),
     );
+  }
+
+  /**
+   * Automations on older versions (frozen copies) and what moving each onto the newest means: the
+   * same `missing` / `unused` as {@link plan}, against the newest version as saved.
+   */
+  async behind(ref: BlueprintRef): Promise<BehindRow[]> {
+    const history = await this.requireMainHistory(ref);
+    const latest = latestVersion(history);
+    if (!latest) return [];
+
+    const rows: BehindRow[] = [];
+    for (const version of history.versions) {
+      if (version === latest || !version.copyPath) continue;
+      const users = await this.usersOf({ domain: history.domain, path: version.copyPath });
+      for (const entityId of users) {
+        const { input } = await this.editor.getBlueprintUse(entityId);
+        rows.push({ entityId, number: version.number, ...planFor(latest.recipe, input) });
+      }
+    }
+    return rows;
   }
 
   /**

@@ -23,6 +23,7 @@ battery overview. All cards are always shown, in the same places; those without 
 | Kind | Meaning |
 | --- | --- |
 | `standStill` | an automation or script HA cannot run because of its blueprint: file missing, file broken, or it asks for something new (`BlueprintStandStillService`, 0.17); no `stale` for it |
+| `behind` | an automation or script on an older version of an own blueprint (a frozen copy, `OwnVersionMarksService`, 0.17); allowed, no fault: the card offers to move it on |
 | `gone` | a flow names an entity HA no longer has (its chips show in red, `markGoneChips`) |
 | `unavailable` | a flow names an entity that is unavailable right now |
 | `failed` | the newest run of an automation or script ended with an error |

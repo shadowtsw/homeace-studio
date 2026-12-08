@@ -1,4 +1,6 @@
+import { OwnVersionMarksService } from "../blueprints/own/own-version-marks";
 import { HaBlueprintRepository } from "../blueprints/repositories/ha-blueprint.repository";
+import { MemoryOwnHistoryRepository } from "../blueprints/repositories/own-history.repository";
 import { BlueprintStandStillService } from "../blueprints/stand-still.service";
 import { CategoriesService } from "../categories/categories.service";
 import { HaCategoriesRepository } from "../categories/repositories/ha-categories.repository";
@@ -31,7 +33,8 @@ function setup(extra: DemoEntity[] = []) {
     new HaBlueprintRepository(ha),
     editor,
   );
-  const service = new CheckupService(snapshots, overlay, new GroupsService(ha), standStill);
+  const marks = new OwnVersionMarksService(new MemoryOwnHistoryRepository());
+  const service = new CheckupService(snapshots, overlay, new GroupsService(ha), standStill, marks);
 
   return { service, ha, advance: (ms: number) => (time += ms) };
 }

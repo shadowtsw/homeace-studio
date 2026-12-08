@@ -1,6 +1,9 @@
 import { Inject, Injectable } from "@nestjs/common";
 
+import { OwnVersionMarksService, type VersionMark } from "../blueprints/own/own-version-marks";
+import { blueprintPathOf } from "../blueprints/stand-still";
 import { BlueprintStandStillService } from "../blueprints/stand-still.service";
+import type { BlueprintDomain } from "../core/blueprints/blueprintFormat";
 import { FLOW_KIND } from "../editor/editor.model";
 import { groupHelpersOf, groupsWithoutMembers } from "../groups/group-members";
 import { GroupsService } from "../groups/groups.service";
@@ -13,6 +16,7 @@ import {
   CHECKUP_KIND,
   createdTimes,
   type CheckupFinding,
+  type OlderVersion,
 } from "./checkup-analysis";
 
 /**
@@ -32,6 +36,28 @@ export type CheckupOverview = {
   checkedAt: string;
 };
 
+/** Flows whose blueprint file is a frozen copy of an own blueprint, by entity ID. */
+export function olderVersionsOf(
+  snapshot: Pick<HomeSnapshot, "entries" | "configs">,
+  marks: Record<BlueprintDomain, ReadonlyMap<string, VersionMark>>,
+): Map<string, OlderVersion> {
+  const older = new Map<string, OlderVersion>();
+  for (const entry of snapshot.entries) {
+    if (entry.kind !== FLOW_KIND.automation && entry.kind !== FLOW_KIND.script) continue;
+    const path = blueprintPathOf(snapshot.configs.get(entry.entityId));
+    const mark = path ? marks[entry.kind].get(path) : undefined;
+    if (mark && mark.number < mark.latest) {
+      older.set(entry.entityId, {
+        name: mark.name,
+        path: mark.mainPath,
+        number: mark.number,
+        latest: mark.latest,
+      });
+    }
+  }
+  return older;
+}
+
 /** The check-up: what in the home needs a look, read live from HA. */
 @Injectable()
 export class CheckupService {
@@ -42,6 +68,7 @@ export class CheckupService {
     @Inject(OVERLAY_REPOSITORY) private readonly overlay: OverlayRepository,
     private readonly groups: GroupsService,
     private readonly standStill: BlueprintStandStillService,
+    private readonly marks: OwnVersionMarksService,
   ) {}
 
   async overview(): Promise<CheckupOverview> {
@@ -83,6 +110,7 @@ export class CheckupService {
   private async analyze(snapshot: HomeSnapshot): Promise<CheckupFinding[]> {
     // The check-up still works when HA's blueprints cannot be read
     const standStill = await this.standStill.find().catch(() => []);
+    const marks = await this.marks.marks().catch(() => null);
     const findings = analyzeCheckup({
       entries: snapshot.entries,
       states: snapshot.states,
@@ -99,6 +127,7 @@ export class CheckupService {
       now: new Date(snapshot.at),
       ignored: new Set(),
       standStill,
+      olderVersions: marks ? olderVersionsOf(snapshot, marks) : new Map(),
     });
 
     // A group that shows no members right now may hold a helper nothing else uses

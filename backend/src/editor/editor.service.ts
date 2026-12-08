@@ -97,6 +97,16 @@ type DescribeOptions = {
   hasUnsafeNumber: boolean;
 };
 
+const SCRIPT_PREFIX = "script.";
+const STATE_ON = "on";
+
+/** In a run right now: HA counts runs in `current`; a script is `on` while one runs. */
+function isRunning(state: HaState): boolean {
+  const current = state.attributes.current;
+  if (typeof current === "number" && current > 0) return true;
+  return state.entity_id.startsWith(SCRIPT_PREFIX) && state.state === STATE_ON;
+}
+
 /** Where HA keeps a flow: its key in automations.yaml / scripts.yaml and the config stored there. */
 type StoredFlow = { key: string; stored: Record<string, unknown> };
 
@@ -231,6 +241,19 @@ export class EditorService {
       blueprint: null,
       hasUnsafeNumber: false,
     });
+  }
+
+  /**
+   * Which of these automations and scripts are in a run right now (HA's `current`; a script is also
+   * `on` while it runs). Saving one ends that run, so the app says so before (probe11/12).
+   */
+  async runningOf(entityIds: readonly string[]): Promise<string[]> {
+    if (entityIds.length === 0) return [];
+    const wanted = new Set(entityIds);
+    const states = await this.editor.loadStates();
+    return states
+      .filter((state) => wanted.has(state.entity_id) && isRunning(state))
+      .map((state) => state.entity_id);
   }
 
   /**
