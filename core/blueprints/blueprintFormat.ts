@@ -146,7 +146,10 @@ export const GATE_PROBLEM = {
   /** An object with `!input` and other keys, or `!input` without a text. */
   badInputTag: "badInputTag",
   // Found by the YAML reader in the backend, before there is a tree (params: line, column)
-  /** Not readable as YAML, or more than one document. */
+  /**
+   * Not readable as YAML, or more than one document; from the gate, a text or key HA could read
+   * but not write again (a lone surrogate).
+   */
   unreadable: "unreadable",
   /** A YAML tag other than `!input`, or a `%TAG` directive. */
   forbiddenTag: "forbiddenTag",
@@ -181,8 +184,14 @@ export type GateTexts = {
 export const MAX_BLUEPRINT_BYTES = 1_048_576;
 /** Nesting of the tree. */
 export const MAX_TREE_DEPTH = 60;
-/** Values in the whole tree (after anchors are written out). */
-export const MAX_TREE_NODES = 200_000;
+/**
+ * Values in the whole tree (after anchors are written out). Of 178 real blueprints measured on
+ * 08.12.2026 the largest has 11 442 (checked in 0.36 s), the most with anchors written out about
+ * 30 000; 50 000 take the check about 1.5 s, where 200 000 ran into its time limit.
+ */
+export const MAX_TREE_NODES = 50_000;
+/** Lines of a blueprint text; the longest real one has 11 135, and empty lines are slow to read too. */
+export const MAX_LINES = 40_000;
 /** Length of one text value (templates included). */
 export const MAX_TEXT_LENGTH = 100_000;
 /** Inputs of one blueprint; the largest real one has about 140. */

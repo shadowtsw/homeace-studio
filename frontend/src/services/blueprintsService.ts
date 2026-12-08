@@ -1,5 +1,6 @@
 import type { BlueprintDomain, GateProblem, GateTexts } from "@/core/blueprints/blueprintFormat";
 import type { FlowActions } from "@/core/blueprints/flowActions";
+import type { Look } from "@/core/blueprints/haveALook";
 import type { ValueProblem } from "@/core/blueprints/formModel";
 import type { Recipe } from "@/core/blueprints/recipe";
 import type { Raw } from "@/core/blueprints/tree";
@@ -53,7 +54,7 @@ export type BlueprintListRow = BlueprintSummary & {
 };
 
 export type CheckedBlueprint =
-  | { isOk: true; recipe: Recipe; text: GateTexts; actions: FlowActions }
+  | { isOk: true; recipe: Recipe; text: GateTexts; actions: FlowActions; looks: Look[] }
   | { isOk: false; problems: GateProblem[] };
 
 /** An installed blueprint read through HA, shown as a recipe (scene A2). */
@@ -140,10 +141,23 @@ export type ImportPreview = CheckedBlueprint & {
   /** A blueprint is at the first proposal already; `suggestedPath` is free next to it. */
   exists?: boolean;
   existingPath?: string;
+  /** Where the one there came from (`source_url`, "" when it names none). */
+  existingSourceUrl?: string;
+  /** Its lines of "Schau drauf", for what the new version brings; null when unreadable. */
+  existingLooks?: Look[] | null;
 };
 
 export function checkBlueprintText(text: string): Promise<ImportPreview> {
   return apiPost<ImportPreview>({ path: "/blueprints/check", body: { text } });
+}
+
+/** A value typed as YAML, read by the backend: plain JSON, or why not (line and column). */
+export type YamlValueCheck =
+  { isOk: true; value: unknown } | { isOk: false; problems: GateProblem[] };
+
+/** Reads a value typed as YAML (selector `object`) in the backend's worker; nothing is saved. */
+export function checkYamlValue(text: string): Promise<YamlValueCheck> {
+  return apiPost<YamlValueCheck>({ path: "/blueprints/yaml-value", body: { text } });
 }
 
 export function importBlueprint(options: {

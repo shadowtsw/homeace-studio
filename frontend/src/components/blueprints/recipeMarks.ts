@@ -1,5 +1,6 @@
-import type { InjectionKey, Ref } from "vue";
+import type { Component, InjectionKey, Ref } from "vue";
 
+import type { Ingredient } from "@/core/blueprints/recipe";
 import type { ChipEdit } from "@/types/editor";
 
 /**
@@ -23,6 +24,11 @@ export type RecipeMarks = {
   valueText?: (key: string) => string | null;
   /** The ingredient still needs a value (filling in): its places show it. */
   isOpen?: (key: string) => boolean;
+  /**
+   * Filling in or changing values (0.17 point 6): a place for own steps holds this lane, the app's
+   * flow editor on the steps of that place. Absent while only looking or editing a blueprint.
+   */
+  slotLane?: Component;
 
   // ---- An own blueprint being edited (scenes B, E, E2) ----
   /** Places carry the context menu and can be dragged into the recipe. */
@@ -44,4 +50,16 @@ export type RecipeMarks = {
   askThing?: (options: { edit: ChipEdit; anchor: HTMLElement }) => boolean;
 };
 
-export const RECIPE_MARKS: InjectionKey<RecipeMarks> = Symbol("recipeMarks");
+export const RECIPE_MARKS: InjectionKey<RecipeMarks | null> = Symbol("recipeMarks");
+
+/** What a place's lane needs from the page: the steps of a place and where a change goes. */
+export type SlotSteps = {
+  /** The place's value as it is now (a list of steps, one step, or nothing). */
+  valueOf: (key: string) => unknown;
+  /** The new steps of a place; undefined leaves the value out (HA takes the default then). */
+  set: (key: string, steps: Record<string, unknown>[] | undefined) => void;
+  /** The ingredient of a place, for its selector. */
+  ingredientOf: (key: string) => Ingredient | null;
+};
+
+export const SLOT_STEPS: InjectionKey<SlotSteps> = Symbol("slotSteps");

@@ -32,7 +32,7 @@ import type {
   BlueprintView,
   ImportPreview,
 } from "./blueprints.model";
-import type { BlueprintCheck } from "./check/blueprint-check";
+import type { BlueprintCheck, YamlValueCheck } from "./check/blueprint-check";
 import { BlueprintCheckerService } from "./check/blueprint-checker.service";
 import type {
   BlueprintRef,
@@ -126,8 +126,39 @@ export class BlueprintsService {
       ...toChecked(check),
       suggestedPath: exists ? freePathFor({ path: suggestedPath, taken }) : suggestedPath,
       exists,
-      ...(exists ? { existingPath: suggestedPath } : {}),
+      ...(exists ? await this.existing({ domain, path: suggestedPath }) : {}),
     };
+  }
+
+  /**
+   * The blueprint a text from outside would replace (A5-2): name and author only claim to be the
+   * same, so "Ersetzen" shows where each came from and what the new one brings. Without them when
+   * it cannot be read; the dialog then says the origin is unknown.
+   */
+  private async existing(
+    ref: BlueprintRef,
+  ): Promise<Pick<ImportPreview, "existingPath" | "existingSourceUrl" | "existingLooks">> {
+    let view: BlueprintView | null = null;
+    try {
+      view = await this.read(ref);
+    } catch (error) {
+      this.logger.warn(`Could not read ${ref.domain}/${ref.path} to compare: ${String(error)}`);
+    }
+    return {
+      existingPath: ref.path,
+      existingSourceUrl: view?.summary.sourceUrl ?? "",
+      existingLooks: view?.checked.isOk ? view.checked.looks : null,
+    };
+  }
+
+  /**
+   * A value typed as YAML (selector `object`, 0.17 point 6) read in the worker like HA reads it. The
+   * browser never reads YAML itself; saving checks the value again (`cleanValues`).
+   *
+   * @throws HttpException 429 `BLUEPRINT_BUSY` while two texts from outside are being checked.
+   */
+  readYamlValue(text: string): Promise<YamlValueCheck> {
+    return this.checker.checkYamlValue(text);
   }
 
   /**

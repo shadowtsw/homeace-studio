@@ -1585,6 +1585,22 @@ const en: MessageSchema = {
       more: "+ {count}",
       missing: "still missing",
       suggested: "Suggestion: the only match in the area",
+      ownSteps: "1 own step | {count} own steps",
+      yamlLines: "1 line of YAML | {count} lines of YAML",
+      yaml: {
+        hint: "Home Assistant reads this as YAML. HomeAce checks it as you type.",
+        checking: "Checking …",
+        notNow: "Cannot be checked right now. Keep typing or try again in a moment.",
+        atLine: "Line {line}: {what}",
+        open: "“{name}” (check the YAML)",
+        unreadable: "This is not readable YAML.",
+        tag: "Tags like !input or !secret do not work here.",
+        duplicateKey: "A key is there twice.",
+        tooLarge: "Too long. At most 32 KB fit here.",
+        limit: "Nested too deep or too many parts.",
+        wrongType: "It holds something that is no plain value, a date for example.",
+        timeout: "Reading it took too long.",
+      },
       problems: {
         notInHome: "does not exist in Home Assistant",
         wrongKind: "does not fit what is expected",
@@ -1631,6 +1647,7 @@ const en: MessageSchema = {
         fixedOnly: "Only a fixed value works here. Type it into the tile on the right.",
         typed: "You type the value right into the tile.",
         notYet: "This is not possible here yet. The default applies.",
+        slot: "You put own steps right into the place in the flow below, with “+” inside it.",
         device: "Device",
         noArea: "No area",
       },
@@ -1745,6 +1762,10 @@ const en: MessageSchema = {
         changesSince: "What changes since version {number}:",
         missing: "Check: {names} is missing here, the automation would stand still afterwards",
         unused: "{names}: the own value here has no effect any more in version {number}",
+        lostStepsSave:
+          "{names}: the own steps here no longer run in version {number}. Unticked, it stays on its version.",
+        lostStepsMove:
+          "{names}: version {number} no longer has the own steps here, moving drops them. The state before stays in the automation's versions.",
         runningSave: "Running right now: saving ends the run",
         runningMove: "Running right now: moving ends the run",
         fits: "Fits",
@@ -1810,12 +1831,32 @@ const en: MessageSchema = {
       previewText: "This is what the blueprint looks like. Nothing is saved yet.",
       existsTitle: "Already there.",
       existsText:
-        "You have this blueprint already. Saved as a copy, the current one stays as it is.",
+        "A blueprint with this name exists already. Saved as a copy, the current one stays as it is.",
       does: "What it does",
       needs: "Needs",
       look: "Take a look",
       lookFormula: "A formula decides which action is called; which one shows only when it runs.",
       lookPowerful: "Calls {action}, which reaches beyond devices.",
+      lookWebhook:
+        "Can be started from outside (webhook): by anyone on your home network who knows the address.",
+      lookWebhookInternet:
+        "Can be started from outside (webhook), from the internet too: by anyone who knows the address.",
+      lookKinds: {
+        unlocks: "Opens locks.",
+        disarms: "Turns the alarm off.",
+        opens: "Opens gates or shutters.",
+        allDevices: "Acts on all devices of this kind.",
+      },
+      lookNew: "New: {look}",
+      origin: {
+        before: "Current",
+        after: "New",
+        unknown: "not given",
+        differs:
+          "The two come from different sites. Name and author alone do not make it the same blueprint.",
+        missing:
+          "Where one of them came from is not known. Name and author alone do not make it the same blueprint.",
+      },
       replaceTitle: "Replace the current blueprint?",
       replaceText:
         "{count} entry uses it and runs with the new version afterwards. If the new one asks for something missing, it stands still until you fill it in. | {count} entries use it and run with the new version afterwards. If the new one asks for something missing, they stand still until you fill it in.",
@@ -3435,6 +3476,27 @@ const en: MessageSchema = {
       bulkDone: "Saved in HA. | Saved in HA, for {count} entities.",
       bulkPartly: "Saved for {done} of {total}.",
     },
+  },
+  codeEditor: {
+    find: "Find",
+    replace: "Replace",
+    next: "Next",
+    previous: "Previous",
+    all: "All",
+    matchCase: "Match case",
+    regexp: "Regular expression",
+    byWord: "Whole word",
+    replaceOne: "Replace",
+    replaceAll: "Replace all",
+    close: "Close",
+    currentMatch: "Current match",
+    onLine: "on line",
+    replacedMatches: "Replaced $ matches",
+    replacedOnLine: "Replaced match on line $",
+    goToLine: "Go to line",
+    go: "Go",
+    controlCharacter: "Control character",
+    selectionDeleted: "Selection deleted",
   },
 };
 

@@ -12,6 +12,11 @@ import { FORBIDDEN_KEYS, type Raw } from "../core/blueprints/tree";
 export const MAX_VALUE_DEPTH = 20;
 /** Parts of all values together. */
 export const MAX_VALUE_NODES = 5_000;
+/**
+ * A value typed as YAML (selector `object`, 0.17 point 6); the largest default of such an input in
+ * 621 community blueprints is well under 2 KB.
+ */
+export const MAX_YAML_VALUE_BYTES = 32 * 1024;
 
 export const VALUES_PROBLEM = {
   /** Not an object of input keys. */
@@ -22,6 +27,8 @@ export const VALUES_PROBLEM = {
   notPlain: "notPlain",
   /** Too deep, too many parts or a text too long. */
   limit: "limit",
+  /** A place for own steps (`action`, `condition`, `trigger`) holds no list of steps. */
+  notSteps: "notSteps",
 } as const;
 export type ValuesProblem = (typeof VALUES_PROBLEM)[keyof typeof VALUES_PROBLEM];
 
@@ -36,12 +43,22 @@ class RefusedValue extends Error {
 
 /**
  * A fresh copy of the values for these input keys. An empty value (null, "", [] or {}) is left out,
- * so HA takes the input's default instead of an empty one.
+ * so HA takes the input's default instead of an empty one. A place for own steps (`slotKeys`) holds
+ * a list of steps, each a mapping (HA also takes one mapping alone); what a step does, HA checks.
  */
-export function cleanValues({ values, keys }: { values: unknown; keys: string[] }): ValuesCheck {
+export function cleanValues({
+  values,
+  keys,
+  slotKeys = [],
+}: {
+  values: unknown;
+  keys: string[];
+  slotKeys?: string[];
+}): ValuesCheck {
   if (!isPlainRecord(values)) return { isOk: false, problem: VALUES_PROBLEM.notAnObject };
 
   const known = new Set(keys);
+  const slots = new Set(slotKeys);
   const clean: Raw = {};
   let nodes = 0;
 
@@ -76,7 +93,11 @@ export function cleanValues({ values, keys }: { values: unknown; keys: string[] 
       return { isOk: false, problem: VALUES_PROBLEM.unknownInput, input: key.slice(0, 100) };
     try {
       const value = copy(values[key], 1);
-      if (!isEmpty(value)) clean[key] = value;
+      if (isEmpty(value)) continue;
+      if (slots.has(key) && !isSteps(value)) {
+        return { isOk: false, problem: VALUES_PROBLEM.notSteps, input: key };
+      }
+      clean[key] = value;
     } catch (error) {
       if (error instanceof RefusedValue) return { isOk: false, problem: error.problem, input: key };
       throw error;
@@ -91,6 +112,12 @@ function isPlainRecord(value: unknown): value is Raw {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
   const prototype: unknown = Object.getPrototypeOf(value);
   return prototype === null || Object.getPrototypeOf(prototype) === null;
+}
+
+/** One step (a mapping) or a list of them. */
+function isSteps(value: unknown): boolean {
+  if (Array.isArray(value)) return value.every((item) => isPlainRecord(item));
+  return isPlainRecord(value);
 }
 
 function isEmpty(value: unknown): boolean {

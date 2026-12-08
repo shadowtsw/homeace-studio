@@ -1625,6 +1625,24 @@ const fr: MessageSchema = {
       more: "+ {count}",
       missing: "manque encore",
       suggested: "Suggestion : le seul élément adapté dans la pièce",
+      ownSteps: "1 étape propre | {count} étapes propres",
+      yamlLines: "1 ligne de YAML | {count} lignes de YAML",
+      yaml: {
+        hint: "Home Assistant lit ceci comme du YAML. HomeAce le vérifie pendant la saisie.",
+        checking: "Vérification …",
+        notNow:
+          "Vérification impossible pour le moment. Continuez à saisir ou réessayez dans un instant.",
+        atLine: "Ligne {line} : {what}",
+        open: "« {name} » (vérifier le YAML)",
+        unreadable: "Ce n’est pas du YAML lisible.",
+        tag: "Les tags comme !input ou !secret ne sont pas possibles ici.",
+        duplicateKey: "Une clé apparaît deux fois.",
+        tooLarge: "Trop long. 32 Ko au maximum ici.",
+        limit: "Imbrication trop profonde ou trop d’éléments.",
+        wrongType:
+          "Cela contient quelque chose qui n’est pas une valeur simple, une date par exemple.",
+        timeout: "La lecture a pris trop de temps.",
+      },
       problems: {
         notInHome: "n’existe pas dans Home Assistant",
         wrongKind: "ne correspond pas à ce qui est attendu",
@@ -1671,6 +1689,7 @@ const fr: MessageSchema = {
         fixedOnly: "Ici, seule une valeur fixe fonctionne. Saisissez-la dans la tuile à droite.",
         typed: "Vous saisissez la valeur directement dans la tuile.",
         notYet: "Ce n’est pas encore possible ici. La valeur par défaut s’applique.",
+        slot: "Vos propres étapes se placent directement dans l’emplacement du déroulement ci-dessous, avec « + ».",
         device: "Appareil",
         noArea: "Sans pièce",
       },
@@ -1788,6 +1807,10 @@ const fr: MessageSchema = {
         changesSince: "Ce qui change depuis la version {number} :",
         missing: "À vérifier : {names} manque ici, l’automatisation serait ensuite à l’arrêt",
         unused: "{names} : la valeur propre ici n’a plus d’effet dans la version {number}",
+        lostStepsSave:
+          "{names} : les propres étapes ici ne s’exécutent plus dans la version {number}. Non cochée, elle reste sur sa version.",
+        lostStepsMove:
+          "{names} : la version {number} n’a plus les propres étapes ici, le passage les supprime. L’état d’avant reste dans les versions de l’automatisation.",
         runningSave: "En cours : enregistrer interrompt l’exécution",
         runningMove: "En cours : passer interrompt l’exécution",
         fits: "Convient",
@@ -1855,13 +1878,34 @@ const fr: MessageSchema = {
       previewTitle: "Aperçu.",
       previewText: "Voici à quoi ressemble le blueprint. Rien n’est encore enregistré.",
       existsTitle: "Existe déjà.",
-      existsText: "Vous avez déjà ce blueprint. Enregistré comme copie, l’actuel reste tel quel.",
+      existsText:
+        "Un blueprint portant ce nom existe déjà. Enregistré comme copie, l’actuel reste tel quel.",
       does: "Ce qu’il fait",
       needs: "Il lui faut",
       look: "À regarder",
       lookFormula:
         "Une formule décide quelle action est appelée ; laquelle, cela ne se voit qu’à l’exécution.",
       lookPowerful: "Appelle {action}, ce qui va au-delà des appareils.",
+      lookWebhook:
+        "Peut être déclenché de l’extérieur (webhook) : par toute personne de votre réseau local qui connaît l’adresse.",
+      lookWebhookInternet:
+        "Peut être déclenché de l’extérieur (webhook), aussi depuis Internet : par toute personne qui connaît l’adresse.",
+      lookKinds: {
+        unlocks: "Ouvre des serrures.",
+        disarms: "Désactive l’alarme.",
+        opens: "Ouvre des portails ou des volets.",
+        allDevices: "Agit sur tous les appareils de ce type.",
+      },
+      lookNew: "Nouveau : {look}",
+      origin: {
+        before: "Actuel",
+        after: "Nouveau",
+        unknown: "non indiquée",
+        differs:
+          "Les deux viennent de sites différents. Le nom et l’auteur seuls ne prouvent pas que c’est le même blueprint.",
+        missing:
+          "L’origine de l’un des deux est inconnue. Le nom et l’auteur seuls ne prouvent pas que c’est le même blueprint.",
+      },
       replaceTitle: "Remplacer le blueprint actuel ?",
       replaceText:
         "{count} entrée l’utilise et fonctionnera ensuite avec la nouvelle version. Si la nouvelle demande quelque chose qui manque, elle s’arrête jusqu’à ce que vous le renseigniez. | {count} entrées l’utilisent et fonctionneront ensuite avec la nouvelle version. Si la nouvelle demande quelque chose qui manque, elles s’arrêtent jusqu’à ce que vous le renseigniez.",
@@ -3522,6 +3566,27 @@ const fr: MessageSchema = {
       bulkDone: "Enregistré dans HA. | Enregistré dans HA, pour {count} entités.",
       bulkPartly: "Enregistré pour {done} sur {total}.",
     },
+  },
+  codeEditor: {
+    find: "Rechercher",
+    replace: "Remplacer",
+    next: "Suivant",
+    previous: "Précédent",
+    all: "Tous",
+    matchCase: "Respecter la casse",
+    regexp: "Expression régulière",
+    byWord: "Mot entier",
+    replaceOne: "Remplacer",
+    replaceAll: "Tout remplacer",
+    close: "Fermer",
+    currentMatch: "Résultat actuel",
+    onLine: "à la ligne",
+    replacedMatches: "$ résultats remplacés",
+    replacedOnLine: "Résultat remplacé à la ligne $",
+    goToLine: "Aller à la ligne",
+    go: "OK",
+    controlCharacter: "Caractère de contrôle",
+    selectionDeleted: "Sélection supprimée",
   },
 };
 

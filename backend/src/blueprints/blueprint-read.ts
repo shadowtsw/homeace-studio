@@ -109,5 +109,6 @@ export function createMarkers(keys: string[]): {
 /** The check's answer for the frontend: without the written YAML, which only HA gets. */
 export function toChecked(check: BlueprintCheck): CheckedBlueprint {
   if (!check.isOk) return { isOk: false, problems: check.problems };
-  return { isOk: true, recipe: check.recipe, text: check.text, actions: check.actions };
+  const { recipe, text, actions, looks } = check;
+  return { isOk: true, recipe, text, actions, looks };
 }

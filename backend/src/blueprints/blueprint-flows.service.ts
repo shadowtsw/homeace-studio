@@ -7,7 +7,7 @@ import {
 
 import { apiError } from "src/common/api/api-response";
 import { MESSAGE_ID } from "src/messages/message-ids";
-import type { BlueprintDomain } from "../core/blueprints/blueprintFormat";
+import { FIELD_KIND, type BlueprintDomain } from "../core/blueprints/blueprintFormat";
 import { FIELD_STATE, buildForm, type ValueProblem } from "../core/blueprints/formModel";
 import { formInputsOf } from "../core/blueprints/prefill";
 import type { Recipe } from "../core/blueprints/recipe";
@@ -134,7 +134,13 @@ export class BlueprintFlowsService {
     values: unknown;
   }): Promise<{ values: Raw; warnings: ValueWarning[] }> {
     const recipe = await this.recipeOf({ domain, path });
-    const clean = cleanValues({ values, keys: recipe.ingredients.map((item) => item.key) });
+    const clean = cleanValues({
+      values,
+      keys: recipe.ingredients.map((item) => item.key),
+      slotKeys: recipe.ingredients
+        .filter((item) => item.field === FIELD_KIND.slot)
+        .map((item) => item.key),
+    });
 
     if (!clean.isOk) {
       throw new BadRequestException(

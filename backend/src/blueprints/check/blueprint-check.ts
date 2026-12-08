@@ -1,23 +1,34 @@
 import {
   GATE_PROBLEM,
+  INPUT_TAG,
   MAX_BLUEPRINT_BYTES,
   type GateProblem,
   type GateTexts,
 } from "../../core/blueprints/blueprintFormat";
 import { flowActions, type FlowActions } from "../../core/blueprints/flowActions";
 import { checkBlueprint } from "../../core/blueprints/gate";
+import { haveALook, type Look } from "../../core/blueprints/haveALook";
 import { blueprintTree, recipeFromBlueprint, type Recipe } from "../../core/blueprints/recipe";
 import { hasOwn, isRecord } from "../../core/blueprints/tree";
 import { writeYaml } from "../../core/blueprints/yamlWriter";
+import { cleanValues, MAX_YAML_VALUE_BYTES, VALUES_PROBLEM } from "../blueprint-values";
 import { readHaYaml } from "./ha-yaml";
 
 /**
  * What the check of a blueprint from outside found: the recipe and the YAML HomeAce writes for HA,
  * or why it is refused. `yaml` is the only text HA ever gets; the original is never passed on.
- * `actions` lists what the flow calls, the powerful ones marked (core `flowActions`).
+ * `actions` lists what the flow calls, the powerful ones marked (core `flowActions`); `looks` are
+ * the lines of "Schau drauf" (core `haveALook`).
  */
 export type BlueprintCheck =
-  | { isOk: true; recipe: Recipe; text: GateTexts; actions: FlowActions; yaml: string }
+  | {
+      isOk: true;
+      recipe: Recipe;
+      text: GateTexts;
+      actions: FlowActions;
+      looks: Look[];
+      yaml: string;
+    }
   | { isOk: false; problems: GateProblem[] };
 
 /**
@@ -25,6 +36,20 @@ export type BlueprintCheck =
  * (an installed blueprint read through HA).
  */
 export type BlueprintCheckRequest = { text: string } | { recipe: unknown } | { tree: unknown };
+
+/**
+ * A value typed as YAML for an input without a field of its own (selector `object`, 0.17 point 6):
+ * the plain JSON HA would read from it, or why not (line and column, never the text).
+ */
+export type YamlValueCheck =
+  { isOk: true; value: unknown } | { isOk: false; problems: GateProblem[] };
+
+/** What the worker is asked to read: one YAML value. */
+export type YamlValueRequest = { yamlValue: string };
+
+/** Everything the worker answers. */
+export type WorkerRequest = BlueprintCheckRequest | YamlValueRequest;
+export type WorkerAnswer = BlueprintCheck | YamlValueCheck;
 
 /**
  * The whole check of a blueprint text: size, YAML read like HA, gate, recipe, written again, and the
@@ -61,7 +86,61 @@ export function checkRecipe(recipe: unknown): BlueprintCheck {
   return checkTree(tree, 0);
 }
 
-export function runCheck(request: BlueprintCheckRequest): BlueprintCheck {
+/**
+ * A YAML value read like HA reads it, within the limits of values from the browser: small, no tag
+ * at all (also no `!input`), plain JSON (a date is refused), at most `MAX_VALUE_DEPTH` deep and
+ * `MAX_VALUE_NODES` parts. Pure and synchronous; runs in the worker like a blueprint text. An empty
+ * text is no value (`null`): HA takes the default then.
+ */
+export function checkYamlValue(text: string): YamlValueCheck {
+  const bytes = Buffer.byteLength(text, "utf8");
+  if (bytes > MAX_YAML_VALUE_BYTES) {
+    return refuse({
+      code: GATE_PROBLEM.tooLarge,
+      path: "",
+      params: { bytes, max: MAX_YAML_VALUE_BYTES },
+    });
+  }
+  if (text.trim() === "") return { isOk: true, value: null };
+
+  const read = readHaYaml(text);
+  if (!read.isOk) return refuse(read.problem);
+
+  // `!input` belongs to a blueprint's own text, never to a value (cleanValues refuses its key)
+  const clean = cleanValues({ values: { value: read.tree }, keys: ["value"] });
+  if (!clean.isOk) {
+    const code =
+      clean.problem === VALUES_PROBLEM.limit
+        ? GATE_PROBLEM.limit
+        : hasInputTag(read.tree)
+          ? GATE_PROBLEM.forbiddenTag
+          : GATE_PROBLEM.wrongType;
+    return refuse({ code, path: "" });
+  }
+  return { isOk: true, value: clean.values.value ?? null };
+}
+
+/** Somewhere in the tree an `!input` as the reader resolves it. */
+function hasInputTag(tree: unknown): boolean {
+  const stack: unknown[] = [tree];
+  let seen = 0;
+  while (stack.length > 0 && seen < MAX_TAG_SCAN) {
+    const item = stack.pop();
+    seen += 1;
+    if (Array.isArray(item)) stack.push(...(item as unknown[]));
+    else if (isRecord(item)) {
+      if (hasOwn(item, INPUT_TAG)) return true;
+      stack.push(...Object.values(item));
+    }
+  }
+  return false;
+}
+
+/** Parts looked at for an `!input` before the answer is only "wrong type"; the limit came first. */
+const MAX_TAG_SCAN = 10_000;
+
+export function runCheck(request: WorkerRequest): WorkerAnswer {
+  if ("yamlValue" in request) return checkYamlValue(request.yamlValue);
   if ("text" in request) return checkBlueprintText(request.text);
   if ("recipe" in request) return checkRecipe(request.recipe);
   return checkTree(request.tree, 0);
@@ -74,6 +153,10 @@ function checkTree(tree: unknown, bytes: number): BlueprintCheck {
   const recipe = recipeFromBlueprint(gate.blueprint);
   const written = blueprintTree(recipe);
   const yaml = writeYaml(written);
+  // Before reading it back: a written text too large for HomeAce is refused without the slow read
+  if (Buffer.byteLength(yaml, "utf8") > MAX_BLUEPRINT_BYTES) {
+    return refuse({ code: GATE_PROBLEM.tooLarge, path: "", params: { max: MAX_BLUEPRINT_BYTES } });
+  }
 
   // What HA reads from the written text must be what was checked, nothing more. The reader refuses
   // every character PyYAML reads otherwise (NEL, LS, PS, C1, a lone CR), so a writer that let one
@@ -82,11 +165,9 @@ function checkTree(tree: unknown, bytes: number): BlueprintCheck {
   if (!again.isOk || !isSameTree(again.tree, written)) {
     return refuse({ code: GATE_PROBLEM.unreadable, path: "" });
   }
-  if (Buffer.byteLength(yaml, "utf8") > MAX_BLUEPRINT_BYTES) {
-    return refuse({ code: GATE_PROBLEM.tooLarge, path: "", params: { max: MAX_BLUEPRINT_BYTES } });
-  }
 
-  return { isOk: true, recipe, text: gate.text, actions: flowActions(recipe), yaml };
+  const actions = flowActions(recipe);
+  return { isOk: true, recipe, text: gate.text, actions, looks: haveALook(recipe, actions), yaml };
 }
 
 /** The same plain JSON tree (no prototypes compared: tests run in another realm). */
@@ -102,6 +183,6 @@ export function isSameTree(a: unknown, b: unknown): boolean {
   return keys.every((key) => hasOwn(b, key) && isSameTree(a[key], b[key]));
 }
 
-function refuse(problem: GateProblem): BlueprintCheck {
+function refuse(problem: GateProblem): { isOk: false; problems: GateProblem[] } {
   return { isOk: false, problems: [problem] };
 }

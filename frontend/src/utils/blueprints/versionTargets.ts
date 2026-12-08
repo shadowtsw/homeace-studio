@@ -1,3 +1,4 @@
+import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
 import type { Recipe } from "@/core/blueprints/recipe";
 import type { OwnVersionRow, UpdatePlanRow } from "@/services/blueprintsService";
 
@@ -13,6 +14,11 @@ export const TARGET_HINT = {
   missing: "missing",
   /** An own value for an ingredient the new version no longer has: it loses its effect. */
   unused: "unused",
+  /**
+   * Own steps in a place the new version no longer has (0.17 point 6): they no longer run, and
+   * moving drops them. Said apart from `unused`, louder: steps are work, not a setting.
+   */
+  lostSteps: "lostSteps",
   /** In a run right now: saving ends it. */
   running: "running",
 } as const;
@@ -20,6 +26,7 @@ export type TargetHint =
   | { kind: typeof TARGET_HINT.fits }
   | { kind: typeof TARGET_HINT.missing; names: string[] }
   | { kind: typeof TARGET_HINT.unused; names: string[] }
+  | { kind: typeof TARGET_HINT.lostSteps; names: string[] }
   | { kind: typeof TARGET_HINT.running };
 
 export type TargetRow = {
@@ -56,18 +63,27 @@ export function targetRows({
     if (row.missing.length > 0) {
       hints.push({ kind: TARGET_HINT.missing, names: namesOf(row.missing, next) });
     }
-    if (row.unused.length > 0) {
-      hints.push({ kind: TARGET_HINT.unused, names: namesOf(row.unused, before(row.number)) });
-    }
+    const was = before(row.number);
+    const isSlot = (key: string) =>
+      was?.ingredients.some((item) => item.key === key && item.field === FIELD_KIND.slot) ?? false;
+    const lost = row.unused.filter(isSlot);
+    const unused = row.unused.filter((key) => !isSlot(key));
+    if (lost.length > 0) hints.push({ kind: TARGET_HINT.lostSteps, names: namesOf(lost, was) });
+    if (unused.length > 0) hints.push({ kind: TARGET_HINT.unused, names: namesOf(unused, was) });
     if (running.has(row.entityId)) hints.push({ kind: TARGET_HINT.running });
     if (hints.length === 0) hints.push({ kind: TARGET_HINT.fits });
     return { entityId: row.entityId, from: row.number, hints, canPick: row.missing.length === 0 };
   });
 }
 
-/** Picked at the start: every row that can be. */
+/**
+ * Picked at the start: every row that can be, except one whose own steps would stop (0.17 point 6):
+ * left alone it keeps running them on its version; a click still picks it.
+ */
 export function startPicks(rows: readonly TargetRow[]): Set<string> {
-  return new Set(rows.filter((row) => row.canPick).map((row) => row.entityId));
+  const losesSteps = (row: TargetRow) =>
+    row.hints.some((hint) => hint.kind === TARGET_HINT.lostSteps);
+  return new Set(rows.filter((row) => row.canPick && !losesSteps(row)).map((row) => row.entityId));
 }
 
 /**

@@ -64,4 +64,31 @@ describe("cleanValues", () => {
       problem: VALUES_PROBLEM.limit,
     });
   });
+
+  describe("own steps in a place (0.17 point 6)", () => {
+    const steps = [{ action: "light.turn_on", target: { entity_id: "light.terrace" } }];
+    const slot = (value: unknown) =>
+      cleanValues({ values: { wait: value }, keys: KEYS, slotKeys: ["wait"] });
+
+    it("takes a list of steps or one step, and leaves an empty list out", () => {
+      expect(slot(steps)).toEqual({ isOk: true, values: { wait: steps } });
+      expect(slot(steps[0])).toEqual({ isOk: true, values: { wait: steps[0] } });
+      expect(slot([])).toEqual({ isOk: true, values: {} });
+    });
+
+    it("refuses anything else in a place for steps", () => {
+      for (const value of ["light.turn_on", 3, ["a"], [steps[0], [steps[0]]]]) {
+        expect(slot(value)).toEqual({
+          isOk: false,
+          problem: VALUES_PROBLEM.notSteps,
+          input: "wait",
+        });
+      }
+    });
+
+    it("keeps the limits and the !input check for steps", () => {
+      const tagged = [{ action: "light.turn_on", target: { entity_id: { "!input": "light" } } }];
+      expect(slot(tagged)).toMatchObject({ problem: VALUES_PROBLEM.notPlain });
+    });
+  });
 });

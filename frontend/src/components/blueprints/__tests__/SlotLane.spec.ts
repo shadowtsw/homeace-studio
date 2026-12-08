@@ -1,0 +1,118 @@
+// @vitest-environment jsdom
+import { flushPromises, mount } from "@vue/test-utils";
+import { createPinia, setActivePinia } from "pinia";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createI18n } from "vue-i18n";
+
+import type { Ingredient, Recipe } from "@/core/blueprints/recipe";
+import de from "@/locales/de";
+
+import RecipeView from "../RecipeView.vue";
+
+vi.mock("@/services/editorService", async (original) => ({
+  ...(await original<object>()),
+  fetchCatalog: vi.fn<() => Promise<never>>(() => new Promise(() => {})),
+  fetchDeviceWords: vi.fn<() => Promise<never>>(() => new Promise(() => {})),
+}));
+
+const after = {
+  key: "after",
+  name: "Danach",
+  description: "",
+  selector: { kind: "action", options: {} },
+  field: "slot",
+  role: "optional",
+  section: null,
+  default: [],
+} as unknown as Ingredient;
+
+const recipe = {
+  domain: "automation",
+  ingredients: [after],
+  sections: [],
+  flow: {
+    triggers: [{ trigger: "state", entity_id: "binary_sensor.door", to: "on" }],
+    actions: [
+      { action: "light.turn_on", target: { entity_id: "light.hall" } },
+      { "!input": "after" },
+    ],
+  },
+} as unknown as Recipe;
+
+const notify = { action: "notify.notify", data: { message: "Hallo" } };
+const delay = { delay: { seconds: 5 } };
+
+function setup(values: Record<string, unknown>) {
+  return mount(RecipeView, {
+    props: {
+      recipe,
+      flowId: "fill:automation:homeace/door.yaml",
+      isTechnicalDetailsVisible: false,
+      values,
+      isFilling: true,
+    },
+    attachTo: document.body,
+    global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] },
+  });
+}
+
+describe("own steps in a place while filling in (0.17 point 6)", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("shows the place's steps editable, the blueprint's own blocks around it locked", async () => {
+    const wrapper = setup({ after: [notify, delay] });
+    await flushPromises();
+
+    const lane = wrapper.get("[data-slot-lane]");
+    expect(lane.findAll(".flow-block").length).toBe(2);
+    expect(lane.findAll(".flow-block__menu").length).toBe(2);
+    expect(lane.find(".add-block-button").exists()).toBe(true);
+    // The blueprint's blocks have no menu: only the steps in the place can be changed
+    expect(wrapper.findAll(".flow-block__menu").length).toBe(2);
+    expect(wrapper.get("[data-input='after']").text()).toContain("Danach");
+  });
+
+  it("hands a change of the steps to the page as the place's new value", async () => {
+    const wrapper = setup({ after: [notify, delay] });
+    await flushPromises();
+
+    await wrapper.get("[data-slot-lane] .flow-block__menu").trigger("click");
+    await flushPromises();
+    const remove = [...document.body.querySelectorAll<HTMLElement>("button, [role='option']")].find(
+      (item) => item.textContent?.includes("Löschen"),
+    );
+    remove?.click();
+    await flushPromises();
+
+    expect(wrapper.emitted("set-value")).toEqual([["after", [delay]]]);
+  });
+
+  it("leaves the value out when the last step goes", async () => {
+    const wrapper = setup({ after: notify });
+    await flushPromises();
+
+    await wrapper.get("[data-slot-lane] .flow-block__menu").trigger("click");
+    await flushPromises();
+    [...document.body.querySelectorAll<HTMLElement>("button, [role='option']")]
+      .find((item) => item.textContent?.includes("Löschen"))
+      ?.click();
+    await flushPromises();
+
+    expect(wrapper.emitted("set-value")).toEqual([["after", undefined]]);
+  });
+
+  it("shows no lane while only looking at a blueprint", async () => {
+    const wrapper = mount(RecipeView, {
+      props: { recipe, flowId: "homeace/door.yaml", isTechnicalDetailsVisible: false },
+      attachTo: document.body,
+      global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] },
+    });
+    await flushPromises();
+
+    expect(wrapper.find("[data-slot-lane]").exists()).toBe(false);
+    expect(wrapper.find(".flow-block--slot").exists()).toBe(true);
+  });
+});

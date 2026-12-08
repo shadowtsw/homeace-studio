@@ -13,10 +13,12 @@ import {
   Matches,
   MaxLength,
   Min,
+  ValidateBy,
 } from "class-validator";
 
 import { CATEGORY_PATH_MAX_LENGTH } from "../../categories/categories.constants";
 import { BLUEPRINT_DOMAIN, type BlueprintDomain } from "../../core/blueprints/blueprintFormat";
+import { isWellFormedText } from "../../core/blueprints/tree";
 import { FLOW_NAME_MAX_LENGTH } from "../../editor/editor.constants";
 import { ICON_MAX_LENGTH } from "../../helpers/helpers.constants";
 import {
@@ -25,6 +27,7 @@ import {
   SOURCE_URL_MAX_LENGTH,
   WRITABLE_PATH,
 } from "../blueprints.constants";
+import { MAX_YAML_VALUE_BYTES } from "../blueprint-values";
 import { COPY_LANGUAGES, type CopyLanguage } from "../own/frozen-copy";
 import { NOTE_MAX_LENGTH } from "../own/own-history";
 
@@ -60,10 +63,36 @@ export class ImportBlueprintDto extends CheckBlueprintDto {
   @IsBoolean()
   allowOverride?: boolean;
 
+  /** Where the browser fetched it; never with a user name or password, they would land in HA's file. */
   @IsOptional()
-  @IsUrl({ protocols: ["http", "https"], require_protocol: true, require_tld: false })
+  @IsUrl({
+    protocols: ["http", "https"],
+    require_protocol: true,
+    require_tld: false,
+    disallow_auth: true,
+  })
   @MaxLength(SOURCE_URL_MAX_LENGTH)
+  @IsWellFormedText()
   sourceUrl?: string;
+}
+
+/** A value typed as YAML for an input without a field of its own (selector `object`). */
+export class YamlValueDto {
+  @IsString()
+  @MaxLength(MAX_YAML_VALUE_BYTES)
+  @IsWellFormedText()
+  text!: string;
+}
+
+/** A text without half a character pair (core `isWellFormedText`): HA could not write it. */
+function IsWellFormedText(): PropertyDecorator {
+  return ValidateBy({
+    name: "isWellFormedText",
+    validator: {
+      validate: (value: unknown) => typeof value === "string" && isWellFormedText(value),
+      defaultMessage: () => "$property has half a character pair",
+    },
+  });
 }
 
 /** Labels one new flow gets at most; HA's own dialog has no limit, a request needs one. */

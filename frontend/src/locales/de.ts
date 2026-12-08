@@ -1600,6 +1600,22 @@ export default {
       more: "+ {count}",
       missing: "fehlt noch",
       suggested: "Vorschlag: das einzige Passende im Bereich",
+      ownSteps: "1 eigener Schritt | {count} eigene Schritte",
+      yamlLines: "1 Zeile YAML | {count} Zeilen YAML",
+      yaml: {
+        hint: "Home Assistant liest das als YAML. HomeAce prüft es beim Tippen.",
+        checking: "Wird geprüft …",
+        notNow: "Gerade nicht prüfbar. Tipp weiter oder versuch es gleich noch einmal.",
+        atLine: "Zeile {line}: {what}",
+        open: "„{name}“ (YAML prüfen)",
+        unreadable: "Das ist kein lesbares YAML.",
+        tag: "Tags wie !input oder !secret gehen hier nicht.",
+        duplicateKey: "Ein Schlüssel steht doppelt.",
+        tooLarge: "Zu lang. Hier gehen höchstens 32 KB.",
+        limit: "Zu tief verschachtelt oder zu viele Teile.",
+        wrongType: "Darin steht etwas, das kein einfacher Wert ist, zum Beispiel ein Datum.",
+        timeout: "Das Lesen hat zu lange gedauert.",
+      },
       problems: {
         notInHome: "gibt es in Home Assistant nicht",
         wrongKind: "passt nicht zu dem, was erwartet wird",
@@ -1646,6 +1662,7 @@ export default {
         fixedOnly: "Hier geht nur ein fester Wert. Tipp ihn rechts in die Kachel.",
         typed: "Den Wert tippst du direkt in die Kachel.",
         notYet: "Das geht hier noch nicht. Es gilt die Vorgabe.",
+        slot: "Eigene Schritte setzt du unten im Ablauf direkt in den Platz ein, mit „+“ darin.",
         device: "Gerät",
         noArea: "Ohne Bereich",
       },
@@ -1763,6 +1780,10 @@ export default {
         changesSince: "Was sich ändert seit Version {number}:",
         missing: "Prüfen: {names} fehlt hier, die Automation stünde danach still",
         unused: "{names}: der eigene Wert hier hat in Version {number} keine Wirkung mehr",
+        lostStepsSave:
+          "{names}: die eigenen Schritte hier laufen in Version {number} nicht mehr mit. Ohne Haken bleibt sie auf ihrer Version.",
+        lostStepsMove:
+          "{names}: die eigenen Schritte hier gibt es in Version {number} nicht mehr, sie fallen beim Umstellen weg. Der Stand davor bleibt in den Versionen der Automation.",
         runningSave: "Läuft gerade: Speichern bricht den Durchlauf ab",
         runningMove: "Läuft gerade: Umstellen bricht den Durchlauf ab",
         fits: "Passt",
@@ -1831,13 +1852,33 @@ export default {
       previewText: "So sieht die Blueprint aus. Noch ist nichts gespeichert.",
       existsTitle: "Gibt es schon.",
       existsText:
-        "Diese Blueprint hast du schon. Als Kopie gespeichert bleibt die bisherige, wie sie ist.",
+        "Eine Blueprint mit diesem Namen gibt es schon. Als Kopie gespeichert bleibt die bisherige, wie sie ist.",
       does: "Was sie tut",
       needs: "Braucht",
       look: "Schau drauf",
       lookFormula:
         "Eine Formel entscheidet, welche Aktion aufgerufen wird; welche, zeigt sich erst beim Laufen.",
       lookPowerful: "Ruft {action} auf, das reicht über Geräte hinaus.",
+      lookWebhook:
+        "Lässt sich von außen auslösen (Webhook): von jedem in deinem Heimnetz, der die Adresse kennt.",
+      lookWebhookInternet:
+        "Lässt sich von außen auslösen (Webhook), auch aus dem Internet: von jedem, der die Adresse kennt.",
+      lookKinds: {
+        unlocks: "Öffnet Schlösser.",
+        disarms: "Schaltet die Alarmanlage aus.",
+        opens: "Öffnet Tore oder Rollläden.",
+        allDevices: "Wirkt auf alle Geräte dieser Art.",
+      },
+      lookNew: "Neu: {look}",
+      origin: {
+        before: "Bisherige",
+        after: "Neue",
+        unknown: "keine Angabe",
+        differs:
+          "Die beiden stammen von verschiedenen Seiten. Name und Autor allein sagen nicht, dass es dieselbe Blueprint ist.",
+        missing:
+          "Bei einer ist die Herkunft nicht bekannt. Name und Autor allein sagen nicht, dass es dieselbe Blueprint ist.",
+      },
       replaceTitle: "Bisherige Blueprint ersetzen?",
       replaceText:
         "{count} Eintrag nutzt sie und läuft danach mit der neuen Fassung. Verlangt die neue etwas, das fehlt, steht er still, bis du es einträgst. | {count} Einträge nutzen sie und laufen danach mit der neuen Fassung. Verlangt die neue etwas, das fehlt, stehen sie still, bis du es einträgst.",
@@ -3484,5 +3525,26 @@ export default {
       bulkDone: "In HA gespeichert. | In HA gespeichert, für {count} Entitäten.",
       bulkPartly: "Für {done} von {total} gespeichert.",
     },
+  },
+  codeEditor: {
+    find: "Suchen",
+    replace: "Ersetzen",
+    next: "Weiter",
+    previous: "Zurück",
+    all: "Alle",
+    matchCase: "Groß/klein beachten",
+    regexp: "Regulärer Ausdruck",
+    byWord: "Ganzes Wort",
+    replaceOne: "Ersetzen",
+    replaceAll: "Alle ersetzen",
+    close: "Schließen",
+    currentMatch: "Aktueller Treffer",
+    onLine: "in Zeile",
+    replacedMatches: "$ Treffer ersetzt",
+    replacedOnLine: "Treffer in Zeile $ ersetzt",
+    goToLine: "Gehe zu Zeile",
+    go: "Los",
+    controlCharacter: "Steuerzeichen",
+    selectionDeleted: "Auswahl gelöscht",
   },
 };

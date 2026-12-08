@@ -21,6 +21,20 @@
         <span class="mdi mdi-link-off" />
         <span>{{ t("blueprints.values.standStill", { names: standStill.join(", ") }) }}</span>
       </p>
+      <!-- "Wert eintragen …" onto a version without a place that has own steps (0.17 point 6) -->
+      <p
+        v-if="lostSteps.length > 0"
+        class="blueprint-values__note blueprint-values__note--warn"
+        data-values-lost-steps
+      >
+        <span class="mdi mdi-alert-outline" />
+        <span>{{
+          t("blueprints.versions.target.lostStepsMove", {
+            names: lostSteps.join(", "),
+            number: filling?.number ?? 0,
+          })
+        }}</span>
+      </p>
       <p v-if="gone.length > 0" class="blueprint-values__note" data-values-gone>
         <span class="mdi mdi-information-outline" />
         <span>
@@ -44,6 +58,7 @@
         :value-text="placeText"
         :is-open="isOpenPlace"
         is-filling
+        @set-value="setValue"
       >
         <template #value="{ ingredient }">
           <FillValue
@@ -236,6 +251,21 @@ const gone = computed(() =>
   recipe.value ? Object.keys(values.value).filter((key) => !ingredientOf(key)) : [],
 );
 
+/**
+ * "Wert eintragen …": own steps in places the newest version no longer has. Moving leaves them
+ * behind (the state before stays a version of the automation), so the page says so first.
+ */
+const lostSteps = computed(() => {
+  const before = blueprints.readOf(stored.value);
+  if (!filling.value || before?.status !== "ok" || !before.view.checked.isOk) return [];
+  const old = before.view.checked.recipe;
+  return Object.keys(saved.value ?? {})
+    .filter((key) => !ingredientOf(key))
+    .map((key) => old.ingredients.find((item) => item.key === key))
+    .filter((item) => item?.field === FIELD_KIND.slot)
+    .map((item) => t("blueprints.own.quoted", { name: item?.name ?? "" }));
+});
+
 function removeGone(): void {
   const next = Object.fromEntries(
     Object.entries(values.value).filter(([key]) => ingredientOf(key) !== null),
@@ -253,7 +283,16 @@ const required = useRequiredFields(() =>
       label: item.name,
       isEmpty: fieldOf(item.key)?.state === FIELD_STATE.missing,
       focusTarget: () => ({ focus: () => (marked.value = item.key) }),
-    })),
+    }))
+    .concat(
+      // A YAML text still being read or refused (0.17 point 6): saving waits for it
+      fillStore.yamlOpen.map((key) => ({
+        key: `yaml:${key}`,
+        label: t("blueprints.fill.yaml.open", { name: ingredientOf(key)?.name ?? key }),
+        isEmpty: true,
+        focusTarget: () => ({ focus: () => (marked.value = key) }),
+      })),
+    ),
 );
 
 function toneOf(key: string): TileTone | null {
@@ -284,6 +323,8 @@ function placeText(key: string): string | null {
       texts: flowTexts.value,
       fromHelper: (name) => t("blueprints.fill.fromHelper", { name }),
       fromConditional: (count) => t("blueprints.conditional.cases", { count }),
+      ownSteps: (count) => t("blueprints.fill.ownSteps", { count }, count),
+      yamlLines: (count) => t("blueprints.fill.yamlLines", { count }, count),
     }) || null
   );
 }
@@ -387,6 +428,7 @@ async function save(): Promise<void> {
 
 function discard(): void {
   drafts.dropBlueprintValues(props.entry.entityId);
+  fillStore.forgetYamlTexts();
   required.reset();
   // Discarding ends "Wert eintragen …": it stays on its version
   if (filling.value) versions.stopFilling();
@@ -426,6 +468,15 @@ function discard(): void {
 
 .blueprint-values__note--err .mdi {
   color: var(--err);
+}
+
+.blueprint-values__note--warn {
+  border-color: var(--warn);
+  color: var(--fg);
+}
+
+.blueprint-values__note--warn .mdi {
+  color: var(--warn);
 }
 
 .blueprint-values__link {

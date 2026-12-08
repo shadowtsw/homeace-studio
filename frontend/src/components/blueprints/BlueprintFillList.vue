@@ -204,6 +204,16 @@
       >
         {{ t("blueprints.fill.list.fixedOnly") }}
       </p>
+      <!-- A value typed as YAML (0.17 point 6); the backend reads it -->
+      <FillYamlField
+        v-else-if="ingredient.field === FIELD_KIND.yaml"
+        :ingredient="ingredient"
+        :value="value"
+      />
+      <!-- Own steps go into the place in the flow, with "+" or by dragging a device there -->
+      <p v-else-if="ingredient.field === FIELD_KIND.slot" class="fill-list__say" data-fill-slot>
+        {{ t("blueprints.fill.list.slot") }}
+      </p>
       <!-- Typed in the tile, or not possible here yet -->
       <p v-else class="fill-list__say">
         {{ isTyped ? t("blueprints.fill.list.typed") : t("blueprints.fill.list.notYet") }}
@@ -247,6 +257,7 @@ import {
 import { selectorWordKey } from "@/utils/blueprints/ingredientText";
 
 import FillListRow from "./FillListRow.vue";
+import FillYamlField from "./FillYamlField.vue";
 
 /** Rows shown at once; the search narrows a long list. */
 const LIMIT = 150;
