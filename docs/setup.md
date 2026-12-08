@@ -186,6 +186,7 @@ decides what the workflow does:
 
 The checks (`.github/workflows/checks.yml`) are lint, tests and build of frontend and backend, the same once
 more without Wasm SIMD (a CPU without SSE4.1, like some HA machines), the Preview's config and both changelogs,
+the demo app's rights guard (`scripts/check-demo-config.mjs` with its tests),
 the tests of the release plan, and that `frontend/src/core/` and `backend/src/core/` are exact copies of
 `core/` (`scripts/check-core-copies.mjs`, see [recipes.md](recipes.md#shared-code-in-core)). They also run on
 every push to `main` and `next` and on every pull request, Dependabot's included (`.github/dependabot.yml`:
@@ -194,6 +195,10 @@ weekly npm updates, grouped; monthly actions and the Node base image).
 Write the highlights for "Was ist neu" in `frontend/src/constants/whatsNew.ts` (3–6 points in plain words,
 every UI language; a test fails when the new version has none). A local image (`BUILD_VERSION=local`)
 shows the newest highlights, so `docker compose --profile demo up --build` previews them.
+
+In the release commit of a normal version, run `node scripts/sync-demo-addon.mjs` after the version and the
+CHANGELOG: the demo app gets the same version and changelog (it runs the same image), and the rights guard
+fails until it has them.
 
 Push the version change only together with its CHANGELOG section. HA reads the versions from `main` and shows
 an update at once, so the images come first:
