@@ -18,7 +18,16 @@ import {
 } from "./blueprintFormat";
 import { readBlueprint } from "./readBlueprint";
 import { readSelector } from "./selectors";
-import { FORBIDDEN_KEYS, hasOwn, inputRef, isRecord, join, own, type Raw } from "./tree";
+import {
+  FORBIDDEN_KEYS,
+  hasOwn,
+  inputRef,
+  isRecord,
+  isWellFormedText,
+  join,
+  own,
+  type Raw,
+} from "./tree";
 
 /**
  * The gate ("Türsteher") for a blueprint from outside: a link, a file, pasted text. Whoever parses
@@ -105,6 +114,7 @@ function createGate() {
     if (typeof value === "string") {
       if (value.length > MAX_TEXT_LENGTH)
         report(GATE_PROBLEM.limit, path, { maxText: MAX_TEXT_LENGTH });
+      else if (!isWellFormedText(value)) report(GATE_PROBLEM.unreadable, path);
       return value;
     }
     if (typeof value === "number") {
@@ -141,6 +151,11 @@ function createGate() {
       }
       if (key.length > MAX_TEXT_LENGTH) {
         report(GATE_PROBLEM.limit, path, { maxText: MAX_TEXT_LENGTH });
+        continue;
+      }
+      // Reported at the mapping: the key itself is no text to show
+      if (!isWellFormedText(key)) {
+        report(GATE_PROBLEM.unreadable, path);
         continue;
       }
       copy[key] = copyValue(value[key], join(path, key), depth + 1);

@@ -1850,13 +1850,34 @@ const fr: MessageSchema = {
       previewTitle: "Aperçu.",
       previewText: "Voici à quoi ressemble le blueprint. Rien n’est encore enregistré.",
       existsTitle: "Existe déjà.",
-      existsText: "Vous avez déjà ce blueprint. Enregistré comme copie, l’actuel reste tel quel.",
+      existsText:
+        "Un blueprint portant ce nom existe déjà. Enregistré comme copie, l’actuel reste tel quel.",
       does: "Ce qu’il fait",
       needs: "Il lui faut",
       look: "À regarder",
       lookFormula:
         "Une formule décide quelle action est appelée ; laquelle, cela ne se voit qu’à l’exécution.",
       lookPowerful: "Appelle {action}, ce qui va au-delà des appareils.",
+      lookWebhook:
+        "Peut être déclenché de l’extérieur (webhook) : par toute personne de votre réseau local qui connaît l’adresse.",
+      lookWebhookInternet:
+        "Peut être déclenché de l’extérieur (webhook), aussi depuis Internet : par toute personne qui connaît l’adresse.",
+      lookKinds: {
+        unlocks: "Ouvre des serrures.",
+        disarms: "Désactive l’alarme.",
+        opens: "Ouvre des portails ou des volets.",
+        allDevices: "Agit sur tous les appareils de ce type.",
+      },
+      lookNew: "Nouveau : {look}",
+      origin: {
+        before: "Actuel",
+        after: "Nouveau",
+        unknown: "non indiquée",
+        differs:
+          "Les deux viennent de sites différents. Le nom et l’auteur seuls ne prouvent pas que c’est le même blueprint.",
+        missing:
+          "L’origine de l’un des deux est inconnue. Le nom et l’auteur seuls ne prouvent pas que c’est le même blueprint.",
+      },
       replaceTitle: "Remplacer le blueprint actuel ?",
       replaceText:
         "{count} entrée l’utilise et fonctionnera ensuite avec la nouvelle version. Si la nouvelle demande quelque chose qui manque, elle s’arrête jusqu’à ce que vous le renseigniez. | {count} entrées l’utilisent et fonctionneront ensuite avec la nouvelle version. Si la nouvelle demande quelque chose qui manque, elles s’arrêtent jusqu’à ce que vous le renseigniez.",

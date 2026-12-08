@@ -1,4 +1,4 @@
-import { GATE_PROBLEM, MAX_TREE_NODES } from "../../core/blueprints/blueprintFormat";
+import { GATE_PROBLEM, MAX_LINES, MAX_TREE_NODES } from "../../core/blueprints/blueprintFormat";
 import { readHaYaml } from "./ha-yaml";
 
 function tree(text: string): unknown {
@@ -192,4 +192,22 @@ describe("readHaYaml", () => {
 
     expect(problem(`a: "${":".repeat(MAX_TREE_NODES + 1)}"\n`)).toBe(GATE_PROBLEM.limit);
   }, 60_000);
+
+  it("refuses long lists, empty brackets and empty lines unread, not only keys", () => {
+    // Each well under 1 MB; read, each held the check for seconds (1 MB ran into its time limit)
+    const items = MAX_TREE_NODES + 1;
+    const texts = {
+      flowList: `a: [${Array(items).fill("a").join(",")}]\n`,
+      dashList: `a:\n${"  - a\n".repeat(items)}`,
+      emptyBrackets: `a: [${Array(items).fill("[]").join(",")}]\n`,
+      emptyLines: `a: |\n  x\n${"\n".repeat(MAX_LINES + 1)}  y\n`,
+    };
+    for (const [name, text] of Object.entries(texts)) {
+      expect([name, problem(text)]).toEqual([name, GATE_PROBLEM.limit]);
+    }
+  });
+
+  it("still reads a list of the length real blueprints have", () => {
+    expect(problem(`a:\n${"  - a\n".repeat(20_000)}`)).toBe("ok");
+  });
 });

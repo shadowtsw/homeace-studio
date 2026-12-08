@@ -13,6 +13,7 @@ import {
 import {
   GATE_PROBLEM,
   INPUT_TAG,
+  MAX_LINES,
   MAX_TREE_NODES,
   type GateProblem,
 } from "../../core/blueprints/blueprintFormat";
@@ -34,6 +35,13 @@ export type HaYamlResult = { isOk: true; tree: unknown } | { isOk: false; proble
  * laughs" file needs millions. Memory limit and the gate's value count stand behind it.
  */
 export const MAX_ALIAS_COUNT = 100;
+
+/**
+ * Where a node may start, counted roughly before parsing: colons, commas and brackets, and a dash
+ * that starts a list item. An upper bound for real blueprints (the largest has 17 823 marks for
+ * 11 442 nodes); a long list or a flow of empty brackets is refused before the slow parsing.
+ */
+const NODE_MARK = /[:,[{]|^[ \t]*-(?=[ \t\r\n]|$)/gm;
 
 /**
  * Anchors (`&name`) and aliases (`*name`) a text may hold, counted roughly before parsing: the sign
@@ -137,11 +145,18 @@ export function readHaYaml(text: string): HaYamlResult {
     };
   }
 
-  // Every key has a colon; far more than the gate lets through is refused before parsing
-  if (countOf(text, ":") > MAX_TREE_NODES) {
+  // Reading costs time per node and per line: a text with far more nodes than the gate lets through
+  // is refused before parsing
+  if (countMatches(text, NODE_MARK) > MAX_TREE_NODES) {
     return {
       isOk: false,
       problem: { code: GATE_PROBLEM.limit, path: "", params: { max: MAX_TREE_NODES } },
+    };
+  }
+  if (countOf(text, "\n") > MAX_LINES) {
+    return {
+      isOk: false,
+      problem: { code: GATE_PROBLEM.limit, path: "", params: { maxLines: MAX_LINES } },
     };
   }
 

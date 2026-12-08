@@ -86,6 +86,20 @@ export function isTemplate(value: unknown): value is string {
 
 const HTML_TAG = /<[^>]*>/g;
 
+/** Half of a character pair without its other half (a lone surrogate, e.g. from the escape `\ud800`). */
+const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+
+/**
+ * A text without lone surrogates (`String.prototype.isWellFormed`). HA reads such a text, but its
+ * YAML writer cannot write it, so saving would fail with a general error.
+ *
+ * @example isWellFormedText("Licht 💡") // true
+ * @example isWellFormedText("\ud800") // false
+ */
+export function isWellFormedText(text: string): boolean {
+  return !LONE_SURROGATE.test(text);
+}
+
 function isInvisible(character: string): boolean {
   const code = character.codePointAt(0) ?? 0;
   const isControl = (code < 0x20 && code !== 0x0a) || (code >= 0x7f && code < 0xa0);

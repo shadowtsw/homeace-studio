@@ -57,6 +57,7 @@ blueprint.
 | Dry run of a blueprint automation; request for "Ergebnis jetzt" | `core/blueprints/blueprintDryRun.ts` |
 | YAML writer (no dependency); characters HA must never get raw (`HA_UNSAFE_TEXT`) | `core/blueprints/yamlWriter.ts` |
 | Actions a blueprint calls (flow and defaults), powerful ones marked (for "Schau drauf") | `core/blueprints/flowActions.ts` |
+| The lines of "Schau drauf" (webhook, locks, alarm, doors, "all", powerful actions, formulas) and what a new version brings | `core/blueprints/haveALook.ts` |
 | Coverage of field kinds | `core/blueprints/coverage.ts` |
 | Own blueprint edits: fixed / optional / required, open and fix places, unused ingredients drop out | `core/blueprints/ownEdit.ts` |
 | Before switching a flow onto its blueprint: same flow with these values? | `core/blueprints/adopt.ts` |
@@ -132,11 +133,18 @@ the internet → `POST /api/blueprints/check` → worker: size ≤ 1 MB,
 `readHaYaml` (HA's rules, only `!input`) → `checkBlueprint` (gate) → `recipeFromBlueprint` →
 `writeYaml(blueprintTree(recipe))` → that YAML read back must be the same tree → answer: recipe and
 texts, never the YAML. The preview shows name and description as text, what it needs, and "Schau
-drauf" for powerful actions and actions picked by a formula. Saving (`POST /api/blueprints/import`)
+drauf" (`looks`, see Rules). Saving (`POST /api/blueprints/import`)
 sends the text again and runs the whole check again; `blueprint/save` gets only the YAML HomeAce
-wrote. When the blueprint is there already, the preview names it (`existingPath`): "Als Kopie
-speichern" uses the free `suggestedPath`, "Bisherige ersetzen" asks in the confirm dialog and then
-sends `existingPath` with `allowOverride`.
+wrote, and as `source_url` the link without user, password, query and fragment (`storedSourceUrl`).
+Only the newest check counts: going back, closing or a new input makes a link still loading drop its
+result; a file dropped while "Wird geprüft" is not taken. When a blueprint with the same name and
+author is there already, the preview says so neutrally ("Eine Blueprint mit diesem Namen gibt es
+schon": name and author are only what the text claims) and brings `existingPath`, its
+`existingSourceUrl` and `existingLooks`. "Als Kopie speichern" uses the free `suggestedPath`;
+"Bisherige ersetzen …" asks in the confirm dialog, which shows where each came from side by side
+(older left, new right; the host of `source_url`, "Aus Text oder Datei" for a pasted text or a file),
+marked when they differ or one is unknown, and the "Schau drauf" lines the new version has and the
+one there has not ("Neu: …"). Only then it sends `existingPath` with `allowOverride`.
 
 **Installed** (scene A2): `blueprint/list` gives the header; `blueprint/substitute` with a marker
 (`homeace-input-<random>-<key>`) for every input gives the body; markers become `!input` places again;
@@ -201,7 +209,9 @@ before anything is saved.
 ## Rules
 
 - **Gate.** Size ≤ 1 MB first. Then a fresh copy of plain JSON: no class instances, no `__proto__` /
-  `constructor` / `prototype` keys, depth ≤ 60, ≤ 200 000 values, texts ≤ 100 000 characters, every
+  `constructor` / `prototype` keys, depth ≤ 60, ≤ 50 000 values (`MAX_TREE_NODES`; of 178 real
+  blueprints the largest has 11 442), texts ≤ 100 000 characters, no text or key with half a
+  character pair (a lone surrogate: HA reads it but cannot write it again, `isWellFormedText`), every
   `!input` exactly `{ "!input": "name" }` with a name of `A-Z a-z 0-9 _ -`. Then the schema with
   allow-lists (header, `homeassistant`, inputs, sections, top keys per domain), selectors with exactly
   one kind, no input twice, no `!input` without a definition. Name, description and author are plain
@@ -219,7 +229,9 @@ before anything is saved.
 - **The reader takes nothing else** (`ha-yaml.ts`, library `yaml` 2.x): every tag but `!input` (also
   `!!str`), a `%TAG` directive, `%YAML` other than 1.1, a key twice in one mapping (checked in one
   pass with a set per mapping; the library's own `uniqueKeys` compares every pair, 30 000 keys took
-  20 s), more colons than `MAX_TREE_NODES` (counted before parsing), a mapping or list as a key,
+  20 s), more node marks than `MAX_TREE_NODES` (colons, commas, brackets and list dashes) or more
+  lines than `MAX_LINES` (40 000; the longest real one has 11 135), both counted before parsing,
+  because reading costs time per node and per line, a mapping or list as a key,
   more than one document, more than 1000 anchors and aliases (counted roughly before parsing: the
   library looks each alias up among all anchors, 15 000 ran past the time limit), and more aliases
   than `MAX_ALIAS_COUNT` (100 by the library's weighting; the most demanding of 626 community files
@@ -232,11 +244,12 @@ before anything is saved.
   DEL, U+FFFE/F and lone surrogates PyYAML refuses; a BOM only at the very start. As escapes inside
   double quotes (`\N`, `\L`, `\P`) they are text and pass. Real blueprints have none of them raw.
 - **The check runs apart** (`run-in-worker.ts`): its own worker thread, 8 s, 128 MB heap, 4 MB stack,
-  at most two at once per lane (`429 BLUEPRINT_BUSY`): texts from outside in one, HomeAce's own work
-  (installed blueprints, own recipes) in the other, so texts from outside never keep the list from
-  opening blueprints. At the time limit the worker is ended and the file refused (`timeout`). 1 MB
-  of nothing but keys (about 115 000) takes about 3.5 s on a desktop PC. The largest community file
-  (150 KB) takes 167 ms, a 900 KB text about 200 ms.
+  at most two at once per lane (`429 BLUEPRINT_BUSY`): texts from outside, recipes the frontend
+  sends (own blueprints) and installed blueprints each have their own, so nothing a client sends
+  keeps the list from opening blueprints. At the time limit the worker is ended and the file refused
+  (`timeout`). Within the limits a check takes at most about 2 s on a desktop PC; the largest real
+  blueprint (685 KB, 11 442 values) takes 0.36 s. The written YAML is measured before it is read
+  back, so a text that grows too large when written is refused without the second read.
 - **Reading an installed blueprint has a gap:** an input HA hides with `visible` comes back from
   `blueprint/substitute` as its default instead of a marker, so its place is missing in the recipe.
 - **Write YAML like HA reads it.** `writeYaml` leaves a text plain only when it is a word, an entity ID
@@ -262,8 +275,14 @@ before anything is saved.
   the user's own steps (`source: steps`). `data`, `target`, `variables` and `event_data` are not
   walked (a notification's `actions` live there). Order: written powerful names, templates, own
   steps, inputs, the rest; at most 300 entries, `hiddenCount` for the rest, so nothing hides a
-  powerful name. The frontend shows them in "Schau drauf" of "Was sie tut" (package 4, owner 07.12.:
-  no new element).
+  powerful name.
+- **"Schau drauf"** (`haveALook`, in every accepted check as `looks`; owner 07.12.: no new element,
+  08.12.: three more lines): a webhook trigger whose ID the blueprint brings (written, or an input's
+  default), worded more strongly with `local_only: false` (also from the internet); `lock.unlock` /
+  `lock.open`, `alarm_control_panel.alarm_disarm`, `cover.open_cover` as written actions (also in
+  defaults); `entity_id: all` anywhere (HA lowercases it); then the powerful actions and one line for
+  formulas. Each line once. `newLooks` compares two lists by `lookKey` for "Ersetzen"; a webhook that
+  now also listens to the internet counts as new. Lines, no verdict: HA runs all of it.
 - **Formulas read inputs through variables** (probe14): HA refuses `!input` inside `{{ }}`. Writing a
   blueprint adds the bridges first in `variables`, or in `trigger_variables` when a template trigger
   reads it (it renders before `variables` exist). Bridges stand before other variables, which may use

@@ -13,10 +13,12 @@ import {
   Matches,
   MaxLength,
   Min,
+  ValidateBy,
 } from "class-validator";
 
 import { CATEGORY_PATH_MAX_LENGTH } from "../../categories/categories.constants";
 import { BLUEPRINT_DOMAIN, type BlueprintDomain } from "../../core/blueprints/blueprintFormat";
+import { isWellFormedText } from "../../core/blueprints/tree";
 import { FLOW_NAME_MAX_LENGTH } from "../../editor/editor.constants";
 import {
   BLUEPRINT_PATH_MAX_LENGTH,
@@ -59,10 +61,28 @@ export class ImportBlueprintDto extends CheckBlueprintDto {
   @IsBoolean()
   allowOverride?: boolean;
 
+  /** Where the browser fetched it; never with a user name or password, they would land in HA's file. */
   @IsOptional()
-  @IsUrl({ protocols: ["http", "https"], require_protocol: true, require_tld: false })
+  @IsUrl({
+    protocols: ["http", "https"],
+    require_protocol: true,
+    require_tld: false,
+    disallow_auth: true,
+  })
   @MaxLength(SOURCE_URL_MAX_LENGTH)
+  @IsWellFormedText()
   sourceUrl?: string;
+}
+
+/** A text without half a character pair (core `isWellFormedText`): HA could not write it. */
+function IsWellFormedText(): PropertyDecorator {
+  return ValidateBy({
+    name: "isWellFormedText",
+    validator: {
+      validate: (value: unknown) => typeof value === "string" && isWellFormedText(value),
+      defaultMessage: () => "$property has half a character pair",
+    },
+  });
 }
 
 /** Labels one new flow gets at most; HA's own dialog has no limit, a request needs one. */
