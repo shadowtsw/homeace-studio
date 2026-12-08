@@ -170,13 +170,26 @@ describe("readHaYaml", () => {
   });
 
   it("reads many keys in one pass, and refuses far more keys than the gate takes unread", () => {
-    // Compared pair by pair, 20 000 keys took about 7 s and 30 000 keys 20 s (time limit 8 s);
-    // in one pass 20 000 keys take well under a second
-    const keys = Array.from({ length: 20_000 }, (_, index) => `k${index}: 1`).join("\n");
-    const started = Date.now();
-    expect(problem(`${keys}\n`)).toBe("ok");
-    expect(Date.now() - started).toBeLessThan(4_000);
+    // Compared pair by pair, 20 000 keys took about 7 s and 30 000 keys 20 s (time limit 8 s).
+    // A fixed number of milliseconds fails on a slow or busy CPU (4.9 s in the image build without
+    // SSE4.1), so the test compares: four times the keys take about 2.5 times as long in one pass,
+    // 16 times pair by pair. The best of two runs each keeps a garbage collection out of it.
+    const keys = (count: number) =>
+      `${Array.from({ length: count }, (_, index) => `k${index}: 1`).join("\n")}\n`;
+    const fastest = (text: string) => {
+      let best = Infinity;
+      for (let run = 0; run < 2; run += 1) {
+        const started = performance.now();
+        expect(problem(text)).toBe("ok");
+        best = Math.min(best, performance.now() - started);
+      }
+      return best;
+    };
+    fastest(keys(1_000)); // warms up
+    const few = fastest(keys(2_500));
+    const many = fastest(keys(10_000));
+    expect(many / few).toBeLessThan(8);
 
     expect(problem(`a: "${":".repeat(MAX_TREE_NODES + 1)}"\n`)).toBe(GATE_PROBLEM.limit);
-  });
+  }, 60_000);
 });
