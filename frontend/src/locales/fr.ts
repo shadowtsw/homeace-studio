@@ -1662,6 +1662,8 @@ const fr: MessageSchema = {
         nothingAtAll: "Vous n’avez rien de tel.",
         everywhere: "Afficher partout ({count})",
         loose: "N’appartient à aucune pièce",
+        /** Under "Alle" with a long list (0.17-Fund 5); the navigation narrows it, no filter bar. */
+        narrowHint: "Choisir une pièce à gauche réduit la liste.",
         others: "Ne convient pas vraiment",
         showOthers: "Afficher aussi ce qui ne convient pas",
         helperHint:
@@ -2163,11 +2165,15 @@ const fr: MessageSchema = {
     tileInsert: "Relâcher : mettre dans « {name} »",
     tileReplace: "Relâcher : remplacer dans « {name} »",
     tileAdd: "Relâcher : ajouter à « {name} »",
+    /** A blueprint of the list dropped onto a folder of the navigation (0.17-Fund 4). */
+    blueprintFolder: "Relâcher : remplir, va dans « {name} »",
     why: {
       areaEntity: "Ici, seules les entrées reçoivent une pièce",
       sortLevel: "Seulement entre dossiers du même niveau",
       /** A device row of the fill list: only a tile takes it, never an entity's place. */
       deviceOnlyTile: "Un appareil ne va que dans une tuile",
+      /** A blueprint anywhere but on a folder. */
+      blueprintOnlyFolder: "Un blueprint ne va que sur un dossier",
       tileTaken: "Déjà dans « {name} »",
       tileMisfit: "Ne convient pas à « {name} »",
       tileNoThing: "« {name} » ne prend rien de la liste",
@@ -2366,7 +2372,6 @@ const fr: MessageSchema = {
       defaultName: "Signaler les piles sous {percent} %",
       folderLabel: "Ranger dans",
       folderName: "Notifications",
-      newFolder: "{name} (nouveau dossier)",
       noFolder: "Sans dossier",
       previewWho: "Maintenant, ce message arriverait ({target}) :",
       previewMore:
@@ -2921,6 +2926,9 @@ const fr: MessageSchema = {
     expand: "Déplier",
     collapse: "Replier",
     none: "Aucun dossier ne correspond.",
+    takeNew: "Utiliser « {path} » comme nouveau dossier",
+    isNew: "nouveau",
+    isNewTitle: "Ce dossier n'existe pas encore. Il est créé à l'enregistrement.",
   },
   entitySorting: {
     title: "Classer les entités",

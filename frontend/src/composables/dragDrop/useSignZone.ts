@@ -1,7 +1,7 @@
 import { ref, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { DRAG_KIND, type DropZone } from "./useDragSession";
+import { DRAG_KIND, refusalKeyOf, type DropZone } from "./useDragSession";
 import type { DropSign } from "./useFlowEntityDrop";
 
 type UseSignZoneOptions = {
@@ -30,10 +30,11 @@ export function useSignZone({ sign, drop }: UseSignZoneOptions) {
 
   const zone: DropZone = {
     over(dragged) {
-      // A device of the fill list: only a tile takes it
-      if (dragged.kind === DRAG_KIND.device) {
+      // A device of the fill list only goes into a tile, a blueprint only onto a folder
+      const refusal = refusalKeyOf(dragged.kind);
+      if (refusal) {
         reset();
-        return { text: t("drag.why.deviceOnlyTile"), isOk: false, isSingle: true };
+        return { text: t(refusal), isOk: false, isSingle: true };
       }
       const current = sign.value;
       if (dragged.kind === DRAG_KIND.folder || dragged.kind === DRAG_KIND.place || !current) {
@@ -47,7 +48,7 @@ export function useSignZone({ sign, drop }: UseSignZoneOptions) {
     leave: reset,
     drop(dragged) {
       reset();
-      if (dragged.kind === DRAG_KIND.device) return;
+      if (refusalKeyOf(dragged.kind)) return;
       void drop();
     },
   };

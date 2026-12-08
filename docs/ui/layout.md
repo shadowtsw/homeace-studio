@@ -225,7 +225,7 @@ works the same way everywhere in HomeAce, so what users learn in one place carri
 | Look elsewhere while working | A folder or area in the navigation changes only the list; the open entry stays open (exception: "Durchsicht") | `useStudioSelection.selectCategory` |
 | Folders or areas | The "Ordner \| Bereiche" switch at the top of the navigation; no second tree anywhere else | `CategoryTree`, `AreaNav` |
 | Put entities into the open thing (flow, scene, group) | Drag from the list onto the target, or the target's own "+ …" button with a picker that searches everything ("+ Gerät hinzufügen", "+ Mitglied", the section buttons of a flow). Phones: the button (for flows also the entity's context menu), no dragging next to the detail. No add buttons in list rows | `FlowView`, `SceneEditorView`, `useEntityMenu` |
-| Dragging | Drop areas light up when the drag starts: fitting ones dashed, the one under the pointer solid, the others step back; a floating sign says "Loslassen: …" or, in grey, why not. Escape or letting go where it does not fit: the chip flies back to its row, and while it flies nothing scrolls along or lights up. A right click while dragging (no browser menu then), a move without the button held or a new press (the button came up where the page did not see it) end the drag without a drop. Devices only onto fitting tiles (the fill list, `DRAG_KIND.device`); every other place refuses them in grey | `FlowView`, scene editor, `composables/dragDrop/useDragSession.ts` |
+| Dragging | Drop areas light up when the drag starts: fitting ones dashed, the one under the pointer solid, the others step back; a floating sign says "Loslassen: …" or, in grey, why not. Escape or letting go where it does not fit: the chip flies back to its row, and while it flies nothing scrolls along or lights up. A right click while dragging (no browser menu then), a move without the button held or a new press (the button came up where the page did not see it) end the drag without a drop. Devices only onto fitting tiles (the fill list, `DRAG_KIND.device`), blueprints only onto folders (`DRAG_KIND.blueprint`); every other place refuses them in grey (`refusalKeyOf`) | `FlowView`, scene editor, `composables/dragDrop/useDragSession.ts` |
 | Unsaved work | Nothing goes to HA before "In HA speichern" (or "In HA anlegen"); changes stay when the tab or the entry changes; the row shows the yellow dot (`--warn`), the save footer the same dot; closing the browser tab asks first. A draft that is not in HA yet is such a row too, never a banner of its own | `EntryListRow`, `SaveFooter`, `useStudioWindowEvents` |
 | Several at once | Tick rows, then the bulk bar of the list; labels through the `LabelPicker` at the bar (entries and entities) | `EntryList`, `EntryBulkBar`, `EntityBulkBar` |
 | Choices, waiting buttons, closing popups | See [Rules](#rules): `SelectField`, `FolderPathField`, `SegmentedControl`; `:aria-busy`; two ways to close plus Escape | – |
@@ -281,4 +281,12 @@ works the same way everywhere in HomeAce, so what users learn in one place carri
   the focus on the button, so Escape still reaches the list.
 - While the folder tree of a `FolderPathField` is open, Escape closes only the tree, wherever the focus
   is (a capture listener on `window`; a click on an empty spot of the tree leaves the focus on the page),
-  and the focus goes back to its button (review B4-01).
+  and the focus goes back to its button (review B4-01). Naming a new folder in the tree is the
+  exception: there Escape only drops the name.
+- **A new folder while choosing one (0.17-Fund 3).** The tree of every `FolderPathField` offers it two
+  ways: a search that names no folder (case ignored) shows "„…“ als neuen Ordner nehmen" (Enter takes
+  it when it is the only row; "/" goes deeper), and the "+" of a folder (on hover, text as in the
+  navigation) names a subfolder right in the tree with `InlineNameInput`, as renaming does. No
+  dialog over the tree. Either only sets the path; the field marks a path no folder has "neu", and HA
+  gets the folder when the form saves, so Cancel leaves nothing. Placeholder targets ("{Bereich}") get
+  no mark. Tests: `components/common/__tests__/FolderTreePanel.spec.ts`.

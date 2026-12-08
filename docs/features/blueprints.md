@@ -99,6 +99,8 @@ blueprint.
 | "Nur meine" (large blueprint, finished entry): switch, kept tiles; what counts as own | `RecipeCard.vue` (`isMine` from `BlueprintValuesView.vue`) |
 | A helper in place of a value: which helpers, ID or formula, read back | `utils/blueprints/helperValues.ts` (on `valueModesAt`) |
 | Dragging a row of the fill list onto a tile (0.17-Fund 2): what a drop does or why not, the tile zones and their light | `utils/blueprints/tileDrop.ts`, `composables/blueprints/useFillTileDrop.ts`, `FillListRow.vue` (press), `RecipeCard.vue` (`tileZoneOf`) |
+| Dragging a blueprint onto a folder of the navigation (0.17-Fund 4): fill in, landing there | `BlueprintList.vue` (press), `CategoryTreeNode.vue` (`blueprint` of `useEntryDropTarget`), `composables/blueprints/useFillFrom.ts` |
+| A long fill list (0.17-Fund 5): groups by area, the hint under "Alle" | `groupByArea`, `LONG_FILL_LIST` in `fillCandidates.ts`, `BlueprintFillList.vue` |
 | A tile's input (number, switch, text, time, duration; things and choices from the list) | `components/blueprints/FillValue.vue` |
 | "Je nachdem" (D1): where it is offered, start rows, demo values, the try-out row | `utils/blueprints/conditionalValues.ts` |
 | "Je nachdem" dialog: rows with "⋮", "Sonst", "Ausprobieren"; which ingredient it is open for | `ConditionalDialog.vue`, `ConditionalRow.vue`, `ConditionalValueInput.vue`, `ConditionalTryOut.vue`, `stores/conditionalStore.ts` (mounted in `BlueprintFill` and `BlueprintValuesView`; opened by the list row and the tile) |
@@ -209,6 +211,18 @@ before anything is saved.
   Every other drop place (folders, areas, flows, scene devices, group members, the groups of an own
   blueprint) refuses it by name in grey and calls nothing on a drop, so a device ID never reaches HA
   as an entity ID (`deviceDrag.spec.ts`).
+- **A blueprint onto a folder (0.17-Fund 4, dummy A3 version 38).** A usable row of `BlueprintList`
+  drags as `DRAG_KIND.blueprint` by its key. A folder of the navigation lights like for entries and
+  says "Loslassen: in „…“ ausfüllen"; the drop opens the blueprint and fills it in like
+  "Verwenden", the folder in the card "Ort" (`useFillFrom`). Nothing reaches HA before "In HA
+  anlegen". A blueprint that fails the check stays open and says why. Every other place (areas,
+  "Ohne Kategorie", flows, scenes, groups, the groups of an own blueprint) refuses it in grey and
+  never treats the key as an entry. "Neu aus Blueprint" (dummy: in the list head of a folder) is not
+  built yet.
+- **A long fill list (0.17-Fund 5).** Past `LONG_FILL_LIST` (12) fitting rows the list groups by area
+  (heading like "Gehört zu keinem Raum"; the area of the new entry from the card "Ort" first, then by
+  name, "Ohne Bereich" last); not when the navigation points at one area. Under "Alle" a grey hint
+  says "Bereich links wählen grenzt ein." No filter bar: the navigation narrows.
 - **Gate.** Size ≤ 1 MB first. Then a fresh copy of plain JSON: no class instances, no `__proto__` /
   `constructor` / `prototype` keys, depth ≤ 60, ≤ 200 000 values, texts ≤ 100 000 characters, every
   `!input` exactly `{ "!input": "name" }` with a name of `A-Z a-z 0-9 _ -`. Then the schema with
@@ -456,4 +470,5 @@ modes, YAML writer output (no raw NEL, LS, PS, C1), actions of a flow, form mode
 `blueprintList.spec.ts`, `components/blueprints/__tests__/VersionTargetDialog.spec.ts`; backend
 `own-blueprints.service.spec.ts` (behind, version marks), `checkup-analysis.spec.ts` (behind),
 `editor.service.spec.ts` (running). Dragging onto tiles: `utils/blueprints/__tests__/tileDrop.spec.ts`,
-`composables/dragDrop/__tests__/deviceDrag.spec.ts` (a device refused on areas, flows, scenes, groups).
+`composables/dragDrop/__tests__/deviceDrag.spec.ts` (a device refused on areas, flows, scenes, groups; a
+blueprint filled in on a folder, refused elsewhere). Long list: `utils/blueprints/__tests__/groupByArea.spec.ts`.

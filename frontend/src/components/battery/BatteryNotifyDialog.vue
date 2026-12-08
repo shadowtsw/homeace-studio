@@ -170,9 +170,6 @@
                 :label="t('battery.notify.folderLabel')"
                 :placeholder="t('battery.notify.noFolder')"
               />
-              <p v-if="isNewFolder" class="notify-folder-new">
-                {{ t("battery.notify.newFolder", { name: folderTarget }) }}
-              </p>
             </div>
           </div>
 
@@ -247,7 +244,6 @@ import {
   type NotifyTokenWords,
 } from "@/utils/battery/batteryNotify";
 import { LOW_PERCENT_CHOICES } from "@/utils/battery/batteryView";
-import { normalizeFolderPath } from "@/utils/categories/cleanupSelection";
 
 import NotifyTargetList from "./NotifyTargetList.vue";
 
@@ -255,7 +251,7 @@ import NotifyTargetList from "./NotifyTargetList.vue";
  * "Bei schwacher Batterie benachrichtigen" (dummy Stand 10): sets up a normal HA automation once.
  * "Prüfen alle …" only shows for "bei jeder Prüfung", the other two need no fixed check.
  */
-const props = defineProps<{
+defineProps<{
   /** Existing folders, offered for "Ablegen in". */
   allCategoryPaths: string[];
 }>();
@@ -336,12 +332,6 @@ const isBusy = ref(false);
 watch(percent, (value) => {
   if (!isNameTouched.value) name.value = t("battery.notify.defaultName", { percent: value });
 });
-
-/** The folder as HA will get it; a path not there yet is created and said so below the field. */
-const folderTarget = computed(() => normalizeFolderPath(folder.value) ?? "");
-const isNewFolder = computed(
-  () => folderTarget.value !== "" && !props.allCategoryPaths.includes(folderTarget.value),
-);
 
 const { targetsText } = useNotifyTargets();
 const selectedTargets = computed<NotifyTarget[]>(() => {
@@ -636,12 +626,6 @@ onMounted(() => first.value?.focus());
 /* Same warning frame as .field-input.is-missing in styles/base.css. */
 .notify-targets--missing {
   box-shadow: 0 0 0 1.5px var(--warn);
-}
-
-.notify-folder-new {
-  margin: 4px 0 0;
-  color: var(--muted);
-  font-size: 12px;
 }
 
 .notify-preview {

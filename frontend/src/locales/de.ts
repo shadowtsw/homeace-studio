@@ -1638,6 +1638,8 @@ export default {
         nothingAtAll: "Nichts davon gibt es bei dir.",
         everywhere: "Überall zeigen ({count})",
         loose: "Gehört zu keinem Raum",
+        /** Under "Alle" with a long list (0.17-Fund 5); the navigation narrows it, no filter bar. */
+        narrowHint: "Bereich links wählen grenzt ein.",
         others: "Passt eigentlich nicht",
         showOthers: "Auch zeigen, was nicht passt",
         helperHint: "Statt eines festen Werts geht ein Helfer: Dann gilt immer, was er gerade hat.",
@@ -2138,11 +2140,15 @@ export default {
     tileInsert: "Loslassen: in „{name}“ einsetzen",
     tileReplace: "Loslassen: in „{name}“ ersetzen",
     tileAdd: "Loslassen: zu „{name}“ hinzufügen",
+    /** A blueprint of the list dropped onto a folder of the navigation (0.17-Fund 4). */
+    blueprintFolder: "Loslassen: in „{name}“ ausfüllen",
     why: {
       areaEntity: "Einen Bereich bekommen hier nur Einträge",
       sortLevel: "Nur zwischen Ordnern derselben Ebene",
       /** A device row of the fill list: only a tile takes it, never an entity's place. */
       deviceOnlyTile: "Ein Gerät passt nur in eine Kachel",
+      /** A blueprint anywhere but on a folder. */
+      blueprintOnlyFolder: "Eine Blueprint geht nur auf einen Ordner",
       tileTaken: "Ist schon in „{name}“",
       tileMisfit: "Passt nicht zu „{name}“",
       tileNoThing: "„{name}“ nimmt nichts aus der Liste",
@@ -2343,7 +2349,6 @@ export default {
       defaultName: "Batterie unter {percent} % melden",
       folderLabel: "Ablegen in",
       folderName: "Benachrichtigungen",
-      newFolder: "{name} (neuer Ordner)",
       noFolder: "Ohne Ordner",
       previewWho: "Jetzt käme diese Nachricht ({target}):",
       previewMore:
@@ -2890,6 +2895,9 @@ export default {
     expand: "Aufklappen",
     collapse: "Zuklappen",
     none: "Kein Ordner passt.",
+    takeNew: "„{path}“ als neuen Ordner nehmen",
+    isNew: "neu",
+    isNewTitle: "Diesen Ordner gibt es noch nicht. Er wird beim Speichern angelegt.",
   },
   entitySorting: {
     title: "Entitäten einsortieren",

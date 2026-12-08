@@ -242,3 +242,41 @@ function countsOf(fitting: { folders: (string | null)[]; areaId: string | null }
     area: (areaId) => fitting.filter((item) => item.areaId === areaId).length,
   };
 }
+
+/** A long list grows past this many rows: then it groups by area and the hint shows. */
+export const LONG_FILL_LIST = 12;
+
+export type AreaGroup = { areaId: string | null; rows: FillRow[] };
+
+/**
+ * A long list in groups by area (0.17-Fund 5), like "Gehört zu keinem Raum": the area of the new
+ * entry (card "Ort") first, then the others by name, things in no area last. Order inside a group
+ * stays as it was.
+ *
+ * @example groupByArea({ rows, firstAreaId: "kitchen", nameOf }) // [{ areaId: "kitchen", rows }, …, { areaId: null, rows }]
+ */
+export function groupByArea({
+  rows,
+  firstAreaId,
+  nameOf,
+}: {
+  rows: readonly FillRow[];
+  firstAreaId: string | null;
+  nameOf: (areaId: string) => string;
+}): AreaGroup[] {
+  const byArea = new Map<string | null, FillRow[]>();
+  for (const row of rows) {
+    const list = byArea.get(row.areaId);
+    if (list) list.push(row);
+    else byArea.set(row.areaId, [row]);
+  }
+  const rank = (areaId: string | null): number =>
+    areaId === null ? 2 : areaId === firstAreaId ? 0 : 1;
+  return [...byArea.entries()]
+    .map(([areaId, list]) => ({ areaId, rows: list }))
+    .sort(
+      (a, b) =>
+        rank(a.areaId) - rank(b.areaId) ||
+        (a.areaId && b.areaId ? nameOf(a.areaId).localeCompare(nameOf(b.areaId)) : 0),
+    );
+}

@@ -1622,6 +1622,8 @@ const en: MessageSchema = {
         nothingAtAll: "You have none of these.",
         everywhere: "Show everywhere ({count})",
         loose: "Belongs to no room",
+        /** Under "Alle" with a long list (0.17-Fund 5); the navigation narrows it, no filter bar. */
+        narrowHint: "Choosing an area on the left narrows it down.",
         others: "Does not really fit",
         showOthers: "Also show what does not fit",
         helperHint:
@@ -2114,11 +2116,15 @@ const en: MessageSchema = {
     tileInsert: "Drop: put into “{name}”",
     tileReplace: "Drop: replace in “{name}”",
     tileAdd: "Drop: add to “{name}”",
+    /** A blueprint of the list dropped onto a folder of the navigation (0.17-Fund 4). */
+    blueprintFolder: "Drop: fill in, goes into “{name}”",
     why: {
       areaEntity: "Only entries get an area here",
       sortLevel: "Only between folders on the same level",
       /** A device row of the fill list: only a tile takes it, never an entity's place. */
       deviceOnlyTile: "A device only goes into a tile",
+      /** A blueprint anywhere but on a folder. */
+      blueprintOnlyFolder: "A blueprint only goes onto a folder",
       tileTaken: "Already in “{name}”",
       tileMisfit: "Does not fit “{name}”",
       tileNoThing: "“{name}” takes nothing from the list",
@@ -2314,7 +2320,6 @@ const en: MessageSchema = {
       defaultName: "Report batteries below {percent}%",
       folderLabel: "Put in",
       folderName: "Notifications",
-      newFolder: "{name} (new folder)",
       noFolder: "No folder",
       previewWho: "Right now this message would arrive ({target}):",
       previewMore:
@@ -2848,6 +2853,9 @@ const en: MessageSchema = {
     expand: "Expand",
     collapse: "Collapse",
     none: "No folder matches.",
+    takeNew: 'Use "{path}" as a new folder',
+    isNew: "new",
+    isNewTitle: "This folder does not exist yet. It is created when you save.",
   },
   entitySorting: {
     title: "Sort entities into folders",

@@ -1638,6 +1638,8 @@ const es: MessageSchema = {
         nothingAtAll: "No tienes nada de esto.",
         everywhere: "Mostrar en todas partes ({count})",
         loose: "No pertenece a ninguna habitación",
+        /** Under "Alle" with a long list (0.17-Fund 5); the navigation narrows it, no filter bar. */
+        narrowHint: "Elegir un área a la izquierda acota la lista.",
         others: "En realidad no encaja",
         showOthers: "Mostrar también lo que no encaja",
         helperHint:
@@ -2136,11 +2138,15 @@ const es: MessageSchema = {
     tileInsert: "Suelta: poner en “{name}”",
     tileReplace: "Suelta: reemplazar en “{name}”",
     tileAdd: "Suelta: añadir a “{name}”",
+    /** A blueprint of the list dropped onto a folder of the navigation (0.17-Fund 4). */
+    blueprintFolder: "Suelta: rellenar, va a “{name}”",
     why: {
       areaEntity: "Aquí solo las entradas reciben un área",
       sortLevel: "Solo entre carpetas del mismo nivel",
       /** A device row of the fill list: only a tile takes it, never an entity's place. */
       deviceOnlyTile: "Un dispositivo solo cabe en una tarjeta",
+      /** A blueprint anywhere but on a folder. */
+      blueprintOnlyFolder: "Un blueprint solo va sobre una carpeta",
       tileTaken: "Ya está en “{name}”",
       tileMisfit: "No encaja en “{name}”",
       tileNoThing: "“{name}” no admite nada de la lista",
@@ -2340,7 +2346,6 @@ const es: MessageSchema = {
       defaultName: "Avisar de baterías bajo el {percent}%",
       folderLabel: "Guardar en",
       folderName: "Avisos",
-      newFolder: "{name} (carpeta nueva)",
       noFolder: "Sin carpeta",
       previewWho: "Ahora llegaría este mensaje ({target}):",
       previewMore:
@@ -2885,6 +2890,9 @@ const es: MessageSchema = {
     expand: "Desplegar",
     collapse: "Plegar",
     none: "Ninguna carpeta coincide.",
+    takeNew: "Usar “{path}” como carpeta nueva",
+    isNew: "nueva",
+    isNewTitle: "Esta carpeta aún no existe. Se crea al guardar.",
   },
   entitySorting: {
     title: "Ordenar entidades en carpetas",

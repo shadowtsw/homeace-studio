@@ -1645,6 +1645,8 @@ const ru: MessageSchema = {
         nothingAtAll: "У тебя такого нет.",
         everywhere: "Показать везде ({count})",
         loose: "Не относится ни к одной комнате",
+        /** Under "Alle" with a long list (0.17-Fund 5); the navigation narrows it, no filter bar. */
+        narrowHint: "Выбор пространства слева сужает список.",
         others: "На самом деле не подходит",
         showOthers: "Показать и то, что не подходит",
         helperHint:
@@ -2144,11 +2146,15 @@ const ru: MessageSchema = {
     tileInsert: "Отпустите: вставить в «{name}»",
     tileReplace: "Отпустите: заменить в «{name}»",
     tileAdd: "Отпустите: добавить в «{name}»",
+    /** A blueprint of the list dropped onto a folder of the navigation (0.17-Fund 4). */
+    blueprintFolder: "Отпустите: заполнить, попадёт в «{name}»",
     why: {
       areaEntity: "Пространство здесь получают только записи",
       sortLevel: "Только между папками одного уровня",
       /** A device row of the fill list: only a tile takes it, never an entity's place. */
       deviceOnlyTile: "Устройство подходит только в плитку",
+      /** A blueprint anywhere but on a folder. */
+      blueprintOnlyFolder: "Blueprint можно бросить только на папку",
       tileTaken: "Уже в «{name}»",
       tileMisfit: "Не подходит к «{name}»",
       tileNoThing: "«{name}» ничего не берёт из списка",
@@ -2349,7 +2355,6 @@ const ru: MessageSchema = {
       defaultName: "Сообщать о батареях ниже {percent}%",
       folderLabel: "Положить в",
       folderName: "Уведомления",
-      newFolder: "{name} (новая папка)",
       noFolder: "Без папки",
       previewWho: "Сейчас пришло бы такое сообщение ({target}):",
       previewMore:
@@ -2905,6 +2910,9 @@ const ru: MessageSchema = {
     expand: "Развернуть",
     collapse: "Свернуть",
     none: "Подходящих папок нет.",
+    takeNew: "Взять «{path}» как новую папку",
+    isNew: "новая",
+    isNewTitle: "Такой папки ещё нет. Она будет создана при сохранении.",
   },
   entitySorting: {
     title: "Разложить объекты по папкам",

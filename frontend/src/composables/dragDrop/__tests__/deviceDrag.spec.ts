@@ -103,3 +103,80 @@ describe("a device of the fill list (DRAG_KIND.device)", () => {
     expect(drop).toHaveBeenCalledOnce();
   });
 });
+
+describe("a blueprint of the list (DRAG_KIND.blueprint, 0.17-Fund 4)", () => {
+  const blueprintDrag: Drag = {
+    kind: DRAG_KIND.blueprint,
+    id: "automation:homeassistant/motion_light.yaml",
+    ids: ["automation:homeassistant/motion_light.yaml"],
+    look: { ...look, name: "Motion light" },
+  };
+  const ONLY_FOLDER = "Eine Blueprint geht nur auf einen Ordner";
+
+  it("is filled in on a folder, and never moved there as an entry", () => {
+    const onEntryDropped = vi.fn<(entityId: string) => void>();
+    const onDropped = vi.fn<(key: string) => void>();
+    const { zone } = within(() =>
+      useEntryDropTarget({
+        text: () => "Loslassen: kommt nach „Haus“",
+        onEntryDropped,
+        blueprint: { text: () => "Loslassen: in „Haus“ ausfüllen", onDropped },
+      }),
+    );
+
+    expect(zone.over(blueprintDrag, point())).toEqual({
+      text: "Loslassen: in „Haus“ ausfüllen",
+      isOk: true,
+      isSingle: true,
+    });
+    zone.drop(blueprintDrag, point());
+    expect(onDropped).toHaveBeenCalledWith("automation:homeassistant/motion_light.yaml");
+    expect(onEntryDropped).not.toHaveBeenCalled();
+  });
+
+  it("is refused by name on an area, and a drop there moves nothing", () => {
+    const onEntryDropped = vi.fn<(entityId: string) => void>();
+    const { zone } = within(() =>
+      useEntryDropTarget({ text: () => "Loslassen: kommt in „Küche“", onEntryDropped }),
+    );
+
+    expect(zone.over(blueprintDrag, point())).toEqual({
+      text: ONLY_FOLDER,
+      isOk: false,
+      isSingle: true,
+    });
+    zone.drop(blueprintDrag, point());
+    expect(onEntryDropped).not.toHaveBeenCalled();
+  });
+
+  it("is refused by name on a flow and on a scene, and changes nothing there", () => {
+    const openMenu = vi.fn<(options: unknown) => void>();
+    const emitChange = vi.fn<(change: unknown) => void>();
+    const flow = within(() =>
+      useFlowEntityDrop({
+        flow: ref(null),
+        selfId: ref("automation.x"),
+        isEditable: ref(true),
+        catalog: ref(null),
+        openMenu,
+        emitChange,
+      }),
+    );
+    const drop = vi.fn<() => void>();
+    const scene = within(() =>
+      useSignZone({ sign: ref({ text: "Loslassen: hinzufügen", isOk: true }), drop }),
+    );
+
+    for (const { zone } of [flow, scene]) {
+      expect(zone.over(blueprintDrag, point())).toEqual({
+        text: ONLY_FOLDER,
+        isOk: false,
+        isSingle: true,
+      });
+      zone.drop(blueprintDrag, point());
+    }
+    expect(openMenu).not.toHaveBeenCalled();
+    expect(emitChange).not.toHaveBeenCalled();
+    expect(drop).not.toHaveBeenCalled();
+  });
+});

@@ -70,6 +70,10 @@ Two kinds of drags, told apart by their own MIME types:
   data during `dragover`, so the dragged path is in the module ref `draggedFolder`. StudioNav
   `reorderFolder` saves the whole sibling list (`actions.saveOrder`). "A–Z" in the heading resets the order
   (it only shows while an own order exists).
+- **Blueprint → folder** (`DRAG_KIND.blueprint`, 0.17-Fund 4): a usable row of `BlueprintList` onto a
+  folder opens the filling in with that folder in the card "Ort" (`blueprint` option of
+  `useEntryDropTarget`, `useFillFrom`). Areas and "Ohne Kategorie" refuse it in grey; a blueprint key
+  never reaches `dropEntry`.
 
 ## Area view
 

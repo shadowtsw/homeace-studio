@@ -25,8 +25,27 @@ export const DRAG_KIND = {
    * entity ID.
    */
   device: "device",
+  /**
+   * A blueprint of the list (0.17-Fund 4), by its key: only a folder of the navigation takes it
+   * (fill in, landing there). Every other drop place refuses it by name.
+   */
+  blueprint: "blueprint",
 } as const;
 export type DragKind = (typeof DRAG_KIND)[keyof typeof DRAG_KIND];
+
+/**
+ * Kinds that only one sort of place takes, with the text key of the grey refusal everywhere else:
+ * a drop place that is not that sort answers with it and never acts on the ID.
+ */
+const ONLY_ELSEWHERE: Partial<Record<DragKind, string>> = {
+  [DRAG_KIND.device]: "drag.why.deviceOnlyTile",
+  [DRAG_KIND.blueprint]: "drag.why.blueprintOnlyFolder",
+};
+
+/** The refusal's text key for a kind this place does not take by nature; null for the others. */
+export function refusalKeyOf(kind: DragKind): string | null {
+  return ONLY_ELSEWHERE[kind] ?? null;
+}
 
 /** What the ghost shows: the row's icon in its colours and its name. */
 export type DragLook = {

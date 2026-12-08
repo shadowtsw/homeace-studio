@@ -22,7 +22,7 @@ import type { OpenMenuOptions } from "@/composables/flow/useFlowPopover";
 import { useStateText } from "@/composables/texts/useStateText";
 import type { StateText } from "@/utils/flow/stateWords";
 
-import { DRAG_KIND, type DropZone } from "./useDragSession";
+import { DRAG_KIND, refusalKeyOf, type DropZone } from "./useDragSession";
 import { usePlainEntityDrag } from "./usePlainEntityDrag";
 
 type FlowEntityDropOptions = {
@@ -154,10 +154,11 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
    */
   const zone: DropZone = {
     over(dragged, point) {
-      // A device of the fill list: only a tile takes it, a flow never
-      if (dragged.kind === DRAG_KIND.device) {
+      // A device of the fill list only goes into a tile, a blueprint only onto a folder
+      const refusal = refusalKeyOf(dragged.kind);
+      if (refusal) {
         leave();
-        return { text: t("drag.why.deviceOnlyTile"), isOk: false, isSingle: true };
+        return { text: t(refusal), isOk: false, isSingle: true };
       }
       if (dragged.kind !== DRAG_KIND.entity && dragged.kind !== DRAG_KIND.entry) {
         leave();
@@ -180,7 +181,7 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
     },
     leave,
     drop(dragged, point) {
-      if (dragged.kind === DRAG_KIND.device) {
+      if (dragged.kind !== DRAG_KIND.entity && dragged.kind !== DRAG_KIND.entry) {
         leave();
         return;
       }

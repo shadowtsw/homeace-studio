@@ -1,21 +1,31 @@
 <template>
   <div ref="root" class="folder-path-field" :class="{ 'folder-path-field--up': opensUp }">
     <div class="folder-path-field__row">
-      <input
-        :id="id"
-        ref="input"
-        v-model="path"
-        class="field-input folder-path-field__input"
-        :placeholder="placeholder"
-        :aria-label="label"
-        role="combobox"
-        :aria-expanded="suggestions.length > 0"
-        autocomplete="off"
-        :disabled="disabled"
-        @focus="isTyping = true"
-        @input="onInput"
-        @keydown="onKey"
-      />
+      <span class="folder-path-field__box">
+        <input
+          :id="id"
+          ref="input"
+          v-model="path"
+          class="field-input folder-path-field__input"
+          :class="{ 'folder-path-field__input--new': isNew }"
+          :placeholder="placeholder"
+          :aria-label="label"
+          role="combobox"
+          :aria-expanded="suggestions.length > 0"
+          autocomplete="off"
+          :disabled="disabled"
+          @focus="isTyping = true"
+          @input="onInput"
+          @keydown="onKey"
+        />
+        <span
+          v-if="isNew"
+          class="folder-path-field__new"
+          :title="t('folderPicker.isNewTitle')"
+          data-folder-new
+          >{{ t("folderPicker.isNew") }}</span
+        >
+      </span>
       <button
         ref="openButton"
         class="btn btn--sm folder-path-field__open"
@@ -64,6 +74,7 @@ import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { useOpensUp } from "@/composables/useOpensUp";
+import { cleanFolderPath } from "@/utils/categories/categoryPath";
 
 import FolderTreePanel from "./FolderTreePanel.vue";
 
@@ -99,6 +110,17 @@ const isTyping = ref(false);
 const active = ref(-1);
 /** Near the bottom of a window or a scrolling area the list and the tree open upwards. */
 const { opensUp, place: placeFor } = useOpensUp(root);
+
+/**
+ * A path no folder has yet (typed, or new from the tree): marked "neu", since HA gets the folder
+ * only when the form saves. Not for rule targets with placeholders like "{Bereich}".
+ */
+const isNew = computed(() => {
+  const clean = cleanFolderPath(path.value);
+  if (!clean || clean.includes("{")) return false;
+  const lower = clean.toLowerCase();
+  return !props.folders.some((folder) => folder.toLowerCase() === lower);
+});
 
 /** The part of the path being typed: what follows the last "/" of a known folder, or all of it. */
 const needle = computed(() => path.value.trim().toLowerCase());
@@ -169,6 +191,8 @@ useEventListener(
   "keydown",
   (event: KeyboardEvent) => {
     if (event.key !== "Escape" || !isTreeOpen.value) return;
+    // Naming a new folder in the tree: Escape only drops the name, the tree stays (0.17-Fund 3)
+    if (event.target instanceof HTMLElement && "folderNaming" in event.target.dataset) return;
     event.preventDefault();
     event.stopPropagation();
     closeTree();
@@ -219,9 +243,36 @@ defineExpose({ input });
   gap: 6px;
 }
 
+.folder-path-field__box {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
 .folder-path-field__input {
   flex: 1;
   min-width: 0;
+}
+
+/* Room for the mark, so the path never runs under it */
+.folder-path-field__input--new {
+  padding-right: 64px;
+}
+
+/* Like the "neu" of new folders elsewhere (area tidy-up) */
+.folder-path-field__new {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  pointer-events: none;
+  transform: translateY(-50%);
 }
 
 .folder-path-field__open {

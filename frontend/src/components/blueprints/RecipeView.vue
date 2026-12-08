@@ -96,6 +96,7 @@ import { useRecipeFlow } from "@/composables/blueprints/useRecipeFlow";
 import {
   DRAG_KIND,
   pressToDrag,
+  refusalKeyOf,
   useDragSession,
   type DropZone,
 } from "@/composables/dragDrop/useDragSession";
@@ -389,10 +390,9 @@ const zones = Object.fromEntries(
     name,
     {
       over(drag) {
-        // A device of the fill list never goes into a group of an own blueprint
-        if (drag.kind === DRAG_KIND.device) {
-          return { text: t("drag.why.deviceOnlyTile"), isOk: false, isSingle: true };
-        }
+        // A device of the fill list never goes into a group of an own blueprint, nor a blueprint
+        const refusal = refusalKeyOf(drag.kind);
+        if (refusal) return { text: t(refusal), isOk: false, isSingle: true };
         if (drag.kind !== DRAG_KIND.place) return null;
         overZone.value = name;
         const answer = canMode(drag.id, ZONE_MODE[name]);

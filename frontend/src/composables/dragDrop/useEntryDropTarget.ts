@@ -1,7 +1,7 @@
 import { ref, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { DRAG_KIND, type DropZone } from "./useDragSession";
+import { DRAG_KIND, refusalKeyOf, type DropZone } from "./useDragSession";
 
 type DropTarget = {
   /** True while an entry or entity it takes is over the target, for the highlight. */
@@ -21,6 +21,11 @@ export type UseEntryDropTargetOptions = {
    */
   onPlainEntityDropped?: (entityId: string) => void;
   plainRefusal?: () => string;
+  /**
+   * A blueprint of the list (0.17-Fund 4), by its key: fill it in, landing here. Only folders
+   * pass it; everywhere else a blueprint is refused in grey.
+   */
+  blueprint?: { text: () => string; onDropped: (key: string) => void };
 };
 
 /**
@@ -32,16 +37,22 @@ export function useEntryDropTarget({
   onEntryDropped,
   onPlainEntityDropped,
   plainRefusal,
+  blueprint,
 }: UseEntryDropTargetOptions): DropTarget {
   const { t } = useI18n();
   const isDropOver = ref(false);
 
   const zone: DropZone = {
     over(drag) {
-      // A device ID is never an entity ID: refused by name, never passed on
-      if (drag.kind === DRAG_KIND.device) {
+      if (drag.kind === DRAG_KIND.blueprint && blueprint) {
+        isDropOver.value = true;
+        return { text: blueprint.text(), isOk: true, isSingle: true };
+      }
+      // A device ID is never an entity ID, a blueprint key never an entry: refused by name
+      const refusal = refusalKeyOf(drag.kind);
+      if (refusal) {
         isDropOver.value = false;
-        return { text: t("drag.why.deviceOnlyTile"), isOk: false, isSingle: true };
+        return { text: t(refusal), isOk: false, isSingle: true };
       }
       // Folders sort elsewhere; a blueprint place belongs to its recipe only
       if (drag.kind === DRAG_KIND.folder || drag.kind === DRAG_KIND.place) return null;
@@ -57,9 +68,10 @@ export function useEntryDropTarget({
     },
     drop(drag) {
       isDropOver.value = false;
-      if (drag.kind === DRAG_KIND.device) return;
-      if (drag.kind === DRAG_KIND.entity) onPlainEntityDropped?.(drag.id);
-      else onEntryDropped(drag.id);
+      if (drag.kind === DRAG_KIND.blueprint) blueprint?.onDropped(drag.id);
+      else if (drag.kind === DRAG_KIND.entity) onPlainEntityDropped?.(drag.id);
+      // Only an entry is moved; any other kind never reaches the move
+      else if (drag.kind === DRAG_KIND.entry) onEntryDropped(drag.id);
     },
   };
 
