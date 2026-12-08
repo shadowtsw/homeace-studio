@@ -41,7 +41,9 @@ page for helpers). The address is `entry.haPage` ([api.md](../api.md)); `isHaPag
 HA's own pages. Where HA can only show the entry, too (YAML without an id, packages), it reads "In HA
 ansehen".
 
-- It shows only inside HA (`haWindow`): with its own port or in the demo, HA's pages are not there.
+- It shows only inside HA (`haWindow`): with its own port or in the demo, HA's pages are not there. The
+  demo app leaves it out too: its entries are invented ([setup.md](../setup.md#demo-app)). The way there
+  lives in `composables/useHaPageLink.ts`, shared with "Echte App ansehen" of the demo app.
 - **Browser:** a new tab, so unsaved edits stay. **HA's app, or HA installed like an app** (`isHaApp`): a
   new tab would open outside, in a browser that is not logged in. There HA's page takes the place of
   HomeAce (`goToHaPage`: `history.pushState` and `location-changed` in HA's window, as HA's own links

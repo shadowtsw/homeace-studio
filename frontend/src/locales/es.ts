@@ -9,6 +9,18 @@ const es: MessageSchema = {
     tagline: "Automatizaciones · Scripts · Escenas · Ayudantes",
     preview: "Vista previa",
     previewAbout: "¿Qué es la vista previa?",
+    demo: "Demo",
+    demoAbout: "¿Qué es la demo?",
+  },
+  /** The note behind the "DEMO" mark of the demo app. */
+  demoNote: {
+    title: "Bienvenido a la demo",
+    home: "Esta es una casa inventada. Todo funciona como en la aplicación real: mover, renombrar, editar, crear, borrar.",
+    safe: "Nada de esto llega a tu Home Assistant. Esta aplicación no tiene permisos en Home Assistant; puedes comprobarlo en su página de Home Assistant.",
+    shared:
+      "Todos los usuarios de este Home Assistant comparten la casa de demostración. Reiniciar la aplicación la restablece.",
+    real: "La aplicación real está en el mismo repositorio. Si te gusta, instálala y después elimina la demo.",
+    realOpen: "Ver la aplicación real",
   },
   /** The note behind the "Preview" mark of the Preview app. */
   previewNote: {
@@ -32,6 +44,10 @@ const es: MessageSchema = {
     failed: "Sin conexión",
   },
   settings: {
+    demoHome: "Casa de demostración",
+    demoHomeHint:
+      "Una casa inventada, guardada solo en la memoria de esta aplicación. Nada llega a tu Home Assistant.",
+    aiDemo: "No disponible en la demo. El acceso de IA necesita la aplicación real.",
     haUser: "Usuario de HA",
     haUserFound: "Reconocido: {name} (ID {id})",
     haUserMissing: "No reconocido. HomeAce no se abrió desde la barra lateral de Home Assistant.",

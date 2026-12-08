@@ -24,6 +24,11 @@ type TrackedPreference = { preference: Preference; value: Ref<unknown> };
 export const usePreferencesStore = defineStore("preferences", () => {
   /** Undefined until the backend answered, null when it was not opened through HA. */
   const haUser = ref<HaUser | null | undefined>(undefined);
+  /**
+   * The demo app: the "DEMO" mark shows, and what has no part in trying it out is left out (AI
+   * access, "In HA öffnen"). False until the backend answered, and in the local demo.
+   */
+  const isDemoAddon = ref(false);
   const tracked = new Map<string, TrackedPreference>();
   /** What the backend has for the user; null until known. */
   let serverValues: UserPreferences | null = null;
@@ -84,6 +89,7 @@ export const usePreferencesStore = defineStore("preferences", () => {
   async function fetchUserValues(): Promise<UserPreferences | null> {
     const answer = await fetchPreferences();
     haUser.value = answer.user;
+    isDemoAddon.value = answer.demoAddon === true;
     if (!answer.user) return null;
 
     return answer.values ?? (await importPreferences(keptInBrowser()));
@@ -107,5 +113,5 @@ export const usePreferencesStore = defineStore("preferences", () => {
     for (const [name, value] of Object.entries(missing)) void save({ name, value });
   }
 
-  return { haUser, track, load };
+  return { haUser, isDemoAddon, track, load };
 });

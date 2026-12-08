@@ -1,6 +1,6 @@
 <template>
   <a
-    v-if="page && path && isHaPage(path)"
+    v-if="page && path && isHaPage(path) && !preferences.isDemoAddon"
     class="btn btn--sm entry-ha-link"
     :href="path"
     target="_blank"
@@ -28,14 +28,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, toRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
-import { haWindow } from "@/services/iconPacksService";
-import { useDraftsStore } from "@/stores/draftsStore";
-import { useEditorStore } from "@/stores/editorStore";
-import { goToHaPage, isHaApp, isHaPage, isShowPage, type HaPageWindow } from "@/utils/haPage";
+import { useHaPageLink } from "@/composables/useHaPageLink";
+import { usePreferencesStore } from "@/stores/preferencesStore";
+import { isHaPage, isShowPage } from "@/utils/haPage";
 
 /**
  * The way to HA's own editor, for everything HomeAce only shows. In a browser it opens a new tab; in
@@ -49,29 +48,11 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
-const editor = useEditorStore();
-const drafts = useDraftsStore();
-
-/** Null outside HA (own port, demo): HA's pages are not there. */
-const page = haWindow() as HaPageWindow | null;
-const isAsking = ref(false);
+/** The demo app has invented entries; HA's editor would open nothing, or a real one of the same name. */
+const preferences = usePreferencesStore();
+const { page, isAsking, open, leave } = useHaPageLink(toRef(props, "path"));
 
 const action = computed(() => (props.isViewOnly || isShowPage(props.path ?? "") ? "show" : "edit"));
-const hasUnsaved = computed(() => editor.unsavedIds.size > 0 || drafts.unsavedIds.size > 0);
-
-function open(event: MouseEvent): void {
-  // A browser follows the link itself
-  if (!page || !isHaApp(page)) return;
-
-  event.preventDefault();
-  if (hasUnsaved.value) isAsking.value = true;
-  else leave();
-}
-
-function leave(): void {
-  isAsking.value = false;
-  if (page && props.path) goToHaPage({ page, path: props.path });
-}
 </script>
 
 <style scoped>

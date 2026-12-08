@@ -11,6 +11,8 @@ export type PreferencesAnswer = {
   user: HaUser | null;
   /** The user's kept settings; null on the first visit through HA (nothing kept yet). */
   values: UserPreferences | null;
+  /** The demo app: an invented home inside HA without rights in HA (docs/api.md). */
+  demoAddon: boolean;
 };
 
 export function fetchPreferences(): Promise<PreferencesAnswer> {

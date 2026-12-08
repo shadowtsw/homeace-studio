@@ -43,3 +43,25 @@ export function goToHaPage({ page, path }: GoToHaPageOptions): void {
   page.history.pushState(null, "", path);
   page.dispatchEvent(new page.CustomEvent("location-changed", { detail: { replace: false } }));
 }
+
+/**
+ * The demo app's page in HA's sidebar, `/<repository>_homeace_studio_demo` (also under
+ * `/hassio/ingress/`). HA puts the repository's ID in front of the slug ("local" for a local build).
+ */
+const DEMO_PANEL = /^\/(?:hassio\/ingress\/)?([a-z0-9]+_homeace_studio)_demo(?:\/|$)/;
+
+/** HA's page of an app in its app store, by the app's slug (checked on a throwaway HA). */
+export const ADDON_PAGE_PREFIX = "/hassio/addon/";
+const ADDON_PAGE_SUFFIX = "/info";
+
+/**
+ * HA's page of the real app, from the demo app's own page: both come from the same repository, so
+ * they share its ID. Nothing has to be guessed; null when the address is not the demo app's.
+ *
+ * @example realAddonPage("/d47481fc_homeace_studio_demo") // "/hassio/addon/d47481fc_homeace_studio/info"
+ */
+export function realAddonPage(demoPath: string): string | null {
+  const slug = DEMO_PANEL.exec(demoPath)?.[1];
+
+  return slug ? `${ADDON_PAGE_PREFIX}${slug}${ADDON_PAGE_SUFFIX}` : null;
+}

@@ -280,6 +280,35 @@ The rules the maintainer works by:
 10. After moving on, both apps run the same line until the next line comes into the Preview
     (`0.17.0-preview.1`).
 
+### Demo app
+
+`homeace-studio-demo/` is a third app, **HomeAce Studio Demo** (slug `homeace_studio_demo`): the same
+Stable image, never the Preview's, started with `HOMEACE_DEMO` and `HOMEACE_INGRESS_ONLY` in its
+`environment`. It shows the invented home inside HA and has **no rights in HA**: `homeassistant_api` and
+`hassio_api` are false, it has no `ports` and no `map`. HA enforces that, and anyone can check it on the
+app's page. Decision: [decisions.md](decisions.md) "Demo app without HA rights".
+
+What the demo app does differently (`DEMO_ADDON` in the backend, `demoAddon` from `GET /api/preferences`,
+`isDemoAddon` in `preferencesStore`):
+
+- Only HA's ingress gets in (`ha/request-guard.ts`), as in the real app; the invented home has upper limits
+  (see Demo mode above).
+- A "DEMO" mark in the top bar (`components/layout/DemoNote.vue`, built like the Preview's mark): it opens a
+  note on the invented home, that nothing reaches HA, that all HA users share it and a restart resets it, and
+  "Echte App ansehen". It never opens by itself; a dot shows until the note was opened once on this device
+  (`homeace.demoNoteRead`, raise `NOTE_EDITION` with new wording). "Echte App ansehen" opens HA's page of the
+  real app: the demo app's own panel address `/<repository ID>_homeace_studio_demo` carries the repository's
+  ID, which both apps share (`realAddonPage` in `utils/haPage.ts`), and it opens like "In HA bearbeiten"
+  (`composables/useHaPageLink.ts`).
+- Left out, as it has no part in trying the app out: the AI access (the MCP endpoint is not started,
+  switching it on answers `403 DEMO_UNAVAILABLE`, the settings say "In der Demo nicht verfügbar"), "In HA
+  bearbeiten" (HA's editor would open nothing, or a real entry of the same name), and the HA user under
+  About HomeAce, which names the demo home instead.
+- Stays as in the real app: HA's theme and icon packs (read in the browser only, so the demo looks like the
+  user's HA), and "In HA speichern" (it saves into the invented home).
+
+The local demo (`HOMEACE_DEMO` alone, Demo :8099, screenshots) is none of this: no mark, AI access on.
+
 ## As an add-on (local app on HA OS, for development)
 
 Since HA 2026.2 the UI calls add-ons **apps** (Settings → Apps). The "Marketplace" (2026.11) is the former

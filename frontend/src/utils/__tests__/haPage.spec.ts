@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { goToHaPage, isHaApp, isHaPage, isShowPage, type HaPageWindow } from "../haPage";
+import {
+  goToHaPage,
+  isHaApp,
+  isHaPage,
+  isShowPage,
+  realAddonPage,
+  type HaPageWindow,
+} from "../haPage";
 
 type PageOptions = Partial<HaPageWindow> & { isStandalone?: boolean; isIosApp?: boolean };
 
@@ -68,5 +75,24 @@ describe("haPage", () => {
 
     expect(visited).toEqual(["/config/script/edit/good_night"]);
     expect(events).toEqual(["location-changed"]);
+  });
+
+  it("finds the real app's page from the demo app's own page", () => {
+    expect(realAddonPage("/d47481fc_homeace_studio_demo")).toBe(
+      "/hassio/addon/d47481fc_homeace_studio/info",
+    );
+    expect(realAddonPage("/hassio/ingress/local_homeace_studio_demo/")).toBe(
+      "/hassio/addon/local_homeace_studio/info",
+    );
+    for (const path of [
+      "/d47481fc_homeace_studio",
+      "/d47481fc_homeace_studio_demo_x",
+      "/x/d47481fc_homeace_studio_demo",
+      "//evil.example/a_homeace_studio_demo",
+      "/A1_homeace_studio_demo",
+      "",
+    ]) {
+      expect(realAddonPage(path)).toBeNull();
+    }
   });
 });
