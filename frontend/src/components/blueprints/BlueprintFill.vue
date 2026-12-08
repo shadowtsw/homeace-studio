@@ -33,7 +33,6 @@
                 v-model="current.icon"
                 :fallback="ENTRY_KIND_ICON[current.target.domain]"
                 :label="t('detail.icon')"
-                data-fill-icon
               />
             </FormField>
             <!-- Labels as in the entry's edit form: chips, "+ Label" opens the picker -->
