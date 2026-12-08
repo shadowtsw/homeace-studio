@@ -164,13 +164,8 @@ export class BlueprintFlowsService {
     return { values: clean.values, warnings };
   }
 
-  private async recipeOf({
-    domain,
-    path,
-  }: {
-    domain: BlueprintDomain;
-    path: string;
-  }): Promise<Recipe> {
+  /** The recipe of an installed blueprint file, checked. */
+  async recipeOf({ domain, path }: { domain: BlueprintDomain; path: string }): Promise<Recipe> {
     const { checked } = await this.blueprints.read({ domain, path });
 
     if (!checked.isOk) {

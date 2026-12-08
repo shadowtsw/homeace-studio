@@ -180,6 +180,10 @@ export const CATALOG_EN: Catalog = {
   BLUEPRINT_VERSION_INVALID: "Cannot switch to version {number}.",
   BLUEPRINT_VERSION_SAVED: "New version saved.",
   BLUEPRINT_MOVED: "Switched.",
+  BLUEPRINT_ADOPTED: "Switched.",
+  BLUEPRINT_ADOPT_DIFFERS:
+    "With the blueprint, “{entityId}” would run differently from now. Please confirm on purpose.",
+  BLUEPRINT_ALREADY_USED: "“{entityId}” already runs from a blueprint.",
   HELPER_NOT_DELETABLE:
     "{entityId} cannot be deleted here. Delete template and group helpers in Home Assistant for now.",
 };

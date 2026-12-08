@@ -76,7 +76,37 @@ export const BLUEPRINT_CHECKS = [
     name: "app: a line break only HA's YAML knows (NEL) is refused raw and written as an escape",
     run: checkLineBreaks,
   },
+  {
+    area: "Blueprint files",
+    name: "script onto another blueprint file: three saves, HA names the new file and the script runs",
+    run: checkScriptMove,
+  },
+  {
+    area: "Blueprint files",
+    name: "app: a plain automation onto its own blueprint, a different one only on purpose, runs after",
+    run: checkAdoptThroughApp,
+  },
 ];
+
+/** A script blueprint with the same input as VERSION_1 (0.17 package 5). */
+const SCRIPT_BLUEPRINT = [
+  "blueprint:",
+  "  name: HA check script",
+  "  description: Switches the chosen boolean on.",
+  "  domain: script",
+  "  input:",
+  "    target:",
+  "      name: Target",
+  "      selector:",
+  "        entity:",
+  "          filter:",
+  "            domain: input_boolean",
+  "sequence:",
+  "  - action: input_boolean.turn_on",
+  "    target:",
+  "      entity_id: !input target",
+  "",
+].join("\n");
 
 /** NEL (U+0085): a line break for HA's YAML, not for the yaml library the app reads with. */
 const NEL = String.fromCharCode(0x85);
@@ -561,4 +591,171 @@ async function tidyUp(context, target) {
   await context.socket
     .call("input_boolean/delete", { input_boolean_id: id })
     .catch(() => {});
+}
+
+/**
+ * A script moves onto a second blueprint file that fills in the same, the way the app must move it
+ * (`EditorService.moveToBlueprint`): config, a changed description, config again. What HA names after
+ * the first save alone goes into the result, so a change in HA shows up.
+ */
+async function checkScriptMove(context) {
+  const { first, second, script } = TEST_DATA.scriptBlueprint;
+  const entityId = `script.${script.key}`;
+  const configPath = `/api/config/script/config/${script.key}`;
+  const scriptUsers = async (path) =>
+    (
+      await context.socket.call("search/related", {
+        item_type: "script_blueprint",
+        item_id: path,
+      })
+    ).script ?? [];
+  const saveScript = async (path, target, description = "") => {
+    await context.haRest("POST", configPath, {
+      alias: script.name,
+      description,
+      use_blueprint: { path, input: { target } },
+    });
+    await sleep(TIMING.settleMs);
+  };
+
+  await context.socket.call("blueprint/save", {
+    domain: "script",
+    path: first,
+    yaml: SCRIPT_BLUEPRINT,
+  });
+  await context.socket.call("blueprint/save", {
+    domain: "script",
+    path: second,
+    yaml: SCRIPT_BLUEPRINT.replace(
+      "  name: HA check script\n",
+      "  name: HA check script (Version 1)\n",
+    ),
+  });
+  const target = await createBoolean(context);
+  try {
+    await saveScript(first, target);
+    const onFirst = await becomes(async () =>
+      (await scriptUsers(first)).includes(entityId),
+    );
+    assert(onFirst, `HA does not name ${entityId} on ${first}`);
+
+    await saveScript(second, target);
+    const afterOne = (await scriptUsers(second)).includes(entityId);
+    await saveScript(second, target, " ");
+    await saveScript(second, target);
+
+    const onSecond = await becomes(async () =>
+      (await scriptUsers(second)).includes(entityId),
+    );
+    assert(onSecond, `HA does not name ${entityId} on ${second} after three saves`);
+    assert(
+      !(await scriptUsers(first)).includes(entityId),
+      `HA still names ${entityId} on ${first}`,
+    );
+
+    await context.haRest("POST", "/api/services/script/turn_on", {
+      entity_id: entityId,
+    });
+    const hasRun = await becomes(
+      async () => (await stateOf(context, target)) === "on",
+    );
+    assert(hasRun, `${target} stayed ${await stateOf(context, target)}`);
+    return `${entityId} on ${second} after three saves and ran; after one save HA named it there: ${afterOne}`;
+  } finally {
+    await context.haRest("DELETE", configPath).catch(() => {});
+    await sleep(TIMING.settleMs);
+    for (const path of [second, first]) {
+      await context.socket
+        .call("blueprint/delete", { domain: "script", path })
+        .catch(() => {});
+    }
+    await context.socket
+      .call("input_boolean/delete", {
+        input_boolean_id: target.slice("input_boolean.".length),
+      })
+      .catch(() => {});
+  }
+}
+
+/**
+ * "Blueprint daraus machen" and "Automation auf die Blueprint umstellen" through the app: a plain
+ * automation, an own blueprint that fills in the same, then the switch. Other values make another
+ * flow: refused unless confirmed on purpose.
+ */
+async function checkAdoptThroughApp(context) {
+  const { main, automation } = TEST_DATA.adoptBlueprint;
+  const target = await createBoolean(context);
+  const other = await createBoolean(context);
+  const configPath = `/api/config/automation/config/${automation.id}`;
+  try {
+    await context.haRest("POST", configPath, {
+      alias: automation.name,
+      description: "Made by hand",
+      triggers: [{ trigger: "event", event_type: "homeace_ha_check_never" }],
+      actions: [
+        { action: "input_boolean.turn_on", target: { entity_id: target } },
+      ],
+    });
+    await sleep(TIMING.settleMs);
+    const entityId = await automationEntity(context, automation.id);
+
+    const text = VERSION_1.replace(
+      "  name: HA check light\n",
+      "  name: HA check adopt\n",
+    );
+    const { recipe } = await context.app.ok("POST", "/api/blueprints/check", {
+      text,
+    });
+    const saved = await context.app.ok("POST", "/api/blueprints/own", {
+      recipe,
+    });
+    assert(saved.path === main, `saved at ${saved.path}`);
+
+    const adopt = `/api/blueprints/flows/${entityId}/adopt`;
+    const refused = await context.app.request("POST", adopt, {
+      domain: DOMAIN,
+      path: main,
+      values: { target: other },
+    });
+    assert(
+      refused.status === 409,
+      `another flow without confirming gave ${refused.status}`,
+    );
+    const adopted = await context.app.ok("POST", adopt, {
+      domain: DOMAIN,
+      path: main,
+      values: { target },
+    });
+    assert(adopted.isSame === true, `adopted ${JSON.stringify(adopted)}`);
+
+    const stored = await context.haRest("GET", configPath);
+    assert(
+      stored.use_blueprint?.path === main &&
+        stored.alias === automation.name &&
+        stored.description === "Made by hand" &&
+        stored.actions === undefined,
+      `stored ${JSON.stringify(stored)}`,
+    );
+    const onMain = await becomes(async () =>
+      (await usersOf(context, main)).includes(entityId),
+    );
+    assert(onMain, `HA does not name ${entityId} on ${main}`);
+    await runsAndSwitches(context, { entityId, target });
+    return `${entityId} switched onto ${main} with name and description, ran; another flow refused (409)`;
+  } finally {
+    await context.haRest("DELETE", configPath).catch(() => {});
+    await sleep(TIMING.settleMs);
+    const ref = `domain=${DOMAIN}&path=${encodeURIComponent(main)}`;
+    await context.app.request("DELETE", `/api/blueprints?${ref}`).catch(() => {});
+    await context.socket
+      .call("blueprint/delete", { domain: DOMAIN, path: main })
+      .catch(() => {});
+    for (const boolean of [target, other]) {
+      await context.socket
+        .call("input_boolean/delete", {
+          input_boolean_id: boolean.slice("input_boolean.".length),
+        })
+        .catch(() => {});
+    }
+  }
 }

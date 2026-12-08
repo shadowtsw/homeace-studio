@@ -184,6 +184,10 @@ export const CATALOG_RU: Catalog = {
   BLUEPRINT_VERSION_INVALID: "Нельзя перейти на версию {number}.",
   BLUEPRINT_VERSION_SAVED: "Новая версия сохранена.",
   BLUEPRINT_MOVED: "Переключено.",
+  BLUEPRINT_ADOPTED: "Переключено.",
+  BLUEPRINT_ADOPT_DIFFERS:
+    "С blueprint «{entityId}» работала бы иначе, чем сейчас. Подтверди это явно.",
+  BLUEPRINT_ALREADY_USED: "«{entityId}» уже работает из blueprint.",
   HELPER_NOT_DELETABLE:
     "{entityId} здесь удалить нельзя. Вспомогательные элементы-шаблоны и группы пока удаляйте в Home Assistant.",
 };

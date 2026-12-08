@@ -70,3 +70,14 @@ export function sourceHost(sourceUrl: string): string {
     return "";
   }
 }
+
+/**
+ * "Blueprint daraus machen" (0.17 scene B): automations and scripts HA knows that are not made
+ * from a blueprint themselves.
+ */
+export function canMakeBlueprintOf(
+  entry: { domain: string; isInRegistry: boolean },
+  blueprint: unknown,
+): boolean {
+  return (entry.domain === "automation" || entry.domain === "script") && entry.isInRegistry && !blueprint;
+}

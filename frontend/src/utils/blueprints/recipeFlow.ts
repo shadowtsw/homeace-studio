@@ -1,7 +1,7 @@
 import { FIELD_KIND, INPUT_TAG } from "@/core/blueprints/blueprintFormat";
 import { variablesIn } from "@/core/blueprints/formulas";
 import type { Recipe } from "@/core/blueprints/recipe";
-import { isInputRef, isRecord, isTemplate, type Raw } from "@/core/blueprints/tree";
+import { inputRef, isInputRef, isRecord, isTemplate, type Raw } from "@/core/blueprints/tree";
 import type { BlockChip, DisplayBlock, DisplayFlow } from "@/types/editor";
 import { toDisplayFlow, type ToDisplayFlowOptions } from "@/utils/flow/toDisplayFlow";
 
@@ -57,7 +57,45 @@ function mark({
   return value;
 }
 
-export type RecipeFlowOptions = Omit<ToDisplayFlowOptions, "flow"> & {
+/**
+ * The way back from `markedFlow` (0.17 scene E2: the app's flow editor changed the marked flow):
+ * markers become `!input` again, a target that only names a marker becomes the target input, a
+ * list holding only a slot item becomes the slot input itself.
+ */
+export function unmarkedFlow(config: Raw): Raw {
+  return unmark(config) as Raw;
+}
+
+function unmark(value: unknown): unknown {
+  if (typeof value === "string") {
+    const found = MARK_WHOLE.exec(value);
+    return found ? inputRef(found[1] ?? "") : value;
+  }
+  if (Array.isArray(value)) {
+    if (value.length === 1 && slotOf(value[0]) !== null) return inputRef(slotOf(value[0]) ?? "");
+    return value.map((item) => {
+      const slot = slotOf(item);
+      return slot !== null ? inputRef(slot) : unmark(item);
+    });
+  }
+  if (isRecord(value)) {
+    const keys = Object.keys(value);
+    const only = keys.length === 1 && keys[0] === "entity_id" ? value.entity_id : undefined;
+    if (typeof only === "string" && MARK_WHOLE.test(only)) return unmark(only);
+    return Object.fromEntries(keys.map((key) => [key, unmark(value[key])]));
+  }
+  return value;
+}
+
+/** A marker standing for an input, the whole text. */
+const MARK_WHOLE = /^homeace_input\.([A-Za-z0-9_-]+)$/;
+
+/** The marker of an input, as the flow view gets it (a target that names it, a value). */
+export function markOf(key: string, { isTarget = false } = {}): unknown {
+  return isTarget ? { entity_id: MARK + key } : MARK + key;
+}
+
+export type RecipeFlowOptions =Omit<ToDisplayFlowOptions, "flow"> & {
   recipe: Recipe;
   entityNames: Record<string, string>;
 };

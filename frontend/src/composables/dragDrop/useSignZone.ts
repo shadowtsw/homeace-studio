@@ -29,7 +29,7 @@ export function useSignZone({ sign, drop }: UseSignZoneOptions) {
   const zone: DropZone = {
     over(dragged) {
       const current = sign.value;
-      if (dragged.kind === DRAG_KIND.folder || !current) {
+      if (dragged.kind === DRAG_KIND.folder || dragged.kind === DRAG_KIND.place || !current) {
         reset();
         return null;
       }

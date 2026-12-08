@@ -85,6 +85,9 @@ export type MoveToBlueprintOptions = SaveBlueprintInputOptions & {
 /** Added to the description for the middle one of the three saves of a move. */
 const NUDGE = " ";
 
+/** What an automation or script keeps of its own when it switches onto a blueprint. */
+const ADOPT_KEPT_KEYS = ["id", "alias", "description"] as const;
+
 type DescribeOptions = {
   entityId: string;
   kind: FlowKind;
@@ -306,6 +309,45 @@ export class EditorService {
     }
 
     this.logger.log(`Moved ${entityId} onto blueprint ${path}`);
+    await this.versions.recordSaved({ entityId, user });
+  }
+
+  /**
+   * Puts a plain automation or script onto a blueprint file with these values ("Automation auf die
+   * Blueprint umstellen", scene B). Its ID, name and description stay; area, labels and folder live
+   * in HA's registries and stay anyway. Everything else comes from the blueprint. Saved three times
+   * like a move, since HA keeps the old flow when the blueprint fills in the same. The state before
+   * is kept as a version of its own first.
+   *
+   * @throws BadRequestException `BLUEPRINT_ALREADY_USED`, `FLOW_INVALID` when HA refuses.
+   */
+  async adoptBlueprint({ entityId, path, input, user }: MoveToBlueprintOptions): Promise<void> {
+    const { kind, key, stored } = await this.requireStoredFlow(entityId);
+
+    if (stored[BLUEPRINT_KEY] !== undefined) {
+      throw new BadRequestException(
+        apiError({ message: MESSAGE_ID.blueprintAlreadyUsed, details: { params: { entityId } } }),
+      );
+    }
+
+    await this.keepVersionBefore(entityId);
+    const head = Object.fromEntries(
+      ADOPT_KEPT_KEYS.filter((name) => stored[name] !== undefined).map((name) => [
+        name,
+        stored[name],
+      ]),
+    );
+    const config = { ...head, [BLUEPRINT_KEY]: { path, input } };
+    const description = typeof stored.description === "string" ? stored.description : "";
+    const nudged = { ...config, description: description + NUDGE };
+
+    for (const step of [config, nudged, config]) {
+      await this.editor.saveConfig({ kind, key, config: step }).catch((error: unknown) => {
+        throw toFlowError(error);
+      });
+    }
+
+    this.logger.log(`Put ${entityId} onto blueprint ${path}`);
     await this.versions.recordSaved({ entityId, user });
   }
 

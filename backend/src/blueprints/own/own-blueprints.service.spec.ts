@@ -1,6 +1,10 @@
 import { Logger } from "@nestjs/common";
 
-import type { Recipe } from "../../core/blueprints/recipe";
+import {
+  recipeFromAutomation,
+  withThingsAsIngredients,
+  type Recipe,
+} from "../../core/blueprints/recipe";
 import { createDemoHome } from "../../demo/demo-home";
 import { DemoHaConnectionService, DemoHaRestService } from "../../demo/demo-ha.services";
 import { FakeHa } from "../../demo/fake-ha";
@@ -96,7 +100,52 @@ function setup() {
     return stored?.use_blueprint.path;
   };
 
-  return { own, blueprints, versions, recipe, version2, automationOn, storedPath };
+  /** A plain automation (no blueprint), saved the way HA's own dialog does. */
+  async function plainAutomation(id = "plain1"): Promise<{ entityId: string; config: object }> {
+    const config = {
+      id,
+      alias: "Terrace light",
+      description: "On when someone comes",
+      triggers: [{ trigger: "state", entity_id: "binary_sensor.terrace_motion", to: "on" }],
+      actions: [
+        { action: "light.turn_on", target: { entity_id: "light.terrace" } },
+        { delay: { minutes: 2 } },
+      ],
+      mode: "restart",
+    };
+    await rest.post({ path: HA_REST_PATH.automationConfig + id, body: config });
+    const registry = await ha.call<HaEntityRegistryEntry[]>({
+      type: HA_COMMAND.entityRegistryList,
+    });
+    const entityId = registry.find((entry) => entry.unique_id === id)?.entity_id;
+    if (!entityId) throw new Error(`no entity for ${id}`);
+    return { entityId, config };
+  }
+
+  /** "Blueprint daraus machen" as the app does it: things become required ingredients. */
+  function recipeFrom(config: object) {
+    const plain = recipeFromAutomation({
+      config: config as Record<string, unknown>,
+      domain: DOMAIN,
+    });
+    return withThingsAsIngredients({ recipe: plain, nameOf: (thing) => String(thing.value) });
+  }
+
+  const storedConfig = (id: string) =>
+    rest.get<Record<string, unknown>>(HA_REST_PATH.automationConfig + id);
+
+  return {
+    own,
+    blueprints,
+    versions,
+    recipe,
+    version2,
+    automationOn,
+    storedPath,
+    plainAutomation,
+    recipeFrom,
+    storedConfig,
+  };
 }
 
 beforeEach(() => {
@@ -221,5 +270,75 @@ describe("OwnBlueprintsService", () => {
     await expect(
       own.versions({ domain: DOMAIN, path: "demo/light_on_motion.yaml" }),
     ).rejects.toMatchObject({ response: { message: "BLUEPRINT_PATH_INVALID" } });
+  });
+
+  it("switches a plain automation onto its own blueprint: same flow, name and description stay", async () => {
+    const { own, versions, plainAutomation, recipeFrom, storedConfig } = setup();
+    const { entityId, config } = await plainAutomation();
+    const made = recipeFrom(config);
+    const summary = await own.create({ recipe: made.recipe });
+    const ref = { domain: DOMAIN, path: summary.path };
+
+    const adopted = await own.adoptFlow({
+      ...ref,
+      entityId,
+      values: made.values,
+      allowDifferent: false,
+    });
+
+    expect(adopted).toEqual({ warnings: [], isSame: true });
+    expect(await storedConfig("plain1")).toEqual({
+      id: "plain1",
+      alias: "Terrace light",
+      description: "On when someone comes",
+      use_blueprint: { path: summary.path, input: made.values },
+    });
+    expect(versions.closeOpen).toHaveBeenCalledWith(entityId);
+    await expect(
+      own.adoptFlow({ ...ref, entityId, values: made.values, allowDifferent: true }),
+    ).rejects.toMatchObject({ response: { message: "BLUEPRINT_ALREADY_USED" } });
+  });
+
+  it("switches onto a blueprint that runs differently only when confirmed on purpose", async () => {
+    const { own, plainAutomation, recipeFrom, storedConfig } = setup();
+    const { entityId, config } = await plainAutomation();
+    const made = recipeFrom(config);
+    const summary = await own.create({ recipe: made.recipe });
+    const ref = { domain: DOMAIN, path: summary.path };
+    const other = { ...made.values, [Object.keys(made.values)[0]]: "binary_sensor.hall_motion" };
+
+    await expect(
+      own.adoptFlow({ ...ref, entityId, values: other, allowDifferent: false }),
+    ).rejects.toMatchObject({ response: { message: "BLUEPRINT_ADOPT_DIFFERS" } });
+    expect((await storedConfig("plain1"))?.use_blueprint).toBeUndefined();
+
+    const adopted = await own.adoptFlow({ ...ref, entityId, values: other, allowDifferent: true });
+    expect(adopted.isSame).toBe(false);
+  });
+
+  it("refuses to switch onto a blueprint that is not own, or with values missing", async () => {
+    const { own, plainAutomation, recipeFrom } = setup();
+    const { entityId, config } = await plainAutomation();
+    const made = recipeFrom(config);
+    const summary = await own.create({ recipe: made.recipe });
+
+    await expect(
+      own.adoptFlow({
+        domain: DOMAIN,
+        path: "demo/light_on_motion.yaml",
+        entityId,
+        values: VALUES,
+        allowDifferent: true,
+      }),
+    ).rejects.toMatchObject({ response: { message: "BLUEPRINT_PATH_INVALID" } });
+    await expect(
+      own.adoptFlow({
+        domain: DOMAIN,
+        path: summary.path,
+        entityId,
+        values: {},
+        allowDifferent: true,
+      }),
+    ).rejects.toMatchObject({ response: { message: "BLUEPRINT_VALUES_MISSING" } });
   });
 });

@@ -902,3 +902,13 @@ Express's 100 KB, and a larger body is `413 PAYLOAD_TOO_LARGE`.
   `POST /api/blueprints/flows`; `unusedCopy` names the frozen copy it left when nothing uses it any
   more (the app offers to remove it). `400 BLUEPRINT_VERSION_INVALID` for the same or an older
   version, or one no file holds.
+- `POST /api/blueprints/flows/:entityId/adopt` `{ domain, path, values, allowDifferent? }` puts a plain
+  automation or script onto the main file of an own blueprint ("Automation auf die Blueprint
+  umstellen", after "Blueprint daraus machen") → `{ warnings, isSame }` (`BLUEPRINT_ADOPTED`). Values
+  are checked like `POST /api/blueprints/flows`; then what the blueprint makes with them is compared
+  with the flow as it is (`core/blueprints/adopt.ts`, without id, alias, description). A different
+  flow is refused with `409 BLUEPRINT_ADOPT_DIFFERS` unless `allowDifferent` is true. The state
+  before is kept as a version; id, alias and description stay, area, labels and folder live in HA's
+  registries; saved three times like a move. `400 BLUEPRINT_ALREADY_USED` for a flow already on a
+  blueprint, `400 BLUEPRINT_PATH_INVALID` for a file outside `homeace/`, a frozen copy or another
+  domain, `422 BLUEPRINT_VALUES_MISSING`.

@@ -17,9 +17,18 @@
       </div>
     </div>
 
-    <section v-if="form.need.length > 0" class="recipe-card__group">
+    <section
+      v-if="form.need.length > 0 || isAuthoring"
+      v-drop-zone="zoneOf?.('required') ?? null"
+      class="recipe-card__group"
+      :class="zoneClass?.('required')"
+      data-recipe-zone="required"
+    >
       <h3 class="recipe-card__title">{{ t("blueprints.card.need") }}</h3>
-      <div class="recipe-card__tiles">
+      <p v-if="form.need.length === 0" class="recipe-card__drop-hint">
+        {{ t("blueprints.own.dropRequired") }}
+      </p>
+      <div v-else class="recipe-card__tiles">
         <RecipeTile
           v-for="key in form.need"
           :key="key"
@@ -28,6 +37,7 @@
           :tone="toneOf?.(key) ?? null"
           :note="noteOf?.(key) ?? null"
           :is-filling="isFilling"
+          v-bind="tileAttrs?.(`in:${key}`) ?? {}"
           @pick="(anchor) => emit('pick', { key, anchor })"
         >
           <template v-if="$slots.value" #value
@@ -37,7 +47,13 @@
       </div>
     </section>
 
-    <section v-if="shownPlug.length > 0" class="recipe-card__group">
+    <section
+      v-if="shownPlug.length > 0"
+      v-drop-zone="zoneOf?.('optional') ?? null"
+      class="recipe-card__group"
+      :class="zoneClass?.('optional')"
+      data-recipe-zone="optional"
+    >
       <button
         type="button"
         class="recipe-card__fold"
@@ -59,6 +75,7 @@
           :tone="toneOf?.(key) ?? null"
           :note="noteOf?.(key) ?? null"
           :is-filling="isFilling"
+          v-bind="tileAttrs?.(`in:${key}`) ?? {}"
           @pick="(anchor) => emit('pick', { key, anchor })"
         >
           <template v-if="$slots.value" #value
@@ -68,13 +85,22 @@
       </div>
     </section>
 
-    <section v-if="settingsCount > 0" class="recipe-card__group">
+    <section
+      v-if="settingsCount > 0 || isAuthoring"
+      v-drop-zone="zoneOf?.('optional') ?? null"
+      class="recipe-card__group"
+      :class="zoneClass?.('optional')"
+      data-recipe-zone="optional"
+    >
       <div class="recipe-card__head">
         <span class="recipe-card__title">{{ t("blueprints.card.settings") }}</span>
-        <small>{{
+        <small v-if="settingsCount > 0">{{
           t("blueprints.card.settingsHint", { count: settingsCount }, settingsCount)
         }}</small>
       </div>
+      <p v-if="settingsCount === 0" class="recipe-card__drop-hint">
+        {{ t("blueprints.own.dropOptional") }}
+      </p>
       <input
         v-if="form.isLarge"
         v-model="search"
@@ -107,6 +133,7 @@
             :tone="toneOf?.(key) ?? null"
             :note="noteOf?.(key) ?? null"
             :is-filling="isFilling"
+            v-bind="tileAttrs?.(`in:${key}`) ?? {}"
             @pick="(anchor) => emit('pick', { key, anchor })"
           >
             <template v-if="$slots.value" #value
@@ -122,6 +149,43 @@
         {{ t("blueprints.card.noneMine") }}
       </p>
     </section>
+
+    <!-- What the author fixed: every automation has it (dummy version 69); the third drop place -->
+    <section
+      v-if="fixed && (fixed.length > 0 || isAuthoring) && !isFilling"
+      v-drop-zone="zoneOf?.('fixed') ?? null"
+      class="recipe-card__group"
+      :class="zoneClass?.('fixed')"
+      data-recipe-zone="fixed"
+    >
+      <button
+        type="button"
+        class="recipe-card__fold"
+        :aria-expanded="isFixedOpen"
+        data-recipe-fixed
+        @click="openGroups = { ...openGroups, fixed: !isFixedOpen }"
+      >
+        <span class="mdi" :class="isFixedOpen ? 'mdi-chevron-down' : 'mdi-chevron-right'" />
+        <span class="recipe-card__title">{{ t("blueprints.own.fixed") }}</span>
+        <small>{{ t("blueprints.own.fixedHint", { count: fixed.length }, fixed.length) }}</small>
+      </button>
+      <template v-if="isFixedOpen">
+        <p v-if="fixed.length === 0" class="recipe-card__drop-hint">
+          {{ t("blueprints.own.dropFixed") }}
+        </p>
+        <div v-else class="recipe-card__tiles">
+          <FixedTile
+            v-for="place in fixed"
+            :key="place.path"
+            :place="place"
+            :is-marked="markedFixed === place.path"
+            :is-missing="isFixedMissing?.(place.path) ?? false"
+            v-bind="tileAttrs?.(`fx:${place.path}`) ?? {}"
+            @pick="(anchor) => emit('pickFixed', { path: place.path, anchor })"
+          />
+        </div>
+      </template>
+    </section>
   </div>
 </template>
 
@@ -132,7 +196,14 @@ import { useI18n } from "vue-i18n";
 import type { FormModel, FormSection } from "@/core/blueprints/formModel";
 import type { Ingredient, Recipe } from "@/core/blueprints/recipe";
 
+import { vDropZone, type DropZone } from "@/composables/dragDrop/useDragSession";
+import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
+
+import FixedTile from "./FixedTile.vue";
 import RecipeTile, { type TileNote, type TileTone } from "./RecipeTile.vue";
+
+/** The three drop places of an own blueprint's card. */
+export type RecipeZone = "required" | "optional" | "fixed";
 
 /**
  * The recipe card (0.17, dummy version 74): what a blueprint needs, what can be plugged in, and its
@@ -153,11 +224,25 @@ const props = defineProps<{
    * it, a large blueprint shows only those at first ("Nur meine").
    */
   isMine?: (key: string) => boolean;
+  /** The fixed values of the flow ("Fest eingestellt"); absent: no such group. */
+  fixed?: FixedPlace[];
+  markedFixed?: string | null;
+  isFixedMissing?: (path: string) => boolean;
+  /** An own blueprint being edited: groups are drop places, empty ones say what goes there. */
+  isAuthoring?: boolean;
+  /** The drop place of a group: required ("Das brauchst du"), optional, fixed. */
+  zoneOf?: (zone: RecipeZone) => DropZone | null;
+  /** How a group looks while a place is dragged (lights up, steps back, under the pointer). */
+  zoneClass?: (zone: RecipeZone) => string;
+  /** Context menu and drag of a tile (`in:<key>` / `fx:<path>`). */
+  tileAttrs?: (place: string) => Record<string, unknown>;
 }>();
 
 const emit = defineEmits<{
   /** A tile was clicked: mark it and open its window next to it. */
   pick: [options: { key: string; anchor: HTMLElement }];
+  /** A fixed value's tile was clicked. */
+  pickFixed: [options: { path: string; anchor: HTMLElement }];
 }>();
 
 defineSlots<{
@@ -214,6 +299,8 @@ watch(
 );
 
 const shownPlug = computed(() => props.form.plug.filter(isShown));
+/** Open on an own blueprint (it is edited there), folded on others. */
+const isFixedOpen = computed(() => openGroups.value.fixed ?? Boolean(props.isAuthoring));
 const isPlugOpen = computed(
   () => openGroups.value.plug ?? (isNarrowed.value || props.form.isPlugOpen),
 );
@@ -242,6 +329,13 @@ watch(
     }
     const section = props.form.settings.find((item) => item.fields.includes(key));
     if (section?.key && !isSectionOpen(section.key)) toggleSection(section.key);
+  },
+);
+
+watch(
+  () => props.markedFixed,
+  (path) => {
+    if (path && !isFixedOpen.value) openGroups.value = { ...openGroups.value, fixed: true };
   },
 );
 
@@ -332,6 +426,31 @@ function sectionName(key: string): string {
 
 .recipe-card__search {
   width: 100%;
+}
+
+.recipe-card__drop-hint {
+  margin: 0;
+  padding: 10px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+/* While a place is dragged (0.17): fitting groups light up, the others step back */
+.recipe-card__group.is-drop-ok {
+  outline: 2px dashed var(--accent);
+  outline-offset: 4px;
+  border-radius: 10px;
+}
+
+.recipe-card__group.is-drop-over {
+  outline-style: solid;
+  background: var(--accent-soft);
+}
+
+.recipe-card__group.is-drop-no {
+  opacity: 0.4;
 }
 
 .recipe-card__none {
