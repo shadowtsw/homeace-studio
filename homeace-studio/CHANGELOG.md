@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.16.2
+
+- New in the same repository: **HomeAce Studio Demo**. It shows HomeAce Studio on an invented home and has no rights
+  in Home Assistant, so you can try everything without touching your setup. A "Demo" mark in its top bar explains
+  it and leads to the real app.
+- Fixed: when Home Assistant is too slow to send its data, HomeAce Studio no longer stops and stays off. It says
+  "Home Assistant did not answer in time. Reload to see whether it worked anyway." instead.
+- A request that is too large is now answered as such, instead of as a server error.
+
 ## 0.16.1
 
 - The window that opens on a chip in a flow stands out from the flow below: in dark mode it is a little lighter,
