@@ -10,6 +10,7 @@ import {
 import {
   fetchCheckup,
   ignoreFinding,
+  QUIET_CHECKUP_KINDS,
   restoreFindings,
   type CheckupFinding,
 } from "@/services/checkupService";
@@ -115,12 +116,20 @@ export const useCheckupStore = defineStore("checkup", () => {
     await load();
   }
 
+  /** An entry's findings for its banner and flow; quiet kinds (an older version) left out. */
   function findingsFor(entityId: string | null | undefined): CheckupFinding[] {
-    return entityId ? (byEntity.value.get(entityId) ?? []) : [];
+    const found = entityId ? (byEntity.value.get(entityId) ?? []) : [];
+    return found.filter((finding) => !QUIET_CHECKUP_KINDS.has(finding.kind));
   }
+
+  /** The number on "Durchsicht": findings that need a look, quiet kinds not counted. */
+  const count = computed(
+    () => findings.value.filter((finding) => !QUIET_CHECKUP_KINDS.has(finding.kind)).length,
+  );
 
   return {
     findings,
+    count,
     ignoredCount,
     trash,
     isLoading,

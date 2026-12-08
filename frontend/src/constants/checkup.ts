@@ -26,6 +26,7 @@ export const CHECKUP_CARD_ICON: Record<CheckupCard, string> = {
   failed: "mdi-alert-circle-outline",
   unused: "mdi-cancel",
   stale: "mdi-clock-outline",
+  behind: "mdi-arrow-up-bold-circle-outline",
   trash: "mdi-delete-outline",
 };
 
@@ -33,5 +34,6 @@ export const CHECKUP_CARD_ICON: Record<CheckupCard, string> = {
 export const CHECKUP_CARD_NEW_IN: Partial<Record<CheckupCard, string>> = {
   battery: "0.15",
   standStill: "0.17",
+  behind: "0.17",
   trash: "0.15",
 };

@@ -53,7 +53,7 @@ see.
 | Cards in the list column | `frontend/src/components/checkup/CheckupList.vue`, cards in `constants/checkup.ts`, choice in `utils/checkup/cards.ts` |
 | A card's content in the detail column (findings with "Öffnen" and ignore, restore hidden; or the trash) | `frontend/src/components/checkup/CheckupCardView.vue`, `CheckupTrash.vue`; switched in `components/layout/StudioDetail.vue` |
 | Banner in the detail (to the flow, to the history, turn off, delete, ignore) | `frontend/src/components/checkup/CheckupBanner.vue` |
-| Store (`findings`, `trash`, `card`, `countOf`, `findingsFor(entityId)`) | `frontend/src/stores/checkupStore.ts`, `services/checkupService.ts` |
+| Store (`findings`, `trash`, `card`, `countOf`, `count` without quiet kinds, `findingsFor(entityId)` without quiet kinds; `QUIET_CHECKUP_KINDS` = `behind`) | `frontend/src/stores/checkupStore.ts`, `services/checkupService.ts` |
 
 ## Recently deleted
 

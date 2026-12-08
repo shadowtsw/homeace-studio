@@ -47,6 +47,17 @@
               </span>
             </span>
           </span>
+          <button
+            v-if="finding.kind === 'behind' && finding.older"
+            class="btn btn--sm"
+            type="button"
+            data-checkup-move
+            @click="moveOn(finding)"
+          >
+            <span class="mdi mdi-arrow-up-bold" />{{
+              t("blueprints.versions.moveTo", { number: finding.older.latest })
+            }}
+          </button>
           <button class="btn btn--sm" type="button" @click="emit('select', finding.entityId)">
             <span class="mdi mdi-open-in-new" />{{ t("checkup.open") }}
           </button>
@@ -95,6 +106,7 @@ import BatteryToolbar from "@/components/battery/BatteryToolbar.vue";
 import { CHECKUP_BATTERY, CHECKUP_TRASH, type CheckupCard } from "@/constants/checkup";
 import { ENTRY_KIND_ICON } from "@/constants/entries";
 import type { CheckupFinding } from "@/services/checkupService";
+import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
 import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
 import { useCheckupStore } from "@/stores/checkupStore";
 import { useMessagesStore } from "@/stores/messagesStore";
@@ -125,6 +137,7 @@ const checkup = useCheckupStore();
 const messages = useMessagesStore();
 const toasts = useToastStore();
 const busy = useBusyStore();
+const versions = useBlueprintVersionsStore();
 
 const title = computed(() => t(cardTitleKey(props.card)));
 const hint = computed(() => {
@@ -158,7 +171,23 @@ function reason(finding: CheckupFinding): string {
         : t("checkup.rows.never");
       return finding.isOn ? when : `${when} · ${t("checkup.rows.off")}`;
     }
+    case "behind":
+      return finding.older
+        ? t("checkup.rows.behind", {
+            number: finding.older.number,
+            name: finding.older.name,
+            latest: finding.older.latest,
+          })
+        : t("checkup.kinds.behind");
   }
+}
+
+/** "Auf Version N umstellen …" for this one: the same dialog as on the blueprint (E3 c). */
+function moveOn(finding: CheckupFinding): void {
+  const older = finding.older;
+  if (!older) return;
+  const domain = finding.entryKind === "script" ? "script" : "automation";
+  void versions.openMove({ domain, path: older.path }, [finding.entityId]);
 }
 
 function showError(error: unknown): void {

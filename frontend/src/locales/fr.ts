@@ -1443,7 +1443,6 @@ const fr: MessageSchema = {
       use: "Utiliser",
       tabs: { recipe: "Ingrédients et déroulement", users: "Utilisé par" },
       origin: {
-        own: "Votre propre blueprint",
         imported: "Importé",
         missing: "Le fichier manque ; c’est pourquoi le nom du fichier figure ici.",
         importedFrom: "Importé de {host}",
@@ -1579,9 +1578,6 @@ const fr: MessageSchema = {
       newThing: "Nouvel ingrédient « {name} » : chaque automatisation branche son propre appareil.",
       changes: "1 modification | {count} modifications",
       save: "Enregistrer dans HA",
-      saveTitle: "Enregistrer le blueprint ?",
-      saveText:
-        "1 automatisation passe à la nouvelle version. Si elle est à l'arrêt ensuite, vous la réparez dans le déroulement. | {count} automatisations passent à la nouvelle version. Si l'une d'elles est à l'arrêt ensuite, vous la réparez dans le déroulement.",
       blockedMissing: "Il manque encore 1 valeur fixée. | Il manque encore {count} valeurs fixées.",
       saved: "Blueprint enregistré.",
       saveFailed: "L'enregistrement n'a pas fonctionné.",
@@ -1731,6 +1727,70 @@ const fr: MessageSchema = {
         boolean: "par exemple allumé seulement si quelqu’un est là",
         time: "par exemple plus tard si personne n’est là",
         text: "par exemple un autre texte la nuit",
+      },
+    },
+    versions: {
+      number: "Version {number}",
+      title: "Versions",
+      keepNote:
+        "Les versions sur lesquelles tourne une automatisation sont toujours gardées ; des autres, les {max} dernières.",
+      copyUnused:
+        "La version {number} n’est plus utilisée. Son fichier est encore dans Home Assistant.",
+      removeCopy: "Supprimer le fichier",
+      noUsers: "aucune automatisation",
+      users: "1 automatisation | {count} automatisations",
+      ownFile: "fichier propre {file}",
+      foot: "Chaque enregistrement donne un nouveau numéro. Si une automatisation tourne sur une version plus ancienne, celle-ci reste dans Home Assistant comme fichier de blueprint à part et tourne aussi sans HomeAce.",
+      restore: "Restaurer la version {number} …",
+      restored: "Version {number} restaurée",
+      madeFrom: "créé à partir de ton automatisation « {name} »",
+      savedStay:
+        "Enregistré. 1 automatisation reste sur la version précédente. | Enregistré. {count} automatisations restent sur la version précédente.",
+      originOwn: "Blueprint perso · version {number}",
+      olderGroup: "Sur des versions plus anciennes",
+      moveTo: "Passer à la version {number} …",
+      newerExists: ", la version {number} existe",
+      filling:
+        "Saisis les valeurs manquantes pour la version {number}. Seul l’enregistrement fait passer l’automatisation.",
+      fillSave: "Enregistrer et passer",
+      runningNote:
+        "En cours. Enregistrer interrompt l’exécution ; ce qui devait suivre n’a plus lieu.",
+      moveFailed: "Le passage n’a pas fonctionné.",
+      movedOne: "« {name} » est maintenant sur la version {number}.",
+      movedMany: "{count} automatisations sont maintenant sur la version {number}.",
+      copyLeft:
+        "La version {numbers} n’est plus utilisée ; son fichier est encore dans Home Assistant. | Les versions {numbers} ne sont plus utilisées ; leurs fichiers sont encore dans Home Assistant.",
+      copyRemoved:
+        "Fichier supprimé. La version reste dans l’onglet « Versions ». | {count} fichiers supprimés. Les versions restent dans l’onglet « Versions ».",
+      compare: {
+        ingredient: "Ingrédient",
+        optional: "Par défaut {fallback}",
+        titlePrev: "Ce que la version {number} a changé",
+      },
+      target: {
+        title: "À quelles automatisations la version {number} doit-elle s’appliquer ?",
+        saveIntro:
+          "Les autres continuent sans changement sur la version {from}. Pour cela, HomeAce garde la version {from} comme fichier de blueprint à part ; il tourne aussi sans HomeAce.",
+        moveIntro:
+          "Les autres restent sur leur version. Avant le passage, HomeAce garde une version de chaque automatisation ; son onglet « Versions » rétablit l’ancien état.",
+        all: "Toutes",
+        none: "Aucune",
+        loading: "Vérification …",
+        empty: "Aucune automatisation n’est sur une version plus ancienne.",
+        toggle: "Choisir « {name} »",
+        fill: "Saisir la valeur …",
+        changes: "Ce qui change :",
+        changesSince: "Ce qui change depuis la version {number} :",
+        missing: "À vérifier : {names} manque ici, l’automatisation serait ensuite à l’arrêt",
+        unused: "{names} : la valeur propre ici n’a plus d’effet dans la version {number}",
+        runningSave: "En cours : enregistrer interrompt l’exécution",
+        runningMove: "En cours : passer interrompt l’exécution",
+        fits: "Convient",
+        now: "actuellement version {number}",
+        moveNone: "Aucune choisie",
+        moveFor: "Faire passer {count} sur {total}",
+        saveNone: "Enregistrer, toutes restent sur la version {from}",
+        saveFor: "Enregistrer pour {count} sur {total}",
       },
     },
     values: {
@@ -2337,6 +2397,7 @@ const fr: MessageSchema = {
       unused: "Entrées qu’aucune automatisation n’utilise",
       stale: "Silencieux depuis 30 jours ou jamais lancé",
       trash: "Gardés 30 jours, avec leurs versions",
+      behind: "Blueprint perso, version plus ancienne",
     },
     kinds: {
       standStill: "À l’arrêt",
@@ -2345,6 +2406,7 @@ const fr: MessageSchema = {
       failed: "Dernière exécution en échec",
       unused: "Utilisée nulle part",
       stale: "Inactive depuis longtemps",
+      behind: "Version plus ancienne",
     },
     hints: {
       standStill:
@@ -2356,6 +2418,8 @@ const fr: MessageSchema = {
       unused:
         "Aucune automatisation ni aucun script n'utilise cette entrée. HomeAce Studio ne vérifie pas les tableaux de bord.",
       stale: "Pas déclenchée depuis plus de 30 jours, ou jamais. Est-elle encore utile ?",
+      behind:
+        "Tourne sur une version plus ancienne de ton blueprint perso. C’est permis ; tu peux la faire passer quand tu veux.",
     },
     rows: {
       standStill: {
@@ -2370,6 +2434,7 @@ const fr: MessageSchema = {
       never: "Jamais exécutée",
       lastRun: "Dernière fois {time}",
       off: "désactivée",
+      behind: "Blueprint « {name} » : version {number}, la version {latest} existe",
     },
     banner: {
       standStill: {

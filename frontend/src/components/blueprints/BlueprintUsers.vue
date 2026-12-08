@@ -3,23 +3,42 @@
     <p v-if="users.length === 0" class="blueprint-users__empty">
       {{ t("blueprints.users.none") }}
     </p>
-    <button
-      v-for="user in rows"
-      :key="user.entityId"
-      type="button"
-      class="blueprint-users__row"
-      :data-blueprint-user="user.entityId"
-      @click="emit('select', user.entityId)"
-    >
-      <span class="blueprint-users__icon" :class="`kind-${user.kind}`">
-        <span class="mdi" :class="ENTRY_KIND_ICON[user.kind]" />
-      </span>
-      <span class="blueprint-users__main">
-        <b>{{ user.name }}</b>
-        <small :class="{ 'blueprint-users__sub--err': user.isStill }">{{ user.sub }}</small>
-      </span>
-      <span class="mdi mdi-chevron-right" />
-    </button>
+    <template v-for="group in groups" :key="group.isOlder ? 'older' : 'newest'">
+      <!-- Older versions apart, with the way onto the newest (E3 c, dummy version 73) -->
+      <div v-if="group.isOlder" class="blueprint-users__head" data-blueprint-users-older>
+        <b>{{ t("blueprints.versions.olderGroup") }}</b>
+        <span class="blueprint-users__count">{{ group.rows.length }}</span>
+        <span class="blueprint-users__spacer" />
+        <button
+          v-if="latest !== undefined"
+          class="btn btn--sm"
+          type="button"
+          data-blueprint-move-all
+          @click="emit('moveAll')"
+        >
+          <span class="mdi mdi-arrow-up-bold" />{{
+            t("blueprints.versions.moveTo", { number: latest })
+          }}
+        </button>
+      </div>
+      <button
+        v-for="user in group.rows"
+        :key="user.entityId"
+        type="button"
+        class="blueprint-users__row"
+        :data-blueprint-user="user.entityId"
+        @click="emit('select', user.entityId)"
+      >
+        <span class="blueprint-users__icon" :class="`kind-${user.kind}`">
+          <span class="mdi" :class="ENTRY_KIND_ICON[user.kind]" />
+        </span>
+        <span class="blueprint-users__main">
+          <b>{{ user.name }}</b>
+          <small :class="{ 'blueprint-users__sub--err': user.isStill }">{{ user.sub }}</small>
+        </span>
+        <span class="mdi mdi-chevron-right" />
+      </button>
+    </template>
   </div>
 </template>
 
@@ -38,9 +57,19 @@ const UNAVAILABLE = "unavailable";
  * Who uses a blueprint (0.17 scene A1, "Benutzt von"): each entry with its folder and whether it is
  * off or stands still; a click opens it, "← <blueprint>" leads back.
  */
-const props = defineProps<{ users: string[] }>();
+const props = defineProps<{
+  users: string[];
+  /** Own blueprints: those on an older version, with the version each runs on. */
+  older?: { entityId: string; number: number }[];
+  /** The newest version, for "Auf Version N umstellen …". */
+  latest?: number;
+}>();
 
-const emit = defineEmits<{ select: [entityId: string] }>();
+const emit = defineEmits<{
+  select: [entityId: string];
+  /** "Auf Version N umstellen …" for every one on an older version. */
+  moveAll: [];
+}>();
 
 const { t } = useI18n();
 const entriesStore = useEntriesStore();
@@ -53,6 +82,10 @@ type UserRow = {
   isStill: boolean;
 };
 
+const olderOf = computed(
+  () => new Map((props.older ?? []).map((item) => [item.entityId, item.number])),
+);
+
 const rows = computed<UserRow[]>(() => {
   const byId = new Map(entriesStore.entries.map((entry) => [entry.entityId, entry]));
   return props.users
@@ -61,7 +94,11 @@ const rows = computed<UserRow[]>(() => {
       const kind: EntryKind = entityId.startsWith("script.") ? "script" : "automation";
       if (!entry) return { entityId, name: entityId, kind, sub: "", isStill: false };
 
-      const folder = entry.categoryPath ?? t("blueprints.users.noFolder");
+      const version = olderOf.value.get(entityId);
+      const folder = [
+        entry.categoryPath ?? t("blueprints.users.noFolder"),
+        ...(version !== undefined ? [t("blueprints.versions.number", { number: version })] : []),
+      ].join(" · ");
       const isStill = entry.state === UNAVAILABLE;
       const state = isStill
         ? t("blueprints.users.still")
@@ -78,12 +115,36 @@ const rows = computed<UserRow[]>(() => {
     })
     .sort((a, b) => a.name.localeCompare(b.name));
 });
+
+/** On the newest first, then "Auf älteren Versionen"; groups without rows left out. */
+const groups = computed(() =>
+  [
+    { isOlder: false, rows: rows.value.filter((row) => !olderOf.value.has(row.entityId)) },
+    { isOlder: true, rows: rows.value.filter((row) => olderOf.value.has(row.entityId)) },
+  ].filter((group) => group.rows.length > 0),
+);
 </script>
 
 <style scoped>
 .blueprint-users {
   display: grid;
   gap: 6px;
+}
+
+.blueprint-users__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.blueprint-users__count {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.blueprint-users__spacer {
+  flex: 1;
 }
 
 .blueprint-users__empty {

@@ -42,7 +42,12 @@ const DEFAULT_DEVICE_ICON = "mdi-circle-medium";
  * Turns a version's config into the lines of the compare view, in the same words as the flow view
  * (automations, scripts) or the scene editor (scenes), and writes the one-line summaries.
  */
-export function useVersionLines({ entry }: { entry: Ref<Entry | null> }) {
+export function useVersionLines({
+  entry,
+}: {
+  /** Only its kind and ID count; a blueprint version passes the kind it makes. */
+  entry: Ref<Pick<Entry, "kind" | "entityId"> | null>;
+}) {
   const { t, te } = useI18n();
   const editorStore = useEditorStore();
   const lookups = useLookupsStore();

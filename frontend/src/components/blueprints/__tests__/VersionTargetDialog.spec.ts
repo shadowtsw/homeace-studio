@@ -1,0 +1,92 @@
+// @vitest-environment jsdom
+import { mount } from "@vue/test-utils";
+import { createPinia, setActivePinia } from "pinia";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createI18n } from "vue-i18n";
+
+import de from "@/locales/de";
+import { TARGET_HINT, type TargetRow } from "@/utils/blueprints/versionTargets";
+
+import VersionTargetDialog from "../VersionTargetDialog.vue";
+
+const rows: TargetRow[] = [
+  { entityId: "automation.oben", from: 1, hints: [{ kind: TARGET_HINT.fits }], canPick: true },
+  {
+    entityId: "automation.unten",
+    from: 1,
+    hints: [{ kind: TARGET_HINT.missing, names: ["Lampe"] }],
+    canPick: false,
+  },
+  {
+    entityId: "automation.keller",
+    from: 2,
+    hints: [{ kind: TARGET_HINT.unused, names: ["Wartezeit"] }, { kind: TARGET_HINT.running }],
+    canPick: true,
+  },
+];
+
+function setup(mode: "save" | "move") {
+  return mount(VersionTargetDialog, {
+    props: { mode, number: 3, from: 2, rows, changes: ["Lampe neu"], isBusy: false },
+    attachTo: document.body,
+    global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] },
+  });
+}
+
+describe("VersionTargetDialog (Für welche Automationen soll Version N gelten?)", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("picks every row that can be and says what each one means", () => {
+    const wrapper = setup("save");
+
+    expect(wrapper.text()).toContain("Für welche Automationen soll Version 3 gelten?");
+    expect(wrapper.find("[data-version-confirm]").text()).toBe("Für 2 von 3 speichern");
+    const locked = wrapper.find('[data-version-row="automation.unten"] input');
+    expect((locked.element as HTMLInputElement).disabled).toBe(true);
+    expect(wrapper.find('[data-version-row="automation.unten"]').text()).toContain(
+      "„Lampe“ fehlt hier, die Automation stünde danach still",
+    );
+    const keller = wrapper.find('[data-version-row="automation.keller"]').text();
+    expect(keller).toContain("hat in Version 3 keine Wirkung mehr");
+    expect(keller).toContain("Läuft gerade: Speichern bricht den Durchlauf ab");
+    expect(wrapper.find("[data-version-fill]").exists()).toBe(false);
+  });
+
+  it("saves with none picked, so all stay on the version so far", async () => {
+    const wrapper = setup("save");
+    await wrapper.find("[data-version-none]").trigger("click");
+
+    expect(wrapper.find("[data-version-confirm]").text()).toBe(
+      "Speichern, alle bleiben auf Version 2",
+    );
+    await wrapper.find("[data-version-confirm]").trigger("click");
+    expect(wrapper.emitted("confirm")).toEqual([[[]]]);
+  });
+
+  it("moves only what is picked and offers Wert eintragen for a missing value", async () => {
+    const wrapper = setup("move");
+
+    expect(wrapper.find('[data-version-row="automation.keller"]').text()).toContain(
+      "jetzt Version 2",
+    );
+    await wrapper.find('[data-version-row="automation.oben"] input').trigger("change");
+    expect(wrapper.find("[data-version-confirm]").text()).toBe("Für 1 von 3 umstellen");
+    await wrapper.find("[data-version-confirm]").trigger("click");
+    expect(wrapper.emitted("confirm")).toEqual([[["automation.keller"]]]);
+
+    await wrapper.find("[data-version-fill]").trigger("click");
+    expect(wrapper.emitted("fill")).toEqual([["automation.unten"]]);
+  });
+
+  it("cannot move with nothing picked", async () => {
+    const wrapper = setup("move");
+    await wrapper.find("[data-version-none]").trigger("click");
+
+    const confirm = wrapper.find("[data-version-confirm]");
+    expect(confirm.text()).toBe("Keine gewählt");
+    expect((confirm.element as HTMLButtonElement).disabled).toBe(true);
+  });
+});

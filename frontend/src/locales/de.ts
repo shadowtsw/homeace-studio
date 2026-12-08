@@ -1425,7 +1425,6 @@ export default {
       use: "Verwenden",
       tabs: { recipe: "Zutaten und Ablauf", users: "Benutzt von" },
       origin: {
-        own: "Eigene Blueprint",
         imported: "Importiert",
         missing: "Die Datei fehlt; hier steht deshalb der Dateiname.",
         importedFrom: "Importiert von {host}",
@@ -1554,9 +1553,6 @@ export default {
       newThing: "Neue Zutat „{name}“: jede Automation schließt ihr eigenes Gerät an.",
       changes: "1 Änderung | {count} Änderungen",
       save: "In HA speichern",
-      saveTitle: "Blueprint speichern?",
-      saveText:
-        "1 Automation ändert sich auf die neue Fassung. Steht sie danach still, reparierst du sie im Ablauf. | {count} Automationen ändern sich auf die neue Fassung. Steht danach eine still, reparierst du sie im Ablauf.",
       blockedMissing: "Es fehlt noch 1 fester Wert. | Es fehlen noch {count} feste Werte.",
       saved: "Blueprint gespeichert.",
       saveFailed: "Speichern hat nicht geklappt.",
@@ -1706,6 +1702,70 @@ export default {
         boolean: "zum Beispiel nur an, wenn jemand zu Hause ist",
         time: "zum Beispiel später, wenn niemand zu Hause ist",
         text: "zum Beispiel nachts ein anderer Text",
+      },
+    },
+    versions: {
+      number: "Version {number}",
+      title: "Versionen",
+      keepNote:
+        "Versionen, auf denen eine Automation läuft, bleiben immer; von den übrigen die letzten {max}.",
+      copyUnused:
+        "Version {number} wird nicht mehr benutzt. Ihre Datei liegt noch in Home Assistant.",
+      removeCopy: "Datei entfernen",
+      noUsers: "keine Automation",
+      users: "1 Automation | {count} Automationen",
+      ownFile: "eigene Datei {file}",
+      foot: "Jedes Speichern gibt eine neue Nummer. Läuft eine Automation auf einer älteren Version, liegt diese als eigene Blueprint-Datei in Home Assistant und läuft auch ohne HomeAce.",
+      restore: "Version {number} zurückholen …",
+      restored: "Version {number} zurückgeholt",
+      madeFrom: "aus deiner Automation „{name}“ gemacht",
+      savedStay:
+        "Gespeichert. 1 Automation bleibt auf der vorigen Version. | Gespeichert. {count} Automationen bleiben auf der vorigen Version.",
+      originOwn: "Eigene Blueprint · Version {number}",
+      olderGroup: "Auf älteren Versionen",
+      moveTo: "Auf Version {number} umstellen …",
+      newerExists: ", es gibt Version {number}",
+      filling:
+        "Trag die fehlenden Werte für Version {number} ein. Erst das Speichern stellt die Automation um.",
+      fillSave: "Speichern und umstellen",
+      runningNote:
+        "Läuft gerade. Speichern bricht den Durchlauf ab; was danach noch käme, passiert nicht mehr.",
+      moveFailed: "Umstellen hat nicht geklappt.",
+      movedOne: "„{name}“ steht jetzt auf Version {number}.",
+      movedMany: "{count} Automationen stehen jetzt auf Version {number}.",
+      copyLeft:
+        "Version {numbers} wird nicht mehr benutzt; ihre Datei liegt noch in Home Assistant. | Versionen {numbers} werden nicht mehr benutzt; ihre Dateien liegen noch in Home Assistant.",
+      copyRemoved:
+        "Datei entfernt. Die Version bleibt im Reiter „Versionen“. | {count} Dateien entfernt. Die Versionen bleiben im Reiter „Versionen“.",
+      compare: {
+        ingredient: "Zutat",
+        optional: "Vorgabe {fallback}",
+        titlePrev: "Was sich in Version {number} geändert hat",
+      },
+      target: {
+        title: "Für welche Automationen soll Version {number} gelten?",
+        saveIntro:
+          "Die anderen laufen unverändert auf Version {from} weiter. HomeAce hebt Version {from} dafür als eigene Blueprint-Datei auf; die läuft auch ohne HomeAce.",
+        moveIntro:
+          "Die anderen bleiben auf ihrer Version. Vor dem Umstellen legt HomeAce von jeder Automation eine Version ab; ihr Reiter „Versionen“ holt den alten Stand zurück.",
+        all: "Alle",
+        none: "Keine",
+        loading: "Wird geprüft …",
+        empty: "Keine Automation steht auf einer älteren Version.",
+        toggle: "„{name}“ wählen",
+        fill: "Wert eintragen …",
+        changes: "Was sich ändert:",
+        changesSince: "Was sich ändert seit Version {number}:",
+        missing: "Prüfen: {names} fehlt hier, die Automation stünde danach still",
+        unused: "{names}: der eigene Wert hier hat in Version {number} keine Wirkung mehr",
+        runningSave: "Läuft gerade: Speichern bricht den Durchlauf ab",
+        runningMove: "Läuft gerade: Umstellen bricht den Durchlauf ab",
+        fits: "Passt",
+        now: "jetzt Version {number}",
+        moveNone: "Keine gewählt",
+        moveFor: "Für {count} von {total} umstellen",
+        saveNone: "Speichern, alle bleiben auf Version {from}",
+        saveFor: "Für {count} von {total} speichern",
       },
     },
     values: {
@@ -2312,6 +2372,7 @@ export default {
       unused: "Helfer, die kein Ablauf benutzt",
       stale: "Seit 30 Tagen still oder nie gelaufen",
       trash: "30 Tage aufgehoben, samt Versionen",
+      behind: "Eigene Blueprint, ältere Version",
     },
     kinds: {
       standStill: "Steht still",
@@ -2320,6 +2381,7 @@ export default {
       failed: "Zuletzt mit Fehler",
       unused: "Wird nirgends benutzt",
       stale: "Lange nicht gelaufen",
+      behind: "Ältere Version",
     },
     hints: {
       standStill:
@@ -2331,6 +2393,8 @@ export default {
       unused:
         "Kein Ablauf und kein Skript benutzt diesen Helfer. Dashboards prüft HomeAce Studio nicht.",
       stale: "Seit mehr als 30 Tagen nicht ausgelöst, oder noch nie. Wird sie noch gebraucht?",
+      behind:
+        "Läuft auf einer älteren Version deiner eigenen Blueprint. Das ist erlaubt; umstellen kannst du, wann du willst.",
     },
     rows: {
       standStill: {
@@ -2345,6 +2409,7 @@ export default {
       never: "Noch nie gelaufen",
       lastRun: "Zuletzt {time}",
       off: "ausgeschaltet",
+      behind: "Blueprint „{name}“: Version {number}, es gibt Version {latest}",
     },
     banner: {
       standStill: {

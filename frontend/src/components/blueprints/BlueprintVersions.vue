@@ -1,0 +1,172 @@
+<template>
+  <div class="blueprint-versions" data-blueprint-versions>
+    <p v-if="!read || read.status === 'loading'" class="blueprint-versions__note">
+      {{ t("versions.loading") }}
+    </p>
+    <p v-else-if="read.status === 'error'" class="blueprint-versions__note">
+      {{ messages.textFor({ error: read.error, fallback: t("versions.loadFailed") }) }}
+    </p>
+    <template v-else>
+      <div class="blueprint-versions__head">
+        <b>{{ t("blueprints.versions.title") }}</b>
+        <small>{{ t("blueprints.versions.keepNote", { max: MAX_OWN_VERSIONS }) }}</small>
+      </div>
+
+      <!-- A frozen copy nobody runs on any more: removing it is only offered (E3 d) -->
+      <p
+        v-for="item in unusedCopies"
+        :key="item.number"
+        class="blueprint-versions__offer"
+        :data-blueprint-copy-unused="item.number"
+      >
+        <span class="mdi mdi-file-outline" />
+        <span>{{ t("blueprints.versions.copyUnused", { number: item.number }) }}</span>
+        <button
+          class="btn btn--sm"
+          type="button"
+          :disabled="isRemoving"
+          data-blueprint-copy-remove
+          @click="remove(item.path)"
+        >
+          {{ t("blueprints.versions.removeCopy") }}
+        </button>
+      </p>
+
+      <div class="blueprint-versions__list">
+        <VersionRow
+          v-for="item in newestFirst"
+          :key="item.number"
+          :data-blueprint-version="item.number"
+          :version="asVersion(item)"
+          :when="`${t('blueprints.versions.number', { number: item.number })} · ${whenOf(item.at)}`"
+          :between="null"
+          :summary="item.note"
+          :is-newest="item.number === newestNumber"
+          :sub="subOf(item)"
+          @open="emit('open', item.number)"
+        />
+      </div>
+      <p class="blueprint-versions__foot">{{ t("blueprints.versions.foot") }}</p>
+    </template>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
+
+import VersionRow from "@/components/versions/VersionRow.vue";
+import { useVersionLines } from "@/composables/versions/useVersionLines";
+import type { BlueprintRef, OwnVersionRow } from "@/services/blueprintsService";
+import type { Version } from "@/services/versionsService";
+import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
+import { useMessagesStore } from "@/stores/messagesStore";
+
+/** Versions without a frozen copy the backend keeps per blueprint (`own-history.ts`). */
+const MAX_OWN_VERSIONS = 30;
+
+/**
+ * The tab "Versionen" of an own blueprint (E3 a, dummy version 73): number, time, what changed and
+ * who runs on each version, newest first. A click opens the compare dialog.
+ */
+const props = defineProps<{ target: BlueprintRef }>();
+const emit = defineEmits<{ open: [number: number] }>();
+
+const { t } = useI18n();
+const messages = useMessagesStore();
+const versions = useBlueprintVersionsStore();
+const { whenOf } = useVersionLines({ entry: ref(null) });
+const isRemoving = ref(false);
+
+const read = computed(() => versions.readOf(props.target));
+const list = computed(() => (read.value?.status === "ok" ? read.value.view.versions : []));
+const newestFirst = computed(() => [...list.value].reverse());
+const newestNumber = computed(() => list.value.at(-1)?.number ?? 0);
+
+/** Frozen copies still in HA that no automation runs on. */
+const unusedCopies = computed(() =>
+  list.value.filter(
+    (item): item is OwnVersionRow & { path: string } =>
+      item.path !== null && item.path !== props.target.path && item.users.length === 0,
+  ),
+);
+
+function asVersion(item: OwnVersionRow): Version {
+  return { id: String(item.number), at: item.at, source: "homeace", config: {} };
+}
+
+/** "1 Automation · eigene Datei bad_komplett_v2.yaml", "keine Automation". */
+function subOf(item: OwnVersionRow): string {
+  const count = item.users.length;
+  const users =
+    count === 0
+      ? t("blueprints.versions.noUsers")
+      : t("blueprints.versions.users", { count }, count);
+  const file =
+    item.path && item.path !== props.target.path
+      ? t("blueprints.versions.ownFile", { file: item.path.split("/").pop() ?? item.path })
+      : "";
+  return [users, file, item.user?.name].filter((part) => part).join(" · ");
+}
+
+async function remove(path: string): Promise<void> {
+  isRemoving.value = true;
+  try {
+    await versions.removeCopies(props.target, [path]);
+  } finally {
+    isRemoving.value = false;
+  }
+}
+</script>
+
+<style scoped>
+.blueprint-versions {
+  display: grid;
+  gap: 10px;
+}
+
+.blueprint-versions__note,
+.blueprint-versions__foot {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.blueprint-versions__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+}
+
+.blueprint-versions__head b {
+  font: 700 17px/1.2 var(--font-display);
+}
+
+.blueprint-versions__head small {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.blueprint-versions__list {
+  display: grid;
+  gap: 8px;
+}
+
+.blueprint-versions__offer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--sunken);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.blueprint-versions__offer > span:nth-child(2) {
+  flex: 1;
+}
+</style>
