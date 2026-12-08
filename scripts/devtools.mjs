@@ -228,6 +228,13 @@ export async function startBrowser({ debugPort, windowSize = "1440,900", extraAr
     await closeBrowser(debugPort);
     browser.kill();
     await sleep(500);
+    // Still answering on its port (a busy page ignored Browser.close, 07.12.2026 probe 25): the port
+    // was checked free at the start, so this is ours; end it by its profile folder
+    const isStillThere = await endpoint(debugPort, "/json/version").then(
+      () => true,
+      () => false,
+    );
+    if (isStillThere) endOwnBrowser({ browser, profile });
     try {
       rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
     } catch {
