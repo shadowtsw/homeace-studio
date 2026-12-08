@@ -105,10 +105,18 @@ export const useBlueprintVersionsStore = defineStore("blueprintVersions", () => 
     return known;
   }
 
+  /**
+   * Counts the openings: an answer for an earlier one is dropped. (Comparing `move.value.target`
+   * with `target` never matches: the store hands back a reactive proxy of it.)
+   */
+  let opening = 0;
+
   /** Opens the dialog for one automation (its head) or every one on an older version. */
   async function openMove(target: BlueprintRef, only: string[] | null = null): Promise<void> {
+    const mine = ++opening;
     const view = await load(target);
     const number = view?.versions.at(-1)?.number;
+    if (mine !== opening) return;
     if (!view || number === undefined) {
       toasts.show({ text: t("errors.loadFailed"), tone: "error" });
       return;
@@ -126,7 +134,7 @@ export const useBlueprintVersionsStore = defineStore("blueprintVersions", () => 
       ]);
       const before = new Map(froms.map((from, index) => [from, olders[index] ?? null]));
       const from = froms.length > 0 ? Math.min(...froms) : number;
-      if (move.value?.target !== target) return;
+      if (mine !== opening || !move.value) return;
       move.value = {
         ...move.value,
         rows: targetRows({
@@ -139,6 +147,7 @@ export const useBlueprintVersionsStore = defineStore("blueprintVersions", () => 
         changesFrom: froms.length > 0 ? from : undefined,
       };
     } catch (error) {
+      if (mine !== opening) return;
       move.value = null;
       toasts.show({
         text: messages.textFor({ error, fallback: t("errors.loadFailed") }),

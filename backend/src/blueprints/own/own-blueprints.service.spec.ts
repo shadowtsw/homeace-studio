@@ -1,4 +1,5 @@
 import { Logger } from "@nestjs/common";
+import type { HomeSnapshotService } from "../../snapshot/home-snapshot.service";
 
 import {
   recipeFromAutomation,
@@ -52,7 +53,14 @@ function setup() {
     {} as EntriesService,
   );
   const histories = new MemoryOwnHistoryRepository();
-  const own = new OwnBlueprintsService(blueprints, checker, flows, editor, histories);
+  /** How often a write made the home snapshot read again (the check-up must see it at once). */
+  let invalidated = 0;
+  const snapshots = {
+    invalidate: () => {
+      invalidated += 1;
+    },
+  } as unknown as HomeSnapshotService;
+  const own = new OwnBlueprintsService(blueprints, checker, flows, editor, histories, snapshots);
   const marks = new OwnVersionMarksService(histories);
 
   /** A recipe from the demo's motion light, under another name. */
@@ -143,6 +151,7 @@ function setup() {
     plainAutomation,
     recipeFrom,
     storedConfig,
+    invalidated: () => invalidated,
   };
 }
 
@@ -256,11 +265,12 @@ describe("OwnBlueprintsService", () => {
   });
 
   it("moves an automation forward with the values the new version needs, and names the copy it left", async () => {
-    const { own, recipe, version2, automationOn, storedPath } = setup();
+    const { own, recipe, version2, automationOn, storedPath, invalidated } = setup();
     await own.create({ recipe: await recipe() });
     const entityId = await automationOn(MAIN);
     const update = { domain: DOMAIN, path: MAIN, stayOn: [entityId], language: "en" as const };
     await own.update({ ...update, recipe: await version2() });
+    expect(invalidated()).toBe(1);
 
     await expect(own.moveFlow({ entityId, number: 2, values: VALUES })).rejects.toMatchObject({
       response: { message: "BLUEPRINT_VALUES_MISSING" },
@@ -269,11 +279,13 @@ describe("OwnBlueprintsService", () => {
 
     expect(moved).toEqual({ warnings: [], unusedCopy: COPY });
     expect(await storedPath()).toBe(MAIN);
+    expect(invalidated()).toBe(2);
     await expect(own.moveFlow({ entityId, number: 1, values: VALUES })).rejects.toMatchObject({
       response: { message: "BLUEPRINT_VERSION_INVALID" },
     });
 
     await own.delete({ domain: DOMAIN, path: COPY });
+    expect(invalidated()).toBe(3);
     const view = await own.versions({ domain: DOMAIN, path: MAIN });
     expect(view.versions.map((version) => [version.number, version.path])).toEqual([
       [1, null],
