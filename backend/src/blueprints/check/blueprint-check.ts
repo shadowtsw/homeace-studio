@@ -1,5 +1,6 @@
 import {
   GATE_PROBLEM,
+  INPUT_TAG,
   MAX_BLUEPRINT_BYTES,
   type GateProblem,
   type GateTexts,
@@ -9,6 +10,7 @@ import { checkBlueprint } from "../../core/blueprints/gate";
 import { blueprintTree, recipeFromBlueprint, type Recipe } from "../../core/blueprints/recipe";
 import { hasOwn, isRecord } from "../../core/blueprints/tree";
 import { writeYaml } from "../../core/blueprints/yamlWriter";
+import { cleanValues, MAX_YAML_VALUE_BYTES, VALUES_PROBLEM } from "../blueprint-values";
 import { readHaYaml } from "./ha-yaml";
 
 /**
@@ -25,6 +27,20 @@ export type BlueprintCheck =
  * (an installed blueprint read through HA).
  */
 export type BlueprintCheckRequest = { text: string } | { recipe: unknown } | { tree: unknown };
+
+/**
+ * A value typed as YAML for an input without a field of its own (selector `object`, 0.17 point 6):
+ * the plain JSON HA would read from it, or why not (line and column, never the text).
+ */
+export type YamlValueCheck =
+  { isOk: true; value: unknown } | { isOk: false; problems: GateProblem[] };
+
+/** What the worker is asked to read: one YAML value. */
+export type YamlValueRequest = { yamlValue: string };
+
+/** Everything the worker answers. */
+export type WorkerRequest = BlueprintCheckRequest | YamlValueRequest;
+export type WorkerAnswer = BlueprintCheck | YamlValueCheck;
 
 /**
  * The whole check of a blueprint text: size, YAML read like HA, gate, recipe, written again, and the
@@ -61,7 +77,61 @@ export function checkRecipe(recipe: unknown): BlueprintCheck {
   return checkTree(tree, 0);
 }
 
-export function runCheck(request: BlueprintCheckRequest): BlueprintCheck {
+/**
+ * A YAML value read like HA reads it, within the limits of values from the browser: small, no tag
+ * at all (also no `!input`), plain JSON (a date is refused), at most `MAX_VALUE_DEPTH` deep and
+ * `MAX_VALUE_NODES` parts. Pure and synchronous; runs in the worker like a blueprint text. An empty
+ * text is no value (`null`): HA takes the default then.
+ */
+export function checkYamlValue(text: string): YamlValueCheck {
+  const bytes = Buffer.byteLength(text, "utf8");
+  if (bytes > MAX_YAML_VALUE_BYTES) {
+    return refuse({
+      code: GATE_PROBLEM.tooLarge,
+      path: "",
+      params: { bytes, max: MAX_YAML_VALUE_BYTES },
+    });
+  }
+  if (text.trim() === "") return { isOk: true, value: null };
+
+  const read = readHaYaml(text);
+  if (!read.isOk) return refuse(read.problem);
+
+  // `!input` belongs to a blueprint's own text, never to a value (cleanValues refuses its key)
+  const clean = cleanValues({ values: { value: read.tree }, keys: ["value"] });
+  if (!clean.isOk) {
+    const code =
+      clean.problem === VALUES_PROBLEM.limit
+        ? GATE_PROBLEM.limit
+        : hasInputTag(read.tree)
+          ? GATE_PROBLEM.forbiddenTag
+          : GATE_PROBLEM.wrongType;
+    return refuse({ code, path: "" });
+  }
+  return { isOk: true, value: clean.values.value ?? null };
+}
+
+/** Somewhere in the tree an `!input` as the reader resolves it. */
+function hasInputTag(tree: unknown): boolean {
+  const stack: unknown[] = [tree];
+  let seen = 0;
+  while (stack.length > 0 && seen < MAX_TAG_SCAN) {
+    const item = stack.pop();
+    seen += 1;
+    if (Array.isArray(item)) stack.push(...(item as unknown[]));
+    else if (isRecord(item)) {
+      if (hasOwn(item, INPUT_TAG)) return true;
+      stack.push(...Object.values(item));
+    }
+  }
+  return false;
+}
+
+/** Parts looked at for an `!input` before the answer is only "wrong type"; the limit came first. */
+const MAX_TAG_SCAN = 10_000;
+
+export function runCheck(request: WorkerRequest): WorkerAnswer {
+  if ("yamlValue" in request) return checkYamlValue(request.yamlValue);
   if ("text" in request) return checkBlueprintText(request.text);
   if ("recipe" in request) return checkRecipe(request.recipe);
   return checkTree(request.tree, 0);
@@ -102,6 +172,6 @@ export function isSameTree(a: unknown, b: unknown): boolean {
   return keys.every((key) => hasOwn(b, key) && isSameTree(a[key], b[key]));
 }
 
-function refuse(problem: GateProblem): BlueprintCheck {
+function refuse(problem: GateProblem): { isOk: false; problems: GateProblem[] } {
   return { isOk: false, problems: [problem] };
 }

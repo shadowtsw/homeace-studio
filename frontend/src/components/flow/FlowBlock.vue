@@ -1,7 +1,30 @@
 <template>
+  <!-- Filling in or changing values (0.17 point 6): the place holds the own steps, editable -->
+  <div
+    v-if="block.slot && marks?.slotLane"
+    class="flow-block flow-block--slot flow-block--lane"
+    :class="placeClass(block.slot)"
+    :data-block-id="block.id"
+    :data-input="block.slot"
+  >
+    <button
+      type="button"
+      class="flow-block__slot-head"
+      @click="marks.pick({ key: block.slot, blockId: block.id })"
+    >
+      <span class="mdi mdi-playlist-plus" />
+      <span>{{ t("blueprints.flow.slot", { name: block.title }) }}</span>
+      <b v-if="marks.valueText?.(block.slot)">{{ marks.valueText(block.slot) }}</b>
+    </button>
+    <component
+      :is="marks.slotLane"
+      :slot-key="block.slot"
+      :is-technical-details-visible="isTechnicalDetailsVisible"
+    />
+  </div>
   <!-- A blueprint's place for own steps (0.17): one block that names it -->
   <button
-    v-if="block.slot && marks"
+    v-else-if="block.slot && marks"
     type="button"
     class="flow-block flow-block--slot"
     :class="placeClass(block.slot)"
@@ -89,7 +112,9 @@
             :class="{ 'flow-place--marked': marks?.markedFixed?.value === fixedOf(chip) }"
             :data-ctx="`place:fx:${fixedOf(chip)}`"
             :data-fixed="fixedOf(chip)"
-            @pointerdown="(event: PointerEvent) => marks?.pressPlace?.(event, `fx:${fixedOf(chip)}`)"
+            @pointerdown="
+              (event: PointerEvent) => marks?.pressPlace?.(event, `fx:${fixedOf(chip)}`)
+            "
           >
             <FlowBlockChip
               :kind="chip.kind"
@@ -591,6 +616,39 @@ function openMenu(event: MouseEvent): void {
 .flow-block--slot.flow-place--marked:hover {
   border-color: var(--accent);
   background: var(--accent-soft);
+}
+
+/* A place with its own steps (0.17 point 6): a dashed frame around the lane, not a button */
+.flow-block--lane {
+  display: grid;
+  align-items: stretch;
+  gap: 8px;
+  cursor: default;
+}
+
+.flow-block--lane:hover {
+  background: none;
+}
+
+.flow-block--lane.flow-place--marked:hover {
+  background: var(--accent-soft);
+}
+
+.flow-block__slot-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.flow-block__slot-head b {
+  color: var(--fg);
 }
 
 /* The current place of the marked ingredient ("2 von 5 Stellen") */

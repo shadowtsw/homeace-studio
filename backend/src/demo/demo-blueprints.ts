@@ -1,7 +1,8 @@
 /**
  * Blueprint files of the demo home (0.17), as HA keeps them below `blueprints/<domain>/`: one made
- * in HomeAce (`homeace/`), one imported from a link, one script blueprint, one large one in sections
- * ("Nur meine" in a finished entry). Own words, read by the
+ * in HomeAce (`homeace/`), one imported from a link (with a YAML field and a place for own steps,
+ * 0.17 point 6), one script blueprint, one large one in sections ("Nur meine" in a finished entry).
+ * Own words, read by the
  * same YAML reader as files from outside (`readHaYaml`).
  */
 export type DemoBlueprint = { domain: "automation" | "script"; path: string; yaml: string };
@@ -71,6 +72,18 @@ const MOTION_LIGHT = `blueprint:
           min: 0
           max: 3600
           unit_of_measurement: s
+    light_data:
+      name: Light settings
+      description: Extra data for turning the light on, e.g. brightness_pct.
+      default: {}
+      selector:
+        object: {}
+    also_do:
+      name: Also do
+      description: Own steps after the light is on.
+      default: []
+      selector:
+        action: {}
 mode: restart
 max_exceeded: silent
 triggers:
@@ -81,6 +94,8 @@ triggers:
 actions:
   - action: light.turn_on
     target: !input light
+    data: !input light_data
+  - sequence: !input also_do
   - wait_for_trigger:
       - trigger: state
         entity_id: !input motion

@@ -46,7 +46,7 @@ describe("BlueprintsService", () => {
     expect(list[2]).toMatchObject({
       name: "Light on motion",
       sourceUrl: "https://example.com/blueprints/light_on_motion.yaml",
-      inputCount: 3,
+      inputCount: 5,
       error: null,
       users: [],
     });
@@ -63,9 +63,13 @@ describe("BlueprintsService", () => {
       ["motion", "required"],
       ["light", "required"],
       ["wait", "optional"],
+      ["light_data", "optional"],
+      ["also_do", "optional"],
     ]);
+    expect(recipe.ingredients.map((item) => item.field).slice(-2)).toEqual(["yaml", "slot"]);
     expect(JSON.stringify(recipe.flow)).not.toContain("homeace-input-");
     expect(recipe.flow.actions).toContainEqual({ delay: { "!input": "wait" } });
+    expect(recipe.flow.actions).toContainEqual({ sequence: { "!input": "also_do" } });
   });
 
   it("previews a text from outside with a free path, saving nothing", async () => {

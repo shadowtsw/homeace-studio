@@ -96,6 +96,29 @@ describe("version targets", () => {
     ]);
   });
 
+  it("warns apart when own steps in a place would stop, and does not pick that row at the start", () => {
+    const withSlot = recipe(ingredient("door", "Tür"), {
+      ...ingredient("after", "Danach"),
+      field: "slot",
+    } as Ingredient);
+    const rows = targetRows({
+      plan: [
+        { entityId: "automation.steps", missing: [], unused: ["after", "delay"], number: 1 },
+        { entityId: "automation.plain", missing: [], unused: [], number: 1 },
+      ],
+      next: v3,
+      before: () => recipe(...withSlot.ingredients, ingredient("delay", "Wartezeit")),
+      running: new Set(),
+    });
+
+    expect(rows[0]?.hints).toEqual([
+      { kind: TARGET_HINT.lostSteps, names: ["Danach"] },
+      { kind: TARGET_HINT.unused, names: ["Wartezeit"] },
+    ]);
+    expect(rows[0]?.canPick).toBe(true);
+    expect([...startPicks(rows)]).toEqual(["automation.plain"]);
+  });
+
   it("keeps only values for ingredients the new version still has", () => {
     expect(valuesFor({ door: "binary_sensor.tuer", delay: 5 }, v3)).toEqual({
       door: "binary_sensor.tuer",

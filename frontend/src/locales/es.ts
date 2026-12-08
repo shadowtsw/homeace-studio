@@ -1601,6 +1601,23 @@ const es: MessageSchema = {
       more: "+ {count}",
       missing: "todavía falta",
       suggested: "Sugerencia: lo único que encaja en el área",
+      ownSteps: "1 paso propio | {count} pasos propios",
+      yamlLines: "1 línea de YAML | {count} líneas de YAML",
+      yaml: {
+        hint: "Home Assistant lo lee como YAML. HomeAce lo comprueba mientras escribes.",
+        checking: "Comprobando …",
+        notNow:
+          "Ahora no se puede comprobar. Sigue escribiendo o vuelve a intentarlo en un momento.",
+        atLine: "Línea {line}: {what}",
+        open: "«{name}» (revisar el YAML)",
+        unreadable: "Esto no es YAML legible.",
+        tag: "Etiquetas como !input o !secret no funcionan aquí.",
+        duplicateKey: "Una clave aparece dos veces.",
+        tooLarge: "Demasiado largo. Aquí caben 32 KB como máximo.",
+        limit: "Anidado demasiado profundo o demasiadas partes.",
+        wrongType: "Contiene algo que no es un valor simple, por ejemplo una fecha.",
+        timeout: "La lectura tardó demasiado.",
+      },
       problems: {
         notInHome: "no existe en Home Assistant",
         wrongKind: "no encaja con lo que se espera",
@@ -1642,6 +1659,7 @@ const es: MessageSchema = {
         fixedOnly: "Aquí solo sirve un valor fijo. Escríbelo en la tarjeta de la derecha.",
         typed: "El valor lo escribes directamente en la tarjeta.",
         notYet: "Esto aún no es posible aquí. Se aplica el valor predeterminado.",
+        slot: "Tus propios pasos van directamente en el hueco de la secuencia de abajo, con «+» dentro.",
         device: "Dispositivo",
         noArea: "Sin área",
       },
@@ -1758,6 +1776,10 @@ const es: MessageSchema = {
         changesSince: "Qué cambia desde la versión {number}:",
         missing: "Revisar: aquí falta {names}, la automatización quedaría parada después",
         unused: "{names}: el valor propio de aquí ya no tiene efecto en la versión {number}",
+        lostStepsSave:
+          "{names}: los pasos propios de aquí ya no se ejecutan en la versión {number}. Sin marcar, se queda en su versión.",
+        lostStepsMove:
+          "{names}: la versión {number} ya no tiene los pasos propios de aquí; al cambiar se pierden. El estado anterior queda en las versiones de la automatización.",
         runningSave: "En marcha: guardar interrumpe la ejecución",
         runningMove: "En marcha: pasar interrumpe la ejecución",
         fits: "Encaja",

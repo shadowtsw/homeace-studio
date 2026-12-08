@@ -182,6 +182,19 @@ function hintText(hint: TargetHint): HintText {
           number: props.number,
         }),
       };
+    case TARGET_HINT.lostSteps:
+      // Saving keeps the steps stored without effect; moving leaves them behind (a version keeps
+      // the state before)
+      return {
+        kind: hint.kind,
+        tone: "warn",
+        text: t(
+          props.mode === "save"
+            ? "blueprints.versions.target.lostStepsSave"
+            : "blueprints.versions.target.lostStepsMove",
+          { names: quoted(hint.names), number: props.number },
+        ),
+      };
     case TARGET_HINT.running:
       return {
         kind: hint.kind,

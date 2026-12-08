@@ -2,6 +2,8 @@ import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
 import { readSimpleConditional } from "@/core/blueprints/conditional";
 import type { Ingredient } from "@/core/blueprints/recipe";
 import { isMultiple, readThingFilter } from "@/core/blueprints/selectors";
+import { writeYaml } from "@/core/blueprints/yamlWriter";
+import { stepsOf } from "@/utils/blueprints/slotSteps";
 import { formatValue } from "@/utils/flow/formatValue";
 import { helperIdOf } from "@/utils/blueprints/helperValues";
 import type { FlowTexts } from "@/utils/flow/toDisplayFlow";
@@ -140,6 +142,8 @@ export function valueText({
   texts,
   fromHelper,
   fromConditional,
+  ownSteps,
+  yamlLines,
 }: {
   ingredient: Ingredient;
   value: unknown;
@@ -149,8 +153,16 @@ export function valueText({
   fromHelper?: (name: string) => string;
   /** "Je nachdem (3 Fälle)" for rows of conditions (D1); without it the formula as it is. */
   fromConditional?: (cases: number) => string;
+  /** "2 eigene Schritte" for a place of own steps (0.17 point 6). */
+  ownSteps?: (count: number) => string;
+  /** "3 Zeilen YAML" for a value typed as YAML (0.17 point 6). */
+  yamlLines?: (count: number) => string;
 }): string {
   if (isEmptyValue(value)) return "";
+  if (ingredient.field === FIELD_KIND.slot && ownSteps) return ownSteps(stepsOf(value).length);
+  if (ingredient.field === FIELD_KIND.yaml && yamlLines) {
+    return yamlLines(writeYaml(value).trimEnd().split("\n").length);
+  }
   const helperId = fromHelper ? helperIdOf({ field: ingredient.field, value }) : null;
   if (helperId && fromHelper) return fromHelper(entityNames[helperId] ?? helperId);
   const conditional = fromConditional ? readSimpleConditional(value) : null;

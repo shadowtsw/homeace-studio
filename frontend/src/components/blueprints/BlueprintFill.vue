@@ -113,6 +113,7 @@
           :is-open="isOpenPlace"
           is-filling
           @update:marked="(key) => fillStore.mark(key)"
+          @set-value="(key, value) => fillStore.setValue(key, value)"
         >
           <template #value="{ ingredient }">
             <FillValue
@@ -268,6 +269,13 @@ const required = useRequiredFields(() => [
       isEmpty: fieldOf(item.key)?.state === FIELD_STATE.missing,
       focusTarget: () => ({ focus: () => focusIngredient(item.key) }),
     })),
+  // A YAML text still being read or refused (0.17 point 6): creating waits for it
+  ...fillStore.yamlOpen.map((key) => ({
+    key: `yaml:${key}`,
+    label: t("blueprints.fill.yaml.open", { name: ingredientOf(key)?.name ?? key }),
+    isEmpty: true,
+    focusTarget: () => ({ focus: () => focusIngredient(key) }),
+  })),
 ]);
 
 /** Marks the ingredient; its own input takes the cursor when it has one. */
@@ -314,6 +322,8 @@ function placeText(key: string): string | null {
       texts: flowTexts.value,
       fromHelper: (name) => t("blueprints.fill.fromHelper", { name }),
       fromConditional: (count) => t("blueprints.conditional.cases", { count }),
+      ownSteps: (count) => t("blueprints.fill.ownSteps", { count }, count),
+      yamlLines: (count) => t("blueprints.fill.yamlLines", { count }, count),
     }) || null
   );
 }

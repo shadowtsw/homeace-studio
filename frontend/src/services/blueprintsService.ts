@@ -144,6 +144,15 @@ export function checkBlueprintText(text: string): Promise<ImportPreview> {
   return apiPost<ImportPreview>({ path: "/blueprints/check", body: { text } });
 }
 
+/** A value typed as YAML, read by the backend: plain JSON, or why not (line and column). */
+export type YamlValueCheck =
+  { isOk: true; value: unknown } | { isOk: false; problems: GateProblem[] };
+
+/** Reads a value typed as YAML (selector `object`) in the backend's worker; nothing is saved. */
+export function checkYamlValue(text: string): Promise<YamlValueCheck> {
+  return apiPost<YamlValueCheck>({ path: "/blueprints/yaml-value", body: { text } });
+}
+
 export function importBlueprint(options: {
   text: string;
   path: string;

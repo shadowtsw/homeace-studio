@@ -139,6 +139,18 @@ describe("runCheckInWorker", () => {
   );
 
   it(
+    "reads a YAML value in the worker",
+    async () => {
+      const result = await runCheckInWorker({
+        request: { yamlValue: "monday:\n  - from: '06:00'\n    to: 21.5\n" },
+        timeoutMs: WORKER_TEST_TIMEOUT_MS,
+      });
+      expect(result).toEqual({ isOk: true, value: { monday: [{ from: "06:00", to: 21.5 }] } });
+    },
+    WORKER_TEST_TIMEOUT_MS,
+  );
+
+  it(
     "writes line breaks in a recipe's texts as escapes",
     async () => {
       const checked = checkBlueprintText(MOTION_LIGHT);
@@ -149,7 +161,7 @@ describe("runCheckInWorker", () => {
         request: { recipe },
         timeoutMs: WORKER_TEST_TIMEOUT_MS,
       });
-      if (!result.isOk) throw new Error(JSON.stringify(result.problems));
+      if (!result.isOk || !("yaml" in result)) throw new Error(JSON.stringify(result));
       expect(result.yaml).toContain('name: "a\\u2028b: !secret x"');
       expect(HA_UNSAFE_TEXT.test(result.yaml)).toBe(false);
     },
