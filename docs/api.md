@@ -867,9 +867,9 @@ Express's 100 KB, and a larger body is `413 PAYLOAD_TOO_LARGE`.
   or script uses it, `404 BLUEPRINT_NOT_FOUND`. An own file (`homeace/…`) goes through its versions: a
   frozen copy keeps its version in the list (without a file); the main file takes its versions along
   unless a copy still exists.
-- `POST /api/blueprints/flows` `{ domain, path, name, categoryPath?, areaId?, labelIds?, values }` makes
+- `POST /api/blueprints/flows` `{ domain, path, name, icon?, categoryPath?, areaId?, labelIds?, values }` makes
   an automation or script from an installed blueprint (`FLOW_CREATED`, 201) → `{ entityId, warnings,
-  isPlaced }`. `values`: input key → value; only the blueprint's inputs, plain JSON, no `!input` key,
+  isPlaced }` (`isPlaced`: icon, area and labels were set). `values`: input key → value; only the blueprint's inputs, plain JSON, no `!input` key,
   at most 20 deep and 5,000 parts (`400 BLUEPRINT_VALUES_INVALID`, `params.input` and one problem
   `unknownInput` / `notPlain` / `limit`). Empty values are left out, so HA takes the default.
   A required value missing: `422 BLUEPRINT_VALUES_MISSING`, one problem `missing` per input. A value

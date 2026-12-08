@@ -1620,6 +1620,9 @@ const es: MessageSchema = {
       created: "«{name}» creado.",
       isOn: "Activar ya",
       offNote: "Home Assistant la crea activada; HomeAce la desactiva justo después.",
+      onNote: "La automatización funciona nada más crearla.",
+      /** Heading of the card with folder and area. */
+      place: "Ubicación",
       leftOn: "«{name}» se ha quedado activada. Desactívala si todavía no debe funcionar.",
       notPlaced:
         "Creado, pero Home Assistant no aceptó el área o las etiquetas. Ponlas en las propiedades.",

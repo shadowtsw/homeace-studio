@@ -1619,6 +1619,9 @@ export default {
       created: "„{name}“ angelegt.",
       isOn: "Gleich einschalten",
       offNote: "Home Assistant legt sie eingeschaltet an; HomeAce schaltet sie direkt danach aus.",
+      onNote: "Die Automation läuft nach dem Anlegen sofort.",
+      /** Heading of the card with folder and area. */
+      place: "Ort",
       leftOn:
         "„{name}“ ist eingeschaltet geblieben. Schalte sie aus, wenn sie noch nicht laufen soll.",
       notPlaced:

@@ -28,6 +28,8 @@ export type CreateFromBlueprintOptions = {
   path: string;
   name: string;
   categoryPath?: string | null;
+  /** "mdi:…"; null or missing: the default icon. */
+  icon?: string | null;
   areaId?: string | null;
   labelIds?: string[];
   values: unknown;
@@ -37,8 +39,8 @@ export type CreatedFromBlueprint = {
   entityId: string;
   warnings: ValueWarning[];
   /**
-   * Area and labels are set after HA made the flow; false when that failed. The flow is there, its
-   * area and labels can be set in the detail view.
+   * Icon, area and labels are set after HA made the flow; false when that failed. The flow is
+   * there, its icon, area and labels can be set in the detail view.
    */
   isPlaced: boolean;
 };
@@ -64,7 +66,8 @@ export class BlueprintFlowsService {
   ) {}
 
   /**
-   * Makes an automation or script from an installed blueprint, with name, folder, area and labels.
+   * Makes an automation or script from an installed blueprint, with name, icon, folder, area and
+   * labels.
    * HA itself takes almost any value (probe8), so HomeAce checks: a missing value refuses, a value
    * that does not fit only warns.
    *
@@ -83,6 +86,7 @@ export class BlueprintFlowsService {
 
     const isPlaced = await this.place({
       entityId,
+      icon: options.icon?.trim() || null,
       areaId: options.areaId ?? null,
       labelIds: options.labelIds ?? [],
     });
@@ -182,26 +186,32 @@ export class BlueprintFlowsService {
     return checked.recipe;
   }
 
-  /** Area and labels of a new flow; false when HA refused them (the flow stays). */
+  /** Icon, area and labels of a new flow; false when HA refused them (the flow stays). */
   private async place({
     entityId,
+    icon,
     areaId,
     labelIds,
   }: {
     entityId: string;
+    icon: string | null;
     areaId: string | null;
     labelIds: string[];
   }): Promise<boolean> {
-    if (areaId === null && labelIds.length === 0) return true;
+    if (icon === null && areaId === null && labelIds.length === 0) return true;
 
     try {
       await this.entries.update({
         entityId,
-        changes: { ...(areaId ? { areaId } : {}), ...(labelIds.length > 0 ? { labelIds } : {}) },
+        changes: {
+          ...(icon ? { icon } : {}),
+          ...(areaId ? { areaId } : {}),
+          ...(labelIds.length > 0 ? { labelIds } : {}),
+        },
       });
       return true;
     } catch (error) {
-      this.logger.warn(`Area or labels of ${entityId} not set: ${String(error)}`);
+      this.logger.warn(`Icon, area or labels of ${entityId} not set: ${String(error)}`);
       return false;
     }
   }

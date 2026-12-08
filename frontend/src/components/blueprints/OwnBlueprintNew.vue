@@ -11,25 +11,25 @@
 
     <div class="own-new__scroll">
       <div class="own-new__body">
-        <div class="own-new__card">
-          <label class="own-new__field">
-            <span class="field-label field-label--required">{{ t("blueprints.own.title") }}</span>
+        <!-- One card like "Identität" of a new automation (docs/ui/layout.md → "Edit fields") -->
+        <FormSection :title="t('detail.identity')" data-own-identity>
+          <FormField v-slot="{ field }" :label="t('blueprints.own.title')" is-required>
             <input
               ref="nameInput"
+              v-bind="field"
               v-model="current.recipe.name"
               class="field-input"
               :class="{ 'is-missing': required.isMarked('name') }"
-              aria-required="true"
               :aria-invalid="required.isMarked('name') || undefined"
               :disabled="isSaved"
               maxlength="200"
               autocomplete="off"
               data-own-name
             />
-          </label>
-          <label class="own-new__field">
-            <span class="field-label">{{ t("blueprints.own.blueprintDescription") }}</span>
+          </FormField>
+          <FormField v-slot="{ field }" :label="t('blueprints.own.blueprintDescription')">
             <input
+              v-bind="field"
               v-model="current.recipe.description"
               class="field-input"
               :placeholder="t('blueprints.own.optionalWord')"
@@ -37,8 +37,8 @@
               maxlength="2000"
               autocomplete="off"
             />
-          </label>
-        </div>
+          </FormField>
+        </FormSection>
 
         <RecipeView
           v-model:marked="marked"
@@ -125,6 +125,8 @@ import { computed, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
+import FormField from "@/components/common/FormField.vue";
+import FormSection from "@/components/common/FormSection.vue";
 import SaveFooter from "@/components/common/SaveFooter.vue";
 import { useRequiredFields } from "@/composables/forms/useRequiredFields";
 import { checkAdopt } from "@/core/blueprints/adopt";
@@ -334,21 +336,6 @@ function openBlueprint(): void {
   display: grid;
   gap: 14px;
   padding: 16px 28px 40px;
-}
-
-.own-new__card {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 12px;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-}
-
-.own-new__field {
-  display: grid;
-  gap: 4px;
 }
 
 .own-new__footer {

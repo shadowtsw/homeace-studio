@@ -1627,6 +1627,9 @@ const ru: MessageSchema = {
       created: "«{name}» создано.",
       isOn: "Сразу включить",
       offNote: "Home Assistant создаёт её включённой; HomeAce выключает её сразу после этого.",
+      onNote: "Автоматизация работает сразу после создания.",
+      /** Heading of the card with folder and area. */
+      place: "Расположение",
       leftOn: "«{name}» осталась включённой. Выключи её, если она ещё не должна работать.",
       notPlaced:
         "Создано, но Home Assistant не принял пространство или метки. Укажи их в свойствах.",

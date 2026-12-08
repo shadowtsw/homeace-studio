@@ -1604,6 +1604,9 @@ const en: MessageSchema = {
       created: "“{name}” created.",
       isOn: "Switch on right away",
       offNote: "Home Assistant creates it switched on; HomeAce switches it off right after.",
+      onNote: "The automation runs right after it is created.",
+      /** Heading of the card with folder and area. */
+      place: "Location",
       leftOn: "“{name}” stayed switched on. Switch it off if it should not run yet.",
       notPlaced:
         "Created, but Home Assistant did not take the area or labels. Set them in the properties.",

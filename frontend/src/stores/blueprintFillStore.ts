@@ -32,6 +32,8 @@ export type BlueprintFill = {
   /** The blueprint's name, for the kicker and the way back. */
   blueprintName: string;
   name: string;
+  /** "mdi:…"; empty keeps the default icon of the kind. */
+  icon: string;
   categoryPath: string;
   areaId: string | null;
   labelIds: string[];
@@ -85,6 +87,7 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
   const snapshot = (current: BlueprintFill): string =>
     JSON.stringify([
       current.name,
+      current.icon,
       current.categoryPath,
       current.areaId,
       givenValues(current.values),
@@ -131,6 +134,7 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
       recipe,
       blueprintName,
       name: folderName ? `${blueprintName} ${folderName}` : blueprintName,
+      icon: "",
       categoryPath: categoryPath ?? "",
       areaId,
       labelIds: [],
@@ -192,6 +196,7 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
       const created = await createBlueprintFlow({
         ...current.target,
         name: current.name.trim(),
+        icon: current.icon.trim() || null,
         categoryPath: current.categoryPath.trim() || null,
         areaId: current.areaId,
         labelIds: [...current.labelIds],

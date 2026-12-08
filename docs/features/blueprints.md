@@ -93,7 +93,7 @@ blueprint.
 | Navigation node, list column, detail with tabs, "Benutzt von" | `CategoryTree.vue`, `components/blueprints/BlueprintList.vue`, `BlueprintDetail.vue`, `BlueprintUsers.vue` |
 | Recipe as one page: card (need / plug / settings) and the app's flow view | `components/blueprints/RecipeView.vue`, `RecipeCard.vue`, `RecipeTile.vue`, `IngredientWindow.vue` |
 | The flow with places: `!input` → marker → chips, formulas, slot blocks | `utils/blueprints/recipeFlow.ts`, `composables/blueprints/useRecipeFlow.ts`, `recipeMarks.ts`, `FlowBlock.vue` |
-| Filling in (A3): form state, suggestions per area, labels, "Gleich einschalten", create | `stores/blueprintFillStore.ts`, `components/blueprints/BlueprintFill.vue` |
+| Filling in (A3): form state, suggestions per area, the cards "Identität" (name, icon, labels) and "Ort" (folder, area) and the row "Gleich einschalten" (0.17-Fund 1, `FormSection`), create | `stores/blueprintFillStore.ts`, `components/blueprints/BlueprintFill.vue` |
 | A tile's words for a thing ("ein Bewegungsmelder"; domain and device class → `blueprints.thing.*`) | `utils/blueprints/ingredientText.ts` (`thingWordKey`) |
 | Navigation counts of what fits while a thing or a helper value is marked | `fitCountsFor`, `helperFitCountsFor` in `fillCandidates.ts`, used by `StudioNav.vue` |
 | "Nur meine" (large blueprint, finished entry): switch, kept tiles; what counts as own | `RecipeCard.vue` (`isMine` from `BlueprintValuesView.vue`) |
@@ -145,8 +145,8 @@ the tree goes through the same worker check.
 **Using one** (A3): frontend `openWithArea` / `buildForm` → `POST /api/blueprints/flows` → read the
 blueprint as a recipe (as above) → `cleanValues` (only its inputs, plain JSON, limits) → `buildForm`
 against the home facts (missing refuses, wrong warns) → `FlowsService.create` with
-`{ use_blueprint: { path, input } }` (name, folder, first version) → `EntriesService.update` for area
-and labels. The flow is a plain HA blueprint automation and runs without HomeAce.
+`{ use_blueprint: { path, input } }` (name, folder, first version) → `EntriesService.update` for icon,
+area and labels. The flow is a plain HA blueprint automation and runs without HomeAce.
 
 In the UI: "Verwenden" → `blueprintFill.start` (devices once, `prefillForArea`; the area field runs
 it again) → the detail column shows `BlueprintFill`, the list column `BlueprintFillList` until the
