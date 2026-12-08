@@ -105,13 +105,15 @@ export class HaConnectionService implements OnModuleDestroy {
         resolve(event);
       });
     });
+    // Its timer may run out while the request below still waits for HA; nothing awaits it yet
+    // then, and Node would end the app on the unhandled rejection. Only marks it as handled: the
+    // `await firstEvent` below still throws.
+    firstEvent.catch(() => undefined);
 
     try {
       await this.request({ id, type, payload });
     } catch (error) {
       this.snapshotWaiters.delete(id);
-      // The waiter's timer still fires later; its rejection is not needed anymore.
-      firstEvent.catch(() => undefined);
       throw error;
     }
 
