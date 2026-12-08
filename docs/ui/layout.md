@@ -229,6 +229,7 @@ works the same way everywhere in HomeAce, so what users learn in one place carri
 | Unsaved work | Nothing goes to HA before "In HA speichern" (or "In HA anlegen"); changes stay when the tab or the entry changes; the row shows the yellow dot (`--warn`), the save footer the same dot; closing the browser tab asks first. A draft that is not in HA yet is such a row too, never a banner of its own | `EntryListRow`, `SaveFooter`, `useStudioWindowEvents` |
 | Several at once | Tick rows, then the bulk bar of the list; labels through the `LabelPicker` at the bar (entries and entities) | `EntryList`, `EntryBulkBar`, `EntityBulkBar` |
 | Choices, waiting buttons, closing popups | See [Rules](#rules): `SelectField`, `FolderPathField`, `SegmentedControl`; `:aria-busy`; two ways to close plus Escape | – |
+| Edit fields | Three forms. *A form* saved by a button: the label above every field, the fields in a card with its heading above it, like "Eigenschaften" (`FormSection`, `FormField`). Long values (name, folder, labels) take the full row, short ones (area, icon) may share a row in pairs (`isHalf`), never a grid that spreads the fields by itself (`auto-fit`); the grid narrows with the column, not the window (below about 520 px one field per row). A dialog or popup is the card itself (`isFlat`). Something new in HA gets two cards, always one below the other: **Identität** (name, icon, labels) and **Ort** (folder, area); the word is "Ordner", never "Kategorie". *A setting* that applies at once (one switch or choice): a row with text and hint on the left, the control on the right (`SettingsRow`, in a card `FormSection isRows`), e.g. "Gleich einschalten" below the two cards. *Read-only facts*: label on the left in a fixed column (`dl`, "Status"). On/off is always `SwitchToggle`; checkboxes only tick rows. Rules written as a sentence ("Wenn … dann …") keep their words between the fields. New forms use the components from the start | `FormSection`, `FormField`, `SettingsRow`, `SwitchToggle`, `BlueprintFill` |
 | Dialog size | Fixed size with a scrolling area; a click inside never makes a dialog grow or shrink. `DialogFrame` gets it with `isFixedHeight` | `SettingsWindow`, `VersionCompareDialog`, `DialogFrame` `isFixedHeight` |
 | Words | HA's own words for HA things (e.g. "Mitglieder verstecken"); the columns are Navigation · Liste · Details | locales |
 
@@ -242,7 +243,9 @@ works the same way everywhere in HomeAce, so what users learn in one place carri
   next step says `aria-busy="false"`; `styles/__tests__/busyButtons.spec.ts` fails otherwise.
 - Required fields (owner 2026-12-03, patch 0.15.7) work the same in every form, through
   `composables/forms/useRequiredFields.ts` and `components/common/MissingNote.vue`:
-  - the name gets "*" like in Home Assistant (`.field-label--required`, plus `aria-required`);
+  - the name gets "*" like in Home Assistant (`.field-label--required`, plus `aria-required`; in a
+    `FormField` both come from `isRequired`, and the input in its slot keeps the form's own ref for
+    the cursor and the frame);
   - "Anlegen" / "In HA speichern" stays clickable but looks dimmed (`.btn--dimmed` and
     `aria-disabled`, never `disabled`) while one is empty or a value is wrong;
   - a click then saves nothing: every empty required field gets the warning frame (`.is-missing`,
