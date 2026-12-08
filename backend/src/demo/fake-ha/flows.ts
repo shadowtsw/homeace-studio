@@ -4,6 +4,7 @@ import { HA_REST_PATH } from "../../ha/ha.constants";
 import type { DemoTrace } from "../demo-traces";
 import { emit, setState, type FakeHaData } from "./data";
 import { addEntity, freeEntityId, removeEntity, requireEntity } from "./registry";
+import { requireRoom } from "./limits";
 import {
   ERROR_CODE,
   HTTP_BAD_REQUEST,
@@ -51,11 +52,13 @@ export function saveFlow({
     throw new HaRestError(HTTP_BAD_REQUEST, "Message malformed: expected a dictionary");
   }
 
-  ha.flowConfigs.get(kind)?.set(key, config);
-  const name = typeof config.alias === "string" && config.alias ? config.alias : key;
   const existing = [...ha.registry.values()].find(
     (entry) => entry.platform === kind && entry.unique_id === key,
   );
+  if (!existing) requireRoom({ ha, kind: "entries" });
+
+  ha.flowConfigs.get(kind)?.set(key, config);
+  const name = typeof config.alias === "string" && config.alias ? config.alias : key;
 
   if (existing) {
     setState({

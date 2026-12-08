@@ -11,6 +11,9 @@ export const CATALOG_ES: Catalog = {
   INTERNAL_ERROR: "Se produjo un error inesperado.",
   HA_TIMEOUT:
     "Home Assistant no respondió a tiempo. Recarga para ver si ha funcionado de todos modos.",
+  DEMO_LIMIT_REACHED:
+    "Hasta aquí llega la demo: la casa de demostración está llena. Borra algo o reinicia la demo. La app real no tiene este límite.",
+  DEMO_UNAVAILABLE: "No disponible en la demo.",
 
   INVALID_VALUE: "Valor no válido.",
   IS_NOT_EMPTY: "No puede estar vacío.",

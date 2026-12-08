@@ -7,24 +7,31 @@ import { API_PREFIX, APP_ENV, DEFAULT_PORT } from "./app.constants";
 import { AppModule } from "./app.module";
 import { VALIDATION_PIPE_OPTIONS } from "./common/pipes/validation-pipe.options";
 import { DEMO_DELAY_ENV, demoDelayMs } from "./demo/demo-delay";
-import { DEMO_ENV, isDemoMode } from "./demo/demo.constants";
+import { isEnvFlagOn } from "./common/utils/env-flag";
+import { DEMO_ENV, INGRESS_ONLY_ENV, isDemoMode } from "./demo/demo.constants";
 import { HA_ENDPOINT, LISTEN_HOST } from "./ha/ha.constants";
 import type { HaEndpoint } from "./ha/ha-endpoint";
 import { createIngressOnly } from "./ha/ingress-only";
 import { localOnly } from "./ha/local-only";
+import { REQUEST_GUARD_LOG, requestGuard } from "./ha/request-guard";
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const config = app.get(ConfigService);
   const staticDir = config.get<string>(APP_ENV.staticDir)?.trim();
 
-  // First of all, so it stands before the UI's files and the API. The demo's home is invented, it
-  // needs no guard.
-  if (app.get<HaEndpoint>(HA_ENDPOINT).isAddon) {
+  // First of all, so it stands before the UI's files and the API (ha/request-guard.ts)
+  const guard = requestGuard({
+    isAddon: app.get<HaEndpoint>(HA_ENDPOINT).isAddon,
+    isDemo: isDemoMode(config.get<string>(DEMO_ENV)),
+    isIngressOnly: isEnvFlagOn(config.get<string>(INGRESS_ONLY_ENV)),
+  });
+  if (guard === "ingress") {
     app.use(createIngressOnly());
-  } else if (!isDemoMode(config.get<string>(DEMO_ENV))) {
+  } else if (guard === "local") {
     app.use(localOnly);
   }
+  new Logger("Bootstrap").log(REQUEST_GUARD_LOG[guard]);
 
   app.setGlobalPrefix(API_PREFIX);
   app.useGlobalPipes(new ValidationPipe(VALIDATION_PIPE_OPTIONS));

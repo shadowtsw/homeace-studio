@@ -7,6 +7,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 
+import { DemoLimitError } from "src/demo/demo-limit.error";
 import { HaTimeoutError } from "src/ha/ha-timeout.error";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { ApiExceptionFilter } from "./api-exception.filter";
@@ -97,6 +98,20 @@ describe("ApiExceptionFilter", () => {
 
     expect(status).toBe(504);
     expect(body).toEqual({ message: MESSAGE_ID.haTimeout, error: true, data: null });
+    expect(logError).not.toHaveBeenCalled();
+    expect(logWarn).toHaveBeenCalledTimes(1);
+    logError.mockRestore();
+    logWarn.mockRestore();
+  });
+
+  it("answers a full demo home with 409 DEMO_LIMIT_REACHED, a warning instead of an error", () => {
+    const logError = jest.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+    const logWarn = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+
+    const { status, body } = captureResponse(new DemoLimitError("entries"));
+
+    expect(status).toBe(409);
+    expect(body).toEqual({ message: MESSAGE_ID.demoLimitReached, error: true, data: null });
     expect(logError).not.toHaveBeenCalled();
     expect(logWarn).toHaveBeenCalledTimes(1);
     logError.mockRestore();

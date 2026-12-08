@@ -1,9 +1,11 @@
 import { randomInt, timingSafeEqual } from "node:crypto";
 
-import { Inject, Injectable, Logger } from "@nestjs/common";
+import { ForbiddenException, Inject, Injectable, Logger } from "@nestjs/common";
 
+import { apiError } from "../common/api/api-response";
 import type { HaEndpoint } from "../ha/ha-endpoint";
-import { HA_ENDPOINT } from "../ha/ha.constants";
+import { DEMO_ADDON, HA_ENDPOINT } from "../ha/ha.constants";
+import { MESSAGE_ID } from "../messages/message-ids";
 import { OVERLAY_REPOSITORY } from "../overlay/overlay.constants";
 import type { OverlayRepository } from "../overlay/repositories/overlay.repository";
 import {
@@ -34,6 +36,8 @@ export type McpOverview = {
    */
   hostPort: number | null;
   isAddon: boolean;
+  /** False in the demo app: there the AI access is off and cannot be switched on. */
+  isAvailable: boolean;
   lastConnection: McpConnection | null;
 };
 
@@ -71,9 +75,24 @@ export class McpAccessService {
     @Inject(OVERLAY_REPOSITORY) private readonly overlay: OverlayRepository,
     @Inject(HA_ENDPOINT) private readonly endpoint: HaEndpoint,
     @Inject(MCP_PORT) readonly port: number,
+    /** The demo app: the AI access is off there (ha.constants.ts). */
+    @Inject(DEMO_ADDON) readonly isDemoAddon: boolean,
   ) {}
 
   async overview(): Promise<McpOverview> {
+    if (this.isDemoAddon) {
+      return {
+        isEnabled: false,
+        token: null,
+        path: MCP_PATH,
+        containerPort: this.port,
+        hostPort: null,
+        isAddon: this.endpoint.isAddon,
+        isAvailable: false,
+        lastConnection: null,
+      };
+    }
+
     const [overlay, hostPort] = await Promise.all([this.overlay.read(), this.findHostPort()]);
 
     return {
@@ -83,12 +102,14 @@ export class McpAccessService {
       containerPort: this.port,
       hostPort,
       isAddon: this.endpoint.isAddon,
+      isAvailable: true,
       lastConnection: this.lastConnection,
     };
   }
 
   /** Switching on the first time creates a token. */
   async setEnabled(isEnabled: boolean): Promise<McpOverview> {
+    this.requireAvailable();
     await this.overlay.update((current) => ({
       ...current,
       mcp: { isEnabled, token: current.mcp.token ?? (isEnabled ? createMcpToken() : null) },
@@ -100,6 +121,7 @@ export class McpAccessService {
 
   /** The old token stops working at once. */
   async renewToken(): Promise<McpOverview> {
+    this.requireAvailable();
     await this.overlay.update((current) => ({
       ...current,
       mcp: { ...current.mcp, token: createMcpToken() },
@@ -116,6 +138,8 @@ export class McpAccessService {
    * @returns "off" while access is switched off, "denied" for a missing or wrong token.
    */
   async authorize(header: string | undefined): Promise<"ok" | "off" | "denied"> {
+    if (this.isDemoAddon) return "off";
+
     const { mcp } = await this.overlay.read();
 
     if (!mcp.isEnabled) return "off";
@@ -124,6 +148,12 @@ export class McpAccessService {
     return isSameToken({ given: header.slice(BEARER_PREFIX.length).trim(), expected: mcp.token })
       ? "ok"
       : "denied";
+  }
+
+  private requireAvailable(): void {
+    if (!this.isDemoAddon) return;
+
+    throw new ForbiddenException(apiError({ message: MESSAGE_ID.demoUnavailable }));
   }
 
   /** Client of the latest connection; tool calls come without a name, only the handshake has it. */

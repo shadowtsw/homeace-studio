@@ -37,6 +37,17 @@ nested folders, automations and scripts with all common block types, scenes, hel
 Everything works (move, rename, edit, save, create, delete), nothing is saved, a restart resets it.
 `HA_URL` and `HA_TOKEN` are not needed and the real overlay file is not touched.
 
+The invented home has upper limits (`DEMO_LIMITS` in `backend/src/demo/demo.constants.ts`: 500
+entries, 200 folders per kind, 100 areas, 100 labels, 1,000 items per overlay list, 1,000 version
+histories with the oldest trash dropping out). Beyond them the API answers `409 DEMO_LIMIT_REACHED`
+and changes nothing. They stop a script from growing the home in memory; a visitor never gets near
+them (the home starts with 224 entries).
+
+`HOMEACE_INGRESS_ONLY=true` lets only HA's ingress in (`backend/src/ha/request-guard.ts`), as in the
+real app. The demo app sets it (see "Demo app" below); together with `HOMEACE_DEMO` it also turns the
+app into the demo app (`DEMO_ADDON`): the "DEMO" mark, no AI access. The local demo leaves it off,
+so it stays open to the network and keeps the AI access for screenshots and the robot's probes.
+
 ```bash
 cd frontend && npm install && npm run build
 cd ../backend && npm install && npm run build
