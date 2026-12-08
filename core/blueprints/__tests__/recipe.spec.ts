@@ -156,8 +156,15 @@ describe("recipe from an automation and back (round trip)", () => {
         },
       ],
       ["light_terrace", { kind: "entity", options: { filter: [{ domain: "light" }] } }],
-      ["target_actions_0_target", { kind: "target", options: {} }],
     ]);
+    // The lamp of the condition and of both actions is one ingredient with three places
+    expect(valueAt(recipe.flow, "conditions.1.entity_id")).toEqual({ "!input": "light_terrace" });
+    expect(valueAt(recipe.flow, "actions.0.target")).toEqual({
+      entity_id: { "!input": "light_terrace" },
+    });
+    expect(valueAt(recipe.flow, "actions.2.target.entity_id")).toEqual({
+      "!input": "light_terrace",
+    });
     // Places are named by the ingredient, never by the entity ID (ground for pool #24)
     expect(JSON.stringify(recipe.flow)).not.toContain("binary_sensor.terrace_motion");
     expect(recipe.name).toBe("Terrace light on motion");
@@ -167,6 +174,45 @@ describe("recipe from an automation and back (round trip)", () => {
       values,
       own: { id: config.id, alias: config.alias, description: config.description },
     });
+    expect(filled.config).toEqual(config);
+  });
+
+  it("keeps a target that names more than entities as a target of its own", () => {
+    const config = {
+      alias: "Evening",
+      triggers: [{ trigger: "time", at: "19:00:00" }],
+      conditions: [{ condition: "state", entity_id: "light.hall", state: "off" }],
+      actions: [
+        { action: "light.turn_on", target: { entity_id: "light.hall", area_id: "kitchen" } },
+        { action: "light.turn_off", target: { entity_id: "all" } },
+      ],
+    };
+    const { recipe, values } = withThingsAsIngredients({
+      recipe: recipeFromAutomation({ config, domain: "automation" }),
+      nameOf,
+    });
+
+    expect(recipe.ingredients.map((item) => item.selector.kind)).toEqual(["entity", "target"]);
+    expect(valueAt(recipe.flow, "actions.1.target")).toEqual({ entity_id: "all" });
+    const filled = fillRecipe({ recipe, values, own: { alias: config.alias } });
+    expect(filled.config).toEqual(config);
+  });
+
+  it("makes a list of entities in a target and the same list elsewhere one ingredient", () => {
+    const lights = ["light.hall", "light.stairs"];
+    const config = {
+      alias: "Night",
+      triggers: [{ trigger: "state", entity_id: lights, to: "on" }],
+      actions: [{ action: "light.turn_off", target: { entity_id: lights } }],
+    };
+    const { recipe, values } = withThingsAsIngredients({
+      recipe: recipeFromAutomation({ config, domain: "automation" }),
+      nameOf,
+    });
+
+    expect(recipe.ingredients).toHaveLength(1);
+    expect(recipe.ingredients[0]?.selector.options).toMatchObject({ multiple: true });
+    const filled = fillRecipe({ recipe, values, own: { alias: config.alias } });
     expect(filled.config).toEqual(config);
   });
 

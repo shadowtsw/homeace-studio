@@ -6,7 +6,14 @@ import type { DisplayBlock } from "@/types/editor";
 import type { FlowTexts } from "@/utils/flow/toDisplayFlow";
 
 import { fixedPlacesIn, selectorForEdit } from "../ownPlaces";
-import { markOf, markedFlow, placesIn, recipeDisplayFlow, unmarkedFlow } from "../recipeFlow";
+import {
+  markOf,
+  markedFlow,
+  placesIn,
+  recipeDisplayFlow,
+  targetKeysOf,
+  unmarkedFlow,
+} from "../recipeFlow";
 
 const texts = {
   yes: "ja",
@@ -153,7 +160,19 @@ describe("a recipe's flow in the flow view", () => {
 
 describe("an edited flow back to places", () => {
   it("turns every marker back into its place, so nothing changes without an edit", () => {
-    expect(unmarkedFlow(markedFlow(recipe))).toEqual(recipe.flow);
+    expect(unmarkedFlow(markedFlow(recipe), targetKeysOf(recipe))).toEqual(recipe.flow);
+  });
+
+  it("keeps an entity in a target as it is, never makes the target a plain text", () => {
+    const lamp: Recipe = {
+      ...recipe,
+      ingredients: [ingredient({ key: "lamp", name: "Lampe" })],
+      flow: {
+        triggers: [{ trigger: "state", entity_id: inputRef("lamp"), to: "off" }],
+        actions: [{ action: "light.turn_on", target: { entity_id: inputRef("lamp") } }],
+      },
+    };
+    expect(unmarkedFlow(markedFlow(lamp), targetKeysOf(lamp))).toEqual(lamp.flow);
   });
 
   it("makes a place of a marker the editor put somewhere new", () => {
@@ -162,7 +181,7 @@ describe("an edited flow back to places", () => {
     actions.push({ action: "light.turn_off", target: markOf("light", { isTarget: true }) });
     actions.push({ delay: markOf("wait") });
 
-    const back = unmarkedFlow(flow).actions as unknown[];
+    const back = unmarkedFlow(flow, targetKeysOf(recipe)).actions as unknown[];
     expect(back.slice(-2)).toEqual([
       { action: "light.turn_off", target: inputRef("light") },
       { delay: inputRef("wait") },

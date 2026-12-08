@@ -266,7 +266,10 @@ list. The frontend shows `fillRecipe` / `dryRunInputForBlueprint` before anythin
   `!input` or prototype keys at any depth, ≤ 20 deep, ≤ 5,000 parts, texts ≤ 100,000 characters. An
   empty value is left out, so HA takes the default instead of an empty one.
 - **Things are never fixed, slots neither** (`fixIngredient` refuses). From an automation, every thing
-  becomes a required ingredient; `sun.sun` stays fixed (same in every home).
+  becomes a required ingredient; `sun.sun` stays fixed (same in every home). The same entity at several
+  places is one ingredient with several places, also when one place is a target that only names it
+  (`target: { entity_id: … }` → `target: { entity_id: !input … }`); a target with areas, devices or
+  `all` stays a target of its own.
 - **Places by name, not entity ID** (ground for pool #24): a recipe names places by the ingredient
   key; only the automation made from it has IDs.
 - **Presets** (ground for pool #23): `openWithArea` takes a room and known values and suggests a thing
@@ -278,6 +281,10 @@ list. The frontend shows `fillRecipe` / `dryRunInputForBlueprint` before anythin
 - **Formulas and bridged values stay open** (`fixPlace` → `formulaNotReplaced`): a template reads
   them by name, fixing would leave the template reading nothing. Things and slots stay open too
   (`fixLockOf`); the switch names why.
+- **A target is only whole for a target ingredient** (`unmarkedFlow(config, targetKeysOf(recipe))`):
+  on the way back from the flow editor, `{ entity_id: marker }` becomes `target: !input …` only when
+  the ingredient's selector is `target`; for an entity it stays `target: { entity_id: !input … }`, since
+  HA takes no target that is a plain text.
 - **An edited flow keeps only used ingredients** (`dropUnused`): one that loses its last place goes,
   and the toast names it; a variable a template reads counts as used.
 
