@@ -68,6 +68,10 @@ Both share `scripts/devtools.mjs` (start the browser, click, open the app). Pitf
   blank ("reading '_s'"); build the demo from a long path.
 - Clips are filmed in stop motion (each pointer step one frame of fixed length), because a screenshot
   takes longer than a frame lasts. Drags and clicks are the page's own events under a drawn pointer.
+- Every script needs a debug port of its own: `startBrowser()` refuses a port where a browser already
+  answers, since it would otherwise drive and close someone else's browser. Every command has a time
+  limit, and a script that ends early takes its browser along (found by its profile folder, never
+  by port). `open()` waits for the page itself, not a fixed time.
 
 ### HA check
 
