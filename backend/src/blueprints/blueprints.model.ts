@@ -1,6 +1,7 @@
 import type { BlueprintDomain, GateProblem, GateTexts } from "../core/blueprints/blueprintFormat";
 import type { FlowActions } from "../core/blueprints/flowActions";
 import type { Recipe } from "../core/blueprints/recipe";
+import type { VersionMark } from "./own/own-version-marks";
 
 /** One blueprint HA has installed, as the list shows it. Texts are plain text, never markup. */
 export type BlueprintSummary = {
@@ -26,6 +27,11 @@ export type BlueprintListRow = BlueprintSummary & {
    * nutzbar", "fehlt"). Name is the file name, the rest is empty.
    */
   isMissing?: boolean;
+  /**
+   * Own blueprints: the version this file holds (E3 b). A frozen copy names its main file; the app
+   * shows it under that blueprint, not as a row of its own.
+   */
+  version?: VersionMark;
 };
 
 /**

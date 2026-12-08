@@ -90,6 +90,11 @@ export class BlueprintFlowsService {
     return { entityId, warnings, isPlaced };
   }
 
+  /** Which of these automations and scripts are in a run right now. */
+  running(entityIds: readonly string[]): Promise<string[]> {
+    return this.editor.runningOf(entityIds);
+  }
+
   /** The blueprint and the stored values of a flow made from one, for A4. */
   async values(entityId: string): Promise<BlueprintValues> {
     const use = await this.editor.getBlueprintUse(entityId);

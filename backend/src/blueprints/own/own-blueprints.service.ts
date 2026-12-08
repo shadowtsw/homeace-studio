@@ -22,6 +22,7 @@ import type { BlueprintSummary } from "../blueprints.model";
 import { BlueprintsService, requireAccepted } from "../blueprints.service";
 import { BlueprintCheckerService } from "../check/blueprint-checker.service";
 import type { BlueprintRef } from "../repositories/blueprint.repository";
+import { HomeSnapshotService } from "../../snapshot/home-snapshot.service";
 import {
   OWN_HISTORY_REPOSITORY,
   type OwnHistoryRepository,
@@ -60,6 +61,12 @@ export type UpdatePlanRow = {
   missing: string[];
   /** Own values for ingredients the new version no longer has: they lose their effect. */
   unused: string[];
+};
+
+/** An automation on an older version: what moving it onto the newest would mean (E3 c). */
+export type BehindRow = UpdatePlanRow & {
+  /** The version it runs on now. */
+  number: number;
 };
 
 export type CreateOwnOptions = { recipe: unknown; note?: string; user?: VersionUser };
@@ -116,6 +123,7 @@ export class OwnBlueprintsService {
     private readonly blueprintFlows: BlueprintFlowsService,
     private readonly editor: EditorService,
     @Inject(OWN_HISTORY_REPOSITORY) private readonly histories: OwnHistoryRepository,
+    private readonly snapshots: HomeSnapshotService,
   ) {}
 
   /**
@@ -184,6 +192,27 @@ export class OwnBlueprintsService {
   }
 
   /**
+   * Automations on older versions (frozen copies) and what moving each onto the newest means: the
+   * same `missing` / `unused` as {@link plan}, against the newest version as saved.
+   */
+  async behind(ref: BlueprintRef): Promise<BehindRow[]> {
+    const history = await this.requireMainHistory(ref);
+    const latest = latestVersion(history);
+    if (!latest) return [];
+
+    const rows: BehindRow[] = [];
+    for (const version of history.versions) {
+      if (version === latest || !version.copyPath) continue;
+      const users = await this.usersOf({ domain: history.domain, path: version.copyPath });
+      for (const entityId of users) {
+        const { input } = await this.editor.getBlueprintUse(entityId);
+        rows.push({ entityId, number: version.number, ...planFor(latest.recipe, input) });
+      }
+    }
+    return rows;
+  }
+
+  /**
    * Saves the next version into the main file. Automations in `stayOn` keep the version so far: its
    * frozen copy is written first and they move onto it, then the main file is overwritten. All
    * others run the new version from then on.
@@ -228,6 +257,8 @@ export class OwnBlueprintsService {
         }),
     });
     this.logger.log(`Saved version ${latestVersion(changed)?.number} of ${ref.domain}/${ref.path}`);
+    // Which file each flow runs on changed without a state change in HA: the check-up reads again
+    this.snapshots.invalidate();
 
     return this.view(changed);
   }
@@ -266,6 +297,7 @@ export class OwnBlueprintsService {
     });
     await this.editor.moveToBlueprint({ entityId, path: targetPath, input: checked.values, user });
 
+    this.snapshots.invalidate();
     const isCopy = use.path !== history.path;
     const isLeft =
       isCopy && (await this.blueprints.users({ domain: use.kind, path: use.path })).length === 0;
@@ -318,6 +350,7 @@ export class OwnBlueprintsService {
 
     await this.editor.adoptBlueprint({ entityId, path: ref.path, input: checked.values, user });
     this.logger.log(`Put ${entityId} onto own blueprint ${ref.domain}/${ref.path}`);
+    this.snapshots.invalidate();
     return { warnings: checked.warnings, isSame };
   }
 
@@ -330,6 +363,7 @@ export class OwnBlueprintsService {
   async delete(ref: BlueprintRef): Promise<void> {
     const history = await this.historyOfFile(ref.domain, ref.path);
     await this.blueprints.delete(ref);
+    this.snapshots.invalidate();
     if (!history) return;
 
     if (ref.path !== history.path) {

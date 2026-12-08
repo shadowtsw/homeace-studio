@@ -20,7 +20,7 @@ folder, with search, scope tabs, a "Neu" menu and bulk actions. A click opens th
 | Selection bar of ticked entities (move, area, label, more, take out) and its dialogs | `components/entries/list/EntityBulkBar.vue`, `composables/actions/useEntityBulkMove.ts`, `composables/actions/useEntityActions.ts` (`applyMany`, chunks of 200), `components/entities/EntityBulkAreaDialog.vue`, `EntityBulkMoreDialog.vue`, `components/labels/EntityBulkLabelPicker.vue` |
 | Count line "182 Entitäten · 12 deaktiviert" with the switch "ausblenden" | `EntryListHead.vue`, `studio.isHidingDisabled` (`PREFERENCES.hideDisabledEntities`, scope `device`) |
 | Which plain entities a view shows, groups of entries + entities | `utils/entities/entityList.ts` (`filterListEntities`, `groupListItems`) |
-| One row: checkbox, icon, name (inline rename), star, unsaved dot, quick actions, drag source | `components/entries/list/EntryListRow.vue` |
+| One row: checkbox, icon, name (inline rename), star, battery mark, blueprint mark (tooltip "Aus Blueprint: X · Version N"), unsaved dot, quick actions, drag source | `components/entries/list/EntryListRow.vue` |
 | Check-up instead of the list (node "Check-up") | `components/checkup/CheckupList.vue` |
 | Blueprints instead of the list (node "Blueprints") | `components/blueprints/BlueprintList.vue` |
 | What can go into a blueprint's marked ingredient (filling in, changing values) | `components/blueprints/BlueprintFillList.vue` |

@@ -1422,7 +1422,6 @@ const es: MessageSchema = {
       use: "Usar",
       tabs: { recipe: "Ingredientes y flujo", users: "Usado por" },
       origin: {
-        own: "Blueprint propio",
         imported: "Importado",
         missing: "Falta el archivo; por eso aquí aparece el nombre del archivo.",
         importedFrom: "Importado de {host}",
@@ -1555,9 +1554,6 @@ const es: MessageSchema = {
       newThing: "Nuevo ingrediente «{name}»: cada automatización conecta su propio dispositivo.",
       changes: "1 cambio | {count} cambios",
       save: "Guardar en HA",
-      saveTitle: "¿Guardar el blueprint?",
-      saveText:
-        "1 automatización pasa a la nueva versión. Si después se queda parada, la arreglas en el flujo. | {count} automatizaciones pasan a la nueva versión. Si después una se queda parada, la arreglas en el flujo.",
       blockedMissing: "Aún falta 1 valor fijo. | Aún faltan {count} valores fijos.",
       saved: "Blueprint guardado.",
       saveFailed: "No se pudo guardar.",
@@ -1707,6 +1703,69 @@ const es: MessageSchema = {
         boolean: "por ejemplo encendido solo si hay alguien en casa",
         time: "por ejemplo más tarde si no hay nadie en casa",
         text: "por ejemplo otro texto por la noche",
+      },
+    },
+    versions: {
+      number: "Versión {number}",
+      title: "Versiones",
+      keepNote:
+        "Las versiones en las que funciona una automatización se guardan siempre; de las demás, las últimas {max}.",
+      copyUnused: "La versión {number} ya no se usa. Su archivo sigue en Home Assistant.",
+      removeCopy: "Quitar archivo",
+      noUsers: "ninguna automatización",
+      users: "1 automatización | {count} automatizaciones",
+      ownFile: "archivo propio {file}",
+      foot: "Cada guardado da un número nuevo. Si una automatización funciona con una versión más antigua, esa versión queda en Home Assistant como archivo de blueprint propio y funciona también sin HomeAce.",
+      restore: "Recuperar la versión {number} …",
+      restored: "Versión {number} recuperada",
+      madeFrom: "hecho a partir de tu automatización «{name}»",
+      savedStay:
+        "Guardado. 1 automatización se queda en la versión anterior. | Guardado. {count} automatizaciones se quedan en la versión anterior.",
+      originOwn: "Blueprint propio · versión {number}",
+      olderGroup: "En versiones más antiguas",
+      moveTo: "Pasar a la versión {number} …",
+      newerExists: ", existe la versión {number}",
+      filling:
+        "Rellena los valores que faltan para la versión {number}. Solo al guardar pasa la automatización.",
+      fillSave: "Guardar y pasar",
+      runningNote:
+        "En marcha. Guardar interrumpe la ejecución; lo que vendría después ya no ocurre.",
+      moveFailed: "No se pudo pasar.",
+      movedOne: "«{name}» está ahora en la versión {number}.",
+      movedMany: "{count} automatizaciones están ahora en la versión {number}.",
+      copyLeft:
+        "La versión {numbers} ya no se usa; su archivo sigue en Home Assistant. | Las versiones {numbers} ya no se usan; sus archivos siguen en Home Assistant.",
+      copyRemoved:
+        "Archivo quitado. La versión se queda en la pestaña «Versiones». | {count} archivos quitados. Las versiones se quedan en la pestaña «Versiones».",
+      compare: {
+        ingredient: "Ingrediente",
+        optional: "Por defecto {fallback}",
+        titlePrev: "Qué cambió la versión {number}",
+      },
+      target: {
+        title: "¿Para qué automatizaciones debe valer la versión {number}?",
+        saveIntro:
+          "Las demás siguen sin cambios en la versión {from}. Para ello HomeAce guarda la versión {from} como archivo de blueprint propio; funciona también sin HomeAce.",
+        moveIntro:
+          "Las demás se quedan en su versión. Antes de pasar, HomeAce guarda una versión de cada automatización; su pestaña «Versiones» recupera el estado anterior.",
+        all: "Todas",
+        none: "Ninguna",
+        loading: "Comprobando …",
+        empty: "Ninguna automatización está en una versión más antigua.",
+        toggle: "Elegir «{name}»",
+        fill: "Rellenar valor …",
+        changes: "Qué cambia:",
+        changesSince: "Qué cambia desde la versión {number}:",
+        missing: "Revisar: aquí falta {names}, la automatización quedaría parada después",
+        unused: "{names}: el valor propio de aquí ya no tiene efecto en la versión {number}",
+        runningSave: "En marcha: guardar interrumpe la ejecución",
+        runningMove: "En marcha: pasar interrumpe la ejecución",
+        fits: "Encaja",
+        now: "ahora versión {number}",
+        moveNone: "Ninguna elegida",
+        moveFor: "Pasar {count} de {total}",
+        saveNone: "Guardar, todas se quedan en la versión {from}",
+        saveFor: "Guardar para {count} de {total}",
       },
     },
     values: {
@@ -2311,6 +2370,7 @@ const es: MessageSchema = {
       unused: "Ayudantes que ningún flujo usa",
       stale: "Sin actividad en 30 días o nunca ejecutado",
       trash: "Se guardan 30 días, con versiones",
+      behind: "Blueprint propio, versión más antigua",
     },
     kinds: {
       standStill: "Está parada",
@@ -2319,6 +2379,7 @@ const es: MessageSchema = {
       failed: "La última ejecución falló",
       unused: "No se usa en ningún sitio",
       stale: "Inactiva desde hace mucho",
+      behind: "Versión más antigua",
     },
     hints: {
       standStill:
@@ -2330,6 +2391,8 @@ const es: MessageSchema = {
       unused:
         "Ninguna automatización ni ningún script usa este ayudante. HomeAce Studio no revisa los paneles de control.",
       stale: "Sin desencadenarse desde hace más de 30 días, o nunca. ¿Todavía hace falta?",
+      behind:
+        "Funciona con una versión más antigua de tu blueprint propio. Está permitido; puedes pasarla cuando quieras.",
     },
     rows: {
       standStill: {
@@ -2344,6 +2407,7 @@ const es: MessageSchema = {
       never: "Nunca se ejecutó",
       lastRun: "Última vez {time}",
       off: "apagada",
+      behind: "Blueprint «{name}»: versión {number}, existe la versión {latest}",
     },
     banner: {
       standStill: {

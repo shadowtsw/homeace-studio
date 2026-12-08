@@ -1410,7 +1410,6 @@ const en: MessageSchema = {
       use: "Use",
       tabs: { recipe: "Ingredients and flow", users: "Used by" },
       origin: {
-        own: "Your own blueprint",
         imported: "Imported",
         missing: "The file is missing, so the file name stands here.",
         importedFrom: "Imported from {host}",
@@ -1539,9 +1538,6 @@ const en: MessageSchema = {
       newThing: "New ingredient “{name}”: each automation connects its own device.",
       changes: "1 change | {count} changes",
       save: "Save to HA",
-      saveTitle: "Save the blueprint?",
-      saveText:
-        "1 automation changes to the new version. If it stands still afterwards, you fix it in the flow. | {count} automations change to the new version. If one stands still afterwards, you fix it in the flow.",
       blockedMissing: "1 set value is still missing. | {count} set values are still missing.",
       saved: "Blueprint saved.",
       saveFailed: "Saving didn't work.",
@@ -1691,6 +1687,67 @@ const en: MessageSchema = {
         boolean: "for example on only when someone is home",
         time: "for example later when nobody is home",
         text: "for example another text at night",
+      },
+    },
+    versions: {
+      number: "Version {number}",
+      title: "Versions",
+      keepNote: "Versions an automation runs on are always kept; of the others, the last {max}.",
+      copyUnused: "Version {number} is no longer used. Its file is still in Home Assistant.",
+      removeCopy: "Remove file",
+      noUsers: "no automation",
+      users: "1 automation | {count} automations",
+      ownFile: "own file {file}",
+      foot: "Every save gives a new number. When an automation runs on an older version, that version is kept as a blueprint file of its own in Home Assistant and runs without HomeAce too.",
+      restore: "Restore version {number} …",
+      restored: "Version {number} restored",
+      madeFrom: "made from your automation “{name}”",
+      savedStay:
+        "Saved. 1 automation stays on the previous version. | Saved. {count} automations stay on the previous version.",
+      originOwn: "Own blueprint · version {number}",
+      olderGroup: "On older versions",
+      moveTo: "Move to version {number} …",
+      newerExists: ", version {number} exists",
+      filling: "Fill in the missing values for version {number}. Only saving moves the automation.",
+      fillSave: "Save and move",
+      runningNote:
+        "Running right now. Saving ends the run; whatever would come next no longer happens.",
+      moveFailed: "Moving did not work.",
+      movedOne: "“{name}” is now on version {number}.",
+      movedMany: "{count} automations are now on version {number}.",
+      copyLeft:
+        "Version {numbers} is no longer used; its file is still in Home Assistant. | Versions {numbers} are no longer used; their files are still in Home Assistant.",
+      copyRemoved:
+        "File removed. The version stays in the “Versions” tab. | {count} files removed. The versions stay in the “Versions” tab.",
+      compare: {
+        ingredient: "Ingredient",
+        optional: "Default {fallback}",
+        titlePrev: "What version {number} changed",
+      },
+      target: {
+        title: "Which automations should version {number} apply to?",
+        saveIntro:
+          "The others keep running unchanged on version {from}. For that, HomeAce keeps version {from} as a blueprint file of its own; it runs without HomeAce too.",
+        moveIntro:
+          "The others stay on their version. Before moving, HomeAce keeps a version of each automation; its “Versions” tab brings the old state back.",
+        all: "All",
+        none: "None",
+        loading: "Checking …",
+        empty: "No automation is on an older version.",
+        toggle: "Pick “{name}”",
+        fill: "Fill in value …",
+        changes: "What changes:",
+        changesSince: "What changes since version {number}:",
+        missing: "Check: {names} is missing here, the automation would stand still afterwards",
+        unused: "{names}: the own value here has no effect any more in version {number}",
+        runningSave: "Running right now: saving ends the run",
+        runningMove: "Running right now: moving ends the run",
+        fits: "Fits",
+        now: "now version {number}",
+        moveNone: "None picked",
+        moveFor: "Move {count} of {total}",
+        saveNone: "Save, all stay on version {from}",
+        saveFor: "Save for {count} of {total}",
       },
     },
     values: {
@@ -2285,6 +2342,7 @@ const en: MessageSchema = {
       unused: "Helpers no flow uses",
       stale: "Quiet for 30 days or never ran",
       trash: "Kept 30 days, with versions",
+      behind: "Own blueprint, older version",
     },
     kinds: {
       standStill: "Stands still",
@@ -2293,6 +2351,7 @@ const en: MessageSchema = {
       failed: "Last run failed",
       unused: "Not used anywhere",
       stale: "Idle for a long time",
+      behind: "Older version",
     },
     hints: {
       standStill:
@@ -2302,6 +2361,8 @@ const en: MessageSchema = {
       failed: "The last run stopped with an error. The history shows where and why.",
       unused: "No automation or script uses this helper. HomeAce Studio does not check dashboards.",
       stale: "Not triggered for more than 30 days, or never. Is it still needed?",
+      behind:
+        "Runs on an older version of your own blueprint. That is fine; move it whenever you like.",
     },
     rows: {
       standStill: {
@@ -2316,6 +2377,7 @@ const en: MessageSchema = {
       never: "Never ran",
       lastRun: "Last {time}",
       off: "switched off",
+      behind: "Blueprint “{name}”: version {number}, version {latest} exists",
     },
     banner: {
       standStill: {

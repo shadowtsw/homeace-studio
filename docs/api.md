@@ -841,7 +841,10 @@ Express's 100 KB, and a larger body is `413 PAYLOAD_TOO_LARGE`.
   `/users`), so the list needs no request per row. Texts are plain text (tags and invisible characters
   removed), `sourceUrl` only http(s), `isOwn` for `homeace/…`, `error` is HA's reason when it cannot
   load the file. A file that is gone but still named by unavailable flows gets a row of its own after
-  the others: `isMissing: true`, `name` the file name, `error: null`, `users` those flows.
+  the others: `isMissing: true`, `name` the file name, `error: null`, `users` those flows. An own
+  file with versions carries `version: { number, latest, mainPath, name }`: the version it holds, the
+  newest, its main file and the blueprint's name; a frozen copy names its main file there (the app
+  shows it under that blueprint, not as a row of its own).
 - `GET /api/blueprints/read?domain&path` → `{ summary, checked }`: `checked` is `{ isOk: true, recipe,
   text, actions }` or `{ isOk: false, problems }` (the gate's codes, core `GATE_PROBLEM`). Read through
   `blueprint/substitute` with markers. `404 BLUEPRINT_NOT_FOUND` when HA does not list it.
@@ -873,6 +876,8 @@ Express's 100 KB, and a larger body is `413 PAYLOAD_TOO_LARGE`.
   that does not fit (a lamp as motion sensor, out of range) only warns: `warnings: [{ key, problems }]`
   (core `VALUE_PROBLEM`). `isPlaced` is `false` when HA refused area or labels; the flow stays.
   `422 BLUEPRINT_REFUSED` for a blueprint HomeAce cannot read as a recipe.
+- `POST /api/blueprints/flows/running` `{ entityIds }` (at most 1,000) → the entity IDs in a run right
+  now (HA's `current`; a script also while `on`). Saving one ends that run, so the app says so before.
 - `GET /api/blueprints/flows/:entityId/values` → `{ domain, path, values }` as stored;
   `400 BLUEPRINT_NOT_USED` for a flow of its own.
 - `PUT /api/blueprints/flows/:entityId/values` `{ values }` replaces all values (A4,
@@ -892,6 +897,9 @@ Express's 100 KB, and a larger body is `413 PAYLOAD_TOO_LARGE`.
 - `POST /api/blueprints/own/plan` `{ domain, path, recipe }` → `[{ entityId, missing, unused }]` for each
   automation on the main file: required ingredients of the new version it has no value for (it would
   stand still), and own values the new version no longer has (they lose their effect). Saves nothing.
+- `GET /api/blueprints/own/behind?domain&path` → `[{ entityId, number, missing, unused }]` for each
+  automation on an older version (a frozen copy): the version it runs on, and, against the newest,
+  the same `missing` / `unused` as `/own/plan`. Saves nothing.
 - `PUT /api/blueprints/own` `{ domain, path, recipe, note?, stayOn, language? }` saves the next version
   (`BLUEPRINT_VERSION_SAVED`) → the versions. `stayOn`: entity IDs that keep the version so far:
   its frozen copy `<name>_vN.yaml` ("… (Version N)", a note in `language` above the description) is

@@ -14,6 +14,7 @@ import { BlueprintsService } from "./blueprints.service";
 import { BlueprintStandStillService } from "./stand-still.service";
 import { BlueprintRefQuery, CheckBlueprintDto, ImportBlueprintDto } from "./dto/blueprint.dto";
 import { OwnBlueprintsService } from "./own/own-blueprints.service";
+import { OwnVersionMarksService, withVersionMarks } from "./own/own-version-marks";
 
 /** HA's blueprints (docs/api.md, "Blueprints"). Paths contain `/`, so they travel as query. */
 @Controller(BLUEPRINTS_ROUTE)
@@ -22,11 +23,16 @@ export class BlueprintsController {
     private readonly blueprints: BlueprintsService,
     private readonly own: OwnBlueprintsService,
     private readonly standStill: BlueprintStandStillService,
+    private readonly marks: OwnVersionMarksService,
   ) {}
 
   @Get()
   async list(): Promise<BlueprintListRow[]> {
-    return this.blueprints.list(await this.standStill.find());
+    const [rows, marks] = await Promise.all([
+      this.standStill.find().then((still) => this.blueprints.list(still)),
+      this.marks.marks(),
+    ]);
+    return withVersionMarks(rows, marks);
   }
 
   /** An installed blueprint as a recipe, or why HomeAce cannot show it as one. */

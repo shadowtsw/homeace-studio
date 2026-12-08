@@ -45,6 +45,9 @@ import { useMessagesStore } from "./messagesStore";
 import { useToastStore } from "./toastStore";
 import { useSettingsStore } from "./settingsStore";
 
+/** The longest change text the backend keeps with a version. */
+const NOTE_MAX_LENGTH = 500;
+
 /** What happened to the flow, for the save line ("Schritt gelöscht", "Schritt verschoben"). */
 export const FLOW_OP = {
   added: "added",
@@ -75,6 +78,8 @@ export type OwnDraft = {
   /** Fixed values that still need one (a required ingredient without value made fixed). */
   missing: string[];
   ops: FlowOp[];
+  /** "Version N zurückholen": the draft holds that version's content (E3 a). */
+  restoredFrom?: number;
 };
 
 /** "Blueprint daraus machen": the draft and the automation it came from. */
@@ -351,18 +356,36 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     draft.fallbacks = {};
     draft.missing = [];
     draft.ops = [];
+    delete draft.restoredFrom;
+  }
+
+  /** "Version N zurückholen": the draft takes that version's content; saving makes it the next. */
+  function restoreInto(
+    draft: OwnDraft,
+    { recipe, number }: { recipe: Recipe; number: number },
+  ): void {
+    draft.recipe = plainCopy(recipe);
+    draft.was = {};
+    draft.fallbacks = {};
+    draft.missing = [];
+    draft.ops = [];
+    draft.restoredFrom = number;
   }
 
   // ---- Saving ----
 
-  /** A new one: `POST /own`; an existing one: its next version (`PUT /own`). */
-  async function save(draft: OwnDraft, { stayOn = [] as string[] } = {}): Promise<void> {
+  /**
+   * A new one: `POST /own`; an existing one: its next version (`PUT /own`). `stayOn`: automations
+   * that keep the version so far; `note`: what changed, kept with the version (tab "Versionen").
+   */
+  async function save(draft: OwnDraft, { stayOn = [] as string[], note = "" } = {}): Promise<void> {
     isSaving.value = true;
     try {
       if (draft.target) {
         await saveOwnBlueprint({
           target: draft.target,
           recipe: draft.recipe,
+          note: note.slice(0, NOTE_MAX_LENGTH),
           stayOn,
           language: settings.locale,
         });
@@ -372,7 +395,12 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
         const { [key]: _saved, ...rest } = drafts.value;
         drafts.value = rest;
       } else {
-        const row = await createOwnBlueprint(draft.recipe);
+        // Version 1 says where it came from ("aus deiner Automation „Bad oben“ gemacht")
+        const made =
+          fresh.value === draft
+            ? i18n.global.t("blueprints.versions.madeFrom", { name: fresh.value.from.name })
+            : note;
+        const row = await createOwnBlueprint(draft.recipe, made.slice(0, NOTE_MAX_LENGTH));
         draft.base = plainCopy(draft.recipe);
         draft.ops = [];
         if (fresh.value === draft) fresh.value.savedAs = { domain: row.domain, path: row.path };
@@ -433,6 +461,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     useIngredientAt,
     newIngredientAt,
     discard,
+    restoreInto,
     save,
     adopt,
     adoptValues,

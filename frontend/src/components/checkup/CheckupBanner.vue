@@ -104,6 +104,7 @@ const KIND_ICON: Record<CheckupKind, string> = {
   failed: "mdi-alert-circle-outline",
   unused: "mdi-cancel",
   stale: "mdi-clock-outline",
+  behind: "mdi-arrow-up-bold-circle-outline",
 };
 
 const { t, locale } = useI18n();
@@ -147,7 +148,20 @@ function text(finding: CheckupFinding): string {
         : t("checkup.banner.staleNever");
       return `${when} ${finding.isOn ? t("checkup.banner.stillNeeded") : t("checkup.banner.isOff")}`;
     }
+    case "behind":
+      return olderText(finding);
   }
+}
+
+/** "Läuft auf Version 2 von „Bad komplett“, es gibt Version 3." */
+function olderText(finding: CheckupFinding): string {
+  return finding.older
+    ? t("checkup.rows.behind", {
+        number: finding.older.number,
+        name: finding.older.name,
+        latest: finding.older.latest,
+      })
+    : t("checkup.kinds.behind");
 }
 </script>
 
