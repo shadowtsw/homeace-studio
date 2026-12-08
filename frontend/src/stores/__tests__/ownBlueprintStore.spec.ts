@@ -149,7 +149,7 @@ describe("ownBlueprintStore", () => {
       target: { domain: "automation", path: "homeace/light_on_motion.yaml" },
       values: {
         [motionKey ?? ""]: "binary_sensor.terrace_motion",
-        [lightKey ?? ""]: { entity_id: "light.terrace" },
+        [lightKey ?? ""]: "light.terrace",
       },
       allowDifferent: false,
     });

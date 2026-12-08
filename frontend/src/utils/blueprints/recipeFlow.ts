@@ -59,14 +59,23 @@ function mark({
 
 /**
  * The way back from `markedFlow` (0.17 scene E2: the app's flow editor changed the marked flow):
- * markers become `!input` again, a target that only names a marker becomes the target input, a
- * list holding only a slot item becomes the slot input itself.
+ * markers become `!input` again, a list holding only a slot item becomes the slot input itself.
+ * A target that only names a marker becomes the whole target input only for an ingredient that is a
+ * target (`targetKeys`); for an entity it stays `target: { entity_id: !input … }`, since HA takes
+ * no target that is a plain text.
  */
-export function unmarkedFlow(config: Raw): Raw {
-  return unmark(config) as Raw;
+export function unmarkedFlow(config: Raw, targetKeys: ReadonlySet<string> = new Set()): Raw {
+  return unmark(config, targetKeys) as Raw;
 }
 
-function unmark(value: unknown): unknown {
+/** Ingredients that stand for a whole target (selector "target"). */
+export function targetKeysOf(recipe: Recipe): Set<string> {
+  return new Set(
+    recipe.ingredients.filter((item) => item.selector.kind === "target").map((item) => item.key),
+  );
+}
+
+function unmark(value: unknown, targetKeys: ReadonlySet<string>): unknown {
   if (typeof value === "string") {
     const found = MARK_WHOLE.exec(value);
     return found ? inputRef(found[1] ?? "") : value;
@@ -75,14 +84,15 @@ function unmark(value: unknown): unknown {
     if (value.length === 1 && slotOf(value[0]) !== null) return inputRef(slotOf(value[0]) ?? "");
     return value.map((item) => {
       const slot = slotOf(item);
-      return slot !== null ? inputRef(slot) : unmark(item);
+      return slot !== null ? inputRef(slot) : unmark(item, targetKeys);
     });
   }
   if (isRecord(value)) {
     const keys = Object.keys(value);
     const only = keys.length === 1 && keys[0] === "entity_id" ? value.entity_id : undefined;
-    if (typeof only === "string" && MARK_WHOLE.test(only)) return unmark(only);
-    return Object.fromEntries(keys.map((key) => [key, unmark(value[key])]));
+    const whole = typeof only === "string" ? MARK_WHOLE.exec(only) : null;
+    if (whole && targetKeys.has(whole[1] ?? "")) return inputRef(whole[1] ?? "");
+    return Object.fromEntries(keys.map((key) => [key, unmark(value[key], targetKeys)]));
   }
   return value;
 }
@@ -95,7 +105,7 @@ export function markOf(key: string, { isTarget = false } = {}): unknown {
   return isTarget ? { entity_id: MARK + key } : MARK + key;
 }
 
-export type RecipeFlowOptions =Omit<ToDisplayFlowOptions, "flow"> & {
+export type RecipeFlowOptions = Omit<ToDisplayFlowOptions, "flow"> & {
   recipe: Recipe;
   entityNames: Record<string, string>;
 };

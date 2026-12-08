@@ -33,7 +33,7 @@ import {
 } from "@/services/blueprintsService";
 import type { FlowChange } from "@/types/editor";
 import { blueprintKey } from "@/utils/blueprints/blueprintList";
-import { markedFlow, markOf, unmarkedFlow } from "@/utils/blueprints/recipeFlow";
+import { markedFlow, markOf, targetKeysOf, unmarkedFlow } from "@/utils/blueprints/recipeFlow";
 import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
 import { applyFlowChange } from "@/utils/flow/flowChanges";
 import { plainCopy } from "@/utils/plainCopy";
@@ -279,7 +279,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     const recipe = plainCopy(draft.recipe);
     const before = keysInUse(recipe);
     const config = applyFlowChange({ config: markedFlow(recipe), change: plainCopy(change) });
-    const changed = { ...recipe, flow: unmarkedFlow(config) };
+    const changed = { ...recipe, flow: unmarkedFlow(config, targetKeysOf(recipe)) };
     const cleaned = dropUnused(changed, before);
     draft.recipe = cleaned.recipe;
     if (change.type === "set") {
@@ -314,9 +314,12 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
   /** "Welche Zutat?": a place of a step takes an ingredient of the recipe. */
   function useIngredientAt(draft: OwnDraft, { path, key }: { path: string; key: string }): void {
     const parts = splitPath(path);
-    // An entity of a target: the whole target becomes the input, as blueprints write it
-    const targetAt = parts.at(-2) === "target" ? parts.slice(0, -1) : null;
     const recipe = plainCopy(draft.recipe);
+    // A target ingredient at an entity of a target takes the whole target, as blueprints write it;
+    // an entity ingredient goes in place of the entity (`target: { entity_id: !input … }`)
+    const isTarget =
+      recipe.ingredients.find((item) => item.key === key)?.selector.kind === "target";
+    const targetAt = isTarget && parts.at(-2) === "target" ? parts.slice(0, -1) : null;
     const config = markedFlow(recipe);
     const changed = applyFlowChange({
       config,
@@ -325,7 +328,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
         : { type: "set", path: parts, value: markOf(key) },
     });
     // The marker text stands for the input until the flow is taken back
-    draft.recipe = { ...recipe, flow: unmarkedFlow(changed) };
+    draft.recipe = { ...recipe, flow: unmarkedFlow(changed, targetKeysOf(recipe)) };
   }
 
   /** "Neue Zutat": a new required ingredient for the thing a step needs, at that place. */
