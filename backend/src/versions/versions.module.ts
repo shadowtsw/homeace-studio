@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { Module } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 
-import { DEMO_ENV, isDemoMode } from "../demo/demo.constants";
+import { DEMO_ENV, DEMO_LIMITS, isDemoMode } from "../demo/demo.constants";
 import { HaModule } from "../ha/ha.module";
 import { DEFAULT_OVERLAY_FILE, OVERLAY_ENV } from "../overlay/overlay.constants";
 import { FileVersionsRepository } from "./repositories/file-versions.repository";
@@ -40,7 +40,10 @@ import { VersionsService } from "./versions.service";
       inject: [ConfigService, VERSIONS_DIR],
       useFactory: (config: ConfigService, dir: string): VersionsRepository =>
         isDemoMode(config.get<string>(DEMO_ENV))
-          ? new MemoryVersionsRepository()
+          ? new MemoryVersionsRepository({
+              maxHistories: DEMO_LIMITS.versionHistories,
+              maxJsonLength: DEMO_LIMITS.versionsJsonLength,
+            })
           : new FileVersionsRepository(dir),
     },
     { provide: VERSION_TARGET_REPOSITORY, useClass: HaVersionTargetRepository },

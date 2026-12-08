@@ -4,6 +4,18 @@ export default {
     tagline: "Automationen · Skripte · Szenen · Helfer",
     preview: "Preview",
     previewAbout: "Was ist die Preview?",
+    demo: "Demo",
+    demoAbout: "Was ist die Demo?",
+  },
+  /** The note behind the "DEMO" mark of the demo app. */
+  demoNote: {
+    title: "Willkommen in der Demo",
+    home: "Das ist ein erfundenes Zuhause. Alles funktioniert wie in der echten App: verschieben, umbenennen, bearbeiten, anlegen, löschen.",
+    safe: "Nichts davon landet in deinem Home Assistant. Diese App hat keine Rechte in Home Assistant, das kannst du auf ihrer Seite in Home Assistant nachsehen.",
+    shared:
+      "Alle Benutzer dieses Home Assistant teilen sich das Demo-Zuhause. Ein Neustart der App setzt es zurück.",
+    real: "Die echte App liegt im selben Repository. Wenn sie dir gefällt, installiere sie und entferne danach die Demo.",
+    realOpen: "Echte App ansehen",
   },
   /** The note behind the "Preview" mark of the Preview app. */
   previewNote: {
@@ -28,6 +40,10 @@ export default {
     failed: "Keine Verbindung",
   },
   settings: {
+    demoHome: "Demo-Zuhause",
+    demoHomeHint:
+      "Ein erfundenes Zuhause, nur im Speicher dieser App. Nichts landet in deinem Home Assistant.",
+    aiDemo: "In der Demo nicht verfügbar. Der KI-Zugang braucht die echte App.",
     haUser: "HA-Benutzer",
     haUserFound: "Erkannt: {name} (ID {id})",
     haUserMissing:

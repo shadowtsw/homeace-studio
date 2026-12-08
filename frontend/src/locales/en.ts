@@ -5,6 +5,18 @@ const en: MessageSchema = {
     tagline: "Automations · Scripts · Scenes · Helpers",
     preview: "Preview",
     previewAbout: "What is the Preview?",
+    demo: "Demo",
+    demoAbout: "What is the demo?",
+  },
+  /** The note behind the "DEMO" mark of the demo app. */
+  demoNote: {
+    title: "Welcome to the demo",
+    home: "This is an invented home. Everything works as in the real app: move, rename, edit, create, delete.",
+    safe: "Nothing of it ends up in your Home Assistant. This app has no rights in Home Assistant; you can check that on its page in Home Assistant.",
+    shared:
+      "Everyone using this Home Assistant shares the demo home. Restarting the app resets it.",
+    real: "The real app is in the same repository. If you like it, install it and remove the demo afterwards.",
+    realOpen: "View the real app",
   },
   /** The note behind the "Preview" mark of the Preview app. */
   previewNote: {
@@ -28,6 +40,10 @@ const en: MessageSchema = {
     failed: "Not connected",
   },
   settings: {
+    demoHome: "Demo home",
+    demoHomeHint:
+      "An invented home, kept only in this app’s memory. Nothing ends up in your Home Assistant.",
+    aiDemo: "Not available in the demo. The AI access needs the real app.",
     haUser: "HA user",
     haUserFound: "Recognized: {name} (ID {id})",
     haUserMissing: "Not recognized. HomeAce was not opened from Home Assistant's sidebar.",

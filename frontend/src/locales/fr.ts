@@ -9,6 +9,18 @@ const fr: MessageSchema = {
     tagline: "Automatisations · Scripts · Scènes · Entrées",
     preview: "Aperçu",
     previewAbout: "Qu’est-ce que l’aperçu ?",
+    demo: "Démo",
+    demoAbout: "Qu’est-ce que la démo ?",
+  },
+  /** The note behind the "DEMO" mark of the demo app. */
+  demoNote: {
+    title: "Bienvenue dans la démo",
+    home: "Ceci est une maison inventée. Tout fonctionne comme dans la vraie application : déplacer, renommer, modifier, créer, supprimer.",
+    safe: "Rien de tout cela n’arrive dans votre Home Assistant. Cette application n’a aucun droit dans Home Assistant ; vous pouvez le vérifier sur sa page dans Home Assistant.",
+    shared:
+      "Tous les utilisateurs de ce Home Assistant partagent la maison de démo. Un redémarrage de l’application la réinitialise.",
+    real: "La vraie application se trouve dans le même dépôt. Si elle vous plaît, installez-la puis supprimez la démo.",
+    realOpen: "Voir la vraie application",
   },
   /** The note behind the "Preview" mark of the Preview app. */
   previewNote: {
@@ -32,6 +44,10 @@ const fr: MessageSchema = {
     failed: "Non connecté",
   },
   settings: {
+    demoHome: "Maison de démo",
+    demoHomeHint:
+      "Une maison inventée, gardée uniquement dans la mémoire de cette application. Rien n’arrive dans votre Home Assistant.",
+    aiDemo: "Non disponible dans la démo. L’accès IA nécessite la vraie application.",
     haUser: "Utilisateur HA",
     haUserFound: "Reconnu : {name} (ID {id})",
     haUserMissing:

@@ -8,6 +8,7 @@ import {
 } from "@nestjs/common";
 import type { Response } from "express";
 
+import { DemoLimitError } from "src/demo/demo-limit.error";
 import { HaTimeoutError } from "src/ha/ha-timeout.error";
 import { isKnownMessageId } from "src/messages/catalog";
 import { MESSAGE_ID, type MessageId } from "src/messages/message-ids";
@@ -32,6 +33,8 @@ const FALLBACK_MESSAGE_ID_BY_STATUS: Partial<Record<number, MessageId>> = {
 @Catch()
 export class ApiExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(ApiExceptionFilter.name);
+  /** What of the demo home was full, logged once each: a script in a loop must not fill the log. */
+  private readonly loggedDemoLimits = new Set<string>();
 
   catch(exception: unknown, host: ArgumentsHost): void {
     const response = host.switchToHttp().getResponse<Response>();
@@ -41,6 +44,17 @@ export class ApiExceptionFilter implements ExceptionFilter {
       this.logger.warn(exception.message);
       const answer: ApiResponse = { message: MESSAGE_ID.haTimeout, error: true, data: null };
       response.status(HttpStatus.GATEWAY_TIMEOUT).json(answer);
+      return;
+    }
+
+    // The invented home of the demo is full, whichever way it was hit (demo/fake-ha/limits.ts)
+    if (exception instanceof DemoLimitError) {
+      if (!this.loggedDemoLimits.has(exception.what)) {
+        this.loggedDemoLimits.add(exception.what);
+        this.logger.warn(`${exception.message} (logged once until the demo restarts)`);
+      }
+      const answer: ApiResponse = { message: MESSAGE_ID.demoLimitReached, error: true, data: null };
+      response.status(HttpStatus.CONFLICT).json(answer);
       return;
     }
 

@@ -1,16 +1,25 @@
 <template>
-  <p class="settings-note">
-    <span class="mdi mdi-home-outline" />
-    {{ t("settings.aiNote") }}
+  <!-- The demo app has no AI access: no second port, nothing to connect to -->
+  <p v-if="preferences.isDemoAddon" class="settings-note">
+    <span class="mdi mdi-information-outline" />
+    {{ t("settings.aiDemo") }}
   </p>
-  <McpSettingsPanel />
+  <template v-else>
+    <p class="settings-note">
+      <span class="mdi mdi-home-outline" />
+      {{ t("settings.aiNote") }}
+    </p>
+    <McpSettingsPanel />
+  </template>
 </template>
 
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 
 import McpSettingsPanel from "@/components/ai/McpSettingsPanel.vue";
+import { usePreferencesStore } from "@/stores/preferencesStore";
 
 /** The AI access belongs to the whole add-on, so it has no person or screen symbol. */
 const { t } = useI18n();
+const preferences = usePreferencesStore();
 </script>

@@ -3,6 +3,13 @@
 Versions of the Preview channel. Once a version becomes the normal HomeAce Studio, its full notes are in
 the normal changelog.
 
+## 0.16.2-preview.1
+
+- Fixed: when Home Assistant is too slow to send its data, HomeAce Studio no longer stops and stays off. It says
+  "Home Assistant did not answer in time. Reload to see whether it worked anyway." instead.
+- Groundwork for the next release; nothing changes in how the app works.
+- A request that is too large is now answered as such, instead of as a server error.
+
 ## 0.16.1-preview.1
 
 - The window that opens on a chip in a flow stands out from the flow below: in dark mode it is a little lighter,

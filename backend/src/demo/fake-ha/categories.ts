@@ -2,6 +2,7 @@ import type { CategoryScope } from "../../categories/categories.constants";
 import { HaCommandError } from "../../ha/ha-command.error";
 import type { HaCategory } from "../../ha/ha.types";
 import { emit, type FakeHaData } from "./data";
+import { requireFolderRoom } from "./limits";
 import { ERROR_CODE, text, type Payload } from "./shared";
 
 /** The category list of a scope; HA keeps one per scope and refuses unknown scopes. */
@@ -41,6 +42,7 @@ export function createCategory({ ha, payload }: { ha: FakeHaData; payload: Paylo
     throw new HaCommandError(ERROR_CODE.invalid, `The name "${name}" is already in use`);
   }
 
+  requireFolderRoom({ count: list.length });
   const category = ensureCategory({ ha, scope: payload.scope as CategoryScope, name });
   emit({
     ha,

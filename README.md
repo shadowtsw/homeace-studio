@@ -99,6 +99,10 @@ Updates arrive like for any other app. The app documentation explains the AI acc
 The same repository also has **HomeAce Studio Preview**: the next release a few days before it is
 announced, installable next to the normal app ([homeace-studio-preview/DOCS.md](homeace-studio-preview/DOCS.md)).
 
+**Want to look first?** The same repository has **HomeAce Studio Demo**: HomeAce Studio on an invented home, with no
+rights in Home Assistant, so nothing it does reaches your setup
+([homeace-studio-demo/DOCS.md](homeace-studio-demo/DOCS.md)).
+
 ## Help and contributing
 
 Bug reports and ideas are welcome as [issues](https://github.com/shadowtsw/homeace-studio/issues/new/choose).
