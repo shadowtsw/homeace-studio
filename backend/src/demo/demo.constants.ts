@@ -1,11 +1,57 @@
+import { isEnvFlagOn } from "../common/utils/env-flag";
+
 /**
  * Demo mode: the backend talks to an invented home kept in memory instead of a real Home Assistant.
  * For screenshots, trying the UI without HA, and development. Nothing is saved; a restart resets it.
  */
 export const DEMO_ENV = "HOMEACE_DEMO";
 
-/** Values of {@link DEMO_ENV} that switch the demo on. */
-export const DEMO_ON_VALUES: ReadonlySet<string> = new Set(["1", "true", "yes", "on"]);
+/**
+ * Only HA's ingress may reach the app (UI, API), as in the real app. The demo app sets it in its
+ * `config.yaml`: there the demo runs inside HA, and every other app in HA's network could reach it.
+ * Set on purpose and not guessed from `SUPERVISOR_TOKEN`, which an app without API rights may lack;
+ * the token only counts as a second sign that closes (`ha/request-guard.ts`).
+ */
+export const INGRESS_ONLY_ENV = "HOMEACE_INGRESS_ONLY";
+
+/**
+ * How much the invented home may hold. A visitor never gets near it; it stops a script from
+ * growing the home in memory until the HA computer slows down. Measured on 08.12.2026: the demo
+ * home starts with 224 entries, at most 16 folders per kind, 13 areas and 6 labels.
+ */
+export const DEMO_LIMITS = {
+  /** Entries and entities together (HA's entity registry). */
+  entries: 500,
+  /** Folders per kind (automations, scripts, scenes, helpers, entities). */
+  foldersPerKind: 200,
+  areas: 100,
+  labels: 100,
+  /** Dialogs of group helpers that were opened and not finished. */
+  openGroupDialogs: 20,
+  /** Lists and tables of the overlay (favorites, notes, folders without entries, …), each. */
+  overlayItems: 1_000,
+  /** Version histories, the trash included; the oldest deleted entry drops out beyond this. */
+  versionHistories: 1_000,
+  /**
+   * Sizes, as the length of the JSON text, since counting alone lets each item have the whole
+   * request (100 kB): one saved automation, script or scene; the whole overlay; all versions.
+   * Beyond the versions' size the oldest deleted entries drop out, then the oldest versions of the
+   * entry being saved (its newest always stays). The demo app's heap limit (`NODE_OPTIONS` in its
+   * `config.yaml`) stays the hard stop behind these.
+   */
+  configJsonLength: 32_768,
+  overlayJsonLength: 2_000_000,
+  versionsJsonLength: 16_000_000,
+  /** Blueprint files per kind (automation, script); overwriting one is always allowed. */
+  blueprintsPerDomain: 50,
+  /** One blueprint file, as the length of its YAML text (the blueprint routes take up to 1 MB). */
+  blueprintYamlLength: 32_768,
+  /**
+   * Version histories of own blueprints (each keeps at most 30 versions); the one changed longest
+   * ago drops out beyond this.
+   */
+  ownBlueprintHistories: 100,
+} as const;
 
 /** Placeholder endpoint for demo mode; nothing ever connects to it. */
 export const DEMO_ENDPOINT = {
@@ -22,5 +68,5 @@ export const DEMO_HA_VERSION = "2026.12.0";
 export const DEMO_EVENT_DELAY_MS = 20;
 
 export function isDemoMode(value: string | undefined): boolean {
-  return DEMO_ON_VALUES.has((value ?? "").trim().toLowerCase());
+  return isEnvFlagOn(value);
 }

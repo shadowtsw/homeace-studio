@@ -10,6 +10,17 @@ is `504 HA_TIMEOUT` instead ("Home Assistant antwortet nicht rechtzeitig …", a
 HA may still have done it, so the text says to reload and look (`HaTimeoutError` in `ha/`, mapped
 in `common/api/api-exception.filter.ts`).
 
+In demo mode every route that adds something to the invented home (entries, helpers, scenes, folders,
+areas, labels, group dialogs, favorites, notes, blueprints …) can answer `409 DEMO_LIMIT_REACHED` ("In
+der Demo ist hier Schluss …", a warning in the log once per kind) once the home is full, or when a saved
+automation, script, scene or blueprint or the overlay grows past its size (`DEMO_LIMITS` in
+`demo/demo.constants.ts`, `DemoLimitError`, checked in `demo/fake-ha/limits.ts` and the demo's
+memory overlay). Nothing is changed then. The real app never sends it.
+
+Every request body has 100 KB at most (`API_BODY_LIMIT` in `main.ts`); beyond it the answer is
+`413 REQUEST_FAILED`. Client errors of the body parsers keep their status and are not logged as
+errors (`api-exception.filter.ts`).
+
 ## GET /api/entries
 
 All automations, scripts, scenes and helpers, sorted by name (case-insensitive).
@@ -517,11 +528,14 @@ gelöscht" could be kept (nothing is deleted then; same for `DELETE /api/scenes/
 
 ## AI access: GET/PUT /api/mcp · POST /api/mcp/token
 
-`GET` → `{ isEnabled, token, path: "/mcp", containerPort, hostPort, isAddon, lastConnection }`.
+`GET` → `{ isEnabled, token, path: "/mcp", containerPort, hostPort, isAddon, isAvailable, lastConnection }`.
 `hostPort` is the host port the user mapped in the app's network settings (Supervisor
 `/addons/self/info`), null while none is set; outside the app it is the container port. `PUT`
 `{ isEnabled }` switches access on or off (`MCP_SAVED`; the first switch-on creates a token).
 `POST /api/mcp/token` replaces the token (`MCP_TOKEN_RENEWED`). Overlay field `mcp`.
+In the demo app (`DEMO_ADDON`, see `GET /api/preferences`) the AI access is off: `isAvailable` is
+false, `PUT` and `POST /api/mcp/token` answer `403 DEMO_UNAVAILABLE`, and the endpoint on 8098 is
+never started.
 
 ## AI plans: GET /api/ai-plans · POST /api/ai-plans/:id/apply · POST /api/ai-plans/:id/reject
 
@@ -690,8 +704,10 @@ The user always comes from the headers HA's Supervisor adds to every ingress req
 body, so nobody can write another user's settings. As an app, port 8099 only answers ingress
 (`backend/src/ha/ingress-only.ts`), so nobody else can set them; locally and in the demo there is no user.
 
-- `GET` → `{ user: { id, name } | null, values }`. `values` is `null` without a user or on the user's
-  first visit (nothing kept yet).
+- `GET` → `{ user: { id, name } | null, values, demoAddon }`. `values` is `null` without a user or on
+  the user's first visit (nothing kept yet). `demoAddon` is true only in the demo app (demo mode with
+  `HOMEACE_INGRESS_ONLY`, injection token `DEMO_ADDON` in `ha/ha.constants.ts`): the UI then shows
+  the "DEMO" mark and leaves out what has no part in it. False in the local demo and the real app.
 - `POST /import` `{ values }` → the user's settings afterwards. Only the first device imports; when the
   user already has settings they win and nothing changes (one step in the overlay queue, so two
   devices opening at once cannot both import).

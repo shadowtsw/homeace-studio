@@ -8,6 +8,18 @@ const ru: MessageSchema = {
     tagline: "Автоматизации · Скрипты · Сцены · Вспомогательные",
     preview: "Превью",
     previewAbout: "Что такое превью?",
+    demo: "Демо",
+    demoAbout: "Что такое демо?",
+  },
+  /** The note behind the "DEMO" mark of the demo app. */
+  demoNote: {
+    title: "Добро пожаловать в демо",
+    home: "Это вымышленный дом. Всё работает как в настоящем приложении: перемещать, переименовывать, редактировать, создавать, удалять.",
+    safe: "Ничего из этого не попадает в ваш Home Assistant. У этого приложения нет прав в Home Assistant — это можно проверить на его странице в Home Assistant.",
+    shared:
+      "Все пользователи этого Home Assistant делят один демо-дом. Перезапуск приложения сбрасывает его.",
+    real: "Настоящее приложение находится в том же репозитории. Если оно вам понравится, установите его, а затем удалите демо.",
+    realOpen: "Открыть настоящее приложение",
   },
   /** The note behind the "Preview" mark of the Preview app. */
   previewNote: {
@@ -31,6 +43,10 @@ const ru: MessageSchema = {
     failed: "Нет подключения",
   },
   settings: {
+    demoHome: "Демо-дом",
+    demoHomeHint:
+      "Вымышленный дом, хранится только в памяти этого приложения. Ничего не попадает в ваш Home Assistant.",
+    aiDemo: "Недоступно в демо. Для доступа ИИ нужно настоящее приложение.",
     haUser: "Пользователь HA",
     haUserFound: "Распознан: {name} (ID {id})",
     haUserMissing: "Не распознан. HomeAce открыт не через боковую панель Home Assistant.",

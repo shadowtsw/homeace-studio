@@ -13,6 +13,10 @@ export const MESSAGE_ID = {
   payloadTooLarge: "PAYLOAD_TOO_LARGE",
   internalError: "INTERNAL_ERROR",
   haTimeout: "HA_TIMEOUT",
+  /** The invented home of the demo is full (409). */
+  demoLimitReached: "DEMO_LIMIT_REACHED",
+  /** Turned off in the demo app, e.g. the AI access (403). */
+  demoUnavailable: "DEMO_UNAVAILABLE",
 
   // Validation constraints, used in `data.fields[].message`
   invalidValue: "INVALID_VALUE",

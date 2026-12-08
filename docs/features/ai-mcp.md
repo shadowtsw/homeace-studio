@@ -34,5 +34,8 @@ It never changes anything itself: the user reviews every plan in the UI and appl
   with `WWW-Authenticate`.
 - In the add-on, HA maps the port only when the user sets a host port (`8098/tcp` in the app's network
   options). The dialog reads the mapped port from the Supervisor.
+- The demo app has no AI access: the endpoint is never started, switching it on answers
+  `403 DEMO_UNAVAILABLE`, and the settings show "In der Demo nicht verfügbar" (`isAvailable: false`). The
+  local demo keeps it, for screenshots and the robot's probes ([setup.md](../setup.md#demo-app)).
 - Raise `MCP_TOOLS_VERSION` when tools or their schemas change.
 - An AI must never get write tools that bypass the review.

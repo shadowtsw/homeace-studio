@@ -28,9 +28,15 @@
         <span class="mdi mdi-message-text-outline" />{{ t("settings.previewFeedbackOpen") }}
       </a>
     </SettingsRow>
+    <!-- The demo app works on an invented home, not on the HA of the user it sees -->
+    <SettingsRow
+      v-if="preferences.isDemoAddon"
+      :title="t('settings.demoHome')"
+      :hint="t('settings.demoHomeHint')"
+    />
     <!-- Technical detail: which HA user the add-on sees; settings per user build on it. -->
     <SettingsRow
-      v-if="settings.isTechnicalDetailsVisible && settingsWindow.detectedHaUser !== undefined"
+      v-else-if="settings.isTechnicalDetailsVisible && settingsWindow.detectedHaUser !== undefined"
       :title="t('settings.haUser')"
       :hint="haUserText"
     />
@@ -50,6 +56,7 @@ import { useI18n } from "vue-i18n";
 
 import { AUTHOR_URL, ISSUES_URL } from "@/constants/settings";
 import { RELEASES_URL } from "@/constants/whatsNew";
+import { usePreferencesStore } from "@/stores/preferencesStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useSettingsWindowStore } from "@/stores/settingsWindowStore";
 import { useWhatsNewStore } from "@/stores/whatsNewStore";
@@ -71,6 +78,7 @@ const { t } = useI18n();
 const whatsNew = useWhatsNewStore();
 const settings = useSettingsStore();
 const settingsWindow = useSettingsWindowStore();
+const preferences = usePreferencesStore();
 
 const haUserText = computed(() => {
   const user = settingsWindow.detectedHaUser;

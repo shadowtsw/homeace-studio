@@ -57,6 +57,8 @@ export const PREFERENCES = {
   settingsTab: { storageKey: "homeace.settingsTab", scope: PREFERENCE_SCOPE.device },
   /** Which edition of the Preview note was opened here; a newer one shows the dot again. */
   previewNoteRead: { storageKey: "homeace.previewNoteRead", scope: PREFERENCE_SCOPE.device },
+  /** The note behind the "DEMO" mark was opened here; until then its dot shows. */
+  demoNoteRead: { storageKey: "homeace.demoNoteRead", scope: PREFERENCE_SCOPE.device },
   /** "Verstanden" on the card "So funktionieren Versionen". */
   versionsGuideRead: {
     storageKey: "homeace.versionsGuideRead",

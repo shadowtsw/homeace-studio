@@ -98,9 +98,15 @@ export class FileOwnHistoryRepository implements OwnHistoryRepository {
   }
 }
 
-/** The demo keeps the versions in memory, like its overlay. */
+/**
+ * The demo keeps the versions in memory, like its overlay. With `maxHistories` the history changed
+ * longest ago drops out beyond that number; the one just changed always stays.
+ */
 export class MemoryOwnHistoryRepository implements OwnHistoryRepository {
+  /** In the order of their last change, the oldest first. */
   private readonly histories = new Map<string, OwnHistory>();
+
+  constructor(private readonly maxHistories = Number.POSITIVE_INFINITY) {}
 
   read(key: OwnHistoryKey): Promise<OwnHistory | null> {
     return Promise.resolve(copy(this.histories.get(keyOf(key)) ?? null));
@@ -108,7 +114,12 @@ export class MemoryOwnHistoryRepository implements OwnHistoryRepository {
 
   update({ change, ...key }: UpdateOwnHistoryOptions): Promise<OwnHistory> {
     const changed = change(copy(this.histories.get(keyOf(key)) ?? null) ?? emptyOwnHistory(key));
+    this.histories.delete(keyOf(key));
     this.histories.set(keyOf(key), copy(changed));
+    for (const oldest of this.histories.keys()) {
+      if (this.histories.size <= this.maxHistories) break;
+      this.histories.delete(oldest);
+    }
     return Promise.resolve(copy(changed));
   }
 

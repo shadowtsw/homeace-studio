@@ -37,6 +37,25 @@ nested folders, automations and scripts with all common block types, scenes, hel
 Everything works (move, rename, edit, save, create, delete), nothing is saved, a restart resets it.
 `HA_URL` and `HA_TOKEN` are not needed and the real overlay file is not touched.
 
+The invented home has upper limits (`DEMO_LIMITS` in `backend/src/demo/demo.constants.ts`: 500
+entries, 200 folders per kind, 100 areas, 100 labels, 1,000 items per overlay list, 1,000 version
+histories with the oldest trash dropping out) and sizes, counted as JSON length: 32 KB per saved
+automation, script or scene, 2 MB for the whole overlay, 16 MB for all versions (beyond it the oldest
+trash, then the oldest versions of the saved entry drop out; its newest stays). Blueprints: 50 files per
+kind (overwriting one always works), 32 KB of YAML each, and 100 version histories of own blueprints
+(beyond it the one changed longest ago drops out). Beyond them the API answers `409 DEMO_LIMIT_REACHED`
+and changes nothing; the log names each kind once until a restart. They stop a script from growing the
+home in memory; a visitor never gets near them (the home starts with 224 entries). Request bodies have
+100 KB at most (`API_BODY_LIMIT`, set in `main.ts`); the blueprint routes take more
+(`BLUEPRINT_BODY_LIMIT`).
+
+`HOMEACE_INGRESS_ONLY=true` lets only HA's ingress in (`backend/src/ha/request-guard.ts`), as in the
+real app. The demo app sets it (see "Demo app" below); together with `HOMEACE_DEMO` it also turns the
+app into the demo app (`DEMO_ADDON`): the "DEMO" mark, no AI access. A `SUPERVISOR_TOKEN` counts as a
+second sign for both, should the flag ever be lost; it only ever closes, never opens. The local demo
+has neither, so it stays open to the network (the start log warns) and keeps the AI access for
+screenshots and the robot's probes.
+
 ```bash
 cd frontend && npm install && npm run build
 cd ../backend && npm install && npm run build
@@ -179,6 +198,7 @@ decides what the workflow does:
 
 The checks (`.github/workflows/checks.yml`) are lint, tests and build of frontend and backend, the same once
 more without Wasm SIMD (a CPU without SSE4.1, like some HA machines), the Preview's config and both changelogs,
+the demo app's rights guard (`scripts/check-demo-config.mjs` with its tests),
 the tests of the release plan, and that `frontend/src/core/` and `backend/src/core/` are exact copies of
 `core/` (`scripts/check-core-copies.mjs`, see [recipes.md](recipes.md#shared-code-in-core)). They also run on
 every push to `main` and `next` and on every pull request, Dependabot's included (`.github/dependabot.yml`:
@@ -187,6 +207,10 @@ weekly npm updates, grouped; monthly actions and the Node base image).
 Write the highlights for "Was ist neu" in `frontend/src/constants/whatsNew.ts` (3–6 points in plain words,
 every UI language; a test fails when the new version has none). A local image (`BUILD_VERSION=local`)
 shows the newest highlights, so `docker compose --profile demo up --build` previews them.
+
+In the release commit of a normal version, run `node scripts/sync-demo-addon.mjs` after the version and the
+CHANGELOG: the demo app gets the same version and changelog (it runs the same image), and the rights guard
+fails until it has them. (The folder arrives with Stable 0.16.2, see "Demo app" below.)
 
 Push the version change only together with its CHANGELOG section. HA reads the versions from `main` and shows
 an update at once, so the images come first:
@@ -272,6 +296,44 @@ The rules the maintainer works by:
    Preview never changes its own stored data in a way that going back would break.
 10. After moving on, both apps run the same line until the next line comes into the Preview
     (`0.17.0-preview.1`).
+
+### Demo app
+
+`homeace-studio-demo/` is a third app, **HomeAce Studio Demo** (slug `homeace_studio_demo`): the same
+Stable image, never the Preview's, started with `HOMEACE_DEMO` and `HOMEACE_INGRESS_ONLY` in its
+`environment`, plus `NODE_OPTIONS: "--max-old-space-size=256"`: should a script fill the invented home
+anyway, the demo stops, not the HA computer. Every demo's start log names Node's heap limit and
+whether a Supervisor token is set (`demo/demo-start-log.ts`, never the token): about 300 MB in the demo
+app, thousands without the limit. It shows the invented home inside HA and has **no rights in
+HA**: `homeassistant_api` and `hassio_api` are false, it has no `ports` and no `map`. HA enforces that,
+and anyone can check it on the app's page. Decision: [decisions.md](decisions.md) "Demo app without HA
+rights".
+
+The guard `scripts/check-demo-config.mjs` (CI job "Demo config") fails on any key, `environment` line or
+file in the folder beyond its allow lists, and on a version below `MIN_DEMO_VERSION` (0.16.2, the first
+image with the demo app's guard): HA would pull exactly the image the version names. The folder came with
+the Stable release commit of 0.16.2; a Preview before it carried the code only.
+
+What the demo app does differently (`DEMO_ADDON` in the backend, `demoAddon` from `GET /api/preferences`,
+`isDemoAddon` in `preferencesStore`):
+
+- Only HA's ingress gets in (`ha/request-guard.ts`), as in the real app; the invented home has upper limits
+  (see Demo mode above).
+- A "DEMO" mark in the top bar (`components/layout/DemoNote.vue`, built like the Preview's mark): it opens a
+  note on the invented home, that nothing reaches HA, that all HA users share it and a restart resets it, and
+  "Echte App ansehen". It never opens by itself; a dot shows until the note was opened once on this device
+  (`homeace.demoNoteRead`, raise `NOTE_EDITION` with new wording). "Echte App ansehen" opens HA's page of the
+  real app: the demo app's own panel address `/<repository ID>_homeace_studio_demo` carries the repository's
+  ID, which both apps share (`realAddonPage` in `utils/haPage.ts`), and it opens like "In HA bearbeiten"
+  (`composables/useHaPageLink.ts`).
+- Left out, as it has no part in trying the app out: the AI access (the MCP endpoint is not started,
+  switching it on answers `403 DEMO_UNAVAILABLE`, the settings say "In der Demo nicht verfügbar"), "In HA
+  bearbeiten" (HA's editor would open nothing, or a real entry of the same name), and the HA user under
+  About HomeAce, which names the demo home instead.
+- Stays as in the real app: HA's theme and icon packs (read in the browser only, so the demo looks like the
+  user's HA), and "In HA speichern" (it saves into the invented home).
+
+The local demo (`HOMEACE_DEMO` alone, Demo :8099, screenshots) is none of this: no mark, AI access on.
 
 ## As an add-on (local app on HA OS, for development)
 

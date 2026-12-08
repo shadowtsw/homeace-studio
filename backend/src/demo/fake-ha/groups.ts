@@ -3,6 +3,7 @@ import { HA_REST_PATH } from "../../ha/ha.constants";
 import type { DemoEntity } from "../demo-home";
 import { emit, setState, type FakeHaData } from "./data";
 import { addEntity, freeEntityId, removeEntity } from "./registry";
+import { requireRoom } from "./limits";
 import { domainOf, HTTP_BAD_REQUEST, HTTP_NOT_FOUND, slugify, text, type Payload } from "./shared";
 
 /** The integration behind group helpers. */
@@ -274,6 +275,7 @@ function postCreate({ ha, path, body }: { ha: FakeHaData; path: string; body: Pa
     if (body.handler !== GROUP_DOMAIN)
       throw new HaRestError(HTTP_BAD_REQUEST, "Invalid handler specified");
 
+    requireRoom({ ha, kind: "openGroupDialogs" });
     const flowId = flowIdOf(ha);
     ha.groupFlows.set(flowId, { mode: "create" });
     return {
@@ -301,6 +303,7 @@ function postCreate({ ha, path, body }: { ha: FakeHaData; path: string; body: Pa
   if (!name)
     throw new HaRestError(HTTP_BAD_REQUEST, "Schema validation failed", { name: "required" });
 
+  requireRoom({ ha, kind: "entries" });
   const kind = flow.kind;
   const entryId = entryIdOf(ha);
   const entry: GroupEntry = { kind, options: optionsFrom({ kind, body }) };
@@ -348,6 +351,7 @@ function postOptions({ ha, path, body }: { ha: FakeHaData; path: string; body: P
     // HA answers an entry that is gone (or has no options) with a server error
     if (!entry) throw new HaRestError(HTTP_SERVER_ERROR, "Internal Server Error");
 
+    requireRoom({ ha, kind: "openGroupDialogs" });
     const flowId = flowIdOf(ha);
     ha.groupFlows.set(flowId, { mode: "options", kind: entry.kind, entryId });
     return formOf({ flowId, handler: entryId, kind: entry.kind, stored: entry.options });

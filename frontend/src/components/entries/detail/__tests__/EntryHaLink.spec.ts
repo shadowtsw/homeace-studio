@@ -7,6 +7,7 @@ import { createI18n } from "vue-i18n";
 import de from "@/locales/de";
 import { haWindow } from "@/services/iconPacksService";
 import { useDraftsStore } from "@/stores/draftsStore";
+import { usePreferencesStore } from "@/stores/preferencesStore";
 
 import EntryHaLink from "../EntryHaLink.vue";
 
@@ -69,6 +70,12 @@ describe("EntryHaLink", () => {
     expect(setup({ path: "https://evil.example/" }).link().exists()).toBe(false);
 
     vi.mocked(haWindow).mockReturnValue(null);
+    expect(setup({ path: EDIT_PAGE }).link().exists()).toBe(false);
+  });
+
+  it("is left out in the demo app, whose entries are invented", () => {
+    usePreferencesStore().isDemoAddon = true;
+
     expect(setup({ path: EDIT_PAGE }).link().exists()).toBe(false);
   });
 
