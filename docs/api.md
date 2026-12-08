@@ -15,8 +15,11 @@ areas, labels, group dialogs, favorites, notes …) can answer `409 DEMO_LIMIT_R
 ist hier Schluss …", a warning in the log once per kind) once the home is full, or when a saved
 automation, script or scene or the overlay grows past its size (`DEMO_LIMITS` in
 `demo/demo.constants.ts`, `DemoLimitError`, checked in `demo/fake-ha/limits.ts` and the demo's
-memory overlay). Nothing is changed then. The real app never sends it. Every request body has
-100 KB at most (`API_BODY_LIMIT`).
+memory overlay). Nothing is changed then. The real app never sends it.
+
+Every request body has 100 KB at most (`API_BODY_LIMIT` in `main.ts`); beyond it the answer is
+`413 REQUEST_FAILED`. Client errors of the body parsers keep their status and are not logged as
+errors (`api-exception.filter.ts`).
 
 ## GET /api/entries
 

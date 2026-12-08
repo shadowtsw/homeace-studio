@@ -90,6 +90,32 @@ describe("ApiExceptionFilter", () => {
     logError.mockRestore();
   });
 
+  it("answers a body parser's client error with its own status, not logged as an error", () => {
+    const logError = jest.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+    const tooLarge = Object.assign(new Error("request entity too large"), {
+      status: 413,
+      expose: true,
+      type: "entity.too.large",
+    });
+
+    const { status, body } = captureResponse(tooLarge);
+
+    expect(status).toBe(413);
+    expect(body).toEqual({ message: "REQUEST_FAILED", error: true, data: null });
+    expect(logError).not.toHaveBeenCalled();
+    logError.mockRestore();
+  });
+
+  it("keeps 500 for an error that does not mark itself as a client's", () => {
+    const logError = jest.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+
+    expect(captureResponse(Object.assign(new Error("x"), { status: 413 })).status).toBe(500);
+    expect(
+      captureResponse(Object.assign(new Error("x"), { status: 503, expose: true })).status,
+    ).toBe(500);
+    logError.mockRestore();
+  });
+
   it("answers HA's missing answer with 504 HA_TIMEOUT, a warning instead of an error", () => {
     const logError = jest.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
     const logWarn = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);

@@ -16,6 +16,7 @@ import type { ApiResponse } from "./api-response";
 
 /** Statuses from here on are server errors: logged, and never expose details. */
 const FIRST_SERVER_ERROR_STATUS: number = HttpStatus.INTERNAL_SERVER_ERROR;
+const FIRST_CLIENT_ERROR_STATUS: number = HttpStatus.BAD_REQUEST;
 
 const FALLBACK_MESSAGE_ID_BY_STATUS: Partial<Record<number, MessageId>> = {
   [HttpStatus.BAD_REQUEST]: MESSAGE_ID.validationFailed,
@@ -57,7 +58,9 @@ export class ApiExceptionFilter implements ExceptionFilter {
     }
 
     const status =
-      exception instanceof HttpException ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
+      exception instanceof HttpException
+        ? exception.getStatus()
+        : (parserClientErrorStatus(exception) ?? HttpStatus.INTERNAL_SERVER_ERROR);
 
     if (status >= FIRST_SERVER_ERROR_STATUS) {
       this.logger.error(exception);
@@ -94,6 +97,24 @@ function hasKnownMessageId(
   }
 
   return isKnownMessageId((payload as { message?: unknown }).message);
+}
+
+/**
+ * The status of a client error from Express's body parsers (`http-errors`, e.g. 413 for a body
+ * beyond `API_BODY_LIMIT`, 400 for broken JSON); null for anything else. Only errors that mark
+ * themselves as safe to show (`expose`) count, so a server error never passes as a client's.
+ */
+function parserClientErrorStatus(exception: unknown): number | null {
+  if (typeof exception !== "object" || exception === null) return null;
+
+  const { status, expose } = exception as { status?: unknown; expose?: unknown };
+  const isClientError =
+    expose === true &&
+    typeof status === "number" &&
+    status >= FIRST_CLIENT_ERROR_STATUS &&
+    status < FIRST_SERVER_ERROR_STATUS;
+
+  return isClientError ? status : null;
 }
 
 function fallbackMessageId(status: number): MessageId {
