@@ -1,10 +1,5 @@
 # Changelog
 
-## 0.16.2
-
-- Fixed: when Home Assistant is too slow to send its data, HomeAce Studio no longer stops and stays off. It says
-  "Home Assistant did not answer in time. Reload to see whether it worked anyway." instead.
-
 ## 0.16.1
 
 - The window that opens on a chip in a flow stands out from the flow below: in dark mode it is a little lighter,
