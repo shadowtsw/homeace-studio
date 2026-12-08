@@ -126,6 +126,7 @@
       :entity-move="entityMove"
       @close-color="colorPath = null"
       @created="selectEntry"
+      @open="selectEntry"
       @folder-created="selectCategory"
       @tidied="onTidied"
     />

@@ -62,7 +62,7 @@
     <template v-else>
       <div class="blueprint-detail__tabs" role="tablist">
         <button
-          v-for="tab in TABS"
+          v-for="tab in tabs"
           :key="tab"
           type="button"
           role="tab"
@@ -74,6 +74,9 @@
         >
           {{ t(`blueprints.detail.tabs.${tab}`) }}
           <span v-if="tab === 'users'" class="blueprint-detail__badge">{{ row.users.length }}</span>
+          <span v-if="tab === 'versions' && versionCount" class="blueprint-detail__badge">{{
+            versionCount
+          }}</span>
         </button>
       </div>
 
@@ -81,7 +84,15 @@
         <BlueprintUsers
           v-if="activeTab === 'users'"
           :users="row.users"
+          :older="row.older"
+          :latest="row.version?.latest"
           @select="(id) => emit('select', id)"
+          @move-all="versions.openMove(row)"
+        />
+        <BlueprintVersions
+          v-else-if="activeTab === 'versions'"
+          :target="row"
+          @open="(number) => (openVersion = number)"
         />
         <template v-else>
           <div v-if="row.description" class="blueprint-detail__desc">
@@ -136,7 +147,7 @@
       <div v-if="ownDraft && own.isDirty(ownDraft)" class="blueprint-detail__footer">
         <SaveFooter
           :is-saving="own.isSaving"
-          :label="t('blueprints.own.changes', { count: changes.length }, changes.length)"
+          :label="saveLabel"
           :note="changesNote"
           :blocked-by="blockedBy"
           :save-label="t('blueprints.own.save')"
@@ -147,14 +158,28 @@
       </div>
     </template>
 
-    <ConfirmDialog
-      v-if="isConfirmingSave && row"
-      :title="t('blueprints.own.saveTitle')"
-      :text="t('blueprints.own.saveText', { count: row.users.length }, row.users.length)"
-      :confirm-label="t('blueprints.own.save')"
+    <!-- "Für welche Automationen soll Version N gelten?" (package 6) -->
+    <VersionTargetDialog
+      v-if="saving && row"
+      mode="save"
+      :number="saving.number"
+      :from="saving.number - 1"
+      :rows="saving.rows"
+      :changes="noteWords"
       :is-busy="own.isSaving"
-      @cancel="isConfirmingSave = false"
-      @confirm="saveDraft"
+      @cancel="saving = null"
+      @confirm="(picked) => saveDraft(picked)"
+    />
+    <BlueprintVersionDialog
+      v-if="openVersion !== null && row && versionsView"
+      :target="row"
+      :name="row.name"
+      :view="versionsView"
+      :number="openVersion"
+      :can-restore="ownDraft !== null"
+      @pick="(number) => (openVersion = number)"
+      @close="openVersion = null"
+      @restore="restoreVersion"
     />
   </section>
   <section v-else class="blueprint-detail">
@@ -168,10 +193,13 @@
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
-import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
 import SaveFooter from "@/components/common/SaveFooter.vue";
 import { useOwnChangeText } from "@/composables/blueprints/useOwnChangeText";
+import type { Recipe } from "@/core/blueprints/recipe";
+import { fetchRunning, planOwnVersion } from "@/services/blueprintsService";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
+import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
+import { useCheckupStore } from "@/stores/checkupStore";
 import { useOwnBlueprintStore } from "@/stores/ownBlueprintStore";
 import { useToastStore } from "@/stores/toastStore";
 import { ownChanges } from "@/utils/blueprints/ownChanges";
@@ -184,12 +212,16 @@ import {
   isUnusable,
   sourceHost,
 } from "@/utils/blueprints/blueprintList";
+import { targetRows, type TargetRow } from "@/utils/blueprints/versionTargets";
 
 import BlueprintUsers from "./BlueprintUsers.vue";
+import BlueprintVersionDialog from "./BlueprintVersionDialog.vue";
+import BlueprintVersions from "./BlueprintVersions.vue";
 import RecipeView from "./RecipeView.vue";
+import VersionTargetDialog from "./VersionTargetDialog.vue";
 
-const TABS = ["recipe", "users"] as const;
-type BlueprintTab = (typeof TABS)[number];
+const TABS_ALL = ["recipe", "users", "versions"] as const;
+type BlueprintTab = (typeof TABS_ALL)[number];
 /** Longer descriptions start folded to a few lines. */
 const LONG_DESCRIPTION = 200;
 
@@ -217,13 +249,32 @@ const fillStore = useBlueprintFillStore();
 const own = useOwnBlueprintStore();
 const toasts = useToastStore();
 const changeText = useOwnChangeText();
+const versions = useBlueprintVersionsStore();
+const checkup = useCheckupStore();
 const marked = ref<string | null>(null);
-const isConfirmingSave = ref(false);
+/** The dialog "Für welche Automationen soll Version N gelten?"; rows null while the plan loads. */
+const saving = ref<{ number: number; rows: TargetRow[] | null } | null>(null);
+/** The version open in the compare dialog. */
+const openVersion = ref<number | null>(null);
 
 const row = computed(() => blueprints.selected);
 const read = computed(() => blueprints.readOf(row.value));
 const activeTab = ref<BlueprintTab>("recipe");
 const isDescriptionOpen = ref(false);
+
+/** Only own blueprints have versions (imported and HA's own follow with pool #22). */
+const tabs = computed<readonly BlueprintTab[]>(() =>
+  row.value?.isOwn ? TABS_ALL : TABS_ALL.filter((tab) => tab !== "versions"),
+);
+const versionsRead = computed(() => (row.value?.isOwn ? versions.readOf(row.value) : null));
+const versionsView = computed(() =>
+  versionsRead.value?.status === "ok" ? versionsRead.value.view : null,
+);
+const versionCount = computed(() => versionsView.value?.versions.length ?? 0);
+/** The version the main file holds now; 1 for an own blueprint not saved by HomeAce yet. */
+const currentNumber = computed(
+  () => versionsView.value?.versions.at(-1)?.number ?? row.value?.version?.number ?? 1,
+);
 
 // Another blueprint starts on its recipe, with its description folded; it is read once
 watch(
@@ -232,7 +283,9 @@ watch(
     activeTab.value = "recipe";
     isDescriptionOpen.value = false;
     marked.value = null;
+    openVersion.value = null;
     if (row.value && !isUnusable(row.value)) void blueprints.read(row.value);
+    if (row.value?.isOwn && !isUnusable(row.value)) void versions.load(row.value);
   },
   { immediate: true },
 );
@@ -260,39 +313,105 @@ watch(
 );
 
 const changes = computed(() => (ownDraft.value ? ownChanges(ownDraft.value) : []));
-const changesNote = computed(() => {
+/** The save line's words; a version brought back says so first ("Version 2 zurückgeholt"). */
+const noteWords = computed(() => {
+  const restored = ownDraft.value?.restoredFrom;
   const words = changes.value.map(changeText);
+  return restored ? [t("blueprints.versions.restored", { number: restored }), ...words] : words;
+});
+const changesNote = computed(() => {
+  const words = noteWords.value;
   return words.length > 2 ? `${words.slice(0, 2).join(", ")} …` : words.join(", ");
+});
+const saveLabel = computed(() => {
+  const count = changes.value.length;
+  return count > 0 || !ownDraft.value?.restoredFrom
+    ? t("blueprints.own.changes", { count }, count)
+    : t("blueprints.versions.restored", { number: ownDraft.value.restoredFrom });
 });
 const blockedBy = computed(() => {
   const count = ownDraft.value?.missing.length ?? 0;
   return count > 0 ? t("blueprints.own.blockedMissing", { count }, count) : null;
 });
 
-/**
- * Saving the next version. While automations use it, the app asks first: they run with it then
- * (the dialog that lets some stay on the version so far comes with the versions, package 6).
- */
-function askSave(): void {
-  if ((row.value?.users.length ?? 0) > 0) isConfirmingSave.value = true;
-  else void saveDraft();
-}
+/** Automations on the main file; those on older versions are not touched by saving. */
+const mainUsers = computed(() => {
+  const older = new Set((row.value?.older ?? []).map((item) => item.entityId));
+  return (row.value?.users ?? []).filter((entityId) => !older.has(entityId));
+});
 
-async function saveDraft(): Promise<void> {
+/**
+ * Saving the next version. While automations run on it, the dialog asks which of them get it;
+ * the others stay on the version so far (its frozen copy).
+ */
+async function askSave(): Promise<void> {
   const draft = ownDraft.value;
-  if (!draft) return;
+  const current = row.value;
+  if (!draft?.target || !current) return;
+  if (mainUsers.value.length === 0) {
+    await saveDraft([]);
+    return;
+  }
+  const number = currentNumber.value + 1;
+  saving.value = { number, rows: null };
   try {
-    await own.save(draft, { stayOn: [] });
-    isConfirmingSave.value = false;
-    marked.value = null;
-    toasts.show({ text: t("blueprints.own.saved") });
+    const [plan, running] = await Promise.all([
+      planOwnVersion(draft.target, draft.recipe),
+      fetchRunning(mainUsers.value),
+    ]);
+    if (saving.value?.number !== number) return;
+    saving.value = {
+      number,
+      rows: targetRows({
+        plan: plan.map((item) => ({ ...item, number: currentNumber.value })),
+        next: draft.recipe,
+        before: () => draft.base,
+        running: new Set(running),
+      }),
+    };
   } catch (error) {
-    isConfirmingSave.value = false;
+    saving.value = null;
     toasts.show({
       text: messages.textFor({ error, fallback: t("blueprints.own.saveFailed") }),
       tone: "error",
     });
   }
+}
+
+/** `picked`: the automations that run the new version; all others stay on the version so far. */
+async function saveDraft(picked: string[]): Promise<void> {
+  const draft = ownDraft.value;
+  const current = row.value;
+  if (!draft || !current) return;
+  const chosen = new Set(picked);
+  const stayOn = mainUsers.value.filter((entityId) => !chosen.has(entityId));
+  try {
+    await own.save(draft, { stayOn, note: noteWords.value.join(", ") });
+    saving.value = null;
+    marked.value = null;
+    toasts.show({
+      text:
+        stayOn.length > 0
+          ? t("blueprints.versions.savedStay", { count: stayOn.length }, stayOn.length)
+          : t("blueprints.own.saved"),
+    });
+    await Promise.all([versions.load(current), checkup.load()]);
+  } catch (error) {
+    saving.value = null;
+    toasts.show({
+      text: messages.textFor({ error, fallback: t("blueprints.own.saveFailed") }),
+      tone: "error",
+    });
+  }
+}
+
+/** "Version N zurückholen …": a draft with its content; saving makes it the next version. */
+function restoreVersion({ number, recipe }: { number: number; recipe: Recipe }): void {
+  const draft = ownDraft.value;
+  if (!draft) return;
+  own.restoreInto(draft, { recipe, number });
+  openVersion.value = null;
+  activeTab.value = "recipe";
 }
 
 function discardDraft(): void {
@@ -333,7 +452,7 @@ const originLine = computed(() => {
   const host = sourceHost(current.sourceUrl);
   const origin =
     group === BLUEPRINT_GROUP.own
-      ? t("blueprints.detail.origin.own")
+      ? t("blueprints.versions.originOwn", { number: currentNumber.value })
       : group === BLUEPRINT_GROUP.homeAssistant
         ? t("blueprints.detail.origin.homeAssistant")
         : host

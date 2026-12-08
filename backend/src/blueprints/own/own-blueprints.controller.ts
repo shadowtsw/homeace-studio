@@ -31,6 +31,7 @@ import { DEFAULT_COPY_LANGUAGE } from "./frozen-copy";
 import {
   OwnBlueprintsService,
   type AdoptedFlow,
+  type BehindRow,
   type MovedFlow,
   type OwnVersionsView,
   type UpdatePlanRow,
@@ -54,6 +55,12 @@ export class OwnBlueprintsController {
   @Get("own/versions")
   versions(@Query() ref: BlueprintRefQuery): Promise<OwnVersionsView> {
     return this.own.versions(ref);
+  }
+
+  /** Automations on older versions and what moving each onto the newest means. */
+  @Get("own/behind")
+  behind(@Query() ref: BlueprintRefQuery): Promise<BehindRow[]> {
+    return this.own.behind(ref);
   }
 
   @Get("own/version")

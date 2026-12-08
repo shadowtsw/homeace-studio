@@ -96,6 +96,7 @@
     @applied="onPlanApplied"
   />
   <ToastHost />
+  <BlueprintMoveDialog @open="(entityId) => emit('open', entityId)" />
 </template>
 
 <script setup lang="ts">
@@ -103,6 +104,7 @@ import { useI18n } from "vue-i18n";
 
 import AiPlanDialog from "@/components/ai/AiPlanDialog.vue";
 import AreaDialogs from "@/components/areas/AreaDialogs.vue";
+import BlueprintMoveDialog from "@/components/blueprints/BlueprintMoveDialog.vue";
 import CleanupDialog from "@/components/cleanup/CleanupDialog.vue";
 import EntitySortingWindow from "@/components/entitySorting/EntitySortingWindow.vue";
 import FolderColorDialog from "@/components/categories/FolderColorDialog.vue";
@@ -158,6 +160,8 @@ const emit = defineEmits<{
   folderCreated: [path: string];
   /** Entries were sorted by area; the page opens the first folder. */
   tidied: [path: string];
+  /** "Wert eintragen …" while moving onto a newer blueprint version: the page opens it. */
+  open: [entityId: string];
 }>();
 
 const { t } = useI18n();

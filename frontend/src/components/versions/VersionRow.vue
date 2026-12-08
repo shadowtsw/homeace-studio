@@ -40,6 +40,8 @@ const props = defineProps<{
   between: { from: string; to: string } | null;
   summary: string;
   isNewest: boolean;
+  /** In place of where it came from: a blueprint version says who runs on it (E3 a). */
+  sub?: string;
 }>();
 
 const emit = defineEmits<{ open: [] }>();
@@ -47,6 +49,7 @@ const emit = defineEmits<{ open: [] }>();
 const { t } = useI18n();
 
 const sourceText = computed(() => {
+  if (props.sub !== undefined) return props.sub;
   const source = t(`versions.source.${props.version.source}`);
   const who = props.version.user ? ` · ${props.version.user.name}` : "";
   const timeWindow = props.between ? ` (${t("versions.between", props.between)})` : "";

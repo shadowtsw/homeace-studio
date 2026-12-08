@@ -57,6 +57,13 @@
             :aria-label="t('battery.listIcon')"
           />
           <span
+            v-if="blueprintTitle"
+            class="mdi mdi-floor-plan entry-list-row__blueprint"
+            :title="blueprintTitle"
+            :aria-label="blueprintTitle"
+            data-entry-blueprint
+          />
+          <span
             v-if="hasUnsavedChanges"
             class="entry-list-row__unsaved"
             :title="t('flow.unsaved')"
@@ -144,6 +151,7 @@ import { usePlainEntityDrag } from "@/composables/dragDrop/usePlainEntityDrag";
 import { useOpenGroup } from "@/composables/groups/useOpenGroup";
 import { useCurrentStateText } from "@/composables/texts/useCurrentStateText";
 import { useBatteryStore } from "@/stores/batteryStore";
+import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
@@ -198,6 +206,20 @@ const currentStateText = useCurrentStateText();
 const battery = useBatteryStore();
 const entriesStore = useEntriesStore();
 const busy = useBusyStore();
+const blueprints = useBlueprintsStore();
+/**
+ * Made from a blueprint: a small mark; the tooltip names it and, for an own one, the version it
+ * runs on ("Aus Blueprint: Bad komplett · Version 2", dummy version 73 E3 b). The version shows
+ * only here, not in the line below the name.
+ */
+const blueprintTitle = computed(() => {
+  const row = blueprints.byUser.get(props.entry.entityId);
+  if (!row) return null;
+  const link = t("blueprints.link", { name: row.version?.name ?? row.name });
+  return row.version
+    ? `${link} · ${t("blueprints.versions.number", { number: row.version.number })}`
+    : link;
+});
 /** "Ausführen" or a switch waiting for HA (stores/entriesStore.ts). */
 const pendingAction = computed(() => entriesStore.pendingActions[props.entry.entityId]);
 /** Already in its new folder, the move still on its way. */
@@ -379,7 +401,7 @@ function startPress(event: PointerEvent): void {
   flex-direction: column;
 }
 
-/* Only the name shortens; the marks after it (favorite, battery, unsaved) always stay visible. */
+/* Only the name shortens; the marks after it (favorite, battery, blueprint, unsaved) always stay. */
 .entry-list-row__name {
   display: flex;
   align-items: center;
@@ -399,6 +421,12 @@ function startPress(event: PointerEvent): void {
   flex: none;
   color: var(--warn);
   font-size: 15px;
+}
+
+.entry-list-row__blueprint {
+  flex: none;
+  color: var(--faint);
+  font-size: 13px;
 }
 
 .entry-list-row__unsaved {

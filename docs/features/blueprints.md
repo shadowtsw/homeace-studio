@@ -19,6 +19,11 @@ helpers in place of a value, "Nur meine" in a finished entry of a large blueprin
 "Blueprint daraus machen" (B), editing an own blueprint and its flow (E, E2) and "Automation auf die
 Blueprint umstellen" right after B (owner 08.12., "nur A"; no ⋮ entry for other automations). D1
 adds "Je nachdem" (rows of conditions, the first that fits wins, with "Ausprobieren") in A3 and A4.
+Package 6 adds the versions of own blueprints: the dialog "Für welche Automationen soll Version N
+gelten?" when saving, the tab "Versionen" with compare and "Version N zurückholen …" (E3 a), the
+version in "Aus Blueprint: …" and in the list row's tooltip (E3 b), "Auf Version N umstellen …" from
+the automation's head, "Benutzt von" and the check-up (E3 c), "Datei entfernen" for a frozen copy
+nobody uses (E3 d), and "Läuft gerade" in the save line.
 Not yet: own steps in slots, helpers for durations, "Ansehen, was sich ändert" before replacing a
 blueprint.
 
@@ -68,6 +73,9 @@ blueprint.
 | Backend: read and save `use_blueprint` of a stored flow | `EditorService.getBlueprintUse`, `saveBlueprintInput` (`backend/src/editor/editor.service.ts`) |
 | Backend: own blueprints, versions, frozen copies, moving forward (B, E3) | `backend/src/blueprints/own/own-blueprints.service.ts`, `own-blueprints.controller.ts` |
 | Backend: version rules (numbers, limit, which file holds which) | `backend/src/blueprints/own/own-history.ts` |
+| Backend: which version a list row's file is (`version` on `GET /api/blueprints`, check-up "behind") | `backend/src/blueprints/own/own-version-marks.ts` |
+| Backend: automations on older versions against the newest (`GET …/own/behind`) | `OwnBlueprintsService.behind` |
+| Backend: which flows run right now (`POST …/flows/running`, HA's `current`, a script `on`) | `EditorService.runningOf` |
 | Backend: name and note of a frozen copy per language | `backend/src/blueprints/own/frozen-copy.ts` |
 | Backend: versions stored, one gzipped file per own blueprint | `backend/src/blueprints/repositories/own-history.repository.ts` |
 | Backend: move a flow onto another blueprint file (three saves) | `EditorService.moveToBlueprint` |
@@ -104,6 +112,13 @@ blueprint.
 | Editing on the recipe page: drag zones, "Fest eingestellt", window with mode switch, context menu on places | `RecipeView.vue`, `RecipeCard.vue`, `FixedTile.vue`, `IngredientWindow.vue`, `utils/blueprints/placeMenu.ts` |
 | Fixed values in the flow (chips with an editor), marker flow back to `!input` | `utils/blueprints/ownPlaces.ts`, `unmarkedFlow` in `utils/blueprints/recipeFlow.ts` |
 | The save line's list of changes | `utils/blueprints/ownChanges.ts`, `composables/blueprints/useOwnChangeText.ts` |
+| Versions (package 6): list per blueprint, the move dialog's state, moving, "Wert eintragen …", "Datei entfernen" | `stores/blueprintVersionsStore.ts` |
+| "Für welche Automationen soll Version N gelten?" (save and move): rows, hints, picks | `components/blueprints/VersionTargetDialog.vue`, `utils/blueprints/versionTargets.ts`; save in `BlueprintDetail.vue` (`askSave`), move in `BlueprintMoveDialog.vue` (mounted in `StudioDialogs.vue`) |
+| Tab "Versionen" (E3 a) and its compare dialog with "Version N zurückholen …" | `BlueprintVersions.vue`, `BlueprintVersionDialog.vue`, `utils/blueprints/recipeVersionLines.ts`; the restored draft in `ownBlueprintStore.restoreInto` |
+| Frozen copies folded into their blueprint's row (`older`), `byUser` still per file | `foldCopies` in `utils/blueprints/blueprintList.ts`, `stores/blueprintsStore.ts` (`allRows`, `rows`) |
+| "Aus Blueprint: X · Version 2, es gibt Version 3" and "Auf Version N umstellen …" in the automation | `EntryDetailHeader.vue`; the list row's mark and tooltip in `EntryListRow.vue` |
+| "Auf älteren Versionen" in "Benutzt von" | `BlueprintUsers.vue` |
+| An automation on an older version: its own version's tiles; "Wert eintragen …" and "Läuft gerade" | `BlueprintValuesView.vue` (`filling`, running poll every 5 s) |
 
 `core/` is copied to the frontend and the backend (see [recipes.md](../recipes.md#shared-code-in-core)).
 
@@ -168,17 +183,28 @@ saved three times.
 (`ownBlueprint.draftFor`). The flow uses the app's flow editor on the marker flow; each change goes
 back through `unmarkedFlow` to `!input`, ingredients without a place drop out (`dropUnused`, a
 toast names them). A new step asks "Welche Zutat?" for its thing. The save line lists the changes;
-saving asks in the confirm dialog when automations use it, then `PUT …/own` with `stayOn: []` (the
-package-6 dialog docks here later).
+with no automation on the main file, saving writes at once (`PUT …/own`, `stayOn: []`).
 
-**Next version** (E, dialog "Für welche Automationen soll Version N gelten?"): `POST …/own/plan` gives
-per automation what would be missing or lose its effect → `PUT …/own` with `stayOn` → worker check →
+**Next version** (E, dialog "Für welche Automationen soll Version N gelten?"):
+`BlueprintDetail.askSave` → `POST …/own/plan` and `POST …/flows/running` → `VersionTargetDialog`
+(a row with a missing required value is never picked) → `PUT …/own` with `stayOn` = the ones not
+picked and the save line's words as `note` → worker check →
 frozen copy of the version so far (`frozenRecipe`, checked again) → `blueprint/save` → each automation
 in `stayOn` moves onto it (`EditorService.moveToBlueprint`: keep its state as a version, three saves)
-→ main file overwritten (`allow_override`) → version N+1. **Forward** (E3 c): `POST
+→ main file overwritten (`allow_override`) → version N+1. **Forward** (E3 c):
+`blueprintVersions.openMove` (from the head: only this automation; from "Benutzt von" and the
+check-up: as given) → `GET …/own/behind` (per automation on a copy: what the newest misses or drops)
++ `POST …/flows/running` + the recipes of the versions involved → the same dialog in mode `move` →
+per picked automation `GET` its values → only keys the newest still has (`valuesFor`) → `POST
 …/flows/:entityId/move` → values checked against that version → `moveToBlueprint`; a copy nobody uses
-any more is named, the app offers "Datei entfernen" (`DELETE /api/blueprints`), its version stays in the
-list. The frontend shows `fillRecipe` / `dryRunInputForBlueprint` before anything is saved.
+any more is named, the toast offers "Datei entfernen" (`DELETE /api/blueprints` →
+`OwnBlueprintsService.delete`: HA refuses a file in use, the history forgets the copy, its version
+stays in the list). **"Wert eintragen …"** (a missing required value): the dialog closes, the
+automation opens with the newest version's tiles prefilled (`filling`), the first missing tile
+marked; "Speichern und umstellen" sends the move with these values. **Bringing a version back**
+(E3 a): "Version N zurückholen …" only makes a draft (`restoreInto`); saving it goes through the
+dialog above and gives it a new number. The frontend shows `fillRecipe` / `dryRunInputForBlueprint`
+before anything is saved.
 
 ## Rules
 
@@ -281,6 +307,24 @@ list. The frontend shows `fillRecipe` / `dryRunInputForBlueprint` before anythin
   versions; imported and HA's own follow with pool #22.
 - **Moving only forward**, and the automation's state before is kept as a version of its own first
   (`closeOpen`), so it can be brought back.
+- **Nothing stands still by a click** (owner 07.12.): a row whose required value the new version
+  misses is never picked; when saving it stays on the version so far, when moving "Wert eintragen …"
+  leads to its tiles. Never "von Hand geändert": blueprint automations keep only their values.
+- **Paths that write** (package 6), each checked before HA gets anything:
+  `PUT /api/blueprints/own` (recipe in the worker; frozen copy `<name>_vN.yaml` written from the
+  checked recipe again; the automations not picked move onto the copy; main file overwritten;
+  `blueprint-versions/` updated), `POST /api/blueprints/flows/:entityId/move` (only forward, values
+  checked against the target file; the automation's config, its state kept as a version before),
+  `DELETE /api/blueprints` for a copy (HA refuses a file in use; the history forgets the copy). Reads
+  only: `GET …/own/versions`, `…/own/version`, `…/own/behind`, `POST …/own/plan`, `POST
+  …/flows/running`. Removing a copy is only offered, never done by itself (E3 d). Each of these
+  writes makes the home snapshot read again (`HomeSnapshotService.invalidate`): which file a flow
+  runs on changes without a state change in HA, and the check-up would show it up to 20 s late.
+- **"Läuft gerade"** comes from HA's `current` attribute (a script: state `on`), asked every 5 s
+  while the values page is open (`POST …/flows/running`); the live stream ignores attribute changes,
+  so it is not used for this. Checked on a real HA by the HA check (08.12.). Testing it by hand:
+  HA's REST `automation/trigger` answers only after the run ended, so ask while it is still waiting
+  (do not await the trigger); a script's `turn_on` answers at once.
 - **Values from the browser** (`blueprint-values.ts`): only the blueprint's inputs, plain JSON, no
   `!input` or prototype keys at any depth, ≤ 20 deep, ≤ 5,000 parts, texts ≤ 100,000 characters. An
   empty value is left out, so HA takes the default instead of an empty one.
@@ -337,6 +381,19 @@ in (one with a formula comes back reading a variable).
 
 ## Pitfalls
 
+- **A frozen copy is a blueprint file of its own** in HA's list. The list column folds it into its
+  blueprint (`foldCopies`), but `byUser` must stay per file (`allRows`): the head and the values
+  page read the version an automation runs on from the copy's row (`version.mainPath` leads to the
+  blueprint).
+- **The snapshot's flow configs have no `use_blueprint`:** HA hands a blueprint flow out filled in.
+  Which file a flow runs on comes from HA's users of that file (`BlueprintsService.users`, as in
+  `olderVersionsOf`) or from the stored config (`loadStoredConfig`, as in the stand-still check).
+  A unit test with a raw config in the snapshot passes anyway; probe 41 caught it.
+- **A store hands back a reactive proxy:** `move.value.target !== target` is always true after
+  `move.value = { target, … }`. Late answers are matched by an opening counter (`openMove`), never
+  by comparing objects; the dialog stayed at "Wird geprüft …" until probe 41 caught it.
+- **The check-up card "Ältere Version" is quiet** (`QUIET_CHECKUP_KINDS`): it is listed, but counts
+  neither in the navigation number nor shows a banner; running on an older version is allowed.
 - **Drop the form after the page reacted:** `BlueprintFill` emits `created` and only then drops the
   form; dropped first, the component is gone and its event is lost (the new entry did not open).
 - **Fetching is the browser's job:** many hosts do not allow it (CORS); the page then says to copy
@@ -404,4 +461,8 @@ in (one with a formula comes back reading a variable).
 `core/blueprints/__tests__/` (run with the frontend's tests): gate, reader, recipe round trips
 (blueprint → recipe → blueprint, automation → recipe → automation), formulas, substitute, value
 modes, YAML writer output (no raw NEL, LS, PS, C1), actions of a flow, form model, presets,
-"Je nachdem" with the dry run, live result, coverage.
+"Je nachdem" with the dry run, live result, coverage. Versions (package 6):
+`utils/blueprints/__tests__/versionTargets.spec.ts`, `recipeVersionLines.spec.ts`, the fold in
+`blueprintList.spec.ts`, `components/blueprints/__tests__/VersionTargetDialog.spec.ts`; backend
+`own-blueprints.service.spec.ts` (behind, version marks), `checkup-analysis.spec.ts` (behind),
+`editor.service.spec.ts` (running).

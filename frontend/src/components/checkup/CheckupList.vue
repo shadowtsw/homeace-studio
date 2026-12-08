@@ -19,7 +19,7 @@
       <p v-if="!checkup.hasLoaded" class="checkup-list__empty">{{ t("checkup.loading") }}</p>
 
       <template v-else>
-        <p v-if="checkup.findings.length === 0" class="checkup-list__fine">
+        <p v-if="checkup.count === 0" class="checkup-list__fine">
           <span class="mdi mdi-check-circle-outline" />
           <span
             ><b>{{ t("checkup.allFine") }}</b> {{ t("checkup.allFineText") }}</span

@@ -110,6 +110,8 @@ export type HaState = {
     state_class?: string;
     /** Automations and scripts: when they last ran; null when never. */
     last_triggered?: string | null;
+    /** Automations and scripts: how many runs are in progress right now. */
+    current?: number;
     /** Scenes and groups: their member entities. */
     entity_id?: unknown;
   };

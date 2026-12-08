@@ -59,11 +59,13 @@
 
     <Teleport defer to="#entry-detail-footer">
       <SaveFooter
-        v-if="isDirty"
-        :is-saving="isSaving"
-        :save-label="t('blueprints.values.save')"
+        v-if="isDirty || filling"
+        :is-saving="isSaving || versions.isBusy"
+        :save-label="filling ? t('blueprints.versions.fillSave') : t('blueprints.values.save')"
+        :note="isRunning ? t('blueprints.versions.runningNote') : null"
         :is-incomplete="!required.isComplete.value"
         :open-labels="required.openLabels.value"
+        data-values-save
         @save="save"
         @discard="discard"
       />
@@ -73,6 +75,7 @@
 </template>
 
 <script setup lang="ts">
+import { useIntervalFn } from "@vueuse/core";
 import { computed, onBeforeUnmount, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
@@ -86,10 +89,12 @@ import { INGREDIENT_ROLE, type Recipe } from "@/core/blueprints/recipe";
 import type { Raw } from "@/core/blueprints/tree";
 import {
   fetchBlueprintValues,
+  fetchRunning,
   saveBlueprintValues,
   type BlueprintFlowValues,
 } from "@/services/blueprintsService";
 import { useBlueprintFillStore, type FillSession } from "@/stores/blueprintFillStore";
+import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useDraftsStore } from "@/stores/draftsStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
@@ -99,6 +104,7 @@ import type { Entry } from "@/types/entry";
 import { givenValues, thingText } from "@/utils/blueprints/fillValues";
 import { helperIdOf } from "@/utils/blueprints/helperValues";
 import { isEmptyValue, valueText } from "@/utils/blueprints/ingredientText";
+import { valuesFor } from "@/utils/blueprints/versionTargets";
 
 import ConditionalDialog from "./ConditionalDialog.vue";
 import FillValue from "./FillValue.vue";
@@ -106,6 +112,8 @@ import RecipeView from "./RecipeView.vue";
 import type { TileNote, TileTone } from "./RecipeTile.vue";
 
 const PROBLEM_CODES: ReadonlySet<string> = new Set(Object.values(VALUE_PROBLEM));
+/** How often the save line asks whether a run is in progress, while there is something to save. */
+const RUNNING_POLL_MS = 5000;
 
 /**
  * The flow tab of an automation or script made from a blueprint (0.17 scene A4, dummy version 74):
@@ -120,6 +128,7 @@ const props = defineProps<{
 const { t } = useI18n();
 const fillStore = useBlueprintFillStore();
 const blueprints = useBlueprintsStore();
+const versions = useBlueprintVersionsStore();
 const drafts = useDraftsStore();
 const lookups = useLookupsStore();
 const messages = useMessagesStore();
@@ -133,7 +142,9 @@ const marked = ref<string | null>(null);
 const isSaving = ref(false);
 
 const saved = computed(() => stored.value?.values ?? null);
-const read = computed(() => blueprints.readOf(stored.value));
+/** "Wert eintragen …" (E3 c): the tiles of the newest version; saving moves it onto that one. */
+const filling = computed(() => versions.fillingFor(props.entry.entityId));
+const read = computed(() => blueprints.readOf(filling.value?.target ?? stored.value));
 const recipe = computed(() =>
   read.value?.status === "ok" && read.value.view.checked.isOk
     ? read.value.view.checked.recipe
@@ -144,6 +155,17 @@ const values = computed<Raw>(
 );
 const isDirty = computed(() => props.entry.entityId in drafts.blueprintValues);
 
+async function loadStored(entityId: string): Promise<void> {
+  try {
+    const answer = await fetchBlueprintValues(entityId);
+    if (entityId !== props.entry.entityId) return;
+    stored.value = answer;
+    await blueprints.read({ domain: answer.domain, path: answer.path });
+  } catch (error) {
+    if (entityId === props.entry.entityId) loadError.value = error;
+  }
+}
+
 watch(
   () => props.entry.entityId,
   async (entityId) => {
@@ -151,14 +173,7 @@ watch(
     loadError.value = null;
     marked.value = null;
     void fillStore.loadDevices();
-    try {
-      const answer = await fetchBlueprintValues(entityId);
-      if (entityId !== props.entry.entityId) return;
-      stored.value = answer;
-      await blueprints.read({ domain: answer.domain, path: answer.path });
-    } catch (error) {
-      if (entityId === props.entry.entityId) loadError.value = error;
-    }
+    await loadStored(entityId);
   },
   { immediate: true },
 );
@@ -298,11 +313,62 @@ function isOpenPlace(key: string): boolean {
   return fieldOf(key)?.state === FIELD_STATE.missing;
 }
 
+// "Wert eintragen …": the newest version is read, the values it no longer has are left out, and
+// the first missing tile is marked (dummy version 73)
+watch(
+  () => [filling.value, recipe.value, saved.value] as const,
+  ([move, next, values]) => {
+    if (!move || !next || !values || props.entry.entityId in drafts.blueprintValues) return;
+    void blueprints.read(move.target);
+    drafts.keepBlueprintValues({
+      entityId: props.entry.entityId,
+      saved: values,
+      value: valuesFor(values, next),
+    });
+    const first = (form.value?.missing ?? [])[0];
+    if (first) marked.value = first;
+  },
+  { immediate: true },
+);
+watch(
+  filling,
+  (move) => {
+    if (move) void blueprints.read(move.target);
+  },
+  { immediate: true },
+);
+
+// Point 11 of the rest package: saving ends a run in progress, so the save line says so while
+// one runs; asked again every few seconds while there is something to save
+const isRunning = ref(false);
+useIntervalFn(
+  async () => {
+    if (!isDirty.value && !filling.value) {
+      isRunning.value = false;
+      return;
+    }
+    const entityId = props.entry.entityId;
+    const running = await fetchRunning([entityId]).catch((): string[] => []);
+    if (entityId === props.entry.entityId) isRunning.value = running.includes(entityId);
+  },
+  RUNNING_POLL_MS,
+  { immediateCallback: true },
+);
+
 async function save(): Promise<void> {
   if (!required.check() || !stored.value) return;
   const entityId = props.entry.entityId;
   const wasStill = standStill.value.length > 0;
   const next = givenValues(values.value);
+  if (filling.value) {
+    // Saving the values for the newest version is what moves it onto that one
+    if (await versions.finishFilling(next)) {
+      drafts.dropBlueprintValues(entityId);
+      stored.value = null;
+      await loadStored(entityId);
+    }
+    return;
+  }
   isSaving.value = true;
   try {
     await saveBlueprintValues({ entityId, values: next });
@@ -322,6 +388,8 @@ async function save(): Promise<void> {
 function discard(): void {
   drafts.dropBlueprintValues(props.entry.entityId);
   required.reset();
+  // Discarding ends "Wert eintragen …": it stays on its version
+  if (filling.value) versions.stopFilling();
 }
 </script>
 

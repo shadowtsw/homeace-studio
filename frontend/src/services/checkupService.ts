@@ -2,7 +2,8 @@ import type { EntryKind } from "@/types/entry";
 
 import { apiFetch, apiPost } from "./api";
 
-export type CheckupKind = "standStill" | "gone" | "unavailable" | "failed" | "unused" | "stale";
+export type CheckupKind =
+  "standStill" | "gone" | "unavailable" | "failed" | "unused" | "stale" | "behind";
 
 /** Why a blueprint flow stands still (backend `STAND_STILL_REASON`). */
 export type StandStillReason = "missing" | "broken" | "needsInput";
@@ -23,6 +24,8 @@ export type CheckupFinding = {
   error: string | null;
   /** standStill: the blueprint (its file name when it is missing) and why. */
   blueprint?: { name: string; path: string; reason: StandStillReason };
+  /** behind: the own blueprint (its main file), the version it runs on and the newest. */
+  older?: { name: string; path: string; number: number; latest: number };
 };
 
 export type CheckupOverview = {
@@ -38,7 +41,14 @@ export const CHECKUP_KINDS: readonly CheckupKind[] = [
   "failed",
   "unused",
   "stale",
+  "behind",
 ];
+
+/**
+ * Kinds that are no fault: shown on their card, but not counted on "Durchsicht" and no banner on
+ * the entry (an older blueprint version may stay, owner 07.12.; its head offers to move on).
+ */
+export const QUIET_CHECKUP_KINDS: ReadonlySet<CheckupKind> = new Set(["behind"]);
 
 export function fetchCheckup(): Promise<CheckupOverview> {
   return apiFetch<CheckupOverview>({ path: "/checkup" });

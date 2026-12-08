@@ -1,6 +1,9 @@
 import { Inject, Injectable } from "@nestjs/common";
 
+import { OwnVersionMarksService, type VersionMark } from "../blueprints/own/own-version-marks";
+import { BlueprintsService } from "../blueprints/blueprints.service";
 import { BlueprintStandStillService } from "../blueprints/stand-still.service";
+import type { BlueprintDomain } from "../core/blueprints/blueprintFormat";
 import { FLOW_KIND } from "../editor/editor.model";
 import { groupHelpersOf, groupsWithoutMembers } from "../groups/group-members";
 import { GroupsService } from "../groups/groups.service";
@@ -13,6 +16,7 @@ import {
   CHECKUP_KIND,
   createdTimes,
   type CheckupFinding,
+  type OlderVersion,
 } from "./checkup-analysis";
 
 /**
@@ -32,6 +36,37 @@ export type CheckupOverview = {
   checkedAt: string;
 };
 
+/**
+ * Flows whose blueprint file is a frozen copy of an own blueprint, by entity ID. The users come from
+ * HA per copy (`blueprint/…` usage), not from the flow configs: those are handed out filled in,
+ * without `use_blueprint`.
+ */
+export async function olderVersionsOf(
+  marks: Record<BlueprintDomain, ReadonlyMap<string, VersionMark>>,
+  usersOf: (ref: { domain: BlueprintDomain; path: string }) => Promise<string[]>,
+): Promise<Map<string, OlderVersion>> {
+  const older = new Map<string, OlderVersion>();
+  const copies = (Object.keys(marks) as BlueprintDomain[]).flatMap((domain) =>
+    [...marks[domain]]
+      .filter(([, mark]) => mark.number < mark.latest)
+      .map(([path, mark]) => ({ domain, path, mark })),
+  );
+  const users = await Promise.all(
+    copies.map(({ domain, path }) => usersOf({ domain, path }).catch((): string[] => [])),
+  );
+  copies.forEach(({ mark }, index) => {
+    for (const entityId of users[index] ?? []) {
+      older.set(entityId, {
+        name: mark.name,
+        path: mark.mainPath,
+        number: mark.number,
+        latest: mark.latest,
+      });
+    }
+  });
+  return older;
+}
+
 /** The check-up: what in the home needs a look, read live from HA. */
 @Injectable()
 export class CheckupService {
@@ -42,6 +77,8 @@ export class CheckupService {
     @Inject(OVERLAY_REPOSITORY) private readonly overlay: OverlayRepository,
     private readonly groups: GroupsService,
     private readonly standStill: BlueprintStandStillService,
+    private readonly marks: OwnVersionMarksService,
+    private readonly blueprints: BlueprintsService,
   ) {}
 
   async overview(): Promise<CheckupOverview> {
@@ -83,6 +120,7 @@ export class CheckupService {
   private async analyze(snapshot: HomeSnapshot): Promise<CheckupFinding[]> {
     // The check-up still works when HA's blueprints cannot be read
     const standStill = await this.standStill.find().catch(() => []);
+    const marks = await this.marks.marks().catch(() => null);
     const findings = analyzeCheckup({
       entries: snapshot.entries,
       states: snapshot.states,
@@ -99,6 +137,9 @@ export class CheckupService {
       now: new Date(snapshot.at),
       ignored: new Set(),
       standStill,
+      olderVersions: marks
+        ? await olderVersionsOf(marks, (ref) => this.blueprints.users(ref))
+        : new Map(),
     });
 
     // A group that shows no members right now may hold a helper nothing else uses

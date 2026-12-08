@@ -5,7 +5,7 @@
     :total-count="fitCounts ? fitCounts.total : data.scopedEntries.value.length"
     :uncategorized-count="fitCounts ? fitCounts.folder(null) : data.uncategorizedCount.value"
     :favorite-count="data.favoriteCount.value"
-    :checkup-count="checkup.hasLoaded ? checkup.findings.length + battery.needsCareCount : null"
+    :checkup-count="checkup.hasLoaded ? checkup.count + battery.needsCareCount : null"
     :blueprint-count="blueprints.hasLoaded ? blueprints.rows.length : null"
     :broken-blueprint-count="blueprints.rows.filter(isUnusable).length"
     :colors="foldersStore.colors"

@@ -178,6 +178,18 @@ export class UpdateOwnBlueprintDto extends OwnPlanDto {
   language?: CopyLanguage;
 }
 
+/** Automations and scripts asked at once whether they run right now; more is refused. */
+const RUNNING_MAX = 1_000;
+
+/** Which of these flows are in a run right now (before saving ends it). */
+export class RunningFlowsDto {
+  @IsArray()
+  @ArrayMaxSize(RUNNING_MAX)
+  @IsString({ each: true })
+  @MaxLength(ENTITY_ID_MAX_LENGTH, { each: true })
+  entityIds!: string[];
+}
+
 /** One version of an own blueprint (`?domain&path&number`). */
 export class OwnVersionQuery extends BlueprintRefQuery {
   @Type(() => Number)

@@ -79,5 +79,44 @@ export function canMakeBlueprintOf(
   entry: { domain: string; isInRegistry: boolean },
   blueprint: unknown,
 ): boolean {
-  return (entry.domain === "automation" || entry.domain === "script") && entry.isInRegistry && !blueprint;
+  return (
+    (entry.domain === "automation" || entry.domain === "script") && entry.isInRegistry && !blueprint
+  );
+}
+
+/** A frozen copy of an own blueprint: it holds an older version of another main file. */
+export function isFrozenCopy(row: Pick<BlueprintListRow, "path" | "version">): boolean {
+  return row.version !== undefined && row.version.mainPath !== row.path;
+}
+
+/**
+ * The list as it shows (dummy version 73, E3 d): a frozen copy has no row of its own; its users count
+ * for its blueprint, in `older` with the version each runs on. A copy whose main file is gone keeps
+ * its row.
+ */
+export function foldCopies(rows: readonly BlueprintListRow[]): BlueprintListRow[] {
+  const mains = new Map(
+    rows.filter((row) => !isFrozenCopy(row)).map((row) => [blueprintKey(row), row]),
+  );
+  const older = new Map<string, { entityId: string; number: number }[]>();
+  const folded = new Set<BlueprintListRow>();
+  for (const row of rows) {
+    if (!row.version || !isFrozenCopy(row)) continue;
+    const key = blueprintKey({ domain: row.domain, path: row.version.mainPath });
+    if (!mains.has(key)) continue;
+    const number = row.version.number;
+    older.set(key, [
+      ...(older.get(key) ?? []),
+      ...row.users.map((entityId) => ({ entityId, number })),
+    ]);
+    folded.add(row);
+  }
+  return rows
+    .filter((row) => !folded.has(row))
+    .map((row) => {
+      const more = older.get(blueprintKey(row));
+      return more
+        ? { ...row, users: [...row.users, ...more.map((u) => u.entityId)], older: more }
+        : row;
+    });
 }

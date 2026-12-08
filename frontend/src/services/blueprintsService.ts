@@ -25,11 +25,32 @@ export type BlueprintSummary = BlueprintRef & {
   error: string | null;
 };
 
+/**
+ * Which version of an own blueprint a file holds (E3 b): the newest for the main file, the frozen
+ * one for a copy (`<name>_vN.yaml`).
+ */
+export type VersionMark = {
+  number: number;
+  /** The newest version of that blueprint. */
+  latest: number;
+  /** Its main file; a copy names the file it was frozen from. */
+  mainPath: string;
+  /** The blueprint's name in its newest version. */
+  name: string;
+};
+
 /** A row of the list: the summary and the automations or scripts made from it. */
 export type BlueprintListRow = BlueprintSummary & {
   users: string[];
   /** The file is not there; flows still name it and stand still. Name is the file name. */
   isMissing?: boolean;
+  /** Own blueprints: the version this file holds. */
+  version?: VersionMark;
+  /**
+   * Set by the app on a main file with frozen copies: the users of those, with the version each
+   * runs on (`users` then holds them too). The copies get no row of their own.
+   */
+  older?: { entityId: string; number: number }[];
 };
 
 export type CheckedBlueprint =
@@ -148,31 +169,100 @@ export function importBlueprint(options: {
 // ---- Own blueprints (0.17 scenes B and E) ----------------------------------------------------
 
 /** Saves a recipe as a new own blueprint (`homeace/<name>.yaml`, version 1) → its list row. */
-export function createOwnBlueprint(recipe: Recipe): Promise<BlueprintListRow> {
-  return apiPost<BlueprintListRow>({ path: "/blueprints/own", body: { recipe } });
+export function createOwnBlueprint(recipe: Recipe, note = ""): Promise<BlueprintListRow> {
+  return apiPost<BlueprintListRow>({ path: "/blueprints/own", body: { recipe, note } });
 }
 
 /**
  * The next version of an own blueprint. `stayOn`: automations that keep the version so far (the
- * dialog "Für welche Automationen soll Version N gelten?" fills it, package 6); empty: all move on.
+ * dialog "Für welche Automationen soll Version N gelten?" fills it); empty: all move on.
  */
 export function saveOwnBlueprint(options: {
   target: BlueprintRef;
   recipe: Recipe;
+  /** What changed, in the save line's words; plain text, at most 500 characters. */
+  note: string;
   stayOn: string[];
   language: string;
-}): Promise<unknown> {
-  return apiSend<unknown>({
+}): Promise<OwnVersionsView> {
+  return apiSend<OwnVersionsView>({
     method: "PUT",
     path: "/blueprints/own",
     body: {
       domain: options.target.domain,
       path: options.target.path,
       recipe: options.recipe,
+      note: options.note,
       stayOn: options.stayOn,
       language: options.language,
     },
   });
+}
+
+/** One version as the tab "Versionen" lists it (E3 a). */
+export type OwnVersionRow = {
+  number: number;
+  at: string;
+  /** The save line's words of that save; plain text. */
+  note: string;
+  user?: { id: string; name: string };
+  /** The file in HA that holds it: the main file for the newest, its frozen copy, or null. */
+  path: string | null;
+  users: string[];
+};
+
+export type OwnVersionsView = BlueprintRef & { versions: OwnVersionRow[] };
+
+export function fetchOwnVersions(ref: BlueprintRef): Promise<OwnVersionsView> {
+  return apiFetch<OwnVersionsView>({ path: `/blueprints/own/versions?${refQuery(ref)}` });
+}
+
+/** The recipe of one version, for comparing and bringing it back. */
+export function fetchOwnVersion(ref: BlueprintRef, number: number): Promise<Recipe> {
+  return apiFetch<Recipe>({
+    path: `/blueprints/own/version?${refQuery(ref)}&number=${encodeURIComponent(number)}`,
+  });
+}
+
+/** What a new version means for one automation: required values it lacks, own ones without use. */
+export type UpdatePlanRow = { entityId: string; missing: string[]; unused: string[] };
+
+/** Before saving the next version: one row per automation on the main file; saves nothing. */
+export function planOwnVersion(ref: BlueprintRef, recipe: Recipe): Promise<UpdatePlanRow[]> {
+  return apiPost<UpdatePlanRow[]>({ path: "/blueprints/own/plan", body: { ...ref, recipe } });
+}
+
+/** An automation on an older version (frozen copy), against the newest. */
+export type BehindRow = UpdatePlanRow & { number: number };
+
+export function fetchBehind(ref: BlueprintRef): Promise<BehindRow[]> {
+  return apiFetch<BehindRow[]>({ path: `/blueprints/own/behind?${refQuery(ref)}` });
+}
+
+/** Which of these automations and scripts are in a run right now (saving one ends it). */
+export function fetchRunning(entityIds: string[]): Promise<string[]> {
+  if (entityIds.length === 0) return Promise.resolve([]);
+  return apiPost<string[]>({ path: "/blueprints/flows/running", body: { entityIds } });
+}
+
+/** "Auf Version N umstellen": `unusedCopy` is a frozen copy nobody uses any more. */
+export type MovedFlow = { warnings: ValueWarning[]; unusedCopy: string | null };
+
+/** Puts an automation on an own blueprint onto a newer version, with the values for it. */
+export function moveToVersion(options: {
+  entityId: string;
+  number: number;
+  values: Raw;
+}): Promise<MovedFlow> {
+  return apiPost<MovedFlow>({
+    path: `/blueprints/flows/${encodeURIComponent(options.entityId)}/move`,
+    body: { number: options.number, values: options.values },
+  });
+}
+
+/** Removes a blueprint file nobody uses; a frozen copy keeps its version in the list. */
+export async function deleteBlueprint(ref: BlueprintRef): Promise<void> {
+  await apiFetch<null>({ path: `/blueprints?${refQuery(ref)}`, options: { method: "DELETE" } });
 }
 
 /** What switching an automation onto a blueprint does; `isSame`: it runs exactly as before. */

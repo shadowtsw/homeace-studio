@@ -23,6 +23,7 @@ battery overview. All cards are always shown, in the same places; those without 
 | Kind | Meaning |
 | --- | --- |
 | `standStill` | an automation or script HA cannot run because of its blueprint: file missing, file broken, or it asks for something new (`BlueprintStandStillService`, 0.17); no `stale` for it |
+| `behind` | an automation or script on an older version of an own blueprint (a frozen copy, `OwnVersionMarksService`, 0.17); allowed, no fault: the card offers to move it on |
 | `gone` | a flow names an entity HA no longer has (its chips show in red, `markGoneChips`) |
 | `unavailable` | a flow names an entity that is unavailable right now |
 | `failed` | the newest run of an automation or script ended with an error |
@@ -52,7 +53,7 @@ see.
 | Cards in the list column | `frontend/src/components/checkup/CheckupList.vue`, cards in `constants/checkup.ts`, choice in `utils/checkup/cards.ts` |
 | A card's content in the detail column (findings with "Öffnen" and ignore, restore hidden; or the trash) | `frontend/src/components/checkup/CheckupCardView.vue`, `CheckupTrash.vue`; switched in `components/layout/StudioDetail.vue` |
 | Banner in the detail (to the flow, to the history, turn off, delete, ignore) | `frontend/src/components/checkup/CheckupBanner.vue` |
-| Store (`findings`, `trash`, `card`, `countOf`, `findingsFor(entityId)`) | `frontend/src/stores/checkupStore.ts`, `services/checkupService.ts` |
+| Store (`findings`, `trash`, `card`, `countOf`, `count` without quiet kinds, `findingsFor(entityId)` without quiet kinds; `QUIET_CHECKUP_KINDS` = `behind`) | `frontend/src/stores/checkupStore.ts`, `services/checkupService.ts` |
 
 ## Recently deleted
 

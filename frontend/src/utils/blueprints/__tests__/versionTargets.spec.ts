@@ -1,0 +1,104 @@
+import { describe, expect, it } from "vitest";
+
+import { INGREDIENT_ROLE, type Ingredient, type Recipe } from "@/core/blueprints/recipe";
+import type { OwnVersionRow } from "@/services/blueprintsService";
+
+import { TARGET_HINT, changesSince, startPicks, targetRows, valuesFor } from "../versionTargets";
+
+const ingredient = (key: string, name: string): Ingredient =>
+  ({ key, name, role: INGREDIENT_ROLE.required }) as Ingredient;
+const recipe = (...ingredients: Ingredient[]): Recipe => ({ ingredients }) as Recipe;
+
+const version = (number: number, note: string): OwnVersionRow => ({
+  number,
+  at: "2026-12-08T10:00:00Z",
+  note,
+  path: null,
+  users: [],
+});
+
+describe("version targets", () => {
+  const v1 = recipe(ingredient("door", "Tür"), ingredient("delay", "Wartezeit"));
+  const v3 = recipe(ingredient("door", "Tür"), ingredient("lamp", "Lampe"));
+
+  it("names a missing required value with the new version's words and never picks it", () => {
+    const rows = targetRows({
+      plan: [{ entityId: "automation.bad", missing: ["lamp"], unused: [], number: 1 }],
+      next: v3,
+      before: () => v1,
+      running: new Set(),
+    });
+
+    expect(rows).toEqual([
+      {
+        entityId: "automation.bad",
+        from: 1,
+        hints: [{ kind: TARGET_HINT.missing, names: ["Lampe"] }],
+        canPick: false,
+      },
+    ]);
+    expect(startPicks(rows).size).toBe(0);
+  });
+
+  it("names an own value that loses its effect with the old version's words", () => {
+    const rows = targetRows({
+      plan: [{ entityId: "automation.flur", missing: [], unused: ["delay"], number: 1 }],
+      next: v3,
+      before: (number) => (number === 1 ? v1 : null),
+      running: new Set(["automation.flur"]),
+    });
+
+    expect(rows[0]?.hints).toEqual([
+      { kind: TARGET_HINT.unused, names: ["Wartezeit"] },
+      { kind: TARGET_HINT.running },
+    ]);
+    expect(rows[0]?.canPick).toBe(true);
+  });
+
+  it("says it fits when there is nothing to look at, and picks it at the start", () => {
+    const rows = targetRows({
+      plan: [{ entityId: "automation.ok", missing: [], unused: [], number: 2 }],
+      next: v3,
+      before: () => null,
+      running: new Set(),
+    });
+
+    expect(rows[0]?.hints).toEqual([{ kind: TARGET_HINT.fits }]);
+    expect([...startPicks(rows)]).toEqual(["automation.ok"]);
+  });
+
+  it("keeps an unknown key as it is when a recipe cannot be read", () => {
+    const rows = targetRows({
+      plan: [{ entityId: "automation.x", missing: ["lamp"], unused: ["gone"], number: 1 }],
+      next: null,
+      before: () => null,
+      running: new Set(),
+    });
+
+    expect(rows[0]?.hints).toEqual([
+      { kind: TARGET_HINT.missing, names: ["lamp"] },
+      { kind: TARGET_HINT.unused, names: ["gone"] },
+    ]);
+  });
+
+  it("sums up what changed since a version, oldest first, without empty notes", () => {
+    const versions = [
+      version(1, "angelegt"),
+      version(2, "Wartezeit 2 → 5 min"),
+      version(3, " "),
+      version(4, "Lampe neu"),
+      version(5, "später"),
+    ];
+
+    expect(changesSince({ versions, from: 1, to: 4 })).toEqual([
+      "Wartezeit 2 → 5 min",
+      "Lampe neu",
+    ]);
+  });
+
+  it("keeps only values for ingredients the new version still has", () => {
+    expect(valuesFor({ door: "binary_sensor.tuer", delay: 5 }, v3)).toEqual({
+      door: "binary_sensor.tuer",
+    });
+  });
+});

@@ -139,6 +139,46 @@ describe("check-up", () => {
     expect(findings).toEqual([]);
   });
 
+  it("names a flow on an older version of an own blueprint, never one that stands still", () => {
+    const older = { name: "Bad", path: "homeace/bad.yaml", number: 2, latest: 3 };
+    const findings = analyzeCheckup({
+      entries: [entry("automation.bad_oben"), entry("automation.bad_unten")],
+      states: [
+        state("automation.bad_oben", "on", {
+          attributes: { last_triggered: "2026-11-19T10:00:00Z" },
+        }),
+        state("automation.bad_unten", "unavailable"),
+      ],
+      registryIds: new Set(),
+      scriptKeys: new Set(),
+      groupMembers: new Set<string>(),
+      configs: new Map(),
+      lastRuns: new Map(),
+      createdAt: new Map(),
+      now: NOW,
+      ignored: new Set(),
+      olderVersions: new Map([
+        ["automation.bad_oben", older],
+        ["automation.bad_unten", older],
+      ]),
+      standStill: [
+        {
+          entityId: "automation.bad_unten",
+          domain: "automation",
+          path: "homeace/bad_v2.yaml",
+          blueprintName: "Bad (Version 2)",
+          reason: "needsInput",
+        },
+      ],
+    });
+
+    expect(findings.map((finding) => [finding.kind, finding.entityId])).toEqual([
+      ["standStill", "automation.bad_unten"],
+      ["behind", "automation.bad_oben"],
+    ]);
+    expect(findings[1]?.older).toEqual(older);
+  });
+
   it("leaves out ignored findings and disabled entries", () => {
     const findings = analyzeCheckup({
       entries: [entry("input_boolean.a"), entry("input_boolean.b", { isDisabled: true })],

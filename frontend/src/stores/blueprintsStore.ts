@@ -8,7 +8,7 @@ import {
   type BlueprintRef,
   type BlueprintView,
 } from "@/services/blueprintsService";
-import { blueprintKey, isUnusable } from "@/utils/blueprints/blueprintList";
+import { blueprintKey, foldCopies, isUnusable } from "@/utils/blueprints/blueprintList";
 
 /** Where "Aus Blueprint: …" was clicked, for "← <name>" on the blueprint (scene A1). */
 export type BlueprintReturn = { entityId: string; name: string; category: string };
@@ -24,7 +24,10 @@ export type BlueprintRead =
  * the open one, and each one read as a recipe once it was opened (A2).
  */
 export const useBlueprintsStore = defineStore("blueprints", () => {
-  const rows = ref<BlueprintListRow[]>([]);
+  /** As HA lists them, frozen copies included. */
+  const allRows = ref<BlueprintListRow[]>([]);
+  /** The list as it shows: frozen copies under their blueprint (`foldCopies`). */
+  const rows = computed(() => foldCopies(allRows.value));
   const isLoading = ref(false);
   const hasLoaded = ref(false);
   const loadError = ref<unknown>(null);
@@ -43,10 +46,13 @@ export const useBlueprintsStore = defineStore("blueprints", () => {
     return picked ?? rows.value.find((row) => !isUnusable(row)) ?? rows.value[0] ?? null;
   });
 
-  /** The blueprint an entity was made from, by entity ID. */
+  /**
+   * The file an entity was made from, by entity ID: for one on an older version its frozen copy,
+   * whose `version` names the blueprint (`mainPath`).
+   */
   const byUser = computed(() => {
     const map = new Map<string, BlueprintListRow>();
-    for (const row of rows.value) for (const user of row.users) map.set(user, row);
+    for (const row of allRows.value) for (const user of row.users) map.set(user, row);
     return map;
   });
 
@@ -55,7 +61,7 @@ export const useBlueprintsStore = defineStore("blueprints", () => {
     isLoading.value = true;
     running = (async () => {
       try {
-        rows.value = await fetchBlueprints();
+        allRows.value = await fetchBlueprints();
         loadError.value = null;
         hasLoaded.value = true;
       } catch (error) {
@@ -102,6 +108,7 @@ export const useBlueprintsStore = defineStore("blueprints", () => {
 
   return {
     rows,
+    allRows,
     isLoading,
     hasLoaded,
     loadError,

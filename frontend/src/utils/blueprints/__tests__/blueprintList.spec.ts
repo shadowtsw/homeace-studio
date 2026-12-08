@@ -2,7 +2,15 @@ import { describe, expect, it } from "vitest";
 
 import type { BlueprintListRow } from "@/services/blueprintsService";
 
-import { BLUEPRINT_GROUP, groupOf, groupRows, isUnusable, sourceHost } from "../blueprintList";
+import {
+  BLUEPRINT_GROUP,
+  foldCopies,
+  groupOf,
+  groupRows,
+  isFrozenCopy,
+  isUnusable,
+  sourceHost,
+} from "../blueprintList";
 
 const row = (over: Partial<BlueprintListRow>): BlueprintListRow => ({
   domain: "automation",
@@ -61,5 +69,42 @@ describe("blueprint list", () => {
     );
     expect(sourceHost("")).toBe("");
     expect(sourceHost("not a url")).toBe("");
+  });
+});
+
+describe("frozen copies of own blueprints", () => {
+  const mark = (number: number, mainPath: string) => ({ number, latest: 3, mainPath, name: "Bad" });
+  const main = row({
+    path: "homeace/bad.yaml",
+    isOwn: true,
+    users: ["automation.oben"],
+    version: mark(3, "homeace/bad.yaml"),
+  });
+  const copy = row({
+    path: "homeace/bad_v1.yaml",
+    isOwn: true,
+    users: ["automation.unten", "automation.keller"],
+    version: mark(1, "homeace/bad.yaml"),
+  });
+
+  it("tells a copy from its main file", () => {
+    expect(isFrozenCopy(copy)).toBe(true);
+    expect(isFrozenCopy(main)).toBe(false);
+    expect(isFrozenCopy(row({}))).toBe(false);
+  });
+
+  it("folds a copy into its blueprint, with the version each user runs on", () => {
+    const folded = foldCopies([main, copy, row({ name: "Other" })]);
+
+    expect(folded).toHaveLength(2);
+    expect(folded[0]?.users).toEqual(["automation.oben", "automation.unten", "automation.keller"]);
+    expect(folded[0]?.older).toEqual([
+      { entityId: "automation.unten", number: 1 },
+      { entityId: "automation.keller", number: 1 },
+    ]);
+  });
+
+  it("keeps the row of a copy whose main file is gone", () => {
+    expect(foldCopies([copy])).toEqual([copy]);
   });
 });

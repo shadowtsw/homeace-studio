@@ -124,4 +124,9 @@ export const TEST_DATA = {
     main: "homeace/ha_check_adopt.yaml",
     automation: { id: "3004", name: "Check adopt" },
   },
+  /** A script and an automation that wait, for "Läuft gerade" (0.17 package 6); removed after. */
+  running: {
+    script: { key: "ha_check_running", name: "Check running script" },
+    automation: { id: "3005", name: "Check running automation" },
+  },
 };

@@ -1,4 +1,5 @@
 import { Logger } from "@nestjs/common";
+import type { HomeSnapshotService } from "../../snapshot/home-snapshot.service";
 
 import {
   recipeFromAutomation,
@@ -23,6 +24,7 @@ import { BlueprintCheckerService } from "../check/blueprint-checker.service";
 import { HaBlueprintRepository } from "../repositories/ha-blueprint.repository";
 import { MemoryOwnHistoryRepository } from "../repositories/own-history.repository";
 import { OwnBlueprintsService } from "./own-blueprints.service";
+import { OwnVersionMarksService, withVersionMarks } from "./own-version-marks";
 
 const DOMAIN = "automation" as const;
 const MAIN = "homeace/hall_light.yaml";
@@ -50,13 +52,16 @@ function setup() {
     editor,
     {} as EntriesService,
   );
-  const own = new OwnBlueprintsService(
-    blueprints,
-    checker,
-    flows,
-    editor,
-    new MemoryOwnHistoryRepository(),
-  );
+  const histories = new MemoryOwnHistoryRepository();
+  /** How often a write made the home snapshot read again (the check-up must see it at once). */
+  let invalidated = 0;
+  const snapshots = {
+    invalidate: () => {
+      invalidated += 1;
+    },
+  } as unknown as HomeSnapshotService;
+  const own = new OwnBlueprintsService(blueprints, checker, flows, editor, histories, snapshots);
+  const marks = new OwnVersionMarksService(histories);
 
   /** A recipe from the demo's motion light, under another name. */
   async function recipe(): Promise<Recipe> {
@@ -136,6 +141,7 @@ function setup() {
 
   return {
     own,
+    marks,
     blueprints,
     versions,
     recipe,
@@ -145,6 +151,7 @@ function setup() {
     plainAutomation,
     recipeFrom,
     storedConfig,
+    invalidated: () => invalidated,
   };
 }
 
@@ -227,12 +234,43 @@ describe("OwnBlueprintsService", () => {
     expect(main.checked.isOk && main.checked.recipe.ingredients.at(-1)?.role).toBe("required");
   });
 
-  it("moves an automation forward with the values the new version needs, and names the copy it left", async () => {
-    const { own, recipe, version2, automationOn, storedPath } = setup();
+  it("lists automations on older versions with what moving them onto the newest needs", async () => {
+    const { own, recipe, version2, automationOn } = setup();
+    await own.create({ recipe: await recipe() });
+    const staying = await automationOn(MAIN, "own1");
+    const moving = await automationOn(MAIN, "own2");
+    const update = { domain: DOMAIN, path: MAIN, stayOn: [staying], language: "en" as const };
+    await own.update({ ...update, recipe: await version2() });
+
+    const behind = await own.behind({ domain: DOMAIN, path: MAIN });
+
+    expect(behind).toEqual([{ entityId: staying, number: 1, missing: ["wait"], unused: [] }]);
+    expect(behind.some((row) => row.entityId === moving)).toBe(false);
+  });
+
+  it("marks list rows of own files with the version they hold and their main file", async () => {
+    const { own, marks, blueprints, recipe, version2, automationOn } = setup();
     await own.create({ recipe: await recipe() });
     const entityId = await automationOn(MAIN);
     const update = { domain: DOMAIN, path: MAIN, stayOn: [entityId], language: "en" as const };
     await own.update({ ...update, recipe: await version2() });
+
+    const rows = withVersionMarks(await blueprints.list(), await marks.marks());
+    const byPath = new Map(rows.map((row) => [row.path, row.version]));
+
+    const base = { latest: 2, mainPath: MAIN, name: "Hall light" };
+    expect(byPath.get(MAIN)).toEqual({ ...base, number: 2 });
+    expect(byPath.get(COPY)).toEqual({ ...base, number: 1 });
+    expect(byPath.get("demo/light_on_motion.yaml")).toBeUndefined();
+  });
+
+  it("moves an automation forward with the values the new version needs, and names the copy it left", async () => {
+    const { own, recipe, version2, automationOn, storedPath, invalidated } = setup();
+    await own.create({ recipe: await recipe() });
+    const entityId = await automationOn(MAIN);
+    const update = { domain: DOMAIN, path: MAIN, stayOn: [entityId], language: "en" as const };
+    await own.update({ ...update, recipe: await version2() });
+    expect(invalidated()).toBe(1);
 
     await expect(own.moveFlow({ entityId, number: 2, values: VALUES })).rejects.toMatchObject({
       response: { message: "BLUEPRINT_VALUES_MISSING" },
@@ -241,11 +279,13 @@ describe("OwnBlueprintsService", () => {
 
     expect(moved).toEqual({ warnings: [], unusedCopy: COPY });
     expect(await storedPath()).toBe(MAIN);
+    expect(invalidated()).toBe(2);
     await expect(own.moveFlow({ entityId, number: 1, values: VALUES })).rejects.toMatchObject({
       response: { message: "BLUEPRINT_VERSION_INVALID" },
     });
 
     await own.delete({ domain: DOMAIN, path: COPY });
+    expect(invalidated()).toBe(3);
     const view = await own.versions({ domain: DOMAIN, path: MAIN });
     expect(view.versions.map((version) => [version.number, version.path])).toEqual([
       [1, null],
