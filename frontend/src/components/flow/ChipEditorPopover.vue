@@ -10,6 +10,7 @@
         'chip-editor--values': !isWide && editor.type === 'values',
         'chip-editor--rows': !isWide && editor.type === 'rows',
         'chip-editor--menu': isLongMenu,
+        'chip-editor--over-dialog': isOverDialog,
       }"
       :style="positionStyle"
       role="dialog"
@@ -212,6 +213,8 @@ const props = defineProps<{
   usedIds: string[];
   /** The automation's area, for suggestions. */
   areaId: string | null;
+  /** Opened from a dialog ("Je nachdem"): it lies above the dialog's scrim. */
+  isOverDialog?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -351,6 +354,11 @@ onMounted(async () => {
   box-shadow:
     var(--shadow),
     0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+/* Opened from a dialog: above its scrim (DialogFrame lies at 110) */
+.chip-editor--over-dialog {
+  z-index: 120;
 }
 
 /* A number or an entity: room for the picker from the start, so changing over moves nothing. */
