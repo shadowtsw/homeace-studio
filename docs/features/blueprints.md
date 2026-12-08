@@ -362,6 +362,10 @@ in (one with a formula comes back reading a variable).
   blueprint (`foldCopies`), but `byUser` must stay per file (`allRows`): the head and the values
   page read the version an automation runs on from the copy's row (`version.mainPath` leads to the
   blueprint).
+- **The snapshot's flow configs have no `use_blueprint`:** HA hands a blueprint flow out filled in.
+  Which file a flow runs on comes from HA's users of that file (`BlueprintsService.users`, as in
+  `olderVersionsOf`) or from the stored config (`loadStoredConfig`, as in the stand-still check).
+  A unit test with a raw config in the snapshot passes anyway; probe 41 caught it.
 - **The check-up card "Ältere Version" is quiet** (`QUIET_CHECKUP_KINDS`): it is listed, but counts
   neither in the navigation number nor shows a banner; running on an older version is allowed.
 - **Drop the form after the page reacted:** `BlueprintFill` emits `created` and only then drops the

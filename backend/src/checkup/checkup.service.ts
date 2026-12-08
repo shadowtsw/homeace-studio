@@ -1,7 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 
 import { OwnVersionMarksService, type VersionMark } from "../blueprints/own/own-version-marks";
-import { blueprintPathOf } from "../blueprints/stand-still";
+import { BlueprintsService } from "../blueprints/blueprints.service";
 import { BlueprintStandStillService } from "../blueprints/stand-still.service";
 import type { BlueprintDomain } from "../core/blueprints/blueprintFormat";
 import { FLOW_KIND } from "../editor/editor.model";
@@ -36,25 +36,34 @@ export type CheckupOverview = {
   checkedAt: string;
 };
 
-/** Flows whose blueprint file is a frozen copy of an own blueprint, by entity ID. */
-export function olderVersionsOf(
-  snapshot: Pick<HomeSnapshot, "entries" | "configs">,
+/**
+ * Flows whose blueprint file is a frozen copy of an own blueprint, by entity ID. The users come from
+ * HA per copy (`blueprint/…` usage), not from the flow configs: those are handed out filled in,
+ * without `use_blueprint`.
+ */
+export async function olderVersionsOf(
   marks: Record<BlueprintDomain, ReadonlyMap<string, VersionMark>>,
-): Map<string, OlderVersion> {
+  usersOf: (ref: { domain: BlueprintDomain; path: string }) => Promise<string[]>,
+): Promise<Map<string, OlderVersion>> {
   const older = new Map<string, OlderVersion>();
-  for (const entry of snapshot.entries) {
-    if (entry.kind !== FLOW_KIND.automation && entry.kind !== FLOW_KIND.script) continue;
-    const path = blueprintPathOf(snapshot.configs.get(entry.entityId));
-    const mark = path ? marks[entry.kind].get(path) : undefined;
-    if (mark && mark.number < mark.latest) {
-      older.set(entry.entityId, {
+  const copies = (Object.keys(marks) as BlueprintDomain[]).flatMap((domain) =>
+    [...marks[domain]]
+      .filter(([, mark]) => mark.number < mark.latest)
+      .map(([path, mark]) => ({ domain, path, mark })),
+  );
+  const users = await Promise.all(
+    copies.map(({ domain, path }) => usersOf({ domain, path }).catch((): string[] => [])),
+  );
+  copies.forEach(({ mark }, index) => {
+    for (const entityId of users[index] ?? []) {
+      older.set(entityId, {
         name: mark.name,
         path: mark.mainPath,
         number: mark.number,
         latest: mark.latest,
       });
     }
-  }
+  });
   return older;
 }
 
@@ -69,6 +78,7 @@ export class CheckupService {
     private readonly groups: GroupsService,
     private readonly standStill: BlueprintStandStillService,
     private readonly marks: OwnVersionMarksService,
+    private readonly blueprints: BlueprintsService,
   ) {}
 
   async overview(): Promise<CheckupOverview> {
@@ -127,7 +137,9 @@ export class CheckupService {
       now: new Date(snapshot.at),
       ignored: new Set(),
       standStill,
-      olderVersions: marks ? olderVersionsOf(snapshot, marks) : new Map(),
+      olderVersions: marks
+        ? await olderVersionsOf(marks, (ref) => this.blueprints.users(ref))
+        : new Map(),
     });
 
     // A group that shows no members right now may hold a helper nothing else uses

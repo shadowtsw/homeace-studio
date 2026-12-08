@@ -1,4 +1,6 @@
-import { OwnVersionMarksService } from "../blueprints/own/own-version-marks";
+import { BlueprintsService } from "../blueprints/blueprints.service";
+import type { BlueprintCheckerService } from "../blueprints/check/blueprint-checker.service";
+import { OwnVersionMarksService, type VersionMark } from "../blueprints/own/own-version-marks";
 import { HaBlueprintRepository } from "../blueprints/repositories/ha-blueprint.repository";
 import { MemoryOwnHistoryRepository } from "../blueprints/repositories/own-history.repository";
 import { BlueprintStandStillService } from "../blueprints/stand-still.service";
@@ -15,7 +17,7 @@ import { GroupsService } from "../groups/groups.service";
 import { HA_COMMAND } from "../ha/ha.constants";
 import { LiveService } from "../live/live.service";
 import { HomeSnapshotService } from "../snapshot/home-snapshot.service";
-import { CheckupService } from "./checkup.service";
+import { CheckupService, olderVersionsOf } from "./checkup.service";
 
 /** The check-up over the demo home, through the real services; `extra` are entities added to it. */
 function setup(extra: DemoEntity[] = []) {
@@ -34,7 +36,19 @@ function setup(extra: DemoEntity[] = []) {
     editor,
   );
   const marks = new OwnVersionMarksService(new MemoryOwnHistoryRepository());
-  const service = new CheckupService(snapshots, overlay, new GroupsService(ha), standStill, marks);
+  // Only who uses a blueprint file is read here; the checker is never asked
+  const blueprints = new BlueprintsService(
+    new HaBlueprintRepository(ha),
+    {} as BlueprintCheckerService,
+  );
+  const service = new CheckupService(
+    snapshots,
+    overlay,
+    new GroupsService(ha),
+    standStill,
+    marks,
+    blueprints,
+  );
 
   return { service, ha, advance: (ms: number) => (time += ms) };
 }
@@ -147,5 +161,45 @@ describe("CheckupService", () => {
 
     await service.restoreIgnored();
     expect((await service.overview()).findings.map((finding) => finding.key)).toContain(key);
+  });
+});
+
+describe("olderVersionsOf", () => {
+  const mark = (number: number): VersionMark => ({
+    number,
+    latest: 3,
+    mainPath: "homeace/bad.yaml",
+    name: "Bad",
+  });
+
+  it("names who runs on a frozen copy, from HA's users of that file", async () => {
+    const asked: string[] = [];
+    const older = await olderVersionsOf(
+      {
+        automation: new Map([
+          ["homeace/bad.yaml", mark(3)],
+          ["homeace/bad_v2.yaml", mark(2)],
+        ]),
+        script: new Map(),
+      },
+      ({ path }) => {
+        asked.push(path);
+        return Promise.resolve(path === "homeace/bad_v2.yaml" ? ["automation.bad_oben"] : []);
+      },
+    );
+
+    expect(asked).toEqual(["homeace/bad_v2.yaml"]);
+    expect([...older]).toEqual([
+      ["automation.bad_oben", { name: "Bad", path: "homeace/bad.yaml", number: 2, latest: 3 }],
+    ]);
+  });
+
+  it("leaves a copy out whose users cannot be read", async () => {
+    const older = await olderVersionsOf(
+      { automation: new Map([["homeace/bad_v1.yaml", mark(1)]]), script: new Map() },
+      () => Promise.reject(new Error("HA away")),
+    );
+
+    expect(older.size).toBe(0);
   });
 });
