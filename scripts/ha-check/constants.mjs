@@ -96,6 +96,8 @@ export const TEST_DATA = {
   },
   /** A text imported through the app's check (0.17); the app makes an automation from it; removed after. */
   importedBlueprint: { path: "ha_check/imported_light.yaml" },
+  /** Own steps in a place and a YAML value, through the app (0.17 point 6); removed after. */
+  slotBlueprint: { path: "ha_check/slot_steps.yaml" },
   /** A line break only HA's YAML knows, written the old way and through the app (0.17); removed after. */
   lineBreakBlueprint: {
     before: "ha_check/line_break_before.yaml",

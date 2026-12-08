@@ -58,6 +58,11 @@ export const BLUEPRINT_CHECKS = [
   },
   {
     area: "Blueprint files",
+    name: "app: own steps in a place and a YAML value; HA runs both, changed values drop the steps",
+    run: checkSlotStepsThroughApp,
+  },
+  {
+    area: "Blueprint files",
     name: "app: own blueprint, version 2 with one automation staying on a frozen copy, moved forward later",
     run: checkOwnThroughApp,
   },
@@ -268,6 +273,138 @@ async function checkThroughApp(context) {
   );
   return `${path}: checked, imported once, read as a recipe, automation made and changed, delete refused in use, deleted`;
 }
+
+/** A place for own steps (`action` selector) and a target typed as YAML (`object`, 0.17 point 6). */
+const SLOT_BLUEPRINT = [
+  "blueprint:",
+  "  name: HA check slot",
+  "  description: Switches booleans on, the last ones through own words.",
+  "  domain: automation",
+  "  input:",
+  "    target:",
+  "      name: Target",
+  "      selector:",
+  "        entity:",
+  "          filter:",
+  "            domain: input_boolean",
+  "    more:",
+  "      name: More",
+  "      default: {}",
+  "      selector:",
+  "        object: {}",
+  "    after:",
+  "      name: Afterwards",
+  "      default: []",
+  "      selector:",
+  "        action: {}",
+  "triggers:",
+  "  - trigger: event",
+  "    event_type: homeace_ha_check_never",
+  "actions:",
+  "  - action: input_boolean.turn_on",
+  "    target:",
+  "      entity_id: !input target",
+  "  - action: input_boolean.turn_on",
+  "    target: !input more",
+  "  - sequence: !input after",
+  "",
+].join("\n");
+
+/**
+ * Point 6 on a real HA: the YAML value is read by the app's worker (a tag refused), the own steps go
+ * through the values check (a text refused), and HA runs the blueprint automation with both: the
+ * target, the YAML target and the own step switch their boolean on. Changing the values without the
+ * steps leaves the third one off.
+ */
+async function checkSlotStepsThroughApp(context) {
+  const { path } = TEST_DATA.slotBlueprint;
+  const ref = `domain=${DOMAIN}&path=${encodeURIComponent(path)}`;
+  const booleans = [];
+  let entityId = null;
+  try {
+    for (let i = 0; i < 3; i++) booleans.push(await createBoolean(context));
+    const [target, second, third] = booleans;
+
+    const read = await context.app.ok("POST", "/api/blueprints/yaml-value", {
+      text: `entity_id:\n  - ${second}\n`,
+    });
+    assert(
+      read.isOk && JSON.stringify(read.value) === JSON.stringify({ entity_id: [second] }),
+      `the YAML value was read as ${JSON.stringify(read)}`,
+    );
+    const tag = await context.app.ok("POST", "/api/blueprints/yaml-value", {
+      text: "entity_id: !secret lamp\n",
+    });
+    assert(
+      tag.isOk === false && tag.problems[0]?.code === "forbiddenTag",
+      `a tag in a YAML value: ${JSON.stringify(tag)}`,
+    );
+
+    await context.app.ok("POST", "/api/blueprints/import", { text: SLOT_BLUEPRINT, path });
+    const steps = [{ action: "input_boolean.turn_on", target: { entity_id: third } }];
+    const notSteps = await context.app.request("POST", "/api/blueprints/flows", {
+      domain: DOMAIN,
+      path,
+      name: "Check slot",
+      values: { target, more: read.value, after: "input_boolean.turn_on" },
+    });
+    assert(notSteps.status === 400, `a text as own steps gave ${notSteps.status}`);
+
+    const created = await context.app.ok("POST", "/api/blueprints/flows", {
+      domain: DOMAIN,
+      path,
+      name: "Check slot",
+      values: { target, more: read.value, after: steps },
+    });
+    entityId = created.entityId;
+    assert(created.warnings.length === 0, `warnings ${JSON.stringify(created.warnings)}`);
+    const isOn = await becomes(async () => (await stateOf(context, entityId)) === "on");
+    assert(isOn, `${entityId} is not on`);
+
+    await context.haRest("POST", "/api/services/automation/trigger", { entity_id: entityId });
+    const allOn = await becomes(async () => {
+      const states = await Promise.all(booleans.map((id) => stateOf(context, id)));
+      return states.every((state) => state === "on");
+    });
+    assert(allOn, `after a run: ${await statesOf(context, booleans)}`);
+    const stored = await context.app.ok("GET", `/api/blueprints/flows/${entityId}/values`);
+    assert(
+      JSON.stringify(stored.values.after) === JSON.stringify(steps),
+      `HA keeps the steps as ${JSON.stringify(stored.values.after)}`,
+    );
+
+    // A4 without the steps: HA takes the default (no steps), the third boolean stays off
+    await context.haRest("POST", "/api/services/input_boolean/turn_off", { entity_id: booleans });
+    await context.app.ok("PUT", `/api/blueprints/flows/${entityId}/values`, {
+      values: { target, more: read.value },
+    });
+    await sleep(TIMING.settleMs);
+    await context.haRest("POST", "/api/services/automation/trigger", { entity_id: entityId });
+    const twoOn = await becomes(
+      async () =>
+        (await stateOf(context, target)) === "on" && (await stateOf(context, second)) === "on",
+    );
+    await sleep(TIMING.settleMs);
+    assert(
+      twoOn && (await stateOf(context, third)) === "off",
+      `after the change: ${await statesOf(context, booleans)}`,
+    );
+  } finally {
+    if (entityId) await context.app.request("DELETE", `/api/flows/${entityId}`);
+    await sleep(TIMING.settleMs);
+    await context.app.request("DELETE", `/api/blueprints?${ref}`);
+    for (const boolean of booleans) {
+      const booleanId = boolean.slice("input_boolean.".length);
+      await context.socket
+        .call("input_boolean/delete", { input_boolean_id: booleanId })
+        .catch(() => {});
+    }
+  }
+  return `${path}: YAML value read (tag refused), text as steps refused, HA ran target, YAML target and own step; without the steps the step stayed off`;
+}
+
+const statesOf = async (context, ids) =>
+  (await Promise.all(ids.map(async (id) => `${id}=${await stateOf(context, id)}`))).join(", ");
 
 /**
  * Before: the YAML the writer made up to 0.17 package 2 kept a NEL raw in a block, and HA read a key

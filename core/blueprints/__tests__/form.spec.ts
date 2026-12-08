@@ -98,6 +98,32 @@ describe("buildForm", () => {
     ]);
   });
 
+  it("takes a list of own steps in a place and a list in a YAML field without a warning", () => {
+    const form = buildForm({
+      inputs: [
+        {
+          key: "after",
+          selector: { kind: "action", options: {} },
+          field: FIELD_KIND.slot,
+          isRequired: false,
+          section: null,
+        },
+        {
+          key: "colors",
+          selector: { kind: "object", options: {} },
+          field: FIELD_KIND.yaml,
+          isRequired: false,
+          section: null,
+        },
+      ],
+      sections: [],
+      values: { after: [{ delay: { minutes: 1 } }, { action: "light.turn_off" }], colors: [1, 2] },
+      home: home(),
+    });
+    expect(form.fields.map((field) => field.state)).toEqual([FIELD_STATE.ok, FIELD_STATE.ok]);
+    expect(form.wrong).toEqual([]);
+  });
+
   it("follows the author's sections from 13 inputs on", () => {
     const many: FormInput[] = Array.from({ length: 13 }, (_, index) => ({
       key: `n${index}`,

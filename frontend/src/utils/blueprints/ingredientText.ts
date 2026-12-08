@@ -2,6 +2,7 @@ import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
 import { readSimpleConditional } from "@/core/blueprints/conditional";
 import type { Ingredient } from "@/core/blueprints/recipe";
 import { isMultiple, readThingFilter } from "@/core/blueprints/selectors";
+import { isRecord } from "@/core/blueprints/tree";
 import { writeYaml } from "@/core/blueprints/yamlWriter";
 import { stepsOf } from "@/utils/blueprints/slotSteps";
 import { formatValue } from "@/utils/flow/formatValue";
@@ -161,6 +162,8 @@ export function valueText({
   if (isEmptyValue(value)) return "";
   if (ingredient.field === FIELD_KIND.slot && ownSteps) return ownSteps(stepsOf(value).length);
   if (ingredient.field === FIELD_KIND.yaml && yamlLines) {
+    // An empty mapping (a usual default, `{}`) says nothing, like an empty list
+    if (isRecord(value) && Object.keys(value).length === 0) return "";
     return yamlLines(writeYaml(value).trimEnd().split("\n").length);
   }
   const helperId = fromHelper ? helperIdOf({ field: ingredient.field, value }) : null;
