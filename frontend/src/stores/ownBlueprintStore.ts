@@ -363,6 +363,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
           stayOn,
           language: settings.locale,
         });
+        // Read first: when the draft goes, the page starts the next one from this version
         await blueprints.read(draft.target, { force: true });
         const key = blueprintKey(draft.target);
         const { [key]: _saved, ...rest } = drafts.value;

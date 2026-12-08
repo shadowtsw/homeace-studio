@@ -244,12 +244,16 @@ const ownDraft = computed(() => {
   return own.drafts[blueprintKey(current)] ?? null;
 });
 
-// The draft starts from the saved recipe once it was read; it stays while switching, like flows
+// The draft starts from the saved recipe once it was read; it stays while switching, like flows.
+// After saving the draft goes, and the page starts a new one from what HA holds now.
 watch(
-  () => (read.value?.status === "ok" ? read.value.view : null),
-  (view) => {
+  () => ({
+    view: read.value?.status === "ok" ? read.value.view : null,
+    hasDraft: row.value ? Boolean(own.drafts[blueprintKey(row.value)]) : false,
+  }),
+  ({ view, hasDraft }) => {
     const current = row.value;
-    if (!current?.isOwn || !view?.checked.isOk) return;
+    if (hasDraft || !current?.isOwn || !view?.checked.isOk) return;
     own.draftFor(current, view.checked.recipe);
   },
   { immediate: true },
