@@ -84,6 +84,7 @@ function conditionText(condition: Raw): string | null {
   if (kind === "state") return stateText(condition);
   if (kind === "numeric_state") return numberText(condition);
   if (kind === "template") return templateText(own(condition, "value_template"));
+  if (kind === "time") return timeText(condition);
   if (kind === "and" || kind === "or" || kind === "not") {
     const inner = own(condition, "conditions");
     const list = Array.isArray(inner) ? inner.filter(isRecord).map(conditionText) : [];
@@ -150,6 +151,254 @@ function templateText(value: unknown): string | null {
   if (!isTemplate(value)) return null;
   const inner = /^\s*\{\{([\s\S]*)\}\}\s*$/.exec(value);
   return inner && !/\{\{|\{%/.test(inner[1] ?? "") ? (inner[1] ?? "").trim() : null;
+}
+
+/** "HH:MM" or "HH:MM:SS" → "HH:MM:SS"; null for anything else. */
+function clockText(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const match = /^([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/.exec(value);
+  return match ? `${match[1]}:${match[2]}:${match[3] ?? "00"}` : null;
+}
+
+const NOW_CLOCK = "now().strftime('%H:%M:%S')";
+
+/**
+ * A time span like HA's time condition: `after` counts, `before` not; `after` later than `before`
+ * runs over midnight. Only fixed times, no weekdays.
+ */
+function timeText(condition: Raw): string | null {
+  const after = clockText(own(condition, "after"));
+  const before = clockText(own(condition, "before"));
+  const extra = Object.keys(condition).filter(
+    (key) => !["condition", "after", "before"].includes(key),
+  );
+  if (!after || !before || extra.length > 0) return null;
+  const join = after < before ? "and" : "or";
+  return `${NOW_CLOCK} >= '${after}' ${join} ${NOW_CLOCK} < '${before}'`;
+}
+
+// ---- The rows of the dialog: five kinds of condition as sentences --------------------------------
+
+/**
+ * What the dialog offers (owner 01.12., D1 point 2): someone home or not, sun up or down, something
+ * on or off, a number above or below, a span of the day. Every kind is an HA condition, so the dry
+ * run checks it the way HA would.
+ */
+export const SIMPLE_KIND = {
+  presence: "presence",
+  sun: "sun",
+  onOff: "onOff",
+  number: "number",
+  time: "time",
+} as const;
+export type SimpleKind = (typeof SIMPLE_KIND)[keyof typeof SIMPLE_KIND];
+
+export type SimpleCondition =
+  | { kind: typeof SIMPLE_KIND.presence; isSomeone: boolean }
+  | { kind: typeof SIMPLE_KIND.sun; isDown: boolean }
+  | { kind: typeof SIMPLE_KIND.onOff; entityId: string; isOn: boolean }
+  | { kind: typeof SIMPLE_KIND.number; entityId: string; isAbove: boolean; limit: number }
+  | { kind: typeof SIMPLE_KIND.time; from: string; to: string };
+
+export type SimpleValue = string | number | boolean;
+export type SimpleRow = { conditions: SimpleCondition[]; value: SimpleValue };
+export type SimpleConditional = { rows: SimpleRow[]; otherwise: SimpleValue };
+
+/** Someone is home when HA's home zone counts at least one person (its state is the count). */
+export const HOME_ZONE = "zone.home";
+export const SUN = "sun.sun";
+export const SUN_DOWN = "below_horizon";
+export const SUN_UP = "above_horizon";
+
+/** The HA condition a sentence stands for. */
+export function haCondition(condition: SimpleCondition): Raw {
+  switch (condition.kind) {
+    case SIMPLE_KIND.presence:
+      return condition.isSomeone
+        ? { condition: "numeric_state", entity_id: HOME_ZONE, above: 0 }
+        : { condition: "numeric_state", entity_id: HOME_ZONE, below: 1 };
+    case SIMPLE_KIND.sun:
+      return { condition: "state", entity_id: SUN, state: condition.isDown ? SUN_DOWN : SUN_UP };
+    case SIMPLE_KIND.onOff:
+      return {
+        condition: "state",
+        entity_id: condition.entityId,
+        state: condition.isOn ? "on" : "off",
+      };
+    case SIMPLE_KIND.number:
+      return condition.isAbove
+        ? { condition: "numeric_state", entity_id: condition.entityId, above: condition.limit }
+        : { condition: "numeric_state", entity_id: condition.entityId, below: condition.limit };
+    case SIMPLE_KIND.time:
+      return { condition: "time", after: condition.from, before: condition.to };
+  }
+}
+
+/** The dialog's rows as HA conditions with fixed values. */
+export function toConditional({ rows, otherwise }: SimpleConditional): Conditional {
+  return {
+    rows: rows.map((row) => ({
+      conditions: row.conditions.map(haCondition),
+      value: { fixed: row.value },
+    })),
+    otherwise: { fixed: otherwise },
+  };
+}
+
+/** The formula for the dialog's rows. */
+export function simpleFormula(simple: SimpleConditional): ConditionalFormula {
+  return conditionalFormula(toConditional(simple));
+}
+
+/** Most rows and conditions a formula read back may have; more is not one HomeAce wrote. */
+const MAX_ROWS = 50;
+const MAX_TEMPLATE = 20_000;
+
+/**
+ * The dialog's rows again from a formula HomeAce wrote, so a finished value opens as rows (D1
+ * point 5). Anything else, also a formula changed by hand, stays "Formel": only what gives back
+ * exactly the same text is taken.
+ *
+ * @example readSimpleConditional("{{ 17 if (states('zone.home') | float(0) < 1) else 21 }}")
+ *   // { rows: [{ conditions: [{ kind: "presence", isSomeone: false }], value: 17 }], otherwise: 21 }
+ */
+export function readSimpleConditional(value: unknown): SimpleConditional | null {
+  if (typeof value !== "string" || value.length > MAX_TEMPLATE) return null;
+  const inner = /^\{\{ ([\s\S]*) \}\}$/.exec(value)?.[1];
+  if (inner === undefined) return null;
+
+  const rows: SimpleRow[] = [];
+  let rest = inner;
+  for (;;) {
+    const parts = splitIfElse(rest);
+    if (!parts) break;
+    const rowValue = readLiteral(parts.value);
+    const conditions = readTest(parts.test);
+    if (rowValue === null || !conditions || rows.length >= MAX_ROWS) return null;
+    rows.push({ conditions, value: rowValue });
+    rest = unwrap(parts.rest);
+  }
+  const otherwise = readLiteral(rest);
+  if (rows.length === 0 || otherwise === null) return null;
+
+  const simple = { rows, otherwise };
+  const written = simpleFormula(simple);
+  return written.isOk && written.template === value ? simple : null;
+}
+
+/** Splits `text` at `separator` where it is outside quotes and brackets. */
+function splitTop(text: string, separator: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let quote = false;
+  let start = 0;
+  for (let index = 0; index < text.length; index++) {
+    const char = text[index];
+    if (quote) {
+      if (char === "\\") index++;
+      else if (char === "'") quote = false;
+      continue;
+    }
+    if (char === "'") quote = true;
+    else if (char === "(") depth++;
+    else if (char === ")") depth--;
+    else if (depth === 0 && text.startsWith(separator, index)) {
+      parts.push(text.slice(start, index));
+      start = index + separator.length;
+      index += separator.length - 1;
+    }
+  }
+  parts.push(text.slice(start));
+  return parts;
+}
+
+/** `value if test else rest`, split where the words stand outside quotes and brackets. */
+function splitIfElse(text: string): { value: string; test: string; rest: string } | null {
+  const [value, ...afterIf] = splitTop(text, " if ");
+  if (value === undefined || afterIf.length === 0) return null;
+  const [test, ...afterElse] = splitTop(afterIf.join(" if "), " else ");
+  if (test === undefined || afterElse.length === 0) return null;
+  return { value, test, rest: afterElse.join(" else ") };
+}
+
+/** `(inner)` → `inner` when the brackets hold the whole text. */
+function unwrap(text: string): string {
+  if (!text.startsWith("(") || !text.endsWith(")")) return text;
+  const inner = text.slice(1, -1);
+  return balanced(inner) ? inner : text;
+}
+
+function balanced(text: string): boolean {
+  let depth = 0;
+  let quote = false;
+  for (let index = 0; index < text.length; index++) {
+    const char = text[index];
+    if (quote) {
+      if (char === "\\") index++;
+      else if (char === "'") quote = false;
+      continue;
+    }
+    if (char === "'") quote = true;
+    else if (char === "(") depth++;
+    else if (char === ")" && --depth < 0) return false;
+  }
+  return depth === 0 && !quote;
+}
+
+function readLiteral(text: string): SimpleValue | null {
+  if (text === "true") return true;
+  if (text === "false") return false;
+  if (/^-?\d+(?:\.\d+)?$/.test(text)) return Number(text);
+  const quoted = /^'((?:[^'\\]|\\.)*)'$/.exec(text)?.[1];
+  if (quoted === undefined) return null;
+  return quoted.replace(/\\(.)/g, (_, char: string) => (char === "n" ? "\n" : char));
+}
+
+const ID = "([a-z0-9_]+\\.[a-z0-9_]+)";
+const NUMBER = "(-?\\d+(?:\\.\\d+)?)";
+const CLOCK = "(\\d\\d:\\d\\d:\\d\\d)";
+const NOW = "now\\(\\)\\.strftime\\('%H:%M:%S'\\)";
+const PRESENCE_TEST = /^states\('zone\.home'\) \| float\(0\) (?:> 0|< 1)$/;
+const STATE_TEST = new RegExp(`^is_state\\('${ID}', '(on|off|below_horizon|above_horizon)'\\)$`);
+const NUMBER_TEST = new RegExp(`^states\\('${ID}'\\) \\| float\\(0\\) (>|<) ${NUMBER}$`);
+const TIME_TEST = new RegExp(`^${NOW} >= '${CLOCK}' (and|or) ${NOW} < '${CLOCK}'$`);
+
+/** `(a) and (b)` → the sentences, or null when one is not a kind of the dialog. */
+function readTest(test: string): SimpleCondition[] | null {
+  if (test === "true") return [];
+  const conditions: SimpleCondition[] = [];
+  for (const part of splitTop(test, " and ")) {
+    if (!part.startsWith("(") || !part.endsWith(")")) return null;
+    const condition = readCondition(part.slice(1, -1));
+    if (!condition) return null;
+    conditions.push(condition);
+  }
+  return conditions;
+}
+
+function readCondition(text: string): SimpleCondition | null {
+  if (PRESENCE_TEST.test(text)) {
+    return { kind: SIMPLE_KIND.presence, isSomeone: text.endsWith("> 0") };
+  }
+  const state = STATE_TEST.exec(text);
+  if (state) {
+    const [, entityId = "", value = ""] = state;
+    if (entityId === SUN) return { kind: SIMPLE_KIND.sun, isDown: value === SUN_DOWN };
+    return value === "on" || value === "off"
+      ? { kind: SIMPLE_KIND.onOff, entityId, isOn: value === "on" }
+      : null;
+  }
+  const number = NUMBER_TEST.exec(text);
+  if (number) {
+    const [, entityId = "", sign, limit = ""] = number;
+    return { kind: SIMPLE_KIND.number, entityId, isAbove: sign === ">", limit: Number(limit) };
+  }
+  const time = TIME_TEST.exec(text);
+  if (time) {
+    const [, from = "", , to = ""] = time;
+    return { kind: SIMPLE_KIND.time, from: from.slice(0, 5), to: to.slice(0, 5) };
+  }
+  return null;
 }
 
 // ---- "Ausprobieren" ----------------------------------------------------------------------------
