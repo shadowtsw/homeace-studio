@@ -18,6 +18,7 @@ import {
   LISTEN_HOST_ENV,
 } from "./ha.constants";
 import { listenHost } from "./listen-host";
+import { isDemoAddon, isSupervisorTokenSet } from "./request-guard";
 
 @Module({
   providers: [
@@ -50,7 +51,11 @@ import { listenHost } from "./listen-host";
       provide: DEMO_ADDON,
       inject: [ConfigService, FAKE_HA],
       useFactory: (config: ConfigService, fake: FakeHa | null): boolean =>
-        fake !== null && isEnvFlagOn(config.get<string>(INGRESS_ONLY_ENV)),
+        isDemoAddon({
+          isDemo: fake !== null,
+          isIngressOnly: isEnvFlagOn(config.get<string>(INGRESS_ONLY_ENV)),
+          hasSupervisorToken: isSupervisorTokenSet(config.get<string>(HA_ENV.supervisorToken)),
+        }),
     },
     {
       provide: LISTEN_HOST,

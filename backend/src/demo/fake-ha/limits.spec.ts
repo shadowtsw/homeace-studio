@@ -51,6 +51,36 @@ describe("upper limits of the invented home", () => {
     ).not.toThrow();
   });
 
+  it("refuses an automation, script or scene larger than the demo keeps, and keeps the old one", () => {
+    const fake = new FakeHa(createDemoHome());
+    const large = "x".repeat(DEMO_LIMITS.configJsonLength);
+    fake.restPost({ path: `${HA_REST_PATH.automationConfig}mine`, body: { alias: "Mine" } });
+
+    expect(() =>
+      fake.restPost({
+        path: `${HA_REST_PATH.automationConfig}mine`,
+        body: { alias: "Mine", description: large },
+      }),
+    ).toThrow(DemoLimitError);
+    expect(() =>
+      fake.restPost({ path: `${HA_REST_PATH.scriptConfig}big`, body: { alias: large } }),
+    ).toThrow(DemoLimitError);
+    expect(() =>
+      fake.restPost({ path: `${HA_REST_PATH.sceneConfig}big`, body: { name: large } }),
+    ).toThrow(DemoLimitError);
+    expect(fake.restGet(`${HA_REST_PATH.automationConfig}mine`)).toEqual({ alias: "Mine" });
+    expect(fake.restGet(`${HA_REST_PATH.scriptConfig}big`)).toBeNull();
+  });
+
+  it("keeps every config of the demo home well below the size limit", () => {
+    const configs = createDemoHome().entities.flatMap(({ config }) => (config ? [config] : []));
+
+    expect(configs.length).toBeGreaterThan(0);
+    for (const config of configs) {
+      expect(JSON.stringify(config).length).toBeLessThan(DEMO_LIMITS.configJsonLength / 2);
+    }
+  });
+
   it("refuses a group helper when full, in its last step", () => {
     const fake = new FakeHa(createDemoHome());
     fillEntries(fake);

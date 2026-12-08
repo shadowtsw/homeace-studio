@@ -34,7 +34,7 @@ export function overgrownField({
 
 /**
  * Overlay of demo mode: kept in memory, so a demo never touches the real overlay file. Its lists
- * and tables have an upper limit, like the invented home itself.
+ * and tables and its whole size have an upper limit, like the invented home itself.
  */
 export class MemoryOverlayRepository implements OverlayRepository {
   private overlay: Overlay;
@@ -52,6 +52,12 @@ export class MemoryOverlayRepository implements OverlayRepository {
     const changed = change(structuredClone(this.overlay));
     const field = overgrownField({ before: this.overlay, after: changed });
     if (field) return Promise.reject(new DemoLimitError(field));
+
+    // Counting alone lets every item be as large as a request; a change that only shrinks it passes
+    const length = JSON.stringify(changed).length;
+    if (length > DEMO_LIMITS.overlayJsonLength && length > JSON.stringify(this.overlay).length) {
+      return Promise.reject(new DemoLimitError("overlay size"));
+    }
 
     this.overlay = changed;
 

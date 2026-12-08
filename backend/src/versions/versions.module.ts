@@ -40,7 +40,10 @@ import { VersionsService } from "./versions.service";
       inject: [ConfigService, VERSIONS_DIR],
       useFactory: (config: ConfigService, dir: string): VersionsRepository =>
         isDemoMode(config.get<string>(DEMO_ENV))
-          ? new MemoryVersionsRepository(DEMO_LIMITS.versionHistories)
+          ? new MemoryVersionsRepository({
+              maxHistories: DEMO_LIMITS.versionHistories,
+              maxJsonLength: DEMO_LIMITS.versionsJsonLength,
+            })
           : new FileVersionsRepository(dir),
     },
     { provide: VERSION_TARGET_REPOSITORY, useClass: HaVersionTargetRepository },

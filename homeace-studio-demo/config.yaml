@@ -17,10 +17,12 @@ init: false
 startup: application
 boot: auto
 
-# The invented home in memory, and only HA's ingress may reach it.
+# The invented home in memory, and only HA's ingress may reach it. The heap limit stops a script that
+# fills the invented home: then the demo stops, not the HA computer.
 environment:
   HOMEACE_DEMO: "true"
   HOMEACE_INGRESS_ONLY: "true"
+  NODE_OPTIONS: "--max-old-space-size=256"
 
 # Opens inside HA (sidebar entry); no own port, login or token.
 ingress: true

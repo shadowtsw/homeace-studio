@@ -20,6 +20,16 @@ export function requireRoom({ ha, kind }: { ha: FakeHaData; kind: DemoLimitKind 
   if (COUNTS[kind](ha) >= DEMO_LIMITS[kind]) throw new DemoLimitError(kind);
 }
 
+/**
+ * Throws {@link DemoLimitError} when a saved automation, script or scene is larger than the demo
+ * keeps (`DEMO_LIMITS.configJsonLength`). Call it before anything changes.
+ */
+export function requireSmallConfig(config: unknown): void {
+  if (JSON.stringify(config).length > DEMO_LIMITS.configJsonLength) {
+    throw new DemoLimitError("config size");
+  }
+}
+
 /** The same for folders, which HA counts per kind (`scope`). */
 export function requireFolderRoom({ count }: { count: number }): void {
   if (count >= DEMO_LIMITS.foldersPerKind) throw new DemoLimitError("folders");

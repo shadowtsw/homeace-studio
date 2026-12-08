@@ -3,7 +3,7 @@ import { HaRestError } from "../../ha/ha-rest.service";
 import { HA_REST_PATH } from "../../ha/ha.constants";
 import { emit, setState, type FakeHaData } from "./data";
 import { addEntity, freeEntityId, removeEntity } from "./registry";
-import { requireRoom } from "./limits";
+import { requireRoom, requireSmallConfig } from "./limits";
 import { domainOf, HTTP_BAD_REQUEST, HTTP_NOT_FOUND, now, slugify, type Payload } from "./shared";
 
 function sceneIdOf(path: string): string {
@@ -45,6 +45,7 @@ export function saveScene({
   if (typeof config !== "object" || config === null || Array.isArray(config)) {
     throw new HaRestError(HTTP_BAD_REQUEST, "Message malformed: expected a dictionary");
   }
+  requireSmallConfig(config);
 
   const entry = [...ha.registry.values()].find(
     (item) => domainOf(item.entity_id) === "scene" && item.unique_id === id,

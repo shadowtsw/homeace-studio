@@ -3,20 +3,21 @@ import { ConfigService } from "@nestjs/config";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 
-import { API_PREFIX, APP_ENV, DEFAULT_PORT } from "./app.constants";
+import { API_BODY_LIMIT, API_PREFIX, APP_ENV, DEFAULT_PORT } from "./app.constants";
 import { AppModule } from "./app.module";
 import { VALIDATION_PIPE_OPTIONS } from "./common/pipes/validation-pipe.options";
 import { DEMO_DELAY_ENV, demoDelayMs } from "./demo/demo-delay";
 import { isEnvFlagOn } from "./common/utils/env-flag";
 import { DEMO_ENV, INGRESS_ONLY_ENV, isDemoMode } from "./demo/demo.constants";
-import { HA_ENDPOINT, LISTEN_HOST } from "./ha/ha.constants";
+import { HA_ENDPOINT, HA_ENV, LISTEN_HOST } from "./ha/ha.constants";
 import type { HaEndpoint } from "./ha/ha-endpoint";
 import { createIngressOnly } from "./ha/ingress-only";
 import { localOnly } from "./ha/local-only";
-import { REQUEST_GUARD_LOG, requestGuard } from "./ha/request-guard";
+import { isSupervisorTokenSet, REQUEST_GUARD_LOG, requestGuard } from "./ha/request-guard";
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // Body parsers come below, after the guard, with their limit set here and not left to Express
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bodyParser: false });
   const config = app.get(ConfigService);
   const staticDir = config.get<string>(APP_ENV.staticDir)?.trim();
 
@@ -25,13 +26,22 @@ async function bootstrap(): Promise<void> {
     isAddon: app.get<HaEndpoint>(HA_ENDPOINT).isAddon,
     isDemo: isDemoMode(config.get<string>(DEMO_ENV)),
     isIngressOnly: isEnvFlagOn(config.get<string>(INGRESS_ONLY_ENV)),
+    hasSupervisorToken: isSupervisorTokenSet(config.get<string>(HA_ENV.supervisorToken)),
   });
   if (guard === "ingress") {
     app.use(createIngressOnly());
   } else if (guard === "local") {
     app.use(localOnly);
   }
-  new Logger("Bootstrap").log(REQUEST_GUARD_LOG[guard]);
+  // Open is meant for the demo outside HA only; said loudly, in case it ever starts like this in HA
+  if (guard === "open") {
+    new Logger("Bootstrap").warn(REQUEST_GUARD_LOG[guard]);
+  } else {
+    new Logger("Bootstrap").log(REQUEST_GUARD_LOG[guard]);
+  }
+
+  app.useBodyParser("json", { limit: API_BODY_LIMIT });
+  app.useBodyParser("urlencoded", { extended: true, limit: API_BODY_LIMIT });
 
   app.setGlobalPrefix(API_PREFIX);
   app.useGlobalPipes(new ValidationPipe(VALIDATION_PIPE_OPTIONS));

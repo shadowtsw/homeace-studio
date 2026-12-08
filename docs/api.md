@@ -12,9 +12,11 @@ in `common/api/api-exception.filter.ts`).
 
 In demo mode every route that adds something to the invented home (entries, helpers, scenes, folders,
 areas, labels, group dialogs, favorites, notes …) can answer `409 DEMO_LIMIT_REACHED` ("In der Demo
-ist hier Schluss …", a warning in the log) once the home is full (`DEMO_LIMITS` in
+ist hier Schluss …", a warning in the log once per kind) once the home is full, or when a saved
+automation, script or scene or the overlay grows past its size (`DEMO_LIMITS` in
 `demo/demo.constants.ts`, `DemoLimitError`, checked in `demo/fake-ha/limits.ts` and the demo's
-memory overlay). Nothing is changed then. The real app never sends it.
+memory overlay). Nothing is changed then. The real app never sends it. Every request body has
+100 KB at most (`API_BODY_LIMIT`).
 
 ## GET /api/entries
 

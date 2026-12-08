@@ -117,4 +117,22 @@ describe("ApiExceptionFilter", () => {
     logError.mockRestore();
     logWarn.mockRestore();
   });
+
+  it("logs a full demo home once per kind, however often it is hit", () => {
+    const logWarn = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+    const response = { status: jest.fn(), json: jest.fn() };
+    response.status.mockReturnValue(response);
+    const host = {
+      switchToHttp: () => ({ getResponse: () => response }),
+    } as unknown as ArgumentsHost;
+    const filter = new ApiExceptionFilter();
+
+    for (let n = 0; n < 5; n++) filter.catch(new DemoLimitError("entries"), host);
+    filter.catch(new DemoLimitError("areas"), host);
+
+    expect(logWarn).toHaveBeenCalledTimes(2);
+    expect(response.status).toHaveBeenCalledTimes(6);
+    expect(response.status).toHaveBeenLastCalledWith(409);
+    logWarn.mockRestore();
+  });
 });

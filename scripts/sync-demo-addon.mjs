@@ -5,13 +5,21 @@
 //
 // Usage (from the project root): node scripts/sync-demo-addon.mjs
 
-import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 const PROJECT_ROOT = resolve(import.meta.dirname, "..");
 const STABLE = join(PROJECT_ROOT, "homeace-studio");
 const DEMO = join(PROJECT_ROOT, "homeace-studio-demo");
 const VERSION_LINE = /^version: *"[^"]+"$/m;
+
+if (!existsSync(DEMO)) {
+  console.error(
+    "No homeace-studio-demo/ here: it comes with the Stable release commit of 0.16.2 " +
+      "(git checkout fix/0.16.2-demo-ordner -- homeace-studio-demo, docs/setup.md).",
+  );
+  process.exit(1);
+}
 
 const stableConfig = readFileSync(join(STABLE, "config.yaml"), "utf8");
 const versionLine = VERSION_LINE.exec(stableConfig)?.[0];

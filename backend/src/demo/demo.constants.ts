@@ -9,7 +9,8 @@ export const DEMO_ENV = "HOMEACE_DEMO";
 /**
  * Only HA's ingress may reach the app (UI, API), as in the real app. The demo app sets it in its
  * `config.yaml`: there the demo runs inside HA, and every other app in HA's network could reach it.
- * Set on purpose and not guessed from `SUPERVISOR_TOKEN`, which an app without API rights may lack.
+ * Set on purpose and not guessed from `SUPERVISOR_TOKEN`, which an app without API rights may lack;
+ * the token only counts as a second sign that closes (`ha/request-guard.ts`).
  */
 export const INGRESS_ONLY_ENV = "HOMEACE_INGRESS_ONLY";
 
@@ -31,6 +32,16 @@ export const DEMO_LIMITS = {
   overlayItems: 1_000,
   /** Version histories, the trash included; the oldest deleted entry drops out beyond this. */
   versionHistories: 1_000,
+  /**
+   * Sizes, as the length of the JSON text, since counting alone lets each item have the whole
+   * request (100 kB): one saved automation, script or scene; the whole overlay; all versions.
+   * Beyond the versions' size the oldest deleted entries drop out, then the oldest versions of the
+   * entry being saved (its newest always stays). The demo app's heap limit (`NODE_OPTIONS` in its
+   * `config.yaml`) stays the hard stop behind these.
+   */
+  configJsonLength: 32_768,
+  overlayJsonLength: 2_000_000,
+  versionsJsonLength: 16_000_000,
 } as const;
 
 /** Placeholder endpoint for demo mode; nothing ever connects to it. */

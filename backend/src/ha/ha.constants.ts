@@ -6,8 +6,8 @@ export const FAKE_HA = Symbol("FAKE_HA");
 
 /**
  * Injection token: true in the demo app, i.e. demo mode inside HA with only ingress let in
- * (`HOMEACE_DEMO` and `HOMEACE_INGRESS_ONLY`). There the app turns off what has no part in trying it
- * out (the AI access); the local demo stays as it is.
+ * (`HOMEACE_DEMO` and `HOMEACE_INGRESS_ONLY` or the Supervisor's token, `request-guard.ts`). There
+ * the app turns off what has no part in trying it out (the AI access); the local demo stays as it is.
  */
 export const DEMO_ADDON = Symbol("DEMO_ADDON");
 
@@ -20,7 +20,10 @@ export const LISTEN_HOST_ENV = "HOST";
 export const HA_ENV = {
   url: "HA_URL",
   token: "HA_TOKEN",
-  /** Set by the Supervisor inside an add-on with `homeassistant_api: true`. */
+  /**
+   * Set by the Supervisor inside an add-on (without API rights too? a test build shows it); reaches
+   * HA only with `homeassistant_api: true`.
+   */
   supervisorToken: "SUPERVISOR_TOKEN",
 } as const;
 

@@ -55,6 +55,12 @@ if (!channel) {
   process.exit(1);
 }
 
+if (!existsSync(join(PROJECT_ROOT, channel.folder))) {
+  // The demo app's folder only comes with the Stable release commit of 0.16.2 (docs/setup.md)
+  console.error(`No ${channel.folder}/ on this branch (demo: see fix/0.16.2-demo-ordner)`);
+  process.exit(1);
+}
+
 const targetParent = flagValue("--to") ?? join(PROJECT_ROOT, "dist-addon");
 
 if (!targetParent) {

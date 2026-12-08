@@ -29,6 +29,19 @@ describe("MemoryOverlayRepository (demo)", () => {
     ).rejects.toThrow(DemoLimitError);
   });
 
+  it("refuses an overlay that grows past its size, and lets it shrink again", async () => {
+    const long = "x".repeat(DEMO_LIMITS.overlayJsonLength / 4);
+    const repository = new MemoryOverlayRepository({ notes: { a: long, b: long, c: long } });
+
+    await expect(
+      repository.update((current) => ({ ...current, notes: { ...current.notes, d: long } })),
+    ).rejects.toThrow(DemoLimitError);
+    expect(Object.keys((await repository.read()).notes)).toEqual(["a", "b", "c"]);
+    await expect(
+      repository.update((current) => ({ ...current, notes: { a: long } })),
+    ).resolves.toBeDefined();
+  });
+
   it("lets a full list shrink and change in place", async () => {
     const repository = new MemoryOverlayRepository({ favorites: FULL });
 

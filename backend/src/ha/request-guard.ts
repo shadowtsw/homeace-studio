@@ -12,26 +12,51 @@ export type RequestGuardOptions = {
   isDemo: boolean;
   /** `HOMEACE_INGRESS_ONLY` is on (the demo app). */
   isIngressOnly: boolean;
+  /**
+   * The Supervisor gave the app a token, so it runs inside HA. A second sign for the demo app, should
+   * its flag ever be lost: it only ever closes, never opens anything.
+   */
+  hasSupervisorToken: boolean;
 };
 
 /** The start log says which guard is on. */
 export const REQUEST_GUARD_LOG: Record<RequestGuard, string> = {
   ingress: "Only HA's ingress may reach the UI and the API",
   local: "Only this computer may reach the UI and the API",
-  open: "Demo: everybody on the network may reach the UI and the API",
+  open: "Demo outside HA: everybody on the network may reach the UI and the API",
 };
 
 /**
  * The guard in front of the UI and the API.
  *
- * @example requestGuard({ isAddon: false, isDemo: true, isIngressOnly: true }) // "ingress"
+ * @example
+ * requestGuard({ isAddon: false, isDemo: true, isIngressOnly: true, hasSupervisorToken: false })
+ * // "ingress"
  */
 export function requestGuard({
   isAddon,
   isDemo,
   isIngressOnly,
+  hasSupervisorToken,
 }: RequestGuardOptions): RequestGuard {
-  if (isAddon || isIngressOnly) return "ingress";
+  if (isAddon || isIngressOnly || hasSupervisorToken) return "ingress";
 
   return isDemo ? "open" : "local";
+}
+
+/**
+ * Whether this is the demo app: demo mode inside HA, told by its flag or by the Supervisor's token.
+ * Then the app turns off what has no part in trying it out (the `DEMO_ADDON` token).
+ */
+export function isDemoAddon({
+  isDemo,
+  isIngressOnly,
+  hasSupervisorToken,
+}: Omit<RequestGuardOptions, "isAddon">): boolean {
+  return isDemo && (isIngressOnly || hasSupervisorToken);
+}
+
+/** Whether the Supervisor set a token (`SUPERVISOR_TOKEN`); blank counts as none. */
+export function isSupervisorTokenSet(value: string | undefined): boolean {
+  return Boolean(value?.trim());
 }
