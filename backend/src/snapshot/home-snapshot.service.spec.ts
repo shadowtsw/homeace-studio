@@ -63,7 +63,7 @@ function summary({ itemId, start, execution, error }: SummaryOptions): HaTrace {
     last_step: null,
     timestamp: { start, finish: start },
     ...(error && { error }),
-  };
+  } as HaTrace;
 }
 
 /** A home with one automation and one script; like HA, it lists the runs of one domain only. */

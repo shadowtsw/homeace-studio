@@ -877,8 +877,7 @@ Express's 100 KB, and a larger body is `413 PAYLOAD_TOO_LARGE`.
   (core `VALUE_PROBLEM`). `isPlaced` is `false` when HA refused area or labels; the flow stays.
   `422 BLUEPRINT_REFUSED` for a blueprint HomeAce cannot read as a recipe.
 - `POST /api/blueprints/flows/running` `{ entityIds }` (at most 1,000) → the entity IDs in a run right
-  now (a trace in HA's `trace/list` with `state: "running"`; HA's state too: a script while `on`,
-  `current` > 0). Saving one ends that run, so the app says so before.
+  now (HA's `current`; a script also while `on`). Saving one ends that run, so the app says so before.
 - `GET /api/blueprints/flows/:entityId/values` → `{ domain, path, values }` as stored;
   `400 BLUEPRINT_NOT_USED` for a flow of its own.
 - `PUT /api/blueprints/flows/:entityId/values` `{ values }` replaces all values (A4,

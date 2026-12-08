@@ -766,9 +766,10 @@ async function checkAdoptThroughApp(context) {
 }
 
 /**
- * "Läuft gerade" (0.17 package 6, point 11): the app reads a run in progress from HA's trace list
- * (state "running") and from HA's state (a script is `on`). An automation's `current` stays 0
- * while it runs (found here on 08.12.). Both wait here; after stopping, neither counts.
+ * "Läuft gerade" (0.17 package 6, point 11): the app reads a run in progress from HA's state, an
+ * automation's `current` attribute and a script's state `on`. Both wait here; after stopping,
+ * neither counts. HA's REST `automation/trigger` answers only after the run ended, so the check
+ * does not wait for it.
  */
 async function checkRunning(context) {
   const { script, automation } = TEST_DATA.running;
@@ -798,9 +799,10 @@ async function checkRunning(context) {
     assert((await running(ids)).length === 0, "something counts as running before it started");
 
     await context.haRest("POST", "/api/services/script/turn_on", { entity_id: scriptId });
-    await context.haRest("POST", "/api/services/automation/trigger", {
-      entity_id: automationId,
-    });
+    // Answers when the run ended (stopped below), so not awaited here
+    const triggered = context
+      .haRest("POST", "/api/services/automation/trigger", { entity_id: automationId })
+      .catch((error) => error);
     let now = [];
     const both = await becomes(async () => {
       now = await running(ids);
@@ -813,6 +815,7 @@ async function checkRunning(context) {
     await context.haRest("POST", "/api/services/automation/turn_off", {
       entity_id: automationId,
     });
+    await triggered;
     const stopped = await becomes(async () => (await running(ids)).length === 0);
     assert(stopped, `still running after stopping: ${JSON.stringify(await running(ids))}`);
     return `${scriptId} and ${automationId} counted while waiting, not before or after`;

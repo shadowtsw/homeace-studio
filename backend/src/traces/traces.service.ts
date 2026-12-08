@@ -13,7 +13,6 @@ import { DEFAULT_STORED_TRACES } from "./traces.constants";
 import type { Run, RunHistory } from "./traces.model";
 
 const FLOW_KINDS: readonly string[] = [FLOW_KIND.automation, FLOW_KIND.script];
-const TRACE_RUNNING = "running";
 
 export type KeepRunsOptions = {
   entityId: string;
@@ -80,46 +79,6 @@ export class TracesService {
       storedTraces,
       runs: runs.sort((a, b) => b.startedAt.localeCompare(a.startedAt)),
     };
-  }
-
-  /**
-   * Which of these automations and scripts are in a run right now; saving one ends that run
-   * (probe11/12). HA leaves an automation's `current` at 0 while it runs (HA check, 08.12.), so a run
-   * counts when HA lists its trace as running; HA's state stays as a second source.
-   */
-  async runningOf(entityIds: readonly string[]): Promise<string[]> {
-    if (entityIds.length === 0) return [];
-    const [fromStates, registry, traces] = await Promise.all([
-      this.flows.runningOf(entityIds),
-      this.editor.loadRegistryEntries([...entityIds]),
-      this.runningTraces(entityIds),
-    ]);
-    // HA files runs under the automation id / script key, which is the registry unique_id
-    const inRun = new Set(traces.map((trace) => `${trace.domain}:${trace.item_id}`));
-    const running = new Set(fromStates);
-    for (const entityId of entityIds) {
-      const entry = registry[entityId];
-      if (entry && inRun.has(`${entry.platform}:${entry.unique_id}`)) running.add(entityId);
-    }
-
-    return entityIds.filter((entityId) => running.has(entityId));
-  }
-
-  /** The runs in progress, only of the domains asked for; without traces there are none. */
-  private async runningTraces(entityIds: readonly string[]): Promise<HaTrace[]> {
-    const domains = FLOW_KINDS.filter((domain) =>
-      entityIds.some((entityId) => entityId.startsWith(`${domain}.`)),
-    );
-    const perKind = await Promise.all(
-      domains.map((domain) =>
-        this.ha
-          .call<HaTrace[]>({ type: HA_COMMAND.traceList, payload: { domain } })
-          .then((traces) => traces.map((trace) => ({ domain, ...trace })))
-          .catch((): HaTrace[] => []),
-      ),
-    );
-
-    return perKind.flat().filter((trace) => trace.state === TRACE_RUNNING);
   }
 
   /** The full run; when HA dropped it meanwhile, the summary has to do. */

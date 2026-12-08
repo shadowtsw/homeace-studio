@@ -74,7 +74,7 @@ blueprint.
 | Backend: version rules (numbers, limit, which file holds which) | `backend/src/blueprints/own/own-history.ts` |
 | Backend: which version a list row's file is (`version` on `GET /api/blueprints`, check-up "behind") | `backend/src/blueprints/own/own-version-marks.ts` |
 | Backend: automations on older versions against the newest (`GET …/own/behind`) | `OwnBlueprintsService.behind` |
-| Backend: which flows run right now (`POST …/flows/running`, HA's trace list, a script `on`) | `TracesService.runningOf` (+ `EditorService.runningOf` for the state) |
+| Backend: which flows run right now (`POST …/flows/running`, HA's `current`, a script `on`) | `EditorService.runningOf` |
 | Backend: name and note of a frozen copy per language | `backend/src/blueprints/own/frozen-copy.ts` |
 | Backend: versions stored, one gzipped file per own blueprint | `backend/src/blueprints/repositories/own-history.repository.ts` |
 | Backend: move a flow onto another blueprint file (three saves) | `EditorService.moveToBlueprint` |
@@ -301,11 +301,11 @@ before anything is saved.
   …/flows/running`. Removing a copy is only offered, never done by itself (E3 d). Each of these
   writes makes the home snapshot read again (`HomeSnapshotService.invalidate`): which file a flow
   runs on changes without a state change in HA, and the check-up would show it up to 20 s late.
-- **"Läuft gerade"** comes from HA's trace list: a run with `state: "running"`, matched by the
-  registry's `platform:unique_id` (automation id / script key); HA's state counts too (a script is
-  `on`, `current` > 0). An automation's `current` stays 0 while it runs (HA check, 08.12.), so the
-  state alone misses them. Asked every 5 s while the values page is open (`POST …/flows/running`);
-  the live stream ignores attribute changes, so it is not used for this.
+- **"Läuft gerade"** comes from HA's `current` attribute (a script: state `on`), asked every 5 s
+  while the values page is open (`POST …/flows/running`); the live stream ignores attribute changes,
+  so it is not used for this. Checked on a real HA by the HA check (08.12.). Testing it by hand:
+  HA's REST `automation/trigger` answers only after the run ended, so ask while it is still waiting
+  (do not await the trigger); a script's `turn_on` answers at once.
 - **Values from the browser** (`blueprint-values.ts`): only the blueprint's inputs, plain JSON, no
   `!input` or prototype keys at any depth, ≤ 20 deep, ≤ 5,000 parts, texts ≤ 100,000 characters. An
   empty value is left out, so HA takes the default instead of an empty one.
