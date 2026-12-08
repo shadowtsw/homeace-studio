@@ -10,6 +10,7 @@
       @open-nav="emit('openNav')"
       @create="(kind) => emit('create', kind)"
       @add-folder="addFolder"
+      @from-blueprint="(opening) => emit('fromBlueprint', opening)"
     />
 
     <div
@@ -117,6 +118,7 @@ import { useDockRoom } from "@/composables/entryList/useDockRoom";
 import { useListArrowKeys } from "@/composables/entryList/useListArrowKeys";
 import { useListGroups } from "@/composables/entryList/useListGroups";
 import { useListTicking } from "@/composables/entryList/useListTicking";
+import type { MenuOpening } from "@/composables/blueprints/useFromBlueprint";
 import { useListTitle } from "@/composables/entryList/useListTitle";
 import {
   CATEGORY_FILTER,
@@ -171,6 +173,8 @@ const emit = defineEmits<{
   create: [kind: NewEntryKind];
   /** New folder below `parent`; null for a top-level folder. */
   addFolder: [parent: string | null];
+  /** "Aus Blueprint …" in "Neu": the blueprints open as a menu at the button. */
+  fromBlueprint: [opening: MenuOpening];
   moveCheckedEntities: [];
   uncategorizeCheckedEntities: [];
   /** "Bereich" for the ticked entities. */

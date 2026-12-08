@@ -56,6 +56,7 @@
           @open-nav="isNavOpen = true"
           @label-checked="(bar) => toggleBarLabels('entries', bar)"
           @label-checked-entities="(bar) => toggleBarLabels('entities', bar)"
+          @from-blueprint="openFromBlueprint"
         />
       </div>
       <PaneSplitter
@@ -155,6 +156,7 @@ import { useCreateActions } from "@/composables/actions/useCreateActions";
 import { useEntityActions } from "@/composables/actions/useEntityActions";
 import { useEntityBulkMove } from "@/composables/actions/useEntityBulkMove";
 import { useEntryActions } from "@/composables/actions/useEntryActions";
+import { useFromBlueprint, type MenuOpening } from "@/composables/blueprints/useFromBlueprint";
 import { useDisplayFlow } from "@/composables/flow/useDisplayFlow";
 import { useContextMenuTriggers } from "@/composables/contextMenu/useContextMenuTriggers";
 import {
@@ -167,7 +169,7 @@ import { useStudioData } from "@/composables/studio/useStudioData";
 import { useStudioLoading } from "@/composables/studio/useStudioLoading";
 import { useStudioSelection } from "@/composables/studio/useStudioSelection";
 import { useStudioWindowEvents } from "@/composables/studio/useStudioWindowEvents";
-import { CATEGORY_FILTER, NAV_MODE } from "@/constants/entries";
+import { CATEGORY_FILTER, CATEGORY_SEPARATOR, NAV_MODE } from "@/constants/entries";
 import { NEW_GROUP_ID } from "@/constants/groupHelpers";
 import { PANE, PANE_WIDTH_LIMITS } from "@/constants/layout";
 import { useCheckupStore } from "@/stores/checkupStore";
@@ -294,6 +296,25 @@ const entityMenu = useEntityMenu({
   showDetail,
 });
 
+/**
+ * "Aus Blueprint …" (0.17): the filling shows in the detail column; when it cannot start, the
+ * Blueprints page shows the blueprint and why.
+ */
+const fromBlueprint = useFromBlueprint({
+  showDetail,
+  showBlueprint: () => {
+    selectCategory(CATEGORY_FILTER.blueprints);
+    openCard();
+  },
+});
+
+/** "+ Neu → Aus Blueprint …": into the folder the list shows, outside one without a folder. */
+function openFromBlueprint(opening: MenuOpening): void {
+  const categoryPath = data.currentFolder.value;
+  const name = categoryPath?.split(CATEGORY_SEPARATOR).at(-1);
+  void fromBlueprint.openAt({ ...opening, place: { categoryPath, name } });
+}
+
 /** The one context menu: right click, long press, "⋮", menu key (0.16). */
 const contextMenu = useContextMenuStore();
 useContextMenuTriggers(
@@ -308,6 +329,7 @@ useContextMenuTriggers(
     select: selectEntry,
     openLabels: (target) => (labelTarget.value = target),
     pickColor: (path) => (colorPath.value = path),
+    fromBlueprint,
   }),
 );
 

@@ -1250,6 +1250,7 @@ const ru: MessageSchema = {
     duplicateSub: "с папкой, метками и пространством",
     delete: "Удалить …",
     subfolder: "Новая подпапка",
+    fromBlueprint: "Из чертежа …",
     color: "Цвет …",
     renameFolder: "Переименовать …",
     deleteFolder: "Удалить пустую папку",
@@ -1310,6 +1311,7 @@ const ru: MessageSchema = {
       scene: "Сцена",
       helper: "Вспомогательный элемент",
       group: "Группа",
+      fromBlueprint: "Из чертежа …",
     },
     search: "Поиск по названию или ID объекта",
     inHa: "В Home Assistant: {path}",
@@ -1417,6 +1419,12 @@ const ru: MessageSchema = {
   blueprints: {
     link: "Из чертежа: {name}",
     kind: { automation: "Автоматизация", script: "Скрипт" },
+    /** "Aus Blueprint …" in "+ Neu" and in a folder's context menu (useFromBlueprint). */
+    from: {
+      title: "Из чертежа в «{name}»",
+      titleLoose: "Из чертежа",
+      busy: "Сначала завершите открытое заполнение",
+    },
     list: {
       count: "{count} чертёж | {count} чертежа | {count} чертежей",
       usedCount: "{count} используется | {count} используются | {count} используются",
@@ -3157,8 +3165,6 @@ const ru: MessageSchema = {
       rather: "Лучше:",
       otherFolder: "Другая папка …",
       chooseFolder: "Выбрать папку …",
-      newFolder: "Новая папка …",
-      newFolderPlaceholder: "напр. Дом/Подвал",
       take: "Применить",
       reject: "Не это предложение",
       ignore: "Оставить без папки",

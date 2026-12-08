@@ -62,6 +62,13 @@
             </span>
             {{ t(`list.newMenu.${kind}`) }}
           </button>
+          <!-- An automation or script from a blueprint, into this folder (0.17) -->
+          <button type="button" role="menuitem" data-new-from-blueprint @click="pickBlueprint">
+            <span class="entry-list-head__new-icon">
+              <span class="mdi mdi-floor-plan" />
+            </span>
+            {{ t("list.newMenu.fromBlueprint") }}
+          </button>
           <div class="entry-list-head__new-sep" role="separator" />
           <button type="button" role="menuitem" @click="pickFolder">
             <span class="entry-list-head__new-icon">
@@ -97,6 +104,7 @@ import { onClickOutside } from "@vueuse/core";
 import { ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
+import type { MenuOpening } from "@/composables/blueprints/useFromBlueprint";
 import type { ListTitle } from "@/composables/entryList/useListTitle";
 import { useOpenGroup } from "@/composables/groups/useOpenGroup";
 import {
@@ -133,6 +141,8 @@ const emit = defineEmits<{
   create: [kind: NewEntryKind];
   /** "Neuer Ordner" (or subfolder) was picked. */
   addFolder: [];
+  /** "Aus Blueprint …": the blueprints open as a menu at the "Neu" button. */
+  fromBlueprint: [opening: MenuOpening];
 }>();
 
 const { t } = useI18n();
@@ -156,6 +166,20 @@ function pickNew(kind: NewEntryKind): void {
 function pickFolder(): void {
   isNewMenuOpen.value = false;
   emit("addFolder");
+}
+
+/** Opened like "⋮": from the keyboard the first line takes the focus; touch has no browser hint. */
+function pickBlueprint(event: MouseEvent): void {
+  isNewMenuOpen.value = false;
+  const anchor = newMenu.value?.querySelector<HTMLElement>("button");
+  if (!anchor) return;
+  emit("fromBlueprint", {
+    anchor,
+    isKeyboard: event.detail === 0,
+    isTouch:
+      (event as PointerEvent).pointerType === "touch" ||
+      (window.matchMedia?.("(hover: none)").matches ?? false),
+  });
 }
 </script>
 

@@ -1249,6 +1249,7 @@ const es: MessageSchema = {
     duplicateSub: "con carpeta, etiquetas y área",
     delete: "Eliminar …",
     subfolder: "Nueva subcarpeta",
+    fromBlueprint: "Desde un blueprint …",
     color: "Color …",
     renameFolder: "Renombrar …",
     deleteFolder: "Quitar carpeta vacía",
@@ -1307,6 +1308,7 @@ const es: MessageSchema = {
       scene: "Escena",
       helper: "Ayudante",
       group: "Grupo",
+      fromBlueprint: "Desde un blueprint …",
     },
     search: "Buscar nombre o ID de entidad",
     inHa: "En Home Assistant como {path}",
@@ -1413,6 +1415,12 @@ const es: MessageSchema = {
   blueprints: {
     link: "Desde el blueprint: {name}",
     kind: { automation: "Automatización", script: "Script" },
+    /** "Aus Blueprint …" in "+ Neu" and in a folder's context menu (useFromBlueprint). */
+    from: {
+      title: "Desde un blueprint en “{name}”",
+      titleLoose: "Desde un blueprint",
+      busy: "Termina primero el rellenado abierto",
+    },
     list: {
       count: "1 blueprint | {count} blueprints",
       usedCount: "1 en uso | {count} en uso",
@@ -3137,8 +3145,6 @@ const es: MessageSchema = {
       rather: "Mejor:",
       otherFolder: "Otra carpeta …",
       chooseFolder: "Elegir carpeta …",
-      newFolder: "Carpeta nueva …",
-      newFolderPlaceholder: "p. ej. Casa/Sótano",
       take: "Usar",
       reject: "Esta propuesta no",
       ignore: "Dejar sin carpeta",

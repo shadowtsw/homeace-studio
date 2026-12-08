@@ -246,8 +246,19 @@ before anything is saved.
   "Verwenden", the folder in the card "Ort" (`useFillFrom`). Nothing reaches HA before "In HA
   anlegen". A blueprint that fails the check stays open and says why. Every other place (areas,
   "Ohne Kategorie", flows, scenes, groups, the groups of an own blueprint) refuses it in grey and
-  never treats the key as an entry. "Neu aus Blueprint" (dummy: in the list head of a folder) is not
-  built yet.
+  never treats the key as an entry.
+- **"Aus Blueprint …" (0.17, owner 08.12.).** No button of its own (the dummy A3 version 38 has one
+  in the list head): a line in "+ Neu" of the list and in a folder's context menu, right under
+  "Unterordner anlegen". Both open the same step, the next step of the one context menu
+  (`contextMenu.replace`, like an entity's second step in a flow; from "+ Neu" a menu at the
+  button, like "⋮"): the blueprints in the groups of the Blueprints page, a usable one with its kind
+  ("Automation", "Skript"), an unusable one grey with why ("Datei fehlt"). A pick fills it in like a
+  blueprint dropped onto the folder (`useFillFrom`), the folder in "Ort"; outside a real folder
+  ("Alle Einträge", filters) without a folder, like "Verwenden". The fill list still narrows to where
+  the navigation points (that folder), with "Überall" as for every filling. A blueprint that fails
+  the check opens on the Blueprints page and says why. While a filling is open the folder line is
+  grey ("Erst das offene Ausfüllen abschließen"). `composables/blueprints/useFromBlueprint.ts`,
+  tests `useFromBlueprint.spec.ts`, click case 43 (internals).
 - **A long fill list (0.17-Fund 5).** Past `LONG_FILL_LIST` (12) fitting rows the list groups by area
   (heading like "Gehört zu keinem Raum"; the area of the new entry from the card "Ort" first, then by
   name, "Ohne Bereich" last); not when the navigation points at one area. Under "Alle" a grey hint

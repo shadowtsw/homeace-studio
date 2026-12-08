@@ -1238,6 +1238,7 @@ const en: MessageSchema = {
     duplicateSub: "with folder, labels and area",
     delete: "Delete …",
     subfolder: "New subfolder",
+    fromBlueprint: "From blueprint …",
     color: "Color …",
     renameFolder: "Rename …",
     deleteFolder: "Remove empty folder",
@@ -1295,6 +1296,7 @@ const en: MessageSchema = {
       scene: "Scene",
       helper: "Helper",
       group: "Group",
+      fromBlueprint: "From blueprint …",
     },
     search: "Search name or entity ID",
     inHa: "In Home Assistant as {path}",
@@ -1401,6 +1403,12 @@ const en: MessageSchema = {
   blueprints: {
     link: "From blueprint: {name}",
     kind: { automation: "Automation", script: "Script" },
+    /** "Aus Blueprint …" in "+ Neu" and in a folder's context menu (useFromBlueprint). */
+    from: {
+      title: "From blueprint into “{name}”",
+      titleLoose: "From blueprint",
+      busy: "Finish the open fill-in first",
+    },
     list: {
       count: "1 blueprint | {count} blueprints",
       usedCount: "1 of them in use | {count} of them in use",
@@ -3093,8 +3101,6 @@ const en: MessageSchema = {
       rather: "Rather:",
       otherFolder: "Other folder …",
       chooseFolder: "Choose folder …",
-      newFolder: "New folder …",
-      newFolderPlaceholder: "e.g. House/Basement",
       take: "Use",
       reject: "Not this proposal",
       ignore: "Keep without folder",

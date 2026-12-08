@@ -84,13 +84,13 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { DRAG_KIND, pressToDrag } from "@/composables/dragDrop/useDragSession";
-import { ENTRY_KIND_ICON } from "@/constants/entries";
 import type { BlueprintListRow } from "@/services/blueprintsService";
 import { useBlueprintImportStore } from "@/stores/blueprintImportStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import {
   BLUEPRINT_GROUP,
+  blueprintIconOf as iconOf,
   blueprintKey,
   groupRows,
   isSameBlueprint,
@@ -119,11 +119,6 @@ const messages = useMessagesStore();
 
 const groups = computed(() => groupRows({ rows: blueprints.rows, locale: locale.value }));
 const usedCount = computed(() => blueprints.rows.filter((row) => row.users.length > 0).length);
-
-function iconOf(row: BlueprintListRow): string {
-  if (row.isMissing) return "mdi-link-variant-off";
-  return row.error !== null ? "mdi-alert-circle-outline" : ENTRY_KIND_ICON[row.domain];
-}
 
 /**
  * A usable blueprint can be dragged onto a folder of the navigation: filled in, landing there

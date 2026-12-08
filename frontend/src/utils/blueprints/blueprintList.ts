@@ -1,3 +1,4 @@
+import { ENTRY_KIND_ICON } from "@/constants/entries";
 import type { BlueprintListRow, BlueprintRef } from "@/services/blueprintsService";
 
 /** The groups of the blueprint list, in this order (dummy version 36). */
@@ -35,6 +36,14 @@ export function isSameBlueprint(a: BlueprintRef | null, b: BlueprintRef | null):
 /** HA cannot use it: the file is missing or cannot be loaded ("Nicht nutzbar"). */
 export function isUnusable(row: Pick<BlueprintListRow, "error" | "isMissing">): boolean {
   return row.error !== null || row.isMissing === true;
+}
+
+/** The row's icon: what it makes, or why HA cannot load it. */
+export function blueprintIconOf(
+  row: Pick<BlueprintListRow, "domain" | "error" | "isMissing">,
+): string {
+  if (row.isMissing) return "mdi-link-variant-off";
+  return row.error !== null ? "mdi-alert-circle-outline" : ENTRY_KIND_ICON[row.domain];
 }
 
 export function groupOf(row: BlueprintListRow): BlueprintGroup {
