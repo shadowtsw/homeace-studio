@@ -2,11 +2,13 @@ import { Logger, ValidationPipe } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
+import { getHeapStatistics } from "node:v8";
 
 import { API_BODY_LIMIT, API_PREFIX, APP_ENV, DEFAULT_PORT } from "./app.constants";
 import { AppModule } from "./app.module";
 import { VALIDATION_PIPE_OPTIONS } from "./common/pipes/validation-pipe.options";
 import { DEMO_DELAY_ENV, demoDelayMs } from "./demo/demo-delay";
+import { demoStartLog } from "./demo/demo-start-log";
 import { isEnvFlagOn } from "./common/utils/env-flag";
 import { DEMO_ENV, INGRESS_ONLY_ENV, isDemoMode } from "./demo/demo.constants";
 import { HA_ENDPOINT, HA_ENV, LISTEN_HOST } from "./ha/ha.constants";
@@ -22,11 +24,13 @@ async function bootstrap(): Promise<void> {
   const staticDir = config.get<string>(APP_ENV.staticDir)?.trim();
 
   // First of all, so it stands before the UI's files and the API (ha/request-guard.ts)
+  const isDemo = isDemoMode(config.get<string>(DEMO_ENV));
+  const hasSupervisorToken = isSupervisorTokenSet(config.get<string>(HA_ENV.supervisorToken));
   const guard = requestGuard({
     isAddon: app.get<HaEndpoint>(HA_ENDPOINT).isAddon,
-    isDemo: isDemoMode(config.get<string>(DEMO_ENV)),
+    isDemo,
     isIngressOnly: isEnvFlagOn(config.get<string>(INGRESS_ONLY_ENV)),
-    hasSupervisorToken: isSupervisorTokenSet(config.get<string>(HA_ENV.supervisorToken)),
+    hasSupervisorToken,
   });
   if (guard === "ingress") {
     app.use(createIngressOnly());
@@ -38,6 +42,11 @@ async function bootstrap(): Promise<void> {
     new Logger("Bootstrap").warn(REQUEST_GUARD_LOG[guard]);
   } else {
     new Logger("Bootstrap").log(REQUEST_GUARD_LOG[guard]);
+  }
+  // Shows in the demo app's log that its heap limit and the Supervisor's token arrived
+  if (isDemo) {
+    const heapLimitBytes = getHeapStatistics().heap_size_limit;
+    new Logger("Bootstrap").log(demoStartLog({ heapLimitBytes, hasSupervisorToken }));
   }
 
   app.useBodyParser("json", { limit: API_BODY_LIMIT });

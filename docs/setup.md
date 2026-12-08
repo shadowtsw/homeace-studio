@@ -295,7 +295,9 @@ The rules the maintainer works by:
 `homeace-studio-demo/` is a third app, **HomeAce Studio Demo** (slug `homeace_studio_demo`): the same
 Stable image, never the Preview's, started with `HOMEACE_DEMO` and `HOMEACE_INGRESS_ONLY` in its
 `environment`, plus `NODE_OPTIONS: "--max-old-space-size=256"`: should a script fill the invented home
-anyway, the demo stops, not the HA computer. It shows the invented home inside HA and has **no rights in
+anyway, the demo stops, not the HA computer. Every demo's start log names Node's heap limit and
+whether a Supervisor token is set (`demo/demo-start-log.ts`, never the token): about 300 MB in the demo
+app, thousands without the limit. It shows the invented home inside HA and has **no rights in
 HA**: `homeassistant_api` and `hassio_api` are false, it has no `ports` and no `map`. HA enforces that,
 and anyone can check it on the app's page. Decision: [decisions.md](decisions.md) "Demo app without HA
 rights".
