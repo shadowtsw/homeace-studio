@@ -40,4 +40,15 @@ describe("BlueprintCheckerService", () => {
     await expect(own).resolves.toEqual(REFUSED);
     await Promise.all(held);
   });
+
+  it("still opens installed blueprints while recipes take all their places", async () => {
+    const { checker, release } = heldChecker();
+    const held = Array.from({ length: MAX_PARALLEL_CHECKS }, () => checker.check({ recipe: {} }));
+
+    await expect(checker.check({ recipe: {} })).rejects.toBeInstanceOf(HttpException);
+    const installed = checker.check({ tree: {} });
+    release();
+    await expect(installed).resolves.toEqual(REFUSED);
+    await Promise.all(held);
+  });
 });

@@ -1748,12 +1748,32 @@ const en: MessageSchema = {
       previewText: "This is what the blueprint looks like. Nothing is saved yet.",
       existsTitle: "Already there.",
       existsText:
-        "You have this blueprint already. Saved as a copy, the current one stays as it is.",
+        "A blueprint with this name exists already. Saved as a copy, the current one stays as it is.",
       does: "What it does",
       needs: "Needs",
       look: "Take a look",
       lookFormula: "A formula decides which action is called; which one shows only when it runs.",
       lookPowerful: "Calls {action}, which reaches beyond devices.",
+      lookWebhook:
+        "Can be started from outside (webhook): by anyone on your home network who knows the address.",
+      lookWebhookInternet:
+        "Can be started from outside (webhook), from the internet too: by anyone who knows the address.",
+      lookKinds: {
+        unlocks: "Opens locks.",
+        disarms: "Turns the alarm off.",
+        opens: "Opens gates or shutters.",
+        allDevices: "Acts on all devices of this kind.",
+      },
+      lookNew: "New: {look}",
+      origin: {
+        before: "Current",
+        after: "New",
+        unknown: "not given",
+        differs:
+          "The two come from different sites. Name and author alone do not make it the same blueprint.",
+        missing:
+          "Where one of them came from is not known. Name and author alone do not make it the same blueprint.",
+      },
       replaceTitle: "Replace the current blueprint?",
       replaceText:
         "{count} entry uses it and runs with the new version afterwards. If the new one asks for something missing, it stands still until you fill it in. | {count} entries use it and run with the new version afterwards. If the new one asks for something missing, they stand still until you fill it in.",

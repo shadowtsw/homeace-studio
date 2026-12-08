@@ -1,5 +1,6 @@
 import type { BlueprintDomain, GateProblem, GateTexts } from "../core/blueprints/blueprintFormat";
 import type { FlowActions } from "../core/blueprints/flowActions";
+import type { Look } from "../core/blueprints/haveALook";
 import type { Recipe } from "../core/blueprints/recipe";
 
 /** One blueprint HA has installed, as the list shows it. Texts are plain text, never markup. */
@@ -29,11 +30,11 @@ export type BlueprintListRow = BlueprintSummary & {
 };
 
 /**
- * A checked blueprint as a recipe with the actions its flow calls (powerful ones marked, for "Have a
- * look"), or why HomeAce does not take it.
+ * A checked blueprint as a recipe with the actions its flow calls (powerful ones marked) and the
+ * lines of "Schau drauf", or why HomeAce does not take it.
  */
 export type CheckedBlueprint =
-  | { isOk: true; recipe: Recipe; text: GateTexts; actions: FlowActions }
+  | { isOk: true; recipe: Recipe; text: GateTexts; actions: FlowActions; looks: Look[] }
   | { isOk: false; problems: GateProblem[] };
 
 /** An installed blueprint read through HA, shown as a recipe (scene A2). */
@@ -46,4 +47,11 @@ export type ImportPreview = CheckedBlueprint & {
   exists?: boolean;
   /** When `exists`: the blueprint that is there already, for "Ersetzen" (asked first). */
   existingPath?: string;
+  /** When `exists`: where the one there came from (its `source_url`, "" when it names none). */
+  existingSourceUrl?: string;
+  /**
+   * When `exists`: its lines of "Schau drauf", so "Ersetzen" can show what the new version brings;
+   * null when HomeAce cannot read it.
+   */
+  existingLooks?: Look[] | null;
 };

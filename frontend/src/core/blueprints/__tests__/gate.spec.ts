@@ -71,6 +71,27 @@ describe("checkBlueprint", () => {
     expect(codes(checkBlueprint({ tree }))).toContain(GATE_PROBLEM.forbiddenKey);
   });
 
+  it("refuses texts and keys with half a character pair, which HA could not write again", () => {
+    // Sent as the escape "\ud800", in every field: HA's YAML writer fails on saving
+    const lone = "Light \ud800";
+    const inName = motionLight();
+    inName.blueprint.name = lone;
+    const inValue = motionLight() as Record<string, unknown>;
+    inValue.actions = [{ action: "light.turn_on", data: { message: lone } }];
+    const inKey = motionLight() as Record<string, unknown>;
+    inKey.actions = [{ action: "light.turn_on", data: { [lone]: 1 } }];
+    const trailing = motionLight();
+    trailing.blueprint.description = "\udc00 end";
+
+    for (const tree of [inName, inValue, inKey, trailing]) {
+      expect(codes(checkBlueprint({ tree }))).toContain(GATE_PROBLEM.unreadable);
+    }
+    // A whole pair is a character like any other
+    const pair = motionLight();
+    pair.blueprint.name = "Light 💡";
+    expect(checkBlueprint({ tree: pair }).isOk).toBe(true);
+  });
+
   it("refuses an !input with other keys or without a name", () => {
     const mixed = motionLight() as Record<string, unknown>;
     mixed.actions = [{ delay: { "!input": "wait", extra: 1 } }];

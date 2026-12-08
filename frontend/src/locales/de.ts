@@ -1766,13 +1766,33 @@ export default {
       previewText: "So sieht die Blueprint aus. Noch ist nichts gespeichert.",
       existsTitle: "Gibt es schon.",
       existsText:
-        "Diese Blueprint hast du schon. Als Kopie gespeichert bleibt die bisherige, wie sie ist.",
+        "Eine Blueprint mit diesem Namen gibt es schon. Als Kopie gespeichert bleibt die bisherige, wie sie ist.",
       does: "Was sie tut",
       needs: "Braucht",
       look: "Schau drauf",
       lookFormula:
         "Eine Formel entscheidet, welche Aktion aufgerufen wird; welche, zeigt sich erst beim Laufen.",
       lookPowerful: "Ruft {action} auf, das reicht über Geräte hinaus.",
+      lookWebhook:
+        "Lässt sich von außen auslösen (Webhook): von jedem in deinem Heimnetz, der die Adresse kennt.",
+      lookWebhookInternet:
+        "Lässt sich von außen auslösen (Webhook), auch aus dem Internet: von jedem, der die Adresse kennt.",
+      lookKinds: {
+        unlocks: "Öffnet Schlösser.",
+        disarms: "Schaltet die Alarmanlage aus.",
+        opens: "Öffnet Tore oder Rollläden.",
+        allDevices: "Wirkt auf alle Geräte dieser Art.",
+      },
+      lookNew: "Neu: {look}",
+      origin: {
+        before: "Bisherige",
+        after: "Neue",
+        unknown: "keine Angabe",
+        differs:
+          "Die beiden stammen von verschiedenen Seiten. Name und Autor allein sagen nicht, dass es dieselbe Blueprint ist.",
+        missing:
+          "Bei einer ist die Herkunft nicht bekannt. Name und Autor allein sagen nicht, dass es dieselbe Blueprint ist.",
+      },
       replaceTitle: "Bisherige Blueprint ersetzen?",
       replaceText:
         "{count} Eintrag nutzt sie und läuft danach mit der neuen Fassung. Verlangt die neue etwas, das fehlt, steht er still, bis du es einträgst. | {count} Einträge nutzen sie und laufen danach mit der neuen Fassung. Verlangt die neue etwas, das fehlt, stehen sie still, bis du es einträgst.",
