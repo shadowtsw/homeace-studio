@@ -13,12 +13,11 @@ import {
   Matches,
   MaxLength,
   Min,
-  ValidateBy,
 } from "class-validator";
 
 import { CATEGORY_PATH_MAX_LENGTH } from "../../categories/categories.constants";
+import { IsWellFormedText } from "../../common/pipes/is-well-formed-text";
 import { BLUEPRINT_DOMAIN, type BlueprintDomain } from "../../core/blueprints/blueprintFormat";
-import { isWellFormedText } from "../../core/blueprints/tree";
 import { FLOW_NAME_MAX_LENGTH } from "../../editor/editor.constants";
 import { ICON_MAX_LENGTH } from "../../helpers/helpers.constants";
 import {
@@ -82,17 +81,6 @@ export class YamlValueDto {
   @MaxLength(MAX_YAML_VALUE_BYTES)
   @IsWellFormedText()
   text!: string;
-}
-
-/** A text without half a character pair (core `isWellFormedText`): HA could not write it. */
-function IsWellFormedText(): PropertyDecorator {
-  return ValidateBy({
-    name: "isWellFormedText",
-    validator: {
-      validate: (value: unknown) => typeof value === "string" && isWellFormedText(value),
-      defaultMessage: () => "$property has half a character pair",
-    },
-  });
 }
 
 /** Labels one new flow gets at most; HA's own dialog has no limit, a request needs one. */

@@ -511,6 +511,24 @@ HA validates it and reloads the flow. For automations the `id` is always set to 
   `HaRestService.post`), deleting too (`prepareDelete`). The flow's answer has `hasUnsafeNumber: true`
   and `isEditable: false` then.
 
+## POST /api/templates/render
+
+"Ergebnis jetzt" (0.17, pool #7): HA renders one template once, read only, and HomeAce forgets it at
+once (WS `render_template` with `strict: true`, `report_errors: true`, `timeout: 3`, HA's own time
+limit; the first answer only, then unsubscribed). Nothing is saved, nothing runs.
+
+- Body `{ template }`: a text, not empty, at most 10,000 characters, no half character pairs (`400`
+  otherwise). Nothing else is taken: no variables, no entity.
+- `200` → `{ result, entities, watchesAll, warning? }`: HA's result as it came (number, true/false,
+  text, list), the entities HA watches for it ("Beobachtet", entity IDs only, at most 50) and whether
+  it watches every state. Or `{ error }`: HA's own words (a typo, an unknown filter, the time limit),
+  without control characters, at most 500 characters. Or `{ superseded: true }`.
+- **One at a time per person** (the HA user from the ingress headers; local and demo share one): while
+  a render of that person runs, only the newest request waits; an older waiting one is answered
+  `superseded` without reaching HA. The browser sends only after a pause in typing.
+- Demo: a small reader for simple formulas (`demo/fake-ha/templates.ts`); anything else answers an
+  error that says so.
+
 ## POST /api/flows · DELETE /api/flows/:entityId
 
 `POST` body `{ kind: "automation" | "script", name, categoryPath? }` creates an empty flow in
