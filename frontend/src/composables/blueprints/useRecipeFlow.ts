@@ -8,12 +8,14 @@ import { useEditorStore } from "@/stores/editorStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { placesIn, recipeDisplayFlow } from "@/utils/blueprints/recipeFlow";
+import type { ToDisplayFlowOptions } from "@/utils/flow/toDisplayFlow";
 
 /**
- * A recipe's flow as the flow view shows it, in the UI language, with the places of its
- * ingredients (0.17 scene A2). Uses the same catalog and words as the flow of an automation.
+ * Everything the flow view needs besides the config, in the UI language: HA's catalog, the words,
+ * the names of entities, areas, floors, labels and tags. A recipe's flow and the own steps in its
+ * places (0.17 point 6) read the same.
  */
-export function useRecipeFlow(recipe: Ref<Recipe | null>) {
+export function useFlowDisplayOptions() {
   const editorStore = useEditorStore();
   const settings = useSettingsStore();
   const lookups = useLookupsStore();
@@ -29,11 +31,9 @@ export function useRecipeFlow(recipe: Ref<Recipe | null>) {
 
   const catalog = computed(() => editorStore.catalogs[settings.locale] ?? null);
 
-  const displayFlow = computed(() => {
-    if (!recipe.value) return null;
+  const options = computed(() => {
     const areaNames = Object.fromEntries(lookups.areas.map((area) => [area.areaId, area.name]));
-    return recipeDisplayFlow({
-      recipe: recipe.value,
+    return {
       entityNames: { ...areaNames, ...lookups.entityNames },
       catalog: catalog.value,
       texts: flowTexts.value,
@@ -45,8 +45,22 @@ export function useRecipeFlow(recipe: Ref<Recipe | null>) {
       stateText,
       attributeText,
       deviceWords: editorStore.deviceWords[settings.locale],
-    });
+    } satisfies Omit<ToDisplayFlowOptions, "flow"> & { entityNames: Record<string, string> };
   });
+
+  return { catalog, options };
+}
+
+/**
+ * A recipe's flow as the flow view shows it, in the UI language, with the places of its
+ * ingredients (0.17 scene A2). Uses the same catalog and words as the flow of an automation.
+ */
+export function useRecipeFlow(recipe: Ref<Recipe | null>) {
+  const { catalog, options } = useFlowDisplayOptions();
+
+  const displayFlow = computed(() =>
+    recipe.value ? recipeDisplayFlow({ recipe: recipe.value, ...options.value }) : null,
+  );
 
   const places = computed(() => (displayFlow.value ? placesIn(displayFlow.value) : []));
 

@@ -2,7 +2,7 @@ import { extname, join } from "node:path";
 import { Worker } from "node:worker_threads";
 
 import { GATE_PROBLEM } from "../../core/blueprints/blueprintFormat";
-import type { BlueprintCheck, BlueprintCheckRequest } from "./blueprint-check";
+import type { WorkerAnswer, WorkerRequest } from "./blueprint-check";
 
 /** Limits of one check; the largest of 626 real blueprints (701 KB) needs well under a second. */
 export const CHECK_LIMITS = {
@@ -16,7 +16,7 @@ export const CHECK_LIMITS = {
 export type WorkerFailure = "timeout" | "memory" | "crash";
 
 export type RunInWorkerOptions = {
-  request: BlueprintCheckRequest;
+  request: WorkerRequest;
   timeoutMs?: number;
   /** Called once when the worker did not answer, for the log. */
   onFailure?: (failure: WorkerFailure, error?: unknown) => void;
@@ -33,7 +33,7 @@ export function runCheckInWorker({
   request,
   timeoutMs = CHECK_LIMITS.timeoutMs,
   onFailure,
-}: RunInWorkerOptions): Promise<BlueprintCheck> {
+}: RunInWorkerOptions): Promise<WorkerAnswer> {
   const extension = extname(__filename);
   // Tests run the TypeScript sources; the built app runs the compiled worker next to this file
   const execArgv = extension === ".ts" ? ["--require", "ts-node/register/transpile-only"] : [];
@@ -50,7 +50,7 @@ export function runCheckInWorker({
       },
     });
 
-    const finish = (result: BlueprintCheck): void => {
+    const finish = (result: WorkerAnswer): void => {
       if (isDone) return;
       isDone = true;
       clearTimeout(timer);
@@ -65,7 +65,7 @@ export function runCheckInWorker({
     };
 
     const timer = setTimeout(() => fail("timeout"), timeoutMs);
-    worker.once("message", (result: BlueprintCheck) => finish(result));
+    worker.once("message", (result: WorkerAnswer) => finish(result));
     worker.once("error", (error: Error & { code?: string }) =>
       fail(error.code === OUT_OF_MEMORY ? "memory" : "crash", error),
     );

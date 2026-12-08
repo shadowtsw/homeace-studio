@@ -23,9 +23,11 @@ Package 6 adds the versions of own blueprints: the dialog "Für welche Automatio
 gelten?" when saving, the tab "Versionen" with compare and "Version N zurückholen …" (E3 a), the
 version in "Aus Blueprint: …" and in the list row's tooltip (E3 b), "Auf Version N umstellen …" from
 the automation's head, "Benutzt von" and the check-up (E3 c), "Datei entfernen" for a frozen copy
-nobody uses (E3 d), and "Läuft gerade" in the save line.
-Not yet: own steps in slots, helpers for durations, "Ansehen, was sich ändert" before replacing a
-blueprint.
+nobody uses (E3 d), and "Läuft gerade" in the save line. Point 6 adds own steps in a place (a lane
+with the app's flow editor inside the blueprint's flow, A3 and A4), YAML fields for inputs without
+a field of their own (read in the backend's worker), and a warning when a newer version drops a place
+that has own steps.
+Not yet: helpers for durations, "Ansehen, was sich ändert" before replacing a blueprint.
 
 ## Words
 
@@ -66,6 +68,7 @@ blueprint.
 | Backend: YAML reader with HA's rules, only `!input` | `backend/src/blueprints/check/ha-yaml.ts` |
 | Backend: the whole check of a text, recipe or tree (reader → gate → recipe → written → read back) | `backend/src/blueprints/check/blueprint-check.ts` |
 | Backend: the check in a worker with time and memory limits, at most two at once per lane | `check/run-in-worker.ts`, `check/blueprint-check.worker.ts`, `check/blueprint-checker.service.ts` |
+| Backend: a value typed as YAML (`POST …/yaml-value`), read in the same worker | `checkYamlValue` in `check/blueprint-check.ts`, `BlueprintCheckerService.checkYamlValue` |
 | Backend: list rows, reading an installed blueprint through markers | `backend/src/blueprints/blueprint-read.ts` |
 | Backend: paths HomeAce writes (import, own, frozen copy, free name) | `backend/src/blueprints/blueprint-paths.ts` |
 | Backend: make a flow from a blueprint, change its values (A3, A4) | `backend/src/blueprints/blueprint-flows.service.ts`, `blueprint-flows.controller.ts` |
@@ -100,6 +103,8 @@ blueprint.
 | "Nur meine" (large blueprint, finished entry): switch, kept tiles; what counts as own | `RecipeCard.vue` (`isMine` from `BlueprintValuesView.vue`) |
 | A helper in place of a value: which helpers, ID or formula, read back | `utils/blueprints/helperValues.ts` (on `valueModesAt`) |
 | A tile's input (number, switch, text, time, duration; things and choices from the list) | `components/blueprints/FillValue.vue` |
+| Own steps in a place (point 6): the lane inside the slot block, its own editing scope | `components/blueprints/SlotLane.vue` (handed to `FlowBlock` through `RECIPE_MARKS.slotLane`, values through `SLOT_STEPS` from `RecipeView`), `utils/blueprints/slotSteps.ts` |
+| A YAML field (point 6): text in the `CodeEditor`, check through the backend, what holds saving back | `components/blueprints/FillYamlField.vue` (in `BlueprintFillList`), `yamlTexts` / `yamlOpen` in `stores/blueprintFillStore.ts`; the editor: [layout.md → Consistency](../ui/layout.md#consistency) |
 | "Je nachdem" (D1): where it is offered, start rows, demo values, the try-out row | `utils/blueprints/conditionalValues.ts` |
 | "Je nachdem" dialog: rows with "⋮", "Sonst", "Ausprobieren"; which ingredient it is open for | `ConditionalDialog.vue`, `ConditionalRow.vue`, `ConditionalValueInput.vue`, `ConditionalTryOut.vue`, `stores/conditionalStore.ts` (mounted in `BlueprintFill` and `BlueprintValuesView`; opened by the list row and the tile) |
 | The list column "Passt zu: …" (A3 and A4), narrowed by the navigation | `BlueprintFillList.vue`, `FillListRow.vue`, `utils/blueprints/fillCandidates.ts` |
@@ -164,6 +169,22 @@ opens the entry in its folder, then the form is dropped.
 **Changing values** (A4): the flow tab of a flow whose `blueprint` is set shows
 `BlueprintValuesView` → `GET …/flows/:entityId/values` → form → `PUT …/values` → same checks →
 `EditorService.saveBlueprintInput` replaces only `use_blueprint.input` and records a version.
+
+**Own steps in a place** (point 6, A3 and A4): `RecipeView` while filling in hands `SlotLane` to
+the slot block (`RECIPE_MARKS.slotLane`). The lane builds a small flow of its own from the place's
+value (`laneConfig` → `toDisplayFlow`), its blocks prefixed `slot:<key>:`, and provides
+`FLOW_EDITING` with editing on only inside: the blueprint's blocks around it stay locked. "+", the
+step menu "⋮" and a dropped entity change the steps (`applyStepChange` with the editor's
+`applyFlowChange`) → `set-value` → the fill store or the values draft. No step left → no value
+(HA takes the default). Saving sends the steps as the place's value; the backend checks them like
+every value and their shape (`notSteps`).
+
+**A YAML field** (point 6): an input whose selector has no field (`FIELD_KIND.yaml`, e.g. `object`)
+shows a code editor in the list column (`FillYamlField` with `CodeEditor`). 450 ms after typing →
+`POST /api/blueprints/yaml-value` → worker (`checkYamlValue`: size, `readHaYaml`, `cleanValues`) →
+the plain JSON becomes the value; only the newest answer counts. While a text is being checked or
+was refused, saving is held back (`yamlOpen` in the required list) and the old value stays. Saving
+checks the value again.
 
 **Own blueprint** (B): "Blueprint daraus machen" (head of an automation or script without a blueprint,
 or its context menu) → `ownBlueprint.startFromEntry` → `recipeFromAutomation` +
@@ -327,7 +348,24 @@ before anything is saved.
   (do not await the trigger); a script's `turn_on` answers at once.
 - **Values from the browser** (`blueprint-values.ts`): only the blueprint's inputs, plain JSON, no
   `!input` or prototype keys at any depth, ≤ 20 deep, ≤ 5,000 parts, texts ≤ 100,000 characters. An
-  empty value is left out, so HA takes the default instead of an empty one.
+  empty value is left out, so HA takes the default instead of an empty one. A place for own steps
+  takes one step or a list of steps, each a mapping (`notSteps`); what is inside a step is HA's to
+  judge, like a step in the flow editor.
+- **YAML values are read in the backend only** (point 6): the browser never parses them. At most
+  32 KB, HA's YAML 1.1 rules, no tag at all (also no `!input`: it belongs to a blueprint's own text),
+  no date, then the limits above. Same worker and lane as texts from outside (8 s, 128 MB). A problem
+  names line and column, never the text.
+- **Paths that write values** (point 6; each goes through `checkValues` → `cleanValues` with the
+  slot keys, so own steps and YAML values are checked again whatever the browser did):
+  `POST /api/blueprints/flows` (A3), `PUT …/flows/:entityId/values` (A4),
+  `POST …/flows/:entityId/move` ("Wert eintragen …", moving forward), `POST …/flows/:entityId/adopt`
+  (switching over). `PUT /api/blueprints/own` moves the automations that stay onto the frozen copy
+  with the values HA has stored for them, unchanged and not from the browser. Reads only:
+  `POST /api/blueprints/yaml-value`.
+- **Own steps that would stop are named** (point 6): when a newer version no longer has a place with
+  own steps, the dialog "Für welche Automationen soll Version N gelten?" warns apart from other
+  values (`TARGET_HINT.lostSteps`) and does not pick that row at the start; "Wert eintragen …" says
+  it above the tiles. Moving still works on purpose; the state before is kept as a version.
 - **Things are never fixed, slots neither** (`fixIngredient` refuses). From an automation, every thing
   becomes a required ingredient; `sun.sun` stays fixed (same in every home). The same entity at several
   places is one ingredient with several places, also when one place is a target that only names it
@@ -465,4 +503,8 @@ modes, YAML writer output (no raw NEL, LS, PS, C1), actions of a flow, form mode
 `utils/blueprints/__tests__/versionTargets.spec.ts`, `recipeVersionLines.spec.ts`, the fold in
 `blueprintList.spec.ts`, `components/blueprints/__tests__/VersionTargetDialog.spec.ts`; backend
 `own-blueprints.service.spec.ts` (behind, version marks), `checkup-analysis.spec.ts` (behind),
-`editor.service.spec.ts` (running).
+`editor.service.spec.ts` (running). Point 6: `slotSteps.spec.ts`,
+`components/blueprints/__tests__/SlotLane.spec.ts`, `FillYamlField.spec.ts`; backend
+`check/yaml-value.spec.ts`, `run-in-worker.spec.ts` (YAML in the worker), `blueprint-values.spec.ts`
+(slot shape). The demo's `demo/light_on_motion.yaml` has a YAML field ("Light settings") and a place
+for own steps ("Also do").

@@ -1,0 +1,67 @@
+import type { Ingredient } from "@/core/blueprints/recipe";
+import type { DisplayBlock, FlowChange } from "@/types/editor";
+import { applyFlowChange } from "@/utils/flow/flowChanges";
+import { isRecord } from "@/utils/record";
+import { plainCopy } from "@/utils/plainCopy";
+
+/**
+ * Own steps in a blueprint's place (0.17 point 6): a place with the selector `action`, `condition`
+ * or `trigger` holds a list of steps the user adds with the app's flow editor. The editor works on a
+ * small config of its own (`{ actions: [...] }`), so its changes and paths stay the ones it knows.
+ */
+
+/** The list key of a place's own steps in the editor's config; null for no place of steps. */
+export type SlotListKey = "actions" | "conditions" | "triggers";
+
+const LIST_OF_SELECTOR: Readonly<Record<string, SlotListKey>> = {
+  action: "actions",
+  condition: "conditions",
+  trigger: "triggers",
+};
+
+export function slotListKey(ingredient: Pick<Ingredient, "selector">): SlotListKey | null {
+  return LIST_OF_SELECTOR[ingredient.selector.kind] ?? null;
+}
+
+/** The steps of a value as a list: HA takes one step alone, too; anything else holds none. */
+export function stepsOf(value: unknown): Record<string, unknown>[] {
+  if (Array.isArray(value)) return value.filter(isRecord);
+  return isRecord(value) ? [value] : [];
+}
+
+/** The editor's config for a place: its steps under the list key. */
+export function laneConfig(listKey: SlotListKey, value: unknown): Record<string, unknown> {
+  return { [listKey]: stepsOf(value) };
+}
+
+/**
+ * One change of the editor applied to the steps; the new list, or undefined when it is empty (the
+ * value is left out then, so HA takes the place's default).
+ */
+export function applyStepChange({
+  listKey,
+  value,
+  change,
+}: {
+  listKey: SlotListKey;
+  value: unknown;
+  change: FlowChange;
+}): Record<string, unknown>[] | undefined {
+  const config = applyFlowChange({ config: laneConfig(listKey, value), change: plainCopy(change) });
+  const steps = stepsOf(config[listKey]);
+  return steps.length > 0 ? plainCopy(steps) : undefined;
+}
+
+/**
+ * Block ids of a place's steps, apart from the blueprint's own blocks around it (both start at
+ * `actions.0`): the page finds a block by its id.
+ */
+export function laneBlocks(blocks: DisplayBlock[], slotKey: string): DisplayBlock[] {
+  const prefix = `slot:${slotKey}:`;
+  const visit = (block: DisplayBlock): DisplayBlock => ({
+    ...block,
+    id: prefix + block.id,
+    branches: block.branches.map((branch) => ({ ...branch, blocks: branch.blocks.map(visit) })),
+  });
+  return blocks.map(visit);
+}

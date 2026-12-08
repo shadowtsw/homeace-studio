@@ -231,7 +231,10 @@ describe("OwnBlueprintsService", () => {
     expect(copy?.name).toBe("Hall light (Version 1)");
     expect(copy?.description).toMatch(/^Version 1 von „Hall light“, eingefroren/);
     const main = await blueprints.read({ domain: DOMAIN, path: MAIN });
-    expect(main.checked.isOk && main.checked.recipe.ingredients.at(-1)?.role).toBe("required");
+    const wait = main.checked.isOk
+      ? main.checked.recipe.ingredients.find((item) => item.key === "wait")
+      : undefined;
+    expect(wait?.role).toBe("required");
   });
 
   it("lists automations on older versions with what moving them onto the newest needs", async () => {

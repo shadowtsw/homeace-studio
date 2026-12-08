@@ -32,7 +32,7 @@ import type {
   BlueprintView,
   ImportPreview,
 } from "./blueprints.model";
-import type { BlueprintCheck } from "./check/blueprint-check";
+import type { BlueprintCheck, YamlValueCheck } from "./check/blueprint-check";
 import { BlueprintCheckerService } from "./check/blueprint-checker.service";
 import type {
   BlueprintRef,
@@ -149,6 +149,16 @@ export class BlueprintsService {
       existingSourceUrl: view?.summary.sourceUrl ?? "",
       existingLooks: view?.checked.isOk ? view.checked.looks : null,
     };
+  }
+
+  /**
+   * A value typed as YAML (selector `object`, 0.17 point 6) read in the worker like HA reads it. The
+   * browser never reads YAML itself; saving checks the value again (`cleanValues`).
+   *
+   * @throws HttpException 429 `BLUEPRINT_BUSY` while two texts from outside are being checked.
+   */
+  readYamlValue(text: string): Promise<YamlValueCheck> {
+    return this.checker.checkYamlValue(text);
   }
 
   /**

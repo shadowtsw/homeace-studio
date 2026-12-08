@@ -1,0 +1,175 @@
+<template>
+  <!-- Dropped entities from the list land here like in a flow ("Einschalten" …) -->
+  <div
+    v-drop-zone="entityDrop.zone"
+    class="slot-lane"
+    :class="{ 'slot-lane--drop': dropSign?.isOk }"
+    :data-drop-section="add?.section"
+    data-slot-lane
+  >
+    <div
+      v-if="add"
+      class="slot-lane__blocks"
+      :class="{ 'slot-lane__blocks--drop': entityDrop.hoverKey.value === dropKey(add) }"
+      :data-drop-key="dropKey(add)"
+    >
+      <FlowBlock
+        v-for="block in blocks"
+        :key="block.id"
+        :block="block"
+        :is-technical-details-visible="isTechnicalDetailsVisible"
+      />
+      <AddBlockButton :target="add" />
+    </div>
+
+    <ChipEditorPopover
+      v-if="openEdit"
+      :key="openEdit.key"
+      :edit="openEdit.edit"
+      :anchor="openEdit.anchor"
+      :is-technical-details-visible="isTechnicalDetailsVisible"
+      :used-ids="usedEntityIds"
+      :area-id="null"
+      @apply="(value, path) => apply({ value, path })"
+      @apply-area="(areaPath, areaId) => applyArea({ areaPath, areaId })"
+      @close="close"
+    />
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, inject, provide, ref } from "vue";
+
+import AddBlockButton from "@/components/flow/AddBlockButton.vue";
+import ChipEditorPopover from "@/components/flow/ChipEditorPopover.vue";
+import FlowBlock from "@/components/flow/FlowBlock.vue";
+import { FLOW_EDITING, FLOW_RUN_STATES } from "@/components/flow/flowEditing";
+import { useFlowDisplayOptions } from "@/composables/blueprints/useRecipeFlow";
+import { vDropZone } from "@/composables/dragDrop/useDragSession";
+import { useFlowEntityDrop } from "@/composables/dragDrop/useFlowEntityDrop";
+import { useFlowPopover } from "@/composables/flow/useFlowPopover";
+import type { DisplayFlow, FlowChange } from "@/types/editor";
+import { applyStepChange, laneBlocks, laneConfig, slotListKey } from "@/utils/blueprints/slotSteps";
+import { dropKey } from "@/utils/flow/dropTargets";
+import { entityIdsInFlow } from "@/utils/flow/entityIdsInFlow";
+import { toDisplayFlow } from "@/utils/flow/toDisplayFlow";
+
+import { RECIPE_MARKS, SLOT_STEPS } from "./recipeMarks";
+
+/**
+ * The own steps of one place of a blueprint (0.17 point 6, dummy A3/A4): the app's flow editor on
+ * the steps of this place only. The blueprint's blocks around it stay as they are; a step added
+ * here is the user's, saved as the place's value.
+ */
+const props = defineProps<{
+  slotKey: string;
+  isTechnicalDetailsVisible: boolean;
+}>();
+
+const slots = inject(SLOT_STEPS, null);
+const { catalog, options } = useFlowDisplayOptions();
+
+const ingredient = computed(() => slots?.ingredientOf(props.slotKey) ?? null);
+const listKey = computed(() => (ingredient.value ? slotListKey(ingredient.value) : null));
+const value = computed(() => slots?.valueOf(props.slotKey));
+
+const displayFlow = computed<DisplayFlow | null>(() => {
+  if (!listKey.value) return null;
+  const { entityNames, ...rest } = options.value;
+  return toDisplayFlow({
+    ...rest,
+    flow: {
+      entityId: "",
+      kind: "automation",
+      config: laneConfig(listKey.value, value.value),
+      entityNames,
+      isEditable: true,
+    },
+  });
+});
+
+const blocks = computed(() =>
+  displayFlow.value && listKey.value
+    ? laneBlocks(displayFlow.value[listKey.value], props.slotKey)
+    : [],
+);
+const add = computed(() =>
+  displayFlow.value && listKey.value ? displayFlow.value.add[listKey.value] : null,
+);
+
+function onChange(change: FlowChange): void {
+  if (!slots || !listKey.value) return;
+  slots.set(props.slotKey, applyStepChange({ listKey: listKey.value, value: value.value, change }));
+}
+
+const {
+  openEdit,
+  openEditor,
+  openMenu,
+  openAddMenu,
+  openBlockMenu,
+  openTypePicker,
+  closeAndEmit,
+  close,
+  apply,
+  applyArea,
+} = useFlowPopover({
+  catalog,
+  isTechnicalDetailsVisible: computed(() => props.isTechnicalDetailsVisible),
+  onChange,
+});
+
+const isEditable = ref(true);
+const entityDrop = useFlowEntityDrop({
+  flow: displayFlow,
+  selfId: ref(""),
+  isEditable,
+  catalog,
+  openMenu,
+  emitChange: closeAndEmit,
+});
+const dropSign = computed(() => (add.value ? entityDrop.signFor(add.value.section) : null));
+
+const usedEntityIds = computed(() => (displayFlow.value ? entityIdsInFlow(displayFlow.value) : []));
+
+// The steps are plain steps: no places of the recipe inside, always editable, no run shown
+provide(RECIPE_MARKS, null);
+provide(
+  FLOW_RUN_STATES,
+  computed(() => null),
+);
+provide(FLOW_EDITING, {
+  isEditable,
+  openEditor,
+  openAddMenu,
+  openBlockMenu,
+  openTypePicker,
+  dropHoverKey: entityDrop.hoverKey,
+  dropOpenKeys: entityDrop.openKeys,
+});
+</script>
+
+<style scoped>
+.slot-lane {
+  display: grid;
+  gap: 8px;
+}
+
+.slot-lane__blocks {
+  display: grid;
+  gap: 8px;
+  border-radius: 10px;
+}
+
+/* While an entity is dragged: the lane lights up, solid under the pointer (as a flow's sections) */
+.slot-lane--drop > .slot-lane__blocks {
+  outline: 2px dashed var(--section-color);
+  outline-offset: 4px;
+  background: color-mix(in srgb, var(--section-soft) 60%, transparent);
+}
+
+.slot-lane--drop > .slot-lane__blocks--drop {
+  outline-style: solid;
+  background: var(--section-soft);
+}
+</style>

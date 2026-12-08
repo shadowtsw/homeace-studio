@@ -231,6 +231,7 @@ works the same way everywhere in HomeAce, so what users learn in one place carri
 | Choices, waiting buttons, closing popups | See [Rules](#rules): `SelectField`, `FolderPathField`, `SegmentedControl`; `:aria-busy`; two ways to close plus Escape | – |
 | Dialog size | Fixed size with a scrolling area; a click inside never makes a dialog grow or shrink. `DialogFrame` gets it with `isFixedHeight` | `SettingsWindow`, `VersionCompareDialog`, `DialogFrame` `isFixedHeight` |
 | Words | HA's own words for HA things (e.g. "Mitglieder verstecken"); the columns are Navigation · Liste · Details | locales |
+| Technical text (YAML, templates) | `CodeEditor` (0.17 point 6, new pattern, Leitstand 08.12.): line numbers, colors from the tokens, bracket pairs, Ctrl+F, fixed height (8 lines) scrolling inside; Tab indents, Escape then Tab leaves; `insertAtCursor` for buttons beside it. CodeMirror in a chunk of its own, loaded the first time such a field shows. It edits text only: the backend checks | `components/common/CodeEditor.vue`, `codeEditor/createCodeEditor.ts` |
 
 ## Rules
 

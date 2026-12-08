@@ -12,7 +12,13 @@ import type {
 } from "./blueprints.model";
 import { BlueprintsService } from "./blueprints.service";
 import { BlueprintStandStillService } from "./stand-still.service";
-import { BlueprintRefQuery, CheckBlueprintDto, ImportBlueprintDto } from "./dto/blueprint.dto";
+import type { YamlValueCheck } from "./check/blueprint-check";
+import {
+  BlueprintRefQuery,
+  CheckBlueprintDto,
+  ImportBlueprintDto,
+  YamlValueDto,
+} from "./dto/blueprint.dto";
 import { OwnBlueprintsService } from "./own/own-blueprints.service";
 import { OwnVersionMarksService, withVersionMarks } from "./own/own-version-marks";
 
@@ -52,6 +58,16 @@ export class BlueprintsController {
   @HttpCode(HttpStatus.OK)
   preview(@Body() dto: CheckBlueprintDto): Promise<ImportPreview> {
     return this.blueprints.preview(dto.text);
+  }
+
+  /**
+   * Reads a value typed as YAML (selector `object`) like HA would, in the worker; nothing is saved.
+   * A refusal is an answer (`isOk: false`, line and column).
+   */
+  @Post("yaml-value")
+  @HttpCode(HttpStatus.OK)
+  yamlValue(@Body() dto: YamlValueDto): Promise<YamlValueCheck> {
+    return this.blueprints.readYamlValue(dto.text);
   }
 
   /** Checks the text again and saves what HomeAce writes from it. */

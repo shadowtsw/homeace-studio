@@ -3,7 +3,13 @@ import { HttpException, HttpStatus, Inject, Injectable, Logger } from "@nestjs/c
 import { apiError } from "src/common/api/api-response";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { MAX_PARALLEL_CHECKS } from "../blueprints.constants";
-import type { BlueprintCheck, BlueprintCheckRequest } from "./blueprint-check";
+import type {
+  BlueprintCheck,
+  BlueprintCheckRequest,
+  WorkerAnswer,
+  WorkerRequest,
+  YamlValueCheck,
+} from "./blueprint-check";
 import { runCheckInWorker, type WorkerFailure } from "./run-in-worker";
 
 /** Injection token for the function that runs one check; tests replace the worker with it. */
@@ -33,6 +39,20 @@ export class BlueprintCheckerService {
    * run.
    */
   async check(request: BlueprintCheckRequest): Promise<BlueprintCheck> {
+    // The worker answers a blueprint request with a blueprint check (`runCheck`)
+    return (await this.inLane(request)) as BlueprintCheck;
+  }
+
+  /**
+   * A value typed as YAML (selector `object`), read in the worker like a text from outside.
+   *
+   * @throws HttpException 429 `BLUEPRINT_BUSY` like {@link check}.
+   */
+  async checkYamlValue(text: string): Promise<YamlValueCheck> {
+    return (await this.inLane({ yamlValue: text })) as YamlValueCheck;
+  }
+
+  private async inLane(request: WorkerRequest): Promise<WorkerAnswer> {
     const lane = laneOf(request);
     if (this.running[lane] >= MAX_PARALLEL_CHECKS) {
       throw new HttpException(
@@ -56,7 +76,8 @@ export class BlueprintCheckerService {
   }
 }
 
-export function laneOf(request: BlueprintCheckRequest): CheckLane {
-  if ("text" in request) return "outside";
+/** Texts typed or brought in (a blueprint, a YAML value) are from outside. */
+export function laneOf(request: WorkerRequest): CheckLane {
+  if ("text" in request || "yamlValue" in request) return "outside";
   return "recipe" in request ? "recipe" : "installed";
 }

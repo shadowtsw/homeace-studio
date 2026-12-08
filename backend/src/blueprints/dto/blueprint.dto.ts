@@ -26,6 +26,7 @@ import {
   SOURCE_URL_MAX_LENGTH,
   WRITABLE_PATH,
 } from "../blueprints.constants";
+import { MAX_YAML_VALUE_BYTES } from "../blueprint-values";
 import { COPY_LANGUAGES, type CopyLanguage } from "../own/frozen-copy";
 import { NOTE_MAX_LENGTH } from "../own/own-history";
 
@@ -72,6 +73,14 @@ export class ImportBlueprintDto extends CheckBlueprintDto {
   @MaxLength(SOURCE_URL_MAX_LENGTH)
   @IsWellFormedText()
   sourceUrl?: string;
+}
+
+/** A value typed as YAML for an input without a field of its own (selector `object`). */
+export class YamlValueDto {
+  @IsString()
+  @MaxLength(MAX_YAML_VALUE_BYTES)
+  @IsWellFormedText()
+  text!: string;
 }
 
 /** A text without half a character pair (core `isWellFormedText`): HA could not write it. */

@@ -121,7 +121,8 @@ import { countBlocks, markedFlow } from "@/utils/blueprints/recipeFlow";
 import IngredientWindow from "./IngredientWindow.vue";
 import RecipeCard, { type RecipeZone } from "./RecipeCard.vue";
 import type { TileNote, TileTone } from "./RecipeTile.vue";
-import { RECIPE_MARKS } from "./recipeMarks";
+import SlotLane from "./SlotLane.vue";
+import { RECIPE_MARKS, SLOT_STEPS } from "./recipeMarks";
 
 /**
  * A recipe as one page (0.17 scene A2, owner 07.12.): the recipe card on the left, the flow on the
@@ -159,6 +160,11 @@ const props = defineProps<{
 
 /** The marked ingredient; the page may hold it (the list column follows it while filling in). */
 const marked = defineModel<string | null>("marked", { default: null });
+
+const emit = defineEmits<{
+  /** Own steps of a place changed while filling in (0.17 point 6); undefined leaves it out. */
+  "set-value": [key: string, value: Record<string, unknown>[] | undefined];
+}>();
 
 defineSlots<{
   value?: (props: { ingredient: Ingredient }) => unknown;
@@ -621,6 +627,15 @@ provide(RECIPE_MARKS, {
   markedFixed,
   pickFixed,
   askThing: (options) => askThing(options),
+  // Filling in or changing values: a place for own steps holds the app's flow editor on them
+  get slotLane() {
+    return props.isFilling && props.values ? SlotLane : undefined;
+  },
+});
+provide(SLOT_STEPS, {
+  valueOf: (key) => props.values?.[key],
+  set: (key, steps) => emit("set-value", key, steps),
+  ingredientOf: (key) => byKey.value.get(key) ?? null,
 });
 </script>
 

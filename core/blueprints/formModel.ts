@@ -242,7 +242,9 @@ function createChecker(home: HomeFacts) {
   return function check(input: FormInput, value: unknown): ValueProblem[] {
     const { selector } = input;
     const list = Array.isArray(value) ? value : [value];
-    const takesList = isMultiple(selector) || selector.kind === "object" || selector.kind === "";
+    // A place takes a list of steps, a YAML field any shape: neither is "several where one goes"
+    const takesList =
+      isMultiple(selector) || input.field === FIELD_KIND.slot || input.field === FIELD_KIND.yaml;
     const problems: ValueProblem[] =
       Array.isArray(value) && !takesList ? [{ code: VALUE_PROBLEM.notMultiple }] : [];
     const filter = () => readThingFilter(selector);

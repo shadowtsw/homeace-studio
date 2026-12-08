@@ -115,8 +115,9 @@
         :title="text || placeholder"
         >{{ text || placeholder }}</span
       >
+      <!-- Own steps leave one by one in the flow ("⋮" → Löschen), never all with one click -->
       <button
-        v-if="isGiven"
+        v-if="isGiven && ingredient.field !== FIELD_KIND.slot"
         type="button"
         class="fill-value__clear"
         :aria-label="t('blueprints.fill.clear', { name: ingredient.name })"
@@ -212,6 +213,8 @@ const text = computed(() => {
     value: shown.value,
     entityNames: props.names,
     texts: flowTexts.value,
+    ownSteps: (count) => t("blueprints.fill.ownSteps", { count }, count),
+    yamlLines: (count) => t("blueprints.fill.yamlLines", { count }, count),
   });
 });
 

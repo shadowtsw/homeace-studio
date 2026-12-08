@@ -860,6 +860,13 @@ Express's 100 KB, and a larger body is `413 PAYLOAD_TOO_LARGE`.
   names first, all templates as one entry (core `flowActions`). `looks`: the lines of "Schau drauf"
   (`[{ kind, action?, isFromInternet? }]`, core `haveALook`). `429 BLUEPRINT_BUSY` while two texts
   from outside are checked; own recipes and reading installed blueprints each have places of their own.
+- `POST /api/blueprints/yaml-value` `{ text }` (at most 32 KB) reads a value typed as YAML for an
+  input without a field of its own (selector `object` and the like), in the same worker as a text from
+  outside; nothing is saved. → `{ isOk: true, value }` (the plain JSON HA would read; an empty text is
+  `null`) or `{ isOk: false, problems: [{ code, path, params? }] }` (200 both): `tooLarge`,
+  `unreadable` / `duplicateKey` with `line` and `column`, `forbiddenTag` (every tag, also `!input`),
+  `wrongType` (a date and the like), `limit` (deeper than 20 or more than 5,000 parts), `timeout`.
+  `429 BLUEPRINT_BUSY` shares the lane of texts from outside. Saving checks the value again.
 - `POST /api/blueprints/import` `{ text, path, allowOverride?, sourceUrl? }` checks the text again and
   saves what HomeAce writes from it (`BLUEPRINT_SAVED`) → the list row. `path`: one folder and a file,
   `[a-z0-9_-]`, `.yaml`, never `homeace/` (`400 BLUEPRINT_PATH_INVALID`); `sourceUrl` http(s),
@@ -874,7 +881,9 @@ Express's 100 KB, and a larger body is `413 PAYLOAD_TOO_LARGE`.
   an automation or script from an installed blueprint (`FLOW_CREATED`, 201) → `{ entityId, warnings,
   isPlaced }`. `values`: input key → value; only the blueprint's inputs, plain JSON, no `!input` key,
   at most 20 deep and 5,000 parts (`400 BLUEPRINT_VALUES_INVALID`, `params.input` and one problem
-  `unknownInput` / `notPlain` / `limit`). Empty values are left out, so HA takes the default.
+  `unknownInput` / `notPlain` / `limit` / `notSteps`). A place for own steps (selector `action`,
+  `condition`, `trigger`) takes one step or a list of steps, each a mapping (`notSteps` otherwise).
+  Empty values are left out, so HA takes the default.
   A required value missing: `422 BLUEPRINT_VALUES_MISSING`, one problem `missing` per input. A value
   that does not fit (a lamp as motion sensor, out of range) only warns: `warnings: [{ key, problems }]`
   (core `VALUE_PROBLEM`). `isPlaced` is `false` when HA refused area or labels; the flow stays.
