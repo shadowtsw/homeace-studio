@@ -29,12 +29,13 @@ function page({ isStandalone = false, isIosApp = false, ...rest }: PageOptions =
 }
 
 describe("haPage", () => {
-  it("accepts HA's own pages of automations, scripts and scenes and nothing else", () => {
+  it("accepts HA's own pages of automations, scripts and scenes, its list of helpers, nothing else", () => {
     for (const path of [
       "/config/automation/edit/1796044473927",
       "/config/automation/show/automation.x",
       "/config/script/edit/good_night",
       "/config/scene/edit/a%2Fb",
+      "/config/helpers",
     ]) {
       expect(isHaPage(path)).toBe(true);
     }
@@ -47,6 +48,9 @@ describe("haPage", () => {
       "/config/automation/edit/1/../../users",
       "/config/automation/edit/1?x=1",
       "/config/users",
+      "/config/helpers/",
+      "/config/helpers/x",
+      "/config/helpers?x=1",
       "",
     ]) {
       expect(isHaPage(path)).toBe(false);

@@ -1,14 +1,14 @@
 <template>
-  <div ref="root" class="group-member-picker">
+  <div ref="root" class="entity-pick">
     <button ref="button" class="btn" type="button" :disabled="disabled" @click="toggle">
-      <span class="mdi mdi-plus" /> {{ t("group.addMember") }}
+      <span class="mdi" :class="icon" /> {{ label }}
     </button>
-    <div v-if="isOpen" ref="panel" class="group-member-picker__panel" :style="panelStyle">
-      <div class="group-member-picker__head">
-        <span class="group-member-picker__title">{{ t("group.pickTitle") }}</span>
+    <div v-if="isOpen" ref="panel" class="entity-pick__panel" :style="panelStyle" data-own-scroll>
+      <div class="entity-pick__head">
+        <span class="entity-pick__title">{{ title }}</span>
         <PopoverClose @close="isOpen = false" />
       </div>
-      <!-- Search covers every folder and area; members already in the group keep their tick. -->
+      <!-- Search covers every folder and area; entities already chosen keep their tick. -->
       <EntityPicker
         :entities="lookups.entities"
         :selected="selected"
@@ -25,29 +25,40 @@
 
 <script setup lang="ts">
 import { onClickOutside, useEventListener } from "@vueuse/core";
-import { ref, useTemplateRef } from "vue";
-import { useI18n } from "vue-i18n";
+import { effectScope, onBeforeUnmount, ref, useTemplateRef, watch, type EffectScope } from "vue";
 
 import PopoverClose from "@/components/common/PopoverClose.vue";
 import EntityPicker from "@/components/flow/EntityPicker.vue";
+import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
 import { useLookupsStore } from "@/stores/lookupsStore";
 
-/** "+ Mitglied": the app's entity picker, limited to what fits the group, like "+ Gerät hinzufügen". */
-defineProps<{
-  /** The members already in the group. */
-  selected: string[];
-  /** What fits: the kind's domains, or those of every kind while a new group has none yet. */
-  domains: string[];
-  isTechnicalDetailsVisible: boolean;
-  disabled?: boolean;
-}>();
+/**
+ * A button that opens the app's entity picker below it, like "+ Gerät hinzufügen": "+ Mitglied" of a
+ * group, the entity of the formula window (0.17 #7). Picking closes it.
+ */
+withDefaults(
+  defineProps<{
+    /** The button's text. */
+    label: string;
+    /** Above the picker. */
+    title: string;
+    /** The mdi icon in front of the text. */
+    icon?: string;
+    /** Entities already chosen (ticked in the list). */
+    selected: string[];
+    /** What fits; empty for everything. */
+    domains: string[];
+    isTechnicalDetailsVisible: boolean;
+    disabled?: boolean;
+  }>(),
+  { icon: "mdi-plus", disabled: false },
+);
 
 const emit = defineEmits<{ pick: [entityId: string] }>();
 
 /** Size of the picker and its distance to the button and the window edges (as SceneDevicePicker). */
 const PANEL = { width: 460, height: 460, gap: 6, margin: 12 };
 
-const { t } = useI18n();
 const lookups = useLookupsStore();
 
 const isOpen = ref(false);
@@ -57,6 +68,17 @@ const button = useTemplateRef("button");
 const panel = useTemplateRef("panel");
 
 onClickOutside(root, () => (isOpen.value = false));
+
+// Only while the picker is open, the page behind does not scroll; its list does (0.17 find 6)
+let lock: EffectScope | null = null;
+watch(isOpen, (isNowOpen) => {
+  lock?.stop();
+  lock = null;
+  if (!isNowOpen) return;
+  lock = effectScope();
+  lock.run(usePageScrollLock);
+});
+onBeforeUnmount(() => lock?.stop());
 
 /** Below the button when it fits there, otherwise on the side with more room; a fixed height. */
 function place(): void {
@@ -109,14 +131,14 @@ useEventListener(window, "resize", () => (isOpen.value = false));
 </script>
 
 <style scoped>
-.group-member-picker {
+.entity-pick {
   position: relative;
 }
 
-/* Fixed in the window; place() sets where and how big. */
-.group-member-picker__panel {
+/* Fixed in the window; place() sets where and how big. Above the popover or dialog it opens from. */
+.entity-pick__panel {
   position: fixed;
-  z-index: 120;
+  z-index: 130;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -127,14 +149,14 @@ useEventListener(window, "resize", () => (isOpen.value = false));
   box-shadow: var(--shadow);
 }
 
-.group-member-picker__head {
+.entity-pick__head {
   display: flex;
   align-items: flex-start;
   gap: 8px;
   padding: 2px 2px 6px;
 }
 
-.group-member-picker__title {
+.entity-pick__title {
   color: var(--faint);
   font-size: 11.5px;
   font-weight: 700;

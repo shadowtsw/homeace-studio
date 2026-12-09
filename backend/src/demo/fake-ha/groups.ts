@@ -6,6 +6,7 @@ import { addEntity, freeEntityId, removeEntity } from "./registry";
 import { requireRoom } from "./limits";
 import { domainOf, HTTP_BAD_REQUEST, HTTP_NOT_FOUND, slugify, text, type Payload } from "./shared";
 import { deleteSwitchAsPath, isSwitchAsRequest, postSwitchAsFlow } from "./switch-as";
+import { isTemplateRequest, postTemplateFlow } from "./template-helpers";
 
 /** The integration behind group helpers. */
 export const GROUP_DOMAIN = "group";
@@ -53,6 +54,8 @@ const UNKNOWN = "unknown";
 /** A dialog HA keeps open until it is finished or closed, like HA. */
 export type GroupFlow = {
   mode: "create" | "options";
+  /** Set for the dialogs of template helpers (template-helpers.ts); group helpers leave it out. */
+  integration?: "template";
   /** Chosen in the menu (create) or the group's own (options). */
   kind?: string;
   entryId?: string;
@@ -401,6 +404,8 @@ export function postConfigEntryFlow({
 
   if (isSwitchAsRequest({ ha, path, body: payload }))
     return postSwitchAsFlow({ ha, path, body: payload });
+  if (isTemplateRequest({ ha, path, body: payload }))
+    return postTemplateFlow({ ha, path, body: payload });
 
   if (path.startsWith(HA_REST_PATH.configEntryOptionsFlow))
     return postOptions({ ha, path, body: payload });
@@ -425,6 +430,7 @@ export function deleteConfigEntryPath({ ha, path }: { ha: FakeHaData; path: stri
   const group = ha.groupEntries.get(entryId);
   ha.configEntries.splice(index, 1);
   ha.groupEntries.delete(entryId);
+  ha.templateEntries.delete(entryId);
   for (const entry of [...ha.registry.values()].filter(
     (item) => item.config_entry_id === entryId,
   )) {

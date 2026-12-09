@@ -254,6 +254,20 @@ export type BlockChip = {
   input?: string;
   /** A formula of a blueprint: the ingredients it reads, by key. */
   formula?: string[];
+  /** The value is a formula (a template, 0.17 #7): how the chip reads it. */
+  formulaLook?: FormulaLook;
+};
+
+/**
+ * How a formula chip reads (0.17 #7): one of the two simple patterns as words ("Wert von [X]",
+ * "[X] ist an"), or the formula itself. Red when it names an entity HA does not have.
+ */
+export type FormulaLook = {
+  kind: "value" | "on" | "off" | "formula";
+  /** The entity's name, for the two patterns. */
+  name?: string;
+  /** Names an entity HA does not have (from the lookups, without asking HA). */
+  hasUnknown: boolean;
 };
 
 /** Why a block is only shown (`DisplayBlock.readOnly`); each says so in a line of its own. */

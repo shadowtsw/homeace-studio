@@ -39,6 +39,8 @@ export type CodeEditorOptions = {
   rows: number;
   /** CodeMirror's words (search panel, go to line) in the app's language. */
   phrases: Record<string, string>;
+  /** Long lines wrap (a formula is mostly one long line); YAML keeps its lines as they are. */
+  isWrapping?: boolean;
   onChange: (text: string) => void;
 };
 
@@ -178,6 +180,7 @@ export function createCodeEditor(options: CodeEditorOptions): CodeEditorHandle {
         EditorState.phrases.of(phrases),
         EditorView.contentAttributes.of(contentAttributes),
         appTheme(rows),
+        options.isWrapping ? EditorView.lineWrapping : [],
         EditorView.updateListener.of((update) => {
           if (update.docChanged && !isOutside) onChange(update.state.doc.toString());
         }),

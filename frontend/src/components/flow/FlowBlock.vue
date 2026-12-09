@@ -138,6 +138,7 @@
             :is-missing="chip.isMissing"
             :is-gone="chip.isGone"
             :path="pathOf(chip)"
+            :formula-look="chip.formulaLook"
             @open="(event) => openChip({ chip, event })"
           />
         </template>

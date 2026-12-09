@@ -195,6 +195,31 @@ describe("mapToEntries", () => {
     expect(JSON.stringify(entries)).not.toContain("should_expose");
   });
 
+  it("marks template helpers and leads them to HA's list of helpers", () => {
+    const entries = mapToEntries(
+      snapshot({
+        registryEntries: [
+          registryEntry({ entity_id: "sensor.pv", platform: "template", config_entry_id: "tpl" }),
+          registryEntry({
+            entity_id: "sensor.fremd",
+            platform: "template",
+            config_entry_id: "grp",
+          }),
+          registryEntry({ entity_id: "light.gruppe", platform: "group", config_entry_id: "tpl" }),
+        ],
+        helperConfigEntryIds: new Set(["tpl", "grp"]),
+        groupConfigEntryIds: new Set(["grp"]),
+        templateConfigEntryIds: new Set(["tpl"]),
+      }),
+    );
+
+    expect(entries.map((entry) => [entry.entityId, entry.isTemplateHelper, entry.haPage])).toEqual([
+      ["sensor.pv", true, "/config/helpers"],
+      ["sensor.fremd", undefined, null],
+      ["light.gruppe", undefined, null],
+    ]);
+  });
+
   it("prefers the user's name, then the friendly name, then the integration name", () => {
     const entries = mapToEntries(
       snapshot({

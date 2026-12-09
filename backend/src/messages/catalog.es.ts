@@ -111,6 +111,10 @@ export const CATALOG_ES: Catalog = {
   SWITCH_AS_KIND_UNKNOWN: "Home Assistant no ofrece este tipo aquí: {kind}.",
   SWITCH_AS_NO_INVERT: "Home Assistant solo invierte el estado en persiana, cerradura y válvula.",
   SWITCH_AS_REFUSED: "Home Assistant no creó el ayudante. No se ha cambiado nada.",
+  TEMPLATE_KIND_UNKNOWN: "HomeAce Studio no crea este tipo de ayudante de plantilla: {kind}.",
+  TEMPLATE_ONLY_IN_HA:
+    "HomeAce Studio todavía no conoce el ajuste “{field}”. Configura este ayudante de plantilla en Home Assistant.",
+  TEMPLATE_REFUSED: "Home Assistant no aceptó el ayudante de plantilla. No se ha cambiado nada.",
   SCENE_SAVED: "Escena guardada en Home Assistant.",
   SCENE_NOT_EDITABLE:
     "{entityId} no se puede editar aquí: la escena no está en scenes.yaml (p. ej. viene de un paquete).",

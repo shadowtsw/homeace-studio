@@ -1,18 +1,12 @@
 import type { HaEntityRegistryEntry, HaState } from "../../ha/ha.types";
+import type { FlowStep, FlowStepOptions } from "../config-flow/ha-config-flows";
+
+export type { FlowStep, FlowStepOptions } from "../config-flow/ha-config-flows";
 
 export const GROUPS_REPOSITORY = Symbol("GROUPS_REPOSITORY");
 
-/** HA's answer to a step of a dialog (`type` form, menu, create_entry …), as it came. */
-export type FlowStep = Record<string, unknown>;
-
 /** A config entry of the integration `group`. */
 export type GroupEntry = { entryId: string; title: string };
-
-export type FlowStepOptions = {
-  /** Only from HA's own answer, never from a request. */
-  flowId: string;
-  body: Record<string, unknown>;
-};
 
 export type SetHiddenByOptions = { entityId: string; hiddenBy: "user" | null };
 

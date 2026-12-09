@@ -14,7 +14,9 @@ import { categoryList, createCategory, deleteCategory, renameCategory } from "./
 import { createData, type FakeHaData } from "./data";
 import { deleteFlow, flowConfigOf, getTrace, listTraces, readFlow, saveFlow } from "./flows";
 import { deleteConfigEntryPath, isConfigEntryPath, postConfigEntryFlow, seedGroup } from "./groups";
+import { seedTemplate } from "./template-helpers";
 import { helperCommand } from "./helpers";
+import { renderDemoTemplate } from "./templates";
 import { createLabel, deleteLabel, updateLabel } from "./labels";
 import {
   addEntity,
@@ -27,6 +29,7 @@ import {
 } from "./registry";
 import { deleteScene, readScene, saveScene } from "./scenes";
 import { callService } from "./services";
+import { TEMPLATES_HA_COMMAND } from "../../templates/templates.constants";
 import { DEMO_HA_VERSION } from "../demo.constants";
 import { ERROR_CODE, text, type EventHandler, type Payload } from "./shared";
 
@@ -66,6 +69,7 @@ export class FakeHa {
     for (const entity of home.entities) {
       addEntity({ ha: this.ha, entity });
       seedGroup({ ha: this.ha, entity });
+      seedTemplate({ ha: this.ha, entity });
     }
     this.ha.isSeeded = true;
   }
@@ -183,6 +187,8 @@ export class FakeHa {
         return structuredClone(this.ha.home.conditions);
       case HA_COMMAND.subscribeEntities:
         return structuredClone(entitiesEvent({ ha: this.ha, entityIds: payload.entity_ids }));
+      case TEMPLATES_HA_COMMAND.renderTemplate:
+        return renderDemoTemplate({ template: text(payload.template), states: this.ha.states });
       default:
         throw new HaCommandError(ERROR_CODE.unknownCommand, `Unknown command ${type}`);
     }

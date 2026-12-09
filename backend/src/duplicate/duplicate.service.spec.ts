@@ -11,6 +11,8 @@ import { EntriesService } from "../entries/entries.service";
 import { HaEntriesRepository } from "../entries/repositories/ha-entries.repository";
 import { GroupHelpersService } from "../helpers/groups/group-helpers.service";
 import { HaGroupsRepository } from "../helpers/groups/ha-groups.repository";
+import { HaTemplateHelpersRepository } from "../helpers/templates/ha-template-helpers.repository";
+import { TemplateHelpersService } from "../helpers/templates/template-helpers.service";
 import { HelpersService } from "../helpers/helpers.service";
 import { HaHelpersRepository } from "../helpers/repositories/ha-helpers.repository";
 import { HaSwitchAsRepository } from "../helpers/switch-as/ha-switch-as.repository";
@@ -52,6 +54,12 @@ function setup() {
     overlay,
     noWait,
   );
+  const templateHelpers = new TemplateHelpersService(
+    new HaTemplateHelpersRepository(ha, new DemoHaRestService(fake)),
+    categories,
+    overlay,
+    noWait,
+  );
   const helpers = new HelpersService(
     new HaHelpersRepository(ha),
     categories,
@@ -64,6 +72,7 @@ function setup() {
       overlay,
       noWait,
     ),
+    templateHelpers,
   );
   const service = new DuplicateService(flows, editorService, entries, helpers, editor);
 

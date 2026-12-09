@@ -10,6 +10,7 @@ import { EntriesService } from "../entries/entries.service";
 import { ENTRY_ACTION, type Entry } from "../entries/entry.model";
 import { isGroupKind } from "../helpers/groups/group-kinds";
 import { HELPER_TYPES } from "../helpers/helpers.constants";
+import { isEditableTemplateKind } from "../helpers/templates/template-kinds";
 import { HelpersService, type CopyResult } from "../helpers/helpers.service";
 import { MESSAGE_ID } from "../messages/message-ids";
 
@@ -22,7 +23,7 @@ export type DuplicateOptions = {
 };
 
 /**
- * Copies an automation, script, storage helper or group helper with what HA's own "duplicate" leaves
+ * Copies an automation, script, storage, group or template helper (sensor, binary sensor) with what HA's own "duplicate" leaves
  * out: folder, labels and area. An automation copy starts switched off, so original and copy do not
  * both react to the same triggers; a helper copy keeps its settings and starts with a fresh value.
  */
@@ -45,6 +46,9 @@ export class DuplicateService {
     }
     const domain = entityId.split(DOMAIN_SEPARATOR)[0];
     if (isGroupKind(domain) && (await this.helpers.isGroupHelper(entityId))) {
+      return this.duplicateHelper({ entityId, name });
+    }
+    if (isEditableTemplateKind(domain ?? "") && (await this.helpers.isTemplateHelper(entityId))) {
       return this.duplicateHelper({ entityId, name });
     }
 

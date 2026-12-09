@@ -132,8 +132,9 @@ original and copy do not both react to the same triggers. Answers `{ entityId }`
 Storage helpers (the 8 types of `POST /api/helpers`) are copied too: everything `<type>/list` has for
 them except the id, with the new name, through `<type>/create`; then folder, labels and area. HA starts
 the copy's value fresh. Group helpers are copied through HA's dialogs with kind and settings; members
-HA does not have are left out, and the answer says how many: `{ entityId, leftOutMembers }`. Other
-config-entry helpers (template …): `400 HELPER_NOT_EDITABLE`.
+HA does not have are left out, and the answer says how many: `{ entityId, leftOutMembers }`. Template
+helpers of the kinds sensor and binary sensor are copied through HA's dialog with settings, device and
+extra options. Other config-entry helpers and the other template kinds: `400 HELPER_NOT_EDITABLE`.
 
 ## PATCH /api/entries/:entityId/extras
 
@@ -534,6 +535,57 @@ HA validates it and reloads the flow. For automations the `id` is always set to 
   scene config can answer it (save, duplicate, keep more runs, bring back a version or from the trash:
   `HaRestService.post`), deleting too (`prepareDelete`). The flow's answer has `hasUnsafeNumber: true`
   and `isEditable: false` then.
+
+## Template helpers: /api/helpers/templates
+
+Through HA's own dialogs, with the checks of [features/helpers.md](features/helpers.md#template-helpers).
+Only the entity ID, the kind, the name and the settings come from the client.
+
+- `GET /api/helpers/templates/words?lang=de` → HA's words for the form in that language (German for
+  anything else): `{ fields, kinds, deviceClasses: { sensor, binary_sensor }, stateClasses }`, kept an hour.
+- `POST /api/helpers/templates` creates a sensor or binary sensor (`HELPER_CREATED`, 201):
+
+  ```json
+  {
+    "kind": "sensor",
+    "name": "Solar surplus",
+    "categoryPath": "Energy",
+    "settings": { "state": "{{ states('sensor.pv') | float - 300 }}", "deviceClass": "power", "stateClass": "measurement", "unit": "W" }
+  }
+  ```
+
+  Returns `{ "entityId": "sensor.solar_surplus" }`. A binary sensor has `state` and `deviceClass` only.
+- `GET /api/helpers/:entityId/template` → `{ kind, isEditable, settings, templates, device }`: `settings`
+  as above for sensor and binary sensor, `null` for the other kinds; `templates` every formula HA stored
+  (`[{ field, template }]`, any kind); `device` `{ id, name }` or `null`.
+- `PUT /api/helpers/:entityId/template` `{ settings }` saves a sensor or binary sensor
+  (`HELPER_SETTINGS_SAVED`) and answers like GET. Settings left out keep what HA has; `null` empties a
+  field; nothing changed saves nothing.
+- `DELETE /api/helpers/:entityId` deletes a template helper of any kind (`HELPER_DELETED`);
+  `POST /api/entries/:entityId/duplicate` copies a sensor or binary sensor.
+- Errors (`400`, with `params`): `TEMPLATE_KIND_UNKNOWN` (`kind`), `HELPER_SETTINGS_INVALID` (`field`,
+  `reason`: `format`, `empty`, `tooLong`, `unit`, `stateClass`), `TEMPLATE_ONLY_IN_HA` (`field`, a field
+  HA requires that HomeAce Studio does not know), `TEMPLATE_REFUSED` (`field`, HA refused the form or set
+  up no entity), `HELPER_NOT_EDITABLE` for anything but a template helper, and for changing the kinds that
+  are changed in HA; `404 ENTRY_NOT_FOUND`. Bad shapes are refused as `VALIDATION_FAILED`.
+
+## POST /api/templates/render
+
+"Ergebnis jetzt" (0.17, pool #7): HA renders one template once, read only, and HomeAce forgets it at
+once (WS `render_template` with `strict: true`, `report_errors: true`, `timeout: 3`, HA's own time
+limit; the first answer only, then unsubscribed). Nothing is saved, nothing runs.
+
+- Body `{ template }`: a text, not empty, at most 10,000 characters, no half character pairs (`400`
+  otherwise). Nothing else is taken: no variables, no entity.
+- `200` → `{ result, entities, watchesAll, warning? }`: HA's result as it came (number, true/false,
+  text, list), the entities HA watches for it ("Beobachtet", entity IDs only, at most 50) and whether
+  it watches every state. Or `{ error }`: HA's own words (a typo, an unknown filter, the time limit),
+  without control characters, at most 500 characters. Or `{ superseded: true }`.
+- **One at a time per person** (the HA user from the ingress headers; local and demo share one): while
+  a render of that person runs, only the newest request waits; an older waiting one is answered
+  `superseded` without reaching HA. The browser sends only after a pause in typing.
+- Demo: a small reader for simple formulas (`demo/fake-ha/templates.ts`); anything else answers an
+  error that says so.
 
 ## POST /api/flows · DELETE /api/flows/:entityId
 

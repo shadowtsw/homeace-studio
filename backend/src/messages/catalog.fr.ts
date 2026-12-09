@@ -113,6 +113,10 @@ export const CATALOG_FR: Catalog = {
   SWITCH_AS_NO_INVERT:
     "Home Assistant n'inverse l'état que pour les ouvertures, les serrures et les vannes.",
   SWITCH_AS_REFUSED: "Home Assistant n'a pas créé l'entrée. Rien n'a été modifié.",
+  TEMPLATE_KIND_UNKNOWN: "HomeAce Studio ne crée pas ce type d'entrée modèle : {kind}.",
+  TEMPLATE_ONLY_IN_HA:
+    "HomeAce Studio ne connaît pas encore le réglage « {field} ». Veuillez régler cette entrée modèle dans Home Assistant.",
+  TEMPLATE_REFUSED: "Home Assistant n'a pas accepté l'entrée modèle. Rien n'a été modifié.",
   SCENE_SAVED: "Scène enregistrée dans Home Assistant.",
   SCENE_NOT_EDITABLE:
     "{entityId} ne peut pas être modifiée ici : la scène n'est pas dans scenes.yaml (elle provient par ex. d'un package).",

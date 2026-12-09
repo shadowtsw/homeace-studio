@@ -59,6 +59,13 @@ describe("haPageOf", () => {
     ).toBeNull();
     expect(
       haPageOf({
+        entityId: "utility_meter.water",
+        kind: "helper",
+        registryEntry: registered("utility_meter", "01JABCDEF"),
+      }),
+    ).toBeNull();
+    expect(
+      haPageOf({
         entityId: "scene.hue",
         kind: "scene",
         registryEntry: registered("hue", "17"),

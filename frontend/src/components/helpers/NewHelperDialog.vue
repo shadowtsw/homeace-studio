@@ -7,8 +7,8 @@
         type="button"
         role="radio"
         class="new-helper__type"
-        :class="{ 'new-helper__type--active': !isGroup && type === option }"
-        :aria-checked="!isGroup && type === option"
+        :class="{ 'new-helper__type--active': part === 'helper' && type === option }"
+        :aria-checked="part === 'helper' && type === option"
         @click="selectType(option)"
       >
         <span class="mdi" :class="HELPER_TYPE_ICON[option]" />
@@ -18,12 +18,24 @@
         type="button"
         role="radio"
         class="new-helper__type"
-        :class="{ 'new-helper__type--active': isGroup }"
-        :aria-checked="isGroup"
+        :class="{ 'new-helper__type--active': part === 'group' }"
+        :aria-checked="part === 'group'"
         @click="selectGroup"
       >
         <span class="mdi" :class="GROUP_ICON" />
         <span>{{ t("group.label") }}</span>
+      </button>
+      <button
+        type="button"
+        role="radio"
+        class="new-helper__type"
+        :class="{ 'new-helper__type--active': part === 'template' }"
+        :aria-checked="part === 'template'"
+        data-new-template
+        @click="selectTemplate"
+      >
+        <span class="mdi" :class="TEMPLATE_ICON" />
+        <span>{{ t("templateHelper.label") }}</span>
       </button>
     </div>
     <p class="new-helper__later">{{ t("helper.later") }}</p>
@@ -58,7 +70,7 @@
       </label>
     </div>
 
-    <template v-if="isGroup">
+    <template v-if="part === 'group'">
       <GroupKindField
         ref="kindField"
         :draft="group"
@@ -79,16 +91,37 @@
         @remove="(entityId) => removeNewGroupMember({ draft: group, entityId })"
       />
     </template>
+    <template v-else-if="part === 'template'">
+      <div class="new-helper__field">
+        <span class="field-label">{{ t("templateHelper.kind") }}</span>
+        <SegmentedControl
+          :model-value="template.kind"
+          :options="templateKinds"
+          :label="t('templateHelper.kind')"
+          is-fill
+          data-template-kind-choice
+          @update:model-value="chooseTemplateKind"
+        />
+        <small class="new-helper__later">{{ t("templateHelper.kindsLater") }}</small>
+      </div>
+      <TemplateFields
+        v-model="template.settings"
+        :kind="template.kind"
+        :is-technical-details-visible="isTechnicalDetailsVisible"
+        :is-problem-shown="isProblemShown"
+        is-flat
+      />
+    </template>
     <template v-else>
       <HelperSettingsFields
         ref="fieldsView"
         v-model="settings"
         :type="type"
-        :invalid-fields="isProblemShown ? (problem?.fields ?? []) : []"
+        :invalid-fields="isProblemShown ? (helperProblem?.fields ?? []) : []"
         :missing-fields="missingSettings"
       />
-      <p v-if="isProblemShown && problem" class="field-problem" role="alert">
-        {{ t(`helperSettings.problems.${problem.message}`) }}
+      <p v-if="isProblemShown && helperProblem" class="field-problem" role="alert">
+        {{ t(`helperSettings.problems.${helperProblem.message}`) }}
       </p>
     </template>
 
@@ -123,6 +156,9 @@ import FolderPathField from "@/components/common/FolderPathField.vue";
 import MissingNote from "@/components/common/MissingNote.vue";
 import GroupFields from "@/components/helpers/groups/GroupFields.vue";
 import GroupKindField from "@/components/helpers/groups/GroupKindField.vue";
+import TemplateFields from "@/components/helpers/templates/TemplateFields.vue";
+import SegmentedControl from "@/components/common/SegmentedControl.vue";
+import { useTemplateWords } from "@/composables/templates/useTemplateWords";
 import { useRequiredFields } from "@/composables/forms/useRequiredFields";
 import { useGroupRequiredFields } from "@/composables/groups/useGroupRequiredFields";
 import { GROUP_ICON, type GroupKind } from "@/constants/groupHelpers";
@@ -133,7 +169,15 @@ import {
   type HelperSettings,
   type HelperType,
 } from "@/constants/helpers";
+import {
+  EDITABLE_TEMPLATE_KINDS,
+  emptyTemplateSettings,
+  TEMPLATE_ICON,
+  type EditableTemplateKind,
+  type TemplateSettings,
+} from "@/constants/templateHelpers";
 import { fetchGroupKinds, type NewGroupWithIcon } from "@/services/groupHelpersService";
+import type { NewTemplateWithIcon } from "@/services/templateHelpersService";
 import type { NewHelper } from "@/services/helpersService";
 import {
   helperSettingsProblem,
@@ -146,6 +190,7 @@ import {
   emptyNewGroup,
   removeNewGroupMember,
 } from "@/utils/newGroupDraft";
+import { templateProblem } from "@/utils/templates/templateSettings";
 
 import HelperSettingsFields from "./HelperSettingsFields.vue";
 
@@ -162,6 +207,7 @@ const emit = defineEmits<{
   cancel: [];
   confirm: [helper: NewHelper];
   confirmGroup: [group: NewGroupWithIcon];
+  confirmTemplate: [template: NewTemplateWithIcon];
 }>();
 
 const { t } = useI18n();
@@ -176,13 +222,27 @@ const folder = ref(props.initialFolder ?? "");
 const settings = ref<HelperSettings>(structuredClone(DEFAULT_HELPER_SETTINGS.input_boolean));
 const fieldsView = useTemplateRef("fieldsView");
 
-/** "Gruppe": its own fields; name, folder and icon stay as typed. */
-const isGroup = ref(false);
+/** What the dialog creates; name, folder and icon stay as typed when it changes. */
+const part = ref<"helper" | "group" | "template">("helper");
+const isGroup = computed(() => part.value === "group");
 const group = ref(emptyNewGroup(null));
 /** The kinds HA offers; null until known (then every kind HomeAce Studio knows). */
 const groupKinds = ref<GroupKind[] | null>(null);
 const kindField = useTemplateRef("kindField");
 const groupFields = useTemplateRef("groupFields");
+
+/** "Template" (0.17 K4): sensor or binary sensor, "Zustand" and "Darstellung". */
+const template = ref<{ kind: EditableTemplateKind; settings: TemplateSettings }>({
+  kind: "sensor",
+  settings: emptyTemplateSettings("sensor"),
+});
+const templateWords = useTemplateWords();
+const templateKinds = computed(() =>
+  EDITABLE_TEMPLATE_KINDS.map((kind) => ({
+    value: kind,
+    label: templateWords.words.value?.kinds[kind] ?? t(`templateHelper.kinds.${kind}`),
+  })),
+);
 
 /** The name, and what Home Assistant needs for the type (min and max, options). */
 const helperRequired = useRequiredFields(() => [
@@ -210,8 +270,18 @@ const groupRequired = useGroupRequiredFields({
     type: () => (groupFields.value ? { focus: () => groupFields.value?.focusType() } : null),
   },
 });
-/** Whichever part is shown: a helper type or a group. */
-const shown = () => (isGroup.value ? groupRequired : helperRequired);
+/** A template: only its name; a missing formula is named like a wrong value. */
+const templateRequired = useRequiredFields(() => [
+  {
+    key: "name",
+    label: t("helper.name"),
+    isEmpty: name.value.trim() === "",
+    focusTarget: () => nameInput.value,
+  },
+]);
+/** Whichever part is shown: a helper type, a group or a template. */
+const shown = () =>
+  ({ helper: helperRequired, group: groupRequired, template: templateRequired })[part.value];
 const required = {
   isComplete: computed(() => shown().isComplete.value),
   openLabels: computed(() => shown().openLabels.value),
@@ -222,10 +292,16 @@ const missingSettings = computed(() =>
   (REQUIRED_HELPER_SETTINGS[type.value] ?? []).filter(helperRequired.isMarked),
 );
 /** A wrong value such as max below min, checked like in the helper's settings. */
-const problem = computed(() =>
-  !isGroup.value && helperRequired.isComplete.value
+const helperProblem = computed(() =>
+  part.value === "helper" && helperRequired.isComplete.value
     ? helperSettingsProblem({ type: type.value, settings: settings.value })
     : null,
+);
+/** A template without a formula, or a unit the device class does not take (TemplateFields says it). */
+const problem = computed(() =>
+  part.value === "template"
+    ? templateProblem({ kind: template.value.kind, settings: template.value.settings })
+    : helperProblem.value,
 );
 /** Wrong values are named after a click on "Anlegen", like empty required fields. */
 const isProblemShown = ref(false);
@@ -236,7 +312,7 @@ watch(problem, (next) => {
 
 /** Each type starts from its own defaults; switching type discards the other type's values. */
 function selectType(next: HelperType): void {
-  isGroup.value = false;
+  part.value = "helper";
   type.value = next;
   settings.value = structuredClone(DEFAULT_HELPER_SETTINGS[next]);
   isProblemShown.value = false;
@@ -245,7 +321,8 @@ function selectType(next: HelperType): void {
 
 async function selectGroup(): Promise<void> {
   if (isGroup.value) return;
-  isGroup.value = true;
+  part.value = "group";
+  isProblemShown.value = false;
   group.value = emptyNewGroup(null);
   groupRequired.reset();
   if (groupKinds.value) return;
@@ -256,6 +333,20 @@ async function selectGroup(): Promise<void> {
     // Without HA's list every kind HomeAce Studio knows is offered; HA refuses one it lacks.
     console.error("Loading the group kinds failed", error);
   }
+}
+
+function selectTemplate(): void {
+  if (part.value === "template") return;
+  part.value = "template";
+  template.value = { kind: "sensor", settings: emptyTemplateSettings("sensor") };
+  isProblemShown.value = false;
+  templateRequired.reset();
+}
+
+/** The formula stays; "Darstellung" starts over, because the classes differ per kind. */
+function chooseTemplateKind(kind: EditableTemplateKind): void {
+  const { state } = template.value.settings;
+  template.value = { kind, settings: { ...emptyTemplateSettings(kind), state } };
 }
 
 function submit(): void {
@@ -272,7 +363,12 @@ function submit(): void {
     icon: icon.value.trim() || undefined,
     categoryPath: folder.value.trim() || null,
   };
-  if (!isGroup.value) {
+  if (part.value === "template") {
+    const { kind, settings: templateSettings } = template.value;
+    emit("confirmTemplate", { ...common, kind, settings: templateSettings });
+    return;
+  }
+  if (part.value === "helper") {
     emit("confirm", { ...common, type: type.value, settings: settings.value });
     return;
   }

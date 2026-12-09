@@ -30,6 +30,7 @@ import { PreferencesModule } from "./preferences/preferences.module";
 import { ThemesModule } from "./themes/themes.module";
 import { VersionsModule } from "./versions/versions.module";
 import { DryRunModule } from "./dryrun/dryrun.module";
+import { TemplatesModule } from "./templates/templates.module";
 
 @Module({
   imports: [
@@ -59,6 +60,7 @@ import { DryRunModule } from "./dryrun/dryrun.module";
     VersionsModule,
     DryRunModule,
     BlueprintsModule,
+    TemplatesModule,
   ],
   providers: [
     // Every answer uses the { message, error, data } envelope (docs/api.md).

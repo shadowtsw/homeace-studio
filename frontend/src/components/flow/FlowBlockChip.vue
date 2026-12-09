@@ -8,11 +8,14 @@
       {
         'flow-block-chip--editable': isEditable,
         'flow-block-chip--missing': isMissing,
-        'flow-block-chip--gone': isGone,
+        'flow-block-chip--gone': isGone || formulaLook?.hasUnknown,
         'flow-block-chip--list': isList,
+        'flow-block-chip--formula': formulaLook?.kind === 'formula',
       },
     ]"
     :data-path="path"
+    :data-formula="formulaLook?.kind"
+    :title="formulaTitle"
     @click="(event: MouseEvent) => emit('open', event)"
   >
     <span v-if="icon" class="mdi" :class="icon" />
@@ -22,6 +25,21 @@
       <span v-for="(item, index) in shownItems" :key="index" class="flow-block-chip__item">
         {{ item }}
       </span>
+    </template>
+    <!-- A formula (#7): a simple pattern in words, any other one as it is written -->
+    <template v-else-if="formulaWords">
+      <span v-if="formulaWords.before" class="flow-block-chip__word">{{
+        formulaWords.before
+      }}</span>
+      <span class="flow-block-chip__ref">{{ formulaLook?.name }}</span>
+      <span v-if="formulaWords.after" class="flow-block-chip__word">{{ formulaWords.after }}</span>
+    </template>
+    <template v-else-if="formulaLook">
+      <span
+        class="mdi flow-block-chip__fx"
+        :class="formulaLook.hasUnknown ? 'mdi-alert-circle-outline' : 'mdi-function-variant'"
+      />
+      <span class="flow-block-chip__code">{{ text }}</span>
     </template>
     <template v-else>{{ text }}</template>
   </component>
@@ -41,7 +59,7 @@
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
-import type { BlockChip } from "@/types/editor";
+import type { BlockChip, FormulaLook } from "@/types/editor";
 
 /** A long entity list shows this many names, the rest unfolds (owner 28.11., ~80 batteries). */
 const LIST_PREVIEW = 5;
@@ -65,6 +83,8 @@ const props = defineProps<{
   items?: string[];
   /** Where its value sits in the config ("triggers.0.options.for"). */
   path?: string;
+  /** The value is a formula (#7): words for a simple pattern, else the formula; red for a typo. */
+  formulaLook?: FormulaLook;
 }>();
 
 const emit = defineEmits<{
@@ -81,8 +101,42 @@ const isList = computed(() => (props.items?.length ?? 0) > 1);
 const isLong = computed(() => (props.items?.length ?? 0) > LIST_PREVIEW);
 const hidden = computed(() => (props.items?.length ?? 0) - LIST_PREVIEW);
 const shownItems = computed(() =>
-  isLong.value && !isExpanded.value ? (props.items ?? []).slice(0, LIST_PREVIEW) : (props.items ?? []),
+  isLong.value && !isExpanded.value
+    ? (props.items ?? []).slice(0, LIST_PREVIEW)
+    : (props.items ?? []),
 );
+
+/** Stands for the entity's name while the sentence around it is split. */
+const NAME_MARK = String.fromCodePoint(0xe000);
+
+/**
+ * "Wert von {name}" / "{name} ist an": the words before and after the name, in the UI language. The
+ * space toward the name stays, so screen readers and copying read words, not "Wert vonSoll" (the
+ * chip's gap draws the room; a space at a line's end shows nothing).
+ */
+const formulaWords = computed(() => {
+  const look = props.formulaLook;
+  if (!look || look.kind === "formula") return null;
+
+  const [before = "", after = ""] = t(`flow.formula.${look.kind}`, { name: NAME_MARK }).split(
+    NAME_MARK,
+  );
+  return {
+    before: before.trim() === "" ? "" : `${before.trim()} `,
+    after: after.trim() === "" ? "" : ` ${after.trim()}`,
+  };
+});
+
+/** The formula itself on hover, since the chip shows words; and why it is red. */
+const formulaTitle = computed(() => {
+  const look = props.formulaLook;
+  if (!look) return undefined;
+
+  const unknown = look.hasUnknown ? t("flow.formula.unknownEntity") : "";
+  return (
+    [unknown, look.kind === "formula" ? "" : props.text].filter(Boolean).join("\n") || undefined
+  );
+});
 </script>
 
 <style scoped>
@@ -212,7 +266,8 @@ button.flow-block-chip--default:hover {
   padding: 2px 9px;
   border-radius: 7px;
   background: var(--section-soft, var(--sunken));
-  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--section-color, var(--line-strong)) 40%, transparent);
+  box-shadow: inset 0 -2px 0
+    color-mix(in srgb, var(--section-color, var(--line-strong)) 40%, transparent);
   transition: background 0.12s;
 }
 
@@ -222,6 +277,42 @@ button.flow-block-chip--default:hover {
 
 .flow-block-chip--gone .flow-block-chip__item {
   background: var(--err-soft);
+  color: var(--err);
+}
+
+/* A formula (#7): the words around a name step back like a label, the name reads like an entity. */
+.flow-block-chip__word {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.flow-block-chip__ref {
+  font-weight: 600;
+}
+
+/* Any other formula: as written, on one line, cut at the chip's end (the window shows all). */
+.flow-block-chip--formula {
+  align-items: center;
+  max-width: min(100%, 520px);
+}
+
+.flow-block-chip__code {
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flow-block-chip__fx {
+  flex: none;
+  color: var(--muted);
+}
+
+.flow-block-chip--gone .flow-block-chip__fx,
+.flow-block-chip--gone .flow-block-chip__word {
   color: var(--err);
 }
 

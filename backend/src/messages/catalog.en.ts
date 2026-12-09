@@ -109,6 +109,10 @@ export const CATALOG_EN: Catalog = {
   SWITCH_AS_KIND_UNKNOWN: "Home Assistant does not offer this type here: {kind}.",
   SWITCH_AS_NO_INVERT: "Home Assistant inverts the state only for cover, lock and valve.",
   SWITCH_AS_REFUSED: "Home Assistant did not create the helper. Nothing was changed.",
+  TEMPLATE_KIND_UNKNOWN: "HomeAce Studio does not create this kind of template helper: {kind}.",
+  TEMPLATE_ONLY_IN_HA:
+    'HomeAce Studio does not know the setting "{field}" yet. Please set up this template helper in Home Assistant.',
+  TEMPLATE_REFUSED: "Home Assistant did not accept the template helper. Nothing was changed.",
   SCENE_SAVED: "Scene saved in Home Assistant.",
   SCENE_NOT_EDITABLE:
     "{entityId} cannot be edited here: the scene is not in scenes.yaml (e.g. it comes from a package).",

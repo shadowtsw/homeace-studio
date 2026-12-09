@@ -21,6 +21,7 @@ import { FLOW_CHECKS } from "./checks-flows.mjs";
 import { ENTITY_CHECKS } from "./checks-entities.mjs";
 import { GROUP_CHECKS } from "./checks-groups.mjs";
 import { SWITCH_AS_CHECKS } from "./checks-switch-as.mjs";
+import { TEMPLATE_CHECKS } from "./checks-templates.mjs";
 import { HOME_CHECKS } from "./checks-home.mjs";
 import { runChecks } from "./checks.mjs";
 import { waitForHa } from "./clients.mjs";
@@ -97,6 +98,7 @@ async function main() {
     ...ENTITY_CHECKS,
     ...GROUP_CHECKS,
     ...SWITCH_AS_CHECKS,
+    ...TEMPLATE_CHECKS,
     ...BLUEPRINT_CHECKS,
   ];
   const { token, leftOut } = setup;

@@ -2,6 +2,7 @@ import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
 import type { HelperSettings } from "@/constants/helpers";
+import type { TemplateSettings } from "@/constants/templateHelpers";
 import type { Raw } from "@/core/blueprints/tree";
 import type { SceneDevice } from "@/services/scenesService";
 import { plainCopy } from "@/utils/plainCopy";
@@ -41,6 +42,8 @@ export const useDraftsStore = defineStore("drafts", () => {
   const sceneUndo = ref<SceneUndo | null>(null);
   /** The values of flows made from a blueprint (0.17 scene A4). */
   const blueprintValues = ref<Record<string, Draft<Raw>>>({});
+  /** Settings of template helpers (0.17 K4). */
+  const templates = ref<Record<string, Draft<TemplateSettings>>>({});
 
   const unsavedIds = computed(
     () =>
@@ -48,8 +51,29 @@ export const useDraftsStore = defineStore("drafts", () => {
         ...Object.keys(helpers.value),
         ...Object.keys(scenes.value),
         ...Object.keys(blueprintValues.value),
+        ...Object.keys(templates.value),
       ]),
   );
+
+  /** Keeps a template helper's changed settings; changed back to what HA has, nothing is kept. */
+  function keepTemplate({ entityId, saved, value }: KeepOptions<TemplateSettings>): void {
+    const rest = { ...templates.value };
+    delete rest[entityId];
+
+    if (same(value, saved)) {
+      templates.value = rest;
+      return;
+    }
+
+    const base = templates.value[entityId]?.base ?? plainCopy(saved);
+    templates.value = { ...rest, [entityId]: { base, value: plainCopy(value) } };
+  }
+
+  function dropTemplate(entityId: string): void {
+    const rest = { ...templates.value };
+    delete rest[entityId];
+    templates.value = rest;
+  }
 
   /** Keeps changed blueprint values; changed back to what HA has, nothing is left to save. */
   function keepBlueprintValues({ entityId, saved, value }: KeepOptions<Raw>): void {
@@ -132,6 +156,9 @@ export const useDraftsStore = defineStore("drafts", () => {
 
   return {
     helpers,
+    templates,
+    keepTemplate,
+    dropTemplate,
     scenes,
     sceneUndo,
     blueprintValues,

@@ -3,6 +3,7 @@ import { BadRequestException, Logger, NotFoundException } from "@nestjs/common";
 import type { CategoriesService } from "../categories/categories.service";
 import { EMPTY_OVERLAY, type Overlay } from "../overlay/overlay.model";
 import type { GroupHelpersService } from "./groups/group-helpers.service";
+import type { TemplateHelpersService } from "./templates/template-helpers.service";
 import { HelpersService } from "./helpers.service";
 import type { HelperRegistration, HelperRepository } from "./repositories/helper.repository";
 import type { SwitchAsService } from "./switch-as/switch-as.service";
@@ -46,7 +47,21 @@ function setup(
   const groupHelpers = { delete: deleteGroup, copy: copyGroup } as unknown as GroupHelpersService;
   const deleteSwitchAs = jest.fn<Promise<void>, [string]>().mockResolvedValue(undefined);
   const switchAs = { delete: deleteSwitchAs } as unknown as SwitchAsService;
-  const service = new HelpersService(helpers, categories, overlay, noWait, groupHelpers, switchAs);
+  const deleteTemplate = jest.fn<Promise<void>, [string]>().mockResolvedValue(undefined);
+  const copyTemplate = jest.fn().mockResolvedValue({ entityId: "sensor.warm_2" });
+  const templateHelpers = {
+    delete: deleteTemplate,
+    copy: copyTemplate,
+  } as unknown as TemplateHelpersService;
+  const service = new HelpersService(
+    helpers,
+    categories,
+    overlay,
+    noWait,
+    groupHelpers,
+    switchAs,
+    templateHelpers,
+  );
 
   return {
     service,
@@ -60,6 +75,8 @@ function setup(
     deleteGroup,
     deleteSwitchAs,
     copyGroup,
+    deleteTemplate,
+    copyTemplate,
   };
 }
 
@@ -152,12 +169,22 @@ describe("HelpersService", () => {
     expect(remove).not.toHaveBeenCalled();
   });
 
-  it("refuses to delete config-entry helpers and unknown entities", async () => {
+  it("hands template helpers to their own checks", async () => {
     const template = { platform: "template", uniqueId: "abc", categoryId: null };
-    const { service: templateService, remove } = setup(1, template);
+    const { service, remove, deleteTemplate } = setup(1, template);
+
+    await service.delete("sensor.pv");
+
+    expect(deleteTemplate).toHaveBeenCalledWith("sensor.pv");
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it("refuses to delete other config-entry helpers and unknown entities", async () => {
+    const meter = { platform: "utility_meter", uniqueId: "abc", categoryId: null };
+    const { service: meterService, remove } = setup(1, meter);
     const { service: unknownService } = setup(1, null);
 
-    await expect(templateService.delete("sensor.pv")).rejects.toBeInstanceOf(BadRequestException);
+    await expect(meterService.delete("sensor.pv")).rejects.toBeInstanceOf(BadRequestException);
     await expect(unknownService.delete("input_boolean.nope")).rejects.toBeInstanceOf(
       NotFoundException,
     );

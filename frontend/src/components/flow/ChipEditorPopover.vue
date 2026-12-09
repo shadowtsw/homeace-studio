@@ -9,12 +9,14 @@
         'chip-editor--ways': isWide && variants.length > 0,
         'chip-editor--values': !isWide && editor.type === 'values',
         'chip-editor--rows': !isWide && editor.type === 'rows',
+        'chip-editor--formula': !isWide && editor.type === 'template',
         'chip-editor--menu': isLongMenu,
         'chip-editor--over-dialog': isOverDialog,
       }"
       :style="positionStyle"
       role="dialog"
       :aria-label="edit.title"
+      data-own-scroll
       @keydown.esc.stop="emit('close')"
     >
       <div class="chip-editor__head">
@@ -102,19 +104,23 @@
         @enter="applyInput"
       />
 
-      <template v-else-if="editor.type === 'template' || isMultiline">
-        <textarea
-          ref="firstInput"
-          v-model="text"
-          class="field-input chip-editor__area"
-          :class="{ mono: editor.type === 'template' }"
-          rows="4"
-          spellcheck="false"
-        />
-        <p v-if="editor.type === 'template'" class="chip-editor__hint">
-          {{ t("flow.edit.templateHint") }}
-        </p>
-      </template>
+      <!-- A formula: the formula window with HA's "Ergebnis jetzt" (0.17 #7) -->
+      <FormulaEditor
+        v-else-if="editor.type === 'template'"
+        v-model="text"
+        class="chip-editor__fill"
+        :is-technical-details-visible="isTechnicalDetailsVisible"
+        is-autofocus
+      />
+
+      <textarea
+        v-else-if="isMultiline"
+        ref="firstInput"
+        v-model="text"
+        class="field-input chip-editor__area"
+        rows="4"
+        spellcheck="false"
+      />
 
       <div v-else class="chip-editor__row">
         <input
@@ -196,11 +202,13 @@ import PopoverClose from "@/components/common/PopoverClose.vue";
 import SegmentedControl from "@/components/common/SegmentedControl.vue";
 import { useChipEditorValue } from "@/composables/flow/useChipEditorValue";
 import { useAnchoredPlacement } from "@/composables/panels/useAnchoredPlacement";
+import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import type { ChipEdit, ConfigPath } from "@/types/editor";
 
 import ChoiceList from "./ChoiceList.vue";
 import EntityPicker from "./EntityPicker.vue";
+import FormulaEditor from "./FormulaEditor.vue";
 import RowsEditor from "./RowsEditor.vue";
 import ValuesEditor from "./ValuesEditor.vue";
 
@@ -288,6 +296,9 @@ const isSpaced = computed(
   () => isWide.value && editor.value.type !== "entity" && editor.value.type !== "rows",
 );
 
+// While it is open the page behind does not scroll; its own lists and the code editor do (0.17 find 6)
+usePageScrollLock();
+
 // A click on the chip itself reopens the editor (FlowView handles it), so it is not "outside".
 onClickOutside(popover, () => emit("close"), { ignore: [toRef(props, "anchor")] });
 const { place, positionStyle } = useAnchoredPlacement({
@@ -328,6 +339,19 @@ onMounted(async () => {
 
 .chip-editor--rows {
   height: min(250px, 75vh);
+}
+
+/*
+ * The formula window: wide for code, one fixed size whatever the result says (owner 08.12.).
+ * Two classes, so it wins over the base rule below; on phones the sheet keeps its own width.
+ */
+.chip-editor.chip-editor--formula {
+  height: min(520px, 82vh);
+  max-height: min(520px, 82vh);
+}
+
+.chip-editor--formula:not(.chip-editor--sheet) {
+  width: 520px;
 }
 
 /*
@@ -464,16 +488,6 @@ onMounted(async () => {
   padding: 8px 10px;
   resize: vertical;
   line-height: 1.45;
-}
-
-.chip-editor__area.mono {
-  font-size: 12.5px;
-}
-
-.chip-editor__hint {
-  margin: 0;
-  color: var(--muted);
-  font-size: 12px;
 }
 
 .chip-editor__suggestions {

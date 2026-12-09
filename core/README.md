@@ -13,6 +13,9 @@ Home Assistant:
   the recipe (blueprint ↔ recipe ↔ automation), the form model, presets for a room, formulas and
   "Je nachdem", the YAML writer. See `docs/features/blueprints.md`.
 
+- `sensors/`: what HA allows for a sensor by device class (units, state classes), copied from HA;
+  the template helper's form (0.17 K4) and the backend's check of it use the same table.
+
 - **Edit only here.** `node scripts/sync-core.mjs` copies everything into `frontend/src/core/` and
   `backend/src/core/`; each side builds its copy like its own code. The checks fail while a copy
   differs (`scripts/check-core-copies.mjs`).

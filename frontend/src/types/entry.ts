@@ -39,6 +39,8 @@ export type Entry = {
   isGroupHelper?: true;
   /** A "Schalter als …" helper (HA's `switch_as_x`): the switch it shows as a light, cover …. */
   switchAs?: { switchId: string; invert: boolean };
+  /** A template helper made in HA's UI (config entry); sensors and binary sensors are changed here. */
+  isTemplateHelper?: true;
   /** Own extras (overlay); HA does not know about them. */
   isFavorite: boolean;
   note: string | null;

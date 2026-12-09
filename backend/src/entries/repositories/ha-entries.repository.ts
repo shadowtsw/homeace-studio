@@ -21,6 +21,7 @@ import type { EntryRepository, UpdateEntryOptions, CallServiceOptions } from "./
 const GROUP_DOMAIN = "group";
 /** The integration of "Schalter als …" helpers. */
 const SWITCH_AS_DOMAIN = "switch_as_x";
+const TEMPLATE_DOMAIN = "template";
 
 /** Reads entries straight from HA on every call; a cache follows once live updates exist. */
 @Injectable()
@@ -51,6 +52,11 @@ export class HaEntriesRepository implements EntryRepository {
         .filter((entry) => entry.domain === SWITCH_AS_DOMAIN)
         .map((entry) => entry.entry_id),
     );
+    const templateConfigEntryIds = new Set(
+      helperConfigEntries
+        .filter((entry) => entry.domain === TEMPLATE_DOMAIN)
+        .map((entry) => entry.entry_id),
+    );
 
     return mapToEntries({
       registryEntries,
@@ -58,6 +64,7 @@ export class HaEntriesRepository implements EntryRepository {
       helperConfigEntryIds,
       groupConfigEntryIds,
       switchAsConfigEntryIds,
+      templateConfigEntryIds,
       categoriesByScope,
       labels,
       areas,

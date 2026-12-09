@@ -102,7 +102,10 @@
       <span class="mdi mdi-cancel" />{{ message }}
     </p>
 
-    <GroupMemberPicker
+    <EntityPickButton
+      class="group-members__pick"
+      :label="t('group.addMember')"
+      :title="t('group.pickTitle')"
       :selected="members"
       :domains="pickerDomains"
       :is-technical-details-visible="isTechnicalDetailsVisible"
@@ -117,6 +120,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, toRef, watchEffect } from "vue";
 import { useI18n } from "vue-i18n";
 
+import EntityPickButton from "@/components/common/EntityPickButton.vue";
 import { vDropZone } from "@/composables/dragDrop/useDragSession";
 import { useGroupMemberDrop } from "@/composables/groups/useGroupMemberDrop";
 import { useOpenGroup } from "@/composables/groups/useOpenGroup";
@@ -131,8 +135,6 @@ import {
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { domainOf } from "@/utils/entities/entityId";
 import { groupMisfit } from "@/utils/groupHelpers";
-
-import GroupMemberPicker from "./GroupMemberPicker.vue";
 
 /**
  * The members of a group in their order: dragging from the list or "+ Mitglied" adds, arrows move,

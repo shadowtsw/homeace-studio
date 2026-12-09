@@ -88,6 +88,11 @@
             :is-technical-details-visible="isTechnicalDetailsVisible"
           />
           <SwitchAsSettingsView v-else-if="entry.switchAs" :entry="entry" />
+          <TemplateSettingsView
+            v-else-if="entry.isTemplateHelper"
+            :entry="entry"
+            :is-technical-details-visible="isTechnicalDetailsVisible"
+          />
           <HelperSettingsView
             v-else
             :entry="entry"
@@ -149,6 +154,7 @@ import SaveFooter from "@/components/common/SaveFooter.vue";
 import GroupSettingsView from "@/components/helpers/groups/GroupSettingsView.vue";
 import SwitchAsSettingsView from "@/components/helpers/switchAs/SwitchAsSettingsView.vue";
 import HelperSettingsView from "@/components/helpers/HelperSettingsView.vue";
+import TemplateSettingsView from "@/components/helpers/templates/TemplateSettingsView.vue";
 import SceneEditorView from "@/components/scenes/SceneEditorView.vue";
 import VersionSaveNote from "@/components/versions/VersionSaveNote.vue";
 import VersionsView from "@/components/versions/VersionsView.vue";

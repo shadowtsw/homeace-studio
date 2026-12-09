@@ -61,6 +61,12 @@ export type Entry = {
    * cover … and whether it inverts. Left out for everything else; checked again on delete.
    */
   switchAs?: { switchId: string; invert: boolean };
+  /**
+   * A template helper (config entry of the integration "template"); HomeAce Studio changes sensors
+   * and binary sensors and shows the other kinds. Left out for everything else; checked again on
+   * every change.
+   */
+  isTemplateHelper?: true;
   /** Own extras from the overlay; HA does not know about them. */
   isFavorite: boolean;
   note: string | null;

@@ -1,0 +1,92 @@
+# Formulas (templates) and the formula window
+
+HA's Jinja templates (`{{ … }}`, `{% … %}`), called "Formel" in the app. Since 0.17 (pool #7) the
+flow shows two simple patterns in words, any other formula as written, marks a formula red when it
+names an entity HA does not have, and edits every formula in one window with HA's "Ergebnis jetzt".
+Template helpers (K4, 0.17) use the same window.
+
+Owner's decisions: dummy version 75 part 1–2 (08.12.2026, "Templates lesbar", "Ergebnis jetzt"),
+"Formel-Fenster entschieden" (08.12.), the red mark and "In Formel einfügen" for other entities
+(09.12.). Words are in the change log of the planning file.
+
+## Where what lives
+
+| What | File |
+| --- | --- |
+| The two patterns, entity IDs in a formula, unknown IDs, "Meintest du …?", the insert snippet | `frontend/src/utils/templates/formulaPatterns.ts` |
+| HA's result as one line ("✓ wahr", "22,5", lists as JSON) | `frontend/src/utils/templates/resultText.ts` |
+| Marking formula chips in the flow (pattern, formula, red) | `frontend/src/utils/flow/markFormulaChips.ts`, used by `composables/flow/useDisplayFlow.ts` |
+| The chip itself (`formulaLook`) | `frontend/src/components/flow/FlowBlockChip.vue` |
+| The formula window | `frontend/src/components/flow/FormulaEditor.vue`, inside `ChipEditorPopover.vue` for `editor.type === "template"` |
+| "Ergebnis jetzt": typing pause, newest wins | `frontend/src/composables/templates/useFormulaResult.ts`, `services/templatesService.ts`, `constants/templates.ts` |
+| The picker button (shared with "+ Mitglied") | `frontend/src/components/common/EntityPickButton.vue` |
+| What HA has (IDs and domains), null until loaded | `knownEntities` in `frontend/src/stores/lookupsStore.ts` |
+| Backend: `POST /api/templates/render` | `backend/src/templates/` (see [../api.md](../api.md#post-apitemplatesrender)) |
+| Demo: a small reader for simple formulas, no `eval` | `backend/src/demo/fake-ha/templates.ts` |
+
+## Call chain
+
+```text
+flow chip  ── toDisplayFlow → markGoneChips → markFormulaChips(known, names)   (text only, no request)
+             FlowBlockChip: "Wert von [X]" · "[X] ist an/aus" · ƒ formula · red with reason on hover
+click      ── ChipEditorPopover → FormulaEditor (v-model = the text "Übernehmen" sends)
+               EntityPickButton → "In Formel einfügen" → CodeEditor.insertAtCursor
+               useFormulaResult: 450 ms pause → POST /api/templates/render → HA render_template
+```
+
+## Rules
+
+- **Never rewrite what the user did not touch.** The patterns are only read; the config keeps the text
+  as it is. A pattern needs the exact form: `{{ states('x') | float }}` (no default, no arithmetic) or
+  `{{ is_state('x', 'on'|'off') }}`, spaces and either quote allowed. `| float(0)`, `+ 1`, text around
+  it: a formula.
+- **Which chips:** every chip whose editor is the template editor and whose value is a template, and a
+  read-only chip whose text is one. Entity chips never. Blueprint recipes keep their own formula look
+  (`chip.formula`, ingredients).
+- **Red (owner 09.12.):** a formula is red when it names an entity HA does not have, decided from the
+  entity list the app already has (`lookups.knownEntities`: enabled and disabled entities and the
+  entries), **never** by asking HA in the background. Only IDs in quotes or after `states.` count, and
+  only of a domain HA has (a quoted "image.png" in a home without images is text). While the entity
+  list is not loaded nothing turns red; a flow with formulas loads it once (`loadEntities`). Errors only
+  HA finds (a typo in a filter) show in the window under "Ergebnis jetzt".
+- **"In Formel einfügen" (owner 09.12.):** a number (`counter`, `input_number`, `number`, a sensor with
+  a unit or a numeric state) → `states('…') | float`; on/off (`binary_sensor`, `input_boolean`, `light`,
+  `switch`, … by domain) → `is_state('…', 'on')`; anything else (text sensor, person, selection) →
+  `states('…')`. Nothing is hidden. An empty formula gets `{{ }}` around it; otherwise the snippet goes
+  to the cursor. The owner wants to see in real use how this works; it is on the test list.
+- **"Ergebnis jetzt":** only the open window asks, only for the person typing, after 450 ms without a
+  key; a newer text makes every older answer void (`asked` counter in the browser, `superseded` in the
+  backend). Empty or longer than 10,000 characters: not sent. HA's error is plain text. No answer: "Gerade
+  nicht abrufbar", saving still works. Nothing blocks "Übernehmen": HA decides what it takes.
+- **"Meintest du …? Ersetzen":** for each unknown ID (at most three) the closest ID HA has, at most three
+  letters away and only when no other is equally close. Replacing only on a click; it changes the ID
+  where it stands as one (in quotes or after `states.`).
+- **Layout (owner 08.12.):** picker and "In Formel einfügen" on top, `CodeEditor` (Jinja2, 7 lines)
+  below, then a blank line, "Ergebnis jetzt", a blank line, "Beobachtet". One fixed size
+  (520 × min(520 px, 82 vh)), the result box scrolls; "Übernehmen" stays at the bottom.
+
+- **The page stays still (0.17 find 6):** while the window or the picker of `EntityPickButton` is open,
+  `usePageScrollLock` holds the page behind; the window and the picker carry `data-own-scroll`, so
+  their lists, the code editor and the result box still scroll.
+- **Demo:** "Terrace evening mood" (script) shows "Wert von Terrace brightness at night"; "Preheat the
+  bathroom" has a formula condition that stays a formula. The unused helper "Office target
+  temperature" stays unused on purpose (an example of the check-up and its tests).
+
+## Pitfalls
+
+- `strict: true` in HA: `states('unknown.x')` is still `unknown`, not an error, so the red mark and
+  "Meintest du …?" come from the app, not from HA.
+- The chip's words come from one message with `{name}` ("Wert von {name}", "{name} ist an"); the order
+  differs per language, so the chip splits the message at the name instead of gluing words.
+- Escape closes the window like every popup, also from inside the code editor (CodeMirror's "Escape,
+  then Tab leaves" does not apply here).
+- The picker in the window is `EntityPickButton`, as "+ Mitglied" of groups. Click probes 32 and 33
+  find it by `:is(.entity-pick, .group-member-picker)`, so they run against older images too.
+
+## Not yet
+
+- A plain number field cannot be turned into a formula from the window (the dummy had no switch for
+  it); a formula field and a field that already holds a template open the window.
+- Template helpers (K4) are in 0.17.0: [helpers.md](helpers.md#template-helpers). Their tab shows the
+  formulas of the kinds changed in HA with their result, without "Meintest du …?". A rename of an
+  entity does not change the IDs inside a template helper's formulas yet.

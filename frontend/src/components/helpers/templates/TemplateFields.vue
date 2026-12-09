@@ -1,0 +1,197 @@
+<template>
+  <div class="template-fields">
+    <!-- HA's "Zustand": the formula window's editor with "Ergebnis jetzt" (0.17 #7) -->
+    <FormSection :title="words.field('state', t('templateHelper.state'))" :is-flat="isFlat">
+      <FormulaEditor
+        class="template-fields__formula"
+        :model-value="modelValue.state"
+        :is-technical-details-visible="isTechnicalDetailsVisible"
+        data-template-state
+        @update:model-value="(state: string) => change({ state })"
+      />
+      <p
+        v-if="problem === 'stateEmpty' && isProblemShown"
+        class="field-problem template-fields__wide"
+      >
+        {{ t("templateHelper.problems.stateEmpty") }}
+      </p>
+    </FormSection>
+
+    <!-- "Darstellung" in a card of its own (Leitstand 08.12.): classes in one row, the unit below -->
+    <FormSection :title="t('templateHelper.display')" :is-flat="isFlat" data-template-display>
+      <FormField
+        v-slot="{ id }"
+        :label="words.field('device_class', t('templateHelper.deviceClass'))"
+        :is-half="kind === 'sensor'"
+      >
+        <SelectField
+          :id="id"
+          :model-value="modelValue.deviceClass ?? NONE"
+          :options="deviceClassOptions"
+          data-template-device-class
+          @update:model-value="chooseDeviceClass"
+        />
+      </FormField>
+
+      <template v-if="kind === 'sensor'">
+        <FormField
+          v-slot="{ id }"
+          :label="words.field('state_class', t('templateHelper.stateClass'))"
+          is-half
+          :problem="
+            isShown('stateClassNotAllowed')
+              ? t('templateHelper.problems.stateClassNotAllowed')
+              : undefined
+          "
+        >
+          <SelectField
+            :id="id"
+            :model-value="modelValue.stateClass ?? NONE"
+            :options="stateClassOptions"
+            :disabled="stateClassOptions.length === 1"
+            data-template-state-class
+            @update:model-value="(value: string) => change({ stateClass: value || null })"
+          />
+        </FormField>
+
+        <FormField
+          v-slot="{ id }"
+          :label="words.field('unit_of_measurement', t('templateHelper.unit'))"
+          :hint="unitChoices ? undefined : t('templateHelper.unitFree')"
+          :problem="unitProblem"
+        >
+          <SelectField
+            v-if="unitChoices"
+            :id="id"
+            :model-value="modelValue.unit ?? NONE"
+            :options="unitOptions"
+            :disabled="unitOptions.length === 1"
+            data-template-unit
+            @update:model-value="(value: string) => change({ unit: value || null })"
+          />
+          <TextSuggestField
+            v-else
+            :model-value="modelValue.unit ?? ''"
+            :suggestions="KNOWN_UNITS"
+            :label="words.field('unit_of_measurement', t('templateHelper.unit'))"
+            :placeholder="t('templateHelper.unitPlaceholder')"
+            :maxlength="MAX_UNIT_LENGTH"
+            data-template-unit
+            @update:model-value="(value: string) => change({ unit: value.trim() ? value : null })"
+          />
+        </FormField>
+      </template>
+    </FormSection>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed } from "vue";
+import { useI18n } from "vue-i18n";
+
+import FormField from "@/components/common/FormField.vue";
+import FormSection from "@/components/common/FormSection.vue";
+import SelectField from "@/components/common/SelectField.vue";
+import TextSuggestField from "@/components/common/TextSuggestField.vue";
+import FormulaEditor from "@/components/flow/FormulaEditor.vue";
+import { useTemplateWords } from "@/composables/templates/useTemplateWords";
+import type { EditableTemplateKind, TemplateSettings } from "@/constants/templateHelpers";
+import {
+  BINARY_SENSOR_DEVICE_CLASSES,
+  SENSOR_DEVICE_CLASSES,
+  unitsFor,
+} from "@/core/sensors/sensorClasses";
+import {
+  fitToDeviceClass,
+  KNOWN_UNITS,
+  stateClassChoices,
+  templateProblem,
+  type TemplateProblem,
+} from "@/utils/templates/templateSettings";
+
+/** "Keine" in a choice; the backend gets null. */
+const NONE = "";
+/** The backend's limit (`MAX_UNIT_LENGTH`). */
+const MAX_UNIT_LENGTH = 32;
+
+/**
+ * The fields of a sensor or binary sensor template helper (0.17 K4): HA's "Zustand" in the formula
+ * editor with its live result, and "Darstellung" (device class, state class, unit) filtered like HA's
+ * own form. HA's words where HA has them. Used by the settings tab and by "Neuen Helfer anlegen".
+ */
+const props = defineProps<{
+  modelValue: TemplateSettings;
+  kind: EditableTemplateKind;
+  isTechnicalDetailsVisible: boolean;
+  /** In a dialog: the dialog is the card. */
+  isFlat?: boolean;
+  /** Problems are named after a click on save, like empty required fields. */
+  isProblemShown?: boolean;
+}>();
+
+const emit = defineEmits<{ "update:modelValue": [settings: TemplateSettings] }>();
+
+const { t, locale } = useI18n();
+const words = useTemplateWords();
+
+const problem = computed(() => templateProblem({ kind: props.kind, settings: props.modelValue }));
+const isShown = (which: TemplateProblem): boolean =>
+  problem.value === which && props.isProblemShown === true;
+
+function change(part: Partial<TemplateSettings>): void {
+  emit("update:modelValue", { ...props.modelValue, ...part });
+}
+
+function chooseDeviceClass(value: string): void {
+  const settings = { ...props.modelValue, deviceClass: value || null };
+  emit("update:modelValue", fitToDeviceClass({ kind: props.kind, settings }));
+}
+
+const byLabel = (first: { label: string }, second: { label: string }): number =>
+  first.label.localeCompare(second.label, locale.value);
+
+const deviceClassOptions = computed(() => {
+  const classes = props.kind === "sensor" ? SENSOR_DEVICE_CLASSES : BINARY_SENSOR_DEVICE_CLASSES;
+  const options = classes
+    .map((value) => ({ value: value as string, label: words.deviceClass(props.kind, value) }))
+    .sort(byLabel);
+
+  return [{ value: NONE, label: t("templateHelper.none") }, ...options];
+});
+
+const stateClassOptions = computed(() => [
+  { value: NONE, label: t("templateHelper.none") },
+  ...stateClassChoices(props.modelValue.deviceClass).map((value) => ({
+    value,
+    label: words.stateClass(value),
+  })),
+]);
+
+/** The units the device class allows; null when HA takes any unit. */
+const unitChoices = computed(() => unitsFor(props.modelValue.deviceClass));
+const unitOptions = computed(() =>
+  (unitChoices.value ?? []).map((unit) => ({
+    value: unit ?? NONE,
+    label: unit ?? t("templateHelper.noUnit"),
+  })),
+);
+
+const unitProblem = computed((): string | undefined => {
+  if (isShown("unitMissing")) return t("templateHelper.problems.unitMissing");
+  if (isShown("unitNotAllowed")) return t("templateHelper.problems.unitNotAllowed");
+  return undefined;
+});
+</script>
+
+<style scoped>
+.template-fields {
+  display: grid;
+  gap: 24px;
+}
+
+/* The editor and its result take the whole row of the card's grid */
+.template-fields__formula,
+.template-fields__wide {
+  grid-column: 1 / -1;
+}
+</style>
