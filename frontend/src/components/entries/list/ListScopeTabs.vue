@@ -25,7 +25,13 @@
       }}</span>
     </button>
 
-    <div v-if="menu" class="list-scope-tabs__menu" role="menu" :style="menu.style">
+    <div
+      v-if="menu"
+      class="list-scope-tabs__menu"
+      role="menu"
+      :style="menu.style"
+      data-own-scroll
+    >
       <button
         type="button"
         role="menuitem"
@@ -63,6 +69,7 @@ import { onClickOutside, useEventListener } from "@vueuse/core";
 import { ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
 import { useModifierKey } from "@/composables/useModifierKey";
 import { LIST_SCOPES, SCOPE_ENTITIES, type ListScope } from "@/constants/entries";
 import { isListNarrowed } from "@/utils/entries/emptyList";
@@ -140,6 +147,8 @@ for (const name of ["pointerup", "pointercancel", "scroll"]) {
   });
 }
 onClickOutside(root, () => (menu.value = null));
+// Scrolling there leaves the page behind still (0.17-Fund 6, usePageScrollLock)
+usePageScrollLock(() => menu.value !== null);
 </script>
 
 <style scoped>

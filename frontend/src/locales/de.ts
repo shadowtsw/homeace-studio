@@ -1736,8 +1736,13 @@ export default {
         nothingAtAll: "Nichts davon gibt es bei dir.",
         everywhere: "Überall zeigen ({count})",
         loose: "Gehört zu keinem Raum",
-        /** Under "Alle" with a long list (0.17-Fund 5); the navigation narrows it, no filter bar. */
+        /** After "Nicht gefiltert ·" in the line under the search (0.17-Fund 5, 7). */
         narrowHint: "Bereich links wählen grenzt ein.",
+        /** The line under the search (0.17-Fund 7): which filter the navigation sets, always shown. */
+        filteredArea: "Gefiltert: Bereich „{name}“",
+        filteredFolder: "Gefiltert: Ordner „{name}“",
+        notFiltered: "Nicht gefiltert",
+        showEverywhere: "Überall zeigen",
         others: "Passt eigentlich nicht",
         showOthers: "Auch zeigen, was nicht passt",
         helperHint: "Statt eines festen Werts geht ein Helfer: Dann gilt immer, was er gerade hat.",

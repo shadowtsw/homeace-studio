@@ -90,8 +90,26 @@
           :placeholder="t('blueprints.fill.list.search')"
           :aria-label="t('blueprints.fill.list.search')"
         />
-        <p v-if="isNarrowHintShown" class="fill-list__say" data-fill-narrow-hint>
-          {{ t("blueprints.fill.list.narrowHint") }}
+        <!-- Which filter the navigation sets, always (0.17-Fund 7); styled like the line of an open
+             group that hides what cannot join it (EntryListHead). One run of text, so it wraps. -->
+        <p class="fill-list__filter" role="status" data-fill-filter-line :data-scope="scope.kind">
+          <template v-if="filterLabel">
+            {{ filterLabel }}
+            <span aria-hidden="true">·</span>
+            <button
+              class="fill-list__filter-show"
+              type="button"
+              data-fill-filter-everywhere
+              @click="showEverywhere"
+            >
+              {{ t("blueprints.fill.list.showEverywhere") }}
+            </button>
+          </template>
+          <template v-else>
+            {{ t("blueprints.fill.list.notFiltered") }}
+            <span aria-hidden="true">·</span>
+            {{ t("blueprints.fill.list.narrowHint") }}
+          </template>
         </p>
         <!-- "Je nachdem" (D1): where a helper goes in as a formula, rows of conditions go too -->
         <button
@@ -157,7 +175,7 @@
             type="button"
             class="btn"
             data-fill-everywhere
-            @click="studio.category = CATEGORY_FILTER.all"
+            @click="showEverywhere"
           >
             {{ t("blueprints.fill.list.everywhere", { count: candidates.fitCount }) }}
           </button>
@@ -363,9 +381,28 @@ const candidates = computed(() => {
 
 const shown = (rows: FillRow[]): FillRow[] => rows.slice(0, LIMIT);
 
-/** 0.17-Fund 5: past about a dozen, the list groups by area; under "Alle" a hint says how to narrow. */
+/**
+ * The line under the search (0.17-Fund 7): "Gefiltert: Bereich „…“" or "Ordner „…“" while the
+ * navigation narrows the list; null under "Alle", where the line says how to narrow (Fund 5).
+ */
+const filterLabel = computed(() => {
+  const current = scope.value;
+  if (current.kind === "area") {
+    return t("blueprints.fill.list.filteredArea", { name: scopeName.value });
+  }
+  if (current.kind === "folder") {
+    return t("blueprints.fill.list.filteredFolder", { name: scopeName.value });
+  }
+  return null;
+});
+
+/** "Überall zeigen": the navigation goes to "Alle"; the new entry's folder stays as it is. */
+function showEverywhere(): void {
+  studio.category = CATEGORY_FILTER.all;
+}
+
+/** 0.17-Fund 5: past about a dozen, the list groups by area. */
 const isLong = computed(() => (candidates.value?.here.length ?? 0) > LONG_FILL_LIST);
-const isNarrowHintShown = computed(() => scope.value.kind === "all" && isLong.value);
 /** Null while short, or when the navigation already points at one area. */
 const hereGroups = computed(() => {
   const list = candidates.value;
@@ -517,6 +554,29 @@ function toggle(id: string): void {
 
 .fill-list__search {
   margin: 0 0 6px;
+}
+
+/* Quiet like the line of an open group that hides what cannot join it (EntryListHead) */
+.fill-list__filter {
+  margin: 0 6px 6px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.fill-list__filter-show {
+  padding: 1px 4px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fill-list__filter-show:hover {
+  background: var(--sunken);
 }
 
 .fill-list__group {

@@ -78,7 +78,14 @@
     class="suggestions__sheet-scrim"
     @click.self="sorting.sheetGroupKey = null"
   >
-    <div class="suggestions__sheet" role="dialog" aria-modal="true" :aria-label="sheetTitle">
+    <!-- Its own list for the window's scroll lock: at its end the step behind stands still -->
+    <div
+      class="suggestions__sheet"
+      role="dialog"
+      aria-modal="true"
+      :aria-label="sheetTitle"
+      data-own-scroll
+    >
       <div class="suggestions__sheet-head">
         <h3>{{ sheetTitle }}</h3>
         <button

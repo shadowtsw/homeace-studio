@@ -3,6 +3,7 @@
     ref="root"
     class="quick-menu"
     role="menu"
+    data-own-scroll
     :style="style"
     :aria-label="title"
     @keydown="onKeydown"
@@ -52,6 +53,7 @@ import { nextTick, onMounted, ref, useTemplateRef } from "vue";
 
 import PopoverClose from "@/components/common/PopoverClose.vue";
 import { usePlainEntityDrag } from "@/composables/dragDrop/usePlainEntityDrag";
+import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
 
 /** One line of the menu; a note explains why something is not offered. */
 export type QuickMenuItem = {
@@ -160,6 +162,8 @@ onMounted(() => {
 });
 onClickOutside(root, () => emit("close"));
 onKeyStroke("Escape", () => emit("close"));
+// Scrolling inside stays inside: the page behind stands still (0.17-Fund 6, usePageScrollLock)
+usePageScrollLock();
 useEventListener(window, "resize", () => emit("close"));
 // It sits fixed in the window, so a scroll closes it; not right after a drop, when the page settles
 useEventListener(

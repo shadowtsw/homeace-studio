@@ -9,6 +9,7 @@
       role="dialog"
       aria-modal="true"
       :aria-label="title"
+      data-own-scroll
       @submit.prevent="emit('submit')"
     >
       <h2>{{ title }}</h2>
@@ -22,6 +23,8 @@
 
 <script setup lang="ts">
 import { onKeyStroke } from "@vueuse/core";
+
+import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
 
 defineProps<{
   title: string;
@@ -37,6 +40,8 @@ const emit = defineEmits<{
 }>();
 
 onKeyStroke("Escape", () => emit("close"));
+// Scrolling inside stays inside: the page behind stands still (0.17-Fund 6, usePageScrollLock)
+usePageScrollLock();
 </script>
 
 <style scoped>

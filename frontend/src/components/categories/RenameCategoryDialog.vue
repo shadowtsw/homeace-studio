@@ -3,6 +3,7 @@
     <form
       class="rename-dialog__panel"
       role="dialog"
+      data-own-scroll
       aria-modal="true"
       :aria-label="t('rename.title')"
       @submit.prevent="submit"
@@ -66,6 +67,7 @@ import { useI18n } from "vue-i18n";
 import { CATEGORY_SEPARATOR } from "@/constants/entries";
 import MissingNote from "@/components/common/MissingNote.vue";
 import { useRequiredFields } from "@/composables/forms/useRequiredFields";
+import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
 import {
   isSameOrBelow,
   lastLevel,
@@ -133,6 +135,8 @@ function submit(): void {
 }
 
 onKeyStroke("Escape", () => emit("cancel"));
+// Scrolling inside stays inside: the page behind stands still (0.17-Fund 6, usePageScrollLock)
+usePageScrollLock();
 
 onMounted(() => {
   input.value?.focus();

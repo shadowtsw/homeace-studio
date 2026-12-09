@@ -33,7 +33,7 @@
         </p>
       </header>
 
-      <div class="whats-new__body">
+      <div class="whats-new__body" data-own-scroll>
         <div v-for="(item, index) in newest.items" :key="index" class="whats-new__item">
           <span class="mdi" :class="item.icon" />
           <div>
@@ -75,6 +75,7 @@ import { computed, nextTick, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import PopoverClose from "@/components/common/PopoverClose.vue";
+import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
 import { CHECKUP_BATTERY } from "@/constants/checkup";
 import { CATEGORY_FILTER } from "@/constants/entries";
 import { SETTINGS_TAB } from "@/constants/settings";
@@ -151,6 +152,8 @@ const root = useTemplateRef("root");
 
 onClickOutside(root, () => whatsNew.close());
 onKeyStroke("Escape", () => whatsNew.close());
+// Scrolling inside stays inside: the page behind stands still (0.17-Fund 6)
+usePageScrollLock(() => whatsNew.isOpen);
 </script>
 
 <style scoped>

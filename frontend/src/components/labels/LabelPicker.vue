@@ -210,8 +210,6 @@ useCloseWhenFieldScrolls({
   flex: 1;
   min-height: 0;
   overflow: auto;
-  /* At its ends the scroll does not go on to the page behind */
-  overscroll-behavior: contain;
 }
 
 .label-picker__row {

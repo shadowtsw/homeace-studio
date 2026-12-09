@@ -53,9 +53,9 @@ v33). `useNoCoverPlacement(field, panel)`:
 2. After each tick (chips may wrap into a new row) it checks again. Still clear: it stays still (no
    jumping). Grown into: it stays on its side and gets shorter, down to 200 px, before it flips.
 3. While it is open, the page behind does not scroll with wheel or finger (`usePageScrollLock`); only its
-   list does, and with `overscroll-behavior: contain` it does not hand the scroll on to the page at its
-   ends (owner's feedback on dummy v34: a mouse slipping off the list moved the page while the picker
-   stayed). The list carries `data-own-scroll`, so the icon search inside it can scroll its grid too.
+   list does, and only as far as it goes, so it does not hand the scroll on to the page at its ends
+   (owner's feedback on dummy v34: a mouse slipping off the list moved the page while the picker
+   stayed). Every popup works this way since 0.17-Fund 6, see [../ui/layout.md](../ui/layout.md#consistency). The list carries `data-own-scroll`, so the icon search inside it can scroll its grid too.
 4. It closes with "Fertig" (owner's wish: beginners look for a button; ticks act at once, so not
    "Schließen"), on Escape, on a window resize, on a click outside and when its field scrolls away
    (scrollbar, keyboard; `useCloseWhenFieldScrolls`). Only the button that opens it (`data-label-toggle`:

@@ -1,7 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, ref, shallowRef } from "vue";
 
-import { ENTRY_ACTION } from "@/constants/entries";
+import { CATEGORY_FILTER, ENTRY_ACTION } from "@/constants/entries";
 import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
 import type { HomeFacts } from "@/core/blueprints/formModel";
 import { prefillForArea } from "@/core/blueprints/prefill";
@@ -16,6 +16,8 @@ import {
 } from "@/services/blueprintsService";
 import { runEntryAction } from "@/services/entriesService";
 import { useLookupsStore } from "@/stores/lookupsStore";
+import { useStudioStore } from "@/stores/studioStore";
+import { scopeOf } from "@/utils/blueprints/fillCandidates";
 import { isEmptyValue } from "@/utils/blueprints/ingredientText";
 import { givenValues, homeFactsOf, isPickable } from "@/utils/blueprints/fillValues";
 import { helperUseOf } from "@/utils/blueprints/helperValues";
@@ -88,6 +90,11 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
   const yamlTexts = ref<Record<string, YamlText>>({});
   /** Name, place and values as they were opened, to ask before dropping typed work. */
   let opened = "";
+  /**
+   * Where the navigation pointed before the filling put it on "Alle" (`showEverything`); dropping
+   * the filling goes back there. Null once created (the page opens the new entry in its folder).
+   */
+  const navigationBefore = ref<string | null>(null);
 
   const home = computed<HomeFacts>(() =>
     homeFactsOf({
@@ -134,6 +141,7 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
     categoryPath: string | null;
     areaId: string | null;
   }): Promise<void> {
+    navigationBefore.value = null;
     await loadDevices();
     const prefill = prefillForArea({ ingredients: recipe.ingredients, home: home.value, areaId });
     const folderName = categoryPath?.split("/").pop() ?? "";
@@ -217,6 +225,24 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
     fill.value = null;
     yamlTexts.value = {};
     opened = "";
+    // Left without creating: back to the folder it started from, unless one looked elsewhere since
+    const studio = useStudioStore();
+    if (navigationBefore.value !== null && studio.category === CATEGORY_FILTER.all) {
+      studio.category = navigationBefore.value;
+    }
+    navigationBefore.value = null;
+  }
+
+  /**
+   * A filling with a folder starts on "Überall" (owner 09.12.: „start ist überall“): the list shows
+   * everything that fits, not what the target folder holds. A page that shows everything anyway
+   * (Blueprints) stays as it is.
+   */
+  function showEverything(): void {
+    const studio = useStudioStore();
+    if (scopeOf(studio.category).kind === "all") return;
+    navigationBefore.value = studio.category;
+    studio.category = CATEGORY_FILTER.all;
   }
 
   /**
@@ -237,6 +263,7 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
         labelIds: [...current.labelIds],
         values: givenValues(current.values),
       });
+      navigationBefore.value = null;
       if (current.target.domain !== FLOW_DOMAIN_AUTOMATION || current.isOn) {
         return { ...created, isLeftOn: false };
       }
@@ -307,6 +334,7 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
     setArea,
     mark,
     drop,
+    showEverything,
     create,
   };
 });

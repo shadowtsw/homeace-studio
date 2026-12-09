@@ -1739,6 +1739,10 @@ const es: MessageSchema = {
         loose: "No pertenece a ninguna habitación",
         /** Under "Alle" with a long list (0.17-Fund 5); the navigation narrows it, no filter bar. */
         narrowHint: "Elegir un área a la izquierda acota la lista.",
+        filteredArea: "Filtrado: área “{name}”",
+        filteredFolder: "Filtrado: carpeta “{name}”",
+        notFiltered: "Sin filtrar",
+        showEverywhere: "Mostrar en todas partes",
         others: "En realidad no encaja",
         showOthers: "Mostrar también lo que no encaja",
         helperHint:

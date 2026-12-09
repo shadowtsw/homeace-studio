@@ -46,7 +46,7 @@
           <span class="mdi mdi-plus" />
           <span class="entry-list-head__new-label">{{ t("list.new") }}</span>
         </button>
-        <div v-if="isNewMenuOpen" class="entry-list-head__new-menu" role="menu">
+        <div v-if="isNewMenuOpen" class="entry-list-head__new-menu" role="menu" data-own-scroll>
           <button
             v-for="kind in NEW_ENTRY_KINDS"
             :key="kind"
@@ -107,6 +107,7 @@ import { useI18n } from "vue-i18n";
 import type { MenuOpening } from "@/composables/blueprints/useFromBlueprint";
 import type { ListTitle } from "@/composables/entryList/useListTitle";
 import { useOpenGroup } from "@/composables/groups/useOpenGroup";
+import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
 import {
   ENTRY_KIND,
   ENTRY_KIND_ICON,
@@ -153,6 +154,8 @@ const isNewMenuOpen = ref(false);
 const newMenu = useTemplateRef("newMenu");
 
 onClickOutside(newMenu, () => (isNewMenuOpen.value = false));
+// Scrolling there leaves the page behind still (0.17-Fund 6, usePageScrollLock)
+usePageScrollLock(isNewMenuOpen);
 
 /** A group is a helper: it gets the helpers' color. */
 const kindOf = (kind: NewEntryKind): string =>

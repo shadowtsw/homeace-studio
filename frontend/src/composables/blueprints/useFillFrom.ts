@@ -8,6 +8,11 @@ import { blueprintKey, isUnusable } from "@/utils/blueprints/blueprintList";
  * "Aus Blueprint …": opens it and fills it in like "Verwenden", the folder (if any) already in the
  * card "Ort". Nothing reaches HA before "In HA anlegen". A blueprint HA cannot read or that fails
  * the check stays open and says why.
+ *
+ * With a folder it starts with "Überall" (owner 09.12.: „start ist überall“): the list shows
+ * everything that fits, not what the folder holds; the folder is where the new entry goes. An area
+ * on the left narrows it as usual, and the line under the search says so (0.17-Fund 7). Left
+ * without creating, the navigation goes back to where it was.
  */
 export function useFillFrom() {
   const blueprints = useBlueprintsStore();
@@ -43,6 +48,7 @@ export function useFillFrom() {
       categoryPath,
       areaId: null,
     });
+    if (categoryPath !== null) fillStore.showEverything();
     return true;
   }
 

@@ -64,7 +64,7 @@
           </div>
         </div>
 
-        <div class="version-dialog__body">
+        <div class="version-dialog__body" data-own-scroll>
           <p v-if="isLoading" class="version-dialog__same">{{ t("versions.loading") }}</p>
           <p v-else-if="loadError" class="version-dialog__same">{{ t("versions.loadFailed") }}</p>
           <template v-else>
@@ -119,6 +119,7 @@ import { useI18n } from "vue-i18n";
 import SegmentedControl from "@/components/common/SegmentedControl.vue";
 import VersionCompareRows from "@/components/versions/VersionCompareRows.vue";
 import VersionPicker from "@/components/versions/VersionPicker.vue";
+import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
 import { useVersionLines } from "@/composables/versions/useVersionLines";
 import type { BlueprintDomain } from "@/core/blueprints/blueprintFormat";
 import type { Recipe } from "@/core/blueprints/recipe";
@@ -163,6 +164,8 @@ const showOptions = computed<SegmentedOption<(typeof SHOWS)[number]>[]>(() =>
 );
 const mode = ref<Mode>("view");
 onKeyStroke("Escape", () => emit("close"));
+// Scrolling inside stays inside: the page behind stands still (0.17-Fund 6, usePageScrollLock)
+usePageScrollLock();
 
 const kind = computed(() => ({ kind: props.target.domain, entityId: "" }));
 const { linesFor, whenOf } = useVersionLines({ entry: kind });

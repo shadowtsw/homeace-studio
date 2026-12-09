@@ -1745,6 +1745,10 @@ const ru: MessageSchema = {
         loose: "Не относится ни к одной комнате",
         /** Under "Alle" with a long list (0.17-Fund 5); the navigation narrows it, no filter bar. */
         narrowHint: "Выбор пространства слева сужает список.",
+        filteredArea: "Фильтр: пространство «{name}»",
+        filteredFolder: "Фильтр: папка «{name}»",
+        notFiltered: "Без фильтра",
+        showEverywhere: "Показать везде",
         others: "На самом деле не подходит",
         showOthers: "Показать и то, что не подходит",
         helperHint:

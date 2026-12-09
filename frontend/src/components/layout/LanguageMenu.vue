@@ -11,7 +11,7 @@
       {{ settings.locale.toUpperCase() }}<span class="mdi mdi-chevron-down" />
     </button>
 
-    <div v-if="isOpen" class="language-menu__panel" role="menu">
+    <div v-if="isOpen" class="language-menu__panel" role="menu" data-own-scroll>
       <button
         v-for="code in APP_LOCALES"
         :key="code"
@@ -33,6 +33,7 @@ import { onClickOutside, onKeyStroke } from "@vueuse/core";
 import { ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
 import { APP_LOCALES, LOCALE_NAMES, type AppLocale } from "@/i18n";
 import { useSettingsStore } from "@/stores/settingsStore";
 
@@ -49,6 +50,8 @@ function pick(code: AppLocale): void {
 
 onClickOutside(root, () => (isOpen.value = false));
 onKeyStroke("Escape", () => (isOpen.value = false));
+// Scrolling there leaves the page behind still (0.17-Fund 6, usePageScrollLock)
+usePageScrollLock(isOpen);
 </script>
 
 <style scoped>
