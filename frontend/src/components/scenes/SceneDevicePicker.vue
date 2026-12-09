@@ -3,7 +3,13 @@
     <button ref="button" class="btn" type="button" @click="toggle">
       <span class="mdi mdi-plus" /> {{ t("scene.add") }}
     </button>
-    <div v-if="isOpen" ref="panel" class="scene-device-picker__panel" :style="panelStyle">
+    <div
+      v-if="isOpen"
+      ref="panel"
+      class="scene-device-picker__panel"
+      :style="panelStyle"
+      data-own-scroll
+    >
       <div class="scene-device-picker__head">
         <span class="scene-device-picker__title">{{ t("scene.add") }}</span>
         <PopoverClose @close="isOpen = false" />
@@ -30,6 +36,7 @@ import { useI18n } from "vue-i18n";
 
 import PopoverClose from "@/components/common/PopoverClose.vue";
 import EntityPicker from "@/components/flow/EntityPicker.vue";
+import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
 import { useLookupsStore } from "@/stores/lookupsStore";
 
 defineProps<{
@@ -57,6 +64,8 @@ const button = useTemplateRef("button");
 const panel = useTemplateRef("panel");
 
 onClickOutside(root, () => (isOpen.value = false));
+// Scrolling inside stays inside: the page behind stands still (0.17-Fund 6)
+usePageScrollLock(isOpen);
 
 /**
  * Places the picker next to its button within the window: below when it fits there, otherwise on the

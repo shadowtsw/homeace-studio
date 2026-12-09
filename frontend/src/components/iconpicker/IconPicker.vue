@@ -251,8 +251,6 @@ usePageScrollLock();
   min-height: 120px;
   padding: 2px;
   overflow: auto;
-  /* At its ends the scroll does not go on to the page behind */
-  overscroll-behavior: contain;
 }
 
 .icon-picker__cell {

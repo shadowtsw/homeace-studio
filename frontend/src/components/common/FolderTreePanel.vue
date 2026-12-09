@@ -18,7 +18,7 @@
       />
       <PopoverClose @close="emit('close')" />
     </div>
-    <ul class="folder-tree-panel__tree">
+    <ul class="folder-tree-panel__tree" data-own-scroll>
       <template v-for="row in rows" :key="row.node.path">
         <li class="folder-tree-panel__row" :style="{ paddingLeft: `${row.depth * 16}px` }">
           <button
@@ -96,6 +96,7 @@
 import { computed, onMounted, ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
 import { CATEGORY_SEPARATOR } from "@/constants/entries";
 import { cleanFolderPath } from "@/utils/categories/categoryPath";
 import { buildCategoryTree, type CategoryNode } from "@/utils/categories/categoryTree";
@@ -186,6 +187,8 @@ function toggleNode(path: string): void {
 }
 
 onMounted(() => searchInput.value?.focus());
+// Scrolling inside stays inside: the page behind stands still (0.17-Fund 6, usePageScrollLock)
+usePageScrollLock();
 </script>
 
 <style scoped>

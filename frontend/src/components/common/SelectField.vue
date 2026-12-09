@@ -40,6 +40,7 @@
       ref="list"
       class="select-field__list"
       role="listbox"
+      data-own-scroll
       @mousedown.prevent
     >
       <li
@@ -66,6 +67,7 @@
 import { onClickOutside, useMediaQuery } from "@vueuse/core";
 import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef } from "vue";
 
+import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
 import { useOpensUp } from "@/composables/useOpensUp";
 
 export type SelectOption<V> = { value: V; label: string };
@@ -183,6 +185,8 @@ function onKey(event: KeyboardEvent): void {
 }
 
 onClickOutside(root, close);
+// Scrolling the list stays in the list: the page behind stands still (0.17-Fund 6)
+usePageScrollLock(isOpen);
 onBeforeUnmount(() => clearTimeout(typedTimer));
 
 /** Focuses the field, e.g. as the first field of a dialog. */

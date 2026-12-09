@@ -22,7 +22,7 @@
         </header>
 
         <!-- Fixed size (owner rule): rows that come and go only change what scrolls here -->
-        <div class="notify-dialog__body">
+        <div class="notify-dialog__body" data-own-scroll>
           <div class="notify-form">
             <label :for="ids.percent">{{ t("battery.notify.percentLabel") }}</label>
             <SelectField
@@ -218,6 +218,7 @@ import SelectField from "@/components/common/SelectField.vue";
 import { APP_LOCALES, DEFAULT_LOCALE, type AppLocale } from "@/i18n";
 import { useNotifyTargets } from "@/composables/battery/useNotifyTargets";
 import { useRequiredFields } from "@/composables/forms/useRequiredFields";
+import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
 import type {
   NotifyChoice,
   NotifyOptions,
@@ -462,6 +463,8 @@ onKeyStroke("Escape", () => {
   if (!isBusy.value) emit("close");
 });
 onMounted(() => first.value?.focus());
+// Scrolling inside stays inside: the page behind stands still (0.17-Fund 6, usePageScrollLock)
+usePageScrollLock();
 </script>
 
 <style scoped>
