@@ -63,6 +63,18 @@ describe("entry actions", () => {
     expect(canDelete(entry({ domain: "input_boolean", isInRegistry: false }))).toBe(false);
     expect(canDelete(entry({ domain: "automation", isInRegistry: false }))).toBe(false);
   });
+
+  it("deletes 'Schalter als …' helpers (that shows the switch again), never copies them", () => {
+    const switchAs = entry({
+      kind: "helper",
+      domain: "light",
+      switchAs: { switchId: "switch.steckdose", invert: false },
+    });
+
+    expect(canDelete(switchAs)).toBe(true);
+    expect(canDuplicate(switchAs)).toBe(false);
+    expect(hasEditableSettings(switchAs)).toBe(false);
+  });
 });
 
 describe("canDuplicate and hasEditableSettings", () => {

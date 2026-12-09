@@ -1228,6 +1228,82 @@ const fr: MessageSchema = {
     faster: "Plus rapide : {key}+clic",
     ctrl: "Ctrl",
   },
+  /** "Schalter als Leuchte, Abdeckung …" (HA's switch_as_x); kinds in HA's own words. */
+  switchAs: {
+    kinds: {
+      light: "Lumière",
+      cover: "Ouverture",
+      fan: "Ventilateur",
+      lock: "Verrou",
+      siren: "Sirène",
+      valve: "Vanne",
+    },
+    types: {
+      light: "Interrupteur en lumière",
+      cover: "Interrupteur en ouverture",
+      fan: "Interrupteur en ventilateur",
+      lock: "Interrupteur en verrou",
+      siren: "Interrupteur en sirène",
+      valve: "Interrupteur en vanne",
+    },
+    invertOn: {
+      cover: "Fermé",
+      lock: "Verrouillé",
+      valve: "Fermée",
+    },
+    start: "Afficher comme lumière, ouverture …",
+    intro:
+      "Si autre chose est branché sur l'interrupteur, une lampe par exemple, il peut apparaître dans Home Assistant comme lumière, ouverture et plus.",
+    whileDisabled: "Seulement une fois l'interrupteur activé",
+    nowHidden:
+      "Apparaît dans Home Assistant comme {kind} « {name} » (entrée). L'interrupteur est masqué et continue de commuter.",
+    nowVisible:
+      "Apparaît dans Home Assistant comme {kind} « {name} » (entrée). L'interrupteur est visible et continue de commuter.",
+    toHelper: "Vers l'entrée",
+    undo: "Revenir à l'interrupteur …",
+    menuNow: "Apparaît comme {kind}",
+    invert: "Inverser l'état",
+    created:
+      "Créé : {kind} « {name} ». L'interrupteur est maintenant masqué et continue de commuter.",
+    deleteShows: "L'interrupteur « {name} » sera de nouveau visible dans Home Assistant.",
+    deleteStaysHidden: "« {name} » reste masqué, car vous l'aviez masqué vous-même.",
+    dialog: {
+      title: "Afficher « {name} » comme …",
+      kinds: "Afficher comme",
+      invertHint:
+        "Pour les interrupteurs qui fonctionnent à l'envers : « allumé » sur l'interrupteur signifie alors « {state} ».",
+      noInvert:
+        "Home Assistant ne propose « Inverser l'état » que pour les ouvertures, les serrures et les vannes.",
+      what: {
+        light:
+          "Home Assistant crée une nouvelle lumière « {name} » et masque l'interrupteur. L'interrupteur reste et continue de commuter.",
+        cover:
+          "Home Assistant crée une nouvelle ouverture « {name} » et masque l'interrupteur. L'interrupteur reste et continue de commuter.",
+        fan: "Home Assistant crée un nouveau ventilateur « {name} » et masque l'interrupteur. L'interrupteur reste et continue de commuter.",
+        lock: "Home Assistant crée un nouveau verrou « {name} » et masque l'interrupteur. L'interrupteur reste et continue de commuter.",
+        siren:
+          "Home Assistant crée une nouvelle sirène « {name} » et masque l'interrupteur. L'interrupteur reste et continue de commuter.",
+        valve:
+          "Home Assistant crée une nouvelle vanne « {name} » et masque l'interrupteur. L'interrupteur reste et continue de commuter.",
+      },
+      usedBy:
+        "1 élément utilise l'interrupteur. Il reste tel quel et continue de commuter ; comme dans Home Assistant, rien n'est modifié. | {count} éléments utilisent l'interrupteur. Ils restent tels quels et continuent de commuter ; comme dans Home Assistant, rien n'est modifié.",
+      unused: "Aucun élément n'utilise l'interrupteur.",
+      back: "Pour revenir en arrière, supprimez la nouvelle entrée. L'interrupteur est alors de nouveau visible.",
+      create: "Créer",
+    },
+    settings: {
+      kind: "Type",
+      kindFixed: "Fixé à la création, comme dans Home Assistant.",
+      switch: "Interrupteur",
+      switchHidden: "Masqué ; continue de commuter.",
+      switchVisible: "Visible ; continue de commuter.",
+      switchMissing: "Home Assistant n'a plus cet interrupteur.",
+      invertYes: "Oui : « allumé » signifie « {state} »",
+      invertInHa: "Pour l'instant, cela se modifie uniquement dans Home Assistant.",
+      note: "Pour un autre type, supprimez l'entrée et recréez-la. La suppression rend l'interrupteur de nouveau visible.",
+    },
+  },
   contextMenu: {
     empty: "Rien à faire avec cet élément ici.",
     browserHint: "Menu du navigateur : Maj+clic droit, ou encore un clic droit",

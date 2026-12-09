@@ -89,7 +89,8 @@ so the picked tab stays when clicking through), and no save footer: each part sa
   first and lists who uses it; switching on is locked with the reason when the device or integration
   disabled it); "Anzeige in Home Assistant" (`EntityDisplayForm`: "Anzeigen als", unit, decimal places,
   only what HA offers, with a preview while the unit stays and a warning naming the flows when it
-  changes); `NoteField`; status rows. Without a registry entry only a hint, the note and the status.
+  changes); for a `switch` below it "Als Leuchte, Abdeckung … anzeigen …" (`SwitchAsSection`,
+  [features/helpers.md](../features/helpers.md#schalter-als--switch_as_x)); `NoteField`; status rows. Without a registry entry only a hint, the note and the status.
 - **Area rule (HA 2026.11):** an entity named like its device cannot own an area (`canOwnArea`, the same
   estimate as the backend's `hasOwnName`: an integration name that is just the device's does not count). The
   form then shows the device's area locked ("Bathroom (vom Gerät Bathroom thermostat)") with "Bereich des

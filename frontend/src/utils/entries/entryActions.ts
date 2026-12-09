@@ -49,13 +49,15 @@ export function toggleAction(entry: Entry): EntryAction {
 }
 
 /**
- * Storage helpers, group helpers, automations, scripts and scenes can be deleted here (the backend
- * refuses flows and scenes from packages); template helpers and YAML groups only in HA.
+ * Storage helpers, group helpers, "Schalter als …" helpers, automations, scripts and scenes can be
+ * deleted here (the backend refuses flows and scenes from packages); template helpers and YAML groups
+ * only in HA.
  */
 export function canDelete(entry: Entry): boolean {
   return (
     entry.isInRegistry &&
     (entry.isGroupHelper === true ||
+      entry.switchAs !== undefined ||
       DELETABLE_HELPER_DOMAINS.includes(entry.domain) ||
       DELETABLE_FLOW_DOMAINS.includes(entry.domain) ||
       DELETABLE_SCENE_DOMAINS.includes(entry.domain))

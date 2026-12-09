@@ -44,9 +44,10 @@
       </div>
     </section>
 
-    <section v-if="hasDisplay" class="entity-properties__section">
+    <section v-if="hasDisplay || isSwitch" class="entity-properties__section">
       <h3>{{ t("entity.display.title") }}</h3>
       <EntityDisplayForm
+        v-if="hasDisplay"
         :properties="properties"
         :state="state"
         :flow-names="flowNames"
@@ -54,6 +55,22 @@
         :save-class="saveChanges"
         :save-display="saveDisplay"
       />
+      <!-- "Als Leuchte, Abdeckung … anzeigen …" (HA's switch_as_x), only for switches -->
+      <div
+        v-if="isSwitch"
+        class="entity-properties__card"
+        :class="{ 'entity-properties__switch-as': hasDisplay }"
+      >
+        <SwitchAsSection
+          :entity-id="properties.entityId"
+          :is-disabled="properties.isDisabled"
+          :is-hidden="properties.isHidden"
+          :is-busy="isBusy"
+          @start="emit('switchAs')"
+          @open="(entityId) => emit('openHelper', entityId)"
+          @undo="(helper) => emit('undoSwitchAs', helper)"
+        />
+      </div>
     </section>
   </template>
 
@@ -82,13 +99,15 @@ import { useI18n } from "vue-i18n";
 import CategoryMoveField from "@/components/entries/detail/CategoryMoveField.vue";
 import EntityIdField from "@/components/entries/detail/EntityIdField.vue";
 import NoteField from "@/components/entries/detail/NoteField.vue";
+import SwitchAsSection from "@/components/helpers/switchAs/SwitchAsSection.vue";
+import { SWITCH_DOMAIN } from "@/constants/switchAs";
 import type {
   EntityChanges,
   EntityDisplayChanges,
   EntityProperties,
   RegistryFlagBy,
 } from "@/types/entity";
-import type { Area, Label } from "@/types/entry";
+import type { Area, Entry, Label } from "@/types/entry";
 
 import EntityDisplayForm from "./EntityDisplayForm.vue";
 import EntityIdentityForm from "./EntityIdentityForm.vue";
@@ -127,6 +146,12 @@ const emit = defineEmits<{
   askDisable: [];
   deviceArea: [];
   renameId: [preset: string | null];
+  /** "Als Leuchte, Abdeckung … anzeigen …" */
+  switchAs: [];
+  /** "Zum Helfer": the helper that shows this switch as a light, cover … */
+  openHelper: [entityId: string];
+  /** "Wieder als Schalter …": delete that helper. */
+  undoSwitchAs: [helper: Entry];
 }>();
 
 const { t } = useI18n();
@@ -140,6 +165,9 @@ const hasDisplay = computed(() => {
     display.canSetPrecision
   );
 });
+
+/** Only switches can show up in HA as a light, cover …; HA hides them then. */
+const isSwitch = computed(() => props.properties.domain === SWITCH_DOMAIN);
 
 const byText = (by: RegistryFlagBy, kind: "disabled" | "hidden"): string =>
   by ? t(`entity.by.${kind}.${by}`) : "";
@@ -204,7 +232,8 @@ const statusRows = computed((): StatusRow[] => {
   padding: 16px;
 }
 
-.entity-properties__entity-id {
+.entity-properties__entity-id,
+.entity-properties__switch-as {
   margin-top: 10px;
 }
 

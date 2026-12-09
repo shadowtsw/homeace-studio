@@ -13,6 +13,7 @@ import type { useStudioData } from "@/composables/studio/useStudioData";
 import type { useEntityMenu } from "@/composables/useEntityMenu";
 import { ENTRY_ACTION } from "@/constants/entries";
 import { GROUP_ICON } from "@/constants/groupHelpers";
+import { isSwitchAsKind, SWITCH_AS_ICON, SWITCH_DOMAIN } from "@/constants/switchAs";
 import { useAreasStore } from "@/stores/areasStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useContextMenuStore, type ContextMenuModel } from "@/stores/contextMenuStore";
@@ -180,6 +181,47 @@ export function useStudioContextMenu(options: StudioContextMenuOptions): Context
     ]);
   }
 
+  /**
+   * A switch: "Als Leuchte, Abdeckung … anzeigen …", or, once HA shows it as something else, a line
+   * to that helper (like the details' "Anzeige in Home Assistant").
+   */
+  function switchAsLines(entity: EntityOption): Line[] {
+    if (entity.domain !== SWITCH_DOMAIN) return [];
+
+    const helper = entriesStore.entries.find(
+      (entry) => entry.switchAs?.switchId === entity.entityId,
+    );
+    if (helper && isSwitchAsKind(helper.domain)) {
+      return [
+        {
+          id: "switchAsHelper",
+          label: t("switchAs.menuNow", { kind: t(`switchAs.kinds.${helper.domain}`) }),
+          sub: t("switchAs.toHelper"),
+          icon: SWITCH_AS_ICON[helper.domain],
+          run: () => options.select(helper.entityId),
+        },
+      ];
+    }
+    return [
+      {
+        id: "switchAs",
+        label: t("switchAs.start"),
+        sub: entity.isDisabled ? t("switchAs.whileDisabled") : undefined,
+        icon: "mdi-swap-horizontal",
+        isDisabled: entity.isDisabled,
+        // The dialog names who uses the switch: that needs its details open
+        run: () => {
+          options.select(entity.entityId);
+          entityActions.askSwitchAs({
+            entityId: entity.entityId,
+            name: entity.name,
+            categoryPath: entity.categoryPath,
+          });
+        },
+      },
+    ];
+  }
+
   function entityMenuOf(entityId: string): ContextMenuModel | null {
     if (studio.checkedEntityIds.size > 1 && studio.checkedEntityIds.has(entityId))
       return manyEntities([...studio.checkedEntityIds]);
@@ -246,6 +288,7 @@ export function useStudioContextMenu(options: StudioContextMenuOptions): Context
         isDisabled: entity.isDisabled,
         run: () => void entityActions.save({ entityId, changes: { isHidden: !entity.isHidden } }),
       },
+      ...switchAsLines(entity),
       // The list does not know who disabled it; HA's refusal (device off) comes as a toast
       entity.isDisabled
         ? {

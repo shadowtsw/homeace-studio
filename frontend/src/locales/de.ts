@@ -1212,6 +1212,80 @@ export default {
     faster: "Schneller: {key}+Klick",
     ctrl: "Strg",
   },
+  /** "Schalter als Leuchte, Abdeckung …" (HA's switch_as_x); kinds in HA's own words. */
+  switchAs: {
+    kinds: {
+      light: "Leuchte",
+      cover: "Abdeckung",
+      fan: "Ventilator",
+      lock: "Schloss",
+      siren: "Sirene",
+      valve: "Ventil",
+    },
+    types: {
+      light: "Schalter als Leuchte",
+      cover: "Schalter als Abdeckung",
+      fan: "Schalter als Ventilator",
+      lock: "Schalter als Schloss",
+      siren: "Schalter als Sirene",
+      valve: "Schalter als Ventil",
+    },
+    invertOn: {
+      cover: "Geschlossen",
+      lock: "Verriegelt",
+      valve: "Geschlossen",
+    },
+    start: "Als Leuchte, Abdeckung … anzeigen …",
+    intro:
+      "Hängt etwas anderes am Schalter, zum Beispiel eine Lampe, kann er in Home Assistant als Leuchte, Abdeckung und mehr erscheinen.",
+    whileDisabled: "Geht erst, wenn der Schalter aktiviert ist",
+    nowHidden:
+      "Erscheint in Home Assistant als {kind} „{name}“ (Helfer). Der Schalter ist ausgeblendet und schaltet weiter.",
+    nowVisible:
+      "Erscheint in Home Assistant als {kind} „{name}“ (Helfer). Der Schalter ist sichtbar und schaltet weiter.",
+    toHelper: "Zum Helfer",
+    undo: "Wieder als Schalter …",
+    menuNow: "Erscheint als {kind}",
+    invert: "Zustand umkehren",
+    created: "Angelegt: {kind} „{name}“. Der Schalter ist jetzt ausgeblendet und schaltet weiter.",
+    deleteShows: "Der Schalter „{name}“ ist danach in Home Assistant wieder sichtbar.",
+    deleteStaysHidden: "„{name}“ bleibt ausgeblendet, weil du ihn selbst ausgeblendet hattest.",
+    dialog: {
+      title: "„{name}“ anzeigen als …",
+      kinds: "Anzeigen als",
+      invertHint: "Für Schalter, die andersherum arbeiten: „An“ am Schalter heißt dann „{state}“.",
+      noInvert:
+        "„Zustand umkehren“ bietet Home Assistant nur bei Abdeckung, Schloss und Ventil an.",
+      what: {
+        light:
+          "Home Assistant legt eine neue Leuchte „{name}“ an und blendet den Schalter aus. Der Schalter bleibt und schaltet weiter.",
+        cover:
+          "Home Assistant legt eine neue Abdeckung „{name}“ an und blendet den Schalter aus. Der Schalter bleibt und schaltet weiter.",
+        fan: "Home Assistant legt einen neuen Ventilator „{name}“ an und blendet den Schalter aus. Der Schalter bleibt und schaltet weiter.",
+        lock: "Home Assistant legt ein neues Schloss „{name}“ an und blendet den Schalter aus. Der Schalter bleibt und schaltet weiter.",
+        siren:
+          "Home Assistant legt eine neue Sirene „{name}“ an und blendet den Schalter aus. Der Schalter bleibt und schaltet weiter.",
+        valve:
+          "Home Assistant legt ein neues Ventil „{name}“ an und blendet den Schalter aus. Der Schalter bleibt und schaltet weiter.",
+      },
+      usedBy:
+        "1 Eintrag nutzt den Schalter. Er bleibt, wie er ist, und schaltet weiter; wie in Home Assistant wird nichts umgestellt. | {count} Einträge nutzen den Schalter. Sie bleiben, wie sie sind, und schalten weiter; wie in Home Assistant wird nichts umgestellt.",
+      unused: "Kein Eintrag nutzt den Schalter.",
+      back: "Zurück geht es, indem du den neuen Helfer löschst. Dann ist der Schalter wieder sichtbar.",
+      create: "Anlegen",
+    },
+    settings: {
+      kind: "Art",
+      kindFixed: "Steht beim Anlegen fest, wie in Home Assistant.",
+      switch: "Schalter",
+      switchHidden: "Ausgeblendet; schaltet weiter.",
+      switchVisible: "Sichtbar; schaltet weiter.",
+      switchMissing: "Diesen Schalter gibt es in Home Assistant nicht mehr.",
+      invertYes: "Ja: „An“ heißt „{state}“",
+      invertInHa: "Ändern geht vorerst nur in Home Assistant.",
+      note: "Willst du eine andere Art, lösch den Helfer und leg ihn neu an. Löschen macht den Schalter wieder sichtbar.",
+    },
+  },
   contextMenu: {
     empty: "Für dieses Element gibt es hier nichts.",
     browserHint: "Menü des Browsers: Umschalt+Rechtsklick oder noch einmal rechts klicken",

@@ -45,6 +45,19 @@ describe("helperTypeKey: the helper's kind in the list's second line", () => {
         expect(typeof wordOf(messages, key!), `${locale}: ${key}`).toBe("string");
   });
 
+  it("names 'Schalter als …' helpers by their kind, in every language", () => {
+    const switchAs = { switchId: "switch.steckdose", invert: false };
+    const keys = ["light", "cover", "fan", "lock", "siren", "valve"].map((domain) =>
+      helperTypeKey({ kind: "helper", domain, switchAs }),
+    );
+
+    expect(keys[0]).toBe("switchAs.types.light");
+    for (const [locale, messages] of Object.entries(LOCALES))
+      for (const key of keys)
+        expect(typeof wordOf(messages, key!), `${locale}: ${key}`).toBe("string");
+    expect(helperTypeKey({ kind: "helper", domain: "climate", switchAs })).toBeNull();
+  });
+
   it("other helpers, a light that is no group helper, and other kinds stay without one", () => {
     expect(helperTypeKey({ kind: "helper", domain: "template" })).toBeNull();
     expect(helperTypeKey({ kind: "helper", domain: "group", isGroupHelper: true })).toBeNull();

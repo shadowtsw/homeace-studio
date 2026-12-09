@@ -1,12 +1,13 @@
 # Helpers
 
-HA has two kinds of helpers, and HomeAce Studio treats them differently. Group helpers are config-entry
-helpers HomeAce Studio can write too ([below](#group-helpers), UI in [Group helpers in the UI](#group-helpers-in-the-ui)):
+HA has two kinds of helpers, and HomeAce Studio treats them differently. Group helpers and "Schalter als …"
+are config-entry helpers HomeAce Studio can write too ([below](#group-helpers), UI in [Group helpers in the UI](#group-helpers-in-the-ui)):
 
 | Kind | Domains | Create, settings, copy, delete here | How the backend tells them apart |
 | --- | --- | --- | --- |
 | **Storage helpers** (HA keeps them in its storage collections) | `input_boolean`, `input_button`, `input_number`, `input_text`, `input_select`, `input_datetime`, `counter`, `timer` | yes | registry `platform` is one of `HELPER_TYPES` |
 | **Group helpers** (a config entry of the integration `group`) | the members' kind: `light`, `sensor`, `switch` … (13 kinds) | yes, through HA's own dialogs ([below](#group-helpers)) | registry `platform: group` with a `config_entry_id`, that entry is of `group`, and the entity's `unique_id` is the entry ID |
+| **Schalter als …** (a config entry of `switch_as_x`) | `light`, `cover`, `fan`, `lock`, `siren`, `valve` | create and delete through HA's dialog, settings read only ([below](#schalter-als--switch_as_x)) | registry `platform: switch_as_x`, `unique_id` is the entry ID, `options.switch_as_x.entity_id` names the switch |
 | **Other config-entry helpers** (template, utility_meter, …) | ordinary domains like `sensor` | no, only list, move, properties ("later" note in the settings tab) | `config_entries/get` of type `helper` (`entry.mapper.ts` `detectKind`) |
 
 ## Where what lives
@@ -235,6 +236,53 @@ click on a group in "Helfer" keeps every other helper reachable. The head of the
 nicht in die Gruppe · Anzeigen" (`groupHiddenCount`, below the line of disabled entities), and the empty-list
 text stays away. "Anzeigen" (`showMisfits`) shows them pale for this group only: the next owner (another group,
 or none) leaves them out again; the setting does not change.
+
+## Schalter als … (switch_as_x)
+
+HA's helper "Schalter als x" (integration `switch_as_x`) shows a `switch.*` as a light, cover, fan, lock,
+siren or valve. HomeAce Studio creates and deletes it through HA's own dialog (owner, 09.12., 0.17 P4); it
+writes exactly HA's config entry, no marks, no prefixes. HA hides the switch and builds a new entity
+(`light.<switch object id>` …) on the switch's device, with its name.
+
+| What | File |
+| --- | --- |
+| Kinds (HA's six), which may invert (cover, lock, valve) | `backend/src/helpers/switch-as/switch-as-kinds.ts`, `frontend/src/constants/switchAs.ts` |
+| Read HA's form, build a fresh answer, read the link of a registry entry | `backend/src/helpers/switch-as/switch-as-form.ts` |
+| Create (`POST /api/helpers/switch-as`), delete | `backend/src/helpers/switch-as/switch-as.service.ts`, DTO `helpers/dto/switch-as.dto.ts` |
+| HA calls (config flow, `DELETE …/entry/{id}`, registry) | `backend/src/helpers/switch-as/ha-switch-as.repository.ts` on the shared `helpers/config-flow/` |
+| `entry.switchAs` (`{ switchId, invert }`) on the list's entries | `backend/src/entries/entry.mapper.ts` (`switchAsFlag`) |
+| Demo: the dialog, hiding the switch, the wrapper forwarding services and mirroring the switch | `backend/src/demo/fake-ha/switch-as.ts` |
+| Section in the switch's "Eigenschaften", the dialog, the helper's "Einstellungen" | `frontend/src/components/helpers/switchAs/` |
+| Ask, create, refresh | `frontend/src/composables/actions/useEntityActions.ts` (`askSwitchAs`, `confirmSwitchAs`) |
+
+**Flow.** A switch's details show under "Anzeige in Home Assistant" the card "Als Leuchte, Abdeckung …
+anzeigen …" (`SwitchAsSection`); the right-click menu has the same line under "Home Assistant" (it selects the
+switch first, like disabling). The dialog (`SwitchAsDialog`, fixed size) offers HA's six kinds as tiles in HA's
+words ("Leuchte", "Abdeckung"; owner: we do not translate HA's wording), "Zustand umkehren" (`SwitchToggle`)
+only for cover, lock and valve, says what the kind does, and names how many entries use the switch
+(`dependencies.current`). References are not changed, like in HA. After creating, the switch's card says
+"Erscheint in Home Assistant als Leuchte „…“ (Helfer)" with "Zum Helfer" and "Wieder als Schalter …".
+The helper lists as a helper with its kind ("Schalter als Leuchte"); its "Einstellungen" tab (`SwitchAsSettingsView`) shows kind, switch (link,
+hidden or not) and invert, read only.
+
+**Undo** = delete the helper ("Wieder als Schalter …", the trash icon, the menu). The delete dialog says
+whether the switch shows again (HA unhides it only when it hid it itself, `hidden_by: integration`); afterwards
+the switch opens.
+
+**Rules (security).**
+
+- Only the switch's entity ID, the kind and invert come from the client, checked by the DTO (pattern
+  `switch.<id>`, kind from the six, invert a boolean) and again by the service: the switch must be in HA's
+  registry, enabled and not yet wrapped (`SWITCH_AS_ALREADY` names the helper). HA's form is read; a kind it
+  does not offer or an invert it does not have is refused. The answer to HA is a fresh object
+  (`entity_id`, `target_domain`, `invert` only where allowed), never the client's body.
+- The flow ID comes only from HA's answer and is checked; the dialog is always closed when it does not
+  finish. One create at a time.
+- Delete only an entity of platform `switch_as_x` whose `unique_id` is its config entry, and only when that
+  entry is one of `switch_as_x`; everything else stays `HELPER_NOT_DELETABLE`.
+- Invert: cover and valve open when the switch is on (inverted: closed); a lock is unlocked when on
+  (inverted: locked).
+- Not offered (yet): changing kind or invert later (HA's options can change invert), copying.
 
 ## Recipe: support a new storage helper type
 

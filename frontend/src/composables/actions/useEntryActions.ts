@@ -182,6 +182,8 @@ export function useEntryActions(): EntryActions {
 
     if (!isDeleted) return;
     deletingEntry.value = null;
+    // "Wieder als Schalter …": the switch is back, its details open (dummy V75)
+    if (entry.switchAs) studio.selectEntry(entry.switchAs.switchId);
     // Unsaved edits of a deleted entry have nowhere to go: the browser must not ask about them
     editorStore.dropDraft(entry.entityId);
     drafts.dropHelper(entry.entityId);

@@ -39,6 +39,14 @@
     @cancel="entityActions.cancelBulkArea"
     @confirm="entityActions.confirmBulkArea"
   />
+  <SwitchAsDialog
+    v-if="entityActions.switchAsOf.value"
+    :target="entityActions.switchAsOf.value"
+    :users="switchAsUsers"
+    :is-busy="entityActions.isBusy.value"
+    @cancel="entityActions.cancelSwitchAs"
+    @confirm="entityActions.confirmSwitchAs"
+  />
   <EntityBulkMoreDialog
     v-if="entityActions.bulkMoreIds.value"
     :entities="entitiesOf(entityActions.bulkMoreIds.value)"
@@ -54,6 +62,7 @@ import { useI18n } from "vue-i18n";
 
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
 import DependencyUserRow from "@/components/dependencies/DependencyUserRow.vue";
+import SwitchAsDialog from "@/components/helpers/switchAs/SwitchAsDialog.vue";
 import type { useEntityActions } from "@/composables/actions/useEntityActions";
 import { useDependenciesStore } from "@/stores/dependenciesStore";
 import { useEntriesStore } from "@/stores/entriesStore";
@@ -64,7 +73,10 @@ import DeviceAreaDialog from "./DeviceAreaDialog.vue";
 import EntityBulkAreaDialog from "./EntityBulkAreaDialog.vue";
 import EntityBulkMoreDialog from "./EntityBulkMoreDialog.vue";
 
-/** The dialogs of plain entities: disable?, the device's area, area and more for several. */
+/**
+ * The dialogs of plain entities: disable?, the device's area, area and more for several, and a
+ * switch "anzeigen als …".
+ */
 const props = defineProps<{
   entityActions: ReturnType<typeof useEntityActions>;
 }>();
@@ -84,6 +96,13 @@ function entitiesOf(entityIds: readonly string[]): EntityOption[] {
 /** Who still uses the entity about to be disabled (the open one, so its users are loaded). */
 const disableUsers = computed(() => {
   const entityId = props.entityActions.disabling.value?.entityId;
+  const current = dependencies.current;
+  return entityId && current?.entityId === entityId ? current.usedBy : [];
+});
+
+/** Who uses the switch about to be shown as something else (the open one, so they are loaded). */
+const switchAsUsers = computed(() => {
+  const entityId = props.entityActions.switchAsOf.value?.entityId;
   const current = dependencies.current;
   return entityId && current?.entityId === entityId ? current.usedBy : [];
 });

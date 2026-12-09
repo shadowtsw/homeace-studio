@@ -1211,6 +1211,80 @@ const es: MessageSchema = {
     faster: "Más rápido: {key}+clic",
     ctrl: "Ctrl",
   },
+  /** "Schalter als Leuchte, Abdeckung …" (HA's switch_as_x); kinds in HA's own words. */
+  switchAs: {
+    kinds: {
+      light: "Luz",
+      cover: "Persiana",
+      fan: "Ventilador",
+      lock: "Cerradura",
+      siren: "Sirena",
+      valve: "Válvula",
+    },
+    types: {
+      light: "Interruptor como luz",
+      cover: "Interruptor como persiana",
+      fan: "Interruptor como ventilador",
+      lock: "Interruptor como cerradura",
+      siren: "Interruptor como sirena",
+      valve: "Interruptor como válvula",
+    },
+    invertOn: {
+      cover: "Cerrado",
+      lock: "Bloqueado",
+      valve: "Cerrado",
+    },
+    start: "Mostrar como luz, persiana …",
+    intro:
+      "Si hay otra cosa conectada al interruptor, por ejemplo una lámpara, puede aparecer en Home Assistant como luz, persiana y más.",
+    whileDisabled: "Solo cuando el interruptor esté activado",
+    nowHidden:
+      "Aparece en Home Assistant como {kind} “{name}” (ayudante). El interruptor está oculto y sigue conmutando.",
+    nowVisible:
+      "Aparece en Home Assistant como {kind} “{name}” (ayudante). El interruptor está visible y sigue conmutando.",
+    toHelper: "Ir al ayudante",
+    undo: "Volver a interruptor …",
+    menuNow: "Aparece como {kind}",
+    invert: "Invertir estado",
+    created: "Creado: {kind} “{name}”. El interruptor ahora está oculto y sigue conmutando.",
+    deleteShows: "El interruptor “{name}” vuelve a estar visible en Home Assistant después.",
+    deleteStaysHidden: "“{name}” sigue oculto porque lo ocultaste tú.",
+    dialog: {
+      title: "Mostrar “{name}” como …",
+      kinds: "Mostrar como",
+      invertHint:
+        "Para interruptores que funcionan al revés: “encendido” en el interruptor significa entonces “{state}”.",
+      noInvert: "Home Assistant solo ofrece “Invertir estado” en persiana, cerradura y válvula.",
+      what: {
+        light:
+          "Home Assistant crea una nueva luz “{name}” y oculta el interruptor. El interruptor se queda y sigue conmutando.",
+        cover:
+          "Home Assistant crea una nueva persiana “{name}” y oculta el interruptor. El interruptor se queda y sigue conmutando.",
+        fan: "Home Assistant crea un nuevo ventilador “{name}” y oculta el interruptor. El interruptor se queda y sigue conmutando.",
+        lock: "Home Assistant crea una nueva cerradura “{name}” y oculta el interruptor. El interruptor se queda y sigue conmutando.",
+        siren:
+          "Home Assistant crea una nueva sirena “{name}” y oculta el interruptor. El interruptor se queda y sigue conmutando.",
+        valve:
+          "Home Assistant crea una nueva válvula “{name}” y oculta el interruptor. El interruptor se queda y sigue conmutando.",
+      },
+      usedBy:
+        "1 elemento usa el interruptor. Se queda como está y sigue conmutando; como en Home Assistant, no se cambia nada. | {count} elementos usan el interruptor. Se quedan como están y siguen conmutando; como en Home Assistant, no se cambia nada.",
+      unused: "Ningún elemento usa el interruptor.",
+      back: "Para volver atrás, elimina el nuevo ayudante. Entonces el interruptor vuelve a estar visible.",
+      create: "Crear",
+    },
+    settings: {
+      kind: "Tipo",
+      kindFixed: "Se fija al crearlo, como en Home Assistant.",
+      switch: "Interruptor",
+      switchHidden: "Oculto; sigue conmutando.",
+      switchVisible: "Visible; sigue conmutando.",
+      switchMissing: "Home Assistant ya no tiene este interruptor.",
+      invertYes: "Sí: “encendido” significa “{state}”",
+      invertInHa: "Por ahora solo se cambia en Home Assistant.",
+      note: "Para otro tipo, elimina el ayudante y vuelve a crearlo. Al eliminarlo, el interruptor vuelve a estar visible.",
+    },
+  },
   contextMenu: {
     empty: "Aquí no hay nada que hacer con este elemento.",
     browserHint: "Menú del navegador: Mayús+clic derecho, o clic derecho otra vez",

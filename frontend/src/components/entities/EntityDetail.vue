@@ -107,6 +107,15 @@
           @save-note="(note) => entityActions.saveNote({ entityId: entity.entityId, note })"
           @ask-disable="entityActions.askDisable({ entityId: entity.entityId, name: entity.name })"
           @device-area="entityActions.askDeviceArea(properties)"
+          @switch-as="
+            entityActions.askSwitchAs({
+              entityId: entity.entityId,
+              name: properties?.displayName ?? entity.name,
+              categoryPath: entity.categoryPath,
+            })
+          "
+          @open-helper="openHelper"
+          @undo-switch-as="undoSwitchAs"
           @rename-id="
             (preset) =>
               entryActions.startRenameId({
@@ -141,6 +150,7 @@ import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import type { EntityOption } from "@/types/editor";
 import type { EntityDisplayChanges, EntityProperties as Properties } from "@/types/entity";
+import type { Entry } from "@/types/entry";
 
 import EntityProperties from "./EntityProperties.vue";
 
@@ -230,6 +240,27 @@ const flowNames = computed(() =>
     })
     .map((user) => user.name ?? user.entityId),
 );
+
+/** "Zum Helfer": its details, with "← <switch>" back here. */
+function openHelper(entityId: string): void {
+  trail.jump({
+    from: {
+      entityId: props.entity.entityId,
+      name: properties.value?.displayName ?? props.entity.name,
+      tab: activeTab.value,
+    },
+    to: entityId,
+  });
+}
+
+/**
+ * "Wieder als Schalter …": deleting the helper, like in HA. Its details open first, so the dialog
+ * names who uses the helper; after deleting, the switch opens again.
+ */
+function undoSwitchAs(helper: Entry): void {
+  openHelper(helper.entityId);
+  props.entryActions.askDelete(helper);
+}
 
 function saveDisplay(changes: EntityDisplayChanges): Promise<Properties | null> {
   return props.entityActions.saveDisplay({ entityId: props.entity.entityId, changes });

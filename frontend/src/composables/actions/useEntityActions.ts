@@ -1,6 +1,7 @@
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 
+import type { SwitchAsKind } from "@/constants/switchAs";
 import { ApiError } from "@/services/api";
 import {
   setDeviceArea,
@@ -8,8 +9,10 @@ import {
   updateEntity,
   updateEntityDisplay,
 } from "@/services/entitiesService";
+import { createSwitchAs } from "@/services/switchAsService";
 import { useEntityDetailStore } from "@/stores/entityDetailStore";
 import { useEntityExtrasStore } from "@/stores/entityExtrasStore";
+import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
@@ -32,6 +35,9 @@ const NOT_IN_HA = { isHaChange: false };
 /** An entity named in a dialog: the one open, or one of several ticked. */
 export type EntityRef = { entityId: string; name: string };
 
+/** The switch in "… anzeigen als": its folder goes to the new helper. */
+export type SwitchAsTarget = EntityRef & { categoryPath: string | null };
+
 /**
  * Changing plain entities (0.16): the form, the switches, "Anzeige in Home Assistant", favorite and
  * note, the device's area (only after asking), and the same change for several ticked ones. Every
@@ -42,6 +48,7 @@ export function useEntityActions() {
   const detail = useEntityDetailStore();
   const extras = useEntityExtrasStore();
   const lookups = useLookupsStore();
+  const entriesStore = useEntriesStore();
   const messages = useMessagesStore();
   const toasts = useToastStore();
 
@@ -53,6 +60,8 @@ export function useEntityActions() {
   /** Ticked entities in "Bereich" or "Weitere …"; null while that dialog is closed. */
   const bulkAreaIds = ref<string[] | null>(null);
   const bulkMoreIds = ref<string[] | null>(null);
+  /** The switch in "… anzeigen als"; null when the dialog is closed. */
+  const switchAsOf = ref<SwitchAsTarget | null>(null);
 
   function showError(error: unknown): void {
     toasts.show({
@@ -248,6 +257,36 @@ export function useEntityActions() {
     };
   }
 
+  /**
+   * "Als Leuchte, Abdeckung … anzeigen": HA makes a new helper and hides the switch, which keeps
+   * switching. The helper goes into the switch's folder; the list and the open details follow.
+   */
+  async function confirmSwitchAs({
+    kind,
+    invert,
+  }: {
+    kind: SwitchAsKind;
+    invert: boolean;
+  }): Promise<void> {
+    const target = switchAsOf.value;
+    if (!target) return;
+
+    const isDone = await run(async () => {
+      await createSwitchAs({
+        switchId: target.entityId,
+        kind,
+        invert,
+        categoryPath: target.categoryPath,
+      });
+      await entriesStore.load();
+      if (detail.current?.entityId === target.entityId) void detail.refresh();
+      toasts.show({
+        text: t("switchAs.created", { kind: t(`switchAs.kinds.${kind}`), name: target.name }),
+      });
+    });
+    if (isDone) switchAsOf.value = null;
+  }
+
   /** "Bereich" for several: own areas, or their devices' when asked to. */
   async function confirmBulkArea({
     areaId,
@@ -292,5 +331,9 @@ export function useEntityActions() {
     cancelDeviceArea: () => (deviceAreaOf.value = null),
     confirmDeviceArea,
     applyMany,
+    switchAsOf,
+    askSwitchAs: (target: SwitchAsTarget) => (switchAsOf.value = target),
+    cancelSwitchAs: () => (switchAsOf.value = null),
+    confirmSwitchAs,
   };
 }

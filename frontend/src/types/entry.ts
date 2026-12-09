@@ -37,6 +37,8 @@ export type Entry = {
   haPage: string | null;
   /** A group helper made in HA's UI (config entry); YAML groups never carry it. */
   isGroupHelper?: true;
+  /** A "Schalter als …" helper (HA's `switch_as_x`): the switch it shows as a light, cover …. */
+  switchAs?: { switchId: string; invert: boolean };
   /** Own extras (overlay); HA does not know about them. */
   isFavorite: boolean;
   note: string | null;

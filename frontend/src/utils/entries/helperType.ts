@@ -1,6 +1,7 @@
 import { ENTRY_KIND } from "@/constants/entries";
 import { GROUP_KINDS } from "@/constants/groupHelpers";
 import { HELPER_TYPES } from "@/constants/helpers";
+import { isSwitchAsKind } from "@/constants/switchAs";
 import type { Entry } from "@/types/entry";
 
 /**
@@ -9,9 +10,10 @@ import type { Entry } from "@/types/entry";
  * which then just say "Helfer".
  */
 export function helperTypeKey(
-  entry: Pick<Entry, "kind" | "domain" | "isGroupHelper">,
+  entry: Pick<Entry, "kind" | "domain" | "isGroupHelper" | "switchAs">,
 ): string | null {
   if (entry.kind !== ENTRY_KIND.helper) return null;
+  if (entry.switchAs) return isSwitchAsKind(entry.domain) ? `switchAs.types.${entry.domain}` : null;
   if (entry.isGroupHelper) {
     return (GROUP_KINDS as readonly string[]).includes(entry.domain)
       ? `group.kinds.${entry.domain}`

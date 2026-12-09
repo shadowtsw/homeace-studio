@@ -25,6 +25,7 @@
       </div>
     </template>
     <p v-if="isHidingGroup" class="entry-dialogs__note">{{ t("group.deleteShows") }}</p>
+    <p v-if="switchAsBack" class="entry-dialogs__note" data-switch-as-back>{{ switchAsBack }}</p>
   </ConfirmDialog>
   <!-- "Ausführen" on the battery notification: run by hand it reports every device due now -->
   <ConfirmDialog
@@ -78,12 +79,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
 import DependencyUserRow from "@/components/dependencies/DependencyUserRow.vue";
 import type { useEntryActions } from "@/composables/actions/useEntryActions";
+import { fetchEntityProperties } from "@/services/entitiesService";
 import { fetchGroup } from "@/services/groupHelpersService";
 import { useDependenciesStore } from "@/stores/dependenciesStore";
 import { useEntriesStore } from "@/stores/entriesStore";
@@ -153,6 +155,35 @@ watch(
     }
   },
 );
+
+/** Who hid the switch behind a "Schalter als …" helper: HA shows it again only if HA hid it. */
+const switchHiddenBy = ref<{ switchId: string; hiddenBy: string | null } | null>(null);
+
+watch(
+  () => props.entryActions.deletingEntry.value,
+  async (entry) => {
+    const switchId = entry?.switchAs?.switchId;
+    switchHiddenBy.value = null;
+    if (!switchId) return;
+    try {
+      const { hiddenBy } = await fetchEntityProperties(switchId);
+      switchHiddenBy.value = { switchId, hiddenBy };
+    } catch {
+      // Without it the dialog says what happens when HA hid the switch, the usual case.
+    }
+  },
+);
+
+/** Deleting a "Schalter als …" helper: the switch is seen again, or stays hidden by the user. */
+const switchAsBack = computed(() => {
+  const switchId = props.entryActions.deletingEntry.value?.switchAs?.switchId;
+  if (!switchId) return "";
+  const name = lookups.entities.find((entity) => entity.entityId === switchId)?.name ?? switchId;
+  const known = switchHiddenBy.value?.switchId === switchId ? switchHiddenBy.value : null;
+  return known?.hiddenBy === "user"
+    ? t("switchAs.deleteStaysHidden", { name })
+    : t("switchAs.deleteShows", { name });
+});
 
 /** How many messages a run by hand of the battery notification sends right now. */
 const batteryCheckText = computed(() => {

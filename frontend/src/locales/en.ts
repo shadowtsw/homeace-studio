@@ -1200,6 +1200,80 @@ const en: MessageSchema = {
     faster: "Faster: {key}+click",
     ctrl: "Ctrl",
   },
+  /** "Schalter als Leuchte, Abdeckung …" (HA's switch_as_x); kinds in HA's own words. */
+  switchAs: {
+    kinds: {
+      light: "Light",
+      cover: "Cover",
+      fan: "Fan",
+      lock: "Lock",
+      siren: "Siren",
+      valve: "Valve",
+    },
+    types: {
+      light: "Switch as light",
+      cover: "Switch as cover",
+      fan: "Switch as fan",
+      lock: "Switch as lock",
+      siren: "Switch as siren",
+      valve: "Switch as valve",
+    },
+    invertOn: {
+      cover: "Closed",
+      lock: "Locked",
+      valve: "Closed",
+    },
+    start: "Show as light, cover …",
+    intro:
+      "If something else is plugged into the switch, a lamp for example, it can show up in Home Assistant as a light, cover and more.",
+    whileDisabled: "Only once the switch is enabled",
+    nowHidden:
+      "Shows up in Home Assistant as {kind} “{name}” (helper). The switch is hidden and keeps switching.",
+    nowVisible:
+      "Shows up in Home Assistant as {kind} “{name}” (helper). The switch is visible and keeps switching.",
+    toHelper: "Go to helper",
+    undo: "Back to a switch …",
+    menuNow: "Shows up as {kind}",
+    invert: "Invert state",
+    created: "Created: {kind} “{name}”. The switch is hidden now and keeps switching.",
+    deleteShows: "The switch “{name}” shows up in Home Assistant again afterwards.",
+    deleteStaysHidden: "“{name}” stays hidden because you hid it yourself.",
+    dialog: {
+      title: "Show “{name}” as …",
+      kinds: "Show as",
+      invertHint:
+        "For switches that work the other way round: “on” at the switch then means “{state}”.",
+      noInvert: "Home Assistant offers “Invert state” only for cover, lock and valve.",
+      what: {
+        light:
+          "Home Assistant creates a new light “{name}” and hides the switch. The switch stays and keeps switching.",
+        cover:
+          "Home Assistant creates a new cover “{name}” and hides the switch. The switch stays and keeps switching.",
+        fan: "Home Assistant creates a new fan “{name}” and hides the switch. The switch stays and keeps switching.",
+        lock: "Home Assistant creates a new lock “{name}” and hides the switch. The switch stays and keeps switching.",
+        siren:
+          "Home Assistant creates a new siren “{name}” and hides the switch. The switch stays and keeps switching.",
+        valve:
+          "Home Assistant creates a new valve “{name}” and hides the switch. The switch stays and keeps switching.",
+      },
+      usedBy:
+        "1 entry uses the switch. It stays as it is and keeps switching; like in Home Assistant, nothing is changed. | {count} entries use the switch. They stay as they are and keep switching; like in Home Assistant, nothing is changed.",
+      unused: "No entry uses the switch.",
+      back: "To go back, delete the new helper. The switch is visible again then.",
+      create: "Create",
+    },
+    settings: {
+      kind: "Type",
+      kindFixed: "Fixed when it is created, like in Home Assistant.",
+      switch: "Switch",
+      switchHidden: "Hidden; keeps switching.",
+      switchVisible: "Visible; keeps switching.",
+      switchMissing: "Home Assistant no longer has this switch.",
+      invertYes: "Yes: “on” means “{state}”",
+      invertInHa: "For now this can be changed in Home Assistant only.",
+      note: "For another type, delete the helper and create it again. Deleting shows the switch again.",
+    },
+  },
   contextMenu: {
     empty: "Nothing to do with this here.",
     browserHint: "Browser menu: Shift+right click, or right click once more",
