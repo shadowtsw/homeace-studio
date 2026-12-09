@@ -8,6 +8,7 @@ import { useEditorStore } from "@/stores/editorStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import type { Entry } from "@/types/entry";
+import { hasFormula, markFormulaChips } from "@/utils/flow/markFormulaChips";
 import { markGoneChips } from "@/utils/flow/markGoneChips";
 import { deviceDomainsIn, toDisplayFlow } from "@/utils/flow/toDisplayFlow";
 
@@ -95,8 +96,24 @@ export function useDisplayFlow({ entry }: { entry: ComputedRef<Entry | null> }) 
         .flatMap((finding) => finding.refs.map((ref) => ref.entityId)),
     );
 
-    return display ? markGoneChips({ flow: display, gone }) : display;
+    if (!display) return display;
+
+    // Formulas read as words where they can, and turn red for an entity HA does not have (#7)
+    return markFormulaChips({
+      flow: markGoneChips({ flow: display, gone }),
+      known: lookups.knownEntities,
+      names: entityNames,
+    });
   });
+
+  // Telling a typo in a formula needs the entity list; it loads once, like for the pickers
+  watch(
+    () => (displayFlow.value ? hasFormula(displayFlow.value) : false),
+    (isNeeded) => {
+      if (isNeeded) void lookups.loadEntities();
+    },
+    { immediate: true },
+  );
 
   return { displayFlow, catalog };
 }

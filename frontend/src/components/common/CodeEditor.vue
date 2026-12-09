@@ -25,7 +25,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type { CodeLanguage } from "./codeEditor/codeLanguage";
@@ -46,8 +46,12 @@ const props = withDefaults(
     describedBy?: string;
     isInvalid?: boolean;
     rows?: number;
+    /** Takes the focus once it is ready (a popup that opens for this text, like the formula window). */
+    isAutofocus?: boolean;
+    /** Long lines wrap instead of scrolling sideways (formulas). */
+    isWrapping?: boolean;
   }>(),
-  { describedBy: undefined, isInvalid: false, rows: 8 },
+  { describedBy: undefined, isInvalid: false, rows: 8, isAutofocus: false, isWrapping: false },
 );
 
 const emit = defineEmits<{ "update:modelValue": [text: string] }>();
@@ -102,10 +106,13 @@ onMounted(async () => {
       describedBy: props.describedBy,
       rows: props.rows,
       phrases: phrases(),
+      isWrapping: props.isWrapping,
       onChange: (text) => emit("update:modelValue", text),
     });
     editor.setInvalid(props.isInvalid);
     state.value = "ready";
+    // Only once it shows (v-show): a hidden field takes no focus
+    if (props.isAutofocus) await nextTick(() => editor?.focus());
   } catch {
     if (!isGone) state.value = "failed";
   }
@@ -126,10 +133,16 @@ onBeforeUnmount(() => {
   editor = null;
 });
 
-/** `insertAtCursor` for buttons beside the editor ("In Formel einfügen", #7). */
+/**
+ * `insertAtCursor` for buttons beside the editor ("In Formel einfügen", #7). Without the editor (its
+ * chunk failed or is still loading) the text goes to the end, so the button never does nothing.
+ */
 defineExpose({
   focus: () => editor?.focus(),
-  insertAtCursor: (text: string) => editor?.insertAtCursor(text),
+  insertAtCursor: (text: string) => {
+    if (editor) editor.insertAtCursor(text);
+    else emit("update:modelValue", `${props.modelValue}${text}`);
+  },
 });
 </script>
 

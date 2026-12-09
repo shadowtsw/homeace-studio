@@ -799,6 +799,11 @@ const AUTOMATIONS: DemoEntity[] = [
       conditions: [
         { condition: "time", weekday: ["mon", "tue", "wed", "thu", "fri"] },
         { condition: "state", entity_id: "binary_sensor.anyone_home", state: "on" },
+        // A formula that stays a formula, for the formula window (0.17 #7)
+        {
+          condition: "template",
+          value_template: "{{ states('sensor.terrace_motion_temperature') | float < 18 }}",
+        },
       ],
       actions: [
         {
@@ -1000,7 +1005,8 @@ const SCRIPTS: DemoEntity[] = [
         {
           action: "light.turn_on",
           target: { entity_id: "light.terrace" },
-          data: { brightness_pct: "{{ states('input_number.terrace_brightness') | int }}" },
+          // A formula the flow reads as words: "Wert von Terrace brightness at night" (0.17 #7)
+          data: { brightness_pct: "{{ states('input_number.terrace_brightness') | float }}" },
         },
         { action: "light.turn_on", target: { entity_id: "light.garden_paths" } },
         { delay: duration({ minutes: 0, seconds: 2 }) },

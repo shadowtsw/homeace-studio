@@ -6,6 +6,7 @@ import { fetchAreas, fetchFloors, fetchLabels, fetchTags } from "@/services/look
 import type { EntityOption } from "@/types/editor";
 import type { Area, Floor, Label, Tag } from "@/types/entry";
 import { hasUnknownEntry } from "@/utils/entries/unknownEntries";
+import { knownEntitiesOf, type KnownEntities } from "@/utils/templates/formulaPatterns";
 
 import { useEntriesStore } from "./entriesStore";
 
@@ -25,6 +26,20 @@ export const useLookupsStore = defineStore("lookups", () => {
   const entityNames = computed(() =>
     Object.fromEntries(entities.value.map((entity) => [entity.entityId, entity.name])),
   );
+
+  /**
+   * Every entity ID HA has (also disabled ones and the entries), for formulas that name one HA does
+   * not have (0.17 #7). Null until the entity list is loaded, so nothing is called unknown too early.
+   */
+  const knownEntities = computed((): KnownEntities | null => {
+    if (entities.value.length === 0) return null;
+
+    return knownEntitiesOf(
+      [...entities.value, ...disabledEntities.value, ...entriesStore.entries].map(
+        ({ entityId }) => entityId,
+      ),
+    );
+  });
 
   /** Entity ID → where HA's words for its states are, of those that have more than their domain's. */
   const statePlaces = computed((): Record<string, string[]> => {
@@ -105,6 +120,7 @@ export const useLookupsStore = defineStore("lookups", () => {
     entities,
     disabledEntities,
     entityNames,
+    knownEntities,
     statePlaces,
     load,
     loadEntities,

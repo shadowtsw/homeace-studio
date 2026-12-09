@@ -155,7 +155,7 @@ gets the group's settings tab, "Kopieren" and "Löschen" (`entryActions.ts`).
 | Draft and unsaved edits (yellow dot), last read groups, notes of a copy | `frontend/src/stores/groupDraftsStore.ts` |
 | Requests (`/api/helpers/groups…`, `/api/helpers/:id/group`) | `frontend/src/services/groupHelpersService.ts` |
 | Members: drop area, rows with arrows, "wieder anzeigen?", missing members | `frontend/src/components/helpers/groups/GroupMembers.vue` |
-| "+ Mitglied" (search over every folder and area, only fitting domains) | `frontend/src/components/helpers/groups/GroupMemberPicker.vue` |
+| "+ Mitglied" (search over every folder and area, only fitting domains) | `frontend/src/components/common/EntityPickButton.vue` (shared with the formula window, 0.17 #7) |
 | Fields of a kind ("Mitglieder verstecken", "Alle Entitäten", "Typ", "Nicht-numerisch ignorieren") | `frontend/src/components/helpers/groups/GroupFields.vue` |
 | "Art der Gruppe" of a new group | `frontend/src/components/helpers/groups/GroupKindField.vue` |
 | Settings tab of a group helper, the refused circle, the copy's note | `frontend/src/components/helpers/groups/GroupSettingsView.vue` |

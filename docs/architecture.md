@@ -55,6 +55,7 @@ backend/src/
   versions/         earlier versions of automations, scripts, scenes (Git light)     features/versions.md
   themes/           own themes per HA user, checked again with core/                features/themes.md
   core/             copy of the shared core/ (themes, dry run, blueprints); edit core/ recipes.md
+  templates/        "Ergebnis jetzt": render a formula once, read only               features/templates.md
   dryrun/           dry run with HA's read-only help; trace counter-check (tests)    features/dry-run.md
   blueprints/       blueprints: list, read, check/ (YAML reader + gate in a worker), import,
                     flows from a blueprint, own/ (versions, frozen copies)           features/blueprints.md
@@ -153,6 +154,7 @@ Risk per area, quick checks and the check per HA release: [ha-compatibility.md](
 | Attributes of a few entities, for choosing one in the flow editor | WS `subscribe_entities` (its first event only) |
 | Run, on / off, `scene.apply` | WS `call_service` |
 | Run history | WS `trace/list`, `trace/get` |
+| "Ergebnis jetzt" of a formula (read only, HA's time limit, one per person) | WS `render_template` (first event, then unsubscribed) |
 | Dry run: HA answers what the engine cannot (read only) | WS `test_condition`, `render_template` |
 | Dry run: trace counter-check (test builds only) | WS `trace/list`, `trace/get`, `history/history_during_period`, `get_config` |
 | Live changes | WS `subscribe_events` (`state_changed`, `*_registry_updated`) |
@@ -177,6 +179,7 @@ Risk per area, quick checks and the check per HA release: [ha-compatibility.md](
 | check-up | [features/checkup.md](features/checkup.md) |
 | dependencies | [features/dependencies.md](features/dependencies.md) |
 | run history | [features/run-history.md](features/run-history.md) |
+| formulas (templates), the formula window, "Ergebnis jetzt" | [features/templates.md](features/templates.md) |
 | dry run ("Probelauf"), trace counter-check | [features/dry-run.md](features/dry-run.md) |
 | blueprints, recipes ("Rezept"), ingredients, YAML for HA | [features/blueprints.md](features/blueprints.md) |
 | run, rename, entity ID, duplicate, delete, favorites, notes | [features/entry-actions.md](features/entry-actions.md) |
