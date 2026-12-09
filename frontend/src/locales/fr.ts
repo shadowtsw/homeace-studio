@@ -1267,6 +1267,7 @@ const fr: MessageSchema = {
     duplicateSub: "avec dossier, étiquettes et pièce",
     delete: "Supprimer …",
     subfolder: "Nouveau sous-dossier",
+    fromBlueprint: "Depuis un blueprint …",
     color: "Couleur …",
     renameFolder: "Renommer …",
     deleteFolder: "Supprimer le dossier vide",
@@ -1328,6 +1329,7 @@ const fr: MessageSchema = {
       scene: "Scène",
       helper: "Entrée",
       group: "Groupe",
+      fromBlueprint: "Depuis un blueprint …",
     },
     search: "Rechercher un nom ou un ID d'entité",
     inHa: "Dans Home Assistant sous {path}",
@@ -1434,6 +1436,12 @@ const fr: MessageSchema = {
   blueprints: {
     link: "Depuis le blueprint : {name}",
     kind: { automation: "Automatisation", script: "Script" },
+    /** "Aus Blueprint …" in "+ Neu" and in a folder's context menu (useFromBlueprint). */
+    from: {
+      title: "Depuis un blueprint dans « {name} »",
+      titleLoose: "Depuis un blueprint",
+      busy: "Terminez d'abord le remplissage en cours",
+    },
     list: {
       count: "1 blueprint | {count} blueprints",
       usedCount: "1 utilisé | {count} utilisés",
@@ -3173,8 +3181,6 @@ const fr: MessageSchema = {
       rather: "Plutôt :",
       otherFolder: "Autre dossier …",
       chooseFolder: "Choisir un dossier …",
-      newFolder: "Nouveau dossier …",
-      newFolderPlaceholder: "p. ex. Maison/Cave",
       take: "Utiliser",
       reject: "Pas cette proposition",
       ignore: "Garder sans dossier",

@@ -51,7 +51,9 @@ compare against the prefix by hand. Changing the selection or the scope tab clea
 - Expanded nodes are local UI state of `CategoryTree` (`expandedPaths`). Selecting a node from elsewhere
   (a new folder, the list) opens the tree down to it.
 - Hover actions on a node: new subfolder, color, rename (dialog), delete, and "⋮" for the context menu
-  ([layout.md](layout.md#context-menu)), which offers the same plus a note why a folder cannot be removed.
+  ([layout.md](layout.md#context-menu)), which offers the same plus "Aus Blueprint …" (the blueprints as
+  its next step, filled in into this folder, [../features/blueprints.md](../features/blueprints.md)) and a
+  note why a folder cannot be removed.
   A right click or a long press opens it too. Double-clicking the name renames it inline
   (`InlineNameInput`, `actions.inlineRenamingPath`).
 - Colors are inherited: `folderColor()` takes the nearest colored parent.

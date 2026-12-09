@@ -29,6 +29,7 @@
     @open-nav="emit('openNav')"
     @create="onCreate"
     @add-folder="create.startFolder"
+    @from-blueprint="(opening) => emit('fromBlueprint', opening)"
     @move-checked-entities="entityMove.start([...studio.checkedEntityIds])"
     @uncategorize-checked-entities="
       entityMove.move({ entityIds: [...studio.checkedEntityIds], categoryPath: null })
@@ -60,6 +61,7 @@ import type { useCreateActions } from "@/composables/actions/useCreateActions";
 import type { useEntityActions } from "@/composables/actions/useEntityActions";
 import type { useEntityBulkMove } from "@/composables/actions/useEntityBulkMove";
 import type { useEntryActions } from "@/composables/actions/useEntryActions";
+import type { MenuOpening } from "@/composables/blueprints/useFromBlueprint";
 import type { useStudioData } from "@/composables/studio/useStudioData";
 import { useNewGroup } from "@/composables/groups/useNewGroup";
 import { CATEGORY_FILTER, NEW_ENTRY_KIND, type NewEntryKind } from "@/constants/entries";
@@ -99,6 +101,8 @@ const emit = defineEmits<{
   labelChecked: [bar: HTMLElement];
   /** The same for ticked plain entities. */
   labelCheckedEntities: [bar: HTMLElement];
+  /** "Neu → Aus Blueprint …": the page opens the blueprints as a menu at the button. */
+  fromBlueprint: [opening: MenuOpening];
 }>();
 
 const { t } = useI18n();

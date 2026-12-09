@@ -144,9 +144,13 @@ the list:
 
 ## "Neu" menu
 
-Automation, script, helper, then "new folder", or "new subfolder" while a real folder is selected.
-StudioList `onCreate` opens `NewFlowDialog` (automation, script) or `NewHelperDialog`. A new entry is
-created in the current folder and opened (`@created` → `selectEntry`).
+Automation, script, helper, group, "Aus Blueprint …", then "new folder", or "new subfolder" while a
+real folder is selected. StudioList `onCreate` opens `NewFlowDialog` (automation, script) or
+`NewHelperDialog`. A new entry is created in the current folder and opened (`@created` →
+`selectEntry`). "Aus Blueprint …" (0.17, owner 08.12.: no button of its own) opens the blueprints as
+a menu at the "Neu" button, the same step as in a folder's context menu (`useFromBlueprint`, opened in
+`StudioView`); a pick fills it in with the current folder in the card "Ort", outside a real folder
+without one, like "Verwenden". See [../features/blueprints.md](../features/blueprints.md).
 
 ## Blueprints node and "Passt zu: …"
 

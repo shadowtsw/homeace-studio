@@ -1250,6 +1250,7 @@ export default {
     duplicateSub: "mit Ordner, Labels und Bereich",
     delete: "Löschen …",
     subfolder: "Unterordner anlegen",
+    fromBlueprint: "Aus Blueprint …",
     color: "Farbe …",
     renameFolder: "Umbenennen …",
     deleteFolder: "Leeren Ordner entfernen",
@@ -1309,6 +1310,7 @@ export default {
       scene: "Szene",
       helper: "Helfer",
       group: "Gruppe",
+      fromBlueprint: "Aus Blueprint …",
     },
     search: "Name oder Entity-ID suchen",
     inHa: "In Home Assistant als {path}",
@@ -1416,6 +1418,12 @@ export default {
   blueprints: {
     link: "Aus Blueprint: {name}",
     kind: { automation: "Automation", script: "Skript" },
+    /** "Aus Blueprint …" in "+ Neu" and in a folder's context menu (useFromBlueprint). */
+    from: {
+      title: "Aus Blueprint in „{name}“",
+      titleLoose: "Aus Blueprint",
+      busy: "Erst das offene Ausfüllen abschließen",
+    },
     list: {
       count: "1 Blueprint | {count} Blueprints",
       usedCount: "1 davon benutzt | {count} davon benutzt",
@@ -3139,8 +3147,6 @@ export default {
       rather: "Lieber:",
       otherFolder: "Anderer Ordner …",
       chooseFolder: "Ordner wählen …",
-      newFolder: "Neuer Ordner …",
-      newFolderPlaceholder: "z. B. Haus/Keller",
       take: "Übernehmen",
       reject: "Nicht dieser Vorschlag",
       ignore: "Bewusst ohne Ordner",

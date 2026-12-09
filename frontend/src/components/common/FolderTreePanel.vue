@@ -89,7 +89,6 @@
         {{ t("folderPicker.none") }}
       </li>
     </ul>
-    <div v-if="$slots.footer" class="folder-tree-panel__foot"><slot name="footer" /></div>
   </div>
 </template>
 
@@ -318,10 +317,5 @@ onMounted(() => searchInput.value?.focus());
 .folder-tree-panel__empty {
   padding: 6px;
   color: var(--muted);
-}
-
-.folder-tree-panel__foot {
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
 }
 </style>

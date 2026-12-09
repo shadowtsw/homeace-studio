@@ -12,24 +12,7 @@
         {{ path }}
       </button>
     </template>
-    <template v-if="isNaming">
-      <input
-        ref="nameInput"
-        v-model="newName"
-        class="field-input bundle-row__pick"
-        :placeholder="t('entitySorting.suggestions.newFolderPlaceholder')"
-        :aria-label="t('entitySorting.suggestions.newFolder')"
-        @keydown.enter.prevent.stop="takeNewName"
-        @keydown.escape.stop="isNaming = false"
-      />
-      <button class="btn btn--sm" type="button" @click="takeNewName">
-        {{ t("entitySorting.suggestions.take") }}
-      </button>
-      <button class="btn btn--sm" type="button" @click="isNaming = false">
-        {{ t("entitySorting.rules.cancel") }}
-      </button>
-    </template>
-    <span v-else ref="picker" class="bundle-row__picker">
+    <span ref="picker" class="bundle-row__picker">
       <button
         class="bundle-row__pick-button"
         type="button"
@@ -43,6 +26,7 @@
             : t("entitySorting.suggestions.chooseFolder")
         }}
       </button>
+      <!-- A new folder comes from the panel itself: its search or "+" at a folder (0.17-Fund 3) -->
       <FolderTreePanel
         v-if="isTreeOpen"
         class="bundle-row__tree"
@@ -50,28 +34,20 @@
         :current="target ?? ''"
         @pick="pickFolder"
         @close="isTreeOpen = false"
-      >
-        <template #footer>
-          <button class="btn btn--sm" type="button" @click="startNaming">
-            <span class="mdi mdi-folder-plus-outline" />
-            {{ t("entitySorting.suggestions.newFolder") }}
-          </button>
-        </template>
-      </FolderTreePanel>
+      />
     </span>
   </div>
 </template>
 
 <script setup lang="ts">
 import { onClickOutside } from "@vueuse/core";
-import { nextTick, ref, useTemplateRef } from "vue";
+import { ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import FolderTreePanel from "@/components/common/FolderTreePanel.vue";
 import { useEntitySortingStore } from "@/stores/entitySortingStore";
-import { cleanFolderPath } from "@/utils/categories/categoryPath";
 
-/** Another folder for a bundle: one of the alternatives, a folder from the tree, or a new one. */
+/** Another folder for a bundle: one of the alternatives, or a folder from the tree (also a new one). */
 const props = defineProps<{
   bundleKey: string;
   /** The folder the bundle goes to now; null when it has none. */
@@ -84,33 +60,14 @@ const props = defineProps<{
 
 const { t } = useI18n();
 const sorting = useEntitySortingStore();
-const isNaming = ref(false);
 const isTreeOpen = ref(false);
 const picker = useTemplateRef("picker");
 
 onClickOutside(picker, () => (isTreeOpen.value = false));
-const newName = ref("");
-const nameInput = useTemplateRef("nameInput");
 
 function pickFolder(path: string): void {
   isTreeOpen.value = false;
   sorting.pick({ key: props.bundleKey, target: path });
-}
-
-async function startNaming(): Promise<void> {
-  isTreeOpen.value = false;
-  isNaming.value = true;
-  await nextTick();
-  nameInput.value?.focus();
-}
-
-function takeNewName(): void {
-  const path = cleanFolderPath(newName.value);
-  if (!path) return;
-
-  sorting.pick({ key: props.bundleKey, target: path });
-  isNaming.value = false;
-  newName.value = "";
 }
 </script>
 
@@ -139,14 +96,6 @@ function takeNewName(): void {
   border-color: var(--accent);
   border-style: solid;
   color: var(--accent);
-}
-
-.bundle-row__pick {
-  width: auto;
-  max-width: 220px;
-  height: 26px;
-  padding: 0 6px;
-  font-size: 12px;
 }
 
 .bundle-row__picker {

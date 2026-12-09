@@ -7,6 +7,7 @@ import type { useCreateActions } from "@/composables/actions/useCreateActions";
 import type { useEntityActions } from "@/composables/actions/useEntityActions";
 import type { useEntityBulkMove } from "@/composables/actions/useEntityBulkMove";
 import type { useEntryActions } from "@/composables/actions/useEntryActions";
+import type { useFromBlueprint } from "@/composables/blueprints/useFromBlueprint";
 import { useNewGroup } from "@/composables/groups/useNewGroup";
 import type { useStudioData } from "@/composables/studio/useStudioData";
 import type { useEntityMenu } from "@/composables/useEntityMenu";
@@ -52,7 +53,12 @@ type StudioContextMenuOptions = {
   select: (entityId: string) => void;
   openLabels: (target: LabelTarget) => void;
   pickColor: (path: string) => void;
+  /** "Aus Blueprint …" of a folder: the blueprints as the next step of the same menu. */
+  fromBlueprint: Pick<ReturnType<typeof useFromBlueprint>, "isBusy" | "showStep">;
 };
+
+/** The folder line that opens the step with the blueprints. */
+const FROM_BLUEPRINT_LINE = "fromBlueprint";
 
 /** A menu line with what it does; notes have no `run`. */
 type Line = QuickMenuItem & { run?: () => void };
@@ -414,12 +420,25 @@ export function useStudioContextMenu(options: StudioContextMenuOptions): Context
   function folderMenuOf(path: string): ContextMenuModel | null {
     const node = findCategoryNode(data.tree.value, path);
     if (!node) return null;
-    return model(node.name, [
+    const { fromBlueprint } = options;
+    // "Aus Blueprint …" opens its next step in the same menu instead of closing it
+    const stepPick = (id: string): boolean => {
+      if (id !== FROM_BLUEPRINT_LINE) return false;
+      void fromBlueprint.showStep({ categoryPath: path, name: node.name });
+      return true;
+    };
+    const lines: Line[] = [
       {
         id: "subfolder",
         label: t("contextMenu.subfolder"),
         icon: "mdi-folder-plus-outline",
         run: () => create.startFolder(path),
+      },
+      {
+        id: FROM_BLUEPRINT_LINE,
+        label: t("contextMenu.fromBlueprint"),
+        icon: "mdi-floor-plan",
+        ...(fromBlueprint.isBusy.value ? { isDisabled: true, sub: t("blueprints.from.busy") } : {}),
       },
       {
         id: "color",
@@ -447,7 +466,8 @@ export function useStudioContextMenu(options: StudioContextMenuOptions): Context
             icon: "mdi-information-outline",
             isNote: true,
           },
-    ]);
+    ];
+    return model(node.name, lines, stepPick);
   }
 
   function areaMenuOf(areaId: string): ContextMenuModel {

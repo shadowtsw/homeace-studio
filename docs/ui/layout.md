@@ -290,4 +290,6 @@ works the same way everywhere in HomeAce, so what users learn in one place carri
   navigation) names a subfolder right in the tree with `InlineNameInput`, as renaming does. No
   dialog over the tree. Either only sets the path; the field marks a path no folder has "neu", and HA
   gets the folder when the form saves, so Cancel leaves nothing. Placeholder targets ("{Bereich}") get
-  no mark. Tests: `components/common/__tests__/FolderTreePanel.spec.ts`.
+  no mark. The same tree in the sorting suggestions (`SortingFolderPick`) has no button of its own
+  any more (owner 08.12.: its old "Neuer Ordner …" went); `FolderTreePanel` has no footer. Tests:
+  `components/common/__tests__/FolderTreePanel.spec.ts`, `SortingFolderPick.spec.ts`.
