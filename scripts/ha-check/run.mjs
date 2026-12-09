@@ -20,6 +20,7 @@ import { BLUEPRINT_CHECKS } from "./checks-blueprints.mjs";
 import { FLOW_CHECKS } from "./checks-flows.mjs";
 import { ENTITY_CHECKS } from "./checks-entities.mjs";
 import { GROUP_CHECKS } from "./checks-groups.mjs";
+import { TEMPLATE_CHECKS } from "./checks-templates.mjs";
 import { HOME_CHECKS } from "./checks-home.mjs";
 import { runChecks } from "./checks.mjs";
 import { waitForHa } from "./clients.mjs";
@@ -95,6 +96,7 @@ async function main() {
     ...HOME_CHECKS,
     ...ENTITY_CHECKS,
     ...GROUP_CHECKS,
+    ...TEMPLATE_CHECKS,
     ...BLUEPRINT_CHECKS,
   ];
   const { token, leftOut } = setup;
