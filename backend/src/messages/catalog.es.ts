@@ -105,6 +105,12 @@ export const CATALOG_ES: Catalog = {
   GROUP_CONTAINS_ITSELF: "El grupo se contendría a sí mismo: {path}.",
   GROUP_UNCHECKABLE:
     "El grupo {group} no se puede leer ahora mismo. Sin él no se puede comprobar si el grupo se contiene a sí mismo, así que no se ha guardado nada.",
+  SWITCH_AS_NOT_A_SWITCH:
+    "{entityId} no es un interruptor activado en Home Assistant. Solo los interruptores pueden mostrarse de otra forma.",
+  SWITCH_AS_ALREADY: "{entityId} ya aparece como {helper}. Elimina primero ese ayudante.",
+  SWITCH_AS_KIND_UNKNOWN: "Home Assistant no ofrece este tipo aquí: {kind}.",
+  SWITCH_AS_NO_INVERT: "Home Assistant solo invierte el estado en persiana, cerradura y válvula.",
+  SWITCH_AS_REFUSED: "Home Assistant no creó el ayudante. No se ha cambiado nada.",
   SCENE_SAVED: "Escena guardada en Home Assistant.",
   SCENE_NOT_EDITABLE:
     "{entityId} no se puede editar aquí: la escena no está en scenes.yaml (p. ej. viene de un paquete).",

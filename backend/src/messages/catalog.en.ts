@@ -103,6 +103,12 @@ export const CATALOG_EN: Catalog = {
   GROUP_CONTAINS_ITSELF: "The group would contain itself: {path}.",
   GROUP_UNCHECKABLE:
     "The group {group} cannot be read right now. Without it there is no way to check whether the group contains itself, so nothing was saved.",
+  SWITCH_AS_NOT_A_SWITCH:
+    "{entityId} is not an enabled switch in Home Assistant. Only switches can show up as something else.",
+  SWITCH_AS_ALREADY: "{entityId} already shows up as {helper}. Delete that helper first.",
+  SWITCH_AS_KIND_UNKNOWN: "Home Assistant does not offer this type here: {kind}.",
+  SWITCH_AS_NO_INVERT: "Home Assistant inverts the state only for cover, lock and valve.",
+  SWITCH_AS_REFUSED: "Home Assistant did not create the helper. Nothing was changed.",
   SCENE_SAVED: "Scene saved in Home Assistant.",
   SCENE_NOT_EDITABLE:
     "{entityId} cannot be edited here: the scene is not in scenes.yaml (e.g. it comes from a package).",

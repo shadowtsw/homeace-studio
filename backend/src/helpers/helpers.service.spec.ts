@@ -5,6 +5,7 @@ import { EMPTY_OVERLAY, type Overlay } from "../overlay/overlay.model";
 import type { GroupHelpersService } from "./groups/group-helpers.service";
 import { HelpersService } from "./helpers.service";
 import type { HelperRegistration, HelperRepository } from "./repositories/helper.repository";
+import type { SwitchAsService } from "./switch-as/switch-as.service";
 
 function setup(
   entityIdAfterAttempts: number | null,
@@ -43,7 +44,9 @@ function setup(
   const deleteGroup = jest.fn<Promise<void>, [string]>().mockResolvedValue(undefined);
   const copyGroup = jest.fn().mockResolvedValue({ entityId: "light.flur_2", leftOutMembers: 1 });
   const groupHelpers = { delete: deleteGroup, copy: copyGroup } as unknown as GroupHelpersService;
-  const service = new HelpersService(helpers, categories, overlay, noWait, groupHelpers);
+  const deleteSwitchAs = jest.fn<Promise<void>, [string]>().mockResolvedValue(undefined);
+  const switchAs = { delete: deleteSwitchAs } as unknown as SwitchAsService;
+  const service = new HelpersService(helpers, categories, overlay, noWait, groupHelpers, switchAs);
 
   return {
     service,
@@ -55,6 +58,7 @@ function setup(
     cleanUp,
     overlay,
     deleteGroup,
+    deleteSwitchAs,
     copyGroup,
   };
 }
@@ -130,6 +134,21 @@ describe("HelpersService", () => {
     await service.delete("light.flur");
 
     expect(deleteGroup).toHaveBeenCalledWith("light.flur");
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it("hands 'Schalter als …' helpers to their own delete, which checks them itself", async () => {
+    const helper = {
+      platform: "switch_as_x",
+      uniqueId: "01JDXQ2V3W4X5Y6Z7A8B9C0D1E",
+      categoryId: null,
+    };
+    const { service, remove, deleteGroup, deleteSwitchAs } = setup(1, helper);
+
+    await service.delete("light.outlet_1");
+
+    expect(deleteSwitchAs).toHaveBeenCalledWith("light.outlet_1");
+    expect(deleteGroup).not.toHaveBeenCalled();
     expect(remove).not.toHaveBeenCalled();
   });
 

@@ -107,6 +107,14 @@ export const CATALOG_RU: Catalog = {
   GROUP_CONTAINS_ITSELF: "Группа содержала бы саму себя: {path}.",
   GROUP_UNCHECKABLE:
     "Группу {group} сейчас не удаётся прочитать. Без неё нельзя проверить, не содержит ли группа саму себя, поэтому ничего не сохранено.",
+  SWITCH_AS_NOT_A_SWITCH:
+    "{entityId} не является включённым выключателем в Home Assistant. Иначе показывать можно только выключатели.",
+  SWITCH_AS_ALREADY:
+    "{entityId} уже показывается как {helper}. Сначала удалите этот вспомогательный элемент.",
+  SWITCH_AS_KIND_UNKNOWN: "Этот тип Home Assistant здесь не предлагает: {kind}.",
+  SWITCH_AS_NO_INVERT:
+    "Home Assistant инвертирует состояние только для штор, жалюзи, ворот, замка и клапана.",
+  SWITCH_AS_REFUSED: "Home Assistant не создал вспомогательный элемент. Ничего не изменено.",
   SCENE_SAVED: "Сцена сохранена в Home Assistant.",
   SCENE_NOT_EDITABLE:
     "{entityId} нельзя изменить здесь: сцены нет в scenes.yaml (например, она из пакета).",

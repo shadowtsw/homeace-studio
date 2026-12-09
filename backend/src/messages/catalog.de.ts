@@ -106,6 +106,13 @@ export const CATALOG_DE: Catalog = {
   GROUP_CONTAINS_ITSELF: "Die Gruppe würde sich selbst enthalten: {path}.",
   GROUP_UNCHECKABLE:
     "Die Gruppe {group} lässt sich gerade nicht lesen. Ohne sie lässt sich nicht prüfen, ob die Gruppe sich selbst enthält; deshalb wurde nichts gespeichert.",
+  SWITCH_AS_NOT_A_SWITCH:
+    "{entityId} ist kein aktivierter Schalter in Home Assistant. Nur Schalter lassen sich anders anzeigen.",
+  SWITCH_AS_ALREADY: "{entityId} erscheint schon als {helper}. Lösch zuerst diesen Helfer.",
+  SWITCH_AS_KIND_UNKNOWN: "Diese Art bietet Home Assistant hier nicht an: {kind}.",
+  SWITCH_AS_NO_INVERT:
+    "„Zustand umkehren“ gibt es in Home Assistant nur bei Abdeckung, Schloss und Ventil.",
+  SWITCH_AS_REFUSED: "Home Assistant hat den Helfer nicht angelegt. Es wurde nichts geändert.",
   SCENE_SAVED: "Szene in Home Assistant gespeichert.",
   SCENE_NOT_EDITABLE:
     "{entityId} lässt sich hier nicht bearbeiten: Die Szene steht nicht in scenes.yaml (z. B. aus einem Package).",

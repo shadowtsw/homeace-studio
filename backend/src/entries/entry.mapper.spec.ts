@@ -163,6 +163,38 @@ describe("mapToEntries", () => {
     expect("isGroupHelper" in (entries[1] ?? {})).toBe(false);
   });
 
+  it("marks 'Schalter als …' helpers with their switch, never with other registry options", () => {
+    const entries = mapToEntries(
+      snapshot({
+        registryEntries: [
+          registryEntry({
+            entity_id: "light.stehlampe",
+            platform: "switch_as_x",
+            config_entry_id: "sx-entry",
+            options: {
+              switch_as_x: { entity_id: "switch.steckdose", invert: false },
+              conversation: { should_expose: true },
+            },
+          }),
+          registryEntry({
+            entity_id: "light.fremd",
+            platform: "switch_as_x",
+            config_entry_id: "tpl",
+            options: { switch_as_x: { entity_id: "switch.x", invert: false } },
+          }),
+        ],
+        helperConfigEntryIds: new Set(["sx-entry", "tpl"]),
+        switchAsConfigEntryIds: new Set(["sx-entry"]),
+      }),
+    );
+
+    expect(entries.map((entry) => [entry.entityId, entry.switchAs])).toEqual([
+      ["light.stehlampe", { switchId: "switch.steckdose", invert: false }],
+      ["light.fremd", undefined],
+    ]);
+    expect(JSON.stringify(entries)).not.toContain("should_expose");
+  });
+
   it("prefers the user's name, then the friendly name, then the integration name", () => {
     const entries = mapToEntries(
       snapshot({

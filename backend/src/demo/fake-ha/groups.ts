@@ -5,6 +5,7 @@ import { emit, setState, type FakeHaData } from "./data";
 import { addEntity, freeEntityId, removeEntity } from "./registry";
 import { requireRoom } from "./limits";
 import { domainOf, HTTP_BAD_REQUEST, HTTP_NOT_FOUND, slugify, text, type Payload } from "./shared";
+import { deleteSwitchAsPath, isSwitchAsRequest, postSwitchAsFlow } from "./switch-as";
 
 /** The integration behind group helpers. */
 export const GROUP_DOMAIN = "group";
@@ -398,6 +399,9 @@ export function postConfigEntryFlow({
 }): Payload {
   const payload = body && typeof body === "object" ? (body as Payload) : {};
 
+  if (isSwitchAsRequest({ ha, path, body: payload }))
+    return postSwitchAsFlow({ ha, path, body: payload });
+
   if (path.startsWith(HA_REST_PATH.configEntryOptionsFlow))
     return postOptions({ ha, path, body: payload });
   if (path.startsWith(HA_REST_PATH.configEntryFlow)) return postCreate({ ha, path, body: payload });
@@ -406,6 +410,8 @@ export function postConfigEntryFlow({
 
 /** Closes a dialog, or deletes a config entry with its entities; unknown ones answer 404 like HA. */
 export function deleteConfigEntryPath({ ha, path }: { ha: FakeHaData; path: string }): void {
+  if (deleteSwitchAsPath({ ha, path })) return;
+
   for (const base of [HA_REST_PATH.configEntryOptionsFlow, HA_REST_PATH.configEntryFlow]) {
     if (!path.startsWith(base + "/")) continue;
     if (!ha.groupFlows.delete(path.slice(base.length + 1))) throw notFound();

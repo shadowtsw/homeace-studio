@@ -13,6 +13,8 @@ import { GroupHelpersService } from "../helpers/groups/group-helpers.service";
 import { HaGroupsRepository } from "../helpers/groups/ha-groups.repository";
 import { HelpersService } from "../helpers/helpers.service";
 import { HaHelpersRepository } from "../helpers/repositories/ha-helpers.repository";
+import { HaSwitchAsRepository } from "../helpers/switch-as/ha-switch-as.repository";
+import { SwitchAsService } from "../helpers/switch-as/switch-as.service";
 import { DuplicateService } from "./duplicate.service";
 import type { VersionsService } from "src/versions/versions.service";
 
@@ -56,6 +58,12 @@ function setup() {
     overlay,
     noWait,
     groupHelpers,
+    new SwitchAsService(
+      new HaSwitchAsRepository(ha, new DemoHaRestService(fake)),
+      categories,
+      overlay,
+      noWait,
+    ),
   );
   const service = new DuplicateService(flows, editorService, entries, helpers, editor);
 

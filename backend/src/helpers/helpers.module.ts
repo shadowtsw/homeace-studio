@@ -11,6 +11,9 @@ import { HelpersController } from "./helpers.controller";
 import { ENTITY_LOOKUP_WAIT, HELPER_REPOSITORY } from "./helpers.constants";
 import { HelpersService } from "./helpers.service";
 import { HaHelpersRepository } from "./repositories/ha-helpers.repository";
+import { HaSwitchAsRepository } from "./switch-as/ha-switch-as.repository";
+import { SWITCH_AS_REPOSITORY } from "./switch-as/switch-as.repository";
+import { SwitchAsService } from "./switch-as/switch-as.service";
 
 @Module({
   imports: [HaModule, OverlayModule, CategoriesModule],
@@ -18,8 +21,10 @@ import { HaHelpersRepository } from "./repositories/ha-helpers.repository";
   providers: [
     HelpersService,
     GroupHelpersService,
+    SwitchAsService,
     { provide: HELPER_REPOSITORY, useClass: HaHelpersRepository },
     { provide: GROUPS_REPOSITORY, useClass: HaGroupsRepository },
+    { provide: SWITCH_AS_REPOSITORY, useClass: HaSwitchAsRepository },
     { provide: ENTITY_LOOKUP_WAIT, useValue: wait },
   ],
   exports: [HelpersService, GroupHelpersService],

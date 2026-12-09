@@ -56,6 +56,11 @@ export type Entry = {
    * change; left out for everything else. The backend checks it again on every change.
    */
   isGroupHelper?: true;
+  /**
+   * A "Schalter als …" helper (config entry of HA's `switch_as_x`): the switch it shows as a light,
+   * cover … and whether it inverts. Left out for everything else; checked again on delete.
+   */
+  switchAs?: { switchId: string; invert: boolean };
   /** Own extras from the overlay; HA does not know about them. */
   isFavorite: boolean;
   note: string | null;

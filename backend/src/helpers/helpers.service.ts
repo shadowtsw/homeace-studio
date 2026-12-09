@@ -26,6 +26,8 @@ import {
   type HelperType,
 } from "./helpers.constants";
 import type { HelperRepository } from "./repositories/helper.repository";
+import { SWITCH_AS_HANDLER } from "./switch-as/switch-as-kinds";
+import { SwitchAsService } from "./switch-as/switch-as.service";
 
 const ENTITY_ID_SEPARATOR = ".";
 
@@ -67,6 +69,7 @@ export class HelpersService {
     @Inject(OVERLAY_REPOSITORY) private readonly overlay: OverlayRepository,
     @Inject(ENTITY_LOOKUP_WAIT) private readonly pause: (milliseconds: number) => Promise<void>,
     private readonly groupHelpers: GroupHelpersService,
+    private readonly switchAs: SwitchAsService,
   ) {}
 
   /**
@@ -102,7 +105,8 @@ export class HelpersService {
   /**
    * Deletes a helper in HA, then its own extras and its category if that became empty.
    *
-   * Group helpers go through their own checks ({@link GroupHelpersService.delete}).
+   * Group and "Schalter als …" helpers go through their own checks ({@link GroupHelpersService.delete},
+   * {@link SwitchAsService.delete}).
    *
    * @throws BadRequestException `HELPER_NOT_DELETABLE` for other helpers that are config entries
    *   (template, …); those have their own delete flow in HA.
@@ -118,6 +122,11 @@ export class HelpersService {
 
     if (registration.platform === GROUP_PLATFORM) {
       await this.groupHelpers.delete(entityId);
+      return;
+    }
+
+    if (registration.platform === SWITCH_AS_HANDLER) {
+      await this.switchAs.delete(entityId);
       return;
     }
 

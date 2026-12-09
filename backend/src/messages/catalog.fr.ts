@@ -106,6 +106,13 @@ export const CATALOG_FR: Catalog = {
   GROUP_CONTAINS_ITSELF: "Le groupe se contiendrait lui-même : {path}.",
   GROUP_UNCHECKABLE:
     "Le groupe {group} ne peut pas être lu pour le moment. Sans lui, impossible de vérifier si le groupe se contient lui-même ; rien n'a donc été enregistré.",
+  SWITCH_AS_NOT_A_SWITCH:
+    "{entityId} n'est pas un interrupteur activé dans Home Assistant. Seuls les interrupteurs peuvent s'afficher autrement.",
+  SWITCH_AS_ALREADY: "{entityId} s'affiche déjà comme {helper}. Supprimez d'abord cette entrée.",
+  SWITCH_AS_KIND_UNKNOWN: "Home Assistant ne propose pas ce type ici : {kind}.",
+  SWITCH_AS_NO_INVERT:
+    "Home Assistant n'inverse l'état que pour les ouvertures, les serrures et les vannes.",
+  SWITCH_AS_REFUSED: "Home Assistant n'a pas créé l'entrée. Rien n'a été modifié.",
   SCENE_SAVED: "Scène enregistrée dans Home Assistant.",
   SCENE_NOT_EDITABLE:
     "{entityId} ne peut pas être modifiée ici : la scène n'est pas dans scenes.yaml (elle provient par ex. d'un package).",

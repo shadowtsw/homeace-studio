@@ -1,6 +1,7 @@
 import type { CategoryScope } from "../categories/categories.constants";
 import type { HaArea, HaCategory, HaEntityRegistryEntry, HaLabel, HaState } from "../ha/ha.types";
 import { statePlacesOf, type StatePlacesOptions } from "../ha/state-words";
+import { switchAsLinkOf } from "../helpers/switch-as/switch-as-form";
 import { CATEGORY_SCOPE_BY_KIND, HELPER_DOMAINS, KIND_BY_DOMAIN } from "./entries.constants";
 import {
   ENTRY_KIND,
@@ -19,6 +20,8 @@ export type HaSnapshot = {
   helperConfigEntryIds: ReadonlySet<string>;
   /** Of these, the ids of the integration "group" (group helpers); none when left out. */
   groupConfigEntryIds?: ReadonlySet<string>;
+  /** Of these, the ids of the integration "switch_as_x" ("Schalter als …"); none when left out. */
+  switchAsConfigEntryIds?: ReadonlySet<string>;
   categoriesByScope: Record<CategoryScope, HaCategory[]>;
   labels: HaLabel[];
   areas: HaArea[];
@@ -27,6 +30,7 @@ export type HaSnapshot = {
 /** Lookups built once per snapshot, so each entry resolves its ids in constant time. */
 type Lookups = {
   groupConfigEntryIds: ReadonlySet<string>;
+  switchAsConfigEntryIds: ReadonlySet<string>;
   statesById: Map<string, HaState>;
   categoryNames: Map<CategoryScope, Map<string, string>>;
   labelsById: Map<string, EntryLabel>;
@@ -92,6 +96,7 @@ function buildLookups(snapshot: HaSnapshot): Lookups {
 
   return {
     groupConfigEntryIds: snapshot.groupConfigEntryIds ?? new Set(),
+    switchAsConfigEntryIds: snapshot.switchAsConfigEntryIds ?? new Set(),
     statesById: new Map(snapshot.states.map((state) => [state.entity_id, state])),
     categoryNames: indexCategoryNames(snapshot.categoriesByScope),
     labelsById: new Map(labels),
@@ -161,6 +166,7 @@ function fromRegistry({
     isInRegistry: true,
     haPage: haPageOf({ entityId: registryEntry.entity_id, kind, registryEntry }),
     ...groupHelperFlag({ registryEntry, lookups }),
+    ...switchAsFlag({ registryEntry, lookups }),
     isFavorite: false,
     note: null,
   };
@@ -181,6 +187,24 @@ function groupHelperFlag({
     lookups.groupConfigEntryIds.has(configEntryId);
 
   return isGroupHelper ? { isGroupHelper: true } : {};
+}
+
+/**
+ * Left out unless it is a "Schalter als …" helper: a config entry of `switch_as_x` and HA's link to
+ * the switch in its registry options (only the switch and "invert" are read from there).
+ */
+function switchAsFlag({
+  registryEntry,
+  lookups,
+}: {
+  registryEntry: HaEntityRegistryEntry;
+  lookups: Lookups;
+}): Pick<Entry, "switchAs"> {
+  const configEntryId = registryEntry.config_entry_id;
+  if (configEntryId === null || !lookups.switchAsConfigEntryIds.has(configEntryId)) return {};
+
+  const link = switchAsLinkOf(registryEntry);
+  return link ? { switchAs: link } : {};
 }
 
 function fromStateOnly({ state, kind }: { state: HaState; kind: EntryKind }): Entry {

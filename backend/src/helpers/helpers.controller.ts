@@ -4,16 +4,19 @@ import { ResponseMessage } from "src/common/api/response-message.decorator";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { CreateHelperDto } from "./dto/create-helper.dto";
 import { CreateGroupDto, UpdateGroupDto } from "./dto/group.dto";
+import { CreateSwitchAsDto } from "./dto/switch-as.dto";
 import { UpdateHelperSettingsDto } from "./dto/update-helper-settings.dto";
 import { GroupHelpersService, type GroupView } from "./groups/group-helpers.service";
 import type { GroupKind, SensorGroupType } from "./groups/group-kinds";
 import { HelpersService, type HelperSettingsView } from "./helpers.service";
+import { SwitchAsService } from "./switch-as/switch-as.service";
 
 @Controller("helpers")
 export class HelpersController {
   constructor(
     private readonly helpersService: HelpersService,
     private readonly groupHelpers: GroupHelpersService,
+    private readonly switchAs: SwitchAsService,
   ) {}
 
   @Post()
@@ -41,6 +44,18 @@ export class HelpersController {
       name: dto.name,
       kind: dto.kind,
       settings: { ...dto.settings },
+      categoryPath: dto.categoryPath,
+    });
+  }
+
+  /** Shows a switch as a light, cover … (HA's `switch_as_x`); HA hides the switch. */
+  @Post("switch-as")
+  @ResponseMessage(MESSAGE_ID.helperCreated)
+  createSwitchAs(@Body() dto: CreateSwitchAsDto): Promise<{ entityId: string }> {
+    return this.switchAs.create({
+      switchId: dto.switchId,
+      kind: dto.kind,
+      invert: dto.invert,
       categoryPath: dto.categoryPath,
     });
   }
@@ -78,7 +93,7 @@ export class HelpersController {
     });
   }
 
-  /** Any helper HomeAce Studio can delete, group helpers too. */
+  /** Any helper HomeAce Studio can delete, group and "Schalter als …" helpers too. */
   @Delete(":entityId")
   @ResponseMessage(MESSAGE_ID.helperDeleted)
   async delete(@Param("entityId") entityId: string): Promise<null> {

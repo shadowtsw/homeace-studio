@@ -65,6 +65,8 @@ All automations, scripts, scenes and helpers, sorted by name (case-insensitive).
   and scenes of integrations. See `backend/src/entries/ha-page.ts`.
 - `isGroupHelper: true`: a group helper made in HA's UI (config entry of `group`); its settings are under
   `GET/PUT /api/helpers/:id/group`. Missing for everything else, YAML groups too.
+- `switchAs: { switchId, invert }`: a "Schalter als …" helper (`switch_as_x`) and the switch it shows
+  ([below](#schalter-als-post-apihelpersswitch-as)). Missing for everything else.
 - `isFavorite`, `note`: own extras from the overlay (not in HA).
 
 ## PATCH /api/entries/:entityId
@@ -390,7 +392,8 @@ Creates a helper in HA and optionally sorts it into a folder.
 - `400 HELPER_SETTINGS_INVALID` (`params.field`, the camelCase name) before anything is created in HA.
 - `DELETE /api/helpers/:entityId` deletes a storage helper (the 8 types above) via `<type>/delete`, removes
   its favorite and note, and deletes its category if HomeAce Studio created it and it became empty. A
-  group helper goes to its own delete ([below](#group-helpers-apihelpersgroups)).
+  group helper goes to its own delete ([below](#group-helpers-apihelpersgroups)), a "Schalter als …" helper
+  too ([below](#schalter-als-post-apihelpersswitch-as)).
   `400 HELPER_NOT_DELETABLE` for template and other config-entry helpers; `404 ENTRY_NOT_FOUND`.
 - HA registers the entity a moment after creating the helper; the backend looks it up a few times
   (10 × 200 ms) before sorting it into the folder.
@@ -438,6 +441,27 @@ Only the entity ID and the settings come from the client.
   read), `HELPER_SETTINGS_INVALID` (`field`), `HELPER_NOT_EDITABLE` for anything but a group helper;
   `404 ENTRY_NOT_FOUND`. Bad shapes (unknown kind, "yes" for true, more than 500 members) are refused as
   `VALIDATION_FAILED`.
+
+## Schalter als …: POST /api/helpers/switch-as
+
+HA's helper `switch_as_x` through HA's own dialog, with the checks of
+[features/helpers.md](features/helpers.md#schalter-als--switch_as_x).
+
+- `POST /api/helpers/switch-as` creates one (`HELPER_CREATED`, 201):
+
+  ```json
+  { "switchId": "switch.power_strip_outlet_1", "kind": "cover", "invert": true, "categoryPath": "Garden" }
+  ```
+
+  `kind` is one of `light`, `cover`, `fan`, `lock`, `siren`, `valve`; `invert` is required, `true` only for
+  `cover`, `lock`, `valve`; `categoryPath` is optional. Returns `{ "entityId": "cover.outlet_1" }`. HA hides
+  the switch; references to it are not changed.
+- `DELETE /api/helpers/:entityId` deletes it too (`HELPER_DELETED`); HA shows the switch again when it had
+  hidden it.
+- Errors (`400`, with `params`): `SWITCH_AS_NOT_A_SWITCH` (`entityId`: not in HA's registry or disabled),
+  `SWITCH_AS_ALREADY` (`entityId`, `helper`), `SWITCH_AS_KIND_UNKNOWN` (`kind`, also when this HA does not
+  offer it), `SWITCH_AS_NO_INVERT` (`kind`), `SWITCH_AS_REFUSED` (HA refused, nothing changed). Bad shapes
+  (another domain, `"yes"` for true, a long ID) are refused as `VALIDATION_FAILED`.
 
 ## GET /api/events
 

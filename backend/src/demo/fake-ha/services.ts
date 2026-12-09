@@ -1,6 +1,7 @@
 import { setState, type FakeHaData } from "./data";
 import { applyScene } from "./scenes";
 import { domainOf, now, type Payload } from "./shared";
+import { callSwitchAs, mirrorSwitchAs } from "./switch-as";
 
 /** Service calls that change a state, by service name. */
 const STATE_BY_SERVICE: Partial<Record<string, string>> = {
@@ -33,12 +34,15 @@ export function callService({ ha, payload }: { ha: FakeHaData; payload: Payload 
     const state = ha.states.get(entityId);
 
     if (!state) continue;
+    // A "Schalter als …" entity switches its switch, like in HA
+    if (callSwitchAs({ ha, entityId, service })) continue;
 
     const next = nextState({ service, entityId, current: state.state });
 
     // "trigger" and "script.turn_on" run something but keep the state, like in HA.
     if (next && !(domainOf(entityId) === "script" && service === "turn_on")) {
       setState({ ha, entityId, value: next });
+      if (domainOf(entityId) === "switch") mirrorSwitchAs({ ha, switchId: entityId });
     }
   }
 
