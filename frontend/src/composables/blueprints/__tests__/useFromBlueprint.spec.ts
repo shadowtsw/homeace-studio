@@ -10,6 +10,9 @@ import type { BlueprintListRow, BlueprintView } from "@/services/blueprintsServi
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useContextMenuStore } from "@/stores/contextMenuStore";
+import { useStudioStore } from "@/stores/studioStore";
+import { areaFilter } from "@/utils/entries/entryFilter";
+import { CATEGORY_FILTER } from "@/constants/entries";
 
 const fetchBlueprint = vi.fn<() => Promise<BlueprintView>>();
 vi.mock("@/services/blueprintsService", () => ({
@@ -120,6 +123,48 @@ describe("useFromBlueprint (Aus Blueprint …)", () => {
     menu.pick("automation:demo/light_on_motion.yaml");
     await vi.waitFor(() => expect(start).toHaveBeenCalledOnce());
     expect(start.mock.calls[0]?.[0]).toMatchObject({ categoryPath: null });
+  });
+
+  // Owner 09.12.: „start ist überall“; the folder is where the new entry goes
+  it.each([
+    ["the folder the list shows", "House/Kitchen", CATEGORY_FILTER.all],
+    ["an area", areaFilter("attic"), CATEGORY_FILTER.all],
+    ["a page that shows everything", CATEGORY_FILTER.blueprints, CATEGORY_FILTER.blueprints],
+  ])("with a folder it starts with Überall from %s", async (_, before, after) => {
+    const { fromBlueprint, start } = setUp();
+    const studio = useStudioStore();
+    studio.category = before;
+    fetchBlueprint.mockResolvedValue(okView as unknown as BlueprintView);
+    const menu = await openMenu(fromBlueprint, "House/Kitchen");
+    menu.pick("automation:demo/light_on_motion.yaml");
+    await vi.waitFor(() => expect(start).toHaveBeenCalledOnce());
+    await vi.waitFor(() => expect(studio.category).toBe(after));
+    expect(start.mock.calls[0]?.[0]).toMatchObject({ categoryPath: "House/Kitchen" });
+  });
+
+  it("keeps the navigation without a folder", async () => {
+    const { fromBlueprint, start } = setUp();
+    const studio = useStudioStore();
+    studio.category = areaFilter("attic");
+    fetchBlueprint.mockResolvedValue(okView as unknown as BlueprintView);
+    const menu = await openMenu(fromBlueprint, null);
+    menu.pick("automation:demo/light_on_motion.yaml");
+    await vi.waitFor(() => expect(start).toHaveBeenCalledOnce());
+    expect(studio.category).toBe(areaFilter("attic"));
+  });
+
+  it("keeps the navigation when the check fails", async () => {
+    const { fromBlueprint, showBlueprint } = setUp();
+    const studio = useStudioStore();
+    studio.category = "House";
+    fetchBlueprint.mockResolvedValue({
+      summary: LIGHT,
+      checked: { isOk: false, problems: [] },
+    } as unknown as BlueprintView);
+    const menu = await openMenu(fromBlueprint, "House");
+    menu.pick("automation:demo/light_on_motion.yaml");
+    await vi.waitFor(() => expect(showBlueprint).toHaveBeenCalledOnce());
+    expect(studio.category).toBe("House");
   });
 
   it("shows the blueprint and why when it fails the check", async () => {

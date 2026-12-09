@@ -1664,6 +1664,10 @@ const en: MessageSchema = {
         loose: "Belongs to no room",
         /** Under "Alle" with a long list (0.17-Fund 5); the navigation narrows it, no filter bar. */
         narrowHint: "Choosing an area on the left narrows it down.",
+        filteredArea: 'Filtered: area "{name}"',
+        filteredFolder: 'Filtered: folder "{name}"',
+        notFiltered: "Not filtered",
+        showEverywhere: "Show everywhere",
         others: "Does not really fit",
         showOthers: "Also show what does not fit",
         helperHint:

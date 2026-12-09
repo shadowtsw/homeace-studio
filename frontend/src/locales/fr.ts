@@ -1706,6 +1706,10 @@ const fr: MessageSchema = {
         loose: "N’appartient à aucune pièce",
         /** Under "Alle" with a long list (0.17-Fund 5); the navigation narrows it, no filter bar. */
         narrowHint: "Choisir une pièce à gauche réduit la liste.",
+        filteredArea: "Filtré : pièce « {name} »",
+        filteredFolder: "Filtré : dossier « {name} »",
+        notFiltered: "Sans filtre",
+        showEverywhere: "Afficher partout",
         others: "Ne convient pas vraiment",
         showOthers: "Afficher aussi ce qui ne convient pas",
         helperHint:
