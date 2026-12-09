@@ -5,19 +5,23 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent } from "vue";
 import { createI18n } from "vue-i18n";
 
+import { CATEGORY_FILTER } from "@/constants/entries";
 import de from "@/locales/de";
 import type { BlueprintListRow, BlueprintView } from "@/services/blueprintsService";
-import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
+import { useBlueprintFillStore, type BlueprintFill } from "@/stores/blueprintFillStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useContextMenuStore } from "@/stores/contextMenuStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { areaFilter } from "@/utils/entries/entryFilter";
-import { CATEGORY_FILTER } from "@/constants/entries";
 
 const fetchBlueprint = vi.fn<() => Promise<BlueprintView>>();
 vi.mock("@/services/blueprintsService", () => ({
   fetchBlueprint: () => fetchBlueprint(),
   fetchBlueprints: vi.fn<() => Promise<never[]>>(async () => []),
+  createBlueprintFlow: vi.fn<() => Promise<{ entityId: string; isPlaced: boolean }>>(async () => ({
+    entityId: "automation.made",
+    isPlaced: true,
+  })),
 }));
 
 const { FROM_BLUEPRINT_MENU_KEY, useFromBlueprint } = await import("../useFromBlueprint");
@@ -151,6 +155,48 @@ describe("useFromBlueprint (Aus Blueprint …)", () => {
     menu.pick("automation:demo/light_on_motion.yaml");
     await vi.waitFor(() => expect(start).toHaveBeenCalledOnce());
     expect(studio.category).toBe(areaFilter("attic"));
+  });
+
+  /** Starts from the folder "House" while the navigation points at it. */
+  async function startInFolder() {
+    const set = setUp();
+    const studio = useStudioStore();
+    studio.category = "House";
+    fetchBlueprint.mockResolvedValue(okView as unknown as BlueprintView);
+    const menu = await openMenu(set.fromBlueprint, "House");
+    menu.pick("automation:demo/light_on_motion.yaml");
+    await vi.waitFor(() => expect(studio.category).toBe(CATEGORY_FILTER.all));
+    return { ...set, studio };
+  }
+
+  it("goes back to the folder when the filling is left without creating", async () => {
+    const { fillStore, studio } = await startInFolder();
+    fillStore.drop();
+    expect(studio.category).toBe("House");
+  });
+
+  it("stays where one looked meanwhile", async () => {
+    const { fillStore, studio } = await startInFolder();
+    studio.category = areaFilter("attic");
+    fillStore.drop();
+    expect(studio.category).toBe(areaFilter("attic"));
+  });
+
+  it("does not go back after creating (the page opens the new entry)", async () => {
+    const { fillStore, studio } = await startInFolder();
+    fillStore.fill = {
+      target: { domain: "script", path: "homeace/door.yaml" },
+      name: "Door",
+      icon: "",
+      categoryPath: "House",
+      areaId: null,
+      labelIds: [],
+      isOn: true,
+      values: {},
+    } as unknown as BlueprintFill;
+    await fillStore.create();
+    fillStore.drop();
+    expect(studio.category).toBe(CATEGORY_FILTER.all);
   });
 
   it("keeps the navigation when the check fails", async () => {

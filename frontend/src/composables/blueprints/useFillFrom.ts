@@ -1,10 +1,7 @@
-import { CATEGORY_FILTER } from "@/constants/entries";
 import type { BlueprintListRow } from "@/services/blueprintsService";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
-import { useStudioStore } from "@/stores/studioStore";
 import { blueprintKey, isUnusable } from "@/utils/blueprints/blueprintList";
-import { scopeOf } from "@/utils/blueprints/fillCandidates";
 
 /**
  * A blueprint of the list dropped onto a folder of the navigation (0.17-Fund 4), or picked under
@@ -14,12 +11,12 @@ import { scopeOf } from "@/utils/blueprints/fillCandidates";
  *
  * With a folder it starts with "Überall" (owner 09.12.: „start ist überall“): the list shows
  * everything that fits, not what the folder holds; the folder is where the new entry goes. An area
- * on the left narrows it as usual, and the line under the search says so (0.17-Fund 7).
+ * on the left narrows it as usual, and the line under the search says so (0.17-Fund 7). Left
+ * without creating, the navigation goes back to where it was.
  */
 export function useFillFrom() {
   const blueprints = useBlueprintsStore();
   const fillStore = useBlueprintFillStore();
-  const studio = useStudioStore();
 
   /** The row of the list for a dragged key; null for anything the list does not hold. */
   function rowOf(key: string): BlueprintListRow | null {
@@ -51,10 +48,7 @@ export function useFillFrom() {
       categoryPath,
       areaId: null,
     });
-    // A page like Blueprints already shows everything and stays where it is for afterwards
-    if (categoryPath !== null && scopeOf(studio.category).kind !== "all") {
-      studio.category = CATEGORY_FILTER.all;
-    }
+    if (categoryPath !== null) fillStore.showEverything();
     return true;
   }
 

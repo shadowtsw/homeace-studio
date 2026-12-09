@@ -256,13 +256,15 @@ before anything is saved.
   blueprint dropped onto the folder (`useFillFrom`), the folder in "Ort"; outside a real folder
   ("Alle Einträge", filters) without a folder, like "Verwenden". With a folder the filling starts
   with "Überall" (owner 09.12.: „start ist überall“): `useFillFrom` puts the navigation on "Alle"
-  when it pointed at a folder or an area, so the list shows everything that fits, not what the target
-  folder holds; pages that show everything anyway (Blueprints) stay. The same for a blueprint dropped
-  onto a folder. An area on the left narrows as usual. A finished entry opened in its folder (A4)
-  keeps the navigation. A blueprint that fails
+  (`blueprintFillStore.showEverything`) when it pointed at a folder or an area, so the list shows
+  everything that fits, not what the target folder holds; pages that show everything anyway
+  (Blueprints) stay. The same for a blueprint dropped onto a folder. An area on the left narrows as
+  usual. Left without creating, the navigation goes back to where it pointed, unless one looked
+  elsewhere meanwhile (`navigationBefore`); created, the page opens the new entry in its folder as
+  before. A finished entry opened in its folder (A4) keeps the navigation. A blueprint that fails
   the check opens on the Blueprints page and says why. While a filling is open the folder line is
   grey ("Erst das offene Ausfüllen abschließen"). `composables/blueprints/useFromBlueprint.ts`,
-  tests `useFromBlueprint.spec.ts`, click case 43 (internals).
+  tests `useFromBlueprint.spec.ts`, click cases 43 and 45 (internals).
 - **A long fill list (0.17-Fund 5).** Past `LONG_FILL_LIST` (12) fitting rows the list groups by area
   (heading like "Gehört zu keinem Raum"; the area of the new entry from the card "Ort" first, then by
   name, "Ohne Bereich" last); not when the navigation points at one area. No filter bar: the
