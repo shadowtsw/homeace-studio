@@ -39,7 +39,8 @@ backend/src/
                                                                                      features/folders.md
   editor/           catalog, flows (read, save, create, delete)                      features/flow-editor.md
   scenes/           scene editor, preview, restore                                   features/scenes.md
-  helpers/          storage helpers: create, settings, copy, delete                  features/helpers.md
+  helpers/          storage, group and template helpers: create, settings, copy,    features/helpers.md
+                    delete; config-flow/ talks to HA's dialogs of config entries
   areas/            areas CRUD, derived areas per entry                              features/areas.md
   checkup/          findings                                                         features/checkup.md
   battery/          battery devices, silent ones, rules, battery types               features/battery.md

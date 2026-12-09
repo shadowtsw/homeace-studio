@@ -7,6 +7,9 @@ import { createI18n } from "vue-i18n";
 
 import de from "@/locales/de";
 
+import FormulaEditor from "@/components/flow/FormulaEditor.vue";
+import TemplateFields from "@/components/helpers/templates/TemplateFields.vue";
+
 import NewHelperDialog from "../NewHelperDialog.vue";
 
 vi.mock("@/services/groupHelpersService", () => ({
@@ -14,6 +17,15 @@ vi.mock("@/services/groupHelpersService", () => ({
   // As HA 2025.8 answers: no "first_available"
   fetchSensorGroupTypes: vi.fn<() => Promise<string[]>>(() =>
     Promise.resolve(["last", "max", "mean", "median", "min", "product", "range", "stdev", "sum"]),
+  ),
+}));
+
+vi.mock("@/services/templateHelpersService", () => ({
+  fetchTemplateWords: vi.fn<() => Promise<never>>(() => Promise.reject(new Error("offline"))),
+}));
+vi.mock("@/services/templatesService", () => ({
+  renderTemplate: vi.fn<() => Promise<unknown>>(() =>
+    Promise.resolve({ kind: "result", result: "1", listeners: [] }),
   ),
 }));
 
@@ -170,5 +182,34 @@ describe("NewHelperDialog: required fields of a group", () => {
       "Summe",
     ]);
     expect(wrapper.text()).not.toContain("Die Reihenfolge zählt");
+  });
+});
+
+describe("NewHelperDialog: a template helper (0.17 K4)", () => {
+  it("names a missing formula after a click, keeps it when the kind changes, then creates", async () => {
+    const { wrapper, create, nameInput, pickType } = setup();
+    await pickType("Template");
+    await nameInput().setValue("Zu kalt");
+    await create();
+
+    expect(wrapper.emitted("confirmTemplate")).toBeUndefined();
+    expect(wrapper.text()).toContain(de.templateHelper.problems.stateEmpty);
+
+    wrapper.findComponent(FormulaEditor).vm.$emit("update:modelValue", "{{ 3 < 15 }}");
+    await nextTick();
+    const kinds = wrapper.findAll("[data-template-kind-choice] button");
+    expect(kinds.map((kind) => kind.text())).toEqual(["Sensor", "Binärsensor"]);
+    await kinds[1]!.trigger("click");
+    expect(wrapper.findComponent(TemplateFields).props("kind")).toBe("binary_sensor");
+    await create();
+
+    expect(wrapper.emitted("confirmTemplate")?.[0]?.[0]).toEqual({
+      name: "Zu kalt",
+      icon: undefined,
+      categoryPath: null,
+      kind: "binary_sensor",
+      settings: { state: "{{ 3 < 15 }}", deviceClass: null },
+    });
+    expect(wrapper.emitted("confirm")).toBeUndefined();
   });
 });

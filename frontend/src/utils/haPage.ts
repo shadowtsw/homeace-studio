@@ -7,11 +7,12 @@ export type HaPageWindow = Window & {
 };
 
 /** Nothing else is opened in HA's window, whatever an answer says. */
-const HA_PAGE = /^\/config\/(?:automation|script|scene)\/(?:edit|show)\/(?!\.{1,2}$)[^/?#]+$/;
+const HA_PAGE =
+  /^\/config\/(?:(?:automation|script|scene)\/(?:edit|show)\/(?!\.{1,2}$)[^/?#]+|helpers)$/;
 const SHOW_PAGE = /^\/config\/[a-z]+\/show\//;
 const INSTALLED = "(display-mode: standalone)";
 
-/** Whether a path is HA's own page of an automation, a script or a scene. */
+/** Whether a path is HA's own page of an automation, a script or a scene, or its list of helpers. */
 export function isHaPage(path: string): boolean {
   return HA_PAGE.test(path);
 }

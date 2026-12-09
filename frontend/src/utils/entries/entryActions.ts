@@ -8,6 +8,7 @@ import {
   STATE_ON,
   type EntryAction,
 } from "@/constants/entries";
+import { isEditableTemplateKind } from "@/constants/templateHelpers";
 import type { Entry, EntryKind } from "@/types/entry";
 
 /**
@@ -49,13 +50,14 @@ export function toggleAction(entry: Entry): EntryAction {
 }
 
 /**
- * Storage helpers, group helpers, automations, scripts and scenes can be deleted here (the backend
- * refuses flows and scenes from packages); template helpers and YAML groups only in HA.
+ * Storage helpers, group and template helpers, automations, scripts and scenes can be deleted here
+ * (the backend refuses flows and scenes from packages); YAML groups only in HA.
  */
 export function canDelete(entry: Entry): boolean {
   return (
     entry.isInRegistry &&
     (entry.isGroupHelper === true ||
+      entry.isTemplateHelper === true ||
       DELETABLE_HELPER_DOMAINS.includes(entry.domain) ||
       DELETABLE_FLOW_DOMAINS.includes(entry.domain) ||
       DELETABLE_SCENE_DOMAINS.includes(entry.domain))
@@ -63,13 +65,14 @@ export function canDelete(entry: Entry): boolean {
 }
 
 /**
- * HomeAce Studio copies automations, scripts, storage helpers and group helpers with folder, labels
- * and area; scenes and template helpers not yet.
+ * HomeAce Studio copies automations, scripts, storage helpers, group helpers and the template helpers
+ * it changes (sensor, binary sensor) with folder, labels and area; scenes not yet.
  */
 export function canDuplicate(entry: Entry): boolean {
   return (
     entry.isInRegistry &&
     (entry.isGroupHelper === true ||
+      (entry.isTemplateHelper === true && isEditableTemplateKind(entry.domain)) ||
       DELETABLE_FLOW_DOMAINS.includes(entry.domain) ||
       DELETABLE_HELPER_DOMAINS.includes(entry.domain))
   );

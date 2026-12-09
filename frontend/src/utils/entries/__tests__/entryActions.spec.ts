@@ -66,7 +66,7 @@ describe("entry actions", () => {
 });
 
 describe("canDuplicate and hasEditableSettings", () => {
-  it("copy automations, scripts and storage helpers, not scenes or template helpers", () => {
+  it("copy automations, scripts and storage helpers, not scenes or other sensors", () => {
     expect(canDuplicate(entry({ domain: "automation" }))).toBe(true);
     expect(canDuplicate(entry({ domain: "counter" }))).toBe(true);
     expect(canDuplicate(entry({ domain: "scene" }))).toBe(false);
@@ -82,6 +82,17 @@ describe("canDuplicate and hasEditableSettings", () => {
     expect(canDuplicate(entry({ domain: "light", kind: "helper" }))).toBe(false);
     expect(canDelete(entry({ domain: "light", kind: "helper" }))).toBe(false);
     expect(hasEditableSettings(group)).toBe(false);
+  });
+
+  it("delete every template helper, copy the kinds HomeAce Studio changes (0.17 K4)", () => {
+    const sensor = entry({ domain: "sensor", kind: "helper", isTemplateHelper: true });
+    const binary = entry({ domain: "binary_sensor", kind: "helper", isTemplateHelper: true });
+    const button = entry({ domain: "button", kind: "helper", isTemplateHelper: true });
+
+    expect([sensor, binary, button].map(canDelete)).toEqual([true, true, true]);
+    expect([sensor, binary, button].map(canDuplicate)).toEqual([true, true, false]);
+    expect(hasEditableSettings(sensor)).toBe(false);
+    expect(canDelete({ ...sensor, isInRegistry: false })).toBe(false);
   });
 
   it("edit the settings of storage helpers only", () => {

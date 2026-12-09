@@ -26,6 +26,8 @@ import {
   type HelperType,
 } from "./helpers.constants";
 import type { HelperRepository } from "./repositories/helper.repository";
+import { TemplateHelpersService } from "./templates/template-helpers.service";
+import { TEMPLATE_HANDLER } from "./templates/template-kinds";
 
 const ENTITY_ID_SEPARATOR = ".";
 
@@ -67,6 +69,7 @@ export class HelpersService {
     @Inject(OVERLAY_REPOSITORY) private readonly overlay: OverlayRepository,
     @Inject(ENTITY_LOOKUP_WAIT) private readonly pause: (milliseconds: number) => Promise<void>,
     private readonly groupHelpers: GroupHelpersService,
+    private readonly templateHelpers: TemplateHelpersService,
   ) {}
 
   /**
@@ -102,10 +105,11 @@ export class HelpersService {
   /**
    * Deletes a helper in HA, then its own extras and its category if that became empty.
    *
-   * Group helpers go through their own checks ({@link GroupHelpersService.delete}).
+   * Group and template helpers go through their own checks ({@link GroupHelpersService.delete},
+   * {@link TemplateHelpersService.delete}).
    *
    * @throws BadRequestException `HELPER_NOT_DELETABLE` for other helpers that are config entries
-   *   (template, …); those have their own delete flow in HA.
+   *   (utility meter, …); those have their own delete flow in HA.
    */
   async delete(entityId: string): Promise<void> {
     const registration = await this.helpers.findRegistration(entityId);
@@ -118,6 +122,10 @@ export class HelpersService {
 
     if (registration.platform === GROUP_PLATFORM) {
       await this.groupHelpers.delete(entityId);
+      return;
+    }
+    if (registration.platform === TEMPLATE_HANDLER) {
+      await this.templateHelpers.delete(entityId);
       return;
     }
 
@@ -187,6 +195,9 @@ export class HelpersService {
     if (registration?.platform === GROUP_PLATFORM) {
       return this.groupHelpers.copy({ entityId, name, categoryPath });
     }
+    if (registration?.platform === TEMPLATE_HANDLER) {
+      return this.templateHelpers.copy({ entityId, name, categoryPath });
+    }
 
     const helper = await this.requireStorageHelper(entityId);
     const helperId = await this.helpers.create({
@@ -216,6 +227,11 @@ export class HelpersService {
   /** Whether this is a group helper HomeAce Studio writes (see {@link GroupHelpersService}). */
   isGroupHelper(entityId: string): Promise<boolean> {
     return this.groupHelpers.isGroupHelper(entityId);
+  }
+
+  /** Whether this is a template helper HomeAce Studio reads (see {@link TemplateHelpersService}). */
+  isTemplateHelper(entityId: string): Promise<boolean> {
+    return this.templateHelpers.isTemplateHelper(entityId);
   }
 
   /**

@@ -106,6 +106,10 @@ export const CATALOG_FR: Catalog = {
   GROUP_CONTAINS_ITSELF: "Le groupe se contiendrait lui-même : {path}.",
   GROUP_UNCHECKABLE:
     "Le groupe {group} ne peut pas être lu pour le moment. Sans lui, impossible de vérifier si le groupe se contient lui-même ; rien n'a donc été enregistré.",
+  TEMPLATE_KIND_UNKNOWN: "HomeAce Studio ne crée pas ce type d'entrée modèle : {kind}.",
+  TEMPLATE_ONLY_IN_HA:
+    "HomeAce Studio ne connaît pas encore le réglage « {field} ». Veuillez régler cette entrée modèle dans Home Assistant.",
+  TEMPLATE_REFUSED: "Home Assistant n'a pas accepté l'entrée modèle. Rien n'a été modifié.",
   SCENE_SAVED: "Scène enregistrée dans Home Assistant.",
   SCENE_NOT_EDITABLE:
     "{entityId} ne peut pas être modifiée ici : la scène n'est pas dans scenes.yaml (elle provient par ex. d'un package).",

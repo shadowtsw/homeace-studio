@@ -87,4 +87,6 @@ click      ── ChipEditorPopover → FormulaEditor (v-model = the text "Über
 
 - A plain number field cannot be turned into a formula from the window (the dummy had no switch for
   it); a formula field and a field that already holds a template open the window.
-- Template helpers (K4): own delivery, next.
+- Template helpers (K4) are in 0.17.0: [helpers.md](helpers.md#template-helpers). Their tab shows the
+  formulas of the kinds changed in HA with their result, without "Meintest du …?". A rename of an
+  entity does not change the IDs inside a template helper's formulas yet.

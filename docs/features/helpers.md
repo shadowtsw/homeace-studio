@@ -1,13 +1,15 @@
 # Helpers
 
-HA has two kinds of helpers, and HomeAce Studio treats them differently. Group helpers are config-entry
-helpers HomeAce Studio can write too ([below](#group-helpers), UI in [Group helpers in the UI](#group-helpers-in-the-ui)):
+HA has two kinds of helpers, and HomeAce Studio treats them differently. Group and template helpers are
+config-entry helpers HomeAce Studio can write too ([group helpers](#group-helpers), UI in
+[Group helpers in the UI](#group-helpers-in-the-ui); [template helpers](#template-helpers)):
 
 | Kind | Domains | Create, settings, copy, delete here | How the backend tells them apart |
 | --- | --- | --- | --- |
 | **Storage helpers** (HA keeps them in its storage collections) | `input_boolean`, `input_button`, `input_number`, `input_text`, `input_select`, `input_datetime`, `counter`, `timer` | yes | registry `platform` is one of `HELPER_TYPES` |
 | **Group helpers** (a config entry of the integration `group`) | the members' kind: `light`, `sensor`, `switch` … (13 kinds) | yes, through HA's own dialogs ([below](#group-helpers)) | registry `platform: group` with a `config_entry_id`, that entry is of `group`, and the entity's `unique_id` is the entry ID |
-| **Other config-entry helpers** (template, utility_meter, …) | ordinary domains like `sensor` | no, only list, move, properties ("later" note in the settings tab) | `config_entries/get` of type `helper` (`entry.mapper.ts` `detectKind`) |
+| **Template helpers** (a config entry of the integration `template`, 0.17) | the kind: `sensor`, `binary_sensor`, `switch` … (20 kinds) | sensor and binary sensor yes; the other kinds read and delete here, change in HA ([below](#template-helpers)) | registry `platform: template` with a `config_entry_id`, that entry is of `template`, and the entity's `unique_id` is the entry ID |
+| **Other config-entry helpers** (utility_meter, derivative, …) | ordinary domains like `sensor` | no, only list, move, properties ("later" note in the settings tab) | `config_entries/get` of type `helper` (`entry.mapper.ts` `detectKind`) |
 
 ## Where what lives
 
@@ -70,7 +72,7 @@ Problems (min/max, a circle, left-out members) stay where they were, above or be
 - Unsaved settings are kept per entry in `draftsStore` (`keepHelper`), so they survive switching tabs
   and entries. The tab reloads HA's settings on entity change and puts the kept draft on top; when HA's
   settings differ from the draft's `base`, the footer says so (`save.remoteChanged`).
-- Pitfall: the settings tab (helper and group) is the same component for every entry. A save that answers
+- Pitfall: the settings tab (helper, group, template) is the same component for every entry. A save that answers
   after another entry was opened only drops the saved entry's draft and shows its toast; it never writes
   into the open view (that would show the old entry's settings under the new title, and the next save
   would send them to the wrong entry). The same for a load that fails late.
@@ -235,6 +237,81 @@ click on a group in "Helfer" keeps every other helper reachable. The head of the
 nicht in die Gruppe · Anzeigen" (`groupHiddenCount`, below the line of disabled entities), and the empty-list
 text stays away. "Anzeigen" (`showMisfits`) shows them pale for this group only: the next owner (another group,
 or none) leaves them out again; the setting does not change.
+
+## Template helpers
+
+HA keeps a template helper as a config entry of the integration `template`, one entry per helper; the
+entity's domain is its kind (`sensor`, `binary_sensor`, `switch` … 20 kinds). HomeAce Studio changes them
+through the same dialogs as group helpers (`HaConfigFlows`, handler `template`). **Sensor and binary
+sensor** are created, changed and copied here; **every kind** is listed, read (each stored formula with
+its result now) and deleted here, the other kinds are changed in HA ("In HA bearbeiten" opens HA's list of
+helpers, `/config/helpers`, set by `entry.mapper.ts` for entries with `isTemplateHelper`).
+
+| What | File |
+| --- | --- |
+| HA's dialogs for any config-entry integration (create, options, close, delete, entries) | `backend/src/helpers/config-flow/ha-config-flows.ts` (groups use it too) |
+| Reading HA's form, sections included | `backend/src/helpers/config-flow/flow-form.ts` |
+| Read, create, change, copy, delete; the checks and the lock | `backend/src/helpers/templates/template-helpers.service.ts` |
+| Settings from HA's form, checks, the body for HA (fixed list of fields) | `backend/src/helpers/templates/template-form.ts` |
+| Kinds; which ones are changed here | `backend/src/helpers/templates/template-kinds.ts` |
+| HA's words for the form (`frontend/get_translations`, config + entity_component) | `backend/src/helpers/templates/template-words.ts`, `ha-template-helpers.repository.ts` |
+| Units and state classes per device class (HA's table) | `core/sensors/sensorClasses.ts` |
+| Request shapes, a fresh object from the request | `backend/src/helpers/dto/template.dto.ts` (`templateSettingsFrom`) |
+| The dialogs in the demo, HA's words copied | `backend/src/demo/fake-ha/template-helpers.ts`, `backend/src/demo/demo-template-words.ts` |
+| "Einstellungen" tab: kind and device, then "Zustand" and "Darstellung", or the formulas read only | `frontend/src/components/helpers/templates/TemplateSettingsView.vue` |
+| The fields, shared by the tab and "Neuen Helfer anlegen" | `frontend/src/components/helpers/templates/TemplateFields.vue` |
+| Checks while editing, never stricter than the backend; fitting to another device class | `frontend/src/utils/templates/templateSettings.ts` |
+| HA's words in the UI language (one load per language and page) | `frontend/src/composables/templates/useTemplateWords.ts` |
+| Requests (`/api/helpers/templates…`, `/api/helpers/:id/template`) | `frontend/src/services/templateHelpersService.ts` |
+
+**Checks, before anything is sent.** Like group helpers (1 to 8 above), with `template` in place of
+`group`:
+
+1. The client sends the entity ID and the settings only; a new helper also its kind and name.
+2. Registry entry: `platform: template` and a `config_entry_id`; the entity's domain is one of the 20 kinds.
+3. That config entry is one of `template`, and the entity's `unique_id` is its ID.
+4. After opening the options dialog: HA's answer names this entry as `handler` and the kind as `step_id`.
+5. Flow and entry IDs only from HA's answers, checked against `^[0-9A-Za-z]{26,32}$` and encoded.
+6. Create: HA's menu must offer the kind, and the form HA answers must be that kind's.
+7. Settings from a fixed list (`state`, `device_class`, `state_class`, `unit_of_measurement`): the state a
+   text of at most 10,000 characters and not empty; the device class from HA's list for the kind; for a
+   sensor the unit and the state class from HA's table for the device class (`core/sensors/`), a unit at
+   most 32 characters without control characters. Every other field of HA's form (availability, delays,
+   the device) is sent back as HA has it, sections included, never taken from the client. A field HA
+   requires that HomeAce Studio does not know refuses the save (`TEMPLATE_ONLY_IN_HA`).
+8. Delete goes through checks 1 to 3 once more right before the call; it works for every kind.
+
+**Rules.**
+
+- One template helper is written at a time (a promise chain in the service).
+- Create is one step: the kind's form with name and settings. When HA makes the entry but no entity
+  shows up, the entry is deleted again and the answer is `TEMPLATE_REFUSED`.
+- Nothing changed: nothing is saved.
+- HA refuses a form with `400` or a form with errors: that becomes `TEMPLATE_REFUSED` with the field HA
+  named. HA's `500` for an entry deleted meanwhile becomes `ENTRY_NOT_FOUND`.
+- Copy (sensor, binary sensor): same kind, settings, device and extra options under a new name.
+- The render of a formula stays read only (`POST /api/templates/render`, [templates.md](templates.md)).
+- HA's table of units changes with HA releases: the HA release check compares `core/sensors/` with
+  `homeassistant.components.sensor.const`. A unit a newer HA adds is refused here until the table
+  follows; a device class it adds takes any unit here, and HA decides.
+- No MCP tool creates, changes or deletes template helpers.
+
+### Template helpers in the UI
+
+- The list knows one by `isTemplateHelper` (registry `platform: template`, its config entry one of
+  `template`); it says "Template" in the second line, can be deleted, and sensor and binary sensor can be
+  copied (`entryActions.ts`, `helperType.ts`).
+- "Einstellungen" (`TemplateSettingsView`): the card "Art des Templates" with HA's word for the kind and
+  the device. Sensor and binary sensor: HA's "Zustand" in the formula editor with "Ergebnis jetzt", and
+  "Darstellung" in a card of its own (device class, state class side by side, the unit below; a list when
+  the device class has one, else a free field with suggestions). A wrong unit or state class is named at
+  once and blocks "In HA speichern", like a helper's settings. Edits survive switching tabs and entries
+  (`draftsStore.keepTemplate`). The other kinds: a note, and each formula with its result now, without
+  "Meintest du …?".
+- "Neuen Helfer anlegen" has the tile "Template": "Art des Templates" (Sensor, Binärsensor; the formula
+  stays when it changes), then the same fields flat. A missing formula is named after a click on
+  "Anlegen", like empty options of a selection.
+- Deviation from the dummy (v75): "Darstellung" has a card and a heading of its own (Leitstand, 08.12.).
 
 ## Recipe: support a new storage helper type
 

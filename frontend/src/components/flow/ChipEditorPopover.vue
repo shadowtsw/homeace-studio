@@ -110,6 +110,7 @@
         v-model="text"
         class="chip-editor__fill"
         :is-technical-details-visible="isTechnicalDetailsVisible"
+        is-autofocus
       />
 
       <textarea

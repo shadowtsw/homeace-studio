@@ -107,6 +107,10 @@ export const CATALOG_RU: Catalog = {
   GROUP_CONTAINS_ITSELF: "Группа содержала бы саму себя: {path}.",
   GROUP_UNCHECKABLE:
     "Группу {group} сейчас не удаётся прочитать. Без неё нельзя проверить, не содержит ли группа саму себя, поэтому ничего не сохранено.",
+  TEMPLATE_KIND_UNKNOWN: "HomeAce Studio не создаёт такой тип шаблонного помощника: {kind}.",
+  TEMPLATE_ONLY_IN_HA:
+    "HomeAce Studio пока не знает настройку «{field}». Настройте этот шаблонный помощник в Home Assistant.",
+  TEMPLATE_REFUSED: "Home Assistant не принял шаблонный помощник. Ничего не изменено.",
   SCENE_SAVED: "Сцена сохранена в Home Assistant.",
   SCENE_NOT_EDITABLE:
     "{entityId} нельзя изменить здесь: сцены нет в scenes.yaml (например, она из пакета).",

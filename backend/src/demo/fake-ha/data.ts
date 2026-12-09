@@ -12,6 +12,7 @@ import { DEMO_EVENT_DELAY_MS } from "../demo.constants";
 import type { DemoHome } from "../demo-home";
 import { seedBlueprints } from "./blueprints";
 import type { GroupEntry, GroupFlow } from "./groups";
+import type { TemplateEntry } from "./template-helpers";
 import type { EventHandler, FlowKind, Payload } from "./shared";
 
 /** Everything the fake HA keeps. `FakeHa` owns it; the topic modules read and change it. */
@@ -37,7 +38,9 @@ export type FakeHaData = {
   readonly configEntries: HaConfigEntry[];
   /** Kind and options of each group helper, by config entry ID. */
   readonly groupEntries: Map<string, GroupEntry>;
-  /** Open dialogs of group helpers, by flow ID. */
+  /** Kind and options of each template helper, by config entry ID. */
+  readonly templateEntries: Map<string, TemplateEntry>;
+  /** Open dialogs of group and template helpers, by flow ID. */
   readonly groupFlows: Map<string, GroupFlow>;
   /** Counts up for the ids of new devices and categories. */
   nextId: number;
@@ -70,6 +73,7 @@ export function createData(home: DemoHome): FakeHaData {
     labels: home.labels,
     configEntries: structuredClone(home.helperConfigEntries),
     groupEntries: new Map<string, GroupEntry>(),
+    templateEntries: new Map<string, TemplateEntry>(),
     groupFlows: new Map<string, GroupFlow>(),
     nextId: 1,
     isSeeded: false,

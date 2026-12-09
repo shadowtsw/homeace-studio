@@ -37,6 +37,8 @@ export type Entry = {
   haPage: string | null;
   /** A group helper made in HA's UI (config entry); YAML groups never carry it. */
   isGroupHelper?: true;
+  /** A template helper made in HA's UI (config entry); sensors and binary sensors are changed here. */
+  isTemplateHelper?: true;
   /** Own extras (overlay); HA does not know about them. */
   isFavorite: boolean;
   note: string | null;

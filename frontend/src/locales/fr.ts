@@ -1008,6 +1008,37 @@ const fr: MessageSchema = {
     reopened:
       "« {name} » n'est pas encore créé. Créez-le ou abandonnez-le, ensuite un nouveau est possible.",
   },
+  templateHelper: {
+    label: "Modèle",
+    state: "État",
+    display: "Affichage",
+    deviceClass: "Classe d’appareil",
+    stateClass: "Classe d’état",
+    unit: "Unité de mesure",
+    none: "Aucune",
+    noUnit: "Sans unité",
+    unitFree: "Unité libre pour cette classe d’appareil.",
+    unitPlaceholder: "p. ex. kWh",
+    kind: "Type de modèle",
+    kindFixed: "Home Assistant fixe le type à la création ; il ne peut plus être modifié ensuite.",
+    kindsLater: "Les autres types (interrupteur, bouton, image …) se créent dans Home Assistant.",
+    kinds: {
+      sensor: "Capteur",
+      binary_sensor: "Capteur binaire",
+    },
+    onlyInHa:
+      "Ce type se modifie dans Home Assistant. Ici, tu vois ses formules et ce qu’elles donnent en ce moment.",
+    templates: "Formules",
+    device: "Appareil",
+    noDevice: "Aucun appareil",
+    created: "« {name} » créé dans Home Assistant",
+    problems: {
+      stateEmpty: "L’état a besoin d’une formule.",
+      unitMissing: "Cette classe d’appareil a besoin d’une unité de mesure.",
+      unitNotAllowed: "Cette unité ne correspond pas à la classe d’appareil.",
+      stateClassNotAllowed: "Cette classe d’état ne correspond pas à la classe d’appareil.",
+    },
+  },
   helperSettings: {
     /** Headings of the sections of a helper's "Einstellungen" tab. */
     sections: {

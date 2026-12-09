@@ -17,6 +17,7 @@
     @cancel="create.closeHelperDialog"
     @confirm="createHelper"
     @confirm-group="createGroup"
+    @confirm-template="createTemplate"
   />
   <NewFlowDialog
     v-if="create.newFlowKind.value"
@@ -37,11 +38,12 @@ import type { useCreateActions } from "@/composables/actions/useCreateActions";
 import type { NewFlow } from "@/services/flowsService";
 import type { NewGroupWithIcon } from "@/services/groupHelpersService";
 import type { NewHelper } from "@/services/helpersService";
+import type { NewTemplateWithIcon } from "@/services/templateHelpersService";
 import { useSettingsStore } from "@/stores/settingsStore";
 
 /**
- * The dialogs for something new on the studio page: a folder, a helper (or group), an automation or
- * script.
+ * The dialogs for something new on the studio page: a folder, a helper (or group, or template), an
+ * automation or script.
  */
 const props = defineProps<{
   allPaths: string[];
@@ -73,6 +75,12 @@ async function createHelper(helper: NewHelper): Promise<void> {
 
 async function createGroup(group: NewGroupWithIcon): Promise<void> {
   const entityId = await props.create.confirmGroup(group);
+
+  if (entityId) emit("created", entityId);
+}
+
+async function createTemplate(template: NewTemplateWithIcon): Promise<void> {
+  const entityId = await props.create.confirmTemplate(template);
 
   if (entityId) emit("created", entityId);
 }

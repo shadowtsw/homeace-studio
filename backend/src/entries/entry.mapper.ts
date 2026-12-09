@@ -9,7 +9,7 @@ import {
   type EntryKind,
   type EntryLabel,
 } from "./entry.model";
-import { haPageOf } from "./ha-page";
+import { HA_HELPERS_PAGE, haPageOf } from "./ha-page";
 
 /** Everything the mapper needs, loaded from HA in one go. */
 export type HaSnapshot = {
@@ -19,6 +19,8 @@ export type HaSnapshot = {
   helperConfigEntryIds: ReadonlySet<string>;
   /** Of these, the ids of the integration "group" (group helpers); none when left out. */
   groupConfigEntryIds?: ReadonlySet<string>;
+  /** Of these, the ids of the integration "template" (template helpers); none when left out. */
+  templateConfigEntryIds?: ReadonlySet<string>;
   categoriesByScope: Record<CategoryScope, HaCategory[]>;
   labels: HaLabel[];
   areas: HaArea[];
@@ -27,6 +29,7 @@ export type HaSnapshot = {
 /** Lookups built once per snapshot, so each entry resolves its ids in constant time. */
 type Lookups = {
   groupConfigEntryIds: ReadonlySet<string>;
+  templateConfigEntryIds: ReadonlySet<string>;
   statesById: Map<string, HaState>;
   categoryNames: Map<CategoryScope, Map<string, string>>;
   labelsById: Map<string, EntryLabel>;
@@ -36,6 +39,8 @@ type Lookups = {
 const DOMAIN_SEPARATOR = ".";
 /** The registry platform of group helpers. */
 const GROUP_PLATFORM = "group";
+/** The registry platform of template helpers. */
+const TEMPLATE_PLATFORM = "template";
 
 /**
  * Turns raw HA data into the entries the UI lists: automations, scripts, scenes and helpers.
@@ -92,6 +97,7 @@ function buildLookups(snapshot: HaSnapshot): Lookups {
 
   return {
     groupConfigEntryIds: snapshot.groupConfigEntryIds ?? new Set(),
+    templateConfigEntryIds: snapshot.templateConfigEntryIds ?? new Set(),
     statesById: new Map(snapshot.states.map((state) => [state.entity_id, state])),
     categoryNames: indexCategoryNames(snapshot.categoriesByScope),
     labelsById: new Map(labels),
@@ -136,6 +142,7 @@ function fromRegistry({
     ? (lookups.categoryNames.get(scope)?.get(categoryId) ?? null)
     : null;
   const labels = registryEntry.labels.map((labelId) => lookups.labelsById.get(labelId));
+  const templateFlag = templateHelperFlag({ registryEntry, lookups });
   const area = registryEntry.area_id ? lookups.areasById.get(registryEntry.area_id) : undefined;
 
   return {
@@ -159,8 +166,12 @@ function fromRegistry({
     isDisabled: registryEntry.disabled_by !== null,
     isHidden: registryEntry.hidden_by !== null,
     isInRegistry: true,
-    haPage: haPageOf({ entityId: registryEntry.entity_id, kind, registryEntry }),
+    // Template helpers are changed in HA's list of helpers: kinds HomeAce Studio shows read-only.
+    haPage: templateFlag.isTemplateHelper
+      ? HA_HELPERS_PAGE
+      : haPageOf({ entityId: registryEntry.entity_id, kind, registryEntry }),
     ...groupHelperFlag({ registryEntry, lookups }),
+    ...templateFlag,
     isFavorite: false,
     note: null,
   };
@@ -181,6 +192,23 @@ function groupHelperFlag({
     lookups.groupConfigEntryIds.has(configEntryId);
 
   return isGroupHelper ? { isGroupHelper: true } : {};
+}
+
+/** Left out unless it is a template helper: platform "template" and a config entry of "template". */
+function templateHelperFlag({
+  registryEntry,
+  lookups,
+}: {
+  registryEntry: HaEntityRegistryEntry;
+  lookups: Lookups;
+}): Pick<Entry, "isTemplateHelper"> {
+  const configEntryId = registryEntry.config_entry_id;
+  const isTemplateHelper =
+    registryEntry.platform === TEMPLATE_PLATFORM &&
+    configEntryId !== null &&
+    lookups.templateConfigEntryIds.has(configEntryId);
+
+  return isTemplateHelper ? { isTemplateHelper: true } : {};
 }
 
 function fromStateOnly({ state, kind }: { state: HaState; kind: EntryKind }): Entry {

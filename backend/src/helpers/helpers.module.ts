@@ -11,6 +11,9 @@ import { HelpersController } from "./helpers.controller";
 import { ENTITY_LOOKUP_WAIT, HELPER_REPOSITORY } from "./helpers.constants";
 import { HelpersService } from "./helpers.service";
 import { HaHelpersRepository } from "./repositories/ha-helpers.repository";
+import { HaTemplateHelpersRepository } from "./templates/ha-template-helpers.repository";
+import { TEMPLATE_HELPERS_REPOSITORY } from "./templates/template-helpers.repository";
+import { TemplateHelpersService } from "./templates/template-helpers.service";
 
 @Module({
   imports: [HaModule, OverlayModule, CategoriesModule],
@@ -18,10 +21,12 @@ import { HaHelpersRepository } from "./repositories/ha-helpers.repository";
   providers: [
     HelpersService,
     GroupHelpersService,
+    TemplateHelpersService,
     { provide: HELPER_REPOSITORY, useClass: HaHelpersRepository },
     { provide: GROUPS_REPOSITORY, useClass: HaGroupsRepository },
+    { provide: TEMPLATE_HELPERS_REPOSITORY, useClass: HaTemplateHelpersRepository },
     { provide: ENTITY_LOOKUP_WAIT, useValue: wait },
   ],
-  exports: [HelpersService, GroupHelpersService],
+  exports: [HelpersService, GroupHelpersService, TemplateHelpersService],
 })
 export class HelpersModule {}

@@ -4,14 +4,15 @@ import { HELPER_TYPES } from "@/constants/helpers";
 import type { Entry } from "@/types/entry";
 
 /**
- * The text key for what kind of helper an entry is ("Zahl", "Leuchten-Gruppe"), from the words
+ * The text key for what kind of helper an entry is ("Zahl", "Leuchten-Gruppe", "Template"), from the words
  * HomeAce already has; null for anything else, and for helpers it does not know (other integrations),
  * which then just say "Helfer".
  */
 export function helperTypeKey(
-  entry: Pick<Entry, "kind" | "domain" | "isGroupHelper">,
+  entry: Pick<Entry, "kind" | "domain" | "isGroupHelper" | "isTemplateHelper">,
 ): string | null {
   if (entry.kind !== ENTRY_KIND.helper) return null;
+  if (entry.isTemplateHelper) return "templateHelper.label";
   if (entry.isGroupHelper) {
     return (GROUP_KINDS as readonly string[]).includes(entry.domain)
       ? `group.kinds.${entry.domain}`

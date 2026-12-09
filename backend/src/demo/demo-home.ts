@@ -24,7 +24,15 @@ import {
   SORTING_INTEGRATIONS,
 } from "./demo-sorting-home";
 import { demoStateTexts, STATE_LANGUAGES } from "./demo-states";
+import { DEMO_TEMPLATE_WORDS } from "./demo-template-words";
 import { createDemoTraces, type DemoTrace } from "./demo-traces";
+
+/** Config entry IDs of the demo's template helpers (ULIDs like HA's, also their unique IDs). */
+const TEMPLATE_ENTRY = {
+  solarSurplus: "01DEMOTEMPLATESOLARSURPLUS",
+  terraceTooCold: "01DEMOTEMPLATETERRACECOLD0",
+  wallboxCharging: "01DEMOTEMPLATEWALLBOXCHARG",
+} as const;
 
 /**
  * One entity of the demo home, in a compact form the fake HA turns into registry entries and
@@ -53,6 +61,8 @@ export type DemoEntity = {
   configEntryId?: string;
   /** Group helpers: options besides the members (from `attributes.entity_id`), e.g. `{ all: true }`. */
   groupOptions?: Record<string, unknown>;
+  /** Template helpers: what HA stores as the options of the config entry (without its kind). */
+  templateOptions?: Record<string, unknown>;
   isDisabled?: boolean;
   isHidden?: boolean;
   /** "diagnostic" (battery, signal) or "config" (restart button); like integrations mark them. */
@@ -252,7 +262,13 @@ function translationsIn(language: string): Record<string, HaTranslations> {
       }
     : {};
 
-  return { ...blocks, entity_component: demoStateTexts(language) };
+  const templateWords = DEMO_TEMPLATE_WORDS[language];
+
+  return {
+    ...blocks,
+    config: { ...templateWords?.config },
+    entity_component: { ...demoStateTexts(language), ...templateWords?.entity_component },
+  };
 }
 
 /** An ISO time some days back, for states and last runs. */
@@ -1289,15 +1305,55 @@ const HELPERS: DemoEntity[] = [
     labels: ["security"],
   },
   {
+    // A template helper: HA's config entry ID is also the entity's unique ID
     entityId: "sensor.solar_surplus",
     name: "Solar surplus",
     state: "1840",
     platform: "template",
-    uniqueId: "demo_solar_surplus",
-    configEntryId: "demo_template_solar_surplus",
+    uniqueId: TEMPLATE_ENTRY.solarSurplus,
+    configEntryId: TEMPLATE_ENTRY.solarSurplus,
     category: "Energy/Solar",
     labels: ["energy"],
-    attributes: { unit_of_measurement: "W" },
+    attributes: { unit_of_measurement: "W", device_class: "power", state_class: "measurement" },
+    templateOptions: {
+      name: "Solar surplus",
+      state:
+        "{{ states('sensor.solar_power') | float - states('sensor.house_consumption') | float }}",
+      device_class: "power",
+      state_class: "measurement",
+      unit_of_measurement: "W",
+    },
+  },
+  {
+    entityId: "binary_sensor.terrace_too_cold",
+    name: "Terrace too cold",
+    state: "on",
+    platform: "template",
+    uniqueId: TEMPLATE_ENTRY.terraceTooCold,
+    configEntryId: TEMPLATE_ENTRY.terraceTooCold,
+    category: "Climate",
+    attributes: { device_class: "cold" },
+    templateOptions: {
+      name: "Terrace too cold",
+      state: "{{ states('sensor.terrace_motion_temperature') | float < 15 }}",
+      device_class: "cold",
+    },
+  },
+  {
+    // A template switch: HomeAce Studio shows it, HA changes it
+    entityId: "switch.wallbox_charging",
+    name: "Wallbox charging",
+    state: "off",
+    platform: "template",
+    uniqueId: TEMPLATE_ENTRY.wallboxCharging,
+    configEntryId: TEMPLATE_ENTRY.wallboxCharging,
+    category: "Energy",
+    templateOptions: {
+      name: "Wallbox charging",
+      value_template: "{{ is_state('switch.wallbox', 'on') }}",
+      turn_on: [{ action: "switch.turn_on", target: { entity_id: "switch.wallbox" } }],
+      turn_off: [{ action: "switch.turn_off", target: { entity_id: "switch.wallbox" } }],
+    },
   },
   {
     // A group helper: HA's config entry ID is also the entity's unique ID
@@ -1360,9 +1416,7 @@ export function createDemoHome(now = Date.now()): DemoHome {
       ...BROKEN,
       ...SORTING_ENTITIES,
     ]),
-    helperConfigEntries: [
-      { entry_id: "demo_template_solar_surplus", domain: "template", title: "Solar surplus" },
-    ],
+    helperConfigEntries: [],
     integrations: structuredClone(SORTING_INTEGRATIONS),
     services: structuredClone(SERVICES),
     triggers: structuredClone(DEMO_TRIGGERS),

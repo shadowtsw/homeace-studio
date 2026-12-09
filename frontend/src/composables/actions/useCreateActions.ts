@@ -4,6 +4,7 @@ import { useI18n } from "vue-i18n";
 import { DEFAULT_STORED_TRACES } from "@/constants/traces";
 import type { NamedKind, NewFlow } from "@/services/flowsService";
 import { createGroup, type NewGroupWithIcon } from "@/services/groupHelpersService";
+import { createTemplate, type NewTemplateWithIcon } from "@/services/templateHelpersService";
 import type { NewHelper } from "@/services/helpersService";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useFoldersStore } from "@/stores/foldersStore";
@@ -31,6 +32,7 @@ type CreateActions = {
   confirmHelper: (helper: NewHelper) => Promise<string | null>;
   /** @returns The entity ID of the new group, or null when creating failed. */
   confirmGroup: (group: NewGroupWithIcon) => Promise<string | null>;
+  confirmTemplate: (template: NewTemplateWithIcon) => Promise<string | null>;
   /** The kind of the open "new automation / script / scene" dialog; null when closed. */
   newFlowKind: Ref<NamedKind | null>;
   openFlowDialog: (kind: NamedKind) => void;
@@ -122,6 +124,26 @@ export function useCreateActions(): CreateActions {
     return entityId;
   }
 
+  async function confirmTemplate({
+    icon,
+    ...template
+  }: NewTemplateWithIcon): Promise<string | null> {
+    const entityId = await run(async () => {
+      const created = await createTemplate(template);
+      await entriesStore.load();
+      return created;
+    });
+
+    if (entityId === null) return null;
+
+    toasts.show({ text: t("templateHelper.created", { name: template.name }) });
+    isHelperDialogOpen.value = false;
+    // The helper is there; an icon that does not take only costs the icon (own error toast).
+    if (icon) await run(() => entriesStore.updateEntry({ entityId, changes: { icon } }));
+
+    return entityId;
+  }
+
   /**
    * New flows keep as many runs as set under Einstellungen → Bearbeiten. HA's own default writes
    * nothing, so the config stays as HA would create it. A failure here leaves the flow in place.
@@ -169,6 +191,7 @@ export function useCreateActions(): CreateActions {
     closeHelperDialog: () => (isHelperDialogOpen.value = false),
     confirmHelper,
     confirmGroup,
+    confirmTemplate,
     newFlowKind,
     openFlowDialog: (kind) => (newFlowKind.value = kind),
     closeFlowDialog: () => (newFlowKind.value = null),

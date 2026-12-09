@@ -103,6 +103,10 @@ export const CATALOG_EN: Catalog = {
   GROUP_CONTAINS_ITSELF: "The group would contain itself: {path}.",
   GROUP_UNCHECKABLE:
     "The group {group} cannot be read right now. Without it there is no way to check whether the group contains itself, so nothing was saved.",
+  TEMPLATE_KIND_UNKNOWN: "HomeAce Studio does not create this kind of template helper: {kind}.",
+  TEMPLATE_ONLY_IN_HA:
+    'HomeAce Studio does not know the setting "{field}" yet. Please set up this template helper in Home Assistant.',
+  TEMPLATE_REFUSED: "Home Assistant did not accept the template helper. Nothing was changed.",
   SCENE_SAVED: "Scene saved in Home Assistant.",
   SCENE_NOT_EDITABLE:
     "{entityId} cannot be edited here: the scene is not in scenes.yaml (e.g. it comes from a package).",

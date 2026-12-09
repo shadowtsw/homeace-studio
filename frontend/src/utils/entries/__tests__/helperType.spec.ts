@@ -45,6 +45,14 @@ describe("helperTypeKey: the helper's kind in the list's second line", () => {
         expect(typeof wordOf(messages, key!), `${locale}: ${key}`).toBe("string");
   });
 
+  it("a template helper says „Template“, in all five languages", () => {
+    const key = helperTypeKey({ kind: "helper", domain: "sensor", isTemplateHelper: true });
+
+    expect(wordOf(de, key!)).toBe("Template");
+    for (const messages of Object.values(LOCALES))
+      expect(typeof wordOf(messages, key!)).toBe("string");
+  });
+
   it("other helpers, a light that is no group helper, and other kinds stay without one", () => {
     expect(helperTypeKey({ kind: "helper", domain: "template" })).toBeNull();
     expect(helperTypeKey({ kind: "helper", domain: "group", isGroupHelper: true })).toBeNull();

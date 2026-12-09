@@ -989,6 +989,37 @@ const en: MessageSchema = {
     created: "“{name}” created in Home Assistant",
     reopened: "“{name}” is not created yet. Create or discard it, then a new one is possible.",
   },
+  templateHelper: {
+    label: "Template",
+    state: "State",
+    display: "Display",
+    deviceClass: "Device class",
+    stateClass: "State class",
+    unit: "Unit of measurement",
+    none: "None",
+    noUnit: "No unit",
+    unitFree: "Any unit for this device class.",
+    unitPlaceholder: "e.g. kWh",
+    kind: "Kind of template",
+    kindFixed: "Home Assistant sets the kind when it is created; it cannot be changed afterwards.",
+    kindsLater: "Other kinds (switch, button, image …) are created in Home Assistant.",
+    kinds: {
+      sensor: "Sensor",
+      binary_sensor: "Binary sensor",
+    },
+    onlyInHa:
+      "This kind is edited in Home Assistant. Here you see its formulas and what they give right now.",
+    templates: "Formulas",
+    device: "Device",
+    noDevice: "No device",
+    created: "“{name}” created in Home Assistant",
+    problems: {
+      stateEmpty: "The state needs a formula.",
+      unitMissing: "This device class needs a unit of measurement.",
+      unitNotAllowed: "This unit does not fit the device class.",
+      stateClassNotAllowed: "This state class does not fit the device class.",
+    },
+  },
   helperSettings: {
     /** Headings of the sections of a helper's "Einstellungen" tab. */
     sections: {

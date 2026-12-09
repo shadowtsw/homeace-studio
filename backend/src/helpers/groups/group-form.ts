@@ -1,21 +1,22 @@
+import {
+  currentOf,
+  type FlowForm,
+  type FlowFormField,
+  isRecord,
+  readFlowForm,
+} from "../config-flow/flow-form";
+
 /**
  * HA's form of a group helper (the options dialog of a config entry of the integration `group`), read
  * and filled in safely. HA takes almost anything there (unknown members, other kinds' fields, "yes"
  * for true), so every value is built here from a fixed list, never passed through.
  */
 
-/** One field of HA's form, as `data_schema` describes it. */
-export type GroupFormField = {
-  name: string;
-  required: boolean;
-  default?: unknown;
-  /** What HA has stored, in the options dialog. */
-  suggested?: unknown;
-  selector: Record<string, unknown>;
-};
+/** One field of HA's form; see {@link FlowFormField}. */
+export type GroupFormField = FlowFormField;
 
 /** The form of one group: its kind (HA's `step_id`, e.g. "light") and its fields. */
-export type GroupForm = { kind: string; fields: GroupFormField[] };
+export type GroupForm = FlowForm;
 
 /** A group's settings as HomeAce Studio shows and changes them. */
 export type GroupSettings = {
@@ -83,9 +84,6 @@ const KNOWN_FIELDS = {
 
 type KnownField = keyof typeof KNOWN_FIELDS;
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
 const isKnown = (name: string): name is KnownField => Object.hasOwn(KNOWN_FIELDS, name);
 
 /**
@@ -93,32 +91,7 @@ const isKnown = (name: string): name is KnownField => Object.hasOwn(KNOWN_FIELDS
  *
  * @throws Error when the answer is no form with a kind and a list of fields.
  */
-export function readGroupForm(step: unknown): GroupForm {
-  if (!isRecord(step) || step.type !== "form" || typeof step.step_id !== "string") {
-    throw new Error("HA did not answer with a form");
-  }
-  if (!Array.isArray(step.data_schema)) throw new Error("HA's form has no fields");
-
-  const fields = step.data_schema.filter(isRecord).flatMap((item): GroupFormField[] => {
-    if (typeof item.name !== "string") return [];
-
-    const description = isRecord(item.description) ? item.description : {};
-    const field: GroupFormField = {
-      name: item.name,
-      required: item.required === true,
-      selector: isRecord(item.selector) ? item.selector : {},
-    };
-    if ("default" in item) field.default = item.default;
-    if ("suggested_value" in description) field.suggested = description.suggested_value;
-
-    return [field];
-  });
-
-  return { kind: step.step_id, fields };
-}
-
-/** The value HA uses for a field now: what it stored, else its default. */
-const currentOf = (field: GroupFormField): unknown => field.suggested ?? field.default;
+export const readGroupForm = readFlowForm;
 
 function isBeforeIgnoreChange(haVersion: string): boolean {
   const [year = 0, month = 0] = haVersion.split(DOMAIN_SEPARATOR).map((part) => parseInt(part, 10));

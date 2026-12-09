@@ -3,6 +3,8 @@ import { ENTRY_KIND, type EntryKind } from "./entry.model";
 
 /** The platform of scenes from scenes.yaml; scenes of other integrations have no page in HA. */
 const SCENE_PLATFORM = "homeassistant";
+/** HA's list of helpers: where template helpers are changed (their dialog has no address of its own). */
+export const HA_HELPERS_PAGE = "/config/helpers";
 
 export type HaPageOptions = {
   entityId: string;
@@ -13,7 +15,8 @@ export type HaPageOptions = {
 
 /**
  * HA's own page of an entry, the way HA links to it itself: its editor, or a page that only shows
- * an automation or script without an id of its own. HA has none for helpers.
+ * an automation or script without an id of its own. HA has none for helpers (template helpers get
+ * HA_HELPERS_PAGE from the entry mapper, which knows their config entry).
  *
  * @example haPageOf({ entityId: "automation.x", kind: "automation", registryEntry })
  *   // "/config/automation/edit/1796044473927"

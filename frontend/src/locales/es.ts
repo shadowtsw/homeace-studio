@@ -998,6 +998,37 @@ const es: MessageSchema = {
     reopened:
       "“{name}” todavía no está creado. Créalo o descártalo, después puedes empezar uno nuevo.",
   },
+  templateHelper: {
+    label: "Plantilla",
+    state: "Estado",
+    display: "Presentación",
+    deviceClass: "Clase de dispositivo",
+    stateClass: "Clase de estado",
+    unit: "Unidad de medida",
+    none: "Ninguna",
+    noUnit: "Sin unidad",
+    unitFree: "Unidad libre para esta clase de dispositivo.",
+    unitPlaceholder: "p. ej. kWh",
+    kind: "Tipo de plantilla",
+    kindFixed: "Home Assistant fija el tipo al crearla; después no se puede cambiar.",
+    kindsLater: "Los demás tipos (interruptor, botón, imagen …) se crean en Home Assistant.",
+    kinds: {
+      sensor: "Sensor",
+      binary_sensor: "Sensor binario",
+    },
+    onlyInHa:
+      "Este tipo se edita en Home Assistant. Aquí ves sus fórmulas y lo que dan ahora mismo.",
+    templates: "Fórmulas",
+    device: "Dispositivo",
+    noDevice: "Ningún dispositivo",
+    created: "«{name}» creado en Home Assistant",
+    problems: {
+      stateEmpty: "El estado necesita una fórmula.",
+      unitMissing: "Esta clase de dispositivo necesita una unidad de medida.",
+      unitNotAllowed: "Esta unidad no encaja con la clase de dispositivo.",
+      stateClassNotAllowed: "Esta clase de estado no encaja con la clase de dispositivo.",
+    },
+  },
   helperSettings: {
     /** Headings of the sections of a helper's "Einstellungen" tab. */
     sections: {

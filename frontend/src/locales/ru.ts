@@ -996,6 +996,37 @@ const ru: MessageSchema = {
     created: "«{name}» создана в Home Assistant",
     reopened: "«{name}» ещё не создана. Создайте или отмените её, тогда можно начать новую.",
   },
+  templateHelper: {
+    label: "Шаблон",
+    state: "Состояние",
+    display: "Отображение",
+    deviceClass: "Класс устройства",
+    stateClass: "Класс состояния",
+    unit: "Единица измерения",
+    none: "Нет",
+    noUnit: "Без единицы",
+    unitFree: "Для этого класса устройства единица любая.",
+    unitPlaceholder: "напр. кВт·ч",
+    kind: "Вид шаблона",
+    kindFixed: "Home Assistant задаёт вид при создании; потом его не изменить.",
+    kindsLater: "Другие виды (выключатель, кнопка, изображение …) создаются в Home Assistant.",
+    kinds: {
+      sensor: "Сенсор",
+      binary_sensor: "Бинарный сенсор",
+    },
+    onlyInHa:
+      "Этот вид редактируется в Home Assistant. Здесь видны его формулы и что они дают сейчас.",
+    templates: "Формулы",
+    device: "Устройство",
+    noDevice: "Нет устройства",
+    created: "«{name}» создан в Home Assistant",
+    problems: {
+      stateEmpty: "Состоянию нужна формула.",
+      unitMissing: "Этому классу устройства нужна единица измерения.",
+      unitNotAllowed: "Эта единица не подходит к классу устройства.",
+      stateClassNotAllowed: "Этот класс состояния не подходит к классу устройства.",
+    },
+  },
   helperSettings: {
     /** Headings of the sections of a helper's "Einstellungen" tab. */
     sections: {

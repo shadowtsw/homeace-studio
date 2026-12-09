@@ -1,19 +1,23 @@
-import { Body, Controller, Delete, Get, Param, Post, Put } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Param, Post, Put, Query } from "@nestjs/common";
 
 import { ResponseMessage } from "src/common/api/response-message.decorator";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { CreateHelperDto } from "./dto/create-helper.dto";
 import { CreateGroupDto, UpdateGroupDto } from "./dto/group.dto";
+import { CreateTemplateDto, templateSettingsFrom, UpdateTemplateDto } from "./dto/template.dto";
 import { UpdateHelperSettingsDto } from "./dto/update-helper-settings.dto";
 import { GroupHelpersService, type GroupView } from "./groups/group-helpers.service";
 import type { GroupKind, SensorGroupType } from "./groups/group-kinds";
 import { HelpersService, type HelperSettingsView } from "./helpers.service";
+import { TemplateHelpersService, type TemplateView } from "./templates/template-helpers.service";
+import type { TemplateWords } from "./templates/template-words";
 
 @Controller("helpers")
 export class HelpersController {
   constructor(
     private readonly helpersService: HelpersService,
     private readonly groupHelpers: GroupHelpersService,
+    private readonly templateHelpers: TemplateHelpersService,
   ) {}
 
   @Post()
@@ -41,6 +45,23 @@ export class HelpersController {
       name: dto.name,
       kind: dto.kind,
       settings: { ...dto.settings },
+      categoryPath: dto.categoryPath,
+    });
+  }
+
+  /** HA's words for the form of a template helper, in one of the UI languages. */
+  @Get("templates/words")
+  templateWords(@Query("lang") language?: string): Promise<TemplateWords> {
+    return this.templateHelpers.wordsIn(language);
+  }
+
+  @Post("templates")
+  @ResponseMessage(MESSAGE_ID.helperCreated)
+  createTemplate(@Body() dto: CreateTemplateDto): Promise<{ entityId: string }> {
+    return this.templateHelpers.create({
+      name: dto.name,
+      kind: dto.kind,
+      settings: templateSettingsFrom(dto.settings),
       categoryPath: dto.categoryPath,
     });
   }
@@ -78,7 +99,22 @@ export class HelpersController {
     });
   }
 
-  /** Any helper HomeAce Studio can delete, group helpers too. */
+  /** A template helper: its settings (sensor, binary sensor) and every template HA has stored. */
+  @Get(":entityId/template")
+  template(@Param("entityId") entityId: string): Promise<TemplateView> {
+    return this.templateHelpers.settings(entityId);
+  }
+
+  @Put(":entityId/template")
+  @ResponseMessage(MESSAGE_ID.helperSettingsSaved)
+  updateTemplate(
+    @Param("entityId") entityId: string,
+    @Body() dto: UpdateTemplateDto,
+  ): Promise<TemplateView> {
+    return this.templateHelpers.update({ entityId, settings: templateSettingsFrom(dto.settings) });
+  }
+
+  /** Any helper HomeAce Studio can delete, group and template helpers too. */
   @Delete(":entityId")
   @ResponseMessage(MESSAGE_ID.helperDeleted)
   async delete(@Param("entityId") entityId: string): Promise<null> {

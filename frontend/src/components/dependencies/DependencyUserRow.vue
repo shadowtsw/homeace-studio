@@ -24,6 +24,7 @@ import { useI18n } from "vue-i18n";
 import { DOMAIN_ICON, FALLBACK_DOMAIN_ICON } from "@/constants/domainIcons";
 import { ENTRY_KIND_ICON } from "@/constants/entries";
 import { GROUP_ICON } from "@/constants/groupHelpers";
+import { TEMPLATE_ICON } from "@/constants/templateHelpers";
 import type { DependencyUser } from "@/services/dependenciesService";
 import type { Entry } from "@/types/entry";
 
@@ -50,15 +51,17 @@ const icon = computed(() => DOMAIN_ICON[domain.value] ?? FALLBACK_DOMAIN_ICON);
 
 const entryIcon = computed(() => {
   if (!props.entry) return null;
-  return props.entry.isGroupHelper ? GROUP_ICON : ENTRY_KIND_ICON[props.entry.kind];
+  if (props.entry.isGroupHelper) return GROUP_ICON;
+  return props.entry.isTemplateHelper ? TEMPLATE_ICON : ENTRY_KIND_ICON[props.entry.kind];
 });
 
 /**
- * "Automation" or "Gruppe" for an entry; otherwise the domain's name ("Licht"), or the domain
+ * "Automation", "Gruppe" or "Template" for an entry; otherwise the domain's name ("Licht"), or the domain
  * itself.
  */
 const kind = computed(() => {
   if (props.entry?.isGroupHelper) return t("group.label");
+  if (props.entry?.isTemplateHelper) return t("templateHelper.label");
   if (props.entry) return t(`kind.${props.entry.kind}`);
 
   const domainKey = `picker.kinds.${domain.value}`;

@@ -1001,6 +1001,37 @@ export default {
     created: "„{name}“ in Home Assistant angelegt",
     reopened: "„{name}“ ist noch nicht angelegt. Leg sie an oder verwirf sie, dann geht eine neue.",
   },
+  templateHelper: {
+    label: "Template",
+    state: "Zustand",
+    display: "Darstellung",
+    deviceClass: "Geräteklasse",
+    stateClass: "Zustandsklasse",
+    unit: "Maßeinheit",
+    none: "Keine",
+    noUnit: "Ohne Einheit",
+    unitFree: "Für diese Geräteklasse frei wählbar.",
+    unitPlaceholder: "z. B. kWh",
+    kind: "Art des Templates",
+    kindFixed: "Home Assistant legt die Art beim Anlegen fest; ändern lässt sie sich danach nicht.",
+    kindsLater: "Andere Arten (Schalter, Taste, Bild …) legst du in Home Assistant an.",
+    kinds: {
+      sensor: "Sensor",
+      binary_sensor: "Binärsensor",
+    },
+    onlyInHa:
+      "Diese Art bearbeitest du in Home Assistant. Hier siehst du ihre Formeln und was sie gerade ergeben.",
+    templates: "Formeln",
+    device: "Gerät",
+    noDevice: "Kein Gerät",
+    created: "„{name}“ in Home Assistant angelegt",
+    problems: {
+      stateEmpty: "Der Zustand braucht eine Formel.",
+      unitMissing: "Diese Geräteklasse braucht eine Maßeinheit.",
+      unitNotAllowed: "Diese Maßeinheit passt nicht zur Geräteklasse.",
+      stateClassNotAllowed: "Diese Zustandsklasse passt nicht zur Geräteklasse.",
+    },
+  },
   helperSettings: {
     /** Headings of the sections of a helper's "Einstellungen" tab. */
     sections: {

@@ -244,6 +244,8 @@ export function useEntryActions(): EntryActions {
                   ? t("group.copiedLeftOut", { count: leftOutMembers }, leftOutMembers)
                   : t("toast.duplicated"),
               });
+            // A template helper computes its state, so the copy has the same one
+            else if (entry.isTemplateHelper) toasts.show({ text: t("toast.duplicated") });
             else if (entry.kind === "helper") toasts.show({ text: t("toast.duplicatedHelper") });
             else toasts.show({ text: t("toast.duplicated") });
           }),

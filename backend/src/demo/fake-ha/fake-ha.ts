@@ -14,6 +14,7 @@ import { categoryList, createCategory, deleteCategory, renameCategory } from "./
 import { createData, type FakeHaData } from "./data";
 import { deleteFlow, flowConfigOf, getTrace, listTraces, readFlow, saveFlow } from "./flows";
 import { deleteConfigEntryPath, isConfigEntryPath, postConfigEntryFlow, seedGroup } from "./groups";
+import { seedTemplate } from "./template-helpers";
 import { helperCommand } from "./helpers";
 import { renderDemoTemplate } from "./templates";
 import { createLabel, deleteLabel, updateLabel } from "./labels";
@@ -68,6 +69,7 @@ export class FakeHa {
     for (const entity of home.entities) {
       addEntity({ ha: this.ha, entity });
       seedGroup({ ha: this.ha, entity });
+      seedTemplate({ ha: this.ha, entity });
     }
     this.ha.isSeeded = true;
   }

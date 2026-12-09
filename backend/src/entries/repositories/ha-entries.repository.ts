@@ -19,6 +19,7 @@ import type { EntryRepository, UpdateEntryOptions, CallServiceOptions } from "./
 
 /** The integration of group helpers. */
 const GROUP_DOMAIN = "group";
+const TEMPLATE_DOMAIN = "template";
 
 /** Reads entries straight from HA on every call; a cache follows once live updates exist. */
 @Injectable()
@@ -44,12 +45,18 @@ export class HaEntriesRepository implements EntryRepository {
         .filter((entry) => entry.domain === GROUP_DOMAIN)
         .map((entry) => entry.entry_id),
     );
+    const templateConfigEntryIds = new Set(
+      helperConfigEntries
+        .filter((entry) => entry.domain === TEMPLATE_DOMAIN)
+        .map((entry) => entry.entry_id),
+    );
 
     return mapToEntries({
       registryEntries,
       states,
       helperConfigEntryIds,
       groupConfigEntryIds,
+      templateConfigEntryIds,
       categoriesByScope,
       labels,
       areas,
