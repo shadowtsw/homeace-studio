@@ -9,7 +9,7 @@
     >
       <span class="mdi mdi-dots-vertical" />
     </button>
-    <div v-if="isMenuOpen" class="scene-row__popup" role="menu">
+    <div v-if="isMenuOpen" class="scene-row__popup" role="menu" data-own-scroll>
       <button type="button" role="menuitem" :disabled="!canTakeCurrent" @click="pick('take')">
         <span class="mdi mdi-download-outline" />
         <span>
@@ -29,6 +29,8 @@ import { onClickOutside } from "@vueuse/core";
 import { ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
+
 /** The ⋮ menu of a scene device: take its current state, or remove it from the scene. */
 defineProps<{
   /** False while HA has no current state of the device. */
@@ -44,6 +46,8 @@ const { t } = useI18n();
 const isMenuOpen = ref(false);
 const menuRoot = useTemplateRef("menuRoot");
 onClickOutside(menuRoot, () => (isMenuOpen.value = false));
+// Scrolling there leaves the page behind still (0.17-Fund 6, usePageScrollLock)
+usePageScrollLock(isMenuOpen);
 
 function pick(action: "take" | "remove"): void {
   isMenuOpen.value = false;

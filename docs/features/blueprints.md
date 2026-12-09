@@ -104,7 +104,7 @@ Not yet: helpers for durations, "Ansehen, was sich ändert" before replacing a b
 | A helper in place of a value: which helpers, ID or formula, read back | `utils/blueprints/helperValues.ts` (on `valueModesAt`) |
 | Dragging a row of the fill list onto a tile (0.17-Fund 2): what a drop does or why not, the tile zones and their light | `utils/blueprints/tileDrop.ts`, `composables/blueprints/useFillTileDrop.ts`, `FillListRow.vue` (press), `RecipeCard.vue` (`tileZoneOf`) |
 | Dragging a blueprint onto a folder of the navigation (0.17-Fund 4): fill in, landing there | `BlueprintList.vue` (press), `CategoryTreeNode.vue` (`blueprint` of `useEntryDropTarget`), `composables/blueprints/useFillFrom.ts` |
-| A long fill list (0.17-Fund 5): groups by area, the hint under "Alle" | `groupByArea`, `LONG_FILL_LIST` in `fillCandidates.ts`, `BlueprintFillList.vue` |
+| A long fill list (0.17-Fund 5): groups by area; the filter line under the search (Fund 7) | `groupByArea`, `LONG_FILL_LIST` in `fillCandidates.ts`, `BlueprintFillList.vue` |
 | A tile's input (number, switch, text, time, duration; things and choices from the list) | `components/blueprints/FillValue.vue` |
 | Own steps in a place (point 6): the lane inside the slot block, its own editing scope | `components/blueprints/SlotLane.vue` (handed to `FlowBlock` through `RECIPE_MARKS.slotLane`, values through `SLOT_STEPS` from `RecipeView`), `utils/blueprints/slotSteps.ts` |
 | A YAML field (point 6): text in the `CodeEditor`, check through the backend, what holds saving back | `components/blueprints/FillYamlField.vue` (in `BlueprintFillList`), `yamlTexts` / `yamlOpen` in `stores/blueprintFillStore.ts`; the editor: [layout.md → Consistency](../ui/layout.md#consistency) |
@@ -254,15 +254,29 @@ before anything is saved.
   button, like "⋮"): the blueprints in the groups of the Blueprints page, a usable one with its kind
   ("Automation", "Skript"), an unusable one grey with why ("Datei fehlt"). A pick fills it in like a
   blueprint dropped onto the folder (`useFillFrom`), the folder in "Ort"; outside a real folder
-  ("Alle Einträge", filters) without a folder, like "Verwenden". The fill list still narrows to where
-  the navigation points (that folder), with "Überall" as for every filling. A blueprint that fails
+  ("Alle Einträge", filters) without a folder, like "Verwenden". With a folder the filling starts
+  with "Überall" (owner 09.12.: „start ist überall“): `useFillFrom` puts the navigation on "Alle"
+  (`blueprintFillStore.showEverything`) when it pointed at a folder or an area, so the list shows
+  everything that fits, not what the target folder holds; pages that show everything anyway
+  (Blueprints) stay. The same for a blueprint dropped onto a folder. An area on the left narrows as
+  usual. Left without creating, the navigation goes back to where it pointed, unless one looked
+  elsewhere meanwhile (`navigationBefore`); created, the page opens the new entry in its folder as
+  before. A finished entry opened in its folder (A4) keeps the navigation. A blueprint that fails
   the check opens on the Blueprints page and says why. While a filling is open the folder line is
   grey ("Erst das offene Ausfüllen abschließen"). `composables/blueprints/useFromBlueprint.ts`,
-  tests `useFromBlueprint.spec.ts`, click case 43 (internals).
+  tests `useFromBlueprint.spec.ts`, click cases 43 and 45 (internals).
 - **A long fill list (0.17-Fund 5).** Past `LONG_FILL_LIST` (12) fitting rows the list groups by area
   (heading like "Gehört zu keinem Raum"; the area of the new entry from the card "Ort" first, then by
-  name, "Ohne Bereich" last); not when the navigation points at one area. Under "Alle" a grey hint
-  says "Bereich links wählen grenzt ein." No filter bar: the navigation narrows.
+  name, "Ohne Bereich" last); not when the navigation points at one area. No filter bar: the
+  navigation narrows.
+- **The filter line (0.17-Fund 7, owner 09.12.).** Right under the search, always while the list
+  offers things or helpers, one quiet line says which filter the navigation sets, styled like the line
+  of an open group that hides what cannot join it (`EntryListHead`): "Gefiltert: Bereich „Dachboden“
+  · Überall zeigen", "Gefiltert: Ordner „Licht“ · Überall zeigen", under "Alle" (and pages like
+  Blueprints) "Nicht gefiltert · Bereich links wählen grenzt ein." (the Fund 5 hint, now shown at any
+  length). "Überall zeigen" is the way of the button under "Hier passt nichts": the navigation goes to
+  "Alle", the target folder stays. "Passt zu: … ×" above is unchanged. Tests
+  `BlueprintFillList.spec.ts`.
 - **Gate.** Size ≤ 1 MB first. Then a fresh copy of plain JSON: no class instances, no `__proto__` /
   `constructor` / `prototype` keys, depth ≤ 60, ≤ 50 000 values (`MAX_TREE_NODES`; of 178 real
   blueprints the largest has 11 442), texts ≤ 100 000 characters, no text or key with half a

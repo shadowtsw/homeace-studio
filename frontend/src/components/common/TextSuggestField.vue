@@ -14,7 +14,7 @@
       @input="onInput"
       @keydown="onKey"
     />
-    <ul v-if="isOpen && matches.length" class="text-suggest__list" role="listbox">
+    <ul v-if="isOpen && matches.length" class="text-suggest__list" role="listbox" data-own-scroll>
       <li
         v-for="(item, index) in matches"
         :key="item"
@@ -33,6 +33,8 @@
 <script setup lang="ts">
 import { onClickOutside } from "@vueuse/core";
 import { computed, ref, useTemplateRef } from "vue";
+
+import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
 
 /**
  * A text field with suggestions in HomeAce's own look (no browser datalist, Guidelines
@@ -92,6 +94,8 @@ function pick(item: string): void {
 }
 
 onClickOutside(root, () => (isOpen.value = false));
+// Scrolling the matches stays in them: the page behind stands still (0.17-Fund 6)
+usePageScrollLock(() => isOpen.value && matches.value.length > 0);
 
 defineExpose({ input });
 </script>

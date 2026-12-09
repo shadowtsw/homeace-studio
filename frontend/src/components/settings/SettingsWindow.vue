@@ -12,6 +12,7 @@
       aria-modal="true"
       :aria-label="t('settings.title')"
       tabindex="-1"
+      data-own-scroll
     >
       <header
         class="settings-window__head"
@@ -103,6 +104,7 @@ import { computed, onMounted, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
+import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
 import {
   PHONE_PREVIEW_SIDE_MEDIA_QUERY,
   SETTINGS_SUB_PAGE,
@@ -244,6 +246,8 @@ function openWhatsNew(): void {
 }
 
 onMounted(() => panel.value?.focus());
+// Scrolling inside stays inside: the page behind stands still (0.17-Fund 6, usePageScrollLock)
+usePageScrollLock();
 // A confirmation inside the window ("Theme löschen?", "Änderungen verwerfen?") closes on its own
 // Escape; the window and the editor's draft stay. Its DOM is still there when this runs.
 onKeyStroke("Escape", () => {

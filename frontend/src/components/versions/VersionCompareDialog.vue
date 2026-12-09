@@ -43,7 +43,7 @@
           @name="nameVersion"
         />
 
-        <div class="version-dialog__body">
+        <div class="version-dialog__body" data-own-scroll>
           <p v-if="!diffCount && mode !== 'prev'" class="version-dialog__same">
             {{ t("versions.compare.sameAsNow") }}
           </p>
@@ -108,6 +108,7 @@ import { computed, ref, toRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import SegmentedControl from "@/components/common/SegmentedControl.vue";
+import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
 import { useVersionLines } from "@/composables/versions/useVersionLines";
 import type { Version, VersionsView } from "@/services/versionsService";
 import type { SegmentedOption } from "@/types/segmented";
@@ -151,6 +152,8 @@ watch(
   () => (mode.value = mode.value === "prev" ? "view" : mode.value),
 );
 onKeyStroke("Escape", () => emit("close"));
+// Scrolling inside stays inside: the page behind stands still (0.17-Fund 6, usePageScrollLock)
+usePageScrollLock();
 
 const index = computed(() => props.view.versions.findIndex((item) => item.id === props.versionId));
 const version = computed((): Version => props.view.versions[index.value] ?? NO_VERSION);

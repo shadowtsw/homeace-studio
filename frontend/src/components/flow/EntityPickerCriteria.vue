@@ -24,7 +24,7 @@
     </button>
   </div>
 
-  <div v-if="openCriterion" class="entity-picker__panel">
+  <div v-if="openCriterion" class="entity-picker__panel" data-own-scroll>
     <button
       v-for="option in choices"
       :key="option.value"
@@ -143,7 +143,6 @@ function areaIcon(value: string): string {
   gap: 5px;
   max-height: 118px;
   overflow-y: auto;
-  overscroll-behavior: contain;
   padding: 8px;
   border: 1px solid var(--line);
   border-radius: 10px;

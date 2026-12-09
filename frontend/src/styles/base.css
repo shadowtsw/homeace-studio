@@ -242,6 +242,12 @@ code,
   color: var(--kind-helper);
 }
 
+/* The own list of a popup (OWN_SCROLL_ATTRIBUTE, usePageScrollLock): at its end a finger does not
+   move the page behind it (0.17-Fund 6). The lock does the same for the wheel. */
+[data-own-scroll] {
+  overscroll-behavior: contain;
+}
+
 /* Set by PaneSplitter while dragging. */
 body.is-resizing {
   cursor: col-resize;

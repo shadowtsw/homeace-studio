@@ -39,7 +39,12 @@
       </button>
     </div>
 
-    <ul v-if="suggestions.length" class="folder-path-field__suggestions" role="listbox">
+    <ul
+      v-if="suggestions.length"
+      class="folder-path-field__suggestions"
+      role="listbox"
+      data-own-scroll
+    >
       <li
         v-for="(folder, index) in suggestions"
         :key="folder"
@@ -73,6 +78,7 @@ import { onClickOutside, useEventListener } from "@vueuse/core";
 import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
 import { useOpensUp } from "@/composables/useOpensUp";
 import { cleanFolderPath } from "@/utils/categories/categoryPath";
 
@@ -110,6 +116,9 @@ const isTyping = ref(false);
 const active = ref(-1);
 /** Near the bottom of a window or a scrolling area the list and the tree open upwards. */
 const { opensUp, place: placeFor } = useOpensUp(root);
+// The matches below the field: scrolling there leaves the page behind still (0.17-Fund 6); the
+// tree locks it itself (FolderTreePanel)
+usePageScrollLock(() => suggestions.value.length > 0);
 
 /**
  * A path no folder has yet (typed, or new from the tree): marked "neu", since HA gets the folder

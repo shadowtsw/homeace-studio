@@ -3,6 +3,7 @@
     <div
       ref="panel"
       class="ingredient-window"
+      data-own-scroll
       :style="positionStyle"
       role="dialog"
       :aria-label="title"
@@ -145,6 +146,7 @@ import { useI18n } from "vue-i18n";
 import PopoverClose from "@/components/common/PopoverClose.vue";
 import SegmentedControl from "@/components/common/SegmentedControl.vue";
 import { useAnchoredPlacement } from "@/composables/panels/useAnchoredPlacement";
+import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
 import { FIX_LOCK, PLACE_MODE, type FixLock, type PlaceMode } from "@/core/blueprints/ownEdit";
@@ -300,6 +302,8 @@ onMounted(() => {
 onClickOutside(panel, () => emit("close"), {
   ignore: [toRef(props, "anchor"), ".quick-menu", ".chip-editor"],
 });
+// Scrolling inside stays inside: the page behind stands still (0.17-Fund 6, usePageScrollLock)
+usePageScrollLock();
 const { positionStyle } = useAnchoredPlacement({
   panel,
   anchor: toRef(props, "anchor"),
