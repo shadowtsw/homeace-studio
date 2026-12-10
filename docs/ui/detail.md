@@ -85,8 +85,9 @@ so the picked tab stays when clicking through), and no save footer: each part sa
 - **Header:** "Entität · {kind} · folder", the name, "Zustand: …" with the area (a disabled entity has no
   state), badges (deaktiviert, ausgeblendet), the star (favorite, kept in HomeAce Studio), back on phones.
   No "In HA ansehen": `isHaPage` only accepts HA's editor pages of automations, scripts and scenes.
-- **Properties, top to bottom:** `CategoryMoveField`; `EntityIdentityForm` (name with the device's name
-  in front, as HA shows it; icon; area with "Wie das Gerät: …"; labels; "Zurücksetzen"/"Speichern");
+- **Properties, top to bottom:** `CategoryMoveField`; `EntityIdentityForm` (the card "Identität", laid out like
+  the entry's: name with the device's name in front, as HA shows it; icon and area with "Wie das Gerät: …"
+  sharing a row; labels; "Zurücksetzen"/"Speichern");
   `EntityIdField`; `EntityVisibilityForm` (enabled, hidden, aliases, saved at once; switching off asks
   first and lists who uses it; switching on is locked with the reason when the device or integration
   disabled it); "Anzeige in Home Assistant" (`EntityDisplayForm`: "Anzeigen als", unit, decimal places,

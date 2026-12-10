@@ -1,15 +1,21 @@
 <template>
+  <!-- Variante A (docs/ui/layout.md → "Edit fields"): name and labels on a full row, icon and
+       area share one; the card narrows with the detail column, not the window. -->
   <form class="entity-identity" @submit.prevent="form.save()">
-    <div class="entity-identity__grid">
-      <div class="entity-identity__field entity-identity__field--wide">
-        <label class="field-label" :for="nameId">{{ t("detail.name") }}</label>
+    <FormSection :title="t('detail.identity')">
+      <FormField
+        v-slot="{ field }"
+        class="entity-identity__field"
+        :label="t('detail.name')"
+        :hint="properties.deviceId ? t('entity.devicePrefixHint') : undefined"
+      >
         <!-- With a device HA puts the device's name in front; only the rest is the entity's own -->
         <div v-if="properties.deviceId" class="entity-identity__name">
           <span class="entity-identity__device" :title="t('entity.devicePrefixHint')">
             {{ properties.deviceName }}
           </span>
           <input
-            :id="nameId"
+            v-bind="field"
             v-model="name"
             class="entity-identity__name-input"
             autocomplete="off"
@@ -20,7 +26,7 @@
         </div>
         <input
           v-else
-          :id="nameId"
+          v-bind="field"
           v-model="name"
           class="field-input"
           autocomplete="off"
@@ -28,24 +34,21 @@
           :disabled="isLocked"
           maxlength="100"
         />
-        <small v-if="properties.deviceId">{{ t("entity.devicePrefixHint") }}</small>
-      </div>
+      </FormField>
 
-      <div class="entity-identity__field">
-        <span class="field-label">{{ t("detail.icon") }}</span>
+      <FormField class="entity-identity__field" :label="t('detail.icon')" is-group is-half>
         <IconField
           v-model="icon"
           :fallback="fallbackIcon"
           :label="t('detail.icon')"
           :is-disabled="isLocked"
         />
-      </div>
+      </FormField>
 
-      <div class="entity-identity__field">
-        <label class="field-label" :for="areaFieldId">{{ t("detail.area") }}</label>
+      <FormField v-slot="{ id }" class="entity-identity__field" :label="t('detail.area')" is-half>
         <SelectField
           v-if="!properties.deviceId || mayOwnArea"
-          :id="areaFieldId"
+          :id="id"
           v-model="areaId"
           :options="areaOptions"
           :disabled="isLocked"
@@ -53,7 +56,7 @@
         <!-- Named like its device: HA keeps the area at the device -->
         <button
           v-else
-          :id="areaFieldId"
+          :id="id"
           class="field-input entity-identity__locked"
           type="button"
           :title="areaFromDeviceText"
@@ -96,67 +99,68 @@
         >
           {{ t("entity.changeDeviceArea") }}
         </button>
-      </div>
-    </div>
+      </FormField>
 
-    <div class="entity-identity__field">
-      <span class="field-label">{{ t("detail.labels") }}</span>
-      <div ref="labelField" class="entity-identity__labels">
-        <LabelChip
-          v-for="label in pickedLabels"
-          :key="label.labelId"
-          :label="label"
-          is-removable
-          :is-disabled="isLocked"
-          @remove="toggleLabel(label.labelId)"
+      <FormField class="entity-identity__field" :label="t('detail.labels')" is-group>
+        <div ref="labelField" class="entity-identity__labels">
+          <LabelChip
+            v-for="label in pickedLabels"
+            :key="label.labelId"
+            :label="label"
+            is-removable
+            :is-disabled="isLocked"
+            @remove="toggleLabel(label.labelId)"
+          />
+          <button
+            class="btn btn--small"
+            type="button"
+            :disabled="isLocked"
+            :aria-expanded="isPickerOpen"
+            data-label-toggle
+            @click="isPickerOpen = !isPickerOpen"
+          >
+            <span class="mdi mdi-plus" />{{ t("labels.add") }}
+          </button>
+        </div>
+        <LabelPicker
+          v-if="isPickerOpen && labelField"
+          :field="labelField"
+          :labels="labels"
+          :checked-ids="labelIds"
+          :counts="labelActions.counts.value"
+          :is-busy="labelActions.isBusy.value"
+          @toggle="toggleLabel"
+          @create="createLabel"
+          @update="(labelId, fields) => void labelActions.update({ labelId, fields })"
+          @delete="deleteLabel"
+          @close="isPickerOpen = false"
         />
+      </FormField>
+
+      <div class="entity-identity__buttons">
+        <span class="entity-identity__hint">{{ t("detail.nameHint") }}</span>
+        <button class="btn" type="button" :disabled="isLocked || !isEdited" @click="reset">
+          {{ t("common.reset") }}
+        </button>
         <button
-          class="btn btn--small"
-          type="button"
-          :disabled="isLocked"
-          :aria-expanded="isPickerOpen"
-          data-label-toggle
-          @click="isPickerOpen = !isPickerOpen"
+          class="btn btn--primary"
+          type="submit"
+          :disabled="isLocked || !isEdited"
+          :aria-busy="isSaving"
         >
-          <span class="mdi mdi-plus" />{{ t("labels.add") }}
+          {{ t("common.save") }}
         </button>
       </div>
-      <LabelPicker
-        v-if="isPickerOpen && labelField"
-        :field="labelField"
-        :labels="labels"
-        :checked-ids="labelIds"
-        :counts="labelActions.counts.value"
-        :is-busy="labelActions.isBusy.value"
-        @toggle="toggleLabel"
-        @create="createLabel"
-        @update="(labelId, fields) => void labelActions.update({ labelId, fields })"
-        @delete="deleteLabel"
-        @close="isPickerOpen = false"
-      />
-    </div>
-
-    <div class="entity-identity__buttons">
-      <span class="entity-identity__hint">{{ t("detail.nameHint") }}</span>
-      <button class="btn" type="button" :disabled="isLocked || !isEdited" @click="reset">
-        {{ t("common.reset") }}
-      </button>
-      <button
-        class="btn btn--primary"
-        type="submit"
-        :disabled="isLocked || !isEdited"
-        :aria-busy="isSaving"
-      >
-        {{ t("common.save") }}
-      </button>
-    </div>
+    </FormSection>
   </form>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, toRef, useId, useTemplateRef, watch } from "vue";
+import { computed, ref, toRef, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import FormField from "@/components/common/FormField.vue";
+import FormSection from "@/components/common/FormSection.vue";
 import SelectField from "@/components/common/SelectField.vue";
 import IconField from "@/components/iconpicker/IconField.vue";
 import LabelChip from "@/components/labels/LabelChip.vue";
@@ -186,8 +190,6 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const nameId = useId();
-const areaFieldId = useId();
 
 const form = useEntityForm({
   properties: toRef(props, "properties"),
@@ -266,38 +268,6 @@ watch(
 </script>
 
 <style scoped>
-.entity-identity {
-  display: grid;
-  gap: 14px;
-  padding: 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-}
-
-.entity-identity__grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  align-items: start;
-}
-
-/* The name gets the whole width: device part and own part side by side need the room */
-.entity-identity__field--wide {
-  grid-column: 1 / -1;
-}
-
-/*
- * One column as wide as the field, not as its longest content: without it a long device name in the
- * locked area field pushed field, lock and hint out of the card (0.16-Fund 1).
- */
-.entity-identity__field {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 5px;
-  min-width: 0;
-}
-
 .entity-identity__field small {
   color: var(--faint);
   font-size: 12px;
@@ -389,6 +359,7 @@ watch(
 
 .entity-identity__buttons {
   display: flex;
+  grid-column: 1 / -1;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
@@ -399,11 +370,5 @@ watch(
   flex: 1;
   color: var(--faint);
   font-size: 12.5px;
-}
-
-@media (max-width: 1000px) {
-  .entity-identity__grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 </style>
