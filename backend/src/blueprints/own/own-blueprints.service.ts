@@ -30,7 +30,10 @@ import {
 import { frozenRecipe, type CopyLanguage } from "./frozen-copy";
 import {
   NOTE_MAX_LENGTH,
+  OWN_VERSION_SOURCE,
   addOwnVersion,
+  addOwnVersionWithin,
+  withoutVersions,
   emptyOwnHistory,
   latestVersion,
   versionOfPath,
@@ -38,6 +41,7 @@ import {
   withoutCopy,
   type OwnHistory,
   type OwnVersion,
+  type OwnVersionSource,
 } from "./own-history";
 
 /** One version as the tab "Versionen" lists it (E3 a). */
@@ -50,9 +54,35 @@ export type OwnVersionRow = {
   path: string | null;
   /** Automations and scripts running on it, by entity ID. */
   users: string[];
+  /** "outside": the main file as found, changed outside HomeAce. */
+  source?: OwnVersionSource;
 };
 
-export type OwnVersionsView = { domain: BlueprintDomain; path: string; versions: OwnVersionRow[] };
+export type OwnVersionsView = {
+  domain: BlueprintDomain;
+  path: string;
+  versions: OwnVersionRow[];
+  /** Older versions dropped out because all together grew too large. */
+  isTrimmedForSize: boolean;
+};
+
+/**
+ * What saving the next version means (dialog "Für welche Automationen soll Version N gelten?" and
+ * the save line), before anything is saved.
+ */
+export type UpdatePlan = {
+  /** One row per automation on the main file. */
+  rows: UpdatePlanRow[];
+  /** The number the change will get. */
+  next: number;
+  /**
+   * The main file was changed outside HomeAce: it is kept first as this version (`next` - 1), and
+   * automations staying on the version so far keep this one. Null when it is as HomeAce wrote it.
+   */
+  outside: number | null;
+  /** Versions that drop out because all together would grow too large, oldest first. */
+  dropping: number[];
+};
 
 /** What saving a new version means for one automation on the main file (dialog "Version N"). */
 export type UpdatePlanRow = {
@@ -82,6 +112,8 @@ export type UpdateOwnOptions = BlueprintRef & {
   note?: string;
   /** Automations that stay on the version so far; they move onto its frozen copy first. */
   stayOn: string[];
+  /** Versions `plan` announced to drop for the size; no other one may. */
+  allowDrop: number[];
   language: CopyLanguage;
   user?: VersionUser;
 };
@@ -161,6 +193,7 @@ export class OwnBlueprintsService {
     });
 
     await this.blueprints.save({ domain, path, yaml: checked.yaml, allowOverride: false });
+    const fileHash = await this.fileHashOf({ domain, path });
     // A history left from a file removed outside HomeAce does not belong to this one
     await this.histories.update({
       domain,
@@ -170,6 +203,7 @@ export class OwnBlueprintsService {
           history: {
             ...emptyOwnHistory({ domain, path }),
             ...(fromEntityId ? { fromEntityId } : {}),
+            ...(fileHash ? { fileHash } : {}),
           },
           recipe: checked.recipe,
           note: cleanNote(note),
@@ -199,18 +233,42 @@ export class OwnBlueprintsService {
     return this.requireVersion(history, number).recipe;
   }
 
-  /** Before saving a new version: what it means for each automation on the main file. */
-  async plan({ recipe, ...ref }: BlueprintRef & { recipe: unknown }): Promise<UpdatePlanRow[]> {
-    await this.requireMainHistory(ref);
+  /**
+   * Before saving a new version: what it means for each automation on the main file, whether the
+   * file was changed outside HomeAce (kept as a version of its own first), and which versions drop
+   * out because all together would grow too large. Saving drops no other one.
+   */
+  async plan({
+    recipe,
+    note = "",
+    user,
+    ...ref
+  }: BlueprintRef & { recipe: unknown; note?: string; user?: VersionUser }): Promise<UpdatePlan> {
+    const history = await this.requireMainHistory(ref);
     const next = await this.checkedFor(ref.domain, recipe);
+    const outside = await this.outsideChange(ref, history);
     const users = await this.blueprints.users(ref);
 
-    return Promise.all(
+    const rows = await Promise.all(
       users.map(async (entityId): Promise<UpdatePlanRow> => {
         const { input } = await this.editor.getBlueprintUse(entityId);
         return { entityId, ...planFor(next.recipe, input) };
       }),
     );
+    const planned = this.planned({
+      history,
+      outside,
+      recipe: next.recipe,
+      note: cleanNote(note),
+      user,
+      at: this.now(),
+    });
+    return {
+      rows,
+      next: planned.next,
+      outside: planned.outside,
+      dropping: planned.dropped,
+    };
   }
 
   /**
@@ -239,12 +297,17 @@ export class OwnBlueprintsService {
    * frozen copy is written first and they move onto it, then the main file is overwritten. All
    * others run the new version from then on.
    *
+   * A main file changed outside HomeAce is kept first as a version of its own (S14-1), and that
+   * version is what automations in `stayOn` keep. Versions drop out for the size only as `plan`
+   * announced them (`allowDrop`).
+   *
    * @throws BadRequestException `BLUEPRINT_PATH_INVALID` for a path outside `homeace/` or a copy,
    *   `BLUEPRINT_NOT_USED` for an entity in `stayOn` that does not run on it;
-   *   UnprocessableEntityException `BLUEPRINT_REFUSED`.
+   *   UnprocessableEntityException `BLUEPRINT_REFUSED`; ConflictException
+   *   `BLUEPRINT_VERSIONS_DROP_CHANGED` when saving would drop a version `plan` did not name.
    */
-  async update({ recipe, note = "", stayOn, language, user, ...ref }: UpdateOwnOptions) {
-    const history = await this.requireMainHistory(ref);
+  async update({ recipe, note = "", stayOn, allowDrop, language, user, ...ref }: UpdateOwnOptions) {
+    let history = await this.requireMainHistory(ref);
     const checked = await this.checkedFor(ref.domain, recipe);
     const users = new Set(await this.blueprints.users(ref));
     const stray = stayOn.find((entityId) => !users.has(entityId));
@@ -258,6 +321,42 @@ export class OwnBlueprintsService {
       );
     }
 
+    const outside = await this.outsideChange(ref, history);
+    const at = this.now();
+    const cleanText = cleanNote(note);
+    const planned = this.planned({
+      history,
+      outside,
+      recipe: checked.recipe,
+      note: cleanText,
+      user,
+      at,
+    });
+    const unannounced = planned.dropped.filter((number) => !allowDrop.includes(number));
+    if (unannounced.length > 0) {
+      throw new ConflictException(
+        apiError({
+          message: MESSAGE_ID.blueprintVersionsDropChanged,
+          details: { params: { numbers: unannounced.join(", ") } },
+        }),
+      );
+    }
+
+    if (outside) {
+      history = await this.histories.update({
+        ...ref,
+        change: (stored) =>
+          addOwnVersion({
+            history: stored,
+            recipe: outside,
+            note: "",
+            at,
+            source: OWN_VERSION_SOURCE.outside,
+          }),
+      });
+      this.logger.log(`Kept ${ref.domain}/${ref.path} as changed outside HomeAce`);
+    }
+
     if (stayOn.length > 0) {
       const copyPath = await this.freeze({ history, language });
       for (const entityId of stayOn) {
@@ -267,16 +366,22 @@ export class OwnBlueprintsService {
     }
 
     await this.blueprints.save({ ...ref, yaml: checked.yaml, allowOverride: true });
+    const fileHash = await this.fileHashOf(ref);
     const changed = await this.histories.update({
       ...ref,
-      change: (stored) =>
-        addOwnVersion({
-          history: stored,
-          recipe: checked.recipe,
-          note: cleanNote(note),
-          at: this.now(),
-          user,
-        }),
+      change: (stored) => {
+        const next = withoutVersions({
+          history: addOwnVersion({
+            history: stored,
+            recipe: checked.recipe,
+            note: cleanText,
+            at,
+            user,
+          }),
+          numbers: planned.dropped,
+        });
+        return fileHash ? { ...next, fileHash } : next;
+      },
     });
     this.logger.log(`Saved version ${latestVersion(changed)?.number} of ${ref.domain}/${ref.path}`);
     // Which file each flow runs on changed without a state change in HA: the check-up reads again
@@ -432,7 +537,8 @@ export class OwnBlueprintsService {
       return history;
     }
 
-    const { checked } = await this.blueprints.read(ref);
+    const { view, hash } = await this.blueprints.readFile(ref);
+    const { checked } = view;
     if (!checked.isOk) {
       throw new UnprocessableEntityException(
         apiError({ message: MESSAGE_ID.blueprintRefused, details: { problems: checked.problems } }),
@@ -443,7 +549,12 @@ export class OwnBlueprintsService {
       change: (stored) =>
         stored.versions.length > 0
           ? stored
-          : addOwnVersion({ history: stored, recipe: checked.recipe, note: "", at: this.now() }),
+          : addOwnVersion({
+              history: hash ? { ...stored, fileHash: hash } : stored,
+              recipe: checked.recipe,
+              note: "",
+              at: this.now(),
+            }),
     });
   }
 
@@ -452,7 +563,73 @@ export class OwnBlueprintsService {
     const own = await this.histories.read({ domain, path });
     if (own && own.versions.length > 0) return own;
     const all = await this.histories.list(domain);
-    return all.find((history) => history.versions.some((item) => item.copyPath === path)) ?? null;
+    const main = all.find((index) => index.versions.some((item) => item.copyPath === path));
+    return main ? this.histories.read({ domain, path: main.path }) : null;
+  }
+
+  /**
+   * The recipe of the main file when it was changed outside HomeAce since HomeAce last wrote it (its
+   * hash differs), else null. A history without a hash (before 0.17.0) cannot tell. A changed file
+   * HomeAce cannot read as a recipe cannot be kept as a version; it is overwritten as before.
+   */
+  private async outsideChange(ref: BlueprintRef, history: OwnHistory): Promise<Recipe | null> {
+    if (!history.fileHash) return null;
+    const { view, hash } = await this.blueprints.readFile(ref);
+    if (hash === null || hash === history.fileHash || !view.checked.isOk) return null;
+    return view.checked.recipe;
+  }
+
+  /**
+   * What saving would make of the history, without saving: the outside version first (when the
+   * file was changed outside), then the next one within the size limit.
+   */
+  private planned({
+    history,
+    outside,
+    recipe,
+    note,
+    user,
+    at,
+  }: {
+    history: OwnHistory;
+    outside: Recipe | null;
+    recipe: Recipe;
+    note: string;
+    user?: VersionUser;
+    at: string;
+  }): { next: number; outside: number | null; dropped: number[] } {
+    const found = outside
+      ? addOwnVersion({
+          history,
+          recipe: outside,
+          note: "",
+          at,
+          source: OWN_VERSION_SOURCE.outside,
+        })
+      : history;
+    const { history: next, dropped } = addOwnVersionWithin({
+      history: found,
+      recipe,
+      note,
+      at,
+      user,
+      maxLength: this.histories.maxLength,
+    });
+    return {
+      next: latestVersion(next)?.number ?? 1,
+      outside: outside ? (latestVersion(found)?.number ?? null) : null,
+      dropped,
+    };
+  }
+
+  /** The hash of the file as HA hands it back now; undefined when it cannot be read. */
+  private async fileHashOf(ref: BlueprintRef): Promise<string | undefined> {
+    try {
+      return (await this.blueprints.readFile(ref)).hash ?? undefined;
+    } catch (error) {
+      this.logger.warn(`Could not read ${ref.domain}/${ref.path} back: ${String(error)}`);
+      return undefined;
+    }
   }
 
   /** Writes the frozen copy of the newest version once; answers its path. */
@@ -518,10 +695,16 @@ export class OwnBlueprintsService {
           users,
         };
         if (version.user) row.user = version.user;
+        if (version.source) row.source = version.source;
         return row;
       }),
     );
-    return { domain: history.domain, path: history.path, versions };
+    return {
+      domain: history.domain,
+      path: history.path,
+      versions,
+      isTrimmedForSize: history.isTrimmedForSize === true,
+    };
   }
 
   /** Users of a file; none when it is gone (a copy removed outside HomeAce). */

@@ -34,7 +34,7 @@ import {
   type BehindRow,
   type MovedFlow,
   type OwnVersionsView,
-  type UpdatePlanRow,
+  type UpdatePlan,
 } from "./own-blueprints.service";
 
 /** Own blueprints and their versions (docs/api.md, "Blueprints"). */
@@ -76,8 +76,14 @@ export class OwnBlueprintsController {
   /** What the next version means for each automation on the main file; nothing is saved. */
   @Post("own/plan")
   @HttpCode(HttpStatus.OK)
-  plan(@Body() dto: OwnPlanDto): Promise<UpdatePlanRow[]> {
-    return this.own.plan(dto);
+  plan(@Body() dto: OwnPlanDto, @Headers() headers: IncomingHttpHeaders): Promise<UpdatePlan> {
+    return this.own.plan({
+      domain: dto.domain,
+      path: dto.path,
+      recipe: dto.recipe,
+      note: dto.note,
+      user: userOf(headers),
+    });
   }
 
   /** Saves the next version; `stayOn` keep the version so far through its frozen copy. */
@@ -93,6 +99,7 @@ export class OwnBlueprintsController {
       recipe: dto.recipe,
       note: dto.note,
       stayOn: dto.stayOn,
+      allowDrop: dto.allowDrop ?? [],
       language: dto.language ?? DEFAULT_COPY_LANGUAGE,
       user: userOf(headers),
     });

@@ -51,6 +51,12 @@ export const DEMO_LIMITS = {
    * ago drops out beyond this.
    */
   ownBlueprintHistories: 100,
+  /**
+   * All versions of one own blueprint together, as the length of their JSON text (the add-on keeps
+   * 16 MB): 100 of them stay well within the demo app's 256 MB. Beyond it the oldest versions drop
+   * out; saving says so before.
+   */
+  ownBlueprintHistoryLength: 400_000,
 } as const;
 
 /** Placeholder endpoint for demo mode; nothing ever connects to it. */

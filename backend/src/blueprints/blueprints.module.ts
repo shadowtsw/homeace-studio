@@ -62,7 +62,10 @@ import { BlueprintStandStillService } from "./stand-still.service";
       inject: [ConfigService, OWN_HISTORY_DIR],
       useFactory: (config: ConfigService, dir: string): OwnHistoryRepository =>
         isDemoMode(config.get<string>(DEMO_ENV))
-          ? new MemoryOwnHistoryRepository(DEMO_LIMITS.ownBlueprintHistories)
+          ? new MemoryOwnHistoryRepository(
+              DEMO_LIMITS.ownBlueprintHistories,
+              DEMO_LIMITS.ownBlueprintHistoryLength,
+            )
           : new FileOwnHistoryRepository(dir),
     },
   ],

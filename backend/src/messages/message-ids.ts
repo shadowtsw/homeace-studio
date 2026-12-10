@@ -200,6 +200,7 @@ export const MESSAGE_ID = {
   blueprintAdoptDiffers: "BLUEPRINT_ADOPT_DIFFERS",
   blueprintAlreadyUsed: "BLUEPRINT_ALREADY_USED",
   blueprintAdoptNotOrigin: "BLUEPRINT_ADOPT_NOT_ORIGIN",
+  blueprintVersionsDropChanged: "BLUEPRINT_VERSIONS_DROP_CHANGED",
 } as const;
 
 export type MessageId = (typeof MESSAGE_ID)[keyof typeof MESSAGE_ID];

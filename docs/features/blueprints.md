@@ -374,10 +374,26 @@ before anything is saved.
 - **Versions of own blueprints** (`own-history.ts`): fixed numbers, never reused; the newest lives in
   the main file, older ones automations stay on in frozen copies `<name>_vN.yaml` ("… (Version N)").
   Which version an automation runs on follows from HA alone (its `use_blueprint.path`), so nothing per
-  automation is kept outside HA. At most 30 versions without a copy; one with a copy and the newest
-  never drop out. Stored next to the overlay in `blueprint-versions/` (one gzipped file per own
+  automation is kept outside HA. At most 30 versions without a copy, and all together at most 16 MB
+  (`OWN_HISTORY_MAX_LENGTH`; 400 kB in the demo, `DEMO_LIMITS.ownBlueprintHistoryLength`); one with a
+  copy, the one so far and the newest never drop out. Stored next to the overlay in `blueprint-versions/` (one gzipped file per own
   blueprint, part of HA backups), in memory in the demo. Only own blueprints (`homeace/`) have
   versions; imported and HA's own follow with pool #22.
+- **Changed outside HomeAce** (`OwnHistory.fileHash`): after every write of the main file HomeAce
+  keeps a hash of the file as HA hands it back (HA tidies a blueprint when saving, so the recipe
+  itself cannot be compared). On `…/own/plan` and `PUT …/own` a different hash means the file was
+  changed outside: that state becomes a version of its own first (`source: "outside"`, label
+  "außerhalb von HomeAce"), and automations that stay keep it in their frozen copy. A hint in the
+  version dialog (or above the save button) says so before saving. Histories from before 0.17.0 have
+  no hash and cannot tell; a changed file HomeAce cannot read as a recipe is overwritten as before.
+- **Nothing drops out unannounced** (owner 10.12.): `…/own/plan` names the versions the size limit
+  would drop (`dropping`), the app says so above the save button and in the version dialog, and
+  `PUT …/own` drops exactly those (`allowDrop`, `withoutVersions`), else `409
+  BLUEPRINT_VERSIONS_DROP_CHANGED` before anything is written. Afterwards the "Versionen" tab says
+  older versions dropped (`isTrimmedForSize`). The count limit (30) drops as before.
+- **Listing reads an index** (`OwnHistoryIndex`): the list marks and finding the history of a copy need
+  only numbers and copy paths. The file repository reads every history once, keeps that index and
+  changes it with every write.
 - **Moving only forward**, and the automation's state before is kept as a version of its own first
   (`closeOpen`), so it can be brought back.
 - **Nothing stands still by a click** (owner 07.12.): a row whose required value the new version

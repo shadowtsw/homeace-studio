@@ -1000,23 +1000,34 @@ Express's 100 KB, and a larger body is `413 PAYLOAD_TOO_LARGE`.
   the automation or script it was made from (same domain, else `400 VALIDATION_FAILED`), kept with
   its versions; only that one may be switched onto it.
 - `GET /api/blueprints/own/versions?domain&path` → `{ domain, path, versions: [{ number, at, note, user?,
-  path, users }] }`, oldest first. `path` is the file in HA that holds the version (the main file for
+  source?, path, users }], isTrimmedForSize }`, oldest first. `source: "outside"` marks the state of a
+  main file changed outside HomeAce (kept before the next save); `isTrimmedForSize` is true once
+  older versions dropped out because all together grew too large. `path` is the file in HA that holds the version (the main file for
   the newest, its frozen copy, or `null`), `users` the entity IDs running on it. An own blueprint made
   elsewhere starts with its content as version 1. `400 BLUEPRINT_PATH_INVALID` outside `homeace/` or
   for a frozen copy.
 - `GET /api/blueprints/own/version?domain&path&number` → the recipe of that version (comparing,
   bringing back as a draft). `404 VERSION_NOT_FOUND`.
-- `POST /api/blueprints/own/plan` `{ domain, path, recipe }` → `[{ entityId, missing, unused }]` for each
-  automation on the main file: required ingredients of the new version it has no value for (it would
-  stand still), and own values the new version no longer has (they lose their effect). Saves nothing.
+- `POST /api/blueprints/own/plan` `{ domain, path, recipe, note? }` → `{ rows, next, outside, dropping }`.
+  `rows`: `[{ entityId, missing, unused }]` for each automation on the main file: required ingredients
+  of the new version it has no value for (it would stand still), and own values the new version no
+  longer has (they lose their effect). `next`: the number the new version gets. `outside`: the number
+  the file state gets when the main file was changed outside HomeAce since HomeAce last wrote it
+  (compared by a hash of what HA hands back), else `null`. `dropping`: the versions that drop out
+  because all versions together would grow too large (16 MB; 400 kB in the demo); never the newest,
+  the one so far or one with a frozen copy. `note` counts towards that size. Saves nothing.
 - `GET /api/blueprints/own/behind?domain&path` → `[{ entityId, number, missing, unused }]` for each
   automation on an older version (a frozen copy): the version it runs on, and, against the newest,
   the same `missing` / `unused` as `/own/plan`. Saves nothing.
-- `PUT /api/blueprints/own` `{ domain, path, recipe, note?, stayOn, language? }` saves the next version
-  (`BLUEPRINT_VERSION_SAVED`) → the versions. `stayOn`: entity IDs that keep the version so far:
-  its frozen copy `<name>_vN.yaml` ("… (Version N)", a note in `language` above the description) is
-  written once, they move onto it, then the main file is overwritten. `400 BLUEPRINT_NOT_USED` for an
-  entity that does not run on it.
+- `PUT /api/blueprints/own` `{ domain, path, recipe, note?, stayOn, allowDrop?, language? }` saves the
+  next version (`BLUEPRINT_VERSION_SAVED`) → the versions. A main file changed outside HomeAce is
+  first kept as a version of its own (`source: "outside"`). `stayOn`: entity IDs that keep the version
+  so far (that outside state, if there was one): its frozen copy `<name>_vN.yaml` ("… (Version N)", a
+  note in `language` above the description) is written once, they move onto it, then the main file is
+  overwritten. `allowDrop`: the `dropping` of `/own/plan`, at most 100 numbers; saving drops exactly
+  those. `409 BLUEPRINT_VERSIONS_DROP_CHANGED` (`params.numbers`) before anything is written when it
+  would drop another one (the app plans again and asks). `400 BLUEPRINT_NOT_USED` for an entity that
+  does not run on it.
 - `POST /api/blueprints/flows/:entityId/move` `{ number, values }` puts an automation on an own blueprint
   onto a newer version (`BLUEPRINT_MOVED`) → `{ warnings, unusedCopy }`. Values are checked like
   `POST /api/blueprints/flows`; `unusedCopy` names the frozen copy it left when nothing uses it any

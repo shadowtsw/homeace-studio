@@ -31,7 +31,7 @@ const MAIN = "homeace/hall_light.yaml";
 const COPY = "homeace/hall_light_v1.yaml";
 const VALUES = { motion: "binary_sensor.terrace_motion", light: { entity_id: "light.terrace" } };
 
-function setup() {
+function setup(maxLength?: number) {
   const fake = new FakeHa(createDemoHome());
   const ha = new DemoHaConnectionService(fake);
   const rest = new DemoHaRestService(fake);
@@ -52,7 +52,7 @@ function setup() {
     editor,
     {} as EntriesService,
   );
-  const histories = new MemoryOwnHistoryRepository();
+  const histories = new MemoryOwnHistoryRepository(undefined, maxLength);
   /** How often a write made the home snapshot read again (the check-up must see it at once). */
   let invalidated = 0;
   const snapshots = {
@@ -136,6 +136,20 @@ function setup() {
     return withThingsAsIngredients({ recipe: plain, nameOf: (thing) => String(thing.value) });
   }
 
+  /** Writes the main file the way another tool would: past HomeAce and its history. */
+  async function changeOutside(path = MAIN): Promise<void> {
+    const first = await recipe();
+    const changed = {
+      ...first,
+      ingredients: first.ingredients.map((item) =>
+        item.key === "wait" ? { ...item, default: 77 } : item,
+      ),
+    };
+    const checked = await checker.check({ recipe: changed });
+    if (!checked.isOk) throw new Error("outside change refused");
+    await blueprints.save({ domain: DOMAIN, path, yaml: checked.yaml, allowOverride: true });
+  }
+
   const storedConfig = (id: string) =>
     rest.get<Record<string, unknown>>(HA_REST_PATH.automationConfig + id);
 
@@ -151,6 +165,7 @@ function setup() {
     plainAutomation,
     recipeFrom,
     storedConfig,
+    changeOutside,
     invalidated: () => invalidated,
   };
 }
@@ -204,7 +219,12 @@ describe("OwnBlueprintsService", () => {
 
     const plan = await own.plan({ domain: DOMAIN, path: MAIN, recipe: await version2() });
 
-    expect(plan).toEqual([{ entityId, missing: ["wait"], unused: [] }]);
+    expect(plan).toEqual({
+      rows: [{ entityId, missing: ["wait"], unused: [] }],
+      next: 2,
+      outside: null,
+      dropping: [],
+    });
   });
 
   it("freezes the version so far for automations that stay on it, then overwrites the main file", async () => {
@@ -218,6 +238,7 @@ describe("OwnBlueprintsService", () => {
       recipe: await version2(),
       note: "Warten ist Pflicht",
       stayOn: [entityId],
+      allowDrop: [],
       language: "de",
     });
 
@@ -242,7 +263,13 @@ describe("OwnBlueprintsService", () => {
     await own.create({ recipe: await recipe() });
     const staying = await automationOn(MAIN, "own1");
     const moving = await automationOn(MAIN, "own2");
-    const update = { domain: DOMAIN, path: MAIN, stayOn: [staying], language: "en" as const };
+    const update = {
+      domain: DOMAIN,
+      path: MAIN,
+      stayOn: [staying],
+      language: "en" as const,
+      allowDrop: [],
+    };
     await own.update({ ...update, recipe: await version2() });
 
     const behind = await own.behind({ domain: DOMAIN, path: MAIN });
@@ -255,7 +282,13 @@ describe("OwnBlueprintsService", () => {
     const { own, marks, blueprints, recipe, version2, automationOn } = setup();
     await own.create({ recipe: await recipe() });
     const entityId = await automationOn(MAIN);
-    const update = { domain: DOMAIN, path: MAIN, stayOn: [entityId], language: "en" as const };
+    const update = {
+      domain: DOMAIN,
+      path: MAIN,
+      stayOn: [entityId],
+      language: "en" as const,
+      allowDrop: [],
+    };
     await own.update({ ...update, recipe: await version2() });
 
     const rows = withVersionMarks(await blueprints.list(), await marks.marks());
@@ -271,7 +304,13 @@ describe("OwnBlueprintsService", () => {
     const { own, recipe, version2, automationOn, storedPath, invalidated } = setup();
     await own.create({ recipe: await recipe() });
     const entityId = await automationOn(MAIN);
-    const update = { domain: DOMAIN, path: MAIN, stayOn: [entityId], language: "en" as const };
+    const update = {
+      domain: DOMAIN,
+      path: MAIN,
+      stayOn: [entityId],
+      language: "en" as const,
+      allowDrop: [],
+    };
     await own.update({ ...update, recipe: await version2() });
     expect(invalidated()).toBe(1);
 
@@ -307,12 +346,70 @@ describe("OwnBlueprintsService", () => {
         path: MAIN,
         recipe: await version2(),
         stayOn: [elsewhere],
+        allowDrop: [],
         language: "en",
       }),
     ).rejects.toMatchObject({ response: { message: "BLUEPRINT_NOT_USED" } });
     await expect(
       own.versions({ domain: DOMAIN, path: "demo/light_on_motion.yaml" }),
     ).rejects.toMatchObject({ response: { message: "BLUEPRINT_PATH_INVALID" } });
+  });
+
+  it("keeps a main file changed outside HomeAce as its own version; staying automations keep that", async () => {
+    const { own, blueprints, recipe, version2, automationOn, storedPath, changeOutside } = setup();
+    await own.create({ recipe: await recipe() });
+    const entityId = await automationOn(MAIN);
+    await changeOutside();
+
+    const plan = await own.plan({ domain: DOMAIN, path: MAIN, recipe: await version2() });
+    expect([plan.outside, plan.next, plan.dropping]).toEqual([2, 3, []]);
+
+    const update = { domain: DOMAIN, path: MAIN, stayOn: [entityId], language: "en" as const };
+    const view = await own.update({ ...update, allowDrop: [], recipe: await version2() });
+
+    const frozen = "homeace/hall_light_v2.yaml";
+    expect(view.versions.map((row) => [row.number, row.path, row.users, row.source])).toEqual([
+      [1, null, [], undefined],
+      [2, frozen, [entityId], "outside"],
+      [3, MAIN, [], undefined],
+    ]);
+    expect(await storedPath()).toBe(frozen);
+    const copy = await blueprints.read({ domain: DOMAIN, path: frozen });
+    const wait = copy.checked.isOk
+      ? copy.checked.recipe.ingredients.find((item) => item.key === "wait")
+      : undefined;
+    expect(wait?.default).toBe(77);
+
+    // Written by HomeAce itself: no outside version the next time
+    const again = await own.plan({ domain: DOMAIN, path: MAIN, recipe: await recipe() });
+    expect([again.outside, again.next]).toEqual([null, 4]);
+  });
+
+  it("drops the oldest versions only as announced when all together grow too large", async () => {
+    const probe = setup();
+    const length = JSON.stringify(await probe.recipe()).length;
+    const { own, recipe, version2 } = setup(Math.round(length * 2.5));
+    await own.create({ recipe: await recipe() });
+    const ref = { domain: DOMAIN, path: MAIN };
+    const update = { ...ref, stayOn: [], language: "en" as const };
+    await own.update({ ...update, allowDrop: [], recipe: await version2() });
+
+    const plan = await own.plan({ ...ref, recipe: await recipe() });
+    expect([plan.next, plan.dropping]).toEqual([3, [1]]);
+    await expect(
+      own.update({ ...update, allowDrop: [], recipe: await recipe() }),
+    ).rejects.toMatchObject({
+      response: { message: "BLUEPRINT_VERSIONS_DROP_CHANGED", params: { numbers: "1" } },
+    });
+    const untouched = await own.versions(ref);
+    expect([untouched.versions.map((row) => row.number), untouched.isTrimmedForSize]).toEqual([
+      [1, 2],
+      false,
+    ]);
+
+    const view = await own.update({ ...update, allowDrop: plan.dropping, recipe: await recipe() });
+
+    expect([view.versions.map((row) => row.number), view.isTrimmedForSize]).toEqual([[2, 3], true]);
   });
 
   it("switches a plain automation onto its own blueprint: same flow, name and description stay", async () => {

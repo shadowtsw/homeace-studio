@@ -34,7 +34,7 @@ import type {
 } from "./blueprints.model";
 import type { BlueprintCheck, YamlValueCheck } from "./check/blueprint-check";
 import { BlueprintCheckerService } from "./check/blueprint-checker.service";
-import { InstalledCheckCache } from "./check/installed-check-cache";
+import { hashOf, InstalledCheckCache } from "./check/installed-check-cache";
 import type {
   BlueprintRef,
   BlueprintRepository,
@@ -97,17 +97,26 @@ export class BlueprintsService {
    * @throws NotFoundException `BLUEPRINT_NOT_FOUND` when HA does not list it.
    */
   async read(ref: BlueprintRef): Promise<BlueprintView> {
+    return (await this.readFile(ref)).view;
+  }
+
+  /**
+   * Like {@link read}, with the hash of the file as HA handed it back (`null` when it is no
+   * blueprint HomeAce can read): own blueprints tell by it whether the file changed outside.
+   */
+  async readFile(ref: BlueprintRef): Promise<{ view: BlueprintView; hash: string | null }> {
     const entry = await this.requireEntry(ref);
     const summary = summaryOf({ ...ref, entry });
     if (summary.error !== null || !entry.metadata) {
-      return { summary, checked: refused(GATE_PROBLEM.notBlueprint) };
+      return { view: { summary, checked: refused(GATE_PROBLEM.notBlueprint) }, hash: null };
     }
 
     const markers = createMarkers(inputKeysOf(entry.metadata.input));
     const body = markers.restore(
       await this.blueprints.substitute({ ...ref, input: markers.input }),
     );
-    if (body === null) return { summary, checked: refused(GATE_PROBLEM.limit) };
+    if (body === null)
+      return { view: { summary, checked: refused(GATE_PROBLEM.limit) }, hash: null };
 
     const tree = { ...(body as Record<string, unknown>), blueprint: entry.metadata };
     const check = await this.installedChecks.check({
@@ -115,7 +124,7 @@ export class BlueprintsService {
       tree,
       run: () => this.checker.check({ tree }),
     });
-    return { summary, checked: toChecked(check) };
+    return { view: { summary, checked: toChecked(check) }, hash: hashOf(tree) };
   }
 
   /**

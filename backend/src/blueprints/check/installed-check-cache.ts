@@ -99,6 +99,7 @@ function isLasting(check: BlueprintCheck): boolean {
   );
 }
 
-function hashOf(tree: unknown): string {
+/** The hash a tree of an installed blueprint is kept by; the same content gives the same hash. */
+export function hashOf(tree: unknown): string {
   return createHash("sha256").update(JSON.stringify(tree)).digest("hex");
 }
