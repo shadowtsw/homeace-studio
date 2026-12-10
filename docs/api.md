@@ -593,10 +593,12 @@ limit; the first answer only, then unsubscribed). Nothing is saved, nothing runs
 
 - Body `{ template }`: a text, not empty, at most 10,000 characters, no half character pairs (`400`
   otherwise). Nothing else is taken: no variables, no entity.
-- `200` → `{ result, entities, watchesAll, warning? }`: HA's result as it came (number, true/false,
-  text, list), the entities HA watches for it ("Beobachtet", entity IDs only, at most 50) and whether
-  it watches every state. Or `{ error }`: HA's own words (a typo, an unknown filter, the time limit),
-  without control characters, at most 500 characters. Or `{ superseded: true }`.
+- `200` → `{ result, isCut, entities, watchesAll, warning? }`: HA's result (number, true/false,
+  text, list), at most 2,000 characters: a longer text is cut, a longer list or object comes as its
+  cut JSON text, and `isCut` is `true` (the page shows 300 characters anyway); the entities HA
+  watches for it ("Beobachtet", entity IDs only, at most 50) and whether it watches every state.
+  Or `{ error }`: HA's own words (a typo, an unknown filter, the time limit), without control
+  characters, at most 500 characters. Or `{ superseded: true }`.
 - **One at a time per person** (the HA user from the ingress headers; local and demo share one): while
   a render of that person runs, only the newest request waits; an older waiting one is answered
   `superseded` without reaching HA. The browser sends only after a pause in typing.

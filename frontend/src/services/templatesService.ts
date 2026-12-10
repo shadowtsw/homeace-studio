@@ -3,8 +3,11 @@ import { apiPost } from "./api";
 /** Mirrors `backend/src/templates/templates.service.ts` (`RenderReply`). */
 export type RenderReply =
   | {
-      /** HA's result as it came: a number, true/false, a text, a list … */
+      /** HA's result: a number, true/false, a text, a list …; cut to 2,000 characters. */
       result: unknown;
+      /** The result was longer and is cut; a list or object is then its JSON text. Not shown: the page
+       * shows 300 characters anyway. */
+      isCut?: boolean;
       /** The entities HA watches for this formula ("Beobachtet"), at most 50. */
       entities: string[];
       /** HA watches every state, so `entities` is not the whole story. */

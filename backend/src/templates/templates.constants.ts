@@ -12,6 +12,12 @@ export const RENDER_TIMEOUT_S = 3;
 /** "Beobachtet" names at most this many entities; HA may watch far more (`states | …`). */
 export const MAX_WATCHED = 50;
 
+/**
+ * The longest result passed on, as text or as JSON. The page shows 300 characters; a template like
+ * `{{ 'x' * 50000000 }}` would otherwise send megabytes on to the browser (review 0.17, R2-F1).
+ */
+export const MAX_RESULT_LENGTH = 2_000;
+
 /** The longest error text passed on; HA's own are a line or two. */
 export const MAX_ERROR_LENGTH = 500;
 
