@@ -1,7 +1,10 @@
 import type { CategoryScope } from "../categories/categories.constants";
 import type { HaArea, HaCategory, HaEntityRegistryEntry, HaLabel, HaState } from "../ha/ha.types";
 import { statePlacesOf, type StatePlacesOptions } from "../ha/state-words";
+import { ownEntryIdOf } from "../helpers/config-flow/own-entity";
 import { switchAsLinkOf } from "../helpers/switch-as/switch-as-form";
+import { isSwitchAsKind, SWITCH_AS_HANDLER } from "../helpers/switch-as/switch-as-kinds";
+import { isTemplateKind, TEMPLATE_HANDLER } from "../helpers/templates/template-kinds";
 import { CATEGORY_SCOPE_BY_KIND, HELPER_DOMAINS, KIND_BY_DOMAIN } from "./entries.constants";
 import {
   ENTRY_KIND,
@@ -44,7 +47,6 @@ const DOMAIN_SEPARATOR = ".";
 /** The registry platform of group helpers. */
 const GROUP_PLATFORM = "group";
 /** The registry platform of template helpers. */
-const TEMPLATE_PLATFORM = "template";
 
 /**
  * Turns raw HA data into the entries the UI lists: automations, scripts, scenes and helpers.
@@ -200,7 +202,7 @@ function groupHelperFlag({
   return isGroupHelper ? { isGroupHelper: true } : {};
 }
 
-/** Left out unless it is a template helper: platform "template" and a config entry of "template". */
+/** Left out unless it is a template helper (`ownEntryIdOf`, as strict as the service). */
 function templateHelperFlag({
   registryEntry,
   lookups,
@@ -208,18 +210,19 @@ function templateHelperFlag({
   registryEntry: HaEntityRegistryEntry;
   lookups: Lookups;
 }): Pick<Entry, "isTemplateHelper"> {
-  const configEntryId = registryEntry.config_entry_id;
-  const isTemplateHelper =
-    registryEntry.platform === TEMPLATE_PLATFORM &&
-    configEntryId !== null &&
-    lookups.templateConfigEntryIds.has(configEntryId);
+  const entryId = ownEntryIdOf({
+    registryEntry,
+    platform: TEMPLATE_HANDLER,
+    entryIds: lookups.templateConfigEntryIds,
+    isKind: isTemplateKind,
+  });
 
-  return isTemplateHelper ? { isTemplateHelper: true } : {};
+  return entryId !== null ? { isTemplateHelper: true } : {};
 }
 
 /**
- * Left out unless it is a "Schalter als …" helper: a config entry of `switch_as_x` and HA's link to
- * the switch in its registry options (only the switch and "invert" are read from there).
+ * Left out unless it is a "Schalter als …" helper (`ownEntryIdOf`, as strict as the service) with
+ * HA's link to the switch in its registry options (only the switch and "invert" are read from there).
  */
 function switchAsFlag({
   registryEntry,
@@ -228,8 +231,13 @@ function switchAsFlag({
   registryEntry: HaEntityRegistryEntry;
   lookups: Lookups;
 }): Pick<Entry, "switchAs"> {
-  const configEntryId = registryEntry.config_entry_id;
-  if (configEntryId === null || !lookups.switchAsConfigEntryIds.has(configEntryId)) return {};
+  const entryId = ownEntryIdOf({
+    registryEntry,
+    platform: SWITCH_AS_HANDLER,
+    entryIds: lookups.switchAsConfigEntryIds,
+    isKind: isSwitchAsKind,
+  });
+  if (entryId === null) return {};
 
   const link = switchAsLinkOf(registryEntry);
   return link ? { switchAs: link } : {};

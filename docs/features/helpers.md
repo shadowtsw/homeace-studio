@@ -315,8 +315,10 @@ helpers, `/config/helpers`, set by `entry.mapper.ts` for entries with `isTemplat
 
 ### Template helpers in the UI
 
-- The list knows one by `isTemplateHelper` (registry `platform: template`, its config entry one of
-  `template`); it says "Template" in the second line, can be deleted, and sensor and binary sensor can be
+- The list knows one by `isTemplateHelper`, with the same check as the service (`ownEntryIdOf` in
+  `helpers/config-flow/own-entity.ts`: platform, `unique_id` is the entry ID, entry one of `template`,
+  a template kind; "Schalter als …" (`switchAs`) the same with `switch_as_x`), so a row never offers what
+  the backend refuses; it says "Template" in the second line, can be deleted, and sensor and binary sensor can be
   copied (`entryActions.ts`, `helperType.ts`).
 - "Einstellungen" (`TemplateSettingsView`): the card "Art des Templates" with HA's word for the kind and
   the device. Sensor and binary sensor: HA's "Zustand" in the formula editor with "Ergebnis jetzt", and

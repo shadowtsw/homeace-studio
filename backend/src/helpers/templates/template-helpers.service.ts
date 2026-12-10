@@ -10,6 +10,7 @@ import { HaRestError } from "../../ha/ha-rest.service";
 import { OVERLAY_REPOSITORY } from "../../overlay/overlay.constants";
 import type { OverlayRepository } from "../../overlay/repositories/overlay.repository";
 import { readFlowForm, type FlowForm } from "../config-flow/flow-form";
+import { ownEntryIdOf } from "../config-flow/own-entity";
 import { FLOW_ID_PATTERN, type FlowStep } from "../config-flow/ha-config-flows";
 import {
   ENTITY_LOOKUP_ATTEMPTS,
@@ -268,9 +269,9 @@ export class TemplateHelpersService {
   // ---- checks ----------------------------------------------------------------------------
 
   /**
-   * The template helper of an entity, after every check: a registry entry of the integration
-   * `template` with a config entry, that config entry is one of the integration `template`, and its
-   * ID is the entity's unique ID.
+   * The template helper of an entity, after every check (`ownEntryIdOf`, the same as the list): a
+   * registry entry of the integration `template` with a config entry, that config entry is one of
+   * the integration `template`, and its ID is the entity's unique ID.
    *
    * @throws NotFoundException `ENTRY_NOT_FOUND` when HA does not know the entity.
    * @throws BadRequestException `HELPER_NOT_EDITABLE` for anything else than a template helper.
@@ -283,17 +284,14 @@ export class TemplateHelpersService {
     if (!entry) throw notFound(entityId);
 
     const kind = entityId.split(ENTITY_ID_SEPARATOR)[0] ?? "";
-    const entryId = entry.config_entry_id;
-    const isTemplateEntity = entry.platform === TEMPLATE_HANDLER && typeof entryId === "string";
-    const notTemplate = (): BadRequestException =>
-      badRequest(MESSAGE_ID.helperNotEditable, { entityId });
-
-    if (!isTemplateEntity || !isTemplateKind(kind) || entry.unique_id !== entryId) {
-      throw notTemplate();
-    }
-
     const entries = await this.templates.templateEntries();
-    if (!entries.some((item) => item.entryId === entryId)) throw notTemplate();
+    const entryId = ownEntryIdOf({
+      registryEntry: entry,
+      platform: TEMPLATE_HANDLER,
+      entryIds: new Set(entries.map((item) => item.entryId)),
+      isKind: isTemplateKind,
+    });
+    if (entryId === null) throw badRequest(MESSAGE_ID.helperNotEditable, { entityId });
 
     return {
       entityId,
