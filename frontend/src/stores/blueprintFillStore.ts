@@ -5,7 +5,7 @@ import { CATEGORY_FILTER, ENTRY_ACTION } from "@/constants/entries";
 import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
 import type { HomeFacts } from "@/core/blueprints/formModel";
 import { prefillForArea } from "@/core/blueprints/prefill";
-import { INGREDIENT_ROLE, type Recipe } from "@/core/blueprints/recipe";
+import { hiddenIngredients, INGREDIENT_ROLE, type Recipe } from "@/core/blueprints/recipe";
 import type { Raw } from "@/core/blueprints/tree";
 import {
   createBlueprintFlow,
@@ -145,9 +145,12 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
     await loadDevices();
     const prefill = prefillForArea({ ingredients: recipe.ingredients, home: home.value, areaId });
     const folderName = categoryPath?.split("/").pop() ?? "";
+    const hidden = hiddenIngredients({ recipe, values: prefill.values });
     const firstOpen = recipe.ingredients.find(
       (item) =>
-        item.role === INGREDIENT_ROLE.required && isEmptyValue(prefill.values[item.key] ?? null),
+        item.role === INGREDIENT_ROLE.required &&
+        !hidden.has(item.key) &&
+        isEmptyValue(prefill.values[item.key] ?? null),
     );
 
     fill.value = {

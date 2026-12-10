@@ -199,6 +199,8 @@ const form = computed(() =>
     sections: props.recipe.sections,
     values: props.values ?? {},
     home: props.home ?? { entities: [], devices: [], areaIds: [] },
+    // Inputs HA hides by `visible` hide only while values are filled in (A3, A4)
+    isVisibleApplied: props.values !== undefined,
   }),
 );
 

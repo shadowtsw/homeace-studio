@@ -1658,6 +1658,19 @@ const fr: MessageSchema = {
       previous: "Endroit précédent",
       next: "Endroit suivant",
     },
+    visible: {
+      onlyWhen: "Affiché seulement si {conditions}.",
+      never: "Jamais affiché : Home Assistant prend toujours la valeur par défaut.",
+      and: "et",
+      on: "activé",
+      off: "désactivé",
+      eq: "« {field} » vaut {value}",
+      notEq: "« {field} » ne vaut pas {value}",
+      in: "« {field} » vaut l’un de {values}",
+      notIn: "« {field} » ne vaut aucun de {values}",
+      exists: "« {field} » est rempli",
+      notExists: "« {field} » est vide",
+    },
     own: {
       quoted: "« {name} »",
       make: "En faire un blueprint",
@@ -2038,6 +2051,15 @@ const fr: MessageSchema = {
         timeout: "La vérification a pris trop de temps. Aucun blueprint n’est aussi complexe.",
         unreadable:
           "Ce n’est pas un blueprint lisible. La section « blueprint: » manque-t-elle, ou le YAML est-il cassé ?",
+        unknownKey:
+          "Ce blueprint utilise quelque chose que HomeAce ne connaît pas encore : « {key} ».",
+        unknownKeyAt:
+          "Ce blueprint utilise quelque chose que HomeAce ne connaît pas encore : « {key} » dans « {input} ».",
+        morePlaces: "S’y ajoute 1 autre endroit. | S’y ajoutent {count} autres endroits.",
+        badVisible:
+          "Une condition « Affiché seulement si … » n’est pas écrite comme Home Assistant la lit.",
+        badVisibleAt:
+          "La condition « Affiché seulement si … » de « {input} » n’est pas écrite comme Home Assistant la lit.",
       },
       line: "(ligne {line})",
       check: "Vérifier",

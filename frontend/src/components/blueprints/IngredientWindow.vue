@@ -50,6 +50,10 @@
           <p v-else class="ingredient-window__why">
             {{ isSlot ? t("blueprints.own.slotWords") : t("blueprints.own.requiredWords") }}
           </p>
+          <!-- HA 2026.11 `visible`: kept as written, no editor for it -->
+          <p v-if="shownWhen" class="ingredient-window__why" data-window-visible>
+            <span class="mdi mdi-eye-outline" /> {{ shownWhen }}
+          </p>
           <label class="ingredient-window__field">
             <span class="field-label">{{ t("blueprints.own.name") }}</span>
             <input
@@ -96,6 +100,9 @@
             <dd>{{ sectionName }}</dd>
           </template>
         </dl>
+        <p v-if="shownWhen" class="ingredient-window__desc" data-window-visible>
+          <span class="mdi mdi-eye-outline" /> {{ shownWhen }}
+        </p>
         <p class="ingredient-window__desc">
           {{ ingredient.description || t("blueprints.window.noDescription") }}
         </p>
@@ -155,6 +162,7 @@ import { useLookupsStore } from "@/stores/lookupsStore";
 import type { SegmentedOption } from "@/types/segmented";
 import { selectorWordKey, valueText } from "@/utils/blueprints/ingredientText";
 import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
+import { shownWhenText } from "@/utils/blueprints/visibleText";
 
 import FillValue from "./FillValue.vue";
 
@@ -267,6 +275,10 @@ const defaultText = computed(() =>
         texts: flowTexts.value,
       })
     : "",
+);
+/** "Nur sichtbar, wenn …" (HA 2026.11 `visible`, the section's included); null when always shown. */
+const shownWhen = computed(() =>
+  props.ingredient ? shownWhenText({ recipe: props.recipe, key: props.ingredient.key, t }) : null,
 );
 const sectionName = computed(() => {
   const key = props.ingredient?.section;

@@ -117,6 +117,8 @@ Not yet: helpers for durations, "Ansehen, was sich ändert" before replacing a b
 | Changing values (A4): the flow tab, drafts per entry | `components/blueprints/BlueprintValuesView.vue`, `EntryFlowTab.vue`, `draftsStore.blueprintValues` |
 | "Blueprint holen" (A5): "Import Blueprint" link unpacked (`unpackImportLink`), link → raw file, fetch with limits, file read | `utils/blueprints/fetchBlueprint.ts` |
 | A5 steps (start, checking, refused, preview), save new / copy / replace | `stores/blueprintImportStore.ts`, `components/blueprints/BlueprintImport.vue` (button in `BlueprintList.vue`) |
+| Why a text was refused, in one sentence (an unknown key by name and input) | `utils/blueprints/gateProblemText.ts` |
+| "Nur sichtbar, wenn …" of an ingredient (`visible`), in the tile's window | `utils/blueprints/visibleText.ts`, `IngredientWindow.vue` |
 | Drafts of own blueprints (B new, E existing): modes, words, flow changes, save, switch over | `stores/ownBlueprintStore.ts` |
 | B page ("Blueprint daraus machen"): name, recipe, save line, then "umstellen" | `components/blueprints/OwnBlueprintNew.vue` (opened from `EntryDetailHeader.vue` and the entry's context menu, shown by `StudioDetail.vue`) |
 | Editing on the recipe page: drag zones, "Fest eingestellt", window with mode switch, context menu on places | `RecipeView.vue`, `RecipeCard.vue`, `FixedTile.vue`, `IngredientWindow.vue`, `utils/blueprints/placeMenu.ts` |
@@ -521,6 +523,22 @@ before anything is saved.
   `mergeRounds` takes those places back; at most `MAX_MARKER_ROUNDS` (8) calls. The community
   file needs 4 and has no gap. Gaps left: `visible: false`, conditions that never hold, an input
   whose own value decides whether it shows (its place would hold a value, not a marker).
+- **Versions:** a required input HA hides is not missing in `planFor` (core `hiddenIngredients`),
+  so it never keeps an automation on its version.
+- **UI:** while filling in (A3) and changing values (A4) a tile disappears and comes back live as
+  the inputs it depends on change (`RecipeView` applies the form's `hidden` only when it has
+  values); a section with nothing left shown goes with it, as in HA. Its value stays in the draft
+  and is saved like HA's form keeps it; HA runs the default. A marked tile that hides is no longer
+  marked. The first open tile and "Noch offen" skip hidden inputs. Looking at a blueprint (A2),
+  the import preview and editing an own one (E) show every ingredient; the tile's window says
+  "Nur sichtbar, wenn „Morgens öffnen“ an ist." with the inputs' names ("Nie sichtbar …" for
+  `false`). There is no editor for `visible`; it stays as the file has it.
+- **Refused text:** an unknown key is named with the first input it sits at ("Diese Blueprint
+  nutzt etwas, das HomeAce noch nicht kennt: „xyz“ bei „morning_time“.") and the number of other
+  places; a `visible` HA would not read says so for its input. Names are plain text, at most 60
+  characters. Before 0.17.0 the page asked whether the YAML was broken.
+- **Ownership limits:** an ingredient another one depends on can still be fixed or dropped in an
+  own blueprint (E); the dependent one then reads it as absent, which HA does too. No warning yet.
 
 ## Device fields: what the backend delivers (package 0, 2026-12-07)
 

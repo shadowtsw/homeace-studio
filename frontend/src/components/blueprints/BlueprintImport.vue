@@ -242,7 +242,7 @@
 import { computed, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { GATE_PROBLEM, type GateProblem } from "@/core/blueprints/blueprintFormat";
+import type { GateProblem } from "@/core/blueprints/blueprintFormat";
 import { LOOK_KIND, newLooks, type Look } from "@/core/blueprints/haveALook";
 import { INGREDIENT_ROLE } from "@/core/blueprints/recipe";
 import { useBlueprintImportStore, type ImportSaveMode } from "@/stores/blueprintImportStore";
@@ -250,21 +250,11 @@ import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import { sourceHost } from "@/utils/blueprints/blueprintList";
+import { refusalText } from "@/utils/blueprints/gateProblemText";
 
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
 
 import RecipeView from "./RecipeView.vue";
-
-/** Gate problems in a few plain groups; the codes only with the technical details. */
-const PROBLEM_GROUP: Record<string, string> = {
-  [GATE_PROBLEM.tooLarge]: "tooLarge",
-  [GATE_PROBLEM.unsupportedDomain]: "domain",
-  [GATE_PROBLEM.forbiddenTag]: "foreign",
-  [GATE_PROBLEM.forbiddenKey]: "odd",
-  [GATE_PROBLEM.tooManyAliases]: "odd",
-  [GATE_PROBLEM.limit]: "odd",
-  [GATE_PROBLEM.timeout]: "timeout",
-};
 
 /**
  * "Blueprint holen" (0.17 scene A5, dummy version 74): a link, a file or a pasted text; the gate
@@ -298,13 +288,8 @@ const kicker = computed(() => {
 const problems = computed<GateProblem[]>(() =>
   checked.value && !checked.value.isOk ? checked.value.problems : [],
 );
-const refusedText = computed(() => {
-  const first = problems.value[0];
-  const group = first ? (PROBLEM_GROUP[first.code] ?? "unreadable") : "unreadable";
-  const line = first?.params?.line;
-  const text = t(`blueprints.import.problems.${group}`);
-  return typeof line === "number" ? `${text} ${t("blueprints.import.line", { line })}` : text;
-});
+/** Why it was refused; an unknown key by name and where (0.17.0 test finding 2). */
+const refusedText = computed(() => refusalText({ problems: problems.value, t }));
 
 /** "Braucht": the required ingredients by name. */
 const needs = computed(() =>

@@ -1636,6 +1636,19 @@ export default {
       previous: "Vorige Stelle",
       next: "Nächste Stelle",
     },
+    visible: {
+      onlyWhen: "Nur sichtbar, wenn {conditions}.",
+      never: "Nie sichtbar: Home Assistant nimmt immer die Vorgabe.",
+      and: "und",
+      on: "an",
+      off: "aus",
+      eq: "„{field}“ {value} ist",
+      notEq: "„{field}“ nicht {value} ist",
+      in: "„{field}“ eins von {values} ist",
+      notIn: "„{field}“ keins von {values} ist",
+      exists: "„{field}“ ausgefüllt ist",
+      notExists: "„{field}“ leer ist",
+    },
     own: {
       quoted: "„{name}“",
       make: "Blueprint daraus machen",
@@ -2011,6 +2024,14 @@ export default {
         timeout: "Das Prüfen hat zu lange gedauert. So aufwendig ist keine Blueprint.",
         unreadable:
           "Das ist keine lesbare Blueprint. Fehlt der Abschnitt „blueprint:“, oder ist das YAML kaputt?",
+        unknownKey: "Diese Blueprint nutzt etwas, das HomeAce noch nicht kennt: „{key}“.",
+        unknownKeyAt:
+          "Diese Blueprint nutzt etwas, das HomeAce noch nicht kennt: „{key}“ bei „{input}“.",
+        morePlaces: "Dazu kommt 1 weitere Stelle. | Dazu kommen {count} weitere Stellen.",
+        badVisible:
+          "Eine Bedingung „Nur sichtbar, wenn …“ ist nicht so geschrieben, wie Home Assistant sie liest.",
+        badVisibleAt:
+          "Die Bedingung „Nur sichtbar, wenn …“ bei „{input}“ ist nicht so geschrieben, wie Home Assistant sie liest.",
       },
       line: "(Zeile {line})",
       check: "Prüfen",
