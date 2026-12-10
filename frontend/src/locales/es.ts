@@ -61,6 +61,8 @@ const es: MessageSchema = {
       columns: {
         title: "Qué es qué",
         text: "HomeAce tiene tres columnas: a la izquierda la Navegación con tus carpetas o áreas, en el centro la Lista con las entradas y a la derecha los Detalles de la entrada abierta.",
+        together:
+          "La Navegación y la Lista funcionan juntas como un gran filtro: la Navegación elige dónde (una carpeta, un área o Todas las entradas), los filtros sobre la Lista eligen qué (Automatizaciones, Entidades …) y la búsqueda acota por nombre. La Lista solo muestra lo que encaja con todo. Más sobre esto en «Combinar filtros» y «Números y carpetas atenuadas».",
         more: "Arrastra las líneas entre las columnas para cambiar su ancho y pliega los Detalles cuando necesites espacio. En pantallas estrechas la Navegación está detrás de ☰; en el móvil los Detalles se deslizan sobre la Lista.",
         navigation: "Navegación",
         list: "Lista",

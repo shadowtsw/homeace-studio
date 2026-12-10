@@ -128,7 +128,8 @@ Choosing a tree node always sets `isNavOpen = false`, and opening an entry alway
   the settings window closes for them.
 - **Gut zu wissen** (`SettingsGoodToKnowTab`): in the tab layout topics on the left
   (`GOOD_TO_KNOW_TOPICS`), text on the right; in the list layout the topics, each a page. The text is
-  `SettingsTopicText` (`settings.goodToKnow.<topic>.title` / `.text` / optional `.more`). Where it fits, the switch sits
+  `SettingsTopicText` (`settings.goodToKnow.<topic>.title` / `.text` / optional `.together` / optional `.more`;
+  `.together` only in "Was ist was": navigation, filters and search work like one big filter, 0.16.3). Where it fits, the switch sits
   at the text. A `SettingsRow` with `moreTopic` gets a "Mehr dazu" link to its topic
   (`settingsWindow.showTopic`). **New feature with a quirk → new topic**, in all five languages; it
   says how HomeAce behaves, never how it is built. The first topic, "Was ist was" (`columns`), is the

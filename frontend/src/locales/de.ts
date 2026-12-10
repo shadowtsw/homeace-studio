@@ -58,6 +58,8 @@ export default {
       columns: {
         title: "Was ist was",
         text: "HomeAce hat drei Spalten: links die Navigation mit deinen Ordnern oder Bereichen, in der Mitte die Liste mit den Einträgen, rechts die Details zum geöffneten Eintrag.",
+        together:
+          "Navigation und Liste arbeiten zusammen wie ein großer Filter: Die Navigation wählt, wo (ein Ordner, ein Bereich oder alle Einträge), die Filter über der Liste wählen, was (Automationen, Entitäten …), und die Suche grenzt nach Namen ein. Die Liste zeigt nur, was zu allem passt. Mehr dazu unter „Filter kombinieren“ und „Zahlen und blasse Ordner“.",
         more: "Die Linien zwischen den Spalten kannst du ziehen, die Details lassen sich einklappen. Auf schmalen Bildschirmen liegt die Navigation hinter ☰, am Handy schieben sich die Details über die Liste.",
         navigation: "Navigation",
         list: "Liste",

@@ -57,6 +57,8 @@ const en: MessageSchema = {
       columns: {
         title: "What's what",
         text: "HomeAce has three columns: the Navigation on the left with your folders or areas, the List in the middle with the entries, and the Details of the open entry on the right.",
+        together:
+          "The Navigation and the List work together like one big filter: the Navigation picks where (a folder, an area or All entries), the filters above the List pick what (Automations, Entities …), and the search narrows it down by name. The List shows only what matches all of them. More on this under “Combining filters” and “Numbers and faded folders”.",
         more: "Drag the lines between the columns to resize them, and fold the Details away when you need room. On narrow screens the Navigation sits behind ☰; on a phone the Details slide in over the List.",
         navigation: "Navigation",
         list: "List",

@@ -62,6 +62,8 @@ const fr: MessageSchema = {
       columns: {
         title: "Où est quoi",
         text: "HomeAce a trois colonnes : à gauche la Navigation avec vos dossiers ou pièces, au milieu la Liste avec les entrées, à droite les Détails de l'entrée ouverte.",
+        together:
+          "La Navigation et la Liste fonctionnent ensemble comme un grand filtre : la Navigation choisit où (un dossier, une pièce ou Tous les éléments), les filtres au-dessus de la Liste choisissent quoi (Automatisations, Entités …), et la recherche affine par nom. La Liste ne montre que ce qui correspond à tout cela. Plus de détails sous « Combiner les filtres » et « Nombres et dossiers estompés ».",
         more: "Faites glisser les lignes entre les colonnes pour changer leur largeur, et repliez les Détails si vous avez besoin de place. Sur un écran étroit, la Navigation se trouve derrière ☰ ; sur un téléphone, les Détails glissent par-dessus la Liste.",
         navigation: "Navigation",
         list: "Liste",
