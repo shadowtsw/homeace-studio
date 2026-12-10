@@ -1,75 +1,90 @@
 <template>
+  <!-- A card under the heading of EntityProperties (it also heads "Als Leuchte … anzeigen …"):
+       "Anzeigen als" on a full row, unit and decimal places sharing one (docs/ui/layout.md →
+       "Edit fields") -->
   <form class="entity-display" @submit.prevent="save">
-    <div class="entity-display__grid">
-      <div v-if="display.deviceClassChoices.length > 0" class="entity-display__field">
-        <label class="field-label" :for="classId">{{ t("entity.display.showAs") }}</label>
-        <SelectField
-          :id="classId"
-          v-model="deviceClass"
-          :options="classOptions"
-          :disabled="isLocked"
-        />
-        <small>{{ t("entity.display.showAsHint") }}</small>
-      </div>
+    <FormSection>
+      <FormField
+        v-if="display.deviceClassChoices.length > 0"
+        v-slot="{ id }"
+        :label="t('entity.display.showAs')"
+        :hint="t('entity.display.showAsHint')"
+      >
+        <SelectField :id="id" v-model="deviceClass" :options="classOptions" :disabled="isLocked" />
+      </FormField>
 
-      <div v-if="display.unitChoices.length > 0" class="entity-display__field">
-        <label class="field-label" :for="unitId">{{ t("entity.display.unit") }}</label>
+      <FormField
+        v-if="display.unitChoices.length > 0"
+        v-slot="{ id }"
+        :label="t('entity.display.unit')"
+        is-half
+      >
         <SelectField
-          :id="unitId"
+          :id="id"
           v-model="unit"
           :options="display.unitChoices.map((choice) => ({ value: choice, label: choice }))"
           :disabled="isLocked"
         />
-      </div>
-      <div v-else-if="display.unit" class="entity-display__field">
-        <span class="field-label">{{ t("entity.display.unit") }}</span>
+      </FormField>
+      <FormField
+        v-else-if="display.unit"
+        :label="t('entity.display.unit')"
+        :hint="t('entity.display.unitFixed')"
+        is-group
+        is-half
+      >
         <span class="entity-display__static">{{ display.unit }}</span>
-        <small>{{ t("entity.display.unitFixed") }}</small>
-      </div>
+      </FormField>
 
-      <div v-if="display.canSetPrecision" class="entity-display__field">
-        <label class="field-label" :for="precisionId">{{ t("entity.display.precision") }}</label>
+      <FormField
+        v-if="display.canSetPrecision"
+        v-slot="{ id }"
+        :label="t('entity.display.precision')"
+        is-half
+      >
         <SelectField
-          :id="precisionId"
+          :id="id"
           v-model="precision"
           :options="precisionOptions"
           :disabled="isLocked"
         />
+      </FormField>
+
+      <p v-if="preview" class="entity-display__preview">
+        <span class="mdi mdi-eye-outline" />
+        <span
+          >{{ t("entity.display.preview") }} <b>{{ preview }}</b></span
+        >
+      </p>
+      <p v-if="unitWarning" class="entity-display__warn">
+        <span class="mdi mdi-alert-outline" />
+        <span>{{ unitWarning }}</span>
+      </p>
+
+      <div class="entity-display__buttons">
+        <span class="entity-display__hint">{{ t("entity.display.onlyHa") }}</span>
+        <button class="btn" type="button" :disabled="isLocked || !isEdited" @click="reset">
+          {{ t("common.reset") }}
+        </button>
+        <button
+          class="btn btn--primary"
+          type="submit"
+          :disabled="isLocked || !isEdited"
+          :aria-busy="isSaving"
+        >
+          {{ t("common.save") }}
+        </button>
       </div>
-    </div>
-
-    <p v-if="preview" class="entity-display__preview">
-      <span class="mdi mdi-eye-outline" />
-      <span
-        >{{ t("entity.display.preview") }} <b>{{ preview }}</b></span
-      >
-    </p>
-    <p v-if="unitWarning" class="entity-display__warn">
-      <span class="mdi mdi-alert-outline" />
-      <span>{{ unitWarning }}</span>
-    </p>
-
-    <div class="entity-display__buttons">
-      <span class="entity-display__hint">{{ t("entity.display.onlyHa") }}</span>
-      <button class="btn" type="button" :disabled="isLocked || !isEdited" @click="reset">
-        {{ t("common.reset") }}
-      </button>
-      <button
-        class="btn btn--primary"
-        type="submit"
-        :disabled="isLocked || !isEdited"
-        :aria-busy="isSaving"
-      >
-        {{ t("common.save") }}
-      </button>
-    </div>
+    </FormSection>
   </form>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, useId, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import FormField from "@/components/common/FormField.vue";
+import FormSection from "@/components/common/FormSection.vue";
 import SelectField from "@/components/common/SelectField.vue";
 import type { EntityChanges, EntityDisplayChanges, EntityProperties } from "@/types/entity";
 import { deviceClassLabel, PRECISION_CHOICES } from "@/utils/entities/entityDisplay";
@@ -90,9 +105,6 @@ const props = defineProps<{
 }>();
 
 const { t, locale } = useI18n();
-const classId = useId();
-const unitId = useId();
-const precisionId = useId();
 
 const display = computed(() => props.properties.display);
 /** "" stands for HA's default (a select value cannot be null in every case). */
@@ -215,37 +227,15 @@ async function save(): Promise<void> {
 </script>
 
 <style scoped>
-.entity-display {
-  display: grid;
-  gap: 14px;
-  padding: 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-}
-
-.entity-display__grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  align-items: start;
-}
-
-.entity-display__field {
-  display: grid;
-  gap: 5px;
-  min-width: 0;
-}
-
-.entity-display__field small {
-  color: var(--faint);
-  font-size: 12px;
-  line-height: 1.4;
-}
-
 .entity-display__static {
   padding: 8px 0;
   font-weight: 600;
+}
+
+.entity-display__preview,
+.entity-display__warn,
+.entity-display__buttons {
+  grid-column: 1 / -1;
 }
 
 .entity-display__preview,
@@ -279,11 +269,5 @@ async function save(): Promise<void> {
   flex: 1;
   color: var(--faint);
   font-size: 12.5px;
-}
-
-@media (max-width: 1000px) {
-  .entity-display__grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 </style>
