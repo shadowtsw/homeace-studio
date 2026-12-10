@@ -57,7 +57,8 @@ DTOs refuse wrong input before that (400). Not offered through the AI access (MC
 other. HomeAce keeps its id in `overlay.batteryNotify` (`{ key, entityId, options }`) and then only
 brings new or gone battery devices into it.
 
-- **Dialog** (`BatteryNotifyDialog.vue`, dummy Stand 10, fixed size): threshold, all devices or only
+- **Dialog** (`BatteryNotifyDialog.vue`, dummy Stand 10; `DialogFrame` with a fixed size, labels above
+  the fields, the three on/off choices as rows with their switch on the right): threshold, all devices or only
   those in flows, where to (HA's `notify` services right now: each phone of the companion app, "Alle
   Handys" from two phones on, other notify services, `notify.notify`, HA's own notification), message
   with the placeholders `{device} {area} {level} {threshold}` (shown in the user's language, e.g.

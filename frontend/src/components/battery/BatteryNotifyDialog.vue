@@ -1,123 +1,117 @@
 <template>
   <Teleport to="body">
-    <div class="notify-dialog" role="presentation" @click.self="!isBusy && emit('close')">
-      <section
-        class="notify-dialog__panel"
-        role="dialog"
-        aria-modal="true"
-        :aria-labelledby="ids.title"
-      >
-        <header class="notify-dialog__head">
-          <h2 :id="ids.title">{{ t("battery.notify.title") }}</h2>
-          <p>{{ t("battery.notify.sub") }}</p>
-          <button
-            class="icon-btn notify-dialog__x"
-            type="button"
-            :aria-label="t('battery.notify.close')"
-            :disabled="isBusy"
-            @click="emit('close')"
+    <!-- The app's dialog frame with a fixed size (owner rule: rows that come and go only change
+         what scrolls); labels above, switches as rows with the text left (docs/ui/layout.md →
+         "Edit fields", "Dialog size") -->
+    <DialogFrame
+      :title="t('battery.notify.title')"
+      is-fixed-height
+      @close="!isBusy && emit('close')"
+      @submit="create"
+    >
+      <p class="notify-dialog__sub">{{ t("battery.notify.sub") }}</p>
+
+      <FormSection class="notify-form" is-flat>
+        <FormField v-slot="{ id }" :label="t('battery.notify.percentLabel')" is-half>
+          <SelectField
+            :id="id"
+            ref="first"
+            v-model="percent"
+            :options="
+              percentChoices.map((value) => ({
+                value,
+                label: t('battery.notify.percent', { percent: value }),
+              }))
+            "
+          />
+        </FormField>
+        <FormField v-slot="{ id }" :label="t('battery.notify.scopeLabel')" is-half>
+          <SelectField
+            :id="id"
+            v-model="scope"
+            :options="
+              SCOPES.map((option) => ({
+                value: option,
+                label: t(`battery.notify.scopes.${option}`),
+              }))
+            "
+          />
+        </FormField>
+
+        <FormField :id="ids.target" :label="t('battery.notify.targetLabel')" is-required is-group>
+          <div
+            ref="targetsBox"
+            class="notify-targets"
+            :class="{ 'notify-targets--missing': required.isMarked('targets') }"
           >
-            <span class="mdi mdi-close" />
-          </button>
-        </header>
-
-        <!-- Fixed size (owner rule): rows that come and go only change what scrolls here -->
-        <div class="notify-dialog__body" data-own-scroll>
-          <div class="notify-form">
-            <label :for="ids.percent">{{ t("battery.notify.percentLabel") }}</label>
-            <SelectField
-              :id="ids.percent"
-              ref="first"
-              v-model="percent"
-              :options="
-                percentChoices.map((value) => ({
-                  value,
-                  label: t('battery.notify.percent', { percent: value }),
-                }))
-              "
+            <NotifyTargetList
+              v-model="targetKeys"
+              :choices="choices"
+              :labelled-by="`${ids.target}-label`"
             />
+          </div>
+        </FormField>
 
-            <label :for="ids.scope">{{ t("battery.notify.scopeLabel") }}</label>
-            <SelectField
-              :id="ids.scope"
-              v-model="scope"
-              :options="
-                SCOPES.map((option) => ({
-                  value: option,
-                  label: t(`battery.notify.scopes.${option}`),
-                }))
-              "
-            />
+        <FormField
+          v-slot="{ field }"
+          :label="t('battery.notify.messageLabel')"
+          :hint="t('battery.notify.tokensHint', { list: tokenList })"
+        >
+          <input
+            v-bind="field"
+            v-model="message"
+            class="field-input"
+            :maxlength="MESSAGE_MAX_LENGTH"
+            autocomplete="off"
+          />
+        </FormField>
 
-            <span :id="ids.target" class="notify-targets-label field-label--required">{{
-              t("battery.notify.targetLabel")
-            }}</span>
-            <div
-              ref="targetsBox"
-              class="notify-targets"
-              :class="{ 'notify-targets--missing': required.isMarked('targets') }"
-            >
-              <NotifyTargetList v-model="targetKeys" :choices="choices" :labelled-by="ids.target" />
-            </div>
+        <SettingsRow class="notify-form__row" :title="t('battery.notify.silent')">
+          <SwitchToggle v-model="silent" :label="t('battery.notify.silent')" />
+        </SettingsRow>
 
-            <label :for="ids.message">{{ t("battery.notify.messageLabel") }}</label>
-            <div>
-              <input
-                :id="ids.message"
-                v-model="message"
-                class="field-input"
-                :maxlength="MESSAGE_MAX_LENGTH"
-                autocomplete="off"
-              />
-              <small class="notify-form__hint">
-                {{ t("battery.notify.tokensHint", { list: tokenList }) }}
-              </small>
-            </div>
+        <FormField v-slot="{ id }" :label="t('battery.notify.repeatLabel')" is-half>
+          <SelectField
+            :id="id"
+            v-model="repeat"
+            :options="
+              NOTIFY_REPEAT.map((option) => ({
+                value: option,
+                label: t(`battery.notify.repeats.${option}`),
+              }))
+            "
+          />
+        </FormField>
+        <FormField
+          v-if="repeat === 'every'"
+          v-slot="{ id }"
+          :label="t('battery.notify.everyLabel')"
+          is-half
+        >
+          <SelectField
+            :id="id"
+            v-model="everyHours"
+            :options="
+              NOTIFY_EVERY_HOURS.map((hours) => ({
+                value: hours,
+                label: t('battery.notify.every', { count: hours }, hours),
+              }))
+            "
+          />
+        </FormField>
 
-            <label class="notify-form__check">
-              <input v-model="silent" type="checkbox" />
-              <span>{{ t("battery.notify.silent") }}</span>
-            </label>
+        <SettingsRow
+          v-if="repeat === 'once' && steps.length"
+          class="notify-form__row"
+          :title="t('battery.notify.again', { steps: stepsText })"
+        >
+          <SwitchToggle v-model="again" :label="t('battery.notify.again', { steps: stepsText })" />
+        </SettingsRow>
 
-            <label :for="ids.repeat">{{ t("battery.notify.repeatLabel") }}</label>
-            <SelectField
-              :id="ids.repeat"
-              v-model="repeat"
-              :options="
-                NOTIFY_REPEAT.map((option) => ({
-                  value: option,
-                  label: t(`battery.notify.repeats.${option}`),
-                }))
-              "
-            />
-
-            <template v-if="repeat === 'every'">
-              <label :for="ids.every">{{ t("battery.notify.everyLabel") }}</label>
-              <SelectField
-                :id="ids.every"
-                v-model="everyHours"
-                :options="
-                  NOTIFY_EVERY_HOURS.map((hours) => ({
-                    value: hours,
-                    label: t('battery.notify.every', { count: hours }, hours),
-                  }))
-                "
-              />
-            </template>
-
-            <label v-if="repeat === 'once' && steps.length" class="notify-form__check">
-              <input v-model="again" type="checkbox" />
-              <span>{{ t("battery.notify.again", { steps: stepsText }) }}</span>
-            </label>
-
-            <div class="notify-form__check notify-form__quiet">
-              <input
-                :id="ids.quiet"
-                v-model="hasQuiet"
-                type="checkbox"
-                :aria-label="t('battery.notify.quietLabel')"
-              />
-              <label :for="ids.quiet">{{ t("battery.notify.quietFrom") }}</label>
+        <SettingsRow class="notify-form__row" :title="t('battery.notify.quietLabel')">
+          <template #below>
+            <div class="notify-form__quiet">
+              <span>{{ t("battery.notify.quietFrom") }}</span>
               <input
                 v-model="quietFrom"
                 type="time"
@@ -133,92 +127,92 @@
                 :disabled="!hasQuiet"
                 :aria-label="t('battery.notify.quietToLabel')"
               />
-              <small :class="{ 'notify-form__bad': !isQuietOk }">
-                {{ isQuietOk ? t("battery.notify.quietHint") : t("battery.notify.quietInvalid") }}
-              </small>
             </div>
+            <small class="notify-form__note" :class="{ 'notify-form__bad': !isQuietOk }">
+              {{ isQuietOk ? t("battery.notify.quietHint") : t("battery.notify.quietInvalid") }}
+            </small>
+          </template>
+          <SwitchToggle v-model="hasQuiet" :label="t('battery.notify.quietLabel')" />
+        </SettingsRow>
 
-            <div v-if="perDay > NOTIFY_WARN_PER_DAY" class="notify-form__warn" role="status">
-              <span class="mdi mdi-alert-outline" />
-              <span>{{ t("battery.notify.warn", { count: perDay }) }}</span>
-            </div>
-
-            <span class="notify-form__sep" />
-
-            <label :for="ids.name" class="field-label--required">
-              {{ t("battery.notify.nameLabel") }}
-            </label>
-            <input
-              :id="ids.name"
-              ref="nameInput"
-              v-model="name"
-              class="field-input"
-              :class="{ 'is-missing': required.isMarked('name') }"
-              aria-required="true"
-              :aria-invalid="required.isMarked('name') || undefined"
-              :maxlength="NAME_MAX_LENGTH"
-              autocomplete="off"
-              @input="isNameTouched = true"
-            />
-
-            <label :for="ids.folder">{{ t("battery.notify.folderLabel") }}</label>
-            <div>
-              <FolderPathField
-                :id="ids.folder"
-                v-model="folder"
-                :folders="allCategoryPaths"
-                :label="t('battery.notify.folderLabel')"
-                :placeholder="t('battery.notify.noFolder')"
-              />
-            </div>
-          </div>
-
-          <div class="notify-preview" aria-live="polite">
-            <template v-if="firstHit">
-              <span>{{ t("battery.notify.previewWho", { target: selectedLabel }) }}</span>
-              <span class="notify-preview__msg">{{ previewText }}</span>
-              <small v-if="hits.length > 1">
-                {{ t("battery.notify.previewMore", { count: hits.length - 1 }, hits.length - 1) }}
-              </small>
-            </template>
-            <span v-else>{{ t("battery.notify.previewNone", { percent }) }}</span>
-          </div>
+        <div v-if="perDay > NOTIFY_WARN_PER_DAY" class="notify-form__warn" role="status">
+          <span class="mdi mdi-alert-outline" />
+          <span>{{ t("battery.notify.warn", { count: perDay }) }}</span>
         </div>
 
-        <footer class="notify-dialog__foot">
-          <MissingNote :labels="required.openLabels.value" />
-          <button class="btn" type="button" :disabled="isBusy" @click="emit('close')">
-            {{ t("battery.notify.cancel") }}
-          </button>
-          <button
-            class="btn btn--primary"
-            type="button"
-            :class="{ 'btn--dimmed': !canCreate }"
-            :disabled="isBusy"
-            :aria-disabled="!canCreate || undefined"
-            :aria-busy="isBusy"
-            @click="create"
-          >
-            <span class="mdi mdi-bell-plus-outline" />{{ t("battery.notify.create") }}
-          </button>
-        </footer>
-      </section>
-    </div>
+        <span class="notify-form__sep" />
+
+        <FormField v-slot="{ field }" :label="t('battery.notify.nameLabel')" is-required>
+          <input
+            v-bind="field"
+            ref="nameInput"
+            v-model="name"
+            class="field-input"
+            :class="{ 'is-missing': required.isMarked('name') }"
+            :aria-invalid="required.isMarked('name') || undefined"
+            :maxlength="NAME_MAX_LENGTH"
+            autocomplete="off"
+            @input="isNameTouched = true"
+          />
+        </FormField>
+
+        <FormField v-slot="{ id }" :label="t('battery.notify.folderLabel')">
+          <FolderPathField
+            :id="id"
+            v-model="folder"
+            :folders="allCategoryPaths"
+            :label="t('battery.notify.folderLabel')"
+            :placeholder="t('battery.notify.noFolder')"
+          />
+        </FormField>
+      </FormSection>
+
+      <div class="notify-preview" aria-live="polite">
+        <template v-if="firstHit">
+          <span>{{ t("battery.notify.previewWho", { target: selectedLabel }) }}</span>
+          <span class="notify-preview__msg">{{ previewText }}</span>
+          <small v-if="hits.length > 1">
+            {{ t("battery.notify.previewMore", { count: hits.length - 1 }, hits.length - 1) }}
+          </small>
+        </template>
+        <span v-else>{{ t("battery.notify.previewNone", { percent }) }}</span>
+      </div>
+
+      <template #buttons>
+        <MissingNote :labels="required.openLabels.value" />
+        <button class="btn" type="button" :disabled="isBusy" @click="emit('close')">
+          {{ t("battery.notify.cancel") }}
+        </button>
+        <button
+          class="btn btn--primary"
+          type="submit"
+          :class="{ 'btn--dimmed': !canCreate }"
+          :disabled="isBusy"
+          :aria-disabled="!canCreate || undefined"
+          :aria-busy="isBusy"
+        >
+          <span class="mdi mdi-bell-plus-outline" />{{ t("battery.notify.create") }}
+        </button>
+      </template>
+    </DialogFrame>
   </Teleport>
 </template>
 
 <script setup lang="ts">
-import { onKeyStroke } from "@vueuse/core";
 import { computed, onMounted, ref, useId, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import DialogFrame from "@/components/common/DialogFrame.vue";
 import FolderPathField from "@/components/common/FolderPathField.vue";
+import FormField from "@/components/common/FormField.vue";
+import FormSection from "@/components/common/FormSection.vue";
 import MissingNote from "@/components/common/MissingNote.vue";
 import SelectField from "@/components/common/SelectField.vue";
+import SwitchToggle from "@/components/common/SwitchToggle.vue";
+import SettingsRow from "@/components/settings/SettingsRow.vue";
 import { APP_LOCALES, DEFAULT_LOCALE, type AppLocale } from "@/i18n";
 import { useNotifyTargets } from "@/composables/battery/useNotifyTargets";
 import { useRequiredFields } from "@/composables/forms/useRequiredFields";
-import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
 import type {
   NotifyChoice,
   NotifyOptions,
@@ -275,18 +269,8 @@ const messages = useMessagesStore();
 const first = useTemplateRef("first");
 const targetsBox = useTemplateRef("targetsBox");
 const nameInput = useTemplateRef("nameInput");
-const ids = {
-  title: useId(),
-  percent: useId(),
-  scope: useId(),
-  target: useId(),
-  message: useId(),
-  repeat: useId(),
-  every: useId(),
-  quiet: useId(),
-  name: useId(),
-  folder: useId(),
-};
+/** The target list is labelled by its field label (FormField makes "<id>-label"). */
+const ids = { target: useId() };
 
 const words = computed<NotifyTokenWords>(() => ({
   device: t("battery.notify.tokens.device"),
@@ -459,116 +443,31 @@ async function create(): Promise<void> {
   }
 }
 
-onKeyStroke("Escape", () => {
-  if (!isBusy.value) emit("close");
-});
 onMounted(() => first.value?.focus());
-// Scrolling inside stays inside: the page behind stands still (0.17-Fund 6, usePageScrollLock)
-usePageScrollLock();
 </script>
 
 <style scoped>
-.notify-dialog {
-  position: fixed;
-  inset: 0;
-  z-index: 110;
-  display: grid;
-  place-items: center;
-  padding: 20px max(16px, env(safe-area-inset-right, 0px)) 20px
-    max(16px, env(safe-area-inset-left, 0px));
-  background: var(--scrim);
-}
-
-/* Fixed size (owner rule): rows that come and go never resize it; the body scrolls. */
-.notify-dialog__panel {
-  display: flex;
-  flex-direction: column;
-  width: min(600px, 100%);
-  height: min(740px, 100%);
-  overflow: hidden;
-  padding: 20px 22px 0;
-  border-radius: 16px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
-}
-
-.notify-dialog__head {
-  position: relative;
-  flex: none;
-  margin-bottom: 12px;
-}
-
-.notify-dialog__head h2 {
-  margin: 0 32px 4px 0;
-  font: 700 19px/1.25 var(--font-display);
-}
-
-.notify-dialog__head p {
+.notify-dialog__sub {
   margin: 0;
   color: var(--muted);
   font-size: 13px;
 }
 
-.notify-dialog__x {
-  position: absolute;
-  top: -4px;
-  right: -6px;
-}
-
-.notify-dialog__body {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  margin: 0 -22px;
-  padding: 2px 22px 12px;
-}
-
-.notify-form {
-  display: grid;
-  grid-template-columns: 150px minmax(0, 1fr);
-  gap: 10px 12px;
-  align-items: center;
-  font-size: 13px;
-}
-
-.notify-form > label:not(.notify-form__check) {
-  grid-column: 1;
-  color: var(--muted);
-  font-weight: 600;
-}
-
-.notify-form > :not(label):not(.notify-form__sep),
-.notify-form > label.notify-form__check {
-  grid-column: 2;
-}
-
-.notify-form .field-input {
-  width: 100%;
-  height: 34px;
-}
-
-.notify-form__hint {
-  display: block;
-  margin-top: 4px;
-  color: var(--faint);
-  font-size: 11.5px;
-}
-
-.notify-form__check {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--fg);
-  font-weight: 500;
-}
-
-.notify-form__check input[type="checkbox"] {
-  flex: none;
+/* A switch in the form: text left, switch right, without the settings window's frame lines */
+.notify-form .notify-form__row {
+  grid-column: 1 / -1;
+  padding: 2px 0;
+  border-top: 0;
 }
 
 .notify-form__quiet {
+  display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px 8px;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
 }
 
 .notify-form .notify-form__time {
@@ -580,19 +479,20 @@ usePageScrollLock();
   opacity: 0.5;
 }
 
-.notify-form__quiet small {
-  flex-basis: 100%;
-  padding-left: 26px;
+.notify-form__note {
+  display: block;
+  margin-top: 4px;
   color: var(--faint);
   font-size: 11.5px;
 }
 
-.notify-form__quiet small.notify-form__bad {
+.notify-form__note.notify-form__bad {
   color: var(--err);
 }
 
 .notify-form__warn {
   display: flex;
+  grid-column: 1 / -1;
   align-items: flex-start;
   gap: 8px;
   padding: 8px 10px;
@@ -613,15 +513,6 @@ usePageScrollLock();
   background: var(--line);
 }
 
-/* the label of the target list sits in the first column like the other labels */
-.notify-form > span.notify-targets-label {
-  grid-column: 1;
-  align-self: start;
-  padding-top: 8px;
-  color: var(--muted);
-  font-weight: 600;
-}
-
 .notify-targets {
   border-radius: 10px;
 }
@@ -634,7 +525,6 @@ usePageScrollLock();
 .notify-preview {
   display: grid;
   gap: 6px;
-  margin-top: 14px;
   padding: 12px 14px;
   border-radius: 10px;
   background: var(--sunken);
@@ -654,30 +544,5 @@ usePageScrollLock();
 
 .notify-preview small {
   color: var(--faint);
-}
-
-.notify-dialog__foot {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  margin: 0 -22px;
-  padding: 12px 22px 16px;
-  border-top: 1px solid var(--line);
-}
-
-@media (max-width: 560px) {
-  .notify-form {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  /* The same selectors as above, so one column wins without !important */
-  .notify-form > label:not(.notify-form__check),
-  .notify-form > :not(label):not(.notify-form__sep),
-  .notify-form > label.notify-form__check {
-    grid-column: 1;
-  }
 }
 </style>
