@@ -13,6 +13,9 @@ import { GroupHelpersService } from "../helpers/groups/group-helpers.service";
 import { HaGroupsRepository } from "../helpers/groups/ha-groups.repository";
 import { HelpersService } from "../helpers/helpers.service";
 import { HaHelpersRepository } from "../helpers/repositories/ha-helpers.repository";
+import { HaSceneRepository } from "../scenes/repositories/ha-scene.repository";
+import { SceneCreateService } from "../scenes/scene-create.service";
+import { ScenesService } from "../scenes/scenes.service";
 import { DuplicateService } from "./duplicate.service";
 import type { VersionsService } from "src/versions/versions.service";
 
@@ -57,9 +60,25 @@ function setup() {
     noWait,
     groupHelpers,
   );
-  const service = new DuplicateService(flows, editorService, entries, helpers, editor);
+  const sceneRepository = new HaSceneRepository(ha, new DemoHaRestService(fake));
+  const scenes = new ScenesService(sceneRepository, noVersions, categories, overlay);
+  const sceneCreate = new SceneCreateService(
+    sceneRepository,
+    categories,
+    noWait,
+    () => 1_700_000_000_000,
+  );
+  const service = new DuplicateService(
+    flows,
+    editorService,
+    entries,
+    helpers,
+    editor,
+    scenes,
+    sceneCreate,
+  );
 
-  return { service, entries, editor, helpers, groupHelpers };
+  return { service, entries, editor, helpers, groupHelpers, fake, sceneRepository };
 }
 
 describe("DuplicateService", () => {
@@ -155,5 +174,50 @@ describe("DuplicateService", () => {
     await expect(
       service.duplicate({ entityId: "light.terrace", name: "Terrace 2" }),
     ).rejects.toMatchObject({ response: { message: "FLOW_UNSUPPORTED" } });
+  });
+
+  it("copies a scene from scenes.yaml with its devices, folder, labels and area", async () => {
+    const { service, entries, fake } = setup();
+
+    const { entityId } = await service.duplicate({
+      entityId: "scene.terrace_barbecue",
+      name: "Terrace barbecue (Kopie)",
+    });
+
+    expect(entityId).not.toBe("scene.terrace_barbecue");
+    const all = await entries.findAll();
+    const original = all.find((entry) => entry.entityId === "scene.terrace_barbecue");
+    const copy = all.find((entry) => entry.entityId === entityId);
+    expect(copy).toMatchObject({
+      name: "Terrace barbecue (Kopie)",
+      categoryPath: "House/Terrace",
+      labels: original?.labels,
+      area: original?.area,
+    });
+    expect(copy?.labels.length).toBeGreaterThan(0);
+    expect(copy?.area).not.toBeNull();
+
+    // A fresh config: new id and name, the same devices and values, nothing else of the original
+    const source = fake.restGet("config/scene/config/1723912200457") as Record<string, unknown>;
+    const config = fake.restGet("config/scene/config/1700000000000") as Record<string, unknown>;
+    expect(config).toEqual({
+      id: "1700000000000",
+      name: "Terrace barbecue (Kopie)",
+      entities: source.entities,
+      metadata: source.metadata,
+    });
+    // The original stays as it was
+    expect(source).toMatchObject({ id: "1723912200457", name: "Terrace barbecue" });
+  });
+
+  it("refuses a scene that is not in scenes.yaml and writes nothing", async () => {
+    const { service, sceneRepository } = setup();
+    jest.spyOn(sceneRepository, "loadConfig").mockResolvedValue(null);
+    const saveConfig = jest.spyOn(sceneRepository, "saveConfig");
+
+    await expect(
+      service.duplicate({ entityId: "scene.terrace_barbecue", name: "Copy" }),
+    ).rejects.toMatchObject({ response: { message: "SCENE_NOT_EDITABLE" } });
+    expect(saveConfig).not.toHaveBeenCalled();
   });
 });

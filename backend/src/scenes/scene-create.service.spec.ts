@@ -50,6 +50,32 @@ describe("SceneCreateService", () => {
     });
   });
 
+  it("copies only the known keys of a scene, with a new id and name", async () => {
+    const { service, saveConfig } = setup();
+    const entities = { "light.kino": { state: "on", brightness: 40 } };
+    const original = {
+      id: "1723912200457",
+      name: "Kino",
+      icon: "mdi:movie",
+      entities,
+      metadata: { "light.kino": { entity_only: true } },
+      something_else: "not copied",
+    };
+
+    await service.create({ name: "Kino (Kopie)" }, original);
+
+    const written = saveConfig.mock.calls[0][0].config;
+    expect(written).toEqual({
+      id: String(NOW),
+      name: "Kino (Kopie)",
+      icon: "mdi:movie",
+      entities,
+      metadata: { "light.kino": { entity_only: true } },
+    });
+    // A fresh object: changing the copy never touches the original
+    expect(written.entities).not.toBe(entities);
+  });
+
   it("waits until HA has registered the scene", async () => {
     const findEntityId = jest
       .fn()

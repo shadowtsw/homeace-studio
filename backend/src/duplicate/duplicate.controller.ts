@@ -6,7 +6,7 @@ import { DuplicateEntryDto } from "./dto/duplicate-entry.dto";
 import type { CopyResult } from "../helpers/helpers.service";
 import { DuplicateService } from "./duplicate.service";
 
-/** Copies an automation, script or helper with folder, labels and area (docs/api.md). */
+/** Copies an automation, script, scene or helper with folder, labels and area (docs/api.md). */
 @Controller("entries")
 export class DuplicateController {
   constructor(private readonly duplicates: DuplicateService) {}

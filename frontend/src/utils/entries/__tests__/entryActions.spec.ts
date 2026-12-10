@@ -66,10 +66,12 @@ describe("entry actions", () => {
 });
 
 describe("canDuplicate and hasEditableSettings", () => {
-  it("copy automations, scripts and storage helpers, not scenes or template helpers", () => {
+  it("copy automations, scripts, scenes and storage helpers, not template helpers", () => {
     expect(canDuplicate(entry({ domain: "automation" }))).toBe(true);
     expect(canDuplicate(entry({ domain: "counter" }))).toBe(true);
-    expect(canDuplicate(entry({ domain: "scene" }))).toBe(false);
+    // Like deleting: the backend refuses scenes outside scenes.yaml (0.16.3)
+    expect(canDuplicate(entry({ domain: "scene" }))).toBe(true);
+    expect(canDuplicate(entry({ domain: "scene", isInRegistry: false }))).toBe(false);
     expect(canDuplicate(entry({ domain: "sensor" }))).toBe(false);
     expect(canDuplicate(entry({ domain: "input_number", isInRegistry: false }))).toBe(false);
   });

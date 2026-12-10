@@ -63,14 +63,16 @@ export function canDelete(entry: Entry): boolean {
 }
 
 /**
- * HomeAce Studio copies automations, scripts, storage helpers and group helpers with folder, labels
- * and area; scenes and template helpers not yet.
+ * HomeAce Studio copies automations, scripts, scenes, storage helpers and group helpers with folder,
+ * labels and area (like deleting, the backend refuses flows and scenes from packages); template
+ * helpers not yet.
  */
 export function canDuplicate(entry: Entry): boolean {
   return (
     entry.isInRegistry &&
     (entry.isGroupHelper === true ||
       DELETABLE_FLOW_DOMAINS.includes(entry.domain) ||
+      DELETABLE_SCENE_DOMAINS.includes(entry.domain) ||
       DELETABLE_HELPER_DOMAINS.includes(entry.domain))
   );
 }

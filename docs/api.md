@@ -127,6 +127,11 @@ area of the original (HA's own duplicate keeps only the flow). An automation cop
 original and copy do not both react to the same triggers. Answers `{ entityId }` with
 `ENTRY_DUPLICATED`; `400 FLOW_NOT_EDITABLE` / `FLOW_UNSUPPORTED` like the flow editor.
 
+Scenes from scenes.yaml (0.16.3): a fresh config with a new id (the time, like HA's editor) and the
+name, taking only `icon`, `entities` and `metadata` of the original, written through HA's config API;
+then folder, labels and area. Nothing is switched: a scene acts only when it is activated. Scenes
+outside scenes.yaml (packages, integrations): `400 SCENE_NOT_EDITABLE`, nothing is written.
+
 Storage helpers (the 8 types of `POST /api/helpers`) are copied too: everything `<type>/list` has for
 them except the id, with the new name, through `<type>/create`; then folder, labels and area. HA starts
 the copy's value fresh. Group helpers are copied through HA's dialogs with kind and settings; members
