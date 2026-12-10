@@ -13,7 +13,7 @@ import { addBridges, bridgesIn, isJinjaName, useVariableForEntity } from "./form
 import { readBlueprint } from "./readBlueprint";
 import { fieldOf, THING_SELECTORS } from "./selectors";
 import { substitute } from "./substitute";
-import type { Visible } from "./visibility";
+import { hiddenInputs, visibilityInputs, withoutEmptyValues, type Visible } from "./visibility";
 import {
   copyTree,
   hasOwn,
@@ -245,6 +245,30 @@ export function fillRecipe({
     values,
     own: ownKeys ?? {},
   });
+}
+
+/**
+ * The ingredients HA hides by `visible` with these values (HA 2026.11): HA runs them with their
+ * default and never asks for them. Empty values count as not given, as HomeAce stores them.
+ */
+export function hiddenIngredients({
+  recipe,
+  values,
+}: {
+  recipe: Recipe;
+  values: Raw;
+}): Set<string> {
+  const inputs = visibilityInputs({
+    inputs: recipe.ingredients.map((item) => ({
+      key: item.key,
+      section: item.section,
+      hasDefault: item.role === INGREDIENT_ROLE.optional,
+      ...(item.role === INGREDIENT_ROLE.optional ? { default: item.default } : {}),
+      ...(item.visible !== undefined ? { visible: item.visible } : {}),
+    })),
+    sections: recipe.sections,
+  });
+  return hiddenInputs({ inputs, values: withoutEmptyValues(values) });
 }
 
 // ---- Making and dropping ingredients (scene B, scene E) -----------------------------------------
