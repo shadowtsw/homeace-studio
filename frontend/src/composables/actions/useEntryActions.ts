@@ -28,7 +28,7 @@ type EntryActions = {
   rename: (options: { entry: Entry; name: string }) => Promise<void>;
   /** The inline name field (list row or title) was confirmed: closes it and renames that entry. */
   renameInPlace: (options: { entityId: string; name: string }) => void;
-  /** Copies an automation or script, opens the copy and lets the user name it right away. */
+  /** Copies an automation, script, scene or helper, opens the copy and lets the user name it. */
   duplicate: (options: { entry: Entry; place?: "list" | "title" }) => Promise<void>;
   act: (options: { entry: Entry; action: EntryAction }) => Promise<void>;
   /**
