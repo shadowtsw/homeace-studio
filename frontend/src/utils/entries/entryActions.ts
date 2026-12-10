@@ -66,8 +66,9 @@ export function canDelete(entry: Entry): boolean {
 }
 
 /**
- * HomeAce Studio copies automations, scripts, storage helpers, group helpers and the template helpers
- * it changes (sensor, binary sensor) with folder, labels and area; scenes not yet.
+ * HomeAce Studio copies automations, scripts, scenes, storage helpers, group helpers and the template
+ * helpers it changes (sensor, binary sensor) with folder, labels and area (like deleting, the backend
+ * refuses flows and scenes from packages).
  */
 export function canDuplicate(entry: Entry): boolean {
   return (
@@ -75,6 +76,7 @@ export function canDuplicate(entry: Entry): boolean {
     (entry.isGroupHelper === true ||
       (entry.isTemplateHelper === true && isEditableTemplateKind(entry.domain)) ||
       DELETABLE_FLOW_DOMAINS.includes(entry.domain) ||
+      DELETABLE_SCENE_DOMAINS.includes(entry.domain) ||
       DELETABLE_HELPER_DOMAINS.includes(entry.domain))
   );
 }

@@ -73,6 +73,11 @@ export const FLOW_CHECKS = [
   },
   { area: "Scene file", name: "preview switches, restore goes back", run: checkScenePreview },
   { area: "Scene file", name: "read the existing scene", run: checkExistingScene },
+  {
+    area: "Scene file",
+    name: "duplicate a scene: same devices, folder, labels, area, switches nothing (0.16.3)",
+    run: checkSceneDuplicate,
+  },
 ];
 
 async function checkEntryKinds(context) {
@@ -357,4 +362,61 @@ async function checkExistingScene(context) {
 
   assert(scene.isEditable && scene.devices.length > 0, JSON.stringify(scene));
   return values.join("; ");
+}
+
+async function checkSceneDuplicate(context) {
+  // The existing scene gets a folder, the test label and an area first, like a scene in use
+  const entityId = await context.entityIdOf(TEST_DATA.scene.name);
+  const labels = await context.app.ok("GET", "/api/labels");
+  const label = labels.find((item) => item.name === TEST_DATA.label);
+  const [area] = await context.app.ok("GET", "/api/areas");
+  assert(label && area, `label ${label?.labelId}, area ${area?.areaId}`);
+  const before = (await context.app.ok("GET", "/api/entries")).find(
+    (item) => item.entityId === entityId,
+  );
+  await context.app.ok("POST", `/api/entries/${entityId}/move`, { categoryPath: "Check/Scenes" });
+  await context.app.ok("PATCH", `/api/entries/${entityId}`, {
+    labelIds: [label.labelId],
+    areaId: area.areaId,
+  });
+  const lightsBefore = await Promise.all(context.lights.map((light) => stateOf(context, light)));
+
+  const copyName = `${TEST_DATA.scene.name} (copy)`;
+  const copy = await context.app.ok("POST", `/api/entries/${entityId}/duplicate`, {
+    name: copyName,
+  });
+  await sleep(TIMING.switchMs);
+
+  // HA has a second scene with the same devices and values, sorted like the original
+  const original = await context.app.ok("GET", `/api/scenes/${entityId}`);
+  const copied = await context.app.ok("GET", `/api/scenes/${copy.entityId}`);
+  const valuesOf = (scene) =>
+    JSON.stringify(scene.devices.map((device) => [device.entityId, device.values]).sort());
+  assert(copy.entityId !== entityId && copied.isEditable, JSON.stringify(copy));
+  assert(valuesOf(copied) === valuesOf(original), `devices: ${valuesOf(copied)}`);
+  const entries = await context.app.ok("GET", "/api/entries");
+  const entry = entries.find((item) => item.entityId === copy.entityId);
+  const hasLabel = entry?.labels.some((item) => item.labelId === label.labelId);
+  assert(
+    entry?.name === copyName &&
+      entry.categoryPath === "Check/Scenes" &&
+      hasLabel &&
+      entry.area?.areaId === area.areaId,
+    JSON.stringify(entry),
+  );
+
+  // Copying switched nothing
+  const lightsAfter = await Promise.all(context.lights.map((light) => stateOf(context, light)));
+  assert(lightsAfter.join() === lightsBefore.join(), `lights ${lightsBefore} → ${lightsAfter}`);
+
+  // Tidy up: the copy goes, the original is as it was
+  await context.app.ok("DELETE", `/api/scenes/${copy.entityId}`);
+  await context.app.ok("POST", `/api/entries/${entityId}/move`, {
+    categoryPath: before?.categoryPath ?? null,
+  });
+  await context.app.ok("PATCH", `/api/entries/${entityId}`, {
+    labelIds: (before?.labels ?? []).map((item) => item.labelId),
+    areaId: before?.area?.areaId ?? null,
+  });
+  return `${copy.entityId}: ${copied.devices.length} devices, folder, label, area; lights unchanged`;
 }

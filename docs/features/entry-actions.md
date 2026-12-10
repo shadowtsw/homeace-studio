@@ -15,7 +15,7 @@ rows and the properties tab.
 | Favorite, note | every entry (overlay) | `PATCH /api/entries/:id/extras` (`entry-extras.ts`) |
 | Name, icon, area, labels, aliases, hidden, disabled | registry entries | `PATCH /api/entries/:id` (only the changed fields) |
 | Entity ID | registry entries | `GET /api/entries/:id/references`, `POST /api/entries/:id/rename` |
-| Duplicate | automations and scripts in `automations.yaml` / `scripts.yaml`, storage helpers | `POST /api/entries/:id/duplicate` |
+| Duplicate | automations and scripts in `automations.yaml` / `scripts.yaml`, scenes in `scenes.yaml` (0.16.3), storage and group helpers | `POST /api/entries/:id/duplicate` |
 | Delete | automations and scripts in those files, storage helpers | `DELETE /api/flows/:id`, `DELETE /api/helpers/:id` |
 
 Disabled entries have no state and cannot act (`supportsAction`). The header shows "deaktiviert" and an
@@ -43,8 +43,10 @@ Disabled entries have no state and cannot act (`supportsAction`). The header sho
   (`light.terrace` never hits `light.terrace_paths`), and service names are left out. Places that cannot
   be rewritten are reported back.
 - **Duplicate:** flows: `FlowsService.create` with the original as template, then folder, labels and area.
-  An automation copy is **switched off**. Helpers: `HelpersService.copy`. The copy opens with its name in
-  inline rename.
+  An automation copy is **switched off**. Scenes: `SceneCreateService.create` with the original's config
+  (a fresh object: only `icon`, `entities`, `metadata`, new id and name), then folder, labels and area; a
+  scene switches only when activated, so nothing is switched off. Helpers: `HelpersService.copy`. The copy
+  opens with its name in inline rename.
 - **Disable:** asks first and lists who still uses the entry (dependencies).
 - **Delete:** removes the flow from its file or the helper from HA, then its extras and its category if
   that became empty and HomeAce owns it.

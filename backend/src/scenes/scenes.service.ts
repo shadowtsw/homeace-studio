@@ -207,6 +207,18 @@ export class ScenesService {
     if (snapshot.size === 0) this.snapshots.delete(sceneId);
   }
 
+  /**
+   * The scene's config from scenes.yaml, e.g. to copy it.
+   *
+   * @throws BadRequestException `SCENE_NOT_EDITABLE` for scenes outside scenes.yaml.
+   */
+  async requireConfig(entityId: string): Promise<Record<string, unknown>> {
+    const found = await this.findConfig(entityId);
+    if (!found) throw notEditable(entityId);
+
+    return found.config;
+  }
+
   private async findConfig(
     entityId: string,
   ): Promise<{ id: string; config: Record<string, unknown> } | null> {
