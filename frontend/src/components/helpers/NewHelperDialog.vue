@@ -40,35 +40,40 @@
     </div>
     <p class="new-helper__later">{{ t("helper.later") }}</p>
 
-    <label class="field-label field-label--required" :for="nameId">{{ t("helper.name") }}</label>
-    <input
-      :id="nameId"
-      ref="nameInput"
-      v-model="name"
-      class="field-input"
-      :class="{ 'is-missing': required.isMarked('name') }"
-      autocomplete="off"
-      aria-required="true"
-      :aria-invalid="required.isMarked('name') || undefined"
-      :disabled="isBusy"
-    />
-
-    <div class="new-helper__row">
-      <div class="new-helper__field">
-        <label class="field-label" :for="folderId">{{ t("helper.folder") }}</label>
+    <!-- The dialog is the card (docs/ui/layout.md → "Edit fields"): name and folder on a full row -->
+    <FormSection is-flat>
+      <FormField v-slot="{ field }" :label="t('helper.name')" is-required>
+        <input
+          v-bind="field"
+          ref="nameInput"
+          v-model="name"
+          class="field-input"
+          :class="{ 'is-missing': required.isMarked('name') }"
+          autocomplete="off"
+          :aria-invalid="required.isMarked('name') || undefined"
+          :disabled="isBusy"
+          data-new-helper-name
+        />
+      </FormField>
+      <FormField v-slot="{ id }" :label="t('helper.folder')">
         <FolderPathField
-          :id="folderId"
+          :id="id"
           v-model="folder"
           :folders="allPaths"
           :label="t('helper.folder')"
           :placeholder="t('detail.categoryPlaceholder')"
         />
-      </div>
-      <label class="new-helper__field">
-        <span class="field-label">{{ t("helper.icon") }}</span>
-        <input v-model="icon" class="field-input" placeholder="mdi:lightbulb" autocomplete="off" />
-      </label>
-    </div>
+      </FormField>
+      <FormField v-slot="{ field }" :label="t('helper.icon')" is-half>
+        <input
+          v-bind="field"
+          v-model="icon"
+          class="field-input"
+          placeholder="mdi:lightbulb"
+          autocomplete="off"
+        />
+      </FormField>
+    </FormSection>
 
     <template v-if="part === 'group'">
       <GroupKindField
@@ -92,8 +97,7 @@
       />
     </template>
     <template v-else-if="part === 'template'">
-      <div class="new-helper__field">
-        <span class="field-label">{{ t("templateHelper.kind") }}</span>
+      <FormField :label="t('templateHelper.kind')" :hint="t('templateHelper.kindsLater')" is-group>
         <SegmentedControl
           :model-value="template.kind"
           :options="templateKinds"
@@ -102,8 +106,7 @@
           data-template-kind-choice
           @update:model-value="chooseTemplateKind"
         />
-        <small class="new-helper__later">{{ t("templateHelper.kindsLater") }}</small>
-      </div>
+      </FormField>
       <TemplateFields
         v-model="template.settings"
         :kind="template.kind"
@@ -148,11 +151,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, useId, useTemplateRef, watch } from "vue";
+import { computed, onMounted, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import DialogFrame from "@/components/common/DialogFrame.vue";
 import FolderPathField from "@/components/common/FolderPathField.vue";
+import FormField from "@/components/common/FormField.vue";
+import FormSection from "@/components/common/FormSection.vue";
 import MissingNote from "@/components/common/MissingNote.vue";
 import GroupFields from "@/components/helpers/groups/GroupFields.vue";
 import GroupKindField from "@/components/helpers/groups/GroupKindField.vue";
@@ -211,8 +216,6 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const nameId = useId();
-const folderId = useId();
 const nameInput = useTemplateRef("nameInput");
 
 const type = ref<HelperType>("input_boolean");
@@ -422,24 +425,9 @@ onMounted(() => nameInput.value?.focus());
   font-size: 12px;
 }
 
-.new-helper__row {
-  display: grid;
-  grid-template-columns: 3fr 2fr;
-  gap: 12px;
-}
-
-.new-helper__field {
-  display: grid;
-  gap: 5px;
-}
-
 @media (max-width: 520px) {
   .new-helper__types {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .new-helper__row {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>
