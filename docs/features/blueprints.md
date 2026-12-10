@@ -652,6 +652,9 @@ in (one with a formula comes back reading a variable).
   entity and its reference until a restart; HA then deletes the copy although it is in use. Save
   three times: on the copy, once with a changed description, then back. Probe and note in
   [ha-compatibility.md](../ha-compatibility.md).
+- **Free file names from `BlueprintsService.paths`, not `list`:** `list` asks HA once more per
+  blueprint who uses it (for the list column). The import preview and saving an own blueprint or a
+  frozen copy need only the paths of one domain (`takenPaths`).
 - **Version recipes are read once per list:** `blueprintVersionsStore` keeps the recipe of each
   version (`<blueprint>#<number>`) while the version list stays the same. A failed read is not kept,
   and another list (a version saved, the blueprint deleted and made anew, starting at 1 again) drops

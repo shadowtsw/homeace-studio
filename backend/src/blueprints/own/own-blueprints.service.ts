@@ -727,11 +727,10 @@ export class OwnBlueprintsService {
 
   /** Paths a new file must not take: every listed file and every frozen copy on record. */
   private async takenPaths(domain: BlueprintDomain): Promise<Set<string>> {
-    const [listed, histories] = await Promise.all([
-      this.blueprints.list(),
+    const [taken, histories] = await Promise.all([
+      this.blueprints.paths(domain),
       this.histories.list(domain),
     ]);
-    const taken = new Set(listed.filter((item) => item.domain === domain).map((item) => item.path));
     for (const history of histories) {
       taken.add(history.path);
       for (const version of history.versions) if (version.copyPath) taken.add(version.copyPath);
