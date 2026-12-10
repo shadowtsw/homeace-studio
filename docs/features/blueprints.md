@@ -315,7 +315,11 @@ before anything is saved.
 - **The check runs apart** (`run-in-worker.ts`): its own worker thread, 8 s, 128 MB heap, 4 MB stack,
   at most two at once per lane (`429 BLUEPRINT_BUSY`): texts from outside, recipes the frontend
   sends (own blueprints) and installed blueprints each have their own, so nothing a client sends
-  keeps the list from opening blueprints. At the time limit the worker is ended and the file refused
+  keeps the list from opening blueprints. An installed blueprint is checked once per content
+  (`check/installed-check-cache.ts`: domain, path and a hash of what HA handed back; 200 files,
+  24 MB): opened again unchanged it costs no place, a changed one is checked in full, and a second
+  request for the same content waits for the running check. A time limit or a broken-off worker is
+  not kept. At the time limit the worker is ended and the file refused
   (`timeout`). Within the limits a check takes at most about 2 s on a desktop PC; the largest real
   blueprint (685 KB, 11 442 values) takes 0.36 s. The written YAML is measured before it is read
   back, so a text that grows too large when written is refused without the second read.
