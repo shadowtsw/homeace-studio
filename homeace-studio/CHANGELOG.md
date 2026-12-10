@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.0
+
+- Fixed: "Save to HA" no longer silently overwrites a flow that was changed in Home Assistant meanwhile. Nothing is
+  saved, the footer says "Changed in Home Assistant meanwhile. Saving overwrites that.", and saving again overwrites
+  on purpose.
+
 ## 0.16.3
 
 - Fixed: the editor no longer shows an older state after saving, which could overwrite the newer one on the next
