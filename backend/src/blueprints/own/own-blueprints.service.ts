@@ -13,7 +13,7 @@ import { MESSAGE_ID } from "src/messages/message-ids";
 import { checkAdopt } from "../../core/blueprints/adopt";
 import { GATE_PROBLEM, type BlueprintDomain } from "../../core/blueprints/blueprintFormat";
 import { hiddenIngredients, INGREDIENT_ROLE, type Recipe } from "../../core/blueprints/recipe";
-import { hasOwn, plainText } from "../../core/blueprints/tree";
+import { hasOwn, isEmptyValue, plainText } from "../../core/blueprints/tree";
 import { EditorService } from "../../editor/editor.service";
 import type { VersionUser } from "../../versions/versions.model";
 import { BlueprintFlowsService, type ValueWarning } from "../blueprint-flows.service";
@@ -770,8 +770,7 @@ export function planFor(
   return { missing, unused };
 }
 
+/** The same rule as saving (`cleanValues`): `{}` is no value either (review 0.17, R1-F4). */
 function hasValue(values: Record<string, unknown>, key: string): boolean {
-  if (!hasOwn(values, key)) return false;
-  const value = values[key];
-  return value !== null && value !== "" && !(Array.isArray(value) && value.length === 0);
+  return hasOwn(values, key) && !isEmptyValue(values[key]);
 }

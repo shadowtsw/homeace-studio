@@ -1,4 +1,5 @@
 import { INGREDIENT_ROLE, type Ingredient, type Recipe } from "../../core/blueprints/recipe";
+import { cleanValues } from "../blueprint-values";
 import { planFor } from "./own-blueprints.service";
 
 function ingredient(key: string, extra: Partial<Ingredient> = {}): Ingredient {
@@ -46,5 +47,13 @@ describe("planFor", () => {
       missing: ["sun_sensor"],
       unused: [],
     });
+  });
+
+  it("counts {} as missing, like saving drops it (R1-F4)", () => {
+    const values = { cover: {} };
+    const saved = cleanValues({ values, keys: ["cover", "shading", "sun_sensor"] });
+
+    expect(planFor(recipe, values)).toEqual({ missing: ["cover"], unused: [] });
+    expect(saved).toEqual({ isOk: true, values: {} });
   });
 });

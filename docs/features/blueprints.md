@@ -447,7 +447,9 @@ before anything is saved.
   (do not await the trigger); a script's `turn_on` answers at once.
 - **Values from the browser** (`blueprint-values.ts`): only the blueprint's inputs, plain JSON, no
   `!input` or prototype keys at any depth, ≤ 20 deep, ≤ 5,000 parts, texts ≤ 100,000 characters. An
-  empty value is left out, so HA takes the default instead of an empty one. A place for own steps
+  empty value (`null`, `""`, `[]`, `{}`) is left out, so HA takes the default instead of an empty one.
+  One rule for it, core `isEmptyValue` (`tree.ts`): the form, the plan before moving to a version
+  (`planFor`) and saving count the same as missing. A place for own steps
   takes one step or a list of steps, each a mapping (`notSteps`); what is inside a step is HA's to
   judge, like a step in the flow editor.
 - **YAML values are read in the backend only** (point 6): the browser never parses them. At most

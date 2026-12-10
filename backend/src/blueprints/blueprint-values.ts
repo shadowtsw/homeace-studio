@@ -1,5 +1,5 @@
 import { INPUT_TAG, MAX_TEXT_LENGTH } from "../core/blueprints/blueprintFormat";
-import { FORBIDDEN_KEYS, type Raw } from "../core/blueprints/tree";
+import { FORBIDDEN_KEYS, isEmptyValue, type Raw } from "../core/blueprints/tree";
 
 /**
  * The values of a blueprint automation or script (A3 "Ausfüllen", A4 "Werte ändern") come from the
@@ -93,7 +93,7 @@ export function cleanValues({
       return { isOk: false, problem: VALUES_PROBLEM.unknownInput, input: key.slice(0, 100) };
     try {
       const value = copy(values[key], 1);
-      if (isEmpty(value)) continue;
+      if (isEmptyValue(value)) continue;
       if (slots.has(key) && !isSteps(value)) {
         return { isOk: false, problem: VALUES_PROBLEM.notSteps, input: key };
       }
@@ -118,10 +118,4 @@ function isPlainRecord(value: unknown): value is Raw {
 function isSteps(value: unknown): boolean {
   if (Array.isArray(value)) return value.every((item) => isPlainRecord(item));
   return isPlainRecord(value);
-}
-
-function isEmpty(value: unknown): boolean {
-  if (value === null || value === "") return true;
-  if (Array.isArray(value)) return value.length === 0;
-  return isPlainRecord(value) && Object.keys(value).length === 0;
 }

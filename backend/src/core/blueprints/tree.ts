@@ -9,6 +9,17 @@ export function isRecord(value: unknown): value is Raw {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/**
+ * A value that gives nothing: undefined, null, "", [] or {}. HomeAce leaves it out when saving, so HA
+ * takes the default; a required input with it is missing. One rule for the form, the check before
+ * moving to a version, and saving (review 0.17, R1-F4).
+ */
+export function isEmptyValue(value: unknown): boolean {
+  if (value === undefined || value === null || value === "") return true;
+  if (Array.isArray(value)) return value.length === 0;
+  return isRecord(value) && Object.keys(value).length === 0;
+}
+
 /** Own keys only: a key from outside never reaches the prototype. */
 export function hasOwn(object: object, key: string): boolean {
   return Object.prototype.hasOwnProperty.call(object, key);
