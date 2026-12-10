@@ -3424,6 +3424,9 @@ const fr: MessageSchema = {
     emptyNamed: "Rien de nommé pour l’instant. Ouvrez une version et choisissez « Garder ».",
     storageNote:
       "Conservé par HomeAce et inclus dans vos sauvegardes HA. Au-delà de 20 versions, la plus ancienne disparaît ; les versions nommées restent.",
+    /** Only in the demo app: all histories together have a size limit there (no notice when saving). */
+    demoStorage:
+      "Dans la démo, la place est limitée : quand elle est pleine, la corbeille disparaît d’abord, puis les versions les plus anciennes.",
     today: "Aujourd’hui",
     yesterday: "Hier",
     todayInText: "aujourd’hui",

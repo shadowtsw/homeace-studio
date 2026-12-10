@@ -6,6 +6,7 @@ import { createI18n } from "vue-i18n";
 
 import de from "@/locales/de";
 import { fetchVersions, type Version, type VersionsView } from "@/services/versionsService";
+import { usePreferencesStore } from "@/stores/preferencesStore";
 import type { Entry } from "@/types/entry";
 
 import VersionsViewComponent from "../VersionsView.vue";
@@ -28,10 +29,11 @@ function version(id: string, extra: Partial<Version> = {}): Version {
   };
 }
 
-async function setup(view: VersionsView) {
+async function setup(view: VersionsView, { isDemoAddon = false } = {}) {
   vi.mocked(fetchVersions).mockResolvedValue(view);
   const pinia = createPinia();
   setActivePinia(pinia);
+  usePreferencesStore().isDemoAddon = isDemoAddon;
   const wrapper = mount(VersionsViewComponent, {
     props: { entry: ENTRY },
     global: {
@@ -73,5 +75,18 @@ describe("VersionsView: the line below the list", () => {
     await named?.trigger("click");
 
     expect(wrapper.text()).toContain(EMPTY_NAMED);
+  });
+});
+
+describe("VersionsView: the size limit of the demo app", () => {
+  const plain = { ref, versions: [version("v1"), version("v2")], openVersionId: null };
+
+  it("says it below the storage rule only in the demo app", async () => {
+    const demo = await setup(plain, { isDemoAddon: true });
+    expect(demo.find("[data-versions-demo-storage]").text()).toBe(de.versions.demoStorage);
+
+    const addon = await setup(plain);
+    expect(addon.find("[data-versions-demo-storage]").exists()).toBe(false);
+    expect(addon.text()).toContain(de.versions.storageNote);
   });
 });

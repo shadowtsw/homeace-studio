@@ -3388,6 +3388,9 @@ export default {
     emptyNamed: "Noch nichts gemerkt. Öffne eine Version und wähle „Merken“.",
     storageNote:
       "Liegt bei HomeAce und ist in deinen HA-Backups enthalten. Nach 20 Versionen fällt die älteste weg, gemerkte bleiben.",
+    /** Only in the demo app: all histories together have a size limit there (no notice when saving). */
+    demoStorage:
+      "In der Demo ist der Platz begrenzt: Wird er voll, fallen zuerst der Papierkorb und dann die ältesten Versionen weg.",
     today: "Heute",
     yesterday: "Gestern",
     todayInText: "heute",

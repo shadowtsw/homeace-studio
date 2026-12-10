@@ -3338,6 +3338,9 @@ const en: MessageSchema = {
     emptyNamed: "Nothing named yet. Open a version and choose “Keep”.",
     storageNote:
       "Kept by HomeAce and part of your HA backups. After 20 versions the oldest drops out; named ones stay.",
+    /** Only in the demo app: all histories together have a size limit there (no notice when saving). */
+    demoStorage:
+      "In the demo, space is limited: when it is full, the trash goes first, then the oldest versions.",
     today: "Today",
     yesterday: "Yesterday",
     todayInText: "today",

@@ -3406,6 +3406,9 @@ const ru: MessageSchema = {
     emptyNamed: "Пока ничего не сохранено с именем. Откройте версию и выберите «Сохранить».",
     storageNote:
       "Хранится в HomeAce и входит в ваши резервные копии HA. После 20 версий самая старая удаляется, версии с именем остаются.",
+    /** Only in the demo app: all histories together have a size limit there (no notice when saving). */
+    demoStorage:
+      "В демо место ограничено: когда оно заполнится, сначала удаляется корзина, затем самые старые версии.",
     today: "Сегодня",
     yesterday: "Вчера",
     todayInText: "сегодня",

@@ -50,6 +50,10 @@
         </p>
       </div>
       <p class="versions-view__foot">{{ t("versions.storageNote") }}</p>
+      <!-- Only the demo app has a size limit; said here once, never as a warning while saving -->
+      <p v-if="preferences.isDemoAddon" class="versions-view__foot" data-versions-demo-storage>
+        {{ t("versions.demoStorage") }}
+      </p>
     </template>
 
     <VersionCompareDialog
@@ -72,6 +76,7 @@ import SegmentedControl from "@/components/common/SegmentedControl.vue";
 import { useVersionLines } from "@/composables/versions/useVersionLines";
 import { VERSION_LIMITS } from "@/constants/versions";
 import type { Version } from "@/services/versionsService";
+import { usePreferencesStore } from "@/stores/preferencesStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useVersionsStore } from "@/stores/versionsStore";
 import type { Entry } from "@/types/entry";
@@ -88,6 +93,7 @@ const MINUTE_MS = 60_000;
 const props = defineProps<{ entry: Entry }>();
 
 const { t } = useI18n();
+const preferences = usePreferencesStore();
 const versions = useVersionsStore();
 const settings = useSettingsStore();
 const { whenOf, summaryOf } = useVersionLines({ entry: toRef(props, "entry") });
