@@ -84,7 +84,7 @@ describe("editorStore save guard", () => {
     expect(editor.isDirty).toBe(true);
   });
 
-  it("a late reload with an older version cannot slip into HA: the save starts from it and is refused", async () => {
+  it("after a late reload (dropped since 0.16.3) the next save starts from the saved version", async () => {
     const editor = await openV1();
     editor.applyChange({ type: "set", path: ["description"], value: "v2" });
     let answerReload: (flow: Flow) => void = () => undefined;
@@ -96,13 +96,12 @@ describe("editorStore save guard", () => {
     await reload;
 
     editor.applyChange({ type: "set", path: ["alias"], value: "B" });
-    vi.mocked(saveFlow).mockRejectedValueOnce(CHANGED);
-    vi.mocked(fetchFlow).mockResolvedValueOnce(flowWith({ alias: "A", description: "v2" }));
+    vi.mocked(saveFlow).mockImplementationOnce(async ({ config }) => flowWith(config));
 
-    // The backend sees base v1 while HA has v2 and refuses; nothing of v2 is lost
-    expect(vi.mocked(saveFlow).mock.calls.length).toBe(1);
-    expect(await editor.save()).toBe(false);
-    expect(vi.mocked(saveFlow).mock.calls[1]?.[0].base).toEqual(V1);
-    expect(editor.hasRemoteChange).toBe(true);
+    expect(await editor.save()).toBe(true);
+    expect(vi.mocked(saveFlow).mock.calls[1]?.[0]).toMatchObject({
+      config: { alias: "B", description: "v2" },
+      base: { alias: "A", description: "v2" },
+    });
   });
 });
