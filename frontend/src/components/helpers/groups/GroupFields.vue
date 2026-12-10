@@ -24,20 +24,25 @@
     <section class="group-fields__section">
       <h3 v-if="hasSections">{{ t("group.behavior") }}</h3>
       <div class="group-fields__card">
+        <!-- On/off is always a switch (docs/ui/layout.md → "Edit fields"), its hint beside it -->
         <div class="group-fields__field">
           <span class="field-label">{{ t("group.hideMembers") }}</span>
-          <label class="group-fields__toggle">
-            <input v-model="settings.hideMembers" type="checkbox" />
-            {{ t("group.hideMembersHint") }}
-          </label>
+          <span class="group-fields__toggle">
+            <SwitchToggle v-model="settings.hideMembers" :label="t('group.hideMembers')" />
+            <span>{{ t("group.hideMembersHint") }}</span>
+          </span>
         </div>
 
         <div v-if="hasAll" class="group-fields__field">
           <span class="field-label">{{ t("group.all") }}</span>
-          <label class="group-fields__toggle">
-            <input v-model="settings.all" type="checkbox" />
-            {{ t("group.allHint") }}
-          </label>
+          <span class="group-fields__toggle">
+            <SwitchToggle
+              :model-value="settings.all === true"
+              @update:model-value="(isOn) => (settings.all = isOn)"
+              :label="t('group.all')"
+            />
+            <span>{{ t("group.allHint") }}</span>
+          </span>
         </div>
 
         <template v-if="kind === 'sensor'">
@@ -58,10 +63,14 @@
           </div>
           <div class="group-fields__field">
             <span class="field-label">{{ t("group.ignoreNonNumeric") }}</span>
-            <label class="group-fields__toggle">
-              <input v-model="settings.ignoreNonNumeric" type="checkbox" />
-              {{ t("group.ignoreNonNumericHint") }}
-            </label>
+            <span class="group-fields__toggle">
+              <SwitchToggle
+                :model-value="settings.ignoreNonNumeric === true"
+                @update:model-value="(isOn) => (settings.ignoreNonNumeric = isOn)"
+                :label="t('group.ignoreNonNumeric')"
+              />
+              <span>{{ t("group.ignoreNonNumericHint") }}</span>
+            </span>
           </div>
         </template>
       </div>
@@ -74,6 +83,7 @@ import { computed, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import SelectField from "@/components/common/SelectField.vue";
+import SwitchToggle from "@/components/common/SwitchToggle.vue";
 import { useSensorGroupTypes } from "@/composables/groups/useSensorGroupTypes";
 import { GROUP_KINDS_WITH_ALL, type GroupKind, type GroupSettings } from "@/constants/groupHelpers";
 import { movedMember } from "@/utils/groupHelpers";
@@ -172,9 +182,8 @@ function move(index: number, step: -1 | 1): void {
   line-height: 1.45;
 }
 
-.group-fields__toggle input {
-  flex: none;
-  margin-top: 2px;
+.group-fields__toggle .switch-toggle {
+  margin-top: 1px;
 }
 
 .group-fields__hint {

@@ -72,3 +72,18 @@ describe("GroupFields: sections like „Eigenschaften“ (owner, 05.12.)", () =>
     expect(wrapper.get(".group-members .field-label").text()).toBe("Mitglieder");
   });
 });
+
+describe("GroupFields: on/off as switches (docs/ui/layout.md → Edit fields)", () => {
+  it("shows no checkbox; a switch sets the value", async () => {
+    const wrapper = await show({ kind: "light", hasSections: true });
+    const switches = wrapper.findAll("[role=switch]");
+
+    expect(wrapper.find("input[type=checkbox]").exists()).toBe(false);
+    expect(switches.map((button) => button.attributes("aria-label"))).toEqual([
+      "Mitglieder verstecken",
+      "Alle Entitäten",
+    ]);
+    await switches[0]!.trigger("click");
+    expect(wrapper.props("modelValue").hideMembers).toBe(true);
+  });
+});
