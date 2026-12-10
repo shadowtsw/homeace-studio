@@ -40,6 +40,12 @@ function setup() {
   return { fake, ha, rest, service, entries, registryEntry, state, update };
 }
 
+/** The new entity ID; the demo HA always shows it in time (null only when HA is too slow). */
+function idOf(created: { entityId: string | null }): string {
+  if (created.entityId === null) throw new Error("no entity ID");
+  return created.entityId;
+}
+
 async function messageOf(work: Promise<unknown>): Promise<string> {
   try {
     await work;
@@ -60,12 +66,14 @@ describe("Schalter als … in the demo home", () => {
   it("creates the light, hides the switch and lists the helper with its switch", async () => {
     const { fake, service, entries, registryEntry, state } = setup();
 
-    const { entityId } = await service.create({
-      switchId: OUTLET,
-      kind: "light",
-      invert: false,
-      categoryPath: "House/Living room",
-    });
+    const entityId = idOf(
+      await service.create({
+        switchId: OUTLET,
+        kind: "light",
+        invert: false,
+        categoryPath: "House/Living room",
+      }),
+    );
 
     expect(entityId).toBe("light.outlet_1");
     expect((await registryEntry(OUTLET))?.hidden_by).toBe("integration");
@@ -81,7 +89,7 @@ describe("Schalter als … in the demo home", () => {
 
   it("inverts a cover only when asked, and the cover switches its switch", async () => {
     const { fake, service, state } = setup();
-    const { entityId } = await service.create({ switchId: OUTLET, kind: "cover", invert: true });
+    const entityId = idOf(await service.create({ switchId: OUTLET, kind: "cover", invert: true }));
 
     // Outlet 1 is on; inverted that means closed
     expect(await state(OUTLET)).toBe("on");
@@ -149,7 +157,9 @@ describe("Schalter als … in the demo home", () => {
 
   it("deletes the helper and HA shows the switch again; one hidden by the user stays hidden", async () => {
     const { service, registryEntry, update } = setup();
-    const first = await service.create({ switchId: OUTLET, kind: "light", invert: false });
+    const first = {
+      entityId: idOf(await service.create({ switchId: OUTLET, kind: "light", invert: false })),
+    };
 
     await service.delete(first.entityId);
 
@@ -157,7 +167,9 @@ describe("Schalter als … in the demo home", () => {
     expect((await registryEntry(OUTLET))?.hidden_by).toBeNull();
 
     await update({ entity_id: OUTLET, hidden_by: "user" });
-    const second = await service.create({ switchId: OUTLET, kind: "lock", invert: false });
+    const second = {
+      entityId: idOf(await service.create({ switchId: OUTLET, kind: "lock", invert: false })),
+    };
     await service.delete(second.entityId);
 
     expect((await registryEntry(OUTLET))?.hidden_by).toBe("user");
