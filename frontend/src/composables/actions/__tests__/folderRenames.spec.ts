@@ -10,6 +10,7 @@ import { useStudioData } from "@/composables/studio/useStudioData";
 import de from "@/locales/de";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
+import type { FolderOverview } from "@/services/foldersService";
 import { useToastStore } from "@/stores/toastStore";
 import type { EntityOption } from "@/types/editor";
 import type { Entry } from "@/types/entry";
@@ -19,24 +20,33 @@ import { flattenCategoryPaths } from "@/utils/categories/categoryTree";
 let haPath = "Haus/Terrasse";
 
 vi.mock("@/services/categoriesService", () => ({
-  renameCategory: vi.fn(async ({ from, to }: { from: string; to: string }) => {
-    if (haPath !== from) return 0;
-    haPath = to;
-    return 2;
-  }),
+  renameCategory: vi.fn<(options: { from: string; to: string }) => Promise<number>>(
+    async ({ from, to }) => {
+      if (haPath !== from) return 0;
+      haPath = to;
+      return 2;
+    },
+  ),
 }));
 vi.mock("@/services/entriesService", async (original) => ({
   ...(await original<object>()),
-  fetchEntries: vi.fn(async () => [automation(haPath)]),
+  fetchEntries: vi.fn<() => Promise<Entry[]>>(async () => [automation(haPath)]),
 }));
 vi.mock("@/services/editorService", async (original) => ({
   ...(await original<object>()),
   // HA's entity list has the automation too; the studio leaves out what is an entry.
-  fetchEntities: vi.fn(async () => [lamp(haPath), lamp(null, "automation.licht")]),
+  fetchEntities: vi.fn<() => Promise<EntityOption[]>>(async () => [
+    lamp(haPath),
+    lamp(null, "automation.licht"),
+  ]),
 }));
 vi.mock("@/services/foldersService", async (original) => ({
   ...(await original<object>()),
-  fetchFolders: vi.fn(async () => ({ saved: [], colors: {}, order: {} })),
+  fetchFolders: vi.fn<() => Promise<FolderOverview>>(async () => ({
+    saved: [],
+    colors: {},
+    order: {},
+  })),
 }));
 
 const automation = (categoryPath: string): Entry =>
@@ -58,7 +68,10 @@ async function setUp() {
   const Page = defineComponent({
     setup() {
       data = useStudioData();
-      renames = useFolderRenames({ isBusy: ref(false), showError: vi.fn() });
+      renames = useFolderRenames({
+        isBusy: ref(false),
+        showError: vi.fn<(error: unknown) => void>(),
+      });
       return () => null;
     },
   });

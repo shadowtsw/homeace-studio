@@ -64,7 +64,9 @@ describe("SceneCreateService", () => {
 
     await service.create({ name: "Kino (Kopie)" }, original);
 
-    const written = saveConfig.mock.calls[0][0].config;
+    const [[{ config: written }]] = saveConfig.mock.calls as [
+      [{ config: Record<string, unknown> }],
+    ];
     expect(written).toEqual({
       id: String(NOW),
       name: "Kino (Kopie)",
