@@ -7,39 +7,47 @@
     <p class="area-dialog__intro">
       {{ area ? t("areas.dialog.editIntro") : t("areas.dialog.newIntro") }}
     </p>
-    <label class="field-label field-label--required" :for="nameId">{{
-      t("areas.dialog.name")
-    }}</label>
-    <input
-      :id="nameId"
-      ref="nameInput"
-      v-model="name"
-      :class="{ 'is-missing': required.isMarked('name') }"
-      aria-required="true"
-      :aria-invalid="required.isMarked('name') || Boolean(problem) || undefined"
-      class="field-input"
-      :placeholder="t('areas.dialog.placeholder')"
-      autocomplete="off"
-      :disabled="isBusy"
-      @input="guessIcon"
-    />
-    <p v-if="problem" class="field-problem">{{ problem }}</p>
-
-    <span class="field-label area-dialog__icons-label">{{ t("areas.dialog.icon") }}</span>
-    <div class="area-dialog__icons" role="radiogroup" :aria-label="t('areas.dialog.icon')">
-      <button
-        v-for="option in AREA_ICONS"
-        :key="option.icon"
-        type="button"
-        role="radio"
-        :aria-checked="icon === option.icon"
-        :class="{ 'area-dialog__icon--on': icon === option.icon }"
-        @click="pickIcon(option.icon)"
+    <!-- The dialog is the card; a line is kept for the problem, so it never grows
+         (docs/ui/layout.md → "Edit fields", "Dialog size") -->
+    <FormSection is-flat>
+      <FormField
+        v-slot="{ field }"
+        :label="t('areas.dialog.name')"
+        is-required
+        :problem="problem || undefined"
+        is-problem-reserved
       >
-        <span class="mdi" :class="mdiIconClass(option.icon)" />
-        <span>{{ t(`areas.icons.${option.label}`) }}</span>
-      </button>
-    </div>
+        <input
+          v-bind="field"
+          ref="nameInput"
+          v-model="name"
+          :class="{ 'is-missing': required.isMarked('name') }"
+          :aria-invalid="required.isMarked('name') || Boolean(problem) || undefined"
+          class="field-input"
+          :placeholder="t('areas.dialog.placeholder')"
+          autocomplete="off"
+          :disabled="isBusy"
+          @input="guessIcon"
+        />
+      </FormField>
+
+      <FormField :label="t('areas.dialog.icon')" is-group>
+        <div class="area-dialog__icons" role="radiogroup" :aria-label="t('areas.dialog.icon')">
+          <button
+            v-for="option in AREA_ICONS"
+            :key="option.icon"
+            type="button"
+            role="radio"
+            :aria-checked="icon === option.icon"
+            :class="{ 'area-dialog__icon--on': icon === option.icon }"
+            @click="pickIcon(option.icon)"
+          >
+            <span class="mdi" :class="mdiIconClass(option.icon)" />
+            <span>{{ t(`areas.icons.${option.label}`) }}</span>
+          </button>
+        </div>
+      </FormField>
+    </FormSection>
 
     <template #buttons>
       <MissingNote :labels="required.openLabels.value" />
@@ -61,10 +69,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, useId, useTemplateRef } from "vue";
+import { computed, onMounted, ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import DialogFrame from "@/components/common/DialogFrame.vue";
+import FormField from "@/components/common/FormField.vue";
+import FormSection from "@/components/common/FormSection.vue";
 import MissingNote from "@/components/common/MissingNote.vue";
 import { useRequiredFields } from "@/composables/forms/useRequiredFields";
 import type { Area } from "@/types/entry";
@@ -86,7 +96,6 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const nameId = useId();
 const nameInput = useTemplateRef("nameInput");
 
 const name = ref(props.area?.name ?? "");
@@ -139,13 +148,8 @@ function submit(): void {
 
 <style scoped>
 .area-dialog__intro {
-  margin: 0 0 12px;
+  margin: 0;
   color: var(--muted);
-}
-
-.area-dialog__icons-label {
-  display: block;
-  margin-top: 14px;
 }
 
 .area-dialog__icons {
