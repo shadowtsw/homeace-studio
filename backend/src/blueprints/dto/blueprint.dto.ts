@@ -143,8 +143,21 @@ export class OwnRecipeDto {
   recipe!: Record<string, unknown>;
 }
 
+/** An automation or script as its own blueprint can come from: `automation.bad_oben`. */
+const FLOW_ENTITY_ID = /^(automation|script)\.[a-z0-9_]+$/;
+
 /** A new own blueprint (scene B). */
 export class CreateOwnBlueprintDto extends OwnRecipeDto {
+  /**
+   * The automation or script it was made from ("Blueprint daraus machen"); only that one may be
+   * switched onto it afterwards.
+   */
+  @IsOptional()
+  @IsString()
+  @MaxLength(ENTITY_ID_MAX_LENGTH)
+  @Matches(FLOW_ENTITY_ID)
+  fromEntityId?: string;
+
   /** What it is for or what changed, plain text. */
   @IsOptional()
   @IsString()

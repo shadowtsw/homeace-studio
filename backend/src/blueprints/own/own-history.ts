@@ -28,6 +28,11 @@ export type OwnHistory = {
   path: string;
   /** Oldest first. */
   versions: OwnVersion[];
+  /**
+   * The automation or script it was made from (scene B); only that one may be switched onto it.
+   * Missing for blueprints made outside HomeAce or before 0.17.0: then none may.
+   */
+  fromEntityId?: string;
 };
 
 /** Versions without a frozen copy kept per blueprint; ones with a copy never drop out. */

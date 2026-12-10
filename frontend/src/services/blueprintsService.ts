@@ -179,9 +179,23 @@ export function importBlueprint(options: {
 
 // ---- Own blueprints (0.17 scenes B and E) ----------------------------------------------------
 
-/** Saves a recipe as a new own blueprint (`homeace/<name>.yaml`, version 1) → its list row. */
-export function createOwnBlueprint(recipe: Recipe, note = ""): Promise<BlueprintListRow> {
-  return apiPost<BlueprintListRow>({ path: "/blueprints/own", body: { recipe, note } });
+/**
+ * Saves a recipe as a new own blueprint (`homeace/<name>.yaml`, version 1) → its list row.
+ * `fromEntityId`: the automation it was made from; only that one may be switched onto it later.
+ */
+export function createOwnBlueprint({
+  recipe,
+  note = "",
+  fromEntityId,
+}: {
+  recipe: Recipe;
+  note?: string;
+  fromEntityId?: string;
+}): Promise<BlueprintListRow> {
+  return apiPost<BlueprintListRow>({
+    path: "/blueprints/own",
+    body: { recipe, note, ...(fromEntityId ? { fromEntityId } : {}) },
+  });
 }
 
 /**

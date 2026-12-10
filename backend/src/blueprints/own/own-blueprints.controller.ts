@@ -49,7 +49,12 @@ export class OwnBlueprintsController {
     @Body() dto: CreateOwnBlueprintDto,
     @Headers() headers: IncomingHttpHeaders,
   ): Promise<BlueprintSummary> {
-    return this.own.create({ recipe: dto.recipe, note: dto.note, user: userOf(headers) });
+    return this.own.create({
+      recipe: dto.recipe,
+      note: dto.note,
+      fromEntityId: dto.fromEntityId,
+      user: userOf(headers),
+    });
   }
 
   @Get("own/versions")

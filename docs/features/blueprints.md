@@ -430,7 +430,9 @@ before anything is saved.
 - **Switching over is never done by itself** (owner 08.12., "nur A"): only from the B page right
   after saving, only after the confirm dialog, and a different flow only when confirmed on purpose
   (`allowDifferent`; the backend compares again). A missing required value locks the button. Other
-  automations are not switched from a menu; they are made anew from the blueprint.
+  automations are not switched from a menu; they are made anew from the blueprint. The backend holds
+  the same line: `POST /own` keeps the flow it was made from (`fromEntityId` in the history) and
+  `adopt` takes only that one (`BLUEPRINT_ADOPT_NOT_ORIGIN`).
 - **Formulas and bridged values stay open** (`fixPlace` → `formulaNotReplaced`): a template reads
   them by name, fixing would leave the template reading nothing. Things and slots stay open too
   (`fixLockOf`); the switch names why.

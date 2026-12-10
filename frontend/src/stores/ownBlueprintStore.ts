@@ -400,7 +400,11 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
           fresh.value === draft
             ? i18n.global.t("blueprints.versions.madeFrom", { name: fresh.value.from.name })
             : note;
-        const row = await createOwnBlueprint(draft.recipe, made.slice(0, NOTE_MAX_LENGTH));
+        const row = await createOwnBlueprint({
+          recipe: draft.recipe,
+          note: made.slice(0, NOTE_MAX_LENGTH),
+          fromEntityId: fresh.value === draft ? fresh.value.from.entityId : undefined,
+        });
         draft.base = plainCopy(draft.recipe);
         draft.ops = [];
         if (fresh.value === draft) fresh.value.savedAs = { domain: row.domain, path: row.path };

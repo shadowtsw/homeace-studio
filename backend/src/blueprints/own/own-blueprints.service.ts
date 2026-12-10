@@ -69,7 +69,13 @@ export type BehindRow = UpdatePlanRow & {
   number: number;
 };
 
-export type CreateOwnOptions = { recipe: unknown; note?: string; user?: VersionUser };
+export type CreateOwnOptions = {
+  recipe: unknown;
+  note?: string;
+  /** The automation or script it was made from; only that one may be switched onto it. */
+  fromEntityId?: string;
+  user?: VersionUser;
+};
 
 export type UpdateOwnOptions = BlueprintRef & {
   recipe: unknown;
@@ -133,9 +139,22 @@ export class OwnBlueprintsService {
    * @throws UnprocessableEntityException `BLUEPRINT_REFUSED`; ConflictException `BLUEPRINT_EXISTS` when
    *   no free name is left.
    */
-  async create({ recipe, note = "", user }: CreateOwnOptions): Promise<BlueprintSummary> {
+  async create({
+    recipe,
+    note = "",
+    fromEntityId,
+    user,
+  }: CreateOwnOptions): Promise<BlueprintSummary> {
     const checked = requireAccepted(await this.checker.check({ recipe }));
     const { domain } = checked.recipe;
+    if (fromEntityId !== undefined && !fromEntityId.startsWith(`${domain}.`)) {
+      throw new BadRequestException(
+        apiError({
+          message: MESSAGE_ID.validationFailed,
+          details: { fields: [{ field: "fromEntityId", message: MESSAGE_ID.invalidValue }] },
+        }),
+      );
+    }
     const path = freePathFor({
       path: ownPathFor(checked.recipe.name),
       taken: await this.takenPaths(domain),
@@ -148,7 +167,10 @@ export class OwnBlueprintsService {
       path,
       change: () =>
         addOwnVersion({
-          history: emptyOwnHistory({ domain, path }),
+          history: {
+            ...emptyOwnHistory({ domain, path }),
+            ...(fromEntityId ? { fromEntityId } : {}),
+          },
           recipe: checked.recipe,
           note: cleanNote(note),
           at: this.now(),
@@ -311,7 +333,8 @@ export class OwnBlueprintsService {
    * a different one needs `allowDifferent`. The state before is kept as a version first.
    *
    * @throws BadRequestException `BLUEPRINT_PATH_INVALID` for a path outside `homeace/`, a copy or
-   *   another domain, `BLUEPRINT_ALREADY_USED`; ConflictException `BLUEPRINT_ADOPT_DIFFERS`;
+   *   another domain, `BLUEPRINT_ALREADY_USED`, `BLUEPRINT_ADOPT_NOT_ORIGIN` for another flow than
+   *   the one it was made from; ConflictException `BLUEPRINT_ADOPT_DIFFERS`;
    *   UnprocessableEntityException `BLUEPRINT_VALUES_MISSING`.
    */
   async adoptFlow({
@@ -321,7 +344,17 @@ export class OwnBlueprintsService {
     user,
     ...ref
   }: AdoptFlowOptions): Promise<AdoptedFlow> {
-    await this.requireMainHistory(ref);
+    const history = await this.requireMainHistory(ref);
+    // Only the automation the blueprint was made from (owner 08.12., "nur A"); one made outside
+    // HomeAce or before 0.17.0 names none, so none may
+    if (history.fromEntityId !== entityId) {
+      throw new BadRequestException(
+        apiError({
+          message: MESSAGE_ID.blueprintAdoptNotOrigin,
+          details: { params: { entityId } },
+        }),
+      );
+    }
     const { kind, stored } = await this.editor.requireStoredFlow(entityId);
 
     if (kind !== ref.domain) {

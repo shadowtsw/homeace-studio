@@ -197,6 +197,8 @@ export const CATALOG_EN: Catalog = {
   BLUEPRINT_ADOPT_DIFFERS:
     "With the blueprint, “{entityId}” would run differently from now. Please confirm on purpose.",
   BLUEPRINT_ALREADY_USED: "“{entityId}” already runs from a blueprint.",
+  BLUEPRINT_ADOPT_NOT_ORIGIN:
+    "“{entityId}” cannot be switched onto this blueprint: only the automation it was made from can be.",
   HELPER_NOT_DELETABLE:
     "{entityId} cannot be deleted here. Delete template and group helpers in Home Assistant for now.",
 };

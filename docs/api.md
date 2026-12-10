@@ -993,10 +993,12 @@ Express's 100 KB, and a larger body is `413 PAYLOAD_TOO_LARGE`.
 - `PUT /api/blueprints/flows/:entityId/values` `{ values }` replaces all values (A4,
   `BLUEPRINT_VALUES_SAVED`) → `warnings`; checked like `POST`. The rest of the stored flow stays, own
   keys too. HA reloads the flow, which ends a run in progress: the app says so before.
-- `POST /api/blueprints/own` `{ recipe, note? }` saves a recipe as an own blueprint (`BLUEPRINT_SAVED`, 201)
+- `POST /api/blueprints/own` `{ recipe, note?, fromEntityId? }` saves a recipe as an own blueprint (`BLUEPRINT_SAVED`, 201)
   → the list row. The recipe goes through the same check in the worker as a file; the path is
   `homeace/<name>.yaml` or the first free `<name>_2.yaml` …, never over another file (frozen copies
-  on record count as taken). Version 1. `note`: plain text, at most 500 characters.
+  on record count as taken). Version 1. `note`: plain text, at most 500 characters. `fromEntityId`:
+  the automation or script it was made from (same domain, else `400 VALIDATION_FAILED`), kept with
+  its versions; only that one may be switched onto it.
 - `GET /api/blueprints/own/versions?domain&path` → `{ domain, path, versions: [{ number, at, note, user?,
   path, users }] }`, oldest first. `path` is the file in HA that holds the version (the main file for
   the newest, its frozen copy, or `null`), `users` the entity IDs running on it. An own blueprint made
@@ -1029,4 +1031,5 @@ Express's 100 KB, and a larger body is `413 PAYLOAD_TOO_LARGE`.
   before is kept as a version; id, alias and description stay, area, labels and folder live in HA's
   registries; saved three times like a move. `400 BLUEPRINT_ALREADY_USED` for a flow already on a
   blueprint, `400 BLUEPRINT_PATH_INVALID` for a file outside `homeace/`, a frozen copy or another
-  domain, `422 BLUEPRINT_VALUES_MISSING`.
+  domain, `400 BLUEPRINT_ADOPT_NOT_ORIGIN` for another flow than the `fromEntityId` it was made
+  from (one made outside HomeAce or before 0.17.0 names none, so none), `422 BLUEPRINT_VALUES_MISSING`.

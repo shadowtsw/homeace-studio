@@ -202,6 +202,8 @@ export const CATALOG_FR: Catalog = {
   BLUEPRINT_ADOPT_DIFFERS:
     "Avec le blueprint, « {entityId} » fonctionnerait autrement qu’aujourd’hui. Veuillez confirmer explicitement.",
   BLUEPRINT_ALREADY_USED: "« {entityId} » fonctionne déjà à partir d’un blueprint.",
+  BLUEPRINT_ADOPT_NOT_ORIGIN:
+    "« {entityId} » ne peut pas passer sur ce blueprint : seule l’automatisation à partir de laquelle il a été créé le peut.",
   HELPER_NOT_DELETABLE:
     "{entityId} ne peut pas être supprimé ici. Pour l'instant, supprimez les entrées de type modèle et groupe dans Home Assistant.",
 };

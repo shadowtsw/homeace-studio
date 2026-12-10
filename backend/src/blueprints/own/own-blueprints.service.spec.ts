@@ -319,7 +319,7 @@ describe("OwnBlueprintsService", () => {
     const { own, versions, plainAutomation, recipeFrom, storedConfig } = setup();
     const { entityId, config } = await plainAutomation();
     const made = recipeFrom(config);
-    const summary = await own.create({ recipe: made.recipe });
+    const summary = await own.create({ recipe: made.recipe, fromEntityId: entityId });
     const ref = { domain: DOMAIN, path: summary.path };
 
     const adopted = await own.adoptFlow({
@@ -346,7 +346,7 @@ describe("OwnBlueprintsService", () => {
     const { own, plainAutomation, recipeFrom, storedConfig } = setup();
     const { entityId, config } = await plainAutomation();
     const made = recipeFrom(config);
-    const summary = await own.create({ recipe: made.recipe });
+    const summary = await own.create({ recipe: made.recipe, fromEntityId: entityId });
     const ref = { domain: DOMAIN, path: summary.path };
     const other = { ...made.values, [Object.keys(made.values)[0]]: "binary_sensor.hall_motion" };
 
@@ -363,7 +363,7 @@ describe("OwnBlueprintsService", () => {
     const { own, plainAutomation, recipeFrom } = setup();
     const { entityId, config } = await plainAutomation();
     const made = recipeFrom(config);
-    const summary = await own.create({ recipe: made.recipe });
+    const summary = await own.create({ recipe: made.recipe, fromEntityId: entityId });
 
     await expect(
       own.adoptFlow({
@@ -383,5 +383,46 @@ describe("OwnBlueprintsService", () => {
         allowDifferent: true,
       }),
     ).rejects.toMatchObject({ response: { message: "BLUEPRINT_VALUES_MISSING" } });
+  });
+
+  it("switches only the automation the blueprint was made from", async () => {
+    const { own, plainAutomation, recipeFrom, storedConfig } = setup();
+    const { entityId, config } = await plainAutomation();
+    const other = await plainAutomation("plain2");
+    const made = recipeFrom(config);
+    const summary = await own.create({ recipe: made.recipe, fromEntityId: entityId });
+    const unbound = await own.create({ recipe: made.recipe });
+
+    await expect(
+      own.adoptFlow({
+        domain: DOMAIN,
+        path: summary.path,
+        entityId: other.entityId,
+        values: made.values,
+        allowDifferent: true,
+      }),
+    ).rejects.toMatchObject({ response: { message: "BLUEPRINT_ADOPT_NOT_ORIGIN" } });
+    // One without its origin on record (made outside HomeAce or before 0.17.0): none may
+    await expect(
+      own.adoptFlow({
+        domain: DOMAIN,
+        path: unbound.path,
+        entityId,
+        values: made.values,
+        allowDifferent: true,
+      }),
+    ).rejects.toMatchObject({ response: { message: "BLUEPRINT_ADOPT_NOT_ORIGIN" } });
+    expect((await storedConfig("plain2"))?.use_blueprint).toBeUndefined();
+    expect((await storedConfig("plain1"))?.use_blueprint).toBeUndefined();
+  });
+
+  it("refuses an origin of another kind than the blueprint", async () => {
+    const { own, plainAutomation, recipeFrom } = setup();
+    const { config } = await plainAutomation();
+    const made = recipeFrom(config);
+
+    await expect(
+      own.create({ recipe: made.recipe, fromEntityId: "script.morning" }),
+    ).rejects.toMatchObject({ response: { message: "VALIDATION_FAILED" } });
   });
 });

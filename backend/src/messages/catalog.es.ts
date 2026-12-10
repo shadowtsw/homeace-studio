@@ -200,6 +200,8 @@ export const CATALOG_ES: Catalog = {
   BLUEPRINT_ADOPT_DIFFERS:
     "Con el blueprint, “{entityId}” funcionaría de otra forma que ahora. Confírmalo expresamente.",
   BLUEPRINT_ALREADY_USED: "“{entityId}” ya funciona desde un blueprint.",
+  BLUEPRINT_ADOPT_NOT_ORIGIN:
+    "“{entityId}” no puede pasar a este blueprint: solo puede hacerlo la automatización a partir de la cual se creó.",
   HELPER_NOT_DELETABLE:
     "{entityId} no se puede eliminar aquí. Por ahora, elimina los ayudantes de plantilla y de grupo en Home Assistant.",
 };
