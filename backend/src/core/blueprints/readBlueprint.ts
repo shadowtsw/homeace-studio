@@ -16,6 +16,7 @@ import {
 import { variablesIn } from "./formulas";
 import { fieldOf, readSelector } from "./selectors";
 import { hasOwn, isInputRef, isRecord, isTemplate, own, plainText, walk, type Raw } from "./tree";
+import { readVisible, type Visible } from "./visibility";
 
 /** Keys that hold variables; an input bound there is read by formulas through the variable's name. */
 const VARIABLE_KEYS = ["variables", "trigger_variables"];
@@ -91,6 +92,7 @@ function readInputs(raw: unknown): { inputs: BlueprintInput[]; sections: Bluepri
         icon: plainText({ text: own(definition, "icon"), maxLength: 100 }),
         collapsed: own(definition, "collapsed") === true,
         inputs: keys,
+        ...visibleOf(definition),
       });
       for (const innerKey of keys)
         inputs.push(readInput(innerKey, own(inner as Raw, innerKey), key));
@@ -119,7 +121,15 @@ function readInput(key: string, definition: unknown, section: string | null): Bl
     hasDefault,
     ...(hasDefault ? { default: structuredClone(own(raw, "default")) } : {}),
     section,
+    ...visibleOf(raw),
   };
+}
+
+/** `visible` as written, when it fits HA's schema (the gate refused anything else before). */
+function visibleOf(definition: Raw): { visible?: Visible } {
+  if (!hasOwn(definition, "visible")) return {};
+  const { visible } = readVisible(own(definition, "visible"), "");
+  return visible === null ? {} : { visible };
 }
 
 function placesIn(body: Raw, inputs: BlueprintInput[]): InputPlace[] {

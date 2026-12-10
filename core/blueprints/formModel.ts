@@ -14,6 +14,7 @@ import {
   type ThingFilter,
 } from "./selectors";
 import { hasOwn, isRecord, isTemplate, own, type Raw } from "./tree";
+import { hiddenInputs, visibilityInputs, withoutEmptyValues, type Visible } from "./visibility";
 
 /**
  * The form of a blueprint (scene A3 "Ausfüllen", A4 "Werte ändern") as a pure function: which group
@@ -47,6 +48,11 @@ export const FIELD_STATE = {
   ok: "ok",
   /** Optional, nothing set: the default applies. */
   byDefault: "byDefault",
+  /**
+   * Hidden by `visible` with these values (HA 2026.11): not shown, never missing, and HA runs it
+   * with its default whatever value it has.
+   */
+  hidden: "hidden",
 } as const;
 export type FieldState = (typeof FIELD_STATE)[keyof typeof FIELD_STATE];
 
@@ -85,6 +91,9 @@ export type FormInput = {
   /** Required: no default. */
   isRequired: boolean;
   section: string | null;
+  /** For `visible`: the default HA compares with when no value is given. */
+  default?: unknown;
+  visible?: Visible;
 };
 
 export type FormField = {
@@ -112,6 +121,8 @@ export type FormModel = {
   canCreate: boolean;
   missing: string[];
   wrong: string[];
+  /** Hidden by `visible`; left out of need, plug and settings. */
+  hidden: string[];
 };
 
 /** The home as far as checking values needs it. */
@@ -126,13 +137,20 @@ export function buildForm({
   sections,
   values,
   home,
+  isVisibleApplied = true,
 }: {
   inputs: FormInput[];
   sections: BlueprintSection[];
   values: Raw;
   home: HomeFacts;
+  /**
+   * Hide inputs by `visible` like HA while filling in and changing values; false where the whole
+   * recipe is shown (looking, editing an own blueprint).
+   */
+  isVisibleApplied?: boolean;
 }): FormModel {
   const check = createChecker(home);
+  const hidden = isVisibleApplied ? hiddenOf(inputs, sections, values) : new Set<string>();
   const fields = inputs.map((input): FormField => {
     const group = groupOf(input);
     const hasValue = hasOwn(values, input.key) && !isEmptyValue(values[input.key]);
@@ -144,13 +162,15 @@ export function buildForm({
         : valueKind === VALUE_KIND.helper
           ? checkHelper(home, value as string)
           : [];
-    const state = !hasValue
-      ? input.isRequired
-        ? FIELD_STATE.missing
-        : FIELD_STATE.byDefault
-      : problems.length > 0
-        ? FIELD_STATE.wrong
-        : FIELD_STATE.ok;
+    const state = hidden.has(input.key)
+      ? FIELD_STATE.hidden
+      : !hasValue
+        ? input.isRequired
+          ? FIELD_STATE.missing
+          : FIELD_STATE.byDefault
+        : problems.length > 0
+          ? FIELD_STATE.wrong
+          : FIELD_STATE.ok;
 
     return {
       key: input.key,
@@ -164,7 +184,9 @@ export function buildForm({
   });
 
   const keysOf = (group: FormGroup) =>
-    fields.filter((field) => field.group === group).map((field) => field.key);
+    fields
+      .filter((field) => field.group === group && !hidden.has(field.key))
+      .map((field) => field.key);
   const plug = keysOf(FORM_GROUP.plug);
   const isLarge = inputs.length > SECTIONS_FROM;
 
@@ -172,7 +194,11 @@ export function buildForm({
     fields,
     need: keysOf(FORM_GROUP.need),
     plug,
-    settings: settingsSections(inputs, sections, isLarge),
+    settings: settingsSections(
+      inputs.filter((input) => !hidden.has(input.key)),
+      sections,
+      isLarge,
+    ),
     isPlugOpen: plug.length <= PLUG_OPEN_UP_TO,
     isLarge,
     canCreate: fields.every((field) => field.state !== FIELD_STATE.missing),
@@ -180,7 +206,23 @@ export function buildForm({
       .filter((field) => field.state === FIELD_STATE.missing)
       .map((field) => field.key),
     wrong: fields.filter((field) => field.state === FIELD_STATE.wrong).map((field) => field.key),
+    hidden: [...hidden],
   };
+}
+
+/** HA's hidden inputs for the values as HomeAce stores them (empty ones left out). */
+function hiddenOf(inputs: FormInput[], sections: BlueprintSection[], values: Raw): Set<string> {
+  const withVisible = visibilityInputs({
+    inputs: inputs.map((input) => ({
+      key: input.key,
+      section: input.section,
+      hasDefault: !input.isRequired,
+      ...(input.isRequired ? {} : { default: input.default }),
+      ...(input.visible !== undefined ? { visible: input.visible } : {}),
+    })),
+    sections,
+  });
+  return hiddenInputs({ inputs: withVisible, values: withoutEmptyValues(values) });
 }
 
 function groupOf(input: FormInput): FormGroup {

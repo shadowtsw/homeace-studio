@@ -1,5 +1,6 @@
-import type { BlueprintInput } from "./blueprintFormat";
+import type { BlueprintInput, BlueprintSection } from "./blueprintFormat";
 import { copyTree, hasOwn, isInputRef, isRecord, own, type Raw } from "./tree";
+import { hiddenInputs, visibilityInputs } from "./visibility";
 
 export type SubstituteResult = {
   /** The automation or script as HA would run it; null when an input is missing. */
@@ -13,25 +14,31 @@ export type SubstituteResult = {
  * the automation's own keys on top (alias, description, and, as probe9 showed, own triggers,
  * conditions, actions or mode replace those of the blueprint). Like HA's `blueprint/substitute`,
  * without HA: for the dry run of a blueprint automation, the preview while filling in, and the round
- * trip tests.
+ * trip tests. An input hidden by `visible` runs with its default, or null without one, whatever
+ * value it has, and is never missing (HA's `inputs_with_default`, 2026.11).
  *
  * @param own - The automation's keys besides `use_blueprint` (alias, description, id, …).
  */
 export function substitute({
   body,
   inputs,
+  sections = [],
   values,
   own: ownKeys = {},
 }: {
   body: Raw;
   inputs: BlueprintInput[];
+  /** For a section's `visible`. */
+  sections?: BlueprintSection[];
   values: Raw;
   own?: Raw;
 }): SubstituteResult {
   const missing: string[] = [];
   const valueOf = new Map<string, unknown>();
+  const hidden = hiddenInputs({ inputs: visibilityInputs({ inputs, sections }), values });
   for (const input of inputs) {
-    if (hasOwn(values, input.key)) valueOf.set(input.key, values[input.key]);
+    if (hidden.has(input.key)) valueOf.set(input.key, input.hasDefault ? input.default : null);
+    else if (hasOwn(values, input.key)) valueOf.set(input.key, values[input.key]);
     else if (input.hasDefault) valueOf.set(input.key, input.default);
     else missing.push(input.key);
   }

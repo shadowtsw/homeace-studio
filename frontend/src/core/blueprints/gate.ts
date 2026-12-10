@@ -29,6 +29,7 @@ import {
   own,
   type Raw,
 } from "./tree";
+import { readVisible } from "./visibility";
 
 /**
  * The gate ("Türsteher") for a blueprint from outside: a link, a file, pasted text. Whoever parses
@@ -211,6 +212,7 @@ function createGate() {
         continue;
       }
       onlyKeys(definition, SECTION_KEYS, path);
+      checkVisible(definition, path);
       const inner = own(definition, "input");
       if (!isRecord(inner)) {
         report(GATE_PROBLEM.wrongType, `${path}.input`);
@@ -237,6 +239,7 @@ function createGate() {
       return;
     }
     onlyKeys(definition, INPUT_KEYS, path);
+    checkVisible(definition, path);
     for (const textKey of ["name", "description"]) {
       const text = own(definition, textKey);
       if (text !== undefined && text !== null && typeof text !== "string") {
@@ -245,6 +248,14 @@ function createGate() {
     }
     if (readSelector(own(definition, "selector")) === null)
       report(GATE_PROBLEM.badSelector, `${path}.selector`);
+  }
+
+  /** `visible` of an input or a section strictly by HA's schema (`visibility.ts`). */
+  function checkVisible(definition: Raw, path: string): void {
+    if (!hasOwn(definition, "visible")) return;
+    const { problems: found } = readVisible(own(definition, "visible"), `${path}.visible`);
+    for (const problem of found)
+      report(GATE_PROBLEM.badVisible, problem.path, { reason: problem.reason });
   }
 
   function onlyKeys(raw: Raw, allowed: readonly string[], path: string): void {
