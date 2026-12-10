@@ -14,6 +14,9 @@ const UNIT_NOT_OFFERED = "ENTITY_UNIT_NOT_OFFERED";
 /** A code that must never leave HA through the app. */
 const SECRET_CODE = "4711";
 const CHECK_ICON = "mdi:test-tube";
+const VALIDATION_FAILED = "VALIDATION_FAILED";
+/** Half a character pair (a lone surrogate): HA's JSON reader refuses it and drops the connection. */
+const HALF_CHARACTER = "\ud800";
 
 export const ENTITY_CHECKS = [
   {
@@ -50,6 +53,11 @@ export const ENTITY_CHECKS = [
     area: "Entities",
     name: "several at once: labels and favorite, one result each",
     run: checkBulk,
+  },
+  {
+    area: "Entities",
+    name: "half a character pair in a name: refused before HA, the connection stays",
+    run: checkHalfCharacter,
   },
 ];
 
@@ -134,6 +142,32 @@ async function lightWithoutName(context) {
   throw new Error(
     `no demo light without a name of its own among ${lights.join(", ")}`,
   );
+}
+
+/**
+ * A name with half a character pair never reaches HA (the app checks every text before sending);
+ * the next save over the same connection works.
+ */
+async function checkHalfCharacter(context) {
+  const { entityId } = await lightWithoutName(context);
+  try {
+    const refused = await context.app.request("PATCH", `/api/entities/${entityId}`, {
+      name: `Check lamp ${HALF_CHARACTER}`,
+    });
+    assert(
+      refused.status === 400 && refused.message === VALIDATION_FAILED,
+      `half a character: ${refused.status} ${refused.message}`,
+    );
+    const untouched = await registryEntry(context, entityId);
+    assert(untouched.name === null, `name saved anyway: ${untouched.name}`);
+
+    await context.app.ok("PATCH", `/api/entities/${entityId}`, { name: "Check lamp" });
+    const saved = await registryEntry(context, entityId);
+    assert(saved.name === "Check lamp", `next save: ${saved.name}`);
+    return `${entityId}: refused (${refused.message}), the next save went through`;
+  } finally {
+    await context.app.ok("PATCH", `/api/entities/${entityId}`, { name: null });
+  }
 }
 
 async function checkEntityArea(context) {
