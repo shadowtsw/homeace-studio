@@ -1,6 +1,7 @@
 import { BadRequestException, Inject, Injectable } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
+import { requireWholeCharacters } from "src/common/utils/half-character";
 import { hasUnsafeInteger } from "src/common/utils/unsafe-integer";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import type { HaEndpoint } from "./ha-endpoint";
@@ -81,6 +82,10 @@ export class HaRestService {
     await this.readOrThrow(await this.send({ method: "DELETE", path }));
   }
 
+  /**
+   * @throws BadRequestException `VALIDATION_FAILED` before sending, when a text holds half a
+   *   character pair (HA would refuse the whole body).
+   */
   private send({
     method,
     path,
@@ -90,6 +95,8 @@ export class HaRestService {
     path: string;
     body?: unknown;
   }): Promise<Response> {
+    requireWholeCharacters(body);
+
     return fetch(this.endpoint.restUrl + PATH_SEPARATOR + path, {
       method,
       headers: {

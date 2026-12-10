@@ -137,6 +137,32 @@ describe("HaConnectionService", () => {
     ]);
   });
 
+  it("never sends a text with half a character pair, so HA keeps the connection", async () => {
+    const { socket, result } = await startLoggedIn(service, "config/entity_registry/list");
+    socket.receive({ id: socket.lastCommandId(), type: "result", success: true, result: [] });
+    await result;
+    const sentBefore = socket.sent.length;
+
+    const refused = service.call({
+      type: "config/entity_registry/update",
+      payload: { entity_id: "light.kitchen", icon: "mdi:lamp\ud800" },
+    });
+
+    await expect(refused).rejects.toMatchObject({
+      response: {
+        message: "VALIDATION_FAILED",
+        fields: [{ field: "icon", message: "INVALID_VALUE" }],
+      },
+    });
+    expect(socket.sent).toHaveLength(sentBefore);
+
+    const next = service.call({ type: "config/entity_registry/list" });
+    await flushPromises();
+    socket.receive({ id: socket.lastCommandId(), type: "result", success: true, result: [] });
+    await expect(next).resolves.toEqual([]);
+    expect(FakeSocket.instances).toHaveLength(1);
+  });
+
   it("says HA did not answer in time when a command gets no result", async () => {
     jest.useFakeTimers({ doNotFake: ["setImmediate"] });
     const { result } = await startLoggedIn(service, "config/config_entries/flow");

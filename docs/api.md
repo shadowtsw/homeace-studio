@@ -17,6 +17,12 @@ automation, script, scene or blueprint or the overlay grows past its size (`DEMO
 `demo/demo.constants.ts`, `DemoLimitError`, checked in `demo/fake-ha/limits.ts` and the demo's
 memory overlay). Nothing is changed then. The real app never sends it.
 
+Nothing reaches HA with a text that holds half a character pair (a lone surrogate, in a value or a
+key): `HaConnectionService` and `HaRestService` check every payload before sending and answer
+`400 VALIDATION_FAILED` with the field (`fields: [{ field: "icon", message: "INVALID_VALUE" }]`),
+since HA would refuse the body, and on the WebSocket drop the whole connection
+(`common/utils/half-character.ts`; the demo's stand-ins check the same).
+
 Every request body has 100 KB at most (`API_BODY_LIMIT` in `main.ts`); beyond it the answer is
 `413 REQUEST_FAILED`. Client errors of the body parsers keep their status and are not logged as
 errors (`api-exception.filter.ts`).
