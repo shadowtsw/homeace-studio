@@ -42,6 +42,7 @@ const v2 = { ingredients: [ingredient("door", "Tür"), ingredient("delay", "Daue
 const v3 = { ingredients: [ingredient("door", "Tür")] } as Recipe;
 const view: OwnVersionsView = {
   ...target,
+  isTrimmedForSize: false,
   versions: [
     {
       number: 2,
