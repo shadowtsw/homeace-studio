@@ -14,6 +14,9 @@ import type {
   FindEntityIdOptions,
 } from "./helper.repository";
 
+/** Used when HA names no time zone (it always does; a safe fallback). */
+const FALLBACK_TIME_ZONE = "UTC";
+
 /** HA names the id field after the type: `input_boolean_id`, `counter_id`, … */
 const HELPER_ID_FIELD_SUFFIX = "_id";
 
@@ -51,6 +54,12 @@ export class HaHelpersRepository implements HelperRepository {
     });
 
     return items.find((item) => item.id === helperId) ?? null;
+  }
+
+  async findTimeZone(): Promise<string> {
+    const config = await this.ha.call<{ time_zone?: string }>({ type: HA_COMMAND.getConfig });
+
+    return config.time_zone || FALLBACK_TIME_ZONE;
   }
 
   async update({ type, helperId, payload }: UpdateHelperOptions): Promise<void> {

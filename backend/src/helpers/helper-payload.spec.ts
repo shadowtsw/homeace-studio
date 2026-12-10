@@ -190,6 +190,36 @@ describe("helperSettingsOf", () => {
     });
   });
 
+  it("gives a schedule its seven days, without an empty data object (HA leaves it out too)", () => {
+    const settings = helperSettingsOf({
+      type: "schedule",
+      item: {
+        id: "bad",
+        name: "Bad",
+        monday: [
+          { from: "06:00:00", to: "07:00:00", data: {} },
+          { from: "20:00:00", to: "21:00:00", data: { mode: "eco" } },
+        ],
+        sunday: "not a list",
+      },
+    });
+
+    expect(JSON.stringify(settings.week)).toBe(
+      JSON.stringify({
+        monday: [
+          { from: "06:00:00", to: "07:00:00" },
+          { from: "20:00:00", to: "21:00:00", data: { mode: "eco" } },
+        ],
+        tuesday: [],
+        wednesday: [],
+        thursday: [],
+        friday: [],
+        saturday: [],
+        sunday: [],
+      }),
+    );
+  });
+
   it("round-trips: what it reads builds the same payload again", () => {
     const stored = { min: 0, max: 255, mode: "password", pattern: "[a-z]*" };
     const settings = helperSettingsOf({ type: "input_text", item: stored });

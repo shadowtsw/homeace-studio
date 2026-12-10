@@ -24,6 +24,7 @@ function setup(
     update,
     findStored,
     findRegistration: jest.fn().mockResolvedValue(registration),
+    findTimeZone: jest.fn().mockResolvedValue("Europe/Berlin"),
     findEntityId: jest.fn(() => {
       lookups++;
       const isRegistered = entityIdAfterAttempts !== null && lookups >= entityIdAfterAttempts;

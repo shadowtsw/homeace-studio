@@ -120,6 +120,14 @@ export const CATALOG_DE: Catalog = {
     "Diese Home-Assistant-Version lässt die Einstellung „{field}“ nach dem Anlegen nicht mehr ändern. Es wurde nichts geändert.",
   TEMPLATE_REFUSED:
     "Home Assistant hat den Template-Helfer nicht angenommen. Es wurde nichts geändert.",
+  SCHEDULE_SHAPE: "Der Wochenplan hat nicht die erwartete Form. Es wurde nichts geändert.",
+  SCHEDULE_TIME:
+    "Eine Uhrzeit im Wochenplan ist nicht gültig: Von muss vor Bis liegen, 24:00 nur als Ende. Es wurde nichts geändert.",
+  SCHEDULE_OVERLAP: "Zwei Blöcke an einem Tag überschneiden sich. Es wurde nichts geändert.",
+  SCHEDULE_TOO_MANY:
+    "Zu viele Blöcke an einem Tag (höchstens {maxBlocks}) oder Zusatzwerte an einem Block (höchstens {maxData}). Es wurde nichts geändert.",
+  SCHEDULE_EXTRA_INVALID:
+    "Der Zusatzwert „{key}“ geht so nicht: Name nur aus a–z, 0–9 und _ (höchstens 50 Zeichen, nicht next_event, editable, friendly_name, icon), Wert Text (höchstens 255 Zeichen), Zahl oder Ja/Nein. Es wurde nichts geändert.",
   SCENE_SAVED: "Szene in Home Assistant gespeichert.",
   SCENE_NOT_EDITABLE:
     "{entityId} lässt sich hier nicht bearbeiten: Die Szene steht nicht in scenes.yaml (z. B. aus einem Package).",

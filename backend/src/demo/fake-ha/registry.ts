@@ -5,6 +5,7 @@ import type { DemoEntity } from "../demo-home";
 import { deviceIdOf, registryIdOf } from "../demo-ids";
 import { ensureCategory } from "./categories";
 import { emit, type FakeHaData } from "./data";
+import { applyScheduleState, checkedScheduleItem } from "./schedules";
 import {
   domainOf,
   ERROR_CODE,
@@ -127,6 +128,12 @@ export function addEntity({ ha, entity }: { ha: FakeHaData; entity: DemoEntity }
     last_updated: entity.lastReported ?? entity.lastChanged ?? now(),
     last_reported: entity.lastReported ?? entity.lastChanged ?? now(),
   });
+
+  if (entity.scheduleWeek) {
+    const item = checkedScheduleItem({ name: entity.name, ...entity.scheduleWeek });
+    ha.helperItems.set(`schedule.${entity.uniqueId ?? entity.entityId}`, item);
+    applyScheduleState({ ha, entityId: entity.entityId, item });
+  }
 
   if (entity.config && domainOf(entity.entityId) === "scene") {
     ha.sceneConfigs.set(entity.uniqueId ?? entity.entityId, structuredClone(entity.config));

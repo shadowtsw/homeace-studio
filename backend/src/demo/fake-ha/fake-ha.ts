@@ -167,7 +167,12 @@ export class FakeHa {
           config: flowConfigOf({ ha, kind: "script", entityId: String(payload.entity_id) }),
         };
       case HA_COMMAND.getConfig:
-        return { version: DEMO_HA_VERSION, unit_system: { temperature: this.temperatureUnit } };
+        // The demo's schedules run on the server's clock (fake-ha/schedules.ts), so its zone is HA's
+        return {
+          version: DEMO_HA_VERSION,
+          unit_system: { temperature: this.temperatureUnit },
+          time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        };
       case HA_COMMAND.unsubscribeEvents:
         return null;
       case HA_COMMAND.blueprintList:
