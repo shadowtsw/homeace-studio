@@ -1432,7 +1432,7 @@ export default {
     checkAll: "Alle auswählen",
     clearChecked: "Auswahl aufheben",
     emptyFolder:
-      "Noch leer. Zieh Einträge auf diesen Ordner im Baum links, oder wähle ihn bei einem Eintrag unter Eigenschaften → Kategorie.",
+      "Noch leer. Zieh Einträge auf diesen Ordner im Baum links, oder wähle ihn bei einem Eintrag unter Eigenschaften → Ort.",
     newSubfolder: "Unterordner anlegen",
     newFolder: "Neuer Ordner",
     new: "Neu",
@@ -1505,11 +1505,13 @@ export default {
     copyName: "{name} (Kopie)",
     empty: "Wähle links einen Eintrag aus.",
     identity: "Identität",
+    /** Heading of the card with folder and area. */
+    place: "Ort",
     organization: "Ordnung",
     status: "Zustand",
     name: "Name",
     entityId: "Entity-ID",
-    category: "Kategorie",
+    category: "Ordner",
     area: "Bereich",
     labels: "Labels",
     state: "Aktueller Zustand",
@@ -1519,12 +1521,11 @@ export default {
     no: "Nein",
     none: "–",
     notInRegistry:
-      "Diese Entität stammt aus YAML ohne unique_id. Kategorie, Labels und Bereich lassen sich dafür nicht setzen.",
+      "Diese Entität stammt aus YAML ohne unique_id. Ordner, Labels und Bereich lassen sich dafür nicht setzen.",
     categoryPlaceholder: "z. B. Haus/Terrasse",
     categoryHint:
       "Neue Ordner entstehen automatisch, z. B. Haus/Pool. Oder einfach in den Baum ziehen.",
-    move: "Verschieben",
-    removeCategory: "Aus der Kategorie nehmen",
+    removeCategory: "Aus dem Ordner nehmen",
     moreFollows: "Weitere Bearbeitung folgt in den nächsten Schritten.",
     on: "An",
     off: "Aus",
@@ -3077,7 +3078,7 @@ export default {
       "Keine Kategorie umgestellt | Eine Kategorie umgestellt | {count} Kategorien umgestellt",
     proposalHidden: "Wird nicht mehr vorgeschlagen",
     moved: "„{name}“ nach {path} verschoben",
-    movedOut: "„{name}“ aus der Kategorie genommen",
+    movedOut: "„{name}“ aus dem Ordner genommen",
     renamed: "Keine Kategorie umbenannt | Eine Kategorie umbenannt | {count} Kategorien umbenannt",
     close: "Schließen",
     folderCreated: "Ordner {path} angelegt",
@@ -3537,9 +3538,7 @@ export default {
     areaWillFall:
       "Ohne eigenen Namen gehört der Bereich ans Gerät. Beim Speichern fällt der eigene Bereich „{own}“ weg, es gilt „{area}“ vom Gerät.",
     areaNeedsName:
-      "Sie heißt wie ihr Gerät. Home Assistant erlaubt dann keinen eigenen Bereich, er gehört ans Gerät.",
-    areaWithName:
-      "Mit eigenem Namen kann sie einen eigenen Bereich haben. Name und Bereich speichert HomeAce zusammen.",
+      "Sie heißt wie ihr Gerät. Home Assistant erlaubt dann keinen eigenen Bereich, er gehört ans Gerät. Mit einem eigenen Namen unter „Identität“ geht ein eigener Bereich.",
     deviceStands:
       "Das Gerät „{device}“ steht in {area} (1 Entität). | Das Gerät „{device}“ steht in {area} ({count} Entitäten).",
     changeDeviceArea: "Bereich des Geräts ändern …",

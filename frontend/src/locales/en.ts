@@ -1418,7 +1418,7 @@ const en: MessageSchema = {
     checkAll: "Select all",
     clearChecked: "Clear selection",
     emptyFolder:
-      "Still empty. Drag entries onto this folder in the tree on the left, or pick it for an entry under Properties → Category.",
+      "Still empty. Drag entries onto this folder in the tree on the left, or pick it for an entry under Properties → Location.",
     newSubfolder: "New subfolder",
     newFolder: "New folder",
     new: "New",
@@ -1490,11 +1490,12 @@ const en: MessageSchema = {
     copyName: "{name} (copy)",
     empty: "Pick an entry on the left.",
     identity: "Identity",
+    place: "Location",
     organization: "Organization",
     status: "Status",
     name: "Name",
     entityId: "Entity ID",
-    category: "Category",
+    category: "Folder",
     area: "Area",
     labels: "Labels",
     state: "Current state",
@@ -1504,12 +1505,11 @@ const en: MessageSchema = {
     no: "No",
     none: "–",
     notInRegistry:
-      "This entity comes from YAML without a unique_id. Category, labels and area cannot be set for it.",
+      "This entity comes from YAML without a unique_id. Folder, labels and area cannot be set for it.",
     categoryPlaceholder: "e.g. House/Terrace",
     categoryHint:
       "New folders are created automatically, e.g. House/Pool. Or just drag into the tree.",
-    move: "Move",
-    removeCategory: "Remove from category",
+    removeCategory: "Remove from folder",
     moreFollows: "More editing follows in the next steps.",
     on: "On",
     off: "Off",
@@ -3034,7 +3034,7 @@ const en: MessageSchema = {
     cleanedUp: "No category converted | One category converted | {count} categories converted",
     proposalHidden: "Will not be suggested again",
     moved: 'Moved "{name}" to {path}',
-    movedOut: 'Removed "{name}" from its category',
+    movedOut: 'Removed "{name}" from its folder',
     renamed: "No category renamed | One category renamed | {count} categories renamed",
     close: "Close",
     folderCreated: "Folder {path} created",
@@ -3487,9 +3487,7 @@ const en: MessageSchema = {
     areaWillFall:
       "Without a name of its own the area belongs to the device. Saving drops its own area “{own}”; “{area}” from the device applies.",
     areaNeedsName:
-      "It is named like its device. Home Assistant then allows no area of its own; it belongs to the device.",
-    areaWithName:
-      "With a name of its own it can have an area of its own. HomeAce saves name and area together.",
+      "It is named like its device. Home Assistant then allows no area of its own; it belongs to the device. With a name of its own under “Identity” it can have one.",
     deviceStands:
       "The device “{device}” is in {area} (1 entity). | The device “{device}” is in {area} ({count} entities).",
     changeDeviceArea: "Change the device's area …",

@@ -44,7 +44,7 @@ describe("HelperSettingsFields: sections in the settings tab (owner, 05.12.)", (
 
   it("puts every field into a card of its section", () => {
     const wrapper = show({ type: "input_number", hasSections: true });
-    const cards = wrapper.findAll(".helper-settings__card");
+    const cards = wrapper.findAll(".helper-settings__section .form-section__card");
 
     expect(cards.map((card) => card.findAll(".helper-settings__field").length)).toEqual([3, 2]);
   });
@@ -62,5 +62,17 @@ describe("HelperSettingsFields: sections in the settings tab (owner, 05.12.)", (
 
     expect(wrapper.text()).toContain("Keine weiteren Einstellungen nötig.");
     expect(wrapper.findAll("section")).toHaveLength(0);
+  });
+});
+
+describe("HelperSettingsFields: on/off as switches (docs/ui/layout.md → Edit fields)", () => {
+  it("a date-time helper has two switches and no checkbox; a switch sets the value", async () => {
+    const wrapper = show({ type: "input_datetime", hasSections: true });
+    const switches = wrapper.findAll("[role=switch]");
+
+    expect(wrapper.find("input[type=checkbox]").exists()).toBe(false);
+    expect(switches).toHaveLength(2);
+    await switches[1]!.trigger("click");
+    expect(wrapper.props("modelValue")).toEqual({ hasTime: true });
   });
 });

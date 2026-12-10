@@ -1430,7 +1430,7 @@ const es: MessageSchema = {
     checkAll: "Seleccionar todo",
     clearChecked: "Borrar selección",
     emptyFolder:
-      "Todavía vacía. Arrastra entradas a esta carpeta en el árbol de la izquierda, o elígela para una entrada en Propiedades → Categoría.",
+      "Todavía vacía. Arrastra entradas a esta carpeta en el árbol de la izquierda, o elígela para una entrada en Propiedades → Ubicación.",
     newSubfolder: "Nueva subcarpeta",
     newFolder: "Nueva carpeta",
     new: "Nuevo",
@@ -1502,11 +1502,12 @@ const es: MessageSchema = {
     copyName: "{name} (copia)",
     empty: "Elige una entrada a la izquierda.",
     identity: "Identidad",
+    place: "Ubicación",
     organization: "Organización",
     status: "Estado",
     name: "Nombre",
     entityId: "ID de entidad",
-    category: "Categoría",
+    category: "Carpeta",
     area: "Área",
     labels: "Etiquetas",
     state: "Estado actual",
@@ -1516,12 +1517,11 @@ const es: MessageSchema = {
     no: "No",
     none: "–",
     notInRegistry:
-      "Esta entidad viene de YAML sin unique_id. No se le pueden asignar categoría, etiquetas ni área.",
+      "Esta entidad viene de YAML sin unique_id. No se le pueden asignar carpeta, etiquetas ni área.",
     categoryPlaceholder: "p. ej. Casa/Terraza",
     categoryHint:
       "Las carpetas nuevas se crean automáticamente, p. ej. Casa/Piscina. O simplemente arrastra al árbol.",
-    move: "Mover",
-    removeCategory: "Quitar de la categoría",
+    removeCategory: "Quitar de la carpeta",
     moreFollows: "Más opciones de edición llegarán en los próximos pasos.",
     on: "Encendido",
     off: "Apagado",
@@ -3072,7 +3072,7 @@ const es: MessageSchema = {
       "Ninguna categoría convertida | Una categoría convertida | {count} categorías convertidas",
     proposalHidden: "No se volverá a sugerir",
     moved: "“{name}” movido a {path}",
-    movedOut: "“{name}” quitado de su categoría",
+    movedOut: "“{name}” quitado de su carpeta",
     renamed:
       "Ninguna categoría renombrada | Una categoría renombrada | {count} categorías renombradas",
     close: "Cerrar",
@@ -3535,9 +3535,7 @@ const es: MessageSchema = {
     areaWillFall:
       "Sin nombre propio, el área pertenece al dispositivo. Al guardar desaparece su área propia «{own}»; vale «{area}» del dispositivo.",
     areaNeedsName:
-      "Se llama como su dispositivo. Home Assistant no permite entonces un área propia; pertenece al dispositivo.",
-    areaWithName:
-      "Con nombre propio puede tener un área propia. HomeAce guarda nombre y área juntos.",
+      "Se llama como su dispositivo. Home Assistant no permite entonces un área propia; pertenece al dispositivo. Con un nombre propio en «Identidad» puede tener una.",
     deviceStands:
       "El dispositivo «{device}» está en {area} (1 entidad). | El dispositivo «{device}» está en {area} ({count} entidades).",
     changeDeviceArea: "Cambiar el área del dispositivo …",

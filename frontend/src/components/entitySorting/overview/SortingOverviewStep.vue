@@ -9,89 +9,102 @@
   </p>
 
   <div v-if="stats" class="overview__cards">
-    <section class="overview__card">
-      <h3>
-        {{ t("entitySorting.overview.funnelTitle", { from: stats.unsorted, to: stats.bundles }) }}
-      </h3>
-      <div class="overview__funnel">
-        <SortingFunnelRow
-          :label="t('entitySorting.overview.unsorted')"
-          :count="stats.unsorted"
-          :max="stats.unsorted"
-          kind="total"
-        />
-        <SortingFunnelRow
-          :label="t('entitySorting.overview.yaml')"
-          :count="stats.stateOnly.length"
-          :max="stats.unsorted"
-          kind="minus"
-        >
-          <button class="overview__link" type="button" @click="isYamlWhyOpen = !isYamlWhyOpen">
-            {{ t("entitySorting.overview.why") }}
-          </button>
-        </SortingFunnelRow>
-        <p v-if="isYamlWhyOpen" class="overview__why">
-          {{ t("entitySorting.overview.yamlWhy") }} {{ stats.stateOnly.join(", ") }}
-        </p>
-        <SortingFunnelRow
-          :label="
-            sorting.options.includeHidden
-              ? t('entitySorting.overview.hiddenIncluded')
-              : t('entitySorting.overview.hidden')
-          "
-          :count="sorting.options.includeHidden ? 0 : stats.hidden"
-          :max="stats.unsorted"
-          kind="minus"
-        />
-        <SortingFunnelRow
-          :label="t('entitySorting.overview.ignored')"
-          :count="stats.ignored"
-          :max="stats.unsorted"
-          kind="minus"
-        >
-          <button
-            v-if="stats.ignored"
-            class="overview__link"
-            type="button"
-            @click="sorting.resetIgnored()"
+    <!-- Each card with its heading above it, like the options beside it and "Eigenschaften" -->
+    <div class="overview__column">
+      <section class="overview__block">
+        <h3>
+          {{ t("entitySorting.overview.funnelTitle", { from: stats.unsorted, to: stats.bundles }) }}
+        </h3>
+        <div class="overview__card">
+          <div class="overview__funnel">
+            <SortingFunnelRow
+              :label="t('entitySorting.overview.unsorted')"
+              :count="stats.unsorted"
+              :max="stats.unsorted"
+              kind="total"
+            />
+            <SortingFunnelRow
+              :label="t('entitySorting.overview.yaml')"
+              :count="stats.stateOnly.length"
+              :max="stats.unsorted"
+              kind="minus"
+            >
+              <button class="overview__link" type="button" @click="isYamlWhyOpen = !isYamlWhyOpen">
+                {{ t("entitySorting.overview.why") }}
+              </button>
+            </SortingFunnelRow>
+            <p v-if="isYamlWhyOpen" class="overview__why">
+              {{ t("entitySorting.overview.yamlWhy") }} {{ stats.stateOnly.join(", ") }}
+            </p>
+            <SortingFunnelRow
+              :label="
+                sorting.options.includeHidden
+                  ? t('entitySorting.overview.hiddenIncluded')
+                  : t('entitySorting.overview.hidden')
+              "
+              :count="sorting.options.includeHidden ? 0 : stats.hidden"
+              :max="stats.unsorted"
+              kind="minus"
+            />
+            <SortingFunnelRow
+              :label="t('entitySorting.overview.ignored')"
+              :count="stats.ignored"
+              :max="stats.unsorted"
+              kind="minus"
+            >
+              <button
+                v-if="stats.ignored"
+                class="overview__link"
+                type="button"
+                @click="sorting.resetIgnored()"
+              >
+                {{ t("entitySorting.overview.takeBack") }}
+              </button>
+            </SortingFunnelRow>
+            <SortingFunnelRow
+              :label="t('entitySorting.overview.remaining')"
+              :count="stats.offered"
+              :max="stats.unsorted"
+              kind="keep"
+            />
+          </div>
+
+          <div class="overview__decisions">
+            <span class="overview__big">{{ stats.bundles }}</span>
+            <span>{{ t("entitySorting.overview.decisions", { count: stats.offered }) }}</span>
+            <small>
+              {{ t("entitySorting.overview.devices", { count: stats.devices }, stats.devices) }} ·
+              {{ t("entitySorting.overview.system", { count: stats.system }, stats.system) }} ·
+              {{ t("entitySorting.overview.single", { count: stats.single }, stats.single) }}
+            </small>
+          </div>
+        </div>
+      </section>
+
+      <section class="overview__block">
+        <h3>{{ t("entitySorting.overview.nowTitle") }}</h3>
+        <div class="overview__card">
+          <div
+            class="overview__stack"
+            role="img"
+            :aria-label="t('entitySorting.overview.nowTitle')"
           >
-            {{ t("entitySorting.overview.takeBack") }}
-          </button>
-        </SortingFunnelRow>
-        <SortingFunnelRow
-          :label="t('entitySorting.overview.remaining')"
-          :count="stats.offered"
-          :max="stats.unsorted"
-          kind="keep"
-        />
-      </div>
-
-      <div class="overview__decisions">
-        <span class="overview__big">{{ stats.bundles }}</span>
-        <span>{{ t("entitySorting.overview.decisions", { count: stats.offered }) }}</span>
-        <small>
-          {{ t("entitySorting.overview.devices", { count: stats.devices }, stats.devices) }} ·
-          {{ t("entitySorting.overview.system", { count: stats.system }, stats.system) }} ·
-          {{ t("entitySorting.overview.single", { count: stats.single }, stats.single) }}
-        </small>
-      </div>
-
-      <h3>{{ t("entitySorting.overview.nowTitle") }}</h3>
-      <div class="overview__stack" role="img" :aria-label="t('entitySorting.overview.nowTitle')">
-        <span
-          v-for="level in LEVELS"
-          :key="level.key"
-          :class="`overview__level--${level.key}`"
-          :style="{ width: `${(100 * stats.levels[level.key]) / Math.max(1, stats.bundles)}%` }"
-        />
-      </div>
-      <div class="overview__legend">
-        <span v-for="level in LEVELS" :key="level.key">
-          <i :class="`overview__level--${level.key}`" />{{ t(level.label) }}
-          {{ stats.levels[level.key] }}
-        </span>
-      </div>
-    </section>
+            <span
+              v-for="level in LEVELS"
+              :key="level.key"
+              :class="`overview__level--${level.key}`"
+              :style="{ width: `${(100 * stats.levels[level.key]) / Math.max(1, stats.bundles)}%` }"
+            />
+          </div>
+          <div class="overview__legend">
+            <span v-for="level in LEVELS" :key="level.key">
+              <i :class="`overview__level--${level.key}`" />{{ t(level.label) }}
+              {{ stats.levels[level.key] }}
+            </span>
+          </div>
+        </div>
+      </section>
+    </div>
 
     <SortingOptionsCard :stats="stats" @undo="emit('undo')" />
   </div>
@@ -180,6 +193,18 @@ const stats = computed(() =>
   gap: 14px;
 }
 
+.overview__column {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* Like FormSection: the heading above the card */
+.overview__block h3 {
+  margin: 0 0 10px;
+  font: 700 15px/1.2 var(--font-display);
+}
+
 .overview__card {
   display: grid;
   gap: 12px;
@@ -187,11 +212,6 @@ const stats = computed(() =>
   padding: 16px;
   border: 1px solid var(--line);
   border-radius: 12px;
-}
-
-.overview__card h3 {
-  margin: 0;
-  font: 700 15.5px/1.3 var(--font-display);
 }
 
 .overview__funnel {

@@ -3,108 +3,121 @@
     {{ t("helper.fields.none") }}
   </p>
 
-  <!-- In the settings tab sections like "Eigenschaften" (heading, card); flat in the dialog -->
-  <section
+  <!-- In the settings tab sections like "Eigenschaften" (heading, card); flat in the dialog, which
+       is the card itself. Short values share a row in pairs (docs/ui/layout.md → "Edit fields") -->
+  <FormSection
     v-for="part in parts"
     :key="part.key"
     class="helper-settings__section"
     :class="{ 'helper-settings__section--flat': !hasSections }"
+    :title="hasSections ? t(`helperSettings.sections.${part.key}`) : undefined"
+    :is-flat="!hasSections"
   >
-    <h3 v-if="hasSections">{{ t(`helperSettings.sections.${part.key}`) }}</h3>
-    <div class="helper-settings__card">
-      <div v-if="part.fields.length" class="helper-settings__grid">
-        <label v-for="field in part.fields" :key="field.key" class="helper-settings__field">
-          <span class="field-label" :class="{ 'field-label--required': isRequired(field.key) }">
-            {{ t(`helper.fields.${field.label}`) }}
-          </span>
+    <FormField
+      v-for="field in part.fields"
+      :key="field.key"
+      v-slot="{ id, field: bound }"
+      class="helper-settings__field"
+      :label="t(`helper.fields.${field.label}`)"
+      :is-required="isRequired(field.key)"
+      is-half
+    >
+      <SelectField
+        v-if="field.kind === 'choice'"
+        :id="id"
+        :model-value="String(settings[field.key] ?? '')"
+        :class="{ 'is-invalid': isInvalid(field.key) }"
+        :options="
+          (field.choices ?? []).map((choice) => ({
+            value: choice,
+            label: t(`helper.choices.${choice}`),
+          }))
+        "
+        @update:model-value="(choice) => (settings[field.key] = choice)"
+        :aria-invalid="isInvalid(field.key) || undefined"
+      />
+      <span
+        v-else-if="field.kind === 'toggle'"
+        class="helper-settings__toggle"
+        :class="{ 'is-invalid': isInvalid(field.key) }"
+      >
+        <!-- On/off is always a switch (docs/ui/layout.md → "Edit fields"); its hint beside it -->
+        <SwitchToggle
+          v-bind="bound"
+          :model-value="settings[field.key] === true"
+          :label="t(`helper.fields.${field.label}`)"
+          :aria-invalid="isInvalid(field.key) || undefined"
+          @update:model-value="(isOn) => (settings[field.key] = isOn)"
+        />
+        <span>{{ t(`helper.fields.${field.label}Hint`) }}</span>
+      </span>
+      <input
+        v-else-if="field.kind === 'number'"
+        v-bind="bound"
+        :ref="(element) => remember(field.key, element)"
+        v-model.number="settings[field.key]"
+        class="field-input"
+        :class="{ 'is-invalid': isInvalid(field.key), 'is-missing': isMissing(field.key) }"
+        :aria-invalid="isInvalid(field.key) || isMissing(field.key) || undefined"
+        type="number"
+        :step="field.step ?? 'any'"
+      />
+      <input
+        v-else
+        v-bind="bound"
+        v-model="settings[field.key]"
+        class="field-input"
+        :class="{ 'is-invalid': isInvalid(field.key) }"
+        :aria-invalid="isInvalid(field.key) || undefined"
+        :placeholder="field.placeholder"
+      />
+    </FormField>
 
-          <SelectField
-            v-if="field.kind === 'choice'"
-            :model-value="String(settings[field.key] ?? '')"
-            :class="{ 'is-invalid': isInvalid(field.key) }"
-            :options="
-              (field.choices ?? []).map((choice) => ({
-                value: choice,
-                label: t(`helper.choices.${choice}`),
-              }))
-            "
-            @update:model-value="(choice) => (settings[field.key] = choice)"
-            :aria-invalid="isInvalid(field.key) || undefined"
-          />
-          <span
-            v-else-if="field.kind === 'toggle'"
-            class="helper-settings__toggle"
-            :class="{ 'is-invalid': isInvalid(field.key) }"
-          >
-            <input
-              v-model="settings[field.key]"
-              type="checkbox"
-              :aria-invalid="isInvalid(field.key) || undefined"
-            />
-            {{ t(`helper.fields.${field.label}Hint`) }}
-          </span>
-          <input
-            v-else-if="field.kind === 'number'"
-            :ref="(element) => remember(field.key, element)"
-            v-model.number="settings[field.key]"
-            class="field-input"
-            :class="{ 'is-invalid': isInvalid(field.key), 'is-missing': isMissing(field.key) }"
-            :aria-invalid="isInvalid(field.key) || isMissing(field.key) || undefined"
-            :aria-required="isRequired(field.key) || undefined"
-            type="number"
-            :step="field.step ?? 'any'"
-          />
-          <input
-            v-else
-            v-model="settings[field.key]"
-            class="field-input"
-            :class="{ 'is-invalid': isInvalid(field.key) }"
-            :aria-invalid="isInvalid(field.key) || undefined"
-            :placeholder="field.placeholder"
-          />
-        </label>
-      </div>
-
-      <div v-if="part.hasOptions" class="helper-settings__options">
-        <span class="field-label" :class="{ 'field-label--required': isRequired('options') }">
-          {{ t("helper.fields.options") }}
-        </span>
-        <div v-for="(_, index) in options" :key="index" class="helper-settings__option">
-          <input
-            :ref="(element) => index === 0 && remember('options', element)"
-            v-model="options[index]"
-            class="field-input"
-            :class="{
-              'is-invalid': badOptions.includes(index),
-              'is-missing': isMissing('options'),
-            }"
-            :aria-invalid="badOptions.includes(index) || isMissing('options') || undefined"
-            :aria-required="isRequired('options') || undefined"
-            :aria-label="t('helper.fields.options')"
-          />
-          <button
-            class="icon-btn"
-            type="button"
-            :aria-label="t('helper.fields.removeOption')"
-            :disabled="options.length <= 1"
-            @click="options.splice(index, 1)"
-          >
-            <span class="mdi mdi-delete-outline" />
-          </button>
-        </div>
-        <button class="btn" type="button" @click="options.push('')">
-          <span class="mdi mdi-plus" /> {{ t("helper.fields.addOption") }}
+    <FormField
+      v-if="part.hasOptions"
+      class="helper-settings__options"
+      :label="t('helper.fields.options')"
+      :is-required="isRequired('options')"
+      is-group
+    >
+      <div v-for="(_, index) in options" :key="index" class="helper-settings__option">
+        <input
+          :ref="(element) => index === 0 && remember('options', element)"
+          v-model="options[index]"
+          class="field-input"
+          :class="{
+            'is-invalid': badOptions.includes(index),
+            'is-missing': isMissing('options'),
+          }"
+          :aria-invalid="badOptions.includes(index) || isMissing('options') || undefined"
+          :aria-required="isRequired('options') || undefined"
+          :aria-label="t('helper.fields.options')"
+        />
+        <button
+          class="icon-btn"
+          type="button"
+          :aria-label="t('helper.fields.removeOption')"
+          :disabled="options.length <= 1"
+          @click="options.splice(index, 1)"
+        >
+          <span class="mdi mdi-delete-outline" />
         </button>
       </div>
-    </div>
-  </section>
+      <button class="btn helper-settings__add" type="button" @click="options.push('')">
+        <span class="mdi mdi-plus" /> {{ t("helper.fields.addOption") }}
+      </button>
+    </FormField>
+  </FormSection>
 </template>
 
 <script setup lang="ts">
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
+import FormField from "@/components/common/FormField.vue";
+import FormSection from "@/components/common/FormSection.vue";
 import SelectField from "@/components/common/SelectField.vue";
+import SwitchToggle from "@/components/common/SwitchToggle.vue";
 import type { HelperSettings, HelperType } from "@/constants/helpers";
 import { badOptionIndexes, REQUIRED_HELPER_SETTINGS } from "@/utils/helperSettings";
 
@@ -245,43 +258,6 @@ const badOptions = computed(() =>
   font-size: 13px;
 }
 
-/* Flat (dialog): as if the section and card were not there */
-.helper-settings__section--flat,
-.helper-settings__section--flat .helper-settings__card {
-  display: contents;
-}
-
-/* Like "Eigenschaften" (EntryProperties): heading, then a card per section */
-.helper-settings__section {
-  display: grid;
-  gap: 10px;
-}
-
-.helper-settings__section h3 {
-  margin: 0;
-  font: 700 15px/1.2 var(--font-display);
-}
-
-.helper-settings__card {
-  display: grid;
-  gap: 14px;
-  padding: 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-}
-
-.helper-settings__grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.helper-settings__field {
-  display: grid;
-  gap: 5px;
-}
-
 .helper-settings__toggle {
   display: flex;
   align-items: center;
@@ -291,22 +267,14 @@ const badOptions = computed(() =>
   font-size: 13px;
 }
 
-.helper-settings__options {
-  display: grid;
-  gap: 8px;
-  justify-items: start;
-}
-
 .helper-settings__option {
   display: flex;
   gap: 6px;
   width: 100%;
 }
 
-@media (max-width: 520px) {
-  .helper-settings__grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.helper-settings__add {
+  justify-self: start;
 }
 
 .field-input.is-invalid,

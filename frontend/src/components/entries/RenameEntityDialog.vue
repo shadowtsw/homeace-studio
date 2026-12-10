@@ -1,26 +1,37 @@
 <template>
-  <DialogFrame :title="t('renameId.title')" is-wide @close="emit('cancel')" @submit="submit">
+  <!-- One size while the references load and the problem comes and goes (docs/ui/layout.md →
+       "Dialog size"); the buttons stay at the bottom -->
+  <DialogFrame
+    :title="t('renameId.title')"
+    is-wide
+    is-fixed-height
+    @close="emit('cancel')"
+    @submit="submit"
+  >
     <p class="rename__intro">{{ t("renameId.intro", { name: entry.name }) }}</p>
 
-    <label class="field-label field-label--required" :for="inputId">
-      {{ t("renameId.label") }}
-    </label>
-    <div class="rename__input">
-      <span class="mono">{{ domain }}.</span>
-      <input
-        :id="inputId"
-        ref="input"
-        v-model="objectId"
-        class="field-input mono"
-        :class="{ 'is-missing': required.isMarked('objectId') }"
-        aria-required="true"
-        :aria-invalid="required.isMarked('objectId') || Boolean(problem) || undefined"
-        autocomplete="off"
-        spellcheck="false"
-        :disabled="isBusy"
-      />
-    </div>
-    <p v-if="problem" class="field-problem">{{ problem }}</p>
+    <FormField
+      v-slot="{ field }"
+      :label="t('renameId.label')"
+      is-required
+      :problem="problem || undefined"
+      is-problem-reserved
+    >
+      <div class="rename__input">
+        <span class="mono">{{ domain }}.</span>
+        <input
+          v-bind="field"
+          ref="input"
+          v-model="objectId"
+          class="field-input mono"
+          :class="{ 'is-missing': required.isMarked('objectId') }"
+          :aria-invalid="required.isMarked('objectId') || Boolean(problem) || undefined"
+          autocomplete="off"
+          spellcheck="false"
+          :disabled="isBusy"
+        />
+      </div>
+    </FormField>
 
     <section class="rename__box">
       <h3><span class="mdi mdi-swap-horizontal" />{{ t("renameId.references") }}</h3>
@@ -85,10 +96,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, useId, useTemplateRef } from "vue";
+import { computed, onMounted, ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import DialogFrame from "@/components/common/DialogFrame.vue";
+import FormField from "@/components/common/FormField.vue";
 import MissingNote from "@/components/common/MissingNote.vue";
 import { useRequiredFields } from "@/composables/forms/useRequiredFields";
 import { fetchReferences, type EntityReference } from "@/services/renameService";
@@ -114,7 +126,6 @@ const emit = defineEmits<{
 const GROUP_KIND = "group";
 
 const { t } = useI18n();
-const inputId = useId();
 const input = useTemplateRef("input");
 
 const domain = domainOf(props.entry.entityId);

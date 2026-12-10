@@ -117,7 +117,7 @@ describe("NewHelperDialog: required fields", () => {
     const { wrapper, create, nameInput, pickType } = setup();
     await pickType("Zahl");
     await nameInput().setValue("Helligkeit");
-    const [min, max] = wrapper.findAll<HTMLInputElement>(".helper-settings__grid input");
+    const [min, max] = wrapper.findAll<HTMLInputElement>(".helper-settings__field input");
     await min!.setValue("10");
     await max!.setValue("5");
 

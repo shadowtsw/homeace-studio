@@ -1,57 +1,63 @@
 <template>
   <form class="label-edit" @submit.prevent="save">
-    <label class="label-edit__field">
-      <span class="field-label--required">{{ t("labels.name") }}</span>
-      <input
-        ref="nameInput"
-        v-model="name"
-        class="field-input"
-        :class="{ 'is-missing': required.isMarked('name') }"
-        autocomplete="off"
-        aria-required="true"
-        :aria-invalid="required.isMarked('name') || Boolean(problem) || undefined"
-        :disabled="isBusy"
-      />
-    </label>
-    <p v-if="problem" class="label-edit__problem" role="alert">{{ problem }}</p>
-
-    <div class="label-edit__field">
-      <span>{{ t("labels.color") }}</span>
-      <div class="label-edit__swatches">
-        <button
-          type="button"
-          class="label-edit__swatch label-edit__swatch--none"
-          :class="{ 'label-edit__swatch--on': color === null }"
-          :title="t('labels.noColor')"
-          :aria-label="t('labels.noColor')"
-          @click="color = null"
-        >
-          <span class="mdi mdi-cancel" />
-        </button>
-        <button
-          v-for="item in LABEL_COLORS"
-          :key="item.name"
-          type="button"
-          class="label-edit__swatch"
-          :class="{ 'label-edit__swatch--on': color === item.name }"
-          :style="{ background: item.css }"
-          :title="item.name"
-          :aria-label="item.name"
-          @click="color = item.name"
+    <!-- The picker is the card: labels above in the shared style, a line kept for the problem
+         (docs/ui/layout.md → "Edit fields") -->
+    <FormSection is-flat>
+      <FormField
+        v-slot="{ field }"
+        :label="t('labels.name')"
+        is-required
+        :problem="problem || undefined"
+        is-problem-reserved
+      >
+        <input
+          v-bind="field"
+          ref="nameInput"
+          v-model="name"
+          class="field-input"
+          :class="{ 'is-missing': required.isMarked('name') }"
+          autocomplete="off"
+          :aria-invalid="required.isMarked('name') || Boolean(problem) || undefined"
+          :disabled="isBusy"
         />
-      </div>
-    </div>
+      </FormField>
 
-    <div class="label-edit__field">
-      <span>{{ t("labels.icon") }}</span>
-      <IconField
-        v-model="icon"
-        fallback="mdi-label-outline"
-        :label="t('labels.icon')"
-        :is-disabled="isBusy"
-        is-compact
-      />
-    </div>
+      <FormField :label="t('labels.color')" is-group>
+        <div class="label-edit__swatches">
+          <button
+            type="button"
+            class="label-edit__swatch label-edit__swatch--none"
+            :class="{ 'label-edit__swatch--on': color === null }"
+            :title="t('labels.noColor')"
+            :aria-label="t('labels.noColor')"
+            @click="color = null"
+          >
+            <span class="mdi mdi-cancel" />
+          </button>
+          <button
+            v-for="item in LABEL_COLORS"
+            :key="item.name"
+            type="button"
+            class="label-edit__swatch"
+            :class="{ 'label-edit__swatch--on': color === item.name }"
+            :style="{ background: item.css }"
+            :title="item.name"
+            :aria-label="item.name"
+            @click="color = item.name"
+          />
+        </div>
+      </FormField>
+
+      <FormField :label="t('labels.icon')" is-group>
+        <IconField
+          v-model="icon"
+          fallback="mdi-label-outline"
+          :label="t('labels.icon')"
+          :is-disabled="isBusy"
+          is-compact
+        />
+      </FormField>
+    </FormSection>
 
     <div class="label-edit__preview">
       {{ t("labels.preview") }}
@@ -91,6 +97,8 @@
 import { computed, ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
+import FormField from "@/components/common/FormField.vue";
+import FormSection from "@/components/common/FormSection.vue";
 import MissingNote from "@/components/common/MissingNote.vue";
 import IconField from "@/components/iconpicker/IconField.vue";
 import { useRequiredFields } from "@/composables/forms/useRequiredFields";
@@ -158,23 +166,6 @@ function save(): void {
   display: grid;
   gap: 12px;
   padding: 4px 8px 8px;
-}
-
-.label-edit__field {
-  display: grid;
-  gap: 5px;
-}
-
-.label-edit__field > span:first-child {
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.label-edit__problem {
-  margin: -6px 0 0;
-  color: var(--err);
-  font-size: 12px;
 }
 
 .label-edit__swatches {

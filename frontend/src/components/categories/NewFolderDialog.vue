@@ -6,19 +6,28 @@
   >
     <p class="new-folder__hint">{{ t("folder.hint") }}</p>
 
-    <label class="field-label field-label--required" :for="inputId">{{ t("folder.name") }}</label>
-    <input
-      :id="inputId"
-      ref="input"
-      v-model="name"
-      :class="{ 'is-missing': required.isMarked('name') }"
-      aria-required="true"
-      :aria-invalid="required.isMarked('name') || Boolean(problem) || undefined"
-      class="field-input"
-      autocomplete="off"
-      :disabled="isBusy"
-    />
-    <p v-if="problem" class="field-problem">{{ problem }}</p>
+    <!-- The dialog is the card; a line is kept for the problem, so it never grows
+         (docs/ui/layout.md → "Edit fields", "Dialog size") -->
+    <FormSection is-flat>
+      <FormField
+        v-slot="{ field }"
+        :label="t('folder.name')"
+        is-required
+        :problem="problem || undefined"
+        is-problem-reserved
+      >
+        <input
+          v-bind="field"
+          ref="input"
+          v-model="name"
+          :class="{ 'is-missing': required.isMarked('name') }"
+          :aria-invalid="required.isMarked('name') || Boolean(problem) || undefined"
+          class="field-input"
+          autocomplete="off"
+          :disabled="isBusy"
+        />
+      </FormField>
+    </FormSection>
 
     <div v-if="isTechnicalDetailsVisible" class="new-folder__preview">
       <span>{{ t("folder.inHa") }}</span>
@@ -45,10 +54,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, useId, useTemplateRef } from "vue";
+import { computed, onMounted, ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import DialogFrame from "@/components/common/DialogFrame.vue";
+import FormField from "@/components/common/FormField.vue";
+import FormSection from "@/components/common/FormSection.vue";
 import MissingNote from "@/components/common/MissingNote.vue";
 import { useRequiredFields } from "@/composables/forms/useRequiredFields";
 import { CATEGORY_SEPARATOR } from "@/constants/entries";
@@ -70,7 +81,6 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const inputId = useId();
 const input = useTemplateRef("input");
 const name = ref("");
 
