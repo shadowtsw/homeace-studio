@@ -20,14 +20,15 @@ export type OpenGroup = {
 let shownBy: symbol | null = null;
 const openGroup = ref<OpenGroup | null>(null);
 /**
- * "Anzeigen" under the list: the entities the setting leaves out show pale for this group only. A
- * group that closes or another one that opens hides them again; the setting stays as it is.
+ * The switch "N passen nicht in die Gruppe · ausblenden" under the scope tabs, both ways while a
+ * group is open (0.16.3, owner 10.12.). Null follows the setting "Bei offener Gruppe unpassende
+ * Entitäten ausblenden"; a group that closes or another one that opens starts from it again.
  */
-const isMisfitsShown = ref(false);
+const misfitsChoice = ref<boolean | null>(null);
 
 /** Another one owns the open group now: a closed group or the next one. */
 function changeOwner(by: symbol | null): void {
-  if (shownBy !== by) isMisfitsShown.value = false;
+  if (shownBy !== by) misfitsChoice.value = null;
   shownBy = by;
 }
 
@@ -62,7 +63,7 @@ export function useOpenGroup() {
 
   return {
     openGroup,
-    isMisfitsShown,
+    misfitsChoice,
     misfitOf,
     misfitHint,
     show: (by: symbol, group: OpenGroup): void => {
@@ -82,9 +83,9 @@ export function useOpenGroup() {
     keep: (by: symbol): void => {
       if (openGroup.value) changeOwner(by);
     },
-    /** "Anzeigen": the left-out entities show pale until this group closes or another opens. */
-    showMisfits: (): void => {
-      if (openGroup.value) isMisfitsShown.value = true;
+    /** The switch under the tabs: hide what cannot join, or show it pale, until the group changes. */
+    setHidingMisfits: (isHiding: boolean): void => {
+      if (openGroup.value) misfitsChoice.value = isHiding;
     },
   };
 }

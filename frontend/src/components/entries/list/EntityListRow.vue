@@ -49,6 +49,10 @@
         <span v-if="entity.isDisabled" class="entity-list-row__badge">
           {{ t("entityRow.disabled") }}
         </span>
+        <!-- Pale like every row that cannot join; the sign says why this one (0.16.3, Dummy 83) -->
+        <span v-else-if="isMember" class="entity-list-row__badge">
+          {{ t("entityRow.member") }}
+        </span>
         <span
           v-if="entity.isHidden"
           class="mdi mdi-eye-off-outline entity-list-row__mark"
@@ -134,6 +138,8 @@ const stateText = computed(() => currentStateText(props.entity));
 const misfitHint = computed(() =>
   props.entity.isDisabled ? null : openGroup.misfitHint(props.entity.entityId),
 );
+/** Already in the open group: the sign "Mitglied" next to the name. */
+const isMember = computed(() => openGroup.misfitOf(props.entity.entityId) === "already");
 const rowHint = computed(() => {
   if (props.entity.isDisabled) return t("entityRow.hintDisabled");
   if (misfitHint.value) return misfitHint.value;

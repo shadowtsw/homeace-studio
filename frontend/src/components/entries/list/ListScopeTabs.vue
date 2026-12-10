@@ -20,9 +20,14 @@
       @pointerdown="(event: PointerEvent) => startLongPress({ event, scope: option })"
     >
       <span v-if="option === SCOPE_ENTITIES" class="mdi mdi-devices" />
-      {{ t(`scope.${option}`) }}<span class="segmented__count list-scope-tabs__count">{{
-        counts[option]
-      }}</span>
+      {{ t(`scope.${option}`)
+      }}<span
+        class="segmented__count list-scope-tabs__count"
+        :title="totals?.[option] === undefined ? undefined : shownHint(option)"
+        >{{
+          totals?.[option] === undefined ? counts[option] : `${counts[option]}/${totals[option]}`
+        }}</span
+      >
     </button>
 
     <div v-if="menu" class="list-scope-tabs__menu" role="menu" :style="menu.style">
@@ -67,9 +72,12 @@ import { useModifierKey } from "@/composables/useModifierKey";
 import { LIST_SCOPES, SCOPE_ENTITIES, type ListScope } from "@/constants/entries";
 import { isListNarrowed } from "@/utils/entries/emptyList";
 
-defineProps<{
+const props = defineProps<{
   scopes: readonly ListScope[];
+  /** What each tab would show here. */
   counts: Record<ListScope, number>;
+  /** How many a tab holds when a filter hides some ("7/11"); missing where nothing is hidden. */
+  totals?: Partial<Record<ListScope, number>>;
 }>();
 
 const emit = defineEmits<{
@@ -85,6 +93,13 @@ const { t } = useI18n();
 /** On a Mac, Ctrl+click is the right-click; there the Command key adds a filter. */
 const modifierKey = useModifierKey();
 const hasKeyboard = matchMedia("(hover: hover)").matches;
+
+/** "7 von 11 gezeigt · 4 ausgeblendet": the tooltip of a tab whose filters hide some. */
+function shownHint(scope: ListScope): string {
+  const shown = props.counts[scope];
+  const total = props.totals?.[scope] ?? shown;
+  return t("list.countShown", { shown, total, hidden: total - shown });
+}
 
 const root = useTemplateRef("root");
 const menu = ref<{ scope: ListScope; style: Record<string, string> } | null>(null);

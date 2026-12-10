@@ -359,7 +359,7 @@ const fr: MessageSchema = {
     listLabelsHint: "Des étiquettes colorées sous le nom de chaque entrée.",
     groupMisfits: "Masquer les entités incompatibles avec un groupe ouvert",
     groupMisfitsHint:
-      "Quand un groupe est ouvert, l'onglet « Entités » ne montre que ce qui peut y entrer. Les autres onglets gardent tout, l'incompatible en estompé.",
+      "Quand un groupe est ouvert, l'onglet « Entités » ne montre que ce qui peut y entrer ; l'interrupteur sous les onglets réaffiche le reste pour ce groupe. Les autres onglets gardent tout, l'incompatible en estompé.",
     paneWidths: "Largeur des colonnes",
     paneWidthsHint: "Faites glisser les séparateurs. Un double-clic réinitialise une colonne.",
     detailsOnOpen: "Détails à l'ouverture d'une entrée",
@@ -1291,6 +1291,7 @@ const fr: MessageSchema = {
       "Désactivée : elle n'entre dans aucun déroulement tant que vous ne l'activez pas. Clic : détails",
     disabled: "désactivée",
     hidden: "masquée",
+    member: "membre",
     favorite: "Favori",
   },
   list: {
@@ -1303,13 +1304,12 @@ const fr: MessageSchema = {
     bulk: "Éléments sélectionnés",
     checkedCount: "{count} sélectionné(s)",
     checkedEntities: "1 entité sélectionnée | {count} entités sélectionnées",
-    entityCount: "1 entité | {count} entités",
     disabledCount: "1 désactivée | {count} désactivées",
     hideDisabled: "Masquer les désactivées",
-    hideDisabledShort: "masquer",
-    groupHidden:
-      "1 masquée : ne convient pas au groupe | {count} masquées : ne conviennent pas au groupe",
-    groupHiddenShow: "Afficher",
+    hideShort: "masquer",
+    groupMisfitCount: "1 ne convient pas au groupe | {count} ne conviennent pas au groupe",
+    hideGroupMisfits: "Masquer les incompatibles",
+    countShown: "Affichées : {shown} sur {total} · masquées : {hidden}",
     entityMoveTitle:
       "Déplacer une entité dans un dossier | Déplacer {count} entités dans un dossier",
     moveTo: "Déplacer vers …",

@@ -78,23 +78,43 @@ describe("useStudioData: the open group in the „Entitäten“ tab (owner, 05.1
     expect(data.groupHiddenCount.value).toBe(2);
   });
 
-  it("„Anzeigen“ brings them back (pale) until the group closes", () => {
+  it("the switch under the tabs works both ways while the group is open; the setting stays", () => {
     const { data, open, shown } = setUp();
     open.show(token, { kind: "light", members: [], selfId: null });
-    open.showMisfits();
+    expect(data.isHidingGroupMisfits.value).toBe(true);
 
+    open.setHidingMisfits(false);
     expect(shown()).toEqual(["light.hall", "switch.fan", "sun.sun"]);
     expect(data.groupHiddenCount.value).toBe(0);
+    expect(data.groupMisfitCount.value).toBe(2);
+
+    open.setHidingMisfits(true);
+    expect(shown()).toEqual(["light.hall"]);
     expect(useSettingsStore().isHidingGroupMisfits).toBe(true);
   });
 
-  it("the setting off: nothing left out, as in 0.16.0-test4", () => {
+  it("the setting off: the switch starts off, can still hide them, and starts off again for the next group", () => {
     const { data, open, shown } = setUp();
     useSettingsStore().isHidingGroupMisfits = false;
     open.show(token, { kind: "light", members: [], selfId: null });
 
+    expect(data.isHidingGroupMisfits.value).toBe(false);
     expect(shown()).toEqual(["light.hall", "switch.fan", "sun.sun"]);
     expect(data.groupHiddenCount.value).toBe(0);
+
+    open.setHidingMisfits(true);
+    expect(shown()).toEqual(["light.hall"]);
+
+    const next = Symbol("another group");
+    open.show(next, { kind: "switch", members: [], selfId: null });
+    expect(data.isHidingGroupMisfits.value).toBe(false);
+    open.hide(next);
+  });
+
+  it("no group: no switch for it", () => {
+    const { data } = setUp();
+
+    expect(data.groupMisfitCount.value).toBe(0);
   });
 
   it("only in the „Entitäten“ tab: favorites under „Alle“ keep every entity", () => {
@@ -120,5 +140,44 @@ describe("useStudioData: the open group in the „Entitäten“ tab (owner, 05.1
     // The member stays pale ("Schon in der Gruppe"), the group itself is not pale at all
     expect(shown()).toEqual(["light.hall", "light.group"]);
     expect(data.groupHiddenCount.value).toBe(1);
+  });
+});
+
+describe("useStudioData: the count in the „Entitäten“ tab, one rule for both filters (0.16.3)", () => {
+  const disabled = (entityId: string): EntityOption => ({ ...entity(entityId), isDisabled: true });
+
+  it("nothing hidden: only the number, no total", () => {
+    const { data } = setUp();
+
+    expect(data.scopeCounts.value[SCOPE_ENTITIES]).toBe(3);
+    expect(data.scopeTotals.value).toEqual({});
+  });
+
+  it("the open group hides what cannot join: shown/all, and the switch off brings back the plain number", () => {
+    const { data, open } = setUp();
+    open.show(token, { kind: "light", members: [], selfId: null });
+
+    expect(data.scopeCounts.value[SCOPE_ENTITIES]).toBe(1);
+    expect(data.scopeTotals.value).toEqual({ [SCOPE_ENTITIES]: 3 });
+
+    open.setHidingMisfits(false);
+    expect(data.scopeCounts.value[SCOPE_ENTITIES]).toBe(3);
+    expect(data.scopeTotals.value).toEqual({});
+  });
+
+  it("hidden disabled ones count the same way, also together with the group", () => {
+    const { data, open } = setUp();
+    useLookupsStore().disabledEntities = [disabled("light.old")];
+    expect(data.scopeCounts.value[SCOPE_ENTITIES]).toBe(4);
+    expect(data.disabledEntityCount.value).toBe(1);
+
+    useStudioStore().isHidingDisabled = true;
+    expect(data.scopeCounts.value[SCOPE_ENTITIES]).toBe(3);
+    expect(data.scopeTotals.value).toEqual({ [SCOPE_ENTITIES]: 4 });
+    expect(data.disabledEntityCount.value).toBe(1);
+
+    open.show(token, { kind: "light", members: [], selfId: null });
+    expect(data.scopeCounts.value[SCOPE_ENTITIES]).toBe(1);
+    expect(data.scopeTotals.value).toEqual({ [SCOPE_ENTITIES]: 4 });
   });
 });

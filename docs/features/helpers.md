@@ -161,7 +161,7 @@ gets the group's settings tab, "Kopieren" and "Löschen" (`entryActions.ts`).
 | Settings tab of a group helper, the refused circle, the copy's note | `frontend/src/components/helpers/groups/GroupSettingsView.vue` |
 | The draft in the detail column, and its row in the list | `frontend/src/components/helpers/groups/NewGroupView.vue`, `GroupDraftRow.vue` |
 | Dropping an entity on the members (sign, flash) | `frontend/src/composables/groups/useGroupMemberDrop.ts` |
-| Pre-filter: the group open next to the list, pale rows that cannot join, left out in "Entitäten" | `frontend/src/composables/groups/useOpenGroup.ts`, `frontend/src/composables/studio/useStudioData.ts` (`groupHiddenCount`) |
+| Pre-filter: the group open next to the list, pale rows that cannot join, the sign "Mitglied", left out in "Entitäten" with a switch under the tabs | `frontend/src/composables/groups/useOpenGroup.ts` (`misfitsChoice`, `setHidingMisfits`), `frontend/src/composables/studio/useStudioData.ts` (`groupMisfitCount`, `isHidingGroupMisfits`), `EntryListHead.vue`, `EntityListRow.vue` |
 | Required fields: name and "Art der Gruppe" of a new group, "Typ" of a sensor group ("*", "Noch offen: …", see `docs/ui/layout.md` → Rules) | `frontend/src/composables/groups/useGroupRequiredFields.ts` |
 | Starting a draft: "+ Neu → Gruppe" and "Als Gruppe zusammenfassen" (bar and menu of ticked entities) | `frontend/src/composables/groups/useNewGroup.ts` |
 
@@ -231,10 +231,17 @@ runs inside the members' `watchEffect`.
 Entitäten ausblenden" (`PREFERENCES.hideGroupMisfits`, per user, on by default; "Allgemein" in the settings
 window) makes `useStudioData` leave out of `visibleEntities` what cannot join at all (`noGroup`, `otherKind`) while
 the filter "Entitäten" is chosen. Members already in stay, pale. The entry tabs never leave anything out, so a
-click on a group in "Helfer" keeps every other helper reachable. The head of the list says "N ausgeblendet: passen
-nicht in die Gruppe · Anzeigen" (`groupHiddenCount`, below the line of disabled entities), and the empty-list
-text stays away. "Anzeigen" (`showMisfits`) shows them pale for this group only: the next owner (another group,
-or none) leaves them out again; the setting does not change.
+click on a group in "Helfer" keeps every other helper reachable.
+
+**The switch under the tabs (0.16.3, owner 10.12., Dummy 83).** The filter row under the scope tabs says
+"N passen nicht in die Gruppe [switch] ausblenden" (`groupMisfitCount`: hidden or not, 0 without a group or outside
+"Entitäten"). It works both ways while the group is open (`setHidingMisfits`, kept in `misfitsChoice`); the
+setting is only its start value (`isHidingGroupMisfits` = choice ?? setting). The next owner (another group, or
+none) resets the choice to the setting; the setting itself never changes. The tab count says "7/11" while they are
+hidden (one rule with "Deaktivierte", see [list.md](../ui/list.md#filtering)). While something is left out
+(`groupHiddenCount`), the empty-list text stays away. Members already in the group are pale with the sign
+"Mitglied" (same badge as "deaktiviert"; a disabled member keeps only "deaktiviert"); rows that cannot join stay
+pale without a sign, their tooltip says why.
 
 ## Recipe: support a new storage helper type
 

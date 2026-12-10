@@ -353,7 +353,7 @@ export default {
     listLabelsHint: "Farbige Labels unter dem Namen jedes Eintrags.",
     groupMisfits: "Bei offener Gruppe unpassende Entitäten ausblenden",
     groupMisfitsHint:
-      "Ist eine Gruppe offen, zeigt der Reiter „Entitäten“ nur, was hineinpasst. In den anderen Reitern bleibt alles da, Unpassendes blass.",
+      "Ist eine Gruppe offen, zeigt der Reiter „Entitäten“ nur, was hineinpasst; der Schalter unter den Reitern holt den Rest für diese Gruppe zurück. In den anderen Reitern bleibt alles da, Unpassendes blass.",
     paneWidths: "Spaltenbreiten",
     paneWidthsHint: "An den Trennlinien ziehen. Doppelklick setzt eine Spalte zurück.",
     detailsOnOpen: "Details beim Öffnen eines Eintrags",
@@ -1272,6 +1272,7 @@ export default {
     hintDisabled: "Deaktiviert: kommt in keinen Ablauf, bis du sie aktivierst. Klick: Details",
     disabled: "deaktiviert",
     hidden: "ausgeblendet",
+    member: "Mitglied",
     favorite: "Favorit",
   },
   list: {
@@ -1284,13 +1285,12 @@ export default {
     bulk: "Ausgewählte Einträge",
     checkedCount: "{count} ausgewählt",
     checkedEntities: "1 Entität ausgewählt | {count} Entitäten ausgewählt",
-    entityCount: "1 Entität | {count} Entitäten",
     disabledCount: "1 deaktiviert | {count} deaktiviert",
     hideDisabled: "Deaktivierte ausblenden",
-    hideDisabledShort: "ausblenden",
-    groupHidden:
-      "1 ausgeblendet: passt nicht in die Gruppe | {count} ausgeblendet: passen nicht in die Gruppe",
-    groupHiddenShow: "Anzeigen",
+    hideShort: "ausblenden",
+    groupMisfitCount: "1 passt nicht in die Gruppe | {count} passen nicht in die Gruppe",
+    hideGroupMisfits: "Unpassende ausblenden",
+    countShown: "{shown} von {total} gezeigt · {hidden} ausgeblendet",
     entityMoveTitle:
       "Eine Entität in einen Ordner verschieben | {count} Entitäten in einen Ordner verschieben",
     moveTo: "Verschieben nach …",

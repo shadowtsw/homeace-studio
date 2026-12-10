@@ -1,0 +1,124 @@
+// @vitest-environment jsdom
+import { mount } from "@vue/test-utils";
+import { createPinia, setActivePinia } from "pinia";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createI18n } from "vue-i18n";
+
+import { useOpenGroup } from "@/composables/groups/useOpenGroup";
+import de from "@/locales/de";
+import type { EntityOption } from "@/types/editor";
+
+import EntityListRow from "../EntityListRow.vue";
+import ListScopeTabs from "../ListScopeTabs.vue";
+
+// The tabs ask whether the device has a mouse (hint about Strg+Klick)
+window.matchMedia = () => ({ matches: true }) as MediaQueryList;
+
+const i18n = () => createI18n({ legacy: false, locale: "de", messages: { de } });
+
+const entity = (entityId: string, isDisabled = false): EntityOption =>
+  ({
+    entityId,
+    name: entityId,
+    shortName: entityId,
+    domain: entityId.split(".")[0],
+    state: "on",
+    unit: null,
+    deviceClass: null,
+    options: null,
+    deviceId: null,
+    deviceName: null,
+    areaId: null,
+    areaName: null,
+    labels: [],
+    labelIds: [],
+    isHidden: false,
+    isDisabled,
+    categoryPath: null,
+    isInRegistry: true,
+  }) as EntityOption;
+
+function row(item: EntityOption) {
+  const wrapper = mount(EntityListRow, {
+    props: {
+      entity: item,
+      isTechnicalDetailsVisible: false,
+      isAreaShown: true,
+      isChecked: false,
+      isCheckActive: false,
+      isSelected: false,
+      isFavorite: false,
+    },
+    global: { plugins: [i18n()] },
+  });
+
+  return {
+    badges: () => wrapper.findAll(".entity-list-row__badge").map((badge) => badge.text()),
+    isPale: () => wrapper.get(".entity-list-row").classes().includes("entity-list-row--misfit"),
+  };
+}
+
+const token = Symbol("group members");
+/** Mounted only to reach the open group, which needs i18n for its hints. */
+function openGroup() {
+  let open: ReturnType<typeof useOpenGroup> | undefined;
+  mount({ setup: () => ((open = useOpenGroup()), () => null) }, { global: { plugins: [i18n()] } });
+
+  return open!;
+}
+
+describe("EntityListRow: the sign „Mitglied“ while a group is open (0.16.3)", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+  afterEach(() => openGroup().hide(token));
+
+  it("a member gets the sign, pale like the rows that cannot join", () => {
+    openGroup().show(token, { kind: "light", members: ["light.hall"], selfId: null });
+    const member = row(entity("light.hall"));
+
+    expect(member.badges()).toEqual([de.entityRow.member]);
+    expect(member.isPale()).toBe(true);
+  });
+
+  it("what cannot join stays pale without a sign; what can join has neither", () => {
+    openGroup().show(token, { kind: "light", members: ["light.hall"], selfId: null });
+
+    const misfit = row(entity("switch.fan"));
+    expect(misfit.badges()).toEqual([]);
+    expect(misfit.isPale()).toBe(true);
+
+    const fits = row(entity("light.desk"));
+    expect(fits.badges()).toEqual([]);
+    expect(fits.isPale()).toBe(false);
+  });
+
+  it("no group: no sign; a disabled member keeps only „deaktiviert“", () => {
+    expect(row(entity("light.hall")).badges()).toEqual([]);
+
+    openGroup().show(token, { kind: "light", members: ["light.hall"], selfId: null });
+    expect(row(entity("light.hall", true)).badges()).toEqual([de.entityRow.disabled]);
+  });
+});
+
+describe("ListScopeTabs: the count when a filter hides some (0.16.3)", () => {
+  const counts = { all: 5, automation: 3, script: 0, scene: 1, helper: 1, entities: 7 };
+  const tabs = (totals?: Record<string, number>) =>
+    mount(ListScopeTabs, {
+      props: { scopes: ["entities"], counts, totals },
+      global: { plugins: [i18n()] },
+    }).findAll(".list-scope-tabs__count");
+  const entities = (totals?: Record<string, number>) => tabs(totals).at(-1)!;
+
+  it("shown/all with the tooltip that says how many are hidden", () => {
+    const count = entities({ entities: 11 });
+
+    expect(count.text()).toBe("7/11");
+    expect(count.attributes("title")).toBe("7 von 11 gezeigt · 4 ausgeblendet");
+  });
+
+  it("nothing hidden: only the number, no tooltip", () => {
+    const count = entities();
+
+    expect(count.text()).toBe("7");
+    expect(count.attributes("title")).toBeUndefined();
+  });
+});

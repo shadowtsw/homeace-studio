@@ -33,7 +33,13 @@ type StudioData = {
   currentFolder: ComputedRef<string | null>;
   uncategorizedCount: ComputedRef<number>;
   favoriteCount: ComputedRef<number>;
+  /** What each scope tab would show here; filters that hide something leave it out. */
   scopeCounts: ComputedRef<Record<ListScope, number>>;
+  /**
+   * How many a tab holds when a filter hides some of them ("7/11" in the tab); only tabs where
+   * something is hidden. One rule for "Deaktivierte" and "passen nicht in die Gruppe" (0.16.3).
+   */
+  scopeTotals: ComputedRef<Partial<Record<ListScope, number>>>;
   visibleEntries: ComputedRef<Entry[]>;
   /**
    * Plain entities of the selection and search; empty unless the filter "Entitäten" is chosen
@@ -43,10 +49,17 @@ type StudioData = {
   /** Disabled entities of the view, also while "Deaktivierte ausblenden" hides them. */
   disabledEntityCount: ComputedRef<number>;
   /**
-   * Entities the "Entitäten" tab leaves out because they cannot join the open group (setting, on
-   * by default); 0 when nothing is left out. The list says how many, with "Anzeigen".
+   * Entities the "Entitäten" tab leaves out because they cannot join the open group; 0 when nothing
+   * is left out.
    */
   groupHiddenCount: ComputedRef<number>;
+  /**
+   * Entities of the "Entitäten" tab that cannot join the open group, hidden or not; 0 without a
+   * group or outside the tab. Above 0 the row under the tabs has the switch for them.
+   */
+  groupMisfitCount: ComputedRef<number>;
+  /** The switch "passen nicht in die Gruppe · ausblenden": the choice for this group, else the setting. */
+  isHidingGroupMisfits: ComputedRef<boolean>;
   /** Every area, those with entries in the current scope first, then by name. */
   areaNav: ComputedRef<AreaNavItem[]>;
   /** Entries of the current scope without any area. */
@@ -95,6 +108,19 @@ export function useStudioData(): StudioData {
   );
   /** Plain entities count and show only while their filter is chosen. */
   const scopedEntities = computed(() => (studio.isShowingEntities ? plainEntities.value : []));
+  /** The switch under the tabs: the choice for this group, else the setting (on by default). */
+  const isHidingGroupMisfits = computed(
+    () => openGroup.misfitsChoice.value ?? settings.isHidingGroupMisfits,
+  );
+  /** A group is open and its switch hides what cannot join (in the "Entitäten" tab only). */
+  const isGroupFilterOn = computed(
+    () => openGroup.openGroup.value !== null && isHidingGroupMisfits.value,
+  );
+  /** Cannot join at all (another kind, no group for its kind); members already in stay, pale. */
+  const isIncompatible = (entityId: string): boolean => {
+    const misfit = openGroup.misfitOf(entityId);
+    return misfit === "noGroup" || misfit === "otherKind";
+  };
   const tree = computed(() =>
     applyFolderOrder({
       nodes: buildCategoryTree({
@@ -147,8 +173,15 @@ export function useStudioData(): StudioData {
         areaIdsOf,
       },
     });
-    const entities = filterListEntities({
-      entities: plainEntities.value,
+    return { ...countByScope(entries), [SCOPE_ENTITIES]: entityTab.value.shown };
+  });
+  /**
+   * The "Entitäten" tab: all of the folder and search, and what its filters leave (disabled ones while
+   * hidden, what cannot join the open group while its switch is on).
+   */
+  const entityTab = computed(() => {
+    const all = filterListEntities({
+      entities: allPlainEntities.value,
       filter: {
         category: studio.category,
         search: studio.search,
@@ -156,8 +189,17 @@ export function useStudioData(): StudioData {
         favoriteIds: extras.favorites,
       },
     });
+    const shown = all.filter(
+      (entity) =>
+        !(studio.isHidingDisabled && entity.isDisabled) &&
+        !(isGroupFilterOn.value && isIncompatible(entity.entityId)),
+    );
 
-    return { ...countByScope(entries), [SCOPE_ENTITIES]: entities.length };
+    return { shown: shown.length, total: all.length };
+  });
+  const scopeTotals = computed((): Partial<Record<ListScope, number>> => {
+    const { shown, total } = entityTab.value;
+    return shown < total ? { [SCOPE_ENTITIES]: total } : {};
   });
   const visibleEntries = computed(() =>
     filterEntries({
@@ -188,28 +230,22 @@ export function useStudioData(): StudioData {
     entitiesOfView(isFavoritesWithEntries.value ? plainEntities.value : scopedEntities.value),
   );
   /**
-   * A group is open and the setting is on: the "Entitäten" tab shows only what can join it. Only
+   * A group is open and its switch is on: the "Entitäten" tab shows only what can join it. Only
    * there: in the entry tabs every row stays, pale, so other helpers can still be opened (owner).
    */
-  const isHidingGroupMisfits = computed(
-    () =>
-      settings.isHidingGroupMisfits &&
-      studio.isShowingEntities &&
-      openGroup.openGroup.value !== null &&
-      !openGroup.isMisfitsShown.value,
-  );
-  /** Cannot join at all (another kind, no group for its kind); members already in stay, pale. */
-  const isIncompatible = (entityId: string): boolean => {
-    const misfit = openGroup.misfitOf(entityId);
-    return misfit === "noGroup" || misfit === "otherKind";
-  };
+  const isLeavingOutMisfits = computed(() => isGroupFilterOn.value && studio.isShowingEntities);
   const visibleEntities = computed(() =>
-    isHidingGroupMisfits.value
+    isLeavingOutMisfits.value
       ? entitiesBeforeGroup.value.filter((entity) => !isIncompatible(entity.entityId))
       : entitiesBeforeGroup.value,
   );
   const groupHiddenCount = computed(
     () => entitiesBeforeGroup.value.length - visibleEntities.value.length,
+  );
+  const groupMisfitCount = computed(() =>
+    openGroup.openGroup.value !== null && studio.isShowingEntities
+      ? entitiesBeforeGroup.value.filter((entity) => isIncompatible(entity.entityId)).length
+      : 0,
   );
   const disabledEntityCount = computed(() => {
     const isShown = isFavoritesWithEntries.value || studio.isShowingEntities;
@@ -270,10 +306,13 @@ export function useStudioData(): StudioData {
     uncategorizedCount,
     favoriteCount,
     scopeCounts,
+    scopeTotals,
     visibleEntries,
     visibleEntities,
     disabledEntityCount,
     groupHiddenCount,
+    groupMisfitCount,
+    isHidingGroupMisfits,
     areaNav,
     noAreaCount,
     selectedEntry,
