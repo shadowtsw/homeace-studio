@@ -97,4 +97,14 @@ describe("useFormulaResult (0.17 #7)", () => {
     await vi.advanceTimersByTimeAsync(500);
     expect(renderTemplate).not.toHaveBeenCalled();
   });
+
+  it("shows an answer without entities as nothing watched, never as a broken page", async () => {
+    // The backend always sends both; an older or partial answer must still show
+    vi.mocked(renderTemplate).mockResolvedValue({ result: 5 } as never);
+    const { result } = setup("{{ 5 }}");
+
+    await vi.advanceTimersByTimeAsync(500);
+    await flushPromises();
+    expect(result()).toEqual({ state: "done", result: 5, entities: [], watchesAll: false });
+  });
 });

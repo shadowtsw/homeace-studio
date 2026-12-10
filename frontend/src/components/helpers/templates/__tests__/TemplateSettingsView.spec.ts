@@ -28,7 +28,7 @@ vi.mock("@/services/templateHelpersService", () => ({
 }));
 vi.mock("@/services/templatesService", () => ({
   renderTemplate: vi.fn<() => Promise<unknown>>(() =>
-    Promise.resolve({ kind: "result", result: "12", listeners: [] }),
+    Promise.resolve({ result: "12", entities: [], watchesAll: false }),
   ),
 }));
 

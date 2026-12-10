@@ -1,7 +1,7 @@
 import { onBeforeUnmount, ref, watch, type Ref } from "vue";
 
 import { MAX_TEMPLATE_LENGTH, RENDER_DELAY_MS } from "@/constants/templates";
-import { renderTemplate } from "@/services/templatesService";
+import { renderTemplate, type RenderReply } from "@/services/templatesService";
 
 /** What "Ergebnis jetzt" shows. */
 export type FormulaResult =
@@ -12,6 +12,20 @@ export type FormulaResult =
   | { state: "error"; message: string }
   /** No answer (network, HA away): saving is not held up by it. */
   | { state: "notNow" };
+
+/**
+ * The answer as shown. The backend always sends `entities` and `watchesAll` (HA 2025.8 to 2026.12
+ * always send `listeners`); an answer without them still shows, as "nothing watched".
+ */
+function doneOf(reply: Extract<RenderReply, { result: unknown }>): FormulaResult {
+  const done: FormulaResult = {
+    state: "done",
+    result: reply.result,
+    entities: Array.isArray(reply.entities) ? reply.entities : [],
+    watchesAll: reply.watchesAll === true,
+  };
+  return reply.warning ? { ...done, warning: reply.warning } : done;
+}
 
 /**
  * "Ergebnis jetzt" of the formula being typed (0.17 #7): HA computes it once, read only, after a
@@ -35,8 +49,7 @@ export function useFormulaResult(text: Ref<string>) {
       const reply = await renderTemplate(formula);
       if (mine !== asked || "superseded" in reply) return;
 
-      result.value =
-        "error" in reply ? { state: "error", message: reply.error } : { state: "done", ...reply };
+      result.value = "error" in reply ? { state: "error", message: reply.error } : doneOf(reply);
     } catch {
       if (mine === asked) result.value = { state: "notNow" };
     }

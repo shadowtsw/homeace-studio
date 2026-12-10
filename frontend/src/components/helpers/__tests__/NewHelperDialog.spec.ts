@@ -6,6 +6,7 @@ import { nextTick } from "vue";
 import { createI18n } from "vue-i18n";
 
 import de from "@/locales/de";
+import type { RenderReply } from "@/services/templatesService";
 
 import FormulaEditor from "@/components/flow/FormulaEditor.vue";
 import TemplateFields from "@/components/helpers/templates/TemplateFields.vue";
@@ -23,14 +24,18 @@ vi.mock("@/services/groupHelpersService", () => ({
 vi.mock("@/services/templateHelpersService", () => ({
   fetchTemplateWords: vi.fn<() => Promise<never>>(() => Promise.reject(new Error("offline"))),
 }));
+// The answer as the backend sends it (`RenderReply`)
 vi.mock("@/services/templatesService", () => ({
-  renderTemplate: vi.fn<() => Promise<unknown>>(() =>
-    Promise.resolve({ kind: "result", result: "1", listeners: [] }),
+  renderTemplate: vi.fn<() => Promise<RenderReply>>(() =>
+    Promise.resolve({ result: "1", entities: [], watchesAll: false }),
   ),
 }));
 
 // jsdom lays nothing out, so it has no scrollIntoView
 Element.prototype.scrollIntoView = () => undefined;
+
+/** Unmounted after each test, so no timer of "Ergebnis jetzt" answers into the next one. */
+const mounted: { unmount: () => void }[] = [];
 
 function setup() {
   const wrapper = mount(NewHelperDialog, {
@@ -38,6 +43,7 @@ function setup() {
     global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] },
     attachTo: document.body,
   });
+  mounted.push(wrapper);
   const create = () => wrapper.get("form").trigger("submit");
   const nameInput = () => wrapper.get<HTMLInputElement>("input.field-input");
   const pickType = (label: string) =>
@@ -52,6 +58,7 @@ function setup() {
 beforeEach(() => setActivePinia(createPinia()));
 
 afterEach(() => {
+  for (const wrapper of mounted.splice(0)) wrapper.unmount();
   document.body.innerHTML = "";
 });
 
