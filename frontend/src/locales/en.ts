@@ -1962,18 +1962,20 @@ const en: MessageSchema = {
       kicker: "Blueprints",
       fromHost: "From {host}",
       fromText: "From text or file",
-      hint: "Paste a link (GitHub, Gist or another address) or the blueprint's text, or drag a file here. HomeAce checks it and shows you a preview; nothing is saved until you click.",
+      hint: "Paste a link (GitHub, Gist, “Import Blueprint” or another address) or the blueprint's text, or drag a file here. HomeAce checks it and shows you a preview; nothing is saved until you click.",
       placeholder: "Link or blueprint text",
       drop: "Drop: check the file",
       fetch: {
         notHttp: "This is not a link HomeAce may fetch. Only http or https addresses work.",
         forum:
           "The browser cannot load forum posts. Open the post, copy the blueprint's text (or the link to the file on GitHub) and paste it here.",
+        haLink:
+          "This Home Assistant link leads to no blueprint HomeAce can fetch. Paste the link behind “Import Blueprint”, the link to the file or its text.",
         tooLarge: "This is larger than 1 MB. No blueprint is that large, HomeAce does not take it.",
         timeout:
           "The address did not answer in time. Try again later, or copy the text and paste it.",
         blocked:
-          "The browser was not allowed to load the address. Open it yourself, copy the text and paste it here.",
+          "The browser was not allowed to load the address. Download the file and drag it here, or copy the text and paste it.",
         status: "The address answers with error {status}. Is the link right?",
         empty: "There is nothing in it.",
       },

@@ -12,6 +12,8 @@ export const FETCH_PROBLEM = {
   notHttp: "notHttp",
   /** A forum post: browsers may not load it; the text has to be copied. */
   forum: "forum",
+  /** A Home Assistant link ("Import Blueprint") that carries no blueprint link HomeAce can use. */
+  haLink: "haLink",
   tooLarge: "tooLarge",
   timeout: "timeout",
   /** The browser was not allowed to load it (CORS) or the network failed. */
@@ -29,6 +31,69 @@ export type FetchResult =
 export const FETCH_TIME_LIMIT_MS = 15_000;
 
 const FORUM_HOST = "community.home-assistant.io";
+const MY_HOST = "my.home-assistant.io";
+const IMPORT_REDIRECT = "blueprint_import";
+const BLUEPRINT_URL_PARAM = "blueprint_url";
+/** Where an "Import Blueprint" link lands in one's own HA (address bar after the click). */
+const OWN_HA_IMPORT_PATHS = [
+  "/_my_redirect/blueprint_import",
+  "/config/blueprint/dashboard/import",
+];
+
+/** What `unpackImportLink` found: not such a link, its inner link, or why it cannot be used. */
+export type UnpackedLink =
+  { kind: "plain" } | { kind: "inner"; link: string } | { kind: "refused"; problem: FetchProblem };
+
+/**
+ * An "Import Blueprint" link (the button of most blueprints in the forum and on GitHub) points to
+ * my.home-assistant.io, a web page the browser may not load. The blueprint's own link is its
+ * `blueprint_url`; it is taken out and then treated like a link pasted by hand. Also the address
+ * the button leads to in one's own HA, and the link maker page `create-link/?redirect=…`.
+ * Only one level: an inner link that is such a link again is refused. Any other my link
+ * (another redirect, no or a repeated `blueprint_url`) is refused without loading the page.
+ *
+ * @example unpackImportLink("https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fa%2Fb%2Fblob%2Fmain%2Fx.yaml")
+ * // { kind: "inner", link: "https://github.com/a/b/blob/main/x.yaml" }
+ */
+export function unpackImportLink(link: string): UnpackedLink {
+  const outer = importLinkParts(link);
+  if (outer.kind !== "inner") return outer;
+  // One level only: a wrapped wrapper is nothing HA's own button makes
+  if (importLinkParts(outer.link).kind !== "plain") {
+    return { kind: "refused", problem: FETCH_PROBLEM.haLink };
+  }
+  return outer;
+}
+
+function importLinkParts(link: string): UnpackedLink {
+  let url: URL;
+  try {
+    url = new URL(link);
+  } catch {
+    return { kind: "plain" };
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return { kind: "plain" };
+  const path = url.pathname.replace(/\/+$/, "");
+  const params = url.searchParams;
+
+  if (url.hostname === MY_HOST) {
+    const redirect =
+      path === "/create-link" ? params.get("redirect") : path.match(/^\/redirect\/([^/]+)$/)?.[1];
+    if (redirect !== IMPORT_REDIRECT) return { kind: "refused", problem: FETCH_PROBLEM.haLink };
+    return innerOf(params);
+  }
+  if (OWN_HA_IMPORT_PATHS.includes(path)) return innerOf(params);
+  return { kind: "plain" };
+}
+
+function innerOf(params: URLSearchParams): UnpackedLink {
+  // URLSearchParams decodes the value; two values would leave it open which one is meant
+  const values = params.getAll(BLUEPRINT_URL_PARAM);
+  const inner = values.length === 1 ? (values[0] ?? "").trim() : "";
+  return inner
+    ? { kind: "inner", link: inner }
+    : { kind: "refused", problem: FETCH_PROBLEM.haLink };
+}
 
 /** A single line that starts like a link; anything else is the blueprint text itself. */
 export function linkIn(input: string): string | null {
@@ -93,9 +158,12 @@ export function isForumLink(link: string): boolean {
   }
 }
 
-/** Fetches the text of a link, at most `MAX_BLUEPRINT_BYTES`, within the time limit. */
+/**
+ * Fetches the text of a link, at most `MAX_BLUEPRINT_BYTES`, within the time limit. An "Import
+ * Blueprint" link is unpacked first; its inner link is fetched and kept as the source, as HA does.
+ */
 export async function fetchBlueprintText({
-  link,
+  link: given,
   fetchFn = fetch,
   timeLimitMs = FETCH_TIME_LIMIT_MS,
 }: {
@@ -103,6 +171,10 @@ export async function fetchBlueprintText({
   fetchFn?: typeof fetch;
   timeLimitMs?: number;
 }): Promise<FetchResult> {
+  const unpacked = unpackImportLink(given);
+  if (unpacked.kind === "refused") return { isOk: false, problem: unpacked.problem };
+  const link = unpacked.kind === "inner" ? unpacked.link : given;
+
   if (isForumLink(link)) return { isOk: false, problem: FETCH_PROBLEM.forum };
   const url = rawUrlOf(link);
   if (!url) return { isOk: false, problem: FETCH_PROBLEM.notHttp };

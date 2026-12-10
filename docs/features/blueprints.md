@@ -115,7 +115,7 @@ Not yet: helpers for durations, "Ansehen, was sich ändert" before replacing a b
 | The list column "Passt zu: …" (A3 and A4), narrowed by the navigation | `BlueprintFillList.vue`, `FillListRow.vue`, `utils/blueprints/fillCandidates.ts` |
 | Value shapes (single, list, target), durations, home facts | `utils/blueprints/fillValues.ts` |
 | Changing values (A4): the flow tab, drafts per entry | `components/blueprints/BlueprintValuesView.vue`, `EntryFlowTab.vue`, `draftsStore.blueprintValues` |
-| "Blueprint holen" (A5): link → raw file, fetch with limits, file read | `utils/blueprints/fetchBlueprint.ts` |
+| "Blueprint holen" (A5): "Import Blueprint" link unpacked (`unpackImportLink`), link → raw file, fetch with limits, file read | `utils/blueprints/fetchBlueprint.ts` |
 | A5 steps (start, checking, refused, preview), save new / copy / replace | `stores/blueprintImportStore.ts`, `components/blueprints/BlueprintImport.vue` (button in `BlueprintList.vue`) |
 | Drafts of own blueprints (B new, E existing): modes, words, flow changes, save, switch over | `stores/ownBlueprintStore.ts` |
 | B page ("Blueprint daraus machen"): name, recipe, save line, then "umstellen" | `components/blueprints/OwnBlueprintNew.vue` (opened from `EntryDetailHeader.vue` and the entry's context menu, shown by `StudioDetail.vue`) |
@@ -136,9 +136,19 @@ Not yet: helpers for durations, "Ansehen, was sich ändert" before replacing a b
 
 **From outside** (file, link, pasted text; scene A5): "Blueprint holen" in the list head →
 `BlueprintImport` in the detail column. The browser reads the file (size checked before reading) or
-fetches the link (`fetchBlueprintText`: only http(s), user and password dropped, a GitHub page or a
-gist turned into its raw file, no cookies, no referrer, 15 s, `content-length` and the streamed body
-cut at 1 MB; a forum link is not tried and asks for the copied text). HomeAce's backend never goes to
+fetches the link (`fetchBlueprintText`: an "Import Blueprint" link is unpacked first, see below; only
+http(s), user and password dropped, a GitHub page or a gist turned into its raw file, no cookies, no
+referrer, 15 s, `content-length` and the streamed body cut at 1 MB; a forum link is not tried and asks
+for the copied text; a refused load (CORS) says to download the file and drop it, or to paste the
+text). **"Import Blueprint" links** (`unpackImportLink`): `my.home-assistant.io/redirect/blueprint_import/`
+(with or without the end slash), the link maker `my.home-assistant.io/create-link/?redirect=blueprint_import`
+and the address the button opens in one's own HA (`/_my_redirect/blueprint_import`,
+`/config/blueprint/dashboard/import`, any host) give their one `blueprint_url`, which then goes through
+all the rules above like a pasted link (forum hint, raw file, http(s) only). Refused with `haLink`,
+without loading anything: any other my.home-assistant.io link (another redirect), no, an empty or two
+`blueprint_url`, and an inner link that is such a link again (one level only). The kept `source_url`
+is the inner link, like HA's own import (HA keeps it as given; HomeAce without query and token).
+HomeAce's backend never goes to
 the internet → `POST /api/blueprints/check` → worker: size ≤ 1 MB,
 `readHaYaml` (HA's rules, only `!input`) → `checkBlueprint` (gate) → `recipeFromBlueprint` →
 `writeYaml(blueprintTree(recipe))` → that YAML read back must be the same tree → answer: recipe and
@@ -557,9 +567,13 @@ in (one with a formula comes back reading a variable).
   neither in the navigation number nor shows a banner; running on an older version is allowed.
 - **Drop the form after the page reacted:** `BlueprintFill` emits `created` and only then drops the
   form; dropped first, the component is gone and its event is lost (the new entry did not open).
-- **Fetching is the browser's job:** many hosts do not allow it (CORS); the page then says to copy
-  the text. Do not add a backend proxy for it: the add-on would fetch any address from inside the home
-  network.
+- **Fetching is the browser's job:** many hosts do not allow it (CORS); the page then says to download
+  the file and drop it, or to copy the text. Do not add a backend proxy for it, and do not hand links
+  to HA's `blueprint/import`: the add-on (or HA) would fetch any address from inside the home network
+  (owner, 01.12. and again 10.12.).
+- **An "Import Blueprint" link is a web page:** my.home-assistant.io answers with a page, not the
+  file, and blocks the browser (0.17.0 test finding 1). Never fetch it; take `blueprint_url` out
+  (`unpackImportLink`) and check that link like a pasted one.
 - **The list column belongs to the ingredient:** while filling in always; in a finished entry only
   while a thing, a choice or a value that takes a helper is marked (`blueprintFill.isListShown`),
   with "Zurück zur Liste".
