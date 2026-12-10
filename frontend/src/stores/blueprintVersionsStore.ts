@@ -120,7 +120,7 @@ export const useBlueprintVersionsStore = defineStore("blueprintVersions", () => 
   }
 
   function forgetRecipes(blueprint: string): void {
-    for (const key of [...recipes.keys()]) {
+    for (const key of recipes.keys()) {
       if (key.startsWith(`${blueprint}#`)) recipes.delete(key);
     }
   }
