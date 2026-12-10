@@ -27,9 +27,11 @@ import { fetchFlow } from "@/services/editorService";
 import {
   adoptBlueprint,
   createOwnBlueprint,
+  planOwnVersion,
   saveOwnBlueprint,
   type AdoptResult,
   type BlueprintRef,
+  type UpdatePlan,
 } from "@/services/blueprintsService";
 import type { FlowChange } from "@/types/editor";
 import { blueprintKey } from "@/utils/blueprints/blueprintList";
@@ -378,7 +380,16 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
    * A new one: `POST /own`; an existing one: its next version (`PUT /own`). `stayOn`: automations
    * that keep the version so far; `note`: what changed, kept with the version (tab "Versionen").
    */
-  async function save(draft: OwnDraft, { stayOn = [] as string[], note = "" } = {}): Promise<void> {
+  /** What saving `draft` with `note` would do (`planOwnVersion`); null for a new blueprint. */
+  async function plan(draft: OwnDraft, note: string): Promise<UpdatePlan | null> {
+    if (!draft.target) return null;
+    return planOwnVersion(draft.target, draft.recipe, note.slice(0, NOTE_MAX_LENGTH));
+  }
+
+  async function save(
+    draft: OwnDraft,
+    { stayOn = [] as string[], note = "", allowDrop = [] as number[] } = {},
+  ): Promise<void> {
     isSaving.value = true;
     try {
       if (draft.target) {
@@ -387,6 +398,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
           recipe: draft.recipe,
           note: note.slice(0, NOTE_MAX_LENGTH),
           stayOn,
+          allowDrop,
           language: settings.locale,
         });
         // Read first: when the draft goes, the page starts the next one from this version
@@ -466,6 +478,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     newIngredientAt,
     discard,
     restoreInto,
+    plan,
     save,
     adopt,
     adoptValues,

@@ -1948,6 +1948,12 @@ const fr: MessageSchema = {
         "La version {numbers} n’est plus utilisée ; son fichier est encore dans Home Assistant. | Les versions {numbers} ne sont plus utilisées ; leurs fichiers sont encore dans Home Assistant.",
       copyRemoved:
         "Fichier supprimé. La version reste dans l’onglet « Versions ». | {count} fichiers supprimés. Les versions restent dans l’onglet « Versions ».",
+      outsideChanged:
+        "Le fichier a été modifié en dehors de HomeAce. Cet état est maintenant la version {outside}, ta modification devient la version {next}. Les automatisations qui restent sur la version précédente gardent la version {outside}.",
+      dropping:
+        "À l’enregistrement, la version {numbers} disparaît, car toutes les versions ensemble deviennent trop volumineuses. Les versions sur lesquelles tourne une automatisation restent. | À l’enregistrement, les versions {numbers} disparaissent, car toutes les versions ensemble deviennent trop volumineuses. Les versions sur lesquelles tourne une automatisation restent.",
+      trimmed:
+        "Des versions plus anciennes ont disparu, car toutes ensemble devenaient trop volumineuses. Les versions sur lesquelles tourne une automatisation restent.",
       compare: {
         ingredient: "Ingrédient",
         optional: "Par défaut {fallback}",

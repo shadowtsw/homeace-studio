@@ -207,12 +207,19 @@ saved three times.
 (`ownBlueprint.draftFor`). The flow uses the app's flow editor on the marker flow; each change goes
 back through `unmarkedFlow` to `!input`, ingredients without a place drop out (`dropUnused`, a
 toast names them). A new step asks "Welche Zutat?" for its thing. The save line lists the changes;
-with no automation on the main file, saving writes at once (`PUT …/own`, `stayOn: []`).
+with no automation on the main file, saving writes at once (`PUT …/own`, `stayOn: []`), unless the
+plan it asks first has something not shown yet (see below): then that line shows and the next click
+saves. While the draft has changes, `BlueprintDetail` asks `POST …/own/plan` 0.8 s after the last
+change (`preview`) and shows above the save line which versions would drop for the size, and, with
+no dialog to come, that the file was changed outside HomeAce (`planNotices`).
 
 **Next version** (E, dialog "Für welche Automationen soll Version N gelten?"):
 `BlueprintDetail.askSave` → `POST …/own/plan` and `POST …/flows/running` → `VersionTargetDialog`
-(a row with a missing required value is never picked) → `PUT …/own` with `stayOn` = the ones not
-picked and the save line's words as `note` → worker check →
+(a row with a missing required value is never picked; the same notices above the list, known from
+the preview when it opens, so the fixed-height dialog does not jump) → `PUT …/own` with `stayOn` =
+the ones not picked, the save line's words as `note` and the plan's `dropping` as `allowDrop`
+(`409 BLUEPRINT_VERSIONS_DROP_CHANGED`: toast, the preview is asked again) → worker check → the
+file changed outside kept as a version first →
 frozen copy of the version so far (`frozenRecipe`, checked again) → `blueprint/save` → each automation
 in `stayOn` moves onto it (`EditorService.moveToBlueprint`: keep its state as a version, three saves)
 → main file overwritten (`allow_override`) → version N+1. **Forward** (E3 c):

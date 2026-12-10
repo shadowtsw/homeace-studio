@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createI18n } from "vue-i18n";
 
 import de from "@/locales/de";
-import { TARGET_HINT, type TargetRow } from "@/utils/blueprints/versionTargets";
+import { TARGET_HINT, type PlanNotice, type TargetRow } from "@/utils/blueprints/versionTargets";
 
 import VersionTargetDialog from "../VersionTargetDialog.vue";
 
@@ -25,9 +25,9 @@ const rows: TargetRow[] = [
   },
 ];
 
-function setup(mode: "save" | "move") {
+function setup(mode: "save" | "move", notices: PlanNotice[] = []) {
   return mount(VersionTargetDialog, {
-    props: { mode, number: 3, from: 2, rows, changes: ["Lampe neu"], isBusy: false },
+    props: { mode, number: 3, from: 2, rows, notices, changes: ["Lampe neu"], isBusy: false },
     attachTo: document.body,
     global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] },
   });
@@ -88,5 +88,18 @@ describe("VersionTargetDialog (Für welche Automationen soll Version N gelten?)"
     const confirm = wrapper.find("[data-version-confirm]");
     expect(confirm.text()).toBe("Keine gewählt");
     expect((confirm.element as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("says before saving that the file changed outside and which versions drop", () => {
+    const notices: PlanNotice[] = [
+      { kind: "outside", icon: "mdi-file-alert-outline", text: "Außerhalb geändert" },
+      { kind: "dropping", icon: "mdi-delete-clock-outline", text: "Version 1 fällt weg" },
+    ];
+
+    const wrapper = setup("save", notices);
+
+    expect(wrapper.find('[data-version-notice="outside"]').text()).toBe("Außerhalb geändert");
+    expect(wrapper.find('[data-version-notice="dropping"]').text()).toBe("Version 1 fällt weg");
+    expect(setup("save").find("[data-version-notice]").exists()).toBe(false);
   });
 });

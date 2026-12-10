@@ -3,7 +3,15 @@ import { describe, expect, it } from "vitest";
 import { INGREDIENT_ROLE, type Ingredient, type Recipe } from "@/core/blueprints/recipe";
 import type { OwnVersionRow } from "@/services/blueprintsService";
 
-import { TARGET_HINT, changesSince, startPicks, targetRows, valuesFor } from "../versionTargets";
+import {
+  TARGET_HINT,
+  changesSince,
+  planNotices,
+  sameNotices,
+  startPicks,
+  targetRows,
+  valuesFor,
+} from "../versionTargets";
 
 const ingredient = (key: string, name: string): Ingredient =>
   ({ key, name, role: INGREDIENT_ROLE.required }) as Ingredient;
@@ -123,5 +131,28 @@ describe("version targets", () => {
     expect(valuesFor({ door: "binary_sensor.tuer", delay: 5 }, v3)).toEqual({
       door: "binary_sensor.tuer",
     });
+  });
+});
+
+describe("plan notices (said before saving)", () => {
+  const t = (key: string, params: Record<string, unknown>, plural?: number) =>
+    `${key} ${JSON.stringify(params)}${plural === undefined ? "" : ` #${plural}`}`;
+  const plan = { rows: [], next: 3, outside: null, dropping: [] };
+
+  it("says nothing for a plain save or before the plan is there", () => {
+    expect(planNotices({ plan, t })).toEqual([]);
+    expect(planNotices({ plan: null, t })).toEqual([]);
+  });
+
+  it("names the outside version and the versions that drop, with a count for the plural", () => {
+    const notices = planNotices({ plan: { ...plan, outside: 2, dropping: [1, 4] }, t });
+
+    expect(notices.map((notice) => [notice.kind, notice.text])).toEqual([
+      ["outside", `blueprints.versions.outsideChanged {"outside":2,"next":3}`],
+      ["dropping", `blueprints.versions.dropping {"numbers":"1, 4","count":2} #2`],
+    ]);
+    expect(sameNotices(notices, notices.slice())).toBe(true);
+    expect(sameNotices(notices, notices.slice(1))).toBe(false);
+    expect(sameNotices([], [])).toBe(true);
   });
 });

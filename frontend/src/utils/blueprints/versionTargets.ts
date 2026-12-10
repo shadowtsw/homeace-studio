@@ -1,6 +1,6 @@
 import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
 import type { Recipe } from "@/core/blueprints/recipe";
-import type { OwnVersionRow, UpdatePlanRow } from "@/services/blueprintsService";
+import type { OwnVersionRow, UpdatePlan, UpdatePlanRow } from "@/services/blueprintsService";
 
 /**
  * What a new version means for one automation (dialog "Für welche Automationen soll Version N
@@ -112,4 +112,43 @@ export function valuesFor(
 ): Record<string, unknown> {
   const keys = new Set(recipe.ingredients.map((item) => item.key));
   return Object.fromEntries(Object.entries(values).filter(([key]) => keys.has(key)));
+}
+
+/** vue-i18n's `t`, as far as the notices need it (with a count for plurals). */
+type Translate = (key: string, params: Record<string, unknown>, plural?: number) => string;
+
+/**
+ * Said before saving (owner 10.12.): the main file was changed outside HomeAce (that state becomes
+ * a version of its own first), versions that drop out because all together grow too large.
+ */
+export type PlanNotice = {
+  kind: "outside" | "dropping";
+  icon: string;
+  text: string;
+};
+
+export function planNotices({ plan, t }: { plan: UpdatePlan | null; t: Translate }): PlanNotice[] {
+  if (!plan) return [];
+  const notices: PlanNotice[] = [];
+  if (plan.outside !== null) {
+    notices.push({
+      kind: "outside",
+      icon: "mdi-file-alert-outline",
+      text: t("blueprints.versions.outsideChanged", { outside: plan.outside, next: plan.next }),
+    });
+  }
+  if (plan.dropping.length > 0) {
+    const count = plan.dropping.length;
+    notices.push({
+      kind: "dropping",
+      icon: "mdi-delete-clock-outline",
+      text: t("blueprints.versions.dropping", { numbers: plan.dropping.join(", "), count }, count),
+    });
+  }
+  return notices;
+}
+
+/** Whether two lists of notices say the same; saving without the dialog shows a new one first. */
+export function sameNotices(a: readonly PlanNotice[], b: readonly PlanNotice[]): boolean {
+  return a.length === b.length && a.every((notice, index) => notice.text === b[index]?.text);
 }

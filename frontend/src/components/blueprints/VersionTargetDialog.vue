@@ -7,6 +7,18 @@
     @submit="confirm"
   >
     <p class="version-target__intro">{{ intro }}</p>
+    <!-- Known from the plan asked while editing, so they are there when the dialog opens -->
+    <div v-if="notices && notices.length > 0" class="version-target__notices">
+      <p
+        v-for="notice in notices"
+        :key="notice.kind"
+        class="version-target__notice"
+        :data-version-notice="notice.kind"
+      >
+        <span class="mdi" :class="notice.icon" />
+        <span>{{ notice.text }}</span>
+      </p>
+    </div>
     <p v-if="rows && rows.length > 1" class="version-target__all">
       <button type="button" class="version-target__link" data-version-all @click="pickAll">
         {{ t("blueprints.versions.target.all") }}
@@ -98,6 +110,7 @@ import type { EntryKind } from "@/types/entry";
 import {
   startPicks,
   TARGET_HINT,
+  type PlanNotice,
   type TargetHint,
   type TargetRow,
 } from "@/utils/blueprints/versionTargets";
@@ -119,6 +132,8 @@ const props = defineProps<{
   from?: number;
   /** Null while the plan loads. */
   rows: TargetRow[] | null;
+  /** Saving: the file changed outside HomeAce, versions that drop out (said before saving). */
+  notices?: PlanNotice[];
   /** What changes, in the save line's words. */
   changes: string[];
   /** Moving: the oldest version moved from, for "Was sich ändert seit Version N". */
@@ -269,6 +284,29 @@ function confirm(): void {
   color: var(--muted);
   font-size: 13px;
   line-height: 1.45;
+}
+
+.version-target__notices {
+  display: grid;
+  flex: none;
+  gap: 6px;
+}
+
+.version-target__notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--warn);
+  border-radius: 10px;
+  background: var(--warn-soft);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.version-target__notice .mdi {
+  color: var(--warn);
 }
 
 .version-target__all {

@@ -10,6 +10,12 @@
       <div class="blueprint-versions__head">
         <b>{{ t("blueprints.versions.title") }}</b>
         <small>{{ t("blueprints.versions.keepNote", { max: MAX_OWN_VERSIONS }) }}</small>
+        <small
+          v-if="read.view.isTrimmedForSize"
+          class="blueprint-versions__trimmed"
+          data-blueprint-trimmed
+          >{{ t("blueprints.versions.trimmed") }}</small
+        >
       </div>
 
       <!-- A frozen copy nobody runs on any more: removing it is only offered (E3 d) -->
@@ -57,7 +63,11 @@ import { useI18n } from "vue-i18n";
 
 import VersionRow from "@/components/versions/VersionRow.vue";
 import { useVersionLines } from "@/composables/versions/useVersionLines";
-import type { BlueprintRef, OwnVersionRow } from "@/services/blueprintsService";
+import {
+  OWN_VERSION_SOURCE,
+  type BlueprintRef,
+  type OwnVersionRow,
+} from "@/services/blueprintsService";
 import type { Version } from "@/services/versionsService";
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
@@ -92,7 +102,8 @@ const unusedCopies = computed(() =>
 );
 
 function asVersion(item: OwnVersionRow): Version {
-  return { id: String(item.number), at: item.at, source: "homeace", config: {} };
+  const source = item.source === OWN_VERSION_SOURCE.outside ? "outside" : "homeace";
+  return { id: String(item.number), at: item.at, source, config: {} };
 }
 
 /** "1 Automation · eigene Datei bad_komplett_v2.yaml", "keine Automation". */
@@ -141,6 +152,10 @@ async function remove(path: string): Promise<void> {
 
 .blueprint-versions__head b {
   font: 700 17px/1.2 var(--font-display);
+}
+
+.blueprint-versions__trimmed {
+  flex-basis: 100%;
 }
 
 .blueprint-versions__head small {
