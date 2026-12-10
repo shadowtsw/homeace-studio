@@ -640,6 +640,11 @@ in (one with a formula comes back reading a variable).
   entity and its reference until a restart; HA then deletes the copy although it is in use. Save
   three times: on the copy, once with a changed description, then back. Probe and note in
   [ha-compatibility.md](../ha-compatibility.md).
+- **Version recipes are read once per list:** `blueprintVersionsStore` keeps the recipe of each
+  version (`<blueprint>#<number>`) while the version list stays the same. A failed read is not kept,
+  and another list (a version saved, the blueprint deleted and made anew, starting at 1 again) drops
+  them. A move that stops half way reads the dialog's rows again, so the ones already moved are gone
+  from it and a second click does not send them again.
 - **Standing still is read from unavailable flows:** HA cannot set up a flow whose blueprint is missing,
   broken or lacks a required value; HomeAce looks only at `unavailable` automations and scripts and
   reads their stored config (automations.yaml / scripts.yaml by registry `unique_id`), which still
