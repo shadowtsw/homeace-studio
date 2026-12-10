@@ -106,7 +106,10 @@ function asVersion(item: OwnVersionRow): Version {
   return { id: String(item.number), at: item.at, source, config: {} };
 }
 
-/** "1 Automation · eigene Datei bad_komplett_v2.yaml", "keine Automation". */
+/**
+ * "1 Automation · eigene Datei bad_komplett_v2.yaml", "keine Automation"; a version from outside
+ * starts with "außerhalb von HomeAce".
+ */
 function subOf(item: OwnVersionRow): string {
   const count = item.users.length;
   const users =
@@ -117,7 +120,9 @@ function subOf(item: OwnVersionRow): string {
     item.path && item.path !== props.target.path
       ? t("blueprints.versions.ownFile", { file: item.path.split("/").pop() ?? item.path })
       : "";
-  return [users, file, item.user?.name].filter((part) => part).join(" · ");
+  // A version kept from a file changed outside HomeAce says so (the line stands in for the source)
+  const outside = item.source === OWN_VERSION_SOURCE.outside ? t("versions.source.outside") : "";
+  return [outside, users, file, item.user?.name].filter((part) => part).join(" · ");
 }
 
 async function remove(path: string): Promise<void> {
