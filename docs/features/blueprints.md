@@ -539,6 +539,11 @@ before anything is saved.
   characters. Before 0.17.0 the page asked whether the YAML was broken.
 - **Ownership limits:** an ingredient another one depends on can still be fixed or dropped in an
   own blueprint (E); the dependent one then reads it as absent, which HA does too. No warning yet.
+- **HA check:** `checkVisibleThroughApp` (`scripts/ha-check/checks-blueprints.mjs`): the app takes
+  such a file, HA lists it, the app reads it back with the hidden place, a hidden required input
+  does not block creating, HA ignores its stored value and uses it once shown. Before HA 2026.11 it
+  expects HA's refusal on save. `scripts/ha-check/blueprint-schema.mjs` compares HA's schema with
+  the gate in every HA release check.
 
 ## Device fields: what the backend delivers (package 0, 2026-12-07)
 
