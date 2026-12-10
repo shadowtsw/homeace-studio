@@ -98,8 +98,11 @@ const drag = usePlainEntityDrag();
  * always inside the window.
  */
 function place(): void {
-  const height = root.value?.offsetHeight ?? 0;
   const width = Math.min(MENU.width, window.innerWidth - 2 * MENU.margin);
+  // Measured at its final width: narrower, long words wrap into more lines and the menu grows past
+  // the window's edge (0.16.3, Russian menu 2 px below the window)
+  if (root.value) root.value.style.width = `${width}px`;
+  const height = root.value?.offsetHeight ?? 0;
   const maxLeft = window.innerWidth - width - MENU.margin;
   const maxTop = window.innerHeight - height - MENU.margin;
 
