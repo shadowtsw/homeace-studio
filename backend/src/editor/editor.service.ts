@@ -1,4 +1,11 @@
-import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  Inject,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
 import { hasUnsafeInteger } from "src/common/utils/unsafe-integer";
@@ -27,6 +34,7 @@ import {
   type FlowKind,
 } from "./editor.model";
 import { collectEntityIds } from "./flow-entities";
+import { OwnSaves, sameConfig } from "./own-saves";
 import { toFlowError } from "./flow-errors";
 import type { EditorRepository } from "./repositories/editor.repository";
 
@@ -63,8 +71,16 @@ function catalogLanguage(language: string | undefined): string {
 export type SaveFlowOptions = {
   entityId: string;
   config: Record<string, unknown>;
+  /**
+   * The config the edits started from (what the editor showed as HA's). When HA's differs, someone
+   * else changed the flow meanwhile and the save is refused. Without it the save overwrites, as
+   * before 0.17.0.
+   */
+  base?: Record<string, unknown>;
   /** Who saved, for the version list; missing outside HA's ingress. */
   user?: VersionUser;
+  /** For tests: the time of the save. */
+  now?: number;
 };
 
 /** The blueprint a flow is made from (`use_blueprint`), as stored. */
@@ -117,6 +133,8 @@ export class EditorService {
   private readonly catalogs = new Map<string, CachedCatalog>();
   /** HA's words of device blocks by "language:domain". */
   private readonly deviceWords = new Map<string, CachedWords>();
+  /** HomeAce's own recent saves, so HA still loading them is no change by someone else. */
+  private readonly ownSaves = new OwnSaves();
 
   constructor(
     @Inject(EDITOR_REPOSITORY) private readonly editor: EditorRepository,
@@ -205,15 +223,35 @@ export class EditorService {
    * @returns The saved flow, as `getFlow` would return it.
    * @throws BadRequestException `FLOW_NOT_EDITABLE` when the flow is not stored in those files
    *   or comes from a blueprint; `FLOW_INVALID` when HA rejects the config.
+   * @throws ConflictException `FLOW_CHANGED_IN_HA` when HA's config is no longer `base` (see
+   *   {@link SaveFlowOptions.base}); nothing is written.
    */
-  async saveFlow({ entityId, config, user }: SaveFlowOptions): Promise<Flow> {
-    const { kind, key: storageKey, stored } = await this.requireStoredFlow(entityId);
+  async saveFlow({
+    entityId,
+    config,
+    base,
+    user,
+    now = Date.now(),
+  }: SaveFlowOptions): Promise<Flow> {
+    const { kind, key: storageKey, stored, current } = await this.loadStoredFlow(entityId);
 
     // HA hands out a blueprint automation already filled in (WS `automation/config`); only the
     // stored config still names the blueprint. Saving the filled-in one would cut the link.
     if (blueprintOf(stored) !== null || isFromBlueprint(config)) {
       throw new BadRequestException(
         apiError({ message: MESSAGE_ID.flowNotEditable, details: { params: { entityId } } }),
+      );
+    }
+
+    // Someone else changed the flow since the editor loaded it (HA's editor, another tab): never
+    // overwrite that unseen. HA still loading HomeAce's own last saves is no such change.
+    if (
+      base !== undefined &&
+      !sameConfig(base, current) &&
+      !this.ownSaves.isStillLoading({ entityId, base, current, now })
+    ) {
+      throw new ConflictException(
+        apiError({ message: MESSAGE_ID.flowChangedInHa, details: { params: { entityId } } }),
       );
     }
 
@@ -228,6 +266,7 @@ export class EditorService {
       });
 
     this.logger.log(`Saved flow of ${entityId}`);
+    this.ownSaves.record({ entityId, before: current, saved: toSave, now });
     // Never throws: a missing version must not turn a successful save into an error.
     await this.versions.recordSaved({ entityId, user });
 
@@ -396,6 +435,17 @@ export class EditorService {
   async requireStoredFlow(
     entityId: string,
   ): Promise<{ kind: FlowKind; key: string; stored: Record<string, unknown> }> {
+    const { kind, key, stored } = await this.loadStoredFlow(entityId);
+    return { kind, key, stored };
+  }
+
+  /** {@link requireStoredFlow}, plus the config HA runs now (what the editor shows). */
+  private async loadStoredFlow(entityId: string): Promise<{
+    kind: FlowKind;
+    key: string;
+    stored: Record<string, unknown>;
+    current: Record<string, unknown>;
+  }> {
     const kind = requireFlowKind(entityId);
     const current = await this.loadConfig({ kind, entityId });
     const found = await this.findStoredFlow({ kind, entityId, config: current });
@@ -406,7 +456,7 @@ export class EditorService {
       );
     }
 
-    return { kind, ...found };
+    return { kind, ...found, current };
   }
 
   /**

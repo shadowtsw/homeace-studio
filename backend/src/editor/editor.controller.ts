@@ -46,6 +46,6 @@ export class EditorController {
     @Body() dto: SaveFlowDto,
   ): Promise<Flow> {
     const user = haUserFrom(headers) ?? undefined;
-    return this.editorService.saveFlow({ entityId, config: dto.config, user });
+    return this.editorService.saveFlow({ entityId, config: dto.config, base: dto.base, user });
   }
 }

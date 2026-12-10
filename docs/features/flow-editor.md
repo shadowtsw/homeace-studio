@@ -180,7 +180,20 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   `useEntryActions`): otherwise the tab would keep asking about edits that have nowhere to go.
 - Editing back to the original removes the draft (`sameConfig(config, base)`).
 - Live updates refresh `flow` quietly (`refreshFlow`). If HA's config no longer equals `base`,
-  `hasRemoteChange` shows a note in the save footer. Saving then overwrites HA's version.
+  `hasRemoteChange` shows a note in the save footer. Saving then overwrites the version the footer showed.
+- **Save guard (0.17.0):** saving sends `base` along (after the footer's note: `flow.config`, the version it
+  showed). When HA's config is no longer `base`, the backend writes nothing and answers
+  `409 FLOW_CHANGED_IN_HA`; the store reloads the flow, keeps the draft, `save()` returns `false` and the
+  footer shows `save.remoteChanged` instead of a toast. So saving never overwrites a version the editor did
+  not show: HA's own editor, a second tab, or a late quiet reload that put an older version into the editor
+  (a race seen under load; before 0.17.0 the next save silently overwrote the newer one).
+- HA hands out the old config for a moment after a save. The backend remembers its own recent saves per
+  flow (`backend/src/editor/own-saves.ts`): a differing HA config is no change by others when `base` is
+  HomeAce's last save and HA shows one of its saves of the last 30 s or the config before that chain
+  (quick saves one after another, three in a row too). Order of keys does not count (`sameConfig`). Kept
+  in memory, at most 8 saves per flow and 200 flows. A save without `base` overwrites, as before.
+- Other saves without this guard (they overwrite, with the footer note only when a quiet reload noticed the
+  change): scenes, helper settings (group, template, others), changing a blueprint automation's values.
 - A flow HA no longer finds (`404 FLOW_GONE`: deleted, or HA is reloading its automations) is no error:
   `refreshFlow` says nothing (the list shows that it went), opening it sets `isFlowGone` and the flow tab
   says kindly that the entry is gone (`flow.gone`).

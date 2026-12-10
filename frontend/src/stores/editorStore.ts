@@ -17,6 +17,9 @@ type Config = Record<string, unknown>;
 type Draft = { base: Config; config: Config };
 
 const HTTP_NOT_FOUND = 404;
+/** Someone else changed the flow in HA since the editor loaded it (`FLOW_CHANGED_IN_HA`). */
+const isChangedInHa = (error: unknown): boolean =>
+  error instanceof ApiError && error.messageId === "FLOW_CHANGED_IN_HA";
 
 /** HA does not find the flow: deleted, or for a moment while HA reloads its automations. */
 const isGone = (error: unknown): boolean =>
@@ -151,22 +154,36 @@ export const useEditorStore = defineStore("editor", () => {
     drafts.value = rest;
   }
 
-  /** Saves the edits of the open flow in HA. @throws ApiError when HA rejects the config. */
-  async function save(): Promise<void> {
+  /**
+   * Saves the edits of the open flow in HA, unless someone else changed it there meanwhile: then
+   * nothing is saved, the flow reloads with HA's version, the edits stay and the footer says so
+   * (`hasRemoteChange`); saving again overwrites what the footer showed.
+   *
+   * @returns Whether it was saved.
+   * @throws ApiError when HA rejects the config.
+   */
+  async function save(): Promise<boolean> {
     const entityId = flow.value?.entityId;
     const draft = openDraft.value;
 
-    if (!entityId || !draft) return;
+    if (!entityId || !draft || !flow.value) return false;
 
     isSaving.value = true;
+    // After the footer's note the user saves over the version it showed, on purpose
+    const base = hasRemoteChange.value ? flow.value.config : draft.base;
 
     try {
-      const saved = await saveFlow({ entityId, config: draft.config });
+      const saved = await saveFlow({ entityId, config: draft.config, base });
       // The user may have opened another entry meanwhile; only this entry's draft is done.
       removeDraft(entityId);
       if (flow.value?.entityId === entityId) flow.value = saved;
       // The versions tab and the footer say which version the save went into.
       void useVersionsStore().noteSaved(entityId);
+      return true;
+    } catch (error) {
+      if (!isChangedInHa(error)) throw error;
+      await refreshFlow();
+      return false;
     } finally {
       isSaving.value = false;
     }

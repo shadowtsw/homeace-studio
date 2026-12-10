@@ -543,14 +543,19 @@ empty without device blocks, and when HA does not hand out its registries (`conf
 
 ## PUT /api/editor/flows/:entityId
 
-Body `{ "config": { … } }`: the whole config, as GET returned it plus the edits. Fields the editor does
-not know must come back unchanged. The backend writes it with REST `POST /api/config/<kind>/config/<key>`;
+Body `{ "config": { … }, "base": { … } }`: the whole config, as GET returned it plus the edits. Fields the
+editor does not know must come back unchanged. `base` (optional) is the config the edits started from;
+without it the save overwrites whatever HA has. The backend writes it with REST `POST /api/config/<kind>/config/<key>`;
 HA validates it and reloads the flow. For automations the `id` is always set to the stored one.
 
 - Returns the saved flow (same shape as GET) with `FLOW_SAVED`. It is built from the sent config, because
   HA reloads in the background and could still return the old version for a moment.
 - `400 FLOW_NOT_EDITABLE` (`params.entityId`) when `isEditable` would be false.
 - `400 FLOW_INVALID` (`params.reason`, HA's own text) when HA rejects the config.
+- `409 FLOW_CHANGED_IN_HA` (`params.entityId`) when HA's config is no longer `base` (key order aside):
+  someone changed the flow meanwhile; nothing is written. Not when HA only still shows HomeAce's own saves
+  of the last 30 s or the config before them (HA reloads in the background). Saving again with HA's
+  current config as `base` overwrites it on purpose.
 - `400 NUMBER_NOT_EXACT` when the config holds a whole number beyond 2^53. Every write of a flow or
   scene config can answer it (save, duplicate, keep more runs, bring back a version or from the trash:
   `HaRestService.post`), deleting too (`prepareDelete`). The flow's answer has `hasUnsafeNumber: true`

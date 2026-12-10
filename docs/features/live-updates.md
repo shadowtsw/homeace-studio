@@ -11,6 +11,7 @@ HA WebSocket ──state_changed, *_registry_updated──► LiveService (isRel
    ──► useLiveUpdates (VueUse useEventSource, autoReconnect)
         → entriesStore.refresh()   → useStudioLoading watch → cleanup, check-up, dependencies, traces, entry areas
         → editorStore.refreshFlow() → hasRemoteChange if a draft's base differs
+                                      (saving checks base in the backend: 409 FLOW_CHANGED_IN_HA)
         → lookups.loadEntities(true) → only while plain entities are shown (filter "Entitäten")
         → ai.loadPlans()
 tab visible again → entries, folders and AI plans reload once (events may have been missed)
@@ -40,3 +41,5 @@ tab visible again → entries, folders and AI plans reload once (events may have
 - `HaConnectionService` reconnects every 5 s while subscriptions exist and subscribes again.
 - Every quiet reload must keep what the user is doing: drafts stay, forms keep the user's edits
   (see [../ui/detail.md](../ui/detail.md)), and selections stay.
+- A quiet reload's answer can arrive after a save and bring the version before it. The flow editor's save
+  guard keeps that from reaching HA (see [flow-editor.md](flow-editor.md), "Save guard").

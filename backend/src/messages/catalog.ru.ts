@@ -137,6 +137,8 @@ export const CATALOG_RU: Catalog = {
   HELPER_DELETED: "Вспомогательный элемент удалён.",
   FLOW_UNSUPPORTED: "У {entityId} нет логики. Она есть только у автоматизаций и скриптов.",
   FLOW_SAVED: "Логика сохранена в Home Assistant.",
+  FLOW_CHANGED_IN_HA:
+    "{entityId} тем временем изменили в Home Assistant. Ничего не сохранено; повторное сохранение перезапишет это.",
   FLOW_GONE: "{entityId} больше нет в Home Assistant.",
   FLOW_NOT_EDITABLE:
     "{entityId} нельзя изменить или удалить здесь. Home Assistant хранит его не в automations.yaml или scripts.yaml (например, он из пакета или чертежа).",
