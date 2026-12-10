@@ -2135,6 +2135,16 @@ const en: MessageSchema = {
         "Checked. Nothing is saved yet; Home Assistant sees the blueprint only after that.",
       previewTitle: "Preview.",
       previewText: "This is what the blueprint looks like. Nothing is saved yet.",
+      reserved: {
+        homeassistant: {
+          title: "Home Assistant's folder.",
+          text: "The blueprint names “{author}” as its author. That folder belongs to Home Assistant itself, so HomeAce saves it under “imported” and replaces none of Home Assistant's blueprints.",
+        },
+        homeace: {
+          title: "Folder for your own blueprints.",
+          text: "The blueprint names “{author}” as its author. That folder holds your own blueprints, so HomeAce saves it under “imported”.",
+        },
+      },
       existsTitle: "Already there.",
       existsText:
         "A blueprint with this name exists already. Saved as a copy, the current one stays as it is.",

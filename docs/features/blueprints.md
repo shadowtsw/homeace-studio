@@ -168,6 +168,16 @@ schon": name and author are only what the text claims) and brings `existingPath`
 marked when they differ or one is unknown, and the "Schau drauf" lines the new version has and the
 one there has not ("Neu: …"). Only then it sends `existingPath` with `allowOverride`.
 
+**Folders not for imports** (review 0.17, point 6): the author becomes the folder like in HA's own
+import, but never `homeassistant/` (Home Assistant's own blueprints, e.g. `motion_light.yaml`) or
+`homeace/` (own blueprints). Such an author goes to `imported/` (`importPathFor`,
+`reservedFolderOf`), and the preview says so before saving with a block in the look of "Gibt es
+schon" (`reservedFolder`, `blueprints.import.reserved.*`, `data-import-reserved`): "Ordner von Home
+Assistant. Die Blueprint nennt als Autor „homeassistant“ …" / "Ordner für eigene Blueprints. …". So
+"Ersetzen" can never overwrite one of HA's blueprints with a text from outside; the backend refuses
+`homeassistant/` and `homeace/` for imports again (`isWritablePath`, `BLUEPRINT_PATH_INVALID`). HA's
+own blueprints stay readable and can be filled in.
+
 **Installed** (scene A2): `blueprint/list` gives the header; `blueprint/substitute` with a marker
 (`homeace-input-<random>-<key>`) for every input gives the body; markers become `!input` places again;
 the tree goes through the same worker check.

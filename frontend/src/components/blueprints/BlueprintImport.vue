@@ -127,6 +127,21 @@
             </span>
           </p>
           <p
+            v-if="reservedFolder !== null"
+            class="blueprint-import__note blueprint-import__note--info"
+            :data-import-reserved="reservedFolder"
+          >
+            <span class="mdi mdi-folder-lock-outline" />
+            <span>
+              <b>{{ t(`blueprints.import.reserved.${reservedFolder}.title`) }}</b>
+              {{
+                t(`blueprints.import.reserved.${reservedFolder}.text`, {
+                  author: checked.recipe.author,
+                })
+              }}
+            </span>
+          </p>
+          <p
             v-if="importStore.preview?.exists"
             class="blueprint-import__note blueprint-import__note--info"
             data-import-exists
@@ -275,6 +290,8 @@ const isConfirmingReplace = ref(false);
 const isChecking = computed(() => importStore.stage === "checking");
 const isPreview = computed(() => importStore.stage === "preview");
 const checked = computed(() => importStore.preview);
+/** The author names Home Assistant's folder or the one of own blueprints; it goes to "imported". */
+const reservedFolder = computed(() => importStore.preview?.reservedFolder ?? null);
 
 watch(isPreview, () => (isConfirmingReplace.value = false));
 

@@ -966,7 +966,9 @@ Express's 100 KB, and a larger body is `413 PAYLOAD_TOO_LARGE`.
   suggestedPath, exists }` or `{ isOk: false, problems: [{ code, path, params? }] }` (200 both: refusing is an
   answer). `params` of reader problems: `line`, `column`, never the text. `suggestedPath` is free;
   `exists` says the first proposal was taken; then `existingPath` names it (for "Ersetzen", asked first),
-  with `existingSourceUrl` ("" when it names none) and `existingLooks` (null when unreadable). `actions`: `{ actions: [{ action, source, isPowerful,
+  with `existingSourceUrl` ("" when it names none) and `existingLooks` (null when unreadable).
+  `reservedFolder` (`homeassistant` / `homeace`): the author names Home Assistant's folder or the
+  one of own blueprints, so `suggestedPath` is in `imported/`. `actions`: `{ actions: [{ action, source, isPowerful,
   count, paths, inputs }], hiddenCount }`, what the blueprint calls (`source` `fixed` / `template` /
   `input` / `steps`; `paths` in `recipe.flow`, `inputs` whose default calls it), written powerful
   names first, all templates as one entry (core `flowActions`). `looks`: the lines of "Schau drauf"
@@ -981,7 +983,7 @@ Express's 100 KB, and a larger body is `413 PAYLOAD_TOO_LARGE`.
   `429 BLUEPRINT_BUSY` shares the lane of texts from outside. Saving checks the value again.
 - `POST /api/blueprints/import` `{ text, path, allowOverride?, sourceUrl? }` checks the text again and
   saves what HomeAce writes from it (`BLUEPRINT_SAVED`) → the list row. `path`: one folder and a file,
-  `[a-z0-9_-]`, `.yaml`, never `homeace/` (`400 BLUEPRINT_PATH_INVALID`); `sourceUrl` http(s),
+  `[a-z0-9_-]`, `.yaml`, never `homeace/` or `homeassistant/` (`400 BLUEPRINT_PATH_INVALID`); `sourceUrl` http(s),
   without user name or password, no lone surrogates (`400`).
   `422 BLUEPRINT_REFUSED` with `data.problems`, `409 BLUEPRINT_EXISTS` without `allowOverride`,
   `422 BLUEPRINT_INVALID` (`params.reason`, HA's own refusal as plain text).

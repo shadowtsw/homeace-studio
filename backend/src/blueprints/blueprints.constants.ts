@@ -8,6 +8,16 @@ export const BLUEPRINTS_ROUTE = "blueprints";
 /** Own blueprints (made in HomeAce from a recipe) live in `blueprints/<domain>/homeace/`. */
 export const OWN_FOLDER = "homeace";
 
+/**
+ * Home Assistant's own blueprints (`motion_light.yaml` …) live in `blueprints/<domain>/homeassistant/`.
+ * HomeAce reads and fills them, but never writes there (review 0.17, point 6).
+ */
+export const HA_FOLDER = "homeassistant";
+
+/** Folders an import never goes to; an author named like one lands in `imported/` instead. */
+export const RESERVED_FOLDERS = [HA_FOLDER, OWN_FOLDER] as const;
+export type ReservedFolder = (typeof RESERVED_FOLDERS)[number];
+
 export const BLUEPRINT_FILE_SUFFIX = ".yaml";
 
 /**

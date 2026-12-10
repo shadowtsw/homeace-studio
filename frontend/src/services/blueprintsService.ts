@@ -149,7 +149,15 @@ export type ImportPreview = CheckedBlueprint & {
   existingSourceUrl?: string;
   /** Its lines of "Schau drauf", for what the new version brings; null when unreadable. */
   existingLooks?: Look[] | null;
+  /**
+   * The author names a folder that is not for imports (Home Assistant's own, own blueprints), so it
+   * goes to `imported/`; the preview says so.
+   */
+  reservedFolder?: ReservedFolder;
 };
+
+/** Folders an import never goes to (backend `RESERVED_FOLDERS`). */
+export type ReservedFolder = "homeassistant" | "homeace";
 
 export function checkBlueprintText(text: string): Promise<ImportPreview> {
   return apiPost<ImportPreview>({ path: "/blueprints/check", body: { text } });

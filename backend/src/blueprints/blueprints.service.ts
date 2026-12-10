@@ -18,7 +18,13 @@ import {
   type GateProblem,
 } from "../core/blueprints/blueprintFormat";
 import { hasOwn, plainText } from "../core/blueprints/tree";
-import { freePathFor, importPathFor, isOwnPath, isWritablePath } from "./blueprint-paths";
+import {
+  freePathFor,
+  importPathFor,
+  isOwnPath,
+  isWritablePath,
+  reservedFolderOf,
+} from "./blueprint-paths";
 import { createMarkers, inputKeysOf, summaryOf, toChecked } from "./blueprint-read";
 import { markerRounds, mergeRounds } from "./marker-rounds";
 import { STAND_STILL_REASON, type StandStill } from "./stand-still";
@@ -147,11 +153,13 @@ export class BlueprintsService {
     const taken = new Set(Object.keys(await this.blueprints.list(domain)));
     const suggestedPath = importPathFor({ name, author });
     const exists = taken.has(suggestedPath);
+    const reservedFolder = reservedFolderOf(author);
     return {
       ...toChecked(check),
       suggestedPath: exists ? freePathFor({ path: suggestedPath, taken }) : suggestedPath,
       exists,
       ...(exists ? await this.existing({ domain, path: suggestedPath }) : {}),
+      ...(reservedFolder !== null ? { reservedFolder } : {}),
     };
   }
 

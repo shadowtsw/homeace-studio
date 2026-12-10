@@ -2187,6 +2187,16 @@ const fr: MessageSchema = {
         "Vérifié. Rien n’est encore enregistré ; Home Assistant ne voit le blueprint qu’après.",
       previewTitle: "Aperçu.",
       previewText: "Voici à quoi ressemble le blueprint. Rien n’est encore enregistré.",
+      reserved: {
+        homeassistant: {
+          title: "Dossier de Home Assistant.",
+          text: "Le blueprint indique « {author} » comme auteur. Ce dossier appartient à Home Assistant lui-même ; HomeAce l’enregistre donc sous « imported » et ne remplace aucun blueprint de Home Assistant.",
+        },
+        homeace: {
+          title: "Dossier de vos propres blueprints.",
+          text: "Le blueprint indique « {author} » comme auteur. Ce dossier contient vos propres blueprints ; HomeAce l’enregistre donc sous « imported ».",
+        },
+      },
       existsTitle: "Existe déjà.",
       existsText:
         "Un blueprint portant ce nom existe déjà. Enregistré comme copie, l’actuel reste tel quel.",

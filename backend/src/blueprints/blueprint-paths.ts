@@ -1,4 +1,11 @@
-import { BLUEPRINT_FILE_SUFFIX, OWN_FOLDER, WRITABLE_PATH } from "./blueprints.constants";
+import {
+  BLUEPRINT_FILE_SUFFIX,
+  HA_FOLDER,
+  OWN_FOLDER,
+  RESERVED_FOLDERS,
+  WRITABLE_PATH,
+  type ReservedFolder,
+} from "./blueprints.constants";
 
 /** Folder of an import whose author gives no usable folder name. */
 export const IMPORT_FOLDER = "imported";
@@ -23,9 +30,13 @@ export function slugOf(text: string): string {
     .replace(/_+$/, "");
 }
 
-/** A path HomeAce may write: its own pattern, and only own blueprints in `homeace/`. */
+/**
+ * A path HomeAce may write: its own pattern, only own blueprints in `homeace/`, and never into
+ * `homeassistant/`, which holds Home Assistant's own.
+ */
 export function isWritablePath({ path, isOwn }: { path: string; isOwn: boolean }): boolean {
   if (!WRITABLE_PATH.test(path)) return false;
+  if (path.startsWith(HA_FOLDER + "/")) return false;
   return isOwnPath(path) === isOwn;
 }
 
@@ -34,12 +45,24 @@ export function isOwnPath(path: string): boolean {
 }
 
 /**
+ * The folder an author names that is not for imports: `homeassistant` (Home Assistant's own) or
+ * `homeace` (own blueprints); null for any other.
+ *
+ * @example reservedFolderOf("HomeAssistant") // "homeassistant"
+ */
+export function reservedFolderOf(author: string): ReservedFolder | null {
+  const folder = slugOf(author);
+  return RESERVED_FOLDERS.find((reserved) => reserved === folder) ?? null;
+}
+
+/**
  * Where an import goes, the way HA's own import names it: the author as folder, the name as file
- * (`frenck/motion_light.yaml`). Never into `homeace/`, which holds only own blueprints.
+ * (`frenck/motion_light.yaml`). Never into `homeace/` (own blueprints) or `homeassistant/` (Home
+ * Assistant's own): such an author, or none, gives `imported/`.
  */
 export function importPathFor({ name, author }: { name: string; author: string }): string {
   const folder = slugOf(author);
-  const usable = folder !== "" && folder !== OWN_FOLDER ? folder : IMPORT_FOLDER;
+  const usable = folder !== "" && reservedFolderOf(author) === null ? folder : IMPORT_FOLDER;
   return `${usable}/${slugOf(name) || FALLBACK_FILE}${BLUEPRINT_FILE_SUFFIX}`;
 }
 
