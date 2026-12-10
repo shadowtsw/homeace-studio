@@ -4,18 +4,9 @@
   </p>
 
   <template v-else>
-    <CategoryMoveField
-      class="entry-properties__section"
-      :current-path="entry.categoryPath"
-      :all-paths="allCategoryPaths"
-      :is-disabled="isBusy"
-      @move="(path) => emit('move', path)"
-    />
-
     <section class="entry-properties__section">
       <EntryEditForm
         :entry="entry"
-        :areas="areas"
         :labels="labels"
         :fallback-icon="ENTRY_KIND_ICON[entry.kind]"
         :is-busy="isBusy"
@@ -29,6 +20,16 @@
         />
       </div>
     </section>
+
+    <EntryPlaceForm
+      class="entry-properties__section"
+      :entry="entry"
+      :all-paths="allCategoryPaths"
+      :areas="areas"
+      :is-busy="isBusy"
+      @move="(path) => emit('move', path)"
+      @save="(changes) => emit('save', changes)"
+    />
 
     <section class="entry-properties__section">
       <h3>{{ t("visibility.title") }}</h3>
@@ -69,15 +70,15 @@ import { useCurrentStateText } from "@/composables/texts/useCurrentStateText";
 import { ENTRY_KIND_ICON } from "@/constants/entries";
 import type { Area, Entry, EntryChanges, Label } from "@/types/entry";
 
-import CategoryMoveField from "./CategoryMoveField.vue";
 import EntityIdField from "./EntityIdField.vue";
 import EntryEditForm from "./EntryEditForm.vue";
+import EntryPlaceForm from "./EntryPlaceForm.vue";
 import EntryVisibilityForm from "./EntryVisibilityForm.vue";
 import NoteField from "./NoteField.vue";
 
 type DetailRow = { label: string; value: string; isMono?: boolean };
 
-/** The properties tab of an entry: folder, identity, visibility, own note and status. */
+/** The properties tab of an entry: identity, place (folder and area), visibility, own note, status. */
 const props = defineProps<{
   entry: Entry;
   /** All folder paths, as suggestions for moving. */

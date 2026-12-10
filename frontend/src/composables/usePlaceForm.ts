@@ -1,0 +1,88 @@
+import { computed, ref, watch, type Ref } from "vue";
+
+import { cleanFolderPath } from "@/utils/categories/categoryPath";
+
+/** What the card "Ort" holds: the folder path ("" = none) and the area. */
+export type PlaceValues = { folder: string; areaId: string | null };
+
+/** What "Speichern" in "Ort" sends: only what the user changed; a null folder takes it out. */
+export type PlaceChanges = { categoryPath?: string | null; areaId?: string | null };
+
+type UsePlaceFormOptions = {
+  /** Whose place it is; another one fills the form anew. */
+  id: Ref<string>;
+  /** Folder and area as HA has them now. */
+  values: Ref<PlaceValues>;
+  onSave: (changes: PlaceChanges) => void | Promise<void>;
+};
+
+/**
+ * The card "Ort" in the properties (0.17): folder and area, saved together with "Speichern"
+ * instead of moving at once. Like the identity form, "changed" means what the user picked: a
+ * field they did not touch follows HA (a drag in the list, a move elsewhere), and so does one HA
+ * changed while it still holds what was saved. What they picked otherwise stays.
+ */
+export function usePlaceForm({ id, values, onSave }: UsePlaceFormOptions) {
+  const folder = ref("");
+  const areaId = ref<string | null>(null);
+  const base = ref<PlaceValues>({ ...values.value });
+  const isSaving = ref(false);
+  /** What the last "Speichern" sent, until HA changes that field. */
+  let sent: Partial<PlaceValues> = {};
+
+  function reset(): void {
+    base.value = { ...values.value };
+    folder.value = base.value.folder;
+    areaId.value = base.value.areaId;
+    sent = {};
+  }
+
+  function takeOver(): void {
+    const now = values.value;
+    const was = base.value;
+    const typed = cleanFolderPath(folder.value);
+    if (typed === was.folder || (now.folder !== was.folder && typed === sent.folder)) {
+      folder.value = now.folder;
+    }
+    if (
+      areaId.value === was.areaId ||
+      (now.areaId !== was.areaId && areaId.value === sent.areaId)
+    ) {
+      areaId.value = now.areaId;
+    }
+    if (now.folder !== was.folder) delete sent.folder;
+    if (now.areaId !== was.areaId) delete sent.areaId;
+    base.value = { ...now };
+  }
+
+  watch(id, reset, { immediate: true });
+  watch(
+    () => [values.value.folder, values.value.areaId],
+    () => takeOver(),
+  );
+
+  const changes = computed((): PlaceChanges => {
+    const result: PlaceChanges = {};
+    const typed = cleanFolderPath(folder.value);
+    if (typed !== base.value.folder) result.categoryPath = typed || null;
+    if (areaId.value !== base.value.areaId) result.areaId = areaId.value;
+    return result;
+  });
+
+  const isEdited = computed(() => Object.keys(changes.value).length > 0);
+
+  async function save(): Promise<void> {
+    if (isSaving.value || !isEdited.value) return;
+    const sending = changes.value;
+    sent = { folder: cleanFolderPath(folder.value), areaId: areaId.value };
+    isSaving.value = true;
+
+    try {
+      await onSave(sending);
+    } finally {
+      isSaving.value = false;
+    }
+  }
+
+  return { folder, areaId, isEdited, isSaving, reset, save };
+}

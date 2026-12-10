@@ -39,7 +39,7 @@ unchanged, keeps the `category_id` on rename, and refuses a duplicate name withi
 | Frontend actions with toasts (move one / many, rename dialog + inline, order, sort by area) | `frontend/src/composables/actions/useCategoryActions/` (`index.ts` puts `entryMoves.ts`, `folderRenames.ts`, `folderOrder.ts`, `areaTidy.ts` together) |
 | Rename dialog with preview of every changed HA category | `frontend/src/components/categories/RenameCategoryDialog.vue` |
 | New folder, folder color | `components/categories/NewFolderDialog.vue`, `FolderColorDialog.vue`, `composables/actions/useCreateActions.ts` |
-| Move dialog for ticked rows, move field in the properties | `components/entries/MoveEntriesDialog.vue`, `CategoryMoveField.vue` |
+| Move dialog for ticked rows, folder in the card "Ort" of the properties (saved with "Speichern") | `components/entries/MoveEntriesDialog.vue`, `components/entries/detail/PlaceFolderField.vue` (in `EntryPlaceForm.vue`, `entities/EntityPlaceForm.vue`), `composables/usePlaceForm.ts` |
 | Tidy-up hint and dialog | `components/cleanup/CleanupHint.vue`, `CleanupDialog.vue` with its lines `CleanupSplitRow.vue`, `CleanupMergeRow.vue` and the step `CleanupPreview.vue` (shared `cleanupDialog.css`), `stores/cleanupStore.ts`, `utils/categories/cleanupSelection.ts`; the lines in `composables/useCleanupChoices.ts`, texts in `composables/texts/useCleanupTexts.ts`, scope order in `constants/cleanup.ts` |
 
 ## Call chains

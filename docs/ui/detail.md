@@ -56,19 +56,24 @@ ansehen".
 
 Top to bottom:
 
-1. `CategoryMoveField`: folder with suggestions from every scope.
-2. `EntryEditForm` (form state in `composables/useEntryForm.ts`), the card "Identität" (`FormSection`,
-   [layout → Edit fields](layout.md#consistency)): name on a full row, icon and area (with "+ Neuer Bereich …")
-   sharing one, labels on a full row. It sends only the fields
+1. `EntryEditForm` (form state in `composables/useEntryForm.ts`), the card "Identität" (`FormSection`,
+   [layout → Edit fields](layout.md#consistency)): name, icon and labels, each on a full row. It sends only the fields
    the user changed since the form was filled (`EntryChanges`, `utils/entries/entryForm.ts`) →
    `PATCH /api/entries/:id`; ticked and unticked labels are applied to the labels the entry has now.
    Comparing with the entry as it is now instead would undo, on saving, a change made elsewhere while
    the form was open (a label set in HA, the entry dragged onto an area). The icon is an `IconField` (preview, text,
    "Auswählen …" for the icon search, see [icons](../features/icons.md)). Labels show as chips of the given ones plus
    "+ Label", which opens the `LabelPicker` (search, tick, create, edit, delete). Ticking changes the
-   draft; changes to a label itself act at once, see [labels](../features/labels.md).
-3. `EntityIdField`: entity ID with "Ändern …" and a suggestion when it no longer fits the name, see
+   draft; changes to a label itself act at once, see [labels](../features/labels.md). The area stays in
+   the form values (never edited there, so never sent) because the card "Ort" saves it.
+2. `EntityIdField`: entity ID with "Ändern …" and a suggestion when it no longer fits the name, see
    [entry-actions](../features/entry-actions.md).
+3. `EntryPlaceForm`, the card "Ort" (0.17): folder (`PlaceFolderField`: `FolderPathField` with suggestions
+   from every scope and the tree, "Aus dem Ordner nehmen" empties it) and area (with "+ Neuer Bereich …"),
+   "Zurücksetzen"/"Speichern" like "Identität" (`composables/usePlaceForm.ts`: only what the user changed;
+   an untouched field follows HA, e.g. a drag in the list). Saving moves the entry (`move`, the same action
+   as a drag) and sends the area (`PATCH /api/entries/:id`); dragging in the list and "Verschieben" from the
+   context menu still move at once.
 4. `EntryVisibilityForm`: enabled, hidden, aliases. Saved right away. Disabling asks first
    (`askDisable`, the dialog lists who still uses the entry).
 5. `NoteField`: own note (overlay).
@@ -85,10 +90,10 @@ so the picked tab stays when clicking through), and no save footer: each part sa
 - **Header:** "Entität · {kind} · folder", the name, "Zustand: …" with the area (a disabled entity has no
   state), badges (deaktiviert, ausgeblendet), the star (favorite, kept in HomeAce Studio), back on phones.
   No "In HA ansehen": `isHaPage` only accepts HA's editor pages of automations, scripts and scenes.
-- **Properties, top to bottom:** `CategoryMoveField`; `EntityIdentityForm` (the card "Identität", laid out like
-  the entry's: name with the device's name in front, as HA shows it; icon and area with "Wie das Gerät: …"
-  sharing a row; labels; "Zurücksetzen"/"Speichern");
-  `EntityIdField`; `EntityVisibilityForm` (enabled, hidden, aliases, saved at once; switching off asks
+- **Properties, top to bottom:** `EntityIdentityForm` (the card "Identität", laid out like the entry's:
+  name with the device's name in front, as HA shows it; icon; labels; "Zurücksetzen"/"Speichern");
+  `EntityIdField`; `EntityPlaceForm` (the card "Ort": folder and area with "Wie das Gerät: …", saved
+  together, as in the entry's); `EntityVisibilityForm` (enabled, hidden, aliases, saved at once; switching off asks
   first and lists who uses it; switching on is locked with the reason when the device or integration
   disabled it); "Anzeige in Home Assistant" (`EntityDisplayForm`: "Anzeigen als", unit, decimal places,
   only what HA offers, with a preview while the unit stays and a warning naming the flows when it
@@ -96,9 +101,11 @@ so the picked tab stays when clicking through), and no save footer: each part sa
   [features/helpers.md](../features/helpers.md#schalter-als--switch_as_x)); `NoteField`; status rows. Without a registry entry only a hint, the note and the status.
 - **Area rule (HA 2026.11):** an entity named like its device cannot own an area (`canOwnArea`, the same
   estimate as the backend's `hasOwnName`: an integration name that is just the device's does not count). The
-  form then shows the device's area locked ("Bathroom (vom Gerät Bathroom thermostat)") with "Bereich des
+  card "Ort" then shows the device's area locked ("Bathroom (vom Gerät Bathroom thermostat)") with "Bereich des
   Geräts ändern …" (`DeviceAreaDialog`, `POST /api/entities/:id/device-area`, lists which entities of
-  the device follow). A typed name lifts the lock, and the note says the area needs the name.
+  the device follow), and the note points to a name of its own under "Identität". "Ort" goes by the name HA
+  has, so the lock lifts once that name is saved. Taking the name away under "Identität" says beforehand that
+  the own area goes (`entityFormChanges` still sends that).
 - **Saving:** `useEntityForm` follows the pattern above (base values, only changed fields), and takes
   over HA's answer to its own save at once (`PATCH /api/entities/:id` returns the new properties), so a
   live update that arrives during the save cannot leave the form stale. A refused save keeps the input.

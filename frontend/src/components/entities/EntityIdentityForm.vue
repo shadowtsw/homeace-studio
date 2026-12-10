@@ -1,6 +1,6 @@
 <template>
-  <!-- Variante A (docs/ui/layout.md → "Edit fields"): name and labels on a full row, icon and
-       area share one; the card narrows with the detail column, not the window. -->
+  <!-- Variante A (docs/ui/layout.md → "Edit fields"): name, icon and labels, each on its own row;
+       the area is in the card "Ort" below. -->
   <form class="entity-identity" @submit.prevent="form.save()">
     <FormSection :title="t('detail.identity')">
       <FormField
@@ -34,71 +34,20 @@
           :disabled="isLocked"
           maxlength="100"
         />
+        <!-- Taking the name away gives the area back to the device (HA 2026.11) -->
+        <p v-if="areaWillFall" class="entity-identity__note">
+          <span class="mdi mdi-information-outline" />
+          {{ t("entity.areaWillFall", { own: areaName(properties.areaId), area: deviceAreaName }) }}
+        </p>
       </FormField>
 
-      <FormField class="entity-identity__field" :label="t('detail.icon')" is-group is-half>
+      <FormField class="entity-identity__field" :label="t('detail.icon')" is-group>
         <IconField
           v-model="icon"
           :fallback="fallbackIcon"
           :label="t('detail.icon')"
           :is-disabled="isLocked"
         />
-      </FormField>
-
-      <FormField v-slot="{ id }" class="entity-identity__field" :label="t('detail.area')" is-half>
-        <SelectField
-          v-if="!properties.deviceId || mayOwnArea"
-          :id="id"
-          v-model="areaId"
-          :options="areaOptions"
-          :disabled="isLocked"
-        />
-        <!-- Named like its device: HA keeps the area at the device -->
-        <button
-          v-else
-          :id="id"
-          class="field-input entity-identity__locked"
-          type="button"
-          :title="areaFromDeviceText"
-          disabled
-        >
-          <span>{{ areaFromDeviceText }}</span>
-          <span class="mdi mdi-lock-outline" aria-hidden="true" />
-        </button>
-
-        <p
-          v-if="properties.deviceId && !mayOwnArea && properties.areaId"
-          class="entity-identity__note"
-        >
-          <span class="mdi mdi-information-outline" />
-          {{ t("entity.areaWillFall", { own: areaName(properties.areaId), area: deviceAreaName }) }}
-        </p>
-        <small v-if="properties.deviceId && !mayOwnArea">{{ t("entity.areaNeedsName") }}</small>
-        <small v-else-if="properties.deviceId && !properties.hasOwnName">
-          {{ t("entity.areaWithName") }}
-        </small>
-        <small v-if="properties.deviceId && mayOwnArea">
-          {{
-            t(
-              "entity.deviceStands",
-              {
-                device: deviceLabel,
-                area: deviceAreaName,
-                count: properties.deviceEntityCount,
-              },
-              properties.deviceEntityCount,
-            )
-          }}
-        </small>
-        <button
-          v-if="properties.deviceId"
-          class="entity-identity__link"
-          type="button"
-          :disabled="isBusy"
-          @click="emit('deviceArea')"
-        >
-          {{ t("entity.changeDeviceArea") }}
-        </button>
       </FormField>
 
       <FormField class="entity-identity__field" :label="t('detail.labels')" is-group>
@@ -161,18 +110,19 @@ import { useI18n } from "vue-i18n";
 
 import FormField from "@/components/common/FormField.vue";
 import FormSection from "@/components/common/FormSection.vue";
-import SelectField from "@/components/common/SelectField.vue";
 import IconField from "@/components/iconpicker/IconField.vue";
 import LabelChip from "@/components/labels/LabelChip.vue";
 import LabelPicker from "@/components/labels/LabelPicker.vue";
 import { useLabelActions } from "@/composables/actions/useLabelActions";
 import { useEntityForm } from "@/composables/useEntityForm";
-import { useAreasStore } from "@/stores/areasStore";
 import type { EntityChanges, EntityProperties } from "@/types/entity";
 import type { Area, Label } from "@/types/entry";
 import { toggleItem } from "@/utils/list";
 
-/** Name, icon, area and labels of a plain entity; saved together with "Speichern". */
+/**
+ * Name, icon and labels of a plain entity; saved together with "Speichern". The area is in "Ort";
+ * it stays in the form values only so a name taken away also takes away the own area (HA's rule).
+ */
 const props = defineProps<{
   properties: EntityProperties;
   areas: Area[];
@@ -184,48 +134,22 @@ const props = defineProps<{
   saveChanges: (changes: EntityChanges) => Promise<EntityProperties | null>;
 }>();
 
-const emit = defineEmits<{
-  /** "Bereich des Geräts ändern …": only with the dialog that asks first. */
-  deviceArea: [];
-}>();
-
 const { t } = useI18n();
 
 const form = useEntityForm({
   properties: toRef(props, "properties"),
   onSave: (changes) => props.saveChanges(changes),
 });
-const { name, icon, areaId, labelIds, isEdited, isSaving, mayOwnArea, reset } = form;
+const { name, icon, labelIds, isEdited, isSaving, mayOwnArea, reset } = form;
 const isLocked = computed(() => props.isBusy || isSaving.value);
 
 const areaName = (id: string | null): string =>
   props.areas.find((area) => area.areaId === id)?.name ?? t("detail.noArea");
 const deviceAreaName = computed(() => areaName(props.properties.deviceAreaId));
-const deviceLabel = computed(() => props.properties.deviceName ?? "");
-/** The locked area field; a long device name ends with "…", the whole text is the tooltip. */
-const areaFromDeviceText = computed(() =>
-  t("entity.areaFromDevice", { area: deviceAreaName.value, device: deviceLabel.value }),
+/** The typed name takes the own area away when saved. */
+const areaWillFall = computed(
+  () => props.properties.deviceId !== null && !mayOwnArea.value && props.properties.areaId !== null,
 );
-
-/** Value of "+ Neuer Bereich …"; never saved. */
-const NEW_AREA = "__new_area__";
-const areaOptions = computed(() => [
-  {
-    value: null,
-    label: props.properties.deviceId
-      ? t("entity.areaLikeDevice", { area: deviceAreaName.value })
-      : t("detail.noArea"),
-  },
-  ...props.areas.map((area) => ({ value: area.areaId, label: area.name })),
-  { value: NEW_AREA, label: t("areas.newAreaOption") },
-]);
-
-const areasStore = useAreasStore();
-watch(areaId, (next, previous) => {
-  if (next !== NEW_AREA) return;
-  areaId.value = previous;
-  areasStore.startCreate((area) => (areaId.value = area.areaId));
-});
 
 // ---- labels: given ones as chips, the picker for the rest (as in the entry form) ------------
 
@@ -268,10 +192,15 @@ watch(
 </script>
 
 <style scoped>
-.entity-identity__field small {
-  color: var(--faint);
-  font-size: 12px;
-  line-height: 1.4;
+.entity-identity__note {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 12.5px;
 }
 
 /* The device's name in front of the entity's own part, in one frame like a field */
@@ -308,46 +237,6 @@ watch(
   color: var(--fg);
   font: inherit;
   outline: none;
-}
-
-.entity-identity__locked {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  text-align: left;
-  cursor: not-allowed;
-}
-
-.entity-identity__locked span:first-child {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.entity-identity__note {
-  display: flex;
-  gap: 6px;
-  margin: 0;
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: var(--warn-soft);
-  color: var(--warn);
-  font-size: 12.5px;
-}
-
-.entity-identity__link {
-  justify-self: start;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  text-decoration: underline;
-  cursor: pointer;
 }
 
 .entity-identity__labels {

@@ -1,6 +1,6 @@
 <template>
-  <!-- Variante A (docs/ui/layout.md → "Edit fields"): name and labels on a full row, icon and
-       area share one; the card narrows with the column, not the window. -->
+  <!-- Variante A (docs/ui/layout.md → "Edit fields"): name, icon and labels, each on its own row;
+       the area is in the card "Ort" below. -->
   <form class="entry-edit" @submit.prevent="save">
     <FormSection :title="t('detail.identity')">
       <FormField v-slot="{ field }" :label="t('detail.name')">
@@ -14,7 +14,7 @@
         />
       </FormField>
       <!-- On the field: IconField has several roots and passes no attributes on -->
-      <FormField :label="t('detail.icon')" is-group is-half data-entry-icon>
+      <FormField :label="t('detail.icon')" is-group data-entry-icon>
         <IconField
           v-model="icon"
           :fallback="fallbackIcon"
@@ -22,20 +22,6 @@
           :is-disabled="isBusy"
         />
       </FormField>
-      <FormField v-slot="{ id }" :label="t('detail.area')" is-half>
-        <SelectField
-          :id="id"
-          v-model="areaId"
-          :options="[
-            { value: null, label: t('detail.noArea') },
-            ...areas.map((area) => ({ value: area.areaId, label: area.name })),
-            { value: NEW_AREA, label: t('areas.newAreaOption') },
-          ]"
-          :disabled="isBusy"
-          data-entry-area
-        />
-      </FormField>
-
       <FormField :label="t('detail.labels')" is-group>
         <!-- The given labels as chips; "+ Label" opens the picker, which never covers them. -->
         <div ref="labelField" class="entry-edit__labels">
@@ -97,19 +83,16 @@ import { useI18n } from "vue-i18n";
 
 import FormField from "@/components/common/FormField.vue";
 import FormSection from "@/components/common/FormSection.vue";
-import SelectField from "@/components/common/SelectField.vue";
 import IconField from "@/components/iconpicker/IconField.vue";
 import LabelChip from "@/components/labels/LabelChip.vue";
 import LabelPicker from "@/components/labels/LabelPicker.vue";
 import { useLabelActions } from "@/composables/actions/useLabelActions";
 import { useEntryForm } from "@/composables/useEntryForm";
-import { useAreasStore } from "@/stores/areasStore";
-import type { Area, Entry, EntryChanges, Label } from "@/types/entry";
+import type { Entry, EntryChanges, Label } from "@/types/entry";
 import { toggleItem } from "@/utils/list";
 
 const props = defineProps<{
   entry: Entry;
-  areas: Area[];
   labels: Label[];
   /** Shown in the preview while the icon field is empty or not an mdi icon. */
   fallbackIcon: string;
@@ -122,7 +105,9 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 
-const { name, icon, areaId, labelIds, isDirty, reset, save } = useEntryForm({
+// The area stays in the form values but is never edited here: "Ort" saves it, and only what the
+// user changed is sent, so this form never sends it.
+const { name, icon, labelIds, isDirty, reset, save } = useEntryForm({
   entry: toRef(props, "entry"),
   onSave: (changes) => emit("save", changes),
 });
@@ -168,18 +153,6 @@ watch(
 function toggleLabel(labelId: string): void {
   labelIds.value = toggleItem({ items: labelIds.value, item: labelId });
 }
-
-// ---- area: "+ Neuer Bereich …" opens the area dialog and selects the new area afterwards ---
-
-/** Value of the "+ Neuer Bereich …" option; never saved. */
-const NEW_AREA = "__new_area__";
-const areasStore = useAreasStore();
-
-watch(areaId, (next, previous) => {
-  if (next !== NEW_AREA) return;
-  areaId.value = previous;
-  areasStore.startCreate((area) => (areaId.value = area.areaId));
-});
 </script>
 
 <style scoped>

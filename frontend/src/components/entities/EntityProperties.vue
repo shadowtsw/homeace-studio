@@ -4,14 +4,6 @@
   </p>
 
   <template v-else>
-    <CategoryMoveField
-      class="entity-properties__section"
-      :current-path="categoryPath"
-      :all-paths="allCategoryPaths"
-      :is-disabled="isBusy"
-      @move="(path) => emit('move', path)"
-    />
-
     <section class="entity-properties__section">
       <EntityIdentityForm
         :properties="properties"
@@ -20,7 +12,6 @@
         :fallback-icon="fallbackIcon"
         :is-busy="isBusy"
         :save-changes="saveChanges"
-        @device-area="emit('deviceArea')"
       />
       <div class="entity-properties__card entity-properties__entity-id">
         <EntityIdField
@@ -30,6 +21,18 @@
         />
       </div>
     </section>
+
+    <EntityPlaceForm
+      class="entity-properties__section"
+      :properties="properties"
+      :category-path="categoryPath"
+      :all-paths="allCategoryPaths"
+      :areas="areas"
+      :is-busy="isBusy"
+      :save-changes="saveChanges"
+      @move="(path) => emit('move', path)"
+      @device-area="emit('deviceArea')"
+    />
 
     <section class="entity-properties__section">
       <h3>{{ t("visibility.title") }}</h3>
@@ -95,7 +98,6 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
-import CategoryMoveField from "@/components/entries/detail/CategoryMoveField.vue";
 import EntityIdField from "@/components/entries/detail/EntityIdField.vue";
 import NoteField from "@/components/entries/detail/NoteField.vue";
 import SwitchAsSection from "@/components/helpers/switchAs/SwitchAsSection.vue";
@@ -110,13 +112,14 @@ import type { Area, Entry, Label } from "@/types/entry";
 
 import EntityDisplayForm from "./EntityDisplayForm.vue";
 import EntityIdentityForm from "./EntityIdentityForm.vue";
+import EntityPlaceForm from "./EntityPlaceForm.vue";
 import EntityVisibilityForm from "./EntityVisibilityForm.vue";
 
 type StatusRow = { label: string; value: string; isMono?: boolean };
 
 /**
- * The properties tab of a plain entity, in the order of an entry's: folder, identity with the
- * entity ID, visibility, "Anzeige in Home Assistant" (only where HA offers it), own note, status.
+ * The properties tab of a plain entity, in the order of an entry's: identity with the entity ID,
+ * place (folder and area), visibility, "Anzeige in Home Assistant" (only where HA offers it), own note, status.
  * Without a registry entry only a hint, the note and the status.
  */
 const props = defineProps<{

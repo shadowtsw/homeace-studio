@@ -1453,7 +1453,7 @@ const fr: MessageSchema = {
     checkAll: "Tout sélectionner",
     clearChecked: "Effacer la sélection",
     emptyFolder:
-      "Encore vide. Faites glisser des éléments sur ce dossier dans l'arborescence à gauche, ou choisissez-le pour un élément sous Propriétés → Catégorie.",
+      "Encore vide. Faites glisser des éléments sur ce dossier dans l'arborescence à gauche, ou choisissez-le pour un élément sous Propriétés → Emplacement.",
     newSubfolder: "Nouveau sous-dossier",
     newFolder: "Nouveau dossier",
     new: "Nouveau",
@@ -1525,11 +1525,12 @@ const fr: MessageSchema = {
     copyName: "{name} (copie)",
     empty: "Choisissez un élément à gauche.",
     identity: "Identité",
+    place: "Emplacement",
     organization: "Organisation",
     status: "État",
     name: "Nom",
     entityId: "ID d'entité",
-    category: "Catégorie",
+    category: "Dossier",
     area: "Pièce",
     labels: "Étiquettes",
     state: "État actuel",
@@ -1539,12 +1540,11 @@ const fr: MessageSchema = {
     no: "Non",
     none: "–",
     notInRegistry:
-      "Cette entité provient du YAML sans unique_id. Catégorie, étiquettes et pièce ne peuvent pas être définies.",
+      "Cette entité provient du YAML sans unique_id. Dossier, étiquettes et pièce ne peuvent pas être définis.",
     categoryPlaceholder: "par ex. Maison/Terrasse",
     categoryHint:
       "Les nouveaux dossiers sont créés automatiquement, par ex. Maison/Piscine. Ou faites simplement glisser dans l'arborescence.",
-    move: "Déplacer",
-    removeCategory: "Retirer de la catégorie",
+    removeCategory: "Retirer du dossier",
     moreFollows: "D'autres possibilités de modification suivront.",
     on: "Allumé",
     off: "Éteint",
@@ -3106,7 +3106,7 @@ const fr: MessageSchema = {
       "Aucune catégorie convertie | Une catégorie convertie | {count} catégories converties",
     proposalHidden: "Ne sera plus proposé",
     moved: "« {name} » déplacé vers {path}",
-    movedOut: "« {name} » retiré de sa catégorie",
+    movedOut: "« {name} » retiré de son dossier",
     renamed: "Aucune catégorie renommée | Une catégorie renommée | {count} catégories renommées",
     close: "Fermer",
     folderCreated: "Dossier {path} créé",
@@ -3565,9 +3565,7 @@ const fr: MessageSchema = {
     areaWillFall:
       "Sans nom propre, la pièce appartient à l'appareil. À l'enregistrement, sa pièce propre « {own} » disparaît ; « {area} » de l'appareil s'applique.",
     areaNeedsName:
-      "Elle porte le nom de son appareil. Home Assistant n'autorise alors pas de pièce propre ; elle appartient à l'appareil.",
-    areaWithName:
-      "Avec un nom propre, elle peut avoir sa propre pièce. HomeAce enregistre nom et pièce ensemble.",
+      "Elle porte le nom de son appareil. Home Assistant n'autorise alors pas de pièce propre ; elle appartient à l'appareil. Avec un nom propre sous « Identité », elle peut en avoir une.",
     deviceStands:
       "L'appareil « {device} » est dans {area} (1 entité). | L'appareil « {device} » est dans {area} ({count} entités).",
     changeDeviceArea: "Changer la pièce de l'appareil …",
