@@ -41,13 +41,15 @@
         class="helper-settings__toggle"
         :class="{ 'is-invalid': isInvalid(field.key) }"
       >
-        <input
+        <!-- On/off is always a switch (docs/ui/layout.md → "Edit fields"); its hint beside it -->
+        <SwitchToggle
           v-bind="bound"
-          v-model="settings[field.key]"
-          type="checkbox"
+          :model-value="settings[field.key] === true"
+          :label="t(`helper.fields.${field.label}`)"
           :aria-invalid="isInvalid(field.key) || undefined"
+          @update:model-value="(isOn) => (settings[field.key] = isOn)"
         />
-        {{ t(`helper.fields.${field.label}Hint`) }}
+        <span>{{ t(`helper.fields.${field.label}Hint`) }}</span>
       </span>
       <input
         v-else-if="field.kind === 'number'"
@@ -115,6 +117,7 @@ import { useI18n } from "vue-i18n";
 import FormField from "@/components/common/FormField.vue";
 import FormSection from "@/components/common/FormSection.vue";
 import SelectField from "@/components/common/SelectField.vue";
+import SwitchToggle from "@/components/common/SwitchToggle.vue";
 import type { HelperSettings, HelperType } from "@/constants/helpers";
 import { badOptionIndexes, REQUIRED_HELPER_SETTINGS } from "@/utils/helperSettings";
 
