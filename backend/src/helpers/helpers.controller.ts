@@ -55,7 +55,7 @@ export class HelpersController {
   /** Shows a switch as a light, cover … (HA's `switch_as_x`); HA hides the switch. */
   @Post("switch-as")
   @ResponseMessage(MESSAGE_ID.helperCreated)
-  createSwitchAs(@Body() dto: CreateSwitchAsDto): Promise<{ entityId: string }> {
+  createSwitchAs(@Body() dto: CreateSwitchAsDto): Promise<{ entityId: string | null }> {
     return this.switchAs.create({
       switchId: dto.switchId,
       kind: dto.kind,

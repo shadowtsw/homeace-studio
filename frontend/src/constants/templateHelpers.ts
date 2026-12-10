@@ -1,3 +1,5 @@
+import type { TemplateSettings } from "@/core/sensors/templateCheck";
+
 /** The kinds HomeAce Studio creates and changes (0.17.0); the others are read here, changed in HA. */
 export const EDITABLE_TEMPLATE_KINDS = ["sensor", "binary_sensor"] as const;
 
@@ -7,15 +9,7 @@ export type EditableTemplateKind = (typeof EDITABLE_TEMPLATE_KINDS)[number];
 export const TEMPLATE_ICON = "mdi-code-braces";
 
 /** A template helper's settings, as the backend reads and takes them; null leaves a field empty. */
-export type TemplateSettings = {
-  /** HA's "Zustand": the template that gives the state. */
-  state: string;
-  deviceClass: string | null;
-  /** Sensor only. */
-  stateClass?: string | null;
-  /** Sensor only. */
-  unit?: string | null;
-};
+export type { TemplateSettings };
 
 /**
  * Settings an older HA takes only when a helper is created (binary sensor's device class before HA

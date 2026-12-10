@@ -58,6 +58,7 @@ const view: OwnVersionsView = {
 describe("blueprintVersionsStore: moving on (E3 c)", () => {
   beforeEach(() => {
     setActivePinia(createPinia());
+    vi.clearAllMocks();
     vi.mocked(fetchOwnVersions).mockResolvedValue(view);
     vi.mocked(fetchOwnVersion).mockImplementation((_, number) =>
       Promise.resolve(number === 3 ? v3 : v2),
@@ -110,5 +111,56 @@ describe("blueprintVersionsStore: moving on (E3 c)", () => {
       values: { door: "binary_sensor.tuer" },
     });
     expect(versions.move).toBeNull();
+  });
+
+  it("asks again for a version recipe that failed instead of keeping the failure (R1-F2)", async () => {
+    vi.mocked(fetchOwnVersion).mockRejectedValueOnce(new Error("offline"));
+    const versions = useBlueprintVersionsStore();
+    await versions.openMove(target);
+    await versions.openMove(target);
+
+    // Twice the newest (3), once the older (2): the failed 3 was asked again
+    expect(
+      vi
+        .mocked(fetchOwnVersion)
+        .mock.calls.map(([, number]) => number)
+        .sort(),
+    ).toEqual([2, 3, 3]);
+    expect(versions.move?.rows?.[0]?.canPick).toBe(true);
+  });
+
+  it("reads the recipes again when the version list changed (blueprint made anew)", async () => {
+    const versions = useBlueprintVersionsStore();
+    await versions.openMove(target);
+    vi.mocked(fetchOwnVersions).mockResolvedValue({
+      ...view,
+      versions: [{ number: 3, at: "2026-12-10T09:00:00Z", note: "", path: target.path, users: [] }],
+    });
+    await versions.openMove(target);
+
+    expect(vi.mocked(fetchOwnVersion).mock.calls.filter(([, number]) => number === 3)).toHaveLength(
+      2,
+    );
+  });
+
+  it("reads the rows again after a move stopped half way, so moved ones are no longer picked (R1-F3)", async () => {
+    vi.mocked(fetchBehind).mockResolvedValue([
+      { entityId: "automation.bad", missing: [], unused: [], number: 2 },
+      { entityId: "automation.flur", missing: [], unused: [], number: 2 },
+    ]);
+    vi.mocked(fetchBlueprintValues).mockResolvedValue({ values: {} } as never);
+    vi.mocked(moveToVersion)
+      .mockResolvedValueOnce({ warnings: [], unusedCopy: null })
+      .mockRejectedValueOnce(new Error("HA gone"));
+    const versions = useBlueprintVersionsStore();
+    await versions.openMove(target);
+    vi.mocked(fetchBehind).mockResolvedValue([
+      { entityId: "automation.flur", missing: [], unused: [], number: 2 },
+    ]);
+
+    await versions.confirmMove(["automation.bad", "automation.flur"]);
+
+    expect(versions.move?.rows?.map((row) => row.entityId)).toEqual(["automation.flur"]);
+    expect(versions.isBusy).toBe(false);
   });
 });

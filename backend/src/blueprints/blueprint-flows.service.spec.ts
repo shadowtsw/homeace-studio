@@ -32,7 +32,10 @@ function setup() {
     getBlueprintUse: jest.fn().mockResolvedValue({ kind: "automation", path: PATH, input: {} }),
     saveBlueprintInput: jest.fn().mockResolvedValue(undefined),
   };
-  const entries = { update: jest.fn().mockResolvedValue({}) };
+  const entries = {
+    update: jest.fn().mockResolvedValue({}),
+    runAction: jest.fn().mockResolvedValue(undefined),
+  };
   const service = new BlueprintFlowsService(
     blueprints,
     new HomeFactsService(ha),
@@ -78,10 +81,45 @@ describe("BlueprintFlowsService", () => {
     expect(created).toEqual({
       entityId: "automation.new",
       isPlaced: true,
+      isLeftOn: false,
       warnings: [
         { key: "motion", problems: [{ code: "wrongKind", params: { value: "light.terrace" } }] },
       ],
     });
+  });
+
+  it("switches a new automation off in the same request when Gleich einschalten is off (R1-F1)", async () => {
+    const { service, entries } = setup();
+    const base = { path: PATH, name: "X", values: { motion: MOTION, light: LIGHT } };
+
+    const off = await service.create({ ...base, domain: "automation", isOn: false });
+    const on = await service.create({ ...base, domain: "automation", isOn: true });
+    const unsaid = await service.create({ ...base, domain: "automation" });
+
+    expect(entries.runAction).toHaveBeenCalledTimes(1);
+    expect(entries.runAction).toHaveBeenCalledWith({
+      entityId: "automation.new",
+      action: "turnOff",
+    });
+    expect([off.isLeftOn, on.isLeftOn, unsaid.isLeftOn]).toEqual([false, false, false]);
+  });
+
+  it("says the automation stayed on when HA refuses to switch it off; it stays", async () => {
+    const { service, entries } = setup();
+    entries.runAction.mockRejectedValue(new Error("gone"));
+    const warn = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+
+    const created = await service.create({
+      domain: "automation",
+      path: PATH,
+      name: "X",
+      values: { motion: MOTION, light: LIGHT },
+      isOn: false,
+    });
+
+    expect(created).toMatchObject({ entityId: "automation.new", isLeftOn: true });
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
   });
 
   it("refuses missing required values and unknown inputs before anything is made", async () => {

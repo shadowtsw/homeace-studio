@@ -13,7 +13,7 @@ import { MESSAGE_ID } from "src/messages/message-ids";
 import { checkAdopt } from "../../core/blueprints/adopt";
 import { GATE_PROBLEM, type BlueprintDomain } from "../../core/blueprints/blueprintFormat";
 import { hiddenIngredients, INGREDIENT_ROLE, type Recipe } from "../../core/blueprints/recipe";
-import { hasOwn, plainText } from "../../core/blueprints/tree";
+import { hasOwn, isEmptyValue, plainText } from "../../core/blueprints/tree";
 import { EditorService } from "../../editor/editor.service";
 import type { VersionUser } from "../../versions/versions.model";
 import { BlueprintFlowsService, type ValueWarning } from "../blueprint-flows.service";
@@ -517,7 +517,8 @@ export class OwnBlueprintsService {
 
   /**
    * The history of an own main file. One made outside HomeAce, or before it kept versions, starts
-   * with its current content as version 1.
+   * with its current content as version 1, written here: the GETs `/own/versions`, `/own/version`
+   * and `/own/behind` write the history file on their first call (docs/api.md, review 0.17 9b).
    *
    * @throws BadRequestException `BLUEPRINT_PATH_INVALID` for a path outside `homeace/` or a copy;
    *   NotFoundException `BLUEPRINT_NOT_FOUND`; UnprocessableEntityException `BLUEPRINT_REFUSED`.
@@ -727,11 +728,10 @@ export class OwnBlueprintsService {
 
   /** Paths a new file must not take: every listed file and every frozen copy on record. */
   private async takenPaths(domain: BlueprintDomain): Promise<Set<string>> {
-    const [listed, histories] = await Promise.all([
-      this.blueprints.list(),
+    const [taken, histories] = await Promise.all([
+      this.blueprints.paths(domain),
       this.histories.list(domain),
     ]);
-    const taken = new Set(listed.filter((item) => item.domain === domain).map((item) => item.path));
     for (const history of histories) {
       taken.add(history.path);
       for (const version of history.versions) if (version.copyPath) taken.add(version.copyPath);
@@ -770,8 +770,7 @@ export function planFor(
   return { missing, unused };
 }
 
+/** The same rule as saving (`cleanValues`): `{}` is no value either (review 0.17, R1-F4). */
 function hasValue(values: Record<string, unknown>, key: string): boolean {
-  if (!hasOwn(values, key)) return false;
-  const value = values[key];
-  return value !== null && value !== "" && !(Array.isArray(value) && value.length === 0);
+  return hasOwn(values, key) && !isEmptyValue(values[key]);
 }

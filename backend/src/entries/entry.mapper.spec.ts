@@ -171,6 +171,7 @@ describe("mapToEntries", () => {
             entity_id: "light.stehlampe",
             platform: "switch_as_x",
             config_entry_id: "sx-entry",
+            unique_id: "sx-entry",
             options: {
               switch_as_x: { entity_id: "switch.steckdose", invert: false },
               conversation: { should_expose: true },
@@ -180,6 +181,7 @@ describe("mapToEntries", () => {
             entity_id: "light.fremd",
             platform: "switch_as_x",
             config_entry_id: "tpl",
+            unique_id: "tpl",
             options: { switch_as_x: { entity_id: "switch.x", invert: false } },
           }),
         ],
@@ -199,11 +201,24 @@ describe("mapToEntries", () => {
     const entries = mapToEntries(
       snapshot({
         registryEntries: [
-          registryEntry({ entity_id: "sensor.pv", platform: "template", config_entry_id: "tpl" }),
+          registryEntry({
+            entity_id: "sensor.pv",
+            platform: "template",
+            config_entry_id: "tpl",
+            unique_id: "tpl",
+          }),
           registryEntry({
             entity_id: "sensor.fremd",
             platform: "template",
             config_entry_id: "grp",
+            unique_id: "grp",
+          }),
+          // R2-F4: a second entity of the same entry is not the helper the backend edits
+          registryEntry({
+            entity_id: "sensor.pv_extra",
+            platform: "template",
+            config_entry_id: "tpl",
+            unique_id: "other",
           }),
           registryEntry({ entity_id: "light.gruppe", platform: "group", config_entry_id: "tpl" }),
         ],
@@ -216,6 +231,7 @@ describe("mapToEntries", () => {
     expect(entries.map((entry) => [entry.entityId, entry.isTemplateHelper, entry.haPage])).toEqual([
       ["sensor.pv", true, "/config/helpers"],
       ["sensor.fremd", undefined, null],
+      ["sensor.pv_extra", undefined, null],
       ["light.gruppe", undefined, null],
     ]);
   });

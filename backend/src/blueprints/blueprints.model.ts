@@ -2,6 +2,7 @@ import type { BlueprintDomain, GateProblem, GateTexts } from "../core/blueprints
 import type { FlowActions } from "../core/blueprints/flowActions";
 import type { Look } from "../core/blueprints/haveALook";
 import type { Recipe } from "../core/blueprints/recipe";
+import type { ReservedFolder } from "./blueprints.constants";
 import type { VersionMark } from "./own/own-version-marks";
 
 /** One blueprint HA has installed, as the list shows it. Texts are plain text, never markup. */
@@ -60,4 +61,9 @@ export type ImportPreview = CheckedBlueprint & {
    * null when HomeAce cannot read it.
    */
   existingLooks?: Look[] | null;
+  /**
+   * The author names a folder that is not for imports (`homeassistant`, `homeace`), so it goes to
+   * `imported/`; the preview says so before saving.
+   */
+  reservedFolder?: ReservedFolder;
 };

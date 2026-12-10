@@ -186,6 +186,18 @@ afterEach(() => {
 });
 
 describe("OwnBlueprintsService", () => {
+  it("finds a free file name without asking HA who uses each blueprint (R1-F5)", async () => {
+    const { own, blueprints, recipe } = setup();
+    const list = jest.spyOn(blueprints, "list");
+    const users = jest.spyOn(blueprints, "users");
+
+    const saved = await own.create({ recipe: await recipe() });
+
+    expect(saved.path).toBe(MAIN);
+    expect(list).not.toHaveBeenCalled();
+    expect(users).not.toHaveBeenCalled();
+  });
+
   it("saves a recipe as an own blueprint, never over another file", async () => {
     const { own, recipe } = setup();
 

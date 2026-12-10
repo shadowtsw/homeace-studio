@@ -258,6 +258,18 @@ describe("useScheduleEditor: extras", () => {
     expect(editor.problem.value).toBeNull();
   });
 
+  it("takes names like constructor that only the object prototype has (R2-F2)", () => {
+    const { editor, idAt } = setup();
+    editor.select(idAt(0, 6));
+
+    editor.renameExtra("mode", "constructor");
+    expect(editor.problem.value).toBeNull();
+    editor.setExtraValue("constructor", "eco");
+    editor.setExtraKind("constructor", "text", { yes: "ja", no: "nein" });
+    expect(editor.addExtra({ name: "toString", fallback: "value" })).toBe("toString");
+    expect(editor.week.value.friday[0]!.data).toMatchObject({ constructor: "eco", toString: "" });
+  });
+
   it("keeps a name HA already has, even when it breaks the rules", () => {
     const stored = {
       ...emptyWeek(),

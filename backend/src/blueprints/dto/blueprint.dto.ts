@@ -52,7 +52,7 @@ export class CheckBlueprintDto {
 }
 
 export class ImportBlueprintDto extends CheckBlueprintDto {
-  /** Below `blueprints/<domain>/`, never in `homeace/` (own blueprints only). */
+  /** Below `blueprints/<domain>/`, never in `homeace/` (own ones) or `homeassistant/` (HA's own). */
   @IsString()
   @Matches(WRITABLE_PATH)
   path!: string;
@@ -131,6 +131,11 @@ export class CreateFromBlueprintDto extends BlueprintValuesDto {
   @IsString({ each: true })
   @MaxLength(ID_MAX_LENGTH, { each: true })
   labelIds?: string[];
+
+  /** "Gleich einschalten": false switches a new automation off in the same request (not scripts). */
+  @IsOptional()
+  @IsBoolean()
+  isOn?: boolean;
 }
 
 /** Automations listed to stay on the version so far; more than HA could hold is refused. */

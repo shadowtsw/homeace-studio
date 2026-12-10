@@ -18,7 +18,13 @@ import {
   type GateProblem,
 } from "../core/blueprints/blueprintFormat";
 import { hasOwn, plainText } from "../core/blueprints/tree";
-import { freePathFor, importPathFor, isOwnPath, isWritablePath } from "./blueprint-paths";
+import {
+  freePathFor,
+  importPathFor,
+  isOwnPath,
+  isWritablePath,
+  reservedFolderOf,
+} from "./blueprint-paths";
 import { createMarkers, inputKeysOf, summaryOf, toChecked } from "./blueprint-read";
 import { markerRounds, mergeRounds } from "./marker-rounds";
 import { STAND_STILL_REASON, type StandStill } from "./stand-still";
@@ -92,6 +98,15 @@ export class BlueprintsService {
   }
 
   /**
+   * The paths HA lists for one domain, without asking who uses each: for free file names, where
+   * `list` would ask HA once more per blueprint (review 0.17, R1-F5).
+   */
+  async paths(domain: BlueprintDomain): Promise<Set<string>> {
+    const entries = await this.blueprints.list(domain);
+    return new Set(Object.keys(entries));
+  }
+
+  /**
    * An installed blueprint as a recipe (scene A2). A blueprint the gate refuses still opens, with the
    * gate's problems instead of the recipe.
    *
@@ -144,14 +159,16 @@ export class BlueprintsService {
     if (!check.isOk) return toChecked(check);
 
     const { domain, name, author } = check.recipe;
-    const taken = new Set(Object.keys(await this.blueprints.list(domain)));
+    const taken = await this.paths(domain);
     const suggestedPath = importPathFor({ name, author });
     const exists = taken.has(suggestedPath);
+    const reservedFolder = reservedFolderOf(author);
     return {
       ...toChecked(check),
       suggestedPath: exists ? freePathFor({ path: suggestedPath, taken }) : suggestedPath,
       exists,
       ...(exists ? await this.existing({ domain, path: suggestedPath }) : {}),
+      ...(reservedFolder !== null ? { reservedFolder } : {}),
     };
   }
 

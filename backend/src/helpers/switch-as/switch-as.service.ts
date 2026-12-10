@@ -10,6 +10,7 @@ import type { HaEntityRegistryEntry } from "../../ha/ha.types";
 import { OVERLAY_REPOSITORY } from "../../overlay/overlay.constants";
 import type { OverlayRepository } from "../../overlay/repositories/overlay.repository";
 import { FLOW_ID_PATTERN, type FlowStep } from "../config-flow/ha-config-flows";
+import { ownEntryIdOf } from "../config-flow/own-entity";
 import {
   ENTITY_LOOKUP_ATTEMPTS,
   ENTITY_LOOKUP_DELAY_MS,
@@ -27,7 +28,6 @@ import { isSwitchAsKind, SWITCH_AS_HANDLER, type SwitchAsKind } from "./switch-a
 import { SWITCH_AS_REPOSITORY, type SwitchAsRepository } from "./switch-as.repository";
 
 const ENTITY_ID_PATTERN = /^[a-z0-9_]+\.[a-z0-9_]+$/;
-const ENTITY_ID_SEPARATOR = ".";
 const STEP_CREATE_ENTRY = "create_entry";
 const HTTP_SERVER_ERROR = 500;
 
@@ -78,11 +78,12 @@ export class SwitchAsService {
    * Shows a switch as a light, cover … : HA creates a new entity and hides the switch, which keeps
    * switching.
    *
-   * @returns The entity ID of the new helper, e.g. "light.outlet_1".
+   * @returns The entity ID of the new helper, e.g. "light.outlet_1"; null when HA was too slow to
+   *   show it (the helper is there, without its folder; never a guessed ID, review 0.17 R2-F3).
    * @throws BadRequestException `SWITCH_AS_NOT_A_SWITCH`, `SWITCH_AS_ALREADY`,
    *   `SWITCH_AS_KIND_UNKNOWN`, `SWITCH_AS_NO_INVERT`, `SWITCH_AS_REFUSED`.
    */
-  create(options: CreateSwitchAsOptions): Promise<{ entityId: string }> {
+  create(options: CreateSwitchAsOptions): Promise<{ entityId: string | null }> {
     return this.exclusive(() => this.createHelper(options));
   }
 
@@ -126,7 +127,7 @@ export class SwitchAsService {
     kind,
     invert,
     categoryPath,
-  }: CreateSwitchAsOptions): Promise<{ entityId: string }> {
+  }: CreateSwitchAsOptions): Promise<{ entityId: string | null }> {
     if (!isSwitchAsKind(kind)) throw badRequest(MESSAGE_ID.switchAsKindUnknown, { kind });
     if (typeof invert !== "boolean") throw badRequest(MESSAGE_ID.switchAsNoInvert, { kind });
 
@@ -135,9 +136,10 @@ export class SwitchAsService {
     const entityId = await this.waitForEntityId({ entryId, kind });
 
     if (!entityId) {
-      // HA made the helper; only the folder could not be set. HA names it after the switch.
+      // HA made the helper; only the folder could not be set. No guess: HA adds "_2" when the
+      // name is taken, so a guessed ID could be another entity (the list fills by live updates)
       this.logger.warn(`Entity of new switch_as_x entry ${entryId} not found; category not set`);
-      return { entityId: kind + ENTITY_ID_SEPARATOR + switchId.split(ENTITY_ID_SEPARATOR)[1] };
+      return { entityId: null };
     }
 
     if (categoryPath) {
@@ -269,8 +271,9 @@ export class SwitchAsService {
   // ---- checks ----------------------------------------------------------------------------
 
   /**
-   * The helper of an entity, after every check: a registry entry of `switch_as_x` with a config
-   * entry, its unique ID is that entry's ID, and the entry is one of `switch_as_x`.
+   * The helper of an entity, after every check (`ownEntryIdOf`, the same as the list): a registry
+   * entry of `switch_as_x` with a config entry, its unique ID is that entry's ID, and the entry is
+   * one of `switch_as_x`.
    *
    * @throws NotFoundException `ENTRY_NOT_FOUND` when HA does not know the entity.
    * @throws BadRequestException `HELPER_NOT_DELETABLE` for anything else.
@@ -284,18 +287,13 @@ export class SwitchAsService {
     );
     if (!entry) throw notFound(entityId);
 
-    const entryId = entry.config_entry_id;
-    const isOwn =
-      entry.platform === SWITCH_AS_HANDLER &&
-      typeof entryId === "string" &&
-      entry.unique_id === entryId &&
-      switchAsKindOf(entityId) !== null;
-    const notOwn = (): BadRequestException =>
-      badRequest(MESSAGE_ID.helperNotDeletable, { entityId });
-    if (!isOwn) throw notOwn();
-
-    const entryIds = await this.switchAs.entryIds();
-    if (!entryIds.includes(entryId)) throw notOwn();
+    const entryId = ownEntryIdOf({
+      registryEntry: entry,
+      platform: SWITCH_AS_HANDLER,
+      entryIds: new Set(await this.switchAs.entryIds()),
+      isKind: isSwitchAsKind,
+    });
+    if (entryId === null) throw badRequest(MESSAGE_ID.helperNotDeletable, { entityId });
 
     return { entityId, entryId, categoryId: entry.categories[CATEGORY_SCOPE.helpers] ?? null };
   }

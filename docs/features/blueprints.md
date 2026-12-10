@@ -168,6 +168,16 @@ schon": name and author are only what the text claims) and brings `existingPath`
 marked when they differ or one is unknown, and the "Schau drauf" lines the new version has and the
 one there has not ("Neu: …"). Only then it sends `existingPath` with `allowOverride`.
 
+**Folders not for imports** (review 0.17, point 6): the author becomes the folder like in HA's own
+import, but never `homeassistant/` (Home Assistant's own blueprints, e.g. `motion_light.yaml`) or
+`homeace/` (own blueprints). Such an author goes to `imported/` (`importPathFor`,
+`reservedFolderOf`), and the preview says so before saving with a block in the look of "Gibt es
+schon" (`reservedFolder`, `blueprints.import.reserved.*`, `data-import-reserved`): "Ordner von Home
+Assistant. Die Blueprint nennt als Autor „homeassistant“ …" / "Ordner für eigene Blueprints. …". So
+"Ersetzen" can never overwrite one of HA's blueprints with a text from outside; the backend refuses
+`homeassistant/` and `homeace/` for imports again (`isWritablePath`, `BLUEPRINT_PATH_INVALID`). HA's
+own blueprints stay readable and can be filled in.
+
 **Installed** (scene A2): `blueprint/list` gives the header; `blueprint/substitute` with a marker
 (`homeace-input-<random>-<key>`) for every input gives the body; markers become `!input` places again;
 the tree goes through the same worker check.
@@ -437,7 +447,9 @@ before anything is saved.
   (do not await the trigger); a script's `turn_on` answers at once.
 - **Values from the browser** (`blueprint-values.ts`): only the blueprint's inputs, plain JSON, no
   `!input` or prototype keys at any depth, ≤ 20 deep, ≤ 5,000 parts, texts ≤ 100,000 characters. An
-  empty value is left out, so HA takes the default instead of an empty one. A place for own steps
+  empty value (`null`, `""`, `[]`, `{}`) is left out, so HA takes the default instead of an empty one.
+  One rule for it, core `isEmptyValue` (`tree.ts`): the form, the plan before moving to a version
+  (`planFor`) and saving count the same as missing. A place for own steps
   takes one step or a list of steps, each a mapping (`notSteps`); what is inside a step is HA's to
   judge, like a step in the flow editor.
 - **YAML values are read in the backend only** (point 6): the browser never parses them. At most
@@ -631,14 +643,23 @@ in (one with a formula comes back reading a variable).
   value set back to its default does not vanish under the cursor. A search shows all matches. The demo
   has `automation.office_climate` on `demo/room_climate.yaml` (14 ingredients in sections) for it.
 - **"Gleich einschalten" off is a second step:** HA makes every new automation switched on;
-  HomeAce switches it off right after (`entries` action `turnOff`). Fails that, a message says it stayed
-  on.
+  the backend switches it off in the same request (`isOn: false`, `entries` action `turnOff`), like a
+  duplicate, so a closed tab cannot leave it on. Fails that, `isLeftOn` comes back and a message says
+  it stayed on.
 
 - **Frozen copy and HA's stale reference** (seen on 2026.12.0): moving an automation onto a blueprint
   whose filled-in config is the same as before (the frozen copy `<name>_vN.yaml`) keeps HA's old
   entity and its reference until a restart; HA then deletes the copy although it is in use. Save
   three times: on the copy, once with a changed description, then back. Probe and note in
   [ha-compatibility.md](../ha-compatibility.md).
+- **Free file names from `BlueprintsService.paths`, not `list`:** `list` asks HA once more per
+  blueprint who uses it (for the list column). The import preview and saving an own blueprint or a
+  frozen copy need only the paths of one domain (`takenPaths`).
+- **Version recipes are read once per list:** `blueprintVersionsStore` keeps the recipe of each
+  version (`<blueprint>#<number>`) while the version list stays the same. A failed read is not kept,
+  and another list (a version saved, the blueprint deleted and made anew, starting at 1 again) drops
+  them. A move that stops half way reads the dialog's rows again, so the ones already moved are gone
+  from it and a second click does not send them again.
 - **Standing still is read from unavailable flows:** HA cannot set up a flow whose blueprint is missing,
   broken or lacks a required value; HomeAce looks only at `unavailable` automations and scripts and
   reads their stored config (automations.yaml / scripts.yaml by registry `unique_id`), which still

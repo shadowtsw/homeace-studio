@@ -46,6 +46,10 @@ export type MoveDialog = {
   changesFrom: number | undefined;
 };
 
+/** What a version list is made of; another one means other recipes behind the numbers. */
+const listOf = (view: OwnVersionsView): string =>
+  view.versions.map((version) => `${version.number}@${version.at}`).join(",");
+
 /** "Wert eintragen …": the automation that moves once its values are saved (E3 c). */
 export type FillingMove = { entityId: string; target: BlueprintRef; number: number };
 
@@ -74,7 +78,7 @@ export const useBlueprintVersionsStore = defineStore("blueprintVersions", () => 
     if (!reads.value[key]) reads.value = { ...reads.value, [key]: { status: "loading" } };
     try {
       const view = await fetchOwnVersions(target);
-      reads.value = { ...reads.value, [key]: { status: "ok", view } };
+      keep(view);
       return view;
     } catch (error) {
       reads.value = { ...reads.value, [key]: { status: "error", error } };
@@ -84,7 +88,10 @@ export const useBlueprintVersionsStore = defineStore("blueprintVersions", () => 
 
   /** After saving a version: the list the backend answered with. */
   function keep(view: OwnVersionsView): void {
-    reads.value = { ...reads.value, [blueprintKey(view)]: { status: "ok", view } };
+    const key = blueprintKey(view);
+    const before = reads.value[key];
+    if (before?.status !== "ok" || listOf(before.view) !== listOf(view)) forgetRecipes(key);
+    reads.value = { ...reads.value, [key]: { status: "ok", view } };
   }
 
   /** Everything that shows versions reads again: the list, the open blueprint, the check-up. */
@@ -94,15 +101,28 @@ export const useBlueprintVersionsStore = defineStore("blueprintVersions", () => 
 
   // ---- Moving on (E3 c) ----
 
+  /**
+   * Recipes per version, read once. A failure is not kept (the next opening asks again), and a
+   * changed version list drops them: a blueprint made anew under the same name starts at 1 again.
+   */
   const recipes = new Map<string, Promise<Recipe | null>>();
   function recipeOf(target: BlueprintRef, number: number): Promise<Recipe | null> {
     const key = `${blueprintKey(target)}#${number}`;
     let known = recipes.get(key);
     if (!known) {
-      known = fetchOwnVersion(target, number).catch(() => null);
+      known = fetchOwnVersion(target, number).catch(() => {
+        recipes.delete(key);
+        return null;
+      });
       recipes.set(key, known);
     }
     return known;
+  }
+
+  function forgetRecipes(blueprint: string): void {
+    for (const key of recipes.keys()) {
+      if (key.startsWith(`${blueprint}#`)) recipes.delete(key);
+    }
   }
 
   /**
@@ -167,6 +187,7 @@ export const useBlueprintVersionsStore = defineStore("blueprintVersions", () => 
     isBusy.value = true;
     const left = new Set<string>();
     let moved = 0;
+    let isFailed = false;
     try {
       const next = await recipeOf(current.target, current.number);
       if (!next) throw new Error("newest version not readable");
@@ -183,6 +204,7 @@ export const useBlueprintVersionsStore = defineStore("blueprintVersions", () => 
       move.value = null;
       movedToast({ target: current.target, entityIds: picked, number: current.number, left });
     } catch (error) {
+      isFailed = true;
       toasts.show({
         text: messages.textFor({ error, fallback: t("blueprints.versions.moveFailed") }),
         tone: "error",
@@ -191,6 +213,9 @@ export const useBlueprintVersionsStore = defineStore("blueprintVersions", () => 
       isBusy.value = false;
       if (moved > 0) await refresh(current.target);
     }
+    // Stopped half way: the rows read again, so the moved ones are no longer picked (R1-F3)
+    if (isFailed && moved > 0 && move.value === current)
+      await openMove(current.target, current.only);
   }
 
   /** "„Bad oben“ steht jetzt auf Version 3." and, when a copy is left over, "Datei entfernen". */

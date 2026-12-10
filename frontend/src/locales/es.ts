@@ -1144,6 +1144,10 @@ const es: MessageSchema = {
       unitMissing: "Esta clase de dispositivo necesita una unidad de medida.",
       unitNotAllowed: "Esta unidad no encaja con la clase de dispositivo.",
       stateClassNotAllowed: "Esta clase de estado no encaja con la clase de dispositivo.",
+      stateTooLong: "La fórmula es demasiado larga: como máximo {max} caracteres.",
+      deviceClassUnknown: "HomeAce no conoce esta clase de dispositivo. Elige una de la lista.",
+      unitFormat:
+        "La unidad puede tener como máximo {max} caracteres y ningún carácter de control.",
     },
   },
   helperSettings: {
@@ -2154,6 +2158,16 @@ const es: MessageSchema = {
         "Revisado. Aún no se ha guardado nada; Home Assistant solo verá el blueprint después.",
       previewTitle: "Vista previa.",
       previewText: "Así es el blueprint. Aún no se ha guardado nada.",
+      reserved: {
+        homeassistant: {
+          title: "Carpeta de Home Assistant.",
+          text: "El blueprint indica «{author}» como autor. Esa carpeta es del propio Home Assistant; por eso HomeAce lo guarda en «imported» y no sustituye ningún blueprint de Home Assistant.",
+        },
+        homeace: {
+          title: "Carpeta de tus propios blueprints.",
+          text: "El blueprint indica «{author}» como autor. Esa carpeta es para tus propios blueprints; por eso HomeAce lo guarda en «imported».",
+        },
+      },
       existsTitle: "Ya existe.",
       existsText:
         "Ya existe un blueprint con este nombre. Guardado como copia, el actual se queda como está.",

@@ -474,7 +474,9 @@ HA's helper `switch_as_x` through HA's own dialog, with the checks of
 
   `kind` is one of `light`, `cover`, `fan`, `lock`, `siren`, `valve`; `invert` is required, `true` only for
   `cover`, `lock`, `valve`; `categoryPath` is optional. Returns `{ "entityId": "cover.outlet_1" }`. HA hides
-  the switch; references to it are not changed.
+  the switch; references to it are not changed. When HA does not show the new entity in time, the
+  helper is there without its folder and `entityId` is `null` (never a guessed ID: HA adds `_2`
+  when the name is taken); the list fills by the live updates.
 - `DELETE /api/helpers/:entityId` deletes it too (`HELPER_DELETED`); HA shows the switch again when it had
   hidden it.
 - Errors (`400`, with `params`): `SWITCH_AS_NOT_A_SWITCH` (`entityId`: not in HA's registry or disabled),
@@ -598,10 +600,12 @@ limit; the first answer only, then unsubscribed). Nothing is saved, nothing runs
 
 - Body `{ template }`: a text, not empty, at most 10,000 characters, no half character pairs (`400`
   otherwise). Nothing else is taken: no variables, no entity.
-- `200` → `{ result, entities, watchesAll, warning? }`: HA's result as it came (number, true/false,
-  text, list), the entities HA watches for it ("Beobachtet", entity IDs only, at most 50) and whether
-  it watches every state. Or `{ error }`: HA's own words (a typo, an unknown filter, the time limit),
-  without control characters, at most 500 characters. Or `{ superseded: true }`.
+- `200` → `{ result, isCut, entities, watchesAll, warning? }`: HA's result (number, true/false,
+  text, list), at most 2,000 characters: a longer text is cut, a longer list or object comes as its
+  cut JSON text, and `isCut` is `true` (the page shows 300 characters anyway); the entities HA
+  watches for it ("Beobachtet", entity IDs only, at most 50) and whether it watches every state.
+  Or `{ error }`: HA's own words (a typo, an unknown filter, the time limit), without control
+  characters, at most 500 characters. Or `{ superseded: true }`.
 - **One at a time per person** (the HA user from the ingress headers; local and demo share one): while
   a render of that person runs, only the newest request waits; an older waiting one is answered
   `superseded` without reaching HA. The browser sends only after a pause in typing.
@@ -967,7 +971,9 @@ Express's 100 KB, and a larger body is `413 PAYLOAD_TOO_LARGE`.
   suggestedPath, exists }` or `{ isOk: false, problems: [{ code, path, params? }] }` (200 both: refusing is an
   answer). `params` of reader problems: `line`, `column`, never the text. `suggestedPath` is free;
   `exists` says the first proposal was taken; then `existingPath` names it (for "Ersetzen", asked first),
-  with `existingSourceUrl` ("" when it names none) and `existingLooks` (null when unreadable). `actions`: `{ actions: [{ action, source, isPowerful,
+  with `existingSourceUrl` ("" when it names none) and `existingLooks` (null when unreadable).
+  `reservedFolder` (`homeassistant` / `homeace`): the author names Home Assistant's folder or the
+  one of own blueprints, so `suggestedPath` is in `imported/`. `actions`: `{ actions: [{ action, source, isPowerful,
   count, paths, inputs }], hiddenCount }`, what the blueprint calls (`source` `fixed` / `template` /
   `input` / `steps`; `paths` in `recipe.flow`, `inputs` whose default calls it), written powerful
   names first, all templates as one entry (core `flowActions`). `looks`: the lines of "Schau drauf"
@@ -982,7 +988,7 @@ Express's 100 KB, and a larger body is `413 PAYLOAD_TOO_LARGE`.
   `429 BLUEPRINT_BUSY` shares the lane of texts from outside. Saving checks the value again.
 - `POST /api/blueprints/import` `{ text, path, allowOverride?, sourceUrl? }` checks the text again and
   saves what HomeAce writes from it (`BLUEPRINT_SAVED`) → the list row. `path`: one folder and a file,
-  `[a-z0-9_-]`, `.yaml`, never `homeace/` (`400 BLUEPRINT_PATH_INVALID`); `sourceUrl` http(s),
+  `[a-z0-9_-]`, `.yaml`, never `homeace/` or `homeassistant/` (`400 BLUEPRINT_PATH_INVALID`); `sourceUrl` http(s),
   without user name or password, no lone surrogates (`400`).
   `422 BLUEPRINT_REFUSED` with `data.problems`, `409 BLUEPRINT_EXISTS` without `allowOverride`,
   `422 BLUEPRINT_INVALID` (`params.reason`, HA's own refusal as plain text).
@@ -990,9 +996,11 @@ Express's 100 KB, and a larger body is `413 PAYLOAD_TOO_LARGE`.
   or script uses it, `404 BLUEPRINT_NOT_FOUND`. An own file (`homeace/…`) goes through its versions: a
   frozen copy keeps its version in the list (without a file); the main file takes its versions along
   unless a copy still exists.
-- `POST /api/blueprints/flows` `{ domain, path, name, icon?, categoryPath?, areaId?, labelIds?, values }` makes
-  an automation or script from an installed blueprint (`FLOW_CREATED`, 201) → `{ entityId, warnings,
-  isPlaced }` (`isPlaced`: icon, area and labels were set). `values`: input key → value; only the blueprint's inputs, plain JSON, no `!input` key,
+- `POST /api/blueprints/flows` `{ domain, path, name, icon?, categoryPath?, areaId?, labelIds?, values,
+  isOn? }` makes an automation or script from an installed blueprint (`FLOW_CREATED`, 201) →
+  `{ entityId, warnings, isPlaced, isLeftOn }` (`isPlaced`: icon, area and labels were set).
+  `isOn: false` ("Gleich einschalten" off) switches a new automation off in the same request, like a
+  duplicate; scripts ignore it. `isLeftOn`: HA did not switch it off, it runs. `values`: input key → value; only the blueprint's inputs, plain JSON, no `!input` key,
   at most 20 deep and 5,000 parts (`400 BLUEPRINT_VALUES_INVALID`, `params.input` and one problem
   `unknownInput` / `notPlain` / `limit` / `notSteps`). A place for own steps (selector `action`,
   `condition`, `trigger`) takes one step or a list of steps, each a mapping (`notSteps` otherwise).
@@ -1019,7 +1027,7 @@ Express's 100 KB, and a larger body is `413 PAYLOAD_TOO_LARGE`.
   main file changed outside HomeAce (kept before the next save); `isTrimmedForSize` is true once
   older versions dropped out because all together grew too large. `path` is the file in HA that holds the version (the main file for
   the newest, its frozen copy, or `null`), `users` the entity IDs running on it. An own blueprint made
-  elsewhere starts with its content as version 1. `400 BLUEPRINT_PATH_INVALID` outside `homeace/` or
+  elsewhere starts with its content as version 1, **written on this first read** (see the note below). `400 BLUEPRINT_PATH_INVALID` outside `homeace/` or
   for a frozen copy.
 - `GET /api/blueprints/own/version?domain&path&number` → the recipe of that version (comparing,
   bringing back as a draft). `404 VERSION_NOT_FOUND`.
@@ -1033,7 +1041,12 @@ Express's 100 KB, and a larger body is `413 PAYLOAD_TOO_LARGE`.
   the one so far or one with a frozen copy. `note` counts towards that size. Saves nothing.
 - `GET /api/blueprints/own/behind?domain&path` → `[{ entityId, number, missing, unused }]` for each
   automation on an older version (a frozen copy): the version it runs on, and, against the newest,
-  the same `missing` / `unused` as `/own/plan`. Saves nothing.
+  the same `missing` / `unused` as `/own/plan`. Saves no blueprint.
+- **Note: these three GETs can write.** `/own/versions`, `/own/version` and `/own/behind` read the
+  version history of an own main file (`requireMainHistory`). An own blueprint without one (made
+  outside HomeAce, or before HomeAce kept versions) gets its history file on the first such call,
+  with the current content as version 1; nothing in HA changes. Known and kept on purpose for 0.17
+  (review 0.17, point 9b); building it in memory until the first save is a later clean-up.
 - `PUT /api/blueprints/own` `{ domain, path, recipe, note?, stayOn, allowDrop?, language? }` saves the
   next version (`BLUEPRINT_VERSION_SAVED`) → the versions. A main file changed outside HomeAce is
   first kept as a version of its own (`source: "outside"`). `stayOn`: entity IDs that keep the version

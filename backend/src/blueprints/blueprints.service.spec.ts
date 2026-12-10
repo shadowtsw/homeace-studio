@@ -184,11 +184,39 @@ describe("BlueprintsService", () => {
     ).resolves.toMatchObject({ path });
   });
 
-  it("refuses to import into the own folder or a refused text", async () => {
+  it("puts an author named homeassistant or homeace into imported/ and says why (point 6)", async () => {
+    const { service } = setup();
+    const by = (author: string) =>
+      MOTION_LIGHT.replace("  domain: automation\n", `  domain: automation\n  author: ${author}\n`);
+
+    const ha = await service.preview(by("HomeAssistant"));
+    const own = await service.preview(by("homeace"));
+    const other = await service.preview(by("frenck"));
+
+    expect(ha).toMatchObject({
+      suggestedPath: "imported/motion_light_now.yaml",
+      reservedFolder: "homeassistant",
+    });
+    expect(own).toMatchObject({
+      suggestedPath: "imported/motion_light_now.yaml",
+      reservedFolder: "homeace",
+    });
+    expect(other).toMatchObject({ suggestedPath: "frenck/motion_light_now.yaml" });
+    expect(other).not.toHaveProperty("reservedFolder");
+  });
+
+  it("refuses to import into the own folder, Home Assistant's folder or a refused text", async () => {
     const { service } = setup();
 
     await expect(
       service.importText({ text: MOTION_LIGHT, path: "homeace/x.yaml", allowOverride: false }),
+    ).rejects.toMatchObject({ response: { message: "BLUEPRINT_PATH_INVALID" } });
+    await expect(
+      service.importText({
+        text: MOTION_LIGHT,
+        path: "homeassistant/motion_light.yaml",
+        allowOverride: true,
+      }),
     ).rejects.toMatchObject({ response: { message: "BLUEPRINT_PATH_INVALID" } });
     await expect(
       service.importText({ text: "a: 1\n", path: "imported/x.yaml", allowOverride: false }),

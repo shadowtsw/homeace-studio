@@ -14,7 +14,7 @@ import {
   type EntityFacts,
   type ThingFilter,
 } from "./selectors";
-import { hasOwn, isRecord, isTemplate, own, type Raw } from "./tree";
+import { hasOwn, isEmptyValue, isRecord, isTemplate, own, type Raw } from "./tree";
 import { hiddenInputs, visibilityInputs, withoutEmptyValues, type Visible } from "./visibility";
 
 /**
@@ -251,12 +251,6 @@ function settingsSections(
     if (fields.length > 0) result.push({ key: section.key, fields });
   }
   return result;
-}
-
-function isEmptyValue(value: unknown): boolean {
-  if (value === undefined || value === null || value === "") return true;
-  if (Array.isArray(value)) return value.length === 0;
-  return isRecord(value) && Object.keys(value).length === 0;
 }
 
 const HELPER_ENTITY =

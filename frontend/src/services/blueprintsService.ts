@@ -72,6 +72,8 @@ export type NewBlueprintFlow = BlueprintRef & {
   labelIds?: string[];
   /** Input key → value; only the blueprint's inputs, empty ones left out. */
   values: Raw;
+  /** "Gleich einschalten"; false: the backend switches a new automation off. Scripts ignore it. */
+  isOn: boolean;
 };
 
 export type CreatedBlueprintFlow = {
@@ -79,6 +81,8 @@ export type CreatedBlueprintFlow = {
   warnings: ValueWarning[];
   /** False when HA refused area or labels; the flow stays. */
   isPlaced: boolean;
+  /** "Gleich einschalten" was off, but HA did not switch the automation off; it runs. */
+  isLeftOn: boolean;
 };
 
 /** The values of a flow made from a blueprint, as stored (scene A4). */
@@ -145,7 +149,15 @@ export type ImportPreview = CheckedBlueprint & {
   existingSourceUrl?: string;
   /** Its lines of "Schau drauf", for what the new version brings; null when unreadable. */
   existingLooks?: Look[] | null;
+  /**
+   * The author names a folder that is not for imports (Home Assistant's own, own blueprints), so it
+   * goes to `imported/`; the preview says so.
+   */
+  reservedFolder?: ReservedFolder;
 };
+
+/** Folders an import never goes to (backend `RESERVED_FOLDERS`). */
+export type ReservedFolder = "homeassistant" | "homeace";
 
 export function checkBlueprintText(text: string): Promise<ImportPreview> {
   return apiPost<ImportPreview>({ path: "/blueprints/check", body: { text } });

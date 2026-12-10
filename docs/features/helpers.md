@@ -265,7 +265,8 @@ helpers, `/config/helpers`, set by `entry.mapper.ts` for entries with `isTemplat
 | The dialogs in the demo, HA's words copied | `backend/src/demo/fake-ha/template-helpers.ts`, `backend/src/demo/demo-template-words.ts` |
 | "Einstellungen" tab: kind and device, then "Zustand" and "Darstellung", or the formulas read only | `frontend/src/components/helpers/templates/TemplateSettingsView.vue` |
 | The fields, shared by the tab and "Neuen Helfer anlegen" | `frontend/src/components/helpers/templates/TemplateFields.vue` |
-| Checks while editing, never stricter than the backend; fitting to another device class | `frontend/src/utils/templates/templateSettings.ts` |
+| One check of the settings for the form and the backend (state, device class, state class, unit, limits) | `core/sensors/templateCheck.ts` (`templateProblemOf`) |
+| The form's use of it; fitting to another device class | `frontend/src/utils/templates/templateSettings.ts` |
 | HA's words in the UI language (one load per language and page) | `frontend/src/composables/templates/useTemplateWords.ts` |
 | Requests (`/api/helpers/templates…`, `/api/helpers/:id/template`) | `frontend/src/services/templateHelpersService.ts` |
 
@@ -281,7 +282,9 @@ helpers, `/config/helpers`, set by `entry.mapper.ts` for entries with `isTemplat
 7. Settings from a fixed list (`state`, `device_class`, `state_class`, `unit_of_measurement`): the state a
    text of at most 10,000 characters and not empty; the device class from HA's list for the kind; for a
    sensor the unit and the state class from HA's table for the device class (`core/sensors/`), a unit at
-   most 32 characters without control characters. Every other field of HA's form (availability, delays,
+   most 32 characters without control characters. One check for this, core `templateProblemOf`
+   (`templateCheck.ts`); the backend checks the types first, the form runs the same check, so the field
+   names before the click what the backend would refuse. Every other field of HA's form (availability, delays,
    the device) is sent back as HA has it, sections included, never taken from the client. A field HA
    requires that HomeAce Studio does not know refuses the save (`TEMPLATE_ONLY_IN_HA`).
    A setting whose field HA's options dialog does not have is **locked** (`lockedSettings`,
@@ -315,8 +318,10 @@ helpers, `/config/helpers`, set by `entry.mapper.ts` for entries with `isTemplat
 
 ### Template helpers in the UI
 
-- The list knows one by `isTemplateHelper` (registry `platform: template`, its config entry one of
-  `template`); it says "Template" in the second line, can be deleted, and sensor and binary sensor can be
+- The list knows one by `isTemplateHelper`, with the same check as the service (`ownEntryIdOf` in
+  `helpers/config-flow/own-entity.ts`: platform, `unique_id` is the entry ID, entry one of `template`,
+  a template kind; "Schalter als …" (`switchAs`) the same with `switch_as_x`), so a row never offers what
+  the backend refuses; it says "Template" in the second line, can be deleted, and sensor and binary sensor can be
   copied (`entryActions.ts`, `helperType.ts`).
 - "Einstellungen" (`TemplateSettingsView`): the card "Art des Templates" with HA's word for the kind and
   the device. Sensor and binary sensor: HA's "Zustand" in the formula editor with "Ergebnis jetzt", and
@@ -373,6 +378,10 @@ the switch opens.
   (`entity_id`, `target_domain`, `invert` only where allowed), never the client's body.
 - The flow ID comes only from HA's answer and is checked; the dialog is always closed when it does not
   finish. One create at a time.
+- The new entity ID is read from HA's registry, never guessed. When HA is too slow, the answer is
+  `entityId: null` and the folder stays unset (only a log line; the owner chose no hint, 10.12.). A
+  template helper instead deletes its entry again and refuses; a "Schalter als …" helper is whole
+  without its folder.
 - Delete only an entity of platform `switch_as_x` whose `unique_id` is its config entry, and only when that
   entry is one of `switch_as_x`; everything else stays `HELPER_NOT_DELETABLE`.
 - Invert: cover and valve open when the switch is on (inverted: closed); a lock is unlocked when on

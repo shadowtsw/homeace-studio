@@ -1155,6 +1155,10 @@ const fr: MessageSchema = {
       unitMissing: "Cette classe d’appareil a besoin d’une unité de mesure.",
       unitNotAllowed: "Cette unité ne correspond pas à la classe d’appareil.",
       stateClassNotAllowed: "Cette classe d’état ne correspond pas à la classe d’appareil.",
+      stateTooLong: "La formule est trop longue : {max} caractères au maximum.",
+      deviceClassUnknown:
+        "HomeAce ne connaît pas cette classe d’appareil. Choisissez-en une dans la liste.",
+      unitFormat: "L’unité peut avoir {max} caractères au maximum et aucun caractère de contrôle.",
     },
   },
   helperSettings: {
@@ -2187,6 +2191,16 @@ const fr: MessageSchema = {
         "Vérifié. Rien n’est encore enregistré ; Home Assistant ne voit le blueprint qu’après.",
       previewTitle: "Aperçu.",
       previewText: "Voici à quoi ressemble le blueprint. Rien n’est encore enregistré.",
+      reserved: {
+        homeassistant: {
+          title: "Dossier de Home Assistant.",
+          text: "Le blueprint indique « {author} » comme auteur. Ce dossier appartient à Home Assistant lui-même ; HomeAce l’enregistre donc sous « imported » et ne remplace aucun blueprint de Home Assistant.",
+        },
+        homeace: {
+          title: "Dossier de vos propres blueprints.",
+          text: "Le blueprint indique « {author} » comme auteur. Ce dossier contient vos propres blueprints ; HomeAce l’enregistre donc sous « imported ».",
+        },
+      },
       existsTitle: "Existe déjà.",
       existsText:
         "Un blueprint portant ce nom existe déjà. Enregistré comme copie, l’actuel reste tel quel.",

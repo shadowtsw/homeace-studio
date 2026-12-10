@@ -1149,6 +1149,9 @@ export default {
       unitMissing: "Diese Geräteklasse braucht eine Maßeinheit.",
       unitNotAllowed: "Diese Maßeinheit passt nicht zur Geräteklasse.",
       stateClassNotAllowed: "Diese Zustandsklasse passt nicht zur Geräteklasse.",
+      stateTooLong: "Die Formel ist zu lang: höchstens {max} Zeichen.",
+      deviceClassUnknown: "Diese Geräteklasse kennt HomeAce nicht. Wähl eine aus der Liste.",
+      unitFormat: "Die Maßeinheit darf höchstens {max} Zeichen haben und keine Steuerzeichen.",
     },
   },
   helperSettings: {
@@ -2160,6 +2163,16 @@ export default {
         "Geprüft. Gespeichert ist noch nichts; Home Assistant sieht die Blueprint erst danach.",
       previewTitle: "Vorschau.",
       previewText: "So sieht die Blueprint aus. Noch ist nichts gespeichert.",
+      reserved: {
+        homeassistant: {
+          title: "Ordner von Home Assistant.",
+          text: "Die Blueprint nennt als Autor „{author}“. Dieser Ordner gehört Home Assistant selbst; HomeAce legt sie deshalb unter „imported“ ab und ersetzt keine Blueprint von Home Assistant.",
+        },
+        homeace: {
+          title: "Ordner für eigene Blueprints.",
+          text: "Die Blueprint nennt als Autor „{author}“. Dieser Ordner gehört deinen eigenen Blueprints; HomeAce legt sie deshalb unter „imported“ ab.",
+        },
+      },
       existsTitle: "Gibt es schon.",
       existsText:
         "Eine Blueprint mit diesem Namen gibt es schon. Als Kopie gespeichert bleibt die bisherige, wie sie ist.",

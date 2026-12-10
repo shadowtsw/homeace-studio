@@ -1,4 +1,4 @@
-import { hasOwn, isRecord, own, type Raw } from "./tree";
+import { hasOwn, isEmptyValue, isRecord, own, type Raw } from "./tree";
 
 /**
  * `visible` of blueprint inputs and sections (HA 2026.11, `helpers/field_visibility.py`): an input
@@ -293,10 +293,4 @@ export function withoutEmptyValues(values: Raw): Raw {
   const kept: Raw = {};
   for (const key of Object.keys(values)) if (!isEmptyValue(values[key])) kept[key] = values[key];
   return kept;
-}
-
-function isEmptyValue(value: unknown): boolean {
-  if (value === undefined || value === null || value === "") return true;
-  if (Array.isArray(value)) return value.length === 0;
-  return isRecord(value) && Object.keys(value).length === 0;
 }

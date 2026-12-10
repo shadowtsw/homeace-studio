@@ -95,3 +95,5 @@ midnight, and the extras (name, value as text, number or yes/no, "+ Zusatzwert")
 - A block's `end` may exceed one week (Sunday into Monday); `dayOf` wraps, `piecesOf` splits.
 - The demo's state is worked out when a schedule is seeded, created or changed, not by a clock: it does not
   switch by itself while the demo runs.
+- Extras are a plain object: ask `Object.hasOwn(data, key)`, never `key in data` (that also finds
+  `constructor`, `toString` … of the prototype and calls a free name taken).

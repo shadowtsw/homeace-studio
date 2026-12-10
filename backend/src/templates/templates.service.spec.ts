@@ -16,7 +16,12 @@ function slowRepository(): { repository: TemplatesRepository; pending: Pending[]
   return { repository, pending };
 }
 
-const answer = (result: unknown): RenderAnswer => ({ result, entities: [], watchesAll: false });
+const answer = (result: unknown): RenderAnswer => ({
+  result,
+  isCut: false,
+  entities: [],
+  watchesAll: false,
+});
 const ANNA: HaUser = { id: "anna", name: "Anna" };
 const BEN: HaUser = { id: "ben", name: "Ben" };
 const flush = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));

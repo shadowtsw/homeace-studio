@@ -56,7 +56,8 @@ click      ── ChipEditorPopover → FormulaEditor (v-model = the text "Über
   to the cursor. The owner wants to see in real use how this works; it is on the test list.
 - **"Ergebnis jetzt":** only the open window asks, only for the person typing, after 450 ms without a
   key; a newer text makes every older answer void (`asked` counter in the browser, `superseded` in the
-  backend). Empty or longer than 10,000 characters: not sent. HA's error is plain text. No answer: "Gerade
+  backend). Empty or longer than 10,000 characters: not sent. HA's error is plain text. The backend
+  passes at most 2,000 characters of the result on (`isCut`), the page shows 300. No answer: "Gerade
   nicht abrufbar", saving still works. Nothing blocks "Übernehmen": HA decides what it takes.
 - **"Meintest du …? Ersetzen":** for each unknown ID (at most three) the closest ID HA has, at most three
   letters away and only when no other is equally close. Replacing only on a click; it changes the ID

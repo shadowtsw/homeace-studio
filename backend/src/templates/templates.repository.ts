@@ -1,8 +1,10 @@
 /** What HA answers when a template is rendered once ("Ergebnis jetzt"). */
 export type RenderAnswer =
   | {
-      /** HA's result as it came: a number, true/false, a text, a list … */
+      /** HA's result: a number, true/false, a text, a list …; cut to 2,000 characters. */
       result: unknown;
+      /** The result was longer and is cut; a list or object is then its JSON text. */
+      isCut: boolean;
       /** The entities HA watches for this template ("Beobachtet"). */
       entities: string[];
       /** HA watches every state (`states | …`), so `entities` is not the whole story. */
