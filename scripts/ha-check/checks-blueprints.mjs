@@ -577,13 +577,17 @@ async function checkOwnThroughApp(context) {
       path: main,
       recipe: version2,
     });
-    assert(plan[0]?.missing.join() === "door", `plan ${JSON.stringify(plan)}`);
+    assert(
+      plan.rows?.[0]?.missing.join() === "door" && plan.next === 2 && plan.outside === null,
+      `plan ${JSON.stringify(plan)}`,
+    );
     const view = await context.app.ok("PUT", "/api/blueprints/own", {
       domain: DOMAIN,
       path: main,
       recipe: version2,
       note: "door added",
       stayOn: [entityId],
+      allowDrop: plan.dropping,
       language: "en",
     });
     const rows = view.versions.map(
@@ -848,8 +852,10 @@ async function checkAdoptThroughApp(context) {
     const { recipe } = await context.app.ok("POST", "/api/blueprints/check", {
       text,
     });
+    // Made from this automation: only it may be switched onto the blueprint
     const saved = await context.app.ok("POST", "/api/blueprints/own", {
       recipe,
+      fromEntityId: entityId,
     });
     assert(saved.path === main, `saved at ${saved.path}`);
 
