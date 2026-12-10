@@ -1009,6 +1009,8 @@ const es: MessageSchema = {
     noUnit: "Sin unidad",
     unitFree: "Unidad libre para esta clase de dispositivo.",
     unitPlaceholder: "p. ej. kWh",
+    lockedInHa:
+      "Esta versión de Home Assistant no permite cambiarlo después de crearlo; desde Home Assistant 2026.5 se puede aquí.",
     kind: "Tipo de plantilla",
     kindFixed: "Home Assistant fija el tipo al crearla; después no se puede cambiar.",
     kindsLater: "Los demás tipos (interruptor, botón, imagen …) se crean en Home Assistant.",

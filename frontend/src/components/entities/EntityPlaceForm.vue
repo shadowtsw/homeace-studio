@@ -13,17 +13,7 @@
           :disabled="isLocked"
         />
         <!-- Named like its device: HA keeps the area at the device -->
-        <button
-          v-else
-          :id="id"
-          class="field-input entity-place__locked"
-          type="button"
-          :title="areaFromDeviceText"
-          disabled
-        >
-          <span>{{ areaFromDeviceText }}</span>
-          <span class="mdi mdi-lock-outline" aria-hidden="true" />
-        </button>
+        <LockedField v-else :id="id" class="entity-place__locked" :text="areaFromDeviceText" />
 
         <small v-if="!mayOwnArea">{{ t("entity.areaNeedsName") }}</small>
         <small v-else-if="properties.deviceId">
@@ -73,6 +63,7 @@ import { useI18n } from "vue-i18n";
 
 import FormField from "@/components/common/FormField.vue";
 import FormSection from "@/components/common/FormSection.vue";
+import LockedField from "@/components/common/LockedField.vue";
 import SelectField from "@/components/common/SelectField.vue";
 import PlaceFolderField from "@/components/entries/detail/PlaceFolderField.vue";
 import { usePlaceForm } from "@/composables/usePlaceForm";
@@ -160,22 +151,6 @@ watch(areaId, (next, previous) => {
   color: var(--faint);
   font-size: 12px;
   line-height: 1.4;
-}
-
-.entity-place__locked {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  text-align: left;
-  cursor: not-allowed;
-}
-
-.entity-place__locked span:first-child {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 .entity-place__link {

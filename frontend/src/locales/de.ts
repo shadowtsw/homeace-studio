@@ -1012,6 +1012,8 @@ export default {
     noUnit: "Ohne Einheit",
     unitFree: "Für diese Geräteklasse frei wählbar.",
     unitPlaceholder: "z. B. kWh",
+    lockedInHa:
+      "Diese Home-Assistant-Version lässt das nach dem Anlegen nicht mehr ändern; ab Home Assistant 2026.5 geht es hier.",
     kind: "Art des Templates",
     kindFixed: "Home Assistant legt die Art beim Anlegen fest; ändern lässt sie sich danach nicht.",
     kindsLater: "Andere Arten (Schalter, Taste, Bild …) legst du in Home Assistant an.",

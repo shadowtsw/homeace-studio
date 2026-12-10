@@ -322,8 +322,10 @@ helpers, `/config/helpers`, set by `entry.mapper.ts` for entries with `isTemplat
   "Darstellung" in a card of its own (device class, state class side by side, the unit below; a list when
   the device class has one, else a free field with suggestions). A wrong unit or state class is named at
   once and blocks "In HA speichern", like a helper's settings. Edits survive switching tabs and entries
-  (`draftsStore.keepTemplate`). The other kinds: a note, and each formula with its result now, without
-  "Meintest du …?".
+  (`draftsStore.keepTemplate`). A locked setting (`lockedSettings`, older HA) shows as a locked
+  field with HA's value and the note "Diese Home-Assistant-Version lässt das nach dem Anlegen nicht mehr
+  ändern; ab Home Assistant 2026.5 geht es hier." (`LockedField`, the pattern of the area named by its
+  device). The other kinds: a note, and each formula with its result now, without "Meintest du …?".
 - "Neuen Helfer anlegen" has the tile "Template": "Art des Templates" (Sensor, Binärsensor; the formula
   stays when it changes), then the same fields flat. A missing formula is named after a click on
   "Anlegen", like empty options of a selection.

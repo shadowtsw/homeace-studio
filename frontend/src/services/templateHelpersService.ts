@@ -1,4 +1,8 @@
-import type { EditableTemplateKind, TemplateSettings } from "@/constants/templateHelpers";
+import type {
+  EditableTemplateKind,
+  LockableSetting,
+  TemplateSettings,
+} from "@/constants/templateHelpers";
 
 import { apiFetch, apiPost, apiSend } from "./api";
 
@@ -11,6 +15,8 @@ export type TemplateView = {
   /** Sensor and binary sensor: changed here; the other kinds in HA. */
   isEditable: boolean;
   settings: TemplateSettings | null;
+  /** Settings this HA version does not let change after creating; shown locked. */
+  lockedSettings: LockableSetting[];
   templates: StoredTemplate[];
   device: { id: string; name: string } | null;
 };

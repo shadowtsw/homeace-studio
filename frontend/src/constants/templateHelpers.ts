@@ -17,6 +17,12 @@ export type TemplateSettings = {
   unit?: string | null;
 };
 
+/**
+ * Settings an older HA takes only when a helper is created (binary sensor's device class before HA
+ * 2026.5): the backend names them, the form shows them locked.
+ */
+export type LockableSetting = "deviceClass" | "stateClass" | "unit";
+
 /** The settings a new template helper of a kind starts with. */
 export function emptyTemplateSettings(kind: EditableTemplateKind): TemplateSettings {
   return kind === "sensor"

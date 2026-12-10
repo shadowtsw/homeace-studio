@@ -1019,6 +1019,8 @@ const fr: MessageSchema = {
     noUnit: "Sans unité",
     unitFree: "Unité libre pour cette classe d’appareil.",
     unitPlaceholder: "p. ex. kWh",
+    lockedInHa:
+      "Cette version de Home Assistant ne permet plus de le modifier après la création ; à partir de Home Assistant 2026.5, c'est possible ici.",
     kind: "Type de modèle",
     kindFixed: "Home Assistant fixe le type à la création ; il ne peut plus être modifié ensuite.",
     kindsLater: "Les autres types (interrupteur, bouton, image …) se créent dans Home Assistant.",

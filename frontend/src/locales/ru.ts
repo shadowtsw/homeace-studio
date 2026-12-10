@@ -1007,6 +1007,8 @@ const ru: MessageSchema = {
     noUnit: "Без единицы",
     unitFree: "Для этого класса устройства единица любая.",
     unitPlaceholder: "напр. кВт·ч",
+    lockedInHa:
+      "Эта версия Home Assistant не позволяет менять это после создания; начиная с Home Assistant 2026.5 это можно сделать здесь.",
     kind: "Вид шаблона",
     kindFixed: "Home Assistant задаёт вид при создании; потом его не изменить.",
     kindsLater: "Другие виды (выключатель, кнопка, изображение …) создаются в Home Assistant.",
