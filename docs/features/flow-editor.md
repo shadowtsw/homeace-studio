@@ -181,12 +181,21 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
 - Editing back to the original removes the draft (`sameConfig(config, base)`).
 - Live updates refresh `flow` quietly (`refreshFlow`). If HA's config no longer equals `base`,
   `hasRemoteChange` shows a note in the save footer. Saving then overwrites the version the footer showed.
+- **Pitfall: late answers after saving** (fixed in 0.16.3). A reload sent before a save can answer after
+  it, and the own live message after a save starts a reload while HA still answers the old config. Shown,
+  either one puts the old flow back in the editor, and the next save writes it over the newer one. So
+  `loadFlow` and `refreshFlow` number every request (`lastAsked`); per flow an answer only counts when it
+  was asked after the newest one shown and after the last save (`newest`, `newestAt`). Right after a save
+  HA's old config (`lastSave.before`) shows as the saved one until HA answers the saved config or another
+  one. Not covered: a change in HA back to exactly the config before the save, made before HA has ever
+  answered the saved one, shows only with HA's next other answer. Unit test `editorStoreRace.spec.ts`,
+  click case `Werkzeuge/flow-probe/54-speichern-wettlauf.mjs` (internals, in pruefen).
 - **Save guard (0.17.0):** saving sends `base` along (after the footer's note: `flow.config`, the version it
   showed). When HA's config is no longer `base`, the backend writes nothing and answers
   `409 FLOW_CHANGED_IN_HA`; the store reloads the flow, keeps the draft, `save()` returns `false` and the
   footer shows `save.remoteChanged` instead of a toast. So saving never overwrites a version the editor did
-  not show: HA's own editor, a second tab, or a late quiet reload that put an older version into the editor
-  (a race seen under load; before 0.17.0 the next save silently overwrote the newer one).
+  not show: HA's own editor, a second tab, or an older version a late answer put into the editor in a way
+  the 0.16.3 numbering does not catch.
 - HA hands out the old config for a moment after a save. The backend remembers its own recent saves per
   flow (`backend/src/editor/own-saves.ts`): a differing HA config is no change by others when `base` is
   HomeAce's last save and HA shows one of its saves of the last 30 s or the config before that chain
