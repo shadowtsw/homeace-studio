@@ -13,7 +13,6 @@
     />
 
     <section class="entry-properties__section">
-      <h3>{{ t("detail.identity") }}</h3>
       <EntryEditForm
         :entry="entry"
         :areas="areas"

@@ -57,7 +57,9 @@ ansehen".
 Top to bottom:
 
 1. `CategoryMoveField`: folder with suggestions from every scope.
-2. `EntryEditForm` (form state in `composables/useEntryForm.ts`): name, icon, area (with "+ Neuer Bereich …"), labels. It sends only the fields
+2. `EntryEditForm` (form state in `composables/useEntryForm.ts`), the card "Identität" (`FormSection`,
+   [layout → Edit fields](layout.md#consistency)): name on a full row, icon and area (with "+ Neuer Bereich …")
+   sharing one, labels on a full row. It sends only the fields
    the user changed since the form was filled (`EntryChanges`, `utils/entries/entryForm.ts`) →
    `PATCH /api/entries/:id`; ticked and unticked labels are applied to the labels the entry has now.
    Comparing with the entry as it is now instead would undo, on saving, a change made elsewhere while

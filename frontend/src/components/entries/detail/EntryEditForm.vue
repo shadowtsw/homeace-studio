@@ -1,22 +1,30 @@
 <template>
+  <!-- Variante A (docs/ui/layout.md → "Edit fields"): name and labels on a full row, icon and
+       area share one; the card narrows with the column, not the window. -->
   <form class="entry-edit" @submit.prevent="save">
-    <div class="entry-edit__grid">
-      <label class="entry-edit__field">
-        <span class="field-label">{{ t("detail.name") }}</span>
-        <input v-model="name" class="field-input" autocomplete="off" :disabled="isBusy" />
-      </label>
-      <div class="entry-edit__field">
-        <span class="field-label">{{ t("detail.icon") }}</span>
+    <FormSection :title="t('detail.identity')">
+      <FormField v-slot="{ field }" :label="t('detail.name')">
+        <input
+          v-bind="field"
+          v-model="name"
+          class="field-input"
+          autocomplete="off"
+          :disabled="isBusy"
+          data-entry-name
+        />
+      </FormField>
+      <FormField :label="t('detail.icon')" is-group is-half>
         <IconField
           v-model="icon"
           :fallback="fallbackIcon"
           :label="t('detail.icon')"
           :is-disabled="isBusy"
+          data-entry-icon
         />
-      </div>
-      <label class="entry-edit__field">
-        <span class="field-label">{{ t("detail.area") }}</span>
+      </FormField>
+      <FormField v-slot="{ id }" :label="t('detail.area')" is-half>
         <SelectField
+          :id="id"
           v-model="areaId"
           :options="[
             { value: null, label: t('detail.noArea') },
@@ -24,62 +32,62 @@
             { value: NEW_AREA, label: t('areas.newAreaOption') },
           ]"
           :disabled="isBusy"
+          data-entry-area
         />
-      </label>
-    </div>
+      </FormField>
 
-    <div class="entry-edit__field">
-      <span class="field-label">{{ t("detail.labels") }}</span>
-      <!-- The given labels as chips; "+ Label" opens the picker, which never covers them. -->
-      <div ref="labelField" class="entry-edit__labels">
-        <LabelChip
-          v-for="label in pickedLabels"
-          :key="label.labelId"
-          :label="label"
-          is-removable
-          :is-disabled="isBusy"
-          @remove="toggleLabel(label.labelId)"
+      <FormField :label="t('detail.labels')" is-group>
+        <!-- The given labels as chips; "+ Label" opens the picker, which never covers them. -->
+        <div ref="labelField" class="entry-edit__labels">
+          <LabelChip
+            v-for="label in pickedLabels"
+            :key="label.labelId"
+            :label="label"
+            is-removable
+            :is-disabled="isBusy"
+            @remove="toggleLabel(label.labelId)"
+          />
+          <button
+            class="btn btn--small"
+            type="button"
+            :disabled="isBusy"
+            :aria-expanded="isPickerOpen"
+            data-label-toggle
+            @click="isPickerOpen = !isPickerOpen"
+          >
+            <span class="mdi mdi-plus" />{{ t("labels.add") }}
+          </button>
+        </div>
+        <LabelPicker
+          v-if="isPickerOpen && labelField"
+          :field="labelField"
+          :labels="labels"
+          :checked-ids="labelIds"
+          :counts="labelActions.counts.value"
+          :is-busy="labelActions.isBusy.value"
+          @toggle="toggleLabel"
+          @create="createLabel"
+          @update="(labelId, fields) => void labelActions.update({ labelId, fields })"
+          @delete="deleteLabel"
+          @close="isPickerOpen = false"
         />
+      </FormField>
+
+      <div class="entry-edit__buttons">
+        <span class="entry-edit__hint">{{ t("detail.nameHint") }}</span>
+        <button class="btn" type="button" :disabled="isBusy || !isDirty" @click="reset">
+          {{ t("common.reset") }}
+        </button>
         <button
-          class="btn btn--small"
-          type="button"
-          :disabled="isBusy"
-          :aria-expanded="isPickerOpen"
-          data-label-toggle
-          @click="isPickerOpen = !isPickerOpen"
+          class="btn btn--primary"
+          type="submit"
+          :disabled="isBusy || !isDirty"
+          :aria-busy="isBusy"
         >
-          <span class="mdi mdi-plus" />{{ t("labels.add") }}
+          {{ t("common.save") }}
         </button>
       </div>
-      <LabelPicker
-        v-if="isPickerOpen && labelField"
-        :field="labelField"
-        :labels="labels"
-        :checked-ids="labelIds"
-        :counts="labelActions.counts.value"
-        :is-busy="labelActions.isBusy.value"
-        @toggle="toggleLabel"
-        @create="createLabel"
-        @update="(labelId, fields) => void labelActions.update({ labelId, fields })"
-        @delete="deleteLabel"
-        @close="isPickerOpen = false"
-      />
-    </div>
-
-    <div class="entry-edit__buttons">
-      <span class="entry-edit__hint">{{ t("detail.nameHint") }}</span>
-      <button class="btn" type="button" :disabled="isBusy || !isDirty" @click="reset">
-        {{ t("common.reset") }}
-      </button>
-      <button
-        class="btn btn--primary"
-        type="submit"
-        :disabled="isBusy || !isDirty"
-        :aria-busy="isBusy"
-      >
-        {{ t("common.save") }}
-      </button>
-    </div>
+    </FormSection>
   </form>
 </template>
 
@@ -87,6 +95,8 @@
 import { computed, ref, toRef, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import FormField from "@/components/common/FormField.vue";
+import FormSection from "@/components/common/FormSection.vue";
 import SelectField from "@/components/common/SelectField.vue";
 import IconField from "@/components/iconpicker/IconField.vue";
 import LabelChip from "@/components/labels/LabelChip.vue";
@@ -173,26 +183,6 @@ watch(areaId, (next, previous) => {
 </script>
 
 <style scoped>
-.entry-edit {
-  display: grid;
-  gap: 14px;
-  padding: 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-}
-
-.entry-edit__grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.entry-edit__field {
-  display: grid;
-  gap: 5px;
-}
-
 .entry-edit__labels {
   display: flex;
   flex-wrap: wrap;
@@ -202,24 +192,16 @@ watch(areaId, (next, previous) => {
 
 .entry-edit__buttons {
   display: flex;
+  grid-column: 1 / -1;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
 }
 
-.entry-edit__buttons .entry-edit__hint {
-  flex: 1;
-}
-
 .entry-edit__hint {
+  flex: 1;
   color: var(--faint);
   font-size: 12.5px;
-}
-
-@media (max-width: 1000px) {
-  .entry-edit__grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 </style>
