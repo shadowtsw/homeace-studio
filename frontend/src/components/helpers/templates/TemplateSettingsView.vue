@@ -34,6 +34,7 @@
         v-model="draft"
         :kind="editableKind"
         :is-technical-details-visible="isTechnicalDetailsVisible"
+        :locked-settings="view.lockedSettings"
         is-problem-shown
       />
 

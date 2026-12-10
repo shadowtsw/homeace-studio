@@ -12,6 +12,12 @@ export const SINCE = {
   newBlocks: "2026.11",
   /** Fields of these with the selector "automation_behavior" (each, first, all …). */
   automationBehavior: "2026.11",
+  /**
+   * The device class in the options dialog of a template binary sensor (HA's template
+   * config_flow.py); before, HA takes it only when the helper is created. Not left out: the check
+   * expects it locked before and changeable from this release on.
+   */
+  binaryDeviceClassOptions: "2026.5",
 };
 
 /** "2026.12.0b3" → 202612 */

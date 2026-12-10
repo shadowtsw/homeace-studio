@@ -6,10 +6,15 @@
 import { sleep } from "../devtools.mjs";
 import { assert } from "./checks.mjs";
 import { TIMING } from "./constants.mjs";
+import { isOlderThan, SINCE } from "./older-ha.mjs";
 
 const TEMPLATE_DOMAIN = "template";
 const OPTIONS_FLOW = "/api/config/config_entries/options/flow";
-const NAME = { sensor: "Check template sensor", binary: "Check template binary" };
+const NAME = {
+  sensor: "Check template sensor",
+  binary: "Check template binary",
+  locked: "Check template device class",
+};
 
 export const TEMPLATE_CHECKS = [
   {
@@ -31,6 +36,11 @@ export const TEMPLATE_CHECKS = [
     area: "Writing config entries (template helpers)",
     name: "template helper: change the unit; a unit the class does not take is refused before HA",
     run: checkChange,
+  },
+  {
+    area: "Writing config entries (template helpers)",
+    name: "template helper: saving the formula keeps a binary sensor's device class; changing the class is refused before HA 2026.5 and taken from it on",
+    run: checkBinaryDeviceClass,
   },
   {
     area: "Writing config entries (template helpers)",
@@ -135,6 +145,54 @@ async function checkChange(context) {
   assert(after.unit_of_measurement === "kW", `HA has ${after.unit_of_measurement}`);
 
   return `W → kW in HA; °C refused (${refused.data?.params?.reason})`;
+}
+
+async function checkBinaryDeviceClass(context) {
+  const { version } = await context.socket.call("get_config");
+  const isLocked = isOlderThan(version, SINCE.binaryDeviceClassOptions);
+  const { entityId } = await context.app.ok("POST", "/api/helpers/templates", {
+    kind: "binary_sensor",
+    name: NAME.locked,
+    categoryPath: null,
+    settings: { state: "{{ 3 < 15 }}", deviceClass: "cold" },
+  });
+  await sleep(TIMING.settleMs);
+  const deviceClassInHa = async () =>
+    (await context.haRest("GET", `/api/states/${entityId}`)).attributes.device_class;
+
+  const view = await context.app.ok("GET", `/api/helpers/${entityId}/template`);
+  assert(view.settings.deviceClass === "cold", `read: ${JSON.stringify(view.settings)}`);
+  const expected = isLocked ? ["deviceClass"] : [];
+  assert(
+    JSON.stringify(view.lockedSettings) === JSON.stringify(expected),
+    `locked on HA ${version}: ${JSON.stringify(view.lockedSettings)}`,
+  );
+
+  const saved = await context.app.ok("PUT", `/api/helpers/${entityId}/template`, {
+    settings: { state: "{{ 4 < 15 }}" },
+  });
+  await sleep(TIMING.settleMs);
+  assert(saved.settings.state === "{{ 4 < 15 }}", JSON.stringify(saved.settings));
+  assert((await deviceClassInHa()) === "cold", `after the formula: ${await deviceClassInHa()}`);
+
+  const changed = await context.app.request("PUT", `/api/helpers/${entityId}/template`, {
+    settings: { deviceClass: "heat" },
+  });
+  await sleep(TIMING.settleMs);
+  const after = await deviceClassInHa();
+  if (isLocked) {
+    assert(
+      changed.status === 400 && changed.message === "TEMPLATE_SETTING_LOCKED",
+      JSON.stringify(changed),
+    );
+    assert(after === "cold", `HA has ${after}`);
+  } else {
+    assert(changed.status === 200 && changed.data?.settings?.deviceClass === "heat", JSON.stringify(changed));
+    assert(after === "heat", `HA has ${after}`);
+  }
+  await context.app.ok("DELETE", `/api/helpers/${entityId}`);
+
+  return `HA ${version}: formula saved, cold kept; heat ${isLocked ? "refused (locked)" : "taken"}`;
 }
 
 async function checkBinaryCopyDelete(context) {

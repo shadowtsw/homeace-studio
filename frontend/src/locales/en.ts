@@ -1000,6 +1000,8 @@ const en: MessageSchema = {
     noUnit: "No unit",
     unitFree: "Any unit for this device class.",
     unitPlaceholder: "e.g. kWh",
+    lockedInHa:
+      "This Home Assistant version does not let this change after creating; from Home Assistant 2026.5 on it works here.",
     kind: "Kind of template",
     kindFixed: "Home Assistant sets the kind when it is created; it cannot be changed afterwards.",
     kindsLater: "Other kinds (switch, button, image …) are created in Home Assistant.",

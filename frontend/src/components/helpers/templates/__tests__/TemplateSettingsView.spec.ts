@@ -36,6 +36,7 @@ const SURPLUS: TemplateView = {
   kind: "sensor",
   isEditable: true,
   settings: { state: "{{ 1 }}", deviceClass: "power", stateClass: "measurement", unit: "W" },
+  lockedSettings: [],
   templates: [{ field: "state", template: "{{ 1 }}" }],
   device: { id: "d1", name: "Wechselrichter" },
 };
@@ -43,7 +44,17 @@ const WALLBOX: TemplateView = {
   kind: "switch",
   isEditable: false,
   settings: null,
+  lockedSettings: [],
   templates: [{ field: "value_template", template: "{{ is_state('switch.wallbox', 'on') }}" }],
+  device: null,
+};
+/** On HA before 2026.5: the options dialog has no device class, HA keeps the one it was created with. */
+const TOO_COLD_OLD_HA: TemplateView = {
+  kind: "binary_sensor",
+  isEditable: true,
+  settings: { state: "{{ 3 < 15 }}", deviceClass: "cold" },
+  lockedSettings: ["deviceClass"],
+  templates: [{ field: "state", template: "{{ 3 < 15 }}" }],
   device: null,
 };
 const entryOf = (entityId: string): Entry =>
@@ -62,7 +73,10 @@ function setUp(entityId: string) {
 beforeEach(() => {
   setActivePinia(createPinia());
   vi.mocked(fetchTemplate).mockImplementation((entityId) =>
-    Promise.resolve(entityId === "switch.wallbox_charging" ? WALLBOX : SURPLUS),
+    Promise.resolve(
+      { "switch.wallbox_charging": WALLBOX, "binary_sensor.too_cold": TOO_COLD_OLD_HA }[entityId] ??
+        SURPLUS,
+    ),
   );
   vi.mocked(saveTemplate).mockReset();
 });
@@ -127,6 +141,37 @@ describe("TemplateSettingsView: sensor and binary sensor are changed here (0.17 
 
     expect(wrapper.findComponent(TemplateFields).props("modelValue")).toEqual(changed);
     expect(wrapper.findComponent(SaveFooter).exists()).toBe(true);
+  });
+});
+
+describe("TemplateSettingsView: a setting HA does not let change after creating", () => {
+  it("shows the device class locked with the reason, like the area named by its device", async () => {
+    const wrapper = setUp("binary_sensor.too_cold");
+    await flushPromises();
+
+    const locked = wrapper.get("[data-template-device-class]");
+    expect(locked.element.tagName).toBe("BUTTON");
+    expect(locked.attributes("disabled")).toBeDefined();
+    expect(locked.text()).not.toBe("");
+    expect(locked.find(".mdi-lock-outline").exists()).toBe(true);
+    expect(wrapper.text()).toContain(de.templateHelper.lockedInHa);
+  });
+
+  it("still saves the formula, with the device class as HA has it", async () => {
+    const saved = { ...TOO_COLD_OLD_HA, settings: { state: "{{ true }}", deviceClass: "cold" } };
+    vi.mocked(saveTemplate).mockResolvedValue(saved);
+    const wrapper = setUp("binary_sensor.too_cold");
+    await flushPromises();
+
+    wrapper.findComponent(TemplateFields).vm.$emit("update:modelValue", saved.settings);
+    await flushPromises();
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+
+    expect(saveTemplate).toHaveBeenCalledWith({
+      entityId: "binary_sensor.too_cold",
+      settings: { state: "{{ true }}", deviceClass: "cold" },
+    });
   });
 });
 

@@ -283,6 +283,8 @@ helpers, `/config/helpers`, set by `entry.mapper.ts` for entries with `isTemplat
    most 32 characters without control characters. Every other field of HA's form (availability, delays,
    the device) is sent back as HA has it, sections included, never taken from the client. A field HA
    requires that HomeAce Studio does not know refuses the save (`TEMPLATE_ONLY_IN_HA`).
+   A setting whose field HA's options dialog does not have is **locked** (`lockedSettings`,
+   `lockedSettingsOf`): a change to it is refused (`TEMPLATE_SETTING_LOCKED`), never dropped.
 8. Delete goes through checks 1 to 3 once more right before the call; it works for every kind.
 
 **Rules.**
@@ -294,6 +296,16 @@ helpers, `/config/helpers`, set by `entry.mapper.ts` for entries with `isTemplat
 - HA refuses a form with `400` or a form with errors: that becomes `TEMPLATE_REFUSED` with the field HA
   named. HA's `500` for an entry deleted meanwhile becomes `ENTRY_NOT_FOUND`.
 - Copy (sensor, binary sensor): same kind, settings, device and extra options under a new name.
+- **Locked settings on older HA (0.17.0):** before HA 2026.5 the options dialog of a binary sensor has no
+  device class; HA takes it only when the helper is created, and keeps it when the dialog saves (its
+  options flow removes only fields of its own form). HomeAce Studio then reads the device class from the
+  entity registry (`config/entity_registry/get`, `original_device_class`: the class the helper was
+  created with; `device_class` is the user's own choice in HA and is not read), checked against HA's
+  list for the kind. The answer names it in `lockedSettings`; saving another value is refused with
+  `TEMPLATE_SETTING_LOCKED` (before, HA answered "saved" and the change never arrived). A copy takes the
+  class along, HA's form for a new helper has it. The sensor has device class, state class and unit in
+  both forms on every supported version. The demo plays the older dialog with
+  `FakeHa.binaryDeviceClassOnlyOnCreate` (tests only).
 - The render of a formula stays read only (`POST /api/templates/render`, [templates.md](templates.md)).
 - HA's table of units changes with HA releases: the HA release check compares `core/sensors/` with
   `homeassistant.components.sensor.const`. A unit a newer HA adds is refused here until the table
@@ -310,8 +322,10 @@ helpers, `/config/helpers`, set by `entry.mapper.ts` for entries with `isTemplat
   "Darstellung" in a card of its own (device class, state class side by side, the unit below; a list when
   the device class has one, else a free field with suggestions). A wrong unit or state class is named at
   once and blocks "In HA speichern", like a helper's settings. Edits survive switching tabs and entries
-  (`draftsStore.keepTemplate`). The other kinds: a note, and each formula with its result now, without
-  "Meintest du …?".
+  (`draftsStore.keepTemplate`). A locked setting (`lockedSettings`, older HA) shows as a locked
+  field with HA's value and the note "Diese Home-Assistant-Version lässt das nach dem Anlegen nicht mehr
+  ändern; ab Home Assistant 2026.5 geht es hier." (`LockedField`, the pattern of the area named by its
+  device). The other kinds: a note, and each formula with its result now, without "Meintest du …?".
 - "Neuen Helfer anlegen" has the tile "Template": "Art des Templates" (Sensor, Binärsensor; the formula
   stays when it changes), then the same fields flat. A missing formula is named after a click on
   "Anlegen", like empty options of a selection.

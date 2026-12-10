@@ -19,6 +19,8 @@ export interface TemplateHelpersRepository {
   /** The config entries of the integration `template`. */
   templateEntries(): Promise<ConfigEntryOf[]>;
   registry(): Promise<HaEntityRegistryEntry[]>;
+  /** One entity's registry entry with the fields only `get` has (`original_device_class` …). */
+  registryEntry(entityId: string): Promise<HaEntityRegistryEntry>;
   devices(): Promise<HaDevice[]>;
   /** HA's texts of one category for these integrations, in one language. */
   translations(options: TranslationsOptions): Promise<HaTranslations>;

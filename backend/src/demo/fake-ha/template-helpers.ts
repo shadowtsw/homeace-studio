@@ -118,11 +118,32 @@ function ownFieldsOf(kind: string): { fields: Field[]; section: Field[] } {
   }
 }
 
+type OwnFields = { fields: Field[]; section: Field[] };
+
+/**
+ * The fields of a kind's options dialog. Like HA before 2026.5 (`binaryDeviceClassOnlyOnCreate`):
+ * a binary sensor's dialog has no device class, HA takes it only when the helper is created.
+ */
+function optionsFieldsOf({ ha, kind }: { ha: FakeHaData; kind: string }): OwnFields {
+  const own = ownFieldsOf(kind);
+  if (!ha.binaryDeviceClassOnlyOnCreate || kind !== "binary_sensor") return own;
+
+  return { ...own, fields: own.fields.filter((field) => field.name !== "device_class") };
+}
+
 /** HA's form of a kind; in the options dialog with what is stored as suggested values. */
-function schemaOf({ kind, stored }: { kind: string; stored?: Payload }): Payload[] {
+function schemaOf({
+  kind,
+  stored,
+  own = ownFieldsOf(kind),
+}: {
+  kind: string;
+  stored?: Payload;
+  own?: OwnFields;
+}): Payload[] {
   const suggest = (name: string, from: Payload | undefined): Payload =>
     from && name in from ? { description: { suggested_value: from[name] } } : {};
-  const { fields, section } = ownFieldsOf(kind);
+  const { fields, section } = own;
   const storedSection =
     stored?.[SECTION] && typeof stored[SECTION] === "object" ? (stored[SECTION] as Payload) : {};
 
@@ -150,18 +171,20 @@ function formOf({
   handler,
   kind,
   stored,
+  own,
 }: {
   flowId: string;
   handler: string;
   kind: string;
   stored?: Payload;
+  own?: OwnFields;
 }): Payload {
   return {
     type: "form",
     flow_id: flowId,
     handler,
     step_id: kind,
-    data_schema: schemaOf({ kind, stored }),
+    data_schema: schemaOf({ kind, stored, own }),
     errors: null,
     description_placeholders: null,
     last_step: null,
@@ -186,8 +209,16 @@ function checkSensor(options: Payload): void {
 }
 
 /** What HA stores from a submitted form: the form's fields only, like HA's schema. */
-function optionsFrom({ kind, body }: { kind: string; body: Payload }): Payload {
-  const { fields, section } = ownFieldsOf(kind);
+function optionsFrom({
+  kind,
+  body,
+  own = ownFieldsOf(kind),
+}: {
+  kind: string;
+  body: Payload;
+  own?: OwnFields;
+}): Payload {
+  const { fields, section } = own;
   const options: Payload = { template_type: kind };
 
   for (const field of [...fields, { name: "device_id", required: false, selector: {} }]) {
@@ -265,6 +296,13 @@ function applyOptions({
 }): void {
   const entityId = entityOf({ ha, entryId });
   if (!entityId) return;
+
+  // Like HA: the registry keeps the device class the helper has (`original_device_class`)
+  const registered = ha.registry.get(entityId);
+  if (registered) {
+    const deviceClass = entry.options.device_class;
+    registered.original_device_class = typeof deviceClass === "string" ? deviceClass : null;
+  }
 
   const friendlyName = ha.states.get(entityId)?.attributes.friendly_name;
   setState({
@@ -396,7 +434,8 @@ function postOptions({ ha, path, body }: { ha: FakeHaData; path: string; body: P
       entryId,
       integration: TEMPLATE_DOMAIN,
     });
-    return formOf({ flowId, handler: entryId, kind: entry.kind, stored: entry.options });
+    const own = optionsFieldsOf({ ha, kind: entry.kind });
+    return formOf({ flowId, handler: entryId, kind: entry.kind, stored: entry.options, own });
   }
 
   const flowId = path.slice(HA_REST_PATH.configEntryOptionsFlow.length + 1);
@@ -404,9 +443,14 @@ function postOptions({ ha, path, body }: { ha: FakeHaData; path: string; body: P
   const entry = flow?.entryId ? ha.templateEntries.get(flow.entryId) : undefined;
   if (flow?.mode !== "options" || !flow.entryId || !entry) throw notFound();
 
-  // Like HA: what the form leaves out is gone; the name (not in the form) stays
-  const options = optionsFrom({ kind: entry.kind, body });
-  if (entry.options.name !== undefined) options.name = entry.options.name;
+  // Like HA: what the form leaves out is gone; what it has no field for (the name, a device class
+  // before HA 2026.5) stays as stored
+  const own = optionsFieldsOf({ ha, kind: entry.kind });
+  const options = optionsFrom({ kind: entry.kind, body, own });
+  const inForm = new Set([...own.fields.map((field) => field.name), "device_id", SECTION]);
+  for (const [name, value] of Object.entries(entry.options)) {
+    if (!inForm.has(name) && !Object.hasOwn(options, name)) options[name] = value;
+  }
   ha.groupFlows.delete(flowId);
   entry.options = options;
   applyOptions({ ha, entryId: flow.entryId, entry });

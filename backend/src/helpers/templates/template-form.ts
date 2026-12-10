@@ -40,7 +40,18 @@ export type TemplateSettingsReason =
   /** A state class the device class does not allow. */
   | "stateClass"
   /** A field HA requires that HomeAce Studio cannot fill. */
-  | "onlyInHa";
+  | "onlyInHa"
+  /** A setting this HA version does not let change after the helper was created. */
+  | "locked";
+
+/**
+ * Settings HA takes when a helper is created but whose field its options dialog does not have: the
+ * device class of a binary sensor before HA 2026.5. They stay as they are and show locked.
+ */
+export type LockableSetting = "deviceClass" | "stateClass" | "unit";
+
+/** Values of locked settings read from HA's own data (the entity registry). */
+export type LockedValues = Partial<Pick<TemplateSettings, LockableSetting>>;
 
 /** A setting HomeAce Studio does not send to HA, and why. */
 export class TemplateSettingsError extends Error {
@@ -74,23 +85,72 @@ type Setting = (typeof KNOWN_FIELDS)[KnownField];
 
 const isKnown = (name: string): name is KnownField => Object.hasOwn(KNOWN_FIELDS, name);
 
+/** The settings of a kind that can be missing from HA's options dialog, with HA's field name. */
+const LOCKABLE: Record<EditableTemplateKind, [LockableSetting, KnownField][]> = {
+  sensor: [
+    ["deviceClass", "device_class"],
+    ["stateClass", "state_class"],
+    ["unit", "unit_of_measurement"],
+  ],
+  binary_sensor: [["deviceClass", "device_class"]],
+};
+
 const fieldOf = (form: FlowForm, name: string): FlowFormField | undefined =>
   form.fields.find((item) => item.name === name);
 
 const textOrNull = (value: unknown): string | null =>
   typeof value === "string" && value !== "" ? value : null;
 
-/** The settings as HA has them stored, read from its options form. */
-export function templateSettingsOf({
+/**
+ * The settings of a kind that HA's options dialog has no field for: HA keeps them as they were
+ * created, and its dialog cannot change them (binary sensor's device class before HA 2026.5).
+ */
+export function lockedSettingsOf({
   form,
   kind,
 }: {
   form: FlowForm;
   kind: EditableTemplateKind;
+}): LockableSetting[] {
+  return LOCKABLE[kind].filter(([, name]) => !fieldOf(form, name)).map(([setting]) => setting);
+}
+
+/**
+ * The device class of a template helper as HA's entity registry has it (`original_device_class`,
+ * the one the helper was created with; the user's own choice in HA is `device_class`). Only a class
+ * HA knows for this kind; anything else counts as none.
+ */
+export function registryDeviceClassOf({
+  kind,
+  originalDeviceClass,
+}: {
+  kind: EditableTemplateKind;
+  originalDeviceClass: unknown;
+}): string | null {
+  const value = textOrNull(originalDeviceClass);
+
+  return value !== null && deviceClassesOf(kind).includes(value) ? value : null;
+}
+
+/**
+ * The settings as HA has them stored, read from its options form; a setting the form has no field
+ * for comes from `locked` (HA's own data), or is none.
+ */
+export function templateSettingsOf({
+  form,
+  kind,
+  locked = {},
+}: {
+  form: FlowForm;
+  kind: EditableTemplateKind;
+  locked?: LockedValues;
 }): TemplateSettings {
   const value = (name: KnownField): string | null => {
     const field = fieldOf(form, name);
-    return field ? textOrNull(currentOf(field)) : null;
+    if (field) return textOrNull(currentOf(field));
+
+    const setting = KNOWN_FIELDS[name];
+    return setting === "state" ? null : (locked[setting] ?? null);
   };
   const settings: TemplateSettings = {
     state: value("state") ?? "",
@@ -184,6 +244,28 @@ export function checkTemplateSettings({
   if (units && !units.includes(unit)) throw fail("unit", "unit");
 
   return { state, deviceClass, stateClass, unit };
+}
+
+/**
+ * Refuses a change to a locked setting: HA's options dialog has no field for it, so it would not
+ * arrive, and nothing may go missing without saying so.
+ *
+ * @throws TemplateSettingsError `locked` for the first locked setting that differs from `current`.
+ */
+export function checkLockedSettings({
+  locked,
+  wanted,
+  current,
+}: {
+  locked: readonly LockableSetting[];
+  wanted: TemplateSettings;
+  current: TemplateSettings;
+}): void {
+  const changed = locked.find(
+    (setting) => (wanted[setting] ?? null) !== (current[setting] ?? null),
+  );
+
+  if (changed) throw new TemplateSettingsError({ field: changed, reason: "locked" });
 }
 
 /** HA's field name → the checked value; null leaves the field out (HA then stores nothing). */

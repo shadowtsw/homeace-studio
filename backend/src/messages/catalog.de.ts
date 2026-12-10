@@ -116,6 +116,8 @@ export const CATALOG_DE: Catalog = {
   TEMPLATE_KIND_UNKNOWN: "Diese Art von Template-Helfer legt HomeAce Studio nicht an: {kind}.",
   TEMPLATE_ONLY_IN_HA:
     "Die Einstellung „{field}“ kennt HomeAce Studio noch nicht. Diesen Template-Helfer bitte in Home Assistant einstellen.",
+  TEMPLATE_SETTING_LOCKED:
+    "Diese Home-Assistant-Version lässt die Einstellung „{field}“ nach dem Anlegen nicht mehr ändern. Es wurde nichts geändert.",
   TEMPLATE_REFUSED:
     "Home Assistant hat den Template-Helfer nicht angenommen. Es wurde nichts geändert.",
   SCENE_SAVED: "Szene in Home Assistant gespeichert.",

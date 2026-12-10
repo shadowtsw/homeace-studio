@@ -2,8 +2,11 @@ import { readFlowForm } from "../config-flow/flow-form";
 import {
   buildTemplateCreate,
   buildTemplateOptions,
+  checkLockedSettings,
   checkTemplateSettings,
   keptValuesOf,
+  lockedSettingsOf,
+  registryDeviceClassOf,
   storedTemplatesOf,
   TemplateSettingsError,
   templateSettingsOf,
@@ -143,5 +146,82 @@ describe("template form", () => {
     expect(
       checkTemplateSettings({ kind: "sensor", settings: { unit: undefined }, current }),
     ).toEqual(current);
+  });
+});
+
+/** HA 2025.8 to 2026.4: a binary sensor's options dialog has no device class. */
+const OLD_BINARY_FORM = readFlowForm({
+  type: "form",
+  step_id: "binary_sensor",
+  data_schema: [
+    {
+      name: "state",
+      required: true,
+      selector: { template: {} },
+      description: { suggested_value: "{{ 3 < 15 }}" },
+    },
+    { name: "device_id", required: false, selector: { device: {} } },
+  ],
+});
+
+describe("settings HA's options dialog has no field for", () => {
+  it("names the binary sensor's device class locked when the dialog lacks it", () => {
+    expect(lockedSettingsOf({ form: OLD_BINARY_FORM, kind: "binary_sensor" })).toEqual([
+      "deviceClass",
+    ]);
+    expect(lockedSettingsOf({ form: SENSOR_FORM, kind: "sensor" })).toEqual([]);
+  });
+
+  it("reads a locked device class from HA's own data, not as none", () => {
+    expect(
+      templateSettingsOf({
+        form: OLD_BINARY_FORM,
+        kind: "binary_sensor",
+        locked: { deviceClass: "cold" },
+      }),
+    ).toEqual({ state: "{{ 3 < 15 }}", deviceClass: "cold" });
+    expect(templateSettingsOf({ form: OLD_BINARY_FORM, kind: "binary_sensor" }).deviceClass).toBe(
+      null,
+    );
+  });
+
+  it("takes only a device class HA knows for the kind from the registry", () => {
+    const of = (originalDeviceClass: unknown): string | null =>
+      registryDeviceClassOf({ kind: "binary_sensor", originalDeviceClass });
+
+    expect(of("cold")).toBe("cold");
+    expect(of("temperature")).toBeNull();
+    expect(of({ cold: true })).toBeNull();
+    expect(of(null)).toBeNull();
+  });
+
+  it("refuses a change to a locked setting, and lets the same value through", () => {
+    const current = { state: "{{ 1 }}", deviceClass: "cold" };
+    const locked = ["deviceClass"] as const;
+
+    expect(() =>
+      checkLockedSettings({ locked, wanted: { ...current, state: "{{ 2 }}" }, current }),
+    ).not.toThrow();
+    const error = fails(() =>
+      checkLockedSettings({ locked, wanted: { ...current, deviceClass: "heat" }, current }),
+    );
+    expect({ field: error.field, reason: error.reason }).toEqual({
+      field: "deviceClass",
+      reason: "locked",
+    });
+    expect(
+      fails(() =>
+        checkLockedSettings({ locked, wanted: { ...current, deviceClass: null }, current }),
+      ).reason,
+    ).toBe("locked");
+  });
+
+  it("does not send a locked setting with the options dialog", () => {
+    const options = buildTemplateOptions({
+      form: OLD_BINARY_FORM,
+      settings: { state: "{{ 4 < 15 }}", deviceClass: "cold" },
+    });
+
+    expect(options).toEqual({ state: "{{ 4 < 15 }}" });
   });
 });

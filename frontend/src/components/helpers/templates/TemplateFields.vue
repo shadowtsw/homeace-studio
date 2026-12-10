@@ -23,8 +23,16 @@
         v-slot="{ id }"
         :label="words.field('device_class', t('templateHelper.deviceClass'))"
         :is-half="kind === 'sensor'"
+        :hint="isLocked('deviceClass') ? t('templateHelper.lockedInHa') : undefined"
       >
+        <LockedField
+          v-if="isLocked('deviceClass')"
+          :id="id"
+          :text="labelOf(deviceClassOptions, modelValue.deviceClass)"
+          data-template-device-class
+        />
         <SelectField
+          v-else
           :id="id"
           :model-value="modelValue.deviceClass ?? NONE"
           :options="deviceClassOptions"
@@ -38,13 +46,21 @@
           v-slot="{ id }"
           :label="words.field('state_class', t('templateHelper.stateClass'))"
           is-half
+          :hint="isLocked('stateClass') ? t('templateHelper.lockedInHa') : undefined"
           :problem="
             isShown('stateClassNotAllowed')
               ? t('templateHelper.problems.stateClassNotAllowed')
               : undefined
           "
         >
+          <LockedField
+            v-if="isLocked('stateClass')"
+            :id="id"
+            :text="labelOf(stateClassOptions, modelValue.stateClass)"
+            data-template-state-class
+          />
           <SelectField
+            v-else
             :id="id"
             :model-value="modelValue.stateClass ?? NONE"
             :options="stateClassOptions"
@@ -57,11 +73,17 @@
         <FormField
           v-slot="{ id }"
           :label="words.field('unit_of_measurement', t('templateHelper.unit'))"
-          :hint="unitChoices ? undefined : t('templateHelper.unitFree')"
+          :hint="unitHint"
           :problem="unitProblem"
         >
+          <LockedField
+            v-if="isLocked('unit')"
+            :id="id"
+            :text="modelValue.unit ?? t('templateHelper.noUnit')"
+            data-template-unit
+          />
           <SelectField
-            v-if="unitChoices"
+            v-else-if="unitChoices"
             :id="id"
             :model-value="modelValue.unit ?? NONE"
             :options="unitOptions"
@@ -91,11 +113,16 @@ import { useI18n } from "vue-i18n";
 
 import FormField from "@/components/common/FormField.vue";
 import FormSection from "@/components/common/FormSection.vue";
+import LockedField from "@/components/common/LockedField.vue";
 import SelectField from "@/components/common/SelectField.vue";
 import TextSuggestField from "@/components/common/TextSuggestField.vue";
 import FormulaEditor from "@/components/flow/FormulaEditor.vue";
 import { useTemplateWords } from "@/composables/templates/useTemplateWords";
-import type { EditableTemplateKind, TemplateSettings } from "@/constants/templateHelpers";
+import type {
+  EditableTemplateKind,
+  LockableSetting,
+  TemplateSettings,
+} from "@/constants/templateHelpers";
 import {
   BINARY_SENSOR_DEVICE_CLASSES,
   SENSOR_DEVICE_CLASSES,
@@ -127,6 +154,12 @@ const props = defineProps<{
   isFlat?: boolean;
   /** Problems are named after a click on save, like empty required fields. */
   isProblemShown?: boolean;
+  /**
+   * Settings this HA version does not let change after creating (binary sensor's device class
+   * before HA 2026.5): shown locked with the reason, like the area of an entity named like its
+   * device.
+   */
+  lockedSettings?: readonly LockableSetting[];
 }>();
 
 const emit = defineEmits<{ "update:modelValue": [settings: TemplateSettings] }>();
@@ -137,6 +170,12 @@ const words = useTemplateWords();
 const problem = computed(() => templateProblem({ kind: props.kind, settings: props.modelValue }));
 const isShown = (which: TemplateProblem): boolean =>
   problem.value === which && props.isProblemShown === true;
+
+const isLocked = (setting: LockableSetting): boolean =>
+  props.lockedSettings?.includes(setting) === true;
+/** The shown word of a value in a choice; "Keine" for none. */
+const labelOf = (options: { value: string; label: string }[], value: string | null | undefined) =>
+  options.find((option) => option.value === (value ?? NONE))?.label ?? value ?? "";
 
 function change(part: Partial<TemplateSettings>): void {
   emit("update:modelValue", { ...props.modelValue, ...part });
@@ -175,6 +214,11 @@ const unitOptions = computed(() =>
     label: unit ?? t("templateHelper.noUnit"),
   })),
 );
+
+const unitHint = computed((): string | undefined => {
+  if (isLocked("unit")) return t("templateHelper.lockedInHa");
+  return unitChoices.value ? undefined : t("templateHelper.unitFree");
+});
 
 const unitProblem = computed((): string | undefined => {
   if (isShown("unitMissing")) return t("templateHelper.problems.unitMissing");

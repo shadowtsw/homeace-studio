@@ -561,17 +561,20 @@ Only the entity ID, the kind, the name and the settings come from the client.
   ```
 
   Returns `{ "entityId": "sensor.solar_surplus" }`. A binary sensor has `state` and `deviceClass` only.
-- `GET /api/helpers/:entityId/template` → `{ kind, isEditable, settings, templates, device }`: `settings`
-  as above for sensor and binary sensor, `null` for the other kinds; `templates` every formula HA stored
+- `GET /api/helpers/:entityId/template` → `{ kind, isEditable, settings, lockedSettings, templates, device }`:
+  `settings` as above for sensor and binary sensor, `null` for the other kinds; `lockedSettings` the
+  settings this HA version does not let change after creating (`["deviceClass"]` for a binary sensor
+  before HA 2026.5, read from HA's entity registry), else `[]`; `templates` every formula HA stored
   (`[{ field, template }]`, any kind); `device` `{ id, name }` or `null`.
 - `PUT /api/helpers/:entityId/template` `{ settings }` saves a sensor or binary sensor
   (`HELPER_SETTINGS_SAVED`) and answers like GET. Settings left out keep what HA has; `null` empties a
-  field; nothing changed saves nothing.
+  field; nothing changed saves nothing. Another value for a setting in `lockedSettings` is refused.
 - `DELETE /api/helpers/:entityId` deletes a template helper of any kind (`HELPER_DELETED`);
   `POST /api/entries/:entityId/duplicate` copies a sensor or binary sensor.
 - Errors (`400`, with `params`): `TEMPLATE_KIND_UNKNOWN` (`kind`), `HELPER_SETTINGS_INVALID` (`field`,
   `reason`: `format`, `empty`, `tooLong`, `unit`, `stateClass`), `TEMPLATE_ONLY_IN_HA` (`field`, a field
-  HA requires that HomeAce Studio does not know), `TEMPLATE_REFUSED` (`field`, HA refused the form or set
+  HA requires that HomeAce Studio does not know), `TEMPLATE_SETTING_LOCKED` (`field`, a setting in
+  `lockedSettings` with another value; nothing is saved), `TEMPLATE_REFUSED` (`field`, HA refused the form or set
   up no entity), `HELPER_NOT_EDITABLE` for anything but a template helper, and for changing the kinds that
   are changed in HA; `404 ENTRY_NOT_FOUND`. Bad shapes are refused as `VALIDATION_FAILED`.
 

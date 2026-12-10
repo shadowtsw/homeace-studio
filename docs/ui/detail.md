@@ -101,7 +101,8 @@ so the picked tab stays when clicking through), and no save footer: each part sa
   [features/helpers.md](../features/helpers.md#schalter-als--switch_as_x)); `NoteField`; status rows. Without a registry entry only a hint, the note and the status.
 - **Area rule (HA 2026.11):** an entity named like its device cannot own an area (`canOwnArea`, the same
   estimate as the backend's `hasOwnName`: an integration name that is just the device's does not count). The
-  card "Ort" then shows the device's area locked ("Bathroom (vom Gerät Bathroom thermostat)") with "Bereich des
+  card "Ort" then shows the device's area locked (`LockedField`, also used by template settings an older
+  HA does not let change: "Bathroom (vom Gerät Bathroom thermostat)") with "Bereich des
   Geräts ändern …" (`DeviceAreaDialog`, `POST /api/entities/:id/device-area`, lists which entities of
   the device follow), and the note points to a name of its own under "Identität". "Ort" goes by the name HA
   has, so the lock lifts once that name is saved. Taking the name away under "Identität" says beforehand that
