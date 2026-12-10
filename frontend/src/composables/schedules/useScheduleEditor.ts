@@ -477,7 +477,7 @@ export function useScheduleEditor({ scope }: { scope: Ref<ScheduleEditScope> }) 
       return null;
     }
     let key = name;
-    for (let number = 2; key in block.data; number++) key = `${fallback}_${number}`;
+    for (let number = 2; Object.hasOwn(block.data, key); number++) key = `${fallback}_${number}`;
     setData((data) => ({ ...data, [key]: "" }));
     return key;
   }
@@ -497,7 +497,7 @@ export function useScheduleEditor({ scope }: { scope: Ref<ScheduleEditScope> }) 
       problem.value = { code: code === "dataKeyReserved" ? "extraReserved" : "extraKey", key };
       return;
     }
-    if (key in block.data) {
+    if (Object.hasOwn(block.data, key)) {
       problem.value = { code: "extraTaken", key };
       return;
     }
@@ -510,7 +510,7 @@ export function useScheduleEditor({ scope }: { scope: Ref<ScheduleEditScope> }) 
 
   function setExtraValue(key: string, raw: string): void {
     const block = selected.value;
-    if (!block || !(key in block.data)) return;
+    if (!block || !Object.hasOwn(block.data, key)) return;
     const current = block.data[key];
     let value: ScheduleValue = raw;
     if (typeof current === "number") {
@@ -534,7 +534,7 @@ export function useScheduleEditor({ scope }: { scope: Ref<ScheduleEditScope> }) 
   /** Text, number or yes/no; the value is carried over where it makes sense. */
   function setExtraKind(key: string, kind: ExtraKind, words: { yes: string; no: string }): void {
     const block = selected.value;
-    if (!block || !(key in block.data)) return;
+    if (!block || !Object.hasOwn(block.data, key)) return;
     const value = block.data[key];
     let next: ScheduleValue;
     if (kind === "bool") next = value === true || value === 1 || value === words.yes;
