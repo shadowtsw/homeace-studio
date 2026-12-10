@@ -265,7 +265,8 @@ helpers, `/config/helpers`, set by `entry.mapper.ts` for entries with `isTemplat
 | The dialogs in the demo, HA's words copied | `backend/src/demo/fake-ha/template-helpers.ts`, `backend/src/demo/demo-template-words.ts` |
 | "Einstellungen" tab: kind and device, then "Zustand" and "Darstellung", or the formulas read only | `frontend/src/components/helpers/templates/TemplateSettingsView.vue` |
 | The fields, shared by the tab and "Neuen Helfer anlegen" | `frontend/src/components/helpers/templates/TemplateFields.vue` |
-| Checks while editing, never stricter than the backend; fitting to another device class | `frontend/src/utils/templates/templateSettings.ts` |
+| One check of the settings for the form and the backend (state, device class, state class, unit, limits) | `core/sensors/templateCheck.ts` (`templateProblemOf`) |
+| The form's use of it; fitting to another device class | `frontend/src/utils/templates/templateSettings.ts` |
 | HA's words in the UI language (one load per language and page) | `frontend/src/composables/templates/useTemplateWords.ts` |
 | Requests (`/api/helpers/templates…`, `/api/helpers/:id/template`) | `frontend/src/services/templateHelpersService.ts` |
 
@@ -281,7 +282,9 @@ helpers, `/config/helpers`, set by `entry.mapper.ts` for entries with `isTemplat
 7. Settings from a fixed list (`state`, `device_class`, `state_class`, `unit_of_measurement`): the state a
    text of at most 10,000 characters and not empty; the device class from HA's list for the kind; for a
    sensor the unit and the state class from HA's table for the device class (`core/sensors/`), a unit at
-   most 32 characters without control characters. Every other field of HA's form (availability, delays,
+   most 32 characters without control characters. One check for this, core `templateProblemOf`
+   (`templateCheck.ts`); the backend checks the types first, the form runs the same check, so the field
+   names before the click what the backend would refuse. Every other field of HA's form (availability, delays,
    the device) is sent back as HA has it, sections included, never taken from the client. A field HA
    requires that HomeAce Studio does not know refuses the save (`TEMPLATE_ONLY_IN_HA`).
    A setting whose field HA's options dialog does not have is **locked** (`lockedSettings`,

@@ -9,11 +9,8 @@
         data-template-state
         @update:model-value="(state: string) => change({ state })"
       />
-      <p
-        v-if="problem === 'stateEmpty' && isProblemShown"
-        class="field-problem template-fields__wide"
-      >
-        {{ t("templateHelper.problems.stateEmpty") }}
+      <p v-if="stateProblem" class="field-problem template-fields__wide" data-template-problem>
+        {{ stateProblem }}
       </p>
     </FormSection>
 
@@ -24,6 +21,11 @@
         :label="words.field('device_class', t('templateHelper.deviceClass'))"
         :is-half="kind === 'sensor'"
         :hint="isLocked('deviceClass') ? t('templateHelper.lockedInHa') : undefined"
+        :problem="
+          isShown('deviceClassUnknown')
+            ? t('templateHelper.problems.deviceClassUnknown')
+            : undefined
+        "
       >
         <LockedField
           v-if="isLocked('deviceClass')"
@@ -128,6 +130,7 @@ import {
   SENSOR_DEVICE_CLASSES,
   unitsFor,
 } from "@/core/sensors/sensorClasses";
+import { TEMPLATE_MAX_LENGTH, TEMPLATE_UNIT_MAX_LENGTH } from "@/core/sensors/templateCheck";
 import {
   fitToDeviceClass,
   KNOWN_UNITS,
@@ -138,8 +141,8 @@ import {
 
 /** "Keine" in a choice; the backend gets null. */
 const NONE = "";
-/** The backend's limit (`MAX_UNIT_LENGTH`). */
-const MAX_UNIT_LENGTH = 32;
+/** The backend's limit, one check for both (core `templateCheck`). */
+const MAX_UNIT_LENGTH = TEMPLATE_UNIT_MAX_LENGTH;
 
 /**
  * The fields of a sensor or binary sensor template helper (0.17 K4): HA's "Zustand" in the formula
@@ -220,7 +223,20 @@ const unitHint = computed((): string | undefined => {
   return unitChoices.value ? undefined : t("templateHelper.unitFree");
 });
 
+/** The formula is empty or too long (core `TEMPLATE_MAX_LENGTH`, the same as "Ergebnis jetzt"). */
+const stateProblem = computed((): string | undefined => {
+  if (isShown("stateEmpty")) return t("templateHelper.problems.stateEmpty");
+  if (isShown("stateTooLong")) {
+    return t("templateHelper.problems.stateTooLong", {
+      max: TEMPLATE_MAX_LENGTH.toLocaleString(locale.value),
+    });
+  }
+  return undefined;
+});
 const unitProblem = computed((): string | undefined => {
+  if (isShown("unitFormat")) {
+    return t("templateHelper.problems.unitFormat", { max: TEMPLATE_UNIT_MAX_LENGTH });
+  }
   if (isShown("unitMissing")) return t("templateHelper.problems.unitMissing");
   if (isShown("unitNotAllowed")) return t("templateHelper.problems.unitNotAllowed");
   return undefined;

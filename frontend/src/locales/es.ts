@@ -1144,6 +1144,10 @@ const es: MessageSchema = {
       unitMissing: "Esta clase de dispositivo necesita una unidad de medida.",
       unitNotAllowed: "Esta unidad no encaja con la clase de dispositivo.",
       stateClassNotAllowed: "Esta clase de estado no encaja con la clase de dispositivo.",
+      stateTooLong: "La fórmula es demasiado larga: como máximo {max} caracteres.",
+      deviceClassUnknown: "HomeAce no conoce esta clase de dispositivo. Elige una de la lista.",
+      unitFormat:
+        "La unidad puede tener como máximo {max} caracteres y ningún carácter de control.",
     },
   },
   helperSettings: {

@@ -1149,6 +1149,9 @@ export default {
       unitMissing: "Diese Geräteklasse braucht eine Maßeinheit.",
       unitNotAllowed: "Diese Maßeinheit passt nicht zur Geräteklasse.",
       stateClassNotAllowed: "Diese Zustandsklasse passt nicht zur Geräteklasse.",
+      stateTooLong: "Die Formel ist zu lang: höchstens {max} Zeichen.",
+      deviceClassUnknown: "Diese Geräteklasse kennt HomeAce nicht. Wähl eine aus der Liste.",
+      unitFormat: "Die Maßeinheit darf höchstens {max} Zeichen haben und keine Steuerzeichen.",
     },
   },
   helperSettings: {

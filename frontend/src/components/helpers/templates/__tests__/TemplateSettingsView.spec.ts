@@ -127,6 +127,22 @@ describe("TemplateSettingsView: sensor and binary sensor are changed here (0.17 
     expect(saveTemplate).not.toHaveBeenCalled();
   });
 
+  it("names a free unit the backend would refuse before the click (review 0.17, 9a)", async () => {
+    const wrapper = setUp("sensor.solar_surplus");
+    await flushPromises();
+
+    wrapper.findComponent(TemplateFields).vm.$emit("update:modelValue", {
+      ...SURPLUS.settings,
+      deviceClass: null,
+      stateClass: null,
+      unit: "x".repeat(33),
+    });
+    await flushPromises();
+
+    expect(wrapper.findComponent(SaveFooter).props("blockedBy")).toBe(de.helperSettings.fixFirst);
+    expect(wrapper.text()).toContain("Die Maßeinheit darf höchstens 32 Zeichen haben");
+  });
+
   it("keeps the edits when another entry is opened and comes back", async () => {
     const wrapper = setUp("sensor.solar_surplus");
     await flushPromises();

@@ -1,19 +1,12 @@
 import type { EditableTemplateKind, TemplateSettings } from "@/constants/templateHelpers";
+import { DEVICE_CLASS_UNITS, unitsFor } from "@/core/sensors/sensorClasses";
 import {
-  DEVICE_CLASS_UNITS,
-  NON_NUMERIC_DEVICE_CLASSES,
-  stateClassesFor,
-  unitsFor,
-} from "@/core/sensors/sensorClasses";
+  stateClassChoices,
+  templateProblemOf,
+  type TemplateProblem,
+} from "@/core/sensors/templateCheck";
 
-/** What keeps a template helper from being saved, the same checks the backend makes. */
-export type TemplateProblem = "stateEmpty" | "unitMissing" | "unitNotAllowed" | "stateClassNotAllowed";
-
-/** The state classes a sensor of this device class may have (none for dates, texts …). */
-export function stateClassChoices(deviceClass: string | null): readonly string[] {
-  if (deviceClass && NON_NUMERIC_DEVICE_CLASSES.includes(deviceClass)) return [];
-  return stateClassesFor(deviceClass);
-}
+export { stateClassChoices, type TemplateProblem };
 
 /** Every unit HA knows for any device class, for the free unit field's suggestions. */
 export const KNOWN_UNITS: readonly string[] = [
@@ -24,7 +17,10 @@ export const KNOWN_UNITS: readonly string[] = [
   ),
 ].sort((first, second) => first.localeCompare(second));
 
-/** The first reason the settings cannot be saved; null when HA would take them. */
+/**
+ * The first reason the settings cannot be saved; null when HA would take them. The backend runs the
+ * same check (core `templateProblemOf`), so the field says it before the click.
+ */
 export function templateProblem({
   kind,
   settings,
@@ -32,19 +28,7 @@ export function templateProblem({
   kind: EditableTemplateKind;
   settings: TemplateSettings;
 }): TemplateProblem | null {
-  if (settings.state.trim() === "") return "stateEmpty";
-  if (kind !== "sensor") return null;
-
-  const unit = settings.unit ?? null;
-  const units = unitsFor(settings.deviceClass);
-  if (units && !units.includes(unit)) return unit === null ? "unitMissing" : "unitNotAllowed";
-
-  const stateClass = settings.stateClass ?? null;
-  if (stateClass && !stateClassChoices(settings.deviceClass).includes(stateClass)) {
-    return "stateClassNotAllowed";
-  }
-
-  return null;
+  return templateProblemOf({ kind, settings });
 }
 
 /**

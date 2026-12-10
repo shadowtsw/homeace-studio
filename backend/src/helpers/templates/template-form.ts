@@ -5,26 +5,18 @@
  * through. Fields HomeAce Studio does not change (device, availability, delays) go back as HA has them.
  */
 import {
-  BINARY_SENSOR_DEVICE_CLASSES,
-  NON_NUMERIC_DEVICE_CLASSES,
-  SENSOR_DEVICE_CLASSES,
-  stateClassesFor,
-  unitsFor,
-} from "../../core/sensors/sensorClasses";
-import { MAX_TEMPLATE_LENGTH } from "../../templates/templates.constants";
+  deviceClassesOf,
+  TEMPLATE_PROBLEM,
+  TEMPLATE_UNIT_MAX_LENGTH,
+  templateProblemOf,
+  type TemplateProblem,
+  type TemplateSettings,
+} from "../../core/sensors/templateCheck";
 import { currentOf, type FlowForm, type FlowFormField, isRecord } from "../config-flow/flow-form";
 import type { EditableTemplateKind } from "./template-kinds";
 
-/** A template helper's settings as HomeAce Studio shows and changes them. */
-export type TemplateSettings = {
-  /** HA's "Zustand": the template that gives the state. */
-  state: string;
-  deviceClass: string | null;
-  /** Sensor only. */
-  stateClass?: string | null;
-  /** Sensor only. */
-  unit?: string | null;
-};
+/** A template helper's settings as HomeAce Studio shows and changes them (core `templateCheck`). */
+export type { TemplateSettings };
 
 /** One template HA has stored for a helper, by HA's field name ("state", "value_template" …). */
 export type StoredTemplate = { field: string; template: string };
@@ -65,10 +57,8 @@ export class TemplateSettingsError extends Error {
   }
 }
 
-/** Longer than any unit HA knows ("m³/h", "μg/m³", "kWh/100km"); HA itself has no limit. */
-export const MAX_UNIT_LENGTH = 32;
-/** Control characters have no place in a unit (they would show as boxes in HA). */
-const CONTROL_CHARACTER = /\p{Cc}/u;
+/** Longer than any unit HA knows (core `TEMPLATE_UNIT_MAX_LENGTH`); HA itself has no limit. */
+export const MAX_UNIT_LENGTH = TEMPLATE_UNIT_MAX_LENGTH;
 const TEMPLATE_SELECTOR = "template";
 const NAME_FIELD = "name";
 
@@ -188,9 +178,16 @@ export function deviceOf(form: FlowForm): string | null {
   return field ? textOrNull(currentOf(field)) : null;
 }
 
-function deviceClassesOf(kind: EditableTemplateKind): readonly string[] {
-  return kind === "sensor" ? SENSOR_DEVICE_CLASSES : BINARY_SENSOR_DEVICE_CLASSES;
-}
+/** A problem of the core check as the error the API has always named (field and reason). */
+const PROBLEM_ERROR: Record<TemplateProblem, { field: Setting; reason: TemplateSettingsReason }> = {
+  [TEMPLATE_PROBLEM.stateEmpty]: { field: "state", reason: "empty" },
+  [TEMPLATE_PROBLEM.stateTooLong]: { field: "state", reason: "tooLong" },
+  [TEMPLATE_PROBLEM.deviceClassUnknown]: { field: "deviceClass", reason: "format" },
+  [TEMPLATE_PROBLEM.stateClassNotAllowed]: { field: "stateClass", reason: "stateClass" },
+  [TEMPLATE_PROBLEM.unitFormat]: { field: "unit", reason: "format" },
+  [TEMPLATE_PROBLEM.unitMissing]: { field: "unit", reason: "unit" },
+  [TEMPLATE_PROBLEM.unitNotAllowed]: { field: "unit", reason: "unit" },
+};
 
 /**
  * The settings to send, checked: a template that is text and not empty, a device class HA knows for
@@ -213,37 +210,22 @@ export function checkTemplateSettings({
   const fail = (field: Setting, reason: TemplateSettingsReason): TemplateSettingsError =>
     new TemplateSettingsError({ field, reason });
 
+  // The shape here; what HA allows in core, the same check the form makes (review 0.17, 9a)
   const state = has("state") ? settings.state : current.state;
   if (typeof state !== "string") throw fail("state", "format");
-  if (state.trim() === "") throw fail("state", "empty");
-  if (state.length > MAX_TEMPLATE_LENGTH) throw fail("state", "tooLong");
-
   const deviceClass = has("deviceClass") ? settings.deviceClass : current.deviceClass;
   if (deviceClass !== null && typeof deviceClass !== "string") throw fail("deviceClass", "format");
-  if (deviceClass !== null && !deviceClassesOf(kind).includes(deviceClass)) {
-    throw fail("deviceClass", "format");
-  }
-
-  if (kind === "binary_sensor") return { state, deviceClass };
-
   const stateClass = has("stateClass") ? settings.stateClass : (current.stateClass ?? null);
   if (stateClass !== null && typeof stateClass !== "string") throw fail("stateClass", "format");
-  const isNumeric = deviceClass === null || !NON_NUMERIC_DEVICE_CLASSES.includes(deviceClass);
-  const allowedClasses: readonly string[] = isNumeric ? stateClassesFor(deviceClass) : [];
-  if (stateClass !== null && !allowedClasses.includes(stateClass)) {
-    throw fail("stateClass", "stateClass");
-  }
-
   const unit = has("unit") ? settings.unit : (current.unit ?? null);
   if (unit !== null && typeof unit !== "string") throw fail("unit", "format");
-  if (unit !== null && (unit.trim() === "" || unit.length > MAX_UNIT_LENGTH)) {
-    throw fail("unit", "format");
-  }
-  if (unit !== null && CONTROL_CHARACTER.test(unit)) throw fail("unit", "format");
-  const units = unitsFor(deviceClass);
-  if (units && !units.includes(unit)) throw fail("unit", "unit");
 
-  return { state, deviceClass, stateClass, unit };
+  const checked: TemplateSettings =
+    kind === "binary_sensor" ? { state, deviceClass } : { state, deviceClass, stateClass, unit };
+  const problem = templateProblemOf({ kind, settings: checked });
+  if (problem !== null) throw new TemplateSettingsError(PROBLEM_ERROR[problem]);
+
+  return checked;
 }
 
 /**

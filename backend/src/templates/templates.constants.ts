@@ -1,10 +1,12 @@
+import { TEMPLATE_MAX_LENGTH } from "../core/sensors/templateCheck";
+
 export const TEMPLATES_REPOSITORY = Symbol("TEMPLATES_REPOSITORY");
 
 /**
- * The longest template "Ergebnis jetzt" sends to HA. Real ones are a few lines; the biggest template
- * helper on the owner's HA has about 1,500 characters. A limit keeps a pasted novel away from HA.
+ * The longest template "Ergebnis jetzt" sends to HA (core `TEMPLATE_MAX_LENGTH`, the same as a
+ * template helper's "Zustand"). A limit keeps a pasted novel away from HA.
  */
-export const MAX_TEMPLATE_LENGTH = 10_000;
+export const MAX_TEMPLATE_LENGTH = TEMPLATE_MAX_LENGTH;
 
 /** HA's own limit for one render, the one its developer tools use (`timeout: 3`). */
 export const RENDER_TIMEOUT_S = 3;
