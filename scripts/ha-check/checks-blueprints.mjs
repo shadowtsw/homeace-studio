@@ -374,10 +374,13 @@ async function checkVisibleThroughApp(context) {
 
     // Read back through blueprint/substitute: "extra" is hidden with markers alone
     const view = await context.app.ok("GET", `/api/blueprints/read?${ref}`);
+    // "extra" is read by a variable only: the recipe keeps that bridge with the ingredient, not in the flow
     const flow = JSON.stringify(view.checked.recipe?.flow ?? {});
+    const extra = view.checked.recipe?.ingredients?.find((item) => item.key === "extra");
+    const bridges = (extra?.bridges ?? []).map((bridge) => bridge.variable);
     assert(
-      view.checked.isOk && flow.includes('"!input":"extra"') && flow.includes('"!input":"target"'),
-      `read back without the hidden place: ${flow.slice(0, 300)}`,
+      view.checked.isOk && bridges.includes("extra_id") && flow.includes('"!input":"target"'),
+      `read back without the hidden place: ${JSON.stringify(extra?.bridges ?? null)} ${flow.slice(0, 200)}`,
     );
 
     // Hidden and required: creating is not blocked, HA runs it with nothing
