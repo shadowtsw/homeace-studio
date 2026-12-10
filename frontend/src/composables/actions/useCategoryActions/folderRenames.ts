@@ -4,6 +4,7 @@ import { useI18n } from "vue-i18n";
 import { CATEGORY_SEPARATOR } from "@/constants/entries";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useFoldersStore } from "@/stores/foldersStore";
+import { useLookupsStore } from "@/stores/lookupsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
 
@@ -18,8 +19,17 @@ export function useFolderRenames({
   const { t } = useI18n();
   const entriesStore = useEntriesStore();
   const foldersStore = useFoldersStore();
+  const lookups = useLookupsStore();
   const studio = useStudioStore();
   const toasts = useToastStore();
+
+  /**
+   * Empty folders move along in the overlay, and plain entities have folders too: without a fresh
+   * entity list the tree keeps the old folder next to the new one.
+   */
+  async function reloadFolders(): Promise<void> {
+    await Promise.all([foldersStore.load(), lookups.loadEntities(true)]);
+  }
 
   const renamingPath = ref<string | null>(null);
 
@@ -47,7 +57,7 @@ export function useFolderRenames({
 
     try {
       await entriesStore.renameCategory({ from, to });
-      await foldersStore.load();
+      await reloadFolders();
       if (studio.category === from || studio.category.startsWith(`${from}${CATEGORY_SEPARATOR}`)) {
         studio.selectCategory(to + studio.category.slice(from.length));
       }
@@ -91,8 +101,7 @@ export function useFolderRenames({
 
     try {
       const renamedCount = await entriesStore.renameCategory({ from, to: newPath });
-      // Empty folders below it were renamed in the overlay too.
-      await foldersStore.load();
+      await reloadFolders();
       toasts.show({ text: t("toast.renamed", { count: renamedCount }, renamedCount) });
       renamingPath.value = null;
     } catch (error) {

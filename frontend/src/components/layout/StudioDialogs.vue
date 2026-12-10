@@ -123,6 +123,7 @@ import { useCleanupStore } from "@/stores/cleanupStore";
 import { useEntitySortingStore } from "@/stores/entitySortingStore";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useFoldersStore } from "@/stores/foldersStore";
+import { useLookupsStore } from "@/stores/lookupsStore";
 import { useSettingsWindowStore } from "@/stores/settingsWindowStore";
 import { useToastStore } from "@/stores/toastStore";
 
@@ -165,19 +166,22 @@ const foldersStore = useFoldersStore();
 const cleanup = useCleanupStore();
 const sorting = useEntitySortingStore();
 const entriesStore = useEntriesStore();
+const lookups = useLookupsStore();
 const toasts = useToastStore();
 const ai = useAiStore();
 const settingsWindow = useSettingsWindowStore();
 
 async function onPlanApplied(): Promise<void> {
-  // Renamed folders keep their colors and empty subfolders in the overlay.
-  await Promise.all([entriesStore.load(), foldersStore.load()]);
+  // Renamed folders keep their colors and empty subfolders in the overlay. Plain entities have
+  // folders too: without a fresh entity list the tree keeps the old folder next to the new one.
+  await Promise.all([entriesStore.load(), foldersStore.load(), lookups.loadEntities(true)]);
 }
 
 async function onCleanedUp(categoryCount: number): Promise<void> {
   cleanup.close();
   toasts.show({ text: t("toast.cleanedUp", { count: categoryCount }, categoryCount) });
-  await entriesStore.load();
+  // Plain entities have folders too (see onPlanApplied).
+  await Promise.all([entriesStore.load(), lookups.loadEntities(true)]);
 }
 
 async function pickColor(color: string | null): Promise<void> {

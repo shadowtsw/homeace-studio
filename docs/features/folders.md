@@ -58,6 +58,10 @@ unchanged, keeps the `category_id` on rename, and refuses a duplicate name withi
 2. Plan **every scope first**: every category named `from` or below it gets the new prefix. A name that
    already exists → 409 `CATEGORY_NAME_TAKEN`, and nothing is written.
 3. Write the renames, then move overlay keys along: `folders`, `folderColors`, `folderOrder`.
+4. The frontend reloads entries, saved folders **and the entity list** (`lookups.loadEntities(true)`): plain
+   entities have folders too, and the tree is built from all three in every tab. Without the entity list
+   the old folder stayed next to the new one until a page reload (0.16.3). The same after the tidy-up
+   assistant and an applied AI folder plan (`StudioDialogs.vue`).
 
 If someone renames only the parent in HA, the children keep the old prefix. The tree then shows the old
 prefix as a node of its own.
