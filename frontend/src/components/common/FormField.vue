@@ -24,7 +24,14 @@
     </label>
     <slot :id="fieldId" :field="field" />
     <small v-if="hint" :id="hintId" class="form-field__hint">{{ hint }}</small>
-    <p v-if="problem" :id="problemId" class="field-problem">{{ problem }}</p>
+    <p
+      v-if="problem || isProblemReserved"
+      :id="problemId"
+      class="field-problem form-field__problem"
+      :aria-hidden="problem ? undefined : 'true'"
+    >
+      {{ problem }}
+    </p>
   </div>
 </template>
 
@@ -55,6 +62,11 @@ const props = defineProps<{
   isHalf?: boolean;
   /** Several controls (chips and a button): the label names the group instead of one input. */
   isGroup?: boolean;
+  /**
+   * Keeps one line for the problem while there is none, so a small dialog does not grow when one
+   * appears (docs/ui/layout.md → "Dialog size").
+   */
+  isProblemReserved?: boolean;
 }>();
 
 const madeId = useId();
@@ -87,6 +99,10 @@ const field = computed(() => {
 
 .form-field--half {
   grid-column: auto;
+}
+
+.form-field__problem {
+  min-height: 1.4em;
 }
 
 .form-field__hint {
