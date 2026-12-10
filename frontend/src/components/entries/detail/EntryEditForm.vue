@@ -13,13 +13,13 @@
           data-entry-name
         />
       </FormField>
-      <FormField :label="t('detail.icon')" is-group is-half>
+      <!-- On the field: IconField has several roots and passes no attributes on -->
+      <FormField :label="t('detail.icon')" is-group is-half data-entry-icon>
         <IconField
           v-model="icon"
           :fallback="fallbackIcon"
           :label="t('detail.icon')"
           :is-disabled="isBusy"
-          data-entry-icon
         />
       </FormField>
       <FormField v-slot="{ id }" :label="t('detail.area')" is-half>
