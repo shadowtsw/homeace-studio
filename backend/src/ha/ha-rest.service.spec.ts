@@ -46,6 +46,20 @@ describe("HaRestService", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("never sends a text with half a character pair, HA would refuse the whole body", async () => {
+    const body = { name: "Küche", options: ["ok 😀", "half \udc00"] };
+
+    await expect(
+      service.post({ path: "config/config_entries/flow/x", body }),
+    ).rejects.toMatchObject({
+      response: {
+        message: "VALIDATION_FAILED",
+        fields: [{ field: "options.1", message: "INVALID_VALUE" }],
+      },
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("posts JSON and throws HA's message on errors", async () => {
     fetchMock.mockResolvedValue(answer(400, { message: "Message malformed: bad" }));
 

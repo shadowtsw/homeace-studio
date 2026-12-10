@@ -6,6 +6,12 @@
     <p v-if="te(`settings.goodToKnow.${topic}.more`)">
       {{ t(`settings.goodToKnow.${topic}.more`, { key: modifierKey }) }}
     </p>
+    <p
+      v-if="topic === GOOD_TO_KNOW_TOPIC.versions && preferences.isDemoAddon"
+      data-versions-demo-storage
+    >
+      {{ t("versions.demoStorage") }}
+    </p>
 
     <!-- Where it fits, the switch sits right at the text -->
     <div v-if="topic === GOOD_TO_KNOW_TOPIC.saving" class="settings-card">
@@ -53,6 +59,7 @@ import SwitchToggle from "@/components/common/SwitchToggle.vue";
 import { useModifierKey } from "@/composables/useModifierKey";
 import { PREFERENCES } from "@/constants/preferences";
 import { GOOD_TO_KNOW_TOPIC, type GoodToKnowTopic } from "@/constants/settings";
+import { usePreferencesStore } from "@/stores/preferencesStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 
 import SettingsColumnsSketch from "./SettingsColumnsSketch.vue";
@@ -63,6 +70,7 @@ defineProps<{ topic: GoodToKnowTopic }>();
 
 const { t, te } = useI18n();
 const settings = useSettingsStore();
+const preferences = usePreferencesStore();
 /** Used by the topic about combining filters. */
 const modifierKey = useModifierKey();
 

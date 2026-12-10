@@ -17,6 +17,12 @@ automation, script, scene or blueprint or the overlay grows past its size (`DEMO
 `demo/demo.constants.ts`, `DemoLimitError`, checked in `demo/fake-ha/limits.ts` and the demo's
 memory overlay). Nothing is changed then. The real app never sends it.
 
+Nothing reaches HA with a text that holds half a character pair (a lone surrogate, in a value or a
+key): `HaConnectionService` and `HaRestService` check every payload before sending and answer
+`400 VALIDATION_FAILED` with the field (`fields: [{ field: "icon", message: "INVALID_VALUE" }]`),
+since HA would refuse the body, and on the WebSocket drop the whole connection
+(`common/utils/half-character.ts`; the demo's stand-ins check the same).
+
 Every request body has 100 KB at most (`API_BODY_LIMIT` in `main.ts`); beyond it the answer is
 `413 REQUEST_FAILED`. Client errors of the body parsers keep their status and are not logged as
 errors (`api-exception.filter.ts`).
@@ -987,28 +993,41 @@ Express's 100 KB, and a larger body is `413 PAYLOAD_TOO_LARGE`.
 - `PUT /api/blueprints/flows/:entityId/values` `{ values }` replaces all values (A4,
   `BLUEPRINT_VALUES_SAVED`) → `warnings`; checked like `POST`. The rest of the stored flow stays, own
   keys too. HA reloads the flow, which ends a run in progress: the app says so before.
-- `POST /api/blueprints/own` `{ recipe, note? }` saves a recipe as an own blueprint (`BLUEPRINT_SAVED`, 201)
+- `POST /api/blueprints/own` `{ recipe, note?, fromEntityId? }` saves a recipe as an own blueprint (`BLUEPRINT_SAVED`, 201)
   → the list row. The recipe goes through the same check in the worker as a file; the path is
   `homeace/<name>.yaml` or the first free `<name>_2.yaml` …, never over another file (frozen copies
-  on record count as taken). Version 1. `note`: plain text, at most 500 characters.
+  on record count as taken). Version 1. `note`: plain text, at most 500 characters. `fromEntityId`:
+  the automation or script it was made from (same domain, else `400 VALIDATION_FAILED`), kept with
+  its versions; only that one may be switched onto it.
 - `GET /api/blueprints/own/versions?domain&path` → `{ domain, path, versions: [{ number, at, note, user?,
-  path, users }] }`, oldest first. `path` is the file in HA that holds the version (the main file for
+  source?, path, users }], isTrimmedForSize }`, oldest first. `source: "outside"` marks the state of a
+  main file changed outside HomeAce (kept before the next save); `isTrimmedForSize` is true once
+  older versions dropped out because all together grew too large. `path` is the file in HA that holds the version (the main file for
   the newest, its frozen copy, or `null`), `users` the entity IDs running on it. An own blueprint made
   elsewhere starts with its content as version 1. `400 BLUEPRINT_PATH_INVALID` outside `homeace/` or
   for a frozen copy.
 - `GET /api/blueprints/own/version?domain&path&number` → the recipe of that version (comparing,
   bringing back as a draft). `404 VERSION_NOT_FOUND`.
-- `POST /api/blueprints/own/plan` `{ domain, path, recipe }` → `[{ entityId, missing, unused }]` for each
-  automation on the main file: required ingredients of the new version it has no value for (it would
-  stand still), and own values the new version no longer has (they lose their effect). Saves nothing.
+- `POST /api/blueprints/own/plan` `{ domain, path, recipe, note? }` → `{ rows, next, outside, dropping }`.
+  `rows`: `[{ entityId, missing, unused }]` for each automation on the main file: required ingredients
+  of the new version it has no value for (it would stand still), and own values the new version no
+  longer has (they lose their effect). `next`: the number the new version gets. `outside`: the number
+  the file state gets when the main file was changed outside HomeAce since HomeAce last wrote it
+  (compared by a hash of what HA hands back), else `null`. `dropping`: the versions that drop out
+  because all versions together would grow too large (16 MB; 400 kB in the demo); never the newest,
+  the one so far or one with a frozen copy. `note` counts towards that size. Saves nothing.
 - `GET /api/blueprints/own/behind?domain&path` → `[{ entityId, number, missing, unused }]` for each
   automation on an older version (a frozen copy): the version it runs on, and, against the newest,
   the same `missing` / `unused` as `/own/plan`. Saves nothing.
-- `PUT /api/blueprints/own` `{ domain, path, recipe, note?, stayOn, language? }` saves the next version
-  (`BLUEPRINT_VERSION_SAVED`) → the versions. `stayOn`: entity IDs that keep the version so far:
-  its frozen copy `<name>_vN.yaml` ("… (Version N)", a note in `language` above the description) is
-  written once, they move onto it, then the main file is overwritten. `400 BLUEPRINT_NOT_USED` for an
-  entity that does not run on it.
+- `PUT /api/blueprints/own` `{ domain, path, recipe, note?, stayOn, allowDrop?, language? }` saves the
+  next version (`BLUEPRINT_VERSION_SAVED`) → the versions. A main file changed outside HomeAce is
+  first kept as a version of its own (`source: "outside"`). `stayOn`: entity IDs that keep the version
+  so far (that outside state, if there was one): its frozen copy `<name>_vN.yaml` ("… (Version N)", a
+  note in `language` above the description) is written once, they move onto it, then the main file is
+  overwritten. `allowDrop`: the `dropping` of `/own/plan`, at most 100 numbers; saving drops exactly
+  those. `409 BLUEPRINT_VERSIONS_DROP_CHANGED` (`params.numbers`) before anything is written when it
+  would drop another one (the app plans again and asks). `400 BLUEPRINT_NOT_USED` for an entity that
+  does not run on it.
 - `POST /api/blueprints/flows/:entityId/move` `{ number, values }` puts an automation on an own blueprint
   onto a newer version (`BLUEPRINT_MOVED`) → `{ warnings, unusedCopy }`. Values are checked like
   `POST /api/blueprints/flows`; `unusedCopy` names the frozen copy it left when nothing uses it any
@@ -1023,4 +1042,5 @@ Express's 100 KB, and a larger body is `413 PAYLOAD_TOO_LARGE`.
   before is kept as a version; id, alias and description stay, area, labels and folder live in HA's
   registries; saved three times like a move. `400 BLUEPRINT_ALREADY_USED` for a flow already on a
   blueprint, `400 BLUEPRINT_PATH_INVALID` for a file outside `homeace/`, a frozen copy or another
-  domain, `422 BLUEPRINT_VALUES_MISSING`.
+  domain, `400 BLUEPRINT_ADOPT_NOT_ORIGIN` for another flow than the `fromEntityId` it was made
+  from (one made outside HomeAce or before 0.17.0 names none, so none), `422 BLUEPRINT_VALUES_MISSING`.

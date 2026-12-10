@@ -1920,6 +1920,12 @@ export default {
         "Version {numbers} wird nicht mehr benutzt; ihre Datei liegt noch in Home Assistant. | Versionen {numbers} werden nicht mehr benutzt; ihre Dateien liegen noch in Home Assistant.",
       copyRemoved:
         "Datei entfernt. Die Version bleibt im Reiter „Versionen“. | {count} Dateien entfernt. Die Versionen bleiben im Reiter „Versionen“.",
+      outsideChanged:
+        "Die Datei wurde außerhalb von HomeAce geändert. Dieser Stand ist jetzt Version {outside}, deine Änderung wird Version {next}. Wer auf der bisherigen Version bleibt, behält Version {outside}.",
+      dropping:
+        "Beim Speichern fällt Version {numbers} weg, weil alle Versionen zusammen zu groß werden. Versionen, auf denen eine Automation läuft, bleiben. | Beim Speichern fallen die Versionen {numbers} weg, weil alle Versionen zusammen zu groß werden. Versionen, auf denen eine Automation läuft, bleiben.",
+      trimmed:
+        "Ältere Versionen sind weggefallen, weil alle zusammen zu groß wurden. Versionen, auf denen eine Automation läuft, bleiben.",
       compare: {
         ingredient: "Zutat",
         optional: "Vorgabe {fallback}",
@@ -3382,6 +3388,9 @@ export default {
     emptyNamed: "Noch nichts gemerkt. Öffne eine Version und wähle „Merken“.",
     storageNote:
       "Liegt bei HomeAce und ist in deinen HA-Backups enthalten. Nach 20 Versionen fällt die älteste weg, gemerkte bleiben.",
+    /** Only in the demo app: all histories together have a size limit there (no notice when saving). */
+    demoStorage:
+      "In der Demo ist der Platz begrenzt: Wird er voll, fallen zuerst der Papierkorb und dann die ältesten Versionen weg.",
     today: "Heute",
     yesterday: "Gestern",
     todayInText: "heute",

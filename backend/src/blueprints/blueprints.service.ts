@@ -34,6 +34,7 @@ import type {
 } from "./blueprints.model";
 import type { BlueprintCheck, YamlValueCheck } from "./check/blueprint-check";
 import { BlueprintCheckerService } from "./check/blueprint-checker.service";
+import { hashOf, InstalledCheckCache } from "./check/installed-check-cache";
 import type {
   BlueprintRef,
   BlueprintRepository,
@@ -59,6 +60,8 @@ export type ImportOptions = {
 @Injectable()
 export class BlueprintsService {
   private readonly logger = new Logger(BlueprintsService.name);
+  /** Checks of installed blueprints, so opening one again costs no place in the worker. */
+  private readonly installedChecks = new InstalledCheckCache();
 
   constructor(
     @Inject(BLUEPRINT_REPOSITORY) private readonly blueprints: BlueprintRepository,
@@ -94,20 +97,34 @@ export class BlueprintsService {
    * @throws NotFoundException `BLUEPRINT_NOT_FOUND` when HA does not list it.
    */
   async read(ref: BlueprintRef): Promise<BlueprintView> {
+    return (await this.readFile(ref)).view;
+  }
+
+  /**
+   * Like {@link read}, with the hash of the file as HA handed it back (`null` when it is no
+   * blueprint HomeAce can read): own blueprints tell by it whether the file changed outside.
+   */
+  async readFile(ref: BlueprintRef): Promise<{ view: BlueprintView; hash: string | null }> {
     const entry = await this.requireEntry(ref);
     const summary = summaryOf({ ...ref, entry });
     if (summary.error !== null || !entry.metadata) {
-      return { summary, checked: refused(GATE_PROBLEM.notBlueprint) };
+      return { view: { summary, checked: refused(GATE_PROBLEM.notBlueprint) }, hash: null };
     }
 
     const markers = createMarkers(inputKeysOf(entry.metadata.input));
     const body = markers.restore(
       await this.blueprints.substitute({ ...ref, input: markers.input }),
     );
-    if (body === null) return { summary, checked: refused(GATE_PROBLEM.limit) };
+    if (body === null)
+      return { view: { summary, checked: refused(GATE_PROBLEM.limit) }, hash: null };
 
     const tree = { ...(body as Record<string, unknown>), blueprint: entry.metadata };
-    return { summary, checked: toChecked(await this.checker.check({ tree })) };
+    const check = await this.installedChecks.check({
+      ...ref,
+      tree,
+      run: () => this.checker.check({ tree }),
+    });
+    return { view: { summary, checked: toChecked(check) }, hash: hashOf(tree) };
   }
 
   /**

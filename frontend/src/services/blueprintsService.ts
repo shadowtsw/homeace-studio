@@ -179,9 +179,23 @@ export function importBlueprint(options: {
 
 // ---- Own blueprints (0.17 scenes B and E) ----------------------------------------------------
 
-/** Saves a recipe as a new own blueprint (`homeace/<name>.yaml`, version 1) → its list row. */
-export function createOwnBlueprint(recipe: Recipe, note = ""): Promise<BlueprintListRow> {
-  return apiPost<BlueprintListRow>({ path: "/blueprints/own", body: { recipe, note } });
+/**
+ * Saves a recipe as a new own blueprint (`homeace/<name>.yaml`, version 1) → its list row.
+ * `fromEntityId`: the automation it was made from; only that one may be switched onto it later.
+ */
+export function createOwnBlueprint({
+  recipe,
+  note = "",
+  fromEntityId,
+}: {
+  recipe: Recipe;
+  note?: string;
+  fromEntityId?: string;
+}): Promise<BlueprintListRow> {
+  return apiPost<BlueprintListRow>({
+    path: "/blueprints/own",
+    body: { recipe, note, ...(fromEntityId ? { fromEntityId } : {}) },
+  });
 }
 
 /**
@@ -194,6 +208,8 @@ export function saveOwnBlueprint(options: {
   /** What changed, in the save line's words; plain text, at most 500 characters. */
   note: string;
   stayOn: string[];
+  /** The versions `planOwnVersion` said would drop out for the size; saving drops no other one. */
+  allowDrop: number[];
   language: string;
 }): Promise<OwnVersionsView> {
   return apiSend<OwnVersionsView>({
@@ -205,6 +221,7 @@ export function saveOwnBlueprint(options: {
       recipe: options.recipe,
       note: options.note,
       stayOn: options.stayOn,
+      allowDrop: options.allowDrop,
       language: options.language,
     },
   });
@@ -217,12 +234,20 @@ export type OwnVersionRow = {
   /** The save line's words of that save; plain text. */
   note: string;
   user?: { id: string; name: string };
+  /** `outside`: the state of a main file changed outside HomeAce, kept before the next save. */
+  source?: typeof OWN_VERSION_SOURCE.outside;
   /** The file in HA that holds it: the main file for the newest, its frozen copy, or null. */
   path: string | null;
   users: string[];
 };
 
-export type OwnVersionsView = BlueprintRef & { versions: OwnVersionRow[] };
+export const OWN_VERSION_SOURCE = { outside: "outside" } as const;
+
+export type OwnVersionsView = BlueprintRef & {
+  versions: OwnVersionRow[];
+  /** Older versions dropped out because all together grew too large. */
+  isTrimmedForSize: boolean;
+};
 
 export function fetchOwnVersions(ref: BlueprintRef): Promise<OwnVersionsView> {
   return apiFetch<OwnVersionsView>({ path: `/blueprints/own/versions?${refQuery(ref)}` });
@@ -238,9 +263,26 @@ export function fetchOwnVersion(ref: BlueprintRef, number: number): Promise<Reci
 /** What a new version means for one automation: required values it lacks, own ones without use. */
 export type UpdatePlanRow = { entityId: string; missing: string[]; unused: string[] };
 
-/** Before saving the next version: one row per automation on the main file; saves nothing. */
-export function planOwnVersion(ref: BlueprintRef, recipe: Recipe): Promise<UpdatePlanRow[]> {
-  return apiPost<UpdatePlanRow[]>({ path: "/blueprints/own/plan", body: { ...ref, recipe } });
+/**
+ * Before saving the next version; saves nothing. `rows`: one per automation on the main file.
+ * `next`: the number it gets. `outside`: the number the file state gets when the main file was
+ * changed outside HomeAce, else null. `dropping`: versions that drop out because all together would
+ * grow too large.
+ */
+export type UpdatePlan = {
+  rows: UpdatePlanRow[];
+  next: number;
+  outside: number | null;
+  dropping: number[];
+};
+
+/** `note`: the save line's words as saving sends them; they count towards the size. */
+export function planOwnVersion(
+  ref: BlueprintRef,
+  recipe: Recipe,
+  note: string,
+): Promise<UpdatePlan> {
+  return apiPost<UpdatePlan>({ path: "/blueprints/own/plan", body: { ...ref, recipe, note } });
 }
 
 /** An automation on an older version (frozen copy), against the newest. */

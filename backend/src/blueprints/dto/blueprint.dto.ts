@@ -143,8 +143,21 @@ export class OwnRecipeDto {
   recipe!: Record<string, unknown>;
 }
 
+/** An automation or script as its own blueprint can come from: `automation.bad_oben`. */
+const FLOW_ENTITY_ID = /^(automation|script)\.[a-z0-9_]+$/;
+
 /** A new own blueprint (scene B). */
 export class CreateOwnBlueprintDto extends OwnRecipeDto {
+  /**
+   * The automation or script it was made from ("Blueprint daraus machen"); only that one may be
+   * switched onto it afterwards.
+   */
+  @IsOptional()
+  @IsString()
+  @MaxLength(ENTITY_ID_MAX_LENGTH)
+  @Matches(FLOW_ENTITY_ID)
+  fromEntityId?: string;
+
   /** What it is for or what changed, plain text. */
   @IsOptional()
   @IsString()
@@ -160,14 +173,29 @@ export class OwnPlanDto extends OwnRecipeDto {
   @IsString()
   @Matches(WRITABLE_PATH)
   path!: string;
-}
 
-/** The next version of an own blueprint (dialog "Für welche Automationen soll Version N gelten?"). */
-export class UpdateOwnBlueprintDto extends OwnPlanDto {
+  /** What changed, plain text; counts for the size of all versions together. */
   @IsOptional()
   @IsString()
   @MaxLength(NOTE_MAX_LENGTH)
   note?: string;
+}
+
+/** Versions saving may drop at most, as `own/plan` announced them. */
+const ALLOW_DROP_MAX = 100;
+
+/** The next version of an own blueprint (dialog "Für welche Automationen soll Version N gelten?"). */
+export class UpdateOwnBlueprintDto extends OwnPlanDto {
+  /**
+   * The versions `own/plan` said would drop out for the size; saving drops no other one
+   * (`409 BLUEPRINT_VERSIONS_DROP_CHANGED` instead).
+   */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(ALLOW_DROP_MAX)
+  @IsInt({ each: true })
+  @Min(1, { each: true })
+  allowDrop?: number[];
 
   /** Entity IDs that stay on the version so far. */
   @IsArray()

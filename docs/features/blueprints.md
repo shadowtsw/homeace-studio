@@ -207,12 +207,19 @@ saved three times.
 (`ownBlueprint.draftFor`). The flow uses the app's flow editor on the marker flow; each change goes
 back through `unmarkedFlow` to `!input`, ingredients without a place drop out (`dropUnused`, a
 toast names them). A new step asks "Welche Zutat?" for its thing. The save line lists the changes;
-with no automation on the main file, saving writes at once (`PUT …/own`, `stayOn: []`).
+with no automation on the main file, saving writes at once (`PUT …/own`, `stayOn: []`), unless the
+plan it asks first has something not shown yet (see below): then that line shows and the next click
+saves. While the draft has changes, `BlueprintDetail` asks `POST …/own/plan` 0.8 s after the last
+change (`preview`) and shows above the save line which versions would drop for the size, and, with
+no dialog to come, that the file was changed outside HomeAce (`planNotices`).
 
 **Next version** (E, dialog "Für welche Automationen soll Version N gelten?"):
 `BlueprintDetail.askSave` → `POST …/own/plan` and `POST …/flows/running` → `VersionTargetDialog`
-(a row with a missing required value is never picked) → `PUT …/own` with `stayOn` = the ones not
-picked and the save line's words as `note` → worker check →
+(a row with a missing required value is never picked; the same notices above the list, known from
+the preview when it opens, so the fixed-height dialog does not jump) → `PUT …/own` with `stayOn` =
+the ones not picked, the save line's words as `note` and the plan's `dropping` as `allowDrop`
+(`409 BLUEPRINT_VERSIONS_DROP_CHANGED`: toast, the preview is asked again) → worker check → the
+file changed outside kept as a version first →
 frozen copy of the version so far (`frozenRecipe`, checked again) → `blueprint/save` → each automation
 in `stayOn` moves onto it (`EditorService.moveToBlueprint`: keep its state as a version, three saves)
 → main file overwritten (`allow_override`) → version N+1. **Forward** (E3 c):
@@ -315,7 +322,11 @@ before anything is saved.
 - **The check runs apart** (`run-in-worker.ts`): its own worker thread, 8 s, 128 MB heap, 4 MB stack,
   at most two at once per lane (`429 BLUEPRINT_BUSY`): texts from outside, recipes the frontend
   sends (own blueprints) and installed blueprints each have their own, so nothing a client sends
-  keeps the list from opening blueprints. At the time limit the worker is ended and the file refused
+  keeps the list from opening blueprints. An installed blueprint is checked once per content
+  (`check/installed-check-cache.ts`: domain, path and a hash of what HA handed back; 200 files,
+  24 MB): opened again unchanged it costs no place, a changed one is checked in full, and a second
+  request for the same content waits for the running check. A time limit or a broken-off worker is
+  not kept. At the time limit the worker is ended and the file refused
   (`timeout`). Within the limits a check takes at most about 2 s on a desktop PC; the largest real
   blueprint (685 KB, 11 442 values) takes 0.36 s. The written YAML is measured before it is read
   back, so a text that grows too large when written is refused without the second read.
@@ -370,10 +381,26 @@ before anything is saved.
 - **Versions of own blueprints** (`own-history.ts`): fixed numbers, never reused; the newest lives in
   the main file, older ones automations stay on in frozen copies `<name>_vN.yaml` ("… (Version N)").
   Which version an automation runs on follows from HA alone (its `use_blueprint.path`), so nothing per
-  automation is kept outside HA. At most 30 versions without a copy; one with a copy and the newest
-  never drop out. Stored next to the overlay in `blueprint-versions/` (one gzipped file per own
+  automation is kept outside HA. At most 30 versions without a copy, and all together at most 16 MB
+  (`OWN_HISTORY_MAX_LENGTH`; 400 kB in the demo, `DEMO_LIMITS.ownBlueprintHistoryLength`); one with a
+  copy, the one so far and the newest never drop out. Stored next to the overlay in `blueprint-versions/` (one gzipped file per own
   blueprint, part of HA backups), in memory in the demo. Only own blueprints (`homeace/`) have
   versions; imported and HA's own follow with pool #22.
+- **Changed outside HomeAce** (`OwnHistory.fileHash`): after every write of the main file HomeAce
+  keeps a hash of the file as HA hands it back (HA tidies a blueprint when saving, so the recipe
+  itself cannot be compared). On `…/own/plan` and `PUT …/own` a different hash means the file was
+  changed outside: that state becomes a version of its own first (`source: "outside"`, label
+  "außerhalb von HomeAce"), and automations that stay keep it in their frozen copy. A hint in the
+  version dialog (or above the save button) says so before saving. Histories from before 0.17.0 have
+  no hash and cannot tell; a changed file HomeAce cannot read as a recipe is overwritten as before.
+- **Nothing drops out unannounced** (owner 10.12.): `…/own/plan` names the versions the size limit
+  would drop (`dropping`), the app says so above the save button and in the version dialog, and
+  `PUT …/own` drops exactly those (`allowDrop`, `withoutVersions`), else `409
+  BLUEPRINT_VERSIONS_DROP_CHANGED` before anything is written. Afterwards the "Versionen" tab says
+  older versions dropped (`isTrimmedForSize`). The count limit (30) drops as before.
+- **Listing reads an index** (`OwnHistoryIndex`): the list marks and finding the history of a copy need
+  only numbers and copy paths. The file repository reads every history once, keeps that index and
+  changes it with every write.
 - **Moving only forward**, and the automation's state before is kept as a version of its own first
   (`closeOpen`), so it can be brought back.
 - **Nothing stands still by a click** (owner 07.12.): a row whose required value the new version
@@ -426,7 +453,9 @@ before anything is saved.
 - **Switching over is never done by itself** (owner 08.12., "nur A"): only from the B page right
   after saving, only after the confirm dialog, and a different flow only when confirmed on purpose
   (`allowDifferent`; the backend compares again). A missing required value locks the button. Other
-  automations are not switched from a menu; they are made anew from the blueprint.
+  automations are not switched from a menu; they are made anew from the blueprint. The backend holds
+  the same line: `POST /own` keeps the flow it was made from (`fromEntityId` in the history) and
+  `adopt` takes only that one (`BLUEPRINT_ADOPT_NOT_ORIGIN`).
 - **Formulas and bridged values stay open** (`fixPlace` → `formulaNotReplaced`): a template reads
   them by name, fixing would leave the template reading nothing. Things and slots stay open too
   (`fixLockOf`); the switch names why.

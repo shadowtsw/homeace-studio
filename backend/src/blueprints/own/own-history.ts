@@ -20,7 +20,12 @@ export type OwnVersion = {
   user?: VersionUser;
   /** The frozen copy in HA while one exists (`homeace/bad_komplett_v2.yaml`). */
   copyPath?: string;
+  /** "outside": the main file as found, changed outside HomeAce since the version before. */
+  source?: OwnVersionSource;
 };
+
+export const OWN_VERSION_SOURCE = { outside: "outside" } as const;
+export type OwnVersionSource = (typeof OWN_VERSION_SOURCE)[keyof typeof OWN_VERSION_SOURCE];
 
 export type OwnHistory = {
   domain: BlueprintDomain;
@@ -28,12 +33,39 @@ export type OwnHistory = {
   path: string;
   /** Oldest first. */
   versions: OwnVersion[];
+  /**
+   * The automation or script it was made from (scene B); only that one may be switched onto it.
+   * Missing for blueprints made outside HomeAce or before 0.17.0: then none may.
+   */
+  fromEntityId?: string;
+  /**
+   * The main file as HA handed it back right after HomeAce wrote it (hash, see
+   * `InstalledCheckCache`). Another hash later means it was changed outside HomeAce. Missing in
+   * histories from before 0.17.0: then no change can be told.
+   */
+  fileHash?: string;
+  /** Versions dropped out because all together grew too large (the tab "Versionen" says so). */
+  isTrimmedForSize?: boolean;
+};
+
+/** What the list of own blueprints needs of a history, without the recipes. */
+export type OwnHistoryIndex = {
+  domain: BlueprintDomain;
+  path: string;
+  /** The name in its newest version. */
+  name: string;
+  versions: { number: number; copyPath?: string }[];
 };
 
 /** Versions without a frozen copy kept per blueprint; ones with a copy never drop out. */
 export const MAX_OWN_VERSIONS = 30;
 /** Longest change text; longer ones are cut. */
 export const NOTE_MAX_LENGTH = 500;
+/**
+ * All versions of one own blueprint together, as the length of their JSON text, like the versions of
+ * automations in the demo (`versionsJsonLength`); the demo app keeps less (`DEMO_LIMITS`).
+ */
+export const OWN_HISTORY_MAX_LENGTH = 16_000_000;
 
 export function emptyOwnHistory({
   domain,
@@ -61,6 +93,7 @@ export type AddOwnVersionOptions = {
   note: string;
   at: string;
   user?: VersionUser;
+  source?: OwnVersionSource;
 };
 
 /**
@@ -73,10 +106,12 @@ export function addOwnVersion({
   note,
   at,
   user,
+  source,
 }: AddOwnVersionOptions): OwnHistory {
   const number = (latestVersion(history)?.number ?? 0) + 1;
   const version: OwnVersion = { number, at, note, recipe };
   if (user) version.user = user;
+  if (source) version.source = source;
 
   const versions = [...history.versions, version];
   let dropping = versions.length - MAX_OWN_VERSIONS;
@@ -87,6 +122,69 @@ export function addOwnVersion({
   });
 
   return { ...history, versions: kept };
+}
+
+/**
+ * Adds the next version and keeps all of them within `maxLength`: the oldest drop out first, never
+ * the newest, never the version so far (it may just have been frozen for automations staying on it)
+ * and never one with a frozen copy (automations may run on it). `dropped` names what went for the
+ * size; dropping over the number (`MAX_OWN_VERSIONS`) is not counted here, the tab says so before.
+ */
+export function addOwnVersionWithin({
+  maxLength,
+  ...options
+}: AddOwnVersionOptions & { maxLength: number }): { history: OwnHistory; dropped: number[] } {
+  const soFar = latestVersion(options.history)?.number;
+  const added = addOwnVersion(options);
+  const newest = latestVersion(added)?.number;
+  const kept = new Set([soFar, newest].filter((number) => number !== undefined));
+
+  let length = JSON.stringify(added).length;
+  const dropped: number[] = [];
+  const versions = [...added.versions];
+  for (const version of added.versions) {
+    if (length <= maxLength) break;
+    if (version.copyPath || kept.has(version.number)) continue;
+    versions.splice(versions.indexOf(version), 1);
+    // The version and the comma before it
+    length -= JSON.stringify(version).length + 1;
+    dropped.push(version.number);
+  }
+
+  if (dropped.length === 0) return { history: added, dropped };
+  return { history: { ...added, versions, isTrimmedForSize: true }, dropped };
+}
+
+/**
+ * Drops exactly the versions `addOwnVersionWithin` chose before (what the owner was told), never the
+ * newest one or one with a frozen copy. Saving applies this, so a few bytes more on the way (a copy
+ * path, the file hash) never drop a version nobody announced.
+ */
+export function withoutVersions({
+  history,
+  numbers,
+}: {
+  history: OwnHistory;
+  numbers: readonly number[];
+}): OwnHistory {
+  const newest = latestVersion(history);
+  const versions = history.versions.filter(
+    (version) => version === newest || version.copyPath || !numbers.includes(version.number),
+  );
+  if (versions.length === history.versions.length) return history;
+  return { ...history, versions, isTrimmedForSize: true };
+}
+
+/** The small part of a history the list needs. */
+export function indexOfHistory(history: OwnHistory): OwnHistoryIndex {
+  return {
+    domain: history.domain,
+    path: history.path,
+    name: latestVersion(history)?.recipe.name ?? "",
+    versions: history.versions.map(({ number, copyPath }) =>
+      copyPath ? { number, copyPath } : { number },
+    ),
+  };
 }
 
 /** Marks version `number` as frozen in `copyPath`. */

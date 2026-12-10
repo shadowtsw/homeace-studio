@@ -4,7 +4,13 @@ import { promisify } from "node:util";
 import { gunzip, gzip } from "node:zlib";
 
 import type { BlueprintDomain } from "../../core/blueprints/blueprintFormat";
-import { emptyOwnHistory, type OwnHistory } from "../own/own-history";
+import {
+  OWN_HISTORY_MAX_LENGTH,
+  emptyOwnHistory,
+  indexOfHistory,
+  type OwnHistory,
+  type OwnHistoryIndex,
+} from "../own/own-history";
 
 export const OWN_HISTORY_REPOSITORY = Symbol("OWN_HISTORY_REPOSITORY");
 export const OWN_HISTORY_DIR = Symbol("OWN_HISTORY_DIR");
@@ -19,11 +25,16 @@ export type UpdateOwnHistoryOptions = OwnHistoryKey & {
 
 /** The versions of own blueprints, one history per main file. */
 export interface OwnHistoryRepository {
+  /** All versions of one blueprint together at most, as the length of their JSON text. */
+  readonly maxLength: number;
   read(key: OwnHistoryKey): Promise<OwnHistory | null>;
   /** Changes one history; changes of the same history wait for each other. */
   update(options: UpdateOwnHistoryOptions): Promise<OwnHistory>;
-  /** Every history of a domain, to find the one a frozen copy belongs to. */
-  list(domain: BlueprintDomain): Promise<OwnHistory[]>;
+  /**
+   * The index of every history of a domain (paths, numbers, copies, name; no recipes), to find the
+   * one a frozen copy belongs to and to mark list rows.
+   */
+  list(domain: BlueprintDomain): Promise<OwnHistoryIndex[]>;
   remove(key: OwnHistoryKey): Promise<void>;
 }
 
@@ -33,11 +44,21 @@ const FILE_NOT_FOUND = "ENOENT";
 const SUFFIX = ".json.gz";
 const TEMP_SUFFIX = ".tmp";
 
-/** One gzipped JSON file per own blueprint, like the versions of automations. */
+/**
+ * One gzipped JSON file per own blueprint, like the versions of automations. The index of all of
+ * them is read once and then kept in step with every change, so listing never reads the recipes
+ * again. Only HomeAce writes these files.
+ */
 export class FileOwnHistoryRepository implements OwnHistoryRepository {
   private readonly queues = new Map<string, Promise<unknown>>();
+  /** By file path; null until the folder was read once. */
+  private index: Map<string, OwnHistoryIndex> | null = null;
+  private indexLoading: Promise<Map<string, OwnHistoryIndex>> | null = null;
 
-  constructor(private readonly dir: string) {}
+  constructor(
+    private readonly dir: string,
+    readonly maxLength = OWN_HISTORY_MAX_LENGTH,
+  ) {}
 
   async read(key: OwnHistoryKey): Promise<OwnHistory | null> {
     return this.readFile(this.pathOf(key));
@@ -50,27 +71,63 @@ export class FileOwnHistoryRepository implements OwnHistoryRepository {
       await mkdir(this.dir, { recursive: true });
       await writeFile(path + TEMP_SUFFIX, await zip(JSON.stringify(changed)));
       await rename(path + TEMP_SUFFIX, path);
+      const entry = indexOfHistory(changed);
+      this.changeIndex((index) => index.set(path, entry));
       return changed;
     });
   }
 
-  async list(domain: BlueprintDomain): Promise<OwnHistory[]> {
-    let names: string[];
-    try {
-      names = await readdir(this.dir);
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === FILE_NOT_FOUND) return [];
-      throw error;
-    }
-    const prefix = `${domain}-`;
-    const files = names.filter((name) => name.startsWith(prefix) && name.endsWith(SUFFIX));
-    const histories = await Promise.all(files.map((name) => this.readFile(join(this.dir, name))));
-    return histories.filter((history): history is OwnHistory => history !== null);
+  async list(domain: BlueprintDomain): Promise<OwnHistoryIndex[]> {
+    const index = await this.loadIndex();
+    return [...index.values()].filter((item) => item.domain === domain);
   }
 
   remove(key: OwnHistoryKey): Promise<void> {
     const path = this.pathOf(key);
-    return this.queued(path, () => rm(path, { force: true }));
+    return this.queued(path, async () => {
+      await rm(path, { force: true });
+      this.changeIndex((index) => index.delete(path));
+    });
+  }
+
+  /** A change while the index is still being read is applied once it is there, never lost. */
+  private changeIndex(change: (index: Map<string, OwnHistoryIndex>) => void): void {
+    if (this.index) change(this.index);
+    else void this.indexLoading?.then(change, () => undefined);
+  }
+
+  /** Reads every history once (at the first list) and keeps only its index. */
+  private loadIndex(): Promise<Map<string, OwnHistoryIndex>> {
+    if (this.index) return Promise.resolve(this.index);
+    this.indexLoading ??= this.readIndex().then(
+      (index) => {
+        this.index = index;
+        return index;
+      },
+      (error: unknown) => {
+        this.indexLoading = null;
+        throw error;
+      },
+    );
+    return this.indexLoading;
+  }
+
+  private async readIndex(): Promise<Map<string, OwnHistoryIndex>> {
+    let names: string[];
+    try {
+      names = await readdir(this.dir);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === FILE_NOT_FOUND) return new Map();
+      throw error;
+    }
+    const index = new Map<string, OwnHistoryIndex>();
+    for (const name of names.filter((item) => item.endsWith(SUFFIX))) {
+      const path = join(this.dir, name);
+      // One at a time: a large history is in memory only while it is read
+      const history = await this.readFile(path);
+      if (history) index.set(path, indexOfHistory(history));
+    }
+    return index;
   }
 
   /** The path in the file name, encoded so any path gives a valid name. */
@@ -100,13 +157,17 @@ export class FileOwnHistoryRepository implements OwnHistoryRepository {
 
 /**
  * The demo keeps the versions in memory, like its overlay. With `maxHistories` the history changed
- * longest ago drops out beyond that number; the one just changed always stays.
+ * longest ago drops out beyond that number; the one just changed always stays. `maxLength` is
+ * smaller there (`DEMO_LIMITS`), so all histories together stay well within the demo app's memory.
  */
 export class MemoryOwnHistoryRepository implements OwnHistoryRepository {
   /** In the order of their last change, the oldest first. */
   private readonly histories = new Map<string, OwnHistory>();
 
-  constructor(private readonly maxHistories = Number.POSITIVE_INFINITY) {}
+  constructor(
+    private readonly maxHistories = Number.POSITIVE_INFINITY,
+    readonly maxLength = OWN_HISTORY_MAX_LENGTH,
+  ) {}
 
   read(key: OwnHistoryKey): Promise<OwnHistory | null> {
     return Promise.resolve(copy(this.histories.get(keyOf(key)) ?? null));
@@ -123,11 +184,11 @@ export class MemoryOwnHistoryRepository implements OwnHistoryRepository {
     return Promise.resolve(copy(changed));
   }
 
-  list(domain: BlueprintDomain): Promise<OwnHistory[]> {
+  list(domain: BlueprintDomain): Promise<OwnHistoryIndex[]> {
     return Promise.resolve(
       [...this.histories.values()]
         .filter((history) => history.domain === domain)
-        .map((history) => copy(history)),
+        .map((history) => indexOfHistory(history)),
     );
   }
 

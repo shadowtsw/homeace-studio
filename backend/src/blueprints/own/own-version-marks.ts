@@ -6,7 +6,7 @@ import {
   type OwnHistoryRepository,
 } from "../repositories/own-history.repository";
 import type { BlueprintListRow } from "../blueprints.model";
-import { latestVersion, type OwnHistory } from "./own-history";
+import type { OwnHistoryIndex } from "./own-history";
 
 /**
  * Which version of an own blueprint a file holds (E3 b): the main file the newest, a frozen copy the
@@ -23,12 +23,12 @@ export type VersionMark = {
 };
 
 /** Marks of every file the histories know, by path. */
-export function versionMarks(histories: readonly OwnHistory[]): Map<string, VersionMark> {
+export function versionMarks(histories: readonly OwnHistoryIndex[]): Map<string, VersionMark> {
   const marks = new Map<string, VersionMark>();
   for (const history of histories) {
-    const latest = latestVersion(history);
+    const latest = history.versions.at(-1);
     if (!latest) continue;
-    const base = { latest: latest.number, mainPath: history.path, name: latest.recipe.name };
+    const base = { latest: latest.number, mainPath: history.path, name: history.name };
     marks.set(history.path, { ...base, number: latest.number });
     for (const version of history.versions) {
       if (version.copyPath && version !== latest) {

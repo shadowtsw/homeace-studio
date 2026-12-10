@@ -2,11 +2,13 @@ import type { Recipe } from "../../core/blueprints/recipe";
 import {
   MAX_OWN_VERSIONS,
   addOwnVersion,
+  addOwnVersionWithin,
   emptyOwnHistory,
   latestVersion,
   versionOfPath,
   withCopy,
   withoutCopy,
+  withoutVersions,
   type OwnHistory,
 } from "./own-history";
 
@@ -53,5 +55,33 @@ describe("own blueprint history", () => {
     expect(
       addOwnVersion({ history, recipe: RECIPE, note: "", at: "x" }).versions.at(-1)?.number,
     ).toBe(3);
+  });
+
+  it("keeps all versions within the size: the oldest without a copy drop first, never the last two", () => {
+    const history = withCopy({ history: historyWith(4), number: 1, copyPath: COPY });
+    const one = JSON.stringify(history.versions[1]).length + 1;
+    // Room for half a version more: one has to go
+    const maxLength = JSON.stringify(history).length + Math.round(one / 2);
+
+    const within = addOwnVersionWithin({ history, recipe: RECIPE, note: "", at: "x", maxLength });
+
+    expect(within.dropped).toEqual([2]);
+    expect(within.history.versions.map((version) => version.number)).toEqual([1, 3, 4, 5]);
+    expect(within.history.isTrimmedForSize).toBe(true);
+    const tiny = addOwnVersionWithin({ history, recipe: RECIPE, note: "", at: "x", maxLength: 1 });
+    expect(tiny.history.versions.map((version) => version.number)).toEqual([1, 4, 5]);
+    expect(
+      addOwnVersionWithin({ history, recipe: RECIPE, note: "", at: "x", maxLength: 1e9 }).dropped,
+    ).toEqual([]);
+  });
+
+  it("drops exactly the announced versions, never the newest or one with a copy", () => {
+    const history = withCopy({ history: historyWith(4), number: 1, copyPath: COPY });
+
+    const trimmed = withoutVersions({ history, numbers: [1, 2, 4] });
+
+    expect(trimmed.versions.map((version) => version.number)).toEqual([1, 3, 4]);
+    expect(trimmed.isTrimmedForSize).toBe(true);
+    expect(withoutVersions({ history, numbers: [] })).toBe(history);
   });
 });

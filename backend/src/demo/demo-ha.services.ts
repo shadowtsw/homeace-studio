@@ -1,3 +1,4 @@
+import { requireWholeCharacters } from "../common/utils/half-character";
 import {
   HaConnectionService,
   type HaCallOptions,
@@ -19,12 +20,19 @@ export class DemoHaConnectionService extends HaConnectionService {
   }
 
   override call<TResult>({ type, payload = {} }: HaCallOptions): Promise<TResult> {
-    // Like the real connection: errors arrive as a rejected promise, never synchronously.
-    return Promise.resolve().then(() => this.fake.call({ type, payload }) as TResult);
+    // Like the real connection: errors arrive as a rejected promise, never synchronously, and a
+    // text HA could not read is refused before it reaches the invented home.
+    return Promise.resolve().then(() => {
+      requireWholeCharacters(payload);
+      return this.fake.call({ type, payload }) as TResult;
+    });
   }
 
   override snapshot<TEvent>({ type, payload = {} }: HaSnapshotOptions): Promise<TEvent> {
-    return Promise.resolve().then(() => this.fake.snapshot({ type, payload }) as TEvent);
+    return Promise.resolve().then(() => {
+      requireWholeCharacters(payload);
+      return this.fake.snapshot({ type, payload }) as TEvent;
+    });
   }
 
   override subscribe({ eventType, handler }: HaSubscribeOptions): void {
@@ -47,7 +55,10 @@ export class DemoHaRestService extends HaRestService {
   }
 
   override post<TResult>({ path, body }: HaPostOptions): Promise<TResult> {
-    return Promise.resolve().then(() => this.fake.restPost({ path, body }) as TResult);
+    return Promise.resolve().then(() => {
+      requireWholeCharacters(body);
+      return this.fake.restPost({ path, body }) as TResult;
+    });
   }
 
   override delete(path: string): Promise<void> {

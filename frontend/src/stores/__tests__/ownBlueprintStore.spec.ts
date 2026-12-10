@@ -137,6 +137,10 @@ describe("ownBlueprintStore", () => {
     vi.mocked(adoptBlueprint).mockResolvedValueOnce({ warnings: [], isSame: true });
 
     await own.save(draft);
+    // The automation it was made from goes along: only that one may be switched over later
+    expect(vi.mocked(createOwnBlueprint)).toHaveBeenCalledWith(
+      expect.objectContaining({ recipe: draft.recipe, fromEntityId: "automation.terrace" }),
+    );
     expect(own.fresh?.savedAs).toEqual({
       domain: "automation",
       path: "homeace/light_on_motion.yaml",

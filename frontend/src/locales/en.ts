@@ -1901,6 +1901,12 @@ const en: MessageSchema = {
         "Version {numbers} is no longer used; its file is still in Home Assistant. | Versions {numbers} are no longer used; their files are still in Home Assistant.",
       copyRemoved:
         "File removed. The version stays in the “Versions” tab. | {count} files removed. The versions stay in the “Versions” tab.",
+      outsideChanged:
+        "The file was changed outside HomeAce. That state is now version {outside}, your change becomes version {next}. Automations that stay on the previous version keep version {outside}.",
+      dropping:
+        "Saving drops version {numbers} because all versions together grow too large. Versions an automation runs on stay. | Saving drops versions {numbers} because all versions together grow too large. Versions an automation runs on stay.",
+      trimmed:
+        "Older versions were dropped because all of them together grew too large. Versions an automation runs on stay.",
       compare: {
         ingredient: "Ingredient",
         optional: "Default {fallback}",
@@ -3332,6 +3338,9 @@ const en: MessageSchema = {
     emptyNamed: "Nothing named yet. Open a version and choose “Keep”.",
     storageNote:
       "Kept by HomeAce and part of your HA backups. After 20 versions the oldest drops out; named ones stay.",
+    /** Only in the demo app: all histories together have a size limit there (no notice when saving). */
+    demoStorage:
+      "In the demo, space is limited: when it is full, the trash goes first, then the oldest versions.",
     today: "Today",
     yesterday: "Yesterday",
     todayInText: "today",

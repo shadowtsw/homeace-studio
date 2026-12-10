@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger, type OnModuleDestroy } from "@nestjs/common";
 
+import { requireWholeCharacters } from "src/common/utils/half-character";
 import { HaCommandError } from "./ha-command.error";
 import type { HaEndpoint } from "./ha-endpoint";
 import { HaTimeoutError } from "./ha-timeout.error";
@@ -126,7 +127,12 @@ export class HaConnectionService implements OnModuleDestroy {
     return event as TEvent;
   }
 
-  /** Sends one command with a given id and resolves with its `result`. */
+  /**
+   * Sends one command with a given id and resolves with its `result`.
+   *
+   * @throws BadRequestException `VALIDATION_FAILED` before sending, when a text holds half a
+   *   character pair: HA reads it as invalid JSON and drops the whole connection.
+   */
   private request({
     id,
     type,
@@ -136,6 +142,8 @@ export class HaConnectionService implements OnModuleDestroy {
     type: string;
     payload: Record<string, unknown>;
   }): Promise<unknown> {
+    requireWholeCharacters(payload);
+
     return new Promise<unknown>((resolve, reject) => {
       const timeoutError = new HaTimeoutError(`the command "${type}"`);
       const timer = setTimeout(
