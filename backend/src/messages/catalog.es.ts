@@ -114,6 +114,8 @@ export const CATALOG_ES: Catalog = {
   TEMPLATE_KIND_UNKNOWN: "HomeAce Studio no crea este tipo de ayudante de plantilla: {kind}.",
   TEMPLATE_ONLY_IN_HA:
     "HomeAce Studio todavía no conoce el ajuste “{field}”. Configura este ayudante de plantilla en Home Assistant.",
+  TEMPLATE_SETTING_LOCKED:
+    "Esta versión de Home Assistant no permite cambiar el ajuste “{field}” después de crear el ayudante. No se ha cambiado nada.",
   TEMPLATE_REFUSED: "Home Assistant no aceptó el ayudante de plantilla. No se ha cambiado nada.",
   SCENE_SAVED: "Escena guardada en Home Assistant.",
   SCENE_NOT_EDITABLE:

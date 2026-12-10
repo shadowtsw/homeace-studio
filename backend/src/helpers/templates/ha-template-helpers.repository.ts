@@ -60,6 +60,13 @@ export class HaTemplateHelpersRepository implements TemplateHelpersRepository {
     return this.ha.call<HaEntityRegistryEntry[]>({ type: HA_COMMAND.entityRegistryList });
   }
 
+  registryEntry(entityId: string): Promise<HaEntityRegistryEntry> {
+    return this.ha.call<HaEntityRegistryEntry>({
+      type: HA_COMMAND.entityRegistryGet,
+      payload: { entity_id: entityId },
+    });
+  }
+
   devices(): Promise<HaDevice[]> {
     return this.ha.call<HaDevice[]>({ type: HA_COMMAND.deviceRegistryList });
   }

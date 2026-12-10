@@ -112,6 +112,8 @@ export const CATALOG_EN: Catalog = {
   TEMPLATE_KIND_UNKNOWN: "HomeAce Studio does not create this kind of template helper: {kind}.",
   TEMPLATE_ONLY_IN_HA:
     'HomeAce Studio does not know the setting "{field}" yet. Please set up this template helper in Home Assistant.',
+  TEMPLATE_SETTING_LOCKED:
+    'This Home Assistant version does not let the setting "{field}" change after the helper was created. Nothing was changed.',
   TEMPLATE_REFUSED: "Home Assistant did not accept the template helper. Nothing was changed.",
   SCENE_SAVED: "Scene saved in Home Assistant.",
   SCENE_NOT_EDITABLE:

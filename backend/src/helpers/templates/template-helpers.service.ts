@@ -19,12 +19,16 @@ import {
 import {
   buildTemplateCreate,
   buildTemplateOptions,
+  checkLockedSettings,
   checkTemplateSettings,
   deviceOf,
   keptValuesOf,
+  lockedSettingsOf,
+  registryDeviceClassOf,
   storedTemplatesOf,
   TemplateSettingsError,
   templateSettingsOf,
+  type LockableSetting,
   type StoredTemplate,
   type TemplateSettings,
 } from "./template-form";
@@ -68,6 +72,11 @@ export type TemplateView = {
   isEditable: boolean;
   /** The settings of an editable kind; null for the others. */
   settings: TemplateSettings | null;
+  /**
+   * Settings this HA version does not let change after the helper was created (binary sensor's
+   * device class before HA 2026.5): shown locked, a change is refused. Empty for the other kinds.
+   */
+  lockedSettings: LockableSetting[];
   /** Every template HA has stored, for any kind (read only). */
   templates: StoredTemplate[];
   /** The device HA links it to, with its name; null for none. */
@@ -105,9 +114,13 @@ const badRequest = (
 
 /** A setting HA must not get, as the message the UI shows. */
 function settingsError(error: TemplateSettingsError): BadRequestException {
-  return error.reason === "onlyInHa"
-    ? badRequest(MESSAGE_ID.templateOnlyInHa, { field: error.field })
-    : badRequest(MESSAGE_ID.helperSettingsInvalid, { field: error.field, reason: error.reason });
+  if (error.reason === "onlyInHa") {
+    return badRequest(MESSAGE_ID.templateOnlyInHa, { field: error.field });
+  }
+  if (error.reason === "locked") {
+    return badRequest(MESSAGE_ID.templateSettingLocked, { field: error.field });
+  }
+  return badRequest(MESSAGE_ID.helperSettingsInvalid, { field: error.field, reason: error.reason });
 }
 
 /**
@@ -178,7 +191,8 @@ export class TemplateHelpersService {
       const source = await this.requireTemplate(entityId);
       const kind = this.requireEditable(source);
       const form = await this.withForm(source, ({ form: read }) => Promise.resolve(read));
-      const settings = templateSettingsOf({ form, kind });
+      // A locked setting comes from HA's own data; HA's form for a new helper has its field
+      const { settings } = await this.readSettings({ helper: source, form, kind });
 
       const copy = await this.createTemplate({
         name,
@@ -215,8 +229,9 @@ export class TemplateHelpersService {
       const kind = this.requireEditable(helper);
 
       await this.withForm(helper, async ({ flowId, form }) => {
-        const current = templateSettingsOf({ form, kind });
+        const { settings: current, locked } = await this.readSettings({ helper, form, kind });
         const wanted = this.checked(() => checkTemplateSettings({ kind, settings, current }));
+        this.checked(() => checkLockedSettings({ locked, wanted, current }));
         const options = this.checked(() => buildTemplateOptions({ form, settings: wanted }));
         const before = this.checked(() => buildTemplateOptions({ form, settings: current }));
 
@@ -473,16 +488,47 @@ export class TemplateHelpersService {
     form: FlowForm;
   }): Promise<TemplateView> {
     const kind = helper.kind;
-    const isEditable = isEditableTemplateKind(kind);
+    const read = isEditableTemplateKind(kind)
+      ? await this.readSettings({ helper, form, kind })
+      : null;
     const deviceId = deviceOf(form);
 
     return {
       kind,
-      isEditable,
-      settings: isEditable ? templateSettingsOf({ form, kind }) : null,
+      isEditable: read !== null,
+      settings: read?.settings ?? null,
+      lockedSettings: read?.locked ?? [],
       templates: storedTemplatesOf(form),
       device: deviceId ? await this.deviceNamed(deviceId) : null,
     };
+  }
+
+  /**
+   * The settings of a sensor or binary sensor as HA has them, and which of them HA's options dialog
+   * has no field for (locked). A locked device class is read from HA's entity registry, where HA
+   * keeps the one the helper was created with; the dialog would show none.
+   */
+  private async readSettings({
+    helper,
+    form,
+    kind,
+  }: {
+    helper: CheckedTemplate;
+    form: FlowForm;
+    kind: EditableTemplateKind;
+  }): Promise<{ settings: TemplateSettings; locked: LockableSetting[] }> {
+    const locked = lockedSettingsOf({ form, kind });
+    if (!locked.includes("deviceClass")) {
+      return { settings: templateSettingsOf({ form, kind }), locked };
+    }
+
+    const entry = await this.templates.registryEntry(helper.entityId);
+    const deviceClass = registryDeviceClassOf({
+      kind,
+      originalDeviceClass: entry.original_device_class,
+    });
+
+    return { settings: templateSettingsOf({ form, kind, locked: { deviceClass } }), locked };
   }
 
   /** The device with its name as HA shows it; one HA no longer has keeps its ID as name. */

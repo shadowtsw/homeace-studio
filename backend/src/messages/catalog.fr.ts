@@ -116,6 +116,8 @@ export const CATALOG_FR: Catalog = {
   TEMPLATE_KIND_UNKNOWN: "HomeAce Studio ne crée pas ce type d'entrée modèle : {kind}.",
   TEMPLATE_ONLY_IN_HA:
     "HomeAce Studio ne connaît pas encore le réglage « {field} ». Veuillez régler cette entrée modèle dans Home Assistant.",
+  TEMPLATE_SETTING_LOCKED:
+    "Cette version de Home Assistant ne permet plus de modifier le réglage « {field} » après la création de l'entrée. Rien n'a été modifié.",
   TEMPLATE_REFUSED: "Home Assistant n'a pas accepté l'entrée modèle. Rien n'a été modifié.",
   SCENE_SAVED: "Scène enregistrée dans Home Assistant.",
   SCENE_NOT_EDITABLE:

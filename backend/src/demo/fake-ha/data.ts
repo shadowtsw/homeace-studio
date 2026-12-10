@@ -46,6 +46,8 @@ export type FakeHaData = {
   nextId: number;
   /** The demo home's own entities count as old, like a home in use; later ones are new. */
   isSeeded: boolean;
+  /** Like HA before 2026.5: a template binary sensor's options dialog has no device class. */
+  binaryDeviceClassOnlyOnCreate: boolean;
 };
 
 /** Empty registries on the demo home's areas and labels; `FakeHa` then adds the home's entities. */
@@ -77,6 +79,7 @@ export function createData(home: DemoHome): FakeHaData {
     groupFlows: new Map<string, GroupFlow>(),
     nextId: 1,
     isSeeded: false,
+    binaryDeviceClassOnlyOnCreate: false,
   };
 }
 

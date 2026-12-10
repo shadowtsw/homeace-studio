@@ -63,6 +63,14 @@ export class FakeHa {
   /** The unit HA shows temperatures in (its general settings); tests switch it to °F. */
   temperatureUnit = "°C";
 
+  /**
+   * Like HA before 2026.5: a template binary sensor's options dialog has no device class, HA takes
+   * it only when the helper is created. Tests switch it on.
+   */
+  set binaryDeviceClassOnlyOnCreate(value: boolean) {
+    this.ha.binaryDeviceClassOnlyOnCreate = value;
+  }
+
   constructor(home: DemoHome) {
     this.ha = createData(home);
 

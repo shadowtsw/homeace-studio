@@ -112,6 +112,7 @@ export const MESSAGE_ID = {
   switchAsRefused: "SWITCH_AS_REFUSED",
   templateKindUnknown: "TEMPLATE_KIND_UNKNOWN",
   templateOnlyInHa: "TEMPLATE_ONLY_IN_HA",
+  templateSettingLocked: "TEMPLATE_SETTING_LOCKED",
   templateRefused: "TEMPLATE_REFUSED",
   sceneSaved: "SCENE_SAVED",
   sceneNotEditable: "SCENE_NOT_EDITABLE",

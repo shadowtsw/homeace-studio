@@ -118,6 +118,8 @@ export const CATALOG_RU: Catalog = {
   TEMPLATE_KIND_UNKNOWN: "HomeAce Studio не создаёт такой тип шаблонного помощника: {kind}.",
   TEMPLATE_ONLY_IN_HA:
     "HomeAce Studio пока не знает настройку «{field}». Настройте этот шаблонный помощник в Home Assistant.",
+  TEMPLATE_SETTING_LOCKED:
+    "Эта версия Home Assistant не позволяет менять настройку «{field}» после создания помощника. Ничего не изменено.",
   TEMPLATE_REFUSED: "Home Assistant не принял шаблонный помощник. Ничего не изменено.",
   SCENE_SAVED: "Сцена сохранена в Home Assistant.",
   SCENE_NOT_EDITABLE:

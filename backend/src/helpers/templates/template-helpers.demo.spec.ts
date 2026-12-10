@@ -71,6 +71,7 @@ describe("template helpers in the demo home", () => {
         stateClass: "measurement",
         unit: "W",
       },
+      lockedSettings: [],
       templates: [
         {
           field: "state",
@@ -217,6 +218,16 @@ describe("template helpers in the demo home", () => {
     expect(fake.openGroupDialogs).toBe(0);
   });
 
+  it("changes a binary sensor's device class where HA's dialog has the field", async () => {
+    const { service, state } = setup();
+
+    const view = await service.update({ entityId: TOO_COLD, settings: { deviceClass: "heat" } });
+
+    expect(view.lockedSettings).toEqual([]);
+    expect(view.settings?.deviceClass).toBe("heat");
+    expect((await state(TOO_COLD))?.attributes.device_class).toBe("heat");
+  });
+
   it("takes HA's words for the form out of its texts", async () => {
     const { service } = setup();
 
@@ -225,5 +236,90 @@ describe("template helpers in the demo home", () => {
     expect(words.fields.state).toBe("Zustand");
     expect(words.deviceClasses.sensor.power).toBe("Leistung");
     expect(words.stateClasses.measurement).toBe("Messwert");
+  });
+});
+
+describe("template binary sensors on HA before 2026.5 (no device class in the options dialog)", () => {
+  beforeAll(() => {
+    Logger.overrideLogger(false);
+  });
+
+  function olderSetup() {
+    const parts = setup();
+    parts.fake.binaryDeviceClassOnlyOnCreate = true;
+    return parts;
+  }
+
+  it("reads the device class from HA's registry and names it locked", async () => {
+    const { service } = olderSetup();
+
+    const view = await service.settings(TOO_COLD);
+
+    expect(view.settings?.deviceClass).toBe("cold");
+    expect(view.lockedSettings).toEqual(["deviceClass"]);
+  });
+
+  it("saves the formula and keeps the device class in HA", async () => {
+    const { service, state } = olderSetup();
+
+    const view = await service.update({ entityId: TOO_COLD, settings: { state: "{{ true }}" } });
+
+    expect(view.settings).toEqual({ state: "{{ true }}", deviceClass: "cold" });
+    expect((await state(TOO_COLD))?.attributes.device_class).toBe("cold");
+  });
+
+  it("refuses another device class instead of dropping it, and changes nothing", async () => {
+    const { service, state } = olderSetup();
+
+    const refusal = await refusalOf(
+      service.update({
+        entityId: TOO_COLD,
+        settings: { state: "{{ true }}", deviceClass: "heat" },
+      }),
+    );
+
+    expect(refusal).toEqual({
+      message: "TEMPLATE_SETTING_LOCKED",
+      params: { field: "deviceClass" },
+    });
+    expect((await state(TOO_COLD))?.attributes.device_class).toBe("cold");
+    expect((await service.settings(TOO_COLD)).settings?.state).not.toBe("{{ true }}");
+  });
+
+  it("refuses taking the device class away too", async () => {
+    const { service } = olderSetup();
+
+    const { message } = await refusalOf(
+      service.update({ entityId: TOO_COLD, settings: { deviceClass: null } }),
+    );
+
+    expect(message).toBe("TEMPLATE_SETTING_LOCKED");
+  });
+
+  it("copies the device class along: HA's form for a new helper has it", async () => {
+    const { service, state } = olderSetup();
+
+    const { entityId } = await service.copy({ entityId: TOO_COLD, name: "Too cold (copy)" });
+
+    expect((await state(entityId))?.attributes.device_class).toBe("cold");
+    expect((await service.settings(entityId)).settings?.deviceClass).toBe("cold");
+  });
+
+  it("creates a binary sensor with its device class and reads it back", async () => {
+    const { service } = olderSetup();
+
+    const { entityId } = await service.create({
+      name: "Window open",
+      kind: "binary_sensor",
+      settings: { state: "{{ false }}", deviceClass: "window" },
+    });
+
+    expect((await service.settings(entityId)).settings?.deviceClass).toBe("window");
+  });
+
+  it("leaves sensors alone: their dialog has every field", async () => {
+    const { service } = olderSetup();
+
+    expect((await service.settings(SURPLUS)).lockedSettings).toEqual([]);
   });
 });
