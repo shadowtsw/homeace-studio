@@ -1290,6 +1290,7 @@ export default {
     disabledCount: "1 deaktiviert | {count} deaktiviert",
     hideDisabled: "Deaktivierte ausblenden",
     hideShort: "ausblenden",
+    searchResults: "Suchergebnisse für „{search}“",
     groupMisfitCount: "1 passt nicht in die Gruppe | {count} passen nicht in die Gruppe",
     hideGroupMisfits: "Unpassende ausblenden",
     countShown: "{shown} von {total} gezeigt · {hidden} ausgeblendet",

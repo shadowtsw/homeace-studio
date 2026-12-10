@@ -1291,6 +1291,7 @@ const ru: MessageSchema = {
     disabledCount: "{count} отключён | {count} отключено | {count} отключено",
     hideDisabled: "Скрыть отключённые",
     hideShort: "скрыть",
+    searchResults: "Результаты поиска по запросу «{search}»",
     groupMisfitCount:
       "{count} не подходит к группе | {count} не подходят к группе | {count} не подходят к группе",
     hideGroupMisfits: "Скрыть неподходящие",

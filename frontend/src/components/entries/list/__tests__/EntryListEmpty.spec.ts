@@ -58,7 +58,7 @@ describe("EntryListEmpty: a search without hits (0.16.3)", () => {
 
     const { buttons, wrapper } = empty({ everywhereCounts: elsewhere });
     expect(buttons()).toEqual(["Suche löschen", "Überall suchen (3)"]);
-    void wrapper.findAll("button")[1].trigger("click");
+    void wrapper.findAll("button").at(-1)!.trigger("click");
     expect(wrapper.emitted("searchEverywhere")).toHaveLength(1);
 
     expect(empty({ everywhereCounts: elsewhere, scopes: ["scene", "entities"] }).buttons()).toEqual(

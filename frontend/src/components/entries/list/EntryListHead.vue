@@ -70,8 +70,19 @@
       @toggle="(scope) => studio.toggleListScope(scope)"
     />
 
-    <!-- What a filter can hide here, each with its switch; no row while there is nothing to hide -->
-    <div v-if="disabledEntityCount > 0 || groupMisfitCount > 0" class="entry-list-head__filters">
+    <!-- The search first, then what a filter can hide here; no row while nothing narrows the list -->
+    <div
+      v-if="isSearching || disabledEntityCount > 0 || groupMisfitCount > 0"
+      class="entry-list-head__filters"
+    >
+      <!-- One run of text, so a narrow list wraps it like a sentence -->
+      <span v-if="isSearching" class="entry-list-head__searching">
+        {{ t("list.searchResults", { search: studio.search.trim() }) }}
+        <span aria-hidden="true">·</span>
+        <button class="entry-list-head__clear" type="button" @click="studio.search = ''">
+          {{ t("list.filtered.clearSearch") }}
+        </button>
+      </span>
       <label v-if="disabledEntityCount > 0" class="entry-list-head__hide">
         {{ t("list.disabledCount", { count: disabledEntityCount }, disabledEntityCount) }}
         <SwitchToggle v-model="studio.isHidingDisabled" :label="t('list.hideDisabled')" />
@@ -93,7 +104,7 @@
 
 <script setup lang="ts">
 import { onClickOutside } from "@vueuse/core";
-import { ref, useTemplateRef } from "vue";
+import { computed, ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type { ListTitle } from "@/composables/entryList/useListTitle";
@@ -143,6 +154,8 @@ const { t } = useI18n();
 const studio = useStudioStore();
 const openGroup = useOpenGroup();
 
+/** Something is in the search field: the row under the tabs says so (0.16.3). */
+const isSearching = computed(() => studio.search.trim() !== "");
 const isNewMenuOpen = ref(false);
 const newMenu = useTemplateRef("newMenu");
 
@@ -268,6 +281,26 @@ function pickFolder(): void {
   border-top: 1px solid var(--line);
   color: var(--muted);
   font-size: 12.5px;
+}
+
+.entry-list-head__searching {
+  overflow-wrap: anywhere;
+}
+
+/* "Suche löschen": quiet like "Weitere … anzeigen" under the entities (ListGroupEntities) */
+.entry-list-head__clear {
+  padding: 1px 4px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.entry-list-head__clear:hover {
+  background: var(--sunken);
 }
 
 .entry-list-head__hide {

@@ -1278,6 +1278,7 @@ const en: MessageSchema = {
     disabledCount: "1 disabled | {count} disabled",
     hideDisabled: "Hide disabled",
     hideShort: "hide",
+    searchResults: "Search results for “{search}”",
     groupMisfitCount: "1 doesn't fit the group | {count} don't fit the group",
     hideGroupMisfits: "Hide what doesn't fit",
     countShown: "{shown} of {total} shown · {hidden} hidden",

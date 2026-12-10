@@ -1290,6 +1290,7 @@ const es: MessageSchema = {
     disabledCount: "1 desactivada | {count} desactivadas",
     hideDisabled: "Ocultar desactivadas",
     hideShort: "ocultar",
+    searchResults: "Resultados de búsqueda para “{search}”",
     groupMisfitCount: "1 no encaja en el grupo | {count} no encajan en el grupo",
     hideGroupMisfits: "Ocultar lo que no encaja",
     countShown: "Mostradas: {shown} de {total} · ocultas: {hidden}",

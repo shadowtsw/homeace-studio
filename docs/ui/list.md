@@ -18,7 +18,7 @@ folder, with search, scope tabs, a "Neu" menu and bulk actions. A click opens th
 | What an empty list says (what the filters hide, "Alle zeigen") | `components/entries/list/EntryListEmpty.vue`, `emptyListReason` in `utils/entries/emptyList.ts` |
 | One plain entity (light, sensor …): click opens its details, drag source, checkbox, marks (deaktiviert, hidden, star) | `components/entries/list/EntityListRow.vue` |
 | Selection bar of ticked entities (move, area, label, more, take out) and its dialogs | `components/entries/list/EntityBulkBar.vue`, `composables/actions/useEntityBulkMove.ts`, `composables/actions/useEntityActions.ts` (`applyMany`, chunks of 200), `components/entities/EntityBulkAreaDialog.vue`, `EntityBulkMoreDialog.vue`, `components/labels/EntityBulkLabelPicker.vue` |
-| Filter row under the tabs: "12 deaktiviert · ausblenden", with an open group "4 passen nicht in die Gruppe · ausblenden" | `EntryListHead.vue`, `studio.isHidingDisabled` (`PREFERENCES.hideDisabledEntities`, scope `device`), `useOpenGroup` (`setHidingMisfits`) |
+| Filter row under the tabs: "Suchergebnisse für „…“ · Suche löschen", "12 deaktiviert · ausblenden", with an open group "4 passen nicht in die Gruppe · ausblenden" | `EntryListHead.vue`, `studio.isHidingDisabled` (`PREFERENCES.hideDisabledEntities`, scope `device`), `useOpenGroup` (`setHidingMisfits`) |
 | Which plain entities a view shows, groups of entries + entities | `utils/entities/entityList.ts` (`filterListEntities`, `groupListItems`) |
 | One row: checkbox, icon, name (inline rename), star, unsaved dot, quick actions, drag source | `components/entries/list/EntryListRow.vue` |
 | Check-up instead of the list (node "Check-up") | `components/checkup/CheckupList.vue` |
@@ -50,9 +50,12 @@ hidden it says only "11". Before, hidden disabled entities left the count and hi
 "33 Entitäten · 3 deaktiviert" turned into "30 Entitäten · 3 deaktiviert", which read like 27 active ones.
 
 **Filter row under the tabs** (Dummy 83, variant B): one quiet line between the tabs and the list, each part only
-when it applies: "N deaktiviert [switch] ausblenden" while the view has disabled entities, and "N passen nicht in
-die Gruppe [switch] ausblenden" while a group is open and the "Entitäten" tab has such entities. Nothing to hide,
-no row. It wraps in a narrow list. The head above it has no count line any more.
+when it applies: first "Suchergebnisse für „…“ · Suche löschen" while the search field holds something (owner: he
+often forgot a search; no hit count there, the tab has it; the button empties the field, the folder stays), then
+"N deaktiviert [switch] ausblenden" while the view has disabled entities, and "N passen nicht in die Gruppe [switch]
+ausblenden" while a group is open and the "Entitäten" tab has such entities. Nothing narrows the list, no row. The
+search part has the form of the blueprint fill list's "Gefiltert: … · Überall zeigen" (0.17). It wraps in a narrow
+list. The head above it has no count line any more.
 
 While "Alle" is not among the chosen filters, the list hides entries: the active filters get a fine
 accent border (`list-scope-tabs--narrowed`, `isListNarrowed`), so an empty list is no surprise.

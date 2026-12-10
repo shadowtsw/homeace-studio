@@ -1309,6 +1309,7 @@ const fr: MessageSchema = {
     disabledCount: "1 désactivée | {count} désactivées",
     hideDisabled: "Masquer les désactivées",
     hideShort: "masquer",
+    searchResults: "Résultats de recherche pour « {search} »",
     groupMisfitCount: "1 ne convient pas au groupe | {count} ne conviennent pas au groupe",
     hideGroupMisfits: "Masquer les incompatibles",
     countShown: "Affichées : {shown} sur {total} · masquées : {hidden}",
