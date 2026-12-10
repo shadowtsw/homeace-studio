@@ -69,7 +69,14 @@ accent border (`list-scope-tabs--narrowed`, `isListNarrowed`), so an empty list 
   with "Entitäten zeigen" (`toggleScope("entities")`). Until 0.14.1 such a folder said
   "Noch leer", and users thought their entries were gone.
 - **emptyFolder:** a real folder with nothing in it under any filter: "Noch leer …" with how to fill it.
-- **nothing:** everything else (a search without hits anywhere, an empty special node): "Hier ist nichts."
+- **noHits** (0.16.3, owner: "ich habe oft vergessen, dass ich per Suche gefiltert habe"): a search without
+  hits here and no filter hiding any. "Nichts gefunden für „…“ in „Arbeitszimmer“." (without "in …" in "Alle
+  Einträge") with "Suche löschen" (empties the field, the folder or area stays) and, only when the same search
+  with the same filters finds N > 0 in "Alle Einträge", "Überall suchen (N)" (selects "Alle Einträge", the
+  search stays). N comes from `everywhereCounts` (useStudioData, the tab counts without the place, null in
+  "Alle Einträge" or without a search) through `shownCount`. No "×" in the search field, on purpose.
+  While a filter hides hits, **filtered** wins and keeps its own text and button.
+- **nothing:** everything else (an empty special node): "Hier ist nichts."
 
 The kinds in the first sentence come from `list.filtered.kinds`, with their own forms per language
 (French "de scènes", Russian genitive plural), joined with `Intl.ListFormat` ("Szenen oder Skripte").

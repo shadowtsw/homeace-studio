@@ -15,6 +15,7 @@
     :is-hiding-group-misfits="data.isHidingGroupMisfits.value"
     :scope-counts="data.scopeCounts.value"
     :scope-totals="data.scopeTotals.value"
+    :everywhere-counts="data.everywhereCounts.value"
     :unsaved-ids="unsavedIds"
     :area-view="areaView"
     @duplicate="duplicateFromList"

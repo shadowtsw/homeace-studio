@@ -1323,6 +1323,9 @@ const ru: MessageSchema = {
     /** An empty list whose filters hide what is here. */
     filtered: {
       noHits: "По запросу «{search}» ничего не найдено.",
+      noHitsIn: "По запросу «{search}» в «{place}» ничего не найдено.",
+      clearSearch: "Очистить поиск",
+      searchEverywhere: "Искать везде ({count})",
       none: "Нет {kinds}.",
       noneIn: "В «{place}» нет {kinds}.",
       hides:

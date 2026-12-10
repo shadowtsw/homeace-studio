@@ -40,6 +40,11 @@ type StudioData = {
    * something is hidden. One rule for "Deaktivierte" and "passen nicht in die Gruppe" (0.16.3).
    */
   scopeTotals: ComputedRef<Partial<Record<ListScope, number>>>;
+  /**
+   * The same counts in "Alle Einträge", while a search runs in a folder, area or filter; null
+   * otherwise. An empty list offers "Überall suchen (N)" with them (0.16.3).
+   */
+  everywhereCounts: ComputedRef<Record<ListScope, number> | null>;
   visibleEntries: ComputedRef<Entry[]>;
   /**
    * Plain entities of the selection and search; empty unless the filter "Entitäten" is chosen
@@ -162,28 +167,15 @@ export function useStudioData(): StudioData {
       scopedEntries.value.filter((entry) => entry.isFavorite).length +
       allPlainEntities.value.filter((entity) => extras.favorites.has(entity.entityId)).length,
   );
-  // The numbers on the filters: what each one would show here, whatever is chosen right now
-  const scopeCounts = computed(() => {
-    const entries = filterEntries({
-      entries: entriesStore.entries,
-      filter: {
-        scopes: [SCOPE_ALL],
-        category: studio.category,
-        search: studio.search,
-        areaIdsOf,
-      },
-    });
-    return { ...countByScope(entries), [SCOPE_ENTITIES]: entityTab.value.shown };
-  });
   /**
-   * The "Entitäten" tab: all of the folder and search, and what its filters leave (disabled ones while
-   * hidden, what cannot join the open group while its switch is on).
+   * The "Entitäten" tab in a place: all of it with the search, and what its filters leave (disabled
+   * ones while hidden, what cannot join the open group while its switch is on).
    */
-  const entityTab = computed(() => {
+  function entitiesIn(category: string): { shown: number; total: number } {
     const all = filterListEntities({
       entities: allPlainEntities.value,
       filter: {
-        category: studio.category,
+        category,
         search: studio.search,
         entryIds: entryIds.value,
         favoriteIds: extras.favorites,
@@ -196,7 +188,23 @@ export function useStudioData(): StudioData {
     );
 
     return { shown: shown.length, total: all.length };
-  });
+  }
+  /** What each filter would show in a place with the search, whatever is chosen right now. */
+  function countsIn(category: string): Record<ListScope, number> {
+    const entries = filterEntries({
+      entries: entriesStore.entries,
+      filter: { scopes: [SCOPE_ALL], category, search: studio.search, areaIdsOf },
+    });
+    return { ...countByScope(entries), [SCOPE_ENTITIES]: entitiesIn(category).shown };
+  }
+  // The numbers on the filters: what each one would show here, whatever is chosen right now
+  const scopeCounts = computed(() => countsIn(studio.category));
+  const entityTab = computed(() => entitiesIn(studio.category));
+  const everywhereCounts = computed(() =>
+    studio.search.trim() !== "" && studio.category !== CATEGORY_FILTER.all
+      ? countsIn(CATEGORY_FILTER.all)
+      : null,
+  );
   const scopeTotals = computed((): Partial<Record<ListScope, number>> => {
     const { shown, total } = entityTab.value;
     return shown < total ? { [SCOPE_ENTITIES]: total } : {};
@@ -307,6 +315,7 @@ export function useStudioData(): StudioData {
     favoriteCount,
     scopeCounts,
     scopeTotals,
+    everywhereCounts,
     visibleEntries,
     visibleEntities,
     disabledEntityCount,

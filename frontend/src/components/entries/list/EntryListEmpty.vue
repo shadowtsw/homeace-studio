@@ -12,6 +12,27 @@
         </template>
       </button>
     </template>
+    <!-- A search without hits here: the way out, and where it does find something -->
+    <template v-else-if="reason.kind === 'noHits'">
+      <p class="entry-list-empty__first">{{ firstLine }}</p>
+      <div class="entry-list-empty__actions">
+        <button type="button" class="btn btn--small" @click="emit('clearSearch')">
+          <span class="mdi mdi-magnify-remove-outline" />{{ t("list.filtered.clearSearch") }}
+        </button>
+        <button
+          v-if="everywhere > 0"
+          type="button"
+          class="btn btn--small"
+          @click="emit('searchEverywhere')"
+        >
+          <span class="mdi mdi-magnify" />{{
+            t("list.filtered.searchEverywhere", {
+              count: formatNumber({ value: everywhere, locale }),
+            })
+          }}
+        </button>
+      </div>
+    </template>
     <p v-else>{{ reason.kind === "emptyFolder" ? t("list.emptyFolder") : t("list.empty") }}</p>
   </div>
 </template>
@@ -21,7 +42,7 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { LIST_SCOPES, SCOPE_ALL, SCOPE_ENTITIES, type ListScope } from "@/constants/entries";
-import { emptyListReason } from "@/utils/entries/emptyList";
+import { emptyListReason, shownCount } from "@/utils/entries/emptyList";
 import { formatNumber } from "@/utils/formatNumber";
 
 /**
@@ -36,11 +57,17 @@ const props = defineProps<{
   place: string | null;
   search: string;
   isRealCategory: boolean;
+  /** The same counts in "Alle Einträge" while a search runs elsewhere; null otherwise. */
+  everywhereCounts: Record<ListScope, number> | null;
 }>();
 
 const emit = defineEmits<{
   selectScope: [scope: ListScope];
   toggleScope: [scope: ListScope];
+  /** "Suche löschen": the search field empties, the folder or area stays. */
+  clearSearch: [];
+  /** "Überall suchen (N)": to "Alle Einträge", the search stays. */
+  searchEverywhere: [];
 }>();
 
 const { t, locale } = useI18n();
@@ -54,12 +81,20 @@ const reason = computed(() =>
     isSearching: isSearching.value,
   }),
 );
+/** Hits of the same search and filters in "Alle Einträge"; 0 hides "Überall suchen". */
+const everywhere = computed(() =>
+  props.everywhereCounts ? shownCount({ scopes: props.scopes, counts: props.everywhereCounts }) : 0,
+);
 /** The chosen filters in the order of the filter bar. */
 const chosen = computed(() => LIST_SCOPES.filter((scope) => props.scopes.includes(scope)));
 
-/** "Keine Szenen in „Arbeitszimmer“." or "Nichts gefunden für „xyz“." */
+/** "Keine Szenen in „Arbeitszimmer“." or "Nichts gefunden für „xyz“ in „Arbeitszimmer“." */
 const firstLine = computed(() => {
-  if (isSearching.value) return t("list.filtered.noHits", { search: props.search.trim() });
+  const search = props.search.trim();
+  if (reason.value.kind === "noHits" && props.place !== null) {
+    return t("list.filtered.noHitsIn", { search, place: props.place });
+  }
+  if (isSearching.value) return t("list.filtered.noHits", { search });
 
   // "Szenen oder Skripte" in the UI language
   const kinds = new Intl.ListFormat(locale.value, { type: "disjunction" }).format(
@@ -113,11 +148,20 @@ function showHidden(): void {
   font-weight: 600;
 }
 
-.entry-list-empty__show {
+.entry-list-empty__show,
+.entry-list-empty__actions {
   margin-top: 8px;
 }
 
-.entry-list-empty__show .mdi {
+.entry-list-empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.entry-list-empty__show .mdi,
+.entry-list-empty__actions .mdi {
   margin-right: 6px;
 }
 </style>

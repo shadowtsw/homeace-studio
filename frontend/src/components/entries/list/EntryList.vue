@@ -33,8 +33,11 @@
         :place="category === CATEGORY_FILTER.all ? null : title.name"
         :search="studio.search"
         :is-real-category="isRealCategory"
+        :everywhere-counts="everywhereCounts"
         @select-scope="(scope) => studio.selectScope(scope)"
         @toggle-scope="(scope) => studio.toggleListScope(scope)"
+        @clear-search="studio.search = ''"
+        @search-everywhere="studio.selectCategory(CATEGORY_FILTER.all)"
       />
 
       <template v-for="group in groups" :key="group.path ?? ''">
@@ -164,6 +167,8 @@ const props = defineProps<{
   scopeCounts: Record<ListScope, number>;
   /** How many a tab holds where a filter hides some ("7/11"). */
   scopeTotals: Partial<Record<ListScope, number>>;
+  /** The same counts in "Alle Einträge" while a search runs elsewhere ("Überall suchen (N)"). */
+  everywhereCounts: Record<ListScope, number> | null;
   /** Entries whose flow has unsaved edits. */
   unsavedIds: ReadonlySet<string>;
   /** Set while an area of the area view is selected: its title and why each entry is in it. */

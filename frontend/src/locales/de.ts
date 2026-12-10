@@ -1321,6 +1321,9 @@ export default {
     /** An empty list whose filters hide what is here. */
     filtered: {
       noHits: "Nichts gefunden für „{search}“.",
+      noHitsIn: "Nichts gefunden für „{search}“ in „{place}“.",
+      clearSearch: "Suche löschen",
+      searchEverywhere: "Überall suchen ({count})",
       none: "Keine {kinds}.",
       noneIn: "Keine {kinds} in „{place}“.",
       hides:

@@ -1320,6 +1320,9 @@ const es: MessageSchema = {
     /** An empty list whose filters hide what is here. */
     filtered: {
       noHits: "No se encontró nada para “{search}”.",
+      noHitsIn: "No se encontró nada para “{search}” en “{place}”.",
+      clearSearch: "Borrar búsqueda",
+      searchEverywhere: "Buscar en todas partes ({count})",
       none: "No hay {kinds}.",
       noneIn: "No hay {kinds} en “{place}”.",
       hides: "El filtro “{names}” oculta {hidden}. | Los filtros “{names}” ocultan {hidden}.",

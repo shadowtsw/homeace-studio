@@ -181,3 +181,19 @@ describe("useStudioData: the count in the „Entitäten“ tab, one rule for bot
     expect(data.scopeTotals.value).toEqual({ [SCOPE_ENTITIES]: 4 });
   });
 });
+
+describe("useStudioData: the same search everywhere, for „Überall suchen (N)“ (0.16.3)", () => {
+  it("only while a search runs outside „Alle Einträge“; counts as the tabs, without the place", () => {
+    const { data } = setUp();
+    const studio = useStudioStore();
+    expect(data.everywhereCounts.value).toBeNull();
+
+    studio.search = "fan";
+    expect(data.everywhereCounts.value).toBeNull();
+
+    studio.selectCategory(CATEGORY_FILTER.uncategorized);
+    useLookupsStore().entities = [{ ...entity("switch.fan"), categoryPath: "Keller" }];
+    expect(data.scopeCounts.value[SCOPE_ENTITIES]).toBe(0);
+    expect(data.everywhereCounts.value?.[SCOPE_ENTITIES]).toBe(1);
+  });
+});
