@@ -29,6 +29,11 @@ export const PREFERENCES = {
   /** While a group is open, the "Entitäten" tab leaves out what cannot join it (on by default). */
   hideGroupMisfits: { storageKey: "homeace.hideGroupMisfits", scope: PREFERENCE_SCOPE.user },
   sceneAutoSave: { storageKey: "homeace.sceneAutoSave", scope: PREFERENCE_SCOPE.user },
+  /**
+   * The week editor of a schedule: "Ändern: Alle gewählten Tage | Nur Mo" (dummy v82, owner
+   * 10.12.); kept until the user picks the other, also after a reload. Nothing of it goes to HA.
+   */
+  scheduleEditScope: { storageKey: "homeace.scheduleEditScope", scope: PREFERENCE_SCOPE.user },
   /** Opening an entry leaves folded details folded ("Details beim Öffnen: eingeklappt lassen"). */
   keepDetailsFolded: { storageKey: "homeace.keepDetailsFolded", scope: PREFERENCE_SCOPE.user },
   /** How many runs new automations and scripts keep. */

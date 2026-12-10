@@ -27,6 +27,7 @@
         :type="type"
         :invalid-fields="invalidFields"
         :missing-fields="missingFields"
+        :time-zone="timeZone"
         has-sections
       />
 
@@ -84,6 +85,8 @@ const messages = useMessagesStore();
 const drafts = useDraftsStore();
 
 const type = ref<HelperType | null>(null);
+/** A schedule: HA's time zone, for "now" in the week editor. */
+const timeZone = ref<string | null>(null);
 /** The settings as HA has them, and the user's edited copy. */
 const saved = ref<HelperSettings | null>(null);
 const draft = ref<HelperSettings | null>(null);
@@ -143,6 +146,7 @@ async function load(): Promise<void> {
     // Another entry may have been opened meanwhile.
     if (entityId !== props.entry.entityId) return;
     type.value = view.type;
+    timeZone.value = view.timeZone ?? null;
     saved.value = view.settings;
     // Edits made before switching to another tab or entry come back.
     draft.value = structuredClone(toRaw(drafts.helpers[entityId]?.value) ?? view.settings);

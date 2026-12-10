@@ -18,6 +18,7 @@ describe("PREFERENCES", () => {
       "listLabels",
       "locale",
       "sceneAutoSave",
+      "scheduleEditScope",
       "seenVersion",
       "storedTraces",
       "technicalDetails",

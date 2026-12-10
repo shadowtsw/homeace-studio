@@ -2,6 +2,7 @@ import { defineStore } from "pinia";
 
 import { usePreference } from "@/composables/usePreference";
 import { PREFERENCES } from "@/constants/preferences";
+import { SCHEDULE_EDIT_SCOPE, type ScheduleEditScope } from "@/constants/schedules";
 import { DEFAULT_STORED_TRACES } from "@/constants/traces";
 import { preferredLocale, type AppLocale } from "@/i18n";
 
@@ -39,6 +40,14 @@ export const useSettingsStore = defineStore("settings", () => {
     defaultValue: preferredLocale(browserLanguages),
     isWritingDefaults: false,
   });
+  /**
+   * The week editor of a schedule changes the block on every day with the same time ("all") or only
+   * the one clicked ("one"); the choice stays (owner 10.12., dummy v82).
+   */
+  const scheduleEditScope = usePreference<ScheduleEditScope>({
+    preference: PREFERENCES.scheduleEditScope,
+    defaultValue: SCHEDULE_EDIT_SCOPE.all,
+  });
   /** Scenes save shortly after the last edit; off by default, saving stays a deliberate step. */
   const isSceneAutoSave = usePreference({
     preference: PREFERENCES.sceneAutoSave,
@@ -67,6 +76,7 @@ export const useSettingsStore = defineStore("settings", () => {
     isHidingGroupMisfits,
     locale,
     isSceneAutoSave,
+    scheduleEditScope,
     storedTraces,
   };
 });

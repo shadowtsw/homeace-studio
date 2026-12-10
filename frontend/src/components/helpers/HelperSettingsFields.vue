@@ -1,5 +1,13 @@
 <template>
-  <p v-if="fields.length === 0 && type !== 'input_select'" class="helper-settings__none">
+  <!-- A schedule: the week editor; in the settings tab on its own, in the dialog under "Wochenplan" -->
+  <template v-if="type === 'schedule'">
+    <ScheduleEditor v-if="hasSections" v-model="week" :time-zone="timeZone" is-in-detail />
+    <FormField v-else :label="t('schedule.panel.week')" is-group>
+      <ScheduleEditor v-model="week" class="helper-settings__week" is-new />
+    </FormField>
+  </template>
+
+  <p v-else-if="fields.length === 0 && type !== 'input_select'" class="helper-settings__none">
     {{ t("helper.fields.none") }}
   </p>
 
@@ -119,7 +127,10 @@ import FormSection from "@/components/common/FormSection.vue";
 import SelectField from "@/components/common/SelectField.vue";
 import SwitchToggle from "@/components/common/SwitchToggle.vue";
 import type { HelperSettings, HelperType } from "@/constants/helpers";
+import { emptyWeek, type HaScheduleWeek } from "@/core/schedules/scheduleFormat";
 import { badOptionIndexes, REQUIRED_HELPER_SETTINGS } from "@/utils/helperSettings";
+
+import ScheduleEditor from "./schedules/ScheduleEditor.vue";
 
 /** A section of the settings tab, its heading under helperSettings.sections. */
 type Section =
@@ -175,6 +186,8 @@ const FIELDS: Record<HelperType, Field[]> = {
     { key: "duration", section: "run", label: "duration", kind: "text", placeholder: "00:05:00" },
     { key: "restore", section: "run", label: "timerRestore", kind: "toggle" },
   ],
+  // The week editor instead of fields (components/helpers/schedules)
+  schedule: [],
 };
 
 const settings = defineModel<HelperSettings>({ required: true });
@@ -187,11 +200,21 @@ const props = defineProps<{
   missingFields?: readonly string[];
   /** Sections with heading and card (settings tab); flat without (the dialog). */
   hasSections?: boolean;
+  /** A schedule: HA's time zone, for "now" in the week editor. */
+  timeZone?: string | null;
 }>();
 
 const { t } = useI18n();
 
 const fields = computed(() => FIELDS[props.type]);
+
+/** A schedule's week, written back into the settings like every other field. */
+const week = computed({
+  get: (): HaScheduleWeek => (settings.value.week as HaScheduleWeek | undefined) ?? emptyWeek(),
+  set: (value: HaScheduleWeek) => {
+    settings.value.week = value;
+  },
+});
 
 type Part = { key: Section | "choices" | "all"; fields: Field[]; hasOptions: boolean };
 
