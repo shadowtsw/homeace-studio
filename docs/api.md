@@ -1027,7 +1027,7 @@ Express's 100 KB, and a larger body is `413 PAYLOAD_TOO_LARGE`.
   main file changed outside HomeAce (kept before the next save); `isTrimmedForSize` is true once
   older versions dropped out because all together grew too large. `path` is the file in HA that holds the version (the main file for
   the newest, its frozen copy, or `null`), `users` the entity IDs running on it. An own blueprint made
-  elsewhere starts with its content as version 1. `400 BLUEPRINT_PATH_INVALID` outside `homeace/` or
+  elsewhere starts with its content as version 1, **written on this first read** (see the note below). `400 BLUEPRINT_PATH_INVALID` outside `homeace/` or
   for a frozen copy.
 - `GET /api/blueprints/own/version?domain&path&number` → the recipe of that version (comparing,
   bringing back as a draft). `404 VERSION_NOT_FOUND`.
@@ -1041,7 +1041,12 @@ Express's 100 KB, and a larger body is `413 PAYLOAD_TOO_LARGE`.
   the one so far or one with a frozen copy. `note` counts towards that size. Saves nothing.
 - `GET /api/blueprints/own/behind?domain&path` → `[{ entityId, number, missing, unused }]` for each
   automation on an older version (a frozen copy): the version it runs on, and, against the newest,
-  the same `missing` / `unused` as `/own/plan`. Saves nothing.
+  the same `missing` / `unused` as `/own/plan`. Saves no blueprint.
+- **Note: these three GETs can write.** `/own/versions`, `/own/version` and `/own/behind` read the
+  version history of an own main file (`requireMainHistory`). An own blueprint without one (made
+  outside HomeAce, or before HomeAce kept versions) gets its history file on the first such call,
+  with the current content as version 1; nothing in HA changes. Known and kept on purpose for 0.17
+  (review 0.17, point 9b); building it in memory until the first save is a later clean-up.
 - `PUT /api/blueprints/own` `{ domain, path, recipe, note?, stayOn, allowDrop?, language? }` saves the
   next version (`BLUEPRINT_VERSION_SAVED`) → the versions. A main file changed outside HomeAce is
   first kept as a version of its own (`source: "outside"`). `stayOn`: entity IDs that keep the version

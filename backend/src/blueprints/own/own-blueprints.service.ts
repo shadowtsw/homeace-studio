@@ -517,7 +517,8 @@ export class OwnBlueprintsService {
 
   /**
    * The history of an own main file. One made outside HomeAce, or before it kept versions, starts
-   * with its current content as version 1.
+   * with its current content as version 1, written here: the GETs `/own/versions`, `/own/version`
+   * and `/own/behind` write the history file on their first call (docs/api.md, review 0.17 9b).
    *
    * @throws BadRequestException `BLUEPRINT_PATH_INVALID` for a path outside `homeace/` or a copy;
    *   NotFoundException `BLUEPRINT_NOT_FOUND`; UnprocessableEntityException `BLUEPRINT_REFUSED`.
