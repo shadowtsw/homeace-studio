@@ -44,7 +44,7 @@ describe("HelperSettingsFields: sections in the settings tab (owner, 05.12.)", (
 
   it("puts every field into a card of its section", () => {
     const wrapper = show({ type: "input_number", hasSections: true });
-    const cards = wrapper.findAll(".helper-settings__card");
+    const cards = wrapper.findAll(".helper-settings__section .form-section__card");
 
     expect(cards.map((card) => card.findAll(".helper-settings__field").length)).toEqual([3, 2]);
   });

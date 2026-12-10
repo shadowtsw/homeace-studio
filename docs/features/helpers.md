@@ -45,7 +45,9 @@ als …" helpers are config-entry helpers HomeAce Studio can write too ([group h
 
 **The "Einstellungen" tab** (owner, 05.12., 0.16.0) is laid out like "Eigenschaften" (`EntryProperties`): no
 heading "Einstellungen" under the tab of that name, one section per topic, each a heading (15px, 700) and its
-own card. `HelperSettingsFields` with `hasSections` groups the fields by their `section`:
+own card (`FormSection`; in the dialog flat, `isFlat`). The fields share a row in pairs and stand one below
+the other in a narrow column (`FormField isHalf`, [layout → Edit fields](../ui/layout.md#consistency)).
+`HelperSettingsFields` with `hasSections` groups the fields by their `section`:
 
 | Type | Sections |
 | --- | --- |
