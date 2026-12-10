@@ -173,6 +173,7 @@ Risk per area, quick checks and the check per HA release: [ha-compatibility.md](
 | automations / scripts editor | [features/flow-editor.md](features/flow-editor.md) |
 | scenes | [features/scenes.md](features/scenes.md) |
 | helpers | [features/helpers.md](features/helpers.md) |
+| schedule helper, the week editor, the time line with anchors | [features/schedules.md](features/schedules.md) |
 | folders, HA categories, tidy-up assistant | [features/folders.md](features/folders.md) |
 | labels: assign, manage, uses before delete | [features/labels.md](features/labels.md) |
 | icons, icon packs, icon search | [features/icons.md](features/icons.md) |

@@ -6,6 +6,8 @@
 //   node scripts/ha-check/run.mjs --ha stable        → another HA image tag (e.g. 2026.12.0); what an
 //                                                      older HA cannot do is left out and said so
 //   node scripts/ha-check/run.mjs --image <tag>      → an app image built before (no build)
+//   node scripts/ha-check/run.mjs --mitternacht      → also wait for HA's midnight with a schedule
+//                                                      (moves HA's time zone; up to half an hour more)
 //   node scripts/ha-check/run.mjs --down             → remove containers, volumes and network
 //
 // Every run starts HA and the app from scratch. Afterwards both keep running to look around
@@ -20,6 +22,7 @@ import { BLUEPRINT_CHECKS } from "./checks-blueprints.mjs";
 import { FLOW_CHECKS } from "./checks-flows.mjs";
 import { ENTITY_CHECKS } from "./checks-entities.mjs";
 import { GROUP_CHECKS } from "./checks-groups.mjs";
+import { SCHEDULE_CHECKS } from "./checks-schedules.mjs";
 import { SWITCH_AS_CHECKS } from "./checks-switch-as.mjs";
 import { TEMPLATE_CHECKS } from "./checks-templates.mjs";
 import { HOME_CHECKS } from "./checks-home.mjs";
@@ -99,6 +102,7 @@ async function main() {
     ...GROUP_CHECKS,
     ...SWITCH_AS_CHECKS,
     ...TEMPLATE_CHECKS,
+    ...SCHEDULE_CHECKS,
     ...BLUEPRINT_CHECKS,
   ];
   const { token, leftOut } = setup;

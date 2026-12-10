@@ -46,7 +46,7 @@ rules and pitfalls, and recipes.
   quick checks, known changes, check log
 - Columns (Navigation · List · Detail): [docs/ui/layout.md](docs/ui/layout.md),
   [navigation.md](docs/ui/navigation.md), [list.md](docs/ui/list.md), [detail.md](docs/ui/detail.md)
-- Features in [docs/features/](docs/features/): flow-editor, scenes, helpers, folders, areas, checkup, battery,
+- Features in [docs/features/](docs/features/): flow-editor, scenes, helpers, schedules, folders, areas, checkup, battery,
   themes, versions, dry-run, templates, blueprints, dependencies, run-history, entry-actions, live-updates,
   ai-mcp, entity-sorting, i18n
 
