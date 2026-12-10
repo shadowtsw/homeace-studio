@@ -113,6 +113,7 @@ node scripts/ha-check/run.mjs                 # HA beta, app from the working tr
 node scripts/ha-check/run.mjs --ha 2026.12.0  # another HA image tag (stable, a version)
 node scripts/ha-check/run.mjs --image <tag>   # an app image built before, no build
 node scripts/ha-check/run.mjs --down          # remove containers, volumes and network
+node scripts/ha-check/blueprint-schema.mjs --ha beta  # HA's blueprint schema against the gate, no HA started
 ```
 
 Every run starts from scratch. Afterwards both keep running to look around: HA on
