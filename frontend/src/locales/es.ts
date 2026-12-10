@@ -1995,7 +1995,7 @@ const es: MessageSchema = {
         timeout:
           "La dirección no respondió a tiempo. Inténtalo más tarde, o copia el texto y pégalo.",
         blocked:
-          "El navegador no pudo cargar la dirección. Ábrela tú, copia el texto y pégalo aquí.",
+          "El navegador no pudo cargar la dirección. Descarga el archivo y arrástralo aquí, o copia el texto y pégalo.",
         status: "La dirección responde con el error {status}. ¿Es correcto el enlace?",
         empty: "No hay nada dentro.",
       },

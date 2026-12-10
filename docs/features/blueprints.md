@@ -137,7 +137,8 @@ Not yet: helpers for durations, "Ansehen, was sich ändert" before replacing a b
 fetches the link (`fetchBlueprintText`: an "Import Blueprint" link is unpacked first, see below; only
 http(s), user and password dropped, a GitHub page or a gist turned into its raw file, no cookies, no
 referrer, 15 s, `content-length` and the streamed body cut at 1 MB; a forum link is not tried and asks
-for the copied text). **"Import Blueprint" links** (`unpackImportLink`): `my.home-assistant.io/redirect/blueprint_import/`
+for the copied text; a refused load (CORS) says to download the file and drop it, or to paste the
+text). **"Import Blueprint" links** (`unpackImportLink`): `my.home-assistant.io/redirect/blueprint_import/`
 (with or without the end slash), the link maker `my.home-assistant.io/create-link/?redirect=blueprint_import`
 and the address the button opens in one's own HA (`/_my_redirect/blueprint_import`,
 `/config/blueprint/dashboard/import`, any host) give their one `blueprint_url`, which then goes through

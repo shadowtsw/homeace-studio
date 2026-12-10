@@ -2024,7 +2024,7 @@ const fr: MessageSchema = {
         timeout:
           "L’adresse n’a pas répondu à temps. Réessayez plus tard, ou copiez le texte et collez-le.",
         blocked:
-          "Le navigateur n’a pas eu le droit de charger l’adresse. Ouvrez-la vous-même, copiez le texte et collez-le ici.",
+          "Le navigateur n’a pas eu le droit de charger l’adresse. Téléchargez le fichier et glissez-le ici, ou copiez le texte et collez-le.",
         status: "L’adresse répond avec l’erreur {status}. Le lien est-il correct ?",
         empty: "Il n’y a rien dedans.",
       },

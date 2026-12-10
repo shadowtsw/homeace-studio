@@ -1975,7 +1975,7 @@ const en: MessageSchema = {
         timeout:
           "The address did not answer in time. Try again later, or copy the text and paste it.",
         blocked:
-          "The browser was not allowed to load the address. Open it yourself, copy the text and paste it here.",
+          "The browser was not allowed to load the address. Download the file and drag it here, or copy the text and paste it.",
         status: "The address answers with error {status}. Is the link right?",
         empty: "There is nothing in it.",
       },

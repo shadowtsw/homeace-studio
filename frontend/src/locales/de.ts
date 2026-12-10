@@ -1997,7 +1997,7 @@ export default {
         timeout:
           "Die Adresse hat nicht rechtzeitig geantwortet. Versuch es später noch einmal oder kopier den Text und füg ihn ein.",
         blocked:
-          "Der Browser durfte die Adresse nicht laden. Öffne sie selbst, kopier den Text und füg ihn hier ein.",
+          "Der Browser durfte die Adresse nicht laden. Lad die Datei herunter und zieh sie hierher, oder kopier den Text und füg ihn ein.",
         status: "Die Adresse antwortet mit Fehler {status}. Stimmt der Link?",
         empty: "Da steht nichts drin.",
       },
