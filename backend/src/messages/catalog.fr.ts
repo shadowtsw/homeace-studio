@@ -119,6 +119,14 @@ export const CATALOG_FR: Catalog = {
   TEMPLATE_SETTING_LOCKED:
     "Cette version de Home Assistant ne permet plus de modifier le réglage « {field} » après la création de l'entrée. Rien n'a été modifié.",
   TEMPLATE_REFUSED: "Home Assistant n'a pas accepté l'entrée modèle. Rien n'a été modifié.",
+  SCHEDULE_SHAPE: "Le planning de la semaine n’a pas la forme attendue. Rien n’a été modifié.",
+  SCHEDULE_TIME:
+    "Une heure du planning n’est pas valide : De doit précéder À, 24:00 seulement comme fin. Rien n’a été modifié.",
+  SCHEDULE_OVERLAP: "Deux plages d’un même jour se chevauchent. Rien n’a été modifié.",
+  SCHEDULE_TOO_MANY:
+    "Trop de plages dans une journée (au plus {maxBlocks}) ou de valeurs supplémentaires sur une plage (au plus {maxData}). Rien n’a été modifié.",
+  SCHEDULE_EXTRA_INVALID:
+    "La valeur supplémentaire « {key} » ne convient pas : nom uniquement en a–z, 0–9 et _ (au plus 50 caractères, ni next_event, editable, friendly_name, icon), valeur texte (au plus 255 caractères), nombre ou oui/non. Rien n’a été modifié.",
   SCENE_SAVED: "Scène enregistrée dans Home Assistant.",
   SCENE_NOT_EDITABLE:
     "{entityId} ne peut pas être modifiée ici : la scène n'est pas dans scenes.yaml (elle provient par ex. d'un package).",

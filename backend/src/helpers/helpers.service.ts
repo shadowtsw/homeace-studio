@@ -1,8 +1,13 @@
 import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
-import { MESSAGE_ID } from "src/messages/message-ids";
+import { MESSAGE_ID, type MessageId } from "src/messages/message-ids";
 import { CATEGORY_SCOPE } from "../categories/categories.constants";
+import { SCHEDULE_PROBLEM, type ScheduleProblemCode } from "../core/schedules/scheduleCheck";
+import {
+  SCHEDULE_MAX_BLOCKS_PER_DAY,
+  SCHEDULE_MAX_DATA_KEYS,
+} from "../core/schedules/scheduleFormat";
 import { CategoriesService } from "../categories/categories.service";
 import { removeExtras } from "../entries/entry-extras";
 import { OVERLAY_REPOSITORY } from "../overlay/overlay.constants";
@@ -15,6 +20,7 @@ import {
   buildUpdatePayload,
   helperSettingsOf,
   HelperSettingsError,
+  ScheduleSettingsError,
   type HelperSettings,
 } from "./helper-payload";
 import {
@@ -22,6 +28,7 @@ import {
   ENTITY_LOOKUP_DELAY_MS,
   ENTITY_LOOKUP_WAIT,
   HELPER_REPOSITORY,
+  HELPER_TYPE,
   HELPER_TYPES,
   type HelperType,
 } from "./helpers.constants";
@@ -33,6 +40,20 @@ import { TEMPLATE_HANDLER } from "./templates/template-kinds";
 
 const ENTITY_ID_SEPARATOR = ".";
 
+/** The message for each problem of a schedule week (core/schedules/scheduleCheck.ts). */
+const SCHEDULE_MESSAGES: Record<ScheduleProblemCode, MessageId> = {
+  [SCHEDULE_PROBLEM.shape]: MESSAGE_ID.scheduleShape,
+  [SCHEDULE_PROBLEM.time]: MESSAGE_ID.scheduleTime,
+  [SCHEDULE_PROBLEM.order]: MESSAGE_ID.scheduleTime,
+  [SCHEDULE_PROBLEM.overlap]: MESSAGE_ID.scheduleOverlap,
+  [SCHEDULE_PROBLEM.tooManyBlocks]: MESSAGE_ID.scheduleTooMany,
+  [SCHEDULE_PROBLEM.tooManyData]: MESSAGE_ID.scheduleTooMany,
+  [SCHEDULE_PROBLEM.dataKey]: MESSAGE_ID.scheduleExtraInvalid,
+  [SCHEDULE_PROBLEM.dataKeyReserved]: MESSAGE_ID.scheduleExtraInvalid,
+  [SCHEDULE_PROBLEM.dataValue]: MESSAGE_ID.scheduleExtraInvalid,
+  [SCHEDULE_PROBLEM.dataText]: MESSAGE_ID.scheduleExtraInvalid,
+};
+
 /** A helper HA keeps in one of its storage collections, with what it stores about it. */
 type StorageHelper = {
   type: HelperType;
@@ -42,7 +63,12 @@ type StorageHelper = {
 };
 
 /** The settings of a storage helper as the form shows them. */
-export type HelperSettingsView = { type: HelperType; settings: HelperSettings };
+export type HelperSettingsView = {
+  type: HelperType;
+  settings: HelperSettings;
+  /** A schedule: HA's time zone, so "now" in the week editor is HA's time, not the browser's. */
+  timeZone?: string;
+};
 
 export type UpdateSettingsOptions = {
   entityId: string;
@@ -166,11 +192,11 @@ export class HelpersService {
    */
   async settings(entityId: string): Promise<HelperSettingsView> {
     const helper = await this.requireStorageHelper(entityId);
+    const settings = helperSettingsOf({ type: helper.type, item: helper.stored });
 
-    return {
-      type: helper.type,
-      settings: helperSettingsOf({ type: helper.type, item: helper.stored }),
-    };
+    if (helper.type !== HELPER_TYPE.schedule) return { type: helper.type, settings };
+
+    return { type: helper.type, settings, timeZone: await this.helpers.findTimeZone() };
   }
 
   /**
@@ -283,12 +309,29 @@ export class HelpersService {
   }
 
   /**
-   * Runs a payload builder; an invalid setting becomes `HELPER_SETTINGS_INVALID` with its field.
+   * Runs a payload builder; an invalid setting becomes `HELPER_SETTINGS_INVALID` with its field, a
+   * schedule week that breaks a rule `SCHEDULE_*` with the problem (code, day, block, extra).
    */
   private checked(build: () => Record<string, unknown>): Record<string, unknown> {
     try {
       return build();
     } catch (error) {
+      if (error instanceof ScheduleSettingsError) {
+        throw new BadRequestException(
+          apiError({
+            message: SCHEDULE_MESSAGES[error.problem.code],
+            details: {
+              params: {
+                ...Object.fromEntries(
+                  Object.entries(error.problem).filter(([, value]) => value !== undefined),
+                ),
+                maxBlocks: SCHEDULE_MAX_BLOCKS_PER_DAY,
+                maxData: SCHEDULE_MAX_DATA_KEYS,
+              },
+            },
+          }),
+        );
+      }
       if (error instanceof HelperSettingsError) {
         throw new BadRequestException(
           apiError({

@@ -1,3 +1,4 @@
+import { WEEKDAYS } from "../../core/schedules/scheduleFormat";
 import { HELPER_TYPE, type HelperType } from "../helpers.constants";
 
 import { DEFAULTS, TYPE_PAYLOADS, type HaPayload } from "./create-payload";
@@ -21,6 +22,8 @@ const SETTING_FIELDS: Record<HelperType, readonly string[]> = {
   [HELPER_TYPE.inputDatetime]: ["has_date", "has_time"],
   [HELPER_TYPE.counter]: ["initial", "step", "minimum", "maximum", "restore"],
   [HELPER_TYPE.timer]: ["duration", "restore"],
+  // HA replaces the whole week; a day left out would be empty afterwards
+  [HELPER_TYPE.schedule]: WEEKDAYS,
 };
 
 /** HA stores timer durations like "0:05:00"; the form shows "00:05:00". */
@@ -72,9 +75,28 @@ export function helperSettingsOf({ type, item }: HelperSettingsOfOptions): Helpe
       };
     case HELPER_TYPE.timer:
       return { duration: formDuration(item.duration), restore: item.restore ?? false };
+    case HELPER_TYPE.schedule:
+      return {
+        week: Object.fromEntries(
+          WEEKDAYS.map((day) => [day, Array.isArray(item[day]) ? item[day].map(formBlock) : []]),
+        ),
+      };
     default:
       return {};
   }
+}
+
+/**
+ * A block as the editor gets it: a copy, without an empty `data` (HA leaves it out when a block has
+ * no extras; the editor does too, so an unchanged week never looks edited).
+ */
+function formBlock(block: unknown): unknown {
+  const copy: unknown = structuredClone(block);
+  if (typeof copy !== "object" || copy === null || !("data" in copy)) return copy;
+  const { data, ...rest } = copy;
+  const isEmpty = typeof data === "object" && data !== null && Object.keys(data).length === 0;
+
+  return isEmpty ? rest : copy;
 }
 
 export type BuildUpdatePayloadOptions = {
@@ -97,7 +119,7 @@ export function buildUpdatePayload({
   const edited = new Set([STORAGE_ID_FIELD, ...SETTING_FIELDS[type]]);
   const kept = Object.fromEntries(Object.entries(stored).filter(([field]) => !edited.has(field)));
 
-  return { ...kept, ...TYPE_PAYLOADS[type](settings) };
+  return { ...kept, ...TYPE_PAYLOADS[type](settings, stored) };
 }
 
 export type BuildCopyPayloadOptions = {

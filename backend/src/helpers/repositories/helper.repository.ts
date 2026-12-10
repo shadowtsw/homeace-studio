@@ -55,6 +55,9 @@ export interface HelperRepository {
   /** Replaces a stored helper via `<type>/update`; the payload must carry all its fields. */
   update(options: UpdateHelperOptions): Promise<void>;
 
+  /** HA's time zone (`get_config`), e.g. "Europe/Berlin"; a schedule runs on it. */
+  findTimeZone(): Promise<string>;
+
   /** Deletes a helper of one of the storage types via `<type>/delete`. */
   remove(options: RemoveHelperOptions): Promise<void>;
 }

@@ -12,6 +12,8 @@ export const HELPER_TYPE = {
   inputDatetime: "input_datetime",
   counter: "counter",
   timer: "timer",
+  /** Week plan (0.17); its settings are the seven days, see core/schedules. */
+  schedule: "schedule",
 } as const;
 
 export type HelperType = (typeof HELPER_TYPE)[keyof typeof HELPER_TYPE];

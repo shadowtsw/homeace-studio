@@ -1,3 +1,5 @@
+import type { ScheduleProblem } from "../../core/schedules/scheduleCheck";
+
 /** Settings as the UI sends them (camelCase); validated and mapped to HA's field names here. */
 export type HelperSettings = Record<string, unknown>;
 
@@ -6,6 +8,14 @@ export class HelperSettingsError extends Error {
   constructor(readonly field: string) {
     super(`Invalid helper setting "${field}"`);
     this.name = HelperSettingsError.name;
+  }
+}
+
+/** The week of a schedule breaks a rule (core/schedules/scheduleCheck.ts names which). */
+export class ScheduleSettingsError extends HelperSettingsError {
+  constructor(readonly problem: ScheduleProblem) {
+    super("week");
+    this.name = ScheduleSettingsError.name;
   }
 }
 

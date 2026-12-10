@@ -135,7 +135,7 @@ area of the original (HA's own duplicate keeps only the flow). An automation cop
 original and copy do not both react to the same triggers. Answers `{ entityId }` with
 `ENTRY_DUPLICATED`; `400 FLOW_NOT_EDITABLE` / `FLOW_UNSUPPORTED` like the flow editor.
 
-Storage helpers (the 8 types of `POST /api/helpers`) are copied too: everything `<type>/list` has for
+Storage helpers (the 9 types of `POST /api/helpers`) are copied too: everything `<type>/list` has for
 them except the id, with the new name, through `<type>/create`; then folder, labels and area. HA starts
 the copy's value fresh. Group helpers are copied through HA's dialogs with kind and settings; members
 HA does not have are left out, and the answer says how many: `{ entityId, leftOutMembers }`. Template
@@ -387,7 +387,7 @@ Creates a helper in HA and optionally sorts it into a folder.
 ```
 
 - `type`: `input_boolean`, `input_button`, `input_number`, `input_text`, `input_select`, `input_datetime`,
-  `counter`, `timer`.
+  `counter`, `timer`, `schedule`.
 - `settings` per type (camelCase; mapped to HA's names in `backend/src/helpers/helper-payload/`):
   - `input_number`: `min`, `max` (required, max > min), `step` (1), `mode` (`slider` | `box`), `unitOfMeasurement`
   - `input_text`: `min` (0), `max` (100, at most 255), `mode` (`text` | `password`), `pattern`
@@ -395,9 +395,15 @@ Creates a helper in HA and optionally sorts it into a folder.
   - `input_datetime`: `hasDate`, `hasTime` (at least one true)
   - `counter`: `initial` (0), `step` (1), `minimum`, `maximum`, `restore` (true)
   - `timer`: `duration` (`HH:MM:SS`), `restore` (false)
+  - `schedule` (0.17): `week` = HA's seven days `monday` … `sunday`, each a list of `{ from, to, data? }`
+    (`HH:MM[:SS]`, `24:00:00` only as an end; `data`: extras, text ≤ 255, number or yes/no, keys
+    `a-z0-9_` up to 50, not `next_event` / `editable` / `friendly_name` / `icon`). Checked strictly before HA
+    ([features/schedules.md](features/schedules.md#rules)); a refusal is `400` with `SCHEDULE_SHAPE`,
+    `SCHEDULE_TIME`, `SCHEDULE_OVERLAP`, `SCHEDULE_TOO_MANY` (`params.maxBlocks`, `params.maxData`) or
+    `SCHEDULE_EXTRA_INVALID` (`params.key`), each with `params.day` / `params.index` where it applies.
 - Returns `{ "entityId": "input_number.terrasse_helligkeit" }` with `HELPER_CREATED` (201).
 - `400 HELPER_SETTINGS_INVALID` (`params.field`, the camelCase name) before anything is created in HA.
-- `DELETE /api/helpers/:entityId` deletes a storage helper (the 8 types above) via `<type>/delete`, removes
+- `DELETE /api/helpers/:entityId` deletes a storage helper (the 9 types above) via `<type>/delete`, removes
   its favorite and note, and deletes its category if HomeAce Studio created it and it became empty. A
   group helper goes to its own delete ([below](#group-helpers-apihelpersgroups)), a "Schalter als …" helper
   too ([below](#schalter-als-post-apihelpersswitch-as)).
@@ -405,7 +411,8 @@ Creates a helper in HA and optionally sorts it into a folder.
 - HA registers the entity a moment after creating the helper; the backend looks it up a few times
   (10 × 200 ms) before sorting it into the folder.
 - `GET /api/helpers/:entityId/settings` → `{ type, settings }`: a storage helper's settings as the form
-  shows them (the camelCase names above; "" for unset optional fields), read with `<type>/list`.
+  shows them (the camelCase names above; "" for unset optional fields), read with `<type>/list`. A
+  schedule also gets `timeZone` (HA's `get_config` → `time_zone`), so "now" in the editor is HA's time.
 - `PUT /api/helpers/:entityId/settings` `{ settings }` saves them (`HELPER_SETTINGS_SAVED`) and answers
   like GET. HA's `<type>/update` replaces the stored helper, so the backend sends all of it: name, icon
   and every field the form does not show (e.g. an `initial` of a number) go along unchanged; an

@@ -117,6 +117,14 @@ export const CATALOG_ES: Catalog = {
   TEMPLATE_SETTING_LOCKED:
     "Esta versión de Home Assistant no permite cambiar el ajuste “{field}” después de crear el ayudante. No se ha cambiado nada.",
   TEMPLATE_REFUSED: "Home Assistant no aceptó el ayudante de plantilla. No se ha cambiado nada.",
+  SCHEDULE_SHAPE: "El plan semanal no tiene la forma esperada. No se ha cambiado nada.",
+  SCHEDULE_TIME:
+    "Una hora del plan semanal no es válida: Desde debe ser antes de Hasta, 24:00 solo como final. No se ha cambiado nada.",
+  SCHEDULE_OVERLAP: "Dos bloques del mismo día se solapan. No se ha cambiado nada.",
+  SCHEDULE_TOO_MANY:
+    "Demasiados bloques en un día (como máximo {maxBlocks}) o valores adicionales en un bloque (como máximo {maxData}). No se ha cambiado nada.",
+  SCHEDULE_EXTRA_INVALID:
+    "El valor adicional «{key}» no sirve así: nombre solo con a–z, 0–9 y _ (como máximo 50 caracteres, ni next_event, editable, friendly_name, icon), valor texto (como máximo 255 caracteres), número o sí/no. No se ha cambiado nada.",
   SCENE_SAVED: "Escena guardada en Home Assistant.",
   SCENE_NOT_EDITABLE:
     "{entityId} no se puede editar aquí: la escena no está en scenes.yaml (p. ej. viene de un paquete).",

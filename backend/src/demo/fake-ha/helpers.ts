@@ -1,9 +1,11 @@
+import { WEEKDAYS } from "../../core/schedules/scheduleFormat";
 import { HELPER_DOMAINS } from "../../entries/entries.constants";
 import { HaCommandError } from "../../ha/ha-command.error";
 import type { HaEntityRegistryEntry } from "../../ha/ha.types";
 import { emit, setState, type FakeHaData } from "./data";
 import { addEntity, freeEntityId, removeEntity } from "./registry";
 import { requireRoom } from "./limits";
+import { applyScheduleState, checkedScheduleItem, SCHEDULE_TYPE } from "./schedules";
 import { DOMAIN_SEPARATOR, ERROR_CODE, slugify, text, type Payload } from "./shared";
 
 const HELPER_COMMAND = /^([a-z_]+)\/(create|delete|list|update)$/;
@@ -17,6 +19,7 @@ const HELPER_DEFAULTS: Record<string, Payload> = {
   input_datetime: { has_date: true, has_time: true },
   counter: { initial: 0, step: 1, restore: true },
   timer: { duration: "0:05:00", restore: false },
+  schedule: Object.fromEntries(WEEKDAYS.map((day) => [day, []])),
 };
 /** State attributes that are settings of the helper (the rest, like friendly_name, are not). */
 const HELPER_SETTING_ATTRIBUTES: Record<string, string[]> = {
@@ -80,8 +83,14 @@ function updateHelper({
 
   if (!entry) throw new HaCommandError(ERROR_CODE.notFound, "Helper not found");
 
-  const item = Object.fromEntries(Object.entries(payload).filter(([key]) => key !== idField));
+  const sent = Object.fromEntries(Object.entries(payload).filter(([key]) => key !== idField));
+  const item = type === SCHEDULE_TYPE ? checkedScheduleItem(sent) : sent;
   ha.helperItems.set(`${type}.${id}`, item);
+
+  if (type === SCHEDULE_TYPE) {
+    applyScheduleState({ ha, entityId: entry.entity_id, item });
+    return { id, ...item };
+  }
 
   const settings = Object.fromEntries(
     (HELPER_SETTING_ATTRIBUTES[type] ?? []).map((key) => [key, item[key]]),
@@ -130,6 +139,7 @@ export function helperCommand({
   }
 
   requireRoom({ ha, kind: "entries" });
+  const stored = helperType === SCHEDULE_TYPE ? checkedScheduleItem(payload) : { ...payload };
   const name = text(payload.name).trim();
   const helperId = slugify(name);
   const entityId = freeEntityId({ ha, domain: helperType, objectId: helperId });
@@ -152,7 +162,8 @@ export function helperCommand({
   });
 
   const id = entityId.split(DOMAIN_SEPARATOR)[1];
-  ha.helperItems.set(`${helperType}.${id}`, { ...payload });
+  ha.helperItems.set(`${helperType}.${id}`, stored);
+  if (helperType === SCHEDULE_TYPE) applyScheduleState({ ha, entityId, item: stored });
 
-  return { id, ...payload };
+  return { id, ...stored };
 }

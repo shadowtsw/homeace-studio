@@ -115,6 +115,14 @@ export const CATALOG_EN: Catalog = {
   TEMPLATE_SETTING_LOCKED:
     'This Home Assistant version does not let the setting "{field}" change after the helper was created. Nothing was changed.',
   TEMPLATE_REFUSED: "Home Assistant did not accept the template helper. Nothing was changed.",
+  SCHEDULE_SHAPE: "The week plan does not have the expected form. Nothing was changed.",
+  SCHEDULE_TIME:
+    "A time in the week plan is not valid: From must be before To, 24:00 only as an end. Nothing was changed.",
+  SCHEDULE_OVERLAP: "Two blocks on one day overlap. Nothing was changed.",
+  SCHEDULE_TOO_MANY:
+    "Too many blocks on one day (at most {maxBlocks}) or extra values on one block (at most {maxData}). Nothing was changed.",
+  SCHEDULE_EXTRA_INVALID:
+    "The extra value “{key}” does not work like this: name only from a–z, 0–9 and _ (at most 50 characters, not next_event, editable, friendly_name, icon), value text (at most 255 characters), number or yes/no. Nothing was changed.",
   SCENE_SAVED: "Scene saved in Home Assistant.",
   SCENE_NOT_EDITABLE:
     "{entityId} cannot be edited here: the scene is not in scenes.yaml (e.g. it comes from a package).",

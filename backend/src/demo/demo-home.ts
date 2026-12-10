@@ -63,6 +63,8 @@ export type DemoEntity = {
   groupOptions?: Record<string, unknown>;
   /** Template helpers: what HA stores as the options of the config entry (without its kind). */
   templateOptions?: Record<string, unknown>;
+  /** Schedule helpers: the week HA stores (monday … sunday); the state follows from it. */
+  scheduleWeek?: Record<string, unknown>;
   isDisabled?: boolean;
   isHidden?: boolean;
   /** "diagnostic" (battery, signal) or "config" (restart button); like integrations mark them. */
@@ -1245,7 +1247,70 @@ const LEGACY: DemoEntity[] = [
   },
 ];
 
+/** Extras of the demo schedules (HA keeps them per block and shows them while the block runs). */
+const COMFORT = { mode: "Comfort", temperature: 21.5 };
+const HOME_OFFICE = { mode: "Home office", temperature: 20.5 };
+const WORKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday"];
+
+/** A week where the same block stands on several days. */
+function scheduleWeek(spec: [string[], string, string, Record<string, unknown>?][]) {
+  const days = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+
+  return Object.fromEntries(
+    days.map((day) => [
+      day,
+      spec
+        .filter(([on]) => on.includes(day))
+        .map(([, from, to, data]) => ({ from, to, ...(data ? { data } : {}) })),
+    ]),
+  );
+}
+
 const HELPERS: DemoEntity[] = [
+  {
+    // Mo–Fr in the morning, Wednesday home office, Friday evening over midnight into Saturday
+    entityId: "schedule.heating_living_room",
+    name: "Heating plan living room",
+    state: "off",
+    platform: "schedule",
+    uniqueId: "heating_living_room",
+    category: "Climate/Heating",
+    areaId: "living_room",
+    labels: ["comfort"],
+    scheduleWeek: scheduleWeek([
+      [WORKDAYS, "06:00:00", "08:00:00", COMFORT],
+      [["wednesday"], "08:00:00", "16:30:00", HOME_OFFICE],
+      [["monday", "tuesday", "wednesday", "thursday"], "16:30:00", "22:00:00", COMFORT],
+      [["friday"], "16:30:00", "24:00:00", COMFORT],
+      [["saturday"], "00:00:00", "01:00:00", COMFORT],
+      [["saturday"], "08:00:00", "23:00:00", COMFORT],
+      [["sunday"], "08:00:00", "22:00:00", COMFORT],
+    ]),
+  },
+  {
+    // Without extras: Mo–Fr, the weekend, and every evening
+    entityId: "schedule.heating_bathroom",
+    name: "Heating plan bathroom",
+    state: "off",
+    platform: "schedule",
+    uniqueId: "heating_bathroom",
+    category: "Climate/Heating",
+    labels: ["comfort"],
+    scheduleWeek: scheduleWeek([
+      [WORKDAYS, "05:45:00", "07:00:00"],
+      [["saturday", "sunday"], "07:30:00", "09:30:00"],
+      [[...WORKDAYS, "saturday", "sunday"], "20:00:00", "21:00:00"],
+    ]),
+  },
+  {
+    entityId: "schedule.heating_home_office",
+    name: "Heating plan home office",
+    state: "off",
+    platform: "schedule",
+    uniqueId: "heating_home_office",
+    category: "Climate/Heating",
+    scheduleWeek: scheduleWeek([[["tuesday", "wednesday", "thursday"], "08:00:00", "17:00:00"]]),
+  },
   {
     entityId: "input_number.terrace_brightness",
     name: "Terrace brightness at night",

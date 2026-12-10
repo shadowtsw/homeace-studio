@@ -1,7 +1,9 @@
+import { keptOf, readScheduleWeek } from "../../core/schedules/scheduleCheck";
 import { HELPER_TYPE, type HelperType } from "../helpers.constants";
 
 import {
   HelperSettingsError,
+  ScheduleSettingsError,
   readBoolean,
   readChoice,
   readInteger,
@@ -59,8 +61,14 @@ export function buildHelperPayload({
   return { ...common, ...TYPE_PAYLOADS[type](settings) };
 }
 
-/** The settings part of the payload per helper type, checked; used for creating and updating. */
-export const TYPE_PAYLOADS: Record<HelperType, (settings: HelperSettings) => HaPayload> = {
+/**
+ * The settings part of the payload per helper type, checked; used for creating and updating.
+ * `stored` is what HA has when updating (a schedule keeps extras HA has already).
+ */
+export const TYPE_PAYLOADS: Record<
+  HelperType,
+  (settings: HelperSettings, stored?: Record<string, unknown>) => HaPayload
+> = {
   [HELPER_TYPE.inputBoolean]: () => ({}),
   [HELPER_TYPE.inputButton]: () => ({}),
   [HELPER_TYPE.inputNumber]: inputNumberPayload,
@@ -69,6 +77,7 @@ export const TYPE_PAYLOADS: Record<HelperType, (settings: HelperSettings) => HaP
   [HELPER_TYPE.inputDatetime]: inputDatetimePayload,
   [HELPER_TYPE.counter]: counterPayload,
   [HELPER_TYPE.timer]: timerPayload,
+  [HELPER_TYPE.schedule]: schedulePayload,
 };
 
 function inputNumberPayload(settings: HelperSettings): HaPayload {
@@ -144,6 +153,22 @@ function counterPayload(settings: HelperSettings): HaPayload {
     ...(minimum !== undefined ? { minimum } : {}),
     ...(maximum !== undefined ? { maximum } : {}),
   };
+}
+
+/**
+ * The seven days of a schedule, checked strictly and built fresh (core/schedules): HH:MM:SS,
+ * From before To, no overlap, a limited number of blocks, extras by HomeAce Studio's rules. An
+ * empty week is fine (HA keeps the schedule off). Extras HA has stored already stay as they are,
+ * even when their names break the rules.
+ *
+ * @throws ScheduleSettingsError naming the problem.
+ */
+function schedulePayload(settings: HelperSettings, stored?: Record<string, unknown>): HaPayload {
+  const read = readScheduleWeek(settings.week ?? {}, keptOf(stored));
+
+  if (read.problem) throw new ScheduleSettingsError(read.problem);
+
+  return { ...read.week };
 }
 
 function timerPayload(settings: HelperSettings): HaPayload {

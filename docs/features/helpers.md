@@ -7,7 +7,7 @@ als …" helpers are config-entry helpers HomeAce Studio can write too ([group h
 
 | Kind | Domains | Create, settings, copy, delete here | How the backend tells them apart |
 | --- | --- | --- | --- |
-| **Storage helpers** (HA keeps them in its storage collections) | `input_boolean`, `input_button`, `input_number`, `input_text`, `input_select`, `input_datetime`, `counter`, `timer` | yes | registry `platform` is one of `HELPER_TYPES` |
+| **Storage helpers** (HA keeps them in its storage collections) | `input_boolean`, `input_button`, `input_number`, `input_text`, `input_select`, `input_datetime`, `counter`, `timer`, `schedule` (0.17, [schedules.md](schedules.md)) | yes | registry `platform` is one of `HELPER_TYPES` |
 | **Group helpers** (a config entry of the integration `group`) | the members' kind: `light`, `sensor`, `switch` … (13 kinds) | yes, through HA's own dialogs ([below](#group-helpers)) | registry `platform: group` with a `config_entry_id`, that entry is of `group`, and the entity's `unique_id` is the entry ID |
 | **Schalter als …** (a config entry of `switch_as_x`) | `light`, `cover`, `fan`, `lock`, `siren`, `valve` | create and delete through HA's dialog, settings read only ([below](#schalter-als--switch_as_x)) | registry `platform: switch_as_x`, `unique_id` is the entry ID, `options.switch_as_x.entity_id` names the switch |
 | **Template helpers** (a config entry of the integration `template`, 0.17) | the kind: `sensor`, `binary_sensor`, `switch` … (20 kinds) | sensor and binary sensor yes; the other kinds read and delete here, change in HA ([below](#template-helpers)) | registry `platform: template` with a `config_entry_id`, that entry is of `template`, and the entity's `unique_id` is the entry ID |
@@ -57,6 +57,7 @@ the other in a narrow column (`FormField isHalf`, [layout → Edit fields](../ui
 | Date/time (`input_datetime`) | "Datum und Uhrzeit" |
 | Counter (`counter`) | "Zählen" (Startwert, Schrittweite, Minimum, Maximum), "Verhalten" (Neustart) |
 | Timer (`timer`) | "Ablauf" (Dauer, Neustart) |
+| Schedule (`schedule`, 0.17) | no section: the week editor fills the tab ([schedules.md](schedules.md)); in the dialog under "Wochenplan" |
 | On/off, button | no section, only "Keine weiteren Einstellungen nötig." |
 
 Group helpers: "Art der Gruppe" (`GroupSettingsView`), then "Mitglieder" and "Verhalten" (`GroupFields` with

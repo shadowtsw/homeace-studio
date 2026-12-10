@@ -104,6 +104,7 @@ export const DELETABLE_HELPER_DOMAINS: readonly string[] = [
   "input_datetime",
   "counter",
   "timer",
+  "schedule",
 ];
 
 /** Automations and scripts can be deleted when they live in automations.yaml / scripts.yaml. */

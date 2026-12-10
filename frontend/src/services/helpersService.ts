@@ -19,7 +19,12 @@ export async function createHelper(helper: NewHelper): Promise<string> {
 }
 
 /** The settings of a storage helper, as the form shows them. */
-export type HelperSettingsView = { type: HelperType; settings: HelperSettings };
+export type HelperSettingsView = {
+  type: HelperType;
+  settings: HelperSettings;
+  /** A schedule: HA's time zone, so "now" in the week editor is HA's time. */
+  timeZone?: string;
+};
 
 const settingsPath = (entityId: string): string =>
   `/helpers/${encodeURIComponent(entityId)}/settings`;
