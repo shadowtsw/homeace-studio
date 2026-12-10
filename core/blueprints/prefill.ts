@@ -58,6 +58,8 @@ export function formInputsOf(ingredients: Ingredient[]): FormInput[] {
     field: ingredient.field,
     isRequired: ingredient.role === INGREDIENT_ROLE.required,
     section: ingredient.section,
+    ...(ingredient.role === INGREDIENT_ROLE.optional ? { default: ingredient.default } : {}),
+    ...(ingredient.visible !== undefined ? { visible: ingredient.visible } : {}),
   }));
 }
 

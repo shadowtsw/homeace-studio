@@ -1,0 +1,140 @@
+# Rebuilt in the style of a widely used community cover blueprint (the original has no licence):
+# `visible` (HA 2026.11) on inputs, as one condition and as a list, every operator, and on a section.
+blueprint:
+  name: Cover with visible inputs
+  description: Opens a cover in the morning; shading only in summer.
+  domain: automation
+  author: HomeAce tests
+  homeassistant:
+    min_version: 2026.11.0
+  input:
+    cover:
+      name: Cover
+      selector:
+        entity:
+          filter:
+            - domain: cover
+    morning_section:
+      name: Morning
+      input:
+        morning_enabled:
+          name: Open in the morning
+          default: false
+          selector:
+            boolean: {}
+        morning_time:
+          name: Morning time
+          default: "07:00:00"
+          visible:
+            field: morning_enabled
+            value: true
+          selector:
+            time: {}
+        morning_use_sun:
+          name: Follow the sun
+          default: false
+          visible:
+            field: morning_enabled
+            value: true
+          selector:
+            boolean: {}
+        morning_sun_offset:
+          name: Sun offset
+          default: 0
+          visible:
+            - field: morning_enabled
+              value: true
+            - field: morning_use_sun
+              value: true
+          selector:
+            number:
+              min: -120
+              max: 120
+    shading_section:
+      name: Shading
+      visible:
+        field: mode
+        operator: in
+        value:
+          - summer
+          - always
+      input:
+        mode:
+          name: Mode
+          default: "off"
+          selector:
+            select:
+              options:
+                - "off"
+                - summer
+                - always
+        sun_sensor:
+          name: Sun sensor
+          visible:
+            field: mode
+            operator: not_eq
+            value: "off"
+          selector:
+            entity:
+              filter:
+                - domain: sensor
+    winter_only:
+      name: Only in winter
+      default: 5
+      visible:
+        field: mode
+        operator: eq
+        value: winter
+      selector:
+        number: {}
+    note_target:
+      name: Notify
+      default: ""
+      selector:
+        text: {}
+    note_title:
+      name: Title
+      default: Cover
+      visible:
+        field: note_target
+        operator: exists
+      selector:
+        text: {}
+    note_skipped:
+      name: Without notification
+      default: true
+      visible:
+        field: note_target
+        operator: not_exists
+      selector:
+        boolean: {}
+    never:
+      name: Never
+      default: 1
+      visible: false
+      selector:
+        number: {}
+triggers:
+  - trigger: time
+    at: !input morning_time
+actions:
+  - action: cover.open_cover
+    target:
+      entity_id: !input cover
+  - delay:
+      minutes: !input morning_sun_offset
+  - event: cover_morning
+    event_data:
+      use_sun: !input morning_use_sun
+      enabled: !input morning_enabled
+  - event: cover_shading
+    event_data:
+      mode: !input mode
+      sun: !input sun_sensor
+      winter: !input winter_only
+  - event: cover_note
+    event_data:
+      to: !input note_target
+      title: !input note_title
+      skipped: !input note_skipped
+      never: !input never

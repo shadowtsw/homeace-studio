@@ -64,7 +64,12 @@ export function substituteBlueprint({
   }
   const blueprint = readBlueprint(tree);
   const values = isRecord(payload.input) ? payload.input : {};
-  const result = substitute({ body: blueprint.body, inputs: blueprint.inputs, values });
+  const result = substitute({
+    body: blueprint.body,
+    inputs: blueprint.inputs,
+    sections: blueprint.sections,
+    values,
+  });
   if (!result.config) {
     throw new HaCommandError(BLUEPRINT_ERROR.unknownError, `Missing input ${result.missing[0]}`);
   }
@@ -198,6 +203,7 @@ function substituteUse({
   return substitute({
     body: blueprint.body,
     inputs: blueprint.inputs,
+    sections: blueprint.sections,
     values: isRecord(use.input) ? use.input : {},
     own: ownKeys,
   });

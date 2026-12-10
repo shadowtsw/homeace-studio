@@ -18,6 +18,11 @@ export const SINCE = {
    * expects it locked before and changeable from this release on.
    */
   binaryDeviceClassOptions: "2026.5",
+  /**
+   * `visible` on blueprint inputs and sections; before, HA refuses such a file on save. Not left
+   * out: the check expects that refusal before and the whole way from this release on.
+   */
+  blueprintVisible: "2026.11",
 };
 
 /** "2026.12.0b3" → 202612 */

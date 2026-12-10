@@ -239,6 +239,13 @@ const form = computed(() =>
     : null,
 );
 const fieldOf = (key: string) => form.value?.fields.find((field) => field.key === key) ?? null;
+// A marked ingredient that HA now hides (`visible`) is no longer marked, its list goes with it
+watch(
+  () => form.value?.hidden.includes(marked.value ?? ""),
+  (isHidden) => {
+    if (isHidden) marked.value = null;
+  },
+);
 const ingredientOf = (key: string) =>
   recipe.value?.ingredients.find((item) => item.key === key) ?? null;
 

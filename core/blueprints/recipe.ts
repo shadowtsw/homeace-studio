@@ -12,6 +12,7 @@ import { addBridges, bridgesIn, isJinjaName, useVariableForEntity } from "./form
 import { readBlueprint } from "./readBlueprint";
 import { fieldOf, THING_SELECTORS } from "./selectors";
 import { substitute } from "./substitute";
+import { hiddenInputs, visibilityInputs, withoutEmptyValues, type Visible } from "./visibility";
 import {
   copyTree,
   hasOwn,
@@ -55,6 +56,11 @@ export type Ingredient = {
    * `variables` exist).
    */
   bridges?: IngredientBridge[];
+  /**
+   * `visible` as the blueprint has it (HA 2026.11): shown only while its conditions hold. Kept as
+   * written and written again; HomeAce has no editor for it.
+   */
+  visible?: Visible;
 };
 
 export type IngredientBridge = { variable: string; isTriggerVariable?: boolean };
@@ -109,6 +115,7 @@ function ingredientOf(input: BlueprintInput): Ingredient {
     role: input.hasDefault ? INGREDIENT_ROLE.optional : INGREDIENT_ROLE.required,
     ...(input.hasDefault ? { default: copyTree(input.default) } : {}),
     section: input.section,
+    ...(input.visible !== undefined ? { visible: copyTree(input.visible) } : {}),
   };
 }
 
@@ -166,6 +173,7 @@ export function blueprintTree(recipe: Recipe): Raw {
     ...(ingredient.selector.kind
       ? { selector: { [ingredient.selector.kind]: copyTree(ingredient.selector.options) } }
       : {}),
+    ...(ingredient.visible !== undefined ? { visible: copyTree(ingredient.visible) } : {}),
   });
 
   // In the author's order: a section stands where its first ingredient stands
@@ -183,6 +191,7 @@ export function blueprintTree(recipe: Recipe): Raw {
       ...(section.description ? { description: section.description } : {}),
       ...(section.icon ? { icon: section.icon } : {}),
       ...(section.collapsed ? { collapsed: true } : {}),
+      ...(section.visible !== undefined ? { visible: copyTree(section.visible) } : {}),
       input: inner,
     };
   };
@@ -228,7 +237,37 @@ export function fillRecipe({
   own?: Raw;
 }) {
   const blueprint = readRecipeAsBlueprint(recipe);
-  return substitute({ body: blueprint.body, inputs: blueprint.inputs, values, own: ownKeys ?? {} });
+  return substitute({
+    body: blueprint.body,
+    inputs: blueprint.inputs,
+    sections: blueprint.sections,
+    values,
+    own: ownKeys ?? {},
+  });
+}
+
+/**
+ * The ingredients HA hides by `visible` with these values (HA 2026.11): HA runs them with their
+ * default and never asks for them. Empty values count as not given, as HomeAce stores them.
+ */
+export function hiddenIngredients({
+  recipe,
+  values,
+}: {
+  recipe: Recipe;
+  values: Raw;
+}): Set<string> {
+  const inputs = visibilityInputs({
+    inputs: recipe.ingredients.map((item) => ({
+      key: item.key,
+      section: item.section,
+      hasDefault: item.role === INGREDIENT_ROLE.optional,
+      ...(item.role === INGREDIENT_ROLE.optional ? { default: item.default } : {}),
+      ...(item.visible !== undefined ? { visible: item.visible } : {}),
+    })),
+    sections: recipe.sections,
+  });
+  return hiddenInputs({ inputs, values: withoutEmptyValues(values) });
 }
 
 // ---- Making and dropping ingredients (scene B, scene E) -----------------------------------------

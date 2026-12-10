@@ -1,0 +1,50 @@
+import { INGREDIENT_ROLE, type Ingredient, type Recipe } from "../../core/blueprints/recipe";
+import { planFor } from "./own-blueprints.service";
+
+function ingredient(key: string, extra: Partial<Ingredient> = {}): Ingredient {
+  return {
+    key,
+    name: key,
+    description: "",
+    selector: { kind: "entity", options: {} },
+    field: "thing",
+    role: INGREDIENT_ROLE.required,
+    section: null,
+    ...extra,
+  };
+}
+
+const recipe: Recipe = {
+  formatVersion: 1,
+  domain: "automation",
+  name: "Cover",
+  description: "",
+  author: "",
+  sourceUrl: "",
+  minVersion: "",
+  ingredients: [
+    ingredient("cover"),
+    ingredient("shading", {
+      selector: { kind: "boolean", options: {} },
+      field: "boolean",
+      role: INGREDIENT_ROLE.optional,
+      default: false,
+    }),
+    ingredient("sun_sensor", { visible: { field: "shading", value: true } }),
+  ],
+  sections: [],
+  flow: {},
+};
+
+describe("planFor", () => {
+  it("does not count a required ingredient HA hides by visible as missing", () => {
+    expect(planFor(recipe, { cover: "cover.living" })).toEqual({ missing: [], unused: [] });
+  });
+
+  it("counts it once it shows", () => {
+    expect(planFor(recipe, { cover: "cover.living", shading: true })).toEqual({
+      missing: ["sun_sensor"],
+      unused: [],
+    });
+  });
+});

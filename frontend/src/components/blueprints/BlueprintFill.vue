@@ -164,7 +164,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, useTemplateRef } from "vue";
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
@@ -264,6 +264,13 @@ const form = computed(() =>
     : null,
 );
 const fieldOf = (key: string) => form.value?.fields.find((field) => field.key === key) ?? null;
+// A marked ingredient that HA now hides (`visible`) is no longer marked, its list goes with it
+watch(
+  () => form.value?.hidden.includes(current.value?.marked ?? ""),
+  (isHidden) => {
+    if (isHidden) fillStore.mark(null);
+  },
+);
 const ingredientOf = (key: string) =>
   current.value?.recipe.ingredients.find((item) => item.key === key) ?? null;
 

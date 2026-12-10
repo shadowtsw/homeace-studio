@@ -7,6 +7,7 @@
 import { sleep } from "../devtools.mjs";
 import { assert } from "./checks.mjs";
 import { TEST_DATA, TIMING } from "./constants.mjs";
+import { isOlderThan, SINCE } from "./older-ha.mjs";
 
 const DOMAIN = "automation";
 const { main, copy, onCopy, onMain } = TEST_DATA.ownBlueprint;
@@ -51,6 +52,11 @@ const IMPORTED = VERSION_1.replace(
 );
 
 export const BLUEPRINT_CHECKS = [
+  {
+    area: "Blueprint files",
+    name: "app: inputs shown only when (visible) are taken, read back from HA, hidden ones run with their default",
+    run: checkVisibleThroughApp,
+  },
   {
     area: "Blueprint files",
     name: "app: check and import a text, read it as a recipe, make and change an automation from it",
@@ -272,6 +278,147 @@ async function checkThroughApp(context) {
     "the imported blueprint is still listed",
   );
   return `${path}: checked, imported once, read as a recipe, automation made and changed, delete refused in use, deleted`;
+}
+
+/**
+ * `visible` (HA 2026.11, 0.17.0 test finding 2): "extra" is required, but shown only while "with_extra"
+ * is on. The step switches "extra" on whenever HA hands it a value, so it shows what HA does with
+ * the value of a hidden input.
+ */
+const VISIBLE_BLUEPRINT = [
+  "blueprint:",
+  "  name: HA check visible",
+  "  description: Switches the target on, and the extra one only when it is shown.",
+  "  domain: automation",
+  "  input:",
+  "    target:",
+  "      name: Target",
+  "      selector:",
+  "        entity:",
+  "          filter:",
+  "            domain: input_boolean",
+  "    extra_section:",
+  "      name: Extra",
+  "      input:",
+  "        with_extra:",
+  "          name: With extra",
+  "          default: false",
+  "          selector:",
+  "            boolean: {}",
+  "        extra:",
+  "          name: Extra",
+  "          visible:",
+  "            field: with_extra",
+  "            value: true",
+  "          selector:",
+  "            entity:",
+  "              filter:",
+  "                domain: input_boolean",
+  "triggers:",
+  "  - trigger: event",
+  "    event_type: homeace_ha_check_never",
+  "variables:",
+  "  extra_id: !input extra",
+  "actions:",
+  "  - action: input_boolean.turn_on",
+  "    target:",
+  "      entity_id: !input target",
+  "  - if:",
+  "      - condition: template",
+  "        value_template: \"{{ extra_id is string and extra_id != '' }}\"",
+  "    then:",
+  "      - action: input_boolean.turn_on",
+  "        target:",
+  "          entity_id: \"{{ extra_id }}\"",
+  "",
+].join("\n");
+
+/**
+ * The way of 0.17.0 test finding 2 on a real HA: the app takes a blueprint with `visible`, HA saves
+ * and lists it, the app reads it back with the place of the hidden input (further marker rounds), a
+ * required input HA hides does not block creating, and HA runs a hidden input with nothing, whatever
+ * value is stored. Before HA 2026.11 HA refuses the file and the app says so.
+ */
+async function checkVisibleThroughApp(context) {
+  const { path } = TEST_DATA.visibleBlueprint;
+  const ref = `domain=${DOMAIN}&path=${encodeURIComponent(path)}`;
+  const { version } = await context.socket.call("get_config");
+
+  const preview = await context.app.ok("POST", "/api/blueprints/check", {
+    text: VISIBLE_BLUEPRINT,
+  });
+  const extra = preview.recipe?.ingredients.find((item) => item.key === "extra");
+  assert(
+    preview.isOk && extra?.visible?.field === "with_extra",
+    `check answered ${JSON.stringify(preview).slice(0, 300)}`,
+  );
+
+  if (isOlderThan(version, SINCE.blueprintVisible)) {
+    const refused = await context.app.request("POST", "/api/blueprints/import", {
+      text: VISIBLE_BLUEPRINT,
+      path,
+    });
+    assert(refused.status >= 400, `HA ${version} took visible: ${refused.status}`);
+    const listedNow = await context.app.ok("GET", "/api/blueprints");
+    assert(!listedNow.some((item) => item.path === path), "a refused file is listed");
+    return `HA ${version} refuses visible on save (${refused.status} ${refused.message}); the app checks it and says so`;
+  }
+
+  await context.app.ok("POST", "/api/blueprints/import", { text: VISIBLE_BLUEPRINT, path });
+  const target = await createBoolean(context);
+  const other = await createBoolean(context);
+  let entityId = null;
+  try {
+    const row = (await context.app.ok("GET", "/api/blueprints")).find((item) => item.path === path);
+    assert(row && row.error === null, `HA lists it as ${JSON.stringify(row)}`);
+
+    // Read back through blueprint/substitute: "extra" is hidden with markers alone
+    const view = await context.app.ok("GET", `/api/blueprints/read?${ref}`);
+    // "extra" is read by a variable only: the recipe keeps that bridge with the ingredient, not in the flow
+    const flow = JSON.stringify(view.checked.recipe?.flow ?? {});
+    const extra = view.checked.recipe?.ingredients?.find((item) => item.key === "extra");
+    const bridges = (extra?.bridges ?? []).map((bridge) => bridge.variable);
+    assert(
+      view.checked.isOk && bridges.includes("extra_id") && flow.includes('"!input":"target"'),
+      `read back without the hidden place: ${JSON.stringify(extra?.bridges ?? null)} ${flow.slice(0, 200)}`,
+    );
+
+    // Hidden and required: creating is not blocked, HA runs it with nothing
+    const created = await context.app.ok("POST", "/api/blueprints/flows", {
+      domain: DOMAIN,
+      path,
+      name: "Check visible",
+      values: { target, extra: other },
+    });
+    entityId = created.entityId;
+    await runsAndSwitches(context, { entityId, target });
+    await sleep(TIMING.runMs);
+    assert(
+      (await stateOf(context, other)) === "off",
+      `HA used the value of a hidden input: ${other} is ${await stateOf(context, other)}`,
+    );
+
+    // Shown now: required again, and HA uses the value
+    const missing = await context.app.request("PUT", `/api/blueprints/flows/${entityId}/values`, {
+      values: { target, with_extra: true },
+    });
+    assert(missing.status === 422, `a shown required input without value gave ${missing.status}`);
+    await context.app.ok("PUT", `/api/blueprints/flows/${entityId}/values`, {
+      values: { target, with_extra: true, extra: other },
+    });
+    await sleep(TIMING.settleMs);
+    await runsAndSwitches(context, { entityId, target: other });
+  } finally {
+    if (entityId) await context.app.request("DELETE", `/api/flows/${entityId}`);
+    await sleep(TIMING.settleMs);
+    await context.app.request("DELETE", `/api/blueprints?${ref}`);
+    for (const boolean of [target, other]) {
+      await context.socket
+        .call("input_boolean/delete", { input_boolean_id: boolean.slice("input_boolean.".length) })
+        .catch(() => {});
+    }
+  }
+  return `${path}: taken, listed by HA, read back with the hidden place, created with a hidden required input; HA ignored its value, then used it once shown`;
 }
 
 /** A place for own steps (`action` selector) and a target typed as YAML (`object`, 0.17 point 6). */

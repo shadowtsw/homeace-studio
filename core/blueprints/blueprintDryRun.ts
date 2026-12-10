@@ -23,6 +23,7 @@ export function dryRunInputForBlueprint({
   const filled = substitute({
     body: blueprint.body,
     inputs: blueprint.inputs,
+    sections: blueprint.sections,
     values,
     own: own ?? {},
   });

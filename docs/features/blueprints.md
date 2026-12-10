@@ -47,6 +47,7 @@ Not yet: helpers for durations, "Ansehen, was sich ändert" before replacing a b
 | --- | --- |
 | Types, codes, limits, allow-lists (header, input, section, body keys per domain) | `core/blueprints/blueprintFormat.ts` |
 | Gate ("Türsteher"): size, fresh copy, schema, undefined inputs | `core/blueprints/gate.ts` |
+| `visible` of inputs and sections (HA 2026.11): schema, combining, which inputs HA hides | `core/blueprints/visibility.ts` |
 | Reader: tree → model (inputs flat with section, places, formulas, unused, undefined) | `core/blueprints/readBlueprint.ts` |
 | Selector → field kind, thing filters (new `filter:` and old fields), matching against facts | `core/blueprints/selectors.ts` |
 | Recipe: from blueprint / automation, back to a blueprint tree, fill in, make / fix ingredients, things in a flow | `core/blueprints/recipe.ts` |
@@ -70,6 +71,7 @@ Not yet: helpers for durations, "Ansehen, was sich ändert" before replacing a b
 | Backend: the check in a worker with time and memory limits, at most two at once per lane | `check/run-in-worker.ts`, `check/blueprint-check.worker.ts`, `check/blueprint-checker.service.ts` |
 | Backend: a value typed as YAML (`POST …/yaml-value`), read in the same worker | `checkYamlValue` in `check/blueprint-check.ts`, `BlueprintCheckerService.checkYamlValue` |
 | Backend: list rows, reading an installed blueprint through markers | `backend/src/blueprints/blueprint-read.ts` |
+| Backend: further marker rounds for inputs HA hides by `visible` | `backend/src/blueprints/marker-rounds.ts` |
 | Backend: paths HomeAce writes (import, own, frozen copy, free name) | `backend/src/blueprints/blueprint-paths.ts` |
 | Backend: make a flow from a blueprint, change its values (A3, A4) | `backend/src/blueprints/blueprint-flows.service.ts`, `blueprint-flows.controller.ts` |
 | Backend: values from the browser → fresh plain copy within limits | `backend/src/blueprints/blueprint-values.ts` |
@@ -115,6 +117,8 @@ Not yet: helpers for durations, "Ansehen, was sich ändert" before replacing a b
 | Changing values (A4): the flow tab, drafts per entry | `components/blueprints/BlueprintValuesView.vue`, `EntryFlowTab.vue`, `draftsStore.blueprintValues` |
 | "Blueprint holen" (A5): "Import Blueprint" link unpacked (`unpackImportLink`), link → raw file, fetch with limits, file read | `utils/blueprints/fetchBlueprint.ts` |
 | A5 steps (start, checking, refused, preview), save new / copy / replace | `stores/blueprintImportStore.ts`, `components/blueprints/BlueprintImport.vue` (button in `BlueprintList.vue`) |
+| Why a text was refused, in one sentence (an unknown key by name and input) | `utils/blueprints/gateProblemText.ts` |
+| "Nur sichtbar, wenn …" of an ingredient (`visible`), in the tile's window | `utils/blueprints/visibleText.ts`, `IngredientWindow.vue` |
 | Drafts of own blueprints (B new, E existing): modes, words, flow changes, save, switch over | `stores/ownBlueprintStore.ts` |
 | B page ("Blueprint daraus machen"): name, recipe, save line, then "umstellen" | `components/blueprints/OwnBlueprintNew.vue` (opened from `EntryDetailHeader.vue` and the entry's context menu, shown by `StudioDetail.vue`) |
 | Editing on the recipe page: drag zones, "Fest eingestellt", window with mode switch, context menu on places | `RecipeView.vue`, `RecipeCard.vue`, `FixedTile.vue`, `IngredientWindow.vue`, `utils/blueprints/placeMenu.ts` |
@@ -340,8 +344,8 @@ before anything is saved.
   (`timeout`). Within the limits a check takes at most about 2 s on a desktop PC; the largest real
   blueprint (685 KB, 11 442 values) takes 0.36 s. The written YAML is measured before it is read
   back, so a text that grows too large when written is refused without the second read.
-- **Reading an installed blueprint has a gap:** an input HA hides with `visible` comes back from
-  `blueprint/substitute` as its default instead of a marker, so its place is missing in the recipe.
+- **Reading an installed blueprint with `visible`:** see [Inputs shown only when
+  (`visible`)](#inputs-shown-only-when-visible-ha-202611).
 - **Write YAML like HA reads it.** `writeYaml` leaves a text plain only when it is a word, an entity ID
   or a sentence without YAML signs, and not a reserved word; everything else is in double quotes.
   Numbers with an exponent get a dot and a sign (`1.0e+21`). Texts over several lines become literal
@@ -475,6 +479,71 @@ before anything is saved.
   HA takes no target that is a plain text.
 - **An edited flow keeps only used ingredients** (`dropUnused`): one that loses its last place goes,
   and the toast names it; a variable a template reads counts as used.
+
+## Inputs shown only when (`visible`, HA 2026.11)
+
+0.17.0 test finding 2: a widely used community cover blueprint (176 KB, 86 inputs, 49 with
+`visible`) was refused 49 times as `unknownKey`. HA knows `visible` since 2026.11 (HA commit
+`bd1a16a51`, `helpers/field_visibility.py`, `components/blueprint/schemas.py` and `models.py`).
+
+**HA's rules** (read from HA 2026.12.1's own code, rebuilt in `core/blueprints/visibility.ts`):
+
+- `visible` on an input and on a whole section: `true`, `false`, one condition or a list (all
+  must hold; an empty list holds). A section's conditions hold for each of its inputs on top of
+  their own (`_combine_visible`).
+- A condition is exactly one of `{ field, operator?: eq | not_eq, value: scalar }` (no operator:
+  `eq`), `{ field, operator: in | not_in, value: [scalar, …] }`, `{ field, operator: exists |
+  not_exists }`. `field` names an input anywhere in the blueprint (sections are flat).
+- HA compares against the stored values with the defaults filled in, with Python's `==` (`true ==
+  1`, a text only equals a text). `exists` means neither nothing nor `""` (`0`, `false`, `[]`
+  exist). A hidden input reads as absent to the other conditions; hiding repeats until nothing
+  changes (`get_hidden_fields`). HA's own form compares with `===` and goes once in dependency
+  order; HomeAce follows the server, which decides what runs.
+- **A hidden input runs with its default** (none: nothing), whatever value is stored, and a hidden
+  required input is never missing (`inputs_with_default`). HA's form hides the row (a section only
+  when all its inputs are hidden) and keeps the stored value in `use_blueprint.input`.
+
+**In HomeAce:**
+
+- **Gate:** `visible` is in the allow-lists of inputs and sections and checked strictly
+  (`readVisible`): only the forms above, at most `MAX_VISIBLE_CONDITIONS` (20) conditions and
+  `MAX_VISIBLE_VALUES` (100) values in a list, `field` a text of at most 100 characters, compared
+  texts at most 500. Anything else is `badVisible` with the exact path and a `reason`
+  (`VISIBLE_PROBLEM`); other unknown keys stay `unknownKey`.
+- **Carried through:** `BlueprintInput`, `BlueprintSection` and `Ingredient` keep `visible` as
+  written; `blueprintTree` writes it again (own blueprints, versions, frozen copies and copies all
+  go through it). Round trip test: `visibility.spec.ts`.
+- **Filling in:** `substitute` (dry run, `fillRecipe`, the demo's fake HA) hides like HA.
+  `buildForm` marks hidden inputs `FIELD_STATE.hidden`, leaves them out of need, plug and settings
+  and never counts them as missing (`isVisibleApplied`, off where the whole recipe is shown). The
+  backend checks values with the same form, so a hidden required input does not block creating.
+- **Installed blueprints:** reading one through markers alone loses the places of hidden inputs
+  (HA puts the default there). `markerRounds` asks `blueprint/substitute` again with values that
+  show them (`eq`/`in`: the named value, `not_exists`: nothing, markers elsewhere), and
+  `mergeRounds` takes those places back; at most `MAX_MARKER_ROUNDS` (8) calls. The community
+  file needs 4 and has no gap. Gaps left: `visible: false`, conditions that never hold, an input
+  whose own value decides whether it shows (its place would hold a value, not a marker).
+- **Versions:** a required input HA hides is not missing in `planFor` (core `hiddenIngredients`),
+  so it never keeps an automation on its version.
+- **UI:** while filling in (A3) and changing values (A4) a tile disappears and comes back live as
+  the inputs it depends on change (`RecipeView` applies the form's `hidden` only when it has
+  values); a section with nothing left shown goes with it, as in HA. Its value stays in the draft
+  and is saved like HA's form keeps it; HA runs the default. A marked tile that hides is no longer
+  marked. The first open tile and "Noch offen" skip hidden inputs. Looking at a blueprint (A2),
+  the import preview and editing an own one (E) show every ingredient; the tile's window says
+  "Nur sichtbar, wenn „Morgens öffnen“ an ist." with the inputs' names ("Nie sichtbar …" for
+  `false`). There is no editor for `visible`; it stays as the file has it.
+- **Refused text:** an unknown key is named with the first input it sits at ("Diese Blueprint
+  nutzt etwas, das HomeAce noch nicht kennt: „xyz“ bei „morning_time“.") and the number of other
+  places; a `visible` HA would not read says so for its input. Names are plain text, at most 60
+  characters. Before 0.17.0 the page asked whether the YAML was broken.
+- **Ownership limits:** an ingredient another one depends on can still be fixed or dropped in an
+  own blueprint (E); the dependent one then reads it as absent, which HA does too. No warning yet.
+- **HA check:** `checkVisibleThroughApp` (`scripts/ha-check/checks-blueprints.mjs`): the app takes
+  such a file, HA lists it, the app reads it back with the hidden place, a hidden required input
+  does not block creating, HA ignores its stored value and uses it once shown. Before HA 2026.11 it
+  expects HA's refusal on save. `scripts/ha-check/blueprint-schema.mjs` compares HA's schema with
+  the gate in every HA release check.
 
 ## Device fields: what the backend delivers (package 0, 2026-12-07)
 

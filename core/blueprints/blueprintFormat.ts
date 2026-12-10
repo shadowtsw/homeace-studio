@@ -8,6 +8,8 @@
  * (`inputRef.ts`); whoever parses YAML turns the tag into it, and `yamlWriter.ts` turns it back.
  */
 
+import type { Visible } from "./visibility";
+
 /** The key of an input place in a JSON tree: `{ "!input": "motion_sensor" }`. */
 export const INPUT_TAG = "!input";
 
@@ -57,6 +59,8 @@ export type BlueprintInput = {
   default?: unknown;
   /** The key of its section, or null at the top. */
   section: string | null;
+  /** Its own `visible` (HA 2026.11) as written; the section's comes on top (`visibility.ts`). */
+  visible?: Visible;
 };
 
 export type BlueprintSection = {
@@ -66,6 +70,8 @@ export type BlueprintSection = {
   icon: string;
   collapsed: boolean;
   inputs: string[];
+  /** `visible` of the whole section (HA 2026.11) as written. */
+  visible?: Visible;
 };
 
 /** Where an input sits in the body. */
@@ -135,6 +141,11 @@ export const GATE_PROBLEM = {
   badInputName: "badInputName",
   /** An input defined twice (in two sections). */
   duplicateInput: "duplicateInput",
+  /**
+   * A `visible` of an input or section that does not fit HA's schema (params: reason, a
+   * `VISIBLE_PROBLEM` code).
+   */
+  badVisible: "badVisible",
   /** An `!input` that names no defined input. */
   undefinedInput: "undefinedInput",
   /** A selector with more than one kind, or not a mapping. */
@@ -242,6 +253,13 @@ export const HEADER_KEYS = [
   "homeassistant",
   "input",
 ] as const;
-export const INPUT_KEYS = ["name", "description", "default", "selector"] as const;
-export const SECTION_KEYS = ["name", "description", "icon", "collapsed", "input"] as const;
+export const INPUT_KEYS = ["name", "description", "default", "selector", "visible"] as const;
+export const SECTION_KEYS = [
+  "name",
+  "description",
+  "icon",
+  "collapsed",
+  "visible",
+  "input",
+] as const;
 export const HOMEASSISTANT_KEYS = ["min_version"] as const;

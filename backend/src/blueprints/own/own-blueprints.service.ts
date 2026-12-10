@@ -12,7 +12,7 @@ import { apiError } from "src/common/api/api-response";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { checkAdopt } from "../../core/blueprints/adopt";
 import { GATE_PROBLEM, type BlueprintDomain } from "../../core/blueprints/blueprintFormat";
-import { INGREDIENT_ROLE, type Recipe } from "../../core/blueprints/recipe";
+import { hiddenIngredients, INGREDIENT_ROLE, type Recipe } from "../../core/blueprints/recipe";
 import { hasOwn, plainText } from "../../core/blueprints/tree";
 import { EditorService } from "../../editor/editor.service";
 import type { VersionUser } from "../../versions/versions.model";
@@ -748,14 +748,23 @@ function cleanNote(note: string): string {
   return plainText({ text: note, maxLength: NOTE_MAX_LENGTH, isMultiline: true });
 }
 
-/** Missing required values and values for ingredients the new recipe no longer has. */
+/**
+ * Missing required values and values for ingredients the new recipe no longer has. A required
+ * ingredient HA hides by `visible` is not missing: HA runs it with nothing.
+ */
 export function planFor(
   recipe: Recipe,
   values: Record<string, unknown>,
 ): Pick<UpdatePlanRow, "missing" | "unused"> {
   const keys = new Set(recipe.ingredients.map((item) => item.key));
+  const hidden = hiddenIngredients({ recipe, values });
   const missing = recipe.ingredients
-    .filter((item) => item.role === INGREDIENT_ROLE.required && !hasValue(values, item.key))
+    .filter(
+      (item) =>
+        item.role === INGREDIENT_ROLE.required &&
+        !hidden.has(item.key) &&
+        !hasValue(values, item.key),
+    )
     .map((item) => item.key);
   const unused = Object.keys(values).filter((key) => !keys.has(key));
   return { missing, unused };

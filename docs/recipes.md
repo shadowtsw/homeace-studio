@@ -152,6 +152,10 @@ beta week, so a fix can be ready on release day. The areas and quick checks are 
    trigger, condition, translations, frontend, WebSocket, ingress, Supervisor, apps.
    Also look for anything new around blueprints (schema, versions, import, re-import, editor). Our planned
    blueprint editor builds on them; write it in the Check log even when it does not break anything.
+   Compare new keys in HA's `blueprint/schemas.py` and `helpers/selector.py` with
+   `core/blueprints/blueprintFormat.ts`: `node scripts/ha-check/blueprint-schema.mjs --ha beta`
+   (reads the files out of the image, starts no HA; exit code 1 when HA allows a key the gate refuses,
+   as `visible` in 2026.11; new selectors are only listed, they get the YAML field).
 2. **Test** on a real HA, at best a throwaway one with the beta, otherwise the own HA right after the
    release. Run the quick checks of every hit, and the 🔴 rows every time. `node scripts/ha-check/run.mjs`
    does this for the beta on its own: a fresh HA and the app from the working tree in Docker, then the

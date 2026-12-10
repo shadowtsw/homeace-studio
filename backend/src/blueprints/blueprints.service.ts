@@ -20,6 +20,7 @@ import {
 import { hasOwn, plainText } from "../core/blueprints/tree";
 import { freePathFor, importPathFor, isOwnPath, isWritablePath } from "./blueprint-paths";
 import { createMarkers, inputKeysOf, summaryOf, toChecked } from "./blueprint-read";
+import { markerRounds, mergeRounds } from "./marker-rounds";
 import { STAND_STILL_REASON, type StandStill } from "./stand-still";
 import {
   BLUEPRINT_REPOSITORY,
@@ -112,11 +113,18 @@ export class BlueprintsService {
     }
 
     const markers = createMarkers(inputKeysOf(entry.metadata.input));
-    const body = markers.restore(
-      await this.blueprints.substitute({ ...ref, input: markers.input }),
-    );
-    if (body === null)
-      return { view: { summary, checked: refused(GATE_PROBLEM.limit) }, hash: null };
+    // Inputs HA hides by `visible` come back in further rounds (marker-rounds.ts)
+    const rounds = markerRounds({ metadata: entry.metadata, markers: markers.input });
+    const bodies: unknown[] = [];
+    for (const round of rounds) {
+      const body = markers.restore(
+        await this.blueprints.substitute({ ...ref, input: round.input }),
+      );
+      if (body === null)
+        return { view: { summary, checked: refused(GATE_PROBLEM.limit) }, hash: null };
+      bodies.push(body);
+    }
+    const body = mergeRounds({ bodies, rounds });
 
     const tree = { ...(body as Record<string, unknown>), blueprint: entry.metadata };
     const check = await this.installedChecks.check({

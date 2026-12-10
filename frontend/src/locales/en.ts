@@ -1621,6 +1621,19 @@ const en: MessageSchema = {
       previous: "Previous place",
       next: "Next place",
     },
+    visible: {
+      onlyWhen: "Only shown when {conditions}.",
+      never: "Never shown: Home Assistant always takes the default.",
+      and: "and",
+      on: "on",
+      off: "off",
+      eq: "“{field}” is {value}",
+      notEq: "“{field}” is not {value}",
+      in: "“{field}” is one of {values}",
+      notIn: "“{field}” is none of {values}",
+      exists: "“{field}” is filled in",
+      notExists: "“{field}” is empty",
+    },
     own: {
       quoted: "“{name}”",
       make: "Make a blueprint from it",
@@ -1989,6 +2002,14 @@ const en: MessageSchema = {
         timeout: "Checking took too long. No blueprint is that complex.",
         unreadable:
           "This is not a readable blueprint. Is the “blueprint:” section missing, or is the YAML broken?",
+        unknownKey: "This blueprint uses something HomeAce does not know yet: “{key}”.",
+        unknownKeyAt:
+          "This blueprint uses something HomeAce does not know yet: “{key}” at “{input}”.",
+        morePlaces: "There is 1 more place. | There are {count} more places.",
+        badVisible:
+          "A condition “Only shown when …” is not written the way Home Assistant reads it.",
+        badVisibleAt:
+          "The condition “Only shown when …” at “{input}” is not written the way Home Assistant reads it.",
       },
       line: "(line {line})",
       check: "Check",

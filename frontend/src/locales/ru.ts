@@ -1640,6 +1640,19 @@ const ru: MessageSchema = {
       previous: "Предыдущее место",
       next: "Следующее место",
     },
+    visible: {
+      onlyWhen: "Видно, только если {conditions}.",
+      never: "Никогда не видно: Home Assistant всегда берёт значение по умолчанию.",
+      and: "и",
+      on: "вкл.",
+      off: "выкл.",
+      eq: "«{field}» = {value}",
+      notEq: "«{field}» ≠ {value}",
+      in: "«{field}» — одно из: {values}",
+      notIn: "«{field}» — ни одно из: {values}",
+      exists: "«{field}» заполнено",
+      notExists: "«{field}» пусто",
+    },
     own: {
       quoted: "«{name}»",
       make: "Сделать из этого чертёж",
@@ -2015,6 +2028,13 @@ const ru: MessageSchema = {
         odd: "Текст построен необычно (очень глубокая вложенность, очень много значений или ссылок). Так чертежи не выглядят.",
         timeout: "Проверка заняла слишком много времени. Таких сложных чертежей не бывает.",
         unreadable: "Это нечитаемый чертёж. Нет раздела «blueprint:» или YAML сломан?",
+        unknownKey: "Этот чертёж использует то, чего HomeAce ещё не знает: «{key}».",
+        unknownKeyAt: "Этот чертёж использует то, чего HomeAce ещё не знает: «{key}» в «{input}».",
+        morePlaces: "И ещё {count} место. | И ещё {count} места. | И ещё {count} мест.",
+        badVisible:
+          "Условие «Видно, только если …» записано не так, как его читает Home Assistant.",
+        badVisibleAt:
+          "Условие «Видно, только если …» у «{input}» записано не так, как его читает Home Assistant.",
       },
       line: "(строка {line})",
       check: "Проверить",

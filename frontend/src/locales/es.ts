@@ -1634,6 +1634,19 @@ const es: MessageSchema = {
       previous: "Lugar anterior",
       next: "Lugar siguiente",
     },
+    visible: {
+      onlyWhen: "Solo visible si {conditions}.",
+      never: "Nunca visible: Home Assistant toma siempre el valor predeterminado.",
+      and: "y",
+      on: "activado",
+      off: "desactivado",
+      eq: "«{field}» es {value}",
+      notEq: "«{field}» no es {value}",
+      in: "«{field}» es uno de {values}",
+      notIn: "«{field}» no es ninguno de {values}",
+      exists: "«{field}» está rellenado",
+      notExists: "«{field}» está vacío",
+    },
     own: {
       quoted: "«{name}»",
       make: "Crear un blueprint a partir de esto",
@@ -2009,6 +2022,12 @@ const es: MessageSchema = {
         timeout: "La revisión tardó demasiado. Ningún blueprint es tan complejo.",
         unreadable:
           "Esto no es un blueprint legible. ¿Falta la sección «blueprint:» o el YAML está roto?",
+        unknownKey: "Este blueprint usa algo que HomeAce aún no conoce: «{key}».",
+        unknownKeyAt: "Este blueprint usa algo que HomeAce aún no conoce: «{key}» en «{input}».",
+        morePlaces: "Hay 1 lugar más. | Hay {count} lugares más.",
+        badVisible: "Una condición «Solo visible si …» no está escrita como la lee Home Assistant.",
+        badVisibleAt:
+          "La condición «Solo visible si …» de «{input}» no está escrita como la lee Home Assistant.",
       },
       line: "(línea {line})",
       check: "Revisar",
