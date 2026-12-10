@@ -1982,7 +1982,7 @@ export default {
       kicker: "Blueprints",
       fromHost: "Von {host}",
       fromText: "Aus Text oder Datei",
-      hint: "Füg einen Link ein (GitHub, Gist oder eine andere Adresse) oder den Text der Blueprint, oder zieh eine Datei hierher. HomeAce prüft sie und zeigt dir eine Vorschau; gespeichert wird erst auf deinen Klick.",
+      hint: "Füg einen Link ein (GitHub, Gist, „Import Blueprint“ oder eine andere Adresse) oder den Text der Blueprint, oder zieh eine Datei hierher. HomeAce prüft sie und zeigt dir eine Vorschau; gespeichert wird erst auf deinen Klick.",
       placeholder: "Link oder Text der Blueprint",
       drop: "Loslassen: Datei prüfen",
       fetch: {
@@ -1990,6 +1990,8 @@ export default {
           "Das ist kein Link, den HomeAce holen darf. Es gehen nur Adressen mit http oder https.",
         forum:
           "Forenbeiträge kann der Browser nicht laden. Öffne den Beitrag, kopier den Text der Blueprint (oder den Link zur Datei auf GitHub) und füg ihn hier ein.",
+        haLink:
+          "Dieser Home-Assistant-Link führt zu keiner Blueprint, die HomeAce holen kann. Füg den Link hinter „Import Blueprint“ ein, den Link zur Datei oder ihren Text.",
         tooLarge:
           "Das ist größer als 1 MB. So groß ist keine Blueprint, HomeAce nimmt es nicht an.",
         timeout:

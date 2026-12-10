@@ -9,6 +9,7 @@ import {
   linkIn,
   rawUrlOf,
   readBlueprintFile,
+  unpackImportLink,
 } from "../fetchBlueprint";
 
 const TEXT = "blueprint:\n  name: Licht\n  domain: automation\n";
@@ -185,6 +186,135 @@ describe("fetchBlueprintText", () => {
     });
 
     expect(got).toEqual({ isOk: false, problem: FETCH_PROBLEM.empty });
+  });
+});
+
+/** An "Import Blueprint" link the way HA's button makes it. */
+function myLink(inner: string, redirect = "blueprint_import"): string {
+  return `https://my.home-assistant.io/redirect/${redirect}/?blueprint_url=${encodeURIComponent(inner)}`;
+}
+
+const GITHUB_PAGE = "https://github.com/me/repo/blob/main/cover.yaml";
+
+describe("unpackImportLink", () => {
+  it("takes the blueprint's link out of an Import Blueprint link", () => {
+    expect(unpackImportLink(myLink(GITHUB_PAGE))).toEqual({ kind: "inner", link: GITHUB_PAGE });
+    // Not encoded, without the slash at the end, the link maker page, the own HA's address bar
+    for (const link of [
+      `https://my.home-assistant.io/redirect/blueprint_import?blueprint_url=${GITHUB_PAGE}`,
+      `https://my.home-assistant.io/create-link/?redirect=blueprint_import&blueprint_url=${GITHUB_PAGE}`,
+      `http://homeassistant.local:8123/_my_redirect/blueprint_import?blueprint_url=${GITHUB_PAGE}`,
+      `http://192.168.1.5:8123/config/blueprint/dashboard/import?blueprint_url=${GITHUB_PAGE}`,
+    ]) {
+      expect(unpackImportLink(link)).toEqual({ kind: "inner", link: GITHUB_PAGE });
+    }
+  });
+
+  it("leaves any other link alone", () => {
+    expect(unpackImportLink(GITHUB_PAGE)).toEqual({ kind: "plain" });
+    expect(
+      unpackImportLink("https://example.com/redirect/blueprint_import/?blueprint_url=x"),
+    ).toEqual({ kind: "plain" });
+    expect(unpackImportLink("not a link")).toEqual({ kind: "plain" });
+  });
+
+  it("refuses a my link without, with an empty or with two blueprint links", () => {
+    for (const link of [
+      "https://my.home-assistant.io/redirect/blueprint_import/",
+      "https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=%20",
+      `${myLink(GITHUB_PAGE)}&blueprint_url=${encodeURIComponent("https://evil.example/x.yaml")}`,
+    ]) {
+      expect(unpackImportLink(link)).toEqual({ kind: "refused", problem: FETCH_PROBLEM.haLink });
+    }
+  });
+
+  it("refuses a my link to anything but the blueprint import", () => {
+    for (const link of [
+      myLink(GITHUB_PAGE, "config_flow_start"),
+      "https://my.home-assistant.io/redirect/integrations/",
+      "https://my.home-assistant.io/create-link/?redirect=supervisor_addon&blueprint_url=x",
+      "https://my.home-assistant.io/",
+    ]) {
+      expect(unpackImportLink(link)).toEqual({ kind: "refused", problem: FETCH_PROBLEM.haLink });
+    }
+  });
+
+  it("unpacks only one level", () => {
+    expect(unpackImportLink(myLink(myLink(GITHUB_PAGE)))).toEqual({
+      kind: "refused",
+      problem: FETCH_PROBLEM.haLink,
+    });
+    expect(unpackImportLink(myLink("https://my.home-assistant.io/redirect/integrations/"))).toEqual(
+      { kind: "refused", problem: FETCH_PROBLEM.haLink },
+    );
+  });
+});
+
+describe("fetchBlueprintText with an Import Blueprint link", () => {
+  it("fetches the raw file of the inner GitHub link and keeps that link as the source", async () => {
+    const fetchFn = answer(TEXT);
+
+    const got = await fetchBlueprintText({ link: myLink(`${GITHUB_PAGE}?token=abc`), fetchFn });
+
+    // Like HA: the source is the inner link, here without its token
+    expect(got).toEqual({ isOk: true, text: TEXT, sourceUrl: GITHUB_PAGE });
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    expect(fetchFn).toHaveBeenCalledWith(
+      "https://raw.githubusercontent.com/me/repo/main/cover.yaml",
+      expect.objectContaining({ credentials: "omit", referrerPolicy: "no-referrer" }),
+    );
+  });
+
+  it("drops user and password of the inner link", async () => {
+    const fetchFn = answer(TEXT);
+
+    const got = await fetchBlueprintText({
+      link: myLink("https://me:secret@example.com/bp.yaml"),
+      fetchFn,
+    });
+
+    expect(got).toEqual({ isOk: true, text: TEXT, sourceUrl: "https://example.com/bp.yaml" });
+    expect(fetchFn).toHaveBeenCalledWith("https://example.com/bp.yaml", expect.anything());
+  });
+
+  it("asks for the copied text when the inner link is a forum post", async () => {
+    const fetchFn = answer(TEXT);
+
+    const got = await fetchBlueprintText({
+      link: myLink("https://community.home-assistant.io/t/cover/123"),
+      fetchFn,
+    });
+
+    expect(got).toEqual({ isOk: false, problem: FETCH_PROBLEM.forum });
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it("refuses an inner link that is not http(s)", async () => {
+    const fetchFn = answer(TEXT);
+
+    for (const inner of ["javascript:alert(1)", "data:text/plain,blueprint", "file:///x.yaml"]) {
+      expect(await fetchBlueprintText({ link: myLink(inner), fetchFn })).toEqual({
+        isOk: false,
+        problem: FETCH_PROBLEM.notHttp,
+      });
+    }
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it("never loads the my page itself", async () => {
+    const fetchFn = answer(TEXT);
+
+    for (const link of [
+      myLink(myLink(GITHUB_PAGE)),
+      "https://my.home-assistant.io/redirect/blueprint_import/",
+      myLink(GITHUB_PAGE, "config_flow_start"),
+    ]) {
+      expect(await fetchBlueprintText({ link, fetchFn })).toEqual({
+        isOk: false,
+        problem: FETCH_PROBLEM.haLink,
+      });
+    }
+    expect(fetchFn).not.toHaveBeenCalled();
   });
 });
 

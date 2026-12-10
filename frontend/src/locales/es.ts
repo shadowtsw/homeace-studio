@@ -1981,7 +1981,7 @@ const es: MessageSchema = {
       kicker: "Blueprints",
       fromHost: "De {host}",
       fromText: "De un texto o archivo",
-      hint: "Pega un enlace (GitHub, Gist u otra dirección) o el texto del blueprint, o arrastra un archivo aquí. HomeAce lo revisa y te muestra una vista previa; no se guarda nada hasta que hagas clic.",
+      hint: "Pega un enlace (GitHub, Gist, «Import Blueprint» u otra dirección) o el texto del blueprint, o arrastra un archivo aquí. HomeAce lo revisa y te muestra una vista previa; no se guarda nada hasta que hagas clic.",
       placeholder: "Enlace o texto del blueprint",
       drop: "Suelta: revisar el archivo",
       fetch: {
@@ -1989,6 +1989,8 @@ const es: MessageSchema = {
           "Este no es un enlace que HomeAce pueda traer. Solo funcionan direcciones con http o https.",
         forum:
           "El navegador no puede cargar mensajes del foro. Abre el mensaje, copia el texto del blueprint (o el enlace al archivo en GitHub) y pégalo aquí.",
+        haLink:
+          "Este enlace de Home Assistant no lleva a ningún blueprint que HomeAce pueda traer. Pega el enlace de «Import Blueprint», el enlace al archivo o su texto.",
         tooLarge: "Esto pasa de 1 MB. Ningún blueprint es tan grande, HomeAce no lo acepta.",
         timeout:
           "La dirección no respondió a tiempo. Inténtalo más tarde, o copia el texto y pégalo.",
