@@ -985,9 +985,11 @@ Express's 100 KB, and a larger body is `413 PAYLOAD_TOO_LARGE`.
   or script uses it, `404 BLUEPRINT_NOT_FOUND`. An own file (`homeace/…`) goes through its versions: a
   frozen copy keeps its version in the list (without a file); the main file takes its versions along
   unless a copy still exists.
-- `POST /api/blueprints/flows` `{ domain, path, name, icon?, categoryPath?, areaId?, labelIds?, values }` makes
-  an automation or script from an installed blueprint (`FLOW_CREATED`, 201) → `{ entityId, warnings,
-  isPlaced }` (`isPlaced`: icon, area and labels were set). `values`: input key → value; only the blueprint's inputs, plain JSON, no `!input` key,
+- `POST /api/blueprints/flows` `{ domain, path, name, icon?, categoryPath?, areaId?, labelIds?, values,
+  isOn? }` makes an automation or script from an installed blueprint (`FLOW_CREATED`, 201) →
+  `{ entityId, warnings, isPlaced, isLeftOn }` (`isPlaced`: icon, area and labels were set).
+  `isOn: false` ("Gleich einschalten" off) switches a new automation off in the same request, like a
+  duplicate; scripts ignore it. `isLeftOn`: HA did not switch it off, it runs. `values`: input key → value; only the blueprint's inputs, plain JSON, no `!input` key,
   at most 20 deep and 5,000 parts (`400 BLUEPRINT_VALUES_INVALID`, `params.input` and one problem
   `unknownInput` / `notPlain` / `limit` / `notSteps`). A place for own steps (selector `action`,
   `condition`, `trigger`) takes one step or a list of steps, each a mapping (`notSteps` otherwise).

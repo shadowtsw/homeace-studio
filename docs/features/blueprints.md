@@ -631,8 +631,9 @@ in (one with a formula comes back reading a variable).
   value set back to its default does not vanish under the cursor. A search shows all matches. The demo
   has `automation.office_climate` on `demo/room_climate.yaml` (14 ingredients in sections) for it.
 - **"Gleich einschalten" off is a second step:** HA makes every new automation switched on;
-  HomeAce switches it off right after (`entries` action `turnOff`). Fails that, a message says it stayed
-  on.
+  the backend switches it off in the same request (`isOn: false`, `entries` action `turnOff`), like a
+  duplicate, so a closed tab cannot leave it on. Fails that, `isLeftOn` comes back and a message says
+  it stayed on.
 
 - **Frozen copy and HA's stale reference** (seen on 2026.12.0): moving an automation onto a blueprint
   whose filled-in config is the same as before (the frozen copy `<name>_vN.yaml`) keeps HA's old

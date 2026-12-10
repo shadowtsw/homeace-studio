@@ -7,7 +7,11 @@ import {
 
 import { apiError } from "src/common/api/api-response";
 import { MESSAGE_ID } from "src/messages/message-ids";
-import { FIELD_KIND, type BlueprintDomain } from "../core/blueprints/blueprintFormat";
+import {
+  BLUEPRINT_DOMAIN,
+  FIELD_KIND,
+  type BlueprintDomain,
+} from "../core/blueprints/blueprintFormat";
 import { FIELD_STATE, buildForm, type ValueProblem } from "../core/blueprints/formModel";
 import { formInputsOf } from "../core/blueprints/prefill";
 import type { Recipe } from "../core/blueprints/recipe";
@@ -15,6 +19,7 @@ import type { Raw } from "../core/blueprints/tree";
 import { EditorService } from "../editor/editor.service";
 import { FlowsService } from "../editor/flows.service";
 import { EntriesService } from "../entries/entries.service";
+import { ENTRY_ACTION } from "../entries/entry.model";
 import { HomeFactsService } from "../lookups/home-facts.service";
 import type { VersionUser } from "../versions/versions.model";
 import { cleanValues } from "./blueprint-values";
@@ -33,6 +38,8 @@ export type CreateFromBlueprintOptions = {
   areaId?: string | null;
   labelIds?: string[];
   values: unknown;
+  /** "Gleich einschalten"; false switches a new automation off right away. Scripts ignore it. */
+  isOn?: boolean;
 };
 
 export type CreatedFromBlueprint = {
@@ -43,6 +50,8 @@ export type CreatedFromBlueprint = {
    * there, its icon, area and labels can be set in the detail view.
    */
   isPlaced: boolean;
+  /** "Gleich einschalten" was off, but HA did not switch the new automation off; it runs. */
+  isLeftOn: boolean;
 };
 
 export type BlueprintValues = { domain: BlueprintDomain; path: string; values: Raw };
@@ -67,7 +76,8 @@ export class BlueprintFlowsService {
 
   /**
    * Makes an automation or script from an installed blueprint, with name, icon, folder, area and
-   * labels.
+   * labels. HA makes every new automation switched on; with `isOn: false` it is switched off in the
+   * same request, like a duplicate (DuplicateService), so it does not hang on the browser.
    * HA itself takes almost any value (probe8), so HomeAce checks: a missing value refuses, a value
    * that does not fit only warns.
    *
@@ -91,7 +101,12 @@ export class BlueprintFlowsService {
       labelIds: options.labelIds ?? [],
     });
 
-    return { entityId, warnings, isPlaced };
+    const isLeftOn = await this.switchOff({
+      entityId,
+      isWanted: domain === BLUEPRINT_DOMAIN.automation && options.isOn === false,
+    });
+
+    return { entityId, warnings, isPlaced, isLeftOn };
   }
 
   /** Which of these automations and scripts are in a run right now. */
@@ -190,6 +205,25 @@ export class BlueprintFlowsService {
     }
 
     return checked.recipe;
+  }
+
+  /** Switches a new automation off; true when HA refused, so it is still on (the flow stays). */
+  private async switchOff({
+    entityId,
+    isWanted,
+  }: {
+    entityId: string;
+    isWanted: boolean;
+  }): Promise<boolean> {
+    if (!isWanted) return false;
+
+    try {
+      await this.entries.runAction({ entityId, action: ENTRY_ACTION.turnOff });
+      return false;
+    } catch (error) {
+      this.logger.warn(`${entityId} stayed switched on: ${String(error)}`);
+      return true;
+    }
   }
 
   /** Icon, area and labels of a new flow; false when HA refused them (the flow stays). */

@@ -1,7 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, ref, shallowRef } from "vue";
 
-import { CATEGORY_FILTER, ENTRY_ACTION } from "@/constants/entries";
+import { CATEGORY_FILTER } from "@/constants/entries";
 import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
 import type { HomeFacts } from "@/core/blueprints/formModel";
 import { prefillForArea } from "@/core/blueprints/prefill";
@@ -14,18 +14,12 @@ import {
   type CreatedBlueprintFlow,
   type DeviceOption,
 } from "@/services/blueprintsService";
-import { runEntryAction } from "@/services/entriesService";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { scopeOf } from "@/utils/blueprints/fillCandidates";
 import { isEmptyValue } from "@/utils/blueprints/ingredientText";
 import { givenValues, homeFactsOf, isPickable } from "@/utils/blueprints/fillValues";
 import { helperUseOf } from "@/utils/blueprints/helperValues";
-
-/** What creating gave: the new flow, and whether switching it off failed. */
-export type CreatedFill = CreatedBlueprintFlow & { isLeftOn: boolean };
-
-const FLOW_DOMAIN_AUTOMATION = "automation";
 
 /** A value typed as YAML: `checking` until the backend answered, then taken or refused. */
 export type YamlText = {
@@ -250,9 +244,10 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
 
   /**
    * Creates it in HA; the page drops the form after it opened the new entry. HA makes every new
-   * automation switched on; "Gleich einschalten" off switches it off right after.
+   * automation switched on; with "Gleich einschalten" off the backend switches it off in the same
+   * request (`isLeftOn` when HA refused).
    */
-  async function create(): Promise<CreatedFill | null> {
+  async function create(): Promise<CreatedBlueprintFlow | null> {
     const current = fill.value;
     if (!current || isCreating.value) return null;
     isCreating.value = true;
@@ -265,17 +260,10 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
         areaId: current.areaId,
         labelIds: [...current.labelIds],
         values: givenValues(current.values),
+        isOn: current.isOn,
       });
       navigationBefore.value = null;
-      if (current.target.domain !== FLOW_DOMAIN_AUTOMATION || current.isOn) {
-        return { ...created, isLeftOn: false };
-      }
-      try {
-        await runEntryAction({ entityId: created.entityId, action: ENTRY_ACTION.turnOff });
-        return { ...created, isLeftOn: false };
-      } catch {
-        return { ...created, isLeftOn: true };
-      }
+      return created;
     } finally {
       isCreating.value = false;
     }
