@@ -11,9 +11,16 @@ export type NewSwitchAs = {
   categoryPath: string | null;
 };
 
-/** Shows a switch as a light, cover … in HA; HA hides the switch. @returns the new entity ID. */
-export async function createSwitchAs(request: NewSwitchAs): Promise<string> {
-  const result = await apiPost<{ entityId: string }>({ path: "/helpers/switch-as", body: request });
+/**
+ * Shows a switch as a light, cover … in HA; HA hides the switch.
+ *
+ * @returns the new entity ID; null when HA was too slow to show it (the helper is there).
+ */
+export async function createSwitchAs(request: NewSwitchAs): Promise<string | null> {
+  const result = await apiPost<{ entityId: string | null }>({
+    path: "/helpers/switch-as",
+    body: request,
+  });
 
   return result.entityId;
 }

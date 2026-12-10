@@ -373,6 +373,10 @@ the switch opens.
   (`entity_id`, `target_domain`, `invert` only where allowed), never the client's body.
 - The flow ID comes only from HA's answer and is checked; the dialog is always closed when it does not
   finish. One create at a time.
+- The new entity ID is read from HA's registry, never guessed. When HA is too slow, the answer is
+  `entityId: null` and the folder stays unset (only a log line; the owner chose no hint, 10.12.). A
+  template helper instead deletes its entry again and refuses; a "Schalter als …" helper is whole
+  without its folder.
 - Delete only an entity of platform `switch_as_x` whose `unique_id` is its config entry, and only when that
   entry is one of `switch_as_x`; everything else stays `HELPER_NOT_DELETABLE`.
 - Invert: cover and valve open when the switch is on (inverted: closed); a lock is unlocked when on

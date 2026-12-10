@@ -469,7 +469,9 @@ HA's helper `switch_as_x` through HA's own dialog, with the checks of
 
   `kind` is one of `light`, `cover`, `fan`, `lock`, `siren`, `valve`; `invert` is required, `true` only for
   `cover`, `lock`, `valve`; `categoryPath` is optional. Returns `{ "entityId": "cover.outlet_1" }`. HA hides
-  the switch; references to it are not changed.
+  the switch; references to it are not changed. When HA does not show the new entity in time, the
+  helper is there without its folder and `entityId` is `null` (never a guessed ID: HA adds `_2`
+  when the name is taken); the list fills by the live updates.
 - `DELETE /api/helpers/:entityId` deletes it too (`HELPER_DELETED`); HA shows the switch again when it had
   hidden it.
 - Errors (`400`, with `params`): `SWITCH_AS_NOT_A_SWITCH` (`entityId`: not in HA's registry or disabled),

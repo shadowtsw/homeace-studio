@@ -96,6 +96,28 @@ describe("Schalter als … in the demo home", () => {
     expect(await state(entityId)).toBe("open");
   });
 
+  it("answers without an ID when HA is too slow to show the entity, never a guessed one (R2-F3)", async () => {
+    const fake = new FakeHa(createDemoHome());
+    const ha = new DemoHaConnectionService(fake);
+    const repository = new HaSwitchAsRepository(ha, new DemoHaRestService(fake));
+    const registry = repository.registry.bind(repository);
+    // HA has made the helper, but its entity is not in the registry yet
+    repository.registry = async () =>
+      (await registry()).filter((entry) => entry.platform !== "switch_as_x");
+    const overlay = new MemoryOverlayRepository({});
+    const categories = new CategoriesService(new HaCategoriesRepository(ha), overlay);
+    const service = new SwitchAsService(repository, categories, overlay, () => Promise.resolve());
+
+    const created = await service.create({
+      switchId: OUTLET,
+      kind: "light",
+      invert: false,
+      categoryPath: "Garden",
+    });
+
+    expect(created).toEqual({ entityId: null });
+  });
+
   it("refuses what is no enabled switch, a second helper, an unknown kind and invert on a light", async () => {
     const { service, update } = setup();
 
