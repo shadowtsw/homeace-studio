@@ -1,43 +1,45 @@
 <template>
-  <div class="area-parent">
-    <span class="mdi mdi-folder-home-outline area-parent__icon" />
-    <div class="area-parent__text">
-      <b>{{ t("entitySorting.overview.areaParent") }}</b>
-      <small>{{ t("entitySorting.overview.areaParentHint") }}</small>
-      <div class="area-parent__controls">
-        <template v-if="isTyping">
-          <FolderPathField
-            ref="pathField"
-            v-model="typed"
-            :folders="folderPaths"
-            :label="t('entitySorting.overview.areaParentInput')"
-            :placeholder="t('entitySorting.overview.areaParentPlaceholder')"
-            @keydown.enter.prevent="takeTyped"
-            @keydown.escape.stop="isTyping = false"
-          />
-          <button class="btn btn--sm" type="button" @click="takeTyped">
-            {{ t("entitySorting.suggestions.take") }}
-          </button>
-          <button class="btn btn--sm" type="button" @click="isTyping = false">
-            {{ t("entitySorting.rules.cancel") }}
-          </button>
-        </template>
-        <SelectField
-          v-else
-          :model-value="current"
-          :options="[
-            ...options,
-            { value: CUSTOM, label: t('entitySorting.overview.areaParentCustom') },
-          ]"
-          :aria-label="t('entitySorting.overview.areaParent')"
-          @update:model-value="choose"
+  <!-- A choice that applies at once: a row like the switches above it (SettingsRow) -->
+  <SettingsRow
+    class="area-parent"
+    :title="t('entitySorting.overview.areaParent')"
+    :hint="t('entitySorting.overview.areaParentHint')"
+  >
+    <template #below>
+      <span class="area-parent__example">
+        {{ t("entitySorting.overview.areaParentExample", { path: example }) }}
+      </span>
+    </template>
+    <div class="area-parent__controls">
+      <template v-if="isTyping">
+        <FolderPathField
+          ref="pathField"
+          v-model="typed"
+          :folders="folderPaths"
+          :label="t('entitySorting.overview.areaParentInput')"
+          :placeholder="t('entitySorting.overview.areaParentPlaceholder')"
+          @keydown.enter.prevent="takeTyped"
+          @keydown.escape.stop="isTyping = false"
         />
-        <span class="area-parent__example">
-          {{ t("entitySorting.overview.areaParentExample", { path: example }) }}
-        </span>
-      </div>
+        <button class="btn btn--sm" type="button" @click="takeTyped">
+          {{ t("entitySorting.suggestions.take") }}
+        </button>
+        <button class="btn btn--sm" type="button" @click="isTyping = false">
+          {{ t("entitySorting.rules.cancel") }}
+        </button>
+      </template>
+      <SelectField
+        v-else
+        :model-value="current"
+        :options="[
+          ...options,
+          { value: CUSTOM, label: t('entitySorting.overview.areaParentCustom') },
+        ]"
+        :aria-label="t('entitySorting.overview.areaParent')"
+        @update:model-value="choose"
+      />
     </div>
-  </div>
+  </SettingsRow>
 </template>
 
 <script setup lang="ts">
@@ -46,6 +48,7 @@ import { useI18n } from "vue-i18n";
 
 import FolderPathField from "@/components/common/FolderPathField.vue";
 import SelectField from "@/components/common/SelectField.vue";
+import SettingsRow from "@/components/settings/SettingsRow.vue";
 import { useEntitySortingStore } from "@/stores/entitySortingStore";
 import { cleanFolderPath } from "@/utils/categories/categoryPath";
 import { areaParents } from "@/utils/entitySorting/home";
@@ -116,31 +119,13 @@ async function takeTyped(): Promise<void> {
 </script>
 
 <style scoped>
-.area-parent {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 12px;
-}
-
-.area-parent__icon {
-  width: 36px;
-  color: var(--accent);
-  font-size: 20px;
-  text-align: center;
-}
-
-.area-parent__text small {
-  display: block;
-  color: var(--muted);
-  font-size: 12.5px;
-}
-
 .area-parent__controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
-  margin-top: 6px;
+  max-width: 100%;
 }
 
 .area-parent__controls .field-input {
@@ -149,6 +134,8 @@ async function takeTyped(): Promise<void> {
 }
 
 .area-parent__example {
+  display: block;
+  margin-top: 4px;
   color: var(--faint);
   font-family: var(--font-mono);
   font-size: 12px;

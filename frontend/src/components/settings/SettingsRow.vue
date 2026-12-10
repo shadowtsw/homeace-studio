@@ -24,6 +24,8 @@
           {{ t("settings.more") }}
         </button>
       </small>
+      <!-- What belongs to this setting under its hint, e.g. a field shown while it is on -->
+      <slot name="below" />
     </div>
     <slot />
   </div>

@@ -113,7 +113,9 @@ Choosing a tree node always sets `isNavOpen = false`, and opening an entry alway
 - Every setting is a `SettingsRow` with the `preference` behind it. The row shows where it applies:
   person = follows the user to every device, screen = only on this device (`PREFERENCE_SCOPE`).
   Tools and links have no preference and no symbol. The AI access belongs to the whole add-on, so its
-  tab says so in a note instead.
+  tab says so in a note instead. Outside the window the same row serves every setting that applies at
+  once (sorting options, "Gleich einschalten"); its slot `below` holds what belongs under the hint, e.g. a
+  field shown while the switch is on.
 - **Settings per HA user** (`stores/preferencesStore.ts`): every `usePreference` of scope `user` is
   tracked. At start `load()` asks the backend who is there. With a HA user, the backend's values win;
   on the user's first visit through HA this browser's stored values are handed over (only values the
