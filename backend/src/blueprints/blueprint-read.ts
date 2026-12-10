@@ -68,8 +68,8 @@ export function inputKeysOf(input: unknown): string[] {
 
 /**
  * HA has no command that reads an installed blueprint, so HomeAce asks `blueprint/substitute` with a
- * marker for every input and turns the markers back into `!input` places. Gap: an input HA hides
- * by `visible` comes back as its default, not as a marker (docs/features/blueprints.md).
+ * marker for every input and turns the markers back into `!input` places. An input HA hides by
+ * `visible` comes back as its default; `markerRounds` asks again for those (marker-rounds.ts).
  */
 export function createMarkers(keys: string[]): {
   input: Raw;

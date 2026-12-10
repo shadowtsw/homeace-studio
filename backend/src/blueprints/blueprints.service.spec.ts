@@ -19,6 +19,11 @@ const MOTION_LIGHT = readFileSync(
   "utf8",
 );
 
+const COVER_VISIBLE = readFileSync(
+  join(__dirname, "check", "__fixtures__", "cover-visible.yaml"),
+  "utf8",
+);
+
 function setup() {
   const fake = new FakeHa(createDemoHome());
   const ha = new DemoHaConnectionService(fake);
@@ -70,6 +75,31 @@ describe("BlueprintsService", () => {
     expect(JSON.stringify(recipe.flow)).not.toContain("homeace-input-");
     expect(recipe.flow.actions).toContainEqual({ delay: { "!input": "wait" } });
     expect(recipe.flow.actions).toContainEqual({ sequence: { "!input": "also_do" } });
+  });
+
+  it("reads an installed blueprint with visible inputs with all their places (HA 2026.11)", async () => {
+    const { service } = setup();
+    const path = "imported/cover_visible.yaml";
+    const preview = await service.preview(COVER_VISIBLE);
+    if (!preview.isOk) throw new Error(JSON.stringify(preview.problems));
+    await service.importText({ text: COVER_VISIBLE, path, allowOverride: false });
+
+    const view = await service.read({ domain: "automation", path });
+
+    if (!view.checked.isOk) throw new Error(JSON.stringify(view.checked.problems));
+    const { recipe } = view.checked;
+    // The same recipe as from the text: every hidden input that can show has its place again. Gaps:
+    // `never` (visible: false), `winter_only` (never holds), `mode` (decides about itself)
+    const placesOf = (flow: unknown) =>
+      [...JSON.stringify(flow).matchAll(/"!input":"([^"]+)"/g)].map((match) => match[1]).sort();
+    expect(placesOf(recipe.flow)).toEqual(
+      placesOf(preview.recipe.flow).filter(
+        (key) => !["never", "winter_only", "mode"].includes(key),
+      ),
+    );
+    expect(recipe.ingredients).toEqual(preview.recipe.ingredients);
+    expect(recipe.sections).toEqual(preview.recipe.sections);
+    expect(JSON.stringify(recipe.flow)).not.toContain("homeace-input-");
   });
 
   it("previews a text from outside with a free path, saving nothing", async () => {
