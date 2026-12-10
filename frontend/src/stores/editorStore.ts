@@ -42,6 +42,38 @@ export const useEditorStore = defineStore("editor", () => {
   const isFlowGone = ref(false);
   const drafts = ref<Record<string, Draft>>({});
   const isSaving = ref(false);
+  /**
+   * Every load and reload of a flow gets the next number. Per flow, an answer only counts when it
+   * was asked after the newest one shown and after the last save: a reload sent before a save that
+   * answers after it carries the old flow, and the next save would write it back over the newer
+   * one (0.16.3, Session 25).
+   */
+  let lastAsked = 0;
+  const newestAt = new Map<string, number>();
+  /**
+   * The last save: HA's config before it and the saved one. HA reloads the flow after a save and
+   * may still answer the old config for a moment, also to the reload that the own live message
+   * starts. Until HA answers the saved config or another one, such an answer is not shown.
+   */
+  let lastSave: { entityId: string; before: Config; saved: Config } | null = null;
+
+  /**
+   * What an answer may show: the flow, the saved config instead of HA's old one right after a
+   * save, or null when a newer answer or a save came after it was asked.
+   */
+  function newest({ asked, loaded }: { asked: number; loaded: Flow }): Flow | null {
+    if (asked <= (newestAt.get(loaded.entityId) ?? 0)) return null;
+    newestAt.set(loaded.entityId, asked);
+
+    const save = lastSave;
+    if (!save || save.entityId !== loaded.entityId) return loaded;
+    const isOldConfig =
+      sameConfig(loaded.config, save.before) && !sameConfig(save.before, save.saved);
+    if (isOldConfig) return { ...loaded, config: save.saved };
+    lastSave = null;
+
+    return loaded;
+  }
 
   const openDraft = computed(() => (flow.value ? drafts.value[flow.value.entityId] : undefined));
   /** The open flow with its unsaved edits; what the flow view shows. */
@@ -76,10 +108,12 @@ export const useEditorStore = defineStore("editor", () => {
     hasFlowError.value = false;
     isFlowGone.value = false;
 
+    const asked = ++lastAsked;
     try {
       const loaded = await fetchFlow(entityId);
       // Another entry may have been opened while this one was loading.
-      if (loaded.entityId === entityId) flow.value = loaded;
+      const shown = loaded.entityId === entityId ? newest({ asked, loaded }) : null;
+      if (shown) flow.value = shown;
     } catch (error) {
       flow.value = null;
       if (isGone(error)) {
@@ -96,16 +130,19 @@ export const useEditorStore = defineStore("editor", () => {
   /**
    * Reloads the open flow quietly, e.g. after a live change in HA. Unsaved edits stay; if HA's
    * version changed, `hasRemoteChange` tells the user. A flow that is gone says nothing here: the
-   * list shows that it went, and HA may only be reloading its automations.
+   * list shows that it went, and HA may only be reloading its automations. An answer older than
+   * the last save or HA's old config right after it changes nothing (see `newest`).
    */
   async function refreshFlow(): Promise<void> {
     const entityId = flow.value?.entityId;
 
     if (!entityId) return;
 
+    const asked = ++lastAsked;
     try {
       const loaded = await fetchFlow(entityId);
-      if (flow.value?.entityId === entityId) flow.value = loaded;
+      const shown = flow.value?.entityId === entityId ? newest({ asked, loaded }) : null;
+      if (shown) flow.value = shown;
     } catch (error) {
       if (!isGone(error)) console.error("Refreshing the flow failed", error);
     }
@@ -159,9 +196,13 @@ export const useEditorStore = defineStore("editor", () => {
     if (!entityId || !draft) return;
 
     isSaving.value = true;
+    const before = flow.value?.config ?? draft.base;
 
     try {
       const saved = await saveFlow({ entityId, config: draft.config });
+      // Every answer about this flow asked before now is older than the save
+      newestAt.set(entityId, ++lastAsked);
+      lastSave = { entityId, before, saved: saved.config };
       // The user may have opened another entry meanwhile; only this entry's draft is done.
       removeDraft(entityId);
       if (flow.value?.entityId === entityId) flow.value = saved;

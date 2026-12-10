@@ -37,6 +37,10 @@ tab visible again → entries, folders and AI plans reload once (events may have
   time: fresh reloads asked for meanwhile become a single one after it. An older answer never
   overwrites a newer one, and a busy HA does not pile up requests. Sending the changed states along
   instead of reloading is a planned later step.
+- The open flow (`editorStore.refreshFlow`) follows the same rule: an older answer, or one asked before
+  the last save, never replaces a newer flow. Own saves send a live message too, and HA may still
+  answer the old config to the reload it starts. Details and the one case left open: pitfall "late
+  answers after saving" in [flow-editor.md](flow-editor.md#drafts-and-saving).
 - `HaConnectionService` reconnects every 5 s while subscriptions exist and subscribes again.
 - Every quiet reload must keep what the user is doing: drafts stay, forms keep the user's edits
   (see [../ui/detail.md](../ui/detail.md)), and selections stay.

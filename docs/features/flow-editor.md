@@ -181,6 +181,15 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
 - Editing back to the original removes the draft (`sameConfig(config, base)`).
 - Live updates refresh `flow` quietly (`refreshFlow`). If HA's config no longer equals `base`,
   `hasRemoteChange` shows a note in the save footer. Saving then overwrites HA's version.
+- **Pitfall: late answers after saving** (fixed in 0.16.3). A reload sent before a save can answer after
+  it, and the own live message after a save starts a reload while HA still answers the old config. Shown,
+  either one puts the old flow back in the editor, and the next save writes it over the newer one. So
+  `loadFlow` and `refreshFlow` number every request (`lastAsked`); per flow an answer only counts when it
+  was asked after the newest one shown and after the last save (`newest`, `newestAt`). Right after a save
+  HA's old config (`lastSave.before`) shows as the saved one until HA answers the saved config or another
+  one. Not covered: a change in HA back to exactly the config before the save, made before HA has ever
+  answered the saved one, shows only with HA's next other answer. Unit test `editorStoreRace.spec.ts`,
+  click case `Werkzeuge/flow-probe/54-speichern-wettlauf.mjs` (internals, in pruefen).
 - A flow HA no longer finds (`404 FLOW_GONE`: deleted, or HA is reloading its automations) is no error:
   `refreshFlow` says nothing (the list shows that it went), opening it sets `isFlowGone` and the flow tab
   says kindly that the entry is gone (`flow.gone`).
