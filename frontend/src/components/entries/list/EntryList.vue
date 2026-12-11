@@ -4,9 +4,10 @@
       :title="title"
       :is-real-category="isRealCategory"
       :scope-counts="scopeCounts"
-      :entity-count="entities.length"
+      :scope-totals="scopeTotals"
       :disabled-entity-count="disabledEntityCount"
-      :group-hidden-count="groupHiddenCount"
+      :group-misfit-count="groupMisfitCount"
+      :is-hiding-group-misfits="isHidingGroupMisfits"
       @open-nav="emit('openNav')"
       @create="(kind) => emit('create', kind)"
       @add-folder="addFolder"
@@ -25,7 +26,7 @@
         :has-unsaved-changes="unsavedIds.has(NEW_GROUP_ID)"
         @select="(entityId) => emit('select', entityId)"
       />
-      <!-- Left out for the open group: the head says how many, so no "nothing found" here -->
+      <!-- Left out for the open group: the row under the tabs says how many, so no "nothing found" -->
       <EntryListEmpty
         v-if="entries.length === 0 && entities.length === 0 && groupHiddenCount === 0"
         :scopes="studio.scopes"
@@ -33,8 +34,11 @@
         :place="category === CATEGORY_FILTER.all ? null : title.name"
         :search="studio.search"
         :is-real-category="isRealCategory"
+        :everywhere-counts="everywhereCounts"
         @select-scope="(scope) => studio.selectScope(scope)"
         @toggle-scope="(scope) => studio.toggleListScope(scope)"
+        @clear-search="studio.search = ''"
+        @search-everywhere="studio.selectCategory(CATEGORY_FILTER.all)"
       />
 
       <template v-for="group in groups" :key="group.path ?? ''">
@@ -156,9 +160,17 @@ const props = defineProps<{
   entities: EntityOption[];
   /** Disabled entities of the view, also while "Deaktivierte ausblenden" hides them. */
   disabledEntityCount: number;
-  /** Entities left out because they cannot join the open group ("Anzeigen" in the head). */
+  /** Entities left out because they cannot join the open group (switch under the tabs). */
   groupHiddenCount: number;
+  /** Entities of the tab that cannot join the open group, hidden or not. */
+  groupMisfitCount: number;
+  /** The switch for them under the tabs. */
+  isHidingGroupMisfits: boolean;
   scopeCounts: Record<ListScope, number>;
+  /** How many a tab holds where a filter hides some ("7/11"). */
+  scopeTotals: Partial<Record<ListScope, number>>;
+  /** The same counts in "Alle Einträge" while a search runs elsewhere ("Überall suchen (N)"). */
+  everywhereCounts: Record<ListScope, number> | null;
   /** Entries whose flow has unsaved edits. */
   unsavedIds: ReadonlySet<string>;
   /** Set while an area of the area view is selected: its title and why each entry is in it. */

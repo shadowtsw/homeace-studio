@@ -14,7 +14,9 @@ export type EmptyListReason =
   | { kind: "filtered"; hides: "entries" | "entities"; count: number }
   /** A real folder with nothing in it, whatever the filter. */
   | { kind: "emptyFolder" }
-  /** Nothing to show anywhere, e.g. a search without hits. */
+  /** A search without hits here: "Suche löschen", and "Überall suchen (N)" when it finds some elsewhere. */
+  | { kind: "noHits" }
+  /** Nothing to show at all. */
   | { kind: "nothing" };
 
 /**
@@ -48,5 +50,30 @@ export function emptyListReason({
   if (hiddenEntries > 0) return { kind: "filtered", hides: "entries", count: hiddenEntries };
   if (hiddenEntities > 0) return { kind: "filtered", hides: "entities", count: hiddenEntities };
 
-  return isRealCategory && !isSearching ? { kind: "emptyFolder" } : { kind: "nothing" };
+  if (isSearching) return { kind: "noHits" };
+
+  return isRealCategory ? { kind: "emptyFolder" } : { kind: "nothing" };
+}
+
+/**
+ * How many the list would show with these filters: all entries or the chosen kinds, plus the
+ * entities when their filter is chosen.
+ *
+ * @example shownCount({ scopes: ["scene", "entities"], counts }) // counts.scene + counts.entities
+ */
+export function shownCount({
+  scopes,
+  counts,
+}: {
+  scopes: readonly ListScope[];
+  counts: Record<ListScope, number>;
+}): number {
+  const entries = scopes.includes(SCOPE_ALL)
+    ? counts[SCOPE_ALL]
+    : ENTRY_KINDS.filter((kind) => scopes.includes(kind)).reduce(
+        (sum, kind) => sum + counts[kind],
+        0,
+      );
+
+  return entries + (scopes.includes(SCOPE_ENTITIES) ? counts[SCOPE_ENTITIES] : 0);
 }

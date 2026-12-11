@@ -3,6 +3,10 @@
     <h3>{{ t(`settings.goodToKnow.${topic}.title`) }}</h3>
     <SettingsColumnsSketch v-if="topic === GOOD_TO_KNOW_TOPIC.columns" />
     <p>{{ t(`settings.goodToKnow.${topic}.text`, { key: modifierKey }) }}</p>
+    <!-- A topic may say a second thing before its "more" (Was ist was: how the columns filter together) -->
+    <p v-if="te(`settings.goodToKnow.${topic}.together`)">
+      {{ t(`settings.goodToKnow.${topic}.together`) }}
+    </p>
     <p v-if="te(`settings.goodToKnow.${topic}.more`)">
       {{ t(`settings.goodToKnow.${topic}.more`, { key: modifierKey }) }}
     </p>

@@ -18,14 +18,14 @@ folder, with search, scope tabs, a "Neu" menu and bulk actions. A click opens th
 | What an empty list says (what the filters hide, "Alle zeigen") | `components/entries/list/EntryListEmpty.vue`, `emptyListReason` in `utils/entries/emptyList.ts` |
 | One plain entity (light, sensor …): click opens its details, drag source, checkbox, marks (deaktiviert, hidden, star) | `components/entries/list/EntityListRow.vue` |
 | Selection bar of ticked entities (move, area, label, more, take out) and its dialogs | `components/entries/list/EntityBulkBar.vue`, `composables/actions/useEntityBulkMove.ts`, `composables/actions/useEntityActions.ts` (`applyMany`, chunks of 200), `components/entities/EntityBulkAreaDialog.vue`, `EntityBulkMoreDialog.vue`, `components/labels/EntityBulkLabelPicker.vue` |
-| Count line "182 Entitäten · 12 deaktiviert" with the switch "ausblenden" | `EntryListHead.vue`, `studio.isHidingDisabled` (`PREFERENCES.hideDisabledEntities`, scope `device`) |
+| Filter row under the tabs: "Suchergebnisse für „…“ · Suche löschen", "12 deaktiviert · ausblenden", with an open group "4 passen nicht in die Gruppe · ausblenden" | `EntryListHead.vue`, `studio.isHidingDisabled` (`PREFERENCES.hideDisabledEntities`, scope `device`), `useOpenGroup` (`setHidingMisfits`) |
 | Which plain entities a view shows, groups of entries + entities | `utils/entities/entityList.ts` (`filterListEntities`, `groupListItems`) |
 | One row: checkbox, icon, name (inline rename), star, battery mark, blueprint mark (tooltip "Aus Blueprint: X · Version N"), unsaved dot, quick actions, drag source | `components/entries/list/EntryListRow.vue` |
 | Check-up instead of the list (node "Check-up") | `components/checkup/CheckupList.vue` |
 | Blueprints instead of the list (node "Blueprints") | `components/blueprints/BlueprintList.vue` |
 | What can go into a blueprint's marked ingredient (filling in, changing values) | `components/blueprints/BlueprintFillList.vue` |
 | Filter, search, counts, grouping, which groups start open | `utils/entries/entryFilter.ts` |
-| The filtered entries and the scope counts | `composables/studio/useStudioData.ts` (`visibleEntries`, `scopeCounts`) |
+| The filtered entries and the scope counts ("7/11" while a filter hides some) | `composables/studio/useStudioData.ts` (`visibleEntries`, `scopeCounts`, `scopeTotals`) |
 | Which quick actions a row offers | `utils/entries/entryActions.ts` (`supportsAction`, `canToggle`, `canDuplicate`) |
 | Area view notes per row ("über Bewegungsmelder · auch in Garten") | `utils/areas/areaNotes.ts`, `areaView` in StudioList |
 
@@ -45,6 +45,20 @@ folder, with search, scope tabs, a "Neu" menu and bulk actions. A click opens th
 The numbers on the filters come from the same filter without the scopes (`scopeCounts`, `entities` from
 `filterListEntities`). The tree counts ignore the search.
 
+**One rule for the "Entitäten" count (0.16.3, owner 10.12.).** When a switch in the filter row hides some
+entities (disabled ones, or what cannot join the open group), the tab says "shown/all", e.g. "7/11", with the
+tooltip "7 von 11 gezeigt · 4 ausgeblendet" (`scopeTotals`, only tabs where something is hidden). When nothing is
+hidden it says only "11". Before, hidden disabled entities left the count and hidden misfits did not, and
+"33 Entitäten · 3 deaktiviert" turned into "30 Entitäten · 3 deaktiviert", which read like 27 active ones.
+
+**Filter row under the tabs** (Dummy 83, variant B): one quiet line between the tabs and the list, each part only
+when it applies: first "Suchergebnisse für „…“ · Suche löschen" while the search field holds something (owner: he
+often forgot a search; no hit count there, the tab has it; the button empties the field, the folder stays), then
+"N deaktiviert [switch] ausblenden" while the view has disabled entities, and "N passen nicht in die Gruppe [switch]
+ausblenden" while a group is open and the "Entitäten" tab has such entities. Nothing narrows the list, no row. The
+search part has the form of the blueprint fill list's "Gefiltert: … · Überall zeigen" (0.17). It wraps in a narrow
+list. The head above it has no count line any more.
+
 While "Alle" is not among the chosen filters, the list hides entries: the active filters get a fine
 accent border (`list-scope-tabs--narrowed`, `isListNarrowed`), so an empty list is no surprise.
 
@@ -60,7 +74,14 @@ accent border (`list-scope-tabs--narrowed`, `isListNarrowed`), so an empty list 
   with "Entitäten zeigen" (`toggleScope("entities")`). Until 0.14.1 such a folder said
   "Noch leer", and users thought their entries were gone.
 - **emptyFolder:** a real folder with nothing in it under any filter: "Noch leer …" with how to fill it.
-- **nothing:** everything else (a search without hits anywhere, an empty special node): "Hier ist nichts."
+- **noHits** (0.16.3, owner: "ich habe oft vergessen, dass ich per Suche gefiltert habe"): a search without
+  hits here and no filter hiding any. "Nichts gefunden für „…“ in „Arbeitszimmer“." (without "in …" in "Alle
+  Einträge") with "Suche löschen" (empties the field, the folder or area stays) and, only when the same search
+  with the same filters finds N > 0 in "Alle Einträge", "Überall suchen (N)" (selects "Alle Einträge", the
+  search stays). N comes from `everywhereCounts` (useStudioData, the tab counts without the place, null in
+  "Alle Einträge" or without a search) through `shownCount`. No "×" in the search field, on purpose.
+  While a filter hides hits, **filtered** wins and keeps its own text and button.
+- **nothing:** everything else (an empty special node): "Hier ist nichts."
 
 The kinds in the first sentence come from `list.filtered.kinds`, with their own forms per language
 (French "de scènes", Russian genitive plural), joined with `Intl.ListFormat` ("Szenen oder Skripte").
@@ -76,8 +97,8 @@ the list:
   `entityExtrasStore`) show under "Favoriten" with the filter "Entitäten", per folder after the
   entries like everywhere else (`isEntityInCategory` with `favoriteIds`).
 - Disabled entities come along (`GET /api/entities?withDisabled=true`, `lookups.disabledEntities`):
-  dimmed, with the badge "deaktiviert", no state, not draggable. The head counts them
-  ("182 Entitäten · 12 deaktiviert") and its switch "ausblenden" hides them, kept per device.
+  dimmed, with the badge "deaktiviert", no state, not draggable. The filter row under the tabs counts them
+  ("12 deaktiviert") and its switch "ausblenden" hides them, kept per device.
   Hidden entities show an eye-off mark, favorites a star.
 - Search covers name, entity ID, device and area.
 - A group shows 150 entities at first, then "Weitere … anzeigen" (`ENTITY_PAGE`), so a big HA stays fast.

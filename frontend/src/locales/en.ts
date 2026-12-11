@@ -57,6 +57,8 @@ const en: MessageSchema = {
       columns: {
         title: "What's what",
         text: "HomeAce has three columns: the Navigation on the left with your folders or areas, the List in the middle with the entries, and the Details of the open entry on the right.",
+        together:
+          "The Navigation and the List work together like one big filter: the Navigation picks where (a folder, an area or All entries), the filters above the List pick what (Automations, Entities …), and the search narrows it down by name. The List shows only what matches all of them. More on this under “Combining filters” and “Numbers and faded folders”.",
         more: "Drag the lines between the columns to resize them, and fold the Details away when you need room. On narrow screens the Navigation sits behind ☰; on a phone the Details slide in over the List.",
         navigation: "Navigation",
         list: "List",
@@ -349,7 +351,7 @@ const en: MessageSchema = {
     listLabelsHint: "Coloured labels under the name of each entry.",
     groupMisfits: "Hide entities that don't fit an open group",
     groupMisfitsHint:
-      "While a group is open, the “Entities” tab shows only what fits into it. The other tabs keep everything, with what doesn't fit faded.",
+      "While a group is open, the “Entities” tab shows only what fits into it; the switch under the tabs brings the rest back for that group. The other tabs keep everything, with what doesn't fit faded.",
     paneWidths: "Column widths",
     paneWidthsHint: "Drag the dividers. Double-click resets a column.",
     detailsOnOpen: "Details when opening an entry",
@@ -1514,6 +1516,7 @@ const en: MessageSchema = {
     hintDisabled: "Disabled: it goes into no flow until you enable it. Click: details",
     disabled: "disabled",
     hidden: "hidden",
+    member: "member",
     favorite: "Favorite",
   },
   list: {
@@ -1526,12 +1529,13 @@ const en: MessageSchema = {
     bulk: "Selected entries",
     checkedCount: "{count} selected",
     checkedEntities: "1 entity selected | {count} entities selected",
-    entityCount: "1 entity | {count} entities",
     disabledCount: "1 disabled | {count} disabled",
     hideDisabled: "Hide disabled",
-    hideDisabledShort: "hide",
-    groupHidden: "1 hidden: doesn't fit the group | {count} hidden: don't fit the group",
-    groupHiddenShow: "Show",
+    hideShort: "hide",
+    searchResults: "Search results for “{search}”",
+    groupMisfitCount: "1 doesn't fit the group | {count} don't fit the group",
+    hideGroupMisfits: "Hide what doesn't fit",
+    countShown: "{shown} of {total} shown · {hidden} hidden",
     entityMoveTitle: "Move one entity into a folder | Move {count} entities into a folder",
     moveTo: "Move to …",
     takeOut: "Take out of folder",
@@ -1560,6 +1564,9 @@ const en: MessageSchema = {
     /** An empty list whose filters hide what is here. */
     filtered: {
       noHits: "Nothing found for “{search}”.",
+      noHitsIn: "Nothing found for “{search}” in “{place}”.",
+      clearSearch: "Clear search",
+      searchEverywhere: "Search everywhere ({count})",
       none: "No {kinds}.",
       noneIn: "No {kinds} in “{place}”.",
       hides: "The “{names}” filter hides {hidden}. | The “{names}” filters hide {hidden}.",

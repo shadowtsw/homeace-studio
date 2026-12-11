@@ -82,31 +82,37 @@ describe("useOpenGroup", () => {
     expect(open.misfitOf("light.other_group")).toBeNull();
   });
 
-  it("„Anzeigen“ lasts for this group only: closing it or opening another ends it", () => {
+  it("the switch under the tabs lasts for this group only: closing it or opening another resets it", () => {
     const open = setUp();
     const view = Symbol("settings view");
     open.show(token, draft({ kind: "light", members: ["light.a"] }));
-    open.showMisfits();
-    expect(open.isMisfitsShown.value).toBe(true);
+    expect(open.misfitsChoice.value).toBeNull();
 
-    // The same group with one more member: still shown
+    open.setHidingMisfits(false);
+    expect(open.misfitsChoice.value).toBe(false);
+
+    // The same group with one more member: the choice stays
     open.show(token, draft({ kind: "light", members: ["light.a", "light.b"] }));
-    expect(open.isMisfitsShown.value).toBe(true);
+    expect(open.misfitsChoice.value).toBe(false);
 
-    // Clicking another group: left out again
+    // Both ways while the group is open
+    open.setHidingMisfits(true);
+    expect(open.misfitsChoice.value).toBe(true);
+
+    // Clicking another group: back to the setting
     open.keep(view);
-    expect(open.isMisfitsShown.value).toBe(false);
+    expect(open.misfitsChoice.value).toBeNull();
 
-    open.showMisfits();
+    open.setHidingMisfits(false);
     open.hide(view);
-    expect(open.isMisfitsShown.value).toBe(false);
+    expect(open.misfitsChoice.value).toBeNull();
   });
 
-  it("„Anzeigen“ without an open group does nothing", () => {
+  it("the switch without an open group does nothing", () => {
     const open = setUp();
-    open.showMisfits();
+    open.setHidingMisfits(false);
 
-    expect(open.isMisfitsShown.value).toBe(false);
+    expect(open.misfitsChoice.value).toBeNull();
   });
 
   it("only the one that showed the group takes it away", () => {
