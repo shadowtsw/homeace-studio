@@ -16,6 +16,7 @@ week instead of fields.
 | Backend: payload, settings, messages | `backend/src/helpers/helper-payload/create-payload.ts` (`schedulePayload`), `stored-helper.ts`, `helpers.service.ts` (`SCHEDULE_MESSAGES`, `timeZone`) |
 | Demo: `schedule/*`, the entity's state | `backend/src/demo/fake-ha/schedules.ts`, examples in `demo/demo-home.ts` (`scheduleWeek`) |
 | Editor state without the DOM (choose, drag, keys, typing, days, extras) | `frontend/src/composables/schedules/useScheduleEditor.ts` |
+| What the time line draws (rows, blocks with tones, legend, drop and sign while dragging); the now-line | `frontend/src/composables/schedules/useScheduleTimeline.ts`, `useScheduleNow.ts` |
 | The week editor, the details, the extras | `frontend/src/components/helpers/schedules/ScheduleEditor.vue`, `ScheduleBlockPanel.vue`, `ScheduleExtras.vue` |
 | The time line with anchors (new pattern, reused by the planner) | `frontend/src/components/common/timeline/AnchorTimeline.vue`, `timelineTypes.ts` |
 | Texts (ranges, durations, why not), "now" on HA's clock | `frontend/src/utils/schedules/scheduleText.ts`, `scheduleNow.ts` |
