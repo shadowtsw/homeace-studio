@@ -331,16 +331,17 @@ const canDelete = computed(() => canDeleteFolder(props.node));
 }
 
 .category-tree-node:hover .category-tree-node__count,
-.category-tree-node--active .category-tree-node__progress {
+.category-tree-node--active .category-tree-node__count {
+  display: none;
+}
+
+/* Rows on their way here (0.17.0, F2): the progress stays visible, also on hover and when selected. */
+.category-tree-node .category-tree-node__count.category-tree-node__progress {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   color: var(--muted);
   white-space: nowrap;
-}
-
-.category-tree-node__count {
-  display: none;
 }
 
 .category-tree-node__actions .row-menu-button {
