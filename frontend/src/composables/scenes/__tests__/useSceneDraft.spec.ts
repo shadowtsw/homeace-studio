@@ -49,7 +49,7 @@ describe("useSceneDraft: back to a scene while it saves (0.16.3, Session 27)", (
     await saving;
 
     // HA's values from before the save arrive late; the load asks again and shows "off"
-    answers[0](sceneWith("on"));
+    answers[0]?.(sceneWith("on"));
     await flushPromises();
     answers[1]?.(sceneWith("off"));
     await loading;
@@ -65,7 +65,7 @@ describe("useSceneDraft: back to a scene while it saves (0.16.3, Session 27)", (
     const scene = scope.run(() => useSceneDraft({ sceneId: () => "scene.abend" }))!;
 
     const loading = scene.load();
-    answers[0](sceneWith("on"));
+    answers[0]?.(sceneWith("on"));
     await loading;
 
     expect(fetchScene).toHaveBeenCalledTimes(1);

@@ -80,19 +80,20 @@ describe("loadOrderStore (0.16.3, Session 27)", () => {
 
   it("asks twice at most", async () => {
     const order = useLoadOrderStore();
-    const loads = [held<string>(), held<string>()];
+    const first = held<string>();
+    const second = held<string>();
     const fetch = vi
       .fn<() => Promise<string>>()
-      .mockReturnValueOnce(loads[0].promise)
-      .mockReturnValueOnce(loads[1].promise);
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValueOnce(second.promise);
 
     const loading = order.load({ entityId: "scene.a", fetch });
     await order.save({ entityId: "scene.a", send: () => Promise.resolve("one") });
-    loads[0].resolve("old");
+    first.resolve("old");
     await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
     // A second save while the second load runs: its own answer shows, the load stops here
     await order.save({ entityId: "scene.a", send: () => Promise.resolve("two") });
-    loads[1].resolve("one");
+    second.resolve("one");
 
     await expect(loading).resolves.toBe("one");
     expect(fetch).toHaveBeenCalledTimes(2);
