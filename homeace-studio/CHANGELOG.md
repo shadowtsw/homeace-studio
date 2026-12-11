@@ -9,6 +9,9 @@
   Studio. It does not open; the flow tab says "Home Assistant's answer is too large (over 8 MB), so HomeAce does
   not open this flow. Edit it directly in Home Assistant." A blueprint that grows that large is refused as too
   large.
+- When a message from Home Assistant is too large to read, the top bar no longer says "Live" but "Connected",
+  with a tooltip: "A message from Home Assistant was too large and was skipped. A change may be missing here.
+  Reload the page to see the current state."
 
 ## 0.16.3
 

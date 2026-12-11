@@ -192,6 +192,26 @@ describe("the limit on HA's answers", () => {
 
       expect(warn).toHaveBeenCalledWith(expect.stringContaining("(id unknown)"));
     });
+
+    it("reports each dropped event, never a late answer nobody waits for", async () => {
+      const dropped = jest.fn();
+      service.onEventDropped(dropped);
+      service.subscribe({ eventType: "state_changed", handler: jest.fn() });
+      const socket = await logIn();
+      const id = socket.lastCommandId();
+      socket.receive({ id, type: "result", success: true, result: null });
+      await flushPromises();
+
+      // An answer to a request already given up (no longer pending): no change in HA
+      socket.receiveRaw(brokenMessage({ id: id + 50, type: "result", bytes: LIMIT.general + 1 }));
+      expect(dropped).not.toHaveBeenCalled();
+
+      // Events, also with a head that names nothing: maybe a change the UI missed, each time
+      socket.receiveRaw(brokenMessage({ id, type: "event", bytes: LIMIT.general + 1 }));
+      socket.receiveRaw(brokenMessage({ id, type: "event", bytes: LIMIT.general + 1 }));
+      socket.receiveRaw(`{"type":"event","event":"${"x".repeat(LIMIT.general)}`);
+      expect(dropped).toHaveBeenCalledTimes(3);
+    });
   });
 
   describe("over REST", () => {

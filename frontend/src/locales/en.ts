@@ -38,6 +38,8 @@ const en: MessageSchema = {
     connected: "Connected · {count} entries",
     live: "Live · {count} entries",
     failed: "Not connected",
+    skipped:
+      "A message from Home Assistant was too large and was skipped. A change may be missing here. Reload the page to see the current state.",
   },
   settings: {
     demoHome: "Demo home",

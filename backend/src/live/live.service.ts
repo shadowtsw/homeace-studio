@@ -1,5 +1,5 @@
 import { Injectable, type OnModuleInit } from "@nestjs/common";
-import { debounceTime, Observable, share, Subject } from "rxjs";
+import { debounceTime, merge, Observable, share, Subject } from "rxjs";
 
 import { HaConnectionService } from "../ha/ha-connection.service";
 import { isRelevantChange, LIVE_EVENT_TYPES } from "./live-events";
@@ -14,15 +14,24 @@ export const LIVE_DEBOUNCE_MS = 500;
 @Injectable()
 export class LiveService implements OnModuleInit {
   private readonly changes = new Subject<void>();
+  /** Events too large to read, dropped unread (HaConnectionService, answer limit). */
+  private readonly skips = new Subject<void>();
 
   /**
-   * Fires at once for every relevant change. For caches: a request right after a change must not
-   * get the old data while the burst is still going on.
+   * Fires at once for every relevant change, and for every skipped event (it may have been one).
+   * For caches: a request right after a change must not get the old data while the burst is
+   * still going on.
    */
-  readonly eachChange$: Observable<void> = this.changes.asObservable();
+  readonly eachChange$: Observable<void> = merge(this.changes, this.skips);
 
   /** Fires once after a burst of relevant HA events. Shared by all connected browsers. */
   readonly changes$: Observable<void> = this.changes.pipe(debounceTime(LIVE_DEBOUNCE_MS), share());
+
+  /**
+   * Fires once after a burst of skipped events: the UI says it may miss a change, and reloads
+   * nothing (an integration that keeps sending too much would otherwise reload it again and again).
+   */
+  readonly skipped$: Observable<void> = this.skips.pipe(debounceTime(LIVE_DEBOUNCE_MS), share());
 
   constructor(private readonly ha: HaConnectionService) {}
 
@@ -40,5 +49,6 @@ export class LiveService implements OnModuleInit {
         },
       });
     }
+    this.ha.onEventDropped(() => this.skips.next());
   }
 }

@@ -47,6 +47,8 @@ type SnapshotWaiter = {
  * of a message too large to parse still names whose it is.
  */
 const MESSAGE_HEAD = /^\s*\{\s*"id"\s*:\s*(\d+)/;
+/** The type follows the id: a late answer (`"result"`) is no change in HA, an event may be one. */
+const ANSWER_HEAD = /^\s*\{\s*"id"\s*:\s*\d+\s*,\s*"type"\s*:\s*"result"/;
 const MESSAGE_HEAD_LENGTH = 64;
 /** Message ids whose dropped messages were logged; a flood of them must not fill the log. */
 const MAX_LOGGED_TOO_LARGE = 100;
@@ -96,6 +98,8 @@ export class HaConnectionService implements OnModuleDestroy {
   private readonly handlersByEventType = new Map<string, HaEventHandler[]>();
   /** Called after a drop once every subscription is back (HA restarted, or was not up at start). */
   private readonly restoredHandlers: (() => void)[] = [];
+  /** Called for each too large event dropped unread (see `onEventDropped`). */
+  private readonly droppedHandlers: (() => void)[] = [];
   private socket: WebSocket | null = null;
   private connection: Promise<void> | null = null;
   private reconnectTimer: NodeJS.Timeout | null = null;
@@ -220,6 +224,15 @@ export class HaConnectionService implements OnModuleDestroy {
     this.restoredHandlers.push(handler);
   }
 
+  /**
+   * Calls `handler` each time an event too large to read is dropped: it is never parsed, so
+   * nobody knows whether it changed something shown. A late answer nobody waits for any more
+   * does not count.
+   */
+  onEventDropped(handler: () => void): void {
+    this.droppedHandlers.push(handler);
+  }
+
   onModuleDestroy(): void {
     this.isShuttingDown = true;
 
@@ -299,7 +312,8 @@ export class HaConnectionService implements OnModuleDestroy {
   /**
    * Drops a message larger than its request reads, before `JSON.parse` takes several times its size
    * in memory: the request it answers fails with HaAnswerTooLargeError, the connection stays. A
-   * too large event of a subscription has nobody to tell; it is logged once per subscription.
+   * too large event of a subscription reaches no handler; it is logged once per subscription and
+   * reported through `onEventDropped` (live updates show it in the top bar).
    *
    * @returns Whether the message was dropped.
    */
@@ -334,6 +348,10 @@ export class HaConnectionService implements OnModuleDestroy {
     }
 
     this.logDroppedOnce({ sender: idText ?? UNKNOWN_SENDER, bytes });
+    // An event, or a message whose head names nothing: maybe a change the UI missed
+    if (!ANSWER_HEAD.test(raw.slice(0, MESSAGE_HEAD_LENGTH))) {
+      for (const handler of this.droppedHandlers) handler();
+    }
     return true;
   }
 

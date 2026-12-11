@@ -38,6 +38,8 @@ export default {
     connected: "Verbunden · {count} Einträge",
     live: "Live · {count} Einträge",
     failed: "Keine Verbindung",
+    skipped:
+      "Eine Meldung aus Home Assistant war zu groß und wurde übersprungen. Vielleicht fehlt hier eine Änderung. Lädst du die Seite neu, siehst du den aktuellen Stand.",
   },
   settings: {
     demoHome: "Demo-Zuhause",

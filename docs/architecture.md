@@ -83,7 +83,8 @@ times its size in memory, and YAML anchors let a small file in HA's config grow 
 (lab 12a: one blueprint took the app to 732 MiB). On the WebSocket the length is checked before
 `JSON.parse`; the id at the head of the message (HA writes it first) names the request, which alone
 fails with `HaAnswerTooLargeError`; the connection stays. A too large event of a subscription has
-nobody to tell: it is dropped and logged once per id. REST bodies are read piece by piece
+no handler to tell: it is dropped, logged once per id and reported through `onEventDropped`; the top
+bar then says "Verbunden" instead of "Live" ([live-updates.md](features/live-updates.md)). REST bodies are read piece by piece
 (`readLimited` in `ha-rest.service.ts`) and the reading stops at the limit. The API answers
 `502 HA_ANSWER_TOO_LARGE` for one flow, `502 HA_ANSWER_TOO_LARGE_GENERAL` otherwise ([api.md](api.md));
 a blueprint is refused as `limit` instead. The warning is logged once, where the answer is found
