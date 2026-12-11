@@ -61,3 +61,43 @@ describe("BlueprintImport: folders not for imports (review 0.17, point 6)", () =
     expect(wrapper.find("[data-import-reserved]").exists()).toBe(false);
   });
 });
+
+describe("BlueprintImport: help for the link behind Import Blueprint (owner 11.12., variant A)", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  function mountStart() {
+    return mount(BlueprintImport, {
+      props: { isTechnicalDetailsVisible: false },
+      global: {
+        plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })],
+        stubs: { RecipeView: true, ConfirmDialog: true },
+      },
+    });
+  }
+
+  it("stands between the hint and the field on the start page", () => {
+    const card = mountStart().find("[data-import-card]").element;
+    const order = [".blueprint-import__hint", "[data-import-help]", "[data-import-input]"].map(
+      (selector) => [...card.querySelectorAll("*")].indexOf(card.querySelector(selector)!),
+    );
+
+    expect(order.every((index) => index >= 0)).toBe(true);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  it("says it in a sentence; the sketch is hidden from screen readers and is no picture", () => {
+    const help = mountStart().find("[data-import-help]");
+
+    expect(help.find("[data-import-help-text]").text()).toBe(
+      "Steht im Forum oder auf GitHub ein Knopf „Import Blueprint“: Rechtsklick darauf → „Link kopieren“ (am Handy: lange drücken), dann hier einfügen.",
+    );
+    expect(help.find(".import-help__sketch").attributes("aria-hidden")).toBe("true");
+    expect(help.find(".import-help__item--on").text()).toBe("Link kopieren");
+    expect(help.find("img").exists()).toBe(false);
+    expect(help.find("button").exists()).toBe(false);
+  });
+
+  it("is gone on the preview", () => {
+    expect(mountWith(previewBy("frenck")).find("[data-import-help]").exists()).toBe(false);
+  });
+});

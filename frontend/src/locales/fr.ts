@@ -2153,6 +2153,15 @@ const fr: MessageSchema = {
       fromText: "Depuis un texte ou un fichier",
       hint: "Collez un lien (GitHub, Gist, « Import Blueprint » ou une autre adresse) ou le texte du blueprint, ou glissez un fichier ici. HomeAce le vérifie et vous montre un aperçu ; rien n’est enregistré avant votre clic.",
       placeholder: "Lien ou texte du blueprint",
+      // The sketch under the hint: where the link behind an "Import Blueprint" button hides
+      help: {
+        text: "Un bouton « Import Blueprint » sur le forum ou sur GitHub ? Clic droit dessus → « Copier le lien » (sur un téléphone : appui long), puis collez-le ici.",
+        button: "Import Blueprint",
+        menuOpen: "Ouvrir le lien dans un nouvel onglet",
+        menuCopy: "Copier le lien",
+        menuSave: "Enregistrer le lien sous …",
+        paste: "coller ici",
+      },
       drop: "Relâcher : vérifier le fichier",
       fetch: {
         notHttp:
