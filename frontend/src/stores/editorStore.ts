@@ -50,6 +50,8 @@ export const useEditorStore = defineStore("editor", () => {
    */
   let lastAsked = 0;
   const newestAt = new Map<string, number>();
+  /** The flow the user opened last (null after `clearFlow`); a load for another one shows nothing. */
+  let wantedId: string | null = null;
   /**
    * The last save: HA's config before it and the saved one. HA reloads the flow after a save and
    * may still answer the old config for a moment, also to the reload that the own live message
@@ -103,18 +105,34 @@ export const useEditorStore = defineStore("editor", () => {
     }
   }
 
+  /**
+   * Opens a flow. Only the flow opened last counts: an answer for one the user has left changes
+   * nothing. An answer asked before a save of this flow is old; if nothing newer of this flow is
+   * shown yet (the user saved it, went to another entry and came back meanwhile), it asks again.
+   */
   async function loadFlow(entityId: string): Promise<void> {
+    wantedId = entityId;
     isFlowLoading.value = true;
     hasFlowError.value = false;
     isFlowGone.value = false;
 
-    const asked = ++lastAsked;
     try {
-      const loaded = await fetchFlow(entityId);
-      // Another entry may have been opened while this one was loading.
-      const shown = loaded.entityId === entityId ? newest({ asked, loaded }) : null;
-      if (shown) flow.value = shown;
+      // Twice at most: a second save of this flow during the second load is not a real case
+      for (let tries = 0; tries < 2; tries++) {
+        const asked = ++lastAsked;
+        const loaded = await fetchFlow(entityId);
+        // Another entry was opened while this one was loading; its own load shows it
+        if (wantedId !== entityId) return;
+        const shown = newest({ asked, loaded });
+        if (shown) {
+          flow.value = shown;
+          return;
+        }
+        // A newer answer or the save itself already shows this flow
+        if (flow.value?.entityId === entityId) return;
+      }
     } catch (error) {
+      if (wantedId !== entityId) return;
       flow.value = null;
       if (isGone(error)) {
         isFlowGone.value = true;
@@ -123,7 +141,7 @@ export const useEditorStore = defineStore("editor", () => {
         console.error("Loading the flow failed", error);
       }
     } finally {
-      isFlowLoading.value = false;
+      if (wantedId === entityId) isFlowLoading.value = false;
     }
   }
 
@@ -149,7 +167,9 @@ export const useEditorStore = defineStore("editor", () => {
   }
 
   function clearFlow(): void {
+    wantedId = null;
     flow.value = null;
+    isFlowLoading.value = false;
     hasFlowError.value = false;
     isFlowGone.value = false;
   }

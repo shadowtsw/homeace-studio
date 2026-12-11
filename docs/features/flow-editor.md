@@ -190,6 +190,11 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   one. Not covered: a change in HA back to exactly the config before the save, made before HA has ever
   answered the saved one, shows only with HA's next other answer. Unit test `editorStoreRace.spec.ts`,
   click case `Werkzeuge/flow-probe/54-speichern-wettlauf.mjs` (internals, in pruefen).
+- **Pitfall: opening an entry while another one loads or saves.** Only the flow opened last counts
+  (`wantedId`, cleared by `clearFlow`): a load of an entry the user has left changes nothing, also not
+  its error or `isFlowLoading`. Saving A, going to B and back to A while the save runs asks A's load
+  before the save ends; `newest` drops that answer, and since the save did not show A (B was open),
+  `loadFlow` asks once more (two tries at most) instead of leaving A's details empty.
 - A flow HA no longer finds (`404 FLOW_GONE`: deleted, or HA is reloading its automations) is no error:
   `refreshFlow` says nothing (the list shows that it went), opening it sets `isFlowGone` and the flow tab
   says kindly that the entry is gone (`flow.gone`).
