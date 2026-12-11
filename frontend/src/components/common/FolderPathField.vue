@@ -40,7 +40,7 @@
     </div>
 
     <ul
-      v-if="suggestions.length"
+      v-if="suggestions.length > 0"
       class="folder-path-field__suggestions"
       role="listbox"
       data-own-scroll

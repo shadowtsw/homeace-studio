@@ -76,7 +76,7 @@ export function usePlaceForm({ id, values, onSave }: UsePlaceFormOptions) {
   const changes = computed((): PlaceChanges => {
     const result: PlaceChanges = {};
     const typed = cleanFolderPath(folder.value);
-    if (typed !== base.value.folder) result.categoryPath = typed || null;
+    if (typed !== base.value.folder) result.categoryPath = typed === "" ? null : typed;
     if (areaId.value !== base.value.areaId) result.areaId = areaId.value;
     return result;
   });

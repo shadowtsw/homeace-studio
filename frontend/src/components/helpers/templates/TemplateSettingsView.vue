@@ -44,7 +44,7 @@
           <span class="mdi mdi-information-outline" />
           {{ t("templateHelper.onlyInHa") }}
         </p>
-        <FormSection v-if="view.templates.length" :title="t('templateHelper.templates')">
+        <FormSection v-if="view.templates.length > 0" :title="t('templateHelper.templates')">
           <div
             v-for="stored in view.templates"
             :key="stored.field"

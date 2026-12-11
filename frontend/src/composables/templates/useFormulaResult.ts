@@ -1,4 +1,4 @@
-import { onBeforeUnmount, ref, watch, type Ref } from "vue";
+import { onScopeDispose, ref, watch, type Ref } from "vue";
 
 import { RENDER_DELAY_MS } from "@/constants/templates";
 import { TEMPLATE_MAX_LENGTH } from "@/core/sensors/templateCheck";
@@ -25,7 +25,9 @@ function doneOf(reply: Extract<RenderReply, { result: unknown }>): FormulaResult
     entities: Array.isArray(reply.entities) ? reply.entities : [],
     watchesAll: reply.watchesAll === true,
   };
-  return reply.warning ? { ...done, warning: reply.warning } : done;
+  if (reply.warning === undefined || reply.warning === "") return done;
+
+  return { ...done, warning: reply.warning };
 }
 
 /**
@@ -77,7 +79,7 @@ export function useFormulaResult(text: Ref<string>) {
     { immediate: true },
   );
 
-  onBeforeUnmount(() => {
+  onScopeDispose(() => {
     stop();
     asked += 1;
   });
