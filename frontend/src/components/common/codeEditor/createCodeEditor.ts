@@ -9,8 +9,17 @@ import {
 } from "@codemirror/language";
 import { jinja2 } from "@codemirror/legacy-modes/mode/jinja2";
 import { highlightSelectionMatches, search, searchKeymap } from "@codemirror/search";
-import { EditorState, Transaction, type Extension } from "@codemirror/state";
 import {
+  EditorState,
+  RangeSetBuilder,
+  StateEffect,
+  StateField,
+  Transaction,
+  type Extension,
+} from "@codemirror/state";
+import {
+  Decoration,
+  type DecorationSet,
   drawSelection,
   EditorView,
   highlightActiveLine,
@@ -41,6 +50,10 @@ export type CodeEditorOptions = {
   phrases: Record<string, string>;
   /** Long lines wrap (a formula is mostly one long line); YAML keeps its lines as they are. */
   isWrapping?: boolean;
+  /** Only to read and copy (the text of a blueprint to share): selecting works, typing does not. */
+  isReadOnly?: boolean;
+  /** Lines (from 1) framed in the accent color, e.g. where something personal stands. */
+  markedLines?: readonly number[];
   onChange: (text: string) => void;
 };
 
@@ -54,6 +67,10 @@ export type CodeEditorHandle = {
    * For "In Formel einfügen" of the formula window (#7).
    */
   insertAtCursor: (text: string) => void;
+  /** Frames these lines (from 1) and scrolls the first into view; others lose their frame. */
+  setMarkedLines: (lines: readonly number[]) => void;
+  /** Selects the whole text and takes the focus, so Ctrl+C copies it (clipboard closed). */
+  selectAll: () => void;
   focus: () => void;
   destroy: () => void;
 };
@@ -107,6 +124,11 @@ function appTheme(rows: number): Extension {
       borderRadius: "8px 0 0 8px",
     },
     ".cm-activeLine": { background: "var(--hover)" },
+    // A frame all round in the accent color, never a stripe on the left edge (app rule)
+    ".cm-line.cm-marked-line": {
+      background: "var(--accent-soft)",
+      boxShadow: "inset 0 0 0 1px var(--accent)",
+    },
     ".cm-activeLineGutter": { background: "transparent", color: "var(--fg)" },
     "&.cm-focused .cm-cursor": { borderLeftColor: "var(--fg)" },
     "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection": {
@@ -138,6 +160,33 @@ function appTheme(rows: number): Extension {
       borderRadius: "6px",
       color: "var(--fg)",
     },
+  });
+}
+
+/** Marked lines as line decorations; changed from outside through the `setMarks` effect. */
+const setMarks = StateEffect.define<readonly number[]>();
+const MARKED_LINE = Decoration.line({ class: "cm-marked-line" });
+
+function marksOf(state: EditorState, lines: readonly number[]): DecorationSet {
+  const builder = new RangeSetBuilder<Decoration>();
+  const wanted = [...new Set(lines)].filter((line) => line >= 1 && line <= state.doc.lines);
+  for (const line of wanted.sort((a, b) => a - b)) {
+    const from = state.doc.line(line).from;
+    builder.add(from, from, MARKED_LINE);
+  }
+  return builder.finish();
+}
+
+function markedLinesField(initial: readonly number[]): Extension {
+  return StateField.define<DecorationSet>({
+    create: (state) => marksOf(state, initial),
+    update(marks, transaction) {
+      for (const effect of transaction.effects) {
+        if (effect.is(setMarks)) return marksOf(transaction.state, effect.value);
+      }
+      return marks.map(transaction.changes);
+    },
+    provide: (field) => EditorView.decorations.from(field),
   });
 }
 
@@ -181,6 +230,8 @@ export function createCodeEditor(options: CodeEditorOptions): CodeEditorHandle {
         EditorView.contentAttributes.of(contentAttributes),
         appTheme(rows),
         options.isWrapping ? EditorView.lineWrapping : [],
+        options.isReadOnly ? EditorState.readOnly.of(true) : [],
+        markedLinesField(options.markedLines ?? []),
         EditorView.updateListener.of((update) => {
           if (update.docChanged && !isOutside) onChange(update.state.doc.toString());
         }),
@@ -208,6 +259,21 @@ export function createCodeEditor(options: CodeEditorOptions): CodeEditorHandle {
         scrollIntoView: true,
         userEvent: "input.paste",
       });
+      view.focus();
+    },
+    setMarkedLines(lines) {
+      const first = Math.min(...lines.filter((line) => line >= 1 && line <= view.state.doc.lines));
+      view.dispatch({
+        effects: [
+          setMarks.of(lines),
+          ...(Number.isFinite(first)
+            ? [EditorView.scrollIntoView(view.state.doc.line(first).from, { y: "center" })]
+            : []),
+        ],
+      });
+    },
+    selectAll() {
+      view.dispatch({ selection: { anchor: 0, head: view.state.doc.length } });
       view.focus();
     },
     focus() {

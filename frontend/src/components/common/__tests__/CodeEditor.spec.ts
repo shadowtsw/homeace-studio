@@ -127,4 +127,28 @@ describe("createCodeEditor", () => {
     expect(changes).toEqual([]);
     editor.destroy();
   });
+
+  it("shares a text read-only: no typing, marked lines framed, all selected for Ctrl+C (0.17 sharing)", async () => {
+    const wrapper = setup({ modelValue: "a: 1\nb: 2\nc: 3", isReadOnly: true, markedLines: [2] });
+    await flushPromises();
+    await flushPromises();
+
+    const view = EditorView.findFromDOM(wrapper.get(".cm-editor").element as HTMLElement)!;
+    expect(view.state.readOnly).toBe(true);
+    const marked = () =>
+      wrapper
+        .findAll(".cm-line")
+        .filter((line) => line.classes("cm-marked-line"))
+        .map((line) => line.text());
+    expect(marked()).toEqual(["b: 2"]);
+
+    await wrapper.setProps({ markedLines: [1, 3, 99] });
+    expect(marked()).toEqual(["a: 1", "c: 3"]);
+
+    (wrapper.vm as unknown as { selectAll: () => void }).selectAll();
+    expect(view.state.selection.main.from).toBe(0);
+    expect(view.state.selection.main.to).toBe(view.state.doc.length);
+    expect(document.activeElement).toBe(view.contentDOM);
+    expect(wrapper.emitted("update:modelValue")).toBeUndefined();
+  });
 });
