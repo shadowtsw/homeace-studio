@@ -138,7 +138,11 @@ Not yet: helpers for durations, "Ansehen, was sich ändert" before replacing a b
 ## Call chain
 
 **From outside** (file, link, pasted text; scene A5): "Blueprint holen" in the list head →
-`BlueprintImport` in the detail column. The browser reads the file (size checked before reading) or
+`BlueprintImport` in the detail column. Under the hint, on the start page only and always shown,
+`BlueprintImportHelp` (owner 11.12., dummy v84 variant A) explains where the link behind a forum's or
+GitHub's "Import Blueprint" button hides: a sketch made of the app's parts (the button, a browser menu
+with "Link kopieren" marked, an arrow to "hier einfügen" in a plain solid frame) and a sentence that
+carries it for screen readers (the sketch is `aria-hidden`). The browser reads the file (size checked before reading) or
 fetches the link (`fetchBlueprintText`: an "Import Blueprint" link is unpacked first, see below; only
 http(s), user and password dropped, a GitHub page or a gist turned into its raw file, no cookies, no
 referrer, 15 s, `content-length` and the streamed body cut at 1 MB; a forum link is not tried and asks

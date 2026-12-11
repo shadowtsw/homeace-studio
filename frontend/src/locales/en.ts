@@ -2104,6 +2104,15 @@ const en: MessageSchema = {
       fromText: "From text or file",
       hint: "Paste a link (GitHub, Gist, “Import Blueprint” or another address) or the blueprint's text, or drag a file here. HomeAce checks it and shows you a preview; nothing is saved until you click.",
       placeholder: "Link or blueprint text",
+      // The sketch under the hint: where the link behind an "Import Blueprint" button hides
+      help: {
+        text: "Is there an “Import Blueprint” button in the forum or on GitHub? Right-click it → “Copy link” (on a phone: long press), then paste it here.",
+        button: "Import Blueprint",
+        menuOpen: "Open link in new tab",
+        menuCopy: "Copy link",
+        menuSave: "Save link as …",
+        paste: "paste here",
+      },
       drop: "Drop: check the file",
       fetch: {
         notHttp: "This is not a link HomeAce may fetch. Only http or https addresses work.",

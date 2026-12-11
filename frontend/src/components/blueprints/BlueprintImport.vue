@@ -23,6 +23,7 @@
           @drop="onDrop"
         >
           <p class="blueprint-import__hint">{{ t("blueprints.import.hint") }}</p>
+          <BlueprintImportHelp />
           <textarea
             v-model="importStore.input"
             class="field-input blueprint-import__box"
@@ -269,6 +270,7 @@ import { refusalText } from "@/utils/blueprints/gateProblemText";
 
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
 
+import BlueprintImportHelp from "./BlueprintImportHelp.vue";
 import RecipeView from "./RecipeView.vue";
 
 /**

@@ -2133,6 +2133,15 @@ const ru: MessageSchema = {
       fromText: "Из текста или файла",
       hint: "Вставь ссылку (GitHub, Gist, «Import Blueprint» или другой адрес) или текст чертежа, или перетащи сюда файл. HomeAce проверит его и покажет предпросмотр; сохранится только по твоему нажатию.",
       placeholder: "Ссылка или текст чертежа",
+      // The sketch under the hint: where the link behind an "Import Blueprint" button hides
+      help: {
+        text: "Есть на форуме или на GitHub кнопка «Import Blueprint»? Щёлкни по ней правой кнопкой → «Копировать ссылку» (на телефоне: долгое нажатие), затем вставь сюда.",
+        button: "Import Blueprint",
+        menuOpen: "Открыть ссылку в новой вкладке",
+        menuCopy: "Копировать ссылку",
+        menuSave: "Сохранить ссылку как …",
+        paste: "вставить сюда",
+      },
       drop: "Отпустите: проверить файл",
       fetch: {
         notHttp:

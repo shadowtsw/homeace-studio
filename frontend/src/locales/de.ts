@@ -2125,6 +2125,15 @@ export default {
       fromText: "Aus Text oder Datei",
       hint: "Füg einen Link ein (GitHub, Gist, „Import Blueprint“ oder eine andere Adresse) oder den Text der Blueprint, oder zieh eine Datei hierher. HomeAce prüft sie und zeigt dir eine Vorschau; gespeichert wird erst auf deinen Klick.",
       placeholder: "Link oder Text der Blueprint",
+      // The sketch under the hint: where the link behind an "Import Blueprint" button hides
+      help: {
+        text: "Steht im Forum oder auf GitHub ein Knopf „Import Blueprint“: Rechtsklick darauf → „Link kopieren“ (am Handy: lange drücken), dann hier einfügen.",
+        button: "Import Blueprint",
+        menuOpen: "Link in neuem Tab öffnen",
+        menuCopy: "Link kopieren",
+        menuSave: "Link speichern unter …",
+        paste: "hier einfügen",
+      },
       drop: "Loslassen: Datei prüfen",
       fetch: {
         notHttp:
