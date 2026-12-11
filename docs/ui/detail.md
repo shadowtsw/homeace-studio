@@ -154,7 +154,7 @@ details, and the list stays where it was (on phones the detail layer closes):
 | Deleted in HA (or renamed there) | close | info toast "„{name}“ gibt es in Home Assistant nicht mehr." |
 | … with unsaved edits | close, edits dropped (nowhere left to save them) | "… Deine ungespeicherten Änderungen daran sind verworfen." (owner 11.12.) |
 | New entity ID given here | the new ID opens (the rename action) | the rename toast |
-| Open plain entity HA answers as gone (`ENTITY_NOT_FOUND`, `entityDetailStore.goneId`) | close | the same info toast (owner 11.12.) |
+| Open plain entity gone in HA: the entity list reloads without it (while "Entitäten" is shown, quicker than its details), or its details hear `ENTITY_NOT_FOUND` (`entityDetailStore.goneId`) | close | the same info toast (owner 11.12.) |
 
 A gone entry that was not open says something only if it had unsaved edits. After every gone entry the
 entity list (`lookupsStore`) reloads once: without it the entity stayed under "Entitäten" and opened as a
@@ -164,6 +164,11 @@ HomeAce's own removals are marked in `entriesStore` (`removing`, `OwnRemoval`): 
 entity-ID rename. A mark stays until the list shows the entry gone, because a list answer asked before the
 delete can still arrive after it; a refused delete drops it. A plain entity has no list row: its mark holds
 while the rename runs, and the rename opens the new ID right after.
+
+A plain entity needs both ways: once the entity list drops it, `StudioDetail` unmounts `EntityDetail`,
+which drops the answer of its own reload, so `ENTITY_NOT_FOUND` alone never arrives (lab 11.12.). The
+entity-list watcher is batched (not sync): a reload sets enabled and disabled entities one after the other,
+and a disabled one only moves between them.
 
 ## Pitfalls
 

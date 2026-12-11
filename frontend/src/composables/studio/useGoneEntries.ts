@@ -96,20 +96,39 @@ export function useGoneEntries({ closeDetail }: UseGoneEntriesOptions): void {
     { flush: "sync" },
   );
 
-  // An open plain entity HA answers as gone (live update, or a row that was out of date): the same,
-  // unless HomeAce is giving it a new entity ID right now (the new one opens after that)
+  const knownEntities = () => [...lookups.entities, ...lookups.disabledEntities];
+
+  /**
+   * An open plain entity HA no longer has: the same as an entry gone in HA, unless HomeAce is giving
+   * it a new entity ID right now (the new one opens after that). Entries are the list watcher's.
+   */
+  function closeGonePlain({ entityId, name }: { entityId: string; name: string }): void {
+    if (studio.selectedEntityId !== entityId || entriesStore.isRemoving(entityId)) return;
+    if (entriesStore.entries.some((entry) => entry.entityId === entityId)) return;
+
+    studio.selectEntry(null);
+    closeDetail();
+    toasts.show({ text: t("toast.goneInHa", { name }), tone: "info" });
+  }
+
+  // While "Entitäten" is shown the entity list follows HA, and is often quicker than the details
+  // (which then close without an answer). Batched: a reload sets enabled and disabled one by one.
+  watch(knownEntities, (next, previous) => {
+    const entityId = studio.selectedEntityId;
+    const before = entityId ? previous.find((entity) => entity.entityId === entityId) : undefined;
+    if (!entityId || !before || next.some((entity) => entity.entityId === entityId)) return;
+
+    closeGonePlain({ entityId, name: before.name });
+  });
+
+  // Otherwise its details ask HA again on live updates, and hear it is gone
   watch(
     () => entityDetail.goneId,
     (entityId) => {
-      if (!entityId || studio.selectedEntityId !== entityId) return;
-      if (entriesStore.isRemoving(entityId)) return;
+      if (!entityId) return;
 
-      const known = [...lookups.entities, ...lookups.disabledEntities].find(
-        (entity) => entity.entityId === entityId,
-      );
-      studio.selectEntry(null);
-      closeDetail();
-      toasts.show({ text: t("toast.goneInHa", { name: known?.name ?? entityId }), tone: "info" });
+      const known = knownEntities().find((entity) => entity.entityId === entityId);
+      closeGonePlain({ entityId, name: known?.name ?? entityId });
       void lookups.loadEntities(true);
     },
   );

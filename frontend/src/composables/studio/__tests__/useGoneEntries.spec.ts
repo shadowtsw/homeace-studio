@@ -211,4 +211,49 @@ describe("useGoneEntries: an open plain entity HA answers as gone (owner 11.12.)
     expect(closeDetail).not.toHaveBeenCalled();
     expect(infoTexts()).toEqual([]);
   });
+
+  it("closes when the entity list is reloaded without it, before its details hear (lab 11.12.)", async () => {
+    const { studio, closeDetail } = setUp([other]);
+    const lookups = useLookupsStore();
+    lookups.entities = [{ entityId: PLAIN, name: "Keller" } as EntityOption];
+    await nextTick();
+    studio.selectEntry(PLAIN);
+
+    lookups.entities = [];
+    await nextTick();
+
+    expect(studio.selectedEntityId).toBeNull();
+    expect(closeDetail).toHaveBeenCalledOnce();
+    expect(infoTexts()).toEqual(["„Keller“ gibt es in Home Assistant nicht mehr."]);
+  });
+
+  it("a plain entity turned off (disabled) is not gone", async () => {
+    const { studio, closeDetail } = setUp([other]);
+    const lookups = useLookupsStore();
+    const keller = { entityId: PLAIN, name: "Keller" } as EntityOption;
+    lookups.entities = [keller];
+    await nextTick();
+    studio.selectEntry(PLAIN);
+
+    lookups.entities = [];
+    lookups.disabledEntities = [{ ...keller, isDisabled: true }];
+    await nextTick();
+
+    expect(studio.selectedEntityId).toBe(PLAIN);
+    expect(closeDetail).not.toHaveBeenCalled();
+  });
+
+  it("an entry missing from the entity list first is left to the entry list", async () => {
+    const { studio, closeDetail } = setUp([helper, other]);
+    const lookups = useLookupsStore();
+    lookups.entities = [{ entityId: HELPER, name: "Gast" } as EntityOption];
+    await nextTick();
+    studio.selectEntry(HELPER);
+
+    lookups.entities = [];
+    await nextTick();
+
+    expect(studio.selectedEntityId).toBe(HELPER);
+    expect(closeDetail).not.toHaveBeenCalled();
+  });
 });
