@@ -57,7 +57,8 @@ export function standStillOf({
         ? STAND_STILL_REASON.broken
         : STAND_STILL_REASON.needsInput;
     const name = entry?.metadata?.name;
-    const blueprintName = typeof name === "string" && name.trim() ? name : nameOfPath(flow.path);
+    const hasName = typeof name === "string" && name.trim() !== "";
+    const blueprintName = hasName ? name : nameOfPath(flow.path);
     return { ...flow, blueprintName, reason };
   });
 }

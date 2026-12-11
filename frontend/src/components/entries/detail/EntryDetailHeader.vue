@@ -249,7 +249,9 @@ const blueprintName = computed(
   () => blueprintVersion.value?.name ?? blueprintRow.value?.name ?? "",
 );
 const isBehind = computed(
-  () => !!blueprintVersion.value && blueprintVersion.value.number < blueprintVersion.value.latest,
+  () =>
+    blueprintVersion.value !== null &&
+    blueprintVersion.value.number < blueprintVersion.value.latest,
 );
 const filling = computed(() => blueprintVersions.fillingFor(props.entry.entityId));
 

@@ -1,9 +1,10 @@
 import type { HaEntityRegistryEntry } from "../../ha/ha.types";
-import { isRecord, readFlowForm, type FlowFormField } from "../config-flow/flow-form";
+import { isRecord } from "../../common/utils/record";
+import { readFlowForm, type FlowFormField } from "../config-flow/flow-form";
 import {
   canInvert,
   isSwitchAsKind,
-  SWITCH_AS_HANDLER,
+  SWITCH_AS_INTEGRATION,
   SWITCH_AS_KINDS,
   type SwitchAsKind,
 } from "./switch-as-kinds";
@@ -101,9 +102,9 @@ export type SwitchAsLink = { switchId: string; invert: boolean };
  * values are read; anything else in `options` (it can hold a lock's code) is never touched.
  */
 export function switchAsLinkOf(entry: HaEntityRegistryEntry): SwitchAsLink | null {
-  if (entry.platform !== SWITCH_AS_HANDLER) return null;
+  if (entry.platform !== SWITCH_AS_INTEGRATION) return null;
 
-  const own = entry.options?.[SWITCH_AS_HANDLER];
+  const own = entry.options?.[SWITCH_AS_INTEGRATION];
   const switchId = isRecord(own) ? own.entity_id : undefined;
   if (typeof switchId !== "string" || !SWITCH_ID_PATTERN.test(switchId)) return null;
 

@@ -22,7 +22,7 @@
       <template v-for="row in rows" :key="row.node.path">
         <li class="folder-tree-panel__row" :style="{ paddingLeft: `${row.depth * 16}px` }">
           <button
-            v-if="row.node.children.length && !query"
+            v-if="row.node.children.length > 0 && query === ''"
             class="folder-tree-panel__toggle"
             type="button"
             :aria-label="
@@ -85,7 +85,7 @@
           <span>{{ t("folderPicker.takeNew", { path: newFromQuery }) }}</span>
         </button>
       </li>
-      <li v-else-if="!rows.length" class="folder-tree-panel__empty">
+      <li v-else-if="rows.length === 0" class="folder-tree-panel__empty">
         {{ t("folderPicker.none") }}
       </li>
     </ul>
@@ -170,7 +170,7 @@ const newFromQuery = computed(() => {
 
 /** Enter in the search takes the new folder when it is the only row. */
 function takeOnlyNew(): void {
-  if (newFromQuery.value && !rows.value.length) emit("pick", newFromQuery.value);
+  if (newFromQuery.value && rows.value.length === 0) emit("pick", newFromQuery.value);
 }
 
 /** The named subfolder; a "/" in the name goes deeper, as when typing a path. */

@@ -5,7 +5,7 @@ import { HaRestService } from "../../ha/ha-rest.service";
 import { HA_COMMAND } from "../../ha/ha.constants";
 import type { HaEntityRegistryEntry } from "../../ha/ha.types";
 import { HaConfigFlows, type FlowStep, type FlowStepOptions } from "../config-flow/ha-config-flows";
-import { SWITCH_AS_HANDLER } from "./switch-as-kinds";
+import { SWITCH_AS_INTEGRATION } from "./switch-as-kinds";
 import type { SwitchAsRepository } from "./switch-as.repository";
 
 /** Opens only the dialogs of `switch_as_x`; the integration is fixed here, never from a request. */
@@ -17,7 +17,7 @@ export class HaSwitchAsRepository implements SwitchAsRepository {
     private readonly ha: HaConnectionService,
     rest: HaRestService,
   ) {
-    this.flows = new HaConfigFlows(ha, rest, SWITCH_AS_HANDLER);
+    this.flows = new HaConfigFlows(ha, rest, SWITCH_AS_INTEGRATION);
   }
 
   startCreate(): Promise<FlowStep> {

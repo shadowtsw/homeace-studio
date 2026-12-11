@@ -53,10 +53,10 @@
       </p>
       <div v-if="users.length > 0" class="switch-as__users">
         <DependencyUserRow
-          v-for="user in users"
+          v-for="{ user, entry } in userRows"
           :key="user.entityId"
           :user="user"
-          :entry="entriesStore.entries.find((item) => item.entityId === user.entityId) ?? null"
+          :entry="entry"
           is-plain
         />
       </div>
@@ -76,7 +76,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import DialogFrame from "@/components/common/DialogFrame.vue";
@@ -97,7 +97,7 @@ import type { DependencyUser } from "@/services/dependenciesService";
  * "Zustand umkehren" only where HA uses it, what happens, who uses the switch (nothing is changed
  * there, like in HA) and the way back. A fixed size, so nothing jumps while choosing.
  */
-defineProps<{
+const props = defineProps<{
   target: SwitchAsTarget;
   /** Entries that use the switch; they keep using it. */
   users: DependencyUser[];
@@ -111,6 +111,14 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const entriesStore = useEntriesStore();
+
+/** Each user with its entry from the list; null when the list does not have it. */
+const userRows = computed(() =>
+  props.users.map((user) => ({
+    user,
+    entry: entriesStore.entries.find((item) => item.entityId === user.entityId) ?? null,
+  })),
+);
 
 const kind = ref<SwitchAsKind>("light");
 const invert = ref(false);

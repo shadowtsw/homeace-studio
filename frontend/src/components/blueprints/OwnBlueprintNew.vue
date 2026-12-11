@@ -5,7 +5,7 @@
         <span class="mdi mdi-arrow-left" />{{ current.from.name }}
       </button>
       <div class="own-new__kicker">{{ t("blueprints.own.makeKicker") }}</div>
-      <h1>{{ current.recipe.name.trim() || t("blueprints.own.noName") }}</h1>
+      <h1>{{ title }}</h1>
       <p>{{ t("blueprints.own.makeHint") }}</p>
     </header>
 
@@ -145,6 +145,11 @@ const isLeaving = ref(false);
 const isAdopting = ref(false);
 
 const current = computed(() => own.fresh);
+/** The blueprint's name as typed so far, or "Ohne Namen". */
+const title = computed(() => {
+  const name = current.value?.recipe.name.trim() ?? "";
+  return name === "" ? t("blueprints.own.noName") : name;
+});
 const isSaved = computed(() => Boolean(current.value?.savedAs));
 
 const required = useRequiredFields(() => [

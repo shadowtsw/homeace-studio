@@ -31,10 +31,7 @@
       <SelectField
         v-else
         :model-value="current"
-        :options="[
-          ...options,
-          { value: CUSTOM, label: t('entitySorting.overview.areaParentCustom') },
-        ]"
+        :options="choices"
         :aria-label="t('entitySorting.overview.areaParent')"
         @update:model-value="choose"
       />
@@ -90,6 +87,12 @@ const options = computed(() => {
 
   return list;
 });
+
+/** The options with "Eigenen Pfad eingeben …" last. */
+const choices = computed(() => [
+  ...options.value,
+  { value: CUSTOM, label: t("entitySorting.overview.areaParentCustom") },
+]);
 
 /** "Haus/Küche" with the first area as the example. */
 const example = computed(() => {

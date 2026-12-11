@@ -40,7 +40,8 @@ export class BlueprintCheckerService {
    */
   async check(request: BlueprintCheckRequest): Promise<BlueprintCheck> {
     // The worker answers a blueprint request with a blueprint check (`runCheck`)
-    return (await this.inLane(request)) as BlueprintCheck;
+    const answer = await this.inLane(request);
+    return answer as BlueprintCheck;
   }
 
   /**
@@ -49,7 +50,8 @@ export class BlueprintCheckerService {
    * @throws HttpException 429 `BLUEPRINT_BUSY` like {@link check}.
    */
   async checkYamlValue(text: string): Promise<YamlValueCheck> {
-    return (await this.inLane({ yamlValue: text })) as YamlValueCheck;
+    const answer = await this.inLane({ yamlValue: text });
+    return answer as YamlValueCheck;
   }
 
   private async inLane(request: WorkerRequest): Promise<WorkerAnswer> {

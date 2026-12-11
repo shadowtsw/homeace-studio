@@ -1,10 +1,15 @@
-/** The integration behind template helpers; never taken from a request. */
-export const TEMPLATE_HANDLER = "template";
+/**
+ * The integration behind template helpers, one name for HA's flow handler, config entry domain and
+ * registry platform; never taken from a request.
+ */
+export const TEMPLATE_INTEGRATION = "template";
 
-/** The kinds HomeAce Studio creates and changes (0.17.0); switch and button follow in a patch. */
-export const EDITABLE_TEMPLATE_KINDS = ["sensor", "binary_sensor"] as const;
-
-export type EditableTemplateKind = (typeof EDITABLE_TEMPLATE_KINDS)[number];
+/** The kinds HomeAce Studio creates and changes live once in core, next to the check. */
+export {
+  EDITABLE_TEMPLATE_KINDS,
+  isEditableTemplateKind,
+  type EditableTemplateKind,
+} from "../../core/sensors/templateCheck";
 
 /** Every kind HA 2026.12 offers for a template helper (`TEMPLATE_TYPES`); all of them can be read. */
 export const TEMPLATE_KINDS = [
@@ -29,9 +34,6 @@ export const TEMPLATE_KINDS = [
   "water_heater",
   "weather",
 ] as const;
-
-export const isEditableTemplateKind = (kind: string): kind is EditableTemplateKind =>
-  (EDITABLE_TEMPLATE_KINDS as readonly string[]).includes(kind);
 
 export const isTemplateKind = (kind: string): boolean =>
   (TEMPLATE_KINDS as readonly string[]).includes(kind);

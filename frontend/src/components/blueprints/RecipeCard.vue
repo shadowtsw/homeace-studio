@@ -278,7 +278,9 @@ const isMineOnly = ref(true);
 /** Tiles marked while narrowed stay, so a value set back to its default does not vanish. */
 const kept = ref<ReadonlySet<string>>(new Set());
 const canNarrow = computed(() => Boolean(props.isMine) && props.form.isLarge);
-const isNarrowed = computed(() => canNarrow.value && isMineOnly.value && !search.value.trim());
+const isNarrowed = computed(
+  () => canNarrow.value && isMineOnly.value && search.value.trim() === "",
+);
 const settingKeys = computed(() => props.form.settings.flatMap((section) => section.fields));
 const mineCount = computed(
   () => [...props.form.plug, ...settingKeys.value].filter((key) => props.isMine?.(key)).length,
@@ -350,7 +352,7 @@ watch(
 );
 
 function isSectionOpen(key: string): boolean {
-  if (search.value.trim() || isNarrowed.value) return true;
+  if (search.value.trim() !== "" || isNarrowed.value) return true;
   const section = props.recipe.sections.find((item) => item.key === key);
   return openGroups.value[`section:${key}`] ?? !(props.form.isLarge || section?.collapsed);
 }

@@ -14,7 +14,12 @@
       @input="onInput"
       @keydown="onKey"
     />
-    <ul v-if="isOpen && matches.length" class="text-suggest__list" role="listbox" data-own-scroll>
+    <ul
+      v-if="isOpen && matches.length > 0"
+      class="text-suggest__list"
+      role="listbox"
+      data-own-scroll
+    >
       <li
         v-for="(item, index) in matches"
         :key="item"

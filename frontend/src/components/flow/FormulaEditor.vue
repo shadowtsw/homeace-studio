@@ -6,8 +6,8 @@
         :label="chosenName ?? t('flow.formula.pick')"
         :title="t('flow.formula.pickTitle')"
         icon="mdi-magnify"
-        :selected="chosen ? [chosen.entityId] : []"
-        :domains="[]"
+        :selected="chosenIds"
+        :domains="EVERY_DOMAIN"
         :is-technical-details-visible="isTechnicalDetailsVisible"
         data-formula-pick
         @pick="choose"
@@ -36,12 +36,7 @@
       @update:model-value="(text: string) => emit('update:modelValue', text)"
     />
 
-    <FormulaResult
-      :id="resultId"
-      :template="modelValue"
-      can-replace
-      @replace="replace"
-    />
+    <FormulaResult :id="resultId" :template="modelValue" can-replace @replace="replace" />
 
     <p class="formula-editor__hint">{{ t("flow.formula.hint") }}</p>
   </div>
@@ -62,6 +57,8 @@ import FormulaResult from "./FormulaResult.vue";
 
 /** Lines of the editor: room for the result below without the window growing. */
 const EDITOR_ROWS = 7;
+/** No domain filter in the picker: a formula may read any entity. */
+const EVERY_DOMAIN: string[] = [];
 
 /**
  * The formula window (0.17 #7, owner 08.12.): the app's picker with "In Formel einfügen" on top, the
@@ -85,6 +82,7 @@ const code = useTemplateRef<InstanceType<typeof CodeEditor>>("code");
 
 const chosen = ref<EntityOption | null>(null);
 const chosenName = computed(() => chosen.value?.name ?? null);
+const chosenIds = computed(() => (chosen.value ? [chosen.value.entityId] : []));
 
 function choose(entityId: string): void {
   chosen.value = lookups.entities.find((entity) => entity.entityId === entityId) ?? null;

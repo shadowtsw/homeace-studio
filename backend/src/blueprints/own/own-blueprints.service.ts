@@ -178,7 +178,8 @@ export class OwnBlueprintsService {
     fromEntityId,
     user,
   }: CreateOwnOptions): Promise<BlueprintSummary> {
-    const checked = requireAccepted(await this.checker.check({ recipe }));
+    const check = await this.checker.check({ recipe });
+    const checked = requireAccepted(check);
     requireOwnSourceUrl(checked.recipe);
     const { domain } = checked.recipe;
     if (fromEntityId !== undefined && !fromEntityId.startsWith(`${domain}.`)) {
@@ -189,10 +190,8 @@ export class OwnBlueprintsService {
         }),
       );
     }
-    const path = freePathFor({
-      path: ownPathFor(checked.recipe.name),
-      taken: await this.takenPaths(domain),
-    });
+    const taken = await this.takenPaths(domain);
+    const path = freePathFor({ path: ownPathFor(checked.recipe.name), taken });
 
     await this.blueprints.save({ domain, path, yaml: checked.yaml, allowOverride: false });
     const fileHash = await this.fileHashOf({ domain, path });
@@ -308,10 +307,19 @@ export class OwnBlueprintsService {
    *   UnprocessableEntityException `BLUEPRINT_REFUSED`; ConflictException
    *   `BLUEPRINT_VERSIONS_DROP_CHANGED` when saving would drop a version `plan` did not name.
    */
-  async update({ recipe, note = "", stayOn, allowDrop, language, user, ...ref }: UpdateOwnOptions) {
+  async update({
+    recipe,
+    note = "",
+    stayOn,
+    allowDrop,
+    language,
+    user,
+    ...ref
+  }: UpdateOwnOptions): Promise<OwnVersionsView> {
     let history = await this.requireMainHistory(ref);
     const checked = await this.checkedFor(ref.domain, recipe);
-    const users = new Set(await this.blueprints.users(ref));
+    const userIds = await this.blueprints.users(ref);
+    const users = new Set(userIds);
     const stray = stayOn.find((entityId) => !users.has(entityId));
 
     if (stray !== undefined) {
@@ -401,7 +409,8 @@ export class OwnBlueprintsService {
    */
   async moveFlow({ entityId, number, values, user }: MoveFlowOptions): Promise<MovedFlow> {
     const use = await this.editor.getBlueprintUse(entityId);
-    const history = isOwnPath(use.path) ? await this.historyOfFile(use.kind, use.path) : null;
+    let history: OwnHistory | null = null;
+    if (isOwnPath(use.path)) history = await this.historyOfFile(use.kind, use.path);
     const from = history ? versionOfPath(history, use.path) : null;
 
     if (!history || !from) {
@@ -428,8 +437,11 @@ export class OwnBlueprintsService {
 
     this.snapshots.invalidate();
     const isCopy = use.path !== history.path;
-    const isLeft =
-      isCopy && (await this.blueprints.users({ domain: use.kind, path: use.path })).length === 0;
+    let isLeft = false;
+    if (isCopy) {
+      const copyUsers = await this.blueprints.users({ domain: use.kind, path: use.path });
+      isLeft = copyUsers.length === 0;
+    }
     return { warnings: checked.warnings, unusedCopy: isLeft ? use.path : null };
   }
 
@@ -526,7 +538,8 @@ export class OwnBlueprintsService {
    *   NotFoundException `BLUEPRINT_NOT_FOUND`; UnprocessableEntityException `BLUEPRINT_REFUSED`.
    */
   private async requireMainHistory(ref: BlueprintRef): Promise<OwnHistory> {
-    const history = isOwnPath(ref.path) ? await this.historyOfFile(ref.domain, ref.path) : null;
+    let history: OwnHistory | null = null;
+    if (isOwnPath(ref.path)) history = await this.historyOfFile(ref.domain, ref.path);
     if (!isOwnPath(ref.path) || (history && history.path !== ref.path)) {
       throw new BadRequestException(
         apiError({
@@ -628,7 +641,8 @@ export class OwnBlueprintsService {
   /** The hash of the file as HA hands it back now; undefined when it cannot be read. */
   private async fileHashOf(ref: BlueprintRef): Promise<string | undefined> {
     try {
-      return (await this.blueprints.readFile(ref)).hash ?? undefined;
+      const { hash } = await this.blueprints.readFile(ref);
+      return hash ?? undefined;
     } catch (error) {
       this.logger.warn(`Could not read ${ref.domain}/${ref.path} back: ${String(error)}`);
       return undefined;
@@ -648,15 +662,15 @@ export class OwnBlueprintsService {
     if (current.copyPath) return current.copyPath;
 
     const { domain } = history;
+    const taken = await this.takenPaths(domain);
     const copyPath = freePathFor({
       path: frozenPathFor({ path: history.path, version: current.number }),
-      taken: await this.takenPaths(domain),
+      taken,
     });
-    const frozen = requireAccepted(
-      await this.checker.check({
-        recipe: frozenRecipe({ recipe: current.recipe, number: current.number, language }),
-      }),
-    );
+    const check = await this.checker.check({
+      recipe: frozenRecipe({ recipe: current.recipe, number: current.number, language }),
+    });
+    const frozen = requireAccepted(check);
 
     await this.blueprints.save({ domain, path: copyPath, yaml: frozen.yaml, allowOverride: false });
     await this.histories.update({
@@ -670,7 +684,8 @@ export class OwnBlueprintsService {
 
   /** A recipe for this domain, checked in the worker. */
   private async checkedFor(domain: BlueprintDomain, recipe: unknown) {
-    const checked = requireAccepted(await this.checker.check({ recipe }));
+    const check = await this.checker.check({ recipe });
+    const checked = requireAccepted(check);
     requireOwnSourceUrl(checked.recipe);
     if (checked.recipe.domain !== domain) {
       throw new UnprocessableEntityException(
@@ -690,7 +705,8 @@ export class OwnBlueprintsService {
     const versions = await Promise.all(
       history.versions.map(async (version): Promise<OwnVersionRow> => {
         const path = version === latest ? history.path : (version.copyPath ?? null);
-        const users = path ? await this.usersOf({ domain: history.domain, path }) : [];
+        let users: string[] = [];
+        if (path !== null) users = await this.usersOf({ domain: history.domain, path });
         const row: OwnVersionRow = {
           number: version.number,
           at: version.at,

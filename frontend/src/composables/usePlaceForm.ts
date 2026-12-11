@@ -1,6 +1,10 @@
 import { computed, ref, watch, type Ref } from "vue";
 
+import { useAreasStore } from "@/stores/areasStore";
 import { cleanFolderPath } from "@/utils/categories/categoryPath";
+
+/** Value of "+ Neuer Bereich …" in the area field; never saved. */
+export const NEW_AREA = "__new_area__";
 
 /** What the card "Ort" holds: the folder path ("" = none) and the area. */
 export type PlaceValues = { folder: string; areaId: string | null };
@@ -61,10 +65,18 @@ export function usePlaceForm({ id, values, onSave }: UsePlaceFormOptions) {
     () => takeOver(),
   );
 
+  // "+ Neuer Bereich …" opens the area dialog and keeps the previous pick until the new area exists
+  const areasStore = useAreasStore();
+  watch(areaId, (next, previous) => {
+    if (next !== NEW_AREA) return;
+    areaId.value = previous;
+    areasStore.startCreate((area) => (areaId.value = area.areaId));
+  });
+
   const changes = computed((): PlaceChanges => {
     const result: PlaceChanges = {};
     const typed = cleanFolderPath(folder.value);
-    if (typed !== base.value.folder) result.categoryPath = typed || null;
+    if (typed !== base.value.folder) result.categoryPath = typed === "" ? null : typed;
     if (areaId.value !== base.value.areaId) result.areaId = areaId.value;
     return result;
   });
