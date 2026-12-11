@@ -43,6 +43,11 @@ export const useStudioStore = defineStore("studio", () => {
     storedScopes.value = [scope];
   }
 
+  /** Several filters at once, e.g. what "Überall suchen" widens to. */
+  function setScopes(next: readonly ListScope[]): void {
+    storedScopes.value = validScopes(next);
+  }
+
   /** Strg/⌘+Klick or the filter's menu: add or remove it. */
   function toggleListScope(scope: ListScope): void {
     storedScopes.value = toggleScope({ scopes: scopes.value, scope });
@@ -112,6 +117,7 @@ export const useStudioStore = defineStore("studio", () => {
     isShowingEntities,
     isHidingDisabled,
     selectScope,
+    setScopes,
     toggleListScope,
     search,
     selectedEntityId,

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ListScope } from "@/constants/entries";
 
-import { emptyListReason, isListNarrowed, shownCount } from "../emptyList";
+import { emptyListReason, everywhereSearch, isListNarrowed, shownCount } from "../emptyList";
 
 /** What the filter tabs would show in "Arbeitszimmer": 35 entries, none of them a scene. */
 const counts: Record<ListScope, number> = {
@@ -103,5 +103,67 @@ describe("shownCount: what the list would show with these filters", () => {
     expect(shownCount({ scopes: ["automation", "script"], counts: elsewhere })).toBe(17);
     expect(shownCount({ scopes: ["scene", "entities"], counts: elsewhere })).toBe(4);
     expect(shownCount({ scopes: ["all", "entities"], counts: elsewhere })).toBe(39);
+  });
+});
+
+describe("everywhereSearch: what „Überall suchen“ brings from „Alle Einträge“ (0.16.4)", () => {
+  it("hits in the chosen filters: the filters stay", () => {
+    expect(everywhereSearch({ scopes: ["automation"], counts })).toEqual({
+      kind: "same",
+      count: 9,
+    });
+  });
+
+  it("hits only in other filters: widens to them", () => {
+    expect(everywhereSearch({ scopes: ["scene"], counts })).toEqual({
+      kind: "wider",
+      scopes: ["all"],
+      entries: 35,
+      entities: 0,
+    });
+    expect(everywhereSearch({ scopes: ["all"], counts: { ...none, entities: 3 } })).toEqual({
+      kind: "wider",
+      scopes: ["all", "entities"],
+      entries: 0,
+      entities: 3,
+    });
+    expect(everywhereSearch({ scopes: ["scene", "entities"], counts })).toEqual({
+      kind: "wider",
+      scopes: ["entities", "all"],
+      entries: 35,
+      entities: 0,
+    });
+  });
+
+  it("nothing elsewhere either: null", () => {
+    expect(everywhereSearch({ scopes: ["scene"], counts: none })).toBeNull();
+    expect(everywhereSearch({ scopes: ["scene", "entities"], counts: none })).toBeNull();
+  });
+
+  it("the number in the button is exactly what the list shows after the click", () => {
+    const kinds: ListScope[][] = [
+      ["all"],
+      ["scene"],
+      ["automation", "script"],
+      ["entities"],
+      ["scene", "entities"],
+      ["all", "entities"],
+    ];
+    const elsewheres = [
+      counts,
+      { ...counts, entities: 4 },
+      { ...none, entities: 2 },
+      { ...none, all: 1, helper: 1 },
+      { ...none, all: 3, scene: 3, entities: 5 },
+    ];
+    for (const scopes of kinds) {
+      for (const elsewhere of elsewheres) {
+        const found = everywhereSearch({ scopes, counts: elsewhere });
+        if (found?.kind !== "wider") continue;
+        expect(shownCount({ scopes: found.scopes, counts: elsewhere })).toBe(
+          found.entries + found.entities,
+        );
+      }
+    }
   });
 });
