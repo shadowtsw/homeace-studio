@@ -3,12 +3,11 @@ import { useI18n } from "vue-i18n";
 import { themeFileName, themeFileText } from "@/core/themes/themeFormat";
 import { useThemeImportStore } from "@/stores/themeImportStore";
 import { useToastStore } from "@/stores/toastStore";
+import { downloadText } from "@/utils/downloadText";
 import { checkedThemeOf, type ThemeDefinition } from "@/utils/themes/builtInThemes";
 
 import { useThemeTexts } from "./texts/useThemeTexts";
 
-/** The download needs the address for a moment after the click; then it is given back. */
-const DOWNLOAD_URL_LIFETIME_MS = 10_000;
 const THEME_FILE_TYPE = "application/json";
 
 export type ThemeSharing = {
@@ -37,12 +36,7 @@ export function useThemeSharing(): ThemeSharing {
 
   function exportFile(theme: ThemeDefinition): void {
     const { text, fileName } = fileOf(theme);
-    const url = URL.createObjectURL(new Blob([text], { type: THEME_FILE_TYPE }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = fileName;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), DOWNLOAD_URL_LIFETIME_MS);
+    downloadText({ text, fileName, type: THEME_FILE_TYPE });
 
     toasts.show({ text: t("settings.appearance.exported", { file: fileName }) });
   }

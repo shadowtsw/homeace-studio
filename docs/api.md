@@ -1052,7 +1052,9 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   `homeace/<name>.yaml` or the first free `<name>_2.yaml` …, never over another file (frozen copies
   on record count as taken). Version 1. `note`: plain text, at most 500 characters. `fromEntityId`:
   the automation or script it was made from (same domain, else `400 VALIDATION_FAILED`), kept with
-  its versions; only that one may be switched onto it.
+  its versions; only that one may be switched onto it. The recipe's `sourceUrl` (card "Identität")
+  must be empty or an `https://` link without user, password, query and fragment, else `400
+  VALIDATION_FAILED` on `recipe.sourceUrl`; the same for `PUT` and `/own/plan` below.
 - `GET /api/blueprints/own/versions?domain&path` → `{ domain, path, versions: [{ number, at, note, user?,
   source?, path, users }], isTrimmedForSize }`, oldest first. `source: "outside"` marks the state of a
   main file changed outside HomeAce (kept before the next save); `isTrimmedForSize` is true once

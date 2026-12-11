@@ -23,6 +23,19 @@
         <h1>{{ row.name }}</h1>
         <p>{{ originLine }}</p>
       </div>
+      <!-- "Teilen" (0.17, owner 11.12.): own blueprints only, always through the share page -->
+      <button
+        v-if="canShare"
+        class="btn blueprint-detail__share"
+        type="button"
+        :disabled="isOwnDirty"
+        :title="isOwnDirty ? t('blueprints.share.saveFirst') : undefined"
+        :aria-describedby="isOwnDirty ? 'blueprint-share-why' : undefined"
+        data-blueprint-share-open
+        @click="openShare"
+      >
+        <span class="mdi mdi-share-variant-outline" />{{ t("blueprints.share.button") }}
+      </button>
       <button
         v-if="canUse"
         class="btn btn--primary blueprint-detail__use"
@@ -33,6 +46,15 @@
       >
         <span class="mdi mdi-plus" />{{ t("blueprints.detail.use") }}
       </button>
+      <!-- What is shared is the saved state: said before the click, not after (question 4) -->
+      <p
+        v-if="canShare && isOwnDirty"
+        id="blueprint-share-why"
+        class="blueprint-detail__share-why"
+        data-share-save-first
+      >
+        {{ t("blueprints.share.saveFirst") }}
+      </p>
     </header>
 
     <!-- HA cannot load the file or it is gone: why, where it lies, and who stands still -->
@@ -95,7 +117,9 @@
           @open="(number) => (openVersion = number)"
         />
         <template v-else>
-          <div v-if="row.description" class="blueprint-detail__desc">
+          <!-- An own blueprint: name, explanation, author, source; saved by the save line (q. A) -->
+          <OwnIdentityCard v-if="ownDraft" :draft="ownDraft" class="blueprint-detail__identity" />
+          <div v-else-if="row.description" class="blueprint-detail__desc">
             <p :class="{ 'is-clamped': !isDescriptionOpen }">{{ row.description }}</p>
             <button
               v-if="isLongDescription"
@@ -134,6 +158,7 @@
           </div>
           <RecipeView
             v-else
+            ref="recipeView"
             v-model:marked="marked"
             :recipe="ownDraft?.recipe ?? read.view.checked.recipe"
             :flow-id="blueprintKey(row)"
@@ -203,20 +228,24 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import SaveFooter from "@/components/common/SaveFooter.vue";
 import { useOwnChangeText } from "@/composables/blueprints/useOwnChangeText";
 import type { Recipe } from "@/core/blueprints/recipe";
+import { sharedText } from "@/core/blueprints/share";
+import { ownSourceUrl } from "@/core/blueprints/identity";
 import { ApiError } from "@/services/api";
 import { fetchRunning, type UpdatePlan } from "@/services/blueprintsService";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
+import { useBlueprintShareStore } from "@/stores/blueprintShareStore";
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
 import { useCheckupStore } from "@/stores/checkupStore";
 import { useOwnBlueprintStore } from "@/stores/ownBlueprintStore";
 import { useToastStore } from "@/stores/toastStore";
 import { ownChanges } from "@/utils/blueprints/ownChanges";
+import { plainCopy } from "@/utils/plainCopy";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import {
@@ -237,6 +266,7 @@ import {
 import BlueprintUsers from "./BlueprintUsers.vue";
 import BlueprintVersionDialog from "./BlueprintVersionDialog.vue";
 import BlueprintVersions from "./BlueprintVersions.vue";
+import OwnIdentityCard from "./OwnIdentityCard.vue";
 import RecipeView from "./RecipeView.vue";
 import VersionTargetDialog from "./VersionTargetDialog.vue";
 
@@ -275,6 +305,8 @@ const changeText = useOwnChangeText();
 const versions = useBlueprintVersionsStore();
 const checkup = useCheckupStore();
 const marked = ref<string | null>(null);
+const share = useBlueprintShareStore();
+const recipeView = useTemplateRef("recipeView");
 /**
  * The dialog "Für welche Automationen soll Version N gelten?"; rows null while the plan loads.
  * `from`: the version the others keep; `dropping`: what saving may drop (`allowDrop`).
@@ -369,7 +401,10 @@ const saveLabel = computed(() => {
 });
 const blockedBy = computed(() => {
   const count = ownDraft.value?.missing.length ?? 0;
-  return count > 0 ? t("blueprints.own.blockedMissing", { count }, count) : null;
+  if (count > 0) return t("blueprints.own.blockedMissing", { count }, count);
+  return ownDraft.value && ownSourceUrl(ownDraft.value.recipe.sourceUrl) === null
+    ? t("blueprints.own.sourceInvalid")
+    : null;
 });
 
 /** Automations on the main file; those on older versions are not touched by saving. */
@@ -537,6 +572,31 @@ const canUse = computed(
     read.value.view.checked.isOk,
 );
 
+const canShare = computed(() => canUse.value && row.value?.isOwn === true);
+const isOwnDirty = computed(() => Boolean(ownDraft.value && own.isDirty(ownDraft.value)));
+
+/** "Teilen": the share page for the saved state (never a draft: the button waits for saving). */
+function openShare(): void {
+  const current = row.value;
+  const checked = read.value?.status === "ok" ? read.value.view.checked : null;
+  if (!current || !checked?.isOk || isOwnDirty.value) return;
+  share.start(current, sharedText(plainCopy(checked.recipe)));
+}
+
+// "Zur Zutat machen" on the share page: back here, on the recipe, at the place (question 3)
+watch(
+  () => [share.jump, recipeView.value] as const,
+  ([jump, view]) => {
+    const current = row.value;
+    if (!jump || !view || !current) return;
+    const target = share.takeJump(blueprintKey(current));
+    if (!target) return;
+    activeTab.value = "recipe";
+    void nextTick(() => view.goTo(target));
+  },
+  { immediate: true, flush: "post" },
+);
+
 /** "Verwenden": fill it in to a new automation or script (scene A3), in place of this page. */
 async function use(): Promise<void> {
   const current = row.value;
@@ -638,6 +698,13 @@ const originLine = computed(() => {
   font-size: 13px;
 }
 
+/* Under the head's buttons, why "Teilen" waits (dummy version 85) */
+.blueprint-detail__head .blueprint-detail__share-why {
+  flex: 1 0 100%;
+  margin-top: -4px;
+  text-align: right;
+}
+
 .blueprint-detail__tabs {
   display: flex;
   gap: 2px;
@@ -688,6 +755,10 @@ const originLine = computed(() => {
 
 .blueprint-detail__footer {
   flex: none;
+}
+
+.blueprint-detail__identity {
+  max-width: 760px;
 }
 
 .blueprint-detail__desc p {

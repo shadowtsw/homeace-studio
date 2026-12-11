@@ -12,6 +12,7 @@ import { apiError } from "src/common/api/api-response";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { checkAdopt } from "../../core/blueprints/adopt";
 import { GATE_PROBLEM, type BlueprintDomain } from "../../core/blueprints/blueprintFormat";
+import { isOwnSourceUrl } from "../../core/blueprints/identity";
 import { hiddenIngredients, INGREDIENT_ROLE, type Recipe } from "../../core/blueprints/recipe";
 import { hasOwn, isEmptyValue, plainText } from "../../core/blueprints/tree";
 import { EditorService } from "../../editor/editor.service";
@@ -178,6 +179,7 @@ export class OwnBlueprintsService {
     user,
   }: CreateOwnOptions): Promise<BlueprintSummary> {
     const checked = requireAccepted(await this.checker.check({ recipe }));
+    requireOwnSourceUrl(checked.recipe);
     const { domain } = checked.recipe;
     if (fromEntityId !== undefined && !fromEntityId.startsWith(`${domain}.`)) {
       throw new BadRequestException(
@@ -669,6 +671,7 @@ export class OwnBlueprintsService {
   /** A recipe for this domain, checked in the worker. */
   private async checkedFor(domain: BlueprintDomain, recipe: unknown) {
     const checked = requireAccepted(await this.checker.check({ recipe }));
+    requireOwnSourceUrl(checked.recipe);
     if (checked.recipe.domain !== domain) {
       throw new UnprocessableEntityException(
         apiError({
@@ -773,4 +776,20 @@ export function planFor(
 /** The same rule as saving (`cleanValues`): `{}` is no value either (review 0.17, R1-F4). */
 function hasValue(values: Record<string, unknown>, key: string): boolean {
   return hasOwn(values, key) && !isEmptyValue(values[key]);
+}
+
+/**
+ * The source link of an own blueprint (card "Identität", owner 11.12.): only https, without user,
+ * password, query and fragment. The frontend stores it so; the backend checks it again.
+ *
+ * @throws BadRequestException `VALIDATION_FAILED` on `recipe.sourceUrl`.
+ */
+function requireOwnSourceUrl(recipe: Pick<Recipe, "sourceUrl">): void {
+  if (isOwnSourceUrl(recipe)) return;
+  throw new BadRequestException(
+    apiError({
+      message: MESSAGE_ID.validationFailed,
+      details: { fields: [{ field: "recipe.sourceUrl", message: MESSAGE_ID.invalidValue }] },
+    }),
+  );
 }
