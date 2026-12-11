@@ -410,7 +410,8 @@ async function save(): Promise<void> {
   const next = givenValues(values.value);
   if (filling.value) {
     // Saving the values for the newest version is what moves it onto that one
-    if (await versions.finishFilling(next)) {
+    const isMoved = await versions.finishFilling(next);
+    if (isMoved) {
       drafts.dropBlueprintValues(entityId);
       stored.value = null;
       await loadStored(entityId);

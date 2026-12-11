@@ -251,12 +251,14 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
     const current = fill.value;
     if (!current || isCreating.value) return null;
     isCreating.value = true;
+    const icon = current.icon.trim();
+    const categoryPath = current.categoryPath.trim();
     try {
       const created = await createBlueprintFlow({
         ...current.target,
         name: current.name.trim(),
-        icon: current.icon.trim() || null,
-        categoryPath: current.categoryPath.trim() || null,
+        icon: icon === "" ? null : icon,
+        categoryPath: categoryPath === "" ? null : categoryPath,
         areaId: current.areaId,
         labelIds: [...current.labelIds],
         values: givenValues(current.values),
