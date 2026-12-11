@@ -1,0 +1,130 @@
+// @vitest-environment jsdom
+import { flushPromises, mount } from "@vue/test-utils";
+import { createPinia, setActivePinia } from "pinia";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { defineComponent, ref } from "vue";
+import { createI18n } from "vue-i18n";
+
+import de from "@/locales/de";
+import { ApiError } from "@/services/api";
+import { fetchScene, saveScene, type SceneView } from "@/services/scenesService";
+import { useDraftsStore } from "@/stores/draftsStore";
+import { useSettingsStore } from "@/stores/settingsStore";
+import { useToastStore } from "@/stores/toastStore";
+import type { Entry } from "@/types/entry";
+
+import { useSceneEditor } from "../useSceneEditor";
+
+vi.mock("@/services/scenesService", () => ({
+  fetchScene: vi.fn<(entityId: string) => Promise<SceneView>>(),
+  saveScene: vi.fn<(options: { entityId: string }) => Promise<SceneView>>(),
+  fetchSceneDevice: vi.fn<() => Promise<never>>(),
+  previewScene: vi.fn<() => Promise<void>>(() => Promise.resolve()),
+  restoreScene: vi.fn<() => Promise<void>>(() => Promise.resolve()),
+  restoreSceneOnLeave: vi.fn<() => void>(),
+}));
+vi.mock("@/stores/versionsStore", () => ({
+  useVersionsStore: () => ({ noteSaved: vi.fn<(entityId: string) => Promise<void>>() }),
+}));
+
+const ID = "scene.abend";
+const sceneWith = (state: string): SceneView => ({
+  entityId: ID,
+  isEditable: true,
+  devices: [
+    { entityId: "light.flur", name: "Flur", domain: "light", values: { state }, current: null },
+  ],
+  temperatureUnit: "°C",
+});
+const valuesWith = (state: string) => ({ "light.flur": { state } });
+const changedInHa = () => new ApiError("FLOW_CHANGED_IN_HA", 409, { params: { entityId: ID } });
+
+/** The scene editor of "scene.abend", opened with the light "on". */
+async function openScene() {
+  vi.mocked(fetchScene).mockResolvedValueOnce(sceneWith("on"));
+  let editor!: ReturnType<typeof useSceneEditor>;
+  const Host = defineComponent({
+    setup() {
+      editor = useSceneEditor({
+        entry: ref({ entityId: ID, name: "Abend", labels: [] } as unknown as Entry),
+      });
+      return () => null;
+    },
+  });
+  mount(Host, {
+    global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] },
+  });
+  await flushPromises();
+
+  return editor;
+}
+
+beforeEach(() => {
+  setActivePinia(createPinia());
+  vi.mocked(fetchScene).mockReset();
+  vi.mocked(saveScene).mockReset();
+});
+afterEach(() => vi.useRealTimers());
+
+describe("useSceneEditor: changed in HA meanwhile (0.17.0, Session 27)", () => {
+  it("saving by hand: nothing saved, HA's values with the footer note, the edits stay", async () => {
+    const editor = await openScene();
+    editor.change({ id: "light.flur", value: { state: "off" } });
+    await flushPromises();
+
+    // Someone set the light to 50 % brightness in HA's scene editor meanwhile
+    vi.mocked(saveScene).mockRejectedValueOnce(changedInHa());
+    vi.mocked(fetchScene).mockResolvedValueOnce(sceneWith("dim"));
+    await editor.save();
+
+    expect(vi.mocked(saveScene)).toHaveBeenLastCalledWith(
+      expect.objectContaining({ entities: valuesWith("off"), base: valuesWith("on") }),
+    );
+    expect(editor.hasRemoteChange.value).toBe(true);
+    expect(editor.saved.value).toEqual(valuesWith("dim"));
+    expect(editor.entities()).toEqual(valuesWith("off"));
+    expect(useToastStore().toasts).toEqual([]);
+
+    // Saving again overwrites what the note named, on purpose
+    vi.mocked(saveScene).mockResolvedValueOnce(sceneWith("off"));
+    await editor.save();
+    expect(vi.mocked(saveScene)).toHaveBeenLastCalledWith(
+      expect.objectContaining({ entities: valuesWith("off"), base: valuesWith("dim") }),
+    );
+    expect(editor.hasRemoteChange.value).toBe(false);
+  });
+
+  it("automatic saving: falls back to the normal footer with the note, no toast", async () => {
+    vi.useFakeTimers();
+    useSettingsStore().isSceneAutoSave = true;
+    const editor = await openScene();
+    vi.mocked(saveScene).mockRejectedValueOnce(changedInHa());
+    vi.mocked(fetchScene).mockResolvedValueOnce(sceneWith("dim"));
+
+    editor.change({ id: "light.flur", value: { state: "off" } });
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(vi.mocked(saveScene)).toHaveBeenCalledWith(
+      expect.objectContaining({ entities: valuesWith("off"), base: valuesWith("on") }),
+    );
+    expect(editor.autoSave.isAutoSave).toBe(false);
+    expect(editor.hasRemoteChange.value).toBe(true);
+    expect(editor.entities()).toEqual(valuesWith("off"));
+    expect(useToastStore().toasts).toEqual([]);
+  });
+
+  it('"Alles rückgängig" with nothing left to note in the footer: the refusal\'s text says it', async () => {
+    const editor = await openScene();
+    useDraftsStore().noteAutoSave({ entityId: ID, before: valuesWith("off"), savedAt: "20:00" });
+    vi.mocked(saveScene).mockRejectedValueOnce(changedInHa());
+    vi.mocked(fetchScene).mockResolvedValueOnce(sceneWith("dim"));
+
+    await editor.autoSave.undoAll();
+
+    expect(vi.mocked(saveScene)).toHaveBeenLastCalledWith(
+      expect.objectContaining({ entities: valuesWith("off"), base: valuesWith("on") }),
+    );
+    expect(editor.saved.value).toEqual(valuesWith("dim"));
+    expect(useToastStore().toasts).toHaveLength(1);
+  });
+});

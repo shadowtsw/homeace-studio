@@ -57,5 +57,6 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
 - `HaConnectionService` reconnects every 5 s while subscriptions exist and subscribes again.
 - Every quiet reload must keep what the user is doing: drafts stay, forms keep the user's edits
   (see [../ui/detail.md](../ui/detail.md)), and selections stay.
-- A quiet reload's answer can arrive after a save and bring the version before it. The flow editor's save
-  guard keeps that from reaching HA (see [flow-editor.md](flow-editor.md), "Save guard").
+- A quiet reload's answer can arrive after a save and bring the version before it. The save guard keeps
+  that from reaching HA: flows (see [flow-editor.md](flow-editor.md), "Save guard"), scenes and the
+  settings tabs of helpers since 0.17.0 ([scenes.md](scenes.md), [helpers.md](helpers.md)).

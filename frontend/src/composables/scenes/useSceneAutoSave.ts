@@ -1,6 +1,7 @@
 import { computed, ref, watch, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { isChangedInHa } from "@/services/api";
 import { saveScene, type SceneView } from "@/services/scenesService";
 import { useDraftsStore, type SceneEntities } from "@/stores/draftsStore";
 import { useLoadOrderStore } from "@/stores/loadOrderStore";
@@ -28,6 +29,8 @@ type SceneAutoSaveOptions = {
   /** After "Alles rückgängig": e.g. a running preview shows the old state, and a toast. */
   onUndone: () => void;
   fail: (error: unknown) => void;
+  /** Nothing saved, the scene changed in HA: HA's values show, the footer names it. */
+  showChangeInHa: (options: { entityId: string; error: unknown }) => Promise<void>;
 };
 
 /**
@@ -37,7 +40,7 @@ type SceneAutoSaveOptions = {
  */
 export function useSceneAutoSave(options: SceneAutoSaveOptions) {
   const { loadedId, saved, isDirty, isSaving, isEditable, entities } = options;
-  const { applySaved, show, onUndone, fail } = options;
+  const { applySaved, show, onUndone, fail, showChangeInHa } = options;
   const { locale } = useI18n();
   const drafts = useDraftsStore();
   const versions = useVersionsStore();
@@ -81,7 +84,7 @@ export function useSceneAutoSave(options: SceneAutoSaveOptions) {
     try {
       const result = await loadOrder.save({
         entityId,
-        send: () => saveScene({ entityId, entities: sent }),
+        send: () => saveScene({ entityId, entities: sent, base: before }),
       });
       const savedAt = new Date().toLocaleTimeString(locale.value, {
         hour: "2-digit",
@@ -91,8 +94,10 @@ export function useSceneAutoSave(options: SceneAutoSaveOptions) {
       applySaved({ result, sent });
       void versions.noteSaved(entityId);
     } catch (error) {
+      // The normal footer takes over, with the note when the scene changed in HA
       hasFailed.value = true;
-      fail(error);
+      if (isChangedInHa(error)) await showChangeInHa({ entityId, error });
+      else fail(error);
     } finally {
       isSaving.value = false;
     }
@@ -120,6 +125,8 @@ export function useSceneAutoSave(options: SceneAutoSaveOptions) {
     const entityId = loadedId.value;
     const base = undo.value?.base;
     if (!entityId || !base) return;
+    // What the editor shows as HA's: changed in HA meanwhile, nothing is undone
+    const shown = saved.value;
 
     // A waiting automatic save would undo the undo
     cancel();
@@ -129,7 +136,7 @@ export function useSceneAutoSave(options: SceneAutoSaveOptions) {
       // Save the old state in HA, start over without draft and undo
       const result = await loadOrder.save({
         entityId,
-        send: () => saveScene({ entityId, entities: base }),
+        send: () => saveScene({ entityId, entities: base, base: shown }),
       });
       drafts.dropScene(entityId);
       drafts.forgetUndo();
@@ -137,7 +144,8 @@ export function useSceneAutoSave(options: SceneAutoSaveOptions) {
       void versions.noteSaved(entityId);
       onUndone();
     } catch (error) {
-      fail(error);
+      if (isChangedInHa(error)) await showChangeInHa({ entityId, error });
+      else fail(error);
     } finally {
       isSaving.value = false;
     }

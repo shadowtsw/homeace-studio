@@ -1,7 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, ref, shallowRef } from "vue";
 
-import { ApiError } from "@/services/api";
+import { ApiError, isChangedInHa } from "@/services/api";
 import { fetchCatalog, fetchDeviceWords, fetchFlow, saveFlow } from "@/services/editorService";
 import type { DeviceWords, EditorCatalog, Flow, FlowChange } from "@/types/editor";
 import { applyFlowChange } from "@/utils/flow/flowChanges";
@@ -17,9 +17,6 @@ type Config = Record<string, unknown>;
 type Draft = { base: Config; config: Config };
 
 const HTTP_NOT_FOUND = 404;
-/** Someone else changed the flow in HA since the editor loaded it (`FLOW_CHANGED_IN_HA`). */
-const isChangedInHa = (error: unknown): boolean =>
-  error instanceof ApiError && error.messageId === "FLOW_CHANGED_IN_HA";
 
 /** HA does not find the flow: deleted, or for a moment while HA reloads its automations. */
 const isGone = (error: unknown): boolean =>

@@ -57,6 +57,7 @@ import { computed, ref, watch, toRaw, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type { HelperSettings, HelperType } from "@/constants/helpers";
+import { isChangedInHa } from "@/services/api";
 import { fetchHelperSettings, saveHelperSettings } from "@/services/helpersService";
 import { useRequiredFields } from "@/composables/forms/useRequiredFields";
 import { useDraftsStore } from "@/stores/draftsStore";
@@ -169,9 +170,11 @@ async function save(): Promise<void> {
 
   try {
     const settings = draft.value;
+    // What the form shows as HA's; after the footer's note the user saves over it on purpose
+    const base = saved.value ?? undefined;
     const view = await loadOrder.save({
       entityId,
-      send: () => saveHelperSettings({ entityId, settings }),
+      send: () => saveHelperSettings({ entityId, settings, base }),
     });
     drafts.dropHelper(entityId);
     toasts.show({ text: t("helperSettings.saved", { name }) });
@@ -180,12 +183,34 @@ async function save(): Promise<void> {
     saved.value = view.settings;
     draft.value = structuredClone(view.settings);
   } catch (error) {
+    if (isChangedInHa(error)) {
+      await showChangeInHa({ entityId, error });
+      return;
+    }
     toasts.show({
       text: messages.textFor({ error, fallback: t("errors.actionFailed") }),
       tone: "error",
     });
   } finally {
     isSaving.value = false;
+  }
+}
+
+/**
+ * Someone changed the helper in HA since the form loaded it, and nothing was saved: HA's settings
+ * become the saved ones, the edits stay, and the footer says so (`hasRemoteChange`) instead of a
+ * toast; saving again overwrites them. Without HA's settings the refusal's own text says it
+ * (0.17.0, Session 27).
+ */
+async function showChangeInHa({ entityId, error }: { entityId: string; error: unknown }) {
+  try {
+    const view = await loadOrder.load({ entityId, fetch: () => fetchHelperSettings(entityId) });
+    if (entityId === props.entry.entityId) saved.value = view.settings;
+  } catch {
+    toasts.show({
+      text: messages.textFor({ error, fallback: t("errors.actionFailed") }),
+      tone: "error",
+    });
   }
 }
 

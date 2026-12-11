@@ -204,8 +204,9 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   has shown one of its saves (`noteShown` in `getFlow` and `saveFlow`): set back to it in HA after that is a
   change by others (0.17.0). Order of keys does not count (`sameConfig`). Kept
   in memory, at most 8 saves per flow and 200 flows. A save without `base` overwrites, as before.
-- Other saves without this guard (they overwrite, with the footer note only when a quiet reload noticed the
-  change): scenes, helper settings (group, template, others), changing a blueprint automation's values.
+- Scenes and the settings tabs of helpers (group, template, others) have the same guard since 0.17.0
+  (scenes.md, helpers.md). Without it: changing a blueprint automation's values (it overwrites, with the
+  footer note only when a quiet reload noticed the change).
 - A flow HA no longer finds (`404 FLOW_GONE`: deleted, or HA is reloading its automations) is no error:
   `refreshFlow` says nothing (the list shows that it went), opening it sets `isFlowGone` and the flow tab
   says kindly that the entry is gone (`flow.gone`).

@@ -7,8 +7,10 @@ import { createI18n } from "vue-i18n";
 import SaveFooter from "@/components/common/SaveFooter.vue";
 import type { HelperSettings } from "@/constants/helpers";
 import de from "@/locales/de";
+import { ApiError } from "@/services/api";
 import { saveHelperSettings, type HelperSettingsView } from "@/services/helpersService";
 import { useDraftsStore } from "@/stores/draftsStore";
+import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
 
 import HelperSettingsFields from "../HelperSettingsFields.vue";
@@ -140,6 +142,46 @@ describe("HelperSettingsView: back to a helper while it saves (0.17.0, Session 2
         entityId: "counter.a",
         settings: expect.objectContaining({ initial: 5 }),
       }),
+    );
+  });
+});
+
+describe("HelperSettingsView: changed in HA meanwhile (0.17.0, Session 27)", () => {
+  it("saves nothing, shows HA's settings with the footer note, keeps the edits; saving again overwrites", async () => {
+    useDraftsStore().keepHelper({ entityId: "counter.a", saved: counter(1), value: counter(5) });
+    const wrapper = mount(HelperSettingsViewComponent, {
+      props: { entry: entryOf("counter.a"), isTechnicalDetailsVisible: false },
+      global: {
+        plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })],
+        stubs: { teleport: true },
+      },
+    });
+    await flushPromises();
+    answers.get("counter.a")?.(viewOf(1));
+    await flushPromises();
+
+    // Someone set the initial value to 3 in HA's dialog meanwhile
+    vi.mocked(saveHelperSettings).mockRejectedValueOnce(
+      new ApiError("FLOW_CHANGED_IN_HA", 409, { params: { entityId: "counter.a" } }),
+    );
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+    expect(vi.mocked(saveHelperSettings)).toHaveBeenLastCalledWith(
+      expect.objectContaining({ base: counter(1) }),
+    );
+    answers.get("counter.a")?.(viewOf(3));
+    await flushPromises();
+
+    expect(wrapper.findComponent(SaveFooter).props("note")).toBe(de.save.remoteChanged);
+    expect(wrapper.findComponent(HelperSettingsFields).props("modelValue")).toMatchObject({
+      initial: 5,
+    });
+    expect(useToastStore().toasts).toEqual([]);
+
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+    expect(vi.mocked(saveHelperSettings)).toHaveBeenLastCalledWith(
+      expect.objectContaining({ settings: counter(5), base: counter(3) }),
     );
   });
 });

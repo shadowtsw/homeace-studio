@@ -86,6 +86,7 @@ import {
   TEMPLATE_ICON,
   type TemplateSettings,
 } from "@/constants/templateHelpers";
+import { isChangedInHa } from "@/services/api";
 import { fetchTemplate, saveTemplate, type TemplateView } from "@/services/templateHelpersService";
 import { useDraftsStore } from "@/stores/draftsStore";
 import { useLoadOrderStore } from "@/stores/loadOrderStore";
@@ -181,9 +182,11 @@ async function save(): Promise<void> {
 
   try {
     const settings = draft.value;
+    // What the form shows as HA's; after the footer's note the user saves over it on purpose
+    const base = view.value?.settings ?? undefined;
     const saved = await loadOrder.save({
       entityId,
-      send: () => saveTemplate({ entityId, settings }),
+      send: () => saveTemplate({ entityId, settings, base }),
     });
     drafts.dropTemplate(entityId);
     toasts.show({ text: t("helperSettings.saved", { name }) });
@@ -192,12 +195,34 @@ async function save(): Promise<void> {
     view.value = saved;
     draft.value = saved.settings ? plainCopy(saved.settings) : null;
   } catch (error) {
+    if (isChangedInHa(error)) {
+      await showChangeInHa({ entityId, error });
+      return;
+    }
     toasts.show({
       text: messages.textFor({ error, fallback: t("errors.actionFailed") }),
       tone: "error",
     });
   } finally {
     isSaving.value = false;
+  }
+}
+
+/**
+ * Someone changed the helper in HA since the form loaded it, and nothing was saved: HA's settings
+ * become the saved ones, the edits stay, and the footer says so (`hasRemoteChange`) instead of a
+ * toast; saving again overwrites them. Without HA's settings the refusal's own text says it
+ * (0.17.0, Session 27).
+ */
+async function showChangeInHa({ entityId, error }: { entityId: string; error: unknown }) {
+  try {
+    const loaded = await loadOrder.load({ entityId, fetch: () => fetchTemplate(entityId) });
+    if (entityId === props.entry.entityId) view.value = loaded;
+  } catch {
+    toasts.show({
+      text: messages.textFor({ error, fallback: t("errors.actionFailed") }),
+      tone: "error",
+    });
   }
 }
 

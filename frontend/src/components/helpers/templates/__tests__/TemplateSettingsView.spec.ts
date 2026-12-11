@@ -7,8 +7,10 @@ import { createI18n } from "vue-i18n";
 import SaveFooter from "@/components/common/SaveFooter.vue";
 import FormulaResult from "@/components/flow/FormulaResult.vue";
 import de from "@/locales/de";
+import { ApiError } from "@/services/api";
 import { fetchTemplate, saveTemplate, type TemplateView } from "@/services/templateHelpersService";
 import { useDraftsStore } from "@/stores/draftsStore";
+import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
 
 import TemplateFields from "../TemplateFields.vue";
@@ -106,6 +108,7 @@ describe("TemplateSettingsView: sensor and binary sensor are changed here (0.17 
     expect(saveTemplate).toHaveBeenCalledWith({
       entityId: "sensor.solar_surplus",
       settings: saved.settings,
+      base: SURPLUS.settings,
     });
     expect(wrapper.findComponent(SaveFooter).exists()).toBe(false);
     expect(useDraftsStore().templates["sensor.solar_surplus"]).toBeUndefined();
@@ -187,6 +190,7 @@ describe("TemplateSettingsView: a setting HA does not let change after creating"
     expect(saveTemplate).toHaveBeenCalledWith({
       entityId: "binary_sensor.too_cold",
       settings: { state: "{{ true }}", deviceClass: "cold" },
+      base: TOO_COLD_OLD_HA.settings,
     });
   });
 });
@@ -245,5 +249,38 @@ describe("TemplateSettingsView: back to a helper while it saves (0.17.0, Session
 
     expect(wrapper.findComponent(TemplateFields).props("modelValue")).toMatchObject({ unit: "kW" });
     expect(wrapper.findComponent(SaveFooter).exists()).toBe(false);
+  });
+});
+
+describe("TemplateSettingsView: changed in HA meanwhile (0.17.0, Session 27)", () => {
+  it("saves nothing, shows HA's settings with the footer note, keeps the edits; saving again overwrites", async () => {
+    const edited = { ...SURPLUS.settings!, unit: "kW" };
+    const inHa: TemplateView = { ...SURPLUS, settings: { ...SURPLUS.settings!, state: "{{ 2 }}" } };
+    const wrapper = setUp("sensor.solar_surplus");
+    await flushPromises();
+    wrapper.findComponent(TemplateFields).vm.$emit("update:modelValue", edited);
+    await flushPromises();
+
+    // Someone changed the formula in HA's dialog meanwhile
+    vi.mocked(fetchTemplate).mockResolvedValueOnce(inHa);
+    vi.mocked(saveTemplate).mockRejectedValueOnce(
+      new ApiError("FLOW_CHANGED_IN_HA", 409, { params: { entityId: "sensor.solar_surplus" } }),
+    );
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+
+    expect(vi.mocked(saveTemplate)).toHaveBeenLastCalledWith(
+      expect.objectContaining({ base: SURPLUS.settings }),
+    );
+    expect(wrapper.findComponent(SaveFooter).props("note")).toBe(de.save.remoteChanged);
+    expect(wrapper.findComponent(TemplateFields).props("modelValue")).toEqual(edited);
+    expect(useToastStore().toasts).toEqual([]);
+
+    vi.mocked(saveTemplate).mockResolvedValueOnce({ ...inHa, settings: edited });
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+    expect(vi.mocked(saveTemplate)).toHaveBeenLastCalledWith(
+      expect.objectContaining({ settings: edited, base: inHa.settings }),
+    );
   });
 });
