@@ -2230,6 +2230,76 @@ const es: MessageSchema = {
       saved: "«{name}» está guardado.",
       replaced: "«{name}» está reemplazado.",
     },
+    // "Blueprint teilen" (0.17): an own blueprint's saved state, each personal bit decided
+    share: {
+      button: "Compartir",
+      saveFirst: "Guarda primero: se comparte el estado guardado",
+      title: "Compartir blueprint",
+      beforeTitle: "Antes de que salga",
+      beforeHint:
+        "Esto pertenece a tu casa. Conviértelo en ingrediente para que cada uno elija el suyo, o déjalo ir así a propósito.",
+      noneTitle: "No se encontró nada personal.",
+      noneText:
+        "Ningún dispositivo fijo, móvil, dirección ni clave. Aun así, vuelve a leer tú mismo el nombre y la descripción.",
+      kind: {
+        entity: "Entidad fija",
+        device: "Dispositivo fijo",
+        area: "Área fija",
+        floor: "Planta fija",
+        label: "Etiqueta fija",
+        person: "Persona",
+        zone: "Zona",
+        phone: "Móvil",
+        webhook: "ID de webhook",
+        url: "Dirección",
+        coordinates: "Coordenadas",
+        secret: "Parece una clave",
+      },
+      where: {
+        flow: "En el flujo",
+        formula: "En una fórmula",
+        notify: "Notificación a este móvil",
+        default: "Valor por defecto de «{name}»",
+        blueprint: {
+          name: "En el nombre del blueprint",
+          description: "En la descripción del blueprint",
+        },
+        ingredient: {
+          name: "En el nombre de «{name}»",
+          description: "En la explicación de «{name}»",
+        },
+      },
+      hidden: "{count} hallazgo más | {count} hallazgos más",
+      hiddenWhere: "No listados uno a uno; marcados en el texto de abajo",
+      toIngredient: "Convertir en ingrediente",
+      toStep: "Ir al lugar",
+      keep: "Compartir así",
+      kept: "Va a propósito",
+      undo: "Deshacer",
+      keyWarning:
+        "Esto parece una clave. Quien tenga el archivo quizá pueda entrar en tu casa con ella. Compártelo solo si estás seguro de que no lo es.",
+      goesTitle: "Lo que se comparte",
+      clipboardClosed:
+        "El portapapeles no está disponible aquí. El texto de abajo está seleccionado: cópialo con Ctrl+C.",
+      author: "Autor: {name}",
+      staysTitle: "Lo que se queda contigo",
+      staysFile: "El archivo se llama «{file}», sin la carpeta y sin rastros de HomeAce.",
+      staysOlder:
+        "La versión anterior se queda contigo. | Las {count} versiones anteriores se quedan contigo.",
+      staysFlows: "Las automatizaciones hechas con este blueprint y sus valores se quedan contigo.",
+      refusedTitle: "Nuestra comprobación al importar rechaza el texto.",
+      shieldChecking: "Comprobando con nuestra comprobación al importar …",
+      shieldDone:
+        "Pasa nuestra comprobación al importar: quien lo obtenga recibe exactamente este texto.",
+      openCount:
+        "Queda {count} hallazgo abierto: decide primero, luego comparte. | Quedan {count} hallazgos abiertos: decide primero, luego comparte.",
+      waitCheck: "Comprobando …",
+      waitRefused: "Compartir solo funciona cuando nuestra comprobación acepta el texto.",
+      copy: "Copiar",
+      export: "Exportar",
+      copied: "Copiado. Lo mejor es pegarlo en el foro como bloque de código.",
+      exported: "Guardando «{file}».",
+    },
     /** What an entity field asks for, by domain and device class (any = the domain itself). */
     thing: {
       binary_sensor: {

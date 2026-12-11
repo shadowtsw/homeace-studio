@@ -2210,6 +2210,75 @@ const en: MessageSchema = {
       saved: "“{name}” is saved.",
       replaced: "“{name}” is replaced.",
     },
+    // "Blueprint teilen" (0.17): an own blueprint's saved state, each personal bit decided
+    share: {
+      button: "Share",
+      saveFirst: "Save first: the saved state is what gets shared",
+      title: "Share blueprint",
+      beforeTitle: "Before it goes out",
+      beforeHint:
+        "This belongs to your home. Make it an ingredient so everyone picks their own, or let it go as it is on purpose.",
+      noneTitle: "Nothing personal found.",
+      noneText:
+        "No fixed devices, phones, addresses or keys. Still read the name and description once more yourself.",
+      kind: {
+        entity: "Fixed entity",
+        device: "Fixed device",
+        area: "Fixed area",
+        floor: "Fixed floor",
+        label: "Fixed label",
+        person: "Person",
+        zone: "Zone",
+        phone: "Phone",
+        webhook: "Webhook ID",
+        url: "Address",
+        coordinates: "Coordinates",
+        secret: "Looks like a key",
+      },
+      where: {
+        flow: "In the flow",
+        formula: "In a formula",
+        notify: "Notification to this phone",
+        default: "Default of “{name}”",
+        blueprint: {
+          name: "In the blueprint's name",
+          description: "In the blueprint's description",
+        },
+        ingredient: {
+          name: "In the name of “{name}”",
+          description: "In the explanation of “{name}”",
+        },
+      },
+      hidden: "{count} more finding | {count} more findings",
+      hiddenWhere: "Not listed one by one; marked in the text below",
+      toIngredient: "Make it an ingredient",
+      toStep: "Go to the place",
+      keep: "Share as it is",
+      kept: "Goes along on purpose",
+      undo: "Take back",
+      keyWarning:
+        "This looks like a key. Whoever has the file might get into your home with it. Only share it if you are sure it is none.",
+      goesTitle: "What goes along",
+      clipboardClosed:
+        "The clipboard cannot be reached here. The text below is selected: copy it with Ctrl+C.",
+      author: "Author: {name}",
+      staysTitle: "What stays with you",
+      staysFile: "The file is called “{file}”, without the folder and without traces of HomeAce.",
+      staysOlder: "The older version stays with you. | The {count} older versions stay with you.",
+      staysFlows: "Automations made from this blueprint and their values stay with you.",
+      refusedTitle: "Our check for getting blueprints refuses the text.",
+      shieldChecking: "Being checked with our check for getting blueprints …",
+      shieldDone:
+        "Passes our check for getting blueprints: whoever gets it gets exactly this text.",
+      openCount:
+        "{count} finding still open: decide first, then share. | {count} findings still open: decide first, then share.",
+      waitCheck: "Checking …",
+      waitRefused: "Sharing works once our check accepts the text.",
+      copy: "Copy",
+      export: "Export",
+      copied: "Copied. Best pasted into the forum as a code block.",
+      exported: "Saving “{file}”.",
+    },
     /** What an entity field asks for, by domain and device class (any = the domain itself). */
     thing: {
       binary_sensor: {

@@ -2263,6 +2263,76 @@ const fr: MessageSchema = {
       saved: "« {name} » est enregistré.",
       replaced: "« {name} » est remplacé.",
     },
+    // "Blueprint teilen" (0.17): an own blueprint's saved state, each personal bit decided
+    share: {
+      button: "Partager",
+      saveFirst: "Enregistre d'abord : c'est l'état enregistré qui est partagé",
+      title: "Partager le blueprint",
+      beforeTitle: "Avant que ça parte",
+      beforeHint:
+        "Ceci appartient à ta maison. Fais-en un ingrédient pour que chacun choisisse le sien, ou laisse-le partir tel quel, en connaissance de cause.",
+      noneTitle: "Rien de personnel trouvé.",
+      noneText:
+        "Aucun appareil fixe, téléphone, adresse ou clé. Relis quand même toi-même le nom et la description.",
+      kind: {
+        entity: "Entité fixe",
+        device: "Appareil fixe",
+        area: "Pièce fixe",
+        floor: "Étage fixe",
+        label: "Étiquette fixe",
+        person: "Personne",
+        zone: "Zone",
+        phone: "Téléphone",
+        webhook: "ID de webhook",
+        url: "Adresse",
+        coordinates: "Coordonnées",
+        secret: "Ressemble à une clé",
+      },
+      where: {
+        flow: "Dans le déroulement",
+        formula: "Dans une formule",
+        notify: "Notification vers ce téléphone",
+        default: "Valeur par défaut de « {name} »",
+        blueprint: {
+          name: "Dans le nom du blueprint",
+          description: "Dans la description du blueprint",
+        },
+        ingredient: {
+          name: "Dans le nom de « {name} »",
+          description: "Dans l'explication de « {name} »",
+        },
+      },
+      hidden: "{count} autre élément trouvé | {count} autres éléments trouvés",
+      hiddenWhere: "Non listés un par un ; marqués dans le texte ci-dessous",
+      toIngredient: "En faire un ingrédient",
+      toStep: "Aller à l'endroit",
+      keep: "Partager tel quel",
+      kept: "Part en connaissance de cause",
+      undo: "Annuler",
+      keyWarning:
+        "Ceci ressemble à une clé. Qui a le fichier pourrait entrer chez toi avec. Ne le partage que si tu es sûr que ce n'en est pas une.",
+      goesTitle: "Ce qui part",
+      clipboardClosed:
+        "Le presse-papiers n'est pas accessible ici. Le texte ci-dessous est sélectionné : copie-le avec Ctrl+C.",
+      author: "Auteur : {name}",
+      staysTitle: "Ce qui reste chez toi",
+      staysFile: "Le fichier s'appelle « {file} », sans le dossier et sans traces de HomeAce.",
+      staysOlder:
+        "L'ancienne version reste chez toi. | Les {count} anciennes versions restent chez toi.",
+      staysFlows: "Les automatisations faites avec ce blueprint et leurs valeurs restent chez toi.",
+      refusedTitle: "Notre vérification à l'import refuse le texte.",
+      shieldChecking: "Vérification avec notre contrôle à l'import …",
+      shieldDone:
+        "Passe notre vérification à l'import : qui le récupère obtient exactement ce texte.",
+      openCount:
+        "Encore {count} élément ouvert : décide d'abord, puis partage. | Encore {count} éléments ouverts : décide d'abord, puis partage.",
+      waitCheck: "Vérification …",
+      waitRefused: "Le partage n'est possible que si notre vérification accepte le texte.",
+      copy: "Copier",
+      export: "Exporter",
+      copied: "Copié. Le mieux est de le coller dans le forum comme bloc de code.",
+      exported: "Enregistrement de « {file} ».",
+    },
     /** What an entity field asks for, by domain and device class (any = the domain itself). */
     thing: {
       binary_sensor: {

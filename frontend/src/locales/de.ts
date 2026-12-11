@@ -2236,6 +2236,75 @@ export default {
       saved: "„{name}“ ist gespeichert.",
       replaced: "„{name}“ ist ersetzt.",
     },
+    // "Blueprint teilen" (0.17): an own blueprint's saved state, each personal bit decided
+    share: {
+      button: "Teilen",
+      saveFirst: "Erst speichern: geteilt wird der gespeicherte Stand",
+      title: "Blueprint teilen",
+      beforeTitle: "Bevor es rausgeht",
+      beforeHint:
+        "Das gehört zu deinem Zuhause. Mach es zur Zutat, dann wählt jeder sein eigenes, oder gib es bewusst so mit.",
+      noneTitle: "Nichts Persönliches gefunden.",
+      noneText:
+        "Keine festen Geräte, Handys, Adressen oder Schlüssel. Lies Name und Beschreibung trotzdem selbst noch einmal.",
+      kind: {
+        entity: "Feste Entität",
+        device: "Festes Gerät",
+        area: "Fester Bereich",
+        floor: "Feste Etage",
+        label: "Festes Label",
+        person: "Person",
+        zone: "Zone",
+        phone: "Handy",
+        webhook: "Webhook-ID",
+        url: "Adresse",
+        coordinates: "Koordinaten",
+        secret: "Sieht aus wie ein Schlüssel",
+      },
+      where: {
+        flow: "Im Ablauf",
+        formula: "In einer Formel",
+        notify: "Benachrichtigung an dieses Handy",
+        default: "Vorgabe von „{name}“",
+        blueprint: {
+          name: "Im Namen der Blueprint",
+          description: "In der Beschreibung der Blueprint",
+        },
+        ingredient: {
+          name: "Im Namen von „{name}“",
+          description: "In der Erklärung von „{name}“",
+        },
+      },
+      hidden: "{count} weiterer Fund | {count} weitere Funde",
+      hiddenWhere: "Nicht einzeln gelistet; im Text unten markiert",
+      toIngredient: "Zur Zutat machen",
+      toStep: "Zur Stelle",
+      keep: "So mitgeben",
+      kept: "Geht bewusst mit",
+      undo: "Zurücknehmen",
+      keyWarning:
+        "Das sieht aus wie ein Schlüssel. Wer die Datei hat, kommt damit vielleicht in dein Zuhause. Gib es nur mit, wenn du sicher bist, dass es keiner ist.",
+      goesTitle: "Was mitgeht",
+      clipboardClosed:
+        "Die Zwischenablage ist hier nicht erreichbar. Der Text unten ist markiert: mit Strg+C kopieren.",
+      author: "Autor: {name}",
+      staysTitle: "Was nicht mitgeht",
+      staysFile: "Die Datei heißt „{file}“, ohne den Ordner und ohne Spuren von HomeAce.",
+      staysOlder:
+        "Die ältere Version bleibt bei dir. | Die {count} älteren Versionen bleiben bei dir.",
+      staysFlows: "Automationen aus dieser Blueprint und ihre Werte bleiben bei dir.",
+      refusedTitle: "Unsere Prüfung beim Holen lehnt den Text ab.",
+      shieldChecking: "Wird mit unserer Prüfung beim Holen geprüft …",
+      shieldDone: "Geht durch unsere Prüfung beim Holen: Wer sie holt, bekommt genau diesen Text.",
+      openCount:
+        "Noch {count} Fund offen: erst entscheiden, dann teilen. | Noch {count} Funde offen: erst entscheiden, dann teilen.",
+      waitCheck: "Wird geprüft …",
+      waitRefused: "Teilen geht erst, wenn unsere Prüfung den Text annimmt.",
+      copy: "Kopieren",
+      export: "Exportieren",
+      copied: "Kopiert. Im Forum am besten als Codeblock einfügen.",
+      exported: "„{file}“ wird gespeichert.",
+    },
     /** What an entity field asks for, by domain and device class (any = the domain itself). */
     thing: {
       binary_sensor: {
