@@ -52,8 +52,9 @@ export class ApiExceptionFilter implements ExceptionFilter {
     // HA sent more than the app reads (ha.constants.ts): not our error, and nothing was parsed.
     // Only one flow is read with the narrow limit (a blueprint is refused as "limit" before), so
     // that text names the flow and where to edit it; any other answer gets the general text.
+    // Not logged here: HaConnectionService and HaRestService log it where they find it, also when
+    // no request of the app reaches this filter (a blueprint check, a snapshot).
     if (exception instanceof HaAnswerTooLargeError) {
-      this.logger.warn(exception.message);
       const isFlow = exception.maxBytes <= HA_FLOW_ANSWER_MAX_BYTES;
       const answer: ApiResponse = {
         message: isFlow ? MESSAGE_ID.haAnswerTooLarge : MESSAGE_ID.haAnswerTooLargeGeneral,

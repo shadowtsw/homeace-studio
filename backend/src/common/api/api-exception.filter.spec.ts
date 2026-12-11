@@ -171,7 +171,8 @@ describe("ApiExceptionFilter", () => {
       data: { params: { maxMb: 8 } },
     });
     expect(logError).not.toHaveBeenCalled();
-    expect(logWarn).toHaveBeenCalledTimes(1);
+    // HaConnectionService and HaRestService log it where they find it: here it would be twice
+    expect(logWarn).not.toHaveBeenCalled();
     logError.mockRestore();
     logWarn.mockRestore();
   });

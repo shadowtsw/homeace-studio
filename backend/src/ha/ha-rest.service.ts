@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable } from "@nestjs/common";
+import { BadRequestException, Inject, Injectable, Logger } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
 import { requireWholeCharacters } from "src/common/utils/half-character";
@@ -62,6 +62,8 @@ export type HaPostOptions = {
  */
 @Injectable()
 export class HaRestService {
+  private readonly logger = new Logger(HaRestService.name);
+
   constructor(@Inject(HA_ENDPOINT) private readonly endpoint: HaEndpoint) {}
 
   /**
@@ -150,7 +152,13 @@ export class HaRestService {
     what: string;
     maxAnswerBytes?: number;
   }): Promise<unknown> {
-    const text = await readLimited({ response, what, maxBytes: maxAnswerBytes });
+    const text = await readLimited({ response, what, maxBytes: maxAnswerBytes }).catch(
+      (error: unknown) => {
+        // Logged here, where it is found, like on the WebSocket: once, whoever asked
+        if (error instanceof HaAnswerTooLargeError) this.logger.warn(error.message);
+        throw error;
+      },
+    );
     const answer = parseOrNull(text);
 
     if (response.ok) return answer;

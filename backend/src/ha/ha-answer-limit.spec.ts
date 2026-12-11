@@ -103,9 +103,13 @@ describe("the limit on HA's answers", () => {
       const socket = await logIn();
       const flowId = socket.lastCommandId();
 
+      warn.mockClear();
       socket.receiveRaw(brokenMessage({ id: flowId, type: "result", bytes: LIMIT.flow + 1 }));
 
       await expect(flow).rejects.toBeInstanceOf(HaAnswerTooLargeError);
+      // Logged once, here where it is found; the filter that answers the app adds no second line
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('"automation/config"'));
       const next = service.call<string>({ type: "get_config" });
       await flushPromises();
       socket.receive({ id: socket.lastCommandId(), type: "result", success: true, result: "ok" });
@@ -235,9 +239,17 @@ describe("the limit on HA's answers", () => {
         new Response(body, { status: 200, headers: { "content-length": String(body.length) } }),
       );
 
-      await expect(
-        service.get("config/script/config/s", { maxAnswerBytes: LIMIT.flow }),
-      ).rejects.toBeInstanceOf(HaAnswerTooLargeError);
+      const warn = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+      try {
+        await expect(
+          service.get("config/script/config/s", { maxAnswerBytes: LIMIT.flow }),
+        ).rejects.toBeInstanceOf(HaAnswerTooLargeError);
+        // Logged once where it is found, like on the WebSocket (the filter logs none)
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining("GET config/script/config/s"));
+      } finally {
+        warn.mockRestore();
+      }
     });
 
     it("reads a body within the limit whole, also when it comes in pieces", async () => {
