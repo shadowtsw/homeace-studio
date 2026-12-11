@@ -127,4 +127,38 @@ describe("EditorService save guard (FLOW_CHANGED_IN_HA)", () => {
       service.saveFlow({ entityId: ENTITY, config: V3, base: V2, now: OWN_SAVE_WINDOW_MS + 1 }),
     ).rejects.toMatchObject(refused);
   });
+
+  describe("HA set back to the config before the save, within the window (0.17.0, Session 27)", () => {
+    afterEach(() => jest.restoreAllMocks());
+
+    it("is refused once the editor has read the saved config from HA", async () => {
+      const { service, ha } = setup();
+      jest.spyOn(Date, "now").mockReturnValue(500);
+
+      await service.saveFlow({ entityId: ENTITY, config: V2, base: V1, now: 0 });
+      ha.shown = V2;
+      await service.getFlow(ENTITY);
+      // Someone puts v1 back in HA's editor
+      ha.shown = V1;
+
+      await expect(
+        service.saveFlow({ entityId: ENTITY, config: V3, base: V2, now: 1000 }),
+      ).rejects.toMatchObject(refused);
+      expect(ha.saved).toEqual([V2]);
+    });
+
+    it("is refused once a later save found the saved config in HA", async () => {
+      const { service, ha } = setup();
+
+      await service.saveFlow({ entityId: ENTITY, config: V2, base: V1, now: 0 });
+      ha.shown = V2;
+      await service.saveFlow({ entityId: ENTITY, config: V3, base: V2, now: 1000 });
+      // Someone puts v1 back, HA has not loaded v3 yet
+      ha.shown = V1;
+
+      await expect(
+        service.saveFlow({ entityId: ENTITY, config: V4, base: V3, now: 2000 }),
+      ).rejects.toMatchObject(refused);
+    });
+  });
 });

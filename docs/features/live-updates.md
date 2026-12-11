@@ -52,8 +52,8 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
   instead of reloading is a planned later step.
 - The open flow (`editorStore.refreshFlow`) follows the same rule: an older answer, or one asked before
   the last save, never replaces a newer flow. Own saves send a live message too, and HA may still
-  answer the old config to the reload it starts. Details and the one case left open: pitfall "late
-  answers after saving" in [flow-editor.md](flow-editor.md#drafts-and-saving).
+  answer the old config to the reload it starts; for at most 30 s, then the open flow is read once more
+  (0.17.0). Details: pitfall "late answers after saving" in [flow-editor.md](flow-editor.md#drafts-and-saving).
 - `HaConnectionService` reconnects every 5 s while subscriptions exist and subscribes again.
 - Every quiet reload must keep what the user is doing: drafts stay, forms keep the user's edits
   (see [../ui/detail.md](../ui/detail.md)), and selections stay.

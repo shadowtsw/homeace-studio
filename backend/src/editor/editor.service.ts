@@ -197,6 +197,7 @@ export class EditorService {
   async getFlow(entityId: string): Promise<Flow> {
     const kind = requireFlowKind(entityId);
     const config = await this.loadConfig({ kind, entityId });
+    this.ownSaves.noteShown({ entityId, shown: config, now: Date.now() });
     const found = await this.findStoredFlow({ kind, entityId, config });
     const blueprint = found ? blueprintOf(found.stored) : null;
     const hasUnsafeNumber = found !== null && hasUnsafeInteger(found.stored);
@@ -240,6 +241,7 @@ export class EditorService {
 
     // Someone else changed the flow since the editor loaded it (HA's editor, another tab): never
     // overwrite that unseen. HA still loading HomeAce's own last saves is no such change.
+    this.ownSaves.noteShown({ entityId, shown: current, now });
     if (
       base !== undefined &&
       !sameConfig(base, current) &&

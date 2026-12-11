@@ -1,8 +1,8 @@
 import { createPinia, setActivePinia } from "pinia";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fetchFlow, saveFlow } from "@/services/editorService";
-import { useEditorStore } from "@/stores/editorStore";
+import { SAVE_LOADING_WINDOW_MS, useEditorStore } from "@/stores/editorStore";
 import type { Flow } from "@/types/editor";
 
 vi.mock("@/services/editorService", () => ({
@@ -122,6 +122,58 @@ describe("editorStore: a late or old answer never replaces a newer save (0.16.3)
     other.answer(flowWith("x", "automation.other"));
     await opening;
 
+    expect(editor.flow?.entityId).toBe("automation.other");
+  });
+});
+
+describe("editorStore: HA set back to the config before the save (0.17.0, Session 27)", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.mocked(fetchFlow).mockReset();
+    vi.mocked(saveFlow).mockReset();
+    vi.useFakeTimers();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("after the window the flow is read once more and shows HA's old config with a note", async () => {
+    const editor = await openAndEdit();
+    await editor.save();
+    // HA answers v1: still loading, or someone set it back; nobody can tell yet
+    vi.mocked(fetchFlow).mockResolvedValueOnce(flowWith("v1"));
+    await editor.refreshFlow();
+    editor.applyChange({ type: "set", path: ["alias"], value: "Licht neu" });
+    expect(editor.hasRemoteChange).toBe(false);
+
+    vi.mocked(fetchFlow).mockResolvedValueOnce(flowWith("v1"));
+    await vi.advanceTimersByTimeAsync(SAVE_LOADING_WINDOW_MS);
+
+    expect(description(editor.flow)).toBe("v1");
+    expect(editor.hasRemoteChange).toBe(true);
+    expect(editor.editedFlow?.config).toEqual({ alias: "Licht neu", description: "v2" });
+  });
+
+  it("no extra read when HA already answered the saved config", async () => {
+    const editor = await openAndEdit();
+    await editor.save();
+    vi.mocked(fetchFlow).mockResolvedValueOnce(flowWith("v2"));
+    await editor.refreshFlow();
+    const reads = vi.mocked(fetchFlow).mock.calls.length;
+
+    await vi.advanceTimersByTimeAsync(SAVE_LOADING_WINDOW_MS);
+
+    expect(vi.mocked(fetchFlow).mock.calls.length).toBe(reads);
+  });
+
+  it("another entry open by then: nothing is read", async () => {
+    const editor = await openAndEdit();
+    await editor.save();
+    vi.mocked(fetchFlow).mockResolvedValueOnce(flowWith("x", "automation.other"));
+    await editor.loadFlow("automation.other");
+    const reads = vi.mocked(fetchFlow).mock.calls.length;
+
+    await vi.advanceTimersByTimeAsync(SAVE_LOADING_WINDOW_MS);
+
+    expect(vi.mocked(fetchFlow).mock.calls.length).toBe(reads);
     expect(editor.flow?.entityId).toBe("automation.other");
   });
 });

@@ -14,6 +14,11 @@ type Chain = {
   /** HA's config right before the first save of the chain. */
   before: string;
   saves: { config: string; at: number }[];
+  /**
+   * HA has shown one of the saves, so it loaded them: showing `before` again is a change in HA
+   * (someone set it back), not HA still loading.
+   */
+  isLoaded: boolean;
 };
 
 /**
@@ -37,7 +42,11 @@ export class OwnSaves {
     saved: unknown;
     now: number;
   }): void {
-    const chain = this.chainOf(entityId, now) ?? { before: fingerprintOf(before), saves: [] };
+    const chain = this.chainOf(entityId, now) ?? {
+      before: fingerprintOf(before),
+      saves: [],
+      isLoaded: false,
+    };
     chain.saves = [...chain.saves, { config: fingerprintOf(saved), at: now }].slice(
       -MAX_OWN_SAVES_PER_FLOW,
     );
@@ -51,9 +60,22 @@ export class OwnSaves {
   }
 
   /**
+   * Notes what HA shows for a flow (read for the editor or for a save): once that is one of the
+   * chain's saves, HA loaded them, and the config before the chain no longer counts as HA still
+   * loading (0.17.0, Session 27).
+   */
+  noteShown({ entityId, shown, now }: { entityId: string; shown: unknown; now: number }): void {
+    const chain = this.chainOf(entityId, now);
+    if (!chain || chain.isLoaded) return;
+
+    const config = fingerprintOf(shown);
+    chain.isLoaded = chain.saves.some((save) => save.config === config);
+  }
+
+  /**
    * Whether HA's config differs from `base` only because HA still loads HomeAce's own saves: the
-   * editor starts from HomeAce's last save, and HA shows a config HomeAce saved within the window or
-   * the one right before the chain.
+   * editor starts from HomeAce's last save, and HA shows a config HomeAce saved within the window, or
+   * the one right before the chain while HA has shown none of its saves yet.
    */
   isStillLoading({
     entityId,
@@ -71,7 +93,8 @@ export class OwnSaves {
     if (!chain || !last || fingerprintOf(base) !== last.config) return false;
 
     const shown = fingerprintOf(current);
-    return shown === chain.before || chain.saves.some((save) => save.config === shown);
+    const isBefore = shown === chain.before && !chain.isLoaded;
+    return isBefore || chain.saves.some((save) => save.config === shown);
   }
 
   /** The chain of this flow with only the saves within the window; none when all are older. */
