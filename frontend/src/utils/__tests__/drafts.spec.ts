@@ -1,0 +1,69 @@
+import { describe, expect, it } from "vitest";
+
+import { dropFrom, keepIn, type Draft } from "../drafts";
+
+type Settings = { state: string };
+
+describe("keepIn", () => {
+  it("keeps changed edits with what HA had as the base", () => {
+    const drafts = keepIn<Settings>(
+      {},
+      {
+        entityId: "sensor.a",
+        saved: { state: "{{ 1 }}" },
+        value: { state: "{{ 2 }}" },
+      },
+    );
+
+    expect(drafts).toEqual({
+      "sensor.a": { base: { state: "{{ 1 }}" }, value: { state: "{{ 2 }}" } },
+    });
+  });
+
+  it("keeps the first base while the user keeps editing", () => {
+    const first = keepIn<Settings>(
+      {},
+      {
+        entityId: "sensor.a",
+        saved: { state: "old" },
+        value: { state: "one" },
+      },
+    );
+    const second = keepIn(first, {
+      entityId: "sensor.a",
+      saved: { state: "changed in HA" },
+      value: { state: "two" },
+    });
+
+    expect(second["sensor.a"]).toEqual({ base: { state: "old" }, value: { state: "two" } });
+  });
+
+  it("keeps nothing once the edits match HA again, and leaves other entries alone", () => {
+    const other: Draft<Settings> = { base: { state: "x" }, value: { state: "y" } };
+    const drafts = keepIn<Settings>(
+      { "sensor.a": { base: { state: "a" }, value: { state: "b" } }, "sensor.b": other },
+      { entityId: "sensor.a", saved: { state: "a" }, value: { state: "a" } },
+    );
+
+    expect(drafts).toEqual({ "sensor.b": other });
+  });
+
+  it("stores copies, not the caller's objects", () => {
+    const value = { state: "new" };
+    const drafts = keepIn<Settings>({}, { entityId: "sensor.a", saved: { state: "old" }, value });
+    value.state = "changed later";
+
+    expect(drafts["sensor.a"]?.value).toEqual({ state: "new" });
+  });
+});
+
+describe("dropFrom", () => {
+  it("gives a new object without the entry", () => {
+    const drafts = { "sensor.a": 1, "sensor.b": 2 };
+    const rest = dropFrom(drafts, "sensor.a");
+
+    expect(rest).toEqual({ "sensor.b": 2 });
+    expect(rest).not.toBe(drafts);
+    expect(drafts).toEqual({ "sensor.a": 1, "sensor.b": 2 });
+  });
+});
