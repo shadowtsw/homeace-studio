@@ -417,6 +417,7 @@ const es: MessageSchema = {
     open: "Abrir categorías",
     all: "Todas las entradas",
     uncategorized: "Sin categoría",
+    moveProgress: "{done} de {total} movidas",
     categories: "Categorías",
     folderOnly: "Solo carpeta: Home Assistant no tiene una categoría propia para ella.",
     expand: "Expandir",
@@ -1541,6 +1542,9 @@ const es: MessageSchema = {
     rename: "Renombrar (doble clic o F2)",
     check: "Seleccionar “{name}”",
     checkHint: "Selecciona para mover varias a la vez. Con Mayús, todo un rango.",
+    waitForMove: "Esperando a que termine el traslado",
+    movingInto: "Moviéndose a “{path}”. Enseguida queda libre.",
+    movingOut: "Saliendo de su carpeta. Enseguida queda libre.",
     bulk: "Entradas seleccionadas",
     checkedCount: "{count} seleccionadas",
     checkedEntities: "1 entidad seleccionada | {count} entidades seleccionadas",
@@ -2623,6 +2627,8 @@ const es: MessageSchema = {
       tileTaken: "Ya está en “{name}”",
       tileMisfit: "No encaja en “{name}”",
       tileNoThing: "“{name}” no admite nada de la lista",
+      moving: "Esperando: hay un traslado en curso",
+      alreadyIn: "Ya está en “{name}” | Las {count} ya están en “{name}”",
     },
   },
   move: {
@@ -3302,6 +3308,14 @@ const es: MessageSchema = {
     entitiesMoved: "1 entidad está ahora en {path} | {count} entidades están ahora en {path}",
     entitiesMovedOut:
       "1 entidad ya no está en ninguna carpeta | {count} entidades ya no están en ninguna carpeta",
+    alreadyIn: "“{name}” ya está en {path}",
+    alreadyOut: "“{name}” ya no tiene carpeta",
+    allAlreadyIn: "1 ya está en {path} | Las {count} ya están en {path}",
+    allAlreadyOut: "1 ya no tiene carpeta | Las {count} ya no tienen carpeta",
+    alreadyThere: "1 ya estaba allí | {count} ya estaban allí",
+    alreadyThereOut: "1 ya no tenía carpeta | {count} ya no tenían carpeta",
+    entityMoveFailed:
+      "Una entidad no se pudo mover: {reason}. Sigue seleccionada. | {count} entidades no se pudieron mover: {reason}. Siguen seleccionadas.",
     entityCheckCleared:
       "Selección de entidades quitada: entradas y entidades se seleccionan por separado.",
     entryCheckCleared:

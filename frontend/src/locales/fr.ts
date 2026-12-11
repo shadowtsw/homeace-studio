@@ -421,6 +421,7 @@ const fr: MessageSchema = {
     open: "Ouvrir les catégories",
     all: "Tous les éléments",
     uncategorized: "Sans catégorie",
+    moveProgress: "{done} sur {total} déplacés",
     categories: "Catégories",
     folderOnly: "Dossier uniquement : Home Assistant n'a pas de catégorie propre pour lui.",
     expand: "Déplier",
@@ -1563,6 +1564,9 @@ const fr: MessageSchema = {
     rename: "Renommer (double-clic ou F2)",
     check: "Sélectionner « {name} »",
     checkHint: "Sélectionnez pour en déplacer plusieurs à la fois. Avec Maj, toute une plage.",
+    waitForMove: "En attente de la fin du déplacement",
+    movingInto: "En cours de déplacement vers « {path} ». Bientôt libre.",
+    movingOut: "En cours de retrait du dossier. Bientôt libre.",
     bulk: "Éléments sélectionnés",
     checkedCount: "{count} sélectionné(s)",
     checkedEntities: "1 entité sélectionnée | {count} entités sélectionnées",
@@ -2656,6 +2660,8 @@ const fr: MessageSchema = {
       tileTaken: "Déjà dans « {name} »",
       tileMisfit: "Ne convient pas à « {name} »",
       tileNoThing: "« {name} » ne prend rien de la liste",
+      moving: "En attente : un déplacement est en cours",
+      alreadyIn: "Déjà dans « {name} » | Les {count} sont déjà dans « {name} »",
     },
   },
   move: {
@@ -3344,6 +3350,15 @@ const fr: MessageSchema = {
       "1 entité est maintenant dans {path} | {count} entités sont maintenant dans {path}",
     entitiesMovedOut:
       "1 entité n'est plus dans aucun dossier | {count} entités ne sont plus dans aucun dossier",
+    alreadyIn: "« {name} » est déjà dans {path}",
+    alreadyOut: "« {name} » n'est déjà dans aucun dossier",
+    allAlreadyIn: "1 est déjà dans {path} | Les {count} sont déjà dans {path}",
+    allAlreadyOut: "1 n'est déjà dans aucun dossier | Les {count} ne sont déjà dans aucun dossier",
+    alreadyThere: "1 y était déjà | {count} y étaient déjà",
+    alreadyThereOut:
+      "1 n'était déjà dans aucun dossier | {count} n'étaient déjà dans aucun dossier",
+    entityMoveFailed:
+      "Une entité n'a pas pu être déplacée : {reason}. Elle reste sélectionnée. | {count} entités n'ont pas pu être déplacées : {reason}. Elles restent sélectionnées.",
     entityCheckCleared:
       "Sélection des entités annulée : entrées et entités se sélectionnent séparément.",
     entryCheckCleared:

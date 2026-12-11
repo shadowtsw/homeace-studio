@@ -172,8 +172,22 @@ const { isDropOver, zone } = useEntryDropTarget({
   font-weight: 600;
 }
 
+/* From the start of a drag (0.17.0): every fitting place lights up dashed, the one under the pointer
+   turns solid (--drop), places that do not fit step back. `data-drop` comes from v-drop-zone. */
+.area-node[data-drop="ok"],
+.area-node[data-drop="ok"]:hover {
+  outline: 1px dashed var(--accent);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--accent-soft) 50%, transparent);
+}
+
+.area-node[data-drop="no"] {
+  opacity: 0.35;
+}
+
 .area-node--drop,
 .area-node--drop:hover {
+  outline: none;
   background: var(--accent-soft);
   box-shadow: inset 0 0 0 2px var(--accent);
 }

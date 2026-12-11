@@ -12,6 +12,7 @@
       'entity-list-row--disabled': entity.isDisabled,
       'entity-list-row--misfit': misfitHint !== null,
       'entity-list-row--lifted': session.lifted.value.has(entity.entityId),
+      'entity-list-row--moving': movingHint !== null,
     }"
     :data-plain-entity-id="entity.entityId"
     :data-ctx="ctxKey"
@@ -32,9 +33,11 @@
       type="checkbox"
       draggable="false"
       :checked="isChecked"
-      :disabled="!entity.isInRegistry"
+      :disabled="!entity.isInRegistry || movingHint !== null"
       :aria-label="t('list.check', { name: entity.shortName })"
-      :title="entity.isInRegistry ? t('list.checkHint') : t('entityRow.hintNoFolder')"
+      :title="
+        movingHint ?? (entity.isInRegistry ? t('list.checkHint') : t('entityRow.hintNoFolder'))
+      "
       @click.stop="(event: MouseEvent) => emit('check', entity.entityId, event.shiftKey)"
       @pointerdown.stop
       @keydown.enter.stop
@@ -72,6 +75,7 @@
       <span v-else class="entity-list-row__sub">{{ subtitle }}</span>
     </span>
     <span v-if="!entity.isDisabled" class="entity-list-row__state">{{ stateText }}</span>
+    <span v-if="movingHint" class="busy-spin entity-list-row__moving" role="status" />
     <RowMenuButton :ctx-key="ctxKey" :name="entity.shortName" />
     <span
       v-if="!entity.isDisabled"
@@ -90,6 +94,7 @@ import { DOMAIN_ICON, FALLBACK_DOMAIN_ICON } from "@/constants/domainIcons";
 import type { EntityOption } from "@/types/editor";
 import { DRAG_KIND, pressToDrag, useDragSession } from "@/composables/dragDrop/useDragSession";
 import { usePlainEntityDrag } from "@/composables/dragDrop/usePlainEntityDrag";
+import { useMovingHint } from "@/composables/entryList/useMovingHint";
 import { useOpenGroup } from "@/composables/groups/useOpenGroup";
 import { useCurrentStateText } from "@/composables/texts/useCurrentStateText";
 import { useStudioStore } from "@/stores/studioStore";
@@ -122,6 +127,9 @@ const drag = usePlainEntityDrag();
 const session = useDragSession();
 const studio = useStudioStore();
 const openGroup = useOpenGroup();
+const movingHintOf = useMovingHint();
+/** On its way into a folder (0.17.0): faded with a spinner, not dragged or ticked, the hint says why. */
+const movingHint = computed(() => movingHintOf(props.entity.entityId));
 /**
  * The closed hand while the mouse button is down. Not `:active`: Chromium keeps that state after a
  * drag that ends without a drop (or back on the row), so the closed hand would stay.
@@ -141,6 +149,7 @@ const misfitHint = computed(() =>
 /** Already in the open group: the sign "Mitglied" next to the name. */
 const isMember = computed(() => openGroup.misfitOf(props.entity.entityId) === "already");
 const rowHint = computed(() => {
+  if (movingHint.value) return movingHint.value;
   if (props.entity.isDisabled) return t("entityRow.hintDisabled");
   if (misfitHint.value) return misfitHint.value;
   return props.entity.isInRegistry ? t("entityRow.hint") : t("entityRow.hintNoFolder");
@@ -151,7 +160,7 @@ const ctxKey = computed(() => contextKey({ kind: CONTEXT_KIND.entity, id: props.
 
 function press(event: PointerEvent): void {
   if (event.pointerType === "mouse" && event.button === 0) isPressed.value = true;
-  if (props.entity.isDisabled) return;
+  if (props.entity.isDisabled || movingHint.value) return;
 
   // Pressed and moved: dragged, with every ticked one if it is ticked itself
   pressToDrag(event, () => {
@@ -181,6 +190,16 @@ function release(): void {
 </script>
 
 <style scoped>
+/* On its way into a folder: like a moved entry row (EntryListRow), faded with a small spinner. */
+.entity-list-row--moving {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.entity-list-row__moving {
+  color: var(--muted);
+}
+
 /* Lighter than an entry row: no quick actions; it is something to sort, tick or drag. */
 .entity-list-row {
   display: flex;

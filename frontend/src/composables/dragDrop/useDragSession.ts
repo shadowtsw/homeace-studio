@@ -87,7 +87,24 @@ export type DropPoint = {
   y: number;
 };
 
+/**
+ * How a drop place looks from the moment a drag starts (owner 03.12. and 11.12.: every drop area
+ * lights up at once, not only under the pointer): `ok` lights up, `no` steps back, `none` is not
+ * concerned (another kind of drag). The directive writes it to `data-drop`.
+ */
+export const DROP_READY = { ok: "ok", no: "no", none: "none" } as const;
+export type DropReady = (typeof DROP_READY)[keyof typeof DROP_READY];
+
+/** Attribute every drop place carries; `data-drop` holds its `DropReady` while a drag runs. */
+export const DROP_ZONE_ATTRIBUTE = "data-drop-zone";
+export const DROP_READY_ATTRIBUTE = "data-drop";
+
 export type DropZone = {
+  /**
+   * What this place says to the drag as soon as it starts, without a pointer. Every drop place
+   * answers it, so all of them light up the same way (the click robot checks it).
+   */
+  ready: (drag: Drag) => DropReady;
   /** Null: no place for this drag; the zone around it may answer. */
   over: (drag: Drag, point: DropPoint) => DropStatus | null;
   /** The pointer left, or the drag ended. */
@@ -112,6 +129,8 @@ const SCROLL_MAX_PX = 14;
 const NO_DRAG = 'input, textarea, select, [contenteditable="true"], [draggable="false"]';
 
 const zones = new WeakMap<Element, DropZone>();
+/** The mounted drop places, so a starting drag can mark all of them at once. */
+const zoneElements = new Set<Element>();
 const active = shallowRef<Drag | null>(null);
 const status = shallowRef<DropStatus | null>(null);
 const lifted = computed((): ReadonlySet<string> => new Set(active.value?.ids ?? []));
@@ -192,12 +211,25 @@ function schedule(): void {
   if (!frame) frame = requestAnimationFrame(tick);
 }
 
+/** Writes what a place says to the running drag; without a drag the mark goes. */
+function markZone(element: Element): void {
+  const drag = active.value;
+  const zone = zones.get(element);
+  if (drag && zone) element.setAttribute(DROP_READY_ATTRIBUTE, zone.ready(drag));
+  else element.removeAttribute(DROP_READY_ATTRIBUTE);
+}
+
+function markAllZones(): void {
+  zoneElements.forEach(markZone);
+}
+
 /** Starts a drag without a press: for tests, and for the probes of the click robot. */
 function begin(drag: Drag, from: HTMLElement | null = null): void {
   if (active.value) finish();
   active.value = drag;
   source = from;
   document.body.classList.add("is-dragging");
+  markAllZones();
   window.getSelection()?.removeAllRanges();
 }
 
@@ -212,6 +244,7 @@ function finish(): void {
   if (frame) cancelAnimationFrame(frame);
   frame = 0;
   document.body.classList.remove("is-dragging");
+  markAllZones();
   drag?.onEnd?.();
 }
 
@@ -390,17 +423,30 @@ export function pressToDrag(event: PointerEvent, beginDrag: () => Drag | null): 
   startListening();
 }
 
+function setZone(element: Element, value: DropZone | null | undefined): void {
+  if (value) {
+    zones.set(element, value);
+    zoneElements.add(element);
+    element.setAttribute(DROP_ZONE_ATTRIBUTE, "");
+  } else {
+    zones.delete(element);
+    zoneElements.delete(element);
+    element.removeAttribute(DROP_ZONE_ATTRIBUTE);
+  }
+  // A place that appears or changes during a drag (a folder opened) lights up like the others
+  markZone(element);
+}
+
 /** Marks an element as a drop place; `null` switches it off. */
 export const vDropZone: Directive<Element, DropZone | null | undefined> = {
   mounted(element, { value }) {
-    if (value) zones.set(element, value);
+    setZone(element, value);
   },
   updated(element, { value }) {
-    if (value) zones.set(element, value);
-    else zones.delete(element);
+    setZone(element, value);
   },
   beforeUnmount(element) {
-    zones.delete(element);
+    setZone(element, null);
   },
 };
 

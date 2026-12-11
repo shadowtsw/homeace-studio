@@ -1,25 +1,68 @@
 <template>
   <div ref="bar" class="entity-bulk" role="toolbar" :aria-label="t('list.bulk')">
     <b>{{ t("list.checkedEntities", { count }, count) }}</b>
-    <button class="btn btn--primary" type="button" @click="emit('move')">
+    <button
+      class="btn btn--primary"
+      type="button"
+      :disabled="isWaiting"
+      :title="waitTitle"
+      @click="emit('move')"
+    >
       <span class="mdi mdi-folder-move-outline" />{{ t("list.moveTo") }}
     </button>
-    <button class="btn" type="button" @click="emit('setArea')">
+    <button
+      class="btn"
+      type="button"
+      :disabled="isWaiting"
+      :title="waitTitle"
+      @click="emit('setArea')"
+    >
       <span class="mdi mdi-map-marker-outline" />{{ t("areas.set.button") }}
     </button>
-    <button class="btn" type="button" data-label-toggle @click="bar && emit('label', bar)">
+    <button
+      class="btn"
+      type="button"
+      :disabled="isWaiting"
+      :title="waitTitle"
+      data-label-toggle
+      @click="bar && emit('label', bar)"
+    >
       <span class="mdi mdi-label-outline" />{{ t("labels.add") }}
     </button>
-    <button class="btn" type="button" @click="emit('more')">
+    <button
+      class="btn"
+      type="button"
+      :disabled="isWaiting"
+      :title="waitTitle"
+      @click="emit('more')"
+    >
       <span class="mdi mdi-tune-variant" />{{ t("entity.bulk.more") }}
     </button>
-    <button class="btn" type="button" @click="emit('takeOut')">
+    <button
+      class="btn"
+      type="button"
+      :disabled="isWaiting"
+      :title="waitTitle"
+      @click="emit('takeOut')"
+    >
       {{ t("list.takeOut") }}
     </button>
-    <button class="btn" type="button" @click="emit('group')">
+    <button
+      class="btn"
+      type="button"
+      :disabled="isWaiting"
+      :title="waitTitle"
+      @click="emit('group')"
+    >
       <span class="mdi" :class="GROUP_ICON" />{{ t("group.together") }}
     </button>
-    <button class="btn entity-bulk__quiet" type="button" @click="emit('checkAll')">
+    <button
+      class="btn entity-bulk__quiet"
+      type="button"
+      :disabled="isWaiting"
+      :title="waitTitle"
+      @click="emit('checkAll')"
+    >
       {{ t("list.checkAll") }}
     </button>
     <button
@@ -35,7 +78,7 @@
 </template>
 
 <script setup lang="ts">
-import { useTemplateRef } from "vue";
+import { computed, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { GROUP_ICON } from "@/constants/groupHelpers";
@@ -44,7 +87,11 @@ import { GROUP_ICON } from "@/constants/groupHelpers";
  * The selection bar while plain entities are ticked: into a folder, area, labels, "Weitere …"
  * (everything else one entity can change), out of the folder, into a new group, all, none.
  */
-defineProps<{ count: number }>();
+const props = defineProps<{
+  count: number;
+  /** Ticked rows are on their way into a folder: the bar waits, with its reason (0.17.0). */
+  isWaiting?: boolean;
+}>();
 
 const emit = defineEmits<{
   move: [];
@@ -60,6 +107,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const waitTitle = computed(() => (props.isWaiting ? t("list.waitForMove") : undefined));
 const bar = useTemplateRef<HTMLElement>("bar");
 </script>
 

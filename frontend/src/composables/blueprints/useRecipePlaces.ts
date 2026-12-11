@@ -4,6 +4,7 @@ import { useI18n } from "vue-i18n";
 import type { RecipeZone } from "@/components/blueprints/RecipeCard.vue";
 import {
   DRAG_KIND,
+  DROP_READY,
   pressToDrag,
   refusalKeyOf,
   useDragSession,
@@ -141,6 +142,11 @@ export function useRecipePlaces({
     (Object.keys(ZONE_MODE) as RecipeZone[]).map((name): [RecipeZone, DropZone] => [
       name,
       {
+        ready(drag) {
+          if (refusalKeyOf(drag.kind)) return DROP_READY.no;
+          if (drag.kind !== DRAG_KIND.place) return DROP_READY.none;
+          return canMode(drag.id, ZONE_MODE[name]).isOk ? DROP_READY.ok : DROP_READY.no;
+        },
         over(drag) {
           // A device of the fill list never goes into a group of an own blueprint, nor a blueprint
           const refusal = refusalKeyOf(drag.kind);

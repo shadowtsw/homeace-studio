@@ -413,6 +413,7 @@ export default {
     open: "Kategorien öffnen",
     all: "Alle Einträge",
     uncategorized: "Ohne Kategorie",
+    moveProgress: "{done} von {total} verschoben",
     categories: "Kategorien",
     folderOnly: "Nur Ordner: In Home Assistant gibt es dafür keine eigene Kategorie.",
     expand: "Aufklappen",
@@ -1542,6 +1543,9 @@ export default {
     rename: "Umbenennen (Doppelklick oder F2)",
     check: "„{name}“ auswählen",
     checkHint: "Auswählen, um mehrere auf einmal zu verschieben. Mit Shift einen ganzen Bereich.",
+    waitForMove: "Wartet, bis das Verschieben fertig ist",
+    movingInto: "Wird gerade nach „{path}“ verschoben. Gleich wieder frei.",
+    movingOut: "Wird gerade aus dem Ordner genommen. Gleich wieder frei.",
     bulk: "Ausgewählte Einträge",
     checkedCount: "{count} ausgewählt",
     checkedEntities: "1 Entität ausgewählt | {count} Entitäten ausgewählt",
@@ -2627,6 +2631,8 @@ export default {
       tileTaken: "Ist schon in „{name}“",
       tileMisfit: "Passt nicht zu „{name}“",
       tileNoThing: "„{name}“ nimmt nichts aus der Liste",
+      moving: "Wartet: es wird gerade verschoben",
+      alreadyIn: "Liegt schon in „{name}“ | Alle {count} liegen schon in „{name}“",
     },
   },
   move: {
@@ -3309,6 +3315,14 @@ export default {
     entitiesMoved: "1 Entität liegt jetzt in {path} | {count} Entitäten liegen jetzt in {path}",
     entitiesMovedOut:
       "1 Entität liegt in keinem Ordner mehr | {count} Entitäten liegen in keinem Ordner mehr",
+    alreadyIn: "„{name}“ liegt schon in {path}",
+    alreadyOut: "„{name}“ liegt schon in keinem Ordner",
+    allAlreadyIn: "1 liegt schon in {path} | Alle {count} liegen schon in {path}",
+    allAlreadyOut: "1 liegt schon in keinem Ordner | Alle {count} liegen schon in keinem Ordner",
+    alreadyThere: "1 lag schon dort | {count} lagen schon dort",
+    alreadyThereOut: "1 lag schon in keinem Ordner | {count} lagen schon in keinem Ordner",
+    entityMoveFailed:
+      "Eine Entität ließ sich nicht verschieben: {reason}. Sie bleibt ausgewählt. | {count} Entitäten ließen sich nicht verschieben: {reason}. Sie bleiben ausgewählt.",
     entityCheckCleared:
       "Auswahl der Entitäten aufgehoben: Einträge und Entitäten wählst du getrennt aus.",
     entryCheckCleared:

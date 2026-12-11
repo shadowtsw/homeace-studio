@@ -89,6 +89,7 @@
       <EntryBulkBar
         v-if="studio.checkedIds.size > 0"
         :count="studio.checkedIds.size"
+        :is-waiting="isEntryMoveWaiting"
         @move="emit('moveChecked')"
         @set-area="emit('setAreaChecked')"
         @label="(bar) => emit('labelChecked', bar)"
@@ -100,6 +101,7 @@
       <EntityBulkBar
         v-else
         :count="studio.checkedEntityIds.size"
+        :is-waiting="isEntityMoveWaiting"
         @move="emit('moveCheckedEntities')"
         @set-area="emit('setAreaCheckedEntities')"
         @label="(bar) => emit('labelCheckedEntities', bar)"
@@ -135,6 +137,7 @@ import {
 } from "@/constants/entries";
 import { NEW_GROUP_ID } from "@/constants/groupHelpers";
 import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
+import { useMoveProgressStore } from "@/stores/moveProgressStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import type { EntityOption } from "@/types/editor";
@@ -209,6 +212,10 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const studio = useStudioStore();
+const moves = useMoveProgressStore();
+/** Ticked rows on their way into a folder: the bar waits until they are there (0.17.0). */
+const isEntryMoveWaiting = computed(() => [...studio.checkedIds].some(moves.isMoving));
+const isEntityMoveWaiting = computed(() => [...studio.checkedEntityIds].some(moves.isMoving));
 const settings = useSettingsStore();
 const groupDrafts = useGroupDraftsStore();
 

@@ -1,0 +1,207 @@
+// @vitest-environment jsdom
+import { flushPromises, mount } from "@vue/test-utils";
+import { createPinia, setActivePinia } from "pinia";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { defineComponent } from "vue";
+import { createI18n } from "vue-i18n";
+
+import de from "@/locales/de";
+import { moveEntitiesToFolder, type EntityMoveStatus } from "@/services/editorService";
+import { useLookupsStore } from "@/stores/lookupsStore";
+import { useMoveProgressStore } from "@/stores/moveProgressStore";
+import { useStudioStore } from "@/stores/studioStore";
+import { useToastStore } from "@/stores/toastStore";
+import type { EntityOption } from "@/types/editor";
+
+import { ENTITY_MOVE_PACKET, useEntityBulkMove } from "../useEntityBulkMove";
+
+vi.mock("@/services/editorService", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/services/editorService")>()),
+  moveEntitiesToFolder: vi.fn<typeof moveEntitiesToFolder>(),
+}));
+
+const moveMock = vi.mocked(moveEntitiesToFolder);
+
+function entity({
+  id,
+  categoryPath = null,
+  isInRegistry = true,
+}: {
+  id: string;
+  categoryPath?: string | null;
+  isInRegistry?: boolean;
+}): EntityOption {
+  return { entityId: id, name: id, categoryPath, isInRegistry } as unknown as EntityOption;
+}
+
+function setUp(entities: EntityOption[]) {
+  let bulk!: ReturnType<typeof useEntityBulkMove>;
+  mount(
+    defineComponent({
+      setup() {
+        bulk = useEntityBulkMove();
+        return () => null;
+      },
+    }),
+    { global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] } },
+  );
+  const lookups = useLookupsStore();
+  lookups.entities = entities;
+  vi.spyOn(lookups, "loadEntities").mockImplementation(() => Promise.resolve());
+  const studio = useStudioStore();
+  studio.setEntityChecked({ entityIds: entities.map((e) => e.entityId), isChecked: true });
+
+  return { bulk, studio, toasts: useToastStore(), moves: useMoveProgressStore() };
+}
+
+const sensors = (count: number) =>
+  Array.from({ length: count }, (_, index) => entity({ id: `sensor.s${index}` }));
+
+const answer = (status: EntityMoveStatus) => (options: { entityIds: readonly string[] }) =>
+  Promise.resolve(options.entityIds.map((entityId) => ({ entityId, status })));
+
+beforeEach(() => {
+  setActivePinia(createPinia());
+  moveMock.mockReset();
+});
+
+describe("useEntityBulkMove: many entities in packets (0.17.0, F4/F5)", () => {
+  it("sends packets of 20, one after another, and the folder counts along", async () => {
+    const list = sensors(45);
+    const { bulk, moves } = setUp(list);
+    const seen: { size: number; done: number | undefined }[] = [];
+    moveMock.mockImplementation((options) => {
+      seen.push({ size: options.entityIds.length, done: moves.progressFor("Klima")?.done });
+      return answer("moved")(options);
+    });
+
+    await bulk.move({ entityIds: list.map((e) => e.entityId), categoryPath: "Klima" });
+
+    expect(ENTITY_MOVE_PACKET).toBe(20);
+    expect(seen).toEqual([
+      { size: 20, done: 0 },
+      { size: 20, done: 20 },
+      { size: 5, done: 40 },
+    ]);
+    expect(moves.isBusy).toBe(false);
+  });
+
+  it("the rows stay waiting until the whole move is done", async () => {
+    const list = sensors(3);
+    const { bulk, moves } = setUp(list);
+    let release!: () => void;
+    moveMock.mockImplementation(
+      (options) =>
+        new Promise((resolve) => {
+          release = () => void answer("moved")(options).then(resolve);
+        }),
+    );
+
+    const running = bulk.move({ entityIds: list.map((e) => e.entityId), categoryPath: "Klima" });
+    await flushPromises();
+
+    expect(bulk.movingIds.value).toBeNull();
+    expect(moves.isMoving("sensor.s0")).toBe(true);
+    expect(moves.targetOf("sensor.s0")).toBe("Klima");
+
+    release();
+    await running;
+    expect(moves.isMoving("sensor.s0")).toBe(false);
+  });
+
+  it("counts only what moved and names what lay there already", async () => {
+    const list = [
+      entity({ id: "sensor.a" }),
+      entity({ id: "sensor.b" }),
+      entity({ id: "sensor.c", categoryPath: "Klima" }),
+    ];
+    const { bulk, toasts } = setUp(list);
+    moveMock.mockImplementation(answer("moved"));
+
+    await bulk.move({ entityIds: list.map((e) => e.entityId), categoryPath: "Klima" });
+
+    expect(moveMock).toHaveBeenCalledWith({
+      entityIds: ["sensor.a", "sensor.b"],
+      categoryPath: "Klima",
+    });
+    expect(toasts.toasts.map((toast) => toast.text)).toEqual([
+      "2 Entitäten liegen jetzt in Klima · 1 lag schon dort",
+    ]);
+  });
+
+  it("all of them there already: said, nothing sent, unticked", async () => {
+    const list = [entity({ id: "sensor.a", categoryPath: "Klima" })];
+    const { bulk, studio, toasts } = setUp(list);
+
+    await bulk.move({ entityIds: ["sensor.a"], categoryPath: "Klima" });
+
+    expect(moveMock).not.toHaveBeenCalled();
+    expect(toasts.toasts).toHaveLength(1);
+    expect(studio.checkedEntityIds.size).toBe(0);
+  });
+
+  it("the refused ones are named with the reason and stay ticked", async () => {
+    const list = sensors(2);
+    const { bulk, studio, toasts } = setUp(list);
+    moveMock.mockImplementation(({ entityIds }) =>
+      Promise.resolve([
+        { entityId: entityIds[0]!, status: "moved" as const },
+        { entityId: entityIds[1]!, status: "notInRegistry" as const },
+      ]),
+    );
+
+    await bulk.move({ entityIds: list.map((e) => e.entityId), categoryPath: "Klima" });
+
+    expect([...studio.checkedEntityIds]).toEqual(["sensor.s1"]);
+    const error = toasts.toasts.find((toast) => toast.tone === "error");
+    expect(error?.text).toMatch(/^Eine Entität ließ sich nicht verschieben: .*Ordner\. Sie bleibt/);
+  });
+
+  it("a packet that fails stops the move: it and the rest stay ticked", async () => {
+    const list = sensors(30);
+    const { bulk, studio, moves } = setUp(list);
+    moveMock
+      .mockImplementationOnce(answer("moved"))
+      .mockImplementationOnce(() => Promise.reject(new Error("HA weg")));
+
+    await bulk.move({ entityIds: list.map((e) => e.entityId), categoryPath: "Klima" });
+
+    expect(moveMock).toHaveBeenCalledTimes(2);
+    expect(studio.checkedEntityIds.size).toBe(10);
+    expect(studio.checkedEntityIds.has("sensor.s20")).toBe(true);
+    expect(moves.isBusy).toBe(false);
+  });
+
+  it("entities without a registry entry are left out", async () => {
+    const list = [
+      entity({ id: "sensor.a", categoryPath: "Klima" }),
+      entity({ id: "sensor.yaml", isInRegistry: false }),
+    ];
+    const { bulk } = setUp(list);
+    moveMock.mockImplementation(answer("moved"));
+
+    await bulk.move({ entityIds: ["sensor.a", "sensor.yaml"], categoryPath: null });
+
+    expect(moveMock).toHaveBeenCalledWith({ entityIds: ["sensor.a"], categoryPath: null });
+  });
+});
+
+describe("moveProgressStore", () => {
+  it("adds the runs into one folder up and forgets a finished one", () => {
+    const moves = useMoveProgressStore();
+    const first = moves.start({ target: "Klima", ids: ["a", "b"] });
+    moves.start({ target: "Klima", ids: ["c"] });
+    moves.start({ target: null, ids: ["d"] });
+
+    moves.step(first, 5);
+
+    expect(moves.progressFor("Klima")).toEqual({ done: 2, total: 3 });
+    expect(moves.progressFor(null)).toEqual({ done: 0, total: 1 });
+    expect(moves.progressFor("Licht")).toBeNull();
+
+    moves.finish(first);
+    expect(moves.isMoving("a")).toBe(false);
+    expect(moves.isMoving("c")).toBe(true);
+    expect(moves.isBusy).toBe(true);
+  });
+});

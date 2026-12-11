@@ -414,6 +414,7 @@ const ru: MessageSchema = {
     open: "Открыть категории",
     all: "Все записи",
     uncategorized: "Без категории",
+    moveProgress: "Перемещено {done} из {total}",
     categories: "Категории",
     folderOnly: "Только папка: своей категории для неё в Home Assistant нет.",
     expand: "Развернуть",
@@ -1544,6 +1545,9 @@ const ru: MessageSchema = {
     rename: "Переименовать (двойной щелчок или F2)",
     check: "Выбрать «{name}»",
     checkHint: "Выберите, чтобы переместить несколько сразу. С Shift — целый диапазон.",
+    waitForMove: "Ждёт завершения перемещения",
+    movingInto: "Перемещается в «{path}». Скоро снова доступно.",
+    movingOut: "Убирается из папки. Скоро снова доступно.",
     bulk: "Выбранные записи",
     checkedCount: "Выбрано: {count}",
     checkedEntities: "Выбран {count} объект | Выбрано {count} объекта | Выбрано {count} объектов",
@@ -2632,6 +2636,8 @@ const ru: MessageSchema = {
       tileTaken: "Уже в «{name}»",
       tileMisfit: "Не подходит к «{name}»",
       tileNoThing: "«{name}» ничего не берёт из списка",
+      moving: "Ожидание: идёт перемещение",
+      alreadyIn: "Уже в «{name}» | Все {count} уже в «{name}» | Все {count} уже в «{name}»",
     },
   },
   move: {
@@ -3322,6 +3328,16 @@ const ru: MessageSchema = {
       "{count} объект теперь в {path} | {count} объекта теперь в {path} | {count} объектов теперь в {path}",
     entitiesMovedOut:
       "{count} объект больше не в папке | {count} объекта больше не в папке | {count} объектов больше не в папке",
+    alreadyIn: "«{name}» уже в {path}",
+    alreadyOut: "«{name}» уже не в папке",
+    allAlreadyIn: "{count} уже в {path} | Все {count} уже в {path} | Все {count} уже в {path}",
+    allAlreadyOut:
+      "{count} уже не в папке | Все {count} уже не в папке | Все {count} уже не в папке",
+    alreadyThere: "{count} уже был там | {count} уже были там | {count} уже были там",
+    alreadyThereOut:
+      "{count} уже был без папки | {count} уже были без папки | {count} уже были без папки",
+    entityMoveFailed:
+      "{count} объект не удалось переместить: {reason}. Он остаётся выбранным. | {count} объекта не удалось переместить: {reason}. Они остаются выбранными. | {count} объектов не удалось переместить: {reason}. Они остаются выбранными.",
     entityCheckCleared: "Выбор объектов снят: записи и объекты выбираются отдельно.",
     entryCheckCleared: "Выбор записей снят: записи и объекты выбираются отдельно.",
     undo: "Отменить",

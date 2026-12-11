@@ -237,6 +237,25 @@ cleaning up owned categories, message `ENTRY_MOVED`. The category lives in the s
 - Errors: `400 ENTRY_NOT_IN_REGISTRY` (`params.entityId`; also for an unknown entity),
   `400 CATEGORY_PATH_INVALID`, `400 VALIDATION_FAILED`.
 
+## POST /api/entities/move
+
+Several plain entities into one folder at once (0.17.0: a drop of ticked rows, or "Verschieben nach …"
+for them). Same rules as the single move, but HA's entity registry and category list are read once per
+request instead of once per entity. The frontend sends packets of 20, one after another, so the folder in
+the navigation can count along.
+
+- Body `{ "entityIds": ["sensor.a", "sensor.b"], "categoryPath": "Haus/Klima" }` (`null` takes them out
+  of their folders). `entityIds`: 1 to 100 (`ENTITY_MOVE_MAX`), no duplicates, each an entity ID
+  (`domain.object_id`, the same pattern as everywhere). `categoryPath`: text up to the usual length, or
+  `null`.
+- The path is checked once before HA is touched. Every ID is asked of HA again on the way; nothing the
+  client says about it is trusted.
+- `data`: `[{ "entityId": "sensor.a", "status": "moved" }, …]`, one per ID, in order. `status`: `moved`,
+  `unchanged` (it lay there already), `notInRegistry` (HA has no registry entry for it, so no folder),
+  `failed`. Message `ENTRY_MOVED`, also when some were not moved: the client names those itself.
+- Errors: `400 VALIDATION_FAILED` (`fields`: `entityIds` for an empty list, more than 100, a duplicate
+  or a malformed ID; `categoryPath`), `400 CATEGORY_PATH_INVALID` (a path with an empty level).
+
 ## Entities: GET /api/entities/:entityId/properties · PATCH · POST bulk
 
 Properties of a plain entity (light, sensor …) as HA's entity settings have them (0.16). Not offered to
