@@ -283,7 +283,7 @@ helpers, `/config/helpers`, set by `entry.mapper.ts` for entries with `isTemplat
 | Units and state classes per device class (HA's table) | `core/sensors/sensorClasses.ts` |
 | Request shapes, a fresh object from the request | `backend/src/helpers/dto/template.dto.ts` (`templateSettingsFrom`) |
 | The dialogs in the demo, HA's words copied | `backend/src/demo/fake-ha/template-helpers.ts`, `backend/src/demo/demo-template-words.ts` |
-| "Einstellungen" tab: kind and device, then "Zustand" and "Darstellung", or the formulas read only | `frontend/src/components/helpers/templates/TemplateSettingsView.vue` |
+| "Einstellungen" tab: kind and device, then "Zustand" and "Darstellung", or the formulas read only | `frontend/src/components/helpers/templates/TemplateSettingsView.vue`; loading, saving, drafts: `composables/templates/useTemplateSettings.ts` |
 | The fields, shared by the tab and "Neuen Helfer anlegen" | `frontend/src/components/helpers/templates/TemplateFields.vue` |
 | One check of the settings for the form and the backend (state, device class, state class, unit, limits) | `core/sensors/templateCheck.ts` (`templateProblemOf`) |
 | The form's use of it; fitting to another device class | `frontend/src/utils/templates/templateSettings.ts` |
@@ -386,8 +386,8 @@ The helper lists as a helper with its kind ("Schalter als Leuchte"); its "Einste
 hidden or not) and invert, read only.
 
 **Undo** = delete the helper ("Wieder als Schalter …", the trash icon, the menu). The delete dialog says
-whether the switch shows again (HA unhides it only when it hid it itself, `hidden_by: integration`); afterwards
-the switch opens.
+whether the switch shows again (HA unhides it only when it hid it itself, `hidden_by: integration`;
+`composables/switchAs/useSwitchAsBack.ts`); afterwards the switch opens.
 
 **Rules (security).**
 
