@@ -3364,6 +3364,10 @@ const es: MessageSchema = {
     noteSaved: "Nota guardada",
     deleted: "“{name}” eliminado",
     deletedToTrash: "“{name}” eliminado. Puedes recuperarlo en Revisión → Borrados hace poco.",
+    /** The open entry, or one with unsaved edits, was deleted in HA (or got a new entity ID there). */
+    goneInHa: "“{name}” ya no existe en Home Assistant.",
+    goneInHaUnsaved:
+      "“{name}” ya no existe en Home Assistant. Se descartaron tus cambios sin guardar.",
     action: {
       run: "“{name}” ejecutado",
       turnOn: "“{name}” encendido",

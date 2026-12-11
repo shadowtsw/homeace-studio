@@ -3371,6 +3371,10 @@ export default {
     noteSaved: "Notiz gespeichert",
     deleted: "„{name}“ gelöscht",
     deletedToTrash: "„{name}“ gelöscht. Wiederherstellen unter Durchsicht → Kürzlich gelöscht.",
+    /** The open entry, or one with unsaved edits, was deleted in HA (or got a new entity ID there). */
+    goneInHa: "„{name}“ gibt es in Home Assistant nicht mehr.",
+    goneInHaUnsaved:
+      "„{name}“ gibt es in Home Assistant nicht mehr. Deine ungespeicherten Änderungen daran sind verworfen.",
     action: {
       run: "„{name}“ ausgeführt",
       turnOn: "„{name}“ eingeschaltet",

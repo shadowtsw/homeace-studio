@@ -3325,6 +3325,10 @@ const en: MessageSchema = {
     noteSaved: "Note saved",
     deleted: 'Deleted "{name}"',
     deletedToTrash: 'Deleted "{name}". Restore it under Check-up → Recently deleted.',
+    /** The open entry, or one with unsaved edits, was deleted in HA (or got a new entity ID there). */
+    goneInHa: '"{name}" no longer exists in Home Assistant.',
+    goneInHaUnsaved:
+      '"{name}" no longer exists in Home Assistant. Your unsaved changes to it were discarded.',
     action: {
       run: 'Ran "{name}"',
       turnOn: 'Switched on "{name}"',

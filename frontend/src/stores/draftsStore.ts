@@ -103,6 +103,14 @@ export const useDraftsStore = defineStore("drafts", () => {
     sceneUndo.value = { entityId, base, savedAt };
   }
 
+  /** The entry is gone (deleted here or in HA): none of its edits has anywhere to go. */
+  function dropEntry(entityId: string): void {
+    dropHelper(entityId);
+    dropScene(entityId);
+    dropTemplate(entityId);
+    dropBlueprintValues(entityId);
+  }
+
   /** Another entry was opened: "Alles rückgängig" starts over there. */
   function forgetUndo(entityId?: string): void {
     if (!entityId || sceneUndo.value?.entityId !== entityId) sceneUndo.value = null;
@@ -123,6 +131,7 @@ export const useDraftsStore = defineStore("drafts", () => {
     dropHelper,
     keepScene,
     dropScene,
+    dropEntry,
     noteAutoSave,
     forgetUndo,
   };

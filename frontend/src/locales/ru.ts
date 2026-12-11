@@ -3387,6 +3387,9 @@ const ru: MessageSchema = {
     noteSaved: "Заметка сохранена",
     deleted: "Удалено: «{name}»",
     deletedToTrash: "Удалено: «{name}». Восстановить можно в разделе Проверка → Недавно удалённые.",
+    /** The open entry, or one with unsaved edits, was deleted in HA (or got a new entity ID there). */
+    goneInHa: "«{name}» больше нет в Home Assistant.",
+    goneInHaUnsaved: "«{name}» больше нет в Home Assistant. Несохранённые изменения отброшены.",
     action: {
       run: "Выполнено: «{name}»",
       turnOn: "Включено: «{name}»",

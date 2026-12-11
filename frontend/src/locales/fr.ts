@@ -3407,6 +3407,10 @@ const fr: MessageSchema = {
     noteSaved: "Note enregistrée",
     deleted: "« {name} » supprimé",
     deletedToTrash: "« {name} » supprimé. Restauration possible sous Bilan → Supprimés récemment.",
+    /** The open entry, or one with unsaved edits, was deleted in HA (or got a new entity ID there). */
+    goneInHa: "« {name} » n’existe plus dans Home Assistant.",
+    goneInHaUnsaved:
+      "« {name} » n’existe plus dans Home Assistant. Vos modifications non enregistrées ont été abandonnées.",
     action: {
       run: "« {name} » exécuté",
       turnOn: "« {name} » allumé",
