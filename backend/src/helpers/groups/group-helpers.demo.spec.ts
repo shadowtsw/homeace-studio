@@ -1,4 +1,4 @@
-import { BadRequestException, Logger } from "@nestjs/common";
+import { BadRequestException, ConflictException, Logger } from "@nestjs/common";
 
 import { CategoriesService } from "../../categories/categories.service";
 import { HaCategoriesRepository } from "../../categories/repositories/ha-categories.repository";
@@ -200,5 +200,43 @@ describe("group helpers in the demo home", () => {
     );
 
     expect(fake.openGroupDialogs).toBe(0);
+  });
+});
+
+describe("group helpers in the demo home: saving never overwrites a change in HA (0.17.0)", () => {
+  beforeAll(() => {
+    Logger.overrideLogger(false);
+  });
+
+  const GROUP = "light.outdoor_lights";
+
+  it("saves when HA still has what the tab showed, and refuses after a change in HA", async () => {
+    const { service } = setup();
+    const shown = (await service.settings(GROUP)).settings;
+
+    // The tab's base is HA's settings: saved
+    const saved = await service.update({
+      entityId: GROUP,
+      settings: { all: true },
+      base: { ...shown },
+    });
+    expect(saved.settings.all).toBe(true);
+
+    // Someone else changes the group meanwhile; the tab still starts from `saved`
+    await service.update({ entityId: GROUP, settings: { all: false } });
+    const refused = service.update({
+      entityId: GROUP,
+      settings: { hideMembers: true },
+      base: { ...saved.settings },
+    });
+
+    await expect(refused).rejects.toBeInstanceOf(ConflictException);
+    await expect(refused).rejects.toMatchObject({
+      response: { message: "FLOW_CHANGED_IN_HA", params: { entityId: GROUP } },
+    });
+    expect((await service.settings(GROUP)).settings).toMatchObject({
+      all: false,
+      hideMembers: shown.hideMembers,
+    });
   });
 });

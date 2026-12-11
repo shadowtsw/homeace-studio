@@ -1,6 +1,7 @@
 import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
+import { refuseIfChangedInHa } from "src/common/api/save-guard";
 import { MESSAGE_ID, type MessageId } from "src/messages/message-ids";
 import { CATEGORY_SCOPE } from "../categories/categories.constants";
 import { SCHEDULE_PROBLEM, type ScheduleProblemCode } from "../core/schedules/scheduleCheck";
@@ -73,6 +74,11 @@ export type HelperSettingsView = {
 export type UpdateSettingsOptions = {
   entityId: string;
   settings: HelperSettings;
+  /**
+   * The settings the edits started from (what the form showed as HA's). When HA's differ, someone
+   * else changed the helper meanwhile and the save is refused. Without it the save overwrites.
+   */
+  base?: Record<string, unknown>;
 };
 
 export type CopyOptions = {
@@ -205,9 +211,21 @@ export class HelpersService {
    *
    * @returns The settings as HA now has them.
    * @throws BadRequestException `HELPER_SETTINGS_INVALID` naming the first invalid setting.
+   * @throws ConflictException `FLOW_CHANGED_IN_HA` when HA's settings are no longer `base`;
+   *   nothing is written.
    */
-  async updateSettings({ entityId, settings }: UpdateSettingsOptions): Promise<HelperSettingsView> {
+  async updateSettings({
+    entityId,
+    settings,
+    base,
+  }: UpdateSettingsOptions): Promise<HelperSettingsView> {
     const helper = await this.requireStorageHelper(entityId);
+    // Someone else changed the helper since the form loaded it (HA's dialog, another tab)
+    refuseIfChangedInHa({
+      entityId,
+      base,
+      current: helperSettingsOf({ type: helper.type, item: helper.stored }),
+    });
     const payload = this.checked(() =>
       buildUpdatePayload({ type: helper.type, stored: helper.stored, settings }),
     );

@@ -17,6 +17,7 @@ import { MESSAGE_ID } from "src/messages/message-ids";
 import { haUserFrom } from "../preferences/ha-user";
 import { CreateSceneDto } from "./dto/create-scene.dto";
 import { RestoreSceneDto } from "./dto/restore-scene.dto";
+import { SaveSceneDto } from "./dto/save-scene.dto";
 import { SceneEntitiesDto } from "./dto/scene-entities.dto";
 import type { SceneDevice, SceneView } from "./scene.model";
 import { SceneCreateService } from "./scene-create.service";
@@ -52,10 +53,10 @@ export class ScenesController {
   save(
     @Headers() headers: IncomingHttpHeaders,
     @Param("entityId") entityId: string,
-    @Body() dto: SceneEntitiesDto,
+    @Body() dto: SaveSceneDto,
   ): Promise<SceneView> {
     const user = haUserFrom(headers) ?? undefined;
-    return this.scenes.save({ entityId, entities: dto.entities, user });
+    return this.scenes.save({ entityId, entities: dto.entities, base: dto.base, user });
   }
 
   @Post(":entityId/preview")

@@ -2,6 +2,7 @@ import { BadRequestException, Inject, Injectable, Logger } from "@nestjs/common"
 
 import { CategoriesService } from "../categories/categories.service";
 import { apiError } from "../common/api/api-response";
+import { refuseIfChangedInHa } from "../common/api/save-guard";
 import { isRecord } from "../common/utils/record";
 import type { HaState } from "../ha/ha.types";
 import { MESSAGE_ID } from "../messages/message-ids";
@@ -23,6 +24,11 @@ const ENTITY_ONLY = { entity_only: true };
 export type SaveOptions = {
   entityId: string;
   entities: Record<string, SceneValue>;
+  /**
+   * What the scene set in HA when the edits started. When HA's differs, someone else changed the
+   * scene meanwhile and the save is refused. Without it the save overwrites, as before 0.17.0.
+   */
+  base?: Record<string, SceneValue>;
   /** Who saved, for the version list; missing outside HA's ingress. */
   user?: VersionUser;
 };
@@ -141,10 +147,14 @@ export class ScenesService {
    * device; giving those `entity_only` too would move them out of their device there for good.
    *
    * @throws BadRequestException `SCENE_NOT_EDITABLE` for scenes outside scenes.yaml.
+   * @throws ConflictException `FLOW_CHANGED_IN_HA` when HA's devices and values are no longer
+   *   `base`; nothing is written. Name and icon do not count: a save keeps HA's.
    */
-  async save({ entityId, entities, user }: SaveOptions): Promise<SceneView> {
+  async save({ entityId, entities, base, user }: SaveOptions): Promise<SceneView> {
     const found = await this.findConfig(entityId);
     if (!found) throw notEditable(entityId);
+    // Someone else changed the scene since the editor loaded it (HA's editor, another tab)
+    refuseIfChangedInHa({ entityId, base, current: entitiesOf(found.config) });
 
     const metadata = (found.config.metadata ?? {}) as Record<string, unknown>;
     const before = entitiesOf(found.config);

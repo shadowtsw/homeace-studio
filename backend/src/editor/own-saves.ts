@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { fingerprintOf } from "src/common/utils/same-config";
 
 /**
  * How long HomeAce's own saves of a flow count as "HA may still be loading them": HA reloads a saved
@@ -15,27 +15,6 @@ type Chain = {
   before: string;
   saves: { config: string; at: number }[];
 };
-
-/** The same config whatever the order of its keys. */
-export function sameConfig(first: unknown, second: unknown): boolean {
-  return fingerprintOf(first) === fingerprintOf(second);
-}
-
-/** A short fingerprint of a config; the order of keys does not count. */
-export function fingerprintOf(config: unknown): string {
-  return createHash("sha256").update(stableJson(config)).digest("hex");
-}
-
-function stableJson(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
-  if (value !== null && typeof value === "object") {
-    const entries = Object.entries(value as Record<string, unknown>)
-      .filter(([, item]) => item !== undefined)
-      .sort(([first], [second]) => (first < second ? -1 : first > second ? 1 : 0));
-    return `{${entries.map(([key, item]) => `${JSON.stringify(key)}:${stableJson(item)}`).join(",")}}`;
-  }
-  return JSON.stringify(value) ?? "null";
-}
 
 /**
  * HomeAce's own recent saves per flow, so the save guard tells "HA still loads what HomeAce just

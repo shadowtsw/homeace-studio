@@ -93,4 +93,13 @@ export class UpdateGroupDto {
   @MaxLength(MEMBER_MAX_LENGTH, { each: true })
   @Matches(ENTITY_ID_PATTERN, { each: true })
   showAgain?: string[];
+
+  /**
+   * The settings the edits started from, as `GET /api/helpers/:id/group` returned them (or as the
+   * footer showed HA's newer ones); only compared, never saved. When HA's differ, the save is
+   * refused (409 `FLOW_CHANGED_IN_HA`); without it the save overwrites.
+   */
+  @IsOptional()
+  @IsObject()
+  base?: Record<string, unknown>;
 }

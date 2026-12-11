@@ -1,13 +1,8 @@
-import {
-  BadRequestException,
-  ConflictException,
-  Inject,
-  Injectable,
-  Logger,
-  NotFoundException,
-} from "@nestjs/common";
+import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
+import { changedInHa } from "src/common/api/save-guard";
+import { sameConfig } from "src/common/utils/same-config";
 import { hasUnsafeInteger } from "src/common/utils/unsafe-integer";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { createDeviceContext } from "../ha/device-context";
@@ -34,7 +29,7 @@ import {
   type FlowKind,
 } from "./editor.model";
 import { collectEntityIds } from "./flow-entities";
-import { OwnSaves, sameConfig } from "./own-saves";
+import { OwnSaves } from "./own-saves";
 import { toFlowError } from "./flow-errors";
 import type { EditorRepository } from "./repositories/editor.repository";
 
@@ -250,9 +245,7 @@ export class EditorService {
       !sameConfig(base, current) &&
       !this.ownSaves.isStillLoading({ entityId, base, current, now })
     ) {
-      throw new ConflictException(
-        apiError({ message: MESSAGE_ID.flowChangedInHa, details: { params: { entityId } } }),
-      );
+      throw changedInHa(entityId);
     }
 
     // The id ties the automation to its entity; it must not change through an edit.

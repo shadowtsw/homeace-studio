@@ -3,18 +3,9 @@ import {
   MAX_OWN_SAVES_PER_FLOW,
   OWN_SAVE_WINDOW_MS,
   OwnSaves,
-  sameConfig,
 } from "./own-saves";
 
 const v = (n: number) => ({ alias: "A", n });
-
-describe("sameConfig", () => {
-  it("ignores the order of keys, not the order of lists", () => {
-    expect(sameConfig({ a: 1, b: { c: 2, d: 3 } }, { b: { d: 3, c: 2 }, a: 1 })).toBe(true);
-    expect(sameConfig({ list: [1, 2] }, { list: [2, 1] })).toBe(false);
-    expect(sameConfig({ a: 1 }, { a: "1" })).toBe(false);
-  });
-});
 
 describe("OwnSaves", () => {
   it("knows nothing about a flow HomeAce never saved", () => {

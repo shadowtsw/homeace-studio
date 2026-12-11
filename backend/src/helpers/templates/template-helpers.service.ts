@@ -1,6 +1,7 @@
 import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
+import { refuseIfChangedInHa } from "src/common/api/save-guard";
 import { MESSAGE_ID, type MessageId } from "src/messages/message-ids";
 import { CATEGORY_SCOPE } from "../../categories/categories.constants";
 import { CategoriesService } from "../../categories/categories.service";
@@ -101,6 +102,11 @@ export type UpdateTemplateOptions = {
   entityId: string;
   /** The settings to save; left out ones keep what HA has. */
   settings: Record<string, unknown>;
+  /**
+   * The settings the edits started from (what the tab showed as HA's). When HA's differ, someone
+   * else changed the helper meanwhile and the save is refused. Without it the save overwrites.
+   */
+  base?: Record<string, unknown>;
 };
 
 const notFound = (entityId: string): NotFoundException =>
@@ -223,14 +229,18 @@ export class TemplateHelpersService {
    * saved.
    *
    * @returns The helper as HA has it now.
+   * @throws ConflictException `FLOW_CHANGED_IN_HA` when HA's settings are no longer `base`;
+   *   nothing is written.
    */
-  update({ entityId, settings }: UpdateTemplateOptions): Promise<TemplateView> {
+  update({ entityId, settings, base }: UpdateTemplateOptions): Promise<TemplateView> {
     return this.exclusive(async () => {
       const helper = await this.requireTemplate(entityId);
       const kind = this.requireEditable(helper);
 
       await this.withForm(helper, async ({ flowId, form }) => {
         const { settings: current, locked } = await this.readSettings({ helper, form, kind });
+        // Someone else changed the helper since the tab loaded it (HA's dialog, another tab)
+        refuseIfChangedInHa({ entityId, base, current });
         const wanted = this.checked(() => checkTemplateSettings({ kind, settings, current }));
         this.checked(() => checkLockedSettings({ locked, wanted, current }));
         const options = this.checked(() => buildTemplateOptions({ form, settings: wanted }));
