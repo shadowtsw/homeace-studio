@@ -40,6 +40,28 @@ export const RELEASES_URL = "https://github.com/shadowtsw/homeace-studio/release
  */
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    version: "0.16.4",
+    items: [
+      {
+        icon: "mdi-magnify",
+        title: {
+          de: "„Überall suchen“ findet auch andere Typen",
+          en: "“Search everywhere” finds other kinds too",
+          fr: "« Chercher partout » trouve aussi d'autres types",
+          es: "«Buscar en todas partes» encuentra también otros tipos",
+          ru: "«Искать везде» находит и другие типы",
+        },
+        text: {
+          de: "Gibt es die Treffer anderswo nur bei anderen Typen, sagt der Knopf jetzt, was er bringt, z. B. „Überall suchen: 3 Entitäten“. Ein Klick erweitert den Filter und zeigt genau diese Treffer.",
+          en: "If the hits elsewhere are only of other kinds, the button now says what it brings, e.g. “Search everywhere: 3 entities”. A click widens the filter and shows exactly these hits.",
+          fr: "Si les résultats ailleurs sont seulement d'autres types, le bouton dit maintenant ce qu'il apporte, par ex. « Chercher partout : 3 entités ». Un clic élargit le filtre et montre exactement ces résultats.",
+          es: "Si los resultados en otro lugar son solo de otros tipos, el botón dice ahora lo que trae, p. ej. «Buscar en todas partes: 3 entidades». Un clic amplía el filtro y muestra exactamente esos resultados.",
+          ru: "Если в другом месте нашлось только что-то другого типа, кнопка теперь говорит, что она покажет, например «Искать везде: 3 объекта». Щелчок расширяет фильтр и показывает именно эти результаты.",
+        },
+      },
+    ],
+  },
+  {
     version: "0.16.3",
     items: [
       {
