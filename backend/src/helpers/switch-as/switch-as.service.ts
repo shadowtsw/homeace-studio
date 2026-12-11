@@ -93,10 +93,8 @@ export class SwitchAsService {
    */
   delete(entityId: string): Promise<void> {
     return this.exclusive(async () => {
+      // Checked right before the call: only this entry, of the integration "switch_as_x"
       const helper = await this.requireSwitchAs(entityId);
-
-      // Checked once more right before: only this entry, of the integration "switch_as_x"
-      await this.requireSwitchAs(entityId);
       await this.switchAs.deleteEntry(helper.entryId);
       await this.overlay.update((overlay) => removeExtras({ overlay, entityId }));
 

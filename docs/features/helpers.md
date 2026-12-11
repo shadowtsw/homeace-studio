@@ -309,7 +309,7 @@ helpers, `/config/helpers`, set by `entry.mapper.ts` for entries with `isTemplat
    requires that HomeAce Studio does not know refuses the save (`TEMPLATE_ONLY_IN_HA`).
    A setting whose field HA's options dialog does not have is **locked** (`lockedSettings`,
    `lockedSettingsOf`): a change to it is refused (`TEMPLATE_SETTING_LOCKED`), never dropped.
-8. Delete goes through checks 1 to 3 once more right before the call; it works for every kind.
+8. Delete goes through checks 1 to 3 directly before the call; it works for every kind.
 
 **Rules.**
 
@@ -403,7 +403,8 @@ the switch opens.
   template helper instead deletes its entry again and refuses; a "Schalter als …" helper is whole
   without its folder.
 - Delete only an entity of platform `switch_as_x` whose `unique_id` is its config entry, and only when that
-  entry is one of `switch_as_x`; everything else stays `HELPER_NOT_DELETABLE`.
+  entry is one of `switch_as_x`, checked directly before the call; everything else stays
+  `HELPER_NOT_DELETABLE`.
 - Invert: cover and valve open when the switch is on (inverted: closed); a lock is unlocked when on
   (inverted: locked).
 - Not offered (yet): changing kind or invert later (HA's options can change invert), copying.

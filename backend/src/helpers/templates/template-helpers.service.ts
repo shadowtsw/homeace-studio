@@ -259,10 +259,8 @@ export class TemplateHelpersService {
   /** Deletes a template helper of any kind, then its own extras and its folder if that is empty. */
   delete(entityId: string): Promise<void> {
     return this.exclusive(async () => {
+      // Checked right before the call: only this entry, of the integration "template"
       const helper = await this.requireTemplate(entityId);
-
-      // Checked once more right before: only this entry, of the integration "template"
-      await this.requireTemplate(entityId);
       await this.templates.deleteEntry(helper.entryId);
       await this.overlay.update((overlay) => removeExtras({ overlay, entityId }));
 
