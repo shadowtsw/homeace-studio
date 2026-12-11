@@ -124,4 +124,58 @@ describe("editorStore: a late or old answer never replaces a newer save (0.16.3)
 
     expect(editor.flow?.entityId).toBe("automation.other");
   });
+
+  it("saving A, to B and back to A meanwhile: A opens with the saved version", async () => {
+    const editor = await openAndEdit();
+    const saving = held();
+    vi.mocked(saveFlow).mockReset().mockReturnValueOnce(saving.promise);
+    const save = editor.save();
+
+    vi.mocked(fetchFlow).mockResolvedValueOnce(flowWith("b", "automation.b"));
+    await editor.loadFlow("automation.b");
+    const backToA = held();
+    // The answer to the way back is asked before the save ends; HA then still has v1 for a moment
+    vi.mocked(fetchFlow).mockReturnValueOnce(backToA.promise).mockResolvedValueOnce(flowWith("v1"));
+    const opening = editor.loadFlow(ID);
+    saving.answer(flowWith("v2"));
+    await save;
+    backToA.answer(flowWith("v1"));
+    await opening;
+
+    expect(editor.flow?.entityId).toBe(ID);
+    expect(description(editor.flow)).toBe("v2");
+    expect(editor.isFlowLoading).toBe(false);
+  });
+
+  it("an entry left while it loads never replaces the one opened after it", async () => {
+    vi.mocked(fetchFlow).mockResolvedValueOnce(flowWith("v1"));
+    const editor = useEditorStore();
+    await editor.loadFlow(ID);
+    const slow = held();
+    vi.mocked(fetchFlow)
+      .mockReturnValueOnce(slow.promise)
+      .mockResolvedValueOnce(flowWith("b", "automation.b"));
+
+    const first = editor.loadFlow("automation.slow");
+    await editor.loadFlow("automation.b");
+    slow.answer(flowWith("s", "automation.slow"));
+    await first;
+
+    expect(editor.flow?.entityId).toBe("automation.b");
+    expect(editor.isFlowLoading).toBe(false);
+  });
+
+  it("a flow closed while it loads stays closed", async () => {
+    const editor = useEditorStore();
+    const slow = held();
+    vi.mocked(fetchFlow).mockReturnValueOnce(slow.promise);
+
+    const opening = editor.loadFlow(ID);
+    editor.clearFlow();
+    slow.answer(flowWith("v1"));
+    await opening;
+
+    expect(editor.flow).toBeNull();
+    expect(editor.isFlowLoading).toBe(false);
+  });
 });

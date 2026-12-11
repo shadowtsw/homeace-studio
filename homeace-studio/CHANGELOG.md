@@ -15,8 +15,8 @@
 
 ## 0.16.3
 
-- Fixed: the editor no longer shows an older state after saving, which could overwrite the newer one on the next
-  save.
+- Fixed: the editor, scenes and the "Settings" of helpers and groups no longer show an older state after saving,
+  which could overwrite the newer one on the next save.
 
 ## 0.16.2
 

@@ -56,6 +56,13 @@ Alles rückgängig → PUT :id { the state before the first automatic save }
   `POST /api/entries/:id/duplicate` → `DuplicateService` → `ScenesService.requireConfig` +
   `SceneCreateService.create(dto, copyOf)`. The copy sets the same devices with the same values, gets the
   folder, labels and area, and switches nothing. Scenes outside scenes.yaml are refused like deleting.
+- **Scenes of integrations** (Hue, Zigbee …, 0.16.3): their registry platform is not `homeassistant`
+  (`SCENE_PLATFORM` in `backend/src/entries/ha-page.ts`), so the entry carries `isIntegrationScene`, set by
+  the entry mapper from data the list loads anyway. `canDuplicate` and `canDelete` hide "Duplizieren" and
+  "Löschen" for them everywhere (detail header, list row, right-click), like for template helpers and YAML
+  groups. Scenes from packages share the platform `homeassistant` and cannot be told apart without loading
+  each one: there the buttons stay, and a click says the scene is not editable (decided 10.12.). Opened,
+  both show `scene.readOnly`. Demo: `scene.living_room_relax` (platform `hue`).
 - A new color or white tone removes **all** old color attributes of a light (`sceneValues/controls.ts`).
   Otherwise HA would get conflicting `hs_color` / `color_temp_kelvin` / `rgb_color`.
 - Attributes without a control stay in the value unchanged and are listed as extras. "Aktuellen Zustand
@@ -78,6 +85,11 @@ Alles rückgängig → PUT :id { the state before the first automatic save }
   by default): saves ~1 s after the last edit, without a toast. Leaving the scene with an edit still
   waiting saves it right away (`flush`). Edits made while a save runs stay in the draft and
   follow. A failed automatic save falls back to the normal footer for this scene.
+- **Pitfall: back to a scene while it saves** (0.16.3). Saving (by hand, automatic, "Alles
+  rückgängig") and loading go through `frontend/src/stores/loadOrderStore.ts`: a load asked before a save
+  of the same scene ended can answer the values from before it and is asked again; else the editor would
+  show them and the next save write them back. HA reads scenes.yaml on every request, so it never hands
+  out an old scene after a save (measured 11.12.). Same rule as the helper settings (helpers.md).
 - **"Alles rückgängig"** goes back to how the scene was before its first automatic save
   (`draftsStore.sceneUndo`), also in HA. Only while the scene stays open: StudioView forgets it when
   another entry is selected.

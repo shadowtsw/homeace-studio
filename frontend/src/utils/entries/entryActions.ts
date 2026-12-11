@@ -51,11 +51,13 @@ export function toggleAction(entry: Entry): EntryAction {
 
 /**
  * Storage helpers, group, template and "Schalter als …" helpers, automations, scripts and scenes can
- * be deleted here (the backend refuses flows and scenes from packages); YAML groups only in HA.
+ * be deleted here (the backend refuses flows and scenes from packages); YAML groups and scenes of
+ * integrations only in HA.
  */
 export function canDelete(entry: Entry): boolean {
   return (
     entry.isInRegistry &&
+    entry.isIntegrationScene !== true &&
     (entry.isGroupHelper === true ||
       entry.switchAs !== undefined ||
       entry.isTemplateHelper === true ||
@@ -68,11 +70,12 @@ export function canDelete(entry: Entry): boolean {
 /**
  * HomeAce Studio copies automations, scripts, scenes, storage helpers, group helpers and the template
  * helpers it changes (sensor, binary sensor) with folder, labels and area (like deleting, the backend
- * refuses flows and scenes from packages).
+ * refuses flows and scenes from packages); scenes of integrations never (HA keeps them).
  */
 export function canDuplicate(entry: Entry): boolean {
   return (
     entry.isInRegistry &&
+    entry.isIntegrationScene !== true &&
     (entry.isGroupHelper === true ||
       (entry.isTemplateHelper === true && isEditableTemplateKind(entry.domain)) ||
       DELETABLE_FLOW_DOMAINS.includes(entry.domain) ||
