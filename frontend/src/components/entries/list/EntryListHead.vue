@@ -13,27 +13,6 @@
         <div v-if="title.crumb" class="entry-list-head__crumb">{{ title.crumb }} ›</div>
         <h2>{{ title.name }}</h2>
         <div v-if="title.subtitle" class="entry-list-head__subtitle">{{ title.subtitle }}</div>
-        <!-- Only where the view has disabled entities: how many, and a switch to hide them -->
-        <div v-if="disabledEntityCount > 0" class="entry-list-head__entities">
-          <span>{{
-            t("list.entityCount", { count: entityCount }, entityCount) +
-            " · " +
-            t("list.disabledCount", { count: disabledEntityCount }, disabledEntityCount)
-          }}</span>
-          <label class="entry-list-head__hide">
-            <SwitchToggle v-model="studio.isHidingDisabled" :label="t('list.hideDisabled')" />
-            {{ t("list.hideDisabledShort") }}
-          </label>
-        </div>
-        <!-- Left out because they cannot join the open group (setting): how many, and "Anzeigen" -->
-        <!-- One run of text, so a narrow list wraps it like a sentence -->
-        <p v-if="groupHiddenCount > 0" class="entry-list-head__group-hidden" role="status">
-          {{ t("list.groupHidden", { count: groupHiddenCount }, groupHiddenCount) }}
-          <span aria-hidden="true">·</span>
-          <button class="entry-list-head__show" type="button" @click="openGroup.showMisfits()">
-            {{ t("list.groupHiddenShow") }}
-          </button>
-        </p>
       </div>
       <div ref="newMenu" class="entry-list-head__new">
         <button
@@ -93,15 +72,46 @@
     <ListScopeTabs
       :scopes="studio.scopes"
       :counts="scopeCounts"
+      :totals="scopeTotals"
       @select="(scope) => studio.selectScope(scope)"
       @toggle="(scope) => studio.toggleListScope(scope)"
     />
+
+    <!-- The search first, then what a filter can hide here; no row while nothing narrows the list -->
+    <div
+      v-if="isSearching || disabledEntityCount > 0 || groupMisfitCount > 0"
+      class="entry-list-head__filters"
+    >
+      <!-- One run of text, so a narrow list wraps it like a sentence -->
+      <span v-if="isSearching" class="entry-list-head__searching">
+        {{ t("list.searchResults", { search: studio.search.trim() }) }}
+        <span aria-hidden="true">·</span>
+        <button class="entry-list-head__clear" type="button" @click="studio.search = ''">
+          {{ t("list.filtered.clearSearch") }}
+        </button>
+      </span>
+      <label v-if="disabledEntityCount > 0" class="entry-list-head__hide">
+        {{ t("list.disabledCount", { count: disabledEntityCount }, disabledEntityCount) }}
+        <SwitchToggle v-model="studio.isHidingDisabled" :label="t('list.hideDisabled')" />
+        {{ t("list.hideShort") }}
+      </label>
+      <!-- Only while a group is open: both ways, starts from the setting for every group -->
+      <label v-if="groupMisfitCount > 0" class="entry-list-head__hide">
+        {{ t("list.groupMisfitCount", { count: groupMisfitCount }, groupMisfitCount) }}
+        <SwitchToggle
+          :model-value="isHidingGroupMisfits"
+          :label="t('list.hideGroupMisfits')"
+          @update:model-value="openGroup.setHidingMisfits"
+        />
+        {{ t("list.hideShort") }}
+      </label>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { onClickOutside } from "@vueuse/core";
-import { ref, useTemplateRef } from "vue";
+import { computed, ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type { MenuOpening } from "@/composables/blueprints/useFromBlueprint";
@@ -122,18 +132,23 @@ import { useStudioStore } from "@/stores/studioStore";
 
 import ListScopeTabs from "./ListScopeTabs.vue";
 
-/** The head of the entry list: title with breadcrumb, the "Neu" menu, search and scope tabs. */
+/**
+ * The head of the entry list: title with breadcrumb, the "Neu" menu, search, scope tabs and the row
+ * of filter switches under them.
+ */
 defineProps<{
   title: ListTitle;
   /** A real folder is selected (not a filter): "Neu" offers a subfolder of it. */
   isRealCategory: boolean;
   scopeCounts: Record<ListScope, number>;
-  /** Plain entities the list shows now. */
-  entityCount: number;
-  /** Disabled entities of the view, also while hidden; 0 hides the line. */
+  /** How many a tab holds where a filter hides some ("7/11"). */
+  scopeTotals: Partial<Record<ListScope, number>>;
+  /** Disabled entities of the view, also while hidden; 0 leaves out their switch. */
   disabledEntityCount: number;
-  /** Entities left out for the open group; 0 hides the line. */
-  groupHiddenCount: number;
+  /** Entities of the tab that cannot join the open group, also while hidden; 0 leaves out the switch. */
+  groupMisfitCount: number;
+  /** Their switch: on hides them, off shows them pale. */
+  isHidingGroupMisfits: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -150,6 +165,8 @@ const { t } = useI18n();
 const studio = useStudioStore();
 const openGroup = useOpenGroup();
 
+/** Something is in the search field: the row under the tabs says so (0.16.3). */
+const isSearching = computed(() => studio.search.trim() !== "");
 const isNewMenuOpen = ref(false);
 const newMenu = useTemplateRef("newMenu");
 
@@ -280,33 +297,25 @@ function pickBlueprint(event: MouseEvent): void {
   font-size: 12.5px;
 }
 
-.entry-list-head__entities {
+/* Under the tabs, above the list: one quiet line that wraps in a narrow list (Dummy 83, variant B) */
+.entry-list-head__filters {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
-  margin-top: 3px;
+  gap: 6px 16px;
+  margin: 0 -16px;
+  padding: 8px 16px 0;
+  border-top: 1px solid var(--line);
   color: var(--muted);
   font-size: 12.5px;
 }
 
-.entry-list-head__hide {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
+.entry-list-head__searching {
+  overflow-wrap: anywhere;
 }
 
-/* Quiet like the line of disabled entities above it */
-.entry-list-head__group-hidden {
-  margin: 3px 0 0;
-  color: var(--muted);
-  font-size: 12.5px;
-  line-height: 1.5;
-}
-
-/* "Anzeigen": quiet like "Weitere … anzeigen" under the entities (ListGroupEntities) */
-.entry-list-head__show {
+/* "Suche löschen": quiet like "Weitere … anzeigen" under the entities (ListGroupEntities) */
+.entry-list-head__clear {
   padding: 1px 4px;
   border: 0;
   border-radius: 7px;
@@ -317,8 +326,15 @@ function pickBlueprint(event: MouseEvent): void {
   cursor: pointer;
 }
 
-.entry-list-head__show:hover {
+.entry-list-head__clear:hover {
   background: var(--sunken);
+}
+
+.entry-list-head__hide {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
 }
 
 .entry-list-head__search {

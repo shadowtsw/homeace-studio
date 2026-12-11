@@ -61,6 +61,8 @@ const es: MessageSchema = {
       columns: {
         title: "Qué es qué",
         text: "HomeAce tiene tres columnas: a la izquierda la Navegación con tus carpetas o áreas, en el centro la Lista con las entradas y a la derecha los Detalles de la entrada abierta.",
+        together:
+          "La Navegación y la Lista funcionan juntas como un gran filtro: la Navegación elige dónde (una carpeta, un área o Todas las entradas), los filtros sobre la Lista eligen qué (Automatizaciones, Entidades …) y la búsqueda acota por nombre. La Lista solo muestra lo que encaja con todo. Más sobre esto en «Combinar filtros» y «Números y carpetas atenuadas».",
         more: "Arrastra las líneas entre las columnas para cambiar su ancho y pliega los Detalles cuando necesites espacio. En pantallas estrechas la Navegación está detrás de ☰; en el móvil los Detalles se deslizan sobre la Lista.",
         navigation: "Navegación",
         list: "Lista",
@@ -356,7 +358,7 @@ const es: MessageSchema = {
     listLabelsHint: "Etiquetas de colores bajo el nombre de cada entrada.",
     groupMisfits: "Ocultar entidades que no encajan en un grupo abierto",
     groupMisfitsHint:
-      "Con un grupo abierto, la pestaña «Entidades» solo muestra lo que encaja en él. Las demás pestañas lo muestran todo, lo que no encaja atenuado.",
+      "Con un grupo abierto, la pestaña «Entidades» solo muestra lo que encaja en él; el interruptor bajo las pestañas vuelve a mostrar el resto para ese grupo. Las demás pestañas lo muestran todo, lo que no encaja atenuado.",
     paneWidths: "Ancho de columnas",
     paneWidthsHint: "Arrastra los separadores. Un doble clic restablece una columna.",
     detailsOnOpen: "Detalles al abrir una entrada",
@@ -1527,6 +1529,7 @@ const es: MessageSchema = {
     hintDisabled: "Desactivada: no entra en ningún flujo hasta que la actives. Clic: detalles",
     disabled: "desactivada",
     hidden: "oculta",
+    member: "miembro",
     favorite: "Favorito",
   },
   list: {
@@ -1539,12 +1542,13 @@ const es: MessageSchema = {
     bulk: "Entradas seleccionadas",
     checkedCount: "{count} seleccionadas",
     checkedEntities: "1 entidad seleccionada | {count} entidades seleccionadas",
-    entityCount: "1 entidad | {count} entidades",
     disabledCount: "1 desactivada | {count} desactivadas",
     hideDisabled: "Ocultar desactivadas",
-    hideDisabledShort: "ocultar",
-    groupHidden: "1 oculta: no encaja en el grupo | {count} ocultas: no encajan en el grupo",
-    groupHiddenShow: "Mostrar",
+    hideShort: "ocultar",
+    searchResults: "Resultados de búsqueda para “{search}”",
+    groupMisfitCount: "1 no encaja en el grupo | {count} no encajan en el grupo",
+    hideGroupMisfits: "Ocultar lo que no encaja",
+    countShown: "Mostradas: {shown} de {total} · ocultas: {hidden}",
     entityMoveTitle: "Mover una entidad a una carpeta | Mover {count} entidades a una carpeta",
     moveTo: "Mover a …",
     takeOut: "Sacar de la carpeta",
@@ -1573,6 +1577,9 @@ const es: MessageSchema = {
     /** An empty list whose filters hide what is here. */
     filtered: {
       noHits: "No se encontró nada para “{search}”.",
+      noHitsIn: "No se encontró nada para “{search}” en “{place}”.",
+      clearSearch: "Borrar búsqueda",
+      searchEverywhere: "Buscar en todas partes ({count})",
       none: "No hay {kinds}.",
       noneIn: "No hay {kinds} en “{place}”.",
       hides: "El filtro “{names}” oculta {hidden}. | Los filtros “{names}” ocultan {hidden}.",

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ListScope } from "@/constants/entries";
 
-import { emptyListReason, isListNarrowed } from "../emptyList";
+import { emptyListReason, isListNarrowed, shownCount } from "../emptyList";
 
 /** What the filter tabs would show in "Arbeitszimmer": 35 entries, none of them a scene. */
 const counts: Record<ListScope, number> = {
@@ -71,10 +71,37 @@ describe("emptyListReason", () => {
       kind: "emptyFolder",
     });
     expect(
-      emptyListReason({ scopes: ["all"], counts: none, isRealCategory: true, isSearching: true }),
-    ).toEqual({ kind: "nothing" });
-    expect(
       emptyListReason({ scopes: ["all"], counts: none, isRealCategory: false, isSearching: false }),
     ).toEqual({ kind: "nothing" });
+  });
+});
+
+describe("emptyListReason: a search without hits (0.16.3)", () => {
+  it("says so in a folder and in „Alle Einträge“, with „Suche löschen“", () => {
+    const searching = { scopes: ["all"] as ListScope[], counts: none, isSearching: true };
+
+    expect(emptyListReason({ ...searching, isRealCategory: true })).toEqual({ kind: "noHits" });
+    expect(emptyListReason({ ...searching, isRealCategory: false })).toEqual({ kind: "noHits" });
+  });
+
+  it("a filter that hides hits keeps its own case and button", () => {
+    expect(
+      emptyListReason({ scopes: ["scene"], counts, isRealCategory: true, isSearching: true }),
+    ).toEqual({
+      kind: "filtered",
+      hides: "entries",
+      count: 35,
+    });
+  });
+});
+
+describe("shownCount: what the list would show with these filters", () => {
+  it("all entries, or the chosen kinds, plus entities when chosen", () => {
+    const elsewhere = { ...counts, entities: 4 };
+
+    expect(shownCount({ scopes: ["all"], counts: elsewhere })).toBe(35);
+    expect(shownCount({ scopes: ["automation", "script"], counts: elsewhere })).toBe(17);
+    expect(shownCount({ scopes: ["scene", "entities"], counts: elsewhere })).toBe(4);
+    expect(shownCount({ scopes: ["all", "entities"], counts: elsewhere })).toBe(39);
   });
 });

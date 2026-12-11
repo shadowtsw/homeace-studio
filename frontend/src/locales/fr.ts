@@ -62,6 +62,8 @@ const fr: MessageSchema = {
       columns: {
         title: "Où est quoi",
         text: "HomeAce a trois colonnes : à gauche la Navigation avec vos dossiers ou pièces, au milieu la Liste avec les entrées, à droite les Détails de l'entrée ouverte.",
+        together:
+          "La Navigation et la Liste fonctionnent ensemble comme un grand filtre : la Navigation choisit où (un dossier, une pièce ou Tous les éléments), les filtres au-dessus de la Liste choisissent quoi (Automatisations, Entités …), et la recherche affine par nom. La Liste ne montre que ce qui correspond à tout cela. Plus de détails sous « Combiner les filtres » et « Nombres et dossiers estompés ».",
         more: "Faites glisser les lignes entre les colonnes pour changer leur largeur, et repliez les Détails si vous avez besoin de place. Sur un écran étroit, la Navigation se trouve derrière ☰ ; sur un téléphone, les Détails glissent par-dessus la Liste.",
         navigation: "Navigation",
         list: "Liste",
@@ -359,7 +361,7 @@ const fr: MessageSchema = {
     listLabelsHint: "Des étiquettes colorées sous le nom de chaque entrée.",
     groupMisfits: "Masquer les entités incompatibles avec un groupe ouvert",
     groupMisfitsHint:
-      "Quand un groupe est ouvert, l'onglet « Entités » ne montre que ce qui peut y entrer. Les autres onglets gardent tout, l'incompatible en estompé.",
+      "Quand un groupe est ouvert, l'onglet « Entités » ne montre que ce qui peut y entrer ; l'interrupteur sous les onglets réaffiche le reste pour ce groupe. Les autres onglets gardent tout, l'incompatible en estompé.",
     paneWidths: "Largeur des colonnes",
     paneWidthsHint: "Faites glisser les séparateurs. Un double-clic réinitialise une colonne.",
     detailsOnOpen: "Détails à l'ouverture d'une entrée",
@@ -1549,6 +1551,7 @@ const fr: MessageSchema = {
       "Désactivée : elle n'entre dans aucun déroulement tant que vous ne l'activez pas. Clic : détails",
     disabled: "désactivée",
     hidden: "masquée",
+    member: "membre",
     favorite: "Favori",
   },
   list: {
@@ -1561,13 +1564,13 @@ const fr: MessageSchema = {
     bulk: "Éléments sélectionnés",
     checkedCount: "{count} sélectionné(s)",
     checkedEntities: "1 entité sélectionnée | {count} entités sélectionnées",
-    entityCount: "1 entité | {count} entités",
     disabledCount: "1 désactivée | {count} désactivées",
     hideDisabled: "Masquer les désactivées",
-    hideDisabledShort: "masquer",
-    groupHidden:
-      "1 masquée : ne convient pas au groupe | {count} masquées : ne conviennent pas au groupe",
-    groupHiddenShow: "Afficher",
+    hideShort: "masquer",
+    searchResults: "Résultats de recherche pour « {search} »",
+    groupMisfitCount: "1 ne convient pas au groupe | {count} ne conviennent pas au groupe",
+    hideGroupMisfits: "Masquer les incompatibles",
+    countShown: "Affichées : {shown} sur {total} · masquées : {hidden}",
     entityMoveTitle:
       "Déplacer une entité dans un dossier | Déplacer {count} entités dans un dossier",
     moveTo: "Déplacer vers …",
@@ -1597,6 +1600,9 @@ const fr: MessageSchema = {
     /** An empty list whose filters hide what is here. */
     filtered: {
       noHits: "Aucun résultat pour « {search} ».",
+      noHitsIn: "Aucun résultat pour « {search} » dans « {place} ».",
+      clearSearch: "Effacer la recherche",
+      searchEverywhere: "Chercher partout ({count})",
       none: "Pas {kinds}.",
       noneIn: "Pas {kinds} dans « {place} ».",
       hides: "Le filtre « {names} » masque {hidden}. | Les filtres « {names} » masquent {hidden}.",
