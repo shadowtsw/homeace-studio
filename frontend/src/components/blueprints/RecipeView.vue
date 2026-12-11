@@ -121,6 +121,7 @@ import { fixedPlacesIn, type FixedPlace } from "@/utils/blueprints/ownPlaces";
 import { plainCopy } from "@/utils/plainCopy";
 import { placeMenu } from "@/utils/blueprints/placeMenu";
 import { countBlocks, markedFlow } from "@/utils/blueprints/recipeFlow";
+import type { ShareTarget } from "@/utils/blueprints/shareBits";
 
 import IngredientWindow from "./IngredientWindow.vue";
 import RecipeCard, { type RecipeZone } from "./RecipeCard.vue";
@@ -209,7 +210,7 @@ const OPEN_FLOW_UP_TO = 40;
 const stepCount = computed(() => (displayFlow.value ? countBlocks(displayFlow.value) : 0));
 const isFlowOpen = ref(stepCount.value <= OPEN_FLOW_UP_TO);
 
-defineExpose({ form });
+defineExpose({ form, goTo });
 
 const byKey = computed(() => new Map(props.recipe.ingredients.map((item) => [item.key, item])));
 const fixedPlaces = computed<FixedPlace[]>(() =>
@@ -225,10 +226,41 @@ const windowFixed = computed(() => {
   return id.startsWith("fx:") ? (fixedByPath.value.get(id.slice(3)) ?? null) : null;
 });
 const markedPlaces = computed(() => places.value.filter((place) => place.key === marked.value));
+/** A step shown from the share page (an action name, a formula): framed until something is marked. */
+const shownStep = ref<string | null>(null);
 const currentBlock = computed(() => {
   if (markedFixed.value) return fixedByPath.value.get(markedFixed.value)?.blockId ?? null;
-  return markedPlaces.value[placeIndex.value]?.blockId ?? null;
+  return markedPlaces.value[placeIndex.value]?.blockId ?? shownStep.value;
 });
+watch([marked, markedFixed], ([key, path]) => {
+  if (key || path) shownStep.value = null;
+});
+
+/**
+ * "Zur Zutat machen" from the share page (0.17): the ingredient or fixed value gets its window with
+ * "Fest / Optional / Pflicht"; an action name or a formula only shows its step, changed in the flow.
+ */
+function goTo(target: ShareTarget): void {
+  if (target.kind === "ingredient" && byKey.value.has(target.key)) {
+    marked.value = target.key;
+    markedFixed.value = null;
+    placeIndex.value = markedPlaces.value.length > 0 ? 0 : -1;
+    openWindowAt(`in:${target.key}`);
+    showPlace();
+  } else if (target.kind === "fixed" && fixedByPath.value.has(target.path)) {
+    marked.value = null;
+    markedFixed.value = target.path;
+    openWindowAt(`fx:${target.path}`);
+    showPlace();
+  } else if (target.kind === "step") {
+    marked.value = null;
+    markedFixed.value = null;
+    tileWindow.value = null;
+    shownStep.value = target.blockId;
+    isFlowOpen.value = true;
+    showPlace();
+  }
+}
 
 function isFixedMissing(path: string): boolean {
   return props.draft?.missing.includes(path) ?? false;
@@ -293,6 +325,7 @@ watch(
   () => {
     markedFixed.value = null;
     tileWindow.value = null;
+    shownStep.value = null;
   },
 );
 
