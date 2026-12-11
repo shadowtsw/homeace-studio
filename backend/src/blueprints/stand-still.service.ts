@@ -59,7 +59,8 @@ export class BlueprintStandStillService {
         // A YAML flow without unique ID has no stored config HomeAce can read
         if (!domain || !key) return null;
         try {
-          const path = blueprintPathOf(await this.editor.loadStoredConfig({ kind: domain, key }));
+          const stored = await this.editor.loadStoredConfig({ kind: domain, key });
+          const path = blueprintPathOf(stored);
           return path ? { entityId: state.entity_id, domain, path } : null;
         } catch {
           return null;
