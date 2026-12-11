@@ -12,7 +12,10 @@ in `common/api/api-exception.filter.ts`). When HA's answer is larger than the ap
 for one automation, script or blueprint, [architecture.md](architecture.md#backend-modules)) it is
 `502 HA_ANSWER_TOO_LARGE` with `params.maxMb` ("Die Antwort von Home Assistant ist zu groß (über
 {maxMb} MB). HomeAce öffnet diesen Ablauf deshalb nicht; bearbeite ihn direkt in Home Assistant.", a
-warning in the log; `HaAnswerTooLargeError`). Nothing of the answer was parsed. The flow tab shows
+warning in the log; `HaAnswerTooLargeError`). That ID is only for the 8 MB limit, i.e. opening an
+automation or script; every other answer over its limit is `502 HA_ANSWER_TOO_LARGE_GENERAL` with
+`params.maxMb` ("Die Antwort von Home Assistant ist zu groß (über {maxMb} MB). HomeAce hat sie nicht
+gelesen."). Nothing of the answer was parsed. The flow tab shows
 this text in place of "Der Ablauf konnte nicht geladen werden."; reading an installed blueprint
 refuses it as `limit` instead.
 

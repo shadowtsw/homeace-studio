@@ -176,6 +176,22 @@ describe("ApiExceptionFilter", () => {
     logWarn.mockRestore();
   });
 
+  it("names no flow when another answer of HA passes the general limit", () => {
+    const logWarn = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+
+    const { status, body } = captureResponse(
+      new HaAnswerTooLargeError({ what: 'the command "get_states"', maxBytes: 64 * 1024 * 1024 }),
+    );
+
+    expect(status).toBe(502);
+    expect(body).toEqual({
+      message: MESSAGE_ID.haAnswerTooLargeGeneral,
+      error: true,
+      data: { params: { maxMb: 64 } },
+    });
+    logWarn.mockRestore();
+  });
+
   it("answers a full demo home with 409 DEMO_LIMIT_REACHED, a warning instead of an error", () => {
     const logError = jest.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
     const logWarn = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);

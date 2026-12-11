@@ -85,7 +85,8 @@ times its size in memory, and YAML anchors let a small file in HA's config grow 
 fails with `HaAnswerTooLargeError`; the connection stays. A too large event of a subscription has
 nobody to tell: it is dropped and logged once per id. REST bodies are read piece by piece
 (`readLimited` in `ha-rest.service.ts`) and the reading stops at the limit. The API answers
-`502 HA_ANSWER_TOO_LARGE` ([api.md](api.md)); a blueprint is refused as `limit` instead.
+`502 HA_ANSWER_TOO_LARGE` for one flow, `502 HA_ANSWER_TOO_LARGE_GENERAL` otherwise ([api.md](api.md));
+a blueprint is refused as `limit` instead.
 
 `@nestjs/config` 12 is ESM-only, and Jest (CommonJS) cannot load it. So only `ha.module.ts` reads the
 config, and `HaConnectionService` gets the resolved endpoint injected. Unit tests never import

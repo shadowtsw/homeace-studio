@@ -11,6 +11,7 @@ import type { Response } from "express";
 import { DemoLimitError } from "src/demo/demo-limit.error";
 import { HaAnswerTooLargeError } from "src/ha/ha-answer-too-large.error";
 import { HaTimeoutError } from "src/ha/ha-timeout.error";
+import { HA_FLOW_ANSWER_MAX_BYTES } from "src/ha/ha.constants";
 import { isKnownMessageId } from "src/messages/catalog";
 import { MESSAGE_ID, type MessageId } from "src/messages/message-ids";
 import type { ApiResponse } from "./api-response";
@@ -48,11 +49,14 @@ export class ApiExceptionFilter implements ExceptionFilter {
       return;
     }
 
-    // HA sent more than the app reads (ha.constants.ts): not our error, and nothing was parsed
+    // HA sent more than the app reads (ha.constants.ts): not our error, and nothing was parsed.
+    // Only one flow is read with the narrow limit (a blueprint is refused as "limit" before), so
+    // that text names the flow and where to edit it; any other answer gets the general text.
     if (exception instanceof HaAnswerTooLargeError) {
       this.logger.warn(exception.message);
+      const isFlow = exception.maxBytes <= HA_FLOW_ANSWER_MAX_BYTES;
       const answer: ApiResponse = {
-        message: MESSAGE_ID.haAnswerTooLarge,
+        message: isFlow ? MESSAGE_ID.haAnswerTooLarge : MESSAGE_ID.haAnswerTooLargeGeneral,
         error: true,
         data: { params: { maxMb: exception.maxMb } },
       };
