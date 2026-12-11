@@ -384,20 +384,20 @@ export class TemplateHelpersService {
   }: CreateTemplateOptions & { kept: Record<string, unknown> }): Promise<{ entityId: string }> {
     if (!isEditableTemplateKind(kind)) throw badRequest(MESSAGE_ID.templateKindUnknown, { kind });
     const trimmed = name.trim();
-    if (!trimmed) throw badRequest(MESSAGE_ID.helperSettingsInvalid, { field: "name" });
+    if (trimmed === "") throw badRequest(MESSAGE_ID.helperSettingsInvalid, { field: "name" });
 
     const empty: TemplateSettings = { state: "", deviceClass: null };
     const wanted = this.checked(() => checkTemplateSettings({ kind, settings, current: empty }));
     const entryId = await this.createEntry({ name: trimmed, kind, settings: wanted, kept });
     const entityId = await this.waitForEntityId(entryId);
 
-    if (!entityId) {
+    if (entityId === null) {
       // HA made the entry but no entity (a template it could not set up): nothing is left behind
       await this.templates.deleteEntry(entryId);
       throw badRequest(MESSAGE_ID.templateRefused, { field: "state" });
     }
 
-    if (categoryPath) {
+    if (typeof categoryPath === "string" && categoryPath !== "") {
       await this.categories.assign({
         entityId,
         scope: CATEGORY_SCOPE.helpers,
@@ -541,7 +541,8 @@ export class TemplateHelpersService {
 
   /** The device with its name as HA shows it; one HA no longer has keeps its ID as name. */
   private async deviceNamed(deviceId: string): Promise<{ id: string; name: string }> {
-    const device = (await this.templates.devices()).find((item) => item.id === deviceId);
+    const devices = await this.templates.devices();
+    const device = devices.find((item) => item.id === deviceId);
 
     return { id: deviceId, name: device?.name_by_user ?? device?.name ?? deviceId };
   }

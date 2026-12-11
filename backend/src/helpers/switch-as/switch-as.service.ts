@@ -135,14 +135,14 @@ export class SwitchAsService {
     const entryId = await this.runDialog({ switchId, kind, invert });
     const entityId = await this.waitForEntityId({ entryId, kind });
 
-    if (!entityId) {
+    if (entityId === null) {
       // HA made the helper; only the folder could not be set. No guess: HA adds "_2" when the
       // name is taken, so a guessed ID could be another entity (the list fills by live updates)
       this.logger.warn(`Entity of new switch_as_x entry ${entryId} not found; category not set`);
       return { entityId: null };
     }
 
-    if (categoryPath) {
+    if (typeof categoryPath === "string" && categoryPath !== "") {
       await this.categories.assign({
         entityId,
         scope: CATEGORY_SCOPE.helpers,
@@ -287,10 +287,11 @@ export class SwitchAsService {
     );
     if (!entry) throw notFound(entityId);
 
+    const ownEntryIds = await this.switchAs.entryIds();
     const entryId = ownEntryIdOf({
       registryEntry: entry,
       platform: SWITCH_AS_INTEGRATION,
-      entryIds: new Set(await this.switchAs.entryIds()),
+      entryIds: new Set(ownEntryIds),
       isKind: isSwitchAsKind,
     });
     if (entryId === null) throw badRequest(MESSAGE_ID.helperNotDeletable, { entityId });

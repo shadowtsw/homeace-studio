@@ -57,8 +57,9 @@ export class DuplicateService {
     if (isGroupKind(domain) && (await this.helpers.isGroupHelper(entityId))) {
       return this.duplicateHelper({ entityId, name });
     }
-    if (isEditableTemplateKind(domain ?? "") && (await this.helpers.isTemplateHelper(entityId))) {
-      return this.duplicateHelper({ entityId, name });
+    if (isEditableTemplateKind(domain ?? "")) {
+      const isTemplateHelper = await this.helpers.isTemplateHelper(entityId);
+      if (isTemplateHelper) return this.duplicateHelper({ entityId, name });
     }
 
     const { kind, key } = await this.flowEditor.requireStoredFlow(entityId);
