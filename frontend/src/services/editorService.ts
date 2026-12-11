@@ -31,14 +31,16 @@ export function fetchFlow(entityId: string): Promise<Flow> {
 export type SaveFlowOptions = {
   entityId: string;
   config: Record<string, unknown>;
+  /** The config the edits started from; HA's differing one refuses the save (409). */
+  base: Record<string, unknown>;
 };
 
 /** Writes the whole config back to HA; returns the flow as saved. */
-export function saveFlow({ entityId, config }: SaveFlowOptions): Promise<Flow> {
+export function saveFlow({ entityId, config, base }: SaveFlowOptions): Promise<Flow> {
   return apiSend<Flow>({
     method: "PUT",
     path: `/editor/flows/${encodeURIComponent(entityId)}`,
-    body: { config },
+    body: { config, base },
   });
 }
 

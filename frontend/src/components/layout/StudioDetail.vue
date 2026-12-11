@@ -203,8 +203,8 @@ const onRenameId = onSelected((entry, preset: string | null) =>
 );
 const onSaveFlow = onSelected(async (entry) => {
   try {
-    await editorStore.save();
-    toasts.show({ text: t("toast.flowSaved", { name: entry.name }) });
+    // Not saved because HA's version changed meanwhile: the footer says so, no toast
+    if (await editorStore.save()) toasts.show({ text: t("toast.flowSaved", { name: entry.name }) });
   } catch (error) {
     toasts.show({
       text: messages.textFor({ error, fallback: t("errors.actionFailed") }),
