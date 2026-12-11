@@ -33,6 +33,19 @@ updates:
       - dependency-name: "*"
         update-types: [version-update:semver-major]
 
+  # The tutorial site (VitePress); not part of the app or its image
+  - package-ecosystem: npm
+    directory: /site
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      site-minor-patch:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
