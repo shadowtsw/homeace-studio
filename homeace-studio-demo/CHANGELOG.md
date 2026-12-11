@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.4
+
+- "Search everywhere" no longer stays silent when the hits elsewhere are of other kinds only: a search without hits
+  then offers, for example, "Search everywhere: 3 entities" or "Search everywhere: 2 other entries", and a click
+  widens the filter like "Show entities" and shows exactly these hits.
+
 ## 0.16.3
 
 - Scenes can be duplicated like automations: "Duplicate" in the right-click menu, or the copy button in the list
