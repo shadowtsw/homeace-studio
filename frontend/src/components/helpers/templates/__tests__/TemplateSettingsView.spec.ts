@@ -238,7 +238,7 @@ describe("TemplateSettingsView: back to a helper while it saves (0.17.0, Session
     // The save ends, then the load answers HA's settings from before it; asked again, HA has "kW"
     endSave(kw);
     await flushPromises();
-    loads[0](SURPLUS);
+    loads[0]?.(SURPLUS);
     await flushPromises();
     loads[1]?.(kw);
     await flushPromises();
