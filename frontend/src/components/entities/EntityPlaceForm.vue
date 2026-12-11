@@ -48,7 +48,7 @@
           class="btn btn--primary"
           type="submit"
           :disabled="isLocked || !isEdited"
-          :aria-busy="form.isSaving.value"
+          :aria-busy="isSaving"
         >
           {{ t("common.save") }}
         </button>
@@ -58,7 +58,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, watch } from "vue";
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import FormField from "@/components/common/FormField.vue";
@@ -66,8 +66,7 @@ import FormSection from "@/components/common/FormSection.vue";
 import LockedField from "@/components/common/LockedField.vue";
 import SelectField from "@/components/common/SelectField.vue";
 import PlaceFolderField from "@/components/entries/detail/PlaceFolderField.vue";
-import { usePlaceForm } from "@/composables/usePlaceForm";
-import { useAreasStore } from "@/stores/areasStore";
+import { NEW_AREA, usePlaceForm } from "@/composables/usePlaceForm";
 import type { EntityChanges, EntityProperties } from "@/types/entity";
 import type { Area } from "@/types/entry";
 import { canOwnArea } from "@/utils/entities/entityForm";
@@ -108,8 +107,8 @@ const form = usePlaceForm({
     if (area !== undefined) await props.saveChanges({ areaId: area });
   },
 });
-const { folder, areaId, isEdited, reset } = form;
-const isLocked = computed(() => props.isBusy || form.isSaving.value);
+const { folder, areaId, isEdited, isSaving, reset } = form;
+const isLocked = computed(() => props.isBusy || isSaving.value);
 
 /** With the name it has in HA (not one typed under "Identität" and not saved yet). */
 const mayOwnArea = computed(() =>
@@ -125,8 +124,6 @@ const areaFromDeviceText = computed(() =>
   t("entity.areaFromDevice", { area: deviceAreaName.value, device: deviceLabel.value }),
 );
 
-/** Value of "+ Neuer Bereich …"; never saved. */
-const NEW_AREA = "__new_area__";
 const areaOptions = computed(() => [
   {
     value: null,
@@ -137,13 +134,6 @@ const areaOptions = computed(() => [
   ...props.areas.map((area) => ({ value: area.areaId, label: area.name })),
   { value: NEW_AREA, label: t("areas.newAreaOption") },
 ]);
-
-const areasStore = useAreasStore();
-watch(areaId, (next, previous) => {
-  if (next !== NEW_AREA) return;
-  areaId.value = previous;
-  areasStore.startCreate((area) => (areaId.value = area.areaId));
-});
 </script>
 
 <style scoped>
