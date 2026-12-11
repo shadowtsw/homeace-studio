@@ -101,7 +101,7 @@
         </FormField>
 
         <SettingsRow
-          v-if="repeat === 'once' && steps.length"
+          v-if="repeat === 'once' && steps.length > 0"
           class="notify-form__row"
           :title="t('battery.notify.again', { steps: stepsText })"
         >

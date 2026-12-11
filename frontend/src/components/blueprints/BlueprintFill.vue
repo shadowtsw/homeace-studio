@@ -7,7 +7,7 @@
       <div class="blueprint-fill__kicker">
         {{ t("blueprints.fill.kicker", { name: current.blueprintName }) }}
       </div>
-      <h1>{{ current.name.trim() || t("blueprints.fill.noName") }}</h1>
+      <h1>{{ title }}</h1>
     </header>
 
     <div class="blueprint-fill__scroll">
@@ -240,6 +240,11 @@ const isLeaving = ref(false);
 const tileDrop = useFillTileDrop();
 
 const current = computed(() => fillStore.fill);
+/** The flow's name as typed so far, or "Ohne Namen". */
+const title = computed(() => {
+  const name = current.value?.name.trim() ?? "";
+  return name === "" ? t("blueprints.fill.noName") : name;
+});
 
 const areaOptions = computed(() => [
   { value: NONE, label: t("blueprints.fill.noArea") },

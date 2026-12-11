@@ -90,7 +90,7 @@ function innerOf(params: URLSearchParams): UnpackedLink {
   // URLSearchParams decodes the value; two values would leave it open which one is meant
   const values = params.getAll(BLUEPRINT_URL_PARAM);
   const inner = values.length === 1 ? (values[0] ?? "").trim() : "";
-  return inner
+  return inner !== ""
     ? { kind: "inner", link: inner }
     : { kind: "refused", problem: FETCH_PROBLEM.haLink };
 }
@@ -196,7 +196,7 @@ export async function fetchBlueprintText({
 
     const text = await readLimited(response, controller);
     if (text === null) return { isOk: false, problem: FETCH_PROBLEM.tooLarge };
-    if (!text.trim()) return { isOk: false, problem: FETCH_PROBLEM.empty };
+    if (text.trim() === "") return { isOk: false, problem: FETCH_PROBLEM.empty };
     return { isOk: true, text, sourceUrl: storedSourceUrl(link) };
   } catch {
     return {
@@ -243,6 +243,6 @@ async function readLimited(
 export async function readBlueprintFile(file: Blob): Promise<FetchResult> {
   if (file.size > MAX_BLUEPRINT_BYTES) return { isOk: false, problem: FETCH_PROBLEM.tooLarge };
   const text = await file.text();
-  if (!text.trim()) return { isOk: false, problem: FETCH_PROBLEM.empty };
+  if (text.trim() === "") return { isOk: false, problem: FETCH_PROBLEM.empty };
   return { isOk: true, text, sourceUrl: null };
 }

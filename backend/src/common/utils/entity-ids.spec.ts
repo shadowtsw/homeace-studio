@@ -1,4 +1,4 @@
-import { entityIdsIn } from "./entity-ids";
+import { ENTITY_ID_PATTERN, entityIdsIn } from "./entity-ids";
 
 describe("entityIdsIn", () => {
   it("reads a single ID, a list and comma-separated text", () => {
@@ -16,5 +16,16 @@ describe("entityIdsIn", () => {
     expect(entityIdsIn(undefined)).toEqual([]);
     expect(entityIdsIn({ entity_id: "light.a" })).toEqual([]);
     expect(entityIdsIn("")).toEqual([]);
+  });
+});
+
+describe("ENTITY_ID_PATTERN", () => {
+  it("takes a whole entity ID and nothing else", () => {
+    expect(ENTITY_ID_PATTERN.test("sensor.living_room_2")).toBe(true);
+    expect(ENTITY_ID_PATTERN.test("3d_printer.nozzle")).toBe(true);
+    expect(ENTITY_ID_PATTERN.test("Light.kitchen")).toBe(false);
+    expect(ENTITY_ID_PATTERN.test("light.kitchen.extra")).toBe(false);
+    expect(ENTITY_ID_PATTERN.test("light.")).toBe(false);
+    expect(ENTITY_ID_PATTERN.test(" light.kitchen")).toBe(false);
   });
 });

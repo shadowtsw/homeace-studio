@@ -90,21 +90,20 @@
 </template>
 
 <script setup lang="ts">
-import { useIntervalFn } from "@vueuse/core";
 import { computed, onBeforeUnmount, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import SaveFooter from "@/components/common/SaveFooter.vue";
+import { useRunningNote } from "@/composables/blueprints/useRunningNote";
+import { useValueTiles } from "@/composables/blueprints/useValueTiles";
 import { useRequiredFields } from "@/composables/forms/useRequiredFields";
-import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
-import { buildForm, FIELD_STATE, VALUE_PROBLEM } from "@/core/blueprints/formModel";
+import { buildForm, FIELD_STATE } from "@/core/blueprints/formModel";
 import { formInputsOf } from "@/core/blueprints/prefill";
 import { INGREDIENT_ROLE, type Recipe } from "@/core/blueprints/recipe";
 import type { Raw } from "@/core/blueprints/tree";
 import {
   fetchBlueprintValues,
-  fetchRunning,
   saveBlueprintValues,
   type BlueprintFlowValues,
 } from "@/services/blueprintsService";
@@ -112,23 +111,15 @@ import { useBlueprintFillStore, type FillSession } from "@/stores/blueprintFillS
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useDraftsStore } from "@/stores/draftsStore";
-import { useLookupsStore } from "@/stores/lookupsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
-import { givenValues, thingText } from "@/utils/blueprints/fillValues";
-import { helperIdOf } from "@/utils/blueprints/helperValues";
-import { isEmptyValue, valueText } from "@/utils/blueprints/ingredientText";
+import { givenValues } from "@/utils/blueprints/fillValues";
 import { valuesFor } from "@/utils/blueprints/versionTargets";
 
 import ConditionalDialog from "./ConditionalDialog.vue";
 import FillValue from "./FillValue.vue";
 import RecipeView from "./RecipeView.vue";
-import type { TileNote, TileTone } from "./RecipeTile.vue";
-
-const PROBLEM_CODES: ReadonlySet<string> = new Set(Object.values(VALUE_PROBLEM));
-/** How often the save line asks whether a run is in progress, while there is something to save. */
-const RUNNING_POLL_MS = 5000;
 
 /**
  * The flow tab of an automation or script made from a blueprint (0.17 scene A4, dummy version 74):
@@ -145,10 +136,8 @@ const fillStore = useBlueprintFillStore();
 const blueprints = useBlueprintsStore();
 const versions = useBlueprintVersionsStore();
 const drafts = useDraftsStore();
-const lookups = useLookupsStore();
 const messages = useMessagesStore();
 const toasts = useToastStore();
-const flowTexts = useFlowTexts();
 
 /** What HA has stored, with the blueprint it comes from. */
 const stored = ref<BlueprintFlowValues | null>(null);
@@ -221,12 +210,6 @@ watch(recipe, (current) => fillStore.setEntrySession(current ? (session as FillS
   immediate: true,
 });
 onBeforeUnmount(() => fillStore.setEntrySession(null));
-
-const names = computed<Record<string, string>>(() => ({
-  ...Object.fromEntries(lookups.areas.map((area) => [area.areaId, area.name])),
-  ...Object.fromEntries(fillStore.devices.map((device) => [device.deviceId, device.name])),
-  ...lookups.entityNames,
-}));
 
 const form = computed(() =>
   recipe.value
@@ -302,64 +285,13 @@ const required = useRequiredFields(() =>
     ),
 );
 
-function toneOf(key: string): TileTone | null {
-  if (fieldOf(key)?.state === FIELD_STATE.wrong) return "wrong";
-  return fieldOf(key)?.state === FIELD_STATE.missing ? "missing" : null;
-}
-
-function noteOf(key: string): TileNote | null {
-  const problem = fieldOf(key)?.problems[0];
-  if (!problem) return helperNote(key, values.value[key]);
-  const code = PROBLEM_CODES.has(problem.code) ? problem.code : VALUE_PROBLEM.wrongType;
-  return { text: t(`blueprints.fill.problems.${code}`), isWarning: true };
-}
-
-function placeText(key: string): string | null {
-  const ingredient = ingredientOf(key);
-  const value = values.value[key];
-  if (!ingredient || isEmptyValue(value)) return null;
-  if (ingredient.field === FIELD_KIND.thing) {
-    const more = (count: number) => t("blueprints.fill.more", { count });
-    return thingText({ value, names: names.value, more }) || null;
-  }
-  return (
-    valueText({
-      ingredient,
-      value,
-      entityNames: names.value,
-      texts: flowTexts.value,
-      fromHelper: (name) => t("blueprints.fill.fromHelper", { name }),
-      fromConditional: (count) => t("blueprints.conditional.cases", { count }),
-      ownSteps: (count) => t("blueprints.fill.ownSteps", { count }, count),
-      yamlLines: (count) => t("blueprints.fill.yamlLines", { count }, count),
-    }) || null
-  );
-}
-
-/** A helper in place of the value: what it holds right now ("aus dem Helfer, gerade 21 °C"). */
-function helperNote(key: string, value: unknown): TileNote | null {
-  const ingredient = ingredientOf(key);
-  const helperId = ingredient ? helperIdOf({ field: ingredient.field, value }) : null;
-  const entity = helperId ? lookups.entities.find((item) => item.entityId === helperId) : null;
-  if (!entity) return null;
-  const state = entity.unit ? `${entity.state} ${entity.unit}` : entity.state;
-  return { text: t("blueprints.fill.helperNow", { state }), isWarning: false };
-}
-
-/** "Nur meine": stored in the entry (even if equal to the default), changed now, or to look at. */
-function isMine(key: string): boolean {
-  const state = fieldOf(key)?.state;
-  return (
-    Object.hasOwn(saved.value ?? {}, key) ||
-    Object.hasOwn(values.value, key) ||
-    state === FIELD_STATE.wrong ||
-    state === FIELD_STATE.missing
-  );
-}
-
-function isOpenPlace(key: string): boolean {
-  return fieldOf(key)?.state === FIELD_STATE.missing;
-}
+// What the tiles say: wrong or missing, a problem or a helper's state, the value in a place
+const { names, toneOf, noteOf, placeText, isMine, isOpenPlace } = useValueTiles({
+  values,
+  saved,
+  fieldOf,
+  ingredientOf,
+});
 
 // "Wert eintragen …": the newest version is read, the values it no longer has are left out, and
 // the first missing tile is marked (dummy version 73)
@@ -386,22 +318,11 @@ watch(
   { immediate: true },
 );
 
-// Point 11 of the rest package: saving ends a run in progress, so the save line says so while
-// one runs; asked again every few seconds while there is something to save
-const isRunning = ref(false);
-useIntervalFn(
-  async () => {
-    if (!isDirty.value && !filling.value) {
-      isRunning.value = false;
-      return;
-    }
-    const entityId = props.entry.entityId;
-    const running = await fetchRunning([entityId]).catch((): string[] => []);
-    if (entityId === props.entry.entityId) isRunning.value = running.includes(entityId);
-  },
-  RUNNING_POLL_MS,
-  { immediateCallback: true },
-);
+// Saving ends a run in progress: the save line says so while one runs (point 11)
+const { isRunning } = useRunningNote({
+  entityId: () => props.entry.entityId,
+  isWanted: () => isDirty.value || filling.value !== null,
+});
 
 async function save(): Promise<void> {
   if (!required.check() || !stored.value) return;
@@ -410,7 +331,8 @@ async function save(): Promise<void> {
   const next = givenValues(values.value);
   if (filling.value) {
     // Saving the values for the newest version is what moves it onto that one
-    if (await versions.finishFilling(next)) {
+    const isMoved = await versions.finishFilling(next);
+    if (isMoved) {
       drafts.dropBlueprintValues(entityId);
       stored.value = null;
       await loadStored(entityId);

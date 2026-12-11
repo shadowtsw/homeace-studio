@@ -33,54 +33,17 @@
 </template>
 
 <script setup lang="ts">
-import {
-  computed,
-  nextTick,
-  onBeforeUnmount,
-  onMounted,
-  ref,
-  toRef,
-  useTemplateRef,
-  watch,
-} from "vue";
+import { computed, nextTick, toRef, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import AnchorTimeline from "@/components/common/timeline/AnchorTimeline.vue";
-import type {
-  TimelineDropLook,
-  TimelineItem,
-  TimelinePoint,
-  TimelineRow,
-  TimelineSign,
-} from "@/components/common/timeline/timelineTypes";
+import type { TimelinePoint } from "@/components/common/timeline/timelineTypes";
 import { useScheduleEditor } from "@/composables/schedules/useScheduleEditor";
+import { useScheduleNow } from "@/composables/schedules/useScheduleNow";
+import { useScheduleTimeline } from "@/composables/schedules/useScheduleTimeline";
 import { SCHEDULE_ROW_MAX_PX, SCHEDULE_ROW_MIN_PX } from "@/constants/schedules";
-import {
-  dataSignature,
-  dayOf,
-  hasData,
-  piecesOf,
-  type ScheduleBlock,
-} from "@/core/schedules/scheduleBlocks";
-import {
-  SCHEDULE_MAX_BLOCKS_PER_DAY,
-  SCHEDULE_MAX_DATA_KEYS,
-  SECONDS_PER_DAY,
-  WEEKDAYS,
-  type HaScheduleWeek,
-} from "@/core/schedules/scheduleFormat";
+import { SECONDS_PER_DAY, type HaScheduleWeek } from "@/core/schedules/scheduleFormat";
 import { useSettingsStore } from "@/stores/settingsStore";
-import { secondOfWeek } from "@/utils/schedules/scheduleNow";
-import {
-  dataText,
-  dayLong,
-  dayShort,
-  problemText,
-  rangeText,
-  startText,
-  timesText,
-  valueText,
-} from "@/utils/schedules/scheduleText";
 
 import ScheduleBlockPanel from "./ScheduleBlockPanel.vue";
 
@@ -88,7 +51,8 @@ import ScheduleBlockPanel from "./ScheduleBlockPanel.vue";
  * The week editor of a schedule helper (dummy v82): one row per day on the time line with anchors,
  * the chosen block's details beside it (below when narrow), no dialog per value. Used in the
  * settings tab and in "+ Neu → Helfer → Zeitplan". The week is HA's (`v-model`); only a real change
- * writes it back, so an opened schedule never looks edited.
+ * writes it back, so an opened schedule never looks edited. What the time line draws:
+ * `useScheduleTimeline`; the now-line: `useScheduleNow`.
  */
 
 const week = defineModel<HaScheduleWeek>({ required: true });
@@ -102,17 +66,20 @@ const props = defineProps<{
   isNew?: boolean;
 }>();
 
-/** The tones of blocks with extras, one per set of values (no extras: the accent). */
-const TONES = ["flow-if", "flow-when", "kind-script", "kind-scene"];
-/** How often the now-line moves on. */
-const NOW_EVERY_MS = 30_000;
 /** Rows in the dialog and on narrow screens. */
 const DIALOG_ROW_PX = 48;
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 const settings = useSettingsStore();
-const editor = useScheduleEditor({ scope: toRef(settings, "scheduleEditScope") });
+const scope = toRef(settings, "scheduleEditScope");
+const editor = useScheduleEditor({ scope });
 const timeline = useTemplateRef("timeline");
+const { now, nowMark } = useScheduleNow(() => props.timeZone);
+const { rows, items, legend, drop, sign } = useScheduleTimeline({
+  editor,
+  nowRow: computed(() => nowMark.value.row),
+  scope,
+});
 
 // --- HA's week in and out ---------------------------------------------------------------------
 
@@ -137,178 +104,12 @@ watch(editor.week, (value) => {
   week.value = value;
 });
 
-// --- Now ------------------------------------------------------------------------------------
-
-const now = ref(secondOfWeek(new Date(), props.timeZone));
-let clock: ReturnType<typeof setInterval> | null = null;
-
-onMounted(() => {
-  clock = setInterval(() => {
-    now.value = secondOfWeek(new Date(), props.timeZone);
-  }, NOW_EVERY_MS);
-});
-onBeforeUnmount(() => {
-  if (clock) clearInterval(clock);
-});
-watch(
-  () => props.timeZone,
-  (zone) => {
-    now.value = secondOfWeek(new Date(), zone);
-  },
-);
-
-const nowMark = computed(() => ({
-  row: dayOf(now.value),
-  at: now.value % SECONDS_PER_DAY,
-}));
-
-// --- What the time line draws -----------------------------------------------------------------
-
-const rows = computed((): TimelineRow[] =>
-  WEEKDAYS.map((day, index) => ({
-    key: day,
-    label: dayShort(t, index),
-    title: dayLong(t, index),
-    isCurrent: index === nowMark.value.row,
-  })),
-);
-
-/** The blocks as they would be after letting go, while dragging. */
-const shown = computed((): ScheduleBlock[] => {
-  const drag = editor.drag.value;
-  if (!drag?.isMoved) return editor.blocks.value;
-
-  return [
-    ...editor.blocks.value.map((block) => drag.preview.get(block.id) ?? block),
-    ...drag.ghosts,
-  ];
-});
-
-const movingIds = computed(() => {
-  const drag = editor.drag.value;
-  if (!drag?.isMoved) return new Set<string>();
-  return new Set([...drag.preview.keys(), ...drag.ghosts.map((ghost) => ghost.id)]);
-});
-
-/** Sets of extras in the order they first appear; each gets the next tone. */
-const signatures = computed(() => {
-  const seen: string[] = [];
-  for (const block of editor.blocks.value) {
-    const signature = dataSignature(block.data);
-    if (hasData(block) && !seen.includes(signature)) seen.push(signature);
-  }
-  return seen;
-});
-
-function toneOf(block: Pick<ScheduleBlock, "data">): Record<string, string> {
-  const index = signatures.value.indexOf(dataSignature(block.data));
-  if (!hasData(block) || index < 0) {
-    return { "--tone": "var(--accent)", "--tone-soft": "var(--accent-soft)" };
-  }
-  const name = TONES[index % TONES.length];
-  return { "--tone": `var(--${name})`, "--tone-soft": `var(--${name}-soft)` };
-}
-
-const items = computed((): TimelineItem[] => {
-  const groupIds = new Set(editor.targets.value.map((block) => block.id));
-  const isOne = settings.scheduleEditScope === "one";
-  const twinIds = isOne ? new Set(editor.group.value.map((block) => block.id)) : new Set<string>();
-  const isRefused = editor.drag.value?.isMoved === true && !editor.drag.value.check.isOk;
-
-  return shown.value.map((block) => {
-    const times = timesText(block);
-    const values = Object.values(block.data);
-    const first = values.length > 0 ? valueText({ t, locale: locale.value, value: values[0] }) : "";
-    const extras = hasData(block)
-      ? ` · ${dataText({ t, locale: locale.value, data: block.data })}`
-      : "";
-    let look: TimelineItem["look"] = "";
-    if (block.id === editor.selectedId.value) look = "chosen";
-    else if (groupIds.has(block.id)) look = "group";
-    else if (twinIds.has(block.id)) look = "twin";
-
-    return {
-      id: block.id,
-      pieces: piecesOf(block).map((piece) => ({ ...piece, row: piece.day })),
-      labels: [...(first ? [`${times} · ${first}`] : []), times, startText(block)],
-      tone: toneOf(block),
-      look,
-      isRefused: isRefused && movingIds.value.has(block.id),
-      title: `${rangeText(t, block)}${extras}`,
-    };
-  });
-});
-
-const legend = computed(() =>
-  signatures.value.map((signature) => {
-    const block = editor.blocks.value.find((item) => dataSignature(item.data) === signature);
-    const data = block?.data ?? {};
-    return {
-      key: signature,
-      tone: toneOf({ data }),
-      text: dataText({ t, locale: locale.value, data }),
-    };
-  }),
-);
-
 /** In the detail the rows grow with the window height, so the week fills the column. */
 const rowHeight = computed(() =>
   props.isInDetail
     ? `clamp(${SCHEDULE_ROW_MIN_PX}px, calc((100dvh - 440px) / 7), ${SCHEDULE_ROW_MAX_PX}px)`
     : `${DIALOG_ROW_PX}px`,
 );
-
-// --- Dragging: the rows light up, the sign says what letting go does ------------------------------
-
-const max = { blocks: SCHEDULE_MAX_BLOCKS_PER_DAY, extras: SCHEDULE_MAX_DATA_KEYS };
-
-const drop = computed((): TimelineDropLook | null => {
-  const drag = editor.drag.value;
-  if (!drag?.isMoved) return null;
-  const fit = new Set(
-    shown.value
-      .filter((block) => movingIds.value.has(block.id))
-      .flatMap((block) => piecesOf(block).map((piece) => piece.day)),
-  );
-  return { rows: fit, under: drag.row, isOk: drag.check.isOk };
-});
-
-const sign = computed((): TimelineSign | null => {
-  const drag = editor.drag.value;
-  if (!drag?.isMoved) return null;
-  if (!drag.check.isOk) {
-    const why = problemText({
-      t,
-      problem: {
-        code: drag.check.reason,
-        ...(drag.check.reason === "overlap" ? { hit: drag.check.hit } : {}),
-      },
-      max,
-    });
-    return { text: t("schedule.drag.no", { why }), isOk: false };
-  }
-  if (drag.mode === "draw") {
-    const first = drag.ghosts[0];
-    const last = drag.ghosts[drag.ghosts.length - 1];
-    if (!first || !last) return null;
-    const days =
-      drag.ghosts.length > 1
-        ? `${dayShort(t, dayOf(first.start))}–${dayShort(t, dayOf(last.start))}`
-        : dayShort(t, dayOf(first.start));
-    return { text: t("schedule.drag.new", { days, times: timesText(first) }), isOk: true };
-  }
-  const moved = [...drag.preview.values()];
-  const chosen = drag.preview.get(editor.selectedId.value ?? "") ?? moved[0];
-  if (!chosen) return null;
-  return {
-    text: t(
-      "schedule.drag.place",
-      { range: rangeText(t, chosen), count: moved.length },
-      moved.length,
-    ),
-    isOk: true,
-  };
-});
 
 // --- Gestures ---------------------------------------------------------------------------------
 
@@ -342,10 +143,10 @@ function onKey({ id, event }: { id: string; event: KeyboardEvent }): void {
 
   if (event.key === "Delete" || event.key === "Backspace") editor.removeSelected();
   else if (event.key === "Escape") editor.select(null);
-  else if (step) {
+  else if (step !== undefined) {
     const edge = event.shiftKey ? "end" : event.altKey ? "start" : "both";
     editor.nudge({ edge, step });
-  } else if (days) editor.moveDays(days);
+  } else if (days !== undefined) editor.moveDays(days);
   else return;
 
   // Only the choice ends, never the dialog around it

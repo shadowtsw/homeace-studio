@@ -34,10 +34,10 @@ import {
   type HelperType,
 } from "./helpers.constants";
 import type { HelperRepository } from "./repositories/helper.repository";
-import { SWITCH_AS_HANDLER } from "./switch-as/switch-as-kinds";
+import { SWITCH_AS_INTEGRATION } from "./switch-as/switch-as-kinds";
 import { SwitchAsService } from "./switch-as/switch-as.service";
 import { TemplateHelpersService } from "./templates/template-helpers.service";
-import { TEMPLATE_HANDLER } from "./templates/template-kinds";
+import { TEMPLATE_INTEGRATION } from "./templates/template-kinds";
 
 const ENTITY_ID_SEPARATOR = ".";
 
@@ -160,12 +160,12 @@ export class HelpersService {
       await this.groupHelpers.delete(entityId);
       return;
     }
-    if (registration.platform === TEMPLATE_HANDLER) {
+    if (registration.platform === TEMPLATE_INTEGRATION) {
       await this.templateHelpers.delete(entityId);
       return;
     }
 
-    if (registration.platform === SWITCH_AS_HANDLER) {
+    if (registration.platform === SWITCH_AS_INTEGRATION) {
       await this.switchAs.delete(entityId);
       return;
     }
@@ -248,7 +248,7 @@ export class HelpersService {
     if (registration?.platform === GROUP_PLATFORM) {
       return this.groupHelpers.copy({ entityId, name, categoryPath });
     }
-    if (registration?.platform === TEMPLATE_HANDLER) {
+    if (registration?.platform === TEMPLATE_INTEGRATION) {
       return this.templateHelpers.copy({ entityId, name, categoryPath });
     }
 

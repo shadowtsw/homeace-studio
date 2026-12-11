@@ -1,0 +1,189 @@
+import { nextTick, type ComputedRef, type Ref } from "vue";
+import { useI18n } from "vue-i18n";
+
+import type FlowView from "@/components/flow/FlowView.vue";
+import { onlyUsedIn } from "@/core/blueprints/ownEdit";
+import type { Ingredient, Recipe } from "@/core/blueprints/recipe";
+import { THING_SELECTORS } from "@/core/blueprints/selectors";
+import { valueAt } from "@/core/blueprints/tree";
+import { useOwnBlueprintStore, type OwnDraft } from "@/stores/ownBlueprintStore";
+import { useToastStore } from "@/stores/toastStore";
+import type { ChipEdit, FlowChange } from "@/types/editor";
+import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
+import { plainCopy } from "@/utils/plainCopy";
+import { markedFlow } from "@/utils/blueprints/recipeFlow";
+
+import type { TileWindow } from "./useRecipePlaces";
+
+/** What RecipeView's flow view offers to the recipe around it. */
+type FlowViewApi = Pick<InstanceType<typeof FlowView>, "openEditor" | "openMenu" | "close">;
+
+export type RecipeFlowEditOptions = {
+  /** The own blueprint being edited; none while only looking or filling in. */
+  draft: () => OwnDraft | null | undefined;
+  recipe: () => Recipe;
+  root: Ref<HTMLElement | null>;
+  flowView: Ref<FlowViewApi | null>;
+  byKey: ComputedRef<Map<string, Ingredient>>;
+  marked: Ref<string | null>;
+  markedFixed: Ref<string | null>;
+  tileWindow: Ref<TileWindow | null>;
+  windowFixed: ComputedRef<FixedPlace | null>;
+  /** Opens the window at the tile of a place, once the card shows it. */
+  openWindowAt: (id: string, options?: { isNameFocused?: boolean }) => void;
+};
+
+/** The id the flow view gives a block appended to this list. */
+function newBlockId(recipe: Recipe, listPath: (string | number)[]): string {
+  const list = valueAt(markedFlow(recipe), listPath.join("."));
+  const length = Array.isArray(list) ? list.length : list === undefined ? 0 : 1;
+  return [...listPath, length].join(".");
+}
+
+/** HA's selector for a new thing ingredient: what the step's field takes. */
+function thingSelector(edit: ChipEdit) {
+  const editor = edit.editor;
+  if (editor.type === "area") return { kind: "area", options: {} };
+  if (editor.type !== "entity") return { kind: "entity", options: {} };
+  const isTarget = edit.path.at(-2) === "target";
+  const filter = editor.domains.length > 0 ? { domain: editor.domains } : {};
+  return isTarget
+    ? { kind: "target", options: { entity: [filter] } }
+    : {
+        kind: "entity",
+        options: { filter: [filter], ...(editor.isMultiple ? { multiple: true } : {}) },
+      };
+}
+
+/**
+ * The flow editor on an own blueprint in RecipeView (scene E2): a change of the flow keeps the
+ * marks in step and names what left the recipe, a new step that needs a thing asks which
+ * ingredient brings it, and "Wert ändern" of a fixed value opens the flow's own value editor.
+ */
+export function useRecipeFlowEdit({
+  draft,
+  recipe,
+  root,
+  flowView,
+  byKey,
+  marked,
+  markedFixed,
+  tileWindow,
+  windowFixed,
+  openWindowAt,
+}: RecipeFlowEditOptions) {
+  const { t } = useI18n();
+  const own = useOwnBlueprintStore();
+  const toasts = useToastStore();
+
+  function onFlowChange(change: FlowChange): void {
+    const current = draft();
+    if (!current) return;
+    const newBlock = change.type === "insert" ? newBlockId(current.recipe, change.listPath) : null;
+    const dropped = own.changeFlow(current, change);
+    if (marked.value && !byKey.value.has(marked.value)) marked.value = null;
+    if (markedFixed.value && valueAt(current.recipe.flow, markedFixed.value) === undefined) {
+      markedFixed.value = null;
+    }
+    if (dropped.length > 0) {
+      toasts.show({
+        text: t("blueprints.own.droppedWithStep", {
+          names: dropped.map((item) => t("blueprints.own.quoted", { name: item.name })).join(", "),
+        }),
+        tone: "info",
+      });
+    }
+    // A new step that needs a thing asks right away which ingredient brings it (dummy version 72)
+    if (newBlock) {
+      void nextTick(() => {
+        const block = root.value?.querySelector(`[data-block-id="${CSS.escape(newBlock)}"]`);
+        block?.scrollIntoView({ block: "nearest" });
+        block
+          ?.querySelector<HTMLElement>(".flow-block-chip--entity.flow-block-chip--missing")
+          ?.click();
+      });
+    }
+  }
+
+  /** "Löschen" of a step names what leaves the recipe with it. */
+  function removeNote(block: { id: string }): string | null {
+    const current = draft();
+    if (!current) return null;
+    const gone = onlyUsedIn(plainCopy(current.recipe), block.id);
+    if (gone.length === 0) return null;
+    return t(
+      "blueprints.own.removeNote",
+      { names: gone.map((item) => t("blueprints.own.quoted", { name: item.name })).join(", ") },
+      gone.length,
+    );
+  }
+
+  /** Things of the recipe a value editor of this kind can take. */
+  function thingsFor(edit: ChipEdit): Ingredient[] {
+    const kinds =
+      edit.editor.type === "area" ? new Set(["area"]) : new Set(["entity", "target", "device"]);
+    return recipe().ingredients.filter(
+      (item) => THING_SELECTORS.has(item.selector.kind) && kinds.has(item.selector.kind),
+    );
+  }
+
+  /** "Welche Zutat?": a thing of a step is an ingredient, never an entity of this home. */
+  function askThing({ edit, anchor }: { edit: ChipEdit; anchor: HTMLElement }): boolean {
+    const current = draft();
+    if (!current || (edit.editor.type !== "entity" && edit.editor.type !== "area")) return false;
+    const options = [
+      ...thingsFor(edit).map((item) => ({
+        value: `in:${item.key}`,
+        label: item.name,
+        icon: "mdi-puzzle-outline",
+      })),
+      {
+        value: "new",
+        label: t("blueprints.own.newIngredient"),
+        sub: t("blueprints.own.newIngredientSub"),
+        isSubPlain: true,
+        icon: "mdi-plus",
+      },
+    ];
+    flowView.value?.openMenu({
+      title: t("blueprints.own.whichIngredient", { what: edit.title }),
+      options,
+      anchor,
+      onPick: (value) => {
+        flowView.value?.close();
+        const path = edit.path.join(".");
+        if (value.startsWith("in:")) {
+          own.useIngredientAt(current, { path, key: value.slice(3) });
+          marked.value = value.slice(3);
+        } else {
+          const key = own.newIngredientAt(current, {
+            path,
+            name: edit.title || t("blueprints.own.thingName"),
+            selector: thingSelector(edit),
+          });
+          marked.value = key;
+          toasts.show({
+            text: t("blueprints.own.newThing", { name: byKey.value.get(key)?.name ?? key }),
+            tone: "info",
+          });
+          openWindowAt(`in:${key}`, { isNameFocused: true });
+        }
+      },
+    });
+    return true;
+  }
+
+  /** "Wert ändern" of a fixed value: the flow's own value editor at its place. */
+  function editFixedValue(): void {
+    const fixed = windowFixed.value;
+    if (!fixed) return;
+    const chip = root.value?.querySelector<HTMLElement>(
+      `[data-fixed="${CSS.escape(fixed.path)}"] .flow-block-chip`,
+    );
+    const anchor = chip ?? tileWindow.value?.anchor;
+    tileWindow.value = null;
+    if (anchor) flowView.value?.openEditor({ edit: fixed.edit, anchor });
+  }
+
+  return { onFlowChange, removeNote, askThing, editFixedValue };
+}

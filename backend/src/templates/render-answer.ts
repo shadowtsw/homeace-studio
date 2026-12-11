@@ -1,9 +1,8 @@
+import { ENTITY_ID_PATTERN } from "../common/utils/entity-ids";
 import { isRecord } from "../common/utils/record";
 import { MAX_ERROR_LENGTH, MAX_RESULT_LENGTH, MAX_WATCHED } from "./templates.constants";
 import type { RenderAnswer } from "./templates.repository";
 
-/** An entity ID as HA writes it; anything else in HA's listeners is left out. */
-const ENTITY_ID = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 const TAB = 9;
 const LINE_FEED = 10;
 const CARRIAGE_RETURN = 13;
@@ -76,7 +75,7 @@ export function renderAnswerOf(event: unknown): RenderAnswer {
   const listeners = isRecord(event.listeners) ? event.listeners : {};
   const entities = Array.isArray(listeners.entities)
     ? listeners.entities
-        .filter((id): id is string => typeof id === "string" && ENTITY_ID.test(id))
+        .filter((id): id is string => typeof id === "string" && ENTITY_ID_PATTERN.test(id))
         .slice(0, MAX_WATCHED)
     : [];
 

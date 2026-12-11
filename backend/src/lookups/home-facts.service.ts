@@ -19,11 +19,15 @@ export class HomeFactsService {
 
   /** The home as `buildForm` checks values against it. */
   async facts(): Promise<HomeFacts> {
-    return toHomeFacts(await this.sources());
+    const sources = await this.sources();
+
+    return toHomeFacts(sources);
   }
 
   async devices(): Promise<DeviceOption[]> {
-    return toDeviceOptions(await this.sources());
+    const sources = await this.sources();
+
+    return toDeviceOptions(sources);
   }
 
   private async sources(): Promise<HomeSources> {

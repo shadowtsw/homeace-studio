@@ -19,8 +19,22 @@ export const TEMPLATE_MAX_LENGTH = 10_000;
 /** Longer than any unit HA knows ("m³/h", "μg/m³", "kWh/100km"); HA itself has no limit. */
 export const TEMPLATE_UNIT_MAX_LENGTH = 32;
 
-/** The kinds HomeAce creates and changes; the others are read, changed in HA. */
-export type TemplateKind = "sensor" | "binary_sensor";
+/**
+ * The kinds of template helper HomeAce creates and changes (0.17.0); the others are read here and
+ * changed in HA. Switch and button follow in a patch.
+ */
+export const EDITABLE_TEMPLATE_KINDS = ["sensor", "binary_sensor"] as const;
+
+export type EditableTemplateKind = (typeof EDITABLE_TEMPLATE_KINDS)[number];
+
+export const isEditableTemplateKind = (kind: string): kind is EditableTemplateKind =>
+  (EDITABLE_TEMPLATE_KINDS as readonly string[]).includes(kind);
+
+/**
+ * Settings an older HA takes only when a helper is created (binary sensor's device class before HA
+ * 2026.5): the backend names them, the form shows them locked.
+ */
+export type LockableSetting = "deviceClass" | "stateClass" | "unit";
 
 /** A template helper's settings as HomeAce shows and changes them; null leaves a field empty. */
 export type TemplateSettings = {
@@ -56,7 +70,7 @@ export type TemplateProblem = (typeof TEMPLATE_PROBLEM)[keyof typeof TEMPLATE_PR
 const CONTROL_CHARACTER = /\p{Cc}/u;
 
 /** The device classes HA knows for a kind. */
-export function deviceClassesOf(kind: TemplateKind): readonly string[] {
+export function deviceClassesOf(kind: EditableTemplateKind): readonly string[] {
   return kind === "sensor" ? SENSOR_DEVICE_CLASSES : BINARY_SENSOR_DEVICE_CLASSES;
 }
 
@@ -77,7 +91,7 @@ export function templateProblemOf({
   kind,
   settings,
 }: {
-  kind: TemplateKind;
+  kind: EditableTemplateKind;
   settings: TemplateSettings;
 }): TemplateProblem | null {
   if (settings.state.trim() === "") return TEMPLATE_PROBLEM.stateEmpty;
