@@ -132,7 +132,7 @@ Not yet: helpers for durations, "Ansehen, was sich ändert" before replacing a b
 | The card "Identität" (name, explanation, author, source) in B and on every own blueprint | `components/blueprints/OwnIdentityCard.vue`, `editIdentity` in `stores/ownBlueprintStore.ts` |
 | "Blueprint teilen": the page, its state (open, decisions, check, jump), where a finding is changed, framed lines | `components/blueprints/BlueprintShare.vue` (button in `BlueprintDetail.vue`, shown by `StudioDetail.vue`), `stores/blueprintShareStore.ts`, `utils/blueprints/shareBits.ts`, `goTo` in `RecipeView.vue`, `utils/downloadText.ts` |
 | Versions (package 6): list per blueprint, the move dialog's state, moving, "Wert eintragen …", "Datei entfernen" | `stores/blueprintVersionsStore.ts` |
-| "Für welche Automationen soll Version N gelten?" (save and move): rows, hints, picks | `components/blueprints/VersionTargetDialog.vue`, `utils/blueprints/versionTargets.ts`; save in `BlueprintDetail.vue` (`askSave`), move in `BlueprintMoveDialog.vue` (mounted in `StudioDialogs.vue`) |
+| "Für welche Automationen soll Version N gelten?" (save and move): rows, hints, picks | `components/blueprints/VersionTargetDialog.vue`, `utils/blueprints/versionTargets.ts`; save in `BlueprintDetail.vue` through `composables/blueprints/useOwnSave.ts` (`askSave`), move in `BlueprintMoveDialog.vue` (mounted in `StudioDialogs.vue`) |
 | Tab "Versionen" (E3 a) and its compare dialog with "Version N zurückholen …" | `BlueprintVersions.vue`, `BlueprintVersionDialog.vue` (on the shared frame `versions/VersionDialogFrame.vue`), `utils/blueprints/recipeVersionLines.ts`; the restored draft in `ownBlueprintStore.restoreInto` |
 | Frozen copies folded into their blueprint's row (`older`), `byUser` still per file | `foldCopies` in `utils/blueprints/blueprintList.ts`, `stores/blueprintsStore.ts` (`allRows`, `rows`) |
 | "Aus Blueprint: X · Version 2, es gibt Version 3" and "Auf Version N umstellen …" in the automation | `EntryDetailHeader.vue`; the list row's mark and tooltip in `EntryListRow.vue` |
@@ -246,12 +246,12 @@ back through `unmarkedFlow` to `!input`, ingredients without a place drop out (`
 toast names them). A new step asks "Welche Zutat?" for its thing. The save line lists the changes;
 with no automation on the main file, saving writes at once (`PUT …/own`, `stayOn: []`), unless the
 plan it asks first has something not shown yet (see below): then that line shows and the next click
-saves. While the draft has changes, `BlueprintDetail` asks `POST …/own/plan` 0.8 s after the last
+saves. While the draft has changes, `BlueprintDetail` (`useOwnSave`) asks `POST …/own/plan` 0.8 s after the last
 change (`preview`) and shows above the save line which versions would drop for the size, and, with
 no dialog to come, that the file was changed outside HomeAce (`planNotices`).
 
 **Next version** (E, dialog "Für welche Automationen soll Version N gelten?"):
-`BlueprintDetail.askSave` → `POST …/own/plan` and `POST …/flows/running` → `VersionTargetDialog`
+`useOwnSave.askSave` (in `BlueprintDetail`) → `POST …/own/plan` and `POST …/flows/running` → `VersionTargetDialog`
 (a row with a missing required value is never picked; the same notices above the list, known from
 the preview when it opens, so the fixed-height dialog does not jump) → `PUT …/own` with `stayOn` =
 the ones not picked, the save line's words as `note` and the plan's `dropping` as `allowDrop`
