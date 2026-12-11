@@ -98,12 +98,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, ref } from "vue";
+
+import { useTimelineLabels, type ShownPiece } from "@/composables/timeline/useTimelineLabels";
+import { useTimelinePointer } from "@/composables/timeline/useTimelinePointer";
 
 import type {
   TimelineDropLook,
   TimelineItem,
-  TimelinePiece,
   TimelinePoint,
   TimelineRow,
   TimelineSign,
@@ -115,20 +117,10 @@ import type {
  * press on an item (with the anchor grabbed) or a free spot, the pointer moving, letting go,
  * cancelling (Escape, a right click, the button lost), keys on an item. What they do decides the
  * caller, who also says which rows light up and what the sign at the pointer says, like every drop
- * area of the app.
+ * area of the app. Gestures: `useTimelinePointer`; labels by width: `useTimelineLabels`.
  */
 
 const TICKS = [0, 3, 6, 9, 12, 15, 18, 21, 24];
-/** A press becomes a drag after this many pixels, so a click stays a click. */
-const START_PX = 4;
-/** The anchors sit half outside the item; the label keeps this much room at each side. */
-const LABEL_PADDING_PX = 20;
-/** The font of the label (bold 11.5 px in the body font, see the style below). */
-const LABEL_FONT = "600 11.5px";
-/** Rows count as hit a little above and below. */
-const ROW_SLOP_PX = 2;
-/** Past the right end of a row by this much means "until the end of the day". */
-const PAST_END_PX = 4;
 
 const props = defineProps<{
   rows: TimelineRow[];
@@ -154,17 +146,10 @@ const emit = defineEmits<{
 
 const root = ref<HTMLElement | null>(null);
 const tracks: HTMLElement[] = [];
-const trackWidth = ref(0);
-const pointer = ref<{ x: number; y: number } | null>(null);
-let pressAt: { x: number; y: number } | null = null;
-let isMoved = false;
-let resizer: ResizeObserver | null = null;
 
 function rememberTrack(index: number, element: unknown): void {
   if (element instanceof HTMLElement) tracks[index] = element;
 }
-
-type ShownPiece = TimelinePiece & { item: TimelineItem };
 
 const piecesByRow = computed(() => {
   const byRow = new Map<number, ShownPiece[]>();
@@ -182,120 +167,7 @@ function piecesOf(row: number): ShownPiece[] {
   return piecesByRow.value.get(row) ?? [];
 }
 
-// --- The label by width (dummy v80): the longest text that fits, else a shorter one, else none --
-
-let measure: CanvasRenderingContext2D | null = null;
-let fontFamily = "";
-
-function textWidth(text: string): number {
-  if (!measure) {
-    measure = document.createElement("canvas").getContext("2d");
-    fontFamily = root.value ? getComputedStyle(root.value).fontFamily : "sans-serif";
-  }
-  if (!measure) return text.length * 7;
-  measure.font = `${LABEL_FONT} ${fontFamily}`;
-  return measure.measureText(text).width;
-}
-
-function labelOf(piece: ShownPiece): string {
-  const room = ((piece.to - piece.from) / props.span) * trackWidth.value - LABEL_PADDING_PX;
-  if (trackWidth.value === 0) return piece.item.labels[0] ?? "";
-  return piece.item.labels.find((label) => textWidth(label) <= room) ?? "";
-}
-
-// --- Pointer --------------------------------------------------------------------------------
-
-/** Row and second under the pointer; above the first row counts as the first, below as the last. */
-function pointAt(x: number, y: number): TimelinePoint | null {
-  const boxes = tracks.map((track) => track.getBoundingClientRect());
-  const first = boxes[0];
-  const last = boxes[boxes.length - 1];
-  if (!first || !last) return null;
-  let row = boxes.findIndex((box) => y >= box.top - ROW_SLOP_PX && y <= box.bottom + ROW_SLOP_PX);
-  if (row < 0) {
-    if (y < first.top) row = 0;
-    else if (y > last.bottom) row = boxes.length - 1;
-    else
-      row = Math.max(
-        0,
-        boxes.findIndex((box) => box.top > y),
-      );
-  }
-  const box = boxes[row] ?? first;
-  const fraction = Math.min(1, Math.max(0, (x - box.left) / box.width));
-  return { row, at: fraction * props.span, isPastEnd: x > box.right + PAST_END_PX };
-}
-
-function onPress(event: PointerEvent, id: string | null): void {
-  if (event.button !== 0) return;
-  const point = pointAt(event.clientX, event.clientY);
-  if (!point) return;
-  const isTouch = event.pointerType === "touch";
-  // A finger on a free spot keeps scrolling the page; a tap there still adds an hour
-  if (id || !isTouch) event.preventDefault();
-  const anchor = (event.target as Element).closest("[data-timeline-anchor]");
-  const edge = anchor?.getAttribute("data-timeline-anchor") as "start" | "end" | undefined;
-
-  pressAt = { x: event.clientX, y: event.clientY };
-  isMoved = false;
-  emit("press", { id, ...(edge ? { edge } : {}), point, isTouch });
-  window.addEventListener("pointermove", onMove);
-  window.addEventListener("pointerup", onUp);
-  window.addEventListener("pointercancel", onCancel);
-  window.addEventListener("keydown", onKey, true);
-  window.addEventListener("contextmenu", onContextMenu, true);
-  if (id) focusItem(id);
-}
-
-function onMove(event: PointerEvent): void {
-  if (!pressAt) return;
-  // The button came up where the page did not see it
-  if ((event.buttons & 1) === 0) {
-    onCancel();
-    return;
-  }
-  if (!isMoved && Math.hypot(event.clientX - pressAt.x, event.clientY - pressAt.y) < START_PX) {
-    return;
-  }
-  isMoved = true;
-  pointer.value = { x: event.clientX, y: event.clientY };
-  const point = pointAt(event.clientX, event.clientY);
-  if (point) emit("move", point);
-}
-
-function onUp(): void {
-  const wasMoved = isMoved;
-  stop();
-  emit("release", { isMoved: wasMoved });
-}
-
-function onCancel(): void {
-  stop();
-  emit("cancel");
-}
-
-function onKey(event: KeyboardEvent): void {
-  if (event.key !== "Escape") return;
-  // Only the drag ends, never the dialog around it
-  event.stopPropagation();
-  event.preventDefault();
-  onCancel();
-}
-
-function onContextMenu(event: MouseEvent): void {
-  event.preventDefault();
-  onCancel();
-}
-
-function stop(): void {
-  pressAt = null;
-  pointer.value = null;
-  window.removeEventListener("pointermove", onMove);
-  window.removeEventListener("pointerup", onUp);
-  window.removeEventListener("pointercancel", onCancel);
-  window.removeEventListener("keydown", onKey, true);
-  window.removeEventListener("contextmenu", onContextMenu, true);
-}
+const { labelOf } = useTimelineLabels({ root, tracks, span: () => props.span });
 
 function focusItem(id: string): void {
   const element = root.value?.querySelector<HTMLElement>(
@@ -304,19 +176,14 @@ function focusItem(id: string): void {
   element?.focus({ preventScroll: true });
 }
 
-onMounted(() => {
-  const first = tracks[0];
-  if (!first) return;
-  trackWidth.value = first.getBoundingClientRect().width;
-  resizer = new ResizeObserver(() => {
-    trackWidth.value = first.getBoundingClientRect().width;
-  });
-  resizer.observe(first);
-});
-
-onBeforeUnmount(() => {
-  stop();
-  resizer?.disconnect();
+const { pointer, press: onPress } = useTimelinePointer({
+  tracks,
+  span: () => props.span,
+  onPress: (press) => emit("press", press),
+  onMove: (point) => emit("move", point),
+  onRelease: (release) => emit("release", release),
+  onCancel: () => emit("cancel"),
+  focusItem,
 });
 
 defineExpose({ focusItem });
