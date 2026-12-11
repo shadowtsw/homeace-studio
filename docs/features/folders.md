@@ -35,6 +35,8 @@ unchanged, keeps the `category_id` on rename, and refuses a duplicate name withi
 | Empty folders, colors, order (`/api/folders`, overlay only) | `backend/src/categories/folders.service.ts`, `folders.controller.ts`, `folder-order.ts` |
 | Moving an entry (`POST /api/entries/:id/move`) | `backend/src/entries/entries.service.ts` → `CategoriesService.assign` |
 | Moving a plain entity (`POST /api/entities/:id/move`), its folder in `GET /api/entities` | `backend/src/categories/entity-folders.controller.ts` → `CategoriesService.moveEntity`; `backend/src/lookups/entity-options.ts` |
+| Moving several plain entities (`POST /api/entities/move`, packets of 20) | `entity-folders.controller.ts` → `CategoriesService.moveEntitiesTo` → `moveEntities` (registry read once); `frontend/src/composables/actions/useEntityBulkMove.ts` |
+| Waiting while rows move: faded rows with a spinner, "done / total" at the target folder, folders refuse a second drop (0.17.0) | `frontend/src/stores/moveProgressStore.ts`, `composables/entryList/useMovingHint.ts`; see [../ui/layout.md](../ui/layout.md#consistency) |
 | Tidy-up assistant (`/api/categories/cleanup`) | `backend/src/categories/cleanup/` (`cleanup-analysis.ts` is pure) |
 | Frontend actions with toasts (move one / many, rename dialog + inline, order, sort by area) | `frontend/src/composables/actions/useCategoryActions/` (`index.ts` puts `entryMoves.ts`, `folderRenames.ts`, `folderOrder.ts`, `areaTidy.ts` together) |
 | Rename dialog with preview of every changed HA category | `frontend/src/components/categories/RenameCategoryDialog.vue` |
