@@ -25,10 +25,11 @@ function setup() {
     file: null as Record<string, unknown> | null,
     rewrite: (config: Record<string, unknown>) => config,
   };
+  const loadStoredConfig = jest.fn(() => Promise.resolve(ha.file ?? ha.shown));
   const repository = {
     loadConfig: jest.fn(() => Promise.resolve(ha.shown)),
     loadStorageKey: jest.fn().mockResolvedValue(KEY),
-    loadStoredConfig: jest.fn(() => Promise.resolve(ha.file ?? ha.shown)),
+    loadStoredConfig,
     saveConfig: jest.fn(({ config }: { config: Record<string, unknown> }) => {
       ha.saved.push(config);
       ha.file = ha.rewrite(config);
@@ -39,7 +40,7 @@ function setup() {
     loadDevices: jest.fn().mockResolvedValue([]),
     loadEntityRegistry: jest.fn().mockResolvedValue([]),
   } as unknown as EditorRepository;
-  return { service: new EditorService(repository, noVersions), ha, repository };
+  return { service: new EditorService(repository, noVersions), ha, loadStoredConfig };
 }
 
 const refused = { response: { message: "FLOW_CHANGED_IN_HA", params: { entityId: ENTITY } } };
@@ -253,9 +254,8 @@ describe("EditorService save guard: HA writes the flow in its own spelling (0.17
   });
 
   it("reading back what HA wrote failing keeps the save: it answers what was sent", async () => {
-    const { service, ha, repository } = setup();
-    jest
-      .mocked(repository.loadStoredConfig)
+    const { service, ha, loadStoredConfig } = setup();
+    loadStoredConfig
       .mockResolvedValueOnce(V1)
       .mockRejectedValueOnce(new Error("HA did not answer"));
 
