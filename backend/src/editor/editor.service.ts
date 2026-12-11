@@ -261,16 +261,22 @@ export class EditorService {
       });
 
     this.logger.log(`Saved flow of ${entityId}`);
-    this.ownSaves.record({ entityId, before: current, saved: toSave, now });
+    // HA writes the file before it answers, in its own spelling: a flow in the old one (trigger,
+    // condition, action) comes back with today's keys. That is what HA runs once it reloaded the
+    // flow, so the save guard and the editor go on from it, not from what was sent (0.17.0,
+    // Session 27). Reading it back failing must not turn a successful save into an error.
+    const written =
+      (await this.editor.loadStoredConfig({ kind, key: storageKey }).catch(() => null)) ?? toSave;
+    this.ownSaves.record({ entityId, before: current, saved: written, now });
     // Never throws: a missing version must not turn a successful save into an error.
     await this.versions.recordSaved({ entityId, user });
 
-    // HA reloads the flow in the background, so reading it back right away could still return
-    // the old version; the saved config is what HA runs once the reload is done.
+    // HA reloads the flow in the background, so its running config could still be the old one;
+    // the file already has the saved one.
     return this.describe({
       entityId,
       kind,
-      config: toSave,
+      config: written,
       isEditable: true,
       blueprint: null,
       hasUnsafeNumber: false,

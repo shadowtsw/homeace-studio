@@ -205,6 +205,13 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   the config before the chain or to an earlier own save is a change by others (0.17.0). Order of keys does
   not count (`sameConfig`). Kept
   in memory, at most 8 saves per flow and 200 flows. A save without `base` overwrites, as before.
+- **Pitfall: HA writes a saved flow in its own spelling** (0.17.0). A flow in the old spelling (`trigger`,
+  `condition`, `action`) is in HA's file with today's keys (`triggers`, …) when the POST answers (measured
+  11.12.: 5 of 5, script `blueprint-probe/s27-normalform-messung.mjs` in internals). Remembering or
+  answering what was sent made the next save a "change in HA": a false footer note and 409. So `saveFlow`
+  reads the stored config right after the POST (`loadStoredConfig`), remembers it as the own save and
+  answers it; the editor shows HA's spelling after saving (only visible in YAML and technical details).
+  Reading back failing answers what was sent. Click case: probe 30 part D.
 - Scenes and the settings tabs of helpers (group, template, others) have the same guard since 0.17.0
   (scenes.md, helpers.md). Without it: changing a blueprint automation's values (it overwrites, with the
   footer note only when a quiet reload noticed the change).

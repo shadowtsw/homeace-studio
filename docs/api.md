@@ -562,8 +562,10 @@ editor does not know must come back unchanged. `base` (optional) is the config t
 without it the save overwrites whatever HA has. The backend writes it with REST `POST /api/config/<kind>/config/<key>`;
 HA validates it and reloads the flow. For automations the `id` is always set to the stored one.
 
-- Returns the saved flow (same shape as GET) with `FLOW_SAVED`. It is built from the sent config, because
-  HA reloads in the background and could still return the old version for a moment.
+- Returns the saved flow (same shape as GET) with `FLOW_SAVED`. It is built from HA's file, read right
+  after the POST (HA writes it before it answers, in its own spelling: old `trigger`/`condition`/`action`
+  become `triggers`/…), not from HA's running config, which HA reloads in the background (0.17.0). If
+  reading it back fails, from the sent config.
 - `400 FLOW_NOT_EDITABLE` (`params.entityId`) when `isEditable` would be false.
 - `400 FLOW_INVALID` (`params.reason`, HA's own text) when HA rejects the config.
 - `409 FLOW_CHANGED_IN_HA` (`params.entityId`) when HA's config is no longer `base` (key order aside):
