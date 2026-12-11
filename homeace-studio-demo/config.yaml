@@ -3,7 +3,7 @@
 # Version and changelog follow the normal app (node scripts/sync-demo-addon.mjs), never by hand.
 # Docs: https://developers.home-assistant.io/docs/add-ons/configuration
 name: HomeAce Studio Demo
-version: "0.16.2"
+version: "0.16.3"
 homeassistant: "2025.8.0"
 slug: homeace_studio_demo
 description: Try HomeAce Studio on an invented home. It has no rights in Home Assistant.
