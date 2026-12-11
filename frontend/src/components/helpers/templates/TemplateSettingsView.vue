@@ -88,6 +88,7 @@ import {
 } from "@/constants/templateHelpers";
 import { fetchTemplate, saveTemplate, type TemplateView } from "@/services/templateHelpersService";
 import { useDraftsStore } from "@/stores/draftsStore";
+import { useLoadOrderStore } from "@/stores/loadOrderStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
@@ -110,6 +111,7 @@ const { t } = useI18n();
 const toasts = useToastStore();
 const messages = useMessagesStore();
 const drafts = useDraftsStore();
+const loadOrder = useLoadOrderStore();
 const words = useTemplateWords();
 
 /** The helper as HA has it, and the user's edited copy (editable kinds only). */
@@ -155,7 +157,8 @@ async function load(): Promise<void> {
   hasError.value = false;
 
   try {
-    const loaded = await fetchTemplate(entityId);
+    // An answer asked before a save of this helper ended asks again: it may carry the old settings
+    const loaded = await loadOrder.load({ entityId, fetch: () => fetchTemplate(entityId) });
     // Another entry may have been opened meanwhile.
     if (entityId !== props.entry.entityId) return;
     view.value = loaded;
@@ -177,7 +180,11 @@ async function save(): Promise<void> {
   isSaving.value = true;
 
   try {
-    const saved = await saveTemplate({ entityId, settings: draft.value });
+    const settings = draft.value;
+    const saved = await loadOrder.save({
+      entityId,
+      send: () => saveTemplate({ entityId, settings }),
+    });
     drafts.dropTemplate(entityId);
     toasts.show({ text: t("helperSettings.saved", { name }) });
     // Saving takes a moment: another helper opened meanwhile never shows this one's answer

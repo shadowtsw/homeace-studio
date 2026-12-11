@@ -209,3 +209,41 @@ describe("TemplateSettingsView: the other kinds are read here, changed in HA", (
     expect(wrapper.findComponent(TemplateFields).exists()).toBe(false);
   });
 });
+
+describe("TemplateSettingsView: back to a helper while it saves (0.17.0, Session 27)", () => {
+  it("asks again when the load answered the settings from before the save", async () => {
+    const kw: TemplateView = { ...SURPLUS, settings: { ...SURPLUS.settings!, unit: "kW" } };
+    useDraftsStore().keepTemplate({
+      entityId: "sensor.solar_surplus",
+      saved: SURPLUS.settings!,
+      value: kw.settings!,
+    });
+    let endSave!: (view: TemplateView) => void;
+    vi.mocked(saveTemplate).mockImplementation(() => new Promise((resolve) => (endSave = resolve)));
+    const wrapper = setUp("sensor.solar_surplus");
+    await flushPromises();
+
+    // The helper saves "kW"; the user goes to another one and back while the save runs
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+    await wrapper.setProps({ entry: entryOf("switch.wallbox_charging") });
+    await flushPromises();
+    const loads: ((view: TemplateView) => void)[] = [];
+    vi.mocked(fetchTemplate).mockImplementation(
+      () => new Promise((resolve) => loads.push(resolve)),
+    );
+    await wrapper.setProps({ entry: entryOf("sensor.solar_surplus") });
+    await flushPromises();
+
+    // The save ends, then the load answers HA's settings from before it; asked again, HA has "kW"
+    endSave(kw);
+    await flushPromises();
+    loads[0](SURPLUS);
+    await flushPromises();
+    loads[1]?.(kw);
+    await flushPromises();
+
+    expect(wrapper.findComponent(TemplateFields).props("modelValue")).toMatchObject({ unit: "kW" });
+    expect(wrapper.findComponent(SaveFooter).exists()).toBe(false);
+  });
+});
