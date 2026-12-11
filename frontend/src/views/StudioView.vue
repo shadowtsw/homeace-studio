@@ -165,6 +165,7 @@ import {
 } from "@/composables/contextMenu/useStudioContextMenu";
 import { useEntityMenu } from "@/composables/useEntityMenu";
 import { useLiveUpdates } from "@/composables/useLiveUpdates";
+import { useGoneEntries } from "@/composables/studio/useGoneEntries";
 import { useStudioData } from "@/composables/studio/useStudioData";
 import { useStudioLoading } from "@/composables/studio/useStudioLoading";
 import { useStudioSelection } from "@/composables/studio/useStudioSelection";
@@ -225,6 +226,8 @@ useStudioWindowEvents({ entry: data.selectedEntry, unsavedIds });
 
 const { isNavOpen, isDetailOpen, selectCategory, selectEntry, showDetail, openCard } =
   useStudioSelection();
+// The open entry deleted (here or in HA): its details close, the list stays where it was
+useGoneEntries({ closeDetail: () => (isDetailOpen.value = false) });
 
 // A check-up card shown from elsewhere ("Was ist neu → Zeigen") opens like a click on the card
 const checkup = useCheckupStore();
