@@ -24,7 +24,7 @@ const REGISTRY_ID = /^[a-z0-9_]{1,128}$/i;
 /** HA's device classes ("garage_door"). */
 const DEVICE_CLASS = /^[a-z_]{1,40}$/;
 /** A full entity ID as HA has it; the service checks it exists. */
-const ENTITY_ID = /^[a-z0-9_]{1,64}\.[a-z0-9_]{1,255}$/;
+export const ENTITY_ID = /^[a-z0-9_]{1,64}\.[a-z0-9_]{1,255}$/;
 /** Units are short ("kWh", "°C", "m³/h"); the service checks them against HA's list. */
 const UNIT_MAX_LENGTH = 16;
 const LABELS_MAX = 50;

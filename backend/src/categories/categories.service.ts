@@ -104,6 +104,28 @@ export class CategoriesService {
   }
 
   /**
+   * Several plain entities into one folder, or out of their folders (a drop of ticked rows, or
+   * "Verschieben nach …"). The path is checked once before HA is touched; each ID is asked of HA
+   * again on the way (`notInRegistry` when HA has none). Same rules as {@link moveEntities}.
+   *
+   * @throws BadRequestException `CATEGORY_PATH_INVALID` for a path with an empty level.
+   */
+  async moveEntitiesTo({
+    entityIds,
+    targetPath,
+  }: {
+    entityIds: readonly string[];
+    targetPath: string | null;
+  }): Promise<{ entityId: string; status: EntityMoveResult["status"] }[]> {
+    const path = targetPath === null ? null : requireCategoryPath(targetPath);
+    const results = await this.moveEntities(
+      entityIds.map((entityId) => ({ entityId, targetPath: path })),
+    );
+
+    return results.map(({ entityId, status }) => ({ entityId, status }));
+  }
+
+  /**
    * Moves many plain entities at once (the tool "Entitäten einsortieren"). Reads the registry and the
    * category list once instead of per entity, and cleans up emptied folders once at the end. One
    * failing entity does not stop the others.
