@@ -57,14 +57,26 @@ export function blockAt(flow: DisplayFlow, path: string): string | null {
 
 /**
  * The lines (from 1) of the shared text a bit stands on, to frame them: every line that holds its
- * value as written (plain, or inside double quotes with escapes).
+ * value as written (plain, or inside double quotes with escapes), not as part of a longer word.
  */
 export function linesOf(text: string, value: string): number[] {
   if (value === "") return [];
   const escaped = JSON.stringify(value).slice(1, -1);
   const lines: number[] = [];
   text.split("\n").forEach((line, index) => {
-    if (line.includes(value) || line.includes(escaped)) lines.push(index + 1);
+    if (holds(line, value) || holds(line, escaped)) lines.push(index + 1);
   });
   return lines;
+}
+
+const WORD = /^[A-Za-z0-9_]$/;
+
+/** The value stands in the line on its own: `sensor.x` is not in `sensor.xy`. */
+function holds(line: string, value: string): boolean {
+  for (let at = line.indexOf(value); at >= 0; at = line.indexOf(value, at + 1)) {
+    const before = line[at - 1] ?? "";
+    const after = line[at + value.length] ?? "";
+    if (!WORD.test(before) && !WORD.test(after)) return true;
+  }
+  return false;
 }

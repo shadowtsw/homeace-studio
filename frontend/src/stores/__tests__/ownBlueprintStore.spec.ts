@@ -127,6 +127,28 @@ describe("ownBlueprintStore", () => {
     expect(own.isDirty(draft)).toBe(true);
   });
 
+  it("names changes of the card Identität first and saves the source in its https form", async () => {
+    const { own, draft } = await started();
+    draft.base = structuredClone(JSON.parse(JSON.stringify(draft.recipe)));
+
+    own.editIdentity(draft, "author", "Anna");
+    own.editIdentity(draft, "sourceUrl", "https://anna:pw@example.org/door.yaml?token=1#x");
+
+    expect(ownChanges(draft)).toEqual([
+      { kind: "identity", field: "author" },
+      { kind: "identity", field: "sourceUrl" },
+    ]);
+    vi.mocked(createOwnBlueprint).mockResolvedValueOnce({
+      domain: "automation",
+      path: "homeace/x.yaml",
+    } as never);
+    await own.save(draft);
+    expect(vi.mocked(createOwnBlueprint).mock.lastCall?.[0].recipe).toMatchObject({
+      author: "Anna",
+      sourceUrl: "https://example.org/door.yaml",
+    });
+  });
+
   it("saves a new one, then switches the automation over with the values it had", async () => {
     const { own, draft } = await started();
     draft.recipe.name = "Light on motion";

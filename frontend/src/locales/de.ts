@@ -1795,6 +1795,13 @@ export default {
       title: "Name der Blueprint",
       blueprintDescription: "Erklärung",
       optionalWord: "optional",
+      author: "Autor",
+      authorHint: "Steht in der Datei, wenn du sie teilst. Bleibt leer, wenn du nichts einträgst.",
+      source: "Quelle (Link)",
+      sourcePlaceholder: "https://… (optional)",
+      sourceHint: "Wo andere sie finden, z. B. dein GitHub. Nur https.",
+      sourceStored: "Gespeichert wird: {url} (ohne Benutzer, Query und Fragment)",
+      sourceInvalid: "Die Quelle muss ein Link mit https:// sein.",
       stays: "„{name}“ bleibt, wie sie ist.",
       saveNew: "In HA speichern",
       savedNew: "Blueprint „{blueprint}“ gespeichert. „{name}“ läuft weiter wie bisher.",
@@ -1871,6 +1878,12 @@ export default {
         default: "Neue Vorgabe für „{name}“",
         words: "Neue Erklärung für „{name}“",
         renamed: "„{name}“ heißt jetzt „{to}“",
+        identity: {
+          name: "Neuer Name",
+          description: "Neue kurze Erklärung",
+          author: "Autor geändert",
+          sourceUrl: "Quelle geändert",
+        },
         step: {
           added: "Schritt hinzugefügt",
           moved: "Schritt verschoben",
@@ -2287,7 +2300,13 @@ export default {
       goesTitle: "Was mitgeht",
       clipboardClosed:
         "Die Zwischenablage ist hier nicht erreichbar. Der Text unten ist markiert: mit Strg+C kopieren.",
-      author: "Autor: {name}",
+      fields: {
+        name: "Name",
+        description: "Kurze Erklärung",
+        author: "Autor",
+        sourceUrl: "Quelle",
+      },
+      empty: "leer",
       staysTitle: "Was nicht mitgeht",
       staysFile: "Die Datei heißt „{file}“, ohne den Ordner und ohne Spuren von HomeAce.",
       staysOlder:

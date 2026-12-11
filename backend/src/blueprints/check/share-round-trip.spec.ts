@@ -62,7 +62,6 @@ describe("sharing an own blueprint: the round trip through the check of Blueprin
     }
   });
 
-
   it("the demo's Door left open brings the three things the share page lists", () => {
     const door = DEMO_BLUEPRINTS.find((item) => item.path === "homeace/door_left_open.yaml");
     const { bits } = privateBitsIn(recipeOf(door?.yaml ?? ""));

@@ -90,6 +90,15 @@
         <!-- What goes out: the file's text, only to read; lines with an open finding framed -->
         <section class="blueprint-share__section" data-share-text>
           <h2>{{ t("blueprints.share.goesTitle") }}</h2>
+          <!-- The card "Identität" as it goes out, empty fields said as empty (owner 11.12., q. A) -->
+          <dl class="blueprint-share__fields" data-share-fields>
+            <template v-for="field in IDENTITY_FIELDS" :key="field">
+              <dt>{{ t(`blueprints.share.fields.${field}`) }}</dt>
+              <dd :data-share-field="field" :class="{ 'is-empty': !recipe[field] }">
+                {{ recipe[field] || t("blueprints.share.empty") }}
+              </dd>
+            </template>
+          </dl>
           <!-- Clipboard closed (HA over http): the text below is selected for Ctrl+C (question 7) -->
           <p
             v-if="isClipboardClosed"
@@ -108,9 +117,6 @@
             :marked-lines="openLines"
             is-read-only
           />
-          <p v-if="recipe.author" class="blueprint-share__hint" data-share-author>
-            {{ t("blueprints.share.author", { name: recipe.author }) }}
-          </p>
         </section>
 
         <!-- What stays at home: nothing left out silently -->
@@ -206,6 +212,7 @@ import { refusalText } from "@/utils/blueprints/gateProblemText";
 import { fixedPlacesIn } from "@/utils/blueprints/ownPlaces";
 import { linesOf, shareTargetOf, type ShareTarget } from "@/utils/blueprints/shareBits";
 import { downloadText } from "@/utils/downloadText";
+import { plainCopy } from "@/utils/plainCopy";
 
 /**
  * "Blueprint teilen" (0.17, dummy version 85, owner 11.12.): the mirror of "Blueprint holen". What
@@ -223,6 +230,7 @@ const codeEditor = useTemplateRef("codeEditor");
 const isClipboardClosed = ref(false);
 
 const BLUEPRINT_FILE_TYPE = "application/yaml";
+const IDENTITY_FIELDS = ["name", "description", "author", "sourceUrl"] as const;
 /** The "So mitgeben" of the findings past the list's limit, all at once. */
 const HIDDEN_ID = "hidden";
 
@@ -247,7 +255,10 @@ const row = computed(() => {
 });
 const recipe = computed(() => {
   const read = blueprints.readOf(row.value);
-  return read?.status === "ok" && read.view.checked.isOk ? read.view.checked.recipe : null;
+  // A plain copy: the core copies trees with structuredClone, which a reactive proxy breaks
+  return read?.status === "ok" && read.view.checked.isOk
+    ? plainCopy(read.view.checked.recipe)
+    : null;
 });
 const text = computed(() => (recipe.value ? sharedText(recipe.value) : ""));
 const fileName = computed(() => sharedFileName(row.value?.path ?? ""));
@@ -574,6 +585,33 @@ function exportFile(): void {
 
 .blueprint-share__note--info {
   border-color: var(--accent);
+}
+
+.blueprint-share__fields {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 14px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 13px;
+}
+
+.blueprint-share__fields dt {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.blueprint-share__fields dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.blueprint-share__fields dd.is-empty {
+  color: var(--faint);
 }
 
 .blueprint-share__stays {

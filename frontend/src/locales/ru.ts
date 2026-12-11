@@ -1799,6 +1799,13 @@ const ru: MessageSchema = {
       title: "Название чертежа",
       blueprintDescription: "Описание",
       optionalWord: "необязательно",
+      author: "Автор",
+      authorHint: "Попадает в файл, когда ты им делишься. Остаётся пустым, если ничего не ввести.",
+      source: "Источник (ссылка)",
+      sourcePlaceholder: "https://… (необязательно)",
+      sourceHint: "Где его найдут другие, например твой GitHub. Только https.",
+      sourceStored: "Сохраняется: {url} (без пользователя, запроса и фрагмента)",
+      sourceInvalid: "Источник должен быть ссылкой, начинающейся с https://.",
       stays: "«{name}» останется как есть.",
       saveNew: "Сохранить в HA",
       savedNew: "Чертёж «{blueprint}» сохранён. «{name}» работает как раньше.",
@@ -1879,6 +1886,12 @@ const ru: MessageSchema = {
         default: "Новое значение по умолчанию для «{name}»",
         words: "Новое описание для «{name}»",
         renamed: "«{name}» теперь называется «{to}»",
+        identity: {
+          name: "Новое название",
+          description: "Новое краткое пояснение",
+          author: "Автор изменён",
+          sourceUrl: "Источник изменён",
+        },
         step: {
           added: "Шаг добавлен",
           moved: "Шаг перемещён",
@@ -2288,7 +2301,13 @@ const ru: MessageSchema = {
       goesTitle: "Что уходит",
       clipboardClosed:
         "Буфер обмена здесь недоступен. Текст ниже выделен: скопируй его через Ctrl+C.",
-      author: "Автор: {name}",
+      fields: {
+        name: "Название",
+        description: "Краткое пояснение",
+        author: "Автор",
+        sourceUrl: "Источник",
+      },
+      empty: "пусто",
       staysTitle: "Что остаётся у тебя",
       staysFile: "Файл называется «{file}», без папки и без следов HomeAce.",
       staysOlder:

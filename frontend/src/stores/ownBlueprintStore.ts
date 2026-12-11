@@ -2,6 +2,7 @@ import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
 import type { BlueprintDomain, Selector } from "@/core/blueprints/blueprintFormat";
+import { ownSourceUrl } from "@/core/blueprints/identity";
 import {
   dropUnused,
   editIngredient,
@@ -68,6 +69,15 @@ type Fixed = { ingredient: Ingredient; paths: string[] };
  * A draft of an own blueprint (0.17 scenes B, E, E2), or of a new one made from an automation. The
  * draft is the recipe; the page shows it as card and flow, and saving sends it as it is.
  */
+/** The fields of the card "Identität" (0.17, sharing question A). */
+export type IdentityField = "name" | "description" | "author" | "sourceUrl";
+
+/** The recipe as it is sent: the source link in its stored https form. */
+function forSaving(recipe: Recipe): Recipe {
+  const sourceUrl = ownSourceUrl(recipe.sourceUrl);
+  return sourceUrl === null || sourceUrl === recipe.sourceUrl ? recipe : { ...recipe, sourceUrl };
+}
+
 export type OwnDraft = {
   /** The blueprint in HA; null while a new one is not saved yet. */
   target: BlueprintRef | null;
@@ -271,6 +281,11 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     draft.recipe = editIngredient(plainCopy(draft.recipe), { key, name, description });
   }
 
+  /** A field of the card "Identität": the text as typed; the source is stored in its https form. */
+  function editIdentity(draft: OwnDraft, field: IdentityField, value: string): void {
+    draft.recipe = { ...draft.recipe, [field]: value };
+  }
+
   function setDefault(draft: OwnDraft, key: string, value: unknown): void {
     draft.recipe = editIngredient(plainCopy(draft.recipe), {
       key,
@@ -383,13 +398,15 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
   /** What saving `draft` with `note` would do (`planOwnVersion`); null for a new blueprint. */
   async function plan(draft: OwnDraft, note: string): Promise<UpdatePlan | null> {
     if (!draft.target) return null;
-    return planOwnVersion(draft.target, draft.recipe, note.slice(0, NOTE_MAX_LENGTH));
+    return planOwnVersion(draft.target, forSaving(draft.recipe), note.slice(0, NOTE_MAX_LENGTH));
   }
 
   async function save(
     draft: OwnDraft,
     { stayOn = [] as string[], note = "", allowDrop = [] as number[] } = {},
   ): Promise<void> {
+    // The stored form of the source (https, no user, query or fragment), named under the field
+    draft.recipe = forSaving(draft.recipe);
     isSaving.value = true;
     try {
       if (draft.target) {
@@ -472,6 +489,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     dropFresh,
     setMode,
     editWords,
+    editIdentity,
     setDefault,
     changeFlow,
     useIngredientAt,

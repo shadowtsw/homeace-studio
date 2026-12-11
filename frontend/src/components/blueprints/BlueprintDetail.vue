@@ -117,7 +117,9 @@
           @open="(number) => (openVersion = number)"
         />
         <template v-else>
-          <div v-if="row.description" class="blueprint-detail__desc">
+          <!-- An own blueprint: name, explanation, author, source; saved by the save line (q. A) -->
+          <OwnIdentityCard v-if="ownDraft" :draft="ownDraft" class="blueprint-detail__identity" />
+          <div v-else-if="row.description" class="blueprint-detail__desc">
             <p :class="{ 'is-clamped': !isDescriptionOpen }">{{ row.description }}</p>
             <button
               v-if="isLongDescription"
@@ -233,6 +235,7 @@ import SaveFooter from "@/components/common/SaveFooter.vue";
 import { useOwnChangeText } from "@/composables/blueprints/useOwnChangeText";
 import type { Recipe } from "@/core/blueprints/recipe";
 import { sharedText } from "@/core/blueprints/share";
+import { ownSourceUrl } from "@/core/blueprints/identity";
 import { ApiError } from "@/services/api";
 import { fetchRunning, type UpdatePlan } from "@/services/blueprintsService";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
@@ -242,6 +245,7 @@ import { useCheckupStore } from "@/stores/checkupStore";
 import { useOwnBlueprintStore } from "@/stores/ownBlueprintStore";
 import { useToastStore } from "@/stores/toastStore";
 import { ownChanges } from "@/utils/blueprints/ownChanges";
+import { plainCopy } from "@/utils/plainCopy";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import {
@@ -262,6 +266,7 @@ import {
 import BlueprintUsers from "./BlueprintUsers.vue";
 import BlueprintVersionDialog from "./BlueprintVersionDialog.vue";
 import BlueprintVersions from "./BlueprintVersions.vue";
+import OwnIdentityCard from "./OwnIdentityCard.vue";
 import RecipeView from "./RecipeView.vue";
 import VersionTargetDialog from "./VersionTargetDialog.vue";
 
@@ -396,7 +401,10 @@ const saveLabel = computed(() => {
 });
 const blockedBy = computed(() => {
   const count = ownDraft.value?.missing.length ?? 0;
-  return count > 0 ? t("blueprints.own.blockedMissing", { count }, count) : null;
+  if (count > 0) return t("blueprints.own.blockedMissing", { count }, count);
+  return ownDraft.value && ownSourceUrl(ownDraft.value.recipe.sourceUrl) === null
+    ? t("blueprints.own.sourceInvalid")
+    : null;
 });
 
 /** Automations on the main file; those on older versions are not touched by saving. */
@@ -572,7 +580,7 @@ function openShare(): void {
   const current = row.value;
   const checked = read.value?.status === "ok" ? read.value.view.checked : null;
   if (!current || !checked?.isOk || isOwnDirty.value) return;
-  share.start(current, sharedText(checked.recipe));
+  share.start(current, sharedText(plainCopy(checked.recipe)));
 }
 
 // "Zur Zutat machen" on the share page: back here, on the recipe, at the place (question 3)
@@ -747,6 +755,10 @@ const originLine = computed(() => {
 
 .blueprint-detail__footer {
   flex: none;
+}
+
+.blueprint-detail__identity {
+  max-width: 760px;
 }
 
 .blueprint-detail__desc p {

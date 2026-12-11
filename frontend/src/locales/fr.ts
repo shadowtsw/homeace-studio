@@ -1816,6 +1816,13 @@ const fr: MessageSchema = {
       title: "Nom du blueprint",
       blueprintDescription: "Description",
       optionalWord: "facultatif",
+      author: "Auteur",
+      authorHint: "Figure dans le fichier quand tu le partages. Reste vide si tu ne saisis rien.",
+      source: "Source (lien)",
+      sourcePlaceholder: "https://… (facultatif)",
+      sourceHint: "Où les autres le trouvent, p. ex. ton GitHub. https uniquement.",
+      sourceStored: "Enregistré : {url} (sans utilisateur, requête ni fragment)",
+      sourceInvalid: "La source doit être un lien commençant par https://.",
       stays: "« {name} » reste telle quelle.",
       saveNew: "Enregistrer dans HA",
       savedNew: "Blueprint « {blueprint} » enregistré. « {name} » continue comme avant.",
@@ -1896,6 +1903,12 @@ const fr: MessageSchema = {
         default: "Nouvelle valeur par défaut pour « {name} »",
         words: "Nouvelle description pour « {name} »",
         renamed: "« {name} » s'appelle maintenant « {to} »",
+        identity: {
+          name: "Nouveau nom",
+          description: "Nouvelle explication courte",
+          author: "Auteur modifié",
+          sourceUrl: "Source modifiée",
+        },
         step: {
           added: "Étape ajoutée",
           moved: "Étape déplacée",
@@ -2314,7 +2327,13 @@ const fr: MessageSchema = {
       goesTitle: "Ce qui part",
       clipboardClosed:
         "Le presse-papiers n'est pas accessible ici. Le texte ci-dessous est sélectionné : copie-le avec Ctrl+C.",
-      author: "Auteur : {name}",
+      fields: {
+        name: "Nom",
+        description: "Explication courte",
+        author: "Auteur",
+        sourceUrl: "Source",
+      },
+      empty: "vide",
       staysTitle: "Ce qui reste chez toi",
       staysFile: "Le fichier s'appelle « {file} », sans le dossier et sans traces de HomeAce.",
       staysOlder:
