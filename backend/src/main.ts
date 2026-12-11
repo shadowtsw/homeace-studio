@@ -7,6 +7,7 @@ import { getHeapStatistics } from "node:v8";
 
 import { API_BODY_LIMIT, API_PREFIX, APP_ENV, DEFAULT_PORT } from "./app.constants";
 import { AppModule } from "./app.module";
+import { refuseBodyOverShape } from "./blueprints/blueprint-body-shape";
 import { BLUEPRINT_BODY_LIMIT, BLUEPRINTS_ROUTE } from "./blueprints/blueprints.constants";
 import { VALIDATION_PIPE_OPTIONS } from "./common/pipes/validation-pipe.options";
 import { DEMO_DELAY_ENV, demoDelayMs } from "./demo/demo-delay";
@@ -52,8 +53,12 @@ async function bootstrap(): Promise<void> {
     new Logger("Bootstrap").log(demoStartLog({ heapLimitBytes, hasSupervisorToken }));
   }
 
-  // A blueprint text may have 1 MB (more as JSON); everything else gets API_BODY_LIMIT
-  app.use(`/${API_PREFIX}/${BLUEPRINTS_ROUTE}`, json({ limit: BLUEPRINT_BODY_LIMIT }));
+  // A blueprint text may have 1 MB (more as JSON); everything else gets API_BODY_LIMIT. Its shape is
+  // counted before parsing: many keys would stall the ValidationPipe (BLUEPRINT_BODY_SHAPE)
+  app.use(
+    `/${API_PREFIX}/${BLUEPRINTS_ROUTE}`,
+    json({ limit: BLUEPRINT_BODY_LIMIT, verify: refuseBodyOverShape }),
+  );
   app.useBodyParser("json", { limit: API_BODY_LIMIT });
   app.useBodyParser("urlencoded", { extended: true, limit: API_BODY_LIMIT });
 

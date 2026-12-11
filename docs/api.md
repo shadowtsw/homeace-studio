@@ -33,7 +33,7 @@ since HA would refuse the body, and on the WebSocket drop the whole connection
 (`common/utils/half-character.ts`; the demo's stand-ins check the same).
 
 Every request body has 100 KB at most (`API_BODY_LIMIT` in `main.ts`); beyond it the answer is
-`413 REQUEST_FAILED`. Client errors of the body parsers keep their status and are not logged as
+`413 PAYLOAD_TOO_LARGE`. Client errors of the body parsers keep their status and are not logged as
 errors (`api-exception.filter.ts`).
 
 ## GET /api/entries
@@ -965,7 +965,10 @@ HA's blueprint files (automation and script) as recipes; model, rules and the ch
 [features/blueprints.md](features/blueprints.md). HA's `blueprint/*` commands need an HA admin, so these
 routes do too. Paths contain `/` and travel as query (`?domain=automation&path=homeace/x.yaml`). Only
 these routes take bodies up to 4 MB (a blueprint text has at most 1 MB); every other route keeps
-Express's 100 KB, and a larger body is `413 PAYLOAD_TOO_LARGE`.
+Express's 100 KB, and a larger body is `413 PAYLOAD_TOO_LARGE`. A body of these routes is also counted
+before it is parsed: more than 100 deep, more than 60 000 values or more than 5 000 keys in one object
+is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE`,
+[features/blueprints.md](features/blueprints.md#rules)).
 
 - `GET /api/blueprints` → `[{ domain, path, name, description, author, sourceUrl, inputCount, isOwn,
   error, users }]` for both domains, sorted by name; `users` are the entity IDs made from it (as
