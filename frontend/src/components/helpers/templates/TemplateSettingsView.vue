@@ -86,8 +86,10 @@ import {
   TEMPLATE_ICON,
   type TemplateSettings,
 } from "@/constants/templateHelpers";
+import { isChangedInHa } from "@/services/api";
 import { fetchTemplate, saveTemplate, type TemplateView } from "@/services/templateHelpersService";
 import { useDraftsStore } from "@/stores/draftsStore";
+import { useLoadOrderStore } from "@/stores/loadOrderStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
@@ -110,6 +112,7 @@ const { t } = useI18n();
 const toasts = useToastStore();
 const messages = useMessagesStore();
 const drafts = useDraftsStore();
+const loadOrder = useLoadOrderStore();
 const words = useTemplateWords();
 
 /** The helper as HA has it, and the user's edited copy (editable kinds only). */
@@ -155,7 +158,8 @@ async function load(): Promise<void> {
   hasError.value = false;
 
   try {
-    const loaded = await fetchTemplate(entityId);
+    // An answer asked before a save of this helper ended asks again: it may carry the old settings
+    const loaded = await loadOrder.load({ entityId, fetch: () => fetchTemplate(entityId) });
     // Another entry may have been opened meanwhile.
     if (entityId !== props.entry.entityId) return;
     view.value = loaded;
@@ -177,7 +181,13 @@ async function save(): Promise<void> {
   isSaving.value = true;
 
   try {
-    const saved = await saveTemplate({ entityId, settings: draft.value });
+    const settings = draft.value;
+    // What the form shows as HA's; after the footer's note the user saves over it on purpose
+    const base = view.value?.settings ?? undefined;
+    const saved = await loadOrder.save({
+      entityId,
+      send: () => saveTemplate({ entityId, settings, base }),
+    });
     drafts.dropTemplate(entityId);
     toasts.show({ text: t("helperSettings.saved", { name }) });
     // Saving takes a moment: another helper opened meanwhile never shows this one's answer
@@ -185,12 +195,34 @@ async function save(): Promise<void> {
     view.value = saved;
     draft.value = saved.settings ? plainCopy(saved.settings) : null;
   } catch (error) {
+    if (isChangedInHa(error)) {
+      await showChangeInHa({ entityId, error });
+      return;
+    }
     toasts.show({
       text: messages.textFor({ error, fallback: t("errors.actionFailed") }),
       tone: "error",
     });
   } finally {
     isSaving.value = false;
+  }
+}
+
+/**
+ * Someone changed the helper in HA since the form loaded it, and nothing was saved: HA's settings
+ * become the saved ones, the edits stay, and the footer says so (`hasRemoteChange`) instead of a
+ * toast; saving again overwrites them. Without HA's settings the refusal's own text says it
+ * (0.17.0, Session 27).
+ */
+async function showChangeInHa({ entityId, error }: { entityId: string; error: unknown }) {
+  try {
+    const loaded = await loadOrder.load({ entityId, fetch: () => fetchTemplate(entityId) });
+    if (entityId === props.entry.entityId) view.value = loaded;
+  } catch {
+    toasts.show({
+      text: messages.textFor({ error, fallback: t("errors.actionFailed") }),
+      tone: "error",
+    });
   }
 }
 

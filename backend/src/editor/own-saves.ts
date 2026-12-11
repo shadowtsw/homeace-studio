@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { fingerprintOf } from "src/common/utils/same-config";
 
 /**
  * How long HomeAce's own saves of a flow count as "HA may still be loading them": HA reloads a saved
@@ -11,31 +11,10 @@ export const MAX_OWN_SAVES_PER_FLOW = 8;
 export const MAX_FLOWS_WITH_OWN_SAVES = 200;
 
 type Chain = {
-  /** HA's config right before the first save of the chain. */
+  /** HA's config right before the first save of the chain, or the save HA showed last. */
   before: string;
   saves: { config: string; at: number }[];
 };
-
-/** The same config whatever the order of its keys. */
-export function sameConfig(first: unknown, second: unknown): boolean {
-  return fingerprintOf(first) === fingerprintOf(second);
-}
-
-/** A short fingerprint of a config; the order of keys does not count. */
-export function fingerprintOf(config: unknown): string {
-  return createHash("sha256").update(stableJson(config)).digest("hex");
-}
-
-function stableJson(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
-  if (value !== null && typeof value === "object") {
-    const entries = Object.entries(value as Record<string, unknown>)
-      .filter(([, item]) => item !== undefined)
-      .sort(([first], [second]) => (first < second ? -1 : first > second ? 1 : 0));
-    return `{${entries.map(([key, item]) => `${JSON.stringify(key)}:${stableJson(item)}`).join(",")}}`;
-  }
-  return JSON.stringify(value) ?? "null";
-}
 
 /**
  * HomeAce's own recent saves per flow, so the save guard tells "HA still loads what HomeAce just
@@ -72,9 +51,29 @@ export class OwnSaves {
   }
 
   /**
+   * Notes what HA shows for a flow (read for the editor or for a save). Once HA shows one of the
+   * chain's saves, it has loaded that one and never goes back behind it: that save becomes the
+   * chain's `before`, and the ones before it no longer count as HA still loading. HA showing them
+   * again means someone set the flow back (0.17.0, Session 27). When it was the last save, the
+   * chain ends.
+   */
+  noteShown({ entityId, shown, now }: { entityId: string; shown: unknown; now: number }): void {
+    const chain = this.chainOf(entityId, now);
+    if (!chain) return;
+
+    const config = fingerprintOf(shown);
+    const index = chain.saves.findLastIndex((save) => save.config === config);
+    if (index === -1) return;
+
+    chain.before = config;
+    chain.saves = chain.saves.slice(index + 1);
+    if (chain.saves.length === 0) this.chains.delete(entityId);
+  }
+
+  /**
    * Whether HA's config differs from `base` only because HA still loads HomeAce's own saves: the
-   * editor starts from HomeAce's last save, and HA shows a config HomeAce saved within the window or
-   * the one right before the chain.
+   * editor starts from HomeAce's last save, and HA shows a config HomeAce saved within the window, or
+   * the chain's `before` (see {@link noteShown}).
    */
   isStillLoading({
     entityId,

@@ -262,6 +262,40 @@ describe("HelpersService", () => {
       expect(update).not.toHaveBeenCalled();
     });
 
+    // What the form showed as HA's settings (GET .../settings)
+    const shown = { min: 10, max: 100, step: 5, mode: "slider", unitOfMeasurement: "%" };
+
+    it("saves when HA still has the settings the edits started from (0.17.0)", async () => {
+      const { service, update } = setup(1, numberHelper, stored);
+
+      await service.updateSettings({
+        entityId: "input_number.helligkeit",
+        settings: { ...shown, max: 200 },
+        base: { unitOfMeasurement: "%", mode: "slider", step: 5, max: 100, min: 10 },
+      });
+
+      expect(update).toHaveBeenCalledTimes(1);
+    });
+
+    it("refuses with FLOW_CHANGED_IN_HA when HA has other settings, writes nothing (0.17.0)", async () => {
+      const { service, update } = setup(1, numberHelper, stored);
+
+      await expect(
+        service.updateSettings({
+          entityId: "input_number.helligkeit",
+          settings: { ...shown, max: 200 },
+          // The form loaded max 80; HA's dialog changed it to 100 meanwhile
+          base: { ...shown, max: 80 },
+        }),
+      ).rejects.toMatchObject({
+        response: {
+          message: "FLOW_CHANGED_IN_HA",
+          params: { entityId: "input_number.helligkeit" },
+        },
+      });
+      expect(update).not.toHaveBeenCalled();
+    });
+
     it("refuses config-entry helpers like template sensors", async () => {
       const { service } = setup(1, { platform: "template", uniqueId: "x", categoryId: null });
 

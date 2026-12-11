@@ -84,10 +84,16 @@ Problems (min/max, a circle, left-out members) stay where they were, above or be
 - **Pitfall: back to a helper while it saves** (0.16.3). The user saves, goes to another entry and back
   while the save runs: the tab's load can be asked before the save ends and answer HA's settings from
   before it, after the save. Shown, the next save writes them over the saved ones. Every settings tab
-  (helper, group) and the scene editor load and save through
+  (helper, group; template since 0.17.0) and the scene editor load and save through
   `frontend/src/stores/loadOrderStore.ts`: an answer asked before a save of the same entry ended asks
   again (twice at most). HA itself answers the saved settings right away (measured 11.12., 0 old answers
   in about 7,000 reads), so a load asked after the save is fine.
+- **Save guard** (0.17.0, like the flow editor's): every settings tab (helper, group, template) sends what
+  it shows as HA's settings along as `base`. When HA's differ, the backend saves nothing and answers
+  `409 FLOW_CHANGED_IN_HA` (`backend/src/common/api/save-guard.ts`, compared without key order); the tab
+  loads HA's settings quietly (`showChangeInHa`), keeps the edits, and the footer says
+  `save.remoteChanged` instead of a toast. Saving again sends HA's settings as `base` and overwrites them
+  on purpose. No allowance for HA still loading, as for flows: HA answers the saved settings at once.
 
 ## Group helpers
 

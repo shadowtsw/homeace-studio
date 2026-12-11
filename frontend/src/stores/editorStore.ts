@@ -1,7 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, ref, shallowRef } from "vue";
 
-import { ApiError } from "@/services/api";
+import { ApiError, isChangedInHa } from "@/services/api";
 import { fetchCatalog, fetchDeviceWords, fetchFlow, saveFlow } from "@/services/editorService";
 import type { DeviceWords, EditorCatalog, Flow, FlowChange } from "@/types/editor";
 import { applyFlowChange } from "@/utils/flow/flowChanges";
@@ -17,9 +17,6 @@ type Config = Record<string, unknown>;
 type Draft = { base: Config; config: Config };
 
 const HTTP_NOT_FOUND = 404;
-/** Someone else changed the flow in HA since the editor loaded it (`FLOW_CHANGED_IN_HA`). */
-const isChangedInHa = (error: unknown): boolean =>
-  error instanceof ApiError && error.messageId === "FLOW_CHANGED_IN_HA";
 
 /** HA does not find the flow: deleted, or for a moment while HA reloads its automations. */
 const isGone = (error: unknown): boolean =>
@@ -27,6 +24,12 @@ const isGone = (error: unknown): boolean =>
 
 const sameConfig = (first: Config, second: Config): boolean =>
   JSON.stringify(first) === JSON.stringify(second);
+
+/**
+ * How long HA may still answer the config before a save, while it reloads the flow; the backend's
+ * save guard allows the same (`OWN_SAVE_WINDOW_MS`).
+ */
+export const SAVE_LOADING_WINDOW_MS = 30_000;
 
 /**
  * The block catalog per language, the flow of the open automation or script, and unsaved edits.
@@ -60,9 +63,26 @@ export const useEditorStore = defineStore("editor", () => {
   /**
    * The last save: HA's config before it and the saved one. HA reloads the flow after a save and
    * may still answer the old config for a moment, also to the reload that the own live message
-   * starts. Until HA answers the saved config or another one, such an answer is not shown.
+   * starts. Until HA answers the saved config or another one, such an answer is not shown; after
+   * {@link SAVE_LOADING_WINDOW_MS} it counts as set back in HA (see `forgetSaveLater`).
    */
   let lastSave: { entityId: string; before: Config; saved: Config } | null = null;
+  let forgetSaveTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /**
+   * After the window HA has long loaded the save. Someone may have set the flow back to the config
+   * before it meanwhile (HA's editor, a backup), which `newest` would keep hiding: so the save is
+   * forgotten and the open flow read once more, and the footer names a change in HA if there are
+   * edits (0.17.0, Session 27).
+   */
+  function forgetSaveLater(): void {
+    clearTimeout(forgetSaveTimer);
+    forgetSaveTimer = setTimeout(() => {
+      const save = lastSave;
+      lastSave = null;
+      if (save && flow.value?.entityId === save.entityId) void refreshFlow();
+    }, SAVE_LOADING_WINDOW_MS);
+  }
 
   /**
    * What an answer may show: the flow, the saved config instead of HA's old one right after a
@@ -240,6 +260,7 @@ export const useEditorStore = defineStore("editor", () => {
       // Every answer about this flow asked before now is older than the save
       newestAt.set(entityId, ++lastAsked);
       lastSave = { entityId, before, saved: saved.config };
+      forgetSaveLater();
       // The user may have opened another entry meanwhile; only this entry's draft is done.
       removeDraft(entityId);
       if (flow.value?.entityId === entityId) flow.value = saved;

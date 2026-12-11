@@ -38,8 +38,13 @@ function setup(overrides: Partial<EditorRepository> = {}) {
   const loadCatalogSources = jest.fn().mockResolvedValue(SOURCES);
   const loadConfig = jest.fn().mockResolvedValue(CONFIG);
   const loadStorageKey = jest.fn().mockResolvedValue("1718034411822");
-  const loadStoredConfig = jest.fn().mockResolvedValue(CONFIG);
-  const saveConfig = jest.fn().mockResolvedValue(undefined);
+  // HA's file: what was saved last is read back
+  let file: Record<string, unknown> = CONFIG;
+  const loadStoredConfig = jest.fn(() => Promise.resolve(file));
+  const saveConfig = jest.fn(({ config }: { config: Record<string, unknown> }) => {
+    file = config;
+    return Promise.resolve();
+  });
   const loadRegistryEntries = jest.fn().mockResolvedValue({ "input_button.licht": null });
   const repository: EditorRepository = {
     loadCatalogSources,

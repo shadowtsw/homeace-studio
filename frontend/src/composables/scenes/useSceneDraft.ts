@@ -120,6 +120,22 @@ export function useSceneDraft({ sceneId }: { sceneId: () => string }) {
   }
 
   /**
+   * Someone changed the scene in HA since it loaded, and nothing was saved: HA's values become the
+   * saved ones quietly (no loading state), the edits stay, and `hasRemoteChange` tells the footer
+   * (0.17.0, Session 27).
+   *
+   * @throws when HA's scene does not load.
+   */
+  async function showChangeInHa(entityId: string): Promise<void> {
+    const result = await loadOrder.load({ entityId, fetch: () => fetchScene(entityId) });
+    if (loadedId.value !== entityId) return;
+
+    view.value = result;
+    for (const device of result.devices) devices.set(device.entityId, device);
+    saved.value = valuesOf(result);
+  }
+
+  /**
    * Every edit goes into the drafts store. Called by the editor after its automatic saving is set
    * up, so both watchers run in the same order as always.
    */
@@ -179,6 +195,7 @@ export function useSceneDraft({ sceneId }: { sceneId: () => string }) {
     load,
     show,
     applySaved,
+    showChangeInHa,
     keepEditsInDrafts,
     setValue,
     removeDevice,

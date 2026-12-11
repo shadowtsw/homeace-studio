@@ -1,13 +1,8 @@
-import {
-  BadRequestException,
-  ConflictException,
-  Inject,
-  Injectable,
-  Logger,
-  NotFoundException,
-} from "@nestjs/common";
+import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
+import { changedInHa } from "src/common/api/save-guard";
+import { sameConfig } from "src/common/utils/same-config";
 import { hasUnsafeInteger } from "src/common/utils/unsafe-integer";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { createDeviceContext } from "../ha/device-context";
@@ -34,7 +29,7 @@ import {
   type FlowKind,
 } from "./editor.model";
 import { collectEntityIds } from "./flow-entities";
-import { OwnSaves, sameConfig } from "./own-saves";
+import { OwnSaves } from "./own-saves";
 import { toFlowError } from "./flow-errors";
 import type { EditorRepository } from "./repositories/editor.repository";
 
@@ -202,6 +197,7 @@ export class EditorService {
   async getFlow(entityId: string): Promise<Flow> {
     const kind = requireFlowKind(entityId);
     const config = await this.loadConfig({ kind, entityId });
+    this.ownSaves.noteShown({ entityId, shown: config, now: Date.now() });
     const found = await this.findStoredFlow({ kind, entityId, config });
     const blueprint = found ? blueprintOf(found.stored) : null;
     const hasUnsafeNumber = found !== null && hasUnsafeInteger(found.stored);
@@ -245,14 +241,13 @@ export class EditorService {
 
     // Someone else changed the flow since the editor loaded it (HA's editor, another tab): never
     // overwrite that unseen. HA still loading HomeAce's own last saves is no such change.
+    this.ownSaves.noteShown({ entityId, shown: current, now });
     if (
       base !== undefined &&
       !sameConfig(base, current) &&
       !this.ownSaves.isStillLoading({ entityId, base, current, now })
     ) {
-      throw new ConflictException(
-        apiError({ message: MESSAGE_ID.flowChangedInHa, details: { params: { entityId } } }),
-      );
+      throw changedInHa(entityId);
     }
 
     // The id ties the automation to its entity; it must not change through an edit.
@@ -266,16 +261,22 @@ export class EditorService {
       });
 
     this.logger.log(`Saved flow of ${entityId}`);
-    this.ownSaves.record({ entityId, before: current, saved: toSave, now });
+    // HA writes the file before it answers, in its own spelling: a flow in the old one (trigger,
+    // condition, action) comes back with today's keys. That is what HA runs once it reloaded the
+    // flow, so the save guard and the editor go on from it, not from what was sent (0.17.0,
+    // Session 27). Reading it back failing must not turn a successful save into an error.
+    const written =
+      (await this.editor.loadStoredConfig({ kind, key: storageKey }).catch(() => null)) ?? toSave;
+    this.ownSaves.record({ entityId, before: current, saved: written, now });
     // Never throws: a missing version must not turn a successful save into an error.
     await this.versions.recordSaved({ entityId, user });
 
-    // HA reloads the flow in the background, so reading it back right away could still return
-    // the old version; the saved config is what HA runs once the reload is done.
+    // HA reloads the flow in the background, so its running config could still be the old one;
+    // the file already has the saved one.
     return this.describe({
       entityId,
       kind,
-      config: toSave,
+      config: written,
       isEditable: true,
       blueprint: null,
       hasUnsafeNumber: false,

@@ -37,17 +37,23 @@ export function fetchHelperSettings(entityId: string): Promise<HelperSettingsVie
 export type SaveHelperSettingsOptions = {
   entityId: string;
   settings: HelperSettings;
+  /**
+   * The settings as the view shows HA's version; when HA's differs, nothing is saved (409
+   * `FLOW_CHANGED_IN_HA`). Without it the save overwrites.
+   */
+  base?: HelperSettings;
 };
 
 /** Saves the settings; @returns them as HA now has them. */
 export function saveHelperSettings({
   entityId,
   settings,
+  base,
 }: SaveHelperSettingsOptions): Promise<HelperSettingsView> {
   return apiSend<HelperSettingsView>({
     method: "PUT",
     path: settingsPath(entityId),
-    body: { settings },
+    body: { settings, base },
   });
 }
 

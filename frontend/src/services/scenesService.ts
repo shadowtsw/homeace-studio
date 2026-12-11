@@ -39,10 +39,19 @@ export function fetchSceneDevice(deviceId: string): Promise<SceneDevice> {
 export type SaveSceneOptions = {
   entityId: string;
   entities: Record<string, SceneValue>;
+  /**
+   * The values as the view shows HA's version; when HA's differs, nothing is saved (409
+   * `FLOW_CHANGED_IN_HA`). Without it the save overwrites.
+   */
+  base?: Record<string, SceneValue>;
 };
 
-export function saveScene({ entityId, entities }: SaveSceneOptions): Promise<SceneView> {
-  return apiSend<SceneView>({ method: "PUT", path: scenePath(entityId), body: { entities } });
+export function saveScene({ entityId, entities, base }: SaveSceneOptions): Promise<SceneView> {
+  return apiSend<SceneView>({
+    method: "PUT",
+    path: scenePath(entityId),
+    body: { entities, base },
+  });
 }
 
 export type PreviewSceneOptions = {

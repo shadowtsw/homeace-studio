@@ -8,10 +8,12 @@ import { createI18n } from "vue-i18n";
 import SaveFooter from "@/components/common/SaveFooter.vue";
 import { useOpenGroup } from "@/composables/groups/useOpenGroup";
 import de from "@/locales/de";
+import { ApiError } from "@/services/api";
 import { saveGroup, type GroupView } from "@/services/groupHelpersService";
 import { useDetailTrailStore } from "@/stores/detailTrailStore";
 import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
 import { useStudioStore } from "@/stores/studioStore";
+import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
 
 import GroupFields from "../GroupFields.vue";
@@ -233,5 +235,45 @@ describe("GroupSettingsView: back to a group while it saves (0.16.3, Session 27)
 
     expect(wrapper.text()).toContain("light.hall");
     expect(wrapper.findComponent(SaveFooter).exists()).toBe(false);
+  });
+});
+
+describe("GroupSettingsView: changed in HA meanwhile (0.17.0, Session 27)", () => {
+  it("saves nothing, shows HA's group with the footer note, keeps the edits; saving again overwrites", async () => {
+    const kitchen = groupOf("light", ["light.kitchen"]);
+    const edited = groupOf("light", ["light.kitchen", "light.hall"]);
+    const inHa = groupOf("light", ["light.kitchen", "light.porch"]);
+    useGroupDraftsStore().keepEdit({
+      entityId: "light.group_a",
+      saved: kitchen.settings,
+      value: edited.settings,
+      showAgain: [],
+    });
+    const { wrapper } = setUp();
+    await flushPromises();
+    answers.get("light.group_a")?.(kitchen);
+    await flushPromises();
+
+    // Someone added the porch light in HA's dialog meanwhile
+    vi.mocked(saveGroup).mockRejectedValueOnce(
+      new ApiError("FLOW_CHANGED_IN_HA", 409, { params: { entityId: "light.group_a" } }),
+    );
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+    expect(vi.mocked(saveGroup)).toHaveBeenLastCalledWith(
+      expect.objectContaining({ base: kitchen.settings }),
+    );
+    answers.get("light.group_a")?.(inHa);
+    await flushPromises();
+
+    expect(wrapper.findComponent(SaveFooter).props("note")).toBe(de.save.remoteChanged);
+    expect(wrapper.findComponent(GroupFields).props("modelValue")).toEqual(edited.settings);
+    expect(useToastStore().toasts).toEqual([]);
+
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+    expect(vi.mocked(saveGroup)).toHaveBeenLastCalledWith(
+      expect.objectContaining({ settings: edited.settings, base: inHa.settings }),
+    );
   });
 });

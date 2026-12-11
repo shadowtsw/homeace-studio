@@ -1,4 +1,4 @@
-import { BadRequestException, Logger, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, Logger, NotFoundException } from "@nestjs/common";
 
 import { CategoriesService } from "../../categories/categories.service";
 import { HaCategoriesRepository } from "../../categories/repositories/ha-categories.repository";
@@ -321,5 +321,37 @@ describe("template binary sensors on HA before 2026.5 (no device class in the op
     const { service } = olderSetup();
 
     expect((await service.settings(SURPLUS)).lockedSettings).toEqual([]);
+  });
+});
+
+describe("template helpers in the demo home: saving never overwrites a change in HA (0.17.0)", () => {
+  beforeAll(() => {
+    Logger.overrideLogger(false);
+  });
+
+  it("saves when HA still has what the tab showed, and refuses after a change in HA", async () => {
+    const { service, state } = setup();
+    const shown = (await service.settings(SURPLUS)).settings!;
+
+    const saved = await service.update({
+      entityId: SURPLUS,
+      settings: { unit: "kW" },
+      base: { ...shown },
+    });
+    expect(saved.settings?.unit).toBe("kW");
+
+    // Someone else changes the unit meanwhile; the tab still starts from `saved`
+    await service.update({ entityId: SURPLUS, settings: { unit: "W" } });
+    const refused = service.update({
+      entityId: SURPLUS,
+      settings: { unit: "MW" },
+      base: { ...saved.settings },
+    });
+
+    await expect(refused).rejects.toBeInstanceOf(ConflictException);
+    await expect(refused).rejects.toMatchObject({
+      response: { message: "FLOW_CHANGED_IN_HA", params: { entityId: SURPLUS } },
+    });
+    expect((await state(SURPLUS))?.attributes.unit_of_measurement).toBe("W");
   });
 });

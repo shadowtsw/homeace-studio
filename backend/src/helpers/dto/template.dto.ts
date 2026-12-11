@@ -76,6 +76,15 @@ export class UpdateTemplateDto {
   @ValidateNested()
   @Type(() => TemplateSettingsDto)
   settings!: TemplateSettingsDto;
+
+  /**
+   * The settings the edits started from, as `GET /api/helpers/:id/template` returned them (or as the
+   * footer showed HA's newer ones); only compared, never saved. When HA's differ, the save is
+   * refused (409 `FLOW_CHANGED_IN_HA`); without it the save overwrites.
+   */
+  @IsOptional()
+  @IsObject()
+  base?: Record<string, unknown>;
 }
 
 const SETTING_KEYS = ["state", "deviceClass", "stateClass", "unit"] as const;

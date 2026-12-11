@@ -1,9 +1,10 @@
-import { BadRequestException, Logger } from "@nestjs/common";
+import { BadRequestException, ConflictException, Logger } from "@nestjs/common";
 
 import { createDemoHome } from "../demo/demo-home";
 import { DemoHaConnectionService, DemoHaRestService } from "../demo/demo-ha.services";
 import { FakeHa } from "../demo/fake-ha";
 import { HaSceneRepository } from "./repositories/ha-scene.repository";
+import type { SceneValue, SceneView } from "./scene.model";
 import { ScenesService } from "./scenes.service";
 import type { VersionsService } from "src/versions/versions.service";
 import type { CategoriesService } from "src/categories/categories.service";
@@ -265,5 +266,68 @@ describe("ScenesService", () => {
       domain: "climate",
       values: { state: "heat", temperature: 22 },
     });
+  });
+});
+
+describe("ScenesService: saving never overwrites a scene changed in HA meanwhile (0.17.0)", () => {
+  beforeAll(() => {
+    Logger.overrideLogger(false);
+  });
+
+  const SCENE = "scene.cozy_evening";
+  /** What the editor shows as HA's: every device with its values. */
+  const valuesOf = (view: SceneView): Record<string, SceneValue> =>
+    Object.fromEntries(view.devices.map((item) => [item.entityId, item.values ?? {}]));
+  const dimmed = (brightness: number): Record<string, SceneValue> => ({
+    "light.living_room_floor_lamp": { state: "on", brightness, color_temp_kelvin: 2700 },
+  });
+
+  it("saves when HA still has what the edits started from, whatever the order of keys", async () => {
+    const { service } = setup();
+    const base = valuesOf(await service.get(SCENE));
+    const reordered = Object.fromEntries(
+      Object.entries(base).map(([id, value]) => [
+        id,
+        Object.fromEntries(Object.entries(value).reverse()),
+      ]),
+    );
+
+    const view = await service.save({ entityId: SCENE, entities: dimmed(30), base: reordered });
+
+    expect(valuesOf(view)).toEqual(dimmed(30));
+  });
+
+  it("refuses with FLOW_CHANGED_IN_HA and writes nothing when HA has other values", async () => {
+    const { service } = setup();
+    const base = valuesOf(await service.get(SCENE));
+    // Someone else (HA's editor, another tab) changes the scene meanwhile
+    await service.save({ entityId: SCENE, entities: dimmed(10) });
+
+    const saving = service.save({ entityId: SCENE, entities: dimmed(90), base });
+
+    await expect(saving).rejects.toBeInstanceOf(ConflictException);
+    await expect(saving).rejects.toMatchObject({
+      response: { message: "FLOW_CHANGED_IN_HA", params: { entityId: SCENE } },
+    });
+    expect(valuesOf(await service.get(SCENE))).toEqual(dimmed(10));
+  });
+
+  it("saves over HA's newer values on purpose: the base is what the footer showed", async () => {
+    const { service } = setup();
+    await service.save({ entityId: SCENE, entities: dimmed(10) });
+    const shown = valuesOf(await service.get(SCENE));
+
+    const view = await service.save({ entityId: SCENE, entities: dimmed(90), base: shown });
+
+    expect(valuesOf(view)).toEqual(dimmed(90));
+  });
+
+  it("overwrites as before without a base", async () => {
+    const { service } = setup();
+    await service.save({ entityId: SCENE, entities: dimmed(10) });
+
+    const view = await service.save({ entityId: SCENE, entities: dimmed(90) });
+
+    expect(valuesOf(view)).toEqual(dimmed(90));
   });
 });

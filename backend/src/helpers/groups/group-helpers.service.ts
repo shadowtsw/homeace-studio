@@ -1,6 +1,7 @@
 import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
+import { refuseIfChangedInHa } from "src/common/api/save-guard";
 import { MESSAGE_ID, type MessageId } from "src/messages/message-ids";
 import { CATEGORY_SCOPE } from "../../categories/categories.constants";
 import { CategoriesService } from "../../categories/categories.service";
@@ -110,6 +111,11 @@ export type UpdateGroupOptions = {
   settings: Record<string, unknown>;
   /** Members taken out of a hiding group that should be seen again. */
   showAgain?: string[];
+  /**
+   * The settings the edits started from (what the tab showed as HA's). When HA's differ, someone
+   * else changed the group meanwhile and the save is refused. Without it the save overwrites.
+   */
+  base?: Record<string, unknown>;
 };
 
 const notFound = (entityId: string): NotFoundException =>
@@ -275,11 +281,13 @@ export class GroupHelpersService {
    * HA show its members again.
    *
    * @returns The group as HA has it now.
+   * @throws ConflictException `FLOW_CHANGED_IN_HA` when HA's settings are no longer `base`;
+   *   nothing is written.
    */
-  update({ entityId, settings, showAgain = [] }: UpdateGroupOptions): Promise<GroupView> {
+  update({ entityId, settings, showAgain = [], base }: UpdateGroupOptions): Promise<GroupView> {
     return this.exclusive(async () => {
       const group = await this.requireGroup(entityId);
-      await this.save({ group, settings, showAgain });
+      await this.save({ group, settings, showAgain, base });
 
       return this.settings(entityId);
     });
@@ -490,16 +498,20 @@ export class GroupHelpersService {
     group,
     settings,
     showAgain,
+    base,
   }: {
     group: CheckedGroup;
     settings: Record<string, unknown>;
     showAgain: string[];
+    base?: Record<string, unknown>;
   }): Promise<void> {
     const [home, haVersion] = await Promise.all([this.home(), this.groups.haVersion()]);
     const exists = this.existsIn(home);
 
     await this.withForm(group, async ({ flowId, form }) => {
       const current = groupSettingsOf({ form, haVersion });
+      // Someone else changed the group since the tab loaded it (HA's dialog, another tab)
+      refuseIfChangedInHa({ entityId: group.entityId, base, current });
       const wanted = { ...current, ...settings };
       const options = this.checked(() => buildGroupOptions({ form, settings: wanted, exists }));
       const before = buildGroupOptions({ form, settings: current, exists: () => true });

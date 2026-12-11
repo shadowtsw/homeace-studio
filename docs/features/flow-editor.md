@@ -187,9 +187,10 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   `loadFlow` and `refreshFlow` number every request (`lastAsked`); per flow an answer only counts when it
   was asked after the newest one shown and after the last save (`newest`, `newestAt`). Right after a save
   HA's old config (`lastSave.before`) shows as the saved one until HA answers the saved config or another
-  one. Not covered: a change in HA back to exactly the config before the save, made before HA has ever
-  answered the saved one, shows only with HA's next other answer. Unit test `editorStoreRace.spec.ts`,
-  click case `Werkzeuge/flow-probe/54-speichern-wettlauf.mjs` (internals, in pruefen).
+  one, at most 30 s (`SAVE_LOADING_WINDOW_MS`): then `forgetSaveLater` forgets the save and reads the open
+  flow once more, so a change in HA back to exactly the config before the save, made before HA ever
+  answered the saved one, shows then, with the footer note if there are edits (0.17.0). Unit test
+  `editorStoreRace.spec.ts`, click case `Werkzeuge/flow-probe/54-speichern-wettlauf.mjs` (internals, in pruefen).
 - **Save guard (0.17.0):** saving sends `base` along (after the footer's note: `flow.config`, the version it
   showed). When HA's config is no longer `base`, the backend writes nothing and answers
   `409 FLOW_CHANGED_IN_HA`; the store reloads the flow, keeps the draft, `save()` returns `false` and the
@@ -199,10 +200,21 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
 - HA hands out the old config for a moment after a save. The backend remembers its own recent saves per
   flow (`backend/src/editor/own-saves.ts`): a differing HA config is no change by others when `base` is
   HomeAce's last save and HA shows one of its saves of the last 30 s or the config before that chain
-  (quick saves one after another, three in a row too). Order of keys does not count (`sameConfig`). Kept
+  (quick saves one after another, three in a row too). Once HA has shown one of its saves (`noteShown` in
+  `getFlow` and `saveFlow`), HA never goes back behind it: everything older stops counting, so set back to
+  the config before the chain or to an earlier own save is a change by others (0.17.0). Order of keys does
+  not count (`sameConfig`). Kept
   in memory, at most 8 saves per flow and 200 flows. A save without `base` overwrites, as before.
-- Other saves without this guard (they overwrite, with the footer note only when a quiet reload noticed the
-  change): scenes, helper settings (group, template, others), changing a blueprint automation's values.
+- **Pitfall: HA writes a saved flow in its own spelling** (0.17.0). A flow in the old spelling (`trigger`,
+  `condition`, `action`) is in HA's file with today's keys (`triggers`, …) when the POST answers (measured
+  11.12.: 5 of 5, script `blueprint-probe/s27-normalform-messung.mjs` in internals). Remembering or
+  answering what was sent made the next save a "change in HA": a false footer note and 409. So `saveFlow`
+  reads the stored config right after the POST (`loadStoredConfig`), remembers it as the own save and
+  answers it; the editor shows HA's spelling after saving (only visible in YAML and technical details).
+  Reading back failing answers what was sent. Click case: probe 30 part D.
+- Scenes and the settings tabs of helpers (group, template, others) have the same guard since 0.17.0
+  (scenes.md, helpers.md). Without it: changing a blueprint automation's values (it overwrites, with the
+  footer note only when a quiet reload noticed the change).
 - **Pitfall: opening an entry while another one loads or saves.** Only the flow opened last counts
   (`wantedId`, cleared by `clearFlow`): a load of an entry the user has left changes nothing, also not
   its error or `isFlowLoading`. Saving A, going to B and back to A while the save runs asks A's load

@@ -427,11 +427,15 @@ Creates a helper in HA and optionally sorts it into a folder.
 - `GET /api/helpers/:entityId/settings` → `{ type, settings }`: a storage helper's settings as the form
   shows them (the camelCase names above; "" for unset optional fields), read with `<type>/list`. A
   schedule also gets `timeZone` (HA's `get_config` → `time_zone`), so "now" in the editor is HA's time.
-- `PUT /api/helpers/:entityId/settings` `{ settings }` saves them (`HELPER_SETTINGS_SAVED`) and answers
+- `PUT /api/helpers/:entityId/settings` `{ settings, base? }` saves them (`HELPER_SETTINGS_SAVED`) and answers
   like GET. HA's `<type>/update` replaces the stored helper, so the backend sends all of it: name, icon
   and every field the form does not show (e.g. an `initial` of a number) go along unchanged; an
   optional field left empty is removed. `400 HELPER_SETTINGS_INVALID` (`params.field`) like creating;
   `400 HELPER_NOT_EDITABLE` for config-entry helpers (group helpers have their own endpoint below).
+  `base` (0.17.0, optional): the settings the edits started from, as GET returned them. When HA's differ
+  (key order aside), `409 FLOW_CHANGED_IN_HA` (`params.entityId`) and nothing is written; saving again
+  with HA's current settings as `base` overwrites on purpose. Without `base` the save overwrites. The same
+  rule for groups, templates and scenes below (one message ID for all, see "Save guard" under flows).
 
 ## Group helpers: /api/helpers/groups
 
@@ -458,9 +462,10 @@ Only the entity ID and the settings come from the client.
   from HA's form).
 - `GET /api/helpers/:entityId/group` → `{ kind, settings, missing }`: `settings` as above (sensor also
   `type`, `ignoreNonNumeric`), `missing` the members HA does not have (they stay until removed).
-- `PUT /api/helpers/:entityId/group` `{ settings, showAgain? }` saves (`HELPER_SETTINGS_SAVED`) and answers
+- `PUT /api/helpers/:entityId/group` `{ settings, showAgain?, base? }` saves (`HELPER_SETTINGS_SAVED`) and answers
   like GET. Settings left out keep what HA has; nothing changed saves nothing. `showAgain`: members taken
-  out of a group with "hide members" on that should be seen again.
+  out of a group with "hide members" on that should be seen again. `base` (0.17.0): GET's `settings` the
+  edits started from; HA's differ → `409 FLOW_CHANGED_IN_HA`, nothing written (as for `/settings`).
 - `DELETE /api/helpers/:entityId` deletes a group helper too (`HELPER_DELETED`).
 - Errors (`400`, with `params`): `GROUP_KIND_UNKNOWN` (`kind`), `GROUP_MEMBER_KIND` / `GROUP_MEMBER_MISSING`
   (`member`), `GROUP_TOO_MANY_MEMBERS` (`max`), `GROUP_ONLY_IN_HA` (`field`, a field HA requires that
@@ -557,14 +562,18 @@ editor does not know must come back unchanged. `base` (optional) is the config t
 without it the save overwrites whatever HA has. The backend writes it with REST `POST /api/config/<kind>/config/<key>`;
 HA validates it and reloads the flow. For automations the `id` is always set to the stored one.
 
-- Returns the saved flow (same shape as GET) with `FLOW_SAVED`. It is built from the sent config, because
-  HA reloads in the background and could still return the old version for a moment.
+- Returns the saved flow (same shape as GET) with `FLOW_SAVED`. It is built from HA's file, read right
+  after the POST (HA writes it before it answers, in its own spelling: old `trigger`/`condition`/`action`
+  become `triggers`/…), not from HA's running config, which HA reloads in the background (0.17.0). If
+  reading it back fails, from the sent config.
 - `400 FLOW_NOT_EDITABLE` (`params.entityId`) when `isEditable` would be false.
 - `400 FLOW_INVALID` (`params.reason`, HA's own text) when HA rejects the config.
 - `409 FLOW_CHANGED_IN_HA` (`params.entityId`) when HA's config is no longer `base` (key order aside):
   someone changed the flow meanwhile; nothing is written. Not when HA only still shows HomeAce's own saves
   of the last 30 s or the config before them (HA reloads in the background). Saving again with HA's
-  current config as `base` overwrites it on purpose.
+  current config as `base` overwrites it on purpose. **Save guard:** since 0.17.0 the same message ID
+  answers a refused save of a scene or of helper, group or template settings (its text names the entity,
+  not the kind); there HA answers a save at once, so no 30-s list is needed.
 - `400 NUMBER_NOT_EXACT` when the config holds a whole number beyond 2^53. Every write of a flow or
   scene config can answer it (save, duplicate, keep more runs, bring back a version or from the trash:
   `HaRestService.post`), deleting too (`prepareDelete`). The flow's answer has `hasUnsafeNumber: true`
@@ -594,9 +603,11 @@ Only the entity ID, the kind, the name and the settings come from the client.
   settings this HA version does not let change after creating (`["deviceClass"]` for a binary sensor
   before HA 2026.5, read from HA's entity registry), else `[]`; `templates` every formula HA stored
   (`[{ field, template }]`, any kind); `device` `{ id, name }` or `null`.
-- `PUT /api/helpers/:entityId/template` `{ settings }` saves a sensor or binary sensor
+- `PUT /api/helpers/:entityId/template` `{ settings, base? }` saves a sensor or binary sensor
   (`HELPER_SETTINGS_SAVED`) and answers like GET. Settings left out keep what HA has; `null` empties a
   field; nothing changed saves nothing. Another value for a setting in `lockedSettings` is refused.
+  `base` (0.17.0): GET's `settings` the edits started from; HA's differ → `409 FLOW_CHANGED_IN_HA`,
+  nothing written (as for `/settings`).
 - `DELETE /api/helpers/:entityId` deletes a template helper of any kind (`HELPER_DELETED`);
   `POST /api/entries/:entityId/duplicate` copies a sensor or binary sensor.
 - Errors (`400`, with `params`): `TEMPLATE_KIND_UNKNOWN` (`kind`), `HELPER_SETTINGS_INVALID` (`field`,
@@ -874,7 +885,10 @@ devices to "photograph" them.
 - `PUT /api/scenes/:entityId` `{ entities: { "light.x": { "state": "on", "brightness": 64 } } }` saves
   them (`SCENE_SAVED`) and answers like GET. Name, id and the rest of the config stay; HA's `metadata`
   keeps its entries for remaining devices, new devices get `{ entity_only: true }`.
-  `400 SCENE_NOT_EDITABLE` outside scenes.yaml.
+  `400 SCENE_NOT_EDITABLE` outside scenes.yaml. Optional `base` (0.17.0): the devices and values the edits
+  started from (GET's `devices` as `{ entityId: values }`). When HA's differ (key order aside),
+  `409 FLOW_CHANGED_IN_HA` (`params.entityId`) and nothing is written; name and icon do not count, a save
+  keeps HA's. Saving again with HA's current values as `base` overwrites on purpose.
 - `DELETE /api/scenes/:entityId` deletes a scene from scenes.yaml (`FLOW_DELETED`): its last config goes
   into the trash first ("Kürzlich gelöscht", 30 days, with its versions), its extras and an emptied
   folder go too. `400 SCENE_NOT_EDITABLE` outside scenes.yaml.

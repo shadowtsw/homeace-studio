@@ -44,6 +44,13 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Someone else changed the flow, scene or helper in HA since it was loaded; nothing was saved
+ * (`FLOW_CHANGED_IN_HA`, the save guard).
+ */
+export const isChangedInHa = (error: unknown): boolean =>
+  error instanceof ApiError && error.messageId === "FLOW_CHANGED_IN_HA";
+
 export type ApiFetchOptions = {
   path: string;
   options?: RequestInit;

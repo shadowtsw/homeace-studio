@@ -90,6 +90,12 @@ Alles rückgängig → PUT :id { the state before the first automatic save }
   of the same scene ended can answer the values from before it and is asked again; else the editor would
   show them and the next save write them back. HA reads scenes.yaml on every request, so it never hands
   out an old scene after a save (measured 11.12.). Same rule as the helper settings (helpers.md).
+- **Save guard** (0.17.0): saving (by hand, automatic, "Alles rückgängig") sends the values the editor
+  shows as HA's (`saved`) along as `base`. When HA's differ, nothing is saved (`409 FLOW_CHANGED_IN_HA`,
+  devices and values only, name and icon do not count); `useSceneDraft.showChangeInHa` loads HA's values
+  quietly, the edits stay, and the footer says `save.remoteChanged` (an automatic save falls back to the
+  normal footer for it). With no edits to name it ("Alles rückgängig" right after automatic saves) the
+  refusal's own text shows as a toast. Saving again overwrites on purpose.
 - **"Alles rückgängig"** goes back to how the scene was before its first automatic save
   (`draftsStore.sceneUndo`), also in HA. Only while the scene stays open: StudioView forgets it when
   another entry is selected.

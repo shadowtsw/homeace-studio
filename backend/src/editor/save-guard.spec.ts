@@ -14,15 +14,25 @@ const V2 = version("v2");
 const V3 = version("v3");
 const V4 = version("v4");
 
-/** HA's running config is whatever the test puts into `ha.shown`; saving writes into `ha.saved`. */
+/**
+ * HA's running config is whatever the test puts into `ha.shown`; saving writes into `ha.saved`
+ * and into the file (`ha.file`, through `ha.rewrite`, as HA writes it in its own spelling).
+ */
 function setup() {
-  const ha = { shown: V1 as Record<string, unknown>, saved: [] as unknown[] };
+  const ha = {
+    shown: V1 as Record<string, unknown>,
+    saved: [] as unknown[],
+    file: null as Record<string, unknown> | null,
+    rewrite: (config: Record<string, unknown>) => config,
+  };
+  const loadStoredConfig = jest.fn(() => Promise.resolve(ha.file ?? ha.shown));
   const repository = {
     loadConfig: jest.fn(() => Promise.resolve(ha.shown)),
     loadStorageKey: jest.fn().mockResolvedValue(KEY),
-    loadStoredConfig: jest.fn(() => Promise.resolve(ha.shown)),
-    saveConfig: jest.fn(({ config }: { config: unknown }) => {
+    loadStoredConfig,
+    saveConfig: jest.fn(({ config }: { config: Record<string, unknown> }) => {
       ha.saved.push(config);
+      ha.file = ha.rewrite(config);
       return Promise.resolve();
     }),
     loadStates: jest.fn().mockResolvedValue([]),
@@ -30,7 +40,7 @@ function setup() {
     loadDevices: jest.fn().mockResolvedValue([]),
     loadEntityRegistry: jest.fn().mockResolvedValue([]),
   } as unknown as EditorRepository;
-  return { service: new EditorService(repository, noVersions), ha };
+  return { service: new EditorService(repository, noVersions), ha, loadStoredConfig };
 }
 
 const refused = { response: { message: "FLOW_CHANGED_IN_HA", params: { entityId: ENTITY } } };
@@ -126,5 +136,132 @@ describe("EditorService save guard (FLOW_CHANGED_IN_HA)", () => {
     await expect(
       service.saveFlow({ entityId: ENTITY, config: V3, base: V2, now: OWN_SAVE_WINDOW_MS + 1 }),
     ).rejects.toMatchObject(refused);
+  });
+
+  describe("HA set back to the config before the save, within the window (0.17.0, Session 27)", () => {
+    afterEach(() => jest.restoreAllMocks());
+
+    it("is refused once the editor has read the saved config from HA", async () => {
+      const { service, ha } = setup();
+      jest.spyOn(Date, "now").mockReturnValue(500);
+
+      await service.saveFlow({ entityId: ENTITY, config: V2, base: V1, now: 0 });
+      ha.shown = V2;
+      await service.getFlow(ENTITY);
+      // Someone puts v1 back in HA's editor
+      ha.shown = V1;
+
+      await expect(
+        service.saveFlow({ entityId: ENTITY, config: V3, base: V2, now: 1000 }),
+      ).rejects.toMatchObject(refused);
+      expect(ha.saved).toEqual([V2]);
+    });
+
+    it("is refused once a later save found the saved config in HA", async () => {
+      const { service, ha } = setup();
+
+      await service.saveFlow({ entityId: ENTITY, config: V2, base: V1, now: 0 });
+      ha.shown = V2;
+      await service.saveFlow({ entityId: ENTITY, config: V3, base: V2, now: 1000 });
+      // Someone puts v1 back, HA has not loaded v3 yet
+      ha.shown = V1;
+
+      await expect(
+        service.saveFlow({ entityId: ENTITY, config: V4, base: V3, now: 2000 }),
+      ).rejects.toMatchObject(refused);
+    });
+
+    it("is refused when set back to an earlier save of HomeAce's, too (probe 55 C1)", async () => {
+      const { service, ha } = setup();
+      jest.spyOn(Date, "now").mockReturnValue(1500);
+
+      await service.saveFlow({ entityId: ENTITY, config: V2, base: V1, now: 0 });
+      ha.shown = V2;
+      await service.saveFlow({ entityId: ENTITY, config: V3, base: V2, now: 1000 });
+      ha.shown = V3;
+      await service.getFlow(ENTITY);
+      // Someone puts v2 back, HomeAce's own save from before
+      ha.shown = V2;
+
+      await expect(
+        service.saveFlow({ entityId: ENTITY, config: V4, base: V3, now: 2000 }),
+      ).rejects.toMatchObject(refused);
+    });
+  });
+});
+
+describe("EditorService save guard: HA writes the flow in its own spelling (0.17.0, Session 27)", () => {
+  /** HA's rewrite of a flow in the old spelling: today's keys, the rest stays. */
+  const todaysKeys = ({ trigger, condition, action, ...rest }: Record<string, unknown>) => ({
+    ...rest,
+    triggers: trigger,
+    conditions: condition,
+    actions: action,
+  });
+  const old = (note: string) => ({
+    id: KEY,
+    alias: "Licht",
+    description: note,
+    trigger: [{ platform: "time", at: "07:00:00" }],
+    condition: [],
+    action: [],
+  });
+
+  it("answers what HA wrote, so the next save after HA reloaded is no change by others", async () => {
+    const { service, ha } = setup();
+    ha.shown = old("v1");
+    ha.rewrite = todaysKeys;
+
+    const saved = await service.saveFlow({
+      entityId: ENTITY,
+      config: old("v2"),
+      base: old("v1"),
+      now: 0,
+    });
+    expect(saved.config).toEqual(todaysKeys(old("v2")));
+
+    // HA reloaded the flow; the editor goes on from the answer
+    ha.shown = todaysKeys(old("v2"));
+    await service.saveFlow({
+      entityId: ENTITY,
+      config: { ...saved.config, description: "v3" },
+      base: saved.config,
+      now: 1000,
+    });
+
+    expect(ha.saved).toHaveLength(2);
+  });
+
+  it("a quick second save while HA still runs the old spelling is fine too", async () => {
+    const { service, ha } = setup();
+    ha.shown = old("v1");
+    ha.rewrite = todaysKeys;
+
+    const saved = await service.saveFlow({
+      entityId: ENTITY,
+      config: old("v2"),
+      base: old("v1"),
+      now: 0,
+    });
+    await service.saveFlow({
+      entityId: ENTITY,
+      config: { ...saved.config, description: "v3" },
+      base: saved.config,
+      now: 500,
+    });
+
+    expect(ha.saved).toHaveLength(2);
+  });
+
+  it("reading back what HA wrote failing keeps the save: it answers what was sent", async () => {
+    const { service, ha, loadStoredConfig } = setup();
+    loadStoredConfig
+      .mockResolvedValueOnce(V1)
+      .mockRejectedValueOnce(new Error("HA did not answer"));
+
+    const saved = await service.saveFlow({ entityId: ENTITY, config: V2, base: V1, now: 0 });
+
+    expect(ha.saved).toEqual([V2]);
+    expect(saved.config).toEqual(V2);
   });
 });

@@ -51,11 +51,21 @@ export function fetchTemplate(entityId: string): Promise<TemplateView> {
 export function saveTemplate({
   entityId,
   settings,
+  base,
 }: {
   entityId: string;
   settings: TemplateSettings;
+  /**
+   * The settings as the view shows HA's version; when HA's differs, nothing is saved (409
+   * `FLOW_CHANGED_IN_HA`). Without it the save overwrites.
+   */
+  base?: TemplateSettings;
 }): Promise<TemplateView> {
-  return apiSend<TemplateView>({ method: "PUT", path: templatePath(entityId), body: { settings } });
+  return apiSend<TemplateView>({
+    method: "PUT",
+    path: templatePath(entityId),
+    body: { settings, base },
+  });
 }
 
 /** Creates a template helper in HA; @returns its entity ID. */

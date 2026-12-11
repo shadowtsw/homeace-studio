@@ -1,6 +1,7 @@
 import { computed, onBeforeUnmount, reactive, watch, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { isChangedInHa } from "@/services/api";
 import { fetchSceneDevice, saveScene } from "@/services/scenesService";
 import { useLoadOrderStore } from "@/stores/loadOrderStore";
 import { useMessagesStore } from "@/stores/messagesStore";
@@ -34,6 +35,21 @@ export function useSceneEditor({ entry }: { entry: Ref<Entry> }) {
     });
   }
 
+  /**
+   * Nothing was saved: someone changed the scene in HA since it loaded (409). HA's values show,
+   * the edits stay and the footer names it; with no edits to name it, or HA not answering, the
+   * refusal's own text says it (0.17.0, Session 27).
+   */
+  async function showChangeInHa({ entityId, error }: { entityId: string; error: unknown }) {
+    try {
+      await scene.showChangeInHa(entityId);
+    } catch {
+      fail(error);
+      return;
+    }
+    if (!scene.hasRemoteChange.value) fail(error);
+  }
+
   // reactive(): the template reads isPreviewing and isAutoSave without .value.
   const preview = reactive(
     useScenePreview({
@@ -58,6 +74,7 @@ export function useSceneEditor({ entry }: { entry: Ref<Entry> }) {
         toasts.show({ text: t("scene.toast.undoneAll", { name: entry.value.name }) });
       },
       fail,
+      showChangeInHa,
     }),
   );
 
@@ -119,19 +136,22 @@ export function useSceneEditor({ entry }: { entry: Ref<Entry> }) {
     if (!entityId) return;
 
     const sent = scene.entities();
+    // What the editor shows as HA's; after the footer's note the user saves over it on purpose
+    const base = scene.saved.value;
     scene.isSaving.value = true;
 
     try {
       const result = await loadOrder.save({
         entityId,
-        send: () => saveScene({ entityId, entities: sent }),
+        send: () => saveScene({ entityId, entities: sent, base }),
       });
       scene.applySaved({ result, sent });
       void versions.noteSaved(entityId);
       toasts.show({ text: t("scene.toast.saved", { name: entry.value.name }) });
       autoSave.reset();
     } catch (error) {
-      fail(error);
+      if (isChangedInHa(error)) await showChangeInHa({ entityId, error });
+      else fail(error);
     } finally {
       scene.isSaving.value = false;
     }

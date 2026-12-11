@@ -79,7 +79,7 @@ import { useOpenGroup } from "@/composables/groups/useOpenGroup";
 import { DOMAIN_ICON } from "@/constants/domainIcons";
 import { DETAIL_TAB } from "@/constants/entries";
 import { GROUP_ICON, type GroupSettings } from "@/constants/groupHelpers";
-import { ApiError } from "@/services/api";
+import { ApiError, isChangedInHa } from "@/services/api";
 import { fetchGroup, saveGroup, type GroupView } from "@/services/groupHelpersService";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useDetailTrailStore } from "@/stores/detailTrailStore";
@@ -229,9 +229,11 @@ async function save(): Promise<void> {
 
   try {
     const settings = draft.value;
+    // What the form shows as HA's; after the footer's note the user saves over it on purpose
+    const base = view.value?.settings;
     const saved = await loadOrder.save({
       entityId,
-      send: () => saveGroup({ entityId, settings, showAgain: again }),
+      send: () => saveGroup({ entityId, settings, showAgain: again, base }),
     });
     groupDrafts.noteView({ entityId, view: saved });
     groupDrafts.dropEdit(entityId);
@@ -253,12 +255,35 @@ async function save(): Promise<void> {
       circle.value = circleWayNames({ path: String(path), nameOf });
       return;
     }
+    if (isChangedInHa(error)) {
+      await showChangeInHa({ entityId, error });
+      return;
+    }
     toasts.show({
       text: messages.textFor({ error, fallback: t("errors.actionFailed") }),
       tone: "error",
     });
   } finally {
     isSaving.value = false;
+  }
+}
+
+/**
+ * Someone changed the group in HA since the form loaded it, and nothing was saved: HA's group
+ * becomes the saved one, the edits stay, and the footer says so (`hasRemoteChange`) instead of a
+ * toast; saving again overwrites it. Without HA's group the refusal's own text says it
+ * (0.17.0, Session 27).
+ */
+async function showChangeInHa({ entityId, error }: { entityId: string; error: unknown }) {
+  try {
+    const loaded = await loadOrder.load({ entityId, fetch: () => fetchGroup(entityId) });
+    groupDrafts.noteView({ entityId, view: loaded });
+    if (entityId === props.entry.entityId) view.value = loaded;
+  } catch {
+    toasts.show({
+      text: messages.textFor({ error, fallback: t("errors.actionFailed") }),
+      tone: "error",
+    });
   }
 }
 

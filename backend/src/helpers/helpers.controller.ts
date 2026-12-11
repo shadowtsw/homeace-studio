@@ -92,7 +92,11 @@ export class HelpersController {
     @Param("entityId") entityId: string,
     @Body() dto: UpdateHelperSettingsDto,
   ): Promise<HelperSettingsView> {
-    return this.helpersService.updateSettings({ entityId, settings: dto.settings });
+    return this.helpersService.updateSettings({
+      entityId,
+      settings: dto.settings,
+      base: dto.base,
+    });
   }
 
   /** A group helper's settings, with the members HA does not have. */
@@ -111,6 +115,7 @@ export class HelpersController {
       entityId,
       settings: { ...dto.settings },
       showAgain: dto.showAgain,
+      base: dto.base,
     });
   }
 
@@ -126,7 +131,11 @@ export class HelpersController {
     @Param("entityId") entityId: string,
     @Body() dto: UpdateTemplateDto,
   ): Promise<TemplateView> {
-    return this.templateHelpers.update({ entityId, settings: templateSettingsFrom(dto.settings) });
+    return this.templateHelpers.update({
+      entityId,
+      settings: templateSettingsFrom(dto.settings),
+      base: dto.base,
+    });
   }
 
   /** Any helper HomeAce Studio can delete, group, template and "Schalter als …" helpers too. */

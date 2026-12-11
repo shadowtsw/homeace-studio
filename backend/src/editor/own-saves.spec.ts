@@ -3,18 +3,9 @@ import {
   MAX_OWN_SAVES_PER_FLOW,
   OWN_SAVE_WINDOW_MS,
   OwnSaves,
-  sameConfig,
 } from "./own-saves";
 
 const v = (n: number) => ({ alias: "A", n });
-
-describe("sameConfig", () => {
-  it("ignores the order of keys, not the order of lists", () => {
-    expect(sameConfig({ a: 1, b: { c: 2, d: 3 } }, { b: { d: 3, c: 2 }, a: 1 })).toBe(true);
-    expect(sameConfig({ list: [1, 2] }, { list: [2, 1] })).toBe(false);
-    expect(sameConfig({ a: 1 }, { a: "1" })).toBe(false);
-  });
-});
 
 describe("OwnSaves", () => {
   it("knows nothing about a flow HomeAce never saved", () => {
@@ -35,6 +26,30 @@ describe("OwnSaves", () => {
     expect(saves.isStillLoading({ entityId: "a", base: v(3), current: v(0), now: at })).toBe(true);
     expect(saves.isStillLoading({ entityId: "a", base: v(3), current: v(2), now: at })).toBe(true);
     expect(saves.isStillLoading({ entityId: "a", base: v(3), current: v(1), now: at })).toBe(false);
+  });
+
+  it("no longer counts the config before the chain once HA showed a save (0.17.0, Session 27)", () => {
+    const saves = new OwnSaves();
+    saves.record({ entityId: "a", before: v(0), saved: v(1), now: 0 });
+    saves.noteShown({ entityId: "a", shown: v(0), now: 1 });
+
+    // Still loading: HA showing the old config is fine
+    expect(saves.isStillLoading({ entityId: "a", base: v(1), current: v(0), now: 2 })).toBe(true);
+
+    saves.noteShown({ entityId: "a", shown: v(1), now: 3 });
+
+    // HA loaded the save; set back to the old config afterwards is a change in HA
+    expect(saves.isStillLoading({ entityId: "a", base: v(1), current: v(0), now: 4 })).toBe(false);
+  });
+
+  it("a save after HA loaded the chain still allows HA showing a save before it (0.17.0, Session 27)", () => {
+    const saves = new OwnSaves();
+    saves.record({ entityId: "a", before: v(0), saved: v(1), now: 0 });
+    saves.noteShown({ entityId: "a", shown: v(1), now: 1 });
+    saves.record({ entityId: "a", before: v(1), saved: v(2), now: 2 });
+
+    expect(saves.isStillLoading({ entityId: "a", base: v(2), current: v(1), now: 3 })).toBe(true);
+    expect(saves.isStillLoading({ entityId: "a", base: v(2), current: v(0), now: 3 })).toBe(false);
   });
 
   it("keeps at most a few saves per flow", () => {

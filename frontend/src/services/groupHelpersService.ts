@@ -44,13 +44,23 @@ export type SaveGroupOptions = {
   settings: GroupSettings;
   /** Members taken out of a group that hides its members, to be seen again in HA. */
   showAgain: string[];
+  /**
+   * The settings as the view shows HA's version; when HA's differs, nothing is saved (409
+   * `FLOW_CHANGED_IN_HA`). Without it the save overwrites.
+   */
+  base?: GroupSettings;
 };
 
 /** Saves the settings; @returns the group as HA has it now. */
-export function saveGroup({ entityId, settings, showAgain }: SaveGroupOptions): Promise<GroupView> {
+export function saveGroup({
+  entityId,
+  settings,
+  showAgain,
+  base,
+}: SaveGroupOptions): Promise<GroupView> {
   return apiSend<GroupView>({
     method: "PUT",
     path: groupPath(entityId),
-    body: { settings, showAgain },
+    body: { settings, showAgain, base },
   });
 }
