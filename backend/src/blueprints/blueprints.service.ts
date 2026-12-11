@@ -83,7 +83,10 @@ export class BlueprintsService {
    */
   async list(standStill: readonly StandStill[] = []): Promise<BlueprintListRow[]> {
     const lists = await Promise.all(
-      DOMAINS.map(async (domain) => ({ domain, entries: await this.blueprints.list(domain) })),
+      DOMAINS.map(async (domain) => {
+        const entries = await this.blueprints.list(domain);
+        return { domain, entries };
+      }),
     );
     const summaries = lists
       .flatMap(({ domain, entries }) =>
@@ -91,10 +94,10 @@ export class BlueprintsService {
       )
       .sort((a, b) => a.name.localeCompare(b.name) || a.path.localeCompare(b.path));
     const rows = await Promise.all(
-      summaries.map(async (summary) => ({
-        ...summary,
-        users: await this.blueprints.users(summary),
-      })),
+      summaries.map(async (summary) => {
+        const users = await this.blueprints.users(summary);
+        return { ...summary, users };
+      }),
     );
     return [...rows, ...missingRows(standStill)];
   }
@@ -115,7 +118,8 @@ export class BlueprintsService {
    * @throws NotFoundException `BLUEPRINT_NOT_FOUND` when HA does not list it.
    */
   async read(ref: BlueprintRef): Promise<BlueprintView> {
-    return (await this.readFile(ref)).view;
+    const { view } = await this.readFile(ref);
+    return view;
   }
 
   /**
@@ -179,11 +183,12 @@ export class BlueprintsService {
     const suggestedPath = importPathFor({ name, author });
     const exists = taken.has(suggestedPath);
     const reservedFolder = reservedFolderOf(author);
+    const existing = exists ? await this.existing({ domain, path: suggestedPath }) : {};
     return {
       ...toChecked(check),
       suggestedPath: exists ? freePathFor({ path: suggestedPath, taken }) : suggestedPath,
       exists,
-      ...(exists ? await this.existing({ domain, path: suggestedPath }) : {}),
+      ...existing,
       ...(reservedFolder !== null ? { reservedFolder } : {}),
     };
   }
@@ -233,7 +238,8 @@ export class BlueprintsService {
     sourceUrl,
   }: ImportOptions): Promise<BlueprintSummary> {
     requireWritablePath({ path, isOwn: false });
-    const check = requireAccepted(await this.checker.check({ text }));
+    const answer = await this.checker.check({ text });
+    const check = requireAccepted(answer);
     const domain = check.recipe.domain;
 
     await this.save({ domain, path, yaml: check.yaml, sourceUrl, allowOverride });
@@ -280,7 +286,8 @@ export class BlueprintsService {
   }
 
   async summary(ref: BlueprintRef): Promise<BlueprintSummary> {
-    return summaryOf({ ...ref, entry: await this.requireEntry(ref) });
+    const entry = await this.requireEntry(ref);
+    return summaryOf({ ...ref, entry });
   }
 
   /** @throws NotFoundException `BLUEPRINT_NOT_FOUND` when HA does not list it. */

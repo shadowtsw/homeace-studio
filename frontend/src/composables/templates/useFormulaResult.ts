@@ -1,6 +1,7 @@
-import { onBeforeUnmount, ref, watch, type Ref } from "vue";
+import { onScopeDispose, ref, watch, type Ref } from "vue";
 
-import { MAX_TEMPLATE_LENGTH, RENDER_DELAY_MS } from "@/constants/templates";
+import { RENDER_DELAY_MS } from "@/constants/templates";
+import { TEMPLATE_MAX_LENGTH } from "@/core/sensors/templateCheck";
 import { renderTemplate, type RenderReply } from "@/services/templatesService";
 
 /** What "Ergebnis jetzt" shows. */
@@ -24,7 +25,9 @@ function doneOf(reply: Extract<RenderReply, { result: unknown }>): FormulaResult
     entities: Array.isArray(reply.entities) ? reply.entities : [],
     watchesAll: reply.watchesAll === true,
   };
-  return reply.warning ? { ...done, warning: reply.warning } : done;
+  if (reply.warning === undefined || reply.warning === "") return done;
+
+  return { ...done, warning: reply.warning };
 }
 
 /**
@@ -66,7 +69,7 @@ export function useFormulaResult(text: Ref<string>) {
         result.value = { state: "empty" };
         return;
       }
-      if (formula.length > MAX_TEMPLATE_LENGTH) {
+      if (formula.length > TEMPLATE_MAX_LENGTH) {
         result.value = { state: "tooLong" };
         return;
       }
@@ -76,7 +79,7 @@ export function useFormulaResult(text: Ref<string>) {
     { immediate: true },
   );
 
-  onBeforeUnmount(() => {
+  onScopeDispose(() => {
     stop();
     asked += 1;
   });

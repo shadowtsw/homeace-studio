@@ -94,9 +94,10 @@ export class BlueprintFlowsService {
       copyOf: { use_blueprint: { path, input: values } },
     });
 
+    const icon = options.icon?.trim() ?? "";
     const isPlaced = await this.place({
       entityId,
-      icon: options.icon?.trim() || null,
+      icon: icon === "" ? null : icon,
       areaId: options.areaId ?? null,
       labelIds: options.labelIds ?? [],
     });
@@ -169,11 +170,12 @@ export class BlueprintFlowsService {
       );
     }
 
+    const home = await this.homeFacts.facts();
     const form = buildForm({
       inputs: formInputsOf(recipe.ingredients),
       sections: recipe.sections,
       values: clean.values,
-      home: await this.homeFacts.facts(),
+      home,
     });
 
     if (!form.canCreate) {
@@ -244,8 +246,8 @@ export class BlueprintFlowsService {
       await this.entries.update({
         entityId,
         changes: {
-          ...(icon ? { icon } : {}),
-          ...(areaId ? { areaId } : {}),
+          ...(icon !== null ? { icon } : {}),
+          ...(areaId !== null && areaId !== "" ? { areaId } : {}),
           ...(labelIds.length > 0 ? { labelIds } : {}),
         },
       });

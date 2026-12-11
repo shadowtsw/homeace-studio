@@ -72,7 +72,7 @@ Top to bottom:
 3. `EntryPlaceForm`, the card "Ort" (0.17): folder (`PlaceFolderField`: `FolderPathField` with suggestions
    from every scope and the tree, "Aus dem Ordner nehmen" empties it) and area (with "+ Neuer Bereich …"),
    "Zurücksetzen"/"Speichern" like "Identität" (`composables/usePlaceForm.ts`: only what the user changed;
-   an untouched field follows HA, e.g. a drag in the list). Saving moves the entry (`move`, the same action
+   an untouched field follows HA, e.g. a drag in the list; "+ Neuer Bereich …" for both cards). Saving moves the entry (`move`, the same action
    as a drag) and sends the area (`PATCH /api/entries/:id`); dragging in the list and "Verschieben" from the
    context menu still move at once.
 4. `EntryVisibilityForm`: enabled, hidden, aliases. Saved right away. Disabling asks first

@@ -53,7 +53,7 @@ export function fitToDeviceClass({
   if (units?.length === 1) fitted.unit = units[0] ?? null;
 
   const stateClass = settings.stateClass ?? null;
-  if (stateClass && !stateClassChoices(settings.deviceClass).includes(stateClass)) {
+  if (stateClass !== null && !stateClassChoices(settings.deviceClass).includes(stateClass)) {
     fitted.stateClass = null;
   }
 

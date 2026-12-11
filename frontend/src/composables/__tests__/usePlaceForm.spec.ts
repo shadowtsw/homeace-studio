@@ -1,7 +1,11 @@
-import { describe, expect, it, vi } from "vitest";
+import { createPinia, setActivePinia } from "pinia";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick, ref } from "vue";
 
-import { usePlaceForm, type PlaceChanges, type PlaceValues } from "../usePlaceForm";
+import { useAreasStore } from "@/stores/areasStore";
+import type { Area } from "@/types/entry";
+
+import { NEW_AREA, usePlaceForm, type PlaceChanges, type PlaceValues } from "../usePlaceForm";
 
 function setup(start: PlaceValues = { folder: "Haus", areaId: "kitchen" }) {
   const id = ref("light.hall");
@@ -12,6 +16,26 @@ function setup(start: PlaceValues = { folder: "Haus", areaId: "kitchen" }) {
 }
 
 describe("usePlaceForm", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+  });
+
+  it('opens the area dialog for "+ Neuer Bereich …" and picks the new area once it exists', async () => {
+    const { form } = setup();
+    const areas = useAreasStore();
+
+    form.areaId.value = NEW_AREA;
+    await nextTick();
+
+    expect(form.areaId.value).toBe("kitchen");
+    expect(areas.draft).not.toBeNull();
+
+    areas.draft?.onCreated?.({ areaId: "pool", name: "Pool" } as Area);
+
+    expect(form.areaId.value).toBe("pool");
+    expect(form.isEdited.value).toBe(true);
+  });
+
   it("is filled from HA and unchanged at first", () => {
     const { form } = setup();
 

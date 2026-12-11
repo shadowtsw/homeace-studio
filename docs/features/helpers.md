@@ -17,7 +17,7 @@ als …" helpers are config-entry helpers HomeAce Studio can write too ([group h
 
 | What | File |
 | --- | --- |
-| "Neuer Helfer" dialog (type, name, icon, folder, settings) | `frontend/src/components/helpers/NewHelperDialog.vue` |
+| "Neuer Helfer" dialog (type, name, icon, folder, settings) | `frontend/src/components/helpers/NewHelperDialog.vue` (tiles `NewHelperTypes.vue`, "Template" `templates/NewTemplatePart.vue`, required fields `composables/helpers/useNewHelperRequired.ts`) |
 | Settings fields per type, shared by the dialog and the tab | `frontend/src/components/helpers/HelperSettingsFields.vue` |
 | "Einstellungen" tab (first tab of every helper), teleported save footer | `frontend/src/components/helpers/HelperSettingsView.vue` |
 | Checks while typing, never stricter than the backend | `frontend/src/utils/helperSettings.ts` (`helperSettingsProblem`, `badOptionIndexes`) |
@@ -278,12 +278,12 @@ helpers, `/config/helpers`, set by `entry.mapper.ts` for entries with `isTemplat
 | Reading HA's form, sections included | `backend/src/helpers/config-flow/flow-form.ts` |
 | Read, create, change, copy, delete; the checks and the lock | `backend/src/helpers/templates/template-helpers.service.ts` |
 | Settings from HA's form, checks, the body for HA (fixed list of fields) | `backend/src/helpers/templates/template-form.ts` |
-| Kinds; which ones are changed here | `backend/src/helpers/templates/template-kinds.ts` |
+| Kinds; which ones are changed here | `core/sensors/templateCheck.ts` (the ones changed here, shared), `backend/src/helpers/templates/template-kinds.ts` (all of HA's kinds, the integration) |
 | HA's words for the form (`frontend/get_translations`, config + entity_component) | `backend/src/helpers/templates/template-words.ts`, `ha-template-helpers.repository.ts` |
 | Units and state classes per device class (HA's table) | `core/sensors/sensorClasses.ts` |
 | Request shapes, a fresh object from the request | `backend/src/helpers/dto/template.dto.ts` (`templateSettingsFrom`) |
 | The dialogs in the demo, HA's words copied | `backend/src/demo/fake-ha/template-helpers.ts`, `backend/src/demo/demo-template-words.ts` |
-| "Einstellungen" tab: kind and device, then "Zustand" and "Darstellung", or the formulas read only | `frontend/src/components/helpers/templates/TemplateSettingsView.vue` |
+| "Einstellungen" tab: kind and device, then "Zustand" and "Darstellung", or the formulas read only | `frontend/src/components/helpers/templates/TemplateSettingsView.vue`; loading, saving, drafts: `composables/templates/useTemplateSettings.ts` |
 | The fields, shared by the tab and "Neuen Helfer anlegen" | `frontend/src/components/helpers/templates/TemplateFields.vue` |
 | One check of the settings for the form and the backend (state, device class, state class, unit, limits) | `core/sensors/templateCheck.ts` (`templateProblemOf`) |
 | The form's use of it; fitting to another device class | `frontend/src/utils/templates/templateSettings.ts` |
@@ -309,7 +309,7 @@ helpers, `/config/helpers`, set by `entry.mapper.ts` for entries with `isTemplat
    requires that HomeAce Studio does not know refuses the save (`TEMPLATE_ONLY_IN_HA`).
    A setting whose field HA's options dialog does not have is **locked** (`lockedSettings`,
    `lockedSettingsOf`): a change to it is refused (`TEMPLATE_SETTING_LOCKED`), never dropped.
-8. Delete goes through checks 1 to 3 once more right before the call; it works for every kind.
+8. Delete goes through checks 1 to 3 directly before the call; it works for every kind.
 
 **Rules.**
 
@@ -366,7 +366,7 @@ writes exactly HA's config entry, no marks, no prefixes. HA hides the switch and
 
 | What | File |
 | --- | --- |
-| Kinds (HA's six), which may invert (cover, lock, valve) | `backend/src/helpers/switch-as/switch-as-kinds.ts`, `frontend/src/constants/switchAs.ts` |
+| Kinds (HA's six), which may invert (cover, lock, valve) | `core/helpers/switchAs.ts` (shared); `frontend/src/constants/switchAs.ts` adds the icons |
 | Read HA's form, build a fresh answer, read the link of a registry entry | `backend/src/helpers/switch-as/switch-as-form.ts` |
 | Create (`POST /api/helpers/switch-as`), delete | `backend/src/helpers/switch-as/switch-as.service.ts`, DTO `helpers/dto/switch-as.dto.ts` |
 | HA calls (config flow, `DELETE …/entry/{id}`, registry) | `backend/src/helpers/switch-as/ha-switch-as.repository.ts` on the shared `helpers/config-flow/` |
@@ -386,8 +386,8 @@ The helper lists as a helper with its kind ("Schalter als Leuchte"); its "Einste
 hidden or not) and invert, read only.
 
 **Undo** = delete the helper ("Wieder als Schalter …", the trash icon, the menu). The delete dialog says
-whether the switch shows again (HA unhides it only when it hid it itself, `hidden_by: integration`); afterwards
-the switch opens.
+whether the switch shows again (HA unhides it only when it hid it itself, `hidden_by: integration`;
+`composables/switchAs/useSwitchAsBack.ts`); afterwards the switch opens.
 
 **Rules (security).**
 
@@ -403,7 +403,8 @@ the switch opens.
   template helper instead deletes its entry again and refuses; a "Schalter als …" helper is whole
   without its folder.
 - Delete only an entity of platform `switch_as_x` whose `unique_id` is its config entry, and only when that
-  entry is one of `switch_as_x`; everything else stays `HELPER_NOT_DELETABLE`.
+  entry is one of `switch_as_x`, checked directly before the call; everything else stays
+  `HELPER_NOT_DELETABLE`.
 - Invert: cover and valve open when the switch is on (inverted: closed); a lock is unlocked when on
   (inverted: locked).
 - Not offered (yet): changing kind or invert later (HA's options can change invert), copying.

@@ -16,12 +16,11 @@ import { mapToEntries } from "../entry.mapper";
 import type { Entry, EntryDetails } from "../entry.model";
 import { userFlag } from "../registry-changes";
 import type { EntryRepository, UpdateEntryOptions, CallServiceOptions } from "./entry.repository";
+import { SWITCH_AS_INTEGRATION } from "../../helpers/switch-as/switch-as-kinds";
+import { TEMPLATE_INTEGRATION } from "../../helpers/templates/template-kinds";
 
 /** The integration of group helpers. */
 const GROUP_DOMAIN = "group";
-/** The integration of "Schalter als …" helpers. */
-const SWITCH_AS_DOMAIN = "switch_as_x";
-const TEMPLATE_DOMAIN = "template";
 
 /** Reads entries straight from HA on every call; a cache follows once live updates exist. */
 @Injectable()
@@ -49,12 +48,12 @@ export class HaEntriesRepository implements EntryRepository {
     );
     const switchAsConfigEntryIds = new Set(
       helperConfigEntries
-        .filter((entry) => entry.domain === SWITCH_AS_DOMAIN)
+        .filter((entry) => entry.domain === SWITCH_AS_INTEGRATION)
         .map((entry) => entry.entry_id),
     );
     const templateConfigEntryIds = new Set(
       helperConfigEntries
-        .filter((entry) => entry.domain === TEMPLATE_DOMAIN)
+        .filter((entry) => entry.domain === TEMPLATE_INTEGRATION)
         .map((entry) => entry.entry_id),
     );
 

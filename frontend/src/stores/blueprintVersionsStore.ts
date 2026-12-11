@@ -143,9 +143,8 @@ export const useBlueprintVersionsStore = defineStore("blueprintVersions", () => 
     }
     move.value = { target, number, only, rows: null, changes: [], changesFrom: undefined };
     try {
-      const behind = (await fetchBehind(target)).filter(
-        (row) => !only || only.includes(row.entityId),
-      );
+      const allBehind = await fetchBehind(target);
+      const behind = allBehind.filter((row) => !only || only.includes(row.entityId));
       const froms = [...new Set(behind.map((row) => row.number))];
       const [next, running, ...olders] = await Promise.all([
         recipeOf(target, number),

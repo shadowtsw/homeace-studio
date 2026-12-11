@@ -3,8 +3,8 @@ import type { HaArea, HaCategory, HaEntityRegistryEntry, HaLabel, HaState } from
 import { statePlacesOf, type StatePlacesOptions } from "../ha/state-words";
 import { ownEntryIdOf } from "../helpers/config-flow/own-entity";
 import { switchAsLinkOf } from "../helpers/switch-as/switch-as-form";
-import { isSwitchAsKind, SWITCH_AS_HANDLER } from "../helpers/switch-as/switch-as-kinds";
-import { isTemplateKind, TEMPLATE_HANDLER } from "../helpers/templates/template-kinds";
+import { isSwitchAsKind, SWITCH_AS_INTEGRATION } from "../helpers/switch-as/switch-as-kinds";
+import { isTemplateKind, TEMPLATE_INTEGRATION } from "../helpers/templates/template-kinds";
 import { CATEGORY_SCOPE_BY_KIND, HELPER_DOMAINS, KIND_BY_DOMAIN } from "./entries.constants";
 import {
   ENTRY_KIND,
@@ -215,7 +215,7 @@ function templateHelperFlag({
 }): Pick<Entry, "isTemplateHelper"> {
   const entryId = ownEntryIdOf({
     registryEntry,
-    platform: TEMPLATE_HANDLER,
+    platform: TEMPLATE_INTEGRATION,
     entryIds: lookups.templateConfigEntryIds,
     isKind: isTemplateKind,
   });
@@ -236,7 +236,7 @@ function switchAsFlag({
 }): Pick<Entry, "switchAs"> {
   const entryId = ownEntryIdOf({
     registryEntry,
-    platform: SWITCH_AS_HANDLER,
+    platform: SWITCH_AS_INTEGRATION,
     entryIds: lookups.switchAsConfigEntryIds,
     isKind: isSwitchAsKind,
   });
