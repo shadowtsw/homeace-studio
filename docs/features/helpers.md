@@ -17,7 +17,7 @@ als …" helpers are config-entry helpers HomeAce Studio can write too ([group h
 
 | What | File |
 | --- | --- |
-| "Neuer Helfer" dialog (type, name, icon, folder, settings) | `frontend/src/components/helpers/NewHelperDialog.vue` |
+| "Neuer Helfer" dialog (type, name, icon, folder, settings) | `frontend/src/components/helpers/NewHelperDialog.vue` (tiles `NewHelperTypes.vue`, "Template" `templates/NewTemplatePart.vue`, required fields `composables/helpers/useNewHelperRequired.ts`) |
 | Settings fields per type, shared by the dialog and the tab | `frontend/src/components/helpers/HelperSettingsFields.vue` |
 | "Einstellungen" tab (first tab of every helper), teleported save footer | `frontend/src/components/helpers/HelperSettingsView.vue` |
 | Checks while typing, never stricter than the backend | `frontend/src/utils/helperSettings.ts` (`helperSettingsProblem`, `badOptionIndexes`) |
