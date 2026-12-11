@@ -205,6 +205,12 @@ the tests of the release plan, and that `frontend/src/core/` and `backend/src/co
 every push to `main` and `next` and on every pull request, Dependabot's included (`.github/dependabot.yml`:
 weekly npm updates, grouped; monthly actions and the Node base image).
 
+**No clock in tests.** The image runs every test while other builds may share the CPU: a test of 0.5 s
+took 5.9 s there. A test never asserts a time (`expect(ms).toBeLessThan(…)`); it proves the mechanism
+instead (a spy that the parser never ran, a counter, the option that switches the slow path off) and is
+counter-checked once with the protection switched off. Times are measured in the lab. The time limit per
+test is 30 s in both runners (`testTimeout`); it only catches a test that hangs.
+
 Write the highlights for "Was ist neu" in `frontend/src/constants/whatsNew.ts` (3–6 points in plain words,
 every UI language; a test fails when the new version has none). A local image (`BUILD_VERSION=local`)
 shows the newest highlights, so `docker compose --profile demo up --build` previews them.

@@ -8,8 +8,12 @@ import * as haYaml from "./ha-yaml";
 import { runCheckInWorker } from "./run-in-worker";
 
 const MOTION_LIGHT = readFileSync(join(__dirname, "__fixtures__", "motion-light.yaml"), "utf8");
-/** The worker loads the TypeScript sources through ts-node here, which takes a while. */
-const WORKER_TEST_TIMEOUT_MS = 30_000;
+/**
+ * The worker loads the TypeScript sources through ts-node here, which takes a while: about 3 s
+ * alone, over 30 s once in an image build that shared its CPU (08.12.). Only a guard against a
+ * worker that hangs; the limit the app uses is tested with `timeoutMs: 1` below.
+ */
+const WORKER_TEST_TIMEOUT_MS = 120_000;
 
 describe("checkBlueprintText", () => {
   it("gives the recipe and the YAML HomeAce writes, without the original's comments", () => {

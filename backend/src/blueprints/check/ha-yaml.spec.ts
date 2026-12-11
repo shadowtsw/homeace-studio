@@ -1,5 +1,19 @@
+import { parseDocument } from "yaml";
+
 import { GATE_PROBLEM, MAX_LINES, MAX_TREE_NODES } from "../../core/blueprints/blueprintFormat";
 import { readHaYaml } from "./ha-yaml";
+
+// The real parser, watched: it does the slow work, so "never called" proves "refused unread"
+jest.mock("yaml", () => {
+  const actual = jest.requireActual<typeof import("yaml")>("yaml");
+  return { ...actual, parseDocument: jest.fn(actual.parseDocument) };
+});
+
+function watchParser(): jest.MockedFunction<typeof parseDocument> {
+  const parser = jest.mocked(parseDocument);
+  parser.mockClear();
+  return parser;
+}
 
 function tree(text: string): unknown {
   const result = readHaYaml(text);
@@ -126,9 +140,10 @@ describe("readHaYaml", () => {
       { length: 15_000 },
       (_, index) => `a${index}: &a${index} 1\nb${index}: *a${index}`,
     );
-    const started = Date.now();
+    // Proven by the parser never running, not by a time: the image build shares its CPU
+    const parser = watchParser();
     expect(problem(`${many.join("\n")}\n`)).toBe(GATE_PROBLEM.tooManyAliases);
-    expect(Date.now() - started).toBeLessThan(1_000);
+    expect(parser).not.toHaveBeenCalled();
 
     // Markdown like *bold* in a long description counts too, far below the limit
     expect(tree('a: "*one* and *two*"\nb: &x 1\nc: *x\n')).toEqual({
@@ -170,28 +185,21 @@ describe("readHaYaml", () => {
   });
 
   it("reads many keys in one pass, and refuses far more keys than the gate takes unread", () => {
-    // Compared pair by pair, 20 000 keys took about 7 s and 30 000 keys 20 s (time limit 8 s).
-    // A fixed number of milliseconds fails on a slow or busy CPU (4.9 s in the image build without
-    // SSE4.1), so the test compares: four times the keys take about 2.5 times as long in one pass,
-    // 16 times pair by pair. The best of two runs each keeps a garbage collection out of it.
-    const keys = (count: number) =>
-      `${Array.from({ length: count }, (_, index) => `k${index}: 1`).join("\n")}\n`;
-    const fastest = (text: string) => {
-      let best = Infinity;
-      for (let run = 0; run < 2; run += 1) {
-        const started = performance.now();
-        expect(problem(text)).toBe("ok");
-        best = Math.min(best, performance.now() - started);
-      }
-      return best;
-    };
-    fastest(keys(1_000)); // warms up
-    const few = fastest(keys(2_500));
-    const many = fastest(keys(10_000));
-    expect(many / few).toBeLessThan(8);
+    // Compared pair by pair (the library's `uniqueKeys`), 20 000 keys took about 7 s and 30 000
+    // keys 20 s (time limit 8 s). Proven by the mechanism, not by a time (the image build shares
+    // its CPU, 11.12.): the library's pair check is off, and the one-pass check finds a key twice
+    // even as the last of 10 000.
+    const keys = Array.from({ length: 10_000 }, (_, index) => `k${index}: 1`);
+    const parser = watchParser();
+    expect(problem(`${keys.join("\n")}\n`)).toBe("ok");
+    expect(parser).toHaveBeenCalledTimes(1);
+    expect(parser.mock.calls[0]?.[1]).toMatchObject({ uniqueKeys: false });
+    expect(problem(`${keys.join("\n")}\nk0: 2\n`)).toBe(GATE_PROBLEM.duplicateKey);
 
+    parser.mockClear();
     expect(problem(`a: "${":".repeat(MAX_TREE_NODES + 1)}"\n`)).toBe(GATE_PROBLEM.limit);
-  }, 60_000);
+    expect(parser).not.toHaveBeenCalled();
+  });
 
   it("refuses long lists, empty brackets and empty lines unread, not only keys", () => {
     // Each well under 1 MB; read, each held the check for seconds (1 MB ran into its time limit)

@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -15,11 +15,12 @@ const SOURCE_DIR = join(__dirname, "..", "..");
 /** t("a.b.c") or t('a.b.c') with a plain key; template keys like t(`kind.${x}`) are left out. */
 const KEY_CALL = /\bt\(\s*["']([a-zA-Z][\w]*(?:\.[\w]+)+)["']/g;
 
+/** The listing says what is a folder, without one more look at each file (busy image build). */
 function sourceFiles(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return name === "__tests__" ? [] : sourceFiles(path);
-    return /\.(vue|ts)$/.test(name) ? [path] : [];
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return entry.name === "__tests__" ? [] : sourceFiles(path);
+    return /\.(vue|ts)$/.test(entry.name) ? [path] : [];
   });
 }
 
