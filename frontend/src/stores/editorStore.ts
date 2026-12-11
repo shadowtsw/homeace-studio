@@ -1,5 +1,5 @@
 import { defineStore } from "pinia";
-import { computed, ref } from "vue";
+import { computed, ref, shallowRef } from "vue";
 
 import { ApiError } from "@/services/api";
 import { fetchCatalog, fetchDeviceWords, fetchFlow, saveFlow } from "@/services/editorService";
@@ -41,6 +41,8 @@ export const useEditorStore = defineStore("editor", () => {
   const flow = ref<Flow | null>(null);
   const isFlowLoading = ref(false);
   const hasFlowError = ref(false);
+  /** Why the flow did not load, for a reason the tab names (HA's answer too large); else null. */
+  const flowError = shallowRef<unknown>(null);
   /** The flow to open is gone from HA; no error, the flow tab says so kindly. */
   const isFlowGone = ref(false);
   const drafts = ref<Record<string, Draft>>({});
@@ -109,6 +111,7 @@ export const useEditorStore = defineStore("editor", () => {
   async function loadFlow(entityId: string): Promise<void> {
     isFlowLoading.value = true;
     hasFlowError.value = false;
+    flowError.value = null;
     isFlowGone.value = false;
 
     const asked = ++lastAsked;
@@ -123,6 +126,7 @@ export const useEditorStore = defineStore("editor", () => {
         isFlowGone.value = true;
       } else {
         hasFlowError.value = true;
+        flowError.value = error;
         console.error("Loading the flow failed", error);
       }
     } finally {
@@ -154,6 +158,7 @@ export const useEditorStore = defineStore("editor", () => {
   function clearFlow(): void {
     flow.value = null;
     hasFlowError.value = false;
+    flowError.value = null;
     isFlowGone.value = false;
   }
 
@@ -270,6 +275,7 @@ export const useEditorStore = defineStore("editor", () => {
     editedFlow,
     isFlowLoading,
     hasFlowError,
+    flowError,
     isFlowGone,
     isDirty,
     isSaving,

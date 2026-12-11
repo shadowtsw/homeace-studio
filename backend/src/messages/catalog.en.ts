@@ -11,6 +11,10 @@ export const CATALOG_EN: Catalog = {
   PAYLOAD_TOO_LARGE: "This is too large to send.",
   INTERNAL_ERROR: "An unexpected error occurred.",
   HA_TIMEOUT: "Home Assistant did not answer in time. Reload to see whether it worked anyway.",
+  HA_ANSWER_TOO_LARGE:
+    "Home Assistant's answer is too large (over {maxMb} MB), so HomeAce does not open this flow. Edit it directly in Home Assistant.",
+  HA_ANSWER_TOO_LARGE_GENERAL:
+    "Home Assistant's answer is too large (over {maxMb} MB). HomeAce did not read it.",
   DEMO_LIMIT_REACHED:
     "This is as far as the demo goes: the demo home is full. Delete something or restart the demo. The real app has no such limit.",
   DEMO_UNAVAILABLE: "Not available in the demo.",

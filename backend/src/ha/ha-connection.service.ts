@@ -1,12 +1,15 @@
 import { Inject, Injectable, Logger, type OnModuleDestroy } from "@nestjs/common";
 
 import { requireWholeCharacters } from "src/common/utils/half-character";
+import { HaAnswerTooLargeError } from "./ha-answer-too-large.error";
 import { HaCommandError } from "./ha-command.error";
 import type { HaEndpoint } from "./ha-endpoint";
 import { HaTimeoutError } from "./ha-timeout.error";
 import {
+  HA_ANSWER_MAX_BYTES,
   HA_COMMAND,
   HA_ENDPOINT,
+  HA_FLOW_ANSWER_MAX_BYTES,
   HA_MESSAGE,
   HA_RECONNECT_DELAY_MS,
   HA_REQUEST_TIMEOUT_MS,
@@ -26,16 +29,40 @@ type HaMessage = {
 };
 
 type PendingRequest = {
+  type: string;
+  maxAnswerBytes: number;
   resolve: (result: unknown) => void;
   reject: (error: Error) => void;
   timer: NodeJS.Timeout;
 };
+
+type SnapshotWaiter = {
+  type: string;
+  deliver: (event: unknown) => void;
+  fail: (error: Error) => void;
+};
+
+/**
+ * HA writes the id first in every answer and event (`{"id":12,"type":"result",…}`), so the head
+ * of a message too large to parse still names whose it is.
+ */
+const MESSAGE_HEAD = /^\s*\{\s*"id"\s*:\s*(\d+)/;
+const MESSAGE_HEAD_LENGTH = 64;
+/** Message ids whose dropped messages were logged; a flood of them must not fill the log. */
+const MAX_LOGGED_TOO_LARGE = 100;
+/** Logged for a message without a readable id. */
+const UNKNOWN_SENDER = "unknown";
 
 export type HaEventHandler = (event: HaEvent) => void;
 
 export type HaCallOptions = {
   type: string;
   payload?: Record<string, unknown>;
+  /**
+   * Larger answers are dropped unparsed and the call fails with HaAnswerTooLargeError
+   * (HA_ANSWER_MAX_BYTES when omitted; HA_FLOW_ANSWER_MAX_BYTES for one flow or blueprint).
+   */
+  maxAnswerBytes?: number;
 };
 
 export type HaSnapshotOptions = {
@@ -62,7 +89,9 @@ export class HaConnectionService implements OnModuleDestroy {
   private readonly logger = new Logger(HaConnectionService.name);
   private readonly pending = new Map<number, PendingRequest>();
   /** One-shot listeners of `snapshot()`, by the id of their subscription command. */
-  private readonly snapshotWaiters = new Map<number, (event: unknown) => void>();
+  private readonly snapshotWaiters = new Map<number, SnapshotWaiter>();
+  /** Senders of dropped messages already logged, by message id (see MAX_LOGGED_TOO_LARGE). */
+  private readonly loggedTooLarge = new Set<string>();
   /** Events are matched by their type, so the ids of the subscriptions do not matter. */
   private readonly handlersByEventType = new Map<string, HaEventHandler[]>();
   /** Called after a drop once every subscription is back (HA restarted, or was not up at start). */
@@ -79,10 +108,14 @@ export class HaConnectionService implements OnModuleDestroy {
    * Sends one command and resolves with its `result`.
    * HA's WebSocket API is untyped, so the caller declares the shape it expects for this command.
    */
-  async call<TResult>({ type, payload = {} }: HaCallOptions): Promise<TResult> {
+  async call<TResult>({
+    type,
+    payload = {},
+    maxAnswerBytes = HA_ANSWER_MAX_BYTES,
+  }: HaCallOptions): Promise<TResult> {
     await this.ensureConnected();
 
-    const result = await this.request({ id: this.nextId++, type, payload });
+    const result = await this.request({ id: this.nextId++, type, payload, maxAnswerBytes });
 
     return result as TResult;
   }
@@ -101,9 +134,16 @@ export class HaConnectionService implements OnModuleDestroy {
         reject(new HaTimeoutError(`the data of "${type}"`));
       }, HA_REQUEST_TIMEOUT_MS);
 
-      this.snapshotWaiters.set(id, (event) => {
-        clearTimeout(timer);
-        resolve(event);
+      this.snapshotWaiters.set(id, {
+        type,
+        deliver: (event) => {
+          clearTimeout(timer);
+          resolve(event);
+        },
+        fail: (error) => {
+          clearTimeout(timer);
+          reject(error);
+        },
       });
     });
     // Its timer may run out while the request below still waits for HA; nothing awaits it yet
@@ -112,19 +152,21 @@ export class HaConnectionService implements OnModuleDestroy {
     firstEvent.catch(() => undefined);
 
     try {
-      await this.request({ id, type, payload });
+      await this.request({ id, type, payload, maxAnswerBytes: HA_ANSWER_MAX_BYTES });
     } catch (error) {
       this.snapshotWaiters.delete(id);
       throw error;
     }
 
-    const event = await firstEvent;
-    // Only the first answer is needed; later updates would just pile up.
-    void this.call({ type: HA_COMMAND.unsubscribeEvents, payload: { subscription: id } }).catch(
-      () => undefined,
-    );
-
-    return event as TEvent;
+    try {
+      return (await firstEvent) as TEvent;
+    } finally {
+      // Only the first answer is needed (or none came that could be read); later updates would
+      // just pile up.
+      void this.call({ type: HA_COMMAND.unsubscribeEvents, payload: { subscription: id } }).catch(
+        () => undefined,
+      );
+    }
   }
 
   /**
@@ -137,10 +179,12 @@ export class HaConnectionService implements OnModuleDestroy {
     id,
     type,
     payload,
+    maxAnswerBytes,
   }: {
     id: number;
     type: string;
     payload: Record<string, unknown>;
+    maxAnswerBytes: number;
   }): Promise<unknown> {
     requireWholeCharacters(payload);
 
@@ -151,7 +195,7 @@ export class HaConnectionService implements OnModuleDestroy {
         HA_REQUEST_TIMEOUT_MS,
       );
 
-      this.pending.set(id, { resolve, reject, timer });
+      this.pending.set(id, { type, maxAnswerBytes, resolve, reject, timer });
       this.send({ id, type, ...payload });
     });
   }
@@ -228,6 +272,8 @@ export class HaConnectionService implements OnModuleDestroy {
     onLoggedIn: () => void;
     onLoginFailed: (error: Error) => void;
   }): void {
+    if (this.dropIfTooLarge(raw)) return;
+
     const message = JSON.parse(raw) as HaMessage;
 
     switch (message.type) {
@@ -250,13 +296,64 @@ export class HaConnectionService implements OnModuleDestroy {
     }
   }
 
+  /**
+   * Drops a message larger than its request reads, before `JSON.parse` takes several times its size
+   * in memory: the request it answers fails with HaAnswerTooLargeError, the connection stays. A
+   * too large event of a subscription has nobody to tell; it is logged once per subscription.
+   *
+   * @returns Whether the message was dropped.
+   */
+  private dropIfTooLarge(raw: string): boolean {
+    // One UTF-16 unit takes at most 3 bytes in UTF-8: short messages (nearly all) skip the count
+    if (raw.length <= HA_FLOW_ANSWER_MAX_BYTES / 3) return false;
+
+    const bytes = Buffer.byteLength(raw, "utf8");
+    if (bytes <= HA_FLOW_ANSWER_MAX_BYTES) return false;
+
+    const idText = MESSAGE_HEAD.exec(raw.slice(0, MESSAGE_HEAD_LENGTH))?.[1];
+    const id = idText === undefined ? undefined : Number(idText);
+    const request = id === undefined ? undefined : this.pending.get(id);
+    const waiter = id === undefined ? undefined : this.snapshotWaiters.get(id);
+    const maxBytes = request?.maxAnswerBytes ?? HA_ANSWER_MAX_BYTES;
+
+    if (bytes <= maxBytes) return false;
+
+    if (request && id !== undefined) {
+      const error = new HaAnswerTooLargeError({ what: `the command "${request.type}"`, maxBytes });
+      this.logger.warn(error.message);
+      this.failRequest({ id, error });
+      return true;
+    }
+
+    if (waiter && id !== undefined) {
+      this.snapshotWaiters.delete(id);
+      const error = new HaAnswerTooLargeError({ what: `the data of "${waiter.type}"`, maxBytes });
+      this.logger.warn(error.message);
+      waiter.fail(error);
+      return true;
+    }
+
+    this.logDroppedOnce({ sender: idText ?? UNKNOWN_SENDER, bytes });
+    return true;
+  }
+
+  private logDroppedOnce({ sender, bytes }: { sender: string; bytes: number }): void {
+    if (this.loggedTooLarge.has(sender) || this.loggedTooLarge.size >= MAX_LOGGED_TOO_LARGE) return;
+
+    this.loggedTooLarge.add(sender);
+    this.logger.warn(
+      `Dropped a message of ${bytes} bytes from Home Assistant (id ${sender}), more than ` +
+        `${HA_ANSWER_MAX_BYTES} bytes; logged once per id`,
+    );
+  }
+
   /** Snapshot answers go to their waiter; everything else to the event type subscribers. */
   private routeEvent(message: HaMessage): void {
     const waiter = message.id === undefined ? undefined : this.snapshotWaiters.get(message.id);
 
     if (waiter && message.id !== undefined) {
       this.snapshotWaiters.delete(message.id);
-      waiter(message.event);
+      waiter.deliver(message.event);
       return;
     }
 

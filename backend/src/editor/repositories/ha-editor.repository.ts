@@ -2,7 +2,7 @@ import { Injectable } from "@nestjs/common";
 
 import { HaConnectionService } from "../../ha/ha-connection.service";
 import { HaRestService } from "../../ha/ha-rest.service";
-import { HA_COMMAND, HA_REST_PATH } from "../../ha/ha.constants";
+import { HA_COMMAND, HA_FLOW_ANSWER_MAX_BYTES, HA_REST_PATH } from "../../ha/ha.constants";
 import type { HaDevice, HaEntityRegistryEntry, HaState, HaTranslations } from "../../ha/ha.types";
 import type { CatalogSources, HaPlatformDescription, HaServices } from "../catalog.mapper";
 import { FLOW_KIND, type FlowKind } from "../editor.model";
@@ -80,6 +80,7 @@ export class HaEditorRepository implements EditorRepository {
       payload: {
         entity_id: entityId,
       },
+      maxAnswerBytes: HA_FLOW_ANSWER_MAX_BYTES,
     });
 
     return result.config;
@@ -125,7 +126,9 @@ export class HaEditorRepository implements EditorRepository {
     kind,
     key,
   }: LoadStoredConfigOptions): Promise<Record<string, unknown> | null> {
-    return this.rest.get<Record<string, unknown>>(REST_PATH[kind] + encodeURIComponent(key));
+    return this.rest.get<Record<string, unknown>>(REST_PATH[kind] + encodeURIComponent(key), {
+      maxAnswerBytes: HA_FLOW_ANSWER_MAX_BYTES,
+    });
   }
 
   async saveConfig({ kind, key, config }: SaveConfigOptions): Promise<void> {

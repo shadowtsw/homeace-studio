@@ -6,7 +6,7 @@
     <p v-if="isLoading" class="flow-view__state">{{ t("flow.loading") }}</p>
     <p v-else-if="isGone" class="flow-view__state">{{ t("flow.gone") }}</p>
     <p v-else-if="hasError" class="flow-view__state flow-view__state--error">
-      {{ t("flow.failed") }}
+      {{ errorText ?? t("flow.failed") }}
     </p>
 
     <template v-else-if="flow">
@@ -120,6 +120,8 @@ const props = defineProps<{
   kind: FlowKind;
   isLoading: boolean;
   hasError: boolean;
+  /** Said instead of the plain "could not be loaded" when the reason is known. */
+  errorText?: string | null;
   /** HA does not have the flow any more; said kindly instead of an error. */
   isGone?: boolean;
   isEditable: boolean;

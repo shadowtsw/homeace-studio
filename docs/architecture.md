@@ -75,6 +75,19 @@ and no answer within 15 s rejects with a timeout. `subscribe(eventType, handler)
 a disconnect it reconnects every 5 s while subscriptions exist and sends them again. It uses Node's
 built-in `WebSocket` (Node 22+), with no `ws` package.
 
+**Answer limit:** no answer of HA is parsed when it is larger than its request reads: 64 MB
+(`HA_ANSWER_MAX_BYTES`), 8 MB for one flow or blueprint (`HA_FLOW_ANSWER_MAX_BYTES`:
+`blueprint/substitute`, `automation/config`, `script/config` and the REST read of a stored
+automation or script, given as `maxAnswerBytes` by the repositories). A parsed answer takes several
+times its size in memory, and YAML anchors let a small file in HA's config grow into a huge answer
+(lab 12a: one blueprint took the app to 732 MiB). On the WebSocket the length is checked before
+`JSON.parse`; the id at the head of the message (HA writes it first) names the request, which alone
+fails with `HaAnswerTooLargeError`; the connection stays. A too large event of a subscription has
+nobody to tell: it is dropped and logged once per id. REST bodies are read piece by piece
+(`readLimited` in `ha-rest.service.ts`) and the reading stops at the limit. The API answers
+`502 HA_ANSWER_TOO_LARGE` for one flow, `502 HA_ANSWER_TOO_LARGE_GENERAL` otherwise ([api.md](api.md));
+a blueprint is refused as `limit` instead.
+
 `@nestjs/config` 12 is ESM-only, and Jest (CommonJS) cannot load it. So only `ha.module.ts` reads the
 config, and `HaConnectionService` gets the resolved endpoint injected. Unit tests never import
 `@nestjs/config`.

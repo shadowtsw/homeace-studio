@@ -4,12 +4,14 @@ import { apiError } from "src/common/api/api-response";
 import { requireWholeCharacters } from "src/common/utils/half-character";
 import { hasUnsafeInteger } from "src/common/utils/unsafe-integer";
 import { MESSAGE_ID } from "src/messages/message-ids";
+import { HaAnswerTooLargeError } from "./ha-answer-too-large.error";
 import type { HaEndpoint } from "./ha-endpoint";
 import { HaTimeoutError } from "./ha-timeout.error";
-import { HA_ENDPOINT, HA_REQUEST_TIMEOUT_MS } from "./ha.constants";
+import { HA_ANSWER_MAX_BYTES, HA_ENDPOINT, HA_REQUEST_TIMEOUT_MS } from "./ha.constants";
 
 const HTTP_NOT_FOUND = 404;
 const PATH_SEPARATOR = "/";
+const CONTENT_LENGTH_HEADER = "content-length";
 /** What fetch throws when `AbortSignal.timeout` ends the request. */
 const TIMEOUT_ERROR_NAME = "TimeoutError";
 
@@ -41,6 +43,14 @@ export function numberNotExact(): BadRequestException {
   return new BadRequestException(apiError({ message: MESSAGE_ID.numberNotExact }));
 }
 
+export type HaGetOptions = {
+  /**
+   * Larger answers are dropped unread and the request fails with HaAnswerTooLargeError
+   * (HA_ANSWER_MAX_BYTES when omitted; HA_FLOW_ANSWER_MAX_BYTES for one flow).
+   */
+  maxAnswerBytes?: number;
+};
+
 export type HaPostOptions = {
   path: string;
   body: unknown;
@@ -57,13 +67,24 @@ export class HaRestService {
   /**
    * @param path - Below `/api`, e.g. "config/automation/config/1718034411822".
    * @returns The JSON answer, or null when HA does not know the resource (404).
+   * @throws HaAnswerTooLargeError when the answer is larger than `maxAnswerBytes`.
    */
-  async get<TResult>(path: string): Promise<TResult | null> {
+  async get<TResult>(
+    path: string,
+    { maxAnswerBytes = HA_ANSWER_MAX_BYTES }: HaGetOptions = {},
+  ): Promise<TResult | null> {
     const response = await this.send({ method: "GET", path });
 
-    if (response.status === HTTP_NOT_FOUND) return null;
+    if (response.status === HTTP_NOT_FOUND) {
+      await response.body?.cancel().catch(() => undefined);
+      return null;
+    }
 
-    return (await this.readOrThrow(response)) as TResult;
+    return (await this.readOrThrow({
+      response,
+      what: `GET ${pathOf(path)}`,
+      maxAnswerBytes,
+    })) as TResult;
   }
 
   /**
@@ -75,11 +96,12 @@ export class HaRestService {
 
     const response = await this.send({ method: "POST", path, body });
 
-    return (await this.readOrThrow(response)) as TResult;
+    return (await this.readOrThrow({ response, what: `POST ${pathOf(path)}` })) as TResult;
   }
 
   async delete(path: string): Promise<void> {
-    await this.readOrThrow(await this.send({ method: "DELETE", path }));
+    const response = await this.send({ method: "DELETE", path });
+    await this.readOrThrow({ response, what: `DELETE ${pathOf(path)}` });
   }
 
   /**
@@ -109,7 +131,7 @@ export class HaRestService {
       // The time limit above: said as "HA did not answer in time", not as an unexpected error
       // A DOMException; checked by name, it is no Error in every runtime (Jest)
       if ((error as { name?: unknown } | null)?.name === TIMEOUT_ERROR_NAME) {
-        throw new HaTimeoutError(`${method} ${path.split("?")[0]}`);
+        throw new HaTimeoutError(`${method} ${pathOf(path)}`);
       }
       throw error;
     });
@@ -119,8 +141,17 @@ export class HaRestService {
    * HA sends errors as `{ "message": "Message malformed: …" }`, a dialog that refuses fields as
    * `{ "errors": { "entities": "…" } }`.
    */
-  private async readOrThrow(response: Response): Promise<unknown> {
-    const answer: unknown = await response.json().catch(() => null);
+  private async readOrThrow({
+    response,
+    what,
+    maxAnswerBytes = HA_ANSWER_MAX_BYTES,
+  }: {
+    response: Response;
+    what: string;
+    maxAnswerBytes?: number;
+  }): Promise<unknown> {
+    const text = await readLimited({ response, what, maxBytes: maxAnswerBytes });
+    const answer = parseOrNull(text);
 
     if (response.ok) return answer;
 
@@ -131,4 +162,57 @@ export class HaRestService {
 
     throw new HaRestError(response.status, message, errorsOf(answer));
   }
+}
+
+/** The path without its query, for logs and errors. */
+function pathOf(path: string): string {
+  return path.split("?")[0] ?? path;
+}
+
+function parseOrNull(text: string): unknown {
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The body as text, read piece by piece: stops reading and throws as soon as it passes
+ * `maxBytes`, so a blown-up answer is never held whole, nor parsed.
+ *
+ * @throws HaAnswerTooLargeError
+ */
+async function readLimited({
+  response,
+  what,
+  maxBytes,
+}: {
+  response: Response;
+  what: string;
+  maxBytes: number;
+}): Promise<string> {
+  const tooLarge = (): HaAnswerTooLargeError => new HaAnswerTooLargeError({ what, maxBytes });
+  // Said ahead by HA: not even the first piece is read then
+  const declared = Number(response.headers.get(CONTENT_LENGTH_HEADER));
+  if (declared > maxBytes) {
+    await response.body?.cancel().catch(() => undefined);
+    throw tooLarge();
+  }
+  if (!response.body) return "";
+
+  const reader = response.body.getReader();
+  const pieces: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => undefined);
+      throw tooLarge();
+    }
+    pieces.push(value);
+  }
+  return Buffer.concat(pieces).toString("utf8");
 }
