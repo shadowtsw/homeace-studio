@@ -98,12 +98,16 @@ describe("the shape limit of the blueprint routes", () => {
       Array.from({ length: 100_000 }, (_, index) => [`k${index}`, 0]),
     );
 
-    const started = performance.now();
+    // No clock here (a loaded build machine makes any time limit flaky): the proof is that the body
+    // was never parsed, so nothing later could walk it. The time is measured in the lab.
+    const parse = jest.spyOn(JSON, "parse");
     const { answer } = await post({ text: "a", ...keys });
+    const bodyParses = parse.mock.calls.filter(([text]) => text.length > 1_000_000);
+    parse.mockRestore();
 
     expect(answer).toEqual({ status: 413, expose: true });
     expect(handled).toBe(0);
-    expect(performance.now() - started).toBeLessThan(1_000);
+    expect(bodyParses).toEqual([]);
   });
 
   it("refuses the same keys hidden in a field nobody asked for", async () => {
