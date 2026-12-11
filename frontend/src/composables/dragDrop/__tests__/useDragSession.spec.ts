@@ -76,6 +76,7 @@ function row(drag: Drag): HTMLElement {
 /** A zone that always gives `answer`, and records what happens to it. */
 function zone(answer: ReturnType<DropZone["over"]>) {
   return {
+    ready: vi.fn<DropZone["ready"]>(() => (answer ? (answer.isOk ? "ok" : "no") : "none")),
     over: vi.fn<DropZone["over"]>(() => answer),
     leave: vi.fn<() => void>(),
     drop: vi.fn<DropZone["drop"]>(),
@@ -331,5 +332,31 @@ describe("useDragSession: a button-up that never reached the page (review T4)", 
     window.dispatchEvent(pointer("pointerup", 30, 0));
     expect(target.drop).not.toHaveBeenCalled();
     app.unmount();
+  });
+
+  it("marks every drop place from the start of a drag, not only the one under the pointer", () => {
+    const { app, byId } = mountZones(zone({ text: "Loslassen", isOk: true }), zone(null));
+    expect(byId("outer").hasAttribute("data-drop-zone")).toBe(true);
+    expect(byId("outer").hasAttribute("data-drop")).toBe(false);
+
+    session.begin({ kind: DRAG_KIND.entity, id: "light.a", ids: ["light.a"], look: look("A") });
+    expect(byId("outer").getAttribute("data-drop")).toBe("ok");
+    expect(byId("inner").getAttribute("data-drop")).toBe("none");
+
+    session.cancel();
+    expect(byId("outer").hasAttribute("data-drop")).toBe(false);
+    expect(byId("inner").hasAttribute("data-drop")).toBe(false);
+    app.unmount();
+  });
+
+  it("a place that appears during the drag is marked at once, and loses the mark when it goes", () => {
+    session.begin({ kind: DRAG_KIND.entity, id: "light.a", ids: ["light.a"], look: look("A") });
+    const { app, byId } = mountZones(zone({ text: "Passt nicht", isOk: false }), zone(null));
+    const outer = byId("outer");
+    expect(outer.getAttribute("data-drop")).toBe("no");
+
+    app.unmount();
+    expect(outer.hasAttribute("data-drop-zone")).toBe(false);
+    expect(outer.hasAttribute("data-drop")).toBe(false);
   });
 });

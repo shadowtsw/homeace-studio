@@ -131,7 +131,17 @@
       >
         <span class="mdi mdi-folder-off-outline" />
         <span>{{ t("nav.uncategorized") }}</span>
-        <span class="category-tree__count">{{ uncategorizedCount }}</span>
+        <span
+          v-if="outProgress"
+          class="category-tree__count category-tree__progress"
+          role="status"
+          :title="t('nav.moveProgress', outProgress)"
+          :aria-label="t('nav.moveProgress', outProgress)"
+        >
+          <span class="busy-spin" />
+          <span v-if="outProgress.total > 1">{{ outProgress.done }} / {{ outProgress.total }}</span>
+        </span>
+        <span v-else class="category-tree__count">{{ uncategorizedCount }}</span>
       </div>
     </template>
   </nav>
@@ -146,6 +156,7 @@ import { vDropZone } from "@/composables/dragDrop/useDragSession";
 import { useEntryDropTarget } from "@/composables/dragDrop/useEntryDropTarget";
 import { useExpandedFolders } from "@/composables/useExpandedFolders";
 import { CATEGORY_FILTER, NAV_MODE, type NavMode } from "@/constants/entries";
+import { useMoveProgressStore } from "@/stores/moveProgressStore";
 import type { SegmentedOption } from "@/types/segmented";
 import type { CategoryNode } from "@/utils/categories/categoryTree";
 
@@ -192,6 +203,9 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const moves = useMoveProgressStore();
+/** Rows on their way out of their folders: "done / total" here (0.17.0, F2). */
+const outProgress = computed(() => moves.progressFor(null));
 const brokenTitle = computed(() =>
   t(
     "blueprints.list.brokenCount",
@@ -210,6 +224,7 @@ const { isDropOver: isDropOverUncategorized, zone: uncategorizedZone } = useEntr
   },
   onEntryDropped: (entityId) => emit("dropEntry", null, entityId),
   onPlainEntityDropped: (entityId) => emit("dropEntity", null, entityId),
+  folder: { path: () => null, name: () => t("nav.uncategorized") },
 });
 
 /** Which folders are open; a folder selected from elsewhere opens the tree down to it. */
@@ -312,8 +327,22 @@ function selectNode(path: string): void {
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 
+/* From the start of a drag (0.17.0): every fitting place lights up dashed, the one under the pointer
+   turns solid (--drop), places that do not fit step back. `data-drop` comes from v-drop-zone. */
+.category-tree__special[data-drop="ok"],
+.category-tree__special[data-drop="ok"]:hover {
+  outline: 1px dashed var(--accent);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--accent-soft) 50%, transparent);
+}
+
+.category-tree__special[data-drop="no"] {
+  opacity: 0.35;
+}
+
 .category-tree__special--drop,
 .category-tree__special--drop:hover {
+  outline: none;
   background: var(--accent-soft);
   box-shadow: inset 0 0 0 2px var(--accent);
 }
@@ -340,6 +369,14 @@ function selectNode(path: string): void {
 .category-tree__broken {
   color: var(--err);
   font-size: 15px;
+}
+
+.category-tree__progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  white-space: nowrap;
 }
 
 .category-tree__count {

@@ -16,7 +16,10 @@
         <div
           v-if="!isPreview"
           class="blueprint-import__card"
-          :class="{ 'blueprint-import__card--drop': isDropOver }"
+          :class="{
+            'blueprint-import__card--drop': isDropOver,
+            'blueprint-import__card--ready': isFileNear && !isChecking,
+          }"
           data-import-card
           @dragover="onDragOver"
           @dragleave="isDropOver = false"
@@ -265,6 +268,7 @@ import { useBlueprintImportStore, type ImportSaveMode } from "@/stores/blueprint
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
+import { useFileDragNearby } from "@/composables/dragDrop/useFileDragNearby";
 import { sourceHost } from "@/utils/blueprints/blueprintList";
 import { refusalText } from "@/utils/blueprints/gateProblemText";
 
@@ -384,6 +388,9 @@ const replaceText = computed(() =>
     ? t("blueprints.import.replaceText", { count: existingUsers.value }, existingUsers.value)
     : t("blueprints.import.replaceTextUnused"),
 );
+
+/** A file anywhere over the window: the card lights up already (like every drop area). */
+const isFileNear = useFileDragNearby();
 
 function onDragOver(event: DragEvent): void {
   if (!event.dataTransfer?.types.includes("Files")) return;
@@ -513,9 +520,17 @@ function leave(): void {
   background: var(--surface);
 }
 
-/* A file over the card: the drop area lights like every drop area of the app */
+/* A file over the window: the card lights up dashed; over the card itself it turns solid, like every
+   drop area of the app (outline, so nothing moves) */
+.blueprint-import__card--ready {
+  outline: 2px dashed var(--accent);
+  outline-offset: -1px;
+  background: color-mix(in srgb, var(--accent-soft) 50%, var(--surface));
+}
+
 .blueprint-import__card--drop {
-  border: 2px dashed var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
   background: var(--accent-soft);
 }
 

@@ -3,6 +3,7 @@ import { useI18n } from "vue-i18n";
 
 import {
   DRAG_KIND,
+  DROP_READY,
   useDragSession,
   type Drag,
   type DropStatus,
@@ -84,6 +85,12 @@ export function useFillTileDrop(): FillTileDrop {
     const known = zones.get(key);
     if (known) return known;
     const zone: DropZone = {
+      ready(drag) {
+        const dragged = tileDraggedOf(drag);
+        const answer = dragged ? answerFor(key, dragged) : null;
+        if (!answer) return DROP_READY.none;
+        return "refusal" in answer ? DROP_READY.no : DROP_READY.ok;
+      },
       over(drag) {
         const dragged = tileDraggedOf(drag);
         const answer = dragged ? answerFor(key, dragged) : null;

@@ -3,7 +3,7 @@ import { useI18n } from "vue-i18n";
 
 import { parentOf } from "@/utils/categories/folderOrder";
 
-import { DRAG_KIND, pressToDrag, type DragLook, type DropZone } from "./useDragSession";
+import { DRAG_KIND, DROP_READY, pressToDrag, type DragLook, type DropZone } from "./useDragSession";
 
 type UseFolderDragOptions = {
   /** The folder of this tree node. */
@@ -49,6 +49,13 @@ export function useFolderDrag({
   }
 
   const zone: DropZone = {
+    // From the start of a folder drag: its siblings light up, other levels step back
+    ready(drag) {
+      if (drag.kind !== DRAG_KIND.folder) return entryZone.ready(drag);
+      if (drag.id === path.value) return DROP_READY.none;
+
+      return isSortableHere(drag.id) ? DROP_READY.ok : DROP_READY.no;
+    },
     over(drag, point) {
       if (drag.kind !== DRAG_KIND.folder) return entryZone.over(drag, point);
 

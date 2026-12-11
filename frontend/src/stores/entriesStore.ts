@@ -145,11 +145,17 @@ export const useEntriesStore = defineStore("entries", () => {
   function moveEntries({
     entityIds,
     categoryPath,
+    onStep,
   }: {
     entityIds: readonly string[];
     categoryPath: string | null;
+    /** After each entry, moved or not: the folder's counter moves on (0.17.0). */
+    onStep?: () => void;
   }): Promise<{ failed: { entityId: string; error: unknown }[] }> {
-    return moveEach(entityIds.map((entityId) => ({ entityId, categoryPath })));
+    return moveEach(
+      entityIds.map((entityId) => ({ entityId, categoryPath })),
+      onStep,
+    );
   }
 
   /**
@@ -159,6 +165,7 @@ export const useEntriesStore = defineStore("entries", () => {
    */
   async function moveEach(
     moves: readonly { entityId: string; categoryPath: string | null }[],
+    onStep?: () => void,
   ): Promise<{ failed: { entityId: string; error: unknown }[] }> {
     const failed: { entityId: string; error: unknown }[] = [];
     const before = moveLocally(moves);
@@ -170,6 +177,7 @@ export const useEntriesStore = defineStore("entries", () => {
         } catch (error) {
           failed.push({ entityId, error });
         }
+        onStep?.();
       }
 
       putBack({ entityIds: failed.map((item) => item.entityId), before });

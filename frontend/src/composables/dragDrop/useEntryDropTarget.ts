@@ -1,7 +1,19 @@
 import { ref, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { DRAG_KIND, refusalKeyOf, type DropZone } from "./useDragSession";
+import { useEntriesStore } from "@/stores/entriesStore";
+import { useLookupsStore } from "@/stores/lookupsStore";
+import { useMoveProgressStore } from "@/stores/moveProgressStore";
+
+import {
+  DRAG_KIND,
+  DROP_READY,
+  refusalKeyOf,
+  type Drag,
+  type DropReady,
+  type DropStatus,
+  type DropZone,
+} from "./useDragSession";
 
 type DropTarget = {
   /** True while an entry or entity it takes is over the target, for the highlight. */
@@ -26,11 +38,19 @@ export type UseEntryDropTargetOptions = {
    * pass it; everywhere else a blueprint is refused in grey.
    */
   blueprint?: { text: () => string; onDropped: (key: string) => void };
+  /**
+   * The folder this is (null: "Ohne Kategorie"); rows that all lie there already are refused in
+   * grey with "Liegt schon in …" (0.17.0, F5b: nothing silent). Areas leave it out.
+   */
+  folder?: { path: () => string | null; name: () => string };
 };
+
+/** What this target does with a drag, before any pointer: one rule for `ready` and `over`. */
+type Answer = { ready: DropReady; status: DropStatus | null };
 
 /**
  * A folder or area: takes dragged list entries, and plain entities when it can. Folders dragged
- * to be sorted pass through (`useFolderDrag`).
+ * to be sorted pass through (`useFolderDrag`). It lights up from the start of a drag (`ready`).
  */
 export function useEntryDropTarget({
   text,
@@ -38,30 +58,61 @@ export function useEntryDropTarget({
   onPlainEntityDropped,
   plainRefusal,
   blueprint,
+  folder,
 }: UseEntryDropTargetOptions): DropTarget {
   const { t } = useI18n();
+  const entriesStore = useEntriesStore();
+  const lookups = useLookupsStore();
+  const moves = useMoveProgressStore();
   const isDropOver = ref(false);
 
+  const no = (status: DropStatus | null): Answer => ({ ready: DROP_READY.no, status });
+
+  /** Where a dragged row lies now; undefined when the list does not know it. */
+  function pathOf(drag: Drag, id: string): string | null | undefined {
+    if (drag.kind === DRAG_KIND.entry) {
+      return entriesStore.entries.find((entry) => entry.entityId === id)?.categoryPath;
+    }
+    return lookups.entities.find((entity) => entity.entityId === id)?.categoryPath;
+  }
+
+  function answer(drag: Drag): Answer {
+    if (drag.kind === DRAG_KIND.blueprint && blueprint) {
+      return {
+        ready: DROP_READY.ok,
+        status: { text: blueprint.text(), isOk: true, isSingle: true },
+      };
+    }
+    // A device ID is never an entity ID, a blueprint key never an entry: refused by name
+    const refusal = refusalKeyOf(drag.kind);
+    if (refusal) return no({ text: t(refusal), isOk: false, isSingle: true });
+    // Folders sort elsewhere; a blueprint place belongs to its recipe only
+    if (drag.kind === DRAG_KIND.folder || drag.kind === DRAG_KIND.place) {
+      return { ready: DROP_READY.none, status: null };
+    }
+    if (drag.kind === DRAG_KIND.entity && !onPlainEntityDropped) {
+      return plainRefusal
+        ? no({ text: plainRefusal(), isOk: false })
+        : { ready: DROP_READY.none, status: null };
+    }
+    // One move at a time: its rows are locked, and two runs could create the same folder
+    if (moves.isBusy) return no({ text: t("drag.why.moving"), isOk: false });
+    if (folder && drag.ids.every((id) => pathOf(drag, id) === folder.path())) {
+      const count = drag.ids.length;
+      return no({
+        text: t("drag.why.alreadyIn", { name: folder.name(), count }, count),
+        isOk: false,
+      });
+    }
+    return { ready: DROP_READY.ok, status: { text: text(drag.ids.length), isOk: true } };
+  }
+
   const zone: DropZone = {
+    ready: (drag) => answer(drag).ready,
     over(drag) {
-      if (drag.kind === DRAG_KIND.blueprint && blueprint) {
-        isDropOver.value = true;
-        return { text: blueprint.text(), isOk: true, isSingle: true };
-      }
-      // A device ID is never an entity ID, a blueprint key never an entry: refused by name
-      const refusal = refusalKeyOf(drag.kind);
-      if (refusal) {
-        isDropOver.value = false;
-        return { text: t(refusal), isOk: false, isSingle: true };
-      }
-      // Folders sort elsewhere; a blueprint place belongs to its recipe only
-      if (drag.kind === DRAG_KIND.folder || drag.kind === DRAG_KIND.place) return null;
-      if (drag.kind === DRAG_KIND.entity && !onPlainEntityDropped) {
-        isDropOver.value = false;
-        return plainRefusal ? { text: plainRefusal(), isOk: false } : null;
-      }
-      isDropOver.value = true;
-      return { text: text(drag.ids.length), isOk: true };
+      const { status } = answer(drag);
+      isDropOver.value = status?.isOk === true;
+      return status;
     },
     leave() {
       isDropOver.value = false;

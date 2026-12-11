@@ -10,7 +10,7 @@
       'entry-list-row--misfit': misfitHint !== null,
       'entry-list-row--lifted': session.lifted.value.has(entry.entityId),
     }"
-    :title="misfitHint ?? undefined"
+    :title="movingHint ?? misfitHint ?? undefined"
     :data-entity-id="entry.entityId"
     :data-ctx="contextKey({ kind: CONTEXT_KIND.entry, id: entry.entityId })"
     @pointerdown="startPress"
@@ -20,9 +20,9 @@
       class="entry-list-row__check"
       type="checkbox"
       :checked="isChecked"
-      :disabled="!entry.isInRegistry"
+      :disabled="!entry.isInRegistry || isMoving"
       :aria-label="t('list.check', { name: entry.name })"
-      :title="entry.isInRegistry ? t('list.checkHint') : t('detail.notInRegistry')"
+      :title="movingHint ?? (entry.isInRegistry ? t('list.checkHint') : t('detail.notInRegistry'))"
       @click="(event: MouseEvent) => emit('check', entry.entityId, event.shiftKey)"
     />
     <component
@@ -148,6 +148,7 @@ import { ENTRY_ACTION, ENTRY_KIND_ICON, STATE_OFF, type EntryAction } from "@/co
 import type { Entry } from "@/types/entry";
 import { DRAG_KIND, pressToDrag, useDragSession } from "@/composables/dragDrop/useDragSession";
 import { usePlainEntityDrag } from "@/composables/dragDrop/usePlainEntityDrag";
+import { useMovingHint } from "@/composables/entryList/useMovingHint";
 import { useOpenGroup } from "@/composables/groups/useOpenGroup";
 import { useCurrentStateText } from "@/composables/texts/useCurrentStateText";
 import { useBatteryStore } from "@/stores/batteryStore";
@@ -224,6 +225,16 @@ const blueprintTitle = computed(() => {
 const pendingAction = computed(() => entriesStore.pendingActions[props.entry.entityId]);
 /** Already in its new folder, the move still on its way. */
 const isMoving = computed(() => entriesStore.pendingMoves.includes(props.entry.entityId));
+const movingHintOf = useMovingHint();
+/** On its way (0.17.0, F3): not dragged or ticked again until it is there; the hint says why. */
+const movingHint = computed(() => {
+  if (!isMoving.value) return null;
+  const path = props.entry.categoryPath;
+  return (
+    movingHintOf(props.entry.entityId) ??
+    (path ? t("list.movingInto", { path }) : t("list.movingOut"))
+  );
+});
 
 /** Copies automations, scripts and storage helpers; scenes and template/group helpers not yet. */
 const canDuplicate = computed(() => canDuplicateEntry(props.entry));
@@ -255,7 +266,7 @@ const subtitle = computed(() => {
 
 /** Pressed and moved: the row is dragged, with every ticked one if it is ticked itself. */
 function startPress(event: PointerEvent): void {
-  if (!props.entry.isInRegistry || props.isRenaming) return;
+  if (!props.entry.isInRegistry || props.isRenaming || isMoving.value) return;
 
   pressToDrag(event, () => {
     const { entityId, kind, icon, name } = props.entry;
