@@ -12,6 +12,11 @@
 - When a message from Home Assistant is too large to read, the top bar no longer says "Live" but "Connected",
   with a tooltip: "A message from Home Assistant was too large and was skipped. A change may be missing here.
   Reload the page to see the current state."
+- Fixed: deleting the open entry closes its details. They no longer stay open on the deleted entry with "The
+  properties could not be loaded.", and it no longer stays behind under "Entities". The switch of a deleted
+  "Switch as …" opens as before. When the open entry, or an open entity, is deleted in Home Assistant, the
+  details close too, with the message '"…" no longer exists in Home Assistant.' Unsaved changes to it are
+  discarded, and the message says so.
 
 ## 0.16.3
 
