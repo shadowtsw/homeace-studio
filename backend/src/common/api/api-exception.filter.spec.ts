@@ -8,6 +8,7 @@ import {
 } from "@nestjs/common";
 
 import { DemoLimitError } from "src/demo/demo-limit.error";
+import { HaAnswerTooLargeError } from "src/ha/ha-answer-too-large.error";
 import { HaTimeoutError } from "src/ha/ha-timeout.error";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { ApiExceptionFilter } from "./api-exception.filter";
@@ -146,6 +147,29 @@ describe("ApiExceptionFilter", () => {
 
     expect(status).toBe(504);
     expect(body).toEqual({ message: MESSAGE_ID.haTimeout, error: true, data: null });
+    expect(logError).not.toHaveBeenCalled();
+    expect(logWarn).toHaveBeenCalledTimes(1);
+    logError.mockRestore();
+    logWarn.mockRestore();
+  });
+
+  it("answers a too large answer of HA with 502 HA_ANSWER_TOO_LARGE and the limit in MB", () => {
+    const logError = jest.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+    const logWarn = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+
+    const { status, body } = captureResponse(
+      new HaAnswerTooLargeError({
+        what: 'the command "automation/config"',
+        maxBytes: 8 * 1024 * 1024,
+      }),
+    );
+
+    expect(status).toBe(502);
+    expect(body).toEqual({
+      message: MESSAGE_ID.haAnswerTooLarge,
+      error: true,
+      data: { params: { maxMb: 8 } },
+    });
     expect(logError).not.toHaveBeenCalled();
     expect(logWarn).toHaveBeenCalledTimes(1);
     logError.mockRestore();

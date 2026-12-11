@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.17.0
+
+- Fixed: an automation or script whose data from Home Assistant is too large no longer weighs down HomeAce
+  Studio. It does not open; the flow tab says "Home Assistant's answer is too large (over 8 MB), so HomeAce does
+  not open this flow. Edit it directly in Home Assistant." A blueprint that grows that large is refused as too
+  large.
+
 ## 0.16.2
 
 - New in the same repository: **HomeAce Studio Demo**. It shows HomeAce Studio on an invented home and has no rights

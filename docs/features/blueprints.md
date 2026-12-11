@@ -180,7 +180,9 @@ own blueprints stay readable and can be filled in.
 
 **Installed** (scene A2): `blueprint/list` gives the header; `blueprint/substitute` with a marker
 (`homeace-input-<random>-<key>`) for every input gives the body; markers become `!input` places again;
-the tree goes through the same worker check.
+the tree goes through the same worker check. An answer of `blueprint/substitute` over 8 MB is not
+read (YAML anchors in the file can blow it up; [architecture.md](../architecture.md#backend-modules)):
+the blueprint is refused as `limit`, like a body that grows too large after reading.
 
 **Using one** (A3): frontend `openWithArea` / `buildForm` → `POST /api/blueprints/flows` → read the
 blueprint as a recipe (as above) → `cleanValues` (only its inputs, plain JSON, limits) → `buildForm`

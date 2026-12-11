@@ -2,7 +2,7 @@ import { Injectable } from "@nestjs/common";
 
 import type { BlueprintDomain } from "../../core/blueprints/blueprintFormat";
 import { HaConnectionService } from "../../ha/ha-connection.service";
-import { HA_COMMAND } from "../../ha/ha.constants";
+import { HA_COMMAND, HA_FLOW_ANSWER_MAX_BYTES } from "../../ha/ha.constants";
 import type {
   BlueprintRef,
   BlueprintRepository,
@@ -32,6 +32,7 @@ export class HaBlueprintRepository implements BlueprintRepository {
     const answer = await this.ha.call<{ substituted_config: Record<string, unknown> }>({
       type: HA_COMMAND.blueprintSubstitute,
       payload: { domain, path, input },
+      maxAnswerBytes: HA_FLOW_ANSWER_MAX_BYTES,
     });
     return answer.substituted_config;
   }

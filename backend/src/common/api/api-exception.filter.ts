@@ -9,6 +9,7 @@ import {
 import type { Response } from "express";
 
 import { DemoLimitError } from "src/demo/demo-limit.error";
+import { HaAnswerTooLargeError } from "src/ha/ha-answer-too-large.error";
 import { HaTimeoutError } from "src/ha/ha-timeout.error";
 import { isKnownMessageId } from "src/messages/catalog";
 import { MESSAGE_ID, type MessageId } from "src/messages/message-ids";
@@ -44,6 +45,18 @@ export class ApiExceptionFilter implements ExceptionFilter {
       this.logger.warn(exception.message);
       const answer: ApiResponse = { message: MESSAGE_ID.haTimeout, error: true, data: null };
       response.status(HttpStatus.GATEWAY_TIMEOUT).json(answer);
+      return;
+    }
+
+    // HA sent more than the app reads (ha.constants.ts): not our error, and nothing was parsed
+    if (exception instanceof HaAnswerTooLargeError) {
+      this.logger.warn(exception.message);
+      const answer: ApiResponse = {
+        message: MESSAGE_ID.haAnswerTooLarge,
+        error: true,
+        data: { params: { maxMb: exception.maxMb } },
+      };
+      response.status(HttpStatus.BAD_GATEWAY).json(answer);
       return;
     }
 

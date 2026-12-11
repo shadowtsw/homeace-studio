@@ -135,6 +135,22 @@ export const HA_CONFIG_ENTRY_TYPE = {
 
 export const HA_REQUEST_TIMEOUT_MS = 15_000;
 
+const BYTES_PER_MB = 1024 * 1024;
+
+/**
+ * The largest answer of HA the app reads (WebSocket message or REST body), checked before it is
+ * parsed: a parsed answer takes several times its size in memory, and the add-on has little of it.
+ * YAML anchors let a small file in HA's config grow into a huge answer (lab 12a: one blueprint took
+ * the app to 732 MiB). Big enough for the lists of large homes (`get_states` stays far below).
+ */
+export const HA_ANSWER_MAX_BYTES = 64 * BYTES_PER_MB;
+
+/**
+ * The same for one flow or one blueprint (`blueprint/substitute`, reading an automation or a
+ * script): no handwritten flow comes near it, so a bigger one is a blown-up file, not a home.
+ */
+export const HA_FLOW_ANSWER_MAX_BYTES = 8 * BYTES_PER_MB;
+
 /** Wait before reconnecting after the connection dropped, so a restarting HA is not hammered. */
 export const HA_RECONNECT_DELAY_MS = 5_000;
 

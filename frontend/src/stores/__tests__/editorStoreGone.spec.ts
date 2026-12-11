@@ -60,9 +60,11 @@ describe("editorStore and a flow HA does not find", () => {
 
     await editor.loadFlow("automation.licht");
     expect(editor.hasFlowError).toBe(true);
+    expect(editor.flowError).toMatchObject({ messageId: "INTERNAL_ERROR" });
     expect(editor.isFlowGone).toBe(false);
 
     await editor.loadFlow("automation.licht");
+    expect(editor.flowError).toBeNull();
     await editor.refreshFlow();
     expect(logged).toHaveBeenCalledTimes(2);
   });

@@ -13,6 +13,8 @@ export const MESSAGE_ID = {
   payloadTooLarge: "PAYLOAD_TOO_LARGE",
   internalError: "INTERNAL_ERROR",
   haTimeout: "HA_TIMEOUT",
+  /** HA's answer was larger than the app reads (502, params `maxMb`; ha.constants.ts). */
+  haAnswerTooLarge: "HA_ANSWER_TOO_LARGE",
   /** The invented home of the demo is full (409). */
   demoLimitReached: "DEMO_LIMIT_REACHED",
   /** Turned off in the demo app, e.g. the AI access (403). */

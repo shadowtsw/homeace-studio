@@ -26,6 +26,7 @@ page adds the risk, the code and a quick check per area. The routine is in
 | New syntax (`triggers` / `conditions` / `actions`) is read with a fallback to the old one | `frontend/src/utils/flow/toDisplayFlow/index.ts` |
 | Edits change only the touched path; key order and untouched objects stay | `setAtPath`, flow editor |
 | HA validates on save; a rejection comes back as `FLOW_INVALID` instead of breaking a file | `backend/src/editor/flow-errors.ts` |
+| An answer of HA larger than the app reads (64 MB, 8 MB for one flow or blueprint) is dropped unparsed; only its request fails (`502 HA_ANSWER_TOO_LARGE`). If a new HA ever sends a much larger list (`get_states` of a huge home), that list fails, not the app | `backend/src/ha/ha.constants.ts`, [architecture.md](architecture.md#backend-modules) |
 | Saving a helper sends the whole stored helper, so unknown fields survive | [features/helpers.md](features/helpers.md) |
 | Saving a scene keeps every config key we do not edit | [features/scenes.md](features/scenes.md) |
 | Group helpers: fields read from HA's form and built from a fixed list; a required field we do not know refuses the save instead of guessing; dialogs always closed | [features/helpers.md](features/helpers.md#group-helpers) |

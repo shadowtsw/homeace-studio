@@ -8,7 +8,8 @@ import { GATE_PROBLEM } from "../core/blueprints/blueprintFormat";
 import { createDemoHome } from "../demo/demo-home";
 import { DemoHaConnectionService, DemoHaRestService } from "../demo/demo-ha.services";
 import { FakeHa } from "../demo/fake-ha";
-import { HA_REST_PATH } from "../ha/ha.constants";
+import { HaAnswerTooLargeError } from "../ha/ha-answer-too-large.error";
+import { HA_FLOW_ANSWER_MAX_BYTES, HA_REST_PATH } from "../ha/ha.constants";
 import { BlueprintsService } from "./blueprints.service";
 import { runCheck } from "./check/blueprint-check";
 import { BlueprintCheckerService } from "./check/blueprint-checker.service";
@@ -75,6 +76,24 @@ describe("BlueprintsService", () => {
     expect(JSON.stringify(recipe.flow)).not.toContain("homeace-input-");
     expect(recipe.flow.actions).toContainEqual({ delay: { "!input": "wait" } });
     expect(recipe.flow.actions).toContainEqual({ sequence: { "!input": "also_do" } });
+  });
+
+  it("refuses a blueprint as too large when HA fills it in beyond what the app reads", async () => {
+    const { service } = setup();
+    const substitute = jest.spyOn(HaBlueprintRepository.prototype, "substitute").mockRejectedValue(
+      new HaAnswerTooLargeError({
+        what: "blueprint/substitute",
+        maxBytes: HA_FLOW_ANSWER_MAX_BYTES,
+      }),
+    );
+
+    const view = await service.read({ domain: "automation", path: "demo/light_on_motion.yaml" });
+
+    expect(view.checked).toEqual({
+      isOk: false,
+      problems: [{ code: GATE_PROBLEM.limit, path: "" }],
+    });
+    substitute.mockRestore();
   });
 
   it("reads an installed blueprint with visible inputs with all their places (HA 2026.11)", async () => {

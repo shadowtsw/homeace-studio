@@ -19,6 +19,7 @@
     :kind="entry.kind === 'script' ? 'script' : 'automation'"
     :is-loading="editorStore.isFlowLoading"
     :has-error="editorStore.hasFlowError"
+    :error-text="flowErrorText"
     :is-gone="editorStore.isFlowGone"
     :is-editable="editorStore.flow?.isEditable ?? false"
     :blueprint="editorStore.flow?.blueprint ?? null"
@@ -33,12 +34,15 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 
 import BatteryHint from "@/components/battery/BatteryHint.vue";
 import BlueprintValuesView from "@/components/blueprints/BlueprintValuesView.vue";
 import FlowView from "@/components/flow/FlowView.vue";
 import RunOverlayBar from "@/components/history/RunOverlayBar.vue";
+import { ApiError } from "@/services/api";
 import { useEditorStore } from "@/stores/editorStore";
+import { useMessagesStore } from "@/stores/messagesStore";
 import { useTracesStore } from "@/stores/tracesStore";
 import type { DisplayFlow, EditorCatalog } from "@/types/editor";
 import type { Entry } from "@/types/entry";
@@ -64,6 +68,17 @@ const emit = defineEmits<{
 
 const editorStore = useEditorStore();
 const traces = useTracesStore();
+const messages = useMessagesStore();
+const { t } = useI18n();
+
+/** HA's answer was too large to read (backend ha.constants.ts): its text says where to edit it. */
+const ANSWER_TOO_LARGE = "HA_ANSWER_TOO_LARGE";
+
+const flowErrorText = computed(() => {
+  const error = editorStore.flowError;
+  if (!(error instanceof ApiError) || error.messageId !== ANSWER_TOO_LARGE) return null;
+  return messages.textFor({ error, fallback: t("flow.failed") });
+});
 
 /** The run shown on the flow, while it belongs to this entry. */
 const shownRun = computed(() => {

@@ -9,6 +9,7 @@ import {
 } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
+import { HaAnswerTooLargeError } from "src/ha/ha-answer-too-large.error";
 import { HaCommandError } from "src/ha/ha-command.error";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import {
@@ -47,6 +48,7 @@ import type {
   BlueprintRepository,
   HaBlueprintEntry,
   SaveBlueprintOptions,
+  SubstituteOptions,
 } from "./repositories/blueprint.repository";
 
 const DOMAINS: BlueprintDomain[] = [BLUEPRINT_DOMAIN.automation, BLUEPRINT_DOMAIN.script];
@@ -132,9 +134,8 @@ export class BlueprintsService {
     const rounds = markerRounds({ metadata: entry.metadata, markers: markers.input });
     const bodies: unknown[] = [];
     for (const round of rounds) {
-      const body = markers.restore(
-        await this.blueprints.substitute({ ...ref, input: round.input }),
-      );
+      const substituted = await this.substituteWithinLimit({ ...ref, input: round.input });
+      const body = substituted === null ? null : markers.restore(substituted);
       if (body === null)
         return { view: { summary, checked: refused(GATE_PROBLEM.limit) }, hash: null };
       bodies.push(body);
@@ -148,6 +149,21 @@ export class BlueprintsService {
       run: () => this.checker.check({ tree }),
     });
     return { view: { summary, checked: toChecked(check) }, hash: hashOf(tree) };
+  }
+
+  /**
+   * HA's filled-in blueprint, or null when HA's answer was too large to read (YAML anchors can blow
+   * a small file up): the gate then refuses it as `limit`, like a body too large after reading.
+   */
+  private async substituteWithinLimit(
+    options: SubstituteOptions,
+  ): Promise<Record<string, unknown> | null> {
+    try {
+      return await this.blueprints.substitute(options);
+    } catch (error) {
+      if (error instanceof HaAnswerTooLargeError) return null;
+      throw error;
+    }
   }
 
   /**

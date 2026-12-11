@@ -8,7 +8,15 @@ import de from "@/locales/de";
 
 import FlowView from "../FlowView.vue";
 
-function mountView({ isGone, hasError }: { isGone: boolean; hasError: boolean }) {
+function mountView({
+  isGone,
+  hasError,
+  errorText = null,
+}: {
+  isGone: boolean;
+  hasError: boolean;
+  errorText?: string | null;
+}) {
   return mount(FlowView, {
     props: {
       entityId: "automation.weg",
@@ -16,6 +24,7 @@ function mountView({ isGone, hasError }: { isGone: boolean; hasError: boolean })
       kind: "automation",
       isLoading: false,
       hasError,
+      errorText,
       isGone,
       isEditable: false,
       isTechnicalDetailsVisible: false,
@@ -43,5 +52,11 @@ describe("FlowView, a flow HA does not have any more", () => {
     const view = mountView({ isGone: false, hasError: true });
 
     expect(view.find(".flow-view__state--error").text()).toBe(de.flow.failed);
+  });
+
+  it("names the reason instead when it is known (HA answer too large)", () => {
+    const view = mountView({ isGone: false, hasError: true, errorText: "Zu groß." });
+
+    expect(view.find(".flow-view__state--error").text()).toBe("Zu groß.");
   });
 });

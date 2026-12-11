@@ -12,6 +12,8 @@ export const CATALOG_DE: Catalog = {
   INTERNAL_ERROR: "Ein unerwarteter Fehler ist aufgetreten.",
   HA_TIMEOUT:
     "Home Assistant antwortet nicht rechtzeitig. Ob es trotzdem geklappt hat, siehst du nach dem Neuladen.",
+  HA_ANSWER_TOO_LARGE:
+    "Die Antwort von Home Assistant ist zu groß (über {maxMb} MB). HomeAce öffnet diesen Ablauf deshalb nicht; bearbeite ihn direkt in Home Assistant.",
   DEMO_LIMIT_REACHED:
     "In der Demo ist hier Schluss: Das Demo-Zuhause ist voll. Lösche etwas oder starte die Demo neu. Die echte App kennt diese Grenze nicht.",
   DEMO_UNAVAILABLE: "In der Demo nicht verfügbar.",
