@@ -1,5 +1,8 @@
-/** The integration behind "Schalter als …" (HA's "Change device type of a switch"). */
-export const SWITCH_AS_HANDLER = "switch_as_x";
+/**
+ * The integration behind "Schalter als …" (HA's "Change device type of a switch"), one name for HA's
+ * flow handler, config entry domain and registry platform.
+ */
+export const SWITCH_AS_INTEGRATION = "switch_as_x";
 
 /** What a switch can be shown as, in the order of the dialog's tiles (HA's `TARGET_DOMAIN_OPTIONS`). */
 export const SWITCH_AS_KINDS = ["light", "cover", "fan", "lock", "siren", "valve"] as const;

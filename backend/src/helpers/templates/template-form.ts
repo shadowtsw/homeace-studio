@@ -12,7 +12,8 @@ import {
   type TemplateProblem,
   type TemplateSettings,
 } from "../../core/sensors/templateCheck";
-import { currentOf, type FlowForm, type FlowFormField, isRecord } from "../config-flow/flow-form";
+import { isRecord } from "../../common/utils/record";
+import { currentOf, type FlowForm, type FlowFormField } from "../config-flow/flow-form";
 import type { EditableTemplateKind } from "./template-kinds";
 
 /** A template helper's settings as HomeAce Studio shows and changes them (core `templateCheck`). */

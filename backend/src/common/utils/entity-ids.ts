@@ -1,3 +1,6 @@
+/** A full entity ID as HA writes it: domain, dot, object id, lowercase letters, digits and `_`. */
+export const ENTITY_ID_PATTERN = /^[a-z0-9_]+\.[a-z0-9_]+$/;
+
 /** `domain.object_id`, lowercase, as HA writes entity IDs. */
 const ENTITY_ID = /^[a-z_]+\.[a-z0-9_]+$/;
 

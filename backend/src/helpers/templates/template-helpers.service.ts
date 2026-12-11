@@ -2,6 +2,7 @@ import { BadRequestException, Inject, Injectable, Logger, NotFoundException } fr
 
 import { apiError } from "src/common/api/api-response";
 import { refuseIfChangedInHa } from "src/common/api/save-guard";
+import { ENTITY_ID_PATTERN } from "src/common/utils/entity-ids";
 import { MESSAGE_ID, type MessageId } from "src/messages/message-ids";
 import { CATEGORY_SCOPE } from "../../categories/categories.constants";
 import { CategoriesService } from "../../categories/categories.service";
@@ -41,18 +42,17 @@ import {
 import {
   isEditableTemplateKind,
   isTemplateKind,
-  TEMPLATE_HANDLER,
+  TEMPLATE_INTEGRATION,
   type EditableTemplateKind,
 } from "./template-kinds";
 import { templateWordsOf, type TemplateWords } from "./template-words";
 
-const ENTITY_ID_PATTERN = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 const ENTITY_ID_SEPARATOR = ".";
 const STEP_TYPE = { menu: "menu", createEntry: "create_entry" } as const;
 const HTTP_SERVER_ERROR = 500;
 /** The integrations whose words the form needs. */
 const WORD_INTEGRATIONS = {
-  config: [TEMPLATE_HANDLER],
+  config: [TEMPLATE_INTEGRATION],
   entity_component: ["sensor", "binary_sensor"],
 } as const;
 /** Words change with HA's version only; asked again after this. */
@@ -297,7 +297,7 @@ export class TemplateHelpersService {
     const entries = await this.templates.templateEntries();
     const entryId = ownEntryIdOf({
       registryEntry: entry,
-      platform: TEMPLATE_HANDLER,
+      platform: TEMPLATE_INTEGRATION,
       entryIds: new Set(entries.map((item) => item.entryId)),
       isKind: isTemplateKind,
     });
@@ -551,7 +551,7 @@ export class TemplateHelpersService {
     for (let attempt = 0; attempt < ENTITY_LOOKUP_ATTEMPTS; attempt++) {
       const registry = await this.templates.registry();
       const entry = registry.find(
-        (item) => item.config_entry_id === entryId && item.platform === TEMPLATE_HANDLER,
+        (item) => item.config_entry_id === entryId && item.platform === TEMPLATE_INTEGRATION,
       );
 
       if (entry) return entry.entity_id;
