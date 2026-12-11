@@ -15,7 +15,9 @@ Home Assistant:
 
 - `sensors/`: what HA allows for a sensor by device class (units, state classes), copied from HA,
   and the one check of a template helper's settings (`templateCheck.ts`) that the form and the backend
-  both run.
+  both run, with the kinds HomeAce changes and the longest template it sends.
+
+- `helpers/`: the kinds of "Schalter als …" and which of them can be inverted (`switchAs.ts`).
 
 - **Edit only here.** `node scripts/sync-core.mjs` copies everything into `frontend/src/core/` and
   `backend/src/core/`; each side builds its copy like its own code. The checks fail while a copy

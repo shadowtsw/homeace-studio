@@ -1,6 +1,7 @@
 import { onBeforeUnmount, ref, watch, type Ref } from "vue";
 
-import { MAX_TEMPLATE_LENGTH, RENDER_DELAY_MS } from "@/constants/templates";
+import { RENDER_DELAY_MS } from "@/constants/templates";
+import { TEMPLATE_MAX_LENGTH } from "@/core/sensors/templateCheck";
 import { renderTemplate, type RenderReply } from "@/services/templatesService";
 
 /** What "Ergebnis jetzt" shows. */
@@ -66,7 +67,7 @@ export function useFormulaResult(text: Ref<string>) {
         result.value = { state: "empty" };
         return;
       }
-      if (formula.length > MAX_TEMPLATE_LENGTH) {
+      if (formula.length > TEMPLATE_MAX_LENGTH) {
         result.value = { state: "tooLong" };
         return;
       }

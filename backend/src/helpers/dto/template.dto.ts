@@ -12,7 +12,7 @@ import {
 } from "class-validator";
 
 import { CATEGORY_PATH_MAX_LENGTH } from "../../categories/categories.constants";
-import { MAX_TEMPLATE_LENGTH } from "../../templates/templates.constants";
+import { TEMPLATE_MAX_LENGTH } from "../../core/sensors/templateCheck";
 import { HELPER_NAME_MAX_LENGTH } from "../helpers.constants";
 import { MAX_UNIT_LENGTH } from "../templates/template-form";
 import { EDITABLE_TEMPLATE_KINDS, type EditableTemplateKind } from "../templates/template-kinds";
@@ -29,7 +29,7 @@ const isSet = (_: unknown, value: unknown): boolean => value !== null && value !
 export class TemplateSettingsDto {
   @IsOptional()
   @IsString()
-  @MaxLength(MAX_TEMPLATE_LENGTH)
+  @MaxLength(TEMPLATE_MAX_LENGTH)
   state?: string;
 
   @ValidateIf(isSet)

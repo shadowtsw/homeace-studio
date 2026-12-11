@@ -278,7 +278,7 @@ helpers, `/config/helpers`, set by `entry.mapper.ts` for entries with `isTemplat
 | Reading HA's form, sections included | `backend/src/helpers/config-flow/flow-form.ts` |
 | Read, create, change, copy, delete; the checks and the lock | `backend/src/helpers/templates/template-helpers.service.ts` |
 | Settings from HA's form, checks, the body for HA (fixed list of fields) | `backend/src/helpers/templates/template-form.ts` |
-| Kinds; which ones are changed here | `backend/src/helpers/templates/template-kinds.ts` |
+| Kinds; which ones are changed here | `core/sensors/templateCheck.ts` (the ones changed here, shared), `backend/src/helpers/templates/template-kinds.ts` (all of HA's kinds, the integration) |
 | HA's words for the form (`frontend/get_translations`, config + entity_component) | `backend/src/helpers/templates/template-words.ts`, `ha-template-helpers.repository.ts` |
 | Units and state classes per device class (HA's table) | `core/sensors/sensorClasses.ts` |
 | Request shapes, a fresh object from the request | `backend/src/helpers/dto/template.dto.ts` (`templateSettingsFrom`) |
@@ -366,7 +366,7 @@ writes exactly HA's config entry, no marks, no prefixes. HA hides the switch and
 
 | What | File |
 | --- | --- |
-| Kinds (HA's six), which may invert (cover, lock, valve) | `backend/src/helpers/switch-as/switch-as-kinds.ts`, `frontend/src/constants/switchAs.ts` |
+| Kinds (HA's six), which may invert (cover, lock, valve) | `core/helpers/switchAs.ts` (shared); `frontend/src/constants/switchAs.ts` adds the icons |
 | Read HA's form, build a fresh answer, read the link of a registry entry | `backend/src/helpers/switch-as/switch-as-form.ts` |
 | Create (`POST /api/helpers/switch-as`), delete | `backend/src/helpers/switch-as/switch-as.service.ts`, DTO `helpers/dto/switch-as.dto.ts` |
 | HA calls (config flow, `DELETE …/entry/{id}`, registry) | `backend/src/helpers/switch-as/ha-switch-as.repository.ts` on the shared `helpers/config-flow/` |

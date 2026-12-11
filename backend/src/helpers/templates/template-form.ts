@@ -9,6 +9,7 @@ import {
   TEMPLATE_PROBLEM,
   TEMPLATE_UNIT_MAX_LENGTH,
   templateProblemOf,
+  type LockableSetting,
   type TemplateProblem,
   type TemplateSettings,
 } from "../../core/sensors/templateCheck";
@@ -16,8 +17,8 @@ import { isRecord } from "../../common/utils/record";
 import { currentOf, type FlowForm, type FlowFormField } from "../config-flow/flow-form";
 import type { EditableTemplateKind } from "./template-kinds";
 
-/** A template helper's settings as HomeAce Studio shows and changes them (core `templateCheck`). */
-export type { TemplateSettings };
+/** A template helper's settings and the lockable ones (core `templateCheck`). */
+export type { LockableSetting, TemplateSettings };
 
 /** One template HA has stored for a helper, by HA's field name ("state", "value_template" …). */
 export type StoredTemplate = { field: string; template: string };
@@ -36,12 +37,6 @@ export type TemplateSettingsReason =
   | "onlyInHa"
   /** A setting this HA version does not let change after the helper was created. */
   | "locked";
-
-/**
- * Settings HA takes when a helper is created but whose field its options dialog does not have: the
- * device class of a binary sensor before HA 2026.5. They stay as they are and show locked.
- */
-export type LockableSetting = "deviceClass" | "stateClass" | "unit";
 
 /** Values of locked settings read from HA's own data (the entity registry). */
 export type LockedValues = Partial<Pick<TemplateSettings, LockableSetting>>;
