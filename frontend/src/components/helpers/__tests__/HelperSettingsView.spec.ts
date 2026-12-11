@@ -96,7 +96,7 @@ describe("HelperSettingsView: another helper opened while one saves (review R2)"
   });
 });
 
-describe("HelperSettingsView: back to a helper while it saves (0.17.0, Session 27)", () => {
+describe("HelperSettingsView: back to a helper while it saves (0.16.3, Session 27)", () => {
   it("asks again when the load answered the settings from before the save", async () => {
     useDraftsStore().keepHelper({ entityId: "counter.a", saved: counter(1), value: counter(5) });
     const wrapper = mount(HelperSettingsViewComponent, {

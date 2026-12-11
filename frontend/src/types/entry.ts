@@ -41,6 +41,11 @@ export type Entry = {
   switchAs?: { switchId: string; invert: boolean };
   /** A template helper made in HA's UI (config entry); sensors and binary sensors are changed here. */
   isTemplateHelper?: true;
+  /**
+   * A scene of an integration (Hue, Zigbee …), not from scenes.yaml or a package: HA keeps it, so
+   * HomeAce Studio can neither copy nor delete it. Left out for everything else.
+   */
+  isIntegrationScene?: true;
   /** Own extras (overlay); HA does not know about them. */
   isFavorite: boolean;
   note: string | null;

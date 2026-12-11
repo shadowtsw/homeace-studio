@@ -3,6 +3,25 @@
 Versions of the Preview channel. Once a version becomes the normal HomeAce Studio, its full notes are in
 the normal changelog.
 
+## 0.16.3-preview.1
+
+- Scenes can be duplicated like automations: "Duplicate" in the right-click menu, or the copy button in the list
+  row and in the details header. The copy "… (copy)" keeps the folder, labels and area and sets the same devices
+  to the same values; nothing is switched while duplicating.
+- Fixed: scenes of integrations (such as Hue) no longer offer "Delete", which always failed for them, and get no
+  "Duplicate" either; opened, they say that HomeAce Studio only shows them.
+- With a group open, a row under the tabs shows what the list leaves out: "… don't fit the group · hide" now works
+  in both directions, "… disabled · hide" sits there too, and a tab shows "7/11" when a filter hides some of its
+  entries. Entities already in the group are marked "member".
+- A search without hits says where nothing was found and offers "Clear search" and "Search everywhere (N)". While
+  a search narrows the list, the row under the tabs says "Search results for "…"" with "Clear search".
+- "What's what" in "Good to know" explains how the Navigation, the filters and the search work together.
+- Fixed: after renaming a folder that holds entities, the Navigation shows only the new folder, also after "Undo",
+  without reloading.
+- Fixed: a right-click menu near the bottom of the window no longer reaches past its edge.
+- Fixed: the editor, scenes and the "Settings" of helpers and groups no longer show an older state after saving,
+  which could overwrite the newer one on the next save.
+
 ## 0.16.2-preview.1
 
 - Fixed: when Home Assistant is too slow to send its data, HomeAce Studio no longer stops and stays off. It says

@@ -32,7 +32,7 @@ beforeEach(() => {
   vi.mocked(fetchScene).mockClear();
 });
 
-describe("useSceneDraft: back to a scene while it saves (0.17.0, Session 27)", () => {
+describe("useSceneDraft: back to a scene while it saves (0.16.3, Session 27)", () => {
   it("asks again when the load answered the values from before the save", async () => {
     const scope = effectScope();
     const scene = scope.run(() => useSceneDraft({ sceneId: () => "scene.abend" }))!;

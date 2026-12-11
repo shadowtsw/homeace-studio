@@ -40,6 +40,63 @@ export const RELEASES_URL = "https://github.com/shadowtsw/homeace-studio/release
  */
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    version: "0.16.3",
+    items: [
+      {
+        icon: "mdi-content-copy",
+        title: {
+          de: "Szenen duplizieren",
+          en: "Duplicate scenes",
+          fr: "Dupliquer des scènes",
+          es: "Duplicar escenas",
+          ru: "Дублирование сцен",
+        },
+        text: {
+          de: "„Duplizieren“ gibt es jetzt auch für Szenen, wie bei Automationen. Die Kopie liegt im selben Ordner, hat dieselben Labels und denselben Bereich und setzt dieselben Geräte. Beim Duplizieren schaltet nichts.",
+          en: "“Duplicate” now works for scenes too, as for automations. The copy sits in the same folder, has the same labels and area and sets the same devices. Nothing is switched while duplicating.",
+          fr: "« Dupliquer » fonctionne maintenant aussi pour les scènes, comme pour les automatisations. La copie est dans le même dossier, a les mêmes étiquettes et la même pièce et règle les mêmes appareils. Rien n'est allumé ni éteint pendant la duplication.",
+          es: "«Duplicar» funciona ahora también con escenas, como con las automatizaciones. La copia queda en la misma carpeta, tiene las mismas etiquetas y la misma área y ajusta los mismos dispositivos. Al duplicar no se enciende ni se apaga nada.",
+          ru: "«Дублировать» теперь работает и для сцен, как для автоматизаций. Копия лежит в той же папке, с теми же метками и пространством и задаёт те же устройства. При дублировании ничего не включается и не выключается.",
+        },
+      },
+      {
+        icon: "mdi-filter-variant",
+        title: {
+          de: "Eine Zeile sagt, was die Liste ausblendet",
+          en: "A row tells what the list leaves out",
+          fr: "Une ligne indique ce que la liste masque",
+          es: "Una fila indica lo que la lista oculta",
+          ru: "Строка показывает, что список скрывает",
+        },
+        text: {
+          de: "Unter den Reitern steht, was gerade fehlt: was nicht in die offene Gruppe passt und Deaktiviertes, jeweils zum Ein- und Ausblenden, dazu die Suche mit „Suche löschen“. Ein Reiter zeigt „7/11“, wenn ein Filter einen Teil ausblendet.",
+          en: "Under the tabs a row says what is left out right now: what doesn't fit the open group and disabled entities, each to show or hide, and the search with “Clear search”. A tab shows “7/11” when a filter hides part of it.",
+          fr: "Sous les onglets, une ligne indique ce qui manque : ce qui ne convient pas au groupe ouvert et les entités désactivées, chacun à afficher ou masquer, ainsi que la recherche avec « Effacer la recherche ». Un onglet affiche « 7/11 » quand un filtre en masque une partie.",
+          es: "Debajo de las pestañas, una fila dice lo que falta ahora: lo que no encaja en el grupo abierto y las entidades desactivadas, cada cosa para mostrar u ocultar, y la búsqueda con «Borrar búsqueda». Una pestaña muestra «7/11» cuando un filtro oculta una parte.",
+          ru: "Под вкладками строка говорит, что сейчас скрыто: что не подходит к открытой группе и отключённые объекты, всё можно показать или скрыть, а также поиск с кнопкой «Очистить поиск». Вкладка показывает «7/11», если фильтр скрывает часть.",
+        },
+      },
+      {
+        icon: "mdi-magnify",
+        title: {
+          de: "Suche ohne Treffer hilft weiter",
+          en: "A search without hits helps you on",
+          fr: "Une recherche sans résultat vous aide",
+          es: "Una búsqueda sin resultados te ayuda",
+          ru: "Поиск без результатов подсказывает",
+        },
+        text: {
+          de: "Findet die Suche hier nichts, sagt die Liste, wo sie gesucht hat, und bietet „Suche löschen“ und „Überall suchen“ mit der Zahl der Treffer an.",
+          en: "When the search finds nothing here, the list says where it looked and offers “Clear search” and “Search everywhere” with the number of hits.",
+          fr: "Quand la recherche ne trouve rien ici, la liste indique où elle a cherché et propose « Effacer la recherche » et « Chercher partout » avec le nombre de résultats.",
+          es: "Cuando la búsqueda no encuentra nada aquí, la lista dice dónde buscó y ofrece «Borrar búsqueda» y «Buscar en todas partes» con el número de resultados.",
+          ru: "Если поиск здесь ничего не нашёл, список говорит, где искали, и предлагает «Очистить поиск» и «Искать везде» с числом найденного.",
+        },
+      },
+    ],
+    more: 5,
+  },
+  {
     version: "0.16.2",
     items: [
       {

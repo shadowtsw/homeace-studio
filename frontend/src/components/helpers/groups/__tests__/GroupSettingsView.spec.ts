@@ -201,7 +201,7 @@ describe("GroupSettingsView: a member that is a group itself, opened while savin
   });
 });
 
-describe("GroupSettingsView: back to a group while it saves (0.17.0, Session 27)", () => {
+describe("GroupSettingsView: back to a group while it saves (0.16.3, Session 27)", () => {
   it("asks again when the load answered the members from before the save", async () => {
     useGroupDraftsStore().keepEdit({
       entityId: "light.group_a",

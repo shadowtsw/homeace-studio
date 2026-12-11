@@ -18,7 +18,7 @@ beforeEach(() => {
   setActivePinia(createPinia());
 });
 
-describe("loadOrderStore (0.17.0, Session 27)", () => {
+describe("loadOrderStore (0.16.3, Session 27)", () => {
   it("asks again when the load was asked before a save of the entry ended", async () => {
     const order = useLoadOrderStore();
     const save = held<string>();

@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.17.0
+
+- Fixed: "Save to HA" no longer silently overwrites a flow that was changed in Home Assistant meanwhile. Nothing is
+  saved, the footer says "Changed in Home Assistant meanwhile. Saving overwrites that.", and saving again overwrites
+  on purpose.
+- Fixed: an automation or script whose data from Home Assistant is too large no longer weighs down HomeAce
+  Studio. It does not open; the flow tab says "Home Assistant's answer is too large (over 8 MB), so HomeAce does
+  not open this flow. Edit it directly in Home Assistant." A blueprint that grows that large is refused as too
+  large.
+- When a message from Home Assistant is too large to read, the top bar no longer says "Live" but "Connected",
+  with a tooltip: "A message from Home Assistant was too large and was skipped. A change may be missing here.
+  Reload the page to see the current state."
+
+## 0.16.3
+
+- Fixed: the editor, scenes and the "Settings" of helpers and groups no longer show an older state after saving,
+  which could overwrite the newer one on the next save.
+
 ## 0.16.2
 
 - New in the same repository: **HomeAce Studio Demo**. It shows HomeAce Studio on an invented home and has no rights
