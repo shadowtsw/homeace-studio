@@ -2,6 +2,7 @@ import { computed, onBeforeUnmount, reactive, watch, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { fetchSceneDevice, saveScene } from "@/services/scenesService";
+import { useLoadOrderStore } from "@/stores/loadOrderStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import { useVersionsStore } from "@/stores/versionsStore";
@@ -23,6 +24,7 @@ export function useSceneEditor({ entry }: { entry: Ref<Entry> }) {
   const toasts = useToastStore();
   const messages = useMessagesStore();
   const versions = useVersionsStore();
+  const loadOrder = useLoadOrderStore();
   const scene = useSceneDraft({ sceneId: () => entry.value.entityId });
 
   function fail(error: unknown): void {
@@ -120,7 +122,10 @@ export function useSceneEditor({ entry }: { entry: Ref<Entry> }) {
     scene.isSaving.value = true;
 
     try {
-      const result = await saveScene({ entityId, entities: sent });
+      const result = await loadOrder.save({
+        entityId,
+        send: () => saveScene({ entityId, entities: sent }),
+      });
       scene.applySaved({ result, sent });
       void versions.noteSaved(entityId);
       toasts.show({ text: t("scene.toast.saved", { name: entry.value.name }) });

@@ -11,6 +11,7 @@ import { saveHelperSettings, type HelperSettingsView } from "@/services/helpersS
 import { useDraftsStore } from "@/stores/draftsStore";
 import type { Entry } from "@/types/entry";
 
+import HelperSettingsFields from "../HelperSettingsFields.vue";
 import HelperSettingsViewComponent from "../HelperSettingsView.vue";
 
 /** Each answer waits until the test lets it through, like HA taking a moment. */
@@ -88,6 +89,56 @@ describe("HelperSettingsView: another helper opened while one saves (review R2)"
       expect.objectContaining({
         entityId: "counter.b",
         settings: expect.objectContaining({ initial: 7 }),
+      }),
+    );
+  });
+});
+
+describe("HelperSettingsView: back to a helper while it saves (0.16.3, Session 27)", () => {
+  it("asks again when the load answered the settings from before the save", async () => {
+    useDraftsStore().keepHelper({ entityId: "counter.a", saved: counter(1), value: counter(5) });
+    const wrapper = mount(HelperSettingsViewComponent, {
+      props: { entry: entryOf("counter.a"), isTechnicalDetailsVisible: false },
+      global: {
+        plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })],
+        stubs: { teleport: true },
+      },
+    });
+    await flushPromises();
+    answers.get("counter.a")?.(viewOf(1));
+    await flushPromises();
+
+    // A saves; the user goes to B and back to A while the save runs
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+    await wrapper.setProps({ entry: entryOf("counter.b") });
+    await flushPromises();
+    answers.get("counter.b")?.(viewOf(2));
+    await flushPromises();
+    await wrapper.setProps({ entry: entryOf("counter.a") });
+    await flushPromises();
+    const oldAnswer = answers.get("counter.a");
+
+    // The save ends, then A's load answers HA's settings from before it
+    saves.get("counter.a")?.(viewOf(5));
+    await flushPromises();
+    oldAnswer?.(viewOf(1));
+    await flushPromises();
+    // Asked again; HA answers the saved settings now
+    answers.get("counter.a")?.(viewOf(5));
+    await flushPromises();
+
+    // The form shows the saved settings; the next edit and save keep them
+    const fields = wrapper.findComponent(HelperSettingsFields);
+    expect(fields.props("modelValue")).toMatchObject({ initial: 5 });
+    fields.vm.$emit("update:modelValue", { ...counter(5), step: 2 });
+    await flushPromises();
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+    expect(vi.mocked(saveHelperSettings)).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        entityId: "counter.a",
+        settings: expect.objectContaining({ initial: 5 }),
       }),
     );
   });

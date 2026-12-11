@@ -19,6 +19,7 @@ detail ([Entity detail](#entity-detail)).
 | Check-up banner above the tabs | `components/checkup/CheckupBanner.vue` |
 | Save footer ("Ungespeicherte Änderungen · Verwerfen · In HA speichern", or the status line of automatic saving) | `components/common/SaveFooter.vue` |
 | Unsaved helper settings and scene edits per entry | `stores/draftsStore.ts` |
+| A load of scene or helper settings asked before a save of the same entry ended asks again (0.16.3) | `stores/loadOrderStore.ts` |
 | Entity detail: header, tabs, properties, its dialogs | `components/entities/EntityDetail.vue`, `EntityProperties.vue`, `EntityIdentityForm.vue`, `EntityVisibilityForm.vue`, `EntityDisplayForm.vue`, `EntityDialogs.vue` |
 | Entity data and actions | `stores/entityDetailStore.ts` (`GET /api/entities/:id/properties`), `stores/entityExtrasStore.ts` (favorites, notes), `composables/actions/useEntityActions.ts`, form state in `composables/useEntityForm.ts`, pure parts in `utils/entities/entityForm.ts`, `entityDisplay.ts` |
 

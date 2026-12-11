@@ -3,6 +3,7 @@ import { useI18n } from "vue-i18n";
 
 import { saveScene, type SceneView } from "@/services/scenesService";
 import { useDraftsStore, type SceneEntities } from "@/stores/draftsStore";
+import { useLoadOrderStore } from "@/stores/loadOrderStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useVersionsStore } from "@/stores/versionsStore";
 
@@ -41,6 +42,7 @@ export function useSceneAutoSave(options: SceneAutoSaveOptions) {
   const drafts = useDraftsStore();
   const versions = useVersionsStore();
   const settings = useSettingsStore();
+  const loadOrder = useLoadOrderStore();
 
   /** A failed automatic save falls back to the normal footer, so the edits are not left hanging. */
   const hasFailed = ref(false);
@@ -77,7 +79,10 @@ export function useSceneAutoSave(options: SceneAutoSaveOptions) {
     isSaving.value = true;
 
     try {
-      const result = await saveScene({ entityId, entities: sent });
+      const result = await loadOrder.save({
+        entityId,
+        send: () => saveScene({ entityId, entities: sent }),
+      });
       const savedAt = new Date().toLocaleTimeString(locale.value, {
         hour: "2-digit",
         minute: "2-digit",
@@ -122,7 +127,10 @@ export function useSceneAutoSave(options: SceneAutoSaveOptions) {
 
     try {
       // Save the old state in HA, start over without draft and undo
-      const result = await saveScene({ entityId, entities: base });
+      const result = await loadOrder.save({
+        entityId,
+        send: () => saveScene({ entityId, entities: base }),
+      });
       drafts.dropScene(entityId);
       drafts.forgetUndo();
       show(result);

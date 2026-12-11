@@ -84,6 +84,7 @@ import { fetchGroup, saveGroup, type GroupView } from "@/services/groupHelpersSe
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useDetailTrailStore } from "@/stores/detailTrailStore";
 import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
+import { useLoadOrderStore } from "@/stores/loadOrderStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
@@ -106,6 +107,7 @@ const { t } = useI18n();
 const toasts = useToastStore();
 const messages = useMessagesStore();
 const groupDrafts = useGroupDraftsStore();
+const loadOrder = useLoadOrderStore();
 const trail = useDetailTrailStore();
 const entriesStore = useEntriesStore();
 const lookups = useLookupsStore();
@@ -194,7 +196,8 @@ async function load(): Promise<void> {
   hasError.value = false;
 
   try {
-    const loaded = await fetchGroup(entityId);
+    // An answer asked before a save of this group ended asks again: it may carry the old settings
+    const loaded = await loadOrder.load({ entityId, fetch: () => fetchGroup(entityId) });
     // Another entry may have been opened meanwhile.
     if (entityId !== props.entry.entityId) return;
     view.value = loaded;
@@ -225,7 +228,11 @@ async function save(): Promise<void> {
   circle.value = null;
 
   try {
-    const saved = await saveGroup({ entityId, settings: draft.value, showAgain: again });
+    const settings = draft.value;
+    const saved = await loadOrder.save({
+      entityId,
+      send: () => saveGroup({ entityId, settings, showAgain: again }),
+    });
     groupDrafts.noteView({ entityId, view: saved });
     groupDrafts.dropEdit(entityId);
     const names = again.map((id) => nameOf(id) ?? id).join(", ");

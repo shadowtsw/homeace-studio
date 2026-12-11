@@ -74,6 +74,13 @@ Problems (min/max, a circle, left-out members) stay where they were, above or be
   after another entry was opened only drops the saved entry's draft and shows its toast; it never writes
   into the open view (that would show the old entry's settings under the new title, and the next save
   would send them to the wrong entry). The same for a load that fails late.
+- **Pitfall: back to a helper while it saves** (0.16.3). The user saves, goes to another entry and back
+  while the save runs: the tab's load can be asked before the save ends and answer HA's settings from
+  before it, after the save. Shown, the next save writes them over the saved ones. Every settings tab
+  (helper, group) and the scene editor load and save through
+  `frontend/src/stores/loadOrderStore.ts`: an answer asked before a save of the same entry ended asks
+  again (twice at most). HA itself answers the saved settings right away (measured 11.12., 0 old answers
+  in about 7,000 reads), so a load asked after the save is fine.
 
 ## Group helpers
 

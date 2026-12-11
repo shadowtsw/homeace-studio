@@ -198,3 +198,40 @@ describe("GroupSettingsView: a member that is a group itself, opened while savin
     expect(useDetailTrailStore().backLabel).toBe("light.group_a");
   });
 });
+
+describe("GroupSettingsView: back to a group while it saves (0.16.3, Session 27)", () => {
+  it("asks again when the load answered the members from before the save", async () => {
+    useGroupDraftsStore().keepEdit({
+      entityId: "light.group_a",
+      saved: groupOf("light", ["light.kitchen"]).settings,
+      value: groupOf("light", ["light.kitchen", "light.hall"]).settings,
+      showAgain: [],
+    });
+    const { wrapper } = setUp();
+    await flushPromises();
+    answers.get("light.group_a")?.(groupOf("light", ["light.kitchen"]));
+    await flushPromises();
+
+    // A saves; the user goes to B and back to A while the save runs
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+    await wrapper.setProps({ entry: entryOf("switch.group_b") });
+    await flushPromises();
+    answers.get("switch.group_b")?.(groupOf("switch", ["switch.fan"]));
+    await flushPromises();
+    await wrapper.setProps({ entry: entryOf("light.group_a") });
+    await flushPromises();
+    const oldAnswer = answers.get("light.group_a");
+
+    // The save ends, then A's load answers HA's members from before it; asked again, HA has both
+    saves.get("light.group_a")?.(groupOf("light", ["light.kitchen", "light.hall"]));
+    await flushPromises();
+    oldAnswer?.(groupOf("light", ["light.kitchen"]));
+    await flushPromises();
+    answers.get("light.group_a")?.(groupOf("light", ["light.kitchen", "light.hall"]));
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("light.hall");
+    expect(wrapper.findComponent(SaveFooter).exists()).toBe(false);
+  });
+});

@@ -2,6 +2,7 @@ import { computed, reactive, ref, toRaw, watch } from "vue";
 
 import { fetchScene, type SceneDevice, type SceneView } from "@/services/scenesService";
 import { useDraftsStore, type SceneEntities } from "@/stores/draftsStore";
+import { useLoadOrderStore } from "@/stores/loadOrderStore";
 import { domainOf, type SceneValue } from "@/utils/sceneValues";
 
 const same = (first: unknown, second: unknown): boolean =>
@@ -16,6 +17,7 @@ const valuesOf = (result: SceneView): SceneEntities =>
  */
 export function useSceneDraft({ sceneId }: { sceneId: () => string }) {
   const drafts = useDraftsStore();
+  const loadOrder = useLoadOrderStore();
 
   const view = ref<SceneView | null>(null);
   const devices = reactive(new Map<string, SceneDevice>());
@@ -59,7 +61,8 @@ export function useSceneDraft({ sceneId }: { sceneId: () => string }) {
     hasError.value = false;
 
     try {
-      const result = await fetchScene(entityId);
+      // An answer asked before a save of this scene ended asks again: it may carry the old values
+      const result = await loadOrder.load({ entityId, fetch: () => fetchScene(entityId) });
       if (entityId !== sceneId()) return;
       show(result);
     } catch {

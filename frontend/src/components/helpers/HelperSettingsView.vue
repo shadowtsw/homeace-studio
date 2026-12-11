@@ -59,6 +59,7 @@ import type { HelperSettings, HelperType } from "@/constants/helpers";
 import { fetchHelperSettings, saveHelperSettings } from "@/services/helpersService";
 import { useRequiredFields } from "@/composables/forms/useRequiredFields";
 import { useDraftsStore } from "@/stores/draftsStore";
+import { useLoadOrderStore } from "@/stores/loadOrderStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
@@ -82,6 +83,7 @@ const { t } = useI18n();
 const toasts = useToastStore();
 const messages = useMessagesStore();
 const drafts = useDraftsStore();
+const loadOrder = useLoadOrderStore();
 
 const type = ref<HelperType | null>(null);
 /** The settings as HA has them, and the user's edited copy. */
@@ -139,7 +141,8 @@ async function load(): Promise<void> {
   hasError.value = false;
 
   try {
-    const view = await fetchHelperSettings(entityId);
+    // An answer asked before a save of this helper ended asks again: it may carry the old settings
+    const view = await loadOrder.load({ entityId, fetch: () => fetchHelperSettings(entityId) });
     // Another entry may have been opened meanwhile.
     if (entityId !== props.entry.entityId) return;
     type.value = view.type;
@@ -161,7 +164,11 @@ async function save(): Promise<void> {
   isSaving.value = true;
 
   try {
-    const view = await saveHelperSettings({ entityId, settings: draft.value });
+    const settings = draft.value;
+    const view = await loadOrder.save({
+      entityId,
+      send: () => saveHelperSettings({ entityId, settings }),
+    });
     drafts.dropHelper(entityId);
     toasts.show({ text: t("helperSettings.saved", { name }) });
     // Another entry opened meanwhile shows its own settings, never this answer

@@ -85,6 +85,11 @@ Alles rückgängig → PUT :id { the state before the first automatic save }
   by default): saves ~1 s after the last edit, without a toast. Leaving the scene with an edit still
   waiting saves it right away (`flush`). Edits made while a save runs stay in the draft and
   follow. A failed automatic save falls back to the normal footer for this scene.
+- **Pitfall: back to a scene while it saves** (0.16.3). Saving (by hand, automatic, "Alles
+  rückgängig") and loading go through `frontend/src/stores/loadOrderStore.ts`: a load asked before a save
+  of the same scene ended can answer the values from before it and is asked again; else the editor would
+  show them and the next save write them back. HA reads scenes.yaml on every request, so it never hands
+  out an old scene after a save (measured 11.12.). Same rule as the helper settings (helpers.md).
 - **"Alles rückgängig"** goes back to how the scene was before its first automatic save
   (`draftsStore.sceneUndo`), also in HA. Only while the scene stays open: StudioView forgets it when
   another entry is selected.
