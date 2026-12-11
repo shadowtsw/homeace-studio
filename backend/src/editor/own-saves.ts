@@ -11,14 +11,9 @@ export const MAX_OWN_SAVES_PER_FLOW = 8;
 export const MAX_FLOWS_WITH_OWN_SAVES = 200;
 
 type Chain = {
-  /** HA's config right before the first save of the chain. */
+  /** HA's config right before the first save of the chain, or the save HA showed last. */
   before: string;
   saves: { config: string; at: number }[];
-  /**
-   * HA has shown one of the saves, so it loaded them: showing `before` again is a change in HA
-   * (someone set it back), not HA still loading.
-   */
-  isLoaded: boolean;
 };
 
 /**
@@ -42,11 +37,7 @@ export class OwnSaves {
     saved: unknown;
     now: number;
   }): void {
-    const chain = this.chainOf(entityId, now) ?? {
-      before: fingerprintOf(before),
-      saves: [],
-      isLoaded: false,
-    };
+    const chain = this.chainOf(entityId, now) ?? { before: fingerprintOf(before), saves: [] };
     chain.saves = [...chain.saves, { config: fingerprintOf(saved), at: now }].slice(
       -MAX_OWN_SAVES_PER_FLOW,
     );
@@ -60,22 +51,29 @@ export class OwnSaves {
   }
 
   /**
-   * Notes what HA shows for a flow (read for the editor or for a save): once that is one of the
-   * chain's saves, HA loaded them, and the config before the chain no longer counts as HA still
-   * loading (0.17.0, Session 27).
+   * Notes what HA shows for a flow (read for the editor or for a save). Once HA shows one of the
+   * chain's saves, it has loaded that one and never goes back behind it: that save becomes the
+   * chain's `before`, and the ones before it no longer count as HA still loading. HA showing them
+   * again means someone set the flow back (0.17.0, Session 27). When it was the last save, the
+   * chain ends.
    */
   noteShown({ entityId, shown, now }: { entityId: string; shown: unknown; now: number }): void {
     const chain = this.chainOf(entityId, now);
-    if (!chain || chain.isLoaded) return;
+    if (!chain) return;
 
     const config = fingerprintOf(shown);
-    chain.isLoaded = chain.saves.some((save) => save.config === config);
+    const index = chain.saves.findLastIndex((save) => save.config === config);
+    if (index === -1) return;
+
+    chain.before = config;
+    chain.saves = chain.saves.slice(index + 1);
+    if (chain.saves.length === 0) this.chains.delete(entityId);
   }
 
   /**
    * Whether HA's config differs from `base` only because HA still loads HomeAce's own saves: the
    * editor starts from HomeAce's last save, and HA shows a config HomeAce saved within the window, or
-   * the one right before the chain while HA has shown none of its saves yet.
+   * the chain's `before` (see {@link noteShown}).
    */
   isStillLoading({
     entityId,
@@ -93,8 +91,7 @@ export class OwnSaves {
     if (!chain || !last || fingerprintOf(base) !== last.config) return false;
 
     const shown = fingerprintOf(current);
-    const isBefore = shown === chain.before && !chain.isLoaded;
-    return isBefore || chain.saves.some((save) => save.config === shown);
+    return shown === chain.before || chain.saves.some((save) => save.config === shown);
   }
 
   /** The chain of this flow with only the saves within the window; none when all are older. */

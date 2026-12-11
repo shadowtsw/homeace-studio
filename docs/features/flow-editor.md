@@ -200,9 +200,10 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
 - HA hands out the old config for a moment after a save. The backend remembers its own recent saves per
   flow (`backend/src/editor/own-saves.ts`): a differing HA config is no change by others when `base` is
   HomeAce's last save and HA shows one of its saves of the last 30 s or the config before that chain
-  (quick saves one after another, three in a row too). The config before the chain stops counting once HA
-  has shown one of its saves (`noteShown` in `getFlow` and `saveFlow`): set back to it in HA after that is a
-  change by others (0.17.0). Order of keys does not count (`sameConfig`). Kept
+  (quick saves one after another, three in a row too). Once HA has shown one of its saves (`noteShown` in
+  `getFlow` and `saveFlow`), HA never goes back behind it: everything older stops counting, so set back to
+  the config before the chain or to an earlier own save is a change by others (0.17.0). Order of keys does
+  not count (`sameConfig`). Kept
   in memory, at most 8 saves per flow and 200 flows. A save without `base` overwrites, as before.
 - Scenes and the settings tabs of helpers (group, template, others) have the same guard since 0.17.0
   (scenes.md, helpers.md). Without it: changing a blueprint automation's values (it overwrites, with the

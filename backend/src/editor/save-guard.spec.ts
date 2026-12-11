@@ -160,5 +160,22 @@ describe("EditorService save guard (FLOW_CHANGED_IN_HA)", () => {
         service.saveFlow({ entityId: ENTITY, config: V4, base: V3, now: 2000 }),
       ).rejects.toMatchObject(refused);
     });
+
+    it("is refused when set back to an earlier save of HomeAce's, too (probe 55 C1)", async () => {
+      const { service, ha } = setup();
+      jest.spyOn(Date, "now").mockReturnValue(1500);
+
+      await service.saveFlow({ entityId: ENTITY, config: V2, base: V1, now: 0 });
+      ha.shown = V2;
+      await service.saveFlow({ entityId: ENTITY, config: V3, base: V2, now: 1000 });
+      ha.shown = V3;
+      await service.getFlow(ENTITY);
+      // Someone puts v2 back, HomeAce's own save from before
+      ha.shown = V2;
+
+      await expect(
+        service.saveFlow({ entityId: ENTITY, config: V4, base: V3, now: 2000 }),
+      ).rejects.toMatchObject(refused);
+    });
   });
 });
