@@ -75,6 +75,7 @@ Not yet: helpers for durations, "Ansehen, was sich ändert" before replacing a b
 | Backend: paths HomeAce writes (import, own, frozen copy, free name) | `backend/src/blueprints/blueprint-paths.ts` |
 | Backend: make a flow from a blueprint, change its values (A3, A4) | `backend/src/blueprints/blueprint-flows.service.ts`, `blueprint-flows.controller.ts` |
 | Backend: values from the browser → fresh plain copy within limits | `backend/src/blueprints/blueprint-values.ts` |
+| Backend: the shape of a body counted before it is parsed (depth, values, keys per object) | `backend/src/blueprints/blueprint-body-shape.ts`, `backend/src/common/utils/json-shape.ts` |
 | Backend: read and save `use_blueprint` of a stored flow | `EditorService.getBlueprintUse`, `saveBlueprintInput` (`backend/src/editor/editor.service.ts`) |
 | Backend: own blueprints, versions, frozen copies, moving forward (B, E3) | `backend/src/blueprints/own/own-blueprints.service.ts`, `own-blueprints.controller.ts` |
 | Backend: version rules (numbers, limit, which file holds which) | `backend/src/blueprints/own/own-history.ts` |
@@ -343,6 +344,20 @@ before anything is saved.
   but not for the library, so HA would see other keys and tags than the check; C0 and C1 controls,
   DEL, U+FFFE/F and lone surrogates PyYAML refuses; a BOM only at the very start. As escapes inside
   double quotes (`\N`, `\L`, `\P`) they are text and pass. Real blueprints have none of them raw.
+- **A body's shape is counted before it is read** (`blueprint-body-shape.ts`, the JSON parser's
+  `verify` hook in `main.ts`, only for `/api/blueprints`): at most 100 deep, 60 000 values and
+  5 000 keys in one object (`BLUEPRINT_BODY_SHAPE`); beyond, `413 PAYLOAD_TOO_LARGE` like a body
+  over 4 MB, in a few milliseconds. Reason: the global ValidationPipe walks every body before any
+  handler, also fields nobody asked for, and class-transformer's time grows with the square of the
+  keys of one object (10 000 keys 0.14 s, 50 000 keys 2.1 s, 100 000 keys 7.5 s on a desktop PC; in
+  lab 12a 100 000 keys stopped the whole app for 14 s). Depth is never stricter than the later checks
+  (a recipe 60 deep, a value 20 deep); the values leave room for a full recipe (50 000) and its
+  wrapper (only values of more than 12 inputs with 5 000 parts each, which nothing real has, would
+  pass the later checks and not this one). The keys per object are stricter
+  on purpose: the recipe check counts only all values, so an object with 5 001 to 50 000 keys would
+  pass it; real blueprints have at most 195 (178 community files, aliases written out: at most 31 456
+  values, 43 deep; all 178 pass as text and as recipe). With it the slowest body allowed takes under
+  1 s instead of about 2.8 s.
 - **The check runs apart** (`run-in-worker.ts`): its own worker thread, 8 s, 128 MB heap, 4 MB stack,
   at most two at once per lane (`429 BLUEPRINT_BUSY`): texts from outside, recipes the frontend
   sends (own blueprints) and installed blueprints each have their own, so nothing a client sends

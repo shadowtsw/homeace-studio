@@ -36,6 +36,28 @@ export const BLUEPRINT_PATH_MAX_LENGTH = 300;
  */
 export const BLUEPRINT_BODY_LIMIT = "4mb";
 
+/**
+ * The shape a body of the blueprint routes may have, counted in its raw text before it is parsed
+ * (blueprint-body-shape.ts). The global ValidationPipe walks every body before any handler, and
+ * class-transformer removes doubled keys with one `indexOf` per key: its time grows with the square
+ * of the keys of one object (measured 11.12.2026: 10 000 keys 0.14 s, 50 000 keys 2.1 s, 100 000 keys
+ * 7.5 s; lab 12a, case R1: the whole app stood still for 14 s). Over a limit: 413 PAYLOAD_TOO_LARGE,
+ * like a body over BLUEPRINT_BODY_LIMIT. Real blueprints (178 community files, aliases written out):
+ * at most 195 keys in one object, 31 456 values, 43 deep.
+ */
+export const BLUEPRINT_BODY_SHAPE = {
+  /** Never stricter than the later checks: a recipe may be 60 deep (MAX_TREE_DEPTH), a value 20. */
+  maxDepth: 100,
+  /** The 50 000 values of a recipe (MAX_TREE_NODES), and room for the wrapper and the values. */
+  maxValues: 60_000,
+  /**
+   * Deliberately stricter than the recipe check, which only counts all values: an object with
+   * 5 001 to 50 000 keys would pass it. Real ones have at most 195; within this limit the slowest
+   * body allowed takes under 1 s instead of about 2.8 s (one object with 60 000 keys).
+   */
+  maxKeysPerObject: 5_000,
+} as const;
+
 /** Checks at once per lane (outside texts, own work); more are refused (busy), none wait. */
 export const MAX_PARALLEL_CHECKS = 2;
 
