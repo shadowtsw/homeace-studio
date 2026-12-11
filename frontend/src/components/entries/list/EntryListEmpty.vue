@@ -20,16 +20,12 @@
           <span class="mdi mdi-magnify-remove-outline" />{{ t("list.filtered.clearSearch") }}
         </button>
         <button
-          v-if="everywhere > 0"
+          v-if="everywhere"
           type="button"
           class="btn btn--small"
-          @click="emit('searchEverywhere')"
+          @click="emit('searchEverywhere', everywhere.kind === 'wider' ? everywhere.scopes : null)"
         >
-          <span class="mdi mdi-magnify" />{{
-            t("list.filtered.searchEverywhere", {
-              count: formatNumber({ value: everywhere, locale }),
-            })
-          }}
+          <span class="mdi mdi-magnify" />{{ everywhereLabel }}
         </button>
       </div>
     </template>
@@ -42,7 +38,7 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { LIST_SCOPES, SCOPE_ALL, SCOPE_ENTITIES, type ListScope } from "@/constants/entries";
-import { emptyListReason, shownCount } from "@/utils/entries/emptyList";
+import { emptyListReason, everywhereSearch } from "@/utils/entries/emptyList";
 import { formatNumber } from "@/utils/formatNumber";
 
 /**
@@ -66,8 +62,11 @@ const emit = defineEmits<{
   toggleScope: [scope: ListScope];
   /** "Suche löschen": the search field empties, the folder or area stays. */
   clearSearch: [];
-  /** "Überall suchen (N)": to "Alle Einträge", the search stays. */
-  searchEverywhere: [];
+  /**
+   * "Überall suchen": to "Alle Einträge", the search stays; with the filters to widen to when the
+   * hits are only in other filters, null when the chosen ones stay.
+   */
+  searchEverywhere: [scopes: ListScope[] | null];
 }>();
 
 const { t, locale } = useI18n();
@@ -81,10 +80,36 @@ const reason = computed(() =>
     isSearching: isSearching.value,
   }),
 );
-/** Hits of the same search and filters in "Alle Einträge"; 0 hides "Überall suchen". */
+/** What the same search finds in "Alle Einträge"; null hides "Überall suchen". */
 const everywhere = computed(() =>
-  props.everywhereCounts ? shownCount({ scopes: props.scopes, counts: props.everywhereCounts }) : 0,
+  props.everywhereCounts
+    ? everywhereSearch({ scopes: props.scopes, counts: props.everywhereCounts })
+    : null,
 );
+/**
+ * "Überall suchen (5)" for hits in the chosen filters; else it names what it brings:
+ * "Überall suchen: 3 Entitäten" or "Überall suchen: 2 andere Einträge und 3 Entitäten".
+ */
+const everywhereLabel = computed(() => {
+  const found = everywhere.value;
+  if (!found) return "";
+  const number = (value: number): string => formatNumber({ value, locale: locale.value });
+  if (found.kind === "same") {
+    return t("list.filtered.searchEverywhere", { count: number(found.count) });
+  }
+
+  const parts = [
+    ...(found.entries > 0
+      ? [t("list.filtered.everywhere.entries", { count: number(found.entries) }, found.entries)]
+      : []),
+    ...(found.entities > 0
+      ? [t("list.filtered.everywhere.entities", { count: number(found.entities) }, found.entities)]
+      : []),
+  ];
+  const what = new Intl.ListFormat(locale.value, { type: "conjunction" }).format(parts);
+
+  return t("list.filtered.everywhere.button", { what });
+});
 /** The chosen filters in the order of the filter bar. */
 const chosen = computed(() => LIST_SCOPES.filter((scope) => props.scopes.includes(scope)));
 

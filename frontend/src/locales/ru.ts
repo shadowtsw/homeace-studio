@@ -1327,6 +1327,11 @@ const ru: MessageSchema = {
       noHitsIn: "По запросу «{search}» в «{place}» ничего не найдено.",
       clearSearch: "Очистить поиск",
       searchEverywhere: "Искать везде ({count})",
+      everywhere: {
+        button: "Искать везде: {what}",
+        entries: "ещё {count} запись | ещё {count} записи | ещё {count} записей",
+        entities: "{count} объект | {count} объекта | {count} объектов",
+      },
       none: "Нет {kinds}.",
       noneIn: "В «{place}» нет {kinds}.",
       hides:

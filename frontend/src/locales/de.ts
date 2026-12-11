@@ -1325,6 +1325,12 @@ export default {
       noHitsIn: "Nichts gefunden für „{search}“ in „{place}“.",
       clearSearch: "Suche löschen",
       searchEverywhere: "Überall suchen ({count})",
+      /** Hits only in other filters: the button names what it brings and widens the filters. */
+      everywhere: {
+        button: "Überall suchen: {what}",
+        entries: "{count} anderer Eintrag | {count} andere Einträge",
+        entities: "{count} Entität | {count} Entitäten",
+      },
       none: "Keine {kinds}.",
       noneIn: "Keine {kinds} in „{place}“.",
       hides:

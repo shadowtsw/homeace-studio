@@ -77,7 +77,14 @@ accent border (`list-scope-tabs--narrowed`, `isListNarrowed`), so an empty list 
   Einträge") with "Suche löschen" (empties the field, the folder or area stays) and, only when the same search
   with the same filters finds N > 0 in "Alle Einträge", "Überall suchen (N)" (selects "Alle Einträge", the
   search stays). N comes from `everywhereCounts` (useStudioData, the tab counts without the place, null in
-  "Alle Einträge" or without a search) through `shownCount`. No "×" in the search field, on purpose.
+  "Alle Einträge" or without a search) through `everywhereSearch` (utils/entries/emptyList.ts). When the
+  chosen filters find nothing there but others do (0.16.4, owner's test: "Arbeitszimmer", "kr", 3 entities
+  elsewhere, and only "Suche löschen"), the same button names what it brings: "Überall suchen: 3 Entitäten",
+  "… 1 anderer Eintrag", "… 2 andere Einträge und 3 Entitäten" (`list.filtered.everywhere`, joined with
+  `Intl.ListFormat`). Its click also widens the filters like "Alle zeigen" and "Entitäten zeigen"
+  (`toggleScope` to "all" and/or "entities", `studio.setScopes`). **Rule:** the number in the button is
+  exactly what the list shows after the click; hits of other kinds and entities together widen to both. No
+  "×" in the search field, on purpose.
   While a filter hides hits, **filtered** wins and keeps its own text and button.
 - **nothing:** everything else (an empty special node): "Hier ist nichts."
 

@@ -37,7 +37,7 @@
         @select-scope="(scope) => studio.selectScope(scope)"
         @toggle-scope="(scope) => studio.toggleListScope(scope)"
         @clear-search="studio.search = ''"
-        @search-everywhere="studio.selectCategory(CATEGORY_FILTER.all)"
+        @search-everywhere="searchEverywhere"
       />
 
       <template v-for="group in groups" :key="group.path ?? ''">
@@ -262,6 +262,15 @@ useListArrowKeys({
 /** Inside a folder the button makes a subfolder; elsewhere a top-level folder. */
 function addFolder(): void {
   emit("addFolder", isRealCategory.value ? studio.category : null);
+}
+
+/**
+ * "Überall suchen": to "Alle Einträge", the search stays; with hits only in other filters, the
+ * filters widen to show them (the button names what it brings).
+ */
+function searchEverywhere(scopes: ListScope[] | null): void {
+  if (scopes) studio.setScopes(scopes);
+  studio.selectCategory(CATEGORY_FILTER.all);
 }
 </script>
 

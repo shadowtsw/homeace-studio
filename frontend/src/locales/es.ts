@@ -1324,6 +1324,11 @@ const es: MessageSchema = {
       noHitsIn: "No se encontró nada para “{search}” en “{place}”.",
       clearSearch: "Borrar búsqueda",
       searchEverywhere: "Buscar en todas partes ({count})",
+      everywhere: {
+        button: "Buscar en todas partes: {what}",
+        entries: "{count} entrada más | {count} entradas más",
+        entities: "{count} entidad | {count} entidades",
+      },
       none: "No hay {kinds}.",
       noneIn: "No hay {kinds} en “{place}”.",
       hides: "El filtro “{names}” oculta {hidden}. | Los filtros “{names}” ocultan {hidden}.",
