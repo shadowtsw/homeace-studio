@@ -100,12 +100,20 @@ export function useEntryActions(): EntryActions {
 
     await run({
       action: async () => {
-        const result = await renameEntity({
+        // The old ID leaves the list: no "gibt es nicht mehr", the new ID opens instead
+        const result = await entriesStore.removing({
           entityId: current.entry.entityId,
-          newEntityId,
-          withReferences,
+          removal: { reason: "rename" },
+          work: async () => {
+            const renamed = await renameEntity({
+              entityId: current.entry.entityId,
+              newEntityId,
+              withReferences,
+            });
+            await entriesStore.load();
+            return renamed;
+          },
         });
-        await entriesStore.load();
         // A plain entity is only in the entity list (its row, its details)
         void lookups.loadEntities(true);
         if (studio.selectedEntityId === current.entry.entityId) studio.selectEntry(result.entityId);
@@ -182,12 +190,10 @@ export function useEntryActions(): EntryActions {
 
     if (!isDeleted) return;
     deletingEntry.value = null;
-    // "Wieder als Schalter …": the switch is back, its details open (dummy V75)
-    if (entry.switchAs) studio.selectEntry(entry.switchAs.switchId);
+    // The details close, or show the switch of a "Schalter als …" (dummy V75): `useGoneEntries`
     // Unsaved edits of a deleted entry have nowhere to go: the browser must not ask about them
     editorStore.dropDraft(entry.entityId);
-    drafts.dropHelper(entry.entityId);
-    drafts.dropScene(entry.entityId);
+    drafts.dropEntry(entry.entityId);
     groupDrafts.dropEdit(entry.entityId);
   }
 

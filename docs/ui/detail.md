@@ -16,6 +16,7 @@ detail ([Entity detail](#entity-detail)).
 | Properties tab: folder, identity, visibility, own note, status rows | `components/entries/detail/EntryProperties.vue` |
 | Header: kind and folder (click: the list shows that folder, the entry stays open, its row comes into view; long paths keep their last two folders, "Ohne Ordner" leads to "Ohne Kategorie", the area view switches to folders, phones go to the list), title (inline rename), rename / duplicate buttons, on/off or "Aktivieren", run, favorite, delete, back (phone); "Aus Blueprint: X · Version 2, es gibt Version 3" with "Auf Version N umstellen …" and the "Wert eintragen" sentence (own blueprints, 0.17) | `components/entries/detail/EntryDetailHeader.vue` |
 | Start tab of a newly opened entry | `utils/entries/detailTab.ts` (`startTab`) |
+| The open entry or entity is gone (deleted here or in HA): details close, message, entity list reloads (0.17.0) | `composables/studio/useGoneEntries.ts`, marks in `stores/entriesStore.ts` (`removing`) |
 | Check-up banner above the tabs | `components/checkup/CheckupBanner.vue` |
 | Save footer ("Ungespeicherte Änderungen · Verwerfen · In HA speichern", or the status line of automatic saving) | `components/common/SaveFooter.vue` |
 | Unsaved helper settings and scene edits per entry | `stores/draftsStore.ts` |
@@ -141,6 +142,29 @@ The footer `<div id="entry-detail-footer">` always exists while an entry is open
 
 Every store drops answers that arrive for an entry that is no longer open.
 
+## When the open entry is gone (0.17.0)
+
+`useGoneEntries` (StudioView) watches the entry list in sync. An entry that leaves it while open closes its
+details, and the list stays where it was (on phones the detail layer closes):
+
+| Gone how | Details | Message |
+| --- | --- | --- |
+| Deleted here (detail header, right-click) | close | the existing "„…“ gelöscht" / "… Kürzlich gelöscht" |
+| "Schalter als …" deleted here | the switch opens in its place (dummy V75) | "„…“ gelöscht" |
+| Deleted in HA (or renamed there) | close | info toast "„{name}“ gibt es in Home Assistant nicht mehr." |
+| … with unsaved edits | close, edits dropped (nowhere left to save them) | "… Deine ungespeicherten Änderungen daran sind verworfen." (owner 11.12.) |
+| New entity ID given here | the new ID opens (the rename action) | the rename toast |
+| Open plain entity HA answers as gone (`ENTITY_NOT_FOUND`, `entityDetailStore.goneId`) | close | the same info toast (owner 11.12.) |
+
+A gone entry that was not open says something only if it had unsaved edits. After every gone entry the
+entity list (`lookupsStore`) reloads once: without it the entity stayed under "Entitäten" and opened as a
+plain entity whose properties failed (the owner's find 11.12.), and a switch given back kept "ausgeblendet".
+
+HomeAce's own removals are marked in `entriesStore` (`removing`, `OwnRemoval`): `deleteEntry` and the
+entity-ID rename. A mark stays until the list shows the entry gone, because a list answer asked before the
+delete can still arrive after it; a refused delete drops it. A plain entity has no list row: its mark holds
+while the rename runs, and the rename opens the new ID right after.
+
 ## Pitfalls
 
 - **Unsaved edits are kept per entry:** flows in `editorStore`, helper settings and scenes in
@@ -151,5 +175,8 @@ Every store drops answers that arrive for an entry that is no longer open.
 - Form components take over a new `entry` object from live updates only while the user is not editing
   (`useEntryForm` compares with the values the form was filled from, its `base`), and save only what the
   user changed against that base. New forms should follow the same pattern.
+- **Taking an entry away needs a mark:** a new way to delete an entry, or to change its entity ID, runs
+  through `entriesStore.removing`. Without it, `useGoneEntries` reports the change as made in HA, and a
+  rename loses the open details (the watcher runs before the code after `await load()`).
 - A new tab needs: a key in `DETAIL_TAB`, the `tabs` list per kind in `useDetailTabs`, a `detail.tabs.<key>` text in every locale,
   and a body `v-else-if`.
