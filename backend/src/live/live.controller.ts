@@ -8,6 +8,8 @@ export const HEARTBEAT_MS = 25_000;
 
 export const LIVE_MESSAGE = {
   changed: "changed",
+  /** An event of HA was too large to read and was skipped: the UI may miss a change. */
+  skipped: "skipped",
   ping: "ping",
 } as const;
 
@@ -23,17 +25,21 @@ export class LiveController {
 
   /**
    * Server-sent events: a default "message" event with `{ "type": "changed", "seq": n }` after relevant
-   * changes in HA, and a "ping" event as heartbeat. The browser reconnects on its own.
+   * changes in HA, `{ "type": "skipped", "seq": n }` after an event too large to read, and a "ping"
+   * event as heartbeat. The browser reconnects on its own.
    */
   @Sse("events")
   events(): Observable<MessageEvent> {
     const changes = this.live.changes$.pipe(
       map((): MessageEvent => ({ data: { type: LIVE_MESSAGE.changed, seq: ++this.sequence } })),
     );
+    const skips = this.live.skipped$.pipe(
+      map((): MessageEvent => ({ data: { type: LIVE_MESSAGE.skipped, seq: ++this.sequence } })),
+    );
     const heartbeat = interval(HEARTBEAT_MS).pipe(
       map((): MessageEvent => ({ type: LIVE_MESSAGE.ping, data: "" })),
     );
 
-    return merge(changes, heartbeat);
+    return merge(changes, skips, heartbeat);
   }
 }

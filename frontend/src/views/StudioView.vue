@@ -11,7 +11,7 @@
       '--w-list': `${layout.paneWidths.list}px`,
     }"
   >
-    <AppTopBar :is-live="isLive" />
+    <AppTopBar :is-live="isLive" :has-skipped-message="hasSkippedMessage" />
 
     <div v-if="entriesStore.hasLoadError" class="studio-view__error" role="alert">
       <span class="mdi mdi-lan-disconnect" />
@@ -189,7 +189,7 @@ const data = useStudioData();
 const actions = useCategoryActions();
 const create = useCreateActions();
 const entryActions = useEntryActions();
-const { isLive } = useLiveUpdates();
+const { isLive, hasSkippedMessage } = useLiveUpdates();
 const editorStore = useEditorStore();
 const draftsStore = useDraftsStore();
 const groupDrafts = useGroupDraftsStore();

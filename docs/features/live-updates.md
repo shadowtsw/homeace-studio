@@ -15,6 +15,10 @@ HA WebSocket ──state_changed, *_registry_updated──► LiveService (isRel
         → lookups.loadEntities(true) → only while plain entities are shown (filter "Entitäten")
         → ai.loadPlans()
 tab visible again → entries, folders and AI plans reload once (events may have been missed)
+
+event too large to read (answer limit) ──HaConnectionService.onEventDropped──► LiveService.skipped$
+   ──debounce 500 ms──► SSE {"type":"skipped"} ──► useLiveUpdates.hasSkippedMessage (nothing reloads)
+        → AppTopBar: "Verbunden" instead of "Live", tooltip connection.skipped, until the page reloads
 ```
 
 ## Where what lives
@@ -25,7 +29,8 @@ tab visible again → entries, folders and AI plans reload once (events may have
 | Subscribing, debounce, `notify()` for own changes | `backend/src/live/live.service.ts` |
 | SSE endpoint | `backend/src/live/live.controller.ts` |
 | HA subscriptions and reconnect | `backend/src/ha/ha-connection.service.ts` (`subscribe`) |
-| Browser side | `frontend/src/composables/useLiveUpdates.ts` (returns `isLive` for the top bar) |
+| Browser side | `frontend/src/composables/useLiveUpdates.ts` (returns `isLive` and `hasSkippedMessage` for the top bar) |
+| Skipped events: dropped, reported, shown | `ha-connection.service.ts` (`dropIfTooLarge`, `onEventDropped`), `live.service.ts` (`skipped$`), `AppTopBar.vue` |
 | Snapshot cache cleared by live changes | `backend/src/snapshot/home-snapshot.service.ts` |
 
 ## Rules
@@ -34,6 +39,13 @@ tab visible again → entries, folders and AI plans reload once (events may have
   scene, HA-managed helpers) and only when the **state** changes. Attribute-only changes like
   `last_triggered` do not count, and neither do sensors or config-entry helpers, which change constantly.
 - Changes that do not come from HA (a new AI plan) call `LiveService.notify()`.
+- An event too large to read (64 MB, [architecture.md](../architecture.md), "Answer limit") is never parsed,
+  so nobody knows whether it changed something shown. It is not silent (owner 11.12.): the top bar says
+  "Verbunden" instead of "Live", and its tooltip says a change may be missing and a page reload shows the
+  current state. **Nothing reloads for it** (an integration that keeps sending too much would reload in a
+  loop), and the hint stays until the page reloads: no quiet reload reads everything an event can change
+  (areas, floors, labels and tags load once; every state only while plain entities are shown). Caches
+  (home snapshot) read again, as after any change. A late answer to a request already given up counts not.
 - The entity list reloads in full (every state), so `lookupsStore.loadEntities` runs one load at a
   time: fresh reloads asked for meanwhile become a single one after it. An older answer never
   overwrites a newer one, and a busy HA does not pile up requests. Sending the changed states along

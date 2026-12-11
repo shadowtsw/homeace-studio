@@ -8,7 +8,12 @@
       <span class="app-top-bar__tagline">{{ t("app.tagline") }}</span>
     </div>
 
-    <span class="app-top-bar__status" :class="`app-top-bar__status--${status}`">
+    <span
+      class="app-top-bar__status"
+      :class="`app-top-bar__status--${status}`"
+      :title="skippedNote"
+      :data-live-skipped="skippedNote ? '' : undefined"
+    >
       <span class="app-top-bar__led" />
       <span class="app-top-bar__status-text">{{ statusText }}</span>
     </span>
@@ -51,6 +56,8 @@ const IS_PREVIEW = isPreviewVersion(__APP_VERSION__);
 const props = defineProps<{
   /** The live event stream is open, so changes in HA show up on their own. */
   isLive: boolean;
+  /** An event of HA was too large and skipped: not "Live" any more, the tooltip says why. */
+  hasSkippedMessage?: boolean;
 }>();
 
 const { t } = useI18n();
@@ -67,10 +74,15 @@ const status = computed((): ConnectionStatus => {
   return "connected";
 });
 
+/** Says why it is "Verbunden" and not "Live" after a skipped event (until the page reloads). */
+const skippedNote = computed(() =>
+  status.value === "connected" && props.hasSkippedMessage ? t("connection.skipped") : undefined,
+);
+
 const statusText = computed(() => {
   const entryCount = entriesStore.entries.length;
 
-  if (status.value === "connected" && props.isLive) {
+  if (status.value === "connected" && props.isLive && !props.hasSkippedMessage) {
     return t("connection.live", { count: entryCount });
   }
 

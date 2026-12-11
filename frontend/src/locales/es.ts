@@ -42,6 +42,8 @@ const es: MessageSchema = {
     connected: "Conectado · {count} entradas",
     live: "En vivo · {count} entradas",
     failed: "Sin conexión",
+    skipped:
+      "Un mensaje de Home Assistant era demasiado grande y se omitió. Puede que falte un cambio aquí. Si recargas la página, verás el estado actual.",
   },
   settings: {
     demoHome: "Casa de demostración",
