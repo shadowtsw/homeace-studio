@@ -56,6 +56,13 @@ Alles rückgängig → PUT :id { the state before the first automatic save }
   `POST /api/entries/:id/duplicate` → `DuplicateService` → `ScenesService.requireConfig` +
   `SceneCreateService.create(dto, copyOf)`. The copy sets the same devices with the same values, gets the
   folder, labels and area, and switches nothing. Scenes outside scenes.yaml are refused like deleting.
+- **Scenes of integrations** (Hue, Zigbee …, 0.16.3): their registry platform is not `homeassistant`
+  (`SCENE_PLATFORM` in `backend/src/entries/ha-page.ts`), so the entry carries `isIntegrationScene`, set by
+  the entry mapper from data the list loads anyway. `canDuplicate` and `canDelete` hide "Duplizieren" and
+  "Löschen" for them everywhere (detail header, list row, right-click), like for template helpers and YAML
+  groups. Scenes from packages share the platform `homeassistant` and cannot be told apart without loading
+  each one: there the buttons stay, and a click says the scene is not editable (decided 10.12.). Opened,
+  both show `scene.readOnly`. Demo: `scene.living_room_relax` (platform `hue`).
 - A new color or white tone removes **all** old color attributes of a light (`sceneValues/controls.ts`).
   Otherwise HA would get conflicting `hs_color` / `color_temp_kelvin` / `rgb_color`.
 - Attributes without a control stay in the value unchanged and are listed as extras. "Aktuellen Zustand

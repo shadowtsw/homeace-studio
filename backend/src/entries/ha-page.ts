@@ -1,8 +1,11 @@
 import type { HaEntityRegistryEntry } from "../ha/ha.types";
 import { ENTRY_KIND, type EntryKind } from "./entry.model";
 
-/** The platform of scenes from scenes.yaml; scenes of other integrations have no page in HA. */
-const SCENE_PLATFORM = "homeassistant";
+/**
+ * The platform of scenes from scenes.yaml (and packages); scenes of other integrations have no page in
+ * HA and cannot be copied or deleted there.
+ */
+export const SCENE_PLATFORM = "homeassistant";
 
 export type HaPageOptions = {
   entityId: string;

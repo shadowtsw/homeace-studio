@@ -76,6 +76,13 @@ describe("canDuplicate and hasEditableSettings", () => {
     expect(canDuplicate(entry({ domain: "input_number", isInRegistry: false }))).toBe(false);
   });
 
+  it("neither copy nor delete scenes of integrations: HA keeps them (0.16.3)", () => {
+    const hue = entry({ domain: "scene", kind: "scene", isIntegrationScene: true });
+
+    expect(canDuplicate(hue)).toBe(false);
+    expect(canDelete(hue)).toBe(false);
+  });
+
   it("copy and delete group helpers made in HA's UI, never YAML groups", () => {
     const group = entry({ domain: "light", kind: "helper", isGroupHelper: true });
 

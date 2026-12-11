@@ -1035,7 +1035,7 @@ export default {
     loading: "Lade die Szene …",
     error: "Die Szene ließ sich nicht laden.",
     readOnly:
-      "Diese Szene steht nicht in scenes.yaml (z. B. aus einem Package). HomeAce Studio zeigt sie nur an.",
+      "Diese Szene steht nicht in scenes.yaml (z. B. aus einem Package oder einer Integration). HomeAce Studio zeigt sie nur an.",
     empty: "Noch kein Gerät in dieser Szene.",
     calm: "Bearbeiten schaltet nichts.",
     calmText: "Die Geräte bleiben, wie sie sind. Mit „Vorschau“ siehst du die Szene im Raum.",

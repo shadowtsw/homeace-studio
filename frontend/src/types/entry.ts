@@ -37,6 +37,11 @@ export type Entry = {
   haPage: string | null;
   /** A group helper made in HA's UI (config entry); YAML groups never carry it. */
   isGroupHelper?: true;
+  /**
+   * A scene of an integration (Hue, Zigbee …), not from scenes.yaml or a package: HA keeps it, so
+   * HomeAce Studio can neither copy nor delete it. Left out for everything else.
+   */
+  isIntegrationScene?: true;
   /** Own extras (overlay); HA does not know about them. */
   isFavorite: boolean;
   note: string | null;

@@ -1032,7 +1032,7 @@ const es: MessageSchema = {
     loading: "Cargando la escena …",
     error: "No se pudo cargar la escena.",
     readOnly:
-      "Esta escena no está en scenes.yaml (p. ej. viene de un paquete). HomeAce Studio solo la muestra.",
+      "Esta escena no está en scenes.yaml (p. ej. viene de un paquete o de una integración). HomeAce Studio solo la muestra.",
     empty: "Todavía no hay ningún dispositivo en esta escena.",
     calm: "Editar no enciende ni apaga nada.",
     calmText:

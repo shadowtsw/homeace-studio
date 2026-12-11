@@ -163,6 +163,25 @@ describe("mapToEntries", () => {
     expect("isGroupHelper" in (entries[1] ?? {})).toBe(false);
   });
 
+  it("marks scenes of integrations, not scenes from scenes.yaml or packages (0.16.3)", () => {
+    const entries = mapToEntries(
+      snapshot({
+        registryEntries: [
+          registryEntry({ entity_id: "scene.abend", platform: "homeassistant", unique_id: "17" }),
+          registryEntry({ entity_id: "scene.hue_relax", platform: "hue", unique_id: "hue-1" }),
+          registryEntry({ entity_id: "automation.hue_licht", platform: "automation" }),
+        ],
+      }),
+    );
+
+    expect(entries.map((entry) => [entry.entityId, entry.isIntegrationScene])).toEqual([
+      ["scene.abend", undefined],
+      ["scene.hue_relax", true],
+      ["automation.hue_licht", undefined],
+    ]);
+    expect("isIntegrationScene" in (entries[0] ?? {})).toBe(false);
+  });
+
   it("prefers the user's name, then the friendly name, then the integration name", () => {
     const entries = mapToEntries(
       snapshot({

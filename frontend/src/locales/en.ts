@@ -1023,7 +1023,7 @@ const en: MessageSchema = {
     loading: "Loading the scene …",
     error: "The scene could not be loaded.",
     readOnly:
-      "This scene is not in scenes.yaml (e.g. it comes from a package). HomeAce Studio only shows it.",
+      "This scene is not in scenes.yaml (e.g. it comes from a package or an integration). HomeAce Studio only shows it.",
     empty: "No device in this scene yet.",
     calm: "Editing switches nothing.",
     calmText: "The devices stay as they are. With “Preview” you see the scene in the room.",

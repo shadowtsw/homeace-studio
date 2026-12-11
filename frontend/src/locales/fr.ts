@@ -1043,7 +1043,7 @@ const fr: MessageSchema = {
     loading: "Chargement de la scène …",
     error: "La scène n'a pas pu être chargée.",
     readOnly:
-      "Cette scène n'est pas dans scenes.yaml (elle provient par ex. d'un package). HomeAce Studio l'affiche seulement.",
+      "Cette scène n'est pas dans scenes.yaml (elle provient par ex. d'un package ou d'une intégration). HomeAce Studio l'affiche seulement.",
     empty: "Pas encore d'appareil dans cette scène.",
     calm: "Modifier n'allume ni n'éteint rien.",
     calmText:

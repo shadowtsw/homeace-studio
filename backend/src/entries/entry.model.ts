@@ -56,6 +56,11 @@ export type Entry = {
    * change; left out for everything else. The backend checks it again on every change.
    */
   isGroupHelper?: true;
+  /**
+   * A scene of an integration (Hue, Zigbee …), not from scenes.yaml or a package: HA keeps it, so
+   * HomeAce Studio can neither copy nor delete it. Left out for everything else.
+   */
+  isIntegrationScene?: true;
   /** Own extras from the overlay; HA does not know about them. */
   isFavorite: boolean;
   note: string | null;

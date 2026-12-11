@@ -1103,6 +1103,16 @@ const SCENES: DemoEntity[] = [
       },
     },
   },
+  // A scene of an integration (like Hue): HA keeps it; nothing to copy, delete or edit here (0.16.3)
+  {
+    entityId: "scene.living_room_relax",
+    name: "Living room Relax",
+    state: "2026-11-17T20:15:00+00:00",
+    platform: "hue",
+    uniqueId: "hue-scene-3f2a9c1e",
+    areaId: "living_room",
+    attributes: { entity_id: ["light.living_room", "light.living_room_floor_lamp"] },
+  },
 ];
 
 /**

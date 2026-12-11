@@ -9,7 +9,7 @@ import {
   type EntryKind,
   type EntryLabel,
 } from "./entry.model";
-import { haPageOf } from "./ha-page";
+import { haPageOf, SCENE_PLATFORM } from "./ha-page";
 
 /** Everything the mapper needs, loaded from HA in one go. */
 export type HaSnapshot = {
@@ -161,6 +161,9 @@ function fromRegistry({
     isInRegistry: true,
     haPage: haPageOf({ entityId: registryEntry.entity_id, kind, registryEntry }),
     ...groupHelperFlag({ registryEntry, lookups }),
+    ...(kind === ENTRY_KIND.scene && registryEntry.platform !== SCENE_PLATFORM
+      ? { isIntegrationScene: true as const }
+      : {}),
     isFavorite: false,
     note: null,
   };
