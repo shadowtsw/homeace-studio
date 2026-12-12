@@ -4,11 +4,20 @@ import type { Raw } from "@/core/blueprints/tree";
 /** Things whose name may be shared with another thing of the flow get their kind in brackets. */
 export type NamedKind = "device" | "area";
 
-/** "Floor lamp (Gerät)": the words come from the caller, in the UI language. */
-export type SameNameWords = (options: { kind: NamedKind; name: string }) => string;
+type Thing = Pick<ThingFound, "kind" | "value">;
+
+/** The words for names that would be the same, in the UI language (the caller's i18n). */
+export type SameNameWords = {
+  /** "Floor lamp (Gerät)" */
+  kind: (options: { kind: NamedKind; name: string }) => string;
+  /** "Floor lamp (Wohnzimmer)", a device "Floor lamp (Gerät, Wohnzimmer)" */
+  area: (options: { isDevice: boolean; name: string; area: string }) => string;
+  /** "Floor lamp 2" */
+  number: (options: { name: string; number: number }) => string;
+};
 
 /** The same thing as `thingsIn` counts it: kind and value. */
-export function thingIdOf(thing: Pick<ThingFound, "kind" | "value">): string {
+export function thingIdOf(thing: Thing): string {
   return `${thing.kind}:${JSON.stringify(thing.value)}`;
 }
 
@@ -24,7 +33,7 @@ export function thingName({
   thing,
   names,
 }: {
-  thing: Pick<ThingFound, "kind" | "value">;
+  thing: Thing;
   names: Record<string, string>;
 }): string {
   const first = Array.isArray(thing.value) ? thing.value[0] : thing.value;
@@ -38,29 +47,66 @@ export function thingName({
 }
 
 /**
- * The names of all things of a flow at once. A device or area named like another thing gets its
- * kind ("Floor lamp (Gerät)" next to the entity "Floor lamp"), so "Das brauchst du" tells them
- * apart (owner 12.12., demo finding 5). Entities keep their name; two entities of the same name
- * stay as they are.
+ * The names of all things of a flow at once, so no two new ingredients share one (owner 12.12.,
+ * demo finding 5 and question b). Only a proposal: the page shows it before saving and it can be
+ * changed; HA renames nothing.
+ * 1. A device or area named like another thing gets its kind: "Floor lamp (Gerät)" next to the
+ *    entity "Floor lamp".
+ * 2. Names still the same get the thing's area: "Floor lamp (Wohnzimmer)", "Floor lamp
+ *    (Schlafzimmer)"; a device "Floor lamp (Gerät, Wohnzimmer)".
+ * 3. Still the same (same area, or none known): numbered from the second on, "Floor lamp 2", and
+ *    never onto a name another thing has.
  */
 export function thingNames({
   things,
   names,
-  sameName,
+  areaOf = () => null,
+  words,
 }: {
-  things: readonly Pick<ThingFound, "kind" | "value">[];
+  things: readonly Thing[];
   names: Record<string, string>;
-  sameName: SameNameWords;
+  /** The area's name of an entity or device; null when it has none. */
+  areaOf?: (thing: Thing) => string | null;
+  words: SameNameWords;
 }): Map<string, string> {
   const plain = things.map((thing) => ({ thing, name: thingName({ thing, names }) }));
-  const count = new Map<string, number>();
-  for (const { name } of plain) count.set(name, (count.get(name) ?? 0) + 1);
 
+  // 1. The kind, for a device or area that shares its name with another thing
+  const byName = countOf(plain.map(({ name }) => name));
+  const kinded = plain.map(({ thing, name }) => {
+    const kind = thing.kind === "device" || thing.kind === "area" ? thing.kind : null;
+    const isShared = (byName.get(name) ?? 0) > 1;
+    return { thing, name, label: isShared && kind ? words.kind({ kind, name }) : name };
+  });
+
+  // 2. The area, for names that are still the same
+  const byLabel = countOf(kinded.map(({ label }) => label));
+  const placed = kinded.map(({ thing, name, label }) => {
+    const area = (byLabel.get(label) ?? 0) > 1 ? areaOf(thing) : null;
+    return {
+      thing,
+      label: area ? words.area({ isDevice: thing.kind === "device", name, area }) : label,
+    };
+  });
+
+  // 3. A number from the second on, never one that is taken
+  const taken = new Set(placed.map(({ label }) => label));
+  const used = new Set<string>();
   return new Map(
-    plain.map(({ thing, name }) => {
-      const isShared = (count.get(name) ?? 0) > 1;
-      const kind = thing.kind === "device" || thing.kind === "area" ? thing.kind : null;
-      return [thingIdOf(thing), isShared && kind ? sameName({ kind, name }) : name];
+    placed.map(({ thing, label }) => {
+      let shown = label;
+      for (let number = 2; used.has(shown); number += 1) {
+        shown = words.number({ name: label, number });
+        if (taken.has(shown)) shown = label;
+      }
+      used.add(shown);
+      return [thingIdOf(thing), shown];
     }),
   );
+}
+
+function countOf(values: readonly string[]): Map<string, number> {
+  const count = new Map<string, number>();
+  for (const value of values) count.set(value, (count.get(value) ?? 0) + 1);
+  return count;
 }

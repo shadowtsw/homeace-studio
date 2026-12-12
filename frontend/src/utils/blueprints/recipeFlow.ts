@@ -1,6 +1,6 @@
 import { FIELD_KIND, INPUT_TAG } from "@/core/blueprints/blueprintFormat";
 import { variablesIn } from "@/core/blueprints/formulas";
-import type { Recipe } from "@/core/blueprints/recipe";
+import { isPinnedDeviceBlock, type Recipe } from "@/core/blueprints/recipe";
 import { inputRef, isInputRef, isRecord, isTemplate, type Raw } from "@/core/blueprints/tree";
 import type { BlockChip, DisplayBlock, DisplayFlow } from "@/types/editor";
 import { toDisplayFlow, type ToDisplayFlowOptions } from "@/utils/flow/toDisplayFlow";
@@ -176,8 +176,10 @@ export function recipeDisplayFlow({
         defaults: [],
       };
     }
+    const pinned = pinnedDeviceOf(item.raw);
     return {
       ...item,
+      ...(pinned === null ? {} : { pinnedDevice: deviceNames[pinned] ?? pinned }),
       title: sentence(item.title),
       // "Technische Details" of a read-only block show the blueprint's own form (`!input`)
       raw: unmark(item.raw, targetKeys),
@@ -197,6 +199,13 @@ export function recipeDisplayFlow({
     conditions: display.conditions.map(block),
     actions: display.actions.map(block),
   };
+}
+
+/** The fixed device of a block that names its entity by registry ID; null for any other block. */
+function pinnedDeviceOf(raw: unknown): string | null {
+  if (!isPinnedDeviceBlock(raw)) return null;
+  const device = raw.device_id;
+  return typeof device === "string" && !device.startsWith(MARK) ? device : null;
 }
 
 function slotOf(raw: unknown): string | null {

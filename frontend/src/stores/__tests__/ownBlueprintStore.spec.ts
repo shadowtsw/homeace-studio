@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PLACE_MODE } from "@/core/blueprints/ownEdit";
 import { inputRef } from "@/core/blueprints/tree";
-import { adoptBlueprint, createOwnBlueprint } from "@/services/blueprintsService";
+import { adoptBlueprint, createOwnBlueprint, fetchDevices } from "@/services/blueprintsService";
 import { fetchFlow } from "@/services/editorService";
 import { useOwnBlueprintStore } from "@/stores/ownBlueprintStore";
 import { useToastStore } from "@/stores/toastStore";
@@ -17,6 +17,7 @@ vi.mock("@/services/blueprintsService", async (original) => ({
   createOwnBlueprint: vi.fn<() => Promise<unknown>>(),
   saveOwnBlueprint: vi.fn<() => Promise<unknown>>(),
   adoptBlueprint: vi.fn<() => Promise<unknown>>(),
+  fetchDevices: vi.fn<() => Promise<unknown>>(() => Promise.resolve([])),
 }));
 // The list is reloaded after saving; here only the draft is under test
 vi.mock("@/stores/blueprintsStore", () => ({
@@ -109,6 +110,68 @@ describe("ownBlueprintStore", () => {
       "Ceiling light",
       "Floor lamp (Gerät)",
       "Floor lamp",
+    ]);
+  });
+
+  it("tells devices of the same name apart by their area (question b)", async () => {
+    const own = useOwnBlueprintStore();
+    const device = (deviceId: string, areaName: string) => ({
+      deviceId,
+      name: "Lamp",
+      manufacturer: null,
+      model: null,
+      modelId: null,
+      integrations: [],
+      areaId: null,
+      areaName,
+    });
+    vi.mocked(fetchDevices).mockResolvedValueOnce([
+      device("dev_a", "Flur"),
+      device("dev_b", "Küche"),
+    ]);
+    vi.mocked(fetchFlow).mockResolvedValueOnce({
+      ...terrace(),
+      deviceNames: { dev_a: "Lamp", dev_b: "Lamp" },
+      config: {
+        id: "4",
+        alias: "Two lamps",
+        triggers: [
+          { trigger: "device", device_id: "dev_a", domain: "light", type: "x" },
+          { trigger: "device", device_id: "dev_b", domain: "light", type: "x" },
+        ],
+        actions: [],
+      },
+    });
+
+    await own.startFromEntry("automation.lamps");
+
+    expect(own.fresh?.recipe.ingredients.map((item) => item.name)).toEqual([
+      "Lamp (Gerät, Flur)",
+      "Lamp (Gerät, Küche)",
+    ]);
+  });
+
+  it("keeps a device fixed whose block names the entity by registry ID (Geräte-Falle)", async () => {
+    const own = useOwnBlueprintStore();
+    const registryId = "1e4ea60065a394995ba50a725468864e";
+    vi.mocked(fetchFlow).mockResolvedValueOnce({
+      ...terrace(),
+      deviceNames: { dev_floor: "Floor lamp" },
+      config: {
+        id: "3",
+        alias: "Floor lamp on",
+        triggers: [{ trigger: "event", event_type: "x" }],
+        actions: [
+          { device_id: "dev_floor", domain: "light", entity_id: registryId, type: "turn_on" },
+        ],
+      },
+    });
+
+    await own.startFromEntry("automation.floor");
+
+    expect(own.fresh?.recipe.ingredients).toEqual([]);
+    expect(own.fresh?.recipe.flow.actions).toEqual([
+      { device_id: "dev_floor", domain: "light", entity_id: registryId, type: "turn_on" },
     ]);
   });
 

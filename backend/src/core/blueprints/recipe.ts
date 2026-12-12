@@ -457,13 +457,31 @@ const THING_KEYS: Record<string, ThingFound["kind"]> = {
   device_id: "device",
   area_id: "area",
 };
+/** An entity registry ID (32 hex): device blocks may name their entity this way. */
+export const REGISTRY_ID = /^[0-9a-f]{32}$/;
+
+/**
+ * A device block that names its entity by registry ID (0.17, "Geräte-Falle"): HA acts on that entity,
+ * whatever device the block names. Its device must stay fixed with it, else an automation from the
+ * blueprint with another device would still switch the old one, without a word.
+ */
+export function isPinnedDeviceBlock(value: unknown): value is Raw & { entity_id: string } {
+  return (
+    isRecord(value) &&
+    own(value, "device_id") !== undefined &&
+    typeof own(value, "entity_id") === "string" &&
+    REGISTRY_ID.test(own(value, "entity_id") as string)
+  );
+}
+
 /** Entity IDs of HA itself that are the same in every home: they stay fixed. */
 const SHARED_ENTITIES = new Set(["sun.sun"]);
 
 /**
  * Every thing of the home in a flow: entity, device and area IDs by their key, and whole targets
  * (`target:` becomes one target ingredient; a target that only names entities counts as those
- * entities). The same value at several places is one thing. Formulas
+ * entities). The same value at several places is one thing. The device of a block that names its
+ * entity by registry ID is no thing here (`isPinnedDeviceBlock`). Formulas
  * are searched for quoted entity IDs. Values that are templates, lists of mixed kinds or HA's own
  * entities (`sun.sun`) stay.
  */
@@ -482,8 +500,15 @@ export function thingsIn(flow: Raw): ThingFound[] {
     found.set(id, thing);
   };
 
+  // The device of a block that names its entity by registry ID stays fixed with it
+  const pinned = new Set<string>();
+  walk(flow, (value, path) => {
+    if (isPinnedDeviceBlock(value)) pinned.add(path === "" ? "device_id" : `${path}.device_id`);
+  });
+
   walk(flow, (value, path) => {
     const key = path.split(".").at(-1) ?? "";
+    if (pinned.has(path)) return false;
     if (isTemplate(value)) {
       for (const match of value.matchAll(ENTITY_IN_QUOTES)) {
         const entityId = match[1] ?? match[2] ?? "";
@@ -595,8 +620,8 @@ export function selectorForThing(thing: ThingFound, deviceClass?: string | null)
 }
 
 /**
- * Makes every thing of the flow a required ingredient (scene B: a device is always an ingredient,
- * never fixed). `nameOf` gives the shown name (the frontend knows the entity's name); keys follow
+ * Makes every thing of the flow a required ingredient (scene B: a device is an ingredient, unless
+ * its block names the entity by registry ID; then both stay fixed, see `isPinnedDeviceBlock`). `nameOf` gives the shown name (the frontend knows the entity's name); keys follow
  * from it. Answers the recipe and the values the automation had, by key, for its round trip.
  */
 export function withThingsAsIngredients({

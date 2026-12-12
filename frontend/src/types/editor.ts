@@ -308,6 +308,11 @@ export type DisplayBlock = {
   raw: unknown;
   /** A blueprint's place for own steps (0.17): the ingredient's key. */
   slot?: string;
+  /**
+   * A blueprint's device block that names its entity by registry ID (0.17, "Geräte-Falle"): the
+   * name of the device that stays fixed with it.
+   */
+  pinnedDevice?: string;
 };
 
 export type BlockPosition = { listPath: ConfigPath; index: number; count: number };

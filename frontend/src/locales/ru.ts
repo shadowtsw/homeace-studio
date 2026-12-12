@@ -1874,7 +1874,16 @@ const ru: MessageSchema = {
       newIngredientSub: "Обязательно: каждая автоматизация подключает своё устройство",
       whichIngredient: "Какой ингредиент для «{what}»?",
       thingName: "Устройство",
-      sameName: { device: "{name} (устройство)", area: "{name} (пространство)" },
+      sameName: {
+        device: "{name} (устройство)",
+        area: "{name} (пространство)",
+        inArea: "{name} ({area})",
+        deviceInArea: "{name} (устройство, {area})",
+        numbered: "{name} {number}",
+      },
+      /** A device block that names its entity by registry ID: device and entity stay fixed (0.17) */
+      pinnedDevice:
+        "Остаётся привязан к {name}. Чтобы его можно было заменить, используйте блок с сущностью вместо устройства.",
       newThing: "Новый ингредиент «{name}»: каждая автоматизация подключает своё устройство.",
       changes: "{count} изменение | {count} изменения | {count} изменений",
       save: "Сохранить в HA",

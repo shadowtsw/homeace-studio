@@ -11,8 +11,13 @@ const names = {
   demo_device_floor_lamp: "Floor lamp",
   kitchen: "Kitchen",
 };
-const sameName = ({ kind, name }: { kind: string; name: string }) =>
-  `${name} (${kind === "device" ? "Gerät" : "Bereich"})`;
+const words = {
+  kind: ({ kind, name }: { kind: string; name: string }) =>
+    `${name} (${kind === "device" ? "Gerät" : "Bereich"})`,
+  area: ({ isDevice, name, area }: { isDevice: boolean; name: string; area: string }) =>
+    isDevice ? `${name} (Gerät, ${area})` : `${name} (${area})`,
+  number: ({ name, number }: { name: string; number: number }) => `${name} ${number}`,
+};
 
 describe("names of the things of a flow (Blueprint daraus machen, 0.17 demo finding 5)", () => {
   it("names a device and an area by their name, not by their ID", () => {
@@ -44,14 +49,15 @@ describe("names of the things of a flow (Blueprint daraus machen, 0.17 demo find
         { action: "light.turn_on", target: { entity_id: "light.kitchen" } },
       ],
     });
-    const named = thingNames({ things, names, sameName });
+    const named = thingNames({ things, names, words });
 
     expect(things.map((thing) => named.get(thingIdOf(thing)))).toEqual([
       "Ceiling light",
       "Floor lamp (Gerät)",
       "Floor lamp",
       "Kitchen",
-      "Kitchen",
+      // The area target and the entity: no area known here, so a number
+      "Kitchen 2",
     ]);
   });
 
@@ -60,18 +66,56 @@ describe("names of the things of a flow (Blueprint daraus machen, 0.17 demo find
       { kind: "area" as const, value: "kitchen" },
       { kind: "entity" as const, value: "light.kitchen" },
     ];
-    const named = thingNames({ things, names, sameName });
+    const named = thingNames({ things, names, words });
 
     expect([...named.values()]).toEqual(["Kitchen (Bereich)", "Kitchen"]);
   });
 
-  it("leaves two entities of the same name as they are", () => {
-    const things = [
-      { kind: "entity" as const, value: "light.a" },
-      { kind: "entity" as const, value: "light.b" },
-    ];
-    const named = thingNames({ things, names: { "light.a": "Lamp", "light.b": "Lamp" }, sameName });
+  it("tells two entities of the same name apart by their area, else by a number (question b)", () => {
+    const lamps = { "light.a": "Floor lamp", "light.b": "Floor lamp", "light.c": "Floor lamp" };
+    const areas: Record<string, string> = { "light.a": "Wohnzimmer", "light.b": "Schlafzimmer" };
+    const things = Object.keys(lamps).map((value) => ({ kind: "entity" as const, value }));
+    const areaOf = ({ value }: { value: unknown }) => areas[String(value)] ?? null;
 
-    expect([...named.values()]).toEqual(["Lamp", "Lamp"]);
+    expect([...thingNames({ things, names: lamps, areaOf, words }).values()]).toEqual([
+      "Floor lamp (Wohnzimmer)",
+      "Floor lamp (Schlafzimmer)",
+      "Floor lamp",
+    ]);
+    // No area known: numbered from the second on
+    expect([...thingNames({ things, names: lamps, words }).values()]).toEqual([
+      "Floor lamp",
+      "Floor lamp 2",
+      "Floor lamp 3",
+    ]);
+  });
+
+  it("numbers the same area, gives a device kind and area, and never takes a name in use", () => {
+    const named = thingNames({
+      things: [
+        { kind: "device", value: "dev_a" },
+        { kind: "device", value: "dev_b" },
+        { kind: "entity", value: "light.a" },
+        { kind: "entity", value: "light.b" },
+        { kind: "entity", value: "light.two" },
+      ],
+      names: {
+        dev_a: "Lamp",
+        dev_b: "Lamp",
+        "light.a": "Lamp",
+        "light.b": "Lamp",
+        "light.two": "Lamp 2",
+      },
+      areaOf: ({ kind }) => (kind === "device" ? "Flur" : null),
+      words,
+    });
+
+    expect([...named.values()]).toEqual([
+      "Lamp (Gerät, Flur)",
+      "Lamp (Gerät, Flur) 2",
+      "Lamp",
+      "Lamp 3",
+      "Lamp 2",
+    ]);
   });
 });
