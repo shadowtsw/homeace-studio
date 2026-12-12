@@ -277,6 +277,26 @@ describe("sentences of a recipe's flow (0.17 demo finding 5)", () => {
 
     expect(sentences(display)[0]).toBe("Sobald <unbekannte Entität> eingeschaltet wird");
   });
+
+  it("names the device that stays fixed with a registry ID, not one that is a place (Geräte-Falle)", () => {
+    const pinned: Recipe = {
+      ...devices,
+      flow: {
+        ...devices.flow,
+        triggers: [{ ...(devices.flow.triggers as object[])[0], device_id: "dev_ceiling" }],
+      },
+    };
+    const display = recipeDisplayFlow({
+      ...options,
+      recipe: pinned,
+      deviceNames: { dev_ceiling: "Ceiling light" },
+    });
+
+    expect(display.triggers[0]?.pinnedDevice).toBe("Ceiling light");
+    // A saved blueprint whose device is a place: no hint here (proposal in the handover)
+    expect(recipeDisplayFlow(options).triggers[0]?.pinnedDevice).toBeUndefined();
+    expect(display.conditions[0]?.pinnedDevice).toBeUndefined();
+  });
 });
 
 describe("an edited flow back to places", () => {

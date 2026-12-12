@@ -1849,7 +1849,16 @@ const en: MessageSchema = {
       newIngredientSub: "Required: each automation connects its own device",
       whichIngredient: "Which ingredient for “{what}”?",
       thingName: "Device",
-      sameName: { device: "{name} (device)", area: "{name} (area)" },
+      sameName: {
+        device: "{name} (device)",
+        area: "{name} (area)",
+        inArea: "{name} ({area})",
+        deviceInArea: "{name} (device, {area})",
+        numbered: "{name} {number}",
+      },
+      /** A device block that names its entity by registry ID: device and entity stay fixed (0.17) */
+      pinnedDevice:
+        "Stays fixed on {name}. To make it swappable, use a block with an entity instead of the device.",
       newThing: "New ingredient “{name}”: each automation connects its own device.",
       changes: "1 change | {count} changes",
       save: "Save to HA",

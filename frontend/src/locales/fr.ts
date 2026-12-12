@@ -1892,7 +1892,16 @@ const fr: MessageSchema = {
       newIngredientSub: "Obligatoire : chaque automatisation branche son propre appareil",
       whichIngredient: "Quel ingrédient pour « {what} » ?",
       thingName: "Appareil",
-      sameName: { device: "{name} (appareil)", area: "{name} (pièce)" },
+      sameName: {
+        device: "{name} (appareil)",
+        area: "{name} (pièce)",
+        inArea: "{name} ({area})",
+        deviceInArea: "{name} (appareil, {area})",
+        numbered: "{name} {number}",
+      },
+      /** A device block that names its entity by registry ID: device and entity stay fixed (0.17) */
+      pinnedDevice:
+        "Reste fixé sur {name}. Pour pouvoir le changer, utilisez un bloc avec une entité au lieu de l’appareil.",
       newThing: "Nouvel ingrédient « {name} » : chaque automatisation branche son propre appareil.",
       changes: "1 modification | {count} modifications",
       save: "Enregistrer dans HA",

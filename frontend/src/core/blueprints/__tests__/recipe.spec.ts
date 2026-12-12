@@ -199,6 +199,45 @@ describe("recipe from an automation and back (round trip)", () => {
     expect(filled.config).toEqual(config);
   });
 
+  it("keeps the device of a block that names its entity by registry ID fixed (Geräte-Falle)", () => {
+    const registryId = "1e4ea60065a394995ba50a725468864e";
+    const config = {
+      alias: "Floor lamp follows the ceiling light",
+      triggers: [
+        {
+          trigger: "device",
+          device_id: "ceiling",
+          domain: "light",
+          entity_id: registryId,
+          type: "turned_on",
+        },
+      ],
+      conditions: [
+        {
+          condition: "device",
+          device_id: "floor",
+          domain: "light",
+          entity_id: "light.floor",
+          type: "is_off",
+        },
+      ],
+      actions: [{ device_id: "floor", domain: "light", entity_id: registryId, type: "turn_on" }],
+    };
+    const { recipe, values } = withThingsAsIngredients({
+      recipe: recipeFromAutomation({ config, domain: "automation" }),
+      nameOf,
+    });
+
+    // HA acts on the registry ID whatever device is chosen: the device stays with it
+    expect(valueAt(recipe.flow, "triggers.0.device_id")).toBe("ceiling");
+    expect(valueAt(recipe.flow, "actions.0.device_id")).toBe("floor");
+    // A device block with a plain entity ID still takes both as ingredients
+    expect(recipe.ingredients.map((item) => item.selector.kind)).toEqual(["device", "entity"]);
+    expect(thingsIn(recipe.flow)).toEqual([]);
+    const filled = fillRecipe({ recipe, values, own: { alias: config.alias } });
+    expect(filled.config).toEqual(config);
+  });
+
   it("makes a list of entities in a target and the same list elsewhere one ingredient", () => {
     const lights = ["light.hall", "light.stairs"];
     const config = {
