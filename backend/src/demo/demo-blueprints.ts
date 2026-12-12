@@ -1,9 +1,9 @@
 /**
  * Blueprint files of the demo home (0.17), as HA keeps them below `blueprints/<domain>/`: one made
- * in HomeAce (`homeace/`), one imported from a link (with a YAML field and a place for own steps,
- * 0.17 point 6), one script blueprint, one large one in sections ("Nur meine" in a finished entry).
- * Own words, read by the
- * same YAML reader as files from outside (`readHaYaml`).
+ * in HomeAce (`homeace/`) and one with personal bits to share, one imported from a link (with a
+ * YAML field and a place for own steps, 0.17 point 6), one script blueprint, one large one in
+ * sections ("Nur meine" in a finished entry). Own words, read by the same YAML reader as files from
+ * outside (`readHaYaml`).
  */
 export type DemoBlueprint = { domain: "automation" | "script"; path: string; yaml: string };
 
@@ -345,8 +345,48 @@ actions:
               message: !input warning_text
 `;
 
+/**
+ * An own blueprint with what belongs to one home (0.17, sharing): a phone, a sensor in a formula and
+ * an address with a key. "Blueprint teilen" lists them before anything goes out; Evening light has
+ * none.
+ */
+const DOOR_LEFT_OPEN = `blueprint:
+  name: Door left open
+  description: Tells the phone when a door stays open while it is cold outside.
+  domain: automation
+  input:
+    door:
+      name: Door
+      selector:
+        entity:
+          filter:
+            - domain: binary_sensor
+              device_class: door
+    wait:
+      name: Open for
+      default:
+        minutes: 5
+      selector:
+        duration: {}
+triggers:
+  - trigger: state
+    entity_id: !input door
+    to: "on"
+    for: !input wait
+conditions:
+  - condition: template
+    value_template: "{{ states('sensor.outside_temperature') | float(20) < 10 }}"
+actions:
+  - action: notify.mobile_app_demo_phone
+    data:
+      message: The door is still open.
+      data:
+        url: "https://demo-home.duckdns.org/lovelace/doors?token=7c1e9a24f0b85d36e2a4c7f1b9d03e58"
+`;
+
 export const DEMO_BLUEPRINTS: DemoBlueprint[] = [
   { domain: "automation", path: "homeace/evening_light.yaml", yaml: EVENING_LIGHT },
+  { domain: "automation", path: "homeace/door_left_open.yaml", yaml: DOOR_LEFT_OPEN },
   { domain: "automation", path: "demo/light_on_motion.yaml", yaml: MOTION_LIGHT },
   { domain: "script", path: "demo/ask_and_act.yaml", yaml: NOTIFY_ANSWER },
   { domain: "automation", path: "demo/room_climate.yaml", yaml: ROOM_CLIMATE },

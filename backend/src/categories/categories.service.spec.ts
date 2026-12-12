@@ -268,6 +268,44 @@ describe("CategoriesService", () => {
     });
   });
 
+  describe("moveEntitiesTo", () => {
+    it("moves several into one folder and answers per entity, HA's unknown ones included", async () => {
+      await service.moveEntity({ entityId: "light.b", targetPath: "Haus/Keller" });
+      categories.unregistered.add("sensor.yaml");
+
+      const results = await service.moveEntitiesTo({
+        entityIds: ["light.a", "light.b", "sensor.yaml"],
+        targetPath: " Haus / Keller ",
+      });
+
+      expect(results).toEqual([
+        { entityId: "light.a", status: "moved" },
+        { entityId: "light.b", status: "unchanged" },
+        { entityId: "sensor.yaml", status: "notInRegistry" },
+      ]);
+      expect(categories.names("homeace_entities")).toEqual(["Haus/Keller"]);
+    });
+
+    it("takes them out of their folders and cleans up the emptied one", async () => {
+      await service.moveEntity({ entityId: "light.a", targetPath: "Alt" });
+
+      const results = await service.moveEntitiesTo({ entityIds: ["light.a"], targetPath: null });
+
+      expect(results).toEqual([{ entityId: "light.a", status: "moved" }]);
+      expect(categories.names("homeace_entities")).toEqual([]);
+    });
+
+    it("refuses a path with an empty level before it touches HA", async () => {
+      const assign = jest.spyOn(categories, "assign");
+
+      await expect(
+        service.moveEntitiesTo({ entityIds: ["light.a"], targetPath: "Haus//Keller" }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(assign).not.toHaveBeenCalled();
+      expect(categories.names("homeace_entities")).toEqual([]);
+    });
+  });
+
   describe("rename", () => {
     it("renames the folder and everything below it in every scope", async () => {
       categories.seed("automation", "Haus");

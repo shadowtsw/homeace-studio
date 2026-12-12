@@ -22,7 +22,7 @@ import type { OpenMenuOptions } from "@/composables/flow/useFlowPopover";
 import { useStateText } from "@/composables/texts/useStateText";
 import type { StateText } from "@/utils/flow/stateWords";
 
-import { DRAG_KIND, refusalKeyOf, type DropZone } from "./useDragSession";
+import { DRAG_KIND, DROP_READY, refusalKeyOf, type DropZone } from "./useDragSession";
 import { usePlainEntityDrag } from "./usePlainEntityDrag";
 
 type FlowEntityDropOptions = {
@@ -153,6 +153,19 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
    * takes it, the section's own sign speaks.
    */
   const zone: DropZone = {
+    // Its sections light up from the start (FlowView, SlotLane); the place as a whole says the same
+    ready(dragged) {
+      if (refusalKeyOf(dragged.kind)) return DROP_READY.no;
+      const entity = drag.dragged.value;
+      if (dragged.kind !== DRAG_KIND.entity && dragged.kind !== DRAG_KIND.entry) {
+        return DROP_READY.none;
+      }
+      if (!entity || !isEditable.value) return DROP_READY.none;
+
+      return targets.value.some((target) => fits({ entity, target }))
+        ? DROP_READY.ok
+        : DROP_READY.no;
+    },
     over(dragged, point) {
       // A device of the fill list only goes into a tile, a blueprint only onto a folder
       const refusal = refusalKeyOf(dragged.kind);

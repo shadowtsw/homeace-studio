@@ -1,3 +1,5 @@
+import { isRecord } from "../../common/utils/record";
+
 /**
  * HA's form in a step of a config entry dialog ("config flow"), read safely. Group and template
  * helpers both fill such forms; each builds its values from its own fixed list of fields.
@@ -17,9 +19,6 @@ export type FlowFormField = {
 
 /** The form of one step: its `step_id` (the kind, e.g. "light") and its fields. */
 export type FlowForm = { kind: string; fields: FlowFormField[] };
-
-export const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 function readFields(schema: unknown[]): FlowFormField[] {
   return schema.filter(isRecord).flatMap((item): FlowFormField[] => {

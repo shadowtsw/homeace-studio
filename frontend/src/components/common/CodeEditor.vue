@@ -11,12 +11,14 @@
     <!-- The chunk could not be loaded (offline, an update in between): a plain field still works -->
     <textarea
       v-if="state === 'failed'"
+      ref="plain"
       class="field-input code-editor__plain"
       :class="{ 'is-invalid': isInvalid }"
       :value="modelValue"
       :aria-label="label"
       :aria-describedby="describedBy"
       :aria-invalid="isInvalid || undefined"
+      :readonly="isReadOnly || undefined"
       spellcheck="false"
       autocomplete="off"
       @input="emit('update:modelValue', ($event.target as HTMLTextAreaElement).value)"
@@ -50,8 +52,20 @@ const props = withDefaults(
     isAutofocus?: boolean;
     /** Long lines wrap instead of scrolling sideways (formulas). */
     isWrapping?: boolean;
+    /** Only to read and copy: selecting works, typing does not (the text of a blueprint to share). */
+    isReadOnly?: boolean;
+    /** Lines (from 1) framed in the accent color; the first is scrolled into view. */
+    markedLines?: readonly number[];
   }>(),
-  { describedBy: undefined, isInvalid: false, rows: 8, isAutofocus: false, isWrapping: false },
+  {
+    describedBy: undefined,
+    isInvalid: false,
+    rows: 8,
+    isAutofocus: false,
+    isWrapping: false,
+    isReadOnly: false,
+    markedLines: () => [],
+  },
 );
 
 const emit = defineEmits<{ "update:modelValue": [text: string] }>();
@@ -107,6 +121,8 @@ onMounted(async () => {
       rows: props.rows,
       phrases: phrases(),
       isWrapping: props.isWrapping,
+      isReadOnly: props.isReadOnly,
+      markedLines: props.markedLines,
       onChange: (text) => emit("update:modelValue", text),
     });
     editor.setInvalid(props.isInvalid);
@@ -123,6 +139,10 @@ watch(
   (text) => editor?.setText(text),
 );
 watch(
+  () => props.markedLines,
+  (lines) => editor?.setMarkedLines(lines),
+);
+watch(
   () => props.isInvalid,
   (isInvalid) => editor?.setInvalid(isInvalid),
 );
@@ -137,8 +157,18 @@ onBeforeUnmount(() => {
  * `insertAtCursor` for buttons beside the editor ("In Formel einfügen", #7). Without the editor (its
  * chunk failed or is still loading) the text goes to the end, so the button never does nothing.
  */
+const plain = ref<HTMLTextAreaElement | null>(null);
+
 defineExpose({
   focus: () => editor?.focus(),
+  /** The whole text selected and focused, so Ctrl+C copies it (clipboard closed); also the plain field. */
+  selectAll: () => {
+    if (editor) editor.selectAll();
+    else if (plain.value) {
+      plain.value.focus();
+      plain.value.select();
+    }
+  },
   insertAtCursor: (text: string) => {
     if (editor) editor.insertAtCursor(text);
     else emit("update:modelValue", `${props.modelValue}${text}`);

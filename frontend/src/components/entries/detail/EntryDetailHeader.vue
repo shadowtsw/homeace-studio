@@ -249,7 +249,9 @@ const blueprintName = computed(
   () => blueprintVersion.value?.name ?? blueprintRow.value?.name ?? "",
 );
 const isBehind = computed(
-  () => !!blueprintVersion.value && blueprintVersion.value.number < blueprintVersion.value.latest,
+  () =>
+    blueprintVersion.value !== null &&
+    blueprintVersion.value.number < blueprintVersion.value.latest,
 );
 const filling = computed(() => blueprintVersions.fillingFor(props.entry.entityId));
 
@@ -258,9 +260,11 @@ function moveOn(): void {
   const row = blueprintRow.value;
   const version = blueprintVersion.value;
   if (!row || !version) return;
-  void blueprintVersions.openMove({ domain: row.domain, path: version.mainPath }, [
-    props.entry.entityId,
-  ]);
+  void blueprintVersions.openMove(
+    { domain: row.domain, path: version.mainPath },
+    [props.entry.entityId],
+    { isFromEntry: true },
+  );
 }
 
 /** Automations and scripts of their own (not made from a blueprint) can become one. */

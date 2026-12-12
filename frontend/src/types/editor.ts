@@ -91,6 +91,8 @@ export type EntityOption = {
   attributeValues?: Record<string, string[]>;
   /** Where HA's words for its states are (`StateWords`), unless only its domain has some. */
   statePlaces?: string[];
+  /** HA's own ID of the registry entry; newer device blocks name their entity by it. */
+  registryId?: string;
   deviceId: string | null;
   deviceName: string | null;
   /** Own area, else the device's. */
@@ -306,6 +308,11 @@ export type DisplayBlock = {
   raw: unknown;
   /** A blueprint's place for own steps (0.17): the ingredient's key. */
   slot?: string;
+  /**
+   * A blueprint's device block that names its entity by registry ID (0.17, "Geräte-Falle"): the
+   * name of the device that stays fixed with it.
+   */
+  pinnedDevice?: string;
 };
 
 export type BlockPosition = { listPath: ConfigPath; index: number; count: number };

@@ -83,6 +83,27 @@ describe("entity options", () => {
     });
   });
 
+  it("gives the registry ID that device blocks use in place of the entity ID", () => {
+    const options = toEntityOptions({
+      states: [
+        { entity_id: "light.lamp", state: "on", attributes: {} },
+        { entity_id: "light.loose", state: "on", attributes: {} },
+      ],
+      registry: [registry("light.lamp", { id: "0123456789abcdef0123456789abcdef" })],
+      devices: [],
+      areas: [],
+      labels: [],
+      entityCategories: [],
+    });
+
+    expect(options.find((option) => option.entityId === "light.lamp")?.registryId).toBe(
+      "0123456789abcdef0123456789abcdef",
+    );
+    expect(options.find((option) => option.entityId === "light.loose")).not.toHaveProperty(
+      "registryId",
+    );
+  });
+
   it("adds the disabled entities without a state only when asked, marked as disabled", () => {
     const sources = {
       states: [{ entity_id: "light.on", state: "on", attributes: { friendly_name: "On" } }],

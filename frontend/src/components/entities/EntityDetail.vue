@@ -402,7 +402,6 @@ function saveDisplay(changes: EntityDisplayChanges): Promise<Properties | null> 
 }
 
 .entity-detail__body {
-  max-width: 980px;
   padding: 22px 28px 60px;
 }
 

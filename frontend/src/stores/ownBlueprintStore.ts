@@ -2,6 +2,7 @@ import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
 import type { BlueprintDomain, Selector } from "@/core/blueprints/blueprintFormat";
+import { ownSourceUrl } from "@/core/blueprints/identity";
 import {
   dropUnused,
   editIngredient,
@@ -17,16 +18,17 @@ import {
 import {
   INGREDIENT_ROLE,
   recipeFromAutomation,
+  thingsIn,
   withThingsAsIngredients,
   type Ingredient,
   type Recipe,
-  type ThingFound,
 } from "@/core/blueprints/recipe";
 import { valueAt, type Raw } from "@/core/blueprints/tree";
 import { fetchFlow } from "@/services/editorService";
 import {
   adoptBlueprint,
   createOwnBlueprint,
+  fetchDevices,
   planOwnVersion,
   saveOwnBlueprint,
   type AdoptResult,
@@ -36,6 +38,7 @@ import {
 import type { FlowChange } from "@/types/editor";
 import { blueprintKey } from "@/utils/blueprints/blueprintList";
 import { markedFlow, markOf, targetKeysOf, unmarkedFlow } from "@/utils/blueprints/recipeFlow";
+import { thingIdOf, thingName, thingNames } from "@/utils/blueprints/thingNames";
 import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
 import { applyFlowChange } from "@/utils/flow/flowChanges";
 import { plainCopy } from "@/utils/plainCopy";
@@ -68,6 +71,15 @@ type Fixed = { ingredient: Ingredient; paths: string[] };
  * A draft of an own blueprint (0.17 scenes B, E, E2), or of a new one made from an automation. The
  * draft is the recipe; the page shows it as card and flow, and saving sends it as it is.
  */
+/** The fields of the card "Identität" (0.17, sharing question A). */
+export type IdentityField = "name" | "description" | "author" | "sourceUrl";
+
+/** The recipe as it is sent: the source link in its stored https form. */
+function forSaving(recipe: Recipe): Recipe {
+  const sourceUrl = ownSourceUrl(recipe.sourceUrl);
+  return sourceUrl === null || sourceUrl === recipe.sourceUrl ? recipe : { ...recipe, sourceUrl };
+}
+
 export type OwnDraft = {
   /** The blueprint in HA; null while a new one is not saved yet. */
   target: BlueprintRef | null;
@@ -142,18 +154,6 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
 
   // ---- "Blueprint daraus machen" ----
 
-  /** A thing's name for its ingredient: the entity's name, else the kind. */
-  function thingName(thing: ThingFound, names: Record<string, string>): string {
-    const first = Array.isArray(thing.value) ? thing.value[0] : thing.value;
-    if (typeof first === "string" && names[first]) return names[first];
-    if (thing.kind === "target" && first && typeof first === "object") {
-      const ids = Object.values(first as Raw).flat();
-      const named = ids.find((id) => typeof id === "string" && names[id]);
-      if (typeof named === "string") return names[named] ?? named;
-    }
-    return typeof first === "string" ? first : thing.kind;
-  }
-
   /** Opens the page with a new blueprint from an automation or script: things required, rest fixed. */
   async function startFromEntry(entityId: string): Promise<void> {
     isStarting.value = true;
@@ -163,13 +163,48 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
       if (flow.blueprint) throw new Error("flow uses a blueprint");
       const domain: BlueprintDomain = flow.kind === "script" ? "script" : "automation";
       const plain = recipeFromAutomation({ config: flow.config, domain });
-      const names = { ...lookups.entityNames, ...flow.entityNames };
+      // Entities, devices and areas by the names HA shows (demo finding 5: a device by its ID)
+      const deviceNames = Object.fromEntries(
+        Object.entries(flow.deviceNames ?? {}).flatMap(([id, name]) => (name ? [[id, name]] : [])),
+      );
+      const names: Record<string, string> = {
+        ...Object.fromEntries(lookups.areas.map((area) => [area.areaId, area.name])),
+        ...lookups.deviceContext.deviceNames,
+        ...deviceNames,
+        ...lookups.entityNames,
+        ...flow.entityNames,
+      };
+      // Areas tell same names apart (question b); without the device list numbers do
+      const devices = await fetchDevices().catch(() => []);
+      const deviceArea = new Map(devices.map((device) => [device.deviceId, device.areaName]));
+      const entityArea = new Map(lookups.entities.map((item) => [item.entityId, item.areaName]));
+      const { t } = i18n.global;
+      const named = thingNames({
+        things: thingsIn(plain.flow),
+        names,
+        areaOf: ({ kind, value }) => {
+          if (typeof value !== "string") return null;
+          if (kind === "device") return deviceArea.get(value) ?? null;
+          return kind === "entity" ? (entityArea.get(value) ?? null) : null;
+        },
+        words: {
+          kind: ({ kind, name }) =>
+            kind === "device"
+              ? t("blueprints.own.sameName.device", { name })
+              : t("blueprints.own.sameName.area", { name }),
+          area: ({ isDevice, name, area }) =>
+            isDevice
+              ? t("blueprints.own.sameName.deviceInArea", { name, area })
+              : t("blueprints.own.sameName.inArea", { name, area }),
+          number: ({ name, number }) => t("blueprints.own.sameName.numbered", { name, number }),
+        },
+      });
       const deviceClass = new Map(
         lookups.entities.map((item) => [item.entityId, item.deviceClass]),
       );
       const made = withThingsAsIngredients({
         recipe: plain,
-        nameOf: (thing) => thingName(thing, names),
+        nameOf: (thing) => named.get(thingIdOf(thing)) ?? thingName({ thing, names }),
         deviceClassOf: (id) => deviceClass.get(id) ?? null,
       });
       const recipe = { ...made.recipe, author: "" };
@@ -269,6 +304,11 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     { key, name, description }: { key: string; name?: string; description?: string },
   ): void {
     draft.recipe = editIngredient(plainCopy(draft.recipe), { key, name, description });
+  }
+
+  /** A field of the card "Identität": the text as typed; the source is stored in its https form. */
+  function editIdentity(draft: OwnDraft, field: IdentityField, value: string): void {
+    draft.recipe = { ...draft.recipe, [field]: value };
   }
 
   function setDefault(draft: OwnDraft, key: string, value: unknown): void {
@@ -383,13 +423,15 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
   /** What saving `draft` with `note` would do (`planOwnVersion`); null for a new blueprint. */
   async function plan(draft: OwnDraft, note: string): Promise<UpdatePlan | null> {
     if (!draft.target) return null;
-    return planOwnVersion(draft.target, draft.recipe, note.slice(0, NOTE_MAX_LENGTH));
+    return planOwnVersion(draft.target, forSaving(draft.recipe), note.slice(0, NOTE_MAX_LENGTH));
   }
 
   async function save(
     draft: OwnDraft,
     { stayOn = [] as string[], note = "", allowDrop = [] as number[] } = {},
   ): Promise<void> {
+    // The stored form of the source (https, no user, query or fragment), named under the field
+    draft.recipe = forSaving(draft.recipe);
     isSaving.value = true;
     try {
       if (draft.target) {
@@ -472,6 +514,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     dropFresh,
     setMode,
     editWords,
+    editIdentity,
     setDefault,
     changeFlow,
     useIngredientAt,

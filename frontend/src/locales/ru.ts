@@ -414,6 +414,7 @@ const ru: MessageSchema = {
     open: "Открыть категории",
     all: "Все записи",
     uncategorized: "Без категории",
+    moveProgress: "Перемещено {done} из {total}",
     categories: "Категории",
     folderOnly: "Только папка: своей категории для неё в Home Assistant нет.",
     expand: "Развернуть",
@@ -1544,6 +1545,9 @@ const ru: MessageSchema = {
     rename: "Переименовать (двойной щелчок или F2)",
     check: "Выбрать «{name}»",
     checkHint: "Выберите, чтобы переместить несколько сразу. С Shift — целый диапазон.",
+    waitForMove: "Ждёт завершения перемещения",
+    movingInto: "Перемещается в «{path}». Скоро снова доступно.",
+    movingOut: "Убирается из папки. Скоро снова доступно.",
     bulk: "Выбранные записи",
     checkedCount: "Выбрано: {count}",
     checkedEntities: "Выбран {count} объект | Выбрано {count} объекта | Выбрано {count} объектов",
@@ -1717,7 +1721,7 @@ const ru: MessageSchema = {
       back: "Назад к чертежам",
       kind: { automation: "Чертёж для автоматизаций", script: "Чертёж для скриптов" },
       use: "Использовать",
-      tabs: { recipe: "Ингредиенты и ход", users: "Используется в" },
+      tabs: { recipe: "Ингредиенты и ход", users: "Используется в", versions: "Версии" },
       origin: {
         imported: "Импортирован",
         missing: "Файла нет, поэтому здесь стоит имя файла.",
@@ -1799,6 +1803,13 @@ const ru: MessageSchema = {
       title: "Название чертежа",
       blueprintDescription: "Описание",
       optionalWord: "необязательно",
+      author: "Автор",
+      authorHint: "Попадает в файл, когда ты им делишься. Остаётся пустым, если ничего не ввести.",
+      source: "Источник (ссылка)",
+      sourcePlaceholder: "https://… (необязательно)",
+      sourceHint: "Где его найдут другие, например твой GitHub. Только https.",
+      sourceStored: "Сохраняется: {url} (без пользователя, запроса и фрагмента)",
+      sourceInvalid: "Источник должен быть ссылкой, начинающейся с https://.",
       stays: "«{name}» останется как есть.",
       saveNew: "Сохранить в HA",
       savedNew: "Чертёж «{blueprint}» сохранён. «{name}» работает как раньше.",
@@ -1863,6 +1874,16 @@ const ru: MessageSchema = {
       newIngredientSub: "Обязательно: каждая автоматизация подключает своё устройство",
       whichIngredient: "Какой ингредиент для «{what}»?",
       thingName: "Устройство",
+      sameName: {
+        device: "{name} (устройство)",
+        area: "{name} (пространство)",
+        inArea: "{name} ({area})",
+        deviceInArea: "{name} (устройство, {area})",
+        numbered: "{name} {number}",
+      },
+      /** A device block that names its entity by registry ID: device and entity stay fixed (0.17) */
+      pinnedDevice:
+        "Остаётся привязан к {name}. Чтобы его можно было заменить, используйте блок с сущностью вместо устройства.",
       newThing: "Новый ингредиент «{name}»: каждая автоматизация подключает своё устройство.",
       changes: "{count} изменение | {count} изменения | {count} изменений",
       save: "Сохранить в HA",
@@ -1879,6 +1900,12 @@ const ru: MessageSchema = {
         default: "Новое значение по умолчанию для «{name}»",
         words: "Новое описание для «{name}»",
         renamed: "«{name}» теперь называется «{to}»",
+        identity: {
+          name: "Новое название",
+          description: "Новое краткое пояснение",
+          author: "Автор изменён",
+          sourceUrl: "Источник изменён",
+        },
         step: {
           added: "Шаг добавлен",
           moved: "Шаг перемещён",
@@ -2094,6 +2121,7 @@ const ru: MessageSchema = {
           "Остальные продолжают работать без изменений на версии {from}. Для этого HomeAce сохраняет версию {from} отдельным файлом blueprint; он работает и без HomeAce.",
         moveIntro:
           "Остальные остаются на своей версии. Перед переводом HomeAce сохраняет версию каждой автоматизации; её вкладка «Версии» вернёт прежнее состояние.",
+        several: "Несколько сразу: через «Используется в» у чертежа.",
         all: "Все",
         none: "Ни одной",
         loading: "Проверка …",
@@ -2236,6 +2264,82 @@ const ru: MessageSchema = {
       save: "Сохранить в HA",
       saved: "«{name}» сохранён.",
       replaced: "«{name}» заменён.",
+    },
+    // "Blueprint teilen" (0.17): an own blueprint's saved state, each personal bit decided
+    share: {
+      button: "Поделиться",
+      saveFirst: "Сначала сохрани: делятся сохранённым состоянием",
+      title: "Поделиться blueprint",
+      beforeTitle: "Перед отправкой",
+      beforeHint:
+        "Это относится к твоему дому. Сделай это ингредиентом, чтобы каждый выбрал своё, или осознанно оставь как есть.",
+      noneTitle: "Ничего личного не найдено.",
+      noneText:
+        "Нет фиксированных устройств, телефонов, адресов или ключей. Всё равно перечитай название и описание сам.",
+      kind: {
+        entity: "Фиксированная сущность",
+        device: "Фиксированное устройство",
+        area: "Фиксированное помещение",
+        floor: "Фиксированный этаж",
+        label: "Фиксированная метка",
+        person: "Человек",
+        zone: "Зона",
+        phone: "Телефон",
+        webhook: "ID вебхука",
+        url: "Адрес",
+        coordinates: "Координаты",
+        secret: "Похоже на ключ",
+      },
+      where: {
+        flow: "В сценарии",
+        formula: "В формуле",
+        notify: "Уведомление на этот телефон",
+        default: "Значение по умолчанию для «{name}»",
+        blueprint: {
+          name: "В названии blueprint",
+          description: "В описании blueprint",
+        },
+        ingredient: {
+          name: "В названии «{name}»",
+          description: "В пояснении к «{name}»",
+        },
+      },
+      hidden: "Ещё {count} находка | Ещё {count} находки | Ещё {count} находок",
+      hiddenWhere: "Не перечислены по отдельности; отмечены в тексте ниже",
+      toIngredient: "Сделать ингредиентом",
+      toStep: "К месту",
+      keep: "Оставить как есть",
+      kept: "Уходит осознанно",
+      undo: "Отменить",
+      keyWarning:
+        "Это похоже на ключ. Тот, у кого есть файл, возможно, сможет с ним попасть в твой дом. Оставляй, только если уверен, что это не ключ.",
+      goesTitle: "Что уходит",
+      clipboardClosed:
+        "Буфер обмена здесь недоступен. Текст ниже выделен: скопируй его через Ctrl+C.",
+      fields: {
+        name: "Название",
+        description: "Краткое пояснение",
+        author: "Автор",
+        sourceUrl: "Источник",
+      },
+      empty: "пусто",
+      staysTitle: "Что остаётся у тебя",
+      staysFile: "Файл называется «{file}», без папки и без следов HomeAce.",
+      staysOlder:
+        "{count} старая версия остаётся у тебя. | {count} старые версии остаются у тебя. | {count} старых версий остаются у тебя.",
+      staysFlows: "Автоматизации из этого blueprint и их значения остаются у тебя.",
+      refusedTitle: "Наша проверка при получении отклоняет текст.",
+      shieldChecking: "Проверяется нашей проверкой при получении …",
+      shieldDone:
+        "Проходит нашу проверку при получении: кто его получит, получит именно этот текст.",
+      openCount:
+        "Ещё {count} находка не решена: сначала реши, потом делись. | Ещё {count} находки не решены: сначала реши, потом делись. | Ещё {count} находок не решены: сначала реши, потом делись.",
+      waitCheck: "Проверка …",
+      waitRefused: "Поделиться можно, когда наша проверка примет текст.",
+      copy: "Копировать",
+      export: "Экспортировать",
+      copied: "Скопировано. Лучше всего вставить на форум как блок кода.",
+      exported: "Сохраняется «{file}».",
     },
     /** What an entity field asks for, by domain and device class (any = the domain itself). */
     thing: {
@@ -2543,6 +2647,8 @@ const ru: MessageSchema = {
       tileTaken: "Уже в «{name}»",
       tileMisfit: "Не подходит к «{name}»",
       tileNoThing: "«{name}» ничего не берёт из списка",
+      moving: "Ожидание: идёт перемещение",
+      alreadyIn: "Уже в «{name}» | Все {count} уже в «{name}» | Все {count} уже в «{name}»",
     },
   },
   move: {
@@ -3233,6 +3339,16 @@ const ru: MessageSchema = {
       "{count} объект теперь в {path} | {count} объекта теперь в {path} | {count} объектов теперь в {path}",
     entitiesMovedOut:
       "{count} объект больше не в папке | {count} объекта больше не в папке | {count} объектов больше не в папке",
+    alreadyIn: "«{name}» уже в {path}",
+    alreadyOut: "«{name}» уже не в папке",
+    allAlreadyIn: "{count} уже в {path} | Все {count} уже в {path} | Все {count} уже в {path}",
+    allAlreadyOut:
+      "{count} уже не в папке | Все {count} уже не в папке | Все {count} уже не в папке",
+    alreadyThere: "{count} уже был там | {count} уже были там | {count} уже были там",
+    alreadyThereOut:
+      "{count} уже был без папки | {count} уже были без папки | {count} уже были без папки",
+    entityMoveFailed:
+      "{count} объект не удалось переместить: {reason}. Он остаётся выбранным. | {count} объекта не удалось переместить: {reason}. Они остаются выбранными. | {count} объектов не удалось переместить: {reason}. Они остаются выбранными.",
     entityCheckCleared: "Выбор объектов снят: записи и объекты выбираются отдельно.",
     entryCheckCleared: "Выбор записей снят: записи и объекты выбираются отдельно.",
     undo: "Отменить",
@@ -3282,6 +3398,9 @@ const ru: MessageSchema = {
     noteSaved: "Заметка сохранена",
     deleted: "Удалено: «{name}»",
     deletedToTrash: "Удалено: «{name}». Восстановить можно в разделе Проверка → Недавно удалённые.",
+    /** The open entry, or one with unsaved edits, was deleted in HA (or got a new entity ID there). */
+    goneInHa: "«{name}» больше нет в Home Assistant.",
+    goneInHaUnsaved: "«{name}» больше нет в Home Assistant. Несохранённые изменения отброшены.",
     action: {
       run: "Выполнено: «{name}»",
       turnOn: "Включено: «{name}»",

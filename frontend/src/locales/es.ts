@@ -417,6 +417,7 @@ const es: MessageSchema = {
     open: "Abrir categorías",
     all: "Todas las entradas",
     uncategorized: "Sin categoría",
+    moveProgress: "{done} de {total} movidas",
     categories: "Categorías",
     folderOnly: "Solo carpeta: Home Assistant no tiene una categoría propia para ella.",
     expand: "Expandir",
@@ -1541,6 +1542,9 @@ const es: MessageSchema = {
     rename: "Renombrar (doble clic o F2)",
     check: "Seleccionar “{name}”",
     checkHint: "Selecciona para mover varias a la vez. Con Mayús, todo un rango.",
+    waitForMove: "Esperando a que termine el traslado",
+    movingInto: "Moviéndose a “{path}”. Enseguida queda libre.",
+    movingOut: "Saliendo de su carpeta. Enseguida queda libre.",
     bulk: "Entradas seleccionadas",
     checkedCount: "{count} seleccionadas",
     checkedEntities: "1 entidad seleccionada | {count} entidades seleccionadas",
@@ -1711,7 +1715,7 @@ const es: MessageSchema = {
       back: "Volver a los blueprints",
       kind: { automation: "Blueprint para automatizaciones", script: "Blueprint para scripts" },
       use: "Usar",
-      tabs: { recipe: "Ingredientes y flujo", users: "Usado por" },
+      tabs: { recipe: "Ingredientes y flujo", users: "Usado por", versions: "Versiones" },
       origin: {
         imported: "Importado",
         missing: "Falta el archivo; por eso aquí aparece el nombre del archivo.",
@@ -1792,6 +1796,13 @@ const es: MessageSchema = {
       title: "Nombre del blueprint",
       blueprintDescription: "Descripción",
       optionalWord: "opcional",
+      author: "Autor",
+      authorHint: "Va en el archivo cuando lo compartes. Queda vacío si no escribes nada.",
+      source: "Fuente (enlace)",
+      sourcePlaceholder: "https://… (opcional)",
+      sourceHint: "Dónde lo encuentran otros, p. ej. tu GitHub. Solo https.",
+      sourceStored: "Se guarda: {url} (sin usuario, consulta ni fragmento)",
+      sourceInvalid: "La fuente debe ser un enlace que empiece por https://.",
       stays: "«{name}» se queda como está.",
       saveNew: "Guardar en HA",
       savedNew: "Blueprint «{blueprint}» guardado. «{name}» sigue funcionando como antes.",
@@ -1855,6 +1866,16 @@ const es: MessageSchema = {
       newIngredientSub: "Obligatorio: cada automatización conecta su propio dispositivo",
       whichIngredient: "¿Qué ingrediente para «{what}»?",
       thingName: "Dispositivo",
+      sameName: {
+        device: "{name} (dispositivo)",
+        area: "{name} (área)",
+        inArea: "{name} ({area})",
+        deviceInArea: "{name} (dispositivo, {area})",
+        numbered: "{name} {number}",
+      },
+      /** A device block that names its entity by registry ID: device and entity stay fixed (0.17) */
+      pinnedDevice:
+        "Queda fijo en {name}. Para poder cambiarlo, usa un bloque con una entidad en lugar del dispositivo.",
       newThing: "Nuevo ingrediente «{name}»: cada automatización conecta su propio dispositivo.",
       changes: "1 cambio | {count} cambios",
       save: "Guardar en HA",
@@ -1870,6 +1891,12 @@ const es: MessageSchema = {
         default: "Nuevo valor predeterminado para «{name}»",
         words: "Nueva descripción para «{name}»",
         renamed: "«{name}» ahora se llama «{to}»",
+        identity: {
+          name: "Nombre nuevo",
+          description: "Nueva explicación corta",
+          author: "Autor cambiado",
+          sourceUrl: "Fuente cambiada",
+        },
         step: {
           added: "Paso añadido",
           moved: "Paso movido",
@@ -2085,6 +2112,7 @@ const es: MessageSchema = {
           "Las demás siguen sin cambios en la versión {from}. Para ello HomeAce guarda la versión {from} como archivo de blueprint propio; funciona también sin HomeAce.",
         moveIntro:
           "Las demás se quedan en su versión. Antes de pasar, HomeAce guarda una versión de cada automatización; su pestaña «Versiones» recupera el estado anterior.",
+        several: "Varias a la vez: desde «Usado por» del blueprint.",
         all: "Todas",
         none: "Ninguna",
         loading: "Comprobando …",
@@ -2229,6 +2257,82 @@ const es: MessageSchema = {
       save: "Guardar en HA",
       saved: "«{name}» está guardado.",
       replaced: "«{name}» está reemplazado.",
+    },
+    // "Blueprint teilen" (0.17): an own blueprint's saved state, each personal bit decided
+    share: {
+      button: "Compartir",
+      saveFirst: "Guarda primero: se comparte el estado guardado",
+      title: "Compartir blueprint",
+      beforeTitle: "Antes de que salga",
+      beforeHint:
+        "Esto pertenece a tu casa. Conviértelo en ingrediente para que cada uno elija el suyo, o déjalo ir así a propósito.",
+      noneTitle: "No se encontró nada personal.",
+      noneText:
+        "Ningún dispositivo fijo, móvil, dirección ni clave. Aun así, vuelve a leer tú mismo el nombre y la descripción.",
+      kind: {
+        entity: "Entidad fija",
+        device: "Dispositivo fijo",
+        area: "Área fija",
+        floor: "Planta fija",
+        label: "Etiqueta fija",
+        person: "Persona",
+        zone: "Zona",
+        phone: "Móvil",
+        webhook: "ID de webhook",
+        url: "Dirección",
+        coordinates: "Coordenadas",
+        secret: "Parece una clave",
+      },
+      where: {
+        flow: "En el flujo",
+        formula: "En una fórmula",
+        notify: "Notificación a este móvil",
+        default: "Valor por defecto de «{name}»",
+        blueprint: {
+          name: "En el nombre del blueprint",
+          description: "En la descripción del blueprint",
+        },
+        ingredient: {
+          name: "En el nombre de «{name}»",
+          description: "En la explicación de «{name}»",
+        },
+      },
+      hidden: "{count} hallazgo más | {count} hallazgos más",
+      hiddenWhere: "No listados uno a uno; marcados en el texto de abajo",
+      toIngredient: "Convertir en ingrediente",
+      toStep: "Ir al lugar",
+      keep: "Compartir así",
+      kept: "Va a propósito",
+      undo: "Deshacer",
+      keyWarning:
+        "Esto parece una clave. Quien tenga el archivo quizá pueda entrar en tu casa con ella. Compártelo solo si estás seguro de que no lo es.",
+      goesTitle: "Lo que se comparte",
+      clipboardClosed:
+        "El portapapeles no está disponible aquí. El texto de abajo está seleccionado: cópialo con Ctrl+C.",
+      fields: {
+        name: "Nombre",
+        description: "Explicación corta",
+        author: "Autor",
+        sourceUrl: "Fuente",
+      },
+      empty: "vacío",
+      staysTitle: "Lo que se queda contigo",
+      staysFile: "El archivo se llama «{file}», sin la carpeta y sin rastros de HomeAce.",
+      staysOlder:
+        "La versión anterior se queda contigo. | Las {count} versiones anteriores se quedan contigo.",
+      staysFlows: "Las automatizaciones hechas con este blueprint y sus valores se quedan contigo.",
+      refusedTitle: "Nuestra comprobación al importar rechaza el texto.",
+      shieldChecking: "Comprobando con nuestra comprobación al importar …",
+      shieldDone:
+        "Pasa nuestra comprobación al importar: quien lo obtenga recibe exactamente este texto.",
+      openCount:
+        "Queda {count} hallazgo abierto: decide primero, luego comparte. | Quedan {count} hallazgos abiertos: decide primero, luego comparte.",
+      waitCheck: "Comprobando …",
+      waitRefused: "Compartir solo funciona cuando nuestra comprobación acepta el texto.",
+      copy: "Copiar",
+      export: "Exportar",
+      copied: "Copiado. Lo mejor es pegarlo en el foro como bloque de código.",
+      exported: "Guardando «{file}».",
     },
     /** What an entity field asks for, by domain and device class (any = the domain itself). */
     thing: {
@@ -2534,6 +2638,8 @@ const es: MessageSchema = {
       tileTaken: "Ya está en “{name}”",
       tileMisfit: "No encaja en “{name}”",
       tileNoThing: "“{name}” no admite nada de la lista",
+      moving: "Esperando: hay un traslado en curso",
+      alreadyIn: "Ya está en “{name}” | Las {count} ya están en “{name}”",
     },
   },
   move: {
@@ -3213,6 +3319,14 @@ const es: MessageSchema = {
     entitiesMoved: "1 entidad está ahora en {path} | {count} entidades están ahora en {path}",
     entitiesMovedOut:
       "1 entidad ya no está en ninguna carpeta | {count} entidades ya no están en ninguna carpeta",
+    alreadyIn: "“{name}” ya está en {path}",
+    alreadyOut: "“{name}” ya no tiene carpeta",
+    allAlreadyIn: "1 ya está en {path} | Las {count} ya están en {path}",
+    allAlreadyOut: "1 ya no tiene carpeta | Las {count} ya no tienen carpeta",
+    alreadyThere: "1 ya estaba allí | {count} ya estaban allí",
+    alreadyThereOut: "1 ya no tenía carpeta | {count} ya no tenían carpeta",
+    entityMoveFailed:
+      "Una entidad no se pudo mover: {reason}. Sigue seleccionada. | {count} entidades no se pudieron mover: {reason}. Siguen seleccionadas.",
     entityCheckCleared:
       "Selección de entidades quitada: entradas y entidades se seleccionan por separado.",
     entryCheckCleared:
@@ -3261,6 +3375,10 @@ const es: MessageSchema = {
     noteSaved: "Nota guardada",
     deleted: "“{name}” eliminado",
     deletedToTrash: "“{name}” eliminado. Puedes recuperarlo en Revisión → Borrados hace poco.",
+    /** The open entry, or one with unsaved edits, was deleted in HA (or got a new entity ID there). */
+    goneInHa: "“{name}” ya no existe en Home Assistant.",
+    goneInHaUnsaved:
+      "“{name}” ya no existe en Home Assistant. Se descartaron tus cambios sin guardar.",
     action: {
       run: "“{name}” ejecutado",
       turnOn: "“{name}” encendido",

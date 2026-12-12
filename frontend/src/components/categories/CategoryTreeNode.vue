@@ -47,7 +47,20 @@
         @dblclick.stop="emit('startInlineRename', node.path)"
         >{{ node.name }}</span
       >
-      <span class="category-tree-node__count">{{ node.totalCount }}</span>
+      <!-- Rows on their way here (0.17.0, F2): a spinner and how many are through, not the count -->
+      <span
+        v-if="moveProgress"
+        class="category-tree-node__count category-tree-node__progress"
+        role="status"
+        :title="t('nav.moveProgress', moveProgress)"
+        :aria-label="t('nav.moveProgress', moveProgress)"
+      >
+        <span class="busy-spin" />
+        <span v-if="moveProgress.total > 1"
+          >{{ moveProgress.done }} / {{ moveProgress.total }}</span
+        >
+      </span>
+      <span v-else class="category-tree-node__count">{{ node.totalCount }}</span>
       <span class="category-tree-node__actions">
         <button
           class="category-tree-node__action"
@@ -132,6 +145,7 @@ import { useFillFrom } from "@/composables/blueprints/useFillFrom";
 import { useDragSession, vDropZone } from "@/composables/dragDrop/useDragSession";
 import { useEntryDropTarget } from "@/composables/dragDrop/useEntryDropTarget";
 import { useFolderDrag } from "@/composables/dragDrop/useFolderDrag";
+import { useMoveProgressStore } from "@/stores/moveProgressStore";
 import { folderColor } from "@/utils/categories/categoryPath";
 import { CONTEXT_KIND, contextKey } from "@/utils/contextMenu";
 import {
@@ -170,6 +184,9 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const session = useDragSession();
+const moves = useMoveProgressStore();
+/** Rows on their way into this folder: "done / total" instead of the count (0.17.0, F2). */
+const moveProgress = computed(() => moves.progressFor(props.node.path));
 const { fillFrom } = useFillFrom();
 const { isDropOver, zone: entryZone } = useEntryDropTarget({
   text: (count) =>
@@ -178,6 +195,7 @@ const { isDropOver, zone: entryZone } = useEntryDropTarget({
       : t("drag.folder", { name: props.node.name }),
   onEntryDropped: (entityId) => emit("dropEntry", props.node.path, entityId),
   onPlainEntityDropped: (entityId) => emit("dropEntity", props.node.path, entityId),
+  folder: { path: () => props.node.path, name: () => props.node.name },
   // 0.17-Fund 4: a blueprint of the list is filled in, landing in this folder
   blueprint: {
     text: () => t("drag.blueprintFolder", { name: props.node.name }),
@@ -254,8 +272,22 @@ const canDelete = computed(() => canDeleteFolder(props.node));
   font-weight: 600;
 }
 
+/* From the start of a drag (0.17.0): every fitting place lights up dashed, the one under the pointer
+   turns solid (--drop), places that do not fit step back. `data-drop` comes from v-drop-zone. */
+.category-tree-node[data-drop="ok"],
+.category-tree-node[data-drop="ok"]:hover {
+  outline: 1px dashed var(--accent);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--accent-soft) 50%, transparent);
+}
+
+.category-tree-node[data-drop="no"] {
+  opacity: 0.35;
+}
+
 .category-tree-node--drop,
 .category-tree-node--drop:hover {
+  outline: none;
   background: var(--accent-soft);
   box-shadow: inset 0 0 0 2px var(--accent);
 }
@@ -301,6 +333,15 @@ const canDelete = computed(() => canDeleteFolder(props.node));
 .category-tree-node:hover .category-tree-node__count,
 .category-tree-node--active .category-tree-node__count {
   display: none;
+}
+
+/* Rows on their way here (0.17.0, F2): the progress stays visible, also on hover and when selected. */
+.category-tree-node .category-tree-node__count.category-tree-node__progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  white-space: nowrap;
 }
 
 .category-tree-node__actions .row-menu-button {

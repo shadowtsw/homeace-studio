@@ -413,6 +413,7 @@ export default {
     open: "Kategorien öffnen",
     all: "Alle Einträge",
     uncategorized: "Ohne Kategorie",
+    moveProgress: "{done} von {total} verschoben",
     categories: "Kategorien",
     folderOnly: "Nur Ordner: In Home Assistant gibt es dafür keine eigene Kategorie.",
     expand: "Aufklappen",
@@ -1542,6 +1543,9 @@ export default {
     rename: "Umbenennen (Doppelklick oder F2)",
     check: "„{name}“ auswählen",
     checkHint: "Auswählen, um mehrere auf einmal zu verschieben. Mit Shift einen ganzen Bereich.",
+    waitForMove: "Wartet, bis das Verschieben fertig ist",
+    movingInto: "Wird gerade nach „{path}“ verschoben. Gleich wieder frei.",
+    movingOut: "Wird gerade aus dem Ordner genommen. Gleich wieder frei.",
     bulk: "Ausgewählte Einträge",
     checkedCount: "{count} ausgewählt",
     checkedEntities: "1 Entität ausgewählt | {count} Entitäten ausgewählt",
@@ -1716,7 +1720,7 @@ export default {
       back: "Zurück zu den Blueprints",
       kind: { automation: "Blueprint für Automationen", script: "Blueprint für Skripte" },
       use: "Verwenden",
-      tabs: { recipe: "Zutaten und Ablauf", users: "Benutzt von" },
+      tabs: { recipe: "Zutaten und Ablauf", users: "Benutzt von", versions: "Versionen" },
       origin: {
         imported: "Importiert",
         missing: "Die Datei fehlt; hier steht deshalb der Dateiname.",
@@ -1795,6 +1799,13 @@ export default {
       title: "Name der Blueprint",
       blueprintDescription: "Erklärung",
       optionalWord: "optional",
+      author: "Autor",
+      authorHint: "Steht in der Datei, wenn du sie teilst. Bleibt leer, wenn du nichts einträgst.",
+      source: "Quelle (Link)",
+      sourcePlaceholder: "https://… (optional)",
+      sourceHint: "Wo andere sie finden, z. B. dein GitHub. Nur https.",
+      sourceStored: "Gespeichert wird: {url} (ohne Benutzer, Query und Fragment)",
+      sourceInvalid: "Die Quelle muss ein Link mit https:// sein.",
       stays: "„{name}“ bleibt, wie sie ist.",
       saveNew: "In HA speichern",
       savedNew: "Blueprint „{blueprint}“ gespeichert. „{name}“ läuft weiter wie bisher.",
@@ -1856,6 +1867,16 @@ export default {
       newIngredientSub: "Pflicht: jede Automation schließt ihr eigenes Gerät an",
       whichIngredient: "Welche Zutat für „{what}“?",
       thingName: "Gerät",
+      sameName: {
+        device: "{name} (Gerät)",
+        area: "{name} (Bereich)",
+        inArea: "{name} ({area})",
+        deviceInArea: "{name} (Gerät, {area})",
+        numbered: "{name} {number}",
+      },
+      /** A device block that names its entity by registry ID: device and entity stay fixed (0.17) */
+      pinnedDevice:
+        "Bleibt fest auf {name}. Zum Austauschen einen Baustein mit Entität statt Gerät nehmen.",
       newThing: "Neue Zutat „{name}“: jede Automation schließt ihr eigenes Gerät an.",
       changes: "1 Änderung | {count} Änderungen",
       save: "In HA speichern",
@@ -1871,6 +1892,12 @@ export default {
         default: "Neue Vorgabe für „{name}“",
         words: "Neue Erklärung für „{name}“",
         renamed: "„{name}“ heißt jetzt „{to}“",
+        identity: {
+          name: "Neuer Name",
+          description: "Neue kurze Erklärung",
+          author: "Autor geändert",
+          sourceUrl: "Quelle geändert",
+        },
         step: {
           added: "Schritt hinzugefügt",
           moved: "Schritt verschoben",
@@ -2087,6 +2114,7 @@ export default {
           "Die anderen laufen unverändert auf Version {from} weiter. HomeAce hebt Version {from} dafür als eigene Blueprint-Datei auf; die läuft auch ohne HomeAce.",
         moveIntro:
           "Die anderen bleiben auf ihrer Version. Vor dem Umstellen legt HomeAce von jeder Automation eine Version ab; ihr Reiter „Versionen“ holt den alten Stand zurück.",
+        several: "Mehrere auf einmal: über „Benutzt von“ der Blueprint.",
         all: "Alle",
         none: "Keine",
         loading: "Wird geprüft …",
@@ -2235,6 +2263,81 @@ export default {
       save: "In HA speichern",
       saved: "„{name}“ ist gespeichert.",
       replaced: "„{name}“ ist ersetzt.",
+    },
+    // "Blueprint teilen" (0.17): an own blueprint's saved state, each personal bit decided
+    share: {
+      button: "Teilen",
+      saveFirst: "Erst speichern: geteilt wird der gespeicherte Stand",
+      title: "Blueprint teilen",
+      beforeTitle: "Bevor es rausgeht",
+      beforeHint:
+        "Das gehört zu deinem Zuhause. Mach es zur Zutat, dann wählt jeder sein eigenes, oder gib es bewusst so mit.",
+      noneTitle: "Nichts Persönliches gefunden.",
+      noneText:
+        "Keine festen Geräte, Handys, Adressen oder Schlüssel. Lies Name und Beschreibung trotzdem selbst noch einmal.",
+      kind: {
+        entity: "Feste Entität",
+        device: "Festes Gerät",
+        area: "Fester Bereich",
+        floor: "Feste Etage",
+        label: "Festes Label",
+        person: "Person",
+        zone: "Zone",
+        phone: "Handy",
+        webhook: "Webhook-ID",
+        url: "Adresse",
+        coordinates: "Koordinaten",
+        secret: "Sieht aus wie ein Schlüssel",
+      },
+      where: {
+        flow: "Im Ablauf",
+        formula: "In einer Formel",
+        notify: "Benachrichtigung an dieses Handy",
+        default: "Vorgabe von „{name}“",
+        blueprint: {
+          name: "Im Namen der Blueprint",
+          description: "In der Beschreibung der Blueprint",
+        },
+        ingredient: {
+          name: "Im Namen von „{name}“",
+          description: "In der Erklärung von „{name}“",
+        },
+      },
+      hidden: "{count} weiterer Fund | {count} weitere Funde",
+      hiddenWhere: "Nicht einzeln gelistet; im Text unten markiert",
+      toIngredient: "Zur Zutat machen",
+      toStep: "Zur Stelle",
+      keep: "So mitgeben",
+      kept: "Geht bewusst mit",
+      undo: "Zurücknehmen",
+      keyWarning:
+        "Das sieht aus wie ein Schlüssel. Wer die Datei hat, kommt damit vielleicht in dein Zuhause. Gib es nur mit, wenn du sicher bist, dass es keiner ist.",
+      goesTitle: "Was mitgeht",
+      clipboardClosed:
+        "Die Zwischenablage ist hier nicht erreichbar. Der Text unten ist markiert: mit Strg+C kopieren.",
+      fields: {
+        name: "Name",
+        description: "Kurze Erklärung",
+        author: "Autor",
+        sourceUrl: "Quelle",
+      },
+      empty: "leer",
+      staysTitle: "Was nicht mitgeht",
+      staysFile: "Die Datei heißt „{file}“, ohne den Ordner und ohne Spuren von HomeAce.",
+      staysOlder:
+        "Die ältere Version bleibt bei dir. | Die {count} älteren Versionen bleiben bei dir.",
+      staysFlows: "Automationen aus dieser Blueprint und ihre Werte bleiben bei dir.",
+      refusedTitle: "Unsere Prüfung beim Holen lehnt den Text ab.",
+      shieldChecking: "Wird mit unserer Prüfung beim Holen geprüft …",
+      shieldDone: "Geht durch unsere Prüfung beim Holen: Wer sie holt, bekommt genau diesen Text.",
+      openCount:
+        "Noch {count} Fund offen: erst entscheiden, dann teilen. | Noch {count} Funde offen: erst entscheiden, dann teilen.",
+      waitCheck: "Wird geprüft …",
+      waitRefused: "Teilen geht erst, wenn unsere Prüfung den Text annimmt.",
+      copy: "Kopieren",
+      export: "Exportieren",
+      copied: "Kopiert. Im Forum am besten als Codeblock einfügen.",
+      exported: "„{file}“ wird gespeichert.",
     },
     /** What an entity field asks for, by domain and device class (any = the domain itself). */
     thing: {
@@ -2539,6 +2642,8 @@ export default {
       tileTaken: "Ist schon in „{name}“",
       tileMisfit: "Passt nicht zu „{name}“",
       tileNoThing: "„{name}“ nimmt nichts aus der Liste",
+      moving: "Wartet: es wird gerade verschoben",
+      alreadyIn: "Liegt schon in „{name}“ | Alle {count} liegen schon in „{name}“",
     },
   },
   move: {
@@ -3221,6 +3326,14 @@ export default {
     entitiesMoved: "1 Entität liegt jetzt in {path} | {count} Entitäten liegen jetzt in {path}",
     entitiesMovedOut:
       "1 Entität liegt in keinem Ordner mehr | {count} Entitäten liegen in keinem Ordner mehr",
+    alreadyIn: "„{name}“ liegt schon in {path}",
+    alreadyOut: "„{name}“ liegt schon in keinem Ordner",
+    allAlreadyIn: "1 liegt schon in {path} | Alle {count} liegen schon in {path}",
+    allAlreadyOut: "1 liegt schon in keinem Ordner | Alle {count} liegen schon in keinem Ordner",
+    alreadyThere: "1 lag schon dort | {count} lagen schon dort",
+    alreadyThereOut: "1 lag schon in keinem Ordner | {count} lagen schon in keinem Ordner",
+    entityMoveFailed:
+      "Eine Entität ließ sich nicht verschieben: {reason}. Sie bleibt ausgewählt. | {count} Entitäten ließen sich nicht verschieben: {reason}. Sie bleiben ausgewählt.",
     entityCheckCleared:
       "Auswahl der Entitäten aufgehoben: Einträge und Entitäten wählst du getrennt aus.",
     entryCheckCleared:
@@ -3269,6 +3382,10 @@ export default {
     noteSaved: "Notiz gespeichert",
     deleted: "„{name}“ gelöscht",
     deletedToTrash: "„{name}“ gelöscht. Wiederherstellen unter Durchsicht → Kürzlich gelöscht.",
+    /** The open entry, or one with unsaved edits, was deleted in HA (or got a new entity ID there). */
+    goneInHa: "„{name}“ gibt es in Home Assistant nicht mehr.",
+    goneInHaUnsaved:
+      "„{name}“ gibt es in Home Assistant nicht mehr. Deine ungespeicherten Änderungen daran sind verworfen.",
     action: {
       run: "„{name}“ ausgeführt",
       turnOn: "„{name}“ eingeschaltet",

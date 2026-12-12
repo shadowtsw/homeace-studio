@@ -1,54 +1,64 @@
 <template>
   <section class="switch-as-settings" data-switch-as-settings>
-    <!-- Sections like "Eigenschaften", the way the group helper's tab has them -->
-    <section class="switch-as-settings__section">
-      <h3 class="switch-as-settings__title">{{ t("switchAs.settings.kind") }}</h3>
-      <div class="switch-as-settings__card">
-        <span class="switch-as-settings__value">
-          <span class="mdi" :class="kind ? SWITCH_AS_ICON[kind] : 'mdi-toggle-switch-outline'" />
-          {{ kind ? t(`switchAs.types.${kind}`) : entry.domain }}
-        </span>
-        <small>{{ t("switchAs.settings.kindFixed") }}</small>
-      </div>
-    </section>
+    <!-- Sections like "Eigenschaften", the way the group helper's tab has them; wide, the kind and
+         the switch left, the rest right (docs/ui/layout.md → "Wide screens") -->
+    <CardColumns>
+      <template #start>
+        <section class="switch-as-settings__section">
+          <h3 class="switch-as-settings__title">{{ t("switchAs.settings.kind") }}</h3>
+          <div class="switch-as-settings__card">
+            <span class="switch-as-settings__value">
+              <span
+                class="mdi"
+                :class="kind ? SWITCH_AS_ICON[kind] : 'mdi-toggle-switch-outline'"
+              />
+              {{ kind ? t(`switchAs.types.${kind}`) : entry.domain }}
+            </span>
+            <small>{{ t("switchAs.settings.kindFixed") }}</small>
+          </div>
+        </section>
 
-    <section class="switch-as-settings__section">
-      <h3 class="switch-as-settings__title">{{ t("switchAs.settings.switch") }}</h3>
-      <div class="switch-as-settings__card">
-        <button
-          v-if="switchEntity"
-          class="switch-as-settings__link"
-          type="button"
-          data-switch-as-switch
-          @click="openSwitch"
-        >
-          <span class="mdi mdi-toggle-switch-outline" />
-          <span>{{ switchEntity.name }}</span>
-          <small class="mono">{{ switchId }}</small>
-        </button>
-        <span v-else class="switch-as-settings__value mono">{{ switchId }}</span>
-        <small>{{ switchNote }}</small>
-      </div>
-    </section>
+        <section class="switch-as-settings__section">
+          <h3 class="switch-as-settings__title">{{ t("switchAs.settings.switch") }}</h3>
+          <div class="switch-as-settings__card">
+            <button
+              v-if="switchEntity"
+              class="switch-as-settings__link"
+              type="button"
+              data-switch-as-switch
+              @click="openSwitch"
+            >
+              <span class="mdi mdi-toggle-switch-outline" />
+              <span>{{ switchEntity.name }}</span>
+              <small class="mono">{{ switchId }}</small>
+            </button>
+            <span v-else class="switch-as-settings__value mono">{{ switchId }}</span>
+            <small>{{ switchNote }}</small>
+          </div>
+        </section>
+      </template>
 
-    <section v-if="kind && canInvert(kind)" class="switch-as-settings__section">
-      <h3 class="switch-as-settings__title">{{ t("switchAs.invert") }}</h3>
-      <div class="switch-as-settings__card">
-        <span class="switch-as-settings__value">
-          {{
-            entry.switchAs?.invert
-              ? t("switchAs.settings.invertYes", { state: t(`switchAs.invertOn.${kind}`) })
-              : t("detail.no")
-          }}
-        </span>
-        <small>{{ t("switchAs.settings.invertInHa") }}</small>
-      </div>
-    </section>
+      <template #end>
+        <section v-if="kind && canInvert(kind)" class="switch-as-settings__section">
+          <h3 class="switch-as-settings__title">{{ t("switchAs.invert") }}</h3>
+          <div class="switch-as-settings__card">
+            <span class="switch-as-settings__value">
+              {{
+                entry.switchAs?.invert
+                  ? t("switchAs.settings.invertYes", { state: t(`switchAs.invertOn.${kind}`) })
+                  : t("detail.no")
+              }}
+            </span>
+            <small>{{ t("switchAs.settings.invertInHa") }}</small>
+          </div>
+        </section>
 
-    <p class="switch-as-settings__note">
-      <span class="mdi mdi-information-outline" />
-      <span>{{ t("switchAs.settings.note") }}</span>
-    </p>
+        <p class="switch-as-settings__note">
+          <span class="mdi mdi-information-outline" />
+          <span>{{ t("switchAs.settings.note") }}</span>
+        </p>
+      </template>
+    </CardColumns>
   </section>
 </template>
 
@@ -56,6 +66,7 @@
 import { computed, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
 
+import CardColumns from "@/components/common/CardColumns.vue";
 import { DETAIL_TAB } from "@/constants/entries";
 import { canInvert, isSwitchAsKind, SWITCH_AS_ICON } from "@/constants/switchAs";
 import { useDetailTrailStore } from "@/stores/detailTrailStore";

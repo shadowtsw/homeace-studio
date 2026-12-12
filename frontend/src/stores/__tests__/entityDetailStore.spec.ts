@@ -51,6 +51,20 @@ describe("entityDetailStore", () => {
     logged.mockRestore();
   });
 
+  it("names the open entity HA answers as gone, and only that one (owner 11.12.)", async () => {
+    vi.mocked(fetchEntityProperties)
+      .mockRejectedValueOnce(new ApiError("ENTITY_NOT_FOUND", 404))
+      .mockRejectedValueOnce(new Error("offline"));
+    const store = useEntityDetailStore();
+
+    await store.load("input_boolean.gone");
+    expect(store.goneId).toBe("input_boolean.gone");
+
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    await store.load("input_boolean.other");
+    expect(store.goneId).toBeNull();
+  });
+
   it("applies a save only for the open entity", async () => {
     vi.mocked(fetchEntityProperties).mockResolvedValueOnce(props("light.a"));
     const store = useEntityDetailStore();

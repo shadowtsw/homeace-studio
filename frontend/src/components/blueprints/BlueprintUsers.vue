@@ -128,6 +128,7 @@ const groups = computed(() =>
 <style scoped>
 .blueprint-users {
   display: grid;
+  container: blueprint-users / inline-size;
   gap: 6px;
 }
 
@@ -197,5 +198,35 @@ const groups = computed(() =>
 
 .blueprint-users__main .blueprint-users__sub--err {
   color: var(--err);
+}
+
+/* Wide (docs/ui/layout.md → "Wide screens"): one flat line, the note right behind the name, and
+   "Auf Version N" right behind the count instead of at the far edge. */
+@container blueprint-users (min-width: 1100px) {
+  .blueprint-users__row {
+    padding-block: 7px;
+  }
+
+  .blueprint-users__icon {
+    width: 26px;
+    height: 26px;
+    font-size: 16px;
+  }
+
+  .blueprint-users__main {
+    display: flex;
+    align-items: baseline;
+    gap: 0;
+  }
+
+  .blueprint-users__main small::before {
+    margin: 0 7px;
+    color: var(--faint);
+    content: "·";
+  }
+
+  .blueprint-users__spacer {
+    display: none;
+  }
 }
 </style>

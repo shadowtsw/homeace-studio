@@ -29,6 +29,12 @@ const SWITCHED_STATE: Partial<Record<EntryAction, string>> = {
   [ENTRY_ACTION.turnOff]: STATE_OFF,
 };
 
+/**
+ * An entry HomeAce takes away itself: deleted (`opens`: what shows in its place, e.g. the switch of a
+ * "Schalter als …"), or renamed to a new entity ID (the caller opens the new one).
+ */
+export type OwnRemoval = { reason: "delete"; opens: string | null } | { reason: "rename" };
+
 export const useEntriesStore = defineStore("entries", () => {
   const entries = ref<Entry[]>([]);
   const isLoading = ref(false);
@@ -43,6 +49,12 @@ export const useEntriesStore = defineStore("entries", () => {
    * that arrives after a newer one would show the older list again (review B3-02).
    */
   let lastRequest = 0;
+  /**
+   * Entries HomeAce itself takes away (deleting, a new entity ID), until the list shows them gone:
+   * their disappearance is no news from HA (`useGoneEntries`). A list answered before the change can
+   * still arrive after it, so a mark stays until the entry is seen gone, not only while the request runs.
+   */
+  const ownRemovals = new Map<string, OwnRemoval>();
 
   async function load(): Promise<void> {
     const request = ++lastRequest;
@@ -145,11 +157,17 @@ export const useEntriesStore = defineStore("entries", () => {
   function moveEntries({
     entityIds,
     categoryPath,
+    onStep,
   }: {
     entityIds: readonly string[];
     categoryPath: string | null;
+    /** After each entry, moved or not: the folder's counter moves on (0.17.0). */
+    onStep?: () => void;
   }): Promise<{ failed: { entityId: string; error: unknown }[] }> {
-    return moveEach(entityIds.map((entityId) => ({ entityId, categoryPath })));
+    return moveEach(
+      entityIds.map((entityId) => ({ entityId, categoryPath })),
+      onStep,
+    );
   }
 
   /**
@@ -159,6 +177,7 @@ export const useEntriesStore = defineStore("entries", () => {
    */
   async function moveEach(
     moves: readonly { entityId: string; categoryPath: string | null }[],
+    onStep?: () => void,
   ): Promise<{ failed: { entityId: string; error: unknown }[] }> {
     const failed: { entityId: string; error: unknown }[] = [];
     const before = moveLocally(moves);
@@ -170,6 +189,7 @@ export const useEntriesStore = defineStore("entries", () => {
         } catch (error) {
           failed.push({ entityId, error });
         }
+        onStep?.();
       }
 
       putBack({ entityIds: failed.map((item) => item.entityId), before });
@@ -295,11 +315,55 @@ export const useEntriesStore = defineStore("entries", () => {
   async function deleteEntry(entry: Entry): Promise<void> {
     const isFlow = entry.kind === "automation" || entry.kind === "script";
 
-    if (isFlow) await deleteFlowRequest(entry.entityId);
-    else if (entry.kind === "scene") await deleteSceneRequest(entry.entityId);
-    else await deleteHelperRequest(entry.entityId);
+    // "Wieder als Schalter …": the switch is back and opens in place of the deleted helper
+    await removing({
+      entityId: entry.entityId,
+      removal: { reason: "delete", opens: entry.switchAs?.switchId ?? null },
+      work: async () => {
+        if (isFlow) await deleteFlowRequest(entry.entityId);
+        else if (entry.kind === "scene") await deleteSceneRequest(entry.entityId);
+        else await deleteHelperRequest(entry.entityId);
 
-    await load();
+        await load();
+      },
+    });
+  }
+
+  /**
+   * Runs `work` with `entityId` marked as taken away by HomeAce. If the work fails, the mark goes;
+   * otherwise it stays until the list shows the entry gone (`takeOwnRemoval`).
+   */
+  async function removing<T>({
+    entityId,
+    removal,
+    work,
+  }: {
+    entityId: string;
+    removal: OwnRemoval;
+    work: () => Promise<T>;
+  }): Promise<T> {
+    ownRemovals.set(entityId, removal);
+    try {
+      const result = await work();
+      // Seen gone already (the mark is used up), or never in the list (a plain entity)
+      if (!entries.value.some((entry) => entry.entityId === entityId)) ownRemovals.delete(entityId);
+      return result;
+    } catch (error) {
+      ownRemovals.delete(entityId);
+      throw error;
+    }
+  }
+
+  /** Whether HomeAce is taking this entity away right now (a plain entity has no list row to wait for). */
+  function isRemoving(entityId: string): boolean {
+    return ownRemovals.has(entityId);
+  }
+
+  /** Why HomeAce took this entry away, if it did; the mark is used up. */
+  function takeOwnRemoval(entityId: string): OwnRemoval | null {
+    const removal = ownRemovals.get(entityId) ?? null;
+    ownRemovals.delete(entityId);
+    return removal;
   }
 
   return {
@@ -320,5 +384,8 @@ export const useEntriesStore = defineStore("entries", () => {
     updateExtras,
     createFlow,
     deleteEntry,
+    removing,
+    isRemoving,
+    takeOwnRemoval,
   };
 });

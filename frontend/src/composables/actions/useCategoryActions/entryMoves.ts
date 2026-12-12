@@ -5,11 +5,15 @@ import { moveEntityToFolder } from "@/services/editorService";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
+import { useMoveProgressStore } from "@/stores/moveProgressStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { EntityOption } from "@/types/editor";
 
-/** Moving entries and plain entities into folders: one, or the ticked ones together. */
+/**
+ * Moving entries and plain entities into folders: one, or the ticked ones together. While a move
+ * is on its way, its rows wait faded and locked, and the target folder counts (moveProgressStore).
+ */
 export function useEntryMoves({
   isBusy,
   showError,
@@ -21,11 +25,19 @@ export function useEntryMoves({
   const entriesStore = useEntriesStore();
   const lookups = useLookupsStore();
   const messages = useMessagesStore();
+  const moves = useMoveProgressStore();
   const studio = useStudioStore();
   const toasts = useToastStore();
 
   const movingIds = ref<string[] | null>(null);
   const movingEntity = ref<EntityOption | null>(null);
+
+  /** It lies there already: said instead of doing nothing (0.17.0, F5b). */
+  function showAlreadyThere({ name, path }: { name: string; path: string | null }): void {
+    toasts.show({
+      text: path ? t("toast.alreadyIn", { name, path }) : t("toast.alreadyOut", { name }),
+    });
+  }
 
   async function moveEntry({
     entityId,
@@ -35,11 +47,14 @@ export function useEntryMoves({
     categoryPath: string | null;
   }): Promise<void> {
     const entry = entriesStore.entries.find((item) => item.entityId === entityId);
-
-    // Dropping an entry on the folder it is already in does nothing.
-    if (!entry || entry.categoryPath === categoryPath) return;
+    if (!entry) return;
+    if (entry.categoryPath === categoryPath) {
+      showAlreadyThere({ name: entry.name, path: categoryPath });
+      return;
+    }
 
     isBusy.value = true;
+    const run = moves.start({ target: categoryPath, ids: [entityId] });
 
     try {
       await entriesStore.moveEntry({ entityId, categoryPath });
@@ -50,6 +65,7 @@ export function useEntryMoves({
     } catch (error) {
       showError(error);
     } finally {
+      moves.finish(run);
       isBusy.value = false;
     }
   }
@@ -61,15 +77,21 @@ export function useEntryMoves({
     entityId: string;
     categoryPath: string | null;
   }): Promise<void> {
-    // Already there, or HA has no registry entry for it (then it cannot have a folder)
     const entity = lookups.entities.find((item) => item.entityId === entityId);
-    if (!entity || entity.categoryPath === categoryPath) return;
+    if (!entity) return;
+    // HA has no registry entry for it (then it cannot have a folder)
     if (!entity.isInRegistry) {
       toasts.show({ text: t("entityRow.hintNoFolder"), tone: "error" });
       return;
     }
+    if (entity.categoryPath === categoryPath) {
+      showAlreadyThere({ name: entity.name, path: categoryPath });
+      movingEntity.value = null;
+      return;
+    }
 
     isBusy.value = true;
+    const run = moves.start({ target: categoryPath, ids: [entityId] });
 
     try {
       // Move in HA, then read the entities again so list and tree show it
@@ -86,6 +108,7 @@ export function useEntryMoves({
     } catch (error) {
       showError(error);
     } finally {
+      moves.finish(run);
       isBusy.value = false;
     }
   }
@@ -98,20 +121,57 @@ export function useEntryMoves({
     categoryPath: string | null;
   }): Promise<void> {
     if (entityIds.length === 0) return;
+    movingIds.value = null;
 
-    isBusy.value = true;
+    // Only what really moves counts; the ones there already are named (0.17.0, F5)
+    const known = entriesStore.entries.filter((entry) => entityIds.includes(entry.entityId));
+    const toMove = known
+      .filter((entry) => entry.categoryPath !== categoryPath)
+      .map((entry) => entry.entityId);
+    const already = known.length - toMove.length;
 
-    try {
-      const { failed } = await entriesStore.moveEntries({ entityIds, categoryPath });
-      const moved = entityIds.length - failed.length;
-
-      if (moved > 0) {
+    if (toMove.length === 0) {
+      const only = known[0];
+      if (known.length === 1 && only) showAlreadyThere({ name: only.name, path: categoryPath });
+      else if (known.length > 1) {
+        const count = known.length;
         toasts.show({
           text: categoryPath
-            ? t("toast.movedMany", { count: moved, path: categoryPath }, moved)
-            : t("toast.movedOutMany", { count: moved }, moved),
+            ? t("toast.allAlreadyIn", { count, path: categoryPath }, count)
+            : t("toast.allAlreadyOut", { count }, count),
         });
       }
+      studio.setChecked({ entityIds, isChecked: false });
+      return;
+    }
+
+    isBusy.value = true;
+    const run = moves.start({ target: categoryPath, ids: toMove });
+
+    try {
+      const { failed } = await entriesStore.moveEntries({
+        entityIds: toMove,
+        categoryPath,
+        onStep: () => moves.step(run, 1),
+      });
+      const moved = toMove.length - failed.length;
+
+      const parts: string[] = [];
+      if (moved > 0) {
+        parts.push(
+          categoryPath
+            ? t("toast.movedMany", { count: moved, path: categoryPath }, moved)
+            : t("toast.movedOutMany", { count: moved }, moved),
+        );
+      }
+      if (already > 0) {
+        parts.push(
+          categoryPath
+            ? t("toast.alreadyThere", { count: already }, already)
+            : t("toast.alreadyThereOut", { count: already }, already),
+        );
+      }
+      if (parts.length > 0) toasts.show({ text: parts.join(" · ") });
 
       if (failed.length > 0) {
         const reason = messages.textFor({
@@ -124,12 +184,12 @@ export function useEntryMoves({
         });
       }
 
-      movingIds.value = null;
       studio.setChecked({
         entityIds: entityIds.filter((id) => !failed.some((item) => item.entityId === id)),
         isChecked: false,
       });
     } finally {
+      moves.finish(run);
       isBusy.value = false;
     }
   }

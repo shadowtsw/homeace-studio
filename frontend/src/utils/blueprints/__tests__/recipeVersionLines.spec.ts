@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { INGREDIENT_ROLE, type Ingredient, type Recipe } from "@/core/blueprints/recipe";
 
-import { ingredientLines, namedFlow } from "../recipeVersionLines";
+import { ingredientLines, namedFlow, placeNamesOf } from "../recipeVersionLines";
 
 const recipe = ({
   ingredients,
@@ -13,6 +13,42 @@ const recipe = ({
 }): Recipe => ({ ingredients, flow }) as unknown as Recipe;
 
 describe("recipe version lines", () => {
+  it("keeps a device block's device and entity in ID form, named by placeNamesOf", () => {
+    const made = recipe({
+      ingredients: [
+        { key: "lamp_device", name: "Floor lamp (Gerät)" },
+        { key: "lamp", name: "Floor lamp" },
+      ],
+      flow: {
+        conditions: [
+          {
+            condition: "device",
+            device_id: { "!input": "lamp_device" },
+            domain: "light",
+            entity_id: { "!input": "lamp" },
+            type: "is_off",
+          },
+          { condition: "state", entity_id: { "!input": "lamp" }, state: "off" },
+        ],
+      },
+    });
+
+    expect(namedFlow(made).conditions).toEqual([
+      {
+        condition: "device",
+        device_id: "homeace_input.lamp_device",
+        domain: "light",
+        entity_id: "homeace_input.lamp",
+        type: "is_off",
+      },
+      { condition: "state", entity_id: "Floor lamp", state: "off" },
+    ]);
+    expect(placeNamesOf(made)).toEqual({
+      "homeace_input.lamp_device": "Floor lamp (Gerät)",
+      "homeace_input.lamp": "Floor lamp",
+    });
+  });
+
   it("shows each input place by its ingredient's name", () => {
     const flow = namedFlow(
       recipe({

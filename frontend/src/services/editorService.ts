@@ -76,3 +76,36 @@ export async function moveEntityToFolder({
     body: { categoryPath },
   });
 }
+
+/** What HA did with one entity of a batch (`POST /api/entities/move`). */
+export const ENTITY_MOVE_STATUS = {
+  moved: "moved",
+  /** It was in that folder already. */
+  unchanged: "unchanged",
+  /** HA has no registry entry for it (any more). */
+  notInRegistry: "notInRegistry",
+  failed: "failed",
+} as const;
+export type EntityMoveStatus = (typeof ENTITY_MOVE_STATUS)[keyof typeof ENTITY_MOVE_STATUS];
+
+/** At most this many in one request; the backend refuses more. */
+export const ENTITY_MOVE_MAX = 100;
+
+/**
+ * Several plain entities into one folder (null: out of their folders) in one request: the backend
+ * reads HA's registry once instead of once per entity. One that fails does not stop the others.
+ *
+ * @returns What happened to each, in the order given.
+ */
+export function moveEntitiesToFolder({
+  entityIds,
+  categoryPath,
+}: {
+  entityIds: readonly string[];
+  categoryPath: string | null;
+}): Promise<{ entityId: string; status: EntityMoveStatus }[]> {
+  return apiPost<{ entityId: string; status: EntityMoveStatus }[]>({
+    path: "/entities/move",
+    body: { entityIds, categoryPath },
+  });
+}

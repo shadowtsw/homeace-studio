@@ -409,6 +409,7 @@ const en: MessageSchema = {
     open: "Open categories",
     all: "All entries",
     uncategorized: "Uncategorized",
+    moveProgress: "{done} of {total} moved",
     categories: "Categories",
     folderOnly: "Folder only: Home Assistant has no category of its own for it.",
     expand: "Expand",
@@ -1528,6 +1529,9 @@ const en: MessageSchema = {
     rename: "Rename (double click or F2)",
     check: "Select “{name}”",
     checkHint: "Select to move several at once. With Shift, a whole range.",
+    waitForMove: "Waiting until the move is done",
+    movingInto: "Being moved to “{path}”. Free again in a moment.",
+    movingOut: "Being taken out of its folder. Free again in a moment.",
     bulk: "Selected entries",
     checkedCount: "{count} selected",
     checkedEntities: "1 entity selected | {count} entities selected",
@@ -1698,7 +1702,7 @@ const en: MessageSchema = {
       back: "Back to the blueprints",
       kind: { automation: "Blueprint for automations", script: "Blueprint for scripts" },
       use: "Use",
-      tabs: { recipe: "Ingredients and flow", users: "Used by" },
+      tabs: { recipe: "Ingredients and flow", users: "Used by", versions: "Versions" },
       origin: {
         imported: "Imported",
         missing: "The file is missing, so the file name stands here.",
@@ -1778,6 +1782,13 @@ const en: MessageSchema = {
       title: "Blueprint name",
       blueprintDescription: "Description",
       optionalWord: "optional",
+      author: "Author",
+      authorHint: "Goes into the file when you share it. Stays empty unless you type something.",
+      source: "Source (link)",
+      sourcePlaceholder: "https://… (optional)",
+      sourceHint: "Where others find it, e.g. your GitHub. https only.",
+      sourceStored: "Saved as: {url} (without user, query and fragment)",
+      sourceInvalid: "The source must be a link starting with https://.",
       stays: "“{name}” stays as it is.",
       saveNew: "Save to HA",
       savedNew: "Blueprint “{blueprint}” saved. “{name}” keeps running as before.",
@@ -1838,6 +1849,16 @@ const en: MessageSchema = {
       newIngredientSub: "Required: each automation connects its own device",
       whichIngredient: "Which ingredient for “{what}”?",
       thingName: "Device",
+      sameName: {
+        device: "{name} (device)",
+        area: "{name} (area)",
+        inArea: "{name} ({area})",
+        deviceInArea: "{name} (device, {area})",
+        numbered: "{name} {number}",
+      },
+      /** A device block that names its entity by registry ID: device and entity stay fixed (0.17) */
+      pinnedDevice:
+        "Stays fixed on {name}. To make it swappable, use a block with an entity instead of the device.",
       newThing: "New ingredient “{name}”: each automation connects its own device.",
       changes: "1 change | {count} changes",
       save: "Save to HA",
@@ -1853,6 +1874,12 @@ const en: MessageSchema = {
         default: "New default for “{name}”",
         words: "New description for “{name}”",
         renamed: "“{name}” is now called “{to}”",
+        identity: {
+          name: "New name",
+          description: "New short explanation",
+          author: "Author changed",
+          sourceUrl: "Source changed",
+        },
         step: {
           added: "Step added",
           moved: "Step moved",
@@ -2065,6 +2092,7 @@ const en: MessageSchema = {
           "The others keep running unchanged on version {from}. For that, HomeAce keeps version {from} as a blueprint file of its own; it runs without HomeAce too.",
         moveIntro:
           "The others stay on their version. Before moving, HomeAce keeps a version of each automation; its “Versions” tab brings the old state back.",
+        several: "Several at once: through the blueprint’s “Used by”.",
         all: "All",
         none: "None",
         loading: "Checking …",
@@ -2209,6 +2237,81 @@ const en: MessageSchema = {
       save: "Save in HA",
       saved: "“{name}” is saved.",
       replaced: "“{name}” is replaced.",
+    },
+    // "Blueprint teilen" (0.17): an own blueprint's saved state, each personal bit decided
+    share: {
+      button: "Share",
+      saveFirst: "Save first: the saved state is what gets shared",
+      title: "Share blueprint",
+      beforeTitle: "Before it goes out",
+      beforeHint:
+        "This belongs to your home. Make it an ingredient so everyone picks their own, or let it go as it is on purpose.",
+      noneTitle: "Nothing personal found.",
+      noneText:
+        "No fixed devices, phones, addresses or keys. Still read the name and description once more yourself.",
+      kind: {
+        entity: "Fixed entity",
+        device: "Fixed device",
+        area: "Fixed area",
+        floor: "Fixed floor",
+        label: "Fixed label",
+        person: "Person",
+        zone: "Zone",
+        phone: "Phone",
+        webhook: "Webhook ID",
+        url: "Address",
+        coordinates: "Coordinates",
+        secret: "Looks like a key",
+      },
+      where: {
+        flow: "In the flow",
+        formula: "In a formula",
+        notify: "Notification to this phone",
+        default: "Default of “{name}”",
+        blueprint: {
+          name: "In the blueprint's name",
+          description: "In the blueprint's description",
+        },
+        ingredient: {
+          name: "In the name of “{name}”",
+          description: "In the explanation of “{name}”",
+        },
+      },
+      hidden: "{count} more finding | {count} more findings",
+      hiddenWhere: "Not listed one by one; marked in the text below",
+      toIngredient: "Make it an ingredient",
+      toStep: "Go to the place",
+      keep: "Share as it is",
+      kept: "Goes along on purpose",
+      undo: "Take back",
+      keyWarning:
+        "This looks like a key. Whoever has the file might get into your home with it. Only share it if you are sure it is none.",
+      goesTitle: "What goes along",
+      clipboardClosed:
+        "The clipboard cannot be reached here. The text below is selected: copy it with Ctrl+C.",
+      fields: {
+        name: "Name",
+        description: "Short explanation",
+        author: "Author",
+        sourceUrl: "Source",
+      },
+      empty: "empty",
+      staysTitle: "What stays with you",
+      staysFile: "The file is called “{file}”, without the folder and without traces of HomeAce.",
+      staysOlder: "The older version stays with you. | The {count} older versions stay with you.",
+      staysFlows: "Automations made from this blueprint and their values stay with you.",
+      refusedTitle: "Our check for getting blueprints refuses the text.",
+      shieldChecking: "Being checked with our check for getting blueprints …",
+      shieldDone:
+        "Passes our check for getting blueprints: whoever gets it gets exactly this text.",
+      openCount:
+        "{count} finding still open: decide first, then share. | {count} findings still open: decide first, then share.",
+      waitCheck: "Checking …",
+      waitRefused: "Sharing works once our check accepts the text.",
+      copy: "Copy",
+      export: "Export",
+      copied: "Copied. Best pasted into the forum as a code block.",
+      exported: "Saving “{file}”.",
     },
     /** What an entity field asks for, by domain and device class (any = the domain itself). */
     thing: {
@@ -2511,6 +2614,8 @@ const en: MessageSchema = {
       tileTaken: "Already in “{name}”",
       tileMisfit: "Does not fit “{name}”",
       tileNoThing: "“{name}” takes nothing from the list",
+      moving: "Waiting: a move is under way",
+      alreadyIn: "Already in “{name}” | All {count} are already in “{name}”",
     },
   },
   move: {
@@ -3179,6 +3284,14 @@ const en: MessageSchema = {
     entitiesMoved: "1 entity is now in {path} | {count} entities are now in {path}",
     entitiesMovedOut:
       "1 entity is no longer in a folder | {count} entities are no longer in a folder",
+    alreadyIn: "“{name}” is already in {path}",
+    alreadyOut: "“{name}” is already in no folder",
+    allAlreadyIn: "1 is already in {path} | All {count} are already in {path}",
+    allAlreadyOut: "1 is already in no folder | All {count} are already in no folder",
+    alreadyThere: "1 was there already | {count} were there already",
+    alreadyThereOut: "1 was in no folder already | {count} were in no folder already",
+    entityMoveFailed:
+      "One entity could not be moved: {reason}. It stays selected. | {count} entities could not be moved: {reason}. They stay selected.",
     entityCheckCleared: "Entities unselected: entries and entities are selected separately.",
     entryCheckCleared: "Entries unselected: entries and entities are selected separately.",
     undo: "Undo",
@@ -3223,6 +3336,10 @@ const en: MessageSchema = {
     noteSaved: "Note saved",
     deleted: 'Deleted "{name}"',
     deletedToTrash: 'Deleted "{name}". Restore it under Check-up → Recently deleted.',
+    /** The open entry, or one with unsaved edits, was deleted in HA (or got a new entity ID there). */
+    goneInHa: '"{name}" no longer exists in Home Assistant.',
+    goneInHaUnsaved:
+      '"{name}" no longer exists in Home Assistant. Your unsaved changes to it were discarded.',
     action: {
       run: 'Ran "{name}"',
       turnOn: 'Switched on "{name}"',

@@ -23,6 +23,19 @@
         <h1>{{ row.name }}</h1>
         <p>{{ originLine }}</p>
       </div>
+      <!-- "Teilen" (0.17, owner 11.12.): own blueprints only, always through the share page -->
+      <button
+        v-if="canShare"
+        class="btn blueprint-detail__share"
+        type="button"
+        :disabled="isOwnDirty"
+        :title="isOwnDirty ? t('blueprints.share.saveFirst') : undefined"
+        :aria-describedby="isOwnDirty ? 'blueprint-share-why' : undefined"
+        data-blueprint-share-open
+        @click="openShare"
+      >
+        <span class="mdi mdi-share-variant-outline" />{{ t("blueprints.share.button") }}
+      </button>
       <button
         v-if="canUse"
         class="btn btn--primary blueprint-detail__use"
@@ -33,6 +46,15 @@
       >
         <span class="mdi mdi-plus" />{{ t("blueprints.detail.use") }}
       </button>
+      <!-- What is shared is the saved state: said before the click, not after (question 4) -->
+      <p
+        v-if="canShare && isOwnDirty"
+        id="blueprint-share-why"
+        class="blueprint-detail__share-why"
+        data-share-save-first
+      >
+        {{ t("blueprints.share.saveFirst") }}
+      </p>
     </header>
 
     <!-- HA cannot load the file or it is gone: why, where it lies, and who stands still -->
@@ -95,7 +117,9 @@
           @open="(number) => (openVersion = number)"
         />
         <template v-else>
-          <div v-if="row.description" class="blueprint-detail__desc">
+          <!-- An own blueprint: name, explanation, author, source; saved by the save line (q. A) -->
+          <OwnIdentityCard v-if="ownDraft" :draft="ownDraft" class="blueprint-detail__identity" />
+          <div v-else-if="row.description" class="blueprint-detail__desc">
             <p :class="{ 'is-clamped': !isDescriptionOpen }">{{ row.description }}</p>
             <button
               v-if="isLongDescription"
@@ -134,6 +158,7 @@
           </div>
           <RecipeView
             v-else
+            ref="recipeView"
             v-model:marked="marked"
             :recipe="ownDraft?.recipe ?? read.view.checked.recipe"
             :flow-id="blueprintKey(row)"
@@ -203,20 +228,18 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import SaveFooter from "@/components/common/SaveFooter.vue";
-import { useOwnChangeText } from "@/composables/blueprints/useOwnChangeText";
+import { useOwnSave } from "@/composables/blueprints/useOwnSave";
 import type { Recipe } from "@/core/blueprints/recipe";
-import { ApiError } from "@/services/api";
-import { fetchRunning, type UpdatePlan } from "@/services/blueprintsService";
+import { sharedText } from "@/core/blueprints/share";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
+import { useBlueprintShareStore } from "@/stores/blueprintShareStore";
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
-import { useCheckupStore } from "@/stores/checkupStore";
 import { useOwnBlueprintStore } from "@/stores/ownBlueprintStore";
-import { useToastStore } from "@/stores/toastStore";
-import { ownChanges } from "@/utils/blueprints/ownChanges";
+import { plainCopy } from "@/utils/plainCopy";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import {
@@ -226,17 +249,11 @@ import {
   isUnusable,
   sourceHost,
 } from "@/utils/blueprints/blueprintList";
-import {
-  planNotices,
-  sameNotices,
-  targetRows,
-  type PlanNotice,
-  type TargetRow,
-} from "@/utils/blueprints/versionTargets";
 
 import BlueprintUsers from "./BlueprintUsers.vue";
 import BlueprintVersionDialog from "./BlueprintVersionDialog.vue";
 import BlueprintVersions from "./BlueprintVersions.vue";
+import OwnIdentityCard from "./OwnIdentityCard.vue";
 import RecipeView from "./RecipeView.vue";
 import VersionTargetDialog from "./VersionTargetDialog.vue";
 
@@ -244,9 +261,6 @@ const TABS_ALL = ["recipe", "users", "versions"] as const;
 type BlueprintTab = (typeof TABS_ALL)[number];
 /** Longer descriptions start folded to a few lines. */
 const LONG_DESCRIPTION = 200;
-/** After the last change, what saving would do is asked again (S14: said before saving). */
-const PREVIEW_DELAY = 800;
-const DROP_CHANGED = "BLUEPRINT_VERSIONS_DROP_CHANGED";
 
 /**
  * One blueprint in the detail column (0.17 scenes A1 and A2): where it comes from, "Verwenden",
@@ -270,26 +284,10 @@ const blueprints = useBlueprintsStore();
 const messages = useMessagesStore();
 const fillStore = useBlueprintFillStore();
 const own = useOwnBlueprintStore();
-const toasts = useToastStore();
-const changeText = useOwnChangeText();
 const versions = useBlueprintVersionsStore();
-const checkup = useCheckupStore();
 const marked = ref<string | null>(null);
-/**
- * The dialog "Für welche Automationen soll Version N gelten?"; rows null while the plan loads.
- * `from`: the version the others keep; `dropping`: what saving may drop (`allowDrop`).
- */
-const saving = ref<{
-  number: number;
-  from: number;
-  rows: TargetRow[] | null;
-  notices: PlanNotice[];
-  dropping: number[];
-} | null>(null);
-/** What saving the draft would do, asked while it has changes; null before the first answer. */
-const preview = ref<UpdatePlan | null>(null);
-/** Saving without the dialog asks first; the save line is busy meanwhile. */
-const isPlanning = ref(false);
+const share = useBlueprintShareStore();
+const recipeView = useTemplateRef("recipeView");
 /** The version open in the compare dialog. */
 const openVersion = ref<number | null>(null);
 
@@ -348,171 +346,18 @@ watch(
   { immediate: true },
 );
 
-const changes = computed(() => (ownDraft.value ? ownChanges(ownDraft.value) : []));
-/** The save line's words; a version brought back says so first ("Version 2 zurückgeholt"). */
-const noteWords = computed(() => {
-  const restored = ownDraft.value?.restoredFrom;
-  const words = changes.value.map(changeText);
-  return restored ? [t("blueprints.versions.restored", { number: restored }), ...words] : words;
-});
-/** The note saving sends; asking what saving would do sends the same (it counts towards the size). */
-const noteText = computed(() => noteWords.value.join(", "));
-const changesNote = computed(() => {
-  const words = noteWords.value;
-  return words.length > 2 ? `${words.slice(0, 2).join(", ")} …` : words.join(", ");
-});
-const saveLabel = computed(() => {
-  const count = changes.value.length;
-  return count > 0 || !ownDraft.value?.restoredFrom
-    ? t("blueprints.own.changes", { count }, count)
-    : t("blueprints.versions.restored", { number: ownDraft.value.restoredFrom });
-});
-const blockedBy = computed(() => {
-  const count = ownDraft.value?.missing.length ?? 0;
-  return count > 0 ? t("blueprints.own.blockedMissing", { count }, count) : null;
-});
-
-/** Automations on the main file; those on older versions are not touched by saving. */
-const mainUsers = computed(() => {
-  const older = new Set((row.value?.older ?? []).map((item) => item.entityId));
-  return (row.value?.users ?? []).filter((entityId) => !older.has(entityId));
-});
-
-/** Notices above the save line; the one about the outside change only when no dialog asks. */
-function footerNoticesOf(plan: UpdatePlan | null): PlanNotice[] {
-  return planNotices({ plan, t }).filter(
-    (notice) => notice.kind !== "outside" || mainUsers.value.length === 0,
-  );
-}
-const footerNotices = computed(() => footerNoticesOf(preview.value));
-
-// While the draft has changes, ask what saving would do, a moment after the last change
-let previewTimer: ReturnType<typeof setTimeout> | undefined;
-let previewAsked = 0;
-watch(
-  () => [ownDraft.value?.recipe, noteText.value, ownDraft.value && own.isDirty(ownDraft.value)],
-  () => {
-    clearTimeout(previewTimer);
-    if (!ownDraft.value?.target || !own.isDirty(ownDraft.value)) {
-      previewAsked += 1;
-      preview.value = null;
-      return;
-    }
-    previewTimer = setTimeout(() => void refreshPreview().catch(() => undefined), PREVIEW_DELAY);
-  },
-  { deep: true, immediate: true },
-);
-onBeforeUnmount(() => clearTimeout(previewTimer));
-
-/** The newest answer wins; a failure keeps the last one (saving asks again anyway). */
-async function refreshPreview(): Promise<UpdatePlan | null> {
-  const draft = ownDraft.value;
-  if (!draft?.target) return null;
-  const asked = ++previewAsked;
-  const plan = await own.plan(draft, noteText.value);
-  if (asked === previewAsked) preview.value = plan;
-  return plan;
-}
-
-/**
- * Saving the next version. While automations run on it, the dialog asks which of them get it;
- * the others stay on the version so far (its frozen copy). Without the dialog, something new to
- * say (the file changed outside, versions that drop) shows above the save line first; the next
- * click saves.
- */
-async function askSave(): Promise<void> {
-  const draft = ownDraft.value;
-  const current = row.value;
-  if (!draft?.target || !current) return;
-  if (mainUsers.value.length === 0) {
-    const shown = footerNotices.value;
-    isPlanning.value = true;
-    let plan: UpdatePlan | null;
-    try {
-      plan = await refreshPreview();
-    } catch (error) {
-      toasts.show({
-        text: messages.textFor({ error, fallback: t("blueprints.own.saveFailed") }),
-        tone: "error",
-      });
-      return;
-    } finally {
-      isPlanning.value = false;
-    }
-    if (!plan) return;
-    // Something the owner has not seen yet: it shows above the save line, the next click saves
-    preview.value = plan;
-    if (!sameNotices(shown, footerNoticesOf(plan))) return;
-    await saveDraft([], plan.dropping);
-    return;
-  }
-  const known = preview.value;
-  const number = known?.next ?? currentNumber.value + 1;
-  saving.value = {
-    number,
-    from: known?.outside ?? currentNumber.value,
-    rows: null,
-    notices: planNotices({ plan: known, t }),
-    dropping: known?.dropping ?? [],
-  };
-  try {
-    const [plan, running] = await Promise.all([refreshPreview(), fetchRunning(mainUsers.value)]);
-    if (!saving.value || !plan) return;
-    const from = plan.outside ?? currentNumber.value;
-    saving.value = {
-      number: plan.next,
-      from,
-      rows: targetRows({
-        plan: plan.rows.map((item) => ({ ...item, number: from })),
-        next: draft.recipe,
-        before: () => draft.base,
-        running: new Set(running),
-      }),
-      notices: planNotices({ plan, t }),
-      dropping: plan.dropping,
-    };
-  } catch (error) {
-    saving.value = null;
-    toasts.show({
-      text: messages.textFor({ error, fallback: t("blueprints.own.saveFailed") }),
-      tone: "error",
-    });
-  }
-}
-
-/**
- * `picked`: the automations that run the new version; all others stay on the version so far.
- * `allowDrop`: the versions the owner was told drop out; saving drops no other one.
- */
-async function saveDraft(picked: string[], allowDrop: number[]): Promise<void> {
-  const draft = ownDraft.value;
-  const current = row.value;
-  if (!draft || !current) return;
-  const chosen = new Set(picked);
-  const stayOn = mainUsers.value.filter((entityId) => !chosen.has(entityId));
-  try {
-    await own.save(draft, { stayOn, note: noteText.value, allowDrop });
-    saving.value = null;
-    marked.value = null;
-    toasts.show({
-      text:
-        stayOn.length > 0
-          ? t("blueprints.versions.savedStay", { count: stayOn.length }, stayOn.length)
-          : t("blueprints.own.saved"),
-    });
-    await Promise.all([versions.load(current), checkup.load()]);
-  } catch (error) {
-    saving.value = null;
-    toasts.show({
-      text: messages.textFor({ error, fallback: t("blueprints.own.saveFailed") }),
-      tone: "error",
-    });
-    // Something else would drop now: the line above the save button shows it before the next try
-    if (error instanceof ApiError && error.messageId === DROP_CHANGED) {
-      void refreshPreview().catch(() => undefined);
-    }
-  }
-}
+// Saving the next version: the save line's words, notices before saving, the dialog, the save
+const {
+  saving,
+  isPlanning,
+  noteWords,
+  changesNote,
+  saveLabel,
+  blockedBy,
+  footerNotices,
+  askSave,
+  saveDraft,
+} = useOwnSave({ ownDraft, row, currentNumber, marked });
 
 /** "Version N zurückholen …": a draft with its content; saving makes it the next version. */
 function restoreVersion({ number, recipe }: { number: number; recipe: Recipe }): void {
@@ -535,6 +380,31 @@ const canUse = computed(
     !isUnusable(row.value) &&
     read.value?.status === "ok" &&
     read.value.view.checked.isOk,
+);
+
+const canShare = computed(() => canUse.value && row.value?.isOwn === true);
+const isOwnDirty = computed(() => Boolean(ownDraft.value && own.isDirty(ownDraft.value)));
+
+/** "Teilen": the share page for the saved state (never a draft: the button waits for saving). */
+function openShare(): void {
+  const current = row.value;
+  const checked = read.value?.status === "ok" ? read.value.view.checked : null;
+  if (!current || !checked?.isOk || isOwnDirty.value) return;
+  share.start(current, sharedText(plainCopy(checked.recipe)));
+}
+
+// "Zur Zutat machen" on the share page: back here, on the recipe, at the place (question 3)
+watch(
+  () => [share.jump, recipeView.value] as const,
+  ([jump, view]) => {
+    const current = row.value;
+    if (!jump || !view || !current) return;
+    const target = share.takeJump(blueprintKey(current));
+    if (!target) return;
+    activeTab.value = "recipe";
+    void nextTick(() => view.goTo(target));
+  },
+  { immediate: true, flush: "post" },
 );
 
 /** "Verwenden": fill it in to a new automation or script (scene A3), in place of this page. */
@@ -636,6 +506,13 @@ const originLine = computed(() => {
   margin: 0;
   color: var(--muted);
   font-size: 13px;
+}
+
+/* Under the head's buttons, why "Teilen" waits (dummy version 85) */
+.blueprint-detail__head .blueprint-detail__share-why {
+  flex: 1 0 100%;
+  margin-top: -4px;
+  text-align: right;
 }
 
 .blueprint-detail__tabs {

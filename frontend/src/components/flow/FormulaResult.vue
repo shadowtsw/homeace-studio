@@ -39,7 +39,7 @@ import { computed, toRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { useFormulaResult } from "@/composables/templates/useFormulaResult";
-import { MAX_TEMPLATE_LENGTH } from "@/constants/templates";
+import { TEMPLATE_MAX_LENGTH } from "@/core/sensors/templateCheck";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { closestEntityId, unknownEntityIdsIn } from "@/utils/templates/formulaPatterns";
 import { resultText } from "@/utils/templates/resultText";
@@ -87,7 +87,7 @@ const resultLine = computed((): string => {
       return t("flow.formula.emptyFormula");
     case "tooLong":
       return t("flow.formula.tooLong", {
-        max: MAX_TEMPLATE_LENGTH.toLocaleString(locale.value),
+        max: TEMPLATE_MAX_LENGTH.toLocaleString(locale.value),
       });
     case "computing":
       return t("flow.formula.computing");

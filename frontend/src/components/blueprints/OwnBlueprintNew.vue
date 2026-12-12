@@ -5,40 +5,18 @@
         <span class="mdi mdi-arrow-left" />{{ current.from.name }}
       </button>
       <div class="own-new__kicker">{{ t("blueprints.own.makeKicker") }}</div>
-      <h1>{{ current.recipe.name.trim() || t("blueprints.own.noName") }}</h1>
+      <h1>{{ title }}</h1>
       <p>{{ t("blueprints.own.makeHint") }}</p>
     </header>
 
     <div class="own-new__scroll">
       <div class="own-new__body">
-        <!-- One card like "Identität" of a new automation (docs/ui/layout.md → "Edit fields") -->
-        <FormSection :title="t('detail.identity')" data-own-identity>
-          <FormField v-slot="{ field }" :label="t('blueprints.own.title')" is-required>
-            <input
-              ref="nameInput"
-              v-bind="field"
-              v-model="current.recipe.name"
-              class="field-input"
-              :class="{ 'is-missing': required.isMarked('name') }"
-              :aria-invalid="required.isMarked('name') || undefined"
-              :disabled="isSaved"
-              maxlength="200"
-              autocomplete="off"
-              data-own-name
-            />
-          </FormField>
-          <FormField v-slot="{ field }" :label="t('blueprints.own.blueprintDescription')">
-            <input
-              v-bind="field"
-              v-model="current.recipe.description"
-              class="field-input"
-              :placeholder="t('blueprints.own.optionalWord')"
-              :disabled="isSaved"
-              maxlength="2000"
-              autocomplete="off"
-            />
-          </FormField>
-        </FormSection>
+        <OwnIdentityCard
+          ref="identity"
+          :draft="current"
+          :is-disabled="isSaved"
+          :is-name-marked="required.isMarked('name')"
+        />
 
         <RecipeView
           v-model:marked="marked"
@@ -125,11 +103,10 @@ import { computed, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
-import FormField from "@/components/common/FormField.vue";
-import FormSection from "@/components/common/FormSection.vue";
 import SaveFooter from "@/components/common/SaveFooter.vue";
 import { useRequiredFields } from "@/composables/forms/useRequiredFields";
 import { checkAdopt } from "@/core/blueprints/adopt";
+import { ownSourceUrl } from "@/core/blueprints/identity";
 import { CATEGORY_FILTER } from "@/constants/entries";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
@@ -138,6 +115,7 @@ import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
 import { plainCopy } from "@/utils/plainCopy";
 
+import OwnIdentityCard from "./OwnIdentityCard.vue";
 import RecipeView from "./RecipeView.vue";
 
 /**
@@ -161,12 +139,17 @@ const blueprints = useBlueprintsStore();
 const messages = useMessagesStore();
 const toasts = useToastStore();
 const studio = useStudioStore();
-const nameInput = useTemplateRef("nameInput");
+const identity = useTemplateRef("identity");
 const marked = ref<string | null>(null);
 const isLeaving = ref(false);
 const isAdopting = ref(false);
 
 const current = computed(() => own.fresh);
+/** The blueprint's name as typed so far, or "Ohne Namen". */
+const title = computed(() => {
+  const name = current.value?.recipe.name.trim() ?? "";
+  return name === "" ? t("blueprints.own.noName") : name;
+});
 const isSaved = computed(() => Boolean(current.value?.savedAs));
 
 const required = useRequiredFields(() => [
@@ -174,13 +157,16 @@ const required = useRequiredFields(() => [
     key: "name",
     label: t("blueprints.own.title"),
     isEmpty: !current.value?.recipe.name.trim(),
-    focusTarget: () => nameInput.value,
+    focusTarget: () => identity.value?.nameInput ?? null,
   },
 ]);
 
 const blockedBy = computed(() => {
   const count = current.value?.missing.length ?? 0;
-  return count > 0 ? t("blueprints.own.blockedMissing", { count }, count) : null;
+  if (count > 0) return t("blueprints.own.blockedMissing", { count }, count);
+  return current.value && ownSourceUrl(current.value.recipe.sourceUrl) === null
+    ? t("blueprints.own.sourceInvalid")
+    : null;
 });
 
 // Another automation: nothing stays marked

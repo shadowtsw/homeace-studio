@@ -49,7 +49,8 @@ Disabled entries have no state and cannot act (`supportsAction`). The header sho
   opens with its name in inline rename.
 - **Disable:** asks first and lists who still uses the entry (dependencies).
 - **Delete:** removes the flow from its file or the helper from HA, then its extras and its category if
-  that became empty and HomeAce owns it.
+  that became empty and HomeAce owns it. The details close (the switch of a "Schalter als …" opens), see
+  [../ui/detail.md](../ui/detail.md#when-the-open-entry-is-gone-0170).
 
 ## Pitfalls
 

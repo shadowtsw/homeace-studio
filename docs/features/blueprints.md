@@ -26,7 +26,9 @@ the automation's head, "Benutzt von" and the check-up (E3 c), "Datei entfernen" 
 nobody uses (E3 d), and "Läuft gerade" in the save line. Point 6 adds own steps in a place (a lane
 with the app's flow editor inside the blueprint's flow, A3 and A4), YAML fields for inputs without
 a field of their own (read in the backend's worker), and a warning when a newer version drops a place
-that has own steps.
+that has own steps. Sharing (owner 11.12., dummy version 85) adds "Teilen" for own blueprints with
+the page "Blueprint teilen" and the card "Identität" (name, explanation, author, source) on every own
+blueprint ([Sharing an own blueprint](#sharing-an-own-blueprint)).
 Not yet: helpers for durations, "Ansehen, was sich ändert" before replacing a blueprint.
 
 ## Words
@@ -64,6 +66,8 @@ Not yet: helpers for durations, "Ansehen, was sich ändert" before replacing a b
 | Coverage of field kinds | `core/blueprints/coverage.ts` |
 | Own blueprint edits: fixed / optional / required, open and fix places, unused ingredients drop out | `core/blueprints/ownEdit.ts` |
 | Before switching a flow onto its blueprint: same flow with these values? | `core/blueprints/adopt.ts` |
+| Sharing: what is personal ("Bevor es rausgeht"), the text that goes out, its file name | `core/blueprints/privateBits.ts`, `core/blueprints/share.ts` |
+| The card "Identität": limits, the source link as stored (https only) | `core/blueprints/identity.ts` |
 | HA check probes: save, overwrite, frozen copy | `scripts/ha-check/checks-blueprints.mjs` |
 | Backend: list, read, check, import, delete | `backend/src/blueprints/blueprints.service.ts`, `blueprints.controller.ts` |
 | Backend: YAML reader with HA's rules, only `!input` | `backend/src/blueprints/check/ha-yaml.ts` |
@@ -103,7 +107,7 @@ Not yet: helpers for durations, "Ansehen, was sich ändert" before replacing a b
 | Filling in (A3): form state, suggestions per area, the cards "Identität" (name, icon, labels) and "Ort" (folder, area) and the row "Gleich einschalten" (0.17-Fund 1, `FormSection`), create | `stores/blueprintFillStore.ts`, `components/blueprints/BlueprintFill.vue` |
 | A tile's words for a thing ("ein Bewegungsmelder"; domain and device class → `blueprints.thing.*`) | `utils/blueprints/ingredientText.ts` (`thingWordKey`) |
 | Navigation counts of what fits while a thing or a helper value is marked | `fitCountsFor`, `helperFitCountsFor` in `fillCandidates.ts`, used by `StudioNav.vue` |
-| "Nur meine" (large blueprint, finished entry): switch, kept tiles; what counts as own | `RecipeCard.vue` (`isMine` from `BlueprintValuesView.vue`) |
+| "Nur meine" (large blueprint, finished entry): switch, kept tiles; what counts as own | `RecipeCard.vue` (`isMine` from `composables/blueprints/useValueTiles.ts`, used by `BlueprintValuesView.vue`) |
 | A helper in place of a value: which helpers, ID or formula, read back | `utils/blueprints/helperValues.ts` (on `valueModesAt`) |
 | Dragging a row of the fill list onto a tile (0.17-Fund 2): what a drop does or why not, the tile zones and their light | `utils/blueprints/tileDrop.ts`, `composables/blueprints/useFillTileDrop.ts`, `FillListRow.vue` (press), `RecipeCard.vue` (`tileZoneOf`) |
 | Dragging a blueprint onto a folder of the navigation (0.17-Fund 4): fill in, landing there | `BlueprintList.vue` (press), `CategoryTreeNode.vue` (`blueprint` of `useEntryDropTarget`), `composables/blueprints/useFillFrom.ts` |
@@ -112,26 +116,28 @@ Not yet: helpers for durations, "Ansehen, was sich ändert" before replacing a b
 | Own steps in a place (point 6): the lane inside the slot block, its own editing scope | `components/blueprints/SlotLane.vue` (handed to `FlowBlock` through `RECIPE_MARKS.slotLane`, values through `SLOT_STEPS` from `RecipeView`), `utils/blueprints/slotSteps.ts` |
 | A YAML field (point 6): text in the `CodeEditor`, check through the backend, what holds saving back | `components/blueprints/FillYamlField.vue` (in `BlueprintFillList`), `yamlTexts` / `yamlOpen` in `stores/blueprintFillStore.ts`; the editor: [layout.md → Consistency](../ui/layout.md#consistency) |
 | "Je nachdem" (D1): where it is offered, start rows, demo values, the try-out row | `utils/blueprints/conditionalValues.ts` |
-| "Je nachdem" dialog: rows with "⋮", "Sonst", "Ausprobieren"; which ingredient it is open for | `ConditionalDialog.vue`, `ConditionalRow.vue`, `ConditionalValueInput.vue`, `ConditionalTryOut.vue`, `stores/conditionalStore.ts` (mounted in `BlueprintFill` and `BlueprintValuesView`; opened by the list row and the tile) |
+| "Je nachdem" dialog: rows with "⋮", "Sonst", "Ausprobieren"; which ingredient it is open for | `ConditionalDialog.vue`, `ConditionalRow.vue`, `ConditionalValueInput.vue`, `ConditionalTryOut.vue`, `stores/conditionalStore.ts`, rows, menu and what is open in `composables/blueprints/useConditionalDraft.ts`, `useConditionalPopover.ts`, `useConditionalRequired.ts` (mounted in `BlueprintFill` and `BlueprintValuesView`; opened by the list row and the tile) |
 | The list column "Passt zu: …" (A3 and A4), narrowed by the navigation | `BlueprintFillList.vue`, `FillListRow.vue`, `utils/blueprints/fillCandidates.ts` |
 | Value shapes (single, list, target), durations, home facts | `utils/blueprints/fillValues.ts` |
-| Changing values (A4): the flow tab, drafts per entry | `components/blueprints/BlueprintValuesView.vue`, `EntryFlowTab.vue`, `draftsStore.blueprintValues` |
+| Changing values (A4): the flow tab, drafts per entry | `components/blueprints/BlueprintValuesView.vue` (tile texts in `useValueTiles.ts`), `EntryFlowTab.vue`, `draftsStore.blueprintValues` |
 | "Blueprint holen" (A5): "Import Blueprint" link unpacked (`unpackImportLink`), link → raw file, fetch with limits, file read | `utils/blueprints/fetchBlueprint.ts` |
 | A5 steps (start, checking, refused, preview), save new / copy / replace | `stores/blueprintImportStore.ts`, `components/blueprints/BlueprintImport.vue` (button in `BlueprintList.vue`) |
 | Why a text was refused, in one sentence (an unknown key by name and input) | `utils/blueprints/gateProblemText.ts` |
 | "Nur sichtbar, wenn …" of an ingredient (`visible`), in the tile's window | `utils/blueprints/visibleText.ts`, `IngredientWindow.vue` |
 | Drafts of own blueprints (B new, E existing): modes, words, flow changes, save, switch over | `stores/ownBlueprintStore.ts` |
 | B page ("Blueprint daraus machen"): name, recipe, save line, then "umstellen" | `components/blueprints/OwnBlueprintNew.vue` (opened from `EntryDetailHeader.vue` and the entry's context menu, shown by `StudioDetail.vue`) |
-| Editing on the recipe page: drag zones, "Fest eingestellt", window with mode switch, context menu on places | `RecipeView.vue`, `RecipeCard.vue`, `FixedTile.vue`, `IngredientWindow.vue`, `utils/blueprints/placeMenu.ts` |
+| Editing on the recipe page: drag zones, "Fest eingestellt", window with mode switch, context menu on places | `RecipeView.vue` with `composables/blueprints/useRecipePlaces.ts` (modes, dragging, context menu) and `useRecipeFlowEdit.ts` (flow editor: changes, "Welche Zutat?", "Wert ändern"), `RecipeCard.vue`, `FixedTile.vue`, `IngredientWindow.vue`, `utils/blueprints/placeMenu.ts` |
 | Fixed values in the flow (chips with an editor), marker flow back to `!input` | `utils/blueprints/ownPlaces.ts`, `unmarkedFlow` in `utils/blueprints/recipeFlow.ts` |
 | The save line's list of changes | `utils/blueprints/ownChanges.ts`, `composables/blueprints/useOwnChangeText.ts` |
+| The card "Identität" (name, explanation, author, source) in B and on every own blueprint | `components/blueprints/OwnIdentityCard.vue`, `editIdentity` in `stores/ownBlueprintStore.ts` |
+| "Blueprint teilen": the page, its state (open, decisions, check, jump), where a finding is changed, framed lines | `components/blueprints/BlueprintShare.vue` (button in `BlueprintDetail.vue`, shown by `StudioDetail.vue`), `stores/blueprintShareStore.ts`, `utils/blueprints/shareBits.ts`, `goTo` in `RecipeView.vue`, `utils/downloadText.ts` |
 | Versions (package 6): list per blueprint, the move dialog's state, moving, "Wert eintragen …", "Datei entfernen" | `stores/blueprintVersionsStore.ts` |
-| "Für welche Automationen soll Version N gelten?" (save and move): rows, hints, picks | `components/blueprints/VersionTargetDialog.vue`, `utils/blueprints/versionTargets.ts`; save in `BlueprintDetail.vue` (`askSave`), move in `BlueprintMoveDialog.vue` (mounted in `StudioDialogs.vue`) |
-| Tab "Versionen" (E3 a) and its compare dialog with "Version N zurückholen …" | `BlueprintVersions.vue`, `BlueprintVersionDialog.vue`, `utils/blueprints/recipeVersionLines.ts`; the restored draft in `ownBlueprintStore.restoreInto` |
+| "Für welche Automationen soll Version N gelten?" (save and move): rows, hints, picks | `components/blueprints/VersionTargetDialog.vue`, `utils/blueprints/versionTargets.ts`; save in `BlueprintDetail.vue` through `composables/blueprints/useOwnSave.ts` (`askSave`), move in `BlueprintMoveDialog.vue` (mounted in `StudioDialogs.vue`) |
+| Tab "Versionen" (E3 a) and its compare dialog with "Version N zurückholen …" | `BlueprintVersions.vue`, `BlueprintVersionDialog.vue` (on the shared frame `versions/VersionDialogFrame.vue`), `utils/blueprints/recipeVersionLines.ts`; the restored draft in `ownBlueprintStore.restoreInto` |
 | Frozen copies folded into their blueprint's row (`older`), `byUser` still per file | `foldCopies` in `utils/blueprints/blueprintList.ts`, `stores/blueprintsStore.ts` (`allRows`, `rows`) |
 | "Aus Blueprint: X · Version 2, es gibt Version 3" and "Auf Version N umstellen …" in the automation | `EntryDetailHeader.vue`; the list row's mark and tooltip in `EntryListRow.vue` |
 | "Auf älteren Versionen" in "Benutzt von" | `BlueprintUsers.vue` |
-| An automation on an older version: its own version's tiles; "Wert eintragen …" and "Läuft gerade" | `BlueprintValuesView.vue` (`filling`, running poll every 5 s) |
+| An automation on an older version: its own version's tiles; "Wert eintragen …" and "Läuft gerade" | `BlueprintValuesView.vue` (`filling`), running poll every 5 s in `composables/blueprints/useRunningNote.ts` |
 
 `core/` is copied to the frontend and the backend (see [recipes.md](../recipes.md#shared-code-in-core)).
 
@@ -223,7 +229,16 @@ checks the value again.
 **Own blueprint** (B): "Blueprint daraus machen" (head of an automation or script without a blueprint,
 or its context menu) → `ownBlueprint.startFromEntry` → `recipeFromAutomation` +
 `withThingsAsIngredients` → `OwnBlueprintNew`: things required, everything else under "Fest
-eingestellt". A place moves by dragging between the groups, the context menu (`data-ctx="place:…"`)
+eingestellt". Ingredients are named after their thing (`utils/blueprints/thingNames.ts`):
+an entity by its name, a device by the device (from `lookups.deviceContext` and the flow's
+`deviceNames`), an area by the area. A device or area whose name another thing of the flow has gets
+`blueprints.own.sameName` ("Floor lamp (Gerät)"). Names still the same get the area (entities from
+the entity list, devices from `GET /api/devices`): "Floor lamp (Wohnzimmer)", a device "Floor lamp
+(Gerät, Wohnzimmer)"; still the same, a number from the second on ("Floor lamp 2", never a name in
+use). Only a proposal on new blueprints, shown and changeable before saving; saved ones keep their
+names, HA renames nothing. A device block that names its entity by registry ID keeps its device
+fixed (`isPinnedDeviceBlock`, see Pitfalls), with the hint `blueprints.own.pinnedDevice` at the
+block while making or editing. A place moves by dragging between the groups, the context menu (`data-ctx="place:…"`)
 or the window's switch (`ownEdit.ts`: `openPlace`, `setRole`, `fixPlace`). Save → `POST
 /api/blueprints/own` → worker check (`checkRecipe`) → free path in `homeace/` → `blueprint/save`
 without overwrite → version 1 in its history. The automation stays as it was.
@@ -240,12 +255,12 @@ back through `unmarkedFlow` to `!input`, ingredients without a place drop out (`
 toast names them). A new step asks "Welche Zutat?" for its thing. The save line lists the changes;
 with no automation on the main file, saving writes at once (`PUT …/own`, `stayOn: []`), unless the
 plan it asks first has something not shown yet (see below): then that line shows and the next click
-saves. While the draft has changes, `BlueprintDetail` asks `POST …/own/plan` 0.8 s after the last
+saves. While the draft has changes, `BlueprintDetail` (`useOwnSave`) asks `POST …/own/plan` 0.8 s after the last
 change (`preview`) and shows above the save line which versions would drop for the size, and, with
 no dialog to come, that the file was changed outside HomeAce (`planNotices`).
 
 **Next version** (E, dialog "Für welche Automationen soll Version N gelten?"):
-`BlueprintDetail.askSave` → `POST …/own/plan` and `POST …/flows/running` → `VersionTargetDialog`
+`useOwnSave.askSave` (in `BlueprintDetail`) → `POST …/own/plan` and `POST …/flows/running` → `VersionTargetDialog`
 (a row with a missing required value is never picked; the same notices above the list, known from
 the preview when it opens, so the fixed-height dialog does not jump) → `PUT …/own` with `stayOn` =
 the ones not picked, the save line's words as `note` and the plan's `dropping` as `allowDrop`
@@ -254,8 +269,9 @@ file changed outside kept as a version first →
 frozen copy of the version so far (`frozenRecipe`, checked again) → `blueprint/save` → each automation
 in `stayOn` moves onto it (`EditorService.moveToBlueprint`: keep its state as a version, three saves)
 → main file overwritten (`allow_override`) → version N+1. **Forward** (E3 c):
-`blueprintVersions.openMove` (from the head: only this automation; from "Benutzt von" and the
-check-up: as given) → `GET …/own/behind` (per automation on a copy: what the newest misses or drops)
+`blueprintVersions.openMove` (from the head or the check-up card "Ältere Version": only this
+automation, `isFromEntry`, and the dialog adds "Mehrere auf einmal: über „Benutzt von“ der
+Blueprint."; from "Benutzt von": every one on an older version) → `GET …/own/behind` (per automation on a copy: what the newest misses or drops)
 + `POST …/flows/running` + the recipes of the versions involved → the same dialog in mode `move` →
 per picked automation `GET` its values → only keys the newest still has (`valuesFor`) → `POST
 …/flows/:entityId/move` → values checked against that version → `moveToBlueprint`; a copy nobody uses
@@ -267,6 +283,58 @@ marked; "Speichern und umstellen" sends the move with these values. **Bringing a
 (E3 a): "Version N zurückholen …" only makes a draft (`restoreInto`); saving it goes through the
 dialog above and gives it a new number. The frontend shows `fillRecipe` / `dryRunInputForBlueprint`
 before anything is saved.
+
+## Sharing an own blueprint
+
+Owner 11.12. (dummy version 85, sharing questions 1–9 and A–C; handover
+`Übergaben/0.17-blueprint-teilen.md` in internals). Only own blueprints are shared (imported ones and
+HA's own show their origin instead), like only own themes.
+
+**Call chain:** "Teilen" in the head of `BlueprintDetail` (left of "Verwenden", own and usable ones
+only; grey with "Erst speichern: geteilt wird der gespeicherte Stand" while the draft has changes)
+→ `blueprintShare.start(row, sharedText(recipe))` with a plain copy of the **saved** recipe (never the
+draft) → `StudioDetail` shows `BlueprintShare` in place of the blueprint → the store sends the text to
+`POST /api/blueprints/check` (the check of "Blueprint holen", lane for texts from outside: the round
+trip) → the page lists `privateBitsIn(recipe)`, shows the text read-only in the `CodeEditor` with the
+lines of open findings framed (`linesOf`), the four fields of "Identität", and what stays at home →
+"Kopieren" (`navigator.clipboard`; closed: the text is selected for Ctrl+C and a line says so) or
+"Exportieren" (`downloadText`, `<file>.yaml` without the folder, `sharedFileName`). Nothing is sent to
+HomeAce's backend but the check; nothing is written.
+
+**Findings** (`core/blueprints/privateBits.ts`): fixed entity, device, area, floor and label IDs (in
+the flow, in defaults of ingredients, quoted or `states.x.y` in formulas), `person.*`, `zone.*` but
+`zone.home`, a registry ID (32 hex) under `entity_id` (device blocks keep those), `notify.mobile_app_*`, `webhook_id`, addresses (shown without query), coordinates, and
+keys: values under key names like `token` / `password` / `api_key`, keys in an address's query,
+`Bearer …`, and long runs mixing letters and digits (at least 24 characters, 4 changes between
+letters and digits, so names made of words stay out). Also the words of the blueprint and of its
+ingredients. `sun.sun` and `zone.home` never. Keys first, at most 100, the rest counted ("Und N
+weitere", one "So mitgeben" for them). Action names are no things (`light.turn_on` never counts).
+
+**Each finding is decided** (questions 2, 3, 9, B, C): "Zur Zutat machen" for a default or the words
+of an ingredient (its window) and for a fixed value (its tile's window with "Fest / Optional /
+Pflicht"); "Zur Stelle" for an action name or a formula (the step is framed, changed in the flow
+editor; "Aktionsname als Zutat" is a later point). Both close the page and jump on the recipe page
+(`shareTargetOf`, `RecipeView.goTo`, taken by `BlueprintDetail` from `blueprintShare.jump`). "So
+mitgeben" lets one go on purpose; a key then gets a red line in the finding, no window.
+"Zurücknehmen" opens it again. Decisions are never kept: they belong to the open page and the text it
+shows; leaving, another blueprint or a new saved state starts over. Copying and exporting stay grey
+with the reason in the action row until every finding is decided and the check has taken the text.
+
+**Card "Identität"** (question 6 and A): `OwnIdentityCard` in "Blueprint daraus machen" and at the top
+of the tab "Zutaten und Ablauf" of every own blueprint: name, short explanation, author and source
+link; all plain text with the limits of `IDENTITY_MAX_LENGTH`, empty unless typed (never the HA user
+name). A change goes through the save line ("Autor geändert", "Quelle geändert") and makes a new
+version; the file keeps its name. The source is taken only as `https://`, stored without user,
+password, query and fragment (`ownSourceUrl`, the same rule as the link kept when getting one); while
+typing the field says what will be stored, an http link locks saving with the reason. The backend
+checks it again on `POST` and `PUT /api/blueprints/own` (`requireOwnSourceUrl`, `400
+VALIDATION_FAILED` on `recipe.sourceUrl`). It goes into the file as `source_url`, so a shared file can
+later be updated (HA's re-import, pool #22).
+
+**Round trip:** `backend/src/blueprints/check/share-round-trip.spec.ts` sends every demo blueprint
+and fixture through `sharedText` and back through `checkBlueprintText`: same tree, same text, no
+HomeAce mark, folder or version. The demo has two own blueprints for it: "Evening light" (nothing
+personal) and "Door left open" (a phone, a sensor in a formula, an address with a key).
 
 ## Rules
 
@@ -608,6 +676,21 @@ in (one with a formula comes back reading a variable).
 
 ## Pitfalls
 
+- **A device block acts on its entity, not on its device** (0.17, "Geräte-Falle", checked in HA
+  2026.12.2): newer device blocks name the entity by registry ID (32 hex) under `entity_id`. A
+  blueprint whose `device_id` is an ingredient but whose registry ID stays fixed switches the old
+  entity, whatever device the automation chose, and HA reports nothing. So `thingsIn` leaves the
+  device of such a block fixed (`isPinnedDeviceBlock` in `core/blueprints/recipe.ts`) and the block
+  says "Bleibt fest auf …" (`DisplayBlock.pinnedDevice`, only while making or editing). Own
+  blueprints saved before this fix can still hold the trap (device as ingredient, registry ID fixed);
+  they are not changed without a word. Swapping such a block for an entity block is a later topic.
+- **Markers sit in texts too, not only in chips** (0.17 demo finding 5): HA's words for a device block
+  name the entity in the block's title, so a marker `homeace_input.<key>` lands in the sentence.
+  `recipeDisplayFlow` puts names into titles and branch labels (`sentence`: `placeText` first, the
+  filled value; else the ingredient's name) and shows the technical details in the `!input` form.
+  Device blocks may hold a registry ID (32 hex) under `entity_id`; it stays fixed in the blueprint
+  and is read through `lookups.deviceContext` (`EntityOption.registryId`), else HA's words say
+  "<unbekannte Entität>". The version compare does the same (`namedFlow`, `placeNamesOf`).
 - **A frozen copy is a blueprint file of its own** in HA's list. The list column folds it into its
   blueprint (`foldCopies`), but `byUser` must stay per file (`allRows`): the head and the values
   page read the version an automation runs on from the copy's row (`version.mainPath` leads to the
@@ -702,7 +785,7 @@ in (one with a formula comes back reading a variable).
 (blueprint → recipe → blueprint, automation → recipe → automation), formulas, substitute, value
 modes, YAML writer output (no raw NEL, LS, PS, C1), actions of a flow, form model, presets,
 "Je nachdem" with the dry run, live result, coverage. Versions (package 6):
-`utils/blueprints/__tests__/versionTargets.spec.ts`, `recipeVersionLines.spec.ts`, the fold in
+`utils/blueprints/__tests__/versionTargets.spec.ts`, `recipeVersionLines.spec.ts`, `thingNames.spec.ts`, the fold in
 `blueprintList.spec.ts`, `components/blueprints/__tests__/VersionTargetDialog.spec.ts`; backend
 `own-blueprints.service.spec.ts` (behind, version marks), `checkup-analysis.spec.ts` (behind),
 `editor.service.spec.ts` (running). Point 6: `slotSteps.spec.ts`,
@@ -712,4 +795,10 @@ modes, YAML writer output (no raw NEL, LS, PS, C1), actions of a flow, form mode
 for own steps ("Also do"). Dragging onto tiles: `utils/blueprints/__tests__/tileDrop.spec.ts`,
 `composables/dragDrop/__tests__/deviceDrag.spec.ts` (a device refused on areas, flows, scenes, groups; a
 blueprint filled in on a folder, refused elsewhere). Long list: `utils/blueprints/__tests__/groupByArea.spec.ts`;
-the read a drop waits for: `stores/__tests__/blueprintsStore.spec.ts`.
+the read a drop waits for: `stores/__tests__/blueprintsStore.spec.ts`. Sharing:
+`core/blueprints/__tests__/privateBits.spec.ts`, `identity.spec.ts`,
+`utils/blueprints/__tests__/shareBits.spec.ts`, `components/blueprints/__tests__/BlueprintShare.spec.ts`,
+`OwnIdentityCard.spec.ts`, the identity changes in `stores/__tests__/ownBlueprintStore.spec.ts`,
+`components/common/__tests__/CodeEditor.spec.ts` (read-only, framed lines); backend
+`check/share-round-trip.spec.ts` (the round trip), `own-blueprints.service.spec.ts` (author and
+source kept, other sources refused). Click case 59 "Blueprint teilen" (internals).

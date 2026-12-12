@@ -16,162 +16,179 @@
         <div
           v-if="!isPreview"
           class="blueprint-import__card"
-          :class="{ 'blueprint-import__card--drop': isDropOver }"
+          :class="{
+            'blueprint-import__card--drop': isDropOver,
+            'blueprint-import__card--ready': isFileNear && !isChecking,
+          }"
           data-import-card
           @dragover="onDragOver"
           @dragleave="isDropOver = false"
           @drop="onDrop"
         >
-          <p class="blueprint-import__hint">{{ t("blueprints.import.hint") }}</p>
-          <BlueprintImportHelp />
-          <textarea
-            v-model="importStore.input"
-            class="field-input blueprint-import__box"
-            :placeholder="t('blueprints.import.placeholder')"
-            :aria-label="t('blueprints.import.placeholder')"
-            spellcheck="false"
-            data-import-input
-          />
-          <p v-if="isDropOver" class="blueprint-import__sign">{{ t("blueprints.import.drop") }}</p>
-
-          <!-- Why it did not work, in words -->
-          <p
-            v-if="importStore.stage === 'fetchFailed' && importStore.fetchFailure"
-            class="blueprint-import__note"
-            :class="{
-              'blueprint-import__note--err': importStore.fetchFailure.problem !== 'forum',
-            }"
-            data-import-failed
-          >
-            <span
-              class="mdi"
-              :class="
-                importStore.fetchFailure.problem === 'forum'
-                  ? 'mdi-forum-outline'
-                  : 'mdi-block-helper'
-              "
-            />
-            <span>{{
-              t(`blueprints.import.fetch.${importStore.fetchFailure.problem}`, {
-                status: importStore.fetchFailure.status ?? "",
-              })
-            }}</span>
-          </p>
-          <div
-            v-if="importStore.stage === 'refused'"
-            class="blueprint-import__note blueprint-import__note--err"
-            data-import-refused
-          >
-            <span class="mdi mdi-shield-alert-outline" />
-            <div>
-              <b>{{ t("blueprints.import.refusedTitle") }}</b>
-              {{ refusedText }}
-              <ul v-if="isTechnicalDetailsVisible && problems.length > 0" class="mono">
-                <li v-for="(problem, index) in problems" :key="index">
-                  {{ problem.code }} {{ problem.path }}
-                </li>
-              </ul>
-            </div>
+          <!-- Wide: the help with its picture left, the input right (docs/ui/layout.md → "Wide screens") -->
+          <div class="blueprint-import__aside">
+            <p class="blueprint-import__hint">{{ t("blueprints.import.hint") }}</p>
+            <BlueprintImportHelp />
           </div>
-          <p
-            v-if="importStore.checkError"
-            class="blueprint-import__note blueprint-import__note--err"
-          >
-            <span class="mdi mdi-alert-circle-outline" />
-            <span>{{
-              messages.textFor({
-                error: importStore.checkError,
-                fallback: t("errors.actionFailed"),
-              })
-            }}</span>
-          </p>
+          <div class="blueprint-import__main">
+            <textarea
+              v-model="importStore.input"
+              class="field-input blueprint-import__box"
+              :placeholder="t('blueprints.import.placeholder')"
+              :aria-label="t('blueprints.import.placeholder')"
+              spellcheck="false"
+              data-import-input
+            />
+            <p v-if="isDropOver" class="blueprint-import__sign">
+              {{ t("blueprints.import.drop") }}
+            </p>
 
-          <div class="blueprint-import__actions">
-            <button
-              class="btn btn--primary"
-              type="button"
-              :disabled="isChecking || !importStore.input.trim()"
-              :aria-busy="isChecking"
-              data-import-check
-              @click="importStore.checkInput()"
+            <!-- Why it did not work, in words -->
+            <p
+              v-if="importStore.stage === 'fetchFailed' && importStore.fetchFailure"
+              class="blueprint-import__note"
+              :class="{
+                'blueprint-import__note--err': importStore.fetchFailure.problem !== 'forum',
+              }"
+              data-import-failed
             >
-              <span class="mdi mdi-shield-check-outline" />
-              {{ isChecking ? t("blueprints.import.checking") : t("blueprints.import.check") }}
-            </button>
-            <button class="btn" type="button" :disabled="isChecking" @click="fileInput?.click()">
-              <span class="mdi mdi-file-upload-outline" />{{ t("blueprints.import.file") }}
-            </button>
-            <!-- Only the file's size and text are used, never its name or path -->
-            <input
-              ref="fileInput"
-              class="blueprint-import__file"
-              type="file"
-              accept=".yaml,.yml,text/yaml,text/plain"
-              tabindex="-1"
-              aria-hidden="true"
-              data-import-file
-              @change="onFileChosen"
-            />
+              <span
+                class="mdi"
+                :class="
+                  importStore.fetchFailure.problem === 'forum'
+                    ? 'mdi-forum-outline'
+                    : 'mdi-block-helper'
+                "
+              />
+              <span>{{
+                t(`blueprints.import.fetch.${importStore.fetchFailure.problem}`, {
+                  status: importStore.fetchFailure.status ?? "",
+                })
+              }}</span>
+            </p>
+            <div
+              v-if="importStore.stage === 'refused'"
+              class="blueprint-import__note blueprint-import__note--err"
+              data-import-refused
+            >
+              <span class="mdi mdi-shield-alert-outline" />
+              <div>
+                <b>{{ t("blueprints.import.refusedTitle") }}</b>
+                {{ refusedText }}
+                <ul v-if="isTechnicalDetailsVisible && problems.length > 0" class="mono">
+                  <li v-for="(problem, index) in problems" :key="index">
+                    {{ problem.code }} {{ problem.path }}
+                  </li>
+                </ul>
+              </div>
+            </div>
+            <p
+              v-if="importStore.checkError"
+              class="blueprint-import__note blueprint-import__note--err"
+            >
+              <span class="mdi mdi-alert-circle-outline" />
+              <span>{{
+                messages.textFor({
+                  error: importStore.checkError,
+                  fallback: t("errors.actionFailed"),
+                })
+              }}</span>
+            </p>
+
+            <div class="blueprint-import__actions">
+              <button
+                class="btn btn--primary"
+                type="button"
+                :disabled="isChecking || !importStore.input.trim()"
+                :aria-busy="isChecking"
+                data-import-check
+                @click="importStore.checkInput()"
+              >
+                <span class="mdi mdi-shield-check-outline" />
+                {{ isChecking ? t("blueprints.import.checking") : t("blueprints.import.check") }}
+              </button>
+              <button class="btn" type="button" :disabled="isChecking" @click="fileInput?.click()">
+                <span class="mdi mdi-file-upload-outline" />{{ t("blueprints.import.file") }}
+              </button>
+              <!-- Only the file's size and text are used, never its name or path -->
+              <input
+                ref="fileInput"
+                class="blueprint-import__file"
+                type="file"
+                accept=".yaml,.yml,text/yaml,text/plain"
+                tabindex="-1"
+                aria-hidden="true"
+                data-import-file
+                @change="onFileChosen"
+              />
+            </div>
+            <p class="blueprint-import__shield">
+              <span class="mdi mdi-shield-outline" />{{ t("blueprints.import.shield") }}
+            </p>
           </div>
-          <p class="blueprint-import__shield">
-            <span class="mdi mdi-shield-outline" />{{ t("blueprints.import.shield") }}
-          </p>
         </div>
 
         <!-- Preview: what it does, then the recipe as on its own page; nothing is saved yet -->
         <template v-else-if="checked?.isOk">
-          <p class="blueprint-import__note">
-            <span class="mdi mdi-eye-outline" />
-            <span>
-              <b>{{ t("blueprints.import.previewTitle") }}</b>
-              {{ t("blueprints.import.previewText") }}
-            </span>
-          </p>
-          <p
-            v-if="reservedFolder !== null"
-            class="blueprint-import__note blueprint-import__note--info"
-            :data-import-reserved="reservedFolder"
-          >
-            <span class="mdi mdi-folder-lock-outline" />
-            <span>
-              <b>{{ t(`blueprints.import.reserved.${reservedFolder}.title`) }}</b>
-              {{
-                t(`blueprints.import.reserved.${reservedFolder}.text`, {
-                  author: checked.recipe.author,
-                })
-              }}
-            </span>
-          </p>
-          <p
-            v-if="importStore.preview?.exists"
-            class="blueprint-import__note blueprint-import__note--info"
-            data-import-exists
-          >
-            <span class="mdi mdi-sync" />
-            <span>
-              <b>{{ t("blueprints.import.existsTitle") }}</b>
-              {{ t("blueprints.import.existsText") }}
-            </span>
-          </p>
+          <!-- Wide: the notes left, what it does right; the recipe below over the width -->
+          <CardColumns>
+            <template #start>
+              <p class="blueprint-import__note">
+                <span class="mdi mdi-eye-outline" />
+                <span>
+                  <b>{{ t("blueprints.import.previewTitle") }}</b>
+                  {{ t("blueprints.import.previewText") }}
+                </span>
+              </p>
+              <p
+                v-if="reservedFolder !== null"
+                class="blueprint-import__note blueprint-import__note--info"
+                :data-import-reserved="reservedFolder"
+              >
+                <span class="mdi mdi-folder-lock-outline" />
+                <span>
+                  <b>{{ t(`blueprints.import.reserved.${reservedFolder}.title`) }}</b>
+                  {{
+                    t(`blueprints.import.reserved.${reservedFolder}.text`, {
+                      author: checked.recipe.author,
+                    })
+                  }}
+                </span>
+              </p>
+              <p
+                v-if="importStore.preview?.exists"
+                class="blueprint-import__note blueprint-import__note--info"
+                data-import-exists
+              >
+                <span class="mdi mdi-sync" />
+                <span>
+                  <b>{{ t("blueprints.import.existsTitle") }}</b>
+                  {{ t("blueprints.import.existsText") }}
+                </span>
+              </p>
+            </template>
 
-          <dl class="blueprint-import__does">
-            <template v-if="checked.text.description">
-              <dt>{{ t("blueprints.import.does") }}</dt>
-              <dd>{{ checked.text.description }}</dd>
+            <template #end>
+              <dl class="blueprint-import__does">
+                <template v-if="checked.text.description">
+                  <dt>{{ t("blueprints.import.does") }}</dt>
+                  <dd>{{ checked.text.description }}</dd>
+                </template>
+                <template v-if="needs">
+                  <dt>{{ t("blueprints.import.needs") }}</dt>
+                  <dd>{{ needs }}</dd>
+                </template>
+                <template v-if="looks.length > 0">
+                  <dt>{{ t("blueprints.import.look") }}</dt>
+                  <dd>
+                    <ul data-import-look>
+                      <li v-for="(look, index) in looks" :key="index">{{ look }}</li>
+                    </ul>
+                  </dd>
+                </template>
+              </dl>
             </template>
-            <template v-if="needs">
-              <dt>{{ t("blueprints.import.needs") }}</dt>
-              <dd>{{ needs }}</dd>
-            </template>
-            <template v-if="looks.length > 0">
-              <dt>{{ t("blueprints.import.look") }}</dt>
-              <dd>
-                <ul data-import-look>
-                  <li v-for="(look, index) in looks" :key="index">{{ look }}</li>
-                </ul>
-              </dd>
-            </template>
-          </dl>
+          </CardColumns>
 
           <RecipeView
             :recipe="checked.recipe"
@@ -265,9 +282,11 @@ import { useBlueprintImportStore, type ImportSaveMode } from "@/stores/blueprint
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
+import { useFileDragNearby } from "@/composables/dragDrop/useFileDragNearby";
 import { sourceHost } from "@/utils/blueprints/blueprintList";
 import { refusalText } from "@/utils/blueprints/gateProblemText";
 
+import CardColumns from "@/components/common/CardColumns.vue";
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
 
 import BlueprintImportHelp from "./BlueprintImportHelp.vue";
@@ -385,6 +404,9 @@ const replaceText = computed(() =>
     : t("blueprints.import.replaceTextUnused"),
 );
 
+/** A file anywhere over the window: the card lights up already (like every drop area). */
+const isFileNear = useFileDragNearby();
+
 function onDragOver(event: DragEvent): void {
   if (!event.dataTransfer?.types.includes("Files")) return;
   // Taken even while checking, so the browser never opens the file in place of the app
@@ -498,24 +520,46 @@ function leave(): void {
 }
 
 .blueprint-import__body {
+  container: blueprint-import / inline-size;
   display: grid;
   gap: 14px;
   padding: 18px 28px 60px;
 }
 
-.blueprint-import__card {
+.blueprint-import__card,
+.blueprint-import__aside,
+.blueprint-import__main {
   display: grid;
   gap: 12px;
-  max-width: 760px;
+  min-width: 0;
+}
+
+.blueprint-import__card {
   padding: 16px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--surface);
 }
 
-/* A file over the card: the drop area lights like every drop area of the app */
+/* A file over the window: the card lights up dashed; over the card itself it turns solid, like every
+   drop area of the app (outline, so nothing moves) */
+@container blueprint-import (min-width: 1100px) {
+  .blueprint-import__card {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    column-gap: 24px;
+  }
+}
+
+.blueprint-import__card--ready {
+  outline: 2px dashed var(--accent);
+  outline-offset: -1px;
+  background: color-mix(in srgb, var(--accent-soft) 50%, var(--surface));
+}
+
 .blueprint-import__card--drop {
-  border: 2px dashed var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
   background: var(--accent-soft);
 }
 
@@ -560,7 +604,6 @@ function leave(): void {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  max-width: 760px;
   margin: 0;
   padding: 10px 12px;
   border: 1px solid var(--line);
@@ -596,7 +639,6 @@ function leave(): void {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
   gap: 6px 14px;
-  max-width: 760px;
   margin: 0;
   padding: 12px 14px;
   border: 1px solid var(--line);

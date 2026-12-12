@@ -25,5 +25,11 @@ export const CATEGORY_SEPARATOR = "/";
 /** HA limits names in its UI; we stay well below anything a path could reasonably need. */
 export const CATEGORY_PATH_MAX_LENGTH = 255;
 
+/**
+ * Plain entities one request of `POST /api/entities/move` takes; the browser sends packets of 20
+ * one after another, so its counter moves and two packets never create the same folder at once.
+ */
+export const ENTITY_MOVE_MAX = 100;
+
 /** Folder colors are plain hex colors, e.g. "#e3a64e". */
 export const FOLDER_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;

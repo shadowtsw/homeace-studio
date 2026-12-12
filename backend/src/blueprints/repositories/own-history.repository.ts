@@ -67,9 +67,11 @@ export class FileOwnHistoryRepository implements OwnHistoryRepository {
   update({ change, ...key }: UpdateOwnHistoryOptions): Promise<OwnHistory> {
     const path = this.pathOf(key);
     return this.queued(path, async () => {
-      const changed = change((await this.readFile(path)) ?? emptyOwnHistory(key));
+      const stored = await this.readFile(path);
+      const changed = change(stored ?? emptyOwnHistory(key));
       await mkdir(this.dir, { recursive: true });
-      await writeFile(path + TEMP_SUFFIX, await zip(JSON.stringify(changed)));
+      const zipped = await zip(JSON.stringify(changed));
+      await writeFile(path + TEMP_SUFFIX, zipped);
       await rename(path + TEMP_SUFFIX, path);
       const entry = indexOfHistory(changed);
       this.changeIndex((index) => index.set(path, entry));
@@ -137,7 +139,9 @@ export class FileOwnHistoryRepository implements OwnHistoryRepository {
 
   private async readFile(path: string): Promise<OwnHistory | null> {
     try {
-      return JSON.parse((await unzip(await readFile(path))).toString("utf8")) as OwnHistory;
+      const zipped = await readFile(path);
+      const text = await unzip(zipped);
+      return JSON.parse(text.toString("utf8")) as OwnHistory;
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === FILE_NOT_FOUND) return null;
       throw error;

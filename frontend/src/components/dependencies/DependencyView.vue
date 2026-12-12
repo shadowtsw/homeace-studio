@@ -9,56 +9,63 @@
         <span>{{ summary }}</span>
       </p>
 
-      <!-- A plain entity uses nothing (a YAML group aside): the section only when it does -->
-      <section v-if="kind !== null || result.uses.length > 0" class="deps__section">
-        <h3>
-          {{ t("deps.uses") }} <small>{{ result.uses.length }}</small>
-        </h3>
-        <div class="deps__card">
-          <template v-for="group in groups" :key="group.role">
-            <div class="deps__group">
-              <span class="mdi" :class="ROLE_ICON[group.role]" />
-              {{ t(`deps.roles.${group.role}`) }}
+      <!-- Wide: "Benutzt" left, "Wird benutzt von" right (docs/ui/layout.md → "Wide screens") -->
+      <CardColumns>
+        <template #start>
+          <!-- A plain entity uses nothing (a YAML group aside): the section only when it does -->
+          <section v-if="kind !== null || result.uses.length > 0" class="deps__section">
+            <h3>
+              {{ t("deps.uses") }} <small>{{ result.uses.length }}</small>
+            </h3>
+            <div class="deps__card">
+              <template v-for="group in groups" :key="group.role">
+                <div class="deps__group">
+                  <span class="mdi" :class="ROLE_ICON[group.role]" />
+                  {{ t(`deps.roles.${group.role}`) }}
+                </div>
+                <DependencyUseRow
+                  v-for="use in group.uses"
+                  :key="`${group.role}:${use.entityId}`"
+                  :use="use"
+                  :option="optionOf(use.entityId)"
+                  :label="labelOf({ entityId: use.entityId, name: use.name })"
+                  :entry="entryOf(use.entityId)"
+                  :entry-of="entryOf"
+                  :gone-hint="goneHint"
+                  :is-technical-details-visible="isTechnicalDetailsVisible"
+                  @open="(id) => emit('open', id)"
+                />
+              </template>
+              <p v-if="groups.length === 0" class="deps__empty">
+                {{ kind === "helper" ? t("deps.emptyUses.helper") : t("deps.emptyUses.other") }}
+              </p>
             </div>
-            <DependencyUseRow
-              v-for="use in group.uses"
-              :key="`${group.role}:${use.entityId}`"
-              :use="use"
-              :option="optionOf(use.entityId)"
-              :label="labelOf({ entityId: use.entityId, name: use.name })"
-              :entry="entryOf(use.entityId)"
-              :entry-of="entryOf"
-              :gone-hint="goneHint"
-              :is-technical-details-visible="isTechnicalDetailsVisible"
-              @open="(id) => emit('open', id)"
-            />
-          </template>
-          <p v-if="groups.length === 0" class="deps__empty">
-            {{ kind === "helper" ? t("deps.emptyUses.helper") : t("deps.emptyUses.other") }}
-          </p>
-        </div>
-      </section>
+          </section>
+        </template>
 
-      <section class="deps__section">
-        <h3>
-          {{ t("deps.usedBy") }} <small>{{ result.usedBy.length }}</small>
-        </h3>
-        <div class="deps__card">
-          <DependencyUserRow
-            v-for="user in result.usedBy"
-            :key="user.entityId"
-            :user="user"
-            :entry="entryOf(user.entityId)"
-            @open="(id) => emit('open', id)"
-          />
-          <p v-if="result.usedBy.length === 0" class="deps__empty">
-            {{ t(`deps.emptyUsedBy.${kind ?? "entity"}`) }}
-          </p>
-        </div>
-        <p class="deps__hint">
-          <span class="mdi mdi-information-outline" /> {{ t("deps.dashboards") }}
-        </p>
-      </section>
+        <template #end>
+          <section class="deps__section">
+            <h3>
+              {{ t("deps.usedBy") }} <small>{{ result.usedBy.length }}</small>
+            </h3>
+            <div class="deps__card">
+              <DependencyUserRow
+                v-for="user in result.usedBy"
+                :key="user.entityId"
+                :user="user"
+                :entry="entryOf(user.entityId)"
+                @open="(id) => emit('open', id)"
+              />
+              <p v-if="result.usedBy.length === 0" class="deps__empty">
+                {{ t(`deps.emptyUsedBy.${kind ?? "entity"}`) }}
+              </p>
+            </div>
+            <p class="deps__hint">
+              <span class="mdi mdi-information-outline" /> {{ t("deps.dashboards") }}
+            </p>
+          </section>
+        </template>
+      </CardColumns>
     </template>
   </div>
 </template>
@@ -67,6 +74,7 @@
 import { computed, onMounted, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import CardColumns from "@/components/common/CardColumns.vue";
 import type { DependencyRole } from "@/services/dependenciesService";
 import { useDependenciesStore } from "@/stores/dependenciesStore";
 import { useEntriesStore } from "@/stores/entriesStore";
@@ -170,10 +178,6 @@ const summary = computed(() => {
 </script>
 
 <style scoped>
-.deps {
-  max-width: 780px;
-}
-
 .deps__note {
   color: var(--muted);
 }
@@ -192,10 +196,6 @@ const summary = computed(() => {
 .deps__summary .mdi {
   color: var(--muted);
   font-size: 18px;
-}
-
-.deps__section {
-  margin-bottom: 24px;
 }
 
 .deps__section h3 {

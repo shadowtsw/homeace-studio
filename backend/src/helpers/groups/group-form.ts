@@ -1,8 +1,8 @@
+import { isRecord } from "../../common/utils/record";
 import {
   currentOf,
   type FlowForm,
   type FlowFormField,
-  isRecord,
   readFlowForm,
 } from "../config-flow/flow-form";
 

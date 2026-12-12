@@ -183,6 +183,10 @@
     <p v-if="block.readOnly && editing?.isEditable.value" class="flow-block__hint">
       {{ t(READ_ONLY_HINTS[block.readOnly]) }}
     </p>
+    <!-- Making an own blueprint: this device stays fixed with the entity HA acts on (0.17) -->
+    <p v-if="block.pinnedDevice && marks?.isAuthoring" class="flow-block__hint" data-pinned-device>
+      {{ t("blueprints.own.pinnedDevice", { name: block.pinnedDevice }) }}
+    </p>
     <pre
       v-if="(block.isUnknown || block.readOnly) && isTechnicalDetailsVisible"
       class="flow-block__raw"

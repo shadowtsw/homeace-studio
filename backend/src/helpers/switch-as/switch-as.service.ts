@@ -1,6 +1,7 @@
 import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
+import { ENTITY_ID_PATTERN } from "src/common/utils/entity-ids";
 import { MESSAGE_ID, type MessageId } from "src/messages/message-ids";
 import { CATEGORY_SCOPE } from "../../categories/categories.constants";
 import { CategoriesService } from "../../categories/categories.service";
@@ -24,10 +25,9 @@ import {
   switchAsKindOf,
   switchAsLinkOf,
 } from "./switch-as-form";
-import { isSwitchAsKind, SWITCH_AS_HANDLER, type SwitchAsKind } from "./switch-as-kinds";
+import { isSwitchAsKind, SWITCH_AS_INTEGRATION, type SwitchAsKind } from "./switch-as-kinds";
 import { SWITCH_AS_REPOSITORY, type SwitchAsRepository } from "./switch-as.repository";
 
-const ENTITY_ID_PATTERN = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 const STEP_CREATE_ENTRY = "create_entry";
 const HTTP_SERVER_ERROR = 500;
 
@@ -93,10 +93,8 @@ export class SwitchAsService {
    */
   delete(entityId: string): Promise<void> {
     return this.exclusive(async () => {
+      // Checked right before the call: only this entry, of the integration "switch_as_x"
       const helper = await this.requireSwitchAs(entityId);
-
-      // Checked once more right before: only this entry, of the integration "switch_as_x"
-      await this.requireSwitchAs(entityId);
       await this.switchAs.deleteEntry(helper.entryId);
       await this.overlay.update((overlay) => removeExtras({ overlay, entityId }));
 
@@ -135,14 +133,14 @@ export class SwitchAsService {
     const entryId = await this.runDialog({ switchId, kind, invert });
     const entityId = await this.waitForEntityId({ entryId, kind });
 
-    if (!entityId) {
+    if (entityId === null) {
       // HA made the helper; only the folder could not be set. No guess: HA adds "_2" when the
       // name is taken, so a guessed ID could be another entity (the list fills by live updates)
       this.logger.warn(`Entity of new switch_as_x entry ${entryId} not found; category not set`);
       return { entityId: null };
     }
 
-    if (categoryPath) {
+    if (typeof categoryPath === "string" && categoryPath !== "") {
       await this.categories.assign({
         entityId,
         scope: CATEGORY_SCOPE.helpers,
@@ -193,7 +191,7 @@ export class SwitchAsService {
     let isFinished = false;
 
     try {
-      if (step.handler !== SWITCH_AS_HANDLER) throw badRequest(MESSAGE_ID.switchAsRefused);
+      if (step.handler !== SWITCH_AS_INTEGRATION) throw badRequest(MESSAGE_ID.switchAsRefused);
       const body = this.checked(kind, () =>
         buildSwitchAsCreate({ form: readSwitchAsForm(step), switchId, kind, invert }),
       );
@@ -258,7 +256,7 @@ export class SwitchAsService {
     for (let attempt = 0; attempt < ENTITY_LOOKUP_ATTEMPTS; attempt++) {
       const registry = await this.switchAs.registry();
       const entry = registry.find(
-        (item) => item.config_entry_id === entryId && item.platform === SWITCH_AS_HANDLER,
+        (item) => item.config_entry_id === entryId && item.platform === SWITCH_AS_INTEGRATION,
       );
       if (entry && switchAsKindOf(entry.entity_id) === kind) return entry.entity_id;
 
@@ -287,10 +285,11 @@ export class SwitchAsService {
     );
     if (!entry) throw notFound(entityId);
 
+    const ownEntryIds = await this.switchAs.entryIds();
     const entryId = ownEntryIdOf({
       registryEntry: entry,
-      platform: SWITCH_AS_HANDLER,
-      entryIds: new Set(await this.switchAs.entryIds()),
+      platform: SWITCH_AS_INTEGRATION,
+      entryIds: new Set(ownEntryIds),
       isKind: isSwitchAsKind,
     });
     if (entryId === null) throw badRequest(MESSAGE_ID.helperNotDeletable, { entityId });

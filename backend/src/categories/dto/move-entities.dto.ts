@@ -1,0 +1,33 @@
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  ArrayUnique,
+  IsArray,
+  IsNotEmpty,
+  IsString,
+  Matches,
+  MaxLength,
+  ValidateIf,
+} from "class-validator";
+
+import { ENTITY_ID } from "../../entities/dto/entity.dto";
+import { CATEGORY_PATH_MAX_LENGTH, ENTITY_MOVE_MAX } from "../categories.constants";
+
+/** Several plain entities into one folder, or out of their folders (`POST /api/entities/move`). */
+export class MoveEntitiesDto {
+  /** Full entity IDs, each once; the service asks HA for every one of them again. */
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(ENTITY_MOVE_MAX)
+  @ArrayUnique()
+  @IsString({ each: true })
+  @Matches(ENTITY_ID, { each: true })
+  entityIds!: string[];
+
+  /** Target folder like "Haus/Terrasse"; null takes them out of their folders. */
+  @ValidateIf((dto: MoveEntitiesDto) => dto.categoryPath !== null)
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(CATEGORY_PATH_MAX_LENGTH)
+  categoryPath!: string | null;
+}

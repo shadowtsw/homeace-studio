@@ -7,11 +7,7 @@
         <SelectField
           :id="id"
           v-model="areaId"
-          :options="[
-            { value: null, label: t('detail.noArea') },
-            ...areas.map((area) => ({ value: area.areaId, label: area.name })),
-            { value: NEW_AREA, label: t('areas.newAreaOption') },
-          ]"
+          :options="areaOptions"
           :disabled="isLocked"
           data-entry-area
         />
@@ -35,14 +31,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, watch } from "vue";
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import FormField from "@/components/common/FormField.vue";
 import FormSection from "@/components/common/FormSection.vue";
 import SelectField from "@/components/common/SelectField.vue";
-import { usePlaceForm } from "@/composables/usePlaceForm";
-import { useAreasStore } from "@/stores/areasStore";
+import { NEW_AREA, usePlaceForm } from "@/composables/usePlaceForm";
 import type { Area, Entry, EntryChanges } from "@/types/entry";
 
 import PlaceFolderField from "./PlaceFolderField.vue";
@@ -75,18 +70,18 @@ const form = usePlaceForm({
     if (area !== undefined) emit("save", { areaId: area });
   },
 });
-const { folder, areaId, isEdited, reset } = form;
-const isLocked = computed(() => props.isBusy || form.isSaving.value);
+const { folder, areaId, isEdited, isSaving, reset } = form;
+/**
+ * Also the spinner on "Speichern": the entry saves through its parent (isBusy), so the form's own
+ * isSaving is over at once. The entity card awaits its save and shows isSaving there.
+ */
+const isLocked = computed(() => props.isBusy || isSaving.value);
 
-/** Value of "+ Neuer Bereich …"; never saved. */
-const NEW_AREA = "__new_area__";
-const areasStore = useAreasStore();
-
-watch(areaId, (next, previous) => {
-  if (next !== NEW_AREA) return;
-  areaId.value = previous;
-  areasStore.startCreate((area) => (areaId.value = area.areaId));
-});
+const areaOptions = computed(() => [
+  { value: null, label: t("detail.noArea") },
+  ...props.areas.map((area) => ({ value: area.areaId, label: area.name })),
+  { value: NEW_AREA, label: t("areas.newAreaOption") },
+]);
 </script>
 
 <style scoped>

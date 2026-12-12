@@ -36,6 +36,12 @@
     "
     :is-technical-details-visible="settings.isTechnicalDetailsVisible"
   />
+  <!-- "Blueprint teilen" (0.17): an own blueprint's saved state, checked, each finding decided -->
+  <BlueprintShare
+    v-else-if="
+      shareStore.open && isBlueprints && !data.selectedEntry.value && !data.selectedEntity.value
+    "
+  />
   <!-- Blueprints: the open one, until an entry made from it is opened -->
   <BlueprintDetail
     v-else-if="isBlueprints && !data.selectedEntry.value && !data.selectedEntity.value"
@@ -102,6 +108,7 @@ import { useI18n } from "vue-i18n";
 import BlueprintDetail from "@/components/blueprints/BlueprintDetail.vue";
 import BlueprintFill from "@/components/blueprints/BlueprintFill.vue";
 import BlueprintImport from "@/components/blueprints/BlueprintImport.vue";
+import BlueprintShare from "@/components/blueprints/BlueprintShare.vue";
 import OwnBlueprintNew from "@/components/blueprints/OwnBlueprintNew.vue";
 import CheckupCardView from "@/components/checkup/CheckupCardView.vue";
 import EntityDetail from "@/components/entities/EntityDetail.vue";
@@ -116,6 +123,7 @@ import { CATEGORY_FILTER, DETAIL_TAB, type EntryAction } from "@/constants/entri
 import { NEW_GROUP_ID } from "@/constants/groupHelpers";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useBlueprintImportStore } from "@/stores/blueprintImportStore";
+import { useBlueprintShareStore } from "@/stores/blueprintShareStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useCheckupStore } from "@/stores/checkupStore";
 import { useEntriesStore } from "@/stores/entriesStore";
@@ -263,11 +271,15 @@ const blueprints = useBlueprintsStore();
 const fillStore = useBlueprintFillStore();
 const own = useOwnBlueprintStore();
 const importStore = useBlueprintImportStore();
+const shareStore = useBlueprintShareStore();
 const entriesStore = useEntriesStore();
 const isBlueprints = computed(() => studio.category === CATEGORY_FILTER.blueprints);
-// Leaving the blueprints drops a half-done import; nothing of it was saved
+// Leaving the blueprints drops a half-done import (nothing of it was saved) and the share page
 watch(isBlueprints, (isShown) => {
-  if (!isShown) importStore.close();
+  if (!isShown) {
+    importStore.close();
+    shareStore.close();
+  }
 });
 const blueprintBackLabel = computed(() =>
   isBlueprints.value && (props.data.selectedEntry.value || props.data.selectedEntity.value)

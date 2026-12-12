@@ -16,6 +16,8 @@ export const useEntityDetailStore = defineStore("entityDetail", () => {
   const current = ref<EntityProperties | null>(null);
   const isLoading = ref(false);
   const hasError = ref(false);
+  /** The open entity HA answered as gone (removed, or renamed outside HomeAce); `useGoneEntries`. */
+  const goneId = ref<string | null>(null);
   /** The entity whose properties are wanted now; null while no entity is open. */
   let wanted: string | null = null;
 
@@ -30,6 +32,7 @@ export const useEntityDetailStore = defineStore("entityDetail", () => {
     if (current.value?.entityId !== entityId) current.value = null;
     isLoading.value = true;
     hasError.value = false;
+    goneId.value = null;
 
     try {
       const properties = await fetchEntityProperties(entityId);
@@ -38,6 +41,7 @@ export const useEntityDetailStore = defineStore("entityDetail", () => {
       // Gone meanwhile (renamed or removed; the lists catch up a moment later): no error worth logging
       if (!isGone(error)) console.error("Loading the entity's properties failed", error);
       if (wanted === entityId) hasError.value = true;
+      if (wanted === entityId && isGone(error)) goneId.value = entityId;
     } finally {
       if (wanted === entityId) isLoading.value = false;
     }
@@ -68,7 +72,8 @@ export const useEntityDetailStore = defineStore("entityDetail", () => {
     current.value = null;
     isLoading.value = false;
     hasError.value = false;
+    goneId.value = null;
   }
 
-  return { current, isLoading, hasError, load, refresh, apply, follow, close };
+  return { current, isLoading, hasError, goneId, load, refresh, apply, follow, close };
 });

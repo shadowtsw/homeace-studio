@@ -11,7 +11,7 @@ import {
   type FlowStepOptions,
 } from "../config-flow/ha-config-flows";
 import type { TemplateHelpersRepository, TranslationsOptions } from "./template-helpers.repository";
-import { TEMPLATE_HANDLER } from "./template-kinds";
+import { TEMPLATE_INTEGRATION } from "./template-kinds";
 
 @Injectable()
 export class HaTemplateHelpersRepository implements TemplateHelpersRepository {
@@ -21,7 +21,7 @@ export class HaTemplateHelpersRepository implements TemplateHelpersRepository {
     private readonly ha: HaConnectionService,
     rest: HaRestService,
   ) {
-    this.flows = new HaConfigFlows(ha, rest, TEMPLATE_HANDLER);
+    this.flows = new HaConfigFlows(ha, rest, TEMPLATE_INTEGRATION);
   }
 
   startCreate(): Promise<FlowStep> {

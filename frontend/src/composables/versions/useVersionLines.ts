@@ -57,7 +57,11 @@ export function useVersionLines({
   const attributeText = useAttributeText();
   const catalog = computed(() => editorStore.catalogs[settings.locale] ?? null);
 
-  function linesFor(config: Record<string, unknown>): VersionLine[] {
+  /** `names`: more names by ID (the places of a blueprint version, as `namedFlow` marks them). */
+  function linesFor(
+    config: Record<string, unknown>,
+    { names = {} }: { names?: Record<string, string> } = {},
+  ): VersionLine[] {
     const current = entry.value;
     if (!current) return [];
     if (current.kind === "scene") return [...aboutLines(config), ...sceneLines(config)];
@@ -69,7 +73,12 @@ export function useVersionLines({
     }
 
     const areaNames = Object.fromEntries(lookups.areas.map((area) => [area.areaId, area.name]));
-    const entityNames = { ...areaNames, ...lookups.entityNames, ...editorStore.flow?.entityNames };
+    const entityNames = {
+      ...areaNames,
+      ...lookups.entityNames,
+      ...editorStore.flow?.entityNames,
+      ...names,
+    };
     // Devices as the open flow names them; one only an older version has shows by its ID
     const open = editorStore.flow?.entityId === current.entityId ? editorStore.flow : null;
     // The store asks HA once per integration; the lines follow when the words are there
@@ -84,8 +93,9 @@ export function useVersionLines({
         config,
         entityNames,
         isEditable: false,
-        deviceNames: open?.deviceNames,
-        deviceEntities: open?.deviceEntities,
+        // A registry ID or device the open flow does not name: as the entity list knows it
+        deviceNames: { ...lookups.deviceContext.deviceNames, ...names, ...open?.deviceNames },
+        deviceEntities: { ...lookups.deviceContext.deviceEntities, ...open?.deviceEntities },
       },
       deviceWords: editorStore.deviceWords[settings.locale],
       catalog: catalog.value,
