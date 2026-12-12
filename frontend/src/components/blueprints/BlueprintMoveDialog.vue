@@ -6,6 +6,7 @@
     :rows="versions.move.rows"
     :changes="versions.move.changes"
     :changes-from="versions.move.changesFrom"
+    :is-from-entry="versions.move.isFromEntry"
     :is-busy="versions.isBusy"
     @cancel="versions.closeMove()"
     @confirm="(picked) => versions.confirmMove(picked)"

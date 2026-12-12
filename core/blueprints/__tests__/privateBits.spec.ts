@@ -96,6 +96,23 @@ describe("privateBitsIn", () => {
     ]);
   });
 
+  it("names the registry ID of a device block's entity like an entity ID (demo finding 5)", () => {
+    const flow = {
+      triggers: [
+        {
+          trigger: "device",
+          device_id: { "!input": "ceiling_light" },
+          domain: "light",
+          entity_id: "0123456789abcdef0123456789abcdef",
+          type: "turned_on",
+        },
+      ],
+    };
+    expect(kinds(recipeOf(flow))).toEqual([
+      [PRIVATE_KIND.entity, "0123456789abcdef0123456789abcdef", false],
+    ]);
+  });
+
   it("looks into the defaults of ingredients", () => {
     const recipe = recipeOf(
       { actions: [{ action: "light.turn_on", target: { entity_id: { "!input": "lamp" } } }] },

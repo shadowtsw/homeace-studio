@@ -229,7 +229,11 @@ checks the value again.
 **Own blueprint** (B): "Blueprint daraus machen" (head of an automation or script without a blueprint,
 or its context menu) → `ownBlueprint.startFromEntry` → `recipeFromAutomation` +
 `withThingsAsIngredients` → `OwnBlueprintNew`: things required, everything else under "Fest
-eingestellt". A place moves by dragging between the groups, the context menu (`data-ctx="place:…"`)
+eingestellt". Ingredients are named after their thing (`utils/blueprints/thingNames.ts`):
+an entity by its name, a device by the device (from `lookups.deviceContext` and the flow's
+`deviceNames`), an area by the area. A device or area whose name another thing of the flow has gets
+`blueprints.own.sameName` ("Floor lamp (Gerät)"); two entities with the same name stay as they are.
+Only new blueprints: saved ones keep their names. A place moves by dragging between the groups, the context menu (`data-ctx="place:…"`)
 or the window's switch (`ownEdit.ts`: `openPlace`, `setRole`, `fixPlace`). Save → `POST
 /api/blueprints/own` → worker check (`checkRecipe`) → free path in `homeace/` → `blueprint/save`
 without overwrite → version 1 in its history. The automation stays as it was.
@@ -260,7 +264,8 @@ file changed outside kept as a version first →
 frozen copy of the version so far (`frozenRecipe`, checked again) → `blueprint/save` → each automation
 in `stayOn` moves onto it (`EditorService.moveToBlueprint`: keep its state as a version, three saves)
 → main file overwritten (`allow_override`) → version N+1. **Forward** (E3 c):
-`blueprintVersions.openMove` (from the head: only this automation; from "Benutzt von" and the
+`blueprintVersions.openMove` (from the head: only this automation, `isFromEntry`, and the dialog adds
+"Mehrere auf einmal: über „Benutzt von“ der Blueprint."; from "Benutzt von" and the
 check-up: as given) → `GET …/own/behind` (per automation on a copy: what the newest misses or drops)
 + `POST …/flows/running` + the recipes of the versions involved → the same dialog in mode `move` →
 per picked automation `GET` its values → only keys the newest still has (`valuesFor`) → `POST
@@ -293,7 +298,7 @@ HomeAce's backend but the check; nothing is written.
 
 **Findings** (`core/blueprints/privateBits.ts`): fixed entity, device, area, floor and label IDs (in
 the flow, in defaults of ingredients, quoted or `states.x.y` in formulas), `person.*`, `zone.*` but
-`zone.home`, `notify.mobile_app_*`, `webhook_id`, addresses (shown without query), coordinates, and
+`zone.home`, a registry ID (32 hex) under `entity_id` (device blocks keep those), `notify.mobile_app_*`, `webhook_id`, addresses (shown without query), coordinates, and
 keys: values under key names like `token` / `password` / `api_key`, keys in an address's query,
 `Bearer …`, and long runs mixing letters and digits (at least 24 characters, 4 changes between
 letters and digits, so names made of words stay out). Also the words of the blueprint and of its
@@ -666,6 +671,13 @@ in (one with a formula comes back reading a variable).
 
 ## Pitfalls
 
+- **Markers sit in texts too, not only in chips** (0.17 demo finding 5): HA's words for a device block
+  name the entity in the block's title, so a marker `homeace_input.<key>` lands in the sentence.
+  `recipeDisplayFlow` puts names into titles and branch labels (`sentence`: `placeText` first, the
+  filled value; else the ingredient's name) and shows the technical details in the `!input` form.
+  Device blocks may hold a registry ID (32 hex) under `entity_id`; it stays fixed in the blueprint
+  and is read through `lookups.deviceContext` (`EntityOption.registryId`), else HA's words say
+  "<unbekannte Entität>". The version compare does the same (`namedFlow`, `placeNamesOf`).
 - **A frozen copy is a blueprint file of its own** in HA's list. The list column folds it into its
   blueprint (`foldCopies`), but `byUser` must stay per file (`allRows`): the head and the values
   page read the version an automation runs on from the copy's row (`version.mainPath` leads to the
@@ -760,7 +772,7 @@ in (one with a formula comes back reading a variable).
 (blueprint → recipe → blueprint, automation → recipe → automation), formulas, substitute, value
 modes, YAML writer output (no raw NEL, LS, PS, C1), actions of a flow, form model, presets,
 "Je nachdem" with the dry run, live result, coverage. Versions (package 6):
-`utils/blueprints/__tests__/versionTargets.spec.ts`, `recipeVersionLines.spec.ts`, the fold in
+`utils/blueprints/__tests__/versionTargets.spec.ts`, `recipeVersionLines.spec.ts`, `thingNames.spec.ts`, the fold in
 `blueprintList.spec.ts`, `components/blueprints/__tests__/VersionTargetDialog.spec.ts`; backend
 `own-blueprints.service.spec.ts` (behind, version marks), `checkup-analysis.spec.ts` (behind),
 `editor.service.spec.ts` (running). Point 6: `slotSteps.spec.ts`,

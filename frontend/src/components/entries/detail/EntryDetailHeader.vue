@@ -260,9 +260,11 @@ function moveOn(): void {
   const row = blueprintRow.value;
   const version = blueprintVersion.value;
   if (!row || !version) return;
-  void blueprintVersions.openMove({ domain: row.domain, path: version.mainPath }, [
-    props.entry.entityId,
-  ]);
+  void blueprintVersions.openMove(
+    { domain: row.domain, path: version.mainPath },
+    [props.entry.entityId],
+    { isFromEntry: true },
+  );
 }
 
 /** Automations and scripts of their own (not made from a blueprint) can become one. */

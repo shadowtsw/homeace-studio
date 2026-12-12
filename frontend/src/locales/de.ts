@@ -1720,7 +1720,7 @@ export default {
       back: "Zurück zu den Blueprints",
       kind: { automation: "Blueprint für Automationen", script: "Blueprint für Skripte" },
       use: "Verwenden",
-      tabs: { recipe: "Zutaten und Ablauf", users: "Benutzt von" },
+      tabs: { recipe: "Zutaten und Ablauf", users: "Benutzt von", versions: "Versionen" },
       origin: {
         imported: "Importiert",
         missing: "Die Datei fehlt; hier steht deshalb der Dateiname.",
@@ -1867,6 +1867,7 @@ export default {
       newIngredientSub: "Pflicht: jede Automation schließt ihr eigenes Gerät an",
       whichIngredient: "Welche Zutat für „{what}“?",
       thingName: "Gerät",
+      sameName: { device: "{name} (Gerät)", area: "{name} (Bereich)" },
       newThing: "Neue Zutat „{name}“: jede Automation schließt ihr eigenes Gerät an.",
       changes: "1 Änderung | {count} Änderungen",
       save: "In HA speichern",
@@ -2104,6 +2105,7 @@ export default {
           "Die anderen laufen unverändert auf Version {from} weiter. HomeAce hebt Version {from} dafür als eigene Blueprint-Datei auf; die läuft auch ohne HomeAce.",
         moveIntro:
           "Die anderen bleiben auf ihrer Version. Vor dem Umstellen legt HomeAce von jeder Automation eine Version ab; ihr Reiter „Versionen“ holt den alten Stand zurück.",
+        several: "Mehrere auf einmal: über „Benutzt von“ der Blueprint.",
         all: "Alle",
         none: "Keine",
         loading: "Wird geprüft …",

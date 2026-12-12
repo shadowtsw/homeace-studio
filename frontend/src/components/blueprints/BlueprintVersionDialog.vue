@@ -101,7 +101,7 @@ import {
   type OwnVersionsView,
 } from "@/services/blueprintsService";
 import type { Version } from "@/services/versionsService";
-import { ingredientLines, namedFlow } from "@/utils/blueprints/recipeVersionLines";
+import { ingredientLines, namedFlow, placeNamesOf } from "@/utils/blueprints/recipeVersionLines";
 import { alignLines, type VersionLine } from "@/utils/versions/compareLines";
 
 type Mode = "view" | "prev";
@@ -193,7 +193,10 @@ function linesOf(number: number): VersionLine[] {
     required: t("blueprints.window.required"),
     optional: (fallback: string) => t("blueprints.versions.compare.optional", { fallback }),
   };
-  return [...linesFor(namedFlow(recipe)), ...ingredientLines(recipe, { words, valueText })];
+  return [
+    ...linesFor(namedFlow(recipe), { names: placeNamesOf(recipe) }),
+    ...ingredientLines(recipe, { words, valueText }),
+  ];
 }
 
 /** Always in time order: the older version left, the newer (or "Jetzt") right (owner rule). */

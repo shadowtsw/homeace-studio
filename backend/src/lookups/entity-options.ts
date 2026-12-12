@@ -59,6 +59,12 @@ export type EntityOption = {
    */
   isInRegistry: boolean;
   /**
+   * HA's own ID of the registry entry (32 hex characters); left out without one. Newer device blocks
+   * name their entity by it, so a recipe's flow can name them like an automation's (0.17 demo
+   * finding 5).
+   */
+  registryId?: string;
+  /**
    * Scripts only: the key in scripts.yaml. `action: script.<key>` runs the script and waits for it;
    * the key stays when the entity ID is renamed.
    */
@@ -158,6 +164,7 @@ export function toEntityOptions(sources: EntitySources): EntityOption[] {
       isDisabled: Boolean(entry?.disabled_by),
       categoryPath: categoryId ? (folderNames.get(categoryId) ?? null) : null,
       isInRegistry: entry !== undefined,
+      ...(entry?.id ? { registryId: entry.id } : {}),
       ...(entry?.platform === SCRIPT_PLATFORM ? { scriptKey: entry.unique_id } : {}),
     };
   });

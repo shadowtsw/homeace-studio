@@ -1702,7 +1702,7 @@ const en: MessageSchema = {
       back: "Back to the blueprints",
       kind: { automation: "Blueprint for automations", script: "Blueprint for scripts" },
       use: "Use",
-      tabs: { recipe: "Ingredients and flow", users: "Used by" },
+      tabs: { recipe: "Ingredients and flow", users: "Used by", versions: "Versions" },
       origin: {
         imported: "Imported",
         missing: "The file is missing, so the file name stands here.",
@@ -1849,6 +1849,7 @@ const en: MessageSchema = {
       newIngredientSub: "Required: each automation connects its own device",
       whichIngredient: "Which ingredient for “{what}”?",
       thingName: "Device",
+      sameName: { device: "{name} (device)", area: "{name} (area)" },
       newThing: "New ingredient “{name}”: each automation connects its own device.",
       changes: "1 change | {count} changes",
       save: "Save to HA",
@@ -2082,6 +2083,7 @@ const en: MessageSchema = {
           "The others keep running unchanged on version {from}. For that, HomeAce keeps version {from} as a blueprint file of its own; it runs without HomeAce too.",
         moveIntro:
           "The others stay on their version. Before moving, HomeAce keeps a version of each automation; its “Versions” tab brings the old state back.",
+        several: "Several at once: through the blueprint’s “Used by”.",
         all: "All",
         none: "None",
         loading: "Checking …",

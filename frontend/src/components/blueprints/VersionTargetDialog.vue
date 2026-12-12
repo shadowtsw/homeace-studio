@@ -7,6 +7,10 @@
     @submit="confirm"
   >
     <p class="version-target__intro">{{ intro }}</p>
+    <!-- From one automation's head: the way to move several (demo finding 4, owner 12.12.) -->
+    <p v-if="mode === 'move' && isFromEntry" class="version-target__intro" data-version-several>
+      {{ t("blueprints.versions.target.several") }}
+    </p>
     <!-- Known from the plan asked while editing, so they are there when the dialog opens -->
     <div v-if="notices && notices.length > 0" class="version-target__notices">
       <p
@@ -138,6 +142,8 @@ const props = defineProps<{
   changes: string[];
   /** Moving: the oldest version moved from, for "Was sich ändert seit Version N". */
   changesFrom?: number;
+  /** Moving, opened from one automation's head (not from "Benutzt von"). */
+  isFromEntry?: boolean;
   isBusy: boolean;
 }>();
 

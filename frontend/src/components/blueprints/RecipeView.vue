@@ -171,7 +171,9 @@ const markedFixed = ref<string | null>(null);
 const tileWindow = ref<TileWindow | null>(null);
 
 const isAuthoring = computed(() => Boolean(props.draft));
-const { displayFlow, catalog, places } = useRecipeFlow(toRef(props, "recipe"));
+const { displayFlow, catalog, places } = useRecipeFlow(toRef(props, "recipe"), {
+  placeText: (key) => props.valueText?.(key) ?? null,
+});
 
 const form = computed(() =>
   buildForm({
