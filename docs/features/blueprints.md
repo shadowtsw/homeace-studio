@@ -232,8 +232,13 @@ or its context menu) → `ownBlueprint.startFromEntry` → `recipeFromAutomation
 eingestellt". Ingredients are named after their thing (`utils/blueprints/thingNames.ts`):
 an entity by its name, a device by the device (from `lookups.deviceContext` and the flow's
 `deviceNames`), an area by the area. A device or area whose name another thing of the flow has gets
-`blueprints.own.sameName` ("Floor lamp (Gerät)"); two entities with the same name stay as they are.
-Only new blueprints: saved ones keep their names. A place moves by dragging between the groups, the context menu (`data-ctx="place:…"`)
+`blueprints.own.sameName` ("Floor lamp (Gerät)"). Names still the same get the area (entities from
+the entity list, devices from `GET /api/devices`): "Floor lamp (Wohnzimmer)", a device "Floor lamp
+(Gerät, Wohnzimmer)"; still the same, a number from the second on ("Floor lamp 2", never a name in
+use). Only a proposal on new blueprints, shown and changeable before saving; saved ones keep their
+names, HA renames nothing. A device block that names its entity by registry ID keeps its device
+fixed (`isPinnedDeviceBlock`, see Pitfalls), with the hint `blueprints.own.pinnedDevice` at the
+block while making or editing. A place moves by dragging between the groups, the context menu (`data-ctx="place:…"`)
 or the window's switch (`ownEdit.ts`: `openPlace`, `setRole`, `fixPlace`). Save → `POST
 /api/blueprints/own` → worker check (`checkRecipe`) → free path in `homeace/` → `blueprint/save`
 without overwrite → version 1 in its history. The automation stays as it was.
@@ -264,9 +269,9 @@ file changed outside kept as a version first →
 frozen copy of the version so far (`frozenRecipe`, checked again) → `blueprint/save` → each automation
 in `stayOn` moves onto it (`EditorService.moveToBlueprint`: keep its state as a version, three saves)
 → main file overwritten (`allow_override`) → version N+1. **Forward** (E3 c):
-`blueprintVersions.openMove` (from the head: only this automation, `isFromEntry`, and the dialog adds
-"Mehrere auf einmal: über „Benutzt von“ der Blueprint."; from "Benutzt von" and the
-check-up: as given) → `GET …/own/behind` (per automation on a copy: what the newest misses or drops)
+`blueprintVersions.openMove` (from the head or the check-up card "Ältere Version": only this
+automation, `isFromEntry`, and the dialog adds "Mehrere auf einmal: über „Benutzt von“ der
+Blueprint."; from "Benutzt von": every one on an older version) → `GET …/own/behind` (per automation on a copy: what the newest misses or drops)
 + `POST …/flows/running` + the recipes of the versions involved → the same dialog in mode `move` →
 per picked automation `GET` its values → only keys the newest still has (`valuesFor`) → `POST
 …/flows/:entityId/move` → values checked against that version → `moveToBlueprint`; a copy nobody uses
@@ -671,6 +676,14 @@ in (one with a formula comes back reading a variable).
 
 ## Pitfalls
 
+- **A device block acts on its entity, not on its device** (0.17, "Geräte-Falle", checked in HA
+  2026.12.2): newer device blocks name the entity by registry ID (32 hex) under `entity_id`. A
+  blueprint whose `device_id` is an ingredient but whose registry ID stays fixed switches the old
+  entity, whatever device the automation chose, and HA reports nothing. So `thingsIn` leaves the
+  device of such a block fixed (`isPinnedDeviceBlock` in `core/blueprints/recipe.ts`) and the block
+  says "Bleibt fest auf …" (`DisplayBlock.pinnedDevice`, only while making or editing). Own
+  blueprints saved before this fix can still hold the trap (device as ingredient, registry ID fixed);
+  they are not changed without a word. Swapping such a block for an entity block is a later topic.
 - **Markers sit in texts too, not only in chips** (0.17 demo finding 5): HA's words for a device block
   name the entity in the block's title, so a marker `homeace_input.<key>` lands in the sentence.
   `recipeDisplayFlow` puts names into titles and branch labels (`sentence`: `placeText` first, the

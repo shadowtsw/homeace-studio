@@ -28,6 +28,7 @@ import { fetchFlow } from "@/services/editorService";
 import {
   adoptBlueprint,
   createOwnBlueprint,
+  fetchDevices,
   planOwnVersion,
   saveOwnBlueprint,
   type AdoptResult,
@@ -173,13 +174,30 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
         ...lookups.entityNames,
         ...flow.entityNames,
       };
+      // Areas tell same names apart (question b); without the device list numbers do
+      const devices = await fetchDevices().catch(() => []);
+      const deviceArea = new Map(devices.map((device) => [device.deviceId, device.areaName]));
+      const entityArea = new Map(lookups.entities.map((item) => [item.entityId, item.areaName]));
+      const { t } = i18n.global;
       const named = thingNames({
         things: thingsIn(plain.flow),
         names,
-        sameName: ({ kind, name }) =>
-          kind === "device"
-            ? i18n.global.t("blueprints.own.sameName.device", { name })
-            : i18n.global.t("blueprints.own.sameName.area", { name }),
+        areaOf: ({ kind, value }) => {
+          if (typeof value !== "string") return null;
+          if (kind === "device") return deviceArea.get(value) ?? null;
+          return kind === "entity" ? (entityArea.get(value) ?? null) : null;
+        },
+        words: {
+          kind: ({ kind, name }) =>
+            kind === "device"
+              ? t("blueprints.own.sameName.device", { name })
+              : t("blueprints.own.sameName.area", { name }),
+          area: ({ isDevice, name, area }) =>
+            isDevice
+              ? t("blueprints.own.sameName.deviceInArea", { name, area })
+              : t("blueprints.own.sameName.inArea", { name, area }),
+          number: ({ name, number }) => t("blueprints.own.sameName.numbered", { name, number }),
+        },
       });
       const deviceClass = new Map(
         lookups.entities.map((item) => [item.entityId, item.deviceClass]),

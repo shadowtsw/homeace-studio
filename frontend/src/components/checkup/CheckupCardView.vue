@@ -187,7 +187,8 @@ function moveOn(finding: CheckupFinding): void {
   const older = finding.older;
   if (!older) return;
   const domain = finding.entryKind === "script" ? "script" : "automation";
-  void versions.openMove({ domain, path: older.path }, [finding.entityId]);
+  // One automation, like its head: the dialog says where several move at once (owner 12.12., c)
+  void versions.openMove({ domain, path: older.path }, [finding.entityId], { isFromEntry: true });
 }
 
 function showError(error: unknown): void {

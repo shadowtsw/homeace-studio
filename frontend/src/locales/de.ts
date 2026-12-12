@@ -1867,7 +1867,16 @@ export default {
       newIngredientSub: "Pflicht: jede Automation schließt ihr eigenes Gerät an",
       whichIngredient: "Welche Zutat für „{what}“?",
       thingName: "Gerät",
-      sameName: { device: "{name} (Gerät)", area: "{name} (Bereich)" },
+      sameName: {
+        device: "{name} (Gerät)",
+        area: "{name} (Bereich)",
+        inArea: "{name} ({area})",
+        deviceInArea: "{name} (Gerät, {area})",
+        numbered: "{name} {number}",
+      },
+      /** A device block that names its entity by registry ID: device and entity stay fixed (0.17) */
+      pinnedDevice:
+        "Bleibt fest auf {name}. Zum Austauschen einen Baustein mit Entität statt Gerät nehmen.",
       newThing: "Neue Zutat „{name}“: jede Automation schließt ihr eigenes Gerät an.",
       changes: "1 Änderung | {count} Änderungen",
       save: "In HA speichern",

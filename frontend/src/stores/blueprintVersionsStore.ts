@@ -41,7 +41,10 @@ export type MoveDialog = {
   number: number;
   /** Only these (the head of one automation); null: every one on an older version. */
   only: string[] | null;
-  /** Opened from the automation's head: the dialog says where several move at once. */
+  /**
+   * Opened for one automation (its head, a check-up card), not from "Benutzt von": the dialog says
+   * where several move at once.
+   */
   isFromEntry: boolean;
   rows: TargetRow[] | null;
   changes: string[];
