@@ -10,126 +10,134 @@
 
     <div class="blueprint-share__scroll">
       <div class="blueprint-share__body">
-        <!-- Before it goes out: what belongs to this home, each one decided (owner 11.12., q. 2) -->
-        <section class="blueprint-share__section" data-share-bits>
-          <h2>{{ t("blueprints.share.beforeTitle") }}</h2>
-          <p v-if="rows.length === 0" class="blueprint-share__note" data-share-none>
-            <span class="mdi mdi-check-circle-outline" />
-            <span>
-              <b>{{ t("blueprints.share.noneTitle") }}</b>
-              {{ t("blueprints.share.noneText") }}
-            </span>
-          </p>
-          <template v-else>
-            <p class="blueprint-share__hint">{{ t("blueprints.share.beforeHint") }}</p>
-            <ul class="blueprint-share__bits">
-              <li
-                v-for="item in rows"
-                :key="item.id"
-                class="blueprint-share__bit"
-                :class="{ 'blueprint-share__bit--open': !item.isKept }"
-                :data-share-bit="item.kind"
-                :data-share-kept="item.isKept || undefined"
-              >
-                <div class="blueprint-share__bit-main">
-                  <span class="mdi" :class="item.icon" />
-                  <div class="blueprint-share__bit-text">
-                    <b>{{ item.title }}</b>
-                    <code v-if="item.value">{{ item.value }}</code>
-                    <small>{{ item.where }}</small>
-                  </div>
-                  <div class="blueprint-share__bit-actions">
-                    <template v-if="item.isKept">
-                      <span class="blueprint-share__kept">
-                        <span class="mdi mdi-check" />{{ t("blueprints.share.kept") }}
-                      </span>
-                      <button
-                        type="button"
-                        class="btn btn--sm"
-                        data-share-undo
-                        @click="share.undo(item.id)"
-                      >
-                        {{ t("blueprints.share.undo") }}
-                      </button>
-                    </template>
-                    <template v-else>
-                      <button
-                        v-if="item.jumpLabel"
-                        type="button"
-                        class="btn btn--sm"
-                        data-share-jump
-                        @click="item.target && share.jumpTo(item.target)"
-                      >
-                        {{ item.jumpLabel }}
-                      </button>
-                      <button
-                        type="button"
-                        class="btn btn--sm"
-                        data-share-keep
-                        @click="share.keep(item.id)"
-                      >
-                        {{ t("blueprints.share.keep") }}
-                      </button>
-                    </template>
-                  </div>
-                </div>
-                <!-- A key let go on purpose: said plainly, in the line, no window (question 9) -->
-                <p
-                  v-if="item.isKept && item.isStrong"
-                  class="blueprint-share__note blueprint-share__note--err"
-                  data-share-key-warning
-                >
-                  <span class="mdi mdi-key-alert-outline" />
-                  <span>{{ t("blueprints.share.keyWarning") }}</span>
-                </p>
-              </li>
-            </ul>
+        <!-- Wide: the checks left, what goes out and what stays right (docs/ui/layout.md → "Wide
+             screens") -->
+        <CardColumns>
+          <template #start>
+            <!-- Before it goes out: what belongs to this home, each one decided (owner 11.12., q. 2) -->
+            <section class="blueprint-share__section" data-share-bits>
+              <h2>{{ t("blueprints.share.beforeTitle") }}</h2>
+              <p v-if="rows.length === 0" class="blueprint-share__note" data-share-none>
+                <span class="mdi mdi-check-circle-outline" />
+                <span>
+                  <b>{{ t("blueprints.share.noneTitle") }}</b>
+                  {{ t("blueprints.share.noneText") }}
+                </span>
+              </p>
+              <template v-else>
+                <p class="blueprint-share__hint">{{ t("blueprints.share.beforeHint") }}</p>
+                <ul class="blueprint-share__bits">
+                  <li
+                    v-for="item in rows"
+                    :key="item.id"
+                    class="blueprint-share__bit"
+                    :class="{ 'blueprint-share__bit--open': !item.isKept }"
+                    :data-share-bit="item.kind"
+                    :data-share-kept="item.isKept || undefined"
+                  >
+                    <div class="blueprint-share__bit-main">
+                      <span class="mdi" :class="item.icon" />
+                      <div class="blueprint-share__bit-text">
+                        <b>{{ item.title }}</b>
+                        <code v-if="item.value">{{ item.value }}</code>
+                        <small>{{ item.where }}</small>
+                      </div>
+                      <div class="blueprint-share__bit-actions">
+                        <template v-if="item.isKept">
+                          <span class="blueprint-share__kept">
+                            <span class="mdi mdi-check" />{{ t("blueprints.share.kept") }}
+                          </span>
+                          <button
+                            type="button"
+                            class="btn btn--sm"
+                            data-share-undo
+                            @click="share.undo(item.id)"
+                          >
+                            {{ t("blueprints.share.undo") }}
+                          </button>
+                        </template>
+                        <template v-else>
+                          <button
+                            v-if="item.jumpLabel"
+                            type="button"
+                            class="btn btn--sm"
+                            data-share-jump
+                            @click="item.target && share.jumpTo(item.target)"
+                          >
+                            {{ item.jumpLabel }}
+                          </button>
+                          <button
+                            type="button"
+                            class="btn btn--sm"
+                            data-share-keep
+                            @click="share.keep(item.id)"
+                          >
+                            {{ t("blueprints.share.keep") }}
+                          </button>
+                        </template>
+                      </div>
+                    </div>
+                    <!-- A key let go on purpose: said plainly, in the line, no window (question 9) -->
+                    <p
+                      v-if="item.isKept && item.isStrong"
+                      class="blueprint-share__note blueprint-share__note--err"
+                      data-share-key-warning
+                    >
+                      <span class="mdi mdi-key-alert-outline" />
+                      <span>{{ t("blueprints.share.keyWarning") }}</span>
+                    </p>
+                  </li>
+                </ul>
+              </template>
+            </section>
           </template>
-        </section>
 
-        <!-- What goes out: the file's text, only to read; lines with an open finding framed -->
-        <section class="blueprint-share__section" data-share-text>
-          <h2>{{ t("blueprints.share.goesTitle") }}</h2>
-          <!-- The card "Identität" as it goes out, empty fields said as empty (owner 11.12., q. A) -->
-          <dl class="blueprint-share__fields" data-share-fields>
-            <template v-for="field in IDENTITY_FIELDS" :key="field">
-              <dt>{{ t(`blueprints.share.fields.${field}`) }}</dt>
-              <dd :data-share-field="field" :class="{ 'is-empty': !recipe[field] }">
-                {{ recipe[field] || t("blueprints.share.empty") }}
-              </dd>
-            </template>
-          </dl>
-          <!-- Clipboard closed (HA over http): the text below is selected for Ctrl+C (question 7) -->
-          <p
-            v-if="isClipboardClosed"
-            class="blueprint-share__note blueprint-share__note--info"
-            data-share-clipboard-closed
-          >
-            <span class="mdi mdi-clipboard-alert-outline" />
-            <span>{{ t("blueprints.share.clipboardClosed") }}</span>
-          </p>
-          <CodeEditor
-            ref="codeEditor"
-            :model-value="text"
-            :language="CODE_LANGUAGE.yaml"
-            :label="t('blueprints.share.goesTitle')"
-            :rows="14"
-            :marked-lines="openLines"
-            is-read-only
-          />
-        </section>
+          <template #end>
+            <!-- What goes out: the file's text, only to read; lines with an open finding framed -->
+            <section class="blueprint-share__section" data-share-text>
+              <h2>{{ t("blueprints.share.goesTitle") }}</h2>
+              <!-- The card "Identität" as it goes out, empty fields said as empty (owner 11.12., q. A) -->
+              <dl class="blueprint-share__fields" data-share-fields>
+                <template v-for="field in IDENTITY_FIELDS" :key="field">
+                  <dt>{{ t(`blueprints.share.fields.${field}`) }}</dt>
+                  <dd :data-share-field="field" :class="{ 'is-empty': !recipe[field] }">
+                    {{ recipe[field] || t("blueprints.share.empty") }}
+                  </dd>
+                </template>
+              </dl>
+              <!-- Clipboard closed (HA over http): the text below is selected for Ctrl+C (question 7) -->
+              <p
+                v-if="isClipboardClosed"
+                class="blueprint-share__note blueprint-share__note--info"
+                data-share-clipboard-closed
+              >
+                <span class="mdi mdi-clipboard-alert-outline" />
+                <span>{{ t("blueprints.share.clipboardClosed") }}</span>
+              </p>
+              <CodeEditor
+                ref="codeEditor"
+                :model-value="text"
+                :language="CODE_LANGUAGE.yaml"
+                :label="t('blueprints.share.goesTitle')"
+                :rows="14"
+                :marked-lines="openLines"
+                is-read-only
+              />
+            </section>
 
-        <!-- What stays at home: nothing left out silently -->
-        <section class="blueprint-share__section" data-share-stays>
-          <h2>{{ t("blueprints.share.staysTitle") }}</h2>
-          <ul class="blueprint-share__stays">
-            <li>{{ t("blueprints.share.staysFile", { file: fileName }) }}</li>
-            <li v-if="olderCount > 0">
-              {{ t("blueprints.share.staysOlder", { count: olderCount }, olderCount) }}
-            </li>
-            <li>{{ t("blueprints.share.staysFlows") }}</li>
-          </ul>
-        </section>
+            <!-- What stays at home: nothing left out silently -->
+            <section class="blueprint-share__section" data-share-stays>
+              <h2>{{ t("blueprints.share.staysTitle") }}</h2>
+              <ul class="blueprint-share__stays">
+                <li>{{ t("blueprints.share.staysFile", { file: fileName }) }}</li>
+                <li v-if="olderCount > 0">
+                  {{ t("blueprints.share.staysOlder", { count: olderCount }, olderCount) }}
+                </li>
+                <li>{{ t("blueprints.share.staysFlows") }}</li>
+              </ul>
+            </section>
+          </template>
+        </CardColumns>
 
         <p
           v-if="share.check.status === 'refused'"
@@ -191,6 +199,7 @@
 import { computed, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import CardColumns from "@/components/common/CardColumns.vue";
 import CodeEditor from "@/components/common/CodeEditor.vue";
 import { CODE_LANGUAGE } from "@/components/common/codeEditor/codeLanguage";
 import { useRecipeFlow } from "@/composables/blueprints/useRecipeFlow";
@@ -464,7 +473,6 @@ function exportFile(): void {
 .blueprint-share__section {
   display: grid;
   gap: 10px;
-  max-width: 760px;
   min-width: 0;
 }
 

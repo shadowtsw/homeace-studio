@@ -567,10 +567,6 @@ const originLine = computed(() => {
   flex: none;
 }
 
-.blueprint-detail__identity {
-  max-width: 760px;
-}
-
 .blueprint-detail__desc p {
   margin: 0;
   white-space: pre-line;

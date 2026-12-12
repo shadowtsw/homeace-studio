@@ -143,6 +143,13 @@ const { t } = useI18n();
   white-space: nowrap;
 }
 
+/* Beside the input (wide import card) the "paste" arrow points right, to the input. */
+@container blueprint-import (min-width: 1100px) {
+  .import-help__paste .mdi-arrow-down {
+    rotate: -90deg;
+  }
+}
+
 .import-help__paste .mdi {
   color: var(--accent);
 }

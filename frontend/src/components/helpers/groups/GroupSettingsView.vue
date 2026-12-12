@@ -23,36 +23,43 @@
         </span>
       </p>
 
-      <!-- Sections like "Eigenschaften": Art der Gruppe, then Mitglieder and Verhalten (GroupFields) -->
-      <section class="group-settings-view__section">
-        <h3 class="group-settings-view__title">
-          {{ t("group.kind") }}
-          <small v-if="isTechnicalDetailsVisible" class="mono">group · options flow</small>
-        </h3>
-        <div class="group-settings-view__card group-settings-view__kind">
-          <span class="group-settings-view__kind-value">
-            <span class="mdi" :class="DOMAIN_ICON[view.kind] ?? GROUP_ICON" />
-            {{ t(`group.kinds.${view.kind}`) }}
-          </span>
-          <small>{{ t("group.kindFixed") }}</small>
-        </div>
-      </section>
+      <!-- Sections like "Eigenschaften": Art der Gruppe, then Mitglieder and Verhalten (GroupFields);
+           wide, the kind left and the group's fields right (docs/ui/layout.md → "Wide screens") -->
+      <CardColumns>
+        <template #start>
+          <section class="group-settings-view__section">
+            <h3 class="group-settings-view__title">
+              {{ t("group.kind") }}
+              <small v-if="isTechnicalDetailsVisible" class="mono">group · options flow</small>
+            </h3>
+            <div class="group-settings-view__card group-settings-view__kind">
+              <span class="group-settings-view__kind-value">
+                <span class="mdi" :class="DOMAIN_ICON[view.kind] ?? GROUP_ICON" />
+                {{ t(`group.kinds.${view.kind}`) }}
+              </span>
+              <small>{{ t("group.kindFixed") }}</small>
+            </div>
+          </section>
+        </template>
 
-      <GroupFields
-        ref="groupFields"
-        v-model="draft"
-        :kind="view.kind"
-        :is-type-missing="required.isMarked('type')"
-        :missing="view.missing"
-        :self-id="entry.entityId"
-        :asks-on-remove="asksOnRemove"
-        can-drop
-        has-sections
-        :is-technical-details-visible="isTechnicalDetailsVisible"
-        @add="add"
-        @remove="remove"
-        @open="openMember"
-      />
+        <template #end>
+          <GroupFields
+            ref="groupFields"
+            v-model="draft"
+            :kind="view.kind"
+            :is-type-missing="required.isMarked('type')"
+            :missing="view.missing"
+            :self-id="entry.entityId"
+            :asks-on-remove="asksOnRemove"
+            can-drop
+            has-sections
+            :is-technical-details-visible="isTechnicalDetailsVisible"
+            @add="add"
+            @remove="remove"
+            @open="openMember"
+          />
+        </template>
+      </CardColumns>
     </template>
 
     <Teleport defer to="#entry-detail-footer">
@@ -73,6 +80,7 @@
 import { computed, onBeforeUnmount, ref, toRaw, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import CardColumns from "@/components/common/CardColumns.vue";
 import SaveFooter from "@/components/common/SaveFooter.vue";
 import { useGroupRequiredFields } from "@/composables/groups/useGroupRequiredFields";
 import { useOpenGroup } from "@/composables/groups/useOpenGroup";

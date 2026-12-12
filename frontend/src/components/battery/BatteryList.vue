@@ -123,7 +123,21 @@ function groupTitle(key: string): string {
 
 .battery-list__group {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
+}
+
+/* In the Durchsicht from 1100 px of content two cards side by side (CheckupCardView, owner
+   12.12.); headings and notes keep the full row. */
+@container checkup-card (min-width: 1100px) {
+  .battery-list__group {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 12px;
+  }
+
+  .battery-list__group > :not(.battery-card) {
+    grid-column: 1 / -1;
+  }
 }
 
 .battery-list__head {

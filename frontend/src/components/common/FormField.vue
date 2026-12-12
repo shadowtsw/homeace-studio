@@ -101,6 +101,14 @@ const field = computed(() => {
   grid-column: auto;
 }
 
+/* A wide form card (docs/ui/layout.md → "Wide screens"): every field takes one of the two
+   columns, in reading order, so the card gets flatter instead of stretching a field to 1800 px. */
+@container form-section (min-width: 1100px) {
+  .form-field {
+    grid-column: auto;
+  }
+}
+
 .form-field__problem {
   min-height: 1.4em;
 }
