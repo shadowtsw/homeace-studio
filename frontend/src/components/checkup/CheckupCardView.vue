@@ -25,73 +25,76 @@
     </header>
 
     <div class="checkup-card__body">
-      <BatteryList v-if="card === CHECKUP_BATTERY" @open="(id) => emit('select', id)" />
-      <CheckupTrash v-else-if="card === CHECKUP_TRASH" @select="(id) => emit('select', id)" />
+      <!-- Wide: two cards side by side (docs/ui/layout.md → "Wide screens", owner 12.12.) -->
+      <div class="checkup-card__cards">
+        <BatteryList v-if="card === CHECKUP_BATTERY" @open="(id) => emit('select', id)" />
+        <CheckupTrash v-else-if="card === CHECKUP_TRASH" @select="(id) => emit('select', id)" />
 
-      <template v-else>
-        <div v-for="finding in findings" :key="finding.key" class="checkup-card__row">
-          <span class="checkup-card__icon" :class="`kind-${finding.entryKind}`">
-            <span class="mdi" :class="ENTRY_KIND_ICON[finding.entryKind]" />
-          </span>
-          <span class="checkup-card__main">
-            <b>{{ finding.name }}</b>
-            <span class="checkup-card__why">{{ reason(finding) }}</span>
-            <span v-if="finding.refs.length" class="checkup-card__refs">
-              <span
-                v-for="ref in finding.refs"
-                :key="ref.entityId"
-                class="checkup-card__ref"
-                :class="{ 'checkup-card__ref--gone': finding.kind === 'gone' }"
-              >
-                {{ ref.name ?? ref.entityId }}
+        <template v-else>
+          <div v-for="finding in findings" :key="finding.key" class="checkup-card__row">
+            <span class="checkup-card__icon" :class="`kind-${finding.entryKind}`">
+              <span class="mdi" :class="ENTRY_KIND_ICON[finding.entryKind]" />
+            </span>
+            <span class="checkup-card__main">
+              <b>{{ finding.name }}</b>
+              <span class="checkup-card__why">{{ reason(finding) }}</span>
+              <span v-if="finding.refs.length" class="checkup-card__refs">
+                <span
+                  v-for="ref in finding.refs"
+                  :key="ref.entityId"
+                  class="checkup-card__ref"
+                  :class="{ 'checkup-card__ref--gone': finding.kind === 'gone' }"
+                >
+                  {{ ref.name ?? ref.entityId }}
+                </span>
               </span>
             </span>
-          </span>
-          <button
-            v-if="finding.kind === 'behind' && finding.older"
-            class="btn btn--sm"
-            type="button"
-            data-checkup-move
-            @click="moveOn(finding)"
-          >
-            <span class="mdi mdi-arrow-up-bold" />{{
-              t("blueprints.versions.moveTo", { number: finding.older.latest })
-            }}
-          </button>
-          <button class="btn btn--sm" type="button" @click="emit('select', finding.entityId)">
-            <span class="mdi mdi-open-in-new" />{{ t("checkup.open") }}
-          </button>
-          <button
-            class="icon-btn"
-            type="button"
-            :title="t('checkup.ignoreTitle')"
-            :aria-label="t('checkup.ignoreTitle')"
-            :disabled="busy.isBusy(BUSY_KEY.ignoreFinding(finding.key))"
-            :aria-busy="busy.isBusy(BUSY_KEY.ignoreFinding(finding.key))"
-            @click="ignore(finding.key)"
-          >
+            <button
+              v-if="finding.kind === 'behind' && finding.older"
+              class="btn btn--sm"
+              type="button"
+              data-checkup-move
+              @click="moveOn(finding)"
+            >
+              <span class="mdi mdi-arrow-up-bold" />{{
+                t("blueprints.versions.moveTo", { number: finding.older.latest })
+              }}
+            </button>
+            <button class="btn btn--sm" type="button" @click="emit('select', finding.entityId)">
+              <span class="mdi mdi-open-in-new" />{{ t("checkup.open") }}
+            </button>
+            <button
+              class="icon-btn"
+              type="button"
+              :title="t('checkup.ignoreTitle')"
+              :aria-label="t('checkup.ignoreTitle')"
+              :disabled="busy.isBusy(BUSY_KEY.ignoreFinding(finding.key))"
+              :aria-busy="busy.isBusy(BUSY_KEY.ignoreFinding(finding.key))"
+              @click="ignore(finding.key)"
+            >
+              <span class="mdi mdi-eye-off-outline" />
+            </button>
+          </div>
+
+          <p v-if="!findings.length" class="checkup-card__empty">
+            <span class="mdi mdi-check-circle-outline" />{{ t("checkup.cardEmpty") }}
+          </p>
+
+          <div v-if="checkup.ignoredCount" class="checkup-card__hidden">
             <span class="mdi mdi-eye-off-outline" />
-          </button>
-        </div>
-
-        <p v-if="!findings.length" class="checkup-card__empty">
-          <span class="mdi mdi-check-circle-outline" />{{ t("checkup.cardEmpty") }}
-        </p>
-
-        <div v-if="checkup.ignoredCount" class="checkup-card__hidden">
-          <span class="mdi mdi-eye-off-outline" />
-          {{ t("checkup.hidden", { count: checkup.ignoredCount }) }}
-          <button
-            class="btn btn--sm"
-            type="button"
-            :disabled="busy.isBusy(BUSY_KEY.showHiddenFindings)"
-            :aria-busy="busy.isBusy(BUSY_KEY.showHiddenFindings)"
-            @click="restore"
-          >
-            {{ t("checkup.showHidden") }}
-          </button>
-        </div>
-      </template>
+            {{ t("checkup.hidden", { count: checkup.ignoredCount }) }}
+            <button
+              class="btn btn--sm"
+              type="button"
+              :disabled="busy.isBusy(BUSY_KEY.showHiddenFindings)"
+              :aria-busy="busy.isBusy(BUSY_KEY.showHiddenFindings)"
+              @click="restore"
+            >
+              {{ t("checkup.showHidden") }}
+            </button>
+          </div>
+        </template>
+      </div>
     </div>
   </section>
 </template>
@@ -259,12 +262,30 @@ async function restore(): Promise<void> {
 }
 
 .checkup-card__body {
-  display: grid;
+  container: checkup-card / inline-size;
   flex: 1;
-  align-content: start;
-  gap: 8px;
   overflow: auto;
   padding: 16px 28px 40px;
+}
+
+.checkup-card__cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 8px;
+}
+
+/* Two cards side by side from 1100 px of content; what is not a card (the battery list with its
+   own groups, an empty note, "ausgeblendet") keeps the full row. */
+@container checkup-card (min-width: 1100px) {
+  .checkup-card__cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 12px;
+  }
+
+  .checkup-card__cards > :deep(:not(.checkup-card__row, .checkup-trash__row)) {
+    grid-column: 1 / -1;
+  }
 }
 
 .checkup-card__row {

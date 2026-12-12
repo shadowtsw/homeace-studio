@@ -49,7 +49,10 @@
           <EntryHaLink :path="entry.haPage" :is-view-only="isYamlElsewhere" />
         </EntryDetailTabs>
 
-        <div v-if="hasFlow && activeTab === DETAIL_TAB.flow" class="entry-detail__body">
+        <div
+          v-if="hasFlow && activeTab === DETAIL_TAB.flow"
+          class="entry-detail__body entry-detail__body--work"
+        >
           <EntryFlowTab
             :entry="entry"
             :display-flow="displayFlow"
@@ -74,14 +77,22 @@
           <VersionsView :entry="entry" />
         </div>
 
-        <div v-else-if="activeTab === DETAIL_TAB.states" class="entry-detail__body">
+        <div
+          v-else-if="activeTab === DETAIL_TAB.states"
+          class="entry-detail__body entry-detail__body--work"
+        >
           <SceneEditorView
             :entry="entry"
             :is-technical-details-visible="isTechnicalDetailsVisible"
           />
         </div>
 
-        <div v-else-if="activeTab === DETAIL_TAB.settings" class="entry-detail__body">
+        <!-- A schedule's week is a work surface like the flow: 980 px (docs/ui/layout.md) -->
+        <div
+          v-else-if="activeTab === DETAIL_TAB.settings"
+          class="entry-detail__body"
+          :class="{ 'entry-detail__body--work': entry.domain === 'schedule' }"
+        >
           <GroupSettingsView
             v-if="entry.isGroupHelper"
             :entry="entry"
@@ -272,8 +283,14 @@ const hasProblemFinding = computed(() =>
 }
 
 .entry-detail__body {
-  max-width: 980px;
   padding: 22px 28px 60px;
+}
+
+/* Flow and scene are work surfaces: their rows keep "⋮" and "+ Option" near the text, so they
+   stay at 980 px for now (owner 12.12.). The other tabs use the width (docs/ui/layout.md →
+   "Wide screens"). */
+.entry-detail__body--work {
+  max-width: 980px;
 }
 
 @media (max-width: 820px) {

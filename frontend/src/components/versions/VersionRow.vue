@@ -1,19 +1,21 @@
 <template>
   <button type="button" class="version-row" @click="emit('open')">
-    <span class="version-row__icon" :class="`version-row__icon--${version.source}`">
-      <span class="mdi" :class="SOURCE_ICONS[version.source]" />
-    </span>
-    <span class="version-row__main">
-      <span class="version-row__when">
-        {{ when }}
-        <span v-if="version.name" class="version-row__name">
-          <span class="mdi mdi-pin-outline" />„{{ version.name }}“
-        </span>
-        <span v-if="isNewest" class="version-row__now">{{ t("versions.isNow") }}</span>
+    <span class="version-row__line">
+      <span class="version-row__icon" :class="`version-row__icon--${version.source}`">
+        <span class="mdi" :class="SOURCE_ICONS[version.source]" />
       </span>
-      <span class="version-row__source">{{ sourceText }}</span>
+      <span class="version-row__main">
+        <span class="version-row__when">
+          {{ when }}
+          <span v-if="version.name" class="version-row__name">
+            <span class="mdi mdi-pin-outline" />„{{ version.name }}“
+          </span>
+          <span v-if="isNewest" class="version-row__now">{{ t("versions.isNow") }}</span>
+        </span>
+        <span class="version-row__source">{{ sourceText }}</span>
+      </span>
+      <span v-if="summary" class="version-row__summary">{{ summary }}</span>
     </span>
-    <span v-if="summary" class="version-row__summary">{{ summary }}</span>
   </button>
 </template>
 
@@ -58,10 +60,11 @@ const sourceText = computed(() => {
 </script>
 
 <style scoped>
+/* The row is the container: from 1100 px of row it stands in one flat line (docs/ui/layout.md →
+   "Wide screens"); the note always follows the text instead of sitting at the right edge. */
 .version-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  display: block;
+  container: version-row / inline-size;
   width: 100%;
   padding: 10px 12px;
   border: 1px solid var(--line);
@@ -70,6 +73,12 @@ const sourceText = computed(() => {
   color: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+.version-row__line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .version-row:hover {
@@ -139,8 +148,78 @@ const sourceText = computed(() => {
   text-align: right;
 }
 
+@media (min-width: 641px) {
+  .version-row__line {
+    display: grid;
+    grid-template-columns: auto minmax(0, max-content) minmax(0, 1fr);
+    align-items: baseline;
+    gap: 1px 0;
+  }
+
+  .version-row__icon {
+    grid-row: span 2;
+    align-self: center;
+    margin-right: 12px;
+  }
+
+  .version-row__main {
+    display: contents;
+  }
+
+  .version-row__when {
+    grid-column: 2 / -1;
+  }
+
+  .version-row__source {
+    grid-column: 2;
+  }
+
+  .version-row__summary {
+    grid-column: 3;
+    max-width: none;
+    text-align: left;
+  }
+
+  .version-row__summary::before,
+  .version-row__source::before {
+    margin: 0 7px;
+    color: var(--faint);
+    content: "·";
+  }
+
+  .version-row__source::before {
+    content: none;
+  }
+
+  @container version-row (min-width: 1100px) {
+    .version-row {
+      padding-block: 7px;
+    }
+
+    .version-row__line {
+      grid-template-columns: auto repeat(2, minmax(0, max-content)) minmax(0, 1fr);
+    }
+
+    .version-row__icon {
+      grid-row: auto;
+      width: 26px;
+      height: 26px;
+    }
+
+    .version-row__when,
+    .version-row__source,
+    .version-row__summary {
+      grid-column: auto;
+    }
+
+    .version-row__source::before {
+      content: "·";
+    }
+  }
+}
+
 @media (max-width: 640px) {
-  .version-row {
+  .version-row__line {
     flex-wrap: wrap;
   }
 

@@ -66,7 +66,9 @@ function showMore(): void {
 </script>
 
 <style scoped>
+/* Running text stays narrow on wide screens (docs/ui/layout.md → "Wide screens"). */
 .versions-guide {
+  max-width: 920px;
   padding: 12px 14px;
   border: 1px solid var(--line);
   border-radius: 12px;

@@ -10,53 +10,61 @@
     </p>
 
     <template v-else>
-      <!-- Like "Art der Gruppe": the kind HA fixed, and the device as HA has it -->
-      <section class="template-settings-view__section">
-        <h3 class="template-settings-view__title">
-          {{ t("templateHelper.kind") }}
-          <small v-if="isTechnicalDetailsVisible" class="mono">template · options flow</small>
-        </h3>
-        <div class="template-settings-view__card" data-template-kind>
-          <span class="template-settings-view__kind-value">
-            <span class="mdi" :class="DOMAIN_ICON[view.kind] ?? TEMPLATE_ICON" />
-            {{ kindName }}
-          </span>
-          <small>{{ t("templateHelper.kindFixed") }}</small>
-          <span class="template-settings-view__device" data-template-device>
-            {{ words.field("device_id", t("templateHelper.device")) }}:
-            {{ view.device?.name ?? t("templateHelper.noDevice") }}
-          </span>
-        </div>
-      </section>
+      <!-- Wide like a group's settings: the kind left, the fields right (docs/ui/layout.md →
+           "Wide screens") -->
+      <CardColumns>
+        <template #start>
+          <!-- Like "Art der Gruppe": the kind HA fixed, and the device as HA has it -->
+          <section class="template-settings-view__section">
+            <h3 class="template-settings-view__title">
+              {{ t("templateHelper.kind") }}
+              <small v-if="isTechnicalDetailsVisible" class="mono">template · options flow</small>
+            </h3>
+            <div class="template-settings-view__card" data-template-kind>
+              <span class="template-settings-view__kind-value">
+                <span class="mdi" :class="DOMAIN_ICON[view.kind] ?? TEMPLATE_ICON" />
+                {{ kindName }}
+              </span>
+              <small>{{ t("templateHelper.kindFixed") }}</small>
+              <span class="template-settings-view__device" data-template-device>
+                {{ words.field("device_id", t("templateHelper.device")) }}:
+                {{ view.device?.name ?? t("templateHelper.noDevice") }}
+              </span>
+            </div>
+          </section>
+        </template>
 
-      <TemplateFields
-        v-if="draft && editableKind"
-        v-model="draft"
-        :kind="editableKind"
-        :is-technical-details-visible="isTechnicalDetailsVisible"
-        :locked-settings="view.lockedSettings"
-        is-problem-shown
-      />
+        <template #end>
+          <TemplateFields
+            v-if="draft && editableKind"
+            v-model="draft"
+            :kind="editableKind"
+            :is-technical-details-visible="isTechnicalDetailsVisible"
+            :locked-settings="view.lockedSettings"
+            is-problem-shown
+          />
 
-      <!-- The other kinds: read here, changed in HA; each formula with what it gives now -->
-      <template v-else>
-        <p class="template-settings-view__note" role="status" data-template-only-in-ha>
-          <span class="mdi mdi-information-outline" />
-          {{ t("templateHelper.onlyInHa") }}
-        </p>
-        <FormSection v-if="view.templates.length > 0" :title="t('templateHelper.templates')">
-          <div
-            v-for="stored in view.templates"
-            :key="stored.field"
-            class="template-settings-view__formula"
-            :data-template-stored="stored.field"
-          >
-            <span class="field-label">{{ words.field(stored.field, stored.field) }}</span>
-            <pre class="template-settings-view__code mono">{{ stored.template }}</pre>
-            <FormulaResult :template="stored.template" :can-replace="false" />
-          </div>
-        </FormSection>
-      </template>
+          <!-- The other kinds: read here, changed in HA; each formula with what it gives now -->
+          <template v-else>
+            <p class="template-settings-view__note" role="status" data-template-only-in-ha>
+              <span class="mdi mdi-information-outline" />
+              {{ t("templateHelper.onlyInHa") }}
+            </p>
+            <FormSection v-if="view.templates.length > 0" :title="t('templateHelper.templates')">
+              <div
+                v-for="stored in view.templates"
+                :key="stored.field"
+                class="template-settings-view__formula"
+                :data-template-stored="stored.field"
+              >
+                <span class="field-label">{{ words.field(stored.field, stored.field) }}</span>
+                <pre class="template-settings-view__code mono">{{ stored.template }}</pre>
+                <FormulaResult :template="stored.template" :can-replace="false" />
+              </div>
+            </FormSection>
+          </template>
+        </template>
+      </CardColumns>
     </template>
 
     <Teleport defer to="#entry-detail-footer">
@@ -76,6 +84,7 @@
 import { computed, toRef } from "vue";
 import { useI18n } from "vue-i18n";
 
+import CardColumns from "@/components/common/CardColumns.vue";
 import FormSection from "@/components/common/FormSection.vue";
 import SaveFooter from "@/components/common/SaveFooter.vue";
 import FormulaResult from "@/components/flow/FormulaResult.vue";

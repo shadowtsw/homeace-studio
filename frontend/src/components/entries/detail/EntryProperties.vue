@@ -1,65 +1,75 @@
 <template>
-  <p v-if="!entry.isInRegistry" class="entry-properties__hint">
-    <span class="mdi mdi-information-outline" /> {{ t("detail.notInRegistry") }}
-  </p>
+  <!-- A page of cards (docs/ui/layout.md → "Wide screens"): what it is and where it lives on the
+       left, how it shows, the own note and the status on the right -->
+  <CardColumns>
+    <template #start>
+      <p v-if="!entry.isInRegistry" class="entry-properties__hint">
+        <span class="mdi mdi-information-outline" /> {{ t("detail.notInRegistry") }}
+      </p>
 
-  <template v-else>
-    <section class="entry-properties__section">
-      <EntryEditForm
-        :entry="entry"
-        :labels="labels"
-        :fallback-icon="ENTRY_KIND_ICON[entry.kind]"
-        :is-busy="isBusy"
-        @save="(changes) => emit('save', changes)"
-      />
-      <div class="entry-properties__card entry-properties__entity-id">
-        <EntityIdField
+      <template v-else>
+        <section class="entry-properties__section">
+          <EntryEditForm
+            :entry="entry"
+            :labels="labels"
+            :fallback-icon="ENTRY_KIND_ICON[entry.kind]"
+            :is-busy="isBusy"
+            @save="(changes) => emit('save', changes)"
+          />
+          <div class="entry-properties__card entry-properties__entity-id">
+            <EntityIdField
+              :entry="entry"
+              :is-busy="isBusy"
+              @rename="(preset) => emit('renameId', preset)"
+            />
+          </div>
+        </section>
+
+        <EntryPlaceForm
+          class="entry-properties__section"
           :entry="entry"
+          :all-paths="allCategoryPaths"
+          :areas="areas"
           :is-busy="isBusy"
-          @rename="(preset) => emit('renameId', preset)"
-        />
-      </div>
-    </section>
-
-    <EntryPlaceForm
-      class="entry-properties__section"
-      :entry="entry"
-      :all-paths="allCategoryPaths"
-      :areas="areas"
-      :is-busy="isBusy"
-      @move="(path) => emit('move', path)"
-      @save="(changes) => emit('save', changes)"
-    />
-
-    <section class="entry-properties__section">
-      <h3>{{ t("visibility.title") }}</h3>
-      <div class="entry-properties__card">
-        <EntryVisibilityForm
-          :entry="entry"
-          :is-busy="isBusy"
+          @move="(path) => emit('move', path)"
           @save="(changes) => emit('save', changes)"
-          @ask-disable="emit('askDisable')"
         />
-      </div>
-    </section>
-  </template>
+      </template>
+    </template>
 
-  <section class="entry-properties__section">
-    <h3>{{ t("detail.own") }}</h3>
-    <div class="entry-properties__card entry-properties__card--padded">
-      <NoteField :note="entry.note" @save="(note) => emit('saveNote', note)" />
-    </div>
-  </section>
+    <template #end>
+      <template v-if="entry.isInRegistry">
+        <section class="entry-properties__section">
+          <h3>{{ t("visibility.title") }}</h3>
+          <div class="entry-properties__card">
+            <EntryVisibilityForm
+              :entry="entry"
+              :is-busy="isBusy"
+              @save="(changes) => emit('save', changes)"
+              @ask-disable="emit('askDisable')"
+            />
+          </div>
+        </section>
+      </template>
 
-  <section class="entry-properties__section">
-    <h3>{{ t("detail.status") }}</h3>
-    <dl class="entry-properties__card">
-      <div v-for="row in statusRows" :key="row.label" class="entry-properties__row">
-        <dt>{{ row.label }}</dt>
-        <dd :class="{ mono: row.isMono }">{{ row.value }}</dd>
-      </div>
-    </dl>
-  </section>
+      <section class="entry-properties__section">
+        <h3>{{ t("detail.own") }}</h3>
+        <div class="entry-properties__card entry-properties__card--padded">
+          <NoteField :note="entry.note" @save="(note) => emit('saveNote', note)" />
+        </div>
+      </section>
+
+      <section class="entry-properties__section">
+        <h3>{{ t("detail.status") }}</h3>
+        <dl class="entry-properties__card">
+          <div v-for="row in statusRows" :key="row.label" class="entry-properties__row">
+            <dt>{{ row.label }}</dt>
+            <dd :class="{ mono: row.isMono }">{{ row.value }}</dd>
+          </div>
+        </dl>
+      </section>
+    </template>
+  </CardColumns>
 </template>
 
 <script setup lang="ts">
@@ -67,6 +77,7 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { useCurrentStateText } from "@/composables/texts/useCurrentStateText";
+import CardColumns from "@/components/common/CardColumns.vue";
 import { ENTRY_KIND_ICON } from "@/constants/entries";
 import type { Area, Entry, EntryChanges, Label } from "@/types/entry";
 
@@ -133,10 +144,6 @@ const statusRows = computed((): DetailRow[] => {
   border-radius: var(--radius-md);
   background: var(--warn-soft);
   color: var(--warn);
-}
-
-.entry-properties__section {
-  margin-bottom: 24px;
 }
 
 .entry-properties__section h3 {

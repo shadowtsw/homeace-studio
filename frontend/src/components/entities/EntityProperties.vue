@@ -1,103 +1,114 @@
 <template>
-  <p v-if="!properties.isInRegistry" class="entity-properties__hint">
-    <span class="mdi mdi-information-outline" /> {{ t("entity.notInRegistry") }}
-  </p>
+  <!-- A page of cards (docs/ui/layout.md → "Wide screens"): what it is and where it lives on the
+       left, how it shows, the own note and the status on the right -->
+  <CardColumns>
+    <template #start>
+      <p v-if="!properties.isInRegistry" class="entity-properties__hint">
+        <span class="mdi mdi-information-outline" /> {{ t("entity.notInRegistry") }}
+      </p>
 
-  <template v-else>
-    <section class="entity-properties__section">
-      <EntityIdentityForm
-        :properties="properties"
-        :areas="areas"
-        :labels="labels"
-        :fallback-icon="fallbackIcon"
-        :is-busy="isBusy"
-        :save-changes="saveChanges"
-      />
-      <div class="entity-properties__card entity-properties__entity-id">
-        <EntityIdField
-          :entry="{ entityId: properties.entityId, name: properties.displayName }"
-          :is-busy="isBusy"
-          @rename="(preset) => emit('renameId', preset)"
-        />
-      </div>
-    </section>
+      <template v-else>
+        <section class="entity-properties__section">
+          <EntityIdentityForm
+            :properties="properties"
+            :areas="areas"
+            :labels="labels"
+            :fallback-icon="fallbackIcon"
+            :is-busy="isBusy"
+            :save-changes="saveChanges"
+          />
+          <div class="entity-properties__card entity-properties__entity-id">
+            <EntityIdField
+              :entry="{ entityId: properties.entityId, name: properties.displayName }"
+              :is-busy="isBusy"
+              @rename="(preset) => emit('renameId', preset)"
+            />
+          </div>
+        </section>
 
-    <EntityPlaceForm
-      class="entity-properties__section"
-      :properties="properties"
-      :category-path="categoryPath"
-      :all-paths="allCategoryPaths"
-      :areas="areas"
-      :is-busy="isBusy"
-      :save-changes="saveChanges"
-      @move="(path) => emit('move', path)"
-      @device-area="emit('deviceArea')"
-    />
-
-    <section class="entity-properties__section">
-      <h3>{{ t("visibility.title") }}</h3>
-      <div class="entity-properties__card">
-        <EntityVisibilityForm
+        <EntityPlaceForm
+          class="entity-properties__section"
           :properties="properties"
+          :category-path="categoryPath"
+          :all-paths="allCategoryPaths"
+          :areas="areas"
           :is-busy="isBusy"
-          @save="(changes) => void saveChanges(changes)"
-          @ask-disable="emit('askDisable')"
+          :save-changes="saveChanges"
+          @move="(path) => emit('move', path)"
+          @device-area="emit('deviceArea')"
         />
-      </div>
-    </section>
+      </template>
+    </template>
 
-    <section v-if="hasDisplay || isSwitch" class="entity-properties__section">
-      <h3>{{ t("entity.display.title") }}</h3>
-      <EntityDisplayForm
-        v-if="hasDisplay"
-        :properties="properties"
-        :state="state"
-        :flow-names="flowNames"
-        :is-busy="isBusy"
-        :save-class="saveChanges"
-        :save-display="saveDisplay"
-      />
-      <!-- "Als Leuchte, Abdeckung … anzeigen …" (HA's switch_as_x), only for switches -->
-      <div
-        v-if="isSwitch"
-        class="entity-properties__card"
-        :class="{ 'entity-properties__switch-as': hasDisplay }"
-      >
-        <SwitchAsSection
-          :entity-id="properties.entityId"
-          :is-disabled="properties.isDisabled"
-          :is-hidden="properties.isHidden"
-          :is-busy="isBusy"
-          @start="emit('switchAs')"
-          @open="(entityId) => emit('openHelper', entityId)"
-          @undo="(helper) => emit('undoSwitchAs', helper)"
-        />
-      </div>
-    </section>
-  </template>
+    <template #end>
+      <template v-if="properties.isInRegistry">
+        <section class="entity-properties__section">
+          <h3>{{ t("visibility.title") }}</h3>
+          <div class="entity-properties__card">
+            <EntityVisibilityForm
+              :properties="properties"
+              :is-busy="isBusy"
+              @save="(changes) => void saveChanges(changes)"
+              @ask-disable="emit('askDisable')"
+            />
+          </div>
+        </section>
 
-  <section class="entity-properties__section">
-    <h3>{{ t("detail.own") }}</h3>
-    <div class="entity-properties__card entity-properties__card--padded">
-      <NoteField :note="properties.note" @save="(note) => emit('saveNote', note)" />
-    </div>
-  </section>
+        <section v-if="hasDisplay || isSwitch" class="entity-properties__section">
+          <h3>{{ t("entity.display.title") }}</h3>
+          <EntityDisplayForm
+            v-if="hasDisplay"
+            :properties="properties"
+            :state="state"
+            :flow-names="flowNames"
+            :is-busy="isBusy"
+            :save-class="saveChanges"
+            :save-display="saveDisplay"
+          />
+          <!-- "Als Leuchte, Abdeckung … anzeigen …" (HA's switch_as_x), only for switches -->
+          <div
+            v-if="isSwitch"
+            class="entity-properties__card"
+            :class="{ 'entity-properties__switch-as': hasDisplay }"
+          >
+            <SwitchAsSection
+              :entity-id="properties.entityId"
+              :is-disabled="properties.isDisabled"
+              :is-hidden="properties.isHidden"
+              :is-busy="isBusy"
+              @start="emit('switchAs')"
+              @open="(entityId) => emit('openHelper', entityId)"
+              @undo="(helper) => emit('undoSwitchAs', helper)"
+            />
+          </div>
+        </section>
+      </template>
 
-  <section class="entity-properties__section">
-    <h3>{{ t("detail.status") }}</h3>
-    <dl class="entity-properties__card">
-      <div v-for="row in statusRows" :key="row.label" class="entity-properties__row">
-        <dt>{{ row.label }}</dt>
-        <dd :class="{ mono: row.isMono }">{{ row.value }}</dd>
-      </div>
-    </dl>
-  </section>
+      <section class="entity-properties__section">
+        <h3>{{ t("detail.own") }}</h3>
+        <div class="entity-properties__card entity-properties__card--padded">
+          <NoteField :note="properties.note" @save="(note) => emit('saveNote', note)" />
+        </div>
+      </section>
+
+      <section class="entity-properties__section">
+        <h3>{{ t("detail.status") }}</h3>
+        <dl class="entity-properties__card">
+          <div v-for="row in statusRows" :key="row.label" class="entity-properties__row">
+            <dt>{{ row.label }}</dt>
+            <dd :class="{ mono: row.isMono }">{{ row.value }}</dd>
+          </div>
+        </dl>
+      </section>
+    </template>
+  </CardColumns>
 </template>
 
 <script setup lang="ts">
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
+import CardColumns from "@/components/common/CardColumns.vue";
 import EntityIdField from "@/components/entries/detail/EntityIdField.vue";
 import NoteField from "@/components/entries/detail/NoteField.vue";
 import SwitchAsSection from "@/components/helpers/switchAs/SwitchAsSection.vue";
@@ -207,15 +218,11 @@ const statusRows = computed((): StatusRow[] => {
 .entity-properties__hint {
   display: flex;
   gap: 8px;
-  margin: 0 0 24px;
+  margin: 0;
   padding: 10px 12px;
   border-radius: var(--radius-md);
   background: var(--sunken);
   color: var(--muted);
-}
-
-.entity-properties__section {
-  margin-bottom: 24px;
 }
 
 .entity-properties__section h3 {

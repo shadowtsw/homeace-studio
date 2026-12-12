@@ -228,6 +228,18 @@ const state = computed((): { text: string; tone: "plain" | "warn" | "err" } | nu
   color: var(--faint);
 }
 
+/* "+2 weitere" and the state follow the name instead of the right edge (docs/ui/layout.md →
+   "Wide screens"); the chevron that opens the entry stays at the edge. Phones as before. */
+@media (min-width: 821px) {
+  .dep-use__main {
+    flex: 0 1 auto;
+  }
+
+  .dep-use__chevron {
+    margin-left: auto;
+  }
+}
+
 .dep-use__also {
   display: grid;
   gap: 2px;
