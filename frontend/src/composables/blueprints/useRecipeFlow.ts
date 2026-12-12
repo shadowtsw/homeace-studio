@@ -54,12 +54,25 @@ export function useFlowDisplayOptions() {
 /**
  * A recipe's flow as the flow view shows it, in the UI language, with the places of its
  * ingredients (0.17 scene A2). Uses the same catalog and words as the flow of an automation.
+ * `placeText`: what a place shows in a sentence while filling in or changing values (its value),
+ * null for the ingredient's name.
  */
-export function useRecipeFlow(recipe: Ref<Recipe | null>) {
+export function useRecipeFlow(
+  recipe: Ref<Recipe | null>,
+  { placeText }: { placeText?: (key: string) => string | null } = {},
+) {
   const { catalog, options } = useFlowDisplayOptions();
+  const lookups = useLookupsStore();
 
   const displayFlow = computed(() =>
-    recipe.value ? recipeDisplayFlow({ recipe: recipe.value, ...options.value }) : null,
+    recipe.value
+      ? recipeDisplayFlow({
+          recipe: recipe.value,
+          ...options.value,
+          ...lookups.deviceContext,
+          placeText,
+        })
+      : null,
   );
 
   const places = computed(() => (displayFlow.value ? placesIn(displayFlow.value) : []));

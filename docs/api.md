@@ -207,6 +207,8 @@ in the list, sorted by name:
 - `categoryPath` is the entity's folder: a category in HomeAce Studio's own scope `homeace_entities`
   (see [features/folders.md](features/folders.md)), else `null`. `isInRegistry` is `false` for entities
   without a registry entry; they cannot be put into a folder.
+- `registryId`: HA's own ID of the registry entry (32 hex characters), left out without one. Newer
+  device blocks name their entity by it; a recipe's flow uses it to name them like an automation does.
 
 `GET /api/devices` lists every device for the device field of a blueprint form, sorted by name:
 `[{ deviceId, name, manufacturer, model, modelId, integrations, areaId, areaName }]`. `integrations`

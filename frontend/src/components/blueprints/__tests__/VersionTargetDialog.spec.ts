@@ -25,9 +25,18 @@ const rows: TargetRow[] = [
   },
 ];
 
-function setup(mode: "save" | "move", notices: PlanNotice[] = []) {
+function setup(mode: "save" | "move", notices: PlanNotice[] = [], isFromEntry = false) {
   return mount(VersionTargetDialog, {
-    props: { mode, number: 3, from: 2, rows, notices, changes: ["Lampe neu"], isBusy: false },
+    props: {
+      mode,
+      number: 3,
+      from: 2,
+      rows,
+      notices,
+      changes: ["Lampe neu"],
+      isFromEntry,
+      isBusy: false,
+    },
     attachTo: document.body,
     global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] },
   });
@@ -79,6 +88,15 @@ describe("VersionTargetDialog (Für welche Automationen soll Version N gelten?)"
 
     await wrapper.find("[data-version-fill]").trigger("click");
     expect(wrapper.emitted("fill")).toEqual([["automation.unten"]]);
+  });
+
+  it("says from one automation's head where several move at once, not from Benutzt von", () => {
+    const fromHead = setup("move", [], true).find("[data-version-several]");
+    expect(fromHead.text()).toBe("Mehrere auf einmal: über „Benutzt von“ der Blueprint.");
+    document.body.innerHTML = "";
+
+    expect(setup("move").find("[data-version-several]").exists()).toBe(false);
+    expect(setup("save", [], true).find("[data-version-several]").exists()).toBe(false);
   });
 
   it("cannot move with nothing picked", async () => {

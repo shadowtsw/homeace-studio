@@ -65,6 +65,11 @@ const MAX_VALUE_LENGTH = 120;
 /** HA's own entities that are the same in every home. */
 const SHARED_ENTITIES: ReadonlySet<string> = new Set(["sun.sun", "zone.home"]);
 const ENTITY_ID = /^[a-z0-9_]+\.[a-z0-9_]+$/;
+/**
+ * HA's own ID of a registry entry, as newer device blocks name their entity: it holds only in this
+ * home, so it is named like an entity ID (0.17 demo finding 5; before, it went out unnamed).
+ */
+const REGISTRY_ID = /^[0-9a-f]{32}$/;
 /** An entity named in a formula: quoted, or as `states.light.x`. */
 const ENTITY_IN_FORMULA =
   /'([a-z0-9_]+\.[a-z0-9_]+)'|"([a-z0-9_]+\.[a-z0-9_]+)"|states\.([a-z0-9_]+\.[a-z0-9_]+)/g;
@@ -159,7 +164,9 @@ function walkTree(tree: unknown, whereOf: (path: string) => PrivateWhere, add: A
     if (idKind) {
       for (const id of idsOf(value)) {
         const kind = idKind === PRIVATE_KIND.entity ? kindOfEntity(id) : idKind;
-        if (idKind === PRIVATE_KIND.entity && !ENTITY_ID.test(id)) continue;
+        if (idKind === PRIVATE_KIND.entity && !ENTITY_ID.test(id) && !REGISTRY_ID.test(id)) {
+          continue;
+        }
         add({ kind, value: id, where, isFormula: false, isStrong: false });
       }
       return false;

@@ -28,6 +28,24 @@ export const useLookupsStore = defineStore("lookups", () => {
   );
 
   /**
+   * What newer device blocks name (the registry ID) → entity ID, and device ID → device name, for
+   * flows that come without them from the backend: a recipe's flow (0.17 demo finding 5).
+   */
+  const deviceContext = computed(() => {
+    const known = [...entities.value, ...disabledEntities.value];
+    return {
+      deviceEntities: Object.fromEntries(
+        known.flatMap(({ registryId, entityId }) => (registryId ? [[registryId, entityId]] : [])),
+      ),
+      deviceNames: Object.fromEntries(
+        known.flatMap(({ deviceId, deviceName }) =>
+          deviceId && deviceName ? [[deviceId, deviceName]] : [],
+        ),
+      ),
+    };
+  });
+
+  /**
    * Every entity ID HA has (also disabled ones and the entries), for formulas that name one HA does
    * not have (0.17 #7). Null until the entity list is loaded, so nothing is called unknown too early.
    */
@@ -120,6 +138,7 @@ export const useLookupsStore = defineStore("lookups", () => {
     entities,
     disabledEntities,
     entityNames,
+    deviceContext,
     knownEntities,
     statePlaces,
     load,

@@ -99,6 +99,8 @@ function unmark(value: unknown, targetKeys: ReadonlySet<string>): unknown {
 
 /** A marker standing for an input, the whole text. */
 const MARK_WHOLE = /^homeace_input\.([A-Za-z0-9_-]+)$/;
+/** Every marker in a text (a block's sentence: "Wenn homeace_input.lamp ausgeschaltet ist"). */
+const MARK_ALL = /homeace_input\.([A-Za-z0-9_-]+)/g;
 
 /** The marker of an input, as the flow view gets it (a target that names it, a value). */
 export function markOf(key: string, { isTarget = false } = {}): unknown {
@@ -108,15 +110,28 @@ export function markOf(key: string, { isTarget = false } = {}): unknown {
 export type RecipeFlowOptions = Omit<ToDisplayFlowOptions, "flow"> & {
   recipe: Recipe;
   entityNames: Record<string, string>;
+  /** Registry ID → entity ID, for device blocks that name their entity by it (fixed in the recipe). */
+  deviceEntities?: Record<string, string | null>;
+  /** Device ID → name, for devices fixed in the recipe. */
+  deviceNames?: Record<string, string | null>;
+  /**
+   * What a place shows in a block's sentence while filling in or changing values (A3, A4): the
+   * value, or null for the ingredient's name, like its chip (0.17 demo finding 5).
+   */
+  placeText?: (key: string) => string | null;
 };
 
 /** The recipe's flow as blocks: ingredient chips (`input`), formulas (`formula`), slots (`slot`). */
 export function recipeDisplayFlow({
   recipe,
   entityNames,
+  deviceEntities = {},
+  deviceNames = {},
+  placeText,
   ...options
 }: RecipeFlowOptions): DisplayFlow {
   const names = Object.fromEntries(recipe.ingredients.map((item) => [item.key, item.name]));
+  const targetKeys = targetKeysOf(recipe);
   const byVariable = new Map<string, string>();
   for (const item of recipe.ingredients) {
     for (const bridge of item.bridges ?? []) byVariable.set(bridge.variable, item.key);
@@ -129,9 +144,15 @@ export function recipeDisplayFlow({
       kind: recipe.domain,
       config: markedFlow(recipe),
       entityNames,
+      deviceEntities,
+      deviceNames,
       isEditable: false,
     },
   });
+
+  // A sentence names a place the way its chip does: the value, else the ingredient's name
+  const sentence = (text: string): string =>
+    text.replace(MARK_ALL, (marker, key: string) => placeText?.(key) ?? names[key] ?? key);
 
   const chip = (item: BlockChip): BlockChip => {
     const found = MARK_FIND.exec([item.text, ...(item.items ?? [])].join(" "));
@@ -157,9 +178,16 @@ export function recipeDisplayFlow({
     }
     return {
       ...item,
+      title: sentence(item.title),
+      // "Technische Details" of a read-only block show the blueprint's own form (`!input`)
+      raw: unmark(item.raw, targetKeys),
       chips: item.chips.map(chip),
       defaults: item.defaults.map(chip),
-      branches: item.branches.map((branch) => ({ ...branch, blocks: branch.blocks.map(block) })),
+      branches: item.branches.map((branch) => ({
+        ...branch,
+        label: sentence(branch.label),
+        blocks: branch.blocks.map(block),
+      })),
     };
   };
 

@@ -158,6 +158,127 @@ describe("a recipe's flow in the flow view", () => {
   });
 });
 
+describe("sentences of a recipe's flow (0.17 demo finding 5)", () => {
+  const CEILING_ENTITY = "0123456789abcdef0123456789abcdef";
+  // "Floor lamp follows the ceiling light" made into a blueprint: devices and one entity are places,
+  // the trigger's and the action's entity stay as HA wrote them (registry IDs)
+  const devices: Recipe = {
+    ...recipe,
+    ingredients: [
+      ingredient({
+        key: "ceiling_light",
+        name: "Ceiling light",
+        selector: { kind: "device", options: {} },
+      }),
+      ingredient({
+        key: "floor_lamp_gerat",
+        name: "Floor lamp (Gerät)",
+        selector: { kind: "device", options: {} },
+      }),
+      ingredient({ key: "floor_lamp", name: "Floor lamp" }),
+    ],
+    flow: {
+      mode: "single",
+      triggers: [
+        {
+          trigger: "device",
+          device_id: inputRef("ceiling_light"),
+          domain: "light",
+          entity_id: CEILING_ENTITY,
+          type: "turned_on",
+        },
+      ],
+      conditions: [
+        {
+          condition: "device",
+          device_id: inputRef("floor_lamp_gerat"),
+          domain: "light",
+          entity_id: inputRef("floor_lamp"),
+          type: "is_off",
+        },
+      ],
+      actions: [
+        {
+          if: [{ condition: "state", entity_id: inputRef("floor_lamp"), state: "off" }],
+          // oxlint-disable-next-line unicorn/no-thenable
+          then: [{ delay: 5 }],
+        },
+      ],
+    },
+  };
+  const deviceWords = {
+    light: {
+      "condition_type.is_off": "Wenn {entity_name} ausgeschaltet ist",
+      "trigger_type.turned_on": "Sobald {entity_name} eingeschaltet wird",
+    },
+  };
+  const options = {
+    recipe: devices,
+    entityNames: { "light.living_room": "Living room light" },
+    deviceEntities: { [CEILING_ENTITY]: "light.living_room" },
+    catalog: null,
+    texts: { ...texts, unknownEntity: "unbekannte Entität" },
+    deviceWords,
+  };
+  const sentences = (flow: ReturnType<typeof recipeDisplayFlow>): string[] =>
+    [...flow.triggers, ...flow.conditions, ...flow.actions].map((block) => block.title);
+  /** What the flow view shows: sentences, chips and branch labels (not the config behind them). */
+  const everything = (flow: ReturnType<typeof recipeDisplayFlow>): string => {
+    const shown = (block: DisplayBlock): string[] => [
+      block.title,
+      ...[...block.chips, ...block.defaults].flatMap((c) => [
+        c.label ?? "",
+        c.text,
+        ...(c.items ?? []),
+      ]),
+      ...block.branches.flatMap((branch) => [branch.label, ...branch.blocks.flatMap(shown)]),
+    ];
+    return [...flow.triggers, ...flow.conditions, ...flow.actions].flatMap(shown).join(" | ");
+  };
+
+  it("names a place in a sentence by its ingredient, like its chip, never by the marker", () => {
+    const display = recipeDisplayFlow(options);
+
+    expect(sentences(display).slice(0, 2)).toEqual([
+      "Sobald Living room light eingeschaltet wird",
+      "Wenn Floor lamp ausgeschaltet ist",
+    ]);
+    expect(show(display.conditions)).toEqual([
+      expect.objectContaining({
+        chips: [["Floor lamp (Gerät)", "floor_lamp_gerat", undefined]],
+      }),
+    ]);
+    expect(everything(display)).not.toContain("homeace_input.");
+    expect(everything(display)).not.toContain("unbekannte Entität");
+  });
+
+  it("names it by the value while filling in or changing values, by the name while still open", () => {
+    const values: Record<string, string> = { floor_lamp: "Stehlampe" };
+    const display = recipeDisplayFlow({ ...options, placeText: (key) => values[key] ?? null });
+
+    expect(sentences(display)[1]).toBe("Wenn Stehlampe ausgeschaltet ist");
+    expect(everything(display)).not.toContain("homeace_input.");
+  });
+
+  it("shows a device block's technical details in the blueprint's form, not with markers", () => {
+    const display = recipeDisplayFlow(options);
+
+    expect(display.conditions[0]?.raw).toEqual({
+      condition: "device",
+      device_id: inputRef("floor_lamp_gerat"),
+      domain: "light",
+      entity_id: inputRef("floor_lamp"),
+      type: "is_off",
+    });
+  });
+
+  it("says unknown entity only when the home really has no such entity", () => {
+    const display = recipeDisplayFlow({ ...options, deviceEntities: {} });
+
+    expect(sentences(display)[0]).toBe("Sobald <unbekannte Entität> eingeschaltet wird");
+  });
+});
+
 describe("an edited flow back to places", () => {
   it("turns every marker back into its place, so nothing changes without an edit", () => {
     expect(unmarkedFlow(markedFlow(recipe), targetKeysOf(recipe))).toEqual(recipe.flow);

@@ -91,6 +91,8 @@ export type EntityOption = {
   attributeValues?: Record<string, string[]>;
   /** Where HA's words for its states are (`StateWords`), unless only its domain has some. */
   statePlaces?: string[];
+  /** HA's own ID of the registry entry; newer device blocks name their entity by it. */
+  registryId?: string;
   deviceId: string | null;
   deviceName: string | null;
   /** Own area, else the device's. */

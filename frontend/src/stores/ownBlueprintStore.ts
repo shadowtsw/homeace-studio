@@ -18,10 +18,10 @@ import {
 import {
   INGREDIENT_ROLE,
   recipeFromAutomation,
+  thingsIn,
   withThingsAsIngredients,
   type Ingredient,
   type Recipe,
-  type ThingFound,
 } from "@/core/blueprints/recipe";
 import { valueAt, type Raw } from "@/core/blueprints/tree";
 import { fetchFlow } from "@/services/editorService";
@@ -37,6 +37,7 @@ import {
 import type { FlowChange } from "@/types/editor";
 import { blueprintKey } from "@/utils/blueprints/blueprintList";
 import { markedFlow, markOf, targetKeysOf, unmarkedFlow } from "@/utils/blueprints/recipeFlow";
+import { thingIdOf, thingName, thingNames } from "@/utils/blueprints/thingNames";
 import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
 import { applyFlowChange } from "@/utils/flow/flowChanges";
 import { plainCopy } from "@/utils/plainCopy";
@@ -152,18 +153,6 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
 
   // ---- "Blueprint daraus machen" ----
 
-  /** A thing's name for its ingredient: the entity's name, else the kind. */
-  function thingName(thing: ThingFound, names: Record<string, string>): string {
-    const first = Array.isArray(thing.value) ? thing.value[0] : thing.value;
-    if (typeof first === "string" && names[first]) return names[first];
-    if (thing.kind === "target" && first && typeof first === "object") {
-      const ids = Object.values(first as Raw).flat();
-      const named = ids.find((id) => typeof id === "string" && names[id]);
-      if (typeof named === "string") return names[named] ?? named;
-    }
-    return typeof first === "string" ? first : thing.kind;
-  }
-
   /** Opens the page with a new blueprint from an automation or script: things required, rest fixed. */
   async function startFromEntry(entityId: string): Promise<void> {
     isStarting.value = true;
@@ -173,13 +162,31 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
       if (flow.blueprint) throw new Error("flow uses a blueprint");
       const domain: BlueprintDomain = flow.kind === "script" ? "script" : "automation";
       const plain = recipeFromAutomation({ config: flow.config, domain });
-      const names = { ...lookups.entityNames, ...flow.entityNames };
+      // Entities, devices and areas by the names HA shows (demo finding 5: a device by its ID)
+      const deviceNames = Object.fromEntries(
+        Object.entries(flow.deviceNames ?? {}).flatMap(([id, name]) => (name ? [[id, name]] : [])),
+      );
+      const names: Record<string, string> = {
+        ...Object.fromEntries(lookups.areas.map((area) => [area.areaId, area.name])),
+        ...lookups.deviceContext.deviceNames,
+        ...deviceNames,
+        ...lookups.entityNames,
+        ...flow.entityNames,
+      };
+      const named = thingNames({
+        things: thingsIn(plain.flow),
+        names,
+        sameName: ({ kind, name }) =>
+          kind === "device"
+            ? i18n.global.t("blueprints.own.sameName.device", { name })
+            : i18n.global.t("blueprints.own.sameName.area", { name }),
+      });
       const deviceClass = new Map(
         lookups.entities.map((item) => [item.entityId, item.deviceClass]),
       );
       const made = withThingsAsIngredients({
         recipe: plain,
-        nameOf: (thing) => thingName(thing, names),
+        nameOf: (thing) => named.get(thingIdOf(thing)) ?? thingName({ thing, names }),
         deviceClassOf: (id) => deviceClass.get(id) ?? null,
       });
       const recipe = { ...made.recipe, author: "" };

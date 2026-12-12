@@ -41,6 +41,8 @@ export type MoveDialog = {
   number: number;
   /** Only these (the head of one automation); null: every one on an older version. */
   only: string[] | null;
+  /** Opened from the automation's head: the dialog says where several move at once. */
+  isFromEntry: boolean;
   rows: TargetRow[] | null;
   changes: string[];
   changesFrom: number | undefined;
@@ -131,8 +133,15 @@ export const useBlueprintVersionsStore = defineStore("blueprintVersions", () => 
    */
   let opening = 0;
 
-  /** Opens the dialog for one automation (its head) or every one on an older version. */
-  async function openMove(target: BlueprintRef, only: string[] | null = null): Promise<void> {
+  /**
+   * Opens the dialog for some automations (an automation's head, the check-up) or every one on an
+   * older version ("Benutzt von").
+   */
+  async function openMove(
+    target: BlueprintRef,
+    only: string[] | null = null,
+    { isFromEntry = false }: { isFromEntry?: boolean } = {},
+  ): Promise<void> {
     const mine = ++opening;
     const view = await load(target);
     const number = view?.versions.at(-1)?.number;
@@ -141,7 +150,15 @@ export const useBlueprintVersionsStore = defineStore("blueprintVersions", () => 
       toasts.show({ text: t("errors.loadFailed"), tone: "error" });
       return;
     }
-    move.value = { target, number, only, rows: null, changes: [], changesFrom: undefined };
+    move.value = {
+      target,
+      number,
+      only,
+      isFromEntry,
+      rows: null,
+      changes: [],
+      changesFrom: undefined,
+    };
     try {
       const allBehind = await fetchBehind(target);
       const behind = allBehind.filter((row) => !only || only.includes(row.entityId));
@@ -214,7 +231,7 @@ export const useBlueprintVersionsStore = defineStore("blueprintVersions", () => 
     }
     // Stopped half way: the rows read again, so the moved ones are no longer picked (R1-F3)
     if (isFailed && moved > 0 && move.value === current)
-      await openMove(current.target, current.only);
+      await openMove(current.target, current.only, { isFromEntry: current.isFromEntry });
   }
 
   /** "„Bad oben“ steht jetzt auf Version 3." and, when a copy is left over, "Datei entfernen". */

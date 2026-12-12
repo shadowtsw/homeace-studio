@@ -1715,7 +1715,7 @@ const es: MessageSchema = {
       back: "Volver a los blueprints",
       kind: { automation: "Blueprint para automatizaciones", script: "Blueprint para scripts" },
       use: "Usar",
-      tabs: { recipe: "Ingredientes y flujo", users: "Usado por" },
+      tabs: { recipe: "Ingredientes y flujo", users: "Usado por", versions: "Versiones" },
       origin: {
         imported: "Importado",
         missing: "Falta el archivo; por eso aquí aparece el nombre del archivo.",
@@ -1866,6 +1866,7 @@ const es: MessageSchema = {
       newIngredientSub: "Obligatorio: cada automatización conecta su propio dispositivo",
       whichIngredient: "¿Qué ingrediente para «{what}»?",
       thingName: "Dispositivo",
+      sameName: { device: "{name} (dispositivo)", area: "{name} (área)" },
       newThing: "Nuevo ingrediente «{name}»: cada automatización conecta su propio dispositivo.",
       changes: "1 cambio | {count} cambios",
       save: "Guardar en HA",
@@ -2102,6 +2103,7 @@ const es: MessageSchema = {
           "Las demás siguen sin cambios en la versión {from}. Para ello HomeAce guarda la versión {from} como archivo de blueprint propio; funciona también sin HomeAce.",
         moveIntro:
           "Las demás se quedan en su versión. Antes de pasar, HomeAce guarda una versión de cada automatización; su pestaña «Versiones» recupera el estado anterior.",
+        several: "Varias a la vez: desde «Usado por» del blueprint.",
         all: "Todas",
         none: "Ninguna",
         loading: "Comprobando …",

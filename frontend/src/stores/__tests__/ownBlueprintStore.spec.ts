@@ -80,6 +80,38 @@ describe("ownBlueprintStore", () => {
     });
   });
 
+  it("names device ingredients by the device, a shared name with (Gerät) (demo finding 5)", async () => {
+    const own = useOwnBlueprintStore();
+    vi.mocked(fetchFlow).mockResolvedValueOnce({
+      ...terrace(),
+      entityNames: { "light.floor_lamp": "Floor lamp" },
+      deviceNames: { dev_ceiling: "Ceiling light", dev_floor: "Floor lamp" },
+      config: {
+        id: "2",
+        alias: "Floor lamp follows the ceiling light",
+        triggers: [{ trigger: "device", device_id: "dev_ceiling", domain: "light", type: "x" }],
+        conditions: [
+          {
+            condition: "device",
+            device_id: "dev_floor",
+            domain: "light",
+            entity_id: "light.floor_lamp",
+            type: "is_off",
+          },
+        ],
+        actions: [],
+      },
+    });
+
+    await own.startFromEntry("automation.floor");
+
+    expect(own.fresh?.recipe.ingredients.map((item) => item.name)).toEqual([
+      "Ceiling light",
+      "Floor lamp (Gerät)",
+      "Floor lamp",
+    ]);
+  });
+
   it("refuses an automation made from a blueprint, and says so", async () => {
     const own = useOwnBlueprintStore();
     vi.mocked(fetchFlow).mockResolvedValueOnce({ ...terrace(), blueprint: "demo/x.yaml" });
