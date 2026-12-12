@@ -20,4 +20,5 @@ hero:
 <Clip name="drag-into-flow-light" label="A motion sensor and a lamp are dragged from the list into an automation" />
 
 Most things in HomeAce Studio work by dragging: a device into an automation, an entry into a
-folder, a light into a group. Every place you can drop on lights up while you drag.
+folder, a light into a group. Every place you can drop on lights up while you drag, and a short
+note tells you what happens when you let go.
