@@ -54,6 +54,7 @@ Not yet: helpers for durations, "Ansehen, was sich ändert" before replacing a b
 | Reader: tree → model (inputs flat with section, places, formulas, unused, undefined) | `core/blueprints/readBlueprint.ts` |
 | Selector → field kind, thing filters (new `filter:` and old fields), matching against facts | `core/blueprints/selectors.ts` |
 | Recipe: from blueprint / automation, back to a blueprint tree, fill in, make / fix ingredients, things in a flow | `core/blueprints/recipe.ts` |
+| Where HA reads an entity ID in place of a value (`at`, `above`, `state` of an input helper, …) | `core/blueprints/entityValues.ts` |
 | Fill in like HA's `blueprint/substitute` (values, defaults, own keys on top) | `core/blueprints/substitute.ts` |
 | Formulas: variables a template reads, quoted entity → variable, bridges | `core/blueprints/formulas.ts` |
 | Which value kinds a place takes (fixed / helper entity / formula) | `core/blueprints/valueModes.ts` |
@@ -230,7 +231,11 @@ checks the value again.
 **Own blueprint** (B): "Blueprint daraus machen" (head of an automation or script without a blueprint,
 or its context menu) → `ownBlueprint.startFromEntry` → `recipeFromAutomation` +
 `withThingsAsIngredients` → `OwnBlueprintNew`: things required, everything else under "Fest
-eingestellt". Ingredients are named after their thing (`utils/blueprints/thingNames.ts`):
+eingestellt". A helper in place of a value is a thing too (R36-7, 0.17.0, `core/blueprints/entityValues.ts`):
+`at` / `after` / `before` at an entity (`input_datetime.weckzeit`), `above` / `below` at an entity
+(`input_number.lux_schwelle`), and `state` of a state condition at an input helper (HA compares with that
+helper's state; other entity IDs there stay text). A list of a time and a helper stays fixed (it is no
+one kind), sharing still names the helper. Ingredients are named after their thing (`utils/blueprints/thingNames.ts`):
 an entity by its name, a device by the device (from `lookups.deviceContext` and the flow's
 `deviceNames`), an area by the area, a list of two or more entities by kind and count (R36-9,
 0.17.0: "2 Lampen", "3 Entitäten" for mixed kinds; `entityListOf`, words `blueprints.thingCount.*`, not
@@ -323,7 +328,9 @@ HomeAce's backend but the check; nothing is written.
 
 **Findings** (`core/blueprints/privateBits.ts`): fixed entity, device, area, floor and label IDs (in
 the flow, in defaults of ingredients, quoted or `states.x.y` in formulas), `person.*`, `zone.*` but
-`zone.home`, a registry ID (32 hex) under `entity_id` (device blocks keep those), `notify.mobile_app_*`, `webhook_id`, addresses (shown without query), coordinates, and
+`zone.home`, a registry ID (32 hex) under `entity_id` (device blocks keep those), helpers in place of a
+value (`at`, `after`, `before`, `above`, `below`, `state` of an input helper; R36-7: before, "Teilen" said
+"Nichts Persönliches gefunden" for `at: input_datetime.weckzeit`), `notify.mobile_app_*`, `webhook_id`, addresses (shown without query), coordinates, and
 keys: values under key names like `token` / `password` / `api_key`, keys in an address's query,
 `Bearer …`, and long runs mixing letters and digits (at least 24 characters, 4 changes between
 letters and digits, so names made of words stay out). Also the words of the blueprint and of its

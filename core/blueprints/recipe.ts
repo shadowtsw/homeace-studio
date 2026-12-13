@@ -8,6 +8,7 @@ import {
   type FieldKind,
   type Selector,
 } from "./blueprintFormat";
+import { entityIdsAsValue } from "./entityValues";
 import { addBridges, bridgesIn, isJinjaName, useVariableForEntity } from "./formulas";
 import { readBlueprint } from "./readBlueprint";
 import { fieldOf, THING_SELECTORS } from "./selectors";
@@ -504,7 +505,8 @@ const SHARED_ENTITIES = new Set(["sun.sun"]);
 /**
  * Every thing of the home in a flow: entity, device and area IDs by their key, and whole targets
  * (`target:` becomes one target ingredient; a target that only names entities counts as those
- * entities). The same value at several places is one thing. The device of a device block that
+ * entities), and helpers in place of a value (`at`, `above`, `below`, … see `entityIdsAsValue`,
+ * R36-7). The same value at several places is one thing. The device of a device block that
  * names an entity is no thing here (`isPinnedDeviceBlock`, `isDeviceBesideEntityBlock`). Formulas
  * are searched for quoted entity IDs. Values that are templates, lists of mixed kinds or HA's own
  * entities (`sun.sun`) stay.
@@ -560,6 +562,12 @@ export function thingsIn(flow: Raw): ThingFound[] {
       if (keys.length === 1 && keys[0] === "entity_id" && isThingValue(value.entity_id, "entity")) {
         add("entity", value.entity_id, `${path}.entity_id`);
       } else if (hasThing(value)) add("target", value, path);
+      return false;
+    }
+    // A helper in place of a value (R36-7): `at: input_datetime.x`, `above: input_number.x`
+    const asValue = entityIdsAsValue({ key, value });
+    if (asValue.length > 0 && !asValue.some((id) => SHARED_ENTITIES.has(id))) {
+      add("entity", value, path);
       return false;
     }
     const kind = THING_KEYS[key];

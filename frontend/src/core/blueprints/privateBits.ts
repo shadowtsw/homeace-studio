@@ -1,4 +1,5 @@
 // Copied from core/blueprints/privateBits.ts by scripts/sync-core.mjs. Edit it there and run the script.
+import { entityIdsAsValue, isEntityValueKey } from "./entityValues";
 import type { Recipe } from "./recipe";
 import { isInputRef, isTemplate, walk } from "./tree";
 
@@ -159,6 +160,19 @@ function walkTree(tree: unknown, whereOf: (path: string) => PrivateWhere, add: A
       }
       scanText(value, where, true, add);
       return false;
+    }
+
+    // A helper in place of a value (R36-7): `at: input_datetime.x`, `above: input_number.x`; in a
+    // list of times each one on its own
+    if (isEntityValueKey(key)) {
+      const items = Array.isArray(value) ? value : [value];
+      const ids = items
+        .flatMap((item) => entityIdsAsValue({ key, value: item }))
+        .filter(isPersonal);
+      for (const id of ids) {
+        add({ kind: kindOfEntity(id), value: id, where, isFormula: false, isStrong: false });
+      }
+      if (ids.length > 0) return false;
     }
 
     const idKind = ID_KEYS[key];
