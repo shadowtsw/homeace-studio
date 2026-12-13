@@ -35,8 +35,9 @@ import {
   type BlueprintRef,
   type UpdatePlan,
 } from "@/services/blueprintsService";
-import type { FlowChange } from "@/types/editor";
+import { FLOW_MODES, type FlowChange } from "@/types/editor";
 import { blueprintKey } from "@/utils/blueprints/blueprintList";
+import { modeOf } from "@/utils/blueprints/ownChanges";
 import { markedFlow, markOf, targetKeysOf, unmarkedFlow } from "@/utils/blueprints/recipeFlow";
 import { thingIdOf, thingName, thingNames } from "@/utils/blueprints/thingNames";
 import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
@@ -323,6 +324,10 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
    * place went leave the recipe. Answers those that left.
    */
   function changeFlow(draft: OwnDraft, change: FlowChange): Ingredient[] {
+    if (change.type === "set" && isModePath(change.path)) {
+      setRunMode(draft, String(change.value));
+      return [];
+    }
     const recipe = plainCopy(draft.recipe);
     const before = keysInUse(recipe);
     const config = applyFlowChange({ config: markedFlow(recipe), change: plainCopy(change) });
@@ -339,6 +344,22 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     }
     draft.ops = [...draft.ops, opOf(change)];
     return cleaned.dropped;
+  }
+
+  /**
+   * The row "Wird sie erneut ausgelöst …" (0.17.0 demo finding 2): the mode goes into the file. The
+   * save line names it on its own (`ownChanges`), so it is no step op; going back to the saved
+   * mode makes the draft the saved one again (no `mode` when the file has none, HA's "single").
+   */
+  function setRunMode(draft: OwnDraft, mode: string): void {
+    // Only the four of the row; anything else never reaches the file
+    if (!(FLOW_MODES as readonly string[]).includes(mode)) return;
+    const recipe = plainCopy(draft.recipe);
+    const saved = draft.base.flow.mode;
+    if (mode !== modeOf(draft.base.flow)) recipe.flow.mode = mode;
+    else if (saved === undefined) delete recipe.flow.mode;
+    else recipe.flow.mode = saved;
+    draft.recipe = recipe;
   }
 
   function opOf(change: FlowChange): FlowOp {
@@ -527,6 +548,10 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     adoptValues,
   };
 });
+
+function isModePath(path: readonly (string | number)[]): boolean {
+  return path.length === 1 && path[0] === "mode";
+}
 
 function splitPath(path: string): (string | number)[] {
   return path.split(".").map((part) => (/^\d+$/.test(part) ? Number(part) : part));

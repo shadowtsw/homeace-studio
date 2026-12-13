@@ -614,6 +614,7 @@ const es: MessageSchema = {
       restart: "Reiniciar",
       queued: "En cola",
       parallel: "En paralelo",
+      byBlueprint: "lo define el blueprint",
     },
     edit: {
       apply: "Aplicar",
@@ -1896,6 +1897,10 @@ const es: MessageSchema = {
           description: "Nueva explicación corta",
           author: "Autor cambiado",
           sourceUrl: "Fuente cambiada",
+        },
+        mode: {
+          automation: "Desencadenada de nuevo: {mode}",
+          script: "Iniciado de nuevo: {mode}",
         },
         step: {
           added: "Paso añadido",
