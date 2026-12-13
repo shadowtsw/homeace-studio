@@ -123,12 +123,17 @@ function target(domain: string): HaPlatformDescription["target"] {
 }
 
 const NUMBER_PERCENT = { number: { min: 0, max: 100, unit_of_measurement: "%", mode: "slider" } };
+const TRANSITION = { number: { min: 0, max: 300, unit_of_measurement: "seconds" } };
 
 const SERVICES: HaServices = {
   light: {
     turn_on: {
       target: target("light"),
-      fields: { brightness_pct: { selector: NUMBER_PERCENT } },
+      // HA names the transition in words ("seconds"); the app writes its own "s" (0.17 review side finding)
+      fields: {
+        brightness_pct: { selector: NUMBER_PERCENT },
+        transition: { selector: TRANSITION },
+      },
     },
     turn_off: { target: target("light") },
   },
@@ -186,6 +191,7 @@ const SERVICE_TEXTS: Record<string, Record<string, string>> = {
   en: {
     "light.turn_on": "Turn on",
     "light.turn_on.brightness_pct": "Brightness",
+    "light.turn_on.transition": "Transition",
     "light.turn_off": "Turn off",
     "cover.open_cover": "Open",
     "cover.close_cover": "Close",
@@ -213,6 +219,7 @@ const SERVICE_TEXTS: Record<string, Record<string, string>> = {
   de: {
     "light.turn_on": "Einschalten",
     "light.turn_on.brightness_pct": "Helligkeit",
+    "light.turn_on.transition": "Übergang",
     "light.turn_off": "Ausschalten",
     "cover.open_cover": "Öffnen",
     "cover.close_cover": "Schließen",
