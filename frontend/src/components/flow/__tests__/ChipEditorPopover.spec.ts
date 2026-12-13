@@ -933,4 +933,13 @@ describe("ChipEditorPopover", () => {
     expect(required.sent()).toEqual([]);
     expect(required.isClosed()).toBe(true);
   });
+
+  it("shows a given line above the buttons (a state in a blueprint, R36-6)", async () => {
+    const { wrapper } = setup({ editor: STATES, value: "on" });
+    expect(wrapper.find("[data-chip-note]").exists()).toBe(false);
+
+    await wrapper.setProps({ note: "Ein Zustand wird keine Einstellung" });
+
+    expect(wrapper.get("[data-chip-note]").text()).toBe("Ein Zustand wird keine Einstellung");
+  });
 });

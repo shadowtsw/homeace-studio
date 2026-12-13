@@ -638,6 +638,9 @@ export default {
       addSentence: "Satz hinzufügen",
       noPunctuation: "Du solltest in deinem Satz keine Satzzeichen verwenden",
       keepLastLimit: "Bleibt: Home Assistant braucht eine Grenze, über oder unter.",
+      /** On a blueprint's recipe page: why "ist" / "ist nicht" offer no setting (R36-6). */
+      stateStaysFixed:
+        "Ein Zustand wird keine Einstellung: welche es gibt, hängt am gewählten Gerät.",
       anyStateHint: "Beliebiger Zustand (Attributänderungen werden ignoriert)",
       noValue: "leer",
     },

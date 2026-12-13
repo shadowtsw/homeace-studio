@@ -87,6 +87,17 @@ export function fixedPlacesIn(flow: DisplayFlow): FixedPlace[] {
  */
 const FIXED_KINDS: ReadonlySet<string> = new Set(["number", "time"]);
 
+/** Keys of the variants of a state ("ist" / "ist nicht"): such a value stays fixed in a blueprint. */
+const STATE_VARIANTS: ReadonlySet<string> = new Set(["is", "isNot"]);
+
+/**
+ * A value that stays fixed in a blueprint because it is a state: the recipe page says why in its
+ * value editor, instead of leaving the missing setting unexplained (R36-6, owner 13.12.).
+ */
+export function isFixedState(edit: ChipEdit): boolean {
+  return (edit.variants ?? []).some((variant) => STATE_VARIANTS.has(variant.key));
+}
+
 /** The selector a fixed value becomes; null for values that stay fixed. */
 function placeSelector(edit: ChipEdit): Selector | null {
   const variants = edit.variants ?? [];

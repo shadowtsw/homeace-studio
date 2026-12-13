@@ -5,7 +5,7 @@ import type { Ingredient, Recipe } from "@/core/blueprints/recipe";
 import type { DisplayBlock } from "@/types/editor";
 import type { FlowTexts } from "@/utils/flow/toDisplayFlow";
 
-import { fixedPlacesIn, selectorForEdit } from "../ownPlaces";
+import { fixedPlacesIn, isFixedState, selectorForEdit } from "../ownPlaces";
 import {
   markOf,
   markedFlow,
@@ -405,6 +405,13 @@ describe("fixed values of an own blueprint", () => {
     expect(paths).not.toContain("triggers.2.at");
     expect(paths).not.toContain("triggers.3.above");
     expect(paths).not.toContain("triggers.4.to");
+
+    // The recipe page says why a state stays fixed (owner 13.12.: "ja ok"); a number never does
+    const chips = display.triggers.flatMap((block) => block.chips);
+    const stateChip = chips.find((chip) => chip.edit?.path.join(".") === "triggers.4.to");
+    const numberChip = chips.find((chip) => chip.edit?.path.join(".") === "triggers.0.below");
+    expect(stateChip?.edit && isFixedState(stateChip.edit)).toBe(true);
+    expect(numberChip?.edit && isFixedState(numberChip.edit)).toBe(false);
   });
 
   it("gives each editor HA's selector, none for rows and things", () => {

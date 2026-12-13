@@ -627,6 +627,9 @@ const en: MessageSchema = {
       addSentence: "Add sentence",
       noPunctuation: "You should not use punctuation in your sentence",
       keepLastLimit: "Stays: Home Assistant needs one limit, above or below.",
+      /** On a blueprint's recipe page: why "ist" / "ist nicht" offer no setting (R36-6). */
+      stateStaysFixed:
+        "A state does not become a setting: which states exist depends on the chosen device.",
       anyStateHint: "Any state (ignoring attribute changes)",
       noValue: "empty",
     },

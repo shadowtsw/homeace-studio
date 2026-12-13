@@ -170,6 +170,8 @@
       <!-- What the popover's size leaves over, so the buttons stay at its end -->
       <div v-if="isSpaced" class="chip-editor__space" />
 
+      <!-- On a blueprint's recipe page: why a state offers no setting (R36-6) -->
+      <p v-if="note" class="chip-editor__keep" data-chip-note>{{ note }}</p>
       <!-- Why "Entfernen" is grey, said before the click (the last limit of a numeric state) -->
       <p
         v-if="canRemove && edit.keepReason"
@@ -236,6 +238,8 @@ const props = defineProps<{
   areaId: string | null;
   /** Opened from a dialog ("Je nachdem"): it lies above the dialog's scrim. */
   isOverDialog?: boolean;
+  /** A line above the buttons, e.g. why a value stays fixed in a blueprint. */
+  note?: string | null;
 }>();
 
 const emit = defineEmits<{

@@ -636,6 +636,9 @@ const es: MessageSchema = {
       addSentence: "Añadir frase",
       noPunctuation: "No debes usar puntuación en tu oración.",
       keepLastLimit: "Se queda: Home Assistant necesita un límite, por encima o por debajo.",
+      /** On a blueprint's recipe page: why "ist" / "ist nicht" offer no setting (R36-6). */
+      stateStaysFixed:
+        "Un estado no se convierte en un ajuste: los estados posibles dependen del dispositivo elegido.",
       anyStateHint: "Cualquier estado (ignorando los cambios de atributo)",
       noValue: "vacío",
     },

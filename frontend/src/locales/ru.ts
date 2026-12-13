@@ -635,6 +635,9 @@ const ru: MessageSchema = {
       addSentence: "Добавить фразу",
       noPunctuation: "Предложение не должно содержать каких-либо знаков препинания",
       keepLastLimit: "Остаётся: Home Assistant нужна хотя бы одна граница — выше или ниже.",
+      /** On a blueprint's recipe page: why "ist" / "ist nicht" offer no setting (R36-6). */
+      stateStaysFixed:
+        "Состояние не становится настройкой: какие состояния есть, зависит от выбранного устройства.",
       anyStateHint: "Любое состояние (игнорируя изменения атрибутов)",
       noValue: "пусто",
     },
@@ -2392,9 +2395,11 @@ const ru: MessageSchema = {
       entity: "сущности",
     },
     thingCount: {
-      binary_sensor: "{count} датчик вкл/выкл | {count} датчика вкл/выкл | {count} датчиков вкл/выкл",
+      binary_sensor:
+        "{count} датчик вкл/выкл | {count} датчика вкл/выкл | {count} датчиков вкл/выкл",
       sensor: "{count} датчик | {count} датчика | {count} датчиков",
-      cover: "{count} штора, ворота или подобное | {count} шторы, ворота или подобное | {count} штор, ворот или подобного",
+      cover:
+        "{count} штора, ворота или подобное | {count} шторы, ворота или подобное | {count} штор, ворот или подобного",
       light: "{count} светильник | {count} светильника | {count} светильников",
       switch: "{count} выключатель | {count} выключателя | {count} выключателей",
       climate: "{count} термостат | {count} термостата | {count} термостатов",
@@ -2407,10 +2412,13 @@ const ru: MessageSchema = {
       scene: "{count} сцена | {count} сцены | {count} сцен",
       script: "{count} скрипт | {count} скрипта | {count} скриптов",
       automation: "{count} автоматизация | {count} автоматизации | {count} автоматизаций",
-      input_boolean: "{count} помощник-переключатель | {count} помощника-переключателя | {count} помощников-переключателей",
+      input_boolean:
+        "{count} помощник-переключатель | {count} помощника-переключателя | {count} помощников-переключателей",
       input_number: "{count} помощник-число | {count} помощника-числа | {count} помощников-чисел",
-      input_select: "{count} помощник-список | {count} помощника-списка | {count} помощников-списков",
-      input_datetime: "{count} помощник даты/времени | {count} помощника даты/времени | {count} помощников даты/времени",
+      input_select:
+        "{count} помощник-список | {count} помощника-списка | {count} помощников-списков",
+      input_datetime:
+        "{count} помощник даты/времени | {count} помощника даты/времени | {count} помощников даты/времени",
       button: "{count} кнопка | {count} кнопки | {count} кнопок",
       vacuum: "{count} робот-пылесос | {count} робота-пылесоса | {count} роботов-пылесосов",
       camera: "{count} камера | {count} камеры | {count} камер",
