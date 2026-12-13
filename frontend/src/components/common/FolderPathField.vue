@@ -1,5 +1,5 @@
 <template>
-  <div ref="root" class="folder-path-field" :class="{ 'folder-path-field--up': opensUp }">
+  <div ref="root" class="folder-path-field">
     <div class="folder-path-field__row">
       <span class="folder-path-field__box">
         <input
@@ -42,6 +42,7 @@
     <ul
       v-if="suggestions.length > 0"
       class="folder-path-field__suggestions"
+      :style="panelStyle"
       role="listbox"
       data-own-scroll
     >
@@ -65,6 +66,7 @@
     <FolderTreePanel
       v-if="isTreeOpen"
       class="folder-path-field__panel"
+      :style="panelStyle"
       :folders="folders"
       :current="path"
       @pick="pick"
@@ -79,7 +81,6 @@ import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
-import { useOpensUp } from "@/composables/useOpensUp";
 import { cleanFolderPath } from "@/utils/categories/categoryPath";
 
 import FolderTreePanel from "./FolderTreePanel.vue";
@@ -103,8 +104,13 @@ const props = defineProps<{
 const path = defineModel<string>({ required: true });
 
 const MAX_SUGGESTIONS = 8;
-/** Room the list and the tree need below the field; with less there, they open upwards. */
-const ROOM = { suggestions: 270, tree: 400 } as const;
+/** The height of the list and the tree; with less room below the field, they open upwards. */
+const ROOM = { suggestions: 270, tree: 340 } as const;
+/**
+ * The list and the tree: as wide as the field, between `minWidth` and `width`; their distance
+ * to the field and to the window edges (as EntityPickButton).
+ */
+const PANEL = { width: 420, minWidth: 260, gap: 4, margin: 12 } as const;
 
 const { t } = useI18n();
 const root = useTemplateRef("root");
@@ -114,8 +120,35 @@ const isTreeOpen = ref(false);
 /** The list shows only while the user types, not when the field just has a value. */
 const isTyping = ref(false);
 const active = ref(-1);
-/** Near the bottom of a window or a scrolling area the list and the tree open upwards. */
-const { opensUp, place: placeFor } = useOpensUp(root);
+/**
+ * Where the list and the tree sit: fixed in the window, so a small dialog around neither cuts them
+ * off nor scrolls (0.17-Fund 7), as the app's entity picker does (EntityPickButton). Below the
+ * field when it fits, otherwise on the side with more room.
+ */
+const panelStyle = ref<Record<string, string>>({});
+function placeFor(needed: number): void {
+  const box = root.value?.getBoundingClientRect();
+  if (!box) return;
+
+  const below = window.innerHeight - box.bottom - PANEL.gap - PANEL.margin;
+  const above = box.top - PANEL.gap - PANEL.margin;
+  const opensUp = below < needed && above > below;
+
+  const fitting = Math.min(PANEL.width, Math.max(box.width, PANEL.minWidth));
+  const width = Math.min(fitting, window.innerWidth - 2 * PANEL.margin);
+  const rightmostLeft = window.innerWidth - width - PANEL.margin;
+  const left = Math.min(Math.max(PANEL.margin, box.left), rightmostLeft);
+
+  panelStyle.value = {
+    left: `${left}px`,
+    width: `${width}px`,
+    minWidth: "0",
+    maxHeight: `${Math.max(0, Math.min(needed, opensUp ? above : below))}px`,
+    ...(opensUp
+      ? { bottom: `${window.innerHeight - box.top + PANEL.gap}px` }
+      : { top: `${box.bottom + PANEL.gap}px` }),
+  };
+}
 // The matches below the field: scrolling there leaves the page behind still (0.17-Fund 6); the
 // tree locks it itself (FolderTreePanel)
 usePageScrollLock(() => suggestions.value.length > 0);
@@ -236,6 +269,25 @@ onClickOutside(root, () => {
   isTyping.value = false;
 });
 
+// The list and the tree stay at their place in the window: they close when something around
+// scrolls or the window changes size (scrolling inside them is fine), as the entity picker does.
+function closeAll(): void {
+  isTreeOpen.value = false;
+  isTyping.value = false;
+}
+useEventListener(
+  document,
+  "scroll",
+  (event: Event) => {
+    const isInside = root.value?.contains(event.target as Node) ?? false;
+    if ((isTreeOpen.value || suggestions.value.length > 0) && !isInside) closeAll();
+  },
+  { capture: true, passive: true },
+);
+useEventListener(window, "resize", () => {
+  if (isTreeOpen.value || suggestions.value.length > 0) closeAll();
+});
+
 /** For callers that insert at the cursor (placeholders). */
 defineExpose({ input });
 </script>
@@ -288,23 +340,15 @@ defineExpose({ input });
   height: 36px;
 }
 
+/* Fixed in the window; placeFor() sets where and how big. Above the dialog it opens from. */
 .folder-path-field__suggestions,
 .folder-path-field__panel {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  z-index: 5;
-}
-
-.folder-path-field--up .folder-path-field__suggestions,
-.folder-path-field--up .folder-path-field__panel {
-  top: auto;
-  bottom: calc(100% + 4px);
+  position: fixed;
+  z-index: 130;
 }
 
 .folder-path-field__suggestions {
-  width: min(420px, 100%);
-  min-width: 240px;
+  overflow-y: auto;
   margin: 0;
   padding: 6px;
   list-style: none;
