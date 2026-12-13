@@ -128,8 +128,13 @@ the list:
 - Inside a real folder, group headers show the path relative to it ("Direkt in Haus", "Terrasse › Licht").
 - `isGroupOpenByDefault`: inside a folder, only its own entries start open, so subfolders read as an
   overview. "All" starts collapsed as well. Favorites and "Ohne Kategorie" start open. The group of the open
-  entry and all search results are always open, and so is a list with only one group.
+  entry starts open, and so does a list with only one group.
 - Groups opened or closed by hand (`toggledGroups`) reset when another node is selected.
+- **While searching** (0.17-Fund 9, `useListGroups`): a search opens every group, so no result is hidden;
+  each one can be closed and opened again (`searchToggled`, apart from `toggledGroups`). A new search text
+  opens all again; once the search is cleared, the groups are as they were before it. The arrow keys and
+  ticking follow the open groups (`openEntries`, `openEntities`). Tests:
+  `composables/entryList/__tests__/useListGroups.spec.ts`.
 
 ## Rows and selection
 
