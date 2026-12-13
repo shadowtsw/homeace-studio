@@ -15,17 +15,22 @@
         {{ readOnlyNote }}
       </p>
 
-      <!-- A blueprint sets the mode in its file; in the recipe it would only look clickable -->
-      <div v-if="!isRecipe" class="flow-view__bar">
+      <!-- A blueprint keeps the mode in its file: changed in an own one, else only shown -->
+      <div class="flow-view__bar">
         <span class="flow-view__bar-label">{{ t(`flow.mode.${kind}`) }}</span>
         <SegmentedControl
-          :model-value="flow.mode"
+          :model-value="ownMode ?? flow.mode"
           :options="modeOptions"
           :label="t(`flow.mode.${kind}`)"
           @update:model-value="
             (mode) => emit('change', { type: 'set', path: MODE_PATH, value: mode })
           "
         />
+        <small v-if="isRecipe && !isEditable" class="flow-view__bar-note" data-mode-note>
+          <span class="mdi mdi-lock-outline" />{{
+            ownMode ? t(`flow.mode.ownValue.${kind}`) : t("flow.mode.byBlueprint")
+          }}
+        </small>
       </div>
 
       <section
@@ -137,10 +142,16 @@ const props = defineProps<{
   /** A run shown on the blocks ("Im Ablauf zeigen"); null for the plain flow. */
   runStates?: ReadonlyMap<string, BlockRunState> | null;
   /**
-   * A blueprint's flow (0.17): no note that it cannot be edited here (the page says what it is) and
-   * no mode row (the blueprint sets it).
+   * A blueprint's flow (0.17): no note that it cannot be edited here (the page says what it is).
+   * The mode row stays (0.17.0 demo finding 2): changed in an own blueprint, else read-only with
+   * "legt die Blueprint fest".
    */
   isRecipe?: boolean;
+  /**
+   * An automation from a blueprint with its own `mode` beside it (HA lets that win): the row shows
+   * it, read-only, with "eigener Wert dieser Automation" instead of "legt die Blueprint fest".
+   */
+  ownMode?: string | null;
   /** A line under "Löschen" in the block menu (an own blueprint: ingredients that leave with it). */
   removeNote?: (block: DisplayBlock) => string | null;
 }>();
@@ -273,6 +284,14 @@ watch(() => props.entityId, close);
 }
 
 .flow-view__bar-label {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.flow-view__bar-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   color: var(--muted);
   font-size: 12.5px;
 }

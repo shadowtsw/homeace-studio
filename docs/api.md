@@ -570,6 +570,11 @@ entity ID is renamed). `400 FLOW_UNSUPPORTED` for other entries. `404 FLOW_GONE`
 does not find it: deleted, or for a moment while HA reloads its automations (no error in the log). Saving,
 duplicating, deleting and renaming references answer the same.
 
+A flow built from a blueprint also has `blueprint` (its path, read from the stored config) and, only when
+the stored config has its own `mode` beside `use_blueprint`, `ownMode` (HA lets it win over the
+blueprint's; `config` is already filled in and cannot tell). The mode row shows it read-only with
+"eigener Wert dieser Automation" (0.17.0).
+
 `deviceNames` and `deviceEntities` are about its device blocks only: the name of each device (`null` when HA
 no longer has it), and for each entity as the blocks name it (newer HA: the registry ID, older: the entity ID)
 its entity ID (`null` when HA no longer has it); the names of those entities are in `entityNames`. Both are

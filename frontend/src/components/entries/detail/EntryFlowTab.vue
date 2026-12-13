@@ -11,6 +11,7 @@
     v-if="editorStore.flow?.blueprint && !editorStore.isFlowLoading"
     :entry="entry"
     :is-technical-details-visible="isTechnicalDetailsVisible"
+    :own-mode="editorStore.flow?.ownMode ?? null"
   />
   <FlowView
     v-else

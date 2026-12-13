@@ -13,7 +13,8 @@ own blueprints with versions and frozen copies. The UI (package 3) has the navig
 "Blueprints" with the list (A1), a blueprint as recipe card and flow (A2), filling one in (A3) and
 changing the values of a finished flow (A4); package 4 adds "Blueprint holen" from a link, a file or
 a pasted text (A5); a missing file shows under "Nicht nutzbar" and the check-up has the card "Steht
-still". The rest package adds: no mode row in a recipe, tiles that name the thing ("ein
+still". The rest package adds: the mode row read-only in a recipe (changed only in an own
+blueprint, 0.17.0 demo finding 2), tiles that name the thing ("ein
 Bewegungsmelder"), navigation counts of what fits, labels and "Gleich einschalten" when creating,
 helpers in place of a value, "Nur meine" in a finished entry of a large blueprint. Package 5 adds
 "Blueprint daraus machen" (B), editing an own blueprint and its flow (E, E2) and "Automation auf die
@@ -259,7 +260,17 @@ saved three times.
 **Editing an own blueprint** (E, E2): the recipe page of an own blueprint is editable at once
 (`ownBlueprint.draftFor`). The flow uses the app's flow editor on the marker flow; each change goes
 back through `unmarkedFlow` to `!input`, ingredients without a place drop out (`dropUnused`, a
-toast names them). A new step asks "Welche Zutat?" for its thing. The save line lists the changes;
+toast names them). A new step asks "Welche Zutat?" for its thing. The mode row ("Wird sie erneut
+ausgelöst, während sie läuft") above the flow writes `mode` into the draft (`setRunMode` via
+`changeFlow`, only HA's four modes; going back to the saved mode makes the draft the saved one
+again, without `mode` when the file has none). The save line names it ("Erneut ausgelöst: Neu
+starten"), the versions compare it in the line "Modus". `max` stays as the file has it, as with
+automations. An imported blueprint and an automation made from one show the row read-only with
+"legt die Blueprint fest" (`FlowView`: `isRecipe` and not editable). An automation with its own
+`mode` beside `use_blueprint` (written by hand; HA lets it win, probe9) shows that one instead, with
+"eigener Wert dieser Automation": the backend reads it from the stored config (`Flow.ownMode`, the
+filled-in config cannot tell), `EntryFlowTab` → `BlueprintValuesView` → `RecipeView` → `FlowView`.
+HomeAce never writes one and cannot change it (owner 13.12., "ja B"). The save line lists the changes;
 with no automation on the main file, saving writes at once (`PUT …/own`, `stayOn: []`), unless the
 plan it asks first has something not shown yet (see below): then that line shows and the next click
 saves. While the draft has changes, `BlueprintDetail` (`useOwnSave`) asks `POST …/own/plan` 0.8 s after the last
@@ -820,4 +831,10 @@ the read a drop waits for: `stores/__tests__/blueprintsStore.spec.ts`. Sharing:
 `OwnIdentityCard.spec.ts`, the identity changes in `stores/__tests__/ownBlueprintStore.spec.ts`,
 `components/common/__tests__/CodeEditor.spec.ts` (read-only, framed lines); backend
 `check/share-round-trip.spec.ts` (the round trip), `own-blueprints.service.spec.ts` (author and
-source kept, other sources refused). Click case 59 "Blueprint teilen" (internals).
+source kept, other sources refused). Click case 59 "Blueprint teilen" (internals). The mode row
+(0.17.0 demo finding 2): `core/blueprints/__tests__/mode.spec.ts` (automation → file → switched
+automation), `stores/__tests__/ownBlueprintMode.spec.ts` (draft, save line, back to saved),
+`components/flow/__tests__/FlowViewMode.spec.ts` (changeable in an own blueprint, read-only else, an
+automation's own mode), `components/entries/detail/__tests__/EntryFlowTabOwnMode.spec.ts`, backend
+`editor.service.spec.ts` ("own mode"). No click case for the own mode: neither the demo nor the
+throwaway HA has such an automation, and the app cannot write one.

@@ -410,6 +410,21 @@ describe("EditorService", () => {
     });
   });
 
+  it("names a blueprint flow's own mode only when the stored config has one (0.17.0)", async () => {
+    // The filled-in config says "restart" either way: it is the blueprint's here
+    const plain = await blueprintSetup().service.getFlow("automation.licht");
+    expect(plain).not.toHaveProperty("ownMode");
+
+    const own = setup({
+      loadConfig: jest.fn().mockResolvedValue({ ...FILLED_IN, mode: "parallel" }),
+      loadStoredConfig: jest.fn().mockResolvedValue({ ...STORED_BLUEPRINT, mode: "parallel" }),
+    });
+    await expect(own.service.getFlow("automation.licht")).resolves.toMatchObject({
+      blueprint: "homeassistant/motion_light.yaml",
+      ownMode: "parallel",
+    });
+  });
+
   it("refuses to save a blueprint flow, also when the filled-in config comes back unchanged", async () => {
     const { service, saveConfig } = blueprintSetup();
 

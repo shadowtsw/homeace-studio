@@ -10,7 +10,7 @@ saves the whole config back to HA. No YAML in the UI.
 
 | What | File |
 | --- | --- |
-| Tab view: mode bar, three sections, the one popover for every editor and menu | `components/flow/FlowView.vue`; the popover and its menus in `composables/flow/useFlowPopover.ts`, the sections with their drop signs in `composables/flow/useFlowSections.ts` |
+| Tab view: mode bar (in a blueprint's flow too: changed in an own one, else read-only with "legt die Blueprint fest"), three sections, the one popover for every editor and menu | `components/flow/FlowView.vue`; the popover and its menus in `composables/flow/useFlowPopover.ts`, the sections with their drop signs in `composables/flow/useFlowSections.ts` |
 | One block (recursive): icon, title, chips, the quiet line of fields at HA's default, "+ Option", ⋮ menu, branches, run state | `components/flow/FlowBlock.vue`; a chip and "+ Option" in `FlowBlockChip.vue`, the run line in `FlowBlockRunNote.vue` |
 | Popover / bottom sheet (≤ 560 px) for a value or a menu | `components/flow/ChipEditorPopover.vue` (+ `ChoiceList.vue`); the value and what "Übernehmen" sends in `composables/flow/useChipEditorValue.ts`, its parts in `useDurationInput.ts` (fields, before / after), `useValuesInput.ts` (several values) and `useRowsInput.ts` (one below the other), shown by `ValuesEditor.vue` and `RowsEditor.vue`; the placement next to the chip in `composables/panels/useAnchoredPlacement.ts` |
 | Entity editor | `components/flow/EntityPicker.vue`, `EntityPickerRow.vue`, `EntityPickerCriteria.vue` (area, label, kind chips); its state in `composables/flow/useEntityPicker.ts`, pure parts in `utils/entities/entityPicker.ts` |

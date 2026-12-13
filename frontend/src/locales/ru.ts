@@ -613,6 +613,11 @@ const ru: MessageSchema = {
       restart: "Перезапустить",
       queued: "В очередь",
       parallel: "Параллельно",
+      byBlueprint: "задаётся чертежом",
+      ownValue: {
+        automation: "собственное значение этой автоматизации",
+        script: "собственное значение этого скрипта",
+      },
     },
     edit: {
       apply: "Применить",
@@ -1908,6 +1913,10 @@ const ru: MessageSchema = {
           description: "Новое краткое пояснение",
           author: "Автор изменён",
           sourceUrl: "Источник изменён",
+        },
+        mode: {
+          automation: "Повторное срабатывание: {mode}",
+          script: "Повторный запуск: {mode}",
         },
         step: {
           added: "Шаг добавлен",

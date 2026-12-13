@@ -614,6 +614,13 @@ export default {
       restart: "Neu starten",
       queued: "Einreihen",
       parallel: "Parallel",
+      /** Read-only beside the row: the blueprint's file has the mode. */
+      byBlueprint: "legt die Blueprint fest",
+      /** Read-only beside the row: the automation's own mode beside its blueprint wins. */
+      ownValue: {
+        automation: "eigener Wert dieser Automation",
+        script: "eigener Wert dieses Skripts",
+      },
     },
     edit: {
       apply: "Übernehmen",
@@ -1900,6 +1907,10 @@ export default {
           description: "Neue kurze Erklärung",
           author: "Autor geändert",
           sourceUrl: "Quelle geändert",
+        },
+        mode: {
+          automation: "Erneut ausgelöst: {mode}",
+          script: "Erneut gestartet: {mode}",
         },
         step: {
           added: "Schritt hinzugefügt",

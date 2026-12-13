@@ -9,6 +9,11 @@ export function useOwnChangeText() {
   return (change: OwnChange): string => {
     if (change.kind === "step") return t(`blueprints.own.change.step.${change.op}`);
     if (change.kind === "identity") return t(`blueprints.own.change.identity.${change.field}`);
+    if (change.kind === "mode") {
+      return t(`blueprints.own.change.mode.${change.domain}`, {
+        mode: t(`flow.mode.${change.to}`),
+      });
+    }
     if (change.kind === "renamed") {
       return t("blueprints.own.change.renamed", { name: change.name, to: change.to });
     }

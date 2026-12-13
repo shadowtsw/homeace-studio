@@ -55,6 +55,8 @@ export type Flow = {
   isEditable: boolean;
   /** The blueprint's path when the flow is built from one (then read-only); missing in old answers. */
   blueprint?: string | null;
+  /** A blueprint flow's own `mode` beside `use_blueprint`, as stored; only there when it has one. */
+  ownMode?: string;
   /** Read-only because of a number that could only be saved rounded; missing in old answers. */
   hasUnsafeNumber?: boolean;
   /** Names of the devices of its device blocks; null for those HA no longer has. Missing in old answers. */

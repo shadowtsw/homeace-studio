@@ -605,6 +605,11 @@ const en: MessageSchema = {
       restart: "Restart",
       queued: "Queue",
       parallel: "Parallel",
+      byBlueprint: "set by the blueprint",
+      ownValue: {
+        automation: "this automation's own value",
+        script: "this script's own value",
+      },
     },
     edit: {
       apply: "Apply",
@@ -1882,6 +1887,10 @@ const en: MessageSchema = {
           description: "New short explanation",
           author: "Author changed",
           sourceUrl: "Source changed",
+        },
+        mode: {
+          automation: "Triggered again: {mode}",
+          script: "Started again: {mode}",
         },
         step: {
           added: "Step added",

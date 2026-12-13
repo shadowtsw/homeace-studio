@@ -620,6 +620,11 @@ const fr: MessageSchema = {
       restart: "Redémarrer",
       queued: "File d'attente",
       parallel: "En parallèle",
+      byBlueprint: "défini par le blueprint",
+      ownValue: {
+        automation: "valeur propre à cette automatisation",
+        script: "valeur propre à ce script",
+      },
     },
     edit: {
       apply: "Appliquer",
@@ -1925,6 +1930,10 @@ const fr: MessageSchema = {
           description: "Nouvelle explication courte",
           author: "Auteur modifié",
           sourceUrl: "Source modifiée",
+        },
+        mode: {
+          automation: "Redéclenchée : {mode}",
+          script: "Relancé : {mode}",
         },
         step: {
           added: "Étape ajoutée",
