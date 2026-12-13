@@ -24,6 +24,11 @@ export type EntityOption = {
   unit: string | null;
   /** HA's device class ("motion", "door" …); tells a motion sensor from a door contact. */
   deviceClass: string | null;
+  /**
+   * Event entities only: what the last event was (`event_type`, "2_short_release"); the state is
+   * when it came. Left out before the first event and for every other entity (finding 11).
+   */
+  eventType?: string;
   /** The integration that provides it (the registry's `platform`); null without a registry entry. */
   integration: string | null;
   /**
@@ -70,6 +75,16 @@ export type EntityOption = {
    */
   scriptKey?: string;
 };
+
+const EVENT_DOMAIN = "event";
+
+/** The kind of an event entity's last event, as its own field; nothing for other entities. */
+function eventTypeOf(domain: string, attributes: HaState["attributes"]): { eventType?: string } {
+  const eventType: unknown = attributes.event_type;
+  return domain === EVENT_DOMAIN && typeof eventType === "string" && eventType !== ""
+    ? { eventType }
+    : {};
+}
 
 export type EntitySources = {
   states: HaState[];
@@ -150,6 +165,7 @@ export function toEntityOptions(sources: EntitySources): EntityOption[] {
       unit: typeof unit === "string" ? unit : null,
       deviceClass:
         typeof state.attributes.device_class === "string" ? state.attributes.device_class : null,
+      ...eventTypeOf(domain, attributes),
       integration: entry?.platform ?? null,
       options: possibleStates({ domain, attributes }),
       ...(Object.keys(attributeValues).length > 0 ? { attributeValues } : {}),

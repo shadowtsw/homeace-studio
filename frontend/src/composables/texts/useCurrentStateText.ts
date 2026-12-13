@@ -12,16 +12,24 @@ export type CurrentStateText = (entity: {
   entityId: string;
   state: string;
   unit?: string | null;
+  /** An event entity's last event (`EntityOption.eventType`). */
+  eventType?: string;
 }) => string;
 
 const DOMAIN_SEPARATOR = ".";
 /** Kinds whose state is a date or a time, without a time zone. */
 const DATE_DOMAINS = ["date", "input_datetime", "time"];
 const DATE_SENSOR = "sensor.date";
+/** The attribute of an event entity that says what came. */
+const EVENT_TYPE = "event_type";
+/** Between what came and when, as in the list's other lines. */
+const SEPARATOR = " · ";
 
 /**
  * What an entity is right now: a state in HA's words, a value with its unit ("21,3 °C"), a moment
- * ("Heute, 23:28"). Only for what it is now: in a flow a moment stays what is compared.
+ * ("Heute, 23:28"). Only for what it is now: in a flow a moment stays what is compared. An event
+ * entity says what came and when, like HA ("2_short_release · Heute, 23:47", finding 11): the kind in
+ * HA's word where HA has one (Matter "Einfachdruck"), else as HA shows it (Zigbee2MQTT's raw words).
  */
 export function useCurrentStateText(): CurrentStateText {
   const { t, locale } = useI18n();
@@ -42,7 +50,7 @@ export function useCurrentStateText(): CurrentStateText {
     at: ({ day, time }) => t("moment.at", { day, time }),
   });
 
-  return ({ entityId, state, unit = null }) => {
+  return ({ entityId, state, unit = null, eventType }) => {
     const text = stateText({ state, of: { entityIds: [entityId] } });
 
     if (text !== state) return text;
@@ -51,6 +59,13 @@ export function useCurrentStateText(): CurrentStateText {
     const now = today.value;
     const moment = { state, isDate: isDate(entityId), now, locale: locale.value, texts: texts() };
 
-    return momentText(moment) ?? state;
+    const shown = momentText(moment) ?? state;
+    if (eventType === undefined) return shown;
+
+    const kind = stateText({
+      state: eventType,
+      of: { entityIds: [entityId], attribute: EVENT_TYPE },
+    });
+    return `${kind}${SEPARATOR}${shown}`;
   };
 }

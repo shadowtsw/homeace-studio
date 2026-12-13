@@ -228,6 +228,36 @@ describe("entity options", () => {
     expect("attributeValues" in (options[2] ?? {})).toBe(false);
   });
 
+  it("gives an event entity what its last event was, nothing before the first (finding 11)", () => {
+    const options = toEntityOptions({
+      states: [
+        {
+          entity_id: "event.a_action",
+          state: "2026-12-13T23:47:05.000Z",
+          attributes: { friendly_name: "A", event_type: "2_short_release", device_class: "button" },
+        },
+        {
+          entity_id: "event.b_bell",
+          state: "unknown",
+          attributes: { friendly_name: "B", event_type: null },
+        },
+        { entity_id: "sensor.c", state: "1", attributes: { friendly_name: "C", event_type: "x" } },
+      ],
+      registry: [],
+      devices: [],
+      areas: [],
+      labels: [],
+      entityCategories: [],
+    });
+
+    expect(options.map((option) => option.eventType)).toEqual([
+      "2_short_release",
+      undefined,
+      undefined,
+    ]);
+    expect("eventType" in (options[1] ?? {})).toBe(false);
+  });
+
   it("takes area and name of a child device from its parent", () => {
     const [option] = toEntityOptions({
       states: [{ entity_id: "switch.top", state: "on", attributes: { friendly_name: "Top" } }],

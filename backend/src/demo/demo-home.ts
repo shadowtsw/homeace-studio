@@ -331,6 +331,7 @@ function withAttributes({
 /** Devices the flows refer to. They are not listed themselves, but give the chips their names. */
 const MOTION = { device: "Terrace motion sensor", areaId: "terrace" };
 const DOOR = { device: "Front door sensor", areaId: "hallway" };
+const HALL_SWITCH = { device: "Hallway switch", areaId: "hallway" };
 const IRRIGATION = { device: "Lawn irrigation", areaId: "garden" };
 const INVERTER = { device: "Inverter", areaId: "garage" };
 const powerStripOutlet = (outlet: number) => ({
@@ -419,6 +420,31 @@ const DEVICES: DemoEntity[] = [
     attributes: {
       device_class: "occupancy",
     },
+  }),
+  // Event entities (finding 11): the state is when the last event came, the attribute what it was.
+  // A wall switch through Zigbee2MQTT sends raw words, which HA shows raw too.
+  withAttributes({
+    entity: sensor({
+      entityId: "event.hallway_switch_action",
+      name: "Hallway switch Action",
+      state: new Date(Date.now() - 9_000).toISOString(),
+      place: HALL_SWITCH,
+    }),
+    attributes: {
+      device_class: "button",
+      event_type: "2_short_release",
+      event_types: ["1_short_release", "2_short_release", "1_long_press", "2_long_press"],
+    },
+  }),
+  // Never rung since HA started: no event yet, so the state is "unknown"
+  withAttributes({
+    entity: sensor({
+      entityId: "event.front_door_bell",
+      name: "Front door sensor Doorbell",
+      state: "unknown",
+      place: DOOR,
+    }),
+    attributes: { device_class: "doorbell", event_type: null, event_types: ["ring"] },
   }),
   withAttributes({
     entity: sensor({

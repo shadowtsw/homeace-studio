@@ -27,7 +27,7 @@ saves the whole config back to HA. No YAML in the UI.
 | Changing the config | `utils/flow/configPath.ts` (`parsePath`, `setAtPath`, `getAtPath`), `utils/flow/flowChanges.ts` (`applyFlowChange`) |
 | Red chips for entities the check-up found gone | `utils/flow/markGoneChips.ts` |
 | States in HA's words, and the state a typed word stands for | `utils/flow/stateWords.ts`; in components `composables/texts/useStateText.ts`, `useStateWords.ts` |
-| What an entity is right now, in lists: word, value with unit, moment ("Heute, 23:28") | `composables/texts/useCurrentStateText.ts`, `useToday.ts`, `utils/momentText.ts` |
+| What an entity is right now, in lists: word, value with unit, moment ("Heute, 23:28"); an event entity what came and when ("2_short_release · Heute, 23:47", the kind in HA's word where HA has one, finding 11) | `composables/texts/useCurrentStateText.ts` (callers: entity list row, entity details, entity picker, "Abhängigkeiten"; all pass the whole `EntityOption`), `useToday.ts`, `utils/momentText.ts` |
 | State suggestions for "to" / "state" fields | `utils/flow/stateSuggestions.ts` |
 | Attributes by HA's name, and which to choose from | `composables/texts/useAttributeText.ts`, `composables/flow/useAttributeChoices.ts`, `utils/flow/hiddenAttributes.ts` |
 | Texts the converter needs | `composables/texts/useFlowTexts.ts` (`flow.titles`, `flow.labels`, `flow.choices` in the locales) |
