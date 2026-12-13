@@ -65,6 +65,17 @@ describe("useCurrentStateText", () => {
     expect(text("sensor.text", "irgendwas")).toBe("irgendwas");
   });
 
+  it("names what an event entity did beside its moment, as HA does (0.17-Fund 12)", () => {
+    const row = show({
+      entityId: "event.somrig_action",
+      state: at(1, 9),
+      eventType: "2_short_release",
+    });
+    expect(row.text()).toBe("Heute, 09:28 · 2_short_release");
+    row.unmount();
+    expect(text("event.somrig_action", at(1, 9))).toBe("Heute, 09:28");
+  });
+
   it("says when a moment is, of sensors, buttons and scenes", () => {
     expect(text("sensor.sun_next_dawn", at(2, 7))).toBe("Morgen, 07:28");
     expect(text("input_button.licht", at(1, 9))).toBe("Heute, 09:28");

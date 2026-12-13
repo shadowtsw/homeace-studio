@@ -76,3 +76,30 @@ describe("lookupsStore.loadEntities", () => {
     expect(idsOf(lookups.entities)).toEqual(["light.back"]);
   });
 });
+
+describe("lookupsStore.applyStates (0.17-Fund 12)", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  it("writes new values into the loaded entities in place and leaves unknown ones out", () => {
+    const lookups = useLookupsStore();
+    lookups.entities = [
+      { entityId: "sensor.temp", state: "21", unit: "°C", deviceClass: null } as EntityOption,
+      { entityId: "event.knopf", state: "alt", unit: null, deviceClass: null } as EntityOption,
+    ];
+    const temp = lookups.entities[0];
+
+    lookups.applyStates([
+      { entityId: "sensor.temp", state: "22", unit: "°C", deviceClass: "temperature" },
+      { entityId: "event.knopf", state: "neu", unit: null, deviceClass: null, eventType: "press" },
+      { entityId: "sensor.neu", state: "1", unit: null, deviceClass: null },
+    ]);
+
+    expect(lookups.entities[0]).toBe(temp);
+    expect(
+      lookups.entities.map((entity) => [entity.state, entity.deviceClass, entity.eventType]),
+    ).toEqual([
+      ["22", "temperature", undefined],
+      ["neu", null, "press"],
+    ]);
+  });
+});

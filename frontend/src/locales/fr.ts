@@ -3062,7 +3062,13 @@ const fr: MessageSchema = {
     },
   },
   /** When something is, in lists: "Heute, 23:28". */
-  moment: { today: "Aujourd'hui", yesterday: "Hier", tomorrow: "Demain", at: "{day}, {time}" },
+  moment: {
+    today: "Aujourd'hui",
+    yesterday: "Hier",
+    tomorrow: "Demain",
+    at: "{day}, {time}",
+    withEvent: "{moment} · {event}",
+  },
   picker: {
     search: "Pièce, appareil ou nom, par ex. lumière terrasse",
     suggestions: "Suggestions",

@@ -9,10 +9,16 @@ import { useFoldersStore } from "@/stores/foldersStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { useTracesStore } from "@/stores/tracesStore";
+import { readLiveStates, type LiveStates } from "@/utils/live/liveStates";
 
 /** Relative, like every API call, so it also works behind HA ingress. */
 const EVENTS_URL = "api/events";
 const VISIBLE = "visible";
+/**
+ * More values changed than one batch carries: the open entity list reads all again, but at most
+ * this often (energy sensors of a big home can stay above the limit for good).
+ */
+export const STATES_RELOAD_MS = 30_000;
 
 /** The types of the default message (backend `live.controller.ts`). */
 export const LIVE_MESSAGE = {
@@ -20,9 +26,11 @@ export const LIVE_MESSAGE = {
   skipped: "skipped",
   /** A run of one automation or script started or ended (`entityId`). */
   run: "run",
+  /** Values of entities changed (`states`, `isTrimmed`), at most every 2 s. */
+  states: "states",
 } as const;
 
-type LiveMessage = { type: string; entityId: string | null };
+type LiveMessage = { type: string; entityId: string | null; values: LiveStates | null };
 
 /**
  * A message (`{"type":"changed","seq":3}`, `{"type":"run","entityId":"automation.x","seq":4}`);
@@ -30,13 +38,15 @@ type LiveMessage = { type: string; entityId: string | null };
  */
 function readMessage(message: string | null): LiveMessage {
   try {
-    const parsed = JSON.parse(message ?? "") as { type?: unknown; entityId?: unknown } | null;
+    const parsed = JSON.parse(message ?? "") as Record<string, unknown> | null;
+    const type = typeof parsed?.type === "string" ? parsed.type : LIVE_MESSAGE.changed;
     return {
-      type: typeof parsed?.type === "string" ? parsed.type : LIVE_MESSAGE.changed,
+      type,
       entityId: typeof parsed?.entityId === "string" ? parsed.entityId : null,
+      values: type === LIVE_MESSAGE.states && parsed ? readLiveStates(parsed) : null,
     };
   } catch {
-    return { type: LIVE_MESSAGE.changed, entityId: null };
+    return { type: LIVE_MESSAGE.changed, entityId: null, values: null };
   }
 }
 
@@ -71,8 +81,34 @@ export function useLiveUpdates(): {
 
   // A default message means "something changed", "skipped" (an event too large to read) or "run"
   // (one run started or ended); the heartbeat comes as its own event type and does not touch `data`.
+  /** When the entity list was last read again because a batch was trimmed; null before. */
+  let lastStatesReload: number | null = null;
+
+  /**
+   * New values (0.17-Fund 12): only while the entity list or an entity's details are open, written
+   * in place (no full read per change); the open details read their entity again. A trimmed batch
+   * still brings the values changed last; the list reads all at most every 30 s for the rest.
+   */
+  function applyStates({ states, isTrimmed }: LiveStates): void {
+    const openEntity = entityDetail.current?.entityId ?? null;
+    if (!studio.isShowingEntities && openEntity === null) return;
+    lookups.applyStates(states);
+    if (openEntity && states.some((state) => state.entityId === openEntity)) {
+      void entityDetail.refresh();
+    }
+    if (!isTrimmed || !studio.isShowingEntities) return;
+    const now = Date.now();
+    if (lastStatesReload !== null && now - lastStatesReload < STATES_RELOAD_MS) return;
+    lastStatesReload = now;
+    void lookups.loadEntities(true);
+  }
+
   watch(data, (message) => {
-    const { type, entityId } = readMessage(message);
+    const { type, entityId, values } = readMessage(message);
+    if (type === LIVE_MESSAGE.states) {
+      if (values) applyStates(values);
+      return;
+    }
     if (type === LIVE_MESSAGE.skipped) {
       hasSkippedMessage.value = true;
       return;

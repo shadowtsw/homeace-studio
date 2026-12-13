@@ -86,6 +86,8 @@ export type EntityOption = {
   unit: string | null;
   /** HA's device class ("motion", "door" …), or null. */
   deviceClass: string | null;
+  /** Event entities: what happened last ("2_short_release"), shown beside the time (0.17-Fund 12). */
+  eventType?: string;
   /** The integration that provides it (the registry's `platform`), for blueprint filters. */
   integration?: string | null;
   options: string[] | null;

@@ -1,8 +1,14 @@
-import { Injectable, type OnModuleInit } from "@nestjs/common";
+import { Injectable, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
 import { debounceTime, groupBy, merge, mergeMap, Observable, share, Subject } from "rxjs";
 
 import { HaConnectionService } from "../ha/ha-connection.service";
-import { isRelevantChange, LIVE_EVENT_TYPES, runEntityOf } from "./live-events";
+import {
+  isRelevantChange,
+  LIVE_EVENT_TYPES,
+  liveStateOf,
+  runEntityOf,
+  type LiveState,
+} from "./live-events";
 
 /**
  * Several HA events often come in a burst (e.g. a scene switches many things); the UI should
@@ -10,14 +16,37 @@ import { isRelevantChange, LIVE_EVENT_TYPES, runEntityOf } from "./live-events";
  */
 export const LIVE_DEBOUNCE_MS = 500;
 
+/**
+ * Values of entities go out at most this often, as one batch (0.17-Fund 12): a sensor that reports
+ * every second costs each browser one small message per 2 s, never a reload of the entity list.
+ */
+export const LIVE_STATES_MS = 2_000;
+/**
+ * At most this many entities per batch, the ones changed last; more set `isTrimmed` and the open
+ * view reloads the rest now and then (energy sensors of a big home can stay above it for good).
+ */
+export const LIVE_STATES_MAX = 300;
+
+/** One batch of the live signal "states". */
+export type LiveStates = { states: LiveState[]; isTrimmed: boolean };
+
 /** Tells the UI when something it shows changed in HA. */
 @Injectable()
-export class LiveService implements OnModuleInit {
+export class LiveService implements OnModuleInit, OnModuleDestroy {
   private readonly changes = new Subject<void>();
   /** Events too large to read, dropped unread (HaConnectionService, answer limit). */
   private readonly skips = new Subject<void>();
   /** Automations and scripts whose run started or ended. */
   private readonly runs = new Subject<string>();
+  private readonly states = new Subject<LiveStates>();
+  /**
+   * The newest value per entity since the last batch, in the order they changed last (a changed
+   * one moves to the end). Held only while a browser listens; at most one entry per entity.
+   */
+  private readonly pendingStates = new Map<string, LiveState>();
+  /** Open event streams (browsers); values are collected and sent only while there is one. */
+  private listeners = 0;
+  private statesTimer: ReturnType<typeof setInterval> | null = null;
 
   /**
    * Fires at once for every relevant change, and for every skipped event (it may have been one).
@@ -47,7 +76,51 @@ export class LiveService implements OnModuleInit {
     share(),
   );
 
+  /** Batches of entity values, at most one per {@link LIVE_STATES_MS}, none without a change. */
+  readonly states$: Observable<LiveStates> = this.states.asObservable();
+
   constructor(private readonly ha: HaConnectionService) {}
+
+  /** A browser opened the event stream: values are collected and batched from now on. */
+  listen(): void {
+    this.listeners += 1;
+    if (this.statesTimer) return;
+    this.statesTimer = setInterval(() => this.sendStates(), LIVE_STATES_MS);
+  }
+
+  /** A browser closed the event stream; with none left nothing is collected or sent. */
+  unlisten(): void {
+    this.listeners = Math.max(0, this.listeners - 1);
+    if (this.listeners > 0) return;
+    this.stopStates();
+  }
+
+  onModuleDestroy(): void {
+    this.stopStates();
+  }
+
+  private stopStates(): void {
+    if (this.statesTimer) clearInterval(this.statesTimer);
+    this.statesTimer = null;
+    this.pendingStates.clear();
+  }
+
+  private collectState(state: LiveState): void {
+    if (this.listeners === 0) return;
+    this.pendingStates.delete(state.entityId);
+    this.pendingStates.set(state.entityId, state);
+  }
+
+  /** Sends what changed since the last batch, the last {@link LIVE_STATES_MAX} of it; nothing if nothing did. */
+  private sendStates(): void {
+    if (this.pendingStates.size === 0) return;
+    const all = [...this.pendingStates.values()];
+    this.pendingStates.clear();
+    this.states.next({
+      states: all.slice(-LIVE_STATES_MAX),
+      isTrimmed: all.length > LIVE_STATES_MAX,
+    });
+  }
 
   /** For changes that do not come from HA, e.g. a new folder plan from an AI. */
   notify(): void {
@@ -62,6 +135,8 @@ export class LiveService implements OnModuleInit {
           if (isRelevantChange(event)) this.changes.next();
           const runEntity = runEntityOf(event);
           if (runEntity) this.runs.next(runEntity);
+          const state = liveStateOf(event);
+          if (state) this.collectState(state);
         },
       });
     }

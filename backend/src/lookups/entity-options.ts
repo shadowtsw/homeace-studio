@@ -11,6 +11,9 @@ import type {
   HaState,
 } from "../ha/ha.types";
 
+/** Longest event type the list shows; the same limit as the live signal (live-events.ts). */
+const EVENT_TYPE_MAX_LENGTH = 100;
+
 /** One entity as the picker of the flow editor shows it. */
 export type EntityOption = {
   entityId: string;
@@ -24,6 +27,11 @@ export type EntityOption = {
   unit: string | null;
   /** HA's device class ("motion", "door" …); tells a motion sensor from a door contact. */
   deviceClass: string | null;
+  /**
+   * Event entities: what happened last ("2_short_release"), shown beside the time as HA does
+   * (0.17-Fund 12); cut to 100 characters, left out for others.
+   */
+  eventType?: string;
   /** The integration that provides it (the registry's `platform`); null without a registry entry. */
   integration: string | null;
   /**
@@ -131,6 +139,7 @@ export function toEntityOptions(sources: EntitySources): EntityOption[] {
     const areaId = entry?.area_id ?? (device ? deviceContext.areaIdOf(device) : null);
     const name = state.attributes.friendly_name ?? state.entity_id;
     const unit = state.attributes.unit_of_measurement;
+    const eventType = state.attributes.event_type;
     const categoryId = entry?.categories[CATEGORY_SCOPE.entities];
     const domain = state.entity_id.split(DOMAIN_SEPARATOR)[0] ?? "";
     const { attributes } = state;
@@ -150,6 +159,9 @@ export function toEntityOptions(sources: EntitySources): EntityOption[] {
       unit: typeof unit === "string" ? unit : null,
       deviceClass:
         typeof state.attributes.device_class === "string" ? state.attributes.device_class : null,
+      ...(typeof eventType === "string"
+        ? { eventType: eventType.slice(0, EVENT_TYPE_MAX_LENGTH) }
+        : {}),
       integration: entry?.platform ?? null,
       options: possibleStates({ domain, attributes }),
       ...(Object.keys(attributeValues).length > 0 ? { attributeValues } : {}),

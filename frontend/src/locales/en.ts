@@ -2997,7 +2997,13 @@ const en: MessageSchema = {
     },
   },
   /** When something is, in lists: "Heute, 23:28". */
-  moment: { today: "Today", yesterday: "Yesterday", tomorrow: "Tomorrow", at: "{day}, {time}" },
+  moment: {
+    today: "Today",
+    yesterday: "Yesterday",
+    tomorrow: "Tomorrow",
+    at: "{day}, {time}",
+    withEvent: "{moment} · {event}",
+  },
   picker: {
     search: "Area, device or name, e.g. terrace light",
     suggestions: "Suggestions",

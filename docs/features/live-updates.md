@@ -49,6 +49,22 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
   zeigen"). Never `entriesStore.refresh` for a run: homes with automations running every second
   would reload the whole app all the time. An older answer never replaces a newer one (start and end
   close together). A real state change (a script turns `on` while it runs) is a normal change.
+- **Values of entities (0.17.0, Fund 12):** `state_changed` of every domain also feeds the narrow
+  message `states`: `liveStateOf` takes the state (cut to 255) and only short fixed attributes
+  (`unit_of_measurement`, `device_class`, `event_type`, each cut to 100; lists, pictures and other
+  attributes never). `LiveService` keeps the newest value per entity and sends one batch every 2 s
+  (`LIVE_STATES_MS`), only while a browser has the event stream open (`listen` / `unlisten` from the
+  controller; with none, nothing is collected or sent) and only when something changed. At most 300 per
+  batch (`LIVE_STATES_MAX`), the ones changed last; more set `isTrimmed`. The browser reads it into
+  fresh objects (`utils/live/liveStates.ts`, allow-list, at most 300) and applies it only while the
+  entity list (`studio.isShowingEntities`) or an entity's details are open: `lookupsStore.applyStates`
+  writes state, unit, device class and event type into the loaded entities in place (only changed rows
+  draw again, no `loadEntities`); the open details read their entity again when it is in the batch. A
+  trimmed batch still brings the values changed last; the open list reads all at most every 30 s for the
+  rest (`STATES_RELOAD_MS`). Why 2 s: a sensor reporting every second costs each browser one small
+  message per 2 s instead of a reload per change, and "Heute, 23:47" stays as fresh as HA's "vor 9
+  Sekunden" needs. Event entities show what they did last beside the moment, as HA does ("Heute, 23:47 ·
+  2_short_release", `EntityOption.eventType`, `moment.withEvent`).
 - Changes that do not come from HA (a new AI plan) call `LiveService.notify()`.
 - An event too large to read (64 MB, [architecture.md](../architecture.md), "Answer limit") is never parsed,
   so nobody knows whether it changed something shown. It is not silent (owner 11.12.): the top bar says

@@ -114,6 +114,8 @@ export type HaState = {
     current?: number;
     /** Scenes and groups: their member entities. */
     entity_id?: unknown;
+    /** Event entities: what happened last ("2_short_release"); not checked, any type may come. */
+    event_type?: unknown;
   };
   /** When the state itself last changed (ISO time). */
   last_changed?: string;

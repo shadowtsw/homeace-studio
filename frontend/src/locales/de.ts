@@ -3034,7 +3034,13 @@ export default {
     },
   },
   /** When something is, in lists: "Heute, 23:28". */
-  moment: { today: "Heute", yesterday: "Gestern", tomorrow: "Morgen", at: "{day}, {time}" },
+  moment: {
+    today: "Heute",
+    yesterday: "Gestern",
+    tomorrow: "Morgen",
+    at: "{day}, {time}",
+    withEvent: "{moment} · {event}",
+  },
   picker: {
     search: "Bereich, Gerät oder Name, z. B. terrasse licht",
     suggestions: "Vorschläge",

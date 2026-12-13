@@ -3042,7 +3042,13 @@ const ru: MessageSchema = {
     },
   },
   /** When something is, in lists: "Heute, 23:28". */
-  moment: { today: "Сегодня", yesterday: "Вчера", tomorrow: "Завтра", at: "{day}, {time}" },
+  moment: {
+    today: "Сегодня",
+    yesterday: "Вчера",
+    tomorrow: "Завтра",
+    at: "{day}, {time}",
+    withEvent: "{moment} · {event}",
+  },
   picker: {
     search: "Пространство, устройство или название, например свет терраса",
     suggestions: "Подсказки",

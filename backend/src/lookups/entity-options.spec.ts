@@ -275,4 +275,29 @@ describe("entity options", () => {
       isInRegistry: false,
     });
   });
+
+  it("names what an event entity did last, as HA shows it beside the time (0.17-Fund 12)", () => {
+    const options = toEntityOptions({
+      states: [
+        {
+          entity_id: "event.somrig_action",
+          state: "2026-12-13T22:47:05.000+00:00",
+          attributes: { friendly_name: "Action", event_type: "2_short_release" },
+        },
+        { entity_id: "sensor.temperatur", state: "21", attributes: { event_type: ["x"] } },
+      ],
+      registry: [],
+      devices: [],
+      areas: [],
+      labels: [],
+      entityCategories: [],
+    });
+
+    expect(options.find((option) => option.entityId === "event.somrig_action")?.eventType).toBe(
+      "2_short_release",
+    );
+    expect(options.find((option) => option.entityId === "sensor.temperatur")).not.toHaveProperty(
+      "eventType",
+    );
+  });
 });
