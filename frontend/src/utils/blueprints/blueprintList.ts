@@ -71,6 +71,21 @@ export function groupRows({
   })).filter((item) => item.rows.length > 0);
 }
 
+/**
+ * A text from outside named like an own blueprint of the same kind (review finding R36-13): it is
+ * saved under "Importiert" next to it, so "Blueprint holen" says so before saving. Case and spaces
+ * around the name do not count, like a person reading the list.
+ */
+export function hasOwnNamed(
+  rows: readonly Pick<BlueprintListRow, "domain" | "name" | "isOwn">[],
+  { domain, name }: { domain: string; name: string },
+): boolean {
+  const wanted = name.trim().toLocaleLowerCase();
+  return rows.some(
+    (row) => row.isOwn && row.domain === domain && row.name.trim().toLocaleLowerCase() === wanted,
+  );
+}
+
 /** The host of a source address ("community.home-assistant.io"); "" when it has none. */
 export function sourceHost(sourceUrl: string): string {
   try {

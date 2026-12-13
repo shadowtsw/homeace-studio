@@ -2253,6 +2253,8 @@ export default {
       existsTitle: "Gibt es schon.",
       existsText:
         "Eine Blueprint mit diesem Namen gibt es schon. Als Kopie gespeichert bleibt die bisherige, wie sie ist.",
+      ownSameName:
+        "Eine eigene Blueprint heißt genauso. Diese kommt unter „Importiert“ dazu, deine eigene bleibt, wie sie ist.",
       does: "Was sie tut",
       needs: "Braucht",
       look: "Schau drauf",

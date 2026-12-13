@@ -179,6 +179,10 @@ schon": name and author are only what the text claims) and brings `existingPath`
 (older left, new right; the host of `source_url`, "Aus Text oder Datei" for a pasted text or a file),
 marked when they differ or one is unknown, and the "Schau drauf" lines the new version has and the
 one there has not ("Neu: …"). Only then it sends `existingPath` with `allowOverride`.
+An own blueprint (`homeace/`) never has the path of an import, so a text named like one (same kind,
+case and outer spaces ignored, `hasOwnNamed` on the list in the browser) shows the same block with
+"Eine eigene Blueprint heißt genauso …" and only "Speichern": it lands under "Importiert" next to
+the own one, which nothing replaces (review finding R36-13).
 
 **Folders not for imports** (review 0.17, point 6): the author becomes the folder like in HA's own
 import, but never `homeassistant/` (Home Assistant's own blueprints, e.g. `motion_light.yaml`) or

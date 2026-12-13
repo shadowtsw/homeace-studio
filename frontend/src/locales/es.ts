@@ -2246,6 +2246,8 @@ const es: MessageSchema = {
       existsTitle: "Ya existe.",
       existsText:
         "Ya existe un blueprint con este nombre. Guardado como copia, el actual se queda como está.",
+      ownSameName:
+        "Uno de tus blueprints propios se llama igual. Este se añade en «Importados», el tuyo se queda como está.",
       does: "Qué hace",
       needs: "Necesita",
       look: "Échale un vistazo",

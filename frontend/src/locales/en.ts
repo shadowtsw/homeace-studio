@@ -2226,6 +2226,8 @@ const en: MessageSchema = {
       existsTitle: "Already there.",
       existsText:
         "A blueprint with this name exists already. Saved as a copy, the current one stays as it is.",
+      ownSameName:
+        "One of your own blueprints has the same name. This one is added under “Imported”, yours stays as it is.",
       does: "What it does",
       needs: "Needs",
       look: "Take a look",

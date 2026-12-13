@@ -6,8 +6,9 @@ import { createI18n } from "vue-i18n";
 
 import type { Recipe } from "@/core/blueprints/recipe";
 import de from "@/locales/de";
-import type { ImportPreview, ReservedFolder } from "@/services/blueprintsService";
+import type { BlueprintListRow, ImportPreview, ReservedFolder } from "@/services/blueprintsService";
 import { useBlueprintImportStore } from "@/stores/blueprintImportStore";
+import { useBlueprintsStore } from "@/stores/blueprintsStore";
 
 import BlueprintImport from "../BlueprintImport.vue";
 
@@ -99,5 +100,49 @@ describe("BlueprintImport: help for the link behind Import Blueprint (owner 11.1
 
   it("is gone on the preview", () => {
     expect(mountWith(previewBy("frenck")).find("[data-import-help]").exists()).toBe(false);
+  });
+});
+
+describe("BlueprintImport: named like an own blueprint (review finding R36-13)", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  const own = (name: string, domain: "automation" | "script" = "automation") =>
+    ({
+      domain,
+      path: "homeace/motion_light.yaml",
+      name,
+      description: "",
+      author: "",
+      sourceUrl: "",
+      inputCount: 0,
+      isOwn: true,
+      error: null,
+      users: [],
+    }) as BlueprintListRow;
+
+  const preview = (): ImportPreview => {
+    const base = previewBy("");
+    return base.isOk ? { ...base, recipe: { ...base.recipe, domain: "automation" } } : base;
+  };
+
+  it("says an own blueprint has the same name, without offering to replace it", () => {
+    useBlueprintsStore().allRows = [own("Motion Light")];
+    const wrapper = mountWith(preview());
+
+    const block = wrapper.find("[data-import-exists]");
+    expect(block.text()).toContain("Gibt es schon.");
+    expect(block.find("[data-import-own-same-name]").text()).toContain(
+      "Eine eigene Blueprint heißt genauso.",
+    );
+    expect(block.text()).not.toContain("Als Kopie gespeichert");
+    expect(wrapper.find("[data-import-replace]").exists()).toBe(false);
+    expect(wrapper.find("[data-import-save]").exists()).toBe(true);
+  });
+
+  it("says nothing for an own blueprint of the other kind", () => {
+    useBlueprintsStore().allRows = [own("Motion light", "script")];
+    const wrapper = mountWith(preview());
+
+    expect(wrapper.find("[data-import-exists]").exists()).toBe(false);
   });
 });
