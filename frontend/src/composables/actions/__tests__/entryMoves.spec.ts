@@ -209,3 +209,31 @@ describe("entryMoves: „Rückgängig“ after a move (0.17.0, Demo-Fund 4)", ()
     expect(texts()).toContain("Rückgängig gemacht");
   });
 });
+
+describe("entryMoves: a disabled entity into a folder (0.17.0, Fund 8)", () => {
+  it("is found among the disabled ones and moves, with „Rückgängig“", async () => {
+    const { moves, toasts } = setUp([]);
+    const lookups = useLookupsStore();
+    lookups.entities = [];
+    lookups.disabledEntities = [
+      {
+        entityId: "sensor.alt",
+        name: "Alt",
+        categoryPath: null,
+        isInRegistry: true,
+        isDisabled: true,
+      },
+    ] as unknown as EntityOption[];
+    vi.spyOn(lookups, "loadEntities").mockResolvedValue();
+    moveEntityMock.mockReset();
+    moveEntityMock.mockResolvedValue(undefined as never);
+
+    await moves.moveEntity({ entityId: "sensor.alt", categoryPath: "Keller" });
+
+    expect(moveEntityMock).toHaveBeenCalledExactlyOnceWith({
+      entityId: "sensor.alt",
+      categoryPath: "Keller",
+    });
+    expect(toasts.toasts.some((toast) => toast.undo)).toBe(true);
+  });
+});

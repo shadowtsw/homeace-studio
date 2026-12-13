@@ -151,7 +151,10 @@ export function useEntryMoves({
     entityId: string;
     categoryPath: string | null;
   }): Promise<void> {
-    const entity = lookups.entities.find((item) => item.entityId === entityId);
+    // A disabled entity can go into a folder too (Fund 8): it is among the disabled ones
+    const entity = [...lookups.entities, ...lookups.disabledEntities].find(
+      (item) => item.entityId === entityId,
+    );
     if (!entity) return;
     // HA has no registry entry for it (then it cannot have a folder)
     if (!entity.isInRegistry) {
