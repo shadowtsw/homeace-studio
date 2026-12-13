@@ -261,6 +261,15 @@ describe("entity blocks", () => {
     ).toEqual([{ text: "Ausführen" }]);
   });
 
+  it("takes a disabled entity nowhere, and says so (0.17.0, Fund 8)", () => {
+    const off = entity("light.flur", { isDisabled: true });
+
+    for (const section of ["trigger", "condition", "action"] as const) {
+      expect(entityFit({ entity: off, section, catalog })).toEqual({ reason: "disabled" });
+    }
+    expect(sceneMisfit(off)).toBe("disabled");
+  });
+
   it("knows what a scene can hold", () => {
     expect(sceneMisfit(entity("light.flur"))).toBeNull();
     expect(sceneMisfit(entity("binary_sensor.flur"))).toBe("sceneSensor");

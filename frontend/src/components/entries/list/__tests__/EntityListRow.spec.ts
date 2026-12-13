@@ -4,6 +4,8 @@ import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createI18n } from "vue-i18n";
 
+import { useDragSession } from "@/composables/dragDrop/useDragSession";
+import { usePlainEntityDrag } from "@/composables/dragDrop/usePlainEntityDrag";
 import { useOpenGroup } from "@/composables/groups/useOpenGroup";
 import de from "@/locales/de";
 import type { EntityOption } from "@/types/editor";
@@ -120,5 +122,51 @@ describe("ListScopeTabs: the count when a filter hides some (0.16.3)", () => {
 
     expect(count.text()).toBe("7");
     expect(count.attributes("title")).toBeUndefined();
+  });
+});
+
+describe("EntityListRow: a disabled entity can be dragged (0.17.0, Fund 8)", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+  afterEach(() => useDragSession().cancel());
+
+  function pointer(type: string, x: number): PointerEvent {
+    // jsdom has no PointerEvent; a MouseEvent with the pointer's fields does
+    const event = new MouseEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      clientX: x,
+      clientY: 10,
+      button: 0,
+      buttons: type === "pointerup" ? 0 : 1,
+    });
+    return Object.assign(event, { pointerType: "mouse", pointerId: 1 }) as PointerEvent;
+  }
+
+  it("drags like any other row, and the drop places read that it is disabled", () => {
+    document.elementFromPoint = () => null;
+    window.requestAnimationFrame = (run: FrameRequestCallback) => (run(0), 1);
+    const wrapper = mount(EntityListRow, {
+      props: {
+        entity: entity("light.keller", true),
+        isTechnicalDetailsVisible: false,
+        isAreaShown: true,
+        isChecked: false,
+        isCheckActive: false,
+        isSelected: false,
+        isFavorite: false,
+      },
+      global: { plugins: [i18n()] },
+      attachTo: document.body,
+    });
+
+    wrapper.get(".entity-list-row").element.dispatchEvent(pointer("pointerdown", 10));
+    window.dispatchEvent(pointer("pointermove", 30));
+
+    expect(useDragSession().active.value?.id).toBe("light.keller");
+    expect(usePlainEntityDrag().dragged.value?.isDisabled).toBe(true);
+    expect(wrapper.get(".entity-list-row").attributes("title")).toContain(
+      "Ziehen: auf einen Ordner",
+    );
+    wrapper.unmount();
   });
 });

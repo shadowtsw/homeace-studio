@@ -376,9 +376,11 @@ export type EntityFitOptions = {
 /**
  * What a plain entity can become when it is dropped on a section of a flow: a motion sensor on
  * "Wenn" offers "Bewegung erkannt" / "Keine Bewegung mehr", a light on "Dann" HA's "Einschalten" …
- * Sensors cannot be told to do anything; they say why instead.
+ * Sensors cannot be told to do anything; they say why instead. A disabled entity goes nowhere
+ * (HA does not load it); it may still be dragged onto a folder (0.17.0, Fund 8).
  */
 export function entityFit({ entity, section, catalog }: EntityFitOptions): EntityFit {
+  if (entity.isDisabled) return { reason: "disabled" };
   if (section === "trigger") return { choices: triggerChoices(entity) };
   if (section === "condition") {
     // A scene or a button only knows when it last fired; there is nothing to check
@@ -394,6 +396,7 @@ export const SCENE_DOMAINS = ["light", "switch", "cover", "climate", "fan", "med
 
 /** Why an entity cannot go into a scene (key below `flow.drop.why`), or null when it can. */
 export function sceneMisfit(entity: EntityOption): string | null {
+  if (entity.isDisabled) return "disabled";
   if (SCENE_DOMAINS.includes(entity.domain)) return null;
   if (entity.domain === "binary_sensor") return "sceneSensor";
   if (NUMBER_DOMAINS.has(entity.domain)) return "sceneMeasure";

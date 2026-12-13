@@ -546,6 +546,8 @@ const fr: MessageSchema = {
         sceneSensor: "Un capteur ne se règle pas dans une scène.",
         sceneMeasure: "Une valeur mesurée ne se règle pas dans une scène.",
         sceneOther: "Ce type d'entité ne peut pas aller dans une scène.",
+        disabled:
+          "Désactivée : elle n'entre dans aucun déroulement, aucune scène ni aucun groupe tant que vous ne l'activez pas.",
       },
       sign: {
         new: "Relâcher : {what}",
@@ -1556,7 +1558,7 @@ const fr: MessageSchema = {
     moveTitle: "Déplacer « {name} » dans un dossier",
     hint: "Clic : détails · Glisser sur un dossier ou dans un déroulement · Clic droit : menu",
     hintDisabled:
-      "Désactivée : elle n'entre dans aucun déroulement tant que vous ne l'activez pas. Clic : détails",
+      "Désactivée : elle n'entre dans aucun déroulement tant que vous ne l'activez pas. Clic : détails · Glisser sur un dossier · Clic droit : menu",
     disabled: "désactivée",
     hidden: "masquée",
     member: "membre",

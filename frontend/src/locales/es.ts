@@ -542,6 +542,7 @@ const es: MessageSchema = {
         sceneSensor: "Un sensor no se puede ajustar en una escena.",
         sceneMeasure: "Un valor medido no se puede ajustar en una escena.",
         sceneOther: "Este tipo de entidad no puede ir en una escena.",
+        disabled: "Desactivada: no entra en ningún flujo, escena ni grupo hasta que la actives.",
       },
       sign: {
         new: "Suelta: {what}",
@@ -1534,7 +1535,8 @@ const es: MessageSchema = {
       "Esta entidad no tiene entrada en el registro de HA (YAML sin unique_id), así que no puede ir a ninguna carpeta.",
     moveTitle: "Mover “{name}” a una carpeta",
     hint: "Clic: detalles · Arrastra a una carpeta o a un flujo · Clic derecho: menú",
-    hintDisabled: "Desactivada: no entra en ningún flujo hasta que la actives. Clic: detalles",
+    hintDisabled:
+      "Desactivada: no entra en ningún flujo hasta que la actives. Clic: detalles · Arrastra a una carpeta · Clic derecho: menú",
     disabled: "desactivada",
     hidden: "oculta",
     member: "miembro",

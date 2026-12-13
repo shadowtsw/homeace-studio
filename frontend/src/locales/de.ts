@@ -540,6 +540,8 @@ export default {
         sceneSensor: "Ein Sensor lässt sich in einer Szene nicht einstellen.",
         sceneMeasure: "Ein Messwert lässt sich in einer Szene nicht einstellen.",
         sceneOther: "Diese Art von Entität kann nicht in eine Szene.",
+        disabled:
+          "Deaktiviert: kommt in keinen Ablauf, keine Szene und keine Gruppe, bis du sie aktivierst.",
       },
       sign: {
         new: "Loslassen: {what}",
@@ -1537,7 +1539,8 @@ export default {
       "Diese Entität hat keinen Eintrag in HAs Registry (YAML ohne unique_id) und kann deshalb in keinen Ordner.",
     moveTitle: "„{name}“ in einen Ordner verschieben",
     hint: "Klick: Details · Ziehen: auf einen Ordner oder in einen Ablauf · Rechtsklick: Menü",
-    hintDisabled: "Deaktiviert: kommt in keinen Ablauf, bis du sie aktivierst. Klick: Details",
+    hintDisabled:
+      "Deaktiviert: kommt in keinen Ablauf, bis du sie aktivierst. Klick: Details · Ziehen: auf einen Ordner · Rechtsklick: Menü",
     disabled: "deaktiviert",
     hidden: "ausgeblendet",
     member: "Mitglied",

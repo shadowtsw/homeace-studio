@@ -30,6 +30,8 @@ export function useGroupMemberDrop({ kind, members, selfId, add }: GroupMemberDr
   const sign = computed((): DropSign | null => {
     const entity = drag.dragged.value;
     if (!entity) return null;
+    // HA does not load a disabled entity: it may go onto a folder, never into a group
+    if (entity.isDisabled) return { text: t("flow.drop.why.disabled"), isOk: false };
 
     const misfit = groupMisfit({
       entityId: entity.entityId,
