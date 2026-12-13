@@ -185,6 +185,19 @@ describe("useEntityBulkMove: many entities in packets (0.17.0, F4/F5)", () => {
     expect(moveMock).toHaveBeenCalledWith({ entityIds: ["sensor.a"], categoryPath: null });
   });
 
+  it("ticked disabled entities go into the folder too (Fund 8)", async () => {
+    const { bulk } = setUp([entity({ id: "sensor.a" })]);
+    useLookupsStore().disabledEntities = [entity({ id: "sensor.off" })];
+    moveMock.mockImplementation(answer("moved"));
+
+    await bulk.move({ entityIds: ["sensor.a", "sensor.off"], categoryPath: "Keller" });
+
+    expect(moveMock).toHaveBeenCalledWith({
+      entityIds: ["sensor.a", "sensor.off"],
+      categoryPath: "Keller",
+    });
+  });
+
   it("the rows wait until the entities are read again, then the message comes", async () => {
     const list = sensors(2);
     const { bulk, moves, toasts } = setUp(list);

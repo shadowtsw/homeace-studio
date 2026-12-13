@@ -73,7 +73,8 @@ export function useEntryDropTarget({
     if (drag.kind === DRAG_KIND.entry) {
       return entriesStore.entries.find((entry) => entry.entityId === id)?.categoryPath;
     }
-    return lookups.entities.find((entity) => entity.entityId === id)?.categoryPath;
+    const known = [...lookups.entities, ...lookups.disabledEntities];
+    return known.find((entity) => entity.entityId === id)?.categoryPath;
   }
 
   function answer(drag: Drag): Answer {

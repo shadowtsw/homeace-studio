@@ -136,7 +136,8 @@ export function useEntityBulkMove(): EntityBulkMove {
     categoryPath: string | null;
   }): Promise<void> {
     // Only those that can have a folder; the ones there already are named in the message
-    const movable = lookups.entities.filter(
+    // Disabled ones too (Fund 8): a folder takes them
+    const movable = [...lookups.entities, ...lookups.disabledEntities].filter(
       (entity) => entityIds.includes(entity.entityId) && entity.isInRegistry,
     );
     const toMove = movable.filter((entity) => entity.categoryPath !== categoryPath);
