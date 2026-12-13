@@ -120,8 +120,12 @@ export type GhostHooks = {
   flyBack: (box: DOMRect | null, done: () => void) => void;
 };
 
-/** A press only becomes a drag after this many pixels, so a click stays a click. */
-const START_PX = 5;
+/**
+ * A press of the mouse or a pen only becomes a drag after this many pixels, so a click stays a
+ * click even when the hand shakes (0.17.0, Demo-Fund 4, owner 13.12.: with 5 px a folder slipped
+ * into another unnoticed). The one number for every drag of the app, the time line included.
+ */
+export const DRAG_START_PX = 10;
 /** Near the edge of a scrolling list it scrolls along, up to this many pixels a frame. */
 const EDGE_PX = 40;
 const SCROLL_MAX_PX = 14;
@@ -322,7 +326,7 @@ function onMove(event: PointerEvent): void {
     return;
   }
   if (press && !active.value) {
-    if (Math.hypot(event.clientX - press.x, event.clientY - press.y) < START_PX) return;
+    if (Math.hypot(event.clientX - press.x, event.clientY - press.y) < DRAG_START_PX) return;
     const drag = press.begin();
     if (!drag) {
       stopListening();
@@ -407,8 +411,8 @@ function stopListening(): void {
 }
 
 /**
- * Call on a row's pointerdown. A press that moves a few pixels becomes a drag; `begin` then says
- * what is dragged (null: nothing). A press that does not move stays a click.
+ * Call on a row's pointerdown. A press that moves `DRAG_START_PX` becomes a drag; `begin` then
+ * says what is dragged (null: nothing). A press that moves less stays a click.
  */
 export function pressToDrag(event: PointerEvent, beginDrag: () => Drag | null): void {
   if (event.pointerType === "touch" || event.button !== 0 || press || active.value) return;

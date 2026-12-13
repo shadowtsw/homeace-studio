@@ -1,9 +1,13 @@
 import { onScopeDispose, ref } from "vue";
 
 import type { TimelinePoint } from "@/components/common/timeline/timelineTypes";
+import { DRAG_START_PX } from "@/composables/dragDrop/useDragSession";
 
-/** A press becomes a drag after this many pixels, so a click stays a click. */
-const START_PX = 4;
+/**
+ * A finger becomes a drag after this many pixels; mouse and pen wait for the app's one number
+ * (`DRAG_START_PX`), so a shaky click on the line never moves or draws a time.
+ */
+const TOUCH_START_PX = 4;
 /** Rows count as hit a little above and below. */
 const ROW_SLOP_PX = 2;
 /** Past the right end of a row by this much means "until the end of the day". */
@@ -39,6 +43,7 @@ export function useTimelinePointer(options: UseTimelinePointerOptions) {
   /** Where the pointer is while dragging, for the sign; null otherwise. */
   const pointer = ref<{ x: number; y: number } | null>(null);
   let pressAt: { x: number; y: number } | null = null;
+  let startPx = DRAG_START_PX;
   let isMoved = false;
 
   /** Row and second under the pointer; above the first row counts as the first, below as the last. */
@@ -73,6 +78,7 @@ export function useTimelinePointer(options: UseTimelinePointerOptions) {
     const edge = anchor?.getAttribute("data-timeline-anchor") as "start" | "end" | undefined;
 
     pressAt = { x: event.clientX, y: event.clientY };
+    startPx = isTouch ? TOUCH_START_PX : DRAG_START_PX;
     isMoved = false;
     options.onPress({ id, ...(edge ? { edge } : {}), point, isTouch });
     window.addEventListener("pointermove", onMove);
@@ -90,7 +96,7 @@ export function useTimelinePointer(options: UseTimelinePointerOptions) {
       onCancel();
       return;
     }
-    if (!isMoved && Math.hypot(event.clientX - pressAt.x, event.clientY - pressAt.y) < START_PX) {
+    if (!isMoved && Math.hypot(event.clientX - pressAt.x, event.clientY - pressAt.y) < startPx) {
       return;
     }
     isMoved = true;

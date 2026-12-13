@@ -17,7 +17,11 @@ function trackAt(top: number): HTMLElement {
   return track;
 }
 
-function pointerEvent(type: string, init: { x: number; y: number; buttons?: number }) {
+function pointerEvent(
+  type: string,
+  init: { x: number; y: number; buttons?: number },
+  pointerType = "mouse",
+) {
   const event = new MouseEvent(type, {
     clientX: init.x,
     clientY: init.y,
@@ -25,7 +29,7 @@ function pointerEvent(type: string, init: { x: number; y: number; buttons?: numb
     buttons: init.buttons ?? 1,
     cancelable: true,
   });
-  Object.defineProperty(event, "pointerType", { value: "mouse" });
+  Object.defineProperty(event, "pointerType", { value: pointerType });
   return event as unknown as PointerEvent;
 }
 
@@ -76,18 +80,38 @@ describe("useTimelinePointer", () => {
     });
   });
 
-  it("keeps a click a click: under 4 px it neither moves nor counts as moved", () => {
+  it("keeps a shaky mouse click a click: 9 px neither move nor count as moved (Demo-Fund 4)", () => {
     const { calls, press } = setUp();
 
     press(120, 10);
-    window.dispatchEvent(pointerEvent("pointermove", { x: 122, y: 10 }));
-    window.dispatchEvent(pointerEvent("pointerup", { x: 122, y: 10 }));
+    window.dispatchEvent(pointerEvent("pointermove", { x: 129, y: 10 }));
+    window.dispatchEvent(pointerEvent("pointerup", { x: 129, y: 10 }));
 
     expect(calls.move).not.toHaveBeenCalled();
     expect(calls.release).toHaveBeenCalledWith({ isMoved: false });
   });
 
-  it("drags past 4 px, shows the pointer, and lets go", () => {
+  it("drags a mouse from 11 px on, like every other drag of the app", () => {
+    const { calls, press } = setUp();
+
+    press(120, 10);
+    window.dispatchEvent(pointerEvent("pointermove", { x: 131, y: 10 }));
+
+    expect(calls.move).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the finger's own small threshold: 5 px of touch already drag", () => {
+    const { calls, gestures } = setUp();
+    const down = pointerEvent("pointerdown", { x: 120, y: 10 }, "touch");
+    Object.defineProperty(down, "target", { value: document.createElement("div") });
+
+    gestures.press(down, "item");
+    window.dispatchEvent(pointerEvent("pointermove", { x: 125, y: 10 }, "touch"));
+
+    expect(calls.move).toHaveBeenCalledTimes(1);
+  });
+
+  it("drags past the threshold, shows the pointer, and lets go", () => {
     const { calls, gestures, press } = setUp();
 
     press(60, 10);

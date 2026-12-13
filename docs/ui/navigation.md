@@ -15,8 +15,8 @@ The left column. It holds the special nodes at the top, a switch between **folde
 | Own folder order | `utils/categories/folderOrder.ts` (`applyFolderOrder`, `moveSibling`, `parentOf`) |
 | Path helpers (same rules as the backend) | `utils/categories/categoryPath.ts` (`isSameOrBelow`, `replacePathPrefix`, `folderColor`, …) |
 | Empty folders, colors and order (overlay) | `stores/foldersStore.ts`, `services/foldersService.ts` |
-| Dropping list rows on a node | `composables/dragDrop/useEntryDropTarget.ts`, `utils/dragDrop.ts` |
-| Dragging a folder to sort it among its siblings | `composables/dragDrop/useFolderDrag.ts` (`useFolderDrag`, state in `draggedFolder`) |
+| Dropping list rows on a node | `composables/dragDrop/useEntryDropTarget.ts`, `composables/dragDrop/useDragSession.ts` |
+| Dragging a folder to sort it among its siblings | `composables/dragDrop/useFolderDrag.ts` (`useFolderDrag`) |
 
 ## Selections
 
@@ -60,18 +60,23 @@ compare against the prefix by hand. Changing the selection or the scope tab clea
 
 ## Drag and drop
 
-Two kinds of drags, told apart by their own MIME types:
+All drags are the app's own pointer drags (`composables/dragDrop/useDragSession.ts`, `pressToDrag`),
+told apart by `DRAG_KIND`. A press of the mouse or a pen becomes a drag only after **10 px**
+(`DRAG_START_PX`, 0.17.0, Demo-Fund 4: with 5 px a shaky click slipped a folder into another
+unnoticed); less stays a click and opens the row. No hold time, so a wanted drag starts at once.
+Touch does not drag rows (a long press opens the context menu). The schedule's time line uses the same
+number for mouse and pen and keeps 4 px for a finger; the column splitter (`PaneSplitter`) follows at
+once, because pressing it means nothing else.
 
-- **Plain entity → node** (`PLAIN_ENTITY_DRAG_TYPE`): puts the entity into that folder, or takes it out on
+- **Plain entity → node** (`DRAG_KIND.entity`): puts the entity into that folder, or takes it out on
   "Ohne Kategorie" (`actions.moveEntity`, `POST /api/entities/:id/move`). Areas do not take plain
   entities: `useEntryDropTarget` only accepts them where a second handler is given.
-- **List row → node** (`ENTRY_DRAG_TYPE`): moves the entry into that folder, or onto "Ohne Kategorie"
+- **List row → node** (`DRAG_KIND.entry`): moves the entry into that folder, or onto "Ohne Kategorie"
   (`path` null). If the row is ticked together with others, all ticked rows move (`dropEntry` in
   StudioNav). In the area view, dropping sets the entry's own area (`dropOnArea`).
-- **Folder → sibling folder** (`FOLDER_DRAG_TYPE`): sorts folders, only among siblings. Browsers hide drag
-  data during `dragover`, so the dragged path is in the module ref `draggedFolder`. StudioNav
-  `reorderFolder` saves the whole sibling list (`actions.saveOrder`). "A–Z" in the heading resets the order
-  (it only shows while an own order exists).
+- **Folder → sibling folder** (`DRAG_KIND.folder`, `useFolderDrag`): sorts folders, only among
+  siblings. StudioNav `reorderFolder` saves the whole sibling list (`actions.saveOrder`). "A–Z" in the
+  heading resets the order (it only shows while an own order exists).
 - **Blueprint → folder** (`DRAG_KIND.blueprint`, 0.17-Fund 4): a usable row of `BlueprintList` onto a
   folder opens the filling in with that folder in the card "Ort" (`blueprint` option of
   `useEntryDropTarget`, `useFillFrom`). Areas and "Ohne Kategorie" refuse it in grey; a blueprint key

@@ -4,6 +4,7 @@ import { createApp, defineComponent, h, withDirectives } from "vue";
 
 import {
   DRAG_KIND,
+  DRAG_START_PX,
   pressToDrag,
   useDragSession,
   vDropZone,
@@ -116,6 +117,38 @@ describe("useDragSession", () => {
     expect(session.active.value).toBeNull();
     expect(onEnd).toHaveBeenCalledOnce();
     expect(document.body.classList.contains("is-dragging")).toBe(false);
+  });
+
+  it("keeps a shaky click a click: 9 px stay a click that reaches the row (Demo-Fund 4)", async () => {
+    // The click swallowed after the drag of the test before goes away a moment later
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const source = row({ kind: DRAG_KIND.entry, id: "a", ids: ["a"], look: look("A") });
+    const clicked = vi.fn<() => void>();
+    source.addEventListener("click", clicked);
+
+    source.dispatchEvent(pointer("pointerdown", 100, 100));
+    window.dispatchEvent(pointer("pointermove", 106, 107));
+    window.dispatchEvent(pointer("pointerup", 106, 107));
+    source.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+
+    expect(DRAG_START_PX).toBe(10);
+    expect(session.active.value).toBeNull();
+    expect(clicked).toHaveBeenCalledOnce();
+  });
+
+  it("starts at 11 px, for the pen the same as for the mouse", () => {
+    for (const pointerType of ["mouse", "pen"]) {
+      const source = row({ kind: DRAG_KIND.entry, id: "a", ids: ["a"], look: look("A") });
+
+      source.dispatchEvent(pointer("pointerdown", 100, 100, { pointerType }));
+      window.dispatchEvent(pointer("pointermove", 109, 100, { pointerType }));
+      expect(session.active.value).toBeNull();
+      window.dispatchEvent(pointer("pointermove", 111, 100, { pointerType }));
+      expect(session.active.value?.id).toBe("a");
+
+      session.cancel();
+      window.dispatchEvent(pointer("pointerup", 111, 100, { pointerType }));
+    }
   });
 
   it("never starts on touch: a long press opens the context menu there", () => {
