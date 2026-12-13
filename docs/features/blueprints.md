@@ -697,6 +697,12 @@ in (one with a formula comes back reading a variable).
   next to it would change nothing, so the device stays fixed and only the entity is the ingredient
   (`isDeviceBesideEntityBlock`, also once the entity is an `!input`, so a made recipe finds no new
   thing). Older own blueprints with both as ingredients stay as they are.
+- **HA's words of device blocks load where a flow is shown** (0.17 Demo-Fund 3): `editorStore.deviceWords`
+  is filled only by `loadDeviceWords`. Every view that shows device blocks asks for its integrations:
+  `useDisplayFlow`, `useVersionLines`, and `useFlowDisplayOptions({ domainsOf })` for `useRecipeFlow`
+  (blueprint page, filling in, import, values, share) and `SlotLane` (own steps in a place). A recipe
+  reads its domains from `markedFlow`, since an ingredient device is `!input` and `deviceDomainsIn`
+  wants text. Without it a blueprint opened directly showed `turned_on`, `is_off`, `brightness_pct`.
 - **Markers sit in texts too, not only in chips** (0.17 demo finding 5): HA's words for a device block
   name the entity in the block's title, so a marker `homeace_input.<key>` lands in the sentence.
   `recipeDisplayFlow` puts names into titles and branch labels (`sentence`: `placeText` first, the
