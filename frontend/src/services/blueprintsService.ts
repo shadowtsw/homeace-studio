@@ -330,6 +330,27 @@ export async function deleteBlueprint(ref: BlueprintRef): Promise<void> {
   await apiFetch<null>({ path: `/blueprints?${refQuery(ref)}`, options: { method: "DELETE" } });
 }
 
+/**
+ * "Rückgängig" after "Datei entfernen": writes the frozen copy of version `number` again from the
+ * stored version (R36-14); answers its path.
+ */
+export async function restoreCopy(options: {
+  target: BlueprintRef;
+  number: number;
+  language: string;
+}): Promise<string> {
+  const restored = await apiPost<{ path: string }>({
+    path: "/blueprints/own/copy",
+    body: {
+      domain: options.target.domain,
+      path: options.target.path,
+      number: options.number,
+      language: options.language,
+    },
+  });
+  return restored.path;
+}
+
 /** What switching an automation onto a blueprint does; `isSame`: it runs exactly as before. */
 export type AdoptResult = { warnings: ValueWarning[]; isSame: boolean };
 
