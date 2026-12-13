@@ -72,8 +72,8 @@ const en: MessageSchema = {
       },
       saving: {
         title: "Saving",
-        text: "Nothing reaches Home Assistant before you click “Save to HA”. Entries with unsaved changes have a yellow dot in the list.",
-        more: "Your changes stay when you switch tabs or entries. If you close the browser tab, HomeAce asks first.",
+        text: "Changes to a flow, a scene or the settings of a helper reach Home Assistant only when you click “Save to HA”. Entries with unsaved changes have a dot in the list. Single actions apply at once, such as dragging into a folder or area, renaming in the list, switching on or off and editing a label.",
+        more: "Your changes stay when you switch tabs or entries. If you close the browser tab, HomeAce asks first. Also at once: moving and labels from the right-click menu or for ticked rows, hiding, aliases, creating and deleting. The cards under “Properties” have their own “Save”. With “Save scenes automatically” on, scenes save themselves.",
       },
       scenes: {
         title: "Editing scenes switches nothing",
@@ -97,7 +97,7 @@ const en: MessageSchema = {
       },
       whereStored: {
         title: "What is stored where",
-        text: "What you set on purpose follows you to every device: language, theme and own themes, technical details, saving scenes automatically, keeping runs, details when opening an entry.",
+        text: "What you set on purpose follows you to every device: language, theme and own themes, technical details, labels in the list, saving scenes automatically, keeping runs, details when opening an entry.",
         more: "The brightness stays on this device, because it depends on the device, and so does what HomeAce remembers by itself: column widths, folded details, folders or areas, chosen filters. If you open HomeAce without Home Assistant in front of it, everything applies only on this device. The battery settings apply to the whole home: threshold, rules, battery types and “Don't watch”. They are kept by HomeAce and included in Home Assistant's backups.",
       },
       filters: {

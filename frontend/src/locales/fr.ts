@@ -77,8 +77,8 @@ const fr: MessageSchema = {
       },
       saving: {
         title: "Enregistrer",
-        text: "Rien n'arrive dans Home Assistant avant que vous cliquiez sur « Enregistrer dans HA ». Les entrées avec des modifications non enregistrées ont un point jaune dans la liste.",
-        more: "Vos modifications restent quand vous changez d'onglet ou d'entrée. Si vous fermez l'onglet du navigateur, HomeAce vous demande d'abord.",
+        text: "Les modifications d'un flux, d'une scène ou des réglages d'une entrée n'arrivent dans Home Assistant que lorsque vous cliquez sur « Enregistrer dans HA ». Les entrées avec des modifications non enregistrées ont un point dans la liste. Les actions simples s'appliquent tout de suite, par exemple glisser vers un dossier ou une pièce, renommer dans la liste, activer ou désactiver et modifier une étiquette.",
+        more: "Vos modifications restent quand vous changez d'onglet ou d'entrée. Si vous fermez l'onglet du navigateur, HomeAce vous demande d'abord. Tout de suite aussi : déplacer et les étiquettes par le menu du clic droit ou pour les lignes cochées, masquer, les alias, créer et supprimer. Les cartes sous « Propriétés » ont leur propre « Enregistrer ». Avec « Enregistrer les scènes automatiquement », les scènes s'enregistrent d'elles-mêmes.",
       },
       scenes: {
         title: "Modifier une scène n'allume rien",
@@ -102,7 +102,7 @@ const fr: MessageSchema = {
       },
       whereStored: {
         title: "Ce qui est enregistré où",
-        text: "Ce que vous réglez volontairement vous suit sur tous vos appareils : langue, thème et thèmes personnels, détails techniques, enregistrement automatique des scènes, exécutions conservées, détails à l'ouverture d'une entrée.",
+        text: "Ce que vous réglez volontairement vous suit sur tous vos appareils : langue, thème et thèmes personnels, détails techniques, étiquettes dans la liste, enregistrement automatique des scènes, exécutions conservées, détails à l'ouverture d'une entrée.",
         more: "La luminosité reste sur cet appareil, car elle dépend de l'appareil, tout comme ce que HomeAce retient de lui-même : largeur des colonnes, détails repliés, dossiers ou pièces, filtres choisis. Si vous ouvrez HomeAce sans passer par Home Assistant, tout s'applique uniquement sur cet appareil. Les réglages des piles valent pour toute la maison : seuil, règles, types de pile et « Ne plus surveiller ». Ils sont conservés par HomeAce et inclus dans les sauvegardes de Home Assistant.",
       },
       filters: {
