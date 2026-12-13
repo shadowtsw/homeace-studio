@@ -2134,6 +2134,9 @@ const es: MessageSchema = {
         fill: "Rellenar valor …",
         changes: "Qué cambia:",
         changesSince: "Qué cambia desde la versión {number}:",
+        changedLine: "{title}: {from} → {to}",
+        addedLine: "+ {title}: {text}",
+        removedLine: "− {title}: {text}",
         missing: "Revisar: aquí falta {names}, la automatización quedaría parada después",
         unused: "{names}: el valor propio de aquí ya no tiene efecto en la versión {number}",
         lostStepsSave:

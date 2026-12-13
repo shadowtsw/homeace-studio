@@ -2143,6 +2143,9 @@ const ru: MessageSchema = {
         fill: "Вписать значение …",
         changes: "Что меняется:",
         changesSince: "Что меняется с версии {number}:",
+        changedLine: "{title}: {from} → {to}",
+        addedLine: "+ {title}: {text}",
+        removedLine: "− {title}: {text}",
         missing: "Проверь: здесь нет {names}, после этого автоматизация остановится",
         unused: "{names}: своё значение здесь в версии {number} больше не действует",
         lostStepsSave:

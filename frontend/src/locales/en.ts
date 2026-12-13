@@ -2114,6 +2114,9 @@ const en: MessageSchema = {
         fill: "Fill in value …",
         changes: "What changes:",
         changesSince: "What changes since version {number}:",
+        changedLine: "{title}: {from} → {to}",
+        addedLine: "+ {title}: {text}",
+        removedLine: "− {title}: {text}",
         missing: "Check: {names} is missing here, the automation would stand still afterwards",
         unused: "{names}: the own value here has no effect any more in version {number}",
         lostStepsSave:

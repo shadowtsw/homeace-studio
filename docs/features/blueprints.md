@@ -283,6 +283,17 @@ plan it asks first has something not shown yet (see below): then that line shows
 saves. While the draft has changes, `BlueprintDetail` (`useOwnSave`) asks `POST …/own/plan` 0.8 s after the last
 change (`preview`) and shows above the save line which versions would drop for the size, and, with
 no dialog to come, that the file was changed outside HomeAce (`planNotices`).
+**Changed meanwhile** (R36-1/2): the draft keeps the hash of the file it was read with
+(`OwnDraft.baseHash` from `GET …/read`); when the plan's `fileHash` differs (changed in HA, or
+saved in a second tab), the save line's note says `save.remoteChanged` as in the other editors
+(`hasRemoteChange`), the dialog shows it as a notice (`behind`), "Was sich ändert" compares the
+draft with the plan's `currentRecipe` (compare lines of the tab "Versionen", mode always named:
+`fileChanges`, "Licht einschalten: Flur · Helligkeit 45 % → 30 %"), and the numbers come from
+the plan (`current`). HA says nothing live when a blueprint file changes: the plan is asked again
+0.8 s after each change, when the tab comes back to the front, and on the save click (no users:
+the first click shows the sentence, the next saves). A draft without changes does not follow the
+file on its own; its first change shows the sentence. The version's note keeps the save line's
+words (what the owner changed).
 
 **Next version** (E, dialog "Für welche Automationen soll Version N gelten?"):
 `useOwnSave.askSave` (in `BlueprintDetail`) → `POST …/own/plan` and `POST …/flows/running` → `VersionTargetDialog`

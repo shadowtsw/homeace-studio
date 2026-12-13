@@ -2162,6 +2162,9 @@ const fr: MessageSchema = {
         fill: "Saisir la valeur …",
         changes: "Ce qui change :",
         changesSince: "Ce qui change depuis la version {number} :",
+        changedLine: "{title} : {from} → {to}",
+        addedLine: "+ {title} : {text}",
+        removedLine: "− {title} : {text}",
         missing: "À vérifier : {names} manque ici, l’automatisation serait ensuite à l’arrêt",
         unused: "{names} : la valeur propre ici n’a plus d’effet dans la version {number}",
         lostStepsSave:

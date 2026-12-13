@@ -2138,6 +2138,9 @@ export default {
         fill: "Wert eintragen …",
         changes: "Was sich ändert:",
         changesSince: "Was sich ändert seit Version {number}:",
+        changedLine: "{title}: {from} → {to}",
+        addedLine: "+ {title}: {text}",
+        removedLine: "− {title}: {text}",
         missing: "Prüfen: {names} fehlt hier, die Automation stünde danach still",
         unused: "{names}: der eigene Wert hier hat in Version {number} keine Wirkung mehr",
         lostStepsSave:

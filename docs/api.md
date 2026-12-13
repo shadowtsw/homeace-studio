@@ -1024,7 +1024,9 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   file with versions carries `version: { number, latest, mainPath, name }`: the version it holds, the
   newest, its main file and the blueprint's name; a frozen copy names its main file there (the app
   shows it under that blueprint, not as a row of its own).
-- `GET /api/blueprints/read?domain&path` → `{ summary, checked }`: `checked` is `{ isOk: true, recipe,
+- `GET /api/blueprints/read?domain&path` → `{ summary, checked, fileHash }`: `fileHash` is a hash of the
+  file as HA hands it back (null when HomeAce cannot read it; an own blueprint's draft keeps it, see
+  `/own/plan`); `checked` is `{ isOk: true, recipe,
   text, actions, looks }` or `{ isOk: false, problems }` (the gate's codes, core `GATE_PROBLEM`). Read through
   `blueprint/substitute` with markers. `404 BLUEPRINT_NOT_FOUND` when HA does not list it.
 - `GET /api/blueprints/users?domain&path` → entity IDs of the automations or scripts made from it.
@@ -1095,14 +1097,18 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   for a frozen copy.
 - `GET /api/blueprints/own/version?domain&path&number` → the recipe of that version (comparing,
   bringing back as a draft). `404 VERSION_NOT_FOUND`.
-- `POST /api/blueprints/own/plan` `{ domain, path, recipe, note? }` → `{ rows, next, outside, dropping }`.
+- `POST /api/blueprints/own/plan` `{ domain, path, recipe, note? }` → `{ rows, next, outside, dropping,
+  current, currentRecipe, fileHash }`.
   `rows`: `[{ entityId, missing, unused }]` for each automation on the main file: required ingredients
   of the new version it has no value for (it would stand still), and own values the new version no
   longer has (they lose their effect). `next`: the number the new version gets. `outside`: the number
   the file state gets when the main file was changed outside HomeAce since HomeAce last wrote it
   (compared by a hash of what HA hands back), else `null`. `dropping`: the versions that drop out
   because all versions together would grow too large (16 MB; 400 kB in the demo); never the newest,
-  the one so far or one with a frozen copy. `note` counts towards that size. Saves nothing.
+  the one so far or one with a frozen copy. `note` counts towards that size. `current`: the version
+  the main file holds now (`outside`, else the newest saved; automations that stay keep it),
+  `currentRecipe` its recipe, `fileHash` the file's hash now (as `/read` hands it out): a draft read
+  at another hash is based on an older state (0.17.0, R36-1/2). Saves nothing.
 - `GET /api/blueprints/own/behind?domain&path` → `[{ entityId, number, missing, unused }]` for each
   automation on an older version (a frozen copy): the version it runs on, and, against the newest,
   the same `missing` / `unused` as `/own/plan`. Saves no blueprint.
