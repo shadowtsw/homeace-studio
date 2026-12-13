@@ -170,6 +170,22 @@ describe("liveStateOf (0.17-Fund 12)", () => {
     expect(state).not.toHaveProperty("eventType");
   });
 
+  it("names the last event only for event entities, like the entity list (finding 11)", () => {
+    const sensor = liveStateOf(
+      changed("sensor.knopf", { state: "1", attributes: { event_type: "press" } }),
+    );
+    const empty = liveStateOf(
+      changed("event.knopf", { state: "unknown", attributes: { event_type: "" } }),
+    );
+    const long = liveStateOf(
+      changed("event.knopf", { state: "2026-12-14", attributes: { event_type: "e".repeat(300) } }),
+    );
+
+    expect(sensor).not.toHaveProperty("eventType");
+    expect(empty).not.toHaveProperty("eventType");
+    expect(long?.eventType).toHaveLength(100);
+  });
+
   it("says nothing for a removed entity or other events", () => {
     expect(liveStateOf(changed("sensor.weg", null))).toBeNull();
     expect(liveStateOf({ event_type: "entity_registry_updated", data: {} })).toBeNull();

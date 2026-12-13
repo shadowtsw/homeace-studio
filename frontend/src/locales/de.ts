@@ -3039,7 +3039,6 @@ export default {
     yesterday: "Gestern",
     tomorrow: "Morgen",
     at: "{day}, {time}",
-    withEvent: "{moment} · {event}",
   },
   picker: {
     search: "Bereich, Gerät oder Name, z. B. terrasse licht",

@@ -3047,7 +3047,6 @@ const ru: MessageSchema = {
     yesterday: "Вчера",
     tomorrow: "Завтра",
     at: "{day}, {time}",
-    withEvent: "{moment} · {event}",
   },
   picker: {
     search: "Пространство, устройство или название, например свет терраса",

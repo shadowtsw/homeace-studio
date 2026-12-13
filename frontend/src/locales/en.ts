@@ -3002,7 +3002,6 @@ const en: MessageSchema = {
     yesterday: "Yesterday",
     tomorrow: "Tomorrow",
     at: "{day}, {time}",
-    withEvent: "{moment} · {event}",
   },
   picker: {
     search: "Area, device or name, e.g. terrace light",

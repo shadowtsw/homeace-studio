@@ -63,8 +63,8 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
   trimmed batch still brings the values changed last; the open list reads all at most every 30 s for the
   rest (`STATES_RELOAD_MS`). Why 2 s: a sensor reporting every second costs each browser one small
   message per 2 s instead of a reload per change, and "Heute, 23:47" stays as fresh as HA's "vor 9
-  Sekunden" needs. Event entities show what they did last beside the moment, as HA does ("Heute, 23:47 ·
-  2_short_release", `EntityOption.eventType`, `moment.withEvent`).
+  Sekunden" needs. An event entity's last event (`eventType`, only for `event.*`, as in the entity
+  list) comes along, so "2_short_release · Heute, 23:47" (finding 11) follows too.
 - Changes that do not come from HA (a new AI plan) call `LiveService.notify()`.
 - An event too large to read (64 MB, [architecture.md](../architecture.md), "Answer limit") is never parsed,
   so nobody knows whether it changed something shown. It is not silent (owner 11.12.): the top bar says

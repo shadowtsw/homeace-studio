@@ -3067,7 +3067,6 @@ const fr: MessageSchema = {
     yesterday: "Hier",
     tomorrow: "Demain",
     at: "{day}, {time}",
-    withEvent: "{moment} · {event}",
   },
   picker: {
     search: "Pièce, appareil ou nom, par ex. lumière terrasse",

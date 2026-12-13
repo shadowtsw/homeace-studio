@@ -538,8 +538,7 @@ them in place while the entity list or an entity's details are open.
 
 Relevant are: registry changes (entities, categories, labels, areas) and real state changes of
 automations, scripts, scenes and HA-managed helpers. Sensor and attribute-only changes are ignored
-(they reach the UI only as `states`). `GET /api/entities` options carry `eventType` for event
-entities.
+(they reach the UI only as `states`).
 
 ## GET /api/editor/catalog?lang=de
 

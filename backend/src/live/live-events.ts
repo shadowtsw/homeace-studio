@@ -91,6 +91,8 @@ export type LiveState = {
   eventType?: string;
 };
 
+const EVENT_PREFIX = "event.";
+
 /** A short text attribute, cut to its limit; null for anything else. */
 function shortText(value: unknown): string | null {
   return typeof value === "string" ? value.slice(0, ATTRIBUTE_MAX_LENGTH) : null;
@@ -104,7 +106,10 @@ export function liveStateOf(event: HaEvent): LiveState | null {
   if (!entityId || !next || typeof next.state !== "string") return null;
 
   const attributes = next.attributes ?? {};
-  const eventType = shortText(attributes.event_type);
+  // Like the entity list (finding 11): only event entities name their last event, never an empty one
+  const eventType = entityId.startsWith(EVENT_PREFIX)
+    ? shortText(attributes.event_type) || null
+    : null;
   return {
     entityId,
     state: next.state.slice(0, STATE_MAX_LENGTH),
