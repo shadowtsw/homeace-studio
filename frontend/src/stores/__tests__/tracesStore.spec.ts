@@ -8,7 +8,7 @@ import { useTracesStore } from "../tracesStore";
 const fetchRunHistory = vi.fn<(entityId: string) => Promise<RunHistory>>();
 vi.mock("@/services/tracesService", () => ({
   fetchRunHistory: (entityId: string) => fetchRunHistory(entityId),
-  keepRuns: vi.fn(),
+  keepRuns: vi.fn<() => Promise<void>>(),
 }));
 
 function run(runId: string, result: Run["result"]): Run {

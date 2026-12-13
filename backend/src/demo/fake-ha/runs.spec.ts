@@ -14,7 +14,7 @@ describe("FakeHa runs started with Ausführen (demo mode)", () => {
     jest.useFakeTimers();
     const fake = new FakeHa(createDemoHome());
     const events: Event[] = [];
-    fake.subscribe({ eventType: "state_changed", handler: (event) => events.push(event as Event) });
+    fake.subscribe({ eventType: "state_changed", handler: (event) => events.push(event) });
     const entries = fake.call({ type: HA_COMMAND.entityRegistryList }) as HaEntityRegistryEntry[];
     const automation = entries.find((entry) => entry.entity_id.startsWith("automation."));
     if (!automation) throw new Error("The demo has no automation");
