@@ -57,8 +57,8 @@ ansehen".
 ## Properties tab ("Eigenschaften")
 
 Top to bottom; from 1100 px of content in two columns through `CardColumns` (1 to 3 left, the rest
-right; [layout → Wide screens](layout.md#consistency)). The other tabs use the width too, except the flow, a
-scene's states and a schedule's week, which stay at 980 px (`entry-detail__body--work`):
+right; [layout → Wide screens](layout.md#consistency)). The other tabs use the width too, a schedule's week included, except the flow and a
+scene's states, which stay at 980 px (`entry-detail__body--work`):
 
 1. `EntryEditForm` (form state in `composables/useEntryForm.ts`), the card "Identität" (`FormSection`,
    [layout → Edit fields](layout.md#consistency)): name, icon and labels, each on a full row. It sends only the fields

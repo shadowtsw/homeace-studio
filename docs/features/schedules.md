@@ -64,8 +64,9 @@ week instead of fields.
 ## The week editor
 
 `ScheduleEditor` (`v-model` = HA's week) draws the week with `AnchorTimeline` and puts `ScheduleBlockPanel` beside
-it (container from 600 px, else below). In the settings tab the rows grow with the window height
-(`clamp(40px, (100dvh − 440px) / 7, 72px)`), in the dialog 48 px, on phones 34 px.
+it (container from 600 px, else below). In the settings tab the week uses the full width of the detail (no 980 px
+cap like the flow, owner 13.12.): more room per hour, finer dragging; the details keep 290 px. There the rows
+grow with the window height (`clamp(40px, (100dvh − 440px) / 7, 72px)`), in the dialog 48 px, on phones 34 px.
 
 | Gesture | Effect |
 | --- | --- |
