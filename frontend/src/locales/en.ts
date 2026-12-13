@@ -1859,6 +1859,9 @@ const en: MessageSchema = {
       /** A device block that names its entity by registry ID: device and entity stay fixed (0.17) */
       pinnedDevice:
         "Stays fixed on {name}. To make it swappable, use a block with an entity instead of the device.",
+      /** A device block whose entity is an ingredient: the device stays and does nothing (0.17) */
+      deviceBesideEntity:
+        "The device stays {name} but has no effect: HA only switches the entity, and the entity is swappable.",
       newThing: "New ingredient “{name}”: each automation connects its own device.",
       changes: "1 change | {count} changes",
       save: "Save to HA",

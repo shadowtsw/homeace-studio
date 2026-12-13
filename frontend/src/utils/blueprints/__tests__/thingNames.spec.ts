@@ -30,19 +30,15 @@ describe("names of the things of a flow (Blueprint daraus machen, 0.17 demo find
   });
 
   it("adds the kind to a device or area named like another thing, never to the entity", () => {
-    // "Floor lamp follows the ceiling light" from the demo: device blocks with their entities
+    // A device and an entity of the same name at different places (a device block next to its
+    // entity keeps the device fixed, Demo-Fund 1, so it would not be a thing)
     const things = thingsIn({
       triggers: [
         { trigger: "device", device_id: "demo_device_ceiling_light", domain: "light", type: "x" },
+        { trigger: "device", device_id: "demo_device_floor_lamp", domain: "light", type: "x" },
       ],
       conditions: [
-        {
-          condition: "device",
-          device_id: "demo_device_floor_lamp",
-          domain: "light",
-          entity_id: "light.living_room_floor_lamp",
-          type: "is_off",
-        },
+        { condition: "state", entity_id: "light.living_room_floor_lamp", state: "off" },
       ],
       actions: [
         { action: "light.turn_on", target: { area_id: "kitchen" } },

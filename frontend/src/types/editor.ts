@@ -313,6 +313,11 @@ export type DisplayBlock = {
    * name of the device that stays fixed with it.
    */
   pinnedDevice?: string;
+  /**
+   * A blueprint's device block whose entity is an ingredient (0.17, Demo-Fund 1): the name of the
+   * device that stays in it and does nothing, since HA acts on the entity alone.
+   */
+  deviceBesideEntity?: string;
 };
 
 export type BlockPosition = { listPath: ConfigPath; index: number; count: number };

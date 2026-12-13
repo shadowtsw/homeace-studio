@@ -102,7 +102,150 @@ export const BLUEPRINT_CHECKS = [
     name: "app: a script and an automation in a run count as running (\"Läuft gerade\"), stopped ones not",
     run: checkRunning,
   },
+  {
+    area: "Blueprint files",
+    name: "app: a device block without entity: the device field shows only devices of its integration (a phone of the mobile app); HA takes blueprint and automation",
+    run: checkIntegrationFilter,
+  },
 ];
+
+/**
+ * What "Blueprint daraus machen" writes for a device block without an entity (0.17, Demo-Fund 1):
+ * the device field filtered by the block's integration, in HA's current form (`filter:`).
+ */
+const PHONE_BLUEPRINT = [
+  "blueprint:",
+  "  name: HA check phone",
+  "  domain: automation",
+  "  input:",
+  "    phone:",
+  "      name: Phone",
+  "      selector:",
+  "        device:",
+  "          filter:",
+  "            - integration: mobile_app",
+  "triggers:",
+  "  - trigger: event",
+  "    event_type: homeace_ha_check_never",
+  "actions:",
+  "  - device_id: !input phone",
+  "    domain: mobile_app",
+  "    type: notify",
+  "    message: HA check",
+  "",
+].join("\n");
+
+/**
+ * A phone of the mobile app (registered like the companion app does), a blueprint with a device field
+ * filtered by `mobile_app`: the app reads the filter back, its device list has the phone under that
+ * integration and no demo light, HA offers the phone's "notify" without an entity, and HA takes an
+ * automation with the phone. Device triggers without an entity of other integrations in the test home
+ * are named in the result.
+ */
+async function checkIntegrationFilter(context) {
+  const path = "ha_check/phone_filter.yaml";
+  const ref = `domain=${DOMAIN}&path=${encodeURIComponent(path)}`;
+  let entryId = null;
+  let entityId = null;
+  try {
+    await context.haRest("POST", "/api/mobile_app/registrations", {
+      device_id: "homeace-ha-check-phone",
+      app_id: "io.homeace.hacheck",
+      app_name: "HA check",
+      app_version: "1.0",
+      device_name: "HA check phone",
+      manufacturer: "HA check",
+      model: "Phone",
+      os_name: "Android",
+      os_version: "14",
+      supports_encryption: false,
+      // Without push data HA offers no "notify" (lab 13.12.); nothing is ever sent there
+      app_data: { push_token: "ha-check", push_url: "http://127.0.0.1:9/never" },
+    });
+    let phone;
+    await becomes(async () => {
+      const devices = await context.socket.call("config/device_registry/list");
+      phone = devices.find((device) => device.name === "HA check phone");
+      return Boolean(phone);
+    });
+    assert(phone, "HA made no device for the registered phone");
+    const entries = await context.socket.call("config_entries/get", { domain: "mobile_app" });
+    entryId = entries.find((entry) => phone.config_entries.includes(entry.entry_id))?.entry_id;
+    assert(entryId, "the phone has no config entry of mobile_app");
+
+    // HA's own action of the phone: integration as domain, no entity (named in the result only)
+    const actions = await context.socket.call("device_automation/action/list", {
+      device_id: phone.id,
+    });
+    const notify = actions.find((item) => item.type === "notify");
+    const notifyWord = notify
+      ? `notify with domain ${notify.domain}, ${notify.entity_id === undefined ? "no" : "an"} entity`
+      : "no notify offered";
+
+    // The app takes the blueprint and reads the filter back
+    await context.app.ok("POST", "/api/blueprints/import", { text: PHONE_BLUEPRINT, path });
+    const view = await context.app.ok("GET", `/api/blueprints/read?${ref}`);
+    const selector = view.checked.recipe?.ingredients[0]?.selector;
+    assert(
+      JSON.stringify(selector?.options) === JSON.stringify({ filter: [{ integration: "mobile_app" }] }),
+      `read as ${JSON.stringify(selector)}`,
+    );
+
+    // The device field filters what the app lists: the phone under mobile_app, no demo light
+    const listed = await context.app.ok("GET", "/api/devices");
+    const fitting = listed.filter((device) => device.integrations.includes("mobile_app"));
+    assert(
+      fitting.length === 1 && fitting[0].deviceId === phone.id,
+      `devices of mobile_app: ${JSON.stringify(fitting.map((device) => device.name))}`,
+    );
+
+    // HA takes an automation with the phone
+    const created = await context.app.ok("POST", "/api/blueprints/flows", {
+      domain: DOMAIN,
+      path,
+      name: "Check phone",
+      values: { phone: phone.id },
+    });
+    entityId = created.entityId;
+    let state = null;
+    await becomes(async () => {
+      state = await stateOf(context, entityId).catch(() => null);
+      return state === "on";
+    });
+    assert(state === "on", `the automation is ${state}`);
+
+    const others = await deviceTriggersWithoutEntity(context, phone.id);
+    return (
+      `${path}: filter read back, ${listed.length} devices listed, only the phone under mobile_app, ` +
+      `${notifyWord}, automation on; other device triggers without entity: ` +
+      (others.length > 0 ? others.join(", ") : "none in the test home")
+    );
+  } finally {
+    if (entityId) await context.app.request("DELETE", `/api/flows/${entityId}`);
+    await sleep(TIMING.settleMs);
+    await context.app.request("DELETE", `/api/blueprints?${ref}`);
+    if (entryId) {
+      await context
+        .haRest("DELETE", `/api/config/config_entries/entry/${entryId}`)
+        .catch(() => {});
+    }
+  }
+}
+
+/** "integration/type" of device triggers without an entity, of every device but `exceptId`. */
+async function deviceTriggersWithoutEntity(context, exceptId) {
+  const devices = await context.socket.call("config/device_registry/list");
+  const found = new Set();
+  for (const device of devices.filter((item) => item.id !== exceptId)) {
+    const triggers = await context.socket
+      .call("device_automation/trigger/list", { device_id: device.id })
+      .catch(() => []);
+    for (const trigger of triggers.filter((item) => item.entity_id === undefined)) {
+      found.add(`${trigger.domain}/${trigger.type}`);
+    }
+  }
+  return [...found];
+}
 
 /** A script blueprint with the same input as VERSION_1 (0.17 package 5). */
 const SCRIPT_BLUEPRINT = [

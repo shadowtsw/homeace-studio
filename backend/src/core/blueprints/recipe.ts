@@ -447,9 +447,21 @@ export type ThingFound = {
    * so the frontend says it when the thing becomes an ingredient.
    */
   otherFormulaPaths: string[];
+  /**
+   * A device only, for its picker's filter: the domains of the blocks that name it next to an
+   * entity (`domain: light`).
+   */
+  entityDomains?: string[];
+  /**
+   * A device only, for its picker's filter: the integrations of its device blocks without an entity
+   * (`domain: mobile_app` of "Send a notification"; there `domain` names the integration).
+   */
+  integrations?: string[];
 };
 
 const ENTITY_ID = /^[a-z0-9_]+\.[a-z0-9_]+$/;
+/** A domain or integration as HA writes it (`light`, `binary_sensor`, `mobile_app`). */
+const DOMAIN = /^[a-z0-9_]+$/;
 const ENTITY_IN_QUOTES = /'([a-z0-9_]+\.[a-z0-9_]+)'|"([a-z0-9_]+\.[a-z0-9_]+)"/g;
 /** Keys whose value names one thing of the home. */
 const THING_KEYS: Record<string, ThingFound["kind"]> = {
@@ -474,14 +486,27 @@ export function isPinnedDeviceBlock(value: unknown): value is Raw & { entity_id:
   );
 }
 
+/**
+ * A device block (`domain` and `type`) that names its entity by entity ID, or by an ingredient once
+ * the entity is one (0.17, Demo-Fund 1). HA acts on the entity only, the device does nothing (lab
+ * 13.12. on 2026.12.2: trigger, condition and action alike): the device stays fixed, the entity alone
+ * becomes the ingredient, else the blueprint would ask for a device that changes nothing.
+ */
+export function isDeviceBesideEntityBlock(value: unknown): value is Raw {
+  if (!isRecord(value) || own(value, "device_id") === undefined) return false;
+  if (own(value, "domain") === undefined || own(value, "type") === undefined) return false;
+  const entity = own(value, "entity_id");
+  return isInputRef(entity) || (typeof entity === "string" && ENTITY_ID.test(entity));
+}
+
 /** Entity IDs of HA itself that are the same in every home: they stay fixed. */
 const SHARED_ENTITIES = new Set(["sun.sun"]);
 
 /**
  * Every thing of the home in a flow: entity, device and area IDs by their key, and whole targets
  * (`target:` becomes one target ingredient; a target that only names entities counts as those
- * entities). The same value at several places is one thing. The device of a block that names its
- * entity by registry ID is no thing here (`isPinnedDeviceBlock`). Formulas
+ * entities). The same value at several places is one thing. The device of a device block that
+ * names an entity is no thing here (`isPinnedDeviceBlock`, `isDeviceBesideEntityBlock`). Formulas
  * are searched for quoted entity IDs. Values that are templates, lists of mixed kinds or HA's own
  * entities (`sun.sun`) stay.
  */
@@ -500,10 +525,23 @@ export function thingsIn(flow: Raw): ThingFound[] {
     found.set(id, thing);
   };
 
-  // The device of a block that names its entity by registry ID stays fixed with it
+  // The domain of a device block filters the device's picker: next to an entity it is the entity's
+  // domain, in a device block without one (`type`, no `entity_id`) the integration
+  const addDeviceFilter = (thing: ThingFound | undefined, path: string) => {
+    const block = valueAt(flow, path.split(".").slice(0, -1).join("."));
+    if (!thing || !isRecord(block)) return;
+    const domain = own(block, "domain");
+    if (typeof domain !== "string" || !DOMAIN.test(domain)) return;
+    const add = (list: string[] | undefined) => [...new Set([...(list ?? []), domain])];
+    if (own(block, "entity_id") !== undefined) thing.entityDomains = add(thing.entityDomains);
+    else if (own(block, "type") !== undefined) thing.integrations = add(thing.integrations);
+  };
+
+  // The device of a block that names an entity stays fixed: HA acts on the entity alone
   const pinned = new Set<string>();
   walk(flow, (value, path) => {
-    if (isPinnedDeviceBlock(value)) pinned.add(path === "" ? "device_id" : `${path}.device_id`);
+    if (isPinnedDeviceBlock(value) || isDeviceBesideEntityBlock(value))
+      pinned.add(path === "" ? "device_id" : `${path}.device_id`);
   });
 
   walk(flow, (value, path) => {
@@ -528,6 +566,7 @@ export function thingsIn(flow: Raw): ThingFound[] {
     const kind = THING_KEYS[key];
     if (!kind || !isThingValue(value, kind)) return;
     add(kind, value, path);
+    if (kind === "device") addDeviceFilter(found.get(`device:${JSON.stringify(value)}`), path);
     return false;
   });
 
@@ -604,8 +643,20 @@ export function keyFromName(name: string, taken: Iterable<string>): string {
   return `${start}_${number}`;
 }
 
-/** The selector a found thing needs; an entity keeps its domain as the filter. */
+/**
+ * The selector a found thing needs; an entity keeps its domain as the filter. A device keeps what its
+ * blocks need (Demo-Fund 1): only devices with an entity of their domains (`entity`), only devices
+ * of their integrations (`filter`); several filters of one kind mean "or", none means any device.
+ */
 export function selectorForThing(thing: ThingFound, deviceClass?: string | null): Selector {
+  if (thing.kind === "device") {
+    const options: Raw = {};
+    if (thing.integrations?.length)
+      options.filter = thing.integrations.map((integration) => ({ integration }));
+    if (thing.entityDomains?.length)
+      options.entity = thing.entityDomains.map((domain) => ({ domain }));
+    return { kind: "device", options };
+  }
   if (thing.kind === "entity") {
     const ids = (Array.isArray(thing.value) ? thing.value : [thing.value]) as string[];
     const domains = [...new Set(ids.map((id) => id.split(".")[0] ?? ""))];
@@ -621,7 +672,9 @@ export function selectorForThing(thing: ThingFound, deviceClass?: string | null)
 
 /**
  * Makes every thing of the flow a required ingredient (scene B: a device is an ingredient, unless
- * its block names the entity by registry ID; then both stay fixed, see `isPinnedDeviceBlock`). `nameOf` gives the shown name (the frontend knows the entity's name); keys follow
+ * its block names an entity; by registry ID both stay fixed (`isPinnedDeviceBlock`), by entity ID
+ * the device stays fixed and the entity is the ingredient (`isDeviceBesideEntityBlock`)). `nameOf`
+ * gives the shown name (the frontend knows the entity's name); keys follow
  * from it. Answers the recipe and the values the automation had, by key, for its round trip.
  */
 export function withThingsAsIngredients({

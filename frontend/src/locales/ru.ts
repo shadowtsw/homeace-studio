@@ -1884,6 +1884,9 @@ const ru: MessageSchema = {
       /** A device block that names its entity by registry ID: device and entity stay fixed (0.17) */
       pinnedDevice:
         "Остаётся привязан к {name}. Чтобы его можно было заменить, используйте блок с сущностью вместо устройства.",
+      /** A device block whose entity is an ingredient: the device stays and does nothing (0.17) */
+      deviceBesideEntity:
+        "Устройство остаётся {name}, но ни на что не влияет: HA переключает только сущность, а её можно заменить.",
       newThing: "Новый ингредиент «{name}»: каждая автоматизация подключает своё устройство.",
       changes: "{count} изменение | {count} изменения | {count} изменений",
       save: "Сохранить в HA",

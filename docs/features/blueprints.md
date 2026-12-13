@@ -238,7 +238,14 @@ the entity list, devices from `GET /api/devices`): "Floor lamp (Wohnzimmer)", a 
 use). Only a proposal on new blueprints, shown and changeable before saving; saved ones keep their
 names, HA renames nothing. A device block that names its entity by registry ID keeps its device
 fixed (`isPinnedDeviceBlock`, see Pitfalls), with the hint `blueprints.own.pinnedDevice` at the
-block while making or editing. A place moves by dragging between the groups, the context menu (`data-ctx="place:…"`)
+block while making or editing. A device block (`domain` and `type`) that names its entity by entity
+ID keeps its device fixed too and only the entity becomes the ingredient (`isDeviceBesideEntityBlock`),
+with the hint `blueprints.own.deviceBesideEntity` ("Das Gerät bleibt Floor lamp, wirkt aber nicht:
+…", `DisplayBlock.deviceBesideEntity`, only while the entity is an ingredient). A device that is
+still an ingredient gets a filter from its blocks (`selectorForThing`, Demo-Fund 1): next to an entity
+`device: { entity: [{ domain }] }`, in a device block without an entity (`domain` names the
+integration there, e.g. `mobile_app` of "Send a notification") `device: { filter: [{ integration }] }`;
+several blocks give several filters ("or"), a block without `domain` or `type` none. A place moves by dragging between the groups, the context menu (`data-ctx="place:…"`)
 or the window's switch (`ownEdit.ts`: `openPlace`, `setRole`, `fixPlace`). Save → `POST
 /api/blueprints/own` → worker check (`checkRecipe`) → free path in `homeace/` → `blueprint/save`
 without overwrite → version 1 in its history. The automation stays as it was.
@@ -684,6 +691,12 @@ in (one with a formula comes back reading a variable).
   says "Bleibt fest auf …" (`DisplayBlock.pinnedDevice`, only while making or editing). Own
   blueprints saved before this fix can still hold the trap (device as ingredient, registry ID fixed);
   they are not changed without a word. Swapping such a block for an entity block is a later topic.
+  The same holds for a plain entity ID (Demo-Fund 1, lab 13.12. on HA 2026.12.2 with `device_id` of
+  another device: the trigger fires on the entity only, the condition checks the entity only, the
+  action switches the entity only; HA takes it without an error or log line). A device ingredient
+  next to it would change nothing, so the device stays fixed and only the entity is the ingredient
+  (`isDeviceBesideEntityBlock`, also once the entity is an `!input`, so a made recipe finds no new
+  thing). Older own blueprints with both as ingredients stay as they are.
 - **Markers sit in texts too, not only in chips** (0.17 demo finding 5): HA's words for a device block
   name the entity in the block's title, so a marker `homeace_input.<key>` lands in the sentence.
   `recipeDisplayFlow` puts names into titles and branch labels (`sentence`: `placeText` first, the

@@ -297,6 +297,33 @@ describe("sentences of a recipe's flow (0.17 demo finding 5)", () => {
     expect(recipeDisplayFlow(options).triggers[0]?.pinnedDevice).toBeUndefined();
     expect(display.conditions[0]?.pinnedDevice).toBeUndefined();
   });
+
+  it("names the device that stays beside an entity ingredient and does nothing (Demo-Fund 1)", () => {
+    const conditions = devices.flow.conditions as object[];
+    const beside: Recipe = {
+      ...devices,
+      flow: { ...devices.flow, conditions: [{ ...conditions[0], device_id: "dev_floor" }] },
+    };
+    const display = recipeDisplayFlow({
+      ...options,
+      recipe: beside,
+      deviceNames: { dev_floor: "Floor lamp" },
+    });
+
+    expect(display.conditions[0]?.deviceBesideEntity).toBe("Floor lamp");
+    expect(display.conditions[0]?.pinnedDevice).toBeUndefined();
+    // A saved blueprint whose device is a place, and a fixed entity: no hint
+    expect(recipeDisplayFlow(options).conditions[0]?.deviceBesideEntity).toBeUndefined();
+    const fixedEntity: Recipe = {
+      ...beside,
+      flow: {
+        ...beside.flow,
+        conditions: [{ ...conditions[0], device_id: "dev_floor", entity_id: "light.floor" }],
+      },
+    };
+    const fixed = recipeDisplayFlow({ ...options, recipe: fixedEntity });
+    expect(fixed.conditions[0]?.deviceBesideEntity).toBeUndefined();
+  });
 });
 
 describe("an edited flow back to places", () => {
