@@ -25,6 +25,7 @@ import {
   MoveFlowDto,
   OwnPlanDto,
   OwnVersionQuery,
+  RestoreCopyDto,
   UpdateOwnBlueprintDto,
 } from "../dto/blueprint.dto";
 import { DEFAULT_COPY_LANGUAGE } from "./frozen-copy";
@@ -103,6 +104,20 @@ export class OwnBlueprintsController {
       language: dto.language ?? DEFAULT_COPY_LANGUAGE,
       user: userOf(headers),
     });
+  }
+
+  /** "Rückgängig" after "Datei entfernen" (R36-14): the frozen copy of a version written again. */
+  @Post("own/copy")
+  @HttpCode(HttpStatus.OK)
+  @ResponseMessage(MESSAGE_ID.blueprintCopyRestored)
+  async restoreCopy(@Body() dto: RestoreCopyDto): Promise<{ path: string }> {
+    const path = await this.own.restoreCopy({
+      domain: dto.domain,
+      path: dto.path,
+      number: dto.number,
+      language: dto.language ?? DEFAULT_COPY_LANGUAGE,
+    });
+    return { path };
   }
 
   /** "Auf Version N umstellen": only forward, with the values for that version. */

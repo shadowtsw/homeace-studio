@@ -208,6 +208,7 @@ export const CATALOG_DE: Catalog = {
   BLUEPRINT_IN_USE: "„{path}“ wird noch benutzt und lässt sich nicht löschen.",
   BLUEPRINT_SAVED: "Blueprint gespeichert.",
   BLUEPRINT_DELETED: "Blueprint gelöscht.",
+  BLUEPRINT_COPY_RESTORED: "Datei wieder angelegt.",
   BLUEPRINT_VALUES_INVALID: "Der Wert für „{input}“ geht so nicht.",
   BLUEPRINT_VALUES_MISSING: "Es fehlen noch Werte, die diese Blueprint braucht.",
   BLUEPRINT_NOT_USED: "„{entityId}“ ist nicht aus einer Blueprint gemacht.",

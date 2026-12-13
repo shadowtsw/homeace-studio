@@ -1051,8 +1051,11 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   `422 BLUEPRINT_INVALID` (`params.reason`, HA's own refusal as plain text).
 - `DELETE /api/blueprints?domain&path` (`BLUEPRINT_DELETED`); `409 BLUEPRINT_IN_USE` while an automation
   or script uses it, `404 BLUEPRINT_NOT_FOUND`. An own file (`homeace/…`) goes through its versions: a
-  frozen copy keeps its version in the list (without a file); the main file takes its versions along
-  unless a copy still exists.
+  frozen copy keeps its version in the list (without a file, "Datei entfernen"); the main file takes
+  its frozen copies `<name>_vN.yaml` and its versions along (small footprint). It is refused as a
+  whole, before anything is deleted, while anything runs on the main file or on any copy:
+  `409 BLUEPRINT_IN_USE` with `params.path` and `params.count` (how many use them together). The app
+  shows the same reason before the click.
 - `POST /api/blueprints/flows` `{ domain, path, name, icon?, categoryPath?, areaId?, labelIds?, values,
   isOn? }` makes an automation or script from an installed blueprint (`FLOW_CREATED`, 201) →
   `{ entityId, warnings, isPlaced, isLeftOn }` (`isPlaced`: icon, area and labels were set).
@@ -1120,6 +1123,12 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   `POST /api/blueprints/flows`; `unusedCopy` names the frozen copy it left when nothing uses it any
   more (the app offers to remove it). `400 BLUEPRINT_VERSION_INVALID` for the same or an older
   version, or one no file holds.
+- `POST /api/blueprints/own/copy` `{ domain, path, number, language? }` writes the frozen copy of version
+  `number` of the main file `path` again from the stored version ("Rückgängig" after "Datei
+  entfernen") → `{ path }` (`BLUEPRINT_COPY_RESTORED`), under its old name when that is free; nothing
+  is moved onto it. A version that still has its file answers that path. `400 BLUEPRINT_PATH_INVALID`
+  for a path outside `homeace/` or a frozen copy, `400 BLUEPRINT_VERSION_INVALID` for the newest
+  version (the main file holds it), `404 VERSION_NOT_FOUND`.
 - `POST /api/blueprints/flows/:entityId/adopt` `{ domain, path, values, allowDifferent? }` puts a plain
   automation or script onto the main file of an own blueprint ("Automation auf die Blueprint
   umstellen", after "Blueprint daraus machen") → `{ warnings, isSame }` (`BLUEPRINT_ADOPTED`). Values

@@ -507,18 +507,18 @@ export class OwnBlueprintsService {
   }
 
   /**
-   * Deletes an own blueprint file: a frozen copy keeps its version in the list (without a file); the
-   * main file takes its versions along unless a copy still exists.
+   * Deletes an own blueprint file. A frozen copy keeps its version in the list (without a file):
+   * "Datei entfernen". The main file takes everything of HomeAce along (review finding R36-12,
+   * small footprint): its frozen copies and its versions. Refused as a whole while an automation or
+   * script runs on the main file or on any copy, before anything is deleted.
    *
-   * @throws ConflictException `BLUEPRINT_IN_USE` (BlueprintsService.delete).
+   * @throws ConflictException `BLUEPRINT_IN_USE` with the path and how many use it.
    */
   async delete(ref: BlueprintRef): Promise<void> {
     const history = await this.historyOfFile(ref.domain, ref.path);
-    await this.blueprints.delete(ref);
-    this.snapshots.invalidate();
-    if (!history) return;
-
-    if (ref.path !== history.path) {
+    if (history && ref.path !== history.path) {
+      await this.blueprints.delete(ref);
+      this.snapshots.invalidate();
       await this.histories.update({
         domain: ref.domain,
         path: history.path,
@@ -526,7 +526,54 @@ export class OwnBlueprintsService {
       });
       return;
     }
-    if (!history.versions.some((version) => version.copyPath)) await this.histories.remove(ref);
+
+    const copies = (history?.versions ?? []).flatMap((item) =>
+      item.copyPath ? [item.copyPath] : [],
+    );
+    const users = await Promise.all(
+      [ref.path, ...copies].map((path) => this.usersIfThere({ domain: ref.domain, path })),
+    );
+    const count = users.flat().length;
+    if (count > 0) {
+      throw new ConflictException(
+        apiError({
+          message: MESSAGE_ID.blueprintInUse,
+          details: { params: { path: ref.path, count } },
+        }),
+      );
+    }
+    // Copies first, the history following each: whatever stops halfway leaves nothing behind unknown
+    for (const copyPath of copies) {
+      await this.deleteIfThere({ domain: ref.domain, path: copyPath });
+      await this.histories.update({
+        domain: ref.domain,
+        path: ref.path,
+        change: (stored) => withoutCopy({ history: stored, copyPath }),
+      });
+    }
+    await this.blueprints.delete(ref);
+    this.snapshots.invalidate();
+    if (history) await this.histories.remove(ref);
+    this.logger.log(`Deleted own blueprint ${ref.domain}/${ref.path} with ${copies.length} copies`);
+  }
+
+  /** Who uses a file; none when it is gone already (a copy deleted outside HomeAce). */
+  private async usersIfThere(ref: BlueprintRef): Promise<string[]> {
+    try {
+      return await this.blueprints.users(ref);
+    } catch (error) {
+      if (error instanceof NotFoundException) return [];
+      throw error;
+    }
+  }
+
+  /** Deletes a file unless it is gone already. */
+  private async deleteIfThere(ref: BlueprintRef): Promise<void> {
+    try {
+      await this.blueprints.delete(ref);
+    } catch (error) {
+      if (!(error instanceof NotFoundException)) throw error;
+    }
   }
 
   /**
@@ -659,6 +706,47 @@ export class OwnBlueprintsService {
   }): Promise<string> {
     const current = latestVersion(history);
     if (!current) throw new Error(`Empty history of ${history.path}`);
+    return this.writeCopy({ history, version: current, language });
+  }
+
+  /**
+   * "Rückgängig" after "Datei entfernen" (review finding R36-14): the frozen copy of version
+   * `number` written again from the stored version, under its old name when that is free. Nothing
+   * runs on it, so nothing is switched. Answers its path.
+   *
+   * @throws BadRequestException `BLUEPRINT_PATH_INVALID` for a path outside `homeace/` or a copy,
+   *   `BLUEPRINT_VERSION_INVALID` for the newest version (the main file holds it);
+   *   NotFoundException `VERSION_NOT_FOUND` for a version the history does not have.
+   */
+  async restoreCopy({
+    domain,
+    path,
+    number,
+    language,
+  }: BlueprintRef & { number: number; language: CopyLanguage }): Promise<string> {
+    const history = await this.requireMainHistory({ domain, path });
+    const version = this.requireVersion(history, number);
+    if (version === latestVersion(history)) {
+      // The main file holds the newest version; a copy of it would be a second file of the same
+      throw new BadRequestException(
+        apiError({ message: MESSAGE_ID.blueprintVersionInvalid, details: { params: { number } } }),
+      );
+    }
+    const copyPath = await this.writeCopy({ history, version, language });
+    this.snapshots.invalidate();
+    return copyPath;
+  }
+
+  /** Writes the frozen copy of one version once (none yet), keeps its path in the history. */
+  private async writeCopy({
+    history,
+    version: current,
+    language,
+  }: {
+    history: OwnHistory;
+    version: OwnVersion;
+    language: CopyLanguage;
+  }): Promise<string> {
     if (current.copyPath) return current.copyPath;
 
     const { domain } = history;
