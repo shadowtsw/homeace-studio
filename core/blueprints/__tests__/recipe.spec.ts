@@ -13,6 +13,7 @@ import {
   RECIPE_PROBLEM,
   recipeFromAutomation,
   recipeFromBlueprint,
+  selectorForThing,
   thingsIn,
   withThingsAsIngredients,
   type Recipe,
@@ -230,11 +231,47 @@ describe("recipe from an automation and back (round trip)", () => {
     // HA acts on the registry ID whatever device is chosen: the device stays with it
     expect(valueAt(recipe.flow, "triggers.0.device_id")).toBe("ceiling");
     expect(valueAt(recipe.flow, "actions.0.device_id")).toBe("floor");
-    // A device block with a plain entity ID still takes both as ingredients
-    expect(recipe.ingredients.map((item) => item.selector.kind)).toEqual(["device", "entity"]);
+    // A device block with a plain entity ID: the entity alone is the ingredient (Demo-Fund 1)
+    expect(recipe.ingredients.map((item) => item.selector.kind)).toEqual(["entity"]);
+    expect(valueAt(recipe.flow, "conditions.0.device_id")).toBe("floor");
     expect(thingsIn(recipe.flow)).toEqual([]);
     const filled = fillRecipe({ recipe, values, own: { alias: config.alias } });
     expect(filled.config).toEqual(config);
+  });
+
+  it("keeps the device of a block next to a plain entity fixed; the entity is the ingredient", () => {
+    const config = {
+      alias: "Hall",
+      triggers: [{ trigger: "time", at: "07:00:00" }],
+      conditions: [
+        {
+          condition: "device",
+          device_id: "floor",
+          domain: "light",
+          entity_id: "light.floor",
+          type: "is_off",
+        },
+      ],
+      actions: [
+        // No device block (no `type`): its device stays an ingredient
+        { action: "x.y", data: { device_id: "box", entity_id: "light.floor" } },
+      ],
+    };
+    const { recipe, values } = withThingsAsIngredients({
+      recipe: recipeFromAutomation({ config, domain: "automation" }),
+      nameOf,
+    });
+
+    // HA checks only the entity (lab 13.12.): a device ingredient there would change nothing
+    expect(recipe.ingredients.map((item) => [item.key, item.selector.kind])).toEqual([
+      ["light_floor", "entity"],
+      ["box", "device"],
+    ]);
+    expect(valueAt(recipe.flow, "conditions.0.device_id")).toBe("floor");
+    expect(valueAt(recipe.flow, "conditions.0.entity_id")).toEqual({ "!input": "light_floor" });
+    // Made once, nothing new to find; the round trip gives the automation back
+    expect(thingsIn(recipe.flow)).toEqual([]);
+    expect(fillRecipe({ recipe, values, own: { alias: "Hall" } }).config).toEqual(config);
   });
 
   it("makes a list of entities in a target and the same list elsewhere one ingredient", () => {
@@ -395,6 +432,47 @@ describe("things in a flow", () => {
         actions: [{ entity_id: "light.a" }, { data: { m: "{{ states.light.a.state }}" } }],
       })[0]?.otherFormulaPaths,
     ).toEqual(["actions.1.data.m"]);
+  });
+
+  it("filters a device's picker by the domains of its blocks (Demo-Fund 1)", () => {
+    // A plain entity keeps its device fixed (test above); an entity as formula leaves it a thing
+    const entity = "{{ e }}";
+    const things = thingsIn({
+      triggers: [
+        { trigger: "device", device_id: "lamp", domain: "light", entity_id: entity, type: "x" },
+        { trigger: "device", device_id: "plug", domain: "switch", entity_id: entity, type: "x" },
+        { trigger: "device", device_id: "plug", domain: "sensor", entity_id: entity, type: "x" },
+      ],
+      actions: [
+        { device_id: "phone", domain: "mobile_app", type: "notify" },
+        { device_id: "lamp", domain: "{{ d }}", entity_id: entity, type: "turn_on" },
+        // No device block (no `type`), and a device block without `domain`: nothing to filter by
+        { action: "x.y", data: { device_id: "box", domain: "zha" } },
+        { device_id: "remote", type: "remote_button_short_press" },
+      ],
+    });
+    const selectorOf = (id: string) => {
+      const thing = things.find((item) => item.kind === "device" && item.value === id);
+      return thing ? selectorForThing(thing) : null;
+    };
+
+    // One domain, one filter; a formula as domain adds none
+    expect(selectorOf("lamp")).toEqual({
+      kind: "device",
+      options: { entity: [{ domain: "light" }] },
+    });
+    // Several domains: several filters, HA joins them with "or"
+    expect(selectorOf("plug")?.options).toEqual({
+      entity: [{ domain: "switch" }, { domain: "sensor" }],
+    });
+    // A device block without an entity names its integration there: only its devices
+    expect(selectorOf("phone")).toEqual({
+      kind: "device",
+      options: { filter: [{ integration: "mobile_app" }] },
+    });
+    // Nothing to go by: any device, as before
+    expect(selectorOf("box")).toEqual({ kind: "device", options: {} });
+    expect(selectorOf("remote")).toEqual({ kind: "device", options: {} });
   });
 
   it("makes keys from names", () => {

@@ -1877,6 +1877,9 @@ export default {
       /** A device block that names its entity by registry ID: device and entity stay fixed (0.17) */
       pinnedDevice:
         "Bleibt fest auf {name}. Zum Austauschen einen Baustein mit Entität statt Gerät nehmen.",
+      /** A device block whose entity is an ingredient: the device stays and does nothing (0.17) */
+      deviceBesideEntity:
+        "Das Gerät bleibt {name}, wirkt aber nicht: HA schaltet nur die Entität, und die ist austauschbar.",
       newThing: "Neue Zutat „{name}“: jede Automation schließt ihr eigenes Gerät an.",
       changes: "1 Änderung | {count} Änderungen",
       save: "In HA speichern",

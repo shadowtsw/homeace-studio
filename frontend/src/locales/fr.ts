@@ -1902,6 +1902,9 @@ const fr: MessageSchema = {
       /** A device block that names its entity by registry ID: device and entity stay fixed (0.17) */
       pinnedDevice:
         "Reste fixé sur {name}. Pour pouvoir le changer, utilisez un bloc avec une entité au lieu de l’appareil.",
+      /** A device block whose entity is an ingredient: the device stays and does nothing (0.17) */
+      deviceBesideEntity:
+        "L’appareil reste {name}, mais n’a aucun effet : HA ne commute que l’entité, et celle-ci peut être changée.",
       newThing: "Nouvel ingrédient « {name} » : chaque automatisation branche son propre appareil.",
       changes: "1 modification | {count} modifications",
       save: "Enregistrer dans HA",

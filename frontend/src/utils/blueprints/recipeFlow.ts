@@ -1,6 +1,10 @@
 import { FIELD_KIND, INPUT_TAG } from "@/core/blueprints/blueprintFormat";
 import { variablesIn } from "@/core/blueprints/formulas";
-import { isPinnedDeviceBlock, type Recipe } from "@/core/blueprints/recipe";
+import {
+  isDeviceBesideEntityBlock,
+  isPinnedDeviceBlock,
+  type Recipe,
+} from "@/core/blueprints/recipe";
 import { inputRef, isInputRef, isRecord, isTemplate, type Raw } from "@/core/blueprints/tree";
 import type { BlockChip, DisplayBlock, DisplayFlow } from "@/types/editor";
 import { toDisplayFlow, type ToDisplayFlowOptions } from "@/utils/flow/toDisplayFlow";
@@ -177,9 +181,11 @@ export function recipeDisplayFlow({
       };
     }
     const pinned = pinnedDeviceOf(item.raw);
+    const beside = deviceBesideEntityOf(unmark(item.raw, targetKeys));
     return {
       ...item,
       ...(pinned === null ? {} : { pinnedDevice: deviceNames[pinned] ?? pinned }),
+      ...(beside === null ? {} : { deviceBesideEntity: deviceNames[beside] ?? beside }),
       title: sentence(item.title),
       // "Technische Details" of a read-only block show the blueprint's own form (`!input`)
       raw: unmark(item.raw, targetKeys),
@@ -206,6 +212,15 @@ function pinnedDeviceOf(raw: unknown): string | null {
   if (!isPinnedDeviceBlock(raw)) return null;
   const device = raw.device_id;
   return typeof device === "string" && !device.startsWith(MARK) ? device : null;
+}
+
+/**
+ * The fixed device of a device block whose entity is an ingredient; null for any other block (also
+ * when the entity is fixed: then "swappable" would be wrong, or the device is an ingredient itself).
+ */
+function deviceBesideEntityOf(raw: unknown): string | null {
+  if (!isDeviceBesideEntityBlock(raw) || !isInputRef(raw.entity_id)) return null;
+  return typeof raw.device_id === "string" ? raw.device_id : null;
 }
 
 function slotOf(raw: unknown): string | null {

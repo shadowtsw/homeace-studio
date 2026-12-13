@@ -52,7 +52,7 @@ import type { DisplayFlow, FlowChange } from "@/types/editor";
 import { applyStepChange, laneBlocks, laneConfig, slotListKey } from "@/utils/blueprints/slotSteps";
 import { dropKey } from "@/utils/flow/dropTargets";
 import { entityIdsInFlow } from "@/utils/flow/entityIdsInFlow";
-import { toDisplayFlow } from "@/utils/flow/toDisplayFlow";
+import { deviceDomainsIn, toDisplayFlow } from "@/utils/flow/toDisplayFlow";
 
 import { RECIPE_MARKS, SLOT_STEPS } from "./recipeMarks";
 
@@ -67,11 +67,14 @@ const props = defineProps<{
 }>();
 
 const slots = inject(SLOT_STEPS, null);
-const { catalog, options } = useFlowDisplayOptions();
 
 const ingredient = computed(() => slots?.ingredientOf(props.slotKey) ?? null);
 const listKey = computed(() => (ingredient.value ? slotListKey(ingredient.value) : null));
 const value = computed(() => slots?.valueOf(props.slotKey));
+// Steps taken over from an automation may be device blocks: their words come from HA
+const { catalog, options } = useFlowDisplayOptions({
+  domainsOf: () => (listKey.value ? deviceDomainsIn(laneConfig(listKey.value, value.value)) : []),
+});
 
 const displayFlow = computed<DisplayFlow | null>(() => {
   if (!listKey.value) return null;

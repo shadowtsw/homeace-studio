@@ -90,16 +90,13 @@ describe("ownBlueprintStore", () => {
       config: {
         id: "2",
         alias: "Floor lamp follows the ceiling light",
-        triggers: [{ trigger: "device", device_id: "dev_ceiling", domain: "light", type: "x" }],
-        conditions: [
-          {
-            condition: "device",
-            device_id: "dev_floor",
-            domain: "light",
-            entity_id: "light.floor_lamp",
-            type: "is_off",
-          },
+        // Device and entity of the same name at different places (next to each other the device
+        // stays fixed, Demo-Fund 1)
+        triggers: [
+          { trigger: "device", device_id: "dev_ceiling", domain: "light", type: "x" },
+          { trigger: "device", device_id: "dev_floor", domain: "light", type: "x" },
         ],
+        conditions: [{ condition: "state", entity_id: "light.floor_lamp", state: "off" }],
         actions: [],
       },
     });

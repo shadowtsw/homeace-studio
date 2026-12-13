@@ -7,15 +7,17 @@ import type { Recipe } from "@/core/blueprints/recipe";
 import { useEditorStore } from "@/stores/editorStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useSettingsStore } from "@/stores/settingsStore";
-import { placesIn, recipeDisplayFlow } from "@/utils/blueprints/recipeFlow";
-import type { ToDisplayFlowOptions } from "@/utils/flow/toDisplayFlow";
+import { markedFlow, placesIn, recipeDisplayFlow } from "@/utils/blueprints/recipeFlow";
+import { deviceDomainsIn, type ToDisplayFlowOptions } from "@/utils/flow/toDisplayFlow";
 
 /**
  * Everything the flow view needs besides the config, in the UI language: HA's catalog, the words,
  * the names of entities, areas, floors, labels and tags. A recipe's flow and the own steps in its
- * places (0.17 point 6) read the same.
+ * places (0.17 point 6) read the same. `domainsOf`: the integrations of the device blocks shown,
+ * whose words HA sends (like `useDisplayFlow`; 0.17 Demo-Fund 3: a blueprint opened directly showed
+ * HA's raw keys).
  */
-export function useFlowDisplayOptions() {
+export function useFlowDisplayOptions({ domainsOf }: { domainsOf?: () => string[] } = {}) {
   const editorStore = useEditorStore();
   const settings = useSettingsStore();
   const lookups = useLookupsStore();
@@ -26,6 +28,18 @@ export function useFlowDisplayOptions() {
   watch(
     () => settings.locale,
     (language) => void editorStore.loadCatalog(language),
+    { immediate: true },
+  );
+
+  // HA's words of device blocks, in the UI language; the store asks each integration once
+  watch(
+    // As text, so a change elsewhere in the flow does not count as a change
+    () => [settings.locale, ...(domainsOf?.() ?? [])].join(","),
+    () => {
+      const domains = domainsOf?.() ?? [];
+      if (domains.length > 0)
+        void editorStore.loadDeviceWords({ language: settings.locale, domains });
+    },
     { immediate: true },
   );
 
@@ -61,7 +75,10 @@ export function useRecipeFlow(
   recipe: Ref<Recipe | null>,
   { placeText }: { placeText?: (key: string) => string | null } = {},
 ) {
-  const { catalog, options } = useFlowDisplayOptions();
+  // In the recipe a device is often an ingredient (`!input`): the marked flow has text there
+  const { catalog, options } = useFlowDisplayOptions({
+    domainsOf: () => (recipe.value ? deviceDomainsIn(markedFlow(recipe.value)) : []),
+  });
   const lookups = useLookupsStore();
 
   const displayFlow = computed(() =>

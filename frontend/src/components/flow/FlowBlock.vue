@@ -187,6 +187,14 @@
     <p v-if="block.pinnedDevice && marks?.isAuthoring" class="flow-block__hint" data-pinned-device>
       {{ t("blueprints.own.pinnedDevice", { name: block.pinnedDevice }) }}
     </p>
+    <!-- Making an own blueprint: the device stays, only the entity counts and is swappable (0.17) -->
+    <p
+      v-if="block.deviceBesideEntity && marks?.isAuthoring"
+      class="flow-block__hint"
+      data-device-beside-entity
+    >
+      {{ t("blueprints.own.deviceBesideEntity", { name: block.deviceBesideEntity }) }}
+    </p>
     <pre
       v-if="(block.isUnknown || block.readOnly) && isTechnicalDetailsVisible"
       class="flow-block__raw"
