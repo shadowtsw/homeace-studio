@@ -607,6 +607,13 @@ personal) and "Door left open" (a phone, a sensor in a formula, an address with 
   HA takes no target that is a plain text.
 - **An edited flow keeps only used ingredients** (`dropUnused`): one that loses its last place goes,
   and the toast names it; a variable a template reads counts as used.
+- **A place has no entity for HA's state words**: the marker `homeace_input.wet` has no domain, so
+  "zu on" showed where the automation said "zu Nass" (review finding R36-5). `recipeDisplayFlow`
+  turns a marker in `stateText`/`attributeText` into the entity filled in (`ingredientValue`, from
+  `RecipeView`'s values, else the ingredient's default), else into the places its selector allows
+  (`placesOfIngredient`: `binary_sensor.moisture`, then `binary_sensor`; `StateSource.places`).
+  Holds on the blueprint page, in "Blueprint daraus machen", in filling in and in the flow tab of a
+  switched automation.
 
 ## Inputs shown only when (`visible`, HA 2026.11)
 

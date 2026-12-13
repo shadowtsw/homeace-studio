@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { inputRef } from "@/core/blueprints/tree";
 import type { Ingredient, Recipe } from "@/core/blueprints/recipe";
 import type { DisplayBlock } from "@/types/editor";
+import { stateWord, type StateLookup, type StateText } from "@/utils/flow/stateWords";
 import type { FlowTexts } from "@/utils/flow/toDisplayFlow";
 
 import { fixedPlacesIn, selectorForEdit } from "../ownPlaces";
@@ -10,6 +11,7 @@ import {
   markOf,
   markedFlow,
   placesIn,
+  placesOfIngredient,
   recipeDisplayFlow,
   targetKeysOf,
   unmarkedFlow,
@@ -385,5 +387,80 @@ describe("fixed values of an own blueprint", () => {
     expect(selectorForEdit(edit({ type: "choice", options: [] }))).toBeNull();
     expect(selectorForEdit(edit({ type: "entity" }))).toBeNull();
     expect(selectorForEdit(edit({ type: "duration" }))).toEqual({ kind: "duration", options: {} });
+  });
+});
+
+describe("HA's words for the states of an ingredient (review finding R36-5)", () => {
+  // A water sensor as an ingredient: its selector names the device class, like a made blueprint
+  const wet: Recipe = {
+    ...recipe,
+    ingredients: [
+      ingredient({
+        key: "wet",
+        name: "Wassersensor",
+        selector: {
+          kind: "entity",
+          options: { filter: [{ domain: "binary_sensor", device_class: "moisture" }] },
+        },
+      }),
+    ],
+    flow: {
+      mode: "single",
+      triggers: [{ trigger: "state", entity_id: inputRef("wet"), to: "on" }],
+      conditions: [],
+      actions: [],
+    },
+  };
+  const lookup: StateLookup = {
+    words: {
+      "binary_sensor.moisture": { on: "Nass", off: "Trocken" },
+      "binary_sensor.door": { on: "Geöffnet", off: "Geschlossen" },
+      binary_sensor: { on: "Ein", off: "Aus" },
+    },
+    attributes: {},
+    placesOf: (entityId) => (entityId === "binary_sensor.haustuer" ? ["binary_sensor.door"] : []),
+  };
+  const stateText: StateText = ({ state, of }) =>
+    (of ? stateWord({ state, of, lookup }) : null) ?? state;
+  const shown = (of: Recipe, ingredientValue?: (key: string) => unknown): string[] => {
+    const flow = recipeDisplayFlow({
+      recipe: of,
+      entityNames: {},
+      texts,
+      catalog: null,
+      stateText,
+      ingredientValue,
+    });
+    return [...flow.triggers, ...flow.conditions, ...flow.actions].flatMap((block) =>
+      block.chips.map((chip) => chip.text),
+    );
+  };
+
+  it("an empty ingredient reads the words of the device class its selector allows", () => {
+    expect(shown(wet)).toContain("Nass");
+    expect(shown(wet)).not.toContain("on");
+  });
+
+  it("the entity filled in wins over the selector", () => {
+    expect(shown(wet, () => "binary_sensor.haustuer")).toContain("Geöffnet");
+  });
+
+  it("a selector with only a domain reads the domain's words", () => {
+    const anyBinary = {
+      ...wet,
+      ingredients: [
+        ingredient({
+          key: "wet",
+          selector: { kind: "entity", options: { domain: "binary_sensor" } },
+        }),
+      ],
+    };
+    expect(shown(anyBinary)).toContain("Ein");
+  });
+
+  it("knows the places of an ingredient, the device class before the domain", () => {
+    expect(placesOfIngredient(wet.ingredients[0]!)).toEqual([
+      ["binary_sensor.moisture", "binary_sensor"],
+    ]);
   });
 });
