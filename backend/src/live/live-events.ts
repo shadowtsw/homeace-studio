@@ -71,3 +71,45 @@ export function runEntityOf(event: HaEvent): string | null {
   );
   return hasRunChanged ? entityId : null;
 }
+
+/** Longest state HA keeps; longer text from a broken integration is cut. */
+const STATE_MAX_LENGTH = 255;
+/** Longest attribute value a live state carries; the list shows only short words. */
+const ATTRIBUTE_MAX_LENGTH = 100;
+
+/**
+ * The value of one entity as the entity list and the details' head show it (fields as in
+ * `EntityOption`), sent with the live signal "states". Only short, fixed attributes: no lists,
+ * pictures or free text without a limit.
+ */
+export type LiveState = {
+  entityId: string;
+  state: string;
+  unit: string | null;
+  deviceClass: string | null;
+  /** Event entities: what happened last ("2_short_release"); left out for others. */
+  eventType?: string;
+};
+
+/** A short text attribute, cut to its limit; null for anything else. */
+function shortText(value: unknown): string | null {
+  return typeof value === "string" ? value.slice(0, ATTRIBUTE_MAX_LENGTH) : null;
+}
+
+/** The new value of an entity from a state change; null for anything else or a removed entity. */
+export function liveStateOf(event: HaEvent): LiveState | null {
+  if (event.event_type !== STATE_CHANGED_EVENT) return null;
+  const entityId = typeof event.data.entity_id === "string" ? event.data.entity_id : "";
+  const next = event.data.new_state as StateObject;
+  if (!entityId || !next || typeof next.state !== "string") return null;
+
+  const attributes = next.attributes ?? {};
+  const eventType = shortText(attributes.event_type);
+  return {
+    entityId,
+    state: next.state.slice(0, STATE_MAX_LENGTH),
+    unit: shortText(attributes.unit_of_measurement),
+    deviceClass: shortText(attributes.device_class),
+    ...(eventType !== null ? { eventType } : {}),
+  };
+}

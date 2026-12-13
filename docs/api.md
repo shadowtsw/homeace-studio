@@ -530,8 +530,16 @@ ended (HA changes only its attributes `current` / `last_triggered`), once 500 ms
 entity. The UI reloads only the run history of that entry, and only while it is open. `{ "type": "skipped" }`:
 an event of HA was too large to read (see [features/live-updates.md](features/live-updates.md)).
 
+`{ "type": "states", "states": [{ entityId, state, unit, deviceClass, eventType? }], "isTrimmed": false }`
+(0.17.0): values of entities of any domain changed meanwhile, at most one batch every 2 s, only while a
+stream is open and only when something changed; at most 300 (the ones changed last, `isTrimmed` when more
+changed). Only short fixed attributes, texts cut (state 255, attributes 100 characters). The UI applies
+them in place while the entity list or an entity's details are open.
+
 Relevant are: registry changes (entities, categories, labels, areas) and real state changes of
-automations, scripts, scenes and HA-managed helpers. Sensor and attribute-only changes are ignored.
+automations, scripts, scenes and HA-managed helpers. Sensor and attribute-only changes are ignored
+(they reach the UI only as `states`). `GET /api/entities` options carry `eventType` for event
+entities.
 
 ## GET /api/editor/catalog?lang=de
 

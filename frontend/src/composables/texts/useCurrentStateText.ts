@@ -12,6 +12,8 @@ export type CurrentStateText = (entity: {
   entityId: string;
   state: string;
   unit?: string | null;
+  /** Event entities: what happened last, named beside the moment as HA does (0.17-Fund 12). */
+  eventType?: string;
 }) => string;
 
 const DOMAIN_SEPARATOR = ".";
@@ -42,7 +44,7 @@ export function useCurrentStateText(): CurrentStateText {
     at: ({ day, time }) => t("moment.at", { day, time }),
   });
 
-  return ({ entityId, state, unit = null }) => {
+  return ({ entityId, state, unit = null, eventType }) => {
     const text = stateText({ state, of: { entityIds: [entityId] } });
 
     if (text !== state) return text;
@@ -51,6 +53,8 @@ export function useCurrentStateText(): CurrentStateText {
     const now = today.value;
     const moment = { state, isDate: isDate(entityId), now, locale: locale.value, texts: texts() };
 
-    return momentText(moment) ?? state;
+    const when = momentText(moment);
+    if (when && eventType) return t("moment.withEvent", { moment: when, event: eventType });
+    return when ?? state;
   };
 }

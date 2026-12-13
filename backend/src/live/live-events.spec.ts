@@ -1,5 +1,5 @@
 import type { HaEvent } from "../ha/ha.types";
-import { isRelevantChange, runEntityOf } from "./live-events";
+import { isRelevantChange, liveStateOf, runEntityOf } from "./live-events";
 
 function stateChanged(entityId: string, oldState: string | null, newState: string | null): HaEvent {
   return {
@@ -115,5 +115,63 @@ describe("runEntityOf", () => {
     ).toBeNull();
     expect(runEntityOf(stateChanged("automation.neu", null, "on"))).toBeNull();
     expect(runEntityOf({ event_type: "category_registry_updated", data: {} })).toBeNull();
+  });
+});
+
+describe("liveStateOf (0.17-Fund 12)", () => {
+  const changed = (entityId: string, newState: unknown): HaEvent => ({
+    event_type: "state_changed",
+    data: { entity_id: entityId, old_state: null, new_state: newState },
+  });
+
+  it("takes the state and the short attributes the list shows, of every domain", () => {
+    const event = changed("event.somrig_action", {
+      state: "2026-12-13T22:47:05.000+00:00",
+      attributes: {
+        event_type: "2_short_release",
+        event_types: ["1_short_release"],
+        friendly_name: "Action",
+      },
+    });
+
+    expect(liveStateOf(event)).toEqual({
+      entityId: "event.somrig_action",
+      state: "2026-12-13T22:47:05.000+00:00",
+      unit: null,
+      deviceClass: null,
+      eventType: "2_short_release",
+    });
+    expect(
+      liveStateOf(
+        changed("sensor.temperatur", {
+          state: "21.3",
+          attributes: { unit_of_measurement: "°C", device_class: "temperature" },
+        }),
+      ),
+    ).toEqual({
+      entityId: "sensor.temperatur",
+      state: "21.3",
+      unit: "°C",
+      deviceClass: "temperature",
+    });
+  });
+
+  it("cuts long texts and leaves out lists, numbers and anything not short text", () => {
+    const state = liveStateOf(
+      changed("sensor.lang", {
+        state: "x".repeat(400),
+        attributes: { unit_of_measurement: "u".repeat(300), device_class: ["a"], event_type: 5 },
+      }),
+    );
+
+    expect(state?.state).toHaveLength(255);
+    expect(state?.unit).toHaveLength(100);
+    expect(state?.deviceClass).toBeNull();
+    expect(state).not.toHaveProperty("eventType");
+  });
+
+  it("says nothing for a removed entity or other events", () => {
+    expect(liveStateOf(changed("sensor.weg", null))).toBeNull();
+    expect(liveStateOf({ event_type: "entity_registry_updated", data: {} })).toBeNull();
   });
 });
