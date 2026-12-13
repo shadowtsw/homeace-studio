@@ -186,8 +186,11 @@ async function checkIntegrationFilter(context) {
     await context.app.ok("POST", "/api/blueprints/import", { text: PHONE_BLUEPRINT, path });
     const view = await context.app.ok("GET", `/api/blueprints/read?${ref}`);
     const selector = view.checked.recipe?.ingredients[0]?.selector;
+    // The app adds its own defaults (`multiple: false`); the filter must come back as written
     assert(
-      JSON.stringify(selector?.options) === JSON.stringify({ filter: [{ integration: "mobile_app" }] }),
+      selector?.kind === "device" &&
+        JSON.stringify(selector.options?.filter) ===
+          JSON.stringify([{ integration: "mobile_app" }]),
       `read as ${JSON.stringify(selector)}`,
     );
 
