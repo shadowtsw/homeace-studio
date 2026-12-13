@@ -37,6 +37,7 @@ import {
 } from "@/services/blueprintsService";
 import { FLOW_MODES, type FlowChange } from "@/types/editor";
 import { blueprintKey } from "@/utils/blueprints/blueprintList";
+import { thingListKey } from "@/utils/blueprints/ingredientText";
 import { modeOf } from "@/utils/blueprints/ownChanges";
 import { markedFlow, markOf, targetKeysOf, unmarkedFlow } from "@/utils/blueprints/recipeFlow";
 import { thingIdOf, thingName, thingNames } from "@/utils/blueprints/thingNames";
@@ -198,6 +199,8 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
               ? t("blueprints.own.sameName.deviceInArea", { name, area })
               : t("blueprints.own.sameName.inArea", { name, area }),
           number: ({ name, number }) => t("blueprints.own.sameName.numbered", { name, number }),
+          list: ({ domain, count }) =>
+            t(thingListKey({ domain, isCounted: true }), { count }, count),
         },
       });
       const deviceClass = new Map(

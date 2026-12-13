@@ -106,7 +106,7 @@ Not yet: helpers for durations, "Ansehen, was sich ändert" before replacing a b
 | Recipe as one page: card (need / plug / settings) and the app's flow view | `components/blueprints/RecipeView.vue`, `RecipeCard.vue`, `RecipeTile.vue`, `IngredientWindow.vue` |
 | The flow with places: `!input` → marker → chips, formulas, slot blocks | `utils/blueprints/recipeFlow.ts`, `composables/blueprints/useRecipeFlow.ts`, `recipeMarks.ts`, `FlowBlock.vue` |
 | Filling in (A3): form state, suggestions per area, the cards "Identität" (name, icon, labels) and "Ort" (folder, area) and the row "Gleich einschalten" (0.17-Fund 1, `FormSection`), create | `stores/blueprintFillStore.ts`, `components/blueprints/BlueprintFill.vue` |
-| A tile's words for a thing ("ein Bewegungsmelder"; domain and device class → `blueprints.thing.*`) | `utils/blueprints/ingredientText.ts` (`thingWordKey`) |
+| A tile's words for a thing ("ein Bewegungsmelder"; domain and device class → `blueprints.thing.*`; a field of several by their shared domain → `blueprints.things.*`, "Lampen", R36-9) | `utils/blueprints/ingredientText.ts` (`thingWordKey`, `thingListKey`) |
 | Navigation counts of what fits while a thing or a helper value is marked | `fitCountsFor`, `helperFitCountsFor` in `fillCandidates.ts`, used by `StudioNav.vue` |
 | "Nur meine" (large blueprint, finished entry): switch, kept tiles; what counts as own | `RecipeCard.vue` (`isMine` from `composables/blueprints/useValueTiles.ts`, used by `BlueprintValuesView.vue`) |
 | A helper in place of a value: which helpers, ID or formula, read back | `utils/blueprints/helperValues.ts` (on `valueModesAt`) |
@@ -232,7 +232,9 @@ or its context menu) → `ownBlueprint.startFromEntry` → `recipeFromAutomation
 `withThingsAsIngredients` → `OwnBlueprintNew`: things required, everything else under "Fest
 eingestellt". Ingredients are named after their thing (`utils/blueprints/thingNames.ts`):
 an entity by its name, a device by the device (from `lookups.deviceContext` and the flow's
-`deviceNames`), an area by the area. A device or area whose name another thing of the flow has gets
+`deviceNames`), an area by the area, a list of two or more entities by kind and count (R36-9,
+0.17.0: "2 Lampen", "3 Entitäten" for mixed kinds; `entityListOf`, words `blueprints.thingCount.*`, not
+by its first entity). A device or area whose name another thing of the flow has gets
 `blueprints.own.sameName` ("Floor lamp (Gerät)"). Names still the same get the area (entities from
 the entity list, devices from `GET /api/devices`): "Floor lamp (Wohnzimmer)", a device "Floor lamp
 (Gerät, Wohnzimmer)"; still the same, a number from the second on ("Floor lamp 2", never a name in
