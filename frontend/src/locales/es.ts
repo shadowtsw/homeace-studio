@@ -635,6 +635,7 @@ const es: MessageSchema = {
       addRow: "Otra fila",
       addSentence: "Añadir frase",
       noPunctuation: "No debes usar puntuación en tu oración.",
+      keepLastLimit: "Se queda: Home Assistant necesita un límite, por encima o por debajo.",
       anyStateHint: "Cualquier estado (ignorando los cambios de atributo)",
       noValue: "vacío",
     },

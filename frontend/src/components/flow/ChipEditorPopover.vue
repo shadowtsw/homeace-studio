@@ -170,11 +170,24 @@
       <!-- What the popover's size leaves over, so the buttons stay at its end -->
       <div v-if="isSpaced" class="chip-editor__space" />
 
+      <!-- Why "Entfernen" is grey, said before the click (the last limit of a numeric state) -->
+      <p
+        v-if="canRemove && edit.keepReason"
+        id="chip-editor-keep-why"
+        class="chip-editor__keep"
+        data-keep-reason
+      >
+        {{ keepText }}
+      </p>
       <div v-if="canRemove || needsApply" class="chip-editor__buttons">
         <button
           v-if="canRemove"
           type="button"
           class="btn"
+          :disabled="Boolean(edit.keepReason)"
+          :title="edit.keepReason ? keepText : undefined"
+          :aria-describedby="edit.keepReason ? 'chip-editor-keep-why' : undefined"
+          data-chip-remove
           @click="emit('apply', undefined, edit.path)"
         >
           {{ t("flow.edit.remove") }}
@@ -292,6 +305,9 @@ const {
 
 const hasAny = computed(() => editor.value.type === "values" && editor.value.hasAny === true);
 /** Fixed in size, but without a list that fills it. */
+/** Why "Entfernen" is grey (R36-6): HA saves no numeric state without a limit. */
+const keepText = computed(() => (props.edit.keepReason ? t("flow.edit.keepLastLimit") : ""));
+
 const isSpaced = computed(
   () => isWide.value && editor.value.type !== "entity" && editor.value.type !== "rows",
 );
@@ -548,6 +564,14 @@ onMounted(async () => {
   flex: 1 1 auto;
   min-height: 0;
   max-height: none;
+}
+
+.chip-editor__keep {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: right;
 }
 
 .chip-editor__buttons {

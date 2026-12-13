@@ -79,10 +79,31 @@ export function fixedPlacesIn(flow: DisplayFlow): FixedPlace[] {
   return found;
 }
 
+/**
+ * Kinds of a value with two (R36-6, 0.17.0) that become a setting: "unter 30" (a number, or an
+ * entity's value), "um 07:00:00" (a time, or a helper's). The setting takes the fixed kind; a helper
+ * there is a thing of its own (R36-7). "ist" / "ist nicht" of a state stays fixed: no kind of value
+ * fits whatever entity is chosen for it.
+ */
+const FIXED_KINDS: ReadonlySet<string> = new Set(["number", "time"]);
+
+/** The selector a fixed value becomes; null for values that stay fixed. */
+function placeSelector(edit: ChipEdit): Selector | null {
+  const variants = edit.variants ?? [];
+  if (variants.length <= 1) return selectorForEdit(edit);
+  const fixedKind = variants[0]?.key ?? "";
+  if (edit.variant !== fixedKind || !FIXED_KINDS.has(fixedKind)) return null;
+  // A time trigger edits its times as rows: one time becomes a time, several stay
+  if (edit.editor.type === "rows") {
+    return typeof edit.value === "string" ? { kind: "time", options: {} } : null;
+  }
+  return selectorForEdit(edit);
+}
+
 function fixedPlace(block: DisplayBlock, chip: BlockChip): FixedPlace | null {
   if (chip.input || chip.formula || !chip.edit || chip.edit.value === undefined) return null;
-  if (chip.edit.wrap || (chip.edit.variants?.length ?? 0) > 1) return null;
-  const selector = selectorForEdit(chip.edit);
+  if (chip.edit.wrap) return null;
+  const selector = placeSelector(chip.edit);
   if (!selector) return null;
   return {
     path: chip.edit.path.join("."),

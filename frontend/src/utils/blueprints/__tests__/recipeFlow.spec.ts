@@ -376,6 +376,37 @@ describe("fixed values of an own blueprint", () => {
     expect(paths.every((path) => !path.startsWith("conditions.0"))).toBe(true);
   });
 
+  it("offers values with two kinds as the fixed kind (R36-6: „unter 30“, „um 07:00:00“)", () => {
+    const twoKinds: Recipe = {
+      ...recipe,
+      ingredients: [],
+      flow: {
+        triggers: [
+          { trigger: "numeric_state", entity_id: "sensor.lux", below: 30 },
+          { trigger: "time", at: "07:00:00" },
+          { trigger: "time", at: ["07:00:00", "08:00:00"] },
+          { trigger: "numeric_state", entity_id: "sensor.lux", above: "sensor.limit" },
+          { trigger: "state", entity_id: "light.flur", to: "on" },
+        ],
+        conditions: [{ condition: "time", after: "06:30:00" }],
+        actions: [],
+      },
+    };
+    const display = recipeDisplayFlow({ recipe: twoKinds, entityNames: {}, catalog: null, texts });
+    const fixed = fixedPlacesIn(display);
+
+    expect(fixed.map((place) => [place.path, place.selector.kind])).toEqual([
+      ["triggers.0.below", "number"],
+      ["triggers.1.at", "time"],
+      ["conditions.0.after", "time"],
+    ]);
+    // Several times stay fixed; a value of an entity is a thing (R36-7); a state stays fixed
+    const paths = fixed.map((place) => place.path);
+    expect(paths).not.toContain("triggers.2.at");
+    expect(paths).not.toContain("triggers.3.above");
+    expect(paths).not.toContain("triggers.4.to");
+  });
+
   it("gives each editor HA's selector, none for rows and things", () => {
     const edit = (editor: unknown) => ({ path: ["x"], title: "x", editor }) as never;
     expect(selectorForEdit(edit({ type: "number", min: 0, max: 100, unit: "%" }))).toEqual({

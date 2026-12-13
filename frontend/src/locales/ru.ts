@@ -634,6 +634,7 @@ const ru: MessageSchema = {
       addRow: "Ещё строка",
       addSentence: "Добавить фразу",
       noPunctuation: "Предложение не должно содержать каких-либо знаков препинания",
+      keepLastLimit: "Остаётся: Home Assistant нужна хотя бы одна граница — выше или ниже.",
       anyStateHint: "Любое состояние (игнорируя изменения атрибутов)",
       noValue: "пусто",
     },

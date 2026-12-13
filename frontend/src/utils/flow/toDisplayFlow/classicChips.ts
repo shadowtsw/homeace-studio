@@ -256,9 +256,25 @@ function classicEdit({ raw, field, kind, id, context }: ClassicField): ChipEdit 
     editor: withChoiceLabels({ editor, kind, context }),
     value: raw[field],
     isRemovable: !isRequiredClassicField({ field, kind }),
+    ...lastLimit({ raw, field, kind }),
     ...leaveOut,
     ...variantsOf({ raw, field, kind, path, editor, context }),
   };
+}
+
+/** The two limits of a numeric state: HA refuses one without either (lab 2025.8.0 and 2026.12.2). */
+const LIMITS: Record<string, string> = { above: "below", below: "above" };
+const NUMERIC_STATE = "numeric_state";
+
+/** "Entfernen" stays grey on the last limit of a numeric state, with the reason (R36-6). */
+function lastLimit({
+  raw,
+  field,
+  kind,
+}: Pick<ClassicField, "raw" | "field" | "kind">): Pick<ChipEdit, "keepReason"> {
+  const other = LIMITS[field];
+  const isLast = kind === NUMERIC_STATE && other !== undefined && raw[other] === undefined;
+  return isLast ? { keepReason: "lastLimit" } : {};
 }
 
 type VariantsOptions = Omit<ClassicField, "id"> & { path: ConfigPath; editor: ValueEditor };

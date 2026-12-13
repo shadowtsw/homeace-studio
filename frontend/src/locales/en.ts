@@ -626,6 +626,7 @@ const en: MessageSchema = {
       addRow: "Another row",
       addSentence: "Add sentence",
       noPunctuation: "You should not use punctuation in your sentence",
+      keepLastLimit: "Stays: Home Assistant needs one limit, above or below.",
       anyStateHint: "Any state (ignoring attribute changes)",
       noValue: "empty",
     },

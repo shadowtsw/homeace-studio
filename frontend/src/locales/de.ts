@@ -637,6 +637,7 @@ export default {
       addRow: "Weitere Zeile",
       addSentence: "Satz hinzufügen",
       noPunctuation: "Du solltest in deinem Satz keine Satzzeichen verwenden",
+      keepLastLimit: "Bleibt: Home Assistant braucht eine Grenze, über oder unter.",
       anyStateHint: "Beliebiger Zustand (Attributänderungen werden ignoriert)",
       noValue: "leer",
     },

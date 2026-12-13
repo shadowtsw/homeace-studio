@@ -269,6 +269,11 @@ typing would replace the whole list.
   `not_to`), and HA takes only one: `useFlowPopover.apply` sets the new one and removes the old one,
   unless the new place is around the old (a time replaces `at: { entity_id, offset }`). Nothing given in
   the new way leaves the value alone. Such a window has the size of its largest editor from the start.
+- **The last limit of a numeric state stays** (R36-6, 0.17.0): HA refuses a numeric state without
+  `above` and `below` (400 on saving, lab 2025.8.0 and 2026.12.2). With only one of them, its
+  "Entfernen" is grey (`ChipEdit.keepReason: "lastLimit"`, set in `classicChips.ts` `lastLimit`), with
+  the reason as tooltip and as a line above the buttons (`flow.edit.keepLastLimit`), the app's pattern
+  for "geht hier nicht". Same popover in the flow editor and in a blueprint's flow.
 - **A helper's time with an offset** is two chips; `wrap` puts both together, and without an offset only
   the ID is left. The offset is text ("-00:05:00"), HA's editor takes nothing else there.
 - **What HA takes only together or only alone** is not offered otherwise (`canAdd`): an offset of the sun

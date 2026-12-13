@@ -346,6 +346,48 @@ describe("recipe from an automation and back (round trip)", () => {
 });
 
 describe("making and fixing ingredients", () => {
+  it("makes a limit and a time setting and fills them in again (R36-6 round trip)", () => {
+    const config = {
+      alias: "Rollladen",
+      triggers: [
+        { trigger: "numeric_state", entity_id: "sensor.lux", below: 30 },
+        { trigger: "time", at: "07:00:00" },
+      ],
+      conditions: [],
+      actions: [{ action: "cover.close_cover", target: { entity_id: "cover.wohnzimmer" } }],
+    };
+    let recipe = recipeFromAutomation({ config, domain: "automation" });
+    for (const [key, kind, path, value] of [
+      ["grenze", "number", "triggers.0.below", 30],
+      ["uhrzeit", "time", "triggers.1.at", "07:00:00"],
+    ] as const) {
+      const change = makeIngredient(recipe, {
+        key,
+        name: key,
+        selector: { kind, options: {} },
+        role: INGREDIENT_ROLE.optional,
+        paths: [path],
+        default: value,
+      });
+      if (!change.isOk) throw new Error(change.problem);
+      recipe = change.recipe;
+    }
+
+    const tree = blueprintTree(recipe) as { triggers: unknown[] };
+    expect(tree.triggers).toEqual([
+      { trigger: "numeric_state", entity_id: "sensor.lux", below: { "!input": "grenze" } },
+      { trigger: "time", at: { "!input": "uhrzeit" } },
+    ]);
+    // Optional with the old value as default: filled in unchanged, or with new values
+    expect(fillRecipe({ recipe, values: {}, own: { alias: config.alias } }).config).toEqual(config);
+    const changed = fillRecipe({
+      recipe,
+      values: { grenze: 25, uhrzeit: "06:45:00" },
+      own: { alias: config.alias },
+    }).config as { triggers: Record<string, unknown>[] };
+    expect([changed.triggers[0]?.below, changed.triggers[1]?.at]).toEqual([25, "06:45:00"]);
+  });
+
   it("refuses different values, taken keys and missing places", () => {
     const recipe = recipeFromAutomation({ config: terraceLight(), domain: "automation" });
     const base = { name: "X", selector: { kind: "text", options: {} }, role: "required" as const };
