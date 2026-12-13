@@ -71,7 +71,7 @@ describe("HA's words of device blocks in a blueprint opened directly (0.17 Demo-
     vi.mocked(fetchDeviceWords).mockImplementation(({ domains }) =>
       Promise.resolve(
         Object.fromEntries(
-          domains.map((domain) => [
+          domains.map((domain): [string, Record<string, string>] => [
             domain,
             domain === "light"
               ? { "condition_type.is_off": "Wenn {entity_name} ausgeschaltet ist" }
