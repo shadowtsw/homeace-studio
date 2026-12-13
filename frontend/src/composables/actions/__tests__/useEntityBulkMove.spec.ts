@@ -184,6 +184,26 @@ describe("useEntityBulkMove: many entities in packets (0.17.0, F4/F5)", () => {
 
     expect(moveMock).toHaveBeenCalledWith({ entityIds: ["sensor.a"], categoryPath: null });
   });
+
+  it("the rows wait until the entities are read again, then the message comes", async () => {
+    const list = sensors(2);
+    const { bulk, moves, toasts } = setUp(list);
+    moveMock.mockImplementation(answer("moved"));
+    let loaded!: () => void;
+    vi.spyOn(useLookupsStore(), "loadEntities").mockImplementation(
+      () => new Promise<void>((resolve) => (loaded = resolve)),
+    );
+
+    const running = bulk.move({ entityIds: list.map((e) => e.entityId), categoryPath: "Klima" });
+    await flushPromises();
+    expect(moves.isMoving("sensor.s0")).toBe(true);
+    expect(toasts.toasts).toHaveLength(0);
+
+    loaded();
+    await running;
+    expect(moves.isMoving("sensor.s0")).toBe(false);
+    expect(toasts.toasts).toHaveLength(1);
+  });
 });
 
 describe("useEntityBulkMove: „Rückgängig“ (0.17.0, Demo-Fund 4)", () => {

@@ -150,14 +150,16 @@ export function useEntityBulkMove(): EntityBulkMove {
     }
 
     const ids = toMove.map((entity) => entity.entityId);
+    const run = moves.start({ target: categoryPath, ids });
     isBusy.value = true;
     let result: SendResult;
 
     try {
-      result = await sendInPackets({ ids, categoryPath });
+      result = await sendInPackets({ ids, categoryPath, run });
       // Read them again so list and tree show the new folders; the rows stay faded until then
       await lookups.loadEntities(true);
     } finally {
+      moves.finish(run);
       isBusy.value = false;
     }
 
@@ -180,40 +182,40 @@ export function useEntityBulkMove(): EntityBulkMove {
     });
   }
 
-  /** Sends `ids` into the folder, packet by packet, with the folder's counter; reads nothing again. */
+  /**
+   * Sends `ids` into the folder, packet by packet; the folder's counter of `run` moves on. Reads
+   * nothing again and leaves the run open: the rows wait until the caller has read them again.
+   */
   async function sendInPackets({
     ids,
     categoryPath,
+    run,
   }: {
     ids: readonly string[];
     categoryPath: string | null;
+    run: number;
   }): Promise<SendResult> {
-    const run = moves.start({ target: categoryPath, ids });
     const result: SendResult = { movedIds: [], already: 0, failedIds: [], reason: "" };
 
-    try {
-      // One packet after another: two at once could both create the same new folder in HA
-      for (const [index, packet] of packets(ids, ENTITY_MOVE_PACKET).entries()) {
-        try {
-          const answers = await moveEntitiesToFolder({ entityIds: packet, categoryPath });
-          for (const { entityId, status } of answers) {
-            if (status === ENTITY_MOVE_STATUS.moved) result.movedIds.push(entityId);
-            else if (status === ENTITY_MOVE_STATUS.unchanged) result.already += 1;
-            else {
-              result.failedIds.push(entityId);
-              result.reason ||= reasonOf(status);
-            }
+    // One packet after another: two at once could both create the same new folder in HA
+    for (const [index, packet] of packets(ids, ENTITY_MOVE_PACKET).entries()) {
+      try {
+        const answers = await moveEntitiesToFolder({ entityIds: packet, categoryPath });
+        for (const { entityId, status } of answers) {
+          if (status === ENTITY_MOVE_STATUS.moved) result.movedIds.push(entityId);
+          else if (status === ENTITY_MOVE_STATUS.unchanged) result.already += 1;
+          else {
+            result.failedIds.push(entityId);
+            result.reason ||= reasonOf(status);
           }
-          moves.step(run, packet.length);
-        } catch (error) {
-          // HA or the connection refused the packet: the rest is not tried, all of it is named
-          result.failedIds.push(...ids.slice(index * ENTITY_MOVE_PACKET));
-          result.reason ||= messages.textFor({ error, fallback: t("errors.actionFailed") });
-          break;
         }
+        moves.step(run, packet.length);
+      } catch (error) {
+        // HA or the connection refused the packet: the rest is not tried, all of it is named
+        result.failedIds.push(...ids.slice(index * ENTITY_MOVE_PACKET));
+        result.reason ||= messages.textFor({ error, fallback: t("errors.actionFailed") });
+        break;
       }
-    } finally {
-      moves.finish(run);
     }
 
     return result;
@@ -225,15 +227,19 @@ export function useEntityBulkMove(): EntityBulkMove {
    */
   async function moveBack(back: readonly MoveBack[]): Promise<void> {
     const failed = { count: 0, reason: "" };
+    const groups = [...byFolder(back)];
+    // Every row waits from the start until all are read again, each folder counts its own
+    const runs = groups.map(([categoryPath, ids]) => moves.start({ target: categoryPath, ids }));
     isBusy.value = true;
     try {
-      for (const [categoryPath, ids] of byFolder(back)) {
-        const result = await sendInPackets({ ids, categoryPath });
+      for (const [index, [categoryPath, ids]] of groups.entries()) {
+        const result = await sendInPackets({ ids, categoryPath, run: runs[index] ?? 0 });
         failed.count += result.failedIds.length;
         failed.reason ||= result.reason;
       }
       await lookups.loadEntities(true);
     } finally {
+      runs.forEach((run) => moves.finish(run));
       isBusy.value = false;
     }
 

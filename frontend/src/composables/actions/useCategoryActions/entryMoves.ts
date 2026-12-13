@@ -88,19 +88,22 @@ export function useEntryMoves({
   async function moveEntitiesBack(back: readonly MoveBack[]): Promise<void> {
     isBusy.value = true;
     const failed: { entityId: string; error: unknown }[] = [];
+    // The rows wait until the entities are read again, as after the move itself
+    const runs = back.map(({ entityId, categoryPath }) =>
+      moves.start({ target: categoryPath, ids: [entityId] }),
+    );
     try {
-      for (const { entityId, categoryPath } of back) {
-        const run = moves.start({ target: categoryPath, ids: [entityId] });
+      for (const [index, { entityId, categoryPath }] of back.entries()) {
         try {
           await moveEntityToFolder({ entityId, categoryPath });
         } catch (error) {
           failed.push({ entityId, error });
-        } finally {
-          moves.finish(run);
         }
+        moves.step(runs[index] ?? 0, 1);
       }
       await lookups.loadEntities(true);
     } finally {
+      runs.forEach((run) => moves.finish(run));
       isBusy.value = false;
     }
     reportBack(failed);
