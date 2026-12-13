@@ -27,6 +27,56 @@ describe("checkAdopt", () => {
     expect(result.missing.length).toBeGreaterThan(0);
   });
 
+  describe("an entity in a formula reads it through a bridge (R36-3)", () => {
+    const withFormula = (quote = "'", below = -20) => ({
+      alias: "Flur",
+      triggers: [{ trigger: "state", entity_id: "binary_sensor.hall_motion", to: "on" }],
+      conditions: [
+        {
+          condition: "template",
+          value_template: `{{ states(${quote}sensor.outside_temperature${quote}) | float(0) > ${below} }}`,
+        },
+      ],
+      actions: [
+        { action: "light.turn_on", target: { entity_id: "light.hall" } },
+        {
+          action: "notify.notify",
+          data: { message: `{{ states(${quote}sensor.outside_temperature${quote}) }} Grad` },
+        },
+      ],
+    });
+    const made = () =>
+      withThingsAsIngredients({
+        recipe: recipeFromAutomation({ config: withFormula(), domain: "automation" }),
+        nameOf: (thing) => String(thing.value),
+      });
+
+    it("the bridge itself is no difference: it runs the same", () => {
+      const { recipe, values } = made();
+      expect(recipe.ingredients.some((item) => (item.bridges ?? []).length > 0)).toBe(true);
+      expect(checkAdopt({ recipe, values, config: withFormula() }).isSame).toBe(true);
+    });
+
+    it("double quotes in the automation count the same as single ones", () => {
+      const { recipe, values } = made();
+      expect(checkAdopt({ recipe, values, config: withFormula('"') }).isSame).toBe(true);
+    });
+
+    it("a real difference in the formula still warns", () => {
+      const { recipe, values } = made();
+      expect(checkAdopt({ recipe, values, config: withFormula("'", -10) }).isSame).toBe(false);
+    });
+
+    it("another entity as the value still warns", () => {
+      const { recipe, values } = made();
+      const key = recipe.ingredients.find((item) => (item.bridges ?? []).length > 0)?.key ?? "";
+      expect(
+        checkAdopt({ recipe, values: { ...values, [key]: "sensor.garden" }, config: withFormula() })
+          .isSame,
+      ).toBe(false);
+    });
+  });
+
   it("says when another default would change what it does", () => {
     const made = terraceRecipe();
     const change = openPlace(made.recipe, {
