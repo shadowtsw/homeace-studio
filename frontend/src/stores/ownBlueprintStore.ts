@@ -37,6 +37,7 @@ import {
 } from "@/services/blueprintsService";
 import { FLOW_MODES, type FlowChange } from "@/types/editor";
 import { blueprintKey } from "@/utils/blueprints/blueprintList";
+import { thingListKey } from "@/utils/blueprints/ingredientText";
 import { modeOf } from "@/utils/blueprints/ownChanges";
 import { markedFlow, markOf, targetKeysOf, unmarkedFlow } from "@/utils/blueprints/recipeFlow";
 import { thingIdOf, thingName, thingNames } from "@/utils/blueprints/thingNames";
@@ -95,6 +96,11 @@ export type OwnDraft = {
   ops: FlowOp[];
   /** "Version N zurückholen": the draft holds that version's content (E3 a). */
   restoredFrom?: number;
+  /**
+   * The hash of the file the draft started from (`BlueprintView.fileHash`): when the file holds
+   * another one now (changed outside, or saved in a second tab), saving overwrites that (R36-1/2).
+   */
+  baseHash: string | null;
 };
 
 /** "Blueprint daraus machen": the draft and the automation it came from. */
@@ -123,9 +129,14 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
   const isSaving = ref(false);
   const isStarting = ref(false);
 
-  function newDraft(target: BlueprintRef | null, recipe: Recipe): OwnDraft {
+  function newDraft(
+    target: BlueprintRef | null,
+    recipe: Recipe,
+    baseHash = null as string | null,
+  ): OwnDraft {
     return {
       target,
+      baseHash,
       base: plainCopy(recipe),
       recipe: plainCopy(recipe),
       was: {},
@@ -135,12 +146,15 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     };
   }
 
-  /** The draft of an own blueprint, made from its saved recipe the first time. */
-  function draftFor(target: BlueprintRef, saved: Recipe): OwnDraft {
+  /**
+   * The draft of an own blueprint, made from its saved recipe the first time; `fileHash`: the
+   * file's hash as read with it.
+   */
+  function draftFor(target: BlueprintRef, saved: Recipe, fileHash: string | null = null): OwnDraft {
     const key = blueprintKey(target);
     const known = drafts.value[key];
     if (known) return known;
-    drafts.value = { ...drafts.value, [key]: newDraft(target, saved) };
+    drafts.value = { ...drafts.value, [key]: newDraft(target, saved, fileHash) };
     return drafts.value[key] as OwnDraft;
   }
 
@@ -198,6 +212,8 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
               ? t("blueprints.own.sameName.deviceInArea", { name, area })
               : t("blueprints.own.sameName.inArea", { name, area }),
           number: ({ name, number }) => t("blueprints.own.sameName.numbered", { name, number }),
+          list: ({ domain, count }) =>
+            t(thingListKey({ domain, isCounted: true }), { count }, count),
         },
       });
       const deviceClass = new Map(

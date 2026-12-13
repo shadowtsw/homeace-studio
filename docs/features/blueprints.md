@@ -54,6 +54,7 @@ Not yet: helpers for durations, "Ansehen, was sich ändert" before replacing a b
 | Reader: tree → model (inputs flat with section, places, formulas, unused, undefined) | `core/blueprints/readBlueprint.ts` |
 | Selector → field kind, thing filters (new `filter:` and old fields), matching against facts | `core/blueprints/selectors.ts` |
 | Recipe: from blueprint / automation, back to a blueprint tree, fill in, make / fix ingredients, things in a flow | `core/blueprints/recipe.ts` |
+| Where HA reads an entity ID in place of a value (`at`, `above`, `state` of an input helper, …) | `core/blueprints/entityValues.ts` |
 | Fill in like HA's `blueprint/substitute` (values, defaults, own keys on top) | `core/blueprints/substitute.ts` |
 | Formulas: variables a template reads, quoted entity → variable, bridges | `core/blueprints/formulas.ts` |
 | Which value kinds a place takes (fixed / helper entity / formula) | `core/blueprints/valueModes.ts` |
@@ -106,7 +107,7 @@ Not yet: helpers for durations, "Ansehen, was sich ändert" before replacing a b
 | Recipe as one page: card (need / plug / settings) and the app's flow view | `components/blueprints/RecipeView.vue`, `RecipeCard.vue`, `RecipeTile.vue`, `IngredientWindow.vue` |
 | The flow with places: `!input` → marker → chips, formulas, slot blocks | `utils/blueprints/recipeFlow.ts`, `composables/blueprints/useRecipeFlow.ts`, `recipeMarks.ts`, `FlowBlock.vue` |
 | Filling in (A3): form state, suggestions per area, the cards "Identität" (name, icon, labels) and "Ort" (folder, area) and the row "Gleich einschalten" (0.17-Fund 1, `FormSection`), create | `stores/blueprintFillStore.ts`, `components/blueprints/BlueprintFill.vue` |
-| A tile's words for a thing ("ein Bewegungsmelder"; domain and device class → `blueprints.thing.*`) | `utils/blueprints/ingredientText.ts` (`thingWordKey`) |
+| A tile's words for a thing ("ein Bewegungsmelder"; domain and device class → `blueprints.thing.*`; a field of several by their shared domain → `blueprints.things.*`, "Lampen", R36-9) | `utils/blueprints/ingredientText.ts` (`thingWordKey`, `thingListKey`) |
 | Navigation counts of what fits while a thing or a helper value is marked | `fitCountsFor`, `helperFitCountsFor` in `fillCandidates.ts`, used by `StudioNav.vue` |
 | "Nur meine" (large blueprint, finished entry): switch, kept tiles; what counts as own | `RecipeCard.vue` (`isMine` from `composables/blueprints/useValueTiles.ts`, used by `BlueprintValuesView.vue`) |
 | A helper in place of a value: which helpers, ID or formula, read back | `utils/blueprints/helperValues.ts` (on `valueModesAt`) |
@@ -128,7 +129,7 @@ Not yet: helpers for durations, "Ansehen, was sich ändert" before replacing a b
 | Drafts of own blueprints (B new, E existing): modes, words, flow changes, save, switch over | `stores/ownBlueprintStore.ts` |
 | B page ("Blueprint daraus machen"): name, recipe, save line, then "umstellen" | `components/blueprints/OwnBlueprintNew.vue` (opened from `EntryDetailHeader.vue` and the entry's context menu, shown by `StudioDetail.vue`) |
 | Editing on the recipe page: drag zones, "Fest eingestellt", window with mode switch, context menu on places | `RecipeView.vue` with `composables/blueprints/useRecipePlaces.ts` (modes, dragging, context menu) and `useRecipeFlowEdit.ts` (flow editor: changes, "Welche Zutat?", "Wert ändern"), `RecipeCard.vue`, `FixedTile.vue`, `IngredientWindow.vue`, `utils/blueprints/placeMenu.ts` |
-| Fixed values in the flow (chips with an editor), marker flow back to `!input` | `utils/blueprints/ownPlaces.ts`, `unmarkedFlow` in `utils/blueprints/recipeFlow.ts` |
+| Fixed values in the flow (chips with an editor; a value with two kinds as its fixed kind, R36-6: "unter 30" → number, "um 07:00:00" → time, several times and "ist / ist nicht" stay fixed; for a state the value editor of the recipe page says why, `isFixedState` → `FlowView` → `ChipEditorPopover` `note`, owner 13.12.), marker flow back to `!input` | `utils/blueprints/ownPlaces.ts` (`placeSelector`, `isFixedState`), `unmarkedFlow` in `utils/blueprints/recipeFlow.ts` |
 | The save line's list of changes | `utils/blueprints/ownChanges.ts`, `composables/blueprints/useOwnChangeText.ts` |
 | The card "Identität" (name, explanation, author, source) in B and on every own blueprint | `components/blueprints/OwnIdentityCard.vue`, `editIdentity` in `stores/ownBlueprintStore.ts` |
 | "Blueprint teilen": the page, its state (open, decisions, check, jump), where a finding is changed, framed lines | `components/blueprints/BlueprintShare.vue` (button in `BlueprintDetail.vue`, shown by `StudioDetail.vue`), `stores/blueprintShareStore.ts`, `utils/blueprints/shareBits.ts`, `goTo` in `RecipeView.vue`, `utils/downloadText.ts` |
@@ -230,9 +231,15 @@ checks the value again.
 **Own blueprint** (B): "Blueprint daraus machen" (head of an automation or script without a blueprint,
 or its context menu) → `ownBlueprint.startFromEntry` → `recipeFromAutomation` +
 `withThingsAsIngredients` → `OwnBlueprintNew`: things required, everything else under "Fest
-eingestellt". Ingredients are named after their thing (`utils/blueprints/thingNames.ts`):
+eingestellt". A helper in place of a value is a thing too (R36-7, 0.17.0, `core/blueprints/entityValues.ts`):
+`at` / `after` / `before` at an entity (`input_datetime.weckzeit`), `above` / `below` at an entity
+(`input_number.lux_schwelle`), and `state` of a state condition at an input helper (HA compares with that
+helper's state; other entity IDs there stay text). A list of a time and a helper stays fixed (it is no
+one kind), sharing still names the helper. Ingredients are named after their thing (`utils/blueprints/thingNames.ts`):
 an entity by its name, a device by the device (from `lookups.deviceContext` and the flow's
-`deviceNames`), an area by the area. A device or area whose name another thing of the flow has gets
+`deviceNames`), an area by the area, a list of two or more entities by kind and count (R36-9,
+0.17.0: "2 Lampen", "3 Entitäten" for mixed kinds; `entityListOf`, words `blueprints.thingCount.*`, not
+by its first entity). A device or area whose name another thing of the flow has gets
 `blueprints.own.sameName` ("Floor lamp (Gerät)"). Names still the same get the area (entities from
 the entity list, devices from `GET /api/devices`): "Floor lamp (Wohnzimmer)", a device "Floor lamp
 (Gerät, Wohnzimmer)"; still the same, a number from the second on ("Floor lamp 2", never a name in
@@ -276,6 +283,17 @@ plan it asks first has something not shown yet (see below): then that line shows
 saves. While the draft has changes, `BlueprintDetail` (`useOwnSave`) asks `POST …/own/plan` 0.8 s after the last
 change (`preview`) and shows above the save line which versions would drop for the size, and, with
 no dialog to come, that the file was changed outside HomeAce (`planNotices`).
+**Changed meanwhile** (R36-1/2): the draft keeps the hash of the file it was read with
+(`OwnDraft.baseHash` from `GET …/read`); when the plan's `fileHash` differs (changed in HA, or
+saved in a second tab), the save line's note says `save.remoteChanged` as in the other editors
+(`hasRemoteChange`), the dialog shows it as a notice (`behind`), "Was sich ändert" compares the
+draft with the plan's `currentRecipe` (compare lines of the tab "Versionen", mode always named:
+`fileChanges`, "Licht einschalten: Flur · Helligkeit 45 % → 30 %"), and the numbers come from
+the plan (`current`). HA says nothing live when a blueprint file changes: the plan is asked again
+0.8 s after each change, when the tab comes back to the front, and on the save click (no users:
+the first click shows the sentence, the next saves). A draft without changes does not follow the
+file on its own; its first change shows the sentence. The version's note keeps the save line's
+words (what the owner changed).
 
 **Next version** (E, dialog "Für welche Automationen soll Version N gelten?"):
 `useOwnSave.askSave` (in `BlueprintDetail`) → `POST …/own/plan` and `POST …/flows/running` → `VersionTargetDialog`
@@ -321,7 +339,9 @@ HomeAce's backend but the check; nothing is written.
 
 **Findings** (`core/blueprints/privateBits.ts`): fixed entity, device, area, floor and label IDs (in
 the flow, in defaults of ingredients, quoted or `states.x.y` in formulas), `person.*`, `zone.*` but
-`zone.home`, a registry ID (32 hex) under `entity_id` (device blocks keep those), `notify.mobile_app_*`, `webhook_id`, addresses (shown without query), coordinates, and
+`zone.home`, a registry ID (32 hex) under `entity_id` (device blocks keep those), helpers in place of a
+value (`at`, `after`, `before`, `above`, `below`, `state` of an input helper; R36-7: before, "Teilen" said
+"Nichts Persönliches gefunden" for `at: input_datetime.weckzeit`), `notify.mobile_app_*`, `webhook_id`, addresses (shown without query), coordinates, and
 keys: values under key names like `token` / `password` / `api_key`, keys in an address's query,
 `Bearer …`, and long runs mixing letters and digits (at least 24 characters, 4 changes between
 letters and digits, so names made of words stay out). Also the words of the blueprint and of its

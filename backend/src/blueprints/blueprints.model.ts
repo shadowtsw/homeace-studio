@@ -44,8 +44,16 @@ export type CheckedBlueprint =
   | { isOk: true; recipe: Recipe; text: GateTexts; actions: FlowActions; looks: Look[] }
   | { isOk: false; problems: GateProblem[] };
 
-/** An installed blueprint read through HA, shown as a recipe (scene A2). */
-export type BlueprintView = { summary: BlueprintSummary; checked: CheckedBlueprint };
+/**
+ * An installed blueprint read through HA, shown as a recipe (scene A2). `fileHash`: the file as
+ * HA handed it back (null when HomeAce cannot read it); an own blueprint's draft keeps it, and the
+ * save plan tells by it whether the file changed since (R36-1, R36-2).
+ */
+export type BlueprintView = {
+  summary: BlueprintSummary;
+  checked: CheckedBlueprint;
+  fileHash?: string | null;
+};
 
 /** A text from outside (file, link, pasted) after the check, before anything is saved (scene A5). */
 export type ImportPreview = CheckedBlueprint & {

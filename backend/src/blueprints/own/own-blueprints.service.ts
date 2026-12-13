@@ -83,6 +83,19 @@ export type UpdatePlan = {
   outside: number | null;
   /** Versions that drop out because all together would grow too large, oldest first. */
   dropping: number[];
+  /**
+   * The version the main file holds now: `outside` when it was changed outside, else the newest
+   * saved one. Automations staying on the version so far keep this one (R36-2: a second tab may
+   * have saved meanwhile).
+   */
+  current: number;
+  /** The recipe the main file holds now, for "Was sich ändert" against it (R36-1). */
+  currentRecipe: Recipe | null;
+  /**
+   * The hash of the main file now, as `GET /blueprints/read` hands it out: a draft read at another
+   * hash is based on an older state, and saving it overwrites what changed since.
+   */
+  fileHash: string | null;
 };
 
 /** What saving a new version means for one automation on the main file (dialog "Version N"). */
@@ -247,7 +260,7 @@ export class OwnBlueprintsService {
   }: BlueprintRef & { recipe: unknown; note?: string; user?: VersionUser }): Promise<UpdatePlan> {
     const history = await this.requireMainHistory(ref);
     const next = await this.checkedFor(ref.domain, recipe);
-    const outside = await this.outsideChange(ref, history);
+    const { outside, hash } = await this.mainNow(ref, history);
     const users = await this.blueprints.users(ref);
 
     const rows = await Promise.all(
@@ -264,11 +277,15 @@ export class OwnBlueprintsService {
       user,
       at: this.now(),
     });
+    const latest = latestVersion(history);
     return {
       rows,
       next: planned.next,
       outside: planned.outside,
       dropping: planned.dropped,
+      current: planned.outside ?? latest?.number ?? 1,
+      currentRecipe: outside ?? latest?.recipe ?? null,
+      fileHash: hash,
     };
   }
 
@@ -589,10 +606,18 @@ export class OwnBlueprintsService {
    * HomeAce cannot read as a recipe cannot be kept as a version; it is overwritten as before.
    */
   private async outsideChange(ref: BlueprintRef, history: OwnHistory): Promise<Recipe | null> {
-    if (!history.fileHash) return null;
+    return (await this.mainNow(ref, history)).outside;
+  }
+
+  /** The main file now: its recipe when changed outside HomeAce ({@link outsideChange}), its hash. */
+  private async mainNow(
+    ref: BlueprintRef,
+    history: OwnHistory,
+  ): Promise<{ outside: Recipe | null; hash: string | null }> {
     const { view, hash } = await this.blueprints.readFile(ref);
-    if (hash === null || hash === history.fileHash || !view.checked.isOk) return null;
-    return view.checked.recipe;
+    const isSame = !history.fileHash || hash === null || hash === history.fileHash;
+    if (isSame || !view.checked.isOk) return { outside: null, hash };
+    return { outside: view.checked.recipe, hash };
   }
 
   /**

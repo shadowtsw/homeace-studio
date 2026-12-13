@@ -81,6 +81,11 @@
       :is-technical-details-visible="isTechnicalDetailsVisible"
       :used-ids="usedEntityIds"
       :area-id="areaId"
+      :note="
+        isRecipe && isEditable && isFixedState(openEdit.edit)
+          ? t('flow.edit.stateStaysFixed')
+          : null
+      "
       @apply="(value, path) => apply({ value, path })"
       @apply-area="(areaPath, areaId) => applyArea({ areaPath, areaId })"
       @close="close"
@@ -107,6 +112,7 @@ import {
   type FlowKind,
 } from "@/types/editor";
 import type { SegmentedOption } from "@/types/segmented";
+import { isFixedState } from "@/utils/blueprints/ownPlaces";
 import { dropKey } from "@/utils/flow/dropTargets";
 import { entityIdsInFlow } from "@/utils/flow/entityIdsInFlow";
 import type { BlockRunState } from "@/utils/runs/runStates";
