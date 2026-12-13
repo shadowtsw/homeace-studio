@@ -87,12 +87,8 @@
           />
         </div>
 
-        <!-- A schedule's week is a work surface like the flow: 980 px (docs/ui/layout.md) -->
-        <div
-          v-else-if="activeTab === DETAIL_TAB.settings"
-          class="entry-detail__body"
-          :class="{ 'entry-detail__body--work': entry.domain === 'schedule' }"
-        >
+        <!-- Settings use the width; a schedule's week too: more room per hour (owner 13.12.) -->
+        <div v-else-if="activeTab === DETAIL_TAB.settings" class="entry-detail__body">
           <GroupSettingsView
             v-if="entry.isGroupHelper"
             :entry="entry"
@@ -287,8 +283,8 @@ const hasProblemFinding = computed(() =>
 }
 
 /* Flow and scene are work surfaces: their rows keep "⋮" and "+ Option" near the text, so they
-   stay at 980 px for now (owner 12.12.). The other tabs use the width (docs/ui/layout.md →
-   "Wide screens"). */
+   stay at 980 px for now (owner 12.12.). The other tabs use the width, a schedule's week too
+   (owner 13.12.; docs/ui/layout.md → "Wide screens"). */
 .entry-detail__body--work {
   max-width: 980px;
 }
