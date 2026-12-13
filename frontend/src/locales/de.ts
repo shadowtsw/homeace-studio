@@ -73,8 +73,8 @@ export default {
       },
       saving: {
         title: "Speichern",
-        text: "Nichts geht nach Home Assistant, bevor du „In HA speichern“ klickst. Einträge mit ungespeicherten Änderungen haben einen gelben Punkt in der Liste.",
-        more: "Deine Änderungen bleiben erhalten, wenn du den Tab oder den Eintrag wechselst. Schließt du den Browser-Tab, fragt HomeAce vorher nach.",
+        text: "Änderungen an einem Ablauf, einer Szene oder den Einstellungen eines Helfers gehen erst nach Home Assistant, wenn du „In HA speichern“ klickst. Einträge mit ungespeicherten Änderungen haben einen Punkt in der Liste. Einzelne Aktionen wirken sofort, etwa Ziehen in einen Ordner oder Bereich, Umbenennen in der Liste, Ein- und Ausschalten und das Bearbeiten eines Labels.",
+        more: "Deine Änderungen bleiben erhalten, wenn du den Tab oder den Eintrag wechselst. Schließt du den Browser-Tab, fragt HomeAce vorher nach. Ebenfalls sofort: Verschieben und Labels über das Rechtsklick-Menü oder für angehakte Zeilen, Ausblenden, Aliase, Anlegen und Löschen. Die Karten unter „Eigenschaften“ haben ihr eigenes „Speichern“. Mit „Szenen automatisch speichern“ speichern sich Szenen von selbst.",
       },
       scenes: {
         title: "Szenen bearbeiten schaltet nichts",
@@ -98,7 +98,7 @@ export default {
       },
       whereStored: {
         title: "Was wo gespeichert wird",
-        text: "Was du bewusst einstellst, folgt dir auf jedes Gerät: Sprache, Theme und eigene Themes, Technische Details, Szenen automatisch speichern, Durchläufe merken, Details beim Öffnen eines Eintrags.",
+        text: "Was du bewusst einstellst, folgt dir auf jedes Gerät: Sprache, Theme und eigene Themes, Technische Details, Labels in der Liste, Szenen automatisch speichern, Durchläufe merken, Details beim Öffnen eines Eintrags.",
         more: "Auf diesem Gerät bleiben die Helligkeit, weil sie vom Gerät abhängt, und was HomeAce sich von selbst merkt: Spaltenbreiten, eingeklappte Details, Ordner oder Bereiche, gewählte Filter. Öffnest du HomeAce ohne Home Assistant davor, gilt alles nur auf diesem Gerät. Für das ganze Haus gelten die Batterie-Einstellungen: Schwelle, Regeln, Batterietypen und „Nicht überwachen“. Sie liegen bei HomeAce und sind in den Backups von Home Assistant enthalten.",
       },
       filters: {

@@ -76,8 +76,8 @@ const es: MessageSchema = {
       },
       saving: {
         title: "Guardar",
-        text: "Nada llega a Home Assistant hasta que pulsas “Guardar en HA”. Las entradas con cambios sin guardar tienen un punto amarillo en la lista.",
-        more: "Tus cambios se mantienen al cambiar de pestaña o de entrada. Si cierras la pestaña del navegador, HomeAce pregunta antes.",
+        text: "Los cambios en un flujo, una escena o los ajustes de un ayudante llegan a Home Assistant solo cuando pulsas “Guardar en HA”. Las entradas con cambios sin guardar tienen un punto en la lista. Las acciones sueltas se aplican al momento, por ejemplo arrastrar a una carpeta o un área, renombrar en la lista, activar o desactivar y editar una etiqueta.",
+        more: "Tus cambios se mantienen al cambiar de pestaña o de entrada. Si cierras la pestaña del navegador, HomeAce pregunta antes. También al momento: mover y las etiquetas desde el menú del clic derecho o para las filas marcadas, ocultar, alias, crear y borrar. Las tarjetas de “Propiedades” tienen su propio “Guardar”. Con “Guardar escenas automáticamente”, las escenas se guardan solas.",
       },
       scenes: {
         title: "Editar escenas no enciende nada",
@@ -101,7 +101,7 @@ const es: MessageSchema = {
       },
       whereStored: {
         title: "Qué se guarda dónde",
-        text: "Lo que ajustas a propósito te sigue a todos tus dispositivos: idioma, tema y temas propios, detalles técnicos, guardar escenas automáticamente, ejecuciones guardadas, detalles al abrir una entrada.",
+        text: "Lo que ajustas a propósito te sigue a todos tus dispositivos: idioma, tema y temas propios, detalles técnicos, etiquetas en la lista, guardar escenas automáticamente, ejecuciones guardadas, detalles al abrir una entrada.",
         more: "El brillo se queda en este dispositivo, porque depende de él, y también lo que HomeAce recuerda por sí solo: ancho de columnas, detalles plegados, carpetas o áreas, filtros elegidos. Si abres HomeAce sin pasar por Home Assistant, todo se aplica solo en este dispositivo. Los ajustes de las baterías valen para toda la casa: umbral, reglas, tipos de batería y “No vigilar”. Los guarda HomeAce y están incluidos en las copias de seguridad de Home Assistant.",
       },
       filters: {
