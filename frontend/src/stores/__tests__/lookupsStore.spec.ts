@@ -1,9 +1,12 @@
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { nextTick } from "vue";
 
 import { fetchEntities } from "@/services/editorService";
+import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import type { EntityOption } from "@/types/editor";
+import type { Entry } from "@/types/entry";
 
 vi.mock("@/services/editorService", () => ({
   fetchEntities: vi.fn<() => Promise<EntityOption[]>>(),
@@ -74,5 +77,52 @@ describe("lookupsStore.loadEntities", () => {
     await lookups.loadEntities(true);
 
     expect(idsOf(lookups.entities)).toEqual(["light.back"]);
+  });
+});
+
+describe("lookupsStore: one source for names (finding 10)", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.mocked(fetchEntities).mockReset();
+  });
+
+  const script = (name: string): EntityOption =>
+    ({
+      entityId: "script.licht_dunkel_2",
+      name,
+      shortName: name,
+      domain: "script",
+    }) as EntityOption;
+
+  it("takes the name of a renamed entry from the list without reading HA again", async () => {
+    vi.mocked(fetchEntities).mockResolvedValue([script("Licht dunkel (Kopie)")]);
+    const entriesStore = useEntriesStore();
+    entriesStore.entries = [
+      { entityId: "script.licht_dunkel_2", name: "Licht dunkel (Kopie)" } as Entry,
+    ];
+    const lookups = useLookupsStore();
+    await lookups.loadEntities();
+
+    // Renamed in "Eigenschaften": the list has the new name at once
+    entriesStore.entries = [{ entityId: "script.licht_dunkel_2", name: "Licht hell" } as Entry];
+    await nextTick();
+
+    expect(lookups.entityNames["script.licht_dunkel_2"]).toBe("Licht hell");
+    expect(lookups.entities[0]?.shortName).toBe("Licht hell");
+    // The open flow names it so too, over the names it brought from the backend
+    expect(lookups.entryNames["script.licht_dunkel_2"]).toBe("Licht hell");
+    expect(fetchEntities).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the list's name when HA's answer comes in later", async () => {
+    vi.mocked(fetchEntities).mockResolvedValue([script("Licht dunkel (Kopie)")]);
+    useEntriesStore().entries = [
+      { entityId: "script.licht_dunkel_2", name: "Licht hell" } as Entry,
+    ];
+    const lookups = useLookupsStore();
+
+    await lookups.loadEntities(true);
+
+    expect(lookups.entityNames["script.licht_dunkel_2"]).toBe("Licht hell");
   });
 });

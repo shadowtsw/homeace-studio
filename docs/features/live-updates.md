@@ -50,6 +50,17 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
   time: fresh reloads asked for meanwhile become a single one after it. An older answer never
   overwrites a newer one, and a busy HA does not pile up requests. Sending the changed states along
   instead of reloading is a planned later step.
+- **One source for names (finding 10, 0.17.0):** the name of an entry (automation, script, scene,
+  helper) is the one the list has (`entriesStore`). The entity list takes it over on every change of
+  the list and after each load (`withEntryNames` in `utils/entries/entryNames.ts`, watched in
+  `lookupsStore`), without reading HA again. So everything that names entities from `lookups`
+  (blocks dragged into a flow, chips, pickers, the scene picker, group members, blueprint tiles,
+  formulas, run texts) follows a rename in "Eigenschaften", the rename dialog or HA (live) at once.
+  Before, a script duplicated and renamed showed "… (Kopie)" in a block dragged into a flow. Plain
+  entities have no entry; renaming one in its details reads the entity list again (`useEntityActions`).
+  In the open flow the entry names (`lookups.entryNames`) win last, also over the `entityNames` the
+  flow brought from the backend when it was opened (`useDisplayFlow`), so blocks it already had follow
+  too, with an unsaved draft as well.
 - The open flow (`editorStore.refreshFlow`) follows the same rule: an older answer, or one asked before
   the last save, never replaces a newer flow. Own saves send a live message too, and HA may still
   answer the old config to the reload it starts; for at most 30 s, then the open flow is read once more
