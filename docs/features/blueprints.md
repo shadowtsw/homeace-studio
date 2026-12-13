@@ -251,7 +251,7 @@ or the window's switch (`ownEdit.ts`: `openPlace`, `setRole`, `fixPlace`). Save 
 /api/blueprints/own` → worker check (`checkRecipe`) → free path in `homeace/` → `blueprint/save`
 without overwrite → version 1 in its history. The automation stays as it was.
 
-**Switching over** (right after B): "Automation auf die Blueprint umstellen …" → the confirm dialog
+**Switching over** (right after B): "Automation auf die Blueprint umstellen …" (for a script "Skript auf die Blueprint umstellen …", the dialog and the discard text name the script too, R36-10) → the confirm dialog
 says from `checkAdopt` whether it runs exactly as before (a missing required value locks the button;
 before comparing, the automation gets the blueprint's bridges: an entity in quotes in a formula,
 `states('sensor.x')`, becomes `states(x)` with `variables: { x: sensor.x }`, so a bridge or the other

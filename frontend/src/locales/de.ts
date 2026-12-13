@@ -1817,14 +1817,23 @@ export default {
       saveNew: "In HA speichern",
       savedNew: "Blueprint „{blueprint}“ gespeichert. „{name}“ läuft weiter wie bisher.",
       adopted: "„{name}“ läuft jetzt aus der Blueprint.",
-      adopt: "Automation auf die Blueprint umstellen …",
+      adopt: {
+        automation: "Automation auf die Blueprint umstellen …",
+        script: "Skript auf die Blueprint umstellen …",
+      },
       openBlueprint: "Blueprint öffnen",
       done: "Fertig",
       keep: "Weiter bearbeiten",
       leaveTitle: "Neue Blueprint verwerfen?",
-      leaveText:
-        "Die Blueprint ist noch nicht in Home Assistant. Deine Automation bleibt, wie sie ist.",
-      adoptTitle: "Automation auf die Blueprint umstellen?",
+      leaveText: {
+        automation:
+          "Die Blueprint ist noch nicht in Home Assistant. Deine Automation bleibt, wie sie ist.",
+        script: "Die Blueprint ist noch nicht in Home Assistant. Dein Skript bleibt, wie es ist.",
+      },
+      adoptTitle: {
+        automation: "Automation auf die Blueprint umstellen?",
+        script: "Skript auf die Blueprint umstellen?",
+      },
       adoptConfirm: "Umstellen",
       adoptSame:
         "„{name}“ läuft danach aus der Blueprint, genau wie jetzt. Name, Erklärung, Bereich, Labels und Ordner bleiben. Der Stand davor wird als Version gesichert.",

@@ -1812,14 +1812,23 @@ const es: MessageSchema = {
       saveNew: "Guardar en HA",
       savedNew: "Blueprint «{blueprint}» guardado. «{name}» sigue funcionando como antes.",
       adopted: "«{name}» ahora funciona desde el blueprint.",
-      adopt: "Cambiar la automatización al blueprint …",
+      adopt: {
+        automation: "Cambiar la automatización al blueprint …",
+        script: "Cambiar el script al blueprint …",
+      },
       openBlueprint: "Abrir blueprint",
       done: "Listo",
       keep: "Seguir editando",
       leaveTitle: "¿Descartar el nuevo blueprint?",
-      leaveText:
-        "El blueprint aún no está en Home Assistant. Tu automatización se queda como está.",
-      adoptTitle: "¿Cambiar la automatización al blueprint?",
+      leaveText: {
+        automation:
+          "El blueprint aún no está en Home Assistant. Tu automatización se queda como está.",
+        script: "El blueprint aún no está en Home Assistant. Tu script se queda como está.",
+      },
+      adoptTitle: {
+        automation: "¿Cambiar la automatización al blueprint?",
+        script: "¿Cambiar el script al blueprint?",
+      },
       adoptConfirm: "Cambiar",
       adoptSame:
         "«{name}» funcionará después desde el blueprint, exactamente como ahora. Nombre, descripción, área, etiquetas y carpeta se mantienen. El estado anterior se guarda como versión.",

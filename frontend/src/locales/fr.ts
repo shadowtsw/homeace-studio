@@ -1836,14 +1836,23 @@ const fr: MessageSchema = {
       saveNew: "Enregistrer dans HA",
       savedNew: "Blueprint « {blueprint} » enregistré. « {name} » continue comme avant.",
       adopted: "« {name} » fonctionne maintenant à partir du blueprint.",
-      adopt: "Passer l'automatisation sur le blueprint …",
+      adopt: {
+        automation: "Passer l'automatisation sur le blueprint …",
+        script: "Passer le script sur le blueprint …",
+      },
       openBlueprint: "Ouvrir le blueprint",
       done: "Terminé",
       keep: "Continuer à modifier",
       leaveTitle: "Abandonner le nouveau blueprint ?",
-      leaveText:
-        "Le blueprint n'est pas encore dans Home Assistant. Votre automatisation reste telle quelle.",
-      adoptTitle: "Passer l'automatisation sur le blueprint ?",
+      leaveText: {
+        automation:
+          "Le blueprint n'est pas encore dans Home Assistant. Votre automatisation reste telle quelle.",
+        script: "Le blueprint n'est pas encore dans Home Assistant. Votre script reste tel quel.",
+      },
+      adoptTitle: {
+        automation: "Passer l'automatisation sur le blueprint ?",
+        script: "Passer le script sur le blueprint ?",
+      },
       adoptConfirm: "Passer",
       adoptSame:
         "« {name} » fonctionnera ensuite à partir du blueprint, exactement comme maintenant. Le nom, la description, la pièce, les labels et le dossier restent. L'état d'avant est conservé comme version.",

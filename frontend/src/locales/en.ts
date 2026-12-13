@@ -1798,13 +1798,22 @@ const en: MessageSchema = {
       saveNew: "Save to HA",
       savedNew: "Blueprint “{blueprint}” saved. “{name}” keeps running as before.",
       adopted: "“{name}” now runs from the blueprint.",
-      adopt: "Switch the automation to the blueprint …",
+      adopt: {
+        automation: "Switch the automation to the blueprint …",
+        script: "Switch the script to the blueprint …",
+      },
       openBlueprint: "Open blueprint",
       done: "Done",
       keep: "Keep editing",
       leaveTitle: "Discard the new blueprint?",
-      leaveText: "The blueprint isn't in Home Assistant yet. Your automation stays as it is.",
-      adoptTitle: "Switch the automation to the blueprint?",
+      leaveText: {
+        automation: "The blueprint isn't in Home Assistant yet. Your automation stays as it is.",
+        script: "The blueprint isn't in Home Assistant yet. Your script stays as it is.",
+      },
+      adoptTitle: {
+        automation: "Switch the automation to the blueprint?",
+        script: "Switch the script to the blueprint?",
+      },
       adoptConfirm: "Switch",
       adoptSame:
         "“{name}” then runs from the blueprint, exactly as now. Name, description, area, labels and folder stay. The state before is kept as a version.",
