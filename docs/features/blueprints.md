@@ -255,7 +255,7 @@ without overwrite → version 1 in its history. The automation stays as it was.
 says from `checkAdopt` whether it runs exactly as before (a missing required value locks the button;
 before comparing, the automation gets the blueprint's bridges: an entity in quotes in a formula,
 `states('sensor.x')`, becomes `states(x)` with `variables: { x: sensor.x }`, so a bridge or the other
-kind of quotes never counts as a difference, Session 36 R36-3; any other difference still warns)
+kind of quotes never counts as a difference, Session 36 R36-3; any other difference still warns; a run in progress is named, "Läuft gerade: Umstellen bricht den Durchlauf ab", asked once before the dialog opens, R36-4)
 → `POST …/flows/:entityId/adopt` → values checked → `checkAdopt` again on the stored flow →
 `EditorService.adoptBlueprint`: state kept as a version, `{ id, alias, description, use_blueprint }`
 saved three times.

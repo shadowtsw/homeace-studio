@@ -6,9 +6,16 @@ import { defineComponent, h } from "vue";
 import { createI18n } from "vue-i18n";
 
 import de from "@/locales/de";
+import { fetchRunning } from "@/services/blueprintsService";
 import { useOwnBlueprintStore, type FreshDraft } from "@/stores/ownBlueprintStore";
 
 import OwnBlueprintNew from "../OwnBlueprintNew.vue";
+
+vi.mock("@/services/blueprintsService", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/services/blueprintsService")>()),
+  fetchRunning: vi.fn<typeof fetchRunning>(() => Promise.resolve([])),
+}));
+const runningMock = vi.mocked(fetchRunning);
 
 /** The dialog as plain text: title, text and whatever it holds. */
 const DialogStub = defineComponent({
@@ -89,5 +96,35 @@ describe("OwnBlueprintNew: a script is called a script (Session 36, R36-10)", ()
     expect(wrapper.get("[data-dialog] p").text()).toBe(
       "Die Blueprint ist noch nicht in Home Assistant. Dein Skript bleibt, wie es ist.",
     );
+  });
+});
+
+describe("OwnBlueprintNew: switching says when it runs right now (Session 36, R36-4)", () => {
+  it("running: the dialog says that switching ends the run", async () => {
+    runningMock.mockResolvedValueOnce(["automation.abend"]);
+    const wrapper = setUp(fresh("automation"));
+
+    await wrapper.get("[data-own-adopt]").trigger("click");
+    await flushPromises();
+
+    expect(runningMock).toHaveBeenCalledWith(["automation.abend"]);
+    expect(wrapper.get("[data-own-running]").text()).toBe(
+      "Läuft gerade: Umstellen bricht den Durchlauf ab",
+    );
+  });
+
+  it("not running, or the question fails: no line", async () => {
+    runningMock.mockResolvedValueOnce([]);
+    const wrapper = setUp(fresh("automation"));
+    await wrapper.get("[data-own-adopt]").trigger("click");
+    await flushPromises();
+    expect(wrapper.find("[data-own-running]").exists()).toBe(false);
+
+    runningMock.mockRejectedValueOnce(new Error("weg"));
+    const again = setUp(fresh("automation"));
+    await again.get("[data-own-adopt]").trigger("click");
+    await flushPromises();
+    expect(again.find("[data-dialog]").exists()).toBe(true);
+    expect(again.find("[data-own-running]").exists()).toBe(false);
   });
 });

@@ -63,7 +63,7 @@
           :disabled="own.isSaving || adoptCheck.missing.length > 0"
           :title="adoptCheck.missing.length > 0 ? adoptMissingText : undefined"
           data-own-adopt
-          @click="isAdopting = true"
+          @click="openAdopt"
         >
           <span class="mdi mdi-swap-horizontal" />{{ t(`blueprints.own.adopt.${kind}`) }}
         </button>
@@ -94,7 +94,13 @@
       :is-busy="own.isSaving"
       @cancel="isAdopting = false"
       @confirm="adopt"
-    />
+    >
+      <p v-if="isRunning" class="own-new__running" data-own-running>
+        <span class="mdi mdi-play-circle-outline" />{{
+          t("blueprints.versions.target.runningMove")
+        }}
+      </p>
+    </ConfirmDialog>
   </section>
 </template>
 
@@ -108,6 +114,7 @@ import { useRequiredFields } from "@/composables/forms/useRequiredFields";
 import { checkAdopt } from "@/core/blueprints/adopt";
 import { ownSourceUrl } from "@/core/blueprints/identity";
 import { CATEGORY_FILTER } from "@/constants/entries";
+import { fetchRunning } from "@/services/blueprintsService";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useOwnBlueprintStore } from "@/stores/ownBlueprintStore";
@@ -214,6 +221,19 @@ const adoptText = computed(() => {
     ? t("blueprints.own.adoptSame", { name })
     : t("blueprints.own.adoptDifferent", { name });
 });
+
+/**
+ * Switching ends a run in progress, like saving a version does (Session 36, R36-4): the dialog
+ * says so, as the version dialogs do. Asked once before it opens, so it keeps its size.
+ */
+const isRunning = ref(false);
+async function openAdopt(): Promise<void> {
+  const entityId = current.value?.from.entityId;
+  if (!entityId) return;
+  const running = await fetchRunning([entityId]).catch((): string[] => []);
+  isRunning.value = running.includes(entityId);
+  isAdopting.value = true;
+}
 
 async function adopt(): Promise<void> {
   const draft = current.value;
@@ -349,6 +369,16 @@ function openBlueprint(): void {
   flex: 1;
   min-width: 200px;
   font-size: 13.5px;
+}
+
+/* Like the running line of the version dialogs: the warn colour, no box of its own */
+.own-new__running {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 10px 0 0;
+  color: var(--warn);
+  font-size: 13px;
 }
 
 @media (max-width: 820px) {
