@@ -32,6 +32,14 @@ by block, and "Im Ablauf zeigen" puts it on the flow.
    `runStatesFor(run, displayFlow)` and passes it to `FlowView`, which provides it (`FLOW_RUN_STATES`) to
    every `FlowBlock`. Opening another entry resets it.
 4. Block ids (`actions.2.then.0`) map to HA's trace paths (`action/2/then/0`) with `tracePathOf`.
+5. The triggers of a "Warten bis" (`wait_for_trigger`) have no steps of their own: HA files the trigger it
+   waited for on the wait step, `{ wait: { remaining, completed, trigger: { idx: "1", id, … } } }`, and
+   `trigger: null` while it waits, after the time ran out (with `continue_on_timeout: false` the step also
+   has `timeout: true` and the error `TimeoutError`) and when the run was stopped. `idx` counts like the
+   triggers of an automation (those in a list one after the other, `flatTriggers`), an own `id` does not
+   matter. `runStatesFor` marks that trigger "fired", the others "notFired", all "running" while the run
+   waits there; a list fired when one of its triggers did (0.17.0, lab HA 2025.8.0 and 2026.12.2, same
+   shape in both). Before, every one of them was "Nicht erreicht".
 
 ## Rules
 

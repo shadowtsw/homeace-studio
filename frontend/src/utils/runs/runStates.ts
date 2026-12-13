@@ -46,6 +46,22 @@ const TOP_LEVEL: Record<string, string> = {
 /** Keys that hold a list of conditions in HA's short forms; in a run HA names it "conditions". */
 const SHORT_FORM_KEYS = new Set(["and", "or", "not", "condition"]);
 const INDEX = /^\d+$/;
+/** The branch of a "Warten bis" block that holds its triggers. */
+const WAIT_TRIGGERS_KEY = "wait_for_trigger";
+
+/**
+ * The number of the trigger a "Warten bis" step waited for, as HA counts them (those in a list one
+ * after the other, like the triggers of an automation); null while it waits, after the time ran
+ * out and when the run was stopped. HA keeps no step of its own per trigger, it files the trigger
+ * on the wait step: `{ wait: { remaining, completed, trigger: { idx: "1", id, … } } }` (lab HA
+ * 2025.8.0 and 2026.12.2).
+ */
+function waitedTriggerIndex(step: RunStep): number | null {
+  const idx = asRecord(asRecord(step.result?.wait).trigger).idx;
+  const text = typeof idx === "number" ? String(idx) : idx;
+
+  return typeof text === "string" && INDEX.test(text) ? Number(text) : null;
+}
 
 /**
  * HA's trace path of a block, from its id (its config path).
@@ -208,6 +224,37 @@ export function runStatesFor({ run, flow }: RunStatesForOptions): Map<string, Bl
     return { ...blank, status: "done", delaySeconds: delay, choice };
   };
 
+  /**
+   * The triggers of a reached "Warten bis": the one HA waited for "fired", the others not; all of
+   * them wait while the run waits there. A list fired when one of its triggers did.
+   */
+  const markWaitTriggers = ({
+    blocks,
+    step,
+    path,
+  }: {
+    blocks: DisplayBlock[];
+    step: RunStep;
+    path: string;
+  }): void => {
+    const index = waitedTriggerIndex(step);
+    const firedId = index === null ? undefined : flatTriggers(blocks)[index]?.id;
+    const isWaiting = run.result === "running" && run.lastStep === path;
+    const statusOf = (trigger: DisplayBlock): BlockRunStatus => {
+      if (trigger.id === firedId) return "fired";
+      return isWaiting && !trigger.isDisabled ? "running" : "notFired";
+    };
+
+    for (const trigger of blocks) {
+      const inner = trigger.branches[0]?.blocks ?? [];
+      for (const listed of inner) states.set(listed.id, { ...blank, status: statusOf(listed) });
+
+      const hasListFired = inner.some((listed) => listed.id === firedId);
+      const status = inner.length > 0 && hasListFired ? "fired" : statusOf(trigger);
+      states.set(trigger.id, { ...blank, status });
+    }
+  };
+
   const walk = ({ blocks, isSkipped }: { blocks: DisplayBlock[]; isSkipped: boolean }): void => {
     for (const block of blocks) {
       const state = stateOf({ block, isSkipped });
@@ -222,6 +269,10 @@ export function runStatesFor({ run, flow }: RunStatesForOptions): Map<string, Bl
         // "then.0" → "then"; "choose.1.conditions.0" → "choose.1".
         const parts = firstId.slice(block.id.length + 1).split(".");
         const key = parts[0] === "choose" ? parts.slice(0, 2).join(".") : (parts[0] ?? "");
+        if (key === WAIT_TRIGGERS_KEY && step !== undefined) {
+          markWaitTriggers({ blocks: branch.blocks, step, path: tracePathOf(block.id) });
+          continue;
+        }
         const isTaken =
           step !== undefined && isBranchTaken({ branchKey: key, choice: step.result?.choice });
         walk({ blocks: branch.blocks, isSkipped: isSkipped || (step !== undefined && !isTaken) });
