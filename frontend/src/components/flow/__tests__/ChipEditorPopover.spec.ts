@@ -934,3 +934,18 @@ describe("ChipEditorPopover", () => {
     expect(required.isClosed()).toBe(true);
   });
 });
+
+describe("ChipEditorPopover: the unit beside a number", () => {
+  it("writes a unit of time HA names in words in the app's short word", () => {
+    // light.turn_on: HA says "seconds"; the test's messages give the key of the app's word
+    const { wrapper } = setup({ editor: { type: "number", unit: "seconds" }, value: 30 });
+
+    expect(wrapper.get(".chip-editor__unit").text()).toBe("flow.units.seconds");
+  });
+
+  it("leaves every other unit as HA names it", () => {
+    const { wrapper } = setup({ editor: { type: "number", unit: "°C" }, value: 21 });
+
+    expect(wrapper.get(".chip-editor__unit").text()).toBe("°C");
+  });
+});

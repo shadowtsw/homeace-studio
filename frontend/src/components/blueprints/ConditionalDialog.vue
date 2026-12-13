@@ -99,6 +99,7 @@ import ChipEditorPopover from "@/components/flow/ChipEditorPopover.vue";
 import { useConditionalDraft } from "@/composables/blueprints/useConditionalDraft";
 import { useConditionalPopover } from "@/composables/blueprints/useConditionalPopover";
 import { useConditionalRequired } from "@/composables/blueprints/useConditionalRequired";
+import { useTimeUnitWords } from "@/composables/texts/useTimeUnitWords";
 import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
 import { SIMPLE_KIND, simpleFormula, type SimpleValue } from "@/core/blueprints/conditional";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
@@ -150,8 +151,9 @@ const ingredient = computed(() => {
   const key = conditional.openKey;
   return key ? (session.value?.recipe.ingredients.find((item) => item.key === key) ?? null) : null;
 });
+const unitWords = useTimeUnitWords();
 const unit = computed(() =>
-  ingredient.value?.field === FIELD_KIND.number ? unitOf(ingredient.value) : "",
+  ingredient.value?.field === FIELD_KIND.number ? unitOf(ingredient.value, unitWords.value) : "",
 );
 
 const entities = computed(

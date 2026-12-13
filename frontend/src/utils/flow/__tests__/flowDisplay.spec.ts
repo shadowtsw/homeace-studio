@@ -130,6 +130,15 @@ describe("formatDuration and formatValue", () => {
     expect(formatValue({ value: true, selector: null, entityNames: {}, texts })).toBe("ja");
   });
 
+  it("writes a unit of time HA names in words in the app's short words", () => {
+    // light.turn_on: HA's field says "seconds"; a German page read "Übergang 30 seconds"
+    const transition = { number: { min: 0, max: 300, unit_of_measurement: "seconds" } };
+    const minutes = { number: { unit_of_measurement: "Minutes" } };
+
+    expect(formatValue({ value: 30, selector: transition, entityNames: {}, texts })).toBe("30 s");
+    expect(formatValue({ value: 5, selector: minutes, entityNames: {}, texts })).toBe("5 min");
+  });
+
   it("writes numbers and percent the way the UI language does", () => {
     const english = { ...texts, locale: "en", percent: (value: string) => `${value}%` };
     const celsius = { number: { unit_of_measurement: "°C" } };
