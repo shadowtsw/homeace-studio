@@ -1952,7 +1952,10 @@ const es: MessageSchema = {
       clear: "Vaciar {name}",
       more: "+ {count}",
       missing: "todavía falta",
-      suggested: "Sugerencia: lo único que encaja en el área",
+      suggested: {
+        home: "Sugerencia: lo único que encaja en la casa",
+        area: "Sugerencia: lo único que encaja en «{area}»",
+      },
       ownSteps: "1 paso propio | {count} pasos propios",
       yamlLines: "1 línea de YAML | {count} líneas de YAML",
       yaml: {

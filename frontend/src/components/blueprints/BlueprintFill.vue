@@ -196,6 +196,7 @@ import { useToastStore } from "@/stores/toastStore";
 import { thingText } from "@/utils/blueprints/fillValues";
 import { helperIdOf } from "@/utils/blueprints/helperValues";
 import { isEmptyValue, valueText } from "@/utils/blueprints/ingredientText";
+import { suggestedText } from "@/utils/blueprints/suggestedText";
 import type { Label } from "@/types/entry";
 import { toggleItem } from "@/utils/list";
 
@@ -326,7 +327,8 @@ function noteOf(key: string): TileNote | null {
     return { text: t(`blueprints.fill.problems.${code}`), isWarning: true };
   }
   if (current.value?.suggested.includes(key)) {
-    return { text: t("blueprints.fill.suggested"), isWarning: false };
+    const areaId = current.value.areaId;
+    return { text: suggestedText({ areaId, areas: lookups.areas, t }), isWarning: false };
   }
   return helperNote(key, current.value?.values[key]);
 }

@@ -1978,7 +1978,10 @@ const fr: MessageSchema = {
       clear: "Vider {name}",
       more: "+ {count}",
       missing: "manque encore",
-      suggested: "Suggestion : le seul élément adapté dans la pièce",
+      suggested: {
+        home: "Suggestion : le seul élément adapté dans la maison",
+        area: "Suggestion : le seul élément adapté dans « {area} »",
+      },
       ownSteps: "1 étape propre | {count} étapes propres",
       yamlLines: "1 ligne de YAML | {count} lignes de YAML",
       yaml: {

@@ -205,7 +205,9 @@ area and labels. The flow is a plain HA blueprint automation and runs without Ho
 In the UI: "Verwenden" → `blueprintFill.start` (devices once, `prefillForArea`; the area field runs
 it again) → the detail column shows `BlueprintFill`, the list column `BlueprintFillList` until the
 form is created or dropped; the navigation only narrows the list (`scopeOf`). Created → the page
-opens the entry in its folder, then the form is dropped.
+opens the entry in its folder, then the form is dropped. A value HomeAce filled in carries the
+note `blueprints.fill.suggested` (`utils/blueprints/suggestedText.ts`): "… in „Küche“" for the
+chosen area, "… im Zuhause" when none is chosen or the area is gone (review finding R36-11).
 
 **Changing values** (A4): the flow tab of a flow whose `blueprint` is set shows
 `BlueprintValuesView` → `GET …/flows/:entityId/values` → form → `PUT …/values` → same checks →

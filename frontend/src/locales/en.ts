@@ -1935,7 +1935,10 @@ const en: MessageSchema = {
       clear: "Clear {name}",
       more: "+ {count}",
       missing: "still missing",
-      suggested: "Suggestion: the only match in the area",
+      suggested: {
+        home: "Suggestion: the only match in the home",
+        area: "Suggestion: the only match in “{area}”",
+      },
       ownSteps: "1 own step | {count} own steps",
       yamlLines: "1 line of YAML | {count} lines of YAML",
       yaml: {

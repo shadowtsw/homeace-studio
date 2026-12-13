@@ -1955,7 +1955,10 @@ export default {
       clear: "{name} leeren",
       more: "+ {count}",
       missing: "fehlt noch",
-      suggested: "Vorschlag: das einzige Passende im Bereich",
+      suggested: {
+        home: "Vorschlag: das einzige Passende im Zuhause",
+        area: "Vorschlag: das einzige Passende in „{area}“",
+      },
       ownSteps: "1 eigener Schritt | {count} eigene Schritte",
       yamlLines: "1 Zeile YAML | {count} Zeilen YAML",
       yaml: {

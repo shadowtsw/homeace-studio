@@ -1961,7 +1961,10 @@ const ru: MessageSchema = {
       clear: "Очистить {name}",
       more: "+ {count}",
       missing: "ещё не заполнено",
-      suggested: "Предложение: единственное подходящее в пространстве",
+      suggested: {
+        home: "Предложение: единственное подходящее в доме",
+        area: "Предложение: единственное подходящее в «{area}»",
+      },
       ownSteps: "{count} свой шаг | {count} своих шага | {count} своих шагов",
       yamlLines: "{count} строка YAML | {count} строки YAML | {count} строк YAML",
       yaml: {
