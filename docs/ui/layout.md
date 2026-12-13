@@ -179,11 +179,13 @@ not fit into the window (12px margin above and below).
 | The menu itself (at the pointer or at the anchor, arrow keys, disabled and danger lines) | `components/common/QuickMenu.vue` |
 | What is open, the next step of the same menu, focus back after a keyboard close | `stores/contextMenuStore.ts` |
 | Opening: right click, long press, "⋮", menu key / Shift+F10; where the browser's menu stays | `composables/contextMenu/useContextMenuTriggers.ts`, rules in `utils/contextMenu.ts` |
-| What each element offers | `composables/contextMenu/useStudioContextMenu.ts` (entities, entries, folders, areas; the flow part from `useEntityMenu`) |
+| What each element offers | `composables/contextMenu/useStudioContextMenu.ts` (entities, entries, folders, areas, blueprint rows; the flow part from `useEntityMenu`) |
 | "⋮" of a row or node | `components/common/RowMenuButton.vue` |
 
 - **Marking an element:** `data-ctx="entity:light.kitchen"` on the row (`contextKey`); kinds `entry`,
-  `entity`, `folder`, `area` (`area:` with an empty id is "Ohne Bereich"). "⋮" carries the same key in
+  `entity`, `folder`, `area` (`area:` with an empty id is "Ohne Bereich"), `blueprint` (a row of the
+  blueprint list, `blueprint:automation:homeace/x.yaml`; no "⋮" there, the row is a button itself) and
+  `place` (a place on an own blueprint's recipe page). "⋮" carries the same key in
   `data-ctx-button`. The listeners sit once at the document (StudioView), so rows need no handlers.
 - **Opening:** right click (at the pointer); long press on touch (550 ms, 10 px slop; the click that
   follows is swallowed); "⋮" (at the button; desktop on hover or focus, touch always; in the tree it sits in

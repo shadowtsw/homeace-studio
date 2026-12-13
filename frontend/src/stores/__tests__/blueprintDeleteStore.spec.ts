@@ -1,0 +1,124 @@
+import { createPinia, setActivePinia } from "pinia";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { i18n } from "@/i18n";
+import {
+  deleteBlueprint,
+  fetchBlueprint,
+  fetchBlueprints,
+  type BlueprintListRow,
+} from "@/services/blueprintsService";
+import { useBlueprintDeleteStore } from "@/stores/blueprintDeleteStore";
+import { useBlueprintsStore } from "@/stores/blueprintsStore";
+import { useOwnBlueprintStore } from "@/stores/ownBlueprintStore";
+import { useToastStore } from "@/stores/toastStore";
+
+/** The real service module, for the types of its mocks. */
+type Service = typeof import("@/services/blueprintsService");
+
+vi.mock("@/services/blueprintsService", async (original) => ({
+  ...(await original<Service>()),
+  deleteBlueprint: vi.fn<Service["deleteBlueprint"]>(),
+  fetchBlueprints: vi.fn<Service["fetchBlueprints"]>(),
+  fetchBlueprint: vi.fn<Service["fetchBlueprint"]>(),
+}));
+vi.mock("@/stores/checkupStore", () => ({
+  useCheckupStore: () => ({ load: () => Promise.resolve() }),
+}));
+
+const row = (changes: Partial<BlueprintListRow> = {}): BlueprintListRow => ({
+  domain: "automation",
+  path: "homeace/bad.yaml",
+  name: "Bad",
+  description: "",
+  author: "",
+  sourceUrl: "",
+  inputCount: 1,
+  isOwn: true,
+  error: null,
+  users: [],
+  ...changes,
+});
+
+describe("blueprintDeleteStore (R36-12)", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.clearAllMocks();
+    vi.mocked(deleteBlueprint).mockResolvedValue(undefined);
+    vi.mocked(fetchBlueprints).mockResolvedValue([]);
+    i18n.global.locale.value = "de";
+  });
+
+  it("names how many use it, the users of older versions included, before the click", () => {
+    const remover = useBlueprintDeleteStore();
+
+    expect(remover.whyNot(row())).toBeNull();
+    expect(remover.whyNot(row({ users: ["automation.a", "automation.b"] }))).toBe(
+      "Wird von 2 Automationen benutzt",
+    );
+    expect(remover.whyNot(row({ domain: "script", users: ["script.a"] }))).toBe(
+      "Wird von 1 Skript benutzt",
+    );
+  });
+
+  it("speaks Russian with its third plural form", () => {
+    i18n.global.locale.value = "ru";
+    const remover = useBlueprintDeleteStore();
+    const users = (count: number) =>
+      row({ users: Array.from({ length: count }, (_, i) => `a.${i}`) });
+
+    expect(remover.whyNot(users(1))).toBe("Используется в 1 автоматизации");
+    expect(remover.whyNot(users(3))).toBe("Используется в 3 автоматизациях");
+    expect(remover.whyNot(users(5))).toBe("Используется в 5 автоматизациях");
+  });
+
+  it("asks only for a file that is there and unused", () => {
+    const remover = useBlueprintDeleteStore();
+
+    remover.ask(row({ users: ["automation.a"] }));
+    expect(remover.deleting).toBeNull();
+    remover.ask(row({ isMissing: true }));
+    expect(remover.deleting).toBeNull();
+    remover.ask(row());
+    expect(remover.deleting?.path).toBe("homeace/bad.yaml");
+  });
+
+  it("deletes, closes the open view and drops unsaved changes, then reads the list again", async () => {
+    const blueprints = useBlueprintsStore();
+    const own = useOwnBlueprintStore();
+    const remover = useBlueprintDeleteStore();
+    const target = row();
+    const other = row({ path: "homeace/kueche.yaml", name: "Küche" });
+    blueprints.allRows = [target, other];
+    vi.mocked(fetchBlueprints).mockResolvedValue([other]);
+    vi.mocked(fetchBlueprint).mockResolvedValue({} as never);
+    blueprints.pick(target);
+    await blueprints.read(target);
+    expect(blueprints.readOf(target)?.status).toBe("ok");
+    own.drafts = { "automation:homeace/bad.yaml": {} as never };
+
+    remover.ask(target);
+    await remover.confirm();
+
+    expect(deleteBlueprint).toHaveBeenCalledWith(target);
+    expect(remover.deleting).toBeNull();
+    expect(own.drafts).toEqual({});
+    expect(blueprints.selected?.path).toBe("homeace/kueche.yaml");
+    expect(blueprints.readOf(target)).toBeNull();
+    expect(fetchBlueprints).toHaveBeenCalled();
+    expect(useToastStore().toasts.at(-1)?.text).toBe("„Bad“ gelöscht");
+  });
+
+  it("keeps the question open with the backend's reason when it refuses", async () => {
+    vi.mocked(deleteBlueprint).mockRejectedValue(new Error("in use"));
+    const remover = useBlueprintDeleteStore();
+
+    remover.ask(row());
+    await remover.confirm();
+
+    expect(remover.deleting?.path).toBe("homeace/bad.yaml");
+    expect(useToastStore().toasts.at(-1)?.tone).toBe("error");
+    expect(fetchBlueprints).toHaveBeenCalled();
+    expect(remover.isBusy).toBe(false);
+  });
+});

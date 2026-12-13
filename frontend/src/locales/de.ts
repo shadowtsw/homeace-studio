@@ -467,6 +467,7 @@ export default {
       automation: "Automation löschen?",
       script: "Skript löschen?",
       scene: "Szene löschen?",
+      blueprint: "Blueprint löschen?",
     },
     text: {
       helper:
@@ -477,6 +478,10 @@ export default {
         "„{name}“ wird aus Home Assistant gelöscht. Automationen, die es aufrufen, funktionieren danach nicht mehr richtig. 30 Tage lang kannst du es unter Durchsicht → Kürzlich gelöscht wiederherstellen.",
       scene:
         "„{name}“ wird aus Home Assistant gelöscht. Automationen, die sie aktivieren, funktionieren danach nicht mehr richtig. 30 Tage lang kannst du sie unter Durchsicht → Kürzlich gelöscht wiederherstellen, samt ihren Versionen.",
+      blueprint:
+        "„{name}“ wird aus Home Assistant gelöscht. Das lässt sich nicht rückgängig machen.",
+      ownBlueprint:
+        "„{name}“ wird aus Home Assistant gelöscht, samt ihren Versionen und den Dateien älterer Versionen. Das lässt sich nicht rückgängig machen.",
     },
     confirm: "Endgültig löschen",
     /** Automations and scripts go to the trash ("Kürzlich gelöscht"); helpers are gone. */
@@ -1696,6 +1701,13 @@ export default {
   },
   /** Blueprints (0.17 scenes A1–A4). */
   blueprints: {
+    /** Why "Löschen" is greyed out (R36-12): the users of the file and its older versions. */
+    delete: {
+      usedBy: {
+        automation: "Wird von 1 Automation benutzt | Wird von {count} Automationen benutzt",
+        script: "Wird von 1 Skript benutzt | Wird von {count} Skripten benutzt",
+      },
+    },
     link: "Aus Blueprint: {name}",
     kind: { automation: "Automation", script: "Skript" },
     /** "Aus Blueprint …" in "+ Neu" and in a folder's context menu (useFromBlueprint). */

@@ -462,6 +462,7 @@ const en: MessageSchema = {
       automation: "Delete automation?",
       script: "Delete script?",
       scene: "Delete scene?",
+      blueprint: "Delete blueprint?",
     },
     text: {
       helper: 'Deletes "{name}" in Home Assistant. Automations that use it stop working properly.',
@@ -471,6 +472,9 @@ const en: MessageSchema = {
         'Deletes "{name}" from Home Assistant. Automations that call it stop working properly. For 30 days you can restore it under Check-up → Recently deleted.',
       scene:
         'Deletes "{name}" from Home Assistant. Automations that turn it on stop working properly. For 30 days you can restore it under Check-up → Recently deleted, with its versions.',
+      blueprint: 'Deletes "{name}" from Home Assistant. This cannot be undone.',
+      ownBlueprint:
+        'Deletes "{name}" from Home Assistant, with its versions and the files of older versions. This cannot be undone.',
     },
     confirm: "Delete for good",
     /** Automations and scripts go to the trash ("Kürzlich gelöscht"); helpers are gone. */
@@ -1676,6 +1680,13 @@ const en: MessageSchema = {
   },
   /** Blueprints (0.17 scenes A1–A4). */
   blueprints: {
+    /** Why "Löschen" is greyed out (R36-12): the users of the file and its older versions. */
+    delete: {
+      usedBy: {
+        automation: "Used by 1 automation | Used by {count} automations",
+        script: "Used by 1 script | Used by {count} scripts",
+      },
+    },
     link: "From blueprint: {name}",
     kind: { automation: "Automation", script: "Script" },
     /** "Aus Blueprint …" in "+ Neu" and in a folder's context menu (useFromBlueprint). */

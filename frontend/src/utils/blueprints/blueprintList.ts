@@ -38,6 +38,19 @@ export function isUnusable(row: Pick<BlueprintListRow, "error" | "isMissing">): 
   return row.error !== null || row.isMissing === true;
 }
 
+/** A file HomeAce can delete: one HA lists (a missing file has none to delete). */
+export function canDeleteBlueprint(row: Pick<BlueprintListRow, "isMissing">): boolean {
+  return row.isMissing !== true;
+}
+
+/**
+ * How many automations or scripts keep a blueprint from being deleted (R36-12). The row of an own
+ * blueprint holds the users of its frozen copies too (`foldCopies`), and those go along.
+ */
+export function blockingUsers(row: Pick<BlueprintListRow, "users">): number {
+  return row.users.length;
+}
+
 /** The row's icon: what it makes, or why HA cannot load it. */
 export function blueprintIconOf(
   row: Pick<BlueprintListRow, "domain" | "error" | "isMissing">,

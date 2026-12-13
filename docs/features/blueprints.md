@@ -29,7 +29,9 @@ with the app's flow editor inside the blueprint's flow, A3 and A4), YAML fields 
 a field of their own (read in the backend's worker), and a warning when a newer version drops a place
 that has own steps. Sharing (owner 11.12., dummy version 85) adds "Teilen" for own blueprints with
 the page "Blueprint teilen" and the card "Identität" (name, explanation, author, source) on every own
-blueprint ([Sharing an own blueprint](#sharing-an-own-blueprint)).
+blueprint ([Sharing an own blueprint](#sharing-an-own-blueprint)). Review finding R36-12 adds "Löschen" for
+every blueprint file (own, imported, unusable; not a missing one) in its head and in the list's
+context menu ([Deleting a blueprint](#deleting-a-blueprint)).
 Not yet: helpers for durations, "Ansehen, was sich ändert" before replacing a blueprint.
 
 ## Words
@@ -132,7 +134,8 @@ Not yet: helpers for durations, "Ansehen, was sich ändert" before replacing a b
 | The save line's list of changes | `utils/blueprints/ownChanges.ts`, `composables/blueprints/useOwnChangeText.ts` |
 | The card "Identität" (name, explanation, author, source) in B and on every own blueprint | `components/blueprints/OwnIdentityCard.vue`, `editIdentity` in `stores/ownBlueprintStore.ts` |
 | "Blueprint teilen": the page, its state (open, decisions, check, jump), where a finding is changed, framed lines | `components/blueprints/BlueprintShare.vue` (button in `BlueprintDetail.vue`, shown by `StudioDetail.vue`), `stores/blueprintShareStore.ts`, `utils/blueprints/shareBits.ts`, `goTo` in `RecipeView.vue`, `utils/downloadText.ts` |
-| Versions (package 6): list per blueprint, the move dialog's state, moving, "Wert eintragen …", "Datei entfernen" | `stores/blueprintVersionsStore.ts` |
+| Versions (package 6): list per blueprint, the move dialog's state, moving, "Wert eintragen …", "Datei entfernen" with "Rückgängig" (`restoreCopies`) | `stores/blueprintVersionsStore.ts` |
+| "Löschen" of a blueprint (R36-12): question, reason before the click, after deleting | `stores/blueprintDeleteStore.ts`, `components/blueprints/BlueprintDeleteDialog.vue` (mounted in `StudioDialogs.vue`), button in `BlueprintDetail.vue`, `blueprintMenuOf` in `composables/contextMenu/useStudioContextMenu.ts` (`CONTEXT_KIND.blueprint` on the rows of `BlueprintList.vue`), `canDeleteBlueprint` / `blockingUsers` in `utils/blueprints/blueprintList.ts`; backend `OwnBlueprintsService.delete` / `restoreCopy` |
 | "Für welche Automationen soll Version N gelten?" (save and move): rows, hints, picks | `components/blueprints/VersionTargetDialog.vue`, `utils/blueprints/versionTargets.ts`; save in `BlueprintDetail.vue` through `composables/blueprints/useOwnSave.ts` (`askSave`), move in `BlueprintMoveDialog.vue` (mounted in `StudioDialogs.vue`) |
 | Tab "Versionen" (E3 a) and its compare dialog with "Version N zurückholen …" | `BlueprintVersions.vue`, `BlueprintVersionDialog.vue` (on the shared frame `versions/VersionDialogFrame.vue`), `utils/blueprints/recipeVersionLines.ts`; the restored draft in `ownBlueprintStore.restoreInto` |
 | Frozen copies folded into their blueprint's row (`older`), `byUser` still per file | `foldCopies` in `utils/blueprints/blueprintList.ts`, `stores/blueprintsStore.ts` (`allRows`, `rows`) |
@@ -304,12 +307,36 @@ per picked automation `GET` its values → only keys the newest still has (`valu
 …/flows/:entityId/move` → values checked against that version → `moveToBlueprint`; a copy nobody uses
 any more is named, the toast offers "Datei entfernen" (`DELETE /api/blueprints` →
 `OwnBlueprintsService.delete`: HA refuses a file in use, the history forgets the copy, its version
-stays in the list). **"Wert eintragen …"** (a missing required value): the dialog closes, the
+stays in the list; no question before, the toast "Datei entfernt" offers "Rückgängig" (R36-14):
+`POST …/own/copy` writes the copy again from the stored version, under its old name). **"Wert eintragen …"** (a missing required value): the dialog closes, the
 automation opens with the newest version's tiles prefilled (`filling`), the first missing tile
 marked; "Speichern und umstellen" sends the move with these values. **Bringing a version back**
 (E3 a): "Version N zurückholen …" only makes a draft (`restoreInto`); saving it goes through the
 dialog above and gives it a new number. The frontend shows `fillRecipe` / `dryRunInputForBlueprint`
 before anything is saved.
+
+## Deleting a blueprint
+
+Review finding R36-12. "Löschen" sits in the blueprint's head (icon button like an entry's) and in
+the context menu of its list row ("Löschen …", group "Home Assistant"). The question is the one
+before deleting an entry (`ConfirmDialog`, "Blueprint löschen?", "Endgültig löschen"); its text says
+what goes: the file, and for an own blueprint its versions and the files of older versions.
+
+- **Greyed out with the reason before the click** while anything runs on it: "Wird von 2
+  Automationen benutzt" (title of the button, `sub` of the menu line; plural in five languages, ru
+  with its third form). An own blueprint's row holds the users of its frozen copies too
+  (`foldCopies`), so one automation on version 1 keeps the whole blueprint.
+- **The backend checks again.** `OwnBlueprintsService.delete` counts the users of the main file and
+  of every copy and refuses as a whole, before anything is deleted (`409 BLUEPRINT_IN_USE` with
+  `params.count`); other files go through HA, which refuses a file in use itself. A refusal shows as
+  a toast with the catalog text, the question stays open and the list is read again.
+- **Small footprint:** an own main file takes its copies `<name>_vN.yaml` (each, then the history
+  forgets it, so stopping halfway leaves nothing unknown) and its version history along. Made anew
+  under the same name, it starts at version 1.
+- **After deleting:** the toast "„Name“ gelöscht", the list and the check-up read again, the open
+  view follows (`blueprintsStore.forget`: the first usable blueprint shows), unsaved changes of an
+  own blueprint are dropped (`ownBlueprintStore.forget`).
+- A missing file (`isMissing`) has no "Löschen": there is no file; its automations still name it.
 
 ## Sharing an own blueprint
 

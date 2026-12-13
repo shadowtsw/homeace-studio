@@ -15,6 +15,7 @@ import { ENTRY_ACTION } from "@/constants/entries";
 import { GROUP_ICON } from "@/constants/groupHelpers";
 import { isSwitchAsKind, SWITCH_AS_ICON, SWITCH_DOMAIN } from "@/constants/switchAs";
 import { useAreasStore } from "@/stores/areasStore";
+import { useBlueprintDeleteStore } from "@/stores/blueprintDeleteStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useContextMenuStore, type ContextMenuModel } from "@/stores/contextMenuStore";
 import { useEntriesStore } from "@/stores/entriesStore";
@@ -25,7 +26,11 @@ import { useStudioStore } from "@/stores/studioStore";
 import type { EntityOption } from "@/types/editor";
 import type { Entry } from "@/types/entry";
 import { canDeleteFolder, findCategoryNode } from "@/utils/categories/categoryTree";
-import { canMakeBlueprintOf } from "@/utils/blueprints/blueprintList";
+import {
+  blueprintKey,
+  canDeleteBlueprint,
+  canMakeBlueprintOf,
+} from "@/utils/blueprints/blueprintList";
 import { placeMenu } from "@/utils/blueprints/placeMenu";
 import { CONTEXT_KIND, parseContextKey } from "@/utils/contextMenu";
 import {
@@ -81,6 +86,7 @@ export function useStudioContextMenu(options: StudioContextMenuOptions): Context
   const studio = useStudioStore();
   const blueprints = useBlueprintsStore();
   const ownBlueprint = useOwnBlueprintStore();
+  const blueprintDelete = useBlueprintDeleteStore();
   const entriesStore = useEntriesStore();
   const lookups = useLookupsStore();
   const extras = useEntityExtrasStore();
@@ -513,6 +519,29 @@ export function useStudioContextMenu(options: StudioContextMenuOptions): Context
     return model(node.name, lines, stepPick);
   }
 
+  /** A blueprint row: "Löschen …", greyed out with the reason while anything runs on it. */
+  function blueprintMenuOf(key: string): ContextMenuModel | null {
+    const row = blueprints.rows.find((item) => blueprintKey(item) === key);
+    if (!row) return null;
+    const why = blueprintDelete.whyNot(row);
+    const lines: Line[] = canDeleteBlueprint(row)
+      ? group(t("contextMenu.group.ha"), [
+          {
+            id: "delete",
+            label: t("contextMenu.delete"),
+            icon: "mdi-delete-outline",
+            isDanger: true,
+            ...(why ? { isDisabled: true, sub: why } : {}),
+            run: () => {
+              blueprints.pick(row);
+              blueprintDelete.ask(row);
+            },
+          },
+        ])
+      : [];
+    return model(row.name, lines);
+  }
+
   function areaMenuOf(areaId: string): ContextMenuModel {
     const area = lookups.areas.find((item) => item.areaId === areaId);
     // "Ohne Bereich" has nothing to offer: the placeholder says so
@@ -541,6 +570,7 @@ export function useStudioContextMenu(options: StudioContextMenuOptions): Context
     if (parsed.kind === CONTEXT_KIND.entry) return entryMenuOf(parsed.id);
     if (parsed.kind === CONTEXT_KIND.folder) return folderMenuOf(parsed.id);
     if (parsed.kind === CONTEXT_KIND.place) return placeMenu.value?.(parsed.id) ?? null;
+    if (parsed.kind === CONTEXT_KIND.blueprint) return blueprintMenuOf(parsed.id);
     return areaMenuOf(parsed.id);
   };
 }
