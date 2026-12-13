@@ -525,6 +525,11 @@ Server-sent events (no envelope). After relevant changes in HA, a default messag
 `{ "type": "changed" }` (bursts are combined: one message 500 ms after the last change); every 25 s a
 `ping` event as heartbeat for proxies. The UI reloads its entries on `changed`.
 
+`{ "type": "run", "entityId": "automation.x" }` (0.17.0): a run of that automation or script started or
+ended (HA changes only its attributes `current` / `last_triggered`), once 500 ms after the last change per
+entity. The UI reloads only the run history of that entry, and only while it is open. `{ "type": "skipped" }`:
+an event of HA was too large to read (see [features/live-updates.md](features/live-updates.md)).
+
 Relevant are: registry changes (entities, categories, labels, areas) and real state changes of
 automations, scripts, scenes and HA-managed helpers. Sensor and attribute-only changes are ignored.
 

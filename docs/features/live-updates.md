@@ -16,6 +16,10 @@ HA WebSocket ──state_changed, *_registry_updated──► LiveService (isRel
         → ai.loadPlans()
 tab visible again → entries, folders and AI plans reload once (events may have been missed)
 
+run of an automation or script started or ended (only `current` / `last_triggered` change, state stays)
+   ──LiveService.runEntityOf──► runs$ (debounce 500 ms per entity) ──► SSE {"type":"run","entityId":…}
+        → only if that entry is open and its runs are loaded: tracesStore.refreshRuns (nothing else)
+
 event too large to read (answer limit) ──HaConnectionService.onEventDropped──► LiveService.skipped$
    ──debounce 500 ms──► SSE {"type":"skipped"} ──► useLiveUpdates.hasSkippedMessage (nothing reloads)
         → AppTopBar: "Verbunden" instead of "Live", tooltip connection.skipped, until the page reloads
@@ -25,8 +29,8 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
 
 | What | File |
 | --- | --- |
-| Which events count | `backend/src/live/live-events.ts` (`LIVE_EVENT_TYPES`, `isRelevantChange`) |
-| Subscribing, debounce, `notify()` for own changes | `backend/src/live/live.service.ts` |
+| Which events count | `backend/src/live/live-events.ts` (`LIVE_EVENT_TYPES`, `isRelevantChange`, `runEntityOf` for runs) |
+| Subscribing, debounce, `notify()` for own changes, `runs$` | `backend/src/live/live.service.ts` |
 | SSE endpoint | `backend/src/live/live.controller.ts` |
 | HA subscriptions and reconnect | `backend/src/ha/ha-connection.service.ts` (`subscribe`) |
 | Browser side | `frontend/src/composables/useLiveUpdates.ts` (returns `isLive` and `hasSkippedMessage` for the top bar) |
@@ -38,6 +42,13 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
 - Registry events always count. `state_changed` counts only for shown domains (automation, script,
   scene, HA-managed helpers) and only when the **state** changes. Attribute-only changes like
   `last_triggered` do not count, and neither do sensors or config-entry helpers, which change constantly.
+- **Runs (0.17.0):** a run's start and end change only the attributes `current` (running runs) and
+  `last_triggered` of the automation or script, its state stays `on` (lab HA 2025.8.0 and 2026.12.2).
+  That is its own narrow message `run` with the entity id, debounced per entity, and it reloads only
+  the runs of that entry when it is open and its runs are loaded (history tab, or a run "Im Ablauf
+  zeigen"). Never `entriesStore.refresh` for a run: homes with automations running every second
+  would reload the whole app all the time. An older answer never replaces a newer one (start and end
+  close together). A real state change (a script turns `on` while it runs) is a normal change.
 - Changes that do not come from HA (a new AI plan) call `LiveService.notify()`.
 - An event too large to read (64 MB, [architecture.md](../architecture.md), "Answer limit") is never parsed,
   so nobody knows whether it changed something shown. It is not silent (owner 11.12.): the top bar says

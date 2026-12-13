@@ -1,4 +1,5 @@
 import { setState, type FakeHaData } from "./data";
+import { startDemoRun } from "./runs";
 import { applyScene } from "./scenes";
 import { domainOf, now, type Payload } from "./shared";
 import { callSwitchAs, mirrorSwitchAs } from "./switch-as";
@@ -40,6 +41,9 @@ export function callService({ ha, payload }: { ha: FakeHaData; payload: Payload 
     const next = nextState({ service, entityId, current: state.state });
 
     // "trigger" and "script.turn_on" run something but keep the state, like in HA.
+    if (service === "trigger" || (domainOf(entityId) === "script" && service === "turn_on")) {
+      startDemoRun({ ha, entityId });
+    }
     if (next && !(domainOf(entityId) === "script" && service === "turn_on")) {
       setState({ ha, entityId, value: next });
       if (domainOf(entityId) === "switch") mirrorSwitchAs({ ha, switchId: entityId });

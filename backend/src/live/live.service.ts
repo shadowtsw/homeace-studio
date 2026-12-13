@@ -1,8 +1,8 @@
 import { Injectable, type OnModuleInit } from "@nestjs/common";
-import { debounceTime, merge, Observable, share, Subject } from "rxjs";
+import { debounceTime, groupBy, merge, mergeMap, Observable, share, Subject } from "rxjs";
 
 import { HaConnectionService } from "../ha/ha-connection.service";
-import { isRelevantChange, LIVE_EVENT_TYPES } from "./live-events";
+import { isRelevantChange, LIVE_EVENT_TYPES, runEntityOf } from "./live-events";
 
 /**
  * Several HA events often come in a burst (e.g. a scene switches many things); the UI should
@@ -16,6 +16,8 @@ export class LiveService implements OnModuleInit {
   private readonly changes = new Subject<void>();
   /** Events too large to read, dropped unread (HaConnectionService, answer limit). */
   private readonly skips = new Subject<void>();
+  /** Automations and scripts whose run started or ended. */
+  private readonly runs = new Subject<string>();
 
   /**
    * Fires at once for every relevant change, and for every skipped event (it may have been one).
@@ -33,6 +35,18 @@ export class LiveService implements OnModuleInit {
    */
   readonly skipped$: Observable<void> = this.skips.pipe(debounceTime(LIVE_DEBOUNCE_MS), share());
 
+  /**
+   * The automation or script whose run started or ended, once after a burst per entity. Only the
+   * run history of that entry reloads, nothing else: a home with automations running every second
+   * must not reload the whole app all the time. One group per entity that ever ran (a handful of
+   * small objects per automation).
+   */
+  readonly runs$: Observable<string> = this.runs.pipe(
+    groupBy((entityId) => entityId),
+    mergeMap((runsOfOne) => runsOfOne.pipe(debounceTime(LIVE_DEBOUNCE_MS))),
+    share(),
+  );
+
   constructor(private readonly ha: HaConnectionService) {}
 
   /** For changes that do not come from HA, e.g. a new folder plan from an AI. */
@@ -46,6 +60,8 @@ export class LiveService implements OnModuleInit {
         eventType,
         handler: (event) => {
           if (isRelevantChange(event)) this.changes.next();
+          const runEntity = runEntityOf(event);
+          if (runEntity) this.runs.next(runEntity);
         },
       });
     }

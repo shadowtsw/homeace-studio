@@ -8,6 +8,7 @@ import { useEntriesStore } from "@/stores/entriesStore";
 import { useFoldersStore } from "@/stores/foldersStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useStudioStore } from "@/stores/studioStore";
+import { useTracesStore } from "@/stores/tracesStore";
 
 /** Relative, like every API call, so it also works behind HA ingress. */
 const EVENTS_URL = "api/events";
@@ -17,15 +18,25 @@ const VISIBLE = "visible";
 export const LIVE_MESSAGE = {
   changed: "changed",
   skipped: "skipped",
+  /** A run of one automation or script started or ended (`entityId`). */
+  run: "run",
 } as const;
 
-/** The type of a message (`{"type":"changed","seq":3}`); unreadable counts as a change. */
-function typeOf(message: string | null): string {
+type LiveMessage = { type: string; entityId: string | null };
+
+/**
+ * A message (`{"type":"changed","seq":3}`, `{"type":"run","entityId":"automation.x","seq":4}`);
+ * unreadable counts as a change.
+ */
+function readMessage(message: string | null): LiveMessage {
   try {
-    const parsed = JSON.parse(message ?? "") as { type?: unknown } | null;
-    return typeof parsed?.type === "string" ? parsed.type : LIVE_MESSAGE.changed;
+    const parsed = JSON.parse(message ?? "") as { type?: unknown; entityId?: unknown } | null;
+    return {
+      type: typeof parsed?.type === "string" ? parsed.type : LIVE_MESSAGE.changed,
+      entityId: typeof parsed?.entityId === "string" ? parsed.entityId : null,
+    };
   } catch {
-    return LIVE_MESSAGE.changed;
+    return { type: LIVE_MESSAGE.changed, entityId: null };
   }
 }
 
@@ -48,6 +59,7 @@ export function useLiveUpdates(): {
   const lookups = useLookupsStore();
   const studio = useStudioStore();
   const entityDetail = useEntityDetailStore();
+  const traces = useTracesStore();
   const { data, status } = useEventSource(EVENTS_URL, [], { autoReconnect: true });
   const visibility = useDocumentVisibility();
   /**
@@ -57,11 +69,18 @@ export function useLiveUpdates(): {
    */
   const hasSkippedMessage = ref(false);
 
-  // A default message means "something changed", or "skipped" (an event too large to read);
-  // the heartbeat comes as its own event type and does not touch `data`.
+  // A default message means "something changed", "skipped" (an event too large to read) or "run"
+  // (one run started or ended); the heartbeat comes as its own event type and does not touch `data`.
   watch(data, (message) => {
-    if (typeOf(message) === LIVE_MESSAGE.skipped) {
+    const { type, entityId } = readMessage(message);
+    if (type === LIVE_MESSAGE.skipped) {
       hasSkippedMessage.value = true;
+      return;
+    }
+    // A run reloads only the runs of the open entry, nothing else: automations that run every
+    // second must not reload the whole app all the time.
+    if (type === LIVE_MESSAGE.run) {
+      if (entityId && entityId === studio.selectedEntityId) void traces.refreshRuns(entityId);
       return;
     }
     void entriesStore.refresh();

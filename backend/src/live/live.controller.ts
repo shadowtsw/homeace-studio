@@ -10,6 +10,8 @@ export const LIVE_MESSAGE = {
   changed: "changed",
   /** An event of HA was too large to read and was skipped: the UI may miss a change. */
   skipped: "skipped",
+  /** A run of one automation or script started or ended: only its run history reloads. */
+  run: "run",
   ping: "ping",
 } as const;
 
@@ -25,8 +27,9 @@ export class LiveController {
 
   /**
    * Server-sent events: a default "message" event with `{ "type": "changed", "seq": n }` after relevant
-   * changes in HA, `{ "type": "skipped", "seq": n }` after an event too large to read, and a "ping"
-   * event as heartbeat. The browser reconnects on its own.
+   * changes in HA, `{ "type": "skipped", "seq": n }` after an event too large to read,
+   * `{ "type": "run", "entityId": "automation.x", "seq": n }` after a run of that automation or script
+   * started or ended, and a "ping" event as heartbeat. The browser reconnects on its own.
    */
   @Sse("events")
   events(): Observable<MessageEvent> {
@@ -36,10 +39,15 @@ export class LiveController {
     const skips = this.live.skipped$.pipe(
       map((): MessageEvent => ({ data: { type: LIVE_MESSAGE.skipped, seq: ++this.sequence } })),
     );
+    const runs = this.live.runs$.pipe(
+      map((entityId): MessageEvent => ({
+        data: { type: LIVE_MESSAGE.run, entityId, seq: ++this.sequence },
+      })),
+    );
     const heartbeat = interval(HEARTBEAT_MS).pipe(
       map((): MessageEvent => ({ type: LIVE_MESSAGE.ping, data: "" })),
     );
 
-    return merge(changes, skips, heartbeat);
+    return merge(changes, skips, runs, heartbeat);
   }
 }

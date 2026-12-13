@@ -16,7 +16,16 @@ export const LIVE_EVENT_TYPES: readonly string[] = [STATE_CHANGED_EVENT, ...REGI
 
 const DOMAIN_SEPARATOR = ".";
 
-type StateObject = { state?: unknown } | null | undefined;
+type StateObject = { state?: unknown; attributes?: Record<string, unknown> } | null | undefined;
+
+/** Domains whose runs the "Verlauf" tab shows. */
+const RUN_DOMAINS: ReadonlySet<string> = new Set(["automation", "script"]);
+
+/**
+ * What changes when a run starts or ends (HA 2025.8 to 2026.12): `current` counts the running
+ * runs, `last_triggered` is the start of the latest one. The state stays "on".
+ */
+const RUN_ATTRIBUTES = ["current", "last_triggered"] as const;
 
 /**
  * Whether an HA event changes something the UI shows.
@@ -40,4 +49,25 @@ export function isRelevantChange(event: HaEvent): boolean {
 
   // Created or removed entities (one side missing) and real state changes both count.
   return oldState !== newState;
+}
+
+/**
+ * The automation or script whose run started or ended, from an event that changes nothing else the
+ * list shows (only the attributes `current` or `last_triggered`); null for every other event.
+ * A real state change is no run signal: it already reloads everything (isRelevantChange).
+ */
+export function runEntityOf(event: HaEvent): string | null {
+  if (event.event_type !== STATE_CHANGED_EVENT) return null;
+
+  const entityId = typeof event.data.entity_id === "string" ? event.data.entity_id : "";
+  if (!RUN_DOMAINS.has(entityId.split(DOMAIN_SEPARATOR)[0] ?? "")) return null;
+
+  const oldState = event.data.old_state as StateObject;
+  const newState = event.data.new_state as StateObject;
+  if (!oldState || !newState || oldState.state !== newState.state) return null;
+
+  const hasRunChanged = RUN_ATTRIBUTES.some(
+    (key) => oldState.attributes?.[key] !== newState.attributes?.[key],
+  );
+  return hasRunChanged ? entityId : null;
 }

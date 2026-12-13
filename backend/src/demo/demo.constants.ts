@@ -73,6 +73,12 @@ export const DEMO_HA_VERSION = "2026.12.0";
 /** Events reach subscribers a moment later, like over a real connection. */
 export const DEMO_EVENT_DELAY_MS = 20;
 
+/** How long a run started with "Ausführen" runs in the demo, so "Läuft gerade" can be seen. */
+export const DEMO_RUN_MS = 2000;
+
+/** Runs HA keeps per automation or script without `trace.stored_traces`. */
+export const DEMO_STORED_TRACES = 5;
+
 export function isDemoMode(value: string | undefined): boolean {
   return isEnvFlagOn(value);
 }

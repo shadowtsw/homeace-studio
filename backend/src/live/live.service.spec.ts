@@ -66,4 +66,42 @@ describe("LiveService", () => {
     expect(cleared).toHaveBeenCalledTimes(2);
     jest.useRealTimers();
   });
+
+  it("names each automation once after a burst of its runs, every automation on its own", () => {
+    jest.useFakeTimers();
+    let stateHandler: HaEventHandler = () => undefined;
+    const ha = {
+      subscribe: ({ eventType, handler }: HaSubscribeOptions) => {
+        if (eventType === "state_changed") stateHandler = handler;
+      },
+      onEventDropped: () => undefined,
+    } as unknown as HaConnectionService;
+    const service = new LiveService(ha);
+    service.onModuleInit();
+    const runs: string[] = [];
+    const changed = jest.fn();
+    service.runs$.subscribe((entityId) => runs.push(entityId));
+    service.changes$.subscribe(changed);
+
+    const run = (entityId: string, current: number) =>
+      stateHandler({
+        event_type: "state_changed",
+        data: {
+          entity_id: entityId,
+          old_state: { state: "on", attributes: { current: current === 1 ? 0 : 1 } },
+          new_state: { state: "on", attributes: { current } },
+        },
+      });
+
+    run("automation.licht", 1);
+    jest.advanceTimersByTime(LIVE_DEBOUNCE_MS / 2);
+    run("automation.licht", 0);
+    run("automation.flur", 1);
+    jest.advanceTimersByTime(LIVE_DEBOUNCE_MS);
+
+    expect(runs.sort()).toEqual(["automation.flur", "automation.licht"]);
+    // A run reloads no list: only the history of that entry
+    expect(changed).not.toHaveBeenCalled();
+    jest.useRealTimers();
+  });
 });

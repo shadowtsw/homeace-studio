@@ -5,6 +5,8 @@ import { effectScope, nextTick, ref, type EffectScope } from "vue";
 import { useAiStore } from "@/stores/aiStore";
 import { useEditorStore } from "@/stores/editorStore";
 import { useEntriesStore } from "@/stores/entriesStore";
+import { useStudioStore } from "@/stores/studioStore";
+import { useTracesStore } from "@/stores/tracesStore";
 
 import { useLiveUpdates } from "../useLiveUpdates";
 
@@ -63,5 +65,22 @@ describe("useLiveUpdates", () => {
     await nextTick();
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(live.hasSkippedMessage.value).toBe(true);
+  });
+
+  it("reloads only the runs of the open entry when one of its runs started or ended", async () => {
+    const { refresh, refreshFlow } = setup();
+    const refreshRuns = vi.spyOn(useTracesStore(), "refreshRuns").mockResolvedValue();
+    useStudioStore().selectedEntityId = "automation.licht";
+
+    stream.value = JSON.stringify({ type: "run", entityId: "automation.flur", seq: 1 });
+    await nextTick();
+    expect(refreshRuns).not.toHaveBeenCalled();
+
+    stream.value = JSON.stringify({ type: "run", entityId: "automation.licht", seq: 2 });
+    await nextTick();
+    expect(refreshRuns).toHaveBeenCalledWith("automation.licht");
+    // No reload of the whole app for a run
+    expect(refresh).not.toHaveBeenCalled();
+    expect(refreshFlow).not.toHaveBeenCalled();
   });
 });
