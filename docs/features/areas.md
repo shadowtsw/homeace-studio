@@ -35,7 +35,7 @@ serves it to the filter (`areaIdsOf`), the area nav counts and the row notes (`u
 | The area dialogs on the page (new/edit, delete with counts, set, "Ordnung in einem Klick") | `components/areas/AreaDialogs.vue` |
 | "Ordnung in einem Klick": folders from areas | `components/areas/AreaTidyDialog.vue`, `utils/areas/areaTidy.ts` (`tidyCandidates`, `planAreaTidy`, `folderForArea`) |
 | Which area dialog is open (the properties form opens it too) | `stores/areasStore.ts` |
-| Saving with toasts, inline rename with undo | `composables/actions/useAreaActions.ts` |
+| Saving with toasts, inline rename with undo, giving entries an area with undo (each back to its own area of before) | `composables/actions/useAreaActions.ts` |
 | Derived areas per entry | `stores/entryAreasStore.ts`, `services/entryAreasService.ts` |
 
 ## Behavior

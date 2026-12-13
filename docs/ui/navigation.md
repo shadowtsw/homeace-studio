@@ -77,6 +77,14 @@ once, because pressing it means nothing else.
 - **Folder → sibling folder** (`DRAG_KIND.folder`, `useFolderDrag`): sorts folders, only among
   siblings. StudioNav `reorderFolder` saves the whole sibling list (`actions.saveOrder`). "A–Z" in the
   heading resets the order (it only shows while an own order exists).
+
+Every drop on a folder, "Ohne Kategorie", an area or "Ohne Bereich" offers "Rückgängig" in its message
+(0.17.0, Demo-Fund 4), the folder sorting too. Undo puts each row back where it lay itself (ticked rows
+from different folders each into their own; `utils/categories/moveBack.ts` groups them), only what
+really moved; then "Rückgängig gemacht" or what could not go back. The same holds for "Verschieben" and
+"Bereich setzen" from a menu or the bulk bar, because they run the same actions (`useEntryMoves`,
+`useEntityBulkMove`, `useAreaActions.setOwnArea`). The list of all drop places and their undo:
+[layout.md → Undo after a drop](layout.md#consistency).
 - **Blueprint → folder** (`DRAG_KIND.blueprint`, 0.17-Fund 4): a usable row of `BlueprintList` onto a
   folder opens the filling in with that folder in the card "Ort" (`blueprint` option of
   `useEntryDropTarget`, `useFillFrom`). Areas and "Ohne Kategorie" refuse it in grey; a blueprint key

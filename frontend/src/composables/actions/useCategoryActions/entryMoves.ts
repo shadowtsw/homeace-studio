@@ -9,10 +9,13 @@ import { useMoveProgressStore } from "@/stores/moveProgressStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { EntityOption } from "@/types/editor";
+import { byFolder, type MoveBack } from "@/utils/categories/moveBack";
 
 /**
  * Moving entries and plain entities into folders: one, or the ticked ones together. While a move
  * is on its way, its rows wait faded and locked, and the target folder counts (moveProgressStore).
+ * The message after a move offers "Rückgängig" (0.17.0, Demo-Fund 4): every row goes back to the
+ * folder it came from, also when the ticked ones came from different folders.
  */
 export function useEntryMoves({
   isBusy,
@@ -39,6 +42,70 @@ export function useEntryMoves({
     });
   }
 
+  /** What could not go back is named with the reason, like a failed move. */
+  function reportBack(failed: readonly { error: unknown }[]): void {
+    if (failed.length === 0) {
+      toasts.show({ text: t("toast.undone") });
+      return;
+    }
+    const reason = messages.textFor({
+      error: failed[0]?.error,
+      fallback: t("errors.actionFailed"),
+    });
+    toasts.show({
+      text: t("toast.moveFailed", { count: failed.length, reason }, failed.length),
+      tone: "error",
+    });
+  }
+
+  /** "Rückgängig" after a move of entries: each one back into its own folder, folder by folder. */
+  async function moveEntriesBack(back: readonly MoveBack[]): Promise<void> {
+    isBusy.value = true;
+    const failed: { entityId: string; error: unknown }[] = [];
+    try {
+      for (const [categoryPath, entityIds] of byFolder(back)) {
+        const run = moves.start({ target: categoryPath, ids: entityIds });
+        try {
+          const result = await entriesStore.moveEntries({
+            entityIds,
+            categoryPath,
+            onStep: () => moves.step(run, 1),
+          });
+          failed.push(...result.failed);
+        } catch (error) {
+          failed.push(...entityIds.map((entityId) => ({ entityId, error })));
+        } finally {
+          moves.finish(run);
+        }
+      }
+    } finally {
+      isBusy.value = false;
+    }
+    reportBack(failed);
+  }
+
+  /** "Rückgängig" after a move of plain entities: each one back into its own folder. */
+  async function moveEntitiesBack(back: readonly MoveBack[]): Promise<void> {
+    isBusy.value = true;
+    const failed: { entityId: string; error: unknown }[] = [];
+    try {
+      for (const { entityId, categoryPath } of back) {
+        const run = moves.start({ target: categoryPath, ids: [entityId] });
+        try {
+          await moveEntityToFolder({ entityId, categoryPath });
+        } catch (error) {
+          failed.push({ entityId, error });
+        } finally {
+          moves.finish(run);
+        }
+      }
+      await lookups.loadEntities(true);
+    } finally {
+      isBusy.value = false;
+    }
+    reportBack(failed);
+  }
+
   async function moveEntry({
     entityId,
     categoryPath,
@@ -52,6 +119,7 @@ export function useEntryMoves({
       showAlreadyThere({ name: entry.name, path: categoryPath });
       return;
     }
+    const previous = entry.categoryPath;
 
     isBusy.value = true;
     const run = moves.start({ target: categoryPath, ids: [entityId] });
@@ -61,7 +129,10 @@ export function useEntryMoves({
       const text = categoryPath
         ? t("toast.moved", { name: entry.name, path: categoryPath })
         : t("toast.movedOut", { name: entry.name });
-      toasts.show({ text });
+      toasts.show({
+        text,
+        undo: () => void moveEntriesBack([{ entityId, categoryPath: previous }]),
+      });
     } catch (error) {
       showError(error);
     } finally {
@@ -100,10 +171,12 @@ export function useEntryMoves({
       movingEntity.value = null;
 
       const name = entity.name;
+      const previous = entity.categoryPath;
       toasts.show({
         text: categoryPath
           ? t("toast.entityMoved", { name, path: categoryPath })
           : t("toast.entityMovedOut", { name }),
+        undo: () => void moveEntitiesBack([{ entityId, categoryPath: previous }]),
       });
     } catch (error) {
       showError(error);
@@ -155,6 +228,11 @@ export function useEntryMoves({
         onStep: () => moves.step(run, 1),
       });
       const moved = toMove.length - failed.length;
+      // Where each moved one lay before: "Rückgängig" puts every one back there, not all into one
+      const back = known
+        .filter((entry) => toMove.includes(entry.entityId))
+        .filter((entry) => !failed.some((item) => item.entityId === entry.entityId))
+        .map((entry) => ({ entityId: entry.entityId, categoryPath: entry.categoryPath }));
 
       const parts: string[] = [];
       if (moved > 0) {
@@ -171,7 +249,12 @@ export function useEntryMoves({
             : t("toast.alreadyThereOut", { count: already }, already),
         );
       }
-      if (parts.length > 0) toasts.show({ text: parts.join(" · ") });
+      if (parts.length > 0) {
+        toasts.show({
+          text: parts.join(" · "),
+          ...(back.length > 0 ? { undo: () => void moveEntriesBack(back) } : {}),
+        });
+      }
 
       if (failed.length > 0) {
         const reason = messages.textFor({

@@ -186,6 +186,64 @@ describe("useEntityBulkMove: many entities in packets (0.17.0, F4/F5)", () => {
   });
 });
 
+describe("useEntityBulkMove: „Rückgängig“ (0.17.0, Demo-Fund 4)", () => {
+  it("puts every moved entity back into its own folder, not all into one", async () => {
+    const list = [
+      entity({ id: "sensor.a", categoryPath: "Küche" }),
+      entity({ id: "sensor.b" }),
+      entity({ id: "sensor.c", categoryPath: "Küche" }),
+      entity({ id: "sensor.d", categoryPath: "Klima" }),
+    ];
+    const { bulk, toasts } = setUp(list);
+    moveMock.mockImplementation(answer("moved"));
+
+    await bulk.move({ entityIds: list.map((e) => e.entityId), categoryPath: "Klima" });
+    const message = toasts.toasts[0];
+    expect(message?.text).toBe("3 Entitäten liegen jetzt in Klima · 1 lag schon dort");
+    moveMock.mockClear();
+
+    message?.undo?.();
+    await flushPromises();
+
+    expect(moveMock.mock.calls.map(([call]) => call)).toEqual([
+      { entityIds: ["sensor.a", "sensor.c"], categoryPath: "Küche" },
+      { entityIds: ["sensor.b"], categoryPath: null },
+    ]);
+    expect(toasts.toasts.map((toast) => toast.text)).toContain("Rückgängig gemacht");
+  });
+
+  it("offers it only for what moved: a refused one stays where it is", async () => {
+    const list = [entity({ id: "sensor.a", categoryPath: "Küche" }), entity({ id: "sensor.b" })];
+    const { bulk, toasts } = setUp(list);
+    moveMock.mockImplementation(({ entityIds }) =>
+      Promise.resolve([
+        { entityId: entityIds[0]!, status: "moved" as const },
+        { entityId: entityIds[1]!, status: "notInRegistry" as const },
+      ]),
+    );
+
+    await bulk.move({ entityIds: ["sensor.a", "sensor.b"], categoryPath: "Klima" });
+    moveMock.mockReset();
+    moveMock.mockImplementation(answer("moved"));
+    toasts.toasts.find((toast) => toast.undo)?.undo?.();
+    await flushPromises();
+
+    expect(moveMock).toHaveBeenCalledExactlyOnceWith({
+      entityIds: ["sensor.a"],
+      categoryPath: "Küche",
+    });
+  });
+
+  it("no „Rückgängig“ when nothing moved", async () => {
+    const list = [entity({ id: "sensor.a", categoryPath: "Klima" })];
+    const { bulk, toasts } = setUp(list);
+
+    await bulk.move({ entityIds: ["sensor.a"], categoryPath: "Klima" });
+
+    expect(toasts.toasts.every((toast) => !toast.undo)).toBe(true);
+  });
+});
+
 describe("moveProgressStore", () => {
   it("adds the runs into one folder up and forgets a finished one", () => {
     const moves = useMoveProgressStore();

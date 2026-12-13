@@ -122,10 +122,14 @@ export function useAreaActions(): AreaActions {
   }): Promise<void> {
     return run(async () => {
       const failed: unknown[] = [];
+      // Each one's own area before, for "Rückgängig" (0.17.0, Demo-Fund 4): back to its own one
+      const back: { entityId: string; areaId: string | null }[] = [];
 
       for (const entityId of entityIds) {
+        const before = entriesStore.entries.find((entry) => entry.entityId === entityId);
         try {
           await entriesStore.updateEntry({ entityId, changes: { areaId } });
+          if (before) back.push({ entityId, areaId: before.area?.areaId ?? null });
         } catch (error) {
           failed.push(error);
         }
@@ -139,6 +143,7 @@ export function useAreaActions(): AreaActions {
           text: areaId
             ? t("areas.toast.assigned", { count: done, name }, done)
             : t("areas.toast.unassigned", { count: done }, done),
+          ...(back.length > 0 ? { undo: () => void restoreAreas(back) } : {}),
         });
       }
       if (failed.length > 0) {
@@ -150,6 +155,31 @@ export function useAreaActions(): AreaActions {
 
       studio.setChecked({ entityIds: [...entityIds], isChecked: false });
       areas.closeSetArea();
+      await entryAreas.load();
+    });
+  }
+
+  /** "Rückgängig" after giving areas: every entry gets its own area of before (or none) again. */
+  function restoreAreas(
+    back: readonly { entityId: string; areaId: string | null }[],
+  ): Promise<void> {
+    return run(async () => {
+      const failed: unknown[] = [];
+      for (const { entityId, areaId } of back) {
+        try {
+          await entriesStore.updateEntry({ entityId, changes: { areaId } });
+        } catch (error) {
+          failed.push(error);
+        }
+      }
+
+      if (failed.length === 0) toasts.show({ text: t("toast.undone") });
+      else {
+        toasts.show({
+          text: messages.textFor({ error: failed[0], fallback: t("errors.actionFailed") }),
+          tone: "error",
+        });
+      }
       await entryAreas.load();
     });
   }
