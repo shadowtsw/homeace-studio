@@ -537,6 +537,7 @@ const en: MessageSchema = {
         sceneSensor: "A sensor cannot be set in a scene.",
         sceneMeasure: "A measured value cannot be set in a scene.",
         sceneOther: "This kind of entity cannot go into a scene.",
+        disabled: "Disabled: it goes into no flow, scene or group until you enable it.",
       },
       sign: {
         new: "Drop: {what}",
@@ -1525,7 +1526,8 @@ const en: MessageSchema = {
       "This entity has no entry in HA's registry (YAML without unique_id), so it cannot go into a folder.",
     moveTitle: "Move “{name}” to a folder",
     hint: "Click: details · Drag onto a folder or into a flow · Right click: menu",
-    hintDisabled: "Disabled: it goes into no flow until you enable it. Click: details",
+    hintDisabled:
+      "Disabled: it goes into no flow until you enable it. Click: details · Drag onto a folder · Right click: menu",
     disabled: "disabled",
     hidden: "hidden",
     member: "member",
