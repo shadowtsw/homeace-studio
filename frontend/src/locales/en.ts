@@ -606,6 +606,10 @@ const en: MessageSchema = {
       queued: "Queue",
       parallel: "Parallel",
       byBlueprint: "set by the blueprint",
+      ownValue: {
+        automation: "this automation's own value",
+        script: "this script's own value",
+      },
     },
     edit: {
       apply: "Apply",

@@ -616,6 +616,11 @@ export default {
       parallel: "Parallel",
       /** Read-only beside the row: the blueprint's file has the mode. */
       byBlueprint: "legt die Blueprint fest",
+      /** Read-only beside the row: the automation's own mode beside its blueprint wins. */
+      ownValue: {
+        automation: "eigener Wert dieser Automation",
+        script: "eigener Wert dieses Skripts",
+      },
     },
     edit: {
       apply: "Übernehmen",

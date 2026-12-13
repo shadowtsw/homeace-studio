@@ -57,6 +57,7 @@
         :catalog="catalog"
         :area-id="null"
         :remove-note="isAuthoring ? removeNote : undefined"
+        :own-mode="ownMode"
         is-recipe
         @change="onFlowChange"
       />
@@ -145,6 +146,8 @@ const props = defineProps<{
   draft?: OwnDraft | null;
   /** Filling in: rows of the list column dropped onto a tile (0.17-Fund 2, `useFillTileDrop`). */
   tileDrop?: FillTileDrop;
+  /** A finished entry's own `mode` beside the blueprint: the mode row shows it, read-only. */
+  ownMode?: string | null;
 }>();
 
 /** The marked ingredient; the page may hold it (the list column follows it while filling in). */

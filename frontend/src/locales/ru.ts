@@ -614,6 +614,10 @@ const ru: MessageSchema = {
       queued: "В очередь",
       parallel: "Параллельно",
       byBlueprint: "задаётся чертежом",
+      ownValue: {
+        automation: "собственное значение этой автоматизации",
+        script: "собственное значение этого скрипта",
+      },
     },
     edit: {
       apply: "Применить",

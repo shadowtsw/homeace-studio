@@ -26,11 +26,13 @@ function mountView({
   isEditable,
   isRecipe = false,
   kind = "automation",
+  ownMode = null,
 }: {
   mode?: string;
   isEditable: boolean;
   isRecipe?: boolean;
   kind?: FlowKind;
+  ownMode?: string | null;
 }) {
   return mount(FlowView, {
     props: {
@@ -44,6 +46,7 @@ function mountView({
       catalog: null,
       areaId: null,
       isRecipe,
+      ownMode,
     },
     global: {
       plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })],
@@ -103,6 +106,30 @@ describe("FlowView, the row 'Wird sie erneut ausgelöst …' (0.17.0 demo findin
 
     expect(view.find(".flow-view__bar-label").text()).toBe(de.flow.mode.script);
     expect(rowOf(view).find((item) => item.isOn)?.label).toBe("Ignorieren");
+  });
+
+  it("shows an automation's own mode beside its blueprint, read-only, as its own value", () => {
+    const view = mountView({
+      mode: "restart",
+      isEditable: false,
+      isRecipe: true,
+      ownMode: "parallel",
+    });
+
+    expect(rowOf(view).find((item) => item.isOn)?.label).toBe("Parallel");
+    expect(rowOf(view).every((item) => item.isDisabled)).toBe(true);
+    expect(view.find("[data-mode-note]").text()).toBe(de.flow.mode.ownValue.automation);
+  });
+
+  it("says so for a script too", () => {
+    const view = mountView({
+      isEditable: false,
+      isRecipe: true,
+      kind: "script",
+      ownMode: "queued",
+    });
+
+    expect(view.find("[data-mode-note]").text()).toBe(de.flow.mode.ownValue.script);
   });
 
   it("keeps a plain automation's row without the blueprint note", () => {

@@ -259,7 +259,11 @@ ausgelöst, während sie läuft") above the flow writes `mode` into the draft (`
 again, without `mode` when the file has none). The save line names it ("Erneut ausgelöst: Neu
 starten"), the versions compare it in the line "Modus". `max` stays as the file has it, as with
 automations. An imported blueprint and an automation made from one show the row read-only with
-"legt die Blueprint fest" (`FlowView`: `isRecipe` and not editable). The save line lists the changes;
+"legt die Blueprint fest" (`FlowView`: `isRecipe` and not editable). An automation with its own
+`mode` beside `use_blueprint` (written by hand; HA lets it win, probe9) shows that one instead, with
+"eigener Wert dieser Automation": the backend reads it from the stored config (`Flow.ownMode`, the
+filled-in config cannot tell), `EntryFlowTab` → `BlueprintValuesView` → `RecipeView` → `FlowView`.
+HomeAce never writes one and cannot change it (owner 13.12., "ja B"). The save line lists the changes;
 with no automation on the main file, saving writes at once (`PUT …/own`, `stayOn: []`), unless the
 plan it asks first has something not shown yet (see below): then that line shows and the next click
 saves. While the draft has changes, `BlueprintDetail` (`useOwnSave`) asks `POST …/own/plan` 0.8 s after the last
@@ -811,4 +815,7 @@ the read a drop waits for: `stores/__tests__/blueprintsStore.spec.ts`. Sharing:
 source kept, other sources refused). Click case 59 "Blueprint teilen" (internals). The mode row
 (0.17.0 demo finding 2): `core/blueprints/__tests__/mode.spec.ts` (automation → file → switched
 automation), `stores/__tests__/ownBlueprintMode.spec.ts` (draft, save line, back to saved),
-`components/flow/__tests__/FlowViewMode.spec.ts` (changeable in an own blueprint, read-only else).
+`components/flow/__tests__/FlowViewMode.spec.ts` (changeable in an own blueprint, read-only else, an
+automation's own mode), `components/entries/detail/__tests__/EntryFlowTabOwnMode.spec.ts`, backend
+`editor.service.spec.ts` ("own mode"). No click case for the own mode: neither the demo nor the
+throwaway HA has such an automation, and the app cannot write one.

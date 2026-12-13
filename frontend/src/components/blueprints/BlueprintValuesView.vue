@@ -57,6 +57,7 @@
         :is-mine="isMine"
         :value-text="placeText"
         :is-open="isOpenPlace"
+        :own-mode="ownMode"
         is-filling
         @set-value="setValue"
       >
@@ -129,6 +130,8 @@ import RecipeView from "./RecipeView.vue";
 const props = defineProps<{
   entry: Entry;
   isTechnicalDetailsVisible: boolean;
+  /** Its own `mode` beside the blueprint (HA lets it win); the mode row shows it. */
+  ownMode?: string | null;
 }>();
 
 const { t } = useI18n();

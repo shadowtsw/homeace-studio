@@ -615,6 +615,10 @@ const es: MessageSchema = {
       queued: "En cola",
       parallel: "En paralelo",
       byBlueprint: "lo define el blueprint",
+      ownValue: {
+        automation: "valor propio de esta automatización",
+        script: "valor propio de este script",
+      },
     },
     edit: {
       apply: "Aplicar",

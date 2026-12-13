@@ -70,6 +70,11 @@ export type Flow = {
    * Read from the stored config: HA's `automation/config` answer is already filled in.
    */
   blueprint: string | null;
+  /**
+   * A blueprint flow's own `mode` beside `use_blueprint`, as stored: HA lets it win over the
+   * blueprint's (probe9). Only there when it has one; `config` is filled in and cannot tell.
+   */
+  ownMode?: string;
   /** Read-only because it holds a number that could only be saved rounded (beyond 2^53). */
   hasUnsafeNumber: boolean;
   /**

@@ -19,7 +19,7 @@
       <div class="flow-view__bar">
         <span class="flow-view__bar-label">{{ t(`flow.mode.${kind}`) }}</span>
         <SegmentedControl
-          :model-value="flow.mode"
+          :model-value="ownMode ?? flow.mode"
           :options="modeOptions"
           :label="t(`flow.mode.${kind}`)"
           @update:model-value="
@@ -27,7 +27,9 @@
           "
         />
         <small v-if="isRecipe && !isEditable" class="flow-view__bar-note" data-mode-note>
-          <span class="mdi mdi-lock-outline" />{{ t("flow.mode.byBlueprint") }}
+          <span class="mdi mdi-lock-outline" />{{
+            ownMode ? t(`flow.mode.ownValue.${kind}`) : t("flow.mode.byBlueprint")
+          }}
         </small>
       </div>
 
@@ -145,6 +147,11 @@ const props = defineProps<{
    * "legt die Blueprint fest".
    */
   isRecipe?: boolean;
+  /**
+   * An automation from a blueprint with its own `mode` beside it (HA lets that win): the row shows
+   * it, read-only, with "eigener Wert dieser Automation" instead of "legt die Blueprint fest".
+   */
+  ownMode?: string | null;
   /** A line under "Löschen" in the block menu (an own blueprint: ingredients that leave with it). */
   removeNote?: (block: DisplayBlock) => string | null;
 }>();
