@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { i18n } from "@/i18n";
+import { i18n, type AppLocale } from "@/i18n";
 import {
   deleteBlueprint,
   fetchBlueprint,
@@ -40,13 +40,21 @@ const row = (changes: Partial<BlueprintListRow> = {}): BlueprintListRow => ({
   ...changes,
 });
 
+/**
+ * Switches the language the store speaks. App.vue does this in the app; i18n runs without legacy
+ * mode, so its locale is a ref, which its types do not say.
+ */
+function speak(locale: AppLocale): void {
+  (i18n.global.locale as unknown as { value: AppLocale }).value = locale;
+}
+
 describe("blueprintDeleteStore (R36-12)", () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     vi.clearAllMocks();
     vi.mocked(deleteBlueprint).mockResolvedValue(undefined);
     vi.mocked(fetchBlueprints).mockResolvedValue([]);
-    i18n.global.locale.value = "de";
+    speak("de");
   });
 
   it("names how many use it, the users of older versions included, before the click", () => {
@@ -62,7 +70,7 @@ describe("blueprintDeleteStore (R36-12)", () => {
   });
 
   it("speaks Russian with its third plural form", () => {
-    i18n.global.locale.value = "ru";
+    speak("ru");
     const remover = useBlueprintDeleteStore();
     const users = (count: number) =>
       row({ users: Array.from({ length: count }, (_, i) => `a.${i}`) });
