@@ -85,3 +85,84 @@ describe("the filter line under the search while filling in (0.17-Fund 7)", () =
     expect(wrapper.find("[data-fill-filter-line]").exists()).toBe(true);
   });
 });
+
+describe("the list of a place for own steps (0.17.0, Fund 21)", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  const place = {
+    key: "also_do",
+    name: "Eigene Schritte",
+    description: "",
+    selector: { kind: "action", options: {} },
+    field: "slot",
+    role: "optional",
+    section: null,
+    default: [],
+  } as unknown as Ingredient;
+  const entity = (entityId: string, name: string, areaId: string | null) => ({
+    entityId,
+    name,
+    shortName: name,
+    domain: entityId.split(".")[0],
+    state: "off",
+    unit: null,
+    deviceClass: null,
+    options: null,
+    areaId,
+    categoryPath: null,
+  });
+
+  function setupPlace() {
+    const fillStore = useBlueprintFillStore();
+    fillStore.fill = {
+      target: { domain: "automation", path: "demo/light.yaml" },
+      recipe: { domain: "automation", ingredients: [place], sections: [] } as unknown as Recipe,
+      blueprintName: "Licht",
+      name: "Licht",
+      icon: "",
+      categoryPath: "",
+      areaId: null,
+      labelIds: [],
+      isOn: true,
+      values: {},
+      suggested: [],
+      marked: "also_do",
+    } as BlueprintFill;
+    const lookups = useLookupsStore();
+    lookups.entities = [
+      entity("sensor.temp", "Temperatur", "attic"),
+      entity("light.attic", "Dachlicht", "attic"),
+      entity("script.night", "Nachtmodus", "attic"),
+      entity("scene.cosy", "Gemütlich", "attic"),
+    ] as unknown as typeof lookups.entities;
+    useStudioStore().category = CATEGORY_FILTER.all;
+    const wrapper = mount(BlueprintFillList, {
+      global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] },
+    });
+    return { wrapper, fillStore };
+  }
+
+  it("lists what can become a step, scripts and scenes first, and says what a click does", () => {
+    const { wrapper } = setupPlace();
+    const ids = wrapper
+      .findAll("[data-fill-candidate]")
+      .map((row) => row.attributes("data-fill-candidate"));
+    expect(ids).toEqual(["script.night", "scene.cosy", "light.attic"]);
+    expect(wrapper.get("[data-fill-slot]").text()).toBe(
+      "Ein Klick hängt es ans Ende von „Eigene Schritte“ unten im Ablauf, oder zieh die Zeile in den Platz.",
+    );
+  });
+
+  it("hands a click to the place, which puts it at the end, and ticks nothing", async () => {
+    const { wrapper, fillStore } = setupPlace();
+    const asked: string[] = [];
+    fillStore.registerSlotEnd("also_do", (entityId) => asked.push(entityId));
+    await wrapper.get('[data-fill-candidate="script.night"]').trigger("click");
+    expect(asked).toEqual(["script.night"]);
+    expect(wrapper.emitted("openDetail")).toHaveLength(1);
+    expect(fillStore.fill?.values).toEqual({});
+    expect(wrapper.get('[data-fill-candidate="script.night"]').attributes("aria-pressed")).toBe(
+      "false",
+    );
+  });
+});

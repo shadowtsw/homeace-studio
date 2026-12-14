@@ -54,6 +54,7 @@
           @select="selectEntry"
           @open-card="openCard"
           @open-nav="isNavOpen = true"
+          @open-detail="showDetail"
           @label-checked="(bar) => toggleBarLabels('entries', bar)"
           @label-checked-entities="(bar) => toggleBarLabels('entities', bar)"
           @from-blueprint="openFromBlueprint"
