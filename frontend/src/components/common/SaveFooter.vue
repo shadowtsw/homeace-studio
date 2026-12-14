@@ -31,7 +31,7 @@
     <MissingNote
       class="save-footer__missing"
       :labels="openLabels ?? []"
-      :reason="isReasonShown ? blockedBy : null"
+      :reason="blocked.shown.value"
     />
     <button type="button" class="btn" :disabled="isSaving" @click="emit('discard')">
       {{ discardLabel ?? t("save.discard") }}
@@ -53,8 +53,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
+
+import { useBlockedReason } from "@/composables/forms/useBlockedReason";
 
 import MissingNote from "./MissingNote.vue";
 
@@ -91,23 +92,16 @@ const emit = defineEmits<{ save: []; discard: []; undoAll: [] }>();
 
 const { t } = useI18n();
 
-/** A click while blocked shows the reason until the problem is gone. */
-const isReasonShown = ref(false);
-
-watch(
-  () => props.blockedBy,
-  (reason) => {
-    if (!reason) isReasonShown.value = false;
-  },
-);
+/** A click while blocked shows the reason until the problem is gone (the shared piece, Fund 19). */
+const blocked = useBlockedReason(() => props.blockedBy);
 
 function clickSave(): void {
   // Required fields first: the handler marks them and puts the cursor into the first one.
-  if (props.blockedBy && !props.isIncomplete) {
-    isReasonShown.value = true;
+  if (props.isIncomplete) {
+    emit("save");
     return;
   }
-  emit("save");
+  blocked.run(() => emit("save"));
 }
 </script>
 

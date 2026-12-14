@@ -1,49 +1,60 @@
 <template>
   <div ref="bar" class="entry-bulk" role="toolbar" :aria-label="t('list.bulk')">
     <b>{{ t("list.checkedCount", { count }) }}</b>
+    <MissingNote
+      class="entry-bulk__why"
+      :labels="[]"
+      :reason="waiting.shown.value"
+      data-blocked-reason
+    />
     <button
       class="btn btn--primary"
       type="button"
-      :disabled="isWaiting"
+      :class="{ 'btn--dimmed': isWaiting }"
+      :aria-disabled="isWaiting || undefined"
       :title="waitTitle"
-      @click="emit('move')"
+      @click="waiting.run(() => emit('move'))"
     >
       <span class="mdi mdi-folder-move-outline" />{{ t("list.moveTo") }}
     </button>
     <button
       class="btn"
       type="button"
-      :disabled="isWaiting"
+      :class="{ 'btn--dimmed': isWaiting }"
+      :aria-disabled="isWaiting || undefined"
       :title="waitTitle"
-      @click="emit('setArea')"
+      @click="waiting.run(() => emit('setArea'))"
     >
       <span class="mdi mdi-map-marker-outline" />{{ t("areas.set.button") }}
     </button>
     <button
       class="btn"
       type="button"
-      :disabled="isWaiting"
+      :class="{ 'btn--dimmed': isWaiting }"
+      :aria-disabled="isWaiting || undefined"
       :title="waitTitle"
       data-label-toggle
-      @click="bar && emit('label', bar)"
+      @click="waiting.run(() => bar && emit('label', bar))"
     >
       <span class="mdi mdi-label-outline" />{{ t("labels.add") }}
     </button>
     <button
       class="btn"
       type="button"
-      :disabled="isWaiting"
+      :class="{ 'btn--dimmed': isWaiting }"
+      :aria-disabled="isWaiting || undefined"
       :title="waitTitle"
-      @click="emit('takeOut')"
+      @click="waiting.run(() => emit('takeOut'))"
     >
       {{ t("list.takeOut") }}
     </button>
     <button
       class="btn entry-bulk__quiet"
       type="button"
-      :disabled="isWaiting"
+      :class="{ 'btn--dimmed': isWaiting }"
+      :aria-disabled="isWaiting || undefined"
       :title="waitTitle"
-      @click="emit('checkAll')"
+      @click="waiting.run(() => emit('checkAll'))"
     >
       {{ t("list.checkAll") }}
     </button>
@@ -62,6 +73,9 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
+
+import MissingNote from "@/components/common/MissingNote.vue";
+import { useBlockedReason } from "@/composables/forms/useBlockedReason";
 
 /**
  * The selection bar while entries are ticked: into a folder, an area, labels, out of the folder,
@@ -85,10 +99,16 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const waitTitle = computed(() => (props.isWaiting ? t("list.waitForMove") : undefined));
+/** While a move runs the buttons are dimmed; a click says why (Fund 19). */
+const waiting = useBlockedReason(waitTitle);
 const bar = useTemplateRef<HTMLElement>("bar");
 </script>
 
 <style scoped>
+.entry-bulk__why {
+  margin: 0;
+}
+
 .entry-bulk {
   display: flex;
   flex-wrap: wrap;

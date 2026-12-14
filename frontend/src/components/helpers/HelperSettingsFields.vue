@@ -103,14 +103,17 @@
         />
         <button
           class="icon-btn"
+          :class="{ 'btn--dimmed': lastOption.isBlocked.value }"
           type="button"
           :aria-label="t('helper.fields.removeOption')"
-          :disabled="options.length <= 1"
-          @click="options.splice(index, 1)"
+          :aria-disabled="lastOption.isBlocked.value || undefined"
+          :title="lastOption.reason.value ?? t('helper.fields.removeOption')"
+          @click="lastOption.run(() => options.splice(index, 1))"
         >
           <span class="mdi mdi-delete-outline" />
         </button>
       </div>
+      <MissingNote :labels="[]" :reason="lastOption.shown.value" data-blocked-reason />
       <button class="btn helper-settings__add" type="button" @click="options.push('')">
         <span class="mdi mdi-plus" /> {{ t("helper.fields.addOption") }}
       </button>
@@ -124,8 +127,10 @@ import { useI18n } from "vue-i18n";
 
 import FormField from "@/components/common/FormField.vue";
 import FormSection from "@/components/common/FormSection.vue";
+import MissingNote from "@/components/common/MissingNote.vue";
 import SelectField from "@/components/common/SelectField.vue";
 import SwitchToggle from "@/components/common/SwitchToggle.vue";
+import { useBlockedReason } from "@/composables/forms/useBlockedReason";
 import type { HelperSettings, HelperType } from "@/constants/helpers";
 import { emptyWeek, type HaScheduleWeek } from "@/core/schedules/scheduleFormat";
 import { badOptionIndexes, REQUIRED_HELPER_SETTINGS } from "@/utils/helperSettings";
@@ -241,6 +246,10 @@ const options = computed(() => {
 
   return Array.isArray(value) ? value : [];
 });
+/** The last option cannot go: its trash is dimmed, a click says why (Fund 19). */
+const lastOption = useBlockedReason(() =>
+  options.value.length <= 1 ? t("helper.fields.keepOneOption") : null,
+);
 
 /** Shown with "*": what Home Assistant needs for this type. */
 function isRequired(key: string): boolean {

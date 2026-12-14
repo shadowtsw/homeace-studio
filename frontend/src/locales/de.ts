@@ -956,6 +956,7 @@ export default {
       options: "Optionen",
       addOption: "Option hinzufügen",
       removeOption: "Option entfernen",
+      keepOneOption: "Eine Option bleibt: die Auswahl braucht mindestens eine.",
       hasDate: "Datum",
       hasDateHint: "Datum erfassen",
       hasTime: "Uhrzeit",
@@ -1130,6 +1131,7 @@ export default {
     behavior: "Verhalten",
     openMember: "„{name}“ öffnen",
     addMember: "Mitglied",
+    membersFull: "Höchstens {count} Mitglieder. Nimm eines heraus, um ein anderes aufzunehmen.",
     pickTitle: "Mitglied hinzufügen",
     empty: "Noch keine Mitglieder. Füge sie mit „+ Mitglied“ hinzu.",
     emptyDrop: "Noch keine Mitglieder. Zieh passende Entitäten hier rein oder nutze „+ Mitglied“.",
@@ -2975,6 +2977,7 @@ export default {
     deleteRule: "Regel löschen",
     others: "Alle anderen",
     addRule: "Regel",
+    rulesFull: "Höchstens {count} Regeln. Lösche eine, um eine neue anzulegen.",
     weakHint: "{name} hat nur noch {percent} % Batterie.",
     lowHint: "{name} meldet „Batterie schwach“.",
     silentHint:

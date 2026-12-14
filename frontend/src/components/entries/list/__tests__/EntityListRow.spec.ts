@@ -170,3 +170,50 @@ describe("EntityListRow: a disabled entity can be dragged (0.17.0, Fund 8)", () 
     wrapper.unmount();
   });
 });
+
+describe("EntityListRow: a tick box that cannot tick says why (0.17.0, Fund 19)", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  it("looks locked, ticks nothing, and a click puts the reason in place of the second line", async () => {
+    const wrapper = mount(EntityListRow, {
+      props: {
+        entity: { ...entity("light.yaml_lamp"), isInRegistry: false },
+        isTechnicalDetailsVisible: false,
+        isAreaShown: true,
+        isChecked: false,
+        isCheckActive: false,
+        isSelected: false,
+        isFavorite: false,
+      },
+      global: { plugins: [i18n()] },
+    });
+    const box = wrapper.get(".entity-list-row__check");
+    expect(box.attributes("disabled")).toBeUndefined();
+    expect(box.attributes("aria-disabled")).toBe("true");
+    expect(wrapper.find("[data-blocked-reason]").exists()).toBe(false);
+
+    await box.trigger("click");
+
+    expect(wrapper.emitted("check")).toBeUndefined();
+    expect(wrapper.get("[data-blocked-reason]").text()).toContain("keinen Eintrag in HAs Registry");
+  });
+
+  it("a free one ticks as before", async () => {
+    const wrapper = mount(EntityListRow, {
+      props: {
+        entity: entity("light.lamp"),
+        isTechnicalDetailsVisible: false,
+        isAreaShown: true,
+        isChecked: false,
+        isCheckActive: false,
+        isSelected: false,
+        isFavorite: false,
+      },
+      global: { plugins: [i18n()] },
+    });
+
+    await wrapper.get(".entity-list-row__check").trigger("click");
+
+    expect(wrapper.emitted("check")?.[0]).toEqual(["light.lamp", false]);
+  });
+});

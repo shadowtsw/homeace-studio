@@ -950,6 +950,7 @@ const es: MessageSchema = {
       options: "Opciones",
       addOption: "Añadir opción",
       removeOption: "Quitar opción",
+      keepOneOption: "Una opción se queda: el desplegable necesita al menos una.",
       hasDate: "Fecha",
       hasDateHint: "Pedir una fecha",
       hasTime: "Hora",
@@ -1122,6 +1123,7 @@ const es: MessageSchema = {
     behavior: "Comportamiento",
     openMember: "Abrir «{name}»",
     addMember: "Miembro",
+    membersFull: "Como máximo {count} miembros. Quita uno para añadir otro.",
     pickTitle: "Añadir un miembro",
     empty: "Todavía no hay miembros. Añádelos con “+ Miembro”.",
     emptyDrop: "Todavía no hay miembros. Arrastra aquí entidades que encajen o usa “+ Miembro”.",
@@ -2968,6 +2970,7 @@ const es: MessageSchema = {
     deleteRule: "Eliminar regla",
     others: "Todos los demás",
     addRule: "Regla",
+    rulesFull: "Como máximo {count} reglas. Borra una para añadir otra nueva.",
     weakHint: "A {name} solo le queda un {percent}% de batería.",
     lowHint: "{name} indica “batería baja”.",
     silentHint:

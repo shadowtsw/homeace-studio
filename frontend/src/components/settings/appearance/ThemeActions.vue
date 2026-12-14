@@ -18,19 +18,32 @@
         <span class="mdi mdi-delete-outline" />{{ t("settings.appearance.delete") }}
       </button>
     </template>
-    <!-- Both make a new own theme: locked when all are used, like "Neues Theme" -->
-    <button
-      v-else-if="isHaTheme"
-      class="btn btn--sm"
-      type="button"
-      :disabled="ownThemes.isFull"
-      @click="takeHaAsOwn"
-    >
-      <span class="mdi mdi-palette-outline" />{{ t("settings.appearance.takeHaAsOwn") }}
-    </button>
-    <button v-else class="btn btn--sm" type="button" :disabled="ownThemes.isFull" @click="editCopy">
-      <span class="mdi mdi-content-duplicate" />{{ t("settings.appearance.editor.editCopy") }}
-    </button>
+    <!-- Both make a new own theme: dimmed when all are used, a click says why (Fund 19) -->
+    <template v-else>
+      <MissingNote :labels="[]" :reason="fullBlocked.shown.value" data-blocked-reason />
+      <button
+        v-if="isHaTheme"
+        class="btn btn--sm"
+        :class="{ 'btn--dimmed': fullBlocked.isBlocked.value }"
+        type="button"
+        :aria-disabled="fullBlocked.isBlocked.value || undefined"
+        :title="fullBlocked.reason.value ?? undefined"
+        @click="fullBlocked.run(takeHaAsOwn)"
+      >
+        <span class="mdi mdi-palette-outline" />{{ t("settings.appearance.takeHaAsOwn") }}
+      </button>
+      <button
+        v-else
+        class="btn btn--sm"
+        :class="{ 'btn--dimmed': fullBlocked.isBlocked.value }"
+        type="button"
+        :aria-disabled="fullBlocked.isBlocked.value || undefined"
+        :title="fullBlocked.reason.value ?? undefined"
+        @click="fullBlocked.run(editCopy)"
+      >
+        <span class="mdi mdi-content-duplicate" />{{ t("settings.appearance.editor.editCopy") }}
+      </button>
+    </template>
   </div>
 
   <!-- HA's own theme may read poorly here; a ready-made one that reads well is one click away -->
@@ -58,6 +71,9 @@ import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
+import MissingNote from "@/components/common/MissingNote.vue";
+import { useBlockedReason } from "@/composables/forms/useBlockedReason";
+import { MAX_OWN_THEMES } from "@/core/themes/ownThemes";
 import { useThemeTexts } from "@/composables/texts/useThemeTexts";
 import { useThemeSharing } from "@/composables/useThemeSharing";
 import { useMessagesStore } from "@/stores/messagesStore";
@@ -84,6 +100,11 @@ const toasts = useToastStore();
 const sharing = useThemeSharing();
 const themeEditor = useThemeEditorStore();
 const { themeName } = useThemeTexts();
+
+/** "Als eigenes übernehmen" and "Kopie bearbeiten" when all own themes are used (Fund 19). */
+const fullBlocked = useBlockedReason(() =>
+  ownThemes.isFull ? t("settings.appearance.ownThemesFull", { count: MAX_OWN_THEMES }) : null,
+);
 
 const isConfirmingDelete = ref(false);
 const isDeleting = ref(false);

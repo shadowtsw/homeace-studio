@@ -56,14 +56,17 @@
                 })
           }}
         </span>
+        <MissingNote :labels="[]" :reason="adoptBlocked.shown.value" data-blocked-reason />
         <button
           v-if="!current.isAdopted"
           type="button"
           class="btn"
-          :disabled="own.isSaving || adoptCheck.missing.length > 0"
-          :title="adoptCheck.missing.length > 0 ? adoptMissingText : undefined"
+          :class="{ 'btn--dimmed': adoptBlocked.isBlocked.value }"
+          :disabled="own.isSaving"
+          :aria-disabled="adoptBlocked.isBlocked.value || undefined"
+          :title="adoptBlocked.reason.value ?? undefined"
           data-own-adopt
-          @click="openAdopt"
+          @click="adoptBlocked.run(openAdopt)"
         >
           <span class="mdi mdi-swap-horizontal" />{{ t(`blueprints.own.adopt.${kind}`) }}
         </button>
@@ -109,7 +112,9 @@ import { computed, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
+import MissingNote from "@/components/common/MissingNote.vue";
 import SaveFooter from "@/components/common/SaveFooter.vue";
+import { useBlockedReason } from "@/composables/forms/useBlockedReason";
 import { useRequiredFields } from "@/composables/forms/useRequiredFields";
 import { checkAdopt } from "@/core/blueprints/adopt";
 import { ownSourceUrl } from "@/core/blueprints/identity";
@@ -213,6 +218,10 @@ const adoptCheck = computed(() => {
 
 const adoptMissingText = computed(() =>
   t("blueprints.own.adoptMissing", { name: current.value?.from.name ?? "" }),
+);
+/** "Umstellen" while a required value is missing: dimmed, a click says why (Fund 19). */
+const adoptBlocked = useBlockedReason(() =>
+  adoptCheck.value.missing.length > 0 ? adoptMissingText.value : null,
 );
 
 const adoptText = computed(() => {

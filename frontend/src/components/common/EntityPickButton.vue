@@ -1,8 +1,23 @@
 <template>
   <div ref="root" class="entity-pick">
-    <button ref="button" class="btn" type="button" :disabled="disabled" @click="toggle">
+    <button
+      ref="button"
+      class="btn"
+      :class="{ 'btn--dimmed': blocked.isBlocked.value }"
+      type="button"
+      :disabled="disabled"
+      :aria-disabled="blocked.isBlocked.value || undefined"
+      :title="blocked.reason.value ?? undefined"
+      @click="blocked.run(toggle)"
+    >
       <span class="mdi" :class="icon" /> {{ label }}
     </button>
+    <MissingNote
+      class="entity-pick__why"
+      :labels="[]"
+      :reason="blocked.shown.value"
+      data-blocked-reason
+    />
     <div v-if="isOpen" ref="panel" class="entity-pick__panel" :style="panelStyle" data-own-scroll>
       <div class="entity-pick__head">
         <span class="entity-pick__title">{{ title }}</span>
@@ -27,8 +42,10 @@
 import { onClickOutside, useEventListener } from "@vueuse/core";
 import { effectScope, onBeforeUnmount, ref, useTemplateRef, watch, type EffectScope } from "vue";
 
+import MissingNote from "@/components/common/MissingNote.vue";
 import PopoverClose from "@/components/common/PopoverClose.vue";
 import EntityPicker from "@/components/flow/EntityPicker.vue";
+import { useBlockedReason } from "@/composables/forms/useBlockedReason";
 import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
 import { useLookupsStore } from "@/stores/lookupsStore";
 
@@ -36,7 +53,7 @@ import { useLookupsStore } from "@/stores/lookupsStore";
  * A button that opens the app's entity picker below it, like "+ Gerät hinzufügen": "+ Mitglied" of a
  * group, the entity of the formula window (0.17 #7). Picking closes it.
  */
-withDefaults(
+const props = withDefaults(
   defineProps<{
     /** The button's text. */
     label: string;
@@ -50,9 +67,12 @@ withDefaults(
     domains: string[];
     isTechnicalDetailsVisible: boolean;
     disabled?: boolean;
+    /** Why the picker cannot open now (a limit reached): dimmed, a click says it (Fund 19). */
+    blockedBy?: string | null;
   }>(),
-  { icon: "mdi-plus", disabled: false },
+  { icon: "mdi-plus", disabled: false, blockedBy: null },
 );
+const blocked = useBlockedReason(() => props.blockedBy);
 
 const emit = defineEmits<{ pick: [entityId: string] }>();
 
@@ -133,6 +153,10 @@ useEventListener(window, "resize", () => (isOpen.value = false));
 <style scoped>
 .entity-pick {
   position: relative;
+}
+
+.entity-pick__why {
+  margin: 6px 0 0;
 }
 
 /* Fixed in the window; place() sets where and how big. Above the popover or dialog it opens from. */

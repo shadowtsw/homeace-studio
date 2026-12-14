@@ -87,10 +87,7 @@
     </template>
 
     <template #buttons>
-      <MissingNote
-        :labels="required.openLabels.value"
-        :reason="isProblemShown && problem ? t('helperSettings.fixFirst') : null"
-      />
+      <MissingNote :labels="required.openLabels.value" :reason="problemBlocked.shown.value" />
       <button class="btn" type="button" :disabled="isBusy" @click="emit('cancel')">
         {{ t("common.cancel") }}
       </button>
@@ -109,7 +106,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, useTemplateRef, watch } from "vue";
+import { computed, onMounted, ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import DialogFrame from "@/components/common/DialogFrame.vue";
@@ -121,6 +118,7 @@ import GroupFields from "@/components/helpers/groups/GroupFields.vue";
 import GroupKindField from "@/components/helpers/groups/GroupKindField.vue";
 import NewTemplatePart from "@/components/helpers/templates/NewTemplatePart.vue";
 import { useTemplateWords } from "@/composables/templates/useTemplateWords";
+import { useBlockedReason } from "@/composables/forms/useBlockedReason";
 import { useNewHelperRequired } from "@/composables/helpers/useNewHelperRequired";
 import type { GroupKind } from "@/constants/groupHelpers";
 import { DEFAULT_HELPER_SETTINGS, type HelperSettings, type HelperType } from "@/constants/helpers";
@@ -220,12 +218,14 @@ const problem = computed(() =>
     ? templateProblem({ kind: template.value.kind, settings: template.value.settings })
     : helperProblem.value,
 );
-/** Wrong values are named after a click on "Anlegen", like empty required fields. */
-const isProblemShown = ref(false);
-
-watch(problem, (next) => {
-  if (!next) isProblemShown.value = false;
-});
+/**
+ * Wrong values are named after a click on "Anlegen", like empty required fields; the shared piece
+ * for a button that says why (Fund 19). The fields read `isProblemShown` to mark themselves.
+ */
+const problemBlocked = useBlockedReason(() =>
+  problem.value ? t("helperSettings.fixFirst") : null,
+);
+const isProblemShown = problemBlocked.isShown;
 
 /** Each type starts from its own defaults; switching type discards the other type's values. */
 function selectType(next: HelperType): void {
