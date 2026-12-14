@@ -15,6 +15,12 @@ const INPUT_HELPER_ID = /^input_(?:select|text|number|boolean|datetime)\.[a-z0-9
 /** An entity ID whose domain starts with a letter: "20.5" or "1.5" stay numbers. */
 const ENTITY_ID = /^[a-z_][a-z0-9_]*\.[a-z0-9_]+$/;
 
+/** What an entity ID at this key must look like; null where a value never names an entity. */
+function patternAt(key: string): RegExp | null {
+  if (key === STATE_KEY) return INPUT_HELPER_ID;
+  return ENTITY_VALUE_KEYS.has(key) ? ENTITY_ID : null;
+}
+
 /**
  * The entity IDs a value names at this key (a list only when every item is one), or none.
  *
@@ -23,7 +29,7 @@ const ENTITY_ID = /^[a-z_][a-z0-9_]*\.[a-z0-9_]+$/;
  * @example entityIdsAsValue({ key: "state", value: "light.kitchen" }) // [] (only input helpers)
  */
 export function entityIdsAsValue({ key, value }: { key: string; value: unknown }): string[] {
-  const test = key === STATE_KEY ? INPUT_HELPER_ID : ENTITY_VALUE_KEYS.has(key) ? ENTITY_ID : null;
+  const test = patternAt(key);
   if (!test) return [];
   const items = Array.isArray(value) ? value : [value];
   const isAll =

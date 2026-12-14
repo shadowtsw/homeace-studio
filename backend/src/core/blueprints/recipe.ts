@@ -365,29 +365,30 @@ export function makeIngredient(recipe: Recipe, wanted: NewIngredient): RecipeCha
     selector: copyTree(wanted.selector),
     field: fieldOf(wanted.selector),
     role: wanted.role,
-    ...(wanted.role === INGREDIENT_ROLE.optional
-      ? { default: copyTree(wanted.default ?? null) }
-      : {}),
+    ...defaultOfWanted(wanted),
     section: null,
-    // trigger_variables are read everywhere, so one bridge does when a trigger formula reads it
-    ...(needsVariable
-      ? {
-          bridges: [
-            {
-              variable: wanted.key,
-              ...(isInTriggerTemplate(wanted.formulaPaths ?? [])
-                ? { isTriggerVariable: true }
-                : {}),
-            },
-          ],
-        }
-      : {}),
+    ...(needsVariable ? { bridges: [bridgeOfWanted(wanted)] } : {}),
   };
   return {
     isOk: true,
     recipe: { ...recipe, flow, ingredients: [...recipe.ingredients, ingredient] },
     value: copyTree(first),
   };
+}
+
+/** An optional ingredient carries its default (a copy); a required one has none. */
+function defaultOfWanted(wanted: NewIngredient): Pick<Partial<Ingredient>, "default"> {
+  if (wanted.role !== INGREDIENT_ROLE.optional) return {};
+  return { default: copyTree(wanted.default ?? null) };
+}
+
+/**
+ * The bridge a formula reads the ingredient through. trigger_variables are read everywhere, so one
+ * bridge does when a trigger formula reads it.
+ */
+function bridgeOfWanted(wanted: NewIngredient): IngredientBridge {
+  const isTrigger = isInTriggerTemplate(wanted.formulaPaths ?? []);
+  return { variable: wanted.key, ...(isTrigger ? { isTriggerVariable: true } : {}) };
 }
 
 /** Template triggers render before `variables`; their formulas read `trigger_variables`. */

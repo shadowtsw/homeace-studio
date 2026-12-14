@@ -127,12 +127,11 @@ function numberText(condition: Raw): string | null {
     own(condition, "value_template") !== undefined
   )
     return null;
-  const limit = (value: unknown): string | null =>
-    typeof value === "number"
-      ? String(value)
-      : typeof value === "string" && ENTITY_ID.test(value)
-        ? `states('${value}') | float(0)`
-        : null;
+  const limit = (value: unknown): string | null => {
+    if (typeof value === "number") return String(value);
+    if (typeof value === "string" && ENTITY_ID.test(value)) return `states('${value}') | float(0)`;
+    return null;
+  };
   const parts: string[] = [];
   for (const [key, sign] of [
     ["above", ">"],

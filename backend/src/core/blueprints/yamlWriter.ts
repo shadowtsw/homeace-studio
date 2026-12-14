@@ -113,6 +113,12 @@ function numberText(value: number): string {
   return `${withDot}e${signed}`;
 }
 
+/** The block's chomping mark by the number of line breaks at the end: strip, clip, keep. */
+function chompingOf(trailing: number): string {
+  if (trailing === 0) return "-";
+  return trailing === 1 ? "" : "+";
+}
+
 /** A multi-line text as a literal block, when YAML can hold it exactly; null otherwise. */
 function literalBlock(text: string, indent: string): string[] | null {
   if (!text.includes("\n")) return null;
@@ -123,7 +129,7 @@ function literalBlock(text: string, indent: string): string[] | null {
   const hasBlankWithSpaces = text.split("\n").some((line) => line !== "" && line.trim() === "");
   if (hasControl || startsIndented || hasBlankWithSpaces) return null;
   const trailing = /\n*$/.exec(text)?.[0].length ?? 0;
-  const chomping = trailing === 0 ? "-" : trailing === 1 ? "" : "+";
+  const chomping = chompingOf(trailing);
   const body = trailing === 0 ? text : text.slice(0, text.length - trailing);
   const lines = body.split("\n").map((line) => (line === "" ? "" : `${indent}${line}`));
   const extra = trailing > 1 ? Array.from({ length: trailing - 1 }, () => "") : [];
