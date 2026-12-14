@@ -2175,7 +2175,7 @@ const es: MessageSchema = {
         fixedOnly: "Aquí solo sirve un valor fijo. Escríbelo en la tarjeta de la derecha.",
         typed: "El valor lo escribes directamente en la tarjeta.",
         notYet: "Esto aún no es posible aquí. Se aplica el valor predeterminado.",
-        slot: "Tus propios pasos van directamente en el hueco de la secuencia de abajo, con «+» dentro.",
+        slot: "Un clic lo añade al final de «{name}» en la secuencia de abajo, o arrastra la fila al hueco.",
         device: "Dispositivo",
         noArea: "Sin área",
       },

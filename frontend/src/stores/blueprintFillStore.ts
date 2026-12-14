@@ -16,7 +16,7 @@ import {
 } from "@/services/blueprintsService";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useStudioStore } from "@/stores/studioStore";
-import { scopeOf } from "@/utils/blueprints/fillCandidates";
+import { scopeOf, slotSectionOf } from "@/utils/blueprints/fillCandidates";
 import { isEmptyValue } from "@/utils/blueprints/ingredientText";
 import { givenValues, homeFactsOf, isPickable } from "@/utils/blueprints/fillValues";
 import { helperUseOf } from "@/utils/blueprints/helperValues";
@@ -297,9 +297,31 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
       isPickable(marked) ||
       marked.field === FIELD_KIND.select ||
       marked.field === FIELD_KIND.yaml ||
+      (marked.field === FIELD_KIND.slot && slotSectionOf(marked) !== null) ||
       helperUseOf({ recipe: current.recipe, ingredient: marked }) !== null
     );
   });
+
+  /**
+   * The places for own steps on the page (SlotLane), by key: each says how to put an entity at
+   * the end of its steps (0.17.0, Fund 21). The list column cannot reach into the flow itself.
+   */
+  const slotEnds = new Map<string, (entityId: string) => void>();
+
+  function registerSlotEnd(key: string, append: (entityId: string) => void): () => void {
+    slotEnds.set(key, append);
+    return () => {
+      if (slotEnds.get(key) === append) slotEnds.delete(key);
+    };
+  }
+
+  /** A click on a row of a place's list: the same as dropping it at the end of that place. */
+  function appendToSlot(key: string, entityId: string): boolean {
+    const append = slotEnds.get(key);
+    if (!append) return false;
+    append(entityId);
+    return true;
+  }
 
   /** The flow tab of a finished entry hands in its values; null when it closes. */
   function setEntrySession(next: FillSession | null): void {
@@ -313,6 +335,8 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
     session,
     isListShown,
     setEntrySession,
+    registerSlotEnd,
+    appendToSlot,
     yamlTexts,
     yamlOpen,
     setYamlText,

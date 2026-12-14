@@ -106,7 +106,7 @@ blueprint.
 | A YAML field (point 6): text in the `CodeEditor`, check through the backend, what holds saving back | `components/blueprints/FillYamlField.vue` (in `BlueprintFillList`), `yamlTexts` / `yamlOpen` in `stores/blueprintFillStore.ts`; the editor: [layout.md → Consistency](../ui/layout.md#consistency) |
 | "Je nachdem" (D1): where it is offered, start rows, demo values, the try-out row | `utils/blueprints/conditionalValues.ts` |
 | "Je nachdem" dialog: rows with "⋮", "Sonst", "Ausprobieren"; which ingredient it is open for | `ConditionalDialog.vue`, `ConditionalRow.vue`, `ConditionalValueInput.vue`, `ConditionalTryOut.vue`, `stores/conditionalStore.ts`, rows, menu and what is open in `composables/blueprints/useConditionalDraft.ts`, `useConditionalPopover.ts`, `useConditionalRequired.ts` (mounted in `BlueprintFill` and `BlueprintValuesView`; opened by the list row and the tile) |
-| The list column "Passt zu: …" (A3 and A4), narrowed by the navigation | `BlueprintFillList.vue`, `FillListRow.vue`, `utils/blueprints/fillCandidates.ts` |
+| The list column "Passt zu: …" (A3 and A4), narrowed by the navigation; for a place for own steps: what becomes a step, click = end of the place, drag into it (Fund 21) | `BlueprintFillList.vue`, `FillListRow.vue`, `utils/blueprints/fillCandidates.ts` (`stepCandidatesFor`), `stores/blueprintFillStore.ts` (`registerSlotEnd`, `appendToSlot`), `SlotLane.vue`, `useFlowEntityDrop.ts` (`appendTo`) |
 | Value shapes (single, list, target), durations, home facts | `utils/blueprints/fillValues.ts` |
 | Changing values (A4): the flow tab, drafts per entry | `components/blueprints/BlueprintValuesView.vue` (tile texts in `useValueTiles.ts`), `EntryFlowTab.vue`, `draftsStore.blueprintValues` |
 | "Blueprint holen" (A5): "Import Blueprint" link unpacked (`unpackImportLink`), link → raw file, fetch with limits, file read | `utils/blueprints/fetchBlueprint.ts` |
@@ -214,6 +214,22 @@ step menu "⋮" and a dropped entity change the steps (`applyStepChange` with th
 `applyFlowChange`) → `set-value` → the fill store or the values draft. No step left → no value
 (HA takes the default). Saving sends the steps as the place's value; the backend checks them like
 every value and their shape (`notSteps`).
+
+**The list for a place** (0.17.0, Fund 21): while a place for own steps is marked (A3 always, A4 as
+soon as it is marked; `isListShown`), `BlueprintFillList` shows what can become a step of its kind:
+`stepCandidatesFor` keeps the entities for which `entityFit` (the same test as dropping them onto
+the lane, `place: "lane"`) has choices: scripts and scenes first, then devices (lights, switches …);
+sensors drop out of an action place, scenes out of a condition place. Nothing else is offered, so
+there is no "Auch zeigen, was nicht passt". The navigation narrows it and counts what fits
+(`stepFitCountsFor` in `StudioNav`); a long list groups by area as every list. The line above the
+rows says what a click does before the click ("Ein Klick hängt es ans Ende von „…“ … oder zieh die
+Zeile in den Platz"). **Drag:** a row is a plain entity drag (`FillListRow`), the lane takes it like
+any entity (`useFlowEntityDrop`, it lights up, the sign says what happens). **Click:** the lane
+registers itself in the fill store (`registerSlotEnd`); the click calls `appendToSlot(key, entityId)`
+→ `useFlowEntityDrop.appendTo`: the same choices menu as a drop at the end ("Einschalten" …, a
+script asks "Ausführen" / "Starten"), anchored at the lane's "+", the new step flashes. The click
+always means the end of the lane's own list; "Wohin genau?" is a question of the drop only. Rows are
+never ticked (steps repeat). On a phone the click first brings up the detail (`openDetail`).
 
 **A YAML field** (point 6): an input whose selector has no field (`FIELD_KIND.yaml`, e.g. `object`)
 shows a code editor in the list column (`FillYamlField` with `CodeEditor`). 450 ms after typing →

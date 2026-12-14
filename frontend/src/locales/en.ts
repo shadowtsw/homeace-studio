@@ -2152,7 +2152,7 @@ const en: MessageSchema = {
         fixedOnly: "Only a fixed value works here. Type it into the tile on the right.",
         typed: "You type the value right into the tile.",
         notYet: "This is not possible here yet. The default applies.",
-        slot: "You put own steps right into the place in the flow below, with “+” inside it.",
+        slot: "A click adds it at the end of “{name}” in the flow below, or drag the row into the place.",
         device: "Device",
         noArea: "No area",
       },

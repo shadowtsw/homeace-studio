@@ -61,7 +61,9 @@ import type { useCategoryActions } from "@/composables/actions/useCategoryAction
 import type { useCreateActions } from "@/composables/actions/useCreateActions";
 import type { useEntityBulkMove } from "@/composables/actions/useEntityBulkMove";
 import type { useStudioData } from "@/composables/studio/useStudioData";
+import { useFlowDisplayOptions } from "@/composables/blueprints/useRecipeFlow";
 import { CATEGORY_FILTER, NAV_MODE, type NavMode } from "@/constants/entries";
+import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
 import { useAreasStore } from "@/stores/areasStore";
 import { useBatteryStore } from "@/stores/batteryStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
@@ -80,6 +82,8 @@ import { isUnusable } from "@/utils/blueprints/blueprintList";
 import {
   fitCountsFor,
   helperFitCountsFor,
+  slotSectionOf,
+  stepFitCountsFor,
   type FitCounts,
 } from "@/utils/blueprints/fillCandidates";
 import { isPickable } from "@/utils/blueprints/fillValues";
@@ -117,6 +121,7 @@ const entryAreas = useEntryAreasStore();
 const areas = useAreasStore();
 const lookups = useLookupsStore();
 const fillStore = useBlueprintFillStore();
+const { catalog } = useFlowDisplayOptions();
 
 /**
  * While a thing of a blueprint is marked, the navigation narrows the list "Passt zu: …" and counts
@@ -127,6 +132,14 @@ const fitCounts = computed((): FitCounts | null => {
   const key = session?.marked;
   const ingredient = key ? session.recipe.ingredients.find((item) => item.key === key) : undefined;
   if (!session || !ingredient) return null;
+  const slotSection = slotSectionOf(ingredient);
+  if (ingredient.field === FIELD_KIND.slot && slotSection) {
+    return stepFitCountsFor({
+      section: slotSection,
+      entities: lookups.entities,
+      catalog: catalog.value,
+    });
+  }
   if (!isPickable(ingredient)) {
     const use = helperUseOf({ recipe: session.recipe, ingredient });
     return use ? helperFitCountsFor({ domains: use.domains, entities: lookups.entities }) : null;

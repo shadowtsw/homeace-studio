@@ -2205,7 +2205,7 @@ const fr: MessageSchema = {
         fixedOnly: "Ici, seule une valeur fixe fonctionne. Saisissez-la dans la tuile à droite.",
         typed: "Vous saisissez la valeur directement dans la tuile.",
         notYet: "Ce n’est pas encore possible ici. La valeur par défaut s’applique.",
-        slot: "Vos propres étapes se placent directement dans l’emplacement du déroulement ci-dessous, avec « + ».",
+        slot: "Un clic l’ajoute à la fin de « {name} » dans le déroulement ci-dessous, ou faites glisser la ligne dans l’emplacement.",
         device: "Appareil",
         noArea: "Sans pièce",
       },

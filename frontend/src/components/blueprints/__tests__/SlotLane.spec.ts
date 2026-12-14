@@ -6,6 +6,8 @@ import { createI18n } from "vue-i18n";
 
 import type { Ingredient, Recipe } from "@/core/blueprints/recipe";
 import de from "@/locales/de";
+import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
+import { useLookupsStore } from "@/stores/lookupsStore";
 
 import RecipeView from "../RecipeView.vue";
 
@@ -102,6 +104,33 @@ describe("own steps in a place while filling in (0.17 point 6)", () => {
     await flushPromises();
 
     expect(wrapper.emitted("set-value")).toEqual([["after", undefined]]);
+  });
+
+  it("puts a row of the list at the end of the steps, as dropping it there does (Fund 21)", async () => {
+    const wrapper = setup({ after: [notify] });
+    await flushPromises();
+    useLookupsStore().entities = [
+      { entityId: "scene.cosy", name: "Gemütlich", shortName: "Gemütlich", domain: "scene" },
+    ] as unknown as ReturnType<typeof useLookupsStore>["entities"];
+
+    expect(useBlueprintFillStore().appendToSlot("after", "scene.cosy")).toBe(true);
+    await flushPromises();
+
+    const [[key, steps]] = wrapper.emitted("set-value") as [[string, Record<string, unknown>[]]];
+    expect(key).toBe("after");
+    expect(steps).toHaveLength(2);
+    expect(steps[0]).toEqual(notify);
+    expect(steps[1]).toMatchObject({
+      action: "scene.turn_on",
+      target: { entity_id: "scene.cosy" },
+    });
+  });
+
+  it("forgets the place when it goes", async () => {
+    const wrapper = setup({ after: [notify] });
+    await flushPromises();
+    wrapper.unmount();
+    expect(useBlueprintFillStore().appendToSlot("after", "scene.cosy")).toBe(false);
   });
 
   it("shows no lane while only looking at a blueprint", async () => {

@@ -54,6 +54,8 @@ type FlowEntityDropOptions = {
    * checked in a "Dann" there, so only its kind is offered (0.17.0, Fund 18, Leitstand B).
    */
   isLane?: boolean;
+  /** The id a block has on the page, where it differs from its id in the flow (a lane's steps). */
+  blockId?: (id: string) => string;
 };
 
 /** What the sign of a section says while an entity is dragged over the flow. */
@@ -81,6 +83,7 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
     emitChange,
     folds,
     isLane = false,
+    blockId = (id: string): string => id,
   } = options;
   const { t } = useI18n();
   const stateText = useStateText();
@@ -387,13 +390,34 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
     emitChange({ type: "insert", listPath: target.listPath, item: choice.item });
 
     void nextTick(() => {
-      const block = document.querySelector<HTMLElement>(`[data-block-id="${CSS.escape(id)}"]`);
+      const block = document.querySelector<HTMLElement>(
+        `[data-block-id="${CSS.escape(blockId(id))}"]`,
+      );
       block?.scrollIntoView({ block: "nearest", behavior: "smooth" });
       flashElement(block);
     });
   }
 
-  return { hoverKey, chipSection, openKeys, signFor, zone, offerChoices, targets };
+  /**
+   * A click on a row of the list does what dropping it at the end of the list `listKey` does:
+   * the same choices, the same new block (0.17.0, Fund 21). Always the end of the list itself;
+   * "Wohin genau?" is a question for the drop only.
+   */
+  function appendTo({
+    entity,
+    listKey,
+    list,
+  }: {
+    entity: EntityOption;
+    listKey: string;
+    list: HTMLElement;
+  }): void {
+    const target = targetOf(listKey);
+    if (!target || !isEditable.value) return;
+    void offerChoices({ entity, target, anchor: addButtonOf(list) });
+  }
+
+  return { hoverKey, chipSection, openKeys, signFor, zone, offerChoices, appendTo, targets };
 }
 
 export type ChoiceTextOptions = {

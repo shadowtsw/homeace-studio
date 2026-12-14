@@ -2177,7 +2177,7 @@ export default {
         fixedOnly: "Hier geht nur ein fester Wert. Tipp ihn rechts in die Kachel.",
         typed: "Den Wert tippst du direkt in die Kachel.",
         notYet: "Das geht hier noch nicht. Es gilt die Vorgabe.",
-        slot: "Eigene Schritte setzt du unten im Ablauf direkt in den Platz ein, mit „+“ darin.",
+        slot: "Ein Klick hängt es ans Ende von „{name}“ unten im Ablauf, oder zieh die Zeile in den Platz.",
         device: "Gerät",
         noArea: "Ohne Bereich",
       },

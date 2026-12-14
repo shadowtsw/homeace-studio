@@ -1,6 +1,10 @@
 <template>
   <!-- A blueprint being filled in, or a marked thing of a finished one: what can go in (A3, A4) -->
-  <BlueprintFillList v-if="fillStore.isListShown" @open-nav="emit('openNav')" />
+  <BlueprintFillList
+    v-if="fillStore.isListShown"
+    @open-nav="emit('openNav')"
+    @open-detail="emit('openDetail')"
+  />
   <CheckupList
     v-else-if="studio.category === CATEGORY_FILTER.checkup"
     :is-card-shown="!studio.selectedEntityId"
@@ -101,6 +105,8 @@ const emit = defineEmits<{
   openCard: [];
   /** Narrow screens: show the navigation as a drawer. */
   openNav: [];
+  /** A click in the fill list changed the flow: phones show the detail layer. */
+  openDetail: [];
   /** The labels button of the bulk bar: the picker opens (or closes) at the bar. */
   labelChecked: [bar: HTMLElement];
   /** The same for ticked plain entities. */

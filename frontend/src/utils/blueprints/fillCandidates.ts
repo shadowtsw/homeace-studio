@@ -3,8 +3,9 @@ import type { Ingredient } from "@/core/blueprints/recipe";
 import { deviceFits, entityFits, readThingFilter } from "@/core/blueprints/selectors";
 import { CATEGORY_FILTER } from "@/constants/entries";
 import type { DeviceOption } from "@/services/blueprintsService";
-import type { EntityOption } from "@/types/editor";
+import type { BlockSection, EditorCatalog, EntityOption } from "@/types/editor";
 import { areaOfFilter } from "@/utils/entries/entryFilter";
+import { entityFit } from "@/utils/flow/entityBlocks";
 
 /**
  * What the list column offers for the marked ingredient while filling in (0.17 scene A3, dummy
@@ -151,6 +152,85 @@ export function helperCandidatesFor({
       isLoose: entity.areaId === null && entity.categoryPath === null,
     }));
   return split(rows, scope);
+}
+
+/** The section of the flow a place for own steps is; null for any other ingredient. */
+export function slotSectionOf(ingredient: Pick<Ingredient, "selector">): BlockSection | null {
+  const kind = ingredient.selector.kind;
+  return kind === "action" || kind === "condition" || kind === "trigger" ? kind : null;
+}
+
+/**
+ * What can become a step in a place for own steps (0.17.0, Fund 21): the entities the flow editor
+ * turns into a block of this kind (the same test as dropping them onto the place). Scripts and
+ * scenes come first.
+ */
+function stepEntities({
+  section,
+  entities,
+  catalog,
+}: {
+  section: BlockSection;
+  entities: readonly EntityOption[];
+  catalog: EditorCatalog | null;
+}): EntityOption[] {
+  const isFirst = (entity: EntityOption): boolean =>
+    entity.domain === "script" || entity.domain === "scene";
+  return entities
+    .filter((entity) => "choices" in entityFit({ entity, section, catalog, place: "lane" }))
+    .sort((a, b) => Number(!isFirst(a)) - Number(!isFirst(b)));
+}
+
+/**
+ * The list for a place for own steps: scripts, scenes and devices that become a step of its kind.
+ * Nothing else is offered (like helpers), so there is no "Auch zeigen, was nicht passt".
+ */
+export function stepCandidatesFor({
+  section,
+  entities,
+  catalog,
+  scope,
+  search,
+}: {
+  section: BlockSection;
+  entities: readonly EntityOption[];
+  catalog: EditorCatalog | null;
+  scope: FillScope;
+  search: string;
+}): FillCandidates {
+  const words = search.trim().toLocaleLowerCase();
+  const named = (name: string): boolean => !words || name.toLocaleLowerCase().includes(words);
+  const rows = stepEntities({ section, entities, catalog })
+    .filter((entity) => named(entity.name) || named(entity.entityId))
+    .map((entity) => ({
+      row: { id: entity.entityId, name: entity.name, areaId: entity.areaId, isDevice: false },
+      fits: true,
+      isHere:
+        scope.kind === "all" ||
+        (scope.kind === "area"
+          ? entity.areaId === scope.areaId
+          : inFolder(entity.categoryPath, scope.path)),
+      isLoose: entity.areaId === null && entity.categoryPath === null,
+    }));
+  return split(rows, scope);
+}
+
+/** The navigation's counts while a place for own steps is marked: what can become a step. */
+export function stepFitCountsFor({
+  section,
+  entities,
+  catalog,
+}: {
+  section: BlockSection;
+  entities: readonly EntityOption[];
+  catalog: EditorCatalog | null;
+}): FitCounts {
+  return countsOf(
+    stepEntities({ section, entities, catalog }).map((entity) => ({
+      folders: [entity.categoryPath],
+      areaId: entity.areaId,
+    })),
+  );
 }
 
 function split(

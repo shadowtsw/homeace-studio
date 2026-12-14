@@ -10,6 +10,7 @@
   >
     <div
       v-if="add"
+      ref="blocksEl"
       class="slot-lane__blocks"
       :class="{ 'slot-lane__blocks--drop': drops.hoverKey.value === dropKey(add) }"
       :data-drop-key="dropKey(add)"
@@ -54,7 +55,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, provide, ref } from "vue";
+import { computed, inject, onBeforeUnmount, provide, ref } from "vue";
 
 import AddBlockButton from "@/components/flow/AddBlockButton.vue";
 import ChipEditorPopover from "@/components/flow/ChipEditorPopover.vue";
@@ -74,6 +75,8 @@ import { useBlockDescription } from "@/composables/flow/useBlockDescription";
 import { useEventCheckLines } from "@/composables/flow/useEventCheckLines";
 import { useFlowFolds } from "@/composables/flow/useFlowFolds";
 import { useFlowPopover } from "@/composables/flow/useFlowPopover";
+import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
+import { useLookupsStore } from "@/stores/lookupsStore";
 import type { DisplayFlow, FlowChange } from "@/types/editor";
 import { applyStepChange, laneBlocks, laneConfig, slotListKey } from "@/utils/blueprints/slotSteps";
 import { dropKey } from "@/utils/flow/dropTargets";
@@ -172,7 +175,21 @@ const entityDrop = useFlowEntityDrop({
   folds,
   // Steps of one kind only: an event's value cannot be checked in a "Dann" here (Fund 18)
   isLane: true,
+  // The lane's blocks carry the place's key on the page (`laneBlocks`)
+  blockId: (id) => `slot:${props.slotKey}:${id}`,
 });
+
+// A click on a row of the list column puts the entity at the end, like dropping it there (Fund 21)
+const blocksEl = ref<HTMLElement | null>(null);
+const fillStore = useBlueprintFillStore();
+const lookups = useLookupsStore();
+const forgetEnd = fillStore.registerSlotEnd(props.slotKey, (entityId) => {
+  const entity = lookups.entities.find((item) => item.entityId === entityId);
+  const list = blocksEl.value;
+  if (!entity || !list || !add.value) return;
+  entityDrop.appendTo({ entity, listKey: dropKey(add.value), list });
+});
+onBeforeUnmount(forgetEnd);
 // Its own steps move within the place, by dragging or "Verschieben nach …" (0.17.0, Fund 14)
 const blockDrop = useFlowBlockDrop({
   flow: displayFlow,
