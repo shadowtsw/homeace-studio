@@ -27,7 +27,7 @@ saves the whole config back to HA. No YAML in the UI.
 | Changing the config | `utils/flow/configPath.ts` (`parsePath`, `setAtPath`, `getAtPath`), `utils/flow/flowChanges.ts` (`applyFlowChange`) |
 | Red chips for entities the check-up found gone | `utils/flow/markGoneChips.ts` |
 | States in HA's words, and the state a typed word stands for | `utils/flow/stateWords.ts`; in components `composables/texts/useStateText.ts`, `useStateWords.ts` |
-| What an entity is right now, in lists: word, value with unit, moment ("Heute, 23:28") | `composables/texts/useCurrentStateText.ts`, `useToday.ts`, `utils/momentText.ts` |
+| What an entity is right now, in lists: word, value with unit, moment ("Heute, 23:28"); an event entity what came and when ("2_short_release · Heute, 23:47", the kind in HA's word where HA has one, finding 11) | `composables/texts/useCurrentStateText.ts` (callers: entity list row, entity details, entity picker, "Abhängigkeiten"; all pass the whole `EntityOption`), `useToday.ts`, `utils/momentText.ts` |
 | State suggestions for "to" / "state" fields | `utils/flow/stateSuggestions.ts` |
 | Attributes by HA's name, and which to choose from | `composables/texts/useAttributeText.ts`, `composables/flow/useAttributeChoices.ts`, `utils/flow/hiddenAttributes.ts` |
 | Texts the converter needs | `composables/texts/useFlowTexts.ts` (`flow.titles`, `flow.labels`, `flow.choices` in the locales) |
@@ -97,6 +97,13 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   has words of its own ("Auto hoch"). In the flow numbers and times stay as they are stored, because that
   is what HA compares; only what an entity is right now reads "21,3 °C" or "Heute, 23:28"
   (`useCurrentStateText`).
+- **Units of a field** (`unit_of_measurement` of a number selector) show beside the value and in its
+  input. A unit of time HA or a blueprint names in words ("seconds" at `light.turn_on` → `transition`,
+  "minutes", "h") is written in the app's short words (`flow.units`: "30 s"), by `shownUnit` in
+  `utils/timeUnit.ts`: flow chips, the chip editor, the blueprint fill tiles and the conditional
+  dialog. Every other unit stays as named ("°C", "%", "Tage"); "m" stays too (metres). Durations of a
+  duration selector, the run history, batteries and schedule blocks already use these words; inputs
+  in HA's form ("00:05:00" of a timer) and an entity's own unit stay as HA has them.
 - **Attributes** are shown by HA's name ("Lüftermodus" for `fan_mode`), found where the words for states
   are. The eight every entity can have ("Symbol", "Geräteklasse" …) HA's own UI names, so they are in our
   locales; a name nobody has is made of the attribute as HA does it ("Next rising"). They are chosen from

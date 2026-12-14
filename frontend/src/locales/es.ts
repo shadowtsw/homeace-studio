@@ -470,6 +470,7 @@ const es: MessageSchema = {
       automation: "¿Eliminar la automatización?",
       script: "¿Eliminar el script?",
       scene: "¿Borrar la escena?",
+      blueprint: "¿Eliminar el blueprint?",
     },
     text: {
       helper:
@@ -480,6 +481,9 @@ const es: MessageSchema = {
         "Elimina “{name}” de Home Assistant. Las automatizaciones que lo llaman dejan de funcionar correctamente. Durante 30 días puedes recuperarlo en Revisión → Borrados hace poco.",
       scene:
         "“{name}” se borra de Home Assistant. Las automatizaciones que la activan dejarán de funcionar bien. Durante 30 días puedes recuperarla en Revisión → Borrados hace poco, con sus versiones.",
+      blueprint: "Elimina “{name}” de Home Assistant. No se puede deshacer.",
+      ownBlueprint:
+        "Elimina “{name}” de Home Assistant, con sus versiones y los archivos de las versiones anteriores. No se puede deshacer.",
     },
     confirm: "Eliminar definitivamente",
     /** Automations and scripts go to the trash ("Kürzlich gelöscht"); helpers are gone. */
@@ -542,6 +546,7 @@ const es: MessageSchema = {
         sceneSensor: "Un sensor no se puede ajustar en una escena.",
         sceneMeasure: "Un valor medido no se puede ajustar en una escena.",
         sceneOther: "Este tipo de entidad no puede ir en una escena.",
+        disabled: "Desactivada: no entra en ningún flujo, escena ni grupo hasta que la actives.",
       },
       sign: {
         new: "Suelta: {what}",
@@ -1538,7 +1543,8 @@ const es: MessageSchema = {
       "Esta entidad no tiene entrada en el registro de HA (YAML sin unique_id), así que no puede ir a ninguna carpeta.",
     moveTitle: "Mover “{name}” a una carpeta",
     hint: "Clic: detalles · Arrastra a una carpeta o a un flujo · Clic derecho: menú",
-    hintDisabled: "Desactivada: no entra en ningún flujo hasta que la actives. Clic: detalles",
+    hintDisabled:
+      "Desactivada: no entra en ningún flujo hasta que la actives. Clic: detalles · Arrastra a una carpeta · Clic derecho: menú",
     disabled: "desactivada",
     hidden: "oculta",
     member: "miembro",
@@ -1693,6 +1699,13 @@ const es: MessageSchema = {
   },
   /** Blueprints (0.17 scenes A1–A4). */
   blueprints: {
+    /** Why "Löschen" is greyed out (R36-12): the users of the file and its older versions. */
+    delete: {
+      usedBy: {
+        automation: "Lo usa 1 automatización | Lo usan {count} automatizaciones",
+        script: "Lo usa 1 script | Lo usan {count} scripts",
+      },
+    },
     link: "Desde el blueprint: {name}",
     kind: { automation: "Automatización", script: "Script" },
     /** "Aus Blueprint …" in "+ Neu" and in a folder's context menu (useFromBlueprint). */
@@ -1816,14 +1829,23 @@ const es: MessageSchema = {
       saveNew: "Guardar en HA",
       savedNew: "Blueprint «{blueprint}» guardado. «{name}» sigue funcionando como antes.",
       adopted: "«{name}» ahora funciona desde el blueprint.",
-      adopt: "Cambiar la automatización al blueprint …",
+      adopt: {
+        automation: "Cambiar la automatización al blueprint …",
+        script: "Cambiar el script al blueprint …",
+      },
       openBlueprint: "Abrir blueprint",
       done: "Listo",
       keep: "Seguir editando",
       leaveTitle: "¿Descartar el nuevo blueprint?",
-      leaveText:
-        "El blueprint aún no está en Home Assistant. Tu automatización se queda como está.",
-      adoptTitle: "¿Cambiar la automatización al blueprint?",
+      leaveText: {
+        automation:
+          "El blueprint aún no está en Home Assistant. Tu automatización se queda como está.",
+        script: "El blueprint aún no está en Home Assistant. Tu script se queda como está.",
+      },
+      adoptTitle: {
+        automation: "¿Cambiar la automatización al blueprint?",
+        script: "¿Cambiar el script al blueprint?",
+      },
       adoptConfirm: "Cambiar",
       adoptSame:
         "«{name}» funcionará después desde el blueprint, exactamente como ahora. Nombre, descripción, área, etiquetas y carpeta se mantienen. El estado anterior se guarda como versión.",
@@ -1947,7 +1969,10 @@ const es: MessageSchema = {
       clear: "Vaciar {name}",
       more: "+ {count}",
       missing: "todavía falta",
-      suggested: "Sugerencia: lo único que encaja en el área",
+      suggested: {
+        home: "Sugerencia: lo único que encaja en la casa",
+        area: "Sugerencia: lo único que encaja en «{area}»",
+      },
       ownSteps: "1 paso propio | {count} pasos propios",
       yamlLines: "1 línea de YAML | {count} líneas de YAML",
       yaml: {
@@ -2241,6 +2266,8 @@ const es: MessageSchema = {
       existsTitle: "Ya existe.",
       existsText:
         "Ya existe un blueprint con este nombre. Guardado como copia, el actual se queda como está.",
+      ownSameName:
+        "Uno de tus blueprints propios se llama igual. Este se añade en «Importados», el tuyo se queda como está.",
       does: "Qué hace",
       needs: "Necesita",
       look: "Échale un vistazo",

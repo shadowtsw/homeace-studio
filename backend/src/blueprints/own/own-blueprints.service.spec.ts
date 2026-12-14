@@ -153,6 +153,9 @@ function setup(maxLength?: number) {
   const storedConfig = (id: string) =>
     rest.get<Record<string, unknown>>(HA_REST_PATH.automationConfig + id);
 
+  /** Deletes an automation the way HA's own dialog does. */
+  const removeAutomation = (id = "own1") => rest.delete(HA_REST_PATH.automationConfig + id);
+
   return {
     own,
     marks,
@@ -166,6 +169,7 @@ function setup(maxLength?: number) {
     recipeFrom,
     storedConfig,
     changeOutside,
+    removeAutomation,
     invalidated: () => invalidated,
   };
 }
@@ -404,6 +408,95 @@ describe("OwnBlueprintsService", () => {
       [1, null],
       [2, MAIN],
     ]);
+  });
+
+  it("deletes an own blueprint with its frozen copies and versions, refused while any is used (R36-12)", async () => {
+    const { own, blueprints, recipe, version2, automationOn, removeAutomation, invalidated } =
+      setup();
+    await own.create({ recipe: await recipe() });
+    const entityId = await automationOn(MAIN);
+    const update = {
+      domain: DOMAIN,
+      path: MAIN,
+      stayOn: [entityId],
+      language: "en" as const,
+      allowDrop: [],
+    };
+    await own.update({ ...update, recipe: await version2() });
+    const before = invalidated();
+
+    // Nothing runs on the main file, but the automation stays on the copy of version 1
+    await expect(own.delete({ domain: DOMAIN, path: MAIN })).rejects.toMatchObject({
+      response: { message: "BLUEPRINT_IN_USE", params: { path: MAIN, count: 1 } },
+    });
+    const paths = async () => (await blueprints.list()).map((item) => item.path);
+    expect(await paths()).toEqual(expect.arrayContaining([MAIN, COPY]));
+    expect(invalidated()).toBe(before);
+
+    await removeAutomation();
+    await own.delete({ domain: DOMAIN, path: MAIN });
+
+    expect(await paths()).not.toContain(MAIN);
+    expect(await paths()).not.toContain(COPY);
+    expect(invalidated()).toBe(before + 1);
+    // No versions left behind: the same name starts again at version 1
+    await own.create({ recipe: await recipe() });
+    const view = await own.versions({ domain: DOMAIN, path: MAIN });
+    expect(view.versions.map((version) => [version.number, version.path])).toEqual([[1, MAIN]]);
+  });
+
+  it("counts the users of the main file and of every copy when refusing to delete", async () => {
+    const { own, recipe, version2, automationOn } = setup();
+    await own.create({ recipe: await recipe() });
+    const staying = await automationOn(MAIN, "own1");
+    await automationOn(MAIN, "own2");
+    const update = {
+      domain: DOMAIN,
+      path: MAIN,
+      stayOn: [staying],
+      language: "en" as const,
+      allowDrop: [],
+    };
+    await own.update({ ...update, recipe: await version2() });
+
+    await expect(own.delete({ domain: DOMAIN, path: MAIN })).rejects.toMatchObject({
+      response: { params: { count: 2 } },
+    });
+  });
+
+  it("writes a removed copy again from its stored version (Rückgängig, R36-14)", async () => {
+    const { own, blueprints, recipe, version2, automationOn, removeAutomation } = setup();
+    await own.create({ recipe: await recipe() });
+    const entityId = await automationOn(MAIN);
+    const update = {
+      domain: DOMAIN,
+      path: MAIN,
+      stayOn: [entityId],
+      language: "en" as const,
+      allowDrop: [],
+    };
+    await own.update({ ...update, recipe: await version2() });
+    await removeAutomation();
+    await own.delete({ domain: DOMAIN, path: COPY });
+
+    const path = await own.restoreCopy({ domain: DOMAIN, path: MAIN, number: 1, language: "en" });
+
+    expect(path).toBe(COPY);
+    expect((await blueprints.list()).map((item) => item.path)).toContain(COPY);
+    const view = await own.versions({ domain: DOMAIN, path: MAIN });
+    expect(view.versions.map((version) => [version.number, version.path])).toEqual([
+      [1, COPY],
+      [2, MAIN],
+    ]);
+    await expect(
+      own.restoreCopy({ domain: DOMAIN, path: MAIN, number: 2, language: "en" }),
+    ).rejects.toMatchObject({ response: { message: "BLUEPRINT_VERSION_INVALID" } });
+    await expect(
+      own.restoreCopy({ domain: DOMAIN, path: COPY, number: 1, language: "en" }),
+    ).rejects.toMatchObject({ response: { message: "BLUEPRINT_PATH_INVALID" } });
+    await expect(
+      own.restoreCopy({ domain: DOMAIN, path: MAIN, number: 9, language: "en" }),
+    ).rejects.toMatchObject({ response: { message: "VERSION_NOT_FOUND" } });
   });
 
   it("refuses foreign automations to stay, copies as main file and paths outside homeace/", async () => {

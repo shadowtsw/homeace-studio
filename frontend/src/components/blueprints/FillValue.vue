@@ -149,6 +149,7 @@ import { useI18n } from "vue-i18n";
 import SwitchToggle from "@/components/common/SwitchToggle.vue";
 import { DOMAIN_ICON } from "@/constants/domainIcons";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
+import { useTimeUnitWords } from "@/composables/texts/useTimeUnitWords";
 import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
 import { INGREDIENT_ROLE, type Ingredient } from "@/core/blueprints/recipe";
 import {
@@ -188,7 +189,8 @@ const isRequired = computed(() => props.ingredient.role === INGREDIENT_ROLE.requ
 const isGiven = computed(() => !isEmptyValue(props.value));
 /** What the field shows: the value, else the default. */
 const shown = computed(() => (isGiven.value ? props.value : props.ingredient.default));
-const unit = computed(() => unitOf(props.ingredient));
+const unitWords = useTimeUnitWords();
+const unit = computed(() => unitOf(props.ingredient, unitWords.value));
 const helperId = computed(() => helperIdOf({ field: props.ingredient.field, value: props.value }));
 const conditional = computed(() => conditionalOf(props.value));
 const helperIcon = computed(

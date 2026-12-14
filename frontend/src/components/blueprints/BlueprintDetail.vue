@@ -46,6 +46,19 @@
       >
         <span class="mdi mdi-plus" />{{ t("blueprints.detail.use") }}
       </button>
+      <!-- "Löschen" (R36-12): greyed out with the reason while anything runs on it -->
+      <button
+        v-if="canDeleteBlueprint(row)"
+        class="icon-btn"
+        type="button"
+        :disabled="deleteBlock !== null"
+        :aria-label="deleteBlock ?? t('detail.delete')"
+        :title="deleteBlock ?? t('detail.delete')"
+        data-blueprint-delete
+        @click="remover.ask(row)"
+      >
+        <span class="mdi mdi-delete-outline" />
+      </button>
       <!-- What is shared is the saved state: said before the click, not after (question 4) -->
       <p
         v-if="canShare && isOwnDirty"
@@ -235,6 +248,7 @@ import SaveFooter from "@/components/common/SaveFooter.vue";
 import { useOwnSave } from "@/composables/blueprints/useOwnSave";
 import type { Recipe } from "@/core/blueprints/recipe";
 import { sharedText } from "@/core/blueprints/share";
+import { useBlueprintDeleteStore } from "@/stores/blueprintDeleteStore";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useBlueprintShareStore } from "@/stores/blueprintShareStore";
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
@@ -245,6 +259,7 @@ import { useMessagesStore } from "@/stores/messagesStore";
 import {
   BLUEPRINT_GROUP,
   blueprintKey,
+  canDeleteBlueprint,
   groupOf,
   isUnusable,
   sourceHost,
@@ -292,6 +307,9 @@ const recipeView = useTemplateRef("recipeView");
 const openVersion = ref<number | null>(null);
 
 const row = computed(() => blueprints.selected);
+const remover = useBlueprintDeleteStore();
+/** Why "Löschen" is greyed out ("Wird von 2 Automationen benutzt"); null when it is not. */
+const deleteBlock = computed(() => (row.value ? remover.whyNot(row.value) : null));
 const read = computed(() => blueprints.readOf(row.value));
 const activeTab = ref<BlueprintTab>("recipe");
 const isDescriptionOpen = ref(false);

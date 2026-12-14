@@ -160,9 +160,10 @@ const ctxKey = computed(() => contextKey({ kind: CONTEXT_KIND.entity, id: props.
 
 function press(event: PointerEvent): void {
   if (event.pointerType === "mouse" && event.button === 0) isPressed.value = true;
-  if (props.entity.isDisabled || movingHint.value) return;
+  if (movingHint.value) return;
 
-  // Pressed and moved: dragged, with every ticked one if it is ticked itself
+  // Pressed and moved: dragged, with every ticked one if it is ticked itself. A disabled one too
+  // (0.17.0, Fund 8): folders take it, flows, scenes and groups say in grey why not.
   pressToDrag(event, () => {
     release();
     const { entityId, domain, shortName } = props.entity;

@@ -235,6 +235,21 @@ export class OwnVersionQuery extends BlueprintRefQuery {
   number!: number;
 }
 
+/**
+ * "Rückgängig" after "Datei entfernen" (review finding R36-14): the frozen copy of a version of an
+ * own main file is written again from the stored version.
+ */
+export class RestoreCopyDto extends BlueprintRefQuery {
+  @IsInt()
+  @Min(1)
+  number!: number;
+
+  /** The UI language, for the texts of the frozen copy. */
+  @IsOptional()
+  @IsIn(COPY_LANGUAGES)
+  language?: CopyLanguage;
+}
+
 /** "Auf Version N umstellen" with the values for that version. */
 export class MoveFlowDto extends BlueprintValuesDto {
   @IsInt()

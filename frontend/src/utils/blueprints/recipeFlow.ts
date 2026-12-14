@@ -3,10 +3,12 @@ import { variablesIn } from "@/core/blueprints/formulas";
 import {
   isDeviceBesideEntityBlock,
   isPinnedDeviceBlock,
+  type Ingredient,
   type Recipe,
 } from "@/core/blueprints/recipe";
+import { readThingFilter } from "@/core/blueprints/selectors";
 import { inputRef, isInputRef, isRecord, isTemplate, type Raw } from "@/core/blueprints/tree";
-import type { BlockChip, DisplayBlock, DisplayFlow } from "@/types/editor";
+import type { BlockChip, DisplayBlock, DisplayFlow, StateSource } from "@/types/editor";
 import { toDisplayFlow, type ToDisplayFlowOptions } from "@/utils/flow/toDisplayFlow";
 
 /**
@@ -123,7 +125,61 @@ export type RecipeFlowOptions = Omit<ToDisplayFlowOptions, "flow"> & {
    * value, or null for the ingredient's name, like its chip (0.17 demo finding 5).
    */
   placeText?: (key: string) => string | null;
+  /** The value of an ingredient while filling in or changing values (A3, A4), for HA's words. */
+  ingredientValue?: (key: string) => unknown;
 };
+
+/** Entity IDs in a value: one, or a list (a selector with `multiple`). */
+function entityIdsIn(value: unknown): string[] {
+  const list = Array.isArray(value) ? value : [value];
+  return list.filter((item): item is string => typeof item === "string" && item.includes("."));
+}
+
+/**
+ * Where HA's words for the states of an ingredient are (review finding R36-5: a recipe showed
+ * "zu on" where the automation said "zu Nass"): at the entity filled in (or its default), else at
+ * what its selector allows, the device class before the domain, like an entity's own places.
+ *
+ * @example placesOfIngredient({ selector: { kind: "entity", options: { filter: [{ domain:
+ *   "binary_sensor", device_class: "moisture" }] } } })
+ *   // [["binary_sensor.moisture", "binary_sensor"]]
+ */
+export function placesOfIngredient(ingredient: Pick<Ingredient, "selector">): string[][] {
+  // A selector without options (a hand-written or old recipe) allows anything: no places
+  if (!isRecord(ingredient.selector.options)) return [];
+  return readThingFilter(ingredient.selector).entities.flatMap((filter) => {
+    if (filter.deviceClasses.length === 0) return filter.domains.map((domain) => [domain]);
+    return filter.domains.flatMap((domain) =>
+      filter.deviceClasses.map((deviceClass) => [`${domain}.${deviceClass}`, domain]),
+    );
+  });
+}
+
+/** `of` with the markers of ingredients turned into what they stand for. */
+function resolvedSource({
+  of,
+  recipe,
+  ingredientValue,
+}: {
+  of: StateSource;
+  recipe: Recipe;
+  ingredientValue?: (key: string) => unknown;
+}): StateSource {
+  const entityIds: string[] = [];
+  const places: string[][] = [...(of.places ?? [])];
+  for (const entityId of of.entityIds) {
+    const key = MARK_WHOLE.exec(entityId)?.[1];
+    const ingredient = key ? recipe.ingredients.find((item) => item.key === key) : undefined;
+    if (!key || !ingredient) {
+      if (!key) entityIds.push(entityId);
+      continue;
+    }
+    const filledIn = entityIdsIn(ingredientValue?.(key) ?? ingredient.default);
+    if (filledIn.length > 0) entityIds.push(...filledIn);
+    else places.push(...placesOfIngredient(ingredient));
+  }
+  return { ...of, entityIds, places };
+}
 
 /** The recipe's flow as blocks: ingredient chips (`input`), formulas (`formula`), slots (`slot`). */
 export function recipeDisplayFlow({
@@ -132,6 +188,7 @@ export function recipeDisplayFlow({
   deviceEntities = {},
   deviceNames = {},
   placeText,
+  ingredientValue,
   ...options
 }: RecipeFlowOptions): DisplayFlow {
   const names = Object.fromEntries(recipe.ingredients.map((item) => [item.key, item.name]));
@@ -141,8 +198,17 @@ export function recipeDisplayFlow({
     for (const bridge of item.bridges ?? []) byVariable.set(bridge.variable, item.key);
   }
 
+  // HA's words for states and attributes look where an ingredient's entity would have them
+  const resolve = (of: StateSource): StateSource => resolvedSource({ of, recipe, ingredientValue });
+  const { stateText, attributeText } = options;
   const display = toDisplayFlow({
     ...options,
+    ...(stateText && {
+      stateText: ({ state, of }) => stateText({ state, of: of && resolve(of) }),
+    }),
+    ...(attributeText && {
+      attributeText: ({ attribute, of }) => attributeText({ attribute, of: resolve(of) }),
+    }),
     flow: {
       entityId: "",
       kind: recipe.domain,

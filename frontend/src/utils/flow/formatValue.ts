@@ -1,6 +1,7 @@
 import { formatNumber, formatWithUnit } from "@/utils/formatNumber";
 import { asList } from "@/utils/list";
 import { asRecord } from "@/utils/record";
+import { shownUnit } from "@/utils/timeUnit";
 
 import { durationKind, MS, toMilliseconds } from "./duration";
 
@@ -173,7 +174,9 @@ export function formatValue({ value, selector, entityNames, texts }: FormatValue
   if (typeof value === "boolean") return value ? texts.yes : texts.no;
 
   if (selectorType === "number" && typeof value === "number") {
-    const unit = typeof options.unit_of_measurement === "string" ? options.unit_of_measurement : "";
+    const named =
+      typeof options.unit_of_measurement === "string" ? options.unit_of_measurement : "";
+    const unit = shownUnit(named, texts);
     return unit
       ? formatWithUnit({ value, unit, locale: texts.locale, percent: texts.percent })
       : formatNumber({ value, locale: texts.locale });

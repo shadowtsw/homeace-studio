@@ -11,6 +11,7 @@ import {
   fetchOwnVersions,
   fetchRunning,
   moveToVersion,
+  restoreCopy,
   type BlueprintRef,
   type OwnVersionsView,
 } from "@/services/blueprintsService";
@@ -26,6 +27,7 @@ import { useBlueprintsStore } from "./blueprintsStore";
 import { useCheckupStore } from "./checkupStore";
 import { useEntriesStore } from "./entriesStore";
 import { useMessagesStore } from "./messagesStore";
+import { useSettingsStore } from "./settingsStore";
 import { useToastStore } from "./toastStore";
 
 /** The versions of one own blueprint, or why they could not be read. */
@@ -67,6 +69,7 @@ export const useBlueprintVersionsStore = defineStore("blueprintVersions", () => 
   const blueprints = useBlueprintsStore();
   const toasts = useToastStore();
   const messages = useMessagesStore();
+  const settings = useSettingsStore();
   const t = i18n.global.t;
 
   const reads = ref<Record<string, VersionsRead>>({});
@@ -276,11 +279,34 @@ export const useBlueprintVersionsStore = defineStore("blueprintVersions", () => 
     return read.view.versions.find((version) => version.path === path)?.number ?? null;
   }
 
-  /** "Datei entfernen": only frozen copies nobody uses; their versions stay in the list. */
+  /**
+   * "Datei entfernen": only frozen copies nobody uses; their versions stay in the list. No question
+   * before, "Rückgängig" after (R36-14): the files come back from the stored versions.
+   */
   async function removeCopies(target: BlueprintRef, paths: string[]): Promise<void> {
+    const numbers = paths.flatMap((path) => copyNumber(target, path) ?? []);
     try {
       for (const path of paths) await deleteBlueprint({ domain: target.domain, path });
-      toasts.show({ text: t("blueprints.versions.copyRemoved", paths.length) });
+      toasts.show({
+        text: t("blueprints.versions.copyRemoved", paths.length),
+        ...(numbers.length > 0 ? { undo: () => void restoreCopies(target, numbers) } : {}),
+      });
+    } catch (error) {
+      toasts.show({
+        text: messages.textFor({ error, fallback: t("errors.actionFailed") }),
+        tone: "error",
+      });
+    } finally {
+      await refresh(target);
+    }
+  }
+
+  /** "Rückgängig" after "Datei entfernen": each copy written again from its stored version. */
+  async function restoreCopies(target: BlueprintRef, numbers: number[]): Promise<void> {
+    try {
+      for (const number of numbers) {
+        await restoreCopy({ target, number, language: settings.locale });
+      }
     } catch (error) {
       toasts.show({
         text: messages.textFor({ error, fallback: t("errors.actionFailed") }),

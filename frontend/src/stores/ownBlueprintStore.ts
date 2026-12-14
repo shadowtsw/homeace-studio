@@ -158,6 +158,13 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     return drafts.value[key] as OwnDraft;
   }
 
+  /** A deleted blueprint's unsaved changes have nowhere to go: nothing asks about them. */
+  function forget(target: BlueprintRef): void {
+    const key = blueprintKey(target);
+    const { [key]: _gone, ...rest } = drafts.value;
+    drafts.value = rest;
+  }
+
   function isDirty(draft: OwnDraft | null): boolean {
     if (!draft) return false;
     return JSON.stringify(draft.recipe) !== JSON.stringify(draft.base) || draft.ops.length > 0;
@@ -557,6 +564,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     useIngredientAt,
     newIngredientAt,
     discard,
+    forget,
     restoreInto,
     plan,
     save,

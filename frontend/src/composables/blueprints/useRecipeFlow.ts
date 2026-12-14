@@ -69,11 +69,18 @@ export function useFlowDisplayOptions({ domainsOf }: { domainsOf?: () => string[
  * A recipe's flow as the flow view shows it, in the UI language, with the places of its
  * ingredients (0.17 scene A2). Uses the same catalog and words as the flow of an automation.
  * `placeText`: what a place shows in a sentence while filling in or changing values (its value),
- * null for the ingredient's name.
+ * null for the ingredient's name. `ingredientValue`: its value, so HA's words for states are those
+ * of the entity filled in (R36-5).
  */
 export function useRecipeFlow(
   recipe: Ref<Recipe | null>,
-  { placeText }: { placeText?: (key: string) => string | null } = {},
+  {
+    placeText,
+    ingredientValue,
+  }: {
+    placeText?: (key: string) => string | null;
+    ingredientValue?: (key: string) => unknown;
+  } = {},
 ) {
   // In the recipe a device is often an ingredient (`!input`): the marked flow has text there
   const { catalog, options } = useFlowDisplayOptions({
@@ -88,6 +95,7 @@ export function useRecipeFlow(
           ...options.value,
           ...lookups.deviceContext,
           placeText,
+          ingredientValue,
         })
       : null,
   );

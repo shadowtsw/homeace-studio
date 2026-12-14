@@ -462,6 +462,7 @@ const en: MessageSchema = {
       automation: "Delete automation?",
       script: "Delete script?",
       scene: "Delete scene?",
+      blueprint: "Delete blueprint?",
     },
     text: {
       helper: 'Deletes "{name}" in Home Assistant. Automations that use it stop working properly.',
@@ -471,6 +472,9 @@ const en: MessageSchema = {
         'Deletes "{name}" from Home Assistant. Automations that call it stop working properly. For 30 days you can restore it under Check-up → Recently deleted.',
       scene:
         'Deletes "{name}" from Home Assistant. Automations that turn it on stop working properly. For 30 days you can restore it under Check-up → Recently deleted, with its versions.',
+      blueprint: 'Deletes "{name}" from Home Assistant. This cannot be undone.',
+      ownBlueprint:
+        'Deletes "{name}" from Home Assistant, with its versions and the files of older versions. This cannot be undone.',
     },
     confirm: "Delete for good",
     /** Automations and scripts go to the trash ("Kürzlich gelöscht"); helpers are gone. */
@@ -533,6 +537,7 @@ const en: MessageSchema = {
         sceneSensor: "A sensor cannot be set in a scene.",
         sceneMeasure: "A measured value cannot be set in a scene.",
         sceneOther: "This kind of entity cannot go into a scene.",
+        disabled: "Disabled: it goes into no flow, scene or group until you enable it.",
       },
       sign: {
         new: "Drop: {what}",
@@ -1525,7 +1530,8 @@ const en: MessageSchema = {
       "This entity has no entry in HA's registry (YAML without unique_id), so it cannot go into a folder.",
     moveTitle: "Move “{name}” to a folder",
     hint: "Click: details · Drag onto a folder or into a flow · Right click: menu",
-    hintDisabled: "Disabled: it goes into no flow until you enable it. Click: details",
+    hintDisabled:
+      "Disabled: it goes into no flow until you enable it. Click: details · Drag onto a folder · Right click: menu",
     disabled: "disabled",
     hidden: "hidden",
     member: "member",
@@ -1680,6 +1686,13 @@ const en: MessageSchema = {
   },
   /** Blueprints (0.17 scenes A1–A4). */
   blueprints: {
+    /** Why "Löschen" is greyed out (R36-12): the users of the file and its older versions. */
+    delete: {
+      usedBy: {
+        automation: "Used by 1 automation | Used by {count} automations",
+        script: "Used by 1 script | Used by {count} scripts",
+      },
+    },
     link: "From blueprint: {name}",
     kind: { automation: "Automation", script: "Script" },
     /** "Aus Blueprint …" in "+ Neu" and in a folder's context menu (useFromBlueprint). */
@@ -1802,13 +1815,22 @@ const en: MessageSchema = {
       saveNew: "Save to HA",
       savedNew: "Blueprint “{blueprint}” saved. “{name}” keeps running as before.",
       adopted: "“{name}” now runs from the blueprint.",
-      adopt: "Switch the automation to the blueprint …",
+      adopt: {
+        automation: "Switch the automation to the blueprint …",
+        script: "Switch the script to the blueprint …",
+      },
       openBlueprint: "Open blueprint",
       done: "Done",
       keep: "Keep editing",
       leaveTitle: "Discard the new blueprint?",
-      leaveText: "The blueprint isn't in Home Assistant yet. Your automation stays as it is.",
-      adoptTitle: "Switch the automation to the blueprint?",
+      leaveText: {
+        automation: "The blueprint isn't in Home Assistant yet. Your automation stays as it is.",
+        script: "The blueprint isn't in Home Assistant yet. Your script stays as it is.",
+      },
+      adoptTitle: {
+        automation: "Switch the automation to the blueprint?",
+        script: "Switch the script to the blueprint?",
+      },
       adoptConfirm: "Switch",
       adoptSame:
         "“{name}” then runs from the blueprint, exactly as now. Name, description, area, labels and folder stay. The state before is kept as a version.",
@@ -1930,7 +1952,10 @@ const en: MessageSchema = {
       clear: "Clear {name}",
       more: "+ {count}",
       missing: "still missing",
-      suggested: "Suggestion: the only match in the area",
+      suggested: {
+        home: "Suggestion: the only match in the home",
+        area: "Suggestion: the only match in “{area}”",
+      },
       ownSteps: "1 own step | {count} own steps",
       yamlLines: "1 line of YAML | {count} lines of YAML",
       yaml: {
@@ -2221,6 +2246,8 @@ const en: MessageSchema = {
       existsTitle: "Already there.",
       existsText:
         "A blueprint with this name exists already. Saved as a copy, the current one stays as it is.",
+      ownSameName:
+        "One of your own blueprints has the same name. This one is added under “Imported”, yours stays as it is.",
       does: "What it does",
       needs: "Needs",
       look: "Take a look",

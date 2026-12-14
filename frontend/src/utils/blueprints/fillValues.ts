@@ -6,6 +6,7 @@ import { isMultiple } from "@/core/blueprints/selectors";
 import { isRecord, type Raw } from "@/core/blueprints/tree";
 import type { DeviceOption } from "@/services/blueprintsService";
 import type { EntityOption } from "@/types/editor";
+import { shownUnit, type TimeUnitWords } from "@/utils/timeUnit";
 
 import { isEmptyValue } from "./ingredientText";
 
@@ -138,11 +139,11 @@ export function numberOption(ingredient: Ingredient, name: string): number | und
   return typeof value === "number" ? value : undefined;
 }
 
-/** The unit a number field names (`unit_of_measurement`), or "". */
-export function unitOf(ingredient: Ingredient): string {
+/** The unit a number field names (`unit_of_measurement`), a unit of time in the app's words; or "". */
+export function unitOf(ingredient: Ingredient, words: TimeUnitWords): string {
   const options = ingredient.selector.options;
   const unit = isRecord(options) ? options.unit_of_measurement : undefined;
-  return typeof unit === "string" ? unit : "";
+  return typeof unit === "string" ? shownUnit(unit, words) : "";
 }
 
 const pad = (part: number): string => String(part).padStart(2, "0");

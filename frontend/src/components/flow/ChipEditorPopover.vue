@@ -135,7 +135,7 @@
           @keydown.enter="applyInput"
         />
         <span v-if="editor.type === 'number' && editor.unit" class="chip-editor__unit">
-          {{ editor.unit }}
+          {{ shownUnit(editor.unit, unitWords) }}
         </span>
       </div>
 
@@ -216,10 +216,12 @@ import { useI18n } from "vue-i18n";
 import PopoverClose from "@/components/common/PopoverClose.vue";
 import SegmentedControl from "@/components/common/SegmentedControl.vue";
 import { useChipEditorValue } from "@/composables/flow/useChipEditorValue";
+import { useTimeUnitWords } from "@/composables/texts/useTimeUnitWords";
 import { useAnchoredPlacement } from "@/composables/panels/useAnchoredPlacement";
 import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import type { ChipEdit, ConfigPath } from "@/types/editor";
+import { shownUnit } from "@/utils/timeUnit";
 
 import ChoiceList from "./ChoiceList.vue";
 import EntityPicker from "./EntityPicker.vue";
@@ -251,6 +253,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const unitWords = useTimeUnitWords();
 const lookups = useLookupsStore();
 
 /** Lists get a search field from this length on. */

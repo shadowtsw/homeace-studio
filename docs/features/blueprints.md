@@ -29,7 +29,9 @@ with the app's flow editor inside the blueprint's flow, A3 and A4), YAML fields 
 a field of their own (read in the backend's worker), and a warning when a newer version drops a place
 that has own steps. Sharing (owner 11.12., dummy version 85) adds "Teilen" for own blueprints with
 the page "Blueprint teilen" and the card "Identität" (name, explanation, author, source) on every own
-blueprint ([Sharing an own blueprint](#sharing-an-own-blueprint)).
+blueprint ([Sharing an own blueprint](#sharing-an-own-blueprint)). Review finding R36-12 adds "Löschen" for
+every blueprint file (own, imported, unusable; not a missing one) in its head and in the list's
+context menu ([Deleting a blueprint](#deleting-a-blueprint)).
 Not yet: helpers for durations, "Ansehen, was sich ändert" before replacing a blueprint.
 
 ## Words
@@ -133,7 +135,8 @@ Not yet: helpers for durations, "Ansehen, was sich ändert" before replacing a b
 | The save line's list of changes | `utils/blueprints/ownChanges.ts`, `composables/blueprints/useOwnChangeText.ts` |
 | The card "Identität" (name, explanation, author, source) in B and on every own blueprint | `components/blueprints/OwnIdentityCard.vue`, `editIdentity` in `stores/ownBlueprintStore.ts` |
 | "Blueprint teilen": the page, its state (open, decisions, check, jump), where a finding is changed, framed lines | `components/blueprints/BlueprintShare.vue` (button in `BlueprintDetail.vue`, shown by `StudioDetail.vue`), `stores/blueprintShareStore.ts`, `utils/blueprints/shareBits.ts`, `goTo` in `RecipeView.vue`, `utils/downloadText.ts` |
-| Versions (package 6): list per blueprint, the move dialog's state, moving, "Wert eintragen …", "Datei entfernen" | `stores/blueprintVersionsStore.ts` |
+| Versions (package 6): list per blueprint, the move dialog's state, moving, "Wert eintragen …", "Datei entfernen" with "Rückgängig" (`restoreCopies`) | `stores/blueprintVersionsStore.ts` |
+| "Löschen" of a blueprint (R36-12): question, reason before the click, after deleting | `stores/blueprintDeleteStore.ts`, `components/blueprints/BlueprintDeleteDialog.vue` (mounted in `StudioDialogs.vue`), button in `BlueprintDetail.vue`, `blueprintMenuOf` in `composables/contextMenu/useStudioContextMenu.ts` (`CONTEXT_KIND.blueprint` on the rows of `BlueprintList.vue`), `canDeleteBlueprint` / `blockingUsers` in `utils/blueprints/blueprintList.ts`; backend `OwnBlueprintsService.delete` / `restoreCopy` |
 | "Für welche Automationen soll Version N gelten?" (save and move): rows, hints, picks | `components/blueprints/VersionTargetDialog.vue`, `utils/blueprints/versionTargets.ts`; save in `BlueprintDetail.vue` through `composables/blueprints/useOwnSave.ts` (`askSave`), move in `BlueprintMoveDialog.vue` (mounted in `StudioDialogs.vue`) |
 | Tab "Versionen" (E3 a) and its compare dialog with "Version N zurückholen …" | `BlueprintVersions.vue`, `BlueprintVersionDialog.vue` (on the shared frame `versions/VersionDialogFrame.vue`), `utils/blueprints/recipeVersionLines.ts`; the restored draft in `ownBlueprintStore.restoreInto` |
 | Frozen copies folded into their blueprint's row (`older`), `byUser` still per file | `foldCopies` in `utils/blueprints/blueprintList.ts`, `stores/blueprintsStore.ts` (`allRows`, `rows`) |
@@ -180,6 +183,10 @@ schon": name and author are only what the text claims) and brings `existingPath`
 (older left, new right; the host of `source_url`, "Aus Text oder Datei" for a pasted text or a file),
 marked when they differ or one is unknown, and the "Schau drauf" lines the new version has and the
 one there has not ("Neu: …"). Only then it sends `existingPath` with `allowOverride`.
+An own blueprint (`homeace/`) never has the path of an import, so a text named like one (same kind,
+case and outer spaces ignored, `hasOwnNamed` on the list in the browser) shows the same block with
+"Eine eigene Blueprint heißt genauso …" and only "Speichern": it lands under "Importiert" next to
+the own one, which nothing replaces (review finding R36-13).
 
 **Folders not for imports** (review 0.17, point 6): the author becomes the folder like in HA's own
 import, but never `homeassistant/` (Home Assistant's own blueprints, e.g. `motion_light.yaml`) or
@@ -206,7 +213,9 @@ area and labels. The flow is a plain HA blueprint automation and runs without Ho
 In the UI: "Verwenden" → `blueprintFill.start` (devices once, `prefillForArea`; the area field runs
 it again) → the detail column shows `BlueprintFill`, the list column `BlueprintFillList` until the
 form is created or dropped; the navigation only narrows the list (`scopeOf`). Created → the page
-opens the entry in its folder, then the form is dropped.
+opens the entry in its folder, then the form is dropped. A value HomeAce filled in carries the
+note `blueprints.fill.suggested` (`utils/blueprints/suggestedText.ts`): "… in „Küche“" for the
+chosen area, "… im Zuhause" when none is chosen or the area is gone (review finding R36-11).
 
 **Changing values** (A4): the flow tab of a flow whose `blueprint` is set shows
 `BlueprintValuesView` → `GET …/flows/:entityId/values` → form → `PUT …/values` → same checks →
@@ -258,8 +267,11 @@ or the window's switch (`ownEdit.ts`: `openPlace`, `setRole`, `fixPlace`). Save 
 /api/blueprints/own` → worker check (`checkRecipe`) → free path in `homeace/` → `blueprint/save`
 without overwrite → version 1 in its history. The automation stays as it was.
 
-**Switching over** (right after B): "Automation auf die Blueprint umstellen …" → the confirm dialog
-says from `checkAdopt` whether it runs exactly as before (a missing required value locks the button)
+**Switching over** (right after B): "Automation auf die Blueprint umstellen …" (for a script "Skript auf die Blueprint umstellen …", the dialog and the discard text name the script too, R36-10) → the confirm dialog
+says from `checkAdopt` whether it runs exactly as before (a missing required value locks the button;
+before comparing, the automation gets the blueprint's bridges: an entity in quotes in a formula,
+`states('sensor.x')`, becomes `states(x)` with `variables: { x: sensor.x }`, so a bridge or the other
+kind of quotes never counts as a difference, Session 36 R36-3; any other difference still warns; a run in progress is named, "Läuft gerade: Umstellen bricht den Durchlauf ab", asked once before the dialog opens, R36-4)
 → `POST …/flows/:entityId/adopt` → values checked → `checkAdopt` again on the stored flow →
 `EditorService.adoptBlueprint`: state kept as a version, `{ id, alias, description, use_blueprint }`
 saved three times.
@@ -313,12 +325,36 @@ per picked automation `GET` its values → only keys the newest still has (`valu
 …/flows/:entityId/move` → values checked against that version → `moveToBlueprint`; a copy nobody uses
 any more is named, the toast offers "Datei entfernen" (`DELETE /api/blueprints` →
 `OwnBlueprintsService.delete`: HA refuses a file in use, the history forgets the copy, its version
-stays in the list). **"Wert eintragen …"** (a missing required value): the dialog closes, the
+stays in the list; no question before, the toast "Datei entfernt" offers "Rückgängig" (R36-14):
+`POST …/own/copy` writes the copy again from the stored version, under its old name). **"Wert eintragen …"** (a missing required value): the dialog closes, the
 automation opens with the newest version's tiles prefilled (`filling`), the first missing tile
 marked; "Speichern und umstellen" sends the move with these values. **Bringing a version back**
 (E3 a): "Version N zurückholen …" only makes a draft (`restoreInto`); saving it goes through the
 dialog above and gives it a new number. The frontend shows `fillRecipe` / `dryRunInputForBlueprint`
 before anything is saved.
+
+## Deleting a blueprint
+
+Review finding R36-12. "Löschen" sits in the blueprint's head (icon button like an entry's) and in
+the context menu of its list row ("Löschen …", group "Home Assistant"). The question is the one
+before deleting an entry (`ConfirmDialog`, "Blueprint löschen?", "Endgültig löschen"); its text says
+what goes: the file, and for an own blueprint its versions and the files of older versions.
+
+- **Greyed out with the reason before the click** while anything runs on it: "Wird von 2
+  Automationen benutzt" (title of the button, `sub` of the menu line; plural in five languages, ru
+  with its third form). An own blueprint's row holds the users of its frozen copies too
+  (`foldCopies`), so one automation on version 1 keeps the whole blueprint.
+- **The backend checks again.** `OwnBlueprintsService.delete` counts the users of the main file and
+  of every copy and refuses as a whole, before anything is deleted (`409 BLUEPRINT_IN_USE` with
+  `params.count`); other files go through HA, which refuses a file in use itself. A refusal shows as
+  a toast with the catalog text, the question stays open and the list is read again.
+- **Small footprint:** an own main file takes its copies `<name>_vN.yaml` (each, then the history
+  forgets it, so stopping halfway leaves nothing unknown) and its version history along. Made anew
+  under the same name, it starts at version 1.
+- **After deleting:** the toast "„Name“ gelöscht", the list and the check-up read again, the open
+  view follows (`blueprintsStore.forget`: the first usable blueprint shows), unsaved changes of an
+  own blueprint are dropped (`ownBlueprintStore.forget`).
+- A missing file (`isMissing`) has no "Löschen": there is no file; its automations still name it.
 
 ## Sharing an own blueprint
 
@@ -618,6 +654,13 @@ personal) and "Door left open" (a phone, a sensor in a formula, an address with 
   HA takes no target that is a plain text.
 - **An edited flow keeps only used ingredients** (`dropUnused`): one that loses its last place goes,
   and the toast names it; a variable a template reads counts as used.
+- **A place has no entity for HA's state words**: the marker `homeace_input.wet` has no domain, so
+  "zu on" showed where the automation said "zu Nass" (review finding R36-5). `recipeDisplayFlow`
+  turns a marker in `stateText`/`attributeText` into the entity filled in (`ingredientValue`, from
+  `RecipeView`'s values, else the ingredient's default), else into the places its selector allows
+  (`placesOfIngredient`: `binary_sensor.moisture`, then `binary_sensor`; `StateSource.places`).
+  Holds on the blueprint page, in "Blueprint daraus machen", in filling in and in the flow tab of a
+  switched automation.
 
 ## Inputs shown only when (`visible`, HA 2026.11)
 

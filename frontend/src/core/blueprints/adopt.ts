@@ -1,6 +1,7 @@
 // Copied from core/blueprints/adopt.ts by scripts/sync-core.mjs. Edit it there and run the script.
+import { useVariableForEntity } from "./formulas";
 import { fillRecipe, type Recipe } from "./recipe";
-import { isRecord, type Raw } from "./tree";
+import { isRecord, own, type Raw } from "./tree";
 
 /**
  * "Automation auf die Blueprint umstellen" (0.17, owner 08.12.): an automation runs from its own
@@ -30,11 +31,58 @@ export function checkAdopt({
 }): AdoptCheck {
   const filled = fillRecipe({ recipe, values });
   if (!filled.config) return { isSame: false, missing: filled.missing };
-  return { isSame: canonical(flowOf(filled.config)) === canonical(flowOf(config)), missing: [] };
+  const made = flowOf(filled.config);
+  const now = withBridges({ flow: flowOf(config), made, recipe });
+  return { isSame: canonical(made) === canonical(now), missing: [] };
 }
 
 function flowOf(config: Raw): Raw {
   return Object.fromEntries(Object.entries(config).filter(([key]) => !OWN_KEYS.has(key)));
+}
+
+/**
+ * The automation in the form the blueprint gives it (Session 36, R36-3): where the blueprint reads
+ * an entity of a formula through a bridge (`variables: { lux: sensor.lux }`, `states(lux)`), the
+ * automation names it in quotes (`states('sensor.lux')`). Both run the same, so the automation gets
+ * the same bridge, made the way "Blueprint daraus machen" made it (`useVariableForEntity`), before
+ * the two are compared. Only a bridge whose value is that entity and that the formulas really read;
+ * any other difference stays one.
+ */
+function withBridges({ flow, made, recipe }: { flow: Raw; made: Raw; recipe: Recipe }): Raw {
+  let result = flow;
+  for (const ingredient of recipe.ingredients) {
+    for (const bridge of ingredient.bridges ?? []) {
+      const key = bridge.isTriggerVariable ? "trigger_variables" : "variables";
+      const madeVariables = own(made, key);
+      const entityId = isRecord(madeVariables) ? own(madeVariables, bridge.variable) : undefined;
+      if (typeof entityId !== "string" || entityId === "") continue;
+      const variables = isRecord(own(result, key)) ? (own(result, key) as Raw) : {};
+      if (Object.hasOwn(variables, bridge.variable)) continue;
+
+      let count = 0;
+      const replace = (node: unknown): unknown => {
+        if (typeof node === "string") {
+          const next = useVariableForEntity({
+            template: node,
+            entityId,
+            variable: bridge.variable,
+          });
+          count += next.count;
+          return next.template;
+        }
+        if (Array.isArray(node)) return node.map(replace);
+        if (isRecord(node))
+          return Object.fromEntries(
+            Object.entries(node).map(([name, inner]) => [name, replace(inner)]),
+          );
+        return node;
+      };
+      const replaced = replace(result) as Raw;
+      if (count === 0) continue;
+      result = { ...replaced, [key]: { [bridge.variable]: entityId, ...variables } };
+    }
+  }
+  return result;
 }
 
 /** JSON with keys sorted at every level, so the order of keys does not count. */

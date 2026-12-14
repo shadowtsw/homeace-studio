@@ -78,11 +78,14 @@ export type EntityOption = {
 
 const EVENT_DOMAIN = "event";
 
+/** Longest event kind passed on, like the live updates do; HA sends short words, the rest is cut. */
+const EVENT_TYPE_MAX_LENGTH = 100;
+
 /** The kind of an event entity's last event, as its own field; nothing for other entities. */
 function eventTypeOf(domain: string, attributes: HaState["attributes"]): { eventType?: string } {
   const eventType: unknown = attributes.event_type;
   return domain === EVENT_DOMAIN && typeof eventType === "string" && eventType !== ""
-    ? { eventType }
+    ? { eventType: eventType.slice(0, EVENT_TYPE_MAX_LENGTH) }
     : {};
 }
 

@@ -467,6 +467,7 @@ export default {
       automation: "Automation löschen?",
       script: "Skript löschen?",
       scene: "Szene löschen?",
+      blueprint: "Blueprint löschen?",
     },
     text: {
       helper:
@@ -477,6 +478,10 @@ export default {
         "„{name}“ wird aus Home Assistant gelöscht. Automationen, die es aufrufen, funktionieren danach nicht mehr richtig. 30 Tage lang kannst du es unter Durchsicht → Kürzlich gelöscht wiederherstellen.",
       scene:
         "„{name}“ wird aus Home Assistant gelöscht. Automationen, die sie aktivieren, funktionieren danach nicht mehr richtig. 30 Tage lang kannst du sie unter Durchsicht → Kürzlich gelöscht wiederherstellen, samt ihren Versionen.",
+      blueprint:
+        "„{name}“ wird aus Home Assistant gelöscht. Das lässt sich nicht rückgängig machen.",
+      ownBlueprint:
+        "„{name}“ wird aus Home Assistant gelöscht, samt ihren Versionen und den Dateien älterer Versionen. Das lässt sich nicht rückgängig machen.",
     },
     confirm: "Endgültig löschen",
     /** Automations and scripts go to the trash ("Kürzlich gelöscht"); helpers are gone. */
@@ -540,6 +545,8 @@ export default {
         sceneSensor: "Ein Sensor lässt sich in einer Szene nicht einstellen.",
         sceneMeasure: "Ein Messwert lässt sich in einer Szene nicht einstellen.",
         sceneOther: "Diese Art von Entität kann nicht in eine Szene.",
+        disabled:
+          "Deaktiviert: kommt in keinen Ablauf, keine Szene und keine Gruppe, bis du sie aktivierst.",
       },
       sign: {
         new: "Loslassen: {what}",
@@ -1541,7 +1548,8 @@ export default {
       "Diese Entität hat keinen Eintrag in HAs Registry (YAML ohne unique_id) und kann deshalb in keinen Ordner.",
     moveTitle: "„{name}“ in einen Ordner verschieben",
     hint: "Klick: Details · Ziehen: auf einen Ordner oder in einen Ablauf · Rechtsklick: Menü",
-    hintDisabled: "Deaktiviert: kommt in keinen Ablauf, bis du sie aktivierst. Klick: Details",
+    hintDisabled:
+      "Deaktiviert: kommt in keinen Ablauf, bis du sie aktivierst. Klick: Details · Ziehen: auf einen Ordner · Rechtsklick: Menü",
     disabled: "deaktiviert",
     hidden: "ausgeblendet",
     member: "Mitglied",
@@ -1700,6 +1708,13 @@ export default {
   },
   /** Blueprints (0.17 scenes A1–A4). */
   blueprints: {
+    /** Why "Löschen" is greyed out (R36-12): the users of the file and its older versions. */
+    delete: {
+      usedBy: {
+        automation: "Wird von 1 Automation benutzt | Wird von {count} Automationen benutzt",
+        script: "Wird von 1 Skript benutzt | Wird von {count} Skripten benutzt",
+      },
+    },
     link: "Aus Blueprint: {name}",
     kind: { automation: "Automation", script: "Skript" },
     /** "Aus Blueprint …" in "+ Neu" and in a folder's context menu (useFromBlueprint). */
@@ -1821,14 +1836,23 @@ export default {
       saveNew: "In HA speichern",
       savedNew: "Blueprint „{blueprint}“ gespeichert. „{name}“ läuft weiter wie bisher.",
       adopted: "„{name}“ läuft jetzt aus der Blueprint.",
-      adopt: "Automation auf die Blueprint umstellen …",
+      adopt: {
+        automation: "Automation auf die Blueprint umstellen …",
+        script: "Skript auf die Blueprint umstellen …",
+      },
       openBlueprint: "Blueprint öffnen",
       done: "Fertig",
       keep: "Weiter bearbeiten",
       leaveTitle: "Neue Blueprint verwerfen?",
-      leaveText:
-        "Die Blueprint ist noch nicht in Home Assistant. Deine Automation bleibt, wie sie ist.",
-      adoptTitle: "Automation auf die Blueprint umstellen?",
+      leaveText: {
+        automation:
+          "Die Blueprint ist noch nicht in Home Assistant. Deine Automation bleibt, wie sie ist.",
+        script: "Die Blueprint ist noch nicht in Home Assistant. Dein Skript bleibt, wie es ist.",
+      },
+      adoptTitle: {
+        automation: "Automation auf die Blueprint umstellen?",
+        script: "Skript auf die Blueprint umstellen?",
+      },
       adoptConfirm: "Umstellen",
       adoptSame:
         "„{name}“ läuft danach aus der Blueprint, genau wie jetzt. Name, Erklärung, Bereich, Labels und Ordner bleiben. Der Stand davor wird als Version gesichert.",
@@ -1950,7 +1974,10 @@ export default {
       clear: "{name} leeren",
       more: "+ {count}",
       missing: "fehlt noch",
-      suggested: "Vorschlag: das einzige Passende im Bereich",
+      suggested: {
+        home: "Vorschlag: das einzige Passende im Zuhause",
+        area: "Vorschlag: das einzige Passende in „{area}“",
+      },
       ownSteps: "1 eigener Schritt | {count} eigene Schritte",
       yamlLines: "1 Zeile YAML | {count} Zeilen YAML",
       yaml: {
@@ -2248,6 +2275,8 @@ export default {
       existsTitle: "Gibt es schon.",
       existsText:
         "Eine Blueprint mit diesem Namen gibt es schon. Als Kopie gespeichert bleibt die bisherige, wie sie ist.",
+      ownSameName:
+        "Eine eigene Blueprint heißt genauso. Diese kommt unter „Importiert“ dazu, deine eigene bleibt, wie sie ist.",
       does: "Was sie tut",
       needs: "Braucht",
       look: "Schau drauf",

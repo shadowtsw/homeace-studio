@@ -176,6 +176,7 @@ const tileWindow = ref<TileWindow | null>(null);
 const isAuthoring = computed(() => Boolean(props.draft));
 const { displayFlow, catalog, places } = useRecipeFlow(toRef(props, "recipe"), {
   placeText: (key) => props.valueText?.(key) ?? null,
+  ingredientValue: (key) => props.values?.[key],
 });
 
 const form = computed(() =>

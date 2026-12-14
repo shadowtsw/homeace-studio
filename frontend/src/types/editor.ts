@@ -38,6 +38,11 @@ export type StateSource = {
   entityIds: string[];
   /** The kinds of entities it can be, where none are named (a whole area). */
   domains?: string[];
+  /**
+   * Where to look for things not known by ID, one list each like an entity's: an empty ingredient
+   * of a blueprint, by its selector (`["binary_sensor.moisture", "binary_sensor"]`).
+   */
+  places?: string[][];
   /** It is the value of this attribute, not the state. */
   attribute?: string;
 };

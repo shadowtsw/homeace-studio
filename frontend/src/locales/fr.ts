@@ -474,6 +474,7 @@ const fr: MessageSchema = {
       automation: "Supprimer l'automatisation ?",
       script: "Supprimer le script ?",
       scene: "Supprimer la scène ?",
+      blueprint: "Supprimer le blueprint ?",
     },
     text: {
       helper:
@@ -484,6 +485,9 @@ const fr: MessageSchema = {
         "Supprime « {name} » de Home Assistant. Les automatisations qui l'appellent ne fonctionnent plus correctement. Pendant 30 jours, vous pouvez le restaurer sous Bilan → Supprimés récemment.",
       scene:
         "« {name} » est supprimée de Home Assistant. Les automatisations qui l’activent ne fonctionnent plus correctement. Pendant 30 jours, vous pouvez la restaurer sous Bilan → Supprimés récemment, avec ses versions.",
+      blueprint: "Supprime « {name} » de Home Assistant. Impossible de revenir en arrière.",
+      ownBlueprint:
+        "Supprime « {name} » de Home Assistant, avec ses versions et les fichiers des anciennes versions. Impossible de revenir en arrière.",
     },
     confirm: "Supprimer définitivement",
     /** Automations and scripts go to the trash ("Kürzlich gelöscht"); helpers are gone. */
@@ -546,6 +550,8 @@ const fr: MessageSchema = {
         sceneSensor: "Un capteur ne se règle pas dans une scène.",
         sceneMeasure: "Une valeur mesurée ne se règle pas dans une scène.",
         sceneOther: "Ce type d'entité ne peut pas aller dans une scène.",
+        disabled:
+          "Désactivée : elle n'entre dans aucun déroulement, aucune scène ni aucun groupe tant que vous ne l'activez pas.",
       },
       sign: {
         new: "Relâcher : {what}",
@@ -1560,7 +1566,7 @@ const fr: MessageSchema = {
     moveTitle: "Déplacer « {name} » dans un dossier",
     hint: "Clic : détails · Glisser sur un dossier ou dans un déroulement · Clic droit : menu",
     hintDisabled:
-      "Désactivée : elle n'entre dans aucun déroulement tant que vous ne l'activez pas. Clic : détails",
+      "Désactivée : elle n'entre dans aucun déroulement tant que vous ne l'activez pas. Clic : détails · Glisser sur un dossier · Clic droit : menu",
     disabled: "désactivée",
     hidden: "masquée",
     member: "membre",
@@ -1716,6 +1722,13 @@ const fr: MessageSchema = {
   },
   /** Blueprints (0.17 scenes A1–A4). */
   blueprints: {
+    /** Why "Löschen" is greyed out (R36-12): the users of the file and its older versions. */
+    delete: {
+      usedBy: {
+        automation: "Utilisé par 1 automatisation | Utilisé par {count} automatisations",
+        script: "Utilisé par 1 script | Utilisé par {count} scripts",
+      },
+    },
     link: "Depuis le blueprint : {name}",
     kind: { automation: "Automatisation", script: "Script" },
     /** "Aus Blueprint …" in "+ Neu" and in a folder's context menu (useFromBlueprint). */
@@ -1840,14 +1853,23 @@ const fr: MessageSchema = {
       saveNew: "Enregistrer dans HA",
       savedNew: "Blueprint « {blueprint} » enregistré. « {name} » continue comme avant.",
       adopted: "« {name} » fonctionne maintenant à partir du blueprint.",
-      adopt: "Passer l'automatisation sur le blueprint …",
+      adopt: {
+        automation: "Passer l'automatisation sur le blueprint …",
+        script: "Passer le script sur le blueprint …",
+      },
       openBlueprint: "Ouvrir le blueprint",
       done: "Terminé",
       keep: "Continuer à modifier",
       leaveTitle: "Abandonner le nouveau blueprint ?",
-      leaveText:
-        "Le blueprint n'est pas encore dans Home Assistant. Votre automatisation reste telle quelle.",
-      adoptTitle: "Passer l'automatisation sur le blueprint ?",
+      leaveText: {
+        automation:
+          "Le blueprint n'est pas encore dans Home Assistant. Votre automatisation reste telle quelle.",
+        script: "Le blueprint n'est pas encore dans Home Assistant. Votre script reste tel quel.",
+      },
+      adoptTitle: {
+        automation: "Passer l'automatisation sur le blueprint ?",
+        script: "Passer le script sur le blueprint ?",
+      },
       adoptConfirm: "Passer",
       adoptSame:
         "« {name} » fonctionnera ensuite à partir du blueprint, exactement comme maintenant. Le nom, la description, la pièce, les labels et le dossier restent. L'état d'avant est conservé comme version.",
@@ -1973,7 +1995,10 @@ const fr: MessageSchema = {
       clear: "Vider {name}",
       more: "+ {count}",
       missing: "manque encore",
-      suggested: "Suggestion : le seul élément adapté dans la pièce",
+      suggested: {
+        home: "Suggestion : le seul élément adapté dans la maison",
+        area: "Suggestion : le seul élément adapté dans « {area} »",
+      },
       ownSteps: "1 étape propre | {count} étapes propres",
       yamlLines: "1 ligne de YAML | {count} lignes de YAML",
       yaml: {
@@ -2273,6 +2298,8 @@ const fr: MessageSchema = {
       existsTitle: "Existe déjà.",
       existsText:
         "Un blueprint portant ce nom existe déjà. Enregistré comme copie, l’actuel reste tel quel.",
+      ownSameName:
+        "Un de vos propres blueprints porte le même nom. Celui-ci s’ajoute sous « Importés », le vôtre reste tel quel.",
       does: "Ce qu’il fait",
       needs: "Il lui faut",
       look: "À regarder",
