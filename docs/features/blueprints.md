@@ -266,7 +266,9 @@ integration there, e.g. `mobile_app` of "Send a notification") `device: { filter
 several blocks give several filters ("or"), a block without `domain` or `type` none. A place moves by dragging between the groups, the context menu (`data-ctx="place:…"`)
 or the window's switch (`ownEdit.ts`: `openPlace`, `setRole`, `fixPlace`). Save → `POST
 /api/blueprints/own` → worker check (`checkRecipe`) → free path in `homeace/` → `blueprint/save`
-without overwrite → version 1 in its history. The automation stays as it was.
+without overwrite → version 1 in its history. The automation stays as it was. The page counts as
+saved (`savedAs`, the "umstellen" button appears) only after the blueprint list is read again, so the
+button never stands there locked while saving ends (Session 50).
 
 **Switching over** (right after B): "Automation auf die Blueprint umstellen …" (for a script "Skript auf die Blueprint umstellen …", the dialog and the discard text name the script too, R36-10) → the confirm dialog
 says from `checkAdopt` whether it runs exactly as before (a missing required value locks the button;
