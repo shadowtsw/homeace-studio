@@ -65,6 +65,14 @@ event too large to read (answer limit) ──HaConnectionService.onEventDropped�
   message per 2 s instead of a reload per change, and "Heute, 23:47" stays as fresh as HA's "vor 9
   Sekunden" needs. An event entity's last event (`eventType`, only for `event.*`, as in the entity
   list) comes along, so "2_short_release · Heute, 23:47" (finding 11) follows too.
+- **Event values (0.17.0, Fund 18):** an event entity also brings `eventValues` (what the last event
+  sent besides its kind: other attributes than `event_type`, `event_types` and HA's own, only text, at
+  most 10 keys, a value over 255 characters drops them all; `lookups/event-values.ts`) and `events`, every
+  real event since the last batch, oldest first, at most 10 (`mergeLiveStates` in `LiveService`). One
+  value per entity would lose "press" when "press_release" follows within the 2 s. An entity going
+  unavailable or coming back is no event. The browser hands every batch to `eventValuesStore.learn`
+  before the visibility check: the flow editor's value menu (live learning, see
+  [flow-editor.md](flow-editor.md)) shows a value pressed now even when the entity list is closed.
 - Changes that do not come from HA (a new AI plan) call `LiveService.notify()`.
 - An event too large to read (64 MB, [architecture.md](../architecture.md), "Answer limit") is never parsed,
   so nobody knows whether it changed something shown. It is not silent (owner 11.12.): the top bar says

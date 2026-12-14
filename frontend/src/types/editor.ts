@@ -96,6 +96,11 @@ export type EntityOption = {
    * Left out before the first event (finding 11).
    */
   eventType?: string;
+  /**
+   * Event entities only: what the last event brought besides its kind ({ button: "up" }; 0.17.0,
+   * Fund 18). Left out when it brought nothing: then the entity sends no values.
+   */
+  eventValues?: Record<string, string>;
   /** The integration that provides it (the registry's `platform`), for blueprint filters. */
   integration?: string | null;
   options: string[] | null;
@@ -150,6 +155,10 @@ export type ChoiceOption = {
   isDanger?: boolean;
   /** A heading above this option: a new group starts here. Gone while the user searches. */
   heading?: string;
+  /** A line to read, not to pick (like the notes of the context menu). */
+  isNote?: boolean;
+  /** Shown in grey and not to be picked; `sub` says why. */
+  isDisabled?: boolean;
 };
 
 /** How a duration may be negative: "offset" is before or after something, "signed" plus or minus. */

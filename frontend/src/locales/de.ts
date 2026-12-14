@@ -491,6 +491,14 @@ export default {
     /** A long entity list in a chip: the first five names, the rest folds. */
     listMore: "+ 1 weitere | + {count} weitere",
     listLess: "weniger",
+    eventCheck: {
+      checked: "Kommt bei jedem „{keys}“. Geprüft in „Dann“: {values}.",
+      every:
+        "Gilt für jedes „{keys}“; welches, steht im Attribut „{keys}“{last}. Prüfen kann es ein Wenn / Dann in „Dann“.",
+      everyAfter:
+        "Gilt für jedes „{keys}“; welches, steht im Attribut „{keys}“{last}. Prüfen kann es ein Wenn / Dann danach.",
+      last: " (zuletzt {values})",
+    },
     scriptStart: {
       title: "Skript starten, ohne zu warten",
       hint: "Führt das Skript aus, wartet aber nicht auf sein Ende: Die nächste Aktion startet sofort. Zum Warten das Skript als „Ausführen“ einfügen.",
@@ -540,11 +548,22 @@ export default {
           "Bei jedem Ereignis, egal welches, aber nicht, wenn das Gerät ausfällt oder wiederkommt",
         eventsLater: "Tasten einzeln wählen: erst mit neuerem Home Assistant",
         moreEventTypes: "Weitere Ereignistypen ({count}): im Baustein unter „Ereignistyp“ wählen",
+        eventAsks: "Gilt für jedes „{keys}“, fragt gleich: welches?",
+        eventNever: "Noch nie gesehen: fragt gleich, was es mitschickt",
+        eventPlain: "Kommt ohne weitere Werte",
+        eventEvery: "Gilt für jedes „{keys}“",
+        eventValueOnly: "Nur bei einem bestimmten Wert",
+        eventValueOnlyWait:
+          "Geht beim Warten nicht: welcher Wert kam, prüft ein Wenn / Dann danach.",
+        eventValueOnlyLane:
+          "Geht in diesem Platz nicht: welcher Wert kam, prüft ein Wenn / Dann in den Schritten danach.",
       },
       why: {
         self: "Ein Eintrag kann nicht in sich selbst, das würde sich endlos wiederholen.",
         noCondition:
           "Hat keinen Zustand, den man prüfen könnte, nur wann es zuletzt ausgelöst wurde.",
+        eventCondition:
+          "Hat keinen Zustand, den man prüfen könnte. Was ein Ereignis mitschickt, prüft ein Wenn / Dann in „Dann“.",
         sensor: "Ein Sensor meldet nur, steuern lässt er sich nicht.",
         measure: "Ein Messwert lässt sich nicht steuern.",
         noAction: "Für diese Art von Entität kennt der Editor noch keine Aktion.",
@@ -569,6 +588,32 @@ export default {
       atEnd: "Am Ende",
       atEndHint: "läuft immer, nach allem anderen",
       inBranch: "Zweig „{branch}“",
+      eventValues: {
+        loading: "Liest, was Home Assistant in den letzten {days} Tagen gesehen hat …",
+        seen: "Welches „{keys}“? So schon gesehen:",
+        only: "Nur bei {values}",
+        pair: "{key} ist {value}",
+        onlySub: "Je Wahl ein Wenn / Dann in „Dann“, das den Wert prüft",
+        learned: "Gerade gekommen",
+        checked: "Wird schon in „Dann“ geprüft",
+        later: "Wert selbst eintragen",
+        laterSub: "„{keys}“ bleibt leer („Wert fehlt“), bis du es einträgst",
+        withoutCheck: "Ohne Prüfung",
+        every: "Bei jedem „{keys}“",
+        everySub: "Nur der Auslöser; er sagt dazu, dass er für jedes gilt",
+        history:
+          "Home Assistant kennt nur Werte, die schon einmal kamen (Verlauf der letzten {days} Tage).",
+        failed: "Den Verlauf konnte HomeAce nicht lesen; es zeigt nur, was jetzt kommt.",
+        learnButton:
+          "Fehlt eine Taste? Drück sie jetzt, sie erscheint hier. Was schon auf die Taste hört, reagiert dabei wie immer.",
+        learnOther:
+          "Fehlt ein Wert? Lös ihn jetzt am Gerät aus, er erscheint hier. Was schon auf das Gerät hört, reagiert dabei wie immer.",
+        added: "„{trigger}“ steht in „Wenn“.",
+        checks: "In „Dann“ prüft ein Wenn / Dann: {values}. Deine Schritte kommen in sein „Dann“.",
+        laterValues: "„{keys}“ (Wert fehlt noch)",
+        existsTrigger: "„{trigger}“ liegt schon in „Wenn“.",
+        existsCheck: "Diese Prüfung gibt es schon in „Dann“.",
+      },
     },
     when: "Wenn",
     whenHint: "einer dieser Auslöser eintritt",

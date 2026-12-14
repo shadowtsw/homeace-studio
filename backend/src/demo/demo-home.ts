@@ -10,6 +10,7 @@ import type {
 } from "../ha/ha.types";
 import type { Overlay } from "../overlay/overlay.model";
 import { DEMO_CONDITIONS, DEMO_TRIGGERS, demoBlockTexts } from "./demo-blocks";
+import { DEMO_EVENT_DEVICES } from "./demo-event-devices";
 import {
   DEMO_DEVICE_AUTOMATION,
   DEMO_DEVICE_SCRIPT,
@@ -81,6 +82,15 @@ export type DemoEntity = {
   lastReported?: string;
   /** Automation or script config, as automations.yaml / scripts.yaml store it. */
   config?: Record<string, unknown>;
+  /** Event entities: what HA's history keeps of their last events (Fund 18). */
+  eventHistory?: DemoEventRow[];
+};
+
+/** One event in the history of an event entity: when, its kind and what it brought besides. */
+export type DemoEventRow = {
+  minutesAgo: number;
+  eventType: string;
+  values: Record<string, string>;
 };
 
 export type DemoHome = {
@@ -1513,6 +1523,7 @@ export function createDemoHome(now = Date.now()): DemoHome {
     ],
     entities: structuredClone([
       ...DEVICES.map(inEntityFolder),
+      ...DEMO_EVENT_DEVICES,
       DEMO_PHONE,
       ...AUTOMATIONS,
       DEMO_DEVICE_AUTOMATION,

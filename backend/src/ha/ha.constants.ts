@@ -88,6 +88,8 @@ export const HA_COMMAND = {
   unsubscribeEvents: "unsubscribe_events",
   /** Its first event has the current states of these entities; of all of them when none is named. */
   subscribeEntities: "subscribe_entities",
+  /** States of entities in a time span, from HA's recorder (read only). */
+  historyDuringPeriod: "history/history_during_period",
   triggerPlatformsSubscribe: "trigger_platforms/subscribe",
   conditionPlatformsSubscribe: "condition_platforms/subscribe",
   getServices: "get_services",

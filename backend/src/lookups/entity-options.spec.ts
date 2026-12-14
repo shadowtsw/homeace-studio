@@ -308,6 +308,46 @@ describe("entity options", () => {
     expect(option?.eventType).toHaveLength(100);
   });
 
+  it("gives an event entity what its last event brought besides its kind (Fund 18)", () => {
+    // Event attributes HA's type does not list, as a real event entity sends them.
+    const dimmer = {
+      friendly_name: "Dimmer",
+      device_class: "button",
+      event_types: ["press"],
+      event_type: "press",
+      button: "up",
+      level: 4,
+    };
+    const sensor = { friendly_name: "C", button: "x" };
+    const options = toEntityOptions({
+      states: [
+        {
+          entity_id: "event.dimmer_action",
+          state: "2026-12-14T08:00:00.000Z",
+          attributes: dimmer,
+        },
+        {
+          entity_id: "event.somrig_action",
+          state: "2026-12-14T08:00:00.000Z",
+          attributes: { friendly_name: "Somrig", event_type: "1_short_release" },
+        },
+        { entity_id: "sensor.c", state: "1", attributes: sensor },
+      ],
+      registry: [],
+      devices: [],
+      areas: [],
+      labels: [],
+      entityCategories: [],
+    });
+
+    expect(options.map((option) => option.eventValues)).toEqual([
+      undefined,
+      { button: "up" },
+      undefined,
+    ]);
+    expect("eventValues" in (options[2] ?? {})).toBe(false);
+  });
+
   it("takes area and name of a child device from its parent", () => {
     const [option] = toEntityOptions({
       states: [{ entity_id: "switch.top", state: "on", attributes: { friendly_name: "Top" } }],

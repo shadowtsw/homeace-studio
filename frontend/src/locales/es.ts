@@ -493,6 +493,14 @@ const es: MessageSchema = {
     /** A long entity list in a chip: the first five names, the rest folds. */
     listMore: "+ 1 más | + {count} más",
     listLess: "menos",
+    eventCheck: {
+      checked: "Llega con cada «{keys}». Comprobado en «Entonces»: {values}.",
+      every:
+        "Vale para cada «{keys}»; cuál, está en el atributo «{keys}»{last}. Un Si / entonces en «Entonces» puede comprobarlo.",
+      everyAfter:
+        "Vale para cada «{keys}»; cuál, está en el atributo «{keys}»{last}. Un Si / entonces después puede comprobarlo.",
+      last: " (el último: {values})",
+    },
     scriptStart: {
       title: "Iniciar script sin esperar",
       hint: "Ejecuta el script, pero no espera a que termine: la siguiente acción empieza enseguida. Para esperar, añade el script con “Ejecutar”.",
@@ -541,10 +549,21 @@ const es: MessageSchema = {
         anyEventSub: "Con cada evento, sea cual sea, pero no si el dispositivo se cae o vuelve",
         eventsLater: "Elegir los botones uno por uno: requiere un Home Assistant más reciente",
         moreEventTypes: "Más tipos de evento ({count}): elígelos en el bloque, en «Tipo de evento»",
+        eventAsks: "Vale para cada «{keys}», pregunta enseguida: ¿cuál?",
+        eventNever: "Nunca visto: pregunta enseguida qué envía",
+        eventPlain: "Llega sin más valores",
+        eventEvery: "Vale para cada «{keys}»",
+        eventValueOnly: "Solo con un valor concreto",
+        eventValueOnlyWait:
+          "No es posible al esperar: un Si / entonces después comprueba qué valor llegó.",
+        eventValueOnlyLane:
+          "No es posible en este hueco: un Si / entonces en los pasos siguientes comprueba qué valor llegó.",
       },
       why: {
         self: "Una entrada no puede ir dentro de sí misma; se repetiría sin fin.",
         noCondition: "No tiene un estado que comprobar, solo cuándo se activó por última vez.",
+        eventCondition:
+          "No tiene un estado que comprobar. Lo que envía un evento lo comprueba un Si / entonces en «Entonces».",
         sensor: "Un sensor solo informa, no se puede controlar.",
         measure: "Un valor medido no se puede controlar.",
         noAction: "El editor todavía no conoce ninguna acción para este tipo de entidad.",
@@ -568,6 +587,33 @@ const es: MessageSchema = {
       atEnd: "Al final",
       atEndHint: "se ejecuta siempre, después de todo lo demás",
       inBranch: "Rama “{branch}”",
+      eventValues: {
+        loading: "Leyendo lo que Home Assistant ha visto en los últimos {days} días …",
+        seen: "¿Qué «{keys}»? Visto hasta ahora:",
+        only: "Solo con {values}",
+        pair: "{key} es {value}",
+        onlySub: "Cada opción añade un Si / entonces en «Entonces» que comprueba el valor",
+        learned: "Acaba de llegar",
+        checked: "Ya se comprueba en «Entonces»",
+        later: "Introducir el valor tú mismo",
+        laterSub: "«{keys}» queda vacío («Falta el valor») hasta que lo introduzcas",
+        withoutCheck: "Sin comprobación",
+        every: "Con cada «{keys}»",
+        everySub: "Solo el desencadenante; indica que vale para cada uno",
+        history:
+          "Home Assistant solo conoce valores que ya llegaron (historial de los últimos {days} días).",
+        failed: "HomeAce no pudo leer el historial; solo muestra lo que llegue ahora.",
+        learnButton:
+          "¿Falta una tecla? Púlsala ahora y aparecerá aquí. Lo que ya escucha esa tecla reacciona como siempre.",
+        learnOther:
+          "¿Falta un valor? Actívalo ahora en el dispositivo y aparecerá aquí. Lo que ya escucha el dispositivo reacciona como siempre.",
+        added: "«{trigger}» está en «Cuando».",
+        checks:
+          "En «Entonces» un Si / entonces comprueba: {values}. Tus pasos van en su «Entonces».",
+        laterValues: "«{keys}» (aún falta el valor)",
+        existsTrigger: "«{trigger}» ya está en «Cuando».",
+        existsCheck: "Esta comprobación ya existe en «Entonces».",
+      },
     },
     when: "Cuando",
     whenHint: "ocurre uno de estos desencadenantes",

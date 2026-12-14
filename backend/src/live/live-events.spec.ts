@@ -1,5 +1,11 @@
 import type { HaEvent } from "../ha/ha.types";
-import { isRelevantChange, liveStateOf, runEntityOf } from "./live-events";
+import {
+  isRelevantChange,
+  LIVE_EVENTS_MAX,
+  liveStateOf,
+  mergeLiveStates,
+  runEntityOf,
+} from "./live-events";
 
 function stateChanged(entityId: string, oldState: string | null, newState: string | null): HaEvent {
   return {
@@ -140,6 +146,7 @@ describe("liveStateOf (0.17-Fund 12)", () => {
       unit: null,
       deviceClass: null,
       eventType: "2_short_release",
+      events: [{ eventType: "2_short_release", values: {} }],
     });
     expect(
       liveStateOf(
@@ -189,5 +196,76 @@ describe("liveStateOf (0.17-Fund 12)", () => {
   it("says nothing for a removed entity or other events", () => {
     expect(liveStateOf(changed("sensor.weg", null))).toBeNull();
     expect(liveStateOf({ event_type: "entity_registry_updated", data: {} })).toBeNull();
+  });
+});
+
+describe("event values in the live updates (0.17.0, Fund 18)", () => {
+  const pressed = (state: string, attributes: Record<string, unknown>): HaEvent => ({
+    event_type: "state_changed",
+    data: { entity_id: "event.dimmer_action", old_state: null, new_state: { state, attributes } },
+  });
+
+  it("sends what an event brought besides its kind, by the rules of the entity list", () => {
+    const state = liveStateOf(
+      pressed("2026-12-14T20:00:00.000+00:00", {
+        event_type: "press_release",
+        event_types: ["press_release"],
+        friendly_name: "Dimmer Action",
+        device_class: "button",
+        button: "up",
+        duration: 3,
+        list: ["a"],
+      }),
+    );
+
+    expect(state?.eventValues).toEqual({ button: "up" });
+    expect(state?.events).toEqual([{ eventType: "press_release", values: { button: "up" } }]);
+  });
+
+  it("caps the values: at most ten, none longer than 255 (then the event has none)", () => {
+    const many = Object.fromEntries(Array.from({ length: 15 }, (_, index) => [`key${index}`, "v"]));
+    const crowded = liveStateOf(pressed("2026-12-14", { event_type: "press", ...many }));
+    const long = liveStateOf(
+      pressed("2026-12-14", { event_type: "press", button: "x".repeat(300) }),
+    );
+
+    expect(Object.keys(crowded?.eventValues ?? {})).toHaveLength(10);
+    expect(long).not.toHaveProperty("eventValues");
+    expect(long?.events).toEqual([{ eventType: "press", values: {} }]);
+  });
+
+  it("is no event when the entity drops out, and never for other domains", () => {
+    const gone = liveStateOf(pressed("unavailable", { event_type: "press", button: "up" }));
+    const sensor = liveStateOf({
+      event_type: "state_changed",
+      data: {
+        entity_id: "sensor.x",
+        old_state: null,
+        new_state: { state: "1", attributes: { event_type: "press", button: "up" } },
+      },
+    });
+
+    expect(gone).not.toHaveProperty("events");
+    expect(sensor).not.toHaveProperty("events");
+    expect(sensor).not.toHaveProperty("eventValues");
+  });
+
+  it("keeps every event of one batch, the newest last, at most ten", () => {
+    const press = liveStateOf(
+      pressed("2026-12-14T20:00:00Z", { event_type: "press", button: "up" }),
+    );
+    const release = liveStateOf(
+      pressed("2026-12-14T20:00:01Z", { event_type: "press_release", button: "up" }),
+    );
+    if (!press || !release) throw new Error("no state");
+
+    const merged = mergeLiveStates(press, release);
+    expect(merged.state).toBe("2026-12-14T20:00:01Z");
+    expect(merged.events?.map((event) => event.eventType)).toEqual(["press", "press_release"]);
+
+    let many = press;
+    for (let index = 0; index < 20; index += 1) many = mergeLiveStates(many, release);
+    expect(many.events).toHaveLength(LIVE_EVENTS_MAX);
+    expect(mergeLiveStates(undefined, release)).toBe(release);
   });
 });

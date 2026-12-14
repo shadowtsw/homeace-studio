@@ -43,11 +43,17 @@ import { computed, inject, provide, ref } from "vue";
 import AddBlockButton from "@/components/flow/AddBlockButton.vue";
 import ChipEditorPopover from "@/components/flow/ChipEditorPopover.vue";
 import FlowBlock from "@/components/flow/FlowBlock.vue";
-import { FLOW_EDITING, FLOW_FOLDS, FLOW_RUN_STATES } from "@/components/flow/flowEditing";
+import {
+  FLOW_EDITING,
+  FLOW_EVENT_LINES,
+  FLOW_FOLDS,
+  FLOW_RUN_STATES,
+} from "@/components/flow/flowEditing";
 import { useFlowDisplayOptions } from "@/composables/blueprints/useRecipeFlow";
 import { vDropZone } from "@/composables/dragDrop/useDragSession";
 import { useFlowEntityDrop } from "@/composables/dragDrop/useFlowEntityDrop";
 import { useBlockDescription } from "@/composables/flow/useBlockDescription";
+import { useEventCheckLines } from "@/composables/flow/useEventCheckLines";
 import { useFlowFolds } from "@/composables/flow/useFlowFolds";
 import { useFlowPopover } from "@/composables/flow/useFlowPopover";
 import type { DisplayFlow, FlowChange } from "@/types/editor";
@@ -145,6 +151,8 @@ const entityDrop = useFlowEntityDrop({
   openMenu,
   emitChange: closeAndEmit,
   folds,
+  // Steps of one kind only: an event's value cannot be checked in a "Dann" here (Fund 18)
+  isLane: true,
 });
 const dropSign = computed(() => (add.value ? entityDrop.signFor(add.value.section) : null));
 
@@ -169,6 +177,7 @@ provide(FLOW_EDITING, {
   stopDescribing,
 });
 provide(FLOW_FOLDS, folds);
+provide(FLOW_EVENT_LINES, useEventCheckLines({ flow: displayFlow, isLane: true }));
 </script>
 
 <style scoped>

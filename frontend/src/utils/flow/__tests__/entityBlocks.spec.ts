@@ -332,6 +332,96 @@ describe("entity blocks", () => {
     });
   });
 
+  describe("an event entity that sends values (0.17.0, Fund 18)", () => {
+    const withReceived = {
+      ...catalog,
+      triggers: { "event.received": { name: "Ereignis empfangen", fields: {} } },
+    } as unknown as EditorCatalog;
+    const dimmer = entity("event.dimmer_action", {
+      state: "2026-12-14T09:00:00+00:00",
+      eventType: "press_release",
+      eventValues: { button: "on" },
+      attributeValues: { event_type: ["press", "hold", "press_release"] },
+    });
+    const history = {
+      entityId: "event.dimmer_action",
+      days: 10,
+      isTrimmed: false,
+      types: [
+        { eventType: "press", keys: ["button"], values: [{ button: "up" }], count: 1 },
+        { eventType: "hold", keys: [], values: [], count: 2 },
+      ],
+    };
+    const kinds = (fit: ReturnType<typeof entityFit>) =>
+      "choices" in fit ? fit.choices.filter((choice) => !choice.isCommon) : [];
+
+    it("on the flow's own Wenn asks for the value of a kind with values, and of one never seen", () => {
+      const fit = entityFit({
+        entity: dimmer,
+        section: "trigger",
+        catalog: withReceived,
+        eventHistory: history,
+      });
+      const [press, hold, release] = kinds(fit);
+
+      expect(press?.eventStage).toEqual({ eventType: "press" });
+      expect(press?.sub).toEqual({ key: "eventAsks", params: { keys: "button" } });
+      // Came without values: goes in at once, like a switch that sends only its kind
+      expect(hold?.eventStage).toBeUndefined();
+      expect(hold?.sub).toEqual({ key: "eventPlain" });
+      // The last event was of this kind and brought a button
+      expect(release?.eventStage).toEqual({ eventType: "press_release" });
+      expect(release?.item).toMatchObject({ options: { event_type: ["press_release"] } });
+    });
+
+    it("without the history asks for every kind; one never seen says so", () => {
+      const fit = entityFit({ entity: dimmer, section: "trigger", catalog: withReceived });
+      const [press] = kinds(fit);
+
+      expect(press?.eventStage).toEqual({ eventType: "press" });
+      expect(press?.sub).toEqual({ key: "eventNever" });
+    });
+
+    it("in a wait or a blueprint place offers the kind only, and says in grey why no value", () => {
+      for (const place of ["wait", "lane"] as const) {
+        const fit = entityFit({
+          entity: dimmer,
+          section: "trigger",
+          catalog: withReceived,
+          place,
+          eventHistory: history,
+        });
+        const offered = kinds(fit);
+
+        expect(offered.some((choice) => choice.eventStage)).toBe(false);
+        expect(offered[0]?.sub).toEqual({ key: "eventEvery", params: { keys: "button" } });
+        expect(offered.at(-1)).toEqual({
+          label: { key: "eventValueOnly" },
+          sub: { key: place === "wait" ? "eventValueOnlyWait" : "eventValueOnlyLane" },
+          item: {},
+          isDisabled: true,
+        });
+      }
+    });
+
+    it("is no condition: its values are checked by a Wenn / Dann in Dann", () => {
+      expect(entityFit({ entity: dimmer, section: "condition", catalog })).toEqual({
+        reason: "eventCondition",
+      });
+    });
+
+    it("leaves a switch that sends only its kind as it was (Fund 13)", () => {
+      const somrig = entity("event.somrig_action", {
+        eventType: "1_short_release",
+        attributeValues: { event_type: ["1_short_release"] },
+      });
+      const fit = entityFit({ entity: somrig, section: "trigger", catalog: withReceived });
+
+      expect(kinds(fit)[0]).not.toHaveProperty("eventStage");
+      expect(kinds(fit)[0]).not.toHaveProperty("sub");
+    });
+  });
+
   it("lets an entity without known states change, but not by dropping out", () => {
     const weather = entity("sensor.wetter", { state: "sonnig" });
     const fit = entityFit({ entity: weather, section: "trigger", catalog });

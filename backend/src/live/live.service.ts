@@ -6,6 +6,7 @@ import {
   isRelevantChange,
   LIVE_EVENT_TYPES,
   liveStateOf,
+  mergeLiveStates,
   runEntityOf,
   type LiveState,
 } from "./live-events";
@@ -107,8 +108,10 @@ export class LiveService implements OnModuleInit, OnModuleDestroy {
 
   private collectState(state: LiveState): void {
     if (this.listeners === 0) return;
+    // An event entity keeps the events of the batch, not only the last one (Fund 18)
+    const merged = mergeLiveStates(this.pendingStates.get(state.entityId), state);
     this.pendingStates.delete(state.entityId);
-    this.pendingStates.set(state.entityId, state);
+    this.pendingStates.set(state.entityId, merged);
   }
 
   /** Sends what changed since the last batch, the last {@link LIVE_STATES_MAX} of it; nothing if nothing did. */
