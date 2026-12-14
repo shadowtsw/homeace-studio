@@ -616,6 +616,21 @@ const es: MessageSchema = {
       disable: "Desactivar (se conserva)",
       enable: "Activar",
       remove: "Eliminar",
+      describe: "Descripción",
+      describeChange: "Cambiar la descripción",
+      describeNow: "«{text}»",
+      describeHint: "Una nota en la cabecera, visible también al contraerlo",
+      describePlaceholder: "Anota brevemente qué pasa aquí",
+      describeTooLong:
+        "Como máximo {max} caracteres, ahora {count}. Intro lo acepta cuando sea más corto.",
+    },
+    fold: {
+      expand: "Expandir",
+      collapse: "Contraer",
+      nothing: "nada",
+      more: "+ {count} más | + {count} más",
+      missing: "Falta el valor",
+      gone: "Usa lo que ya no existe",
     },
     mode: {
       automation: "Si se desencadena de nuevo mientras se ejecuta:",

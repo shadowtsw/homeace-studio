@@ -312,6 +312,16 @@ export type DisplayBlock = {
   isDisabled: boolean;
   /** HA takes nothing beside its list (a list of triggers), so it cannot be disabled. */
   isAlwaysOn?: boolean;
+  /**
+   * The user's own words for the block (0.17.0, Fund 17): HA's `alias`, which HA's editor calls
+   * "Umbenennen". Shown in the head and in the folded line.
+   */
+  description?: string;
+  /**
+   * HA takes no `alias` here: a list of triggers (only its one key) and the short form of a
+   * template condition (a plain string).
+   */
+  isWithoutDescription?: boolean;
   /** Optional fields that are not set yet, offered behind a "+" chip. */
   addable: ChipEdit[];
   /** HomeAce Studio does not know this kind of block; it is kept as it is. */

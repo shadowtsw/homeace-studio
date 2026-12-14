@@ -625,6 +625,21 @@ const fr: MessageSchema = {
       disable: "Désactiver (conservé)",
       enable: "Activer",
       remove: "Supprimer",
+      describe: "Description",
+      describeChange: "Modifier la description",
+      describeNow: "« {text} »",
+      describeHint: "Une note dans l’en-tête, visible aussi une fois replié",
+      describePlaceholder: "Noter en bref ce qui se passe ici",
+      describeTooLong:
+        "{max} caractères au plus, actuellement {count}. Entrée valide dès que c’est plus court.",
+    },
+    fold: {
+      expand: "Déplier",
+      collapse: "Replier",
+      nothing: "rien",
+      more: "+ {count} autre | + {count} autres",
+      missing: "Valeur manquante",
+      gone: "Utilise ce qui n’existe plus",
     },
     mode: {
       automation: "Si elle se déclenche à nouveau pendant son exécution :",

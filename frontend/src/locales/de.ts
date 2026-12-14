@@ -619,6 +619,21 @@ export default {
       disable: "Deaktivieren (bleibt erhalten)",
       enable: "Aktivieren",
       remove: "Löschen",
+      describe: "Beschreibung",
+      describeChange: "Beschreibung ändern",
+      describeNow: "„{text}“",
+      describeHint: "Eine Notiz im Kopf, auch eingeklappt zu sehen",
+      describePlaceholder: "Kurz notieren, was hier passiert",
+      describeTooLong:
+        "Höchstens {max} Zeichen, jetzt {count}. Enter übernimmt erst, wenn es kürzer ist.",
+    },
+    fold: {
+      expand: "Aufklappen",
+      collapse: "Zuklappen",
+      nothing: "nichts",
+      more: "+ {count} weiterer | + {count} weitere",
+      missing: "Wert fehlt",
+      gone: "Benutzt, was es nicht mehr gibt",
     },
     mode: {
       automation: "Wird sie erneut ausgelöst, während sie läuft:",

@@ -38,6 +38,7 @@ export type OpenMenuOptions = {
 const BLOCK_ACTION = {
   up: "up",
   down: "down",
+  describe: "describe",
   duplicate: "duplicate",
   toggle: "toggle",
   remove: "remove",
@@ -50,6 +51,8 @@ type UseFlowPopoverOptions = {
   onChange: (change: FlowChange) => void;
   /** A line under "Löschen" of a block (an own blueprint: what leaves the recipe with it). */
   removeNote?: Ref<((block: DisplayBlock) => string | null) | undefined>;
+  /** "Beschreibung" was chosen: the block's head turns into a field (0.17.0, Fund 17). */
+  onDescribe?: (block: DisplayBlock) => void;
 };
 
 /**
@@ -61,6 +64,7 @@ export function useFlowPopover({
   isTechnicalDetailsVisible,
   onChange,
   removeNote,
+  onDescribe,
 }: UseFlowPopoverOptions) {
   const { t, te } = useI18n();
   const flowTexts = useFlowTexts();
@@ -122,10 +126,27 @@ export function useFlowPopover({
           },
         ];
 
+    // HA's own words for the block (its "Umbenennen"); not where HA takes no alias
+    const describeOptions =
+      onDescribe && !block.isWithoutDescription
+        ? [
+            {
+              value: BLOCK_ACTION.describe,
+              label: block.description ? t("flow.block.describeChange") : t("flow.block.describe"),
+              icon: "mdi-text-short",
+              sub: block.description
+                ? t("flow.block.describeNow", { text: block.description })
+                : t("flow.block.describeHint"),
+              isSubPlain: true,
+            },
+          ]
+        : [];
+
     // The full menu
     const options: ChoiceOption[] = [
       ...upOptions,
       ...downOptions,
+      ...describeOptions,
       { value: BLOCK_ACTION.duplicate, label: t("flow.block.duplicate"), icon: "mdi-content-copy" },
       ...toggleOptions,
       {
@@ -133,7 +154,9 @@ export function useFlowPopover({
         label: t("flow.block.remove"),
         icon: "mdi-delete-outline",
         isDanger: true,
-        ...(removeNote?.value?.(block) ? { sub: removeNote.value(block) ?? "", isSubPlain: true } : {}),
+        ...(removeNote?.value?.(block)
+          ? { sub: removeNote.value(block) ?? "", isSubPlain: true }
+          : {}),
       },
     ];
 
@@ -141,7 +164,14 @@ export function useFlowPopover({
       title: t("flow.block.menu"),
       options,
       anchor,
-      onPick: (value) => closeAndEmit(blockChange({ action: value, listPath, index })),
+      onPick: (value) => {
+        if (value === BLOCK_ACTION.describe) {
+          close();
+          onDescribe?.(block);
+          return;
+        }
+        closeAndEmit(blockChange({ action: value, listPath, index }));
+      },
     });
   }
 

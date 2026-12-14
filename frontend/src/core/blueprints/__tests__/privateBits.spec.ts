@@ -92,6 +92,23 @@ describe("privateBitsIn", () => {
     ]);
   });
 
+  it("reads a block's description too (Fund 17: HA's alias)", () => {
+    const recipe = recipeOf({
+      actions: [
+        { alias: "Licht light.flur_decke an, siehe https://mein-zuhause.duckdns.org", delay: 1 },
+      ],
+    });
+    const bits = privateBitsIn(recipe).bits;
+
+    expect(bits.map((bit) => [bit.kind, bit.value])).toEqual(
+      expect.arrayContaining([
+        [PRIVATE_KIND.url, "https://mein-zuhause.duckdns.org"],
+        [PRIVATE_KIND.entity, "light.flur_decke"],
+      ]),
+    );
+    expect(bits.every((bit) => bit.where.in === PRIVATE_IN.flow)).toBe(true);
+  });
+
   it("finds nothing in a blueprint whose things are all ingredients", () => {
     const flow = {
       triggers: [{ trigger: "sun", event: "sunset" }],

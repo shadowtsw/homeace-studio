@@ -45,11 +45,29 @@
         'flow-block--disabled': block.isDisabled,
         'flow-block--unknown': block.isUnknown,
         'flow-block--place-now': marks?.currentBlock.value === block.id,
+        'flow-block--folded': isFolded,
       },
       runState ? `flow-block--run-${runStatusTone(runState.status)}` : '',
     ]"
   >
-    <div class="flow-block__head">
+    <div
+      class="flow-block__head"
+      :class="{ 'flow-block__head--dwell': folds?.dwellId.value === block.id }"
+      :data-folded-block="isFolded ? block.id : undefined"
+    >
+      <!-- Blocks with branches fold to one line (0.17.0, Fund 16), like the groups of the list -->
+      <button
+        v-if="isFoldable"
+        type="button"
+        class="icon-btn flow-block__fold"
+        :aria-expanded="!isFolded"
+        :aria-label="foldLabel"
+        :title="foldLabel"
+        data-fold-toggle
+        @click="folds?.toggle(block.id)"
+      >
+        <span class="mdi" :class="isFolded ? 'mdi-chevron-right' : 'mdi-chevron-down'" />
+      </button>
       <span class="flow-block__icon"><span class="mdi" :class="block.icon" /></span>
       <div class="flow-block__sentence">
         <span class="flow-block__title">{{
@@ -62,7 +80,51 @@
           :title="t('flow.scriptStart.hint')"
           :aria-label="t('flow.scriptStart.hint')"
         />
-        <template v-for="(chip, index) in block.chips" :key="index">
+        <!-- The user's own words for the block (0.17.0, Fund 17): HA's alias, typed in place -->
+        <template v-if="isDescribing">
+          <span class="flow-block__sep" aria-hidden="true">·</span>
+          <InlineNameInput
+            class="flow-block__describe"
+            :value="block.description ?? ''"
+            :label="t('flow.block.describe')"
+            :placeholder="t('flow.block.describePlaceholder')"
+            :limit="DESCRIPTION_MAX_LENGTH"
+            is-clearable
+            data-describe-input
+            @length="(count) => (describedLength = count)"
+            @save="(text) => editing?.describe({ block, text })"
+            @cancel="editing?.stopDescribing()"
+          />
+        </template>
+        <template v-else-if="block.description">
+          <span class="flow-block__sep" aria-hidden="true">·</span>
+          <span class="flow-block__description" data-block-description>{{
+            block.description
+          }}</span>
+        </template>
+        <!-- Folded: one line instead of the chips; what is missing inside stays in sight -->
+        <template v-if="isFolded">
+          <span
+            v-if="!block.description && !isDescribing"
+            class="flow-block__sep"
+            aria-hidden="true"
+            >·</span
+          >
+          <span class="flow-block__summary" :title="summaryText" data-fold-summary>{{
+            summaryText
+          }}</span>
+          <span v-if="marksInside.hasMissing" class="flow-block__mark" data-fold-missing>
+            <span class="mdi mdi-alert-circle-outline" />{{ t("flow.fold.missing") }}
+          </span>
+          <span
+            v-if="marksInside.hasGone"
+            class="flow-block__mark flow-block__mark--gone"
+            data-fold-gone
+          >
+            <span class="mdi mdi-alert-circle-outline" />{{ t("flow.fold.gone") }}
+          </span>
+        </template>
+        <template v-for="(chip, index) in shownChips" :key="index">
           <!-- A place of a blueprint ingredient (0.17): named by it, a click marks it -->
           <button
             v-if="chip.input && marks"
@@ -143,7 +205,7 @@
           />
         </template>
         <FlowBlockChip
-          v-if="editing?.isEditable.value && block.addable.length > 0"
+          v-if="editing?.isEditable.value && block.addable.length > 0 && !isFolded"
           kind="add"
           icon="mdi-plus"
           :text="t('flow.edit.add')"
@@ -151,7 +213,7 @@
         />
         <span v-if="block.isDisabled" class="flow-block__tag">{{ t("flow.disabled") }}</span>
         <!-- A line of its own: what HA takes anyway, quiet until it is changed (owner 01.12.) -->
-        <div v-if="hasDefaults" class="flow-block__defaults">
+        <div v-if="hasDefaults && !isFolded" class="flow-block__defaults">
           <FlowBlockChip
             v-for="chip in block.defaults"
             :key="pathOf(chip)"
@@ -178,6 +240,10 @@
 
     <FlowBlockRunNote v-if="runState" :run-state="runState" />
 
+    <p v-if="isDescribing && describedLength > DESCRIPTION_MAX_LENGTH" class="flow-block__over">
+      {{ t("flow.block.describeTooLong", { max: DESCRIPTION_MAX_LENGTH, count: describedLength }) }}
+    </p>
+
     <p v-if="block.isUnknown" class="flow-block__hint">{{ t("flow.unknownHint") }}</p>
     <!-- Only where the rest of the flow can be changed; a read-only flow says so once above -->
     <p v-if="block.readOnly && editing?.isEditable.value" class="flow-block__hint">
@@ -201,7 +267,7 @@
       >{{ rawText }}</pre>
 
     <div
-      v-for="(branch, index) in block.branches"
+      v-for="(branch, index) in shownBranches"
       :key="index"
       class="flow-block__branch"
       :class="{
@@ -236,16 +302,19 @@
 import { computed, inject, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
+import InlineNameInput from "@/components/common/InlineNameInput.vue";
 import { runStatusTone } from "@/composables/texts/useRunTexts";
+import { DESCRIPTION_MAX_LENGTH } from "@/core/flow/descriptions";
 import type { BlockChip, DisplayBlock, DisplayBranch, ReadOnlyReason } from "@/types/editor";
 import { dropKey } from "@/utils/flow/dropTargets";
+import { foldMarks, foldSummary, isFoldable as canFold } from "@/utils/flow/foldState";
 import { isScriptStartBlock } from "@/utils/flow/scriptStart";
 
 import AddBlockButton from "./AddBlockButton.vue";
 import FlowBlockChip from "./FlowBlockChip.vue";
 import FlowBlockRunNote from "./FlowBlockRunNote.vue";
 import { RECIPE_MARKS } from "../blueprints/recipeMarks";
-import { FLOW_EDITING, FLOW_RUN_STATES } from "./flowEditing";
+import { FLOW_EDITING, FLOW_FOLDS, FLOW_RUN_STATES } from "./flowEditing";
 
 const JSON_INDENT = 2;
 
@@ -289,6 +358,38 @@ const editing = inject(FLOW_EDITING, null);
 /** Set while a run is shown on the flow: what this block did in it. */
 const runStates = inject(FLOW_RUN_STATES, null);
 const runState = computed(() => runStates?.value?.get(props.block.id) ?? null);
+
+// ---- Folding (0.17.0, Fund 16) and the description (Fund 17)
+const folds = inject(FLOW_FOLDS, null);
+const isFoldable = computed(() => Boolean(folds) && canFold(props.block));
+const isFolded = computed(() => isFoldable.value && Boolean(folds?.isFolded(props.block.id)));
+const foldLabel = computed(() =>
+  isFolded.value ? t("flow.fold.expand") : t("flow.fold.collapse"),
+);
+const isDescribing = computed(() => editing?.describingId.value === props.block.id);
+/** Folded, the chips give way to the one line; the branches are hidden. */
+const shownChips = computed(() => (isFolded.value ? [] : props.block.chips));
+const shownBranches = computed(() => (isFolded.value ? [] : props.block.branches));
+
+/** "Wenn / Dann · Ereignistyp ist 1_short_release → Licht hell + 2 weitere" (dummy 88). */
+const summaryText = computed(() => {
+  if (!isFolded.value) return "";
+  const { condition, first, more } = foldSummary(props.block);
+  const step = first ?? t("flow.fold.nothing");
+  // A description says what the block is about; the condition then gives way
+  const hasOwnWords = Boolean(props.block.description) || isDescribing.value;
+  let line = step;
+  if (hasOwnWords) line = `→ ${step}`;
+  else if (condition) line = `${condition} → ${step}`;
+
+  return more > 0 ? `${line} ${t("flow.fold.more", { count: more }, more)}` : line;
+});
+const marksInside = computed(() =>
+  isFolded.value ? foldMarks(props.block) : { hasMissing: false, hasGone: false },
+);
+
+/** The length of the typed description, for the line that says it is too long. */
+const describedLength = ref(0);
 
 /** Provided by a blueprint page (0.17): places of ingredients show and mark them. */
 const marks = inject(RECIPE_MARKS, null);
@@ -457,6 +558,92 @@ function openMenu(event: MouseEvent): void {
 
 .flow-block__title {
   font-weight: 600;
+}
+
+/* Folding (0.17.0, Fund 16): the arrow before the icon, like the groups of the list */
+.flow-block__fold {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin: 1px -6px 0 -6px;
+  font-size: 18px;
+}
+
+.flow-block--folded > .flow-block__head > .flow-block__sentence {
+  flex-wrap: nowrap;
+}
+
+.flow-block__summary {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flow-block__mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--warn) 16%, transparent);
+  color: var(--warn);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.flow-block__mark--gone {
+  background: color-mix(in srgb, var(--err) 14%, transparent);
+  color: var(--err);
+}
+
+/* A drag rests on a folded block: it opens in a moment (F2) */
+.flow-block__head--dwell {
+  border-radius: 8px;
+  outline: 2px dotted var(--accent);
+  outline-offset: 4px;
+}
+
+/* The user's own words (Fund 17) */
+.flow-block__sep {
+  color: var(--faint);
+}
+
+.flow-block__description {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.flow-block--folded .flow-block__description {
+  flex: none;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flow-block__describe {
+  flex: 1 1 220px;
+  min-width: 160px;
+  height: 28px;
+  font-weight: 600;
+}
+
+.flow-block__over {
+  margin: 0;
+  color: var(--warn);
+  font-size: 12.5px;
+}
+
+@media (max-width: 820px) {
+  /* Phones zoom into smaller fields */
+  .flow-block__describe {
+    font-size: 16px;
+  }
 }
 
 .flow-block__defaults {

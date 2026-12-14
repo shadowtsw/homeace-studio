@@ -17,6 +17,9 @@ Home Assistant:
   and the one check of a template helper's settings (`templateCheck.ts`) that the form and the backend
   both run, with the kinds HomeAce changes and the longest template it sends.
 
+- `flow/`: a block's description (HA's `alias`, 0.17.0 Fund 17): its limit and the check the backend
+  runs again before a flow or an own blueprint is saved (`descriptions.ts`).
+
 - `helpers/`: the kinds of "Schalter als …" and which of them can be inverted (`switchAs.ts`).
 
 - **Edit only here.** `node scripts/sync-core.mjs` copies everything into `frontend/src/core/` and
