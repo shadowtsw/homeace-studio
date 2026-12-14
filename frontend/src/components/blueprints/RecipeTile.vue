@@ -41,13 +41,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, inject, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { INGREDIENT_ROLE, type Ingredient } from "@/core/blueprints/recipe";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { selectorWordKey, valueText } from "@/utils/blueprints/ingredientText";
+
+import { SLOT_STEPS } from "./recipeMarks";
 
 /** How a tile is framed while filling in: a value missing, or one that does not fit. */
 export type TileTone = "missing" | "wrong";
@@ -88,13 +90,17 @@ const flowTexts = useFlowTexts();
 const tile = ref<HTMLElement | null>(null);
 
 const isRequired = computed(() => props.ingredient.role === INGREDIENT_ROLE.required);
-const defaultText = computed(() =>
-  valueText({
-    ingredient: props.ingredient,
-    value: props.ingredient.default,
-    entityNames: lookups.entityNames,
-    texts: flowTexts.value,
-  }),
+/** The page's places for own steps (RecipeView), for what an empty one runs. */
+const slots = inject(SLOT_STEPS, null);
+const defaultText = computed(
+  () =>
+    slots?.defaultText?.(props.ingredient.key) ??
+    valueText({
+      ingredient: props.ingredient,
+      value: props.ingredient.default,
+      entityNames: lookups.entityNames,
+      texts: flowTexts.value,
+    }),
 );
 </script>
 

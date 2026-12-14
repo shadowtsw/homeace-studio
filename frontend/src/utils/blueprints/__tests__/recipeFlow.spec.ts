@@ -119,7 +119,7 @@ describe("a recipe's flow in the flow view", () => {
     expect((flow.actions as unknown[])[3]).toEqual({ homeace_slot: "steps" });
     expect((flow.actions as unknown[])[2]).toEqual({
       choose: [],
-      default: [{ homeace_slot: "steps" }],
+      default: [{ homeace_slot: "steps", homeace_slot_form: "whole" }],
     });
     // The recipe itself stays as it is
     expect((recipe.flow.actions as unknown[])[1]).toEqual({ delay: inputRef("wait") });
@@ -157,6 +157,58 @@ describe("a recipe's flow in the flow view", () => {
       "steps",
       "steps",
     ]);
+  });
+});
+
+describe("places for own steps as steps of their own (0.17-Fund 15)", () => {
+  const withPlace = (flow: Recipe["flow"]): Recipe => ({ ...recipe, flow });
+
+  it("shows `- sequence: !input x` as the place itself and writes it back the same", () => {
+    const flow = {
+      actions: [{ action: "script.a" }, { sequence: inputRef("steps") }],
+    };
+    const marked = markedFlow(withPlace(flow));
+    expect((marked.actions as unknown[])[1]).toEqual({
+      homeace_slot: "steps",
+      homeace_slot_form: "sequence",
+    });
+    expect(unmarkedFlow(marked)).toEqual(flow);
+    const display = recipeDisplayFlow({
+      recipe: withPlace(flow),
+      entityNames: {},
+      catalog: null,
+      texts,
+    });
+    expect(display.actions[1]).toMatchObject({ slot: "steps", chips: [] });
+  });
+
+  it("alone in its list it stays a step of its own; a whole list stays the input", () => {
+    const single = { actions: [{ sequence: inputRef("steps") }] };
+    expect(unmarkedFlow(markedFlow(withPlace(single)))).toEqual(single);
+    // oxlint-disable-next-line unicorn/no-thenable
+    const whole = { actions: [{ if: [], then: inputRef("steps") }] };
+    expect(unmarkedFlow(markedFlow(withPlace(whole)))).toEqual(whole);
+  });
+
+  it("a whole list with a step added next to it becomes a step of its own (no list in a list)", () => {
+    // oxlint-disable-next-line unicorn/no-thenable
+    const marked = markedFlow(withPlace({ actions: [{ if: [], then: inputRef("steps") }] }));
+    const then = (marked.actions as Record<string, unknown[]>[])[0]?.then ?? [];
+    then.push({ action: "script.a" });
+    expect(unmarkedFlow(marked)).toEqual({
+      // oxlint-disable-next-line unicorn/no-thenable
+      actions: [{ if: [], then: [{ sequence: inputRef("steps") }, { action: "script.a" }] }],
+    });
+  });
+
+  it("a sequence with more than the place stays a sequence", () => {
+    const flow = { actions: [{ sequence: inputRef("steps"), alias: "Danach" }] };
+    const marked = markedFlow(withPlace(flow));
+    expect((marked.actions as unknown[])[0]).toEqual({
+      sequence: [{ homeace_slot: "steps", homeace_slot_form: "whole" }],
+      alias: "Danach",
+    });
+    expect(unmarkedFlow(marked)).toEqual(flow);
   });
 });
 

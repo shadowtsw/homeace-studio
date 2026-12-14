@@ -216,6 +216,18 @@ function hintText(hint: TargetHint): HintText {
           { names: quoted(hint.names), number: props.number },
         ),
       };
+    case TARGET_HINT.emptiedSteps:
+      // A new empty place where the version it runs on has fixed steps (0.17-Fund 15)
+      return {
+        kind: hint.kind,
+        tone: "warn",
+        text: t(
+          props.mode === "save"
+            ? "blueprints.versions.target.emptiedStepsSave"
+            : "blueprints.versions.target.emptiedStepsMove",
+          { names: quoted(hint.names), number: props.number },
+        ),
+      };
     case TARGET_HINT.running:
       return {
         kind: hint.kind,

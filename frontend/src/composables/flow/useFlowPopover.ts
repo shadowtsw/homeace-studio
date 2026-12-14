@@ -48,6 +48,23 @@ const BLOCK_ACTION = {
   remove: "remove",
 } as const;
 
+/**
+ * More lines a page puts into the block menu and the type picker (an own blueprint: "Zum Platz für
+ * eigene Schritte machen", 0.17-Fund 15). Their values start with `x:`; a pick goes back to the
+ * page with the anchor, so it can ask the next question at the same place.
+ */
+export type BlockExtras = {
+  /** Lines of the block menu, after "Nach oben / Nach unten". */
+  options: (block: DisplayBlock) => ChoiceOption[];
+  pick: (pick: { block: DisplayBlock; value: string; anchor: HTMLElement }) => void;
+  /** Lines at the top of the type picker of a list. */
+  addOptions: (target: AddTarget) => ChoiceOption[];
+  addPick: (pick: { target: AddTarget; value: string; anchor: HTMLElement }) => void;
+};
+
+/** The start of every value of `BlockExtras`. */
+export const EXTRA_PREFIX = "x:";
+
 type UseFlowPopoverOptions = {
   catalog: Ref<EditorCatalog | null>;
   isTechnicalDetailsVisible: Ref<boolean>;
@@ -57,6 +74,7 @@ type UseFlowPopoverOptions = {
   removeNote?: Ref<((block: DisplayBlock) => string | null) | undefined>;
   /** "Beschreibung" was chosen: the block's head turns into a field (0.17.0, Fund 17). */
   onDescribe?: (block: DisplayBlock) => void;
+  extras?: Ref<BlockExtras | undefined>;
 };
 
 /**
@@ -69,6 +87,7 @@ export function useFlowPopover({
   onChange,
   removeNote,
   onDescribe,
+  extras,
 }: UseFlowPopoverOptions) {
   const { t, te } = useI18n();
   const flowTexts = useFlowTexts();
@@ -154,9 +173,10 @@ export function useFlowPopover({
           },
         ];
 
-    // HA's own words for the block (its "Umbenennen"); not where HA takes no alias
+    // HA's own words for the block (its "Umbenennen"); not where HA takes no alias, nor on a place for own
+    // steps (an alias there would make it a plain sequence)
     const describeOptions =
-      onDescribe && !block.isWithoutDescription
+      onDescribe && !block.isWithoutDescription && !block.slot
         ? [
             {
               value: BLOCK_ACTION.describe,
@@ -170,13 +190,25 @@ export function useFlowPopover({
           ]
         : [];
 
+    // A blueprint's place for own steps is neither copied nor switched off
+    const copyOptions = block.slot
+      ? []
+      : [
+          {
+            value: BLOCK_ACTION.duplicate,
+            label: t("flow.block.duplicate"),
+            icon: "mdi-content-copy",
+          },
+          ...toggleOptions,
+        ];
+
     // The full menu
     const options: ChoiceOption[] = [
       ...upOptions,
       ...downOptions,
       ...describeOptions,
-      { value: BLOCK_ACTION.duplicate, label: t("flow.block.duplicate"), icon: "mdi-content-copy" },
-      ...toggleOptions,
+      ...(extras?.value?.options(block) ?? []),
+      ...copyOptions,
       {
         value: BLOCK_ACTION.remove,
         label: t("flow.block.remove"),
@@ -198,7 +230,8 @@ export function useFlowPopover({
           onDescribe?.(block);
           return;
         }
-        closeAndEmit(blockChange({ action: value, listPath, index }));
+        if (value.startsWith(EXTRA_PREFIX)) extras?.value?.pick({ block, value, anchor });
+        else closeAndEmit(blockChange({ action: value, listPath, index }));
       },
     });
   }
@@ -235,9 +268,13 @@ export function useFlowPopover({
     // The chosen type goes to the end of the list
     openMenu({
       title: t(`flow.addTitle.${target.section}`),
-      options,
+      options: [...(extras?.value?.addOptions(target) ?? []), ...options],
       anchor,
       onPick: (value) => {
+        if (value.startsWith(EXTRA_PREFIX)) {
+          extras?.value?.addPick({ target, value, anchor });
+          return;
+        }
         const type = types[Number(value)];
         if (!type) return;
 

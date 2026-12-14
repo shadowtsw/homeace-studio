@@ -22,6 +22,32 @@
       :is-technical-details-visible="isTechnicalDetailsVisible"
     />
   </div>
+  <!-- An own blueprint's place for own steps: the block names it, its menu changes it (0.17-Fund 15) -->
+  <div
+    v-else-if="block.slot && marks && editing?.isEditable.value"
+    class="flow-block flow-block--slot flow-block--slot-own"
+    :class="placeClass(block.slot)"
+    :data-block-id="block.id"
+    :data-input="block.slot"
+  >
+    <button
+      type="button"
+      class="flow-block__slot-head"
+      @click="marks.pick({ key: block.slot, blockId: block.id })"
+    >
+      <span class="mdi mdi-playlist-plus" />
+      <span>{{ t("blueprints.flow.slot", { name: block.title }) }}</span>
+    </button>
+    <button
+      type="button"
+      class="icon-btn flow-block__menu"
+      :aria-label="t('flow.block.menuLabel')"
+      :title="t('flow.block.menuLabel')"
+      @click="(event: MouseEvent) => openMenu(event)"
+    >
+      <span class="mdi mdi-dots-vertical" />
+    </button>
+  </div>
   <!-- A blueprint's place for own steps (0.17): one block that names it -->
   <button
     v-else-if="block.slot && marks"
@@ -501,6 +527,7 @@ function openMenu(event: MouseEvent): void {
 }
 
 .flow-block:hover > .flow-block__head > .flow-block__menu,
+.flow-block--slot-own:hover > .flow-block__menu,
 .flow-block__menu:focus-visible {
   opacity: 1;
 }
@@ -820,6 +847,16 @@ function openMenu(event: MouseEvent): void {
 .flow-block--slot.flow-place--marked:hover {
   border-color: var(--accent);
   background: var(--accent-soft);
+}
+
+/* An own blueprint's place: the head marks it, the menu beside it changes it (0.17-Fund 15) */
+.flow-block--slot-own {
+  cursor: default;
+}
+
+.flow-block--slot-own > .flow-block__slot-head {
+  flex: 1;
+  min-width: 0;
 }
 
 /* A place with its own steps (0.17 point 6): a dashed frame around the lane, not a button */

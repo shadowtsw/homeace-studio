@@ -33,7 +33,7 @@ export function checkAdopt({
   if (!filled.config) return { isSame: false, missing: filled.missing };
   const made = flowOf(filled.config);
   const now = withBridges({ flow: flowOf(config), made, recipe });
-  return { isSame: canonical(made) === canonical(now), missing: [] };
+  return { isSame: canonical(unpacked(made)) === canonical(unpacked(now)), missing: [] };
 }
 
 function flowOf(config: Raw): Raw {
@@ -83,6 +83,38 @@ function withBridges({ flow, made, recipe }: { flow: Raw; made: Raw; recipe: Rec
     }
   }
   return result;
+}
+
+/**
+ * A step that only runs a list of steps (`- sequence: [...]`, the way HomeAce writes a place for own
+ * steps, 0.17-Fund 15) runs like those steps standing in its place, so it is unpacked before the
+ * two are compared. Not inside `parallel` (there it keeps its steps together in one branch), and
+ * not when a step inside keeps variables (`variables`, `response_variable`): HA keeps those
+ * inside the sequence.
+ */
+function unpacked(value: unknown, parentKey = ""): unknown {
+  if (Array.isArray(value)) {
+    return value.flatMap((item) =>
+      parentKey !== "parallel" && isPlainSequence(item)
+        ? (unpacked(item.sequence, "sequence") as unknown[])
+        : [unpacked(item)],
+    );
+  }
+  if (isRecord(value)) {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, inner]) => [key, unpacked(inner, key)]),
+    );
+  }
+  return value;
+}
+
+function isPlainSequence(item: unknown): item is { sequence: unknown[] } {
+  if (!isRecord(item) || Object.keys(item).length !== 1 || !Array.isArray(item.sequence)) {
+    return false;
+  }
+  return item.sequence.every(
+    (step) => isRecord(step) && !("variables" in step) && !("response_variable" in step),
+  );
 }
 
 /** JSON with keys sorted at every level, so the order of keys does not count. */

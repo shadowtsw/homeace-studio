@@ -124,7 +124,8 @@ onMounted(() => searchInput.value?.focus({ preventScroll: true }));
 }
 
 /* Not possible here: grey, and the second line says why (as in the context menu) */
-.choice-list__item:disabled {
+.choice-list__item:disabled,
+.choice-list__item:disabled .choice-list__icon {
   color: var(--faint);
   cursor: not-allowed;
 }
