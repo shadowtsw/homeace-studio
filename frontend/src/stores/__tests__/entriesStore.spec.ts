@@ -114,3 +114,79 @@ describe("entriesStore loading", () => {
     expect(store.entries).toEqual([entry("on")]);
   });
 });
+
+describe("entriesStore.removing and takeOwnRemoval (HomeAce's own removals)", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+  });
+
+  const REMOVAL = { reason: "delete", opens: null } as const;
+
+  it("marks the entity while the work runs", async () => {
+    const store = useEntriesStore();
+    store.entries = [entry("on")];
+    const answer = later();
+
+    const done = store.removing({
+      entityId: "automation.flur",
+      removal: REMOVAL,
+      work: () => answer.promise,
+    });
+
+    expect(store.isRemoving("automation.flur")).toBe(true);
+    answer.arrive();
+    await done;
+  });
+
+  it("keeps the mark until the list shows the entry gone, then hands it over once", async () => {
+    const store = useEntriesStore();
+    store.entries = [entry("on")];
+
+    await store.removing({ entityId: "automation.flur", removal: REMOVAL, work: async () => {} });
+
+    // The row is still in the list: the mark waits for it to leave
+    expect(store.isRemoving("automation.flur")).toBe(true);
+    expect(store.takeOwnRemoval("automation.flur")).toEqual(REMOVAL);
+    expect(store.takeOwnRemoval("automation.flur")).toBeNull();
+    expect(store.isRemoving("automation.flur")).toBe(false);
+  });
+
+  it("drops the mark at once when the entry is already gone from the list", async () => {
+    const store = useEntriesStore();
+    store.entries = [];
+
+    await store.removing({ entityId: "light.plain", removal: REMOVAL, work: async () => {} });
+
+    expect(store.isRemoving("light.plain")).toBe(false);
+    expect(store.takeOwnRemoval("light.plain")).toBeNull();
+  });
+
+  it("drops the mark and passes the error on when the work fails", async () => {
+    const store = useEntriesStore();
+    store.entries = [entry("on")];
+
+    await expect(
+      store.removing({
+        entityId: "automation.flur",
+        removal: REMOVAL,
+        work: () => Promise.reject(new Error("HA says no")),
+      }),
+    ).rejects.toThrow("HA says no");
+
+    expect(store.isRemoving("automation.flur")).toBe(false);
+  });
+
+  it("gives back the work's result and keeps the reason of a rename", async () => {
+    const store = useEntriesStore();
+    store.entries = [entry("on")];
+
+    const result = await store.removing({
+      entityId: "automation.flur",
+      removal: { reason: "rename" },
+      work: async () => 42,
+    });
+
+    expect(result).toBe(42);
+    expect(store.takeOwnRemoval("automation.flur")).toEqual({ reason: "rename" });
+  });
+});
