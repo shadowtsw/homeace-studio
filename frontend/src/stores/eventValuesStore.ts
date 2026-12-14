@@ -20,6 +20,8 @@ export type LearnedEvent = { eventType: string; values: EventCombo };
 
 /** A history is read again after this long; what came live meanwhile is kept apart anyway. */
 export const EVENT_HISTORY_KEEP_MS = 5 * 60_000;
+/** A history that could not be read is tried again only after this long, not at every menu. */
+export const EVENT_HISTORY_RETRY_MS = 30_000;
 /** At most this many events per entity are kept from the live updates, the newest. */
 export const LEARNED_MAX = 50;
 /** At most this many entities are kept at all; the oldest go first. */
@@ -52,6 +54,9 @@ export const useEventValuesStore = defineStore("eventValues", () => {
     const known = entries.value[entityId];
     if (known?.status === "ready" && Date.now() - known.loadedAt < EVENT_HISTORY_KEEP_MS) {
       return Promise.resolve(known.history);
+    }
+    if (known?.status === "failed" && Date.now() - known.loadedAt < EVENT_HISTORY_RETRY_MS) {
+      return Promise.resolve(null);
     }
     const already = running.get(entityId);
     if (already) return already;

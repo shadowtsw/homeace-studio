@@ -91,18 +91,29 @@ export function useFlowPopover({
     const key = nextKey++;
     const isLive = typeof options === "function";
 
-    openEdit.value = { key, edit: menuOf(isLive ? options() : options), anchor, onPick };
+    const first = isLive ? options() : options;
+    openEdit.value = { key, edit: menuOf(first), anchor, onPick };
     if (!isLive) return;
 
-    // New lines go into the same menu; it stops once another one opens or it closes
-    const stop = watch([options, () => openEdit.value?.key], ([lines, openKey]) => {
+    // New lines go into the same menu; it stops once another one opens or it closes. Only the
+    // lines are watched, and the menu is replaced only when they really differ: replacing it
+    // must not run the watch again (the production build has no limit for such a loop).
+    let shown = JSON.stringify(first);
+    const stopLines = watch(options, (lines) => {
       const open = openEdit.value;
-      if (!open || openKey !== key) {
-        stop();
-        return;
-      }
+      const signature = JSON.stringify(lines);
+      if (!open || open.key !== key || signature === shown) return;
+      shown = signature;
       openEdit.value = { ...open, edit: menuOf(lines) };
     });
+    const stopKey = watch(
+      () => openEdit.value?.key,
+      (openKey) => {
+        if (openKey === key) return;
+        stopLines();
+        stopKey();
+      },
+    );
   }
 
   /** "+ Option": pick a field, then its editor opens at the same place. */

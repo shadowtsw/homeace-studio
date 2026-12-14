@@ -80,14 +80,25 @@ export function useEntityMenu(options: EntityMenuOptions) {
   }: { title: string } & Omit<ContextMenuModel, "title" | "items"> & {
       items: () => QuickMenuItem[];
     }): void {
-    contextMenu.replace({ title, items: items(), onPick });
-    const stop = watch([items, () => contextMenu.current?.onPick], ([next, shownPick]) => {
-      if (shownPick !== onPick) {
-        stop();
-        return;
-      }
+    const first = items();
+    contextMenu.replace({ title, items: first, onPick });
+    // Only the items are watched, and the menu is replaced only when they really differ:
+    // replacing it must not run the watch again (the production build has no limit for that).
+    let shown = JSON.stringify(first);
+    const stopItems = watch(items, (next) => {
+      const signature = JSON.stringify(next);
+      if (contextMenu.current?.onPick !== onPick || signature === shown) return;
+      shown = signature;
       contextMenu.replace({ title, items: next, onPick });
     });
+    const stopShown = watch(
+      () => contextMenu.current?.onPick,
+      (shownPick) => {
+        if (shownPick === onPick) return;
+        stopItems();
+        stopShown();
+      },
+    );
   }
 
   const sectionName = (root: BlockSection): string => {
