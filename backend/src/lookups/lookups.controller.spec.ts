@@ -188,4 +188,59 @@ describe("LookupsController", () => {
     });
     expect(entities[1]).toMatchObject({ name: "Modus", options: ["Tag", "Nacht"], deviceId: null });
   });
+
+  describe("event values of an event entity (0.17.0, Fund 18)", () => {
+    const history = {
+      "event.dimmer": [
+        {
+          s: "2026-12-14T10:00:00Z",
+          a: { event_type: "press", button: "up", friendly_name: "D" },
+          lu: 1,
+        },
+        { s: "2026-12-14T10:00:01Z", a: { event_type: "press_release", button: "up" }, lu: 2 },
+      ],
+    };
+
+    function controllerWith(entities: Record<string, unknown>) {
+      const call = jest.fn((options: HaCallOptions) => {
+        void options;
+        return Promise.resolve(history);
+      });
+      const snapshot = jest.fn(() => Promise.resolve({ a: entities }));
+      const controller = new LookupsController({
+        call,
+        snapshot,
+      } as unknown as HaConnectionService);
+      return { controller, call, snapshot };
+    }
+
+    it("reads ten days of this one entity from HA history and groups the values by kind", async () => {
+      const { controller, call } = controllerWith({ "event.dimmer": { s: "t", a: {} } });
+
+      const result = await controller.eventValues("event.dimmer");
+
+      expect(result.types.map((type) => [type.eventType, type.values])).toEqual([
+        ["press", [{ button: "up" }]],
+        ["press_release", [{ button: "up" }]],
+      ]);
+      const [options] = call.mock.calls[0] ?? [];
+      const payload = options?.payload as Record<string, unknown>;
+      expect(options?.type).toBe("history/history_during_period");
+      expect(payload.entity_ids).toEqual(["event.dimmer"]);
+      expect(payload.no_attributes).toBe(false);
+      const span = Date.parse(String(payload.end_time)) - Date.parse(String(payload.start_time));
+      expect(span).toBe(10 * 24 * 60 * 60 * 1000);
+    });
+
+    it("takes only an event entity ID (400) that HA has (404), and asks HA nothing else", async () => {
+      const { controller, call, snapshot } = controllerWith({});
+
+      for (const wrong of ["light.kitchen", "event.", "Event.x", "event.a b", "event.x,event.y"]) {
+        await expect(controller.eventValues(wrong)).rejects.toMatchObject({ status: 400 });
+      }
+      expect(snapshot).not.toHaveBeenCalled();
+      await expect(controller.eventValues("event.missing")).rejects.toMatchObject({ status: 404 });
+      expect(call).not.toHaveBeenCalled();
+    });
+  });
 });

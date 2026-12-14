@@ -1,5 +1,6 @@
 import { HELPER_DOMAINS, KIND_BY_DOMAIN } from "../entries/entries.constants";
 import type { HaEvent } from "../ha/ha.types";
+import { eventTypeIn, eventValuesOf } from "../lookups/event-values";
 
 export const STATE_CHANGED_EVENT = "state_changed";
 
@@ -89,9 +90,28 @@ export type LiveState = {
   deviceClass: string | null;
   /** Event entities: what happened last ("2_short_release"); left out for others. */
   eventType?: string;
+  /**
+   * Event entities: what the last event brought besides its kind ({ button: "up" }; Fund 18), by
+   * the rules of the entity list (`eventValuesOf`); left out when it brought nothing.
+   */
+  eventValues?: Record<string, string>;
+  /**
+   * Event entities: every event since the last batch, oldest first, at most
+   * {@link LIVE_EVENTS_MAX}. A remote sends "press" and "press_release" within a moment; the
+   * batch keeps one value per entity, so without this list the first would be lost.
+   */
+  events?: LiveEvent[];
 };
 
+/** One event of an event entity: its kind and what it brought besides. */
+export type LiveEvent = { eventType: string; values: Record<string, string> };
+
+/** At most this many events of one entity per batch: the newest. */
+export const LIVE_EVENTS_MAX = 10;
+
 const EVENT_PREFIX = "event.";
+/** States without an event: the entity dropped out, or nothing came yet. */
+const NO_EVENT_STATES: ReadonlySet<string> = new Set(["unavailable", "unknown"]);
 
 /** A short text attribute, cut to its limit; null for anything else. */
 function shortText(value: unknown): string | null {
@@ -107,14 +127,33 @@ export function liveStateOf(event: HaEvent): LiveState | null {
 
   const attributes = next.attributes ?? {};
   // Like the entity list (finding 11): only event entities name their last event, never an empty one
-  const eventType = entityId.startsWith(EVENT_PREFIX)
-    ? shortText(attributes.event_type) || null
-    : null;
+  const isEvent = entityId.startsWith(EVENT_PREFIX);
+  const eventType = isEvent ? shortText(attributes.event_type) || null : null;
+  const values = isEvent ? (eventValuesOf(attributes) ?? {}) : {};
+  const hasValues = Object.keys(values).length > 0;
+  // A real event (the state is its time), not the entity dropping out or coming back
+  const lastEvent =
+    eventType !== null && eventTypeIn(attributes) !== null && !NO_EVENT_STATES.has(next.state)
+      ? { eventType, values: { ...values } }
+      : null;
   return {
     entityId,
     state: next.state.slice(0, STATE_MAX_LENGTH),
     unit: shortText(attributes.unit_of_measurement),
     deviceClass: shortText(attributes.device_class),
     ...(eventType !== null ? { eventType } : {}),
+    ...(hasValues ? { eventValues: values } : {}),
+    ...(lastEvent ? { events: [lastEvent] } : {}),
   };
+}
+
+/**
+ * The newer value of an entity in a batch, keeping the events of the older one before its own
+ * (the newest {@link LIVE_EVENTS_MAX}).
+ */
+export function mergeLiveStates(older: LiveState | undefined, newer: LiveState): LiveState {
+  if (!older?.events?.length) return newer;
+  const events = [...older.events, ...(newer.events ?? [])].slice(-LIVE_EVENTS_MAX);
+
+  return { ...newer, events };
 }

@@ -484,6 +484,14 @@ const en: MessageSchema = {
     /** A long entity list in a chip: the first five names, the rest folds. */
     listMore: "+ 1 more | + {count} more",
     listLess: "less",
+    eventCheck: {
+      checked: "Comes for every “{keys}”. Checked in “Then”: {values}.",
+      every:
+        "Applies to every “{keys}”; which one is in the attribute “{keys}”{last}. An If / then in “Then” can check it.",
+      everyAfter:
+        "Applies to every “{keys}”; which one is in the attribute “{keys}”{last}. An If / then afterwards can check it.",
+      last: " (last {values})",
+    },
     scriptStart: {
       title: "Start script without waiting",
       hint: "Runs the script but does not wait for it to finish: the next action starts at once. To wait, add the script with “Run”.",
@@ -533,10 +541,20 @@ const en: MessageSchema = {
           "On every event, whichever it is, but not when the device drops out or comes back",
         eventsLater: "Choosing buttons one by one: needs a newer Home Assistant",
         moreEventTypes: "More event types ({count}): choose them in the block under “Event type”",
+        eventAsks: "Applies to every “{keys}”, asks next: which one?",
+        eventNever: "Never seen yet: asks next what it sends along",
+        eventPlain: "Comes without further values",
+        eventEvery: "Applies to every “{keys}”",
+        eventValueOnly: "Only for one particular value",
+        eventValueOnlyWait: "Not while waiting: an If / then afterwards checks which value came.",
+        eventValueOnlyLane:
+          "Not in this place: an If / then in the steps after it checks which value came.",
       },
       why: {
         self: "An entry cannot go into itself; it would repeat endlessly.",
         noCondition: "Has no state to check, only when it last fired.",
+        eventCondition:
+          "Has no state to check. What an event sends along is checked by an If / then in “Then”.",
         sensor: "A sensor only reports; it cannot be controlled.",
         measure: "A measured value cannot be controlled.",
         noAction: "The editor knows no action for this kind of entity yet.",
@@ -560,6 +578,32 @@ const en: MessageSchema = {
       atEnd: "At the end",
       atEndHint: "always runs, after everything else",
       inBranch: "Branch “{branch}”",
+      eventValues: {
+        loading: "Reading what Home Assistant has seen in the last {days} days …",
+        seen: "Which “{keys}”? Seen so far:",
+        only: "Only for {values}",
+        pair: "{key} is {value}",
+        onlySub: "Each choice adds an If / then in “Then” that checks the value",
+        learned: "Just came in",
+        checked: "Already checked in “Then”",
+        later: "Enter the value yourself",
+        laterSub: "“{keys}” stays empty (“Value missing”) until you enter it",
+        withoutCheck: "Without a check",
+        every: "For every “{keys}”",
+        everySub: "Only the trigger; it says that it applies to every one",
+        history:
+          "Home Assistant only knows values that came before (history of the last {days} days).",
+        failed: "HomeAce could not read the history; it only shows what comes now.",
+        learnButton:
+          "A button missing? Press it now and it shows up here. Whatever already listens to that button reacts as usual.",
+        learnOther:
+          "A value missing? Trigger it on the device now and it shows up here. Whatever already listens to the device reacts as usual.",
+        added: "“{trigger}” is in “When”.",
+        checks: "In “Then” an If / then checks: {values}. Your steps go into its “Then”.",
+        laterValues: "“{keys}” (value still missing)",
+        existsTrigger: "“{trigger}” is already in “When”.",
+        existsCheck: "This check is already in “Then”.",
+      },
     },
     when: "When",
     whenHint: "one of these triggers happens",

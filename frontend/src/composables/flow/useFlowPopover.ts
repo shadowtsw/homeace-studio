@@ -1,4 +1,4 @@
-import { ref, type Ref } from "vue";
+import { ref, watch, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
@@ -28,7 +28,11 @@ export type OpenEdit = {
 
 export type OpenMenuOptions = {
   title: string;
-  options: ChoiceOption[];
+  /**
+   * The lines; a function keeps them up to date while the menu is open (values that come live,
+   * 0.17.0, Fund 18).
+   */
+  options: ChoiceOption[] | (() => ChoiceOption[]);
   anchor: HTMLElement;
   /** Gets the value of the chosen option. */
   onPick: (value: string) => void;
@@ -77,15 +81,28 @@ export function useFlowPopover({
 
   /** A popover that is just a list to pick from; `onPick` gets the value of the chosen option. */
   function openMenu({ title, options, anchor, onPick }: OpenMenuOptions): void {
-    const menu: ChipEdit = {
+    const menuOf = (lines: ChoiceOption[]): ChipEdit => ({
       path: [],
       title,
-      editor: { type: "choice", options, isMultiple: false },
+      editor: { type: "choice", options: lines, isMultiple: false },
       value: undefined,
       isRemovable: false,
-    };
+    });
+    const key = nextKey++;
+    const isLive = typeof options === "function";
 
-    openEdit.value = { key: nextKey++, edit: menu, anchor, onPick };
+    openEdit.value = { key, edit: menuOf(isLive ? options() : options), anchor, onPick };
+    if (!isLive) return;
+
+    // New lines go into the same menu; it stops once another one opens or it closes
+    const stop = watch([options, () => openEdit.value?.key], ([lines, openKey]) => {
+      const open = openEdit.value;
+      if (!open || openKey !== key) {
+        stop();
+        return;
+      }
+      openEdit.value = { ...open, edit: menuOf(lines) };
+    });
   }
 
   /** "+ Option": pick a field, then its editor opens at the same place. */

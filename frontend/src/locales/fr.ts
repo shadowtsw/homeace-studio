@@ -497,6 +497,14 @@ const fr: MessageSchema = {
     /** A long entity list in a chip: the first five names, the rest folds. */
     listMore: "+ 1 autre | + {count} autres",
     listLess: "moins",
+    eventCheck: {
+      checked: "Arrive pour chaque « {keys} ». Vérifié dans « Alors » : {values}.",
+      every:
+        "Vaut pour chaque « {keys} » ; lequel se trouve dans l'attribut « {keys} »{last}. Un Si / alors dans « Alors » peut le vérifier.",
+      everyAfter:
+        "Vaut pour chaque « {keys} » ; lequel se trouve dans l'attribut « {keys} »{last}. Un Si / alors ensuite peut le vérifier.",
+      last: " (dernier : {values})",
+    },
     scriptStart: {
       title: "Démarrer le script sans attendre",
       hint: "Exécute le script sans attendre sa fin : l'action suivante démarre aussitôt. Pour attendre, ajoutez le script avec « Exécuter ».",
@@ -547,10 +555,21 @@ const fr: MessageSchema = {
         eventsLater: "Choisir les touches une par une : nécessite un Home Assistant plus récent",
         moreEventTypes:
           "Autres types d'événement ({count}) : à choisir dans le bloc sous « Type d'événement »",
+        eventAsks: "Vaut pour chaque « {keys} », demande ensuite : lequel ?",
+        eventNever: "Jamais vu : demande ensuite ce qu'il envoie",
+        eventPlain: "Arrive sans autres valeurs",
+        eventEvery: "Vaut pour chaque « {keys} »",
+        eventValueOnly: "Seulement pour une valeur précise",
+        eventValueOnlyWait:
+          "Impossible pendant l'attente : un Si / alors ensuite vérifie quelle valeur est arrivée.",
+        eventValueOnlyLane:
+          "Impossible à cet emplacement : un Si / alors dans les étapes suivantes vérifie quelle valeur est arrivée.",
       },
       why: {
         self: "Une entrée ne peut pas aller en elle-même, cela se répéterait sans fin.",
         noCondition: "N'a pas d'état à vérifier, seulement le moment de son dernier déclenchement.",
+        eventCondition:
+          "N'a pas d'état à vérifier. Ce qu'un événement envoie se vérifie avec un Si / alors dans « Alors ».",
         sensor: "Un capteur ne fait que signaler, il ne se commande pas.",
         measure: "Une valeur mesurée ne se commande pas.",
         noAction: "L'éditeur ne connaît pas encore d'action pour ce type d'entité.",
@@ -575,6 +594,33 @@ const fr: MessageSchema = {
       atEnd: "À la fin",
       atEndHint: "s'exécute toujours, après tout le reste",
       inBranch: "Branche « {branch} »",
+      eventValues: {
+        loading: "Lecture de ce que Home Assistant a vu ces {days} derniers jours …",
+        seen: "Quel « {keys} » ? Déjà vu :",
+        only: "Seulement pour {values}",
+        pair: "{key} est {value}",
+        onlySub: "Chaque choix ajoute un Si / alors dans « Alors » qui vérifie la valeur",
+        learned: "Vient d'arriver",
+        checked: "Déjà vérifié dans « Alors »",
+        later: "Saisir la valeur soi-même",
+        laterSub: "« {keys} » reste vide (« Valeur manquante ») jusqu'à ce que vous la saisissiez",
+        withoutCheck: "Sans vérification",
+        every: "Pour chaque « {keys} »",
+        everySub: "Seulement le déclencheur ; il indique qu'il vaut pour chacun",
+        history:
+          "Home Assistant ne connaît que les valeurs déjà arrivées (historique des {days} derniers jours).",
+        failed: "HomeAce n'a pas pu lire l'historique ; seul ce qui arrive maintenant s'affiche.",
+        learnButton:
+          "Il manque une touche ? Appuyez dessus maintenant, elle apparaît ici. Ce qui écoute déjà cette touche réagit comme d'habitude.",
+        learnOther:
+          "Il manque une valeur ? Déclenchez-la maintenant sur l'appareil, elle apparaît ici. Ce qui écoute déjà l'appareil réagit comme d'habitude.",
+        added: "« {trigger} » est dans « Quand ».",
+        checks:
+          "Dans « Alors », un Si / alors vérifie : {values}. Vos étapes vont dans son « Alors ».",
+        laterValues: "« {keys} » (valeur encore manquante)",
+        existsTrigger: "« {trigger} » est déjà dans « Quand ».",
+        existsCheck: "Cette vérification existe déjà dans « Alors ».",
+      },
     },
     when: "Quand",
     whenHint: "l'un de ces déclencheurs se produit",

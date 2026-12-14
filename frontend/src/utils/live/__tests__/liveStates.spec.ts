@@ -49,3 +49,57 @@ describe("readLiveStates (0.17-Fund 12)", () => {
     expect(readLiveStates({ states: "x" })).toEqual({ states: [], isTrimmed: false });
   });
 });
+
+describe("event values in the live states (0.17.0, Fund 18)", () => {
+  it("reads the values and the events of a batch into fresh objects, within the limits", () => {
+    const many = Object.fromEntries(Array.from({ length: 12 }, (_, index) => [`k${index}`, "v"]));
+    const events = Array.from({ length: 14 }, (_, index) => ({
+      eventType: `e${index}`,
+      values: { button: "up" },
+    }));
+    const [state] = readLiveStates({
+      states: [
+        {
+          entityId: "event.dimmer_action",
+          state: "2026-12-14T20:00:00Z",
+          unit: null,
+          deviceClass: "button",
+          eventType: "press",
+          eventValues: { ...many, level: 3 },
+          events: [...events, "junk", { eventType: 5, values: {} }],
+        },
+      ],
+      isTrimmed: false,
+    }).states;
+
+    expect(Object.keys(state?.eventValues ?? {})).toHaveLength(10);
+    expect(state?.eventValues).not.toHaveProperty("level");
+    // The newest ten entries; what is no event is dropped
+    expect(state?.events?.map((event) => event.eventType)).toEqual([
+      "e6",
+      "e7",
+      "e8",
+      "e9",
+      "e10",
+      "e11",
+      "e12",
+      "e13",
+    ]);
+  });
+
+  it("drops an event whose value is too long, and values of any other shape", () => {
+    const [state] = readLiveStates({
+      states: [
+        {
+          entityId: "event.x",
+          state: "t",
+          eventValues: ["button"],
+          events: [{ eventType: "press", values: { button: "x".repeat(256) } }],
+        },
+      ],
+    }).states;
+
+    expect(state).not.toHaveProperty("eventValues");
+    expect(state).not.toHaveProperty("events");
+  });
+});

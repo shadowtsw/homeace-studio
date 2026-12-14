@@ -5,6 +5,7 @@ import { useAiStore } from "@/stores/aiStore";
 import { useEditorStore } from "@/stores/editorStore";
 import { useEntityDetailStore } from "@/stores/entityDetailStore";
 import { useEntriesStore } from "@/stores/entriesStore";
+import { useEventValuesStore } from "@/stores/eventValuesStore";
 import { useFoldersStore } from "@/stores/foldersStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useStudioStore } from "@/stores/studioStore";
@@ -70,6 +71,7 @@ export function useLiveUpdates(): {
   const studio = useStudioStore();
   const entityDetail = useEntityDetailStore();
   const traces = useTracesStore();
+  const eventValues = useEventValuesStore();
   const { data, status } = useEventSource(EVENTS_URL, [], { autoReconnect: true });
   const visibility = useDocumentVisibility();
   /**
@@ -90,6 +92,8 @@ export function useLiveUpdates(): {
    * still brings the values changed last; the list reads all at most every 30 s for the rest.
    */
   function applyStates({ states, isTrimmed }: LiveStates): void {
+    // Events are kept whatever is shown: a menu may wait for a press (Fund 18)
+    eventValues.learn(states);
     const openEntity = entityDetail.current?.entityId ?? null;
     if (!studio.isShowingEntities && openEntity === null) return;
     lookups.applyStates(states);

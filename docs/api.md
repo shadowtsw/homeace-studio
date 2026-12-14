@@ -193,6 +193,12 @@ in the list, sorted by name:
 - `eventType` (event entities only): what the last event was (attribute `event_type`,
   "2_short_release"); their `state` is when it came. Cut at 100 characters, like the live
   updates. Left out before the first event (finding 11).
+- `eventValues` (event entities only, 0.17.0, Fund 18): what the last event brought besides its kind,
+  `{ "button": "up" }`. Every attribute that is neither `event_type`, `event_types` nor one of HA's own
+  (`friendly_name`, `icon`, `device_class`, `entity_picture`, `supported_features`, `assumed_state`,
+  `attribution`, `restored`); text values only, at most 10 keys (names up to 100 characters), a value
+  over 255 characters drops them all (`lookups/event-values.ts`). Left out when there is none: then
+  the entity sends no values (an IKEA SOMRIG through Zigbee2MQTT names only its kinds).
 
 - `scriptKey` (scripts only): the key in scripts.yaml (registry `unique_id`). `action: script.<key>`
   runs the script and waits for it; the key stays when the entity ID is renamed.
@@ -226,6 +232,29 @@ The names of the attributes these entities have right now (`{ "climate.bath": ["
 choosing one in the flow editor. Read from the first event of HA's `subscribe_entities`, so one command
 for all; at most 20 entities. What is no entity ID is skipped (HA would refuse the whole command), entities
 HA does not have are missing in the answer, and without any ID it is empty.
+
+## GET /api/entities/:entityId/event-values
+
+What an event entity sent in the last 10 days, by kind of event (0.17.0, Fund 18), for the flow
+editor's choice "Nur bei button ist up". Read only: one `subscribe_entities` for this entity, then HA's
+`history/history_during_period` for it alone (`minimal_response: false`, `no_attributes: false`,
+`significant_changes_only: false`, no start state).
+
+```json
+{ "entityId": "event.living_room_dimmer_action", "days": 10, "isTrimmed": false,
+  "types": [{ "eventType": "press_release", "keys": ["button"],
+              "values": [{ "button": "on" }, { "button": "up" }], "count": 12 }] }
+```
+
+- Only the newest 500 events count (`isTrimmed` when there were more); rows without an event
+  (`unavailable`, `unknown`), without a kind or with a kind over 100 characters are left out.
+- Values by the rule of `eventValues` above, built into fresh objects; an event with a value over 255
+  characters is left out. Each set once per kind, the most frequent first, then the newest; at most
+  50 per kind and 100 kinds. `keys` in the order first seen; a kind without values has `keys: []`.
+- `400 VALIDATION_FAILED` (field `entityId`) for anything that is no `event.*` entity ID;
+  `404 ENTITY_NOT_FOUND` (`params.entityId`) when HA does not have it. HA is asked nothing else then.
+- The demo keeps a made-up history for its two remotes (`demo/demo-event-devices.ts`,
+  `fake-ha/history.ts`).
 
 ## GET /api/icon-packs/resources
 
@@ -539,6 +568,12 @@ an event of HA was too large to read (see [features/live-updates.md](features/li
 stream is open and only when something changed; at most 300 (the ones changed last, `isTrimmed` when more
 changed). Only short fixed attributes, texts cut (state 255, attributes 100 characters). The UI applies
 them in place while the entity list or an entity's details are open.
+
+Event entities carry two more fields (0.17.0, Fund 18): `eventValues` (what the last event brought
+besides its kind, by the rule of `GET /api/entities`) and `events: [{ eventType, values }]`, every event
+since the last batch, oldest first, at most 10 (a remote sends "press" and "press_release" within a
+moment, and a batch keeps one value per entity). An entity dropping out or coming back is no event. The
+UI keeps these events whatever is shown: the flow editor's value menu shows a new one at once.
 
 Relevant are: registry changes (entities, categories, labels, areas) and real state changes of
 automations, scripts, scenes and HA-managed helpers. Sensor and attribute-only changes are ignored

@@ -1,8 +1,9 @@
-import { nextTick, type Ref } from "vue";
+import { nextTick, watch, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type { QuickMenuItem } from "@/components/common/QuickMenu.vue";
-import { useContextMenuStore } from "@/stores/contextMenuStore";
+import { useContextMenuStore, type ContextMenuModel } from "@/stores/contextMenuStore";
+import { useEventValuesStore } from "@/stores/eventValuesStore";
 import type {
   BlockSection,
   DisplayFlow,
@@ -21,6 +22,7 @@ import {
 } from "@/utils/flow/entityBlocks";
 
 import { choiceText } from "./dragDrop/useFlowEntityDrop";
+import { eventPlaceOf, useEventValueMenu } from "./flow/useEventValueMenu";
 import { useStateText } from "./texts/useStateText";
 
 type EntityMenuOptions = {
@@ -53,6 +55,40 @@ export function useEntityMenu(options: EntityMenuOptions) {
   const { t } = useI18n();
   const stateText = useStateText();
   const contextMenu = useContextMenuStore();
+  const eventValues = useEventValuesStore();
+  const eventMenu = useEventValueMenu();
+
+  /** What the entity can become in this list, knowing what it sent so far (Fund 18). */
+  function fitIn({ entity, target }: { entity: EntityOption; target: DropTarget }): EntityFit {
+    return entityFit({
+      entity,
+      section: target.section,
+      catalog: catalog.value,
+      place: eventPlaceOf({ root: target.root, isLane: false }),
+      eventHistory: eventValues.historyOf(entity.entityId),
+    });
+  }
+
+  /**
+   * Shows the next step in the context menu and keeps it up to date while it stays open (values
+   * that come live, Fund 18); it stops once the menu closes or shows something else.
+   */
+  function showStep({
+    title,
+    items,
+    onPick,
+  }: { title: string } & Omit<ContextMenuModel, "title" | "items"> & {
+      items: () => QuickMenuItem[];
+    }): void {
+    contextMenu.replace({ title, items: items(), onPick });
+    const stop = watch([items, () => contextMenu.current?.onPick], ([next, shownPick]) => {
+      if (shownPick !== onPick) {
+        stop();
+        return;
+      }
+      contextMenu.replace({ title, items: next, onPick });
+    });
+  }
 
   const sectionName = (root: BlockSection): string => {
     if (root === "trigger") return t("flow.when");
@@ -65,6 +101,8 @@ export function useEntityMenu(options: EntityMenuOptions) {
   /** The lines about the open flow, or a note how an entity gets into one. */
   function flowItems(entity: EntityOption): QuickMenuItem[] {
     const flow = openFlow();
+    // An event entity with values: its history is read now, before the next step (Fund 18)
+    if (flow) eventMenu.prepare(entity);
     if (!flow) {
       const hint = isSceneOpen.value ? "entityMenu.sceneHint" : "entityMenu.openFlow";
       return [{ id: "hint", label: t(hint), icon: "mdi-information-outline", isNote: true }];
@@ -86,7 +124,7 @@ export function useEntityMenu(options: EntityMenuOptions) {
     const target = flow
       ? dropTargets(flow).find((item) => item.key === id.slice(FLOW_PREFIX.length))
       : undefined;
-    if (target) offerChoices({ entity, target });
+    if (target) void offerChoices({ entity, target });
     return true;
   }
 
@@ -103,11 +141,11 @@ export function useEntityMenu(options: EntityMenuOptions) {
     root: BlockSection;
     targets: DropTarget[];
   }): QuickMenuItem[] {
-    const fitIn = (section: BlockSection): EntityFit =>
+    const fitHere = (section: BlockSection): EntityFit =>
       entity.entityId === flowId.value
         ? { reason: "self" }
         : entityFit({ entity, section, catalog: catalog.value });
-    const fit = fitIn(root);
+    const fit = fitHere(root);
     const notes: QuickMenuItem[] = [];
     if ("reason" in fit) {
       const why = t(`flow.drop.why.${fit.reason}`);
@@ -120,7 +158,7 @@ export function useEntityMenu(options: EntityMenuOptions) {
     }
 
     const items = targets
-      .filter((target) => target.root === root && "choices" in fitIn(target.section))
+      .filter((target) => target.root === root && "choices" in fitHere(target.section))
       .map((target) => ({
         id: `${FLOW_PREFIX}${target.key}`,
         label: target.branch
@@ -141,32 +179,79 @@ export function useEntityMenu(options: EntityMenuOptions) {
     return section === root ? branch.context : `${what} · ${branch.context}`;
   }
 
-  /** The second step: what it does there ("Bewegung erkannt", "Einschalten" …). */
-  function offerChoices({ entity, target }: { entity: EntityOption; target: DropTarget }): void {
-    const fit = entityFit({ entity, section: target.section, catalog: catalog.value });
+  /**
+   * The second step: what it does there ("Bewegung erkannt", "Einschalten" …). An event entity
+   * with values waits a moment for its history; a kind with values asks next which value (Fund 18).
+   */
+  async function offerChoices({
+    entity,
+    target,
+  }: {
+    entity: EntityOption;
+    target: DropTarget;
+  }): Promise<void> {
+    if (target.section === "trigger") await eventMenu.ready(entity);
+    const fit = fitIn({ entity, target });
     if ("reason" in fit) return;
 
     // One choice goes in at once, unless its second line says something to read
     const [only] = fit.choices;
-    if (fit.choices.length === 1 && only && !only.isAsked) {
+    if (fit.choices.length === 1 && only && !only.isAsked && !only.eventStage) {
       insert({ target, choice: only });
       return;
     }
 
     const { entityId } = entity;
     const labelText = (label: ChoiceLabel): string => choiceText({ t, label, entityId, stateText });
-    const firstCommon = fit.choices.findIndex((choice) => choice.isCommon);
-    contextMenu.replace({
+    const choicesNow = (): EntityChoice[] => {
+      const now = fitIn({ entity, target });
+      return "choices" in now ? now.choices : [];
+    };
+    showStep({
       title: target.branch ? `${entity.shortName} · ${target.branch.label}` : entity.shortName,
-      items: fit.choices.map((choice, index) => ({
-        id: String(index),
-        label: labelText(choice.label),
-        sub: choice.sub ? labelText(choice.sub) : undefined,
-        heading: index === firstCommon ? t("flow.drop.common") : undefined,
-      })),
+      items: () => {
+        const choices = choicesNow();
+        const firstCommon = choices.findIndex((choice) => choice.isCommon);
+        return choices.map((choice, index) => ({
+          id: String(index),
+          label: labelText(choice.label),
+          sub: choice.sub ? labelText(choice.sub) : undefined,
+          heading: index === firstCommon ? t("flow.drop.common") : undefined,
+          ...(choice.isDisabled ? { isDisabled: true } : {}),
+        }));
+      },
       onPick: (id) => {
-        const choice = fit.choices[Number(id)];
-        if (choice) insert({ target, choice });
+        const choice = choicesNow()[Number(id)];
+        if (!choice || choice.isDisabled) return;
+        if (choice.eventStage) {
+          offerValues({ entity, eventType: choice.eventStage.eventType });
+          return;
+        }
+        insert({ target, choice });
+      },
+    });
+  }
+
+  /** The third step for a kind with values: which value, live while the menu is open (Fund 18). */
+  function offerValues({ entity, eventType }: { entity: EntityOption; eventType: string }): void {
+    showStep({
+      title: eventMenu.title({ entity, eventType }),
+      items: () =>
+        eventMenu.lines({ entity, eventType, flow: openFlow() }).map((line) => ({
+          id: line.id,
+          label: line.label,
+          sub: line.sub,
+          icon: line.icon,
+          heading: line.heading,
+          ...(line.isNote ? { isNote: true } : {}),
+        })),
+      onPick: (id) => {
+        const check = eventMenu.checkOf({ id, entity, eventType });
+        const flow = openFlow();
+        if (!check || !flow) return;
+        contextMenu.close();
+        eventMenu.apply({ flow, entity, eventType, check, send: applyChange });
+        showDetail();
       },
     });
   }

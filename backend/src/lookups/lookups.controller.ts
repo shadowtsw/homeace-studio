@@ -1,7 +1,17 @@
-import { Controller, Get, Query } from "@nestjs/common";
+import {
+  BadRequestException,
+  Controller,
+  Get,
+  NotFoundException,
+  Param,
+  Query,
+} from "@nestjs/common";
 
 import { CATEGORY_SCOPE } from "../categories/categories.constants";
-import { entityIdsIn } from "../common/utils/entity-ids";
+import { apiError } from "../common/api/api-response";
+import { ENTITY_ID_PATTERN, entityIdsIn } from "../common/utils/entity-ids";
+import { isRecord } from "../common/utils/record";
+import { MESSAGE_ID } from "../messages/message-ids";
 import { HaConnectionService } from "../ha/ha-connection.service";
 import { HA_COMMAND } from "../ha/ha.constants";
 import type {
@@ -17,7 +27,11 @@ import type {
   HaTag,
 } from "../ha/ha.types";
 import { toEntityOptions, type EntityOption } from "./entity-options";
+import { EVENT_HISTORY_DAYS, eventValueHistory, type EventValueHistory } from "./event-values";
 import { iconResourceUrls } from "./icon-resources";
+
+const EVENT_PREFIX = "event.";
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export type Area = { areaId: string; name: string; icon: string | null };
 export type Floor = { floorId: string; name: string; icon: string | null };
@@ -105,6 +119,51 @@ export class LookupsController {
     ]);
 
     return Object.fromEntries(names) as Record<string, string[]>;
+  }
+
+  /**
+   * What an event entity sent in the last {@link EVENT_HISTORY_DAYS} days, by kind of event: which
+   * values each kind brought (a remote's `button`: up, down …; 0.17.0, Fund 18). Read only, from
+   * HA's history; at most {@link EVENT_HISTORY_MAX} events, values cut by the same rules as
+   * everywhere. 400 for anything that is no event entity ID, 404 when HA does not have it.
+   */
+  @Get("entities/:entityId/event-values")
+  async eventValues(@Param("entityId") entityId: string): Promise<EventValueHistory> {
+    if (!ENTITY_ID_PATTERN.test(entityId) || !entityId.startsWith(EVENT_PREFIX)) {
+      throw new BadRequestException(
+        apiError({
+          message: MESSAGE_ID.validationFailed,
+          details: { fields: [{ field: "entityId", message: MESSAGE_ID.validationFailed }] },
+        }),
+      );
+    }
+
+    // Asks for this one entity only; HA answers without it when it has none
+    const { a: entities = {} } = await this.ha.snapshot<HaEntitiesEvent>({
+      type: HA_COMMAND.subscribeEntities,
+      payload: { entity_ids: [entityId] },
+    });
+    if (!Object.hasOwn(entities, entityId)) {
+      throw new NotFoundException(
+        apiError({ message: MESSAGE_ID.entityNotFound, details: { params: { entityId } } }),
+      );
+    }
+
+    const end = Date.now();
+    const history = await this.ha.call<Record<string, unknown>>({
+      type: HA_COMMAND.historyDuringPeriod,
+      payload: {
+        start_time: new Date(end - EVENT_HISTORY_DAYS * DAY_MS).toISOString(),
+        end_time: new Date(end).toISOString(),
+        entity_ids: [entityId],
+        include_start_time_state: false,
+        minimal_response: false,
+        no_attributes: false,
+        significant_changes_only: false,
+      },
+    });
+
+    return eventValueHistory({ entityId, rows: isRecord(history) ? history[entityId] : [] });
   }
 
   /** Floors in HA's order (by level, then name), for flows that target a floor. */

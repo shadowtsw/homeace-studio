@@ -14,6 +14,27 @@ function categories(fake: FakeHa, scope: string): HaCategory[] {
 }
 
 describe("FakeHa (demo mode)", () => {
+  it("keeps a history of its two remotes that send values (Fund 18), oldest first", () => {
+    const fake = new FakeHa(createDemoHome());
+    const end = Date.now();
+    const answer = fake.call({
+      type: HA_COMMAND.historyDuringPeriod,
+      payload: {
+        start_time: new Date(end - 10 * 24 * 3_600_000).toISOString(),
+        end_time: new Date(end + 60_000).toISOString(),
+        entity_ids: ["event.living_room_dimmer_action", "light.living_room"],
+      },
+    }) as Record<string, { s: string; a: Record<string, unknown>; lu: number }[]>;
+
+    const rows = answer["event.living_room_dimmer_action"] ?? [];
+    expect(Object.keys(answer)).toEqual(["event.living_room_dimmer_action"]);
+    expect(rows.length).toBeGreaterThan(20);
+    expect(rows.map((row) => row.lu)).toEqual([...rows.map((row) => row.lu)].sort((a, b) => a - b));
+    expect(new Set(rows.map((row) => row.a.button))).toEqual(new Set(["on", "off", "up", "down"]));
+    expect(rows[0]?.a.device_class).toBe("button");
+    expect(Array.isArray(rows[0]?.a.event_types)).toBe(true);
+  });
+
   it("has every device and entity the device blocks of the demo flows name", () => {
     const fake = new FakeHa(createDemoHome());
     const devices = fake.call({ type: HA_COMMAND.deviceRegistryList }) as HaDevice[];

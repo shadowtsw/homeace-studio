@@ -42,3 +42,10 @@ export const FLOW_RUN_STATES: InjectionKey<ComputedRef<ReadonlyMap<string, Block
  * apart from the editing.
  */
 export const FLOW_FOLDS: InjectionKey<FlowFolds> = Symbol("flowFolds");
+
+/**
+ * The line under an event trigger of an entity that sends values (0.17.0, Fund 18), by block id:
+ * what "Dann" checks, or that it comes for every value.
+ */
+export const FLOW_EVENT_LINES: InjectionKey<ComputedRef<Map<string, string>>> =
+  Symbol("flowEventLines");

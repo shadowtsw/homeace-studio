@@ -99,6 +99,7 @@ import SegmentedControl from "@/components/common/SegmentedControl.vue";
 import { vDropZone } from "@/composables/dragDrop/useDragSession";
 import { useFlowEntityDrop, type DropSign } from "@/composables/dragDrop/useFlowEntityDrop";
 import { useBlockDescription } from "@/composables/flow/useBlockDescription";
+import { useEventCheckLines } from "@/composables/flow/useEventCheckLines";
 import { useFlowFolds } from "@/composables/flow/useFlowFolds";
 import { useFlowPopover } from "@/composables/flow/useFlowPopover";
 import { useFlowSections } from "@/composables/flow/useFlowSections";
@@ -120,7 +121,7 @@ import type { BlockRunState } from "@/utils/runs/runStates";
 import AddBlockButton from "./AddBlockButton.vue";
 import ChipEditorPopover from "./ChipEditorPopover.vue";
 import FlowBlock from "./FlowBlock.vue";
-import { FLOW_EDITING, FLOW_FOLDS, FLOW_RUN_STATES } from "./flowEditing";
+import { FLOW_EDITING, FLOW_EVENT_LINES, FLOW_FOLDS, FLOW_RUN_STATES } from "./flowEditing";
 
 const MODE_PATH: ConfigPath = ["mode"];
 
@@ -271,6 +272,7 @@ provide(FLOW_EDITING, {
   stopDescribing,
 });
 provide(FLOW_FOLDS, folds);
+provide(FLOW_EVENT_LINES, useEventCheckLines({ flow: toRef(props, "flow") }));
 
 // Another entry is open: the editor would point at the old one.
 watch(

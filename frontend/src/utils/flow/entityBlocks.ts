@@ -1,6 +1,7 @@
 import type { BlockSection, EditorCatalog, EntityOption } from "@/types/editor";
 
 import { newBlock } from "./blockTypes";
+import { knowledgeOf, sendsEventValues, type EventValueHistory } from "./eventValues";
 import { DOMAIN_STATES } from "./stateSuggestions";
 
 type Raw = Record<string, unknown>;
@@ -31,6 +32,13 @@ export type EntityChoice = {
    * it even when it is the only choice.
    */
   isAsked?: boolean;
+  /** Shown in grey and not to be picked; `sub` says why. */
+  isDisabled?: boolean;
+  /**
+   * A kind of event with values (0.17.0, Fund 18): picking it asks next which value ("Nur bei
+   * button ist up"), instead of adding a block at once.
+   */
+  eventStage?: { eventType: string };
 };
 
 /** What an entity can become in a section, or why it does not fit (key below `flow.drop.why`). */
@@ -254,6 +262,13 @@ function unavailableChoice(entity: EntityOption): EntityChoice[] {
   ];
 }
 
+/**
+ * Where an event trigger goes (0.17.0, Fund 18): the flow's own "Wenn" can be checked in its "Dann";
+ * a wait for a trigger (`condition: trigger` asks for the flow's trigger, not the wait's) and a
+ * blueprint place with triggers only cannot.
+ */
+export type EventPlace = "when" | "wait" | "lane";
+
 /** The kinds of events an entity lists, in HA's order: short ones, each once, at most a few. */
 function eventTypesOf(entity: EntityOption): { types: string[]; left: number } {
   const listed = entity.attributeValues?.[EVENT_TYPE] ?? [];
@@ -273,13 +288,18 @@ function eventTypesOf(entity: EntityOption): { types: string[]; left: number } {
 function eventTriggerChoices({
   entity,
   catalog,
+  place,
+  history,
 }: {
   entity: EntityOption;
   catalog: EditorCatalog | null;
+  place: EventPlace;
+  history: EventValueHistory | null;
 }): EntityChoice[] {
   const entityId = entity.entityId;
   const { types, left } = eventTypesOf(entity);
   const isReceivedKnown = !catalog || EVENT_RECEIVED in catalog.triggers;
+  const withValues = sendsEventValues(entity);
   const byKind: EntityChoice[] = isReceivedKnown
     ? types.map((type) => ({
         label: { key: "eventType", state: type, attribute: EVENT_TYPE },
@@ -288,8 +308,18 @@ function eventTriggerChoices({
           target: { entity_id: entityId },
           options: { [EVENT_TYPE]: [type] },
         },
+        ...(withValues ? valueStage({ entity, history, eventType: type, place }) : {}),
       }))
     : [];
+  // Where a value cannot be checked, the user still reads why
+  if (withValues && byKind.length > 0 && place !== "when") {
+    byKind.push({
+      label: { key: "eventValueOnly" },
+      sub: { key: place === "wait" ? "eventValueOnlyWait" : "eventValueOnlyLane" },
+      item: {},
+      isDisabled: true,
+    });
+  }
 
   const isTooOld = !isReceivedKnown && types.length > 0;
   const any: EntityChoice = {
@@ -306,6 +336,51 @@ function eventTriggerChoices({
   return [...byKind, any, ...unavailableChoice(entity)];
 }
 
+/**
+ * A kind of an entity that sends values (Fund 18): in the flow's "Wenn" one with values, and one
+ * never seen, ask next which value; one that came without values goes in at once. Elsewhere the
+ * trigger goes in at once and says it comes for every value.
+ */
+function valueStage({
+  entity,
+  history,
+  eventType,
+  place,
+}: {
+  entity: EntityOption;
+  history: EventValueHistory | null;
+  eventType: string;
+  place: EventPlace;
+}): Pick<EntityChoice, "sub" | "eventStage"> {
+  const knowledge = knowledgeOf({ entity, history, eventType });
+  const keys = knowledgeKeys({ entity, history, eventType });
+  if (knowledge === "plain") return { sub: { key: "eventPlain" } };
+  if (place !== "when") {
+    return knowledge === "values" ? { sub: { key: "eventEvery", params: { keys } } } : {};
+  }
+
+  return {
+    sub: knowledge === "values" ? { key: "eventAsks", params: { keys } } : { key: "eventNever" },
+    eventStage: { eventType },
+  };
+}
+
+/** The value names of a kind, for a line: "button", "direction, speed". */
+function knowledgeKeys({
+  entity,
+  history,
+  eventType,
+}: {
+  entity: EntityOption;
+  history: EventValueHistory | null;
+  eventType: string;
+}): string {
+  const seen = history?.types.find((type) => type.eventType === eventType)?.keys ?? [];
+  const keys = seen.length > 0 ? seen : Object.keys(entity.eventValues ?? {});
+
+  return keys.join(", ");
+}
+
 /** The second line of "Beliebiges Ereignis": why no kinds are offered, or that some are left out. */
 function anyEventSub({ isTooOld, left }: { isTooOld: boolean; left: number }): string {
   if (isTooOld) return "eventsLater";
@@ -316,11 +391,17 @@ function anyEventSub({ isTooOld, left }: { isTooOld: boolean; left: number }): s
 function triggerChoices({
   entity,
   catalog,
+  place,
+  history,
 }: {
   entity: EntityOption;
   catalog: EditorCatalog | null;
+  place: EventPlace;
+  history: EventValueHistory | null;
 }): EntityChoice[] {
-  if (entity.domain === EVENT_DOMAIN) return eventTriggerChoices({ entity, catalog });
+  if (entity.domain === EVENT_DOMAIN) {
+    return eventTriggerChoices({ entity, catalog, place, history });
+  }
 
   const obvious = obviousTriggers(entity);
 
@@ -467,6 +548,10 @@ export type EntityFitOptions = {
   entity: EntityOption;
   section: BlockSection;
   catalog: EditorCatalog | null;
+  /** Where a trigger goes; the flow's own "Wenn" when left out. */
+  place?: EventPlace;
+  /** What HA's history says an event entity sent (Fund 18); null while unknown. */
+  eventHistory?: EventValueHistory | null;
 };
 
 /**
@@ -475,10 +560,20 @@ export type EntityFitOptions = {
  * Sensors cannot be told to do anything; they say why instead. A disabled entity goes nowhere
  * (HA does not load it); it may still be dragged onto a folder (0.17.0, Fund 8).
  */
-export function entityFit({ entity, section, catalog }: EntityFitOptions): EntityFit {
+export function entityFit({
+  entity,
+  section,
+  catalog,
+  place = "when",
+  eventHistory = null,
+}: EntityFitOptions): EntityFit {
   if (entity.isDisabled) return { reason: "disabled" };
-  if (section === "trigger") return { choices: triggerChoices({ entity, catalog }) };
+  if (section === "trigger") {
+    return { choices: triggerChoices({ entity, catalog, place, history: eventHistory }) };
+  }
   if (section === "condition") {
+    // An event's values are checked in "Dann", never here: it would hold for every trigger
+    if (sendsEventValues(entity)) return { reason: "eventCondition" };
     // A scene, a button or an event only knows when it last fired; there is nothing to check
     if (MOMENT_DOMAINS.has(entity.domain)) return { reason: "noCondition" };
     return { choices: conditionChoices(entity) };

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
-import { defineComponent, ref } from "vue";
+import { defineComponent, nextTick, ref } from "vue";
 
 import { i18n } from "@/i18n";
 import type { ChipEdit, DisplayBlock, FlowChange } from "@/types/editor";
@@ -145,5 +145,39 @@ describe("the block menu's description (Fund 17)", () => {
     const { options } = menuFor({ isWithoutDescription: true });
 
     expect(options.some((option) => option.value === "describe")).toBe(false);
+  });
+});
+
+describe("a menu that fills in while it is open (0.17.0, Fund 18)", () => {
+  it("takes new lines into the open menu, and stops once another opens", async () => {
+    const { popover } = setup({});
+    const lines = ref([{ value: "a", label: "A" }]);
+    const optionsOf = () => {
+      const editor = popover.openEdit.value?.edit.editor;
+      return editor?.type === "choice" ? editor.options.map((option) => option.value) : null;
+    };
+
+    popover.openMenu({
+      title: "Werte",
+      options: () => lines.value,
+      anchor: document.body,
+      onPick: () => {},
+    });
+    const key = popover.openEdit.value?.key;
+    lines.value = [...lines.value, { value: "b", label: "B" }];
+    await nextTick();
+
+    expect(optionsOf()).toEqual(["a", "b"]);
+    expect(popover.openEdit.value?.key).toBe(key);
+
+    popover.openMenu({
+      title: "Andere",
+      options: [{ value: "x", label: "X" }],
+      anchor: document.body,
+      onPick: () => {},
+    });
+    lines.value = [...lines.value, { value: "c", label: "C" }];
+    await nextTick();
+    expect(optionsOf()).toEqual(["x"]);
   });
 });

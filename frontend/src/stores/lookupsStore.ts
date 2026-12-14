@@ -162,6 +162,7 @@ export const useLookupsStore = defineStore("lookups", () => {
       if (entity.unit !== next.unit) entity.unit = next.unit;
       if (entity.deviceClass !== next.deviceClass) entity.deviceClass = next.deviceClass;
       if (entity.eventType !== next.eventType) entity.eventType = next.eventType;
+      if (!sameValues(entity.eventValues, next.eventValues)) entity.eventValues = next.eventValues;
     }
   }
 
@@ -182,3 +183,15 @@ export const useLookupsStore = defineStore("lookups", () => {
     applyStates,
   };
 });
+
+/** Same values of an event (Fund 18), or both none. */
+function sameValues(
+  first: Record<string, string> | undefined,
+  second: Record<string, string> | undefined,
+): boolean {
+  if (!first || !second) return first === second;
+  const keys = Object.keys(first);
+  return (
+    keys.length === Object.keys(second).length && keys.every((key) => first[key] === second[key])
+  );
+}

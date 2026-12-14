@@ -245,6 +245,7 @@
     </p>
 
     <p v-if="block.isUnknown" class="flow-block__hint">{{ t("flow.unknownHint") }}</p>
+    <p v-if="eventLine" class="flow-block__hint" data-event-check>{{ eventLine }}</p>
     <!-- Only where the rest of the flow can be changed; a read-only flow says so once above -->
     <p v-if="block.readOnly && editing?.isEditable.value" class="flow-block__hint">
       {{ t(READ_ONLY_HINTS[block.readOnly]) }}
@@ -314,7 +315,7 @@ import AddBlockButton from "./AddBlockButton.vue";
 import FlowBlockChip from "./FlowBlockChip.vue";
 import FlowBlockRunNote from "./FlowBlockRunNote.vue";
 import { RECIPE_MARKS } from "../blueprints/recipeMarks";
-import { FLOW_EDITING, FLOW_FOLDS, FLOW_RUN_STATES } from "./flowEditing";
+import { FLOW_EDITING, FLOW_EVENT_LINES, FLOW_FOLDS, FLOW_RUN_STATES } from "./flowEditing";
 
 const JSON_INDENT = 2;
 
@@ -361,6 +362,9 @@ const runState = computed(() => runStates?.value?.get(props.block.id) ?? null);
 
 // ---- Folding (0.17.0, Fund 16) and the description (Fund 17)
 const folds = inject(FLOW_FOLDS, null);
+// An event trigger of an entity that sends values says what is checked (0.17.0, Fund 18)
+const eventLines = inject(FLOW_EVENT_LINES, null);
+const eventLine = computed(() => eventLines?.value.get(props.block.id) ?? null);
 const isFoldable = computed(() => Boolean(folds) && canFold(props.block));
 const isFolded = computed(() => isFoldable.value && Boolean(folds?.isFolded(props.block.id)));
 const foldLabel = computed(() =>

@@ -430,6 +430,30 @@ have nothing to check (`noCondition`).
   line is read. "Und nur wenn" says "Hat keinen Zustand …" like a button (`MOMENT_DOMAINS`), "Dann"
   says it knows no action. The backend sends at most 500 values per list, each at most 255 characters
   (`lookups/value-lists.ts`).
+- **Event values** (a dimmer that sends `button: up`, a dial with `direction` and `speed`; 0.17.0,
+  Fund 18, generic, no device names): an event entity "sends values" when its attributes hold keys
+  besides `event_type`, `event_types` and HA's own (`EVENT_OWN_ATTRIBUTES` in
+  `lookups/event-values.ts`; only text values, at most 10 keys, each at most 255 characters). Form b
+  (owner 14.12.): one `event.received` trigger per kind with HA's trigger `id`, the value checked by a
+  "Wenn / Dann" in "Dann": `if: [{condition: trigger, id}, {condition: state, entity_id, attribute,
+  state}]`, `then: []`. Never in "Und nur wenn" (`entityFit` gives `eventCondition`, grey with the
+  reason). On "Wenn" a kind of such an entity opens a second menu (`eventStage`,
+  `composables/flow/useEventValueMenu.ts`): the values HA's history saw for that kind ("Nur bei up",
+  pairs "direction ist right · speed ist step" become two conditions), "Wert selbst eintragen" (a
+  condition with an empty state, the block says the value is missing) and "Bei jedem „…“" (only the
+  trigger). History: `GET /api/entities/:entityId/event-values` (10 days, newest 500 events,
+  `eventValuesStore`, 5 min cache); the menu waits up to 1.5 s for it, loading starts when a drag begins
+  or the menu opens. **Live learning** (new pattern, owner 14.12.): while the menu is open, values that
+  arrive by the live stream (`events` in `states`, see [live-updates.md](live-updates.md)) appear as
+  choices, marked "Gerade gekommen"; the note "Fehlt eine Taste? Drück sie jetzt …" says that existing
+  automations still react ("Taste" only when the key is `button`, else neutral). `planEventCheck`
+  (`utils/flow/eventChecks.ts`) finds an existing trigger for entity + kind (gives it an `id` if it has
+  none) and adds only the if/then; the same value twice only flashes the existing check with a toast.
+  The trigger shows a line (`useEventCheckLines`, `data-event-check`): "Kommt bei jedem „button“.
+  Geprüft in „Dann“: up; down." or, unchecked, which attribute holds the value. "Warten auf" (wait for
+  trigger) and a blueprint place lane offer the kind only; the value stage stays grey with a line that
+  an if/then after it checks (Leitstand A, B). A blueprint's own flow works like an automation. The
+  same steps from the list drop, the context menu "Hinzufügen zu …" and "Wohin genau?".
 - **Also often used** (`isCommon`, triggers only): where a menu opens anyway, up to three more come below
   the obvious ones under a heading: "Zustand ändert sich" (any real change), a state that lasts five
   minutes (no motion, open, on, away, above), and "nicht erreichbar" for five minutes, only for something
