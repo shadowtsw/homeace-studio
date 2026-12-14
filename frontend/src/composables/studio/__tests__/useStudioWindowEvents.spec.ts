@@ -21,6 +21,7 @@ function draft(changed: boolean): OwnDraft {
     fallbacks: {},
     missing: [],
     ops: [],
+    baseHash: null,
   };
 }
 
