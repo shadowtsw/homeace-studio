@@ -138,6 +138,14 @@ async function show(target: WhatsNewTarget): Promise<void> {
     flashElement(document.querySelector(target === "battery" ? ".checkup-card" : ".checkup-list"));
   }
 
+  // The Blueprints page in the Navigation (0.17), like the check-up: its list, no blueprint open
+  if (target === "blueprints") {
+    studio.selectCategory(CATEGORY_FILTER.blueprints);
+    studio.selectEntry(null);
+    await nextTick();
+    flashElement(document.querySelector(".blueprint-list"));
+  }
+
   // Entities come on top of what is shown, so the entries stay next to them
   if (target === "entities") {
     if (!studio.isShowingEntities) studio.toggleListScope("entities");

@@ -5,34 +5,18 @@ HomeAce reads HA blueprints (automation and script), shows them as a recipe ("Re
 writes a blueprint again, or fills it in to an automation or script. A recipe also comes from an
 existing automation ("Blueprint daraus machen").
 
-**Status (0.17, in build):** the core (`core/blueprints/`) is done with tests: reader, gate, recipe,
-form model, room presets, formulas, "Je nachdem", YAML writer, dry-run interface. The backend
-(package 2) lists, reads, checks, imports and deletes blueprints ([api.md](../api.md#blueprints-apiblueprints)),
-makes automations and scripts from one, changes their values, delivers the device facts, and keeps
-own blueprints with versions and frozen copies. The UI (package 3) has the navigation node
-"Blueprints" with the list (A1), a blueprint as recipe card and flow (A2), filling one in (A3) and
-changing the values of a finished flow (A4); package 4 adds "Blueprint holen" from a link, a file or
-a pasted text (A5); a missing file shows under "Nicht nutzbar" and the check-up has the card "Steht
-still". The rest package adds: the mode row read-only in a recipe (changed only in an own
-blueprint, 0.17.0 demo finding 2), tiles that name the thing ("ein
-Bewegungsmelder"), navigation counts of what fits, labels and "Gleich einschalten" when creating,
-helpers in place of a value, "Nur meine" in a finished entry of a large blueprint. Package 5 adds
-"Blueprint daraus machen" (B), editing an own blueprint and its flow (E, E2) and "Automation auf die
-Blueprint umstellen" right after B (owner 08.12., "nur A"; no ⋮ entry for other automations). D1
-adds "Je nachdem" (rows of conditions, the first that fits wins, with "Ausprobieren") in A3 and A4.
-Package 6 adds the versions of own blueprints: the dialog "Für welche Automationen soll Version N
-gelten?" when saving, the tab "Versionen" with compare and "Version N zurückholen …" (E3 a), the
-version in "Aus Blueprint: …" and in the list row's tooltip (E3 b), "Auf Version N umstellen …" from
-the automation's head, "Benutzt von" and the check-up (E3 c), "Datei entfernen" for a frozen copy
-nobody uses (E3 d), and "Läuft gerade" in the save line. Point 6 adds own steps in a place (a lane
-with the app's flow editor inside the blueprint's flow, A3 and A4), YAML fields for inputs without
-a field of their own (read in the backend's worker), and a warning when a newer version drops a place
-that has own steps. Sharing (owner 11.12., dummy version 85) adds "Teilen" for own blueprints with
-the page "Blueprint teilen" and the card "Identität" (name, explanation, author, source) on every own
-blueprint ([Sharing an own blueprint](#sharing-an-own-blueprint)). Review finding R36-12 adds "Löschen" for
-every blueprint file (own, imported, unusable; not a missing one) in its head and in the list's
-context menu ([Deleting a blueprint](#deleting-a-blueprint)).
-Not yet: helpers for durations, "Ansehen, was sich ändert" before replacing a blueprint.
+**Status: released with 0.17.0.** The core lives in `core/blueprints/` (reader, gate, recipe, form model, room
+presets, formulas, "Je nachdem", YAML writer, dry-run interface); the backend lists, reads, checks, imports,
+writes and deletes blueprints ([api.md](../api.md#blueprints-apiblueprints)). In the UI: the navigation node
+"Blueprints" with the list, a blueprint as recipe card and flow, filling one in and changing the values of a
+finished flow (A1–A4), "Blueprint holen" from a link, a file or a text (A5), "Blueprint daraus machen" and
+editing an own blueprint with its flow and mode (B, E, E2), "Automation auf die Blueprint umstellen" right after
+B, "Je nachdem" with "Ausprobieren" (D1), own steps in places and YAML fields, the versions of own blueprints
+with frozen copies (E3 a–d), "Teilen" with the card "Identität", and deleting a blueprint nothing uses. The
+sections below describe each part. Not yet (0.17.x and later, see the roadmap in internals): new features picked
+one by one and a target version when switching, versions of imported blueprints (pool #22), device blocks turned
+into entity blocks when making a blueprint, helpers for durations, "Ansehen, was sich ändert" before replacing a
+blueprint.
 
 ## Words
 
