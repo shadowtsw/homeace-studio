@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 
+import { makeSlot } from "@/core/blueprints/ownEdit";
 import { INGREDIENT_ROLE, type Ingredient, type Recipe } from "@/core/blueprints/recipe";
 import type { OwnVersionRow } from "@/services/blueprintsService";
 
 import {
   TARGET_HINT,
   changesSince,
+  emptiedPlaces,
   isBehind,
   planNotices,
   sameNotices,
@@ -132,6 +134,41 @@ describe("version targets", () => {
     expect(valuesFor({ door: "binary_sensor.tuer", delay: 5 }, v3)).toEqual({
       door: "binary_sensor.tuer",
     });
+  });
+});
+
+describe("a new empty place where fixed steps were (0.17-Fund 15)", () => {
+  // oxlint-disable-next-line unicorn/no-thenable
+  const branch = { if: [], then: [{ event: "a" }, { event: "b" }] };
+  const v1 = { ...recipe(), flow: { actions: [branch] } } as Recipe;
+  const v2 = (wanted: { from: number; count: number; keepSteps?: boolean }): Recipe => {
+    const made = makeSlot(v1, { listPath: "actions.0.then", name: "Taste 1 kurz", ...wanted });
+    if (!made.isOk) throw new Error(made.problem);
+    return made.recipe;
+  };
+  const rowsFor = (next: Recipe) =>
+    targetRows({
+      plan: [{ entityId: "automation.taste", missing: [], unused: [], number: 1 }],
+      next,
+      before: () => v1,
+      running: new Set(),
+    });
+
+  it("B (empty): says the fixed steps stop there and does not pick the row at the start", () => {
+    const rows = rowsFor(v2({ from: 0, count: 2 }));
+    expect(rows[0]?.hints).toEqual([{ kind: TARGET_HINT.emptiedSteps, names: ["Taste 1 kurz"] }]);
+    expect(startPicks(rows).size).toBe(0);
+  });
+
+  it("A (added next to the steps) and C (steps as the default) take nothing away", () => {
+    expect(emptiedPlaces(v2({ from: 2, count: 0 }), v1)).toEqual([]);
+    expect(emptiedPlaces(v2({ from: 0, count: 2, keepSteps: true }), v1)).toEqual([]);
+    expect(rowsFor(v2({ from: 2, count: 0 }))[0]?.hints).toEqual([{ kind: TARGET_HINT.fits }]);
+  });
+
+  it("a place the old version had already is no news", () => {
+    const next = v2({ from: 0, count: 2 });
+    expect(emptiedPlaces(next, next)).toEqual([]);
   });
 });
 

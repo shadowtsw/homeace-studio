@@ -2284,6 +2284,10 @@ export default {
           "{names}: die eigenen Schritte hier laufen in Version {number} nicht mehr mit. Ohne Haken bleibt sie auf ihrer Version.",
         lostStepsMove:
           "{names}: die eigenen Schritte hier gibt es in Version {number} nicht mehr, sie fallen beim Umstellen weg. Der Stand davor bleibt in den Versionen der Automation.",
+        emptiedStepsSave:
+          "{names}: in Version {number} ein leerer Platz, wo jetzt feste Schritte stehen. Sie laufen dort nicht mehr. Ohne Haken bleibt sie auf ihrer Version.",
+        emptiedStepsMove:
+          "{names}: in Version {number} ein leerer Platz, wo jetzt feste Schritte stehen. Sie laufen nach dem Umstellen nicht mehr, bis du dort eigene einsetzt. Der Stand davor bleibt in den Versionen der Automation.",
         runningSave: "Läuft gerade: Speichern bricht den Durchlauf ab",
         runningMove: "Läuft gerade: Umstellen bricht den Durchlauf ab",
         fits: "Passt",

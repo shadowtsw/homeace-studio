@@ -631,6 +631,10 @@ personal) and "Door left open" (a phone, a sensor in a formula, an address with 
   own steps, the dialog "Für welche Automationen soll Version N gelten?" warns apart from other
   values (`TARGET_HINT.lostSteps`) and does not pick that row at the start; "Wert eintragen …" says
   it above the tiles. Moving still works on purpose; the state before is kept as a version.
+  The same holds for a new empty place where the version an automation runs on has fixed steps
+  (0.17-Fund 15, B "Leer lassen"): `TARGET_HINT.emptiedSteps` ("ein leerer Platz, wo jetzt feste
+  Schritte stehen"), not picked at the start (`emptiedPlaces` in `versionTargets.ts`; a place added
+  next to the steps or one with the steps as its default takes nothing away and says nothing).
 - **Things are never fixed, slots neither** (`fixIngredient` refuses). From an automation, every thing
   becomes a required ingredient; `sun.sun` stays fixed (same in every home). The same entity at several
   places is one ingredient with several places, also when one place is a target that only names it

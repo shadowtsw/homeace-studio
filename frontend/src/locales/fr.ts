@@ -2310,6 +2310,10 @@ const fr: MessageSchema = {
           "{names} : les propres étapes ici ne s’exécutent plus dans la version {number}. Non cochée, elle reste sur sa version.",
         lostStepsMove:
           "{names} : la version {number} n’a plus les propres étapes ici, le passage les supprime. L’état d’avant reste dans les versions de l’automatisation.",
+        emptiedStepsSave:
+          "{names} : la version {number} a un emplacement vide là où se trouvent maintenant des étapes fixes. Elles ne s’y exécutent plus. Non cochée, elle reste sur sa version.",
+        emptiedStepsMove:
+          "{names} : la version {number} a un emplacement vide là où se trouvent maintenant des étapes fixes. Après le passage, elles ne s’exécutent plus tant que vous n’y mettez pas les vôtres. L’état d’avant reste dans les versions de l’automatisation.",
         runningSave: "En cours : enregistrer interrompt l’exécution",
         runningMove: "En cours : passer interrompt l’exécution",
         fits: "Convient",

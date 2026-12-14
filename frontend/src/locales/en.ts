@@ -2254,6 +2254,10 @@ const en: MessageSchema = {
           "{names}: the own steps here no longer run in version {number}. Unticked, it stays on its version.",
         lostStepsMove:
           "{names}: version {number} no longer has the own steps here, moving drops them. The state before stays in the automation's versions.",
+        emptiedStepsSave:
+          "{names}: version {number} has an empty place where fixed steps are now. They no longer run there. Unticked, it stays on its version.",
+        emptiedStepsMove:
+          "{names}: version {number} has an empty place where fixed steps are now. After moving they no longer run until you put your own there. The state before stays in the automation's versions.",
         runningSave: "Running right now: saving ends the run",
         runningMove: "Running right now: moving ends the run",
         fits: "Fits",
