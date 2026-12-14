@@ -660,6 +660,7 @@ export default {
       menuLabel: "Baustein-Menü",
       up: "Nach oben",
       down: "Nach unten",
+      moveTo: "Verschieben nach …",
       duplicate: "Duplizieren",
       disable: "Deaktivieren (bleibt erhalten)",
       enable: "Aktivieren",
@@ -671,6 +672,28 @@ export default {
       describePlaceholder: "Kurz notieren, was hier passiert",
       describeTooLong:
         "Höchstens {max} Zeichen, jetzt {count}. Enter übernimmt erst, wenn es kürzer ist.",
+    },
+    move: {
+      title: "„{name}“ verschieben",
+      atEnd: "Ans Ende von …",
+      section: "Abschnitt",
+      folded: "{context} · eingeklappt, klappt dann auf",
+      here: "Liegt schon hier; „Nach oben / Nach unten“ verschiebt darin",
+      inSelf: "Liegt in diesem Baustein selbst",
+      sign: {
+        here: "Loslassen: hierher verschieben",
+        section: "Loslassen: verschieben nach „{name}“",
+        branch: "Loslassen: verschieben nach „{branch}“ · {context}",
+      },
+      why: {
+        self: "Ein Baustein kann nicht in sich selbst.",
+        same: "Liegt schon hier",
+        actionCondition: "Eine Aktion prüft nichts. Sie passt in „Dann“ und in Aktionen-Zweige.",
+        actionTrigger: "Eine Aktion löst nichts aus. Sie passt in „Dann“ und in Aktionen-Zweige.",
+        conditionAction: "Eine Bedingung kann hier nichts tun.",
+        conditionTrigger: "Eine Bedingung löst nichts aus.",
+        trigger: "Ein Auslöser passt nur unter „Wenn“ und in „Warten bis“.",
+      },
     },
     fold: {
       expand: "Aufklappen",
@@ -2868,6 +2891,8 @@ export default {
       deviceOnlyTile: "Ein Gerät passt nur in eine Kachel",
       /** A blueprint anywhere but on a folder. */
       blueprintOnlyFolder: "Eine Blueprint geht nur auf einen Ordner",
+      /** A block of a flow anywhere but in its own flow (0.17.0, Fund 14). */
+      blockOnlyFlow: "Ein Baustein bleibt in seinem Ablauf",
       tileTaken: "Ist schon in „{name}“",
       tileMisfit: "Passt nicht zu „{name}“",
       tileNoThing: "„{name}“ nimmt nichts aus der Liste",

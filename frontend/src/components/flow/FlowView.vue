@@ -1,6 +1,7 @@
 <template>
-  <!-- Plain entities from the list can be dropped on the sections and their branches. -->
-  <div v-drop-zone="entityDrop.zone" class="flow-view">
+  <!-- Plain entities from the list can be dropped on the sections and their branches, and the
+       flow's own blocks moved between them (0.17.0, Fund 14). -->
+  <div v-drop-zone="drops.zone" class="flow-view">
     <!-- Loading: a thin bar at the top (styles/busy.css) next to the text -->
     <div v-if="isLoading" class="busy-bar" aria-hidden="true" />
     <p v-if="isLoading" class="flow-view__state">{{ t("flow.loading") }}</p>
@@ -43,7 +44,7 @@
           <small>{{ section.hint }}</small>
           <!-- Steps aside while the chip at the pointer says the same -->
           <span
-            v-if="dropSigns[section.key] && entityDrop.chipSection.value !== section.add.section"
+            v-if="dropSigns[section.key] && drops.chipSection.value !== section.add.section"
             class="flow-view__drop-sign"
             :class="{ 'flow-view__drop-sign--no': !dropSigns[section.key]?.isOk }"
           >
@@ -55,7 +56,7 @@
         </div>
         <div
           class="flow-view__blocks"
-          :class="{ 'flow-view__blocks--drop': entityDrop.hoverKey.value === dropKey(section.add) }"
+          :class="{ 'flow-view__blocks--drop': drops.hoverKey.value === dropKey(section.add) }"
           :data-drop-key="dropKey(section.add)"
         >
           <FlowBlock
@@ -70,6 +71,21 @@
       </section>
       <p v-if="isEditable" class="flow-view__note">{{ t("flow.editHint") }}</p>
     </template>
+
+    <!-- Where a dragged block would go: a line between two blocks -->
+    <Teleport to="body">
+      <div
+        v-if="blockDrop.line.value"
+        class="flow-insert-line"
+        aria-hidden="true"
+        data-insert-line
+        :style="{
+          left: `${blockDrop.line.value.left}px`,
+          top: `${blockDrop.line.value.top}px`,
+          width: `${blockDrop.line.value.width}px`,
+        }"
+      />
+    </Teleport>
 
     <ChipEditorPopover
       v-if="openEdit"
@@ -97,6 +113,8 @@ import { useI18n } from "vue-i18n";
 
 import SegmentedControl from "@/components/common/SegmentedControl.vue";
 import { vDropZone } from "@/composables/dragDrop/useDragSession";
+import { useFlowBlockDrop } from "@/composables/dragDrop/useFlowBlockDrop";
+import { useFlowDrops } from "@/composables/dragDrop/useFlowDrops";
 import { useFlowEntityDrop, type DropSign } from "@/composables/dragDrop/useFlowEntityDrop";
 import { useBlockDescription } from "@/composables/flow/useBlockDescription";
 import { useEventCheckLines } from "@/composables/flow/useEventCheckLines";
@@ -223,6 +241,7 @@ const {
   onChange: sendChange,
   removeNote: toRef(props, "removeNote"),
   onDescribe: startDescribing,
+  onMoveTo: (options) => blockDrop.openMoveMenu(options),
   extras: toRef(props, "blockExtras"),
 });
 
@@ -240,10 +259,21 @@ const entityDrop = useFlowEntityDrop({
   emitChange: closeAndEmit,
   folds,
 });
+// The flow's own blocks, dragged or moved by "Verschieben nach …" (0.17.0, Fund 14)
+const blockDrop = useFlowBlockDrop({
+  flow: toRef(props, "flow"),
+  isEditable: toRef(props, "isEditable"),
+  emitChange: closeAndEmit,
+  openMenu,
+  folds,
+  sectionTitle: (section) =>
+    sections.value.find((item) => item.add.section === section)?.title ?? section,
+});
+const drops = useFlowDrops({ entityDrop, blockDrop });
 const { sections, dropSigns } = useFlowSections({
   flow: toRef(props, "flow"),
   kind: toRef(props, "kind"),
-  signFor: entityDrop.signFor,
+  signFor: drops.signFor,
 });
 
 /** Fitting sections light up, the others step back, unless a list inside takes the entity. */
@@ -268,8 +298,10 @@ provide(FLOW_EDITING, {
   openAddMenu,
   openBlockMenu,
   openTypePicker,
-  dropHoverKey: entityDrop.hoverKey,
-  dropOpenKeys: entityDrop.openKeys,
+  dropHoverKey: drops.hoverKey,
+  dropOpenKeys: drops.openKeys,
+  pressBlock: blockDrop.press,
+  liftedId: blockDrop.liftedId,
   describingId,
   describe,
   stopDescribing,

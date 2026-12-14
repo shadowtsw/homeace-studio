@@ -648,6 +648,7 @@ const en: MessageSchema = {
       menuLabel: "Block menu",
       up: "Move up",
       down: "Move down",
+      moveTo: "Move to …",
       duplicate: "Duplicate",
       disable: "Disable (kept)",
       enable: "Enable",
@@ -658,6 +659,30 @@ const en: MessageSchema = {
       describeHint: "A note in the head, also seen when collapsed",
       describePlaceholder: "Note briefly what happens here",
       describeTooLong: "At most {max} characters, now {count}. Enter takes it once it is shorter.",
+    },
+    move: {
+      title: "Move “{name}”",
+      atEnd: "To the end of …",
+      section: "Section",
+      folded: "{context} · collapsed, opens then",
+      here: "It is here already; “Move up / Move down” moves it within",
+      inSelf: "Lies in this block itself",
+      sign: {
+        here: "Let go: move here",
+        section: "Let go: move to “{name}”",
+        branch: "Let go: move to “{branch}” · {context}",
+      },
+      why: {
+        self: "A block cannot go into itself.",
+        same: "It is here already",
+        actionCondition:
+          "An action checks nothing. It fits into “Then” and into branches of actions.",
+        actionTrigger:
+          "An action triggers nothing. It fits into “Then” and into branches of actions.",
+        conditionAction: "A condition can do nothing here.",
+        conditionTrigger: "A condition triggers nothing.",
+        trigger: "A trigger fits only under “When” and into “Wait until”.",
+      },
     },
     fold: {
       expand: "Expand",
@@ -2832,6 +2857,8 @@ const en: MessageSchema = {
       deviceOnlyTile: "A device only goes into a tile",
       /** A blueprint anywhere but on a folder. */
       blueprintOnlyFolder: "A blueprint only goes onto a folder",
+      /** A block of a flow anywhere but in its own flow (0.17.0, Fund 14). */
+      blockOnlyFlow: "A block stays in its flow",
       tileTaken: "Already in “{name}”",
       tileMisfit: "Does not fit “{name}”",
       tileNoThing: "“{name}” takes nothing from the list",

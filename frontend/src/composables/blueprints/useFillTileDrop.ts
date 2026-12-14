@@ -86,12 +86,17 @@ export function useFillTileDrop(): FillTileDrop {
     if (known) return known;
     const zone: DropZone = {
       ready(drag) {
+        // A block of a flow stays in its flow (0.17.0, Fund 14): refused by name
+        if (drag.kind === DRAG_KIND.block) return DROP_READY.no;
         const dragged = tileDraggedOf(drag);
         const answer = dragged ? answerFor(key, dragged) : null;
         if (!answer) return DROP_READY.none;
         return "refusal" in answer ? DROP_READY.no : DROP_READY.ok;
       },
       over(drag) {
+        if (drag.kind === DRAG_KIND.block) {
+          return { text: t("drag.why.blockOnlyFlow"), isOk: false, isSingle: true };
+        }
         const dragged = tileDraggedOf(drag);
         const answer = dragged ? answerFor(key, dragged) : null;
         if (!answer) return null;

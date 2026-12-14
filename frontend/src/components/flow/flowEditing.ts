@@ -19,10 +19,14 @@ export type FlowEditing = {
   openBlockMenu: (options: { block: DisplayBlock; anchor: HTMLElement }) => void;
   /** Opens the list of block types to add to a list. */
   openTypePicker: (options: { target: AddTarget; anchor: HTMLElement }) => void;
-  /** The list a dragged entity would land in (`data-drop-key`); null while nothing drags. */
-  dropHoverKey: Ref<string | null>;
-  /** Lists of another kind than their section that take the dragged entity (a Wenn's conditions). */
-  dropOpenKeys: Ref<ReadonlySet<string>>;
+  /** The list a dragged entity or block would land in (`data-drop-key`); null while nothing drags. */
+  dropHoverKey: Readonly<Ref<string | null>>;
+  /** Lists of another kind than their section that take what is dragged (a Wenn's conditions). */
+  dropOpenKeys: Readonly<Ref<ReadonlySet<string>>>;
+  /** Call on a block head's pointerdown: after 10 px the block is dragged (0.17.0, Fund 14). */
+  pressBlock?: (options: { event: PointerEvent; block: DisplayBlock; name?: string }) => void;
+  /** The block being dragged out of this flow: it stays pale at its place. */
+  liftedId?: Readonly<Ref<string | null>>;
   /** The block whose description is being typed in its head (0.17.0, Fund 17); null for none. */
   describingId: Ref<string | null>;
   /** Takes the typed description: empty removes it. Only the draft changes, not HA. */

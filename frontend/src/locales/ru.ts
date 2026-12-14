@@ -658,6 +658,7 @@ const ru: MessageSchema = {
       menuLabel: "Меню блока",
       up: "Выше",
       down: "Ниже",
+      moveTo: "Переместить в …",
       duplicate: "Дублировать",
       disable: "Отключить (останется)",
       enable: "Включить",
@@ -669,6 +670,28 @@ const ru: MessageSchema = {
       describePlaceholder: "Коротко запишите, что здесь происходит",
       describeTooLong:
         "Не больше {max} символов, сейчас {count}. Enter примет, когда станет короче.",
+    },
+    move: {
+      title: "Переместить «{name}»",
+      atEnd: "В конец …",
+      section: "Раздел",
+      folded: "{context} · свёрнуто, тогда развернётся",
+      here: "Уже здесь; «Выше / Ниже» перемещает внутри",
+      inSelf: "Находится в самом этом блоке",
+      sign: {
+        here: "Отпустить: переместить сюда",
+        section: "Отпустить: переместить в «{name}»",
+        branch: "Отпустить: переместить в «{branch}» · {context}",
+      },
+      why: {
+        self: "Блок нельзя поместить в него самого.",
+        same: "Уже здесь",
+        actionCondition: "Действие ничего не проверяет. Оно подходит для «Тогда» и веток действий.",
+        actionTrigger: "Действие ничего не запускает. Оно подходит для «Тогда» и веток действий.",
+        conditionAction: "Условие здесь ничего не делает.",
+        conditionTrigger: "Условие ничего не запускает.",
+        trigger: "Триггер подходит только для «Когда» и «Ждать, пока».",
+      },
     },
     fold: {
       expand: "Развернуть",
@@ -2877,6 +2900,8 @@ const ru: MessageSchema = {
       deviceOnlyTile: "Устройство подходит только в плитку",
       /** A blueprint anywhere but on a folder. */
       blueprintOnlyFolder: "Проект можно бросить только на папку",
+      /** A block of a flow anywhere but in its own flow (0.17.0, Fund 14). */
+      blockOnlyFlow: "Блок остаётся в своём сценарии",
       tileTaken: "Уже в «{name}»",
       tileMisfit: "Не подходит к «{name}»",
       tileNoThing: "«{name}» ничего не берёт из списка",

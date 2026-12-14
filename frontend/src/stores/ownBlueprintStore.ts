@@ -400,6 +400,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
       case "insert":
         return FLOW_OP.added;
       case "move":
+      case "moveTo":
         return FLOW_OP.moved;
       case "duplicate":
         return FLOW_OP.duplicated;

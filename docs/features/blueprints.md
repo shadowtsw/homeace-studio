@@ -428,6 +428,11 @@ personal) and "Door left open" (a phone, a sensor in a formula, an address with 
   anlegen". A blueprint that fails the check stays open and says why. Every other place (areas,
   "Ohne Kategorie", flows, scenes, groups, the groups of an own blueprint) refuses it in grey and
   never treats the key as an entry.
+- **Moving steps (0.17.0, Fund 14, owner F4).** In the flow of an own blueprint a block moves like in
+  an automation: grabbed at its head, into a list of its kind ([flow-editor.md](flow-editor.md#moving-blocks-0170-fund-14)),
+  or "⋮ → Verschieben nach …"; a place for own steps moves like a step. A value chip that drags
+  itself into the recipe stays its own handle. While filling in, the steps of a place move within
+  that place only; the groups of the recipe and the fill tiles refuse a block by name.
 - **"Aus Blueprint …" (0.17, owner 08.12.).** No button of its own (the dummy A3 version 38 has one
   in the list head): a line in "+ Neu" of the list and in a folder's context menu, right under
   "Unterordner anlegen". Both open the same step, the next step of the one context menu

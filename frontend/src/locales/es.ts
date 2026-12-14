@@ -658,6 +658,7 @@ const es: MessageSchema = {
       menuLabel: "Menú del bloque",
       up: "Subir",
       down: "Bajar",
+      moveTo: "Mover a …",
       duplicate: "Duplicar",
       disable: "Desactivar (se conserva)",
       enable: "Activar",
@@ -669,6 +670,30 @@ const es: MessageSchema = {
       describePlaceholder: "Anota brevemente qué pasa aquí",
       describeTooLong:
         "Como máximo {max} caracteres, ahora {count}. Intro lo acepta cuando sea más corto.",
+    },
+    move: {
+      title: "Mover «{name}»",
+      atEnd: "Al final de …",
+      section: "Sección",
+      folded: "{context} · plegado, se abrirá entonces",
+      here: "Ya está aquí; «Subir / Bajar» lo mueve dentro",
+      inSelf: "Está dentro de este mismo bloque",
+      sign: {
+        here: "Suelta: mover aquí",
+        section: "Suelta: mover a «{name}»",
+        branch: "Suelta: mover a «{branch}» · {context}",
+      },
+      why: {
+        self: "Un bloque no puede ir dentro de sí mismo.",
+        same: "Ya está aquí",
+        actionCondition:
+          "Una acción no comprueba nada. Encaja en «Entonces» y en las ramas de acciones.",
+        actionTrigger:
+          "Una acción no activa nada. Encaja en «Entonces» y en las ramas de acciones.",
+        conditionAction: "Una condición no puede hacer nada aquí.",
+        conditionTrigger: "Una condición no activa nada.",
+        trigger: "Un desencadenante solo encaja en «Cuando» y en «Esperar hasta».",
+      },
     },
     fold: {
       expand: "Expandir",
@@ -2861,6 +2886,8 @@ const es: MessageSchema = {
       deviceOnlyTile: "Un dispositivo solo cabe en una tarjeta",
       /** A blueprint anywhere but on a folder. */
       blueprintOnlyFolder: "Un blueprint solo va sobre una carpeta",
+      /** A block of a flow anywhere but in its own flow (0.17.0, Fund 14). */
+      blockOnlyFlow: "Un bloque se queda en su flujo",
       tileTaken: "Ya está en “{name}”",
       tileMisfit: "No encaja en “{name}”",
       tileNoThing: "“{name}” no admite nada de la lista",

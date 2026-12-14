@@ -30,6 +30,11 @@ export const DRAG_KIND = {
    * (fill in, landing there). Every other drop place refuses it by name.
    */
   blueprint: "blueprint",
+  /**
+   * A block of a flow (0.17.0, Fund 14), by its place ("actions.0.then.1"): only the flow it comes
+   * from takes it. Every other drop place refuses it by name.
+   */
+  block: "block",
 } as const;
 export type DragKind = (typeof DRAG_KIND)[keyof typeof DRAG_KIND];
 
@@ -40,6 +45,7 @@ export type DragKind = (typeof DRAG_KIND)[keyof typeof DRAG_KIND];
 const ONLY_ELSEWHERE: Partial<Record<DragKind, string>> = {
   [DRAG_KIND.device]: "drag.why.deviceOnlyTile",
   [DRAG_KIND.blueprint]: "drag.why.blueprintOnlyFolder",
+  [DRAG_KIND.block]: "drag.why.blockOnlyFlow",
 };
 
 /** The refusal's text key for a kind this place does not take by nature; null for the others. */

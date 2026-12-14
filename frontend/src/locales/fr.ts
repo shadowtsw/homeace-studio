@@ -667,6 +667,7 @@ const fr: MessageSchema = {
       menuLabel: "Menu du bloc",
       up: "Monter",
       down: "Descendre",
+      moveTo: "Déplacer vers …",
       duplicate: "Dupliquer",
       disable: "Désactiver (conservé)",
       enable: "Activer",
@@ -678,6 +679,30 @@ const fr: MessageSchema = {
       describePlaceholder: "Noter en bref ce qui se passe ici",
       describeTooLong:
         "{max} caractères au plus, actuellement {count}. Entrée valide dès que c’est plus court.",
+    },
+    move: {
+      title: "Déplacer « {name} »",
+      atEnd: "À la fin de …",
+      section: "Section",
+      folded: "{context} · replié, s’ouvrira alors",
+      here: "Il est déjà ici ; « Monter / Descendre » le déplace à l’intérieur",
+      inSelf: "Se trouve dans ce bloc lui-même",
+      sign: {
+        here: "Relâcher : déplacer ici",
+        section: "Relâcher : déplacer vers « {name} »",
+        branch: "Relâcher : déplacer vers « {branch} » · {context}",
+      },
+      why: {
+        self: "Un bloc ne peut pas aller en lui-même.",
+        same: "Il est déjà ici",
+        actionCondition:
+          "Une action ne vérifie rien. Elle va dans « Alors » et dans les branches d’actions.",
+        actionTrigger:
+          "Une action ne déclenche rien. Elle va dans « Alors » et dans les branches d’actions.",
+        conditionAction: "Une condition ne peut rien faire ici.",
+        conditionTrigger: "Une condition ne déclenche rien.",
+        trigger: "Un déclencheur ne va que sous « Quand » et dans « Attendre que ».",
+      },
     },
     fold: {
       expand: "Déplier",
@@ -2897,6 +2922,8 @@ const fr: MessageSchema = {
       deviceOnlyTile: "Un appareil ne va que dans une tuile",
       /** A blueprint anywhere but on a folder. */
       blueprintOnlyFolder: "Un blueprint ne va que sur un dossier",
+      /** A block of a flow anywhere but in its own flow (0.17.0, Fund 14). */
+      blockOnlyFlow: "Un bloc reste dans son déroulement",
       tileTaken: "Déjà dans « {name} »",
       tileMisfit: "Ne convient pas à « {name} »",
       tileNoThing: "« {name} » ne prend rien de la liste",
