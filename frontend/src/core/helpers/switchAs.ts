@@ -10,7 +10,11 @@ export type SwitchAsKind = (typeof SWITCH_AS_KINDS)[number];
 /** HA uses "Zustand umkehren" (`invert`) only for these; its form offers the field for every kind. */
 export const INVERTIBLE_KINDS: readonly SwitchAsKind[] = ["cover", "lock", "valve"];
 
+/** Whether a value is one of the kinds a switch can show up as. */
+
 export const isSwitchAsKind = (value: unknown): value is SwitchAsKind =>
   (SWITCH_AS_KINDS as readonly unknown[]).includes(value);
+
+/** Whether HA's "Zustand umkehren" applies to this kind. */
 
 export const canInvert = (kind: SwitchAsKind): boolean => INVERTIBLE_KINDS.includes(kind);

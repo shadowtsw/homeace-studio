@@ -59,6 +59,8 @@ export function fixLockOf(ingredient: Ingredient): FixLock | null {
   return null;
 }
 
+/** Whether the place of an ingredient must be filled in (required) or may stay empty (optional). */
+
 export function modeOf(ingredient: Ingredient): PlaceMode {
   return ingredient.role === INGREDIENT_ROLE.required ? PLACE_MODE.required : PLACE_MODE.optional;
 }

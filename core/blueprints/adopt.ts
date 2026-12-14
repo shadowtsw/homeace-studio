@@ -19,6 +19,15 @@ export type AdoptCheck = {
   missing: string[];
 };
 
+/**
+ * Whether the blueprint with these values makes the same flow as the automation has now. A required
+ * value without a value is named instead and nothing is compared.
+ *
+ * @param options.recipe - The own blueprint the automation would switch onto.
+ * @param options.values - The values for its ingredients.
+ * @param options.config - The automation as it is stored (its own keys are left out of the comparison).
+ */
+
 export function checkAdopt({
   recipe,
   values,

@@ -12,7 +12,7 @@ import { entityIdsAsValue } from "./entityValues";
 import { addBridges, bridgesIn, isJinjaName, useVariableForEntity } from "./formulas";
 import { readBlueprint } from "./readBlueprint";
 import { fieldOf, THING_SELECTORS } from "./selectors";
-import { substitute } from "./substitute";
+import { substitute, type SubstituteResult } from "./substitute";
 import { hiddenInputs, visibilityInputs, withoutEmptyValues, type Visible } from "./visibility";
 import {
   copyTree,
@@ -79,6 +79,12 @@ export type Recipe = {
   /** The automation or script with `InputRef`s, without bridges and without `blueprint:`. */
   flow: Raw;
 };
+
+/**
+ * An installed blueprint as a recipe: every input becomes an ingredient (with its field, role and
+ * the bridges its formulas read it through), the body becomes the flow with its `!input` places.
+ * Reading only; the blueprint is not changed.
+ */
 
 export function recipeFromBlueprint(blueprint: BlueprintModel): Recipe {
   const bridges = bridgesIn(blueprint.body);
@@ -236,7 +242,7 @@ export function fillRecipe({
   recipe: Recipe;
   values: Raw;
   own?: Raw;
-}) {
+}): SubstituteResult {
   const blueprint = readRecipeAsBlueprint(recipe);
   return substitute({
     body: blueprint.body,
@@ -634,7 +640,14 @@ function hasThing(target: Raw): boolean {
   });
 }
 
-/** A key from a name, for ingredients: "Bewegungsmelder Flur" → "bewegungsmelder_flur". */
+/**
+ * A key from a name, for ingredients: "Bewegungsmelder Flur" → "bewegungsmelder_flur". Umlauts and ß
+ * become ae, oe, ue, ss; everything else that is no letter or digit becomes "_" (one per run); the
+ * key is cut at 60 characters; an empty result is "zutat"; one that would start with a digit gets
+ * "z_" in front. A key that is taken gets "_2", "_3" … behind it.
+ *
+ * @param taken - The keys already in use.
+ */
 export function keyFromName(name: string, taken: Iterable<string>): string {
   const base =
     name

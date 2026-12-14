@@ -132,6 +132,19 @@ export type HomeFacts = {
   areaIds: string[];
 };
 
+/**
+ * The form for a blueprint's inputs and the values so far: per input its field, its state
+ * (missing, by default, wrong, ok, hidden), the problems with its value, and the groups the form
+ * shows (what must be filled in, what can be plugged in, the settings). The one rule for the
+ * dialog, the check before saving and the app's fill-in form.
+ *
+ * @param options.inputs - The blueprint's inputs, as the form needs them (`formInputsOf`).
+ * @param options.sections - The author's sections, for their `visible` and the settings groups.
+ * @param options.values - What is filled in so far, by input key; empty values count as none.
+ * @param options.home - What HA has, to check entities, devices and areas against.
+ * @returns A new model; nothing is changed in the arguments.
+ */
+
 export function buildForm({
   inputs,
   sections,

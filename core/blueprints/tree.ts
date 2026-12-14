@@ -4,6 +4,8 @@ import { INPUT_TAG, type InputRef } from "./blueprintFormat";
 
 export type Raw = Record<string, unknown>;
 
+/** A plain object: not null and not a list. */
+
 export function isRecord(value: unknown): value is Raw {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -42,6 +44,8 @@ export function isInputRef(value: unknown): value is InputRef {
   const keys = Object.keys(value);
   return keys.length === 1 && keys[0] === INPUT_TAG && typeof value[INPUT_TAG] === "string";
 }
+
+/** `{ "!input": key }`: the reference a blueprint's body holds in place of a value. */
 
 export function inputRef(key: string): InputRef {
   return { [INPUT_TAG]: key };
