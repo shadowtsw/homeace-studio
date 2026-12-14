@@ -258,6 +258,25 @@ describe("entity options", () => {
     expect("eventType" in (options[1] ?? {})).toBe(false);
   });
 
+  it("cuts a very long event kind to 100 characters", () => {
+    const [option] = toEntityOptions({
+      states: [
+        {
+          entity_id: "event.long",
+          state: "2026-12-14T08:00:00.000Z",
+          attributes: { friendly_name: "Long", event_type: "x".repeat(5000) },
+        },
+      ],
+      registry: [],
+      devices: [],
+      areas: [],
+      labels: [],
+      entityCategories: [],
+    });
+
+    expect(option?.eventType).toHaveLength(100);
+  });
+
   it("takes area and name of a child device from its parent", () => {
     const [option] = toEntityOptions({
       states: [{ entity_id: "switch.top", state: "on", attributes: { friendly_name: "Top" } }],

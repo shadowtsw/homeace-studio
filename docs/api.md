@@ -191,7 +191,8 @@ in the list, sorted by name:
 `""`, the name comes from the registry. Only the entities list asks for them, never the flow editor.
 
 - `eventType` (event entities only): what the last event was (attribute `event_type`,
-  "2_short_release"); their `state` is when it came. Left out before the first event (finding 11).
+  "2_short_release"); their `state` is when it came. Cut at 100 characters, like the live
+  updates. Left out before the first event (finding 11).
 
 - `scriptKey` (scripts only): the key in scripts.yaml (registry `unique_id`). `action: script.<key>`
   runs the script and waits for it; the key stays when the entity ID is renamed.
