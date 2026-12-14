@@ -489,9 +489,11 @@ function startPress(event: PointerEvent): void {
   font-size: 11px;
 }
 
+/* The reason is read whole: it wraps instead of ending in an ellipsis */
 .entry-list-row__sub.entry-list-row__why {
   color: var(--warn);
   font-weight: 600;
+  white-space: normal;
 }
 
 /* Looks locked but takes the click that says why */

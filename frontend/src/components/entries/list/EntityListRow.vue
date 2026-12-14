@@ -276,9 +276,11 @@ function release(): void {
   cursor: not-allowed;
 }
 
+/* The reason is read whole: it wraps instead of ending in an ellipsis */
 .entity-list-row__sub.entity-list-row__why {
   color: var(--warn);
   font-weight: 600;
+  white-space: normal;
 }
 
 .entity-list-row__badge {
