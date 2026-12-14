@@ -1,6 +1,7 @@
 import type { BlockChip, ConfigPath, DisplayBlock, FlowChange } from "@/types/editor";
 
 import { parsePath } from "./configPath";
+import { blockPath, isSamePlace, landingOf } from "./moveBlock";
 
 /**
  * Folding blocks with branches (0.17.0, Fund 16): which blocks are folded is kept per entry by the
@@ -127,9 +128,50 @@ export function remapFolded({
       }
       return next;
     }
+    case "moveTo":
+      return remapMovedTo({ ids, change });
     default:
       return new Set(ids);
   }
+}
+
+/**
+ * Moving a block into another list (Fund 14): the block and what is folded inside it go along,
+ * the blocks below its old place move up, those below its new place move down.
+ */
+function remapMovedTo({
+  ids,
+  change,
+}: {
+  ids: ReadonlySet<string>;
+  change: Extract<FlowChange, { type: "moveTo" }>;
+}): Set<string> {
+  const landing = landingOf(change);
+  if (!landing || isSamePlace(change)) return new Set(ids);
+  const own = pathText(blockPath(change.from));
+  const isMoved = (id: string): boolean => id === own || id.startsWith(`${own}.`);
+
+  const rest = new Set([...ids].filter((id) => !isMoved(id)));
+  const gone = remapList({
+    ids: rest,
+    listPath: change.from.listPath,
+    newIndex: (index) => (index > change.from.index ? index - 1 : index),
+  });
+  const next = remapList({
+    ids: gone,
+    listPath: landing.listPath,
+    newIndex: (index) => (index >= landing.index ? index + 1 : index),
+  });
+  const there = pathText(blockPath(landing));
+  for (const id of ids) if (isMoved(id)) next.add(`${there}${id.slice(own.length)}`);
+  return next;
+}
+
+/** The list a change puts a block into, so the blocks around it open; null for other changes. */
+export function landingListOf(change: FlowChange): ConfigPath | null {
+  if (change.type === "insert") return change.listPath;
+  if (change.type === "moveTo") return landingOf(change)?.listPath ?? null;
+  return null;
 }
 
 /** Every block inside a block's branches, at any depth, in the order they are shown. */

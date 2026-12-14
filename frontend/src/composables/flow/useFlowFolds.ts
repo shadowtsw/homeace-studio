@@ -2,7 +2,7 @@ import { computed, onScopeDispose, ref, watch, type Ref } from "vue";
 
 import { useFlowFoldsStore } from "@/stores/flowFoldsStore";
 import type { DisplayBlock, DisplayFlow, FlowChange } from "@/types/editor";
-import { blocksAround, foldedReachedBy, remapFolded } from "@/utils/flow/foldState";
+import { blocksAround, foldedReachedBy, landingListOf, remapFolded } from "@/utils/flow/foldState";
 import type { BlockRunState, BlockRunStatus } from "@/utils/runs/runStates";
 
 /** What the run did with a block, not skipped or not reached: a folded block around it opens. */
@@ -98,8 +98,10 @@ export function useFlowFolds({ flowId, flow, runStates }: UseFlowFoldsOptions) {
     }
     if (folded.value.size === 0) return;
     const next = remapFolded({ ids: folded.value, change });
-    if (change.type === "insert") {
-      const list = `${change.listPath.join(".")}.`;
+    // A new or moved block: the blocks around its list open
+    const landing = landingListOf(change);
+    if (landing) {
+      const list = `${landing.join(".")}.`;
       for (const id of next) if (list.startsWith(`${id}.`)) next.delete(id);
     }
     const isSame = next.size === folded.value.size && [...next].every((id) => folded.value.has(id));

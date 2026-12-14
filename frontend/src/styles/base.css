@@ -264,6 +264,17 @@ body.is-dragging * {
   user-select: none;
 }
 
+/* Where a dragged block of a flow would go (0.17.0, Fund 14): a line between two blocks, above
+   everything and never in the pointer's way (FlowView, SlotLane; placed in window coordinates). */
+.flow-insert-line {
+  position: fixed;
+  z-index: 140;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
 @media (pointer: coarse) {
   .icon-btn {
     width: 40px;

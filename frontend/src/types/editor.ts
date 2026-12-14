@@ -373,6 +373,15 @@ export type FlowChange =
   | { type: "set"; path: ConfigPath; value: unknown }
   | { type: "insert"; listPath: ConfigPath; item: unknown }
   | { type: "move"; listPath: ConfigPath; from: number; to: number }
+  /**
+   * A block to another list or another place (0.17.0, Fund 14: dragging, "Verschieben nach …").
+   * `to.index` is the place in the target list as shown, before the block leaves its old one.
+   */
+  | {
+      type: "moveTo";
+      from: { listPath: ConfigPath; index: number };
+      to: { listPath: ConfigPath; index: number };
+    }
   | { type: "duplicate"; listPath: ConfigPath; index: number }
   | { type: "remove"; listPath: ConfigPath; index: number }
   | { type: "toggle"; listPath: ConfigPath; index: number };

@@ -36,6 +36,7 @@ saves the whole config back to HA. No YAML in the UI.
 | Catalog, flow, drafts, save | `stores/editorStore.ts`, `services/editorService.ts`, `services/flowsService.ts` |
 | Dropping a plain entity from the list: signs, innermost list, "Wohin genau?", choices | `composables/dragDrop/useFlowEntityDrop.ts` (wired in `FlowView`), drag state in `composables/dragDrop/usePlainEntityDrag.ts` |
 | Every list an entity can go into (sections, branches) | `utils/flow/dropTargets.ts` (`dropTargets`, `branchesOf`, `nextBlockId`) |
+| Moving a block by dragging or "Verschieben nach …" (0.17.0, Fund 14): zone, signs, line, menu; where it lands | `composables/dragDrop/useFlowBlockDrop.ts`, `useFlowDrops.ts` (one drop place with the entity drop), `utils/flow/moveBlock.ts` (`landingOf`) |
 | Entity + section → choices and the new block ("Bewegung erkannt", HA's "Einschalten") | `utils/flow/entityBlocks.ts` (`entityFit`) |
 | An entity's context menu in the list (the way on a phone) | `composables/useEntityMenu.ts` (the flow part), `composables/contextMenu/useStudioContextMenu.ts`, `components/common/QuickMenu.vue` |
 | Types (mirror the backend) | `types/editor.ts` |
@@ -122,7 +123,7 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   An edit is `{ type: "set", path, value }`, and `undefined` removes the key. `setAtPath` copies only the
   changed branch and keeps key order and untouched objects.
 - **Block positions:** every block knows `position = { listPath, index, count }`. Move, duplicate, remove
-  and toggle work on that list.
+  and toggle work on that list; moving into another list (`moveTo`) see "Moving blocks".
 - **Short forms of groups:** `and: […]`, `or: […]`, `not: […]` and a list as the `condition` (it means "and") are
   the same as `condition: or` with its `conditions` (`groupOf` in `toDisplayFlow/triggers.ts`). They are read and
   changed where they are, so the notation stays. What HA takes as neither (two at once) stays unknown. Among the
@@ -378,7 +379,8 @@ list (`onApplyArea`). Suggestions: entities the flow already uses, then the entr
 - **Block menu entry that opens something in the block** (like "Beschreibung"): an option of
   `useFlowPopover` (`onDescribe`) that FlowView and `SlotLane` both pass, never a `FlowChange` of its own.
 - **Block menu action:** `BLOCK_ACTION` + `blockChange` in `composables/flow/useFlowPopover.ts`, a new `FlowChange` type in
-  `types/editor.ts`, and its handling in `applyFlowChange`.
+  `types/editor.ts`, and its handling in `applyFlowChange`, `remapFolded` (folded blocks), `opOf` of
+  `ownBlueprintStore` (the save line of an own blueprint).
 - **Block menu entry of a view around the flow** (0.17-Fund 15, own blueprints): not a `FlowChange` but
   `BlockExtras` passed to `FlowView` as `block-extras`; its values carry the prefix `x:` (`EXTRA_PREFIX`)
   and go to `extras.pick` / `extras.addPick` ("+ Aktion"). A follow-up question opens a second menu at
@@ -469,6 +471,50 @@ have nothing to check (`noCondition`).
 - **The new block** goes to the end of its list (`insert`) and flashes (`data-block-id`, `nextBlockId`).
 - **Context menu (right click, long press, "⋮"):** the entity's menu in the list starts with the same
   targets ("Hinzufügen zu „…“") and its next step offers the same choices, without dragging.
+
+## Moving blocks (0.17.0, Fund 14)
+
+Owner on test2: "eine duplizierte Aktion per drag and drop verschieben … in den anderen Zweig". Dummy 89,
+decisions F1, F2, F4 (14.12.).
+
+- **Grab:** every block of an editable flow at its head (`FlowBlock` `pressBlock`, `cursor: grab`), nested
+  ones too; a drag starts after 10 px like every drag (`DRAG_START_PX`), so a click on a chip still opens
+  its editor. A value chip of an own blueprint that drags itself into the recipe (`pressPlace`) goes
+  first: its press is taken before the head's. A place for own steps of an own blueprint moves like a
+  step. Not while the description is typed (`InlineNameInput` is no drag source). No finger dragging: on a
+  phone "⋮ → Verschieben nach …" (below).
+- **Where to:** only lists of the block's own kind in the **same** flow (`dropTargets`, `section` equal):
+  actions into "Dann" and every list of actions, conditions into "Und nur wenn" and the conditions of a
+  Wenn, an option or Und / Oder, triggers into "Wenn" and the triggers of "Warten bis". Never into
+  itself (`isIntoItself`). A block of another flow (another place being filled in) is refused by name
+  everywhere else: `DRAG_KIND.block` is in `refusalKeyOf` ("Ein Baustein bleibt in seinem Ablauf"), fill
+  tiles say the same.
+- **Light and signs** like dropping entities: fitting sections dashed, the list under the pointer solid,
+  sections of another kind step back unless a list inside takes the block (then not dimmed, "Passt hier
+  nur in die gestrichelten Felder"); lists of another kind than their section that take it dashed
+  (`openKeys`). The chip at the pointer says "Loslassen: verschieben nach „Dann“ · <condition>" or in
+  grey why not ("Eine Aktion prüft nichts …", "Ein Baustein kann nicht in sich selbst.", "Liegt schon
+  hier" right before or after itself). A line (`.flow-insert-line` in `base.css`, window coordinates)
+  shows the place between two blocks: before the first block whose middle is below the pointer. The
+  dragged block stays pale (`flow-block--lifted`).
+- **Folded blocks** open when the drag rests on them (`useFlowFolds.dwellOver`, the same as for
+  entities). After the move the blocks around the new place open (`landingListOf` in `follow`), the
+  block flashes there.
+- **The change** is one `moveTo` (`{ from: { listPath, index }, to: { listPath, index } }`, `to.index` as
+  shown before the move). `utils/flow/moveBlock.ts` works out where it lands once it has left its place
+  (`landingOf`: a place further down its own list, or a list inside a block further down, moves up by
+  one). `applyFlowChange` takes it out and puts it in, the folded blocks go along (`remapFolded`), an
+  own blueprint counts it as "verschoben" (`FLOW_OP.moved`). Only the draft changes: "Verwerfen" takes it
+  back, no own undo (an editor with a save footer, see layout.md "Undo after a drop").
+- **Without dragging (F1):** the block menu has "Verschieben nach …" below "Nach oben / Nach unten"
+  (`useFlowPopover` option `onMoveTo`). A second menu at the same place lists every list of the block's
+  kind under "Ans Ende von …": a section by its name ("Abschnitt"), a branch as "Zweig „Dann“" with its
+  condition below, like "Wohin genau?"; a list in a folded block says it opens. Its own list and lists
+  inside it are grey with the reason. The block goes to the end of the list.
+- **Same everywhere:** automations, scripts, the flow of an own blueprint (F4: the head grabs the block,
+  a value chip stays its own handle) and the steps of a place while filling in (`SlotLane`, only within
+  that place). Where what lives: `composables/dragDrop/useFlowBlockDrop.ts` (zone, signs, line, menu),
+  `useFlowDrops.ts` (one drop place for entities and blocks of a flow).
 
 ## Related
 

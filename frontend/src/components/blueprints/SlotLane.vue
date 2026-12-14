@@ -1,7 +1,8 @@
 <template>
-  <!-- Dropped entities from the list land here like in a flow ("Einschalten" …) -->
+  <!-- Dropped entities from the list land here like in a flow ("Einschalten" …), and its own steps
+       move by dragging (0.17.0, Fund 14) -->
   <div
-    v-drop-zone="entityDrop.zone"
+    v-drop-zone="drops.zone"
     class="slot-lane"
     :class="{ 'slot-lane--drop': dropSign?.isOk }"
     :data-drop-section="add?.section"
@@ -10,7 +11,7 @@
     <div
       v-if="add"
       class="slot-lane__blocks"
-      :class="{ 'slot-lane__blocks--drop': entityDrop.hoverKey.value === dropKey(add) }"
+      :class="{ 'slot-lane__blocks--drop': drops.hoverKey.value === dropKey(add) }"
       :data-drop-key="dropKey(add)"
     >
       <FlowBlock
@@ -34,6 +35,21 @@
       @apply-area="(areaPath, areaId) => applyArea({ areaPath, areaId })"
       @close="close"
     />
+
+    <!-- Where a dragged step would go -->
+    <Teleport to="body">
+      <div
+        v-if="blockDrop.line.value"
+        class="flow-insert-line"
+        aria-hidden="true"
+        data-insert-line
+        :style="{
+          left: `${blockDrop.line.value.left}px`,
+          top: `${blockDrop.line.value.top}px`,
+          width: `${blockDrop.line.value.width}px`,
+        }"
+      />
+    </Teleport>
   </div>
 </template>
 
@@ -51,6 +67,8 @@ import {
 } from "@/components/flow/flowEditing";
 import { useFlowDisplayOptions } from "@/composables/blueprints/useRecipeFlow";
 import { vDropZone } from "@/composables/dragDrop/useDragSession";
+import { useFlowBlockDrop } from "@/composables/dragDrop/useFlowBlockDrop";
+import { useFlowDrops } from "@/composables/dragDrop/useFlowDrops";
 import { useFlowEntityDrop } from "@/composables/dragDrop/useFlowEntityDrop";
 import { useBlockDescription } from "@/composables/flow/useBlockDescription";
 import { useEventCheckLines } from "@/composables/flow/useEventCheckLines";
@@ -140,6 +158,7 @@ const {
   isTechnicalDetailsVisible: computed(() => props.isTechnicalDetailsVisible),
   onChange,
   onDescribe: startDescribing,
+  onMoveTo: (options) => blockDrop.openMoveMenu(options),
 });
 
 const isEditable = ref(true);
@@ -154,7 +173,17 @@ const entityDrop = useFlowEntityDrop({
   // Steps of one kind only: an event's value cannot be checked in a "Dann" here (Fund 18)
   isLane: true,
 });
-const dropSign = computed(() => (add.value ? entityDrop.signFor(add.value.section) : null));
+// Its own steps move within the place, by dragging or "Verschieben nach …" (0.17.0, Fund 14)
+const blockDrop = useFlowBlockDrop({
+  flow: displayFlow,
+  isEditable,
+  emitChange: closeAndEmit,
+  openMenu,
+  folds,
+  sectionTitle: () => ingredient.value?.name ?? props.slotKey,
+});
+const drops = useFlowDrops({ entityDrop, blockDrop });
+const dropSign = computed(() => (add.value ? drops.signFor(add.value.section) : null));
 
 const usedEntityIds = computed(() => (displayFlow.value ? entityIdsInFlow(displayFlow.value) : []));
 
@@ -170,8 +199,10 @@ provide(FLOW_EDITING, {
   openAddMenu,
   openBlockMenu,
   openTypePicker,
-  dropHoverKey: entityDrop.hoverKey,
-  dropOpenKeys: entityDrop.openKeys,
+  dropHoverKey: drops.hoverKey,
+  dropOpenKeys: drops.openKeys,
+  pressBlock: blockDrop.press,
+  liftedId: blockDrop.liftedId,
   describingId,
   describe,
   stopDescribing,

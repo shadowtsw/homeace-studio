@@ -3,6 +3,7 @@ import { asList } from "@/utils/list";
 import { plainCopy } from "@/utils/plainCopy";
 
 import { getAtPath, setAtPath } from "./configPath";
+import { isSamePlace, landingOf } from "./moveBlock";
 
 type Config = Record<string, unknown>;
 
@@ -61,6 +62,9 @@ export function applyFlowChange({ config, change }: ApplyFlowChangeOptions): Con
       return withList({ config, listPath: change.listPath, list });
     }
 
+    case "moveTo":
+      return movedTo({ config, change });
+
     case "duplicate": {
       const list = listAt({ config, listPath: change.listPath });
       list.splice(change.index + 1, 0, plainCopy(list[change.index]));
@@ -83,6 +87,31 @@ export function applyFlowChange({ config, change }: ApplyFlowChangeOptions): Con
       }) as Config;
     }
   }
+}
+
+/**
+ * A block leaves its list and goes into another one (or another place of its own). Into itself,
+ * to where it is, or from a place that holds nothing: the config stays as it is.
+ */
+function movedTo({
+  config,
+  change,
+}: {
+  config: Config;
+  change: Extract<FlowChange, { type: "moveTo" }>;
+}): Config {
+  const landing = landingOf(change);
+  if (!landing || isSamePlace(change)) return config;
+
+  const source = listAt({ config, listPath: change.from.listPath });
+  if (change.from.index < 0 || change.from.index >= source.length) return config;
+  const [item] = source.splice(change.from.index, 1);
+  const without = withList({ config, listPath: change.from.listPath, list: source });
+
+  const target = listAt({ config: without, listPath: landing.listPath });
+  const index = Math.min(Math.max(landing.index, 0), target.length);
+  target.splice(index, 0, item);
+  return withList({ config: without, listPath: landing.listPath, list: target });
 }
 
 /** `enabled: false` disables a block in HA; enabling removes the key again. */

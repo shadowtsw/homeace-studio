@@ -26,9 +26,10 @@
   <div
     v-else-if="block.slot && marks && editing?.isEditable.value"
     class="flow-block flow-block--slot flow-block--slot-own"
-    :class="placeClass(block.slot)"
+    :class="[placeClass(block.slot), { 'flow-block--lifted': isLifted }]"
     :data-block-id="block.id"
     :data-input="block.slot"
+    @pointerdown="pressSlot"
   >
     <button
       type="button"
@@ -72,14 +73,20 @@
         'flow-block--unknown': block.isUnknown,
         'flow-block--place-now': marks?.currentBlock.value === block.id,
         'flow-block--folded': isFolded,
+        'flow-block--lifted': isLifted,
       },
       runState ? `flow-block--run-${runStatusTone(runState.status)}` : '',
     ]"
   >
+    <!-- The head grabs the block (0.17.0, Fund 14); a value chip that drags itself goes first -->
     <div
       class="flow-block__head"
-      :class="{ 'flow-block__head--dwell': folds?.dwellId.value === block.id }"
+      :class="{
+        'flow-block__head--dwell': folds?.dwellId.value === block.id,
+        'flow-block__head--grab': canGrab,
+      }"
       :data-folded-block="isFolded ? block.id : undefined"
+      @pointerdown="pressHead"
     >
       <!-- Blocks with branches fold to one line (0.17.0, Fund 16), like the groups of the list -->
       <button
@@ -478,6 +485,23 @@ function openAdd(event: MouseEvent): void {
   editing?.openAddMenu({ fields: props.block.addable, anchor: event.currentTarget as HTMLElement });
 }
 
+// ---- Dragging the block (0.17.0, Fund 14): at its head, not while its description is typed
+const canGrab = computed(
+  () => Boolean(editing?.isEditable.value && editing.pressBlock) && !isDescribing.value,
+);
+const isLifted = computed(() => editing?.liftedId?.value === props.block.id);
+
+function pressHead(event: PointerEvent): void {
+  if (!canGrab.value) return;
+  editing?.pressBlock?.({ event, block: props.block });
+}
+
+function pressSlot(event: PointerEvent): void {
+  if (!editing?.isEditable.value) return;
+  const name = t("blueprints.flow.slot", { name: props.block.title });
+  editing.pressBlock?.({ event, block: props.block, name });
+}
+
 function openMenu(event: MouseEvent): void {
   editing?.openBlockMenu({ block: props.block, anchor: event.currentTarget as HTMLElement });
 }
@@ -630,6 +654,16 @@ function openMenu(event: MouseEvent): void {
 .flow-block__mark--gone {
   background: color-mix(in srgb, var(--err) 14%, transparent);
   color: var(--err);
+}
+
+/* Grabbed at the head (Fund 14); chips and buttons keep their own pointer */
+.flow-block__head--grab {
+  cursor: grab;
+}
+
+/* The block being dragged stays pale at its place, like a row of the list */
+.flow-block--lifted {
+  opacity: 0.4;
 }
 
 /* A drag rests on a folded block: it opens in a moment (F2) */

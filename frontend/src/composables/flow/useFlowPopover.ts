@@ -42,6 +42,7 @@ export type OpenMenuOptions = {
 const BLOCK_ACTION = {
   up: "up",
   down: "down",
+  moveTo: "moveTo",
   describe: "describe",
   duplicate: "duplicate",
   toggle: "toggle",
@@ -74,6 +75,11 @@ type UseFlowPopoverOptions = {
   removeNote?: Ref<((block: DisplayBlock) => string | null) | undefined>;
   /** "Beschreibung" was chosen: the block's head turns into a field (0.17.0, Fund 17). */
   onDescribe?: (block: DisplayBlock) => void;
+  /**
+   * "Verschieben nach …" was chosen (0.17.0, Fund 14, F1): the lists the block can go to, in a
+   * second menu at the same place.
+   */
+  onMoveTo?: (options: { block: DisplayBlock; anchor: HTMLElement }) => void;
   extras?: Ref<BlockExtras | undefined>;
 };
 
@@ -87,6 +93,7 @@ export function useFlowPopover({
   onChange,
   removeNote,
   onDescribe,
+  onMoveTo,
   extras,
 }: UseFlowPopoverOptions) {
   const { t, te } = useI18n();
@@ -161,6 +168,16 @@ export function useFlowPopover({
     const downOptions = canMoveDown
       ? [{ value: BLOCK_ACTION.down, label: t("flow.block.down"), icon: "mdi-arrow-down" }]
       : [];
+    // Into another list without dragging (phones, keyboard)
+    const moveToOptions = onMoveTo
+      ? [
+          {
+            value: BLOCK_ACTION.moveTo,
+            label: t("flow.block.moveTo"),
+            icon: "mdi-file-move-outline",
+          },
+        ]
+      : [];
 
     // A list of triggers HA takes only as it is
     const toggleOptions = block.isAlwaysOn
@@ -206,6 +223,7 @@ export function useFlowPopover({
     const options: ChoiceOption[] = [
       ...upOptions,
       ...downOptions,
+      ...moveToOptions,
       ...describeOptions,
       ...(extras?.value?.options(block) ?? []),
       ...copyOptions,
@@ -228,6 +246,10 @@ export function useFlowPopover({
         if (value === BLOCK_ACTION.describe) {
           close();
           onDescribe?.(block);
+          return;
+        }
+        if (value === BLOCK_ACTION.moveTo) {
+          onMoveTo?.({ block, anchor });
           return;
         }
         if (value.startsWith(EXTRA_PREFIX)) extras?.value?.pick({ block, value, anchor });
