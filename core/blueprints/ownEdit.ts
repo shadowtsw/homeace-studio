@@ -5,13 +5,25 @@ import {
   INGREDIENT_ROLE,
   keyFromName,
   makeIngredient,
+  RECIPE_PROBLEM,
   type Ingredient,
   type IngredientRole,
   type Recipe,
   type RecipeChange,
+  type RecipeProblem,
 } from "./recipe";
 import { THING_SELECTORS } from "./selectors";
-import { copyTree, isInputRef, isTemplate, valueAt, walk } from "./tree";
+import {
+  copyTree,
+  FORBIDDEN_KEYS,
+  inputRef,
+  isInputRef,
+  isRecord,
+  isTemplate,
+  valueAt,
+  walk,
+  type Raw,
+} from "./tree";
 
 /**
  * Editing an own blueprint (0.17 scenes B, E, E2): where each place gets its value ("Fest",
@@ -72,12 +84,17 @@ function isRef(value: unknown, key: string): boolean {
  * bridge. A bridged variable counts once a formula names it; the bridge itself is not in the flow.
  */
 export function keysInUse(recipe: Recipe): Set<string> {
+  return keysIn(recipe, recipe.flow);
+}
+
+/** The ingredients a part of the flow uses: its `!input`s and the variables its formulas read. */
+function keysIn(recipe: Recipe, tree: unknown): Set<string> {
   const used = new Set<string>();
   const byVariable = new Map<string, string>();
   for (const item of recipe.ingredients) {
     for (const bridge of item.bridges ?? []) byVariable.set(bridge.variable, item.key);
   }
-  walk(recipe.flow, (value) => {
+  walk(tree, (value) => {
     if (isInputRef(value)) {
       used.add(value[INPUT_TAG]);
       return false;
@@ -253,4 +270,204 @@ function mapIngredient(
     ...recipe,
     ingredients: recipe.ingredients.map((item) => (item.key === key ? change(item) : item)),
   };
+}
+
+// ---- Places for own steps (0.17-Fund 15) -------------------------------------------------------
+
+/** The selector of a place for own steps HomeAce makes: HA's action selector, no options. */
+export const STEPS_SELECTOR: Selector = { kind: "action", options: {} };
+
+/**
+ * A place for own steps as HomeAce writes it into a list of steps: a step of its own that runs them
+ * (HA's `sequence`), so the list stays a list of steps whatever the place holds. The demo's
+ * blueprint and the HA check write it the same way; HA takes `sequence: []` for an empty place.
+ */
+export function stepsPlace(key: string): Raw {
+  return { sequence: inputRef(key) };
+}
+
+/** The keys of the recipe's places for own steps. */
+function slotKeys(recipe: Recipe): Set<string> {
+  return new Set(
+    recipe.ingredients.filter((item) => item.field === FIELD_KIND.slot).map((item) => item.key),
+  );
+}
+
+/**
+ * The place for own steps a step of a list stands for (`- sequence: !input x`, or `- !input x` as
+ * some authors write it); null for any other step.
+ */
+export function slotKeyOfStep(recipe: Recipe, step: unknown): string | null {
+  const ref = isInputRef(step)
+    ? step
+    : isRecord(step) && Object.keys(step).length === 1 && isInputRef(step.sequence)
+      ? step.sequence
+      : null;
+  if (!ref) return null;
+  const key = ref[INPUT_TAG];
+  return slotKeys(recipe).has(key) ? key : null;
+}
+
+/** The ingredients steps use (by `!input` or a formula's variable), in the recipe's order. */
+export function ingredientsUsedBy(recipe: Recipe, steps: unknown): Ingredient[] {
+  const keys = keysIn(recipe, steps);
+  return recipe.ingredients.filter((item) => keys.has(item.key));
+}
+
+/** The steps a place's default holds: HA takes one step alone, too. */
+export function defaultSteps(ingredient: Ingredient): Raw[] {
+  const value = ingredient.default;
+  if (Array.isArray(value)) return copyTree(value.filter(isRecord));
+  return isRecord(value) ? [copyTree(value)] : [];
+}
+
+export type NewSlot = {
+  /** The list of steps (dotted path of the recipe's flow). */
+  listPath: string;
+  /** The first step that goes into the place, or where an empty one goes. */
+  from: number;
+  /** How many steps go in; 0 adds an empty place at `from` (way A). */
+  count: number;
+  name: string;
+  /** The steps stay as the place's default (way C); else it is empty, HA's `[]` (ways A, B). */
+  keepSteps?: boolean;
+};
+
+/** A change of a place for own steps: the recipe, the place's key, the steps that went or came. */
+export type SlotChange =
+  | { isOk: true; recipe: Recipe; key: string; steps: Raw[] }
+  | { isOk: false; problem: RecipeProblem };
+
+/**
+ * "Zum Platz für eigene Schritte machen" (0.17-Fund 15): the steps leave the flow, a place for own
+ * steps stands where they stood, and a new optional ingredient with HA's action selector holds them
+ * as its default (way C) or nothing (way B, `[]`; way A takes no steps). Never required: an
+ * automation that sets nothing runs the default. Ingredients the steps used and nothing else does
+ * are still in the recipe; `dropUnused` takes them out.
+ */
+export function makeSlot(recipe: Recipe, wanted: NewSlot): SlotChange {
+  const noValue = { isOk: false, problem: RECIPE_PROBLEM.noValue } as const;
+  const { from, count } = wanted;
+  if (!Number.isInteger(from) || !Number.isInteger(count) || from < 0 || count < 0) return noValue;
+
+  const flow = copyTree(recipe.flow);
+  let list = valueAt(flow, wanted.listPath);
+  // A list that is a place as a whole gets that place as a step of its own, then the new one
+  const whole = isInputRef(list) ? slotKeyOfStep(recipe, list) : null;
+  if (whole !== null && count === 0) {
+    list = [stepsPlace(whole)];
+    if (!setInFlow(flow, wanted.listPath, list)) return noValue;
+  }
+  // A list not written yet ("Sonst" of a Wenn) takes an empty place
+  if (list === undefined && count === 0 && from === 0) {
+    const parts = wanted.listPath.split(".");
+    const last = parts.pop() ?? "";
+    const parent = valueAt(flow, parts.join("."));
+    if (!isRecord(parent) || FORBIDDEN_KEYS.has(last) || /^\d+$/.test(last)) return noValue;
+    list = [];
+    parent[last] = list;
+  }
+  if (!Array.isArray(list) || from + count > list.length) return noValue;
+
+  const steps = list.slice(from, from + count) as unknown[];
+  if (steps.some((step) => !isRecord(step) || slotKeyOfStep(recipe, step) !== null)) {
+    return noValue;
+  }
+  if (wanted.keepSteps && ingredientsUsedBy(recipe, steps).length > 0) {
+    return { isOk: false, problem: RECIPE_PROBLEM.stepsUseIngredient };
+  }
+
+  const key = keyFromName(
+    wanted.name,
+    recipe.ingredients.map((item) => item.key),
+  );
+  list.splice(from, count, stepsPlace(key));
+  const ingredient: Ingredient = {
+    key,
+    name: wanted.name,
+    description: "",
+    selector: copyTree(STEPS_SELECTOR),
+    field: FIELD_KIND.slot,
+    role: INGREDIENT_ROLE.optional,
+    default: wanted.keepSteps ? copyTree(steps) : [],
+    section: null,
+  };
+  return {
+    isOk: true,
+    key,
+    steps: copyTree(steps) as Raw[],
+    recipe: { ...recipe, flow, ingredients: [...recipe.ingredients, ingredient] },
+  };
+}
+
+/**
+ * "Wieder zu festen Schritten machen" (0.17-Fund 15): the place at `index` of the list (or the list
+ * itself, when the whole list is the place) gives way to the steps of its default; an empty default
+ * leaves nothing there. The ingredient goes once it has no place left.
+ */
+export function unmakeSlot(
+  recipe: Recipe,
+  { listPath, index }: { listPath: string; index: number },
+): SlotChange {
+  const flow = copyTree(recipe.flow);
+  const node = valueAt(flow, listPath);
+  const isWhole = isInputRef(node);
+  const key = isWhole
+    ? slotKeyOfStep(recipe, node)
+    : Array.isArray(node)
+      ? slotKeyOfStep(recipe, node[index])
+      : null;
+  const ingredient = recipe.ingredients.find((item) => item.key === key);
+  if (key === null || !ingredient) return { isOk: false, problem: RECIPE_PROBLEM.noIngredient };
+
+  const steps = defaultSteps(ingredient);
+  if (isWhole) {
+    if (!setInFlow(flow, listPath, copyTree(steps))) {
+      return { isOk: false, problem: RECIPE_PROBLEM.noValue };
+    }
+  } else if (Array.isArray(node)) {
+    node.splice(index, 1, ...copyTree(steps));
+  }
+
+  const changed = dropUnused({ ...recipe, flow }, new Set([key])).recipe;
+  return { isOk: true, recipe: changed, key, steps };
+}
+
+/** Sets a value at a dotted path whose parent is a mapping; false when there is none. */
+function setInFlow(flow: Raw, path: string, value: unknown): boolean {
+  const parts = path.split(".");
+  const last = parts.pop() ?? "";
+  const parent = valueAt(flow, parts.join("."));
+  if (Array.isArray(parent) && /^\d+$/.test(last)) {
+    parent[Number(last)] = value;
+    return true;
+  }
+  if (!isRecord(parent) || FORBIDDEN_KEYS.has(last)) return false;
+  parent[last] = value;
+  return true;
+}
+
+/**
+ * Steps of the recipe as an automation has them: every `!input` replaced by its value ("Blueprint
+ * daraus machen": the steps that became a place go back into the automation when it switches over).
+ * Null when an ingredient they use has no value.
+ */
+export function withValues(tree: unknown, values: Raw): unknown {
+  let isComplete = true;
+  const fill = (node: unknown): unknown => {
+    if (isInputRef(node)) {
+      const value = Object.prototype.hasOwnProperty.call(values, node[INPUT_TAG])
+        ? values[node[INPUT_TAG]]
+        : undefined;
+      if (value === undefined) isComplete = false;
+      return copyTree(value);
+    }
+    if (Array.isArray(node)) return node.map(fill);
+    if (isRecord(node)) {
+      return Object.fromEntries(Object.entries(node).map(([key, inner]) => [key, fill(inner)]));
+    }
+    return node;
+  };
+  const filled = fill(tree);
+  return isComplete ? filled : null;
 }

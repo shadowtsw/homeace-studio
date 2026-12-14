@@ -2005,6 +2005,47 @@ const fr: MessageSchema = {
       deviceBesideEntity:
         "L’appareil reste {name}, mais n’a aucun effet : HA ne commute que l’entité, et celle-ci peut être changée.",
       newThing: "Nouvel ingrédient « {name} » : chaque automatisation branche son propre appareil.",
+      slot: {
+        make: "En faire une place pour vos propres étapes",
+        makeSub:
+          "Demande ensuite : laisser vide (standard) ou garder les étapes actuelles comme valeur par défaut",
+        makeAll: "Faire des {count} étapes d’ici une seule place",
+        makeAllSub: "Une place pour toute la branche",
+        askTitle: "Place « {name} »",
+        askHeading: "Quand une automatisation n’y met rien",
+        empty: "Laisser vide",
+        emptySub: "Standard. Si rien n’y est mis, rien ne se passe ici",
+        keep: "Étapes actuelles par défaut",
+        keepSub: "Laissée vide, elle reçoit {steps}",
+        keepNo:
+          "Impossible ici : les étapes utilisent {names}, et une valeur par défaut ne peut lire aucun ingrédient",
+        made: "« {name} » est maintenant une place pour vos propres étapes, comme ingrédient sous « {group} ».",
+        madeEmpty: "Par défaut : vide, il ne s’y passe donc rien.",
+        madeKeep: "Laissée vide, elle reçoit {steps}.",
+        add: "Place pour vos propres étapes",
+        addSub: "Vide : chaque automatisation peut y mettre ses propres étapes",
+        added: "Nouvelle place « {name} », comme ingrédient sous « {group} ». Par défaut : vide.",
+        back: "En refaire des étapes fixes",
+        backSteps: "La valeur par défaut redevient fixe : {steps}.",
+        backEmpty:
+          "La valeur par défaut est vide : la place disparaît, rien ne reste à cet endroit.",
+        backUsers:
+          "1 automatisation utilise le blueprint : les étapes qu’elle y met restent jusqu’à son passage à la nouvelle version, puis disparaissent. | {count} automatisations utilisent le blueprint : les étapes qu’elles y mettent restent jusqu’à leur passage à la nouvelle version, puis disparaissent.",
+        backDone: "« {name} » est de nouveau fixe : {steps}. L’ingrédient a quitté la recette.",
+        backDoneEmpty:
+          "Place « {name} » retirée. Sa valeur par défaut était vide, il n’y a plus rien à cet endroit.",
+        leftEmpty: "Laissée vide : {steps}",
+        andMore: "{steps} et 1 autre | {steps} et {count} autres",
+        name: {
+          button: "Bouton {number} {press}",
+          press: {
+            short_release: "court",
+            long_press: "long",
+            double_press: "double",
+          },
+          fallback: "Propres étapes {number}",
+        },
+      },
       changes: "1 modification | {count} modifications",
       save: "Enregistrer dans HA",
       blockedMissing: "Il manque encore 1 valeur fixée. | Il manque encore {count} valeurs fixées.",
@@ -2036,6 +2077,8 @@ const fr: MessageSchema = {
           toggled: "Étape activée ou désactivée",
           removed: "Étape supprimée",
           value: "Valeur modifiée dans le déroulement",
+          slot: "Place pour vos propres étapes créée",
+          unslot: "Place refaite en étapes fixes",
         },
       },
     },

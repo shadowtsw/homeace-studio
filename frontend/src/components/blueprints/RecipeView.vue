@@ -57,6 +57,7 @@
         :catalog="catalog"
         :area-id="null"
         :remove-note="isAuthoring ? removeNote : undefined"
+        :block-extras="blockExtras"
         :own-mode="ownMode"
         is-recipe
         @change="onFlowChange"
@@ -94,10 +95,13 @@ import { useI18n } from "vue-i18n";
 import FlowView from "@/components/flow/FlowView.vue";
 import type { FillTileDrop } from "@/composables/blueprints/useFillTileDrop";
 import { useRecipeFlow } from "@/composables/blueprints/useRecipeFlow";
+import { useOwnSlots } from "@/composables/blueprints/useOwnSlots";
 import { useRecipeFlowEdit } from "@/composables/blueprints/useRecipeFlowEdit";
 import { useRecipePlaces, type TileWindow } from "@/composables/blueprints/useRecipePlaces";
+import { useStepWords } from "@/composables/blueprints/useStepWords";
+import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
 import { buildForm, type HomeFacts } from "@/core/blueprints/formModel";
-import { fixLockOf } from "@/core/blueprints/ownEdit";
+import { defaultSteps, fixLockOf } from "@/core/blueprints/ownEdit";
 import { formInputsOf } from "@/core/blueprints/prefill";
 import type { Ingredient, Recipe } from "@/core/blueprints/recipe";
 import type { Raw } from "@/core/blueprints/tree";
@@ -354,6 +358,32 @@ const { onFlowChange, removeNote, askThing, editFixedValue } = useRecipeFlowEdit
   openWindowAt,
 });
 
+// Places for own steps of an own blueprint: made from steps, added, fixed again (0.17-Fund 15)
+const slotDefaults = (): unknown[] =>
+  props.recipe.ingredients
+    .filter((item) => item.field === FIELD_KIND.slot)
+    .flatMap((item) => defaultSteps(item));
+const stepWords = useStepWords(slotDefaults);
+const { extras: blockExtras } = useOwnSlots({
+  draft: () => props.draft,
+  recipe: () => props.recipe,
+  root,
+  flowView,
+  displayFlow,
+  marked,
+  words: stepWords,
+});
+
+/** "Leer gelassen: „…““: what a place for own steps runs when nothing is set (0.17-Fund 15, C). */
+function slotDefaultText(key: string): string | null {
+  const ingredient = byKey.value.get(key);
+  if (ingredient?.field !== FIELD_KIND.slot) return null;
+  const steps = defaultSteps(ingredient);
+  return steps.length > 0
+    ? t("blueprints.own.slot.leftEmpty", { steps: stepWords.stepsText(steps) })
+    : null;
+}
+
 provide(RECIPE_MARKS, {
   marked,
   currentBlock,
@@ -379,6 +409,7 @@ provide(SLOT_STEPS, {
   valueOf: (key) => props.values?.[key],
   set: (key, steps) => emit("set-value", key, steps),
   ingredientOf: (key) => byKey.value.get(key) ?? null,
+  defaultText: slotDefaultText,
 });
 </script>
 

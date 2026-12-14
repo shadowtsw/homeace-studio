@@ -379,6 +379,11 @@ list (`onApplyArea`). Suggestions: entities the flow already uses, then the entr
   `useFlowPopover` (`onDescribe`) that FlowView and `SlotLane` both pass, never a `FlowChange` of its own.
 - **Block menu action:** `BLOCK_ACTION` + `blockChange` in `composables/flow/useFlowPopover.ts`, a new `FlowChange` type in
   `types/editor.ts`, and its handling in `applyFlowChange`.
+- **Block menu entry of a view around the flow** (0.17-Fund 15, own blueprints): not a `FlowChange` but
+  `BlockExtras` passed to `FlowView` as `block-extras`; its values carry the prefix `x:` (`EXTRA_PREFIX`)
+  and go to `extras.pick` / `extras.addPick` ("+ Aktion"). A follow-up question opens a second menu at
+  the same anchor. A line that cannot be picked is `isDisabled` with its reason in `sub` (grey, as in
+  `QuickMenu`). Example: `composables/blueprints/useOwnSlots.ts`.
 
 ## Dropping entities from the list
 

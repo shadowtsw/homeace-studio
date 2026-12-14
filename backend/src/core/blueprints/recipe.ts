@@ -289,6 +289,11 @@ export const RECIPE_PROBLEM = {
   noIngredient: "noIngredient",
   /** A place for own steps is never fixed. */
   slotNeverFixed: "slotNeverFixed",
+  /**
+   * Steps that use an ingredient cannot stay as a place's default: HA reads no `!input` inside a
+   * default (0.17-Fund 15, way C).
+   */
+  stepsUseIngredient: "stepsUseIngredient",
 } as const;
 export type RecipeProblem = (typeof RECIPE_PROBLEM)[keyof typeof RECIPE_PROBLEM];
 

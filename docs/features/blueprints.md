@@ -53,6 +53,7 @@ blueprint.
 | The lines of "Schau drauf" (webhook, locks, alarm, doors, "all", powerful actions, formulas) and what a new version brings | `core/blueprints/haveALook.ts` |
 | Coverage of field kinds | `core/blueprints/coverage.ts` |
 | Own blueprint edits: fixed / optional / required, open and fix places, unused ingredients drop out | `core/blueprints/ownEdit.ts` |
+| Places for own steps in an own blueprint (0.17-Fund 15): make one from steps, add an empty one, back to fixed steps | `core/blueprints/ownEdit.ts` (`makeSlot`, `unmakeSlot`, `slotKeyOfStep`, `withValues`), `stores/ownBlueprintStore.ts` (`makeSlotAt`, `unmakeSlotAt`), `composables/blueprints/useOwnSlots.ts` (menu entries, the second question), `utils/blueprints/slotNames.ts` (name from the branch), `composables/blueprints/useStepWords.ts` (step titles in texts) |
 | Before switching a flow onto its blueprint: same flow with these values? | `core/blueprints/adopt.ts` |
 | Sharing: what is personal ("Bevor es rausgeht"), the text that goes out, its file name | `core/blueprints/privateBits.ts`, `core/blueprints/share.ts` |
 | The card "Identität": limits, the source link as stored (https only) | `core/blueprints/identity.ts` |
@@ -259,6 +260,22 @@ kind of quotes never counts as a difference, Session 36 R36-3; any other differe
 → `POST …/flows/:entityId/adopt` → values checked → `checkAdopt` again on the stored flow →
 `EditorService.adoptBlueprint`: state kept as a version, `{ id, alias, description, use_blueprint }`
 saved three times.
+
+**Places for own steps** (0.17-Fund 15, dummy 89; the owner wants scripts and scenes per room in the
+"Dann" of a branch): in an own blueprint (making or editing), the "⋮" of an action step
+(`useFlowPopover` → `BlockExtras` from `useOwnSlots`, values with the prefix `x:`) offers "Zum Platz
+für eigene Schritte machen" and, in a nested list with more than one step, "Alle N Schritte von hier
+…". The menu then asks again in the same spot: "Leer lassen" (HA's `default: []`) or "Bisherige
+Schritte als Vorgabe" (grey with the reason when a step uses an ingredient, `keepNo`). "+ Aktion"
+offers "Platz für eigene Schritte" in every actions list; the steps there stay. The "⋮" of a place
+offers "Wieder zu festen Schritten machen", its sub naming what comes back (the default steps or
+nothing) and how many automations use the blueprint. `makeSlotAt` → `makeSlot` replaces the steps by
+`- sequence: !input <key>` and adds an optional ingredient with an `action` selector, named from its
+branch (`slotNameFor`: "Taste 1 kurz" from `1_short_release` in the branch's condition, else
+"Eigene Schritte N"); ingredients only those steps used drop out (toast names them). Right after B,
+the steps go into `thingValues` with the automation's values (`withValues`), so switching over
+fills the place with the steps it had. While filling in, a place with a default says "Leer gelassen:
+„…“" on its tile.
 
 **Editing an own blueprint** (E, E2): the recipe page of an own blueprint is editable at once
 (`ownBlueprint.draftFor`). The flow uses the app's flow editor on the marker flow; each change goes
@@ -638,6 +655,13 @@ personal) and "Door left open" (a phone, a sensor in a formula, an address with 
   HA takes no target that is a plain text.
 - **An edited flow keeps only used ingredients** (`dropUnused`): one that loses its last place goes,
   and the toast names it; a variable a template reads counts as used.
+- **A place for own steps is a step of its own** (0.17-Fund 15): written as a list item
+  `- sequence: !input <key>` (HA's own fields only, an empty `[]` runs nothing), never as a list in a
+  list. A whole list as a place (`then: !input <key>`) stays as it is; once a step is added next to
+  it, both become steps of their own. `markedFlow` keeps the form in `homeace_slot_form`, so the way
+  back writes exactly what came in. `checkAdopt` unpacks a `sequence` that holds only steps (not in
+  `parallel`, not with `variables` or `response_variable` inside), so a place filled with the steps
+  it replaced counts as the same flow. Places for own conditions: 0.17.1.
 - **A place has no entity for HA's state words**: the marker `homeace_input.wet` has no domain, so
   "zu on" showed where the automation said "zu Nass" (review finding R36-5). `recipeDisplayFlow`
   turns a marker in `stateText`/`attributeText` into the entity filled in (`ingredientValue`, from
@@ -869,7 +893,10 @@ modes, YAML writer output (no raw NEL, LS, PS, C1), actions of a flow, form mode
 `components/blueprints/__tests__/SlotLane.spec.ts`, `FillYamlField.spec.ts`; backend
 `check/yaml-value.spec.ts`, `run-in-worker.spec.ts` (YAML in the worker), `blueprint-values.spec.ts`
 (slot shape). The demo's `demo/light_on_motion.yaml` has a YAML field ("Light settings") and a place
-for own steps ("Also do"). Dragging onto tiles: `utils/blueprints/__tests__/tileDrop.spec.ts`,
+for own steps ("Also do", shown as the place itself since 0.17-Fund 15, no "Nacheinander" around it).
+Places made in an own blueprint (0.17-Fund 15): `core/blueprints/__tests__/slots.spec.ts`,
+`utils/blueprints/__tests__/slotNames.spec.ts`, the form round trips in `recipeFlow.spec.ts`,
+`stores/__tests__/ownBlueprintSlots.spec.ts`; backend `check/slot-check.spec.ts` (the server's check). Dragging onto tiles: `utils/blueprints/__tests__/tileDrop.spec.ts`,
 `composables/dragDrop/__tests__/deviceDrag.spec.ts` (a device refused on areas, flows, scenes, groups; a
 blueprint filled in on a folder, refused elsewhere). Long list: `utils/blueprints/__tests__/groupByArea.spec.ts`;
 the read a drop waits for: `stores/__tests__/blueprintsStore.spec.ts`. Sharing:

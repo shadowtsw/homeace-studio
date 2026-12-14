@@ -101,7 +101,7 @@ import { useFlowEntityDrop, type DropSign } from "@/composables/dragDrop/useFlow
 import { useBlockDescription } from "@/composables/flow/useBlockDescription";
 import { useEventCheckLines } from "@/composables/flow/useEventCheckLines";
 import { useFlowFolds } from "@/composables/flow/useFlowFolds";
-import { useFlowPopover } from "@/composables/flow/useFlowPopover";
+import { useFlowPopover, type BlockExtras } from "@/composables/flow/useFlowPopover";
 import { useFlowSections } from "@/composables/flow/useFlowSections";
 import {
   FLOW_MODES,
@@ -161,6 +161,8 @@ const props = defineProps<{
   ownMode?: string | null;
   /** A line under "Löschen" in the block menu (an own blueprint: ingredients that leave with it). */
   removeNote?: (block: DisplayBlock) => string | null;
+  /** More lines of the block menu and the type picker (an own blueprint, 0.17-Fund 15). */
+  blockExtras?: BlockExtras;
 }>();
 
 const emit = defineEmits<{
@@ -221,6 +223,7 @@ const {
   onChange: sendChange,
   removeNote: toRef(props, "removeNote"),
   onDescribe: startDescribing,
+  extras: toRef(props, "blockExtras"),
 });
 
 /** The page may open the value editor of a chip itself (an own blueprint's window: "Wert ändern"). */

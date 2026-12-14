@@ -1,18 +1,21 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
-import type { BlueprintDomain, Selector } from "@/core/blueprints/blueprintFormat";
+import { FIELD_KIND, type BlueprintDomain, type Selector } from "@/core/blueprints/blueprintFormat";
 import { ownSourceUrl } from "@/core/blueprints/identity";
 import {
   dropUnused,
   editIngredient,
   fixPlace,
   keysInUse,
+  makeSlot,
   newThingIngredient,
   openPlace,
   PLACE_MODE,
   placesOf,
   setRole,
+  unmakeSlot,
+  withValues,
   type PlaceMode,
 } from "@/core/blueprints/ownEdit";
 import {
@@ -35,7 +38,7 @@ import {
   type BlueprintRef,
   type UpdatePlan,
 } from "@/services/blueprintsService";
-import { FLOW_MODES, type FlowChange } from "@/types/editor";
+import { FLOW_MODES, type ConfigPath, type FlowChange } from "@/types/editor";
 import { blueprintKey } from "@/utils/blueprints/blueprintList";
 import { thingListKey } from "@/utils/blueprints/ingredientText";
 import { modeOf } from "@/utils/blueprints/ownChanges";
@@ -63,6 +66,10 @@ export const FLOW_OP = {
   toggled: "toggled",
   removed: "removed",
   value: "value",
+  /** Steps became a place for own steps, or a new one was added (0.17-Fund 15). */
+  slot: "slot",
+  /** A place for own steps became fixed steps again (0.17-Fund 15). */
+  unslot: "unslot",
 } as const;
 export type FlowOp = (typeof FLOW_OP)[keyof typeof FLOW_OP];
 
@@ -108,7 +115,10 @@ export type FreshDraft = OwnDraft & {
   from: { entityId: string; name: string; domain: BlueprintDomain };
   /** The automation's flow as it was, for its values when it switches onto the blueprint. */
   originFlow: Raw;
-  /** Values of things that sit only in formulas (no path holds them). */
+  /**
+   * Values of things that sit only in formulas (no path holds them), and of places for own steps
+   * made from its steps (0.17-Fund 15): the steps as the automation has them.
+   */
   thingValues: Raw;
   /** Saved: where; the page then offers to switch the automation onto it. */
   savedAs: BlueprintRef | null;
@@ -402,6 +412,54 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     }
   }
 
+  /**
+   * "Zum Platz für eigene Schritte machen" (`count` steps from `from`) and "+ Aktion → Platz für
+   * eigene Schritte" (`count` 0), 0.17-Fund 15. Answers the place's key and the ingredients that left
+   * with the steps; null when it could not be made.
+   */
+  function makeSlotAt(
+    draft: OwnDraft,
+    wanted: { listPath: ConfigPath; from: number; count: number; name: string; keepSteps: boolean },
+  ): { key: string; dropped: Ingredient[] } | null {
+    const recipe = plainCopy(draft.recipe);
+    const before = keysInUse(recipe);
+    // Switching the automation over later: the place gets the steps it had, with its values
+    const values = fresh.value === draft ? adoptValues(fresh.value) : null;
+    const made = makeSlot(recipe, { ...wanted, listPath: wanted.listPath.join(".") });
+    if (!made.isOk) return null;
+    const cleaned = dropUnused(made.recipe, before);
+    draft.recipe = cleaned.recipe;
+    draft.missing = [];
+    draft.ops = [...draft.ops, FLOW_OP.slot];
+    const filled = values && made.steps.length > 0 ? withValues(made.steps, values) : null;
+    if (fresh.value === draft && filled !== null) {
+      fresh.value.thingValues = { ...fresh.value.thingValues, [made.key]: filled };
+    }
+    return { key: made.key, dropped: cleaned.dropped };
+  }
+
+  /**
+   * "Wieder zu festen Schritten machen" (0.17-Fund 15): the place at `index` gives way to the steps
+   * of its default. Answers its key and those steps; null when it is no place.
+   */
+  function unmakeSlotAt(
+    draft: OwnDraft,
+    { listPath, index }: { listPath: ConfigPath; index: number },
+  ): { key: string; steps: Raw[] } | null {
+    const recipe = plainCopy(draft.recipe);
+    const before = keysInUse(recipe);
+    const change = unmakeSlot(recipe, { listPath: listPath.join("."), index });
+    if (!change.isOk) return null;
+    draft.recipe = dropUnused(change.recipe, before).recipe;
+    draft.missing = [];
+    draft.ops = [...draft.ops, FLOW_OP.unslot];
+    if (fresh.value === draft) {
+      const { [change.key]: _gone, ...rest } = fresh.value.thingValues;
+      fresh.value.thingValues = rest;
+    }
+    return { key: change.key, steps: change.steps };
+  }
+
   /** "Welche Zutat?": a place of a step takes an ingredient of the recipe. */
   function useIngredientAt(draft: OwnDraft, { path, key }: { path: string; key: string }): void {
     const parts = splitPath(path);
@@ -519,6 +577,8 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     const recipe = plainCopy(draft.recipe);
     const origin = plainCopy(draft.originFlow);
     for (const item of recipe.ingredients) {
+      // A place for own steps took the automation's steps when it was made (thingValues)
+      if (item.field === FIELD_KIND.slot) continue;
       const first = placesOf(recipe, item.key)[0];
       const value = first !== undefined ? valueAt(origin, first) : undefined;
       if (value !== undefined) values[item.key] = plainCopy(value);
@@ -561,6 +621,8 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     editIdentity,
     setDefault,
     changeFlow,
+    makeSlotAt,
+    unmakeSlotAt,
     useIngredientAt,
     newIngredientAt,
     discard,
