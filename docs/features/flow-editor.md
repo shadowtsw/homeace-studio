@@ -265,7 +265,9 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   genau?" offers the branches of a folded block too). A block moved in HA starts open. **A new change
   type that moves blocks between lists needs its case in `remapFolded`.**
 - **A run** shown on the flow ("Im Ablauf zeigen") opens the folded blocks it went into (status other
-  than not reached, not taken, disabled, not fired).
+  than not reached, not taken, disabled, not fired) **for the view only** (`openForRun`): the kept state
+  does not change, a click on the arrow folds it again, and without a run shown they are folded as
+  before. A look into a run never overwrites what the user folded (Leitstand 14.12.).
 - **Resting while dragging** (F2): a drag that stays ~0.7 s (`FOLD_DWELL_MS`) on a folded block's head
   opens it, and it stays open; the head shows a dotted frame meanwhile. The one place is
   `useFlowFolds.dwellOver(element)` / `endDwell()`: a drag onto the flow calls it on every move with the
