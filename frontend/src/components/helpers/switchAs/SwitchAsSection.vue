@@ -35,13 +35,16 @@
     <template v-else>
       <p class="switch-as-section__intro">{{ t("switchAs.intro") }}</p>
       <div class="switch-as-section__buttons">
+        <MissingNote :labels="[]" :reason="startBlocked.shown.value" data-blocked-reason />
         <button
           class="btn"
+          :class="{ 'btn--dimmed': startBlocked.isBlocked.value }"
           type="button"
           data-switch-as-start
-          :disabled="isBusy || isDisabled"
-          :title="isDisabled ? t('switchAs.whileDisabled') : undefined"
-          @click="emit('start')"
+          :disabled="isBusy"
+          :aria-disabled="startBlocked.isBlocked.value || undefined"
+          :title="startBlocked.reason.value ?? undefined"
+          @click="startBlocked.run(() => emit('start'))"
         >
           <span class="mdi mdi-swap-horizontal" />{{ t("switchAs.start") }}
         </button>
@@ -54,6 +57,8 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
+import MissingNote from "@/components/common/MissingNote.vue";
+import { useBlockedReason } from "@/composables/forms/useBlockedReason";
 import { isSwitchAsKind, SWITCH_AS_ICON } from "@/constants/switchAs";
 import { useEntriesStore } from "@/stores/entriesStore";
 import type { Entry } from "@/types/entry";
@@ -77,6 +82,10 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+/** "Als … anzeigen" of a disabled switch: dimmed, a click says why (Fund 19). */
+const startBlocked = useBlockedReason(() =>
+  props.isDisabled ? t("switchAs.whileDisabled") : null,
+);
 const entriesStore = useEntriesStore();
 
 const helper = computed(

@@ -46,19 +46,28 @@
       >
         <span class="mdi mdi-plus" />{{ t("blueprints.detail.use") }}
       </button>
-      <!-- "Löschen" (R36-12): greyed out with the reason while anything runs on it -->
+      <!-- "Löschen" (R36-12): dimmed while anything runs on it; a click says why (Fund 19) -->
       <button
         v-if="canDeleteBlueprint(row)"
         class="icon-btn"
+        :class="{ 'btn--dimmed': deleteBlocked.isBlocked.value }"
         type="button"
-        :disabled="deleteBlock !== null"
-        :aria-label="deleteBlock ?? t('detail.delete')"
+        :aria-disabled="deleteBlocked.isBlocked.value || undefined"
+        :aria-label="t('detail.delete')"
+        :aria-describedby="deleteBlocked.shown.value ? 'blueprint-delete-why' : undefined"
         :title="deleteBlock ?? t('detail.delete')"
         data-blueprint-delete
-        @click="remover.ask(row)"
+        @click="deleteBlocked.run(askDelete)"
       >
         <span class="mdi mdi-delete-outline" />
       </button>
+      <MissingNote
+        id="blueprint-delete-why"
+        class="blueprint-detail__blocked-why"
+        :labels="[]"
+        :reason="deleteBlocked.shown.value"
+        data-blocked-reason
+      />
       <!-- What is shared is the saved state: said before the click, not after (question 4) -->
       <p
         v-if="canShare && isOwnDirty"
@@ -244,8 +253,10 @@
 import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import MissingNote from "@/components/common/MissingNote.vue";
 import SaveFooter from "@/components/common/SaveFooter.vue";
 import { useOwnSave } from "@/composables/blueprints/useOwnSave";
+import { useBlockedReason } from "@/composables/forms/useBlockedReason";
 import type { Recipe } from "@/core/blueprints/recipe";
 import { sharedText } from "@/core/blueprints/share";
 import { useBlueprintDeleteStore } from "@/stores/blueprintDeleteStore";
@@ -310,6 +321,11 @@ const row = computed(() => blueprints.selected);
 const remover = useBlueprintDeleteStore();
 /** Why "Löschen" is greyed out ("Wird von 2 Automationen benutzt"); null when it is not. */
 const deleteBlock = computed(() => (row.value ? remover.whyNot(row.value) : null));
+const deleteBlocked = useBlockedReason(deleteBlock);
+
+function askDelete(): void {
+  if (row.value) remover.ask(row.value);
+}
 const read = computed(() => blueprints.readOf(row.value));
 const activeTab = ref<BlueprintTab>("recipe");
 const isDescriptionOpen = ref(false);
@@ -532,6 +548,13 @@ const originLine = computed(() => {
   flex: 1 0 100%;
   margin-top: -4px;
   text-align: right;
+}
+
+/* Why "Löschen" does nothing, after a click on it (Fund 19) */
+.blueprint-detail__head .blueprint-detail__blocked-why {
+  flex: 1 0 100%;
+  justify-content: flex-end;
+  margin: -4px 0 0;
 }
 
 .blueprint-detail__tabs {

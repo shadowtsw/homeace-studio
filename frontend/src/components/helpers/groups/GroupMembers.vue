@@ -109,7 +109,7 @@
       :selected="members"
       :domains="pickerDomains"
       :is-technical-details-visible="isTechnicalDetailsVisible"
-      :disabled="members.length >= MAX_GROUP_MEMBERS"
+      :blocked-by="membersFull"
       @pick="tryAdd"
     />
     <small class="group-members__hint">{{ hint }}</small>
@@ -170,6 +170,12 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+/** "+ Mitglied" at the limit: dimmed, a click says why (Fund 19). */
+const membersFull = computed(() =>
+  props.members.length >= MAX_GROUP_MEMBERS
+    ? t("group.membersFull", { count: MAX_GROUP_MEMBERS })
+    : null,
+);
 const lookups = useLookupsStore();
 
 /** The member asking "wieder anzeigen?"; null when nothing asks. */

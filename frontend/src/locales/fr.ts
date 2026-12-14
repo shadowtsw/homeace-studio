@@ -960,6 +960,7 @@ const fr: MessageSchema = {
       options: "Options",
       addOption: "Ajouter une option",
       removeOption: "Retirer l'option",
+      keepOneOption: "Une option reste : la liste déroulante en demande au moins une.",
       hasDate: "Date",
       hasDateHint: "Demander une date",
       hasTime: "Heure",
@@ -1133,6 +1134,7 @@ const fr: MessageSchema = {
     behavior: "Comportement",
     openMember: "Ouvrir « {name} »",
     addMember: "Membre",
+    membersFull: "{count} membres au maximum. Retirez-en un pour en ajouter un autre.",
     pickTitle: "Ajouter un membre",
     empty: "Pas encore de membres. Ajoutez-les avec « + Membre ».",
     emptyDrop:
@@ -3004,6 +3006,7 @@ const fr: MessageSchema = {
     deleteRule: "Supprimer la règle",
     others: "Tous les autres",
     addRule: "Règle",
+    rulesFull: "{count} règles au maximum. Supprimez-en une pour en ajouter une nouvelle.",
     weakHint: "{name} n’a plus que {percent} % de pile.",
     lowHint: "{name} signale « pile faible ».",
     silentHint:

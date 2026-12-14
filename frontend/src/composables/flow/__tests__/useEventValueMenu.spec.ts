@@ -99,16 +99,17 @@ describe("useEventValueMenu (0.17.0, Fund 18)", () => {
 
     const lines = menu.lines({ entity: dimmer, eventType: "press_release", flow: emptyFlow });
 
+    // The owner's idea first, under the title, seen without scrolling (Leitstand 14.12.)
     expect(lines.map((line) => line.label)).toEqual([
+      "Fehlt eine Taste? Drück sie jetzt, sie erscheint hier. Was schon auf die Taste hört, reagiert dabei wie immer.",
       "Nur bei button ist on",
       "Nur bei button ist up",
       "Wert selbst eintragen",
       "Bei jedem „button“",
       "Home Assistant kennt nur Werte, die schon einmal kamen (Verlauf der letzten 10 Tage).",
-      "Fehlt eine Taste? Drück sie jetzt, sie erscheint hier. Was schon auf die Taste hört, reagiert dabei wie immer.",
     ]);
-    expect(lines[0]?.heading).toBe("Welches „button“? So schon gesehen:");
-    expect(lines.slice(-2).every((line) => line.isNote)).toBe(true);
+    expect(lines[1]?.heading).toBe("Welches „button“? So schon gesehen:");
+    expect([lines[0], lines.at(-1)].every((line) => line?.isNote)).toBe(true);
   });
 
   it("shows a value that comes live at once, as just come in", async () => {
@@ -152,7 +153,7 @@ describe("useEventValueMenu (0.17.0, Fund 18)", () => {
     expect(lines.map((line) => line.label)).toContain(
       "Den Verlauf konnte HomeAce nicht lesen; es zeigt nur, was jetzt kommt.",
     );
-    expect(lines.at(-1)?.label).toMatch(/^Fehlt ein Wert\? Lös ihn jetzt am Gerät aus/);
+    expect(lines[0]?.label).toMatch(/^Fehlt ein Wert\? Lös ihn jetzt am Gerät aus/);
     expect(lines.find((line) => line.id === "later")?.sub).toBe(
       "„direction, speed“ bleibt leer („Wert fehlt“), bis du es einträgst",
     );

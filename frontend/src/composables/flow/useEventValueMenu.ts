@@ -128,7 +128,17 @@ export function useEventValueMenu() {
     const combos = combosOfType({ history, learned: store.learnedOf(entityId), eventType });
     const checked = flow ? checkedCombos({ flow, entityId, eventType }) : [];
 
-    const result: ValueLine[] = [];
+    // That a press now shows up here, the owner's idea (14.12.): first, seen without scrolling
+    const result: ValueLine[] = [
+      {
+        id: "note:learn",
+        label: keys.includes(BUTTON_KEY)
+          ? t("flow.drop.eventValues.learnButton")
+          : t("flow.drop.eventValues.learnOther"),
+        icon: "mdi-gesture-tap",
+        isNote: true,
+      },
+    ];
     if (status === "loading" && !history) {
       result.push({
         id: "note:loading",
@@ -172,20 +182,12 @@ export function useEventValueMenu() {
       heading: t("flow.drop.eventValues.withoutCheck"),
     });
 
-    // Where the values come from, and that a press now shows up here (owner 14.12.)
+    // Where the values come from, below everything
     const historyNote =
       status === "failed"
         ? t("flow.drop.eventValues.failed")
         : t("flow.drop.eventValues.history", { days: HISTORY_DAYS });
     result.push({ id: "note:history", label: historyNote, icon: "mdi-history", isNote: true });
-    result.push({
-      id: "note:learn",
-      label: keys.includes(BUTTON_KEY)
-        ? t("flow.drop.eventValues.learnButton")
-        : t("flow.drop.eventValues.learnOther"),
-      icon: "mdi-gesture-tap",
-      isNote: true,
-    });
 
     return result;
   }
