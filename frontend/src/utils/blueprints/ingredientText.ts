@@ -88,18 +88,41 @@ const THING_WORDS: ReadonlyMap<string, readonly string[]> = new Map([
   ["remote", []],
 ]);
 
+/** The one domain all filters of an entity field name; null when they name none or several. */
+function oneDomainOf(entities: { domains: string[] }[]): string | null {
+  if (entities.length === 0 || entities.some((filter) => filter.domains.length === 0)) return null;
+  const domains = new Set(entities.flatMap((filter) => filter.domains));
+  const [domain = null] = domains;
+  return domains.size === 1 ? domain : null;
+}
+
+/**
+ * The word for a list of things (R36-9): "Lampen" for a field of several entities of one domain,
+ * "Entitäten" for several of any kind. `thingCount` has the same words with a number ("2 Lampen").
+ */
+export function thingListKey({
+  domain,
+  isCounted = false,
+}: {
+  domain: string | null;
+  isCounted?: boolean;
+}): string {
+  const group = isCounted ? "thingCount" : "things";
+  return `blueprints.${group}.${domain && THING_WORDS.has(domain) ? domain : "entity"}`;
+}
+
 /**
  * "ein Bewegungsmelder" instead of "eine Entität": a single entity field whose filters all name the
- * same domain (and device class). Null when the field allows more than one kind of thing.
+ * same domain (and device class); "Lampen" for a field of several (by domain only). Null when a
+ * single field allows more than one kind of thing.
  */
 function thingWordKey(ingredient: Ingredient): string | null {
   const { selector } = ingredient;
-  if (selector.kind !== "entity" || isMultiple(selector)) return null;
+  if (selector.kind !== "entity") return null;
   const { entities } = readThingFilter(selector);
-  if (entities.length === 0 || entities.some((filter) => filter.domains.length === 0)) return null;
-  const domains = new Set(entities.flatMap((filter) => filter.domains));
-  if (domains.size !== 1) return null;
-  const [domain = ""] = domains;
+  if (isMultiple(selector)) return thingListKey({ domain: oneDomainOf(entities) });
+  const domain = oneDomainOf(entities);
+  if (!domain) return null;
   const classes = THING_WORDS.get(domain);
   if (!classes) return null;
   const deviceClasses = new Set(entities.flatMap((filter) => filter.deviceClasses));

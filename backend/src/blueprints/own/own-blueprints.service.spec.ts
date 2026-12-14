@@ -258,9 +258,10 @@ describe("OwnBlueprintsService", () => {
   });
 
   it("plans a new version: values that would be missing per automation", async () => {
-    const { own, recipe, version2, automationOn } = setup();
+    const { own, blueprints, recipe, version2, automationOn } = setup();
     await own.create({ recipe: await recipe() });
     const entityId = await automationOn(MAIN);
+    const read = await blueprints.read({ domain: DOMAIN, path: MAIN });
 
     const plan = await own.plan({ domain: DOMAIN, path: MAIN, recipe: await version2() });
 
@@ -269,7 +270,32 @@ describe("OwnBlueprintsService", () => {
       next: 2,
       outside: null,
       dropping: [],
+      current: 1,
+      currentRecipe: read.checked.isOk ? read.checked.recipe : null,
+      fileHash: read.fileHash,
     });
+    expect(read.fileHash).toEqual(expect.any(String));
+  });
+
+  it("plans against the newest version a second tab saved meanwhile (R36-2)", async () => {
+    const { own, blueprints, recipe, version2 } = setup();
+    await own.create({ recipe: await recipe() });
+    const opened = await blueprints.read({ domain: DOMAIN, path: MAIN });
+    const update = {
+      domain: DOMAIN,
+      path: MAIN,
+      stayOn: [],
+      allowDrop: [],
+      language: "en" as const,
+    };
+    await own.update({ ...update, recipe: await version2() });
+
+    const plan = await own.plan({ domain: DOMAIN, path: MAIN, recipe: await recipe() });
+
+    expect([plan.current, plan.next, plan.outside]).toEqual([2, 3, null]);
+    expect(plan.fileHash).not.toBe(opened.fileHash);
+    const wait = plan.currentRecipe?.ingredients.find((item) => item.key === "wait");
+    expect(wait?.role).toBe("required");
   });
 
   it("freezes the version so far for automations that stay on it, then overwrites the main file", async () => {
@@ -407,7 +433,10 @@ describe("OwnBlueprintsService", () => {
     await changeOutside();
 
     const plan = await own.plan({ domain: DOMAIN, path: MAIN, recipe: await version2() });
-    expect([plan.outside, plan.next, plan.dropping]).toEqual([2, 3, []]);
+    expect([plan.outside, plan.next, plan.dropping, plan.current]).toEqual([2, 3, [], 2]);
+    // "Was sich ändert" compares with the file as changed outside (R36-1)
+    const changed = plan.currentRecipe?.ingredients.find((item) => item.key === "wait");
+    expect(changed?.default).toBe(77);
 
     const update = { domain: DOMAIN, path: MAIN, stayOn: [entityId], language: "en" as const };
     const view = await own.update({ ...update, allowDrop: [], recipe: await version2() });

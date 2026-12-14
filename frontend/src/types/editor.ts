@@ -86,6 +86,11 @@ export type EntityOption = {
   unit: string | null;
   /** HA's device class ("motion", "door" …), or null. */
   deviceClass: string | null;
+  /**
+   * Event entities only: what the last event was ("2_short_release"); the state is when it came.
+   * Left out before the first event (finding 11).
+   */
+  eventType?: string;
   /** The integration that provides it (the registry's `platform`), for blueprint filters. */
   integration?: string | null;
   options: string[] | null;
@@ -233,6 +238,11 @@ export type ChipEdit = {
   fallback?: unknown;
   /** Optional fields can be removed again; required ones only changed. */
   isRemovable: boolean;
+  /**
+   * Removing is refused before the click, and why (greyed out with the reason): the last limit of a
+   * numeric state, HA saves none without one (R36-6, 0.17.0).
+   */
+  keepReason?: "lastLimit";
   /** All ways to give this value, and which one it is now; `editor` and `path` are those of that one. */
   variants?: EditVariant[];
   variant?: string;

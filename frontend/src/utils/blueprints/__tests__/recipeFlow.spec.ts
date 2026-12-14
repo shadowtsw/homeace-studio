@@ -5,7 +5,7 @@ import type { Ingredient, Recipe } from "@/core/blueprints/recipe";
 import type { DisplayBlock } from "@/types/editor";
 import type { FlowTexts } from "@/utils/flow/toDisplayFlow";
 
-import { fixedPlacesIn, selectorForEdit } from "../ownPlaces";
+import { fixedPlacesIn, isFixedState, selectorForEdit } from "../ownPlaces";
 import {
   markOf,
   markedFlow,
@@ -374,6 +374,44 @@ describe("fixed values of an own blueprint", () => {
     expect(paths).not.toContain("triggers.0.entity_id");
     expect(paths).not.toContain("actions.1.delay");
     expect(paths.every((path) => !path.startsWith("conditions.0"))).toBe(true);
+  });
+
+  it("offers values with two kinds as the fixed kind (R36-6: „unter 30“, „um 07:00:00“)", () => {
+    const twoKinds: Recipe = {
+      ...recipe,
+      ingredients: [],
+      flow: {
+        triggers: [
+          { trigger: "numeric_state", entity_id: "sensor.lux", below: 30 },
+          { trigger: "time", at: "07:00:00" },
+          { trigger: "time", at: ["07:00:00", "08:00:00"] },
+          { trigger: "numeric_state", entity_id: "sensor.lux", above: "sensor.limit" },
+          { trigger: "state", entity_id: "light.flur", to: "on" },
+        ],
+        conditions: [{ condition: "time", after: "06:30:00" }],
+        actions: [],
+      },
+    };
+    const display = recipeDisplayFlow({ recipe: twoKinds, entityNames: {}, catalog: null, texts });
+    const fixed = fixedPlacesIn(display);
+
+    expect(fixed.map((place) => [place.path, place.selector.kind])).toEqual([
+      ["triggers.0.below", "number"],
+      ["triggers.1.at", "time"],
+      ["conditions.0.after", "time"],
+    ]);
+    // Several times stay fixed; a value of an entity is a thing (R36-7); a state stays fixed
+    const paths = fixed.map((place) => place.path);
+    expect(paths).not.toContain("triggers.2.at");
+    expect(paths).not.toContain("triggers.3.above");
+    expect(paths).not.toContain("triggers.4.to");
+
+    // The recipe page says why a state stays fixed (owner 13.12.: "ja ok"); a number never does
+    const chips = display.triggers.flatMap((block) => block.chips);
+    const stateChip = chips.find((chip) => chip.edit?.path.join(".") === "triggers.4.to");
+    const numberChip = chips.find((chip) => chip.edit?.path.join(".") === "triggers.0.below");
+    expect(stateChip?.edit && isFixedState(stateChip.edit)).toBe(true);
+    expect(numberChip?.edit && isFixedState(numberChip.edit)).toBe(false);
   });
 
   it("gives each editor HA's selector, none for rows and things", () => {

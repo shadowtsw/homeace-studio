@@ -1,8 +1,11 @@
+import { useDocumentVisibility } from "@vueuse/core";
 import { computed, onBeforeUnmount, ref, watch, type ComputedRef, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { useOwnChangeText } from "@/composables/blueprints/useOwnChangeText";
+import { useVersionLines } from "@/composables/versions/useVersionLines";
 import { ownSourceUrl } from "@/core/blueprints/identity";
+import type { Recipe } from "@/core/blueprints/recipe";
 import { ApiError } from "@/services/api";
 import { fetchRunning, type BlueprintListRow, type UpdatePlan } from "@/services/blueprintsService";
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
@@ -10,8 +13,17 @@ import { useCheckupStore } from "@/stores/checkupStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useOwnBlueprintStore, type OwnDraft } from "@/stores/ownBlueprintStore";
 import { useToastStore } from "@/stores/toastStore";
-import { ownChanges } from "@/utils/blueprints/ownChanges";
 import {
+  fileChanges,
+  identityChanges,
+  modeOf,
+  ownChanges,
+  type FileChange,
+} from "@/utils/blueprints/ownChanges";
+import { ingredientLines, namedFlow, placeNamesOf } from "@/utils/blueprints/recipeVersionLines";
+import { alignLines, type VersionLine } from "@/utils/versions/compareLines";
+import {
+  isBehind,
   planNotices,
   sameNotices,
   targetRows,
@@ -19,17 +31,22 @@ import {
   type TargetRow,
 } from "@/utils/blueprints/versionTargets";
 
+/** The page's visibility when the owner comes back to the tab. */
+const VISIBLE = "visible";
 /** After the last change, what saving would do is asked again (S14: said before saving). */
 const PREVIEW_DELAY = 800;
 const DROP_CHANGED = "BLUEPRINT_VERSIONS_DROP_CHANGED";
 
 /**
  * The dialog "Für welche Automationen soll Version N gelten?"; rows null while the plan loads.
- * `from`: the version the others keep; `dropping`: what saving may drop (`allowDrop`).
+ * `from`: the version the others keep; `dropping`: what saving may drop (`allowDrop`);
+ * `changes`: what saving changes against the file now, when it moved on since the draft started
+ * (R36-1), else null (the save line's words).
  */
 export type OwnSaving = {
   number: number;
   from: number;
+  changes: string[] | null;
   rows: TargetRow[] | null;
   notices: PlanNotice[];
   dropping: number[];
@@ -58,6 +75,10 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
   const messages = useMessagesStore();
   const toasts = useToastStore();
   const changeText = useOwnChangeText();
+  const domain = computed(() => ownDraft.value?.recipe.domain ?? "automation");
+  const { linesFor } = useVersionLines({
+    entry: computed(() => ({ kind: domain.value, entityId: "" })),
+  });
 
   const saving = ref<OwnSaving | null>(null);
   /** What saving the draft would do, asked while it has changes; null before the first answer. */
@@ -98,13 +119,74 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
     return (row.value?.users ?? []).filter((entityId) => !older.has(entityId));
   });
 
-  /** Notices above the save line; the one about the outside change only when no dialog asks. */
+  /** Everything the plan has to say before saving the draft. */
+  function noticesOf(plan: UpdatePlan | null): PlanNotice[] {
+    return planNotices({ plan, t, baseHash: ownDraft.value?.baseHash ?? null });
+  }
+  /**
+   * Notices above the save line: the one about the outside change only when no dialog asks; "changed
+   * meanwhile" is the save line's own note, as in the other editors.
+   */
   function footerNoticesOf(plan: UpdatePlan | null): PlanNotice[] {
-    return planNotices({ plan, t }).filter(
-      (notice) => notice.kind !== "outside" || mainUsers.value.length === 0,
+    return noticesOf(plan).filter(
+      (notice) =>
+        notice.kind !== "behind" && (notice.kind !== "outside" || mainUsers.value.length === 0),
     );
   }
   const footerNotices = computed(() => footerNoticesOf(preview.value));
+  /**
+   * The file holds another state than the draft started from (changed outside, or saved in a
+   * second tab): the save line says "Inzwischen in Home Assistant geändert …" before the click.
+   */
+  const hasRemoteChange = computed(() =>
+    isBehind({ plan: preview.value, baseHash: ownDraft.value?.baseHash ?? null }),
+  );
+
+  /** A recipe as compare lines (as the tab "Versionen" compares), its mode always named. */
+  function recipeLines(recipe: Recipe): VersionLine[] {
+    const words = {
+      title: t("blueprints.versions.compare.ingredient"),
+      required: t("blueprints.window.required"),
+      optional: (fallback: string) => t("blueprints.versions.compare.optional", { fallback }),
+    };
+    const valueText = (value: unknown): string => {
+      if (value === undefined || value === null || value === "")
+        return t("blueprints.card.nothing");
+      return typeof value === "object" ? JSON.stringify(value) : String(value);
+    };
+    const flow = { ...namedFlow(recipe), mode: modeOf(recipe.flow) };
+    return [
+      ...linesFor(flow, { names: placeNamesOf(recipe) }),
+      ...ingredientLines(recipe, { words, valueText }),
+    ];
+  }
+
+  function fileChangeText(change: FileChange): string {
+    if (change.kind === "changed") {
+      const { title, from, to } = change;
+      return t("blueprints.versions.target.changedLine", { title, from, to });
+    }
+    const key = change.kind === "added" ? "addedLine" : "removedLine";
+    return t(`blueprints.versions.target.${key}`, { title: change.title, text: change.text });
+  }
+
+  /**
+   * What saving changes against the file now, when the draft started from an older state (R36-1:
+   * "Helligkeit 45 % → 30 %" for what the file had changed outside): the card "Identität", then the
+   * lines of the compare view. Null while the draft is based on what the file holds.
+   */
+  function changesAgainstFile(plan: UpdatePlan | null): string[] | null {
+    const draft = ownDraft.value;
+    if (!draft || !plan?.currentRecipe || !isBehind({ plan, baseHash: draft.baseHash })) {
+      return null;
+    }
+    const now = plan.currentRecipe;
+    const rows = alignLines({ older: recipeLines(now), newer: recipeLines(draft.recipe) });
+    return [
+      ...identityChanges(now, draft.recipe).map(changeText),
+      ...fileChanges(rows).map(fileChangeText),
+    ];
+  }
 
   // While the draft has changes, ask what saving would do, a moment after the last change
   let previewTimer: ReturnType<typeof setTimeout> | undefined;
@@ -123,6 +205,14 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
     { deep: true, immediate: true },
   );
   onBeforeUnmount(() => clearTimeout(previewTimer));
+
+  // Back on the tab (HA's file editor or a second tab may have saved meanwhile): ask again, so the
+  // save line says it before the click. HA tells nothing live when a blueprint file changes.
+  const visibility = useDocumentVisibility();
+  watch(visibility, (current) => {
+    if (current !== VISIBLE || !ownDraft.value?.target || !own.isDirty(ownDraft.value)) return;
+    void refreshPreview().catch(() => undefined);
+  });
 
   /** The newest answer wins; a failure keeps the last one (saving asks again anyway). */
   async function refreshPreview(): Promise<UpdatePlan | null> {
@@ -145,7 +235,7 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
     const current = row.value;
     if (!draft?.target || !current) return;
     if (mainUsers.value.length === 0) {
-      const shown = footerNotices.value;
+      const shown = noticesOf(preview.value);
       isPlanning.value = true;
       let plan: UpdatePlan | null;
       try {
@@ -162,7 +252,7 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
       if (!plan) return;
       // Something the owner has not seen yet: it shows above the save line, the next click saves
       preview.value = plan;
-      if (!sameNotices(shown, footerNoticesOf(plan))) return;
+      if (!sameNotices(shown, noticesOf(plan))) return;
       await saveDraft([], plan.dropping);
       return;
     }
@@ -170,25 +260,28 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
     const number = known?.next ?? currentNumber.value + 1;
     saving.value = {
       number,
-      from: known?.outside ?? currentNumber.value,
+      from: known?.current ?? currentNumber.value,
+      changes: changesAgainstFile(known),
       rows: null,
-      notices: planNotices({ plan: known, t }),
+      notices: noticesOf(known),
       dropping: known?.dropping ?? [],
     };
     try {
       const [plan, running] = await Promise.all([refreshPreview(), fetchRunning(mainUsers.value)]);
       if (!saving.value || !plan) return;
-      const from = plan.outside ?? currentNumber.value;
+      // The version the file holds now, not the one the draft started from (R36-2)
+      const from = plan.current;
       saving.value = {
         number: plan.next,
         from,
+        changes: changesAgainstFile(plan),
         rows: targetRows({
           plan: plan.rows.map((item) => ({ ...item, number: from })),
           next: draft.recipe,
-          before: () => draft.base,
+          before: () => plan.currentRecipe ?? draft.base,
           running: new Set(running),
         }),
-        notices: planNotices({ plan, t }),
+        notices: noticesOf(plan),
         dropping: plan.dropping,
       };
     } catch (error) {
@@ -242,6 +335,7 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
     saveLabel,
     blockedBy,
     footerNotices,
+    hasRemoteChange,
     askSave,
     saveDraft,
   };

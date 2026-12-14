@@ -185,7 +185,7 @@
         <SaveFooter
           :is-saving="own.isSaving || isPlanning"
           :label="saveLabel"
-          :note="changesNote"
+          :note="hasRemoteChange ? t('save.remoteChanged') : changesNote"
           :blocked-by="blockedBy"
           :save-label="t('blueprints.own.save')"
           data-own-save
@@ -203,7 +203,7 @@
       :from="saving.from"
       :rows="saving.rows"
       :notices="saving.notices"
-      :changes="noteWords"
+      :changes="saving.changes ?? noteWords"
       :is-busy="own.isSaving"
       @cancel="saving = null"
       @confirm="(picked) => saveDraft(picked, saving?.dropping ?? [])"
@@ -341,7 +341,7 @@ watch(
   ({ view, hasDraft }) => {
     const current = row.value;
     if (hasDraft || !current?.isOwn || !view?.checked.isOk) return;
-    own.draftFor(current, view.checked.recipe);
+    own.draftFor(current, view.checked.recipe, view.fileHash ?? null);
   },
   { immediate: true },
 );
@@ -355,6 +355,7 @@ const {
   saveLabel,
   blockedBy,
   footerNotices,
+  hasRemoteChange,
   askSave,
   saveDraft,
 } = useOwnSave({ ownDraft, row, currentNumber, marked });

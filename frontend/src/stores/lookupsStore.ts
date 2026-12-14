@@ -6,6 +6,7 @@ import { fetchAreas, fetchFloors, fetchLabels, fetchTags } from "@/services/look
 import type { EntityOption } from "@/types/editor";
 import type { Area, Floor, Label, Tag } from "@/types/entry";
 import { hasUnknownEntry } from "@/utils/entries/unknownEntries";
+import type { LiveState } from "@/utils/live/liveStates";
 import { knownEntitiesOf, type KnownEntities } from "@/utils/templates/formulaPatterns";
 
 import { useEntriesStore } from "./entriesStore";
@@ -130,6 +131,24 @@ export const useLookupsStore = defineStore("lookups", () => {
     },
   );
 
+  /**
+   * New values of entities from the live signal "states" (0.17-Fund 12), written into the loaded
+   * ones in place: only the rows that changed draw again, nothing is read from HA. Unknown entities
+   * are left out (the next full load brings them).
+   */
+  function applyStates(states: readonly LiveState[]): void {
+    if (states.length === 0 || entities.value.length === 0) return;
+    const byId = new Map(states.map((state) => [state.entityId, state]));
+    for (const entity of entities.value) {
+      const next = byId.get(entity.entityId);
+      if (!next) continue;
+      if (entity.state !== next.state) entity.state = next.state;
+      if (entity.unit !== next.unit) entity.unit = next.unit;
+      if (entity.deviceClass !== next.deviceClass) entity.deviceClass = next.deviceClass;
+      if (entity.eventType !== next.eventType) entity.eventType = next.eventType;
+    }
+  }
+
   return {
     areas,
     floors,
@@ -143,5 +162,6 @@ export const useLookupsStore = defineStore("lookups", () => {
     statePlaces,
     load,
     loadEntities,
+    applyStates,
   };
 });

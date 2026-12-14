@@ -9,6 +9,7 @@ import {
   emptyRecipe,
   fillRecipe,
   fixIngredient,
+  INGREDIENT_ROLE,
   keyFromName,
   makeIngredient,
   RECIPE_PROBLEM,
@@ -346,6 +347,48 @@ describe("recipe from an automation and back (round trip)", () => {
 });
 
 describe("making and fixing ingredients", () => {
+  it("makes a limit and a time setting and fills them in again (R36-6 round trip)", () => {
+    const config = {
+      alias: "Rollladen",
+      triggers: [
+        { trigger: "numeric_state", entity_id: "sensor.lux", below: 30 },
+        { trigger: "time", at: "07:00:00" },
+      ],
+      conditions: [],
+      actions: [{ action: "cover.close_cover", target: { entity_id: "cover.wohnzimmer" } }],
+    };
+    let recipe = recipeFromAutomation({ config, domain: "automation" });
+    for (const [key, kind, path, value] of [
+      ["grenze", "number", "triggers.0.below", 30],
+      ["uhrzeit", "time", "triggers.1.at", "07:00:00"],
+    ] as const) {
+      const change = makeIngredient(recipe, {
+        key,
+        name: key,
+        selector: { kind, options: {} },
+        role: INGREDIENT_ROLE.optional,
+        paths: [path],
+        default: value,
+      });
+      if (!change.isOk) throw new Error(change.problem);
+      recipe = change.recipe;
+    }
+
+    const tree = blueprintTree(recipe) as { triggers: unknown[] };
+    expect(tree.triggers).toEqual([
+      { trigger: "numeric_state", entity_id: "sensor.lux", below: { "!input": "grenze" } },
+      { trigger: "time", at: { "!input": "uhrzeit" } },
+    ]);
+    // Optional with the old value as default: filled in unchanged, or with new values
+    expect(fillRecipe({ recipe, values: {}, own: { alias: config.alias } }).config).toEqual(config);
+    const changed = fillRecipe({
+      recipe,
+      values: { grenze: 25, uhrzeit: "06:45:00" },
+      own: { alias: config.alias },
+    }).config as { triggers: Record<string, unknown>[] };
+    expect([changed.triggers[0]?.below, changed.triggers[1]?.at]).toEqual([25, "06:45:00"]);
+  });
+
   it("refuses different values, taken keys and missing places", () => {
     const recipe = recipeFromAutomation({ config: terraceLight(), domain: "automation" });
     const base = { name: "X", selector: { kind: "text", options: {} }, role: "required" as const };
@@ -405,6 +448,59 @@ describe("making and fixing ingredients", () => {
     if (!fixed.isOk) return;
     expect(fixed.recipe.flow.variables).toEqual({ lux_limit: 12 });
     expect(fixed.recipe.sections[0]?.inputs).toEqual(["wait"]);
+  });
+});
+
+describe("helpers in place of a value (R36-7)", () => {
+  // Review "Wecker" and "Rollladen Lux": a time at a helper's time, a limit at a helper's number
+  const config = {
+    alias: "Wecker",
+    triggers: [
+      { trigger: "time", at: "input_datetime.weckzeit" },
+      { trigger: "numeric_state", entity_id: "sensor.lux", above: "input_number.lux_schwelle" },
+      { trigger: "numeric_state", entity_id: "sensor.lux", below: 20.5 },
+      { trigger: "time", at: ["07:00:00", "input_datetime.weckzeit"] },
+    ],
+    conditions: [
+      { condition: "state", entity_id: "input_select.modus", state: "input_select.wunsch" },
+      { condition: "state", entity_id: "light.flur", state: "on" },
+      { condition: "time", after: "input_datetime.weckzeit", before: "22:00:00" },
+    ],
+    actions: [{ action: "light.turn_on", target: { entity_id: "light.flur" } }],
+  };
+
+  it("finds them as things, one thing for the same helper at several places", () => {
+    const helpers = thingsIn(config).filter((thing) => String(thing.value).startsWith("input_"));
+    expect(helpers.map((thing) => [thing.value, thing.paths])).toEqual([
+      ["input_datetime.weckzeit", ["triggers.0.at", "conditions.2.after"]],
+      ["input_number.lux_schwelle", ["triggers.1.above"]],
+      ["input_select.modus", ["conditions.0.entity_id"]],
+      ["input_select.wunsch", ["conditions.0.state"]],
+    ]);
+  });
+
+  it("leaves numbers, times, plain states and a list of a time and a helper alone", () => {
+    const values = thingsIn(config).flatMap((thing) => thing.paths);
+    expect(values).not.toContain("triggers.2.below");
+    expect(values).not.toContain("triggers.3.at");
+    expect(values).not.toContain("conditions.1.state");
+    expect(values).not.toContain("conditions.2.before");
+  });
+
+  it("makes each a required ingredient with its domain as filter, and fills in as before", () => {
+    const { recipe, values } = withThingsAsIngredients({
+      recipe: recipeFromAutomation({ config, domain: "automation" }),
+      nameOf: (thing) => String(thing.value),
+    });
+    const wake = recipe.ingredients.find((item) => item.name === "input_datetime.weckzeit");
+
+    expect(wake?.role).toBe(INGREDIENT_ROLE.required);
+    expect(wake?.selector).toEqual({
+      kind: "entity",
+      options: { filter: [{ domain: "input_datetime" }] },
+    });
+    expect(valueAt(recipe.flow, "triggers.0.at")).toEqual({ "!input": wake?.key });
+    expect(fillRecipe({ recipe, values, own: { alias: config.alias } }).config).toEqual(config);
   });
 });
 

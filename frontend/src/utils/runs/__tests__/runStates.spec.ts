@@ -210,3 +210,131 @@ describe("runStatesFor", () => {
     expect(states.get("actions.1.else.0")?.status).toBe("notTaken");
   });
 });
+
+describe('runStatesFor: the triggers of a "Warten bis" (shapes read from HA 2025.8.0 and 2026.12.2)', () => {
+  // Wait for a, a list of b and c, or d (HA counts a = 0, b = 1, c = 2, d = 3); then one action
+  const WAIT_FLOW = {
+    triggers: [block("triggers.0", "trigger")],
+    conditions: [],
+    actions: [
+      block("actions.0", "action", [
+        branch([
+          block("actions.0.wait_for_trigger.0", "trigger"),
+          block("actions.0.wait_for_trigger.1", "trigger", [
+            branch([
+              block("actions.0.wait_for_trigger.1.triggers.0", "trigger"),
+              block("actions.0.wait_for_trigger.1.triggers.1", "trigger"),
+            ]),
+          ]),
+          block("actions.0.wait_for_trigger.2", "trigger"),
+        ]),
+      ]),
+      block("actions.1", "action"),
+    ],
+  } as unknown as DisplayFlow;
+  const A = "actions.0.wait_for_trigger.0";
+  const LIST = "actions.0.wait_for_trigger.1";
+  const B = "actions.0.wait_for_trigger.1.triggers.0";
+  const C = "actions.0.wait_for_trigger.1.triggers.1";
+  const D = "actions.0.wait_for_trigger.2";
+
+  /** HA's wait step: the trigger it waited for (as HA sends it, trimmed), or null. */
+  const waitStep = (trigger: Record<string, unknown> | null, extra: Record<string, unknown> = {}) =>
+    step("action/0", {
+      wait: { remaining: trigger ? 279.49 : 0, completed: trigger !== null, trigger },
+      ...extra,
+    });
+  const statuses = (states: Map<string, { status: string }>) =>
+    [A, LIST, B, C, D].map((id) => states.get(id)?.status);
+
+  it("marks the trigger HA waited for as fired, the others as not, also inside a list", () => {
+    const fired = { id: "2", idx: "2", platform: "state", entity_id: "input_boolean.c" };
+    const states = runStatesFor({
+      run: run([step("trigger/0"), waitStep(fired), step("action/1", {})]),
+      flow: WAIT_FLOW,
+    });
+
+    expect(statuses(states)).toEqual(["notFired", "fired", "notFired", "fired", "notFired"]);
+    expect(states.get("actions.0")?.status).toBe("done");
+  });
+
+  it("counts by HA's number, not by an own ID", () => {
+    const fired = { id: "mine", idx: "3", platform: "state", entity_id: "input_boolean.d" };
+    const states = runStatesFor({
+      run: run([waitStep(fired), step("action/1", {})]),
+      flow: WAIT_FLOW,
+    });
+
+    expect(statuses(states)).toEqual(["notFired", "notFired", "notFired", "notFired", "fired"]);
+  });
+
+  it("marks no trigger as fired when the time ran out, with or without going on", () => {
+    const goesOn = runStatesFor({
+      run: run([waitStep(null), step("action/1", {})]),
+      flow: WAIT_FLOW,
+    });
+    const stops = runStatesFor({
+      run: run([step("action/0", waitStep(null, { timeout: true }).result, "TimeoutError")], {
+        result: "stopped",
+      }),
+      flow: WAIT_FLOW,
+    });
+
+    expect(statuses(goesOn)).toEqual(Array(5).fill("notFired"));
+    expect(statuses(stops)).toEqual(Array(5).fill("notFired"));
+  });
+
+  it("lets every trigger wait while the run waits there, and none after it was stopped", () => {
+    const waiting = runStatesFor({
+      run: run([step("action/0", { wait: { remaining: 300, completed: false, trigger: null } })], {
+        result: "running",
+        finishedAt: null,
+      }),
+      flow: WAIT_FLOW,
+    });
+    const cancelled = runStatesFor({
+      run: run([step("action/0", { wait: { remaining: 300, completed: false, trigger: null } })], {
+        result: "cancelled",
+      }),
+      flow: WAIT_FLOW,
+    });
+
+    expect(statuses(waiting)).toEqual(Array(5).fill("running"));
+    expect(statuses(cancelled)).toEqual(Array(5).fill("notFired"));
+  });
+
+  it("reads a single trigger (no list) and a wait inside a branch the same way", () => {
+    const flow = {
+      triggers: [],
+      conditions: [],
+      actions: [
+        block("actions.0", "action", [
+          branch([block("actions.0.if.0", "condition")]),
+          branch([
+            block("actions.0.then.0", "action", [
+              branch([block("actions.0.then.0.wait_for_trigger.0", "trigger")]),
+            ]),
+          ]),
+        ]),
+      ],
+    } as unknown as DisplayFlow;
+    const states = runStatesFor({
+      run: run([
+        step("action/0", { choice: "then" }),
+        step("action/0/if", { result: true }),
+        step("action/0/then/0", {
+          wait: { remaining: 279.68, completed: true, trigger: { id: "0", idx: "0" } },
+        }),
+      ]),
+      flow,
+    });
+
+    expect(states.get("actions.0.then.0.wait_for_trigger.0")?.status).toBe("fired");
+  });
+
+  it("leaves the triggers of a wait the run never reached as not reached", () => {
+    const states = runStatesFor({ run: run([step("trigger/0")]), flow: WAIT_FLOW });
+
+    expect(statuses(states)).toEqual(Array(5).fill("notReached"));
+  });
+});

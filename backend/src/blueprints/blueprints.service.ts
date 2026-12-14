@@ -118,8 +118,8 @@ export class BlueprintsService {
    * @throws NotFoundException `BLUEPRINT_NOT_FOUND` when HA does not list it.
    */
   async read(ref: BlueprintRef): Promise<BlueprintView> {
-    const { view } = await this.readFile(ref);
-    return view;
+    const { view, hash } = await this.readFile(ref);
+    return { ...view, fileHash: hash };
   }
 
   /**

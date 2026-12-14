@@ -187,6 +187,9 @@ describe("runs of an automation with a list of triggers", () => {
   it("does not take the triggers of a wait for the ones that started it", () => {
     const states = runStatesFor({ run: runWith(["trigger/1", "action/0"]), flow });
 
-    expect(states.get("actions.0.wait_for_trigger.0")?.status).toBe("notReached");
+    // The wait ran without naming a trigger of its own: none of them fired (Fund 6 reads HA's
+    // `result.wait.trigger`), never "fired" for the list that started the run
+    expect(states.get("actions.0.wait_for_trigger.0")?.status).toBe("notFired");
+    expect(states.get("actions.0.wait_for_trigger.1")?.status).toBe("notFired");
   });
 });

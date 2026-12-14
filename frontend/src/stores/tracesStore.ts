@@ -12,9 +12,14 @@ export const useTracesStore = defineStore("traces", () => {
   const shownRunId = ref<string | null>(null);
   /** The entry the next answer is for; answers for an older one are dropped. */
   let wanted: string | null = null;
+  /** Counts the requests: an older answer never replaces a newer one (a run's start and end). */
+  let latestRequest = 0;
 
   async function load(entityId: string | null): Promise<void> {
     wanted = entityId;
+    latestRequest += 1;
+    const request = latestRequest;
+    const isLatest = (): boolean => wanted === entityId && request === latestRequest;
 
     if (!entityId) {
       current.value = null;
@@ -30,18 +35,28 @@ export const useTracesStore = defineStore("traces", () => {
 
     try {
       const result = await fetchRunHistory(entityId);
-      if (wanted === entityId) current.value = result;
+      if (isLatest()) current.value = result;
     } catch (error) {
       console.error("Loading the run history failed", error);
-      if (wanted === entityId) hasError.value = true;
+      if (isLatest()) hasError.value = true;
     } finally {
-      if (wanted === entityId) isLoading.value = false;
+      if (isLatest()) isLoading.value = false;
     }
   }
 
   /** After a change in HA, quietly (a run that was running may be done now). */
   function refresh(): Promise<void> {
     return wanted ? load(wanted) : Promise.resolve();
+  }
+
+  /**
+   * A run of this entry started or ended (live message "run"): its runs reload quietly, if they are
+   * the ones loaded. A running run becomes done, a new one appears; "Im Ablauf zeigen" follows.
+   */
+  function refreshRuns(entityId: string): Promise<void> {
+    return current.value?.entityId === entityId && wanted === entityId
+      ? load(entityId)
+      : Promise.resolve();
   }
 
   /** Errors go to the caller. */
@@ -54,5 +69,15 @@ export const useTracesStore = defineStore("traces", () => {
     shownRunId.value = runId;
   }
 
-  return { current, isLoading, hasError, shownRunId, load, refresh, keepMore, showOnFlow };
+  return {
+    current,
+    isLoading,
+    hasError,
+    shownRunId,
+    load,
+    refresh,
+    refreshRuns,
+    keepMore,
+    showOnFlow,
+  };
 });

@@ -291,11 +291,16 @@ works the same way everywhere in HomeAce, so what users learn in one place carri
   a button with the chosen label and a list in the app's colours, ↑↓ Home End, Enter or Space, a
   typed letter jumps, Escape closes only the list (never the dialog around it). `class`, `id` and
   `aria-*` go to the button, so `.field-input` and call-site classes style it like the old select.
-  Near the bottom of a window or a scrolling area it opens upwards (`useOpensUp`, shared with
-  `FolderPathField`). On touch screens (`pointer: coarse`) it renders the native picker. Folders use
+  Near the bottom of a window or a scrolling area it opens upwards (`useOpensUp`). On touch screens (`pointer: coarse`) it renders the native picker. Folders use
   `FolderPathField`, two to four fixed choices `SegmentedControl`. Tests:
   `components/common/__tests__/SelectField.spec.ts` (jsdom). A click anywhere in its open list keeps
   the focus on the button, so Escape still reaches the list.
+- **Pickers above a dialog (0.17-Fund 7).** The suggestion list and the folder tree of a
+  `FolderPathField` sit fixed in the window above the dialog (`position: fixed`, `z-index` 130,
+  placed from the field's box: below when they fit, else on the side with more room, never past the
+  window edges), as `EntityPickButton` and `SceneDevicePicker` do, so a small dialog neither cuts
+  them off nor gets a scroll bar of its own. Something around scrolling or a window resize closes
+  them. Tests: `components/common/__tests__/FolderPathFieldPlace.spec.ts`.
 - While the folder tree of a `FolderPathField` is open, Escape closes only the tree, wherever the focus
   is (a capture listener on `window`; a click on an empty spot of the tree leaves the focus on the page),
   and the focus goes back to its button (review B4-01). Naming a new folder in the tree is the

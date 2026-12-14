@@ -6,6 +6,7 @@ import type { OwnVersionRow } from "@/services/blueprintsService";
 import {
   TARGET_HINT,
   changesSince,
+  isBehind,
   planNotices,
   sameNotices,
   startPicks,
@@ -137,7 +138,15 @@ describe("version targets", () => {
 describe("plan notices (said before saving)", () => {
   const t = (key: string, params: Record<string, unknown>, plural?: number) =>
     `${key} ${JSON.stringify(params)}${plural === undefined ? "" : ` #${plural}`}`;
-  const plan = { rows: [], next: 3, outside: null, dropping: [] };
+  const plan = {
+    rows: [],
+    next: 3,
+    outside: null,
+    dropping: [],
+    current: 2,
+    currentRecipe: null,
+    fileHash: "now",
+  };
 
   it("says nothing for a plain save or before the plan is there", () => {
     expect(planNotices({ plan, t })).toEqual([]);
@@ -154,5 +163,17 @@ describe("plan notices (said before saving)", () => {
     expect(sameNotices(notices, notices.slice())).toBe(true);
     expect(sameNotices(notices, notices.slice(1))).toBe(false);
     expect(sameNotices([], [])).toBe(true);
+  });
+
+  it("says first that saving overwrites what the file holds since the draft started (R36-1/2)", () => {
+    const notices = planNotices({ plan: { ...plan, outside: 2 }, t, baseHash: "before" });
+
+    expect(notices.map((notice) => notice.kind)).toEqual(["behind", "outside"]);
+    expect(notices[0]?.text).toBe("save.remoteChanged {}");
+    expect(isBehind({ plan, baseHash: "now" })).toBe(false);
+    // Unknown on either side (HA could not hand the file back, a draft before 0.17.0): nothing
+    expect(isBehind({ plan: { ...plan, fileHash: null }, baseHash: "before" })).toBe(false);
+    expect(isBehind({ plan, baseHash: null })).toBe(false);
+    expect(isBehind({ plan: null, baseHash: "before" })).toBe(false);
   });
 });
