@@ -138,6 +138,9 @@ export type BaseBlockOptions = {
 };
 
 export function baseBlock({ section, icon, title, id, raw }: BaseBlockOptions): DisplayBlock {
+  // The user's own words for the block (HA's "Umbenennen"), as one line of text
+  const description = typeof raw.alias === "string" ? raw.alias.trim() : "";
+
   return {
     id,
     section,
@@ -152,5 +155,6 @@ export function baseBlock({ section, icon, title, id, raw }: BaseBlockOptions): 
     addable: [],
     isUnknown: false,
     raw,
+    ...(description ? { description } : {}),
   };
 }

@@ -18,6 +18,7 @@ import {
 } from "@/utils/flow/dropTargets";
 import { entityFit, type ChoiceLabel, type EntityChoice } from "@/utils/flow/entityBlocks";
 
+import type { FlowFolds } from "@/composables/flow/useFlowFolds";
 import type { OpenMenuOptions } from "@/composables/flow/useFlowPopover";
 import { useStateText } from "@/composables/texts/useStateText";
 import type { StateText } from "@/utils/flow/stateWords";
@@ -34,6 +35,8 @@ type FlowEntityDropOptions = {
   /** The flow's own menu (FlowView's popover), for the choices and "Wohin genau?". */
   openMenu: (options: OpenMenuOptions) => void;
   emitChange: (change: FlowChange) => void;
+  /** Folded blocks of the flow: resting on one while dragging opens it (0.17.0, Fund 16, F2). */
+  folds?: Pick<FlowFolds, "dwellOver" | "endDwell">;
 };
 
 /** What the sign of a section says while an entity is dragged over the flow. */
@@ -52,7 +55,7 @@ export type DropSign = {
  * the new block goes to the end of that list.
  */
 export function useFlowEntityDrop(options: FlowEntityDropOptions) {
-  const { flow, selfId, isEditable, catalog, openMenu, emitChange } = options;
+  const { flow, selfId, isEditable, catalog, openMenu, emitChange, folds } = options;
   const { t } = useI18n();
   const stateText = useStateText();
   const drag = usePlainEntityDrag();
@@ -145,6 +148,7 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
   function leave(): void {
     hoverKey.value = null;
     chipSection.value = null;
+    folds?.endDwell();
   }
 
   /**
@@ -181,6 +185,8 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
         leave();
         return null;
       }
+      // A folded block under the pointer opens after a moment, so its branches take the drop
+      folds?.dwellOver(point.element);
       const hit = listAt(point.element);
       hoverKey.value = hit?.target.key ?? null;
       const section = hit?.target.root ?? sectionAt(point.element);

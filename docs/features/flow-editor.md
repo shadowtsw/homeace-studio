@@ -16,7 +16,9 @@ saves the whole config back to HA. No YAML in the UI.
 | Entity editor | `components/flow/EntityPicker.vue`, `EntityPickerRow.vue`, `EntityPickerCriteria.vue` (area, label, kind chips); its state in `composables/flow/useEntityPicker.ts`, pure parts in `utils/entities/entityPicker.ts` |
 | Add button of a list | `components/flow/AddBlockButton.vue` |
 | New automation / script (name + folder) | `components/flow/NewFlowDialog.vue` |
-| What FlowView provides to nested blocks | `components/flow/flowEditing.ts` (`FLOW_EDITING`, `FLOW_RUN_STATES`) |
+| What FlowView provides to nested blocks | `components/flow/flowEditing.ts` (`FLOW_EDITING`, `FLOW_RUN_STATES`, `FLOW_FOLDS`) |
+| Folding blocks with branches: state per entry, following the user's changes, a run and a resting drag open them | `composables/flow/useFlowFolds.ts`, kept in `stores/flowFoldsStore.ts` (preference `flowFolded`); the one line and the marks in `utils/flow/foldState.ts` |
+| A block's description (HA's `alias`) typed in its head | `composables/flow/useBlockDescription.ts`, `components/common/InlineNameInput.vue` (`limit`, `isClearable`); the limit and the backend's check in `core/flow/descriptions.ts` |
 | Config → display blocks | `utils/flow/toDisplayFlow/`: `index.ts` (entry), `triggers.ts` (triggers, conditions), `actions.ts` (actions, loops, waits), `blocks.ts` (generic, classic, unknown), `devices.ts` (device blocks), `templateAction.ts` (an action named by a template), `mqtt.ts`, `targetChips.ts`, `fieldChips.ts` (what HA describes), `classicChips.ts` (hand-made blocks), `stateTexts.ts`, `context.ts` |
 | Which editor a value gets | `utils/flow/valueEditors.ts` (`editorForSelector`, `classicFieldEditor`) |
 | Typed input → HA value | `utils/flow/editValue.ts` |
@@ -244,6 +246,43 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   0.15.1 that happened). Deleting, duplicating and renaming references stay allowed: they keep
   `use_blueprint`, and the trash brings it back with it.
 
+## Folding and descriptions (0.17.0, Funde 16 and 17)
+
+- **Folding.** Every block with branches (Wenn / Dann, Auswahl, Wiederholen, Parallel, Und / Oder, a list
+  of triggers, Warten bis) has an arrow before its icon, "Zuklappen" / "Aufklappen" like the groups of
+  the list and the folder tree. Folded, the chips and branches give way to one line: the first condition
+  in short where conditions lead to actions, "→" the first step, "+ N weitere" for the rest at any depth
+  (`foldSummary`); a block in short is its description, else its title with its chips (`shortText`).
+  A value missing or an entity gone inside stays at the head ("Wert fehlt", `foldMarks`). Read-only flows
+  fold too, and so do the blueprint flow, the filling in and the steps of a place (`SlotLane`, its own
+  key `<flow>#<place>`).
+- **Kept** per entry and device (preference `flowFolded`, scope `device`, owner 14.12. F3), by the
+  block's place (`actions.2.then.0`); the key of an entry is FlowView's `entityId` (an automation, a
+  script, or a blueprint view's own key such as `fill:automation:<path>`). At most 200 entries (the one
+  touched longest ago goes) and 300 places each; only well-formed places are read from the storage.
+  The user's own changes take the state along (`remapFolded`: moved, removed, duplicated, the copy
+  folds too); a new block opens the blocks around its list, so nothing lands out of sight ("Wohin
+  genau?" offers the branches of a folded block too). A block moved in HA starts open. **A new change
+  type that moves blocks between lists needs its case in `remapFolded`.**
+- **A run** shown on the flow ("Im Ablauf zeigen") opens the folded blocks it went into (status other
+  than not reached, not taken, disabled, not fired).
+- **Resting while dragging** (F2): a drag that stays ~0.7 s (`FOLD_DWELL_MS`) on a folded block's head
+  opens it, and it stays open; the head shows a dotted frame meanwhile. The one place is
+  `useFlowFolds.dwellOver(element)` / `endDwell()`: a drag onto the flow calls it on every move with the
+  element under the pointer (the folded head carries `data-folded-block`). Dragging entities from the
+  list does (`useFlowEntityDrop`, option `folds`); dragging blocks (Fund 14) uses the same.
+- **Description** (HA's `alias`, which HA's editor calls "Umbenennen"): "⋮ → Beschreibung" ("Beschreibung
+  ändern" with the text below when there is one) turns the head into a field right after the title, no
+  dialog (`InlineNameInput` as renaming does). Enter or clicking elsewhere takes it, Escape leaves it,
+  empty removes the key. One line of plain text (pasted line breaks become spaces), at most 100
+  characters: over that nothing is cut, the field stays open and a line says "Höchstens 100 Zeichen,
+  jetzt 120 …". Shown in the head ("Wenn / Dann · Taste 1 kurz") and in the folded line instead of the
+  condition. Every block but a list of triggers (HA takes only its one key) and the short form of a
+  template condition (a plain string): `isWithoutDescription`. An alias written in HA shows now as
+  well (before 0.17.0 it was only kept). The backend checks every new or changed one again
+  ([../api.md](../api.md)); one HA already has stays as it is. Sharing an own blueprint reads it like
+  words ("Bevor es rausgeht": an entity ID or address inside it is found).
+
 ## Editors
 
 `editorForSelector` maps HA selectors: entity, area, number (also `color_temp`), boolean, select →
@@ -334,6 +373,8 @@ list (`onApplyArea`). Suggestions: entities the flow already uses, then the entr
 - **New value editor type:** extend `ValueEditor` in `types/editor.ts`, map it in `valueEditors.ts`,
   render it in `ChipEditorPopover.vue` (its value in `useChipEditorValue.ts`), and convert input in `editValue.ts`.
   Applying it untouched must change nothing: add a case to `ChipEditorPopover.spec.ts`.
+- **Block menu entry that opens something in the block** (like "Beschreibung"): an option of
+  `useFlowPopover` (`onDescribe`) that FlowView and `SlotLane` both pass, never a `FlowChange` of its own.
 - **Block menu action:** `BLOCK_ACTION` + `blockChange` in `composables/flow/useFlowPopover.ts`, a new `FlowChange` type in
   `types/editor.ts`, and its handling in `applyFlowChange`.
 

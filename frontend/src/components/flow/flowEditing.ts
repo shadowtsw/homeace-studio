@@ -1,5 +1,6 @@
 import type { ComputedRef, InjectionKey, Ref } from "vue";
 
+import type { FlowFolds } from "@/composables/flow/useFlowFolds";
 import type { AddTarget, ChipEdit, DisplayBlock } from "@/types/editor";
 import type { BlockRunState } from "@/utils/runs/runStates";
 
@@ -22,6 +23,12 @@ export type FlowEditing = {
   dropHoverKey: Ref<string | null>;
   /** Lists of another kind than their section that take the dragged entity (a Wenn's conditions). */
   dropOpenKeys: Ref<ReadonlySet<string>>;
+  /** The block whose description is being typed in its head (0.17.0, Fund 17); null for none. */
+  describingId: Ref<string | null>;
+  /** Takes the typed description: empty removes it. Only the draft changes, not HA. */
+  describe: (options: { block: DisplayBlock; text: string }) => void;
+  /** Leaves the description field without a change. */
+  stopDescribing: () => void;
 };
 
 export const FLOW_EDITING: InjectionKey<FlowEditing> = Symbol("flowEditing");
@@ -29,3 +36,9 @@ export const FLOW_EDITING: InjectionKey<FlowEditing> = Symbol("flowEditing");
 /** What every block did in the run shown on the flow; null for the plain flow. */
 export const FLOW_RUN_STATES: InjectionKey<ComputedRef<ReadonlyMap<string, BlockRunState> | null>> =
   Symbol("flowRunStates");
+
+/**
+ * Folding blocks with branches (0.17.0, Fund 16). Read-only flows fold too, so it is provided
+ * apart from the editing.
+ */
+export const FLOW_FOLDS: InjectionKey<FlowFolds> = Symbol("flowFolds");

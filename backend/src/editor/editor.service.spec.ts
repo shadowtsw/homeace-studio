@@ -540,6 +540,48 @@ describe("EditorService", () => {
     expect(flow.isEditable).toBe(true);
   });
 
+  it("refuses a block description over 100 characters or with a line break (Fund 17)", async () => {
+    const { service, saveConfig } = setup();
+    const config = {
+      ...CONFIG,
+      actions: [
+        { delay: 1, alias: "x".repeat(101) },
+        { delay: 2, alias: "a\nb" },
+      ],
+    };
+
+    await expect(service.saveFlow({ entityId: "automation.licht", config })).rejects.toMatchObject({
+      response: {
+        message: "VALIDATION_FAILED",
+        fields: [
+          { field: "config.actions.0.alias", message: "MAX_LENGTH" },
+          { field: "config.actions.1.alias", message: "INVALID_VALUE" },
+        ],
+      },
+    });
+    expect(saveConfig).not.toHaveBeenCalled();
+  });
+
+  it("keeps a long description HA already had, also where its block moved", async () => {
+    const long = "x".repeat(140);
+    const stored = { ...CONFIG, actions: [{ delay: 1 }, { delay: 2, alias: long }] };
+    const { service, saveConfig } = setup({
+      loadConfig: jest.fn().mockResolvedValue(stored),
+      loadStoredConfig: jest.fn().mockResolvedValue(stored),
+    });
+    const config = {
+      ...CONFIG,
+      actions: [
+        { delay: 2, alias: long },
+        { delay: 1, alias: "kurz" },
+      ],
+    };
+
+    await service.saveFlow({ entityId: "automation.licht", config });
+
+    expect(saveConfig).toHaveBeenCalled();
+  });
+
   it("saves scripts without adding an id", async () => {
     const script = { alias: "Gute Nacht", sequence: [] };
     const { service, saveConfig } = setup({

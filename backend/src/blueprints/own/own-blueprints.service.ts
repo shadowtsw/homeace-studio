@@ -15,6 +15,7 @@ import { GATE_PROBLEM, type BlueprintDomain } from "../../core/blueprints/bluepr
 import { isOwnSourceUrl } from "../../core/blueprints/identity";
 import { hiddenIngredients, INGREDIENT_ROLE, type Recipe } from "../../core/blueprints/recipe";
 import { hasOwn, isEmptyValue, plainText } from "../../core/blueprints/tree";
+import { requireDescriptions } from "../../editor/descriptions";
 import { EditorService } from "../../editor/editor.service";
 import type { VersionUser } from "../../versions/versions.model";
 import { BlueprintFlowsService, type ValueWarning } from "../blueprint-flows.service";
@@ -194,6 +195,16 @@ export class OwnBlueprintsService {
     const check = await this.checker.check({ recipe });
     const checked = requireAccepted(check);
     requireOwnSourceUrl(checked.recipe);
+    // Descriptions of blocks (Fund 17): those of the automation it was made from stay as they are
+    const source = fromEntityId
+      ? await Promise.resolve()
+          .then(() => this.editor.getFlow(fromEntityId))
+          .then(
+            (flow) => flow.config,
+            () => null,
+          )
+      : null;
+    requireDescriptions({ config: checked.recipe.flow, before: source, prefix: "recipe.flow" });
     const { domain } = checked.recipe;
     if (fromEntityId !== undefined && !fromEntityId.startsWith(`${domain}.`)) {
       throw new BadRequestException(
@@ -349,6 +360,12 @@ export class OwnBlueprintsService {
     }
 
     const outside = await this.outsideChange(ref, history);
+    // Descriptions of blocks (Fund 17): those of earlier versions or of the file stay as they are
+    requireDescriptions({
+      config: checked.recipe.flow,
+      before: [...history.versions.map((version) => version.recipe.flow), outside?.flow ?? null],
+      prefix: "recipe.flow",
+    });
     const at = this.now();
     const cleanText = cleanNote(note);
     const planned = this.planned({

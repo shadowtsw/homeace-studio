@@ -28,6 +28,7 @@ import {
   type Flow,
   type FlowKind,
 } from "./editor.model";
+import { requireDescriptions } from "./descriptions";
 import { collectEntityIds } from "./flow-entities";
 import { OwnSaves } from "./own-saves";
 import { toFlowError } from "./flow-errors";
@@ -256,6 +257,9 @@ export class EditorService {
     ) {
       throw changedInHa(entityId);
     }
+
+    // A block's description typed in HomeAce (Fund 17): one line, at most 100 characters
+    requireDescriptions({ config, before: [current, stored], prefix: "config" });
 
     // The id ties the automation to its entity; it must not change through an edit.
     const configWithId = { ...config, id: storageKey };

@@ -617,6 +617,21 @@ const ru: MessageSchema = {
       disable: "Отключить (останется)",
       enable: "Включить",
       remove: "Удалить",
+      describe: "Описание",
+      describeChange: "Изменить описание",
+      describeNow: "«{text}»",
+      describeHint: "Заметка в заголовке, видна и в свёрнутом виде",
+      describePlaceholder: "Коротко запишите, что здесь происходит",
+      describeTooLong:
+        "Не больше {max} символов, сейчас {count}. Enter примет, когда станет короче.",
+    },
+    fold: {
+      expand: "Развернуть",
+      collapse: "Свернуть",
+      nothing: "ничего",
+      more: "+ ещё {count} | + ещё {count} | + ещё {count}",
+      missing: "Нет значения",
+      gone: "Использует то, чего больше нет",
     },
     mode: {
       automation: "Если сработает снова, пока выполняется:",

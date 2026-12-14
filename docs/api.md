@@ -620,6 +620,12 @@ HA validates it and reloads the flow. For automations the `id` is always set to 
   scene config can answer it (save, duplicate, keep more runs, bring back a version or from the trash:
   `HaRestService.post`), deleting too (`prepareDelete`). The flow's answer has `hasUnsafeNumber: true`
   and `isEditable: false` then.
+- `400 VALIDATION_FAILED` with `fields` (`config.actions.0.alias`: `MAX_LENGTH`, `INVALID_VALUE` for a
+  line break, `IS_STRING`) when a block's description (HA's `alias` of a trigger, condition or action,
+  0.17.0 Fund 17) is new or changed and is no single line of at most 100 characters
+  (`core/flow/descriptions.ts`). One HA already has (running or in its file) stays as it is, wherever
+  its block moved. The flow's own `alias` (its name) and values inside `data`, `target`, `variables` are
+  no descriptions. Nothing is written.
 
 ## Template helpers: /api/helpers/templates
 
@@ -1101,7 +1107,10 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   the automation or script it was made from (same domain, else `400 VALIDATION_FAILED`), kept with
   its versions; only that one may be switched onto it. The recipe's `sourceUrl` (card "Identität")
   must be empty or an `https://` link without user, password, query and fragment, else `400
-  VALIDATION_FAILED` on `recipe.sourceUrl`; the same for `PUT` and `/own/plan` below.
+  VALIDATION_FAILED` on `recipe.sourceUrl`; the same for `PUT` and `/own/plan` below. Block
+  descriptions in `recipe.flow` are checked as for `PUT /api/editor/flows` (`recipe.flow.<path>.alias`);
+  those of the `fromEntityId` automation stay as they are (`PUT`: those of every version and of the
+  main file).
 - `GET /api/blueprints/own/versions?domain&path` → `{ domain, path, versions: [{ number, at, note, user?,
   source?, path, users }], isTrimmedForSize }`, oldest first. `source: "outside"` marks the state of a
   main file changed outside HomeAce (kept before the next save); `isTrimmedForSize` is true once

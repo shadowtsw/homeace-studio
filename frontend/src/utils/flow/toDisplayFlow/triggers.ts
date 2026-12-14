@@ -110,6 +110,7 @@ function triggerListBlock({ raw, id, context }: BlockOptions): DisplayBlock {
 
   block.branches = [{ label: "", blocks, add: [addTarget({ section: "trigger", path })] }];
   block.isAlwaysOn = true;
+  block.isWithoutDescription = true;
 
   return block;
 }
@@ -182,7 +183,9 @@ export function conditionBlock({
 }: ConditionBlockOptions): DisplayBlock {
   // A plain string is HA's shorthand for a template condition; editing replaces the string.
   if (typeof value === "string") {
-    return templateBlock({ template: value, raw: {}, id, path: id, context });
+    const block = templateBlock({ template: value, raw: {}, id, path: id, context });
+    block.isWithoutDescription = true;
+    return block;
   }
 
   const raw = asRecord(value);

@@ -83,6 +83,8 @@ const ID_KEYS: Record<string, PrivateKind> = {
   label_id: PRIVATE_KIND.label,
 };
 const ACTION_KEYS: ReadonlySet<string> = new Set(["action", "service"]);
+/** Where HA keeps a block's own name, which HomeAce shows as its description. */
+const DESCRIPTION_KEY = "alias";
 const PHONE = /^notify\.mobile_app_[a-z0-9_]+$/;
 const COORDINATE_KEYS: ReadonlySet<string> = new Set(["latitude", "longitude"]);
 const URL = /\bhttps?:\/\/[^\s'"<>`{}|\\^]+/gi;
@@ -207,6 +209,11 @@ function walkTree(tree: unknown, whereOf: (path: string) => PrivateWhere, add: A
     }
     if (typeof value === "string" && value !== "" && SECRET_KEY.test(key)) {
       add({ kind: PRIVATE_KIND.secret, value, where, isFormula: false, isStrong: true });
+      return;
+    }
+    // A block's description (HA's alias, 0.17.0 Fund 17) is words: things named inside count too
+    if (key === DESCRIPTION_KEY && typeof value === "string") {
+      scanWords(value, where, add);
       return;
     }
     if (typeof value === "string") {

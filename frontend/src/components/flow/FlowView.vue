@@ -22,9 +22,7 @@
           :model-value="ownMode ?? flow.mode"
           :options="modeOptions"
           :label="t(`flow.mode.${kind}`)"
-          @update:model-value="
-            (mode) => emit('change', { type: 'set', path: MODE_PATH, value: mode })
-          "
+          @update:model-value="(mode) => sendChange({ type: 'set', path: MODE_PATH, value: mode })"
         />
         <small v-if="isRecipe && !isEditable" class="flow-view__bar-note" data-mode-note>
           <span class="mdi mdi-lock-outline" />{{
@@ -100,6 +98,8 @@ import { useI18n } from "vue-i18n";
 import SegmentedControl from "@/components/common/SegmentedControl.vue";
 import { vDropZone } from "@/composables/dragDrop/useDragSession";
 import { useFlowEntityDrop, type DropSign } from "@/composables/dragDrop/useFlowEntityDrop";
+import { useBlockDescription } from "@/composables/flow/useBlockDescription";
+import { useFlowFolds } from "@/composables/flow/useFlowFolds";
 import { useFlowPopover } from "@/composables/flow/useFlowPopover";
 import { useFlowSections } from "@/composables/flow/useFlowSections";
 import {
@@ -120,7 +120,7 @@ import type { BlockRunState } from "@/utils/runs/runStates";
 import AddBlockButton from "./AddBlockButton.vue";
 import ChipEditorPopover from "./ChipEditorPopover.vue";
 import FlowBlock from "./FlowBlock.vue";
-import { FLOW_EDITING, FLOW_RUN_STATES } from "./flowEditing";
+import { FLOW_EDITING, FLOW_FOLDS, FLOW_RUN_STATES } from "./flowEditing";
 
 const MODE_PATH: ConfigPath = ["mode"];
 
@@ -184,6 +184,24 @@ const modeOptions = computed<SegmentedOption<string>[]>(() =>
   })),
 );
 
+// Folded blocks (0.17.0, Fund 16): kept per entry; they follow the user's own changes
+const folds = useFlowFolds({
+  flowId: toRef(props, "entityId"),
+  flow: toRef(props, "flow"),
+  runStates: toRef(props, "runStates"),
+});
+
+/** Every change of the flow goes out here, so the folded blocks go along with it. */
+function sendChange(change: FlowChange): void {
+  folds.follow(change);
+  emit("change", change);
+}
+
+// The description typed in a block's head (0.17.0, Fund 17): HA's alias of the block
+const { describingId, startDescribing, describe, stopDescribing } = useBlockDescription({
+  send: sendChange,
+});
+
 // The popover: value editors and the menus of the blocks
 const {
   openEdit,
@@ -199,8 +217,9 @@ const {
 } = useFlowPopover({
   catalog: toRef(props, "catalog"),
   isTechnicalDetailsVisible: toRef(props, "isTechnicalDetailsVisible"),
-  onChange: (change) => emit("change", change),
+  onChange: sendChange,
   removeNote: toRef(props, "removeNote"),
+  onDescribe: startDescribing,
 });
 
 /** The page may open the value editor of a chip itself (an own blueprint's window: "Wert ändern"). */
@@ -215,6 +234,7 @@ const entityDrop = useFlowEntityDrop({
   openMenu,
   // Closes the menu the choice came from, then sends the change
   emitChange: closeAndEmit,
+  folds,
 });
 const { sections, dropSigns } = useFlowSections({
   flow: toRef(props, "flow"),
@@ -246,10 +266,20 @@ provide(FLOW_EDITING, {
   openTypePicker,
   dropHoverKey: entityDrop.hoverKey,
   dropOpenKeys: entityDrop.openKeys,
+  describingId,
+  describe,
+  stopDescribing,
 });
+provide(FLOW_FOLDS, folds);
 
 // Another entry is open: the editor would point at the old one.
-watch(() => props.entityId, close);
+watch(
+  () => props.entityId,
+  () => {
+    close();
+    stopDescribing();
+  },
+);
 </script>
 
 <style scoped>

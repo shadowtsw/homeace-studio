@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { defineComponent, ref } from "vue";
 
 import { i18n } from "@/i18n";
-import type { ChipEdit, FlowChange } from "@/types/editor";
+import type { ChipEdit, DisplayBlock, FlowChange } from "@/types/editor";
 
 import { useFlowPopover } from "../useFlowPopover";
 
@@ -87,5 +87,63 @@ describe("useFlowPopover", () => {
 
     popover.apply({ value: undefined });
     expect(changes).toEqual([{ type: "set", path, value: "input_datetime.wecker" }]);
+  });
+});
+
+describe("the block menu's description (Fund 17)", () => {
+  function menuFor(block: Partial<DisplayBlock>) {
+    const described: DisplayBlock[] = [];
+    const holder: { popover?: ReturnType<typeof useFlowPopover> } = {};
+    const Host = defineComponent({
+      setup() {
+        holder.popover = useFlowPopover({
+          catalog: ref(null),
+          isTechnicalDetailsVisible: ref(false),
+          onChange: () => undefined,
+          onDescribe: (shown) => described.push(shown),
+        });
+        return () => null;
+      },
+    });
+    mount(Host, { global: { plugins: [i18n] } });
+    const popover = holder.popover!;
+    const full: DisplayBlock = {
+      id: "actions.0",
+      section: "action",
+      icon: "mdi-x",
+      title: "Wenn / Dann",
+      chips: [],
+      defaults: [],
+      branches: [],
+      position: { listPath: ["actions"], index: 0, count: 1 },
+      isDisabled: false,
+      addable: [],
+      isUnknown: false,
+      raw: {},
+      ...block,
+    };
+    popover.openBlockMenu({ block: full, anchor: document.body });
+    const editor = popover.openEdit.value?.edit.editor;
+    const options = editor?.type === "choice" ? editor.options : [];
+
+    return { popover, options, described, full };
+  }
+
+  it("offers it before duplicating, and the click hands the block over", () => {
+    const { popover, options, described, full } = menuFor({ description: "Taste 1 kurz" });
+    const values = options.map((option) => option.value);
+
+    expect(values.indexOf("describe")).toBeLessThan(values.indexOf("duplicate"));
+    expect(options.find((option) => option.value === "describe")?.sub).toContain("Taste 1 kurz");
+
+    popover.apply({ value: "describe" });
+    expect(described).toEqual([full]);
+    expect(popover.openEdit.value).toBeNull();
+  });
+
+  it("is not offered where HA takes no alias (a list of triggers)", () => {
+    const { options } = menuFor({ isWithoutDescription: true });
+
+    expect(options.some((option) => option.value === "describe")).toBe(false);
   });
 });

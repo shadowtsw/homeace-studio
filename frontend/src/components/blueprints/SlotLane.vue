@@ -43,10 +43,12 @@ import { computed, inject, provide, ref } from "vue";
 import AddBlockButton from "@/components/flow/AddBlockButton.vue";
 import ChipEditorPopover from "@/components/flow/ChipEditorPopover.vue";
 import FlowBlock from "@/components/flow/FlowBlock.vue";
-import { FLOW_EDITING, FLOW_RUN_STATES } from "@/components/flow/flowEditing";
+import { FLOW_EDITING, FLOW_FOLDS, FLOW_RUN_STATES } from "@/components/flow/flowEditing";
 import { useFlowDisplayOptions } from "@/composables/blueprints/useRecipeFlow";
 import { vDropZone } from "@/composables/dragDrop/useDragSession";
 import { useFlowEntityDrop } from "@/composables/dragDrop/useFlowEntityDrop";
+import { useBlockDescription } from "@/composables/flow/useBlockDescription";
+import { useFlowFolds } from "@/composables/flow/useFlowFolds";
 import { useFlowPopover } from "@/composables/flow/useFlowPopover";
 import type { DisplayFlow, FlowChange } from "@/types/editor";
 import { applyStepChange, laneBlocks, laneConfig, slotListKey } from "@/utils/blueprints/slotSteps";
@@ -102,8 +104,19 @@ const add = computed(() =>
 
 function onChange(change: FlowChange): void {
   if (!slots || !listKey.value) return;
+  folds.follow(change);
   slots.set(props.slotKey, applyStepChange({ listKey: listKey.value, value: value.value, change }));
 }
+
+// Folding and descriptions like in the flow (0.17.0, Funde 16/17), kept apart from the flow around
+const parentFolds = inject(FLOW_FOLDS, null);
+const folds = useFlowFolds({
+  flowId: computed(() => `${parentFolds?.flowId.value ?? "lane"}#${props.slotKey}`),
+  flow: displayFlow,
+});
+const { describingId, startDescribing, describe, stopDescribing } = useBlockDescription({
+  send: onChange,
+});
 
 const {
   openEdit,
@@ -120,6 +133,7 @@ const {
   catalog,
   isTechnicalDetailsVisible: computed(() => props.isTechnicalDetailsVisible),
   onChange,
+  onDescribe: startDescribing,
 });
 
 const isEditable = ref(true);
@@ -130,6 +144,7 @@ const entityDrop = useFlowEntityDrop({
   catalog,
   openMenu,
   emitChange: closeAndEmit,
+  folds,
 });
 const dropSign = computed(() => (add.value ? entityDrop.signFor(add.value.section) : null));
 
@@ -149,7 +164,11 @@ provide(FLOW_EDITING, {
   openTypePicker,
   dropHoverKey: entityDrop.hoverKey,
   dropOpenKeys: entityDrop.openKeys,
+  describingId,
+  describe,
+  stopDescribing,
 });
+provide(FLOW_FOLDS, folds);
 </script>
 
 <style scoped>
