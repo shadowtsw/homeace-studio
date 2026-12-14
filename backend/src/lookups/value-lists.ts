@@ -27,8 +27,20 @@ const VALUE_LISTS: Record<string, Record<string, string>> = {
   water_heater: { _: "operation_list", operation_mode: "operation_list" },
 };
 
-const stringList = (value: unknown): string[] | null =>
-  Array.isArray(value) && value.every((item) => typeof item === "string") ? value : null;
+/**
+ * At most this many values of one list: far more than a device has (a WLED light has about 200
+ * effects), but a broken integration cannot send the browser endless ones.
+ */
+export const VALUE_LIST_MAX = 500;
+/** Longer values are left out: HA's own limit for a state, and no device sends longer words. */
+export const VALUE_MAX_LENGTH = 255;
+
+/** A list of texts, short ones only and not too many; null when it is no list of texts. */
+function stringList(value: unknown): string[] | null {
+  if (!Array.isArray(value) || !value.every((item) => typeof item === "string")) return null;
+
+  return value.filter((item) => item.length <= VALUE_MAX_LENGTH).slice(0, VALUE_LIST_MAX);
+}
 
 export type ValueListsOptions = {
   domain: string;

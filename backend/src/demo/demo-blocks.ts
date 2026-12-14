@@ -23,6 +23,7 @@ const OFFSET = {
 
 const LIGHT_TARGET = { entity: [{ domain: ["light"] }] };
 const SWITCH_TARGET = { entity: [{ domain: ["switch"] }, { domain: ["input_boolean"] }] };
+const EVENT_TARGET = { entity: [{ domain: ["event"] }] };
 
 function changes(target: unknown): HaPlatformDescription {
   const behavior = {
@@ -49,6 +50,22 @@ export const DEMO_TRIGGERS: Descriptions = {
   "light.turned_off": changes(LIGHT_TARGET),
   "switch.turned_on": changes(SWITCH_TARGET),
   "switch.turned_off": changes(SWITCH_TARGET),
+  // As HA's `components/event/triggers.yaml` (HA 2026.4 on): which kinds of event, by the target's list
+  "event.received": {
+    target: EVENT_TARGET,
+    fields: {
+      event_type: {
+        required: true,
+        selector: {
+          state: {
+            attribute: "event_type",
+            hide_states: ["unavailable", "unknown"],
+            multiple: true,
+          },
+        },
+      },
+    },
+  },
   "sun.sunset": { fields: { offset: OFFSET } },
   "sun.sunrise": { fields: { offset: OFFSET } },
   "sun.dusk": {
@@ -97,6 +114,7 @@ const ENGLISH: Words = {
     "light.turned_off": "Light turned off",
     "switch.turned_on": "Switch turned on",
     "switch.turned_off": "Switch turned off",
+    "event.received": "Event received",
     "sun.sunset": "Sunset",
     "sun.sunrise": "Sunrise",
     "sun.dusk": "Dusk",
@@ -115,6 +133,7 @@ const ENGLISH: Words = {
     type: "Twilight type",
     topic: "Topic",
     payload: "Payload",
+    event_type: "Event type",
   },
   passesIf: "Condition passes if",
   twilight: { civil: "Civil", nautical: "Nautical", astronomical: "Astronomical" },
@@ -126,6 +145,7 @@ const GERMAN: Words = {
     "light.turned_off": "Leuchte ausgeschaltet",
     "switch.turned_on": "Schalter eingeschaltet",
     "switch.turned_off": "Schalter ausgeschaltet",
+    "event.received": "Ereignis empfangen",
     "sun.sunset": "Sonnenuntergang",
     "sun.sunrise": "Sonnenaufgang",
     "sun.dusk": "Abenddämmerung",
@@ -144,6 +164,7 @@ const GERMAN: Words = {
     type: "Dämmerungstyp",
     topic: "Topic",
     payload: "Payload",
+    event_type: "Ereignistyp",
   },
   passesIf: "Bedingung erfüllt, wenn",
   twilight: { civil: "Bürgerlich", nautical: "Nautisch", astronomical: "Astronomisch" },

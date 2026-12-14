@@ -527,6 +527,12 @@ const en: MessageSchema = {
         awayFor: "Away for {minutes} minutes",
         aboveFor: "Above … for {minutes} minutes",
         unavailableFor: "Unavailable for {minutes} minutes",
+        eventType: "Event: {state}",
+        anyEvent: "Any event",
+        anyEventSub:
+          "On every event, whichever it is, but not when the device drops out or comes back",
+        eventsLater: "Choosing buttons one by one: needs a newer Home Assistant",
+        moreEventTypes: "More event types ({count}): choose them in the block under “Event type”",
       },
       why: {
         self: "An entry cannot go into itself; it would repeat endlessly.",

@@ -540,6 +540,13 @@ const fr: MessageSchema = {
         awayFor: "Absent depuis {minutes} minutes",
         aboveFor: "Au-dessus de … depuis {minutes} minutes",
         unavailableFor: "Injoignable depuis {minutes} minutes",
+        eventType: "Événement : {state}",
+        anyEvent: "N'importe quel événement",
+        anyEventSub:
+          "À chaque événement, quel qu'il soit, mais pas quand l'appareil disparaît ou revient",
+        eventsLater: "Choisir les touches une par une : nécessite un Home Assistant plus récent",
+        moreEventTypes:
+          "Autres types d'événement ({count}) : à choisir dans le bloc sous « Type d'événement »",
       },
       why: {
         self: "Une entrée ne peut pas aller en elle-même, cela se répéterait sans fin.",
