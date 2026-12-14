@@ -10,7 +10,14 @@ type Raw = Record<string, unknown>;
  * goes into the text as well, in HA's words.
  */
 export type ChoiceLabel =
-  { key: string; params?: Record<string, string>; state?: string } | { text: string };
+  | {
+      key: string;
+      params?: Record<string, string>;
+      state?: string;
+      /** The state is the value of this attribute (an event's kind, `event_type`). */
+      attribute?: string;
+    }
+  | { text: string };
 
 /** One thing a dropped entity can become in a section, with the new block's config. */
 export type EntityChoice = {
@@ -19,6 +26,11 @@ export type EntityChoice = {
   sub?: ChoiceLabel;
   /** Not one of the obvious ones, but also often used; listed below them under a heading. */
   isCommon?: boolean;
+  /**
+   * Its second line says something the user should read (an older HA cannot do more): a menu shows
+   * it even when it is the only choice.
+   */
+  isAsked?: boolean;
 };
 
 /** What an entity can become in a section, or why it does not fit (key below `flow.drop.why`). */
@@ -44,7 +56,16 @@ const PRESENCE_DOMAINS = new Set(["person", "device_tracker"]);
 /** Domains with a number as their state. */
 const NUMBER_DOMAINS = new Set(["sensor", "number", "input_number", "counter"]);
 /** Domains whose state is only the time they last fired: they trigger, but have nothing to check. */
-const MOMENT_DOMAINS = new Set(["scene", "button", "input_button"]);
+const MOMENT_DOMAINS = new Set(["scene", "button", "input_button", "event"]);
+/** Event entities: a button press, a doorbell …; the state is when, `event_type` what came. */
+const EVENT_DOMAIN = "event";
+const EVENT_TYPE = "event_type";
+/** HA's trigger for chosen kinds of events of an event entity (HA 2026.4 on, for all from 2026.7). */
+export const EVENT_RECEIVED = "event.received";
+/** At most this many kinds one by one; the block's chip "Ereignistyp" still offers all. */
+export const EVENT_CHOICES_MAX = 40;
+/** Longer kinds are not offered, like the list cuts them (finding 11); no device sends such. */
+const EVENT_TYPE_MAX_LENGTH = 100;
 /** States a device only passes through; not worth a choice. */
 const PASSING_STATES = new Set(["opening", "closing", "locking", "unlocking", "jammed"]);
 /**
@@ -212,20 +233,95 @@ function commonTriggers(entity: EntityOption): EntityChoice[] {
     });
   }
 
-  // A helper cannot drop out, a device can
-  if (entity.deviceId !== null) {
-    common.push({
-      isCommon: true,
-      label: { key: "unavailableFor", params },
-      item: { trigger: "state", entity_id: entityId, to: "unavailable", for: { ...A_WHILE } },
-    });
-  }
+  return [...common, ...unavailableChoice(entity)];
+}
 
-  return common;
+/** A device that cannot be reached for a while; a helper cannot drop out, so it gets none. */
+function unavailableChoice(entity: EntityOption): EntityChoice[] {
+  if (entity.deviceId === null) return [];
+
+  return [
+    {
+      isCommon: true,
+      label: { key: "unavailableFor", params: { minutes: String(WHILE_MINUTES) } },
+      item: {
+        trigger: "state",
+        entity_id: entity.entityId,
+        to: "unavailable",
+        for: { ...A_WHILE },
+      },
+    },
+  ];
+}
+
+/** The kinds of events an entity lists, in HA's order: short ones, each once, at most a few. */
+function eventTypesOf(entity: EntityOption): { types: string[]; left: number } {
+  const listed = entity.attributeValues?.[EVENT_TYPE] ?? [];
+  const usable = [
+    ...new Set(listed.filter((type) => type !== "" && type.length <= EVENT_TYPE_MAX_LENGTH)),
+  ];
+  const types = usable.slice(0, EVENT_CHOICES_MAX);
+
+  return { types, left: new Set(listed).size - types.length };
+}
+
+/**
+ * An event entity (a remote's buttons, a doorbell): one choice per kind of event, as HA's trigger
+ * "Ereignis empfangen" with that kind (Fund 13), and any event below them. An older HA without that
+ * trigger only gets any event, and the menu says why.
+ */
+function eventTriggerChoices({
+  entity,
+  catalog,
+}: {
+  entity: EntityOption;
+  catalog: EditorCatalog | null;
+}): EntityChoice[] {
+  const entityId = entity.entityId;
+  const { types, left } = eventTypesOf(entity);
+  const isReceivedKnown = !catalog || EVENT_RECEIVED in catalog.triggers;
+  const byKind: EntityChoice[] = isReceivedKnown
+    ? types.map((type) => ({
+        label: { key: "eventType", state: type, attribute: EVENT_TYPE },
+        item: {
+          trigger: EVENT_RECEIVED,
+          target: { entity_id: entityId },
+          options: { [EVENT_TYPE]: [type] },
+        },
+      }))
+    : [];
+
+  const isTooOld = !isReceivedKnown && types.length > 0;
+  const any: EntityChoice = {
+    label: { key: "anyEvent" },
+    sub: {
+      key: anyEventSub({ isTooOld, left: byKind.length > 0 ? left : 0 }),
+      params: { count: String(left) },
+    },
+    item: anyRealChange(entityId),
+    ...(byKind.length > 0 ? { isCommon: true } : {}),
+    ...(isTooOld ? { isAsked: true } : {}),
+  };
+
+  return [...byKind, any, ...unavailableChoice(entity)];
+}
+
+/** The second line of "Beliebiges Ereignis": why no kinds are offered, or that some are left out. */
+function anyEventSub({ isTooOld, left }: { isTooOld: boolean; left: number }): string {
+  if (isTooOld) return "eventsLater";
+  return left > 0 ? "moreEventTypes" : "anyEventSub";
 }
 
 /** One obvious trigger goes in at once; where there is a menu anyway, the common ones join it. */
-function triggerChoices(entity: EntityOption): EntityChoice[] {
+function triggerChoices({
+  entity,
+  catalog,
+}: {
+  entity: EntityOption;
+  catalog: EditorCatalog | null;
+}): EntityChoice[] {
+  if (entity.domain === EVENT_DOMAIN) return eventTriggerChoices({ entity, catalog });
+
   const obvious = obviousTriggers(entity);
 
   return obvious.length > 1 ? [...obvious, ...commonTriggers(entity)] : obvious;
@@ -381,9 +477,9 @@ export type EntityFitOptions = {
  */
 export function entityFit({ entity, section, catalog }: EntityFitOptions): EntityFit {
   if (entity.isDisabled) return { reason: "disabled" };
-  if (section === "trigger") return { choices: triggerChoices(entity) };
+  if (section === "trigger") return { choices: triggerChoices({ entity, catalog }) };
   if (section === "condition") {
-    // A scene or a button only knows when it last fired; there is nothing to check
+    // A scene, a button or an event only knows when it last fired; there is nothing to check
     if (MOMENT_DOMAINS.has(entity.domain)) return { reason: "noCondition" };
     return { choices: conditionChoices(entity) };
   }

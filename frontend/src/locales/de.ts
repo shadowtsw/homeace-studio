@@ -534,6 +534,12 @@ export default {
         awayFor: "Ist seit {minutes} Minuten weg",
         aboveFor: "Liegt seit {minutes} Minuten über …",
         unavailableFor: "Seit {minutes} Minuten nicht erreichbar",
+        eventType: "Ereignis: {state}",
+        anyEvent: "Beliebiges Ereignis",
+        anyEventSub:
+          "Bei jedem Ereignis, egal welches, aber nicht, wenn das Gerät ausfällt oder wiederkommt",
+        eventsLater: "Tasten einzeln wählen: erst mit neuerem Home Assistant",
+        moreEventTypes: "Weitere Ereignistypen ({count}): im Baustein unter „Ereignistyp“ wählen",
       },
       why: {
         self: "Ein Eintrag kann nicht in sich selbst, das würde sich endlos wiederholen.",

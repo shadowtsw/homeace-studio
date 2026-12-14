@@ -294,6 +294,39 @@ describe("recipe from an automation and back (round trip)", () => {
     expect(filled.config).toEqual(config);
   });
 
+  it("makes a button's event entity an ingredient, the kind of event stays (Fund 13)", () => {
+    const config = {
+      alias: "Somrig",
+      triggers: [
+        {
+          trigger: "event.received",
+          target: { entity_id: "event.somrig_action" },
+          options: { event_type: ["1_short_release"] },
+        },
+      ],
+      actions: [{ action: "light.toggle", target: { entity_id: "light.hall" } }],
+    };
+    const { recipe, values, skipped } = withThingsAsIngredients({
+      recipe: recipeFromAutomation({ config, domain: "automation" }),
+      nameOf,
+    });
+
+    expect(skipped).toEqual([]);
+    expect(recipe.ingredients.map((item) => item.selector)).toEqual([
+      { kind: "entity", options: { filter: [{ domain: "event" }] } },
+      { kind: "entity", options: { filter: [{ domain: "light" }] } },
+    ]);
+    expect(valueAt(recipe.flow, "triggers.0.options")).toEqual({
+      event_type: ["1_short_release"],
+    });
+    expect(values).toEqual({
+      event_somrig_action: "event.somrig_action",
+      light_hall: "light.hall",
+    });
+    const filled = fillRecipe({ recipe, values, own: { alias: config.alias } });
+    expect(filled.config).toEqual(config);
+  });
+
   it("reads a quoted entity in a formula by a variable, and fills it back in", () => {
     const config = {
       alias: "Hall",

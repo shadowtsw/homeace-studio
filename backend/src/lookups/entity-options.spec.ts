@@ -228,6 +228,37 @@ describe("entity options", () => {
     expect("attributeValues" in (options[2] ?? {})).toBe(false);
   });
 
+  it("lists an event entity's kinds in HA's order, short ones and not endless (finding 13)", () => {
+    const many = Array.from({ length: 600 }, (_, index) => `kind_${index}`);
+    const options = toEntityOptions({
+      states: [
+        {
+          entity_id: "event.a_action",
+          state: "unknown",
+          attributes: {
+            friendly_name: "A",
+            event_types: ["2_short_release", "x".repeat(256), "1_short_release"],
+          },
+        },
+        {
+          entity_id: "event.b_action",
+          state: "unknown",
+          attributes: { friendly_name: "B", event_types: many },
+        },
+      ] as unknown as HaState[],
+      registry: [],
+      devices: [],
+      areas: [],
+      labels: [],
+      entityCategories: [],
+    });
+
+    expect(options[0]?.attributeValues).toEqual({
+      event_type: ["2_short_release", "1_short_release"],
+    });
+    expect(options[1]?.attributeValues?.event_type).toEqual(many.slice(0, 500));
+  });
+
   it("gives an event entity what its last event was, nothing before the first (finding 11)", () => {
     const options = toEntityOptions({
       states: [

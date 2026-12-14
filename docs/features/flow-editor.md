@@ -375,6 +375,18 @@ have nothing to check (`noCondition`).
   "Ausführen" (a direct call `action: script.<scriptKey>`, which waits, as HA's own editor adds a
   script; needs no catalog entry, so a script created a moment ago works too) and "Starten, ohne zu
   warten" (`script.turn_on`). Choices may carry an explanation (`sub`), shown wrapped in the menu.
+- **Event entities** (a remote's buttons, a doorbell; 0.17.0, Fund 13): on "Wenn" one choice per kind
+  of event the entity lists (`attributeValues.event_type`, in HA's order), "Ereignis: 1_short_release"
+  with HA's word for the kind where HA has one (`ChoiceLabel.attribute`). It becomes HA's trigger
+  "Ereignis empfangen": `trigger: event.received`, `target.entity_id`, `options.event_type: [kind]`.
+  Below them "Beliebiges Ereignis" (`anyRealChange`) and "nicht erreichbar". At most 40 kinds, kinds
+  over 100 characters are left out; then the second line of "Beliebiges Ereignis" says how many more
+  the block's chip "Ereignistyp" offers. An HA without `event.received` in its catalog (before 2026.4,
+  or 2026.4–2026.6 without Labs) gets only "Beliebiges Ereignis", whose second line says "Tasten einzeln
+  wählen: erst mit neuerem Home Assistant"; that choice opens the menu even alone (`isAsked`), so the
+  line is read. "Und nur wenn" says "Hat keinen Zustand …" like a button (`MOMENT_DOMAINS`), "Dann"
+  says it knows no action. The backend sends at most 500 values per list, each at most 255 characters
+  (`lookups/value-lists.ts`).
 - **Also often used** (`isCommon`, triggers only): where a menu opens anyway, up to three more come below
   the obvious ones under a heading: "Zustand ändert sich" (any real change), a state that lasts five
   minutes (no motion, open, on, away, above), and "nicht erreichbar" for five minutes, only for something

@@ -146,8 +146,9 @@ export function useEntityMenu(options: EntityMenuOptions) {
     const fit = entityFit({ entity, section: target.section, catalog: catalog.value });
     if ("reason" in fit) return;
 
+    // One choice goes in at once, unless its second line says something to read
     const [only] = fit.choices;
-    if (fit.choices.length === 1 && only) {
+    if (fit.choices.length === 1 && only && !only.isAsked) {
       insert({ target, choice: only });
       return;
     }

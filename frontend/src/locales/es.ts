@@ -536,6 +536,11 @@ const es: MessageSchema = {
         awayFor: "Fuera desde hace {minutes} minutos",
         aboveFor: "Por encima de … desde hace {minutes} minutos",
         unavailableFor: "No disponible desde hace {minutes} minutos",
+        eventType: "Evento: {state}",
+        anyEvent: "Cualquier evento",
+        anyEventSub: "Con cada evento, sea cual sea, pero no si el dispositivo se cae o vuelve",
+        eventsLater: "Elegir los botones uno por uno: requiere un Home Assistant más reciente",
+        moreEventTypes: "Más tipos de evento ({count}): elígelos en el bloque, en «Tipo de evento»",
       },
       why: {
         self: "Una entrada no puede ir dentro de sí misma; se repetiría sin fin.",

@@ -263,8 +263,9 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
     const fit = entityFit({ entity, section: target.section, catalog: catalog.value });
     if ("reason" in fit) return;
 
+    // One choice goes in at once, unless its second line says something to read
     const [only] = fit.choices;
-    if (fit.choices.length === 1 && only) {
+    if (fit.choices.length === 1 && only && !only.isAsked) {
       insert({ target, choice: only });
       return;
     }
@@ -318,10 +319,13 @@ export type ChoiceTextOptions = {
 export function choiceText({ t, label, entityId, stateText }: ChoiceTextOptions): string {
   if ("text" in label) return label.text;
 
-  const { key, params = {}, state } = label;
+  const { key, params = {}, state, attribute } = label;
   if (state === undefined) return t(`flow.drop.choice.${key}`, params);
 
-  const word = stateText({ state, of: { entityIds: [entityId] } });
+  const word = stateText({
+    state,
+    of: { entityIds: [entityId], ...(attribute !== undefined ? { attribute } : {}) },
+  });
 
   return t(`flow.drop.choice.${key}`, { ...params, state: word });
 }

@@ -231,6 +231,107 @@ describe("entity blocks", () => {
     });
   });
 
+  describe("an event entity on 'Wenn' (0.17.0, Fund 13)", () => {
+    const withReceived = {
+      ...catalog,
+      triggers: { "event.received": { name: "Ereignis empfangen", fields: {} } },
+    } as unknown as EditorCatalog;
+    const remote = (overrides: Partial<EntityOption> = {}) =>
+      entity("event.somrig_action", {
+        state: "2026-12-14T09:00:00+00:00",
+        deviceId: "somrig",
+        attributeValues: { event_type: ["1_short_release", "2_short_release", "1_long_press"] },
+        ...overrides,
+      });
+    const anyEvent = {
+      trigger: "state",
+      entity_id: "event.somrig_action",
+      not_from: ["unavailable", "unknown"],
+      not_to: ["unavailable", "unknown"],
+    };
+
+    it("offers one choice per kind, in HA's order, each as HA's 'Ereignis empfangen'", () => {
+      const fit = entityFit({ entity: remote(), section: "trigger", catalog: withReceived });
+
+      expect(labels(fit)).toEqual(
+        ["1_short_release", "2_short_release", "1_long_press"].map((state) => ({
+          key: "eventType",
+          state,
+          attribute: "event_type",
+        })),
+      );
+      expect("choices" in fit && fit.choices[1]?.item).toEqual({
+        trigger: "event.received",
+        target: { entity_id: "event.somrig_action" },
+        options: { event_type: ["2_short_release"] },
+      });
+    });
+
+    it("keeps any event below them, and a device that drops out", () => {
+      const fit = entityFit({ entity: remote(), section: "trigger", catalog: withReceived });
+      const found = "choices" in fit ? fit.choices.filter((choice) => choice.isCommon) : [];
+
+      expect(found.map((choice) => choice.label)).toEqual([
+        { key: "anyEvent" },
+        { key: "unavailableFor", params: { minutes: "5" } },
+      ]);
+      expect(found[0]?.item).toEqual(anyEvent);
+      expect(found[0]?.sub).toMatchObject({ key: "anyEventSub" });
+    });
+
+    it("on an older HA without the trigger offers any event and says why, in a menu", () => {
+      const fit = entityFit({ entity: remote({ deviceId: null }), section: "trigger", catalog });
+
+      expect("choices" in fit && fit.choices).toEqual([
+        {
+          label: { key: "anyEvent" },
+          sub: { key: "eventsLater", params: { count: "0" } },
+          item: anyEvent,
+          isAsked: true,
+        },
+      ]);
+    });
+
+    it("without listed kinds offers any event, which goes in at once", () => {
+      const plain = remote({ attributeValues: undefined, deviceId: null });
+      const fit = entityFit({ entity: plain, section: "trigger", catalog: withReceived });
+
+      expect("choices" in fit && fit.choices).toEqual([
+        {
+          label: { key: "anyEvent" },
+          sub: { key: "anyEventSub", params: { count: "0" } },
+          item: anyEvent,
+        },
+      ]);
+    });
+
+    it("offers short kinds only, each once and not endless, and says how many are left", () => {
+      const many = Array.from({ length: 45 }, (_, index) => `kind_${index}`);
+      const listed = ["x".repeat(101), "kind_0", ...many];
+      const fit = entityFit({
+        entity: remote({ attributeValues: { event_type: listed } }),
+        section: "trigger",
+        catalog: withReceived,
+      });
+      const kinds = "choices" in fit ? fit.choices.filter((choice) => !choice.isCommon) : [];
+      const any = "choices" in fit ? fit.choices.find((choice) => choice.isCommon) : undefined;
+
+      expect(kinds).toHaveLength(40);
+      expect(kinds[0]?.item).toMatchObject({ options: { event_type: ["kind_0"] } });
+      // 46 different kinds listed (45 plus the long one), 40 offered
+      expect(any?.sub).toEqual({ key: "moreEventTypes", params: { count: "6" } });
+    });
+
+    it("has nothing to check and nothing to do", () => {
+      expect(entityFit({ entity: remote(), section: "condition", catalog })).toEqual({
+        reason: "noCondition",
+      });
+      expect(entityFit({ entity: remote(), section: "action", catalog })).toEqual({
+        reason: "noAction",
+      });
+    });
+  });
+
   it("lets an entity without known states change, but not by dropping out", () => {
     const weather = entity("sensor.wetter", { state: "sonnig" });
     const fit = entityFit({ entity: weather, section: "trigger", catalog });
