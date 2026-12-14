@@ -131,7 +131,7 @@ describe("useFlowFolds", () => {
     expect(folds.folded.value.size).toBe(0);
   });
 
-  it("opens the folded blocks a shown run went into (Im Ablauf zeigen)", async () => {
+  it("opens the folded blocks a shown run went into for the view only (Im Ablauf zeigen)", async () => {
     const { folds, runs } = setup();
     folds.toggle("actions.0");
     folds.toggle("actions.1");
@@ -144,6 +144,27 @@ describe("useFlowFolds", () => {
 
     expect(folds.isFolded("actions.0")).toBe(false);
     expect(folds.isFolded("actions.1")).toBe(true);
+    // What the user folded stays kept: a reload folds it again
+    expect([...folds.folded.value]).toEqual(["actions.0", "actions.1"]);
+    setActivePinia(createPinia());
+    expect(setup().folds.isFolded("actions.0")).toBe(true);
+
+    // Without the run shown, it is folded again
+    runs.value = null;
+    await nextTick();
+    expect(folds.isFolded("actions.0")).toBe(true);
+  });
+
+  it("folds a block a run opened again with one click, and keeps it folded", async () => {
+    const { folds, runs } = setup();
+    folds.toggle("actions.0");
+    runs.value = new Map([["actions.0.then.0", ran("done")]]);
+    await nextTick();
+    expect(folds.isFolded("actions.0")).toBe(false);
+
+    folds.toggle("actions.0");
+    expect(folds.isFolded("actions.0")).toBe(true);
+    expect([...folds.folded.value]).toEqual(["actions.0"]);
   });
 
   it("opens a folded block a drag rests on, and not one it only passes (F2)", () => {
