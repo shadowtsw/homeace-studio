@@ -143,9 +143,13 @@
             aria-hidden="true"
             >·</span
           >
-          <span class="flow-block__summary" :title="summaryText" data-fold-summary>{{
-            summaryText
-          }}</span>
+          <span
+            v-if="summaryText"
+            class="flow-block__summary"
+            :title="summaryText"
+            data-fold-summary
+            >{{ summaryText }}</span
+          >
           <span v-if="marksInside.hasMissing" class="flow-block__mark" data-fold-missing>
             <span class="mdi mdi-alert-circle-outline" />{{ t("flow.fold.missing") }}
           </span>
@@ -348,7 +352,13 @@ import AddBlockButton from "./AddBlockButton.vue";
 import FlowBlockChip from "./FlowBlockChip.vue";
 import FlowBlockRunNote from "./FlowBlockRunNote.vue";
 import { RECIPE_MARKS } from "../blueprints/recipeMarks";
-import { FLOW_EDITING, FLOW_EVENT_LINES, FLOW_FOLDS, FLOW_RUN_STATES } from "./flowEditing";
+import {
+  FLOW_EDITING,
+  FLOW_EVENT_LINES,
+  FLOW_FOLDS,
+  FLOW_RUN_STATES,
+  FLOW_TRIGGER_THINGS,
+} from "./flowEditing";
 
 const JSON_INDENT = 2;
 
@@ -404,20 +414,23 @@ const foldLabel = computed(() =>
   isFolded.value ? t("flow.fold.expand") : t("flow.fold.collapse"),
 );
 const isDescribing = computed(() => editing?.describingId.value === props.block.id);
+// What the triggers watch, so a condition on the same thing does not say it again (Fund 23)
+const triggerThings = inject(FLOW_TRIGGER_THINGS, null);
 /** Folded, the chips give way to the one line; the branches are hidden. */
 const shownChips = computed(() => (isFolded.value ? [] : props.block.chips));
 const shownBranches = computed(() => (isFolded.value ? [] : props.block.branches));
 
-/** "Wenn / Dann · Ereignistyp ist 1_short_release → Licht hell + 2 weitere" (dummy 88). */
+/**
+ * "Wenn / Dann · Ereignistyp ist 1_short_release → Licht hell + 2 weitere" (dummy 88). A block with
+ * a description of its own says only that (Fund 23, owner 14.12.); without one, the condition
+ * leaves out the entity the triggers watch anyway.
+ */
 const summaryText = computed(() => {
   if (!isFolded.value) return "";
-  const { condition, first, more } = foldSummary(props.block);
+  if (props.block.description || isDescribing.value) return "";
+  const { condition, first, more } = foldSummary(props.block, triggerThings?.value);
   const step = first ?? t("flow.fold.nothing");
-  // A description says what the block is about; the condition then gives way
-  const hasOwnWords = Boolean(props.block.description) || isDescribing.value;
-  let line = step;
-  if (hasOwnWords) line = `→ ${step}`;
-  else if (condition) line = `${condition} → ${step}`;
+  const line = condition ? `${condition} → ${step}` : step;
 
   return more > 0 ? `${line} ${t("flow.fold.more", { count: more }, more)}` : line;
 });

@@ -50,6 +50,7 @@
             class="conditional-row__entity"
             :class="{ 'is-missing': isAsked && condition.entityId === '' }"
             data-conditional-entity
+            :title="entityText(condition.entityId)"
             @click="(event) => pickEntity(conditionIndex, event)"
           >
             <span class="conditional-row__entity-name">{{ entityText(condition.entityId) }}</span>
@@ -70,6 +71,7 @@
             class="conditional-row__entity"
             :class="{ 'is-missing': isAsked && condition.entityId === '' }"
             data-conditional-entity
+            :title="entityText(condition.entityId)"
             @click="(event) => pickEntity(conditionIndex, event)"
           >
             <span class="conditional-row__entity-name">{{ entityText(condition.entityId) }}</span>

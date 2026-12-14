@@ -62,6 +62,8 @@ export type FillSession = {
   mark: (key: string | null) => void;
   /** A finished entry: the list column has a way back to its entries. */
   isEntry: boolean;
+  /** A finished entry: its own ID. It cannot be a step of its own place (0.17.0, Fund 21, A4). */
+  entityId?: string;
 };
 
 /**

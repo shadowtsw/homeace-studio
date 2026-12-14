@@ -64,6 +64,22 @@
       />
     </div>
 
+    <!-- Where a dragged tile would stand among its neighbours (Fund 22): the line of the flow -->
+    <Teleport to="body">
+      <div
+        v-if="tileLine"
+        class="flow-insert-line"
+        aria-hidden="true"
+        data-insert-line="tile"
+        :style="{
+          left: `${tileLine.left}px`,
+          top: `${tileLine.top}px`,
+          width: `${tileLine.width}px`,
+          height: `${tileLine.height}px`,
+        }"
+      />
+    </Teleport>
+
     <IngredientWindow
       v-if="tileWindow && (windowIngredient || windowFixed)"
       :key="tileWindow.id"
@@ -333,7 +349,14 @@ function openWindowAt(id: string, { isNameFocused = false } = {}): void {
 }
 
 // An own blueprint: where a place gets its value (window, dragging, context menu)
-const { applyMode, pressPlace, zoneOf, zoneClass, tileAttrs } = useRecipePlaces({
+const {
+  applyMode,
+  pressPlace,
+  zoneOf,
+  zoneClass,
+  tileAttrs,
+  line: tileLine,
+} = useRecipePlaces({
   draft: () => props.draft,
   isAuthoring,
   byKey,

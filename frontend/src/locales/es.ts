@@ -1984,6 +1984,15 @@ const es: MessageSchema = {
         required: "Suelta: cada automatización tiene que rellenarlo",
       },
       editPlace: "Editar …",
+      /** The order of the tiles inside their group (0.17.0, Fund 22) */
+      order: {
+        forward: "Mover hacia delante",
+        back: "Mover hacia atrás",
+        sign: "Suelta: ponerlo aquí",
+        same: "Ya está aquí",
+        section: "Un ingrediente se queda en su sección.",
+        kind: "Los dispositivos y los lugares para pasos propios están en «Puedes conectar», todo lo demás en «Ajustes».",
+      },
       droppedWithStep: "{names} se fue con el paso.",
       removeNote: "También desaparece {names}. | También desaparecen {names}.",
       newIngredient: "Nuevo ingrediente",
@@ -2058,6 +2067,7 @@ const es: MessageSchema = {
         default: "Nuevo valor predeterminado para «{name}»",
         words: "Nueva descripción para «{name}»",
         renamed: "«{name}» ahora se llama «{to}»",
+        order: "Orden de los ingredientes cambiado",
         identity: {
           name: "Nombre nuevo",
           description: "Nueva explicación corta",
@@ -2177,6 +2187,15 @@ const es: MessageSchema = {
         notYet: "Esto aún no es posible aquí. Se aplica el valor predeterminado.",
         slot: "Un clic lo añade al final de «{name}» en la secuencia de abajo, o arrastra la fila al hueco.",
         device: "Dispositivo",
+        /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
+        self: {
+          automation: "esta automatización",
+          script: "este script",
+        },
+        selfWhy: {
+          automation: "Una automatización no puede iniciarse a sí misma.",
+          script: "Un script no puede iniciarse a sí mismo.",
+        },
         noArea: "Sin área",
       },
     },

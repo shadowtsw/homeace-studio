@@ -2,19 +2,33 @@
   <button
     type="button"
     class="fill-row"
-    :class="{ 'fill-row--on': isChosen }"
+    :class="{ 'fill-row--on': isChosen, 'fill-row--self': blocked.isBlocked.value }"
     :aria-pressed="isChosen"
+    :aria-disabled="blocked.isBlocked.value || undefined"
     :data-fill-candidate="row.id"
     @pointerdown="press"
     @dragstart.prevent
-    @click="emit('toggle')"
+    @click="blocked.run(() => emit('toggle'))"
   >
     <span class="fill-row__icon">
       <span class="mdi" :class="isChosen ? 'mdi-check' : icon" />
     </span>
     <span class="fill-row__main">
-      <span class="fill-row__name" :title="row.name">{{ row.name }}</span>
-      <span class="fill-row__sub">{{ sub }}</span>
+      <span class="fill-row__name">
+        <span class="fill-row__name-text" :title="row.name">{{ row.name }}</span>
+        <!-- The open entry itself: pale like a row that cannot join, the click says why -->
+        <span v-if="selfWhy" class="fill-row__badge" data-fill-self>{{ selfLabel }}</span>
+      </span>
+      <!-- After a click on the pale row: why, in place of the second line (Fund 19) -->
+      <span
+        v-if="blocked.shown.value"
+        class="fill-row__sub fill-row__why"
+        role="alert"
+        data-blocked-reason
+      >
+        {{ blocked.shown.value }}
+      </span>
+      <span v-else class="fill-row__sub">{{ sub }}</span>
     </span>
   </button>
 </template>
@@ -25,6 +39,7 @@ import { useI18n } from "vue-i18n";
 
 import { DRAG_KIND, pressToDrag } from "@/composables/dragDrop/useDragSession";
 import { usePlainEntityDrag } from "@/composables/dragDrop/usePlainEntityDrag";
+import { useBlockedReason } from "@/composables/forms/useBlockedReason";
 import { DOMAIN_ICON, FALLBACK_DOMAIN_ICON } from "@/constants/domainIcons";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import type { FillRow } from "@/utils/blueprints/fillCandidates";
@@ -37,6 +52,9 @@ const props = defineProps<{
   row: FillRow;
   isChosen: boolean;
   areaName: string | null;
+  /** The open entry itself (A4): the label beside its name and why it cannot be taken. */
+  selfWhy?: string | null;
+  selfLabel?: string;
 }>();
 
 const emit = defineEmits<{ toggle: [] }>();
@@ -44,6 +62,8 @@ const emit = defineEmits<{ toggle: [] }>();
 const { t } = useI18n();
 const lookups = useLookupsStore();
 const plainDrag = usePlainEntityDrag();
+/** The open entry itself is pale; a click says why, and a drop onto the place says it in grey. */
+const blocked = useBlockedReason(() => props.selfWhy);
 
 const icon = computed(() =>
   props.row.isDevice
@@ -125,11 +145,41 @@ const sub = computed(() =>
   min-width: 0;
 }
 
-.fill-row__name,
+.fill-row__name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.fill-row__name-text,
 .fill-row__sub {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* The open entry itself cannot join: pale, like the rows of the entity list that do not fit */
+.fill-row--self .fill-row__name-text,
+.fill-row--self .fill-row__icon {
+  color: var(--faint);
+}
+
+.fill-row__badge {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--sunken);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* The reason is read whole: it wraps instead of ending in an ellipsis */
+.fill-row__sub.fill-row__why {
+  color: var(--warn);
+  font-weight: 600;
+  white-space: normal;
 }
 
 .fill-row__sub {

@@ -9,6 +9,7 @@ import {
   fixPlace,
   keysInUse,
   makeSlot,
+  moveIngredient,
   newThingIngredient,
   openPlace,
   PLACE_MODE,
@@ -16,6 +17,7 @@ import {
   setRole,
   unmakeSlot,
   withValues,
+  type IngredientMove,
   type PlaceMode,
 } from "@/core/blueprints/ownEdit";
 import {
@@ -345,6 +347,11 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     draft.recipe = { ...draft.recipe, [field]: value };
   }
 
+  /** An ingredient before or after another (0.17.0, Fund 22); the page checks the place first. */
+  function moveTile(draft: OwnDraft, move: IngredientMove): void {
+    draft.recipe = moveIngredient(plainCopy(draft.recipe), move);
+  }
+
   function setDefault(draft: OwnDraft, key: string, value: unknown): void {
     draft.recipe = editIngredient(plainCopy(draft.recipe), {
       key,
@@ -629,6 +636,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     editWords,
     editIdentity,
     setDefault,
+    moveTile,
     changeFlow,
     makeSlotAt,
     unmakeSlotAt,

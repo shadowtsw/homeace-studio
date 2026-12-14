@@ -56,6 +56,8 @@ type FlowEntityDropOptions = {
   isLane?: boolean;
   /** The id a block has on the page, where it differs from its id in the flow (a lane's steps). */
   blockId?: (id: string) => string;
+  /** What the sign says about the entry itself, where "Ein Eintrag kann nicht in sich selbst" is too general. */
+  selfWhy?: () => string;
 };
 
 /** What the sign of a section says while an entity is dragged over the flow. */
@@ -138,7 +140,9 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
     const entity = drag.dragged.value;
     if (!entity || !isEditable.value) return null;
 
-    if (entity.entityId === selfId.value) return { text: t("flow.drop.why.self"), isOk: false };
+    if (entity.entityId === selfId.value) {
+      return { text: options.selfWhy?.() ?? t("flow.drop.why.self"), isOk: false };
+    }
 
     const fit = entityFit({ entity, section, catalog: catalog.value });
     const isInside = "reason" in fit;

@@ -134,12 +134,19 @@ import type { SegmentedOption } from "@/types/segmented";
 import { isFixedState } from "@/utils/blueprints/ownPlaces";
 import { dropKey } from "@/utils/flow/dropTargets";
 import { entityIdsInFlow } from "@/utils/flow/entityIdsInFlow";
+import { triggerThingsOf } from "@/utils/flow/foldState";
 import type { BlockRunState } from "@/utils/runs/runStates";
 
 import AddBlockButton from "./AddBlockButton.vue";
 import ChipEditorPopover from "./ChipEditorPopover.vue";
 import FlowBlock from "./FlowBlock.vue";
-import { FLOW_EDITING, FLOW_EVENT_LINES, FLOW_FOLDS, FLOW_RUN_STATES } from "./flowEditing";
+import {
+  FLOW_EDITING,
+  FLOW_EVENT_LINES,
+  FLOW_FOLDS,
+  FLOW_RUN_STATES,
+  FLOW_TRIGGER_THINGS,
+} from "./flowEditing";
 
 const MODE_PATH: ConfigPath = ["mode"];
 
@@ -308,6 +315,10 @@ provide(FLOW_EDITING, {
 });
 provide(FLOW_FOLDS, folds);
 provide(FLOW_EVENT_LINES, useEventCheckLines({ flow: toRef(props, "flow") }));
+provide(
+  FLOW_TRIGGER_THINGS,
+  computed(() => triggerThingsOf(props.flow?.triggers ?? [])),
+);
 
 // Another entry is open: the editor would point at the old one.
 watch(

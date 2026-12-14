@@ -1987,6 +1987,15 @@ export default {
         required: "Loslassen: jede Automation muss es ausfüllen",
       },
       editPlace: "Bearbeiten …",
+      /** The order of the tiles inside their group (0.17.0, Fund 22) */
+      order: {
+        forward: "Nach vorne",
+        back: "Nach hinten",
+        sign: "Loslassen: hierher setzen",
+        same: "Steht schon hier",
+        section: "Eine Zutat bleibt in ihrer Sektion.",
+        kind: "Geräte und Plätze stehen unter „Kannst du anschließen“, alles andere unter „Einstellungen“.",
+      },
       droppedWithStep: "Mit dem Schritt ist auch {names} weg.",
       removeNote: "Damit fällt auch {names} weg. | Damit fallen auch {names} weg.",
       newIngredient: "Neue Zutat",
@@ -2060,6 +2069,7 @@ export default {
         default: "Neue Vorgabe für „{name}“",
         words: "Neue Erklärung für „{name}“",
         renamed: "„{name}“ heißt jetzt „{to}“",
+        order: "Reihenfolge der Zutaten geändert",
         identity: {
           name: "Neuer Name",
           description: "Neue kurze Erklärung",
@@ -2179,6 +2189,15 @@ export default {
         notYet: "Das geht hier noch nicht. Es gilt die Vorgabe.",
         slot: "Ein Klick hängt es ans Ende von „{name}“ unten im Ablauf, oder zieh die Zeile in den Platz.",
         device: "Gerät",
+        /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
+        self: {
+          automation: "diese Automation",
+          script: "dieses Skript",
+        },
+        selfWhy: {
+          automation: "Eine Automation kann sich nicht selbst starten.",
+          script: "Ein Skript kann sich nicht selbst starten.",
+        },
         noArea: "Ohne Bereich",
       },
     },

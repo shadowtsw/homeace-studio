@@ -2012,6 +2012,15 @@ const fr: MessageSchema = {
         required: "Relâcher : chaque automatisation doit le remplir",
       },
       editPlace: "Modifier …",
+      /** The order of the tiles inside their group (0.17.0, Fund 22) */
+      order: {
+        forward: "Avancer",
+        back: "Reculer",
+        sign: "Relâcher : mettre ici",
+        same: "Se trouve déjà ici",
+        section: "Un ingrédient reste dans sa section.",
+        kind: "Les appareils et les places pour ses propres étapes sont sous « Vous pouvez brancher », tout le reste sous « Réglages ».",
+      },
       droppedWithStep: "{names} est parti avec l'étape.",
       removeNote: "{names} disparaît aussi. | {names} disparaissent aussi.",
       newIngredient: "Nouvel ingrédient",
@@ -2087,6 +2096,7 @@ const fr: MessageSchema = {
         default: "Nouvelle valeur par défaut pour « {name} »",
         words: "Nouvelle description pour « {name} »",
         renamed: "« {name} » s'appelle maintenant « {to} »",
+        order: "Ordre des ingrédients modifié",
         identity: {
           name: "Nouveau nom",
           description: "Nouvelle explication courte",
@@ -2207,6 +2217,15 @@ const fr: MessageSchema = {
         notYet: "Ce n’est pas encore possible ici. La valeur par défaut s’applique.",
         slot: "Un clic l’ajoute à la fin de « {name} » dans le déroulement ci-dessous, ou faites glisser la ligne dans l’emplacement.",
         device: "Appareil",
+        /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
+        self: {
+          automation: "cette automatisation",
+          script: "ce script",
+        },
+        selfWhy: {
+          automation: "Une automatisation ne peut pas se lancer elle-même.",
+          script: "Un script ne peut pas se lancer lui-même.",
+        },
         noArea: "Sans pièce",
       },
     },

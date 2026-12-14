@@ -2,7 +2,7 @@
 import { mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { effectScope, nextTick, ref } from "vue";
+import { computed, effectScope, nextTick, ref } from "vue";
 import { createI18n } from "vue-i18n";
 
 import { useFlowFolds } from "@/composables/flow/useFlowFolds";
@@ -11,7 +11,7 @@ import de from "@/locales/de";
 import type { DisplayBlock, DisplayFlow } from "@/types/editor";
 
 import FlowBlock from "../FlowBlock.vue";
-import { FLOW_EDITING, FLOW_FOLDS, type FlowEditing } from "../flowEditing";
+import { FLOW_EDITING, FLOW_FOLDS, FLOW_TRIGGER_THINGS, type FlowEditing } from "../flowEditing";
 
 function block(changes: Partial<DisplayBlock> & { id: string; title: string }): DisplayBlock {
   return {
@@ -73,7 +73,7 @@ const flow: DisplayFlow = {
   },
 };
 
-function setup(shown: DisplayBlock = ifThen) {
+function setup(shown: DisplayBlock = ifThen, watched: string[] = []) {
   const describe = vi.fn<FlowEditing["describe"]>();
   const stopDescribing = vi.fn<FlowEditing["stopDescribing"]>();
   const describingId = ref<string | null>(null);
@@ -97,7 +97,11 @@ function setup(shown: DisplayBlock = ifThen) {
     attachTo: document.body,
     global: {
       plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })],
-      provide: { [FLOW_EDITING as symbol]: editing, [FLOW_FOLDS as symbol]: folds },
+      provide: {
+        [FLOW_EDITING as symbol]: editing,
+        [FLOW_FOLDS as symbol]: folds,
+        [FLOW_TRIGGER_THINGS as symbol]: computed(() => new Set(watched)),
+      },
     },
   });
 
@@ -137,13 +141,44 @@ describe("FlowBlock folding (Fund 16)", () => {
     expect(wrapper.find("[data-fold-toggle]").exists()).toBe(false);
   });
 
-  it("shows the description in the head, and folded instead of the condition", async () => {
+  it("shows only the description, folded, and the marks of what is wrong inside (Fund 23)", async () => {
     const { wrapper } = setup({ ...ifThen, description: "Taste 1 kurz" });
 
     expect(wrapper.get("[data-block-description]").text()).toBe("Taste 1 kurz");
     await wrapper.get("[data-fold-toggle]").trigger("click");
+    expect(wrapper.find("[data-fold-summary]").exists()).toBe(false);
+    expect(wrapper.get("[data-block-description]").text()).toBe("Taste 1 kurz");
+    expect(wrapper.get("[data-fold-missing]").text()).toBe("Wert fehlt");
+  });
+
+  it("leaves the entity of the triggers out of the condition (Fund 23)", async () => {
+    const withEntity = block({
+      ...ifThen,
+      branches: [
+        {
+          label: "Wenn",
+          add: [],
+          blocks: [
+            block({
+              id: "actions.0.if.0",
+              section: "condition",
+              title: "Zustand ist",
+              raw: { condition: "state", attribute: "event_type" },
+              chips: [
+                { kind: "entity", text: "schalter e516727" },
+                { kind: "value", label: "ist", text: "1_short_release" },
+              ],
+            }),
+          ],
+        },
+        ifThen.branches[1]!,
+      ],
+    });
+    const { wrapper } = setup(withEntity, ["schalter e516727"]);
+    await wrapper.get("[data-fold-toggle]").trigger("click");
+
     expect(wrapper.get("[data-fold-summary]").text()).toBe(
-      "→ Script-Arbeitszimmer-Licht-hell + 1 weiterer",
+      "ist 1_short_release → Script-Arbeitszimmer-Licht-hell + 1 weiterer",
     );
   });
 });
