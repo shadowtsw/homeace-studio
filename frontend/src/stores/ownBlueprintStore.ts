@@ -573,10 +573,14 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
 
   /** The values the automation had for each ingredient of its new blueprint. */
   function adoptValues(draft: FreshDraft): Raw {
-    const values: Raw = plainCopy({ ...draft.thingValues });
+    const things: Raw = plainCopy(draft.thingValues);
     const recipe = plainCopy(draft.recipe);
     const origin = plainCopy(draft.originFlow);
+    // Only the ingredients the recipe still has: one that left with its steps sends no value (the
+    // backend refuses a value for an ingredient it does not know)
+    const values: Raw = {};
     for (const item of recipe.ingredients) {
+      if (item.key in things) values[item.key] = things[item.key];
       // A place for own steps took the automation's steps when it was made (thingValues)
       if (item.field === FIELD_KIND.slot) continue;
       const first = placesOf(recipe, item.key)[0];

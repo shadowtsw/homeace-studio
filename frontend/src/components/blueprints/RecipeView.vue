@@ -109,6 +109,7 @@ import { useOwnBlueprintStore, type OwnDraft } from "@/stores/ownBlueprintStore"
 import { fixedPlacesIn, type FixedPlace } from "@/utils/blueprints/ownPlaces";
 import { countBlocks } from "@/utils/blueprints/recipeFlow";
 import type { ShareTarget } from "@/utils/blueprints/shareBits";
+import { plainCopy } from "@/utils/plainCopy";
 
 import IngredientWindow from "./IngredientWindow.vue";
 import RecipeCard from "./RecipeCard.vue";
@@ -362,7 +363,8 @@ const { onFlowChange, removeNote, askThing, editFixedValue } = useRecipeFlowEdit
 const slotDefaults = (): unknown[] =>
   props.recipe.ingredients
     .filter((item) => item.field === FIELD_KIND.slot)
-    .flatMap((item) => defaultSteps(item));
+    // Plain copies: the recipe is reactive, and the core copies with structuredClone
+    .flatMap((item) => defaultSteps(plainCopy(item)));
 const stepWords = useStepWords(slotDefaults);
 const { extras: blockExtras } = useOwnSlots({
   draft: () => props.draft,
@@ -378,7 +380,7 @@ const { extras: blockExtras } = useOwnSlots({
 function slotDefaultText(key: string): string | null {
   const ingredient = byKey.value.get(key);
   if (ingredient?.field !== FIELD_KIND.slot) return null;
-  const steps = defaultSteps(ingredient);
+  const steps = defaultSteps(plainCopy(ingredient));
   return steps.length > 0
     ? t("blueprints.own.slot.leftEmpty", { steps: stepWords.stepsText(steps) })
     : null;

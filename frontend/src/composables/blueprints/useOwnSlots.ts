@@ -64,7 +64,7 @@ export type OwnSlotsOptions = {
  */
 export function useOwnSlots({
   draft,
-  recipe,
+  recipe: liveRecipe,
   root,
   flowView,
   displayFlow,
@@ -73,6 +73,8 @@ export function useOwnSlots({
 }: OwnSlotsOptions) {
   const { t } = useI18n();
   const own = useOwnBlueprintStore();
+  // A plain copy: the recipe is reactive, and the core copies with structuredClone
+  const recipe = (): Recipe => plainCopy(liveRecipe());
   const blueprints = useBlueprintsStore();
   const toasts = useToastStore();
 
@@ -151,7 +153,7 @@ export function useOwnSlots({
 
   function stepOptions(block: DisplayBlock): ChoiceOption[] {
     if (block.section !== "action") return [];
-    const gone = onlyUsedIn(plainCopy(recipe()), block.id);
+    const gone = onlyUsedIn(recipe(), block.id);
     const options: ChoiceOption[] = [
       {
         value: SLOT_ACTION.one,

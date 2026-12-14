@@ -140,5 +140,9 @@ describe("places for own steps in a draft (0.17-Fund 15)", () => {
     expect(
       checkAdopt({ recipe: plainCopy(draft.recipe), values, config: terrace().config }).isSame,
     ).toBe(true);
+    // No value for the lamp that left: the backend refuses a value it has no ingredient for (lab 14.12.)
+    expect(values).not.toHaveProperty(made?.dropped[0]?.key ?? "?");
+    const keys = draft.recipe.ingredients.map((item) => item.key);
+    expect(Object.keys(values).filter((key) => !keys.includes(key))).toEqual([]);
   });
 });
