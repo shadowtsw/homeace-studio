@@ -536,6 +536,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     // The stored form of the source (https, no user, query or fragment), named under the field
     draft.recipe = forSaving(draft.recipe);
     isSaving.value = true;
+    let created: BlueprintRef | null = null;
     try {
       if (draft.target) {
         await saveOwnBlueprint({
@@ -564,9 +565,12 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
         });
         draft.base = plainCopy(draft.recipe);
         draft.ops = [];
-        if (fresh.value === draft) fresh.value.savedAs = { domain: row.domain, path: row.path };
+        created = { domain: row.domain, path: row.path };
       }
       await blueprints.load();
+      // Saved only once the list is read: "Umstellen" then appears free at once instead of standing
+      // there locked while saving ends, where a click did nothing and said nothing (Session 50)
+      if (created !== null && fresh.value === draft) fresh.value.savedAs = created;
     } finally {
       isSaving.value = false;
     }
