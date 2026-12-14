@@ -57,8 +57,10 @@ export type CheckedBlueprint =
   | { isOk: true; recipe: Recipe; text: GateTexts; actions: FlowActions; looks: Look[] }
   | { isOk: false; problems: GateProblem[] };
 
-/** An installed blueprint read through HA, shown as a recipe (scene A2). */
-/** `fileHash`: the file as HA handed it back; an own blueprint's draft keeps it (R36-1, R36-2). */
+/**
+ * An installed blueprint read through HA, shown as a recipe (scene A2). `fileHash` is the file as HA
+ * handed it back; an own blueprint's draft keeps it (R36-1, R36-2).
+ */
 export type BlueprintView = {
   summary: BlueprintSummary;
   checked: CheckedBlueprint;

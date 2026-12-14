@@ -636,7 +636,7 @@ export function requireFlowKind(entityId: string): FlowKind {
   );
 }
 
-/** Blueprint automations only hold inputs; the blueprint editor (step 7) will handle them. */
+/** A flow made from a blueprint holds `use_blueprint` with its values, not steps of its own. */
 function isFromBlueprint(config: Record<string, unknown>): boolean {
   return BLUEPRINT_KEY in config;
 }
