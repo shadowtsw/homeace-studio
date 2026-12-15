@@ -1,4 +1,4 @@
-import { ENTITY_ID_PATTERN } from "../common/utils/entity-ids";
+import { ENTITY_ID } from "../core/entityId";
 import { isRecord } from "../common/utils/record";
 import { MAX_ERROR_LENGTH, MAX_RESULT_LENGTH, MAX_WATCHED } from "./templates.constants";
 import type { RenderAnswer } from "./templates.repository";
@@ -75,7 +75,7 @@ export function renderAnswerOf(event: unknown): RenderAnswer {
   const listeners = isRecord(event.listeners) ? event.listeners : {};
   const entities = Array.isArray(listeners.entities)
     ? listeners.entities
-        .filter((id): id is string => typeof id === "string" && ENTITY_ID_PATTERN.test(id))
+        .filter((id): id is string => typeof id === "string" && ENTITY_ID.test(id))
         .slice(0, MAX_WATCHED)
     : [];
 

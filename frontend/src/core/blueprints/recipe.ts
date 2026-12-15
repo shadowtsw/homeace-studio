@@ -10,6 +10,7 @@ import {
   type FieldKind,
   type Selector,
 } from "./blueprintFormat";
+import { ENTITY_ID, ENTITY_ID_IN_QUOTES, SHARED_ENTITIES } from "../entityId";
 import { entityIdsAsValue } from "./entityValues";
 import { addBridges, bridgesIn, isJinjaName, useVariableForEntity } from "./formulas";
 import { readBlueprint } from "./readBlueprint";
@@ -472,10 +473,8 @@ export type ThingFound = {
   integrations?: string[];
 };
 
-const ENTITY_ID = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 /** A domain or integration as HA writes it (`light`, `binary_sensor`, `mobile_app`). */
 const DOMAIN = /^[a-z0-9_]+$/;
-const ENTITY_IN_QUOTES = /'([a-z0-9_]+\.[a-z0-9_]+)'|"([a-z0-9_]+\.[a-z0-9_]+)"/g;
 /** Keys whose value names one thing of the home. */
 const THING_KEYS: Record<string, ThingFound["kind"]> = {
   entity_id: "entity",
@@ -512,9 +511,6 @@ export function isDeviceBesideEntityBlock(value: unknown): value is Raw {
   return isInputRef(entity) || (typeof entity === "string" && ENTITY_ID.test(entity));
 }
 
-/** Entity IDs of HA itself that are the same in every home: they stay fixed. */
-const SHARED_ENTITIES = new Set(["sun.sun"]);
-
 /**
  * Every thing of the home in a flow: entity, device and area IDs by their key, and whole targets
  * (`target:` becomes one target ingredient; a target that only names entities counts as those
@@ -522,7 +518,7 @@ const SHARED_ENTITIES = new Set(["sun.sun"]);
  * R36-7). The same value at several places is one thing. The device of a device block that
  * names an entity is no thing here (`isPinnedDeviceBlock`, `isDeviceBesideEntityBlock`). Formulas
  * are searched for quoted entity IDs. Values that are templates, lists of mixed kinds or HA's own
- * entities (`sun.sun`) stay.
+ * entities (`sun.sun`, `zone.home`) stay.
  */
 export function thingsIn(flow: Raw): ThingFound[] {
   const found = new Map<string, ThingFound>();
@@ -562,7 +558,7 @@ export function thingsIn(flow: Raw): ThingFound[] {
     const key = path.split(".").at(-1) ?? "";
     if (pinned.has(path)) return false;
     if (isTemplate(value)) {
-      for (const match of value.matchAll(ENTITY_IN_QUOTES)) {
+      for (const match of value.matchAll(ENTITY_ID_IN_QUOTES)) {
         const entityId = match[1] ?? match[2] ?? "";
         if (!SHARED_ENTITIES.has(entityId)) add("entity", entityId, path, true);
       }
@@ -615,7 +611,7 @@ function markOtherMentions(flow: Raw, things: ThingFound[]): void {
   if (entities.length === 0) return;
   walk(flow, (value, path) => {
     if (!isTemplate(value)) return;
-    const withoutQuoted = value.replace(ENTITY_IN_QUOTES, "");
+    const withoutQuoted = value.replace(ENTITY_ID_IN_QUOTES, "");
     for (const thing of entities) {
       const id = thing.value as string;
       const escaped = id.replace(".", "\\.");

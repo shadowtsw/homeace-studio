@@ -5,6 +5,7 @@ import {
   type NotifyOptions,
   type NotifyTarget,
 } from "./battery-notify.model";
+import { ENTITY_ID } from "../core/entityId";
 
 /** Words inside the automation, in the language of the person who set it up. */
 const WORDS: Record<
@@ -90,7 +91,6 @@ export const NOTIFY_TRIGGER_IDS = new Set([
 
 const MAX_MESSAGE_LENGTH = 200;
 /** Only real entity IDs go into a template (they are code there); anything else is left out. */
-const ENTITY_ID = /^[a-z_]+\.[a-z0-9_]+$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const TOKENS: Record<string, string> = {
   "{device}": "{{ battery_name }}",

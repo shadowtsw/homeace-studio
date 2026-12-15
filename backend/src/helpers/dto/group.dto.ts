@@ -17,10 +17,10 @@ import { CATEGORY_PATH_MAX_LENGTH } from "../../categories/categories.constants"
 import { MAX_GROUP_MEMBERS } from "../groups/group-form";
 import { GROUP_KINDS, type GroupKind } from "../groups/group-kinds";
 import { HELPER_NAME_MAX_LENGTH } from "../helpers.constants";
+import { ENTITY_ID, ENTITY_ID_PATTERN_SOURCE } from "../../core/entityId";
 
 /** An entity ID, or the registry ID HA may have stored for a member (kept as it is). */
-const MEMBER_PATTERN = /^(?:[a-z0-9_]+\.[a-z0-9_]+|[0-9a-f]{32})$/;
-const ENTITY_ID_PATTERN = /^[a-z0-9_]+\.[a-z0-9_]+$/;
+const MEMBER_PATTERN = new RegExp(`^(?:${ENTITY_ID_PATTERN_SOURCE}|[0-9a-f]{32})$`);
 const MEMBER_MAX_LENGTH = 255;
 /** "sum", "mean", "first_available" …; the form's own list decides. */
 const SUM_KIND_MAX_LENGTH = 32;
@@ -91,7 +91,7 @@ export class UpdateGroupDto {
   @ArrayMaxSize(MAX_GROUP_MEMBERS)
   @IsString({ each: true })
   @MaxLength(MEMBER_MAX_LENGTH, { each: true })
-  @Matches(ENTITY_ID_PATTERN, { each: true })
+  @Matches(ENTITY_ID, { each: true })
   showAgain?: string[];
 
   /**

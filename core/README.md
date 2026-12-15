@@ -20,6 +20,9 @@ Home Assistant:
 - `flow/`: a block's description (HA's `alias`, 0.17.0 Fund 17): its limit and the check the backend
   runs again before a flow or an own blueprint is saved (`descriptions.ts`).
 
+- `entityId.ts`: what an entity ID looks like (one rule for the app and the backend), the rule for a service
+  name, and the entities every home has (`sun.sun`, `zone.home`).
+
 - `helpers/`: the kinds of "Schalter als …" and which of them can be inverted (`switchAs.ts`).
 
 - `schedules/`: the schedule helper (0.17): HA's week format, times, the editor's blocks in seconds of the

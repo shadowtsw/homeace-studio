@@ -1,3 +1,4 @@
+import { SERVICE_NAME } from "../entityId";
 import { INPUT_TAG, type Selector } from "./blueprintFormat";
 import { isInputRef, isRecord, join, own, plainText, walk, type Raw } from "./tree";
 
@@ -81,8 +82,6 @@ export const POWERFUL_DOMAINS: ReadonlySet<string> = new Set([
 /** Single actions of otherwise harmless domains that write files. */
 export const POWERFUL_ACTIONS: ReadonlySet<string> = new Set(["camera.snapshot", "camera.record"]);
 
-/** A written action name as HA takes it (after lowercasing); anything else is a template. */
-const ACTION_NAME = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 /** The step keys that name an action; HA lowercases the name. */
 const ACTION_KEYS = ["action", "service", "service_template"] as const;
 /** Parts of a step that are data for the action, never steps: a notification's `actions` live here. */
@@ -195,7 +194,7 @@ function nameOf(value: unknown, key: string): Named | null {
   }
   if (typeof value !== "string" || value.trim() === "") return null;
   const lower = value.toLowerCase();
-  if (key !== "service_template" && ACTION_NAME.test(lower)) {
+  if (key !== "service_template" && SERVICE_NAME.test(lower)) {
     return { action: lower, source: FLOW_ACTION_SOURCE.fixed, isPowerful: isPowerfulAction(lower) };
   }
   // Not a plain name: HA renders it as a template, so it can become any action

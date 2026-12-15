@@ -687,7 +687,7 @@ personal) and "Door left open" (a phone, a sensor in a formula, an address with 
   Schritte stehen"), not picked at the start (`emptiedPlaces` in `versionTargets.ts`; a place added
   next to the steps or one with the steps as its default takes nothing away and says nothing).
 - **Things are never fixed, slots neither** (`fixIngredient` refuses). From an automation, every thing
-  becomes a required ingredient; `sun.sun` stays fixed (same in every home). The same entity at several
+  becomes a required ingredient; `sun.sun` and `zone.home` stay fixed (same in every home; one list, `SHARED_ENTITIES` in `core/entityId.ts`). The same entity at several
   places is one ingredient with several places, also when one place is a target that only names it
   (`target: { entity_id: … }` → `target: { entity_id: !input … }`); a target with areas, devices or
   `all` stays a target of its own.

@@ -37,8 +37,8 @@ import {
 } from "./group-kinds";
 import { GROUPS_REPOSITORY, type FlowStep, type GroupsRepository } from "./groups.repository";
 import { FLOW_ID_PATTERN } from "./ha-groups.repository";
+import { ENTITY_ID } from "../../core/entityId";
 
-const ENTITY_ID_PATTERN = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 const ENTITY_ID_SEPARATOR = ".";
 /** The integration behind group helpers (and groups from YAML). */
 export const GROUP_PLATFORM = "group";
@@ -331,7 +331,7 @@ export class GroupHelpersService {
    * @throws BadRequestException `HELPER_NOT_EDITABLE` for anything else than a group helper.
    */
   private async requireGroup(entityId: string): Promise<CheckedGroup> {
-    if (!ENTITY_ID_PATTERN.test(entityId)) throw notFound(entityId);
+    if (!ENTITY_ID.test(entityId)) throw notFound(entityId);
 
     const registry = await this.groups.registry();
     const entry = registry.find((item) => item.entity_id === entityId);

@@ -1,6 +1,3 @@
-/** A full entity ID: domain, dot, object id. */
-export const ENTITY_ID_PATTERN = /^[a-z0-9_]+\.[a-z0-9_]+$/;
-
 /**
  * Keys whose value names a service, not an entity: `action: script.good_night` calls the script by
  * its key in scripts.yaml, which stays the same when the entity ID changes. Rewriting it would break

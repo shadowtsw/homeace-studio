@@ -1,5 +1,5 @@
+import { ENTITY_ID } from "../core/entityId";
 /** Looks like an entity ID: "domain.object_id". */
-const ENTITY_ID_PATTERN = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 
 export type CollectEntityIdsOptions = {
   /** Any HA config value (object, array, string). */
@@ -19,7 +19,7 @@ export function collectEntityIds({ config, knownEntityIds }: CollectEntityIdsOpt
   const found = new Set<string>();
   const visit = (value: unknown): void => {
     if (typeof value === "string") {
-      if (ENTITY_ID_PATTERN.test(value) && knownEntityIds.has(value)) found.add(value);
+      if (ENTITY_ID.test(value) && knownEntityIds.has(value)) found.add(value);
       return;
     }
 
