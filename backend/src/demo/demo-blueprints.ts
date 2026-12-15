@@ -414,10 +414,14 @@ actions:
  * trigger ID, each button is a Wenn / Dann in "Dann" that checks the `button` of the event. To try
  * using, exporting and fetching a blueprint again ("Gibt es schon"); no brand in the name.
  */
+// Its trigger "event.received" came with HA 2026.4; older HA refuse it already on import (owner 15.12.: state
+// the need instead of forcing the old trigger form; about 6 % of installations that can run the app are older).
 const DIMMER_REMOTE = `blueprint:
   name: Dimmer remote
   description: Turns a light on, off, brighter or dimmer with the buttons of a remote.
   domain: automation
+  homeassistant:
+    min_version: 2026.4.0
   input:
     remote:
       name: Remote
