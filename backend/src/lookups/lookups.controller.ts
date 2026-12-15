@@ -27,10 +27,14 @@ import type {
   HaTag,
 } from "../ha/ha.types";
 import { toEntityOptions, type EntityOption } from "./entity-options";
-import { EVENT_HISTORY_DAYS, eventValueHistory, type EventValueHistory } from "./event-values";
+import {
+  EVENT_HISTORY_DAYS,
+  EVENT_PREFIX,
+  eventValueHistory,
+  type EventValueHistory,
+} from "./event-values";
 import { iconResourceUrls } from "./icon-resources";
 
-const EVENT_PREFIX = "event.";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export type Area = { areaId: string; name: string; icon: string | null };

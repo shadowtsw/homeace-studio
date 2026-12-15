@@ -13,7 +13,6 @@ import { HaAnswerTooLargeError } from "src/ha/ha-answer-too-large.error";
 import { HaCommandError } from "src/ha/ha-command.error";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import {
-  BLUEPRINT_DOMAIN,
   GATE_PROBLEM,
   type BlueprintDomain,
   type GateProblem,
@@ -30,6 +29,7 @@ import { createMarkers, inputKeysOf, summaryOf, toChecked } from "./blueprint-re
 import { markerRounds, mergeRounds } from "./marker-rounds";
 import { STAND_STILL_REASON, type StandStill } from "./stand-still";
 import {
+  BLUEPRINT_DOMAINS,
   BLUEPRINT_REPOSITORY,
   HA_BLUEPRINT_ERROR,
   HA_REASON_MAX_LENGTH,
@@ -50,8 +50,6 @@ import type {
   SaveBlueprintOptions,
   SubstituteOptions,
 } from "./repositories/blueprint.repository";
-
-const DOMAINS: BlueprintDomain[] = [BLUEPRINT_DOMAIN.automation, BLUEPRINT_DOMAIN.script];
 
 export type ImportOptions = {
   text: string;
@@ -83,7 +81,7 @@ export class BlueprintsService {
    */
   async list(standStill: readonly StandStill[] = []): Promise<BlueprintListRow[]> {
     const lists = await Promise.all(
-      DOMAINS.map(async (domain) => {
+      BLUEPRINT_DOMAINS.map(async (domain) => {
         const entries = await this.blueprints.list(domain);
         return { domain, entries };
       }),

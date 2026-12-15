@@ -1,4 +1,14 @@
-import { MAX_BLUEPRINT_BYTES } from "../core/blueprints/blueprintFormat";
+import {
+  BLUEPRINT_DOMAIN,
+  MAX_BLUEPRINT_BYTES,
+  type BlueprintDomain,
+} from "../core/blueprints/blueprintFormat";
+
+/** The domains that have blueprints, in the order the app lists them. */
+export const BLUEPRINT_DOMAINS: readonly BlueprintDomain[] = [
+  BLUEPRINT_DOMAIN.automation,
+  BLUEPRINT_DOMAIN.script,
+];
 
 export const BLUEPRINT_REPOSITORY = Symbol("BLUEPRINT_REPOSITORY");
 

@@ -2,6 +2,7 @@
 import {
   BLUEPRINT_DOMAIN,
   FIELD_KIND,
+  INPUT_TAG,
   type BlueprintDomain,
   type BlueprintInput,
   type BlueprintModel,
@@ -412,7 +413,7 @@ export function fixIngredient(
     return { isOk: false, problem: RECIPE_PROBLEM.slotNeverFixed };
 
   const replace = (node: unknown): unknown => {
-    if (isInputRef(node)) return node["!input"] === key ? copyTree(value) : node;
+    if (isInputRef(node)) return node[INPUT_TAG] === key ? copyTree(value) : node;
     if (Array.isArray(node)) return node.map(replace);
     if (isRecord(node))
       return Object.fromEntries(

@@ -17,10 +17,11 @@ import {
 
 import { CATEGORY_PATH_MAX_LENGTH } from "../../categories/categories.constants";
 import { IsWellFormedText } from "../../common/pipes/is-well-formed-text";
-import { BLUEPRINT_DOMAIN, type BlueprintDomain } from "../../core/blueprints/blueprintFormat";
+import type { BlueprintDomain } from "../../core/blueprints/blueprintFormat";
 import { FLOW_NAME_MAX_LENGTH } from "../../editor/editor.constants";
 import { ICON_MAX_LENGTH } from "../../helpers/helpers.constants";
 import {
+  BLUEPRINT_DOMAINS,
   BLUEPRINT_PATH_MAX_LENGTH,
   BLUEPRINT_TEXT_MAX_LENGTH,
   SOURCE_URL_MAX_LENGTH,
@@ -30,11 +31,9 @@ import { MAX_YAML_VALUE_BYTES } from "../blueprint-values";
 import { COPY_LANGUAGES, type CopyLanguage } from "../own/frozen-copy";
 import { NOTE_MAX_LENGTH } from "../own/own-history";
 
-const DOMAINS = Object.values(BLUEPRINT_DOMAIN);
-
 /** One installed blueprint, as HA lists it (`?domain=automation&path=homeace/motion_light.yaml`). */
 export class BlueprintRefQuery {
-  @IsIn(DOMAINS)
+  @IsIn(BLUEPRINT_DOMAINS)
   domain!: BlueprintDomain;
 
   @IsString()
@@ -95,7 +94,7 @@ export class BlueprintValuesDto {
 
 /** A new automation or script from an installed blueprint (A3), placed like a new flow (probe8). */
 export class CreateFromBlueprintDto extends BlueprintValuesDto {
-  @IsIn(DOMAINS)
+  @IsIn(BLUEPRINT_DOMAINS)
   domain!: BlueprintDomain;
 
   @IsString()
@@ -172,7 +171,7 @@ export class CreateOwnBlueprintDto extends OwnRecipeDto {
 
 /** An own blueprint's main file and the recipe of its next version. */
 export class OwnPlanDto extends OwnRecipeDto {
-  @IsIn(DOMAINS)
+  @IsIn(BLUEPRINT_DOMAINS)
   domain!: BlueprintDomain;
 
   @IsString()
@@ -262,7 +261,7 @@ export class MoveFlowDto extends BlueprintValuesDto {
  * script runs from an own blueprint with these values afterwards.
  */
 export class AdoptFlowDto extends BlueprintValuesDto {
-  @IsIn(DOMAINS)
+  @IsIn(BLUEPRINT_DOMAINS)
   domain!: BlueprintDomain;
 
   @IsString()

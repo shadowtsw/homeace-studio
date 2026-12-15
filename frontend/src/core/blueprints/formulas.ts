@@ -1,5 +1,5 @@
 // Copied from core/blueprints/formulas.ts by scripts/sync-core.mjs. Edit it there and run the script.
-import type { InputRef } from "./blueprintFormat";
+import { INPUT_TAG, type InputRef } from "./blueprintFormat";
 import { inputRef, isInputRef, isRecord, own, type Raw } from "./tree";
 
 /**
@@ -134,7 +134,7 @@ export function addBridges(body: Raw, bridges: Bridge[]): Raw {
     const added: Record<string, InputRef> = {};
     for (const bridge of wanted) {
       const current = own(existing, bridge.variable);
-      if (isInputRef(current) && current["!input"] === bridge.input) continue;
+      if (isInputRef(current) && current[INPUT_TAG] === bridge.input) continue;
       added[bridge.variable] = inputRef(bridge.input);
     }
     const rest = Object.fromEntries(Object.entries(existing).filter(([name]) => !(name in added)));
@@ -175,7 +175,7 @@ export function bridgesIn(body: Raw): Bridge[] {
       if (!isInputRef(value)) continue;
       bridges.push({
         variable,
-        input: value["!input"],
+        input: value[INPUT_TAG],
         ...(key === "trigger_variables" ? { isTriggerVariable: true } : {}),
       });
     }

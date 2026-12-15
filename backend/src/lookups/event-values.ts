@@ -26,6 +26,9 @@ export const EVENT_VALUE_KEY_MAX_LENGTH = 100;
 
 /** How far back the history of an event entity is read, and how many of its events at most. */
 export const EVENT_HISTORY_DAYS = 10;
+
+/** An event entity's ID starts with its domain. */
+export const EVENT_PREFIX = "event.";
 export const EVENT_HISTORY_MAX = 500;
 /** At most this many kinds and different values per kind in one answer. */
 export const EVENT_HISTORY_TYPES_MAX = 100;

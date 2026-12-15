@@ -1,7 +1,8 @@
 import { HELPER_DOMAINS, KIND_BY_DOMAIN } from "../entries/entries.constants";
 import { isRecord } from "../common/utils/record";
 import type { HaEvent } from "../ha/ha.types";
-import { eventTypeIn, eventValuesOf } from "../lookups/event-values";
+import { FLOW_KIND } from "../editor/editor.model";
+import { EVENT_PREFIX, eventTypeIn, eventValuesOf } from "../lookups/event-values";
 
 export const STATE_CHANGED_EVENT = "state_changed";
 
@@ -30,7 +31,7 @@ function stateObjectOf(value: unknown): StateObject | null {
 }
 
 /** Domains whose runs the "Verlauf" tab shows. */
-const RUN_DOMAINS: ReadonlySet<string> = new Set(["automation", "script"]);
+const RUN_DOMAINS: ReadonlySet<string> = new Set([FLOW_KIND.automation, FLOW_KIND.script]);
 
 /**
  * What changes when a run starts or ends (HA 2025.8 to 2026.12): `current` counts the running
@@ -119,7 +120,6 @@ export type LiveEvent = { eventType: string; values: Record<string, string> };
 /** At most this many events of one entity per batch: the newest. */
 export const LIVE_EVENTS_MAX = 10;
 
-const EVENT_PREFIX = "event.";
 /** States without an event: the entity dropped out, or nothing came yet. */
 const NO_EVENT_STATES: ReadonlySet<string> = new Set(["unavailable", "unknown"]);
 
