@@ -37,6 +37,14 @@ export default defineConfig({
         ],
       },
       {
+        text: "Organize",
+        items: [
+          { text: "Sort entries into folders", link: "/organize/folders" },
+          { text: "Turn old category names into subfolders", link: "/organize/tidy-categories" },
+          { text: "See your home by area", link: "/organize/areas" },
+        ],
+      },
+      {
         text: "Automations",
         items: [
           { text: "Move a step to another branch", link: "/automations/move-step" },
@@ -54,6 +62,34 @@ export default defineConfig({
           { text: "Share your blueprint", link: "/blueprints/share-blueprint" },
           { text: "Move automations to a new version", link: "/blueprints/versions" },
         ],
+      },
+      {
+        text: "Scenes",
+        items: [{ text: "Edit a scene without your lights changing", link: "/scenes/edit-scene" }],
+      },
+      {
+        text: "Devices & helpers",
+        items: [
+          { text: "Change an entity's name, area and ID", link: "/devices/entity-details" },
+          { text: "Put a group together", link: "/devices/groups" },
+          { text: "Plan a week with a schedule", link: "/devices/schedule" },
+        ],
+      },
+      {
+        text: "Keep an eye",
+        items: [
+          { text: "See what needs a look", link: "/keep-an-eye/check-up" },
+          { text: "Check what uses what before deleting", link: "/keep-an-eye/what-uses-what" },
+          { text: "See what a run did", link: "/keep-an-eye/run-history" },
+        ],
+      },
+      {
+        text: "Undo",
+        items: [{ text: "Bring back an earlier version", link: "/undo/versions" }],
+      },
+      {
+        text: "Make it yours",
+        items: [{ text: "Themes, brightness and language", link: "/make-it-yours/themes" }],
       },
       { text: "Good to know", link: "/good-to-know" },
     ],
