@@ -7,11 +7,11 @@ the list in the middle shows what fits; drag a row onto the tile. Choosing an ar
 narrows the list down.
 
 A place for own steps works the same way: drag a row into the place in the flow, or click the row
-to add it at the end. Give the automation a name and click *Create in HA*. *Switch on right
-away* decides whether it is on from the start.
+to add it at the end. Give the automation a name and click *Create in HA*. For an
+automation, *Switch on right away* decides whether it runs once it is created.
 
-To use a blueprint for a folder, drag the blueprint onto the folder in the navigation: the new
-automation lands there.
+Drag a blueprint onto a folder in the navigation: filling in starts with that folder as the
+location.
 
 **Related:** [Turn your automation into a blueprint](./make-blueprint) ·
 [Leave room for your own steps](./own-steps)

@@ -3,12 +3,15 @@
 <Clip name="make-blueprint-light" label="An automation becomes a blueprint: a lamp is dragged from Set for all to You need" />
 
 Open an automation that works well and choose *Make a blueprint from it*: in the header or with a
-right click on the entry. Your automation stays as it is.
+right click on the entry. Your automation stays as it is. This works for scripts too, but not for an
+automation that already comes from a blueprint.
 
-The recipe card sorts every value of the flow into groups. *You need* is what each automation has to
-fill in, *You can connect* is optional, *Set for all* is the same everywhere. Drag a value into
-another group, or click it to choose. Drag tiles within their group to change their order, or use
-*Move forward* and *Move back* in the tile's menu.
+The recipe card sorts every value of the flow into groups. Devices start under *You need*,
+everything else under *Set for all*. Optional devices and places for your own steps go under *You
+can connect*, other values under *Settings*. Drag a value into another group, or click it.
+
+Drag an ingredient within its group to change the order, or right-click its tile: *Move forward*,
+*Move back*.
 
 Give the blueprint a name and click *Save to HA*. Then *Switch the automation to the blueprint …*
 lets the automation you started from run from it too.

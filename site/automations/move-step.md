@@ -10,8 +10,8 @@ Without dragging: choose *Move to …* in the block's menu "⋮", then the list 
 to the end of that list.
 
 ::: tip
-A block stays in its own flow. Like every change in the flow, the move reaches Home Assistant only
-with *Save to HA*, and *Discard* takes it back.
+A block stays in its own flow. Moving stays a draft until *Save to HA*; *Discard* drops all unsaved
+changes of the flow.
 :::
 
 **Related:** [Drag and drop](../get-started/drag-and-drop) ·

@@ -41,6 +41,7 @@ export default defineConfig({
         items: [
           { text: "Move a step to another branch", link: "/automations/move-step" },
           { text: "Teach HomeAce your remote's buttons", link: "/automations/remote-buttons" },
+          { text: "Fold big blocks and give them a note", link: "/automations/fold-blocks" },
         ],
       },
       {
@@ -49,6 +50,9 @@ export default defineConfig({
           { text: "Turn your automation into a blueprint", link: "/blueprints/make-blueprint" },
           { text: "Leave room for your own steps", link: "/blueprints/own-steps" },
           { text: "Use a blueprint", link: "/blueprints/use-blueprint" },
+          { text: "Get a blueprint from the community", link: "/blueprints/get-blueprint" },
+          { text: "Share your blueprint", link: "/blueprints/share-blueprint" },
+          { text: "Move automations to a new version", link: "/blueprints/versions" },
         ],
       },
       { text: "Good to know", link: "/good-to-know" },
