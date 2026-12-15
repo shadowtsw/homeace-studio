@@ -36,6 +36,21 @@ export default defineConfig({
           { text: "Save to HA", link: "/get-started/save-to-ha" },
         ],
       },
+      {
+        text: "Automations",
+        items: [
+          { text: "Move a step to another branch", link: "/automations/move-step" },
+          { text: "Teach HomeAce your remote's buttons", link: "/automations/remote-buttons" },
+        ],
+      },
+      {
+        text: "Blueprints",
+        items: [
+          { text: "Turn your automation into a blueprint", link: "/blueprints/make-blueprint" },
+          { text: "Leave room for your own steps", link: "/blueprints/own-steps" },
+          { text: "Use a blueprint", link: "/blueprints/use-blueprint" },
+        ],
+      },
       { text: "Good to know", link: "/good-to-know" },
     ],
     search: { provider: "local" },
