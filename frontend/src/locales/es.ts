@@ -500,6 +500,8 @@ const es: MessageSchema = {
       everyAfter:
         "Vale para cada «{keys}»; cuál, está en el atributo «{keys}»{last}. Un Si / entonces después puede comprobarlo.",
       last: " (el último: {values})",
+      more: { button: "Comprobar otra tecla …", other: "Comprobar otro valor …" },
+      first: { button: "Comprobar una tecla …", other: "Comprobar un valor …" },
     },
     scriptStart: {
       title: "Iniciar script sin esperar",

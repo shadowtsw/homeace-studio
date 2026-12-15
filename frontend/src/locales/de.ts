@@ -498,6 +498,8 @@ export default {
       everyAfter:
         "Gilt für jedes „{keys}“; welches, steht im Attribut „{keys}“{last}. Prüfen kann es ein Wenn / Dann danach.",
       last: " (zuletzt {values})",
+      more: { button: "Weitere Taste prüfen …", other: "Weiteren Wert prüfen …" },
+      first: { button: "Taste prüfen …", other: "Wert prüfen …" },
     },
     scriptStart: {
       title: "Skript starten, ohne zu warten",

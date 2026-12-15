@@ -491,6 +491,8 @@ const en: MessageSchema = {
       everyAfter:
         "Applies to every “{keys}”; which one is in the attribute “{keys}”{last}. An If / then afterwards can check it.",
       last: " (last {values})",
+      more: { button: "Check another button …", other: "Check another value …" },
+      first: { button: "Check a button …", other: "Check a value …" },
     },
     scriptStart: {
       title: "Start script without waiting",

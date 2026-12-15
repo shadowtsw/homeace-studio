@@ -1,6 +1,7 @@
 import type { ComputedRef, InjectionKey, Ref } from "vue";
 
 import type { DropSign } from "@/composables/dragDrop/useFlowEntityDrop";
+import type { EventCheckLines } from "@/composables/flow/useEventCheckLines";
 import type { FlowFolds } from "@/composables/flow/useFlowFolds";
 import type { AddTarget, ChipEdit, DisplayBlock } from "@/types/editor";
 import type { BlockRunState } from "@/utils/runs/runStates";
@@ -57,10 +58,9 @@ export const FLOW_TRIGGER_THINGS: InjectionKey<ComputedRef<ReadonlySet<string>>>
 
 /**
  * The line under an event trigger of an entity that sends values (0.17.0, Fund 18), by block id:
- * what "Dann" checks, or that it comes for every value.
+ * what "Dann" checks, or that it comes for every value, with a link to check one more (Fund 29).
  */
-export const FLOW_EVENT_LINES: InjectionKey<ComputedRef<Map<string, string>>> =
-  Symbol("flowEventLines");
+export const FLOW_EVENT_LINES: InjectionKey<EventCheckLines> = Symbol("flowEventLines");
 
 /** Fitting sections light up, the others step back, unless a list inside takes the entity. */
 export function dropClass(sign: DropSign | null | undefined): string {

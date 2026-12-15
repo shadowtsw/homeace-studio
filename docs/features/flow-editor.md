@@ -475,6 +475,14 @@ have nothing to check (`noCondition`).
   trigger) and a blueprint place lane offer the kind only; the value stage stays grey with a line that
   an if/then after it checks (Leitstand A, B). A blueprint's own flow works like an automation. The
   same steps from the list drop, the context menu "Hinzufügen zu …" and "Wohin genau?".
+- **One more value, and values to click** (0.17.0, Fund 29, owner 15.12.: "was mache ich, wenn ich
+  die anderen namen nicht kenne?"): the trigger's line ends with a link (`EventCheckLine`,
+  `data-event-check-more`, class `.text-link` in `base.css`): "Weitere Taste prüfen …" once a value is
+  checked, "Taste prüfen …" before ("Wert" instead of "Taste" unless the key is `button`). It opens the
+  same value menu as a drop (`useEventValuePicker`, shared with `useFlowEntityDrop`); the pick goes
+  through `planEventCheck` (one new Wenn / Dann, the same value twice flashes). Only in an editable
+  flow, for the flow's own triggers of an entity that sends values and of exactly one kind (with
+  several kinds a pick would add a trigger of its own); not in a blueprint place lane.
 - **Also often used** (`isCommon`, triggers only): where a menu opens anyway, up to three more come below
   the obvious ones under a heading: "Zustand ändert sich" (any real change), a state that lasts five
   minutes (no motion, open, on, away, above), and "nicht erreichbar" for five minutes, only for something
