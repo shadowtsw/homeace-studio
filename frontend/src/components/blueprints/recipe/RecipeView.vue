@@ -253,7 +253,7 @@ const { openTile, jumpToTile, openFixedTile, pickPlace, pickFixed, markForDrop }
   show,
 });
 // Filling in: rows of the list onto a tile (0.17-Fund 2), the tile of a place to its place (Fund 26)
-const tileDrop = useFillTileDrop({ hasPlace, markForDrop });
+const tileDrop = useFillTileDrop({ places, markForDrop });
 const { stepCount, isFlowShown, toggleFlow, openFlow } = useFlowSection({
   flow: displayFlow,
   pointedAt: currentBlock,

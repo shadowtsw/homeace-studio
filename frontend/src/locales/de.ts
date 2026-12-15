@@ -2205,6 +2205,8 @@ export default {
         typed: "Den Wert tippst du direkt in die Kachel.",
         notYet: "Das geht hier noch nicht. Es gilt die Vorgabe.",
         slot: "Ein Klick hängt es ans Ende von „{name}“ unten im Ablauf, oder zieh die Zeile in den Platz.",
+        /** A place the flow does not use, or only in a formula: list and tile (0.17.0, Fund 26) */
+        unused: "„{name}“ wird im Ablauf nicht benutzt.",
         device: "Gerät",
         /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
         self: {

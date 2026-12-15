@@ -2233,6 +2233,7 @@ const fr: MessageSchema = {
         typed: "Vous saisissez la valeur directement dans la tuile.",
         notYet: "Ce n’est pas encore possible ici. La valeur par défaut s’applique.",
         slot: "Un clic l’ajoute à la fin de « {name} » dans le déroulement ci-dessous, ou faites glisser la ligne dans l’emplacement.",
+        unused: "« {name} » n’est pas utilisé dans le déroulement.",
         device: "Appareil",
         /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
         self: {

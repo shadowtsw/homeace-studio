@@ -2211,6 +2211,7 @@ const ru: MessageSchema = {
         typed: "Значение вводится прямо в плитку.",
         notYet: "Здесь это пока невозможно. Действует значение по умолчанию.",
         slot: "Щелчок добавляет шаг в конец «{name}» в ходе ниже, или перетащите строку в это место.",
+        unused: "«{name}» не используется в ходе.",
         device: "Устройство",
         /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
         self: {

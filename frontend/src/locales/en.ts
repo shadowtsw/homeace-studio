@@ -2180,6 +2180,7 @@ const en: MessageSchema = {
         typed: "You type the value right into the tile.",
         notYet: "This is not possible here yet. The default applies.",
         slot: "A click adds it at the end of “{name}” in the flow below, or drag the row into the place.",
+        unused: "“{name}” is not used in the flow.",
         device: "Device",
         /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
         self: {

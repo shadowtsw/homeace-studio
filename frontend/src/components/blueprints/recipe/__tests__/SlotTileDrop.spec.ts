@@ -42,6 +42,11 @@ const onlyIf = slot("only_if", "Nur wenn", "condition");
 const when = slot("when", "Wenn das passiert", "trigger");
 /** A place that stands nowhere in the flow: its tile has no place to hand anything to. */
 const nowhere = slot("nowhere", "Nirgends", "action");
+/**
+ * A place the flow uses only in a formula, through a variable (`variables: { extra: !input spare }`
+ * becomes its bridge): it has a place for "Zur Stelle", but no lane.
+ */
+const spare = { ...slot("spare", "Reserve", "action"), bridges: [{ variable: "extra" }] };
 const lag = {
   key: "lag",
   name: "Nachlauf",
@@ -56,7 +61,7 @@ const lag = {
 function recipeWith(actions: unknown[]): Recipe {
   return {
     domain: "automation",
-    ingredients: [after, onlyIf, when, nowhere, lag],
+    ingredients: [after, onlyIf, when, nowhere, spare, lag],
     sections: [],
     flow: {
       triggers: [{ "!input": "when" }],
@@ -69,6 +74,7 @@ function recipeWith(actions: unknown[]): Recipe {
 const notify = { action: "notify.notify", data: { message: "Hallo" } };
 const recipe = recipeWith([
   { delay: { minutes: { "!input": "lag" } } },
+  { condition: "template", value_template: "{{ extra | count > 0 }}" },
   notify,
   { "!input": "after" },
 ]);
@@ -198,9 +204,12 @@ describe("the tile of a place hands a drop to its place (0.17.0, Fund 26)", () =
 
     expect(readyOf("after")).toBe("ok");
     expect(wrapper.get("[data-block-id] [data-slot-lane]").attributes("data-drop")).toBe("ok");
-    // A number takes no row by dragging in a finished entry, and a place outside the flow nothing
+    // A number takes no row by dragging in a finished entry; a place without a lane refuses
     expect(readyOf("lag")).toBe("none");
-    expect(readyOf("nowhere")).toBe("none");
+    expect(readyOf("nowhere")).toBe("no");
+    expect(readyOf("spare")).toBe("no");
+    // It has a place for "Zur Stelle" (the formula), but no lane
+    expect(wrapper.get('[data-tile="spare"]').classes()).toContain("recipe-tile--has-place");
     expect(wrapper.get('[data-tile="after"]').classes()).toContain("is-drop-ok");
   });
 
@@ -287,6 +296,24 @@ describe("the tile of a place hands a drop to its place (0.17.0, Fund 26)", () =
     start(scene);
     await wrapper.vm.$nextTick();
     expect(over("only_if")?.text).toBe(de.flow.drop.why.noCondition);
+  });
+
+  // Questions 1 and 2: the words of its list (`hasLaneIn`), and letting go does nothing
+  it.each([
+    ["nowhere", "„Nirgends“ wird im Ablauf nicht benutzt."],
+    ["spare", "„Reserve“ wird im Ablauf nicht benutzt."],
+  ])("refuses on the tile of %s, a place without a lane", async (key, text) => {
+    const { wrapper, over, drop, menuTexts, tile } = setup();
+    await flushPromises();
+    start(scene);
+    await wrapper.vm.$nextTick();
+
+    expect(over(key)).toEqual({ text, isOk: false, isSingle: true });
+    await wrapper.vm.$nextTick();
+    expect(tile(key).classList).toContain("is-drop-no");
+    await drop(key);
+    expect(menuTexts()).toEqual([]);
+    expect(wrapper.emitted("set-value")).toBeUndefined();
   });
 
   it("refuses the open entry in its own place with the words of its list (A4)", async () => {

@@ -17,7 +17,7 @@
       <span class="fill-row__name">
         <span class="fill-row__name-text" :title="row.name">{{ row.name }}</span>
         <!-- The open entry itself: pale like a row that cannot join, the click says why -->
-        <span v-if="selfWhy" class="fill-row__badge" data-fill-self>{{ selfLabel }}</span>
+        <span v-if="selfLabel" class="fill-row__badge" data-fill-self>{{ selfLabel }}</span>
       </span>
       <!-- After a click on the pale row: why, in place of the second line (Fund 19) -->
       <span
@@ -52,8 +52,9 @@ const props = defineProps<{
   row: FillRow;
   isChosen: boolean;
   areaName: string | null;
-  /** The open entry itself (A4): the label beside its name and why it cannot be taken. */
-  selfWhy?: string | null;
+  /** Why it cannot be taken (a place the flow does not use, the open entry itself in A4). */
+  blockedWhy?: string | null;
+  /** The open entry itself (A4): the label beside its name. */
   selfLabel?: string;
 }>();
 
@@ -62,8 +63,8 @@ const emit = defineEmits<{ toggle: [] }>();
 const { t } = useI18n();
 const lookups = useLookupsStore();
 const plainDrag = usePlainEntityDrag();
-/** The open entry itself is pale; a click says why, and a drop onto the place says it in grey. */
-const blocked = useBlockedReason(() => props.selfWhy);
+/** A row that cannot go in is pale; a click says why, and a drop onto the place says it in grey. */
+const blocked = useBlockedReason(() => props.blockedWhy);
 
 const icon = computed(() =>
   props.row.isDevice

@@ -1,4 +1,4 @@
-import { nextTick } from "vue";
+import { nextTick, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { useFlowDisplayOptions } from "@/composables/blueprints/useRecipeFlow";
@@ -9,22 +9,30 @@ import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useEventValuesStore } from "@/stores/eventValuesStore";
 import { slotSectionOf } from "@/utils/blueprints/fillCandidates";
+import type { RecipePlace } from "@/utils/blueprints/recipeFlow";
+import { hasLaneIn } from "@/utils/blueprints/slotLanes";
 import { slotTileAnswer } from "@/utils/blueprints/slotTileDrop";
 import { choiceText } from "@/utils/flow/entityChoices";
 
 /** How often a drop waits a moment for its place to show (the flow or a block around it folded). */
 const WAIT_FOR_PLACE_TICKS = 5;
+/** What a row of a list is dragged as: an entity, an entry, or a device. */
+const ROW_KINDS: ReadonlySet<string> = new Set([
+  DRAG_KIND.entity,
+  DRAG_KIND.entry,
+  DRAG_KIND.device,
+]);
 
 /** What the recipe page tells the tiles about the flow. */
 export type TileDropPlaces = {
-  /** The ingredient stands in the flow; a tile without a place takes nothing. */
-  hasPlace: (key: string) => boolean;
+  /** The places of the ingredients in the flow; a tile without a lane there takes nothing. */
+  places: Readonly<Ref<readonly RecipePlace[]>>;
   /** Marks the tile and makes its first place the current one, without moving the flow. */
   markForDrop: (key: string) => void;
 };
 
 export type SlotTileDrop = {
-  /** The tile hands drops to its place: a place for own steps that stands in the flow. */
+  /** The tile of a place for own steps: it hands drops to its lane, or says it has none. */
   isSlotTile: (key: string) => boolean;
   /** What letting go of `drag` on the tile does; null when the drag is not its business. */
   statusOf: (key: string, drag: Drag) => DropStatus | null;
@@ -38,7 +46,7 @@ export type SlotTileDrop = {
  * choices are those of its place (`slotTileAnswer`), and letting go is a click on the row of the
  * place's list (Fund 21): the place puts it at the end of its steps through its own menu.
  */
-export function useSlotTileDrop({ hasPlace, markForDrop }: TileDropPlaces): SlotTileDrop {
+export function useSlotTileDrop({ places, markForDrop }: TileDropPlaces): SlotTileDrop {
   const { t } = useI18n();
   const fillStore = useBlueprintFillStore();
   const plainDrag = usePlainEntityDrag();
@@ -50,7 +58,7 @@ export function useSlotTileDrop({ hasPlace, markForDrop }: TileDropPlaces): Slot
     const ingredient = fillStore.session?.recipe.ingredients.find((item) => item.key === key);
     const section = ingredient ? slotSectionOf(ingredient) : null;
     if (!ingredient || ingredient.field !== FIELD_KIND.slot || !section) return null;
-    return hasPlace(key) ? { name: ingredient.name, section } : null;
+    return { name: ingredient.name, section, hasLane: hasLaneIn(places.value, key) };
   }
 
   const isSlotTile = (key: string): boolean => placeOf(key) !== null;
@@ -61,9 +69,12 @@ export function useSlotTileDrop({ hasPlace, markForDrop }: TileDropPlaces): Slot
     const refusal = (text: string): DropStatus => ({ text, isOk: false, isSingle: true });
     // A block stays in its flow; a device only goes onto a tile that asks for one (as every tile)
     if (drag.kind === DRAG_KIND.block) return refusal(t("drag.why.blockOnlyFlow"));
+    if (!ROW_KINDS.has(drag.kind)) return null;
+    // Not used in the flow, or only in a formula: the same words as its list (Fund 26, questions 1, 2)
+    if (!place.hasLane) return refusal(t("blueprints.fill.list.unused", place));
     if (drag.kind === DRAG_KIND.device) return refusal(t("drag.why.tileMisfit", place));
     const entity = plainDrag.dragged.value;
-    if ((drag.kind !== DRAG_KIND.entity && drag.kind !== DRAG_KIND.entry) || !entity) return null;
+    if (!entity) return null;
 
     const answer = slotTileAnswer({
       entity,

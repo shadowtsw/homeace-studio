@@ -2203,6 +2203,7 @@ const es: MessageSchema = {
         typed: "El valor lo escribes directamente en la tarjeta.",
         notYet: "Esto aún no es posible aquí. Se aplica el valor predeterminado.",
         slot: "Un clic lo añade al final de «{name}» en la secuencia de abajo, o arrastra la fila al hueco.",
+        unused: "«{name}» no se usa en el flujo.",
         device: "Dispositivo",
         /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
         self: {
