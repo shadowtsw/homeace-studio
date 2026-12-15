@@ -34,7 +34,8 @@ function setup() {
   const checker = new BlueprintCheckerService(({ request }) =>
     Promise.resolve(runCheck(JSON.parse(JSON.stringify(request)) as typeof request)),
   );
-  return { rest, service: new BlueprintsService(new HaBlueprintRepository(ha), checker) };
+  const repository = new HaBlueprintRepository(ha);
+  return { rest, repository, service: new BlueprintsService(repository, checker) };
 }
 
 describe("BlueprintsService", () => {
@@ -202,6 +203,34 @@ describe("BlueprintsService", () => {
     await expect(
       service.importText({ text: MOTION_LIGHT, path, allowOverride: true }),
     ).resolves.toMatchObject({ path });
+  });
+
+  it("cuts the source link itself: no token from the request or the text reaches HA", async () => {
+    const { repository, service } = setup();
+    const save = jest.spyOn(repository, "save");
+    const withToken = "https://example.com/a/light.yaml?token=ghp_secret#top";
+    const text = MOTION_LIGHT.replace(
+      "  domain: automation\n",
+      `  domain: automation\n  source_url: ${withToken}\n`,
+    );
+
+    // An older client sends the link with its query; a pasted text or a file brings its own
+    await service.importText({
+      text,
+      path: "imported/a.yaml",
+      allowOverride: false,
+      sourceUrl: withToken,
+    });
+    await service.importText({ text, path: "imported/b.yaml", allowOverride: false });
+
+    const [fromLink, fromText] = save.mock.calls.map(([options]) => options);
+    expect(fromLink.sourceUrl).toBe("https://example.com/a/light.yaml");
+    expect(fromText.sourceUrl).toBeNull();
+    for (const { yaml } of [fromLink, fromText]) {
+      expect(yaml).toContain('source_url: "https://example.com/a/light.yaml"\n');
+      expect(yaml).not.toContain("ghp_secret");
+    }
+    expect(save.mock.calls).toHaveLength(2);
   });
 
   it("puts an author named homeassistant or homeace into imported/ and says why (point 6)", async () => {

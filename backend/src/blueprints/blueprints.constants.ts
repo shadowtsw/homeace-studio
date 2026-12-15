@@ -74,8 +74,6 @@ export const MAX_PARALLEL_CHECKS = 2;
 /** Characters of a blueprint text; the check counts the bytes (`MAX_BLUEPRINT_BYTES`). */
 export const BLUEPRINT_TEXT_MAX_LENGTH = MAX_BLUEPRINT_BYTES;
 
-export const SOURCE_URL_MAX_LENGTH = 2_000;
-
 /** HA's own error text of a refused blueprint is shown as plain text, at most this long. */
 export const HA_REASON_MAX_LENGTH = 500;
 

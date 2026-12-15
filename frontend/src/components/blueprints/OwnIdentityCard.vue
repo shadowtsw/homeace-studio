@@ -48,7 +48,7 @@
         @input="set('author', $event)"
       />
     </FormField>
-    <!-- https only; what is cut off before saving is said while typing, not after -->
+    <!-- http(s) only; what is cut off before saving is said while typing, not after -->
     <FormField
       v-slot="{ field }"
       :label="t('blueprints.own.source')"

@@ -15,6 +15,7 @@ import {
 } from "./blueprintFormat";
 import { variablesIn } from "./formulas";
 import { fieldOf, readSelector } from "./selectors";
+import { SOURCE_URL_MAX_LENGTH, storedSourceUrl } from "./sourceUrl";
 import { hasOwn, isInputRef, isRecord, isTemplate, own, plainText, walk, type Raw } from "./tree";
 import { readVisible, type Visible } from "./visibility";
 
@@ -66,10 +67,15 @@ export function readBlueprint(tree: Raw): BlueprintModel {
   };
 }
 
-/** Only http(s) links are kept; anything else (javascript:, file:) is dropped. */
+/**
+ * The text's own `source_url` like every kept source link (`storedSourceUrl`): a pasted text or a
+ * file brings it along, and HA keeps it in its file unless the import names a link. Only http(s),
+ * without user, password, query and fragment; anything else (javascript:, file:) is dropped.
+ */
 function sourceUrlOf(value: unknown): string {
-  const text = plainText({ text: value, maxLength: 2000 });
-  return /^https?:\/\/[^\s]+$/i.test(text) ? text : "";
+  // One character more than allowed: a longer link is dropped, not cut into another one
+  const text = plainText({ text: value, maxLength: SOURCE_URL_MAX_LENGTH + 1 });
+  return storedSourceUrl(text) ?? "";
 }
 
 function readInputs(raw: unknown): { inputs: BlueprintInput[]; sections: BlueprintSection[] } {

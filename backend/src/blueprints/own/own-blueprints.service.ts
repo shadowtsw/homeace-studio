@@ -198,7 +198,7 @@ export class OwnBlueprintsService {
   }: CreateOwnOptions): Promise<BlueprintSummary> {
     const check = await this.checker.check({ recipe });
     const checked = requireAccepted(check);
-    requireOwnSourceUrl(checked.recipe);
+    requireOwnSourceUrl(recipe);
     // Descriptions of blocks (Fund 17): those of the automation it was made from stay as they are
     const source = fromEntityId
       ? await Promise.resolve()
@@ -802,7 +802,7 @@ export class OwnBlueprintsService {
   private async checkedFor(domain: BlueprintDomain, recipe: unknown) {
     const check = await this.checker.check({ recipe });
     const checked = requireAccepted(check);
-    requireOwnSourceUrl(checked.recipe);
+    requireOwnSourceUrl(recipe);
     if (checked.recipe.domain !== domain) {
       throw blueprintRefused([{ code: GATE_PROBLEM.unsupportedDomain, path: "blueprint.domain" }]);
     }
@@ -904,12 +904,12 @@ function hasValue(values: Record<string, unknown>, key: string): boolean {
 }
 
 /**
- * The source link of an own blueprint (card "Identität", owner 11.12.): only https, without user,
- * password, query and fragment. The frontend stores it so; the backend checks it again.
+ * The source link of an own blueprint as sent (card "Identität"): http(s); user, password, query and
+ * fragment are cut when the recipe is read (`storedSourceUrl`), like on import.
  *
  * @throws BadRequestException `VALIDATION_FAILED` on `recipe.sourceUrl`.
  */
-function requireOwnSourceUrl(recipe: Pick<Recipe, "sourceUrl">): void {
+function requireOwnSourceUrl(recipe: unknown): void {
   if (isOwnSourceUrl(recipe)) return;
   throw new BadRequestException(
     apiError({
