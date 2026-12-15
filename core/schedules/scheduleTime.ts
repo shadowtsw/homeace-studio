@@ -12,9 +12,9 @@ const PAD = 2;
 /**
  * Seconds of the day of a time HA stores, or null when it is no time.
  *
- * @param isEnd "24:00" (the end of the day) is only allowed as an end.
+ * @param options.isEnd "24:00" (the end of the day) is only allowed as an end.
  */
-export function secondsOfTime(text: unknown, isEnd: boolean): number | null {
+export function secondsOfTime(text: unknown, { isEnd }: { isEnd: boolean }): number | null {
   if (typeof text !== "string") return null;
 
   const match = TIME_PATTERN.exec(text);
@@ -52,9 +52,9 @@ export function shownTime(secondsOfDay: number): string {
 /**
  * A time the user typed: "6", "630", "6:30", "06.30", "6:30:15". Null when it is none.
  *
- * @param isEnd "24" / "24:00" only as an end.
+ * @param options.isEnd "24" / "24:00" only as an end.
  */
-export function parseTypedTime(text: string, isEnd: boolean): number | null {
+export function parseTypedTime(text: string, { isEnd }: { isEnd: boolean }): number | null {
   const cleaned = text.trim().replace(".", ":");
   const compact = /^(\d{1,2})(\d{2})$/.exec(cleaned);
   const parts = compact ? [compact[1] ?? "", compact[2] ?? ""] : cleaned.split(":");
@@ -62,8 +62,7 @@ export function parseTypedTime(text: string, isEnd: boolean): number | null {
   if (parts.length > 3 || parts.some((part) => !/^\d{1,2}$/.test(part))) return null;
 
   const [hours = "0", minutes = "0", seconds = "0"] = parts;
-  return secondsOfTime(
-    `${two(Number(hours))}:${two(Number(minutes))}:${two(Number(seconds))}`,
+  return secondsOfTime(`${two(Number(hours))}:${two(Number(minutes))}:${two(Number(seconds))}`, {
     isEnd,
-  );
+  });
 }
