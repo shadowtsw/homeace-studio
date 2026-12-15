@@ -384,10 +384,131 @@ actions:
         url: "https://demo-home.duckdns.org/lovelace/doors?token=7c1e9a24f0b85d36e2a4c7f1b9d03e58"
 `;
 
+/**
+ * An own blueprint with one fixed lamp, for the sharing clip of the tutorial page: "Blueprint teilen"
+ * names the lamp as private (a fixed ID of a thing), the time is an ingredient.
+ */
+const MOVIE_NIGHT = `blueprint:
+  name: Movie night
+  description: Dims the living room floor lamp to a cosy level at a set time.
+  domain: automation
+  input:
+    start:
+      name: Start
+      default: "20:00:00"
+      selector:
+        time: {}
+triggers:
+  - trigger: time
+    at: !input start
+actions:
+  - action: light.turn_on
+    target:
+      entity_id: light.living_room_floor_lamp
+    data:
+      brightness_pct: 20
+`;
+
+/**
+ * A remote with four buttons (0.17.0, Fund 18): the trigger is HA's "Ereignis empfangen" with a
+ * trigger ID, each button is a Wenn / Dann in "Dann" that checks the `button` of the event. To try
+ * using, exporting and fetching a blueprint again ("Gibt es schon"); no brand in the name.
+ */
+const DIMMER_REMOTE = `blueprint:
+  name: Dimmer remote
+  description: Turns a light on, off, brighter or dimmer with the buttons of a remote.
+  domain: automation
+  input:
+    remote:
+      name: Remote
+      default: event.living_room_dimmer_action
+      selector:
+        entity:
+          filter:
+            - domain: event
+    light:
+      name: Light
+      default: light.living_room
+      selector:
+        entity:
+          filter:
+            - domain: light
+    step:
+      name: Step size
+      description: How much a press of up or down changes the brightness, in percent.
+      default: 20
+      selector:
+        number:
+          min: 5
+          max: 50
+          unit_of_measurement: "%"
+variables:
+  step: !input step
+triggers:
+  - trigger: event.received
+    target:
+      entity_id: !input remote
+    options:
+      event_type:
+        - press
+    id: press
+actions:
+  - if:
+      - condition: trigger
+        id: press
+      - condition: state
+        entity_id: !input remote
+        attribute: button
+        state: "on"
+    then:
+      - action: light.turn_on
+        target:
+          entity_id: !input light
+  - if:
+      - condition: trigger
+        id: press
+      - condition: state
+        entity_id: !input remote
+        attribute: button
+        state: "off"
+    then:
+      - action: light.turn_off
+        target:
+          entity_id: !input light
+  - if:
+      - condition: trigger
+        id: press
+      - condition: state
+        entity_id: !input remote
+        attribute: button
+        state: "up"
+    then:
+      - action: light.turn_on
+        target:
+          entity_id: !input light
+        data:
+          brightness_step_pct: !input step
+  - if:
+      - condition: trigger
+        id: press
+      - condition: state
+        entity_id: !input remote
+        attribute: button
+        state: "down"
+    then:
+      - action: light.turn_on
+        target:
+          entity_id: !input light
+        data:
+          brightness_step_pct: "{{ 0 - step | int }}"
+`;
+
 export const DEMO_BLUEPRINTS: DemoBlueprint[] = [
   { domain: "automation", path: "homeace/evening_light.yaml", yaml: EVENING_LIGHT },
   { domain: "automation", path: "homeace/door_left_open.yaml", yaml: DOOR_LEFT_OPEN },
+  { domain: "automation", path: "homeace/movie_night.yaml", yaml: MOVIE_NIGHT },
   { domain: "automation", path: "demo/light_on_motion.yaml", yaml: MOTION_LIGHT },
   { domain: "script", path: "demo/ask_and_act.yaml", yaml: NOTIFY_ANSWER },
   { domain: "automation", path: "demo/room_climate.yaml", yaml: ROOM_CLIMATE },
+  { domain: "automation", path: "demo/dimmer_remote.yaml", yaml: DIMMER_REMOTE },
 ];

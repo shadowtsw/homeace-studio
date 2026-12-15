@@ -462,8 +462,11 @@ file can later be updated (HA's re-import, pool #22).
 
 **Round trip:** `backend/src/blueprints/check/share-round-trip.spec.ts` sends every demo blueprint
 and fixture through `sharedText` and back through `checkBlueprintText`: same tree, same text, no
-HomeAce mark, folder or version. The demo has two own blueprints for it: "Evening light" (nothing
-personal) and "Door left open" (a phone, a sensor in a formula, an address with a key).
+HomeAce mark, folder or version. The demo has three own blueprints for it: "Evening light" (nothing
+personal), "Door left open" (a phone, a sensor in a formula, an address with a key) and "Movie night"
+(one fixed lamp, `light.living_room_floor_lamp`: for the sharing clip of the tutorial page). A fourth,
+"Dimmer remote" (`demo/dimmer_remote.yaml`), is an imported one with an event entity, a light and a
+step size: for trying to use, export and fetch a blueprint again ("Gibt es schon").
 
 ## Rules
 

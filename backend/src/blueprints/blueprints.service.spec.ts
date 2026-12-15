@@ -46,18 +46,36 @@ describe("BlueprintsService", () => {
 
     expect(list.map((item) => [item.domain, item.path, item.isOwn])).toEqual([
       ["script", "demo/ask_and_act.yaml", false],
+      ["automation", "demo/dimmer_remote.yaml", false],
       ["automation", "homeace/door_left_open.yaml", true],
       ["automation", "homeace/evening_light.yaml", true],
       ["automation", "demo/light_on_motion.yaml", false],
+      ["automation", "homeace/movie_night.yaml", true],
       ["automation", "demo/room_climate.yaml", false],
     ]);
-    expect(list[3]).toMatchObject({
+    expect(list[4]).toMatchObject({
       name: "Light on motion",
       sourceUrl: "https://example.com/blueprints/light_on_motion.yaml",
       inputCount: 5,
       error: null,
       users: [],
     });
+  });
+
+  it("reads the two demo blueprints for the tutorial and the export try-out", async () => {
+    const { service } = setup();
+
+    const remote = await service.read({ domain: "automation", path: "demo/dimmer_remote.yaml" });
+    const movie = await service.read({ domain: "automation", path: "homeace/movie_night.yaml" });
+
+    if (!remote.checked.isOk || !movie.checked.isOk) throw new Error("not readable");
+    expect(remote.checked.recipe.ingredients.map((item) => item.name)).toEqual([
+      "Remote",
+      "Light",
+      "Step size",
+    ]);
+    expect(movie.checked.recipe.ingredients.map((item) => item.name)).toEqual(["Start"]);
+    expect(JSON.stringify(movie.checked.recipe.flow)).toContain("light.living_room_floor_lamp");
   });
 
   it("reads an installed blueprint as a recipe through markers", async () => {
@@ -133,7 +151,7 @@ describe("BlueprintsService", () => {
       suggestedPath: "imported/motion_light_now.yaml",
       exists: false,
     });
-    expect((await service.list()).length).toBe(5);
+    expect((await service.list()).length).toBe(7);
   });
 
   it("adds a row for a missing file that flows still name, with those flows", async () => {
