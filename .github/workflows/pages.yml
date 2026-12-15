@@ -1,0 +1,114 @@
+# The tutorial site on GitHub Pages (docs/features/tutorial-site.md).
+#
+# Runs only for a Stable release or by hand, never on a push or a schedule. Job 1 starts the demo
+# image of that version, films every clip fresh (scripts/recordings.mjs --site) and builds the site,
+# without any right to publish. Job 2 publishes what job 1 built and holds only the Pages rights. If
+# one clip fails, nothing is published. The clips never go into git.
+#
+# By hand: Actions → "Tutorial site" → Run workflow, on main or a tag v*, with the Stable version
+# (e.g. 0.17.0); the github-pages environment refuses other refs.
+
+name: Tutorial site
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Stable version to film and publish, e.g. 0.17.0"
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Film the clips and build the site
+    # A Preview has no GitHub release; a release marked as pre-release is skipped all the same.
+    if: github.event_name == 'workflow_dispatch' || github.event.release.prerelease == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ github.event.release.tag_name || inputs.version }}
+      DEMO_URL: http://localhost:3100/
+    steps:
+      # The site starts with Stable 0.17.0 (owner 2026-12-15): an older or a pre-release version
+      # stops here, before anything is filmed or built.
+      - name: Check the version
+        run: |
+          VERSION="${VERSION#v}"
+          if ! echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Not a Stable version: $VERSION"; exit 1
+          fi
+          IFS=. read -r MAJOR MINOR PATCH <<< "$VERSION"
+          if [ "$MAJOR" -eq 0 ] && [ "$MINOR" -lt 17 ]; then
+            echo "::error::The tutorial site starts with 0.17.0, not $VERSION"; exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      # Every clip has a script and every italic word is a text of the app.
+      - run: node scripts/check-site.mjs
+
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+
+      - name: Start the demo of this version
+        run: |
+          docker run -d --name demo -p 3100:8099 -e HOMEACE_DEMO=true \
+            "ghcr.io/shadowtsw/homeace-studio-amd64:${VERSION}"
+
+      # The demo keeps what a clip changes, so it starts fresh before every clip.
+      - name: Film the clips
+        run: |
+          wait_for_demo() {
+            for _ in $(seq 1 60); do
+              curl -fsS "$DEMO_URL" > /dev/null 2>&1 && return 0
+              sleep 1
+            done
+            echo "::error::The demo did not answer"; docker logs demo; return 1
+          }
+          for name in $(node scripts/recordings.mjs --list); do
+            docker restart demo > /dev/null
+            wait_for_demo
+            node scripts/recordings.mjs --site site/public/clips --url "$DEMO_URL" --only "$name"
+          done
+
+      - name: Build the site
+        working-directory: site
+        env:
+          HOMEACE_VERSION: ${{ env.VERSION }}
+        run: |
+          npm ci
+          npm run build
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site/.vitepress/dist
+
+  publish:
+    name: Publish to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
