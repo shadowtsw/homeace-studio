@@ -1806,6 +1806,16 @@ export default {
   },
   /** Blueprints (0.17 scenes A1–A4). */
   blueprints: {
+    /**
+     * The blueprint names a newer HA than the one running (`homeassistant: min_version`, 0.17.0,
+     * Fund 27): in the import preview and above "In HA anlegen" while filling in.
+     */
+    newerHa: {
+      title: "Braucht eine neuere Home Assistant.",
+      import:
+        "Die Blueprint nennt Home Assistant {minVersion} als Mindestversion, deine ist {haVersion}. Du kannst sie speichern, aber benutzen lässt sie sich erst nach einem Update.",
+      fill: "Die Blueprint nennt Home Assistant {minVersion} als Mindestversion, deine ist {haVersion}. „In HA anlegen“ klappt erst nach einem Update.",
+    },
     /** Why "Löschen" is greyed out (R36-12): the users of the file and its older versions. */
     delete: {
       usedBy: {

@@ -58,14 +58,7 @@
               }"
               data-import-failed
             >
-              <span
-                class="mdi"
-                :class="
-                  importStore.fetchFailure.problem === 'forum'
-                    ? 'mdi-forum-outline'
-                    : 'mdi-block-helper'
-                "
-              />
+              <span class="mdi" :class="failIcon" />
               <span>{{
                 t(`blueprints.import.fetch.${importStore.fetchFailure.problem}`, {
                   status: importStore.fetchFailure.status ?? "",
@@ -168,6 +161,7 @@
                 </span>
               </p>
               <ImportSourceNote :raw="importStore.sourceRaw" />
+              <NewerHaNote :min-version="checked.recipe.minVersion" where="import" />
             </template>
 
             <template #end>
@@ -295,6 +289,7 @@ import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
 import BlueprintImportHelp from "./import/BlueprintImportHelp.vue";
 import ImportReservedNote from "./import/ImportReservedNote.vue";
 import ImportSourceNote from "./import/ImportSourceNote.vue";
+import NewerHaNote from "./import/NewerHaNote.vue";
 import RecipeView from "./recipe/RecipeView.vue";
 
 /**
@@ -314,6 +309,9 @@ const isDropOver = ref(false);
 const isConfirmingReplace = ref(false);
 
 const isChecking = computed(() => importStore.stage === "checking");
+const failIcon = computed(() =>
+  importStore.fetchFailure?.problem === "forum" ? "mdi-forum-outline" : "mdi-block-helper",
+);
 const isPreview = computed(() => importStore.stage === "preview");
 const checked = computed(() => importStore.preview);
 /** The author names Home Assistant's folder or the one of own blueprints; it goes to "imported". */

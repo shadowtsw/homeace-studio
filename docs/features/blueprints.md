@@ -54,6 +54,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | Actions a blueprint calls (flow and defaults), powerful ones marked (for "Schau drauf") | `core/blueprints/import/flowActions.ts` |
 | The lines of "Schau drauf" (webhook, locks, alarm, doors, "all", powerful actions, formulas) and what a new version brings | `core/blueprints/import/haveALook.ts` |
 | Coverage of field kinds | `core/blueprints/import/coverage.ts` |
+| HA versions compared (`homeassistant: min_version` against the running HA; release, beta, rc, dev; unreadable compares to nothing) | `core/blueprints/import/haVersion.ts` (`compareHaVersions`, `needsNewerHa`) |
 | Own blueprint edits: fixed / optional / required, open and fix places, unused ingredients drop out | `core/blueprints/recipe/recipe/ownEdit.ts` |
 | Places for own steps in an own blueprint (0.17-Fund 15): make one from steps, add an empty one, back to fixed steps | `core/blueprints/recipe/recipe/ownEdit.ts` (`makeSlot`, `unmakeSlot`, `slotKeyOfStep`, `withValues`), `stores/ownBlueprintStore.ts` (`makeSlotAt`, `unmakeSlotAt`), `composables/blueprints/useOwnSlots.ts` (menu entries, the second question), `utils/blueprints/slotNames.ts` (name from the branch), `composables/blueprints/useStepWords.ts` (step titles in texts) |
 | Before switching a flow onto its blueprint: same flow with these values? | `core/blueprints/recipe/recipe/adopt.ts` |
@@ -119,6 +120,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | A5 steps (start, checking, refused, preview), save new / copy / replace | `stores/blueprintImportStore.ts` (`setInput` for the box), `components/blueprints/BlueprintImport.vue` (button in `BlueprintList.vue`; the lines of "Schau drauf" through `composables/blueprints/useLookText.ts`) |
 | The source link in the import preview (0.17.0): one calm line like "Gibt es schon" when `storedSourceUrl` drops a user, password, query or fragment ("Als Quelle gespeichert: {url} (ohne Benutzer, Query und Fragment)", one fixed wording) or keeps none (over 2000 characters, not http(s): "Kein Quell-Link gespeichert"). Nothing for a link kept as given. The link is plain text; the dropped part is never shown (it may be a token). The given link is the typed link, or the `source_url` of a pasted text or file (`rawSourceUrlIn`, read from the text as typed); the stored form always comes from the core rule | `components/blueprints/ImportSourceNote.vue`, `utils/blueprints/sourceNote.ts`, `sourceRaw` in `stores/blueprintImportStore.ts`; the reserved-folder note moved to `ImportReservedNote.vue` to keep `BlueprintImport.vue` from growing |
 | Why a text was refused, in one sentence (an unknown key by name and input) | `utils/blueprints/gateProblemText.ts` |
+| "Braucht eine neuere Home Assistant." (0.17.0, Fund 27): in the import preview and above "In HA anlegen" while filling in; HA's version from the editor's catalog (`haVersion`) | `components/blueprints/import/NewerHaNote.vue` (in `BlueprintImport.vue`, `BlueprintFill.vue`) |
 | "Nur sichtbar, wenn …" of an ingredient (`visible`), in the tile's window | `utils/blueprints/visibleText.ts`, `IngredientWindow.vue` |
 | Drafts of own blueprints (B new, E existing): modes, words, flow changes, save, switch over | `stores/ownBlueprintStore.ts` |
 | B page ("Blueprint daraus machen"): name, recipe, save line, then "umstellen" | `components/blueprints/OwnBlueprintNew.vue` (opened from `EntryDetailHeader.vue` and the entry's context menu, shown by `StudioDetail.vue`) |
@@ -192,6 +194,17 @@ Assistant. Die Blueprint nennt als Autor „homeassistant“ …" / "Ordner für
 "Ersetzen" can never overwrite one of HA's blueprints with a text from outside; the backend refuses
 `homeassistant/` and `homeace/` for imports again (`isWritablePath`, `BLUEPRINT_PATH_INVALID`). HA's
 own blueprints stay readable and can be filled in.
+
+**A newer Home Assistant** (0.17.0, Fund 27, Session 64's probe): HA saves a blueprint whose
+`homeassistant: min_version` is above its own version without a word and refuses only when it is
+used (creating an automation from it fails). So the import preview and the filling in say it
+before the click, in a calm block like "Gibt es schon" (`NewerHaNote`, `data-newer-ha`): "Braucht
+eine neuere Home Assistant. Die Blueprint nennt Home Assistant 2026.4.0 als Mindestversion, deine
+ist 2025.8.0. …" (`blueprints.newerHa.import` / `.fill`; both versions plain text). Nothing is
+locked: saving and "In HA anlegen" stay. `needsNewerHa` (core) compares; no hint when the
+blueprint names no version, when either version is unreadable or when HA's version is unknown.
+HA's version comes with the editor's catalog (`get_config`, `EditorCatalog.haVersion`). Not in the
+blueprint's own page and not in the values of a finished entry (A4).
 
 **Installed** (scene A2): `blueprint/list` gives the header; `blueprint/substitute` with a marker
 (`homeace-input-<random>-<key>`) for every input gives the body; markers become `!input` places again;
@@ -987,7 +1000,9 @@ Places made in an own blueprint (0.17-Fund 15): `core/blueprints/recipe/__tests_
 blueprint filled in on a folder, refused elsewhere); the tile of a place (Fund 26):
 `utils/blueprints/__tests__/slotTileDrop.spec.ts` (each kind of place, the open entry) and
 `components/blueprints/recipe/__tests__/SlotTileDrop.spec.ts` (light, sign, menu at the tile, grey reason, several places,
-a folded flow), click case 91 (internals). Long list: `utils/blueprints/__tests__/groupByArea.spec.ts`;
+a folded flow), click case 91 (internals). Long list: `utils/blueprints/__tests__/groupByArea.spec.ts`; a newer HA (Fund 27):
+`core/blueprints/import/__tests__/haVersion.spec.ts`, `components/blueprints/__tests__/NewerHaNote.spec.ts`, the preview in
+`BlueprintImport.spec.ts`;
 the read a drop waits for: `stores/__tests__/blueprintsStore.spec.ts`. Sharing:
 `core/blueprints/recipe/__tests__/privateBits.spec.ts`, `identity.spec.ts`,
 `utils/blueprints/__tests__/shareBits.spec.ts`, `components/blueprints/__tests__/BlueprintShare.spec.ts`,

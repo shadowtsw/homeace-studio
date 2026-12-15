@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createI18n } from "vue-i18n";
 
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
@@ -9,8 +9,17 @@ import de from "@/locales/de";
 import type { BlueprintListRow, ImportPreview, ReservedFolder } from "@/services/blueprintsService";
 import { useBlueprintImportStore } from "@/stores/blueprintImportStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
+import { useEditorStore } from "@/stores/editorStore";
+import { useSettingsStore } from "@/stores/settingsStore";
+import type { EditorCatalog } from "@/types/editor";
 
 import BlueprintImport from "../BlueprintImport.vue";
+
+// The note on a newer HA reads HA's version from the editor's catalog; nothing goes out
+vi.mock("@/services/editorService", async (original) => ({
+  ...(await original<object>()),
+  fetchCatalog: vi.fn<() => Promise<never>>(() => new Promise(() => {})),
+}));
 
 const previewBy = (author: string, reservedFolder?: ReservedFolder): ImportPreview => ({
   isOk: true,
@@ -144,5 +153,27 @@ describe("BlueprintImport: named like an own blueprint (review finding R36-13)",
     const wrapper = mountWith(preview());
 
     expect(wrapper.find("[data-import-exists]").exists()).toBe(false);
+  });
+});
+
+describe("BlueprintImport: a blueprint for a newer Home Assistant (0.17.0, Fund 27)", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  function withHa(haVersion: string, minVersion: string) {
+    useSettingsStore().locale = "de";
+    useEditorStore().catalogs = { de: { haVersion } as unknown as EditorCatalog };
+    const preview = previewBy("frenck");
+    const recipe = { name: "Motion light", author: "frenck", ingredients: [], minVersion };
+    return mountWith({ ...preview, recipe: recipe as unknown as Recipe } as ImportPreview);
+  }
+
+  it("says so in the preview before saving, and saving stays possible", () => {
+    const wrapper = withHa("2025.8.0", "2026.4.0");
+    expect(wrapper.get("[data-newer-ha]").text()).toContain("Braucht eine neuere Home Assistant.");
+    expect(wrapper.get("[data-import-save]").attributes("disabled")).toBeUndefined();
+  });
+
+  it("says nothing when the running HA is new enough", () => {
+    expect(withHa("2026.12.2", "2026.4.0").find("[data-newer-ha]").exists()).toBe(false);
   });
 });

@@ -1824,6 +1824,16 @@ const fr: MessageSchema = {
   },
   /** Blueprints (0.17 scenes A1–A4). */
   blueprints: {
+    /**
+     * The blueprint names a newer HA than the one running (`homeassistant: min_version`, 0.17.0,
+     * Fund 27): in the import preview and above "In HA anlegen" while filling in.
+     */
+    newerHa: {
+      title: "Nécessite un Home Assistant plus récent.",
+      import:
+        "Le blueprint indique Home Assistant {minVersion} comme version minimale, la vôtre est {haVersion}. Vous pouvez l’enregistrer, mais il ne pourra servir qu’après une mise à jour.",
+      fill: "Le blueprint indique Home Assistant {minVersion} comme version minimale, la vôtre est {haVersion}. « Créer dans HA » ne fonctionnera qu’après une mise à jour.",
+    },
     /** Why "Löschen" is greyed out (R36-12): the users of the file and its older versions. */
     delete: {
       usedBy: {

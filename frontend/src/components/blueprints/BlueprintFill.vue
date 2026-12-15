@@ -138,6 +138,7 @@
     </div>
 
     <div class="blueprint-fill__footer">
+      <NewerHaNote :min-version="current.recipe.minVersion" where="fill" />
       <SaveFooter
         :is-saving="fillStore.isCreating"
         :label="t('blueprints.fill.notInHa')"
@@ -205,6 +206,7 @@ import type { Label } from "@/types/entry";
 import { toggleItem } from "@/utils/list";
 import ConditionalDialog from "./conditional/ConditionalDialog.vue";
 import FillValue from "./fill/FillValue.vue";
+import NewerHaNote from "./import/NewerHaNote.vue";
 import RecipeView from "./recipe/RecipeView.vue";
 import type { TileNote, TileTone } from "./recipe/RecipeTile.vue";
 
@@ -513,7 +515,16 @@ onMounted(() => nameInput.value?.focus());
   flex: none;
 }
 
+/* "Braucht eine neuere Home Assistant." stands right above "In HA anlegen" (Fund 27) */
+.blueprint-fill__footer > .newer-ha-note {
+  margin: 10px 28px;
+}
+
 @media (max-width: 820px) {
+  .blueprint-fill__footer > .newer-ha-note {
+    margin-inline: 16px;
+  }
+
   .blueprint-fill__head,
   .blueprint-fill__body {
     padding-left: max(16px, env(safe-area-inset-left, 0px));
