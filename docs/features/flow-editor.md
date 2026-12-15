@@ -482,7 +482,16 @@ have nothing to check (`noCondition`).
   same value menu as a drop (`useEventValuePicker`, shared with `useFlowEntityDrop`); the pick goes
   through `planEventCheck` (one new Wenn / Dann, the same value twice flashes). Only in an editable
   flow, for the flow's own triggers of an entity that sends values and of exactly one kind (with
-  several kinds a pick would add a trigger of its own); not in a blueprint place lane.
+  several kinds a pick would add a trigger of its own); not in a blueprint place lane. The value window
+  of a condition on such an attribute ("Attribut button ist …", `ChipEditorSuggestions`,
+  `useEventValueSuggestions`) offers the values as suggestions to click, several at once as before:
+  HA's history for the kind its Wenn / Dann asks for ("Auslöser ist …" beside it, `eventTypesAt` in
+  `utils/flow/eventCheckKinds.ts`; every kind when the branch does not tell), the last event's value,
+  and live learning ("Gerade gekommen" on the chip; `valuesOfKey`). Above them "Fehlt eine Taste? …",
+  below them where the values come from (read, being read, or not readable), as in the menu. Labels
+  are in the words the chosen values have; a typed value and a chosen one the history does not know
+  stay. Only for a condition on one entity. `FLOW_EVENT_LINES` hands down both: the lines (`lines`)
+  and the kinds of a check (`typesAt`).
 - **Also often used** (`isCommon`, triggers only): where a menu opens anyway, up to three more come below
   the obvious ones under a heading: "Zustand ändert sich" (any real change), a state that lasts five
   minutes (no motion, open, on, away, above), and "nicht erreichbar" for five minutes, only for something

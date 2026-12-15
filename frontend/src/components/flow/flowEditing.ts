@@ -58,7 +58,8 @@ export const FLOW_TRIGGER_THINGS: InjectionKey<ComputedRef<ReadonlySet<string>>>
 
 /**
  * The line under an event trigger of an entity that sends values (0.17.0, Fund 18), by block id:
- * what "Dann" checks, or that it comes for every value, with a link to check one more (Fund 29).
+ * what "Dann" checks, or that it comes for every value, with a link to check one more (Fund 29);
+ * and the kinds of event a value of a condition is checked for (its window offers their values).
  */
 export const FLOW_EVENT_LINES: InjectionKey<EventCheckLines> = Symbol("flowEventLines");
 

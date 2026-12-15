@@ -16,7 +16,7 @@ function setup({ line, isEditable = true }: { line: Line | null; isEditable?: bo
     global: {
       provide: {
         [FLOW_EDITING as symbol]: { isEditable: ref(isEditable) },
-        [FLOW_EVENT_LINES as symbol]: { lines: computed(() => lines) },
+        [FLOW_EVENT_LINES as symbol]: { lines: computed(() => lines), typesAt: () => null },
       },
     },
   });

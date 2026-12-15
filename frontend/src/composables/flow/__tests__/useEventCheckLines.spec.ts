@@ -275,3 +275,40 @@ describe("the link under the trigger: one more value (0.17.0, Fund 29)", () => {
     existing.remove();
   });
 });
+
+describe("the kinds a value of a condition is checked for (0.17.0, Fund 29)", () => {
+  it("are the kinds of the trigger its Wenn / Dann asks for, else any", () => {
+    const flow = flowWith(
+      [block("triggers.0", "trigger", { ...trigger("Remote"), id: "Remote" })],
+      [
+        {
+          ...block("actions.0", "action", check("up")),
+          position: { listPath: ["actions"], index: 0, count: 1 },
+          branches: [
+            {
+              label: "if",
+              add: [],
+              blocks: [
+                {
+                  ...block("actions.0.if.0", "condition", { condition: "trigger", id: "Remote" }),
+                  position: { listPath: ["actions", 0, "if"], index: 0, count: 2 },
+                },
+                {
+                  ...block("actions.0.if.1", "condition", check("up").if[1]),
+                  position: { listPath: ["actions", 0, "if"], index: 1, count: 2 },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    );
+    const { typesAt } = checkLinesOf({ flow });
+
+    expect(typesAt({ path: ["actions", 0, "if", 1, "state"], entityId: ENTITY })).toEqual([
+      "press_release",
+    ]);
+    expect(typesAt({ path: ["actions", 0, "if", 1, "state"], entityId: "event.other" })).toBe(null);
+    expect(typesAt({ path: ["conditions", 0, "state"], entityId: ENTITY })).toBe(null);
+  });
+});

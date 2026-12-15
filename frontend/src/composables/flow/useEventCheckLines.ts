@@ -3,7 +3,8 @@ import { useI18n } from "vue-i18n";
 
 import { useEventValuesStore } from "@/stores/eventValuesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
-import type { DisplayFlow, EntityOption, FlowChange } from "@/types/editor";
+import type { ConfigPath, DisplayFlow, EntityOption, FlowChange } from "@/types/editor";
+import { eventTypesAt } from "@/utils/flow/eventCheckKinds";
 import { allBlocks, checksOf, eventTriggerOf, triggerIdOf } from "@/utils/flow/eventChecks";
 import { keysOfEntity, keysOfType, sendsEventValues } from "@/utils/flow/eventValues";
 
@@ -21,9 +22,11 @@ export type EventCheckLine = {
   more?: { label: string; open: (anchor: HTMLElement) => void };
 };
 
-/** What a flow hands down about event values: the lines under its triggers. */
+/** What a flow hands down about event values: the lines, and the kinds a check is for. */
 export type EventCheckLines = {
   lines: ComputedRef<Map<string, EventCheckLine>>;
+  /** The kinds of event a condition's value at this path is checked for; null for any kind. */
+  typesAt: (options: { path: ConfigPath; entityId: string }) => string[] | null;
 };
 
 /** The value names of this kind of event, else of the entity at all. */
@@ -144,5 +147,11 @@ export function useEventCheckLines({
   });
   // #endregion Lines
 
-  return { lines };
+  // #region Kinds of a check
+  function typesAt({ path, entityId }: { path: ConfigPath; entityId: string }): string[] | null {
+    return flow.value ? eventTypesAt({ flow: flow.value, path, entityId }) : null;
+  }
+  // #endregion Kinds of a check
+
+  return { lines, typesAt };
 }
