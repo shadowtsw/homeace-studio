@@ -1,7 +1,7 @@
 <template>
   <section v-if="current" class="blueprint-fill" data-blueprint-fill>
     <header class="blueprint-fill__head">
-      <button class="blueprint-fill__crumb" type="button" data-fill-back @click="leave">
+      <button class="back-link blueprint-fill__crumb" type="button" data-fill-back @click="leave">
         <span class="mdi mdi-arrow-left" />{{ current.blueprintName }}
       </button>
       <div class="blueprint-fill__kicker">
@@ -195,11 +195,11 @@ import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import { thingText } from "@/utils/blueprints/fillValues";
 import { helperIdOf } from "@/utils/blueprints/helperValues";
-import { isEmptyValue, valueText } from "@/utils/blueprints/ingredientText";
+import { isEmptyValue } from "@/core/blueprints/tree";
+import { valueText } from "@/utils/blueprints/ingredientText";
 import { suggestedText } from "@/utils/blueprints/suggestedText";
 import type { Label } from "@/types/entry";
 import { toggleItem } from "@/utils/list";
-
 import ConditionalDialog from "./ConditionalDialog.vue";
 import FillValue from "./FillValue.vue";
 import RecipeView from "./RecipeView.vue";
@@ -471,23 +471,7 @@ onMounted(() => nameInput.value?.focus());
 }
 
 .blueprint-fill__crumb {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin: 0 0 6px -6px;
-  padding: 2px 6px;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  font-size: 12.5px;
-  cursor: pointer;
-}
-
-.blueprint-fill__crumb:hover {
-  background: var(--hover);
-  color: var(--fg);
+  margin: 0 0 6px;
 }
 
 .blueprint-fill__kicker {

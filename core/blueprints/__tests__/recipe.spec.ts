@@ -607,9 +607,11 @@ describe("things in a flow", () => {
   it("makes keys from names", () => {
     expect(keyFromName("Bewegungsmelder Flur", [])).toBe("bewegungsmelder_flur");
     expect(keyFromName("Größe", [])).toBe("groesse");
-    expect(keyFromName("1st light", [])).toBe("z_1st_light");
+    expect(keyFromName("1st light", [])).toBe("input_1st_light");
     expect(keyFromName("Lamp", ["lamp", "lamp_2"])).toBe("lamp_3");
-    expect(keyFromName("!!!", [])).toBe("zutat");
+    expect(keyFromName("!!!", [])).toBe("input");
+    expect(keyFromName("!!!", ["input"])).toBe("input_2");
+    expect(keyFromName("1. Etage", [])).toBe("input_1_etage");
   });
 
   it("starts an empty recipe per domain", () => {

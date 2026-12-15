@@ -18,6 +18,11 @@ export function fillPlaceholders({ template, params }: FillPlaceholdersOptions):
   );
 }
 
+/** The text with its first letter in capitals: "total increasing" → "Total increasing". */
+export function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 const MDI_PREFIX = "mdi:";
 
 /**

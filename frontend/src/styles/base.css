@@ -168,6 +168,21 @@ code,
   color: var(--fg);
 }
 
+/* "← <where you came from>": the one look of every text link that leads back (accent, 13 px) */
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .btn:disabled {
   opacity: 0.5;
   cursor: default;

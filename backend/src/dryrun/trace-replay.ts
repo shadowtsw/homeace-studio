@@ -14,6 +14,7 @@ import {
   type DryRunTrigger,
   type Outcome,
 } from "../core/dryrun/dryrunFormat";
+import { ENTITY_ID } from "../core/entityId";
 
 /**
  * Probelauf Paket 3: a real run from HA's trace, replayed by the engine and compared block by
@@ -218,7 +219,6 @@ export function clockAt(iso: string, timeZone: string): DryRunClock | null {
   return { epochMs, weekday, secondsOfDay: seconds };
 }
 
-const ENTITY_ID = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 const MAX_ENTITIES = 200;
 
 /** Every entity id the config names anywhere (for the history call). */

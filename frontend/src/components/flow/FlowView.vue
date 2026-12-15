@@ -115,7 +115,7 @@ import SegmentedControl from "@/components/common/SegmentedControl.vue";
 import { vDropZone } from "@/composables/dragDrop/useDragSession";
 import { useFlowBlockDrop } from "@/composables/dragDrop/useFlowBlockDrop";
 import { useFlowDrops } from "@/composables/dragDrop/useFlowDrops";
-import { useFlowEntityDrop, type DropSign } from "@/composables/dragDrop/useFlowEntityDrop";
+import { useFlowEntityDrop } from "@/composables/dragDrop/useFlowEntityDrop";
 import { useBlockDescription } from "@/composables/flow/useBlockDescription";
 import { useEventCheckLines } from "@/composables/flow/useEventCheckLines";
 import { useFlowFolds } from "@/composables/flow/useFlowFolds";
@@ -141,6 +141,7 @@ import AddBlockButton from "./AddBlockButton.vue";
 import ChipEditorPopover from "./ChipEditorPopover.vue";
 import FlowBlock from "./FlowBlock.vue";
 import {
+  dropClass,
   FLOW_EDITING,
   FLOW_EVENT_LINES,
   FLOW_FOLDS,
@@ -188,6 +189,8 @@ const props = defineProps<{
   removeNote?: (block: DisplayBlock) => string | null;
   /** More lines of the block menu and the type picker (an own blueprint, 0.17-Fund 15). */
   blockExtras?: BlockExtras;
+  /** The step a blueprint page points at: the folded steps around it are open while it is. */
+  showBlockId?: string | null;
 }>();
 
 const emit = defineEmits<{
@@ -217,6 +220,7 @@ const folds = useFlowFolds({
   flowId: toRef(props, "entityId"),
   flow: toRef(props, "flow"),
   runStates: toRef(props, "runStates"),
+  showBlock: toRef(props, "showBlockId"),
 });
 
 /** Every change of the flow goes out here, so the folded blocks go along with it. */
@@ -282,14 +286,6 @@ const { sections, dropSigns } = useFlowSections({
   kind: toRef(props, "kind"),
   signFor: drops.signFor,
 });
-
-/** Fitting sections light up, the others step back, unless a list inside takes the entity. */
-function dropClass(sign: DropSign | null | undefined): string {
-  if (!sign) return "";
-  if (sign.isInside) return "flow-view__section--drop-inside";
-
-  return sign.isOk ? "flow-view__section--drop-ok" : "flow-view__section--drop-no";
-}
 
 /** Every entity the flow names, for the picker's suggestions. */
 const usedEntityIds = computed(() => (props.flow ? entityIdsInFlow(props.flow) : []));

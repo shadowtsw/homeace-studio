@@ -1,7 +1,7 @@
 <template>
   <section v-if="current" class="own-new" data-own-new>
     <header class="own-new__head">
-      <button class="own-new__crumb" type="button" data-own-back @click="leave">
+      <button class="back-link" type="button" data-own-back @click="leave">
         <span class="mdi mdi-arrow-left" />{{ current.from.name }}
       </button>
       <div class="own-new__kicker">{{ t("blueprints.own.makeKicker") }}</div>
@@ -305,20 +305,6 @@ function openBlueprint(): void {
   padding: 18px 28px 14px;
   background: var(--surface);
   border-bottom: 1px solid var(--line);
-}
-
-.own-new__crumb {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
 }
 
 .own-new__kicker {

@@ -1,3 +1,4 @@
+import { ENTITY_ID, ENTITY_ID_IN_FORMULA, ENTITY_ID_IN_TEXT, SHARED_ENTITIES } from "../entityId";
 import { entityIdsAsValue, isEntityValueKey } from "./entityValues";
 import type { Recipe } from "./recipe";
 import { isInputRef, isTemplate, walk } from "./tree";
@@ -63,17 +64,11 @@ export type PrivateBits = { bits: PrivateBit[]; hiddenCount: number };
 export const MAX_PRIVATE_BITS = 100;
 const MAX_VALUE_LENGTH = 120;
 
-/** HA's own entities that are the same in every home. */
-const SHARED_ENTITIES: ReadonlySet<string> = new Set(["sun.sun", "zone.home"]);
-const ENTITY_ID = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 /**
  * HA's own ID of a registry entry, as newer device blocks name their entity: it holds only in this
  * home, so it is named like an entity ID (0.17 demo finding 5; before, it went out unnamed).
  */
 const REGISTRY_ID = /^[0-9a-f]{32}$/;
-/** An entity named in a formula: quoted, or as `states.light.x`. */
-const ENTITY_IN_FORMULA =
-  /'([a-z0-9_]+\.[a-z0-9_]+)'|"([a-z0-9_]+\.[a-z0-9_]+)"|states\.([a-z0-9_]+\.[a-z0-9_]+)/g;
 const ID_KEYS: Record<string, PrivateKind> = {
   entity_id: PRIVATE_KIND.entity,
   device_id: PRIVATE_KIND.device,
@@ -260,7 +255,7 @@ function scanText({
 function scanWords(text: string, where: PrivateWhere, add: Add): void {
   if (!text) return;
   scanText({ text, where, isFormula: false, add });
-  for (const match of text.matchAll(/\b([a-z0-9_]+\.[a-z0-9_]+)\b/g)) {
+  for (const match of text.matchAll(ENTITY_ID_IN_TEXT)) {
     const id = match[1] ?? "";
     if (isThingText(id)) {
       add({ kind: kindOfEntity(id), value: id, where, isFormula: false, isStrong: false });
@@ -310,7 +305,7 @@ function looksRandom(text: string): boolean {
 
 function entitiesInFormula(template: string): string[] {
   const ids = new Set<string>();
-  for (const match of template.matchAll(ENTITY_IN_FORMULA)) {
+  for (const match of template.matchAll(ENTITY_ID_IN_FORMULA)) {
     const id = match[1] ?? match[2] ?? match[3] ?? "";
     if (isPersonal(id)) ids.add(id);
   }

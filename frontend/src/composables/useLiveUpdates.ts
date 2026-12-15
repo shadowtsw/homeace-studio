@@ -1,6 +1,7 @@
 import { useDocumentVisibility, useEventSource } from "@vueuse/core";
 import { computed, readonly, ref, watch, type ComputedRef, type Ref } from "vue";
 
+import { isRecord } from "@/core/blueprints/tree";
 import { useAiStore } from "@/stores/aiStore";
 import { useEditorStore } from "@/stores/editorStore";
 import { useEntityDetailStore } from "@/stores/entityDetailStore";
@@ -39,7 +40,8 @@ type LiveMessage = { type: string; entityId: string | null; values: LiveStates |
  */
 function readMessage(message: string | null): LiveMessage {
   try {
-    const parsed = JSON.parse(message ?? "") as Record<string, unknown> | null;
+    const value: unknown = JSON.parse(message ?? "");
+    const parsed = isRecord(value) ? value : null;
     const type = typeof parsed?.type === "string" ? parsed.type : LIVE_MESSAGE.changed;
     return {
       type,

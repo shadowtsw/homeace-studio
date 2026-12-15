@@ -163,8 +163,8 @@ import {
 import { useConditionalStore } from "@/stores/conditionalStore";
 import { conditionalOf } from "@/utils/blueprints/conditionalValues";
 import { helperIdOf } from "@/utils/blueprints/helperValues";
-import { isEmptyValue, selectorWordKey, valueText } from "@/utils/blueprints/ingredientText";
-
+import { isEmptyValue } from "@/core/blueprints/tree";
+import { selectorWordKey, valueText } from "@/utils/blueprints/ingredientText";
 import { SLOT_STEPS } from "./recipeMarks";
 
 /** The value line of a tile while filling in (0.17 scene A3, dummy version 74). */

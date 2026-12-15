@@ -34,7 +34,7 @@ import type { Ingredient } from "@/core/blueprints/recipe";
 import { writeYaml } from "@/core/blueprints/yamlWriter";
 import { checkYamlValue } from "@/services/blueprintsService";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
-import { isEmptyValue } from "@/utils/blueprints/ingredientText";
+import { isEmptyValue } from "@/core/blueprints/tree";
 
 /** Wait this long after the last key before the backend reads the text. */
 const CHECK_DELAY_MS = 450;

@@ -17,7 +17,7 @@ saves the whole config back to HA. No YAML in the UI.
 | Add button of a list | `components/flow/AddBlockButton.vue` |
 | New automation / script (name + folder) | `components/flow/NewFlowDialog.vue` |
 | What FlowView provides to nested blocks | `components/flow/flowEditing.ts` (`FLOW_EDITING`, `FLOW_RUN_STATES`, `FLOW_FOLDS`) |
-| Folding blocks with branches: state per entry, following the user's changes, a run and a resting drag open them | `composables/flow/useFlowFolds.ts`, kept in `stores/flowFoldsStore.ts` (preference `flowFolded`); the one line and the marks in `utils/flow/foldState.ts` |
+| Folding blocks with branches: state per entry, following the user's changes, a run, a shown place and a resting drag open them | `composables/flow/useFlowFolds.ts`, kept in `stores/flowFoldsStore.ts` (preference `flowFolded`); the one line and the marks in `utils/flow/foldState.ts` |
 | A block's description (HA's `alias`) typed in its head | `composables/flow/useBlockDescription.ts`, `components/common/InlineNameInput.vue` (`limit`, `isClearable`); the limit and the backend's check in `core/flow/descriptions.ts` |
 | Config → display blocks | `utils/flow/toDisplayFlow/`: `index.ts` (entry), `triggers.ts` (triggers, conditions), `actions.ts` (actions, loops, waits), `blocks.ts` (generic, classic, unknown), `devices.ts` (device blocks), `templateAction.ts` (an action named by a template), `mqtt.ts`, `targetChips.ts`, `fieldChips.ts` (what HA describes), `classicChips.ts` (hand-made blocks), `stateTexts.ts`, `context.ts` |
 | Which editor a value gets | `utils/flow/valueEditors.ts` (`editorForSelector`, `classicFieldEditor`) |
@@ -276,6 +276,13 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   than not reached, not taken, disabled, not fired) **for the view only** (`openForRun`): the kept state
   does not change, a click on the arrow folds it again, and without a run shown they are folded as
   before. A look into a run never overwrites what the user folded (Leitstand 14.12.).
+- **A place a blueprint page points at** (0.17.0, Fund 25): the same for the view only
+  (`openForPlace`, option `showBlock` of `useFlowFolds`, FlowView's prop `showBlockId`). A
+  tile clicked in `RecipeView` (also ▲ ▼ in a tile's window) makes the step of its place the shown
+  one; the folded blocks around it (`blocksAround`) are open as long as it is shown. Another tile or
+  none: they are folded again as the user kept them; a click on the arrow also ends that view. It
+  works at once (`flush: "sync"`), so the page can scroll to the place right after. Both sources
+  (`openForRun`, `openForPlace`) share `isOpenForView`, `toggle` and `follow`.
 - **Resting while dragging** (F2): a drag that stays ~0.7 s (`FOLD_DWELL_MS`) on a folded block's head
   opens it, and it stays open; the head shows a dotted frame meanwhile. The one place is
   `useFlowFolds.dwellOver(element)` / `endDwell()`: a drag onto the flow calls it on every move with the

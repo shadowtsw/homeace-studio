@@ -9,7 +9,8 @@ import {
 
 import { CATEGORY_SCOPE } from "../categories/categories.constants";
 import { apiError } from "../common/api/api-response";
-import { ENTITY_ID_PATTERN, entityIdsIn } from "../common/utils/entity-ids";
+import { entityIdsIn } from "../common/utils/entity-ids";
+import { ENTITY_ID } from "../core/entityId";
 import { isRecord } from "../common/utils/record";
 import { MESSAGE_ID } from "../messages/message-ids";
 import { HaConnectionService } from "../ha/ha-connection.service";
@@ -133,7 +134,7 @@ export class LookupsController {
    */
   @Get("entities/:entityId/event-values")
   async eventValues(@Param("entityId") entityId: string): Promise<EventValueHistory> {
-    if (!ENTITY_ID_PATTERN.test(entityId) || !entityId.startsWith(EVENT_PREFIX)) {
+    if (!ENTITY_ID.test(entityId) || !entityId.startsWith(EVENT_PREFIX)) {
       throw new BadRequestException(
         apiError({
           message: MESSAGE_ID.validationFailed,

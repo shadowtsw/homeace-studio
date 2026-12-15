@@ -115,7 +115,7 @@ import { useDraftsStore } from "@/stores/draftsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
-import { givenValues } from "@/utils/blueprints/fillValues";
+import { withoutEmptyValues } from "@/core/blueprints/visibility";
 import { valuesFor } from "@/utils/blueprints/versionTargets";
 
 import ConditionalDialog from "./ConditionalDialog.vue";
@@ -332,7 +332,7 @@ async function save(): Promise<void> {
   if (!required.check() || !stored.value) return;
   const entityId = props.entry.entityId;
   const wasStill = standStill.value.length > 0;
-  const next = givenValues(values.value);
+  const next = withoutEmptyValues(values.value);
   if (filling.value) {
     // Saving the values for the newest version is what moves it onto that one
     const isMoved = await versions.finishFilling(next);

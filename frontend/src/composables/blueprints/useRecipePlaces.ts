@@ -1,4 +1,4 @@
-import { computed, nextTick, onBeforeUnmount, ref, watch, type ComputedRef, type Ref } from "vue";
+import { computed, nextTick, onScopeDispose, ref, watch, type ComputedRef, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type { RecipeZone } from "@/components/blueprints/RecipeCard.vue";
@@ -27,6 +27,8 @@ import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
 import { flashElement } from "@/utils/flash";
 import { placeMenu } from "@/utils/blueprints/placeMenu";
 import { moveByOne, moveToIndex, placeAt, type TileLine } from "@/utils/blueprints/tileOrder";
+import * as placeId from "@/utils/blueprints/placeId";
+import { capitalize } from "@/utils/text";
 
 /** The window at a tile of the recipe card: `in:<key>` or `fx:<path>`. */
 export type TileWindow = { id: string; anchor: HTMLElement; isNameFocused?: boolean };
@@ -50,10 +52,6 @@ const ZONE_MODE: Record<RecipeZone, PlaceMode> = {
   optional: PLACE_MODE.optional,
   fixed: PLACE_MODE.fixed,
 };
-
-function capital(word: string): string {
-  return word.charAt(0).toUpperCase() + word.slice(1);
-}
 
 /**
  * An own blueprint in RecipeView (scenes B, E): where a place gets its value. A place is
@@ -79,8 +77,9 @@ export function useRecipePlaces({
 
   /** The mode of a place now (`in:<key>` / `fx:<path>`); null when it is gone. */
   function modeNow(id: string): PlaceMode | "slot" | null {
-    if (id.startsWith("fx:")) return fixedByPath.value.has(id.slice(3)) ? PLACE_MODE.fixed : null;
-    const ingredient = byKey.value.get(id.slice(3));
+    if (placeId.isFixed(id))
+      return fixedByPath.value.has(placeId.keyOf(id)) ? PLACE_MODE.fixed : null;
+    const ingredient = byKey.value.get(placeId.keyOf(id));
     if (!ingredient) return null;
     return ingredient.field === "slot" ? "slot" : modeOf(ingredient);
   }
@@ -92,9 +91,9 @@ export function useRecipePlaces({
     if (now === "slot") return { isOk: false, text: t("blueprints.own.lockSlot") };
     if (now === mode) return { isOk: false, text: t(`blueprints.own.already.${mode}`) };
     if (mode === PLACE_MODE.fixed) {
-      const ingredient = byKey.value.get(id.slice(3));
+      const ingredient = byKey.value.get(placeId.keyOf(id));
       const lock = ingredient ? fixLockOf(ingredient) : null;
-      if (lock) return { isOk: false, text: t(`blueprints.own.lock${capital(lock)}`) };
+      if (lock) return { isOk: false, text: t(`blueprints.own.lock${capitalize(lock)}`) };
     }
     return { isOk: true, text: t(`blueprints.own.dropTo.${mode}`) };
   }
@@ -103,24 +102,24 @@ export function useRecipePlaces({
   function applyMode(id: string, mode: PlaceMode): void {
     const current = draft();
     if (!current || !canMode(id, mode).isOk) return;
-    if (id.startsWith("fx:")) {
-      const fixed = fixedByPath.value.get(id.slice(3));
+    if (placeId.isFixed(id)) {
+      const fixed = fixedByPath.value.get(placeId.keyOf(id));
       if (!fixed) return;
       const key = own.setMode(current, { fixed }, mode);
       if (!key) return;
       markedFixed.value = null;
       marked.value = key;
-      openWindowAt(`in:${key}`, { isNameFocused: true });
+      openWindowAt(placeId.ingredient(key), { isNameFocused: true });
       return;
     }
-    const key = id.slice(3);
+    const key = placeId.keyOf(id);
     const paths = placesOf(current.recipe, key);
     own.setMode(current, { key }, mode);
     if (mode === PLACE_MODE.fixed) {
       marked.value = null;
       markedFixed.value = paths[0] ?? null;
       // A fixed value without a value: its window, so it can be given right away
-      if (paths[0] && isFixedMissing(paths[0])) openWindowAt(`fx:${paths[0]}`);
+      if (paths[0] && isFixedMissing(paths[0])) openWindowAt(placeId.fixed(paths[0]));
       else tileWindow.value = null;
     } else if (tileWindow.value) {
       openWindowAt(id);
@@ -139,8 +138,8 @@ export function useRecipePlaces({
   );
 
   function placeName(id: string): string {
-    if (id.startsWith("fx:")) return fixedByPath.value.get(id.slice(3))?.title ?? "";
-    return byKey.value.get(id.slice(3))?.name ?? "";
+    if (placeId.isFixed(id)) return fixedByPath.value.get(placeId.keyOf(id))?.title ?? "";
+    return byKey.value.get(placeId.keyOf(id))?.name ?? "";
   }
 
   // ---- The order of the tiles inside their group (Fund 22) ----
@@ -164,8 +163,8 @@ export function useRecipePlaces({
 
   /** The group of a dragged tile of the card; null for a fixed value or a tile out of sight. */
   function dragGroupOf(drag: { kind: string; id: string }): TileGroup | null {
-    if (drag.kind !== DRAG_KIND.place || !drag.id.startsWith("in:")) return null;
-    return tileGroupOf(drag.id.slice(3));
+    if (drag.kind !== DRAG_KIND.place || !placeId.isIngredient(drag.id)) return null;
+    return tileGroupOf(placeId.keyOf(drag.id));
   }
 
   /** The bigger group a drop place stands for: the one the card calls it. */
@@ -181,7 +180,7 @@ export function useRecipePlaces({
   ): { text: string; isOk: boolean } {
     pending = null;
     line.value = null;
-    const key = drag.id.slice(3);
+    const key = placeId.keyOf(drag.id);
     // Another section of the settings is a group of its own in HA's form
     const hit = point.element.closest<HTMLElement>("[data-reorder-group]");
     if (hit && hit.dataset.reorderGroup !== group.id) {
@@ -327,15 +326,15 @@ export function useRecipePlaces({
       const isNow = now === mode;
       return {
         id: mode,
-        label: t(`blueprints.own.mode${capital(mode)}`),
+        label: t(`blueprints.own.mode${capitalize(mode)}`),
         icon: isNow ? "mdi-check" : undefined,
         isDisabled: !answer.isOk && !isNow,
         sub: !answer.isOk && !isNow ? answer.text : undefined,
       };
     });
     // One tile forward or back in its group, where there is room (Fund 22)
-    const group = id.startsWith("in:") ? tileGroupOf(id.slice(3)) : null;
-    const key = id.slice(3);
+    const group = placeId.isIngredient(id) ? tileGroupOf(placeId.keyOf(id)) : null;
+    const key = placeId.keyOf(id);
     const order = [
       ...(group && moveByOne({ keys: group.keys, key, direction: -1 })
         ? [{ id: "forward", label: t("blueprints.own.order.forward"), icon: "mdi-arrow-up" }]
@@ -354,12 +353,12 @@ export function useRecipePlaces({
       onPick: (picked: string) => {
         contextMenu.close();
         if (picked === "edit") {
-          if (id.startsWith("in:")) {
-            marked.value = id.slice(3);
+          if (placeId.isIngredient(id)) {
+            marked.value = placeId.keyOf(id);
             markedFixed.value = null;
           } else {
             marked.value = null;
-            markedFixed.value = id.slice(3);
+            markedFixed.value = placeId.keyOf(id);
           }
           openWindowAt(id);
           return;
@@ -387,7 +386,7 @@ export function useRecipePlaces({
     },
     { immediate: true },
   );
-  onBeforeUnmount(() => {
+  onScopeDispose(() => {
     if (placeMenu.value === menuOf) placeMenu.value = null;
   });
 

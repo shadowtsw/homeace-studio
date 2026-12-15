@@ -103,6 +103,8 @@ blueprint.
 | Dragging a blueprint onto a folder of the navigation (0.17-Fund 4): fill in, landing there | `BlueprintList.vue` (press), `CategoryTreeNode.vue` (`blueprint` of `useEntryDropTarget`), `composables/blueprints/useFillFrom.ts` |
 | A long fill list (0.17-Fund 5): groups by area; the filter line under the search (Fund 7) | `groupByArea`, `LONG_FILL_LIST` in `fillCandidates.ts`, `BlueprintFillList.vue` |
 | A tile's input (number, switch, text, time, duration; things and choices from the list) | `components/blueprints/FillValue.vue` |
+| The jump from a tile to its place and back (Fund 25): which place is current (▲ ▼), the folded steps around it open for the view, the scrolling | `composables/blueprints/useRecipeShow.ts` (asks for the place by the key just clicked: `marked` is the page's model and still holds the old key in that moment), `useFlowFolds` option `showBlock`, `utils/scrollToPlace.ts` |
+| The section "Ablauf · n Schritte" while filling in (over 40 steps it starts folded): a tile with a place opens it for the view only and the jump follows; when nothing is pointed at any more it is folded as the user had it, the user's own state never changes. Same rule as `openForPlace` for the folded steps; a click on the header while it is open for the view only ends that view | `composables/blueprints/useFlowSection.ts` (`RecipeView`) |
 | Own steps in a place (point 6): the lane inside the slot block, its own editing scope | `components/blueprints/SlotLane.vue` (handed to `FlowBlock` through `RECIPE_MARKS.slotLane`, values through `SLOT_STEPS` from `RecipeView`), `utils/blueprints/slotSteps.ts` |
 | A YAML field (point 6): text in the `CodeEditor`, check through the backend, what holds saving back | `components/blueprints/FillYamlField.vue` (in `BlueprintFillList`), `yamlTexts` / `yamlOpen` in `stores/blueprintFillStore.ts`; the editor: [layout.md → Consistency](../ui/layout.md#consistency) |
 | "Je nachdem" (D1): where it is offered, start rows, demo values, the try-out row | `utils/blueprints/conditionalValues.ts` |
@@ -668,7 +670,7 @@ personal) and "Door left open" (a phone, a sensor in a formula, an address with 
   `!input` or prototype keys at any depth, ≤ 20 deep, ≤ 5,000 parts, texts ≤ 100,000 characters. An
   empty value (`null`, `""`, `[]`, `{}`) is left out, so HA takes the default instead of an empty one.
   One rule for it, core `isEmptyValue` (`tree.ts`): the form, the plan before moving to a version
-  (`planFor`) and saving count the same as missing. A place for own steps
+  (`planFor`), the fill page (`withoutEmptyValues`) and saving count the same as missing; the app has no copy of it. A place for own steps
   takes one step or a list of steps, each a mapping (`notSteps`); what is inside a step is HA's to
   judge, like a step in the flow editor.
 - **YAML values are read in the backend only** (point 6): the browser never parses them. At most
@@ -691,7 +693,7 @@ personal) and "Door left open" (a phone, a sensor in a formula, an address with 
   Schritte stehen"), not picked at the start (`emptiedPlaces` in `versionTargets.ts`; a place added
   next to the steps or one with the steps as its default takes nothing away and says nothing).
 - **Things are never fixed, slots neither** (`fixIngredient` refuses). From an automation, every thing
-  becomes a required ingredient; `sun.sun` stays fixed (same in every home). The same entity at several
+  becomes a required ingredient; `sun.sun` and `zone.home` stay fixed (same in every home; one list, `SHARED_ENTITIES` in `core/entityId.ts`). The same entity at several
   places is one ingredient with several places, also when one place is a target that only names it
   (`target: { entity_id: … }` → `target: { entity_id: !input … }`); a target with areas, devices or
   `all` stays a target of its own.

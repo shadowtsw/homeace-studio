@@ -5,6 +5,7 @@ import {
   type FlowFormField,
   readFlowForm,
 } from "../config-flow/flow-form";
+import { ENTITY_ID } from "../../core/entityId";
 
 /**
  * HA's form of a group helper (the options dialog of a config entry of the integration `group`), read
@@ -68,7 +69,6 @@ export class GroupSettingsError extends Error {
 /** More than a group ever needs; HA itself takes thousands. */
 export const MAX_GROUP_MEMBERS = 500;
 /** "domain.object_id" as HA writes entity IDs (lower case). */
-const ENTITY_ID_PATTERN = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 const DOMAIN_SEPARATOR = ".";
 /** From this version on a missing "ignore non-numeric" means no; before, yes. */
 const IGNORE_DEFAULT_CHANGED = { year: 2026, month: 12 };
@@ -199,7 +199,7 @@ function membersOf({
 
     const fail = (reason: GroupSettingsReason): GroupSettingsError =>
       new GroupSettingsError({ field: "members", reason, value: member });
-    if (!ENTITY_ID_PATTERN.test(member)) throw fail("format");
+    if (!ENTITY_ID.test(member)) throw fail("format");
     if (domains.length > 0 && !domains.includes(member.split(DOMAIN_SEPARATOR)[0] ?? "")) {
       throw fail("kind");
     }

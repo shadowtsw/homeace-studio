@@ -7,13 +7,13 @@
  * just like `entity_id` does: who gets the blueprint has no such helper.
  */
 
+import { ENTITY_ID } from "../entityId";
+
 /** Keys whose value may be an entity ID instead of a time or a number. */
 const ENTITY_VALUE_KEYS: ReadonlySet<string> = new Set(["at", "after", "before", "above", "below"]);
 /** A state condition compares with an input helper's state only (HA's `INPUT_ENTITY_ID`). */
 const STATE_KEY = "state";
 const INPUT_HELPER_ID = /^input_(?:select|text|number|boolean|datetime)\.[a-z0-9_]+$/;
-/** An entity ID whose domain starts with a letter: "20.5" or "1.5" stay numbers. */
-const ENTITY_ID = /^[a-z_][a-z0-9_]*\.[a-z0-9_]+$/;
 
 /** What an entity ID at this key must look like; null where a value never names an entity. */
 function patternAt(key: string): RegExp | null {

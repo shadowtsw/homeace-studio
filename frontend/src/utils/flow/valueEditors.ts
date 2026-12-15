@@ -1,3 +1,4 @@
+import { ENTITY_ID } from "@/core/entityId";
 import type { ChoiceOption, DurationKind, StateSource, ValueEditor } from "@/types/editor";
 import { asList } from "@/utils/list";
 import { asRecord } from "@/utils/record";
@@ -87,7 +88,6 @@ const TEXT_FIELDS = new Set([
 const STATE_FIELDS = new Set(["from", "to", "not_from", "not_to", "state"]);
 /** A limit written as text, "30" or "1.5"; looks like an entity ID otherwise. */
 const NUMBER_TEXT = /^[+-]?\d+(?:\.\d+)?$/;
-const ENTITY_ID = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 /** "07:30" or "07:30:00". */
 const TIME_PATTERN = /^\d{1,2}:\d{2}(:\d{2})?$/;
 /** "2026-12-24". */

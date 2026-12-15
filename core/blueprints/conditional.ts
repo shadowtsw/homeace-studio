@@ -1,5 +1,6 @@
 import type { DryRunClock, DryRunQuestion, DryRunState } from "../dryrun/dryrunFormat";
 import { runDryRun } from "../dryrun/runDryRun";
+import { ENTITY_ID } from "../entityId";
 import { isJinjaName } from "./formulas";
 import { isRecord, isTemplate, own, type Raw } from "./tree";
 
@@ -75,8 +76,6 @@ function literal(value: string | number | boolean): string {
   if (typeof value === "boolean") return value ? "true" : "false";
   return `'${value.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/\n/g, "\\n")}'`;
 }
-
-const ENTITY_ID = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 
 /** One HA condition as a Jinja test; null for kinds HomeAce does not write. */
 function conditionText(condition: Raw): string | null {

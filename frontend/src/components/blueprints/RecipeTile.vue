@@ -50,6 +50,7 @@ import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { INGREDIENT_ROLE, type Ingredient } from "@/core/blueprints/recipe";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { selectorWordKey, valueText } from "@/utils/blueprints/ingredientText";
+import * as placeId from "@/utils/blueprints/placeId";
 
 import { SLOT_STEPS } from "./recipeMarks";
 
@@ -92,7 +93,7 @@ const flowTexts = useFlowTexts();
 const tile = ref<HTMLElement | null>(null);
 /** A tile being dragged stays pale at its place, like a row of the list (Fund 22). */
 const session = useDragSession();
-const isLifted = computed(() => session.lifted.value.has(`in:${props.ingredient.key}`));
+const isLifted = computed(() => session.lifted.value.has(placeId.ingredient(props.ingredient.key)));
 
 const isRequired = computed(() => props.ingredient.role === INGREDIENT_ROLE.required);
 /** The page's places for own steps (RecipeView), for what an empty one runs. */

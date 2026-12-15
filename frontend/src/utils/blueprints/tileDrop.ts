@@ -1,7 +1,7 @@
 import type { HomeFacts } from "@/core/blueprints/formModel";
 import type { Ingredient, Recipe } from "@/core/blueprints/recipe";
 import { deviceFits, entityFits, readThingFilter } from "@/core/blueprints/selectors";
-import { isEmptyValue } from "@/utils/blueprints/ingredientText";
+import { isEmptyValue } from "@/core/blueprints/tree";
 
 import { isPickable, takesDevices, thingIds, withThing } from "./fillValues";
 import { helperIdOf, helperUseOf, helperValue } from "./helperValues";

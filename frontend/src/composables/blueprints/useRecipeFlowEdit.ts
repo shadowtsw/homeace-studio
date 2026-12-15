@@ -12,6 +12,7 @@ import type { ChipEdit, FlowChange } from "@/types/editor";
 import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
 import { plainCopy } from "@/utils/plainCopy";
 import { markedFlow } from "@/utils/blueprints/recipeFlow";
+import * as placeId from "@/utils/blueprints/placeId";
 
 import type { TileWindow } from "./useRecipePlaces";
 
@@ -36,7 +37,9 @@ export type RecipeFlowEditOptions = {
 /** The id the flow view gives a block appended to this list. */
 function newBlockId(recipe: Recipe, listPath: (string | number)[]): string {
   const list = valueAt(markedFlow(recipe), listPath.join("."));
-  const length = Array.isArray(list) ? list.length : list === undefined ? 0 : 1;
+  // A list is as long as it is; a single step (HA takes one instead of a list) counts one
+  let length = list === undefined ? 0 : 1;
+  if (Array.isArray(list)) length = list.length;
   return [...listPath, length].join(".");
 }
 
@@ -133,7 +136,7 @@ export function useRecipeFlowEdit({
     if (!current || (edit.editor.type !== "entity" && edit.editor.type !== "area")) return false;
     const options = [
       ...thingsFor(edit).map((item) => ({
-        value: `in:${item.key}`,
+        value: placeId.ingredient(item.key),
         label: item.name,
         icon: "mdi-puzzle-outline",
       })),
@@ -152,9 +155,9 @@ export function useRecipeFlowEdit({
       onPick: (value) => {
         flowView.value?.close();
         const path = edit.path.join(".");
-        if (value.startsWith("in:")) {
-          own.useIngredientAt(current, { path, key: value.slice(3) });
-          marked.value = value.slice(3);
+        if (placeId.isIngredient(value)) {
+          own.useIngredientAt(current, { path, key: placeId.keyOf(value) });
+          marked.value = placeId.keyOf(value);
         } else {
           const key = own.newIngredientAt(current, {
             path,
@@ -166,7 +169,7 @@ export function useRecipeFlowEdit({
             text: t("blueprints.own.newThing", { name: byKey.value.get(key)?.name ?? key }),
             tone: "info",
           });
-          openWindowAt(`in:${key}`, { isNameFocused: true });
+          openWindowAt(placeId.ingredient(key), { isNameFocused: true });
         }
       },
     });

@@ -35,12 +35,12 @@ export function shownWhenText({
 
   const nameOf = (field: string) =>
     recipe.ingredients.find((item) => item.key === field)?.name ?? field;
-  const scalar = (value: VisibleScalar) =>
-    typeof value === "boolean"
-      ? t(value ? "blueprints.visible.on" : "blueprints.visible.off")
-      : typeof value === "string"
-        ? t("blueprints.own.quoted", { name: value })
-        : String(value);
+  const scalar = (value: VisibleScalar): string => {
+    if (typeof value === "boolean")
+      return t(value ? "blueprints.visible.on" : "blueprints.visible.off");
+    if (typeof value === "string") return t("blueprints.own.quoted", { name: value });
+    return String(value);
+  };
   const conditionText = (condition: VisibleCondition) => {
     const field = nameOf(condition.field);
     const list = Array.isArray(condition.value) ? condition.value : [];

@@ -17,7 +17,8 @@ import type { Overlay } from "../overlay/overlay.model";
 import type { OverlayRepository } from "../overlay/repositories/overlay.repository";
 import { HomeSnapshotService, type HomeSnapshot } from "../snapshot/home-snapshot.service";
 import { VersionsService } from "../versions/versions.service";
-import { countEntityId, ENTITY_ID_PATTERN, replaceEntityId } from "./entity-id";
+import { ENTITY_ID } from "../core/entityId";
+import { countEntityId, replaceEntityId } from "./entity-id";
 
 /** A flow, scene or group that names the entity, and how often. */
 export type EntityReference = {
@@ -127,7 +128,7 @@ export class RenameService {
    */
   async rename({ entityId, newEntityId, withReferences }: RenameOptions): Promise<RenameResult> {
     const domain = entityId.split(".")[0];
-    if (!ENTITY_ID_PATTERN.test(newEntityId) || newEntityId.split(".")[0] !== domain) {
+    if (!ENTITY_ID.test(newEntityId) || newEntityId.split(".")[0] !== domain) {
       throw new BadRequestException(
         apiError({
           message: MESSAGE_ID.entryIdInvalid,

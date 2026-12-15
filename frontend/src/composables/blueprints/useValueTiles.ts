@@ -11,7 +11,8 @@ import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { thingText } from "@/utils/blueprints/fillValues";
 import { helperIdOf } from "@/utils/blueprints/helperValues";
-import { isEmptyValue, valueText } from "@/utils/blueprints/ingredientText";
+import { isEmptyValue } from "@/core/blueprints/tree";
+import { valueText } from "@/utils/blueprints/ingredientText";
 
 const PROBLEM_CODES: ReadonlySet<string> = new Set(Object.values(VALUE_PROBLEM));
 

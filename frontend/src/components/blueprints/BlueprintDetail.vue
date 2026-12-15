@@ -3,7 +3,7 @@
     <header class="blueprint-detail__head">
       <button
         v-if="blueprints.returnTo"
-        class="blueprint-detail__crumb"
+        class="back-link blueprint-detail__crumb"
         type="button"
         @click="emit('return')"
       >
@@ -463,16 +463,14 @@ const originLine = computed(() => {
   if (current.isMissing) return t("blueprints.detail.origin.missing");
   if (current.error !== null) return t("blueprints.detail.origin.broken");
   const group = groupOf(current);
+  if (group === BLUEPRINT_GROUP.own) {
+    return t("blueprints.versions.originOwn", { number: currentNumber.value });
+  }
   const host = sourceHost(current.sourceUrl);
-  const origin =
-    group === BLUEPRINT_GROUP.own
-      ? t("blueprints.versions.originOwn", { number: currentNumber.value })
-      : group === BLUEPRINT_GROUP.homeAssistant
-        ? t("blueprints.detail.origin.homeAssistant")
-        : host
-          ? t("blueprints.detail.origin.importedFrom", { host })
-          : t("blueprints.detail.origin.imported");
-  return current.author && group !== BLUEPRINT_GROUP.own
+  let origin = t("blueprints.detail.origin.imported");
+  if (group === BLUEPRINT_GROUP.homeAssistant) origin = t("blueprints.detail.origin.homeAssistant");
+  else if (host) origin = t("blueprints.detail.origin.importedFrom", { host });
+  return current.author
     ? `${origin} · ${t("blueprints.detail.author", { name: current.author })}`
     : origin;
 });
@@ -497,19 +495,8 @@ const originLine = computed(() => {
 }
 
 .blueprint-detail__crumb {
-  display: inline-flex;
   flex: 1 0 100%;
-  align-items: center;
-  gap: 4px;
   margin-bottom: -6px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
 }
 
 .blueprint-detail__back {

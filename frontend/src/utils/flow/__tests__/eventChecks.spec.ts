@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { DisplayBlock, DisplayFlow, FlowChange } from "@/types/editor";
 
 import { applyFlowChange } from "../flowChanges";
-import { checksOf, planEventCheck } from "../eventChecks";
+import { checksOf, planEventCheck, triggerIdOf } from "../eventChecks";
 
 const ENTITY = "event.dimmer_action";
 const NAME = "Living room dimmer";
@@ -274,5 +274,15 @@ describe("planEventCheck (0.17.0, Fund 18, form b)", () => {
     });
 
     expect(plan.kind === "changes" && plan.isTriggerNew).toBe(true);
+  });
+});
+
+describe("triggerIdOf", () => {
+  it("is the ID of a trigger, and nothing for none, an empty one or something else", () => {
+    expect(triggerIdOf({ trigger: "event", id: "button_up" })).toBe("button_up");
+    expect(triggerIdOf({ trigger: "event" })).toBeNull();
+    expect(triggerIdOf({ trigger: "event", id: "" })).toBeNull();
+    expect(triggerIdOf({ trigger: "event", id: 3 })).toBeNull();
+    expect(triggerIdOf(undefined)).toBeNull();
   });
 });

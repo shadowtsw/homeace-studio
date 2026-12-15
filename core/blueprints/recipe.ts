@@ -9,6 +9,7 @@ import {
   type FieldKind,
   type Selector,
 } from "./blueprintFormat";
+import { ENTITY_ID, ENTITY_ID_IN_QUOTES, SHARED_ENTITIES } from "../entityId";
 import { entityIdsAsValue } from "./entityValues";
 import { addBridges, bridgesIn, isJinjaName, useVariableForEntity } from "./formulas";
 import { readBlueprint } from "./readBlueprint";
@@ -471,10 +472,8 @@ export type ThingFound = {
   integrations?: string[];
 };
 
-const ENTITY_ID = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 /** A domain or integration as HA writes it (`light`, `binary_sensor`, `mobile_app`). */
 const DOMAIN = /^[a-z0-9_]+$/;
-const ENTITY_IN_QUOTES = /'([a-z0-9_]+\.[a-z0-9_]+)'|"([a-z0-9_]+\.[a-z0-9_]+)"/g;
 /** Keys whose value names one thing of the home. */
 const THING_KEYS: Record<string, ThingFound["kind"]> = {
   entity_id: "entity",
@@ -511,9 +510,6 @@ export function isDeviceBesideEntityBlock(value: unknown): value is Raw {
   return isInputRef(entity) || (typeof entity === "string" && ENTITY_ID.test(entity));
 }
 
-/** Entity IDs of HA itself that are the same in every home: they stay fixed. */
-const SHARED_ENTITIES = new Set(["sun.sun"]);
-
 /**
  * Every thing of the home in a flow: entity, device and area IDs by their key, and whole targets
  * (`target:` becomes one target ingredient; a target that only names entities counts as those
@@ -521,7 +517,7 @@ const SHARED_ENTITIES = new Set(["sun.sun"]);
  * R36-7). The same value at several places is one thing. The device of a device block that
  * names an entity is no thing here (`isPinnedDeviceBlock`, `isDeviceBesideEntityBlock`). Formulas
  * are searched for quoted entity IDs. Values that are templates, lists of mixed kinds or HA's own
- * entities (`sun.sun`) stay.
+ * entities (`sun.sun`, `zone.home`) stay.
  */
 export function thingsIn(flow: Raw): ThingFound[] {
   const found = new Map<string, ThingFound>();
@@ -561,7 +557,7 @@ export function thingsIn(flow: Raw): ThingFound[] {
     const key = path.split(".").at(-1) ?? "";
     if (pinned.has(path)) return false;
     if (isTemplate(value)) {
-      for (const match of value.matchAll(ENTITY_IN_QUOTES)) {
+      for (const match of value.matchAll(ENTITY_ID_IN_QUOTES)) {
         const entityId = match[1] ?? match[2] ?? "";
         if (!SHARED_ENTITIES.has(entityId)) add("entity", entityId, path, true);
       }
@@ -614,7 +610,7 @@ function markOtherMentions(flow: Raw, things: ThingFound[]): void {
   if (entities.length === 0) return;
   walk(flow, (value, path) => {
     if (!isTemplate(value)) return;
-    const withoutQuoted = value.replace(ENTITY_IN_QUOTES, "");
+    const withoutQuoted = value.replace(ENTITY_ID_IN_QUOTES, "");
     for (const thing of entities) {
       const id = thing.value as string;
       const escaped = id.replace(".", "\\.");
@@ -644,8 +640,8 @@ function hasThing(target: Raw): boolean {
 /**
  * A key from a name, for ingredients: "Bewegungsmelder Flur" → "bewegungsmelder_flur". Umlauts and ß
  * become ae, oe, ue, ss; everything else that is no letter or digit becomes "_" (one per run); the
- * key is cut at 60 characters; an empty result is "zutat"; one that would start with a digit gets
- * "z_" in front. A key that is taken gets "_2", "_3" … behind it.
+ * key is cut at 60 characters; an empty result is "input"; one that would start with a digit gets
+ * "input_" in front. A key that is taken gets "_2", "_3" … behind it.
  *
  * @param taken - The keys already in use.
  */
@@ -660,8 +656,8 @@ export function keyFromName(name: string, taken: Iterable<string>): string {
       .normalize("NFKD")
       .replace(/[^a-z0-9]+/g, "_")
       .replace(/^_+|_+$/g, "")
-      .slice(0, 60) || "zutat";
-  const start = /^[a-z_]/.test(base) ? base : `z_${base}`;
+      .slice(0, 60) || "input";
+  const start = /^[a-z_]/.test(base) ? base : `input_${base}`;
   const used = new Set(taken);
   if (!used.has(start)) return start;
   let number = 2;

@@ -1,3 +1,4 @@
+import { ENTITY_ID } from "../entityId";
 import { cleanText } from "../themes/checkTheme";
 import { MAX_ENTITIES, MAX_PARAM_LENGTH, type DryRunState } from "./dryrunFormat";
 
@@ -66,8 +67,6 @@ export function toNumber(value: unknown): number | null {
   const number = Number(value.trim());
   return Number.isFinite(number) ? number : null;
 }
-
-const ENTITY_ID = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 
 export function isEntityId(value: unknown): value is string {
   return typeof value === "string" && ENTITY_ID.test(value);

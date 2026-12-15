@@ -6,7 +6,6 @@ import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
 import type { HomeFacts } from "@/core/blueprints/formModel";
 import { prefillForArea } from "@/core/blueprints/prefill";
 import { hiddenIngredients, INGREDIENT_ROLE, type Recipe } from "@/core/blueprints/recipe";
-import type { Raw } from "@/core/blueprints/tree";
 import {
   createBlueprintFlow,
   fetchDevices,
@@ -17,8 +16,9 @@ import {
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { scopeOf, slotSectionOf } from "@/utils/blueprints/fillCandidates";
-import { isEmptyValue } from "@/utils/blueprints/ingredientText";
-import { givenValues, homeFactsOf, isPickable } from "@/utils/blueprints/fillValues";
+import { isEmptyValue, type Raw } from "@/core/blueprints/tree";
+import { withoutEmptyValues } from "@/core/blueprints/visibility";
+import { homeFactsOf, isPickable } from "@/utils/blueprints/fillValues";
 import { helperUseOf } from "@/utils/blueprints/helperValues";
 
 /** A value typed as YAML: `checking` until the backend answered, then taken or refused. */
@@ -106,7 +106,7 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
       current.icon,
       current.categoryPath,
       current.areaId,
-      givenValues(current.values),
+      withoutEmptyValues(current.values),
     ]);
 
   /** Something was typed or picked since it opened. */
@@ -263,7 +263,7 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
         categoryPath: categoryPath === "" ? null : categoryPath,
         areaId: current.areaId,
         labelIds: [...current.labelIds],
-        values: givenValues(current.values),
+        values: withoutEmptyValues(current.values),
         isOn: current.isOn,
       });
       navigationBefore.value = null;

@@ -2,7 +2,7 @@ import { BadRequestException, Inject, Injectable, Logger, NotFoundException } fr
 
 import { apiError } from "src/common/api/api-response";
 import { refuseIfChangedInHa } from "src/common/api/save-guard";
-import { ENTITY_ID_PATTERN } from "src/common/utils/entity-ids";
+import { ENTITY_ID } from "src/core/entityId";
 import { MESSAGE_ID, type MessageId } from "src/messages/message-ids";
 import { CATEGORY_SCOPE } from "../../categories/categories.constants";
 import { CategoriesService } from "../../categories/categories.service";
@@ -285,7 +285,7 @@ export class TemplateHelpersService {
    * @throws BadRequestException `HELPER_NOT_EDITABLE` for anything else than a template helper.
    */
   private async requireTemplate(entityId: string): Promise<CheckedTemplate> {
-    if (!ENTITY_ID_PATTERN.test(entityId)) throw notFound(entityId);
+    if (!ENTITY_ID.test(entityId)) throw notFound(entityId);
 
     const registry = await this.templates.registry();
     const entry = registry.find((item) => item.entity_id === entityId);

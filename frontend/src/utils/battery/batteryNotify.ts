@@ -1,4 +1,5 @@
 import type { BatteryDevice, NotifyOptions, NotifyTarget } from "@/services/batteryService";
+import { capitalize } from "@/utils/text";
 
 /** For "bei jeder Prüfung": every this many hours (as the backend accepts). */
 export const NOTIFY_EVERY_HOURS = [1, 3, 6, 12] as const;
@@ -38,7 +39,7 @@ export function isPhoneService(target: NotifyTarget): boolean {
 export function phoneName(label: string): string {
   if (!/^[a-z0-9_]+$/.test(label)) return label;
   const spaced = label.replace(/_/g, " ").trim();
-  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+  return capitalize(spaced);
 }
 
 /**
