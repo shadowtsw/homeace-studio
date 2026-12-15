@@ -47,13 +47,17 @@ const flow = flowOf([
 function setup({
   flowId = "automation.licht",
   runStates = null as Map<string, BlockRunState> | null,
+  showBlock = null as string | null,
 } = {}) {
   const scope = effectScope();
   const id = ref(flowId);
   const runs = ref<ReadonlyMap<string, BlockRunState> | null>(runStates);
-  const folds = scope.run(() => useFlowFolds({ flowId: id, flow: ref(flow), runStates: runs }))!;
+  const shown = ref<string | null>(showBlock);
+  const folds = scope.run(() =>
+    useFlowFolds({ flowId: id, flow: ref(flow), runStates: runs, showBlock: shown }),
+  )!;
 
-  return { folds, id, runs, scope };
+  return { folds, id, runs, shown, scope };
 }
 
 const ran = (status: BlockRunState["status"]): BlockRunState => ({
@@ -165,6 +169,41 @@ describe("useFlowFolds", () => {
     folds.toggle("actions.0");
     expect(folds.isFolded("actions.0")).toBe(true);
     expect([...folds.folded.value]).toEqual(["actions.0"]);
+  });
+
+  it("opens the folded blocks around the block a page points at, for the view only (Fund 25)", () => {
+    const { folds, shown } = setup();
+    folds.toggle("actions.0");
+    folds.toggle("actions.0.then.0");
+    folds.toggle("actions.1");
+
+    shown.value = "actions.0.then.0.parallel.0";
+    expect(folds.isFolded("actions.0")).toBe(false);
+    expect(folds.isFolded("actions.0.then.0")).toBe(false);
+    expect(folds.isFolded("actions.1")).toBe(true);
+    // What the user folded stays kept: a reload folds it again
+    expect([...folds.folded.value]).toEqual(["actions.0", "actions.0.then.0", "actions.1"]);
+
+    // Another place: the blocks of the first one fold again
+    shown.value = "actions.1.then.0";
+    expect(folds.isFolded("actions.0")).toBe(true);
+    expect(folds.isFolded("actions.0.then.0")).toBe(true);
+    expect(folds.isFolded("actions.1")).toBe(false);
+
+    // Nothing pointed at any more: everything folded as kept
+    shown.value = null;
+    expect(folds.isFolded("actions.1")).toBe(true);
+  });
+
+  it("folds a block the page opened for the view again with one click, and keeps it folded", () => {
+    const { folds, shown } = setup();
+    folds.toggle("actions.1");
+    shown.value = "actions.1.then.0";
+    expect(folds.isFolded("actions.1")).toBe(false);
+
+    folds.toggle("actions.1");
+    expect(folds.isFolded("actions.1")).toBe(true);
+    expect([...folds.folded.value]).toEqual(["actions.1"]);
   });
 
   it("opens a folded block a drag rests on, and not one it only passes (F2)", () => {

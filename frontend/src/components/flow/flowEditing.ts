@@ -1,5 +1,6 @@
 import type { ComputedRef, InjectionKey, Ref } from "vue";
 
+import type { DropSign } from "@/composables/dragDrop/useFlowEntityDrop";
 import type { FlowFolds } from "@/composables/flow/useFlowFolds";
 import type { AddTarget, ChipEdit, DisplayBlock } from "@/types/editor";
 import type { BlockRunState } from "@/utils/runs/runStates";
@@ -60,3 +61,11 @@ export const FLOW_TRIGGER_THINGS: InjectionKey<ComputedRef<ReadonlySet<string>>>
  */
 export const FLOW_EVENT_LINES: InjectionKey<ComputedRef<Map<string, string>>> =
   Symbol("flowEventLines");
+
+/** Fitting sections light up, the others step back, unless a list inside takes the entity. */
+export function dropClass(sign: DropSign | null | undefined): string {
+  if (!sign) return "";
+  if (sign.isInside) return "flow-view__section--drop-inside";
+
+  return sign.isOk ? "flow-view__section--drop-ok" : "flow-view__section--drop-no";
+}

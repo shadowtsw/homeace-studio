@@ -28,6 +28,11 @@ type UseFlowFoldsOptions = {
   flow: Readonly<Ref<DisplayFlow | null>>;
   /** A run shown on the blocks ("Im Ablauf zeigen"): the folded blocks it reaches open. */
   runStates?: Readonly<Ref<ReadonlyMap<string, BlockRunState> | null | undefined>>;
+  /**
+   * The block a page points at (the marked place of a blueprint's ingredient): the folded blocks
+   * around it are open while it is shown.
+   */
+  showBlock?: Readonly<Ref<string | null | undefined>>;
 };
 
 const sectionsOf = (flow: DisplayFlow | null): DisplayBlock[] =>
@@ -36,15 +41,21 @@ const sectionsOf = (flow: DisplayFlow | null): DisplayBlock[] =>
 /**
  * Folding the blocks of one flow (0.17.0, Fund 16): which are folded, kept per entry on this
  * device; the user's own changes take the state along. A shown run opens the folded blocks it
- * reached for the view only: what the user folded stays folded (Leitstand 14.12.). Also the one
- * place that opens a folded block while something is dragged over it (F2): every drag onto a flow
- * calls `dwellOver` with the element under the pointer and `endDwell` when it leaves or drops.
+ * reached for the view only: what the user folded stays folded (Leitstand 14.12.). The same goes
+ * for the block a page points at (`showBlock`, Fund 25): the blocks around it are open while it is
+ * shown, then folded again as kept. Also the one place that opens a folded block while something
+ * is dragged over it (F2): every drag onto a flow calls `dwellOver` with the element under the
+ * pointer and `endDwell` when it leaves or drops.
  */
-export function useFlowFolds({ flowId, flow, runStates }: UseFlowFoldsOptions) {
+export function useFlowFolds({ flowId, flow, runStates, showBlock }: UseFlowFoldsOptions) {
   const store = useFlowFoldsStore();
   const folded = ref<ReadonlySet<string>>(store.foldedOf(flowId.value));
   /** Folded blocks a shown run opened for the view only; never kept. */
   const openForRun = ref<ReadonlySet<string>>(new Set());
+  /** Folded blocks around the shown block, open for the view only; never kept. */
+  const openForPlace = ref<ReadonlySet<string>>(new Set());
+  const isOpenForView = (id: string): boolean =>
+    openForRun.value.has(id) || openForPlace.value.has(id);
 
   // Another entry: its own folded blocks
   // At once, so nothing of the old entry is shown or kept for the new one
@@ -54,6 +65,7 @@ export function useFlowFolds({ flowId, flow, runStates }: UseFlowFoldsOptions) {
       endDwell();
       folded.value = store.foldedOf(id);
       openForRun.value = new Set();
+      openForPlace.value = new Set();
     },
     { flush: "sync" },
   );
@@ -63,12 +75,13 @@ export function useFlowFolds({ flowId, flow, runStates }: UseFlowFoldsOptions) {
     store.setFolded({ flowId: flowId.value, places: next });
   }
 
-  const isFolded = (id: string): boolean => folded.value.has(id) && !openForRun.value.has(id);
+  const isFolded = (id: string): boolean => folded.value.has(id) && !isOpenForView(id);
 
   function toggle(id: string): void {
-    // Open for a run only: folding it again just ends that view, the kept state is folded already
-    if (openForRun.value.has(id)) {
+    // Open for the view only: folding it again just ends that view, the kept state is folded already
+    if (isOpenForView(id)) {
       openForRun.value = new Set([...openForRun.value].filter((open) => open !== id));
+      openForPlace.value = new Set([...openForPlace.value].filter((open) => open !== id));
       return;
     }
     const next = new Set(folded.value);
@@ -95,6 +108,9 @@ export function useFlowFolds({ flowId, flow, runStates }: UseFlowFoldsOptions) {
   function follow(change: FlowChange): void {
     if (openForRun.value.size > 0) {
       openForRun.value = remapFolded({ ids: openForRun.value, change });
+    }
+    if (openForPlace.value.size > 0) {
+      openForPlace.value = remapFolded({ ids: openForPlace.value, change });
     }
     if (folded.value.size === 0) return;
     const next = remapFolded({ ids: folded.value, change });
@@ -125,6 +141,18 @@ export function useFlowFolds({ flowId, flow, runStates }: UseFlowFoldsOptions) {
       openForRun.value = new Set(reached);
     },
     { immediate: true },
+  );
+
+  // The block a page points at: the folded blocks around it open, for the view only. At once, so
+  // the page can scroll to the block as soon as it has set it. Another block or none: they are
+  // folded again as kept.
+  watch(
+    () => showBlock?.value ?? null,
+    (id) => {
+      const around = id ? blocksAround({ blocks: sectionsOf(flow.value), id }) : [];
+      openForPlace.value = new Set(around.filter((block) => folded.value.has(block)));
+    },
+    { immediate: true, flush: "sync" },
   );
 
   // ---- F2: resting on a folded block while dragging opens it, and it stays open

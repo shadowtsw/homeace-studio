@@ -55,6 +55,7 @@
         :is-editable="isAuthoring"
         :is-technical-details-visible="isTechnicalDetailsVisible"
         :catalog="catalog"
+        :show-block-id="currentBlock"
         :area-id="null"
         :remove-note="isAuthoring ? removeNote : undefined"
         :block-extras="blockExtras"
@@ -114,6 +115,7 @@ import { useRecipeFlow } from "@/composables/blueprints/useRecipeFlow";
 import { useOwnSlots } from "@/composables/blueprints/useOwnSlots";
 import { useRecipeFlowEdit } from "@/composables/blueprints/useRecipeFlowEdit";
 import { useRecipePlaces, type TileWindow } from "@/composables/blueprints/useRecipePlaces";
+import { useRecipeShow } from "@/composables/blueprints/useRecipeShow";
 import { useStepWords } from "@/composables/blueprints/useStepWords";
 import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
 import { buildForm, type HomeFacts } from "@/core/blueprints/formModel";
@@ -126,6 +128,7 @@ import { fixedPlacesIn, type FixedPlace } from "@/utils/blueprints/ownPlaces";
 import { countBlocks } from "@/utils/blueprints/recipeFlow";
 import type { ShareTarget } from "@/utils/blueprints/shareBits";
 import { plainCopy } from "@/utils/plainCopy";
+import { scrollToPlace } from "@/utils/scrollToPlace";
 
 import IngredientWindow from "./IngredientWindow.vue";
 import RecipeCard from "./RecipeCard.vue";
@@ -187,8 +190,6 @@ const { t } = useI18n();
 const own = useOwnBlueprintStore();
 const root = ref<HTMLElement | null>(null);
 const flowView = ref<InstanceType<typeof FlowView> | null>(null);
-/** The current place of the marked ingredient; -1 before one was picked. */
-const placeIndex = ref(-1);
 /** The marked fixed value (its path); never together with a marked ingredient. */
 const markedFixed = ref<string | null>(null);
 /** The window at a tile: `in:<key>` or `fx:<path>`. */
@@ -231,12 +232,23 @@ const windowFixed = computed(() => {
   const id = tileWindow.value?.id ?? "";
   return id.startsWith("fx:") ? (fixedByPath.value.get(id.slice(3)) ?? null) : null;
 });
-const markedPlaces = computed(() => places.value.filter((place) => place.key === marked.value));
-/** A step shown from the share page (an action name, a formula): framed until something is marked. */
-const shownStep = ref<string | null>(null);
-const currentBlock = computed(() => {
-  if (markedFixed.value) return fixedByPath.value.get(markedFixed.value)?.blockId ?? null;
-  return markedPlaces.value[placeIndex.value]?.blockId ?? shownStep.value;
+const {
+  placeIndex,
+  shownStep,
+  markedPlaces,
+  currentBlock,
+  scrollTo,
+  showIngredient,
+  showFixed,
+  showStep,
+  pickedPlace,
+  step,
+} = useRecipeShow({
+  root,
+  marked,
+  markedFixed,
+  places,
+  blockOfFixed: (path) => fixedByPath.value.get(path)?.blockId ?? null,
 });
 watch([marked, markedFixed], ([key, path]) => {
   if (key || path) shownStep.value = null;
@@ -250,21 +262,19 @@ function goTo(target: ShareTarget): void {
   if (target.kind === "ingredient" && byKey.value.has(target.key)) {
     marked.value = target.key;
     markedFixed.value = null;
-    placeIndex.value = markedPlaces.value.length > 0 ? 0 : -1;
     openWindowAt(`in:${target.key}`);
-    showPlace();
+    showIngredient(target.key);
   } else if (target.kind === "fixed" && fixedByPath.value.has(target.path)) {
     marked.value = null;
     markedFixed.value = target.path;
     openWindowAt(`fx:${target.path}`);
-    showPlace();
+    showFixed(target.path);
   } else if (target.kind === "step") {
     marked.value = null;
     markedFixed.value = null;
     tileWindow.value = null;
-    shownStep.value = target.blockId;
     isFlowOpen.value = true;
-    showPlace();
+    showStep(target.blockId);
   }
 }
 
@@ -272,24 +282,13 @@ function isFixedMissing(path: string): boolean {
   return props.draft?.missing.includes(path) ?? false;
 }
 
-function scrollTo(selector: string): void {
-  void nextTick(() => {
-    root.value?.querySelector(selector)?.scrollIntoView({ block: "center", behavior: "smooth" });
-  });
-}
-
-function showPlace(): void {
-  if (currentBlock.value) scrollTo(`[data-block-id="${CSS.escape(currentBlock.value)}"]`);
-}
-
 /** A tile: mark it, open its window (not while filling in), the flow jumps to its first place. */
 function openTile({ key, anchor }: { key: string; anchor: HTMLElement }): void {
   if (props.isFilling && marked.value === key) return;
   marked.value = key;
   markedFixed.value = null;
-  placeIndex.value = markedPlaces.value.length > 0 ? 0 : -1;
   tileWindow.value = props.isFilling ? null : { id: `in:${key}`, anchor };
-  showPlace();
+  showIngredient(key);
 }
 
 /** A fixed value's tile: mark it, its window, the flow shows its step. */
@@ -297,14 +296,14 @@ function openFixedTile({ path, anchor }: { path: string; anchor: HTMLElement }):
   marked.value = null;
   markedFixed.value = path;
   tileWindow.value = { id: `fx:${path}`, anchor };
-  showPlace();
+  showFixed(path);
 }
 
 /** A place in the flow: mark its ingredient, the card scrolls to its tile; no window. */
 function pickPlace({ key, blockId }: { key: string; blockId: string }): void {
   marked.value = key;
   markedFixed.value = null;
-  placeIndex.value = markedPlaces.value.findIndex((place) => place.blockId === blockId);
+  pickedPlace({ key, blockId });
   tileWindow.value = null;
   scrollTo(`[data-tile="${CSS.escape(key)}"]`);
 }
@@ -315,14 +314,6 @@ function pickFixed({ path }: { path: string; blockId: string }): void {
   markedFixed.value = path;
   tileWindow.value = null;
   scrollTo(`[data-fixed-tile="${CSS.escape(path)}"]`);
-}
-
-/** ▲ ▼ in the window: from place to place, round. */
-function step(direction: number): void {
-  const count = markedPlaces.value.length;
-  if (count === 0) return;
-  placeIndex.value = (placeIndex.value + direction + count) % count;
-  showPlace();
 }
 
 // Another blueprint: nothing stays marked
@@ -343,7 +334,7 @@ function openWindowAt(id: string, { isNameFocused = false } = {}): void {
       : `[data-fixed-tile="${CSS.escape(id.slice(3))}"]`;
     const anchor = root.value?.querySelector<HTMLElement>(selector);
     if (!anchor) return;
-    anchor.scrollIntoView({ block: "nearest" });
+    scrollToPlace(anchor, { behavior: "instant" });
     tileWindow.value = { id, anchor, isNameFocused };
   });
 }
