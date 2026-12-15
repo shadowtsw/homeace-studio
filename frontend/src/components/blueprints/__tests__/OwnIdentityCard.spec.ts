@@ -47,7 +47,7 @@ describe("OwnIdentityCard (0.17, owner 11.12., sharing question A)", () => {
     expect(draft().recipe.author).toBe("Anna");
   });
 
-  it("names what is cut off a source before saving, and refuses anything but https", async () => {
+  it("names what is cut off a source before saving, and refuses anything but http(s)", async () => {
     const { wrapper } = mountCard();
     const source = wrapper.get("[data-own-source]");
 
@@ -55,8 +55,12 @@ describe("OwnIdentityCard (0.17, owner 11.12., sharing question A)", () => {
     expect(wrapper.text()).toContain("Gespeichert wird: https://example.org/door.yaml");
     expect(source.attributes("aria-invalid")).toBeUndefined();
 
+    // http too (owner 15.12.: one rule for every source link)
     await source.setValue("http://example.org/door.yaml");
+    expect(source.attributes("aria-invalid")).toBeUndefined();
+
+    await source.setValue("ftp://example.org/door.yaml");
     expect(source.attributes("aria-invalid")).toBe("true");
-    expect(wrapper.text()).toContain("Die Quelle muss ein Link mit https:// sein.");
+    expect(wrapper.text()).toContain("Die Quelle muss ein Link mit http:// oder https:// sein.");
   });
 });

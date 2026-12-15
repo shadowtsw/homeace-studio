@@ -1070,7 +1070,7 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
 - `GET /api/blueprints` → `[{ domain, path, name, description, author, sourceUrl, inputCount, isOwn,
   error, users }]` for both domains, sorted by name; `users` are the entity IDs made from it (as
   `/users`), so the list needs no request per row. Texts are plain text (tags and invisible characters
-  removed), `sourceUrl` only http(s), `isOwn` for `homeace/…`, `error` is HA's reason when it cannot
+  removed), `sourceUrl` only http(s) and cut like below, `isOwn` for `homeace/…`, `error` is HA's reason when it cannot
   load the file. A file that is gone but still named by unavailable flows gets a row of its own after
   the others: `isMissing: true`, `name` the file name, `error: null`, `users` those flows. An own
   file with versions carries `version: { number, latest, mainPath, name }`: the version it holds, the
@@ -1105,7 +1105,8 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
 - `POST /api/blueprints/import` `{ text, path, allowOverride?, sourceUrl? }` checks the text again and
   saves what HomeAce writes from it (`BLUEPRINT_SAVED`) → the list row. `path`: one folder and a file,
   `[a-z0-9_-]`, `.yaml`, never `homeace/` or `homeassistant/` (`400 BLUEPRINT_PATH_INVALID`); `sourceUrl` http(s),
-  without user name or password, no lone surrogates (`400`).
+  without user name or password, no lone surrogates (`400`). The server cuts query and fragment itself
+  (`core/blueprints/sourceUrl.ts`), also from the `source_url` inside the text, so no token reaches HA.
   `422 BLUEPRINT_REFUSED` with `data.problems`, `409 BLUEPRINT_EXISTS` without `allowOverride`,
   `422 BLUEPRINT_INVALID` (`params.reason`, HA's own refusal as plain text).
 - `DELETE /api/blueprints?domain&path` (`BLUEPRINT_DELETED`); `409 BLUEPRINT_IN_USE` while an automation
@@ -1141,8 +1142,9 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   on record count as taken). Version 1. `note`: plain text, at most 500 characters. `fromEntityId`:
   the automation or script it was made from (same domain, else `400 VALIDATION_FAILED`), kept with
   its versions; only that one may be switched onto it. The recipe's `sourceUrl` (card "Identität")
-  must be empty or an `https://` link without user, password, query and fragment, else `400
-  VALIDATION_FAILED` on `recipe.sourceUrl`; the same for `PUT` and `/own/plan` below. Block
+  must be empty or an `http://` or `https://` link, else `400 VALIDATION_FAILED` on
+  `recipe.sourceUrl`; user, password, query and fragment are cut when the recipe is read
+  (`storedSourceUrl`); the same for `PUT` and `/own/plan` below. Block
   descriptions in `recipe.flow` are checked as for `PUT /api/editor/flows` (`recipe.flow.<path>.alias`);
   those of the `fromEntityId` automation stay as they are (`PUT`: those of every version and of the
   main file).

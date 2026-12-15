@@ -1,4 +1,5 @@
 import { MAX_BLUEPRINT_BYTES } from "@/core/blueprints/blueprintFormat";
+import { storedSourceUrl } from "@/core/blueprints/sourceUrl";
 
 /**
  * Getting a blueprint from outside (0.17 scene A5). The browser fetches the link or reads the file,
@@ -129,25 +130,6 @@ export function rawUrlOf(link: string): URL | null {
     }
   }
   return url;
-}
-
-/**
- * The link as the blueprint keeps it (`source_url`): without user, password, query and fragment, so
- * no access token (`?token=…` of a private GitHub file) lands in HA's file, its backups or a repo.
- *
- * @example storedSourceUrl("https://me:secret@example.com/a.yaml?token=abc#x") // "https://example.com/a.yaml"
- */
-export function storedSourceUrl(link: string): string | null {
-  try {
-    const url = new URL(link);
-    url.username = "";
-    url.password = "";
-    url.search = "";
-    url.hash = "";
-    return url.href;
-  } catch {
-    return null;
-  }
 }
 
 export function isForumLink(link: string): boolean {

@@ -218,7 +218,7 @@ describe("OwnBlueprintsService", () => {
     ]);
   });
 
-  it("keeps author and an https source the owner typed; refuses any other source (card Identität)", async () => {
+  it("keeps author and an http(s) source the owner typed, cut; refuses any other source (card Identität)", async () => {
     const { own, blueprints, recipe } = setup();
     const typed = {
       ...(await recipe()),
@@ -231,10 +231,19 @@ describe("OwnBlueprintsService", () => {
       view.checked.isOk && [view.checked.recipe.author, view.checked.recipe.sourceUrl],
     ).toEqual(["Anna", "https://example.org/hall.yaml"]);
 
-    for (const sourceUrl of [
-      "http://example.org/hall.yaml",
-      "https://example.org/hall.yaml?token=x",
-    ]) {
+    // Query and fragment are cut when the recipe is read (storedSourceUrl), like on import
+    const cut = await own.create({
+      recipe: { ...typed, sourceUrl: "https://example.org/hall.yaml?token=x#top" },
+    });
+    expect(cut.sourceUrl).toBe("https://example.org/hall.yaml");
+
+    // http too (owner 15.12.: one rule for every source link)
+    const plain = await own.create({
+      recipe: { ...typed, sourceUrl: "http://example.org/hall.yaml" },
+    });
+    expect(plain.sourceUrl).toBe("http://example.org/hall.yaml");
+
+    for (const sourceUrl of ["ftp://example.org/hall.yaml", "javascript:alert(1)"]) {
       await expect(own.create({ recipe: { ...typed, sourceUrl } })).rejects.toMatchObject({
         response: { message: "VALIDATION_FAILED" },
       });

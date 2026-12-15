@@ -8,7 +8,8 @@ export type BlueprintRef = { domain: BlueprintDomain; path: string };
 export type SaveBlueprintOptions = BlueprintRef & {
   /** Only YAML HomeAce wrote itself (`checkBlueprintText` / `checkRecipe`). */
   yaml: string;
-  sourceUrl?: string;
+  /** Already cut (`storedSourceUrl`); HA writes it over the text's own `source_url`. */
+  sourceUrl?: string | null;
   /** HA refuses an existing path without it; HomeAce sends it only after asking. */
   allowOverride: boolean;
 };

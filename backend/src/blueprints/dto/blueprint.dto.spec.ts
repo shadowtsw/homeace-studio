@@ -21,6 +21,11 @@ describe("ImportBlueprintDto", () => {
     ).toEqual([]);
   });
 
+  it("takes query and fragment, which the service cuts, so an older client is not locked out", async () => {
+    const link = "https://example.com/a/light.yaml?token=ghp_secret#top";
+    expect(await refused({ ...IMPORT, sourceUrl: link })).toEqual([]);
+  });
+
   it("refuses a source with user name or password, which would land in HA's file", async () => {
     const link = "https://user:ghp_secret@raw.githubusercontent.com/a/b/c.yaml?token=abc";
     expect(await refused({ ...IMPORT, sourceUrl: link })).toEqual(["sourceUrl"]);
