@@ -32,4 +32,11 @@ export default tseslint.config(
       "prettier/prettier": ["error", { endOfLine: "auto", "singleQuote": false}],
     },
   },
+  // Rules the guidelines ask for (Guidelines general/coding.md, stacks/nestjs.md).
+  // Table with each rule and its state: docs/setup.md → Lint rules.
+  {
+    rules: {
+      eqeqeq: 'error',
+    },
+  },
 );
