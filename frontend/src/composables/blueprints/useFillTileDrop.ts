@@ -51,7 +51,8 @@ function tileDraggedOf(drag: Drag | null): TileDragged | null {
 /**
  * Filling in a blueprint (0.17-Fund 2): a row of the list column dragged onto a tile, in addition
  * to the click. Fitting tiles light up dashed, the one under the pointer solid, the others step
- * back; the chip at the pointer says "Loslassen: in „…“ einsetzen", or in grey why not.
+ * back; the chip at the pointer says "Loslassen: in „…“ einsetzen", or in grey why not. Letting go
+ * never marks the tile nor changes the list (Fund 28): only a click on a tile does.
  *
  * The tile of a place for own steps hands it to its place instead (Fund 26, `useSlotTileDrop`),
  * also in the values of a finished entry (A4), where the other tiles take nothing by dragging.
@@ -128,8 +129,8 @@ export function useFillTileDrop(places: TileDropPlaces): FillTileDrop {
         if (dragged?.kind === DRAG_KIND.entity) plainDrag.markDrop();
         const answer = dragged ? answerFor(key, dragged) : null;
         if (!answer || "refusal" in answer) return;
+        // The value goes in and flashes; marking stays a click's (Fund 28): the list stays as it was
         fillStore.setValue(key, answer.value);
-        fillStore.mark(key);
         void nextTick(() =>
           flashElement(document.querySelector<HTMLElement>(`[data-tile="${CSS.escape(key)}"]`)),
         );
