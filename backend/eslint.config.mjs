@@ -41,6 +41,14 @@ export default tseslint.config(
       'no-nested-ternary': 'error',
       // The guideline allows 2 levels; 3 as a warning is the start (code quality 0.17, point 9).
       'max-depth': ['warn', 3],
+      '@typescript-eslint/no-non-null-assertion': 'error',
+    },
+  },
+  {
+    // Tests are not checked for `!` yet (a test that reads a missing value simply fails); open decision.
+    files: ['**/*.spec.ts'],
+    rules: {
+      '@typescript-eslint/no-non-null-assertion': 'off',
     },
   },
 );
