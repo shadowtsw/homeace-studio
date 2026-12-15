@@ -56,13 +56,18 @@ export function useEventValueSuggestions({
     { immediate: true },
   );
 
+  /** The kinds its Wenn / Dann checks ("Auslöser ist …" beside it); null for every kind. */
+  const eventTypes = computed((): string[] | null => {
+    if (!source.value) return null;
+    return checks?.typesAt({ path: path.value, entityId: source.value.entity.entityId }) ?? null;
+  });
+
   const options = computed((): ChoiceOption[] => {
     if (!source.value) return [];
     const { entity, key, history, of } = source.value;
-    const eventTypes = checks?.typesAt({ path: path.value, entityId: entity.entityId }) ?? null;
     const learned = store.learnedOf(entity.entityId);
 
-    return valuesOfKey({ entity, history, learned, key, eventTypes }).map(
+    return valuesOfKey({ entity, history, learned, key, eventTypes: eventTypes.value }).map(
       ({ value, isLearned }) => ({
         value,
         // In the words the chosen values have above, so one value reads the same in both places
@@ -80,14 +85,23 @@ export function useEventValueSuggestions({
     return t(`flow.drop.eventValues.${isButton ? "learnButton" : "learnOther"}`);
   });
 
-  /** Where the values come from, last: being read, read, or not readable. */
+  /**
+   * Where the values come from, last: being read, read, or not readable. Filtered by kind, the
+   * line names it in HA's word ("… für „Einfachdruck“"), so values of other kinds are not missed
+   * silently (owner 15.12.).
+   */
   const sourceNote = computed(() => {
     if (!source.value) return null;
     const status = store.statusOf(source.value.entity.entityId);
     if (status === "failed") return t("flow.drop.eventValues.failed");
-    const key = status === "loading" && !source.value.history ? "loading" : "history";
+    if (status === "loading" && !source.value.history) {
+      return t("flow.drop.eventValues.loading", { days: HISTORY_DAYS });
+    }
+    const of = { ...source.value.of, attribute: "event_type" };
+    const kinds = eventTypes.value?.map((eventType) => stateText({ state: eventType, of }));
+    if (!kinds) return t("flow.drop.eventValues.history", { days: HISTORY_DAYS });
 
-    return t(`flow.drop.eventValues.${key}`, { days: HISTORY_DAYS });
+    return t("flow.drop.eventValues.historyFor", { days: HISTORY_DAYS, kinds: kinds.join(", ") });
   });
 
   return { options, learnNote, sourceNote };

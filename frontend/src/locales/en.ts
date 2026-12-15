@@ -602,6 +602,8 @@ const en: MessageSchema = {
         everySub: "Only the trigger; it says that it applies to every one",
         history:
           "Home Assistant only knows values that came before (history of the last {days} days).",
+        historyFor:
+          "Home Assistant only knows values that came before (history of the last {days} days, for “{kinds}”).",
         failed: "HomeAce could not read the history; it only shows what comes now.",
         learnButton:
           "A button missing? Press it now and it shows up here. Whatever already listens to that button reacts as usual.",

@@ -488,7 +488,8 @@ have nothing to check (`noCondition`).
   HA's history for the kind its Wenn / Dann asks for ("Auslöser ist …" beside it, `eventTypesAt` in
   `utils/flow/eventCheckKinds.ts`; every kind when the branch does not tell), the last event's value,
   and live learning ("Gerade gekommen" on the chip; `valuesOfKey`). Above them "Fehlt eine Taste? …",
-  below them where the values come from (read, being read, or not readable), as in the menu. Labels
+  below them where the values come from (read, being read, or not readable), as in the menu;
+  filtered by kind, that line names the kinds in HA's word ("…, für „hold“", owner 15.12.). Labels
   are in the words the chosen values have; a typed value and a chosen one the history does not know
   stay. Only for a condition on one entity. `FLOW_EVENT_LINES` hands down both: the lines (`lines`)
   and the kinds of a check (`typesAt`).

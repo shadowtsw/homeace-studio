@@ -84,7 +84,7 @@ function setup({
   setActivePinia(pinia);
   useSettingsStore().locale = "de";
   // HA's words are there (none for a button's values), as in the app
-  const words = { light: { on: "An", off: "Aus" } };
+  const words = { light: { on: "An", off: "Aus" }, "event:event_type": { press: "Einfachdruck" } };
   const catalog = { triggers: {}, conditions: {}, actions: {}, states: words, attributes: {} };
   useEditorStore().catalogs = { de: catalog };
   const lookups = useLookupsStore();
@@ -166,6 +166,15 @@ describe("the value window of an event's value (0.17.0, Fund 29)", () => {
       expect.stringMatching(/^Fehlt eine Taste\? Drück sie jetzt, sie erscheint hier\./),
       "Home Assistant kennt nur Werte, die schon einmal kamen (Verlauf der letzten 10 Tage).",
     ]);
+  });
+
+  it("names the kind it filters by in HA's word, under the values (owner 15.12.)", async () => {
+    const { notes } = setup({ types: ["press", "hold"] });
+    await flushPromises();
+
+    expect(notes().at(-1)).toBe(
+      "Home Assistant kennt nur Werte, die schon einmal kamen (Verlauf der letzten 10 Tage, für „Einfachdruck, hold“).",
+    );
   });
 
   it("shows a value that comes live, marked „Gerade gekommen“", async () => {

@@ -611,6 +611,8 @@ const es: MessageSchema = {
         everySub: "Solo el desencadenante; indica que vale para cada uno",
         history:
           "Home Assistant solo conoce valores que ya llegaron (historial de los últimos {days} días).",
+        historyFor:
+          "Home Assistant solo conoce valores que ya llegaron (historial de los últimos {days} días, para «{kinds}»).",
         failed: "HomeAce no pudo leer el historial; solo muestra lo que llegue ahora.",
         learnButton:
           "¿Falta una tecla? Púlsala ahora y aparecerá aquí. Lo que ya escucha esa tecla reacciona como siempre.",

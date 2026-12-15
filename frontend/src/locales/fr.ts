@@ -618,6 +618,8 @@ const fr: MessageSchema = {
         everySub: "Seulement le déclencheur ; il indique qu'il vaut pour chacun",
         history:
           "Home Assistant ne connaît que les valeurs déjà arrivées (historique des {days} derniers jours).",
+        historyFor:
+          "Home Assistant ne connaît que les valeurs déjà arrivées (historique des {days} derniers jours, pour « {kinds} »).",
         failed: "HomeAce n'a pas pu lire l'historique ; seul ce qui arrive maintenant s'affiche.",
         learnButton:
           "Il manque une touche ? Appuyez dessus maintenant, elle apparaît ici. Ce qui écoute déjà cette touche réagit comme d'habitude.",
