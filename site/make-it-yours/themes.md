@@ -1,6 +1,6 @@
 # Themes, brightness and language
 
-<Clip name="themes-light" label="Settings, Appearance: the theme Fjord is picked, then Like my HA" />
+<Clip name="themes-light" label="Settings, Appearance: the theme Fjord is picked" />
 
 Open the settings with the gear at the top and choose *Appearance*. *Brightness* is *Light*, *Dark*
 or *System*. Under *Theme* pick a ready-made one, or *Like my HA* to show HomeAce in the colours of

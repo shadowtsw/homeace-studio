@@ -1,6 +1,6 @@
 # Teach HomeAce your remote's buttons
 
-<Clip name="remote-buttons-light" label="A remote is dragged onto When; a button press shows up in the menu as just came in" />
+<Clip name="remote-buttons-light" label="A remote is dragged onto When; the menu lists the button values seen so far" />
 
 Drag your remote's entity from the list onto *When*. A menu lists the kinds of press the remote
 knows; pick one.

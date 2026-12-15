@@ -15,3 +15,21 @@ export async function closeToasts(page) {
 export async function openFolder(page, path) {
   for (const name of path) await click(page, ".category-tree-node", name);
 }
+
+/** Puts the cursor into a field (a drawn click does not focus); `selectAll` for a new text. */
+export async function focusField(page, selector, { selectAll = false } = {}) {
+  await evaluate(
+    page,
+    `(() => {
+      const field = document.querySelector(${JSON.stringify(selector)});
+      field.focus();
+      if (${selectAll}) field.select();
+      else field.setSelectionRange?.(field.value.length, field.value.length);
+    })()`,
+  );
+}
+
+/** Pastes a text into the focused field in one go, like Ctrl+V. */
+export function paste(page, text) {
+  return page.send("Input.insertText", { text });
+}

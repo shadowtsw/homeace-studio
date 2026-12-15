@@ -8,13 +8,16 @@ the app and not part of the add-on image.
 
 | What | Where |
 | --- | --- |
-| Pages (Markdown) | `site/index.md`, `site/get-started/`, later `site/guides/` |
+| Pages (Markdown) | `site/index.md`, `site/get-started/`, one folder per area of the sidebar: `organize/`, `automations/`, `blueprints/`, `scenes/`, `devices/`, `keep-an-eye/`, `undo/`, `make-it-yours/` |
 | Settings, menu, search, footer with the version | `site/.vitepress/config.ts` |
 | HomeAce colours on VitePress's theme | `site/.vitepress/theme/homeace.css` (values of the theme Standard in `frontend/src/styles/tokens.css`) |
 | `<Clip name="…" label="…">` | `site/.vitepress/theme/Clip.vue` |
 | *Good to know*, read from the app's texts | `site/good-to-know.data.ts` + `site/good-to-know.md` |
 | Content Security Policy in every page | `site/scripts/csp.mjs`, runs after `vitepress build` |
-| The clips | not in git: `site/public/clips/<name>.mp4` + `<name>.jpg`, recorded by `scripts/recordings.mjs` when the site is published |
+| The clips | not in git: `site/public/clips/<name>.mp4` + `<name>.jpg`, recorded by `scripts/recordings.mjs --site` when the site is published |
+| Clip scripts, one file per area | `scripts/recordings/` (`index.mjs` lists them; `film.mjs` is the film kit: frames, drawn pointer, clicks, the app's pointer drag, typing, encoding) |
+| Clip ↔ script and italics ↔ `en.ts` | `scripts/check-site.mjs` (+ test), job "Tutorial site" in `.github/workflows/checks.yml` |
+| Publishing | `.github/workflows/pages.yml` |
 
 ## Rules
 
@@ -66,6 +69,27 @@ npm run preview
 
 Lockfile with npm 10 like the app (`npx -y npm@10.9.9 install --package-lock-only --ignore-scripts`).
 
+## Publishing
+
+`pages.yml` runs only for a published Stable release or by hand (Run workflow on `main` or a tag `v*`,
+with the version); never on a push or a schedule. A version below 0.17.0 or a pre-release stops in the
+first step. Job 1 (`contents: read` only) starts `ghcr.io/shadowtsw/homeace-studio-amd64:<version>` with
+`HOMEACE_DEMO=true`, restarts it before every clip (the demo keeps what a clip changes), films each clip
+with `recordings.mjs --site`, runs `check-site.mjs` and builds the site. Job 2 holds `pages: write` and
+`id-token: write` in the environment `github-pages` and only publishes. One failing clip stops it all.
+Actions are pinned by commit.
+
+## Clip scripts
+
+- Each clip starts from a fresh demo; `prepare(page)` gets there unfilmed, `record(hand)` films the task.
+- The app drags with its own pointer events (`useDragSession.ts`), so `hand.drag` sends pointerdown,
+  pointermove with the button held and pointerup; HTML drag events reach nothing. The app draws its own
+  chip at the pointer, so a clip shows no label of its own.
+- Match by the English texts of `en.ts` or by data attributes of the components. A renamed text breaks
+  the clip, and the check fails the publishing run.
+- What the demo cannot show stays out of the clip and its label: no live button press (the demo fires
+  no events), no *Like my HA* (it needs Home Assistant around the page).
+
 ## Pitfalls
 
 - A script that starts `vitepress preview` as a child process must not leave its output in a pipe
@@ -76,7 +100,6 @@ Lockfile with npm 10 like the app (`npx -y npm@10.9.9 install --package-lock-onl
 
 ## Not built yet
 
-The Pages workflow (release + button, recording in GitHub Actions), the clip and italics checks in
-`checks.yml`, the clip step in `pruefen.mjs --stufe alles`, the new clip scripts in `recordings.mjs`
-(Linux/Chrome, MP4 + still picture), the guide pages. Plan and decisions: handover
-`Übergaben/tutorial-seite.md` in homeace-internals.
+The clip step in `pruefen.mjs --stufe alles`. The clip scripts were written from the code and have not
+run yet; the first lab run checks them. Plan and decisions: handover `Übergaben/tutorial-seite.md` in
+homeace-internals.

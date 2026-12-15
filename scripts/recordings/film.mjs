@@ -7,6 +7,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { evaluate } from "../devtools.mjs";
+import { focusField, paste } from "./steps.mjs";
 
 export const VIEW = { width: 1280, height: 800, scale: 1, isMobile: false };
 export const ONLY_ENTITIES = { "homeace.scopes": JSON.stringify(["entities"]) };
@@ -115,34 +116,24 @@ export const POINTER_SCRIPT = `(() => {
     },
   };
 
-  // The page's own drag events with a real DataTransfer, without the browser's drag machinery:
-  // while the browser runs a drag of its own, screenshots take seconds to minutes.
+  // The app's own pointer drag (frontend/src/composables/dragDrop/useDragSession.ts): a press on
+  // the source, moves with the primary button held, which the app hears on the window, and the
+  // release over the drop place. The browser's drag machinery is never involved.
   function dragEvents() {
-    let transfer, source, under;
-    const fire = (element, type, x, y) =>
-      element.dispatchEvent(new DragEvent(type, {
-        bubbles: true, cancelable: true, composed: true, dataTransfer: transfer, clientX: x, clientY: y,
-      }));
+    const fire = (type, x, y, buttons) => {
+      const element = document.elementFromPoint(x, y) || document.body;
+      const init = {
+        bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, button: 0, buttons,
+        pointerId: 1, pointerType: "mouse", isPrimary: true,
+      };
+      element.dispatchEvent(new PointerEvent(type, init));
+      const mouse = { pointerdown: "mousedown", pointermove: "mousemove", pointerup: "mouseup" }[type];
+      element.dispatchEvent(new MouseEvent(mouse, init));
+    };
     return {
-      start(x, y) {
-        transfer = new DataTransfer();
-        source = document.elementFromPoint(x, y);
-        under = null;
-        fire(source, "dragstart", x, y);
-      },
-      over(x, y) {
-        const element = document.elementFromPoint(x, y);
-        if (element !== under) {
-          if (under) fire(under, "dragleave", x, y);
-          fire(element, "dragenter", x, y);
-          under = element;
-        }
-        fire(element, "dragover", x, y);
-      },
-      drop(x, y) {
-        fire(document.elementFromPoint(x, y), "drop", x, y);
-        fire(source, "dragend", x, y);
-      },
+      start(x, y) { fire("pointerdown", x, y, 1); },
+      over(x, y) { fire("pointermove", x, y, 1); },
+      drop(x, y) { fire("pointerup", x, y, 0); },
     };
   }
   window.__recording.move(640, 400);
@@ -214,6 +205,9 @@ export function createHand(page, film) {
     }
   }
 
+  /** Puts the cursor into a field; `selectAll` to replace its text. */
+  const focus = (selector, options) => focusField(page, selector, options);
+
   /** Presses one key (e.g. "Enter", "Escape", "F2") on the focused element. */
   async function key(name) {
     for (const type of ["keyDown", "keyUp"]) {
@@ -234,18 +228,19 @@ export function createHand(page, film) {
     await press(false);
   }
 
-  /** A drag as the page sees it: dragstart, dragenter/dragover along the way, drop, dragend. */
-  async function drag({ from, to, label, hoverMs = 700 }) {
+  /**
+   * A drag as the app sees it: a press, moves with the button held, the release over `to`. The app
+   * draws its own chip at the pointer, so the clip shows no label of its own.
+   */
+  async function drag({ from, to, hoverMs = 700 }) {
     const dragEvent = (type, point) =>
       evaluate(page, `window.__recording.drag.${type}(${point.x}, ${point.y})`);
     await glide(await centerOf(...from));
     await press(true);
     await dragEvent("start", at);
-    await evaluate(page, `window.__recording.carry(${JSON.stringify(label)})`);
     await glide(await centerOf(...to), { ms: 900, onStep: (point) => dragEvent("over", point) });
     await film.wait(hoverMs);
     await dragEvent("drop", at);
-    await evaluate(page, "window.__recording.carry('')");
     await press(false);
   }
 
@@ -255,6 +250,8 @@ export function createHand(page, film) {
     doubleClickOn,
     type,
     key,
+    focus,
+    paste: (text) => paste(page, text),
     slide,
     drag,
     centerOf,

@@ -32,7 +32,6 @@ export const README_CLIPS = [
       await hand.drag({
         from: [".entity-list-row", "Terrace motion"],
         to: [".flow-view__section--when"],
-        label: "Terrace motion",
       });
       await hand.wait(600);
       await hand.clickOn(".choice-list__item", "Motion detected");
@@ -40,7 +39,6 @@ export const README_CLIPS = [
       await hand.drag({
         from: [".entity-list-row", "Terrace light"],
         to: [".flow-view__section--then"],
-        label: "Terrace light",
       });
       await hand.wait(600);
       await hand.clickOn(".choice-list__item", "Turn on");
@@ -97,7 +95,6 @@ export const README_CLIPS = [
       await hand.drag({
         from: [".entity-list-row", "Floor lamp"],
         to: [".category-tree-node", "House"],
-        label: `Floor lamp +${TICKED_FOR_FOLDER.length - 1}`,
         hoverMs: 500,
       });
       await hand.wait(800);
