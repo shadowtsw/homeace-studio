@@ -1,5 +1,6 @@
 <template>
   <li
+    v-drop-zone="zone"
     class="area-node"
     :class="{
       'area-node--active': isActive,
@@ -9,7 +10,6 @@
     }"
     :data-ctx="contextKey({ kind: CONTEXT_KIND.area, id: areaId ?? '' })"
     :data-area-id="areaId ?? ''"
-    v-drop-zone="zone"
   >
     <button type="button" class="area-node__main" @click="emit('select')">
       <AppIcon :icon="icon" :fallback="iconClass" />

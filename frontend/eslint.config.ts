@@ -36,6 +36,8 @@ export default defineConfigWithVueTs(
     files: ["**/*.vue"],
     rules: {
       "vue/eqeqeq": "error",
+      // Conditions first (v-if, v-show; only v-for and is before them); it can fix the order itself.
+      "vue/attributes-order": "error",
     },
   },
 

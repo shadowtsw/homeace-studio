@@ -73,6 +73,11 @@
     :is-busy="isBusy"
     :display-flow="displayFlow"
     :catalog="catalog"
+    :findings="checkup.findingsFor(data.selectedEntry.value?.entityId)"
+    :is-renaming="
+      studio.renaming?.place === 'title' &&
+      studio.renaming.entityId === data.selectedEntry.value?.entityId
+    "
     @back="onBack"
     @show-folder="(path) => emit('showFolder', path)"
     @move="onMove"
@@ -82,14 +87,9 @@
     @save-note="onSaveNote"
     @delete="onDelete"
     @save-flow="onSaveFlow"
-    :findings="checkup.findingsFor(data.selectedEntry.value?.entityId)"
     @ignore-finding="ignoreFinding"
     @open="(entityId) => jumpFromDependencies(entityId)"
     @ask-disable="onAskDisable"
-    :is-renaming="
-      studio.renaming?.place === 'title' &&
-      studio.renaming.entityId === data.selectedEntry.value?.entityId
-    "
     @start-rename="startTitleRename"
     @duplicate="onDuplicate"
     @rename="
