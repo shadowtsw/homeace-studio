@@ -56,6 +56,7 @@
 
 <script setup lang="ts">
 import { computed, inject, onBeforeUnmount, provide, ref } from "vue";
+import { useI18n } from "vue-i18n";
 
 import AddBlockButton from "@/components/flow/AddBlockButton.vue";
 import ChipEditorPopover from "@/components/flow/ChipEditorPopover.vue";
@@ -95,6 +96,7 @@ const props = defineProps<{
   isTechnicalDetailsVisible: boolean;
 }>();
 
+const { t } = useI18n();
 const slots = inject(SLOT_STEPS, null);
 
 const ingredient = computed(() => slots?.ingredientOf(props.slotKey) ?? null);
@@ -165,9 +167,18 @@ const {
 });
 
 const isEditable = ref(true);
+const fillStore = useBlueprintFillStore();
+/** The open entry (A4): put in as a step it would start itself, so its row refuses (Fund 21). */
+const ownId = computed(() => fillStore.session?.entityId ?? "");
 const entityDrop = useFlowEntityDrop({
   flow: displayFlow,
-  selfId: ref(""),
+  selfId: ownId,
+  selfWhy: () =>
+    t(
+      ownId.value.startsWith("script.")
+        ? "blueprints.fill.list.selfWhy.script"
+        : "blueprints.fill.list.selfWhy.automation",
+    ),
   isEditable,
   catalog,
   openMenu,
@@ -181,7 +192,6 @@ const entityDrop = useFlowEntityDrop({
 
 // A click on a row of the list column puts the entity at the end, like dropping it there (Fund 21)
 const blocksEl = ref<HTMLElement | null>(null);
-const fillStore = useBlueprintFillStore();
 const lookups = useLookupsStore();
 const forgetEnd = fillStore.registerSlotEnd(props.slotKey, (entityId) => {
   const entity = lookups.entities.find((item) => item.entityId === entityId);

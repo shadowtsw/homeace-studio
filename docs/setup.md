@@ -201,9 +201,18 @@ The checks (`.github/workflows/checks.yml`) are lint, tests and build of fronten
 more without Wasm SIMD (a CPU without SSE4.1, like some HA machines), the Preview's config and both changelogs,
 the demo app's rights guard (`scripts/check-demo-config.mjs` with its tests),
 the tests of the release plan, and that `frontend/src/core/` and `backend/src/core/` are exact copies of
-`core/` (`scripts/check-core-copies.mjs`, see [recipes.md](recipes.md#shared-code-in-core)). They also run on
+`core/` (`scripts/check-core-copies.mjs`, see [recipes.md](recipes.md#shared-code-in-core)), and the size guard
+(`scripts/check-file-sizes.mjs`, see below). They also run on
 every push to `main` and `next` and on every pull request, Dependabot's included (`.github/dependabot.yml`:
 weekly npm updates, grouped; monthly actions and the Node base image).
+
+**Size guard.** `scripts/check-file-sizes.mjs` (with its test) keeps files small: a `.vue` file 200 lines of
+template + script, its `<style>` block 150, a `.ts` file 300 (also `core/`). Tests, the copies of `core/`, locales,
+the demo home's data tables and `constants/` are exempt, each with its reason in the script. Files that are over
+today are on `scripts/file-sizes-baseline.json` with their lines: an unlisted file over the limit fails, a listed
+one that grows fails, one that shrank only gets a note. `node scripts/check-file-sizes.mjs --update` lowers
+entries (and removes those under the limit), never raises one; a new entry is written by hand in a clean-up round,
+with a reason. It also runs in `pruefen` before a run.
 
 **No clock in tests.** The image runs every test while other builds may share the CPU: a test of 0.5 s
 took 5.9 s there. A test never asserts a time (`expect(ms).toBeLessThan(…)`); it proves the mechanism

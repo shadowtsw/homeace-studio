@@ -208,6 +208,7 @@ const session = reactive<FillSession>({
   setValue,
   mark: (key) => (marked.value = key),
   isEntry: true,
+  entityId: props.entry.entityId,
 });
 watch(recipe, (current) => fillStore.setEntrySession(current ? (session as FillSession) : null), {
   immediate: true,

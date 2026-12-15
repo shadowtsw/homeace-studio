@@ -1965,6 +1965,15 @@ const en: MessageSchema = {
         required: "Release: each automation has to fill it in",
       },
       editPlace: "Edit …",
+      /** The order of the tiles inside their group (0.17.0, Fund 22) */
+      order: {
+        forward: "Move forward",
+        back: "Move back",
+        sign: "Release: put it here",
+        same: "Already stands here",
+        section: "An ingredient stays in its section.",
+        kind: "Things and places for own steps stand under “You can connect”, everything else under “Settings”.",
+      },
       droppedWithStep: "{names} went with the step.",
       removeNote: "{names} goes with it. | {names} go with it.",
       newIngredient: "New ingredient",
@@ -2036,6 +2045,7 @@ const en: MessageSchema = {
         default: "New default for “{name}”",
         words: "New description for “{name}”",
         renamed: "“{name}” is now called “{to}”",
+        order: "Order of the ingredients changed",
         identity: {
           name: "New name",
           description: "New short explanation",
@@ -2154,6 +2164,15 @@ const en: MessageSchema = {
         notYet: "This is not possible here yet. The default applies.",
         slot: "A click adds it at the end of “{name}” in the flow below, or drag the row into the place.",
         device: "Device",
+        /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
+        self: {
+          automation: "this automation",
+          script: "this script",
+        },
+        selfWhy: {
+          automation: "An automation cannot start itself.",
+          script: "A script cannot start itself.",
+        },
         noArea: "No area",
       },
     },

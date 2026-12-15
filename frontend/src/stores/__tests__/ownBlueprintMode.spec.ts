@@ -125,4 +125,22 @@ describe("the mode row of an own blueprint (0.17.0 demo finding 2)", () => {
 
     expect(namedFlow(plainCopy(draft.recipe)).mode).toBe("queued");
   });
+
+  it("names a new order of the ingredients in the save line, and 'Verwerfen' brings it back (Fund 22)", async () => {
+    const { own, draft } = await saved();
+    const keys = () => draft.recipe.ingredients.map((item) => item.key);
+    const before = keys();
+    expect(before.length).toBeGreaterThan(1);
+
+    own.moveTile(draft, { key: before[1]!, target: before[0]!, side: "before" });
+
+    expect(keys()).toEqual([before[1], before[0], ...before.slice(2)]);
+    expect(ownChanges(draft)).toEqual([{ kind: "order" }]);
+    expect(wordsOf(ownChanges(draft))).toEqual(["Reihenfolge der Zutaten geändert"]);
+    expect(own.isDirty(draft)).toBe(true);
+
+    own.discard(draft);
+    expect(keys()).toEqual(before);
+    expect(ownChanges(draft)).toEqual([]);
+  });
 });

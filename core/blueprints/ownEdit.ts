@@ -274,6 +274,66 @@ function mapIngredient(
   };
 }
 
+// ---- The order of the ingredients (0.17.0, Fund 22) --------------------------------------------
+
+/** Which side of its neighbour an ingredient is put on. */
+export type MoveSide = "before" | "after";
+
+export type IngredientMove = { key: string; target: string; side: MoveSide };
+
+/**
+ * Why an ingredient cannot go next to another: it is that one itself, or the two sit in different
+ * sections of the blueprint (a section is a group of its own in HA's form).
+ */
+export const MOVE_REFUSAL = { self: "self", section: "section", unknown: "unknown" } as const;
+export type MoveRefusal = (typeof MOVE_REFUSAL)[keyof typeof MOVE_REFUSAL];
+
+function reordered(list: readonly string[], { key, target, side }: IngredientMove): string[] {
+  const rest = list.filter((item) => item !== key);
+  const at = rest.indexOf(target);
+  if (at < 0) return [...list];
+  rest.splice(side === "before" ? at : at + 1, 0, key);
+  return rest;
+}
+
+/** Whether an ingredient may go next to another, and if not, why. */
+export function moveRefusal(
+  recipe: Recipe,
+  { key, target }: Pick<IngredientMove, "key" | "target">,
+): MoveRefusal | null {
+  const own = recipe.ingredients.find((item) => item.key === key);
+  const next = recipe.ingredients.find((item) => item.key === target);
+  if (!own || !next) return MOVE_REFUSAL.unknown;
+  if (key === target) return MOVE_REFUSAL.self;
+  return own.section === next.section ? null : MOVE_REFUSAL.section;
+}
+
+/**
+ * Puts an ingredient before or after another. The order of `ingredients` is the order of the
+ * blueprint's `input:` in HA, so HA's own form shows it the same way; inside a section the
+ * section's own list of inputs says it. A refused move answers the recipe as it was.
+ */
+export function moveIngredient(recipe: Recipe, move: IngredientMove): Recipe {
+  if (moveRefusal(recipe, move) !== null) return recipe;
+  const byKey = new Map(recipe.ingredients.map((item) => [item.key, item]));
+  const section = byKey.get(move.key)?.section ?? null;
+  const order = reordered(
+    recipe.ingredients.map((item) => item.key),
+    move,
+  );
+
+  return {
+    ...recipe,
+    ingredients: order.flatMap((key) => {
+      const item = byKey.get(key);
+      return item ? [item] : [];
+    }),
+    sections: recipe.sections.map((item) =>
+      item.key === section ? { ...item, inputs: reordered(item.inputs, move) } : item,
+    ),
+  };
+}
+
 // ---- Places for own steps (0.17-Fund 15) -------------------------------------------------------
 
 /** The selector of a place for own steps HomeAce makes: HA's action selector, no options. */

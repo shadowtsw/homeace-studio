@@ -145,6 +145,7 @@
               :key="row.id"
               :row="row"
               :is-chosen="chosen.includes(row.id)"
+              v-bind="selfOf(row.id)"
               :area-name="null"
               @toggle="toggle(row.id)"
             />
@@ -156,6 +157,7 @@
             :key="row.id"
             :row="row"
             :is-chosen="chosen.includes(row.id)"
+            v-bind="selfOf(row.id)"
             :area-name="areaName(row.areaId)"
             @toggle="toggle(row.id)"
           />
@@ -192,6 +194,7 @@
             :key="row.id"
             :row="row"
             :is-chosen="chosen.includes(row.id)"
+            v-bind="selfOf(row.id)"
             :area-name="null"
             @toggle="toggle(row.id)"
           />
@@ -205,6 +208,7 @@
               :key="row.id"
               :row="row"
               :is-chosen="chosen.includes(row.id)"
+              v-bind="selfOf(row.id)"
               :area-name="areaName(row.areaId)"
               @toggle="toggle(row.id)"
             />
@@ -324,6 +328,19 @@ const value = computed(() =>
 /** A place for own steps: the list offers what can become a step there (Fund 21). */
 const slotSection = computed(() => (ingredient.value ? slotSectionOf(ingredient.value) : null));
 const isSlot = computed(() => ingredient.value?.field === FIELD_KIND.slot && !!slotSection.value);
+/**
+ * The open entry itself in the list of a place for its own steps (A4): it would start itself, so
+ * its row says "diese Automation" and why it cannot be taken (0.17.0, Fund 21).
+ */
+function selfOf(id: string): { selfWhy?: string; selfLabel?: string } {
+  const own = current.value?.entityId;
+  if (!isSlot.value || !own || own !== id) return {};
+  const kind = own.startsWith("script.") ? "script" : "automation";
+  return {
+    selfWhy: t(`blueprints.fill.list.selfWhy.${kind}`),
+    selfLabel: t(`blueprints.fill.list.self.${kind}`),
+  };
+}
 const helperUse = computed(() =>
   current.value && ingredient.value && !isPickable(ingredient.value) && !isSlot.value
     ? helperUseOf({ recipe: current.value.recipe, ingredient: ingredient.value })

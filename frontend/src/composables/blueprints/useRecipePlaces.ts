@@ -1,4 +1,4 @@
-import { computed, onBeforeUnmount, ref, watch, type ComputedRef, type Ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, watch, type ComputedRef, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type { RecipeZone } from "@/components/blueprints/RecipeCard.vue";
@@ -10,12 +10,23 @@ import {
   useDragSession,
   type DropZone,
 } from "@/composables/dragDrop/useDragSession";
-import { fixLockOf, modeOf, PLACE_MODE, placesOf, type PlaceMode } from "@/core/blueprints/ownEdit";
+import {
+  fixLockOf,
+  MOVE_REFUSAL,
+  modeOf,
+  moveRefusal,
+  PLACE_MODE,
+  placesOf,
+  type IngredientMove,
+  type PlaceMode,
+} from "@/core/blueprints/ownEdit";
 import type { Ingredient } from "@/core/blueprints/recipe";
 import { useContextMenuStore } from "@/stores/contextMenuStore";
 import { useOwnBlueprintStore, type OwnDraft } from "@/stores/ownBlueprintStore";
 import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
+import { flashElement } from "@/utils/flash";
 import { placeMenu } from "@/utils/blueprints/placeMenu";
+import { moveByOne, moveToIndex, placeAt, type TileLine } from "@/utils/blueprints/tileOrder";
 
 /** The window at a tile of the recipe card: `in:<key>` or `fx:<path>`. */
 export type TileWindow = { id: string; anchor: HTMLElement; isNameFocused?: boolean };
@@ -118,7 +129,11 @@ export function useRecipePlaces({
 
   // ---- Dragging a place into a group of the card ----
 
-  const overZone = ref<RecipeZone | null>(null);
+  /** The zone under the pointer, as `<zone>|<group>`. */
+  const overZone = ref<string | null>(null);
+  /** Where a dragged tile would stand in its group (Fund 22): a bar in the window's coordinates. */
+  const line = ref<TileLine | null>(null);
+  let pending: IngredientMove | null = null;
   const placeDrag = computed(() =>
     dragSession.active.value?.kind === DRAG_KIND.place ? dragSession.active.value : null,
   );
@@ -126,6 +141,84 @@ export function useRecipePlaces({
   function placeName(id: string): string {
     if (id.startsWith("fx:")) return fixedByPath.value.get(id.slice(3))?.title ?? "";
     return byKey.value.get(id.slice(3))?.name ?? "";
+  }
+
+  // ---- The order of the tiles inside their group (Fund 22) ----
+
+  /** The tiles that stand together with a tile in the card (the page's own boxes). */
+  type TileGroup = { id: string; big: string; keys: string[]; container: HTMLElement };
+
+  function tileGroupOf(key: string): TileGroup | null {
+    const tile = document.querySelector<HTMLElement>(`[data-tile="${CSS.escape(key)}"]`);
+    const container = tile?.closest<HTMLElement>("[data-reorder-group]") ?? null;
+    return container ? tileGroupIn(container) : null;
+  }
+
+  function tileGroupIn(container: HTMLElement): TileGroup {
+    const id = container.dataset.reorderGroup ?? "";
+    const keys = [...container.querySelectorAll<HTMLElement>(":scope > [data-tile]")].map(
+      (tile) => tile.dataset.tile ?? "",
+    );
+    return { id, big: id.split(":")[0] ?? id, keys, container };
+  }
+
+  /** The group of a dragged tile of the card; null for a fixed value or a tile out of sight. */
+  function dragGroupOf(drag: { kind: string; id: string }): TileGroup | null {
+    if (drag.kind !== DRAG_KIND.place || !drag.id.startsWith("in:")) return null;
+    return tileGroupOf(drag.id.slice(3));
+  }
+
+  /** The bigger group a drop place stands for: the one the card calls it. */
+  function bigGroupOf(name: RecipeZone, group?: string): string {
+    return group ?? (name === "required" ? "need" : name === "fixed" ? "fixed" : "settings");
+  }
+
+  /** Why a tile may not go to the place (grey), or the move; the line is set on the way. */
+  function overOwnGroup(
+    drag: { id: string },
+    group: TileGroup,
+    point: { element: Element; x: number; y: number },
+  ): { text: string; isOk: boolean } {
+    pending = null;
+    line.value = null;
+    const key = drag.id.slice(3);
+    // Another section of the settings is a group of its own in HA's form
+    const hit = point.element.closest<HTMLElement>("[data-reorder-group]");
+    if (hit && hit.dataset.reorderGroup !== group.id) {
+      return { text: t("blueprints.own.order.section"), isOk: false };
+    }
+    const boxes = [...group.container.querySelectorAll<HTMLElement>(":scope > [data-tile]")].map(
+      (tile) => tile.getBoundingClientRect(),
+    );
+    const spot = placeAt({ boxes, x: point.x, y: point.y });
+    const move = spot ? moveToIndex({ keys: group.keys, key, at: spot.at }) : null;
+    if (!spot || !move) return { text: t("blueprints.own.order.same"), isOk: false };
+    const refusal = draftRefusal(move);
+    if (refusal) return { text: refusal, isOk: false };
+    pending = move;
+    line.value = spot.line;
+    return { text: t("blueprints.own.order.sign"), isOk: true };
+  }
+
+  /** The draft's own check (a section of HA's form), in words; null when the move is fine. */
+  function draftRefusal(move: IngredientMove): string | null {
+    const current = draft();
+    if (!current) return t("blueprints.own.order.same");
+    const refusal = moveRefusal(current.recipe, move);
+    if (refusal === MOVE_REFUSAL.section) return t("blueprints.own.order.section");
+    return refusal ? t("blueprints.own.order.same") : null;
+  }
+
+  /** Puts the tile where the move says; the tile blinks there. */
+  function applyMove(move: IngredientMove): void {
+    const current = draft();
+    if (!current || draftRefusal(move)) return;
+    own.moveTile(current, move);
+    void nextTick(() => {
+      const moved = document.querySelector<HTMLElement>(`[data-tile="${CSS.escape(move.key)}"]`);
+      moved?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      flashElement(moved);
+    });
   }
 
   function pressPlace(event: PointerEvent, id: string): void {
@@ -138,45 +231,81 @@ export function useRecipePlaces({
     }));
   }
 
-  const zones = Object.fromEntries(
-    (Object.keys(ZONE_MODE) as RecipeZone[]).map((name): [RecipeZone, DropZone] => [
-      name,
-      {
-        ready(drag) {
-          if (refusalKeyOf(drag.kind)) return DROP_READY.no;
-          if (drag.kind !== DRAG_KIND.place) return DROP_READY.none;
-          return canMode(drag.id, ZONE_MODE[name]).isOk ? DROP_READY.ok : DROP_READY.no;
-        },
-        over(drag) {
-          // A device of the fill list never goes into a group of an own blueprint, nor a blueprint
-          const refusal = refusalKeyOf(drag.kind);
-          if (refusal) return { text: t(refusal), isOk: false, isSingle: true };
-          if (drag.kind !== DRAG_KIND.place) return null;
-          overZone.value = name;
-          const answer = canMode(drag.id, ZONE_MODE[name]);
-          return { text: answer.text, isOk: answer.isOk, isSingle: true };
-        },
-        leave() {
-          if (overZone.value === name) overZone.value = null;
-        },
-        drop(drag) {
-          overZone.value = null;
-          if (drag.kind !== DRAG_KIND.place) return;
-          applyMode(drag.id, ZONE_MODE[name]);
-        },
-      },
-    ]),
-  ) as Record<RecipeZone, DropZone>;
+  /** One drop place per group of the card: the page asks `zoneOf(zone, group)` for each. */
+  const zones = new Map<string, DropZone>();
 
-  function zoneOf(name: RecipeZone): DropZone {
-    return zones[name];
+  function makeZone(name: RecipeZone, group: string): DropZone {
+    const key = `${name}|${group}`;
+    return {
+      ready(drag) {
+        if (refusalKeyOf(drag.kind)) return DROP_READY.no;
+        if (drag.kind !== DRAG_KIND.place) return DROP_READY.none;
+        const mine = dragGroupOf(drag);
+        // Its own group: the tiles stand in a new order there (needs another tile to pass)
+        if (mine?.big === group) return mine.keys.length > 1 ? DROP_READY.ok : DROP_READY.no;
+        return canMode(drag.id, ZONE_MODE[name]).isOk ? DROP_READY.ok : DROP_READY.no;
+      },
+      over(drag, point) {
+        // A device of the fill list never goes into a group of an own blueprint, nor a blueprint
+        const refusal = refusalKeyOf(drag.kind);
+        if (refusal) return { text: t(refusal), isOk: false, isSingle: true };
+        if (drag.kind !== DRAG_KIND.place) return null;
+        overZone.value = key;
+        const mine = dragGroupOf(drag);
+        if (mine?.big === group) {
+          return { ...overOwnGroup(drag, mine, point), isSingle: true };
+        }
+        pending = null;
+        line.value = null;
+        const answer = canMode(drag.id, ZONE_MODE[name]);
+        // The same mode in the other group: "Optional" holds both, what a tile is decides its kind
+        if (mine && modeNow(drag.id) === ZONE_MODE[name]) {
+          return { text: t("blueprints.own.order.kind"), isOk: false, isSingle: true };
+        }
+        return { text: answer.text, isOk: answer.isOk, isSingle: true };
+      },
+      leave() {
+        if (overZone.value === key) overZone.value = null;
+        pending = null;
+        line.value = null;
+      },
+      drop(drag) {
+        overZone.value = null;
+        const move = pending;
+        pending = null;
+        line.value = null;
+        if (drag.kind !== DRAG_KIND.place) return;
+        if (move && dragGroupOf(drag)?.big === group) {
+          applyMove(move);
+          return;
+        }
+        applyMode(drag.id, ZONE_MODE[name]);
+      },
+    };
   }
 
-  function zoneClass(name: RecipeZone): string {
+  function zoneOf(name: RecipeZone, group?: string): DropZone {
+    const big = bigGroupOf(name, group);
+    const key = `${name}|${big}`;
+    const known = zones.get(key);
+    if (known) return known;
+    const made = makeZone(name, big);
+    zones.set(key, made);
+    return made;
+  }
+
+  function zoneClass(name: RecipeZone, group?: string): string {
     const drag = placeDrag.value;
     if (!drag) return "";
+    const big = bigGroupOf(name, group);
+    const mine = dragGroupOf(drag);
+    const key = `${name}|${big}`;
+    if (mine?.big === big) {
+      if (mine.keys.length < 2) return "is-drop-no";
+      return overZone.value === key ? "is-drop-ok is-drop-over" : "is-drop-ok";
+    }
     if (!canMode(drag.id, ZONE_MODE[name]).isOk) return "is-drop-no";
-    return overZone.value === name ? "is-drop-ok is-drop-over" : "is-drop-ok";
+    return overZone.value === key ? "is-drop-ok is-drop-over" : "is-drop-ok";
   }
 
   /** A tile of an own blueprint: its context menu, and a press may drag it. */
@@ -204,10 +333,22 @@ export function useRecipePlaces({
         sub: !answer.isOk && !isNow ? answer.text : undefined,
       };
     });
+    // One tile forward or back in its group, where there is room (Fund 22)
+    const group = id.startsWith("in:") ? tileGroupOf(id.slice(3)) : null;
+    const key = id.slice(3);
+    const order = [
+      ...(group && moveByOne({ keys: group.keys, key, direction: -1 })
+        ? [{ id: "forward", label: t("blueprints.own.order.forward"), icon: "mdi-arrow-up" }]
+        : []),
+      ...(group && moveByOne({ keys: group.keys, key, direction: 1 })
+        ? [{ id: "back", label: t("blueprints.own.order.back"), icon: "mdi-arrow-down" }]
+        : []),
+    ];
     return {
       title: placeName(id),
       items: [
         ...lines,
+        ...order,
         { id: "edit", label: t("blueprints.own.editPlace"), icon: "mdi-pencil-outline" },
       ],
       onPick: (picked: string) => {
@@ -223,8 +364,17 @@ export function useRecipePlaces({
           openWindowAt(id);
           return;
         }
-        const line = lines.find((item) => item.id === picked);
-        if (line && !line.isDisabled && !line.icon) applyMode(id, picked as PlaceMode);
+        if ((picked === "forward" || picked === "back") && group) {
+          const move = moveByOne({
+            keys: group.keys,
+            key,
+            direction: picked === "forward" ? -1 : 1,
+          });
+          if (move) applyMove(move);
+          return;
+        }
+        const chosen = lines.find((item) => item.id === picked);
+        if (chosen && !chosen.isDisabled && !chosen.icon) applyMode(id, picked as PlaceMode);
       },
     };
   }
@@ -241,5 +391,5 @@ export function useRecipePlaces({
     if (placeMenu.value === menuOf) placeMenu.value = null;
   });
 
-  return { applyMode, pressPlace, zoneOf, zoneClass, tileAttrs };
+  return { applyMode, pressPlace, zoneOf, zoneClass, tileAttrs, line };
 }

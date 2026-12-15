@@ -9,6 +9,7 @@
         'recipe-tile--need': isRequired,
         'recipe-tile--marked': isMarked,
         'recipe-tile--filling': isFilling,
+        'recipe-tile--lifted': isLifted,
       },
       tone ? `recipe-tile--${tone}` : '',
     ]"
@@ -44,6 +45,7 @@
 import { computed, inject, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { useDragSession } from "@/composables/dragDrop/useDragSession";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { INGREDIENT_ROLE, type Ingredient } from "@/core/blueprints/recipe";
 import { useLookupsStore } from "@/stores/lookupsStore";
@@ -88,6 +90,9 @@ const { t } = useI18n();
 const lookups = useLookupsStore();
 const flowTexts = useFlowTexts();
 const tile = ref<HTMLElement | null>(null);
+/** A tile being dragged stays pale at its place, like a row of the list (Fund 22). */
+const session = useDragSession();
+const isLifted = computed(() => session.lifted.value.has(`in:${props.ingredient.key}`));
 
 const isRequired = computed(() => props.ingredient.role === INGREDIENT_ROLE.required);
 /** The page's places for own steps (RecipeView), for what an empty one runs. */
@@ -107,6 +112,7 @@ const defaultText = computed(
 <style scoped>
 .recipe-tile {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 3px;
   min-width: 0;
@@ -122,6 +128,11 @@ const defaultText = computed(
 
 .recipe-tile:hover {
   background: var(--hover);
+}
+
+.recipe-tile--lifted,
+.recipe-tile--lifted:hover {
+  opacity: 0.4;
 }
 
 .recipe-tile--need {
@@ -155,13 +166,14 @@ const defaultText = computed(
   font-weight: 600;
 }
 
+/* A long name wraps inside the tile (Fund 24); the name never pushes the tile wider */
 .recipe-tile__name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .recipe-tile__value {
+  min-width: 0;
   overflow-wrap: anywhere;
   font-size: 14px;
   font-weight: 600;

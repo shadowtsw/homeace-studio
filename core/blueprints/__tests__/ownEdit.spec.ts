@@ -8,6 +8,9 @@ import {
   fixLockOf,
   fixPlace,
   keysInUse,
+  MOVE_REFUSAL,
+  moveIngredient,
+  moveRefusal,
   newThingIngredient,
   onlyUsedIn,
   openPlace,
@@ -185,5 +188,57 @@ describe("newThingIngredient", () => {
     });
     expect(key).toBe("lampe");
     expect(ingredient(recipe, "lampe")).toMatchObject({ role: "required", field: "thing" });
+  });
+});
+
+describe("moveIngredient (Fund 22)", () => {
+  const keys = (recipe: Recipe) => recipe.ingredients.map((item) => item.key);
+  const inputKeys = (recipe: Recipe) => readRecipeAsBlueprint(recipe).inputs.map((i) => i.key);
+
+  it("puts an ingredient before or after another, the rest keeps its order", () => {
+    const recipe = motionRecipe();
+    expect(keys(recipe)).toEqual(["motion", "light", "wait", "lux_limit", "extra"]);
+    const before = moveIngredient(recipe, { key: "light", target: "motion", side: "before" });
+    expect(keys(before)).toEqual(["light", "motion", "wait", "lux_limit", "extra"]);
+    const after = moveIngredient(recipe, { key: "motion", target: "light", side: "after" });
+    expect(keys(after)).toEqual(["light", "motion", "wait", "lux_limit", "extra"]);
+    const last = moveIngredient(recipe, { key: "motion", target: "extra", side: "after" });
+    expect(keys(last)).toEqual(["light", "wait", "lux_limit", "extra", "motion"]);
+  });
+
+  it("leaves the given recipe as it was", () => {
+    const recipe = motionRecipe();
+    const before = JSON.stringify(recipe);
+    moveIngredient(recipe, { key: "light", target: "motion", side: "before" });
+    expect(JSON.stringify(recipe)).toBe(before);
+  });
+
+  it("writes the new order into the blueprint HA reads", () => {
+    const moved = moveIngredient(motionRecipe(), {
+      key: "light",
+      target: "motion",
+      side: "before",
+    });
+    expect(inputKeys(moved)).toEqual(["light", "motion", "wait", "lux_limit", "extra"]);
+  });
+
+  it("changes the order inside a section through the section's own list", () => {
+    const moved = moveIngredient(motionRecipe(), {
+      key: "lux_limit",
+      target: "wait",
+      side: "before",
+    });
+    expect(moved.sections[0]?.inputs).toEqual(["lux_limit", "wait"]);
+    expect(readRecipeAsBlueprint(moved).sections[0]?.inputs).toEqual(["lux_limit", "wait"]);
+    expect(inputKeys(moved)).toEqual(["motion", "light", "lux_limit", "wait", "extra"]);
+  });
+
+  it("refuses itself, unknown keys and another section, and answers the same recipe", () => {
+    const recipe = motionRecipe();
+    expect(moveRefusal(recipe, { key: "wait", target: "wait" })).toBe(MOVE_REFUSAL.self);
+    expect(moveRefusal(recipe, { key: "wait", target: "nope" })).toBe(MOVE_REFUSAL.unknown);
+    expect(moveRefusal(recipe, { key: "wait", target: "motion" })).toBe(MOVE_REFUSAL.section);
+    expect(moveRefusal(recipe, { key: "motion", target: "light" })).toBeNull();
+    expect(moveIngredient(recipe, { key: "wait", target: "motion", side: "before" })).toBe(recipe);
   });
 });

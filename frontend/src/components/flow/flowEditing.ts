@@ -48,6 +48,13 @@ export const FLOW_RUN_STATES: InjectionKey<ComputedRef<ReadonlyMap<string, Block
 export const FLOW_FOLDS: InjectionKey<FlowFolds> = Symbol("flowFolds");
 
 /**
+ * The names of the entities the flow's triggers watch (0.17.0, Fund 23): a folded block's condition
+ * leaves them out, since the triggers say them already.
+ */
+export const FLOW_TRIGGER_THINGS: InjectionKey<ComputedRef<ReadonlySet<string>>> =
+  Symbol("flowTriggerThings");
+
+/**
  * The line under an event trigger of an entity that sends values (0.17.0, Fund 18), by block id:
  * what "Dann" checks, or that it comes for every value.
  */

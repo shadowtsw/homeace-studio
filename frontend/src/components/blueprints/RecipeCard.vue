@@ -19,16 +19,16 @@
 
     <section
       v-if="form.need.length > 0 || isAuthoring"
-      v-drop-zone="zoneOf?.('required') ?? null"
+      v-drop-zone="zoneOf?.('required', 'need') ?? null"
       class="recipe-card__group"
-      :class="zoneClass?.('required')"
+      :class="zoneClass?.('required', 'need')"
       data-recipe-zone="required"
     >
       <h3 class="recipe-card__title">{{ t("blueprints.card.need") }}</h3>
       <p v-if="form.need.length === 0" class="recipe-card__drop-hint">
         {{ t("blueprints.own.dropRequired") }}
       </p>
-      <div v-else class="recipe-card__tiles">
+      <div v-else class="recipe-card__tiles" data-reorder-group="need">
         <RecipeTile
           v-for="key in form.need"
           :key="key"
@@ -51,9 +51,9 @@
 
     <section
       v-if="shownPlug.length > 0"
-      v-drop-zone="zoneOf?.('optional') ?? null"
+      v-drop-zone="zoneOf?.('optional', 'plug') ?? null"
       class="recipe-card__group"
-      :class="zoneClass?.('optional')"
+      :class="zoneClass?.('optional', 'plug')"
       data-recipe-zone="optional"
     >
       <button
@@ -68,7 +68,7 @@
           t("blueprints.card.plugHint", { count: form.plug.length }, form.plug.length)
         }}</small>
       </button>
-      <div v-if="isPlugOpen" class="recipe-card__tiles">
+      <div v-if="isPlugOpen" class="recipe-card__tiles" data-reorder-group="plug">
         <RecipeTile
           v-for="key in shownPlug"
           :key="key"
@@ -91,9 +91,9 @@
 
     <section
       v-if="settingsCount > 0 || isAuthoring"
-      v-drop-zone="zoneOf?.('optional') ?? null"
+      v-drop-zone="zoneOf?.('optional', 'settings') ?? null"
       class="recipe-card__group"
-      :class="zoneClass?.('optional')"
+      :class="zoneClass?.('optional', 'settings')"
       data-recipe-zone="optional"
     >
       <div class="recipe-card__head">
@@ -128,7 +128,11 @@
           <span>{{ sectionName(section.key) }}</span>
           <small>{{ section.fields.length }}</small>
         </button>
-        <div v-if="section.key === null || isSectionOpen(section.key)" class="recipe-card__tiles">
+        <div
+          v-if="section.key === null || isSectionOpen(section.key)"
+          class="recipe-card__tiles"
+          :data-reorder-group="`settings:${section.key ?? '-'}`"
+        >
           <RecipeTile
             v-for="key in section.fields"
             :key="key"
@@ -159,9 +163,9 @@
     <!-- What the author fixed: every automation has it (dummy version 69); the third drop place -->
     <section
       v-if="fixed && (fixed.length > 0 || isAuthoring) && !isFilling"
-      v-drop-zone="zoneOf?.('fixed') ?? null"
+      v-drop-zone="zoneOf?.('fixed', 'fixed') ?? null"
       class="recipe-card__group"
-      :class="zoneClass?.('fixed')"
+      :class="zoneClass?.('fixed', 'fixed')"
       data-recipe-zone="fixed"
     >
       <button
@@ -237,9 +241,9 @@ const props = defineProps<{
   /** An own blueprint being edited: groups are drop places, empty ones say what goes there. */
   isAuthoring?: boolean;
   /** The drop place of a group: required ("Das brauchst du"), optional, fixed. */
-  zoneOf?: (zone: RecipeZone) => DropZone | null;
+  zoneOf?: (zone: RecipeZone, group: string) => DropZone | null;
   /** How a group looks while a place is dragged (lights up, steps back, under the pointer). */
-  zoneClass?: (zone: RecipeZone) => string;
+  zoneClass?: (zone: RecipeZone, group: string) => string;
   /** Context menu and drag of a tile (`in:<key>` / `fx:<path>`). */
   tileAttrs?: (place: string) => Record<string, unknown>;
   /** Filling in: each tile takes rows of the list dropped on it (0.17-Fund 2). */

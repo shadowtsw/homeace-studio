@@ -115,6 +115,7 @@ blueprint.
 | "Nur sichtbar, wenn …" of an ingredient (`visible`), in the tile's window | `utils/blueprints/visibleText.ts`, `IngredientWindow.vue` |
 | Drafts of own blueprints (B new, E existing): modes, words, flow changes, save, switch over | `stores/ownBlueprintStore.ts` |
 | B page ("Blueprint daraus machen"): name, recipe, save line, then "umstellen" | `components/blueprints/OwnBlueprintNew.vue` (opened from `EntryDetailHeader.vue` and the entry's context menu, shown by `StudioDetail.vue`) |
+| The order of the ingredients (Fund 22): tiles dragged within their group, "Nach vorne / Nach hinten" in a tile's menu | `useRecipePlaces.ts` (zones per group, line, menu), `RecipeCard.vue` (`data-reorder-group`), `utils/blueprints/tileOrder.ts` (place under the pointer, the move), `core/blueprints/ownEdit.ts` (`moveIngredient`), `ownBlueprintStore.moveTile` |
 | Editing on the recipe page: drag zones, "Fest eingestellt", window with mode switch, context menu on places | `RecipeView.vue` with `composables/blueprints/useRecipePlaces.ts` (modes, dragging, context menu) and `useRecipeFlowEdit.ts` (flow editor: changes, "Welche Zutat?", "Wert ändern"), `RecipeCard.vue`, `FixedTile.vue`, `IngredientWindow.vue`, `utils/blueprints/placeMenu.ts` |
 | Fixed values in the flow (chips with an editor; a value with two kinds as its fixed kind, R36-6: "unter 30" → number, "um 07:00:00" → time, several times and "ist / ist nicht" stay fixed; for a state the value editor of the recipe page says why, `isFixedState` → `FlowView` → `ChipEditorPopover` `note`, owner 13.12.), marker flow back to `!input` | `utils/blueprints/ownPlaces.ts` (`placeSelector`, `isFixedState`), `unmarkedFlow` in `utils/blueprints/recipeFlow.ts` |
 | The save line's list of changes | `utils/blueprints/ownChanges.ts`, `composables/blueprints/useOwnChangeText.ts` |
@@ -230,6 +231,32 @@ registers itself in the fill store (`registerSlotEnd`); the click calls `appendT
 script asks "Ausführen" / "Starten"), anchored at the lane's "+", the new step flashes. The click
 always means the end of the lane's own list; "Wohin genau?" is a question of the drop only. Rows are
 never ticked (steps repeat). On a phone the click first brings up the detail (`openDetail`).
+
+**The order of the ingredients** (0.17.0, Fund 22, own blueprint and "Blueprint daraus machen"): the
+order of `recipe.ingredients` is the order of `input:` in HA's blueprint (a section stands where its
+first input stands, inside it `section.inputs` says it), so HA's own form shows the same order.
+`moveIngredient` (core) puts one before or after another and answers the recipe as it was when that
+is refused (itself; another section, `moveRefusal`). A tile of the card is grabbed anywhere (10 px,
+`useRecipePlaces.pressPlace`); its **group** is the tiles container it stands in
+(`data-reorder-group`: `need`, `plug`, `settings:<section>`; "Fest eingestellt" tiles have none).
+Over its own group it lights dashed, a bar between two tiles shows the place (`placeAt`, a vertical bar
+in a row of tiles, a horizontal one in a column; the line of the flow, `.flow-insert-line`), the sign
+says "Loslassen: hierher setzen" or, grey, "Steht schon hier"; letting go moves it and the tile
+flashes; the tile being dragged stays pale (`recipe-tile--lifted`). Over another group of the same
+mode (a device tile over "Einstellungen") or another section: grey with the reason. **Dropping a tile
+on a group of another mode still changes its mode** (Pflicht / Optional / Fest, as before 0.17.0
+Fund 22; there is no position then). "Nach vorne / Nach hinten" (the tile's context menu, long press on
+a phone) move it one place in its group, only where there is room. "Verwerfen" brings the old order
+back; the save line says "Reihenfolge der Zutaten geändert" (`ownChanges` kind `order`). Read-only
+blueprints (HA's, imported ones) have no tile drag.
+
+**The open entry in that list** (A4, 0.17.0, Fund 21): an automation or script that changes its own
+values finds itself among the rows; put in as a step it would start itself. Its row (`FillSession.entityId`
+→ `selfOf` in `BlueprintFillList`) is pale with the label "diese Automation" / "dieses Skript" (the
+small label of the entity list's rows, "deaktiviert", "Mitglied"); a click does not put it in but
+says why in place of the second line (`useBlockedReason`, Fund 19: "Eine Automation kann sich nicht
+selbst starten."); dragged, the lane refuses it in grey with the same sentence (`useFlowEntityDrop`
+option `selfWhy`, `selfId` = the entry). Only in the list of a place for own steps.
 
 **A YAML field** (point 6): an input whose selector has no field (`FIELD_KIND.yaml`, e.g. `object`)
 shows a code editor in the list column (`FillYamlField` with `CodeEditor`). 450 ms after typing →
