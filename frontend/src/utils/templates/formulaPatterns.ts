@@ -208,12 +208,9 @@ export function snippetFor({
   kind: SnippetKind;
   isEmpty: boolean;
 }): string {
-  const read =
-    kind === "number"
-      ? `states('${entityId}') | float`
-      : kind === "onOff"
-        ? `is_state('${entityId}', 'on')`
-        : `states('${entityId}')`;
+  let read = `states('${entityId}')`;
+  if (kind === "number") read = `states('${entityId}') | float`;
+  else if (kind === "onOff") read = `is_state('${entityId}', 'on')`;
 
   return isEmpty ? `{{ ${read} }}` : read;
 }

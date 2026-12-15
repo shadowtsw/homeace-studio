@@ -109,12 +109,9 @@ export function checkYamlValue(text: string): YamlValueCheck {
   // `!input` belongs to a blueprint's own text, never to a value (cleanValues refuses its key)
   const clean = cleanValues({ values: { value: read.tree }, keys: ["value"] });
   if (!clean.isOk) {
-    const code =
-      clean.problem === VALUES_PROBLEM.limit
-        ? GATE_PROBLEM.limit
-        : hasInputTag(read.tree)
-          ? GATE_PROBLEM.forbiddenTag
-          : GATE_PROBLEM.wrongType;
+    if (clean.problem === VALUES_PROBLEM.limit)
+      return refuse({ code: GATE_PROBLEM.limit, path: "" });
+    const code = hasInputTag(read.tree) ? GATE_PROBLEM.forbiddenTag : GATE_PROBLEM.wrongType;
     return refuse({ code, path: "" });
   }
   return { isOk: true, value: clean.values.value ?? null };

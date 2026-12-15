@@ -123,6 +123,6 @@ describe("applyScheduleState (demo)", () => {
     expect(state?.attributes.friendly_name).toBe("Heizung");
     expect(state?.attributes.icon).toBe("mdi:radiator");
     expect(state?.attributes).not.toHaveProperty("stale");
-    expect(state?.attributes.editable).toBe(true);
+    expect(state?.attributes).toHaveProperty("editable", true);
   });
 });

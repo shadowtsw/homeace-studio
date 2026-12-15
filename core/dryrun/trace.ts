@@ -204,12 +204,9 @@ export function markBlock(
   if (run.depth > MAX_DEPTH) return;
 
   record(run, { path, section, status, ...(reasonCode ? { reason: reason(reasonCode) } : {}) });
-  const children =
-    section === SECTION.action && isRecord(value)
-      ? actionChildren(value, path)
-      : section === SECTION.condition
-        ? conditionChildren(value, path)
-        : [];
+  let children: Children[] = [];
+  if (section === SECTION.action && isRecord(value)) children = actionChildren(value, path);
+  else if (section === SECTION.condition) children = conditionChildren(value, path);
   deeper(run, () => {
     for (const child of children) markList(run, { ...child, status, reasonCode });
   });

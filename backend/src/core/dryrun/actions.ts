@@ -11,6 +11,7 @@ import {
   WAIT_ANSWER,
   type CallKind,
   type Reason,
+  type ReasonCode,
   type Section,
   type StepStatus,
 } from "./dryrunFormat";
@@ -224,7 +225,9 @@ function runIf(run: Run, raw: Raw, path: string): End | null {
   const verdict = checkAll(run, { value: raw.if, path: join(path, "if"), stopsAtError: true });
   const isThen = verdict === VERDICT.pass;
   const hasElse = raw.else !== undefined;
-  const code = isThen ? REASON.thenTaken : hasElse ? REASON.elseTaken : REASON.noBranch;
+  let code: ReasonCode = REASON.noBranch;
+  if (isThen) code = REASON.thenTaken;
+  else if (hasElse) code = REASON.elseTaken;
   noteRan(run, path, reason(code));
 
   const [taken, other] = isThen ? ["then", "else"] : ["else", "then"];

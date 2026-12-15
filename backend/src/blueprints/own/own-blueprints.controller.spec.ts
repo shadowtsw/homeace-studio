@@ -62,13 +62,13 @@ describe("OwnBlueprintsController", () => {
     it("drops nothing and writes the copy in the default language unless told otherwise", async () => {
       const { service, controller } = setup();
 
-      await controller.update({ ...ref, recipe, note: "n", stayOn: [1] }, ANNA);
+      await controller.update({ ...ref, recipe, note: "n", stayOn: ["automation.old"] }, ANNA);
 
       expect(service.update).toHaveBeenCalledWith({
         ...ref,
         recipe,
         note: "n",
-        stayOn: [1],
+        stayOn: ["automation.old"],
         allowDrop: [],
         language: DEFAULT_COPY_LANGUAGE,
         user: anna,
