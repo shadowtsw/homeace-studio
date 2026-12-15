@@ -1,4 +1,4 @@
-import { computed, nextTick, onBeforeUnmount, ref, watch, type ComputedRef, type Ref } from "vue";
+import { computed, nextTick, onScopeDispose, ref, watch, type ComputedRef, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type { RecipeZone } from "@/components/blueprints/RecipeCard.vue";
@@ -387,7 +387,7 @@ export function useRecipePlaces({
     },
     { immediate: true },
   );
-  onBeforeUnmount(() => {
+  onScopeDispose(() => {
     if (placeMenu.value === menuOf) placeMenu.value = null;
   });
 
