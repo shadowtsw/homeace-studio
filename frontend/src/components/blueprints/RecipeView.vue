@@ -36,16 +36,16 @@
         v-if="isFilling"
         type="button"
         class="recipe-view__fold"
-        :aria-expanded="isFlowOpen"
+        :aria-expanded="isFlowShown"
         data-recipe-flow
-        @click="isFlowOpen = !isFlowOpen"
+        @click="toggleFlow"
       >
-        <span class="mdi" :class="isFlowOpen ? 'mdi-chevron-down' : 'mdi-chevron-right'" />
+        <span class="mdi" :class="isFlowShown ? 'mdi-chevron-down' : 'mdi-chevron-right'" />
         <span>{{ t("blueprints.fill.flow") }}</span>
         <small>{{ t("blueprints.fill.steps", { count: stepCount }, stepCount) }}</small>
       </button>
       <FlowView
-        v-if="!isFilling || isFlowOpen"
+        v-if="!isFilling || isFlowShown"
         ref="flowView"
         :entity-id="flowId"
         :flow="displayFlow"
@@ -113,6 +113,7 @@ import FlowView from "@/components/flow/FlowView.vue";
 import type { FillTileDrop } from "@/composables/blueprints/useFillTileDrop";
 import { useRecipeFlow } from "@/composables/blueprints/useRecipeFlow";
 import { useOwnSlots } from "@/composables/blueprints/useOwnSlots";
+import { useFlowSection } from "@/composables/blueprints/useFlowSection";
 import { useRecipeFlowEdit } from "@/composables/blueprints/useRecipeFlowEdit";
 import { useRecipePlaces, type TileWindow } from "@/composables/blueprints/useRecipePlaces";
 import { useRecipeShow } from "@/composables/blueprints/useRecipeShow";
@@ -125,7 +126,6 @@ import type { Ingredient, Recipe } from "@/core/blueprints/recipe";
 import type { Raw } from "@/core/blueprints/tree";
 import { useOwnBlueprintStore, type OwnDraft } from "@/stores/ownBlueprintStore";
 import { fixedPlacesIn, type FixedPlace } from "@/utils/blueprints/ownPlaces";
-import { countBlocks } from "@/utils/blueprints/recipeFlow";
 import type { ShareTarget } from "@/utils/blueprints/shareBits";
 import { plainCopy } from "@/utils/plainCopy";
 import { scrollToPlace } from "@/utils/scrollToPlace";
@@ -213,11 +213,6 @@ const form = computed(() =>
   }),
 );
 
-/** A flow of up to this many steps starts open while filling in. */
-const OPEN_FLOW_UP_TO = 40;
-const stepCount = computed(() => (displayFlow.value ? countBlocks(displayFlow.value) : 0));
-const isFlowOpen = ref(stepCount.value <= OPEN_FLOW_UP_TO);
-
 defineExpose({ form, goTo });
 
 const byKey = computed(() => new Map(props.recipe.ingredients.map((item) => [item.key, item])));
@@ -251,6 +246,10 @@ const {
   places,
   blockOfFixed: (path) => fixedByPath.value.get(path)?.blockId ?? null,
 });
+const { stepCount, isFlowShown, toggleFlow, openFlow } = useFlowSection({
+  flow: displayFlow,
+  pointedAt: currentBlock,
+});
 watch([marked, markedFixed], ([key, path]) => {
   if (key || path) shownStep.value = null;
 });
@@ -274,7 +273,7 @@ function goTo(target: ShareTarget): void {
     marked.value = null;
     markedFixed.value = null;
     tileWindow.value = null;
-    isFlowOpen.value = true;
+    openFlow();
     showStep(target.blockId);
   }
 }
