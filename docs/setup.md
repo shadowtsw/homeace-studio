@@ -30,6 +30,11 @@ There is no login outside HA, so against your HA:
 - The image sets `HOST=0.0.0.0`, since Docker's port mapping decides there: publish it as
   `127.0.0.1:8099:8099`, never as `8099:8099`.
 
+With `HOMEACE_URL` (HomeAce's address as the browser opens it, e.g. `http://192.168.1.20:8099`) the
+backend asks for a login with Home Assistant instead ([features/docker-login.md](features/docker-login.md));
+`HA_PUBLIC_URL` is HA's address for the browser when it differs from `HA_URL`. The page cannot log in
+yet, so this is for testing the backend only.
+
 ## Demo mode (no Home Assistant needed)
 
 With `HOMEACE_DEMO=true` the backend uses an invented home kept in memory (`backend/src/demo/`):

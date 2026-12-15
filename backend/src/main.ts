@@ -7,6 +7,9 @@ import { getHeapStatistics } from "node:v8";
 
 import { API_BODY_LIMIT, API_PREFIX, APP_ENV, DEFAULT_PORT } from "./app.constants";
 import { AppModule } from "./app.module";
+import { AUTH_CONFIG } from "./auth/auth.constants";
+import { AuthService } from "./auth/auth.service";
+import { createSessionGuard } from "./auth/session-guard";
 import { refuseBodyOverShape } from "./blueprints/blueprint-body-shape";
 import { BLUEPRINT_BODY_LIMIT, BLUEPRINTS_ROUTE } from "./blueprints/blueprints.constants";
 import { VALIDATION_PIPE_OPTIONS } from "./common/pipes/validation-pipe.options";
@@ -35,9 +38,12 @@ async function bootstrap(): Promise<void> {
     isDemo,
     isIngressOnly: isEnvFlagOn(config.get<string>(INGRESS_ONLY_ENV)),
     hasSupervisorToken,
+    hasLogin: app.get(AUTH_CONFIG) !== null,
   });
   if (guard === "ingress") {
     app.use(createIngressOnly());
+  } else if (guard === "login") {
+    app.use(createSessionGuard(app.get(AuthService)));
   } else if (guard === "local") {
     app.use(localOnly);
   }

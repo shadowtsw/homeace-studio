@@ -191,7 +191,7 @@ function parseOrNull(text: string): unknown {
  *
  * @throws HaAnswerTooLargeError
  */
-async function readLimited({
+export async function readLimited({
   response,
   what,
   maxBytes,

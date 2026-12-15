@@ -1,8 +1,9 @@
-import { randomInt, timingSafeEqual } from "node:crypto";
+import { randomInt } from "node:crypto";
 
 import { ForbiddenException, Inject, Injectable, Logger } from "@nestjs/common";
 
 import { apiError } from "../common/api/api-response";
+import { isSameToken } from "../common/utils/same-token";
 import type { HaEndpoint } from "../ha/ha-endpoint";
 import { DEMO_ADDON, HA_ENDPOINT } from "../ha/ha.constants";
 import { MESSAGE_ID } from "../messages/message-ids";
@@ -49,19 +50,6 @@ export function createMcpToken(): string {
   }
 
   return token;
-}
-
-export type IsSameTokenOptions = {
-  given: string;
-  expected: string;
-};
-
-/** Compares in constant time, so the answer time tells nothing about the token. */
-export function isSameToken({ given, expected }: IsSameTokenOptions): boolean {
-  const a = Buffer.from(given);
-  const b = Buffer.from(expected);
-
-  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 /** Switch, token and last connection of the MCP access. */

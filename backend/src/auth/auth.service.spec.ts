@@ -1,0 +1,195 @@
+import { Logger } from "@nestjs/common";
+
+import type { AuthConfig } from "./auth-config";
+import { AUTH_TIMING, LOGIN_PROBLEM } from "./auth.constants";
+import { AuthService } from "./auth.service";
+import {
+  HaLoginUnreachableError,
+  type HaLoginRepository,
+  type HaLoginUser,
+  type HaTokens,
+} from "./repositories/ha-login.repository";
+import type { AuthSession } from "./session-store";
+
+const CONFIG: AuthConfig = {
+  clientId: "http://nas:8099/",
+  redirectUri: "http://nas:8099/api/auth/callback",
+  haPublicUrl: "http://ha.example:8123",
+  haUrl: "http://ha:8123",
+  isSecure: false,
+};
+const ADMIN: HaLoginUser = { id: "user-admin", name: "Anna", isAdmin: true };
+const TOKENS = { accessToken: "access-1", refreshToken: "refresh-1" };
+
+function setUp() {
+  const clock = { time: 1_000_000, now: () => clock.time };
+  // Plain function fields, not methods: the tests hand them to expect() on their own
+  const ha = {
+    exchangeCode: jest.fn<Promise<HaTokens | null>, [string]>().mockResolvedValue(TOKENS),
+    refreshAccess: jest.fn<Promise<string | null>, [string]>().mockResolvedValue("access-2"),
+    currentUser: jest.fn<Promise<HaLoginUser | null>, [string]>().mockResolvedValue(ADMIN),
+    revoke: jest.fn<Promise<void>, [string]>().mockResolvedValue(undefined),
+  } satisfies HaLoginRepository;
+  const service = new AuthService(CONFIG, ha, clock);
+
+  const startAndFinish = async (): Promise<AuthSession> => {
+    const start = service.startLogin();
+    if (start === LOGIN_PROBLEM.busy) throw new Error("busy");
+    const state = new URL(start.authorizeUrl).searchParams.get("state") ?? "";
+    const result = await service.finishLogin({ code: "code", state, browserKey: start.browserKey });
+    if (typeof result === "string") throw new Error(result);
+    return result;
+  };
+
+  return { clock, ha, service, startAndFinish };
+}
+
+beforeAll(() => {
+  jest.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
+  jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+});
+
+describe("AuthService login", () => {
+  it("sends the browser to HA's page with HomeAce's own client ID and callback", () => {
+    const { service } = setUp();
+    const start = service.startLogin();
+    if (start === LOGIN_PROBLEM.busy) throw new Error("busy");
+    const url = new URL(start.authorizeUrl);
+
+    expect(url.origin + url.pathname).toBe("http://ha.example:8123/auth/authorize");
+    expect(url.searchParams.get("client_id")).toBe(CONFIG.clientId);
+    expect(url.searchParams.get("redirect_uri")).toBe(CONFIG.redirectUri);
+    expect(url.searchParams.get("response_type")).toBe("code");
+    expect(url.searchParams.get("state")).toMatch(/^[A-Za-z0-9_-]{43}$/);
+  });
+
+  it("makes a session for an admin", async () => {
+    const { ha, startAndFinish } = setUp();
+    const session = await startAndFinish();
+
+    expect(session.userId).toBe(ADMIN.id);
+    expect(session.userName).toBe("Anna");
+    expect(ha.exchangeCode).toHaveBeenCalledWith("code");
+  });
+
+  it("never sends a code to HA without a valid state (no junk counted against HomeAce)", async () => {
+    const { ha, service } = setUp();
+    const result = await service.finishLogin({ code: "junk", state: "forged", browserKey: "x" });
+
+    expect(result).toBe(LOGIN_PROBLEM.expired);
+    expect(ha.exchangeCode).not.toHaveBeenCalled();
+  });
+
+  it("refuses a user who is no admin and ends that login at HA", async () => {
+    const { ha, service } = setUp();
+    ha.currentUser.mockResolvedValue({ ...ADMIN, isAdmin: false });
+    const start = service.startLogin();
+    if (start === LOGIN_PROBLEM.busy) throw new Error("busy");
+    const state = new URL(start.authorizeUrl).searchParams.get("state") ?? "";
+
+    const result = await service.finishLogin({ code: "c", state, browserKey: start.browserKey });
+
+    expect(result).toBe(LOGIN_PROBLEM.notAdmin);
+    expect(ha.revoke).toHaveBeenCalledWith(TOKENS.refreshToken);
+  });
+
+  it("says 'failed' when HA refuses the code or cannot be reached", async () => {
+    const { ha, service } = setUp();
+    const finish = async () => {
+      const start = service.startLogin();
+      if (start === LOGIN_PROBLEM.busy) throw new Error("busy");
+      const state = new URL(start.authorizeUrl).searchParams.get("state") ?? "";
+      return service.finishLogin({ code: "c", state, browserKey: start.browserKey });
+    };
+
+    ha.exchangeCode.mockResolvedValueOnce(null);
+    expect(await finish()).toBe(LOGIN_PROBLEM.failed);
+
+    ha.exchangeCode.mockRejectedValueOnce(new HaLoginUnreachableError("down"));
+    expect(await finish()).toBe(LOGIN_PROBLEM.failed);
+  });
+});
+
+describe("AuthService sessions", () => {
+  it("needs both halves: the cookie alone or a wrong key is no session", async () => {
+    const { service, startAndFinish } = setUp();
+    const session = await startAndFinish();
+
+    expect(await service.findSession({ id: session.id, key: session.key })).toBe(session);
+    expect(await service.findSession({ id: session.id, key: "wrong" })).toBeNull();
+    expect(await service.findSession({ id: "other", key: session.key })).toBeNull();
+  });
+
+  it("does not ask HA again before the recheck is due", async () => {
+    const { clock, ha, service, startAndFinish } = setUp();
+    const session = await startAndFinish();
+    clock.time += AUTH_TIMING.recheckMs - 1;
+
+    await service.findSession({ id: session.id, key: session.key });
+
+    expect(ha.refreshAccess).not.toHaveBeenCalled();
+  });
+
+  it("ends the session when the user is no admin any more (recheck after 5 min)", async () => {
+    const { clock, ha, service, startAndFinish } = setUp();
+    const session = await startAndFinish();
+    ha.currentUser.mockResolvedValue({ ...ADMIN, isAdmin: false });
+    clock.time += AUTH_TIMING.recheckMs;
+
+    expect(await service.findSession({ id: session.id, key: session.key })).toBeNull();
+    expect(ha.revoke).toHaveBeenCalledWith(TOKENS.refreshToken);
+    expect(service.sessionByCookie(session.id)).toBeNull();
+  });
+
+  it("ends the session when HA refuses the refresh (user deactivated, login deleted)", async () => {
+    const { clock, ha, service, startAndFinish } = setUp();
+    const session = await startAndFinish();
+    ha.refreshAccess.mockResolvedValue(null);
+    clock.time += AUTH_TIMING.recheckMs;
+
+    expect(await service.findSession({ id: session.id, key: session.key })).toBeNull();
+  });
+
+  it("lets nobody in while HA cannot be asked, but keeps the session for later", async () => {
+    const { clock, ha, service, startAndFinish } = setUp();
+    const session = await startAndFinish();
+    ha.refreshAccess.mockRejectedValueOnce(new HaLoginUnreachableError("down"));
+    clock.time += AUTH_TIMING.recheckMs;
+
+    await expect(service.findSession({ id: session.id, key: session.key })).rejects.toThrow(
+      HaLoginUnreachableError,
+    );
+    expect(await service.findSession({ id: session.id, key: session.key })).toBe(session);
+  });
+
+  it("asks HA once for parallel requests", async () => {
+    const { clock, ha, service, startAndFinish } = setUp();
+    const session = await startAndFinish();
+    clock.time += AUTH_TIMING.recheckMs;
+
+    await Promise.all([
+      service.findSession({ id: session.id, key: session.key }),
+      service.findSession({ id: session.id, key: session.key }),
+    ]);
+
+    expect(ha.refreshAccess).toHaveBeenCalledTimes(1);
+  });
+
+  it("logs out with both halves only, and ends the login at HA", async () => {
+    const { ha, service, startAndFinish } = setUp();
+    const session = await startAndFinish();
+
+    expect(await service.logout({ id: session.id, key: "wrong" })).toBe(false);
+    expect(await service.logout({ id: session.id, key: session.key })).toBe(true);
+    expect(ha.revoke).toHaveBeenCalledWith(TOKENS.refreshToken);
+    expect(service.sessionByCookie(session.id)).toBeNull();
+  });
+
+  it("is off without a configuration", () => {
+    const { ha, clock } = setUp();
+    const service = new AuthService(null, ha, clock);
+
+    expect(service.isEnabled).toBe(false);
+    expect(() => service.startLogin()).toThrow("HOMEACE_URL");
+  });
+});

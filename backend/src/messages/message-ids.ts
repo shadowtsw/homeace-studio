@@ -24,6 +24,10 @@ export const MESSAGE_ID = {
   demoLimitReached: "DEMO_LIMIT_REACHED",
   /** Turned off in the demo app, e.g. the AI access (403). */
   demoUnavailable: "DEMO_UNAVAILABLE",
+  /** HomeAce in its own container: no valid login with Home Assistant (401). */
+  authRequired: "AUTH_REQUIRED",
+  /** HomeAce in its own container: HA could not be asked to confirm the login (503). */
+  authHaUnreachable: "AUTH_HA_UNREACHABLE",
 
   // Validation constraints, used in `data.fields[].message`
   invalidValue: "INVALID_VALUE",

@@ -32,6 +32,13 @@ key): `HaConnectionService` and `HaRestService` check every payload before sendi
 since HA would refuse the body, and on the WebSocket drop the whole connection
 (`common/utils/half-character.ts`; the demo's stand-ins check the same).
 
+In HomeAce's own container (`HOMEACE_URL` set, [features/docker-login.md](features/docker-login.md))
+every route except `/api/auth/*` needs a session (cookie `homeace_session` and header
+`x-homeace-session`): without one the answer is `401 AUTH_REQUIRED` ("Bitte melde dich mit Home
+Assistant an."), and while a due recheck cannot reach HA `503 AUTH_HA_UNREACHABLE` ("Home Assistant
+ist gerade nicht erreichbar, um deine Anmeldung zu bestätigen. …"). Inside HA (ingress) neither is
+ever sent.
+
 Every request body has 100 KB at most (`API_BODY_LIMIT` in `main.ts`); beyond it the answer is
 `413 PAYLOAD_TOO_LARGE`. Client errors of the body parsers keep their status and are not logged as
 errors (`api-exception.filter.ts`).
@@ -1208,3 +1215,21 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   blueprint, `400 BLUEPRINT_PATH_INVALID` for a file outside `homeace/`, a frozen copy or another
   domain, `400 BLUEPRINT_ADOPT_NOT_ORIGIN` for another flow than the `fromEntityId` it was made
   from (one made outside HomeAce or before 0.17.0 names none, so none), `422 BLUEPRINT_VALUES_MISSING`.
+
+## Login with Home Assistant (own container): /api/auth
+
+Only with `HOMEACE_URL` ([features/docker-login.md](features/docker-login.md)); otherwise, as inside HA,
+every route answers `404 NOT_FOUND`. The session guard lets these routes through.
+
+- `GET /api/auth/login` → `302` to HA's login page (`HA_PUBLIC_URL/auth/authorize`) with a fresh
+  `state`; sets the cookie `homeace_login` (HttpOnly, SameSite lax, 10 min). Too many open or recent
+  starts → `302` to `HOMEACE_URL?login=busy`.
+- `GET /api/auth/callback?code&state` (HA sends the browser here) → `302` to `HOMEACE_URL` with the
+  cookie `homeace_session` (HttpOnly, SameSite strict, 7 days), or to `HOMEACE_URL?login=<problem>`:
+  `expired` (no or unknown state, other browser), `not-admin`, `failed` (HA refused the code or could
+  not be reached). Never another address.
+- `GET /api/auth/session` (cookie only, `Cache-Control: no-store`) → `{ userId, userName, key }`; the
+  page sends `key` as header `x-homeace-session` on every request. `401 AUTH_REQUIRED` without a
+  session.
+- `POST /api/auth/logout` (cookie and header) → `null`; ends the session and its login at HA, clears
+  the cookie. `401 AUTH_REQUIRED` when the halves do not match.
