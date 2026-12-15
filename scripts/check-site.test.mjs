@@ -4,31 +4,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { checkSite, clipsInScript, clipsOnPage, italicsOf } from "./check-site.mjs";
+import { checkSite, clipsOnPage, italicsOf } from "./check-site.mjs";
 
 describe("clipsOnPage", () => {
   it("finds every clip by its name, whatever comes before it", () => {
     const page = '<Clip name="a-light" />\ntext\n<Clip label="x" name="b-dark" />';
     assert.deepEqual(clipsOnPage(page), ["a-light", "b-dark"]);
-  });
-});
-
-describe("clipsInScript", () => {
-  it("reads only the names of the CLIPS list", () => {
-    const source = [
-      'const OTHER = [{\n    name: "not-a-clip",\n}];',
-      "const CLIPS = [",
-      "  {",
-      '    name: "one",',
-      '    view: { name: "nested" },',
-      "  },",
-      "  {",
-      '    name: "two",',
-      "  },",
-      "];",
-      'const LATER = [{\n    name: "after",\n}];',
-    ].join("\n");
-    assert.deepEqual(clipsInScript(source), ["one", "two"]);
   });
 });
 

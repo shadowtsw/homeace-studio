@@ -1,5 +1,5 @@
 // The tutorial site's two checks (docs/features/tutorial-site.md):
-//   1. every <Clip name="…"> on a page has a script in scripts/recordings.mjs, and every script is used;
+//   1. every <Clip name="…"> on a page has a script in scripts/recordings/, and every script is used;
 //   2. every italic word on a page is a text of the app (frontend/src/locales/en.ts), so a renamed
 //      button shows up here and not on the public page.
 // Run: node scripts/check-site.mjs        Tests: node --test scripts/check-site.test.mjs
@@ -32,15 +32,6 @@ export function clipsOnPage(markdown) {
   return [...markdown.matchAll(/<Clip\b[^>]*?\bname="([^"]+)"/g)].map((match) => match[1]);
 }
 
-/** The clip names of the CLIPS list in recordings.mjs (each entry starts with `name: "…"`). */
-export function clipsInScript(source) {
-  const start = source.indexOf("const CLIPS = [");
-  if (start < 0) return [];
-  const end = source.indexOf("\n];", start);
-  const list = source.slice(start, end < 0 ? undefined : end);
-  return [...list.matchAll(/^ {4}name: "([^"]+)"/gm)].map((match) => match[1]);
-}
-
 /** Text of a page without front matter, code blocks, inline code and HTML tags. */
 function proseOf(markdown) {
   return markdown
@@ -66,7 +57,7 @@ export function checkSite({ pages, scriptClips, appTexts }) {
     for (const name of clipsOnPage(markdown)) {
       used.add(name);
       if (!scriptClips.includes(name)) {
-        problems.push(`${path}: clip "${name}" has no script in scripts/recordings.mjs`);
+        problems.push(`${path}: clip "${name}" has no script in scripts/recordings/`);
       }
     }
     for (const word of italicsOf(markdown)) {
@@ -76,12 +67,12 @@ export function checkSite({ pages, scriptClips, appTexts }) {
     }
   }
   for (const name of scriptClips) {
-    if (!used.has(name)) problems.push(`scripts/recordings.mjs: clip "${name}" is on no page`);
+    if (!used.has(name)) problems.push(`scripts/recordings/: clip "${name}" is on no page`);
   }
   return problems;
 }
 
-function main() {
+async function main() {
   const root = resolve(fileURLToPath(import.meta.url), "..", "..");
   const siteDir = join(root, "site");
   const pages = pagesOf(siteDir).map((path) => ({
@@ -90,7 +81,7 @@ function main() {
   }));
   const problems = checkSite({
     pages,
-    scriptClips: clipsInScript(readFileSync(join(root, "scripts", "recordings.mjs"), "utf8")),
+    scriptClips: (await import("./recordings/index.mjs")).CLIPS.map((clip) => clip.name),
     appTexts: readFileSync(join(root, "frontend", "src", "locales", "en.ts"), "utf8"),
   });
   if (problems.length > 0) {
@@ -101,4 +92,9 @@ function main() {
   console.log(`Tutorial site: ${pages.length} pages, clips and app texts match.`);
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((error) => {
+    console.error(error.message);
+    process.exit(1);
+  });
+}
