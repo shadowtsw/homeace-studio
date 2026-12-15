@@ -2,6 +2,7 @@ import { defineStore } from "pinia";
 
 import { usePreference } from "@/composables/usePreference";
 import { PREFERENCES } from "@/constants/preferences";
+import { asRecord, isRecord } from "@/utils/record";
 
 /** Entries kept at most; the one touched longest ago goes first. */
 export const MAX_FOLDED_FLOWS = 200;
@@ -38,16 +39,15 @@ export const useFlowFoldsStore = defineStore("flowFolds", () => {
 
   function foldedOf(flowId: string): ReadonlySet<string> {
     const value: unknown = stored.value;
-    if (!value || typeof value !== "object" || Array.isArray(value)) return new Set();
+    if (!isRecord(value)) return new Set();
 
-    return new Set(cleanPlaces((value as Record<string, unknown>)[flowId]));
+    return new Set(cleanPlaces(value[flowId]));
   }
 
   /** Keeps the folded blocks of one entry; an entry with none is forgotten. */
   function setFolded({ flowId, places }: { flowId: string; places: Iterable<string> }): void {
     const value: unknown = stored.value;
-    const old = value && typeof value === "object" && !Array.isArray(value) ? value : {};
-    const others = Object.entries(old as Record<string, unknown>).filter(([id]) => id !== flowId);
+    const others = Object.entries(asRecord(value)).filter(([id]) => id !== flowId);
     const clean = cleanPlaces([...places]);
     // The entry touched now goes last; the oldest beyond the limit go
     const entries = clean.length > 0 ? [...others, [flowId, clean] as const] : others;

@@ -1,3 +1,4 @@
+import { isRecord } from "../../common/utils/record";
 import { DEMO_RUN_MS, DEMO_STORED_TRACES } from "../demo.constants";
 import type { DemoTrace, DemoTraceStep } from "../demo-traces";
 import { setState, type FakeHaData } from "./data";
@@ -10,10 +11,10 @@ let runCount = 0;
 /** The flow's top-level actions as HA's trace paths, disabled ones left out. */
 function actionPaths(config: Payload | undefined): string[] {
   const list = config?.actions ?? config?.action ?? config?.sequence ?? [];
-  const actions = Array.isArray(list) ? (list as unknown[]) : [list];
+  const actions: unknown[] = Array.isArray(list) ? list : [list];
 
   return actions.flatMap((action, index) =>
-    (action as { enabled?: unknown } | null)?.enabled === false ? [] : [`action/${index}`],
+    isRecord(action) && action.enabled === false ? [] : [`action/${index}`],
   );
 }
 
