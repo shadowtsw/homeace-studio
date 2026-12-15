@@ -58,6 +58,11 @@ export const useBlueprintImportStore = defineStore("blueprintImport", () => {
     }
   });
 
+  /** The box on the start card: what the user types, pastes or drops. */
+  function setInput(next: string): void {
+    input.value = next;
+  }
+
   function open(): void {
     isOpen.value = true;
     restart();
@@ -152,6 +157,7 @@ export const useBlueprintImportStore = defineStore("blueprintImport", () => {
     isOpen,
     stage,
     input,
+    setInput,
     fetchFailure,
     preview,
     sourceUrl,
