@@ -9,6 +9,7 @@ import {
   foldSummary,
   remapFolded,
   shortText,
+  triggerThingsOf,
 } from "../foldState";
 
 function block({
@@ -18,6 +19,7 @@ function block({
   chips = [],
   branches = [],
   description,
+  raw = {},
 }: {
   id: string;
   section?: BlockSection;
@@ -25,6 +27,7 @@ function block({
   chips?: BlockChip[];
   branches?: DisplayBranch[];
   description?: string;
+  raw?: Record<string, unknown>;
 }): DisplayBlock {
   return {
     id,
@@ -38,7 +41,7 @@ function block({
     isDisabled: false,
     addable: [],
     isUnknown: false,
-    raw: {},
+    raw,
     ...(description ? { description } : {}),
   };
 }
@@ -168,6 +171,104 @@ describe("foldSummary", () => {
     const empty = block({ id: "actions.0", title: "Parallel", branches: [branch([])] });
 
     expect(foldSummary(empty)).toEqual({ condition: null, first: null, more: 0 });
+  });
+});
+
+describe("foldSummary: the entity the triggers watch (Fund 23)", () => {
+  const watched = new Set(["haus/arbeitszimmer/schalter/e516727 Action"]);
+  const attributeCondition = (extra: { description?: string } = {}) =>
+    block({
+      id: "actions.0.if.0",
+      section: "condition",
+      title: "Zustand ist",
+      raw: {
+        condition: "state",
+        entity_id: "sensor.x",
+        attribute: "event_type",
+        state: "1_short_release",
+      },
+      chips: [
+        { kind: "entity", text: "haus/arbeitszimmer/schalter/e516727 Action" },
+        {
+          kind: "value",
+          label: "Attribut",
+          text: "Ereignistyp",
+          edit: { path: ["actions", 0, "if", 0, "attribute"] } as BlockChip["edit"],
+        },
+        { kind: "value", label: "ist", text: "1_short_release" },
+      ],
+      ...extra,
+    });
+  const around = (condition: DisplayBlock) =>
+    block({
+      id: "actions.0",
+      title: "Wenn / Dann",
+      branches: [
+        branch([condition]),
+        branch([block({ id: "actions.0.then.0", title: "On kurz - Script" })]),
+      ],
+    });
+
+  it("says the attribute and its state, without the entity, the title or the word Attribut", () => {
+    expect(foldSummary(around(attributeCondition()), watched).condition).toBe(
+      "Ereignistyp ist 1_short_release",
+    );
+  });
+
+  it("keeps the entity where the triggers watch another one, or none is known", () => {
+    const full =
+      "Zustand ist haus/arbeitszimmer/schalter/e516727 Action Attribut Ereignistyp ist 1_short_release";
+    expect(foldSummary(around(attributeCondition()), new Set(["Flur"])).condition).toBe(full);
+    expect(foldSummary(around(attributeCondition())).condition).toBe(full);
+  });
+
+  it("leaves only the entity out of another condition and keeps its title", () => {
+    const numeric = block({
+      id: "actions.0.if.0",
+      section: "condition",
+      title: "Wert über oder unter Grenze",
+      raw: { condition: "numeric_state" },
+      chips: [
+        { kind: "entity", text: "haus/arbeitszimmer/schalter/e516727 Action" },
+        { kind: "value", label: "über", text: "20" },
+      ],
+    });
+    expect(foldSummary(around(numeric), watched).condition).toBe(
+      "Wert über oder unter Grenze über 20",
+    );
+  });
+
+  it("takes the condition's description whole, and an entity list only when every name is watched", () => {
+    const described = attributeCondition({ description: "Taste 1 kurz" });
+    expect(foldSummary(around(described), watched).condition).toBe("Taste 1 kurz");
+
+    const several = block({
+      id: "actions.0.if.0",
+      section: "condition",
+      title: "Zustand ist",
+      raw: { condition: "state" },
+      chips: [
+        { kind: "entity", text: "A, B", items: ["A", "B"] },
+        { kind: "value", label: "ist", text: "an" },
+      ],
+    });
+    expect(foldSummary(around(several), new Set(["A"])).condition).toBe("Zustand ist A, B ist an");
+    expect(foldSummary(around(several), new Set(["A", "B"])).condition).toBe("Zustand ist ist an");
+  });
+
+  it("collects the names of the entities of the triggers, lists included", () => {
+    const names = triggerThingsOf([
+      block({
+        id: "triggers.0",
+        section: "trigger",
+        title: "Zustand",
+        chips: [
+          { kind: "entity", text: "A, B", items: ["A", "B"] },
+          { kind: "value", label: "zu", text: "an" },
+        ],
+      }),
+    ]);
+    expect([...names].sort()).toEqual(["A", "A, B", "B"]);
   });
 });
 

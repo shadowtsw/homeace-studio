@@ -13,6 +13,8 @@ export type OwnChange =
     }
   | { kind: "renamed"; name: string; to: string }
   | { kind: "step"; op: string }
+  /** The ingredients stand in another order (0.17.0, Fund 22). */
+  | { kind: "order" }
   /** The row "Wird sie erneut ausgelöst …": the mode the file has now. */
   | { kind: "mode"; domain: BlueprintDomain; to: string }
   /** A field of the card "Identität" (name, explanation, author, source). */
@@ -51,12 +53,21 @@ export function ownChanges(draft: OwnDraft): OwnChange[] {
     if (now.has(old.key)) continue;
     changes.push({ kind: draft.was[old.key] ? "fixed" : "gone", name: old.name });
   }
+  if (isReordered(draft)) changes.push({ kind: "order" });
   const mode = modeOf(draft.recipe.flow);
   if (mode !== modeOf(draft.base.flow)) {
     changes.push({ kind: "mode", domain: draft.recipe.domain, to: mode });
   }
   for (const op of new Set(draft.ops)) changes.push({ kind: "step", op });
   return changes;
+}
+
+/** The ingredients both versions have stand in another order now (new and gone ones do not count). */
+function isReordered(draft: OwnDraft): boolean {
+  const before = draft.base.ingredients.map((item) => item.key);
+  const now = draft.recipe.ingredients.map((item) => item.key);
+  const both = (keys: string[], other: string[]) => keys.filter((key) => other.includes(key));
+  return both(before, now).join("|") !== both(now, before).join("|");
 }
 
 /** The fields of the card "Identität" that differ, in the card's order. */

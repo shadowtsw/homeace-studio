@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { computed, defineComponent, ref } from "vue";
 import { createI18n } from "vue-i18n";
 
@@ -10,6 +10,8 @@ import de from "@/locales/de";
 import type { OwnDraft } from "@/stores/ownBlueprintStore";
 import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
 import { placeMenu } from "@/utils/blueprints/placeMenu";
+
+import { DRAG_KIND, type Drag } from "@/composables/dragDrop/useDragSession";
 
 import { useRecipePlaces, type TileWindow } from "../useRecipePlaces";
 
@@ -33,10 +35,11 @@ const recipe = { ingredients, sections: [], flow: {} } as unknown as Recipe;
 
 function setup({ isAuthoring = true } = {}) {
   let places!: ReturnType<typeof useRecipePlaces>;
+  const draft = { recipe, missing: [] } as unknown as OwnDraft;
   const Host = defineComponent({
     setup() {
       places = useRecipePlaces({
-        draft: () => (isAuthoring ? ({ recipe, missing: [] } as unknown as OwnDraft) : null),
+        draft: () => (isAuthoring ? draft : null),
         isAuthoring: computed(() => isAuthoring),
         byKey: computed(() => new Map(ingredients.map((item) => [item.key, item]))),
         fixedByPath: computed(() => new Map<string, FixedPlace>()),
@@ -52,8 +55,31 @@ function setup({ isAuthoring = true } = {}) {
   const wrapper = mount(Host, {
     global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] },
   });
-  return { wrapper, places };
+  return { wrapper, places, draft };
 }
+
+/** The tiles of one group as the card draws them: three in a row, 200 wide. */
+function mountTiles(keys: string[], group = "settings:-") {
+  const container = document.createElement("div");
+  container.dataset.reorderGroup = group;
+  keys.forEach((key, index) => {
+    const tile = document.createElement("div");
+    tile.dataset.tile = key;
+    tile.getBoundingClientRect = () =>
+      ({ left: index * 208, top: 0, right: index * 208 + 200, bottom: 60 }) as DOMRect;
+    container.append(tile);
+  });
+  document.body.append(container);
+  return container;
+}
+
+const keysOf = (draft: OwnDraft) => draft.recipe.ingredients.map((item) => item.key);
+const dragOf = (id: string): Drag => ({
+  kind: DRAG_KIND.place,
+  id,
+  ids: [id],
+  look: { icon: null, fallback: "", tone: "", name: "" },
+});
 
 const menu = (id: string) => placeMenu.value?.(id) ?? null;
 const line = (id: string, mode: string) => menu(id)?.items.find((item) => item.id === mode);
@@ -94,5 +120,105 @@ describe("useRecipePlaces", () => {
     const { places } = setup();
     expect(places.tileAttrs("in:n")["data-ctx"]).toBe("place:in:n");
     expect(places.zoneClass("fixed")).toBe("");
+  });
+
+  describe("the order of the tiles (Fund 22)", () => {
+    beforeEach(() => {
+      // jsdom has no scrolling
+      Element.prototype.scrollIntoView = () => undefined;
+    });
+    afterEach(() => document.body.replaceChildren());
+
+    it("offers one tile forward or back only where there is room", () => {
+      setup();
+      mountTiles(["n", "s", "e"]);
+
+      const idsOf = (id: string) => menu(id)?.items.map((item) => item.id);
+      expect(idsOf("in:n")).toEqual(["fixed", "optional", "required", "back", "edit"]);
+      expect(idsOf("in:s")).toEqual(["fixed", "optional", "required", "forward", "back", "edit"]);
+      expect(idsOf("in:e")).toEqual(["fixed", "optional", "required", "forward", "edit"]);
+    });
+
+    it("has no such lines for a tile that stands alone in its group", () => {
+      setup();
+      mountTiles(["n"]);
+
+      expect(menu("in:n")?.items.map((item) => item.id)).toEqual([
+        "fixed",
+        "optional",
+        "required",
+        "edit",
+      ]);
+    });
+
+    it("moves the tile one place when a line is picked", () => {
+      const { draft } = setup();
+      mountTiles(["n", "s", "e"]);
+
+      menu("in:n")?.onPick("back");
+      expect(keysOf(draft)).toEqual(["s", "n", "e"]);
+    });
+
+    it("lets a dragged tile go to the place under the pointer, with a line, and drops it there", () => {
+      const { places, draft } = setup();
+      const container = mountTiles(["n", "s", "e"]);
+      const zone = places.zoneOf("optional", "settings");
+      const point = (x: number) => ({ element: container, zone: container, x, y: 30 });
+
+      // Right of the last tile's middle: behind it
+      const answer = zone.over(dragOf("in:n"), point(390));
+      expect(answer).toMatchObject({ isOk: true, text: de.blueprints.own.order.sign });
+      expect(places.line.value).toMatchObject({ top: 0, width: 3, height: 60 });
+      zone.drop(dragOf("in:n"), point(390));
+
+      expect(keysOf(draft)).toEqual(["s", "n", "e"]);
+      expect(places.line.value).toBeNull();
+    });
+
+    it("says in grey that a tile stands there already, and has no line", () => {
+      const { places, draft } = setup();
+      const container = mountTiles(["n", "s", "e"]);
+      const zone = places.zoneOf("optional", "settings");
+
+      const answer = zone.over(dragOf("in:s"), {
+        element: container,
+        zone: container,
+        x: 250,
+        y: 30,
+      });
+      expect(answer).toMatchObject({ isOk: false, text: de.blueprints.own.order.same });
+      expect(places.line.value).toBeNull();
+      expect(keysOf(draft)).toEqual(["n", "s", "e"]);
+    });
+
+    it("refuses the other group of the same mode, and another section, in grey", () => {
+      const { places } = setup();
+      const settings = mountTiles(["n", "e"], "settings:-");
+      const plug = mountTiles(["s"], "plug");
+      const point = (element: HTMLElement) => ({ element, zone: element, x: 10, y: 30 });
+
+      // A tile of the settings over the plug group: the same mode, so only the kind is in the way
+      expect(places.zoneOf("optional", "plug").over(dragOf("in:n"), point(plug))).toMatchObject({
+        isOk: false,
+        text: de.blueprints.own.order.kind,
+      });
+      // ... and over another section of the settings
+      const other = mountTiles(["x"], "settings:timing");
+      expect(
+        places.zoneOf("optional", "settings").over(dragOf("in:n"), point(other)),
+      ).toMatchObject({
+        isOk: false,
+        text: de.blueprints.own.order.section,
+      });
+      expect(settings.isConnected).toBe(true);
+    });
+
+    it("lights its own group, and nothing when the tile stands alone", () => {
+      const { places } = setup();
+      mountTiles(["n", "e"], "settings:-");
+      mountTiles(["s"], "plug");
+
+      expect(places.zoneClass("optional", "settings")).toBe("");
+    });
   });
 });

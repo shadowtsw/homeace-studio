@@ -254,6 +254,13 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   the list and the folder tree. Folded, the chips and branches give way to one line: the first condition
   in short where conditions lead to actions, "→" the first step, "+ N weitere" for the rest at any depth
   (`foldSummary`); a block in short is its description, else its title with its chips (`shortText`).
+  **Shorter (Fund 23, owner 14.12.):** a block with a description of its own shows only that, nothing
+  after it (the marks of what is missing or gone stay). Without one, the condition leaves out the
+  entity the flow's triggers watch anyway (`triggerThingsOf`, provided by FlowView as
+  `FLOW_TRIGGER_THINGS`): "Ereignistyp ist 1_short_release → On kurz - Script" instead of "Zustand ist
+  <entity> Attribut Ereignistyp ist …". A state condition on an attribute then drops its title and the
+  word "Attribut"; any other condition keeps its title and only loses the entity. The condition's own
+  description always wins. Matching is by the entities' shown names.
   A value missing or an entity gone inside stays at the head ("Wert fehlt", `foldMarks`). Read-only flows
   fold too, and so do the blueprint flow, the filling in and the steps of a place (`SlotLane`, its own
   key `<flow>#<place>`).
@@ -279,8 +286,8 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   dialog (`InlineNameInput` as renaming does). Enter or clicking elsewhere takes it, Escape leaves it,
   empty removes the key. One line of plain text (pasted line breaks become spaces), at most 100
   characters: over that nothing is cut, the field stays open and a line says "Höchstens 100 Zeichen,
-  jetzt 120 …". Shown in the head ("Wenn / Dann · Taste 1 kurz") and in the folded line instead of the
-  condition. Every block but a list of triggers (HA takes only its one key) and the short form of a
+  jetzt 120 …". Shown in the head ("Wenn / Dann · Taste 1 kurz"); folded, it is all the line says
+  (Fund 23). Every block but a list of triggers (HA takes only its one key) and the short form of a
   template condition (a plain string): `isWithoutDescription`. An alias written in HA shows now as
   well (before 0.17.0 it was only kept). The backend checks every new or changed one again
   ([../api.md](../api.md)); one HA already has stays as it is. Sharing an own blueprint reads it like

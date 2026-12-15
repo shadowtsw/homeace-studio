@@ -1,5 +1,7 @@
 import type { BlockChip, ConfigPath, DisplayBlock, FlowChange } from "@/types/editor";
 
+import { isRecord } from "@/core/blueprints/tree";
+
 import { parsePath } from "./configPath";
 import { blockPath, isSamePlace, landingOf } from "./moveBlock";
 
@@ -204,7 +206,58 @@ export type FoldSummary = {
   more: number;
 };
 
-export function foldSummary(block: DisplayBlock): FoldSummary {
+/** The names of the entities the triggers of a flow watch (Fund 23). */
+export function triggerThingsOf(triggers: readonly DisplayBlock[]): Set<string> {
+  const names = new Set<string>();
+  const visit = (block: DisplayBlock): void => {
+    for (const chip of block.chips) {
+      if (chip.kind !== "entity") continue;
+      names.add(chip.text);
+      chip.items?.forEach((item) => names.add(item));
+    }
+    block.branches.forEach((branch) => branch.blocks.forEach(visit));
+  };
+  triggers.forEach(visit);
+
+  return names;
+}
+
+/** An entity chip that names only things the triggers watch already. */
+function isWatched(chip: BlockChip, watched: ReadonlySet<string>): boolean {
+  if (chip.kind !== "entity") return false;
+  const names = chip.items && chip.items.length > 0 ? chip.items : [chip.text];
+
+  return names.every((name) => watched.has(name));
+}
+
+/**
+ * A condition in a few words for the folded line (Fund 23, owner 14.12.): its own description if it
+ * has one; else without the entity the triggers watch anyway ("Ereignistyp ist 1_short_release"
+ * instead of "Zustand ist <entity> Attribut Ereignistyp ist 1_short_release"). A state of an
+ * attribute then needs neither the title nor the word "Attribut"; any other condition keeps its
+ * title and says only what is left of its chips.
+ */
+function conditionText(condition: DisplayBlock, watched: ReadonlySet<string>): string {
+  if (condition.description) return condition.description;
+  if (watched.size === 0 || !condition.chips.some((chip) => isWatched(chip, watched))) {
+    return shortText(condition);
+  }
+  const rest = condition.chips.filter((chip) => !isWatched(chip, watched));
+  const raw = isRecord(condition.raw) ? condition.raw : {};
+  const words = rest.map((chip) => {
+    const isAttribute = chip.edit?.path.at(-1) === "attribute";
+    if (isAttribute) return chip.text;
+    return chip.label ? `${chip.label} ${chip.text}` : chip.text;
+  });
+  const isAttributeState = raw.condition === "state" && raw.attribute !== undefined;
+
+  return (isAttributeState ? words : [condition.title, ...words]).join(" ");
+}
+
+export function foldSummary(
+  block: DisplayBlock,
+  triggerThings: ReadonlySet<string> = new Set(),
+): FoldSummary {
   const inside = blocksInside(block);
   const firstBranch = block.branches[0]?.blocks ?? [];
   const firstAction = inside.find((child) => child.section === "action");
@@ -215,7 +268,7 @@ export function foldSummary(block: DisplayBlock): FoldSummary {
   const named = (condition ? 1 : 0) + (first ? 1 : 0);
 
   return {
-    condition: condition ? shortText(condition) : null,
+    condition: condition ? conditionText(condition, triggerThings) : null,
     first: first ? shortText(first) : null,
     more: Math.max(0, inside.length - named),
   };

@@ -112,28 +112,43 @@ describe("the list of a place for own steps (0.17.0, Fund 21)", () => {
     categoryPath: null,
   });
 
-  function setupPlace() {
+  function setupPlace(ownId?: string) {
     const fillStore = useBlueprintFillStore();
-    fillStore.fill = {
-      target: { domain: "automation", path: "demo/light.yaml" },
-      recipe: { domain: "automation", ingredients: [place], sections: [] } as unknown as Recipe,
-      blueprintName: "Licht",
-      name: "Licht",
-      icon: "",
-      categoryPath: "",
-      areaId: null,
-      labelIds: [],
-      isOn: true,
-      values: {},
-      suggested: [],
-      marked: "also_do",
-    } as BlueprintFill;
+    fillStore.fill = ownId
+      ? null
+      : ({
+          target: { domain: "automation", path: "demo/light.yaml" },
+          recipe: { domain: "automation", ingredients: [place], sections: [] } as unknown as Recipe,
+          blueprintName: "Licht",
+          name: "Licht",
+          icon: "",
+          categoryPath: "",
+          areaId: null,
+          labelIds: [],
+          isOn: true,
+          values: {},
+          suggested: [],
+          marked: "also_do",
+        } as BlueprintFill);
+    // A finished entry (A4): the same list, and the entry itself among the rows
+    if (ownId) {
+      fillStore.setEntrySession({
+        recipe: { domain: "automation", ingredients: [place], sections: [] } as unknown as Recipe,
+        values: {},
+        marked: "also_do",
+        setValue: () => undefined,
+        mark: () => undefined,
+        isEntry: true,
+        entityId: ownId,
+      });
+    }
     const lookups = useLookupsStore();
     lookups.entities = [
       entity("sensor.temp", "Temperatur", "attic"),
       entity("light.attic", "Dachlicht", "attic"),
       entity("script.night", "Nachtmodus", "attic"),
       entity("scene.cosy", "Gemütlich", "attic"),
+      entity("automation.garden", "Garten", "attic"),
     ] as unknown as typeof lookups.entities;
     useStudioStore().category = CATEGORY_FILTER.all;
     const wrapper = mount(BlueprintFillList, {
@@ -147,7 +162,7 @@ describe("the list of a place for own steps (0.17.0, Fund 21)", () => {
     const ids = wrapper
       .findAll("[data-fill-candidate]")
       .map((row) => row.attributes("data-fill-candidate"));
-    expect(ids).toEqual(["script.night", "scene.cosy", "light.attic"]);
+    expect(ids).toEqual(["script.night", "scene.cosy", "light.attic", "automation.garden"]);
     expect(wrapper.get("[data-fill-slot]").text()).toBe(
       "Ein Klick hängt es ans Ende von „Eigene Schritte“ unten im Ablauf, oder zieh die Zeile in den Platz.",
     );
@@ -163,6 +178,33 @@ describe("the list of a place for own steps (0.17.0, Fund 21)", () => {
     expect(fillStore.fill?.values).toEqual({});
     expect(wrapper.get('[data-fill-candidate="script.night"]').attributes("aria-pressed")).toBe(
       "false",
+    );
+  });
+
+  it("marks the entry itself pale, with a label, and a click says why instead of putting it in (A4)", async () => {
+    const { wrapper, fillStore } = setupPlace("automation.garden");
+    const asked: string[] = [];
+    fillStore.registerSlotEnd("also_do", (entityId) => asked.push(entityId));
+    const row = wrapper.get('[data-fill-candidate="automation.garden"]');
+
+    expect(row.get("[data-fill-self]").text()).toBe("diese Automation");
+    expect(row.attributes("aria-disabled")).toBe("true");
+    expect(wrapper.find('[data-fill-candidate="script.night"] [data-fill-self]').exists()).toBe(
+      false,
+    );
+
+    await row.trigger("click");
+    expect(asked).toEqual([]);
+    expect(row.get("[data-blocked-reason]").text()).toBe(
+      "Eine Automation kann sich nicht selbst starten.",
+    );
+  });
+
+  it("names a script as such", () => {
+    const { wrapper } = setupPlace("script.night");
+
+    expect(wrapper.get('[data-fill-candidate="script.night"] [data-fill-self]').text()).toBe(
+      "dieses Skript",
     );
   });
 });

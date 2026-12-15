@@ -45,6 +45,7 @@ const tile = ref<HTMLElement | null>(null);
 <style scoped>
 .fixed-tile {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 3px;
   min-width: 0;
@@ -82,13 +83,14 @@ const tile = ref<HTMLElement | null>(null);
   font-weight: 600;
 }
 
+/* A long name wraps inside the tile (Fund 24); the name never pushes the tile wider */
 .fixed-tile__name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .fixed-tile__value {
+  min-width: 0;
   overflow-wrap: anywhere;
   font-size: 14px;
   font-weight: 600;

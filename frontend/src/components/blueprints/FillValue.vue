@@ -307,9 +307,8 @@ function onDuration(event: Event): void {
 }
 
 .fill-value__text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .fill-value__text--none {
