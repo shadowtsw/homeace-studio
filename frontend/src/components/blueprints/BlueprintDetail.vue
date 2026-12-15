@@ -463,16 +463,14 @@ const originLine = computed(() => {
   if (current.isMissing) return t("blueprints.detail.origin.missing");
   if (current.error !== null) return t("blueprints.detail.origin.broken");
   const group = groupOf(current);
+  if (group === BLUEPRINT_GROUP.own) {
+    return t("blueprints.versions.originOwn", { number: currentNumber.value });
+  }
   const host = sourceHost(current.sourceUrl);
-  const origin =
-    group === BLUEPRINT_GROUP.own
-      ? t("blueprints.versions.originOwn", { number: currentNumber.value })
-      : group === BLUEPRINT_GROUP.homeAssistant
-        ? t("blueprints.detail.origin.homeAssistant")
-        : host
-          ? t("blueprints.detail.origin.importedFrom", { host })
-          : t("blueprints.detail.origin.imported");
-  return current.author && group !== BLUEPRINT_GROUP.own
+  let origin = t("blueprints.detail.origin.imported");
+  if (group === BLUEPRINT_GROUP.homeAssistant) origin = t("blueprints.detail.origin.homeAssistant");
+  else if (host) origin = t("blueprints.detail.origin.importedFrom", { host });
+  return current.author
     ? `${origin} · ${t("blueprints.detail.author", { name: current.author })}`
     : origin;
 });

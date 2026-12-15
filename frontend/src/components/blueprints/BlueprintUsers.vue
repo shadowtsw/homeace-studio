@@ -100,11 +100,9 @@ const rows = computed<UserRow[]>(() => {
         ...(version !== undefined ? [t("blueprints.versions.number", { number: version })] : []),
       ].join(" · ");
       const isStill = entry.state === UNAVAILABLE;
-      const state = isStill
-        ? t("blueprints.users.still")
-        : entry.state === "off"
-          ? t("blueprints.users.off")
-          : "";
+      let state = "";
+      if (isStill) state = t("blueprints.users.still");
+      else if (entry.state === "off") state = t("blueprints.users.off");
       return {
         entityId,
         name: entry.name,

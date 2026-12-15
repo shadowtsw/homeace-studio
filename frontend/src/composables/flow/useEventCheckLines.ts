@@ -10,6 +10,14 @@ import { keysOfEntity, keysOfType, sendsEventValues } from "@/utils/flow/eventVa
 /** Shown for a value that is still to be filled in. */
 const MISSING = "…";
 
+/** The value names of this kind of event, else of the entity at all. */
+function keysSeen(options: Parameters<typeof keysOfType>[0]): string[] {
+  const ofType = keysOfType(options);
+  return ofType.length > 0
+    ? ofType
+    : keysOfEntity({ entity: options.entity, history: options.history });
+}
+
 /**
  * The line under an "Ereignis empfangen" trigger of an entity that sends values (0.17.0, Fund 18):
  * never silently for every value. It names what "Dann" checks ("Geprüft in „Dann“: up; down") or
@@ -53,11 +61,7 @@ export function useEventCheckLines({
       const history = eventValues.historyOf(entityId);
       const [eventType = ""] = types;
       const knownKeys =
-        entity && sendsEventValues(entity)
-          ? keysOfType({ entity, history, eventType }).length > 0
-            ? keysOfType({ entity, history, eventType })
-            : keysOfEntity({ entity, history })
-          : [];
+        entity && sendsEventValues(entity) ? keysSeen({ entity, history, eventType }) : [];
       const keys = checkedKeys.length > 0 ? checkedKeys : knownKeys;
       if (keys.length === 0) continue;
       const keysText = keys.join(", ");

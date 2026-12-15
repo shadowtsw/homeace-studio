@@ -36,7 +36,9 @@ export type RecipeFlowEditOptions = {
 /** The id the flow view gives a block appended to this list. */
 function newBlockId(recipe: Recipe, listPath: (string | number)[]): string {
   const list = valueAt(markedFlow(recipe), listPath.join("."));
-  const length = Array.isArray(list) ? list.length : list === undefined ? 0 : 1;
+  // A list is as long as it is; a single step (HA takes one instead of a list) counts one
+  let length = list === undefined ? 0 : 1;
+  if (Array.isArray(list)) length = list.length;
   return [...listPath, length].join(".");
 }
 

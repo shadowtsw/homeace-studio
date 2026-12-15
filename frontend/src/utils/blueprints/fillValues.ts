@@ -43,7 +43,8 @@ export function withThing({
 }): unknown {
   const ids = thingIds(value);
   const many = isMultiple(ingredient.selector) || ingredient.selector.kind === "target";
-  const next = many ? (ids.includes(id) ? ids : [...ids, id]) : [id];
+  let next = [id];
+  if (many) next = ids.includes(id) ? ids : [...ids, id];
   return shaped({ ingredient, ids: next });
 }
 
