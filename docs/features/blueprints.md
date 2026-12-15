@@ -204,7 +204,10 @@ ist 2025.8.0. …" (`blueprints.newerHa.import` / `.fill`; both versions plain t
 locked: saving and "In HA anlegen" stay. `needsNewerHa` (core) compares; no hint when the
 blueprint names no version, when either version is unreadable or when HA's version is unknown.
 HA's version comes with the editor's catalog (`get_config`, `EditorCatalog.haVersion`). Not in the
-blueprint's own page and not in the values of a finished entry (A4).
+blueprint's own page and not in the values of a finished entry (A4). Clicked anyway, HA refuses the
+new flow; then `BlueprintFlowsService.create` asks HA's version (`BlueprintRepository.haVersion`)
+and answers `BLUEPRINT_NEEDS_NEWER_HA`, the toast says the hint's title and sentence instead of
+"Ein unerwarteter Fehler ist aufgetreten." Any other cause stays as it was.
 
 **Installed** (scene A2): `blueprint/list` gives the header; `blueprint/substitute` with a marker
 (`homeace-input-<random>-<key>`) for every input gives the body; markers become `!input` places again;
@@ -1010,7 +1013,7 @@ blueprint filled in on a folder, refused elsewhere); the tile of a place (Fund 2
 `components/blueprints/recipe/__tests__/SlotTileDrop.spec.ts` (light, sign, menu at the tile, grey reason, several places,
 a folded flow, a place without a lane), the list of such a place in `BlueprintFillList.spec.ts`, click case 91 (internals). Long list: `utils/blueprints/__tests__/groupByArea.spec.ts`; a newer HA (Fund 27):
 `core/blueprints/import/__tests__/haVersion.spec.ts`, `components/blueprints/__tests__/NewerHaNote.spec.ts`, the preview in
-`BlueprintImport.spec.ts`;
+`BlueprintImport.spec.ts`, HA's refusal in backend `blueprint-flows.service.spec.ts`;
 the read a drop waits for: `stores/__tests__/blueprintsStore.spec.ts`. Sharing:
 `core/blueprints/recipe/__tests__/privateBits.spec.ts`, `identity.spec.ts`,
 `utils/blueprints/__tests__/shareBits.spec.ts`, `components/blueprints/__tests__/BlueprintShare.spec.ts`,

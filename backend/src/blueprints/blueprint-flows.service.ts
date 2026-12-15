@@ -1,12 +1,13 @@
 import {
   BadRequestException,
+  Inject,
   Injectable,
   Logger,
   UnprocessableEntityException,
 } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
-import { blueprintRefused } from "./blueprint-errors";
+import { blueprintNeedsNewerHa, blueprintRefused } from "./blueprint-errors";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import {
   BLUEPRINT_DOMAIN,
@@ -15,6 +16,7 @@ import {
 } from "../core/blueprints/import/blueprintFormat";
 import { FIELD_STATE, buildForm, type ValueProblem } from "../core/blueprints/form/formModel";
 import { formInputsOf } from "../core/blueprints/form/prefill";
+import { needsNewerHa } from "../core/blueprints/import/haVersion";
 import type { Recipe } from "../core/blueprints/recipe/recipe";
 import type { Raw } from "../core/blueprints/import/tree";
 import { EditorService } from "../editor/editor.service";
@@ -24,7 +26,9 @@ import { ENTRY_ACTION } from "../entries/entry.model";
 import { HomeFactsService } from "../lookups/home-facts.service";
 import type { VersionUser } from "../versions/versions.model";
 import { cleanValues } from "./blueprint-values";
+import { BLUEPRINT_REPOSITORY } from "./blueprints.constants";
 import { BlueprintsService } from "./blueprints.service";
+import type { BlueprintRepository } from "./repositories/blueprint.repository";
 
 /** A value that does not fit; the flow is made or saved anyway (core `buildForm`, probe8). */
 export type ValueWarning = { key: string; problems: ValueProblem[] };
@@ -73,6 +77,7 @@ export class BlueprintFlowsService {
     private readonly flows: FlowsService,
     private readonly editor: EditorService,
     private readonly entries: EntriesService,
+    @Inject(BLUEPRINT_REPOSITORY) private readonly repository: BlueprintRepository,
   ) {}
 
   /**
@@ -84,16 +89,21 @@ export class BlueprintFlowsService {
    *
    * @throws BadRequestException `BLUEPRINT_VALUES_INVALID`; UnprocessableEntityException
    *   `BLUEPRINT_VALUES_MISSING` (one problem `missing` per input), `BLUEPRINT_REFUSED` when HomeAce cannot read the
-   *   blueprint; NotFoundException `BLUEPRINT_NOT_FOUND`; `FLOW_INVALID` when HA refuses.
+   *   blueprint; NotFoundException `BLUEPRINT_NOT_FOUND`; `FLOW_INVALID` when HA refuses;
+   *   UnprocessableEntityException `BLUEPRINT_NEEDS_NEWER_HA` when HA refuses and the blueprint names a
+   *   newer Home Assistant than this one (Fund 27).
    */
   async create(options: CreateFromBlueprintOptions): Promise<CreatedFromBlueprint> {
     const { domain, path } = options;
-    const { values, warnings } = await this.checkValues({ domain, path, values: options.values });
+    const checked = await this.checkValues({ domain, path, values: options.values });
+    const { values, warnings } = checked;
 
-    const { entityId } = await this.flows.create({
-      dto: { kind: domain, name: options.name, categoryPath: options.categoryPath },
-      copyOf: { use_blueprint: { path, input: values } },
-    });
+    const { entityId } = await this.flows
+      .create({
+        dto: { kind: domain, name: options.name, categoryPath: options.categoryPath },
+        copyOf: { use_blueprint: { path, input: values } },
+      })
+      .catch((error: unknown) => this.newerHaOr({ error, recipe: checked.recipe }));
 
     const icon = options.icon?.trim() ?? "";
     const isPlaced = await this.place({
@@ -149,7 +159,7 @@ export class BlueprintFlowsService {
     domain: BlueprintDomain;
     path: string;
     values: unknown;
-  }): Promise<{ values: Raw; warnings: ValueWarning[] }> {
+  }): Promise<{ values: Raw; warnings: ValueWarning[]; recipe: Recipe }> {
     const recipe = await this.recipeOf({ domain, path });
     const clean = cleanValues({
       values,
@@ -194,7 +204,7 @@ export class BlueprintFlowsService {
       .filter((field) => field.state === FIELD_STATE.wrong)
       .map((field) => ({ key: field.key, problems: field.problems }));
 
-    return { values: clean.values, warnings };
+    return { values: clean.values, warnings, recipe };
   }
 
   /** The recipe of an installed blueprint file, checked. */
@@ -206,6 +216,19 @@ export class BlueprintFlowsService {
     }
 
     return checked.recipe;
+  }
+
+  /**
+   * HA refused the new flow: when the blueprint names a newer Home Assistant than this one, that is
+   * the reason, said with both versions (Fund 27); every other error stays as it is.
+   */
+  private async newerHaOr({ error, recipe }: { error: unknown; recipe: Recipe }): Promise<never> {
+    const { minVersion } = recipe;
+    const haVersion = minVersion ? await this.repository.haVersion().catch(() => "") : "";
+    if (needsNewerHa({ minVersion, haVersion })) {
+      throw blueprintNeedsNewerHa({ minVersion, haVersion });
+    }
+    throw error;
   }
 
   /** Switches a new automation off; true when HA refused, so it is still on (the flow stays). */

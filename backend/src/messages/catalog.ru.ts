@@ -211,6 +211,8 @@ export const CATALOG_RU: Catalog = {
   BLUEPRINT_COPY_RESTORED: "Файл создан снова.",
   BLUEPRINT_VALUES_INVALID: "Значение для «{input}» так не подходит.",
   BLUEPRINT_VALUES_MISSING: "Ещё не хватает значений, которые нужны этому blueprint.",
+  BLUEPRINT_NEEDS_NEWER_HA:
+    "Нужен более новый Home Assistant. В проекте указан Home Assistant не ниже {minVersion}, у тебя {haVersion}. «Создать в HA» заработает только после обновления.",
   BLUEPRINT_NOT_USED: "«{entityId}» сделан не из blueprint.",
   BLUEPRINT_VALUES_SAVED: "Значения сохранены.",
   BLUEPRINT_VERSION_INVALID: "Нельзя перейти на версию {number}.",

@@ -1128,7 +1128,10 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   A required value missing: `422 BLUEPRINT_VALUES_MISSING`, one problem `missing` per input. A value
   that does not fit (a lamp as motion sensor, out of range) only warns: `warnings: [{ key, problems }]`
   (core `VALUE_PROBLEM`). `isPlaced` is `false` when HA refused area or labels; the flow stays.
-  `422 BLUEPRINT_REFUSED` for a blueprint HomeAce cannot read as a recipe.
+  `422 BLUEPRINT_REFUSED` for a blueprint HomeAce cannot read as a recipe. When HA refuses the new
+  flow and the blueprint's `min_version` is above HA's version (`get_config`, core `needsNewerHa`):
+  `422 BLUEPRINT_NEEDS_NEWER_HA` with `params.minVersion` and `params.haVersion`; any other refusal
+  stays as it was (`FLOW_INVALID`, or HA's own error).
 - `POST /api/blueprints/flows/running` `{ entityIds }` (at most 1,000) → the entity IDs in a run right
   now (HA's `current`; a script also while `on`). Saving one ends that run, so the app says so before.
 - `GET /api/blueprints/flows/:entityId/values` → `{ domain, path, values }` as stored;
