@@ -22,6 +22,9 @@ Home Assistant:
 
 - `helpers/`: the kinds of "Schalter als …" and which of them can be inverted (`switchAs.ts`).
 
+- `schedules/`: the schedule helper (0.17): HA's week format, times, the editor's blocks in seconds of the
+  week (over midnight, joined and split like HA stores them) and the check of a week HA would refuse.
+
 - **Edit only here.** `node scripts/sync-core.mjs` copies everything into `frontend/src/core/` and
   `backend/src/core/`; each side builds its copy like its own code. The checks fail while a copy
   differs (`scripts/check-core-copies.mjs`).

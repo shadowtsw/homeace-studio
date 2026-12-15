@@ -150,8 +150,9 @@ beta week, so a fix can be ready on release day. The areas and quick checks are 
    (developers.home-assistant.io/blog) since the last check. Look for the words of the touchpoint table:
    registry, category, label, area, device, entity, trace, automation, script, scene, the helper types,
    trigger, condition, translations, frontend, WebSocket, ingress, Supervisor, apps.
-   Also look for anything new around blueprints (schema, versions, import, re-import, editor). Our planned
-   blueprint editor builds on them; write it in the Check log even when it does not break anything.
+   Also look for anything new around blueprints (schema, versions, import, re-import, editor). The
+   blueprint editor (own blueprints) builds on them; write it in the Check log even when it does not
+   break anything.
    Compare new keys in HA's `blueprint/schemas.py` and `helpers/selector.py` with
    `core/blueprints/blueprintFormat.ts`: `node scripts/ha-check/blueprint-schema.mjs --ha beta`
    (reads the files out of the image, starts no HA; exit code 1 when HA allows a key the gate refuses,
