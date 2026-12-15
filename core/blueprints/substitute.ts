@@ -1,4 +1,4 @@
-import type { BlueprintInput, BlueprintSection } from "./blueprintFormat";
+import { INPUT_TAG, type BlueprintInput, type BlueprintSection } from "./blueprintFormat";
 import { copyTree, hasOwn, isInputRef, isRecord, own, type Raw } from "./tree";
 import { hiddenInputs, visibilityInputs } from "./visibility";
 
@@ -45,7 +45,7 @@ export function substitute({
   if (missing.length > 0) return { config: null, missing };
 
   const replace = (value: unknown): unknown => {
-    if (isInputRef(value)) return copyTree(valueOf.get(value["!input"]) ?? null);
+    if (isInputRef(value)) return copyTree(valueOf.get(value[INPUT_TAG]) ?? null);
     if (Array.isArray(value)) return value.map(replace);
     if (isRecord(value)) {
       const copy: Raw = {};

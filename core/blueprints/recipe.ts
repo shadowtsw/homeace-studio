@@ -1,6 +1,7 @@
 import {
   BLUEPRINT_DOMAIN,
   FIELD_KIND,
+  INPUT_TAG,
   type BlueprintDomain,
   type BlueprintInput,
   type BlueprintModel,
@@ -12,7 +13,7 @@ import { entityIdsAsValue } from "./entityValues";
 import { addBridges, bridgesIn, isJinjaName, useVariableForEntity } from "./formulas";
 import { readBlueprint } from "./readBlueprint";
 import { fieldOf, THING_SELECTORS } from "./selectors";
-import { substitute } from "./substitute";
+import { substitute, type SubstituteResult } from "./substitute";
 import { hiddenInputs, visibilityInputs, withoutEmptyValues, type Visible } from "./visibility";
 import {
   copyTree,
@@ -80,6 +81,11 @@ export type Recipe = {
   flow: Raw;
 };
 
+/**
+ * An installed blueprint as a recipe: every input becomes an ingredient (with its field, role and
+ * the bridges its formulas read it through), the body becomes the flow with its `!input` places.
+ * Reading only; the blueprint is not changed.
+ */
 export function recipeFromBlueprint(blueprint: BlueprintModel): Recipe {
   const bridges = bridgesIn(blueprint.body);
   const ingredients = blueprint.inputs.map((input): Ingredient => {
@@ -236,7 +242,7 @@ export function fillRecipe({
   recipe: Recipe;
   values: Raw;
   own?: Raw;
-}) {
+}): SubstituteResult {
   const blueprint = readRecipeAsBlueprint(recipe);
   return substitute({
     body: blueprint.body,
@@ -358,29 +364,30 @@ export function makeIngredient(recipe: Recipe, wanted: NewIngredient): RecipeCha
     selector: copyTree(wanted.selector),
     field: fieldOf(wanted.selector),
     role: wanted.role,
-    ...(wanted.role === INGREDIENT_ROLE.optional
-      ? { default: copyTree(wanted.default ?? null) }
-      : {}),
+    ...defaultOfWanted(wanted),
     section: null,
-    // trigger_variables are read everywhere, so one bridge does when a trigger formula reads it
-    ...(needsVariable
-      ? {
-          bridges: [
-            {
-              variable: wanted.key,
-              ...(isInTriggerTemplate(wanted.formulaPaths ?? [])
-                ? { isTriggerVariable: true }
-                : {}),
-            },
-          ],
-        }
-      : {}),
+    ...(needsVariable ? { bridges: [bridgeOfWanted(wanted)] } : {}),
   };
   return {
     isOk: true,
     recipe: { ...recipe, flow, ingredients: [...recipe.ingredients, ingredient] },
     value: copyTree(first),
   };
+}
+
+/** An optional ingredient carries its default (a copy); a required one has none. */
+function defaultOfWanted(wanted: NewIngredient): Pick<Partial<Ingredient>, "default"> {
+  if (wanted.role !== INGREDIENT_ROLE.optional) return {};
+  return { default: copyTree(wanted.default ?? null) };
+}
+
+/**
+ * The bridge a formula reads the ingredient through. trigger_variables are read everywhere, so one
+ * bridge does when a trigger formula reads it.
+ */
+function bridgeOfWanted(wanted: NewIngredient): IngredientBridge {
+  const isTrigger = isInTriggerTemplate(wanted.formulaPaths ?? []);
+  return { variable: wanted.key, ...(isTrigger ? { isTriggerVariable: true } : {}) };
 }
 
 /** Template triggers render before `variables`; their formulas read `trigger_variables`. */
@@ -404,7 +411,7 @@ export function fixIngredient(
     return { isOk: false, problem: RECIPE_PROBLEM.slotNeverFixed };
 
   const replace = (node: unknown): unknown => {
-    if (isInputRef(node)) return node["!input"] === key ? copyTree(value) : node;
+    if (isInputRef(node)) return node[INPUT_TAG] === key ? copyTree(value) : node;
     if (Array.isArray(node)) return node.map(replace);
     if (isRecord(node))
       return Object.fromEntries(
@@ -634,7 +641,14 @@ function hasThing(target: Raw): boolean {
   });
 }
 
-/** A key from a name, for ingredients: "Bewegungsmelder Flur" → "bewegungsmelder_flur". */
+/**
+ * A key from a name, for ingredients: "Bewegungsmelder Flur" → "bewegungsmelder_flur". Umlauts and ß
+ * become ae, oe, ue, ss; everything else that is no letter or digit becomes "_" (one per run); the
+ * key is cut at 60 characters; an empty result is "zutat"; one that would start with a digit gets
+ * "z_" in front. A key that is taken gets "_2", "_3" … behind it.
+ *
+ * @param taken - The keys already in use.
+ */
 export function keyFromName(name: string, taken: Iterable<string>): string {
   const base =
     name

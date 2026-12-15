@@ -36,11 +36,9 @@ function targetOf(raw: unknown): NotifyTarget | null {
  * stored before 0.15.0-preview.3 (`target`). Empty when nothing usable is left.
  */
 export function targetsOf(raw: Record<string, unknown>): NotifyTarget[] {
-  const given = Array.isArray(raw.targets)
-    ? raw.targets
-    : raw.target === undefined
-      ? []
-      : [raw.target];
+  let given: unknown[] = [];
+  if (Array.isArray(raw.targets)) given = raw.targets;
+  else if (raw.target !== undefined) given = [raw.target];
   const seen = new Set<string>();
   const targets: NotifyTarget[] = [];
   for (const item of given.slice(0, MAX_NOTIFY_TARGETS * 2)) {

@@ -163,8 +163,7 @@ function checkGroup(run: Run, { raw, path, group }: GroupOptions): Verdict {
     }
   }
 
-  const verdict =
-    decided ?? (hasError ? VERDICT.error : group === "or" ? VERDICT.fail : VERDICT.pass);
+  const verdict = decided ?? undecidedVerdict({ hasError, group });
   const code = groupReason(group, verdict);
   noteChecked(run, { path, verdict, reason: reason(code) });
   return verdict;
@@ -176,6 +175,12 @@ function decidedBy(group: Group, verdict: Verdict): Verdict | null {
   if (group === "or" && verdict === VERDICT.pass) return VERDICT.pass;
   if (group === "not" && verdict === VERDICT.pass) return VERDICT.fail;
   return null;
+}
+
+/** No condition decided it: an error is an error; else "or" found none that held and "and" none that failed. */
+function undecidedVerdict({ hasError, group }: { hasError: boolean; group: Group }): Verdict {
+  if (hasError) return VERDICT.error;
+  return group === "or" ? VERDICT.fail : VERDICT.pass;
 }
 
 function groupReason(group: Group, verdict: Verdict): ReasonCode {

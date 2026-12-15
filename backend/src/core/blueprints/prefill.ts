@@ -20,6 +20,14 @@ export type Prefill = {
   candidates: Record<string, string[]>;
 };
 
+/**
+ * What fits the ingredients in an area: per thing ingredient the candidates, and a value for each
+ * required ingredient that has exactly one candidate and was not given. Values already given stay.
+ *
+ * @param options.areaId - The area to look in; null looks at the whole home.
+ * @param options.given - Values the user already set; never overwritten.
+ */
+
 export function prefillForArea({
   ingredients,
   home,

@@ -13,7 +13,10 @@ Browser (HA ingress) ──► backend (NestJS) ──► Home Assistant (REST +
 ```
 
 **Shared core** (`core/`): plain TypeScript both sides need: the theme model and the check of an
-imported theme, the dry run, blueprints and recipes. Each side builds a copy in its own `src/core/`; see [recipes.md](recipes.md#shared-code-in-core).
+imported theme, the dry run, blueprints and recipes, template helper settings (`sensors/`), a block's
+description (`flow/`), the kinds of "Schalter als …" (`helpers/`) and the schedule helper's week
+(`schedules/`); the folders are listed in [core/README.md](../core/README.md). Each side builds a copy
+in its own `src/core/`; see [recipes.md](recipes.md#shared-code-in-core).
 
 The HA token stays in the backend. As an add-on it is `SUPERVISOR_TOKEN` with `http://supervisor/core/api`
 and `ws://supervisor/core/websocket`. Locally it is `HA_URL` + `HA_TOKEN` from `.env`. With
@@ -49,7 +52,10 @@ backend/src/
   traces/           run history                                                      features/run-history.md
   rename/           entity ID rename with references                                 features/entry-actions.md
   duplicate/        copies of flows and helpers                                      features/entry-actions.md
+  entities/         settings of one entity (name, icon, area, device area, labels, …)  api.md
   lookups/          GET /api/areas, /api/labels, /api/entities, /api/devices; home facts
+  preferences/      kept preferences per HA user (ha-user.ts reads the ingress headers; the decorator
+                    `@HaUserParam()` gives a controller the user)
   live/             HA events → SSE GET /api/events                                  features/live-updates.md
   ai/               MCP server, access, AI folder plans                              features/ai-mcp.md
   entity-sorting/   the tool "Entitäten einsortieren": context, memory, batch moves  features/entity-sorting.md
@@ -100,7 +106,7 @@ config, and `HaConnectionService` gets the resolved endpoint injected. Unit test
 and are renamed into place. `update()` calls run one after another, so two moves at once cannot lose an
 id. Fields (`overlay/overlay.model.ts`): `ownedCategoryIds`, `folders`, `favorites`, `notes`,
 `folderColors`, `folderOrder`, `cleanupIgnored`, `checkupIgnored`, `mcp`, `aiPlans`, `entitySorting`,
-`userPreferences`. A new field:
+`userPreferences`, `userThemes`, `battery`, `batteryNotify`, `batteryNotifyDeleted`. A new field:
 [recipes.md](recipes.md#new-overlay-field-own-data-ha-does-not-know).
 
 ## Frontend
@@ -108,19 +114,24 @@ id. Fields (`overlay/overlay.model.ts`): `ownedCategoryIds`, `folders`, `favorit
 ```text
 frontend/src/
   views/StudioView.vue   the one page; wires Navigation · List · Detail        ui/layout.md
-  components/<feature>/  one folder per feature (categories, entries, flow, scenes, helpers, areas, …)
+  components/<feature>/  one folder per feature (ai, areas, battery, blueprints, categories, checkup,
+                         cleanup, dependencies, entities, entitySorting, entries, flow, helpers (with
+                         schedules/), history, iconpicker, labels, scenes, settings, versions)
   components/common/     DialogFrame, ConfirmDialog, SaveFooter, FormSection, FormField, InlineNameInput, SwitchToggle, ToastHost
   components/layout/     AppTopBar, LanguageMenu, WhatsNewMenu, PaneSplitter, DetailFoldButton, the columns
                          StudioNav · StudioList · StudioDetail, StudioDialogs, CreateDialogs
   components/settings/   the settings window and one file per tab
   composables/           useStudioData, usePreference, useLiveUpdates, … and topic folders:
-                         actions/ (page actions with toasts), dragDrop/, entryList/, flow/, panels/,
-                         scenes/, studio/ (the page), texts/
+                         actions/ (page actions with toasts), battery/, blueprints/, contextMenu/,
+                         dragDrop/, entryList/, flow/, forms/, groups/, helpers/, panels/, scenes/,
+                         schedules/, studio/ (the page), switchAs/, templates/, texts/, timeline/,
+                         versions/
   stores/                Pinia, one per concern (entries, studio, settings, editor, folders, …)
   services/              API calls, one file per backend area; api.ts has apiFetch / ApiError
-  utils/                 pure logic in topic folders (areas/, categories/, entries/, entities/, flow/,
-                         entitySorting/, runs/, themes/, whatsNew/) plus small shared helpers; tests in a
-                         __tests__/ folder next to the code
+  utils/                 pure logic in topic folders (areas/, battery/, blueprints/, categories/,
+                         checkup/, entities/, entries/, entitySorting/, flow/, live/, runs/, sceneValues/,
+                         schedules/, templates/, themes/, versions/, whatsNew/) plus small shared
+                         helpers; tests in a __tests__/ folder next to the code
   types/                 mirrors of backend models (entry.ts, editor.ts)
   constants/             kinds, filters, actions, layout, helpers, What's new
   i18n/, locales/        vue-i18n, de.ts is the schema                         features/i18n.md

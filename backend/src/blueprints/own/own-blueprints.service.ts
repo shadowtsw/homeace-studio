@@ -5,10 +5,14 @@ import {
   Injectable,
   Logger,
   NotFoundException,
-  UnprocessableEntityException,
 } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
+import {
+  blueprintPathInvalid,
+  blueprintRefused,
+  blueprintVersionInvalid,
+} from "../blueprint-errors";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { checkAdopt } from "../../core/blueprints/adopt";
 import { GATE_PROBLEM, type BlueprintDomain } from "../../core/blueprints/blueprintFormat";
@@ -448,18 +452,14 @@ export class OwnBlueprintsService {
     const from = history ? versionOfPath(history, use.path) : null;
 
     if (!history || !from) {
-      throw new BadRequestException(
-        apiError({ message: MESSAGE_ID.blueprintVersionInvalid, details: { params: { number } } }),
-      );
+      throw blueprintVersionInvalid(number);
     }
 
     const target = this.requireVersion(history, number);
     const targetPath = target === latestVersion(history) ? history.path : target.copyPath;
 
     if (target.number <= from.number || !targetPath) {
-      throw new BadRequestException(
-        apiError({ message: MESSAGE_ID.blueprintVersionInvalid, details: { params: { number } } }),
-      );
+      throw blueprintVersionInvalid(number);
     }
 
     const checked = await this.blueprintFlows.checkValues({
@@ -511,12 +511,7 @@ export class OwnBlueprintsService {
     const { kind, stored } = await this.editor.requireStoredFlow(entityId);
 
     if (kind !== ref.domain) {
-      throw new BadRequestException(
-        apiError({
-          message: MESSAGE_ID.blueprintPathInvalid,
-          details: { params: { path: ref.path } },
-        }),
-      );
+      throw blueprintPathInvalid(ref.path);
     }
     if (stored.use_blueprint !== undefined) {
       throw new BadRequestException(
@@ -622,12 +617,7 @@ export class OwnBlueprintsService {
     let history: OwnHistory | null = null;
     if (isOwnPath(ref.path)) history = await this.historyOfFile(ref.domain, ref.path);
     if (!isOwnPath(ref.path) || (history && history.path !== ref.path)) {
-      throw new BadRequestException(
-        apiError({
-          message: MESSAGE_ID.blueprintPathInvalid,
-          details: { params: { path: ref.path } },
-        }),
-      );
+      throw blueprintPathInvalid(ref.path);
     }
     if (history) {
       await this.blueprints.requireEntry(ref);
@@ -637,9 +627,7 @@ export class OwnBlueprintsService {
     const { view, hash } = await this.blueprints.readFile(ref);
     const { checked } = view;
     if (!checked.isOk) {
-      throw new UnprocessableEntityException(
-        apiError({ message: MESSAGE_ID.blueprintRefused, details: { problems: checked.problems } }),
-      );
+      throw blueprintRefused(checked.problems);
     }
     return this.histories.update({
       ...ref,
@@ -770,9 +758,7 @@ export class OwnBlueprintsService {
     const version = this.requireVersion(history, number);
     if (version === latestVersion(history)) {
       // The main file holds the newest version; a copy of it would be a second file of the same
-      throw new BadRequestException(
-        apiError({ message: MESSAGE_ID.blueprintVersionInvalid, details: { params: { number } } }),
-      );
+      throw blueprintVersionInvalid(number);
     }
     const copyPath = await this.writeCopy({ history, version, language });
     this.snapshots.invalidate();
@@ -818,14 +804,7 @@ export class OwnBlueprintsService {
     const checked = requireAccepted(check);
     requireOwnSourceUrl(checked.recipe);
     if (checked.recipe.domain !== domain) {
-      throw new UnprocessableEntityException(
-        apiError({
-          message: MESSAGE_ID.blueprintRefused,
-          details: {
-            problems: [{ code: GATE_PROBLEM.unsupportedDomain, path: "blueprint.domain" }],
-          },
-        }),
-      );
+      throw blueprintRefused([{ code: GATE_PROBLEM.unsupportedDomain, path: "blueprint.domain" }]);
     }
     return checked;
   }

@@ -163,11 +163,9 @@ function optionsFrom({ kind, body }: { kind: string; body: Payload }): Payload {
       throw new HaRestError(HTTP_BAD_REQUEST, "Schema validation failed", { [name]: "required" });
     }
     const isList = name === "entities";
-    const isValid = isList
-      ? Array.isArray(value) && value.every((item) => typeof item === "string")
-      : name === "type"
-        ? SENSOR_TYPES.includes(text(value))
-        : typeof value === "boolean";
+    let isValid = typeof value === "boolean";
+    if (isList) isValid = Array.isArray(value) && value.every((item) => typeof item === "string");
+    else if (name === "type") isValid = SENSOR_TYPES.includes(text(value));
     if (!isValid) {
       throw new HaRestError(HTTP_BAD_REQUEST, "Schema validation failed", { [name]: "invalid" });
     }

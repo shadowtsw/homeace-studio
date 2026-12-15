@@ -153,3 +153,45 @@ describe("lookupsStore: one source for names (finding 10)", () => {
     expect(lookups.entityNames["script.licht_dunkel_2"]).toBe("Licht hell");
   });
 });
+
+describe("lookupsStore.knownEntities", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.mocked(fetchEntities).mockReset();
+  });
+
+  it("is null until the entity list is loaded, so nothing is called unknown too early", () => {
+    const lookups = useLookupsStore();
+    useEntriesStore().entries = [{ entityId: "automation.flur" } as Entry];
+
+    expect(lookups.knownEntities).toBeNull();
+  });
+
+  it("holds the entities, the entries and their domains once the list is there", async () => {
+    vi.mocked(fetchEntities).mockResolvedValue([option("light.kitchen"), option("sensor.lux")]);
+    useEntriesStore().entries = [{ entityId: "automation.flur" } as Entry];
+    const lookups = useLookupsStore();
+
+    await lookups.loadEntities();
+
+    const known = lookups.knownEntities;
+    expect([...(known?.ids ?? [])].sort()).toEqual([
+      "automation.flur",
+      "light.kitchen",
+      "sensor.lux",
+    ]);
+    expect([...(known?.domains ?? [])].sort()).toEqual(["automation", "light", "sensor"]);
+  });
+
+  it("follows a new entry in the list", async () => {
+    vi.mocked(fetchEntities).mockResolvedValue([option("light.kitchen")]);
+    const entriesStore = useEntriesStore();
+    const lookups = useLookupsStore();
+    await lookups.loadEntities();
+
+    entriesStore.entries = [{ entityId: "script.neu" } as Entry];
+    await nextTick();
+
+    expect(lookups.knownEntities?.ids.has("script.neu")).toBe(true);
+  });
+});

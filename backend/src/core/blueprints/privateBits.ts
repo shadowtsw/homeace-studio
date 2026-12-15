@@ -160,7 +160,7 @@ function walkTree(tree: unknown, whereOf: (path: string) => PrivateWhere, add: A
           isStrong: false,
         });
       }
-      scanText(value, where, true, add);
+      scanText({ text: value, where, isFormula: true, add });
       return false;
     }
 
@@ -220,13 +220,23 @@ function walkTree(tree: unknown, whereOf: (path: string) => PrivateWhere, add: A
       if (!ACTION_KEYS.has(key) && isThingText(value)) {
         add({ kind: kindOfEntity(value), value, where, isFormula: false, isStrong: false });
       }
-      scanText(value, where, false, add);
+      scanText({ text: value, where, isFormula: false, add });
     }
   });
 }
 
 /** Text in words or a value: addresses, keys in them, bearer tokens, long random runs. */
-function scanText(text: string, where: PrivateWhere, isFormula: boolean, add: Add): void {
+function scanText({
+  text,
+  where,
+  isFormula,
+  add,
+}: {
+  text: string;
+  where: PrivateWhere;
+  isFormula: boolean;
+  add: Add;
+}): void {
   let rest = text;
   for (const match of text.matchAll(URL)) {
     const address = match[0];
@@ -250,7 +260,7 @@ function scanText(text: string, where: PrivateWhere, isFormula: boolean, add: Ad
 
 function scanWords(text: string, where: PrivateWhere, add: Add): void {
   if (!text) return;
-  scanText(text, where, false, add);
+  scanText({ text, where, isFormula: false, add });
   for (const match of text.matchAll(/\b([a-z0-9_]+\.[a-z0-9_]+)\b/g)) {
     const id = match[1] ?? "";
     if (isThingText(id)) {

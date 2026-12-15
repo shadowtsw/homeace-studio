@@ -214,6 +214,8 @@ export function conditionHolds(condition: VisibleCondition, data: Raw): boolean 
   }
 }
 
+/** Whether an input or section with this `visible` is shown for these values; all conditions must hold. */
+
 export function isShown(shownWhen: ShownWhen, data: Raw): boolean {
   if (typeof shownWhen === "boolean") return shownWhen;
   return shownWhen.every((condition) => conditionHolds(condition, data));

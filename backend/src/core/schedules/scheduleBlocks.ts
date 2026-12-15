@@ -82,8 +82,8 @@ export function blocksOfWeek(week: Partial<HaScheduleWeek>): ScheduleBlock[] {
 
   WEEKDAYS.forEach((day, index) => {
     for (const block of week[day] ?? []) {
-      const from = secondsOfTime(block.from, false);
-      const to = secondsOfTime(block.to, true);
+      const from = secondsOfTime(block.from, { isEnd: false });
+      const to = secondsOfTime(block.to, { isEnd: true });
       if (from === null || to === null) continue;
       blocks.push({
         start: index * SECONDS_PER_DAY + from,

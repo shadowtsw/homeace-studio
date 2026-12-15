@@ -28,6 +28,8 @@ export const EDITABLE_TEMPLATE_KINDS = ["sensor", "binary_sensor"] as const;
 
 export type EditableTemplateKind = (typeof EDITABLE_TEMPLATE_KINDS)[number];
 
+/** Whether HomeAce creates and changes template helpers of this kind. */
+
 export const isEditableTemplateKind = (kind: string): kind is EditableTemplateKind =>
   (EDITABLE_TEMPLATE_KINDS as readonly string[]).includes(kind);
 

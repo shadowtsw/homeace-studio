@@ -46,7 +46,6 @@ type Lookups = {
 const DOMAIN_SEPARATOR = ".";
 /** The registry platform of group helpers. */
 const GROUP_PLATFORM = "group";
-/** The registry platform of template helpers. */
 
 /**
  * Turns raw HA data into the entries the UI lists: automations, scripts, scenes and helpers.

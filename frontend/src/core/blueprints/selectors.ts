@@ -56,6 +56,8 @@ export function readSelector(value: unknown): Selector | null {
   return { kind, options: isRecord(options) ? options : {} };
 }
 
+/** The kind of field the form shows for a selector; one without a field of its own gets the YAML field. */
+
 export function fieldOf(selector: Selector): FieldKind {
   if (selector.kind === "") return FIELD_KIND.text;
   return FIELD_OF_SELECTOR[selector.kind] ?? FIELD_KIND.yaml;
@@ -184,6 +186,8 @@ const allows = (list: string[], value: string | null): boolean =>
 
 const domainOf = (entityId: string): string => entityId.split(".")[0] ?? "";
 
+/** Whether an entity passes the filter of an entity selector (domain, device class, integration). */
+
 export function matchesEntityFilter(entity: EntityFacts, filter: EntityFilter): boolean {
   return (
     allows(filter.domains, domainOf(entity.entityId)) &&
@@ -191,6 +195,8 @@ export function matchesEntityFilter(entity: EntityFacts, filter: EntityFilter): 
     allows(filter.integrations, entity.integration)
   );
 }
+
+/** Whether a device passes the filter of a device selector (integration, maker, model, model number). */
 
 export function matchesDeviceFilter(device: DeviceFacts, filter: DeviceFilter): boolean {
   const ownFits =

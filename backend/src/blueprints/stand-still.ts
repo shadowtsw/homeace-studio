@@ -51,11 +51,9 @@ export function standStillOf({
   return flows.map((flow) => {
     const entries = lists[flow.domain];
     const entry = Object.hasOwn(entries, flow.path) ? entries[flow.path] : undefined;
-    const reason = !entry
-      ? STAND_STILL_REASON.missing
-      : entry.error
-        ? STAND_STILL_REASON.broken
-        : STAND_STILL_REASON.needsInput;
+    let reason: StandStillReason = STAND_STILL_REASON.needsInput;
+    if (!entry) reason = STAND_STILL_REASON.missing;
+    else if (entry.error) reason = STAND_STILL_REASON.broken;
     const name = entry?.metadata?.name;
     const hasName = typeof name === "string" && name.trim() !== "";
     const blueprintName = hasName ? name : nameOfPath(flow.path);

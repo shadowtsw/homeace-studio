@@ -16,6 +16,8 @@ export type Coverage = {
   bySelector: Record<string, { inputs: number; isCovered: boolean }>;
 };
 
+/** Counts the inputs of these blueprints and how many of them get a field of their own. */
+
 export function measureCoverage(blueprints: BlueprintModel[]): Coverage {
   const bySelector: Coverage["bySelector"] = {};
   let inputs = 0;

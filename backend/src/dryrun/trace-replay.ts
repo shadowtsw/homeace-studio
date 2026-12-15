@@ -105,8 +105,10 @@ export function enginePath(haPath: string, config: unknown): string | null {
 }
 
 function stepInto(node: unknown, part: string | number): unknown {
-  if (typeof part === "number")
-    return Array.isArray(node) ? node[part] : part === 0 ? node : undefined;
+  if (typeof part === "number") {
+    if (Array.isArray(node)) return node[part];
+    return part === 0 ? node : undefined;
+  }
   return isRecord(node) ? node[part] : undefined;
 }
 

@@ -132,6 +132,18 @@ export type HomeFacts = {
   areaIds: string[];
 };
 
+/**
+ * The form for a blueprint's inputs and the values so far: per input its field, its state
+ * (missing, by default, wrong, ok, hidden), the problems with its value, and the groups the form
+ * shows (what must be filled in, what can be plugged in, the settings). The one rule for the
+ * dialog, the check before saving and the app's fill-in form.
+ *
+ * @param options.inputs - The blueprint's inputs, as the form needs them (`formInputsOf`).
+ * @param options.sections - The author's sections, for their `visible` and the settings groups.
+ * @param options.values - What is filled in so far, by input key; empty values count as none.
+ * @param options.home - What HA has, to check entities, devices and areas against.
+ * @returns A new model; nothing is changed in the arguments.
+ */
 export function buildForm({
   inputs,
   sections,
@@ -156,21 +168,15 @@ export function buildForm({
     const hasValue = hasOwn(values, input.key) && !isEmptyValue(values[input.key]);
     const value = hasValue ? values[input.key] : undefined;
     const valueKind = hasValue ? kindOf(input, value) : VALUE_KIND.empty;
-    const problems =
-      valueKind === VALUE_KIND.fixed
-        ? check(input, value)
-        : valueKind === VALUE_KIND.helper
-          ? checkHelper(home, value as string)
-          : [];
-    const state = hidden.has(input.key)
-      ? FIELD_STATE.hidden
-      : !hasValue
-        ? input.isRequired
-          ? FIELD_STATE.missing
-          : FIELD_STATE.byDefault
-        : problems.length > 0
-          ? FIELD_STATE.wrong
-          : FIELD_STATE.ok;
+    let problems: ValueProblem[] = [];
+    if (valueKind === VALUE_KIND.fixed) problems = check(input, value);
+    else if (valueKind === VALUE_KIND.helper) problems = checkHelper(home, value as string);
+    const state = fieldStateOf({
+      isHidden: hidden.has(input.key),
+      hasValue,
+      isRequired: input.isRequired,
+      hasProblems: problems.length > 0,
+    });
 
     return {
       key: input.key,
@@ -263,6 +269,23 @@ const HELPER_FIELDS: ReadonlySet<FieldKind> = new Set([
   FIELD_KIND.select,
 ]);
 
+/** Hidden wins; then no value is missing (required) or by default; then wrong or ok. */
+function fieldStateOf({
+  isHidden,
+  hasValue,
+  isRequired,
+  hasProblems,
+}: {
+  isHidden: boolean;
+  hasValue: boolean;
+  isRequired: boolean;
+  hasProblems: boolean;
+}): FieldState {
+  if (isHidden) return FIELD_STATE.hidden;
+  if (!hasValue) return isRequired ? FIELD_STATE.missing : FIELD_STATE.byDefault;
+  return hasProblems ? FIELD_STATE.wrong : FIELD_STATE.ok;
+}
+
 function kindOf(input: FormInput, value: unknown): ValueKind {
   if (isTemplate(value)) return VALUE_KIND.formula;
   const isHelper =
@@ -335,7 +358,8 @@ function createChecker(home: HomeFacts) {
     if (!isRecord(value)) return [{ code: VALUE_PROBLEM.wrongType }];
     const ids = (key: string): unknown[] => {
       const raw = own(value, key);
-      return raw === undefined ? [] : Array.isArray(raw) ? raw : [raw];
+      if (raw === undefined) return [];
+      return Array.isArray(raw) ? raw : [raw];
     };
     return [
       ...checkEntities(ids("entity_id"), filter),
@@ -350,9 +374,14 @@ function shown(value: unknown): string {
   return typeof value === "string" ? value.slice(0, 120) : typeof value;
 }
 
+/** A number as it is, a text read as one, anything else NaN. */
+function numberOf(value: unknown): number {
+  if (typeof value === "number") return value;
+  return typeof value === "string" ? Number(value) : Number.NaN;
+}
+
 function checkNumber(value: unknown, options: Raw): ValueProblem[] {
-  const number =
-    typeof value === "number" ? value : typeof value === "string" ? Number(value) : Number.NaN;
+  const number = numberOf(value);
   if (!Number.isFinite(number)) return [{ code: VALUE_PROBLEM.wrongType }];
   const min = own(options, "min");
   const max = own(options, "max");

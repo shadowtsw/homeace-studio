@@ -1,4 +1,4 @@
-import { FIELD_KIND, INPUT_TAG, type Selector } from "./blueprintFormat";
+import { FIELD_KIND, INPUT_TAG, type InputRef, type Selector } from "./blueprintFormat";
 import { variablesIn } from "./formulas";
 import {
   fixIngredient,
@@ -57,6 +57,8 @@ export function fixLockOf(ingredient: Ingredient): FixLock | null {
   if ((ingredient.bridges ?? []).length > 0) return FIX_LOCK.formula;
   return null;
 }
+
+/** Whether the place of an ingredient must be filled in (required) or may stay empty (optional). */
 
 export function modeOf(ingredient: Ingredient): PlaceMode {
   return ingredient.role === INGREDIENT_ROLE.required ? PLACE_MODE.required : PLACE_MODE.optional;
@@ -353,16 +355,19 @@ function slotKeys(recipe: Recipe): Set<string> {
   );
 }
 
+/** The `!input` a step is, or the one its `sequence` holds when that is its only key. */
+function placeRefOfStep(step: unknown): InputRef | null {
+  if (isInputRef(step)) return step;
+  const isSequenceOnly = isRecord(step) && Object.keys(step).length === 1;
+  return isSequenceOnly && isInputRef(step.sequence) ? step.sequence : null;
+}
+
 /**
  * The place for own steps a step of a list stands for (`- sequence: !input x`, or `- !input x` as
  * some authors write it); null for any other step.
  */
 export function slotKeyOfStep(recipe: Recipe, step: unknown): string | null {
-  const ref = isInputRef(step)
-    ? step
-    : isRecord(step) && Object.keys(step).length === 1 && isInputRef(step.sequence)
-      ? step.sequence
-      : null;
+  const ref = placeRefOfStep(step);
   if (!ref) return null;
   const key = ref[INPUT_TAG];
   return slotKeys(recipe).has(key) ? key : null;
@@ -472,11 +477,9 @@ export function unmakeSlot(
   const flow = copyTree(recipe.flow);
   const node = valueAt(flow, listPath);
   const isWhole = isInputRef(node);
-  const key = isWhole
-    ? slotKeyOfStep(recipe, node)
-    : Array.isArray(node)
-      ? slotKeyOfStep(recipe, node[index])
-      : null;
+  let key: string | null = null;
+  if (isWhole) key = slotKeyOfStep(recipe, node);
+  else if (Array.isArray(node)) key = slotKeyOfStep(recipe, node[index]);
   const ingredient = recipe.ingredients.find((item) => item.key === key);
   if (key === null || !ingredient) return { isOk: false, problem: RECIPE_PROBLEM.noIngredient };
 

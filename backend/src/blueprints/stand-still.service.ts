@@ -1,10 +1,10 @@
 import { Inject, Injectable } from "@nestjs/common";
 
-import { BLUEPRINT_DOMAIN, type BlueprintDomain } from "../core/blueprints/blueprintFormat";
+import type { BlueprintDomain } from "../core/blueprints/blueprintFormat";
 import { EDITOR_REPOSITORY } from "../editor/editor.constants";
 import type { EditorRepository } from "../editor/repositories/editor.repository";
 import { HomeSnapshotService, type HomeSnapshot } from "../snapshot/home-snapshot.service";
-import { BLUEPRINT_REPOSITORY } from "./blueprints.constants";
+import { BLUEPRINT_DOMAINS, BLUEPRINT_REPOSITORY } from "./blueprints.constants";
 import type { BlueprintRepository } from "./repositories/blueprint.repository";
 import {
   blueprintPathOf,
@@ -13,7 +13,6 @@ import {
   type UnavailableBlueprintFlow,
 } from "./stand-still";
 
-const DOMAINS: readonly BlueprintDomain[] = [BLUEPRINT_DOMAIN.automation, BLUEPRINT_DOMAIN.script];
 const UNAVAILABLE = "unavailable";
 
 /**
@@ -71,7 +70,7 @@ export class BlueprintStandStillService {
     if (blueprintFlows.length === 0) return [];
 
     const [automation, script] = await Promise.all(
-      DOMAINS.map((domain) => this.blueprints.list(domain)),
+      BLUEPRINT_DOMAINS.map((domain) => this.blueprints.list(domain)),
     );
     return standStillOf({ flows: blueprintFlows, lists: { automation, script } });
   }
@@ -79,5 +78,7 @@ export class BlueprintStandStillService {
 
 function domainOf(entityId: string): BlueprintDomain | null {
   const domain = entityId.split(".")[0];
-  return (DOMAINS as readonly string[]).includes(domain) ? (domain as BlueprintDomain) : null;
+  return (BLUEPRINT_DOMAINS as readonly string[]).includes(domain)
+    ? (domain as BlueprintDomain)
+    : null;
 }

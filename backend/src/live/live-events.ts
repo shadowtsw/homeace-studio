@@ -1,6 +1,8 @@
 import { HELPER_DOMAINS, KIND_BY_DOMAIN } from "../entries/entries.constants";
+import { isRecord } from "../common/utils/record";
 import type { HaEvent } from "../ha/ha.types";
-import { eventTypeIn, eventValuesOf } from "../lookups/event-values";
+import { FLOW_KIND } from "../editor/editor.model";
+import { EVENT_PREFIX, eventTypeIn, eventValuesOf } from "../lookups/event-values";
 
 export const STATE_CHANGED_EVENT = "state_changed";
 
@@ -17,10 +19,19 @@ export const LIVE_EVENT_TYPES: readonly string[] = [STATE_CHANGED_EVENT, ...REGI
 
 const DOMAIN_SEPARATOR = ".";
 
-type StateObject = { state?: unknown; attributes?: Record<string, unknown> } | null | undefined;
+type StateObject = { state?: unknown; attributes?: Record<string, unknown> };
+
+/** The state object of a state change, or null when it is missing (a created or removed entity). */
+function stateObjectOf(value: unknown): StateObject | null {
+  if (!isRecord(value)) return null;
+  return {
+    state: value.state,
+    attributes: isRecord(value.attributes) ? value.attributes : undefined,
+  };
+}
 
 /** Domains whose runs the "Verlauf" tab shows. */
-const RUN_DOMAINS: ReadonlySet<string> = new Set(["automation", "script"]);
+const RUN_DOMAINS: ReadonlySet<string> = new Set([FLOW_KIND.automation, FLOW_KIND.script]);
 
 /**
  * What changes when a run starts or ends (HA 2025.8 to 2026.12): `current` counts the running
@@ -45,8 +56,8 @@ export function isRelevantChange(event: HaEvent): boolean {
 
   if (!isShownDomain) return false;
 
-  const oldState = (event.data.old_state as StateObject)?.state;
-  const newState = (event.data.new_state as StateObject)?.state;
+  const oldState = stateObjectOf(event.data.old_state)?.state;
+  const newState = stateObjectOf(event.data.new_state)?.state;
 
   // Created or removed entities (one side missing) and real state changes both count.
   return oldState !== newState;
@@ -63,8 +74,8 @@ export function runEntityOf(event: HaEvent): string | null {
   const entityId = typeof event.data.entity_id === "string" ? event.data.entity_id : "";
   if (!RUN_DOMAINS.has(entityId.split(DOMAIN_SEPARATOR)[0] ?? "")) return null;
 
-  const oldState = event.data.old_state as StateObject;
-  const newState = event.data.new_state as StateObject;
+  const oldState = stateObjectOf(event.data.old_state);
+  const newState = stateObjectOf(event.data.new_state);
   if (!oldState || !newState || oldState.state !== newState.state) return null;
 
   const hasRunChanged = RUN_ATTRIBUTES.some(
@@ -109,7 +120,6 @@ export type LiveEvent = { eventType: string; values: Record<string, string> };
 /** At most this many events of one entity per batch: the newest. */
 export const LIVE_EVENTS_MAX = 10;
 
-const EVENT_PREFIX = "event.";
 /** States without an event: the entity dropped out, or nothing came yet. */
 const NO_EVENT_STATES: ReadonlySet<string> = new Set(["unavailable", "unknown"]);
 
@@ -122,7 +132,7 @@ function shortText(value: unknown): string | null {
 export function liveStateOf(event: HaEvent): LiveState | null {
   if (event.event_type !== STATE_CHANGED_EVENT) return null;
   const entityId = typeof event.data.entity_id === "string" ? event.data.entity_id : "";
-  const next = event.data.new_state as StateObject;
+  const next = stateObjectOf(event.data.new_state);
   if (!entityId || !next || typeof next.state !== "string") return null;
 
   const attributes = next.attributes ?? {};

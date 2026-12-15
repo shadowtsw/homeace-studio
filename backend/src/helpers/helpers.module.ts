@@ -29,8 +29,6 @@ import { TemplateHelpersService } from "./templates/template-helpers.service";
     { provide: GROUPS_REPOSITORY, useClass: HaGroupsRepository },
     { provide: SWITCH_AS_REPOSITORY, useClass: HaSwitchAsRepository },
     TemplateHelpersService,
-    { provide: HELPER_REPOSITORY, useClass: HaHelpersRepository },
-    { provide: GROUPS_REPOSITORY, useClass: HaGroupsRepository },
     { provide: TEMPLATE_HELPERS_REPOSITORY, useClass: HaTemplateHelpersRepository },
     { provide: ENTITY_LOOKUP_WAIT, useValue: wait },
   ],
