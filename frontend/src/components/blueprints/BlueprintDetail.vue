@@ -3,7 +3,7 @@
     <header class="blueprint-detail__head">
       <button
         v-if="blueprints.returnTo"
-        class="blueprint-detail__crumb"
+        class="back-link blueprint-detail__crumb"
         type="button"
         @click="emit('return')"
       >
@@ -495,19 +495,8 @@ const originLine = computed(() => {
 }
 
 .blueprint-detail__crumb {
-  display: inline-flex;
   flex: 1 0 100%;
-  align-items: center;
-  gap: 4px;
   margin-bottom: -6px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
 }
 
 .blueprint-detail__back {

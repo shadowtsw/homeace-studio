@@ -14,7 +14,7 @@
         <button
           v-if="current.isEntry"
           type="button"
-          class="fill-list__back"
+          class="back-link"
           data-fill-list-back
           @click="current.mark(null)"
         >
@@ -530,26 +530,6 @@ function toggle(id: string): void {
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
-}
-
-.fill-list__back {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-left: -6px;
-  padding: 2px 6px;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  font-size: 12.5px;
-  cursor: pointer;
-}
-
-.fill-list__back:hover {
-  background: var(--hover);
-  color: var(--fg);
 }
 
 .fill-list__hint {

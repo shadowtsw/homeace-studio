@@ -493,20 +493,15 @@ function leave(): void {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin: 0 0 6px -6px;
-  padding: 2px 6px;
+  margin: 0 0 6px;
+  padding: 0;
   border: 0;
-  border-radius: 6px;
   background: none;
-  color: var(--muted);
+  color: var(--accent);
   font: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
-}
-
-.blueprint-import__crumb:hover {
-  background: var(--hover);
-  color: var(--fg);
 }
 
 .blueprint-import__kicker {
