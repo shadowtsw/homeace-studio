@@ -144,7 +144,6 @@ export type HomeFacts = {
  * @param options.home - What HA has, to check entities, devices and areas against.
  * @returns A new model; nothing is changed in the arguments.
  */
-
 export function buildForm({
   inputs,
   sections,

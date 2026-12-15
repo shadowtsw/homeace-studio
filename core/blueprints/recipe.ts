@@ -86,7 +86,6 @@ export type Recipe = {
  * the bridges its formulas read it through), the body becomes the flow with its `!input` places.
  * Reading only; the blueprint is not changed.
  */
-
 export function recipeFromBlueprint(blueprint: BlueprintModel): Recipe {
   const bridges = bridgesIn(blueprint.body);
   const ingredients = blueprint.inputs.map((input): Ingredient => {
