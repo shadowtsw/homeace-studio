@@ -1,7 +1,7 @@
 import { BadRequestException, UnprocessableEntityException } from "@nestjs/common";
 
 import { apiError } from "../common/api/api-response";
-import type { GateProblem } from "../core/blueprints/blueprintFormat";
+import type { GateProblem } from "../core/blueprints/import/blueprintFormat";
 import { MESSAGE_ID } from "../messages/message-ids";
 
 /** The errors of the blueprint services, built once so each answers the same everywhere. */

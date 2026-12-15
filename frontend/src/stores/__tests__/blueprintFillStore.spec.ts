@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { Recipe } from "@/core/blueprints/recipe";
+import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import { createBlueprintFlow } from "@/services/blueprintsService";
 import { runEntryAction } from "@/services/entriesService";
 import { useBlueprintFillStore, type BlueprintFill } from "@/stores/blueprintFillStore";
@@ -59,5 +59,51 @@ describe("blueprintFillStore: create", () => {
     // Nothing more from the browser: a closed tab can no longer leave it on
     expect(runEntryAction).not.toHaveBeenCalled();
     expect(created?.isLeftOn).toBe(true);
+  });
+});
+
+describe("blueprintFillStore: the identity and place fields", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+  });
+
+  it("changes name, icon, folder and Gleich einschalten through named actions", () => {
+    const store = useBlueprintFillStore();
+    store.fill = fillOf(true);
+
+    store.setName("Flur Licht");
+    store.setIcon("mdi:lamp");
+    store.setCategoryPath("Licht/Flur");
+    store.setIsOn(false);
+
+    expect(store.fill).toMatchObject({
+      name: "Flur Licht",
+      icon: "mdi:lamp",
+      categoryPath: "Licht/Flur",
+      isOn: false,
+    });
+  });
+
+  it("makes the fill dirty once the name changes, and clean again when it is back", () => {
+    const store = useBlueprintFillStore();
+    store.fill = fillOf(true);
+    store.setName(" Flur ");
+    const before = store.isDirty;
+
+    store.setName("Anders");
+    expect(store.isDirty).toBe(true);
+    store.setName(" Flur ");
+    expect(store.isDirty).toBe(before);
+  });
+
+  it("does nothing while no fill is open", () => {
+    const store = useBlueprintFillStore();
+
+    store.setName("x");
+    store.setIcon("x");
+    store.setCategoryPath("x");
+    store.setIsOn(false);
+
+    expect(store.fill).toBeNull();
   });
 });

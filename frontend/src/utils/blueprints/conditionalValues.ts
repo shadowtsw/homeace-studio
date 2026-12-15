@@ -1,4 +1,4 @@
-import { FIELD_KIND, type FieldKind } from "@/core/blueprints/blueprintFormat";
+import { FIELD_KIND, type FieldKind } from "@/core/blueprints/import/blueprintFormat";
 import {
   HOME_ZONE,
   readSimpleConditional,
@@ -11,15 +11,15 @@ import {
   type SimpleConditional,
   type SimpleKind,
   type SimpleValue,
-} from "@/core/blueprints/conditional";
-import type { Ingredient, Recipe } from "@/core/blueprints/recipe";
+} from "@/core/blueprints/form/conditional";
+import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
 import { WEEKDAYS, type DryRunClock, type DryRunState } from "@/core/dryrun/dryrunFormat";
 import { HELPER_AS, helperIdOf, helperUseOf } from "@/utils/blueprints/helperValues";
 
 /**
  * "Je nachdem" in the fill page (0.17 D1, dummy version 74): a value that depends on rows of
  * conditions, the first row that fits wins, else "Sonst". HomeAce writes one formula
- * (`core/blueprints/conditional.ts`); "Ausprobieren" runs the same rows through the dry run with
+ * (`core/blueprints/form/conditional.ts`); "Ausprobieren" runs the same rows through the dry run with
  * demo values, so nothing in HA is switched.
  */
 

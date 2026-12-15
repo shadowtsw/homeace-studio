@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { createI18n } from "vue-i18n";
 
-import { GATE_PROBLEM } from "@/core/blueprints/blueprintFormat";
-import { INGREDIENT_ROLE, type Ingredient, type Recipe } from "@/core/blueprints/recipe";
+import { GATE_PROBLEM } from "@/core/blueprints/import/blueprintFormat";
+import { INGREDIENT_ROLE, type Ingredient, type Recipe } from "@/core/blueprints/recipe/recipe";
 import de from "@/locales/de";
 import en from "@/locales/en";
 

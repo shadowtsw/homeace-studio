@@ -15,9 +15,9 @@ import {
   GATE_PROBLEM,
   type BlueprintDomain,
   type GateProblem,
-} from "../core/blueprints/blueprintFormat";
-import { storedSourceUrl } from "../core/blueprints/sourceUrl";
-import { hasOwn, plainText } from "../core/blueprints/tree";
+} from "../core/blueprints/import/blueprintFormat";
+import { storedSourceUrl } from "../core/blueprints/import/sourceUrl";
+import { hasOwn, plainText } from "../core/blueprints/import/tree";
 import {
   freePathFor,
   importPathFor,

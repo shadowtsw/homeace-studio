@@ -5,7 +5,7 @@ import {
   recipeFromAutomation,
   withThingsAsIngredients,
   type Recipe,
-} from "../../core/blueprints/recipe";
+} from "../../core/blueprints/recipe/recipe";
 import { createDemoHome } from "../../demo/demo-home";
 import { DemoHaConnectionService, DemoHaRestService } from "../../demo/demo-ha.services";
 import { FakeHa } from "../../demo/fake-ha";

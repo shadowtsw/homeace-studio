@@ -37,12 +37,13 @@
           </div>
           <div class="blueprint-import__main">
             <textarea
-              v-model="importStore.input"
+              :value="importStore.input"
               class="field-input blueprint-import__box"
               :placeholder="t('blueprints.import.placeholder')"
               :aria-label="t('blueprints.import.placeholder')"
               spellcheck="false"
               data-import-input
+              @input="importStore.setInput(($event.target as HTMLTextAreaElement).value)"
             />
             <p v-if="isDropOver" class="blueprint-import__sign">
               {{ t("blueprints.import.drop") }}
@@ -276,13 +277,14 @@
 import { computed, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
-import type { GateProblem } from "@/core/blueprints/blueprintFormat";
-import { LOOK_KIND, newLooks, type Look } from "@/core/blueprints/haveALook";
-import { INGREDIENT_ROLE } from "@/core/blueprints/recipe";
+import type { GateProblem } from "@/core/blueprints/import/blueprintFormat";
+import { newLooks } from "@/core/blueprints/import/haveALook";
+import { INGREDIENT_ROLE } from "@/core/blueprints/recipe/recipe";
 import { useBlueprintImportStore, type ImportSaveMode } from "@/stores/blueprintImportStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
+import { useLookText } from "@/composables/blueprints/useLookText";
 import { useFileDragNearby } from "@/composables/dragDrop/useFileDragNearby";
 import { hasOwnNamed, sourceHost } from "@/utils/blueprints/blueprintList";
 import { refusalText } from "@/utils/blueprints/gateProblemText";
@@ -290,10 +292,10 @@ import { refusalText } from "@/utils/blueprints/gateProblemText";
 import CardColumns from "@/components/common/CardColumns.vue";
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
 
-import BlueprintImportHelp from "./BlueprintImportHelp.vue";
-import ImportReservedNote from "./ImportReservedNote.vue";
-import ImportSourceNote from "./ImportSourceNote.vue";
-import RecipeView from "./RecipeView.vue";
+import BlueprintImportHelp from "./import/BlueprintImportHelp.vue";
+import ImportReservedNote from "./import/ImportReservedNote.vue";
+import ImportSourceNote from "./import/ImportSourceNote.vue";
+import RecipeView from "./recipe/RecipeView.vue";
 
 /**
  * "Blueprint holen" (0.17 scene A5, dummy version 74): a link, a file or a pasted text; the gate
@@ -348,6 +350,8 @@ const needs = computed(() =>
     : "",
 );
 
+const lookText = useLookText();
+
 /**
  * "Schau drauf": a trigger from outside, locks, alarm, doors, "all", what reaches beyond devices
  * and where a formula decides what is called (core `haveALook`).
@@ -355,21 +359,6 @@ const needs = computed(() =>
 const looks = computed(() =>
   checked.value?.isOk ? checked.value.looks.map((look) => lookText(look)) : [],
 );
-
-function lookText(look: Look): string {
-  switch (look.kind) {
-    case LOOK_KIND.powerful:
-      return t("blueprints.import.lookPowerful", { action: look.action });
-    case LOOK_KIND.formula:
-      return t("blueprints.import.lookFormula");
-    case LOOK_KIND.webhook:
-      return look.isFromInternet
-        ? t("blueprints.import.lookWebhookInternet")
-        : t("blueprints.import.lookWebhook");
-    default:
-      return t(`blueprints.import.lookKinds.${look.kind}`);
-  }
-}
 
 /**
  * "Ersetzen" (A5-2): name and author only claim to be the same blueprint, so the dialog shows where

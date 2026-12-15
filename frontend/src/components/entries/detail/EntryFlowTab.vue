@@ -38,7 +38,7 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import BatteryHint from "@/components/battery/BatteryHint.vue";
-import BlueprintValuesView from "@/components/blueprints/BlueprintValuesView.vue";
+import BlueprintValuesView from "@/components/blueprints/fill/BlueprintValuesView.vue";
 import FlowView from "@/components/flow/FlowView.vue";
 import RunOverlayBar from "@/components/history/RunOverlayBar.vue";
 import { ApiError } from "@/services/api";

@@ -1,9 +1,9 @@
-import type { BlueprintDomain, GateProblem, GateTexts } from "@/core/blueprints/blueprintFormat";
-import type { FlowActions } from "@/core/blueprints/flowActions";
-import type { Look } from "@/core/blueprints/haveALook";
-import type { ValueProblem } from "@/core/blueprints/formModel";
-import type { Recipe } from "@/core/blueprints/recipe";
-import type { Raw } from "@/core/blueprints/tree";
+import type { BlueprintDomain, GateProblem, GateTexts } from "@/core/blueprints/import/blueprintFormat";
+import type { FlowActions } from "@/core/blueprints/import/flowActions";
+import type { Look } from "@/core/blueprints/import/haveALook";
+import type { ValueProblem } from "@/core/blueprints/form/formModel";
+import type { Recipe } from "@/core/blueprints/recipe/recipe";
+import type { Raw } from "@/core/blueprints/import/tree";
 
 import { apiFetch, apiPost, apiSend } from "./api";
 

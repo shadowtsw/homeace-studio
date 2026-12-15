@@ -1,5 +1,5 @@
-import { INPUT_TAG, MAX_TEXT_LENGTH } from "../core/blueprints/blueprintFormat";
-import { FORBIDDEN_KEYS, isEmptyValue, type Raw } from "../core/blueprints/tree";
+import { INPUT_TAG, MAX_TEXT_LENGTH } from "../core/blueprints/import/blueprintFormat";
+import { FORBIDDEN_KEYS, isEmptyValue, type Raw } from "../core/blueprints/import/tree";
 
 /**
  * The values of a blueprint automation or script (A3 "Ausfüllen", A4 "Werte ändern") come from the

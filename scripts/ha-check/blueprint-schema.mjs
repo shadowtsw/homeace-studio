@@ -7,9 +7,9 @@
  *   node scripts/ha-check/blueprint-schema.mjs              → the image `beta` of HA
  *   node scripts/ha-check/blueprint-schema.mjs --ha 2026.12.0
  *
- * A key HA allows and the gate does not (`core/blueprints/blueprintFormat.ts`) makes every
+ * A key HA allows and the gate does not (`core/blueprints/import/blueprintFormat.ts`) makes every
  * blueprint with it "nicht lesbar" (0.17.0 test finding 2: `visible`, HA 2026.11): exit code 1.
- * A new selector only gets the YAML field (`core/blueprints/selectors.ts`): listed, exit code 0.
+ * A new selector only gets the YAML field (`core/blueprints/import/selectors.ts`): listed, exit code 0.
  * Part of the HA release check (docs/recipes.md#ha-release-check, docs/ha-compatibility.md).
  */
 import { execFileSync } from "node:child_process";
@@ -34,7 +34,7 @@ const KNOWN_SELECTORS = new Set(
   ).split(" "),
 );
 
-/** HomeAce's operators of `visible` (`core/blueprints/visibility.ts`). */
+/** HomeAce's operators of `visible` (`core/blueprints/import/visibility.ts`). */
 const OUR_OPERATORS = new Set([
   "eq",
   "not_eq",
@@ -62,7 +62,7 @@ try {
     ...constantsIn(files.blueprintConst),
   };
   const ours = arraysIn(
-    readFileSync(join(ROOT, "core/blueprints/blueprintFormat.ts"), "utf8"),
+    readFileSync(join(ROOT, "core/blueprints/import/blueprintFormat.ts"), "utf8"),
   );
 
   const schema = schemaKeys(files.schemas, constants);

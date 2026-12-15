@@ -14,11 +14,15 @@ import {
   blueprintVersionInvalid,
 } from "../blueprint-errors";
 import { MESSAGE_ID } from "src/messages/message-ids";
-import { checkAdopt } from "../../core/blueprints/adopt";
-import { GATE_PROBLEM, type BlueprintDomain } from "../../core/blueprints/blueprintFormat";
-import { isOwnSourceUrl } from "../../core/blueprints/identity";
-import { hiddenIngredients, INGREDIENT_ROLE, type Recipe } from "../../core/blueprints/recipe";
-import { hasOwn, isEmptyValue, plainText } from "../../core/blueprints/tree";
+import { checkAdopt } from "../../core/blueprints/recipe/adopt";
+import { GATE_PROBLEM, type BlueprintDomain } from "../../core/blueprints/import/blueprintFormat";
+import { isOwnSourceUrl } from "../../core/blueprints/recipe/identity";
+import {
+  hiddenIngredients,
+  INGREDIENT_ROLE,
+  type Recipe,
+} from "../../core/blueprints/recipe/recipe";
+import { hasOwn, isEmptyValue, plainText } from "../../core/blueprints/import/tree";
 import { requireDescriptions } from "../../editor/descriptions";
 import { EditorService } from "../../editor/editor.service";
 import type { VersionUser } from "../../versions/versions.model";

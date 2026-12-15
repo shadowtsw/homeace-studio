@@ -3,7 +3,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { OwnVersionMarksService, type VersionMark } from "../blueprints/own/own-version-marks";
 import { BlueprintsService } from "../blueprints/blueprints.service";
 import { BlueprintStandStillService } from "../blueprints/stand-still.service";
-import type { BlueprintDomain } from "../core/blueprints/blueprintFormat";
+import type { BlueprintDomain } from "../core/blueprints/import/blueprintFormat";
 import { FLOW_KIND } from "../editor/editor.model";
 import { groupHelpersOf, groupsWithoutMembers } from "../groups/group-members";
 import { GroupsService } from "../groups/groups.service";

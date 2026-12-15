@@ -2,10 +2,10 @@ import { defineStore } from "pinia";
 import { computed, ref, shallowRef } from "vue";
 
 import { CATEGORY_FILTER } from "@/constants/entries";
-import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
-import type { HomeFacts } from "@/core/blueprints/formModel";
-import { prefillForArea } from "@/core/blueprints/prefill";
-import { hiddenIngredients, INGREDIENT_ROLE, type Recipe } from "@/core/blueprints/recipe";
+import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
+import type { HomeFacts } from "@/core/blueprints/form/formModel";
+import { prefillForArea } from "@/core/blueprints/form/prefill";
+import { hiddenIngredients, INGREDIENT_ROLE, type Recipe } from "@/core/blueprints/recipe/recipe";
 import {
   createBlueprintFlow,
   fetchDevices,
@@ -13,21 +13,16 @@ import {
   type CreatedBlueprintFlow,
   type DeviceOption,
 } from "@/services/blueprintsService";
+import { useYamlTexts, type YamlText } from "@/composables/blueprints/useYamlTexts";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { scopeOf, slotSectionOf } from "@/utils/blueprints/fillCandidates";
-import { isEmptyValue, type Raw } from "@/core/blueprints/tree";
-import { withoutEmptyValues } from "@/core/blueprints/visibility";
+import { isEmptyValue, type Raw } from "@/core/blueprints/import/tree";
+import { withoutEmptyValues } from "@/core/blueprints/import/visibility";
 import { homeFactsOf, isPickable } from "@/utils/blueprints/fillValues";
 import { helperUseOf } from "@/utils/blueprints/helperValues";
 
-/** A value typed as YAML: `checking` until the backend answered, then taken or refused. */
-export type YamlText = {
-  text: string;
-  state: "checking" | "ok" | "refused";
-  /** Why it was refused, in words. */
-  problem?: string;
-};
+export type { YamlText };
 
 /** A new automation or script from a blueprint while it is filled in (0.17 scene A3). */
 export type BlueprintFill = {
@@ -79,11 +74,7 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
   const isCreating = ref(false);
   /** The values of the open finished entry (A4), handed in by its flow tab. */
   const entrySession = shallowRef<FillSession | null>(null);
-  /**
-   * Values typed as YAML (0.17 point 6), by ingredient key: the text as typed and whether the
-   * backend took it. Saving waits while one is being read or was refused.
-   */
-  const yamlTexts = ref<Record<string, YamlText>>({});
+  const { yamlTexts, setYamlText, forgetYamlTexts, yamlOpen } = useYamlTexts();
   /** Name, place and values as they were opened, to ask before dropping typed work. */
   let opened = "";
   /**
@@ -163,29 +154,28 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
       suggested: prefill.suggested,
       marked: firstOpen?.key ?? null,
     };
-    yamlTexts.value = {};
+    forgetYamlTexts();
     opened = snapshot(fill.value);
   }
 
-  /** A YAML text as typed and how far it got; null forgets it (the value shows as YAML again). */
-  function setYamlText(key: string, next: YamlText | null): void {
-    const texts = { ...yamlTexts.value };
-    if (next) texts[key] = next;
-    else delete texts[key];
-    yamlTexts.value = texts;
+  /** The name of the new flow, as typed. */
+  function setName(name: string): void {
+    if (fill.value) fill.value.name = name;
   }
 
-  /** Drops every typed YAML text (the values were discarded). */
-  function forgetYamlTexts(): void {
-    yamlTexts.value = {};
+  function setIcon(icon: string): void {
+    if (fill.value) fill.value.icon = icon;
   }
 
-  /** Keys whose YAML is still being read or was refused: saving waits for them. */
-  const yamlOpen = computed(() =>
-    Object.entries(yamlTexts.value)
-      .filter(([, text]) => text.state !== "ok")
-      .map(([key]) => key),
-  );
+  /** The folder path, as typed or picked. */
+  function setCategoryPath(path: string): void {
+    if (fill.value) fill.value.categoryPath = path;
+  }
+
+  /** "Gleich einschalten" (automations only). */
+  function setIsOn(isOn: boolean): void {
+    if (fill.value) fill.value.isOn = isOn;
+  }
 
   /** A value of an ingredient; undefined takes it away (HA uses the default then). */
   function setValue(key: string, value: unknown): void {
@@ -222,7 +212,7 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
 
   function drop(): void {
     fill.value = null;
-    yamlTexts.value = {};
+    forgetYamlTexts();
     opened = "";
     // Left without creating: back to the folder it started from, unless one looked elsewhere since
     const studio = useStudioStore();
@@ -328,7 +318,7 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
   /** The flow tab of a finished entry hands in its values; null when it closes. */
   function setEntrySession(next: FillSession | null): void {
     // Another entry's YAML texts are not this one's (unless a form is being filled in)
-    if (next !== entrySession.value && !fill.value) yamlTexts.value = {};
+    if (next !== entrySession.value && !fill.value) forgetYamlTexts();
     entrySession.value = next;
   }
 
@@ -350,6 +340,10 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
     loadDevices,
     start,
     setValue,
+    setName,
+    setIcon,
+    setCategoryPath,
+    setIsOn,
     setArea,
     mark,
     drop,

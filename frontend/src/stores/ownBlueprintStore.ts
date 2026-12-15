@@ -1,8 +1,8 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
-import { FIELD_KIND, type BlueprintDomain, type Selector } from "@/core/blueprints/blueprintFormat";
-import { ownSourceUrl } from "@/core/blueprints/identity";
+import { FIELD_KIND, type BlueprintDomain, type Selector } from "@/core/blueprints/import/blueprintFormat";
+import { ownSourceUrl } from "@/core/blueprints/recipe/identity";
 import {
   dropUnused,
   editIngredient,
@@ -19,7 +19,7 @@ import {
   withValues,
   type IngredientMove,
   type PlaceMode,
-} from "@/core/blueprints/ownEdit";
+} from "@/core/blueprints/recipe/ownEdit";
 import {
   INGREDIENT_ROLE,
   recipeFromAutomation,
@@ -27,8 +27,8 @@ import {
   withThingsAsIngredients,
   type Ingredient,
   type Recipe,
-} from "@/core/blueprints/recipe";
-import { valueAt, type Raw } from "@/core/blueprints/tree";
+} from "@/core/blueprints/recipe/recipe";
+import { valueAt, type Raw } from "@/core/blueprints/import/tree";
 import { fetchFlow } from "@/services/editorService";
 import {
   adoptBlueprint,

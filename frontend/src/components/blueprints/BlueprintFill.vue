@@ -20,19 +20,21 @@
               <input
                 ref="nameInput"
                 v-bind="field"
-                v-model="current.name"
+                :value="current.name"
                 class="field-input"
                 :class="{ 'is-missing': required.isMarked('name') }"
                 :aria-invalid="required.isMarked('name') || undefined"
                 autocomplete="off"
                 data-fill-name
+                @input="fillStore.setName(($event.target as HTMLInputElement).value)"
               />
             </FormField>
             <FormField :label="t('detail.icon')" is-group>
               <IconField
-                v-model="current.icon"
+                :model-value="current.icon"
                 :fallback="ENTRY_KIND_ICON[current.target.domain]"
                 :label="t('detail.icon')"
+                @update:model-value="(icon) => fillStore.setIcon(icon)"
               />
             </FormField>
             <!-- Labels as in the entry's edit form: chips, "+ Label" opens the picker -->
@@ -75,10 +77,11 @@
             <FormField v-slot="{ id }" :label="t('blueprints.fill.folder')">
               <FolderPathField
                 :id="id"
-                v-model="current.categoryPath"
+                :model-value="current.categoryPath"
                 :folders="allPaths"
                 :label="t('blueprints.fill.folder')"
                 :placeholder="t('detail.categoryPlaceholder')"
+                @update:model-value="(path) => fillStore.setCategoryPath(path)"
               />
             </FormField>
             <FormField v-slot="{ id }" :label="t('blueprints.fill.area')">
@@ -98,9 +101,10 @@
               :hint="current.isOn ? t('blueprints.fill.onNote') : t('blueprints.fill.offNote')"
             >
               <SwitchToggle
-                v-model="current.isOn"
+                :model-value="current.isOn"
                 :label="t('blueprints.fill.isOn')"
                 data-fill-on
+                @update:model-value="(isOn) => fillStore.setIsOn(isOn)"
               />
             </SettingsRow>
           </FormSection>
@@ -179,14 +183,15 @@ import LabelChip from "@/components/labels/LabelChip.vue";
 import LabelPicker from "@/components/labels/LabelPicker.vue";
 import SettingsRow from "@/components/settings/SettingsRow.vue";
 import { useLabelActions } from "@/composables/actions/useLabelActions";
+import { useFillNames } from "@/composables/blueprints/useFillNames";
 import { useFillTileDrop } from "@/composables/blueprints/useFillTileDrop";
 import { useRequiredFields } from "@/composables/forms/useRequiredFields";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { ENTRY_KIND_ICON } from "@/constants/entries";
-import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
-import { buildForm, FIELD_STATE, VALUE_PROBLEM } from "@/core/blueprints/formModel";
-import { formInputsOf } from "@/core/blueprints/prefill";
-import { INGREDIENT_ROLE } from "@/core/blueprints/recipe";
+import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
+import { buildForm, FIELD_STATE, VALUE_PROBLEM } from "@/core/blueprints/form/formModel";
+import { formInputsOf } from "@/core/blueprints/form/prefill";
+import { INGREDIENT_ROLE } from "@/core/blueprints/recipe/recipe";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useEntriesStore } from "@/stores/entriesStore";
@@ -195,15 +200,15 @@ import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import { thingText } from "@/utils/blueprints/fillValues";
 import { helperIdOf } from "@/utils/blueprints/helperValues";
-import { isEmptyValue } from "@/core/blueprints/tree";
+import { isEmptyValue } from "@/core/blueprints/import/tree";
 import { valueText } from "@/utils/blueprints/ingredientText";
 import { suggestedText } from "@/utils/blueprints/suggestedText";
 import type { Label } from "@/types/entry";
 import { toggleItem } from "@/utils/list";
-import ConditionalDialog from "./ConditionalDialog.vue";
-import FillValue from "./FillValue.vue";
-import RecipeView from "./RecipeView.vue";
-import type { TileNote, TileTone } from "./RecipeTile.vue";
+import ConditionalDialog from "./conditional/ConditionalDialog.vue";
+import FillValue from "./fill/FillValue.vue";
+import RecipeView from "./recipe/RecipeView.vue";
+import type { TileNote, TileTone } from "./recipe/RecipeTile.vue";
 
 /** "Kein Bereich" in the area field (SelectField takes strings). */
 const NONE = "";
@@ -252,12 +257,7 @@ const areaOptions = computed(() => [
   ...lookups.areas.map((area) => ({ value: area.areaId, label: area.name })),
 ]);
 
-/** Names of everything a thing field can hold: entities, devices, areas. */
-const names = computed<Record<string, string>>(() => ({
-  ...Object.fromEntries(lookups.areas.map((area) => [area.areaId, area.name])),
-  ...Object.fromEntries(fillStore.devices.map((device) => [device.deviceId, device.name])),
-  ...lookups.entityNames,
-}));
+const names = useFillNames();
 
 const form = computed(() =>
   current.value

@@ -3,7 +3,7 @@ import { computed, ref } from "vue";
 
 import type { HelperSettings } from "@/constants/helpers";
 import type { TemplateSettings } from "@/constants/templateHelpers";
-import type { Raw } from "@/core/blueprints/tree";
+import type { Raw } from "@/core/blueprints/import/tree";
 import type { SceneDevice } from "@/services/scenesService";
 import { dropFrom, isSameData, keepIn, type Draft, type KeepOptions } from "@/utils/drafts";
 import { plainCopy } from "@/utils/plainCopy";

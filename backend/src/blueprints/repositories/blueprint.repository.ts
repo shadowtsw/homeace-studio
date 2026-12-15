@@ -1,4 +1,4 @@
-import type { BlueprintDomain } from "../../core/blueprints/blueprintFormat";
+import type { BlueprintDomain } from "../../core/blueprints/import/blueprintFormat";
 
 /** One entry of HA's `blueprint/list`: the header of a file, or why HA could not load it. */
 export type HaBlueprintEntry = { metadata?: Record<string, unknown>; error?: string };

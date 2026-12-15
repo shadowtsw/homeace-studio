@@ -1,4 +1,4 @@
-import { INGREDIENT_ROLE, type Ingredient, type Recipe } from "../../core/blueprints/recipe";
+import { INGREDIENT_ROLE, type Ingredient, type Recipe } from "../../core/blueprints/recipe/recipe";
 import { cleanValues } from "../blueprint-values";
 import { planFor } from "./own-blueprints.service";
 

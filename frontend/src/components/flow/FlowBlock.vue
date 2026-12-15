@@ -351,7 +351,7 @@ import { isScriptStartBlock } from "@/utils/flow/scriptStart";
 import AddBlockButton from "./AddBlockButton.vue";
 import FlowBlockChip from "./FlowBlockChip.vue";
 import FlowBlockRunNote from "./FlowBlockRunNote.vue";
-import { RECIPE_MARKS } from "../blueprints/recipeMarks";
+import { RECIPE_MARKS } from "../blueprints/recipe/recipeMarks";
 import {
   FLOW_EDITING,
   FLOW_EVENT_LINES,

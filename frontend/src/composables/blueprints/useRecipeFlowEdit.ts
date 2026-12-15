@@ -2,10 +2,10 @@ import { nextTick, type ComputedRef, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type FlowView from "@/components/flow/FlowView.vue";
-import { onlyUsedIn } from "@/core/blueprints/ownEdit";
-import type { Ingredient, Recipe } from "@/core/blueprints/recipe";
-import { THING_SELECTORS } from "@/core/blueprints/selectors";
-import { valueAt } from "@/core/blueprints/tree";
+import { onlyUsedIn } from "@/core/blueprints/recipe/ownEdit";
+import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
+import { THING_SELECTORS } from "@/core/blueprints/import/selectors";
+import { valueAt } from "@/core/blueprints/import/tree";
 import { useOwnBlueprintStore, type OwnDraft } from "@/stores/ownBlueprintStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { ChipEdit, FlowChange } from "@/types/editor";

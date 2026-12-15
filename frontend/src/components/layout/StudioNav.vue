@@ -63,7 +63,7 @@ import type { useEntityBulkMove } from "@/composables/actions/useEntityBulkMove"
 import type { useStudioData } from "@/composables/studio/useStudioData";
 import { useFlowDisplayOptions } from "@/composables/blueprints/useRecipeFlow";
 import { CATEGORY_FILTER, NAV_MODE, type NavMode } from "@/constants/entries";
-import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
+import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import { useAreasStore } from "@/stores/areasStore";
 import { useBatteryStore } from "@/stores/batteryStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";

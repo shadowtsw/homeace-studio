@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { Ingredient } from "@/core/blueprints/recipe";
+import type { Ingredient } from "@/core/blueprints/recipe/recipe";
 import type { EntityOption } from "@/types/editor";
 
 import {

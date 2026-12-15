@@ -1,13 +1,13 @@
-import { FIELD_KIND, INPUT_TAG } from "@/core/blueprints/blueprintFormat";
-import { variablesIn } from "@/core/blueprints/formulas";
+import { FIELD_KIND, INPUT_TAG } from "@/core/blueprints/import/blueprintFormat";
+import { variablesIn } from "@/core/blueprints/import/formulas";
 import {
   isDeviceBesideEntityBlock,
   isPinnedDeviceBlock,
   type Ingredient,
   type Recipe,
-} from "@/core/blueprints/recipe";
-import { readThingFilter } from "@/core/blueprints/selectors";
-import { inputRef, isInputRef, isRecord, isTemplate, type Raw } from "@/core/blueprints/tree";
+} from "@/core/blueprints/recipe/recipe";
+import { readThingFilter } from "@/core/blueprints/import/selectors";
+import { inputRef, isInputRef, isRecord, isTemplate, type Raw } from "@/core/blueprints/import/tree";
 import type { BlockChip, DisplayBlock, DisplayFlow, StateSource } from "@/types/editor";
 import { toDisplayFlow, type ToDisplayFlowOptions } from "@/utils/flow/toDisplayFlow";
 

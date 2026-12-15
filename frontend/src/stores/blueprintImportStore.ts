@@ -1,7 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
-import { MAX_BLUEPRINT_BYTES } from "@/core/blueprints/blueprintFormat";
+import { MAX_BLUEPRINT_BYTES } from "@/core/blueprints/import/blueprintFormat";
 import {
   checkBlueprintText,
   importBlueprint,
@@ -57,6 +57,11 @@ export const useBlueprintImportStore = defineStore("blueprintImport", () => {
       return null;
     }
   });
+
+  /** The box on the start card: what the user types, pastes or drops. */
+  function setInput(next: string): void {
+    input.value = next;
+  }
 
   function open(): void {
     isOpen.value = true;
@@ -152,6 +157,7 @@ export const useBlueprintImportStore = defineStore("blueprintImport", () => {
     isOpen,
     stage,
     input,
+    setInput,
     fetchFailure,
     preview,
     sourceUrl,

@@ -1,6 +1,10 @@
 import { parseDocument } from "yaml";
 
-import { GATE_PROBLEM, MAX_LINES, MAX_TREE_NODES } from "../../core/blueprints/blueprintFormat";
+import {
+  GATE_PROBLEM,
+  MAX_LINES,
+  MAX_TREE_NODES,
+} from "../../core/blueprints/import/blueprintFormat";
 import { readHaYaml } from "./ha-yaml";
 
 // The real parser, watched: it does the slow work, so "never called" proves "refused unread"

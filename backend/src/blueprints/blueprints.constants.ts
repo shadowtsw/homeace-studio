@@ -2,7 +2,7 @@ import {
   BLUEPRINT_DOMAIN,
   MAX_BLUEPRINT_BYTES,
   type BlueprintDomain,
-} from "../core/blueprints/blueprintFormat";
+} from "../core/blueprints/import/blueprintFormat";
 
 /** The domains that have blueprints, in the order the app lists them. */
 export const BLUEPRINT_DOMAINS: readonly BlueprintDomain[] = [
