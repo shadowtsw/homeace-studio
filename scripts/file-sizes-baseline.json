@@ -119,7 +119,7 @@
     "frontend/src/composables/actions/useEntryActions.ts": 322,
     "frontend/src/composables/blueprints/useOwnSave.ts": 342,
     "frontend/src/composables/blueprints/useOwnSlots.ts": 351,
-    "frontend/src/composables/blueprints/useRecipePlaces.ts": 395,
+    "frontend/src/composables/blueprints/useRecipePlaces.ts": 394,
     "frontend/src/composables/contextMenu/useStudioContextMenu.ts": 576,
     "frontend/src/composables/dragDrop/useDragSession.ts": 481,
     "frontend/src/composables/dragDrop/useFlowBlockDrop.ts": 381,

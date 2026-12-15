@@ -129,6 +129,7 @@ import { countBlocks } from "@/utils/blueprints/recipeFlow";
 import type { ShareTarget } from "@/utils/blueprints/shareBits";
 import { plainCopy } from "@/utils/plainCopy";
 import { scrollToPlace } from "@/utils/scrollToPlace";
+import * as placeId from "@/utils/blueprints/placeId";
 
 import IngredientWindow from "./IngredientWindow.vue";
 import RecipeCard from "./RecipeCard.vue";
@@ -226,11 +227,11 @@ const fixedPlaces = computed<FixedPlace[]>(() =>
 const fixedByPath = computed(() => new Map(fixedPlaces.value.map((item) => [item.path, item])));
 const windowIngredient = computed(() => {
   const id = tileWindow.value?.id ?? "";
-  return id.startsWith("in:") ? (byKey.value.get(id.slice(3)) ?? null) : null;
+  return placeId.isIngredient(id) ? (byKey.value.get(placeId.keyOf(id)) ?? null) : null;
 });
 const windowFixed = computed(() => {
   const id = tileWindow.value?.id ?? "";
-  return id.startsWith("fx:") ? (fixedByPath.value.get(id.slice(3)) ?? null) : null;
+  return placeId.isFixed(id) ? (fixedByPath.value.get(placeId.keyOf(id)) ?? null) : null;
 });
 const {
   placeIndex,
@@ -262,12 +263,12 @@ function goTo(target: ShareTarget): void {
   if (target.kind === "ingredient" && byKey.value.has(target.key)) {
     marked.value = target.key;
     markedFixed.value = null;
-    openWindowAt(`in:${target.key}`);
+    openWindowAt(placeId.ingredient(target.key));
     showIngredient(target.key);
   } else if (target.kind === "fixed" && fixedByPath.value.has(target.path)) {
     marked.value = null;
     markedFixed.value = target.path;
-    openWindowAt(`fx:${target.path}`);
+    openWindowAt(placeId.fixed(target.path));
     showFixed(target.path);
   } else if (target.kind === "step") {
     marked.value = null;
@@ -287,7 +288,7 @@ function openTile({ key, anchor }: { key: string; anchor: HTMLElement }): void {
   if (props.isFilling && marked.value === key) return;
   marked.value = key;
   markedFixed.value = null;
-  tileWindow.value = props.isFilling ? null : { id: `in:${key}`, anchor };
+  tileWindow.value = props.isFilling ? null : { id: placeId.ingredient(key), anchor };
   showIngredient(key);
 }
 
@@ -295,7 +296,7 @@ function openTile({ key, anchor }: { key: string; anchor: HTMLElement }): void {
 function openFixedTile({ path, anchor }: { path: string; anchor: HTMLElement }): void {
   marked.value = null;
   markedFixed.value = path;
-  tileWindow.value = { id: `fx:${path}`, anchor };
+  tileWindow.value = { id: placeId.fixed(path), anchor };
   showFixed(path);
 }
 
@@ -329,10 +330,9 @@ watch(
 /** Opens the window at the tile of a place, once the card shows it. */
 function openWindowAt(id: string, { isNameFocused = false } = {}): void {
   void nextTick(() => {
-    const selector = id.startsWith("in:")
-      ? `[data-tile="${CSS.escape(id.slice(3))}"]`
-      : `[data-fixed-tile="${CSS.escape(id.slice(3))}"]`;
-    const anchor = root.value?.querySelector<HTMLElement>(selector);
+    const key = CSS.escape(placeId.keyOf(id));
+    const attribute = placeId.isIngredient(id) ? "data-tile" : "data-fixed-tile";
+    const anchor = root.value?.querySelector<HTMLElement>(`[${attribute}="${key}"]`);
     if (!anchor) return;
     scrollToPlace(anchor, { behavior: "instant" });
     tileWindow.value = { id, anchor, isNameFocused };

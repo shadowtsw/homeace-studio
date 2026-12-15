@@ -1,4 +1,5 @@
 import type { StateSource, StateWords } from "@/types/editor";
+import { capitalize } from "@/utils/text";
 
 /** HA's words in the UI language, and where those of each entity are. */
 export type StateLookup = {
@@ -92,7 +93,7 @@ export function madeUpName(attribute: string): string {
     .map((part) => (CAPITALS.has(part) ? part.toUpperCase() : part))
     .join(" ");
 
-  return name.charAt(0).toUpperCase() + name.slice(1);
+  return capitalize(name);
 }
 
 type JoinedOptions = { places: string[][]; words: StateWords; key: string };
