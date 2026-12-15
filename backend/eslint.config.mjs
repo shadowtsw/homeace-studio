@@ -26,7 +26,6 @@ export default tseslint.config(
   },
   {
     rules: {
-      '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/no-floating-promises': 'warn',
       '@typescript-eslint/no-unsafe-argument': 'warn',
       "prettier/prettier": ["error", { endOfLine: "auto", "singleQuote": false}],
@@ -37,6 +36,8 @@ export default tseslint.config(
   {
     rules: {
       eqeqeq: 'error',
+      // "Avoid any; use unknown and narrow it." The preset has it on; the scaffold had switched it off.
+      '@typescript-eslint/no-explicit-any': 'error',
     },
   },
 );
