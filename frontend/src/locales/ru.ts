@@ -586,6 +586,13 @@ const ru: MessageSchema = {
       atEnd: "В конец",
       atEndHint: "выполняется всегда, после всего остального",
       inBranch: "Ветка «{branch}»",
+      /** The end of a place for own steps, for the sign at its tile (0.17.0, Fund 26). */
+      lastIn: {
+        action: "последним шагом",
+        condition: "ещё одним условием",
+        trigger: "ещё одним триггером",
+      },
+      youPick: "{context}, затем выберите",
       eventValues: {
         loading: "Читаю, что Home Assistant видел за последние {days} дн. …",
         seen: "Какое «{keys}»? Уже встречалось:",
@@ -1796,6 +1803,16 @@ const ru: MessageSchema = {
   },
   /** Blueprints (0.17 scenes A1–A4). */
   blueprints: {
+    /**
+     * The blueprint names a newer HA than the one running (`homeassistant: min_version`, 0.17.0,
+     * Fund 27): in the import preview and above "In HA anlegen" while filling in.
+     */
+    newerHa: {
+      title: "Нужен более новый Home Assistant.",
+      import:
+        "В проекте указан Home Assistant не ниже {minVersion}, у тебя {haVersion}. Сохранить его можно, но использовать получится только после обновления.",
+      fill: "В проекте указан Home Assistant не ниже {minVersion}, у тебя {haVersion}. «Создать в HA» заработает только после обновления.",
+    },
     /** Why "Löschen" is greyed out (R36-12): the users of the file and its older versions. */
     delete: {
       usedBy: {
@@ -2194,6 +2211,7 @@ const ru: MessageSchema = {
         typed: "Значение вводится прямо в плитку.",
         notYet: "Здесь это пока невозможно. Действует значение по умолчанию.",
         slot: "Щелчок добавляет шаг в конец «{name}» в ходе ниже, или перетащите строку в это место.",
+        unused: "«{name}» не используется в ходе.",
         device: "Устройство",
         /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
         self: {

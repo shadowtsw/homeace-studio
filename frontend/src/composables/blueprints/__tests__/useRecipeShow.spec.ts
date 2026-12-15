@@ -48,6 +48,16 @@ describe("useRecipeShow", () => {
     expect(show.placeIndex.value).toBe(0);
   });
 
+  it("points at the first place for a drop on its tile, without moving (Fund 26)", async () => {
+    const { show } = setup();
+    expect(show.pointAtFirst("a")).toEqual({ key: "a", blockId: "actions.0" });
+    expect(show.currentBlock.value).toBe("actions.0");
+    await nextTick();
+    expect(scrolledTo()).toEqual([]);
+    expect(show.pointAtFirst("gone")).toBeNull();
+    expect(show.placeIndex.value).toBe(-1);
+  });
+
   it("knows no place for an ingredient the flow does not use, and does not jump", async () => {
     const { show } = setup();
     show.showIngredient("gone");

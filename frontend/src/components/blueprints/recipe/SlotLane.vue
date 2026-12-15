@@ -80,6 +80,7 @@ import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import type { DisplayFlow, FlowChange } from "@/types/editor";
 import { applyStepChange, laneBlocks, laneConfig, slotListKey } from "@/utils/blueprints/slotSteps";
+import { selfKindOf } from "@/utils/blueprints/slotTileDrop";
 import { dropKey } from "@/utils/flow/dropTargets";
 import { entityIdsInFlow } from "@/utils/flow/entityIdsInFlow";
 import { deviceDomainsIn, toDisplayFlow } from "@/utils/flow/toDisplayFlow";
@@ -173,12 +174,7 @@ const ownId = computed(() => fillStore.session?.entityId ?? "");
 const entityDrop = useFlowEntityDrop({
   flow: displayFlow,
   selfId: ownId,
-  selfWhy: () =>
-    t(
-      ownId.value.startsWith("script.")
-        ? "blueprints.fill.list.selfWhy.script"
-        : "blueprints.fill.list.selfWhy.automation",
-    ),
+  selfWhy: () => t(`blueprints.fill.list.selfWhy.${selfKindOf(ownId.value)}`),
   isEditable,
   catalog,
   openMenu,
@@ -190,14 +186,15 @@ const entityDrop = useFlowEntityDrop({
   blockId: (id) => `slot:${props.slotKey}:${id}`,
 });
 
-// A click on a row of the list column puts the entity at the end, like dropping it there (Fund 21)
+// A click on a row of the list column puts the entity at the end, like dropping it there (Fund 21);
+// so does letting go on the place's tile, its menu then at the tile (Fund 26)
 const blocksEl = ref<HTMLElement | null>(null);
 const lookups = useLookupsStore();
-const forgetEnd = fillStore.registerSlotEnd(props.slotKey, (entityId) => {
+const forgetEnd = fillStore.registerSlotEnd(props.slotKey, (entityId, anchor) => {
   const entity = lookups.entities.find((item) => item.entityId === entityId);
   const list = blocksEl.value;
   if (!entity || !list || !add.value) return;
-  entityDrop.appendTo({ entity, listKey: dropKey(add.value), list });
+  entityDrop.appendTo({ entity, listKey: dropKey(add.value), list, anchor });
 });
 onBeforeUnmount(forgetEnd);
 // Its own steps move within the place, by dragging or "Verschieben nach …" (0.17.0, Fund 14)

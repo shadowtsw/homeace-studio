@@ -122,7 +122,6 @@
           :value-text="placeText"
           :is-open="isOpenPlace"
           is-filling
-          :tile-drop="tileDrop"
           @update:marked="(key) => fillStore.mark(key)"
           @set-value="(key, value) => fillStore.setValue(key, value)"
         >
@@ -139,6 +138,7 @@
     </div>
 
     <div class="blueprint-fill__footer">
+      <NewerHaNote :min-version="current.recipe.minVersion" where="fill" />
       <SaveFooter
         :is-saving="fillStore.isCreating"
         :label="t('blueprints.fill.notInHa')"
@@ -184,7 +184,6 @@ import LabelPicker from "@/components/labels/LabelPicker.vue";
 import SettingsRow from "@/components/settings/SettingsRow.vue";
 import { useLabelActions } from "@/composables/actions/useLabelActions";
 import { useFillNames } from "@/composables/blueprints/useFillNames";
-import { useFillTileDrop } from "@/composables/blueprints/useFillTileDrop";
 import { useRequiredFields } from "@/composables/forms/useRequiredFields";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { ENTRY_KIND_ICON } from "@/constants/entries";
@@ -207,6 +206,7 @@ import type { Label } from "@/types/entry";
 import { toggleItem } from "@/utils/list";
 import ConditionalDialog from "./conditional/ConditionalDialog.vue";
 import FillValue from "./fill/FillValue.vue";
+import NewerHaNote from "./import/NewerHaNote.vue";
 import RecipeView from "./recipe/RecipeView.vue";
 import type { TileNote, TileTone } from "./recipe/RecipeTile.vue";
 
@@ -242,8 +242,6 @@ const toasts = useToastStore();
 const flowTexts = useFlowTexts();
 const nameInput = useTemplateRef("nameInput");
 const isLeaving = ref(false);
-/** Rows of the list column dropped onto a tile (0.17-Fund 2). */
-const tileDrop = useFillTileDrop();
 
 const current = computed(() => fillStore.fill);
 /** The flow's name as typed so far, or "Ohne Namen". */
@@ -517,7 +515,16 @@ onMounted(() => nameInput.value?.focus());
   flex: none;
 }
 
+/* "Braucht eine neuere Home Assistant." stands right above "In HA anlegen" (Fund 27) */
+.blueprint-fill__footer > .newer-ha-note {
+  margin: 10px 28px;
+}
+
 @media (max-width: 820px) {
+  .blueprint-fill__footer > .newer-ha-note {
+    margin-inline: 16px;
+  }
+
   .blueprint-fill__head,
   .blueprint-fill__body {
     padding-left: max(16px, env(safe-area-inset-left, 0px));

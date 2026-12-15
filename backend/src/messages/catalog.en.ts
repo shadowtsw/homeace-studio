@@ -205,6 +205,8 @@ export const CATALOG_EN: Catalog = {
   BLUEPRINT_COPY_RESTORED: "File created again.",
   BLUEPRINT_VALUES_INVALID: "The value for “{input}” does not work like this.",
   BLUEPRINT_VALUES_MISSING: "Values this blueprint needs are still missing.",
+  BLUEPRINT_NEEDS_NEWER_HA:
+    "Needs a newer Home Assistant. The blueprint names Home Assistant {minVersion} as its minimum version, yours is {haVersion}. “Create in HA” works only after an update.",
   BLUEPRINT_NOT_USED: "“{entityId}” is not made from a blueprint.",
   BLUEPRINT_VALUES_SAVED: "Values saved.",
   BLUEPRINT_VERSION_INVALID: "Cannot switch to version {number}.",

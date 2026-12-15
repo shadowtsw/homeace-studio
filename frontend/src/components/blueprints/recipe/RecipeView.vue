@@ -20,8 +20,8 @@
         :zone-of="isAuthoring ? zoneOf : undefined"
         :zone-class="isAuthoring ? zoneClass : undefined"
         :tile-attrs="isAuthoring ? tileAttrs : undefined"
-        :tile-zone-of="isFilling ? tileDrop?.zoneOf : undefined"
-        :tile-drop-class="isFilling ? tileDrop?.classOf : undefined"
+        :tile-zone-of="isFilling ? tileDrop.zoneOf : undefined"
+        :tile-drop-class="isFilling ? tileDrop.classOf : undefined"
         @pick="openTile"
         @pick-fixed="openFixedTile"
       >
@@ -110,7 +110,7 @@ import { computed, nextTick, provide, ref, toRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import FlowView from "@/components/flow/FlowView.vue";
-import type { FillTileDrop } from "@/composables/blueprints/useFillTileDrop";
+import { useFillTileDrop } from "@/composables/blueprints/useFillTileDrop";
 import { useRecipeFlow } from "@/composables/blueprints/useRecipeFlow";
 import { useOwnSlots } from "@/composables/blueprints/useOwnSlots";
 import { useFlowSection } from "@/composables/blueprints/useFlowSection";
@@ -170,8 +170,6 @@ const props = defineProps<{
   isMine?: (key: string) => boolean;
   /** An own blueprint being edited; its `recipe` is the one shown. */
   draft?: OwnDraft | null;
-  /** Filling in: rows of the list column dropped onto a tile (0.17-Fund 2, `useFillTileDrop`). */
-  tileDrop?: FillTileDrop;
   /** A finished entry's own `mode` beside the blueprint: the mode row shows it, read-only. */
   ownMode?: string | null;
 }>();
@@ -247,13 +245,15 @@ const {
   showStep,
   step,
 } = show;
-const { openTile, jumpToTile, openFixedTile, pickPlace, pickFixed } = useRecipeTiles({
+const { openTile, jumpToTile, openFixedTile, pickPlace, pickFixed, markForDrop } = useRecipeTiles({
   marked,
   markedFixed,
   tileWindow,
   isFilling: () => Boolean(props.isFilling),
   show,
 });
+// Filling in: rows of the list onto a tile (0.17-Fund 2), the tile of a place to its place (Fund 26)
+const tileDrop = useFillTileDrop({ places, markForDrop });
 const { stepCount, isFlowShown, toggleFlow, openFlow } = useFlowSection({
   flow: displayFlow,
   pointedAt: currentBlock,

@@ -578,6 +578,13 @@ const en: MessageSchema = {
       atEnd: "At the end",
       atEndHint: "always runs, after everything else",
       inBranch: "Branch “{branch}”",
+      /** The end of a place for own steps, for the sign at its tile (0.17.0, Fund 26). */
+      lastIn: {
+        action: "as the last step",
+        condition: "as one more condition",
+        trigger: "as one more trigger",
+      },
+      youPick: "{context}, you choose next",
       eventValues: {
         loading: "Reading what Home Assistant has seen in the last {days} days …",
         seen: "Which “{keys}”? Seen so far:",
@@ -1777,6 +1784,16 @@ const en: MessageSchema = {
   },
   /** Blueprints (0.17 scenes A1–A4). */
   blueprints: {
+    /**
+     * The blueprint names a newer HA than the one running (`homeassistant: min_version`, 0.17.0,
+     * Fund 27): in the import preview and above "In HA anlegen" while filling in.
+     */
+    newerHa: {
+      title: "Needs a newer Home Assistant.",
+      import:
+        "The blueprint names Home Assistant {minVersion} as its minimum version, yours is {haVersion}. You can save it, but it can only be used after an update.",
+      fill: "The blueprint names Home Assistant {minVersion} as its minimum version, yours is {haVersion}. “Create in HA” works only after an update.",
+    },
     /** Why "Löschen" is greyed out (R36-12): the users of the file and its older versions. */
     delete: {
       usedBy: {
@@ -2163,6 +2180,7 @@ const en: MessageSchema = {
         typed: "You type the value right into the tile.",
         notYet: "This is not possible here yet. The default applies.",
         slot: "A click adds it at the end of “{name}” in the flow below, or drag the row into the place.",
+        unused: "“{name}” is not used in the flow.",
         device: "Device",
         /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
         self: {

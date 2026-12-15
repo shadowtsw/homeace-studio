@@ -98,6 +98,8 @@ describe("the list of a place for own steps (0.17.0, Fund 21)", () => {
     role: "optional",
     section: null,
     default: [],
+    // `variables: { extra: !input also_do }` in the blueprint: a formula can read it
+    bridges: [{ variable: "extra" }],
   } as unknown as Ingredient;
   const entity = (entityId: string, name: string, areaId: string | null) => ({
     entityId,
@@ -112,13 +114,17 @@ describe("the list of a place for own steps (0.17.0, Fund 21)", () => {
     categoryPath: null,
   });
 
-  function setupPlace(ownId?: string) {
+  /** The place as a lane in the flow, as HomeAce makes one. */
+  const inLane = { triggers: [], conditions: [], actions: [{ sequence: { "!input": "also_do" } }] };
+
+  function setupPlace(ownId?: string, flow: unknown = inLane) {
+    const recipe = { domain: "automation", ingredients: [place], sections: [], flow };
     const fillStore = useBlueprintFillStore();
     fillStore.fill = ownId
       ? null
       : ({
           target: { domain: "automation", path: "demo/light.yaml" },
-          recipe: { domain: "automation", ingredients: [place], sections: [] } as unknown as Recipe,
+          recipe: recipe as unknown as Recipe,
           blueprintName: "Licht",
           name: "Licht",
           icon: "",
@@ -133,7 +139,7 @@ describe("the list of a place for own steps (0.17.0, Fund 21)", () => {
     // A finished entry (A4): the same list, and the entry itself among the rows
     if (ownId) {
       fillStore.setEntrySession({
-        recipe: { domain: "automation", ingredients: [place], sections: [] } as unknown as Recipe,
+        recipe: recipe as unknown as Recipe,
         values: {},
         marked: "also_do",
         setValue: () => undefined,
@@ -206,5 +212,45 @@ describe("the list of a place for own steps (0.17.0, Fund 21)", () => {
     expect(wrapper.get('[data-fill-candidate="script.night"] [data-fill-self]').text()).toBe(
       "dieses Skript",
     );
+  });
+
+  // Fund 26, questions 1 and 2: the same words as the tile; the rule is `hasLaneIn`
+  it.each([
+    ["the flow does not use it", { triggers: [], conditions: [], actions: [] }],
+    [
+      "only a formula reads it",
+      {
+        triggers: [],
+        conditions: [],
+        actions: [{ condition: "template", value_template: "{{ extra | count > 0 }}" }],
+      },
+    ],
+  ])("says it is not used, and its rows stay pale when %s", async (_case, flow) => {
+    const { wrapper, fillStore } = setupPlace(undefined, flow);
+    const asked: string[] = [];
+    fillStore.registerSlotEnd("also_do", (entityId) => asked.push(entityId));
+
+    const say = wrapper.get("[data-fill-slot]");
+    expect(say.text()).toBe("„Eigene Schritte“ wird im Ablauf nicht benutzt.");
+    expect(say.attributes("data-fill-unused")).toBe("true");
+    const row = wrapper.get('[data-fill-candidate="script.night"]');
+    expect(row.attributes("aria-disabled")).toBe("true");
+    expect(row.find("[data-fill-self]").exists()).toBe(false);
+
+    await row.trigger("click");
+    expect(asked).toEqual([]);
+    expect(wrapper.emitted("openDetail")).toBeUndefined();
+    expect(row.get("[data-blocked-reason]").text()).toBe(
+      "„Eigene Schritte“ wird im Ablauf nicht benutzt.",
+    );
+  });
+
+  it("takes rows when the place is a lane", () => {
+    const { wrapper } = setupPlace();
+
+    expect(wrapper.get("[data-fill-slot]").attributes("data-fill-unused")).toBeUndefined();
+    expect(
+      wrapper.get('[data-fill-candidate="script.night"]').attributes("aria-disabled"),
+    ).toBeUndefined();
   });
 });

@@ -39,7 +39,8 @@ function setup(maxLength?: number) {
   const checker = new BlueprintCheckerService(({ request }) =>
     Promise.resolve(runCheck(JSON.parse(JSON.stringify(request)) as typeof request)),
   );
-  const blueprints = new BlueprintsService(new HaBlueprintRepository(ha), checker);
+  const repository = new HaBlueprintRepository(ha);
+  const blueprints = new BlueprintsService(repository, checker);
   const versions = { recordSaved: jest.fn(), closeOpen: jest.fn() };
   const editor = new EditorService(
     new HaEditorRepository(ha, rest),
@@ -51,6 +52,7 @@ function setup(maxLength?: number) {
     {} as FlowsService,
     editor,
     {} as EntriesService,
+    repository,
   );
   const histories = new MemoryOwnHistoryRepository(undefined, maxLength);
   /** How often a write made the home snapshot read again (the check-up must see it at once). */

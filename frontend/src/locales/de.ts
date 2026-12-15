@@ -588,6 +588,13 @@ export default {
       atEnd: "Am Ende",
       atEndHint: "läuft immer, nach allem anderen",
       inBranch: "Zweig „{branch}“",
+      /** The end of a place for own steps, for the sign at its tile (0.17.0, Fund 26). */
+      lastIn: {
+        action: "als letzter Schritt",
+        condition: "als weitere Bedingung",
+        trigger: "als weiterer Auslöser",
+      },
+      youPick: "{context}, du wählst gleich",
       eventValues: {
         loading: "Liest, was Home Assistant in den letzten {days} Tagen gesehen hat …",
         seen: "Welches „{keys}“? So schon gesehen:",
@@ -1799,6 +1806,16 @@ export default {
   },
   /** Blueprints (0.17 scenes A1–A4). */
   blueprints: {
+    /**
+     * The blueprint names a newer HA than the one running (`homeassistant: min_version`, 0.17.0,
+     * Fund 27): in the import preview and above "In HA anlegen" while filling in.
+     */
+    newerHa: {
+      title: "Braucht eine neuere Home Assistant.",
+      import:
+        "Die Blueprint nennt Home Assistant {minVersion} als Mindestversion, deine ist {haVersion}. Du kannst sie speichern, aber benutzen lässt sie sich erst nach einem Update.",
+      fill: "Die Blueprint nennt Home Assistant {minVersion} als Mindestversion, deine ist {haVersion}. „In HA anlegen“ klappt erst nach einem Update.",
+    },
     /** Why "Löschen" is greyed out (R36-12): the users of the file and its older versions. */
     delete: {
       usedBy: {
@@ -2188,6 +2205,8 @@ export default {
         typed: "Den Wert tippst du direkt in die Kachel.",
         notYet: "Das geht hier noch nicht. Es gilt die Vorgabe.",
         slot: "Ein Klick hängt es ans Ende von „{name}“ unten im Ablauf, oder zieh die Zeile in den Platz.",
+        /** A place the flow does not use, or only in a formula: list and tile (0.17.0, Fund 26) */
+        unused: "„{name}“ wird im Ablauf nicht benutzt.",
         device: "Gerät",
         /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
         self: {

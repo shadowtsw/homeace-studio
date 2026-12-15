@@ -594,6 +594,13 @@ const fr: MessageSchema = {
       atEnd: "À la fin",
       atEndHint: "s'exécute toujours, après tout le reste",
       inBranch: "Branche « {branch} »",
+      /** The end of a place for own steps, for the sign at its tile (0.17.0, Fund 26). */
+      lastIn: {
+        action: "comme dernière étape",
+        condition: "comme condition de plus",
+        trigger: "comme déclencheur de plus",
+      },
+      youPick: "{context}, vous choisissez ensuite",
       eventValues: {
         loading: "Lecture de ce que Home Assistant a vu ces {days} derniers jours …",
         seen: "Quel « {keys} » ? Déjà vu :",
@@ -1817,6 +1824,16 @@ const fr: MessageSchema = {
   },
   /** Blueprints (0.17 scenes A1–A4). */
   blueprints: {
+    /**
+     * The blueprint names a newer HA than the one running (`homeassistant: min_version`, 0.17.0,
+     * Fund 27): in the import preview and above "In HA anlegen" while filling in.
+     */
+    newerHa: {
+      title: "Nécessite un Home Assistant plus récent.",
+      import:
+        "Le blueprint indique Home Assistant {minVersion} comme version minimale, la vôtre est {haVersion}. Vous pouvez l’enregistrer, mais il ne pourra servir qu’après une mise à jour.",
+      fill: "Le blueprint indique Home Assistant {minVersion} comme version minimale, la vôtre est {haVersion}. « Créer dans HA » ne fonctionnera qu’après une mise à jour.",
+    },
     /** Why "Löschen" is greyed out (R36-12): the users of the file and its older versions. */
     delete: {
       usedBy: {
@@ -2216,6 +2233,7 @@ const fr: MessageSchema = {
         typed: "Vous saisissez la valeur directement dans la tuile.",
         notYet: "Ce n’est pas encore possible ici. La valeur par défaut s’applique.",
         slot: "Un clic l’ajoute à la fin de « {name} » dans le déroulement ci-dessous, ou faites glisser la ligne dans l’emplacement.",
+        unused: "« {name} » n’est pas utilisé dans le déroulement.",
         device: "Appareil",
         /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
         self: {

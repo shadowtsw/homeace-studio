@@ -20,6 +20,19 @@ export function blueprintVersionInvalid(number: number): BadRequestException {
   );
 }
 
+/**
+ * `BLUEPRINT_NEEDS_NEWER_HA`: HA refused a flow from a blueprint that names a newer Home Assistant
+ * as its minimum (`min_version`) than the one running (0.17.0, Fund 27).
+ */
+export function blueprintNeedsNewerHa(params: {
+  minVersion: string;
+  haVersion: string;
+}): UnprocessableEntityException {
+  return new UnprocessableEntityException(
+    apiError({ message: MESSAGE_ID.blueprintNeedsNewerHa, details: { params } }),
+  );
+}
+
 /** `BLUEPRINT_REFUSED`: the gate's problems with a blueprint text. */
 export function blueprintRefused(problems: GateProblem[]): UnprocessableEntityException {
   return new UnprocessableEntityException(

@@ -587,6 +587,13 @@ const es: MessageSchema = {
       atEnd: "Al final",
       atEndHint: "se ejecuta siempre, después de todo lo demás",
       inBranch: "Rama “{branch}”",
+      /** The end of a place for own steps, for the sign at its tile (0.17.0, Fund 26). */
+      lastIn: {
+        action: "como último paso",
+        condition: "como una condición más",
+        trigger: "como un disparador más",
+      },
+      youPick: "{context}, después eliges",
       eventValues: {
         loading: "Leyendo lo que Home Assistant ha visto en los últimos {days} días …",
         seen: "¿Qué «{keys}»? Visto hasta ahora:",
@@ -1792,6 +1799,16 @@ const es: MessageSchema = {
   },
   /** Blueprints (0.17 scenes A1–A4). */
   blueprints: {
+    /**
+     * The blueprint names a newer HA than the one running (`homeassistant: min_version`, 0.17.0,
+     * Fund 27): in the import preview and above "In HA anlegen" while filling in.
+     */
+    newerHa: {
+      title: "Necesita un Home Assistant más reciente.",
+      import:
+        "El blueprint indica Home Assistant {minVersion} como versión mínima, la tuya es {haVersion}. Puedes guardarlo, pero solo se podrá usar después de una actualización.",
+      fill: "El blueprint indica Home Assistant {minVersion} como versión mínima, la tuya es {haVersion}. «Crear en HA» solo funcionará después de una actualización.",
+    },
     /** Why "Löschen" is greyed out (R36-12): the users of the file and its older versions. */
     delete: {
       usedBy: {
@@ -2186,6 +2203,7 @@ const es: MessageSchema = {
         typed: "El valor lo escribes directamente en la tarjeta.",
         notYet: "Esto aún no es posible aquí. Se aplica el valor predeterminado.",
         slot: "Un clic lo añade al final de «{name}» en la secuencia de abajo, o arrastra la fila al hueco.",
+        unused: "«{name}» no se usa en el flujo.",
         device: "Dispositivo",
         /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
         self: {

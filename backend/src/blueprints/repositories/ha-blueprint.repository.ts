@@ -67,4 +67,9 @@ export class HaBlueprintRepository implements BlueprintRepository {
     });
     return related[domain] ?? [];
   }
+
+  async haVersion(): Promise<string> {
+    const config = await this.ha.call<{ version?: unknown }>({ type: HA_COMMAND.getConfig });
+    return typeof config.version === "string" ? config.version : "";
+  }
 }
