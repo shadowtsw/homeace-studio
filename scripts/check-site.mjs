@@ -91,7 +91,8 @@ async function main() {
     process.exit(1);
   }
   console.log(`Tutorial site: ${pages.length} pages, clips and app texts match.`);
-  for (const clip of WAITING_CLIPS) console.log(`Waiting, not filmed: ${clip.name} (${clip.waiting})`);
+  for (const clip of WAITING_CLIPS)
+    console.log(`Waiting, not filmed: ${clip.name} (${clip.waiting})`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
