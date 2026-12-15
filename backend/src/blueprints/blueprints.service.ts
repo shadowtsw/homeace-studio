@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   ConflictException,
   Inject,
   Injectable,
@@ -26,6 +25,7 @@ import {
   reservedFolderOf,
 } from "./blueprint-paths";
 import { createMarkers, inputKeysOf, summaryOf, toChecked } from "./blueprint-read";
+import { blueprintPathInvalid, blueprintRefused } from "./blueprint-errors";
 import { markerRounds, mergeRounds } from "./marker-rounds";
 import { STAND_STILL_REASON, type StandStill } from "./stand-still";
 import {
@@ -307,18 +307,14 @@ function refused(code: GateProblem["code"]): { isOk: false; problems: GateProble
 /** @throws BadRequestException `BLUEPRINT_PATH_INVALID`. */
 export function requireWritablePath({ path, isOwn }: { path: string; isOwn: boolean }): void {
   if (!isWritablePath({ path, isOwn })) {
-    throw new BadRequestException(
-      apiError({ message: MESSAGE_ID.blueprintPathInvalid, details: { params: { path } } }),
-    );
+    throw blueprintPathInvalid(path);
   }
 }
 
 /** @throws UnprocessableEntityException `BLUEPRINT_REFUSED` with the gate's problems. */
 export function requireAccepted(check: BlueprintCheck): Extract<BlueprintCheck, { isOk: true }> {
   if (check.isOk) return check;
-  throw new UnprocessableEntityException(
-    apiError({ message: MESSAGE_ID.blueprintRefused, details: { problems: check.problems } }),
-  );
+  throw blueprintRefused(check.problems);
 }
 
 function toSaveError(error: unknown, path: string): unknown {

@@ -6,6 +6,7 @@ import {
 } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
+import { blueprintRefused } from "./blueprint-errors";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import {
   BLUEPRINT_DOMAIN,
@@ -201,9 +202,7 @@ export class BlueprintFlowsService {
     const { checked } = await this.blueprints.read({ domain, path });
 
     if (!checked.isOk) {
-      throw new UnprocessableEntityException(
-        apiError({ message: MESSAGE_ID.blueprintRefused, details: { problems: checked.problems } }),
-      );
+      throw blueprintRefused(checked.problems);
     }
 
     return checked.recipe;
