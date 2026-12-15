@@ -1,7 +1,12 @@
 <template>
   <section class="blueprint-import" data-blueprint-import>
     <header class="blueprint-import__head">
-      <button class="blueprint-import__crumb" type="button" data-import-back @click="leave">
+      <button
+        class="back-link blueprint-import__crumb"
+        type="button"
+        data-import-back
+        @click="leave"
+      >
         <span class="mdi mdi-arrow-left" />{{
           isPreview ? t("blueprints.import.title") : t("nav.blueprints")
         }}
@@ -482,19 +487,9 @@ function leave(): void {
   background: var(--surface);
 }
 
+/* Looks like every back link (.back-link in base.css); only its place here is its own */
 .blueprint-import__crumb {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
   margin: 0 0 6px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
 }
 
 .blueprint-import__kicker {

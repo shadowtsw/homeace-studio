@@ -1,6 +1,11 @@
 <template>
   <header class="entry-detail-header">
-    <button v-if="backLabel" class="entry-detail-header__crumb" type="button" @click="emit('back')">
+    <button
+      v-if="backLabel"
+      class="back-link entry-detail-header__crumb"
+      type="button"
+      @click="emit('back')"
+    >
       <span class="mdi mdi-arrow-left" />{{ backLabel }}
     </button>
     <button
@@ -327,20 +332,10 @@ const canDuplicate = computed(() => canDuplicateEntry(props.entry));
   margin-left: -8px;
 }
 
+/* Looks like every back link (.back-link in base.css); only its place here is its own */
 .entry-detail-header__crumb {
-  display: inline-flex;
   flex: 1 0 100%;
-  align-items: center;
-  gap: 4px;
   margin-bottom: -6px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
 }
 
 .entry-detail-header__icon {
