@@ -8,8 +8,6 @@ import type { DeviceOption } from "@/services/blueprintsService";
 import type { EntityOption } from "@/types/editor";
 import { shownUnit, type TimeUnitWords } from "@/utils/timeUnit";
 
-import { isEmptyValue } from "./ingredientText";
-
 /**
  * Values of a blueprint while filling it in (0.17 scene A3) or changing them (A4), in the shape HA
  * stores them: an entity field holds an ID or a list, a target `{ entity_id: [...] }`, a device
@@ -66,11 +64,6 @@ function shaped({ ingredient, ids }: { ingredient: Ingredient; ids: string[] }):
   if (ingredient.selector.kind === "target") return { entity_id: ids };
   if (isMultiple(ingredient.selector)) return ids;
   return ids[0];
-}
-
-/** Only what was given: empty values left out, so HA takes the default (as the backend does). */
-export function givenValues(values: Raw): Raw {
-  return Object.fromEntries(Object.entries(values).filter(([, value]) => !isEmptyValue(value)));
 }
 
 /** Whether the ingredient is a thing the list column offers (entity, device, target). */

@@ -664,7 +664,7 @@ personal) and "Door left open" (a phone, a sensor in a formula, an address with 
   `!input` or prototype keys at any depth, ≤ 20 deep, ≤ 5,000 parts, texts ≤ 100,000 characters. An
   empty value (`null`, `""`, `[]`, `{}`) is left out, so HA takes the default instead of an empty one.
   One rule for it, core `isEmptyValue` (`tree.ts`): the form, the plan before moving to a version
-  (`planFor`) and saving count the same as missing. A place for own steps
+  (`planFor`), the fill page (`withoutEmptyValues`) and saving count the same as missing; the app has no copy of it. A place for own steps
   takes one step or a list of steps, each a mapping (`notSteps`); what is inside a step is HA's to
   judge, like a step in the flow editor.
 - **YAML values are read in the backend only** (point 6): the browser never parses them. At most

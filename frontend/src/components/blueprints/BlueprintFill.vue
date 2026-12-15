@@ -195,11 +195,11 @@ import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import { thingText } from "@/utils/blueprints/fillValues";
 import { helperIdOf } from "@/utils/blueprints/helperValues";
-import { isEmptyValue, valueText } from "@/utils/blueprints/ingredientText";
+import { isEmptyValue } from "@/core/blueprints/tree";
+import { valueText } from "@/utils/blueprints/ingredientText";
 import { suggestedText } from "@/utils/blueprints/suggestedText";
 import type { Label } from "@/types/entry";
 import { toggleItem } from "@/utils/list";
-
 import ConditionalDialog from "./ConditionalDialog.vue";
 import FillValue from "./FillValue.vue";
 import RecipeView from "./RecipeView.vue";

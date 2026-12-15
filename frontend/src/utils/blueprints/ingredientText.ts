@@ -2,7 +2,7 @@ import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
 import { readSimpleConditional } from "@/core/blueprints/conditional";
 import type { Ingredient } from "@/core/blueprints/recipe";
 import { isMultiple, readThingFilter } from "@/core/blueprints/selectors";
-import { isRecord } from "@/core/blueprints/tree";
+import { isEmptyValue, isRecord } from "@/core/blueprints/tree";
 import { writeYaml } from "@/core/blueprints/yamlWriter";
 import { stepsOf } from "@/utils/blueprints/slotSteps";
 import { formatValue } from "@/utils/flow/formatValue";
@@ -146,16 +146,6 @@ export function selectorWordKey(ingredient: Ingredient): string {
   return ingredient.field === FIELD_KIND.yaml
     ? "blueprints.selector.object"
     : "blueprints.selector.text";
-}
-
-/** Nothing given: no default, an empty text or an empty list. */
-export function isEmptyValue(value: unknown): boolean {
-  return (
-    value === undefined ||
-    value === null ||
-    value === "" ||
-    (Array.isArray(value) && value.length === 0)
-  );
 }
 
 /** A value of an ingredient in words, the way the flow view shows values; "" for none. */

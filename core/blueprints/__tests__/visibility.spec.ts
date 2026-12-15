@@ -14,6 +14,7 @@ import {
   MAX_VISIBLE_VALUES,
   readVisible,
   VISIBLE_PROBLEM,
+  withoutEmptyValues,
   visibilityInputs,
 } from "../visibility";
 import { home } from "./fixtures";
@@ -419,5 +420,13 @@ describe("filling in", () => {
     });
     expect(form.hidden).toEqual([]);
     expect(form.need).toEqual(["cover", "sun_sensor"]);
+  });
+});
+
+describe("withoutEmptyValues", () => {
+  it("leaves out nothing-values (undefined, null, empty text, list and object), keeps 0 and false", () => {
+    expect(
+      withoutEmptyValues({ a: "", b: [], c: null, d: 0, e: false, f: "x", g: {}, h: undefined }),
+    ).toEqual({ d: 0, e: false, f: "x" });
   });
 });
