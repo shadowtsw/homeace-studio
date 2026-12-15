@@ -229,6 +229,7 @@ clean-up round still has to rebuild by hand (new code keeps to the rule anyway).
 | `no-nested-ternary` | warning (4 old places + 1 test) | error | No nested ternaries: `if` or a lookup object |
 | `max-depth` 3 | warning | warning | Nesting inside a function at most 2 levels; 3 is the start (7 old places) |
 | `@typescript-eslint/no-non-null-assertion` (tests not checked yet) | warning (5 old places) | error | No `!` unless the value is provably set |
+| `no-implicit-coercion` (script), `vue/no-implicit-coercion` (template) | warning (18 old places + 1 test) | warning (3 old places) | No `!!`, no `+text`: say what is checked |
 
 **No clock in tests.** The image runs every test while other builds may share the CPU: a test of 0.5 s
 took 5.9 s there. A test never asserts a time (`expect(ms).toBeLessThan(…)`); it proves the mechanism

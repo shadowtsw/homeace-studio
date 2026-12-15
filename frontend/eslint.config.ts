@@ -38,6 +38,8 @@ export default defineConfigWithVueTs(
       "vue/eqeqeq": "error",
       // Conditions first (v-if, v-show; only v-for and is before them); it can fix the order itself.
       "vue/attributes-order": "error",
+      // No `!!` and no `+text`: say what is checked. A warning until the old places are rebuilt by hand.
+      "vue/no-implicit-coercion": "warn",
     },
   },
 

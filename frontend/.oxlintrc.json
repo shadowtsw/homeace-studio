@@ -11,7 +11,8 @@
     "eqeqeq": "error",
     "no-nested-ternary": "warn",
     "max-depth": ["warn", 3],
-    "typescript/no-non-null-assertion": "warn"
+    "typescript/no-non-null-assertion": "warn",
+    "no-implicit-coercion": "warn"
   },
   "overrides": [
     {

@@ -42,6 +42,8 @@ export default tseslint.config(
       // The guideline allows 2 levels; 3 as a warning is the start (code quality 0.17, point 9).
       'max-depth': ['warn', 3],
       '@typescript-eslint/no-non-null-assertion': 'error',
+      // No `!!` and no `+text`: say what is checked. A warning until the old places are rebuilt by hand.
+      'no-implicit-coercion': 'warn',
     },
   },
   {
