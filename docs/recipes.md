@@ -97,6 +97,10 @@ before storing, and again whenever stored data is read.
 - A feature with a quirk brings a "Gut zu wissen" topic: add it to `GOOD_TO_KNOW_TOPICS`
   (`constants/settings.ts`) and its texts under `settings.goodToKnow.<topic>` in all five locales
   ([ui/layout.md](ui/layout.md#settings-window)).
+- Size: a component stays under 200 lines of template + script and its `<style>` under 150; when it grows, move
+  the new piece into its own component or a composable. A file already over the limit (see
+  `scripts/file-sizes-baseline.json`) must not grow at all; `node scripts/check-file-sizes.mjs` tells
+  ([setup.md](setup.md)).
 - Everything must work on touch and narrow screens ([ui/layout.md](ui/layout.md)). Menus must be visible
   without hover on touch.
 
