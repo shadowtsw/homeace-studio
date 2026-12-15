@@ -1,8 +1,9 @@
 <template>
-  <component
-    :is="isFilling ? 'div' : 'button'"
+  <!-- A div in both cases: the jump button inside must not sit in a button (filling in: inputs) -->
+  <div
     ref="tile"
-    :type="isFilling ? undefined : 'button'"
+    :role="isFilling ? undefined : 'button'"
+    :tabindex="isFilling ? undefined : 0"
     class="recipe-tile"
     :class="[
       {
@@ -10,35 +11,42 @@
         'recipe-tile--marked': isMarked,
         'recipe-tile--filling': isFilling,
         'recipe-tile--lifted': isLifted,
+        'recipe-tile--has-place': hasPlace,
       },
       tone ? `recipe-tile--${tone}` : '',
     ]"
     :data-tile="ingredient.key"
     :aria-pressed="isFilling ? undefined : isMarked"
     @click="emit('pick', tile as HTMLElement)"
+    @keydown.enter.self.prevent="!isFilling && emit('pick', tile as HTMLElement)"
+    @keydown.space.self.prevent="!isFilling && emit('pick', tile as HTMLElement)"
     @focusin="isFilling && !isMarked && emit('pick', tile as HTMLElement)"
   >
-    <span class="recipe-tile__label">
-      <span class="mdi" :class="FIELD_ICON[ingredient.field] ?? 'mdi-tune-variant'" />
-      <span class="recipe-tile__name" :title="ingredient.name">{{ ingredient.name }}</span>
+    <span class="recipe-tile__body">
+      <span class="recipe-tile__label">
+        <span class="mdi" :class="FIELD_ICON[ingredient.field] ?? 'mdi-tune-variant'" />
+        <span class="recipe-tile__name" :title="ingredient.name">{{ ingredient.name }}</span>
+      </span>
+      <span class="recipe-tile__value">
+        <slot name="value">
+          <template v-if="isRequired">{{ t(selectorWordKey(ingredient)) }}</template>
+          <template v-else>{{ defaultText || t("blueprints.card.nothing") }}</template>
+        </slot>
+      </span>
+      <span
+        v-if="note"
+        class="recipe-tile__desc"
+        :class="{ 'recipe-tile__desc--warn': note.isWarning }"
+        :title="note.text"
+        >{{ note.text }}</span
+      >
+      <span v-else-if="ingredient.description" class="recipe-tile__desc">{{
+        ingredient.description
+      }}</span>
     </span>
-    <span class="recipe-tile__value">
-      <slot name="value">
-        <template v-if="isRequired">{{ t(selectorWordKey(ingredient)) }}</template>
-        <template v-else>{{ defaultText || t("blueprints.card.nothing") }}</template>
-      </slot>
-    </span>
-    <span
-      v-if="note"
-      class="recipe-tile__desc"
-      :class="{ 'recipe-tile__desc--warn': note.isWarning }"
-      :title="note.text"
-      >{{ note.text }}</span
-    >
-    <span v-else-if="ingredient.description" class="recipe-tile__desc">{{
-      ingredient.description
-    }}</span>
-  </component>
+    <!-- Fund 25: a click on the tile only marks; this goes to the first place in the flow -->
+    <TileJump v-if="hasPlace" @jump="places?.jump(ingredient.key)" />
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -52,7 +60,8 @@ import { useLookupsStore } from "@/stores/lookupsStore";
 import { selectorWordKey, valueText } from "@/utils/blueprints/ingredientText";
 import * as placeId from "@/utils/blueprints/placeId";
 
-import { SLOT_STEPS } from "./recipeMarks";
+import { SLOT_STEPS, TILE_PLACES } from "./recipeMarks";
+import TileJump from "./TileJump.vue";
 
 /** How a tile is framed while filling in: a value missing, or one that does not fit. */
 export type TileTone = "missing" | "wrong";
@@ -95,6 +104,10 @@ const tile = ref<HTMLElement | null>(null);
 const session = useDragSession();
 const isLifted = computed(() => session.lifted.value.has(placeId.ingredient(props.ingredient.key)));
 
+/** The page's jump to a place (RecipeView); an ingredient without a place gets no button. */
+const places = inject(TILE_PLACES, null);
+const hasPlace = computed(() => places?.has(props.ingredient.key) ?? false);
+
 const isRequired = computed(() => props.ingredient.role === INGREDIENT_ROLE.required);
 /** The page's places for own steps (RecipeView), for what an empty one runs. */
 const slots = inject(SLOT_STEPS, null);
@@ -112,12 +125,10 @@ const defaultText = computed(
 
 <style scoped>
 .recipe-tile {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  gap: 3px;
   min-width: 0;
-  padding: 8px 10px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--surface);
@@ -125,6 +136,18 @@ const defaultText = computed(
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+.recipe-tile__body {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  min-width: 0;
+  padding: 8px 10px;
+}
+
+.recipe-tile--has-place .recipe-tile__label {
+  padding-right: 26px;
 }
 
 .recipe-tile:hover {
@@ -195,5 +218,16 @@ const defaultText = computed(
   font-size: 12px;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+/* Narrow: the tile is split, about four fifths tile and a fifth of its own, at least 44 px, a line
+   between (a frame, no coloured strip) */
+@media (max-width: 820px) {
+  .recipe-tile--has-place {
+    grid-template-columns: minmax(0, 1fr) max(44px, 20%);
+  }
+
+  .recipe-tile--has-place .recipe-tile__label {
+    padding-right: 0;
+  }
 }
 </style>

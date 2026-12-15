@@ -51,7 +51,14 @@ export function useRecipeShow({
   const scrollToBlock = (blockId: string): void =>
     scrollTo(`[data-block-id="${CSS.escape(blockId)}"]`);
 
-  /** An ingredient was marked: its first place in the flow is the current one and comes into view. */
+  const hasPlace = (key: string): boolean => places.value.some((place) => place.key === key);
+
+  /** A tile was clicked: marked only; no place is current and the flow does not move. */
+  function forgetPlace(): void {
+    placeIndex.value = -1;
+  }
+
+  /** "Zur Stelle": the first place of the ingredient is the current one and comes into view. */
   function showIngredient(key: string): void {
     const own = placesOf(key);
     placeIndex.value = own.length > 0 ? 0 : -1;
@@ -90,6 +97,8 @@ export function useRecipeShow({
     markedPlaces,
     currentBlock,
     scrollTo,
+    hasPlace,
+    forgetPlace,
     showIngredient,
     showFixed,
     showStep,

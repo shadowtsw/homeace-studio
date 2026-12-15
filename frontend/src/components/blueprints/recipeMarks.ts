@@ -68,3 +68,14 @@ export type SlotSteps = {
 };
 
 export const SLOT_STEPS: InjectionKey<SlotSteps> = Symbol("slotSteps");
+
+/**
+ * What a tile asks of its page about the flow (0.17.0, Fund 25): whether its ingredient has a place
+ * there, and the jump to the first one. A tile never scrolls the flow by itself being clicked.
+ */
+export type TilePlaces = {
+  has: (key: string) => boolean;
+  jump: (key: string) => void;
+};
+
+export const TILE_PLACES: InjectionKey<TilePlaces> = Symbol("tilePlaces");

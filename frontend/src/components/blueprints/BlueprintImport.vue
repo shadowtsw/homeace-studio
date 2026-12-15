@@ -1,7 +1,12 @@
 <template>
   <section class="blueprint-import" data-blueprint-import>
     <header class="blueprint-import__head">
-      <button class="blueprint-import__crumb" type="button" data-import-back @click="leave">
+      <button
+        class="back-link blueprint-import__crumb"
+        type="button"
+        data-import-back
+        @click="leave"
+      >
         <span class="mdi mdi-arrow-left" />{{
           isPreview ? t("blueprints.import.title") : t("nav.blueprints")
         }}
@@ -140,21 +145,11 @@
                   {{ t("blueprints.import.previewText") }}
                 </span>
               </p>
-              <p
+              <ImportReservedNote
                 v-if="reservedFolder !== null"
-                class="blueprint-import__note blueprint-import__note--info"
-                :data-import-reserved="reservedFolder"
-              >
-                <span class="mdi mdi-folder-lock-outline" />
-                <span>
-                  <b>{{ t(`blueprints.import.reserved.${reservedFolder}.title`) }}</b>
-                  {{
-                    t(`blueprints.import.reserved.${reservedFolder}.text`, {
-                      author: checked.recipe.author,
-                    })
-                  }}
-                </span>
-              </p>
+                :folder="reservedFolder"
+                :author="checked.recipe.author"
+              />
               <p
                 v-if="importStore.preview?.exists || isNamedLikeOwn"
                 class="blueprint-import__note blueprint-import__note--info"
@@ -163,14 +158,15 @@
                 <span class="mdi mdi-sync" />
                 <span>
                   <b>{{ t("blueprints.import.existsTitle") }}</b>
-                  <template v-if="importStore.preview?.exists">
-                    {{ t("blueprints.import.existsText") }}
-                  </template>
+                  <template v-if="importStore.preview?.exists">{{
+                    t("blueprints.import.existsText")
+                  }}</template>
                   <span v-if="isNamedLikeOwn" data-import-own-same-name>
                     {{ t("blueprints.import.ownSameName") }}
                   </span>
                 </span>
               </p>
+              <ImportSourceNote :raw="importStore.sourceRaw" />
             </template>
 
             <template #end>
@@ -295,6 +291,8 @@ import CardColumns from "@/components/common/CardColumns.vue";
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
 
 import BlueprintImportHelp from "./BlueprintImportHelp.vue";
+import ImportReservedNote from "./ImportReservedNote.vue";
+import ImportSourceNote from "./ImportSourceNote.vue";
 import RecipeView from "./RecipeView.vue";
 
 /**
@@ -489,19 +487,9 @@ function leave(): void {
   background: var(--surface);
 }
 
+/* Looks like every back link (.back-link in base.css); only its place here is its own */
 .blueprint-import__crumb {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
   margin: 0 0 6px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
 }
 
 .blueprint-import__kicker {

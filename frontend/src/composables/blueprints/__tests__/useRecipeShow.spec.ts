@@ -86,3 +86,34 @@ describe("useRecipeShow", () => {
     expect(show.currentBlock.value).toBe("actions.0");
   });
 });
+
+describe("useRecipeShow: clicking a tile only marks it (Fund 25)", () => {
+  beforeEach(() => vi.mocked(scrollToPlace).mockClear());
+  afterEach(() => document.body.replaceChildren());
+
+  it("knows which ingredients have a place in the flow", () => {
+    const { show } = setup();
+    expect(show.hasPlace("a")).toBe(true);
+    expect(show.hasPlace("gone")).toBe(false);
+  });
+
+  it("forgetting the place makes no place current and does not scroll", async () => {
+    const { show } = setup();
+    show.showIngredient("a");
+    await nextTick();
+    vi.mocked(scrollToPlace).mockClear();
+    show.forgetPlace();
+    await nextTick();
+    expect(show.placeIndex.value).toBe(-1);
+    expect(show.currentBlock.value).toBeNull();
+    expect(scrollToPlace).not.toHaveBeenCalled();
+  });
+
+  it("jumps to the first place every time, also twice in a row", async () => {
+    const { show } = setup();
+    show.showIngredient("a");
+    show.showIngredient("a");
+    await nextTick();
+    expect(scrolledTo()).toEqual(["actions.0", "actions.0"]);
+  });
+});

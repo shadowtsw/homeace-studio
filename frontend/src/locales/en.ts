@@ -2401,6 +2401,10 @@ const en: MessageSchema = {
         "A blueprint with this name exists already. Saved as a copy, the current one stays as it is.",
       ownSameName:
         "One of your own blueprints has the same name. This one is added under “Imported”, yours stays as it is.",
+      source: {
+        stored: "Saved as the source: {url} (without user, query and fragment)",
+        none: "No source link saved",
+      },
       does: "What it does",
       needs: "Needs",
       look: "Take a look",

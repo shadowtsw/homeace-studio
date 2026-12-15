@@ -183,6 +183,11 @@ code,
   cursor: pointer;
 }
 
+/* Underline on hover, like the app's other text links (the arrow in front is underlined with it) */
+.back-link:hover {
+  text-decoration: underline;
+}
+
 .btn:disabled {
   opacity: 0.5;
   cursor: default;
