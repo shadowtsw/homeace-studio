@@ -20,6 +20,8 @@ import {
   type TileDrop,
 } from "@/utils/blueprints/tileDrop";
 
+import { useSlotTileDrop, type TileDropPlaces } from "./useSlotTileDrop";
+
 export type FillTileDrop = {
   /** For `v-drop-zone` on the tile of an ingredient. */
   zoneOf: (key: string) => DropZone;
@@ -50,12 +52,16 @@ function tileDraggedOf(drag: Drag | null): TileDragged | null {
  * Filling in a blueprint (0.17-Fund 2): a row of the list column dragged onto a tile, in addition
  * to the click. Fitting tiles light up dashed, the one under the pointer solid, the others step
  * back; the chip at the pointer says "Loslassen: in „…“ einsetzen", or in grey why not.
+ *
+ * The tile of a place for own steps hands it to its place instead (Fund 26, `useSlotTileDrop`),
+ * also in the values of a finished entry (A4), where the other tiles take nothing by dragging.
  */
-export function useFillTileDrop(): FillTileDrop {
+export function useFillTileDrop(places: TileDropPlaces): FillTileDrop {
   const { t } = useI18n();
   const fillStore = useBlueprintFillStore();
   const session = useDragSession();
   const plainDrag = usePlainEntityDrag();
+  const slotDrop = useSlotTileDrop(places);
   /** The tile under the pointer, for the solid outline. */
   const overKey = ref<string | null>(null);
   const zones = new Map<string, DropZone>();
@@ -81,33 +87,43 @@ export function useFillTileDrop(): FillTileDrop {
     return { text: t(DROP_TEXT[answer.kind], { name }), isOk: true, isSingle: true };
   }
 
+  /** What letting go of `drag` on the tile of `key` does; null when it is not its business. */
+  function statusFor(key: string, drag: Drag): DropStatus | null {
+    if (slotDrop.isSlotTile(key)) return slotDrop.statusOf(key, drag);
+    // The other tiles take rows only while filling in (A3), not in a finished entry (A4)
+    if (!fillStore.fill) return null;
+    // A block of a flow stays in its flow (0.17.0, Fund 14): refused by name
+    if (drag.kind === DRAG_KIND.block) {
+      return { text: t("drag.why.blockOnlyFlow"), isOk: false, isSingle: true };
+    }
+    const dragged = tileDraggedOf(drag);
+    const answer = dragged ? answerFor(key, dragged) : null;
+    return answer ? statusOf(key, answer) : null;
+  }
+
   function zoneOf(key: string): DropZone {
     const known = zones.get(key);
     if (known) return known;
     const zone: DropZone = {
       ready(drag) {
-        // A block of a flow stays in its flow (0.17.0, Fund 14): refused by name
-        if (drag.kind === DRAG_KIND.block) return DROP_READY.no;
-        const dragged = tileDraggedOf(drag);
-        const answer = dragged ? answerFor(key, dragged) : null;
-        if (!answer) return DROP_READY.none;
-        return "refusal" in answer ? DROP_READY.no : DROP_READY.ok;
+        const status = statusFor(key, drag);
+        if (!status) return DROP_READY.none;
+        return status.isOk ? DROP_READY.ok : DROP_READY.no;
       },
       over(drag) {
-        if (drag.kind === DRAG_KIND.block) {
-          return { text: t("drag.why.blockOnlyFlow"), isOk: false, isSingle: true };
-        }
-        const dragged = tileDraggedOf(drag);
-        const answer = dragged ? answerFor(key, dragged) : null;
-        if (!answer) return null;
-        overKey.value = key;
-        return statusOf(key, answer);
+        const status = statusFor(key, drag);
+        if (status) overKey.value = key;
+        return status;
       },
       leave() {
         if (overKey.value === key) overKey.value = null;
       },
-      drop(drag) {
+      drop(drag, point) {
         if (overKey.value === key) overKey.value = null;
+        if (slotDrop.isSlotTile(key)) {
+          slotDrop.drop(key, drag, point.zone as HTMLElement);
+          return;
+        }
         const dragged = tileDraggedOf(drag);
         if (dragged?.kind === DRAG_KIND.entity) plainDrag.markDrop();
         const answer = dragged ? answerFor(key, dragged) : null;
@@ -124,10 +140,10 @@ export function useFillTileDrop(): FillTileDrop {
   }
 
   function classOf(key: string): string {
-    const dragged = tileDraggedOf(session.active.value);
-    const answer = dragged ? answerFor(key, dragged) : null;
-    if (!answer) return "";
-    if ("refusal" in answer) return "is-drop-no";
+    const drag = session.active.value;
+    const status = drag ? statusFor(key, drag) : null;
+    if (!status) return "";
+    if (!status.isOk) return "is-drop-no";
     return overKey.value === key ? "is-drop-ok is-drop-over" : "is-drop-ok";
   }
 

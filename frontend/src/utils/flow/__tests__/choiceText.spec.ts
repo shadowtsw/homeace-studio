@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { choiceText } from "../useFlowEntityDrop";
+import { choiceText } from "../entityChoices";
 
 const t = (key: string, params: Record<string, unknown> = {}): string =>
   [key, ...Object.values(params)].join(" ");

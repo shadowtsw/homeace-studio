@@ -101,7 +101,8 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | Navigation counts of what fits while a thing or a helper value is marked | `fitCountsFor`, `helperFitCountsFor` in `fillCandidates.ts`, used by `StudioNav.vue` |
 | "Nur meine" (large blueprint, finished entry): switch, kept tiles; what counts as own | `RecipeCard.vue` (`isMine` from `composables/blueprints/useValueTiles.ts`, used by `BlueprintValuesView.vue`) |
 | A helper in place of a value: which helpers, ID or formula, read back | `utils/blueprints/helperValues.ts` (on `valueModesAt`) |
-| Dragging a row of the fill list onto a tile (0.17-Fund 2): what a drop does or why not, the tile zones and their light | `utils/blueprints/tileDrop.ts`, `composables/blueprints/useFillTileDrop.ts`, `FillListRow.vue` (press), `RecipeCard.vue` (`tileZoneOf`) |
+| Dragging a row of the fill list onto a tile (0.17-Fund 2): what a drop does or why not, the tile zones and their light; made by `RecipeView` while filling in (A3) and changing values (A4) | `utils/blueprints/tileDrop.ts`, `composables/blueprints/useFillTileDrop.ts`, `FillListRow.vue` (press), `RecipeCard.vue` (`tileZoneOf`) |
+| The tile of a place for own steps as a drop area (0.17.0, Fund 26): its answer (the place's test, `slotTileAnswer`), its sign and its drop handed to the place | `utils/blueprints/slotTileDrop.ts`, `composables/blueprints/useSlotTileDrop.ts` (in `useFillTileDrop`), `useRecipeTiles.markForDrop`, `appendToSlot` with the tile as anchor (`blueprintFillStore`, `SlotLane`, `useFlowEntityDrop.appendTo`); which choice goes in without a menu: `directChoiceOf` in `utils/flow/entityChoices.ts` |
 | Dragging a blueprint onto a folder of the navigation (0.17-Fund 4): fill in, landing there | `BlueprintList.vue` (press), `CategoryTreeNode.vue` (`blueprint` of `useEntryDropTarget`), `composables/blueprints/useFillFrom.ts` |
 | A long fill list (0.17-Fund 5): groups by area; the filter line under the search (Fund 7) | `groupByArea`, `LONG_FILL_LIST` in `fillCandidates.ts`, `BlueprintFillList.vue` |
 | A tile's input (number, switch, text, time, duration; things and choices from the list) | `components/blueprints/FillValue.vue` |
@@ -239,6 +240,23 @@ registers itself in the fill store (`registerSlotEnd`); the click calls `appendT
 script asks "Ausführen" / "Starten"), anchored at the lane's "+", the new step flashes. The click
 always means the end of the lane's own list; "Wohin genau?" is a question of the drop only. Rows are
 never ticked (steps repeat). On a phone the click first brings up the detail (`openDetail`).
+
+**The tile of a place** (0.17.0, Fund 26, dummy version 92; A3 and A4, desktop only): the tile of a
+place for own steps takes a drop too, and has no rules of its own (owner 15.12.: „die Kachel hat
+keine eigenen Regeln“). Letting go on it is the click on a row of the place's list: the entity goes to
+the end of the place's own steps with the same choices. `useSlotTileDrop` answers with the place's
+test (`slotTileAnswer` → `entityFit` at the place `lane`, the open entry itself refused with the
+list's sentence), so the tile and the lane light up and refuse alike (`flow.drop.why.*`). The sign
+says where it lands, "Loslassen: {what} in „{place}“ · als letzter Schritt" (`flow.drop.sign.branch`
+with `flow.drop.lastIn.<section>`): `what` is the one choice that goes in without a menu (a scene:
+its action) or "neue Aktion" / "neue Bedingung" / "neuer Auslöser" followed by ", du wählst gleich"
+(`flow.drop.youPick`). The drop marks the tile and makes its first place the current one without
+moving anything (`markForDrop`), so a folded "Ablauf" and the steps around the place open for the
+view; then `appendToSlot(key, entityId, tile)` → the lane's `appendTo` opens the place's own menu
+at the tile, and the new step flashes in the place. Places of one ingredient share one value (HA
+puts the same steps into every `!input`), so a tile with several places asks nothing more: the step
+shows in each. A tile without a place in the flow, and every other tile in A4, takes nothing; in A3
+the other tiles keep Fund 2.
 
 **The order of the ingredients** (0.17.0, Fund 22, own blueprint and "Blueprint daraus machen"): the
 order of `recipe.ingredients` is the order of `input:` in HA's blueprint (a section stands where its
@@ -489,7 +507,8 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   an automation: grabbed at its head, into a list of its kind ([flow-editor.md](flow-editor.md#moving-blocks-0170-fund-14)),
   or "⋮ → Verschieben nach …"; a place for own steps moves like a step. A value chip that drags
   itself into the recipe stays its own handle. While filling in, the steps of a place move within
-  that place only; the groups of the recipe and the fill tiles refuse a block by name.
+  that place only; the groups of the recipe and the fill tiles refuse a block by name (the tile of a
+  place too, Fund 26).
 - **"Aus Blueprint …" (0.17, owner 08.12.).** No button of its own (the dummy A3 version 38 has one
   in the list head): a line in "+ Neu" of the list and in a folder's context menu, right under
   "Unterordner anlegen". Both open the same step, the next step of the one context menu
@@ -965,7 +984,10 @@ Places made in an own blueprint (0.17-Fund 15): `core/blueprints/recipe/__tests_
 `utils/blueprints/__tests__/slotNames.spec.ts`, the form round trips in `recipeFlow.spec.ts`,
 `stores/__tests__/ownBlueprintSlots.spec.ts`; backend `check/slot-check.spec.ts` (the server's check). Dragging onto tiles: `utils/blueprints/__tests__/tileDrop.spec.ts`,
 `composables/dragDrop/__tests__/deviceDrag.spec.ts` (a device refused on areas, flows, scenes, groups; a
-blueprint filled in on a folder, refused elsewhere). Long list: `utils/blueprints/__tests__/groupByArea.spec.ts`;
+blueprint filled in on a folder, refused elsewhere); the tile of a place (Fund 26):
+`utils/blueprints/__tests__/slotTileDrop.spec.ts` (each kind of place, the open entry) and
+`components/blueprints/recipe/__tests__/SlotTileDrop.spec.ts` (light, sign, menu at the tile, grey reason, several places,
+a folded flow), click case 91 (internals). Long list: `utils/blueprints/__tests__/groupByArea.spec.ts`;
 the read a drop waits for: `stores/__tests__/blueprintsStore.spec.ts`. Sharing:
 `core/blueprints/recipe/__tests__/privateBits.spec.ts`, `identity.spec.ts`,
 `utils/blueprints/__tests__/shareBits.spec.ts`, `components/blueprints/__tests__/BlueprintShare.spec.ts`,

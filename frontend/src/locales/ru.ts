@@ -586,6 +586,13 @@ const ru: MessageSchema = {
       atEnd: "В конец",
       atEndHint: "выполняется всегда, после всего остального",
       inBranch: "Ветка «{branch}»",
+      /** The end of a place for own steps, for the sign at its tile (0.17.0, Fund 26). */
+      lastIn: {
+        action: "последним шагом",
+        condition: "ещё одним условием",
+        trigger: "ещё одним триггером",
+      },
+      youPick: "{context}, затем выберите",
       eventValues: {
         loading: "Читаю, что Home Assistant видел за последние {days} дн. …",
         seen: "Какое «{keys}»? Уже встречалось:",

@@ -58,11 +58,17 @@ export function useRecipeShow({
     placeIndex.value = -1;
   }
 
+  /** The first place of the ingredient is the current one: what folds it opens, nothing moves. */
+  function pointAtFirst(key: string): RecipePlace | null {
+    const [first] = placesOf(key);
+    placeIndex.value = first ? 0 : -1;
+    return first ?? null;
+  }
+
   /** "Zur Stelle": the first place of the ingredient is the current one and comes into view. */
   function showIngredient(key: string): void {
-    const own = placesOf(key);
-    placeIndex.value = own.length > 0 ? 0 : -1;
-    if (own[0]) scrollToBlock(own[0].blockId);
+    const first = pointAtFirst(key);
+    if (first) scrollToBlock(first.blockId);
   }
 
   /** A fixed value was marked: the flow shows its step. */
@@ -99,6 +105,7 @@ export function useRecipeShow({
     scrollTo,
     hasPlace,
     forgetPlace,
+    pointAtFirst,
     showIngredient,
     showFixed,
     showStep,

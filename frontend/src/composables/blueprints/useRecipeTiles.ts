@@ -13,7 +13,7 @@ type UseRecipeTilesOptions = {
   isFilling: () => boolean;
   show: Pick<
     ReturnType<typeof useRecipeShow>,
-    "forgetPlace" | "showIngredient" | "showFixed" | "pickedPlace" | "scrollTo"
+    "forgetPlace" | "pointAtFirst" | "showIngredient" | "showFixed" | "pickedPlace" | "scrollTo"
   >;
 };
 
@@ -46,6 +46,17 @@ export function useRecipeTiles({
     show.showIngredient(key);
   }
 
+  /**
+   * A row let go on the tile of a place for own steps (Fund 26): marked, its first place the current
+   * one, so a folded flow and the steps around the place open for the view; nothing scrolls.
+   */
+  function markForDrop(key: string): void {
+    marked.value = key;
+    markedFixed.value = null;
+    tileWindow.value = null;
+    show.pointAtFirst(key);
+  }
+
   /** A fixed value's tile: mark it, its window, the flow shows its step. */
   function openFixedTile({ path, anchor }: { path: string; anchor: HTMLElement }): void {
     marked.value = null;
@@ -71,5 +82,5 @@ export function useRecipeTiles({
     show.scrollTo(`[data-fixed-tile="${CSS.escape(path)}"]`);
   }
 
-  return { openTile, jumpToTile, openFixedTile, pickPlace, pickFixed };
+  return { openTile, jumpToTile, markForDrop, openFixedTile, pickPlace, pickFixed };
 }

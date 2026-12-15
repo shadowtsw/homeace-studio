@@ -1,0 +1,107 @@
+import { nextTick } from "vue";
+import { useI18n } from "vue-i18n";
+
+import { useFlowDisplayOptions } from "@/composables/blueprints/useRecipeFlow";
+import { DRAG_KIND, type Drag, type DropStatus } from "@/composables/dragDrop/useDragSession";
+import { usePlainEntityDrag } from "@/composables/dragDrop/usePlainEntityDrag";
+import { useStateText } from "@/composables/texts/useStateText";
+import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
+import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
+import { useEventValuesStore } from "@/stores/eventValuesStore";
+import { slotSectionOf } from "@/utils/blueprints/fillCandidates";
+import { slotTileAnswer } from "@/utils/blueprints/slotTileDrop";
+import { choiceText } from "@/utils/flow/entityChoices";
+
+/** How often a drop waits a moment for its place to show (the flow or a block around it folded). */
+const WAIT_FOR_PLACE_TICKS = 5;
+
+/** What the recipe page tells the tiles about the flow. */
+export type TileDropPlaces = {
+  /** The ingredient stands in the flow; a tile without a place takes nothing. */
+  hasPlace: (key: string) => boolean;
+  /** Marks the tile and makes its first place the current one, without moving the flow. */
+  markForDrop: (key: string) => void;
+};
+
+export type SlotTileDrop = {
+  /** The tile hands drops to its place: a place for own steps that stands in the flow. */
+  isSlotTile: (key: string) => boolean;
+  /** What letting go of `drag` on the tile does; null when the drag is not its business. */
+  statusOf: (key: string, drag: Drag) => DropStatus | null;
+  /** Let go on the tile: marked, then the place opens its choices at the tile. */
+  drop: (key: string, drag: Drag, tile: HTMLElement) => void;
+};
+
+/**
+ * The tile of a place for own steps as a drop area (0.17.0, Fund 26), while filling in (A3) and in
+ * the values of a finished entry (A4). It has no rules of its own: what it takes, why not and the
+ * choices are those of its place (`slotTileAnswer`), and letting go is a click on the row of the
+ * place's list (Fund 21): the place puts it at the end of its steps through its own menu.
+ */
+export function useSlotTileDrop({ hasPlace, markForDrop }: TileDropPlaces): SlotTileDrop {
+  const { t } = useI18n();
+  const fillStore = useBlueprintFillStore();
+  const plainDrag = usePlainEntityDrag();
+  const eventValues = useEventValuesStore();
+  const stateText = useStateText();
+  const { catalog } = useFlowDisplayOptions();
+
+  function placeOf(key: string) {
+    const ingredient = fillStore.session?.recipe.ingredients.find((item) => item.key === key);
+    const section = ingredient ? slotSectionOf(ingredient) : null;
+    if (!ingredient || ingredient.field !== FIELD_KIND.slot || !section) return null;
+    return hasPlace(key) ? { name: ingredient.name, section } : null;
+  }
+
+  const isSlotTile = (key: string): boolean => placeOf(key) !== null;
+
+  function statusOf(key: string, drag: Drag): DropStatus | null {
+    const place = placeOf(key);
+    if (!place) return null;
+    const refusal = (text: string): DropStatus => ({ text, isOk: false, isSingle: true });
+    // A block stays in its flow; a device only goes onto a tile that asks for one (as every tile)
+    if (drag.kind === DRAG_KIND.block) return refusal(t("drag.why.blockOnlyFlow"));
+    if (drag.kind === DRAG_KIND.device) return refusal(t("drag.why.tileMisfit", place));
+    const entity = plainDrag.dragged.value;
+    if ((drag.kind !== DRAG_KIND.entity && drag.kind !== DRAG_KIND.entry) || !entity) return null;
+
+    const answer = slotTileAnswer({
+      entity,
+      section: place.section,
+      catalog: catalog.value,
+      eventHistory: eventValues.historyOf(entity.entityId),
+      selfId: fillStore.session?.entityId ?? "",
+    });
+    if (!answer.isOk) return refusal(t(answer.whyKey));
+
+    // "Loslassen: Aktivieren in „Abends“ · als letzter Schritt"; with a choice "…, du wählst gleich"
+    const { direct } = answer;
+    const label = direct?.label;
+    const what = label
+      ? choiceText({ t, label, entityId: entity.entityId, stateText })
+      : t(`flow.drop.new.${place.section}`);
+    const last = t(`flow.drop.lastIn.${place.section}`);
+    const context = direct ? last : t("flow.drop.youPick", { context: last });
+    const text = t("flow.drop.sign.branch", { what, branch: place.name, context });
+    return { text, isOk: true, isSingle: true };
+  }
+
+  /** The place may need a moment to show: being current opens the flow and the blocks around it. */
+  async function appendWhenShown(key: string, entityId: string, tile: HTMLElement): Promise<void> {
+    for (let tick = 0; tick < WAIT_FOR_PLACE_TICKS; tick++) {
+      if (fillStore.appendToSlot(key, entityId, tile)) return;
+      await nextTick();
+    }
+  }
+
+  function drop(key: string, drag: Drag, tile: HTMLElement): void {
+    const entity = plainDrag.dragged.value;
+    plainDrag.markDrop();
+    if (!entity || statusOf(key, drag)?.isOk !== true) return;
+    // Like a row dropped on any tile it is marked (its list shows), and its place is the current one
+    markForDrop(key);
+    void appendWhenShown(key, entity.entityId, tile);
+  }
+
+  return { isSlotTile, statusOf, drop };
+}

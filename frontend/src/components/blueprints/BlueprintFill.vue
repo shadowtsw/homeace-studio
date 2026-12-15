@@ -122,7 +122,6 @@
           :value-text="placeText"
           :is-open="isOpenPlace"
           is-filling
-          :tile-drop="tileDrop"
           @update:marked="(key) => fillStore.mark(key)"
           @set-value="(key, value) => fillStore.setValue(key, value)"
         >
@@ -184,7 +183,6 @@ import LabelPicker from "@/components/labels/LabelPicker.vue";
 import SettingsRow from "@/components/settings/SettingsRow.vue";
 import { useLabelActions } from "@/composables/actions/useLabelActions";
 import { useFillNames } from "@/composables/blueprints/useFillNames";
-import { useFillTileDrop } from "@/composables/blueprints/useFillTileDrop";
 import { useRequiredFields } from "@/composables/forms/useRequiredFields";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { ENTRY_KIND_ICON } from "@/constants/entries";
@@ -242,8 +240,6 @@ const toasts = useToastStore();
 const flowTexts = useFlowTexts();
 const nameInput = useTemplateRef("nameInput");
 const isLeaving = ref(false);
-/** Rows of the list column dropped onto a tile (0.17-Fund 2). */
-const tileDrop = useFillTileDrop();
 
 const current = computed(() => fillStore.fill);
 /** The flow's name as typed so far, or "Ohne Namen". */

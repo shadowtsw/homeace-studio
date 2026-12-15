@@ -588,6 +588,13 @@ export default {
       atEnd: "Am Ende",
       atEndHint: "läuft immer, nach allem anderen",
       inBranch: "Zweig „{branch}“",
+      /** The end of a place for own steps, for the sign at its tile (0.17.0, Fund 26). */
+      lastIn: {
+        action: "als letzter Schritt",
+        condition: "als weitere Bedingung",
+        trigger: "als weiterer Auslöser",
+      },
+      youPick: "{context}, du wählst gleich",
       eventValues: {
         loading: "Liest, was Home Assistant in den letzten {days} Tagen gesehen hat …",
         seen: "Welches „{keys}“? So schon gesehen:",

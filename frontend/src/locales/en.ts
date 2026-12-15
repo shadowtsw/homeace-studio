@@ -578,6 +578,13 @@ const en: MessageSchema = {
       atEnd: "At the end",
       atEndHint: "always runs, after everything else",
       inBranch: "Branch “{branch}”",
+      /** The end of a place for own steps, for the sign at its tile (0.17.0, Fund 26). */
+      lastIn: {
+        action: "as the last step",
+        condition: "as one more condition",
+        trigger: "as one more trigger",
+      },
+      youPick: "{context}, you choose next",
       eventValues: {
         loading: "Reading what Home Assistant has seen in the last {days} days …",
         seen: "Which “{keys}”? Seen so far:",
