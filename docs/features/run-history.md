@@ -20,7 +20,11 @@ by block, and "Im Ablauf zeigen" puts it on the flow.
 
 1. `RunHistoryView` (through `useRunHistory`) loads on mount and on entity change (`tracesStore.load`). The store drops answers for
    an entry that is no longer open. After live changes, `refresh()` reloads quietly, because a running
-   run may be done now.
+   run may be done now. A run starting or ending changes no state in HA, only attributes: the live
+   message `run` (see [live-updates.md](live-updates.md)) calls `refreshRuns(entityId)`, which reloads
+   quietly when exactly this entry's runs are loaded. A picked run stays picked, a running one turns
+   "Durchgelaufen", a new one appears on top (and is shown while none is picked, as always); a run
+   "Im Ablauf zeigen" follows on the flow. Answers come in order: an older one never replaces a newer.
 2. The backend reads `trace/list` (summaries), then `trace/get` for the runs it shows. If HA dropped a run
    meanwhile, the summary has to do. `trace/list` needs a `domain`; HA refuses it without one, so
    the check-up (`HomeSnapshotService`) asks once for automations and once for scripts.
@@ -28,6 +32,14 @@ by block, and "Im Ablauf zeigen" puts it on the flow.
    `runStatesFor(run, displayFlow)` and passes it to `FlowView`, which provides it (`FLOW_RUN_STATES`) to
    every `FlowBlock`. Opening another entry resets it.
 4. Block ids (`actions.2.then.0`) map to HA's trace paths (`action/2/then/0`) with `tracePathOf`.
+5. The triggers of a "Warten bis" (`wait_for_trigger`) have no steps of their own: HA files the trigger it
+   waited for on the wait step, `{ wait: { remaining, completed, trigger: { idx: "1", id, … } } }`, and
+   `trigger: null` while it waits, after the time ran out (with `continue_on_timeout: false` the step also
+   has `timeout: true` and the error `TimeoutError`) and when the run was stopped. `idx` counts like the
+   triggers of an automation (those in a list one after the other, `flatTriggers`), an own `id` does not
+   matter. `runStatesFor` marks that trigger "fired", the others "notFired", all "running" while the run
+   waits there; a list fired when one of its triggers did (0.17.0, lab HA 2025.8.0 and 2026.12.2, same
+   shape in both). Before, every one of them was "Nicht erreicht".
 
 ## Rules
 
@@ -39,7 +51,9 @@ by block, and "Im Ablauf zeigen" puts it on the flow.
   merken" (`settings.storedTraces`, choices in `constants/traces.ts`). Right after creating, the same
   call writes `trace.stored_traces` (`keepRunsAsSet` in `useCreateActions`). With HA's default (5)
   nothing is written, so the config stays as HA would create it.
-- The demo has invented traces: `backend/src/demo/demo-traces.ts`.
+- The demo has invented traces: `backend/src/demo/demo-traces.ts`. "Ausführen" adds a run by hand that
+  runs for 2 s and then counts each top-level action as done (`fake-ha/runs.ts`, the demo runs nothing);
+  it keeps `trace.stored_traces` runs (5 without), like HA.
 - **Who started a run** (`start.by`, `startedBy` in `trace-mapper.ts`): a step `trigger/N` → `trigger`.
   A run by hand ("Ausführen", `automation.trigger`) has the step `trigger` **without a number** and a
   `parent_id` (the context of the service call), so that step is checked before the context →

@@ -196,11 +196,11 @@ describe("readScheduleWeek: the strict check before HA", () => {
 
 describe("scheduleTime", () => {
   it("reads HA's times, 24:00 only as an end", () => {
-    expect(secondsOfTime("06:30", false)).toBe(23_400);
-    expect(secondsOfTime("06:30:15", false)).toBe(23_415);
-    expect(secondsOfTime("24:00:00", true)).toBe(86_400);
-    expect(secondsOfTime("24:00", false)).toBeNull();
-    expect(secondsOfTime("12:60", false)).toBeNull();
+    expect(secondsOfTime("06:30", { isEnd: false })).toBe(23_400);
+    expect(secondsOfTime("06:30:15", { isEnd: false })).toBe(23_415);
+    expect(secondsOfTime("24:00:00", { isEnd: true })).toBe(86_400);
+    expect(secondsOfTime("24:00", { isEnd: false })).toBeNull();
+    expect(secondsOfTime("12:60", { isEnd: false })).toBeNull();
   });
 
   it("writes HA's form and shows seconds only when there are some", () => {
@@ -210,13 +210,13 @@ describe("scheduleTime", () => {
   });
 
   it("reads what the user types", () => {
-    expect(parseTypedTime("6", false)).toBe(21_600);
-    expect(parseTypedTime("630", false)).toBe(23_400);
-    expect(parseTypedTime("06.30", false)).toBe(23_400);
-    expect(parseTypedTime(" 22:15 ", false)).toBe(80_100);
-    expect(parseTypedTime("24", true)).toBe(86_400);
-    expect(parseTypedTime("24", false)).toBeNull();
-    expect(parseTypedTime("abc", false)).toBeNull();
-    expect(parseTypedTime("6:3", false)).toBe(21_780);
+    expect(parseTypedTime("6", { isEnd: false })).toBe(21_600);
+    expect(parseTypedTime("630", { isEnd: false })).toBe(23_400);
+    expect(parseTypedTime("06.30", { isEnd: false })).toBe(23_400);
+    expect(parseTypedTime(" 22:15 ", { isEnd: false })).toBe(80_100);
+    expect(parseTypedTime("24", { isEnd: true })).toBe(86_400);
+    expect(parseTypedTime("24", { isEnd: false })).toBeNull();
+    expect(parseTypedTime("abc", { isEnd: false })).toBeNull();
+    expect(parseTypedTime("6:3", { isEnd: false })).toBe(21_780);
   });
 });

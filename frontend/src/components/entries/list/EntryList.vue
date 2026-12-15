@@ -255,6 +255,7 @@ const { groups, isOpen, toggleGroup, shownEntities, showMoreEntities, openEntrie
     category,
     selectedEntityId,
     isSearching,
+    search: computed(() => studio.search.trim()),
   });
 const { title, groupLabel } = useListTitle({
   category,

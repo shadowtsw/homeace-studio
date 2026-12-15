@@ -1,5 +1,8 @@
 import { HELPER_DOMAINS, KIND_BY_DOMAIN } from "../entries/entries.constants";
+import { isRecord } from "../common/utils/record";
 import type { HaEvent } from "../ha/ha.types";
+import { FLOW_KIND } from "../editor/editor.model";
+import { EVENT_PREFIX, eventTypeIn, eventValuesOf } from "../lookups/event-values";
 
 export const STATE_CHANGED_EVENT = "state_changed";
 
@@ -16,7 +19,25 @@ export const LIVE_EVENT_TYPES: readonly string[] = [STATE_CHANGED_EVENT, ...REGI
 
 const DOMAIN_SEPARATOR = ".";
 
-type StateObject = { state?: unknown } | null | undefined;
+type StateObject = { state?: unknown; attributes?: Record<string, unknown> };
+
+/** The state object of a state change, or null when it is missing (a created or removed entity). */
+function stateObjectOf(value: unknown): StateObject | null {
+  if (!isRecord(value)) return null;
+  return {
+    state: value.state,
+    attributes: isRecord(value.attributes) ? value.attributes : undefined,
+  };
+}
+
+/** Domains whose runs the "Verlauf" tab shows. */
+const RUN_DOMAINS: ReadonlySet<string> = new Set([FLOW_KIND.automation, FLOW_KIND.script]);
+
+/**
+ * What changes when a run starts or ends (HA 2025.8 to 2026.12): `current` counts the running
+ * runs, `last_triggered` is the start of the latest one. The state stays "on".
+ */
+const RUN_ATTRIBUTES = ["current", "last_triggered"] as const;
 
 /**
  * Whether an HA event changes something the UI shows.
@@ -35,9 +56,114 @@ export function isRelevantChange(event: HaEvent): boolean {
 
   if (!isShownDomain) return false;
 
-  const oldState = (event.data.old_state as StateObject)?.state;
-  const newState = (event.data.new_state as StateObject)?.state;
+  const oldState = stateObjectOf(event.data.old_state)?.state;
+  const newState = stateObjectOf(event.data.new_state)?.state;
 
   // Created or removed entities (one side missing) and real state changes both count.
   return oldState !== newState;
+}
+
+/**
+ * The automation or script whose run started or ended, from an event that changes nothing else the
+ * list shows (only the attributes `current` or `last_triggered`); null for every other event.
+ * A real state change is no run signal: it already reloads everything (isRelevantChange).
+ */
+export function runEntityOf(event: HaEvent): string | null {
+  if (event.event_type !== STATE_CHANGED_EVENT) return null;
+
+  const entityId = typeof event.data.entity_id === "string" ? event.data.entity_id : "";
+  if (!RUN_DOMAINS.has(entityId.split(DOMAIN_SEPARATOR)[0] ?? "")) return null;
+
+  const oldState = stateObjectOf(event.data.old_state);
+  const newState = stateObjectOf(event.data.new_state);
+  if (!oldState || !newState || oldState.state !== newState.state) return null;
+
+  const hasRunChanged = RUN_ATTRIBUTES.some(
+    (key) => oldState.attributes?.[key] !== newState.attributes?.[key],
+  );
+  return hasRunChanged ? entityId : null;
+}
+
+/** Longest state HA keeps; longer text from a broken integration is cut. */
+const STATE_MAX_LENGTH = 255;
+/** Longest attribute value a live state carries; the list shows only short words. */
+const ATTRIBUTE_MAX_LENGTH = 100;
+
+/**
+ * The value of one entity as the entity list and the details' head show it (fields as in
+ * `EntityOption`), sent with the live signal "states". Only short, fixed attributes: no lists,
+ * pictures or free text without a limit.
+ */
+export type LiveState = {
+  entityId: string;
+  state: string;
+  unit: string | null;
+  deviceClass: string | null;
+  /** Event entities: what happened last ("2_short_release"); left out for others. */
+  eventType?: string;
+  /**
+   * Event entities: what the last event brought besides its kind ({ button: "up" }; Fund 18), by
+   * the rules of the entity list (`eventValuesOf`); left out when it brought nothing.
+   */
+  eventValues?: Record<string, string>;
+  /**
+   * Event entities: every event since the last batch, oldest first, at most
+   * {@link LIVE_EVENTS_MAX}. A remote sends "press" and "press_release" within a moment; the
+   * batch keeps one value per entity, so without this list the first would be lost.
+   */
+  events?: LiveEvent[];
+};
+
+/** One event of an event entity: its kind and what it brought besides. */
+export type LiveEvent = { eventType: string; values: Record<string, string> };
+
+/** At most this many events of one entity per batch: the newest. */
+export const LIVE_EVENTS_MAX = 10;
+
+/** States without an event: the entity dropped out, or nothing came yet. */
+const NO_EVENT_STATES: ReadonlySet<string> = new Set(["unavailable", "unknown"]);
+
+/** A short text attribute, cut to its limit; null for anything else. */
+function shortText(value: unknown): string | null {
+  return typeof value === "string" ? value.slice(0, ATTRIBUTE_MAX_LENGTH) : null;
+}
+
+/** The new value of an entity from a state change; null for anything else or a removed entity. */
+export function liveStateOf(event: HaEvent): LiveState | null {
+  if (event.event_type !== STATE_CHANGED_EVENT) return null;
+  const entityId = typeof event.data.entity_id === "string" ? event.data.entity_id : "";
+  const next = stateObjectOf(event.data.new_state);
+  if (!entityId || !next || typeof next.state !== "string") return null;
+
+  const attributes = next.attributes ?? {};
+  // Like the entity list (finding 11): only event entities name their last event, never an empty one
+  const isEvent = entityId.startsWith(EVENT_PREFIX);
+  const eventType = isEvent ? shortText(attributes.event_type) || null : null;
+  const values = isEvent ? (eventValuesOf(attributes) ?? {}) : {};
+  const hasValues = Object.keys(values).length > 0;
+  // A real event (the state is its time), not the entity dropping out or coming back
+  const lastEvent =
+    eventType !== null && eventTypeIn(attributes) !== null && !NO_EVENT_STATES.has(next.state)
+      ? { eventType, values: { ...values } }
+      : null;
+  return {
+    entityId,
+    state: next.state.slice(0, STATE_MAX_LENGTH),
+    unit: shortText(attributes.unit_of_measurement),
+    deviceClass: shortText(attributes.device_class),
+    ...(eventType !== null ? { eventType } : {}),
+    ...(hasValues ? { eventValues: values } : {}),
+    ...(lastEvent ? { events: [lastEvent] } : {}),
+  };
+}
+
+/**
+ * The newer value of an entity in a batch, keeping the events of the older one before its own
+ * (the newest {@link LIVE_EVENTS_MAX}).
+ */
+export function mergeLiveStates(older: LiveState | undefined, newer: LiveState): LiveState {
+  if (!older?.events?.length) return newer;
+  const events = [...older.events, ...(newer.events ?? [])].slice(-LIVE_EVENTS_MAX);
+
+  return { ...newer, events };
 }

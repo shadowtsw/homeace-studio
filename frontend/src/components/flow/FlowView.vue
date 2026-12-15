@@ -1,6 +1,7 @@
 <template>
-  <!-- Plain entities from the list can be dropped on the sections and their branches. -->
-  <div v-drop-zone="entityDrop.zone" class="flow-view">
+  <!-- Plain entities from the list can be dropped on the sections and their branches, and the
+       flow's own blocks moved between them (0.17.0, Fund 14). -->
+  <div v-drop-zone="drops.zone" class="flow-view">
     <!-- Loading: a thin bar at the top (styles/busy.css) next to the text -->
     <div v-if="isLoading" class="busy-bar" aria-hidden="true" />
     <p v-if="isLoading" class="flow-view__state">{{ t("flow.loading") }}</p>
@@ -15,17 +16,20 @@
         {{ readOnlyNote }}
       </p>
 
-      <!-- A blueprint sets the mode in its file; in the recipe it would only look clickable -->
-      <div v-if="!isRecipe" class="flow-view__bar">
+      <!-- A blueprint keeps the mode in its file: changed in an own one, else only shown -->
+      <div class="flow-view__bar">
         <span class="flow-view__bar-label">{{ t(`flow.mode.${kind}`) }}</span>
         <SegmentedControl
-          :model-value="flow.mode"
+          :model-value="ownMode ?? flow.mode"
           :options="modeOptions"
           :label="t(`flow.mode.${kind}`)"
-          @update:model-value="
-            (mode) => emit('change', { type: 'set', path: MODE_PATH, value: mode })
-          "
+          @update:model-value="(mode) => sendChange({ type: 'set', path: MODE_PATH, value: mode })"
         />
+        <small v-if="isRecipe && !isEditable" class="flow-view__bar-note" data-mode-note>
+          <span class="mdi mdi-lock-outline" />{{
+            ownMode ? t(`flow.mode.ownValue.${kind}`) : t("flow.mode.byBlueprint")
+          }}
+        </small>
       </div>
 
       <section
@@ -40,7 +44,7 @@
           <small>{{ section.hint }}</small>
           <!-- Steps aside while the chip at the pointer says the same -->
           <span
-            v-if="dropSigns[section.key] && entityDrop.chipSection.value !== section.add.section"
+            v-if="dropSigns[section.key] && drops.chipSection.value !== section.add.section"
             class="flow-view__drop-sign"
             :class="{ 'flow-view__drop-sign--no': !dropSigns[section.key]?.isOk }"
           >
@@ -52,7 +56,7 @@
         </div>
         <div
           class="flow-view__blocks"
-          :class="{ 'flow-view__blocks--drop': entityDrop.hoverKey.value === dropKey(section.add) }"
+          :class="{ 'flow-view__blocks--drop': drops.hoverKey.value === dropKey(section.add) }"
           :data-drop-key="dropKey(section.add)"
         >
           <FlowBlock
@@ -68,6 +72,21 @@
       <p v-if="isEditable" class="flow-view__note">{{ t("flow.editHint") }}</p>
     </template>
 
+    <!-- Where a dragged block would go: a line between two blocks -->
+    <Teleport to="body">
+      <div
+        v-if="blockDrop.line.value"
+        class="flow-insert-line"
+        aria-hidden="true"
+        data-insert-line
+        :style="{
+          left: `${blockDrop.line.value.left}px`,
+          top: `${blockDrop.line.value.top}px`,
+          width: `${blockDrop.line.value.width}px`,
+        }"
+      />
+    </Teleport>
+
     <ChipEditorPopover
       v-if="openEdit"
       :key="openEdit.key"
@@ -76,6 +95,11 @@
       :is-technical-details-visible="isTechnicalDetailsVisible"
       :used-ids="usedEntityIds"
       :area-id="areaId"
+      :note="
+        isRecipe && isEditable && isFixedState(openEdit.edit)
+          ? t('flow.edit.stateStaysFixed')
+          : null
+      "
       @apply="(value, path) => apply({ value, path })"
       @apply-area="(areaPath, areaId) => applyArea({ areaPath, areaId })"
       @close="close"
@@ -89,8 +113,13 @@ import { useI18n } from "vue-i18n";
 
 import SegmentedControl from "@/components/common/SegmentedControl.vue";
 import { vDropZone } from "@/composables/dragDrop/useDragSession";
+import { useFlowBlockDrop } from "@/composables/dragDrop/useFlowBlockDrop";
+import { useFlowDrops } from "@/composables/dragDrop/useFlowDrops";
 import { useFlowEntityDrop, type DropSign } from "@/composables/dragDrop/useFlowEntityDrop";
-import { useFlowPopover } from "@/composables/flow/useFlowPopover";
+import { useBlockDescription } from "@/composables/flow/useBlockDescription";
+import { useEventCheckLines } from "@/composables/flow/useEventCheckLines";
+import { useFlowFolds } from "@/composables/flow/useFlowFolds";
+import { useFlowPopover, type BlockExtras } from "@/composables/flow/useFlowPopover";
 import { useFlowSections } from "@/composables/flow/useFlowSections";
 import {
   FLOW_MODES,
@@ -102,14 +131,22 @@ import {
   type FlowKind,
 } from "@/types/editor";
 import type { SegmentedOption } from "@/types/segmented";
+import { isFixedState } from "@/utils/blueprints/ownPlaces";
 import { dropKey } from "@/utils/flow/dropTargets";
 import { entityIdsInFlow } from "@/utils/flow/entityIdsInFlow";
+import { triggerThingsOf } from "@/utils/flow/foldState";
 import type { BlockRunState } from "@/utils/runs/runStates";
 
 import AddBlockButton from "./AddBlockButton.vue";
 import ChipEditorPopover from "./ChipEditorPopover.vue";
 import FlowBlock from "./FlowBlock.vue";
-import { FLOW_EDITING, FLOW_RUN_STATES } from "./flowEditing";
+import {
+  FLOW_EDITING,
+  FLOW_EVENT_LINES,
+  FLOW_FOLDS,
+  FLOW_RUN_STATES,
+  FLOW_TRIGGER_THINGS,
+} from "./flowEditing";
 
 const MODE_PATH: ConfigPath = ["mode"];
 
@@ -137,12 +174,20 @@ const props = defineProps<{
   /** A run shown on the blocks ("Im Ablauf zeigen"); null for the plain flow. */
   runStates?: ReadonlyMap<string, BlockRunState> | null;
   /**
-   * A blueprint's flow (0.17): no note that it cannot be edited here (the page says what it is) and
-   * no mode row (the blueprint sets it).
+   * A blueprint's flow (0.17): no note that it cannot be edited here (the page says what it is).
+   * The mode row stays (0.17.0 demo finding 2): changed in an own blueprint, else read-only with
+   * "legt die Blueprint fest".
    */
   isRecipe?: boolean;
+  /**
+   * An automation from a blueprint with its own `mode` beside it (HA lets that win): the row shows
+   * it, read-only, with "eigener Wert dieser Automation" instead of "legt die Blueprint fest".
+   */
+  ownMode?: string | null;
   /** A line under "Löschen" in the block menu (an own blueprint: ingredients that leave with it). */
   removeNote?: (block: DisplayBlock) => string | null;
+  /** More lines of the block menu and the type picker (an own blueprint, 0.17-Fund 15). */
+  blockExtras?: BlockExtras;
 }>();
 
 const emit = defineEmits<{
@@ -167,6 +212,24 @@ const modeOptions = computed<SegmentedOption<string>[]>(() =>
   })),
 );
 
+// Folded blocks (0.17.0, Fund 16): kept per entry; they follow the user's own changes
+const folds = useFlowFolds({
+  flowId: toRef(props, "entityId"),
+  flow: toRef(props, "flow"),
+  runStates: toRef(props, "runStates"),
+});
+
+/** Every change of the flow goes out here, so the folded blocks go along with it. */
+function sendChange(change: FlowChange): void {
+  folds.follow(change);
+  emit("change", change);
+}
+
+// The description typed in a block's head (0.17.0, Fund 17): HA's alias of the block
+const { describingId, startDescribing, describe, stopDescribing } = useBlockDescription({
+  send: sendChange,
+});
+
 // The popover: value editors and the menus of the blocks
 const {
   openEdit,
@@ -182,8 +245,11 @@ const {
 } = useFlowPopover({
   catalog: toRef(props, "catalog"),
   isTechnicalDetailsVisible: toRef(props, "isTechnicalDetailsVisible"),
-  onChange: (change) => emit("change", change),
+  onChange: sendChange,
   removeNote: toRef(props, "removeNote"),
+  onDescribe: startDescribing,
+  onMoveTo: (options) => blockDrop.openMoveMenu(options),
+  extras: toRef(props, "blockExtras"),
 });
 
 /** The page may open the value editor of a chip itself (an own blueprint's window: "Wert ändern"). */
@@ -198,11 +264,23 @@ const entityDrop = useFlowEntityDrop({
   openMenu,
   // Closes the menu the choice came from, then sends the change
   emitChange: closeAndEmit,
+  folds,
 });
+// The flow's own blocks, dragged or moved by "Verschieben nach …" (0.17.0, Fund 14)
+const blockDrop = useFlowBlockDrop({
+  flow: toRef(props, "flow"),
+  isEditable: toRef(props, "isEditable"),
+  emitChange: closeAndEmit,
+  openMenu,
+  folds,
+  sectionTitle: (section) =>
+    sections.value.find((item) => item.add.section === section)?.title ?? section,
+});
+const drops = useFlowDrops({ entityDrop, blockDrop });
 const { sections, dropSigns } = useFlowSections({
   flow: toRef(props, "flow"),
   kind: toRef(props, "kind"),
-  signFor: entityDrop.signFor,
+  signFor: drops.signFor,
 });
 
 /** Fitting sections light up, the others step back, unless a list inside takes the entity. */
@@ -227,12 +305,29 @@ provide(FLOW_EDITING, {
   openAddMenu,
   openBlockMenu,
   openTypePicker,
-  dropHoverKey: entityDrop.hoverKey,
-  dropOpenKeys: entityDrop.openKeys,
+  dropHoverKey: drops.hoverKey,
+  dropOpenKeys: drops.openKeys,
+  pressBlock: blockDrop.press,
+  liftedId: blockDrop.liftedId,
+  describingId,
+  describe,
+  stopDescribing,
 });
+provide(FLOW_FOLDS, folds);
+provide(FLOW_EVENT_LINES, useEventCheckLines({ flow: toRef(props, "flow") }));
+provide(
+  FLOW_TRIGGER_THINGS,
+  computed(() => triggerThingsOf(props.flow?.triggers ?? [])),
+);
 
 // Another entry is open: the editor would point at the old one.
-watch(() => props.entityId, close);
+watch(
+  () => props.entityId,
+  () => {
+    close();
+    stopDescribing();
+  },
+);
 </script>
 
 <style scoped>
@@ -273,6 +368,14 @@ watch(() => props.entityId, close);
 }
 
 .flow-view__bar-label {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.flow-view__bar-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   color: var(--muted);
   font-size: 12.5px;
 }

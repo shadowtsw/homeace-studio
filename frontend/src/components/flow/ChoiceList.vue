@@ -18,12 +18,19 @@
         >
           {{ option.heading }}
         </div>
+        <!-- A line to read (how a menu goes on, why something is missing), like the context menu -->
+        <p v-if="option.isNote" class="choice-list__note" role="presentation">
+          <span v-if="option.icon" class="mdi choice-list__icon" :class="option.icon" />
+          <span>{{ option.label }}</span>
+        </p>
         <button
+          v-else
           type="button"
           role="option"
           class="choice-list__item"
           :class="{ 'choice-list__item--danger': option.isDanger }"
           :aria-selected="selected.includes(option.value)"
+          :disabled="option.isDisabled"
           @click="emit('pick', option.value)"
         >
           <span v-if="option.icon" class="mdi choice-list__icon" :class="option.icon" />
@@ -111,9 +118,27 @@ onMounted(() => searchInput.value?.focus({ preventScroll: true }));
   cursor: pointer;
 }
 
-.choice-list__item:hover,
+.choice-list__item:hover:not(:disabled),
 .choice-list__item:focus-visible {
   background: var(--hover);
+}
+
+/* Not possible here: grey, and the second line says why (as in the context menu) */
+.choice-list__item:disabled,
+.choice-list__item:disabled .choice-list__icon {
+  color: var(--faint);
+  cursor: not-allowed;
+}
+
+.choice-list__note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 8px 9px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.4;
 }
 
 /* A new group; in the wide two-column form it takes the whole line. */

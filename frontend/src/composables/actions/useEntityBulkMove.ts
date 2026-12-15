@@ -11,6 +11,7 @@ import { useMessagesStore } from "@/stores/messagesStore";
 import { useMoveProgressStore } from "@/stores/moveProgressStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
+import { byFolder, type MoveBack } from "@/utils/categories/moveBack";
 
 /**
  * Entities per request (0.17.0, F4): the backend reads HA's registry once per packet, and the
@@ -27,6 +28,9 @@ type EntityBulkMove = {
   /** Moves them into the folder (null: out of their folders), then unticks them. */
   move: (options: { entityIds: readonly string[]; categoryPath: string | null }) => Promise<void>;
 };
+
+/** What a run of packets did: moved, there already, refused (with the first reason). */
+type SendResult = { movedIds: string[]; already: number; failedIds: string[]; reason: string };
 
 /** Packets of `size`, in order. */
 function packets<T>(items: readonly T[], size: number): T[][] {
@@ -61,11 +65,14 @@ export function useEntityBulkMove(): EntityBulkMove {
     moved,
     already,
     failed,
+    undo,
   }: {
     categoryPath: string | null;
     moved: number;
     already: number;
     failed: { count: number; reason: string };
+    /** "Rückgängig" in the message of what moved. */
+    undo?: () => void;
   }): void {
     const parts: string[] = [];
     if (moved > 0) {
@@ -82,7 +89,7 @@ export function useEntityBulkMove(): EntityBulkMove {
           : t("toast.alreadyThereOut", { count: already }, already),
       );
     }
-    if (parts.length > 0) toasts.show({ text: parts.join(" · ") });
+    if (parts.length > 0) toasts.show({ text: parts.join(" · "), ...(undo ? { undo } : {}) });
     if (failed.count > 0) {
       toasts.show({
         text: t(
@@ -129,11 +136,11 @@ export function useEntityBulkMove(): EntityBulkMove {
     categoryPath: string | null;
   }): Promise<void> {
     // Only those that can have a folder; the ones there already are named in the message
-    const movable = lookups.entities.filter(
+    // Disabled ones too (Fund 8): a folder takes them
+    const movable = [...lookups.entities, ...lookups.disabledEntities].filter(
       (entity) => entityIds.includes(entity.entityId) && entity.isInRegistry,
     );
     const toMove = movable.filter((entity) => entity.categoryPath !== categoryPath);
-    let already = movable.length - toMove.length;
     // The dialog closes at once: the rows and the folder show the waiting
     movingIds.value = null;
 
@@ -145,33 +152,11 @@ export function useEntityBulkMove(): EntityBulkMove {
 
     const ids = toMove.map((entity) => entity.entityId);
     const run = moves.start({ target: categoryPath, ids });
-    const failedIds: string[] = [];
-    let moved = 0;
-    let reason = "";
     isBusy.value = true;
+    let result: SendResult;
 
     try {
-      // One packet after another: two at once could both create the same new folder in HA
-      for (const [index, packet] of packets(ids, ENTITY_MOVE_PACKET).entries()) {
-        try {
-          const results = await moveEntitiesToFolder({ entityIds: packet, categoryPath });
-          for (const { entityId, status } of results) {
-            if (status === ENTITY_MOVE_STATUS.moved) moved += 1;
-            else if (status === ENTITY_MOVE_STATUS.unchanged) already += 1;
-            else {
-              failedIds.push(entityId);
-              reason ||= reasonOf(status);
-            }
-          }
-          moves.step(run, packet.length);
-        } catch (error) {
-          // HA or the connection refused the packet: the rest is not tried, all of it is named
-          failedIds.push(...ids.slice(index * ENTITY_MOVE_PACKET));
-          reason ||= messages.textFor({ error, fallback: t("errors.actionFailed") });
-          break;
-        }
-      }
-
+      result = await sendInPackets({ ids, categoryPath, run });
       // Read them again so list and tree show the new folders; the rows stay faded until then
       await lookups.loadEntities(true);
     } finally {
@@ -179,12 +164,88 @@ export function useEntityBulkMove(): EntityBulkMove {
       isBusy.value = false;
     }
 
+    const { movedIds, failedIds, reason } = result;
     // The refused ones stay ticked, to try again; everything else is done
     studio.setEntityChecked({
       entityIds: entityIds.filter((id) => !failedIds.includes(id)),
       isChecked: false,
     });
-    report({ categoryPath, moved, already, failed: { count: failedIds.length, reason } });
+    // Where each moved one lay before: "Rückgängig" puts every one back there, not all into one
+    const back = toMove
+      .filter((entity) => movedIds.includes(entity.entityId))
+      .map((entity) => ({ entityId: entity.entityId, categoryPath: entity.categoryPath }));
+    report({
+      categoryPath,
+      moved: movedIds.length,
+      already: movable.length - toMove.length + result.already,
+      failed: { count: failedIds.length, reason },
+      ...(back.length > 0 ? { undo: () => void moveBack(back) } : {}),
+    });
+  }
+
+  /**
+   * Sends `ids` into the folder, packet by packet; the folder's counter of `run` moves on. Reads
+   * nothing again and leaves the run open: the rows wait until the caller has read them again.
+   */
+  async function sendInPackets({
+    ids,
+    categoryPath,
+    run,
+  }: {
+    ids: readonly string[];
+    categoryPath: string | null;
+    run: number;
+  }): Promise<SendResult> {
+    const result: SendResult = { movedIds: [], already: 0, failedIds: [], reason: "" };
+
+    // One packet after another: two at once could both create the same new folder in HA
+    for (const [index, packet] of packets(ids, ENTITY_MOVE_PACKET).entries()) {
+      try {
+        const answers = await moveEntitiesToFolder({ entityIds: packet, categoryPath });
+        for (const { entityId, status } of answers) {
+          if (status === ENTITY_MOVE_STATUS.moved) result.movedIds.push(entityId);
+          else if (status === ENTITY_MOVE_STATUS.unchanged) result.already += 1;
+          else {
+            result.failedIds.push(entityId);
+            result.reason ||= reasonOf(status);
+          }
+        }
+        moves.step(run, packet.length);
+      } catch (error) {
+        // HA or the connection refused the packet: the rest is not tried, all of it is named
+        result.failedIds.push(...ids.slice(index * ENTITY_MOVE_PACKET));
+        result.reason ||= messages.textFor({ error, fallback: t("errors.actionFailed") });
+        break;
+      }
+    }
+
+    return result;
+  }
+
+  /**
+   * "Rückgängig" (0.17.0, Demo-Fund 4): every entity back into the folder it came from, folder by
+   * folder, never all into one.
+   */
+  async function moveBack(back: readonly MoveBack[]): Promise<void> {
+    const failed = { count: 0, reason: "" };
+    const groups = [...byFolder(back)];
+    // Every row waits from the start until all are read again, each folder counts its own
+    const runs = groups.map(([categoryPath, ids]) => moves.start({ target: categoryPath, ids }));
+    isBusy.value = true;
+    try {
+      for (const [index, [categoryPath, ids]] of groups.entries()) {
+        const result = await sendInPackets({ ids, categoryPath, run: runs[index] ?? 0 });
+        failed.count += result.failedIds.length;
+        failed.reason ||= result.reason;
+      }
+      await lookups.loadEntities(true);
+    } finally {
+      runs.forEach((run) => moves.finish(run));
+      isBusy.value = false;
+    }
+
+    if (failed.count === 0) toasts.show({ text: t("toast.undone") });
+    else report({ categoryPath: null, moved: 0, already: 0, failed });
   }
 
   return {

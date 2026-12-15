@@ -3,18 +3,17 @@ import {
   Controller,
   Delete,
   Get,
-  Headers,
   HttpCode,
   HttpStatus,
   Param,
   Post,
   Put,
 } from "@nestjs/common";
-import type { IncomingHttpHeaders } from "node:http";
 
 import { ResponseMessage } from "src/common/api/response-message.decorator";
 import { MESSAGE_ID } from "src/messages/message-ids";
-import { haUserFrom } from "../preferences/ha-user";
+import type { HaUser } from "../preferences/ha-user";
+import { HaUserParam } from "../preferences/ha-user.decorator";
 import { CreateSceneDto } from "./dto/create-scene.dto";
 import { RestoreSceneDto } from "./dto/restore-scene.dto";
 import { SaveSceneDto } from "./dto/save-scene.dto";
@@ -51,11 +50,10 @@ export class ScenesController {
   @Put(":entityId")
   @ResponseMessage(MESSAGE_ID.sceneSaved)
   save(
-    @Headers() headers: IncomingHttpHeaders,
+    @HaUserParam() user: HaUser | undefined,
     @Param("entityId") entityId: string,
     @Body() dto: SaveSceneDto,
   ): Promise<SceneView> {
-    const user = haUserFrom(headers) ?? undefined;
     return this.scenes.save({ entityId, entities: dto.entities, base: dto.base, user });
   }
 

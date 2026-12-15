@@ -62,6 +62,53 @@ describe("privateBitsIn", () => {
     });
   });
 
+  it("names a helper in place of a value as a fixed entity (R36-7)", () => {
+    const flow = {
+      triggers: [
+        { trigger: "time", at: ["07:00:00", "input_datetime.weckzeit"] },
+        { trigger: "numeric_state", entity_id: { "!input": "lux" }, above: "input_number.lux" },
+        { trigger: "numeric_state", entity_id: { "!input": "lux" }, below: 30 },
+      ],
+      conditions: [
+        { condition: "state", entity_id: { "!input": "mode" }, state: "input_select.wunsch" },
+        { condition: "state", entity_id: { "!input": "mode" }, state: "on" },
+      ],
+      actions: [],
+    };
+    const { bits } = privateBitsIn(recipeOf(flow));
+
+    expect(bits.map((bit) => [bit.kind, bit.value, bit.where])).toEqual([
+      [
+        PRIVATE_KIND.entity,
+        "input_datetime.weckzeit",
+        { in: PRIVATE_IN.flow, path: "triggers.0.at" },
+      ],
+      [PRIVATE_KIND.entity, "input_number.lux", { in: PRIVATE_IN.flow, path: "triggers.1.above" }],
+      [
+        PRIVATE_KIND.entity,
+        "input_select.wunsch",
+        { in: PRIVATE_IN.flow, path: "conditions.0.state" },
+      ],
+    ]);
+  });
+
+  it("reads a block's description too (Fund 17: HA's alias)", () => {
+    const recipe = recipeOf({
+      actions: [
+        { alias: "Licht light.flur_decke an, siehe https://mein-zuhause.duckdns.org", delay: 1 },
+      ],
+    });
+    const bits = privateBitsIn(recipe).bits;
+
+    expect(bits.map((bit) => [bit.kind, bit.value])).toEqual(
+      expect.arrayContaining([
+        [PRIVATE_KIND.url, "https://mein-zuhause.duckdns.org"],
+        [PRIVATE_KIND.entity, "light.flur_decke"],
+      ]),
+    );
+    expect(bits.every((bit) => bit.where.in === PRIVATE_IN.flow)).toBe(true);
+  });
+
   it("finds nothing in a blueprint whose things are all ingredients", () => {
     const flow = {
       triggers: [{ trigger: "sun", event: "sunset" }],

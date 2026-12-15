@@ -228,6 +228,126 @@ describe("entity options", () => {
     expect("attributeValues" in (options[2] ?? {})).toBe(false);
   });
 
+  it("lists an event entity's kinds in HA's order, short ones and not endless (finding 13)", () => {
+    const many = Array.from({ length: 600 }, (_, index) => `kind_${index}`);
+    const options = toEntityOptions({
+      states: [
+        {
+          entity_id: "event.a_action",
+          state: "unknown",
+          attributes: {
+            friendly_name: "A",
+            event_types: ["2_short_release", "x".repeat(256), "1_short_release"],
+          },
+        },
+        {
+          entity_id: "event.b_action",
+          state: "unknown",
+          attributes: { friendly_name: "B", event_types: many },
+        },
+      ] as unknown as HaState[],
+      registry: [],
+      devices: [],
+      areas: [],
+      labels: [],
+      entityCategories: [],
+    });
+
+    expect(options[0]?.attributeValues).toEqual({
+      event_type: ["2_short_release", "1_short_release"],
+    });
+    expect(options[1]?.attributeValues?.event_type).toEqual(many.slice(0, 500));
+  });
+
+  it("gives an event entity what its last event was, nothing before the first (finding 11)", () => {
+    const options = toEntityOptions({
+      states: [
+        {
+          entity_id: "event.a_action",
+          state: "2026-12-13T23:47:05.000Z",
+          attributes: { friendly_name: "A", event_type: "2_short_release", device_class: "button" },
+        },
+        {
+          entity_id: "event.b_bell",
+          state: "unknown",
+          attributes: { friendly_name: "B", event_type: null },
+        },
+        { entity_id: "sensor.c", state: "1", attributes: { friendly_name: "C", event_type: "x" } },
+      ],
+      registry: [],
+      devices: [],
+      areas: [],
+      labels: [],
+      entityCategories: [],
+    });
+
+    expect(options.map((option) => option.eventType)).toEqual([
+      "2_short_release",
+      undefined,
+      undefined,
+    ]);
+    expect("eventType" in (options[1] ?? {})).toBe(false);
+  });
+
+  it("cuts a very long event kind to 100 characters", () => {
+    const [option] = toEntityOptions({
+      states: [
+        {
+          entity_id: "event.long",
+          state: "2026-12-14T08:00:00.000Z",
+          attributes: { friendly_name: "Long", event_type: "x".repeat(5000) },
+        },
+      ],
+      registry: [],
+      devices: [],
+      areas: [],
+      labels: [],
+      entityCategories: [],
+    });
+
+    expect(option?.eventType).toHaveLength(100);
+  });
+
+  it("gives an event entity what its last event brought besides its kind (Fund 18)", () => {
+    // Event attributes HA's type does not list, as a real event entity sends them.
+    const dimmer = {
+      friendly_name: "Dimmer",
+      device_class: "button",
+      event_types: ["press"],
+      event_type: "press",
+      button: "up",
+      level: 4,
+    };
+    const sensor = { friendly_name: "C", button: "x" };
+    const options = toEntityOptions({
+      states: [
+        {
+          entity_id: "event.dimmer_action",
+          state: "2026-12-14T08:00:00.000Z",
+          attributes: dimmer,
+        },
+        {
+          entity_id: "event.somrig_action",
+          state: "2026-12-14T08:00:00.000Z",
+          attributes: { friendly_name: "Somrig", event_type: "1_short_release" },
+        },
+        { entity_id: "sensor.c", state: "1", attributes: sensor },
+      ],
+      registry: [],
+      devices: [],
+      areas: [],
+      labels: [],
+      entityCategories: [],
+    });
+
+    expect(options.map((option) => option.eventValues)).toEqual([
+      undefined,
+      { button: "up" },
+      undefined,
+    ]);
+    expect("eventValues" in (options[2] ?? {})).toBe(false);
+  });
+
   it("takes area and name of a child device from its parent", () => {
     const [option] = toEntityOptions({
       states: [{ entity_id: "switch.top", state: "on", attributes: { friendly_name: "Top" } }],

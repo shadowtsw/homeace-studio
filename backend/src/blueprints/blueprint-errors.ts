@@ -1,0 +1,28 @@
+import { BadRequestException, UnprocessableEntityException } from "@nestjs/common";
+
+import { apiError } from "../common/api/api-response";
+import type { GateProblem } from "../core/blueprints/blueprintFormat";
+import { MESSAGE_ID } from "../messages/message-ids";
+
+/** The errors of the blueprint services, built once so each answers the same everywhere. */
+
+/** `BLUEPRINT_PATH_INVALID`: a path that is not allowed for this kind of file or flow. */
+export function blueprintPathInvalid(path: string): BadRequestException {
+  return new BadRequestException(
+    apiError({ message: MESSAGE_ID.blueprintPathInvalid, details: { params: { path } } }),
+  );
+}
+
+/** `BLUEPRINT_VERSION_INVALID`: a version number that does not fit what was asked. */
+export function blueprintVersionInvalid(number: number): BadRequestException {
+  return new BadRequestException(
+    apiError({ message: MESSAGE_ID.blueprintVersionInvalid, details: { params: { number } } }),
+  );
+}
+
+/** `BLUEPRINT_REFUSED`: the gate's problems with a blueprint text. */
+export function blueprintRefused(problems: GateProblem[]): UnprocessableEntityException {
+  return new UnprocessableEntityException(
+    apiError({ message: MESSAGE_ID.blueprintRefused, details: { problems } }),
+  );
+}

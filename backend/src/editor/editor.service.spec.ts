@@ -410,6 +410,21 @@ describe("EditorService", () => {
     });
   });
 
+  it("names a blueprint flow's own mode only when the stored config has one (0.17.0)", async () => {
+    // The filled-in config says "restart" either way: it is the blueprint's here
+    const plain = await blueprintSetup().service.getFlow("automation.licht");
+    expect(plain).not.toHaveProperty("ownMode");
+
+    const own = setup({
+      loadConfig: jest.fn().mockResolvedValue({ ...FILLED_IN, mode: "parallel" }),
+      loadStoredConfig: jest.fn().mockResolvedValue({ ...STORED_BLUEPRINT, mode: "parallel" }),
+    });
+    await expect(own.service.getFlow("automation.licht")).resolves.toMatchObject({
+      blueprint: "homeassistant/motion_light.yaml",
+      ownMode: "parallel",
+    });
+  });
+
   it("refuses to save a blueprint flow, also when the filled-in config comes back unchanged", async () => {
     const { service, saveConfig } = blueprintSetup();
 
@@ -523,6 +538,48 @@ describe("EditorService", () => {
     });
     expect(flow.config).toMatchObject({ alias: "Licht neu", unknown_field: { a: 1 } });
     expect(flow.isEditable).toBe(true);
+  });
+
+  it("refuses a block description over 100 characters or with a line break (Fund 17)", async () => {
+    const { service, saveConfig } = setup();
+    const config = {
+      ...CONFIG,
+      actions: [
+        { delay: 1, alias: "x".repeat(101) },
+        { delay: 2, alias: "a\nb" },
+      ],
+    };
+
+    await expect(service.saveFlow({ entityId: "automation.licht", config })).rejects.toMatchObject({
+      response: {
+        message: "VALIDATION_FAILED",
+        fields: [
+          { field: "config.actions.0.alias", message: "MAX_LENGTH" },
+          { field: "config.actions.1.alias", message: "INVALID_VALUE" },
+        ],
+      },
+    });
+    expect(saveConfig).not.toHaveBeenCalled();
+  });
+
+  it("keeps a long description HA already had, also where its block moved", async () => {
+    const long = "x".repeat(140);
+    const stored = { ...CONFIG, actions: [{ delay: 1 }, { delay: 2, alias: long }] };
+    const { service, saveConfig } = setup({
+      loadConfig: jest.fn().mockResolvedValue(stored),
+      loadStoredConfig: jest.fn().mockResolvedValue(stored),
+    });
+    const config = {
+      ...CONFIG,
+      actions: [
+        { delay: 2, alias: long },
+        { delay: 1, alias: "kurz" },
+      ],
+    };
+
+    await service.saveFlow({ entityId: "automation.licht", config });
+
+    expect(saveConfig).toHaveBeenCalled();
   });
 
   it("saves scripts without adding an id", async () => {

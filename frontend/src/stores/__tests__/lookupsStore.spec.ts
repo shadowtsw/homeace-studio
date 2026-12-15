@@ -1,9 +1,12 @@
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { nextTick } from "vue";
 
 import { fetchEntities } from "@/services/editorService";
+import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import type { EntityOption } from "@/types/editor";
+import type { Entry } from "@/types/entry";
 
 vi.mock("@/services/editorService", () => ({
   fetchEntities: vi.fn<() => Promise<EntityOption[]>>(),
@@ -74,5 +77,121 @@ describe("lookupsStore.loadEntities", () => {
     await lookups.loadEntities(true);
 
     expect(idsOf(lookups.entities)).toEqual(["light.back"]);
+  });
+});
+
+describe("lookupsStore.applyStates (0.17-Fund 12)", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  it("writes new values into the loaded entities in place and leaves unknown ones out", () => {
+    const lookups = useLookupsStore();
+    lookups.entities = [
+      { entityId: "sensor.temp", state: "21", unit: "°C", deviceClass: null } as EntityOption,
+      { entityId: "event.knopf", state: "alt", unit: null, deviceClass: null } as EntityOption,
+    ];
+    const temp = lookups.entities[0];
+
+    lookups.applyStates([
+      { entityId: "sensor.temp", state: "22", unit: "°C", deviceClass: "temperature" },
+      { entityId: "event.knopf", state: "neu", unit: null, deviceClass: null, eventType: "press" },
+      { entityId: "sensor.neu", state: "1", unit: null, deviceClass: null },
+    ]);
+
+    expect(lookups.entities[0]).toBe(temp);
+    expect(
+      lookups.entities.map((entity) => [entity.state, entity.deviceClass, entity.eventType]),
+    ).toEqual([
+      ["22", "temperature", undefined],
+      ["neu", null, "press"],
+    ]);
+  });
+});
+
+describe("lookupsStore: one source for names (finding 10)", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.mocked(fetchEntities).mockReset();
+  });
+
+  const script = (name: string): EntityOption =>
+    ({
+      entityId: "script.licht_dunkel_2",
+      name,
+      shortName: name,
+      domain: "script",
+    }) as EntityOption;
+
+  it("takes the name of a renamed entry from the list without reading HA again", async () => {
+    vi.mocked(fetchEntities).mockResolvedValue([script("Licht dunkel (Kopie)")]);
+    const entriesStore = useEntriesStore();
+    entriesStore.entries = [
+      { entityId: "script.licht_dunkel_2", name: "Licht dunkel (Kopie)" } as Entry,
+    ];
+    const lookups = useLookupsStore();
+    await lookups.loadEntities();
+
+    // Renamed in "Eigenschaften": the list has the new name at once
+    entriesStore.entries = [{ entityId: "script.licht_dunkel_2", name: "Licht hell" } as Entry];
+    await nextTick();
+
+    expect(lookups.entityNames["script.licht_dunkel_2"]).toBe("Licht hell");
+    expect(lookups.entities[0]?.shortName).toBe("Licht hell");
+    // The open flow names it so too, over the names it brought from the backend
+    expect(lookups.entryNames["script.licht_dunkel_2"]).toBe("Licht hell");
+    expect(fetchEntities).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the list's name when HA's answer comes in later", async () => {
+    vi.mocked(fetchEntities).mockResolvedValue([script("Licht dunkel (Kopie)")]);
+    useEntriesStore().entries = [
+      { entityId: "script.licht_dunkel_2", name: "Licht hell" } as Entry,
+    ];
+    const lookups = useLookupsStore();
+
+    await lookups.loadEntities(true);
+
+    expect(lookups.entityNames["script.licht_dunkel_2"]).toBe("Licht hell");
+  });
+});
+
+describe("lookupsStore.knownEntities", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.mocked(fetchEntities).mockReset();
+  });
+
+  it("is null until the entity list is loaded, so nothing is called unknown too early", () => {
+    const lookups = useLookupsStore();
+    useEntriesStore().entries = [{ entityId: "automation.flur" } as Entry];
+
+    expect(lookups.knownEntities).toBeNull();
+  });
+
+  it("holds the entities, the entries and their domains once the list is there", async () => {
+    vi.mocked(fetchEntities).mockResolvedValue([option("light.kitchen"), option("sensor.lux")]);
+    useEntriesStore().entries = [{ entityId: "automation.flur" } as Entry];
+    const lookups = useLookupsStore();
+
+    await lookups.loadEntities();
+
+    const known = lookups.knownEntities;
+    expect([...(known?.ids ?? [])].sort()).toEqual([
+      "automation.flur",
+      "light.kitchen",
+      "sensor.lux",
+    ]);
+    expect([...(known?.domains ?? [])].sort()).toEqual(["automation", "light", "sensor"]);
+  });
+
+  it("follows a new entry in the list", async () => {
+    vi.mocked(fetchEntities).mockResolvedValue([option("light.kitchen")]);
+    const entriesStore = useEntriesStore();
+    const lookups = useLookupsStore();
+    await lookups.loadEntities();
+
+    entriesStore.entries = [{ entityId: "script.neu" } as Entry];
+    await nextTick();
+
+    expect(lookups.knownEntities?.ids.has("script.neu")).toBe(true);
   });
 });

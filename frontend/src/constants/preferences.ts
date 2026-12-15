@@ -51,6 +51,11 @@ export const PREFERENCES = {
   ownThemes: { storageKey: "homeace.ownThemes", scope: PREFERENCE_SCOPE.device },
   paneWidths: { storageKey: "homeace.paneWidths", scope: PREFERENCE_SCOPE.device },
   detailFolded: { storageKey: "homeace.detailFolded", scope: PREFERENCE_SCOPE.device },
+  /**
+   * Folded blocks of a flow, per entry by their place ("actions.2"; 0.17.0, Fund 16): remembered by
+   * HomeAce Studio like the column widths, so it stays on this device.
+   */
+  flowFolded: { storageKey: "homeace.flowFolded", scope: PREFERENCE_SCOPE.device },
   navMode: { storageKey: "homeace.navMode", scope: PREFERENCE_SCOPE.device },
   listScopes: { storageKey: "homeace.scopes", scope: PREFERENCE_SCOPE.device },
   /** "Deaktivierte ausblenden" over the entities of the list; off at the start. */

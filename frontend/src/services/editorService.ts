@@ -61,6 +61,14 @@ export function fetchAttributes(entityIds: string[]): Promise<Record<string, str
   return apiFetch<Record<string, string[]>>({ path: `/entities/attributes?ids=${ids}` });
 }
 
+/**
+ * What an event entity sent in the last days, by kind of event (0.17.0, Fund 18): read from HA's
+ * history by the backend, with its limits. Unchecked: read it with `readEventValueHistory`.
+ */
+export function fetchEventValues(entityId: string): Promise<unknown> {
+  return apiFetch<unknown>({ path: `/entities/${encodeURIComponent(entityId)}/event-values` });
+}
+
 export type MoveEntityToFolderOptions = {
   entityId: string;
   categoryPath: string | null;

@@ -120,6 +120,17 @@ export const useBlueprintsStore = defineStore("blueprints", () => {
     return target ? (reads.value[blueprintKey(target)] ?? null) : null;
   }
 
+  /** A deleted blueprint: its read goes, and when it was open the first usable one shows. */
+  function forget(target: BlueprintRef): void {
+    const key = blueprintKey(target);
+    const { [key]: _gone, ...rest } = reads.value;
+    reads.value = rest;
+    if (pickedKey.value === key) {
+      pickedKey.value = null;
+      returnTo.value = null;
+    }
+  }
+
   return {
     rows,
     allRows,
@@ -134,5 +145,6 @@ export const useBlueprintsStore = defineStore("blueprints", () => {
     jump,
     read,
     readOf,
+    forget,
   };
 });

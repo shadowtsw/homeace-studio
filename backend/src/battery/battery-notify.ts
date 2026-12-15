@@ -246,13 +246,10 @@ export function targetList({
   targets: NotifyTarget[];
   phones: string[];
 }): string[] {
-  const list = targets.flatMap((target) =>
-    target.kind === "persistent"
-      ? [PERSISTENT_TARGET]
-      : target.kind === "allPhones"
-        ? phones
-        : [target.service],
-  );
+  const list = targets.flatMap((target) => {
+    if (target.kind === "persistent") return [PERSISTENT_TARGET];
+    return target.kind === "allPhones" ? phones : [target.service];
+  });
   return [...new Set(list)];
 }
 

@@ -104,7 +104,12 @@ the list:
   `entityExtrasStore`) show under "Favoriten" with the filter "Entitäten", per folder after the
   entries like everywhere else (`isEntityInCategory` with `favoriteIds`).
 - Disabled entities come along (`GET /api/entities?withDisabled=true`, `lookups.disabledEntities`):
-  dimmed, with the badge "deaktiviert", no state, not draggable. The filter row under the tabs counts them
+  dimmed, with the badge "deaktiviert", no state. They drag like any row (0.17.0, Fund 8): folders and
+  "Ohne Kategorie" take them (ticked ones all), while flows, scenes and groups step back in grey with
+  `flow.drop.why.disabled` ("Deaktiviert: kommt in keinen Ablauf, keine Szene und keine Gruppe …";
+  `entityFit` and `sceneMisfit` say `disabled` first, `useGroupMemberDrop` too). The fill tiles of a
+  blueprint never see them: the list column shows the fill list, which has only enabled entities.
+  The filter row under the tabs counts them
   ("12 deaktiviert") and its switch "ausblenden" hides them, kept per device.
   Hidden entities show an eye-off mark, favorites a star.
 - Search covers name, entity ID, device and area.
@@ -128,8 +133,13 @@ the list:
 - Inside a real folder, group headers show the path relative to it ("Direkt in Haus", "Terrasse › Licht").
 - `isGroupOpenByDefault`: inside a folder, only its own entries start open, so subfolders read as an
   overview. "All" starts collapsed as well. Favorites and "Ohne Kategorie" start open. The group of the open
-  entry and all search results are always open, and so is a list with only one group.
+  entry starts open, and so does a list with only one group.
 - Groups opened or closed by hand (`toggledGroups`) reset when another node is selected.
+- **While searching** (0.17-Fund 9, `useListGroups`): a search opens every group, so no result is hidden;
+  each one can be closed and opened again (`searchToggled`, apart from `toggledGroups`). A new search text
+  opens all again; once the search is cleared, the groups are as they were before it. The arrow keys and
+  ticking follow the open groups (`openEntries`, `openEntities`). Tests:
+  `composables/entryList/__tests__/useListGroups.spec.ts`.
 
 ## Rows and selection
 

@@ -470,6 +470,7 @@ const es: MessageSchema = {
       automation: "¿Eliminar la automatización?",
       script: "¿Eliminar el script?",
       scene: "¿Borrar la escena?",
+      blueprint: "¿Eliminar el blueprint?",
     },
     text: {
       helper:
@@ -480,6 +481,9 @@ const es: MessageSchema = {
         "Elimina “{name}” de Home Assistant. Las automatizaciones que lo llaman dejan de funcionar correctamente. Durante 30 días puedes recuperarlo en Revisión → Borrados hace poco.",
       scene:
         "“{name}” se borra de Home Assistant. Las automatizaciones que la activan dejarán de funcionar bien. Durante 30 días puedes recuperarla en Revisión → Borrados hace poco, con sus versiones.",
+      blueprint: "Elimina “{name}” de Home Assistant. No se puede deshacer.",
+      ownBlueprint:
+        "Elimina “{name}” de Home Assistant, con sus versiones y los archivos de las versiones anteriores. No se puede deshacer.",
     },
     confirm: "Eliminar definitivamente",
     /** Automations and scripts go to the trash ("Kürzlich gelöscht"); helpers are gone. */
@@ -489,6 +493,14 @@ const es: MessageSchema = {
     /** A long entity list in a chip: the first five names, the rest folds. */
     listMore: "+ 1 más | + {count} más",
     listLess: "menos",
+    eventCheck: {
+      checked: "Llega con cada «{keys}». Comprobado en «Entonces»: {values}.",
+      every:
+        "Vale para cada «{keys}»; cuál, está en el atributo «{keys}»{last}. Un Si / entonces en «Entonces» puede comprobarlo.",
+      everyAfter:
+        "Vale para cada «{keys}»; cuál, está en el atributo «{keys}»{last}. Un Si / entonces después puede comprobarlo.",
+      last: " (el último: {values})",
+    },
     scriptStart: {
       title: "Iniciar script sin esperar",
       hint: "Ejecuta el script, pero no espera a que termine: la siguiente acción empieza enseguida. Para esperar, añade el script con “Ejecutar”.",
@@ -532,16 +544,33 @@ const es: MessageSchema = {
         awayFor: "Fuera desde hace {minutes} minutos",
         aboveFor: "Por encima de … desde hace {minutes} minutos",
         unavailableFor: "No disponible desde hace {minutes} minutos",
+        eventType: "Evento: {state}",
+        anyEvent: "Cualquier evento",
+        anyEventSub: "Con cada evento, sea cual sea, pero no si el dispositivo se cae o vuelve",
+        eventsLater: "Elegir los botones uno por uno: requiere un Home Assistant más reciente",
+        moreEventTypes: "Más tipos de evento ({count}): elígelos en el bloque, en «Tipo de evento»",
+        eventAsks: "Vale para cada «{keys}», pregunta enseguida: ¿cuál?",
+        eventNever: "Nunca visto: pregunta enseguida qué envía",
+        eventPlain: "Llega sin más valores",
+        eventEvery: "Vale para cada «{keys}»",
+        eventValueOnly: "Solo con un valor concreto",
+        eventValueOnlyWait:
+          "No es posible al esperar: un Si / entonces después comprueba qué valor llegó.",
+        eventValueOnlyLane:
+          "No es posible en este hueco: un Si / entonces en los pasos siguientes comprueba qué valor llegó.",
       },
       why: {
         self: "Una entrada no puede ir dentro de sí misma; se repetiría sin fin.",
         noCondition: "No tiene un estado que comprobar, solo cuándo se activó por última vez.",
+        eventCondition:
+          "No tiene un estado que comprobar. Lo que envía un evento lo comprueba un Si / entonces en «Entonces».",
         sensor: "Un sensor solo informa, no se puede controlar.",
         measure: "Un valor medido no se puede controlar.",
         noAction: "El editor todavía no conoce ninguna acción para este tipo de entidad.",
         sceneSensor: "Un sensor no se puede ajustar en una escena.",
         sceneMeasure: "Un valor medido no se puede ajustar en una escena.",
         sceneOther: "Este tipo de entidad no puede ir en una escena.",
+        disabled: "Desactivada: no entra en ningún flujo, escena ni grupo hasta que la actives.",
       },
       sign: {
         new: "Suelta: {what}",
@@ -558,6 +587,33 @@ const es: MessageSchema = {
       atEnd: "Al final",
       atEndHint: "se ejecuta siempre, después de todo lo demás",
       inBranch: "Rama “{branch}”",
+      eventValues: {
+        loading: "Leyendo lo que Home Assistant ha visto en los últimos {days} días …",
+        seen: "¿Qué «{keys}»? Visto hasta ahora:",
+        only: "Solo con {values}",
+        pair: "{key} es {value}",
+        onlySub: "Cada opción añade un Si / entonces en «Entonces» que comprueba el valor",
+        learned: "Acaba de llegar",
+        checked: "Ya se comprueba en «Entonces»",
+        later: "Introducir el valor tú mismo",
+        laterSub: "«{keys}» queda vacío («Falta el valor») hasta que lo introduzcas",
+        withoutCheck: "Sin comprobación",
+        every: "Con cada «{keys}»",
+        everySub: "Solo el desencadenante; indica que vale para cada uno",
+        history:
+          "Home Assistant solo conoce valores que ya llegaron (historial de los últimos {days} días).",
+        failed: "HomeAce no pudo leer el historial; solo muestra lo que llegue ahora.",
+        learnButton:
+          "¿Falta una tecla? Púlsala ahora y aparecerá aquí. Lo que ya escucha esa tecla reacciona como siempre.",
+        learnOther:
+          "¿Falta un valor? Actívalo ahora en el dispositivo y aparecerá aquí. Lo que ya escucha el dispositivo reacciona como siempre.",
+        added: "«{trigger}» está en «Cuando».",
+        checks:
+          "En «Entonces» un Si / entonces comprueba: {values}. Tus pasos van en su «Entonces».",
+        laterValues: "«{keys}» (aún falta el valor)",
+        existsTrigger: "«{trigger}» ya está en «Cuando».",
+        existsCheck: "Esta comprobación ya existe en «Entonces».",
+      },
     },
     when: "Cuando",
     whenHint: "ocurre uno de estos desencadenantes",
@@ -602,10 +658,50 @@ const es: MessageSchema = {
       menuLabel: "Menú del bloque",
       up: "Subir",
       down: "Bajar",
+      moveTo: "Mover a …",
       duplicate: "Duplicar",
       disable: "Desactivar (se conserva)",
       enable: "Activar",
       remove: "Eliminar",
+      describe: "Descripción",
+      describeChange: "Cambiar la descripción",
+      describeNow: "«{text}»",
+      describeHint: "Una nota en la cabecera, visible también al contraerlo",
+      describePlaceholder: "Anota brevemente qué pasa aquí",
+      describeTooLong:
+        "Como máximo {max} caracteres, ahora {count}. Intro lo acepta cuando sea más corto.",
+    },
+    move: {
+      title: "Mover «{name}»",
+      atEnd: "Al final de …",
+      section: "Sección",
+      folded: "{context} · plegado, se abrirá entonces",
+      here: "Ya está aquí; «Subir / Bajar» lo mueve dentro",
+      inSelf: "Está dentro de este mismo bloque",
+      sign: {
+        here: "Suelta: mover aquí",
+        section: "Suelta: mover a «{name}»",
+        branch: "Suelta: mover a «{branch}» · {context}",
+      },
+      why: {
+        self: "Un bloque no puede ir dentro de sí mismo.",
+        same: "Ya está aquí",
+        actionCondition:
+          "Una acción no comprueba nada. Encaja en «Entonces» y en las ramas de acciones.",
+        actionTrigger:
+          "Una acción no activa nada. Encaja en «Entonces» y en las ramas de acciones.",
+        conditionAction: "Una condición no puede hacer nada aquí.",
+        conditionTrigger: "Una condición no activa nada.",
+        trigger: "Un desencadenante solo encaja en «Cuando» y en «Esperar hasta».",
+      },
+    },
+    fold: {
+      expand: "Expandir",
+      collapse: "Contraer",
+      nothing: "nada",
+      more: "+ {count} más | + {count} más",
+      missing: "Falta el valor",
+      gone: "Usa lo que ya no existe",
     },
     mode: {
       automation: "Si se desencadena de nuevo mientras se ejecuta:",
@@ -614,6 +710,11 @@ const es: MessageSchema = {
       restart: "Reiniciar",
       queued: "En cola",
       parallel: "En paralelo",
+      byBlueprint: "lo define el blueprint",
+      ownValue: {
+        automation: "valor propio de esta automatización",
+        script: "valor propio de este script",
+      },
     },
     edit: {
       apply: "Aplicar",
@@ -630,6 +731,10 @@ const es: MessageSchema = {
       addRow: "Otra fila",
       addSentence: "Añadir frase",
       noPunctuation: "No debes usar puntuación en tu oración.",
+      keepLastLimit: "Se queda: Home Assistant necesita un límite, por encima o por debajo.",
+      /** On a blueprint's recipe page: why "ist" / "ist nicht" offer no setting (R36-6). */
+      stateStaysFixed:
+        "Un estado no se convierte en un ajuste: los estados posibles dependen del dispositivo elegido.",
       anyStateHint: "Cualquier estado (ignorando los cambios de atributo)",
       noValue: "vacío",
     },
@@ -870,6 +975,7 @@ const es: MessageSchema = {
       options: "Opciones",
       addOption: "Añadir opción",
       removeOption: "Quitar opción",
+      keepOneOption: "Una opción se queda: el desplegable necesita al menos una.",
       hasDate: "Fecha",
       hasDateHint: "Pedir una fecha",
       hasTime: "Hora",
@@ -1042,6 +1148,7 @@ const es: MessageSchema = {
     behavior: "Comportamiento",
     openMember: "Abrir «{name}»",
     addMember: "Miembro",
+    membersFull: "Como máximo {count} miembros. Quita uno para añadir otro.",
     pickTitle: "Añadir un miembro",
     empty: "Todavía no hay miembros. Añádelos con “+ Miembro”.",
     emptyDrop: "Todavía no hay miembros. Arrastra aquí entidades que encajen o usa “+ Miembro”.",
@@ -1529,7 +1636,8 @@ const es: MessageSchema = {
       "Esta entidad no tiene entrada en el registro de HA (YAML sin unique_id), así que no puede ir a ninguna carpeta.",
     moveTitle: "Mover “{name}” a una carpeta",
     hint: "Clic: detalles · Arrastra a una carpeta o a un flujo · Clic derecho: menú",
-    hintDisabled: "Desactivada: no entra en ningún flujo hasta que la actives. Clic: detalles",
+    hintDisabled:
+      "Desactivada: no entra en ningún flujo hasta que la actives. Clic: detalles · Arrastra a una carpeta · Clic derecho: menú",
     disabled: "desactivada",
     hidden: "oculta",
     member: "miembro",
@@ -1684,6 +1792,13 @@ const es: MessageSchema = {
   },
   /** Blueprints (0.17 scenes A1–A4). */
   blueprints: {
+    /** Why "Löschen" is greyed out (R36-12): the users of the file and its older versions. */
+    delete: {
+      usedBy: {
+        automation: "Lo usa 1 automatización | Lo usan {count} automatizaciones",
+        script: "Lo usa 1 script | Lo usan {count} scripts",
+      },
+    },
     link: "Desde el blueprint: {name}",
     kind: { automation: "Automatización", script: "Script" },
     /** "Aus Blueprint …" in "+ Neu" and in a folder's context menu (useFromBlueprint). */
@@ -1807,14 +1922,23 @@ const es: MessageSchema = {
       saveNew: "Guardar en HA",
       savedNew: "Blueprint «{blueprint}» guardado. «{name}» sigue funcionando como antes.",
       adopted: "«{name}» ahora funciona desde el blueprint.",
-      adopt: "Cambiar la automatización al blueprint …",
+      adopt: {
+        automation: "Cambiar la automatización al blueprint …",
+        script: "Cambiar el script al blueprint …",
+      },
       openBlueprint: "Abrir blueprint",
       done: "Listo",
       keep: "Seguir editando",
       leaveTitle: "¿Descartar el nuevo blueprint?",
-      leaveText:
-        "El blueprint aún no está en Home Assistant. Tu automatización se queda como está.",
-      adoptTitle: "¿Cambiar la automatización al blueprint?",
+      leaveText: {
+        automation:
+          "El blueprint aún no está en Home Assistant. Tu automatización se queda como está.",
+        script: "El blueprint aún no está en Home Assistant. Tu script se queda como está.",
+      },
+      adoptTitle: {
+        automation: "¿Cambiar la automatización al blueprint?",
+        script: "¿Cambiar el script al blueprint?",
+      },
       adoptConfirm: "Cambiar",
       adoptSame:
         "«{name}» funcionará después desde el blueprint, exactamente como ahora. Nombre, descripción, área, etiquetas y carpeta se mantienen. El estado anterior se guarda como versión.",
@@ -1860,6 +1984,15 @@ const es: MessageSchema = {
         required: "Suelta: cada automatización tiene que rellenarlo",
       },
       editPlace: "Editar …",
+      /** The order of the tiles inside their group (0.17.0, Fund 22) */
+      order: {
+        forward: "Mover hacia delante",
+        back: "Mover hacia atrás",
+        sign: "Suelta: ponerlo aquí",
+        same: "Ya está aquí",
+        section: "Un ingrediente se queda en su sección.",
+        kind: "Los dispositivos y los lugares para pasos propios están en «Puedes conectar», todo lo demás en «Ajustes».",
+      },
       droppedWithStep: "{names} se fue con el paso.",
       removeNote: "También desaparece {names}. | También desaparecen {names}.",
       newIngredient: "Nuevo ingrediente",
@@ -1876,7 +2009,50 @@ const es: MessageSchema = {
       /** A device block that names its entity by registry ID: device and entity stay fixed (0.17) */
       pinnedDevice:
         "Queda fijo en {name}. Para poder cambiarlo, usa un bloque con una entidad en lugar del dispositivo.",
+      /** A device block whose entity is an ingredient: the device stays and does nothing (0.17) */
+      deviceBesideEntity:
+        "El dispositivo sigue siendo {name}, pero no tiene efecto: HA solo conmuta la entidad, y esa sí se puede cambiar.",
       newThing: "Nuevo ingrediente «{name}»: cada automatización conecta su propio dispositivo.",
+      slot: {
+        make: "Convertir en un lugar para tus propios pasos",
+        makeSub:
+          "Pregunta a continuación: dejarlo vacío (estándar) o mantener los pasos actuales como valor por defecto",
+        makeAll: "Convertir los {count} pasos de aquí en un lugar",
+        makeAllSub: "Un lugar para toda la rama",
+        askTitle: "Lugar «{name}»",
+        askHeading: "Cuando una automatización no pone nada",
+        empty: "Dejar vacío",
+        emptySub: "Estándar. Si no se pone nada, aquí no pasa nada",
+        keep: "Pasos actuales como valor por defecto",
+        keepSub: "Si se deja vacío, recibe {steps}",
+        keepNo:
+          "Aquí no es posible: los pasos usan {names}, y un valor por defecto no puede leer ningún ingrediente",
+        made: "«{name}» es ahora un lugar para tus propios pasos, como ingrediente en «{group}».",
+        madeEmpty: "Por defecto: vacío, así que ahí no pasa nada.",
+        madeKeep: "Si se deja vacío, recibe {steps}.",
+        add: "Lugar para tus propios pasos",
+        addSub: "Vacío: cada automatización puede poner aquí sus propios pasos",
+        added: "Nuevo lugar «{name}», como ingrediente en «{group}». Por defecto: vacío.",
+        back: "Volver a pasos fijos",
+        backSteps: "El valor por defecto vuelve a ser fijo: {steps}.",
+        backEmpty: "El valor por defecto está vacío: el lugar desaparece y ahí no queda nada.",
+        backUsers:
+          "1 automatización usa el blueprint: los pasos que pone aquí se quedan hasta que pase a la nueva versión; luego desaparecen. | {count} automatizaciones usan el blueprint: los pasos que ponen aquí se quedan hasta que pasen a la nueva versión; luego desaparecen.",
+        backDone: "«{name}» vuelve a ser fijo: {steps}. El ingrediente salió de la receta.",
+        backDoneEmpty:
+          "Lugar «{name}» quitado. Su valor por defecto estaba vacío, ahí ya no hay nada.",
+        leftEmpty: "Si se deja vacío: {steps}",
+        andMore: "{steps} y 1 más | {steps} y {count} más",
+        name: {
+          button: "Botón {number} {press}",
+          press: {
+            short_release: "corto",
+            long_press: "largo",
+            double_press: "doble",
+          },
+          fallback: "Pasos propios {number}",
+        },
+      },
       changes: "1 cambio | {count} cambios",
       save: "Guardar en HA",
       blockedMissing: "Aún falta 1 valor fijo. | Aún faltan {count} valores fijos.",
@@ -1891,11 +2067,16 @@ const es: MessageSchema = {
         default: "Nuevo valor predeterminado para «{name}»",
         words: "Nueva descripción para «{name}»",
         renamed: "«{name}» ahora se llama «{to}»",
+        order: "Orden de los ingredientes cambiado",
         identity: {
           name: "Nombre nuevo",
           description: "Nueva explicación corta",
           author: "Autor cambiado",
           sourceUrl: "Fuente cambiada",
+        },
+        mode: {
+          automation: "Desencadenada de nuevo: {mode}",
+          script: "Iniciado de nuevo: {mode}",
         },
         step: {
           added: "Paso añadido",
@@ -1904,6 +2085,8 @@ const es: MessageSchema = {
           toggled: "Paso activado o desactivado",
           removed: "Paso eliminado",
           value: "Valor cambiado en el flujo",
+          slot: "Lugar para tus propios pasos creado",
+          unslot: "Lugar convertido de nuevo en pasos fijos",
         },
       },
     },
@@ -1931,7 +2114,10 @@ const es: MessageSchema = {
       clear: "Vaciar {name}",
       more: "+ {count}",
       missing: "todavía falta",
-      suggested: "Sugerencia: lo único que encaja en el área",
+      suggested: {
+        home: "Sugerencia: lo único que encaja en la casa",
+        area: "Sugerencia: lo único que encaja en «{area}»",
+      },
       ownSteps: "1 paso propio | {count} pasos propios",
       yamlLines: "1 línea de YAML | {count} líneas de YAML",
       yaml: {
@@ -1999,8 +2185,17 @@ const es: MessageSchema = {
         fixedOnly: "Aquí solo sirve un valor fijo. Escríbelo en la tarjeta de la derecha.",
         typed: "El valor lo escribes directamente en la tarjeta.",
         notYet: "Esto aún no es posible aquí. Se aplica el valor predeterminado.",
-        slot: "Tus propios pasos van directamente en el hueco de la secuencia de abajo, con «+» dentro.",
+        slot: "Un clic lo añade al final de «{name}» en la secuencia de abajo, o arrastra la fila al hueco.",
         device: "Dispositivo",
+        /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
+        self: {
+          automation: "esta automatización",
+          script: "este script",
+        },
+        selfWhy: {
+          automation: "Una automatización no puede iniciarse a sí misma.",
+          script: "Un script no puede iniciarse a sí mismo.",
+        },
         noArea: "Sin área",
       },
     },
@@ -2121,12 +2316,19 @@ const es: MessageSchema = {
         fill: "Rellenar valor …",
         changes: "Qué cambia:",
         changesSince: "Qué cambia desde la versión {number}:",
+        changedLine: "{title}: {from} → {to}",
+        addedLine: "+ {title}: {text}",
+        removedLine: "− {title}: {text}",
         missing: "Revisar: aquí falta {names}, la automatización quedaría parada después",
         unused: "{names}: el valor propio de aquí ya no tiene efecto en la versión {number}",
         lostStepsSave:
           "{names}: los pasos propios de aquí ya no se ejecutan en la versión {number}. Sin marcar, se queda en su versión.",
         lostStepsMove:
           "{names}: la versión {number} ya no tiene los pasos propios de aquí; al cambiar se pierden. El estado anterior queda en las versiones de la automatización.",
+        emptiedStepsSave:
+          "{names}: la versión {number} tiene un hueco vacío donde ahora hay pasos fijos. Ya no se ejecutan ahí. Sin marcar, se queda en su versión.",
+        emptiedStepsMove:
+          "{names}: la versión {number} tiene un hueco vacío donde ahora hay pasos fijos. Tras cambiar ya no se ejecutan hasta que pongas los tuyos ahí. El estado anterior queda en las versiones de la automatización.",
         runningSave: "En marcha: guardar interrumpe la ejecución",
         runningMove: "En marcha: pasar interrumpe la ejecución",
         fits: "Encaja",
@@ -2222,6 +2424,8 @@ const es: MessageSchema = {
       existsTitle: "Ya existe.",
       existsText:
         "Ya existe un blueprint con este nombre. Guardado como copia, el actual se queda como está.",
+      ownSameName:
+        "Uno de tus blueprints propios se llama igual. Este se añade en «Importados», el tuyo se queda como está.",
       does: "Qué hace",
       needs: "Necesita",
       look: "Échale un vistazo",
@@ -2335,6 +2539,72 @@ const es: MessageSchema = {
       exported: "Guardando «{file}».",
     },
     /** What an entity field asks for, by domain and device class (any = the domain itself). */
+    things: {
+      binary_sensor: "sensores de encendido/apagado",
+      sensor: "sensores",
+      cover: "persianas, puertas o similares",
+      light: "luces",
+      switch: "interruptores",
+      climate: "termostatos",
+      fan: "ventiladores",
+      lock: "cerraduras",
+      media_player: "reproductores multimedia",
+      person: "personas",
+      device_tracker: "rastreadores",
+      zone: "zonas",
+      scene: "escenas",
+      script: "scripts",
+      automation: "automatizaciones",
+      input_boolean: "ayudantes de interruptor",
+      input_number: "ayudantes de número",
+      input_select: "ayudantes de selección",
+      input_datetime: "ayudantes de fecha/hora",
+      button: "botones",
+      vacuum: "robots aspiradores",
+      camera: "cámaras",
+      alarm_control_panel: "alarmas",
+      siren: "sirenas",
+      valve: "válvulas",
+      humidifier: "humidificadores",
+      calendar: "calendarios",
+      timer: "temporizadores",
+      weather: "pronósticos del tiempo",
+      remote: "mandos a distancia",
+      entity: "entidades",
+    },
+    thingCount: {
+      binary_sensor: "{count} sensor de encendido/apagado | {count} sensores de encendido/apagado",
+      sensor: "{count} sensor | {count} sensores",
+      cover: "{count} persiana, puerta o similar | {count} persianas, puertas o similares",
+      light: "{count} luz | {count} luces",
+      switch: "{count} interruptor | {count} interruptores",
+      climate: "{count} termostato | {count} termostatos",
+      fan: "{count} ventilador | {count} ventiladores",
+      lock: "{count} cerradura | {count} cerraduras",
+      media_player: "{count} reproductor multimedia | {count} reproductores multimedia",
+      person: "{count} persona | {count} personas",
+      device_tracker: "{count} rastreador | {count} rastreadores",
+      zone: "{count} zona | {count} zonas",
+      scene: "{count} escena | {count} escenas",
+      script: "{count} script | {count} scripts",
+      automation: "{count} automatización | {count} automatizaciones",
+      input_boolean: "{count} ayudante de interruptor | {count} ayudantes de interruptor",
+      input_number: "{count} ayudante de número | {count} ayudantes de número",
+      input_select: "{count} ayudante de selección | {count} ayudantes de selección",
+      input_datetime: "{count} ayudante de fecha/hora | {count} ayudantes de fecha/hora",
+      button: "{count} botón | {count} botones",
+      vacuum: "{count} robot aspirador | {count} robots aspiradores",
+      camera: "{count} cámara | {count} cámaras",
+      alarm_control_panel: "{count} alarma | {count} alarmas",
+      siren: "{count} sirena | {count} sirenas",
+      valve: "{count} válvula | {count} válvulas",
+      humidifier: "{count} humidificador | {count} humidificadores",
+      calendar: "{count} calendario | {count} calendarios",
+      timer: "{count} temporizador | {count} temporizadores",
+      weather: "{count} pronóstico del tiempo | {count} pronósticos del tiempo",
+      remote: "{count} mando a distancia | {count} mandos a distancia",
+      entity: "{count} entidad | {count} entidades",
+    },
     thing: {
       binary_sensor: {
         any: "un sensor de encendido/apagado",
@@ -2635,6 +2905,8 @@ const es: MessageSchema = {
       deviceOnlyTile: "Un dispositivo solo cabe en una tarjeta",
       /** A blueprint anywhere but on a folder. */
       blueprintOnlyFolder: "Un blueprint solo va sobre una carpeta",
+      /** A block of a flow anywhere but in its own flow (0.17.0, Fund 14). */
+      blockOnlyFlow: "Un bloque se queda en su flujo",
       tileTaken: "Ya está en “{name}”",
       tileMisfit: "No encaja en “{name}”",
       tileNoThing: "“{name}” no admite nada de la lista",
@@ -2744,6 +3016,7 @@ const es: MessageSchema = {
     deleteRule: "Eliminar regla",
     others: "Todos los demás",
     addRule: "Regla",
+    rulesFull: "Como máximo {count} reglas. Borra una para añadir otra nueva.",
     weakHint: "A {name} solo le queda un {percent}% de batería.",
     lowHint: "{name} indica “batería baja”.",
     silentHint:
@@ -2944,7 +3217,12 @@ const es: MessageSchema = {
     },
   },
   /** When something is, in lists: "Heute, 23:28". */
-  moment: { today: "Hoy", yesterday: "Ayer", tomorrow: "Mañana", at: "{day}, {time}" },
+  moment: {
+    today: "Hoy",
+    yesterday: "Ayer",
+    tomorrow: "Mañana",
+    at: "{day}, {time}",
+  },
   picker: {
     search: "Área, dispositivo o nombre, p. ej. luz terraza",
     suggestions: "Sugerencias",

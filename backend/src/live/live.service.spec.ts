@@ -5,7 +5,13 @@ import type {
   HaEventHandler,
   HaSubscribeOptions,
 } from "../ha/ha-connection.service";
-import { LIVE_DEBOUNCE_MS, LiveService } from "./live.service";
+import {
+  LIVE_DEBOUNCE_MS,
+  LIVE_STATES_MAX,
+  LIVE_STATES_MS,
+  LiveService,
+  type LiveStates,
+} from "./live.service";
 
 describe("LiveService", () => {
   it("subscribes to the live event types and fires once after a burst of relevant events", async () => {
@@ -65,5 +71,123 @@ describe("LiveService", () => {
     expect(changed).not.toHaveBeenCalled();
     expect(cleared).toHaveBeenCalledTimes(2);
     jest.useRealTimers();
+  });
+
+  it("names each automation once after a burst of its runs, every automation on its own", () => {
+    jest.useFakeTimers();
+    let stateHandler: HaEventHandler = () => undefined;
+    const ha = {
+      subscribe: ({ eventType, handler }: HaSubscribeOptions) => {
+        if (eventType === "state_changed") stateHandler = handler;
+      },
+      onEventDropped: () => undefined,
+    } as unknown as HaConnectionService;
+    const service = new LiveService(ha);
+    service.onModuleInit();
+    const runs: string[] = [];
+    const changed = jest.fn();
+    service.runs$.subscribe((entityId) => runs.push(entityId));
+    service.changes$.subscribe(changed);
+
+    const run = (entityId: string, current: number) =>
+      stateHandler({
+        event_type: "state_changed",
+        data: {
+          entity_id: entityId,
+          old_state: { state: "on", attributes: { current: current === 1 ? 0 : 1 } },
+          new_state: { state: "on", attributes: { current } },
+        },
+      });
+
+    run("automation.licht", 1);
+    jest.advanceTimersByTime(LIVE_DEBOUNCE_MS / 2);
+    run("automation.licht", 0);
+    run("automation.flur", 1);
+    jest.advanceTimersByTime(LIVE_DEBOUNCE_MS);
+
+    expect(runs.sort()).toEqual(["automation.flur", "automation.licht"]);
+    // A run reloads no list: only the history of that entry
+    expect(changed).not.toHaveBeenCalled();
+    jest.useRealTimers();
+  });
+
+  describe("values of entities (0.17-Fund 12)", () => {
+    afterEach(() => jest.useRealTimers());
+
+    function setup() {
+      jest.useFakeTimers();
+      const handlers = new Map<string, HaEventHandler>();
+      const ha = {
+        subscribe: ({ eventType, handler }: HaSubscribeOptions) => handlers.set(eventType, handler),
+        onEventDropped: () => undefined,
+      } as unknown as HaConnectionService;
+      const service = new LiveService(ha);
+      service.onModuleInit();
+      const batches: LiveStates[] = [];
+      service.states$.subscribe((batch) => batches.push(batch));
+      const change = (entityId: string, state: string) =>
+        handlers.get("state_changed")?.({
+          event_type: "state_changed",
+          data: { entity_id: entityId, old_state: null, new_state: { state, attributes: {} } },
+        });
+      return { service, batches, change };
+    }
+
+    it("collects nothing while no browser listens", () => {
+      const { service, batches, change } = setup();
+      change("sensor.a", "1");
+      jest.advanceTimersByTime(LIVE_STATES_MS * 3);
+      expect(batches).toEqual([]);
+      service.onModuleDestroy();
+    });
+
+    it("sends one batch per period with the newest value per entity, none without a change", () => {
+      const { service, batches, change } = setup();
+      service.listen();
+      change("sensor.a", "1");
+      change("sensor.b", "5");
+      change("sensor.a", "2");
+
+      jest.advanceTimersByTime(LIVE_STATES_MS);
+      expect(batches).toHaveLength(1);
+      expect(batches[0]?.states.map((item) => [item.entityId, item.state])).toEqual([
+        ["sensor.b", "5"],
+        ["sensor.a", "2"],
+      ]);
+      expect(batches[0]?.isTrimmed).toBe(false);
+
+      jest.advanceTimersByTime(LIVE_STATES_MS * 3);
+      expect(batches).toHaveLength(1);
+      service.unlisten();
+    });
+
+    it("keeps the entities changed last when more changed, and says it was trimmed", () => {
+      const { service, batches, change } = setup();
+      service.listen();
+      for (let index = 0; index < LIVE_STATES_MAX + 20; index++) change(`sensor.s${index}`, "1");
+
+      jest.advanceTimersByTime(LIVE_STATES_MS);
+
+      expect(batches[0]?.states).toHaveLength(LIVE_STATES_MAX);
+      expect(batches[0]?.states[0]?.entityId).toBe("sensor.s20");
+      expect(batches[0]?.isTrimmed).toBe(true);
+      service.unlisten();
+    });
+
+    it("stops and forgets once the last browser left", () => {
+      const { service, batches, change } = setup();
+      service.listen();
+      service.listen();
+      change("sensor.a", "1");
+      service.unlisten();
+      service.unlisten();
+      jest.advanceTimersByTime(LIVE_STATES_MS * 2);
+      expect(batches).toEqual([]);
+
+      service.listen();
+      jest.advanceTimersByTime(LIVE_STATES_MS);
+      expect(batches).toEqual([]);
+      service.unlisten();
+    });
   });
 });

@@ -14,6 +14,7 @@ import {
   type DryRunResult,
   type DryRunTrigger,
   type Outcome,
+  type ReasonCode,
 } from "./dryrunFormat";
 import { markList, reason, record, type Run } from "./trace";
 import { asList, asText, hasOwn, isEntityId, isRecord, join, keyIn, type Raw } from "./values";
@@ -107,14 +108,10 @@ type NoteTriggersOptions = { triggers: unknown[]; path: string; firedIndex: numb
 function noteTriggers(run: Run, { triggers, path, firedIndex }: NoteTriggersOptions): void {
   triggers.forEach((trigger, index) => {
     const isOff = isRecord(trigger) && trigger.enabled === false;
-    const code =
-      index === firedIndex
-        ? REASON.fired
-        : isOff
-          ? REASON.disabled
-          : firedIndex === null
-            ? REASON.manualRun
-            : REASON.notFired;
+    let code: ReasonCode = REASON.notFired;
+    if (index === firedIndex) code = REASON.fired;
+    else if (isOff) code = REASON.disabled;
+    else if (firedIndex === null) code = REASON.manualRun;
     record(run, {
       path: join(path, index),
       section: SECTION.trigger,

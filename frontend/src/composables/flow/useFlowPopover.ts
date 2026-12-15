@@ -1,4 +1,4 @@
-import { ref, type Ref } from "vue";
+import { ref, watch, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
@@ -28,7 +28,11 @@ export type OpenEdit = {
 
 export type OpenMenuOptions = {
   title: string;
-  options: ChoiceOption[];
+  /**
+   * The lines; a function keeps them up to date while the menu is open (values that come live,
+   * 0.17.0, Fund 18).
+   */
+  options: ChoiceOption[] | (() => ChoiceOption[]);
   anchor: HTMLElement;
   /** Gets the value of the chosen option. */
   onPick: (value: string) => void;
@@ -38,10 +42,29 @@ export type OpenMenuOptions = {
 const BLOCK_ACTION = {
   up: "up",
   down: "down",
+  moveTo: "moveTo",
+  describe: "describe",
   duplicate: "duplicate",
   toggle: "toggle",
   remove: "remove",
 } as const;
+
+/**
+ * More lines a page puts into the block menu and the type picker (an own blueprint: "Zum Platz für
+ * eigene Schritte machen", 0.17-Fund 15). Their values start with `x:`; a pick goes back to the
+ * page with the anchor, so it can ask the next question at the same place.
+ */
+export type BlockExtras = {
+  /** Lines of the block menu, after "Nach oben / Nach unten". */
+  options: (block: DisplayBlock) => ChoiceOption[];
+  pick: (pick: { block: DisplayBlock; value: string; anchor: HTMLElement }) => void;
+  /** Lines at the top of the type picker of a list. */
+  addOptions: (target: AddTarget) => ChoiceOption[];
+  addPick: (pick: { target: AddTarget; value: string; anchor: HTMLElement }) => void;
+};
+
+/** The start of every value of `BlockExtras`. */
+export const EXTRA_PREFIX = "x:";
 
 type UseFlowPopoverOptions = {
   catalog: Ref<EditorCatalog | null>;
@@ -50,6 +73,14 @@ type UseFlowPopoverOptions = {
   onChange: (change: FlowChange) => void;
   /** A line under "Löschen" of a block (an own blueprint: what leaves the recipe with it). */
   removeNote?: Ref<((block: DisplayBlock) => string | null) | undefined>;
+  /** "Beschreibung" was chosen: the block's head turns into a field (0.17.0, Fund 17). */
+  onDescribe?: (block: DisplayBlock) => void;
+  /**
+   * "Verschieben nach …" was chosen (0.17.0, Fund 14, F1): the lists the block can go to, in a
+   * second menu at the same place.
+   */
+  onMoveTo?: (options: { block: DisplayBlock; anchor: HTMLElement }) => void;
+  extras?: Ref<BlockExtras | undefined>;
 };
 
 /**
@@ -61,6 +92,9 @@ export function useFlowPopover({
   isTechnicalDetailsVisible,
   onChange,
   removeNote,
+  onDescribe,
+  onMoveTo,
+  extras,
 }: UseFlowPopoverOptions) {
   const { t, te } = useI18n();
   const flowTexts = useFlowTexts();
@@ -73,15 +107,39 @@ export function useFlowPopover({
 
   /** A popover that is just a list to pick from; `onPick` gets the value of the chosen option. */
   function openMenu({ title, options, anchor, onPick }: OpenMenuOptions): void {
-    const menu: ChipEdit = {
+    const menuOf = (lines: ChoiceOption[]): ChipEdit => ({
       path: [],
       title,
-      editor: { type: "choice", options, isMultiple: false },
+      editor: { type: "choice", options: lines, isMultiple: false },
       value: undefined,
       isRemovable: false,
-    };
+    });
+    const key = nextKey++;
+    const isLive = typeof options === "function";
 
-    openEdit.value = { key: nextKey++, edit: menu, anchor, onPick };
+    const first = isLive ? options() : options;
+    openEdit.value = { key, edit: menuOf(first), anchor, onPick };
+    if (!isLive) return;
+
+    // New lines go into the same menu; it stops once another one opens or it closes. Only the
+    // lines are watched, and the menu is replaced only when they really differ: replacing it
+    // must not run the watch again (the production build has no limit for such a loop).
+    let shown = JSON.stringify(first);
+    const stopLines = watch(options, (lines) => {
+      const open = openEdit.value;
+      const signature = JSON.stringify(lines);
+      if (!open || open.key !== key || signature === shown) return;
+      shown = signature;
+      openEdit.value = { ...open, edit: menuOf(lines) };
+    });
+    const stopKey = watch(
+      () => openEdit.value?.key,
+      (openKey) => {
+        if (openKey === key) return;
+        stopLines();
+        stopKey();
+      },
+    );
   }
 
   /** "+ Option": pick a field, then its editor opens at the same place. */
@@ -110,6 +168,16 @@ export function useFlowPopover({
     const downOptions = canMoveDown
       ? [{ value: BLOCK_ACTION.down, label: t("flow.block.down"), icon: "mdi-arrow-down" }]
       : [];
+    // Into another list without dragging (phones, keyboard)
+    const moveToOptions = onMoveTo
+      ? [
+          {
+            value: BLOCK_ACTION.moveTo,
+            label: t("flow.block.moveTo"),
+            icon: "mdi-file-move-outline",
+          },
+        ]
+      : [];
 
     // A list of triggers HA takes only as it is
     const toggleOptions = block.isAlwaysOn
@@ -122,18 +190,51 @@ export function useFlowPopover({
           },
         ];
 
+    // HA's own words for the block (its "Umbenennen"); not where HA takes no alias, nor on a place for own
+    // steps (an alias there would make it a plain sequence)
+    const describeOptions =
+      onDescribe && !block.isWithoutDescription && !block.slot
+        ? [
+            {
+              value: BLOCK_ACTION.describe,
+              label: block.description ? t("flow.block.describeChange") : t("flow.block.describe"),
+              icon: "mdi-text-short",
+              sub: block.description
+                ? t("flow.block.describeNow", { text: block.description })
+                : t("flow.block.describeHint"),
+              isSubPlain: true,
+            },
+          ]
+        : [];
+
+    // A blueprint's place for own steps is neither copied nor switched off
+    const copyOptions = block.slot
+      ? []
+      : [
+          {
+            value: BLOCK_ACTION.duplicate,
+            label: t("flow.block.duplicate"),
+            icon: "mdi-content-copy",
+          },
+          ...toggleOptions,
+        ];
+
     // The full menu
     const options: ChoiceOption[] = [
       ...upOptions,
       ...downOptions,
-      { value: BLOCK_ACTION.duplicate, label: t("flow.block.duplicate"), icon: "mdi-content-copy" },
-      ...toggleOptions,
+      ...moveToOptions,
+      ...describeOptions,
+      ...(extras?.value?.options(block) ?? []),
+      ...copyOptions,
       {
         value: BLOCK_ACTION.remove,
         label: t("flow.block.remove"),
         icon: "mdi-delete-outline",
         isDanger: true,
-        ...(removeNote?.value?.(block) ? { sub: removeNote.value(block) ?? "", isSubPlain: true } : {}),
+        ...(removeNote?.value?.(block)
+          ? { sub: removeNote.value(block) ?? "", isSubPlain: true }
+          : {}),
       },
     ];
 
@@ -141,7 +242,19 @@ export function useFlowPopover({
       title: t("flow.block.menu"),
       options,
       anchor,
-      onPick: (value) => closeAndEmit(blockChange({ action: value, listPath, index })),
+      onPick: (value) => {
+        if (value === BLOCK_ACTION.describe) {
+          close();
+          onDescribe?.(block);
+          return;
+        }
+        if (value === BLOCK_ACTION.moveTo) {
+          onMoveTo?.({ block, anchor });
+          return;
+        }
+        if (value.startsWith(EXTRA_PREFIX)) extras?.value?.pick({ block, value, anchor });
+        else closeAndEmit(blockChange({ action: value, listPath, index }));
+      },
     });
   }
 
@@ -177,9 +290,13 @@ export function useFlowPopover({
     // The chosen type goes to the end of the list
     openMenu({
       title: t(`flow.addTitle.${target.section}`),
-      options,
+      options: [...(extras?.value?.addOptions(target) ?? []), ...options],
       anchor,
       onPick: (value) => {
+        if (value.startsWith(EXTRA_PREFIX)) {
+          extras?.value?.addPick({ target, value, anchor });
+          return;
+        }
         const type = types[Number(value)];
         if (!type) return;
 

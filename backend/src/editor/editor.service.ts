@@ -28,6 +28,7 @@ import {
   type Flow,
   type FlowKind,
 } from "./editor.model";
+import { requireDescriptions } from "./descriptions";
 import { collectEntityIds } from "./flow-entities";
 import { OwnSaves } from "./own-saves";
 import { toFlowError } from "./flow-errors";
@@ -106,6 +107,7 @@ type DescribeOptions = {
   isEditable: boolean;
   blueprint: string | null;
   hasUnsafeNumber: boolean;
+  ownMode?: string | null;
 };
 
 const SCRIPT_PREFIX = "script.";
@@ -201,6 +203,11 @@ export class EditorService {
     const found = await this.findStoredFlow({ kind, entityId, config });
     const blueprint = found ? blueprintOf(found.stored) : null;
     const hasUnsafeNumber = found !== null && hasUnsafeInteger(found.stored);
+    // HA hands the flow out filled in; only the stored one tells an own mode from the blueprint's
+    const ownMode =
+      found !== null && blueprint !== null && typeof found.stored.mode === "string"
+        ? found.stored.mode
+        : null;
 
     return this.describe({
       entityId,
@@ -209,6 +216,7 @@ export class EditorService {
       isEditable: found !== null && blueprint === null && !hasUnsafeNumber,
       blueprint,
       hasUnsafeNumber,
+      ownMode,
     });
   }
 
@@ -249,6 +257,9 @@ export class EditorService {
     ) {
       throw changedInHa(entityId);
     }
+
+    // A block's description typed in HomeAce (Fund 17): one line, at most 100 characters
+    requireDescriptions({ config, before: [current, stored], prefix: "config" });
 
     // The id ties the automation to its entity; it must not change through an edit.
     const configWithId = { ...config, id: storageKey };
@@ -509,6 +520,7 @@ export class EditorService {
     isEditable,
     blueprint,
     hasUnsafeNumber,
+    ownMode,
   }: DescribeOptions): Promise<Flow> {
     const states = await this.editor.loadStates();
     const statesById = new Map(states.map((state) => [state.entity_id, state]));
@@ -532,6 +544,7 @@ export class EditorService {
       statePlaces,
       isEditable,
       blueprint,
+      ...(ownMode ? { ownMode } : {}),
       hasUnsafeNumber,
       deviceNames: devices.deviceNames,
       deviceEntities: devices.deviceEntities,
@@ -623,7 +636,7 @@ export function requireFlowKind(entityId: string): FlowKind {
   );
 }
 
-/** Blueprint automations only hold inputs; the blueprint editor (step 7) will handle them. */
+/** A flow made from a blueprint holds `use_blueprint` with its values, not steps of its own. */
 function isFromBlueprint(config: Record<string, unknown>): boolean {
   return BLUEPRINT_KEY in config;
 }

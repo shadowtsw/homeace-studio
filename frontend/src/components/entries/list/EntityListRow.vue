@@ -33,12 +33,11 @@
       type="checkbox"
       draggable="false"
       :checked="isChecked"
-      :disabled="!entity.isInRegistry || movingHint !== null"
+      :class="{ 'entity-list-row__check--blocked': checkBlocked.isBlocked.value }"
+      :aria-disabled="checkBlocked.isBlocked.value || undefined"
       :aria-label="t('list.check', { name: entity.shortName })"
-      :title="
-        movingHint ?? (entity.isInRegistry ? t('list.checkHint') : t('entityRow.hintNoFolder'))
-      "
-      @click.stop="(event: MouseEvent) => emit('check', entity.entityId, event.shiftKey)"
+      :title="checkBlocked.reason.value ?? t('list.checkHint')"
+      @click.stop="check"
       @pointerdown.stop
       @keydown.enter.stop
       @keydown.space.stop
@@ -69,7 +68,16 @@
           :aria-label="t('entityRow.favorite')"
         />
       </span>
-      <span v-if="isTechnicalDetailsVisible" class="entity-list-row__sub mono">
+      <!-- After a click on the locked tick box: why, in place of the second line (Fund 19) -->
+      <span
+        v-if="checkBlocked.shown.value"
+        class="entity-list-row__sub entity-list-row__why"
+        role="alert"
+        data-blocked-reason
+      >
+        {{ checkBlocked.shown.value }}
+      </span>
+      <span v-else-if="isTechnicalDetailsVisible" class="entity-list-row__sub mono">
         {{ entity.entityId }}
       </span>
       <span v-else class="entity-list-row__sub">{{ subtitle }}</span>
@@ -95,6 +103,7 @@ import type { EntityOption } from "@/types/editor";
 import { DRAG_KIND, pressToDrag, useDragSession } from "@/composables/dragDrop/useDragSession";
 import { usePlainEntityDrag } from "@/composables/dragDrop/usePlainEntityDrag";
 import { useMovingHint } from "@/composables/entryList/useMovingHint";
+import { useBlockedReason } from "@/composables/forms/useBlockedReason";
 import { useOpenGroup } from "@/composables/groups/useOpenGroup";
 import { useCurrentStateText } from "@/composables/texts/useCurrentStateText";
 import { useStudioStore } from "@/stores/studioStore";
@@ -130,6 +139,15 @@ const openGroup = useOpenGroup();
 const movingHintOf = useMovingHint();
 /** On its way into a folder (0.17.0): faded with a spinner, not dragged or ticked, the hint says why. */
 const movingHint = computed(() => movingHintOf(props.entity.entityId));
+/** The tick box while it cannot tick: dimmed, a click says why in the row (Fund 19). */
+const checkBlocked = useBlockedReason(
+  () => movingHint.value ?? (props.entity.isInRegistry ? null : t("entityRow.hintNoFolder")),
+);
+
+function check(event: MouseEvent): void {
+  if (checkBlocked.isBlocked.value) event.preventDefault();
+  checkBlocked.run(() => emit("check", props.entity.entityId, event.shiftKey));
+}
 /**
  * The closed hand while the mouse button is down. Not `:active`: Chromium keeps that state after a
  * drag that ends without a drop (or back on the row), so the closed hand would stay.
@@ -160,9 +178,10 @@ const ctxKey = computed(() => contextKey({ kind: CONTEXT_KIND.entity, id: props.
 
 function press(event: PointerEvent): void {
   if (event.pointerType === "mouse" && event.button === 0) isPressed.value = true;
-  if (props.entity.isDisabled || movingHint.value) return;
+  if (movingHint.value) return;
 
-  // Pressed and moved: dragged, with every ticked one if it is ticked itself
+  // Pressed and moved: dragged, with every ticked one if it is ticked itself. A disabled one too
+  // (0.17.0, Fund 8): folders take it, flows, scenes and groups say in grey why not.
   pressToDrag(event, () => {
     release();
     const { entityId, domain, shortName } = props.entity;
@@ -249,6 +268,19 @@ function release(): void {
 .entity-list-row--misfit .entity-list-row__icon,
 .entity-list-row--misfit .entity-list-row__state {
   color: var(--faint);
+}
+
+/* Looks locked but takes the click that says why (Fund 19) */
+.entity-list-row__check--blocked {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* The reason is read whole: it wraps instead of ending in an ellipsis */
+.entity-list-row__sub.entity-list-row__why {
+  color: var(--warn);
+  font-weight: 600;
+  white-space: normal;
 }
 
 .entity-list-row__badge {

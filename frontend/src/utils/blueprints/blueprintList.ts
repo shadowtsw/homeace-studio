@@ -38,6 +38,19 @@ export function isUnusable(row: Pick<BlueprintListRow, "error" | "isMissing">): 
   return row.error !== null || row.isMissing === true;
 }
 
+/** A file HomeAce can delete: one HA lists (a missing file has none to delete). */
+export function canDeleteBlueprint(row: Pick<BlueprintListRow, "isMissing">): boolean {
+  return row.isMissing !== true;
+}
+
+/**
+ * How many automations or scripts keep a blueprint from being deleted (R36-12). The row of an own
+ * blueprint holds the users of its frozen copies too (`foldCopies`), and those go along.
+ */
+export function blockingUsers(row: Pick<BlueprintListRow, "users">): number {
+  return row.users.length;
+}
+
 /** The row's icon: what it makes, or why HA cannot load it. */
 export function blueprintIconOf(
   row: Pick<BlueprintListRow, "domain" | "error" | "isMissing">,
@@ -69,6 +82,21 @@ export function groupRows({
       .filter((row) => groupOf(row) === group)
       .sort((a, b) => a.name.localeCompare(b.name, locale) || a.path.localeCompare(b.path)),
   })).filter((item) => item.rows.length > 0);
+}
+
+/**
+ * A text from outside named like an own blueprint of the same kind (review finding R36-13): it is
+ * saved under "Importiert" next to it, so "Blueprint holen" says so before saving. Case and spaces
+ * around the name do not count, like a person reading the list.
+ */
+export function hasOwnNamed(
+  rows: readonly Pick<BlueprintListRow, "domain" | "name" | "isOwn">[],
+  { domain, name }: { domain: string; name: string },
+): boolean {
+  const wanted = name.trim().toLocaleLowerCase();
+  return rows.some(
+    (row) => row.isOwn && row.domain === domain && row.name.trim().toLocaleLowerCase() === wanted,
+  );
 }
 
 /** The host of a source address ("community.home-assistant.io"); "" when it has none. */

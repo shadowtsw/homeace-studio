@@ -57,10 +57,28 @@
         :catalog="catalog"
         :area-id="null"
         :remove-note="isAuthoring ? removeNote : undefined"
+        :block-extras="blockExtras"
+        :own-mode="ownMode"
         is-recipe
         @change="onFlowChange"
       />
     </div>
+
+    <!-- Where a dragged tile would stand among its neighbours (Fund 22): the line of the flow -->
+    <Teleport to="body">
+      <div
+        v-if="tileLine"
+        class="flow-insert-line"
+        aria-hidden="true"
+        data-insert-line="tile"
+        :style="{
+          left: `${tileLine.left}px`,
+          top: `${tileLine.top}px`,
+          width: `${tileLine.width}px`,
+          height: `${tileLine.height}px`,
+        }"
+      />
+    </Teleport>
 
     <IngredientWindow
       v-if="tileWindow && (windowIngredient || windowFixed)"
@@ -93,10 +111,13 @@ import { useI18n } from "vue-i18n";
 import FlowView from "@/components/flow/FlowView.vue";
 import type { FillTileDrop } from "@/composables/blueprints/useFillTileDrop";
 import { useRecipeFlow } from "@/composables/blueprints/useRecipeFlow";
+import { useOwnSlots } from "@/composables/blueprints/useOwnSlots";
 import { useRecipeFlowEdit } from "@/composables/blueprints/useRecipeFlowEdit";
 import { useRecipePlaces, type TileWindow } from "@/composables/blueprints/useRecipePlaces";
+import { useStepWords } from "@/composables/blueprints/useStepWords";
+import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
 import { buildForm, type HomeFacts } from "@/core/blueprints/formModel";
-import { fixLockOf } from "@/core/blueprints/ownEdit";
+import { defaultSteps, fixLockOf } from "@/core/blueprints/ownEdit";
 import { formInputsOf } from "@/core/blueprints/prefill";
 import type { Ingredient, Recipe } from "@/core/blueprints/recipe";
 import type { Raw } from "@/core/blueprints/tree";
@@ -104,6 +125,7 @@ import { useOwnBlueprintStore, type OwnDraft } from "@/stores/ownBlueprintStore"
 import { fixedPlacesIn, type FixedPlace } from "@/utils/blueprints/ownPlaces";
 import { countBlocks } from "@/utils/blueprints/recipeFlow";
 import type { ShareTarget } from "@/utils/blueprints/shareBits";
+import { plainCopy } from "@/utils/plainCopy";
 
 import IngredientWindow from "./IngredientWindow.vue";
 import RecipeCard from "./RecipeCard.vue";
@@ -145,6 +167,8 @@ const props = defineProps<{
   draft?: OwnDraft | null;
   /** Filling in: rows of the list column dropped onto a tile (0.17-Fund 2, `useFillTileDrop`). */
   tileDrop?: FillTileDrop;
+  /** A finished entry's own `mode` beside the blueprint: the mode row shows it, read-only. */
+  ownMode?: string | null;
 }>();
 
 /** The marked ingredient; the page may hold it (the list column follows it while filling in). */
@@ -173,6 +197,7 @@ const tileWindow = ref<TileWindow | null>(null);
 const isAuthoring = computed(() => Boolean(props.draft));
 const { displayFlow, catalog, places } = useRecipeFlow(toRef(props, "recipe"), {
   placeText: (key) => props.valueText?.(key) ?? null,
+  ingredientValue: (key) => props.values?.[key],
 });
 
 const form = computed(() =>
@@ -324,7 +349,14 @@ function openWindowAt(id: string, { isNameFocused = false } = {}): void {
 }
 
 // An own blueprint: where a place gets its value (window, dragging, context menu)
-const { applyMode, pressPlace, zoneOf, zoneClass, tileAttrs } = useRecipePlaces({
+const {
+  applyMode,
+  pressPlace,
+  zoneOf,
+  zoneClass,
+  tileAttrs,
+  line: tileLine,
+} = useRecipePlaces({
   draft: () => props.draft,
   isAuthoring,
   byKey,
@@ -349,6 +381,33 @@ const { onFlowChange, removeNote, askThing, editFixedValue } = useRecipeFlowEdit
   windowFixed,
   openWindowAt,
 });
+
+// Places for own steps of an own blueprint: made from steps, added, fixed again (0.17-Fund 15)
+const slotDefaults = (): unknown[] =>
+  props.recipe.ingredients
+    .filter((item) => item.field === FIELD_KIND.slot)
+    // Plain copies: the recipe is reactive, and the core copies with structuredClone
+    .flatMap((item) => defaultSteps(plainCopy(item)));
+const stepWords = useStepWords(slotDefaults);
+const { extras: blockExtras } = useOwnSlots({
+  draft: () => props.draft,
+  recipe: () => props.recipe,
+  root,
+  flowView,
+  displayFlow,
+  marked,
+  words: stepWords,
+});
+
+/** "Leer gelassen: „…““: what a place for own steps runs when nothing is set (0.17-Fund 15, C). */
+function slotDefaultText(key: string): string | null {
+  const ingredient = byKey.value.get(key);
+  if (ingredient?.field !== FIELD_KIND.slot) return null;
+  const steps = defaultSteps(plainCopy(ingredient));
+  return steps.length > 0
+    ? t("blueprints.own.slot.leftEmpty", { steps: stepWords.stepsText(steps) })
+    : null;
+}
 
 provide(RECIPE_MARKS, {
   marked,
@@ -375,6 +434,7 @@ provide(SLOT_STEPS, {
   valueOf: (key) => props.values?.[key],
   set: (key, steps) => emit("set-value", key, steps),
   ingredientOf: (key) => byKey.value.get(key) ?? null,
+  defaultText: slotDefaultText,
 });
 </script>
 

@@ -190,6 +190,16 @@ in the list, sorted by name:
 `?withDisabled=true` adds the disabled entities from the registry (HA has no state for them): `state` is
 `""`, the name comes from the registry. Only the entities list asks for them, never the flow editor.
 
+- `eventType` (event entities only): what the last event was (attribute `event_type`,
+  "2_short_release"); their `state` is when it came. Cut at 100 characters, like the live
+  updates. Left out before the first event (finding 11).
+- `eventValues` (event entities only, 0.17.0, Fund 18): what the last event brought besides its kind,
+  `{ "button": "up" }`. Every attribute that is neither `event_type`, `event_types` nor one of HA's own
+  (`friendly_name`, `icon`, `device_class`, `entity_picture`, `supported_features`, `assumed_state`,
+  `attribution`, `restored`); text values only, at most 10 keys (names up to 100 characters), a value
+  over 255 characters drops them all (`lookups/event-values.ts`). Left out when there is none: then
+  the entity sends no values (an IKEA SOMRIG through Zigbee2MQTT names only its kinds).
+
 - `scriptKey` (scripts only): the key in scripts.yaml (registry `unique_id`). `action: script.<key>`
   runs the script and waits for it; the key stays when the entity ID is renamed.
 
@@ -222,6 +232,29 @@ The names of the attributes these entities have right now (`{ "climate.bath": ["
 choosing one in the flow editor. Read from the first event of HA's `subscribe_entities`, so one command
 for all; at most 20 entities. What is no entity ID is skipped (HA would refuse the whole command), entities
 HA does not have are missing in the answer, and without any ID it is empty.
+
+## GET /api/entities/:entityId/event-values
+
+What an event entity sent in the last 10 days, by kind of event (0.17.0, Fund 18), for the flow
+editor's choice "Nur bei button ist up". Read only: one `subscribe_entities` for this entity, then HA's
+`history/history_during_period` for it alone (`minimal_response: false`, `no_attributes: false`,
+`significant_changes_only: false`, no start state).
+
+```json
+{ "entityId": "event.living_room_dimmer_action", "days": 10, "isTrimmed": false,
+  "types": [{ "eventType": "press_release", "keys": ["button"],
+              "values": [{ "button": "on" }, { "button": "up" }], "count": 12 }] }
+```
+
+- Only the newest 500 events count (`isTrimmed` when there were more); rows without an event
+  (`unavailable`, `unknown`), without a kind or with a kind over 100 characters are left out.
+- Values by the rule of `eventValues` above, built into fresh objects; an event with a value over 255
+  characters is left out. Each set once per kind, the most frequent first, then the newest; at most
+  50 per kind and 100 kinds. `keys` in the order first seen; a kind without values has `keys: []`.
+- `400 VALIDATION_FAILED` (field `entityId`) for anything that is no `event.*` entity ID;
+  `404 ENTITY_NOT_FOUND` (`params.entityId`) when HA does not have it. HA is asked nothing else then.
+- The demo keeps a made-up history for its two remotes (`demo/demo-event-devices.ts`,
+  `fake-ha/history.ts`).
 
 ## GET /api/icon-packs/resources
 
@@ -525,8 +558,26 @@ Server-sent events (no envelope). After relevant changes in HA, a default messag
 `{ "type": "changed" }` (bursts are combined: one message 500 ms after the last change); every 25 s a
 `ping` event as heartbeat for proxies. The UI reloads its entries on `changed`.
 
+`{ "type": "run", "entityId": "automation.x" }` (0.17.0): a run of that automation or script started or
+ended (HA changes only its attributes `current` / `last_triggered`), once 500 ms after the last change per
+entity. The UI reloads only the run history of that entry, and only while it is open. `{ "type": "skipped" }`:
+an event of HA was too large to read (see [features/live-updates.md](features/live-updates.md)).
+
+`{ "type": "states", "states": [{ entityId, state, unit, deviceClass, eventType? }], "isTrimmed": false }`
+(0.17.0): values of entities of any domain changed meanwhile, at most one batch every 2 s, only while a
+stream is open and only when something changed; at most 300 (the ones changed last, `isTrimmed` when more
+changed). Only short fixed attributes, texts cut (state 255, attributes 100 characters). The UI applies
+them in place while the entity list or an entity's details are open.
+
+Event entities carry two more fields (0.17.0, Fund 18): `eventValues` (what the last event brought
+besides its kind, by the rule of `GET /api/entities`) and `events: [{ eventType, values }]`, every event
+since the last batch, oldest first, at most 10 (a remote sends "press" and "press_release" within a
+moment, and a batch keeps one value per entity). An entity dropping out or coming back is no event. The
+UI keeps these events whatever is shown: the flow editor's value menu shows a new one at once.
+
 Relevant are: registry changes (entities, categories, labels, areas) and real state changes of
-automations, scripts, scenes and HA-managed helpers. Sensor and attribute-only changes are ignored.
+automations, scripts, scenes and HA-managed helpers. Sensor and attribute-only changes are ignored
+(they reach the UI only as `states`).
 
 ## GET /api/editor/catalog?lang=de
 
@@ -570,6 +621,11 @@ entity ID is renamed). `400 FLOW_UNSUPPORTED` for other entries. `404 FLOW_GONE`
 does not find it: deleted, or for a moment while HA reloads its automations (no error in the log). Saving,
 duplicating, deleting and renaming references answer the same.
 
+A flow built from a blueprint also has `blueprint` (its path, read from the stored config) and, only when
+the stored config has its own `mode` beside `use_blueprint`, `ownMode` (HA lets it win over the
+blueprint's; `config` is already filled in and cannot tell). The mode row shows it read-only with
+"eigener Wert dieser Automation" (0.17.0).
+
 `deviceNames` and `deviceEntities` are about its device blocks only: the name of each device (`null` when HA
 no longer has it), and for each entity as the blocks name it (newer HA: the registry ID, older: the entity ID)
 its entity ID (`null` when HA no longer has it); the names of those entities are in `entityNames`. Both are
@@ -599,6 +655,12 @@ HA validates it and reloads the flow. For automations the `id` is always set to 
   scene config can answer it (save, duplicate, keep more runs, bring back a version or from the trash:
   `HaRestService.post`), deleting too (`prepareDelete`). The flow's answer has `hasUnsafeNumber: true`
   and `isEditable: false` then.
+- `400 VALIDATION_FAILED` with `fields` (`config.actions.0.alias`: `MAX_LENGTH`, `INVALID_VALUE` for a
+  line break, `IS_STRING`) when a block's description (HA's `alias` of a trigger, condition or action,
+  0.17.0 Fund 17) is new or changed and is no single line of at most 100 characters
+  (`core/flow/descriptions.ts`). One HA already has (running or in its file) stays as it is, wherever
+  its block moved. The flow's own `alias` (its name) and values inside `data`, `target`, `variables` are
+  no descriptions. Nothing is written.
 
 ## Template helpers: /api/helpers/templates
 
@@ -1014,7 +1076,9 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   file with versions carries `version: { number, latest, mainPath, name }`: the version it holds, the
   newest, its main file and the blueprint's name; a frozen copy names its main file there (the app
   shows it under that blueprint, not as a row of its own).
-- `GET /api/blueprints/read?domain&path` → `{ summary, checked }`: `checked` is `{ isOk: true, recipe,
+- `GET /api/blueprints/read?domain&path` → `{ summary, checked, fileHash }`: `fileHash` is a hash of the
+  file as HA hands it back (null when HomeAce cannot read it; an own blueprint's draft keeps it, see
+  `/own/plan`); `checked` is `{ isOk: true, recipe,
   text, actions, looks }` or `{ isOk: false, problems }` (the gate's codes, core `GATE_PROBLEM`). Read through
   `blueprint/substitute` with markers. `404 BLUEPRINT_NOT_FOUND` when HA does not list it.
 - `GET /api/blueprints/users?domain&path` → entity IDs of the automations or scripts made from it.
@@ -1046,8 +1110,11 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   `422 BLUEPRINT_INVALID` (`params.reason`, HA's own refusal as plain text).
 - `DELETE /api/blueprints?domain&path` (`BLUEPRINT_DELETED`); `409 BLUEPRINT_IN_USE` while an automation
   or script uses it, `404 BLUEPRINT_NOT_FOUND`. An own file (`homeace/…`) goes through its versions: a
-  frozen copy keeps its version in the list (without a file); the main file takes its versions along
-  unless a copy still exists.
+  frozen copy keeps its version in the list (without a file, "Datei entfernen"); the main file takes
+  its frozen copies `<name>_vN.yaml` and its versions along (small footprint). It is refused as a
+  whole, before anything is deleted, while anything runs on the main file or on any copy:
+  `409 BLUEPRINT_IN_USE` with `params.path` and `params.count` (how many use them together). The app
+  shows the same reason before the click.
 - `POST /api/blueprints/flows` `{ domain, path, name, icon?, categoryPath?, areaId?, labelIds?, values,
   isOn? }` makes an automation or script from an installed blueprint (`FLOW_CREATED`, 201) →
   `{ entityId, warnings, isPlaced, isLeftOn }` (`isPlaced`: icon, area and labels were set).
@@ -1075,7 +1142,10 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   the automation or script it was made from (same domain, else `400 VALIDATION_FAILED`), kept with
   its versions; only that one may be switched onto it. The recipe's `sourceUrl` (card "Identität")
   must be empty or an `https://` link without user, password, query and fragment, else `400
-  VALIDATION_FAILED` on `recipe.sourceUrl`; the same for `PUT` and `/own/plan` below.
+  VALIDATION_FAILED` on `recipe.sourceUrl`; the same for `PUT` and `/own/plan` below. Block
+  descriptions in `recipe.flow` are checked as for `PUT /api/editor/flows` (`recipe.flow.<path>.alias`);
+  those of the `fromEntityId` automation stay as they are (`PUT`: those of every version and of the
+  main file).
 - `GET /api/blueprints/own/versions?domain&path` → `{ domain, path, versions: [{ number, at, note, user?,
   source?, path, users }], isTrimmedForSize }`, oldest first. `source: "outside"` marks the state of a
   main file changed outside HomeAce (kept before the next save); `isTrimmedForSize` is true once
@@ -1085,14 +1155,18 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   for a frozen copy.
 - `GET /api/blueprints/own/version?domain&path&number` → the recipe of that version (comparing,
   bringing back as a draft). `404 VERSION_NOT_FOUND`.
-- `POST /api/blueprints/own/plan` `{ domain, path, recipe, note? }` → `{ rows, next, outside, dropping }`.
+- `POST /api/blueprints/own/plan` `{ domain, path, recipe, note? }` → `{ rows, next, outside, dropping,
+  current, currentRecipe, fileHash }`.
   `rows`: `[{ entityId, missing, unused }]` for each automation on the main file: required ingredients
   of the new version it has no value for (it would stand still), and own values the new version no
   longer has (they lose their effect). `next`: the number the new version gets. `outside`: the number
   the file state gets when the main file was changed outside HomeAce since HomeAce last wrote it
   (compared by a hash of what HA hands back), else `null`. `dropping`: the versions that drop out
   because all versions together would grow too large (16 MB; 400 kB in the demo); never the newest,
-  the one so far or one with a frozen copy. `note` counts towards that size. Saves nothing.
+  the one so far or one with a frozen copy. `note` counts towards that size. `current`: the version
+  the main file holds now (`outside`, else the newest saved; automations that stay keep it),
+  `currentRecipe` its recipe, `fileHash` the file's hash now (as `/read` hands it out): a draft read
+  at another hash is based on an older state (0.17.0, R36-1/2). Saves nothing.
 - `GET /api/blueprints/own/behind?domain&path` → `[{ entityId, number, missing, unused }]` for each
   automation on an older version (a frozen copy): the version it runs on, and, against the newest,
   the same `missing` / `unused` as `/own/plan`. Saves no blueprint.
@@ -1115,6 +1189,12 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   `POST /api/blueprints/flows`; `unusedCopy` names the frozen copy it left when nothing uses it any
   more (the app offers to remove it). `400 BLUEPRINT_VERSION_INVALID` for the same or an older
   version, or one no file holds.
+- `POST /api/blueprints/own/copy` `{ domain, path, number, language? }` writes the frozen copy of version
+  `number` of the main file `path` again from the stored version ("Rückgängig" after "Datei
+  entfernen") → `{ path }` (`BLUEPRINT_COPY_RESTORED`), under its old name when that is free; nothing
+  is moved onto it. A version that still has its file answers that path. `400 BLUEPRINT_PATH_INVALID`
+  for a path outside `homeace/` or a frozen copy, `400 BLUEPRINT_VERSION_INVALID` for the newest
+  version (the main file holds it), `404 VERSION_NOT_FOUND`.
 - `POST /api/blueprints/flows/:entityId/adopt` `{ domain, path, values, allowDifferent? }` puts a plain
   automation or script onto the main file of an own blueprint ("Automation auf die Blueprint
   umstellen", after "Blueprint daraus machen") → `{ warnings, isSame }` (`BLUEPRINT_ADOPTED`). Values

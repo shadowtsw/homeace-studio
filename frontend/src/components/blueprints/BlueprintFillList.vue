@@ -83,6 +83,10 @@
         <p v-if="helperUse" class="fill-list__say" data-fill-helper-hint>
           {{ t("blueprints.fill.list.helperHint") }}
         </p>
+        <!-- Own steps: what a click does is said before the click (0.17.0, Fund 21) -->
+        <p v-if="isSlot" class="fill-list__say" data-fill-slot>
+          {{ t("blueprints.fill.list.slot", { name: ingredient.name }) }}
+        </p>
         <input
           v-model="search"
           class="field-input fill-list__search"
@@ -141,6 +145,7 @@
               :key="row.id"
               :row="row"
               :is-chosen="chosen.includes(row.id)"
+              v-bind="selfOf(row.id)"
               :area-name="null"
               @toggle="toggle(row.id)"
             />
@@ -152,6 +157,7 @@
             :key="row.id"
             :row="row"
             :is-chosen="chosen.includes(row.id)"
+            v-bind="selfOf(row.id)"
             :area-name="areaName(row.areaId)"
             @toggle="toggle(row.id)"
           />
@@ -188,6 +194,7 @@
             :key="row.id"
             :row="row"
             :is-chosen="chosen.includes(row.id)"
+            v-bind="selfOf(row.id)"
             :area-name="null"
             @toggle="toggle(row.id)"
           />
@@ -201,6 +208,7 @@
               :key="row.id"
               :row="row"
               :is-chosen="chosen.includes(row.id)"
+              v-bind="selfOf(row.id)"
               :area-name="areaName(row.areaId)"
               @toggle="toggle(row.id)"
             />
@@ -228,10 +236,6 @@
         :ingredient="ingredient"
         :value="value"
       />
-      <!-- Own steps go into the place in the flow, with "+" or by dragging a device there -->
-      <p v-else-if="ingredient.field === FIELD_KIND.slot" class="fill-list__say" data-fill-slot>
-        {{ t("blueprints.fill.list.slot") }}
-      </p>
       <!-- Typed in the tile, or not possible here yet -->
       <p v-else class="fill-list__say">
         {{ isTyped ? t("blueprints.fill.list.typed") : t("blueprints.fill.list.notYet") }}
@@ -241,9 +245,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { useFlowDisplayOptions } from "@/composables/blueprints/useRecipeFlow";
 import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
 import { CATEGORY_FILTER } from "@/constants/entries";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
@@ -256,6 +261,8 @@ import {
   helperCandidatesFor,
   LONG_FILL_LIST,
   scopeOf,
+  slotSectionOf,
+  stepCandidatesFor,
   type FillRow,
 } from "@/utils/blueprints/fillCandidates";
 import { canBeConditional, conditionalOf } from "@/utils/blueprints/conditionalValues";
@@ -294,9 +301,14 @@ const TYPED: ReadonlySet<string> = new Set([
  * The list column while filling in a blueprint (0.17 scene A3): what can go into the marked
  * ingredient. The navigation narrows it down and never changes where the new entry goes.
  */
-const emit = defineEmits<{ openNav: [] }>();
+const emit = defineEmits<{
+  openNav: [];
+  /** A click put something into the flow: on a phone the detail must come up to show it. */
+  openDetail: [];
+}>();
 
 const { t } = useI18n();
+const { catalog } = useFlowDisplayOptions();
 const fillStore = useBlueprintFillStore();
 const conditionalStore = useConditionalStore();
 const lookups = useLookupsStore();
@@ -313,12 +325,30 @@ const ingredient = computed(() => {
 const value = computed(() =>
   ingredient.value ? current.value?.values[ingredient.value.key] : undefined,
 );
+/** A place for own steps: the list offers what can become a step there (Fund 21). */
+const slotSection = computed(() => (ingredient.value ? slotSectionOf(ingredient.value) : null));
+const isSlot = computed(() => ingredient.value?.field === FIELD_KIND.slot && !!slotSection.value);
+/**
+ * The open entry itself in the list of a place for its own steps (A4): it would start itself, so
+ * its row says "diese Automation" and why it cannot be taken (0.17.0, Fund 21).
+ */
+function selfOf(id: string): { selfWhy?: string; selfLabel?: string } {
+  const own = current.value?.entityId;
+  if (!isSlot.value || !own || own !== id) return {};
+  const kind = own.startsWith("script.") ? "script" : "automation";
+  return {
+    selfWhy: t(`blueprints.fill.list.selfWhy.${kind}`),
+    selfLabel: t(`blueprints.fill.list.self.${kind}`),
+  };
+}
 const helperUse = computed(() =>
-  current.value && ingredient.value && !isPickable(ingredient.value)
+  current.value && ingredient.value && !isPickable(ingredient.value) && !isSlot.value
     ? helperUseOf({ recipe: current.value.recipe, ingredient: ingredient.value })
     : null,
 );
 const chosen = computed(() => {
+  // Steps can repeat: nothing in a place's list is ticked
+  if (isSlot.value) return [];
   if (!helperUse.value || !ingredient.value) return thingIds(value.value);
   const helperId = helperIdOf({ field: ingredient.value.field, value: value.value });
   return helperId ? [helperId] : [];
@@ -369,6 +399,15 @@ const candidates = computed(() => {
       search: search.value,
     });
   }
+  if (isSlot.value && slotSection.value) {
+    return stepCandidatesFor({
+      section: slotSection.value,
+      entities: lookups.entities,
+      catalog: catalog.value,
+      scope: scope.value,
+      search: search.value,
+    });
+  }
   return helperUse.value
     ? helperCandidatesFor({
         domains: helperUse.value.domains,
@@ -414,10 +453,25 @@ const hereGroups = computed(() => {
   });
 });
 
+/**
+ * A click on a row of a place's list does what dropping it at the end of the place does (Fund 21).
+ * The place sits in the flow of the detail column; on a phone that comes up first.
+ */
+async function appendStep(slotKey: string, entityId: string): Promise<void> {
+  emit("openDetail");
+  if (fillStore.appendToSlot(slotKey, entityId)) return;
+  await nextTick();
+  fillStore.appendToSlot(slotKey, entityId);
+}
+
 /** A click takes it, or gives it back when it is in already (a value then has its default). */
 function toggle(id: string): void {
   const item = ingredient.value;
   if (!item) return;
+  if (isSlot.value) {
+    void appendStep(item.key, id);
+    return;
+  }
   const use = helperUse.value;
   if (use) {
     const next = chosen.value.includes(id)

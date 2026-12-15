@@ -130,8 +130,8 @@ function readDay({
       return { problem: { code: SCHEDULE_PROBLEM.shape, ...at } };
     }
 
-    const start = secondsOfTime(item.from, false);
-    const end = secondsOfTime(item.to, true);
+    const start = secondsOfTime(item.from, { isEnd: false });
+    const end = secondsOfTime(item.to, { isEnd: true });
     if (start === null || end === null) return { problem: { code: SCHEDULE_PROBLEM.time, ...at } };
     if (start >= end) return { problem: { code: SCHEDULE_PROBLEM.order, ...at } };
 

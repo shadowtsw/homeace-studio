@@ -462,6 +462,7 @@ const en: MessageSchema = {
       automation: "Delete automation?",
       script: "Delete script?",
       scene: "Delete scene?",
+      blueprint: "Delete blueprint?",
     },
     text: {
       helper: 'Deletes "{name}" in Home Assistant. Automations that use it stop working properly.',
@@ -471,6 +472,9 @@ const en: MessageSchema = {
         'Deletes "{name}" from Home Assistant. Automations that call it stop working properly. For 30 days you can restore it under Check-up → Recently deleted.',
       scene:
         'Deletes "{name}" from Home Assistant. Automations that turn it on stop working properly. For 30 days you can restore it under Check-up → Recently deleted, with its versions.',
+      blueprint: 'Deletes "{name}" from Home Assistant. This cannot be undone.',
+      ownBlueprint:
+        'Deletes "{name}" from Home Assistant, with its versions and the files of older versions. This cannot be undone.',
     },
     confirm: "Delete for good",
     /** Automations and scripts go to the trash ("Kürzlich gelöscht"); helpers are gone. */
@@ -480,6 +484,14 @@ const en: MessageSchema = {
     /** A long entity list in a chip: the first five names, the rest folds. */
     listMore: "+ 1 more | + {count} more",
     listLess: "less",
+    eventCheck: {
+      checked: "Comes for every “{keys}”. Checked in “Then”: {values}.",
+      every:
+        "Applies to every “{keys}”; which one is in the attribute “{keys}”{last}. An If / then in “Then” can check it.",
+      everyAfter:
+        "Applies to every “{keys}”; which one is in the attribute “{keys}”{last}. An If / then afterwards can check it.",
+      last: " (last {values})",
+    },
     scriptStart: {
       title: "Start script without waiting",
       hint: "Runs the script but does not wait for it to finish: the next action starts at once. To wait, add the script with “Run”.",
@@ -523,16 +535,33 @@ const en: MessageSchema = {
         awayFor: "Away for {minutes} minutes",
         aboveFor: "Above … for {minutes} minutes",
         unavailableFor: "Unavailable for {minutes} minutes",
+        eventType: "Event: {state}",
+        anyEvent: "Any event",
+        anyEventSub:
+          "On every event, whichever it is, but not when the device drops out or comes back",
+        eventsLater: "Choosing buttons one by one: needs a newer Home Assistant",
+        moreEventTypes: "More event types ({count}): choose them in the block under “Event type”",
+        eventAsks: "Applies to every “{keys}”, asks next: which one?",
+        eventNever: "Never seen yet: asks next what it sends along",
+        eventPlain: "Comes without further values",
+        eventEvery: "Applies to every “{keys}”",
+        eventValueOnly: "Only for one particular value",
+        eventValueOnlyWait: "Not while waiting: an If / then afterwards checks which value came.",
+        eventValueOnlyLane:
+          "Not in this place: an If / then in the steps after it checks which value came.",
       },
       why: {
         self: "An entry cannot go into itself; it would repeat endlessly.",
         noCondition: "Has no state to check, only when it last fired.",
+        eventCondition:
+          "Has no state to check. What an event sends along is checked by an If / then in “Then”.",
         sensor: "A sensor only reports; it cannot be controlled.",
         measure: "A measured value cannot be controlled.",
         noAction: "The editor knows no action for this kind of entity yet.",
         sceneSensor: "A sensor cannot be set in a scene.",
         sceneMeasure: "A measured value cannot be set in a scene.",
         sceneOther: "This kind of entity cannot go into a scene.",
+        disabled: "Disabled: it goes into no flow, scene or group until you enable it.",
       },
       sign: {
         new: "Drop: {what}",
@@ -549,6 +578,32 @@ const en: MessageSchema = {
       atEnd: "At the end",
       atEndHint: "always runs, after everything else",
       inBranch: "Branch “{branch}”",
+      eventValues: {
+        loading: "Reading what Home Assistant has seen in the last {days} days …",
+        seen: "Which “{keys}”? Seen so far:",
+        only: "Only for {values}",
+        pair: "{key} is {value}",
+        onlySub: "Each choice adds an If / then in “Then” that checks the value",
+        learned: "Just came in",
+        checked: "Already checked in “Then”",
+        later: "Enter the value yourself",
+        laterSub: "“{keys}” stays empty (“Value missing”) until you enter it",
+        withoutCheck: "Without a check",
+        every: "For every “{keys}”",
+        everySub: "Only the trigger; it says that it applies to every one",
+        history:
+          "Home Assistant only knows values that came before (history of the last {days} days).",
+        failed: "HomeAce could not read the history; it only shows what comes now.",
+        learnButton:
+          "A button missing? Press it now and it shows up here. Whatever already listens to that button reacts as usual.",
+        learnOther:
+          "A value missing? Trigger it on the device now and it shows up here. Whatever already listens to the device reacts as usual.",
+        added: "“{trigger}” is in “When”.",
+        checks: "In “Then” an If / then checks: {values}. Your steps go into its “Then”.",
+        laterValues: "“{keys}” (value still missing)",
+        existsTrigger: "“{trigger}” is already in “When”.",
+        existsCheck: "This check is already in “Then”.",
+      },
     },
     when: "When",
     whenHint: "one of these triggers happens",
@@ -593,10 +648,49 @@ const en: MessageSchema = {
       menuLabel: "Block menu",
       up: "Move up",
       down: "Move down",
+      moveTo: "Move to …",
       duplicate: "Duplicate",
       disable: "Disable (kept)",
       enable: "Enable",
       remove: "Delete",
+      describe: "Description",
+      describeChange: "Change description",
+      describeNow: "“{text}”",
+      describeHint: "A note in the head, also seen when collapsed",
+      describePlaceholder: "Note briefly what happens here",
+      describeTooLong: "At most {max} characters, now {count}. Enter takes it once it is shorter.",
+    },
+    move: {
+      title: "Move “{name}”",
+      atEnd: "To the end of …",
+      section: "Section",
+      folded: "{context} · collapsed, opens then",
+      here: "It is here already; “Move up / Move down” moves it within",
+      inSelf: "Lies in this block itself",
+      sign: {
+        here: "Let go: move here",
+        section: "Let go: move to “{name}”",
+        branch: "Let go: move to “{branch}” · {context}",
+      },
+      why: {
+        self: "A block cannot go into itself.",
+        same: "It is here already",
+        actionCondition:
+          "An action checks nothing. It fits into “Then” and into branches of actions.",
+        actionTrigger:
+          "An action triggers nothing. It fits into “Then” and into branches of actions.",
+        conditionAction: "A condition can do nothing here.",
+        conditionTrigger: "A condition triggers nothing.",
+        trigger: "A trigger fits only under “When” and into “Wait until”.",
+      },
+    },
+    fold: {
+      expand: "Expand",
+      collapse: "Collapse",
+      nothing: "nothing",
+      more: "+ {count} more | + {count} more",
+      missing: "Value missing",
+      gone: "Uses what no longer exists",
     },
     mode: {
       automation: "When it triggers again while running:",
@@ -605,6 +699,11 @@ const en: MessageSchema = {
       restart: "Restart",
       queued: "Queue",
       parallel: "Parallel",
+      byBlueprint: "set by the blueprint",
+      ownValue: {
+        automation: "this automation's own value",
+        script: "this script's own value",
+      },
     },
     edit: {
       apply: "Apply",
@@ -621,6 +720,10 @@ const en: MessageSchema = {
       addRow: "Another row",
       addSentence: "Add sentence",
       noPunctuation: "You should not use punctuation in your sentence",
+      keepLastLimit: "Stays: Home Assistant needs one limit, above or below.",
+      /** On a blueprint's recipe page: why "ist" / "ist nicht" offer no setting (R36-6). */
+      stateStaysFixed:
+        "A state does not become a setting: which states exist depends on the chosen device.",
       anyStateHint: "Any state (ignoring attribute changes)",
       noValue: "empty",
     },
@@ -861,6 +964,7 @@ const en: MessageSchema = {
       options: "Options",
       addOption: "Add option",
       removeOption: "Remove option",
+      keepOneOption: "One option stays: the dropdown needs at least one.",
       hasDate: "Date",
       hasDateHint: "Ask for a date",
       hasTime: "Time",
@@ -1033,6 +1137,7 @@ const en: MessageSchema = {
     behavior: "Behavior",
     openMember: "Open “{name}”",
     addMember: "Member",
+    membersFull: "At most {count} members. Take one out to add another.",
     pickTitle: "Add a member",
     empty: "No members yet. Add them with “+ Member”.",
     emptyDrop: "No members yet. Drag fitting entities here or use “+ Member”.",
@@ -1516,7 +1621,8 @@ const en: MessageSchema = {
       "This entity has no entry in HA's registry (YAML without unique_id), so it cannot go into a folder.",
     moveTitle: "Move “{name}” to a folder",
     hint: "Click: details · Drag onto a folder or into a flow · Right click: menu",
-    hintDisabled: "Disabled: it goes into no flow until you enable it. Click: details",
+    hintDisabled:
+      "Disabled: it goes into no flow until you enable it. Click: details · Drag onto a folder · Right click: menu",
     disabled: "disabled",
     hidden: "hidden",
     member: "member",
@@ -1671,6 +1777,13 @@ const en: MessageSchema = {
   },
   /** Blueprints (0.17 scenes A1–A4). */
   blueprints: {
+    /** Why "Löschen" is greyed out (R36-12): the users of the file and its older versions. */
+    delete: {
+      usedBy: {
+        automation: "Used by 1 automation | Used by {count} automations",
+        script: "Used by 1 script | Used by {count} scripts",
+      },
+    },
     link: "From blueprint: {name}",
     kind: { automation: "Automation", script: "Script" },
     /** "Aus Blueprint …" in "+ Neu" and in a folder's context menu (useFromBlueprint). */
@@ -1793,13 +1906,22 @@ const en: MessageSchema = {
       saveNew: "Save to HA",
       savedNew: "Blueprint “{blueprint}” saved. “{name}” keeps running as before.",
       adopted: "“{name}” now runs from the blueprint.",
-      adopt: "Switch the automation to the blueprint …",
+      adopt: {
+        automation: "Switch the automation to the blueprint …",
+        script: "Switch the script to the blueprint …",
+      },
       openBlueprint: "Open blueprint",
       done: "Done",
       keep: "Keep editing",
       leaveTitle: "Discard the new blueprint?",
-      leaveText: "The blueprint isn't in Home Assistant yet. Your automation stays as it is.",
-      adoptTitle: "Switch the automation to the blueprint?",
+      leaveText: {
+        automation: "The blueprint isn't in Home Assistant yet. Your automation stays as it is.",
+        script: "The blueprint isn't in Home Assistant yet. Your script stays as it is.",
+      },
+      adoptTitle: {
+        automation: "Switch the automation to the blueprint?",
+        script: "Switch the script to the blueprint?",
+      },
       adoptConfirm: "Switch",
       adoptSame:
         "“{name}” then runs from the blueprint, exactly as now. Name, description, area, labels and folder stay. The state before is kept as a version.",
@@ -1843,6 +1965,15 @@ const en: MessageSchema = {
         required: "Release: each automation has to fill it in",
       },
       editPlace: "Edit …",
+      /** The order of the tiles inside their group (0.17.0, Fund 22) */
+      order: {
+        forward: "Move forward",
+        back: "Move back",
+        sign: "Release: put it here",
+        same: "Already stands here",
+        section: "An ingredient stays in its section.",
+        kind: "Things and places for own steps stand under “You can connect”, everything else under “Settings”.",
+      },
       droppedWithStep: "{names} went with the step.",
       removeNote: "{names} goes with it. | {names} go with it.",
       newIngredient: "New ingredient",
@@ -1859,7 +1990,47 @@ const en: MessageSchema = {
       /** A device block that names its entity by registry ID: device and entity stay fixed (0.17) */
       pinnedDevice:
         "Stays fixed on {name}. To make it swappable, use a block with an entity instead of the device.",
+      /** A device block whose entity is an ingredient: the device stays and does nothing (0.17) */
+      deviceBesideEntity:
+        "The device stays {name} but has no effect: HA only switches the entity, and the entity is swappable.",
       newThing: "New ingredient “{name}”: each automation connects its own device.",
+      slot: {
+        make: "Make it a place for own steps",
+        makeSub: "Asks next: leave it empty (standard) or keep the steps so far as the default",
+        makeAll: "Make all {count} steps here one place",
+        makeAllSub: "One place for the whole branch",
+        askTitle: "Place “{name}”",
+        askHeading: "When an automation puts nothing in",
+        empty: "Leave empty",
+        emptySub: "Standard. If nothing is put in, nothing happens here",
+        keep: "Steps so far as the default",
+        keepSub: "Left empty, it gets {steps}",
+        keepNo: "Not possible here: the steps use {names}, and a default cannot read an ingredient",
+        made: "“{name}” is now a place for own steps, as an ingredient under “{group}”.",
+        madeEmpty: "Default: empty, so nothing happens there.",
+        madeKeep: "Left empty, it gets {steps}.",
+        add: "Place for your own steps",
+        addSub: "Empty: each automation can put its own steps in here",
+        added: "New place “{name}”, as an ingredient under “{group}”. Default: empty.",
+        back: "Make it fixed steps again",
+        backSteps: "The default becomes fixed again: {steps}.",
+        backEmpty: "The default is empty: the place goes, nothing stays there.",
+        backUsers:
+          "1 automation uses the blueprint: steps it puts in here stay until it moves to the new version; then they go. | {count} automations use the blueprint: steps they put in here stay until they move to the new version; then they go.",
+        backDone: "“{name}” is fixed again: {steps}. The ingredient left the recipe.",
+        backDoneEmpty: "Place “{name}” removed. Its default was empty, nothing stands there now.",
+        leftEmpty: "Left empty: {steps}",
+        andMore: "{steps} and 1 more | {steps} and {count} more",
+        name: {
+          button: "Button {number} {press}",
+          press: {
+            short_release: "short",
+            long_press: "long",
+            double_press: "double",
+          },
+          fallback: "Own steps {number}",
+        },
+      },
       changes: "1 change | {count} changes",
       save: "Save to HA",
       blockedMissing: "1 set value is still missing. | {count} set values are still missing.",
@@ -1874,11 +2045,16 @@ const en: MessageSchema = {
         default: "New default for “{name}”",
         words: "New description for “{name}”",
         renamed: "“{name}” is now called “{to}”",
+        order: "Order of the ingredients changed",
         identity: {
           name: "New name",
           description: "New short explanation",
           author: "Author changed",
           sourceUrl: "Source changed",
+        },
+        mode: {
+          automation: "Triggered again: {mode}",
+          script: "Started again: {mode}",
         },
         step: {
           added: "Step added",
@@ -1887,6 +2063,8 @@ const en: MessageSchema = {
           toggled: "Step switched on or off",
           removed: "Step removed",
           value: "Value in the flow changed",
+          slot: "Place for own steps made",
+          unslot: "Place made fixed steps again",
         },
       },
     },
@@ -1914,7 +2092,10 @@ const en: MessageSchema = {
       clear: "Clear {name}",
       more: "+ {count}",
       missing: "still missing",
-      suggested: "Suggestion: the only match in the area",
+      suggested: {
+        home: "Suggestion: the only match in the home",
+        area: "Suggestion: the only match in “{area}”",
+      },
       ownSteps: "1 own step | {count} own steps",
       yamlLines: "1 line of YAML | {count} lines of YAML",
       yaml: {
@@ -1981,8 +2162,17 @@ const en: MessageSchema = {
         fixedOnly: "Only a fixed value works here. Type it into the tile on the right.",
         typed: "You type the value right into the tile.",
         notYet: "This is not possible here yet. The default applies.",
-        slot: "You put own steps right into the place in the flow below, with “+” inside it.",
+        slot: "A click adds it at the end of “{name}” in the flow below, or drag the row into the place.",
         device: "Device",
+        /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
+        self: {
+          automation: "this automation",
+          script: "this script",
+        },
+        selfWhy: {
+          automation: "An automation cannot start itself.",
+          script: "A script cannot start itself.",
+        },
         noArea: "No area",
       },
     },
@@ -2101,12 +2291,19 @@ const en: MessageSchema = {
         fill: "Fill in value …",
         changes: "What changes:",
         changesSince: "What changes since version {number}:",
+        changedLine: "{title}: {from} → {to}",
+        addedLine: "+ {title}: {text}",
+        removedLine: "− {title}: {text}",
         missing: "Check: {names} is missing here, the automation would stand still afterwards",
         unused: "{names}: the own value here has no effect any more in version {number}",
         lostStepsSave:
           "{names}: the own steps here no longer run in version {number}. Unticked, it stays on its version.",
         lostStepsMove:
           "{names}: version {number} no longer has the own steps here, moving drops them. The state before stays in the automation's versions.",
+        emptiedStepsSave:
+          "{names}: version {number} has an empty place where fixed steps are now. They no longer run there. Unticked, it stays on its version.",
+        emptiedStepsMove:
+          "{names}: version {number} has an empty place where fixed steps are now. After moving they no longer run until you put your own there. The state before stays in the automation's versions.",
         runningSave: "Running right now: saving ends the run",
         runningMove: "Running right now: moving ends the run",
         fits: "Fits",
@@ -2202,6 +2399,8 @@ const en: MessageSchema = {
       existsTitle: "Already there.",
       existsText:
         "A blueprint with this name exists already. Saved as a copy, the current one stays as it is.",
+      ownSameName:
+        "One of your own blueprints has the same name. This one is added under “Imported”, yours stays as it is.",
       does: "What it does",
       needs: "Needs",
       look: "Take a look",
@@ -2314,6 +2513,72 @@ const en: MessageSchema = {
       exported: "Saving “{file}”.",
     },
     /** What an entity field asks for, by domain and device class (any = the domain itself). */
+    things: {
+      binary_sensor: "on/off sensors",
+      sensor: "sensors",
+      cover: "shutters, gates or the like",
+      light: "lights",
+      switch: "switches",
+      climate: "thermostats",
+      fan: "fans",
+      lock: "locks",
+      media_player: "media players",
+      person: "people",
+      device_tracker: "trackers",
+      zone: "zones",
+      scene: "scenes",
+      script: "scripts",
+      automation: "automations",
+      input_boolean: "toggle helpers",
+      input_number: "number helpers",
+      input_select: "dropdown helpers",
+      input_datetime: "date/time helpers",
+      button: "buttons",
+      vacuum: "robot vacuums",
+      camera: "cameras",
+      alarm_control_panel: "alarm systems",
+      siren: "sirens",
+      valve: "valves",
+      humidifier: "humidifiers",
+      calendar: "calendars",
+      timer: "timers",
+      weather: "weather forecasts",
+      remote: "remotes",
+      entity: "entities",
+    },
+    thingCount: {
+      binary_sensor: "{count} on/off sensor | {count} on/off sensors",
+      sensor: "{count} sensor | {count} sensors",
+      cover: "{count} shutter, gate or the like | {count} shutters, gates or the like",
+      light: "{count} light | {count} lights",
+      switch: "{count} switch | {count} switches",
+      climate: "{count} thermostat | {count} thermostats",
+      fan: "{count} fan | {count} fans",
+      lock: "{count} lock | {count} locks",
+      media_player: "{count} media player | {count} media players",
+      person: "{count} person | {count} people",
+      device_tracker: "{count} tracker | {count} trackers",
+      zone: "{count} zone | {count} zones",
+      scene: "{count} scene | {count} scenes",
+      script: "{count} script | {count} scripts",
+      automation: "{count} automation | {count} automations",
+      input_boolean: "{count} toggle helper | {count} toggle helpers",
+      input_number: "{count} number helper | {count} number helpers",
+      input_select: "{count} dropdown helper | {count} dropdown helpers",
+      input_datetime: "{count} date/time helper | {count} date/time helpers",
+      button: "{count} button | {count} buttons",
+      vacuum: "{count} robot vacuum | {count} robot vacuums",
+      camera: "{count} camera | {count} cameras",
+      alarm_control_panel: "{count} alarm system | {count} alarm systems",
+      siren: "{count} siren | {count} sirens",
+      valve: "{count} valve | {count} valves",
+      humidifier: "{count} humidifier | {count} humidifiers",
+      calendar: "{count} calendar | {count} calendars",
+      timer: "{count} timer | {count} timers",
+      weather: "{count} weather forecast | {count} weather forecasts",
+      remote: "{count} remote | {count} remotes",
+      entity: "{count} entity | {count} entities",
+    },
     thing: {
       binary_sensor: {
         any: "an on/off sensor",
@@ -2611,6 +2876,8 @@ const en: MessageSchema = {
       deviceOnlyTile: "A device only goes into a tile",
       /** A blueprint anywhere but on a folder. */
       blueprintOnlyFolder: "A blueprint only goes onto a folder",
+      /** A block of a flow anywhere but in its own flow (0.17.0, Fund 14). */
+      blockOnlyFlow: "A block stays in its flow",
       tileTaken: "Already in “{name}”",
       tileMisfit: "Does not fit “{name}”",
       tileNoThing: "“{name}” takes nothing from the list",
@@ -2720,6 +2987,7 @@ const en: MessageSchema = {
     deleteRule: "Delete rule",
     others: "All others",
     addRule: "Rule",
+    rulesFull: "At most {count} rules. Delete one to add a new one.",
     weakHint: "{name} has only {percent}% battery left.",
     lowHint: "{name} reports “battery low”.",
     silentHint: "{name} has not reported for {since}. So this flow will probably not start.",
@@ -2912,7 +3180,12 @@ const en: MessageSchema = {
     },
   },
   /** When something is, in lists: "Heute, 23:28". */
-  moment: { today: "Today", yesterday: "Yesterday", tomorrow: "Tomorrow", at: "{day}, {time}" },
+  moment: {
+    today: "Today",
+    yesterday: "Yesterday",
+    tomorrow: "Tomorrow",
+    at: "{day}, {time}",
+  },
   picker: {
     search: "Area, device or name, e.g. terrace light",
     suggestions: "Suggestions",

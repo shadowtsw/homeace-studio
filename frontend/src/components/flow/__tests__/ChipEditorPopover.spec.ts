@@ -933,4 +933,28 @@ describe("ChipEditorPopover", () => {
     expect(required.sent()).toEqual([]);
     expect(required.isClosed()).toBe(true);
   });
+
+  it("shows a given line above the buttons (a state in a blueprint, R36-6)", async () => {
+    const { wrapper } = setup({ editor: STATES, value: "on" });
+    expect(wrapper.find("[data-chip-note]").exists()).toBe(false);
+
+    await wrapper.setProps({ note: "Ein Zustand wird keine Einstellung" });
+
+    expect(wrapper.get("[data-chip-note]").text()).toBe("Ein Zustand wird keine Einstellung");
+  });
+});
+
+describe("ChipEditorPopover: the unit beside a number", () => {
+  it("writes a unit of time HA names in words in the app's short word", () => {
+    // light.turn_on: HA says "seconds"; the test's messages give the key of the app's word
+    const { wrapper } = setup({ editor: { type: "number", unit: "seconds" }, value: 30 });
+
+    expect(wrapper.get(".chip-editor__unit").text()).toBe("flow.units.seconds");
+  });
+
+  it("leaves every other unit as HA names it", () => {
+    const { wrapper } = setup({ editor: { type: "number", unit: "°C" }, value: 21 });
+
+    expect(wrapper.get(".chip-editor__unit").text()).toBe("°C");
+  });
 });

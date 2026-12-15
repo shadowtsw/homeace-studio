@@ -95,7 +95,16 @@ describe("SwitchAsSection", () => {
     await wrapper.find("[data-switch-as-start]").trigger("click");
     expect(wrapper.emitted("start")).toHaveLength(1);
 
-    expect(mountSection(true).find("[data-switch-as-start]").attributes("disabled")).toBeDefined();
+    // Disabled switch: dimmed, a click says why and starts nothing (Fund 19)
+    const locked = mountSection(true);
+    const button = locked.find("[data-switch-as-start]");
+    expect(button.attributes("aria-disabled")).toBe("true");
+    expect(button.classes()).toContain("btn--dimmed");
+    await button.trigger("click");
+    expect(locked.emitted("start")).toBeUndefined();
+    expect(locked.find("[data-blocked-reason]").text()).toBe(
+      "Geht erst, wenn der Schalter aktiviert ist",
+    );
   });
 
   it("names the helper that shows the switch, with the way to it and back", async () => {
@@ -109,6 +118,8 @@ describe("SwitchAsSection", () => {
     await wrapper.find("[data-switch-as-open]").trigger("click");
     await wrapper.find("[data-switch-as-undo]").trigger("click");
     expect(wrapper.emitted("open")?.[0]).toEqual(["light.steckdose_stehlampe"]);
-    expect(wrapper.emitted("undo")?.[0]?.[0]).toMatchObject({ entityId: "light.steckdose_stehlampe" });
+    expect(wrapper.emitted("undo")?.[0]?.[0]).toMatchObject({
+      entityId: "light.steckdose_stehlampe",
+    });
   });
 });

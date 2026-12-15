@@ -10,6 +10,7 @@ import type {
 } from "../ha/ha.types";
 import type { Overlay } from "../overlay/overlay.model";
 import { DEMO_CONDITIONS, DEMO_TRIGGERS, demoBlockTexts } from "./demo-blocks";
+import { DEMO_EVENT_DEVICES } from "./demo-event-devices";
 import {
   DEMO_DEVICE_AUTOMATION,
   DEMO_DEVICE_SCRIPT,
@@ -81,6 +82,15 @@ export type DemoEntity = {
   lastReported?: string;
   /** Automation or script config, as automations.yaml / scripts.yaml store it. */
   config?: Record<string, unknown>;
+  /** Event entities: what HA's history keeps of their last events (Fund 18). */
+  eventHistory?: DemoEventRow[];
+};
+
+/** One event in the history of an event entity: when, its kind and what it brought besides. */
+export type DemoEventRow = {
+  minutesAgo: number;
+  eventType: string;
+  values: Record<string, string>;
 };
 
 export type DemoHome = {
@@ -123,12 +133,17 @@ function target(domain: string): HaPlatformDescription["target"] {
 }
 
 const NUMBER_PERCENT = { number: { min: 0, max: 100, unit_of_measurement: "%", mode: "slider" } };
+const TRANSITION = { number: { min: 0, max: 300, unit_of_measurement: "seconds" } };
 
 const SERVICES: HaServices = {
   light: {
     turn_on: {
       target: target("light"),
-      fields: { brightness_pct: { selector: NUMBER_PERCENT } },
+      // HA names the transition in words ("seconds"); the app writes its own "s" (0.17 review side finding)
+      fields: {
+        brightness_pct: { selector: NUMBER_PERCENT },
+        transition: { selector: TRANSITION },
+      },
     },
     turn_off: { target: target("light") },
   },
@@ -186,6 +201,7 @@ const SERVICE_TEXTS: Record<string, Record<string, string>> = {
   en: {
     "light.turn_on": "Turn on",
     "light.turn_on.brightness_pct": "Brightness",
+    "light.turn_on.transition": "Transition",
     "light.turn_off": "Turn off",
     "cover.open_cover": "Open",
     "cover.close_cover": "Close",
@@ -213,6 +229,7 @@ const SERVICE_TEXTS: Record<string, Record<string, string>> = {
   de: {
     "light.turn_on": "Einschalten",
     "light.turn_on.brightness_pct": "Helligkeit",
+    "light.turn_on.transition": "Übergang",
     "light.turn_off": "Ausschalten",
     "cover.open_cover": "Öffnen",
     "cover.close_cover": "Schließen",
@@ -324,6 +341,7 @@ function withAttributes({
 /** Devices the flows refer to. They are not listed themselves, but give the chips their names. */
 const MOTION = { device: "Terrace motion sensor", areaId: "terrace" };
 const DOOR = { device: "Front door sensor", areaId: "hallway" };
+const HALL_SWITCH = { device: "Hallway switch", areaId: "hallway" };
 const IRRIGATION = { device: "Lawn irrigation", areaId: "garden" };
 const INVERTER = { device: "Inverter", areaId: "garage" };
 const powerStripOutlet = (outlet: number) => ({
@@ -412,6 +430,31 @@ const DEVICES: DemoEntity[] = [
     attributes: {
       device_class: "occupancy",
     },
+  }),
+  // Event entities (finding 11): the state is when the last event came, the attribute what it was.
+  // A wall switch through Zigbee2MQTT sends raw words, which HA shows raw too.
+  withAttributes({
+    entity: sensor({
+      entityId: "event.hallway_switch_action",
+      name: "Hallway switch Action",
+      state: new Date(Date.now() - 9_000).toISOString(),
+      place: HALL_SWITCH,
+    }),
+    attributes: {
+      device_class: "button",
+      event_type: "2_short_release",
+      event_types: ["1_short_release", "2_short_release", "1_long_press", "2_long_press"],
+    },
+  }),
+  // Never rung since HA started: no event yet, so the state is "unknown"
+  withAttributes({
+    entity: sensor({
+      entityId: "event.front_door_bell",
+      name: "Front door sensor Doorbell",
+      state: "unknown",
+      place: DOOR,
+    }),
+    attributes: { device_class: "doorbell", event_type: null, event_types: ["ring"] },
   }),
   withAttributes({
     entity: sensor({
@@ -1480,6 +1523,7 @@ export function createDemoHome(now = Date.now()): DemoHome {
     ],
     entities: structuredClone([
       ...DEVICES.map(inEntityFolder),
+      ...DEMO_EVENT_DEVICES,
       DEMO_PHONE,
       ...AUTOMATIONS,
       DEMO_DEVICE_AUTOMATION,

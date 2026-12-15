@@ -529,3 +529,22 @@ describe("fields HA takes a default for", () => {
     expect(editOf(action({ stop: "Ende", error: false }), "error").value).toBe(false);
   });
 });
+
+describe("the last limit of a numeric state (R36-6)", () => {
+  it("keeps „Entfernen“ grey on the only limit, with the reason; with both either may go", () => {
+    for (const block of [
+      trigger({ trigger: "numeric_state", entity_id: "sensor.lux", below: 30 }),
+      condition({ condition: "numeric_state", entity_id: "sensor.lux", below: 30 }),
+    ]) {
+      expect(editOf(block, "below")).toMatchObject({ isRemovable: true, keepReason: "lastLimit" });
+    }
+    const both = trigger({
+      trigger: "numeric_state",
+      entity_id: "sensor.lux",
+      above: 5,
+      below: 30,
+    });
+    expect(editOf(both, "below").keepReason).toBeUndefined();
+    expect(editOf(both, "above").keepReason).toBeUndefined();
+  });
+});

@@ -3,13 +3,15 @@ import { describe, expect, it } from "vitest";
 import { inputRef } from "@/core/blueprints/tree";
 import type { Ingredient, Recipe } from "@/core/blueprints/recipe";
 import type { DisplayBlock } from "@/types/editor";
+import { stateWord, type StateLookup, type StateText } from "@/utils/flow/stateWords";
 import type { FlowTexts } from "@/utils/flow/toDisplayFlow";
 
-import { fixedPlacesIn, selectorForEdit } from "../ownPlaces";
+import { fixedPlacesIn, isFixedState, selectorForEdit } from "../ownPlaces";
 import {
   markOf,
   markedFlow,
   placesIn,
+  placesOfIngredient,
   recipeDisplayFlow,
   targetKeysOf,
   unmarkedFlow,
@@ -117,7 +119,7 @@ describe("a recipe's flow in the flow view", () => {
     expect((flow.actions as unknown[])[3]).toEqual({ homeace_slot: "steps" });
     expect((flow.actions as unknown[])[2]).toEqual({
       choose: [],
-      default: [{ homeace_slot: "steps" }],
+      default: [{ homeace_slot: "steps", homeace_slot_form: "whole" }],
     });
     // The recipe itself stays as it is
     expect((recipe.flow.actions as unknown[])[1]).toEqual({ delay: inputRef("wait") });
@@ -155,6 +157,58 @@ describe("a recipe's flow in the flow view", () => {
       "steps",
       "steps",
     ]);
+  });
+});
+
+describe("places for own steps as steps of their own (0.17-Fund 15)", () => {
+  const withPlace = (flow: Recipe["flow"]): Recipe => ({ ...recipe, flow });
+
+  it("shows `- sequence: !input x` as the place itself and writes it back the same", () => {
+    const flow = {
+      actions: [{ action: "script.a" }, { sequence: inputRef("steps") }],
+    };
+    const marked = markedFlow(withPlace(flow));
+    expect((marked.actions as unknown[])[1]).toEqual({
+      homeace_slot: "steps",
+      homeace_slot_form: "sequence",
+    });
+    expect(unmarkedFlow(marked)).toEqual(flow);
+    const display = recipeDisplayFlow({
+      recipe: withPlace(flow),
+      entityNames: {},
+      catalog: null,
+      texts,
+    });
+    expect(display.actions[1]).toMatchObject({ slot: "steps", chips: [] });
+  });
+
+  it("alone in its list it stays a step of its own; a whole list stays the input", () => {
+    const single = { actions: [{ sequence: inputRef("steps") }] };
+    expect(unmarkedFlow(markedFlow(withPlace(single)))).toEqual(single);
+    // oxlint-disable-next-line unicorn/no-thenable
+    const whole = { actions: [{ if: [], then: inputRef("steps") }] };
+    expect(unmarkedFlow(markedFlow(withPlace(whole)))).toEqual(whole);
+  });
+
+  it("a whole list with a step added next to it becomes a step of its own (no list in a list)", () => {
+    // oxlint-disable-next-line unicorn/no-thenable
+    const marked = markedFlow(withPlace({ actions: [{ if: [], then: inputRef("steps") }] }));
+    const then = (marked.actions as Record<string, unknown[]>[])[0]?.then ?? [];
+    then.push({ action: "script.a" });
+    expect(unmarkedFlow(marked)).toEqual({
+      // oxlint-disable-next-line unicorn/no-thenable
+      actions: [{ if: [], then: [{ sequence: inputRef("steps") }, { action: "script.a" }] }],
+    });
+  });
+
+  it("a sequence with more than the place stays a sequence", () => {
+    const flow = { actions: [{ sequence: inputRef("steps"), alias: "Danach" }] };
+    const marked = markedFlow(withPlace(flow));
+    expect((marked.actions as unknown[])[0]).toEqual({
+      sequence: [{ homeace_slot: "steps", homeace_slot_form: "whole" }],
+      alias: "Danach",
+    });
+    expect(unmarkedFlow(marked)).toEqual(flow);
   });
 });
 
@@ -297,6 +351,33 @@ describe("sentences of a recipe's flow (0.17 demo finding 5)", () => {
     expect(recipeDisplayFlow(options).triggers[0]?.pinnedDevice).toBeUndefined();
     expect(display.conditions[0]?.pinnedDevice).toBeUndefined();
   });
+
+  it("names the device that stays beside an entity ingredient and does nothing (Demo-Fund 1)", () => {
+    const conditions = devices.flow.conditions as object[];
+    const beside: Recipe = {
+      ...devices,
+      flow: { ...devices.flow, conditions: [{ ...conditions[0], device_id: "dev_floor" }] },
+    };
+    const display = recipeDisplayFlow({
+      ...options,
+      recipe: beside,
+      deviceNames: { dev_floor: "Floor lamp" },
+    });
+
+    expect(display.conditions[0]?.deviceBesideEntity).toBe("Floor lamp");
+    expect(display.conditions[0]?.pinnedDevice).toBeUndefined();
+    // A saved blueprint whose device is a place, and a fixed entity: no hint
+    expect(recipeDisplayFlow(options).conditions[0]?.deviceBesideEntity).toBeUndefined();
+    const fixedEntity: Recipe = {
+      ...beside,
+      flow: {
+        ...beside.flow,
+        conditions: [{ ...conditions[0], device_id: "dev_floor", entity_id: "light.floor" }],
+      },
+    };
+    const fixed = recipeDisplayFlow({ ...options, recipe: fixedEntity });
+    expect(fixed.conditions[0]?.deviceBesideEntity).toBeUndefined();
+  });
 });
 
 describe("an edited flow back to places", () => {
@@ -349,6 +430,44 @@ describe("fixed values of an own blueprint", () => {
     expect(paths.every((path) => !path.startsWith("conditions.0"))).toBe(true);
   });
 
+  it("offers values with two kinds as the fixed kind (R36-6: „unter 30“, „um 07:00:00“)", () => {
+    const twoKinds: Recipe = {
+      ...recipe,
+      ingredients: [],
+      flow: {
+        triggers: [
+          { trigger: "numeric_state", entity_id: "sensor.lux", below: 30 },
+          { trigger: "time", at: "07:00:00" },
+          { trigger: "time", at: ["07:00:00", "08:00:00"] },
+          { trigger: "numeric_state", entity_id: "sensor.lux", above: "sensor.limit" },
+          { trigger: "state", entity_id: "light.flur", to: "on" },
+        ],
+        conditions: [{ condition: "time", after: "06:30:00" }],
+        actions: [],
+      },
+    };
+    const display = recipeDisplayFlow({ recipe: twoKinds, entityNames: {}, catalog: null, texts });
+    const fixed = fixedPlacesIn(display);
+
+    expect(fixed.map((place) => [place.path, place.selector.kind])).toEqual([
+      ["triggers.0.below", "number"],
+      ["triggers.1.at", "time"],
+      ["conditions.0.after", "time"],
+    ]);
+    // Several times stay fixed; a value of an entity is a thing (R36-7); a state stays fixed
+    const paths = fixed.map((place) => place.path);
+    expect(paths).not.toContain("triggers.2.at");
+    expect(paths).not.toContain("triggers.3.above");
+    expect(paths).not.toContain("triggers.4.to");
+
+    // The recipe page says why a state stays fixed (owner 13.12.: "ja ok"); a number never does
+    const chips = display.triggers.flatMap((block) => block.chips);
+    const stateChip = chips.find((chip) => chip.edit?.path.join(".") === "triggers.4.to");
+    const numberChip = chips.find((chip) => chip.edit?.path.join(".") === "triggers.0.below");
+    expect(stateChip?.edit && isFixedState(stateChip.edit)).toBe(true);
+    expect(numberChip?.edit && isFixedState(numberChip.edit)).toBe(false);
+  });
+
   it("gives each editor HA's selector, none for rows and things", () => {
     const edit = (editor: unknown) => ({ path: ["x"], title: "x", editor }) as never;
     expect(selectorForEdit(edit({ type: "number", min: 0, max: 100, unit: "%" }))).toEqual({
@@ -358,5 +477,80 @@ describe("fixed values of an own blueprint", () => {
     expect(selectorForEdit(edit({ type: "choice", options: [] }))).toBeNull();
     expect(selectorForEdit(edit({ type: "entity" }))).toBeNull();
     expect(selectorForEdit(edit({ type: "duration" }))).toEqual({ kind: "duration", options: {} });
+  });
+});
+
+describe("HA's words for the states of an ingredient (review finding R36-5)", () => {
+  // A water sensor as an ingredient: its selector names the device class, like a made blueprint
+  const wet: Recipe = {
+    ...recipe,
+    ingredients: [
+      ingredient({
+        key: "wet",
+        name: "Wassersensor",
+        selector: {
+          kind: "entity",
+          options: { filter: [{ domain: "binary_sensor", device_class: "moisture" }] },
+        },
+      }),
+    ],
+    flow: {
+      mode: "single",
+      triggers: [{ trigger: "state", entity_id: inputRef("wet"), to: "on" }],
+      conditions: [],
+      actions: [],
+    },
+  };
+  const lookup: StateLookup = {
+    words: {
+      "binary_sensor.moisture": { on: "Nass", off: "Trocken" },
+      "binary_sensor.door": { on: "Geöffnet", off: "Geschlossen" },
+      binary_sensor: { on: "Ein", off: "Aus" },
+    },
+    attributes: {},
+    placesOf: (entityId) => (entityId === "binary_sensor.haustuer" ? ["binary_sensor.door"] : []),
+  };
+  const stateText: StateText = ({ state, of }) =>
+    (of ? stateWord({ state, of, lookup }) : null) ?? state;
+  const shown = (of: Recipe, ingredientValue?: (key: string) => unknown): string[] => {
+    const flow = recipeDisplayFlow({
+      recipe: of,
+      entityNames: {},
+      texts,
+      catalog: null,
+      stateText,
+      ingredientValue,
+    });
+    return [...flow.triggers, ...flow.conditions, ...flow.actions].flatMap((block) =>
+      block.chips.map((chip) => chip.text),
+    );
+  };
+
+  it("an empty ingredient reads the words of the device class its selector allows", () => {
+    expect(shown(wet)).toContain("Nass");
+    expect(shown(wet)).not.toContain("on");
+  });
+
+  it("the entity filled in wins over the selector", () => {
+    expect(shown(wet, () => "binary_sensor.haustuer")).toContain("Geöffnet");
+  });
+
+  it("a selector with only a domain reads the domain's words", () => {
+    const anyBinary = {
+      ...wet,
+      ingredients: [
+        ingredient({
+          key: "wet",
+          selector: { kind: "entity", options: { domain: "binary_sensor" } },
+        }),
+      ],
+    };
+    expect(shown(anyBinary)).toContain("Ein");
+  });
+
+  it("knows the places of an ingredient, the device class before the domain", () => {
+    expect(placesOfIngredient(wet.ingredients[0]!)).toEqual([
+      ["binary_sensor.moisture", "binary_sensor"],
+    ]);
   });
 });

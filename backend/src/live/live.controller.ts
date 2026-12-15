@@ -1,5 +1,5 @@
 import { Controller, Sse, type MessageEvent } from "@nestjs/common";
-import { interval, map, merge, type Observable } from "rxjs";
+import { defer, finalize, interval, map, merge, type Observable } from "rxjs";
 
 import { LiveService } from "./live.service";
 
@@ -10,6 +10,10 @@ export const LIVE_MESSAGE = {
   changed: "changed",
   /** An event of HA was too large to read and was skipped: the UI may miss a change. */
   skipped: "skipped",
+  /** A run of one automation or script started or ended: only its run history reloads. */
+  run: "run",
+  /** Values of entities changed: the open entity list and details apply them in place. */
+  states: "states",
   ping: "ping",
 } as const;
 
@@ -25,21 +29,42 @@ export class LiveController {
 
   /**
    * Server-sent events: a default "message" event with `{ "type": "changed", "seq": n }` after relevant
-   * changes in HA, `{ "type": "skipped", "seq": n }` after an event too large to read, and a "ping"
-   * event as heartbeat. The browser reconnects on its own.
+   * changes in HA, `{ "type": "skipped", "seq": n }` after an event too large to read,
+   * `{ "type": "run", "entityId": "automation.x", "seq": n }` after a run of that automation or script
+   * started or ended, `{ "type": "states", "states": [...], "isTrimmed": false, "seq": n }` with the
+   * values of entities changed meanwhile (at most every 2 s, only while a stream is open), and a
+   * "ping" event as heartbeat. The browser reconnects on its own.
    */
   @Sse("events")
   events(): Observable<MessageEvent> {
+    // Values are collected only while a browser listens (0.17-Fund 12)
+    return defer(() => {
+      this.live.listen();
+      return this.messages().pipe(finalize(() => this.live.unlisten()));
+    });
+  }
+
+  private messages(): Observable<MessageEvent> {
     const changes = this.live.changes$.pipe(
       map((): MessageEvent => ({ data: { type: LIVE_MESSAGE.changed, seq: ++this.sequence } })),
     );
     const skips = this.live.skipped$.pipe(
       map((): MessageEvent => ({ data: { type: LIVE_MESSAGE.skipped, seq: ++this.sequence } })),
     );
+    const runs = this.live.runs$.pipe(
+      map((entityId): MessageEvent => ({
+        data: { type: LIVE_MESSAGE.run, entityId, seq: ++this.sequence },
+      })),
+    );
+    const states = this.live.states$.pipe(
+      map(({ states: values, isTrimmed }): MessageEvent => ({
+        data: { type: LIVE_MESSAGE.states, states: values, isTrimmed, seq: ++this.sequence },
+      })),
+    );
     const heartbeat = interval(HEARTBEAT_MS).pipe(
       map((): MessageEvent => ({ type: LIVE_MESSAGE.ping, data: "" })),
     );
 
-    return merge(changes, skips, heartbeat);
+    return merge(changes, skips, runs, states, heartbeat);
   }
 }

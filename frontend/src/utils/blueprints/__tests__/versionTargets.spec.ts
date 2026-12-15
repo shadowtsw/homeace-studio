@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 
+import { makeSlot } from "@/core/blueprints/ownEdit";
 import { INGREDIENT_ROLE, type Ingredient, type Recipe } from "@/core/blueprints/recipe";
 import type { OwnVersionRow } from "@/services/blueprintsService";
 
 import {
   TARGET_HINT,
   changesSince,
+  emptiedPlaces,
+  isBehind,
   planNotices,
   sameNotices,
   startPicks,
@@ -134,10 +137,53 @@ describe("version targets", () => {
   });
 });
 
+describe("a new empty place where fixed steps were (0.17-Fund 15)", () => {
+  // oxlint-disable-next-line unicorn/no-thenable
+  const branch = { if: [], then: [{ event: "a" }, { event: "b" }] };
+  const v1 = { ...recipe(), flow: { actions: [branch] } } as Recipe;
+  const v2 = (wanted: { from: number; count: number; keepSteps?: boolean }): Recipe => {
+    const made = makeSlot(v1, { listPath: "actions.0.then", name: "Taste 1 kurz", ...wanted });
+    if (!made.isOk) throw new Error(made.problem);
+    return made.recipe;
+  };
+  const rowsFor = (next: Recipe) =>
+    targetRows({
+      plan: [{ entityId: "automation.taste", missing: [], unused: [], number: 1 }],
+      next,
+      before: () => v1,
+      running: new Set(),
+    });
+
+  it("B (empty): says the fixed steps stop there and does not pick the row at the start", () => {
+    const rows = rowsFor(v2({ from: 0, count: 2 }));
+    expect(rows[0]?.hints).toEqual([{ kind: TARGET_HINT.emptiedSteps, names: ["Taste 1 kurz"] }]);
+    expect(startPicks(rows).size).toBe(0);
+  });
+
+  it("A (added next to the steps) and C (steps as the default) take nothing away", () => {
+    expect(emptiedPlaces(v2({ from: 2, count: 0 }), v1)).toEqual([]);
+    expect(emptiedPlaces(v2({ from: 0, count: 2, keepSteps: true }), v1)).toEqual([]);
+    expect(rowsFor(v2({ from: 2, count: 0 }))[0]?.hints).toEqual([{ kind: TARGET_HINT.fits }]);
+  });
+
+  it("a place the old version had already is no news", () => {
+    const next = v2({ from: 0, count: 2 });
+    expect(emptiedPlaces(next, next)).toEqual([]);
+  });
+});
+
 describe("plan notices (said before saving)", () => {
   const t = (key: string, params: Record<string, unknown>, plural?: number) =>
     `${key} ${JSON.stringify(params)}${plural === undefined ? "" : ` #${plural}`}`;
-  const plan = { rows: [], next: 3, outside: null, dropping: [] };
+  const plan = {
+    rows: [],
+    next: 3,
+    outside: null,
+    dropping: [],
+    current: 2,
+    currentRecipe: null,
+    fileHash: "now",
+  };
 
   it("says nothing for a plain save or before the plan is there", () => {
     expect(planNotices({ plan, t })).toEqual([]);
@@ -154,5 +200,17 @@ describe("plan notices (said before saving)", () => {
     expect(sameNotices(notices, notices.slice())).toBe(true);
     expect(sameNotices(notices, notices.slice(1))).toBe(false);
     expect(sameNotices([], [])).toBe(true);
+  });
+
+  it("says first that saving overwrites what the file holds since the draft started (R36-1/2)", () => {
+    const notices = planNotices({ plan: { ...plan, outside: 2 }, t, baseHash: "before" });
+
+    expect(notices.map((notice) => notice.kind)).toEqual(["behind", "outside"]);
+    expect(notices[0]?.text).toBe("save.remoteChanged {}");
+    expect(isBehind({ plan, baseHash: "now" })).toBe(false);
+    // Unknown on either side (HA could not hand the file back, a draft before 0.17.0): nothing
+    expect(isBehind({ plan: { ...plan, fileHash: null }, baseHash: "before" })).toBe(false);
+    expect(isBehind({ plan, baseHash: null })).toBe(false);
+    expect(isBehind({ plan: null, baseHash: "before" })).toBe(false);
   });
 });

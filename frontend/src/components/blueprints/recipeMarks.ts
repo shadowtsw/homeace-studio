@@ -60,6 +60,11 @@ export type SlotSteps = {
   set: (key: string, steps: Record<string, unknown>[] | undefined) => void;
   /** The ingredient of a place, for its selector. */
   ingredientOf: (key: string) => Ingredient | null;
+  /**
+   * What a place runs when nothing is set, in words ("Leer gelassen: „…““, 0.17-Fund 15); null
+   * for an empty default.
+   */
+  defaultText?: (key: string) => string | null;
 };
 
 export const SLOT_STEPS: InjectionKey<SlotSteps> = Symbol("slotSteps");

@@ -4,7 +4,7 @@ import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
 import type { Ingredient } from "@/core/blueprints/recipe";
 import de from "@/locales/de";
 
-import { selectorWordKey } from "../ingredientText";
+import { selectorWordKey, thingListKey } from "../ingredientText";
 
 const ingredient = (kind: string, options: Record<string, unknown>): Ingredient =>
   ({
@@ -50,11 +50,33 @@ describe("selectorWordKey", () => {
     ).toBe("blueprints.thing.binary_sensor.any");
   });
 
-  it("keeps the plain word for several domains, lists, unknown domains and no filter", () => {
-    expect(selectorWordKey(ingredient("entity", { filter: { domain: ["light", "switch"] } }))).toBe(
-      "blueprints.selector.entity",
+  it("names a list by the domain its things share, else as entities (R36-9: two lamps)", () => {
+    const lamps = selectorWordKey(
+      ingredient("entity", { filter: [{ domain: "light" }], multiple: true }),
     );
-    expect(selectorWordKey(ingredient("entity", { domain: "light", multiple: true }))).toBe(
+    expect(lamps).toBe("blueprints.things.light");
+    expect(textOf(lamps)).toBe("Lampen");
+    // A list of motion sensors: the domain's word, the device class has no plural of its own
+    expect(
+      selectorWordKey(
+        ingredient("entity", {
+          filter: [{ domain: "binary_sensor", device_class: "motion" }],
+          multiple: true,
+        }),
+      ),
+    ).toBe("blueprints.things.binary_sensor");
+    expect(
+      selectorWordKey(
+        ingredient("entity", { filter: { domain: ["light", "switch"] }, multiple: true }),
+      ),
+    ).toBe("blueprints.things.entity");
+    expect(selectorWordKey(ingredient("entity", { multiple: true }))).toBe(
+      "blueprints.things.entity",
+    );
+  });
+
+  it("keeps the plain word for several domains, unknown domains and no filter", () => {
+    expect(selectorWordKey(ingredient("entity", { filter: { domain: ["light", "switch"] } }))).toBe(
       "blueprints.selector.entity",
     );
     expect(selectorWordKey(ingredient("entity", { domain: "constructor" }))).toBe(
@@ -72,6 +94,11 @@ describe("selectorWordKey", () => {
       expect(selectorWordKey(ingredient("entity", { domain }))).toBe(
         `blueprints.thing.${domain}.any`,
       );
+      // Several of them: the word without and with a number
+      const list = selectorWordKey(ingredient("entity", { domain, multiple: true }));
+      expect(list).toBe(`blueprints.things.${domain}`);
+      expect(typeof textOf(list)).toBe("string");
+      expect(textOf(thingListKey({ domain, isCounted: true }))).toMatch(/\{count\}/);
     }
   });
 });

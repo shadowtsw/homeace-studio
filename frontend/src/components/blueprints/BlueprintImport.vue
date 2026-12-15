@@ -156,14 +156,19 @@
                 </span>
               </p>
               <p
-                v-if="importStore.preview?.exists"
+                v-if="importStore.preview?.exists || isNamedLikeOwn"
                 class="blueprint-import__note blueprint-import__note--info"
                 data-import-exists
               >
                 <span class="mdi mdi-sync" />
                 <span>
                   <b>{{ t("blueprints.import.existsTitle") }}</b>
-                  {{ t("blueprints.import.existsText") }}
+                  <template v-if="importStore.preview?.exists">
+                    {{ t("blueprints.import.existsText") }}
+                  </template>
+                  <span v-if="isNamedLikeOwn" data-import-own-same-name>
+                    {{ t("blueprints.import.ownSameName") }}
+                  </span>
                 </span>
               </p>
             </template>
@@ -283,7 +288,7 @@ import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import { useFileDragNearby } from "@/composables/dragDrop/useFileDragNearby";
-import { sourceHost } from "@/utils/blueprints/blueprintList";
+import { hasOwnNamed, sourceHost } from "@/utils/blueprints/blueprintList";
 import { refusalText } from "@/utils/blueprints/gateProblemText";
 
 import CardColumns from "@/components/common/CardColumns.vue";
@@ -313,6 +318,12 @@ const isPreview = computed(() => importStore.stage === "preview");
 const checked = computed(() => importStore.preview);
 /** The author names Home Assistant's folder or the one of own blueprints; it goes to "imported". */
 const reservedFolder = computed(() => importStore.preview?.reservedFolder ?? null);
+
+/** Named like an own blueprint: it goes to "Importiert" next to it, the own one is never replaced. */
+const isNamedLikeOwn = computed(() => {
+  const preview = importStore.preview;
+  return preview?.isOk === true && hasOwnNamed(blueprints.rows, preview.recipe);
+});
 
 watch(isPreview, () => (isConfirmingReplace.value = false));
 

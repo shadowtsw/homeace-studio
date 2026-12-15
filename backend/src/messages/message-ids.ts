@@ -204,6 +204,7 @@ export const MESSAGE_ID = {
   blueprintInUse: "BLUEPRINT_IN_USE",
   blueprintSaved: "BLUEPRINT_SAVED",
   blueprintDeleted: "BLUEPRINT_DELETED",
+  blueprintCopyRestored: "BLUEPRINT_COPY_RESTORED",
   blueprintValuesInvalid: "BLUEPRINT_VALUES_INVALID",
   blueprintValuesMissing: "BLUEPRINT_VALUES_MISSING",
   blueprintNotUsed: "BLUEPRINT_NOT_USED",

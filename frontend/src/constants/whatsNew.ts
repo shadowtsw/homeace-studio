@@ -5,10 +5,19 @@ export type LocalizedText = Record<AppLocale, string>;
 
 /**
  * Where "Zeigen" takes the user: the settings window ("Über HomeAce", "Allgemein" or "Aussehen"),
- * the helpers, scenes or entities in the list, or the check-up (its cards, or the battery card).
+ * the helpers, scenes or entities in the list, the check-up (its cards, or the battery card), or the
+ * Blueprints page.
  */
 export type WhatsNewTarget =
-  "settings" | "general" | "appearance" | "helpers" | "scenes" | "entities" | "checkup" | "battery";
+  | "settings"
+  | "general"
+  | "appearance"
+  | "helpers"
+  | "scenes"
+  | "entities"
+  | "checkup"
+  | "battery"
+  | "blueprints";
 
 export type WhatsNewItem = {
   /** MDI icon class, e.g. "mdi-gift-outline". */
@@ -39,6 +48,116 @@ export const RELEASES_URL = "https://github.com/shadowtsw/homeace-studio/release
  * an entry).
  */
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
+  {
+    version: "0.17.0",
+    items: [
+      {
+        icon: "mdi-floor-plan",
+        title: {
+          de: "Blueprints lesen, verwenden und holen",
+          en: "Read, use and get blueprints",
+          fr: "Lire, utiliser et récupérer des blueprints",
+          es: "Leer, usar y traer blueprints",
+          ru: "Читать, использовать и получать проекты",
+        },
+        text: {
+          de: "Jede Blueprint liest sich in Worten. „Verwenden“ macht daraus eine Automation oder ein Skript, „Blueprint holen“ bringt neue per Link, Datei oder Text.",
+          en: "Every blueprint reads in plain words. “Use” turns it into an automation or a script, and “Get blueprint” brings new ones from a link, a file or a text.",
+          fr: "Chaque blueprint se lit en mots simples. « Utiliser » en fait une automatisation ou un script, et « Récupérer un blueprint » en apporte de nouveaux depuis un lien, un fichier ou un texte.",
+          es: "Cada blueprint se lee con palabras sencillas. «Usar» lo convierte en una automatización o un script, y «Traer blueprint» trae nuevos desde un enlace, un archivo o un texto.",
+          ru: "Каждый проект читается простыми словами. «Использовать» делает из него автоматизацию или скрипт, а «Получить проект» приносит новые по ссылке, из файла или текста.",
+        },
+        show: "blueprints",
+      },
+      {
+        icon: "mdi-pencil-ruler",
+        title: {
+          de: "Eigene Blueprints aus deinen Automationen",
+          en: "Your own blueprints from your automations",
+          fr: "Vos propres blueprints à partir de vos automatisations",
+          es: "Tus propios blueprints a partir de tus automatizaciones",
+          ru: "Свои проекты из ваших автоматизаций",
+        },
+        text: {
+          de: "„Blueprint daraus machen“ macht aus einer Automation eine eigene Blueprint, die Automation bleibt. Danach änderst du Ablauf, Modus und was jeder selbst wählt.",
+          en: "“Make a blueprint from it” turns an automation into your own blueprint, and the automation stays. Then change its flow, its mode and what everyone picks.",
+          fr: "« En faire un blueprint » transforme une automatisation en votre propre blueprint, et l'automatisation reste. Ensuite, modifiez le déroulement, le mode et ce que chacun choisit.",
+          es: "«Crear un blueprint a partir de esto» convierte una automatización en tu propio blueprint, y la automatización se queda. Después cambias el flujo, el modo y lo que elige cada uno.",
+          ru: "«Сделать из этого проект» превращает автоматизацию в ваш собственный проект, а автоматизация остаётся. Потом можно менять логику, режим и то, что каждый выбирает сам.",
+        },
+      },
+      {
+        icon: "mdi-history",
+        title: {
+          de: "Versionen eigener Blueprints",
+          en: "Versions of your own blueprints",
+          fr: "Versions de vos propres blueprints",
+          es: "Versiones de tus propios blueprints",
+          ru: "Версии своих проектов",
+        },
+        text: {
+          de: "Jedes Speichern gibt eine neue Version, und du wählst, welche Automationen mitgehen. Die anderen laufen auf ihrer Version weiter, auch ohne HomeAce.",
+          en: "Every save gives a new version, and you choose which automations move along. The others keep running on their version, also without HomeAce.",
+          fr: "Chaque enregistrement donne une nouvelle version, et vous choisissez quelles automatisations suivent. Les autres continuent sur leur version, même sans HomeAce.",
+          es: "Cada guardado da una nueva versión, y eliges qué automatizaciones la siguen. Las demás siguen funcionando con su versión, también sin HomeAce.",
+          ru: "Каждое сохранение даёт новую версию, и вы выбираете, какие автоматизации переходят на неё. Остальные работают на своей версии дальше, даже без HomeAce.",
+        },
+      },
+      {
+        icon: "mdi-share-variant-outline",
+        title: {
+          de: "Eigene Blueprints teilen",
+          en: "Share your own blueprints",
+          fr: "Partager vos propres blueprints",
+          es: "Compartir tus propios blueprints",
+          ru: "Делиться своими проектами",
+        },
+        text: {
+          de: "„Teilen“ zeigt zuerst, was Persönliches drinsteckt, etwa feste Geräte, Adressen oder Schlüssel. Danach exportierst du als Datei oder kopierst als Text.",
+          en: "“Share” first shows what is personal in it, such as fixed devices, addresses or keys. Then export it as a file or copy it as text.",
+          fr: "« Partager » montre d'abord ce qu'il contient de personnel, comme des appareils fixes, des adresses ou des clés. Ensuite, exportez-le en fichier ou copiez-le en texte.",
+          es: "«Compartir» muestra primero lo que tiene de personal, como dispositivos fijos, direcciones o claves. Después lo exportas como archivo o lo copias como texto.",
+          ru: "«Поделиться» сначала показывает, что в нём личного: фиксированные устройства, адреса или ключи. Затем экспортируйте его файлом или скопируйте текстом.",
+        },
+      },
+      {
+        icon: "mdi-function-variant",
+        title: {
+          de: "Formeln in Worten und „Je nachdem“",
+          en: "Formulas in words and “Depending on”",
+          fr: "Des formules en mots et « Selon »",
+          es: "Fórmulas con palabras y «Según»",
+          ru: "Формулы словами и «В зависимости от»",
+        },
+        text: {
+          de: "Formeln liest du im Ablauf als Worte, samt „Ergebnis jetzt“. Beim Ausfüllen einer Blueprint wählt „Je nachdem“ einen Wert nach Bedingungen.",
+          en: "Formulas read as words in the flow, with “Result now”. When you fill in a blueprint, “Depending on” picks a value by conditions.",
+          fr: "Les formules se lisent en mots dans le déroulement, avec « Résultat maintenant ». En remplissant un blueprint, « Selon » choisit une valeur d'après des conditions.",
+          es: "Las fórmulas se leen con palabras en el flujo, con «Resultado ahora». Al rellenar un blueprint, «Según» elige un valor por condiciones.",
+          ru: "Формулы в логике читаются словами, с «Результат сейчас». При заполнении проекта «В зависимости от» выбирает значение по условиям.",
+        },
+      },
+      {
+        icon: "mdi-calendar-clock",
+        title: {
+          de: "Zeitpläne, Template-Sensoren, Schalter als Leuchte",
+          en: "Schedules, template sensors, switches as lights",
+          fr: "Plannings, capteurs modèles, interrupteurs comme lumières",
+          es: "Horarios, sensores de plantilla, interruptores como luces",
+          ru: "Расписания, шаблонные датчики, выключатели как освещение",
+        },
+        text: {
+          de: "Zeitplan-Helfer bekommen einen Wochenplan zum Ziehen, Template-Sensoren legst du hier an. „Als Leuchte, Abdeckung … anzeigen …“ zeigt einen Schalter in Home Assistant als Leuchte.",
+          en: "Schedule helpers get a weekly plan to drag in, and you create template sensors right here. “Show as light, cover …” shows a switch in Home Assistant as a light.",
+          fr: "Les entrées Planning ont un planning de la semaine où l'on glisse des blocs, et vous créez ici les capteurs modèles. « Afficher comme lumière, ouverture … » montre un interrupteur comme une lumière dans Home Assistant.",
+          es: "Los ayudantes de horario tienen un plan semanal en el que arrastras bloques, y creas aquí los sensores de plantilla. «Mostrar como luz, persiana …» muestra un interruptor como luz en Home Assistant.",
+          ru: "У «Расписания» есть недельный план с блоками для перетаскивания, а шаблонные датчики создаются прямо здесь. «Показывать как освещение, ограждающее устройство …» покажет выключатель в Home Assistant как освещение.",
+        },
+        show: "helpers",
+      },
+    ],
+    more: 21,
+  },
   {
     version: "0.16.4",
     items: [

@@ -1,5 +1,6 @@
 import type { ComputedRef, InjectionKey, Ref } from "vue";
 
+import type { FlowFolds } from "@/composables/flow/useFlowFolds";
 import type { AddTarget, ChipEdit, DisplayBlock } from "@/types/editor";
 import type { BlockRunState } from "@/utils/runs/runStates";
 
@@ -18,10 +19,20 @@ export type FlowEditing = {
   openBlockMenu: (options: { block: DisplayBlock; anchor: HTMLElement }) => void;
   /** Opens the list of block types to add to a list. */
   openTypePicker: (options: { target: AddTarget; anchor: HTMLElement }) => void;
-  /** The list a dragged entity would land in (`data-drop-key`); null while nothing drags. */
-  dropHoverKey: Ref<string | null>;
-  /** Lists of another kind than their section that take the dragged entity (a Wenn's conditions). */
-  dropOpenKeys: Ref<ReadonlySet<string>>;
+  /** The list a dragged entity or block would land in (`data-drop-key`); null while nothing drags. */
+  dropHoverKey: Readonly<Ref<string | null>>;
+  /** Lists of another kind than their section that take what is dragged (a Wenn's conditions). */
+  dropOpenKeys: Readonly<Ref<ReadonlySet<string>>>;
+  /** Call on a block head's pointerdown: after 10 px the block is dragged (0.17.0, Fund 14). */
+  pressBlock?: (options: { event: PointerEvent; block: DisplayBlock; name?: string }) => void;
+  /** The block being dragged out of this flow: it stays pale at its place. */
+  liftedId?: Readonly<Ref<string | null>>;
+  /** The block whose description is being typed in its head (0.17.0, Fund 17); null for none. */
+  describingId: Ref<string | null>;
+  /** Takes the typed description: empty removes it. Only the draft changes, not HA. */
+  describe: (options: { block: DisplayBlock; text: string }) => void;
+  /** Leaves the description field without a change. */
+  stopDescribing: () => void;
 };
 
 export const FLOW_EDITING: InjectionKey<FlowEditing> = Symbol("flowEditing");
@@ -29,3 +40,23 @@ export const FLOW_EDITING: InjectionKey<FlowEditing> = Symbol("flowEditing");
 /** What every block did in the run shown on the flow; null for the plain flow. */
 export const FLOW_RUN_STATES: InjectionKey<ComputedRef<ReadonlyMap<string, BlockRunState> | null>> =
   Symbol("flowRunStates");
+
+/**
+ * Folding blocks with branches (0.17.0, Fund 16). Read-only flows fold too, so it is provided
+ * apart from the editing.
+ */
+export const FLOW_FOLDS: InjectionKey<FlowFolds> = Symbol("flowFolds");
+
+/**
+ * The names of the entities the flow's triggers watch (0.17.0, Fund 23): a folded block's condition
+ * leaves them out, since the triggers say them already.
+ */
+export const FLOW_TRIGGER_THINGS: InjectionKey<ComputedRef<ReadonlySet<string>>> =
+  Symbol("flowTriggerThings");
+
+/**
+ * The line under an event trigger of an entity that sends values (0.17.0, Fund 18), by block id:
+ * what "Dann" checks, or that it comes for every value.
+ */
+export const FLOW_EVENT_LINES: InjectionKey<ComputedRef<Map<string, string>>> =
+  Symbol("flowEventLines");

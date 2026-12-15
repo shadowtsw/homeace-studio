@@ -5,7 +5,9 @@ import { fetchEntities } from "@/services/editorService";
 import { fetchAreas, fetchFloors, fetchLabels, fetchTags } from "@/services/lookupsService";
 import type { EntityOption } from "@/types/editor";
 import type { Area, Floor, Label, Tag } from "@/types/entry";
+import { withEntryNames } from "@/utils/entries/entryNames";
 import { hasUnknownEntry } from "@/utils/entries/unknownEntries";
+import type { LiveState } from "@/utils/live/liveStates";
 import { knownEntitiesOf, type KnownEntities } from "@/utils/templates/formulaPatterns";
 
 import { useEntriesStore } from "./entriesStore";
@@ -25,6 +27,16 @@ export const useLookupsStore = defineStore("lookups", () => {
   /** Entity ID → friendly name, so newly picked entities show their name right away. */
   const entityNames = computed(() =>
     Object.fromEntries(entities.value.map((entity) => [entity.entityId, entity.name])),
+  );
+
+  /**
+   * Entry ID → the name the list has (finding 10): wins over every other name list, also over the
+   * names a flow brought from the backend when it was opened.
+   */
+  const entryNames = computed(() =>
+    Object.fromEntries(
+      entriesStore.entries.flatMap(({ entityId, name }) => (name ? [[entityId, name]] : [])),
+    ),
   );
 
   /**
@@ -106,8 +118,10 @@ export const useLookupsStore = defineStore("lookups", () => {
         isOutdated = false;
         try {
           const all = await fetchEntities(true);
-          entities.value = all.filter((entity) => !entity.isDisabled);
-          disabledEntities.value = all.filter((entity) => entity.isDisabled);
+          // An entry's name is the one the list has: one source for names (finding 10)
+          const named = withEntryNames(all, entriesStore.entries);
+          entities.value = named.filter((entity) => !entity.isDisabled);
+          disabledEntities.value = named.filter((entity) => entity.isDisabled);
         } catch (error) {
           console.error("Loading the entities failed", error);
         }
@@ -120,15 +134,37 @@ export const useLookupsStore = defineStore("lookups", () => {
 
   // A helper or script created after the entity list was loaded must be known too, or dragging it
   // into a flow finds nothing and the drop is refused. Reload once the list shows an unknown one.
+  // A renamed entry needs no reload: its new name comes from the list (finding 10).
   watch(
     () => entriesStore.entries,
     (entries) => {
+      entities.value = withEntryNames(entities.value, entries);
+      disabledEntities.value = withEntryNames(disabledEntities.value, entries);
       const isLoaded = entities.value.length > 0;
       if (isLoaded && hasUnknownEntry({ entries, entities: entities.value })) {
         void loadEntities(true);
       }
     },
   );
+
+  /**
+   * New values of entities from the live signal "states" (0.17-Fund 12), written into the loaded
+   * ones in place: only the rows that changed draw again, nothing is read from HA. Unknown entities
+   * are left out (the next full load brings them).
+   */
+  function applyStates(states: readonly LiveState[]): void {
+    if (states.length === 0 || entities.value.length === 0) return;
+    const byId = new Map(states.map((state) => [state.entityId, state]));
+    for (const entity of entities.value) {
+      const next = byId.get(entity.entityId);
+      if (!next) continue;
+      if (entity.state !== next.state) entity.state = next.state;
+      if (entity.unit !== next.unit) entity.unit = next.unit;
+      if (entity.deviceClass !== next.deviceClass) entity.deviceClass = next.deviceClass;
+      if (entity.eventType !== next.eventType) entity.eventType = next.eventType;
+      if (!sameValues(entity.eventValues, next.eventValues)) entity.eventValues = next.eventValues;
+    }
+  }
 
   return {
     areas,
@@ -138,10 +174,24 @@ export const useLookupsStore = defineStore("lookups", () => {
     entities,
     disabledEntities,
     entityNames,
+    entryNames,
     deviceContext,
     knownEntities,
     statePlaces,
     load,
     loadEntities,
+    applyStates,
   };
 });
+
+/** Same values of an event (Fund 18), or both none. */
+function sameValues(
+  first: Record<string, string> | undefined,
+  second: Record<string, string> | undefined,
+): boolean {
+  if (!first || !second) return first === second;
+  const keys = Object.keys(first);
+  return (
+    keys.length === Object.keys(second).length && keys.every((key) => first[key] === second[key])
+  );
+}

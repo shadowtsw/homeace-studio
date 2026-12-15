@@ -97,6 +97,10 @@ before storing, and again whenever stored data is read.
 - A feature with a quirk brings a "Gut zu wissen" topic: add it to `GOOD_TO_KNOW_TOPICS`
   (`constants/settings.ts`) and its texts under `settings.goodToKnow.<topic>` in all five locales
   ([ui/layout.md](ui/layout.md#settings-window)).
+- Size: a component stays under 200 lines of template + script and its `<style>` under 150; when it grows, move
+  the new piece into its own component or a composable. A file already over the limit (see
+  `scripts/file-sizes-baseline.json`) must not grow at all; `node scripts/check-file-sizes.mjs` tells
+  ([setup.md](setup.md)).
 - Everything must work on touch and narrow screens ([ui/layout.md](ui/layout.md)). Menus must be visible
   without hover on touch.
 
@@ -150,8 +154,9 @@ beta week, so a fix can be ready on release day. The areas and quick checks are 
    (developers.home-assistant.io/blog) since the last check. Look for the words of the touchpoint table:
    registry, category, label, area, device, entity, trace, automation, script, scene, the helper types,
    trigger, condition, translations, frontend, WebSocket, ingress, Supervisor, apps.
-   Also look for anything new around blueprints (schema, versions, import, re-import, editor). Our planned
-   blueprint editor builds on them; write it in the Check log even when it does not break anything.
+   Also look for anything new around blueprints (schema, versions, import, re-import, editor). The
+   blueprint editor (own blueprints) builds on them; write it in the Check log even when it does not
+   break anything.
    Compare new keys in HA's `blueprint/schemas.py` and `helpers/selector.py` with
    `core/blueprints/blueprintFormat.ts`: `node scripts/ha-check/blueprint-schema.mjs --ha beta`
    (reads the files out of the image, starts no HA; exit code 1 when HA allows a key the gate refuses,

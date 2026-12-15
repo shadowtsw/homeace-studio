@@ -15,6 +15,8 @@ export const CONTEXT_KIND = {
   area: "area",
   /** A place of an own blueprint (0.17): `in:<key>` or `fx:<path>`. */
   place: "place",
+  /** A row of the blueprint list (R36-12): `<domain>:<path>` (`blueprintKey`). */
+  blueprint: "blueprint",
 } as const;
 export type ContextKind = (typeof CONTEXT_KIND)[keyof typeof CONTEXT_KIND];
 

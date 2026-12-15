@@ -1,6 +1,7 @@
 import { CATEGORY_SCOPE } from "../categories/categories.constants";
 import { createDeviceContext } from "../ha/device-context";
 import { statePlacesOf } from "../ha/state-words";
+import { eventValuesOf } from "./event-values";
 import { possibleAttributeValues, possibleStates } from "./value-lists";
 import type {
   HaArea,
@@ -24,6 +25,16 @@ export type EntityOption = {
   unit: string | null;
   /** HA's device class ("motion", "door" …); tells a motion sensor from a door contact. */
   deviceClass: string | null;
+  /**
+   * Event entities only: what the last event was (`event_type`, "2_short_release"); the state is
+   * when it came. Left out before the first event and for every other entity (finding 11).
+   */
+  eventType?: string;
+  /**
+   * Event entities only: what the last event brought besides its kind ({ button: "up" }; 0.17.0,
+   * Fund 18), short texts only, never HA's own attributes. Left out when it brought nothing.
+   */
+  eventValues?: Record<string, string>;
   /** The integration that provides it (the registry's `platform`); null without a registry entry. */
   integration: string | null;
   /**
@@ -70,6 +81,31 @@ export type EntityOption = {
    */
   scriptKey?: string;
 };
+
+const EVENT_DOMAIN = "event";
+
+/** Longest event kind passed on, like the live updates do; HA sends short words, the rest is cut. */
+const EVENT_TYPE_MAX_LENGTH = 100;
+
+/**
+ * The kind of an event entity's last event and what it brought besides (Fund 18), as their own
+ * fields; nothing for other entities.
+ */
+function eventTypeOf(
+  domain: string,
+  attributes: HaState["attributes"],
+): { eventType?: string; eventValues?: Record<string, string> } {
+  if (domain !== EVENT_DOMAIN) return {};
+  const eventType: unknown = attributes.event_type;
+  const values = eventValuesOf(attributes) ?? {};
+
+  return {
+    ...(typeof eventType === "string" && eventType !== ""
+      ? { eventType: eventType.slice(0, EVENT_TYPE_MAX_LENGTH) }
+      : {}),
+    ...(Object.keys(values).length > 0 ? { eventValues: values } : {}),
+  };
+}
 
 export type EntitySources = {
   states: HaState[];
@@ -150,6 +186,7 @@ export function toEntityOptions(sources: EntitySources): EntityOption[] {
       unit: typeof unit === "string" ? unit : null,
       deviceClass:
         typeof state.attributes.device_class === "string" ? state.attributes.device_class : null,
+      ...eventTypeOf(domain, attributes),
       integration: entry?.platform ?? null,
       options: possibleStates({ domain, attributes }),
       ...(Object.keys(attributeValues).length > 0 ? { attributeValues } : {}),

@@ -467,6 +467,7 @@ export default {
       automation: "Automation löschen?",
       script: "Skript löschen?",
       scene: "Szene löschen?",
+      blueprint: "Blueprint löschen?",
     },
     text: {
       helper:
@@ -477,6 +478,10 @@ export default {
         "„{name}“ wird aus Home Assistant gelöscht. Automationen, die es aufrufen, funktionieren danach nicht mehr richtig. 30 Tage lang kannst du es unter Durchsicht → Kürzlich gelöscht wiederherstellen.",
       scene:
         "„{name}“ wird aus Home Assistant gelöscht. Automationen, die sie aktivieren, funktionieren danach nicht mehr richtig. 30 Tage lang kannst du sie unter Durchsicht → Kürzlich gelöscht wiederherstellen, samt ihren Versionen.",
+      blueprint:
+        "„{name}“ wird aus Home Assistant gelöscht. Das lässt sich nicht rückgängig machen.",
+      ownBlueprint:
+        "„{name}“ wird aus Home Assistant gelöscht, samt ihren Versionen und den Dateien älterer Versionen. Das lässt sich nicht rückgängig machen.",
     },
     confirm: "Endgültig löschen",
     /** Automations and scripts go to the trash ("Kürzlich gelöscht"); helpers are gone. */
@@ -486,6 +491,14 @@ export default {
     /** A long entity list in a chip: the first five names, the rest folds. */
     listMore: "+ 1 weitere | + {count} weitere",
     listLess: "weniger",
+    eventCheck: {
+      checked: "Kommt bei jedem „{keys}“. Geprüft in „Dann“: {values}.",
+      every:
+        "Gilt für jedes „{keys}“; welches, steht im Attribut „{keys}“{last}. Prüfen kann es ein Wenn / Dann in „Dann“.",
+      everyAfter:
+        "Gilt für jedes „{keys}“; welches, steht im Attribut „{keys}“{last}. Prüfen kann es ein Wenn / Dann danach.",
+      last: " (zuletzt {values})",
+    },
     scriptStart: {
       title: "Skript starten, ohne zu warten",
       hint: "Führt das Skript aus, wartet aber nicht auf sein Ende: Die nächste Aktion startet sofort. Zum Warten das Skript als „Ausführen“ einfügen.",
@@ -529,17 +542,36 @@ export default {
         awayFor: "Ist seit {minutes} Minuten weg",
         aboveFor: "Liegt seit {minutes} Minuten über …",
         unavailableFor: "Seit {minutes} Minuten nicht erreichbar",
+        eventType: "Ereignis: {state}",
+        anyEvent: "Beliebiges Ereignis",
+        anyEventSub:
+          "Bei jedem Ereignis, egal welches, aber nicht, wenn das Gerät ausfällt oder wiederkommt",
+        eventsLater: "Tasten einzeln wählen: erst mit neuerem Home Assistant",
+        moreEventTypes: "Weitere Ereignistypen ({count}): im Baustein unter „Ereignistyp“ wählen",
+        eventAsks: "Gilt für jedes „{keys}“, fragt gleich: welches?",
+        eventNever: "Noch nie gesehen: fragt gleich, was es mitschickt",
+        eventPlain: "Kommt ohne weitere Werte",
+        eventEvery: "Gilt für jedes „{keys}“",
+        eventValueOnly: "Nur bei einem bestimmten Wert",
+        eventValueOnlyWait:
+          "Geht beim Warten nicht: welcher Wert kam, prüft ein Wenn / Dann danach.",
+        eventValueOnlyLane:
+          "Geht in diesem Platz nicht: welcher Wert kam, prüft ein Wenn / Dann in den Schritten danach.",
       },
       why: {
         self: "Ein Eintrag kann nicht in sich selbst, das würde sich endlos wiederholen.",
         noCondition:
           "Hat keinen Zustand, den man prüfen könnte, nur wann es zuletzt ausgelöst wurde.",
+        eventCondition:
+          "Hat keinen Zustand, den man prüfen könnte. Was ein Ereignis mitschickt, prüft ein Wenn / Dann in „Dann“.",
         sensor: "Ein Sensor meldet nur, steuern lässt er sich nicht.",
         measure: "Ein Messwert lässt sich nicht steuern.",
         noAction: "Für diese Art von Entität kennt der Editor noch keine Aktion.",
         sceneSensor: "Ein Sensor lässt sich in einer Szene nicht einstellen.",
         sceneMeasure: "Ein Messwert lässt sich in einer Szene nicht einstellen.",
         sceneOther: "Diese Art von Entität kann nicht in eine Szene.",
+        disabled:
+          "Deaktiviert: kommt in keinen Ablauf, keine Szene und keine Gruppe, bis du sie aktivierst.",
       },
       sign: {
         new: "Loslassen: {what}",
@@ -556,6 +588,32 @@ export default {
       atEnd: "Am Ende",
       atEndHint: "läuft immer, nach allem anderen",
       inBranch: "Zweig „{branch}“",
+      eventValues: {
+        loading: "Liest, was Home Assistant in den letzten {days} Tagen gesehen hat …",
+        seen: "Welches „{keys}“? So schon gesehen:",
+        only: "Nur bei {values}",
+        pair: "{key} ist {value}",
+        onlySub: "Je Wahl ein Wenn / Dann in „Dann“, das den Wert prüft",
+        learned: "Gerade gekommen",
+        checked: "Wird schon in „Dann“ geprüft",
+        later: "Wert selbst eintragen",
+        laterSub: "„{keys}“ bleibt leer („Wert fehlt“), bis du es einträgst",
+        withoutCheck: "Ohne Prüfung",
+        every: "Bei jedem „{keys}“",
+        everySub: "Nur der Auslöser; er sagt dazu, dass er für jedes gilt",
+        history:
+          "Home Assistant kennt nur Werte, die schon einmal kamen (Verlauf der letzten {days} Tage).",
+        failed: "Den Verlauf konnte HomeAce nicht lesen; es zeigt nur, was jetzt kommt.",
+        learnButton:
+          "Fehlt eine Taste? Drück sie jetzt, sie erscheint hier. Was schon auf die Taste hört, reagiert dabei wie immer.",
+        learnOther:
+          "Fehlt ein Wert? Lös ihn jetzt am Gerät aus, er erscheint hier. Was schon auf das Gerät hört, reagiert dabei wie immer.",
+        added: "„{trigger}“ steht in „Wenn“.",
+        checks: "In „Dann“ prüft ein Wenn / Dann: {values}. Deine Schritte kommen in sein „Dann“.",
+        laterValues: "„{keys}“ (Wert fehlt noch)",
+        existsTrigger: "„{trigger}“ liegt schon in „Wenn“.",
+        existsCheck: "Diese Prüfung gibt es schon in „Dann“.",
+      },
     },
     when: "Wenn",
     whenHint: "einer dieser Auslöser eintritt",
@@ -602,10 +660,48 @@ export default {
       menuLabel: "Baustein-Menü",
       up: "Nach oben",
       down: "Nach unten",
+      moveTo: "Verschieben nach …",
       duplicate: "Duplizieren",
       disable: "Deaktivieren (bleibt erhalten)",
       enable: "Aktivieren",
       remove: "Löschen",
+      describe: "Beschreibung",
+      describeChange: "Beschreibung ändern",
+      describeNow: "„{text}“",
+      describeHint: "Eine Notiz im Kopf, auch eingeklappt zu sehen",
+      describePlaceholder: "Kurz notieren, was hier passiert",
+      describeTooLong:
+        "Höchstens {max} Zeichen, jetzt {count}. Enter übernimmt erst, wenn es kürzer ist.",
+    },
+    move: {
+      title: "„{name}“ verschieben",
+      atEnd: "Ans Ende von …",
+      section: "Abschnitt",
+      folded: "{context} · eingeklappt, klappt dann auf",
+      here: "Liegt schon hier; „Nach oben / Nach unten“ verschiebt darin",
+      inSelf: "Liegt in diesem Baustein selbst",
+      sign: {
+        here: "Loslassen: hierher verschieben",
+        section: "Loslassen: verschieben nach „{name}“",
+        branch: "Loslassen: verschieben nach „{branch}“ · {context}",
+      },
+      why: {
+        self: "Ein Baustein kann nicht in sich selbst.",
+        same: "Liegt schon hier",
+        actionCondition: "Eine Aktion prüft nichts. Sie passt in „Dann“ und in Aktionen-Zweige.",
+        actionTrigger: "Eine Aktion löst nichts aus. Sie passt in „Dann“ und in Aktionen-Zweige.",
+        conditionAction: "Eine Bedingung kann hier nichts tun.",
+        conditionTrigger: "Eine Bedingung löst nichts aus.",
+        trigger: "Ein Auslöser passt nur unter „Wenn“ und in „Warten bis“.",
+      },
+    },
+    fold: {
+      expand: "Aufklappen",
+      collapse: "Zuklappen",
+      nothing: "nichts",
+      more: "+ {count} weiterer | + {count} weitere",
+      missing: "Wert fehlt",
+      gone: "Benutzt, was es nicht mehr gibt",
     },
     mode: {
       automation: "Wird sie erneut ausgelöst, während sie läuft:",
@@ -614,6 +710,13 @@ export default {
       restart: "Neu starten",
       queued: "Einreihen",
       parallel: "Parallel",
+      /** Read-only beside the row: the blueprint's file has the mode. */
+      byBlueprint: "legt die Blueprint fest",
+      /** Read-only beside the row: the automation's own mode beside its blueprint wins. */
+      ownValue: {
+        automation: "eigener Wert dieser Automation",
+        script: "eigener Wert dieses Skripts",
+      },
     },
     edit: {
       apply: "Übernehmen",
@@ -630,6 +733,10 @@ export default {
       addRow: "Weitere Zeile",
       addSentence: "Satz hinzufügen",
       noPunctuation: "Du solltest in deinem Satz keine Satzzeichen verwenden",
+      keepLastLimit: "Bleibt: Home Assistant braucht eine Grenze, über oder unter.",
+      /** On a blueprint's recipe page: why "ist" / "ist nicht" offer no setting (R36-6). */
+      stateStaysFixed:
+        "Ein Zustand wird keine Einstellung: welche es gibt, hängt am gewählten Gerät.",
       anyStateHint: "Beliebiger Zustand (Attributänderungen werden ignoriert)",
       noValue: "leer",
     },
@@ -872,6 +979,7 @@ export default {
       options: "Optionen",
       addOption: "Option hinzufügen",
       removeOption: "Option entfernen",
+      keepOneOption: "Eine Option bleibt: die Auswahl braucht mindestens eine.",
       hasDate: "Datum",
       hasDateHint: "Datum erfassen",
       hasTime: "Uhrzeit",
@@ -1046,6 +1154,7 @@ export default {
     behavior: "Verhalten",
     openMember: "„{name}“ öffnen",
     addMember: "Mitglied",
+    membersFull: "Höchstens {count} Mitglieder. Nimm eines heraus, um ein anderes aufzunehmen.",
     pickTitle: "Mitglied hinzufügen",
     empty: "Noch keine Mitglieder. Füge sie mit „+ Mitglied“ hinzu.",
     emptyDrop: "Noch keine Mitglieder. Zieh passende Entitäten hier rein oder nutze „+ Mitglied“.",
@@ -1530,7 +1639,8 @@ export default {
       "Diese Entität hat keinen Eintrag in HAs Registry (YAML ohne unique_id) und kann deshalb in keinen Ordner.",
     moveTitle: "„{name}“ in einen Ordner verschieben",
     hint: "Klick: Details · Ziehen: auf einen Ordner oder in einen Ablauf · Rechtsklick: Menü",
-    hintDisabled: "Deaktiviert: kommt in keinen Ablauf, bis du sie aktivierst. Klick: Details",
+    hintDisabled:
+      "Deaktiviert: kommt in keinen Ablauf, bis du sie aktivierst. Klick: Details · Ziehen: auf einen Ordner · Rechtsklick: Menü",
     disabled: "deaktiviert",
     hidden: "ausgeblendet",
     member: "Mitglied",
@@ -1689,6 +1799,13 @@ export default {
   },
   /** Blueprints (0.17 scenes A1–A4). */
   blueprints: {
+    /** Why "Löschen" is greyed out (R36-12): the users of the file and its older versions. */
+    delete: {
+      usedBy: {
+        automation: "Wird von 1 Automation benutzt | Wird von {count} Automationen benutzt",
+        script: "Wird von 1 Skript benutzt | Wird von {count} Skripten benutzt",
+      },
+    },
     link: "Aus Blueprint: {name}",
     kind: { automation: "Automation", script: "Skript" },
     /** "Aus Blueprint …" in "+ Neu" and in a folder's context menu (useFromBlueprint). */
@@ -1810,14 +1927,23 @@ export default {
       saveNew: "In HA speichern",
       savedNew: "Blueprint „{blueprint}“ gespeichert. „{name}“ läuft weiter wie bisher.",
       adopted: "„{name}“ läuft jetzt aus der Blueprint.",
-      adopt: "Automation auf die Blueprint umstellen …",
+      adopt: {
+        automation: "Automation auf die Blueprint umstellen …",
+        script: "Skript auf die Blueprint umstellen …",
+      },
       openBlueprint: "Blueprint öffnen",
       done: "Fertig",
       keep: "Weiter bearbeiten",
       leaveTitle: "Neue Blueprint verwerfen?",
-      leaveText:
-        "Die Blueprint ist noch nicht in Home Assistant. Deine Automation bleibt, wie sie ist.",
-      adoptTitle: "Automation auf die Blueprint umstellen?",
+      leaveText: {
+        automation:
+          "Die Blueprint ist noch nicht in Home Assistant. Deine Automation bleibt, wie sie ist.",
+        script: "Die Blueprint ist noch nicht in Home Assistant. Dein Skript bleibt, wie es ist.",
+      },
+      adoptTitle: {
+        automation: "Automation auf die Blueprint umstellen?",
+        script: "Skript auf die Blueprint umstellen?",
+      },
       adoptConfirm: "Umstellen",
       adoptSame:
         "„{name}“ läuft danach aus der Blueprint, genau wie jetzt. Name, Erklärung, Bereich, Labels und Ordner bleiben. Der Stand davor wird als Version gesichert.",
@@ -1861,6 +1987,15 @@ export default {
         required: "Loslassen: jede Automation muss es ausfüllen",
       },
       editPlace: "Bearbeiten …",
+      /** The order of the tiles inside their group (0.17.0, Fund 22) */
+      order: {
+        forward: "Nach vorne",
+        back: "Nach hinten",
+        sign: "Loslassen: hierher setzen",
+        same: "Steht schon hier",
+        section: "Eine Zutat bleibt in ihrer Sektion.",
+        kind: "Geräte und Plätze stehen unter „Kannst du anschließen“, alles andere unter „Einstellungen“.",
+      },
       droppedWithStep: "Mit dem Schritt ist auch {names} weg.",
       removeNote: "Damit fällt auch {names} weg. | Damit fallen auch {names} weg.",
       newIngredient: "Neue Zutat",
@@ -1877,7 +2012,49 @@ export default {
       /** A device block that names its entity by registry ID: device and entity stay fixed (0.17) */
       pinnedDevice:
         "Bleibt fest auf {name}. Zum Austauschen einen Baustein mit Entität statt Gerät nehmen.",
+      /** A device block whose entity is an ingredient: the device stays and does nothing (0.17) */
+      deviceBesideEntity:
+        "Das Gerät bleibt {name}, wirkt aber nicht: HA schaltet nur die Entität, und die ist austauschbar.",
       newThing: "Neue Zutat „{name}“: jede Automation schließt ihr eigenes Gerät an.",
+      slot: {
+        make: "Zum Platz für eigene Schritte machen",
+        makeSub: "Fragt gleich: leer lassen (Standard) oder die bisherigen Schritte als Vorgabe",
+        makeAll: "Alle {count} Schritte von hier zum Platz machen",
+        makeAllSub: "Ein Platz für den ganzen Zweig",
+        askTitle: "Platz „{name}“",
+        askHeading: "Wenn eine Automation nichts einsetzt",
+        empty: "Leer lassen",
+        emptySub: "Standard. Wer nichts einsetzt: an dieser Stelle passiert nichts",
+        keep: "Bisherige Schritte als Vorgabe",
+        keepSub: "Wer den Platz leer lässt, bekommt {steps}",
+        keepNo:
+          "Geht hier nicht: die Schritte benutzen {names}, und eine Vorgabe kann keine Zutat lesen",
+        made: "„{name}“ ist jetzt ein Platz für eigene Schritte, als Zutat unter „{group}“.",
+        madeEmpty: "Vorgabe: leer, dort passiert dann nichts.",
+        madeKeep: "Wer ihn leer lässt, bekommt {steps}.",
+        add: "Platz für eigene Schritte",
+        addSub: "Leer: jede Automation kann hier ihre eigenen Schritte einsetzen",
+        added: "Neuer Platz „{name}“, als Zutat unter „{group}“. Vorgabe: leer.",
+        back: "Wieder zu festen Schritten machen",
+        backSteps: "Die Vorgabe wird wieder fest: {steps}.",
+        backEmpty: "Die Vorgabe ist leer: der Platz fällt weg, an der Stelle bleibt nichts.",
+        backUsers:
+          "1 Automation benutzt die Blueprint: setzt sie hier eigene Schritte ein, bleiben sie bis zum Umstellen auf die neue Version; dann fallen sie weg. | {count} Automationen benutzen die Blueprint: wer hier eigene Schritte einsetzt, behält sie bis zum Umstellen auf die neue Version; dann fallen sie weg.",
+        backDone: "„{name}“ ist wieder fest: {steps}. Die Zutat ist aus dem Rezept raus.",
+        backDoneEmpty:
+          "Platz „{name}“ entfernt. Seine Vorgabe war leer, an der Stelle steht jetzt nichts.",
+        leftEmpty: "Leer gelassen: {steps}",
+        andMore: "{steps} und 1 weiterer | {steps} und {count} weitere",
+        name: {
+          button: "Taste {number} {press}",
+          press: {
+            short_release: "kurz",
+            long_press: "lang",
+            double_press: "doppelt",
+          },
+          fallback: "Eigene Schritte {number}",
+        },
+      },
       changes: "1 Änderung | {count} Änderungen",
       save: "In HA speichern",
       blockedMissing: "Es fehlt noch 1 fester Wert. | Es fehlen noch {count} feste Werte.",
@@ -1892,11 +2069,16 @@ export default {
         default: "Neue Vorgabe für „{name}“",
         words: "Neue Erklärung für „{name}“",
         renamed: "„{name}“ heißt jetzt „{to}“",
+        order: "Reihenfolge der Zutaten geändert",
         identity: {
           name: "Neuer Name",
           description: "Neue kurze Erklärung",
           author: "Autor geändert",
           sourceUrl: "Quelle geändert",
+        },
+        mode: {
+          automation: "Erneut ausgelöst: {mode}",
+          script: "Erneut gestartet: {mode}",
         },
         step: {
           added: "Schritt hinzugefügt",
@@ -1905,6 +2087,8 @@ export default {
           toggled: "Schritt an- oder ausgeschaltet",
           removed: "Schritt entfernt",
           value: "Wert im Ablauf geändert",
+          slot: "Platz für eigene Schritte angelegt",
+          unslot: "Platz wieder zu festen Schritten gemacht",
         },
       },
     },
@@ -1932,7 +2116,10 @@ export default {
       clear: "{name} leeren",
       more: "+ {count}",
       missing: "fehlt noch",
-      suggested: "Vorschlag: das einzige Passende im Bereich",
+      suggested: {
+        home: "Vorschlag: das einzige Passende im Zuhause",
+        area: "Vorschlag: das einzige Passende in „{area}“",
+      },
       ownSteps: "1 eigener Schritt | {count} eigene Schritte",
       yamlLines: "1 Zeile YAML | {count} Zeilen YAML",
       yaml: {
@@ -2000,8 +2187,17 @@ export default {
         fixedOnly: "Hier geht nur ein fester Wert. Tipp ihn rechts in die Kachel.",
         typed: "Den Wert tippst du direkt in die Kachel.",
         notYet: "Das geht hier noch nicht. Es gilt die Vorgabe.",
-        slot: "Eigene Schritte setzt du unten im Ablauf direkt in den Platz ein, mit „+“ darin.",
+        slot: "Ein Klick hängt es ans Ende von „{name}“ unten im Ablauf, oder zieh die Zeile in den Platz.",
         device: "Gerät",
+        /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
+        self: {
+          automation: "diese Automation",
+          script: "dieses Skript",
+        },
+        selfWhy: {
+          automation: "Eine Automation kann sich nicht selbst starten.",
+          script: "Ein Skript kann sich nicht selbst starten.",
+        },
         noArea: "Ohne Bereich",
       },
     },
@@ -2123,12 +2319,19 @@ export default {
         fill: "Wert eintragen …",
         changes: "Was sich ändert:",
         changesSince: "Was sich ändert seit Version {number}:",
+        changedLine: "{title}: {from} → {to}",
+        addedLine: "+ {title}: {text}",
+        removedLine: "− {title}: {text}",
         missing: "Prüfen: {names} fehlt hier, die Automation stünde danach still",
         unused: "{names}: der eigene Wert hier hat in Version {number} keine Wirkung mehr",
         lostStepsSave:
           "{names}: die eigenen Schritte hier laufen in Version {number} nicht mehr mit. Ohne Haken bleibt sie auf ihrer Version.",
         lostStepsMove:
           "{names}: die eigenen Schritte hier gibt es in Version {number} nicht mehr, sie fallen beim Umstellen weg. Der Stand davor bleibt in den Versionen der Automation.",
+        emptiedStepsSave:
+          "{names}: in Version {number} ein leerer Platz, wo jetzt feste Schritte stehen. Sie laufen dort nicht mehr. Ohne Haken bleibt sie auf ihrer Version.",
+        emptiedStepsMove:
+          "{names}: in Version {number} ein leerer Platz, wo jetzt feste Schritte stehen. Sie laufen nach dem Umstellen nicht mehr, bis du dort eigene einsetzt. Der Stand davor bleibt in den Versionen der Automation.",
         runningSave: "Läuft gerade: Speichern bricht den Durchlauf ab",
         runningMove: "Läuft gerade: Umstellen bricht den Durchlauf ab",
         fits: "Passt",
@@ -2227,6 +2430,8 @@ export default {
       existsTitle: "Gibt es schon.",
       existsText:
         "Eine Blueprint mit diesem Namen gibt es schon. Als Kopie gespeichert bleibt die bisherige, wie sie ist.",
+      ownSameName:
+        "Eine eigene Blueprint heißt genauso. Diese kommt unter „Importiert“ dazu, deine eigene bleibt, wie sie ist.",
       does: "Was sie tut",
       needs: "Braucht",
       look: "Schau drauf",
@@ -2340,6 +2545,72 @@ export default {
       exported: "„{file}“ wird gespeichert.",
     },
     /** What an entity field asks for, by domain and device class (any = the domain itself). */
+    things: {
+      binary_sensor: "Sensoren mit an/aus",
+      sensor: "Sensoren",
+      cover: "Rollläden, Tore oder Ähnliches",
+      light: "Lampen",
+      switch: "Schalter",
+      climate: "Thermostate",
+      fan: "Ventilatoren",
+      lock: "Schlösser",
+      media_player: "Mediaplayer",
+      person: "Personen",
+      device_tracker: "Ortungsgeräte",
+      zone: "Zonen",
+      scene: "Szenen",
+      script: "Skripte",
+      automation: "Automationen",
+      input_boolean: "Schalter-Helfer",
+      input_number: "Zahlen-Helfer",
+      input_select: "Auswahl-Helfer",
+      input_datetime: "Datum-/Zeit-Helfer",
+      button: "Knöpfe",
+      vacuum: "Saugroboter",
+      camera: "Kameras",
+      alarm_control_panel: "Alarmanlagen",
+      siren: "Sirenen",
+      valve: "Ventile",
+      humidifier: "Luftbefeuchter",
+      calendar: "Kalender",
+      timer: "Timer",
+      weather: "Wettervorhersagen",
+      remote: "Fernbedienungen",
+      entity: "Entitäten",
+    },
+    thingCount: {
+      binary_sensor: "{count} Sensor mit an/aus | {count} Sensoren mit an/aus",
+      sensor: "{count} Sensor | {count} Sensoren",
+      cover: "{count} Rollladen, Tor oder Ähnliches | {count} Rollläden, Tore oder Ähnliches",
+      light: "{count} Lampe | {count} Lampen",
+      switch: "{count} Schalter | {count} Schalter",
+      climate: "{count} Thermostat | {count} Thermostate",
+      fan: "{count} Ventilator | {count} Ventilatoren",
+      lock: "{count} Schloss | {count} Schlösser",
+      media_player: "{count} Mediaplayer | {count} Mediaplayer",
+      person: "{count} Person | {count} Personen",
+      device_tracker: "{count} Ortungsgerät | {count} Ortungsgeräte",
+      zone: "{count} Zone | {count} Zonen",
+      scene: "{count} Szene | {count} Szenen",
+      script: "{count} Skript | {count} Skripte",
+      automation: "{count} Automation | {count} Automationen",
+      input_boolean: "{count} Schalter-Helfer | {count} Schalter-Helfer",
+      input_number: "{count} Zahlen-Helfer | {count} Zahlen-Helfer",
+      input_select: "{count} Auswahl-Helfer | {count} Auswahl-Helfer",
+      input_datetime: "{count} Datum-/Zeit-Helfer | {count} Datum-/Zeit-Helfer",
+      button: "{count} Knopf | {count} Knöpfe",
+      vacuum: "{count} Saugroboter | {count} Saugroboter",
+      camera: "{count} Kamera | {count} Kameras",
+      alarm_control_panel: "{count} Alarmanlage | {count} Alarmanlagen",
+      siren: "{count} Sirene | {count} Sirenen",
+      valve: "{count} Ventil | {count} Ventile",
+      humidifier: "{count} Luftbefeuchter | {count} Luftbefeuchter",
+      calendar: "{count} Kalender | {count} Kalender",
+      timer: "{count} Timer | {count} Timer",
+      weather: "{count} Wettervorhersage | {count} Wettervorhersagen",
+      remote: "{count} Fernbedienung | {count} Fernbedienungen",
+      entity: "{count} Entität | {count} Entitäten",
+    },
     thing: {
       binary_sensor: {
         any: "ein Sensor mit an/aus",
@@ -2639,6 +2910,8 @@ export default {
       deviceOnlyTile: "Ein Gerät passt nur in eine Kachel",
       /** A blueprint anywhere but on a folder. */
       blueprintOnlyFolder: "Eine Blueprint geht nur auf einen Ordner",
+      /** A block of a flow anywhere but in its own flow (0.17.0, Fund 14). */
+      blockOnlyFlow: "Ein Baustein bleibt in seinem Ablauf",
       tileTaken: "Ist schon in „{name}“",
       tileMisfit: "Passt nicht zu „{name}“",
       tileNoThing: "„{name}“ nimmt nichts aus der Liste",
@@ -2748,6 +3021,7 @@ export default {
     deleteRule: "Regel löschen",
     others: "Alle anderen",
     addRule: "Regel",
+    rulesFull: "Höchstens {count} Regeln. Lösche eine, um eine neue anzulegen.",
     weakHint: "{name} hat nur noch {percent} % Batterie.",
     lowHint: "{name} meldet „Batterie schwach“.",
     silentHint:
@@ -2947,7 +3221,12 @@ export default {
     },
   },
   /** When something is, in lists: "Heute, 23:28". */
-  moment: { today: "Heute", yesterday: "Gestern", tomorrow: "Morgen", at: "{day}, {time}" },
+  moment: {
+    today: "Heute",
+    yesterday: "Gestern",
+    tomorrow: "Morgen",
+    at: "{day}, {time}",
+  },
   picker: {
     search: "Bereich, Gerät oder Name, z. B. terrasse licht",
     suggestions: "Vorschläge",

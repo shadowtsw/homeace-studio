@@ -56,16 +56,19 @@
                 })
           }}
         </span>
+        <MissingNote :labels="[]" :reason="adoptBlocked.shown.value" data-blocked-reason />
         <button
           v-if="!current.isAdopted"
           type="button"
           class="btn"
-          :disabled="own.isSaving || adoptCheck.missing.length > 0"
-          :title="adoptCheck.missing.length > 0 ? adoptMissingText : undefined"
+          :class="{ 'btn--dimmed': adoptBlocked.isBlocked.value }"
+          :disabled="own.isSaving"
+          :aria-disabled="adoptBlocked.isBlocked.value || undefined"
+          :title="adoptBlocked.reason.value ?? undefined"
           data-own-adopt
-          @click="isAdopting = true"
+          @click="adoptBlocked.run(openAdopt)"
         >
-          <span class="mdi mdi-swap-horizontal" />{{ t("blueprints.own.adopt") }}
+          <span class="mdi mdi-swap-horizontal" />{{ t(`blueprints.own.adopt.${kind}`) }}
         </button>
         <button type="button" class="btn" data-own-open @click="openBlueprint">
           {{ t("blueprints.own.openBlueprint") }}
@@ -79,7 +82,7 @@
     <ConfirmDialog
       v-if="isLeaving"
       :title="t('blueprints.own.leaveTitle')"
-      :text="t('blueprints.own.leaveText')"
+      :text="t(`blueprints.own.leaveText.${kind}`)"
       :confirm-label="t('blueprints.fill.discard')"
       :cancel-label="t('blueprints.own.keep')"
       :is-busy="false"
@@ -88,13 +91,19 @@
     />
     <ConfirmDialog
       v-if="isAdopting"
-      :title="t('blueprints.own.adoptTitle')"
+      :title="t(`blueprints.own.adoptTitle.${kind}`)"
       :text="adoptText"
       :confirm-label="t('blueprints.own.adoptConfirm')"
       :is-busy="own.isSaving"
       @cancel="isAdopting = false"
       @confirm="adopt"
-    />
+    >
+      <p v-if="isRunning" class="own-new__running" data-own-running>
+        <span class="mdi mdi-play-circle-outline" />{{
+          t("blueprints.versions.target.runningMove")
+        }}
+      </p>
+    </ConfirmDialog>
   </section>
 </template>
 
@@ -103,11 +112,14 @@ import { computed, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
+import MissingNote from "@/components/common/MissingNote.vue";
 import SaveFooter from "@/components/common/SaveFooter.vue";
+import { useBlockedReason } from "@/composables/forms/useBlockedReason";
 import { useRequiredFields } from "@/composables/forms/useRequiredFields";
 import { checkAdopt } from "@/core/blueprints/adopt";
 import { ownSourceUrl } from "@/core/blueprints/identity";
 import { CATEGORY_FILTER } from "@/constants/entries";
+import { fetchRunning } from "@/services/blueprintsService";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useOwnBlueprintStore } from "@/stores/ownBlueprintStore";
@@ -145,6 +157,8 @@ const isLeaving = ref(false);
 const isAdopting = ref(false);
 
 const current = computed(() => own.fresh);
+/** Automation or script: the button and the dialogs name what it came from (Session 36, R36-10). */
+const kind = computed(() => (current.value?.from.domain === "script" ? "script" : "automation"));
 /** The blueprint's name as typed so far, or "Ohne Namen". */
 const title = computed(() => {
   const name = current.value?.recipe.name.trim() ?? "";
@@ -205,6 +219,10 @@ const adoptCheck = computed(() => {
 const adoptMissingText = computed(() =>
   t("blueprints.own.adoptMissing", { name: current.value?.from.name ?? "" }),
 );
+/** "Umstellen" while a required value is missing: dimmed, a click says why (Fund 19). */
+const adoptBlocked = useBlockedReason(() =>
+  adoptCheck.value.missing.length > 0 ? adoptMissingText.value : null,
+);
 
 const adoptText = computed(() => {
   const name = current.value?.from.name ?? "";
@@ -212,6 +230,19 @@ const adoptText = computed(() => {
     ? t("blueprints.own.adoptSame", { name })
     : t("blueprints.own.adoptDifferent", { name });
 });
+
+/**
+ * Switching ends a run in progress, like saving a version does (Session 36, R36-4): the dialog
+ * says so, as the version dialogs do. Asked once before it opens, so it keeps its size.
+ */
+const isRunning = ref(false);
+async function openAdopt(): Promise<void> {
+  const entityId = current.value?.from.entityId;
+  if (!entityId) return;
+  const running = await fetchRunning([entityId]).catch((): string[] => []);
+  isRunning.value = running.includes(entityId);
+  isAdopting.value = true;
+}
 
 async function adopt(): Promise<void> {
   const draft = current.value;
@@ -347,6 +378,16 @@ function openBlueprint(): void {
   flex: 1;
   min-width: 200px;
   font-size: 13.5px;
+}
+
+/* Like the running line of the version dialogs: the warn colour, no box of its own */
+.own-new__running {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 10px 0 0;
+  color: var(--warn);
+  font-size: 13px;
 }
 
 @media (max-width: 820px) {

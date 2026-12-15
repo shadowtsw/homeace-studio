@@ -33,13 +33,14 @@ const WORD_SEPARATOR = " / ";
 
 /** Where HA may have words for it, in the order it looks: one list per entity (or domain). */
 function placesFor({ of, lookup }: { of: StateSource; lookup: StateLookup }): string[][] {
-  const { entityIds, domains = [], attribute } = of;
+  const { entityIds, domains = [], places = [], attribute } = of;
   const ofEntities = entityIds.map((entityId) => {
     const domain = entityId.split(DOMAIN_SEPARATOR)[0] ?? "";
 
     return [...lookup.placesOf(entityId), domain];
   });
-  const lists = ofEntities.length > 0 ? ofEntities : domains.map((domain) => [domain]);
+  const known = [...ofEntities, ...places];
+  const lists = known.length > 0 ? known : domains.map((domain) => [domain]);
 
   if (attribute === undefined) return lists;
 

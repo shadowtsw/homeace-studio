@@ -20,10 +20,11 @@
       class="entry-list-row__check"
       type="checkbox"
       :checked="isChecked"
-      :disabled="!entry.isInRegistry || isMoving"
+      :class="{ 'entry-list-row__check--blocked': checkBlocked.isBlocked.value }"
+      :aria-disabled="checkBlocked.isBlocked.value || undefined"
       :aria-label="t('list.check', { name: entry.name })"
-      :title="movingHint ?? (entry.isInRegistry ? t('list.checkHint') : t('detail.notInRegistry'))"
-      @click="(event: MouseEvent) => emit('check', entry.entityId, event.shiftKey)"
+      :title="checkBlocked.reason.value ?? t('list.checkHint')"
+      @click="check"
     />
     <component
       :is="isRenaming ? 'div' : 'button'"
@@ -70,7 +71,16 @@
             :aria-label="t('flow.unsaved')"
           />
         </span>
-        <span v-if="isTechnicalDetailsVisible" class="entry-list-row__sub mono">
+        <!-- After a click on the locked tick box: why, in place of the second line (Fund 19) -->
+        <span
+          v-if="checkBlocked.shown.value"
+          class="entry-list-row__sub entry-list-row__why"
+          role="alert"
+          data-blocked-reason
+        >
+          {{ checkBlocked.shown.value }}
+        </span>
+        <span v-else-if="isTechnicalDetailsVisible" class="entry-list-row__sub mono">
           {{ entry.entityId }}
         </span>
         <span v-else class="entry-list-row__sub">{{ subtitle }}</span>
@@ -149,6 +159,7 @@ import type { Entry } from "@/types/entry";
 import { DRAG_KIND, pressToDrag, useDragSession } from "@/composables/dragDrop/useDragSession";
 import { usePlainEntityDrag } from "@/composables/dragDrop/usePlainEntityDrag";
 import { useMovingHint } from "@/composables/entryList/useMovingHint";
+import { useBlockedReason } from "@/composables/forms/useBlockedReason";
 import { useOpenGroup } from "@/composables/groups/useOpenGroup";
 import { useCurrentStateText } from "@/composables/texts/useCurrentStateText";
 import { useBatteryStore } from "@/stores/batteryStore";
@@ -235,6 +246,15 @@ const movingHint = computed(() => {
     (path ? t("list.movingInto", { path }) : t("list.movingOut"))
   );
 });
+/** The tick box while it cannot tick: dimmed, a click says why in the row (Fund 19). */
+const checkBlocked = useBlockedReason(
+  () => movingHint.value ?? (props.entry.isInRegistry ? null : t("detail.notInRegistry")),
+);
+
+function check(event: MouseEvent): void {
+  if (checkBlocked.isBlocked.value) event.preventDefault();
+  checkBlocked.run(() => emit("check", props.entry.entityId, event.shiftKey));
+}
 
 /** Copies automations, scripts and storage helpers; scenes and template/group helpers not yet. */
 const canDuplicate = computed(() => canDuplicateEntry(props.entry));
@@ -467,6 +487,19 @@ function startPress(event: PointerEvent): void {
 .entry-list-row__labels :deep(.label-chip) {
   padding: 0 7px;
   font-size: 11px;
+}
+
+/* The reason is read whole: it wraps instead of ending in an ellipsis */
+.entry-list-row__sub.entry-list-row__why {
+  color: var(--warn);
+  font-weight: 600;
+  white-space: normal;
+}
+
+/* Looks locked but takes the click that says why */
+.entry-list-row__check--blocked {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .entry-list-row__sub {

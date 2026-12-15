@@ -16,6 +16,7 @@ import { deleteFlow, flowConfigOf, getTrace, listTraces, readFlow, saveFlow } fr
 import { deleteConfigEntryPath, isConfigEntryPath, postConfigEntryFlow, seedGroup } from "./groups";
 import { seedTemplate } from "./template-helpers";
 import { helperCommand } from "./helpers";
+import { historyDuringPeriod } from "./history";
 import { renderDemoTemplate } from "./templates";
 import { createLabel, deleteLabel, updateLabel } from "./labels";
 import {
@@ -138,6 +139,8 @@ export class FakeHa {
         return listTraces({ ha, payload });
       case HA_COMMAND.traceGet:
         return getTrace({ ha, payload });
+      case HA_COMMAND.historyDuringPeriod:
+        return historyDuringPeriod({ ha, payload });
       case HA_COMMAND.areaRegistryCreate:
         return createArea({ ha, payload });
       case HA_COMMAND.areaRegistryUpdate:

@@ -92,14 +92,19 @@
       <SaveStatusMark :state="marks.markOf('rest')" />
     </div>
 
-    <button
-      class="btn btn--sm battery-rules__add"
-      type="button"
-      :disabled="draft.rules.length >= MAX_RULES"
-      @click="addRule"
-    >
-      <span class="mdi mdi-plus" />{{ t("battery.addRule") }}
-    </button>
+    <div class="battery-rules__add-row">
+      <button
+        class="btn btn--sm battery-rules__add"
+        :class="{ 'btn--dimmed': rulesBlocked.isBlocked.value }"
+        type="button"
+        :aria-disabled="rulesBlocked.isBlocked.value || undefined"
+        :title="rulesBlocked.reason.value ?? undefined"
+        @click="rulesBlocked.run(addRule)"
+      >
+        <span class="mdi mdi-plus" />{{ t("battery.addRule") }}
+      </button>
+      <MissingNote :labels="[]" :reason="rulesBlocked.shown.value" data-blocked-reason />
+    </div>
   </section>
 </template>
 
@@ -107,9 +112,11 @@
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import MissingNote from "@/components/common/MissingNote.vue";
 import SaveStatusMark from "@/components/common/SaveStatusMark.vue";
 import SelectField from "@/components/common/SelectField.vue";
 import { useBatteryTexts } from "@/composables/battery/useBatteryTexts";
+import { useBlockedReason } from "@/composables/forms/useBlockedReason";
 import { useSaveMarks } from "@/composables/useSaveMarks";
 import type {
   BatteryRule,
@@ -144,6 +151,10 @@ const fromStore = (): BatterySettingsInput => ({
   rules: (battery.overview?.settings.rules ?? []).map((rule) => ({ ...rule })),
 });
 const draft = ref<BatterySettingsInput>(fromStore());
+/** "Regel" at the limit: dimmed, a click says why (Fund 19). */
+const rulesBlocked = useBlockedReason(() =>
+  draft.value.rules.length >= MAX_RULES ? t("battery.rulesFull", { count: MAX_RULES }) : null,
+);
 watch(
   () => battery.overview?.settings,
   () => (draft.value = fromStore()),
@@ -335,7 +346,11 @@ function removeRule(index: number): void {
   background: transparent;
 }
 
-.battery-rules__add {
+.battery-rules__add-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
   justify-self: start;
 }
 </style>

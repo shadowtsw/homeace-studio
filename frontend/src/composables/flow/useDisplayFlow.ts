@@ -70,8 +70,14 @@ export function useDisplayFlow({ entry }: { entry: ComputedRef<Entry | null> }) 
     if (!flow || flow.entityId !== entry.value?.entityId) return null;
 
     // Entities picked in the editor are not in the flow's own name list yet; areas show by name.
+    // An entry renamed meanwhile shows its new name, also in blocks the flow had (finding 10).
     const areaNames = Object.fromEntries(lookups.areas.map((area) => [area.areaId, area.name]));
-    const entityNames = { ...areaNames, ...lookups.entityNames, ...flow.entityNames };
+    const entityNames = {
+      ...areaNames,
+      ...lookups.entityNames,
+      ...flow.entityNames,
+      ...lookups.entryNames,
+    };
 
     const targetNames = {
       floors: Object.fromEntries(lookups.floors.map((floor) => [floor.floorId, floor.name])),

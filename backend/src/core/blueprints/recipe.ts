@@ -2,6 +2,7 @@
 import {
   BLUEPRINT_DOMAIN,
   FIELD_KIND,
+  INPUT_TAG,
   type BlueprintDomain,
   type BlueprintInput,
   type BlueprintModel,
@@ -9,10 +10,11 @@ import {
   type FieldKind,
   type Selector,
 } from "./blueprintFormat";
+import { entityIdsAsValue } from "./entityValues";
 import { addBridges, bridgesIn, isJinjaName, useVariableForEntity } from "./formulas";
 import { readBlueprint } from "./readBlueprint";
 import { fieldOf, THING_SELECTORS } from "./selectors";
-import { substitute } from "./substitute";
+import { substitute, type SubstituteResult } from "./substitute";
 import { hiddenInputs, visibilityInputs, withoutEmptyValues, type Visible } from "./visibility";
 import {
   copyTree,
@@ -80,6 +82,11 @@ export type Recipe = {
   flow: Raw;
 };
 
+/**
+ * An installed blueprint as a recipe: every input becomes an ingredient (with its field, role and
+ * the bridges its formulas read it through), the body becomes the flow with its `!input` places.
+ * Reading only; the blueprint is not changed.
+ */
 export function recipeFromBlueprint(blueprint: BlueprintModel): Recipe {
   const bridges = bridgesIn(blueprint.body);
   const ingredients = blueprint.inputs.map((input): Ingredient => {
@@ -236,7 +243,7 @@ export function fillRecipe({
   recipe: Recipe;
   values: Raw;
   own?: Raw;
-}) {
+}): SubstituteResult {
   const blueprint = readRecipeAsBlueprint(recipe);
   return substitute({
     body: blueprint.body,
@@ -288,6 +295,11 @@ export const RECIPE_PROBLEM = {
   noIngredient: "noIngredient",
   /** A place for own steps is never fixed. */
   slotNeverFixed: "slotNeverFixed",
+  /**
+   * Steps that use an ingredient cannot stay as a place's default: HA reads no `!input` inside a
+   * default (0.17-Fund 15, way C).
+   */
+  stepsUseIngredient: "stepsUseIngredient",
 } as const;
 export type RecipeProblem = (typeof RECIPE_PROBLEM)[keyof typeof RECIPE_PROBLEM];
 
@@ -353,29 +365,30 @@ export function makeIngredient(recipe: Recipe, wanted: NewIngredient): RecipeCha
     selector: copyTree(wanted.selector),
     field: fieldOf(wanted.selector),
     role: wanted.role,
-    ...(wanted.role === INGREDIENT_ROLE.optional
-      ? { default: copyTree(wanted.default ?? null) }
-      : {}),
+    ...defaultOfWanted(wanted),
     section: null,
-    // trigger_variables are read everywhere, so one bridge does when a trigger formula reads it
-    ...(needsVariable
-      ? {
-          bridges: [
-            {
-              variable: wanted.key,
-              ...(isInTriggerTemplate(wanted.formulaPaths ?? [])
-                ? { isTriggerVariable: true }
-                : {}),
-            },
-          ],
-        }
-      : {}),
+    ...(needsVariable ? { bridges: [bridgeOfWanted(wanted)] } : {}),
   };
   return {
     isOk: true,
     recipe: { ...recipe, flow, ingredients: [...recipe.ingredients, ingredient] },
     value: copyTree(first),
   };
+}
+
+/** An optional ingredient carries its default (a copy); a required one has none. */
+function defaultOfWanted(wanted: NewIngredient): Pick<Partial<Ingredient>, "default"> {
+  if (wanted.role !== INGREDIENT_ROLE.optional) return {};
+  return { default: copyTree(wanted.default ?? null) };
+}
+
+/**
+ * The bridge a formula reads the ingredient through. trigger_variables are read everywhere, so one
+ * bridge does when a trigger formula reads it.
+ */
+function bridgeOfWanted(wanted: NewIngredient): IngredientBridge {
+  const isTrigger = isInTriggerTemplate(wanted.formulaPaths ?? []);
+  return { variable: wanted.key, ...(isTrigger ? { isTriggerVariable: true } : {}) };
 }
 
 /** Template triggers render before `variables`; their formulas read `trigger_variables`. */
@@ -399,7 +412,7 @@ export function fixIngredient(
     return { isOk: false, problem: RECIPE_PROBLEM.slotNeverFixed };
 
   const replace = (node: unknown): unknown => {
-    if (isInputRef(node)) return node["!input"] === key ? copyTree(value) : node;
+    if (isInputRef(node)) return node[INPUT_TAG] === key ? copyTree(value) : node;
     if (Array.isArray(node)) return node.map(replace);
     if (isRecord(node))
       return Object.fromEntries(
@@ -447,9 +460,21 @@ export type ThingFound = {
    * so the frontend says it when the thing becomes an ingredient.
    */
   otherFormulaPaths: string[];
+  /**
+   * A device only, for its picker's filter: the domains of the blocks that name it next to an
+   * entity (`domain: light`).
+   */
+  entityDomains?: string[];
+  /**
+   * A device only, for its picker's filter: the integrations of its device blocks without an entity
+   * (`domain: mobile_app` of "Send a notification"; there `domain` names the integration).
+   */
+  integrations?: string[];
 };
 
 const ENTITY_ID = /^[a-z0-9_]+\.[a-z0-9_]+$/;
+/** A domain or integration as HA writes it (`light`, `binary_sensor`, `mobile_app`). */
+const DOMAIN = /^[a-z0-9_]+$/;
 const ENTITY_IN_QUOTES = /'([a-z0-9_]+\.[a-z0-9_]+)'|"([a-z0-9_]+\.[a-z0-9_]+)"/g;
 /** Keys whose value names one thing of the home. */
 const THING_KEYS: Record<string, ThingFound["kind"]> = {
@@ -474,14 +499,28 @@ export function isPinnedDeviceBlock(value: unknown): value is Raw & { entity_id:
   );
 }
 
+/**
+ * A device block (`domain` and `type`) that names its entity by entity ID, or by an ingredient once
+ * the entity is one (0.17, Demo-Fund 1). HA acts on the entity only, the device does nothing (lab
+ * 13.12. on 2026.12.2: trigger, condition and action alike): the device stays fixed, the entity alone
+ * becomes the ingredient, else the blueprint would ask for a device that changes nothing.
+ */
+export function isDeviceBesideEntityBlock(value: unknown): value is Raw {
+  if (!isRecord(value) || own(value, "device_id") === undefined) return false;
+  if (own(value, "domain") === undefined || own(value, "type") === undefined) return false;
+  const entity = own(value, "entity_id");
+  return isInputRef(entity) || (typeof entity === "string" && ENTITY_ID.test(entity));
+}
+
 /** Entity IDs of HA itself that are the same in every home: they stay fixed. */
 const SHARED_ENTITIES = new Set(["sun.sun"]);
 
 /**
  * Every thing of the home in a flow: entity, device and area IDs by their key, and whole targets
  * (`target:` becomes one target ingredient; a target that only names entities counts as those
- * entities). The same value at several places is one thing. The device of a block that names its
- * entity by registry ID is no thing here (`isPinnedDeviceBlock`). Formulas
+ * entities), and helpers in place of a value (`at`, `above`, `below`, … see `entityIdsAsValue`,
+ * R36-7). The same value at several places is one thing. The device of a device block that
+ * names an entity is no thing here (`isPinnedDeviceBlock`, `isDeviceBesideEntityBlock`). Formulas
  * are searched for quoted entity IDs. Values that are templates, lists of mixed kinds or HA's own
  * entities (`sun.sun`) stay.
  */
@@ -500,10 +539,23 @@ export function thingsIn(flow: Raw): ThingFound[] {
     found.set(id, thing);
   };
 
-  // The device of a block that names its entity by registry ID stays fixed with it
+  // The domain of a device block filters the device's picker: next to an entity it is the entity's
+  // domain, in a device block without one (`type`, no `entity_id`) the integration
+  const addDeviceFilter = (thing: ThingFound | undefined, path: string) => {
+    const block = valueAt(flow, path.split(".").slice(0, -1).join("."));
+    if (!thing || !isRecord(block)) return;
+    const domain = own(block, "domain");
+    if (typeof domain !== "string" || !DOMAIN.test(domain)) return;
+    const add = (list: string[] | undefined) => [...new Set([...(list ?? []), domain])];
+    if (own(block, "entity_id") !== undefined) thing.entityDomains = add(thing.entityDomains);
+    else if (own(block, "type") !== undefined) thing.integrations = add(thing.integrations);
+  };
+
+  // The device of a block that names an entity stays fixed: HA acts on the entity alone
   const pinned = new Set<string>();
   walk(flow, (value, path) => {
-    if (isPinnedDeviceBlock(value)) pinned.add(path === "" ? "device_id" : `${path}.device_id`);
+    if (isPinnedDeviceBlock(value) || isDeviceBesideEntityBlock(value))
+      pinned.add(path === "" ? "device_id" : `${path}.device_id`);
   });
 
   walk(flow, (value, path) => {
@@ -525,9 +577,16 @@ export function thingsIn(flow: Raw): ThingFound[] {
       } else if (hasThing(value)) add("target", value, path);
       return false;
     }
+    // A helper in place of a value (R36-7): `at: input_datetime.x`, `above: input_number.x`
+    const asValue = entityIdsAsValue({ key, value });
+    if (asValue.length > 0 && !asValue.some((id) => SHARED_ENTITIES.has(id))) {
+      add("entity", value, path);
+      return false;
+    }
     const kind = THING_KEYS[key];
     if (!kind || !isThingValue(value, kind)) return;
     add(kind, value, path);
+    if (kind === "device") addDeviceFilter(found.get(`device:${JSON.stringify(value)}`), path);
     return false;
   });
 
@@ -583,7 +642,14 @@ function hasThing(target: Raw): boolean {
   });
 }
 
-/** A key from a name, for ingredients: "Bewegungsmelder Flur" → "bewegungsmelder_flur". */
+/**
+ * A key from a name, for ingredients: "Bewegungsmelder Flur" → "bewegungsmelder_flur". Umlauts and ß
+ * become ae, oe, ue, ss; everything else that is no letter or digit becomes "_" (one per run); the
+ * key is cut at 60 characters; an empty result is "zutat"; one that would start with a digit gets
+ * "z_" in front. A key that is taken gets "_2", "_3" … behind it.
+ *
+ * @param taken - The keys already in use.
+ */
 export function keyFromName(name: string, taken: Iterable<string>): string {
   const base =
     name
@@ -604,8 +670,20 @@ export function keyFromName(name: string, taken: Iterable<string>): string {
   return `${start}_${number}`;
 }
 
-/** The selector a found thing needs; an entity keeps its domain as the filter. */
+/**
+ * The selector a found thing needs; an entity keeps its domain as the filter. A device keeps what its
+ * blocks need (Demo-Fund 1): only devices with an entity of their domains (`entity`), only devices
+ * of their integrations (`filter`); several filters of one kind mean "or", none means any device.
+ */
 export function selectorForThing(thing: ThingFound, deviceClass?: string | null): Selector {
+  if (thing.kind === "device") {
+    const options: Raw = {};
+    if (thing.integrations?.length)
+      options.filter = thing.integrations.map((integration) => ({ integration }));
+    if (thing.entityDomains?.length)
+      options.entity = thing.entityDomains.map((domain) => ({ domain }));
+    return { kind: "device", options };
+  }
   if (thing.kind === "entity") {
     const ids = (Array.isArray(thing.value) ? thing.value : [thing.value]) as string[];
     const domains = [...new Set(ids.map((id) => id.split(".")[0] ?? ""))];
@@ -621,7 +699,9 @@ export function selectorForThing(thing: ThingFound, deviceClass?: string | null)
 
 /**
  * Makes every thing of the flow a required ingredient (scene B: a device is an ingredient, unless
- * its block names the entity by registry ID; then both stay fixed, see `isPinnedDeviceBlock`). `nameOf` gives the shown name (the frontend knows the entity's name); keys follow
+ * its block names an entity; by registry ID both stay fixed (`isPinnedDeviceBlock`), by entity ID
+ * the device stays fixed and the entity is the ingredient (`isDeviceBesideEntityBlock`)). `nameOf`
+ * gives the shown name (the frontend knows the entity's name); keys follow
  * from it. Answers the recipe and the values the automation had, by key, for its round trip.
  */
 export function withThingsAsIngredients({

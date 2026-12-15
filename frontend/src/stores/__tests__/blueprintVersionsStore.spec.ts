@@ -8,10 +8,14 @@ import {
   fetchOwnVersion,
   fetchOwnVersions,
   fetchRunning,
+  deleteBlueprint,
   moveToVersion,
+  restoreCopy,
   type OwnVersionsView,
 } from "@/services/blueprintsService";
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
+import { useSettingsStore } from "@/stores/settingsStore";
+import { useToastStore } from "@/stores/toastStore";
 import { TARGET_HINT } from "@/utils/blueprints/versionTargets";
 
 /** The real service module, for the types of its mocks. */
@@ -26,6 +30,7 @@ vi.mock("@/services/blueprintsService", async (original) => ({
   fetchBlueprintValues: vi.fn<Service["fetchBlueprintValues"]>(),
   moveToVersion: vi.fn<Service["moveToVersion"]>(),
   deleteBlueprint: vi.fn<Service["deleteBlueprint"]>(),
+  restoreCopy: vi.fn<Service["restoreCopy"]>(),
 }));
 // After moving, the list and the check-up read again; here only the dialog is under test
 vi.mock("@/stores/blueprintsStore", () => ({
@@ -162,5 +167,49 @@ describe("blueprintVersionsStore: moving on (E3 c)", () => {
 
     expect(versions.move?.rows?.map((row) => row.entityId)).toEqual(["automation.flur"]);
     expect(versions.isBusy).toBe(false);
+  });
+});
+
+describe("blueprintVersionsStore: Datei entfernen (R36-14)", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.clearAllMocks();
+    vi.mocked(fetchOwnVersions).mockResolvedValue(view);
+    vi.mocked(deleteBlueprint).mockResolvedValue(undefined);
+    vi.mocked(restoreCopy).mockResolvedValue("homeace/bad_v2.yaml");
+  });
+
+  it("removes without asking and offers Rückgängig, which writes the copy again", async () => {
+    const versions = useBlueprintVersionsStore();
+    await versions.load(target);
+    await versions.removeCopies(target, ["homeace/bad_v2.yaml"]);
+
+    expect(deleteBlueprint).toHaveBeenCalledWith({
+      domain: "automation",
+      path: "homeace/bad_v2.yaml",
+    });
+    const toast = useToastStore().toasts.at(-1);
+    expect(toast?.text).toMatch(/^Datei entfernt/);
+    expect(toast?.undo).toBeTypeOf("function");
+
+    vi.mocked(fetchOwnVersions).mockClear();
+    toast?.undo?.();
+    await vi.waitFor(() => expect(fetchOwnVersions).toHaveBeenCalled());
+    expect(restoreCopy).toHaveBeenCalledWith({
+      target,
+      number: 2,
+      language: useSettingsStore().locale,
+    });
+  });
+
+  it("says when writing the copy again failed", async () => {
+    vi.mocked(restoreCopy).mockRejectedValue(new Error("down"));
+    const versions = useBlueprintVersionsStore();
+    await versions.load(target);
+    await versions.removeCopies(target, ["homeace/bad_v2.yaml"]);
+
+    useToastStore().toasts.at(-1)?.undo?.();
+
+    await vi.waitFor(() => expect(useToastStore().toasts.at(-1)?.tone).toBe("error"));
   });
 });

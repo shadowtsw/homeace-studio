@@ -1,3 +1,4 @@
+import { entityIdsAsValue, isEntityValueKey } from "./entityValues";
 import type { Recipe } from "./recipe";
 import { isInputRef, isTemplate, walk } from "./tree";
 
@@ -81,6 +82,8 @@ const ID_KEYS: Record<string, PrivateKind> = {
   label_id: PRIVATE_KIND.label,
 };
 const ACTION_KEYS: ReadonlySet<string> = new Set(["action", "service"]);
+/** Where HA keeps a block's own name, which HomeAce shows as its description. */
+const DESCRIPTION_KEY = "alias";
 const PHONE = /^notify\.mobile_app_[a-z0-9_]+$/;
 const COORDINATE_KEYS: ReadonlySet<string> = new Set(["latitude", "longitude"]);
 const URL = /\bhttps?:\/\/[^\s'"<>`{}|\\^]+/gi;
@@ -156,8 +159,21 @@ function walkTree(tree: unknown, whereOf: (path: string) => PrivateWhere, add: A
           isStrong: false,
         });
       }
-      scanText(value, where, true, add);
+      scanText({ text: value, where, isFormula: true, add });
       return false;
+    }
+
+    // A helper in place of a value (R36-7): `at: input_datetime.x`, `above: input_number.x`; in a
+    // list of times each one on its own
+    if (isEntityValueKey(key)) {
+      const items = Array.isArray(value) ? value : [value];
+      const ids = items
+        .flatMap((item) => entityIdsAsValue({ key, value: item }))
+        .filter(isPersonal);
+      for (const id of ids) {
+        add({ kind: kindOfEntity(id), value: id, where, isFormula: false, isStrong: false });
+      }
+      if (ids.length > 0) return false;
     }
 
     const idKind = ID_KEYS[key];
@@ -194,17 +210,32 @@ function walkTree(tree: unknown, whereOf: (path: string) => PrivateWhere, add: A
       add({ kind: PRIVATE_KIND.secret, value, where, isFormula: false, isStrong: true });
       return;
     }
+    // A block's description (HA's alias, 0.17.0 Fund 17) is words: things named inside count too
+    if (key === DESCRIPTION_KEY && typeof value === "string") {
+      scanWords(value, where, add);
+      return;
+    }
     if (typeof value === "string") {
       if (!ACTION_KEYS.has(key) && isThingText(value)) {
         add({ kind: kindOfEntity(value), value, where, isFormula: false, isStrong: false });
       }
-      scanText(value, where, false, add);
+      scanText({ text: value, where, isFormula: false, add });
     }
   });
 }
 
 /** Text in words or a value: addresses, keys in them, bearer tokens, long random runs. */
-function scanText(text: string, where: PrivateWhere, isFormula: boolean, add: Add): void {
+function scanText({
+  text,
+  where,
+  isFormula,
+  add,
+}: {
+  text: string;
+  where: PrivateWhere;
+  isFormula: boolean;
+  add: Add;
+}): void {
   let rest = text;
   for (const match of text.matchAll(URL)) {
     const address = match[0];
@@ -228,7 +259,7 @@ function scanText(text: string, where: PrivateWhere, isFormula: boolean, add: Ad
 
 function scanWords(text: string, where: PrivateWhere, add: Add): void {
   if (!text) return;
-  scanText(text, where, false, add);
+  scanText({ text, where, isFormula: false, add });
   for (const match of text.matchAll(/\b([a-z0-9_]+\.[a-z0-9_]+)\b/g)) {
     const id = match[1] ?? "";
     if (isThingText(id)) {

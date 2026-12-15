@@ -3,6 +3,51 @@
 Versions of the Preview channel. Once a version becomes the normal HomeAce Studio, its full notes are in
 the normal changelog.
 
+## 0.17.0-preview.1
+
+The next release, complete, before it becomes the normal HomeAce Studio.
+
+- New in the Navigation: "Blueprints", where every blueprint for automations and scripts reads in plain words.
+- "Use" fills in a blueprint and gives you an automation or a script; later you change its values right in the flow.
+- "Get blueprint" brings a blueprint from a link, a file or pasted text and checks it before anything is saved.
+- "Make a blueprint from it" turns an automation or a script into your own blueprint and leaves the original as it is.
+- In your own blueprints you change the name, the flow, the mode and what everyone picks for themselves.
+- Every save of your own blueprint is a new version, and automations you leave on an older one keep running, also
+  without HomeAce.
+- The "Versions" tab compares the versions of your own blueprint and brings older ones back.
+- "Share" shows what is personal in your blueprint before you export it as a file or copy it as text.
+- "Depending on" picks a value by conditions while you fill in a blueprint, and "Try it out" shows the result without
+  switching anything.
+- Blueprints can be deleted like automations once nothing uses them.
+- Formulas read as words in the flow, and their window shows the result right now.
+- Schedule helpers get a weekly plan where you drag blocks.
+- Template sensors and binary sensors can be created and changed here.
+- "Show as light, cover …" shows a switch in Home Assistant as a light, a cover or another kind of device.
+- Wide screens show "Properties" and "Dependencies" side by side.
+- While you drag, every place you can drop on lights up from the start.
+- Dragging a button or a remote into "When" lets you pick the press right away ("Event: …") or "Any event".
+- "Good to know" says what "Save to HA" covers and what takes effect right away.
+- Forms with a save button look the same everywhere.
+- If a message from Home Assistant is too large to read, the top bar says "Connected" instead of "Live" and explains
+  why.
+- Fixed: "Save to HA" no longer silently overwrites a change made in Home Assistant meanwhile; it warns first.
+- Fixed: a very large automation or script no longer slows HomeAce Studio down; it says so and leaves it to Home
+  Assistant.
+- Fixed: deleting the open entry, here or in Home Assistant, closes its details.
+- Fixed: a mouse drag starts only after a slightly longer move, so nothing moves by accident, and moving entries into
+  a folder or an area can be undone.
+- Fixed: the "History" tab updates while an automation or script runs.
+- Fixed: in the "History" tab, "Wait until" shows which trigger ended the wait.
+- Fixed: the folder picker in a dialog is no longer cut off.
+- Fixed: disabled entities can be dragged into folders too.
+- Fixed: groups in the list can be collapsed during a search.
+- Fixed: after renaming, a step in a flow shows the new name.
+- Fixed: event entities show what came last and when, like Home Assistant.
+- Fixed: values in the entity list and the entity details update without reloading.
+- Fixed: units of time, such as a light's transition, read in your language instead of always in English.
+- Fixed: the last limit of a number trigger or condition can no longer be removed, since Home Assistant would refuse
+  to save it.
+
 ## 0.16.4-preview.1
 
 - "Search everywhere" no longer stays silent when the hits elsewhere are of other kinds only: a search without hits

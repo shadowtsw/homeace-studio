@@ -17,12 +17,16 @@ type UseListGroupsOptions = {
   category: Ref<string>;
   selectedEntityId: Ref<string | null>;
   isSearching: Ref<boolean>;
+  /** The search text as typed: each new text opens every group again. */
+  search: Ref<string>;
 };
 
 /**
  * The folder groups of the entry list and which of them are open: as the rules say at first, as
- * the user toggled them until another folder is picked; a search never hides results. Plain
- * entities come in pages, so a big HA stays fast.
+ * the user toggled them until another folder is picked. A search opens every group (no result is
+ * hidden), each one can be closed again; a new search text opens all again, and once the search is
+ * cleared the groups are as before it (0.17-Fund 9). Plain entities come in pages, so a big HA
+ * stays fast.
  */
 export function useListGroups({
   entries,
@@ -30,6 +34,7 @@ export function useListGroups({
   category,
   selectedEntityId,
   isSearching,
+  search,
 }: UseListGroupsOptions) {
   const groups = computed(() =>
     groupListItems({ entries: entries.value, entities: entities.value }),
@@ -38,9 +43,20 @@ export function useListGroups({
   /** Groups the user opened or closed by hand; reset when another folder is selected. */
   const toggledGroups = ref<Record<string, boolean>>({});
 
+  /**
+   * Groups closed or opened by hand during a search; never written into `toggledGroups`, so the
+   * groups are as before once the search is cleared.
+   */
+  const searchToggled = ref<Record<string, boolean>>({});
+
   watch(category, () => {
     toggledGroups.value = {};
+    searchToggled.value = {};
     entityLimits.value = {};
+  });
+  // Another search text (or none): every group open again for the new results
+  watch(search, () => {
+    searchToggled.value = {};
   });
 
   function shownEntities(group: ListGroup): EntityOption[] {
@@ -58,8 +74,8 @@ export function useListGroups({
   }
 
   function isOpen(group: ListGroup): boolean {
-    // Search results are never hidden in a collapsed group.
-    if (isSearching.value) return true;
+    // A search starts with every group open, so no result is hidden; each can be closed again
+    if (isSearching.value) return searchToggled.value[group.path ?? NO_CATEGORY_KEY] ?? true;
 
     return (
       toggledGroups.value[group.path ?? NO_CATEGORY_KEY] ??
@@ -76,10 +92,12 @@ export function useListGroups({
   }
 
   function toggleGroup(group: ListGroup): void {
-    toggledGroups.value = {
-      ...toggledGroups.value,
-      [group.path ?? NO_CATEGORY_KEY]: !isOpen(group),
-    };
+    const key = group.path ?? NO_CATEGORY_KEY;
+    if (isSearching.value) {
+      searchToggled.value = { ...searchToggled.value, [key]: !isOpen(group) };
+      return;
+    }
+    toggledGroups.value = { ...toggledGroups.value, [key]: !isOpen(group) };
   }
 
   /** Entries of the open groups, in the order they are shown. */

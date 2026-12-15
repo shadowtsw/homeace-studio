@@ -82,6 +82,30 @@ describe("useCurrentStateText", () => {
     expect(text("sensor.abholung", "2026-12-24")).toBe("24. Dez.");
   });
 
+  it("says what an event entity got and when, the kind in HA's word where it has one (finding 11)", () => {
+    const say = (entity: Parameters<CurrentStateText>[0]) => {
+      const row = show(entity);
+      const shown = row.text();
+      row.unmount();
+      return shown;
+    };
+    useEditorStore().catalogs.de!.states = {
+      "matter.event.button:event_type": { multi_press_1: "Einfachdruck" },
+    };
+    const statePlaces = ["matter.event.button"];
+    useLookupsStore().entities = [{ entityId: "event.taster", statePlaces } as EntityOption];
+
+    // Zigbee2MQTT sends raw words, HA shows them raw too
+    expect(
+      say({ entityId: "event.somrig_action", state: at(1, 14), eventType: "2_short_release" }),
+    ).toBe("2_short_release · Heute, 14:28");
+    expect(say({ entityId: "event.taster", state: at(1, 9), eventType: "multi_press_1" })).toBe(
+      "Einfachdruck · Heute, 09:28",
+    );
+    // Never fired since HA started: as HA says it
+    expect(say({ entityId: "event.klingel", state: "unknown" })).toBe("unbekannt");
+  });
+
   it("does not still say 'today' tomorrow", async () => {
     const row = show({ entityId: "sensor.x", state: at(1, 23) });
     expect(row.text()).toBe("Heute, 23:28");

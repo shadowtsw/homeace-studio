@@ -73,6 +73,9 @@ function setup({
     openTypePicker: () => undefined,
     dropHoverKey: ref(null),
     dropOpenKeys: ref(new Set<string>()),
+    describingId: ref(null),
+    describe: () => undefined,
+    stopDescribing: () => undefined,
   };
   const wrapper = mount(FlowBlock, {
     props: { block: shown, isTechnicalDetailsVisible },

@@ -7,6 +7,7 @@ import {
   foldCopies,
   groupOf,
   groupRows,
+  hasOwnNamed,
   isFrozenCopy,
   isUnusable,
   sourceHost,
@@ -27,6 +28,16 @@ const row = (over: Partial<BlueprintListRow>): BlueprintListRow => ({
 });
 
 describe("blueprint list", () => {
+  it("finds an own blueprint of the same kind named like a text from outside", () => {
+    const rows = [
+      row({ path: "homeace/review_wecker.yaml", name: "Review Wecker", isOwn: true }),
+      row({ path: "someone/flur.yaml", name: "Flur" }),
+    ];
+    expect(hasOwnNamed(rows, { domain: "automation", name: " review wecker " })).toBe(true);
+    expect(hasOwnNamed(rows, { domain: "script", name: "Review Wecker" })).toBe(false);
+    expect(hasOwnNamed(rows, { domain: "automation", name: "Flur" })).toBe(false);
+  });
+
   it("sorts into broken, own, imported and HA's own", () => {
     expect(groupOf(row({ error: "no such file", isOwn: true }))).toBe(BLUEPRINT_GROUP.broken);
     expect(groupOf(row({ path: "homeace/a.yaml", isOwn: true }))).toBe(BLUEPRINT_GROUP.own);

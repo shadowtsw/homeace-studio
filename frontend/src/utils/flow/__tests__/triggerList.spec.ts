@@ -94,6 +94,35 @@ describe("a list of triggers", () => {
     expect(list?.branches[0]?.blocks[0]?.isAlwaysOn).toBeUndefined();
   });
 
+  it("takes no description: HA keeps only its one key (Fund 17)", () => {
+    const [list] = displayOf({
+      triggers: [{ triggers: [event("a", { alias: "Taste" })] }],
+    }).triggers;
+
+    expect(list?.isWithoutDescription).toBe(true);
+    expect(list?.branches[0]?.blocks[0]?.description).toBe("Taste");
+    expect(list?.branches[0]?.blocks[0]?.isWithoutDescription).toBeUndefined();
+  });
+
+  it("shows HA's alias of any block as its description, the flow's name not (Fund 17)", () => {
+    const display = displayOf({
+      alias: "Lichtschalter",
+      triggers: [event("a", { alias: " Taste 1 kurz " })],
+      conditions: [
+        "{{ true }}",
+        { condition: "template", value_template: "{{ 1 }}", alias: "Immer" },
+      ],
+      // oxlint-disable-next-line unicorn/no-thenable
+      actions: [{ if: [], then: [{ delay: 1, alias: "Kurz warten" }], alias: "Wenn hell" }],
+    });
+
+    expect(display.triggers[0]?.description).toBe("Taste 1 kurz");
+    expect(display.conditions[0]?.isWithoutDescription).toBe(true);
+    expect(display.conditions[1]?.description).toBe("Immer");
+    expect(display.actions[0]?.description).toBe("Wenn hell");
+    expect(display.actions[0]?.branches[1]?.blocks[0]?.description).toBe("Kurz warten");
+  });
+
   it("stays unknown in every form HA refuses", () => {
     const unknown = (trigger: unknown) => displayOf({ triggers: [trigger] }).triggers[0]?.isUnknown;
 
@@ -187,6 +216,9 @@ describe("runs of an automation with a list of triggers", () => {
   it("does not take the triggers of a wait for the ones that started it", () => {
     const states = runStatesFor({ run: runWith(["trigger/1", "action/0"]), flow });
 
-    expect(states.get("actions.0.wait_for_trigger.0")?.status).toBe("notReached");
+    // The wait ran without naming a trigger of its own: none of them fired (Fund 6 reads HA's
+    // `result.wait.trigger`), never "fired" for the list that started the run
+    expect(states.get("actions.0.wait_for_trigger.0")?.status).toBe("notFired");
+    expect(states.get("actions.0.wait_for_trigger.1")?.status).toBe("notFired");
   });
 });

@@ -57,8 +57,15 @@ export type CheckedBlueprint =
   | { isOk: true; recipe: Recipe; text: GateTexts; actions: FlowActions; looks: Look[] }
   | { isOk: false; problems: GateProblem[] };
 
-/** An installed blueprint read through HA, shown as a recipe (scene A2). */
-export type BlueprintView = { summary: BlueprintSummary; checked: CheckedBlueprint };
+/**
+ * An installed blueprint read through HA, shown as a recipe (scene A2). `fileHash` is the file as HA
+ * handed it back; an own blueprint's draft keeps it (R36-1, R36-2).
+ */
+export type BlueprintView = {
+  summary: BlueprintSummary;
+  checked: CheckedBlueprint;
+  fileHash?: string | null;
+};
 
 /** A value that does not fit, per input (HA would take it anyway). */
 export type ValueWarning = { key: string; problems: ValueProblem[] };
@@ -286,6 +293,12 @@ export type UpdatePlan = {
   next: number;
   outside: number | null;
   dropping: number[];
+  /** The version the main file holds now; automations that stay keep this one. */
+  current: number;
+  /** The recipe the main file holds now: "Was sich ändert" compares with it when it moved on. */
+  currentRecipe: Recipe | null;
+  /** The main file's hash now; a draft read at another one is based on an older state. */
+  fileHash: string | null;
 };
 
 /** `note`: the save line's words as saving sends them; they count towards the size. */
@@ -328,6 +341,27 @@ export function moveToVersion(options: {
 /** Removes a blueprint file nobody uses; a frozen copy keeps its version in the list. */
 export async function deleteBlueprint(ref: BlueprintRef): Promise<void> {
   await apiFetch<null>({ path: `/blueprints?${refQuery(ref)}`, options: { method: "DELETE" } });
+}
+
+/**
+ * "Rückgängig" after "Datei entfernen": writes the frozen copy of version `number` again from the
+ * stored version (R36-14); answers its path.
+ */
+export async function restoreCopy(options: {
+  target: BlueprintRef;
+  number: number;
+  language: string;
+}): Promise<string> {
+  const restored = await apiPost<{ path: string }>({
+    path: "/blueprints/own/copy",
+    body: {
+      domain: options.target.domain,
+      path: options.target.path,
+      number: options.number,
+      language: options.language,
+    },
+  });
+  return restored.path;
 }
 
 /** What switching an automation onto a blueprint does; `isSame`: it runs exactly as before. */

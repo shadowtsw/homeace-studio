@@ -31,6 +31,7 @@ describe("PREFERENCES", () => {
       "colorMode",
       "demoNoteRead",
       "detailFolded",
+      "flowFolded",
       "hideDisabledEntities",
       "listScopes",
       "navMode",

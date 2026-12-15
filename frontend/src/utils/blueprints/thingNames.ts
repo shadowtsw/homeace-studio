@@ -14,7 +14,20 @@ export type SameNameWords = {
   area: (options: { isDevice: boolean; name: string; area: string }) => string;
   /** "Floor lamp 2" */
   number: (options: { name: string; number: number }) => string;
+  /** "2 Lampen", "3 Entitäten" (several of no one known domain): a list of entities (R36-9) */
+  list: (options: { domain: string | null; count: number }) => string;
 };
+
+/**
+ * A list of two or more entities: their count and the one domain they share (null when they are of
+ * several). Null for a single entity and anything else.
+ */
+export function entityListOf(thing: Thing): { domain: string | null; count: number } | null {
+  if (thing.kind !== "entity" || !Array.isArray(thing.value) || thing.value.length < 2) return null;
+  const domains = new Set(thing.value.map((id) => String(id).split(".")[0] ?? ""));
+  const [domain = null] = domains;
+  return { domain: domains.size === 1 ? domain : null, count: thing.value.length };
+}
 
 /** The same thing as `thingsIn` counts it: kind and value. */
 export function thingIdOf(thing: Thing): string {
@@ -56,6 +69,8 @@ export function thingName({
  *    (Schlafzimmer)"; a device "Floor lamp (Gerät, Wohnzimmer)".
  * 3. Still the same (same area, or none known): numbered from the second on, "Floor lamp 2", and
  *    never onto a name another thing has.
+ * A list of two or more entities is named by its kind and count ("2 Lampen", R36-9); two such lists
+ * are told apart by number like any other name.
  */
 export function thingNames({
   things,
@@ -69,7 +84,11 @@ export function thingNames({
   areaOf?: (thing: Thing) => string | null;
   words: SameNameWords;
 }): Map<string, string> {
-  const plain = things.map((thing) => ({ thing, name: thingName({ thing, names }) }));
+  // A list is named by its kind and count, not by its first entity (R36-9: "2 Lampen")
+  const plain = things.map((thing) => {
+    const list = entityListOf(thing);
+    return { thing, name: list ? words.list(list) : thingName({ thing, names }) };
+  });
 
   // 1. The kind, for a device or area that shares its name with another thing
   const byName = countOf(plain.map(({ name }) => name));

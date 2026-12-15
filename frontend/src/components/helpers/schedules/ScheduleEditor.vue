@@ -144,7 +144,9 @@ function onKey({ id, event }: { id: string; event: KeyboardEvent }): void {
   if (event.key === "Delete" || event.key === "Backspace") editor.removeSelected();
   else if (event.key === "Escape") editor.select(null);
   else if (step !== undefined) {
-    const edge = event.shiftKey ? "end" : event.altKey ? "start" : "both";
+    let edge: "start" | "end" | "both" = "both";
+    if (event.shiftKey) edge = "end";
+    else if (event.altKey) edge = "start";
     editor.nudge({ edge, step });
   } else if (days !== undefined) editor.moveDays(days);
   else return;

@@ -1,8 +1,9 @@
-import { computed, nextTick, ref, type Ref } from "vue";
+import { computed, nextTick, ref, watch, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type {
   BlockSection,
+  ChoiceOption,
   DisplayFlow,
   EditorCatalog,
   EntityOption,
@@ -16,10 +17,22 @@ import {
   nextBlockId,
   type DropTarget,
 } from "@/utils/flow/dropTargets";
-import { entityFit, type ChoiceLabel, type EntityChoice } from "@/utils/flow/entityBlocks";
+import {
+  entityFit,
+  type ChoiceLabel,
+  type EntityChoice,
+  type EntityFit,
+} from "@/utils/flow/entityBlocks";
 
+import {
+  eventPlaceOf,
+  useEventValueMenu,
+  type ValueLine,
+} from "@/composables/flow/useEventValueMenu";
+import type { FlowFolds } from "@/composables/flow/useFlowFolds";
 import type { OpenMenuOptions } from "@/composables/flow/useFlowPopover";
 import { useStateText } from "@/composables/texts/useStateText";
+import { useEventValuesStore } from "@/stores/eventValuesStore";
 import type { StateText } from "@/utils/flow/stateWords";
 
 import { DRAG_KIND, DROP_READY, refusalKeyOf, type DropZone } from "./useDragSession";
@@ -34,6 +47,17 @@ type FlowEntityDropOptions = {
   /** The flow's own menu (FlowView's popover), for the choices and "Wohin genau?". */
   openMenu: (options: OpenMenuOptions) => void;
   emitChange: (change: FlowChange) => void;
+  /** Folded blocks of the flow: resting on one while dragging opens it (0.17.0, Fund 16, F2). */
+  folds?: Pick<FlowFolds, "dwellOver" | "endDwell">;
+  /**
+   * A blueprint place with steps of one kind only (`SlotLane`): an event's value cannot be
+   * checked in a "Dann" there, so only its kind is offered (0.17.0, Fund 18, Leitstand B).
+   */
+  isLane?: boolean;
+  /** The id a block has on the page, where it differs from its id in the flow (a lane's steps). */
+  blockId?: (id: string) => string;
+  /** What the sign says about the entry itself, where "Ein Eintrag kann nicht in sich selbst" is too general. */
+  selfWhy?: () => string;
 };
 
 /** What the sign of a section says while an entity is dragged over the flow. */
@@ -52,10 +76,38 @@ export type DropSign = {
  * the new block goes to the end of that list.
  */
 export function useFlowEntityDrop(options: FlowEntityDropOptions) {
-  const { flow, selfId, isEditable, catalog, openMenu, emitChange } = options;
+  const {
+    flow,
+    selfId,
+    isEditable,
+    catalog,
+    openMenu,
+    emitChange,
+    folds,
+    isLane = false,
+    blockId = (id: string): string => id,
+  } = options;
   const { t } = useI18n();
   const stateText = useStateText();
   const drag = usePlainEntityDrag();
+  const eventValues = useEventValuesStore();
+  const eventMenu = useEventValueMenu();
+
+  // An event entity with values: its history is read while it is still being dragged (Fund 18)
+  watch(drag.dragged, (entity) => {
+    if (entity && isEditable.value) eventMenu.prepare(entity);
+  });
+
+  /** What the entity can become in this list, knowing where it is and what it sent so far. */
+  function fitIn({ entity, target }: { entity: EntityOption; target: DropTarget }): EntityFit {
+    return entityFit({
+      entity,
+      section: target.section,
+      catalog: catalog.value,
+      place: eventPlaceOf({ root: target.root, isLane }),
+      eventHistory: eventValues.historyOf(entity.entityId),
+    });
+  }
 
   /** The list under the pointer while dragging; the template marks it. */
   const hoverKey = ref<string | null>(null);
@@ -69,7 +121,7 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
   function fits({ entity, target }: { entity: EntityOption; target: DropTarget }): boolean {
     if (entity.entityId === selfId.value) return false;
 
-    return !("reason" in entityFit({ entity, section: target.section, catalog: catalog.value }));
+    return !("reason" in fitIn({ entity, target }));
   }
 
   /** Lists of another kind that take the dragged entity; the template marks them while it drags. */
@@ -88,7 +140,9 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
     const entity = drag.dragged.value;
     if (!entity || !isEditable.value) return null;
 
-    if (entity.entityId === selfId.value) return { text: t("flow.drop.why.self"), isOk: false };
+    if (entity.entityId === selfId.value) {
+      return { text: options.selfWhy?.() ?? t("flow.drop.why.self"), isOk: false };
+    }
 
     const fit = entityFit({ entity, section, catalog: catalog.value });
     const isInside = "reason" in fit;
@@ -145,6 +199,7 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
   function leave(): void {
     hoverKey.value = null;
     chipSection.value = null;
+    folds?.endDwell();
   }
 
   /**
@@ -181,6 +236,8 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
         leave();
         return null;
       }
+      // A folded block under the pointer opens after a moment, so its branches take the drop
+      folds?.dwellOver(point.element);
       const hit = listAt(point.element);
       hoverKey.value = hit?.target.key ?? null;
       const section = hit?.target.root ?? sectionAt(point.element);
@@ -213,7 +270,7 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
         return;
       }
 
-      offerChoices({ entity, target: hit.target, anchor });
+      void offerChoices({ entity, target: hit.target, anchor });
     },
   };
 
@@ -243,15 +300,17 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
       anchor,
       onPick: (value) => {
         const target = choices[Number(value)];
-        if (target) offerChoices({ entity, target, anchor });
+        if (target) void offerChoices({ entity, target, anchor });
       },
     });
   }
 
   /**
    * One choice goes in at once; several get a menu ("Bewegung erkannt" / "Keine Bewegung mehr").
+   * An event entity with values waits a moment for its history, and its menu fills in what comes
+   * later; a kind with values asks next which value (Fund 18).
    */
-  function offerChoices({
+  async function offerChoices({
     entity,
     target,
     anchor,
@@ -259,25 +318,35 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
     entity: EntityOption;
     target: DropTarget;
     anchor: HTMLElement;
-  }): void {
-    const fit = entityFit({ entity, section: target.section, catalog: catalog.value });
+  }): Promise<void> {
+    if (target.section === "trigger") await eventMenu.ready(entity);
+    const fit = fitIn({ entity, target });
     if ("reason" in fit) return;
 
+    // One choice goes in at once, unless its second line says something to read
     const [only] = fit.choices;
-    if (fit.choices.length === 1 && only) {
+    if (fit.choices.length === 1 && only && !only.isAsked && !only.eventStage) {
       insert({ target, choice: only });
       return;
     }
 
     const { entityId } = entity;
     const labelText = (label: ChoiceLabel): string => choiceText({ t, label, entityId, stateText });
-    const firstCommon = fit.choices.findIndex((choice) => choice.isCommon);
-    const choiceOptions = fit.choices.map((choice, index) => ({
-      value: String(index),
-      label: labelText(choice.label),
-      ...(choice.sub ? { sub: labelText(choice.sub), isSubPlain: true } : {}),
-      ...(index === firstCommon ? { heading: t("flow.drop.common") } : {}),
-    }));
+    const choicesNow = (): EntityChoice[] => {
+      const now = fitIn({ entity, target });
+      return "choices" in now ? now.choices : [];
+    };
+    const choiceOptions = (): ChoiceOption[] => {
+      const choices = choicesNow();
+      const firstCommon = choices.findIndex((choice) => choice.isCommon);
+      return choices.map((choice, index) => ({
+        value: String(index),
+        label: labelText(choice.label),
+        ...(choice.sub ? { sub: labelText(choice.sub), isSubPlain: true } : {}),
+        ...(index === firstCommon ? { heading: t("flow.drop.common") } : {}),
+        ...(choice.isDisabled ? { isDisabled: true } : {}),
+      }));
+    };
     const title = target.branch ? `${entity.shortName} · ${target.branch.label}` : entity.shortName;
 
     openMenu({
@@ -285,8 +354,36 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
       options: choiceOptions,
       anchor,
       onPick: (value) => {
-        const choice = fit.choices[Number(value)];
-        if (choice) insert({ target, choice });
+        const choice = choicesNow()[Number(value)];
+        if (!choice || choice.isDisabled) return;
+        if (choice.eventStage) {
+          offerValues({ entity, eventType: choice.eventStage.eventType, anchor });
+          return;
+        }
+        insert({ target, choice });
+      },
+    });
+  }
+
+  /** The second step for a kind with values: which value, live while the menu is open (Fund 18). */
+  function offerValues({
+    entity,
+    eventType,
+    anchor,
+  }: {
+    entity: EntityOption;
+    eventType: string;
+    anchor: HTMLElement;
+  }): void {
+    openMenu({
+      title: eventMenu.title({ entity, eventType }),
+      options: () => eventMenu.lines({ entity, eventType, flow: flow.value }).map(toChoiceOption),
+      anchor,
+      onPick: (id) => {
+        const check = eventMenu.checkOf({ id, entity, eventType });
+        const current = flow.value;
+        if (!check || !current) return;
+        eventMenu.apply({ flow: current, entity, eventType, check, send: emitChange });
       },
     });
   }
@@ -297,13 +394,34 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
     emitChange({ type: "insert", listPath: target.listPath, item: choice.item });
 
     void nextTick(() => {
-      const block = document.querySelector<HTMLElement>(`[data-block-id="${CSS.escape(id)}"]`);
+      const block = document.querySelector<HTMLElement>(
+        `[data-block-id="${CSS.escape(blockId(id))}"]`,
+      );
       block?.scrollIntoView({ block: "nearest", behavior: "smooth" });
       flashElement(block);
     });
   }
 
-  return { hoverKey, chipSection, openKeys, signFor, zone, offerChoices, targets };
+  /**
+   * A click on a row of the list does what dropping it at the end of the list `listKey` does:
+   * the same choices, the same new block (0.17.0, Fund 21). Always the end of the list itself;
+   * "Wohin genau?" is a question for the drop only.
+   */
+  function appendTo({
+    entity,
+    listKey,
+    list,
+  }: {
+    entity: EntityOption;
+    listKey: string;
+    list: HTMLElement;
+  }): void {
+    const target = targetOf(listKey);
+    if (!target || !isEditable.value) return;
+    void offerChoices({ entity, target, anchor: addButtonOf(list) });
+  }
+
+  return { hoverKey, chipSection, openKeys, signFor, zone, offerChoices, appendTo, targets };
 }
 
 export type ChoiceTextOptions = {
@@ -318,12 +436,27 @@ export type ChoiceTextOptions = {
 export function choiceText({ t, label, entityId, stateText }: ChoiceTextOptions): string {
   if ("text" in label) return label.text;
 
-  const { key, params = {}, state } = label;
+  const { key, params = {}, state, attribute } = label;
   if (state === undefined) return t(`flow.drop.choice.${key}`, params);
 
-  const word = stateText({ state, of: { entityIds: [entityId] } });
+  const word = stateText({
+    state,
+    of: { entityIds: [entityId], ...(attribute !== undefined ? { attribute } : {}) },
+  });
 
   return t(`flow.drop.choice.${key}`, { ...params, state: word });
+}
+
+/** A line of the value menu as an option of the flow's menu. */
+function toChoiceOption(line: ValueLine): ChoiceOption {
+  return {
+    value: line.id,
+    label: line.label,
+    ...(line.sub ? { sub: line.sub, isSubPlain: true } : {}),
+    ...(line.icon ? { icon: line.icon } : {}),
+    ...(line.heading ? { heading: line.heading } : {}),
+    ...(line.isNote ? { isNote: true } : {}),
+  };
 }
 
 /** The list's own "+" button: the menus open there, like adding by hand. */

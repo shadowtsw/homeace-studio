@@ -1,5 +1,7 @@
 import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
+import { defaultSteps, placesOf } from "@/core/blueprints/ownEdit";
 import type { Recipe } from "@/core/blueprints/recipe";
+import { valueAt } from "@/core/blueprints/tree";
 import type { OwnVersionRow, UpdatePlan, UpdatePlanRow } from "@/services/blueprintsService";
 
 /**
@@ -19,6 +21,11 @@ export const TARGET_HINT = {
    * moving drops them. Said apart from `unused`, louder: steps are work, not a setting.
    */
   lostSteps: "lostSteps",
+  /**
+   * A place for own steps new in this version and empty, where the version it runs on has fixed
+   * steps (0.17-Fund 15, B): they no longer run there. Said like `lostSteps`.
+   */
+  emptiedSteps: "emptiedSteps",
   /** In a run right now: saving ends it. */
   running: "running",
 } as const;
@@ -27,6 +34,7 @@ export type TargetHint =
   | { kind: typeof TARGET_HINT.missing; names: string[] }
   | { kind: typeof TARGET_HINT.unused; names: string[] }
   | { kind: typeof TARGET_HINT.lostSteps; names: string[] }
+  | { kind: typeof TARGET_HINT.emptiedSteps; names: string[] }
   | { kind: typeof TARGET_HINT.running };
 
 export type TargetRow = {
@@ -41,6 +49,32 @@ export type TargetRow = {
 /** Ingredient names by key; an unknown key stays as it is. */
 function namesOf(keys: readonly string[], recipe: Recipe | null): string[] {
   return keys.map((key) => recipe?.ingredients.find((item) => item.key === key)?.name ?? key);
+}
+
+/**
+ * The places for own steps of `next` that `was` does not have, empty by default, where `was` has
+ * fixed steps (0.17-Fund 15): a step made a place with "Leer lassen" (B). A place added next to the
+ * steps ("+ Aktion", A) takes nothing away: its list in `was` is one step shorter. When the lists
+ * cannot be told apart, it is said (nothing silent).
+ */
+export function emptiedPlaces(next: Recipe | null, was: Recipe | null): string[] {
+  if (!next || !was) return [];
+  const known = new Set(was.ingredients.map((item) => item.key));
+  return next.ingredients
+    .filter((item) => item.field === FIELD_KIND.slot && !known.has(item.key))
+    .filter((item) => defaultSteps(item).length === 0)
+    .filter((item) =>
+      placesOf(next, item.key).some((path) => {
+        // `- sequence: !input key` stands in a list; a whole list is the input itself
+        const isStep = path.endsWith(".sequence");
+        const listPath = isStep ? path.split(".").slice(0, -2).join(".") : path;
+        const before = valueAt(was.flow, listPath);
+        if (!isStep) return !Array.isArray(before) || before.length > 0;
+        const now = valueAt(next.flow, listPath);
+        return !Array.isArray(before) || !Array.isArray(now) || before.length >= now.length;
+      }),
+    )
+    .map((item) => item.key);
 }
 
 /**
@@ -69,6 +103,10 @@ export function targetRows({
     const lost = row.unused.filter(isSlot);
     const unused = row.unused.filter((key) => !isSlot(key));
     if (lost.length > 0) hints.push({ kind: TARGET_HINT.lostSteps, names: namesOf(lost, was) });
+    const emptied = emptiedPlaces(next, was);
+    if (emptied.length > 0) {
+      hints.push({ kind: TARGET_HINT.emptiedSteps, names: namesOf(emptied, next) });
+    }
     if (unused.length > 0) hints.push({ kind: TARGET_HINT.unused, names: namesOf(unused, was) });
     if (running.has(row.entityId)) hints.push({ kind: TARGET_HINT.running });
     if (hints.length === 0) hints.push({ kind: TARGET_HINT.fits });
@@ -77,12 +115,15 @@ export function targetRows({
 }
 
 /**
- * Picked at the start: every row that can be, except one whose own steps would stop (0.17 point 6):
+ * Picked at the start: every row that can be, except one whose steps would stop (0.17 point 6, an
+ * emptied place since 0.17-Fund 15):
  * left alone it keeps running them on its version; a click still picks it.
  */
 export function startPicks(rows: readonly TargetRow[]): Set<string> {
   const losesSteps = (row: TargetRow) =>
-    row.hints.some((hint) => hint.kind === TARGET_HINT.lostSteps);
+    row.hints.some(
+      (hint) => hint.kind === TARGET_HINT.lostSteps || hint.kind === TARGET_HINT.emptiedSteps,
+    );
   return new Set(rows.filter((row) => row.canPick && !losesSteps(row)).map((row) => row.entityId));
 }
 
@@ -118,18 +159,32 @@ export function valuesFor(
 type Translate = (key: string, params: Record<string, unknown>, plural?: number) => string;
 
 /**
- * Said before saving (owner 10.12.): the main file was changed outside HomeAce (that state becomes
- * a version of its own first), versions that drop out because all together grow too large.
+ * Said before saving (owner 10.12.): the file holds something the draft is not based on (changed
+ * outside or saved in a second tab: saving overwrites it, R36-1/2), the main file was changed
+ * outside HomeAce (that state becomes a version of its own first), versions that drop out because
+ * all together grow too large.
  */
 export type PlanNotice = {
-  kind: "outside" | "dropping";
+  kind: "behind" | "outside" | "dropping";
   icon: string;
   text: string;
 };
 
-export function planNotices({ plan, t }: { plan: UpdatePlan | null; t: Translate }): PlanNotice[] {
+export function planNotices({
+  plan,
+  t,
+  baseHash = null,
+}: {
+  plan: UpdatePlan | null;
+  t: Translate;
+  /** The hash of the file the draft started from (`OwnDraft.baseHash`). */
+  baseHash?: string | null;
+}): PlanNotice[] {
   if (!plan) return [];
   const notices: PlanNotice[] = [];
+  if (isBehind({ plan, baseHash })) {
+    notices.push({ kind: "behind", icon: "mdi-alert-outline", text: t("save.remoteChanged", {}) });
+  }
   if (plan.outside !== null) {
     notices.push({
       kind: "outside",
@@ -149,6 +204,20 @@ export function planNotices({ plan, t }: { plan: UpdatePlan | null; t: Translate
 }
 
 /** Whether two lists of notices say the same; saving without the dialog shows a new one first. */
+/**
+ * The file holds another state than the one the draft started from: changed outside HomeAce or
+ * saved in a second tab since (R36-1, R36-2). Unknown hashes say nothing.
+ */
+export function isBehind({
+  plan,
+  baseHash,
+}: {
+  plan: UpdatePlan | null;
+  baseHash: string | null;
+}): boolean {
+  return Boolean(plan?.fileHash && baseHash && plan.fileHash !== baseHash);
+}
+
 export function sameNotices(a: readonly PlanNotice[], b: readonly PlanNotice[]): boolean {
   return a.length === b.length && a.every((notice, index) => notice.text === b[index]?.text);
 }

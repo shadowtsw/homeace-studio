@@ -89,7 +89,7 @@ function dayTagOf(edge: Edge): string {
 function applyTime(edge: Edge): void {
   const text = typed.value[edge];
   if (text === undefined) return;
-  props.editor.setTime(edge, parseTypedTime(text, edge === "end"));
+  props.editor.setTime(edge, parseTypedTime(text, { isEnd: edge === "end" }));
   if (props.editor.problem.value?.field !== edge) {
     typed.value = Object.fromEntries(Object.entries(typed.value).filter(([key]) => key !== edge));
   }

@@ -20,8 +20,9 @@ vi.mock("@/services/blueprintsService", async (original) => ({
   fetchDevices: vi.fn<() => Promise<unknown>>(() => Promise.resolve([])),
 }));
 // The list is reloaded after saving; here only the draft is under test
+const blueprintsLoad = vi.hoisted(() => vi.fn<() => Promise<void>>(() => Promise.resolve()));
 vi.mock("@/stores/blueprintsStore", () => ({
-  useBlueprintsStore: () => ({ load: () => Promise.resolve(), read: () => Promise.resolve() }),
+  useBlueprintsStore: () => ({ load: blueprintsLoad, read: () => Promise.resolve() }),
 }));
 
 /** A plain automation: motion turns on a light, two minutes later off. */
@@ -90,16 +91,13 @@ describe("ownBlueprintStore", () => {
       config: {
         id: "2",
         alias: "Floor lamp follows the ceiling light",
-        triggers: [{ trigger: "device", device_id: "dev_ceiling", domain: "light", type: "x" }],
-        conditions: [
-          {
-            condition: "device",
-            device_id: "dev_floor",
-            domain: "light",
-            entity_id: "light.floor_lamp",
-            type: "is_off",
-          },
+        // Device and entity of the same name at different places (next to each other the device
+        // stays fixed, Demo-Fund 1)
+        triggers: [
+          { trigger: "device", device_id: "dev_ceiling", domain: "light", type: "x" },
+          { trigger: "device", device_id: "dev_floor", domain: "light", type: "x" },
         ],
+        conditions: [{ condition: "state", entity_id: "light.floor_lamp", state: "off" }],
         actions: [],
       },
     });
@@ -275,5 +273,35 @@ describe("ownBlueprintStore", () => {
       allowDifferent: false,
     });
     expect(own.fresh?.isAdopted).toBe(true);
+  });
+
+  it("a new one counts as saved only once the list is read: „Umstellen“ is never there and locked (Session 50)", async () => {
+    const { own, draft } = await started();
+    draft.recipe.name = "Light on motion";
+    vi.mocked(createOwnBlueprint).mockResolvedValueOnce({
+      domain: "automation",
+      path: "homeace/light_on_motion.yaml",
+    } as never);
+    let listRead: () => void = () => undefined;
+    blueprintsLoad.mockImplementationOnce(
+      () =>
+        new Promise<void>((done) => {
+          listRead = done;
+        }),
+    );
+
+    const saving = own.save(draft);
+    await vi.waitFor(() => expect(blueprintsLoad).toHaveBeenCalled());
+    // Still saving: the page keeps its save line, no button to switch over yet
+    expect(own.isSaving).toBe(true);
+    expect(own.fresh?.savedAs).toBeNull();
+
+    listRead();
+    await saving;
+    expect(own.fresh?.savedAs).toEqual({
+      domain: "automation",
+      path: "homeace/light_on_motion.yaml",
+    });
+    expect(own.isSaving).toBe(false);
   });
 });

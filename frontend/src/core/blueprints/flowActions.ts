@@ -98,6 +98,11 @@ const DATA_KEYS: ReadonlySet<string> = new Set([
 /** HA's selector for a list of steps. */
 const STEPS_SELECTOR = "action";
 
+/**
+ * Whether an action (`domain.service`) reaches beyond devices: its whole domain is one of
+ * `POWERFUL_DOMAINS` (shell, add-ons, HA itself …) or it is one of `POWERFUL_ACTIONS` (camera files).
+ * Compared in lower case and without surrounding spaces.
+ */
 export function isPowerfulAction(action: string): boolean {
   const name = action.trim().toLowerCase();
   const domain = name.split(".")[0] ?? "";

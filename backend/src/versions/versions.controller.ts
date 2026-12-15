@@ -2,7 +2,6 @@ import {
   Body,
   Controller,
   Get,
-  Headers,
   HttpCode,
   HttpStatus,
   NotFoundException,
@@ -10,12 +9,12 @@ import {
   Post,
   Put,
 } from "@nestjs/common";
-import type { IncomingHttpHeaders } from "node:http";
 
 import { apiError } from "src/common/api/api-response";
 import { ResponseMessage } from "src/common/api/response-message.decorator";
 import { MESSAGE_ID } from "src/messages/message-ids";
-import { haUserFrom } from "../preferences/ha-user";
+import type { HaUser } from "../preferences/ha-user";
+import { HaUserParam } from "../preferences/ha-user.decorator";
 import { NameVersionDto } from "./dto/name-version.dto";
 import { VERSION_KIND, type VersionKind } from "./versions.model";
 import {
@@ -47,7 +46,7 @@ export class VersionsController {
   @HttpCode(HttpStatus.OK)
   @ResponseMessage(MESSAGE_ID.trashRestored)
   restoreFromTrash(
-    @Headers() headers: IncomingHttpHeaders,
+    @HaUserParam() user: HaUser | undefined,
     @Param("kind") kind: string,
     @Param("key") key: string,
   ): Promise<{ entityId: string; name: string }> {
@@ -56,7 +55,6 @@ export class VersionsController {
         apiError({ message: MESSAGE_ID.trashNotFound, details: { params: { key } } }),
       );
     }
-    const user = haUserFrom(headers) ?? undefined;
     return this.versions.restoreFromTrash({ kind, key, user });
   }
 
@@ -91,11 +89,10 @@ export class VersionsController {
   @HttpCode(HttpStatus.OK)
   @ResponseMessage(MESSAGE_ID.versionRestored)
   restore(
-    @Headers() headers: IncomingHttpHeaders,
+    @HaUserParam() user: HaUser | undefined,
     @Param("entityId") entityId: string,
     @Param("versionId") versionId: string,
   ): Promise<RestoreResult> {
-    const user = haUserFrom(headers) ?? undefined;
     return this.versions.restore({ entityId, versionId, user });
   }
 }

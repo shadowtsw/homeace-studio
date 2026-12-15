@@ -10,13 +10,15 @@ saves the whole config back to HA. No YAML in the UI.
 
 | What | File |
 | --- | --- |
-| Tab view: mode bar, three sections, the one popover for every editor and menu | `components/flow/FlowView.vue`; the popover and its menus in `composables/flow/useFlowPopover.ts`, the sections with their drop signs in `composables/flow/useFlowSections.ts` |
+| Tab view: mode bar (in a blueprint's flow too: changed in an own one, else read-only with "legt die Blueprint fest"), three sections, the one popover for every editor and menu | `components/flow/FlowView.vue`; the popover and its menus in `composables/flow/useFlowPopover.ts`, the sections with their drop signs in `composables/flow/useFlowSections.ts` |
 | One block (recursive): icon, title, chips, the quiet line of fields at HA's default, "+ Option", ⋮ menu, branches, run state | `components/flow/FlowBlock.vue`; a chip and "+ Option" in `FlowBlockChip.vue`, the run line in `FlowBlockRunNote.vue` |
 | Popover / bottom sheet (≤ 560 px) for a value or a menu | `components/flow/ChipEditorPopover.vue` (+ `ChoiceList.vue`); the value and what "Übernehmen" sends in `composables/flow/useChipEditorValue.ts`, its parts in `useDurationInput.ts` (fields, before / after), `useValuesInput.ts` (several values) and `useRowsInput.ts` (one below the other), shown by `ValuesEditor.vue` and `RowsEditor.vue`; the placement next to the chip in `composables/panels/useAnchoredPlacement.ts` |
 | Entity editor | `components/flow/EntityPicker.vue`, `EntityPickerRow.vue`, `EntityPickerCriteria.vue` (area, label, kind chips); its state in `composables/flow/useEntityPicker.ts`, pure parts in `utils/entities/entityPicker.ts` |
 | Add button of a list | `components/flow/AddBlockButton.vue` |
 | New automation / script (name + folder) | `components/flow/NewFlowDialog.vue` |
-| What FlowView provides to nested blocks | `components/flow/flowEditing.ts` (`FLOW_EDITING`, `FLOW_RUN_STATES`) |
+| What FlowView provides to nested blocks | `components/flow/flowEditing.ts` (`FLOW_EDITING`, `FLOW_RUN_STATES`, `FLOW_FOLDS`) |
+| Folding blocks with branches: state per entry, following the user's changes, a run and a resting drag open them | `composables/flow/useFlowFolds.ts`, kept in `stores/flowFoldsStore.ts` (preference `flowFolded`); the one line and the marks in `utils/flow/foldState.ts` |
+| A block's description (HA's `alias`) typed in its head | `composables/flow/useBlockDescription.ts`, `components/common/InlineNameInput.vue` (`limit`, `isClearable`); the limit and the backend's check in `core/flow/descriptions.ts` |
 | Config → display blocks | `utils/flow/toDisplayFlow/`: `index.ts` (entry), `triggers.ts` (triggers, conditions), `actions.ts` (actions, loops, waits), `blocks.ts` (generic, classic, unknown), `devices.ts` (device blocks), `templateAction.ts` (an action named by a template), `mqtt.ts`, `targetChips.ts`, `fieldChips.ts` (what HA describes), `classicChips.ts` (hand-made blocks), `stateTexts.ts`, `context.ts` |
 | Which editor a value gets | `utils/flow/valueEditors.ts` (`editorForSelector`, `classicFieldEditor`) |
 | Typed input → HA value | `utils/flow/editValue.ts` |
@@ -27,13 +29,14 @@ saves the whole config back to HA. No YAML in the UI.
 | Changing the config | `utils/flow/configPath.ts` (`parsePath`, `setAtPath`, `getAtPath`), `utils/flow/flowChanges.ts` (`applyFlowChange`) |
 | Red chips for entities the check-up found gone | `utils/flow/markGoneChips.ts` |
 | States in HA's words, and the state a typed word stands for | `utils/flow/stateWords.ts`; in components `composables/texts/useStateText.ts`, `useStateWords.ts` |
-| What an entity is right now, in lists: word, value with unit, moment ("Heute, 23:28") | `composables/texts/useCurrentStateText.ts`, `useToday.ts`, `utils/momentText.ts` |
+| What an entity is right now, in lists: word, value with unit, moment ("Heute, 23:28"); an event entity what came and when ("2_short_release · Heute, 23:47", the kind in HA's word where HA has one, finding 11) | `composables/texts/useCurrentStateText.ts` (callers: entity list row, entity details, entity picker, "Abhängigkeiten"; all pass the whole `EntityOption`), `useToday.ts`, `utils/momentText.ts` |
 | State suggestions for "to" / "state" fields | `utils/flow/stateSuggestions.ts` |
 | Attributes by HA's name, and which to choose from | `composables/texts/useAttributeText.ts`, `composables/flow/useAttributeChoices.ts`, `utils/flow/hiddenAttributes.ts` |
 | Texts the converter needs | `composables/texts/useFlowTexts.ts` (`flow.titles`, `flow.labels`, `flow.choices` in the locales) |
 | Catalog, flow, drafts, save | `stores/editorStore.ts`, `services/editorService.ts`, `services/flowsService.ts` |
 | Dropping a plain entity from the list: signs, innermost list, "Wohin genau?", choices | `composables/dragDrop/useFlowEntityDrop.ts` (wired in `FlowView`), drag state in `composables/dragDrop/usePlainEntityDrag.ts` |
 | Every list an entity can go into (sections, branches) | `utils/flow/dropTargets.ts` (`dropTargets`, `branchesOf`, `nextBlockId`) |
+| Moving a block by dragging or "Verschieben nach …" (0.17.0, Fund 14): zone, signs, line, menu; where it lands | `composables/dragDrop/useFlowBlockDrop.ts`, `useFlowDrops.ts` (one drop place with the entity drop), `utils/flow/moveBlock.ts` (`landingOf`) |
 | Entity + section → choices and the new block ("Bewegung erkannt", HA's "Einschalten") | `utils/flow/entityBlocks.ts` (`entityFit`) |
 | An entity's context menu in the list (the way on a phone) | `composables/useEntityMenu.ts` (the flow part), `composables/contextMenu/useStudioContextMenu.ts`, `components/common/QuickMenu.vue` |
 | Types (mirror the backend) | `types/editor.ts` |
@@ -97,6 +100,13 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   has words of its own ("Auto hoch"). In the flow numbers and times stay as they are stored, because that
   is what HA compares; only what an entity is right now reads "21,3 °C" or "Heute, 23:28"
   (`useCurrentStateText`).
+- **Units of a field** (`unit_of_measurement` of a number selector) show beside the value and in its
+  input. A unit of time HA or a blueprint names in words ("seconds" at `light.turn_on` → `transition`,
+  "minutes", "h") is written in the app's short words (`flow.units`: "30 s"), by `shownUnit` in
+  `utils/timeUnit.ts`: flow chips, the chip editor, the blueprint fill tiles and the conditional
+  dialog. Every other unit stays as named ("°C", "%", "Tage"); "m" stays too (metres). Durations of a
+  duration selector, the run history, batteries and schedule blocks already use these words; inputs
+  in HA's form ("00:05:00" of a timer) and an entity's own unit stay as HA has them.
 - **Attributes** are shown by HA's name ("Lüftermodus" for `fan_mode`), found where the words for states
   are. The eight every entity can have ("Symbol", "Geräteklasse" …) HA's own UI names, so they are in our
   locales; a name nobody has is made of the attribute as HA does it ("Next rising"). They are chosen from
@@ -113,7 +123,7 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   An edit is `{ type: "set", path, value }`, and `undefined` removes the key. `setAtPath` copies only the
   changed branch and keeps key order and untouched objects.
 - **Block positions:** every block knows `position = { listPath, index, count }`. Move, duplicate, remove
-  and toggle work on that list.
+  and toggle work on that list; moving into another list (`moveTo`) see "Moving blocks".
 - **Short forms of groups:** `and: […]`, `or: […]`, `not: […]` and a list as the `condition` (it means "and") are
   the same as `condition: or` with its `conditions` (`groupOf` in `toDisplayFlow/triggers.ts`). They are read and
   changed where they are, so the notation stays. What HA takes as neither (two at once) stays unknown. Among the
@@ -237,6 +247,52 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   0.15.1 that happened). Deleting, duplicating and renaming references stay allowed: they keep
   `use_blueprint`, and the trash brings it back with it.
 
+## Folding and descriptions (0.17.0, Funde 16 and 17)
+
+- **Folding.** Every block with branches (Wenn / Dann, Auswahl, Wiederholen, Parallel, Und / Oder, a list
+  of triggers, Warten bis) has an arrow before its icon, "Zuklappen" / "Aufklappen" like the groups of
+  the list and the folder tree. Folded, the chips and branches give way to one line: the first condition
+  in short where conditions lead to actions, "→" the first step, "+ N weitere" for the rest at any depth
+  (`foldSummary`); a block in short is its description, else its title with its chips (`shortText`).
+  **Shorter (Fund 23, owner 14.12.):** a block with a description of its own shows only that, nothing
+  after it (the marks of what is missing or gone stay). Without one, the condition leaves out the
+  entity the flow's triggers watch anyway (`triggerThingsOf`, provided by FlowView as
+  `FLOW_TRIGGER_THINGS`): "Ereignistyp ist 1_short_release → On kurz - Script" instead of "Zustand ist
+  <entity> Attribut Ereignistyp ist …". A state condition on an attribute then drops its title and the
+  word "Attribut"; any other condition keeps its title and only loses the entity. The condition's own
+  description always wins. Matching is by the entities' shown names.
+  A value missing or an entity gone inside stays at the head ("Wert fehlt", `foldMarks`). Read-only flows
+  fold too, and so do the blueprint flow, the filling in and the steps of a place (`SlotLane`, its own
+  key `<flow>#<place>`).
+- **Kept** per entry and device (preference `flowFolded`, scope `device`, owner 14.12. F3), by the
+  block's place (`actions.2.then.0`); the key of an entry is FlowView's `entityId` (an automation, a
+  script, or a blueprint view's own key such as `fill:automation:<path>`). At most 200 entries (the one
+  touched longest ago goes) and 300 places each; only well-formed places are read from the storage.
+  The user's own changes take the state along (`remapFolded`: moved, removed, duplicated, the copy
+  folds too); a new block opens the blocks around its list, so nothing lands out of sight ("Wohin
+  genau?" offers the branches of a folded block too). A block moved in HA starts open. **A new change
+  type that moves blocks between lists needs its case in `remapFolded`.**
+- **A run** shown on the flow ("Im Ablauf zeigen") opens the folded blocks it went into (status other
+  than not reached, not taken, disabled, not fired) **for the view only** (`openForRun`): the kept state
+  does not change, a click on the arrow folds it again, and without a run shown they are folded as
+  before. A look into a run never overwrites what the user folded (Leitstand 14.12.).
+- **Resting while dragging** (F2): a drag that stays ~0.7 s (`FOLD_DWELL_MS`) on a folded block's head
+  opens it, and it stays open; the head shows a dotted frame meanwhile. The one place is
+  `useFlowFolds.dwellOver(element)` / `endDwell()`: a drag onto the flow calls it on every move with the
+  element under the pointer (the folded head carries `data-folded-block`). Dragging entities from the
+  list does (`useFlowEntityDrop`, option `folds`); dragging blocks (Fund 14) uses the same.
+- **Description** (HA's `alias`, which HA's editor calls "Umbenennen"): "⋮ → Beschreibung" ("Beschreibung
+  ändern" with the text below when there is one) turns the head into a field right after the title, no
+  dialog (`InlineNameInput` as renaming does). Enter or clicking elsewhere takes it, Escape leaves it,
+  empty removes the key. One line of plain text (pasted line breaks become spaces), at most 100
+  characters: over that nothing is cut, the field stays open and a line says "Höchstens 100 Zeichen,
+  jetzt 120 …". Shown in the head ("Wenn / Dann · Taste 1 kurz"); folded, it is all the line says
+  (Fund 23). Every block but a list of triggers (HA takes only its one key) and the short form of a
+  template condition (a plain string): `isWithoutDescription`. An alias written in HA shows now as
+  well (before 0.17.0 it was only kept). The backend checks every new or changed one again
+  ([../api.md](../api.md)); one HA already has stays as it is. Sharing an own blueprint reads it like
+  words ("Bevor es rausgeht": an entity ID or address inside it is found).
+
 ## Editors
 
 `editorForSelector` maps HA selectors: entity, area, number (also `color_temp`), boolean, select →
@@ -269,6 +325,11 @@ typing would replace the whole list.
   `not_to`), and HA takes only one: `useFlowPopover.apply` sets the new one and removes the old one,
   unless the new place is around the old (a time replaces `at: { entity_id, offset }`). Nothing given in
   the new way leaves the value alone. Such a window has the size of its largest editor from the start.
+- **The last limit of a numeric state stays** (R36-6, 0.17.0): HA refuses a numeric state without
+  `above` and `below` (400 on saving, lab 2025.8.0 and 2026.12.2). With only one of them, its
+  "Entfernen" is grey (`ChipEdit.keepReason: "lastLimit"`, set in `classicChips.ts` `lastLimit`), with
+  the reason as tooltip and as a line above the buttons (`flow.edit.keepLastLimit`), the app's pattern
+  for "geht hier nicht". Same popover in the flow editor and in a blueprint's flow.
 - **A helper's time with an offset** is two chips; `wrap` puts both together, and without an offset only
   the ID is left. The offset is text ("-00:05:00"), HA's editor takes nothing else there.
 - **What HA takes only together or only alone** is not offered otherwise (`canAdd`): an offset of the sun
@@ -322,8 +383,16 @@ list (`onApplyArea`). Suggestions: entities the flow already uses, then the entr
 - **New value editor type:** extend `ValueEditor` in `types/editor.ts`, map it in `valueEditors.ts`,
   render it in `ChipEditorPopover.vue` (its value in `useChipEditorValue.ts`), and convert input in `editValue.ts`.
   Applying it untouched must change nothing: add a case to `ChipEditorPopover.spec.ts`.
+- **Block menu entry that opens something in the block** (like "Beschreibung"): an option of
+  `useFlowPopover` (`onDescribe`) that FlowView and `SlotLane` both pass, never a `FlowChange` of its own.
 - **Block menu action:** `BLOCK_ACTION` + `blockChange` in `composables/flow/useFlowPopover.ts`, a new `FlowChange` type in
-  `types/editor.ts`, and its handling in `applyFlowChange`.
+  `types/editor.ts`, and its handling in `applyFlowChange`, `remapFolded` (folded blocks), `opOf` of
+  `ownBlueprintStore` (the save line of an own blueprint).
+- **Block menu entry of a view around the flow** (0.17-Fund 15, own blueprints): not a `FlowChange` but
+  `BlockExtras` passed to `FlowView` as `block-extras`; its values carry the prefix `x:` (`EXTRA_PREFIX`)
+  and go to `extras.pick` / `extras.addPick` ("+ Aktion"). A follow-up question opens a second menu at
+  the same anchor. A line that cannot be picked is `isDisabled` with its reason in `sub` (grey, as in
+  `QuickMenu`). Example: `composables/blueprints/useOwnSlots.ts`.
 
 ## Dropping entities from the list
 
@@ -363,6 +432,42 @@ have nothing to check (`noCondition`).
   "Ausführen" (a direct call `action: script.<scriptKey>`, which waits, as HA's own editor adds a
   script; needs no catalog entry, so a script created a moment ago works too) and "Starten, ohne zu
   warten" (`script.turn_on`). Choices may carry an explanation (`sub`), shown wrapped in the menu.
+- **Event entities** (a remote's buttons, a doorbell; 0.17.0, Fund 13): on "Wenn" one choice per kind
+  of event the entity lists (`attributeValues.event_type`, in HA's order), "Ereignis: 1_short_release"
+  with HA's word for the kind where HA has one (`ChoiceLabel.attribute`). It becomes HA's trigger
+  "Ereignis empfangen": `trigger: event.received`, `target.entity_id`, `options.event_type: [kind]`.
+  Below them "Beliebiges Ereignis" (`anyRealChange`) and "nicht erreichbar". At most 40 kinds, kinds
+  over 100 characters are left out; then the second line of "Beliebiges Ereignis" says how many more
+  the block's chip "Ereignistyp" offers. An HA without `event.received` in its catalog (before 2026.4,
+  or 2026.4–2026.6 without Labs) gets only "Beliebiges Ereignis", whose second line says "Tasten einzeln
+  wählen: erst mit neuerem Home Assistant"; that choice opens the menu even alone (`isAsked`), so the
+  line is read. "Und nur wenn" says "Hat keinen Zustand …" like a button (`MOMENT_DOMAINS`), "Dann"
+  says it knows no action. The backend sends at most 500 values per list, each at most 255 characters
+  (`lookups/value-lists.ts`).
+- **Event values** (a dimmer that sends `button: up`, a dial with `direction` and `speed`; 0.17.0,
+  Fund 18, generic, no device names): an event entity "sends values" when its attributes hold keys
+  besides `event_type`, `event_types` and HA's own (`EVENT_OWN_ATTRIBUTES` in
+  `lookups/event-values.ts`; only text values, at most 10 keys, each at most 255 characters). Form b
+  (owner 14.12.): one `event.received` trigger per kind with HA's trigger `id`, the value checked by a
+  "Wenn / Dann" in "Dann": `if: [{condition: trigger, id}, {condition: state, entity_id, attribute,
+  state}]`, `then: []`. Never in "Und nur wenn" (`entityFit` gives `eventCondition`, grey with the
+  reason). On "Wenn" a kind of such an entity opens a second menu (`eventStage`,
+  `composables/flow/useEventValueMenu.ts`): the values HA's history saw for that kind ("Nur bei up",
+  pairs "direction ist right · speed ist step" become two conditions), "Wert selbst eintragen" (a
+  condition with an empty state, the block says the value is missing) and "Bei jedem „…“" (only the
+  trigger). History: `GET /api/entities/:entityId/event-values` (10 days, newest 500 events,
+  `eventValuesStore`, 5 min cache); the menu waits up to 1.5 s for it, loading starts when a drag begins
+  or the menu opens. **Live learning** (new pattern, owner 14.12.): while the menu is open, values that
+  arrive by the live stream (`events` in `states`, see [live-updates.md](live-updates.md)) appear as
+  choices, marked "Gerade gekommen"; the note "Fehlt eine Taste? Drück sie jetzt …" says that existing
+  automations still react ("Taste" only when the key is `button`, else neutral). `planEventCheck`
+  (`utils/flow/eventChecks.ts`) finds an existing trigger for entity + kind (gives it an `id` if it has
+  none) and adds only the if/then; the same value twice only flashes the existing check with a toast.
+  The trigger shows a line (`useEventCheckLines`, `data-event-check`): "Kommt bei jedem „button“.
+  Geprüft in „Dann“: up; down." or, unchecked, which attribute holds the value. "Warten auf" (wait for
+  trigger) and a blueprint place lane offer the kind only; the value stage stays grey with a line that
+  an if/then after it checks (Leitstand A, B). A blueprint's own flow works like an automation. The
+  same steps from the list drop, the context menu "Hinzufügen zu …" and "Wohin genau?".
 - **Also often used** (`isCommon`, triggers only): where a menu opens anyway, up to three more come below
   the obvious ones under a heading: "Zustand ändert sich" (any real change), a state that lasts five
   minutes (no motion, open, on, away, above), and "nicht erreichbar" for five minutes, only for something
@@ -373,6 +478,50 @@ have nothing to check (`noCondition`).
 - **The new block** goes to the end of its list (`insert`) and flashes (`data-block-id`, `nextBlockId`).
 - **Context menu (right click, long press, "⋮"):** the entity's menu in the list starts with the same
   targets ("Hinzufügen zu „…“") and its next step offers the same choices, without dragging.
+
+## Moving blocks (0.17.0, Fund 14)
+
+Owner on test2: "eine duplizierte Aktion per drag and drop verschieben … in den anderen Zweig". Dummy 89,
+decisions F1, F2, F4 (14.12.).
+
+- **Grab:** every block of an editable flow at its head (`FlowBlock` `pressBlock`, `cursor: grab`), nested
+  ones too; a drag starts after 10 px like every drag (`DRAG_START_PX`), so a click on a chip still opens
+  its editor. A value chip of an own blueprint that drags itself into the recipe (`pressPlace`) goes
+  first: its press is taken before the head's. A place for own steps of an own blueprint moves like a
+  step. Not while the description is typed (`InlineNameInput` is no drag source). No finger dragging: on a
+  phone "⋮ → Verschieben nach …" (below).
+- **Where to:** only lists of the block's own kind in the **same** flow (`dropTargets`, `section` equal):
+  actions into "Dann" and every list of actions, conditions into "Und nur wenn" and the conditions of a
+  Wenn, an option or Und / Oder, triggers into "Wenn" and the triggers of "Warten bis". Never into
+  itself (`isIntoItself`). A block of another flow (another place being filled in) is refused by name
+  everywhere else: `DRAG_KIND.block` is in `refusalKeyOf` ("Ein Baustein bleibt in seinem Ablauf"), fill
+  tiles say the same.
+- **Light and signs** like dropping entities: fitting sections dashed, the list under the pointer solid,
+  sections of another kind step back unless a list inside takes the block (then not dimmed, "Passt hier
+  nur in die gestrichelten Felder"); lists of another kind than their section that take it dashed
+  (`openKeys`). The chip at the pointer says "Loslassen: verschieben nach „Dann“ · <condition>" or in
+  grey why not ("Eine Aktion prüft nichts …", "Ein Baustein kann nicht in sich selbst.", "Liegt schon
+  hier" right before or after itself). A line (`.flow-insert-line` in `base.css`, window coordinates)
+  shows the place between two blocks: before the first block whose middle is below the pointer. The
+  dragged block stays pale (`flow-block--lifted`).
+- **Folded blocks** open when the drag rests on them (`useFlowFolds.dwellOver`, the same as for
+  entities). After the move the blocks around the new place open (`landingListOf` in `follow`), the
+  block flashes there.
+- **The change** is one `moveTo` (`{ from: { listPath, index }, to: { listPath, index } }`, `to.index` as
+  shown before the move). `utils/flow/moveBlock.ts` works out where it lands once it has left its place
+  (`landingOf`: a place further down its own list, or a list inside a block further down, moves up by
+  one). `applyFlowChange` takes it out and puts it in, the folded blocks go along (`remapFolded`), an
+  own blueprint counts it as "verschoben" (`FLOW_OP.moved`). Only the draft changes: "Verwerfen" takes it
+  back, no own undo (an editor with a save footer, see layout.md "Undo after a drop").
+- **Without dragging (F1):** the block menu has "Verschieben nach …" below "Nach oben / Nach unten"
+  (`useFlowPopover` option `onMoveTo`). A second menu at the same place lists every list of the block's
+  kind under "Ans Ende von …": a section by its name ("Abschnitt"), a branch as "Zweig „Dann“" with its
+  condition below, like "Wohin genau?"; a list in a folded block says it opens. Its own list and lists
+  inside it are grey with the reason. The block goes to the end of the list.
+- **Same everywhere:** automations, scripts, the flow of an own blueprint (F4: the head grabs the block,
+  a value chip stays its own handle) and the steps of a place while filling in (`SlotLane`, only within
+  that place). Where what lives: `composables/dragDrop/useFlowBlockDrop.ts` (zone, signs, line, menu),
+  `useFlowDrops.ts` (one drop place for entities and blocks of a flow).
 
 ## Related
 

@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   ConflictException,
   Inject,
   Injectable,
@@ -13,7 +12,6 @@ import { HaAnswerTooLargeError } from "src/ha/ha-answer-too-large.error";
 import { HaCommandError } from "src/ha/ha-command.error";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import {
-  BLUEPRINT_DOMAIN,
   GATE_PROBLEM,
   type BlueprintDomain,
   type GateProblem,
@@ -27,9 +25,11 @@ import {
   reservedFolderOf,
 } from "./blueprint-paths";
 import { createMarkers, inputKeysOf, summaryOf, toChecked } from "./blueprint-read";
+import { blueprintPathInvalid, blueprintRefused } from "./blueprint-errors";
 import { markerRounds, mergeRounds } from "./marker-rounds";
 import { STAND_STILL_REASON, type StandStill } from "./stand-still";
 import {
+  BLUEPRINT_DOMAINS,
   BLUEPRINT_REPOSITORY,
   HA_BLUEPRINT_ERROR,
   HA_REASON_MAX_LENGTH,
@@ -50,8 +50,6 @@ import type {
   SaveBlueprintOptions,
   SubstituteOptions,
 } from "./repositories/blueprint.repository";
-
-const DOMAINS: BlueprintDomain[] = [BLUEPRINT_DOMAIN.automation, BLUEPRINT_DOMAIN.script];
 
 export type ImportOptions = {
   text: string;
@@ -83,7 +81,7 @@ export class BlueprintsService {
    */
   async list(standStill: readonly StandStill[] = []): Promise<BlueprintListRow[]> {
     const lists = await Promise.all(
-      DOMAINS.map(async (domain) => {
+      BLUEPRINT_DOMAINS.map(async (domain) => {
         const entries = await this.blueprints.list(domain);
         return { domain, entries };
       }),
@@ -118,8 +116,8 @@ export class BlueprintsService {
    * @throws NotFoundException `BLUEPRINT_NOT_FOUND` when HA does not list it.
    */
   async read(ref: BlueprintRef): Promise<BlueprintView> {
-    const { view } = await this.readFile(ref);
-    return view;
+    const { view, hash } = await this.readFile(ref);
+    return { ...view, fileHash: hash };
   }
 
   /**
@@ -309,18 +307,14 @@ function refused(code: GateProblem["code"]): { isOk: false; problems: GateProble
 /** @throws BadRequestException `BLUEPRINT_PATH_INVALID`. */
 export function requireWritablePath({ path, isOwn }: { path: string; isOwn: boolean }): void {
   if (!isWritablePath({ path, isOwn })) {
-    throw new BadRequestException(
-      apiError({ message: MESSAGE_ID.blueprintPathInvalid, details: { params: { path } } }),
-    );
+    throw blueprintPathInvalid(path);
   }
 }
 
 /** @throws UnprocessableEntityException `BLUEPRINT_REFUSED` with the gate's problems. */
 export function requireAccepted(check: BlueprintCheck): Extract<BlueprintCheck, { isOk: true }> {
   if (check.isOk) return check;
-  throw new UnprocessableEntityException(
-    apiError({ message: MESSAGE_ID.blueprintRefused, details: { problems: check.problems } }),
-  );
+  throw blueprintRefused(check.problems);
 }
 
 function toSaveError(error: unknown, path: string): unknown {

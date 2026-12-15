@@ -216,8 +216,10 @@ code,
 }
 
 /* Save or create while something is missing or wrong: looks dimmed like a disabled button but
-   stays clickable, so a click can say what is missing. */
-.btn.btn--dimmed {
+   stays clickable, so a click can say what is missing. Every button that cannot act and has a
+   reason works so (0.17.0, Fund 19, `useBlockedReason`), icon buttons too. */
+.btn.btn--dimmed,
+.icon-btn.btn--dimmed {
   opacity: 0.5;
 }
 
@@ -260,6 +262,17 @@ body.is-dragging,
 body.is-dragging * {
   cursor: grabbing !important;
   user-select: none;
+}
+
+/* Where a dragged block of a flow would go (0.17.0, Fund 14): a line between two blocks, above
+   everything and never in the pointer's way (FlowView, SlotLane; placed in window coordinates). */
+.flow-insert-line {
+  position: fixed;
+  z-index: 140;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+  pointer-events: none;
 }
 
 @media (pointer: coarse) {

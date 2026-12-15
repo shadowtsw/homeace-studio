@@ -98,8 +98,10 @@ export function notifyHits(devices: BatteryDevice[], options: HitOptions): Notif
       hits.push({ device, reason: "low" });
     }
   }
-  const rank = (hit: NotifyHit): number =>
-    hit.reason === "percent" ? (hit.device.percent ?? 0) : hit.reason === "low" ? 101 : 102;
+  const rank = (hit: NotifyHit): number => {
+    if (hit.reason === "percent") return hit.device.percent ?? 0;
+    return hit.reason === "low" ? 101 : 102;
+  };
   return hits.sort((a, b) => rank(a) - rank(b));
 }
 

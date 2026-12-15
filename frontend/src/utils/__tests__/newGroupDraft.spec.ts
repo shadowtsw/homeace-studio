@@ -91,7 +91,10 @@ describe("newGroupFrom: „Als Gruppe zusammenfassen“", () => {
     expect(draft.kind).toBe("binary_sensor");
     expect(draft.isKindAuto).toBe(true);
     expect(draft.kindFrom).toBe("binary_sensor.window_bath");
-    expect(draft.settings.members).toEqual(["binary_sensor.window_bath", "binary_sensor.window_bed"]);
+    expect(draft.settings.members).toEqual([
+      "binary_sensor.window_bath",
+      "binary_sensor.window_bed",
+    ]);
     expect(draft.categoryPath).toBe("Haus");
     expect(draft.leftOut).toEqual([
       { entityId: "person.tim", misfit: "noGroup" },
@@ -101,7 +104,10 @@ describe("newGroupFrom: „Als Gruppe zusammenfassen“", () => {
   });
 
   it("with nothing that fits, it stays empty and not started", () => {
-    const draft = newGroupFrom({ categoryPath: null, entityIds: ["person.tim", "input_boolean.x"] });
+    const draft = newGroupFrom({
+      categoryPath: null,
+      entityIds: ["person.tim", "input_boolean.x"],
+    });
 
     expect(draft.kind).toBeNull();
     expect(draft.settings.members).toEqual([]);

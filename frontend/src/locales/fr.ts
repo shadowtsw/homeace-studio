@@ -474,6 +474,7 @@ const fr: MessageSchema = {
       automation: "Supprimer l'automatisation ?",
       script: "Supprimer le script ?",
       scene: "Supprimer la scène ?",
+      blueprint: "Supprimer le blueprint ?",
     },
     text: {
       helper:
@@ -484,6 +485,9 @@ const fr: MessageSchema = {
         "Supprime « {name} » de Home Assistant. Les automatisations qui l'appellent ne fonctionnent plus correctement. Pendant 30 jours, vous pouvez le restaurer sous Bilan → Supprimés récemment.",
       scene:
         "« {name} » est supprimée de Home Assistant. Les automatisations qui l’activent ne fonctionnent plus correctement. Pendant 30 jours, vous pouvez la restaurer sous Bilan → Supprimés récemment, avec ses versions.",
+      blueprint: "Supprime « {name} » de Home Assistant. Impossible de revenir en arrière.",
+      ownBlueprint:
+        "Supprime « {name} » de Home Assistant, avec ses versions et les fichiers des anciennes versions. Impossible de revenir en arrière.",
     },
     confirm: "Supprimer définitivement",
     /** Automations and scripts go to the trash ("Kürzlich gelöscht"); helpers are gone. */
@@ -493,6 +497,14 @@ const fr: MessageSchema = {
     /** A long entity list in a chip: the first five names, the rest folds. */
     listMore: "+ 1 autre | + {count} autres",
     listLess: "moins",
+    eventCheck: {
+      checked: "Arrive pour chaque « {keys} ». Vérifié dans « Alors » : {values}.",
+      every:
+        "Vaut pour chaque « {keys} » ; lequel se trouve dans l'attribut « {keys} »{last}. Un Si / alors dans « Alors » peut le vérifier.",
+      everyAfter:
+        "Vaut pour chaque « {keys} » ; lequel se trouve dans l'attribut « {keys} »{last}. Un Si / alors ensuite peut le vérifier.",
+      last: " (dernier : {values})",
+    },
     scriptStart: {
       title: "Démarrer le script sans attendre",
       hint: "Exécute le script sans attendre sa fin : l'action suivante démarre aussitôt. Pour attendre, ajoutez le script avec « Exécuter ».",
@@ -536,16 +548,36 @@ const fr: MessageSchema = {
         awayFor: "Absent depuis {minutes} minutes",
         aboveFor: "Au-dessus de … depuis {minutes} minutes",
         unavailableFor: "Injoignable depuis {minutes} minutes",
+        eventType: "Événement : {state}",
+        anyEvent: "N'importe quel événement",
+        anyEventSub:
+          "À chaque événement, quel qu'il soit, mais pas quand l'appareil disparaît ou revient",
+        eventsLater: "Choisir les touches une par une : nécessite un Home Assistant plus récent",
+        moreEventTypes:
+          "Autres types d'événement ({count}) : à choisir dans le bloc sous « Type d'événement »",
+        eventAsks: "Vaut pour chaque « {keys} », demande ensuite : lequel ?",
+        eventNever: "Jamais vu : demande ensuite ce qu'il envoie",
+        eventPlain: "Arrive sans autres valeurs",
+        eventEvery: "Vaut pour chaque « {keys} »",
+        eventValueOnly: "Seulement pour une valeur précise",
+        eventValueOnlyWait:
+          "Impossible pendant l'attente : un Si / alors ensuite vérifie quelle valeur est arrivée.",
+        eventValueOnlyLane:
+          "Impossible à cet emplacement : un Si / alors dans les étapes suivantes vérifie quelle valeur est arrivée.",
       },
       why: {
         self: "Une entrée ne peut pas aller en elle-même, cela se répéterait sans fin.",
         noCondition: "N'a pas d'état à vérifier, seulement le moment de son dernier déclenchement.",
+        eventCondition:
+          "N'a pas d'état à vérifier. Ce qu'un événement envoie se vérifie avec un Si / alors dans « Alors ».",
         sensor: "Un capteur ne fait que signaler, il ne se commande pas.",
         measure: "Une valeur mesurée ne se commande pas.",
         noAction: "L'éditeur ne connaît pas encore d'action pour ce type d'entité.",
         sceneSensor: "Un capteur ne se règle pas dans une scène.",
         sceneMeasure: "Une valeur mesurée ne se règle pas dans une scène.",
         sceneOther: "Ce type d'entité ne peut pas aller dans une scène.",
+        disabled:
+          "Désactivée : elle n'entre dans aucun déroulement, aucune scène ni aucun groupe tant que vous ne l'activez pas.",
       },
       sign: {
         new: "Relâcher : {what}",
@@ -562,6 +594,33 @@ const fr: MessageSchema = {
       atEnd: "À la fin",
       atEndHint: "s'exécute toujours, après tout le reste",
       inBranch: "Branche « {branch} »",
+      eventValues: {
+        loading: "Lecture de ce que Home Assistant a vu ces {days} derniers jours …",
+        seen: "Quel « {keys} » ? Déjà vu :",
+        only: "Seulement pour {values}",
+        pair: "{key} est {value}",
+        onlySub: "Chaque choix ajoute un Si / alors dans « Alors » qui vérifie la valeur",
+        learned: "Vient d'arriver",
+        checked: "Déjà vérifié dans « Alors »",
+        later: "Saisir la valeur soi-même",
+        laterSub: "« {keys} » reste vide (« Valeur manquante ») jusqu'à ce que vous la saisissiez",
+        withoutCheck: "Sans vérification",
+        every: "Pour chaque « {keys} »",
+        everySub: "Seulement le déclencheur ; il indique qu'il vaut pour chacun",
+        history:
+          "Home Assistant ne connaît que les valeurs déjà arrivées (historique des {days} derniers jours).",
+        failed: "HomeAce n'a pas pu lire l'historique ; seul ce qui arrive maintenant s'affiche.",
+        learnButton:
+          "Il manque une touche ? Appuyez dessus maintenant, elle apparaît ici. Ce qui écoute déjà cette touche réagit comme d'habitude.",
+        learnOther:
+          "Il manque une valeur ? Déclenchez-la maintenant sur l'appareil, elle apparaît ici. Ce qui écoute déjà l'appareil réagit comme d'habitude.",
+        added: "« {trigger} » est dans « Quand ».",
+        checks:
+          "Dans « Alors », un Si / alors vérifie : {values}. Vos étapes vont dans son « Alors ».",
+        laterValues: "« {keys} » (valeur encore manquante)",
+        existsTrigger: "« {trigger} » est déjà dans « Quand ».",
+        existsCheck: "Cette vérification existe déjà dans « Alors ».",
+      },
     },
     when: "Quand",
     whenHint: "l'un de ces déclencheurs se produit",
@@ -608,10 +667,50 @@ const fr: MessageSchema = {
       menuLabel: "Menu du bloc",
       up: "Monter",
       down: "Descendre",
+      moveTo: "Déplacer vers …",
       duplicate: "Dupliquer",
       disable: "Désactiver (conservé)",
       enable: "Activer",
       remove: "Supprimer",
+      describe: "Description",
+      describeChange: "Modifier la description",
+      describeNow: "« {text} »",
+      describeHint: "Une note dans l’en-tête, visible aussi une fois replié",
+      describePlaceholder: "Noter en bref ce qui se passe ici",
+      describeTooLong:
+        "{max} caractères au plus, actuellement {count}. Entrée valide dès que c’est plus court.",
+    },
+    move: {
+      title: "Déplacer « {name} »",
+      atEnd: "À la fin de …",
+      section: "Section",
+      folded: "{context} · replié, s’ouvrira alors",
+      here: "Il est déjà ici ; « Monter / Descendre » le déplace à l’intérieur",
+      inSelf: "Se trouve dans ce bloc lui-même",
+      sign: {
+        here: "Relâcher : déplacer ici",
+        section: "Relâcher : déplacer vers « {name} »",
+        branch: "Relâcher : déplacer vers « {branch} » · {context}",
+      },
+      why: {
+        self: "Un bloc ne peut pas aller en lui-même.",
+        same: "Il est déjà ici",
+        actionCondition:
+          "Une action ne vérifie rien. Elle va dans « Alors » et dans les branches d’actions.",
+        actionTrigger:
+          "Une action ne déclenche rien. Elle va dans « Alors » et dans les branches d’actions.",
+        conditionAction: "Une condition ne peut rien faire ici.",
+        conditionTrigger: "Une condition ne déclenche rien.",
+        trigger: "Un déclencheur ne va que sous « Quand » et dans « Attendre que ».",
+      },
+    },
+    fold: {
+      expand: "Déplier",
+      collapse: "Replier",
+      nothing: "rien",
+      more: "+ {count} autre | + {count} autres",
+      missing: "Valeur manquante",
+      gone: "Utilise ce qui n’existe plus",
     },
     mode: {
       automation: "Si elle se déclenche à nouveau pendant son exécution :",
@@ -620,6 +719,11 @@ const fr: MessageSchema = {
       restart: "Redémarrer",
       queued: "File d'attente",
       parallel: "En parallèle",
+      byBlueprint: "défini par le blueprint",
+      ownValue: {
+        automation: "valeur propre à cette automatisation",
+        script: "valeur propre à ce script",
+      },
     },
     edit: {
       apply: "Appliquer",
@@ -636,6 +740,10 @@ const fr: MessageSchema = {
       addRow: "Autre ligne",
       addSentence: "Ajouter une phrase",
       noPunctuation: "Vous ne devez pas utiliser de ponctuation dans votre phrase",
+      keepLastLimit: "Reste : Home Assistant a besoin d’une limite, au-dessus ou en dessous.",
+      /** On a blueprint's recipe page: why "ist" / "ist nicht" offer no setting (R36-6). */
+      stateStaysFixed:
+        "Un état ne devient pas un réglage : les états possibles dépendent de l’appareil choisi.",
       anyStateHint: "N'importe quel état (ignorant les changements d'attribut)",
       noValue: "vide",
     },
@@ -877,6 +985,7 @@ const fr: MessageSchema = {
       options: "Options",
       addOption: "Ajouter une option",
       removeOption: "Retirer l'option",
+      keepOneOption: "Une option reste : la liste déroulante en demande au moins une.",
       hasDate: "Date",
       hasDateHint: "Demander une date",
       hasTime: "Heure",
@@ -1050,6 +1159,7 @@ const fr: MessageSchema = {
     behavior: "Comportement",
     openMember: "Ouvrir « {name} »",
     addMember: "Membre",
+    membersFull: "{count} membres au maximum. Retirez-en un pour en ajouter un autre.",
     pickTitle: "Ajouter un membre",
     empty: "Pas encore de membres. Ajoutez-les avec « + Membre ».",
     emptyDrop:
@@ -1551,7 +1661,7 @@ const fr: MessageSchema = {
     moveTitle: "Déplacer « {name} » dans un dossier",
     hint: "Clic : détails · Glisser sur un dossier ou dans un déroulement · Clic droit : menu",
     hintDisabled:
-      "Désactivée : elle n'entre dans aucun déroulement tant que vous ne l'activez pas. Clic : détails",
+      "Désactivée : elle n'entre dans aucun déroulement tant que vous ne l'activez pas. Clic : détails · Glisser sur un dossier · Clic droit : menu",
     disabled: "désactivée",
     hidden: "masquée",
     member: "membre",
@@ -1707,6 +1817,13 @@ const fr: MessageSchema = {
   },
   /** Blueprints (0.17 scenes A1–A4). */
   blueprints: {
+    /** Why "Löschen" is greyed out (R36-12): the users of the file and its older versions. */
+    delete: {
+      usedBy: {
+        automation: "Utilisé par 1 automatisation | Utilisé par {count} automatisations",
+        script: "Utilisé par 1 script | Utilisé par {count} scripts",
+      },
+    },
     link: "Depuis le blueprint : {name}",
     kind: { automation: "Automatisation", script: "Script" },
     /** "Aus Blueprint …" in "+ Neu" and in a folder's context menu (useFromBlueprint). */
@@ -1831,14 +1948,23 @@ const fr: MessageSchema = {
       saveNew: "Enregistrer dans HA",
       savedNew: "Blueprint « {blueprint} » enregistré. « {name} » continue comme avant.",
       adopted: "« {name} » fonctionne maintenant à partir du blueprint.",
-      adopt: "Passer l'automatisation sur le blueprint …",
+      adopt: {
+        automation: "Passer l'automatisation sur le blueprint …",
+        script: "Passer le script sur le blueprint …",
+      },
       openBlueprint: "Ouvrir le blueprint",
       done: "Terminé",
       keep: "Continuer à modifier",
       leaveTitle: "Abandonner le nouveau blueprint ?",
-      leaveText:
-        "Le blueprint n'est pas encore dans Home Assistant. Votre automatisation reste telle quelle.",
-      adoptTitle: "Passer l'automatisation sur le blueprint ?",
+      leaveText: {
+        automation:
+          "Le blueprint n'est pas encore dans Home Assistant. Votre automatisation reste telle quelle.",
+        script: "Le blueprint n'est pas encore dans Home Assistant. Votre script reste tel quel.",
+      },
+      adoptTitle: {
+        automation: "Passer l'automatisation sur le blueprint ?",
+        script: "Passer le script sur le blueprint ?",
+      },
       adoptConfirm: "Passer",
       adoptSame:
         "« {name} » fonctionnera ensuite à partir du blueprint, exactement comme maintenant. Le nom, la description, la pièce, les labels et le dossier restent. L'état d'avant est conservé comme version.",
@@ -1886,6 +2012,15 @@ const fr: MessageSchema = {
         required: "Relâcher : chaque automatisation doit le remplir",
       },
       editPlace: "Modifier …",
+      /** The order of the tiles inside their group (0.17.0, Fund 22) */
+      order: {
+        forward: "Avancer",
+        back: "Reculer",
+        sign: "Relâcher : mettre ici",
+        same: "Se trouve déjà ici",
+        section: "Un ingrédient reste dans sa section.",
+        kind: "Les appareils et les places pour ses propres étapes sont sous « Vous pouvez brancher », tout le reste sous « Réglages ».",
+      },
       droppedWithStep: "{names} est parti avec l'étape.",
       removeNote: "{names} disparaît aussi. | {names} disparaissent aussi.",
       newIngredient: "Nouvel ingrédient",
@@ -1902,7 +2037,51 @@ const fr: MessageSchema = {
       /** A device block that names its entity by registry ID: device and entity stay fixed (0.17) */
       pinnedDevice:
         "Reste fixé sur {name}. Pour pouvoir le changer, utilisez un bloc avec une entité au lieu de l’appareil.",
+      /** A device block whose entity is an ingredient: the device stays and does nothing (0.17) */
+      deviceBesideEntity:
+        "L’appareil reste {name}, mais n’a aucun effet : HA ne commute que l’entité, et celle-ci peut être changée.",
       newThing: "Nouvel ingrédient « {name} » : chaque automatisation branche son propre appareil.",
+      slot: {
+        make: "En faire une place pour vos propres étapes",
+        makeSub:
+          "Demande ensuite : laisser vide (standard) ou garder les étapes actuelles comme valeur par défaut",
+        makeAll: "Faire des {count} étapes d’ici une seule place",
+        makeAllSub: "Une place pour toute la branche",
+        askTitle: "Place « {name} »",
+        askHeading: "Quand une automatisation n’y met rien",
+        empty: "Laisser vide",
+        emptySub: "Standard. Si rien n’y est mis, rien ne se passe ici",
+        keep: "Étapes actuelles par défaut",
+        keepSub: "Laissée vide, elle reçoit {steps}",
+        keepNo:
+          "Impossible ici : les étapes utilisent {names}, et une valeur par défaut ne peut lire aucun ingrédient",
+        made: "« {name} » est maintenant une place pour vos propres étapes, comme ingrédient sous « {group} ».",
+        madeEmpty: "Par défaut : vide, il ne s’y passe donc rien.",
+        madeKeep: "Laissée vide, elle reçoit {steps}.",
+        add: "Place pour vos propres étapes",
+        addSub: "Vide : chaque automatisation peut y mettre ses propres étapes",
+        added: "Nouvelle place « {name} », comme ingrédient sous « {group} ». Par défaut : vide.",
+        back: "En refaire des étapes fixes",
+        backSteps: "La valeur par défaut redevient fixe : {steps}.",
+        backEmpty:
+          "La valeur par défaut est vide : la place disparaît, rien ne reste à cet endroit.",
+        backUsers:
+          "1 automatisation utilise le blueprint : les étapes qu’elle y met restent jusqu’à son passage à la nouvelle version, puis disparaissent. | {count} automatisations utilisent le blueprint : les étapes qu’elles y mettent restent jusqu’à leur passage à la nouvelle version, puis disparaissent.",
+        backDone: "« {name} » est de nouveau fixe : {steps}. L’ingrédient a quitté la recette.",
+        backDoneEmpty:
+          "Place « {name} » retirée. Sa valeur par défaut était vide, il n’y a plus rien à cet endroit.",
+        leftEmpty: "Laissée vide : {steps}",
+        andMore: "{steps} et 1 autre | {steps} et {count} autres",
+        name: {
+          button: "Bouton {number} {press}",
+          press: {
+            short_release: "court",
+            long_press: "long",
+            double_press: "double",
+          },
+          fallback: "Propres étapes {number}",
+        },
+      },
       changes: "1 modification | {count} modifications",
       save: "Enregistrer dans HA",
       blockedMissing: "Il manque encore 1 valeur fixée. | Il manque encore {count} valeurs fixées.",
@@ -1917,11 +2096,16 @@ const fr: MessageSchema = {
         default: "Nouvelle valeur par défaut pour « {name} »",
         words: "Nouvelle description pour « {name} »",
         renamed: "« {name} » s'appelle maintenant « {to} »",
+        order: "Ordre des ingrédients modifié",
         identity: {
           name: "Nouveau nom",
           description: "Nouvelle explication courte",
           author: "Auteur modifié",
           sourceUrl: "Source modifiée",
+        },
+        mode: {
+          automation: "Redéclenchée : {mode}",
+          script: "Relancé : {mode}",
         },
         step: {
           added: "Étape ajoutée",
@@ -1930,6 +2114,8 @@ const fr: MessageSchema = {
           toggled: "Étape activée ou désactivée",
           removed: "Étape supprimée",
           value: "Valeur modifiée dans le déroulement",
+          slot: "Place pour vos propres étapes créée",
+          unslot: "Place refaite en étapes fixes",
         },
       },
     },
@@ -1957,7 +2143,10 @@ const fr: MessageSchema = {
       clear: "Vider {name}",
       more: "+ {count}",
       missing: "manque encore",
-      suggested: "Suggestion : le seul élément adapté dans la pièce",
+      suggested: {
+        home: "Suggestion : le seul élément adapté dans la maison",
+        area: "Suggestion : le seul élément adapté dans « {area} »",
+      },
       ownSteps: "1 étape propre | {count} étapes propres",
       yamlLines: "1 ligne de YAML | {count} lignes de YAML",
       yaml: {
@@ -2026,8 +2215,17 @@ const fr: MessageSchema = {
         fixedOnly: "Ici, seule une valeur fixe fonctionne. Saisissez-la dans la tuile à droite.",
         typed: "Vous saisissez la valeur directement dans la tuile.",
         notYet: "Ce n’est pas encore possible ici. La valeur par défaut s’applique.",
-        slot: "Vos propres étapes se placent directement dans l’emplacement du déroulement ci-dessous, avec « + ».",
+        slot: "Un clic l’ajoute à la fin de « {name} » dans le déroulement ci-dessous, ou faites glisser la ligne dans l’emplacement.",
         device: "Appareil",
+        /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
+        self: {
+          automation: "cette automatisation",
+          script: "ce script",
+        },
+        selfWhy: {
+          automation: "Une automatisation ne peut pas se lancer elle-même.",
+          script: "Un script ne peut pas se lancer lui-même.",
+        },
         noArea: "Sans pièce",
       },
     },
@@ -2149,12 +2347,19 @@ const fr: MessageSchema = {
         fill: "Saisir la valeur …",
         changes: "Ce qui change :",
         changesSince: "Ce qui change depuis la version {number} :",
+        changedLine: "{title} : {from} → {to}",
+        addedLine: "+ {title} : {text}",
+        removedLine: "− {title} : {text}",
         missing: "À vérifier : {names} manque ici, l’automatisation serait ensuite à l’arrêt",
         unused: "{names} : la valeur propre ici n’a plus d’effet dans la version {number}",
         lostStepsSave:
           "{names} : les propres étapes ici ne s’exécutent plus dans la version {number}. Non cochée, elle reste sur sa version.",
         lostStepsMove:
           "{names} : la version {number} n’a plus les propres étapes ici, le passage les supprime. L’état d’avant reste dans les versions de l’automatisation.",
+        emptiedStepsSave:
+          "{names} : la version {number} a un emplacement vide là où se trouvent maintenant des étapes fixes. Elles ne s’y exécutent plus. Non cochée, elle reste sur sa version.",
+        emptiedStepsMove:
+          "{names} : la version {number} a un emplacement vide là où se trouvent maintenant des étapes fixes. Après le passage, elles ne s’exécutent plus tant que vous n’y mettez pas les vôtres. L’état d’avant reste dans les versions de l’automatisation.",
         runningSave: "En cours : enregistrer interrompt l’exécution",
         runningMove: "En cours : passer interrompt l’exécution",
         fits: "Convient",
@@ -2254,6 +2459,8 @@ const fr: MessageSchema = {
       existsTitle: "Existe déjà.",
       existsText:
         "Un blueprint portant ce nom existe déjà. Enregistré comme copie, l’actuel reste tel quel.",
+      ownSameName:
+        "Un de vos propres blueprints porte le même nom. Celui-ci s’ajoute sous « Importés », le vôtre reste tel quel.",
       does: "Ce qu’il fait",
       needs: "Il lui faut",
       look: "À regarder",
@@ -2368,6 +2575,72 @@ const fr: MessageSchema = {
       exported: "Enregistrement de « {file} ».",
     },
     /** What an entity field asks for, by domain and device class (any = the domain itself). */
+    things: {
+      binary_sensor: "capteurs tout-ou-rien",
+      sensor: "capteurs",
+      cover: "volets, portails ou similaires",
+      light: "lumières",
+      switch: "interrupteurs",
+      climate: "thermostats",
+      fan: "ventilateurs",
+      lock: "serrures",
+      media_player: "lecteurs multimédias",
+      person: "personnes",
+      device_tracker: "traceurs",
+      zone: "zones",
+      scene: "scènes",
+      script: "scripts",
+      automation: "automatisations",
+      input_boolean: "entrées booléennes",
+      input_number: "entrées numériques",
+      input_select: "listes déroulantes",
+      input_datetime: "entrées date et heure",
+      button: "boutons",
+      vacuum: "aspirateurs robots",
+      camera: "caméras",
+      alarm_control_panel: "alarmes",
+      siren: "sirènes",
+      valve: "vannes",
+      humidifier: "humidificateurs",
+      calendar: "calendriers",
+      timer: "minuteurs",
+      weather: "météos",
+      remote: "télécommandes",
+      entity: "entités",
+    },
+    thingCount: {
+      binary_sensor: "{count} capteur tout-ou-rien | {count} capteurs tout-ou-rien",
+      sensor: "{count} capteur | {count} capteurs",
+      cover: "{count} volet, portail ou similaire | {count} volets, portails ou similaires",
+      light: "{count} lumière | {count} lumières",
+      switch: "{count} interrupteur | {count} interrupteurs",
+      climate: "{count} thermostat | {count} thermostats",
+      fan: "{count} ventilateur | {count} ventilateurs",
+      lock: "{count} serrure | {count} serrures",
+      media_player: "{count} lecteur multimédia | {count} lecteurs multimédias",
+      person: "{count} personne | {count} personnes",
+      device_tracker: "{count} traceur | {count} traceurs",
+      zone: "{count} zone | {count} zones",
+      scene: "{count} scène | {count} scènes",
+      script: "{count} script | {count} scripts",
+      automation: "{count} automatisation | {count} automatisations",
+      input_boolean: "{count} entrée booléenne | {count} entrées booléennes",
+      input_number: "{count} entrée numérique | {count} entrées numériques",
+      input_select: "{count} liste déroulante | {count} listes déroulantes",
+      input_datetime: "{count} entrée date et heure | {count} entrées date et heure",
+      button: "{count} bouton | {count} boutons",
+      vacuum: "{count} aspirateur robot | {count} aspirateurs robots",
+      camera: "{count} caméra | {count} caméras",
+      alarm_control_panel: "{count} alarme | {count} alarmes",
+      siren: "{count} sirène | {count} sirènes",
+      valve: "{count} vanne | {count} vannes",
+      humidifier: "{count} humidificateur | {count} humidificateurs",
+      calendar: "{count} calendrier | {count} calendriers",
+      timer: "{count} minuteur | {count} minuteurs",
+      weather: "{count} météo | {count} météos",
+      remote: "{count} télécommande | {count} télécommandes",
+      entity: "{count} entité | {count} entités",
+    },
     thing: {
       binary_sensor: {
         any: "un capteur tout-ou-rien",
@@ -2668,6 +2941,8 @@ const fr: MessageSchema = {
       deviceOnlyTile: "Un appareil ne va que dans une tuile",
       /** A blueprint anywhere but on a folder. */
       blueprintOnlyFolder: "Un blueprint ne va que sur un dossier",
+      /** A block of a flow anywhere but in its own flow (0.17.0, Fund 14). */
+      blockOnlyFlow: "Un bloc reste dans son déroulement",
       tileTaken: "Déjà dans « {name} »",
       tileMisfit: "Ne convient pas à « {name} »",
       tileNoThing: "« {name} » ne prend rien de la liste",
@@ -2777,6 +3052,7 @@ const fr: MessageSchema = {
     deleteRule: "Supprimer la règle",
     others: "Tous les autres",
     addRule: "Règle",
+    rulesFull: "{count} règles au maximum. Supprimez-en une pour en ajouter une nouvelle.",
     weakHint: "{name} n’a plus que {percent} % de pile.",
     lowHint: "{name} signale « pile faible ».",
     silentHint:
@@ -2977,7 +3253,12 @@ const fr: MessageSchema = {
     },
   },
   /** When something is, in lists: "Heute, 23:28". */
-  moment: { today: "Aujourd'hui", yesterday: "Hier", tomorrow: "Demain", at: "{day}, {time}" },
+  moment: {
+    today: "Aujourd'hui",
+    yesterday: "Hier",
+    tomorrow: "Demain",
+    at: "{day}, {time}",
+  },
   picker: {
     search: "Pièce, appareil ou nom, par ex. lumière terrasse",
     suggestions: "Suggestions",

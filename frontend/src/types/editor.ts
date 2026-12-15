@@ -38,6 +38,11 @@ export type StateSource = {
   entityIds: string[];
   /** The kinds of entities it can be, where none are named (a whole area). */
   domains?: string[];
+  /**
+   * Where to look for things not known by ID, one list each like an entity's: an empty ingredient
+   * of a blueprint, by its selector (`["binary_sensor.moisture", "binary_sensor"]`).
+   */
+  places?: string[][];
   /** It is the value of this attribute, not the state. */
   attribute?: string;
 };
@@ -55,6 +60,8 @@ export type Flow = {
   isEditable: boolean;
   /** The blueprint's path when the flow is built from one (then read-only); missing in old answers. */
   blueprint?: string | null;
+  /** A blueprint flow's own `mode` beside `use_blueprint`, as stored; only there when it has one. */
+  ownMode?: string;
   /** Read-only because of a number that could only be saved rounded; missing in old answers. */
   hasUnsafeNumber?: boolean;
   /** Names of the devices of its device blocks; null for those HA no longer has. Missing in old answers. */
@@ -84,6 +91,16 @@ export type EntityOption = {
   unit: string | null;
   /** HA's device class ("motion", "door" …), or null. */
   deviceClass: string | null;
+  /**
+   * Event entities only: what the last event was ("2_short_release"); the state is when it came.
+   * Left out before the first event (finding 11).
+   */
+  eventType?: string;
+  /**
+   * Event entities only: what the last event brought besides its kind ({ button: "up" }; 0.17.0,
+   * Fund 18). Left out when it brought nothing: then the entity sends no values.
+   */
+  eventValues?: Record<string, string>;
   /** The integration that provides it (the registry's `platform`), for blueprint filters. */
   integration?: string | null;
   options: string[] | null;
@@ -138,6 +155,10 @@ export type ChoiceOption = {
   isDanger?: boolean;
   /** A heading above this option: a new group starts here. Gone while the user searches. */
   heading?: string;
+  /** A line to read, not to pick (like the notes of the context menu). */
+  isNote?: boolean;
+  /** Shown in grey and not to be picked; `sub` says why. */
+  isDisabled?: boolean;
 };
 
 /** How a duration may be negative: "offset" is before or after something, "signed" plus or minus. */
@@ -231,6 +252,11 @@ export type ChipEdit = {
   fallback?: unknown;
   /** Optional fields can be removed again; required ones only changed. */
   isRemovable: boolean;
+  /**
+   * Removing is refused before the click, and why (greyed out with the reason): the last limit of a
+   * numeric state, HA saves none without one (R36-6, 0.17.0).
+   */
+  keepReason?: "lastLimit";
   /** All ways to give this value, and which one it is now; `editor` and `path` are those of that one. */
   variants?: EditVariant[];
   variant?: string;
@@ -295,6 +321,16 @@ export type DisplayBlock = {
   isDisabled: boolean;
   /** HA takes nothing beside its list (a list of triggers), so it cannot be disabled. */
   isAlwaysOn?: boolean;
+  /**
+   * The user's own words for the block (0.17.0, Fund 17): HA's `alias`, which HA's editor calls
+   * "Umbenennen". Shown in the head and in the folded line.
+   */
+  description?: string;
+  /**
+   * HA takes no `alias` here: a list of triggers (only its one key) and the short form of a
+   * template condition (a plain string).
+   */
+  isWithoutDescription?: boolean;
   /** Optional fields that are not set yet, offered behind a "+" chip. */
   addable: ChipEdit[];
   /** HomeAce Studio does not know this kind of block; it is kept as it is. */
@@ -313,6 +349,11 @@ export type DisplayBlock = {
    * name of the device that stays fixed with it.
    */
   pinnedDevice?: string;
+  /**
+   * A blueprint's device block whose entity is an ingredient (0.17, Demo-Fund 1): the name of the
+   * device that stays in it and does nothing, since HA acts on the entity alone.
+   */
+  deviceBesideEntity?: string;
 };
 
 export type BlockPosition = { listPath: ConfigPath; index: number; count: number };
@@ -332,6 +373,15 @@ export type FlowChange =
   | { type: "set"; path: ConfigPath; value: unknown }
   | { type: "insert"; listPath: ConfigPath; item: unknown }
   | { type: "move"; listPath: ConfigPath; from: number; to: number }
+  /**
+   * A block to another list or another place (0.17.0, Fund 14: dragging, "Verschieben nach …").
+   * `to.index` is the place in the target list as shown, before the block leaves its old one.
+   */
+  | {
+      type: "moveTo";
+      from: { listPath: ConfigPath; index: number };
+      to: { listPath: ConfigPath; index: number };
+    }
   | { type: "duplicate"; listPath: ConfigPath; index: number }
   | { type: "remove"; listPath: ConfigPath; index: number }
   | { type: "toggle"; listPath: ConfigPath; index: number };

@@ -143,12 +143,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, inject } from "vue";
 import { useI18n } from "vue-i18n";
 
 import SwitchToggle from "@/components/common/SwitchToggle.vue";
 import { DOMAIN_ICON } from "@/constants/domainIcons";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
+import { useTimeUnitWords } from "@/composables/texts/useTimeUnitWords";
 import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
 import { INGREDIENT_ROLE, type Ingredient } from "@/core/blueprints/recipe";
 import {
@@ -163,6 +164,8 @@ import { useConditionalStore } from "@/stores/conditionalStore";
 import { conditionalOf } from "@/utils/blueprints/conditionalValues";
 import { helperIdOf } from "@/utils/blueprints/helperValues";
 import { isEmptyValue, selectorWordKey, valueText } from "@/utils/blueprints/ingredientText";
+
+import { SLOT_STEPS } from "./recipeMarks";
 
 /** The value line of a tile while filling in (0.17 scene A3, dummy version 74). */
 const props = defineProps<{
@@ -186,9 +189,12 @@ const flowTexts = useFlowTexts();
 
 const isRequired = computed(() => props.ingredient.role === INGREDIENT_ROLE.required);
 const isGiven = computed(() => !isEmptyValue(props.value));
+/** The page's places for own steps (RecipeView), for what an empty one runs. */
+const slots = inject(SLOT_STEPS, null);
 /** What the field shows: the value, else the default. */
 const shown = computed(() => (isGiven.value ? props.value : props.ingredient.default));
-const unit = computed(() => unitOf(props.ingredient));
+const unitWords = useTimeUnitWords();
+const unit = computed(() => unitOf(props.ingredient, unitWords.value));
 const helperId = computed(() => helperIdOf({ field: props.ingredient.field, value: props.value }));
 const conditional = computed(() => conditionalOf(props.value));
 const helperIcon = computed(
@@ -201,6 +207,11 @@ const text = computed(() => {
     if (option) return option.label;
   }
   if (!isGiven.value && isRequired.value) return "";
+  // A place left empty runs its default steps: say which (0.17-Fund 15, C)
+  if (props.ingredient.field === FIELD_KIND.slot && !isGiven.value) {
+    const left = slots?.defaultText?.(props.ingredient.key);
+    if (left) return left;
+  }
   if (props.ingredient.field === FIELD_KIND.thing && isGiven.value) {
     return thingText({
       value: shown.value,
@@ -296,9 +307,8 @@ function onDuration(event: Event): void {
 }
 
 .fill-value__text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .fill-value__text--none {

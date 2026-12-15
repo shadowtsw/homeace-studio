@@ -57,6 +57,7 @@
           :class="{ 'blueprint-list__row--on': isOpen(row) }"
           :aria-current="isOpen(row) ? 'true' : undefined"
           :data-blueprint="blueprintKey(row)"
+          :data-ctx="contextKey({ kind: CONTEXT_KIND.blueprint, id: blueprintKey(row) })"
           @click="emit('open', row)"
           @pointerdown="press($event, row)"
           @dragstart.prevent
@@ -88,6 +89,7 @@ import type { BlueprintListRow } from "@/services/blueprintsService";
 import { useBlueprintImportStore } from "@/stores/blueprintImportStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
+import { CONTEXT_KIND, contextKey } from "@/utils/contextMenu";
 import {
   BLUEPRINT_GROUP,
   blueprintIconOf as iconOf,
