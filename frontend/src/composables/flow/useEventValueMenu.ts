@@ -11,6 +11,7 @@ import {
   checksOf,
   isEventTriggerFor,
   planEventCheck,
+  triggerIdOf,
   type EventCheck,
 } from "@/utils/flow/eventChecks";
 import {
@@ -277,8 +278,7 @@ function checkedCombos({
   const trigger = flow.triggers.find((block) =>
     isEventTriggerFor({ raw: block.raw, entityId, eventType }),
   );
-  const raw = trigger?.raw as Record<string, unknown> | undefined;
-  const triggerId = typeof raw?.id === "string" ? raw.id : null;
+  const triggerId = triggerIdOf(trigger?.raw);
   if (!triggerId) return [];
 
   return checksOf({ actions: flow.actions, triggerId, entityId }).map((item) => item.combo);

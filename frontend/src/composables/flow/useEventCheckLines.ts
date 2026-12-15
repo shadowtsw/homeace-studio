@@ -4,7 +4,7 @@ import { useI18n } from "vue-i18n";
 import { useEventValuesStore } from "@/stores/eventValuesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import type { DisplayFlow } from "@/types/editor";
-import { allBlocks, checksOf, eventTriggerOf } from "@/utils/flow/eventChecks";
+import { allBlocks, checksOf, eventTriggerOf, triggerIdOf } from "@/utils/flow/eventChecks";
 import { keysOfEntity, keysOfType, sendsEventValues } from "@/utils/flow/eventValues";
 
 /** Shown for a value that is still to be filled in. */
@@ -52,8 +52,7 @@ export function useEventCheckLines({
       const isTop = !isLane && topIds.has(block.id);
 
       // What "Dann" checks for this trigger (only the flow's own triggers have such checks)
-      const raw = block.raw as Record<string, unknown>;
-      const triggerId = typeof raw.id === "string" && raw.id !== "" ? raw.id : null;
+      const triggerId = triggerIdOf(block.raw);
       const checks =
         isTop && triggerId ? checksOf({ actions: current.actions, triggerId, entityId }) : [];
       const checkedKeys = [...new Set(checks.flatMap(({ combo }) => Object.keys(combo)))];
