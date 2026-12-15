@@ -1,6 +1,6 @@
 # Get a blueprint from the community
 
-<Clip name="get-blueprint-light" label="A link from the forum is pasted into Get blueprint, checked and shown as a preview" />
+<Clip name="get-blueprint-light" label="A blueprint is pasted into Get blueprint, checked and shown as a preview" />
 
 Open *Blueprints* in the navigation and click *Get blueprint*. Drag a blueprint file onto it, or
 paste a link or the blueprint's text. Does the forum show an *Import Blueprint* button? Right-click

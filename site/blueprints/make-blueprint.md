@@ -1,6 +1,6 @@
 # Turn your automation into a blueprint
 
-<Clip name="make-blueprint-light" label="An automation becomes a blueprint: a lamp is dragged from Set for all to You need" />
+<Clip name="make-blueprint-light" label="An automation becomes a blueprint: the brightness is dragged from Set for all to You need" />
 
 Open an automation that works well and choose *Make a blueprint from it*: in the header or with a
 right click on the entry. Your automation stays as it is. This works for scripts too, but not for an
