@@ -9,6 +9,7 @@
   },
   "rules": {
     "eqeqeq": "error",
-    "no-nested-ternary": "warn"
+    "no-nested-ternary": "warn",
+    "max-depth": ["warn", 3]
   }
 }

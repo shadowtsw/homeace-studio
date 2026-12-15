@@ -227,6 +227,7 @@ clean-up round still has to rebuild by hand (new code keeps to the rule anyway).
 | `vue/attributes-order` | error | – | Conditions first on an element; `npx eslint --fix` sorts |
 | `@typescript-eslint/no-explicit-any` | error (preset) | error | Avoid `any`, use `unknown` and narrow it |
 | `no-nested-ternary` | warning (4 old places + 1 test) | error | No nested ternaries: `if` or a lookup object |
+| `max-depth` 3 | warning | warning | Nesting inside a function at most 2 levels; 3 is the start (7 old places) |
 
 **No clock in tests.** The image runs every test while other builds may share the CPU: a test of 0.5 s
 took 5.9 s there. A test never asserts a time (`expect(ms).toBeLessThan(…)`); it proves the mechanism

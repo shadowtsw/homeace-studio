@@ -39,6 +39,8 @@ export default tseslint.config(
       // "Avoid any; use unknown and narrow it." The preset has it on; the scaffold had switched it off.
       '@typescript-eslint/no-explicit-any': 'error',
       'no-nested-ternary': 'error',
+      // The guideline allows 2 levels; 3 as a warning is the start (code quality 0.17, point 9).
+      'max-depth': ['warn', 3],
     },
   },
 );
