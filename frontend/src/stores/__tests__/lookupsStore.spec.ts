@@ -175,12 +175,12 @@ describe("lookupsStore.knownEntities", () => {
     await lookups.loadEntities();
 
     const known = lookups.knownEntities;
-    expect([...(known?.ids ?? [])].toSorted()).toEqual([
+    expect([...(known?.ids ?? [])].sort()).toEqual([
       "automation.flur",
       "light.kitchen",
       "sensor.lux",
     ]);
-    expect([...(known?.domains ?? [])].toSorted()).toEqual(["automation", "light", "sensor"]);
+    expect([...(known?.domains ?? [])].sort()).toEqual(["automation", "light", "sensor"]);
   });
 
   it("follows a new entry in the list", async () => {

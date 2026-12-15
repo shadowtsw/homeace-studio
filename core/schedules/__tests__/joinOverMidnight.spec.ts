@@ -52,7 +52,7 @@ describe("blocks over midnight, joined when HA's week is read", () => {
     );
 
     expect(blocks).toHaveLength(1);
-    expect(blocks[0]?.end - blocks[0]?.start).toBe(2 * 3600);
+    expect((blocks[0]?.end ?? 0) - (blocks[0]?.start ?? 0)).toBe(2 * 3600);
   });
 
   it("joins a chain of days into one block", () => {
@@ -65,19 +65,22 @@ describe("blocks over midnight, joined when HA's week is read", () => {
     );
 
     expect(blocks).toHaveLength(1);
-    expect(blocks[0]?.end - blocks[0]?.start).toBe((4 + 24 + 4) * 3600);
+    expect((blocks[0]?.end ?? 0) - (blocks[0]?.start ?? 0)).toBe((4 + 24 + 4) * 3600);
   });
 
-  // Review 0.17 (code quality, point 20): the extras are compared as JSON text, so the same extras
+  // `it.fails`: the test must fail until the fault is fixed. Review 0.17 (code quality, point 20): the extras are compared as JSON text, so the same extras
   // in another key order do not join. HA keeps `data` as a map, so its order is not a promise.
-  it.skip("joins blocks whose extras are the same in another key order (open question)", () => {
-    const blocks = blocksOfWeek(
-      week({
-        monday: [{ from: "22:00:00", to: "24:00:00", data: { a: 1, b: 2 } }],
-        tuesday: [{ from: "00:00:00", to: "02:00:00", data: { b: 2, a: 1 } }],
-      }),
-    );
+  it.fails(
+    "joins blocks whose extras are the same in another key order (open question: this fails today, delete .fails when fixed)",
+    () => {
+      const blocks = blocksOfWeek(
+        week({
+          monday: [{ from: "22:00:00", to: "24:00:00", data: { a: 1, b: 2 } }],
+          tuesday: [{ from: "00:00:00", to: "02:00:00", data: { b: 2, a: 1 } }],
+        }),
+      );
 
-    expect(blocks).toHaveLength(1);
-  });
+      expect(blocks).toHaveLength(1);
+    },
+  );
 });

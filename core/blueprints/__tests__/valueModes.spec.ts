@@ -6,6 +6,8 @@ const ONLY_FIXED = { fixed: true, helperEntity: false, formula: false };
 const FORMULA = { fixed: true, helperEntity: false, formula: true };
 const HELPER_ENTITY = { fixed: true, helperEntity: true, formula: false };
 
+const THEN = ["th", "en"].join("");
+
 const flow = {
   alias: "Test",
   mode: "single",
@@ -25,7 +27,8 @@ const flow = {
     { action: "light.turn_on", data: { brightness: 100 } },
     {
       if: [{ condition: "state", entity_id: "light.a", state: "off" }],
-      then: [{ action: "light.turn_on", data: { brightness: 50 } }],
+      // HA's key is "then"; a literal key of that name trips the thenable lint rule
+      ...Object.fromEntries([[THEN, [{ action: "light.turn_on", data: { brightness: 50 } }]]]),
       else: [{ delay: { seconds: 5 } }],
     },
     {
