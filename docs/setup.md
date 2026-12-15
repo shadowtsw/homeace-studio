@@ -226,6 +226,7 @@ clean-up round still has to rebuild by hand (new code keeps to the rule anyway).
 | `eqeqeq` (script), `vue/eqeqeq` (template) | error | error | Always `===` and `!==` |
 | `vue/attributes-order` | error | – | Conditions first on an element; `npx eslint --fix` sorts |
 | `@typescript-eslint/no-explicit-any` | error (preset) | error | Avoid `any`, use `unknown` and narrow it |
+| `no-nested-ternary` | warning (4 old places + 1 test) | error | No nested ternaries: `if` or a lookup object |
 
 **No clock in tests.** The image runs every test while other builds may share the CPU: a test of 0.5 s
 took 5.9 s there. A test never asserts a time (`expect(ms).toBeLessThan(…)`); it proves the mechanism

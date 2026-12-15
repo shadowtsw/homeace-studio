@@ -38,6 +38,7 @@ export default tseslint.config(
       eqeqeq: 'error',
       // "Avoid any; use unknown and narrow it." The preset has it on; the scaffold had switched it off.
       '@typescript-eslint/no-explicit-any': 'error',
+      'no-nested-ternary': 'error',
     },
   },
 );
