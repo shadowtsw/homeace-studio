@@ -27,8 +27,8 @@ const ROW_KINDS: ReadonlySet<string> = new Set([
 export type TileDropPlaces = {
   /** The places of the ingredients in the flow; a tile without a lane there takes nothing. */
   places: Readonly<Ref<readonly RecipePlace[]>>;
-  /** Marks the tile and makes its first place the current one, without moving the flow. */
-  markForDrop: (key: string) => void;
+  /** Shows the tile's lane for the view (a folded flow opens), without marking or moving. */
+  showForDrop: (key: string) => void;
 };
 
 export type SlotTileDrop = {
@@ -36,7 +36,7 @@ export type SlotTileDrop = {
   isSlotTile: (key: string) => boolean;
   /** What letting go of `drag` on the tile does; null when the drag is not its business. */
   statusOf: (key: string, drag: Drag) => DropStatus | null;
-  /** Let go on the tile: marked, then the place opens its choices at the tile. */
+  /** Let go on the tile: the place opens its choices at the tile; the list stays as it was. */
   drop: (key: string, drag: Drag, tile: HTMLElement) => void;
 };
 
@@ -46,7 +46,7 @@ export type SlotTileDrop = {
  * choices are those of its place (`slotTileAnswer`), and letting go is a click on the row of the
  * place's list (Fund 21): the place puts it at the end of its steps through its own menu.
  */
-export function useSlotTileDrop({ places, markForDrop }: TileDropPlaces): SlotTileDrop {
+export function useSlotTileDrop({ places, showForDrop }: TileDropPlaces): SlotTileDrop {
   const { t } = useI18n();
   const fillStore = useBlueprintFillStore();
   const plainDrag = usePlainEntityDrag();
@@ -109,8 +109,9 @@ export function useSlotTileDrop({ places, markForDrop }: TileDropPlaces): SlotTi
     const entity = plainDrag.dragged.value;
     plainDrag.markDrop();
     if (!entity || statusOf(key, drag)?.isOk !== true) return;
-    // Like a row dropped on any tile it is marked (its list shows), and its place is the current one
-    markForDrop(key);
+    // As a drop into the lane itself: nothing is marked, the list stays as it was (Fund 28); a lane
+    // out of sight (folded flow or steps around it) shows for the view first
+    showForDrop(key);
     void appendWhenShown(key, entity.entityId, tile);
   }
 
