@@ -11,7 +11,9 @@ preview* brings back how the devices were. *Try* does the same for a single devi
 puts it back.
 
 To add a device, drag it from the list onto the devices, or click *Add device*. It joins with its
-current state, and nothing switches. Click *Save to HA* when the scene is right.
+current state, and nothing switches. Click *Save to HA* when the scene is right. With *Save scenes
+automatically* on in the settings, HomeAce saves shortly after your last change, and *Undo all*
+goes back to how the scene was when you opened it.
 
 ::: tip
 Scenes that come from an integration or a package are only shown here.

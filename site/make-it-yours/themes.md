@@ -10,8 +10,8 @@ Make your own with *New theme*, or *Edit as a copy* on a ready-made one. Share i
 *Copy*. A theme you get from others comes in with *Import file* or *Paste text*: HomeAce checks it
 first and shows a preview with a *Check report*, and only *Use* keeps it.
 
-The language changes with the short code at the top, next to the gear. Brightness stays on this
-device; when you open HomeAce from the Home Assistant sidebar, the theme and the language follow you
-to every device.
+The language changes with the short code at the top, next to the gear. When you open HomeAce
+from Home Assistant, the theme and the language follow you to every device, and the brightness stays
+on this device. Opened any other way, everything applies only on this device.
 
 **Related:** [Good to know](../good-to-know)

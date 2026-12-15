@@ -2,8 +2,8 @@
 
 <Clip name="use-blueprint-light" label="A motion sensor is dragged from the list onto a tile of a blueprint" />
 
-Open *Blueprints* in the navigation, pick one and click *Use*. Each value is a tile. Click a tile and
-the list in the middle shows what fits; drag a row onto the tile. Choosing an area on the left
+Open *Blueprints* in the navigation, pick one and click *Use*. Each value is a tile. Click a tile
+and the list in the middle shows what fits; drag a row onto the tile. Choosing an area on the left
 narrows the list down.
 
 A place for own steps works the same way: drag a row into the place in the flow, or click the row
