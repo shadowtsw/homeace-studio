@@ -1,6 +1,7 @@
 # Share your blueprint
 
-<Clip name="share-blueprint-light" label="A fixed lamp found before sharing is made an ingredient, then the blueprint is copied" />
+<!-- The clip share-blueprint-light waits: the demo has no own blueprint with a fixed lamp yet
+(Leitstand 2026-12-15). Put the clip tag back once it has one, and drop `waiting` in its script. -->
 
 Open one of your own blueprints and click *Share*; it shares the saved state, so save first. Under
 *Before it goes out* HomeAce lists what belongs to your home, for example fixed devices, people,

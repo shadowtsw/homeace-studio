@@ -145,17 +145,3 @@ jobs:
       # only goes down (scripts/check-file-sizes.mjs).
       - run: node --test scripts/check-file-sizes.test.mjs
       - run: node scripts/check-file-sizes.mjs
-
-  tutorial-site:
-    name: Tutorial site
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-      # Every <Clip> on a page of site/ has a script in scripts/recordings/ and every script is used;
-      # every italic word on a page is a text of en.ts, so a renamed button shows up here and not on
-      # the public site (scripts/check-site.mjs).
-      - run: node --test scripts/check-site.test.mjs
-      - run: node scripts/check-site.mjs

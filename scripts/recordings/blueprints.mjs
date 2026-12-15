@@ -184,6 +184,9 @@ export const BLUEPRINT_CLIPS = [
   {
     // site/blueprints/share-blueprint.md
     name: "share-blueprint-light",
+    // The demo has no own blueprint with a fixed lamp: every finding would go out as it is, the key
+    // warning too. Waits for one (Leitstand 2026-12-15).
+    waiting: "needs a demo blueprint with a fixed lamp",
     view: { ...VIEW, isDark: false },
     prepare: async (page) => {
       // "Door left open" (homeace/, an own one) holds a phone, a sensor in a formula and an

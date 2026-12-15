@@ -16,7 +16,7 @@ the app and not part of the add-on image.
 | Content Security Policy in every page | `site/scripts/csp.mjs`, runs after `vitepress build` |
 | The clips | not in git: `site/public/clips/<name>.mp4` + `<name>.jpg`, recorded by `scripts/recordings.mjs --site` when the site is published |
 | Clip scripts, one file per area | `scripts/recordings/` (`index.mjs` lists them; `film.mjs` is the film kit: frames, drawn pointer, clicks, the app's pointer drag, typing, encoding) |
-| Clip ↔ script and italics ↔ `en.ts` | `scripts/check-site.mjs` (+ test), job "Tutorial site" in `.github/workflows/checks.yml` |
+| Clip ↔ script and italics ↔ `en.ts` | `scripts/check-site.mjs` (+ test), its own workflow `.github/workflows/site-checks.yml` (not in `checks.yml`, so it never holds up an image build) |
 | Publishing | `.github/workflows/pages.yml` |
 
 ## Rules
@@ -87,6 +87,8 @@ Actions are pinned by commit.
   chip at the pointer, so a clip shows no label of its own.
 - Match by the English texts of `en.ts` or by data attributes of the components. A renamed text breaks
   the clip, and the check fails the publishing run.
+- A clip with `waiting: "reason"` is not filmed and not expected on a page; `check-site.mjs` lists it.
+  Today: `share-blueprint-light` (the demo has no own blueprint with a fixed lamp).
 - What the demo cannot show stays out of the clip and its label: no live button press (the demo fires
   no events), no *Like my HA* (it needs Home Assistant around the page).
 

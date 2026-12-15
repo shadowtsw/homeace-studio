@@ -79,9 +79,10 @@ async function main() {
     path: `site/${path}`,
     markdown: readFileSync(join(siteDir, path), "utf8").replace(/\r\n/g, "\n"),
   }));
+  const { CLIPS, WAITING_CLIPS } = await import("./recordings/index.mjs");
   const problems = checkSite({
     pages,
-    scriptClips: (await import("./recordings/index.mjs")).CLIPS.map((clip) => clip.name),
+    scriptClips: CLIPS.map((clip) => clip.name),
     appTexts: readFileSync(join(root, "frontend", "src", "locales", "en.ts"), "utf8"),
   });
   if (problems.length > 0) {
@@ -90,6 +91,7 @@ async function main() {
     process.exit(1);
   }
   console.log(`Tutorial site: ${pages.length} pages, clips and app texts match.`);
+  for (const clip of WAITING_CLIPS) console.log(`Waiting, not filmed: ${clip.name} (${clip.waiting})`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
