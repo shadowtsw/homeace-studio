@@ -60,7 +60,7 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
-import BlueprintFillList from "@/components/blueprints/BlueprintFillList.vue";
+import BlueprintFillList from "@/components/blueprints/fill/BlueprintFillList.vue";
 import BlueprintList from "@/components/blueprints/BlueprintList.vue";
 import CheckupList from "@/components/checkup/CheckupList.vue";
 import EntryList from "@/components/entries/list/EntryList.vue";

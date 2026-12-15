@@ -1,5 +1,5 @@
-import type { ThingFound } from "@/core/blueprints/recipe";
-import type { Raw } from "@/core/blueprints/tree";
+import type { ThingFound } from "@/core/blueprints/recipe/recipe";
+import type { Raw } from "@/core/blueprints/import/tree";
 
 /** Things whose name may be shared with another thing of the flow get their kind in brackets. */
 export type NamedKind = "device" | "area";

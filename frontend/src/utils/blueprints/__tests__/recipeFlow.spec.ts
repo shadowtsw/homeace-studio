@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { inputRef } from "@/core/blueprints/tree";
-import type { Ingredient, Recipe } from "@/core/blueprints/recipe";
+import { inputRef } from "@/core/blueprints/import/tree";
+import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
 import type { DisplayBlock } from "@/types/editor";
 import { stateWord, type StateLookup, type StateText } from "@/utils/flow/stateWords";
 import type { FlowTexts } from "@/utils/flow/toDisplayFlow";

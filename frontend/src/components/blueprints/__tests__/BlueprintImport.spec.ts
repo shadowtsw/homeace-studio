@@ -4,7 +4,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createI18n } from "vue-i18n";
 
-import type { Recipe } from "@/core/blueprints/recipe";
+import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import de from "@/locales/de";
 import type { BlueprintListRow, ImportPreview, ReservedFolder } from "@/services/blueprintsService";
 import { useBlueprintImportStore } from "@/stores/blueprintImportStore";

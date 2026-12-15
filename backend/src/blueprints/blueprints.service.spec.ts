@@ -4,7 +4,7 @@ import { STAND_STILL_REASON } from "./stand-still";
 
 import { ConflictException, UnprocessableEntityException } from "@nestjs/common";
 
-import { GATE_PROBLEM } from "../core/blueprints/blueprintFormat";
+import { GATE_PROBLEM } from "../core/blueprints/import/blueprintFormat";
 import { createDemoHome } from "../demo/demo-home";
 import { DemoHaConnectionService, DemoHaRestService } from "../demo/demo-ha.services";
 import { FakeHa } from "../demo/fake-ha";

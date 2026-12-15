@@ -109,7 +109,7 @@ import BlueprintDetail from "@/components/blueprints/BlueprintDetail.vue";
 import BlueprintFill from "@/components/blueprints/BlueprintFill.vue";
 import BlueprintImport from "@/components/blueprints/BlueprintImport.vue";
 import BlueprintShare from "@/components/blueprints/BlueprintShare.vue";
-import OwnBlueprintNew from "@/components/blueprints/OwnBlueprintNew.vue";
+import OwnBlueprintNew from "@/components/blueprints/own/OwnBlueprintNew.vue";
 import CheckupCardView from "@/components/checkup/CheckupCardView.vue";
 import EntityDetail from "@/components/entities/EntityDetail.vue";
 import EntryDetail from "@/components/entries/detail/EntryDetail.vue";

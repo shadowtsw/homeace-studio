@@ -17,7 +17,7 @@
 <script setup lang="ts">
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
 
-import VersionTargetDialog from "./VersionTargetDialog.vue";
+import VersionTargetDialog from "./versions/VersionTargetDialog.vue";
 
 /**
  * "Auf Version N umstellen …" (E3 c): one dialog for the blueprint's "Benutzt von", an automation's

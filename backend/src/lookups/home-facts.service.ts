@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 
-import type { HomeFacts } from "../core/blueprints/formModel";
+import type { HomeFacts } from "../core/blueprints/form/formModel";
 import { HaConnectionService } from "../ha/ha-connection.service";
 import { HA_COMMAND } from "../ha/ha.constants";
 import type {

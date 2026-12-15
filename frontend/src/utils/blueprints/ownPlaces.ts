@@ -1,4 +1,4 @@
-import type { Selector } from "@/core/blueprints/blueprintFormat";
+import type { Selector } from "@/core/blueprints/import/blueprintFormat";
 import type { BlockChip, ChipEdit, DisplayBlock, DisplayFlow } from "@/types/editor";
 
 /**

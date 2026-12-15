@@ -1,4 +1,4 @@
-import { GATE_PROBLEM } from "../../core/blueprints/blueprintFormat";
+import { GATE_PROBLEM } from "../../core/blueprints/import/blueprintFormat";
 import type { BlueprintCheck } from "./blueprint-check";
 import { InstalledCheckCache } from "./installed-check-cache";
 

@@ -1,7 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
-import { MAX_BLUEPRINT_BYTES } from "@/core/blueprints/blueprintFormat";
+import { MAX_BLUEPRINT_BYTES } from "@/core/blueprints/import/blueprintFormat";
 import {
   checkBlueprintText,
   importBlueprint,

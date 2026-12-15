@@ -2,10 +2,10 @@ import { defineStore } from "pinia";
 import { computed, ref, shallowRef } from "vue";
 
 import { CATEGORY_FILTER } from "@/constants/entries";
-import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
-import type { HomeFacts } from "@/core/blueprints/formModel";
-import { prefillForArea } from "@/core/blueprints/prefill";
-import { hiddenIngredients, INGREDIENT_ROLE, type Recipe } from "@/core/blueprints/recipe";
+import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
+import type { HomeFacts } from "@/core/blueprints/form/formModel";
+import { prefillForArea } from "@/core/blueprints/form/prefill";
+import { hiddenIngredients, INGREDIENT_ROLE, type Recipe } from "@/core/blueprints/recipe/recipe";
 import {
   createBlueprintFlow,
   fetchDevices,
@@ -16,8 +16,8 @@ import {
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { scopeOf, slotSectionOf } from "@/utils/blueprints/fillCandidates";
-import { isEmptyValue, type Raw } from "@/core/blueprints/tree";
-import { withoutEmptyValues } from "@/core/blueprints/visibility";
+import { isEmptyValue, type Raw } from "@/core/blueprints/import/tree";
+import { withoutEmptyValues } from "@/core/blueprints/import/visibility";
 import { homeFactsOf, isPickable } from "@/utils/blueprints/fillValues";
 import { helperUseOf } from "@/utils/blueprints/helperValues";
 

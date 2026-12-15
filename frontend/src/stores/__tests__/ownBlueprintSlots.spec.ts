@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { checkAdopt } from "@/core/blueprints/adopt";
+import { checkAdopt } from "@/core/blueprints/recipe/adopt";
 import { fetchFlow } from "@/services/editorService";
 import { useOwnBlueprintStore } from "@/stores/ownBlueprintStore";
 import { ownChanges } from "@/utils/blueprints/ownChanges";

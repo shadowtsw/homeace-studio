@@ -214,8 +214,8 @@ import {
   privateBitsIn,
   type PrivateBit,
   type PrivateKind,
-} from "@/core/blueprints/privateBits";
-import { sharedFileName, sharedText } from "@/core/blueprints/share";
+} from "@/core/blueprints/recipe/privateBits";
+import { sharedFileName, sharedText } from "@/core/blueprints/recipe/share";
 import { useBlueprintShareStore } from "@/stores/blueprintShareStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";

@@ -1,6 +1,9 @@
 import { Inject, Injectable } from "@nestjs/common";
 
-import { BLUEPRINT_DOMAIN, type BlueprintDomain } from "../../core/blueprints/blueprintFormat";
+import {
+  BLUEPRINT_DOMAIN,
+  type BlueprintDomain,
+} from "../../core/blueprints/import/blueprintFormat";
 import {
   OWN_HISTORY_REPOSITORY,
   type OwnHistoryRepository,

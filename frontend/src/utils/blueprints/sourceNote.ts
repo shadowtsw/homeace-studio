@@ -1,4 +1,4 @@
-import { storedSourceUrl } from "@/core/blueprints/sourceUrl";
+import { storedSourceUrl } from "@/core/blueprints/import/sourceUrl";
 
 /**
  * What the import preview says about the source link (0.17.0): nothing while the link is kept as it

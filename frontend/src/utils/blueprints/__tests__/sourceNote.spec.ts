@@ -3,7 +3,7 @@ import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 import { createI18n } from "vue-i18n";
 
-import ImportSourceNote from "@/components/blueprints/ImportSourceNote.vue";
+import ImportSourceNote from "@/components/blueprints/import/ImportSourceNote.vue";
 import de from "@/locales/de";
 
 import { rawSourceUrlIn, sourceNoteOf } from "../sourceNote";

@@ -1,6 +1,6 @@
-import type { HomeFacts } from "@/core/blueprints/formModel";
-import type { Ingredient } from "@/core/blueprints/recipe";
-import { deviceFits, entityFits, readThingFilter } from "@/core/blueprints/selectors";
+import type { HomeFacts } from "@/core/blueprints/form/formModel";
+import type { Ingredient } from "@/core/blueprints/recipe/recipe";
+import { deviceFits, entityFits, readThingFilter } from "@/core/blueprints/import/selectors";
 import { CATEGORY_FILTER } from "@/constants/entries";
 import type { DeviceOption } from "@/services/blueprintsService";
 import type { BlockSection, EditorCatalog, EntityOption } from "@/types/editor";

@@ -1,8 +1,8 @@
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { PLACE_MODE } from "@/core/blueprints/ownEdit";
-import { inputRef } from "@/core/blueprints/tree";
+import { PLACE_MODE } from "@/core/blueprints/recipe/ownEdit";
+import { inputRef } from "@/core/blueprints/import/tree";
 import { adoptBlueprint, createOwnBlueprint, fetchDevices } from "@/services/blueprintsService";
 import { fetchFlow } from "@/services/editorService";
 import { useOwnBlueprintStore } from "@/stores/ownBlueprintStore";

@@ -1,4 +1,4 @@
-import { PRIVATE_IN, type PrivateBit } from "@/core/blueprints/privateBits";
+import { PRIVATE_IN, type PrivateBit } from "@/core/blueprints/recipe/privateBits";
 import type { DisplayBlock, DisplayFlow } from "@/types/editor";
 
 import type { FixedPlace } from "./ownPlaces";

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { HomeFacts } from "@/core/blueprints/formModel";
-import type { Ingredient, Recipe } from "@/core/blueprints/recipe";
+import type { HomeFacts } from "@/core/blueprints/form/formModel";
+import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
 
 import { tileDropFor, type TileDragged } from "../tileDrop";
 

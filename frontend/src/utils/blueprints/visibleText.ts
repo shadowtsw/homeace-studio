@@ -1,10 +1,10 @@
-import type { Recipe } from "@/core/blueprints/recipe";
+import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import {
   combineVisible,
   VISIBLE_OPERATOR,
   type VisibleCondition,
   type VisibleScalar,
-} from "@/core/blueprints/visibility";
+} from "@/core/blueprints/import/visibility";
 
 type Translate = (key: string, values?: Record<string, unknown>) => string;
 

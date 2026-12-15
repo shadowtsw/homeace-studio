@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { Recipe } from "@/core/blueprints/recipe";
+import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import { createBlueprintFlow } from "@/services/blueprintsService";
 import { runEntryAction } from "@/services/entriesService";
 import { useBlueprintFillStore, type BlueprintFill } from "@/stores/blueprintFillStore";

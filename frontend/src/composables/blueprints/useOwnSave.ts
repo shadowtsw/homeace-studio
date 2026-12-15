@@ -4,8 +4,8 @@ import { useI18n } from "vue-i18n";
 
 import { useOwnChangeText } from "@/composables/blueprints/useOwnChangeText";
 import { useVersionLines } from "@/composables/versions/useVersionLines";
-import { ownSourceUrl } from "@/core/blueprints/identity";
-import type { Recipe } from "@/core/blueprints/recipe";
+import { ownSourceUrl } from "@/core/blueprints/recipe/identity";
+import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import { ApiError } from "@/services/api";
 import { fetchRunning, type BlueprintListRow, type UpdatePlan } from "@/services/blueprintsService";
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";

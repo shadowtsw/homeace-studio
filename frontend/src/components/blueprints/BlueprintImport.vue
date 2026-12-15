@@ -276,9 +276,9 @@
 import { computed, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
-import type { GateProblem } from "@/core/blueprints/blueprintFormat";
-import { LOOK_KIND, newLooks, type Look } from "@/core/blueprints/haveALook";
-import { INGREDIENT_ROLE } from "@/core/blueprints/recipe";
+import type { GateProblem } from "@/core/blueprints/import/blueprintFormat";
+import { LOOK_KIND, newLooks, type Look } from "@/core/blueprints/import/haveALook";
+import { INGREDIENT_ROLE } from "@/core/blueprints/recipe/recipe";
 import { useBlueprintImportStore, type ImportSaveMode } from "@/stores/blueprintImportStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
@@ -290,10 +290,10 @@ import { refusalText } from "@/utils/blueprints/gateProblemText";
 import CardColumns from "@/components/common/CardColumns.vue";
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
 
-import BlueprintImportHelp from "./BlueprintImportHelp.vue";
-import ImportReservedNote from "./ImportReservedNote.vue";
-import ImportSourceNote from "./ImportSourceNote.vue";
-import RecipeView from "./RecipeView.vue";
+import BlueprintImportHelp from "./import/BlueprintImportHelp.vue";
+import ImportReservedNote from "./import/ImportReservedNote.vue";
+import ImportSourceNote from "./import/ImportSourceNote.vue";
+import RecipeView from "./recipe/RecipeView.vue";
 
 /**
  * "Blueprint holen" (0.17 scene A5, dummy version 74): a link, a file or a pasted text; the gate

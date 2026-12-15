@@ -12,11 +12,11 @@ import {
   BLUEPRINT_DOMAIN,
   FIELD_KIND,
   type BlueprintDomain,
-} from "../core/blueprints/blueprintFormat";
-import { FIELD_STATE, buildForm, type ValueProblem } from "../core/blueprints/formModel";
-import { formInputsOf } from "../core/blueprints/prefill";
-import type { Recipe } from "../core/blueprints/recipe";
-import type { Raw } from "../core/blueprints/tree";
+} from "../core/blueprints/import/blueprintFormat";
+import { FIELD_STATE, buildForm, type ValueProblem } from "../core/blueprints/form/formModel";
+import { formInputsOf } from "../core/blueprints/form/prefill";
+import type { Recipe } from "../core/blueprints/recipe/recipe";
+import type { Raw } from "../core/blueprints/import/tree";
 import { EditorService } from "../editor/editor.service";
 import { FlowsService } from "../editor/flows.service";
 import { EntriesService } from "../entries/entries.service";

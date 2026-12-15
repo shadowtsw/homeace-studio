@@ -1,5 +1,8 @@
-import { MAX_DESCRIPTION_LENGTH, MAX_NAME_LENGTH } from "../../core/blueprints/blueprintFormat";
-import type { Recipe } from "../../core/blueprints/recipe";
+import {
+  MAX_DESCRIPTION_LENGTH,
+  MAX_NAME_LENGTH,
+} from "../../core/blueprints/import/blueprintFormat";
+import type { Recipe } from "../../core/blueprints/recipe/recipe";
 
 /** Languages of the app; the frozen copy's texts are written in the user's. */
 export const COPY_LANGUAGES = ["de", "en", "fr", "es", "ru"] as const;

@@ -2,7 +2,7 @@ import { useEventListener } from "@vueuse/core";
 import { ref, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { SIMPLE_KIND } from "@/core/blueprints/conditional";
+import { SIMPLE_KIND } from "@/core/blueprints/form/conditional";
 import type { ChipEdit } from "@/types/editor";
 import { NUMBER_DOMAINS, ON_OFF_DOMAINS } from "@/utils/blueprints/conditionalValues";
 
