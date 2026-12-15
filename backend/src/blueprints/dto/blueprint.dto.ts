@@ -18,13 +18,13 @@ import {
 import { CATEGORY_PATH_MAX_LENGTH } from "../../categories/categories.constants";
 import { IsWellFormedText } from "../../common/pipes/is-well-formed-text";
 import type { BlueprintDomain } from "../../core/blueprints/blueprintFormat";
+import { SOURCE_URL_MAX_LENGTH } from "../../core/blueprints/sourceUrl";
 import { FLOW_NAME_MAX_LENGTH } from "../../editor/editor.constants";
 import { ICON_MAX_LENGTH } from "../../helpers/helpers.constants";
 import {
   BLUEPRINT_DOMAINS,
   BLUEPRINT_PATH_MAX_LENGTH,
   BLUEPRINT_TEXT_MAX_LENGTH,
-  SOURCE_URL_MAX_LENGTH,
   WRITABLE_PATH,
 } from "../blueprints.constants";
 import { MAX_YAML_VALUE_BYTES } from "../blueprint-values";
@@ -61,7 +61,11 @@ export class ImportBlueprintDto extends CheckBlueprintDto {
   @IsBoolean()
   allowOverride?: boolean;
 
-  /** Where the browser fetched it; never with a user name or password, they would land in HA's file. */
+  /**
+   * Where the browser fetched it; never with a user name or password, they would land in HA's file.
+   * Query and fragment are taken and cut by the service (`storedSourceUrl`), so an older client
+   * that sends them is not locked out.
+   */
   @IsOptional()
   @IsUrl({
     protocols: ["http", "https"],

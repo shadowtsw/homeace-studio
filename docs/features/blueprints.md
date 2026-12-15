@@ -56,7 +56,8 @@ blueprint.
 | Places for own steps in an own blueprint (0.17-Fund 15): make one from steps, add an empty one, back to fixed steps | `core/blueprints/ownEdit.ts` (`makeSlot`, `unmakeSlot`, `slotKeyOfStep`, `withValues`), `stores/ownBlueprintStore.ts` (`makeSlotAt`, `unmakeSlotAt`), `composables/blueprints/useOwnSlots.ts` (menu entries, the second question), `utils/blueprints/slotNames.ts` (name from the branch), `composables/blueprints/useStepWords.ts` (step titles in texts) |
 | Before switching a flow onto its blueprint: same flow with these values? | `core/blueprints/adopt.ts` |
 | Sharing: what is personal ("Bevor es rausgeht"), the text that goes out, its file name | `core/blueprints/privateBits.ts`, `core/blueprints/share.ts` |
-| The card "Identität": limits, the source link as stored (https only) | `core/blueprints/identity.ts` |
+| The source link as kept (`source_url`): http(s), without user, password, query, fragment; one rule for link, text, file and own blueprints | `core/blueprints/sourceUrl.ts` (`storedSourceUrl`) |
+| The card "Identität": limits, the source link as stored (http or https, the rule above) | `core/blueprints/identity.ts` |
 | HA check probes: save, overwrite, frozen copy | `scripts/ha-check/checks-blueprints.mjs` |
 | Backend: list, read, check, import, delete | `backend/src/blueprints/blueprints.service.ts`, `blueprints.controller.ts` |
 | Backend: YAML reader with HA's rules, only `!input` | `backend/src/blueprints/check/ha-yaml.ts` |
@@ -161,7 +162,9 @@ the internet → `POST /api/blueprints/check` → worker: size ≤ 1 MB,
 texts, never the YAML. The preview shows name and description as text, what it needs, and "Schau
 drauf" (`looks`, see Rules). Saving (`POST /api/blueprints/import`)
 sends the text again and runs the whole check again; `blueprint/save` gets only the YAML HomeAce
-wrote, and as `source_url` the link without user, password, query and fragment (`storedSourceUrl`).
+wrote, and as `source_url` the link without user, password, query and fragment (`storedSourceUrl`,
+`core/blueprints/sourceUrl.ts`). The backend cuts it again itself, and so the `source_url` a pasted
+text or a file brings along (the reader, `readBlueprint`): HA keeps that one when no link is named.
 Only the newest check counts: going back, closing or a new input makes a link still loading drop its
 result; a file dropped while "Wird geprüft" is not taken. When a blueprint with the same name and
 author is there already, the preview says so neutrally ("Eine Blueprint mit diesem Namen gibt es
@@ -446,12 +449,13 @@ with the reason in the action row until every finding is decided and the check h
 of the tab "Zutaten und Ablauf" of every own blueprint: name, short explanation, author and source
 link; all plain text with the limits of `IDENTITY_MAX_LENGTH`, empty unless typed (never the HA user
 name). A change goes through the save line ("Autor geändert", "Quelle geändert") and makes a new
-version; the file keeps its name. The source is taken only as `https://`, stored without user,
-password, query and fragment (`ownSourceUrl`, the same rule as the link kept when getting one); while
-typing the field says what will be stored, an http link locks saving with the reason. The backend
-checks it again on `POST` and `PUT /api/blueprints/own` (`requireOwnSourceUrl`, `400
-VALIDATION_FAILED` on `recipe.sourceUrl`). It goes into the file as `source_url`, so a shared file can
-later be updated (HA's re-import, pool #22).
+version; the file keeps its name. The source is taken as an `http://` or `https://` link
+(owner 15.12.: one rule for every source link), stored without user, password, query and fragment
+(`ownSourceUrl` on `storedSourceUrl`); while typing the field says what will be stored, any other
+text locks saving with the reason. The backend cuts it again when it reads the recipe and refuses a
+sent source that is no http(s) link on `POST` and `PUT /api/blueprints/own` (`requireOwnSourceUrl`,
+`400 VALIDATION_FAILED` on `recipe.sourceUrl`). It goes into the file as `source_url`, so a shared
+file can later be updated (HA's re-import, pool #22).
 
 **Round trip:** `backend/src/blueprints/check/share-round-trip.spec.ts` sends every demo blueprint
 and fixture through `sharedText` and back through `checkBlueprintText`: same tree, same text, no
@@ -517,7 +521,8 @@ personal) and "Door left open" (a phone, a sensor in a formula, an address with 
   `!input` exactly `{ "!input": "name" }` with a name of `A-Z a-z 0-9 _ -`. Then the schema with
   allow-lists (header, `homeassistant`, inputs, sections, top keys per domain), selectors with exactly
   one kind, no input twice, no `!input` without a definition. Name, description and author are plain
-  text (tags, control and direction characters removed); `source_url` only http(s). The backend runs
+  text (tags, control and direction characters removed); `source_url` only http(s), without user,
+  password, query and fragment (`storedSourceUrl`). The backend runs
   the gate again before it saves anything.
 - **HA only gets what HomeAce wrote.** The original text is never passed on: HomeAce writes the YAML
   again from the checked tree. What the user saw is what HA runs.

@@ -7,14 +7,13 @@ import {
   MAX_TREE_DEPTH,
   type BlueprintDomain,
 } from "../core/blueprints/blueprintFormat";
+import { storedSourceUrl } from "../core/blueprints/sourceUrl";
 import { hasOwn, inputRef, isRecord, own, plainText, type Raw } from "../core/blueprints/tree";
 import type { BlueprintCheck } from "./check/blueprint-check";
 import { isOwnPath } from "./blueprint-paths";
-import { HA_REASON_MAX_LENGTH, SOURCE_URL_MAX_LENGTH } from "./blueprints.constants";
+import { HA_REASON_MAX_LENGTH } from "./blueprints.constants";
 import type { BlueprintSummary, CheckedBlueprint } from "./blueprints.model";
 import type { HaBlueprintEntry } from "./repositories/blueprint.repository";
-
-const HTTP_URL = /^https?:\/\//i;
 
 /** The list row of one blueprint from HA's `blueprint/list`; foreign texts as plain text. */
 export function summaryOf({
@@ -40,12 +39,8 @@ export function summaryOf({
       isMultiline: true,
     }),
     author: plainText({ text: own(metadata, "author"), maxLength: MAX_NAME_LENGTH }),
-    sourceUrl:
-      typeof sourceUrl === "string" &&
-      HTTP_URL.test(sourceUrl) &&
-      sourceUrl.length <= SOURCE_URL_MAX_LENGTH
-        ? sourceUrl
-        : "",
+    // Only the host is shown; the link is cut like every kept one, so no token leaves the backend
+    sourceUrl: typeof sourceUrl === "string" ? (storedSourceUrl(sourceUrl) ?? "") : "",
     inputCount: inputKeysOf(own(metadata, "input")).length,
     isOwn: isOwnPath(path),
     error: hasError
