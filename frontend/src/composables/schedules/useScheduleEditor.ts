@@ -128,9 +128,10 @@ export function useScheduleEditor({ scope }: { scope: Ref<ScheduleEditScope> }) 
   /** The same time with the same extras on other days (shown as one group). */
   const group = computed(() => (selected.value ? groupOf(blocks.value, selected.value) : []));
   /** What an edit changes: the group, or only the chosen block ("Nur …"). */
-  const targets = computed(() =>
-    selected.value ? (isOne.value ? [selected.value] : group.value) : [],
-  );
+  const targets = computed(() => {
+    if (!selected.value) return [];
+    return isOne.value ? [selected.value] : group.value;
+  });
   const week = computed(() => weekOfBlocks(blocks.value));
 
   /** Reads HA's week; the choice and any problem go. */
@@ -540,7 +541,8 @@ export function useScheduleEditor({ scope }: { scope: Ref<ScheduleEditScope> }) 
     if (kind === "bool") next = value === true || value === 1 || value === words.yes;
     else if (kind === "number")
       next = typeof value === "string" ? (parseNumber(value) ?? 0) : Number(value);
-    else next = typeof value === "boolean" ? (value ? words.yes : words.no) : String(value);
+    else if (typeof value === "boolean") next = value ? words.yes : words.no;
+    else next = String(value);
     setData((data) => ({ ...data, [key]: next }));
   }
 
