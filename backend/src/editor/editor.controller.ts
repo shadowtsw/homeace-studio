@@ -1,9 +1,9 @@
-import { Body, Controller, Get, Headers, Param, Put, Query } from "@nestjs/common";
-import type { IncomingHttpHeaders } from "node:http";
+import { Body, Controller, Get, Param, Put, Query } from "@nestjs/common";
 
 import { ResponseMessage } from "src/common/api/response-message.decorator";
 import { MESSAGE_ID } from "src/messages/message-ids";
-import { haUserFrom } from "../preferences/ha-user";
+import type { HaUser } from "../preferences/ha-user";
+import { HaUserParam } from "../preferences/ha-user.decorator";
 import { SaveFlowDto } from "./dto/save-flow.dto";
 import { integrationDomainsIn } from "./device-blocks";
 import type { DeviceWords, EditorCatalog, Flow } from "./editor.model";
@@ -41,11 +41,10 @@ export class EditorController {
   @Put("flows/:entityId")
   @ResponseMessage(MESSAGE_ID.flowSaved)
   save(
-    @Headers() headers: IncomingHttpHeaders,
+    @HaUserParam() user: HaUser | undefined,
     @Param("entityId") entityId: string,
     @Body() dto: SaveFlowDto,
   ): Promise<Flow> {
-    const user = haUserFrom(headers) ?? undefined;
     return this.editorService.saveFlow({ entityId, config: dto.config, base: dto.base, user });
   }
 }

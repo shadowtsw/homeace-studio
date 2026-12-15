@@ -1,19 +1,9 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Headers,
-  HttpCode,
-  HttpStatus,
-  Param,
-  Post,
-  Put,
-} from "@nestjs/common";
-import type { IncomingHttpHeaders } from "node:http";
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Put } from "@nestjs/common";
 
 import { ResponseMessage } from "src/common/api/response-message.decorator";
 import { MESSAGE_ID } from "src/messages/message-ids";
-import { haUserFrom } from "../preferences/ha-user";
+import type { HaUser } from "../preferences/ha-user";
+import { HaUserParam } from "../preferences/ha-user.decorator";
 import {
   BlueprintFlowsService,
   type BlueprintValues,
@@ -53,9 +43,8 @@ export class BlueprintFlowsController {
   changeValues(
     @Param("entityId") entityId: string,
     @Body() dto: BlueprintValuesDto,
-    @Headers() headers: IncomingHttpHeaders,
+    @HaUserParam() user: HaUser | undefined,
   ): Promise<ValueWarning[]> {
-    const user = haUserFrom(headers) ?? undefined;
     return this.blueprintFlows.changeValues({ entityId, values: dto.values, user });
   }
 }

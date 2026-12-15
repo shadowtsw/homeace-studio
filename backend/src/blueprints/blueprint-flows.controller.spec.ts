@@ -47,14 +47,14 @@ describe("BlueprintFlowsController", () => {
   });
 
   describe("changeValues", () => {
-    it("names the person HA's ingress headers give", async () => {
+    it("passes the person the decorator found on", async () => {
       const { service, controller } = setup();
       service.changeValues.mockResolvedValue([]);
 
       await controller.changeValues(
         "automation.flur",
         { values: { a: 1 } },
-        { "x-remote-user-id": "u1", "x-remote-user-name": "anna" },
+        { id: "u1", name: "anna" },
       );
 
       expect(service.changeValues).toHaveBeenCalledWith({
@@ -68,7 +68,7 @@ describe("BlueprintFlowsController", () => {
       const { service, controller } = setup();
       service.changeValues.mockResolvedValue([]);
 
-      await controller.changeValues("automation.flur", { values: {} }, {});
+      await controller.changeValues("automation.flur", { values: {} }, undefined);
 
       expect(service.changeValues).toHaveBeenCalledWith({
         entityId: "automation.flur",

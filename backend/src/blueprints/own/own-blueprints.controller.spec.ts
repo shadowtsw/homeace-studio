@@ -2,7 +2,6 @@ import { OwnBlueprintsController } from "./own-blueprints.controller";
 import { DEFAULT_COPY_LANGUAGE } from "./frozen-copy";
 import type { OwnBlueprintsService } from "./own-blueprints.service";
 
-const ANNA = { "x-remote-user-id": "u1", "x-remote-user-name": "anna" };
 const anna = { id: "u1", name: "anna" };
 
 function setup() {
@@ -28,7 +27,7 @@ describe("OwnBlueprintsController", () => {
   it("creates an own blueprint for the person", async () => {
     const { service, controller } = setup();
 
-    await controller.create({ recipe, note: "first", fromEntityId: "automation.a" }, ANNA);
+    await controller.create({ recipe, note: "first", fromEntityId: "automation.a" }, anna);
 
     expect(service.create).toHaveBeenCalledWith({
       recipe,
@@ -53,7 +52,7 @@ describe("OwnBlueprintsController", () => {
   it("plans the next version without a person when HA names none", async () => {
     const { service, controller } = setup();
 
-    await controller.plan({ ...ref, recipe, note: "n" }, {});
+    await controller.plan({ ...ref, recipe, note: "n" }, undefined);
 
     expect(service.plan).toHaveBeenCalledWith({ ...ref, recipe, note: "n", user: undefined });
   });
@@ -62,7 +61,7 @@ describe("OwnBlueprintsController", () => {
     it("drops nothing and writes the copy in the default language unless told otherwise", async () => {
       const { service, controller } = setup();
 
-      await controller.update({ ...ref, recipe, note: "n", stayOn: ["automation.old"] }, ANNA);
+      await controller.update({ ...ref, recipe, note: "n", stayOn: ["automation.old"] }, anna);
 
       expect(service.update).toHaveBeenCalledWith({
         ...ref,
@@ -80,7 +79,7 @@ describe("OwnBlueprintsController", () => {
 
       await controller.update(
         { ...ref, recipe, note: "n", stayOn: [], allowDrop: [2], language: "de" },
-        ANNA,
+        anna,
       );
 
       expect(service.update).toHaveBeenCalledWith(
@@ -105,7 +104,7 @@ describe("OwnBlueprintsController", () => {
   it("moves a flow onto a version for the person", async () => {
     const { service, controller } = setup();
 
-    await controller.move("automation.flur", { number: 2, values: { a: 1 } }, ANNA);
+    await controller.move("automation.flur", { number: 2, values: { a: 1 } }, anna);
 
     expect(service.moveFlow).toHaveBeenCalledWith({
       entityId: "automation.flur",
@@ -120,9 +119,9 @@ describe("OwnBlueprintsController", () => {
       const { service, controller } = setup();
       const dto = { ...ref, values: {} };
 
-      await controller.adopt("automation.flur", dto, ANNA);
-      await controller.adopt("automation.flur", { ...dto, allowDifferent: false }, ANNA);
-      await controller.adopt("automation.flur", { ...dto, allowDifferent: true }, ANNA);
+      await controller.adopt("automation.flur", dto, anna);
+      await controller.adopt("automation.flur", { ...dto, allowDifferent: false }, anna);
+      await controller.adopt("automation.flur", { ...dto, allowDifferent: true }, anna);
 
       const allowed = service.adoptFlow.mock.calls.map(
         ([options]: [{ allowDifferent: boolean }]) => options.allowDifferent,
@@ -133,7 +132,7 @@ describe("OwnBlueprintsController", () => {
     it("passes the entity, the blueprint and the values on", async () => {
       const { service, controller } = setup();
 
-      await controller.adopt("automation.flur", { ...ref, values: { a: 1 } }, {});
+      await controller.adopt("automation.flur", { ...ref, values: { a: 1 } }, undefined);
 
       expect(service.adoptFlow).toHaveBeenCalledWith({
         entityId: "automation.flur",

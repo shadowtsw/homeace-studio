@@ -2,7 +2,6 @@ import {
   Body,
   Controller,
   Get,
-  Headers,
   HttpCode,
   HttpStatus,
   Param,
@@ -10,12 +9,12 @@ import {
   Put,
   Query,
 } from "@nestjs/common";
-import type { IncomingHttpHeaders } from "node:http";
 
 import { ResponseMessage } from "src/common/api/response-message.decorator";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import type { Recipe } from "../../core/blueprints/recipe";
-import { haUserFrom } from "../../preferences/ha-user";
+import type { HaUser } from "../../preferences/ha-user";
+import { HaUserParam } from "../../preferences/ha-user.decorator";
 import { BLUEPRINTS_ROUTE } from "../blueprints.constants";
 import type { BlueprintSummary } from "../blueprints.model";
 import {
@@ -48,13 +47,13 @@ export class OwnBlueprintsController {
   @ResponseMessage(MESSAGE_ID.blueprintSaved)
   create(
     @Body() dto: CreateOwnBlueprintDto,
-    @Headers() headers: IncomingHttpHeaders,
+    @HaUserParam() user: HaUser | undefined,
   ): Promise<BlueprintSummary> {
     return this.own.create({
       recipe: dto.recipe,
       note: dto.note,
       fromEntityId: dto.fromEntityId,
-      user: userOf(headers),
+      user,
     });
   }
 
@@ -77,13 +76,13 @@ export class OwnBlueprintsController {
   /** What the next version means for each automation on the main file; nothing is saved. */
   @Post("own/plan")
   @HttpCode(HttpStatus.OK)
-  plan(@Body() dto: OwnPlanDto, @Headers() headers: IncomingHttpHeaders): Promise<UpdatePlan> {
+  plan(@Body() dto: OwnPlanDto, @HaUserParam() user: HaUser | undefined): Promise<UpdatePlan> {
     return this.own.plan({
       domain: dto.domain,
       path: dto.path,
       recipe: dto.recipe,
       note: dto.note,
-      user: userOf(headers),
+      user,
     });
   }
 
@@ -92,7 +91,7 @@ export class OwnBlueprintsController {
   @ResponseMessage(MESSAGE_ID.blueprintVersionSaved)
   update(
     @Body() dto: UpdateOwnBlueprintDto,
-    @Headers() headers: IncomingHttpHeaders,
+    @HaUserParam() user: HaUser | undefined,
   ): Promise<OwnVersionsView> {
     return this.own.update({
       domain: dto.domain,
@@ -102,7 +101,7 @@ export class OwnBlueprintsController {
       stayOn: dto.stayOn,
       allowDrop: dto.allowDrop ?? [],
       language: dto.language ?? DEFAULT_COPY_LANGUAGE,
-      user: userOf(headers),
+      user,
     });
   }
 
@@ -127,13 +126,13 @@ export class OwnBlueprintsController {
   move(
     @Param("entityId") entityId: string,
     @Body() dto: MoveFlowDto,
-    @Headers() headers: IncomingHttpHeaders,
+    @HaUserParam() user: HaUser | undefined,
   ): Promise<MovedFlow> {
     return this.own.moveFlow({
       entityId,
       number: dto.number,
       values: dto.values,
-      user: userOf(headers),
+      user,
     });
   }
 
@@ -144,7 +143,7 @@ export class OwnBlueprintsController {
   adopt(
     @Param("entityId") entityId: string,
     @Body() dto: AdoptFlowDto,
-    @Headers() headers: IncomingHttpHeaders,
+    @HaUserParam() user: HaUser | undefined,
   ): Promise<AdoptedFlow> {
     return this.own.adoptFlow({
       entityId,
@@ -152,11 +151,7 @@ export class OwnBlueprintsController {
       path: dto.path,
       values: dto.values,
       allowDifferent: dto.allowDifferent === true,
-      user: userOf(headers),
+      user,
     });
   }
-}
-
-function userOf(headers: IncomingHttpHeaders) {
-  return haUserFrom(headers) ?? undefined;
 }
