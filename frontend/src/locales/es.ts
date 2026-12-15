@@ -500,6 +500,8 @@ const es: MessageSchema = {
       everyAfter:
         "Vale para cada «{keys}»; cuál, está en el atributo «{keys}»{last}. Un Si / entonces después puede comprobarlo.",
       last: " (el último: {values})",
+      more: { button: "Comprobar otra tecla …", other: "Comprobar otro valor …" },
+      first: { button: "Comprobar una tecla …", other: "Comprobar un valor …" },
     },
     scriptStart: {
       title: "Iniciar script sin esperar",
@@ -609,6 +611,8 @@ const es: MessageSchema = {
         everySub: "Solo el desencadenante; indica que vale para cada uno",
         history:
           "Home Assistant solo conoce valores que ya llegaron (historial de los últimos {days} días).",
+        historyFor:
+          "Home Assistant solo conoce valores que ya llegaron (historial de los últimos {days} días, para «{kinds}»).",
         failed: "HomeAce no pudo leer el historial; solo muestra lo que llegue ahora.",
         learnButton:
           "¿Falta una tecla? Púlsala ahora y aparecerá aquí. Lo que ya escucha esa tecla reacciona como siempre.",

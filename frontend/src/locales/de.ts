@@ -498,6 +498,8 @@ export default {
       everyAfter:
         "Gilt für jedes „{keys}“; welches, steht im Attribut „{keys}“{last}. Prüfen kann es ein Wenn / Dann danach.",
       last: " (zuletzt {values})",
+      more: { button: "Weitere Taste prüfen …", other: "Weiteren Wert prüfen …" },
+      first: { button: "Taste prüfen …", other: "Wert prüfen …" },
     },
     scriptStart: {
       title: "Skript starten, ohne zu warten",
@@ -610,6 +612,8 @@ export default {
         everySub: "Nur der Auslöser; er sagt dazu, dass er für jedes gilt",
         history:
           "Home Assistant kennt nur Werte, die schon einmal kamen (Verlauf der letzten {days} Tage).",
+        historyFor:
+          "Home Assistant kennt nur Werte, die schon einmal kamen (Verlauf der letzten {days} Tage, für „{kinds}“).",
         failed: "Den Verlauf konnte HomeAce nicht lesen; es zeigt nur, was jetzt kommt.",
         learnButton:
           "Fehlt eine Taste? Drück sie jetzt, sie erscheint hier. Was schon auf die Taste hört, reagiert dabei wie immer.",

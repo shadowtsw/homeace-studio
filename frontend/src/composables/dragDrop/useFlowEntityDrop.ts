@@ -25,11 +25,8 @@ import {
 } from "@/utils/flow/entityBlocks";
 import { choiceText, directChoiceOf } from "@/utils/flow/entityChoices";
 
-import {
-  eventPlaceOf,
-  useEventValueMenu,
-  type ValueLine,
-} from "@/composables/flow/useEventValueMenu";
+import { eventPlaceOf, useEventValueMenu } from "@/composables/flow/useEventValueMenu";
+import { useEventValuePicker } from "@/composables/flow/useEventValuePicker";
 import type { FlowFolds } from "@/composables/flow/useFlowFolds";
 import type { OpenMenuOptions } from "@/composables/flow/useFlowPopover";
 import { useStateText } from "@/composables/texts/useStateText";
@@ -92,6 +89,7 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
   const drag = usePlainEntityDrag();
   const eventValues = useEventValuesStore();
   const eventMenu = useEventValueMenu();
+  const valuePicker = useEventValuePicker({ flow, openMenu, send: emitChange });
 
   // An event entity with values: its history is read while it is still being dragged (Fund 18)
   watch(drag.dragged, (entity) => {
@@ -357,33 +355,10 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
         const choice = choicesNow()[Number(value)];
         if (!choice || choice.isDisabled) return;
         if (choice.eventStage) {
-          offerValues({ entity, eventType: choice.eventStage.eventType, anchor });
+          valuePicker.offer({ entity, eventType: choice.eventStage.eventType, anchor });
           return;
         }
         insert({ target, choice });
-      },
-    });
-  }
-
-  /** The second step for a kind with values: which value, live while the menu is open (Fund 18). */
-  function offerValues({
-    entity,
-    eventType,
-    anchor,
-  }: {
-    entity: EntityOption;
-    eventType: string;
-    anchor: HTMLElement;
-  }): void {
-    openMenu({
-      title: eventMenu.title({ entity, eventType }),
-      options: () => eventMenu.lines({ entity, eventType, flow: flow.value }).map(toChoiceOption),
-      anchor,
-      onPick: (id) => {
-        const check = eventMenu.checkOf({ id, entity, eventType });
-        const current = flow.value;
-        if (!check || !current) return;
-        eventMenu.apply({ flow: current, entity, eventType, check, send: emitChange });
       },
     });
   }
@@ -425,18 +400,6 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
   }
 
   return { hoverKey, chipSection, openKeys, signFor, zone, offerChoices, appendTo, targets };
-}
-
-/** A line of the value menu as an option of the flow's menu. */
-function toChoiceOption(line: ValueLine): ChoiceOption {
-  return {
-    value: line.id,
-    label: line.label,
-    ...(line.sub ? { sub: line.sub, isSubPlain: true } : {}),
-    ...(line.icon ? { icon: line.icon } : {}),
-    ...(line.heading ? { heading: line.heading } : {}),
-    ...(line.isNote ? { isNote: true } : {}),
-  };
 }
 
 /** The list's own "+" button: the menus open there, like adding by hand. */

@@ -504,6 +504,8 @@ const fr: MessageSchema = {
       everyAfter:
         "Vaut pour chaque « {keys} » ; lequel se trouve dans l'attribut « {keys} »{last}. Un Si / alors ensuite peut le vérifier.",
       last: " (dernier : {values})",
+      more: { button: "Vérifier une autre touche …", other: "Vérifier une autre valeur …" },
+      first: { button: "Vérifier une touche …", other: "Vérifier une valeur …" },
     },
     scriptStart: {
       title: "Démarrer le script sans attendre",
@@ -616,6 +618,8 @@ const fr: MessageSchema = {
         everySub: "Seulement le déclencheur ; il indique qu'il vaut pour chacun",
         history:
           "Home Assistant ne connaît que les valeurs déjà arrivées (historique des {days} derniers jours).",
+        historyFor:
+          "Home Assistant ne connaît que les valeurs déjà arrivées (historique des {days} derniers jours, pour « {kinds} »).",
         failed: "HomeAce n'a pas pu lire l'historique ; seul ce qui arrive maintenant s'affiche.",
         learnButton:
           "Il manque une touche ? Appuyez dessus maintenant, elle apparaît ici. Ce qui écoute déjà cette touche réagit comme d'habitude.",

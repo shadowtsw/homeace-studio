@@ -491,6 +491,8 @@ const en: MessageSchema = {
       everyAfter:
         "Applies to every “{keys}”; which one is in the attribute “{keys}”{last}. An If / then afterwards can check it.",
       last: " (last {values})",
+      more: { button: "Check another button …", other: "Check another value …" },
+      first: { button: "Check a button …", other: "Check a value …" },
     },
     scriptStart: {
       title: "Start script without waiting",
@@ -600,6 +602,8 @@ const en: MessageSchema = {
         everySub: "Only the trigger; it says that it applies to every one",
         history:
           "Home Assistant only knows values that came before (history of the last {days} days).",
+        historyFor:
+          "Home Assistant only knows values that came before (history of the last {days} days, for “{kinds}”).",
         failed: "HomeAce could not read the history; it only shows what comes now.",
         learnButton:
           "A button missing? Press it now and it shows up here. Whatever already listens to that button reacts as usual.",
