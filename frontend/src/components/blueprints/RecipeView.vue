@@ -117,6 +117,7 @@ import { useFlowSection } from "@/composables/blueprints/useFlowSection";
 import { useRecipeFlowEdit } from "@/composables/blueprints/useRecipeFlowEdit";
 import { useRecipePlaces, type TileWindow } from "@/composables/blueprints/useRecipePlaces";
 import { useRecipeShow } from "@/composables/blueprints/useRecipeShow";
+import { useRecipeTiles } from "@/composables/blueprints/useRecipeTiles";
 import { useStepWords } from "@/composables/blueprints/useStepWords";
 import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
 import { buildForm, type HomeFacts } from "@/core/blueprints/formModel";
@@ -135,7 +136,7 @@ import IngredientWindow from "./IngredientWindow.vue";
 import RecipeCard from "./RecipeCard.vue";
 import type { TileNote, TileTone } from "./RecipeTile.vue";
 import SlotLane from "./SlotLane.vue";
-import { RECIPE_MARKS, SLOT_STEPS } from "./recipeMarks";
+import { RECIPE_MARKS, SLOT_STEPS, TILE_PLACES } from "./recipeMarks";
 
 /**
  * A recipe as one page (0.17 scene A2, owner 07.12.): the recipe card on the left, the flow on the
@@ -228,23 +229,30 @@ const windowFixed = computed(() => {
   const id = tileWindow.value?.id ?? "";
   return placeId.isFixed(id) ? (fixedByPath.value.get(placeId.keyOf(id)) ?? null) : null;
 });
-const {
-  placeIndex,
-  shownStep,
-  markedPlaces,
-  currentBlock,
-  scrollTo,
-  showIngredient,
-  showFixed,
-  showStep,
-  pickedPlace,
-  step,
-} = useRecipeShow({
+const show = useRecipeShow({
   root,
   marked,
   markedFixed,
   places,
   blockOfFixed: (path) => fixedByPath.value.get(path)?.blockId ?? null,
+});
+const {
+  placeIndex,
+  shownStep,
+  markedPlaces,
+  currentBlock,
+  hasPlace,
+  showIngredient,
+  showFixed,
+  showStep,
+  step,
+} = show;
+const { openTile, jumpToTile, openFixedTile, pickPlace, pickFixed } = useRecipeTiles({
+  marked,
+  markedFixed,
+  tileWindow,
+  isFilling: () => Boolean(props.isFilling),
+  show,
 });
 const { stepCount, isFlowShown, toggleFlow, openFlow } = useFlowSection({
   flow: displayFlow,
@@ -280,40 +288,6 @@ function goTo(target: ShareTarget): void {
 
 function isFixedMissing(path: string): boolean {
   return props.draft?.missing.includes(path) ?? false;
-}
-
-/** A tile: mark it, open its window (not while filling in), the flow jumps to its first place. */
-function openTile({ key, anchor }: { key: string; anchor: HTMLElement }): void {
-  if (props.isFilling && marked.value === key) return;
-  marked.value = key;
-  markedFixed.value = null;
-  tileWindow.value = props.isFilling ? null : { id: placeId.ingredient(key), anchor };
-  showIngredient(key);
-}
-
-/** A fixed value's tile: mark it, its window, the flow shows its step. */
-function openFixedTile({ path, anchor }: { path: string; anchor: HTMLElement }): void {
-  marked.value = null;
-  markedFixed.value = path;
-  tileWindow.value = { id: placeId.fixed(path), anchor };
-  showFixed(path);
-}
-
-/** A place in the flow: mark its ingredient, the card scrolls to its tile; no window. */
-function pickPlace({ key, blockId }: { key: string; blockId: string }): void {
-  marked.value = key;
-  markedFixed.value = null;
-  pickedPlace({ key, blockId });
-  tileWindow.value = null;
-  scrollTo(`[data-tile="${CSS.escape(key)}"]`);
-}
-
-/** A fixed value in the flow: its tile is marked (the flow editor opens its value). */
-function pickFixed({ path }: { path: string; blockId: string }): void {
-  marked.value = null;
-  markedFixed.value = path;
-  tileWindow.value = null;
-  scrollTo(`[data-fixed-tile="${CSS.escape(path)}"]`);
 }
 
 // Another blueprint: nothing stays marked
@@ -420,6 +394,7 @@ provide(RECIPE_MARKS, {
     return props.isFilling && props.values ? SlotLane : undefined;
   },
 });
+provide(TILE_PLACES, { has: hasPlace, jump: jumpToTile });
 provide(SLOT_STEPS, {
   valueOf: (key) => props.values?.[key],
   set: (key, steps) => emit("set-value", key, steps),

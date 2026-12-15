@@ -55,7 +55,7 @@
     "frontend/src/components/blueprints/IngredientWindow.vue": 325,
     "frontend/src/components/blueprints/OwnBlueprintNew.vue": 294,
     "frontend/src/components/blueprints/RecipeCard.vue": 372,
-    "frontend/src/components/blueprints/RecipeView.vue": 430,
+    "frontend/src/components/blueprints/RecipeView.vue": 405,
     "frontend/src/components/blueprints/SlotLane.vue": 240,
     "frontend/src/components/blueprints/VersionTargetDialog.vue": 298,
     "frontend/src/components/categories/CategoryTree.vue": 245,
