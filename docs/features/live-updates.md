@@ -8,7 +8,8 @@ debounces them and tells every browser over Server-Sent Events. The browser then
 ```text
 HA WebSocket ──state_changed, *_registry_updated──► LiveService (isRelevantChange)
    ──debounce 500 ms, shared──► GET /api/events (SSE, LiveController, heartbeat as own event type)
-   ──► useLiveUpdates (VueUse useEventSource, autoReconnect)
+   ──► useLiveUpdates (VueUse useEventSource, autoReconnect; in HomeAce's own container useLiveStream:
+        fetch with the session header, see docker-login.md)
         → entriesStore.refresh()   → useStudioLoading watch → cleanup, check-up, dependencies, traces, entry areas
         → editorStore.refreshFlow() → hasRemoteChange if a draft's base differs
                                       (saving checks base in the backend: 409 FLOW_CHANGED_IN_HA)

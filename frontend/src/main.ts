@@ -15,6 +15,7 @@ import { i18n } from "./i18n";
 import App from "./App.vue";
 import { PREFERENCES } from "./constants/preferences";
 import router from "./router";
+import { useAuthStore } from "./stores/authStore";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/busy.css";
@@ -25,9 +26,14 @@ import { captureEarlierVisit } from "./utils/whatsNew/earlierVisit";
 captureEarlierVisit(PREFERENCES.seenVersion.storageKey);
 
 const app = createApp(App);
+const pinia = createPinia();
 
-app.use(createPinia());
+app.use(pinia);
 app.use(i18n);
 app.use(router);
 
-app.mount("#app");
+// HomeAce in its own container shows its login page first (docs/features/docker-login.md); inside
+// HA this is one quick "not here" from the backend before the app appears.
+void useAuthStore(pinia)
+  .init()
+  .finally(() => app.mount("#app"));

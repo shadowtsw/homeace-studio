@@ -18,7 +18,7 @@ afterwards.
 | Dropping a plain entity from the list onto the devices | `frontend/src/composables/scenes/useSceneEntityDrop.ts`, what fits: `sceneMisfit` in `utils/flow/entityBlocks.ts` |
 | Controls of one device (on/off, brightness, white tone, color, position, temperature, …) | `frontend/src/components/scenes/SceneDeviceRow.vue`; lights in `SceneLightControls.vue`, the ⋮ menu in `SceneRowMenu.vue`, shared row styles in `sceneRowLines.css`, texts in `composables/texts/useSceneTexts.ts` |
 | HA attributes ↔ controls, light capabilities, presets, "extras" the editor cannot show | `frontend/src/utils/sceneValues/` (`controls.ts`: `readControls`, `writeControls`, `lightCaps`; `extras.ts`: `extrasOf`; `lightTones.ts`: presets and tones; `climate.ts`) |
-| API calls, `sendBeacon` restore | `frontend/src/services/scenesService.ts` |
+| API calls, `sendBeacon` / `keepalive` restore | `frontend/src/services/scenesService.ts` |
 | Endpoints `/api/scenes` | `backend/src/scenes/scenes.controller.ts` |
 | "Neu" → "Szene": empty scene, folder, wait for HA's entity | `backend/src/scenes/scene-create.service.ts`; dialog `frontend/src/components/flow/NewFlowDialog.vue` (shared with automations and scripts) |
 | Read, save, preview, restore | `backend/src/scenes/scenes.service.ts` |
@@ -44,7 +44,8 @@ Alles rückgängig → PUT :id { the state before the first automatic save }
   in HA.
 - **Live edits during a preview** wait 250 ms (`PREVIEW_DELAY_MS`), so a dragged slider does not flood HA.
 - **Leaving restores:** changing the entry, unmounting the tab, and `pagehide` (via `navigator.sendBeacon`,
-  because a normal request would be cancelled).
+  because a normal request would be cancelled; in HomeAce's own container a `keepalive` fetch with the
+  session header, see [docker-login.md](docker-login.md)).
 - **Saving** keeps name, icon and every other config key. Devices that left the scene lose their
   `metadata`, and new ones get `{ entity_only: true }` like HA does it.
 - `scenes.yaml` allows a plain state (`light.x: "on"`), and `entitiesOf` turns it into `{ state }`.

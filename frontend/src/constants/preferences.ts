@@ -74,4 +74,9 @@ export const PREFERENCES = {
     storageKey: "homeace.versionsGuideRead",
     scope: PREFERENCE_SCOPE.device,
   },
+  /**
+   * HomeAce in its own container: this browser was logged in, so the login page says "abgelaufen"
+   * instead of nothing. Only "true" or missing; nothing of the session itself.
+   */
+  wasLoggedIn: { storageKey: "homeace.wasLoggedIn", scope: PREFERENCE_SCOPE.device },
 } as const satisfies Record<string, Preference>;

@@ -45,6 +45,42 @@ const es: MessageSchema = {
     skipped:
       "Un mensaje de Home Assistant era demasiado grande y se omitió. Puede que falte un cambio aquí. Si recargas la página, verás el estado actual.",
   },
+  /** HomeAce in its own container (docs/features/docker-login.md); never inside HA. */
+  login: {
+    title: "Iniciar sesión",
+    text: "HomeAce usa tu cuenta de Home Assistant. Solo los administradores pueden usarlo.",
+    go: "Iniciar sesión con Home Assistant",
+    how: "Inicias sesión en la página de tu Home Assistant y después vuelves aquí.",
+    workStays: "Tu trabajo en la otra ventana se queda como está.",
+    closeWindow: "Cerrar ventana",
+    reason: {
+      notAdmin:
+        "Tu cuenta de Home Assistant no es de administrador. Solo los administradores pueden usar HomeAce Studio. En Home Assistant: Ajustes → Personas → Usuarios → “Administrador”.",
+      failed:
+        "Home Assistant no confirmó el inicio de sesión. Comprueba que Home Assistant esté funcionando e inténtalo de nuevo.",
+      busy: "Se acaban de iniciar muchísimos inicios de sesión. Espera un minuto e inténtalo de nuevo.",
+      stale: "El inicio de sesión tardó demasiado o se empezó en otra pestaña. Inténtalo de nuevo.",
+      expired:
+        "Tu sesión ha caducado, por ejemplo tras reiniciar HomeAce o tras 7 días sin uso. Vuelve a iniciar sesión.",
+      loggedOut: "Has cerrado la sesión.",
+    },
+    state: {
+      loggedOut: "Sesión cerrada",
+      waiting: "Esperando a Home Assistant",
+    },
+    again: "Volver a iniciar sesión",
+    waitingNote:
+      "Home Assistant no está disponible ahora mismo para confirmar tu sesión. HomeAce lo sigue intentando solo, tu trabajo se conserva.",
+    windowBlocked:
+      "Tu navegador bloqueó la ventana de inicio de sesión. Permite las ventanas emergentes para HomeAce y vuelve a hacer clic en “Volver a iniciar sesión”.",
+    signedInAs: "Sesión iniciada como {name}",
+    signedInHint:
+      "Con tu cuenta de Home Assistant. Cerrar sesión también termina la sesión en Home Assistant.",
+    logout: "Cerrar sesión",
+    logoutText: "HomeAce cierra tu sesión. Lo que aún no hayas guardado se perderá.",
+    logoutConfirm: "Cerrar sesión de todos modos",
+    logoutFailed: "No se pudo cerrar la sesión. Inténtalo de nuevo.",
+  },
   settings: {
     demoHome: "Casa de demostración",
     demoHomeHint:

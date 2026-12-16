@@ -1,9 +1,11 @@
+import { reportAnswer } from "./authWatch";
 import {
   GIVE_UP_REQUEST_MS,
   SLOW_REQUEST_MS,
   reportGivenUpRequest,
   reportSlowRequest,
 } from "./requestWatch";
+import { hasSessionKey, sessionHeaders } from "./session";
 
 /**
  * Relative on purpose: behind HA ingress the app runs under /api/hassio_ingress/<token>/, and the
@@ -73,7 +75,10 @@ export async function apiFetch<T>({ path, options }: ApiFetchOptions): Promise<T
     let response: Response;
 
     try {
-      response = await fetch(`${API_BASE_URL}${path}`, { ...options, signal: stop.signal });
+      response = await fetch(`${API_BASE_URL}${path}`, {
+        ...withSessionKey(options),
+        signal: stop.signal,
+      });
     } catch {
       throw givenUpOr(stop, new ApiError(NETWORK_ERROR_ID, NO_RESPONSE_STATUS));
     }
@@ -82,7 +87,10 @@ export async function apiFetch<T>({ path, options }: ApiFetchOptions): Promise<T
 
     if (stop.signal.aborted) throw givenUpOr(stop, null);
 
-    if (!response.ok || !body || body.error) {
+    const isOk = response.ok && body !== null && !body.error;
+    reportAnswer({ ok: isOk, messageId: body?.message ?? null });
+
+    if (!isOk) {
       const messageId = body?.message ?? INTERNAL_ERROR_ID;
       throw new ApiError(messageId, response.status, (body?.data as ApiErrorData | null) ?? null);
     }
@@ -92,6 +100,19 @@ export async function apiFetch<T>({ path, options }: ApiFetchOptions): Promise<T
     clearTimeout(slowTimer);
     clearTimeout(giveUpTimer);
   }
+}
+
+/**
+ * In HomeAce's own container every request carries the key half of the login session
+ * (services/session.ts); everywhere else the options stay exactly as the caller gave them.
+ */
+function withSessionKey(options: RequestInit | undefined): RequestInit | undefined {
+  if (!hasSessionKey()) return options;
+
+  const headers = new Headers(options?.headers);
+  for (const [name, value] of Object.entries(sessionHeaders())) headers.set(name, value);
+
+  return { ...options, headers };
 }
 
 /** After the time limit every failure is "no answer", said once by the app. */

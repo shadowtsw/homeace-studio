@@ -5,9 +5,10 @@ ingress in front, so nobody logs it in. With `HOMEACE_URL` set, the backend asks
 Home Assistant**: HA's own login page, HA's users, only admins. Planned as part of the Docker
 installation (internal pool #25, packages 1–7); this page covers what is built.
 
-**Status: backend only (package 2).** The page does not log in yet (package 3); without it the API
-answers `401 AUTH_REQUIRED` to everything in the container. The app inside HA, the demo and local
-development are not touched: there is no `HOMEACE_URL`, or the Supervisor token / demo turns it off.
+**Status: backend (package 2) and page (package 3).** Image, compose template, guide and the lab with a
+real proxy follow (packages 4–7). The app inside HA, the demo and local development are not touched:
+there is no `HOMEACE_URL`, or the Supervisor token / demo turns it off; the page then gets a 404 from
+`GET /api/auth/session` and changes nothing.
 
 ## Chain
 
@@ -26,6 +27,41 @@ page ──every /api request: cookie + header x-homeace-session──► create
    ok → x-remote-user-id / -display-name set from the session (outside values removed first)
    no → 401 AUTH_REQUIRED · HA cannot be asked during a due recheck → 503 AUTH_HA_UNREACHABLE
 ```
+
+## The page (package 3)
+
+```text
+main.ts ── authStore.init() before the app mounts
+   takeReasonFromAddress: ?login=<code> read once and removed (allow-list, utils/auth/loginReason.ts)
+   checkSession (services/session.ts): GET api/auth/session, cookie only, 10 s at most
+     404 / other / no answer → mode "app": everything as inside HA
+     401 → mode "login": LoginPage (reason from the address, else "expired" if this browser was logged in)
+     200 → mode "session": key half kept in memory only, user name for Settings → Über
+App.vue ── LoginPage or the studio; preferences and the message catalog load only with a session
+apiFetch ── header x-homeace-session on every request (only with a key), every answer to authWatch
+useLiveUpdates ── in the container useLiveStream (fetch + stream, the header goes along) instead of EventSource
+authWatch ── AUTH_REQUIRED → "Abgemeldet · Neu anmelden" · AUTH_HA_UNREACHABLE → "Wartet auf Home Assistant"
+             · any ordinary answer → back to fine (top bar, AppTopBar)
+"Neu anmelden" ── window.open(api/auth/login) → HA → back to HOMEACE_URL in that window: it finds itself
+   marked on its opener, says "loggedIn" on the BroadcastChannel "homeace.auth" and closes; the
+   working window fetches the new key (the cookie is new) and goes on, drafts untouched
+Abmelden (Settings → Über) ── "Ungespeicherte Änderungen" first (useUnsavedWork) → POST api/auth/logout
+   → forget the key, "loggedOut" to the other tabs → fresh page HOMEACE_URL?login=logged-out
+```
+
+- **The key never lands in the browser's storage.** A reload asks `GET /api/auth/session` again;
+  only "this browser was logged in" is kept (`homeace.wasLoggedIn`, for the line "abgelaufen").
+- **Answers are read, not trusted:** the session view becomes a fresh object, the key must look like
+  the backend's (base64url, 16–128 characters), anything else counts as logged out. The reason on the
+  address comes from a fixed list; anything else shows no line.
+- **Logging out loads a fresh page**, so nothing of the user stays in memory (a shared computer). A
+  session already gone counts as logged out; any other failure keeps the page and says so.
+- **The login window** is found by a mark the opener sets on itself, not by `window.opener` alone:
+  a tab opened from HomeAce for something else never closes itself. If the browser blocks the window,
+  a message says so. If the mark is lost (a browser that cuts the opener on the way through HA), the
+  window simply stays open as a second HomeAce tab; the working window still hears the channel.
+- **Scenes restored on leaving** use a `keepalive` fetch with the header in the container (a beacon
+  cannot send one); inside HA it stays `sendBeacon`.
 
 Everything after the guard reads the user from the same headers ingress sets inside HA
 (`preferences/ha-user.ts`), so preferences, themes and formulas follow the HA user as in the app.
@@ -68,12 +104,17 @@ Everything after the guard reads the user from the same headers ingress sets ins
 | HA's side: `/auth/token`, `/auth/revoke`, WS `auth/current_user` | `backend/src/auth/repositories/http-ha-login.repository.ts` |
 | Guard in front of `/api` | `backend/src/auth/session-guard.ts`, installed in `main.ts` for `requestGuard() === "login"` |
 | Behaviour against a real HA (12 checks) | internal tool `Werkzeuge/anmelde-probe` |
+| Page: session check, key half, header | `frontend/src/services/session.ts`, `services/api.ts` |
+| Page: what the guard said → top bar | `frontend/src/services/authWatch.ts`, `stores/authStore.ts`, `components/layout/AppTopBar.vue` |
+| Page: login page, reasons, address | `components/layout/LoginPage.vue`, `utils/auth/loginReason.ts`, `utils/auth/pageAddress.ts` |
+| Page: live stream with the header | `composables/useLiveStream.ts`, `utils/live/sseParser.ts` |
+| Page: who is logged in, log out | `components/settings/SettingsAboutTab.vue`, `composables/studio/useUnsavedWork.ts` |
 
 ## Pitfalls
 
-- **Requests that cannot carry a header** do not get through in the container: the scene restore on
-  closing uses `sendBeacon` (to become `fetch` with `keepalive`, package 3), and live updates use
-  `EventSource` (open question for package 3).
+- **Requests that cannot carry a header** do not get through in the container: `sendBeacon`,
+  `EventSource`, `<img src="api/…">`, a plain link to `api/…`. Everything goes through `apiFetch`,
+  `useLiveStream` or `restoreSceneOnLeave`; a new way to the API needs the header too.
 - HA checks the `redirect_uri` only at the password step (403 "Invalid redirect URI"), not when the
   login page opens. A `redirect_uri` on another host than the client ID works only if the client ID's
   page names it (`<link rel="redirect_uri">`); HomeAce always uses the same host, so HA never fetches

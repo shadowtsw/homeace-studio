@@ -40,6 +40,7 @@ describe("PREFERENCES", () => {
       "previewNoteRead",
       "settingsTab",
       "versionsGuideRead",
+      "wasLoggedIn",
     ]);
   });
 

@@ -1,6 +1,7 @@
 import type { SceneValue } from "@/utils/sceneValues";
 
 import { API_BASE_URL, apiFetch, apiPost, apiSend } from "./api";
+import { hasSessionKey, sessionHeaders } from "./session";
 
 /** One device of a scene: what the scene sets and what the device does right now. */
 export type SceneDevice = {
@@ -74,8 +75,24 @@ export async function restoreScene({ entityId, entityIds }: RestoreSceneOptions)
   await apiPost<null>({ path: `${scenePath(entityId)}/restore`, body: { entityIds } });
 }
 
-/** Restore while the page goes away: sendBeacon still arrives when a fetch would be cancelled. */
+/**
+ * Restore while the page goes away: sendBeacon still arrives when a fetch would be cancelled. In
+ * HomeAce's own container a beacon cannot carry the session key, so a `keepalive` fetch goes instead
+ * (it outlives the page the same way).
+ */
 export function restoreSceneOnLeave(entityId: string): void {
-  const body = new Blob([JSON.stringify({})], { type: "application/json" });
-  navigator.sendBeacon(`${API_BASE_URL}${scenePath(entityId)}/restore`, body);
+  const url = `${API_BASE_URL}${scenePath(entityId)}/restore`;
+  const body = JSON.stringify({});
+
+  if (hasSessionKey()) {
+    void fetch(url, {
+      method: "POST",
+      keepalive: true,
+      headers: { "Content-Type": "application/json", ...sessionHeaders() },
+      body,
+    }).catch(() => undefined);
+    return;
+  }
+
+  navigator.sendBeacon(url, new Blob([body], { type: "application/json" }));
 }

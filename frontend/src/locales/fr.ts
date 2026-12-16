@@ -45,6 +45,43 @@ const fr: MessageSchema = {
     skipped:
       "Un message de Home Assistant était trop volumineux et a été ignoré. Il manque peut-être une modification ici. Rechargez la page pour voir l'état actuel.",
   },
+  /** HomeAce in its own container (docs/features/docker-login.md); never inside HA. */
+  login: {
+    title: "Connexion",
+    text: "HomeAce utilise votre compte Home Assistant. Seuls les administrateurs peuvent l'utiliser.",
+    go: "Se connecter avec Home Assistant",
+    how: "Vous vous connectez sur la page de votre Home Assistant, puis revenez ici.",
+    workStays: "Votre travail dans l'autre fenêtre reste tel quel.",
+    closeWindow: "Fermer la fenêtre",
+    reason: {
+      notAdmin:
+        "Votre compte Home Assistant n'est pas administrateur. Seuls les administrateurs peuvent utiliser HomeAce Studio. Dans Home Assistant : Paramètres → Personnes → Utilisateurs → « Administrateur ».",
+      failed:
+        "Home Assistant n'a pas confirmé la connexion. Vérifiez que Home Assistant fonctionne et réessayez.",
+      busy: "Un très grand nombre de connexions viennent d'être lancées. Attendez une minute, puis réessayez.",
+      stale:
+        "La connexion a pris trop de temps ou a été lancée dans un autre onglet. Veuillez réessayer.",
+      expired:
+        "Votre connexion a expiré, par exemple après un redémarrage de HomeAce ou 7 jours sans utilisation. Veuillez vous reconnecter.",
+      loggedOut: "Vous êtes déconnecté.",
+    },
+    state: {
+      loggedOut: "Déconnecté",
+      waiting: "En attente de Home Assistant",
+    },
+    again: "Se reconnecter",
+    waitingNote:
+      "Home Assistant est injoignable pour le moment et ne peut pas confirmer votre connexion. HomeAce réessaie tout seul, votre travail est conservé.",
+    windowBlocked:
+      "Votre navigateur a bloqué la fenêtre de connexion. Autorisez les fenêtres pop-up pour HomeAce et cliquez de nouveau sur « Se reconnecter ».",
+    signedInAs: "Connecté en tant que {name}",
+    signedInHint:
+      "Avec votre compte Home Assistant. Se déconnecter met aussi fin à la connexion dans Home Assistant.",
+    logout: "Se déconnecter",
+    logoutText: "HomeAce vous déconnecte. Ce que vous n'avez pas encore enregistré sera perdu.",
+    logoutConfirm: "Se déconnecter quand même",
+    logoutFailed: "La déconnexion n'a pas fonctionné. Veuillez réessayer.",
+  },
   settings: {
     demoHome: "Maison de démo",
     demoHomeHint:

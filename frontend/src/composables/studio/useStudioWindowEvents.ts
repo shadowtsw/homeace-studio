@@ -1,10 +1,11 @@
 import { useEventListener } from "@vueuse/core";
 import type { ComputedRef } from "vue";
 
-import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
-import { useOwnBlueprintStore } from "@/stores/ownBlueprintStore";
+import { useAuthStore } from "@/stores/authStore";
 import { useStudioStore } from "@/stores/studioStore";
 import type { Entry } from "@/types/entry";
+
+import { useUnsavedWork } from "./useUnsavedWork";
 
 /** Fields where F2 belongs to the typing, not to renaming. */
 const TYPING_TARGETS = ["INPUT", "TEXTAREA", "SELECT"];
@@ -22,26 +23,15 @@ type UseStudioWindowEventsOptions = {
  */
 export function useStudioWindowEvents({ entry, unsavedIds }: UseStudioWindowEventsOptions): void {
   const studio = useStudioStore();
-  const ownBlueprints = useOwnBlueprintStore();
-  const fill = useBlueprintFillStore();
+  const auth = useAuthStore();
+  // Blueprint work counts too (Session 36, R36-8)
+  const { hasUnsavedWork } = useUnsavedWork();
 
-  /**
-   * Blueprint work is no entry, but just as unsaved (Session 36, R36-8): a changed own blueprint, a
-   * new one from "Blueprint daraus machen" not saved yet or changed since, a filling in with
-   * something typed or picked.
-   */
-  function hasBlueprintWork(): boolean {
-    const fresh = ownBlueprints.fresh;
-    return (
-      ownBlueprints.dirtyKeys.size > 0 ||
-      fill.isDirty ||
-      (fresh !== null && (fresh.savedAs === null || ownBlueprints.isDirty(fresh)))
-    );
-  }
-
-  // Unsaved edits live only in this tab; the browser asks before they are lost.
+  // Unsaved edits live only in this tab; the browser asks before they are lost. Logging out in the
+  // container asked already (SettingsAboutTab).
   useEventListener(window, "beforeunload", (event: BeforeUnloadEvent) => {
-    if (unsavedIds.value.size > 0 || hasBlueprintWork()) event.preventDefault();
+    if (auth.isLeaving) return;
+    if (unsavedIds.value.size > 0 || hasUnsavedWork.value) event.preventDefault();
   });
 
   // F2 renames the open entry: in its list row when it is visible, else in the title.
