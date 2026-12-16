@@ -1,6 +1,10 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { promisify } from "node:util";
+import { gzip } from "node:zlib";
+
+import { Logger } from "@nestjs/common";
 
 import type { Recipe } from "../../core/blueprints/recipe/recipe";
 import { addOwnVersion } from "../own/own-history";
@@ -51,6 +55,37 @@ describe("FileOwnHistoryRepository", () => {
     expect(await repository.read(keyOf("homeace/a.yaml"))).toMatchObject({
       versions: [{ recipe: RECIPE }, { recipe: RECIPE }],
     });
+  });
+
+  it("skips an unreadable file in the list, names it in the log and leaves it as it is", async () => {
+    // Review 16.12., finding 6: an empty file (power loss) made GET /api/blueprints answer 500
+    await addVersion(new FileOwnHistoryRepository(dir), "homeace/a.yaml");
+    const [good] = await readdir(dir);
+    const broken = {
+      empty: Buffer.alloc(0),
+      notGzip: Buffer.from("{"),
+      notHistory: await promisify(gzip)("{}"),
+    };
+    const names = Object.keys(broken).map(
+      (name) => `automation-${Buffer.from(`homeace/${name}.yaml`).toString("base64url")}.json.gz`,
+    );
+    await Promise.all(
+      Object.values(broken).map((bytes, index) => writeFile(join(dir, names[index] ?? ""), bytes)),
+    );
+    const warn = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+
+    const listed = await new FileOwnHistoryRepository(dir).list("automation");
+
+    expect(listed.map((item) => item.path)).toEqual(["homeace/a.yaml"]);
+    expect(warn).toHaveBeenCalledTimes(3);
+    expect(warn.mock.calls.map(([text]) => String(text))).toEqual(
+      expect.arrayContaining([expect.stringContaining("automation homeace/empty.yaml")]),
+    );
+    for (const [index, bytes] of Object.values(broken).entries()) {
+      expect(await readFile(join(dir, names[index] ?? ""))).toEqual(bytes);
+    }
+    expect(await readdir(dir)).toEqual(expect.arrayContaining([good, ...names]));
+    warn.mockRestore();
   });
 
   it("lists nothing while the folder does not exist yet", async () => {

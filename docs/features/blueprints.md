@@ -735,6 +735,11 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
 - **Listing reads an index** (`OwnHistoryIndex`): the list marks and finding the history of a copy need
   only numbers and copy paths. The file repository reads every history once, keeps that index and
   changes it with every write.
+  A history file it cannot read (empty or cut off by a power loss, or not a history) is left out
+  of the index and named in the log (`Version file "…" (automation homeace/x.yaml) cannot be read`),
+  never deleted or overwritten (review 16.12., finding 6: before, `GET /api/blueprints` answered 500
+  for every blueprint). That blueprint then lists without its version, its frozen copies as rows of
+  their own, and its "Versionen" tab and saving fail until the file is mended or moved away by hand.
 - **Moving only forward**, and the automation's state before is kept as a version of its own first
   (`closeOpen`), so it can be brought back.
 - **Nothing stands still by a click** (owner 07.12.): a row whose required value the new version

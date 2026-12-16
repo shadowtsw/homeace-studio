@@ -1,7 +1,9 @@
 import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { promisify } from "node:util";
 import { gunzip, gzip } from "node:zlib";
+
+import { Logger } from "@nestjs/common";
 
 import type { BlueprintDomain } from "../../core/blueprints/import/blueprintFormat";
 import {
@@ -50,6 +52,7 @@ const TEMP_SUFFIX = ".tmp";
  * again. Only HomeAce writes these files.
  */
 export class FileOwnHistoryRepository implements OwnHistoryRepository {
+  private readonly logger = new Logger(FileOwnHistoryRepository.name);
   private readonly queues = new Map<string, Promise<unknown>>();
   /** By file path; null until the folder was read once. */
   private index: Map<string, OwnHistoryIndex> | null = null;
@@ -126,10 +129,35 @@ export class FileOwnHistoryRepository implements OwnHistoryRepository {
     for (const name of names.filter((item) => item.endsWith(SUFFIX))) {
       const path = join(this.dir, name);
       // One at a time: a large history is in memory only while it is read
-      const history = await this.readFile(path);
-      if (history) index.set(path, indexOfHistory(history));
+      const entry = await this.indexEntryOf(path);
+      if (entry) index.set(path, entry);
     }
     return index;
+  }
+
+  /**
+   * The index entry of one history file; null for one that is gone or cannot be read (empty or cut
+   * off by a power loss, or not a history). Such a file is left as it is and named in the log: one
+   * unreadable file must not keep every blueprint out of the list (review 16.12., finding 6). Its
+   * own blueprint still cannot be read or saved (`read`, `update` throw), so nothing overwrites it.
+   */
+  private async indexEntryOf(path: string): Promise<OwnHistoryIndex | null> {
+    try {
+      const history = await this.readFile(path);
+      return history ? indexOfHistory(history) : null;
+    } catch (error) {
+      const why = error instanceof Error ? error.message : String(error);
+      this.logger.warn(`Version file ${this.nameOf(path)} cannot be read, left as it is: ${why}`);
+      return null;
+    }
+  }
+
+  /** A history file for the log: its name and its blueprint (`automation homeace/a.yaml`). */
+  private nameOf(path: string): string {
+    const name = basename(path);
+    const [domain = "", encoded = ""] = name.slice(0, -SUFFIX.length).split(/-(.*)/s);
+    const blueprint = Buffer.from(encoded, "base64url").toString("utf8");
+    return JSON.stringify(`${name} (${domain} ${blueprint})`);
   }
 
   /** The path in the file name, encoded so any path gives a valid name. */
