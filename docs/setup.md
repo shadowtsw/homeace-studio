@@ -214,6 +214,23 @@ one that grows fails, one that shrank only gets a note. `node scripts/check-file
 entries (and removes those under the limit), never raises one; a new entry is written by hand in a clean-up round,
 with a reason. It also runs in `pruefen` before a run.
 
+**Lint rules.** On top of the presets, the linters check rules the coding guidelines ask for. In the frontend,
+oxlint (`frontend/.oxlintrc.json`) checks the script code and ESLint (`frontend/eslint.config.ts`, block
+`app/guideline-rules`) the templates; a rule runs in one of them, never in both (`eslint-plugin-oxlint` switches
+off in ESLint what oxlint checks). The backend has ESLint only (`backend/eslint.config.mjs`). `core/` is checked
+by both sides through its copies. An error fails `lint:check`; a warning is printed and marks old code that a
+clean-up round still has to rebuild by hand (new code keeps to the rule anyway).
+
+| Rule | Frontend | Backend | Guideline |
+| --- | --- | --- | --- |
+| `eqeqeq` (script), `vue/eqeqeq` (template) | error | error | Always `===` and `!==` |
+| `vue/attributes-order` | error | – | Conditions first on an element; `npx eslint --fix` sorts |
+| `@typescript-eslint/no-explicit-any` | error (preset) | error | Avoid `any`, use `unknown` and narrow it |
+| `no-nested-ternary` | warning (4 old places + 1 test) | error | No nested ternaries: `if` or a lookup object |
+| `max-depth` 3 | warning | warning | Nesting inside a function at most 2 levels; 3 is the start (7 old places) |
+| `@typescript-eslint/no-non-null-assertion` (tests not checked yet) | warning (5 old places) | error | No `!` unless the value is provably set |
+| `no-implicit-coercion` (script), `vue/no-implicit-coercion` (template) | warning (18 old places + 1 test) | warning (3 old places) | No `!!`, no `+text`: say what is checked |
+
 **No clock in tests.** The image runs every test while other builds may share the CPU: a test of 0.5 s
 took 5.9 s there. A test never asserts a time (`expect(ms).toBeLessThan(…)`); it proves the mechanism
 instead (a spy that the parser never ran, a counter, the option that switches the slow path off) and is

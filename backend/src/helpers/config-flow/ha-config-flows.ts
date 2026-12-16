@@ -1,9 +1,17 @@
+import { isRecord } from "../../common/utils/record";
 import { HaConnectionService } from "../../ha/ha-connection.service";
 import { HaRestError, HaRestService } from "../../ha/ha-rest.service";
 import { HA_COMMAND, HA_REST_PATH } from "../../ha/ha.constants";
 
 /** HA's answer to a step of a dialog (`type` form, menu, create_entry …), as it came. */
 export type FlowStep = Record<string, unknown>;
+
+/** The ID of the config entry a finished dialog made (`create_entry`), or null when HA named none. */
+export function createdEntryId(step: FlowStep): string | null {
+  const result = step.result;
+  const entryId = isRecord(result) ? result.entry_id : undefined;
+  return typeof entryId === "string" ? entryId : null;
+}
 
 export type FlowStepOptions = {
   /** Only from HA's own answer, never from a request. */

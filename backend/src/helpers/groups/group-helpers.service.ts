@@ -35,6 +35,7 @@ import {
   type GroupKind,
   type SensorGroupType,
 } from "./group-kinds";
+import { createdEntryId } from "../config-flow/ha-config-flows";
 import { GROUPS_REPOSITORY, type FlowStep, type GroupsRepository } from "./groups.repository";
 import { FLOW_ID_PATTERN } from "./ha-groups.repository";
 import { ENTITY_ID } from "../../core/entityId";
@@ -477,13 +478,12 @@ export class GroupHelpersService {
 
       const body = this.checked(() => buildGroupCreate({ form, name: trimmed, settings }));
       const created = await this.submitted(() => this.groups.continueCreate({ flowId, body }));
-      const result = created.result as { entry_id?: unknown } | undefined;
+      const entryId = createdEntryId(created);
       isFinished = true;
 
-      if (typeof result?.entry_id !== "string")
-        throw badRequest(MESSAGE_ID.groupRefused, { field: "name" });
+      if (entryId === null) throw badRequest(MESSAGE_ID.groupRefused, { field: "name" });
 
-      return result.entry_id;
+      return entryId;
     } finally {
       if (!isFinished) await this.groups.closeCreate(flowId);
     }

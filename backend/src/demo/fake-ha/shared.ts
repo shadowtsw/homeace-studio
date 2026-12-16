@@ -7,6 +7,11 @@ export type Payload = Record<string, unknown>;
 export type EventHandler = (event: HaEvent) => void;
 export type FlowKind = "automation" | "script";
 
+/** The kind a payload names ("automation", "script"), or undefined for anything else. */
+export function flowKindOf(value: unknown): FlowKind | undefined {
+  return value === "automation" || value === "script" ? value : undefined;
+}
+
 export const HTTP_BAD_REQUEST = 400;
 export const HTTP_NOT_FOUND = 404;
 export const DOMAIN_SEPARATOR = ".";

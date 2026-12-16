@@ -38,8 +38,8 @@
           <span class="group-fields__toggle">
             <SwitchToggle
               :model-value="settings.all === true"
-              @update:model-value="(isOn) => (settings.all = isOn)"
               :label="t('group.all')"
+              @update:model-value="(isOn) => (settings.all = isOn)"
             />
             <span>{{ t("group.allHint") }}</span>
           </span>
@@ -66,8 +66,8 @@
             <span class="group-fields__toggle">
               <SwitchToggle
                 :model-value="settings.ignoreNonNumeric === true"
-                @update:model-value="(isOn) => (settings.ignoreNonNumeric = isOn)"
                 :label="t('group.ignoreNonNumeric')"
+                @update:model-value="(isOn) => (settings.ignoreNonNumeric = isOn)"
               />
               <span>{{ t("group.ignoreNonNumericHint") }}</span>
             </span>

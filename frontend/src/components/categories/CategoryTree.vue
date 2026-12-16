@@ -121,12 +121,12 @@
       </ul>
 
       <div
+        v-drop-zone="uncategorizedZone"
         class="category-tree__special"
         :class="{
           'category-tree__special--active': selected === CATEGORY_FILTER.uncategorized,
           'category-tree__special--drop': isDropOverUncategorized,
         }"
-        v-drop-zone="uncategorizedZone"
         @click="emit('select', CATEGORY_FILTER.uncategorized)"
       >
         <span class="mdi mdi-folder-off-outline" />
