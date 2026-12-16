@@ -2068,6 +2068,12 @@ const fr: MessageSchema = {
           "Demande ensuite : laisser vide (standard) ou garder les étapes actuelles comme valeur par défaut",
         makeAll: "Faire des {count} étapes d’ici une seule place",
         makeAllSub: "Une place pour toute la branche",
+        lockParallel:
+          "Impossible ici : dans « En même temps » les {count} étapes s’exécutent ensemble, dans une place elles s’exécuteraient l’une après l’autre",
+        lockVariables:
+          "Impossible ici : l’étape définit une variable, et dans une place elle ne vaudrait que là, pas pour les étapes suivantes",
+        lockVariablesAll:
+          "Impossible ici : une des étapes définit une variable, et dans une place elle ne vaudrait que là | Impossible ici : {count} des étapes définissent des variables, et dans une place elles ne vaudraient que là",
         askTitle: "Place « {name} »",
         askHeading: "Quand une automatisation n’y met rien",
         empty: "Laisser vide",

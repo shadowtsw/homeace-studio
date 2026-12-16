@@ -13,6 +13,9 @@ import {
   type RecipeProblem,
 } from "./recipe";
 import { THING_SELECTORS } from "../import/selectors";
+import { slotLockOf, type SlotLock } from "./placeSteps";
+// `withValues` lives with the other rules for a place's steps; its old import stays valid
+export { withValues } from "./placeSteps";
 import {
   copyTree,
   FORBIDDEN_KEYS,
@@ -59,7 +62,6 @@ export function fixLockOf(ingredient: Ingredient): FixLock | null {
 }
 
 /** Whether the place of an ingredient must be filled in (required) or may stay empty (optional). */
-
 export function modeOf(ingredient: Ingredient): PlaceMode {
   return ingredient.role === INGREDIENT_ROLE.required ? PLACE_MODE.required : PLACE_MODE.optional;
 }
@@ -401,7 +403,7 @@ export type NewSlot = {
 /** A change of a place for own steps: the recipe, the place's key, the steps that went or came. */
 export type SlotChange =
   | { isOk: true; recipe: Recipe; key: string; steps: Raw[] }
-  | { isOk: false; problem: RecipeProblem };
+  | { isOk: false; problem: RecipeProblem | SlotLock };
 
 /**
  * "Zum Platz für eigene Schritte machen" (0.17-Fund 15): the steps leave the flow, a place for own
@@ -438,6 +440,8 @@ export function makeSlot(recipe: Recipe, wanted: NewSlot): SlotChange {
   if (steps.some((step) => !isRecord(step) || slotKeyOfStep(recipe, step) !== null)) {
     return noValue;
   }
+  const lock = slotLockOf({ listPath: wanted.listPath, steps });
+  if (lock) return { isOk: false, problem: lock.lock };
   if (wanted.keepSteps && ingredientsUsedBy(recipe, steps).length > 0) {
     return { isOk: false, problem: RECIPE_PROBLEM.stepsUseIngredient };
   }
@@ -508,29 +512,4 @@ function setInFlow(flow: Raw, path: string, value: unknown): boolean {
   if (!isRecord(parent) || FORBIDDEN_KEYS.has(last)) return false;
   parent[last] = value;
   return true;
-}
-
-/**
- * Steps of the recipe as an automation has them: every `!input` replaced by its value ("Blueprint
- * daraus machen": the steps that became a place go back into the automation when it switches over).
- * Null when an ingredient they use has no value.
- */
-export function withValues(tree: unknown, values: Raw): unknown {
-  let isComplete = true;
-  const fill = (node: unknown): unknown => {
-    if (isInputRef(node)) {
-      const value = Object.prototype.hasOwnProperty.call(values, node[INPUT_TAG])
-        ? values[node[INPUT_TAG]]
-        : undefined;
-      if (value === undefined) isComplete = false;
-      return copyTree(value);
-    }
-    if (Array.isArray(node)) return node.map(fill);
-    if (isRecord(node)) {
-      return Object.fromEntries(Object.entries(node).map(([key, inner]) => [key, fill(inner)]));
-    }
-    return node;
-  };
-  const filled = fill(tree);
-  return isComplete ? filled : null;
 }

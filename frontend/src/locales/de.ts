@@ -2042,6 +2042,12 @@ export default {
         makeSub: "Fragt gleich: leer lassen (Standard) oder die bisherigen Schritte als Vorgabe",
         makeAll: "Alle {count} Schritte von hier zum Platz machen",
         makeAllSub: "Ein Platz für den ganzen Zweig",
+        lockParallel:
+          "Geht hier nicht: in „Gleichzeitig“ laufen die {count} Schritte zugleich, in einem Platz liefen sie nacheinander",
+        lockVariables:
+          "Geht hier nicht: der Schritt setzt eine Variable, und in einem Platz gälte sie nur dort, nicht für die Schritte danach",
+        lockVariablesAll:
+          "Geht hier nicht: ein Schritt davon setzt eine Variable, und in einem Platz gälte sie nur dort | Geht hier nicht: {count} Schritte davon setzen Variablen, und in einem Platz gälten sie nur dort",
         askTitle: "Platz „{name}“",
         askHeading: "Wenn eine Automation nichts einsetzt",
         empty: "Leer lassen",

@@ -2040,6 +2040,12 @@ const es: MessageSchema = {
           "Pregunta a continuación: dejarlo vacío (estándar) o mantener los pasos actuales como valor por defecto",
         makeAll: "Convertir los {count} pasos de aquí en un lugar",
         makeAllSub: "Un lugar para toda la rama",
+        lockParallel:
+          "Aquí no es posible: en «A la vez» los {count} pasos se ejecutan juntos, en un lugar irían uno tras otro",
+        lockVariables:
+          "Aquí no es posible: el paso define una variable, y en un lugar solo valdría allí, no para los pasos siguientes",
+        lockVariablesAll:
+          "Aquí no es posible: uno de los pasos define una variable, y en un lugar solo valdría allí | Aquí no es posible: {count} de los pasos definen variables, y en un lugar solo valdrían allí",
         askTitle: "Lugar «{name}»",
         askHeading: "Cuando una automatización no pone nada",
         empty: "Dejar vacío",
