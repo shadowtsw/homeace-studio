@@ -752,6 +752,11 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   the history keeps no hash rather than the old one, which would call HomeAce's own state "outside".
   Still open: when the third of the three saves of a move fails, the description keeps a trailing
   space (`NUDGE` in `editor.service.ts`).
+- **One write at a time per own blueprint** (review 16.12., finding 19): `update`, `restoreCopy`,
+  `delete` and `moveFlow` run in `OwnLock` (`own/own-lock.ts`), a queue per `domain:<main file>` (a
+  copy locks its main file, a flow the file it runs on). Two saves from two tabs run one after the
+  other: the second finds the automations moved already and is refused (`BLUEPRINT_NOT_USED`), never
+  a second copy; a double click on "Rückgängig" writes the copy once.
 - **Nothing drops out unannounced** (owner 10.12.): `…/own/plan` names the versions the size limit
   would drop (`dropping`), the app says so above the save button and in the version dialog, and
   `PUT …/own` drops exactly those (`allowDrop`, `withoutVersions`), else `409

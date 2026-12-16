@@ -584,6 +584,62 @@ describe("OwnBlueprintsService", () => {
     ).rejects.toMatchObject({ response: { message: "VERSION_NOT_FOUND" } });
   });
 
+  it("two saves at once run one after the other: one copy, the history knows it (review 16.12., 19)", async () => {
+    const { own, blueprints, recipe, version2, automationOn, storedPath } = setup();
+    await own.create({ recipe: await recipe() });
+    const entityId = await automationOn(MAIN);
+    const update = {
+      domain: DOMAIN,
+      path: MAIN,
+      stayOn: [entityId],
+      language: "en" as const,
+      allowDrop: [],
+    };
+
+    const both = await Promise.allSettled([
+      own.update({ ...update, recipe: await version2() }),
+      own.update({ ...update, recipe: await recipe() }),
+    ]);
+
+    // The second finds the automation on the copy already: it no longer runs on the main file
+    expect(both.map((item) => item.status)).toEqual(["fulfilled", "rejected"]);
+    const copies = (await blueprints.list()).filter((item) =>
+      item.path.startsWith("homeace/hall_light_v"),
+    );
+    expect(copies.map((item) => item.path)).toEqual([COPY]);
+    expect(await storedPath()).toBe(COPY);
+    const view = await own.versions({ domain: DOMAIN, path: MAIN });
+    expect(view.versions.map((row) => [row.number, row.path])).toEqual([
+      [1, COPY],
+      [2, MAIN],
+    ]);
+  });
+
+  it("a double click on Rückgängig writes the copy once (finding 19)", async () => {
+    const { own, blueprints, recipe, version2, automationOn, removeAutomation } = setup();
+    await own.create({ recipe: await recipe() });
+    const entityId = await automationOn(MAIN);
+    const update = {
+      domain: DOMAIN,
+      path: MAIN,
+      stayOn: [entityId],
+      language: "en" as const,
+      allowDrop: [],
+    };
+    await own.update({ ...update, recipe: await version2() });
+    await removeAutomation();
+    await own.delete({ domain: DOMAIN, path: COPY });
+
+    const again = { domain: DOMAIN, path: MAIN, number: 1, language: "en" as const };
+    const paths = await Promise.all([own.restoreCopy(again), own.restoreCopy(again)]);
+
+    expect(paths).toEqual([COPY, COPY]);
+    const copies = (await blueprints.list()).filter((item) =>
+      item.path.startsWith("homeace/hall_light_v"),
+    );
+    expect(copies.map((item) => item.path)).toEqual([COPY]);
+  });
+
   it("refuses to save when one going along would miss a required value, and saves nothing (review 16.12., 5)", async () => {
     const { own, blueprints, recipe, version2, automationOn, storedPath } = setup();
     await own.create({ recipe: await recipe() });
