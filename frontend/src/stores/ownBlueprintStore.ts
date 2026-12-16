@@ -1,7 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
-import { FIELD_KIND, type BlueprintDomain, type Selector } from "@/core/blueprints/import/blueprintFormat";
+import type { BlueprintDomain, Selector } from "@/core/blueprints/import/blueprintFormat";
 import { ownSourceUrl } from "@/core/blueprints/recipe/identity";
 import {
   dropUnused,
@@ -28,7 +28,7 @@ import {
   type Ingredient,
   type Recipe,
 } from "@/core/blueprints/recipe/recipe";
-import { valueAt, type Raw } from "@/core/blueprints/import/tree";
+import { isEmptyValue, valueAt, type Raw } from "@/core/blueprints/import/tree";
 import { fetchFlow } from "@/services/editorService";
 import {
   adoptBlueprint,
@@ -118,8 +118,8 @@ export type FreshDraft = OwnDraft & {
   /** The automation's flow as it was, for its values when it switches onto the blueprint. */
   originFlow: Raw;
   /**
-   * Values of things that sit only in formulas (no path holds them), and of places for own steps
-   * made from its steps (0.17-Fund 15): the steps as the automation has them.
+   * The automation's value per key, the only source for switching over: things, fixed values as
+   * they were when opened, places for own steps with its steps (0.17-Fund 15).
    */
   thingValues: Raw;
   /** Saved: where; the page then offers to switch the automation onto it. */
@@ -301,6 +301,8 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
       }
       draft.missing = draft.missing.filter((path) => !paths.includes(path));
       if (key && mode === PLACE_MODE.required) draft.fallbacks[key] = change.value;
+      // Switching over later: the automation's value, kept by key while its step moves (review, 1)
+      if (key && fresh.value === draft) keepValue(fresh.value.thingValues, key, change.value);
       draft.recipe = change.recipe;
       return key;
     }
@@ -583,23 +585,15 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     }
   }
 
-  /** The values the automation had for each ingredient of its new blueprint. */
+  /** The automation's values by key, never by path (a path moves with its step, review 16.12., 1). */
   function adoptValues(draft: FreshDraft): Raw {
-    const things: Raw = plainCopy(draft.thingValues);
-    const recipe = plainCopy(draft.recipe);
-    const origin = plainCopy(draft.originFlow);
-    // Only the ingredients the recipe still has: one that left with its steps sends no value (the
-    // backend refuses a value for an ingredient it does not know)
-    const values: Raw = {};
-    for (const item of recipe.ingredients) {
-      if (item.key in things) values[item.key] = things[item.key];
-      // A place for own steps took the automation's steps when it was made (thingValues)
-      if (item.field === FIELD_KIND.slot) continue;
-      const first = placesOf(recipe, item.key)[0];
-      const value = first !== undefined ? valueAt(origin, first) : undefined;
-      if (value !== undefined) values[item.key] = plainCopy(value);
-    }
-    return values;
+    const known: Raw = plainCopy(draft.thingValues);
+    // Only ingredients the recipe still has: the backend refuses a value for an unknown one
+    return Object.fromEntries(
+      draft.recipe.ingredients.flatMap((item) =>
+        item.key in known ? [[item.key, known[item.key]]] : [],
+      ),
+    );
   }
 
   /** "Automation auf die Blueprint umstellen". */
@@ -651,6 +645,11 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     adoptValues,
   };
 });
+
+/** The first value a key gets is the automation's own; a fixed value edited later is not. */
+function keepValue(values: Raw, key: string, value: unknown): void {
+  if (!(key in values) && !isEmptyValue(value)) values[key] = plainCopy(value);
+}
 
 function isModePath(path: readonly (string | number)[]): boolean {
   return path.length === 1 && path[0] === "mode";

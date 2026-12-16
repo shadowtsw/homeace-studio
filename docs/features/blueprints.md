@@ -780,7 +780,12 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   only when exactly one of the room fits; with two or more it lists the candidates and guesses nothing.
 - **Switching over is never done by itself** (owner 08.12., "nur A"): only from the B page right
   after saving, only after the confirm dialog, and a different flow only when confirmed on purpose
-  (`allowDifferent`; the backend compares again). A missing required value locks the button. Other
+  (`allowDifferent`; the backend compares again). A missing required value locks the button. The
+  values it sends come only by ingredient key from `thingValues` (`adoptValues`): the things as
+  the automation had them, a fixed value as it stood when it was opened, the steps of a place made
+  from them. Never by a path of the recipe: a path moves with every step deleted or moved, and read
+  in the automation's flow it gave one lamp the other's entity (review 16.12., finding 1). An
+  ingredient of a new step has no value there: required, it locks the button like any missing one. Other
   automations are not switched from a menu; they are made anew from the blueprint. The backend holds
   the same line: `POST /own` keeps the flow it was made from (`fromEntityId` in the history) and
   `adopt` takes only that one (`BLUEPRINT_ADOPT_NOT_ORIGIN`).
