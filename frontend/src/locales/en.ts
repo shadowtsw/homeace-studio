@@ -1973,6 +1973,8 @@ const en: MessageSchema = {
       lockThing: "Devices stay open: each automation connects its own.",
       lockSlot: "A place for your own steps stays open.",
       lockFormula: "A formula reads this value, so it stays open.",
+      lockDifferent:
+        "Its places hold different values by now, and an ingredient has only one. Give them the same value again.",
       hintMissing: "The value is still missing. Fill it in, or saving isn't possible.",
       hintOptional: "Each automation may change it, otherwise the default applies.",
       dropRequired: "Drag here: each automation has to fill it in.",

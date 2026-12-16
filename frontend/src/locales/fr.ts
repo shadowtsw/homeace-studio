@@ -2017,6 +2017,8 @@ const fr: MessageSchema = {
       lockThing: "Les appareils restent ouverts : chaque automatisation branche le sien.",
       lockSlot: "Une place pour vos propres étapes reste ouverte.",
       lockFormula: "Une formule lit cette valeur, elle reste donc ouverte.",
+      lockDifferent:
+        "Ses endroits ont maintenant des valeurs différentes, et un ingrédient n'en a qu'une. Redonnez-leur la même valeur.",
       hintMissing:
         "La valeur manque encore. Renseignez-la, sinon l'enregistrement n'est pas possible.",
       hintOptional:

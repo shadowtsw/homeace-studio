@@ -28,7 +28,7 @@ import {
   type Recipe,
   type ThingFound,
 } from "@/core/blueprints/recipe/recipe";
-import { isEmptyValue, valueAt, type Raw } from "@/core/blueprints/import/tree";
+import { isEmptyValue, type Raw } from "@/core/blueprints/import/tree";
 import { fetchFlow } from "@/services/editorService";
 import {
   adoptBlueprint,
@@ -46,6 +46,7 @@ import { modeOf } from "@/utils/blueprints/ownChanges";
 import { markedFlow, markOf, targetKeysOf, unmarkedFlow } from "@/utils/blueprints/recipeFlow";
 import { FLOW_OP, opOf, type FlowOp } from "@/utils/blueprints/flowOps";
 import { followPlaces } from "@/utils/blueprints/followPlaces";
+import { reopenPaths } from "@/utils/blueprints/reopenPlace";
 import { sameNameWords } from "@/utils/blueprints/sameNameWords";
 import { slotValues } from "@/utils/blueprints/slotValues";
 import { thingIdOf, thingName, thingNames } from "@/utils/blueprints/thingNames";
@@ -261,10 +262,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     if ("fixed" in place) {
       if (mode === PLACE_MODE.fixed) return null;
       const { fixed } = place;
-      const earlier = Object.entries(draft.was).find(([, item]) => item.paths.includes(fixed.path));
-      const paths = earlier
-        ? earlier[1].paths.filter((path) => valueAt(recipe.flow, path) !== undefined)
-        : [fixed.path];
+      const { earlier, paths } = reopenPaths(draft, recipe, fixed.path);
       const change = openPlace(recipe, {
         paths,
         name: earlier?.[1].ingredient.name ?? fixed.title,

@@ -26,6 +26,7 @@ import { useOwnBlueprintStore, type OwnDraft } from "@/stores/ownBlueprintStore"
 import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
 import { flashElement } from "@/utils/flash";
 import { placeMenu } from "@/utils/blueprints/placeMenu";
+import { hasDifferentValues } from "@/utils/blueprints/reopenPlace";
 import { moveByOne, moveToIndex, placeAt, type TileLine } from "@/utils/blueprints/tileOrder";
 import * as placeId from "@/utils/blueprints/placeId";
 import { capitalize } from "@/utils/text";
@@ -90,6 +91,8 @@ export function useRecipePlaces({
     if (now === null) return { isOk: false, text: "" };
     if (now === "slot") return { isOk: false, text: t("blueprints.own.lockSlot") };
     if (now === mode) return { isOk: false, text: t(`blueprints.own.already.${mode}`) };
+    if (placeId.isFixed(id) && hasDifferentValues(draft(), placeId.keyOf(id)))
+      return { isOk: false, text: t("blueprints.own.lockDifferent") };
     if (mode === PLACE_MODE.fixed) {
       const ingredient = byKey.value.get(placeId.keyOf(id));
       const lock = ingredient ? fixLockOf(ingredient) : null;
@@ -286,11 +289,8 @@ export function useRecipePlaces({
   function zoneOf(name: RecipeZone, group?: string): DropZone {
     const big = bigGroupOf(name, group);
     const key = `${name}|${big}`;
-    const known = zones.get(key);
-    if (known) return known;
-    const made = makeZone(name, big);
-    zones.set(key, made);
-    return made;
+    if (!zones.has(key)) zones.set(key, makeZone(name, big));
+    return zones.get(key) as DropZone;
   }
 
   function zoneClass(name: RecipeZone, group?: string): string {

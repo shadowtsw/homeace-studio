@@ -809,6 +809,11 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
 - **Formulas and bridged values stay open** (`fixPlace` → `formulaNotReplaced`): a template reads
   them by name, fixing would leave the template reading nothing. Things and slots stay open too
   (`fixLockOf`); the switch names why.
+- **Fest back to an ingredient needs one value** (review 16.12., finding 15): a fixed value that was
+  an ingredient opens again at all its places (`reopenPaths`, `utils/blueprints/reopenPlace.ts`).
+  When one of them was changed meanwhile, the places differ and `openPlace` would answer
+  `differentValues`; the context menu, the drop places and the window grey "Optional" and "Pflicht"
+  before the click with `blueprints.own.lockDifferent` (`hasDifferentValues`).
 - **A target is only whole for a target ingredient** (`unmarkedFlow(config, targetKeysOf(recipe))`):
   on the way back from the flow editor, `{ entity_id: marker }` becomes `target: !input …` only when
   the ingredient's selector is `target`; for an entity it stays `target: { entity_id: !input … }`, since

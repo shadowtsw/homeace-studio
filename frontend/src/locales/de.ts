@@ -1995,6 +1995,8 @@ export default {
       lockThing: "Geräte bleiben offen: jede Automation schließt ihr eigenes an.",
       lockSlot: "Ein Platz für eigene Schritte bleibt offen.",
       lockFormula: "Eine Formel liest diesen Wert, darum bleibt er offen.",
+      lockDifferent:
+        "Die Stellen haben inzwischen verschiedene Werte, eine Zutat hat nur einen. Gib ihnen wieder denselben Wert.",
       hintMissing: "Der Wert fehlt noch. Trag ihn ein, sonst lässt sich nicht speichern.",
       hintOptional: "Jede Automation darf das ändern, sonst gilt die Vorgabe.",
       dropRequired: "Hierher ziehen: jede Automation muss das ausfüllen.",

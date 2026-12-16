@@ -1991,6 +1991,8 @@ const es: MessageSchema = {
       lockThing: "Los dispositivos quedan abiertos: cada automatización conecta el suyo.",
       lockSlot: "Un lugar para tus propios pasos queda abierto.",
       lockFormula: "Una fórmula lee este valor, por eso queda abierto.",
+      lockDifferent:
+        "Sus lugares tienen ahora valores distintos, y un ingrediente solo tiene uno. Vuelve a darles el mismo valor.",
       hintMissing: "Aún falta el valor. Rellénalo, si no, no se puede guardar.",
       hintOptional: "Cada automatización puede cambiarlo; si no, se aplica el predeterminado.",
       dropRequired: "Arrastra aquí: cada automatización tiene que rellenarlo.",
