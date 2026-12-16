@@ -1,8 +1,4 @@
-import type {
-  BlueprintDomain,
-  GateProblem,
-  GateTexts,
-} from "@/core/blueprints/import/blueprintFormat";
+import type { BlueprintDomain, GateProblem, GateTexts } from "@/core/blueprints/import/blueprintFormat";
 import type { FlowActions } from "@/core/blueprints/import/flowActions";
 import type { Look } from "@/core/blueprints/import/haveALook";
 import type { ValueProblem } from "@/core/blueprints/form/formModel";
@@ -48,6 +44,8 @@ export type BlueprintListRow = BlueprintSummary & {
   users: string[];
   /** The file is not there; flows still name it and stand still. Name is the file name. */
   isMissing?: boolean;
+  /** A missing frozen copy: its main file (its flows keep that from being deleted). */
+  copyOf?: string;
   /** Own blueprints: the version this file holds. */
   version?: VersionMark;
   /**

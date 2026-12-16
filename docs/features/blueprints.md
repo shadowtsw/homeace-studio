@@ -490,6 +490,11 @@ what goes: the file, and for an own blueprint its versions and the files of olde
   Automationen benutzt" (title of the button, `sub` of the menu line; plural in five languages, ru
   with its third form). An own blueprint's row holds the users of its frozen copies too
   (`foldCopies`), so one automation on version 1 keeps the whole blueprint.
+- **Standing still on a copy that is gone** (review 16.12., finding 18): a frozen copy deleted
+  outside HomeAce keeps its "fehlt" row (not folded); the list names its main file in `copyOf`
+  (`withVersionMarks`). Its flows grey out the main file's "Löschen": "Wird noch von 2
+  stillstehenden Automationen gebraucht" (`standingStill`, five languages). Deleting would drop the
+  recipe they could be written again from.
 - **The backend checks again.** `OwnBlueprintsService.delete` counts the users of the main file and
   of every copy and refuses as a whole, before anything is deleted (`409 BLUEPRINT_IN_USE` with
   `params.count`); other files go through HA, which refuses a file in use itself. A refusal shows as

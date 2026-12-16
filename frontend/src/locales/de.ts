@@ -1826,6 +1826,12 @@ export default {
         automation: "Wird von 1 Automation benutzt | Wird von {count} Automationen benutzt",
         script: "Wird von 1 Skript benutzt | Wird von {count} Skripten benutzt",
       },
+      standStill: {
+        automation:
+          "Wird noch von 1 stillstehenden Automation gebraucht | Wird noch von {count} stillstehenden Automationen gebraucht",
+        script:
+          "Wird noch von 1 stillstehenden Skript gebraucht | Wird noch von {count} stillstehenden Skripten gebraucht",
+      },
     },
     link: "Aus Blueprint: {name}",
     kind: { automation: "Automation", script: "Skript" },

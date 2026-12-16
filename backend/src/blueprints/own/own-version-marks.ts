@@ -42,14 +42,20 @@ export function versionMarks(histories: readonly OwnHistoryIndex[]): Map<string,
   return marks;
 }
 
-/** List rows of own files with the version they hold; other rows stay as they are. */
+/**
+ * List rows of own files with the version they hold; other rows stay as they are. A missing frozen
+ * copy keeps its row and names its main file in `copyOf`: its stand-still flows keep that from being
+ * deleted (review 16.12., finding 18).
+ */
 export function withVersionMarks(
   rows: readonly BlueprintListRow[],
   marks: Record<BlueprintDomain, Map<string, VersionMark>>,
 ): BlueprintListRow[] {
   return rows.map((row) => {
-    const mark = row.isOwn && !row.isMissing ? marks[row.domain].get(row.path) : undefined;
-    return mark ? { ...row, version: mark } : row;
+    const mark = row.isOwn ? marks[row.domain].get(row.path) : undefined;
+    if (!mark) return row;
+    if (!row.isMissing) return { ...row, version: mark };
+    return mark.mainPath === row.path ? row : { ...row, copyOf: mark.mainPath };
   });
 }
 

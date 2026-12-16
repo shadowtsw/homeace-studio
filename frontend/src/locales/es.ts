@@ -1819,6 +1819,11 @@ const es: MessageSchema = {
         automation: "Lo usa 1 automatización | Lo usan {count} automatizaciones",
         script: "Lo usa 1 script | Lo usan {count} scripts",
       },
+      standStill: {
+        automation:
+          "Aún lo necesita 1 automatización parada | Aún lo necesitan {count} automatizaciones paradas",
+        script: "Aún lo necesita 1 script parado | Aún lo necesitan {count} scripts parados",
+      },
     },
     link: "Desde el blueprint: {name}",
     kind: { automation: "Automatización", script: "Script" },

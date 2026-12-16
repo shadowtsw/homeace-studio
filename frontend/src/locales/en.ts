@@ -1804,6 +1804,12 @@ const en: MessageSchema = {
         automation: "Used by 1 automation | Used by {count} automations",
         script: "Used by 1 script | Used by {count} scripts",
       },
+      standStill: {
+        automation:
+          "Still needed by 1 automation that stands still | Still needed by {count} automations that stand still",
+        script:
+          "Still needed by 1 script that stands still | Still needed by {count} scripts that stand still",
+      },
     },
     link: "From blueprint: {name}",
     kind: { automation: "Automation", script: "Script" },

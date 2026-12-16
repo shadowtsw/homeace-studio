@@ -1075,7 +1075,8 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   the others: `isMissing: true`, `name` the file name, `error: null`, `users` those flows. An own
   file with versions carries `version: { number, latest, mainPath, name }`: the version it holds, the
   newest, its main file and the blueprint's name; a frozen copy names its main file there (the app
-  shows it under that blueprint, not as a row of its own).
+  shows it under that blueprint, not as a row of its own). A missing frozen copy carries `copyOf`, its
+  main file, instead (its flows keep that from being deleted, see `DELETE` below).
 - `GET /api/blueprints/read?domain&path` → `{ summary, checked, fileHash }`: `fileHash` is a hash of the
   file as HA hands it back (null when HomeAce cannot read it; an own blueprint's draft keeps it, see
   `/own/plan`); `checked` is `{ isOk: true, recipe,
@@ -1116,7 +1117,8 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   whole, before anything is deleted, while anything runs on the main file or on any copy:
   `409 BLUEPRINT_IN_USE` with `params.path` and `params.count` (how many use them together). The app
   shows the same reason before the click. Automations standing still on one of these files that was deleted outside HomeAce
-  (check-up "Steht still", reason `missing`) count too: deleting would drop the recipe they could be
+  (check-up "Steht still", reason `missing`) count too, and the app greys "Löschen" out for them:
+  deleting would drop the recipe they could be
   written again from (review 16.12., finding 18). A frozen copy already gone is removed from its
   version without an error.
 - `POST /api/blueprints/flows` `{ domain, path, name, icon?, categoryPath?, areaId?, labelIds?, values,

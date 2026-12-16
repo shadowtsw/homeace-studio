@@ -1844,6 +1844,12 @@ const fr: MessageSchema = {
         automation: "Utilisé par 1 automatisation | Utilisé par {count} automatisations",
         script: "Utilisé par 1 script | Utilisé par {count} scripts",
       },
+      standStill: {
+        automation:
+          "Encore nécessaire à 1 automatisation à l'arrêt | Encore nécessaire à {count} automatisations à l'arrêt",
+        script:
+          "Encore nécessaire à 1 script à l'arrêt | Encore nécessaire à {count} scripts à l'arrêt",
+      },
     },
     link: "Depuis le blueprint : {name}",
     kind: { automation: "Automatisation", script: "Script" },

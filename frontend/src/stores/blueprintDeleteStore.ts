@@ -3,7 +3,7 @@ import { ref } from "vue";
 
 import { i18n } from "@/i18n";
 import { deleteBlueprint, type BlueprintListRow } from "@/services/blueprintsService";
-import { blockingUsers, canDeleteBlueprint } from "@/utils/blueprints/blueprintList";
+import { blockingUsers, canDeleteBlueprint, standingStill } from "@/utils/blueprints/blueprintList";
 
 import { useBlueprintsStore } from "./blueprintsStore";
 import { useCheckupStore } from "./checkupStore";
@@ -30,8 +30,12 @@ export const useBlueprintDeleteStore = defineStore("blueprintDelete", () => {
   /** Why it cannot be deleted now ("Wird von 2 Automationen benutzt"); null when it can. */
   function whyNot(row: BlueprintListRow): string | null {
     const count = blockingUsers(row);
-    if (count === 0) return null;
-    return t(`blueprints.delete.usedBy.${row.domain}`, { count }, count);
+    if (count > 0) return t(`blueprints.delete.usedBy.${row.domain}`, { count }, count);
+    // Flows on an older version whose file is gone stand still; the server refuses too (finding 18)
+    const still = standingStill(blueprints.allRows, row);
+    return still > 0
+      ? t(`blueprints.delete.standStill.${row.domain}`, { count: still }, still)
+      : null;
   }
 
   function ask(row: BlueprintListRow): void {

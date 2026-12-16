@@ -416,6 +416,35 @@ describe("OwnBlueprintsService", () => {
     expect(byPath.get("demo/light_on_motion.yaml")).toBeUndefined();
   });
 
+  it("a missing frozen copy keeps its row and names its main file (review 16.12., 18)", () => {
+    const mark = { latest: 2, mainPath: MAIN, name: "Hall light" };
+    const marks = {
+      automation: new Map([
+        [MAIN, { ...mark, number: 2 }],
+        [COPY, { ...mark, number: 1 }],
+      ]),
+      script: new Map(),
+    };
+    const missing = (path: string) => ({
+      domain: DOMAIN,
+      path,
+      name: path,
+      description: "",
+      author: "",
+      sourceUrl: "",
+      inputCount: 0,
+      isOwn: true,
+      error: null,
+      users: ["automation.still"],
+      isMissing: true,
+    });
+
+    const [copy, main] = withVersionMarks([missing(COPY), missing(MAIN)], marks);
+
+    expect(copy).toEqual({ ...missing(COPY), copyOf: MAIN });
+    expect(main).toEqual(missing(MAIN));
+  });
+
   it("moves an automation forward with the values the new version needs, and names the copy it left", async () => {
     const { own, recipe, version2, automationOn, storedPath, invalidated } = setup();
     await own.create({ recipe: await recipe() });
