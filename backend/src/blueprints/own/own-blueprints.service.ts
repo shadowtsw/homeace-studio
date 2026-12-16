@@ -17,7 +17,7 @@ import { MESSAGE_ID } from "src/messages/message-ids";
 import { checkAdopt } from "../../core/blueprints/recipe/adopt";
 import { GATE_PROBLEM, type BlueprintDomain } from "../../core/blueprints/import/blueprintFormat";
 import type { Recipe } from "../../core/blueprints/recipe/recipe";
-import { requireDescriptions } from "../../editor/descriptions";
+import { requireDescriptions, requirePlaceDescriptions } from "../../editor/descriptions";
 import { EditorService } from "../../editor/editor.service";
 import type { VersionUser } from "../../versions/versions.model";
 import { BlueprintFlowsService, type ValueWarning } from "../blueprint-flows.service";
@@ -463,6 +463,8 @@ export class OwnBlueprintsService {
       path: targetPath,
       values,
     });
+    // Own steps of a place: new descriptions checked like a flow's, the stored ones stay (finding 11)
+    requirePlaceDescriptions({ recipe: checked.recipe, values: checked.values, before: use.input });
     await this.editor.moveToBlueprint({ entityId, path: targetPath, input: checked.values, user });
 
     this.snapshots.invalidate();
@@ -516,6 +518,7 @@ export class OwnBlueprintsService {
     }
 
     const checked = await this.blueprintFlows.checkValues({ ...ref, values });
+    requirePlaceDescriptions({ recipe: checked.recipe, values: checked.values, before: stored });
     const recipe = await this.blueprintFlows.recipeOf(ref);
     const { isSame } = checkAdopt({ recipe, values: checked.values, config: stored });
 

@@ -6,6 +6,7 @@ import {
   withThingsAsIngredients,
   type Recipe,
 } from "../../core/blueprints/recipe/recipe";
+import { makeSlot } from "../../core/blueprints/recipe/ownEdit";
 import { createDemoHome } from "../../demo/demo-home";
 import { DemoHaConnectionService, DemoHaRestService } from "../../demo/demo-ha.services";
 import { FakeHa } from "../../demo/fake-ha";
@@ -108,16 +109,17 @@ function setup(maxLength?: number) {
   };
 
   /** A plain automation (no blueprint), saved the way HA's own dialog does. */
-  async function plainAutomation(id = "plain1"): Promise<{ entityId: string; config: object }> {
+  async function plainAutomation(
+    id = "plain1",
+    alias?: string,
+  ): Promise<{ entityId: string; config: object }> {
+    const wait = alias ? { delay: { minutes: 2 }, alias } : { delay: { minutes: 2 } };
     const config = {
       id,
       alias: "Terrace light",
       description: "On when someone comes",
       triggers: [{ trigger: "state", entity_id: "binary_sensor.terrace_motion", to: "on" }],
-      actions: [
-        { action: "light.turn_on", target: { entity_id: "light.terrace" } },
-        { delay: { minutes: 2 } },
-      ],
+      actions: [{ action: "light.turn_on", target: { entity_id: "light.terrace" } }, wait],
       mode: "restart",
     };
     await rest.post({ path: HA_REST_PATH.automationConfig + id, body: config });
@@ -747,5 +749,87 @@ describe("OwnBlueprintsService", () => {
     await expect(
       own.create({ recipe: made.recipe, fromEntityId: "script.morning" }),
     ).rejects.toMatchObject({ response: { message: "VALIDATION_FAILED" } });
+  });
+
+  it("checks the descriptions of own steps in a place again when switching over (review 16.12., 11)", async () => {
+    const long = "x".repeat(101);
+    const { own, plainAutomation, recipeFrom } = setup();
+    const { entityId, config } = await plainAutomation("plain1", long);
+    const made = recipeFrom(config);
+    const slot = makeSlot(made.recipe, {
+      listPath: "actions",
+      from: 1,
+      count: 1,
+      name: "Danach",
+      keepSteps: false,
+    });
+    if (!slot.isOk) throw new Error("no place");
+    const summary = await own.create({ recipe: slot.recipe, fromEntityId: entityId });
+    const ref = { domain: DOMAIN, path: summary.path };
+    const values = (steps: object[]) => ({ ...made.values, [slot.key]: steps });
+
+    // A new description over 100 characters is refused, as in a flow
+    await expect(
+      own.adoptFlow({
+        ...ref,
+        entityId,
+        values: values([{ delay: { minutes: 2 }, alias: `${long}y` }]),
+        allowDifferent: true,
+      }),
+    ).rejects.toMatchObject({
+      response: {
+        message: "VALIDATION_FAILED",
+        fields: [{ field: `values.${slot.key}.0.alias`, message: "MAX_LENGTH" }],
+      },
+    });
+    // The one the automation already had stays as it is
+    await own.adoptFlow({
+      ...ref,
+      entityId,
+      values: values([{ delay: { minutes: 2 }, alias: long }]),
+      allowDifferent: true,
+    });
+  });
+
+  it("checks them again when moving onto a newer version; the stored ones stay", async () => {
+    const long = "x".repeat(101);
+    const { own, recipe, automationOn } = setup();
+    const first = await recipe();
+    const slot = makeSlot(first, {
+      listPath: "actions",
+      from: 0,
+      count: 0,
+      name: "Danach",
+      keepSteps: false,
+    });
+    if (!slot.isOk) throw new Error("no place");
+    await own.create({ recipe: first });
+    const entityId = await automationOn(MAIN);
+    await own.update({
+      domain: DOMAIN,
+      path: MAIN,
+      recipe: slot.recipe,
+      stayOn: [entityId],
+      language: "en",
+      allowDrop: [],
+    });
+
+    await expect(
+      own.moveFlow({
+        entityId,
+        number: 2,
+        values: { ...VALUES, [slot.key]: [{ delay: 1, alias: long }] },
+      }),
+    ).rejects.toMatchObject({
+      response: {
+        message: "VALIDATION_FAILED",
+        fields: [{ field: `values.${slot.key}.0.alias`, message: "MAX_LENGTH" }],
+      },
+    });
+    await own.moveFlow({
+      entityId,
+      number: 2,
+      values: { ...VALUES, [slot.key]: [{ delay: 1, alias: "Kurz" }] },
+    });
   });
 });

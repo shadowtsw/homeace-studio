@@ -1198,7 +1198,8 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   one moved onto the main file in a second tab after the dialog was read.
 - `POST /api/blueprints/flows/:entityId/move` `{ number, values }` puts an automation on an own blueprint
   onto a newer version (`BLUEPRINT_MOVED`) → `{ warnings, unusedCopy }`. Values are checked like
-  `POST /api/blueprints/flows`; `unusedCopy` names the frozen copy it left when nothing uses it any
+  `POST /api/blueprints/flows`, the descriptions of own steps in a place too (a description its stored
+  values have stays; review 16.12., finding 11); `unusedCopy` names the frozen copy it left when nothing uses it any
   more (the app offers to remove it). `400 BLUEPRINT_VERSION_INVALID` for the same or an older
   version, or one no file holds.
 - `POST /api/blueprints/own/copy` `{ domain, path, number, language? }` writes the frozen copy of version
@@ -1210,7 +1211,8 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
 - `POST /api/blueprints/flows/:entityId/adopt` `{ domain, path, values, allowDifferent? }` puts a plain
   automation or script onto the main file of an own blueprint ("Automation auf die Blueprint
   umstellen", after "Blueprint daraus machen") → `{ warnings, isSame }` (`BLUEPRINT_ADOPTED`). Values
-  are checked like `POST /api/blueprints/flows`; then what the blueprint makes with them is compared
+  are checked like `POST /api/blueprints/flows`, the descriptions of own steps in a place too (one the
+  flow already has stays; finding 11); then what the blueprint makes with them is compared
   with the flow as it is (`core/blueprints/recipe/recipe/adopt.ts`, without id, alias, description). A different
   flow is refused with `409 BLUEPRINT_ADOPT_DIFFERS` unless `allowDifferent` is true. The state
   before is kept as a version; id, alias and description stay, area, labels and folder live in HA's
