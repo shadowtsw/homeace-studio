@@ -45,7 +45,7 @@ Markers in code comments, so a comment without a link still has a place to look 
   the list for a place, Fund 26: a place without a lane).
 - **R36-N**: a finding of the review in Session 36 (e.g. R36-7: a helper in place of a value is a thing, see
   "Rules").
-- **probe N**: a click or lab probe against a real Home Assistant (`Werkzeuge/flow-probe`, `ha-check`);
+- **probe N**: a lab probe against a real Home Assistant (`scripts/ha-check` and the maintainer's click probes);
   probe15 is the one that showed HA renders the short "Je nachdem" formula and a variable bridge
   correctly (HA 2026.12.0b3).
 - **way A / B / C** (`ownEdit.ts`): the three ways to make a place for own steps: A adds an empty
