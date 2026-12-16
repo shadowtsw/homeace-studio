@@ -42,14 +42,15 @@ import AppIcon from "@/components/common/AppIcon.vue";
 import { useDragSession } from "@/composables/dragDrop/useDragSession";
 
 /**
- * The chip at the pointer while something is dragged (owner 05.12.2026, Variante B): icon left of
- * the pointer, name and what letting go does right of it, in green when it fits and in grey with
- * the reason when not. Moves outside Vue's rendering, so a long list never re-renders per move.
+ * The chip at the pointer while something is dragged (owner 05.12.2026, Variante B; two rows since
+ * 16.12.2026): row 1 has the icon left of the pointer and the name right of it, row 2 says what
+ * letting go does, in green when it fits (row 1 then half see-through), in grey with the reason
+ * when not. Moves outside Vue's rendering, so a long list never re-renders per move.
  */
 
 /** Padding + icon + half the grip: the pointer sits between icon and name. */
 const POINTER_IN_CHIP = 5 + 26 + 13;
-/** Half the chip's height: the pointer at its middle. */
+/** Half the height of row 1 (icon 26 + padding 10): the pointer sits at its middle. */
 const HALF_HEIGHT = 18;
 /** Distance to the window's edge. */
 const EDGE = 8;
@@ -109,6 +110,7 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+/* #region Frame */
 .drag-ghost {
   position: fixed;
   top: 0;
@@ -125,27 +127,30 @@ onBeforeUnmount(() => {
     opacity 0.22s;
 }
 
+/* Two rows (owner 16.12.2026): who on top, what letting go does below, about 320 px at most. */
 .drag-ghost__chip {
-  display: inline-flex;
-  align-items: stretch;
-  max-width: min(640px, calc(100vw - 16px));
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 16px));
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 18px;
   background: var(--surface);
   box-shadow: var(--shadow-lift, var(--shadow));
   color: var(--fg);
   font-size: 13.5px;
   line-height: 1.3;
 }
+/* #endregion Frame */
 
-/* When room runs short the name gives way first: what letting go does matters more. */
+/* #region Row 1: who */
 .drag-ghost__who {
   display: flex;
-  flex: 0 1 auto;
   align-items: center;
-  min-width: 90px;
+  min-width: 0;
   padding: 5px 12px 5px 5px;
+  background: var(--surface);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -172,8 +177,8 @@ onBeforeUnmount(() => {
 }
 
 .drag-ghost__name {
+  min-width: 0;
   overflow: hidden;
-  max-width: 220px;
   text-overflow: ellipsis;
 }
 
@@ -183,32 +188,40 @@ onBeforeUnmount(() => {
   color: var(--accent);
   font-weight: 700;
 }
+/* #endregion Row 1: who */
 
+/* #region Row 2: what letting go does (wraps instead of being cut off) */
 .drag-ghost__what {
   display: flex;
-  flex: 0 0 auto;
-  align-items: center;
+  align-items: flex-start;
   gap: 6px;
-  max-width: calc(100% - 90px);
-  padding: 0 12px;
-  border-left: 1px solid var(--line);
+  padding: 5px 12px 6px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
   color: var(--muted);
   font-size: 12.5px;
   font-weight: 600;
-  white-space: nowrap;
 }
 
 .drag-ghost__text {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
+/* #endregion Row 2: what letting go does */
 
+/* #region States */
+/* Over a fitting target: row 1 lets it show through, row 2 stays fully readable (owner 16.12.2026). */
 .drag-ghost--ok .drag-ghost__chip {
   border-color: var(--ok);
+  background: transparent;
+}
+
+.drag-ghost--ok .drag-ghost__who {
+  opacity: 0.5;
 }
 
 .drag-ghost--ok .drag-ghost__what {
-  border-left-color: var(--ok);
+  border-top-color: var(--ok);
   background: var(--ok-soft);
   color: var(--ok);
 }
@@ -221,4 +234,5 @@ onBeforeUnmount(() => {
   color: var(--faint);
   font-weight: 500;
 }
+/* #endregion States */
 </style>
