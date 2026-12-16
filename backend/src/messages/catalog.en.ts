@@ -220,6 +220,8 @@ export const CATALOG_EN: Catalog = {
     "“{entityId}” cannot be switched onto this blueprint: only the automation it was made from can be.",
   BLUEPRINT_VERSIONS_DROP_CHANGED:
     "Saving would now drop other versions than announced ({numbers}). Nothing was saved; please look again and save.",
+  BLUEPRINT_GOES_ALONG_MISSING:
+    "“{entityId}” now runs on this blueprint and would get no value for {names} with the new version, so it would stand still. Nothing was saved; please look again and save.",
   HELPER_NOT_DELETABLE:
     "{entityId} cannot be deleted here. Delete template and group helpers in Home Assistant for now.",
 };

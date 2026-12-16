@@ -1188,7 +1188,10 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   overwritten. `allowDrop`: the `dropping` of `/own/plan`, at most 100 numbers; saving drops exactly
   those. `409 BLUEPRINT_VERSIONS_DROP_CHANGED` (`params.numbers`) before anything is written when it
   would drop another one (the app plans again and asks). `400 BLUEPRINT_NOT_USED` for an entity that
-  does not run on it.
+  does not run on it. `409 BLUEPRINT_GOES_ALONG_MISSING` (`params.entityId`, `params.names`: the
+  missing ingredients by name) before anything is written when an automation on the main file that is
+  not in `stayOn` (it would go along) has no value for a required ingredient of the new version, e.g.
+  one moved onto the main file in a second tab after the dialog was read.
 - `POST /api/blueprints/flows/:entityId/move` `{ number, values }` puts an automation on an own blueprint
   onto a newer version (`BLUEPRINT_MOVED`) → `{ warnings, unusedCopy }`. Values are checked like
   `POST /api/blueprints/flows`; `unusedCopy` names the frozen copy it left when nothing uses it any

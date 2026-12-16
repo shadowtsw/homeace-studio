@@ -87,10 +87,10 @@ function setup(maxLength?: number) {
   }
 
   /** An automation on a blueprint file, saved the way HA's own dialog does. */
-  async function automationOn(path: string, id = "own1"): Promise<string> {
+  async function automationOn(path: string, id = "own1", input: object = VALUES): Promise<string> {
     await rest.post({
       path: HA_REST_PATH.automationConfig + id,
-      body: { id, alias: `Hall ${id}`, use_blueprint: { path, input: VALUES } },
+      body: { id, alias: `Hall ${id}`, use_blueprint: { path, input } },
     });
     const registry = await ha.call<HaEntityRegistryEntry[]>({
       type: HA_COMMAND.entityRegistryList,
@@ -348,7 +348,8 @@ describe("OwnBlueprintsService", () => {
     const { own, recipe, version2, automationOn } = setup();
     await own.create({ recipe: await recipe() });
     const staying = await automationOn(MAIN, "own1");
-    const moving = await automationOn(MAIN, "own2");
+    // Going along: it has the value version 2 requires (one without it is refused, review 16.12., 5)
+    const moving = await automationOn(MAIN, "own2", { ...VALUES, wait: 30 });
     const update = {
       domain: DOMAIN,
       path: MAIN,
@@ -460,7 +461,7 @@ describe("OwnBlueprintsService", () => {
     const { own, recipe, version2, automationOn } = setup();
     await own.create({ recipe: await recipe() });
     const staying = await automationOn(MAIN, "own1");
-    await automationOn(MAIN, "own2");
+    await automationOn(MAIN, "own2", { ...VALUES, wait: 30 });
     const update = {
       domain: DOMAIN,
       path: MAIN,
@@ -508,6 +509,53 @@ describe("OwnBlueprintsService", () => {
     await expect(
       own.restoreCopy({ domain: DOMAIN, path: MAIN, number: 9, language: "en" }),
     ).rejects.toMatchObject({ response: { message: "VERSION_NOT_FOUND" } });
+  });
+
+  it("refuses to save when one going along would miss a required value, and saves nothing (review 16.12., 5)", async () => {
+    const { own, blueprints, recipe, version2, automationOn, storedPath } = setup();
+    await own.create({ recipe: await recipe() });
+    // Moved onto the main file in a second tab: the browser that saves does not name it in stayOn
+    const entityId = await automationOn(MAIN);
+    const before = await blueprints.read({ domain: DOMAIN, path: MAIN });
+
+    await expect(
+      own.update({
+        domain: DOMAIN,
+        path: MAIN,
+        recipe: await version2(),
+        stayOn: [],
+        allowDrop: [],
+        language: "de",
+      }),
+    ).rejects.toMatchObject({
+      status: 409,
+      response: {
+        message: "BLUEPRINT_GOES_ALONG_MISSING",
+        params: { entityId, names: "Wait without motion" },
+      },
+    });
+    expect(await storedPath()).toBe(MAIN);
+    expect((await blueprints.read({ domain: DOMAIN, path: MAIN })).fileHash).toBe(before.fileHash);
+    expect((await own.versions({ domain: DOMAIN, path: MAIN })).versions).toHaveLength(1);
+  });
+
+  it("lets one go along that has every value the new version needs", async () => {
+    const { own, recipe, automationOn, storedPath } = setup();
+    await own.create({ recipe: await recipe() });
+    await automationOn(MAIN);
+    const next = { ...(await recipe()), description: "Neu" };
+
+    const view = await own.update({
+      domain: DOMAIN,
+      path: MAIN,
+      recipe: next,
+      stayOn: [],
+      allowDrop: [],
+      language: "de",
+    });
+
+    expect(await storedPath()).toBe(MAIN);
+    expect(view.versions).toHaveLength(2);
   });
 
   it("refuses foreign automations to stay, copies as main file and paths outside homeace/", async () => {

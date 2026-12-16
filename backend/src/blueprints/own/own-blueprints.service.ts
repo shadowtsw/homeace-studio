@@ -38,6 +38,7 @@ import {
   type OwnHistoryRepository,
 } from "../repositories/own-history.repository";
 import { frozenRecipe, type CopyLanguage } from "./frozen-copy";
+import { requireStayOn } from "./own-stay-on";
 import {
   NOTE_MAX_LENGTH,
   OWN_VERSION_SOURCE,
@@ -339,7 +340,8 @@ export class OwnBlueprintsService {
    * announced them (`allowDrop`).
    *
    * @throws BadRequestException `BLUEPRINT_PATH_INVALID` for a path outside `homeace/` or a copy,
-   *   `BLUEPRINT_NOT_USED` for an entity in `stayOn` that does not run on it;
+   *   `BLUEPRINT_NOT_USED` for an entity in `stayOn` that does not run on it; ConflictException
+   *   `BLUEPRINT_GOES_ALONG_MISSING` for one going along without a required value (`requireStayOn`);
    *   UnprocessableEntityException `BLUEPRINT_REFUSED`; ConflictException
    *   `BLUEPRINT_VERSIONS_DROP_CHANGED` when saving would drop a version `plan` did not name.
    */
@@ -354,18 +356,14 @@ export class OwnBlueprintsService {
   }: UpdateOwnOptions): Promise<OwnVersionsView> {
     let history = await this.requireMainHistory(ref);
     const checked = await this.checkedFor(ref.domain, recipe);
-    const userIds = await this.blueprints.users(ref);
-    const users = new Set(userIds);
-    const stray = stayOn.find((entityId) => !users.has(entityId));
-
-    if (stray !== undefined) {
-      throw new BadRequestException(
-        apiError({
-          message: MESSAGE_ID.blueprintNotUsed,
-          details: { params: { entityId: stray } },
-        }),
-      );
-    }
+    // Who stays must run on it, who goes along must have every required value (review 16.12., 5)
+    await requireStayOn({
+      recipe: checked.recipe,
+      users: await this.blueprints.users(ref),
+      stayOn,
+      missingOf: async (entityId) =>
+        planFor(checked.recipe, (await this.editor.getBlueprintUse(entityId)).input).missing,
+    });
 
     const outside = await this.outsideChange(ref, history);
     // Descriptions of blocks (Fund 17): those of earlier versions or of the file stay as they are

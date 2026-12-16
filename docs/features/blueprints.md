@@ -155,7 +155,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | "Blueprint teilen": the page, its state (open, decisions, check, jump), where a finding is changed, framed lines | `components/blueprints/BlueprintShare.vue` (button in `BlueprintDetail.vue`, shown by `StudioDetail.vue`), `stores/blueprintShareStore.ts`, `utils/blueprints/shareBits.ts`, `goTo` in `RecipeView.vue`, `utils/downloadText.ts` |
 | Versions (package 6): list per blueprint, the move dialog's state, moving, "Wert eintragen …", "Datei entfernen" with "Rückgängig" (`restoreCopies`) | `stores/blueprintVersionsStore.ts` |
 | "Löschen" of a blueprint (R36-12): question, reason before the click, after deleting | `stores/blueprintDeleteStore.ts`, `components/blueprints/BlueprintDeleteDialog.vue` (mounted in `StudioDialogs.vue`), button in `BlueprintDetail.vue`, `blueprintMenuOf` in `composables/contextMenu/useStudioContextMenu.ts` (`CONTEXT_KIND.blueprint` on the rows of `BlueprintList.vue`), `canDeleteBlueprint` / `blockingUsers` in `utils/blueprints/blueprintList.ts`; backend `OwnBlueprintsService.delete` / `restoreCopy` |
-| "Für welche Automationen soll Version N gelten?" (save and move): rows, hints, picks | `components/blueprints/VersionTargetDialog.vue`, `utils/blueprints/versionTargets.ts`; save in `BlueprintDetail.vue` through `composables/blueprints/useOwnSave.ts` (`askSave`), move in `BlueprintMoveDialog.vue` (mounted in `StudioDialogs.vue`) |
+| "Für welche Automationen soll Version N gelten?" (save and move): rows, hints, picks | `components/blueprints/VersionTargetDialog.vue`, `utils/blueprints/versionTargets.ts`; save in `BlueprintDetail.vue` through `composables/blueprints/useOwnSave.ts` (`askSave`), what it changes against the file now (R36-1) in `useFileChanges.ts`, move in `BlueprintMoveDialog.vue` (mounted in `StudioDialogs.vue`) |
 | Tab "Versionen" (E3 a) and its compare dialog with "Version N zurückholen …" | `BlueprintVersions.vue`, `BlueprintVersionDialog.vue` (on the shared frame `versions/VersionDialogFrame.vue`), `utils/blueprints/recipeVersionLines.ts`; the restored draft in `ownBlueprintStore.restoreInto` |
 | Frozen copies folded into their blueprint's row (`older`), `byUser` still per file | `foldCopies` in `utils/blueprints/blueprintList.ts`, `stores/blueprintsStore.ts` (`allRows`, `rows`) |
 | "Aus Blueprint: X · Version 2, es gibt Version 3" and "Auf Version N umstellen …" in the automation | `EntryDetailHeader.vue`; the list row's mark and tooltip in `EntryListRow.vue` |
@@ -431,11 +431,19 @@ file on its own; its first change shows the sentence. The version's note keeps t
 words (what the owner changed).
 
 **Next version** (E, dialog "Für welche Automationen soll Version N gelten?"):
-`useOwnSave.askSave` (in `BlueprintDetail`) → `POST …/own/plan` and `POST …/flows/running` → `VersionTargetDialog`
+`useOwnSave.askSave` (in `BlueprintDetail`) → `POST …/own/plan`, then `POST …/flows/running` for its rows → `VersionTargetDialog`
 (a row with a missing required value is never picked; the same notices above the list, known from
 the preview when it opens, so the fixed-height dialog does not jump) → `PUT …/own` with `stayOn` =
-the ones not picked, the save line's words as `note` and the plan's `dropping` as `allowDrop`
-(`409 BLUEPRINT_VERSIONS_DROP_CHANGED`: toast, the preview is asked again) → worker check → the
+the dialog's rows not picked, the save line's words as `note` and the plan's `dropping` as `allowDrop`
+(`409 BLUEPRINT_VERSIONS_DROP_CHANGED`: toast, the preview is asked again). **Who stays comes from
+the plan, never from the list read earlier** (review 16.12., finding 5): an automation a second tab
+moved onto the main file is a row of the plan; when the list knew none but the plan has some, the
+dialog opens instead of saving at once; no save while the rows are not there. The backend checks
+again (`requireStayOn`, `own/own-stay-on.ts`): one in `stayOn` not on the main file is
+`BLUEPRINT_NOT_USED`, one going along without a value for a required ingredient of the new version
+is `409 BLUEPRINT_GOES_ALONG_MISSING` (toast "„automation.x“ läuft inzwischen auf dieser Blueprint
+und bekäme mit der neuen Version keinen Wert für: … Nichts gespeichert …", the preview is asked
+again), and nothing is written → worker check → the
 file changed outside kept as a version first →
 frozen copy of the version so far (`frozenRecipe`, checked again) → `blueprint/save` → each automation
 in `stayOn` moves onto it (`EditorService.moveToBlueprint`: keep its state as a version, three saves)

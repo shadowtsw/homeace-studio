@@ -226,6 +226,8 @@ export const CATALOG_DE: Catalog = {
     "„{entityId}“ lässt sich nicht auf diese Blueprint umstellen: Umstellen geht nur für die Automation, aus der sie gemacht wurde.",
   BLUEPRINT_VERSIONS_DROP_CHANGED:
     "Beim Speichern fielen jetzt andere Versionen weg als angekündigt ({numbers}). Nichts gespeichert; bitte noch einmal ansehen und speichern.",
+  BLUEPRINT_GOES_ALONG_MISSING:
+    "„{entityId}“ läuft inzwischen auf dieser Blueprint und bekäme mit der neuen Version keinen Wert für: {names}. So stünde sie still. Nichts gespeichert; bitte noch einmal ansehen und speichern.",
   HELPER_NOT_DELETABLE:
     "{entityId} lässt sich hier nicht löschen. Template- und Gruppen-Helfer löschst du vorerst in Home Assistant.",
 };
