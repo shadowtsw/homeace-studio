@@ -14,14 +14,18 @@ that checks it; your steps go into its *Then*. With “For every …” you get 
 
 ## Check another button
 
-Want the next button to do something else? Drag the remote onto *When* again and pick that button.
-HomeAce finds the trigger that is already there and only adds a new *If / then* for the new button.
+Want the next button to do something else? There are two ways, and both only add a new *If / then*
+for that button; the trigger stays as it is.
 
-<!-- Second way, new with 0.17.0-preview.2 (Fund 29 B): the line under the trigger offers a link
-"Weitere Taste prüfen …" that opens the same menu. Fund 29 A: the value window of such a condition
-lists the known values to click, with "Fehlt eine Taste? Drück sie jetzt …". Write both after
-preview.2 with the exact English words from en.ts (internals: Übergaben/0.17-session68-tasten-werte-
-ergebnis.md), and check the clip against the app. Owner's order via the Leitstand, 2026-12-15. -->
+- Drag the remote onto *When* again and pick that button. HomeAce finds the trigger that is already
+  there.
+- Or click *Check another button …* at the end of the line under the trigger (*Check a button …*
+  while none is checked yet). The same menu opens, and the buttons you already check are marked
+  *Already checked in “Then”*.
+
+To change which button an *If / then* checks, click the value in its condition. Under *Suggestions*
+the window lists the values the remote has sent so far; a button you press while it
+is open shows up there as *Just came in*.
 
 **Related:** [Your first automation](../get-started/first-automation) ·
 [Move a step to another branch](./move-step)
