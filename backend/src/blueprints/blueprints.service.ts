@@ -8,7 +8,6 @@ import {
 } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
-import { asRecord } from "src/common/utils/record";
 import { HaAnswerTooLargeError } from "src/ha/ha-answer-too-large.error";
 import { HaCommandError } from "src/ha/ha-command.error";
 import { MESSAGE_ID } from "src/messages/message-ids";
@@ -18,7 +17,7 @@ import {
   type GateProblem,
 } from "../core/blueprints/import/blueprintFormat";
 import { storedSourceUrl } from "../core/blueprints/import/sourceUrl";
-import { hasOwn, plainText } from "../core/blueprints/import/tree";
+import { hasOwn, isRecord, plainText } from "../core/blueprints/import/tree";
 import {
   freePathFor,
   importPathFor,
@@ -146,7 +145,7 @@ export class BlueprintsService {
     }
     const body = mergeRounds({ bodies, rounds });
 
-    const tree = { ...asRecord(body), blueprint: entry.metadata };
+    const tree = { ...(isRecord(body) ? body : {}), blueprint: entry.metadata };
     const check = await this.installedChecks.check({
       ...ref,
       tree,
