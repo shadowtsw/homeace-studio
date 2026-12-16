@@ -367,8 +367,11 @@ export class OwnBlueprintsService {
       missingOf: async (entityId) =>
         planFor(checked.recipe, (await this.editor.getBlueprintUse(entityId)).input).missing,
     });
+    // Each one staying is read before anything is written: one HomeAce cannot move (a YAML package,
+    // FLOW_NOT_EDITABLE) refuses the whole save, never halfway (review 16.12., finding 17)
+    const stayUses = await Promise.all(stayOn.map((id) => this.editor.getBlueprintUse(id)));
 
-    const { outside, isUnreadable } = await this.mainNow(ref, history);
+    const { outside, hash, isUnreadable } = await this.mainNow(ref, history);
     if (isUnreadable && !allowUnreadable) {
       throw new ConflictException(apiError({ message: MESSAGE_ID.blueprintOutsideUnreadable }));
     }
@@ -402,22 +405,25 @@ export class OwnBlueprintsService {
     if (outside) {
       history = await this.histories.update({
         ...ref,
-        change: (stored) =>
-          addOwnVersion({
+        // With the hash it was read at: a retry after a failure below keeps it once (finding 17)
+        change: (stored) => ({
+          ...addOwnVersion({
             history: stored,
             recipe: outside,
             note: "",
             at,
             source: OWN_VERSION_SOURCE.outside,
           }),
+          ...(hash ? { fileHash: hash } : {}),
+        }),
       });
       this.logger.log(`Kept ${ref.domain}/${ref.path} as changed outside HomeAce`);
     }
 
     if (stayOn.length > 0) {
       const copyPath = await this.freeze({ history, language });
-      for (const entityId of stayOn) {
-        const { input } = await this.editor.getBlueprintUse(entityId);
+      for (const [index, entityId] of stayOn.entries()) {
+        const input = stayUses[index]?.input ?? {};
         await this.editor.moveToBlueprint({ entityId, path: copyPath, input, user });
       }
     }
@@ -437,7 +443,10 @@ export class OwnBlueprintsService {
           }),
           numbers: planned.dropped,
         });
-        return fileHash ? { ...next, fileHash } : next;
+        // An unknown hash drops the old one: it would call HomeAce's own state "outside" (finding 17)
+        const kept: OwnHistory = { ...next, fileHash };
+        if (!fileHash) delete kept.fileHash;
+        return kept;
       },
     });
     this.logger.log(`Saved version ${latestVersion(changed)?.number} of ${ref.domain}/${ref.path}`);
@@ -671,15 +680,21 @@ export class OwnBlueprintsService {
     };
   }
 
-  /** The hash of the file as HA hands it back now; undefined when it cannot be read. */
+  /**
+   * The hash of the file as HA hands it back now, asked twice (the check may be busy, 429
+   * `BLUEPRINT_BUSY`); undefined when it cannot be read.
+   */
   private async fileHashOf(ref: BlueprintRef): Promise<string | undefined> {
-    try {
-      const { hash } = await this.blueprints.readFile(ref);
-      return hash ?? undefined;
-    } catch (error) {
-      this.logger.warn(`Could not read ${ref.domain}/${ref.path} back: ${String(error)}`);
-      return undefined;
+    for (const attempt of [1, 2]) {
+      try {
+        return (await this.blueprints.readFile(ref)).hash ?? undefined;
+      } catch (error) {
+        this.logger.warn(
+          `Could not read ${ref.domain}/${ref.path} back (${attempt}): ${String(error)}`,
+        );
+      }
     }
+    return undefined;
   }
 
   /** Writes the frozen copy of the newest version once; answers its path. */

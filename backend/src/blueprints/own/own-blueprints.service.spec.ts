@@ -646,6 +646,97 @@ describe("OwnBlueprintsService", () => {
     expect((await own.plan({ ...ref, recipe: await recipe() })).isUnreadable).toBe(false);
   });
 
+  it("a save that fails after keeping the outside state keeps it once on the retry (review 16.12., 17)", async () => {
+    const { own, recipe, version2, automationOn, changeOutside } = setup();
+    await own.create({ recipe: await recipe() });
+    const entityId = await automationOn(MAIN);
+    await changeOutside();
+    const move = jest.spyOn(EditorService.prototype, "moveToBlueprint");
+    move.mockRejectedValueOnce(new Error("HA away"));
+
+    const update = {
+      domain: DOMAIN,
+      path: MAIN,
+      stayOn: [entityId],
+      allowDrop: [],
+      language: "en" as const,
+    };
+    await expect(own.update({ ...update, recipe: await version2() })).rejects.toThrow("HA away");
+    const view = await own.update({ ...update, recipe: await version2() });
+
+    expect(view.versions.map((row) => [row.number, row.path, row.source])).toEqual([
+      [1, null, undefined],
+      [2, "homeace/hall_light_v2.yaml", "outside"],
+      [3, MAIN, undefined],
+    ]);
+  });
+
+  it("asks the file's hash again once, and forgets an old one it cannot replace (finding 17)", async () => {
+    const { own, recipe, version2, blueprints } = setup();
+    await own.create({ recipe: await recipe() });
+    const ref = { domain: DOMAIN, path: MAIN };
+    const update = { ...ref, stayOn: [], allowDrop: [], language: "en" as const };
+    const original = blueprints.readFile.bind(blueprints);
+    const save = blueprints.save.bind(blueprints);
+    let failing = 0;
+    jest.spyOn(blueprints, "readFile").mockImplementation((asked) => {
+      if (failing === 0) return original(asked);
+      failing -= 1;
+      return Promise.reject(new Error("BLUEPRINT_BUSY"));
+    });
+    const saving = jest.spyOn(blueprints, "save");
+
+    // Busy once: the second ask gets it, the next plan sees HomeAce's own state
+    saving.mockImplementationOnce(async (options) => {
+      await save(options);
+      failing = 1;
+    });
+    await own.update({ ...update, recipe: await version2() });
+    expect((await own.plan({ ...ref, recipe: await recipe() })).outside).toBeNull();
+
+    // Busy twice: no hash kept rather than the old one, which would call it "changed outside"
+    saving.mockImplementationOnce(async (options) => {
+      await save(options);
+      failing = 2;
+    });
+    await own.update({ ...update, recipe: await recipe() });
+    expect((await own.plan({ ...ref, recipe: await version2() })).outside).toBeNull();
+  });
+
+  it("refuses the whole save when one staying cannot be moved, before anything is written (finding 17)", async () => {
+    const { own, recipe, version2, automationOn, storedPath } = setup();
+    await own.create({ recipe: await recipe() });
+    const first = await automationOn(MAIN, "own1");
+    const second = await automationOn(MAIN, "own2");
+    const use = EditorService.prototype.getBlueprintUse;
+    jest.spyOn(EditorService.prototype, "getBlueprintUse").mockImplementation(function (
+      this: EditorService,
+      entityId,
+    ) {
+      if (entityId === second) return Promise.reject(new Error("FLOW_NOT_EDITABLE"));
+      return use.call(this, entityId);
+    });
+
+    const update = {
+      domain: DOMAIN,
+      path: MAIN,
+      stayOn: [first, second],
+      allowDrop: [],
+      language: "en" as const,
+    };
+    await expect(own.update({ ...update, recipe: await version2() })).rejects.toThrow(
+      "FLOW_NOT_EDITABLE",
+    );
+
+    expect(await storedPath("own1")).toBe(MAIN);
+    expect(
+      (await own.versions({ domain: DOMAIN, path: MAIN })).versions.map((row) => [
+        row.number,
+        row.path,
+      ]),
+    ).toEqual([[1, MAIN]]);
+  });
+
   it("drops the oldest versions only as announced when all together grow too large", async () => {
     const probe = setup();
     const length = JSON.stringify(await probe.recipe()).length;

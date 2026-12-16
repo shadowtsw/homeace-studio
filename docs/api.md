@@ -1200,6 +1200,8 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   one moved onto the main file in a second tab after the dialog was read. `409 BLUEPRINT_OUTSIDE_UNREADABLE`
   before anything is written when the main file is unreadable (`isUnreadable` of `/own/plan`) and
   `allowUnreadable` is not true: the app sends it only after the plan's notice was shown.
+  Every automation in `stayOn` is read first; one HomeAce cannot move (`400 FLOW_NOT_EDITABLE`, a YAML
+  package) refuses the whole save before anything is written.
 - `POST /api/blueprints/flows/:entityId/move` `{ number, values }` puts an automation on an own blueprint
   onto a newer version (`BLUEPRINT_MOVED`) → `{ warnings, unusedCopy }`. Values are checked like
   `POST /api/blueprints/flows`, the descriptions of own steps in a place too (a description its stored

@@ -744,6 +744,14 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   überschreibt sie …" (`planNotices`, kind `unreadable`) above the save line or in the dialog, and only
   then sends `allowUnreadable`; without it `PUT …/own` answers `409 BLUEPRINT_OUTSIDE_UNREADABLE`
   (review 16.12., finding 16; before, it was overwritten without a word).
+- **A save that stops halfway leaves nothing to repeat** (review 16.12., finding 17): `PUT …/own` reads
+  every automation in `stayOn` before the first write (`getBlueprintUse`; one in a YAML package answers
+  `FLOW_NOT_EDITABLE` and nothing is written). The outside version is kept with the hash it was read at,
+  so a retry after a failed freeze, move or save does not keep it a second time nor write a second copy.
+  The hash after saving is asked twice (the check may be busy, `429 BLUEPRINT_BUSY`); when both fail
+  the history keeps no hash rather than the old one, which would call HomeAce's own state "outside".
+  Still open: when the third of the three saves of a move fails, the description keeps a trailing
+  space (`NUDGE` in `editor.service.ts`).
 - **Nothing drops out unannounced** (owner 10.12.): `…/own/plan` names the versions the size limit
   would drop (`dropping`), the app says so above the save button and in the version dialog, and
   `PUT …/own` drops exactly those (`allowDrop`, `withoutVersions`), else `409
