@@ -8,7 +8,8 @@ automation that already comes from a blueprint.
 
 The recipe card sorts every value of the flow into groups. Devices start under *You need*,
 everything else under *Set for all*. Optional devices and places for your own steps go under *You
-can connect*, other values under *Settings*. Drag a value into another group, or click it.
+can connect*, other values under *Settings*. Drag a value into another group, or click it and
+choose *Set*, *Optional* or *Required* in its window.
 
 Drag an ingredient within its group to change the order, or right-click its tile: *Move forward*,
 *Move back*.

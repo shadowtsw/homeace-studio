@@ -8,6 +8,6 @@ HomeAce Studio has three columns: the *Navigation* on the left with your folders
 The navigation picks where, the filters above the list pick what. A click on a filter shows only
 that one; Ctrl + click (⌘ + click on a Mac) adds more.
 
-A dimmed button can't act right now. Click it anyway and it says why.
+A dimmed button that can't act right now says why when you click it.
 
 **Next:** [Drag and drop](./drag-and-drop)
