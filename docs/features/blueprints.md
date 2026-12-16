@@ -102,7 +102,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | Backend: automations on older versions against the newest (`GET …/own/behind`) | `OwnBlueprintsService.behind` |
 | Backend: which flows run right now (`POST …/flows/running`, HA's `current`, a script `on`) | `EditorService.runningOf` |
 | Backend: name and note of a frozen copy per language | `backend/src/blueprints/own/frozen-copy.ts` |
-| Backend: versions stored, one gzipped file per own blueprint | `backend/src/blueprints/repositories/own-history.repository.ts` |
+| Backend: versions stored, one gzipped file per own blueprint | `backend/src/blueprints/repositories/own-history.repository.ts` (file names, broken files kept aside: `own-history-files.ts`; the demo's in `memory-own-history.repository.ts`), "Versionsgeschichte neu beginnen" in `own/own-history-restart.service.ts` |
 | Backend: move a flow onto another blueprint file (three saves) | `EditorService.moveToBlueprint` |
 | Backend: switch a plain flow onto an own blueprint (check, three saves) | `OwnBlueprintsService.adoptFlow`, `EditorService.adoptBlueprint` |
 | Backend: home facts for `buildForm`, device list | `backend/src/lookups/home-facts.ts`, `home-facts.service.ts`, `devices.controller.ts` |
@@ -760,8 +760,18 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   A history file it cannot read (empty or cut off by a power loss, or not a history) is left out
   of the index and named in the log (`Version file "…" (automation homeace/x.yaml) cannot be read`),
   never deleted or overwritten (review 16.12., finding 6: before, `GET /api/blueprints` answered 500
-  for every blueprint). That blueprint then lists without its version, its frozen copies as rows of
-  their own, and its "Versionen" tab and saving fail until the file is mended or moved away by hand.
+  for every blueprint). That blueprint then lists without its version and its frozen copies as rows
+  of their own. Reading or saving its history throws `OwnHistoryBrokenError` (also for `{}` or another
+  blueprint's history inside), which `ApiExceptionFilter` answers with `409
+  BLUEPRINT_VERSIONS_BROKEN` and the file's name: the "Versionen" tab shows that reason in the row
+  style of "Datei entfernen" with "Versionsgeschichte neu beginnen" (`VersionsBrokenNote`, after
+  the app's `ConfirmDialog`), saving is refused with the same text. The way out
+  (`OwnHistoryRestartService`, `POST /own/versions/restart`) has the repository rename the file to
+  `<name>.broken-<day>` (never deleted, never read again: it no longer ends in `.json.gz`); the next
+  look starts a new history from the main file. A frozen copy (`<stem>_v<n>.yaml`, `isCopyNameOf`)
+  of a main file whose history cannot be read gets no history of its own meanwhile: it would stand
+  apart from its blueprint for good (finding 6 v2). The demo keeps histories in memory: none is ever
+  unreadable, the restart answers `null`.
 - **Moving only forward**, and the automation's state before is kept as a version of its own first
   (`closeOpen`), so it can be brought back.
 - **Nothing stands still by a click** (owner 07.12.): a row whose required value the new version

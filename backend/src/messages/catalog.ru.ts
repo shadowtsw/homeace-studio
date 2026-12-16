@@ -216,6 +216,9 @@ export const CATALOG_RU: Catalog = {
   BLUEPRINT_NOT_USED: "«{entityId}» сделан не из blueprint.",
   BLUEPRINT_VALUES_SAVED: "Значения сохранены.",
   BLUEPRINT_VERSION_INVALID: "Нельзя перейти на версию {number}.",
+  BLUEPRINT_VERSIONS_BROKEN:
+    "Файл версий этого Blueprint повреждён ({file}). Blueprint и его автоматизации продолжают работать; сохранить его можно будет только после того, как ты начнёшь историю версий заново на вкладке «Версии».",
+  BLUEPRINT_VERSIONS_RESTARTED: "История версий начата заново. Повреждённый файл сохранён рядом.",
   BLUEPRINT_VERSION_SAVED: "Новая версия сохранена.",
   BLUEPRINT_MOVED: "Переключено.",
   BLUEPRINT_ADOPTED: "Переключено.",

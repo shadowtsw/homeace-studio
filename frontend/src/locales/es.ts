@@ -2294,6 +2294,12 @@ const es: MessageSchema = {
         "Las versiones en las que funciona una automatización se guardan siempre; de las demás, las últimas {max}.",
       copyUnused: "La versión {number} ya no se usa. Su archivo sigue en Home Assistant.",
       removeCopy: "Quitar archivo",
+      restart: "Empezar de nuevo el historial de versiones",
+      restartTitle: "¿Empezar de nuevo el historial de versiones?",
+      restartText:
+        "El archivo dañado se queda al lado con un nombre nuevo, no se borra nada. El blueprint empieza con su estado actual como versión 1; después HomeAce ya no muestra las versiones anteriores. Las copias congeladas y las automatizaciones que las usan siguen funcionando.",
+      restartConfirm: "Empezar de nuevo",
+      restarted: "Historial de versiones empezado de nuevo. El archivo dañado se guarda al lado.",
       noUsers: "ninguna automatización",
       users: "1 automatización | {count} automatizaciones",
       ownFile: "archivo propio {file}",

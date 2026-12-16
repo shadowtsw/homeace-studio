@@ -213,6 +213,10 @@ export const CATALOG_ES: Catalog = {
   BLUEPRINT_NOT_USED: "“{entityId}” no está hecho a partir de un blueprint.",
   BLUEPRINT_VALUES_SAVED: "Valores guardados.",
   BLUEPRINT_VERSION_INVALID: "No se puede cambiar a la versión {number}.",
+  BLUEPRINT_VERSIONS_BROKEN:
+    "El archivo de versiones de este blueprint está dañado ({file}). El blueprint y sus automatizaciones siguen funcionando; solo se podrá guardar cuando empieces de nuevo el historial en la pestaña «Versiones».",
+  BLUEPRINT_VERSIONS_RESTARTED:
+    "Historial de versiones empezado de nuevo. El archivo dañado se guarda al lado.",
   BLUEPRINT_VERSION_SAVED: "Nueva versión guardada.",
   BLUEPRINT_MOVED: "Cambiado.",
   BLUEPRINT_ADOPTED: "Cambiado.",

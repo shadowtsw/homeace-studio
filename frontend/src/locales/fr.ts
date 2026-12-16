@@ -2325,6 +2325,12 @@ const fr: MessageSchema = {
       copyUnused:
         "La version {number} n’est plus utilisée. Son fichier est encore dans Home Assistant.",
       removeCopy: "Supprimer le fichier",
+      restart: "Recommencer l’historique des versions",
+      restartTitle: "Recommencer l’historique des versions ?",
+      restartText:
+        "Le fichier endommagé reste à côté sous un nouveau nom, rien n’est supprimé. Le blueprint repart de son état actuel comme version 1 ; HomeAce n’affiche plus les anciennes versions ensuite. Les copies figées et les automatisations qui les utilisent continuent de fonctionner.",
+      restartConfirm: "Recommencer",
+      restarted: "Historique des versions recommencé. Le fichier endommagé est conservé à côté.",
       noUsers: "aucune automatisation",
       users: "1 automatisation | {count} automatisations",
       ownFile: "fichier propre {file}",

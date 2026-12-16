@@ -211,6 +211,8 @@ export const MESSAGE_ID = {
   blueprintNotUsed: "BLUEPRINT_NOT_USED",
   blueprintValuesSaved: "BLUEPRINT_VALUES_SAVED",
   blueprintVersionInvalid: "BLUEPRINT_VERSION_INVALID",
+  blueprintVersionsBroken: "BLUEPRINT_VERSIONS_BROKEN",
+  blueprintVersionsRestarted: "BLUEPRINT_VERSIONS_RESTARTED",
   blueprintVersionSaved: "BLUEPRINT_VERSION_SAVED",
   blueprintMoved: "BLUEPRINT_MOVED",
   blueprintAdopted: "BLUEPRINT_ADOPTED",

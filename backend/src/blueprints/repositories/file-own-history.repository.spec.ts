@@ -8,6 +8,7 @@ import { Logger } from "@nestjs/common";
 
 import type { Recipe } from "../../core/blueprints/recipe/recipe";
 import { addOwnVersion } from "../own/own-history";
+import { OwnHistoryBrokenError } from "../own/own-history-broken.error";
 import { FileOwnHistoryRepository } from "./own-history.repository";
 
 const RECIPE = { name: "Bad komplett" } as Recipe;
@@ -90,5 +91,75 @@ describe("FileOwnHistoryRepository", () => {
 
   it("lists nothing while the folder does not exist yet", async () => {
     expect(await new FileOwnHistoryRepository(join(dir, "missing")).list("automation")).toEqual([]);
+  });
+
+  describe("a history file that cannot be read (finding 6 v2)", () => {
+    const fileOf = (path: string) =>
+      `automation-${Buffer.from(path).toString("base64url")}.json.gz`;
+    const day = () => new Date("2026-12-16T10:00:00Z");
+
+    async function withBroken(path: string): Promise<FileOwnHistoryRepository> {
+      await writeFile(join(dir, fileOf(path)), Buffer.from("{"));
+      jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+      return new FileOwnHistoryRepository(dir, undefined, day);
+    }
+
+    afterEach(() => jest.restoreAllMocks());
+
+    it("names the file when reading or saving, and never writes over it", async () => {
+      const repository = await withBroken("homeace/bad.yaml");
+
+      const read = repository.read(keyOf("homeace/bad.yaml"));
+      await expect(read).rejects.toBeInstanceOf(OwnHistoryBrokenError);
+      await expect(read).rejects.toMatchObject({ file: fileOf("homeace/bad.yaml") });
+      await expect(addVersion(repository, "homeace/bad.yaml")).rejects.toBeInstanceOf(
+        OwnHistoryBrokenError,
+      );
+      expect(await readFile(join(dir, fileOf("homeace/bad.yaml")))).toEqual(Buffer.from("{"));
+    });
+
+    it("gives a frozen copy of it no history of its own; other blueprints save as before", async () => {
+      const repository = await withBroken("homeace/bad.yaml");
+
+      for (const copy of ["homeace/bad_v2.yaml", "homeace/bad_v3_2.yaml"]) {
+        await expect(addVersion(repository, copy)).rejects.toMatchObject({
+          file: fileOf("homeace/bad.yaml"),
+        });
+      }
+      await addVersion(repository, "homeace/bad_other.yaml");
+      await addVersion(repository, "homeace/other.yaml");
+      expect(await readdir(dir)).not.toContain(fileOf("homeace/bad_v2.yaml"));
+    });
+
+    it("keeps it aside on a restart, with a counter on the same day; then it saves anew", async () => {
+      const repository = await withBroken("homeace/bad.yaml");
+      const kept = `${fileOf("homeace/bad.yaml")}.broken-2026-12-16`;
+
+      expect(await repository.restart(keyOf("homeace/bad.yaml"))).toBe(kept);
+      await writeFile(join(dir, fileOf("homeace/bad.yaml")), Buffer.alloc(0));
+      expect(await repository.restart(keyOf("homeace/bad.yaml"))).toBe(`${kept}-2`);
+
+      expect(await readFile(join(dir, kept))).toEqual(Buffer.from("{"));
+      expect(await readFile(join(dir, `${kept}-2`))).toEqual(Buffer.alloc(0));
+      await addVersion(repository, "homeace/bad.yaml");
+      await addVersion(repository, "homeace/bad_v2.yaml");
+      expect(await repository.read(keyOf("homeace/bad.yaml"))).toMatchObject({
+        versions: [{ number: 1 }],
+      });
+      expect((await repository.list("automation")).map((item) => item.path).sort()).toEqual([
+        "homeace/bad.yaml",
+        "homeace/bad_v2.yaml",
+      ]);
+    });
+
+    it("touches nothing on a restart of a history that can be read or is not there", async () => {
+      const repository = new FileOwnHistoryRepository(dir, undefined, day);
+      await addVersion(repository, "homeace/a.yaml");
+      const before = await readdir(dir);
+
+      expect(await repository.restart(keyOf("homeace/a.yaml"))).toBeNull();
+      expect(await repository.restart(keyOf("homeace/none.yaml"))).toBeNull();
+      expect(await readdir(dir)).toEqual(before);
+    });
   });
 });

@@ -2270,6 +2270,12 @@ const en: MessageSchema = {
       keepNote: "Versions an automation runs on are always kept; of the others, the last {max}.",
       copyUnused: "Version {number} is no longer used. Its file is still in Home Assistant.",
       removeCopy: "Remove file",
+      restart: "Start version history anew",
+      restartTitle: "Start the version history anew?",
+      restartText:
+        "The damaged file stays next to it under a new name, nothing is deleted. The blueprint starts with its current state as version 1; HomeAce no longer shows the older versions afterwards. Frozen copies and the automations on them keep running.",
+      restartConfirm: "Start anew",
+      restarted: "Version history started anew. The damaged file is kept next to it.",
       noUsers: "no automation",
       users: "1 automation | {count} automations",
       ownFile: "own file {file}",

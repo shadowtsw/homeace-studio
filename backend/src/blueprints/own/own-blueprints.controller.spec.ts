@@ -1,6 +1,7 @@
 import { OwnBlueprintsController } from "./own-blueprints.controller";
 import { DEFAULT_COPY_LANGUAGE } from "./frozen-copy";
 import type { OwnBlueprintsService } from "./own-blueprints.service";
+import type { OwnHistoryRestartService } from "./own-history-restart.service";
 
 const anna = { id: "u1", name: "anna" };
 
@@ -16,8 +17,12 @@ function setup() {
     moveFlow: jest.fn().mockResolvedValue({}),
     adoptFlow: jest.fn().mockResolvedValue({}),
   };
-  const controller = new OwnBlueprintsController(service as unknown as OwnBlueprintsService);
-  return { service, controller };
+  const restarts = { restart: jest.fn().mockResolvedValue({ keptAs: null }) };
+  const controller = new OwnBlueprintsController(
+    service as unknown as OwnBlueprintsService,
+    restarts as unknown as OwnHistoryRestartService,
+  );
+  return { service, controller, restarts };
 }
 
 const recipe = { name: "Mine" };
@@ -142,5 +147,13 @@ describe("OwnBlueprintsController", () => {
         user: undefined,
       });
     });
+  });
+
+  it("starts the version history anew by the blueprint, never by a file name (finding 6 v2)", async () => {
+    const { controller, restarts } = setup();
+
+    await controller.restart(ref);
+
+    expect(restarts.restart).toHaveBeenCalledWith(ref);
   });
 });

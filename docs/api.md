@@ -1182,6 +1182,17 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
 - `GET /api/blueprints/own/behind?domain&path` → `[{ entityId, number, missing, unused }]` for each
   automation on an older version (a frozen copy): the version it runs on, and, against the newest,
   the same `missing` / `unused` as `/own/plan`. Saves no blueprint.
+- **A version file that cannot be read** (empty, cut off, no gzip, no history of this blueprint
+  inside): every call that needs the history (`/own/versions`, `/own/version`, `/own/behind`,
+  `/own/plan`, `PUT /own`, moving, adopting, deleting, and a frozen copy of it that would get a
+  history of its own) answers `409 BLUEPRINT_VERSIONS_BROKEN` with `params.file` (the file's name
+  in `blueprint-versions`). Nothing overwrites it (review 16.12., finding 6 v2).
+- `POST /api/blueprints/own/versions/restart` `{ domain, path }` ("Versionsgeschichte neu beginnen")
+  keeps an unreadable version file aside as `<name>.broken-<YYYY-MM-DD>` (`-2`, `-3` … on the same
+  day), never deletes it; the next call starts a new history from the main file as it is
+  (`BLUEPRINT_VERSIONS_RESTARTED`) → `{ keptAs }`, `null` when the history could be read or was not
+  there (nothing changes; always in the demo). The file name comes from the repository, never from
+  the request; `400 BLUEPRINT_PATH_INVALID` for a path HomeAce may not write in `homeace/`.
 - **Note: these three GETs can write.** `/own/versions`, `/own/version` and `/own/behind` read the
   version history of an own main file (`requireMainHistory`). An own blueprint without one (made
   outside HomeAce, or before HomeAce kept versions) gets its history file on the first such call,

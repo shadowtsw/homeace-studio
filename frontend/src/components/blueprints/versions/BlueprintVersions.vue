@@ -3,6 +3,11 @@
     <p v-if="!read || read.status === 'loading'" class="blueprint-versions__note">
       {{ t("versions.loading") }}
     </p>
+    <VersionsBrokenNote
+      v-else-if="read.status === 'error' && isVersionsBroken(read.error)"
+      :target="target"
+      :error="read.error"
+    />
     <p v-else-if="read.status === 'error'" class="blueprint-versions__note">
       {{ messages.textFor({ error: read.error, fallback: t("versions.loadFailed") }) }}
     </p>
@@ -68,9 +73,12 @@ import {
   type BlueprintRef,
   type OwnVersionRow,
 } from "@/services/blueprintsService";
+import { isVersionsBroken } from "@/services/ownHistoryService";
 import type { Version } from "@/services/versionsService";
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
+
+import VersionsBrokenNote from "./VersionsBrokenNote.vue";
 
 /** Versions without a frozen copy the backend keeps per blueprint (`own-history.ts`). */
 const MAX_OWN_VERSIONS = 30;

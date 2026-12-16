@@ -2298,6 +2298,12 @@ export default {
       copyUnused:
         "Version {number} wird nicht mehr benutzt. Ihre Datei liegt noch in Home Assistant.",
       removeCopy: "Datei entfernen",
+      restart: "Versionsgeschichte neu beginnen",
+      restartTitle: "Versionsgeschichte neu beginnen?",
+      restartText:
+        "Die beschädigte Datei bleibt unter neuem Namen daneben liegen, nichts wird gelöscht. Die Blueprint beginnt mit ihrem jetzigen Stand als Version 1; die älteren Versionen zeigt HomeAce danach nicht mehr. Eingefrorene Kopien und die Automationen darauf laufen weiter.",
+      restartConfirm: "Neu beginnen",
+      restarted: "Versionsgeschichte neu begonnen. Die beschädigte Datei liegt daneben.",
       noUsers: "keine Automation",
       users: "1 Automation | {count} Automationen",
       ownFile: "eigene Datei {file}",
