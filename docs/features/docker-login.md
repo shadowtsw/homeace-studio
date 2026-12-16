@@ -5,8 +5,8 @@ ingress in front, so nobody logs it in. With `HOMEACE_URL` set, the backend asks
 Home Assistant**: HA's own login page, HA's users, only admins. Planned as part of the Docker
 installation (internal pool #25, packages 1–7); this page covers what is built.
 
-**Status: backend (package 2) and page (package 3).** Image, compose template, guide and the lab with a
-real proxy follow (packages 4–7). The app inside HA, the demo and local development are not touched:
+**Status: backend (package 2), page (package 3) and the protection around it (package 4).** Texts and
+differences, image, compose template, guide and the lab with a real proxy follow (packages 5–7). The app inside HA, the demo and local development are not touched:
 there is no `HOMEACE_URL`, or the Supervisor token / demo turns it off; the page then gets a 404 from
 `GET /api/auth/session` and changes nothing.
 
@@ -66,6 +66,42 @@ Abmelden (Settings → Über) ── "Ungespeicherte Änderungen" first (useUnsa
 Everything after the guard reads the user from the same headers ingress sets inside HA
 (`preferences/ha-user.ts`), so preferences, themes and formulas follow the HA user as in the app.
 
+## Protection around it (package 4)
+
+Decided 01.12. (protections a–i) and 15.12. (warning for http). Every refusal says why in the log.
+
+```text
+start (main.ts)
+   checkOpenWithoutLogin: no login and listening beyond this computer → no start (a)
+     way out: HOMEACE_URL, or HOMEACE_LOCAL_ONLY=true with the port on 127.0.0.1 (compose "ha", lab)
+   plainHttpWarning: HOMEACE_URL over http outside the home network → warning (i)
+   readHaToken: HA_TOKEN or HA_TOKEN_FILE (a Docker secret), not both, the file holds only the token (g)
+every request (login mode, in this order)
+   createOwnAddressGuard: Host must be HOMEACE_URL's (d) · a change must come from its own page (c)
+     → 403 text/plain, one log line per refused value (20 at most)
+   securityHeaders: CSP, no frame around HomeAce, nosniff, referrer same-origin (e)
+   createSessionGuard: both halves (package 2)
+towards HA (outside HA only)
+   HaTokenGate: HA refused HA_TOKEN (WS auth_invalid or REST 401) → nothing goes to HA for 5 min,
+     answers 503 HA_TOKEN_REFUSED, one log line with the way out (restart after fixing the token)
+```
+
+- **Ways out when a setting locks out.** A wrong `HOMEACE_URL` or a proxy that changes the Host header:
+  the browser shows "does not answer under this address", the log names the name asked and the one
+  set; fix `HOMEACE_URL` (or let the proxy pass the Host header on) and restart. A wrong token: the
+  log says so once, HomeAce tries again after 5 minutes on its own, a restart tries at once.
+- **The CSP** allows scripts and workers only from HomeAce itself (no inline script, no eval; vue-i18n
+  compiles without eval), inline styles (Vue `style` attributes, the code editor's style elements),
+  and `connect-src https: http:` because a blueprint link is fetched by the browser itself, without
+  cookies. A new way to load code (a CDN, an inline script) is blocked in the container: add it here
+  or, better, bundle it.
+- **The app inside HA keeps none of this**: it is shown in HA's frame (`frame-ancestors` would break it)
+  and the Supervisor's token is never wrong for long; the gate is off there.
+- **HOMEACE_LOCAL_ONLY is a promise of the person running it**: inside a container HomeAce listens on
+  every address and cannot see how Docker publishes the port. With the flag the "local" guard applies
+  (localhost and IP addresses only, changes only from the own page), but an IP from the home network
+  would get in if the port were published as `8099:8099`; the start log says so.
+
 ## Rules
 
 - **Two halves.** Browsers do not keep cookies apart by port: another service on the same host could
@@ -103,6 +139,12 @@ Everything after the guard reads the user from the same headers ingress sets ins
 | Cookies (read without a parser, set) | `backend/src/auth/auth-cookies.ts` |
 | HA's side: `/auth/token`, `/auth/revoke`, WS `auth/current_user` | `backend/src/auth/repositories/http-ha-login.repository.ts` |
 | Guard in front of `/api` | `backend/src/auth/session-guard.ts`, installed in `main.ts` for `requestGuard() === "login"` |
+| Own host name and origin (c, d) | `backend/src/auth/own-address-guard.ts` |
+| CSP and other browser rules (e) | `backend/src/auth/security-headers.ts` |
+| Warning for http outside the home network (i) | `backend/src/auth/plain-http-warning.ts` |
+| No start open to the network without a login (a), `HOMEACE_LOCAL_ONLY` | `backend/src/ha/open-without-login.ts` |
+| Token from a file (g) | `backend/src/ha/ha-token-file.ts` |
+| Leave HA alone after a refused token | `backend/src/ha/ha-token-gate.ts`, shared by `ha-connection.service.ts` and `ha-rest.service.ts` (`ha.module.ts`) |
 | Behaviour against a real HA (12 checks) | internal tool `Werkzeuge/anmelde-probe` |
 | Page: session check, key half, header | `frontend/src/services/session.ts`, `services/api.ts` |
 | Page: what the guard said → top bar | `frontend/src/services/authWatch.ts`, `stores/authStore.ts`, `components/layout/AppTopBar.vue` |

@@ -233,6 +233,9 @@ async function startApp({ appImage, token }) {
     `HA_TOKEN=${token}`,
     "-e",
     "HOMEACE_DEMO=false",
+    // No login in the lab: the image refuses to start without it unless told (open-without-login.ts)
+    "-e",
+    "HOMEACE_LOCAL_ONLY=true",
   ];
   docker([
     "run",

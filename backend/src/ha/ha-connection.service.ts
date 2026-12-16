@@ -3,8 +3,10 @@ import { Inject, Injectable, Logger, type OnModuleDestroy } from "@nestjs/common
 import { requireWholeCharacters } from "src/common/utils/half-character";
 import { HaAnswerTooLargeError } from "./ha-answer-too-large.error";
 import { HaCommandError } from "./ha-command.error";
+import type { HaMessage, PendingRequest, SnapshotWaiter } from "./ha-connection.types";
 import type { HaEndpoint } from "./ha-endpoint";
 import { HaTimeoutError } from "./ha-timeout.error";
+import { HaTokenGate } from "./ha-token-gate";
 import {
   HA_ANSWER_MAX_BYTES,
   HA_COMMAND,
@@ -16,31 +18,6 @@ import {
   HA_UNKNOWN_ERROR_CODE,
 } from "./ha.constants";
 import type { HaEvent } from "./ha.types";
-
-type HaMessage = {
-  type: string;
-  id?: number;
-  success?: boolean;
-  result?: unknown;
-  error?: { code?: string; message?: string };
-  event?: HaEvent;
-  ha_version?: string;
-  message?: string;
-};
-
-type PendingRequest = {
-  type: string;
-  maxAnswerBytes: number;
-  resolve: (result: unknown) => void;
-  reject: (error: Error) => void;
-  timer: NodeJS.Timeout;
-};
-
-type SnapshotWaiter = {
-  type: string;
-  deliver: (event: unknown) => void;
-  fail: (error: Error) => void;
-};
 
 /**
  * HA writes the id first in every answer and event (`{"id":12,"type":"result",…}`), so the head
@@ -106,7 +83,11 @@ export class HaConnectionService implements OnModuleDestroy {
   private isShuttingDown = false;
   private nextId = 1;
 
-  constructor(@Inject(HA_ENDPOINT) private readonly endpoint: HaEndpoint) {}
+  /** @param tokenGate - Shared with HaRestService; after a refused token HA is left alone a while. */
+  constructor(
+    @Inject(HA_ENDPOINT) private readonly endpoint: HaEndpoint,
+    private readonly tokenGate = new HaTokenGate(false),
+  ) {}
 
   /**
    * Sends one command and resolves with its `result`.
@@ -242,6 +223,7 @@ export class HaConnectionService implements OnModuleDestroy {
   }
 
   private ensureConnected(): Promise<void> {
+    this.tokenGate.assertOpen();
     this.connection ??= this.connect();
     return this.connection;
   }
@@ -298,6 +280,7 @@ export class HaConnectionService implements OnModuleDestroy {
         onLoggedIn();
         return;
       case HA_MESSAGE.authInvalid:
+        this.tokenGate.refused(message.message ?? HA_MESSAGE.authInvalid);
         onLoginFailed(new Error(`Home Assistant rejected the token: ${message.message ?? ""}`));
         return;
       case HA_MESSAGE.result:
@@ -410,10 +393,14 @@ export class HaConnectionService implements OnModuleDestroy {
 
     if (this.isShuttingDown || this.reconnectTimer || !hasSubscriptions) return;
 
-    this.reconnectTimer = setTimeout(() => {
-      this.reconnectTimer = null;
-      void this.resubscribeAll();
-    }, HA_RECONNECT_DELAY_MS);
+    // After a refused token not before the wait is over (ha-token-gate.ts)
+    this.reconnectTimer = setTimeout(
+      () => {
+        this.reconnectTimer = null;
+        void this.resubscribeAll();
+      },
+      Math.max(HA_RECONNECT_DELAY_MS, this.tokenGate.waitMs()),
+    );
   }
 
   /** Sends every subscription again; stops at the first failure, which schedules the next try. */

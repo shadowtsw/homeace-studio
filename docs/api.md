@@ -36,8 +36,15 @@ In HomeAce's own container (`HOMEACE_URL` set, [features/docker-login.md](featur
 every route except `/api/auth/*` needs a session (cookie `homeace_session` and header
 `x-homeace-session`): without one the answer is `401 AUTH_REQUIRED` ("Bitte melde dich mit Home
 Assistant an."), and while a due recheck cannot reach HA `503 AUTH_HA_UNREACHABLE` ("Home Assistant
-ist gerade nicht erreichbar, um deine Anmeldung zu bestätigen. …"). Inside HA (ingress) neither is
-ever sent.
+ist gerade nicht erreichbar, um deine Anmeldung zu bestätigen. …"). Before any of that, a request
+under another host name than `HOMEACE_URL`'s, or a change (not GET/HEAD/OPTIONS) from another page,
+gets `403` with a plain text, not the envelope (`auth/own-address-guard.ts`). Inside HA (ingress) none
+of these is ever sent.
+
+Outside HA, after HA refused `HA_TOKEN` (WebSocket `auth_invalid` or REST 401), every route that needs
+HA answers `503 HA_TOKEN_REFUSED` for 5 minutes without asking HA ("Home Assistant hat den
+Zugangsschlüssel von HomeAce (HA_TOKEN) abgelehnt. …", `ha/ha-token-gate.ts`), so HA does not ban
+HomeAce's address.
 
 Every request body has 100 KB at most (`API_BODY_LIMIT` in `main.ts`); beyond it the answer is
 `413 PAYLOAD_TOO_LARGE`. Client errors of the body parsers keep their status and are not logged as

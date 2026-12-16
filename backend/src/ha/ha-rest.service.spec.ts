@@ -1,5 +1,6 @@
 import { HaRestError, HaRestService } from "./ha-rest.service";
 import { HaTimeoutError } from "./ha-timeout.error";
+import { HaTokenGate, HaTokenRejectedError } from "./ha-token-gate";
 
 const ENDPOINT = {
   restUrl: "http://ha.local:8123/api",
@@ -96,5 +97,25 @@ describe("HaRestService", () => {
     fetchMock.mockRejectedValue(refused);
 
     await expect(service.get("config/x")).rejects.toBe(refused);
+  });
+
+  it("after a 401 asks HA nothing more for a while (outside HA), so HA does not ban HomeAce", async () => {
+    const guarded = new HaRestService(
+      ENDPOINT,
+      new HaTokenGate(true, { error: jest.fn() } as never),
+    );
+    fetchMock.mockImplementation(() => Promise.resolve(answer(401, { message: "Unauthorized" })));
+
+    await expect(guarded.get("config/x")).rejects.toBeInstanceOf(HaRestError);
+    await expect(guarded.get("config/y")).rejects.toBeInstanceOf(HaTokenRejectedError);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("without an active gate (the app inside HA) keeps asking after a 401, as before", async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(answer(401, { message: "Unauthorized" })));
+
+    await expect(service.get("config/x")).rejects.toBeInstanceOf(HaRestError);
+    await expect(service.get("config/y")).rejects.toBeInstanceOf(HaRestError);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

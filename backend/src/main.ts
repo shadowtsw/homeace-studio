@@ -7,8 +7,12 @@ import { getHeapStatistics } from "node:v8";
 
 import { API_BODY_LIMIT, API_PREFIX, APP_ENV, DEFAULT_PORT } from "./app.constants";
 import { AppModule } from "./app.module";
+import type { AuthConfig } from "./auth/auth-config";
 import { AUTH_CONFIG } from "./auth/auth.constants";
 import { AuthService } from "./auth/auth.service";
+import { createOwnAddressGuard } from "./auth/own-address-guard";
+import { plainHttpWarning } from "./auth/plain-http-warning";
+import { securityHeaders } from "./auth/security-headers";
 import { createSessionGuard } from "./auth/session-guard";
 import { refuseBodyOverShape } from "./blueprints/blueprint-body-shape";
 import { BLUEPRINT_BODY_LIMIT, BLUEPRINTS_ROUTE } from "./blueprints/blueprints.constants";
@@ -21,6 +25,11 @@ import { HA_ENDPOINT, HA_ENV, LISTEN_HOST } from "./ha/ha.constants";
 import type { HaEndpoint } from "./ha/ha-endpoint";
 import { createIngressOnly } from "./ha/ingress-only";
 import { localOnly } from "./ha/local-only";
+import {
+  checkOpenWithoutLogin,
+  LOCAL_ONLY_ENV,
+  OPEN_WITHOUT_LOGIN_TEXT,
+} from "./ha/open-without-login";
 import { isSupervisorTokenSet, REQUEST_GUARD_LOG, requestGuard } from "./ha/request-guard";
 
 async function bootstrap(): Promise<void> {
@@ -33,17 +42,32 @@ async function bootstrap(): Promise<void> {
   // First of all, so it stands before the UI's files and the API (ha/request-guard.ts)
   const isDemo = isDemoMode(config.get<string>(DEMO_ENV));
   const hasSupervisorToken = isSupervisorTokenSet(config.get<string>(HA_ENV.supervisorToken));
+  const authConfig = app.get<AuthConfig | null>(AUTH_CONFIG);
   const guard = requestGuard({
     isAddon: app.get<HaEndpoint>(HA_ENDPOINT).isAddon,
     isDemo,
     isIngressOnly: isEnvFlagOn(config.get<string>(INGRESS_ONLY_ENV)),
     hasSupervisorToken,
-    hasLogin: app.get(AUTH_CONFIG) !== null,
+    hasLogin: authConfig !== null,
   });
+  // Never open to the network without a login (protection a); throws before anything listens
+  const openWithoutLogin = checkOpenWithoutLogin({
+    guard,
+    listenHost: app.get<string | null>(LISTEN_HOST),
+    isLocalOnlyConfirmed: isEnvFlagOn(config.get<string>(LOCAL_ONLY_ENV)),
+  });
+  if (openWithoutLogin === "confirmed")
+    new Logger("Bootstrap").warn(OPEN_WITHOUT_LOGIN_TEXT.confirmed);
+
   if (guard === "ingress") {
     app.use(createIngressOnly());
-  } else if (guard === "login") {
+  } else if (guard === "login" && authConfig) {
+    // Own address first (protections c, d), then the browser rules (e), then the session
+    app.use(createOwnAddressGuard(authConfig.clientId));
+    app.use(securityHeaders);
     app.use(createSessionGuard(app.get(AuthService)));
+    const httpWarning = plainHttpWarning(authConfig.clientId);
+    if (httpWarning) new Logger("Bootstrap").warn(httpWarning);
   } else if (guard === "local") {
     app.use(localOnly);
   }

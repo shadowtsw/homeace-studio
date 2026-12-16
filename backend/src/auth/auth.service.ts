@@ -139,7 +139,8 @@ export class AuthService {
 
   /**
    * The session of the cookie alone, for the page to fetch its key half. Another page cannot read
-   * that answer (same-origin policy), and the session guard checks the host.
+   * that answer (same-origin policy), and own-address-guard.ts refuses any other host name (DNS
+   * rebinding).
    */
   sessionByCookie(id: string): AuthSession | null {
     return this.sessions.find({ id, now: this.clock.now() });

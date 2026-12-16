@@ -22,6 +22,8 @@ export const CATALOG_DE: Catalog = {
   AUTH_REQUIRED: "Bitte melde dich mit Home Assistant an.",
   AUTH_HA_UNREACHABLE:
     "Home Assistant ist gerade nicht erreichbar, um deine Anmeldung zu bestätigen. Versuche es gleich noch einmal.",
+  HA_TOKEN_REFUSED:
+    "Home Assistant hat den Zugangsschlüssel von HomeAce (HA_TOKEN) abgelehnt. HomeAce fragt erst in ein paar Minuten wieder. Prüfe den Schlüssel und starte HomeAce neu.",
 
   INVALID_VALUE: "Ungültiger Wert.",
   IS_NOT_EMPTY: "Darf nicht leer sein.",

@@ -28,6 +28,8 @@ export const MESSAGE_ID = {
   authRequired: "AUTH_REQUIRED",
   /** HomeAce in its own container: HA could not be asked to confirm the login (503). */
   authHaUnreachable: "AUTH_HA_UNREACHABLE",
+  /** Outside HA: HA refused HA_TOKEN a short while ago, HomeAce waits before asking again (503). */
+  haTokenRefused: "HA_TOKEN_REFUSED",
 
   // Validation constraints, used in `data.fields[].message`
   invalidValue: "INVALID_VALUE",
