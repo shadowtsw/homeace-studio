@@ -27,7 +27,7 @@ function expectRoundTrip(recipe: Recipe): void {
   expect(back.yaml).toBe(text);
 }
 
-const FIXTURES = ["motion-light.yaml", "cover-visible.yaml"].map((file) =>
+const FIXTURES = ["motion-light.yaml", "cover-visible.yaml", "share-contacts.yaml"].map((file) =>
   readFileSync(join(__dirname, "__fixtures__", file), "utf8"),
 );
 
@@ -73,6 +73,22 @@ describe("sharing an own blueprint: the round trip through the check of Blueprin
     ]);
     const evening = DEMO_BLUEPRINTS.find((item) => item.path === "homeace/evening_light.yaml");
     expect(privateBitsIn(recipeOf(evening?.yaml ?? "")).bits).toEqual([]);
+  });
+
+  it("names contacts, a notify service, a scene step and entity IDs anywhere (review 16.12.)", () => {
+    const { bits } = privateBitsIn(recipeOf(FIXTURES[2] ?? ""));
+    expect(bits.map((bit) => [bit.kind, bit.value])).toEqual([
+      [PRIVATE_KIND.notify, "notify.smtp_mail"],
+      [PRIVATE_KIND.contact, "max.mustermann@example.de"],
+      [PRIVATE_KIND.contact, "anna@mueller-family.de"],
+      [PRIVATE_KIND.contact, "123456789"],
+      [PRIVATE_KIND.notify, "notify.telegram_max"],
+      [PRIVATE_KIND.entity, "scene.evening_living_room"],
+      [PRIVATE_KIND.entity, "script.good_night"],
+      [PRIVATE_KIND.entity, "input_select.radio_station"],
+      [PRIVATE_KIND.contact, "tom@example.org"],
+      [PRIVATE_KIND.contact, "+49 170 1234567"],
+    ]);
   });
 
   it("names the file without its folder", () => {

@@ -63,7 +63,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | `visible` of inputs and sections (HA 2026.11): schema, combining, which inputs HA hides | `core/blueprints/import/visibility.ts` |
 | Reader: tree → model (inputs flat with section, places, formulas, unused, undefined) | `core/blueprints/import/readBlueprint.ts` |
 | Selector → field kind, thing filters (new `filter:` and old fields), matching against facts | `core/blueprints/import/selectors.ts` |
-| Recipe: from blueprint / automation, back to a blueprint tree, fill in, make / fix ingredients, things in a flow | `core/blueprints/recipe/recipe/recipe.ts` |
+| Recipe: from blueprint / automation, back to a blueprint tree, fill in, make / fix ingredients, things in a flow | `core/blueprints/recipe/recipe.ts` |
 | Where HA reads an entity ID in place of a value (`at`, `above`, `state` of an input helper, …) | `core/blueprints/form/entityValues.ts` |
 | Fill in like HA's `blueprint/substitute` (values, defaults, own keys on top) | `core/blueprints/form/substitute.ts` |
 | Formulas: variables a template reads, quoted entity → variable, bridges | `core/blueprints/import/formulas.ts` |
@@ -72,17 +72,17 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | Presets for a room, "Vorlage mit diesem Raum öffnen" (`openWithArea`) | `core/blueprints/form/prefill.ts` |
 | "Je nachdem" as one formula, the dialog's five kinds of sentence, reading its own formula back, "Ausprobieren" through the dry run | `core/blueprints/form/conditional.ts` |
 | Dry run of a blueprint automation; request for "Ergebnis jetzt" | `core/blueprints/form/blueprintDryRun.ts` |
-| YAML writer (no dependency); characters HA must never get raw (`HA_UNSAFE_TEXT`) | `core/blueprints/recipe/recipe/yamlWriter.ts` |
+| YAML writer (no dependency); characters HA must never get raw (`HA_UNSAFE_TEXT`) | `core/blueprints/recipe/yamlWriter.ts` |
 | Actions a blueprint calls (flow and defaults), powerful ones marked (for "Schau drauf") | `core/blueprints/import/flowActions.ts` |
 | The lines of "Schau drauf" (webhook, locks, alarm, doors, "all", powerful actions, formulas) and what a new version brings | `core/blueprints/import/haveALook.ts` |
 | Coverage of field kinds | `core/blueprints/import/coverage.ts` |
 | HA versions compared (`homeassistant: min_version` against the running HA; release, beta, rc, dev; unreadable compares to nothing) | `core/blueprints/import/haVersion.ts` (`compareHaVersions`, `needsNewerHa`) |
-| Own blueprint edits: fixed / optional / required, open and fix places, unused ingredients drop out | `core/blueprints/recipe/recipe/ownEdit.ts` |
-| Places for own steps in an own blueprint (0.17-Fund 15): make one from steps, add an empty one, back to fixed steps | `core/blueprints/recipe/recipe/ownEdit.ts` (`makeSlot`, `unmakeSlot`, `slotKeyOfStep`, `withValues`), `stores/ownBlueprintStore.ts` (`makeSlotAt`, `unmakeSlotAt`), `composables/blueprints/useOwnSlots.ts` (menu entries, the second question), `utils/blueprints/slotNames.ts` (name from the branch), `composables/blueprints/useStepWords.ts` (step titles in texts) |
-| Before switching a flow onto its blueprint: same flow with these values? | `core/blueprints/recipe/recipe/adopt.ts` |
-| Sharing: what is personal ("Bevor es rausgeht"), the text that goes out, its file name | `core/blueprints/recipe/recipe/privateBits.ts`, `core/blueprints/recipe/recipe/share.ts` |
+| Own blueprint edits: fixed / optional / required, open and fix places, unused ingredients drop out | `core/blueprints/recipe/ownEdit.ts` |
+| Places for own steps in an own blueprint (0.17-Fund 15): make one from steps, add an empty one, back to fixed steps | `core/blueprints/recipe/ownEdit.ts` (`makeSlot`, `unmakeSlot`, `slotKeyOfStep`, `withValues`), `stores/ownBlueprintStore.ts` (`makeSlotAt`, `unmakeSlotAt`), `composables/blueprints/useOwnSlots.ts` (menu entries, the second question), `utils/blueprints/slotNames.ts` (name from the branch), `composables/blueprints/useStepWords.ts` (step titles in texts) |
+| Before switching a flow onto its blueprint: same flow with these values? | `core/blueprints/recipe/adopt.ts` |
+| Sharing: what is personal ("Bevor es rausgeht"), the text that goes out, its file name | `core/blueprints/recipe/privateBits.ts` (contacts, notify services, entity domains in `privateContacts.ts`), `core/blueprints/recipe/share.ts`; the icon per kind in `utils/blueprints/shareBits.ts` |
 | The source link as kept (`source_url`): http(s), without user, password, query, fragment; one rule for link, text, file and own blueprints | `core/blueprints/import/sourceUrl.ts` (`storedSourceUrl`) |
-| The card "Identität": limits, the source link as stored (http or https, the rule above) | `core/blueprints/recipe/recipe/identity.ts` |
+| The card "Identität": limits, the source link as stored (http or https, the rule above) | `core/blueprints/recipe/identity.ts` |
 | HA check probes: save, overwrite, frozen copy | `scripts/ha-check/checks-blueprints.mjs` |
 | Backend: list, read, check, import, delete | `backend/src/blueprints/blueprints.service.ts`, `blueprints.controller.ts` |
 | Backend: YAML reader with HA's rules, only `!input` | `backend/src/blueprints/check/ha-yaml.ts` |
@@ -146,7 +146,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | "Nur sichtbar, wenn …" of an ingredient (`visible`), in the tile's window | `utils/blueprints/visibleText.ts`, `IngredientWindow.vue` |
 | Drafts of own blueprints (B new, E existing): modes, words, flow changes, save, switch over | `stores/ownBlueprintStore.ts` |
 | B page ("Blueprint daraus machen"): name, recipe, save line, then "umstellen" | `components/blueprints/OwnBlueprintNew.vue` (opened from `EntryDetailHeader.vue` and the entry's context menu, shown by `StudioDetail.vue`) |
-| The order of the ingredients (Fund 22): tiles dragged within their group, "Nach vorne / Nach hinten" in a tile's menu | `useRecipePlaces.ts` (zones per group, line, menu), `RecipeCard.vue` (`data-reorder-group`), `utils/blueprints/tileOrder.ts` (place under the pointer, the move), `core/blueprints/recipe/recipe/ownEdit.ts` (`moveIngredient`), `ownBlueprintStore.moveTile` |
+| The order of the ingredients (Fund 22): tiles dragged within their group, "Nach vorne / Nach hinten" in a tile's menu | `useRecipePlaces.ts` (zones per group, line, menu), `RecipeCard.vue` (`data-reorder-group`), `utils/blueprints/tileOrder.ts` (place under the pointer, the move), `core/blueprints/recipe/ownEdit.ts` (`moveIngredient`), `ownBlueprintStore.moveTile` |
 | Editing on the recipe page: drag zones, "Fest eingestellt", window with mode switch, context menu on places | `RecipeView.vue` with `composables/blueprints/useRecipePlaces.ts` (modes, dragging, context menu) and `useRecipeFlowEdit.ts` (flow editor: changes, "Welche Zutat?", "Wert ändern"), `RecipeCard.vue`, `FixedTile.vue`, `IngredientWindow.vue`, `utils/blueprints/placeMenu.ts` |
 | Fixed values in the flow (chips with an editor; a value with two kinds as its fixed kind, R36-6: "unter 30" → number, "um 07:00:00" → time, several times and "ist / ist nicht" stay fixed; for a state the value editor of the recipe page says why, `isFixedState` → `FlowView` → `ChipEditorPopover` `note`, owner 13.12.), marker flow back to `!input` | `utils/blueprints/ownPlaces.ts` (`placeSelector`, `isFixedState`), `unmarkedFlow` in `utils/blueprints/recipeFlow.ts` |
 | The save line's list of changes | `utils/blueprints/ownChanges.ts`, `composables/blueprints/useOwnChangeText.ts` |
@@ -500,11 +500,18 @@ lines of open findings framed (`linesOf`), the four fields of "Identität", and 
 "Exportieren" (`downloadText`, `<file>.yaml` without the folder, `sharedFileName`). Nothing is sent to
 HomeAce's backend but the check; nothing is written.
 
-**Findings** (`core/blueprints/recipe/recipe/privateBits.ts`): fixed entity, device, area, floor and label IDs (in
+**Findings** (`core/blueprints/recipe/privateBits.ts`): fixed entity, device, area, floor and label IDs (in
 the flow, in defaults of ingredients, quoted or `states.x.y` in formulas), `person.*`, `zone.*` but
 `zone.home`, a registry ID (32 hex) under `entity_id` (device blocks keep those), helpers in place of a
 value (`at`, `after`, `before`, `above`, `below`, `state` of an input helper; R36-7: before, "Teilen" said
 "Nichts Persönliches gefunden" for `at: input_datetime.weckzeit`), `notify.mobile_app_*`, `webhook_id`, addresses (shown without query), coordinates, and
+(review 16.12., finding 4, `privateContacts.ts`) every other notify service but HA's general
+`notify.notify`, `notify.send_message`, `notify.persistent_notification` ("Eigener
+Benachrichtigungsdienst"); contacts ("Kontakt"): any text or number under `target`, `chat_id`, `to`,
+`email`, `phone_number` … inside a step's `data` (an entity ID there stays an entity), and e-mail
+addresses and phone numbers (`+49 …`, or a leading 0 and at least eight digits) in any text or words;
+the short scene step `- scene: scene.x`; an entity ID of any of HA's entity domains wherever it
+stands as a whole value (`fan.bad` under `variables`; a file name like `snapshot.jpg` is none). And
 keys: values under key names like `token` / `password` / `api_key`, keys in an address's query,
 `Bearer …`, and long runs mixing letters and digits (at least 24 characters, 4 changes between
 letters and digits, so names made of words stay out). Also the words of the blueprint and of its
@@ -912,7 +919,7 @@ in (one with a formula comes back reading a variable).
   2026.12.2): newer device blocks name the entity by registry ID (32 hex) under `entity_id`. A
   blueprint whose `device_id` is an ingredient but whose registry ID stays fixed switches the old
   entity, whatever device the automation chose, and HA reports nothing. So `thingsIn` leaves the
-  device of such a block fixed (`isPinnedDeviceBlock` in `core/blueprints/recipe/recipe/recipe.ts`) and the block
+  device of such a block fixed (`isPinnedDeviceBlock` in `core/blueprints/recipe/recipe.ts`) and the block
   says "Bleibt fest auf …" (`DisplayBlock.pinnedDevice`, only while making or editing). Own
   blueprints saved before this fix can still hold the trap (device as ingredient, registry ID fixed);
   they are not changed without a word. Swapping such a block for an entity block is a later topic.

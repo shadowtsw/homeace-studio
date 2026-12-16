@@ -2544,6 +2544,8 @@ const fr: MessageSchema = {
         person: "Personne",
         zone: "Zone",
         phone: "Téléphone",
+        notify: "Service de notification personnel",
+        contact: "Contact (e-mail, numéro, ID de chat)",
         webhook: "ID de webhook",
         url: "Adresse",
         coordinates: "Coordonnées",

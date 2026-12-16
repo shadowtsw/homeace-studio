@@ -6,13 +6,15 @@ import {
   SHARED_ENTITIES,
 } from "../../entityId";
 import { entityIdsAsValue, isEntityValueKey } from "../form/entityValues";
+import { contactsInText, isContactPlace, isThingText, notifyKindOf } from "./privateContacts";
 import type { Recipe } from "./recipe";
 import { isInputRef, isTemplate, walk } from "../import/tree";
 
 /**
  * "Bevor es rausgeht" (0.17, sharing an own blueprint): what in a blueprint belongs to one home and
  * should not leave it unseen. Fixed IDs of things, people and zones, the phone of a notification,
- * webhook IDs, addresses, coordinates and text that looks like a key. Lines, no verdict: the user
+ * notify services and contacts (`privateContacts.ts`), webhook IDs, addresses, coordinates and text
+ * that looks like a key. Lines, no verdict: the user
  * makes each one an ingredient or lets it go on purpose. `haveALook` answers another question (what
  * a blueprint from outside may do); this one looks at what goes out.
  */
@@ -27,6 +29,10 @@ export const PRIVATE_KIND = {
   zone: "zone",
   /** `notify.mobile_app_<phone>`: names one person's phone. */
   phone: "phone",
+  /** Any other notify service of the home's own (`notify.telegram_max`). */
+  notify: "notify",
+  /** How a person is reached: an e-mail address, a phone number, a chat ID. */
+  contact: "contact",
   webhook: "webhook",
   url: "url",
   coordinates: "coordinates",
@@ -81,11 +87,12 @@ const ID_KEYS: Record<string, PrivateKind> = {
   area_id: PRIVATE_KIND.area,
   floor_id: PRIVATE_KIND.floor,
   label_id: PRIVATE_KIND.label,
+  // The short scene step, `- scene: scene.x`
+  scene: PRIVATE_KIND.entity,
 };
 const ACTION_KEYS: ReadonlySet<string> = new Set(["action", "service"]);
 /** Where HA keeps a block's own name, which HomeAce shows as its description. */
 const DESCRIPTION_KEY = "alias";
-const PHONE = /^notify\.mobile_app_[a-z0-9_]+$/;
 const COORDINATE_KEYS: ReadonlySet<string> = new Set(["latitude", "longitude"]);
 const URL = /\bhttps?:\/\/[^\s'"<>`{}|\\^]+/gi;
 /** A key whose value is a secret: `token`, `api_key`, `password`, `client_secret`, `bearer` … */
@@ -164,6 +171,14 @@ function walkTree(tree: unknown, whereOf: (path: string) => PrivateWhere, add: A
       return false;
     }
 
+    // Whom a message goes to: an address, a number, a chat ID (finding 4); an entity stays one
+    if (isContactPlace(path) && (typeof value === "string" || typeof value === "number")) {
+      const text = String(value);
+      const kind = isThingText(text) ? kindOfEntity(text) : PRIVATE_KIND.contact;
+      if (text !== "") add({ kind, value: text, where, isFormula: false, isStrong: false });
+      return;
+    }
+
     // A helper in place of a value (R36-7): `at: input_datetime.x`, `above: input_number.x`; in a
     // list of times each one on its own
     if (isEntityValueKey(key)) {
@@ -189,8 +204,9 @@ function walkTree(tree: unknown, whereOf: (path: string) => PrivateWhere, add: A
       return false;
     }
 
-    if (ACTION_KEYS.has(key) && typeof value === "string" && PHONE.test(value.toLowerCase())) {
-      add({ kind: PRIVATE_KIND.phone, value, where, isFormula: false, isStrong: false });
+    const notify = ACTION_KEYS.has(key) && typeof value === "string" ? notifyKindOf(value) : null;
+    if (notify) {
+      add({ kind: notify, value: String(value), where, isFormula: false, isStrong: false });
       return;
     }
     if (key === "webhook_id" && typeof value === "string" && value !== "") {
@@ -251,6 +267,9 @@ function scanText({
     add({ kind: PRIVATE_KIND.secret, value: match[1] ?? "", where, isFormula, isStrong: true });
     rest = rest.replace(match[0], " ");
   }
+  for (const contact of contactsInText(rest)) {
+    add({ kind: PRIVATE_KIND.contact, value: contact, where, isFormula, isStrong: false });
+  }
   for (const match of rest.matchAll(RANDOM_RUN)) {
     if (looksRandom(match[0])) {
       add({ kind: PRIVATE_KIND.secret, value: match[0], where, isFormula, isStrong: true });
@@ -268,23 +287,6 @@ function scanWords(text: string, where: PrivateWhere, add: Add): void {
     }
   }
 }
-
-/** Domains whose IDs in plain words are surely things of the home (not "z.B." or "v1.2"). */
-const PERSONAL_DOMAINS: ReadonlySet<string> = new Set([
-  "person",
-  "zone",
-  "device_tracker",
-  "light",
-  "switch",
-  "sensor",
-  "binary_sensor",
-  "cover",
-  "lock",
-  "climate",
-  "media_player",
-  "camera",
-  "alarm_control_panel",
-]);
 
 /** The values of a query that carry a key (`?token=…&user=…` → the token). */
 function secretsInAddress(address: string): string[] {
@@ -324,11 +326,6 @@ function idsOf(value: unknown): string[] {
     (id): id is string =>
       typeof id === "string" && id !== "" && id !== "all" && !isTemplate(id) && isPersonal(id),
   );
-}
-
-/** An entity ID of a domain that surely names a thing of the home (not "z.B." or "v1.2"). */
-function isThingText(text: string): boolean {
-  return ENTITY_ID.test(text) && PERSONAL_DOMAINS.has(text.split(".")[0] ?? "") && isPersonal(text);
 }
 
 function isPersonal(id: string): boolean {

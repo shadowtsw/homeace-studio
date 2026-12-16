@@ -2515,6 +2515,8 @@ const ru: MessageSchema = {
         person: "Человек",
         zone: "Зона",
         phone: "Телефон",
+        notify: "Собственная служба уведомлений",
+        contact: "Контакт (e-mail, номер, ID чата)",
         webhook: "ID вебхука",
         url: "Адрес",
         coordinates: "Координаты",

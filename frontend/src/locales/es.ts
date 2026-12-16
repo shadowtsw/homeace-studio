@@ -2508,6 +2508,8 @@ const es: MessageSchema = {
         person: "Persona",
         zone: "Zona",
         phone: "Móvil",
+        notify: "Servicio de notificación propio",
+        contact: "Contacto (correo, número, ID de chat)",
         webhook: "ID de webhook",
         url: "Dirección",
         coordinates: "Coordenadas",

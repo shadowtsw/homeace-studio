@@ -2516,6 +2516,8 @@ export default {
         person: "Person",
         zone: "Zone",
         phone: "Handy",
+        notify: "Eigener Benachrichtigungsdienst",
+        contact: "Kontakt (E-Mail, Nummer, Chat-ID)",
         webhook: "Webhook-ID",
         url: "Adresse",
         coordinates: "Koordinaten",
