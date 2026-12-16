@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 
-import type { BlueprintDomain } from "../../core/blueprints/blueprintFormat";
+import type { BlueprintDomain } from "../../core/blueprints/import/blueprintFormat";
 import { HaConnectionService } from "../../ha/ha-connection.service";
 import { HA_COMMAND, HA_FLOW_ANSWER_MAX_BYTES } from "../../ha/ha.constants";
 import type {
@@ -66,5 +66,10 @@ export class HaBlueprintRepository implements BlueprintRepository {
       payload: { item_type: domain + RELATED_SUFFIX, item_id: path },
     });
     return related[domain] ?? [];
+  }
+
+  async haVersion(): Promise<string> {
+    const config = await this.ha.call<{ version?: unknown }>({ type: HA_COMMAND.getConfig });
+    return typeof config.version === "string" ? config.version : "";
   }
 }

@@ -1,8 +1,8 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
-import { FIELD_KIND, type BlueprintDomain, type Selector } from "@/core/blueprints/blueprintFormat";
-import { ownSourceUrl } from "@/core/blueprints/identity";
+import { FIELD_KIND, type BlueprintDomain, type Selector } from "@/core/blueprints/import/blueprintFormat";
+import { ownSourceUrl } from "@/core/blueprints/recipe/identity";
 import {
   dropUnused,
   editIngredient,
@@ -19,7 +19,7 @@ import {
   withValues,
   type IngredientMove,
   type PlaceMode,
-} from "@/core/blueprints/ownEdit";
+} from "@/core/blueprints/recipe/ownEdit";
 import {
   INGREDIENT_ROLE,
   recipeFromAutomation,
@@ -27,8 +27,8 @@ import {
   withThingsAsIngredients,
   type Ingredient,
   type Recipe,
-} from "@/core/blueprints/recipe";
-import { valueAt, type Raw } from "@/core/blueprints/tree";
+} from "@/core/blueprints/recipe/recipe";
+import { valueAt, type Raw } from "@/core/blueprints/import/tree";
 import { fetchFlow } from "@/services/editorService";
 import {
   adoptBlueprint,
@@ -85,7 +85,7 @@ type Fixed = { ingredient: Ingredient; paths: string[] };
 /** The fields of the card "Identität" (0.17, sharing question A). */
 export type IdentityField = "name" | "description" | "author" | "sourceUrl";
 
-/** The recipe as it is sent: the source link in its stored https form. */
+/** The recipe as it is sent: the source link in its stored form (storedSourceUrl). */
 function forSaving(recipe: Recipe): Recipe {
   const sourceUrl = ownSourceUrl(recipe.sourceUrl);
   return sourceUrl === null || sourceUrl === recipe.sourceUrl ? recipe : { ...recipe, sourceUrl };
@@ -342,7 +342,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     draft.recipe = editIngredient(plainCopy(draft.recipe), { key, name, description });
   }
 
-  /** A field of the card "Identität": the text as typed; the source is stored in its https form. */
+  /** A field of the card "Identität": the text as typed; the source is stored cut (storedSourceUrl). */
   function editIdentity(draft: OwnDraft, field: IdentityField, value: string): void {
     draft.recipe = { ...draft.recipe, [field]: value };
   }
@@ -540,7 +540,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     draft: OwnDraft,
     { stayOn = [] as string[], note = "", allowDrop = [] as number[] } = {},
   ): Promise<void> {
-    // The stored form of the source (https, no user, query or fragment), named under the field
+    // The stored form of the source (http(s), no user, query or fragment), named under the field
     draft.recipe = forSaving(draft.recipe);
     isSaving.value = true;
     let created: BlueprintRef | null = null;

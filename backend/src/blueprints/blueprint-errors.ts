@@ -1,7 +1,7 @@
 import { BadRequestException, UnprocessableEntityException } from "@nestjs/common";
 
 import { apiError } from "../common/api/api-response";
-import type { GateProblem } from "../core/blueprints/blueprintFormat";
+import type { GateProblem } from "../core/blueprints/import/blueprintFormat";
 import { MESSAGE_ID } from "../messages/message-ids";
 
 /** The errors of the blueprint services, built once so each answers the same everywhere. */
@@ -17,6 +17,19 @@ export function blueprintPathInvalid(path: string): BadRequestException {
 export function blueprintVersionInvalid(number: number): BadRequestException {
   return new BadRequestException(
     apiError({ message: MESSAGE_ID.blueprintVersionInvalid, details: { params: { number } } }),
+  );
+}
+
+/**
+ * `BLUEPRINT_NEEDS_NEWER_HA`: HA refused a flow from a blueprint that names a newer Home Assistant
+ * as its minimum (`min_version`) than the one running (0.17.0, Fund 27).
+ */
+export function blueprintNeedsNewerHa(params: {
+  minVersion: string;
+  haVersion: string;
+}): UnprocessableEntityException {
+  return new UnprocessableEntityException(
+    apiError({ message: MESSAGE_ID.blueprintNeedsNewerHa, details: { params } }),
   );
 }
 

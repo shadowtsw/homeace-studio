@@ -3,7 +3,7 @@ import { computed, watch, type Ref } from "vue";
 import { useAttributeText } from "@/composables/texts/useAttributeText";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { useStateText } from "@/composables/texts/useStateText";
-import type { Recipe } from "@/core/blueprints/recipe";
+import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import { useEditorStore } from "@/stores/editorStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useSettingsStore } from "@/stores/settingsStore";

@@ -1,5 +1,5 @@
-import type { HomeFacts } from "../core/blueprints/formModel";
-import type { DeviceFacts, EntityFacts } from "../core/blueprints/selectors";
+import type { HomeFacts } from "../core/blueprints/form/formModel";
+import type { DeviceFacts, EntityFacts } from "../core/blueprints/import/selectors";
 import { createDeviceContext } from "../ha/device-context";
 import type {
   HaArea,

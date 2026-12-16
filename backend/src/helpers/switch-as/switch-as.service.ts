@@ -1,7 +1,7 @@
 import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
-import { ENTITY_ID_PATTERN } from "src/common/utils/entity-ids";
+import { ENTITY_ID } from "src/core/entityId";
 import { MESSAGE_ID, type MessageId } from "src/messages/message-ids";
 import { CATEGORY_SCOPE } from "../../categories/categories.constants";
 import { CategoriesService } from "../../categories/categories.service";
@@ -277,7 +277,7 @@ export class SwitchAsService {
    * @throws BadRequestException `HELPER_NOT_DELETABLE` for anything else.
    */
   private async requireSwitchAs(entityId: string): Promise<CheckedSwitchAs> {
-    if (!ENTITY_ID_PATTERN.test(entityId)) throw notFound(entityId);
+    if (!ENTITY_ID.test(entityId)) throw notFound(entityId);
 
     const registry = await this.switchAs.registry();
     const entry: HaEntityRegistryEntry | undefined = registry.find(

@@ -99,8 +99,9 @@ export function blocksOfWeek(week: Partial<HaScheduleWeek>): ScheduleBlock[] {
 }
 
 function joinOverMidnight(blocks: Omit<ScheduleBlock, "id">[]): void {
+  // Extras are a map: the same extras in another key order are the same
   const sameData = (one: ScheduleData, other: ScheduleData): boolean =>
-    JSON.stringify(one) === JSON.stringify(other);
+    dataSignature(one) === dataSignature(other);
 
   for (let isJoined = true; isJoined;) {
     isJoined = false;

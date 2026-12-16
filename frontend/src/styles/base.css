@@ -168,6 +168,41 @@ code,
   color: var(--fg);
 }
 
+/* "← <where you came from>": the one look of every text link that leads back (accent, 13 px) */
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Underline on hover, like the app's other text links (the arrow in front is underlined with it) */
+.back-link:hover {
+  text-decoration: underline;
+}
+
+/* A link inside a line of text that does something there ("Weitere Taste prüfen …"): accent, its size */
+.text-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.text-link:hover {
+  text-decoration: underline;
+}
+
 .btn:disabled {
   opacity: 0.5;
   cursor: default;

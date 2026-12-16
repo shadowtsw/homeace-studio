@@ -498,6 +498,8 @@ export default {
       everyAfter:
         "Gilt für jedes „{keys}“; welches, steht im Attribut „{keys}“{last}. Prüfen kann es ein Wenn / Dann danach.",
       last: " (zuletzt {values})",
+      more: { button: "Weitere Taste prüfen …", other: "Weiteren Wert prüfen …" },
+      first: { button: "Taste prüfen …", other: "Wert prüfen …" },
     },
     scriptStart: {
       title: "Skript starten, ohne zu warten",
@@ -588,6 +590,13 @@ export default {
       atEnd: "Am Ende",
       atEndHint: "läuft immer, nach allem anderen",
       inBranch: "Zweig „{branch}“",
+      /** The end of a place for own steps, for the sign at its tile (0.17.0, Fund 26). */
+      lastIn: {
+        action: "als letzter Schritt",
+        condition: "als weitere Bedingung",
+        trigger: "als weiterer Auslöser",
+      },
+      youPick: "{context}, du wählst gleich",
       eventValues: {
         loading: "Liest, was Home Assistant in den letzten {days} Tagen gesehen hat …",
         seen: "Welches „{keys}“? So schon gesehen:",
@@ -603,6 +612,8 @@ export default {
         everySub: "Nur der Auslöser; er sagt dazu, dass er für jedes gilt",
         history:
           "Home Assistant kennt nur Werte, die schon einmal kamen (Verlauf der letzten {days} Tage).",
+        historyFor:
+          "Home Assistant kennt nur Werte, die schon einmal kamen (Verlauf der letzten {days} Tage, für „{kinds}“).",
         failed: "Den Verlauf konnte HomeAce nicht lesen; es zeigt nur, was jetzt kommt.",
         learnButton:
           "Fehlt eine Taste? Drück sie jetzt, sie erscheint hier. Was schon auf die Taste hört, reagiert dabei wie immer.",
@@ -1799,6 +1810,16 @@ export default {
   },
   /** Blueprints (0.17 scenes A1–A4). */
   blueprints: {
+    /**
+     * The blueprint names a newer HA than the one running (`homeassistant: min_version`, 0.17.0,
+     * Fund 27): in the import preview and above "In HA anlegen" while filling in.
+     */
+    newerHa: {
+      title: "Braucht eine neuere Home Assistant.",
+      import:
+        "Die Blueprint nennt Home Assistant {minVersion} als Mindestversion, deine ist {haVersion}. Du kannst sie speichern, aber benutzen lässt sie sich erst nach einem Update.",
+      fill: "Die Blueprint nennt Home Assistant {minVersion} als Mindestversion, deine ist {haVersion}. „In HA anlegen“ klappt erst nach einem Update.",
+    },
     /** Why "Löschen" is greyed out (R36-12): the users of the file and its older versions. */
     delete: {
       usedBy: {
@@ -1920,9 +1941,9 @@ export default {
       authorHint: "Steht in der Datei, wenn du sie teilst. Bleibt leer, wenn du nichts einträgst.",
       source: "Quelle (Link)",
       sourcePlaceholder: "https://… (optional)",
-      sourceHint: "Wo andere sie finden, z. B. dein GitHub. Nur https.",
+      sourceHint: "Wo andere sie finden, z. B. dein GitHub. Nur http oder https.",
       sourceStored: "Gespeichert wird: {url} (ohne Benutzer, Query und Fragment)",
-      sourceInvalid: "Die Quelle muss ein Link mit https:// sein.",
+      sourceInvalid: "Die Quelle muss ein Link mit http:// oder https:// sein.",
       stays: "„{name}“ bleibt, wie sie ist.",
       saveNew: "In HA speichern",
       savedNew: "Blueprint „{blueprint}“ gespeichert. „{name}“ läuft weiter wie bisher.",
@@ -2188,6 +2209,8 @@ export default {
         typed: "Den Wert tippst du direkt in die Kachel.",
         notYet: "Das geht hier noch nicht. Es gilt die Vorgabe.",
         slot: "Ein Klick hängt es ans Ende von „{name}“ unten im Ablauf, oder zieh die Zeile in den Platz.",
+        /** A place the flow does not use, or only in a formula: list and tile (0.17.0, Fund 26) */
+        unused: "„{name}“ wird im Ablauf nicht benutzt.",
         device: "Gerät",
         /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
         self: {
@@ -2432,6 +2455,10 @@ export default {
         "Eine Blueprint mit diesem Namen gibt es schon. Als Kopie gespeichert bleibt die bisherige, wie sie ist.",
       ownSameName:
         "Eine eigene Blueprint heißt genauso. Diese kommt unter „Importiert“ dazu, deine eigene bleibt, wie sie ist.",
+      source: {
+        stored: "Als Quelle gespeichert: {url} (ohne Benutzer, Query und Fragment)",
+        none: "Kein Quell-Link gespeichert",
+      },
       does: "Was sie tut",
       needs: "Braucht",
       look: "Schau drauf",

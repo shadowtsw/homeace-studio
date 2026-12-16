@@ -15,8 +15,9 @@ import {
   GATE_PROBLEM,
   type BlueprintDomain,
   type GateProblem,
-} from "../core/blueprints/blueprintFormat";
-import { hasOwn, plainText } from "../core/blueprints/tree";
+} from "../core/blueprints/import/blueprintFormat";
+import { storedSourceUrl } from "../core/blueprints/import/sourceUrl";
+import { hasOwn, plainText } from "../core/blueprints/import/tree";
 import {
   freePathFor,
   importPathFor,
@@ -55,7 +56,7 @@ export type ImportOptions = {
   text: string;
   path: string;
   allowOverride: boolean;
-  /** The link the browser fetched it from (http or https). */
+  /** The fetched link; cut again here (`storedSourceUrl`): any client may send a token. */
   sourceUrl?: string;
 };
 
@@ -236,11 +237,10 @@ export class BlueprintsService {
     sourceUrl,
   }: ImportOptions): Promise<BlueprintSummary> {
     requireWritablePath({ path, isOwn: false });
-    const answer = await this.checker.check({ text });
-    const check = requireAccepted(answer);
+    const check = requireAccepted(await this.checker.check({ text }));
     const domain = check.recipe.domain;
-
-    await this.save({ domain, path, yaml: check.yaml, sourceUrl, allowOverride });
+    const kept = sourceUrl === undefined ? null : storedSourceUrl(sourceUrl);
+    await this.save({ domain, path, yaml: check.yaml, sourceUrl: kept, allowOverride });
     this.logger.log(`Imported blueprint ${domain}/${path}`);
     return this.summary({ domain, path });
   }

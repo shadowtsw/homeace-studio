@@ -1,7 +1,8 @@
-import { FIELD_KIND, INPUT_TAG, type FieldKind } from "@/core/blueprints/blueprintFormat";
-import type { Ingredient, Recipe } from "@/core/blueprints/recipe";
-import { isInputRef, walk } from "@/core/blueprints/tree";
-import { valueModesAt, type ValueModes } from "@/core/blueprints/valueModes";
+import { FIELD_KIND, INPUT_TAG, type FieldKind } from "@/core/blueprints/import/blueprintFormat";
+import { ENTITY_ID, ENTITY_ID_PATTERN_SOURCE } from "@/core/entityId";
+import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
+import { isInputRef, walk } from "@/core/blueprints/import/tree";
+import { valueModesAt, type ValueModes } from "@/core/blueprints/form/valueModes";
 
 /**
  * A helper in place of a fixed value (0.17, rest point 5; dummy `HELPS`): the list column offers
@@ -24,8 +25,11 @@ export type HelperAs = (typeof HELPER_AS)[keyof typeof HELPER_AS];
 
 export type HelperUse = { domains: readonly string[]; as: HelperAs };
 
-/** Only plain entity IDs go into a formula: nothing that could close the quotes. */
-const ENTITY_ID = /^([a-z0-9_]+)\.[a-z0-9_]+$/;
+/**
+ * A formula `helperValue` writes: the helper's ID is the first quoted text. Only plain entity IDs go
+ * in, nothing that could close the quotes.
+ */
+const HELPER_FORMULA = new RegExp(`^\\{\\{ (?:states|is_state)\\('(${ENTITY_ID_PATTERN_SOURCE})'`);
 const ONLY_FIXED: ValueModes = { fixed: true, helperEntity: false, formula: false };
 const FORMULA: ValueModes = { fixed: true, helperEntity: false, formula: true };
 
@@ -85,7 +89,7 @@ export function helperValue({
   entityId: string;
   as: HelperAs;
 }): string | null {
-  const domain = ENTITY_ID.exec(entityId)?.[1];
+  const domain = ENTITY_ID.test(entityId) ? entityId.split(".")[0] : undefined;
   if (!domain || !(HELPER_DOMAINS[field] ?? []).includes(domain)) return null;
   if (as === HELPER_AS.entity) return entityId;
   if (field === FIELD_KIND.number) return `{{ states('${entityId}') | float(0) }}`;
@@ -99,7 +103,7 @@ export function helperIdOf({ field, value }: { field: FieldKind; value: unknown 
   const entityId =
     ENTITY_ID.test(value) && field !== FIELD_KIND.boolean
       ? value
-      : (/^\{\{ (?:states|is_state)\('([a-z0-9_]+\.[a-z0-9_]+)'/.exec(value)?.[1] ?? null);
+      : (HELPER_FORMULA.exec(value)?.[1] ?? null);
   if (!entityId) return null;
   const isOurs = [HELPER_AS.entity, HELPER_AS.formula].some(
     (as) => helperValue({ field, entityId, as }) === value,

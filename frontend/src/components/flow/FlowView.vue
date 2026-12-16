@@ -115,7 +115,7 @@ import SegmentedControl from "@/components/common/SegmentedControl.vue";
 import { vDropZone } from "@/composables/dragDrop/useDragSession";
 import { useFlowBlockDrop } from "@/composables/dragDrop/useFlowBlockDrop";
 import { useFlowDrops } from "@/composables/dragDrop/useFlowDrops";
-import { useFlowEntityDrop, type DropSign } from "@/composables/dragDrop/useFlowEntityDrop";
+import { useFlowEntityDrop } from "@/composables/dragDrop/useFlowEntityDrop";
 import { useBlockDescription } from "@/composables/flow/useBlockDescription";
 import { useEventCheckLines } from "@/composables/flow/useEventCheckLines";
 import { useFlowFolds } from "@/composables/flow/useFlowFolds";
@@ -141,6 +141,7 @@ import AddBlockButton from "./AddBlockButton.vue";
 import ChipEditorPopover from "./ChipEditorPopover.vue";
 import FlowBlock from "./FlowBlock.vue";
 import {
+  dropClass,
   FLOW_EDITING,
   FLOW_EVENT_LINES,
   FLOW_FOLDS,
@@ -188,6 +189,8 @@ const props = defineProps<{
   removeNote?: (block: DisplayBlock) => string | null;
   /** More lines of the block menu and the type picker (an own blueprint, 0.17-Fund 15). */
   blockExtras?: BlockExtras;
+  /** The step a blueprint page points at: the folded steps around it are open while it is. */
+  showBlockId?: string | null;
 }>();
 
 const emit = defineEmits<{
@@ -196,6 +199,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const flow = toRef(props, "flow");
 
 const readOnlyNote = computed(() => {
   if (props.blueprint) return t("flow.notEditableBlueprint", { path: props.blueprint });
@@ -215,8 +219,9 @@ const modeOptions = computed<SegmentedOption<string>[]>(() =>
 // Folded blocks (0.17.0, Fund 16): kept per entry; they follow the user's own changes
 const folds = useFlowFolds({
   flowId: toRef(props, "entityId"),
-  flow: toRef(props, "flow"),
+  flow,
   runStates: toRef(props, "runStates"),
+  showBlock: toRef(props, "showBlockId"),
 });
 
 /** Every change of the flow goes out here, so the folded blocks go along with it. */
@@ -257,7 +262,7 @@ defineExpose({ openEditor, openMenu, close });
 
 // Plain entities dropped from the list, and the sections they land in
 const entityDrop = useFlowEntityDrop({
-  flow: toRef(props, "flow"),
+  flow,
   selfId: toRef(props, "entityId"),
   isEditable: toRef(props, "isEditable"),
   catalog: toRef(props, "catalog"),
@@ -268,7 +273,7 @@ const entityDrop = useFlowEntityDrop({
 });
 // The flow's own blocks, dragged or moved by "Verschieben nach …" (0.17.0, Fund 14)
 const blockDrop = useFlowBlockDrop({
-  flow: toRef(props, "flow"),
+  flow,
   isEditable: toRef(props, "isEditable"),
   emitChange: closeAndEmit,
   openMenu,
@@ -278,18 +283,10 @@ const blockDrop = useFlowBlockDrop({
 });
 const drops = useFlowDrops({ entityDrop, blockDrop });
 const { sections, dropSigns } = useFlowSections({
-  flow: toRef(props, "flow"),
+  flow,
   kind: toRef(props, "kind"),
   signFor: drops.signFor,
 });
-
-/** Fitting sections light up, the others step back, unless a list inside takes the entity. */
-function dropClass(sign: DropSign | null | undefined): string {
-  if (!sign) return "";
-  if (sign.isInside) return "flow-view__section--drop-inside";
-
-  return sign.isOk ? "flow-view__section--drop-ok" : "flow-view__section--drop-no";
-}
 
 /** Every entity the flow names, for the picker's suggestions. */
 const usedEntityIds = computed(() => (props.flow ? entityIdsInFlow(props.flow) : []));
@@ -314,11 +311,10 @@ provide(FLOW_EDITING, {
   stopDescribing,
 });
 provide(FLOW_FOLDS, folds);
-provide(FLOW_EVENT_LINES, useEventCheckLines({ flow: toRef(props, "flow") }));
-provide(
-  FLOW_TRIGGER_THINGS,
-  computed(() => triggerThingsOf(props.flow?.triggers ?? [])),
-);
+// The line under an event trigger, its link to check one more value through the menu (Fund 29)
+provide(FLOW_EVENT_LINES, useEventCheckLines({ flow, openMenu, send: closeAndEmit }));
+const triggerThings = computed(() => triggerThingsOf(flow.value?.triggers ?? []));
+provide(FLOW_TRIGGER_THINGS, triggerThings);
 
 // Another entry is open: the editor would point at the old one.
 watch(

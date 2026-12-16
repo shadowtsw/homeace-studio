@@ -497,6 +497,8 @@ const ru: MessageSchema = {
       everyAfter:
         "Для любого «{keys}»; какое именно, видно в атрибуте «{keys}»{last}. Проверить может «Если / то» после него.",
       last: " (последнее: {values})",
+      more: { button: "Проверить другую кнопку …", other: "Проверить другое значение …" },
+      first: { button: "Проверить кнопку …", other: "Проверить значение …" },
     },
     scriptStart: {
       title: "Запустить скрипт без ожидания",
@@ -586,6 +588,13 @@ const ru: MessageSchema = {
       atEnd: "В конец",
       atEndHint: "выполняется всегда, после всего остального",
       inBranch: "Ветка «{branch}»",
+      /** The end of a place for own steps, for the sign at its tile (0.17.0, Fund 26). */
+      lastIn: {
+        action: "последним шагом",
+        condition: "ещё одним условием",
+        trigger: "ещё одним триггером",
+      },
+      youPick: "{context}, затем выберите",
       eventValues: {
         loading: "Читаю, что Home Assistant видел за последние {days} дн. …",
         seen: "Какое «{keys}»? Уже встречалось:",
@@ -601,6 +610,8 @@ const ru: MessageSchema = {
         everySub: "Только триггер; он сообщает, что срабатывает при любом",
         history:
           "Home Assistant знает только значения, которые уже приходили (история за последние {days} дн.).",
+        historyFor:
+          "Home Assistant знает только значения, которые уже приходили (история за последние {days} дн., для «{kinds}»).",
         failed: "HomeAce не смог прочитать историю; показывает только то, что придёт сейчас.",
         learnButton:
           "Не хватает кнопки? Нажмите её сейчас, она появится здесь. То, что уже реагирует на эту кнопку, сработает как обычно.",
@@ -1796,6 +1807,16 @@ const ru: MessageSchema = {
   },
   /** Blueprints (0.17 scenes A1–A4). */
   blueprints: {
+    /**
+     * The blueprint names a newer HA than the one running (`homeassistant: min_version`, 0.17.0,
+     * Fund 27): in the import preview and above "In HA anlegen" while filling in.
+     */
+    newerHa: {
+      title: "Нужен более новый Home Assistant.",
+      import:
+        "В проекте указан Home Assistant не ниже {minVersion}, у тебя {haVersion}. Сохранить его можно, но использовать получится только после обновления.",
+      fill: "В проекте указан Home Assistant не ниже {minVersion}, у тебя {haVersion}. «Создать в HA» заработает только после обновления.",
+    },
     /** Why "Löschen" is greyed out (R36-12): the users of the file and its older versions. */
     delete: {
       usedBy: {
@@ -1922,9 +1943,9 @@ const ru: MessageSchema = {
       authorHint: "Попадает в файл, когда ты им делишься. Остаётся пустым, если ничего не ввести.",
       source: "Источник (ссылка)",
       sourcePlaceholder: "https://… (необязательно)",
-      sourceHint: "Где его найдут другие, например твой GitHub. Только https.",
+      sourceHint: "Где его найдут другие, например твой GitHub. Только http или https.",
       sourceStored: "Сохраняется: {url} (без пользователя, запроса и фрагмента)",
-      sourceInvalid: "Источник должен быть ссылкой, начинающейся с https://.",
+      sourceInvalid: "Источник должен быть ссылкой, начинающейся с http:// или https://.",
       stays: "«{name}» останется как есть.",
       saveNew: "Сохранить в HA",
       savedNew: "Проект «{blueprint}» сохранён. «{name}» работает как раньше.",
@@ -2194,6 +2215,7 @@ const ru: MessageSchema = {
         typed: "Значение вводится прямо в плитку.",
         notYet: "Здесь это пока невозможно. Действует значение по умолчанию.",
         slot: "Щелчок добавляет шаг в конец «{name}» в ходе ниже, или перетащите строку в это место.",
+        unused: "«{name}» не используется в ходе.",
         device: "Устройство",
         /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
         self: {
@@ -2434,6 +2456,10 @@ const ru: MessageSchema = {
         "Проект с таким названием уже есть. Если сохранить копию, текущий останется как есть.",
       ownSameName:
         "Один из ваших проектов называется так же. Этот добавится в «Импортированные», ваш останется как есть.",
+      source: {
+        stored: "Сохранено как источник: {url} (без пользователя, запроса и фрагмента)",
+        none: "Ссылка на источник не сохранена",
+      },
       does: "Что делает",
       needs: "Нужно",
       look: "Обрати внимание",

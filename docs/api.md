@@ -1070,7 +1070,7 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
 - `GET /api/blueprints` → `[{ domain, path, name, description, author, sourceUrl, inputCount, isOwn,
   error, users }]` for both domains, sorted by name; `users` are the entity IDs made from it (as
   `/users`), so the list needs no request per row. Texts are plain text (tags and invisible characters
-  removed), `sourceUrl` only http(s), `isOwn` for `homeace/…`, `error` is HA's reason when it cannot
+  removed), `sourceUrl` only http(s) and cut like below, `isOwn` for `homeace/…`, `error` is HA's reason when it cannot
   load the file. A file that is gone but still named by unavailable flows gets a row of its own after
   the others: `isMissing: true`, `name` the file name, `error: null`, `users` those flows. An own
   file with versions carries `version: { number, latest, mainPath, name }`: the version it holds, the
@@ -1105,7 +1105,8 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
 - `POST /api/blueprints/import` `{ text, path, allowOverride?, sourceUrl? }` checks the text again and
   saves what HomeAce writes from it (`BLUEPRINT_SAVED`) → the list row. `path`: one folder and a file,
   `[a-z0-9_-]`, `.yaml`, never `homeace/` or `homeassistant/` (`400 BLUEPRINT_PATH_INVALID`); `sourceUrl` http(s),
-  without user name or password, no lone surrogates (`400`).
+  without user name or password, no lone surrogates (`400`). The server cuts query and fragment itself
+  (`core/blueprints/import/sourceUrl.ts`), also from the `source_url` inside the text, so no token reaches HA.
   `422 BLUEPRINT_REFUSED` with `data.problems`, `409 BLUEPRINT_EXISTS` without `allowOverride`,
   `422 BLUEPRINT_INVALID` (`params.reason`, HA's own refusal as plain text).
 - `DELETE /api/blueprints?domain&path` (`BLUEPRINT_DELETED`); `409 BLUEPRINT_IN_USE` while an automation
@@ -1127,7 +1128,10 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   A required value missing: `422 BLUEPRINT_VALUES_MISSING`, one problem `missing` per input. A value
   that does not fit (a lamp as motion sensor, out of range) only warns: `warnings: [{ key, problems }]`
   (core `VALUE_PROBLEM`). `isPlaced` is `false` when HA refused area or labels; the flow stays.
-  `422 BLUEPRINT_REFUSED` for a blueprint HomeAce cannot read as a recipe.
+  `422 BLUEPRINT_REFUSED` for a blueprint HomeAce cannot read as a recipe. When HA refuses the new
+  flow and the blueprint's `min_version` is above HA's version (`get_config`, core `needsNewerHa`):
+  `422 BLUEPRINT_NEEDS_NEWER_HA` with `params.minVersion` and `params.haVersion`; any other refusal
+  stays as it was (`FLOW_INVALID`, or HA's own error).
 - `POST /api/blueprints/flows/running` `{ entityIds }` (at most 1,000) → the entity IDs in a run right
   now (HA's `current`; a script also while `on`). Saving one ends that run, so the app says so before.
 - `GET /api/blueprints/flows/:entityId/values` → `{ domain, path, values }` as stored;
@@ -1141,8 +1145,9 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   on record count as taken). Version 1. `note`: plain text, at most 500 characters. `fromEntityId`:
   the automation or script it was made from (same domain, else `400 VALIDATION_FAILED`), kept with
   its versions; only that one may be switched onto it. The recipe's `sourceUrl` (card "Identität")
-  must be empty or an `https://` link without user, password, query and fragment, else `400
-  VALIDATION_FAILED` on `recipe.sourceUrl`; the same for `PUT` and `/own/plan` below. Block
+  must be empty or an `http://` or `https://` link, else `400 VALIDATION_FAILED` on
+  `recipe.sourceUrl`; user, password, query and fragment are cut when the recipe is read
+  (`storedSourceUrl`); the same for `PUT` and `/own/plan` below. Block
   descriptions in `recipe.flow` are checked as for `PUT /api/editor/flows` (`recipe.flow.<path>.alias`);
   those of the `fromEntityId` automation stay as they are (`PUT`: those of every version and of the
   main file).
@@ -1199,7 +1204,7 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   automation or script onto the main file of an own blueprint ("Automation auf die Blueprint
   umstellen", after "Blueprint daraus machen") → `{ warnings, isSame }` (`BLUEPRINT_ADOPTED`). Values
   are checked like `POST /api/blueprints/flows`; then what the blueprint makes with them is compared
-  with the flow as it is (`core/blueprints/adopt.ts`, without id, alias, description). A different
+  with the flow as it is (`core/blueprints/recipe/recipe/adopt.ts`, without id, alias, description). A different
   flow is refused with `409 BLUEPRINT_ADOPT_DIFFERS` unless `allowDifferent` is true. The state
   before is kept as a version; id, alias and description stay, area, labels and folder live in HA's
   registries; saved three times like a move. `400 BLUEPRINT_ALREADY_USED` for a flow already on a

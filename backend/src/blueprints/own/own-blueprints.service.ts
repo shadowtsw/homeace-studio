@@ -14,11 +14,15 @@ import {
   blueprintVersionInvalid,
 } from "../blueprint-errors";
 import { MESSAGE_ID } from "src/messages/message-ids";
-import { checkAdopt } from "../../core/blueprints/adopt";
-import { GATE_PROBLEM, type BlueprintDomain } from "../../core/blueprints/blueprintFormat";
-import { isOwnSourceUrl } from "../../core/blueprints/identity";
-import { hiddenIngredients, INGREDIENT_ROLE, type Recipe } from "../../core/blueprints/recipe";
-import { hasOwn, isEmptyValue, plainText } from "../../core/blueprints/tree";
+import { checkAdopt } from "../../core/blueprints/recipe/adopt";
+import { GATE_PROBLEM, type BlueprintDomain } from "../../core/blueprints/import/blueprintFormat";
+import { isOwnSourceUrl } from "../../core/blueprints/recipe/identity";
+import {
+  hiddenIngredients,
+  INGREDIENT_ROLE,
+  type Recipe,
+} from "../../core/blueprints/recipe/recipe";
+import { hasOwn, isEmptyValue, plainText } from "../../core/blueprints/import/tree";
 import { requireDescriptions } from "../../editor/descriptions";
 import { EditorService } from "../../editor/editor.service";
 import type { VersionUser } from "../../versions/versions.model";
@@ -198,7 +202,7 @@ export class OwnBlueprintsService {
   }: CreateOwnOptions): Promise<BlueprintSummary> {
     const check = await this.checker.check({ recipe });
     const checked = requireAccepted(check);
-    requireOwnSourceUrl(checked.recipe);
+    requireOwnSourceUrl(recipe);
     // Descriptions of blocks (Fund 17): those of the automation it was made from stay as they are
     const source = fromEntityId
       ? await Promise.resolve()
@@ -802,7 +806,7 @@ export class OwnBlueprintsService {
   private async checkedFor(domain: BlueprintDomain, recipe: unknown) {
     const check = await this.checker.check({ recipe });
     const checked = requireAccepted(check);
-    requireOwnSourceUrl(checked.recipe);
+    requireOwnSourceUrl(recipe);
     if (checked.recipe.domain !== domain) {
       throw blueprintRefused([{ code: GATE_PROBLEM.unsupportedDomain, path: "blueprint.domain" }]);
     }
@@ -904,12 +908,12 @@ function hasValue(values: Record<string, unknown>, key: string): boolean {
 }
 
 /**
- * The source link of an own blueprint (card "Identität", owner 11.12.): only https, without user,
- * password, query and fragment. The frontend stores it so; the backend checks it again.
+ * The source link of an own blueprint as sent (card "Identität"): http(s); user, password, query and
+ * fragment are cut when the recipe is read (`storedSourceUrl`), like on import.
  *
  * @throws BadRequestException `VALIDATION_FAILED` on `recipe.sourceUrl`.
  */
-function requireOwnSourceUrl(recipe: Pick<Recipe, "sourceUrl">): void {
+function requireOwnSourceUrl(recipe: unknown): void {
   if (isOwnSourceUrl(recipe)) return;
   throw new BadRequestException(
     apiError({

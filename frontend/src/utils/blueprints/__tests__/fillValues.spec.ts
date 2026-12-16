@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import type { Ingredient } from "@/core/blueprints/recipe";
+import type { Ingredient } from "@/core/blueprints/recipe/recipe";
 import type { DeviceOption } from "@/services/blueprintsService";
 import type { EntityOption } from "@/types/editor";
 
 import { candidatesFor, fitCountsFor, scopeOf } from "../fillCandidates";
 import {
   durationText,
-  givenValues,
   homeFactsOf,
   parseDuration,
   selectOptions,
@@ -68,14 +67,6 @@ describe("fillValues", () => {
     expect(
       withoutThing({ ingredient: many, value: ["light.a", "light.b"], id: "light.a" }),
     ).toEqual(["light.b"]);
-  });
-
-  it("leaves empty values out, so HA takes the default", () => {
-    expect(givenValues({ a: "", b: [], c: null, d: 0, e: false, f: "x" })).toEqual({
-      d: 0,
-      e: false,
-      f: "x",
-    });
   });
 
   it("reads select options as plain values or with labels", () => {

@@ -1,4 +1,5 @@
 import type { EntityOption } from "@/types/editor";
+import { ENTITY_ID_AFTER_STATES, ENTITY_ID_PATTERN_SOURCE } from "@/core/entityId";
 import { domainOf } from "@/utils/entities/entityId";
 
 /**
@@ -12,7 +13,7 @@ export type FormulaPattern =
   { kind: "value"; entityId: string } | { kind: "state"; entityId: string; state: "on" | "off" };
 
 /** An entity ID: the domain starts with a letter, so "21.5" in quotes is no ID. */
-const ID = "([a-z_][a-z0-9_]*\\.[a-z0-9_]+)";
+const ID = `(${ENTITY_ID_PATTERN_SOURCE})`;
 /** A quoted ID, in single or double quotes (the same on both ends). */
 const QUOTED_ID = `(['"])${ID}\\1`;
 
@@ -48,7 +49,7 @@ export function readFormula(text: unknown): FormulaPattern | null {
 
 /** IDs in quotes, and HA's other way to write them: `states.sensor.x`. */
 const QUOTED_IDS = new RegExp(QUOTED_ID, "g");
-const STATES_DOT_IDS = /\bstates\.([a-z_][a-z0-9_]*\.[a-z0-9_]+)/g;
+const STATES_DOT_IDS = new RegExp(`\\b${ENTITY_ID_AFTER_STATES.source}`, "g");
 
 /**
  * The entity IDs a formula names, each once, in the order they stand. Only IDs in quotes or after

@@ -11,6 +11,7 @@ import {
   checksOf,
   isEventTriggerFor,
   planEventCheck,
+  triggerIdOf,
   type EventCheck,
 } from "@/utils/flow/eventChecks";
 import {
@@ -91,6 +92,13 @@ export function useEventValueMenu() {
       .join(" · ");
   }
 
+  /** The line under a combination: checked already, learned just now, or the hint of the first. */
+  function comboSub(state: { isChecked: boolean; isLearned: boolean; isFirst: boolean }) {
+    if (state.isChecked) return t("flow.drop.eventValues.checked");
+    if (state.isLearned) return t("flow.drop.eventValues.learned");
+    return state.isFirst ? t("flow.drop.eventValues.onlySub") : undefined;
+  }
+
   /** The value names of this kind: seen, come live, else what the entity sends at all. */
   function keysFor({ entity, eventType }: { entity: EntityOption; eventType: string }): string[] {
     const history = store.historyOf(entity.entityId);
@@ -149,13 +157,7 @@ export function useEventValueMenu() {
     }
     combos.forEach(({ combo, isLearned }, index) => {
       const isChecked = checked.some((item) => sameCombo(item, combo));
-      const sub = isChecked
-        ? t("flow.drop.eventValues.checked")
-        : isLearned
-          ? t("flow.drop.eventValues.learned")
-          : index === 0
-            ? t("flow.drop.eventValues.onlySub")
-            : undefined;
+      const sub = comboSub({ isChecked, isLearned, isFirst: index === 0 });
       result.push({
         id: comboId(combo),
         label: t("flow.drop.eventValues.only", { values: valuesText(combo) }),
@@ -276,8 +278,7 @@ function checkedCombos({
   const trigger = flow.triggers.find((block) =>
     isEventTriggerFor({ raw: block.raw, entityId, eventType }),
   );
-  const raw = trigger?.raw as Record<string, unknown> | undefined;
-  const triggerId = typeof raw?.id === "string" ? raw.id : null;
+  const triggerId = triggerIdOf(trigger?.raw);
   if (!triggerId) return [];
 
   return checksOf({ actions: flow.actions, triggerId, entityId }).map((item) => item.combo);

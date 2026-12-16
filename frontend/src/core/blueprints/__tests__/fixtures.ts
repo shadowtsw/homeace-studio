@@ -1,6 +1,6 @@
 // Copied from core/blueprints/__tests__/fixtures.ts by scripts/sync-core.mjs. Edit it there and run the script.
-import type { HomeFacts } from "../formModel";
-import type { EntityFacts } from "../selectors";
+import type { HomeFacts } from "../form/formModel";
+import type { EntityFacts } from "../import/selectors";
 
 /** A blueprint as the YAML parser hands it over: every `!input name` as `{ "!input": "name" }`. */
 export function motionLight() {

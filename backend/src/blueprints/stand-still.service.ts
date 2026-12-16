@@ -1,6 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 
-import type { BlueprintDomain } from "../core/blueprints/blueprintFormat";
+import type { BlueprintDomain } from "../core/blueprints/import/blueprintFormat";
 import { EDITOR_REPOSITORY } from "../editor/editor.constants";
 import type { EditorRepository } from "../editor/repositories/editor.repository";
 import { HomeSnapshotService, type HomeSnapshot } from "../snapshot/home-snapshot.service";

@@ -1,5 +1,5 @@
-import type { HomeFacts } from "../formModel";
-import type { EntityFacts } from "../selectors";
+import type { HomeFacts } from "../form/formModel";
+import type { EntityFacts } from "../import/selectors";
 
 /** A blueprint as the YAML parser hands it over: every `!input name` as `{ "!input": "name" }`. */
 export function motionLight() {

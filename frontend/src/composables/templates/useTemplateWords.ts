@@ -3,6 +3,7 @@ import { useI18n } from "vue-i18n";
 
 import { fetchTemplateWords, type TemplateWords } from "@/services/templateHelpersService";
 import { deviceClassLabel } from "@/utils/entities/entityDisplay";
+import { capitalize } from "@/utils/text";
 
 /** HA's words per language, loaded once per page; a failed load is asked again next time. */
 const loaded = ref<Record<string, TemplateWords>>({});
@@ -27,8 +28,7 @@ function load(language: string): Promise<void> {
 
 /** "total_increasing" → "Total increasing": what is left when HA has no word. */
 const plain = (key: string): string => {
-  const text = key.replaceAll("_", " ");
-  return text.charAt(0).toUpperCase() + text.slice(1);
+  return capitalize(key.replaceAll("_", " "));
 };
 
 export type TemplateWordsApi = {

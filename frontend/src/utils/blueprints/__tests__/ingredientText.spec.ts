@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
-import type { Ingredient } from "@/core/blueprints/recipe";
+import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
+import type { Ingredient } from "@/core/blueprints/recipe/recipe";
 import de from "@/locales/de";
 
-import { selectorWordKey, thingListKey } from "../ingredientText";
+import type { FlowTexts } from "@/utils/flow/toDisplayFlow";
+
+import { selectorWordKey, thingListKey, valueText } from "../ingredientText";
 
 const ingredient = (kind: string, options: Record<string, unknown>): Ingredient =>
   ({
@@ -100,5 +102,16 @@ describe("selectorWordKey", () => {
       expect(typeof textOf(list)).toBe("string");
       expect(textOf(thingListKey({ domain, isCounted: true }))).toMatch(/\{count\}/);
     }
+  });
+});
+
+describe("valueText", () => {
+  it("shows an empty object like an empty field: nothing", () => {
+    const yaml = { ...ingredient("object", {}), field: FIELD_KIND.yaml } as Ingredient;
+    const shown = (value: unknown) =>
+      valueText({ ingredient: yaml, value, entityNames: {}, texts: {} as FlowTexts });
+
+    expect(shown({})).toBe("");
+    expect(shown({})).toBe(shown(undefined));
   });
 });

@@ -1,14 +1,12 @@
-import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
-import type { DeviceFacts, EntityFacts } from "@/core/blueprints/selectors";
-import type { HomeFacts } from "@/core/blueprints/formModel";
-import type { Ingredient } from "@/core/blueprints/recipe";
-import { isMultiple } from "@/core/blueprints/selectors";
-import { isRecord, type Raw } from "@/core/blueprints/tree";
+import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
+import type { DeviceFacts, EntityFacts } from "@/core/blueprints/import/selectors";
+import type { HomeFacts } from "@/core/blueprints/form/formModel";
+import type { Ingredient } from "@/core/blueprints/recipe/recipe";
+import { isMultiple } from "@/core/blueprints/import/selectors";
+import { isRecord, type Raw } from "@/core/blueprints/import/tree";
 import type { DeviceOption } from "@/services/blueprintsService";
 import type { EntityOption } from "@/types/editor";
 import { shownUnit, type TimeUnitWords } from "@/utils/timeUnit";
-
-import { isEmptyValue } from "./ingredientText";
 
 /**
  * Values of a blueprint while filling it in (0.17 scene A3) or changing them (A4), in the shape HA
@@ -43,7 +41,8 @@ export function withThing({
 }): unknown {
   const ids = thingIds(value);
   const many = isMultiple(ingredient.selector) || ingredient.selector.kind === "target";
-  const next = many ? (ids.includes(id) ? ids : [...ids, id]) : [id];
+  let next = [id];
+  if (many) next = ids.includes(id) ? ids : [...ids, id];
   return shaped({ ingredient, ids: next });
 }
 
@@ -65,11 +64,6 @@ function shaped({ ingredient, ids }: { ingredient: Ingredient; ids: string[] }):
   if (ingredient.selector.kind === "target") return { entity_id: ids };
   if (isMultiple(ingredient.selector)) return ids;
   return ids[0];
-}
-
-/** Only what was given: empty values left out, so HA takes the default (as the backend does). */
-export function givenValues(values: Raw): Raw {
-  return Object.fromEntries(Object.entries(values).filter(([, value]) => !isEmptyValue(value)));
 }
 
 /** Whether the ingredient is a thing the list column offers (entity, device, target). */

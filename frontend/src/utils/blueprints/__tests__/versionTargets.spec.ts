@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { makeSlot } from "@/core/blueprints/ownEdit";
-import { INGREDIENT_ROLE, type Ingredient, type Recipe } from "@/core/blueprints/recipe";
+import { makeSlot } from "@/core/blueprints/recipe/ownEdit";
+import { INGREDIENT_ROLE, type Ingredient, type Recipe } from "@/core/blueprints/recipe/recipe";
 import type { OwnVersionRow } from "@/services/blueprintsService";
 
 import {

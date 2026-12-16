@@ -78,7 +78,8 @@ export function allBlocks(blocks: readonly DisplayBlock[]): DisplayBlock[] {
   ]);
 }
 
-const triggerIdOf = (raw: unknown): string | null =>
+/** The ID of a trigger block ("button_up"); null for none or an empty one. */
+export const triggerIdOf = (raw: unknown): string | null =>
   isRecord(raw) && typeof raw.id === "string" && raw.id !== "" ? raw.id : null;
 
 /** Does this condition ask for that trigger ID ("Auslöser ist …")? */

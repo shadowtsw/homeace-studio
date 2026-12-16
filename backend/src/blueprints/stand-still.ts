@@ -1,4 +1,4 @@
-import type { BlueprintDomain } from "../core/blueprints/blueprintFormat";
+import type { BlueprintDomain } from "../core/blueprints/import/blueprintFormat";
 import type { HaBlueprintEntry } from "./repositories/blueprint.repository";
 
 /**

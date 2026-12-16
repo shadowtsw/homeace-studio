@@ -2,7 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type { Recipe } from "../../core/blueprints/recipe";
+import type { Recipe } from "../../core/blueprints/recipe/recipe";
 import { addOwnVersion } from "../own/own-history";
 import { FileOwnHistoryRepository } from "./own-history.repository";
 

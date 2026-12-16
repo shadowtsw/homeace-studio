@@ -4,7 +4,7 @@ import { STAND_STILL_REASON } from "./stand-still";
 
 import { ConflictException, UnprocessableEntityException } from "@nestjs/common";
 
-import { GATE_PROBLEM } from "../core/blueprints/blueprintFormat";
+import { GATE_PROBLEM } from "../core/blueprints/import/blueprintFormat";
 import { createDemoHome } from "../demo/demo-home";
 import { DemoHaConnectionService, DemoHaRestService } from "../demo/demo-ha.services";
 import { FakeHa } from "../demo/fake-ha";
@@ -34,7 +34,8 @@ function setup() {
   const checker = new BlueprintCheckerService(({ request }) =>
     Promise.resolve(runCheck(JSON.parse(JSON.stringify(request)) as typeof request)),
   );
-  return { rest, service: new BlueprintsService(new HaBlueprintRepository(ha), checker) };
+  const repository = new HaBlueprintRepository(ha);
+  return { rest, repository, service: new BlueprintsService(repository, checker) };
 }
 
 describe("BlueprintsService", () => {
@@ -45,18 +46,36 @@ describe("BlueprintsService", () => {
 
     expect(list.map((item) => [item.domain, item.path, item.isOwn])).toEqual([
       ["script", "demo/ask_and_act.yaml", false],
+      ["automation", "demo/dimmer_remote.yaml", false],
       ["automation", "homeace/door_left_open.yaml", true],
       ["automation", "homeace/evening_light.yaml", true],
       ["automation", "demo/light_on_motion.yaml", false],
+      ["automation", "homeace/movie_night.yaml", true],
       ["automation", "demo/room_climate.yaml", false],
     ]);
-    expect(list[3]).toMatchObject({
+    expect(list[4]).toMatchObject({
       name: "Light on motion",
       sourceUrl: "https://example.com/blueprints/light_on_motion.yaml",
       inputCount: 5,
       error: null,
       users: [],
     });
+  });
+
+  it("reads the two demo blueprints for the tutorial and the export try-out", async () => {
+    const { service } = setup();
+
+    const remote = await service.read({ domain: "automation", path: "demo/dimmer_remote.yaml" });
+    const movie = await service.read({ domain: "automation", path: "homeace/movie_night.yaml" });
+
+    if (!remote.checked.isOk || !movie.checked.isOk) throw new Error("not readable");
+    expect(remote.checked.recipe.ingredients.map((item) => item.name)).toEqual([
+      "Remote",
+      "Light",
+      "Step size",
+    ]);
+    expect(movie.checked.recipe.ingredients.map((item) => item.name)).toEqual(["Start"]);
+    expect(JSON.stringify(movie.checked.recipe.flow)).toContain("light.living_room_floor_lamp");
   });
 
   it("reads an installed blueprint as a recipe through markers", async () => {
@@ -132,7 +151,7 @@ describe("BlueprintsService", () => {
       suggestedPath: "imported/motion_light_now.yaml",
       exists: false,
     });
-    expect((await service.list()).length).toBe(5);
+    expect((await service.list()).length).toBe(7);
   });
 
   it("adds a row for a missing file that flows still name, with those flows", async () => {
@@ -202,6 +221,34 @@ describe("BlueprintsService", () => {
     await expect(
       service.importText({ text: MOTION_LIGHT, path, allowOverride: true }),
     ).resolves.toMatchObject({ path });
+  });
+
+  it("cuts the source link itself: no token from the request or the text reaches HA", async () => {
+    const { repository, service } = setup();
+    const save = jest.spyOn(repository, "save");
+    const withToken = "https://example.com/a/light.yaml?token=ghp_secret#top";
+    const text = MOTION_LIGHT.replace(
+      "  domain: automation\n",
+      `  domain: automation\n  source_url: ${withToken}\n`,
+    );
+
+    // An older client sends the link with its query; a pasted text or a file brings its own
+    await service.importText({
+      text,
+      path: "imported/a.yaml",
+      allowOverride: false,
+      sourceUrl: withToken,
+    });
+    await service.importText({ text, path: "imported/b.yaml", allowOverride: false });
+
+    const [fromLink, fromText] = save.mock.calls.map(([options]) => options);
+    expect(fromLink.sourceUrl).toBe("https://example.com/a/light.yaml");
+    expect(fromText.sourceUrl).toBeNull();
+    for (const { yaml } of [fromLink, fromText]) {
+      expect(yaml).toContain('source_url: "https://example.com/a/light.yaml"\n');
+      expect(yaml).not.toContain("ghp_secret");
+    }
+    expect(save.mock.calls).toHaveLength(2);
   });
 
   it("puts an author named homeassistant or homeace into imported/ and says why (point 6)", async () => {

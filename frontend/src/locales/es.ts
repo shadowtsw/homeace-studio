@@ -500,6 +500,8 @@ const es: MessageSchema = {
       everyAfter:
         "Vale para cada «{keys}»; cuál, está en el atributo «{keys}»{last}. Un Si / entonces después puede comprobarlo.",
       last: " (el último: {values})",
+      more: { button: "Comprobar otra tecla …", other: "Comprobar otro valor …" },
+      first: { button: "Comprobar una tecla …", other: "Comprobar un valor …" },
     },
     scriptStart: {
       title: "Iniciar script sin esperar",
@@ -587,6 +589,13 @@ const es: MessageSchema = {
       atEnd: "Al final",
       atEndHint: "se ejecuta siempre, después de todo lo demás",
       inBranch: "Rama “{branch}”",
+      /** The end of a place for own steps, for the sign at its tile (0.17.0, Fund 26). */
+      lastIn: {
+        action: "como último paso",
+        condition: "como una condición más",
+        trigger: "como un disparador más",
+      },
+      youPick: "{context}, después eliges",
       eventValues: {
         loading: "Leyendo lo que Home Assistant ha visto en los últimos {days} días …",
         seen: "¿Qué «{keys}»? Visto hasta ahora:",
@@ -602,6 +611,8 @@ const es: MessageSchema = {
         everySub: "Solo el desencadenante; indica que vale para cada uno",
         history:
           "Home Assistant solo conoce valores que ya llegaron (historial de los últimos {days} días).",
+        historyFor:
+          "Home Assistant solo conoce valores que ya llegaron (historial de los últimos {days} días, para «{kinds}»).",
         failed: "HomeAce no pudo leer el historial; solo muestra lo que llegue ahora.",
         learnButton:
           "¿Falta una tecla? Púlsala ahora y aparecerá aquí. Lo que ya escucha esa tecla reacciona como siempre.",
@@ -1792,6 +1803,16 @@ const es: MessageSchema = {
   },
   /** Blueprints (0.17 scenes A1–A4). */
   blueprints: {
+    /**
+     * The blueprint names a newer HA than the one running (`homeassistant: min_version`, 0.17.0,
+     * Fund 27): in the import preview and above "In HA anlegen" while filling in.
+     */
+    newerHa: {
+      title: "Necesita un Home Assistant más reciente.",
+      import:
+        "El blueprint indica Home Assistant {minVersion} como versión mínima, la tuya es {haVersion}. Puedes guardarlo, pero solo se podrá usar después de una actualización.",
+      fill: "El blueprint indica Home Assistant {minVersion} como versión mínima, la tuya es {haVersion}. «Crear en HA» solo funcionará después de una actualización.",
+    },
     /** Why "Löschen" is greyed out (R36-12): the users of the file and its older versions. */
     delete: {
       usedBy: {
@@ -1915,9 +1936,9 @@ const es: MessageSchema = {
       authorHint: "Va en el archivo cuando lo compartes. Queda vacío si no escribes nada.",
       source: "Fuente (enlace)",
       sourcePlaceholder: "https://… (opcional)",
-      sourceHint: "Dónde lo encuentran otros, p. ej. tu GitHub. Solo https.",
+      sourceHint: "Dónde lo encuentran otros, p. ej. tu GitHub. Solo http o https.",
       sourceStored: "Se guarda: {url} (sin usuario, consulta ni fragmento)",
-      sourceInvalid: "La fuente debe ser un enlace que empiece por https://.",
+      sourceInvalid: "La fuente debe ser un enlace que empiece por http:// o https://.",
       stays: "«{name}» se queda como está.",
       saveNew: "Guardar en HA",
       savedNew: "Blueprint «{blueprint}» guardado. «{name}» sigue funcionando como antes.",
@@ -2186,6 +2207,7 @@ const es: MessageSchema = {
         typed: "El valor lo escribes directamente en la tarjeta.",
         notYet: "Esto aún no es posible aquí. Se aplica el valor predeterminado.",
         slot: "Un clic lo añade al final de «{name}» en la secuencia de abajo, o arrastra la fila al hueco.",
+        unused: "«{name}» no se usa en el flujo.",
         device: "Dispositivo",
         /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
         self: {
@@ -2426,6 +2448,10 @@ const es: MessageSchema = {
         "Ya existe un blueprint con este nombre. Guardado como copia, el actual se queda como está.",
       ownSameName:
         "Uno de tus blueprints propios se llama igual. Este se añade en «Importados», el tuyo se queda como está.",
+      source: {
+        stored: "Guardado como fuente: {url} (sin usuario, consulta ni fragmento)",
+        none: "No se guarda ningún enlace de origen",
+      },
       does: "Qué hace",
       needs: "Necesita",
       look: "Échale un vistazo",

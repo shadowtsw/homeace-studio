@@ -1,11 +1,11 @@
 import { useDocumentVisibility } from "@vueuse/core";
-import { computed, onBeforeUnmount, ref, watch, type ComputedRef, type Ref } from "vue";
+import { computed, onScopeDispose, ref, watch, type ComputedRef, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { useOwnChangeText } from "@/composables/blueprints/useOwnChangeText";
 import { useVersionLines } from "@/composables/versions/useVersionLines";
-import { ownSourceUrl } from "@/core/blueprints/identity";
-import type { Recipe } from "@/core/blueprints/recipe";
+import { ownSourceUrl } from "@/core/blueprints/recipe/identity";
+import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import { ApiError } from "@/services/api";
 import { fetchRunning, type BlueprintListRow, type UpdatePlan } from "@/services/blueprintsService";
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
@@ -204,7 +204,7 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
     },
     { deep: true, immediate: true },
   );
-  onBeforeUnmount(() => clearTimeout(previewTimer));
+  onScopeDispose(() => clearTimeout(previewTimer));
 
   // Back on the tab (HA's file editor or a second tab may have saved meanwhile): ask again, so the
   // save line says it before the click. HA tells nothing live when a blueprint file changes.

@@ -504,6 +504,8 @@ const fr: MessageSchema = {
       everyAfter:
         "Vaut pour chaque « {keys} » ; lequel se trouve dans l'attribut « {keys} »{last}. Un Si / alors ensuite peut le vérifier.",
       last: " (dernier : {values})",
+      more: { button: "Vérifier une autre touche …", other: "Vérifier une autre valeur …" },
+      first: { button: "Vérifier une touche …", other: "Vérifier une valeur …" },
     },
     scriptStart: {
       title: "Démarrer le script sans attendre",
@@ -594,6 +596,13 @@ const fr: MessageSchema = {
       atEnd: "À la fin",
       atEndHint: "s'exécute toujours, après tout le reste",
       inBranch: "Branche « {branch} »",
+      /** The end of a place for own steps, for the sign at its tile (0.17.0, Fund 26). */
+      lastIn: {
+        action: "comme dernière étape",
+        condition: "comme condition de plus",
+        trigger: "comme déclencheur de plus",
+      },
+      youPick: "{context}, vous choisissez ensuite",
       eventValues: {
         loading: "Lecture de ce que Home Assistant a vu ces {days} derniers jours …",
         seen: "Quel « {keys} » ? Déjà vu :",
@@ -609,6 +618,8 @@ const fr: MessageSchema = {
         everySub: "Seulement le déclencheur ; il indique qu'il vaut pour chacun",
         history:
           "Home Assistant ne connaît que les valeurs déjà arrivées (historique des {days} derniers jours).",
+        historyFor:
+          "Home Assistant ne connaît que les valeurs déjà arrivées (historique des {days} derniers jours, pour « {kinds} »).",
         failed: "HomeAce n'a pas pu lire l'historique ; seul ce qui arrive maintenant s'affiche.",
         learnButton:
           "Il manque une touche ? Appuyez dessus maintenant, elle apparaît ici. Ce qui écoute déjà cette touche réagit comme d'habitude.",
@@ -1817,6 +1828,16 @@ const fr: MessageSchema = {
   },
   /** Blueprints (0.17 scenes A1–A4). */
   blueprints: {
+    /**
+     * The blueprint names a newer HA than the one running (`homeassistant: min_version`, 0.17.0,
+     * Fund 27): in the import preview and above "In HA anlegen" while filling in.
+     */
+    newerHa: {
+      title: "Nécessite un Home Assistant plus récent.",
+      import:
+        "Le blueprint indique Home Assistant {minVersion} comme version minimale, la vôtre est {haVersion}. Vous pouvez l’enregistrer, mais il ne pourra servir qu’après une mise à jour.",
+      fill: "Le blueprint indique Home Assistant {minVersion} comme version minimale, la vôtre est {haVersion}. « Créer dans HA » ne fonctionnera qu’après une mise à jour.",
+    },
     /** Why "Löschen" is greyed out (R36-12): the users of the file and its older versions. */
     delete: {
       usedBy: {
@@ -1941,9 +1962,9 @@ const fr: MessageSchema = {
       authorHint: "Figure dans le fichier quand tu le partages. Reste vide si tu ne saisis rien.",
       source: "Source (lien)",
       sourcePlaceholder: "https://… (facultatif)",
-      sourceHint: "Où les autres le trouvent, p. ex. ton GitHub. https uniquement.",
+      sourceHint: "Où les autres le trouvent, p. ex. ton GitHub. http ou https uniquement.",
       sourceStored: "Enregistré : {url} (sans utilisateur, requête ni fragment)",
-      sourceInvalid: "La source doit être un lien commençant par https://.",
+      sourceInvalid: "La source doit être un lien commençant par http:// ou https://.",
       stays: "« {name} » reste telle quelle.",
       saveNew: "Enregistrer dans HA",
       savedNew: "Blueprint « {blueprint} » enregistré. « {name} » continue comme avant.",
@@ -2216,6 +2237,7 @@ const fr: MessageSchema = {
         typed: "Vous saisissez la valeur directement dans la tuile.",
         notYet: "Ce n’est pas encore possible ici. La valeur par défaut s’applique.",
         slot: "Un clic l’ajoute à la fin de « {name} » dans le déroulement ci-dessous, ou faites glisser la ligne dans l’emplacement.",
+        unused: "« {name} » n’est pas utilisé dans le déroulement.",
         device: "Appareil",
         /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
         self: {
@@ -2461,6 +2483,10 @@ const fr: MessageSchema = {
         "Un blueprint portant ce nom existe déjà. Enregistré comme copie, l’actuel reste tel quel.",
       ownSameName:
         "Un de vos propres blueprints porte le même nom. Celui-ci s’ajoute sous « Importés », le vôtre reste tel quel.",
+      source: {
+        stored: "Enregistré comme source : {url} (sans utilisateur, requête ni fragment)",
+        none: "Aucun lien source enregistré",
+      },
       does: "Ce qu’il fait",
       needs: "Il lui faut",
       look: "À regarder",

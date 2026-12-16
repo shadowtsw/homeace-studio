@@ -1,17 +1,18 @@
 import { computed, type ComputedRef } from "vue";
 import { useI18n } from "vue-i18n";
 
-import type { TileNote, TileTone } from "@/components/blueprints/RecipeTile.vue";
+import type { TileNote, TileTone } from "@/components/blueprints/recipe/RecipeTile.vue";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
-import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
-import { FIELD_STATE, VALUE_PROBLEM, type FormField } from "@/core/blueprints/formModel";
-import type { Ingredient } from "@/core/blueprints/recipe";
-import type { Raw } from "@/core/blueprints/tree";
+import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
+import { FIELD_STATE, VALUE_PROBLEM, type FormField } from "@/core/blueprints/form/formModel";
+import type { Ingredient } from "@/core/blueprints/recipe/recipe";
+import type { Raw } from "@/core/blueprints/import/tree";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { thingText } from "@/utils/blueprints/fillValues";
 import { helperIdOf } from "@/utils/blueprints/helperValues";
-import { isEmptyValue, valueText } from "@/utils/blueprints/ingredientText";
+import { isEmptyValue } from "@/core/blueprints/import/tree";
+import { valueText } from "@/utils/blueprints/ingredientText";
 
 const PROBLEM_CODES: ReadonlySet<string> = new Set(Object.values(VALUE_PROBLEM));
 

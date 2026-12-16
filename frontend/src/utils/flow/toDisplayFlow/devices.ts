@@ -109,8 +109,8 @@ function entityOf({ value, context }: { value: unknown; context: Context }): Dev
 
   // HA no longer has it: an entity ID stays readable, a registry ID says nothing to anyone
   if (resolved === null) {
-    const text = isEntityId ? value : unknown;
-    return { name: isEntityId ? value : unknownName, text, isSet: true, isGone: true };
+    if (isEntityId) return { name: value, text: value, isSet: true, isGone: true };
+    return { name: unknownName, text: unknown, isSet: true, isGone: true };
   }
 
   const entityId = typeof resolved === "string" ? resolved : isEntityId ? value : null;
@@ -176,11 +176,9 @@ export function deviceBlock({ section, raw, id, context }: DeviceBlockOptions): 
   const domain = asText(raw.domain) ?? "";
   const type = asText(raw.type) ?? "";
   const subtype = asText(raw.subtype);
-  const words: unknown = isRecord(context.devices.words)
-    ? hasOwnKey(context.devices.words, domain)
-      ? context.devices.words[domain]
-      : undefined
-    : undefined;
+  const allWords = context.devices.words;
+  const words: unknown =
+    isRecord(allWords) && hasOwnKey(allWords, domain) ? allWords[domain] : undefined;
   const entity = entityOf({ value: raw.entity_id, context });
   const sentence = ownText(words, `${section}_type.${type}`);
   const subtypeText = subtype ? (ownText(words, `${section}_subtype.${subtype}`) ?? subtype) : "";

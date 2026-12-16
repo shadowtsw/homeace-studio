@@ -1,7 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
-import type { Recipe } from "@/core/blueprints/recipe";
+import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import { i18n } from "@/i18n";
 import {
   deleteBlueprint,

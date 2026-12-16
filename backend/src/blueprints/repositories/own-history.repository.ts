@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { gunzip, gzip } from "node:zlib";
 
-import type { BlueprintDomain } from "../../core/blueprints/blueprintFormat";
+import type { BlueprintDomain } from "../../core/blueprints/import/blueprintFormat";
 import {
   OWN_HISTORY_MAX_LENGTH,
   emptyOwnHistory,

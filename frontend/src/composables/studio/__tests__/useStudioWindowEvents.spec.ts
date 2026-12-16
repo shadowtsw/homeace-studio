@@ -6,7 +6,7 @@ import { computed, defineComponent } from "vue";
 
 import { useBlueprintFillStore, type BlueprintFill } from "@/stores/blueprintFillStore";
 import { useOwnBlueprintStore, type FreshDraft, type OwnDraft } from "@/stores/ownBlueprintStore";
-import type { Recipe } from "@/core/blueprints/recipe";
+import type { Recipe } from "@/core/blueprints/recipe/recipe";
 
 import { useStudioWindowEvents } from "../useStudioWindowEvents";
 

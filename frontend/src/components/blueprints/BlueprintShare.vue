@@ -1,7 +1,12 @@
 <template>
   <section v-if="row && recipe" class="blueprint-share" data-blueprint-share>
     <header class="blueprint-share__head">
-      <button class="blueprint-share__crumb" type="button" data-share-back @click="share.close()">
+      <button
+        class="back-link blueprint-share__crumb"
+        type="button"
+        data-share-back
+        @click="share.close()"
+      >
         <span class="mdi mdi-arrow-left" />{{ row.name }}
       </button>
       <div class="blueprint-share__kicker">{{ t("nav.blueprints") }}</div>
@@ -209,8 +214,8 @@ import {
   privateBitsIn,
   type PrivateBit,
   type PrivateKind,
-} from "@/core/blueprints/privateBits";
-import { sharedFileName, sharedText } from "@/core/blueprints/share";
+} from "@/core/blueprints/recipe/privateBits";
+import { sharedFileName, sharedText } from "@/core/blueprints/recipe/share";
 import { useBlueprintShareStore } from "@/stores/blueprintShareStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
@@ -423,24 +428,9 @@ function exportFile(): void {
   background: var(--surface);
 }
 
+/* Looks like every back link (.back-link in base.css); only its place here is its own */
 .blueprint-share__crumb {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin: 0 0 6px -6px;
-  padding: 2px 6px;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  font-size: 12.5px;
-  cursor: pointer;
-}
-
-.blueprint-share__crumb:hover {
-  background: var(--hover);
-  color: var(--fg);
+  margin: 0 0 6px;
 }
 
 .blueprint-share__kicker {

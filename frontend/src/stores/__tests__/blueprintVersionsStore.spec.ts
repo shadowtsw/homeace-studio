@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { INGREDIENT_ROLE, type Ingredient, type Recipe } from "@/core/blueprints/recipe";
+import { INGREDIENT_ROLE, type Ingredient, type Recipe } from "@/core/blueprints/recipe/recipe";
 import {
   fetchBehind,
   fetchBlueprintValues,

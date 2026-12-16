@@ -17,7 +17,7 @@ saves the whole config back to HA. No YAML in the UI.
 | Add button of a list | `components/flow/AddBlockButton.vue` |
 | New automation / script (name + folder) | `components/flow/NewFlowDialog.vue` |
 | What FlowView provides to nested blocks | `components/flow/flowEditing.ts` (`FLOW_EDITING`, `FLOW_RUN_STATES`, `FLOW_FOLDS`) |
-| Folding blocks with branches: state per entry, following the user's changes, a run and a resting drag open them | `composables/flow/useFlowFolds.ts`, kept in `stores/flowFoldsStore.ts` (preference `flowFolded`); the one line and the marks in `utils/flow/foldState.ts` |
+| Folding blocks with branches: state per entry, following the user's changes, a run, a shown place and a resting drag open them | `composables/flow/useFlowFolds.ts`, kept in `stores/flowFoldsStore.ts` (preference `flowFolded`); the one line and the marks in `utils/flow/foldState.ts` |
 | A block's description (HA's `alias`) typed in its head | `composables/flow/useBlockDescription.ts`, `components/common/InlineNameInput.vue` (`limit`, `isClearable`); the limit and the backend's check in `core/flow/descriptions.ts` |
 | Config → display blocks | `utils/flow/toDisplayFlow/`: `index.ts` (entry), `triggers.ts` (triggers, conditions), `actions.ts` (actions, loops, waits), `blocks.ts` (generic, classic, unknown), `devices.ts` (device blocks), `templateAction.ts` (an action named by a template), `mqtt.ts`, `targetChips.ts`, `fieldChips.ts` (what HA describes), `classicChips.ts` (hand-made blocks), `stateTexts.ts`, `context.ts` |
 | Which editor a value gets | `utils/flow/valueEditors.ts` (`editorForSelector`, `classicFieldEditor`) |
@@ -276,6 +276,13 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   than not reached, not taken, disabled, not fired) **for the view only** (`openForRun`): the kept state
   does not change, a click on the arrow folds it again, and without a run shown they are folded as
   before. A look into a run never overwrites what the user folded (Leitstand 14.12.).
+- **A place a blueprint page points at** (0.17.0, Fund 25): the same for the view only
+  (`openForPlace`, option `showBlock` of `useFlowFolds`, FlowView's prop `showBlockId`). A
+  tile clicked in `RecipeView` (also ▲ ▼ in a tile's window) makes the step of its place the shown
+  one; the folded blocks around it (`blocksAround`) are open as long as it is shown. Another tile or
+  none: they are folded again as the user kept them; a click on the arrow also ends that view. It
+  works at once (`flush: "sync"`), so the page can scroll to the place right after. Both sources
+  (`openForRun`, `openForPlace`) share `isOpenForView`, `toggle` and `follow`.
 - **Resting while dragging** (F2): a drag that stays ~0.7 s (`FOLD_DWELL_MS`) on a folded block's head
   opens it, and it stays open; the head shows a dotted frame meanwhile. The one place is
   `useFlowFolds.dwellOver(element)` / `endDwell()`: a drag onto the flow calls it on every move with the
@@ -468,6 +475,24 @@ have nothing to check (`noCondition`).
   trigger) and a blueprint place lane offer the kind only; the value stage stays grey with a line that
   an if/then after it checks (Leitstand A, B). A blueprint's own flow works like an automation. The
   same steps from the list drop, the context menu "Hinzufügen zu …" and "Wohin genau?".
+- **One more value, and values to click** (0.17.0, Fund 29, owner 15.12.: "was mache ich, wenn ich
+  die anderen namen nicht kenne?"): the trigger's line ends with a link (`EventCheckLine`,
+  `data-event-check-more`, class `.text-link` in `base.css`): "Weitere Taste prüfen …" once a value is
+  checked, "Taste prüfen …" before ("Wert" instead of "Taste" unless the key is `button`). It opens the
+  same value menu as a drop (`useEventValuePicker`, shared with `useFlowEntityDrop`); the pick goes
+  through `planEventCheck` (one new Wenn / Dann, the same value twice flashes). Only in an editable
+  flow, for the flow's own triggers of an entity that sends values and of exactly one kind (with
+  several kinds a pick would add a trigger of its own); not in a blueprint place lane. The value window
+  of a condition on such an attribute ("Attribut button ist …", `ChipEditorSuggestions`,
+  `useEventValueSuggestions`) offers the values as suggestions to click, several at once as before:
+  HA's history for the kind its Wenn / Dann asks for ("Auslöser ist …" beside it, `eventTypesAt` in
+  `utils/flow/eventCheckKinds.ts`; every kind when the branch does not tell), the last event's value,
+  and live learning ("Gerade gekommen" on the chip; `valuesOfKey`). Above them "Fehlt eine Taste? …",
+  below them where the values come from (read, being read, or not readable), as in the menu;
+  filtered by kind, that line names the kinds in HA's word ("…, für „hold“", owner 15.12.). Labels
+  are in the words the chosen values have; a typed value and a chosen one the history does not know
+  stay. Only for a condition on one entity. `FLOW_EVENT_LINES` hands down both: the lines (`lines`)
+  and the kinds of a check (`typesAt`).
 - **Also often used** (`isCommon`, triggers only): where a menu opens anyway, up to three more come below
   the obvious ones under a heading: "Zustand ändert sich" (any real change), a state that lasts five
   minutes (no motion, open, on, away, above), and "nicht erreichbar" for five minutes, only for something

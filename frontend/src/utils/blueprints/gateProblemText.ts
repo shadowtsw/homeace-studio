@@ -1,4 +1,4 @@
-import { GATE_PROBLEM, type GateProblem } from "@/core/blueprints/blueprintFormat";
+import { GATE_PROBLEM, type GateProblem } from "@/core/blueprints/import/blueprintFormat";
 
 type Translate = (key: string, values?: Record<string, unknown>, plural?: number) => string;
 

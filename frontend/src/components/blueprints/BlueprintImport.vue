@@ -1,7 +1,12 @@
 <template>
   <section class="blueprint-import" data-blueprint-import>
     <header class="blueprint-import__head">
-      <button class="blueprint-import__crumb" type="button" data-import-back @click="leave">
+      <button
+        class="back-link blueprint-import__crumb"
+        type="button"
+        data-import-back
+        @click="leave"
+      >
         <span class="mdi mdi-arrow-left" />{{
           isPreview ? t("blueprints.import.title") : t("nav.blueprints")
         }}
@@ -32,12 +37,13 @@
           </div>
           <div class="blueprint-import__main">
             <textarea
-              v-model="importStore.input"
+              :value="importStore.input"
               class="field-input blueprint-import__box"
               :placeholder="t('blueprints.import.placeholder')"
               :aria-label="t('blueprints.import.placeholder')"
               spellcheck="false"
               data-import-input
+              @input="importStore.setInput(($event.target as HTMLTextAreaElement).value)"
             />
             <p v-if="isDropOver" class="blueprint-import__sign">
               {{ t("blueprints.import.drop") }}
@@ -52,14 +58,7 @@
               }"
               data-import-failed
             >
-              <span
-                class="mdi"
-                :class="
-                  importStore.fetchFailure.problem === 'forum'
-                    ? 'mdi-forum-outline'
-                    : 'mdi-block-helper'
-                "
-              />
+              <span class="mdi" :class="failIcon" />
               <span>{{
                 t(`blueprints.import.fetch.${importStore.fetchFailure.problem}`, {
                   status: importStore.fetchFailure.status ?? "",
@@ -140,21 +139,11 @@
                   {{ t("blueprints.import.previewText") }}
                 </span>
               </p>
-              <p
+              <ImportReservedNote
                 v-if="reservedFolder !== null"
-                class="blueprint-import__note blueprint-import__note--info"
-                :data-import-reserved="reservedFolder"
-              >
-                <span class="mdi mdi-folder-lock-outline" />
-                <span>
-                  <b>{{ t(`blueprints.import.reserved.${reservedFolder}.title`) }}</b>
-                  {{
-                    t(`blueprints.import.reserved.${reservedFolder}.text`, {
-                      author: checked.recipe.author,
-                    })
-                  }}
-                </span>
-              </p>
+                :folder="reservedFolder"
+                :author="checked.recipe.author"
+              />
               <p
                 v-if="importStore.preview?.exists || isNamedLikeOwn"
                 class="blueprint-import__note blueprint-import__note--info"
@@ -163,14 +152,16 @@
                 <span class="mdi mdi-sync" />
                 <span>
                   <b>{{ t("blueprints.import.existsTitle") }}</b>
-                  <template v-if="importStore.preview?.exists">
-                    {{ t("blueprints.import.existsText") }}
-                  </template>
+                  <template v-if="importStore.preview?.exists">{{
+                    t("blueprints.import.existsText")
+                  }}</template>
                   <span v-if="isNamedLikeOwn" data-import-own-same-name>
                     {{ t("blueprints.import.ownSameName") }}
                   </span>
                 </span>
               </p>
+              <ImportSourceNote :raw="importStore.sourceRaw" />
+              <NewerHaNote :min-version="checked.recipe.minVersion" where="import" />
             </template>
 
             <template #end>
@@ -280,13 +271,14 @@
 import { computed, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
-import type { GateProblem } from "@/core/blueprints/blueprintFormat";
-import { LOOK_KIND, newLooks, type Look } from "@/core/blueprints/haveALook";
-import { INGREDIENT_ROLE } from "@/core/blueprints/recipe";
+import type { GateProblem } from "@/core/blueprints/import/blueprintFormat";
+import { newLooks } from "@/core/blueprints/import/haveALook";
+import { INGREDIENT_ROLE } from "@/core/blueprints/recipe/recipe";
 import { useBlueprintImportStore, type ImportSaveMode } from "@/stores/blueprintImportStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
+import { useLookText } from "@/composables/blueprints/useLookText";
 import { useFileDragNearby } from "@/composables/dragDrop/useFileDragNearby";
 import { hasOwnNamed, sourceHost } from "@/utils/blueprints/blueprintList";
 import { refusalText } from "@/utils/blueprints/gateProblemText";
@@ -294,8 +286,11 @@ import { refusalText } from "@/utils/blueprints/gateProblemText";
 import CardColumns from "@/components/common/CardColumns.vue";
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
 
-import BlueprintImportHelp from "./BlueprintImportHelp.vue";
-import RecipeView from "./RecipeView.vue";
+import BlueprintImportHelp from "./import/BlueprintImportHelp.vue";
+import ImportReservedNote from "./import/ImportReservedNote.vue";
+import ImportSourceNote from "./import/ImportSourceNote.vue";
+import NewerHaNote from "./import/NewerHaNote.vue";
+import RecipeView from "./recipe/RecipeView.vue";
 
 /**
  * "Blueprint holen" (0.17 scene A5, dummy version 74): a link, a file or a pasted text; the gate
@@ -314,6 +309,9 @@ const isDropOver = ref(false);
 const isConfirmingReplace = ref(false);
 
 const isChecking = computed(() => importStore.stage === "checking");
+const failIcon = computed(() =>
+  importStore.fetchFailure?.problem === "forum" ? "mdi-forum-outline" : "mdi-block-helper",
+);
 const isPreview = computed(() => importStore.stage === "preview");
 const checked = computed(() => importStore.preview);
 /** The author names Home Assistant's folder or the one of own blueprints; it goes to "imported". */
@@ -350,6 +348,8 @@ const needs = computed(() =>
     : "",
 );
 
+const lookText = useLookText();
+
 /**
  * "Schau drauf": a trigger from outside, locks, alarm, doors, "all", what reaches beyond devices
  * and where a formula decides what is called (core `haveALook`).
@@ -357,21 +357,6 @@ const needs = computed(() =>
 const looks = computed(() =>
   checked.value?.isOk ? checked.value.looks.map((look) => lookText(look)) : [],
 );
-
-function lookText(look: Look): string {
-  switch (look.kind) {
-    case LOOK_KIND.powerful:
-      return t("blueprints.import.lookPowerful", { action: look.action });
-    case LOOK_KIND.formula:
-      return t("blueprints.import.lookFormula");
-    case LOOK_KIND.webhook:
-      return look.isFromInternet
-        ? t("blueprints.import.lookWebhookInternet")
-        : t("blueprints.import.lookWebhook");
-    default:
-      return t(`blueprints.import.lookKinds.${look.kind}`);
-  }
-}
 
 /**
  * "Ersetzen" (A5-2): name and author only claim to be the same blueprint, so the dialog shows where
@@ -489,24 +474,9 @@ function leave(): void {
   background: var(--surface);
 }
 
+/* Looks like every back link (.back-link in base.css); only its place here is its own */
 .blueprint-import__crumb {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin: 0 0 6px -6px;
-  padding: 2px 6px;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  font-size: 12.5px;
-  cursor: pointer;
-}
-
-.blueprint-import__crumb:hover {
-  background: var(--hover);
-  color: var(--fg);
+  margin: 0 0 6px;
 }
 
 .blueprint-import__kicker {

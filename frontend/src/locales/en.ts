@@ -491,6 +491,8 @@ const en: MessageSchema = {
       everyAfter:
         "Applies to every “{keys}”; which one is in the attribute “{keys}”{last}. An If / then afterwards can check it.",
       last: " (last {values})",
+      more: { button: "Check another button …", other: "Check another value …" },
+      first: { button: "Check a button …", other: "Check a value …" },
     },
     scriptStart: {
       title: "Start script without waiting",
@@ -578,6 +580,13 @@ const en: MessageSchema = {
       atEnd: "At the end",
       atEndHint: "always runs, after everything else",
       inBranch: "Branch “{branch}”",
+      /** The end of a place for own steps, for the sign at its tile (0.17.0, Fund 26). */
+      lastIn: {
+        action: "as the last step",
+        condition: "as one more condition",
+        trigger: "as one more trigger",
+      },
+      youPick: "{context}, you choose next",
       eventValues: {
         loading: "Reading what Home Assistant has seen in the last {days} days …",
         seen: "Which “{keys}”? Seen so far:",
@@ -593,6 +602,8 @@ const en: MessageSchema = {
         everySub: "Only the trigger; it says that it applies to every one",
         history:
           "Home Assistant only knows values that came before (history of the last {days} days).",
+        historyFor:
+          "Home Assistant only knows values that came before (history of the last {days} days, for “{kinds}”).",
         failed: "HomeAce could not read the history; it only shows what comes now.",
         learnButton:
           "A button missing? Press it now and it shows up here. Whatever already listens to that button reacts as usual.",
@@ -1777,6 +1788,16 @@ const en: MessageSchema = {
   },
   /** Blueprints (0.17 scenes A1–A4). */
   blueprints: {
+    /**
+     * The blueprint names a newer HA than the one running (`homeassistant: min_version`, 0.17.0,
+     * Fund 27): in the import preview and above "In HA anlegen" while filling in.
+     */
+    newerHa: {
+      title: "Needs a newer Home Assistant.",
+      import:
+        "The blueprint names Home Assistant {minVersion} as its minimum version, yours is {haVersion}. You can save it, but it can only be used after an update.",
+      fill: "The blueprint names Home Assistant {minVersion} as its minimum version, yours is {haVersion}. “Create in HA” works only after an update.",
+    },
     /** Why "Löschen" is greyed out (R36-12): the users of the file and its older versions. */
     delete: {
       usedBy: {
@@ -1899,9 +1920,9 @@ const en: MessageSchema = {
       authorHint: "Goes into the file when you share it. Stays empty unless you type something.",
       source: "Source (link)",
       sourcePlaceholder: "https://… (optional)",
-      sourceHint: "Where others find it, e.g. your GitHub. https only.",
+      sourceHint: "Where others find it, e.g. your GitHub. http or https only.",
       sourceStored: "Saved as: {url} (without user, query and fragment)",
-      sourceInvalid: "The source must be a link starting with https://.",
+      sourceInvalid: "The source must be a link starting with http:// or https://.",
       stays: "“{name}” stays as it is.",
       saveNew: "Save to HA",
       savedNew: "Blueprint “{blueprint}” saved. “{name}” keeps running as before.",
@@ -2163,6 +2184,7 @@ const en: MessageSchema = {
         typed: "You type the value right into the tile.",
         notYet: "This is not possible here yet. The default applies.",
         slot: "A click adds it at the end of “{name}” in the flow below, or drag the row into the place.",
+        unused: "“{name}” is not used in the flow.",
         device: "Device",
         /** The open entry itself in the list of a place for its own steps (0.17.0, Fund 21) */
         self: {
@@ -2401,6 +2423,10 @@ const en: MessageSchema = {
         "A blueprint with this name exists already. Saved as a copy, the current one stays as it is.",
       ownSameName:
         "One of your own blueprints has the same name. This one is added under “Imported”, yours stays as it is.",
+      source: {
+        stored: "Saved as the source: {url} (without user, query and fragment)",
+        none: "No source link saved",
+      },
       does: "What it does",
       needs: "Needs",
       look: "Take a look",
