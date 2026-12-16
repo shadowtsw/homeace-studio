@@ -658,9 +658,10 @@ HA validates it and reloads the flow. For automations the `id` is always set to 
 - `400 VALIDATION_FAILED` with `fields` (`config.actions.0.alias`: `MAX_LENGTH`, `INVALID_VALUE` for a
   line break, `IS_STRING`) when a block's description (HA's `alias` of a trigger, condition or action,
   0.17.0 Fund 17) is new or changed and is no single line of at most 100 characters
-  (`core/flow/descriptions.ts`). One HA already has (running or in its file) stays as it is, wherever
-  its block moved. The flow's own `alias` (its name) and values inside `data`, `target`, `variables` are
-  no descriptions. Nothing is written.
+  (`core/flow/descriptions.ts`); a number is taken, as HA makes it text. One HA already has (running
+  or in its file) stays as it is, whatever its value (compared as JSON), wherever its block moved. The
+  flow's own `alias` (its name) and values inside `data`, `event_data`, `options`, `target`,
+  `variables` are no descriptions (review 16.12., finding 20). Nothing is written.
 
 ## Template helpers: /api/helpers/templates
 

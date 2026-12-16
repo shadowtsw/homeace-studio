@@ -298,7 +298,9 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   (Fund 23). Every block but a list of triggers (HA takes only its one key) and the short form of a
   template condition (a plain string): `isWithoutDescription`. An alias written in HA shows now as
   well (before 0.17.0 it was only kept). The backend checks every new or changed one again
-  ([../api.md](../api.md)); one HA already has stays as it is. Sharing an own blueprint reads it like
+  ([../api.md](../api.md)); one HA already has stays as it is, also a number like `alias: 2024`, and
+  an `alias` inside `event_data` or a trigger's `options` is no description (review 16.12., finding
+  20: 0.17 refused saving such flows, 0.16 took them). Sharing an own blueprint reads it like
   words ("Bevor es rausgeht": an entity ID or address inside it is found).
 
 ## Editors
