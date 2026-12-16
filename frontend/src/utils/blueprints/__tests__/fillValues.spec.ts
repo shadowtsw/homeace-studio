@@ -9,6 +9,7 @@ import {
   durationText,
   homeFactsOf,
   parseDuration,
+  thingText,
   selectOptions,
   thingIds,
   withoutThing,
@@ -176,5 +177,26 @@ describe("fillCandidates", () => {
     ]);
     expect(counts.folder(null)).toBe(2);
     expect([counts.area("cellar"), counts.area("hall"), counts.area(null)]).toEqual([1, 1, 1]);
+  });
+});
+
+describe("thingText", () => {
+  const names = { "light.a": "Licht Keller", "light.b": "Licht Flur" };
+  const more = (count: number): string => `+ ${count}`;
+
+  it("names one or two things, an unknown ID as it is", () => {
+    expect(thingText({ value: "light.a", names, more })).toBe("Licht Keller");
+    expect(thingText({ value: ["light.a", "light.x"], names, more })).toBe("Licht Keller, light.x");
+  });
+
+  it("names two and counts the rest", () => {
+    expect(thingText({ value: ["light.a", "light.b", "light.c", "light.d"], names, more })).toBe(
+      "Licht Keller, Licht Flur + 2",
+    );
+  });
+
+  it("is empty for none", () => {
+    expect(thingText({ value: [], names, more })).toBe("");
+    expect(thingText({ value: undefined, names, more })).toBe("");
   });
 });
