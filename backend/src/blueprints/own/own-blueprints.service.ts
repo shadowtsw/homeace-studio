@@ -16,13 +16,7 @@ import {
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { checkAdopt } from "../../core/blueprints/recipe/adopt";
 import { GATE_PROBLEM, type BlueprintDomain } from "../../core/blueprints/import/blueprintFormat";
-import { isOwnSourceUrl } from "../../core/blueprints/recipe/identity";
-import {
-  hiddenIngredients,
-  INGREDIENT_ROLE,
-  type Recipe,
-} from "../../core/blueprints/recipe/recipe";
-import { hasOwn, isEmptyValue, plainText } from "../../core/blueprints/import/tree";
+import type { Recipe } from "../../core/blueprints/recipe/recipe";
 import { requireDescriptions } from "../../editor/descriptions";
 import { EditorService } from "../../editor/editor.service";
 import type { VersionUser } from "../../versions/versions.model";
@@ -38,9 +32,9 @@ import {
   type OwnHistoryRepository,
 } from "../repositories/own-history.repository";
 import { frozenRecipe, type CopyLanguage } from "./frozen-copy";
+import { cleanNote, planFor, requireOwnSourceUrl } from "./own-plan";
 import { requireStayOn } from "./own-stay-on";
 import {
-  NOTE_MAX_LENGTH,
   OWN_VERSION_SOURCE,
   addOwnVersion,
   addOwnVersionWithin,
@@ -562,7 +556,7 @@ export class OwnBlueprintsService {
       item.copyPath ? [item.copyPath] : [],
     );
     const users = await Promise.all(
-      [ref.path, ...copies].map((path) => this.usersIfThere({ domain: ref.domain, path })),
+      [ref.path, ...copies].map((path) => this.usersOf({ domain: ref.domain, path })),
     );
     const count = users.flat().length;
     if (count > 0) {
@@ -586,16 +580,6 @@ export class OwnBlueprintsService {
     this.snapshots.invalidate();
     if (history) await this.histories.remove(ref);
     this.logger.log(`Deleted own blueprint ${ref.domain}/${ref.path} with ${copies.length} copies`);
-  }
-
-  /** Who uses a file; none when it is gone already (a copy deleted outside HomeAce). */
-  private async usersIfThere(ref: BlueprintRef): Promise<string[]> {
-    try {
-      return await this.blueprints.users(ref);
-    } catch (error) {
-      if (error instanceof NotFoundException) return [];
-      throw error;
-    }
   }
 
   /** Deletes a file unless it is gone already. */
@@ -872,51 +856,4 @@ export class OwnBlueprintsService {
   private now(): string {
     return new Date().toISOString();
   }
-}
-
-function cleanNote(note: string): string {
-  return plainText({ text: note, maxLength: NOTE_MAX_LENGTH, isMultiline: true });
-}
-
-/**
- * Missing required values and values for ingredients the new recipe no longer has. A required
- * ingredient HA hides by `visible` is not missing: HA runs it with nothing.
- */
-export function planFor(
-  recipe: Recipe,
-  values: Record<string, unknown>,
-): Pick<UpdatePlanRow, "missing" | "unused"> {
-  const keys = new Set(recipe.ingredients.map((item) => item.key));
-  const hidden = hiddenIngredients({ recipe, values });
-  const missing = recipe.ingredients
-    .filter(
-      (item) =>
-        item.role === INGREDIENT_ROLE.required &&
-        !hidden.has(item.key) &&
-        !hasValue(values, item.key),
-    )
-    .map((item) => item.key);
-  const unused = Object.keys(values).filter((key) => !keys.has(key));
-  return { missing, unused };
-}
-
-/** The same rule as saving (`cleanValues`): `{}` is no value either (review 0.17, R1-F4). */
-function hasValue(values: Record<string, unknown>, key: string): boolean {
-  return hasOwn(values, key) && !isEmptyValue(values[key]);
-}
-
-/**
- * The source link of an own blueprint as sent (card "Identität"): http(s); user, password, query and
- * fragment are cut when the recipe is read (`storedSourceUrl`), like on import.
- *
- * @throws BadRequestException `VALIDATION_FAILED` on `recipe.sourceUrl`.
- */
-function requireOwnSourceUrl(recipe: unknown): void {
-  if (isOwnSourceUrl(recipe)) return;
-  throw new BadRequestException(
-    apiError({
-      message: MESSAGE_ID.validationFailed,
-      details: { fields: [{ field: "recipe.sourceUrl", message: MESSAGE_ID.invalidValue }] },
-    }),
-  );
 }
