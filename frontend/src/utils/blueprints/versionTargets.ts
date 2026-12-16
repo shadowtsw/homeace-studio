@@ -1,7 +1,7 @@
-import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
-import { defaultSteps, placesOf } from "@/core/blueprints/ownEdit";
-import type { Recipe } from "@/core/blueprints/recipe";
-import { valueAt } from "@/core/blueprints/tree";
+import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
+import { defaultSteps, placesOf } from "@/core/blueprints/recipe/ownEdit";
+import type { Recipe } from "@/core/blueprints/recipe/recipe";
+import { valueAt } from "@/core/blueprints/import/tree";
 import type { OwnVersionRow, UpdatePlan, UpdatePlanRow } from "@/services/blueprintsService";
 
 /**

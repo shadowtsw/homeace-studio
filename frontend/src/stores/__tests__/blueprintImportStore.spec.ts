@@ -84,3 +84,19 @@ describe("blueprintImportStore", () => {
     expect(importer.preview).toEqual(refusedPreview("fromNew"));
   });
 });
+
+describe("blueprintImportStore: the input box", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+  });
+
+  it("takes what is typed through setInput and keeps it for a retry", () => {
+    const importer = useBlueprintImportStore();
+
+    importer.setInput(LINK);
+    expect(importer.input).toBe(LINK);
+
+    importer.restart();
+    expect(importer.input).toBe(LINK);
+  });
+});

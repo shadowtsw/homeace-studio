@@ -2,7 +2,7 @@ import { BadRequestException } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
 import { MESSAGE_ID } from "src/messages/message-ids";
-import { isWellFormedText } from "../../core/blueprints/tree";
+import { isWellFormedText } from "../../core/blueprints/import/tree";
 
 /**
  * Where a payload for HA holds a text with half a character pair (a lone surrogate), as a dotted

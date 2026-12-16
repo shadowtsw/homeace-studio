@@ -1,4 +1,4 @@
-import { GATE_PROBLEM } from "../../core/blueprints/blueprintFormat";
+import { GATE_PROBLEM } from "../../core/blueprints/import/blueprintFormat";
 import { MAX_VALUE_DEPTH, MAX_YAML_VALUE_BYTES } from "../blueprint-values";
 import { checkYamlValue, runCheck } from "./blueprint-check";
 

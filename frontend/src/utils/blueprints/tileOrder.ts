@@ -1,4 +1,4 @@
-import type { IngredientMove } from "@/core/blueprints/ownEdit";
+import type { IngredientMove } from "@/core/blueprints/recipe/ownEdit";
 
 /**
  * The order of the tiles of the recipe card (0.17.0, Fund 22): where a dragged tile would stand

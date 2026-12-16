@@ -5,9 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h } from "vue";
 import { createI18n } from "vue-i18n";
 
-import { GATE_PROBLEM } from "@/core/blueprints/blueprintFormat";
-import { emptyRecipe, INGREDIENT_ROLE, type Recipe } from "@/core/blueprints/recipe";
-import { sharedText } from "@/core/blueprints/share";
+import { GATE_PROBLEM } from "@/core/blueprints/import/blueprintFormat";
+import { emptyRecipe, INGREDIENT_ROLE, type Recipe } from "@/core/blueprints/recipe/recipe";
+import { sharedText } from "@/core/blueprints/recipe/share";
 import de from "@/locales/de";
 import {
   checkBlueprintText,

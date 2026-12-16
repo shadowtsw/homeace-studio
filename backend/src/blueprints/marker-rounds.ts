@@ -1,6 +1,6 @@
-import { INPUT_TAG, MAX_TREE_DEPTH } from "../core/blueprints/blueprintFormat";
-import { readBlueprint } from "../core/blueprints/readBlueprint";
-import { hasOwn, isInputRef, isRecord, type Raw } from "../core/blueprints/tree";
+import { INPUT_TAG, MAX_TREE_DEPTH } from "../core/blueprints/import/blueprintFormat";
+import { readBlueprint } from "../core/blueprints/import/readBlueprint";
+import { hasOwn, isInputRef, isRecord, type Raw } from "../core/blueprints/import/tree";
 import {
   hiddenInputs,
   VISIBLE_OPERATOR,
@@ -8,7 +8,7 @@ import {
   type ShownWhen,
   type VisibilityInput,
   type VisibleCondition,
-} from "../core/blueprints/visibility";
+} from "../core/blueprints/import/visibility";
 
 /** Substitute calls for one installed blueprint at most; one is enough without `visible`. */
 export const MAX_MARKER_ROUNDS = 8;

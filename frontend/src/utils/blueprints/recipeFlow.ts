@@ -1,13 +1,13 @@
-import { FIELD_KIND, INPUT_TAG } from "@/core/blueprints/blueprintFormat";
-import { variablesIn } from "@/core/blueprints/formulas";
+import { FIELD_KIND, INPUT_TAG } from "@/core/blueprints/import/blueprintFormat";
+import { variablesIn } from "@/core/blueprints/import/formulas";
 import {
   isDeviceBesideEntityBlock,
   isPinnedDeviceBlock,
   type Ingredient,
   type Recipe,
-} from "@/core/blueprints/recipe";
-import { readThingFilter } from "@/core/blueprints/selectors";
-import { inputRef, isInputRef, isRecord, isTemplate, type Raw } from "@/core/blueprints/tree";
+} from "@/core/blueprints/recipe/recipe";
+import { readThingFilter } from "@/core/blueprints/import/selectors";
+import { inputRef, isInputRef, isRecord, isTemplate, type Raw } from "@/core/blueprints/import/tree";
 import type { BlockChip, DisplayBlock, DisplayFlow, StateSource } from "@/types/editor";
 import { toDisplayFlow, type ToDisplayFlowOptions } from "@/utils/flow/toDisplayFlow";
 
@@ -339,13 +339,13 @@ function formulaInputs({
 }
 
 /** Every place of an ingredient in a flow, in the order the view shows them (blocks and chips). */
-export type RecipePlace = { key: string; blockId: string };
+export type RecipePlace = { key: string; blockId: string; isLane?: true };
 
 /** The places of the ingredients, top to bottom: chips, formulas and slots. */
 export function placesIn(flow: DisplayFlow): RecipePlace[] {
   const places: RecipePlace[] = [];
   const visit = (block: DisplayBlock): void => {
-    if (block.slot) places.push({ key: block.slot, blockId: block.id });
+    if (block.slot) places.push({ key: block.slot, blockId: block.id, isLane: true });
     for (const item of [...block.chips, ...block.defaults]) {
       if (item.input) places.push({ key: item.input, blockId: block.id });
       for (const key of item.formula ?? []) places.push({ key, blockId: block.id });

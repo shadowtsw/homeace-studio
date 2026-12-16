@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { Ingredient } from "@/core/blueprints/recipe";
+import type { Ingredient } from "@/core/blueprints/recipe/recipe";
 import type { DisplayBlock } from "@/types/editor";
 
 import { applyStepChange, laneBlocks, laneConfig, slotListKey, stepsOf } from "../slotSteps";

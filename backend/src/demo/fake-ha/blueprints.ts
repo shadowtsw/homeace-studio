@@ -1,7 +1,7 @@
 import { readHaYaml } from "../../blueprints/check/ha-yaml";
-import { readBlueprint } from "../../core/blueprints/readBlueprint";
-import { substitute } from "../../core/blueprints/substitute";
-import { isRecord, own } from "../../core/blueprints/tree";
+import { readBlueprint } from "../../core/blueprints/import/readBlueprint";
+import { substitute } from "../../core/blueprints/form/substitute";
+import { isRecord, own } from "../../core/blueprints/import/tree";
 import { HaCommandError } from "../../ha/ha-command.error";
 import { DEMO_BLUEPRINTS } from "../demo-blueprints";
 import type { FakeHaData } from "./data";

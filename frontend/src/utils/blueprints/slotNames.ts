@@ -1,5 +1,5 @@
-import type { Recipe } from "@/core/blueprints/recipe";
-import { isRecord, valueAt, walk } from "@/core/blueprints/tree";
+import type { Recipe } from "@/core/blueprints/recipe/recipe";
+import { isRecord, valueAt, walk } from "@/core/blueprints/import/tree";
 import type { ConfigPath } from "@/types/editor";
 
 /**

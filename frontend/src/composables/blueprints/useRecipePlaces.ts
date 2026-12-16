@@ -1,7 +1,7 @@
 import { computed, nextTick, onScopeDispose, ref, watch, type ComputedRef, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
-import type { RecipeZone } from "@/components/blueprints/RecipeCard.vue";
+import type { RecipeZone } from "@/components/blueprints/recipe/RecipeCard.vue";
 import {
   DRAG_KIND,
   DROP_READY,
@@ -19,8 +19,8 @@ import {
   placesOf,
   type IngredientMove,
   type PlaceMode,
-} from "@/core/blueprints/ownEdit";
-import type { Ingredient } from "@/core/blueprints/recipe";
+} from "@/core/blueprints/recipe/ownEdit";
+import type { Ingredient } from "@/core/blueprints/recipe/recipe";
 import { useContextMenuStore } from "@/stores/contextMenuStore";
 import { useOwnBlueprintStore, type OwnDraft } from "@/stores/ownBlueprintStore";
 import type { FixedPlace } from "@/utils/blueprints/ownPlaces";

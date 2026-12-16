@@ -139,33 +139,16 @@
         </span>
       </div>
 
-      <template v-if="suggestions.length > 0 || hasAny">
-        <div class="chip-editor__subtitle">{{ t("flow.edit.suggestions") }}</div>
-        <div class="chip-editor__suggestions">
-          <button
-            v-if="hasAny"
-            type="button"
-            class="chip-editor__suggestion values-editor__any"
-            :class="{ 'chip-editor__suggestion--on': isAny }"
-            :aria-pressed="isAny"
-            :title="t('flow.edit.anyStateHint')"
-            @click="toggleAny"
-          >
-            {{ t("flow.anyState") }}
-          </button>
-          <button
-            v-for="suggestion in suggestions"
-            :key="suggestion.value"
-            type="button"
-            class="chip-editor__suggestion"
-            :class="{ 'chip-editor__suggestion--on': isOn(suggestion.value) }"
-            :title="suggestion.label === suggestion.value ? undefined : suggestion.value"
-            @click="pickSuggestion(suggestion.value)"
-          >
-            {{ suggestion.label }}
-          </button>
-        </div>
-      </template>
+      <ChipEditorSuggestions
+        v-if="editor.type === 'values'"
+        :editor="editor"
+        :path="edit.path"
+        :suggestions="suggestions"
+        :selected="selected"
+        :is-any="isAny"
+        @pick="pickSuggestion"
+        @toggle-any="toggleAny"
+      />
 
       <!-- What the popover's size leaves over, so the buttons stay at its end -->
       <div v-if="isSpaced" class="chip-editor__space" />
@@ -223,6 +206,7 @@ import { useLookupsStore } from "@/stores/lookupsStore";
 import type { ChipEdit, ConfigPath } from "@/types/editor";
 import { shownUnit } from "@/utils/timeUnit";
 
+import ChipEditorSuggestions from "./ChipEditorSuggestions.vue";
 import ChoiceList from "./ChoiceList.vue";
 import EntityPicker from "./EntityPicker.vue";
 import FormulaEditor from "./FormulaEditor.vue";
@@ -283,7 +267,6 @@ const {
   isDurationOff,
   listOptions,
   suggestions,
-  isOn,
   chosen,
   isAny,
   typed,
@@ -310,8 +293,6 @@ const {
   onClose: () => emit("close"),
 });
 
-const hasAny = computed(() => editor.value.type === "values" && editor.value.hasAny === true);
-/** Fixed in size, but without a list that fills it. */
 /** Why "Entfernen" is grey (R36-6): HA saves no numeric state without a limit. */
 const keepText = computed(() => (props.edit.keepReason ? t("flow.edit.keepLastLimit") : ""));
 
@@ -448,8 +429,7 @@ onMounted(async () => {
   max-width: none;
 }
 
-.chip-editor__title,
-.chip-editor__subtitle {
+.chip-editor__title {
   color: var(--faint);
   font-size: 11.5px;
   font-weight: 700;
@@ -513,43 +493,13 @@ onMounted(async () => {
   line-height: 1.45;
 }
 
-.chip-editor__suggestions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
-.chip-editor__suggestion {
-  padding: 4px 10px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--muted);
-  font-size: 12.5px;
-  cursor: pointer;
-}
-
-.chip-editor__suggestion:hover {
-  border-color: var(--line-strong);
-  color: var(--fg);
-}
-
-.chip-editor__suggestion--on {
-  border-color: var(--fg);
-  background: var(--fg);
-  color: var(--bg);
-}
-
 .chip-editor > * {
   flex: none;
 }
 
-/* The room a fixed size leaves goes to what can scroll. */
-.chip-editor--values > .chip-editor__suggestions {
+/* The room a fixed size leaves goes to what can scroll: the suggestions (their chips scroll). */
+.chip-editor--values > .chip-editor-suggestions {
   flex: 1 1 auto;
-  align-content: flex-start;
-  min-height: 0;
-  overflow: auto;
 }
 
 .chip-editor > .chip-editor__fill,

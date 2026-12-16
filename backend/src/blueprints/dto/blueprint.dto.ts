@@ -17,8 +17,8 @@ import {
 
 import { CATEGORY_PATH_MAX_LENGTH } from "../../categories/categories.constants";
 import { IsWellFormedText } from "../../common/pipes/is-well-formed-text";
-import type { BlueprintDomain } from "../../core/blueprints/blueprintFormat";
-import { SOURCE_URL_MAX_LENGTH } from "../../core/blueprints/sourceUrl";
+import type { BlueprintDomain } from "../../core/blueprints/import/blueprintFormat";
+import { SOURCE_URL_MAX_LENGTH } from "../../core/blueprints/import/sourceUrl";
 import { FLOW_NAME_MAX_LENGTH } from "../../editor/editor.constants";
 import { ICON_MAX_LENGTH } from "../../helpers/helpers.constants";
 import {

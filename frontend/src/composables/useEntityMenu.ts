@@ -21,7 +21,7 @@ import {
   type EntityFit,
 } from "@/utils/flow/entityBlocks";
 
-import { choiceText } from "./dragDrop/useFlowEntityDrop";
+import { choiceText, directChoiceOf } from "@/utils/flow/entityChoices";
 import { eventPlaceOf, useEventValueMenu } from "./flow/useEventValueMenu";
 import { useStateText } from "./texts/useStateText";
 
@@ -206,8 +206,8 @@ export function useEntityMenu(options: EntityMenuOptions) {
     if ("reason" in fit) return;
 
     // One choice goes in at once, unless its second line says something to read
-    const [only] = fit.choices;
-    if (fit.choices.length === 1 && only && !only.isAsked && !only.eventStage) {
+    const only = directChoiceOf(fit.choices);
+    if (only) {
       insert({ target, choice: only });
       return;
     }

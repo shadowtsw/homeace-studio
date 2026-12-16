@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { SIMPLE_KIND, simpleFormula, type SimpleConditional } from "@/core/blueprints/conditional";
-import type { Ingredient, Recipe } from "@/core/blueprints/recipe";
+import { SIMPLE_KIND, simpleFormula, type SimpleConditional } from "@/core/blueprints/form/conditional";
+import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
 
 import {
   canBeConditional,

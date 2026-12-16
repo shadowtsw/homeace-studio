@@ -8,9 +8,9 @@ import {
   ingredientsUsedBy,
   onlyUsedIn,
   slotKeyOfStep,
-} from "@/core/blueprints/ownEdit";
-import type { Recipe } from "@/core/blueprints/recipe";
-import { valueAt } from "@/core/blueprints/tree";
+} from "@/core/blueprints/recipe/ownEdit";
+import type { Recipe } from "@/core/blueprints/recipe/recipe";
+import { valueAt } from "@/core/blueprints/import/tree";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useOwnBlueprintStore, type OwnDraft } from "@/stores/ownBlueprintStore";
 import { useToastStore } from "@/stores/toastStore";

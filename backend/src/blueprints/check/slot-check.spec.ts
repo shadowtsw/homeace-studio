@@ -1,6 +1,6 @@
-import { makeSlot } from "../../core/blueprints/ownEdit";
-import { blueprintTree, type Recipe } from "../../core/blueprints/recipe";
-import { sharedText } from "../../core/blueprints/share";
+import { makeSlot } from "../../core/blueprints/recipe/ownEdit";
+import { blueprintTree, type Recipe } from "../../core/blueprints/recipe/recipe";
+import { sharedText } from "../../core/blueprints/recipe/share";
 import { checkBlueprintText, checkRecipe, isSameTree } from "./blueprint-check";
 
 /**

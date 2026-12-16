@@ -1,5 +1,5 @@
-import { MAX_BLUEPRINT_BYTES } from "@/core/blueprints/blueprintFormat";
-import { storedSourceUrl } from "@/core/blueprints/sourceUrl";
+import { MAX_BLUEPRINT_BYTES } from "@/core/blueprints/import/blueprintFormat";
+import { storedSourceUrl } from "@/core/blueprints/import/sourceUrl";
 
 /**
  * Getting a blueprint from outside (0.17 scene A5). The browser fetches the link or reads the file,

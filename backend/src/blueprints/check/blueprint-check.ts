@@ -4,13 +4,17 @@ import {
   MAX_BLUEPRINT_BYTES,
   type GateProblem,
   type GateTexts,
-} from "../../core/blueprints/blueprintFormat";
-import { flowActions, type FlowActions } from "../../core/blueprints/flowActions";
-import { checkBlueprint } from "../../core/blueprints/gate";
-import { haveALook, type Look } from "../../core/blueprints/haveALook";
-import { blueprintTree, recipeFromBlueprint, type Recipe } from "../../core/blueprints/recipe";
-import { hasOwn, isRecord } from "../../core/blueprints/tree";
-import { writeYaml } from "../../core/blueprints/yamlWriter";
+} from "../../core/blueprints/import/blueprintFormat";
+import { flowActions, type FlowActions } from "../../core/blueprints/import/flowActions";
+import { checkBlueprint } from "../../core/blueprints/import/gate";
+import { haveALook, type Look } from "../../core/blueprints/import/haveALook";
+import {
+  blueprintTree,
+  recipeFromBlueprint,
+  type Recipe,
+} from "../../core/blueprints/recipe/recipe";
+import { hasOwn, isRecord } from "../../core/blueprints/import/tree";
+import { writeYaml } from "../../core/blueprints/recipe/yamlWriter";
 import { cleanValues, MAX_YAML_VALUE_BYTES, VALUES_PROBLEM } from "../blueprint-values";
 import { readHaYaml } from "./ha-yaml";
 

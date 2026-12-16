@@ -1,5 +1,5 @@
-import { INGREDIENT_ROLE, type Recipe } from "@/core/blueprints/recipe";
-import { isInputRef, isRecord, type Raw } from "@/core/blueprints/tree";
+import { INGREDIENT_ROLE, type Recipe } from "@/core/blueprints/recipe/recipe";
+import { isInputRef, isRecord, type Raw } from "@/core/blueprints/import/tree";
 import { markOf } from "@/utils/blueprints/recipeFlow";
 import type { VersionLine } from "@/utils/versions/compareLines";
 

@@ -5,7 +5,7 @@ import { createI18n } from "vue-i18n";
 import { createApp, defineComponent } from "vue";
 
 import { useOwnChangeText } from "@/composables/blueprints/useOwnChangeText";
-import { blueprintTree } from "@/core/blueprints/recipe";
+import { blueprintTree } from "@/core/blueprints/recipe/recipe";
 import de from "@/locales/de";
 import { fetchFlow } from "@/services/editorService";
 import { useOwnBlueprintStore } from "@/stores/ownBlueprintStore";

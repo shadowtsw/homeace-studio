@@ -1,4 +1,4 @@
-import type { BlueprintDomain } from "../../core/blueprints/blueprintFormat";
+import type { BlueprintDomain } from "../../core/blueprints/import/blueprintFormat";
 
 /** One entry of HA's `blueprint/list`: the header of a file, or why HA could not load it. */
 export type HaBlueprintEntry = { metadata?: Record<string, unknown>; error?: string };
@@ -27,4 +27,6 @@ export interface BlueprintRepository {
   delete(ref: BlueprintRef): Promise<void>;
   /** The automations or scripts made from it, by entity ID (`search/related`). */
   users(ref: BlueprintRef): Promise<string[]>;
+  /** HA's version ("2026.12.0"); "" when HA does not say (`get_config`). */
+  haVersion(): Promise<string>;
 }

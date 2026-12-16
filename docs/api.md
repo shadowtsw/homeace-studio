@@ -1113,7 +1113,7 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   saves what HomeAce writes from it (`BLUEPRINT_SAVED`) → the list row. `path`: one folder and a file,
   `[a-z0-9_-]`, `.yaml`, never `homeace/` or `homeassistant/` (`400 BLUEPRINT_PATH_INVALID`); `sourceUrl` http(s),
   without user name or password, no lone surrogates (`400`). The server cuts query and fragment itself
-  (`core/blueprints/sourceUrl.ts`), also from the `source_url` inside the text, so no token reaches HA.
+  (`core/blueprints/import/sourceUrl.ts`), also from the `source_url` inside the text, so no token reaches HA.
   `422 BLUEPRINT_REFUSED` with `data.problems`, `409 BLUEPRINT_EXISTS` without `allowOverride`,
   `422 BLUEPRINT_INVALID` (`params.reason`, HA's own refusal as plain text).
 - `DELETE /api/blueprints?domain&path` (`BLUEPRINT_DELETED`); `409 BLUEPRINT_IN_USE` while an automation
@@ -1135,7 +1135,10 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   A required value missing: `422 BLUEPRINT_VALUES_MISSING`, one problem `missing` per input. A value
   that does not fit (a lamp as motion sensor, out of range) only warns: `warnings: [{ key, problems }]`
   (core `VALUE_PROBLEM`). `isPlaced` is `false` when HA refused area or labels; the flow stays.
-  `422 BLUEPRINT_REFUSED` for a blueprint HomeAce cannot read as a recipe.
+  `422 BLUEPRINT_REFUSED` for a blueprint HomeAce cannot read as a recipe. When HA refuses the new
+  flow and the blueprint's `min_version` is above HA's version (`get_config`, core `needsNewerHa`):
+  `422 BLUEPRINT_NEEDS_NEWER_HA` with `params.minVersion` and `params.haVersion`; any other refusal
+  stays as it was (`FLOW_INVALID`, or HA's own error).
 - `POST /api/blueprints/flows/running` `{ entityIds }` (at most 1,000) → the entity IDs in a run right
   now (HA's `current`; a script also while `on`). Saving one ends that run, so the app says so before.
 - `GET /api/blueprints/flows/:entityId/values` → `{ domain, path, values }` as stored;
@@ -1208,7 +1211,7 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   automation or script onto the main file of an own blueprint ("Automation auf die Blueprint
   umstellen", after "Blueprint daraus machen") → `{ warnings, isSame }` (`BLUEPRINT_ADOPTED`). Values
   are checked like `POST /api/blueprints/flows`; then what the blueprint makes with them is compared
-  with the flow as it is (`core/blueprints/adopt.ts`, without id, alias, description). A different
+  with the flow as it is (`core/blueprints/recipe/recipe/adopt.ts`, without id, alias, description). A different
   flow is refused with `409 BLUEPRINT_ADOPT_DIFFERS` unless `allowDifferent` is true. The state
   before is kept as a version; id, alias and description stay, area, labels and folder live in HA's
   registries; saved three times like a move. `400 BLUEPRINT_ALREADY_USED` for a flow already on a

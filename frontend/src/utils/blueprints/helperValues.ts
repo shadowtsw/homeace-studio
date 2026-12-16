@@ -1,8 +1,8 @@
-import { FIELD_KIND, INPUT_TAG, type FieldKind } from "@/core/blueprints/blueprintFormat";
+import { FIELD_KIND, INPUT_TAG, type FieldKind } from "@/core/blueprints/import/blueprintFormat";
 import { ENTITY_ID, ENTITY_ID_PATTERN_SOURCE } from "@/core/entityId";
-import type { Ingredient, Recipe } from "@/core/blueprints/recipe";
-import { isInputRef, walk } from "@/core/blueprints/tree";
-import { valueModesAt, type ValueModes } from "@/core/blueprints/valueModes";
+import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
+import { isInputRef, walk } from "@/core/blueprints/import/tree";
+import { valueModesAt, type ValueModes } from "@/core/blueprints/form/valueModes";
 
 /**
  * A helper in place of a fixed value (0.17, rest point 5; dummy `HELPS`): the list column offers

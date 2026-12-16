@@ -1,9 +1,9 @@
-import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
-import type { DeviceFacts, EntityFacts } from "@/core/blueprints/selectors";
-import type { HomeFacts } from "@/core/blueprints/formModel";
-import type { Ingredient } from "@/core/blueprints/recipe";
-import { isMultiple } from "@/core/blueprints/selectors";
-import { isRecord, type Raw } from "@/core/blueprints/tree";
+import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
+import type { DeviceFacts, EntityFacts } from "@/core/blueprints/import/selectors";
+import type { HomeFacts } from "@/core/blueprints/form/formModel";
+import type { Ingredient } from "@/core/blueprints/recipe/recipe";
+import { isMultiple } from "@/core/blueprints/import/selectors";
+import { isRecord, type Raw } from "@/core/blueprints/import/tree";
 import type { DeviceOption } from "@/services/blueprintsService";
 import type { EntityOption } from "@/types/editor";
 import { shownUnit, type TimeUnitWords } from "@/utils/timeUnit";

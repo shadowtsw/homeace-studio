@@ -1,7 +1,7 @@
 import { extname, join } from "node:path";
 import { Worker } from "node:worker_threads";
 
-import { GATE_PROBLEM } from "../../core/blueprints/blueprintFormat";
+import { GATE_PROBLEM } from "../../core/blueprints/import/blueprintFormat";
 import type { WorkerAnswer, WorkerRequest } from "./blueprint-check";
 
 /** Limits of one check; the largest of 626 real blueprints (701 KB) needs well under a second. */

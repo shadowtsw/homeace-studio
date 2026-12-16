@@ -1,4 +1,4 @@
-import type { Ingredient } from "@/core/blueprints/recipe";
+import type { Ingredient } from "@/core/blueprints/recipe/recipe";
 import type { DisplayBlock, FlowChange } from "@/types/editor";
 import { applyFlowChange } from "@/utils/flow/flowChanges";
 import { isRecord } from "@/utils/record";

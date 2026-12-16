@@ -1,5 +1,6 @@
 import { BadRequestException, Logger, UnprocessableEntityException } from "@nestjs/common";
 
+import { DEMO_HA_VERSION } from "../demo/demo.constants";
 import { createDemoHome } from "../demo/demo-home";
 import { DemoHaConnectionService, DemoHaRestService } from "../demo/demo-ha.services";
 import { FakeHa } from "../demo/fake-ha";
@@ -26,7 +27,8 @@ function setup() {
   const checker = new BlueprintCheckerService(({ request }) =>
     Promise.resolve(runCheck(JSON.parse(JSON.stringify(request)) as typeof request)),
   );
-  const blueprints = new BlueprintsService(new HaBlueprintRepository(ha), checker);
+  const repository = new HaBlueprintRepository(ha);
+  const blueprints = new BlueprintsService(repository, checker);
   const flows = { create: jest.fn().mockResolvedValue({ entityId: "automation.new" }) };
   const editor = {
     getBlueprintUse: jest.fn().mockResolvedValue({ kind: "automation", path: PATH, input: {} }),
@@ -42,8 +44,9 @@ function setup() {
     flows as unknown as FlowsService,
     editor as unknown as EditorService,
     entries as unknown as EntriesService,
+    repository,
   );
-  return { ha, rest: new DemoHaRestService(fake), service, flows, editor, entries };
+  return { ha, rest: new DemoHaRestService(fake), service, flows, editor, entries, repository };
 }
 
 async function errorOf(run: Promise<unknown>): Promise<unknown> {
@@ -156,6 +159,44 @@ describe("BlueprintFlowsService", () => {
     expect(created).toMatchObject({ entityId: "automation.new", isPlaced: false, warnings: [] });
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
+  });
+
+  it("says why HA refused a new flow when the blueprint needs a newer Home Assistant (Fund 27)", async () => {
+    const { service, flows, repository } = setup();
+    const refused = new Error("Request failed with status 500");
+    flows.create.mockRejectedValue(refused);
+    const version = jest.spyOn(repository, "haVersion");
+    const dimmer = {
+      domain: "automation" as const,
+      path: "demo/dimmer_remote.yaml",
+      name: "X",
+      values: {},
+    };
+
+    // A blueprint without min_version: as before, HA is not even asked for its version
+    const plain = await errorOf(
+      service.create({ ...dimmer, path: PATH, values: { motion: MOTION, light: LIGHT } }),
+    );
+    expect(plain).toBe(refused);
+    expect(version).not.toHaveBeenCalled();
+
+    // The demo's HA is new enough for "Dimmer remote" (2026.4.0): the cause stays HA's
+    expect(await repository.haVersion()).toBe(DEMO_HA_VERSION);
+    expect(await errorOf(service.create(dimmer))).toBe(refused);
+
+    version.mockResolvedValue("2026.1.0");
+    const newer = await errorOf(service.create(dimmer));
+    expect(newer).toBeInstanceOf(UnprocessableEntityException);
+    expect((newer as UnprocessableEntityException).getResponse()).toEqual({
+      message: "BLUEPRINT_NEEDS_NEWER_HA",
+      params: { minVersion: "2026.4.0", haVersion: "2026.1.0" },
+    });
+
+    // HA's version unknown or not to be had: no guess, HA's cause stays
+    version.mockResolvedValue("");
+    expect(await errorOf(service.create(dimmer))).toBe(refused);
+    version.mockRejectedValue(new Error("gone"));
+    expect(await errorOf(service.create(dimmer))).toBe(refused);
   });
 
   it("changes the values of a blueprint flow (A4), checked like new ones", async () => {

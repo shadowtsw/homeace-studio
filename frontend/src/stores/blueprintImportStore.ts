@@ -1,7 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
-import { MAX_BLUEPRINT_BYTES } from "@/core/blueprints/blueprintFormat";
+import { MAX_BLUEPRINT_BYTES } from "@/core/blueprints/import/blueprintFormat";
 import {
   checkBlueprintText,
   importBlueprint,
@@ -15,6 +15,7 @@ import {
   readBlueprintFile,
   type FetchResult,
 } from "@/utils/blueprints/fetchBlueprint";
+import { rawSourceUrlIn } from "@/utils/blueprints/sourceNote";
 
 /** Where "Blueprint holen" stands (0.17 scene A5). */
 export type ImportStage = "start" | "checking" | "fetchFailed" | "refused" | "preview";
@@ -37,6 +38,8 @@ export const useBlueprintImportStore = defineStore("blueprintImport", () => {
   /** The checked text and where it came from; sent again when saving. */
   let text = "";
   const sourceUrl = ref<string | null>(null);
+  /** The source link as it was given (typed link, or the text's `source_url`), for the preview's note. */
+  const sourceRaw = ref<string | null>(null);
   const isSaving = ref(false);
   const checkError = ref<unknown>(null);
   /**
@@ -55,6 +58,11 @@ export const useBlueprintImportStore = defineStore("blueprintImport", () => {
     }
   });
 
+  /** The box on the start card: what the user types, pastes or drops. */
+  function setInput(next: string): void {
+    input.value = next;
+  }
+
   function open(): void {
     isOpen.value = true;
     restart();
@@ -69,6 +77,7 @@ export const useBlueprintImportStore = defineStore("blueprintImport", () => {
     checkError.value = null;
     text = "";
     sourceUrl.value = null;
+    sourceRaw.value = null;
   }
 
   function close(): void {
@@ -81,22 +90,22 @@ export const useBlueprintImportStore = defineStore("blueprintImport", () => {
     const run = ++lastCheck;
     const link = linkIn(input.value);
     if (!link) {
-      await check({ isOk: true, text: input.value, sourceUrl: null }, run);
+      await check({ isOk: true, text: input.value, sourceUrl: null }, run, null);
       return;
     }
     stage.value = "checking";
     const got = await fetchBlueprintText({ link });
-    if (run === lastCheck) await check(got, run);
+    if (run === lastCheck) await check(got, run, link);
   }
 
   async function checkFile(file: Blob): Promise<void> {
     const run = ++lastCheck;
     stage.value = "checking";
     const got = await readBlueprintFile(file);
-    if (run === lastCheck) await check(got, run);
+    if (run === lastCheck) await check(got, run, null);
   }
 
-  async function check(got: FetchResult, run: number): Promise<void> {
+  async function check(got: FetchResult, run: number, link: string | null): Promise<void> {
     if (!got.isOk) {
       fetchFailure.value = got;
       stage.value = "fetchFailed";
@@ -115,6 +124,7 @@ export const useBlueprintImportStore = defineStore("blueprintImport", () => {
       if (run !== lastCheck) return;
       text = got.text;
       sourceUrl.value = got.sourceUrl;
+      sourceRaw.value = link ?? rawSourceUrlIn(got.text);
       preview.value = answer;
       stage.value = answer.isOk ? "preview" : "refused";
     } catch (error) {
@@ -147,9 +157,11 @@ export const useBlueprintImportStore = defineStore("blueprintImport", () => {
     isOpen,
     stage,
     input,
+    setInput,
     fetchFailure,
     preview,
     sourceUrl,
+    sourceRaw,
     host,
     isSaving,
     checkError,

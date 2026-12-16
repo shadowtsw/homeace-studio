@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { computed, defineComponent, ref } from "vue";
 import { createI18n } from "vue-i18n";
 
-import type { Ingredient, Recipe } from "@/core/blueprints/recipe";
+import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
 import de from "@/locales/de";
 import type { OwnDraft } from "@/stores/ownBlueprintStore";
 import type { FixedPlace } from "@/utils/blueprints/ownPlaces";

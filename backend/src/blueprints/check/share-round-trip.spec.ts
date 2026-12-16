@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { PRIVATE_KIND, privateBitsIn } from "../../core/blueprints/privateBits";
-import { blueprintTree, type Recipe } from "../../core/blueprints/recipe";
-import { sharedFileName, sharedText } from "../../core/blueprints/share";
+import { PRIVATE_KIND, privateBitsIn } from "../../core/blueprints/recipe/privateBits";
+import { blueprintTree, type Recipe } from "../../core/blueprints/recipe/recipe";
+import { sharedFileName, sharedText } from "../../core/blueprints/recipe/share";
 import { DEMO_BLUEPRINTS } from "../../demo/demo-blueprints";
 import { checkBlueprintText, isSameTree } from "./blueprint-check";
 

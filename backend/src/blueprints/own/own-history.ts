@@ -1,5 +1,5 @@
-import type { BlueprintDomain } from "../../core/blueprints/blueprintFormat";
-import type { Recipe } from "../../core/blueprints/recipe";
+import type { BlueprintDomain } from "../../core/blueprints/import/blueprintFormat";
+import type { Recipe } from "../../core/blueprints/recipe/recipe";
 import type { VersionUser } from "../../versions/versions.model";
 
 /**

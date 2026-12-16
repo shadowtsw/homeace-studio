@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { GATE_PROBLEM, type BlueprintDomain } from "../../core/blueprints/blueprintFormat";
+import { GATE_PROBLEM, type BlueprintDomain } from "../../core/blueprints/import/blueprintFormat";
 import type { BlueprintCheck } from "./blueprint-check";
 
 /** Installed blueprints whose check is kept; the one used longest ago goes first beyond this. */

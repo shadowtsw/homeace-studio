@@ -1,7 +1,7 @@
 import { useDocumentVisibility, useEventSource } from "@vueuse/core";
 import { computed, readonly, ref, watch, type ComputedRef, type Ref } from "vue";
 
-import { isRecord } from "@/core/blueprints/tree";
+import { isRecord } from "@/core/blueprints/import/tree";
 import { useAiStore } from "@/stores/aiStore";
 import { useEditorStore } from "@/stores/editorStore";
 import { useEntityDetailStore } from "@/stores/entityDetailStore";

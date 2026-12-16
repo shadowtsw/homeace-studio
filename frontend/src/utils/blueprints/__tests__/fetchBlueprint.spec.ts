@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { MAX_BLUEPRINT_BYTES } from "@/core/blueprints/blueprintFormat";
+import { MAX_BLUEPRINT_BYTES } from "@/core/blueprints/import/blueprintFormat";
 
 import {
   FETCH_PROBLEM,

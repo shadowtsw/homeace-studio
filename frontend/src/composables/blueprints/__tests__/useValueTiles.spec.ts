@@ -5,8 +5,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { computed, defineComponent } from "vue";
 import { createI18n } from "vue-i18n";
 
-import type { FormField } from "@/core/blueprints/formModel";
-import type { Ingredient } from "@/core/blueprints/recipe";
+import type { FormField } from "@/core/blueprints/form/formModel";
+import type { Ingredient } from "@/core/blueprints/recipe/recipe";
 import de from "@/locales/de";
 
 import { useValueTiles } from "../useValueTiles";

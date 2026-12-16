@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
-import type { Ingredient } from "@/core/blueprints/recipe";
+import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
+import type { Ingredient } from "@/core/blueprints/recipe/recipe";
 import de from "@/locales/de";
 
 import type { FlowTexts } from "@/utils/flow/toDisplayFlow";

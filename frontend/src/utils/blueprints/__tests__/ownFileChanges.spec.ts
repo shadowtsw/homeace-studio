@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { Recipe } from "@/core/blueprints/recipe";
+import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import { alignLines, type VersionLine } from "@/utils/versions/compareLines";
 
 import { fileChanges, identityChanges } from "../ownChanges";

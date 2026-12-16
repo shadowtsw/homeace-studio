@@ -12,7 +12,7 @@ import {
 
 import { ResponseMessage } from "src/common/api/response-message.decorator";
 import { MESSAGE_ID } from "src/messages/message-ids";
-import type { Recipe } from "../../core/blueprints/recipe";
+import type { Recipe } from "../../core/blueprints/recipe/recipe";
 import type { HaUser } from "../../preferences/ha-user";
 import { HaUserParam } from "../../preferences/ha-user.decorator";
 import { BLUEPRINTS_ROUTE } from "../blueprints.constants";

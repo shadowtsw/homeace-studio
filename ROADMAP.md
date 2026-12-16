@@ -12,7 +12,7 @@ No dates, and plans can change along the way.
 
 | Status | Feature | What it means |
 | --- | --- | --- |
-| 📋 | Visual blueprint editor | Work with blueprints visually |
+| 🔨 | Blueprints | Get, use, make and share blueprints visually. Being tested in the HomeAce Studio Preview app right now |
 
 ## Ideas for later
 
@@ -31,6 +31,7 @@ No dates, and plans can change along the way.
 
 | Version | Highlights |
 | --- | --- |
+| ✅ 0.16.2 – 0.16.4 | HomeAce Studio Demo to try everything on an invented home without touching your setup; duplicate scenes; "Search everywhere" says what it found elsewhere; fixes |
 | ✅ 0.16.0 – 0.16.1 | Group helpers: create them, drag members in from the list, change members and their order, copy and delete them, or combine ticked entities into a group; lights, sensors and every other device get the details of an entry: name, icon, area, labels, entity ID, aliases, enabled, hidden, for several at once too; one right-click menu for entries, entities, folders and areas; dragging says what letting go will do; links between details with a way back; the window on a value stands out from the flow |
 | ✅ 0.15.1 – 0.15.7 | Automations made from a blueprint stay linked to it; much more can be changed right in the flow, with what Home Assistant's own editor offers for triggers, conditions and waits; every kind of block is shown, and states read in Home Assistant's own words; "Edit in HA" for whatever HomeAce only shows; choices look like HomeAce everywhere; required fields say what is still missing; many fixes |
 | ✅ 0.15.0 | Versions of automations, scripts and scenes, compared side by side and brought back in one click, with a trash for 30 days; batteries at a glance with a notification to one or more targets; themes, ready-made, like your Home Assistant or your own, to share as a file or text; settings made for phones; loading indicators wherever HomeAce waits |

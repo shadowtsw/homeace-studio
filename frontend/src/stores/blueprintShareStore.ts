@@ -1,7 +1,7 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
 
-import type { GateProblem } from "@/core/blueprints/blueprintFormat";
+import type { GateProblem } from "@/core/blueprints/import/blueprintFormat";
 import { checkBlueprintText, type BlueprintRef } from "@/services/blueprintsService";
 import { blueprintKey } from "@/utils/blueprints/blueprintList";
 import type { ShareTarget } from "@/utils/blueprints/shareBits";

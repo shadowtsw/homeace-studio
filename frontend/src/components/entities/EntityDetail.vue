@@ -3,7 +3,12 @@
     <div class="entity-detail__top">
       <header class="entity-detail__header">
         <!-- After a jump by link: "← <where it came from>", like EntryDetailHeader -->
-        <button v-if="backLabel" class="entity-detail__crumb" type="button" @click="emit('back')">
+        <button
+          v-if="backLabel"
+          class="back-link entity-detail__crumb"
+          type="button"
+          @click="emit('back')"
+        >
           <span class="mdi mdi-arrow-left" />{{ backLabel }}
         </button>
         <button
@@ -302,20 +307,10 @@ function saveDisplay(changes: EntityDisplayChanges): Promise<Properties | null> 
 }
 
 /* The line "← …" above the title, as in EntryDetailHeader */
+/* Looks like every back link (.back-link in base.css); only its place here is its own */
 .entity-detail__crumb {
-  display: inline-flex;
   flex: 1 0 100%;
-  align-items: center;
-  gap: 4px;
   margin-bottom: -6px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
 }
 
 .entity-detail__icon {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { thingsIn } from "@/core/blueprints/recipe";
+import { thingsIn } from "@/core/blueprints/recipe/recipe";
 
 import { thingIdOf, thingName, thingNames } from "../thingNames";
 

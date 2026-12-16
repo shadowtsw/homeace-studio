@@ -16,8 +16,8 @@ import {
   MAX_LINES,
   MAX_TREE_NODES,
   type GateProblem,
-} from "../../core/blueprints/blueprintFormat";
-import { HA_UNSAFE_TEXT } from "../../core/blueprints/yamlWriter";
+} from "../../core/blueprints/import/blueprintFormat";
+import { HA_UNSAFE_TEXT } from "../../core/blueprints/recipe/yamlWriter";
 
 /**
  * Reads a blueprint's YAML the way HA reads it (PyYAML, YAML 1.1 rules) and nothing more. Only

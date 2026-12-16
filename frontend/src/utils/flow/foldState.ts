@@ -1,6 +1,6 @@
 import type { BlockChip, ConfigPath, DisplayBlock, FlowChange } from "@/types/editor";
 
-import { isRecord } from "@/core/blueprints/tree";
+import { isRecord } from "@/core/blueprints/import/tree";
 
 import { parsePath } from "./configPath";
 import { blockPath, isSamePlace, landingOf } from "./moveBlock";

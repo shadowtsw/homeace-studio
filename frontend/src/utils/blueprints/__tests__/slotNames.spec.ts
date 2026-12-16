@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { Ingredient, Recipe } from "@/core/blueprints/recipe";
+import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
 
 import { slotNameFor, type SlotNameWords } from "../slotNames";
 

@@ -3,12 +3,31 @@ import { useI18n } from "vue-i18n";
 
 import { useEventValuesStore } from "@/stores/eventValuesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
-import type { DisplayFlow } from "@/types/editor";
+import type { ConfigPath, DisplayFlow, EntityOption, FlowChange } from "@/types/editor";
+import { eventTypesAt } from "@/utils/flow/eventCheckKinds";
 import { allBlocks, checksOf, eventTriggerOf, triggerIdOf } from "@/utils/flow/eventChecks";
 import { keysOfEntity, keysOfType, sendsEventValues } from "@/utils/flow/eventValues";
 
+import { useEventValuePicker } from "./useEventValuePicker";
+import type { OpenMenuOptions } from "./useFlowPopover";
+
 /** Shown for a value that is still to be filled in. */
 const MISSING = "…";
+/** The value name for which the link speaks of a button ("Weitere Taste prüfen …"). */
+const BUTTON_KEY = "button";
+
+/** The line under an event trigger, and the link that checks one more value (Fund 29). */
+export type EventCheckLine = {
+  text: string;
+  more?: { label: string; open: (anchor: HTMLElement) => void };
+};
+
+/** What a flow hands down about event values: the lines, and the kinds a check is for. */
+export type EventCheckLines = {
+  lines: ComputedRef<Map<string, EventCheckLine>>;
+  /** The kinds of event a condition's value at this path is checked for; null for any kind. */
+  typesAt: (options: { path: ConfigPath; entityId: string }) => string[] | null;
+};
 
 /** The value names of this kind of event, else of the entity at all. */
 function keysSeen(options: Parameters<typeof keysOfType>[0]): string[] {
@@ -22,23 +41,50 @@ function keysSeen(options: Parameters<typeof keysOfType>[0]): string[] {
  * The line under an "Ereignis empfangen" trigger of an entity that sends values (0.17.0, Fund 18):
  * never silently for every value. It names what "Dann" checks ("Geprüft in „Dann“: up; down") or
  * that it comes for every value and where that value is. By block id; nothing for other blocks.
+ * Given the flow's menu (`openMenu`, `send`), a trigger of the flow itself gets a link that opens
+ * the value menu of Fund 18 for it ("Weitere Taste prüfen …", 0.17.0, Fund 29).
  */
 export function useEventCheckLines({
   flow,
   isLane = false,
+  openMenu,
+  send,
 }: {
   flow: Ref<DisplayFlow | null>;
   /** A blueprint place: its triggers are checked in the steps after it, not in its own "Dann". */
   isLane?: boolean;
-}): ComputedRef<Map<string, string>> {
+  openMenu?: (options: OpenMenuOptions) => void;
+  send?: (change: FlowChange) => void;
+}): EventCheckLines {
   const { t } = useI18n();
   const lookups = useLookupsStore();
   const eventValues = useEventValuesStore();
+  const picker = openMenu && send && !isLane ? useEventValuePicker({ flow, openMenu, send }) : null;
 
-  return computed(() => {
-    const lines = new Map<string, string>();
+  // #region Link to one more value
+  /** The link to one more value; "Weitere …" once one is checked, "Taste" only for a button. */
+  function moreOf(options: {
+    entity: EntityOption;
+    eventType: string;
+    keys: string[];
+    hasChecks: boolean;
+  }): EventCheckLine["more"] {
+    if (!picker) return undefined;
+    const { entity, eventType, keys, hasChecks } = options;
+    const word = keys.includes(BUTTON_KEY) ? "button" : "other";
+
+    return {
+      label: t(`flow.eventCheck.${hasChecks ? "more" : "first"}.${word}`),
+      open: (anchor) => picker.offer({ entity, eventType, anchor }),
+    };
+  }
+  // #endregion Link to one more value
+
+  // #region Lines
+  const lines = computed(() => {
+    const result = new Map<string, EventCheckLine>();
     const current = flow.value;
-    if (!current) return lines;
+    if (!current) return result;
 
     const topIds = new Set(current.triggers.map((block) => block.id));
     const triggers = allBlocks([...current.triggers, ...current.actions]).filter(
@@ -59,11 +105,18 @@ export function useEventCheckLines({
 
       const history = eventValues.historyOf(entityId);
       const [eventType = ""] = types;
-      const knownKeys =
-        entity && sendsEventValues(entity) ? keysSeen({ entity, history, eventType }) : [];
+      const sends = entity !== undefined && sendsEventValues(entity);
+      const knownKeys = sends ? keysSeen({ entity, history, eventType }) : [];
       const keys = checkedKeys.length > 0 ? checkedKeys : knownKeys;
       if (keys.length === 0) continue;
       const keysText = keys.join(", ");
+
+      // Only for one kind: for several, a pick would add a trigger of its own instead of this one
+      const canAsk = sends && isTop && types.length === 1;
+      const more = canAsk
+        ? moreOf({ entity, eventType, keys, hasChecks: checks.length > 0 })
+        : null;
+      const withMore = more ? { more } : {};
 
       if (checks.length > 0) {
         const values = checks.map(({ combo }) =>
@@ -75,7 +128,7 @@ export function useEventCheckLines({
           keys: keysText,
           values: [...new Set(values)].join("; "),
         });
-        lines.set(block.id, text);
+        result.set(block.id, { text, ...withMore });
         continue;
       }
 
@@ -87,9 +140,18 @@ export function useEventCheckLines({
       const last =
         lastValues.length > 0 ? t("flow.eventCheck.last", { values: lastValues.join(", ") }) : "";
       const key = isTop ? "flow.eventCheck.every" : "flow.eventCheck.everyAfter";
-      lines.set(block.id, t(key, { keys: keysText, last }));
+      result.set(block.id, { text: t(key, { keys: keysText, last }), ...withMore });
     }
 
-    return lines;
+    return result;
   });
+  // #endregion Lines
+
+  // #region Kinds of a check
+  function typesAt({ path, entityId }: { path: ConfigPath; entityId: string }): string[] | null {
+    return flow.value ? eventTypesAt({ flow: flow.value, path, entityId }) : null;
+  }
+  // #endregion Kinds of a check
+
+  return { lines, typesAt };
 }

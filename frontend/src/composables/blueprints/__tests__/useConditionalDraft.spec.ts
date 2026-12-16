@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { FIELD_KIND } from "@/core/blueprints/blueprintFormat";
+import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 
 import { ROW_ACTION, useConditionalDraft, type ConditionalDraft } from "../useConditionalDraft";
 

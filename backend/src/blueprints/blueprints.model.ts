@@ -1,7 +1,11 @@
-import type { BlueprintDomain, GateProblem, GateTexts } from "../core/blueprints/blueprintFormat";
-import type { FlowActions } from "../core/blueprints/flowActions";
-import type { Look } from "../core/blueprints/haveALook";
-import type { Recipe } from "../core/blueprints/recipe";
+import type {
+  BlueprintDomain,
+  GateProblem,
+  GateTexts,
+} from "../core/blueprints/import/blueprintFormat";
+import type { FlowActions } from "../core/blueprints/import/flowActions";
+import type { Look } from "../core/blueprints/import/haveALook";
+import type { Recipe } from "../core/blueprints/recipe/recipe";
 import type { ReservedFolder } from "./blueprints.constants";
 import type { VersionMark } from "./own/own-version-marks";
 

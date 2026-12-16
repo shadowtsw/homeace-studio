@@ -257,8 +257,8 @@ import MissingNote from "@/components/common/MissingNote.vue";
 import SaveFooter from "@/components/common/SaveFooter.vue";
 import { useOwnSave } from "@/composables/blueprints/useOwnSave";
 import { useBlockedReason } from "@/composables/forms/useBlockedReason";
-import type { Recipe } from "@/core/blueprints/recipe";
-import { sharedText } from "@/core/blueprints/share";
+import type { Recipe } from "@/core/blueprints/recipe/recipe";
+import { sharedText } from "@/core/blueprints/recipe/share";
 import { useBlueprintDeleteStore } from "@/stores/blueprintDeleteStore";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useBlueprintShareStore } from "@/stores/blueprintShareStore";
@@ -277,11 +277,11 @@ import {
 } from "@/utils/blueprints/blueprintList";
 
 import BlueprintUsers from "./BlueprintUsers.vue";
-import BlueprintVersionDialog from "./BlueprintVersionDialog.vue";
-import BlueprintVersions from "./BlueprintVersions.vue";
-import OwnIdentityCard from "./OwnIdentityCard.vue";
-import RecipeView from "./RecipeView.vue";
-import VersionTargetDialog from "./VersionTargetDialog.vue";
+import BlueprintVersionDialog from "./versions/BlueprintVersionDialog.vue";
+import BlueprintVersions from "./versions/BlueprintVersions.vue";
+import OwnIdentityCard from "./own/OwnIdentityCard.vue";
+import RecipeView from "./recipe/RecipeView.vue";
+import VersionTargetDialog from "./versions/VersionTargetDialog.vue";
 
 const TABS_ALL = ["recipe", "users", "versions"] as const;
 type BlueprintTab = (typeof TABS_ALL)[number];

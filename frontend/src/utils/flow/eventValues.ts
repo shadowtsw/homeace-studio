@@ -185,3 +185,40 @@ export function combosOfType({
 
   return result;
 }
+
+/** One value of one value name, and whether only the live updates brought it. */
+export type KeyValue = { value: string; isLearned: boolean };
+
+/**
+ * The values one value name ("button") had (0.17.0, Fund 29): the history's of the given kinds
+ * (all kinds when null), the last event's, then what came live meanwhile (newest last), each once.
+ * For the value window of a condition on that attribute.
+ */
+export function valuesOfKey({
+  entity,
+  history,
+  learned,
+  key,
+  eventTypes,
+}: {
+  entity: EntityOption;
+  history: EventValueHistory | null;
+  learned: readonly { eventType: string; values: EventCombo }[];
+  key: string;
+  eventTypes: readonly string[] | null;
+}): KeyValue[] {
+  const fits = (eventType: string | undefined): boolean =>
+    eventType !== undefined && (eventTypes === null || eventTypes.includes(eventType));
+  const result: KeyValue[] = [];
+  const add = (value: string | undefined, isLearned: boolean): void => {
+    if (value && !result.some((item) => item.value === value)) result.push({ value, isLearned });
+  };
+
+  for (const type of history?.types ?? []) {
+    if (fits(type.eventType)) for (const combo of type.values) add(combo[key], false);
+  }
+  if (fits(entity.eventType)) add(entity.eventValues?.[key], false);
+  for (const event of learned) if (fits(event.eventType)) add(event.values[key], true);
+
+  return result;
+}

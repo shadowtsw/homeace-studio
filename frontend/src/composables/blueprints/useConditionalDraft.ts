@@ -1,7 +1,7 @@
 import { ref, toRaw } from "vue";
 
-import type { FieldKind } from "@/core/blueprints/blueprintFormat";
-import { SIMPLE_KIND, type SimpleCondition } from "@/core/blueprints/conditional";
+import type { FieldKind } from "@/core/blueprints/import/blueprintFormat";
+import { SIMPLE_KIND, type SimpleCondition } from "@/core/blueprints/form/conditional";
 import { emptyValue, newCondition, type DraftValue } from "@/utils/blueprints/conditionalValues";
 
 /** The rows "Wenn … → Wert" and "Sonst" as the dialog edits them. */

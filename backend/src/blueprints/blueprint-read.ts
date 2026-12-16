@@ -6,9 +6,16 @@ import {
   MAX_NAME_LENGTH,
   MAX_TREE_DEPTH,
   type BlueprintDomain,
-} from "../core/blueprints/blueprintFormat";
-import { storedSourceUrl } from "../core/blueprints/sourceUrl";
-import { hasOwn, inputRef, isRecord, own, plainText, type Raw } from "../core/blueprints/tree";
+} from "../core/blueprints/import/blueprintFormat";
+import { storedSourceUrl } from "../core/blueprints/import/sourceUrl";
+import {
+  hasOwn,
+  inputRef,
+  isRecord,
+  own,
+  plainText,
+  type Raw,
+} from "../core/blueprints/import/tree";
 import type { BlueprintCheck } from "./check/blueprint-check";
 import { isOwnPath } from "./blueprint-paths";
 import { HA_REASON_MAX_LENGTH } from "./blueprints.constants";

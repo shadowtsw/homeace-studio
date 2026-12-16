@@ -10,7 +10,7 @@ after 0.15 at the earliest, and first as a beta (owner's decision 2026-11-27).
 
 **First user in the UI (0.17 D1):** "Ausprobieren" in the dialog "Je nachdem" runs the rows as a
 `choose` through the engine with demo states and a demo clock, in the browser, without HA
-(`tryOutConditional` in `core/blueprints/conditional.ts`, `tryOutRow` in
+(`tryOutConditional` in `core/blueprints/form/conditional.ts`, `tryOutRow` in
 `frontend/src/utils/blueprints/conditionalValues.ts`; see [blueprints.md](blueprints.md)).
 
 ## Where what lives

@@ -23,17 +23,14 @@ import {
   type EntityChoice,
   type EntityFit,
 } from "@/utils/flow/entityBlocks";
+import { choiceText, directChoiceOf } from "@/utils/flow/entityChoices";
 
-import {
-  eventPlaceOf,
-  useEventValueMenu,
-  type ValueLine,
-} from "@/composables/flow/useEventValueMenu";
+import { eventPlaceOf, useEventValueMenu } from "@/composables/flow/useEventValueMenu";
+import { useEventValuePicker } from "@/composables/flow/useEventValuePicker";
 import type { FlowFolds } from "@/composables/flow/useFlowFolds";
 import type { OpenMenuOptions } from "@/composables/flow/useFlowPopover";
 import { useStateText } from "@/composables/texts/useStateText";
 import { useEventValuesStore } from "@/stores/eventValuesStore";
-import type { StateText } from "@/utils/flow/stateWords";
 
 import { DRAG_KIND, DROP_READY, refusalKeyOf, type DropZone } from "./useDragSession";
 import { usePlainEntityDrag } from "./usePlainEntityDrag";
@@ -92,6 +89,7 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
   const drag = usePlainEntityDrag();
   const eventValues = useEventValuesStore();
   const eventMenu = useEventValueMenu();
+  const valuePicker = useEventValuePicker({ flow, openMenu, send: emitChange });
 
   // An event entity with values: its history is read while it is still being dragged (Fund 18)
   watch(drag.dragged, (entity) => {
@@ -324,8 +322,8 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
     if ("reason" in fit) return;
 
     // One choice goes in at once, unless its second line says something to read
-    const [only] = fit.choices;
-    if (fit.choices.length === 1 && only && !only.isAsked && !only.eventStage) {
+    const only = directChoiceOf(fit.choices);
+    if (only) {
       insert({ target, choice: only });
       return;
     }
@@ -357,33 +355,10 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
         const choice = choicesNow()[Number(value)];
         if (!choice || choice.isDisabled) return;
         if (choice.eventStage) {
-          offerValues({ entity, eventType: choice.eventStage.eventType, anchor });
+          valuePicker.offer({ entity, eventType: choice.eventStage.eventType, anchor });
           return;
         }
         insert({ target, choice });
-      },
-    });
-  }
-
-  /** The second step for a kind with values: which value, live while the menu is open (Fund 18). */
-  function offerValues({
-    entity,
-    eventType,
-    anchor,
-  }: {
-    entity: EntityOption;
-    eventType: string;
-    anchor: HTMLElement;
-  }): void {
-    openMenu({
-      title: eventMenu.title({ entity, eventType }),
-      options: () => eventMenu.lines({ entity, eventType, flow: flow.value }).map(toChoiceOption),
-      anchor,
-      onPick: (id) => {
-        const check = eventMenu.checkOf({ id, entity, eventType });
-        const current = flow.value;
-        if (!check || !current) return;
-        eventMenu.apply({ flow: current, entity, eventType, check, send: emitChange });
       },
     });
   }
@@ -403,60 +378,28 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
   }
 
   /**
-   * A click on a row of the list does what dropping it at the end of the list `listKey` does:
-   * the same choices, the same new block (0.17.0, Fund 21). Always the end of the list itself;
-   * "Wohin genau?" is a question for the drop only.
+   * A click on a row of the list (or a drop on the tile of a place, Fund 26) does what dropping it
+   * at the end of the list `listKey` does: the same choices, the same new block (0.17.0, Fund 21).
+   * Always the end of the list itself; "Wohin genau?" is a question for the drop onto the list.
    */
   function appendTo({
     entity,
     listKey,
     list,
+    anchor,
   }: {
     entity: EntityOption;
     listKey: string;
     list: HTMLElement;
+    /** Where its menu opens; the list's own "+" without one (a tile of the place, Fund 26). */
+    anchor?: HTMLElement;
   }): void {
     const target = targetOf(listKey);
     if (!target || !isEditable.value) return;
-    void offerChoices({ entity, target, anchor: addButtonOf(list) });
+    void offerChoices({ entity, target, anchor: anchor ?? addButtonOf(list) });
   }
 
   return { hoverKey, chipSection, openKeys, signFor, zone, offerChoices, appendTo, targets };
-}
-
-export type ChoiceTextOptions = {
-  t: (key: string, params: Record<string, string>) => string;
-  label: ChoiceLabel;
-  /** The entity the choice is about, and whose state is in its text. */
-  entityId: string;
-  stateText: StateText;
-};
-
-/** The text of a choice: HA's own name for an action, else ours (`flow.drop.choice`). */
-export function choiceText({ t, label, entityId, stateText }: ChoiceTextOptions): string {
-  if ("text" in label) return label.text;
-
-  const { key, params = {}, state, attribute } = label;
-  if (state === undefined) return t(`flow.drop.choice.${key}`, params);
-
-  const word = stateText({
-    state,
-    of: { entityIds: [entityId], ...(attribute !== undefined ? { attribute } : {}) },
-  });
-
-  return t(`flow.drop.choice.${key}`, { ...params, state: word });
-}
-
-/** A line of the value menu as an option of the flow's menu. */
-function toChoiceOption(line: ValueLine): ChoiceOption {
-  return {
-    value: line.id,
-    label: line.label,
-    ...(line.sub ? { sub: line.sub, isSubPlain: true } : {}),
-    ...(line.icon ? { icon: line.icon } : {}),
-    ...(line.heading ? { heading: line.heading } : {}),
-    ...(line.isNote ? { isNote: true } : {}),
-  };
 }
 
 /** The list's own "+" button: the menus open there, like adding by hand. */

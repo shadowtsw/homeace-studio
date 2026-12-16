@@ -1,4 +1,4 @@
-import type { Recipe } from "../../core/blueprints/recipe";
+import type { Recipe } from "../../core/blueprints/recipe/recipe";
 import {
   MAX_OWN_VERSIONS,
   addOwnVersion,

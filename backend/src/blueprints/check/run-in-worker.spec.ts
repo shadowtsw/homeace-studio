@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { GATE_PROBLEM } from "../../core/blueprints/blueprintFormat";
-import { HA_UNSAFE_TEXT } from "../../core/blueprints/yamlWriter";
+import { GATE_PROBLEM } from "../../core/blueprints/import/blueprintFormat";
+import { HA_UNSAFE_TEXT } from "../../core/blueprints/recipe/yamlWriter";
 import { checkBlueprintText } from "./blueprint-check";
 import * as haYaml from "./ha-yaml";
 import { runCheckInWorker } from "./run-in-worker";
