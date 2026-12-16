@@ -8,6 +8,7 @@ import type { FlowTexts } from "@/utils/flow/toDisplayFlow";
 
 import { fixedPlacesIn, isFixedState, selectorForEdit } from "../ownPlaces";
 import {
+  countBlocks,
   markOf,
   markedFlow,
   placesIn,
@@ -552,5 +553,29 @@ describe("HA's words for the states of an ingredient (review finding R36-5)", ()
     expect(placesOfIngredient(wet.ingredients[0]!)).toEqual([
       ["binary_sensor.moisture", "binary_sensor"],
     ]);
+  });
+});
+
+describe("countBlocks", () => {
+  const block = (branches: { blocks: DisplayBlock[] }[] = []): DisplayBlock =>
+    ({ branches }) as unknown as DisplayBlock;
+  const flowOf = (parts: Record<"triggers" | "conditions" | "actions", DisplayBlock[]>) =>
+    parts as unknown as Parameters<typeof countBlocks>[0];
+
+  it("counts the steps of the three lists", () => {
+    expect(
+      countBlocks(flowOf({ triggers: [block()], conditions: [], actions: [block(), block()] })),
+    ).toBe(3);
+  });
+
+  it("counts the steps inside branches too, at any depth", () => {
+    const inner = block([{ blocks: [block(), block()] }]);
+    const outer = block([{ blocks: [inner] }, { blocks: [block()] }]);
+
+    expect(countBlocks(flowOf({ triggers: [], conditions: [], actions: [outer] }))).toBe(5);
+  });
+
+  it("is 0 for an empty flow", () => {
+    expect(countBlocks(flowOf({ triggers: [], conditions: [], actions: [] }))).toBe(0);
   });
 });

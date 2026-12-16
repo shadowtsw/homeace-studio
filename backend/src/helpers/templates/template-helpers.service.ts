@@ -13,7 +13,7 @@ import { OVERLAY_REPOSITORY } from "../../overlay/overlay.constants";
 import type { OverlayRepository } from "../../overlay/repositories/overlay.repository";
 import { readFlowForm, type FlowForm } from "../config-flow/flow-form";
 import { ownEntryIdOf } from "../config-flow/own-entity";
-import { FLOW_ID_PATTERN, type FlowStep } from "../config-flow/ha-config-flows";
+import { createdEntryId, FLOW_ID_PATTERN, type FlowStep } from "../config-flow/ha-config-flows";
 import {
   ENTITY_LOOKUP_ATTEMPTS,
   ENTITY_LOOKUP_DELAY_MS,
@@ -439,14 +439,12 @@ export class TemplateHelpersService {
 
       const body = this.checked(() => buildTemplateCreate({ form, name, settings, kept }));
       const created = await this.submitted(() => this.templates.continueCreate({ flowId, body }));
-      const result = created.result as { entry_id?: unknown } | undefined;
+      const entryId = createdEntryId(created);
       isFinished = true;
 
-      if (typeof result?.entry_id !== "string") {
-        throw badRequest(MESSAGE_ID.templateRefused, { field: "" });
-      }
+      if (entryId === null) throw badRequest(MESSAGE_ID.templateRefused, { field: "" });
 
-      return result.entry_id;
+      return entryId;
     } finally {
       if (!isFinished) await this.templates.closeCreate(flowId);
     }

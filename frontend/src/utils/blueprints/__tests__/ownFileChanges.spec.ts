@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import { alignLines, type VersionLine } from "@/utils/versions/compareLines";
 
-import { fileChanges, identityChanges } from "../ownChanges";
+import { fileChanges, identityChanges, modeOf } from "../ownChanges";
 
 function line(key: string, title: string, text: string, section = "action"): VersionLine {
   return { key, section, depth: 0, icon: "", title, text } as VersionLine;
@@ -60,5 +60,13 @@ describe("what saving changes against the file now (R36-1)", () => {
       { kind: "identity", field: "name" },
       { kind: "identity", field: "author" },
     ]);
+  });
+});
+
+describe("modeOf", () => {
+  it("is the mode a flow names, else HA's default", () => {
+    expect(modeOf({ mode: "queued" })).toBe("queued");
+    expect(modeOf({})).toBe("single");
+    expect(modeOf({ mode: 3 })).toBe("single");
   });
 });

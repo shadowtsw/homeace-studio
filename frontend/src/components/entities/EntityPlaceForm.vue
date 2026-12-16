@@ -31,7 +31,7 @@
         </small>
         <button
           v-if="properties.deviceId"
-          class="entity-place__link"
+          class="text-link entity-place__link"
           type="button"
           :disabled="isBusy"
           @click="emit('deviceArea')"
@@ -145,15 +145,7 @@ const areaOptions = computed(() => [
 
 .entity-place__link {
   justify-self: start;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font: inherit;
   font-size: 12.5px;
-  font-weight: 600;
-  text-decoration: underline;
-  cursor: pointer;
 }
 
 .entity-place__buttons {

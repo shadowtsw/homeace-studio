@@ -6,5 +6,20 @@
   },
   "categories": {
     "correctness": "error"
-  }
+  },
+  "rules": {
+    "eqeqeq": "error",
+    "no-nested-ternary": "warn",
+    "max-depth": ["warn", 3],
+    "typescript/no-non-null-assertion": "warn",
+    "no-implicit-coercion": "warn"
+  },
+  "overrides": [
+    {
+      "files": ["**/__tests__/**"],
+      "rules": {
+        "typescript/no-non-null-assertion": "off"
+      }
+    }
+  ]
 }

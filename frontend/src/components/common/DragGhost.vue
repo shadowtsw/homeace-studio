@@ -12,17 +12,17 @@
       :data-drag-status="status ? (status.isOk ? 'ok' : 'no') : 'none'"
       aria-hidden="true"
     >
+      <!-- The handle: its middle sits on the pointer -->
+      <span
+        class="drag-ghost__icon"
+        :class="drag.look.tone || 'drag-ghost__icon--plain'"
+        :style="drag.look.color ? { color: drag.look.color } : undefined"
+      >
+        <AppIcon :icon="drag.look.icon" :fallback="drag.look.fallback" />
+      </span>
+      <!-- The card hangs at the handle: below and right of the pointer, or flipped at the edges -->
       <div ref="chip" class="drag-ghost__chip">
         <span class="drag-ghost__who">
-          <span
-            class="drag-ghost__icon"
-            :class="drag.look.tone || 'drag-ghost__icon--plain'"
-            :style="drag.look.color ? { color: drag.look.color } : undefined"
-          >
-            <AppIcon :icon="drag.look.icon" :fallback="drag.look.fallback" />
-          </span>
-          <!-- Room for the pointer between icon and name -->
-          <span class="drag-ghost__grip" />
           <span class="drag-ghost__name">{{ drag.look.name }}</span>
           <span v-if="more > 0" class="drag-ghost__more">+{{ more }}</span>
         </span>
@@ -42,15 +42,18 @@ import AppIcon from "@/components/common/AppIcon.vue";
 import { useDragSession } from "@/composables/dragDrop/useDragSession";
 
 /**
- * The chip at the pointer while something is dragged (owner 05.12.2026, Variante B): icon left of
- * the pointer, name and what letting go does right of it, in green when it fits and in grey with
- * the reason when not. Moves outside Vue's rendering, so a long list never re-renders per move.
+ * The chip at the pointer while something is dragged (owner 05.12.2026, Variante B; handle and card
+ * since 16.12.2026): the round icon is the handle and sits with its middle on the pointer; the card
+ * (row 1 the name, row 2 what letting go does, green when it fits, grey with the reason when not)
+ * hangs at the handle, below and right of the pointer so the row under the pointer stays free. At
+ * the window's edge the card hangs left or up instead; the handle never leaves the pointer. Always
+ * opaque. Moves outside Vue's rendering, so a long list never re-renders per move.
  */
 
-/** Padding + icon + half the grip: the pointer sits between icon and name. */
-const POINTER_IN_CHIP = 5 + 26 + 13;
-/** Half the chip's height: the pointer at its middle. */
-const HALF_HEIGHT = 18;
+/** Half the handle (26 px): the ghost's own box is the handle, so its corner is this far from the pointer. */
+const HANDLE_HALF = 13;
+/** How far past the pointer the card's corner hangs, both ways (keep in step with the style: 13 + 8 = 21 px). */
+const HANG = 8;
 /** Distance to the window's edge. */
 const EDGE = 8;
 const FLY_MS = 220;
@@ -67,14 +70,15 @@ const more = computed(() =>
   drag.value && !status.value?.isSingle ? drag.value.ids.length - 1 : 0,
 );
 
-/** Right of the pointer if there is room; else the chip moves left, the pointer stays on it. */
+/** The handle on the pointer; the card hangs right and down, or left and up where the window ends. */
 function place(x: number, y: number): void {
   if (!root.value || isFlying.value) return;
-  const width = chip.value?.getBoundingClientRect().width ?? 0;
-  const room = window.innerWidth - EDGE;
-  let left = x - POINTER_IN_CHIP;
-  if (left + width > room) left = Math.max(x - width + HALF_HEIGHT, room - width);
-  root.value.style.transform = `translate(${Math.round(left)}px, ${Math.round(y - HALF_HEIGHT)}px)`;
+  const box = chip.value?.getBoundingClientRect();
+  const width = box?.width ?? 0;
+  const height = box?.height ?? 0;
+  root.value.dataset.hangX = x + HANG + width > window.innerWidth - EDGE ? "left" : "right";
+  root.value.dataset.hangY = y + HANG + height > window.innerHeight - EDGE ? "up" : "down";
+  root.value.style.transform = `translate(${Math.round(x - HANDLE_HALF)}px, ${Math.round(y - HANDLE_HALF)}px)`;
 }
 
 let flight = 0;
@@ -87,7 +91,8 @@ session.bindGhost({
       return;
     }
     isFlying.value = true;
-    root.value.style.transform = `translate(${Math.round(box.left + 30)}px, ${Math.round(box.top + box.height / 2 - HALF_HEIGHT)}px)`;
+    // The handle flies to the row's icon, the card with it
+    root.value.style.transform = `translate(${Math.round(box.left + 36)}px, ${Math.round(box.top + box.height / 2 - HANDLE_HALF)}px)`;
     flight = window.setTimeout(() => {
       isFlying.value = false;
       done();
@@ -95,7 +100,7 @@ session.bindGhost({
   },
 });
 
-// The chip's width changes with its text: place it again once that is drawn
+// The card's size changes with its text: place it again once that is drawn
 watch([drag, status], async () => {
   await nextTick();
   const { x, y } = session.pointer();
@@ -109,11 +114,15 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+/* #region Frame */
+/* The ghost's own box is the handle; the card hangs at it (absolute), so the pointer is its middle. */
 .drag-ghost {
   position: fixed;
   top: 0;
   left: 0;
   z-index: 1000;
+  width: 26px;
+  height: 26px;
   pointer-events: none;
   will-change: transform;
 }
@@ -124,14 +133,56 @@ onBeforeUnmount(() => {
     transform 0.22s cubic-bezier(0.3, 0.7, 0.4, 1),
     opacity 0.22s;
 }
+/* #endregion Frame */
 
+/* #region Handle */
+.drag-ghost__icon {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px var(--surface),
+    var(--shadow-lift, var(--shadow));
+  font-size: 15px;
+}
+
+/* Opaque ground under the tone of the row's icon, which may be see-through */
+.drag-ghost__icon::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  content: "";
+}
+
+/* Plain entities and folders: grey like their rows in the list. */
+.drag-ghost__icon--plain {
+  background-color: var(--sunken);
+  color: var(--muted);
+}
+/* #endregion Handle */
+
+/* #region Card */
+/* Two rows (owner 16.12.2026): the name on top, what letting go does below, about 320 px at most. The
+   corner sits 21 px from the box's corner = 8 px past the pointer, under the handle's rim. */
 .drag-ghost__chip {
-  display: inline-flex;
-  align-items: stretch;
-  max-width: min(640px, calc(100vw - 16px));
+  position: absolute;
+  top: 21px;
+  left: 21px;
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 16px));
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 14px;
   background: var(--surface);
   box-shadow: var(--shadow-lift, var(--shadow));
   color: var(--fg);
@@ -139,41 +190,29 @@ onBeforeUnmount(() => {
   line-height: 1.3;
 }
 
-/* When room runs short the name gives way first: what letting go does matters more. */
+/* Edges: left of the pointer when the right is full, above it when the bottom is full */
+.drag-ghost[data-hang-x="left"] .drag-ghost__chip {
+  right: 21px;
+  left: auto;
+}
+
+.drag-ghost[data-hang-y="up"] .drag-ghost__chip {
+  top: auto;
+  bottom: 21px;
+}
+
 .drag-ghost__who {
   display: flex;
-  flex: 0 1 auto;
   align-items: center;
-  min-width: 90px;
-  padding: 5px 12px 5px 5px;
+  min-width: 0;
+  padding: 6px 12px;
   font-weight: 600;
   white-space: nowrap;
 }
 
-.drag-ghost__icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  font-size: 15px;
-}
-
-/* Plain entities and folders: grey like their rows in the list. */
-.drag-ghost__icon--plain {
-  background: var(--sunken);
-  color: var(--muted);
-}
-
-.drag-ghost__grip {
-  flex: none;
-  width: 26px;
-}
-
 .drag-ghost__name {
+  min-width: 0;
   overflow: hidden;
-  max-width: 220px;
   text-overflow: ellipsis;
 }
 
@@ -184,41 +223,39 @@ onBeforeUnmount(() => {
   font-weight: 700;
 }
 
+/* What letting go does: wraps instead of being cut off */
 .drag-ghost__what {
   display: flex;
-  flex: 0 0 auto;
-  align-items: center;
+  align-items: flex-start;
   gap: 6px;
-  max-width: calc(100% - 90px);
-  padding: 0 12px;
-  border-left: 1px solid var(--line);
+  padding: 5px 12px 6px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
   color: var(--muted);
   font-size: 12.5px;
   font-weight: 600;
-  white-space: nowrap;
 }
 
 .drag-ghost__text {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
+/* #endregion Card */
 
+/* #region States */
 .drag-ghost--ok .drag-ghost__chip {
   border-color: var(--ok);
 }
 
 .drag-ghost--ok .drag-ghost__what {
-  border-left-color: var(--ok);
+  border-top-color: var(--ok);
   background: var(--ok-soft);
   color: var(--ok);
-}
-
-.drag-ghost--no .drag-ghost__chip {
-  opacity: 0.9;
 }
 
 .drag-ghost--no .drag-ghost__what {
   color: var(--faint);
   font-weight: 500;
 }
+/* #endregion States */
 </style>

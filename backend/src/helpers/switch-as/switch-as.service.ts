@@ -10,7 +10,7 @@ import { HaRestError } from "../../ha/ha-rest.service";
 import type { HaEntityRegistryEntry } from "../../ha/ha.types";
 import { OVERLAY_REPOSITORY } from "../../overlay/overlay.constants";
 import type { OverlayRepository } from "../../overlay/repositories/overlay.repository";
-import { FLOW_ID_PATTERN, type FlowStep } from "../config-flow/ha-config-flows";
+import { createdEntryId, FLOW_ID_PATTERN, type FlowStep } from "../config-flow/ha-config-flows";
 import { ownEntryIdOf } from "../config-flow/own-entity";
 import {
   ENTITY_LOOKUP_ATTEMPTS,
@@ -198,10 +198,10 @@ export class SwitchAsService {
       const created = await this.submitted(() => this.switchAs.continueCreate({ flowId, body }));
       isFinished = true;
 
-      const result = created.result as { entry_id?: unknown } | undefined;
-      if (typeof result?.entry_id !== "string") throw badRequest(MESSAGE_ID.switchAsRefused);
+      const entryId = createdEntryId(created);
+      if (entryId === null) throw badRequest(MESSAGE_ID.switchAsRefused);
 
-      return result.entry_id;
+      return entryId;
     } finally {
       if (!isFinished) await this.switchAs.closeCreate(flowId);
     }

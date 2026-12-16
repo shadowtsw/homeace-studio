@@ -29,7 +29,7 @@
               :max="stats.unsorted"
               kind="minus"
             >
-              <button class="overview__link" type="button" @click="isYamlWhyOpen = !isYamlWhyOpen">
+              <button class="text-link" type="button" @click="isYamlWhyOpen = !isYamlWhyOpen">
                 {{ t("entitySorting.overview.why") }}
               </button>
             </SortingFunnelRow>
@@ -54,7 +54,7 @@
             >
               <button
                 v-if="stats.ignored"
-                class="overview__link"
+                class="text-link"
                 type="button"
                 @click="sorting.resetIgnored()"
               >
@@ -173,17 +173,9 @@ const stats = computed(() =>
   color: var(--accent);
 }
 
-.overview__beta a,
-.overview__link {
+.overview__beta a {
   color: var(--accent);
   font-weight: 600;
-}
-
-.overview__link {
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
 }
 
 .overview__cards {

@@ -1,13 +1,13 @@
 <template>
   <!-- Entities from the list can be dropped here, like devices onto a scene. -->
   <div
+    v-drop-zone="canDrop ? drop.zone : null"
     class="group-members"
     :class="{
       'group-members--drop-ok': canDrop && drop.sign.value?.isOk,
       'group-members--drop-no': canDrop && drop.sign.value && !drop.sign.value.isOk,
       'group-members--drop-over': drop.isDropOver.value,
     }"
-    v-drop-zone="canDrop ? drop.zone : null"
   >
     <span v-if="hasLabel" class="field-label">{{ t("group.members") }}</span>
     <!-- Steps aside while the chip at the pointer says the same -->

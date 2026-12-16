@@ -24,10 +24,10 @@
       </p>
     </div>
     <p v-if="rows && rows.length > 1" class="version-target__all">
-      <button type="button" class="version-target__link" data-version-all @click="pickAll">
+      <button type="button" class="text-link version-target__link" data-version-all @click="pickAll">
         {{ t("blueprints.versions.target.all") }}
       </button>
-      <button type="button" class="version-target__link" data-version-none @click="picked.clear()">
+      <button type="button" class="text-link version-target__link" data-version-none @click="picked.clear()">
         {{ t("blueprints.versions.target.none") }}
       </button>
     </p>
@@ -70,7 +70,7 @@
           <button
             v-if="mode === 'move' && !row.canPick"
             type="button"
-            class="version-target__link"
+            class="text-link version-target__link"
             data-version-fill
             @click="emit('fill', row.entityId)"
           >
@@ -334,14 +334,7 @@ function confirm(): void {
 }
 
 .version-target__link {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font: inherit;
   font-size: 13px;
-  text-decoration: underline;
-  cursor: pointer;
 }
 
 /* The list takes the room between intro and changes; the dialog keeps its height */

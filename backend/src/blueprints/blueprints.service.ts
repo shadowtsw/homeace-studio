@@ -17,7 +17,7 @@ import {
   type GateProblem,
 } from "../core/blueprints/import/blueprintFormat";
 import { storedSourceUrl } from "../core/blueprints/import/sourceUrl";
-import { hasOwn, plainText } from "../core/blueprints/import/tree";
+import { hasOwn, isRecord, plainText } from "../core/blueprints/import/tree";
 import {
   freePathFor,
   importPathFor,
@@ -145,7 +145,7 @@ export class BlueprintsService {
     }
     const body = mergeRounds({ bodies, rounds });
 
-    const tree = { ...(body as Record<string, unknown>), blueprint: entry.metadata };
+    const tree = { ...(isRecord(body) ? body : {}), blueprint: entry.metadata };
     const check = await this.installedChecks.check({
       ...ref,
       tree,

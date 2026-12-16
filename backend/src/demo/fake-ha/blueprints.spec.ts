@@ -226,6 +226,15 @@ describe("demo blueprints (fake HA)", () => {
         }),
       ).toEqual({});
     });
+
+    it("names nothing for a kind that is none", () => {
+      const ha = setup();
+      useIt(ha);
+
+      expect(
+        blueprintUsers({ ha, payload: { item_type: "light_blueprint", item_id: EVENING_LIGHT } }),
+      ).toEqual({});
+    });
   });
 
   describe("a flow made from a blueprint", () => {

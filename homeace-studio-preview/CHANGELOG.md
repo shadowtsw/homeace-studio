@@ -3,6 +3,34 @@
 Versions of the Preview channel. Once a version becomes the normal HomeAce Studio, its full notes are in
 the normal changelog.
 
+## 0.17.0-preview.2
+
+What is new since 0.17.0-preview.1.
+
+- In your own blueprint, "Make it a place for own steps" turns steps into a place that each automation fills with
+  its own steps.
+- The ingredients of your own blueprint change their order by dragging or with "Move forward" and "Move back".
+- When you use a blueprint, scripts and scenes go into a place for own steps with a click, or by dragging them into
+  the place or onto its tile.
+- Each ingredient tile has "Go to the place", which shows where it is used in the flow, and it says so when the flow
+  does not use it.
+- A blueprint that needs a newer Home Assistant says so before you get it or use it.
+- A blueprint's source link is saved without private parts such as a token.
+- Blocks in a flow can be dragged to another place, also into another branch, or moved with "Move to …".
+- Blocks with branches can be collapsed to one line, and any block can get a "Description" that stays visible when
+  collapsed.
+- For a remote that sends which button was pressed, such as a dimmer remote, you pick the button too, and an
+  If / then in "Then" checks it.
+- "Check another button …" under such a trigger offers the buttons seen so far, and a missing one shows up as soon
+  as you press it.
+- Greyed-out buttons say why when you click them.
+- The source of a shared blueprint can also start with http://.
+- Fixed: jumping from an ingredient to its place in the flow shows the place in the middle of the screen and opens
+  what is collapsed.
+- Fixed: long names wrap inside their tile instead of running out of it.
+- Fixed: "Switch the automation to the blueprint …" works right after "Make a blueprint from it".
+- Fixed: a schedule block over midnight stays one block when it has extra values.
+
 ## 0.17.0-preview.1
 
 The next release, complete, before it becomes the normal HomeAce Studio.

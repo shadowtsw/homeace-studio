@@ -59,12 +59,12 @@
           :area-note="areaView ? (areaView.notes[entry.entityId] ?? '') : undefined"
           :is-renaming="entry.entityId === renamingId"
           :is-labels-visible="settings.isListLabelsVisible"
+          :is-technical-details-visible="settings.isTechnicalDetailsVisible"
           @start-rename="studio.startRename({ entityId: entry.entityId, place: 'list' })"
           @duplicate="emit('duplicate', entry.entityId)"
           @rename="(name) => emit('rename', entry.entityId, name)"
           @cancel-rename="studio.stopRename()"
           @check="onCheck"
-          :is-technical-details-visible="settings.isTechnicalDetailsVisible"
           @select="(entityId) => emit('select', entityId)"
           @act="(item, action) => emit('act', item, action)"
         />

@@ -32,13 +32,13 @@
         <RecipeTile
           v-for="key in form.need"
           :key="key"
+          v-drop-zone="tileZoneOf?.(key) ?? null"
           :ingredient="ingredientOf(key)"
           :is-marked="marked === key"
           :tone="toneOf?.(key) ?? null"
           :note="noteOf?.(key) ?? null"
           :is-filling="isFilling"
           v-bind="tileAttrs?.(`in:${key}`) ?? {}"
-          v-drop-zone="tileZoneOf?.(key) ?? null"
           :class="tileDropClass?.(key)"
           @pick="(anchor) => emit('pick', { key, anchor })"
         >
@@ -72,13 +72,13 @@
         <RecipeTile
           v-for="key in shownPlug"
           :key="key"
+          v-drop-zone="tileZoneOf?.(key) ?? null"
           :ingredient="ingredientOf(key)"
           :is-marked="marked === key"
           :tone="toneOf?.(key) ?? null"
           :note="noteOf?.(key) ?? null"
           :is-filling="isFilling"
           v-bind="tileAttrs?.(`in:${key}`) ?? {}"
-          v-drop-zone="tileZoneOf?.(key) ?? null"
           :class="tileDropClass?.(key)"
           @pick="(anchor) => emit('pick', { key, anchor })"
         >
@@ -136,13 +136,13 @@
           <RecipeTile
             v-for="key in section.fields"
             :key="key"
+            v-drop-zone="tileZoneOf?.(key) ?? null"
             :ingredient="ingredientOf(key)"
             :is-marked="marked === key"
             :tone="toneOf?.(key) ?? null"
             :note="noteOf?.(key) ?? null"
             :is-filling="isFilling"
             v-bind="tileAttrs?.(`in:${key}`) ?? {}"
-            v-drop-zone="tileZoneOf?.(key) ?? null"
             :class="tileDropClass?.(key)"
             @pick="(anchor) => emit('pick', { key, anchor })"
           >

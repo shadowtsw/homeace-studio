@@ -1,6 +1,7 @@
 <template>
   <li>
     <div
+      v-drop-zone="folderZone"
       class="category-tree-node"
       :class="{
         'category-tree-node--active': selected === node.path,
@@ -14,7 +15,6 @@
       :data-ctx="contextKey({ kind: CONTEXT_KIND.folder, id: node.path })"
       :data-folder-path="node.path"
       :title="node.isFolderOnly ? t('nav.folderOnly') : undefined"
-      v-drop-zone="folderZone"
       @pointerdown="pressFolder"
       @click="emit('select', node.path)"
     >
