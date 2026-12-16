@@ -8,6 +8,7 @@ import {
 } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
+import { asRecord } from "src/common/utils/record";
 import { HaAnswerTooLargeError } from "src/ha/ha-answer-too-large.error";
 import { HaCommandError } from "src/ha/ha-command.error";
 import { MESSAGE_ID } from "src/messages/message-ids";
@@ -145,7 +146,7 @@ export class BlueprintsService {
     }
     const body = mergeRounds({ bodies, rounds });
 
-    const tree = { ...(body as Record<string, unknown>), blueprint: entry.metadata };
+    const tree = { ...asRecord(body), blueprint: entry.metadata };
     const check = await this.installedChecks.check({
       ...ref,
       tree,

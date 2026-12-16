@@ -6,7 +6,7 @@ import { HaCommandError } from "../../ha/ha-command.error";
 import { DEMO_BLUEPRINTS } from "../demo-blueprints";
 import type { FakeHaData } from "./data";
 import { requireBlueprintRoom } from "./limits";
-import { text, type FlowKind, type Payload } from "./shared";
+import { flowKindOf, text, type FlowKind, type Payload } from "./shared";
 
 /** HA's error codes of `blueprint/*`, as measured on HA 2026.12 (blueprints.constants.ts). */
 const BLUEPRINT_ERROR = {
@@ -33,7 +33,8 @@ export function seedBlueprints(): Map<FlowKind, Map<string, Payload>> {
 }
 
 function filesOf(ha: FakeHaData, payload: Payload): Map<string, Payload> {
-  const files = ha.blueprints.get(text(payload.domain) as FlowKind);
+  const kind = flowKindOf(payload.domain);
+  const files = kind && ha.blueprints.get(kind);
   if (!files) throw new HaCommandError(BLUEPRINT_ERROR.unknownError, "Invalid domain");
   return files;
 }
@@ -104,7 +105,7 @@ export function saveBlueprint({ ha, payload }: { ha: FakeHaData; payload: Payloa
 export function deleteBlueprint({ ha, payload }: { ha: FakeHaData; payload: Payload }): null {
   const files = filesOf(ha, payload);
   const path = text(payload.path);
-  if (usersOf({ ha, kind: text(payload.domain) as FlowKind, path }).length > 0) {
+  if (usersOf({ ha, kind: flowKindOf(payload.domain), path }).length > 0) {
     throw new HaCommandError(BLUEPRINT_ERROR.homeAssistantError, "Blueprint in use");
   }
   if (!files.delete(path)) {
@@ -120,13 +121,21 @@ export function isBlueprintSearch(payload: Payload): boolean {
 
 /** `search/related` for `automation_blueprint` / `script_blueprint`. */
 export function blueprintUsers({ ha, payload }: { ha: FakeHaData; payload: Payload }): unknown {
-  const kind = text(payload.item_type).slice(0, -RELATED_SUFFIX.length) as FlowKind;
+  const kind = flowKindOf(text(payload.item_type).slice(0, -RELATED_SUFFIX.length));
   const users = usersOf({ ha, kind, path: text(payload.item_id) });
-  return users.length > 0 ? { [kind]: users } : {};
+  return kind && users.length > 0 ? { [kind]: users } : {};
 }
 
-function usersOf({ ha, kind, path }: { ha: FakeHaData; kind: FlowKind; path: string }): string[] {
-  const configs = ha.flowConfigs.get(kind);
+function usersOf({
+  ha,
+  kind,
+  path,
+}: {
+  ha: FakeHaData;
+  kind: FlowKind | undefined;
+  path: string;
+}): string[] {
+  const configs = kind && ha.flowConfigs.get(kind);
   if (!configs) return [];
   const keys = [...configs]
     .filter(([, config]) => {
