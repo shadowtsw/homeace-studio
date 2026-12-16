@@ -184,14 +184,11 @@ export const BLUEPRINT_CLIPS = [
   {
     // site/blueprints/share-blueprint.md
     name: "share-blueprint-light",
-    // The demo has no own blueprint with a fixed lamp: every finding would go out as it is, the key
-    // warning too. Waits for one (Leitstand 2026-12-15).
-    waiting: "needs a demo blueprint with a fixed lamp",
     view: { ...VIEW, isDark: false },
     prepare: async (page) => {
-      // "Door left open" (homeace/, an own one) holds a phone, a sensor in a formula and an
-      // address with a key; the demo has no own blueprint with a fixed lamp
-      await openBlueprints(page, "Door left open");
+      // "Movie night" (homeace/, an own one, backend/src/demo/demo-blueprints.ts) holds one fixed
+      // lamp and the time as an ingredient: one finding, no key warning
+      await openBlueprints(page, "Movie night");
     },
     record: async (hand) => {
       // BlueprintDetail.vue: "Share"
