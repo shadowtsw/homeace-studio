@@ -1,4 +1,4 @@
-import { copyTree, isRecord, valueAt, walk } from "@/core/blueprints/import/tree";
+import { copyTree, isInputRef, isRecord, valueAt, walk } from "@/core/blueprints/import/tree";
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import { plainCopy } from "@/utils/plainCopy";
 
@@ -57,17 +57,30 @@ export function followPlaces<W extends { paths: string[] }, T>(
   return done.out;
 }
 
-/** Puts `mark` at `path` and keeps the value it replaces; false when the flow has no such place. */
+/**
+ * Puts `mark` at `path` and keeps the value it replaces; false when the flow has no such place, or
+ * when an ingredient took it meanwhile ("Welche Zutat?"): no fixed value any more, and a mark there
+ * would hide the ingredient's place from `dropUnused`.
+ */
 function putAt(flow: unknown, path: string, mark: string, valueOf: Map<string, unknown>): boolean {
   const parts = path.split(".");
   const last = parts.pop() ?? "";
   const parent = valueAt(flow, parts.join("."));
   if (!Array.isArray(parent) && !isRecord(parent)) return false;
   const holder = parent as Record<string, unknown>;
-  if (!Object.hasOwn(holder, last)) return false;
+  if (!Object.hasOwn(holder, last) || holdsInput(holder[last])) return false;
   valueOf.set(mark, holder[last]);
   holder[last] = mark;
   return true;
+}
+
+function holdsInput(value: unknown): boolean {
+  let found = false;
+  walk(value, (item) => {
+    if (isInputRef(item)) found = true;
+    return found ? false : undefined;
+  });
+  return found;
 }
 
 /** The tree with each mark back at its value. */

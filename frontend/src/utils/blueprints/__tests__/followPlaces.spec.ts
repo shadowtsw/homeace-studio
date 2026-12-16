@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { inputRef } from "@/core/blueprints/import/tree";
 import { emptyRecipe, type Recipe } from "@/core/blueprints/recipe/recipe";
 import { followPlaces } from "@/utils/blueprints/followPlaces";
 
@@ -57,5 +58,18 @@ describe("followPlaces (review 16.12., finding 2)", () => {
 
     expect(known.missing).toEqual([]);
     expect(JSON.stringify(known.recipe)).not.toContain("homeace-follow");
+  });
+
+  it("leaves a place an ingredient took meanwhile alone and forgets it as fixed", () => {
+    const known = draft();
+    (actionsOf(known.recipe)[1] as { data: object }).data = { level: inputRef("level") };
+
+    followPlaces(known, (recipe) => {
+      expect(JSON.stringify(recipe)).not.toContain("homeace-follow");
+      return { recipe, out: null };
+    });
+
+    expect(known.missing).toEqual([]);
+    expect(actionsOf(known.recipe)[1]).toEqual({ data: { level: inputRef("level") } });
   });
 });
