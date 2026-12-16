@@ -1115,7 +1115,10 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   its frozen copies `<name>_vN.yaml` and its versions along (small footprint). It is refused as a
   whole, before anything is deleted, while anything runs on the main file or on any copy:
   `409 BLUEPRINT_IN_USE` with `params.path` and `params.count` (how many use them together). The app
-  shows the same reason before the click.
+  shows the same reason before the click. Automations standing still on one of these files that was deleted outside HomeAce
+  (check-up "Steht still", reason `missing`) count too: deleting would drop the recipe they could be
+  written again from (review 16.12., finding 18). A frozen copy already gone is removed from its
+  version without an error.
 - `POST /api/blueprints/flows` `{ domain, path, name, icon?, categoryPath?, areaId?, labelIds?, values,
   isOn? }` makes an automation or script from an installed blueprint (`FLOW_CREATED`, 201) →
   `{ entityId, warnings, isPlaced, isLeftOn }` (`isPlaced`: icon, area and labels were set).

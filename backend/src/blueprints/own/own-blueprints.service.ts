@@ -34,6 +34,8 @@ import {
 import { frozenRecipe, type CopyLanguage } from "./frozen-copy";
 import { cleanNote, planFor, plannedHistory, requireOwnSourceUrl } from "./own-plan";
 import { requireStayOn } from "./own-stay-on";
+import { STAND_STILL_REASON } from "../stand-still";
+import { BlueprintStandStillService } from "../stand-still.service";
 import {
   OWN_VERSION_SOURCE,
   addOwnVersion,
@@ -185,6 +187,7 @@ export class OwnBlueprintsService {
     private readonly editor: EditorService,
     @Inject(OWN_HISTORY_REPOSITORY) private readonly histories: OwnHistoryRepository,
     private readonly snapshots: HomeSnapshotService,
+    private readonly standStill: BlueprintStandStillService,
   ) {}
 
   /**
@@ -567,7 +570,8 @@ export class OwnBlueprintsService {
   async delete(ref: BlueprintRef): Promise<void> {
     const history = await this.historyOfFile(ref.domain, ref.path);
     if (history && ref.path !== history.path) {
-      await this.blueprints.delete(ref);
+      // A copy deleted outside HomeAce is gone already: its version just keeps no file (finding 18)
+      await this.deleteIfThere(ref);
       this.snapshots.invalidate();
       await this.histories.update({
         domain: ref.domain,
@@ -580,10 +584,19 @@ export class OwnBlueprintsService {
     const copies = (history?.versions ?? []).flatMap((item) =>
       item.copyPath ? [item.copyPath] : [],
     );
+    const paths = [ref.path, ...copies];
     const users = await Promise.all(
-      [ref.path, ...copies].map((path) => this.usersOf({ domain: ref.domain, path })),
+      paths.map((path) => this.usersOf({ domain: ref.domain, path })),
     );
-    const count = users.flat().length;
+    // Flows on a file deleted outside HomeAce stand still and HA counts them no more; deleting would
+    // drop the recipe they could be written again from (review 16.12., finding 18)
+    const gone = (await this.standStill.find()).filter(
+      (item) =>
+        item.domain === ref.domain &&
+        item.reason === STAND_STILL_REASON.missing &&
+        paths.includes(item.path),
+    );
+    const count = users.flat().length + gone.length;
     if (count > 0) {
       throw new ConflictException(
         apiError({

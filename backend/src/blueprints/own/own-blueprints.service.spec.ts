@@ -1,4 +1,4 @@
-import { Logger } from "@nestjs/common";
+import { Logger, NotFoundException } from "@nestjs/common";
 import type { HomeSnapshotService } from "../../snapshot/home-snapshot.service";
 
 import {
@@ -24,6 +24,8 @@ import { runCheck } from "../check/blueprint-check";
 import { BlueprintCheckerService } from "../check/blueprint-checker.service";
 import { HaBlueprintRepository } from "../repositories/ha-blueprint.repository";
 import { MemoryOwnHistoryRepository } from "../repositories/own-history.repository";
+import { STAND_STILL_REASON, type StandStill } from "../stand-still";
+import type { BlueprintStandStillService } from "../stand-still.service";
 import { OwnBlueprintsService } from "./own-blueprints.service";
 import { OwnVersionMarksService, withVersionMarks } from "./own-version-marks";
 
@@ -63,7 +65,20 @@ function setup(maxLength?: number) {
       invalidated += 1;
     },
   } as unknown as HomeSnapshotService;
-  const own = new OwnBlueprintsService(blueprints, checker, flows, editor, histories, snapshots);
+  /** Flows standing still (the check-up's list); none unless a test says so. */
+  const standing: StandStill[] = [];
+  const standStill = {
+    find: () => Promise.resolve(standing),
+  } as unknown as BlueprintStandStillService;
+  const own = new OwnBlueprintsService(
+    blueprints,
+    checker,
+    flows,
+    editor,
+    histories,
+    snapshots,
+    standStill,
+  );
   const marks = new OwnVersionMarksService(histories);
 
   /** A recipe from the demo's motion light, under another name. */
@@ -183,6 +198,8 @@ function setup(maxLength?: number) {
     changeOutside,
     breakOutside,
     removeAutomation,
+    standing,
+    editor,
     invalidated: () => invalidated,
   };
 }
@@ -488,6 +505,50 @@ describe("OwnBlueprintsService", () => {
     });
   });
 
+  it("counts flows standing still on a copy deleted outside HomeAce, and removes such a copy (review 16.12., 18)", async () => {
+    const { own, blueprints, recipe, version2, automationOn, standing } = setup();
+    await own.create({ recipe: await recipe() });
+    const staying = await automationOn(MAIN, "own1");
+    const update = {
+      domain: DOMAIN,
+      path: MAIN,
+      stayOn: [staying],
+      language: "en" as const,
+      allowDrop: [],
+    };
+    await own.update({ ...update, recipe: await version2() });
+    // The copy was deleted in HA's file editor: HA lists it no more, the automation stands still
+    const gone = () => Promise.reject(new NotFoundException());
+    const users = blueprints.users.bind(blueprints);
+    jest
+      .spyOn(blueprints, "users")
+      .mockImplementation((ref) => (ref.path === COPY ? gone() : users(ref)));
+    const remove = blueprints.delete.bind(blueprints);
+    jest
+      .spyOn(blueprints, "delete")
+      .mockImplementation((ref) => (ref.path === COPY ? gone() : remove(ref)));
+    standing.push({
+      entityId: staying,
+      domain: DOMAIN,
+      path: COPY,
+      blueprintName: "hall_light_v1.yaml",
+      reason: STAND_STILL_REASON.missing,
+    });
+
+    await expect(own.delete({ domain: DOMAIN, path: MAIN })).rejects.toMatchObject({
+      response: { message: "BLUEPRINT_IN_USE", params: { count: 1 } },
+    });
+    expect((await own.versions({ domain: DOMAIN, path: MAIN })).versions).toHaveLength(2);
+
+    // Removing the copy itself: gone already, its version keeps no file
+    await own.delete({ domain: DOMAIN, path: COPY });
+    const view = await own.versions({ domain: DOMAIN, path: MAIN });
+    expect(view.versions.map((row) => [row.number, row.path])).toEqual([
+      [1, null],
+      [2, MAIN],
+    ]);
+  });
+
   it("writes a removed copy again from its stored version (Rückgängig, R36-14)", async () => {
     const { own, blueprints, recipe, version2, automationOn, removeAutomation } = setup();
     await own.create({ recipe: await recipe() });
@@ -704,18 +765,16 @@ describe("OwnBlueprintsService", () => {
   });
 
   it("refuses the whole save when one staying cannot be moved, before anything is written (finding 17)", async () => {
-    const { own, recipe, version2, automationOn, storedPath } = setup();
+    const { own, editor, recipe, version2, automationOn, storedPath } = setup();
     await own.create({ recipe: await recipe() });
     const first = await automationOn(MAIN, "own1");
     const second = await automationOn(MAIN, "own2");
-    const use = EditorService.prototype.getBlueprintUse;
-    jest.spyOn(EditorService.prototype, "getBlueprintUse").mockImplementation(function (
-      this: EditorService,
-      entityId,
-    ) {
-      if (entityId === second) return Promise.reject(new Error("FLOW_NOT_EDITABLE"));
-      return use.call(this, entityId);
-    });
+    const use = editor.getBlueprintUse.bind(editor);
+    jest
+      .spyOn(editor, "getBlueprintUse")
+      .mockImplementation((id) =>
+        id === second ? Promise.reject(new Error("FLOW_NOT_EDITABLE")) : use(id),
+      );
 
     const update = {
       domain: DOMAIN,
