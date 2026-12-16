@@ -16,7 +16,6 @@ import {
   placesOf,
   setRole,
   unmakeSlot,
-  withValues,
   type IngredientMove,
   type PlaceMode,
 } from "@/core/blueprints/recipe/ownEdit";
@@ -47,6 +46,7 @@ import { modeOf } from "@/utils/blueprints/ownChanges";
 import { markedFlow, markOf, targetKeysOf, unmarkedFlow } from "@/utils/blueprints/recipeFlow";
 import { FLOW_OP, opOf, type FlowOp } from "@/utils/blueprints/flowOps";
 import { followPlaces } from "@/utils/blueprints/followPlaces";
+import { slotValues } from "@/utils/blueprints/slotValues";
 import { thingIdOf, thingName, thingNames } from "@/utils/blueprints/thingNames";
 import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
 import { applyFlowChange } from "@/utils/flow/flowChanges";
@@ -410,7 +410,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     });
     if (made === null) return null;
     draft.ops = [...draft.ops, FLOW_OP.slot];
-    const filled = values && made.steps.length > 0 ? withValues(made.steps, values) : null;
+    const filled = values && made.steps.length > 0 ? slotValues({ ...made, values }) : null;
     if (fresh.value === draft && filled !== null) {
       fresh.value.thingValues = { ...fresh.value.thingValues, [made.key]: filled };
     }

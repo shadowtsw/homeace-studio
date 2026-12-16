@@ -78,7 +78,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | Coverage of field kinds | `core/blueprints/import/coverage.ts` |
 | HA versions compared (`homeassistant: min_version` against the running HA; release, beta, rc, dev; unreadable compares to nothing) | `core/blueprints/import/haVersion.ts` (`compareHaVersions`, `needsNewerHa`) |
 | Own blueprint edits: fixed / optional / required, open and fix places, unused ingredients drop out | `core/blueprints/recipe/recipe/ownEdit.ts` |
-| Places for own steps in an own blueprint (0.17-Fund 15): make one from steps, add an empty one, back to fixed steps | `core/blueprints/recipe/recipe/ownEdit.ts` (`makeSlot`, `unmakeSlot`, `slotKeyOfStep`, `withValues`), `stores/ownBlueprintStore.ts` (`makeSlotAt`, `unmakeSlotAt`), `composables/blueprints/useOwnSlots.ts` (menu entries, the second question), `utils/blueprints/slotNames.ts` (name from the branch), `composables/blueprints/useStepWords.ts` (step titles in texts) |
+| Places for own steps in an own blueprint (0.17-Fund 15): make one from steps, add an empty one, back to fixed steps | `core/blueprints/recipe/recipe/ownEdit.ts` (`makeSlot`, `unmakeSlot`, `slotKeyOfStep`, `withValues`), `stores/ownBlueprintStore.ts` (`makeSlotAt`, `unmakeSlotAt`), `utils/blueprints/slotValues.ts` (the steps an automation keeps in a new place, bridges of leaving ingredients as a `variables` step), `composables/blueprints/useOwnSlots.ts` (menu entries, the second question), `utils/blueprints/slotNames.ts` (name from the branch), `composables/blueprints/useStepWords.ts` (step titles in texts) |
 | Before switching a flow onto its blueprint: same flow with these values? | `core/blueprints/recipe/recipe/adopt.ts` |
 | Sharing: what is personal ("Bevor es rausgeht"), the text that goes out, its file name | `core/blueprints/recipe/recipe/privateBits.ts`, `core/blueprints/recipe/recipe/share.ts` |
 | The source link as kept (`source_url`): http(s), without user, password, query, fragment; one rule for link, text, file and own blueprints | `core/blueprints/import/sourceUrl.ts` (`storedSourceUrl`) |
@@ -395,8 +395,12 @@ nothing) and how many automations use the blueprint. `makeSlotAt` → `makeSlot`
 `- sequence: !input <key>` and adds an optional ingredient with an `action` selector, named from its
 branch (`slotNameFor`: "Taste 1 kurz" from `1_short_release` in the branch's condition, else
 "Eigene Schritte N"); ingredients only those steps used drop out (toast names them). Right after B,
-the steps go into `thingValues` with the automation's values (`withValues`), so switching over
-fills the place with the steps it had. While filling in, a place with a default says "Leer gelassen:
+the steps go into `thingValues` with the automation's values (`slotValues` →
+`withValues`), so switching over fills the place with the steps it had. A formula in those steps
+reads an ingredient through its bridge variable (`states(temperatur)`); when that ingredient leaves
+with the steps, its bridge goes too, so `slotValues` puts a `variables` step in front that gives the
+variable the entity it had (review 16.12., finding 12). The dialog then says "läuft danach anders"
+(one step more), never "genau wie jetzt". While filling in, a place with a default says "Leer gelassen:
 „…“" on its tile.
 
 **Editing an own blueprint** (E, E2): the recipe page of an own blueprint is editable at once
