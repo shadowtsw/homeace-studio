@@ -3,6 +3,8 @@ import { BadRequestException, ConflictException } from "@nestjs/common";
 import { apiError } from "src/common/api/api-response";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import type { Recipe } from "../../core/blueprints/recipe/recipe";
+import type { BlueprintUse } from "../../editor/editor.service";
+import { planFor } from "./own-plan";
 
 export type StayOnCheck = {
   /** The next version. */
@@ -11,8 +13,10 @@ export type StayOnCheck = {
   users: readonly string[];
   /** Those the browser keeps on the version so far. */
   stayOn: readonly string[];
-  /** The required ingredients of `recipe` the automation has no value for. */
-  missingOf: (entityId: string) => Promise<string[]>;
+  /** The frozen copies of this blueprint on record. */
+  copyPaths: readonly string[];
+  /** Which file an automation runs on, with its values. */
+  useOf: (entityId: string) => Promise<BlueprintUse>;
 };
 
 /**
@@ -22,27 +26,34 @@ export type StayOnCheck = {
  * showed; one moved onto the main file after that (in a second tab) is not among them and would go
  * along unasked, and without a required value it would stand still. Nothing is saved then.
  *
- * @throws BadRequestException `BLUEPRINT_NOT_USED`; ConflictException `BLUEPRINT_GOES_ALONG_MISSING`
- *   with the automation and the names of the missing ingredients.
+ * One in `stayOn` that runs on a copy now was moved by another save meanwhile (finding 19).
+ *
+ * @throws BadRequestException `BLUEPRINT_NOT_USED`; ConflictException `BLUEPRINT_ON_OTHER_VERSION`,
+ *   `BLUEPRINT_GOES_ALONG_MISSING` with the automation and the names of the missing ingredients.
  */
 export async function requireStayOn({
   recipe,
   users,
   stayOn,
-  missingOf,
+  copyPaths,
+  useOf,
 }: StayOnCheck): Promise<void> {
   const onMain = new Set(users);
   const stray = stayOn.find((entityId) => !onMain.has(entityId));
   if (stray !== undefined) {
-    throw new BadRequestException(
-      apiError({ message: MESSAGE_ID.blueprintNotUsed, details: { params: { entityId: stray } } }),
-    );
+    const details = { params: { entityId: stray } };
+    if (copyPaths.includes((await useOf(stray)).path)) {
+      throw new ConflictException(
+        apiError({ message: MESSAGE_ID.blueprintOnOtherVersion, details }),
+      );
+    }
+    throw new BadRequestException(apiError({ message: MESSAGE_ID.blueprintNotUsed, details }));
   }
 
   const staying = new Set(stayOn);
   for (const entityId of users) {
     if (staying.has(entityId)) continue;
-    const missing = await missingOf(entityId);
+    const { missing } = planFor(recipe, (await useOf(entityId)).input);
     if (missing.length === 0) continue;
     const names = missing.map(
       (key) => recipe.ingredients.find((item) => item.key === key)?.name ?? key,

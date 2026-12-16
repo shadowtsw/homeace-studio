@@ -31,6 +31,7 @@ const ASK_AGAIN = new Set([
   "BLUEPRINT_VERSIONS_DROP_CHANGED",
   "BLUEPRINT_GOES_ALONG_MISSING",
   "BLUEPRINT_OUTSIDE_UNREADABLE",
+  "BLUEPRINT_ON_OTHER_VERSION",
 ]);
 
 /**
@@ -260,7 +261,6 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
       .map((item) => item.entityId)
       .filter((entityId) => !picked.includes(entityId));
     try {
-      // Overwriting a file broken outside only once the plan said so (review 16.12., finding 16)
       const allowUnreadable = preview.value?.isUnreadable === true;
       await own.save(draft, { stayOn, note: noteText.value, allowDrop, allowUnreadable });
       saving.value = null;

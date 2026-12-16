@@ -7,6 +7,7 @@ import { createI18n } from "vue-i18n";
 
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import de from "@/locales/de";
+import { ApiError } from "@/services/api";
 import { fetchRunning, type BlueprintListRow, type UpdatePlan } from "@/services/blueprintsService";
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
 import { useCheckupStore } from "@/stores/checkupStore";
@@ -139,6 +140,19 @@ describe("who stays on the version so far comes from the plan, not the list (rev
         stayOn: ["automation.kueche"],
       }),
     );
+  });
+
+  it("one another window moved to a copy meanwhile: the plan is asked again (finding 19)", async () => {
+    const { save, saved } = setup(remembered, plan([planRow("automation.flur")]));
+    saved.mockRejectedValueOnce(new ApiError("BLUEPRINT_ON_OTHER_VERSION", 409));
+    await save.askSave();
+    await flushPromises();
+    const asked = vi.mocked(useOwnBlueprintStore().plan).mock.calls.length;
+
+    await save.saveDraft([], []);
+    await flushPromises();
+
+    expect(vi.mocked(useOwnBlueprintStore().plan).mock.calls.length).toBe(asked + 1);
   });
 
   it("never saves from a dialog whose rows are not there yet", async () => {

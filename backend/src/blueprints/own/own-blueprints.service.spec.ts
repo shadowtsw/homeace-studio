@@ -603,6 +603,12 @@ describe("OwnBlueprintsService", () => {
 
     // The second finds the automation on the copy already: it no longer runs on the main file
     expect(both.map((item) => item.status)).toEqual(["fulfilled", "rejected"]);
+    // Its own reason, not "not made from a blueprint"
+    expect(both[1]).toMatchObject({
+      reason: {
+        response: { message: "BLUEPRINT_ON_OTHER_VERSION", params: { entityId } },
+      },
+    });
     const copies = (await blueprints.list()).filter((item) =>
       item.path.startsWith("homeace/hall_light_v"),
     );

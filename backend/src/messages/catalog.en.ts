@@ -224,6 +224,8 @@ export const CATALOG_EN: Catalog = {
     "“{entityId}” now runs on this blueprint and would get no value for {names} with the new version, so it would stand still. Nothing was saved; please look again and save.",
   BLUEPRINT_OUTSIDE_UNREADABLE:
     "This blueprint's file was changed outside HomeAce so that it cannot be read. Nothing was saved; please look again: saving overwrites it.",
+  BLUEPRINT_ON_OTHER_VERSION:
+    "“{entityId}” now runs on another version of this blueprint, for example after saving in another window. Nothing was saved; please look again and save.",
   HELPER_NOT_DELETABLE:
     "{entityId} cannot be deleted here. Delete template and group helpers in Home Assistant for now.",
 };

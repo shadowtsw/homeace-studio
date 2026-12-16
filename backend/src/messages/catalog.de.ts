@@ -230,6 +230,8 @@ export const CATALOG_DE: Catalog = {
     "„{entityId}“ läuft inzwischen auf dieser Blueprint und bekäme mit der neuen Version keinen Wert für: {names}. So stünde sie still. Nichts gespeichert; bitte noch einmal ansehen und speichern.",
   BLUEPRINT_OUTSIDE_UNREADABLE:
     "Die Datei dieser Blueprint wurde außerhalb von HomeAce so geändert, dass sie sich nicht lesen lässt. Nichts gespeichert; bitte noch einmal ansehen: Speichern überschreibt sie.",
+  BLUEPRINT_ON_OTHER_VERSION:
+    "„{entityId}“ läuft inzwischen auf einer anderen Version dieser Blueprint, etwa nach dem Speichern in einem anderen Fenster. Nichts gespeichert; bitte noch einmal ansehen und speichern.",
   HELPER_NOT_DELETABLE:
     "{entityId} lässt sich hier nicht löschen. Template- und Gruppen-Helfer löschst du vorerst in Home Assistant.",
 };

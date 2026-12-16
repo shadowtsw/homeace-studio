@@ -348,7 +348,7 @@ export class OwnBlueprintsService {
    *
    * @throws BadRequestException `BLUEPRINT_PATH_INVALID` for a path outside `homeace/` or a copy,
    *   `BLUEPRINT_NOT_USED` for an entity in `stayOn` that does not run on it; ConflictException
-   *   `BLUEPRINT_GOES_ALONG_MISSING` for one going along without a required value (`requireStayOn`);
+   *   `BLUEPRINT_ON_OTHER_VERSION`, `BLUEPRINT_GOES_ALONG_MISSING` (see `requireStayOn`);
    *   UnprocessableEntityException `BLUEPRINT_REFUSED`; ConflictException
    *   `BLUEPRINT_VERSIONS_DROP_CHANGED` when saving would drop a version `plan` did not name,
    *   `BLUEPRINT_OUTSIDE_UNREADABLE` for a main file broken outside without `allowUnreadable`.
@@ -371,8 +371,8 @@ export class OwnBlueprintsService {
         recipe: checked.recipe,
         users: await this.blueprints.users(ref),
         stayOn,
-        missingOf: async (entityId) =>
-          planFor(checked.recipe, (await this.editor.getBlueprintUse(entityId)).input).missing,
+        copyPaths: history.versions.flatMap((item) => (item.copyPath ? [item.copyPath] : [])),
+        useOf: (entityId) => this.editor.getBlueprintUse(entityId),
       });
       // Each one staying is read before anything is written: one HomeAce cannot move (a YAML package,
       // FLOW_NOT_EDITABLE) refuses the whole save, never halfway (review 16.12., finding 17)

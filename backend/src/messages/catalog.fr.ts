@@ -229,6 +229,8 @@ export const CATALOG_FR: Catalog = {
     "« {entityId} » fonctionne désormais avec ce blueprint et n’aurait aucune valeur pour {names} avec la nouvelle version : elle serait à l’arrêt. Rien n’a été enregistré ; veuillez revérifier et enregistrer.",
   BLUEPRINT_OUTSIDE_UNREADABLE:
     "Le fichier de ce blueprint a été modifié en dehors de HomeAce et ne peut plus être lu. Rien n'a été enregistré ; veuillez revérifier : enregistrer l'écrase.",
+  BLUEPRINT_ON_OTHER_VERSION:
+    "« {entityId} » tourne désormais sur une autre version de ce blueprint, par exemple après un enregistrement dans une autre fenêtre. Rien n’a été enregistré ; veuillez revérifier et enregistrer.",
   HELPER_NOT_DELETABLE:
     "{entityId} ne peut pas être supprimé ici. Pour l'instant, supprimez les entrées de type modèle et groupe dans Home Assistant.",
 };
