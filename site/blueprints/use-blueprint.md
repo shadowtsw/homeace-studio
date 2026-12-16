@@ -4,10 +4,11 @@
 
 Open *Blueprints* in the navigation, pick one and click *Use*. Each value is a tile. Click a tile
 and the list in the middle shows what fits; drag a row onto the tile. Choosing an area on the left
-narrows the list down.
+narrows the list down. The crosshairs in a tile's corner (*Go to the place*) show where the value is
+used in the flow.
 
-A place for own steps works the same way: drag a row into the place in the flow, or click the row
-to add it at the end. Give the automation a name and click *Create in HA*. For an
+A place for own steps works the same way: drag a row into the place in the flow or onto its tile,
+or click the row to add it at the end. Give the automation a name and click *Create in HA*. For an
 automation, *Switch on right away* decides whether it runs once it is created.
 
 Drag a blueprint onto a folder in the navigation: filling in starts with that folder as the
