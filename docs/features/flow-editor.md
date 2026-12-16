@@ -475,6 +475,24 @@ have nothing to check (`noCondition`).
   trigger) and a blueprint place lane offer the kind only; the value stage stays grey with a line that
   an if/then after it checks (Leitstand A, B). A blueprint's own flow works like an automation. The
   same steps from the list drop, the context menu "Hinzufügen zu …" and "Wohin genau?".
+- **One more value, and values to click** (0.17.0, Fund 29, owner 15.12.: "was mache ich, wenn ich
+  die anderen namen nicht kenne?"): the trigger's line ends with a link (`EventCheckLine`,
+  `data-event-check-more`, class `.text-link` in `base.css`): "Weitere Taste prüfen …" once a value is
+  checked, "Taste prüfen …" before ("Wert" instead of "Taste" unless the key is `button`). It opens the
+  same value menu as a drop (`useEventValuePicker`, shared with `useFlowEntityDrop`); the pick goes
+  through `planEventCheck` (one new Wenn / Dann, the same value twice flashes). Only in an editable
+  flow, for the flow's own triggers of an entity that sends values and of exactly one kind (with
+  several kinds a pick would add a trigger of its own); not in a blueprint place lane. The value window
+  of a condition on such an attribute ("Attribut button ist …", `ChipEditorSuggestions`,
+  `useEventValueSuggestions`) offers the values as suggestions to click, several at once as before:
+  HA's history for the kind its Wenn / Dann asks for ("Auslöser ist …" beside it, `eventTypesAt` in
+  `utils/flow/eventCheckKinds.ts`; every kind when the branch does not tell), the last event's value,
+  and live learning ("Gerade gekommen" on the chip; `valuesOfKey`). Above them "Fehlt eine Taste? …",
+  below them where the values come from (read, being read, or not readable), as in the menu;
+  filtered by kind, that line names the kinds in HA's word ("…, für „hold“", owner 15.12.). Labels
+  are in the words the chosen values have; a typed value and a chosen one the history does not know
+  stay. Only for a condition on one entity. `FLOW_EVENT_LINES` hands down both: the lines (`lines`)
+  and the kinds of a check (`typesAt`).
 - **Also often used** (`isCommon`, triggers only): where a menu opens anyway, up to three more come below
   the obvious ones under a heading: "Zustand ändert sich" (any real change), a state that lasts five
   minutes (no motion, open, on, away, above), and "nicht erreichbar" for five minutes, only for something

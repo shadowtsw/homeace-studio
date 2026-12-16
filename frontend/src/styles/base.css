@@ -188,6 +188,21 @@ code,
   text-decoration: underline;
 }
 
+/* A link inside a line of text that does something there ("Weitere Taste prüfen …"): accent, its size */
+.text-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.text-link:hover {
+  text-decoration: underline;
+}
+
 .btn:disabled {
   opacity: 0.5;
   cursor: default;

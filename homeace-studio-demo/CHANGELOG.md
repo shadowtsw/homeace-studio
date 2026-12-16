@@ -4,9 +4,18 @@
 
 - New in the Navigation: "Blueprints", where every blueprint for automations and scripts reads in plain words.
 - "Use" fills in a blueprint and gives you an automation or a script; later you change its values right in the flow.
+- When you use a blueprint, scripts and scenes go into a place for own steps with a click, or by dragging them into
+  the place or onto its tile.
+- Each ingredient tile has "Go to the place", which shows where it is used in the flow, and it says so when the flow
+  does not use it.
 - "Get blueprint" brings a blueprint from a link, a file or pasted text and checks it before anything is saved.
+- A blueprint that needs a newer Home Assistant says so before you get it or use it.
+- A blueprint's source link is saved without private parts such as a token.
 - "Make a blueprint from it" turns an automation or a script into your own blueprint and leaves the original as it is.
 - In your own blueprints you change the name, the flow, the mode and what everyone picks for themselves.
+- In your own blueprint, "Make it a place for own steps" turns steps into a place that each automation fills with
+  its own steps.
+- The ingredients of your own blueprint change their order by dragging or with "Move forward" and "Move back".
 - Every save of your own blueprint is a new version, and automations you leave on an older one keep running, also
   without HomeAce.
 - The "Versions" tab compares the versions of your own blueprint and brings older ones back.
@@ -15,12 +24,20 @@
   switching anything.
 - Blueprints can be deleted like automations once nothing uses them.
 - Formulas read as words in the flow, and their window shows the result right now.
+- Blocks in a flow can be dragged to another place, also into another branch, or moved with "Move to …".
+- Blocks with branches can be collapsed to one line, and any block can get a "Description" that stays visible when
+  collapsed.
 - Schedule helpers get a weekly plan where you drag blocks.
 - Template sensors and binary sensors can be created and changed here.
 - "Show as light, cover …" shows a switch in Home Assistant as a light, a cover or another kind of device.
 - Wide screens show "Properties" and "Dependencies" side by side.
 - While you drag, every place you can drop on lights up from the start.
 - Dragging a button or a remote into "When" lets you pick the press right away ("Event: …") or "Any event".
+- For a remote that sends which button was pressed, such as a dimmer remote, you pick the button too, and an
+  If / then in "Then" checks it.
+- "Check another button …" under such a trigger offers the buttons seen so far, and a missing one shows up as soon
+  as you press it.
+- Greyed-out buttons say why when you click them.
 - "Good to know" says what "Save to HA" covers and what takes effect right away.
 - Forms with a save button look the same everywhere.
 - If a message from Home Assistant is too large to read, the top bar says "Connected" instead of "Live" and explains

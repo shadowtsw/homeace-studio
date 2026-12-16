@@ -9,10 +9,17 @@ import { DRAG_KIND, useDragSession } from "@/composables/dragDrop/useDragSession
 import { usePlainEntityDrag } from "@/composables/dragDrop/usePlainEntityDrag";
 import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
 import de from "@/locales/de";
-import { useBlueprintFillStore, type FillSession } from "@/stores/blueprintFillStore";
+import {
+  useBlueprintFillStore,
+  type BlueprintFill,
+  type FillSession,
+} from "@/stores/blueprintFillStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
+import { useStudioStore } from "@/stores/studioStore";
 import type { EntityOption } from "@/types/editor";
+import { areaFilter } from "@/utils/entries/entryFilter";
 
+import BlueprintFillList from "../../fill/BlueprintFillList.vue";
 import RecipeView from "../RecipeView.vue";
 
 vi.mock("@/services/editorService", async (original) => ({
@@ -131,13 +138,19 @@ function setup({
   values = {},
   flow = recipe,
   entityId,
-}: { values?: Record<string, unknown>; flow?: Recipe; entityId?: string } = {}) {
+  marked = null,
+}: {
+  values?: Record<string, unknown>;
+  flow?: Recipe;
+  entityId?: string;
+  marked?: string | null;
+} = {}) {
   useLookupsStore().entities = [script, scene, light, motion];
   const page: { wrapper?: VueWrapper } = {};
   const fillSession = reactive<FillSession>({
     recipe: flow,
     values,
-    marked: null,
+    marked,
     setValue: () => undefined,
     mark: (key) => (fillSession.marked = key),
     isEntry: entityId !== undefined,
@@ -151,8 +164,12 @@ function setup({
       isTechnicalDetailsVisible: false,
       values,
       isFilling: true,
-      marked: null,
-      "onUpdate:marked": (key: string | null) => page.wrapper?.setProps({ marked: key }),
+      marked,
+      // The page keeps the marked tile, and the list column follows it (A3 and A4)
+      "onUpdate:marked": (key: string | null) => {
+        useBlueprintFillStore().session?.mark(key);
+        void page.wrapper?.setProps({ marked: key });
+      },
     },
     attachTo: document.body,
     global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] },
@@ -357,12 +374,97 @@ describe("the tile of a place hands a drop to its place (0.17.0, Fund 26)", () =
 
     expect(over("after")?.isOk).toBe(true);
     await drop("after");
-    // Marked like any tile a row was dropped on: the place shows, and asks at the tile
-    expect(wrapper.props("marked")).toBe("after");
+    // The place shows for the view and asks at the tile; nothing is marked (Fund 28)
+    expect(wrapper.props("marked")).toBeNull();
+    expect(wrapper.emitted("update:marked")).toBeUndefined();
     expect(wrapper.find("[data-slot-lane]").exists()).toBe(true);
     expect(menuTexts()).toEqual([
       expect.stringContaining("Ausführen"),
       expect.stringContaining("Starten, ohne zu warten"),
     ]);
+  });
+});
+
+describe("letting go on a tile leaves the marking and the list as they were (0.17.0, Fund 28)", () => {
+  const lamp = {
+    key: "lamp",
+    name: "Lampe",
+    description: "",
+    selector: { kind: "entity", options: { filter: [{ domain: "light" }] } },
+    field: "thing",
+    role: "required",
+    section: null,
+    default: null,
+  } as unknown as Ingredient;
+  const withLamp = { ...recipe, ingredients: [...recipe.ingredients, lamp] } as Recipe;
+
+  /** The list column beside the page, on another place than the one the drop goes to. */
+  async function withList(): Promise<VueWrapper> {
+    useStudioStore().category = areaFilter("attic");
+    const list = mount(BlueprintFillList, {
+      global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] },
+    });
+    await list.get("input[type=search]").setValue("Flur");
+    return list;
+  }
+
+  function expectListAsBefore(list: VueWrapper): void {
+    expect(list.get("[data-fill-unmark]").text()).toBe("Passt zu: Nur wenn");
+    expect((list.get("input[type=search]").element as HTMLInputElement).value).toBe("Flur");
+    expect(useStudioStore().category).toBe(areaFilter("attic"));
+  }
+
+  it("the tile of a place: the step goes in, the list stays on the place marked before (A4)", async () => {
+    const { wrapper, fillSession, drop, newValue, tile } = setup({ marked: "only_if" });
+    const list = await withList();
+    await flushPromises();
+    start(scene);
+    await wrapper.vm.$nextTick();
+
+    await drop("after");
+    expect(newValue("after")).toEqual([expect.objectContaining({ action: "scene.turn_on" })]);
+    expect(wrapper.emitted("update:marked")).toBeUndefined();
+    expect(wrapper.props("marked")).toBe("only_if");
+    expect(fillSession.marked).toBe("only_if");
+    expect(tile("after").classList).not.toContain("recipe-tile--marked");
+    expectListAsBefore(list);
+    list.unmount();
+  });
+
+  it("any other tile: the value goes in, the list stays on the place marked before (A3)", async () => {
+    const fillStore = useBlueprintFillStore();
+    fillStore.fill = {
+      target: { domain: "automation", path: "demo/light.yaml" },
+      recipe: withLamp,
+      values: {},
+      suggested: [],
+      marked: "only_if",
+    } as unknown as BlueprintFill;
+    const { wrapper, drop, over } = setup({ flow: withLamp, marked: "only_if" });
+    const list = await withList();
+    await flushPromises();
+    start(light);
+    await wrapper.vm.$nextTick();
+
+    expect(over("lamp")?.isOk).toBe(true);
+    await drop("lamp");
+    expect(fillStore.fill?.values.lamp).toBe("light.hall");
+    expect(fillStore.fill?.marked).toBe("only_if");
+    expect(wrapper.emitted("update:marked")).toBeUndefined();
+    expectListAsBefore(list);
+    list.unmount();
+  });
+
+  it("only the click marks a tile, and its list shows", async () => {
+    const { wrapper, fillSession } = setup({ marked: "only_if" });
+    const list = await withList();
+    await flushPromises();
+
+    await wrapper.get('[data-tile="after"]').trigger("click");
+    await flushPromises();
+    expect(wrapper.props("marked")).toBe("after");
+    expect(fillSession.marked).toBe("after");
+    expect(list.get("[data-fill-unmark]").text()).toBe("Passt zu: Danach");
+    list.unmount();
   });
 });
