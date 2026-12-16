@@ -6,7 +6,7 @@
     class="slot-lane"
     :class="{ 'slot-lane--drop': dropSign?.isOk }"
     :data-drop-section="add?.section"
-    data-slot-lane
+    :data-slot-lane="slotKey"
   >
     <div
       v-if="add"
@@ -67,7 +67,7 @@ import {
   FLOW_FOLDS,
   FLOW_RUN_STATES,
 } from "@/components/flow/flowEditing";
-import { useFlowDisplayOptions } from "@/composables/blueprints/useRecipeFlow";
+import { useLaneFlow } from "@/composables/blueprints/useLaneFlow";
 import { vDropZone } from "@/composables/dragDrop/useDragSession";
 import { useFlowBlockDrop } from "@/composables/dragDrop/useFlowBlockDrop";
 import { useFlowDrops } from "@/composables/dragDrop/useFlowDrops";
@@ -78,12 +78,11 @@ import { useFlowFolds } from "@/composables/flow/useFlowFolds";
 import { useFlowPopover } from "@/composables/flow/useFlowPopover";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
-import type { DisplayFlow, FlowChange } from "@/types/editor";
-import { applyStepChange, laneBlocks, laneConfig, slotListKey } from "@/utils/blueprints/slotSteps";
+import type { FlowChange } from "@/types/editor";
+import { laneIdPrefix } from "@/utils/blueprints/slotSteps";
 import { selfKindOf } from "@/utils/blueprints/slotTileDrop";
 import { dropKey } from "@/utils/flow/dropTargets";
 import { entityIdsInFlow } from "@/utils/flow/entityIdsInFlow";
-import { deviceDomainsIn, toDisplayFlow } from "@/utils/flow/toDisplayFlow";
 
 import { RECIPE_MARKS, SLOT_STEPS } from "./recipeMarks";
 
@@ -98,44 +97,14 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
-const slots = inject(SLOT_STEPS, null);
-
-const ingredient = computed(() => slots?.ingredientOf(props.slotKey) ?? null);
-const listKey = computed(() => (ingredient.value ? slotListKey(ingredient.value) : null));
-const value = computed(() => slots?.valueOf(props.slotKey));
-// Steps taken over from an automation may be device blocks: their words come from HA
-const { catalog, options } = useFlowDisplayOptions({
-  domainsOf: () => (listKey.value ? deviceDomainsIn(laneConfig(listKey.value, value.value)) : []),
+const { ingredient, catalog, displayFlow, blocks, add, blockId, setSteps } = useLaneFlow({
+  slotKey: () => props.slotKey,
+  slots: inject(SLOT_STEPS, null),
 });
-
-const displayFlow = computed<DisplayFlow | null>(() => {
-  if (!listKey.value) return null;
-  const { entityNames, ...rest } = options.value;
-  return toDisplayFlow({
-    ...rest,
-    flow: {
-      entityId: "",
-      kind: "automation",
-      config: laneConfig(listKey.value, value.value),
-      entityNames,
-      isEditable: true,
-    },
-  });
-});
-
-const blocks = computed(() =>
-  displayFlow.value && listKey.value
-    ? laneBlocks(displayFlow.value[listKey.value], props.slotKey)
-    : [],
-);
-const add = computed(() =>
-  displayFlow.value && listKey.value ? displayFlow.value.add[listKey.value] : null,
-);
 
 function onChange(change: FlowChange): void {
-  if (!slots || !listKey.value) return;
   folds.follow(change);
-  slots.set(props.slotKey, applyStepChange({ listKey: listKey.value, value: value.value, change }));
+  setSteps(change);
 }
 
 // Folding and descriptions like in the flow (0.17.0, Funde 16/17), kept apart from the flow around
@@ -143,6 +112,7 @@ const parentFolds = inject(FLOW_FOLDS, null);
 const folds = useFlowFolds({
   flowId: computed(() => `${parentFolds?.flowId.value ?? "lane"}#${props.slotKey}`),
   flow: displayFlow,
+  idPrefix: laneIdPrefix(props.slotKey),
 });
 const { describingId, startDescribing, describe, stopDescribing } = useBlockDescription({
   send: onChange,
@@ -182,8 +152,7 @@ const entityDrop = useFlowEntityDrop({
   folds,
   // Steps of one kind only: an event's value cannot be checked in a "Dann" here (Fund 18)
   isLane: true,
-  // The lane's blocks carry the place's key on the page (`laneBlocks`)
-  blockId: (id) => `slot:${props.slotKey}:${id}`,
+  blockId,
 });
 
 // A click on a row of the list column puts the entity at the end, like dropping it there (Fund 21);
@@ -205,6 +174,7 @@ const blockDrop = useFlowBlockDrop({
   openMenu,
   folds,
   sectionTitle: () => ingredient.value?.name ?? props.slotKey,
+  blockId,
 });
 const drops = useFlowDrops({ entityDrop, blockDrop });
 const dropSign = computed(() => (add.value ? drops.signFor(add.value.section) : null));
@@ -232,7 +202,7 @@ provide(FLOW_EDITING, {
   stopDescribing,
 });
 provide(FLOW_FOLDS, folds);
-provide(FLOW_EVENT_LINES, useEventCheckLines({ flow: displayFlow, isLane: true }));
+provide(FLOW_EVENT_LINES, useEventCheckLines({ flow: displayFlow, isLane: true, blockId }));
 </script>
 
 <style scoped>

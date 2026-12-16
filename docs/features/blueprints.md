@@ -131,7 +131,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | A tile's input (number, switch, text, time, duration; things and choices from the list) | `components/blueprints/FillValue.vue` |
 | The jump from a tile to its place and back (Fund 25): a click on a tile only marks it (the places light up, the flow does not move); the corner symbol "Zur Stelle" (`blueprints.share.toStep`, `mdi-crosshairs-gps`; narrow: its own area, a fifth of the tile, at least 44 px, a line between) jumps to the first place, every time, also twice in a row on the same tile, and closes a tile window; an ingredient without a place has no symbol. Which place is current (▲ ▼), the folded steps around it and a fully folded "Ablauf" open for the view, the scrolling | `components/blueprints/TileJump.vue` (the symbol, in `RecipeTile.vue`; the tile is a `div role="button"` so the symbol is no button in a button), `composables/blueprints/useRecipeTiles.ts` (what a click on a tile or place does; `TILE_PLACES` in `recipeMarks.ts` tells a tile whether it has a place and jumps), `composables/blueprints/useRecipeShow.ts` (asks for the place by the key just clicked: `marked` is the page's model and still holds the old key in that moment), `useFlowFolds` option `showBlock`, `utils/scrollToPlace.ts` |
 | The section "Ablauf · n Schritte" while filling in (over 40 steps it starts folded): a tile with a place opens it for the view only and the jump follows; when nothing is pointed at any more it is folded as the user had it, the user's own state never changes. Same rule as `openForPlace` for the folded steps; a click on the header while it is open for the view only ends that view | `composables/blueprints/useFlowSection.ts` (`RecipeView`) |
-| Own steps in a place (point 6): the lane inside the slot block, its own editing scope | `components/blueprints/SlotLane.vue` (handed to `FlowBlock` through `RECIPE_MARKS.slotLane`, values through `SLOT_STEPS` from `RecipeView`), `utils/blueprints/slotSteps.ts` |
+| Own steps in a place (point 6): the lane inside the slot block, its own editing scope | `components/blueprints/SlotLane.vue` (its small flow, page ids and new steps in `composables/blueprints/useLaneFlow.ts`; handed to `FlowBlock` through `RECIPE_MARKS.slotLane`, values through `SLOT_STEPS` from `RecipeView`), `utils/blueprints/slotSteps.ts` |
 | A YAML field (point 6): text in the `CodeEditor`, check through the backend, what holds saving back | `components/blueprints/FillYamlField.vue` (in `BlueprintFillList`), `yamlTexts` / `yamlOpen` in `stores/blueprintFillStore.ts`; the editor: [layout.md → Consistency](../ui/layout.md#consistency) |
 | "Je nachdem" (D1): where it is offered, start rows, demo values, the try-out row | `utils/blueprints/conditionalValues.ts` |
 | "Je nachdem" dialog: rows with "⋮", "Sonst", "Ausprobieren"; which ingredient it is open for | `ConditionalDialog.vue`, `ConditionalRow.vue`, `ConditionalValueInput.vue`, `ConditionalTryOut.vue`, `stores/conditionalStore.ts`, rows, menu and what is open in `composables/blueprints/useConditionalDraft.ts`, `useConditionalPopover.ts`, `useConditionalRequired.ts` (mounted in `BlueprintFill` and `BlueprintValuesView`; opened by the list row and the tile) |
@@ -261,7 +261,12 @@ value (`laneConfig` → `toDisplayFlow`), its blocks prefixed `slot:<key>:`, and
 step menu "⋮" and a dropped entity change the steps (`applyStepChange` with the editor's
 `applyFlowChange`) → `set-value` → the fill store or the values draft. No step left → no value
 (HA takes the default). Saving sends the steps as the place's value; the backend checks them like
-every value and their shape (`notSteps`).
+every value and their shape (`notSteps`). Moving a step between two others, its description, folding
+(kept under `<flow>#<place>`) and the line under an event trigger work as in a flow: the page id of a
+step carries the place's key (`laneIdPrefix`), so the lane hands `blockId` to the drops and the event
+lines and `idPrefix` to `useFlowFolds`; a description goes by the block's `position` (review 16.12.,
+findings 8–10: before, a step dropped there landed at the end, a description was dropped without a
+word, the event line was missing and folds were not kept).
 
 **The list for a place** (0.17.0, Fund 21): while a place for own steps is marked (A3 always, A4 as
 soon as it is marked; `isListShown`), `BlueprintFillList` shows what can become a step of its kind:
@@ -1028,7 +1033,8 @@ modes, YAML writer output (no raw NEL, LS, PS, C1), actions of a flow, form mode
 `blueprintList.spec.ts`, `components/blueprints/versions/__tests__/VersionTargetDialog.spec.ts`; backend
 `own-blueprints.service.spec.ts` (behind, version marks), `checkup-analysis.spec.ts` (behind),
 `editor.service.spec.ts` (running). Point 6: `slotSteps.spec.ts`,
-`components/blueprints/recipe/__tests__/SlotLane.spec.ts`, `FillYamlField.spec.ts`; backend
+`components/blueprints/recipe/__tests__/SlotLane.spec.ts`, `SlotLaneEditing.spec.ts` (moving between
+two steps, a description, kept folds, the event line), `FillYamlField.spec.ts`; backend
 `check/yaml-value.spec.ts`, `run-in-worker.spec.ts` (YAML in the worker), `blueprint-values.spec.ts`
 (slot shape). The demo's `demo/light_on_motion.yaml` has a YAML field ("Light settings") and a place
 for own steps ("Also do", shown as the place itself since 0.17-Fund 15, no "Nacheinander" around it).
