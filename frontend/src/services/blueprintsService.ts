@@ -44,6 +44,8 @@ export type BlueprintListRow = BlueprintSummary & {
   users: string[];
   /** The file is not there; flows still name it and stand still. Name is the file name. */
   isMissing?: boolean;
+  /** A missing frozen copy: its main file (its flows keep that from being deleted). */
+  copyOf?: string;
   /** Own blueprints: the version this file holds. */
   version?: VersionMark;
   /**
@@ -221,7 +223,10 @@ export function createOwnBlueprint({
  * The next version of an own blueprint. `stayOn`: automations that keep the version so far (the
  * dialog "Für welche Automationen soll Version N gelten?" fills it); empty: all move on.
  */
-export function saveOwnBlueprint(options: {
+export function saveOwnBlueprint({
+  target,
+  ...rest
+}: {
   target: BlueprintRef;
   recipe: Recipe;
   /** What changed, in the save line's words; plain text, at most 500 characters. */
@@ -229,21 +234,12 @@ export function saveOwnBlueprint(options: {
   stayOn: string[];
   /** The versions `planOwnVersion` said would drop out for the size; saving drops no other one. */
   allowDrop: number[];
+  /** The plan said the file cannot be read and saving overwrites it (`isUnreadable`). */
+  allowUnreadable: boolean;
   language: string;
 }): Promise<OwnVersionsView> {
-  return apiSend<OwnVersionsView>({
-    method: "PUT",
-    path: "/blueprints/own",
-    body: {
-      domain: options.target.domain,
-      path: options.target.path,
-      recipe: options.recipe,
-      note: options.note,
-      stayOn: options.stayOn,
-      allowDrop: options.allowDrop,
-      language: options.language,
-    },
-  });
+  const body = { domain: target.domain, path: target.path, ...rest };
+  return apiSend<OwnVersionsView>({ method: "PUT", path: "/blueprints/own", body });
 }
 
 /** One version as the tab "Versionen" lists it (E3 a). */
@@ -299,6 +295,8 @@ export type UpdatePlan = {
   currentRecipe: Recipe | null;
   /** The main file's hash now; a draft read at another one is based on an older state. */
   fileHash: string | null;
+  /** Changed outside HomeAce so that it cannot be read: saving overwrites it (review 16.12., 16). */
+  isUnreadable: boolean;
 };
 
 /** `note`: the save line's words as saving sends them; they count towards the size. */

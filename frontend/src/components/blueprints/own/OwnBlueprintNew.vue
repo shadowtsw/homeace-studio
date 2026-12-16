@@ -11,6 +11,7 @@
 
     <div class="own-new__scroll">
       <div class="own-new__body">
+        <OwnSkippedNote v-if="!isSaved" :names="current.skipped" />
         <OwnIdentityCard
           ref="identity"
           :draft="current"
@@ -128,6 +129,7 @@ import { useToastStore } from "@/stores/toastStore";
 import { plainCopy } from "@/utils/plainCopy";
 
 import OwnIdentityCard from "./OwnIdentityCard.vue";
+import OwnSkippedNote from "./OwnSkippedNote.vue";
 import RecipeView from "../recipe/RecipeView.vue";
 
 /**
@@ -269,10 +271,8 @@ function leave(): void {
 }
 
 function drop(): void {
-  const entityId = current.value?.from.entityId ?? "";
   isLeaving.value = false;
-  own.dropFresh();
-  emit("back", entityId);
+  done();
 }
 
 function done(): void {

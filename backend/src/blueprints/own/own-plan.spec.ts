@@ -1,6 +1,6 @@
 import { INGREDIENT_ROLE, type Ingredient, type Recipe } from "../../core/blueprints/recipe/recipe";
 import { cleanValues } from "../blueprint-values";
-import { planFor } from "./own-blueprints.service";
+import { planFor } from "./own-plan";
 
 function ingredient(key: string, extra: Partial<Ingredient> = {}): Ingredient {
   return {

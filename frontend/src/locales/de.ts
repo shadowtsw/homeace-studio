@@ -1826,6 +1826,12 @@ export default {
         automation: "Wird von 1 Automation benutzt | Wird von {count} Automationen benutzt",
         script: "Wird von 1 Skript benutzt | Wird von {count} Skripten benutzt",
       },
+      standStill: {
+        automation:
+          "Wird noch von 1 stillstehenden Automation gebraucht | Wird noch von {count} stillstehenden Automationen gebraucht",
+        script:
+          "Wird noch von 1 stillstehenden Skript gebraucht | Wird noch von {count} stillstehenden Skripten gebraucht",
+      },
     },
     link: "Aus Blueprint: {name}",
     kind: { automation: "Automation", script: "Skript" },
@@ -1932,6 +1938,10 @@ export default {
       makeFailed: "Daraus ließ sich keine Blueprint machen.",
       makeKicker: "Neue eigene Blueprint",
       noName: "Ohne Namen",
+      skipped: {
+        title: "Bleibt fest:",
+        text: "{names}. Eine Formel nennt es so, dass HomeAce es nicht sicher durch eine Zutat ersetzen kann, etwa in einem Kommentar. Diese Stellen bleiben, wie sie sind.",
+      },
       makeHint:
         "Geräte stehen schon unter „Das brauchst du“, alles andere unter „Fest eingestellt“. Zieh eine Stelle in eine andere Gruppe oder klick sie an.",
       title: "Name der Blueprint",
@@ -1991,6 +2001,8 @@ export default {
       lockThing: "Geräte bleiben offen: jede Automation schließt ihr eigenes an.",
       lockSlot: "Ein Platz für eigene Schritte bleibt offen.",
       lockFormula: "Eine Formel liest diesen Wert, darum bleibt er offen.",
+      lockDifferent:
+        "Die Stellen haben inzwischen verschiedene Werte, eine Zutat hat nur einen. Gib ihnen wieder denselben Wert.",
       hintMissing: "Der Wert fehlt noch. Trag ihn ein, sonst lässt sich nicht speichern.",
       hintOptional: "Jede Automation darf das ändern, sonst gilt die Vorgabe.",
       dropRequired: "Hierher ziehen: jede Automation muss das ausfüllen.",
@@ -2318,6 +2330,8 @@ export default {
         "Datei entfernt. Die Version bleibt im Reiter „Versionen“. | {count} Dateien entfernt. Die Versionen bleiben im Reiter „Versionen“.",
       outsideChanged:
         "Die Datei wurde außerhalb von HomeAce geändert. Dieser Stand ist jetzt Version {outside}, deine Änderung wird Version {next}. Wer auf der bisherigen Version bleibt, behält Version {outside}.",
+      outsideUnreadable:
+        "Die Datei wurde außerhalb von HomeAce so geändert, dass sie sich nicht lesen lässt. Speichern überschreibt sie; dieser Stand wird keine Version.",
       dropping:
         "Beim Speichern fällt Version {numbers} weg, weil alle Versionen zusammen zu groß werden. Versionen, auf denen eine Automation läuft, bleiben. | Beim Speichern fallen die Versionen {numbers} weg, weil alle Versionen zusammen zu groß werden. Versionen, auf denen eine Automation läuft, bleiben.",
       trimmed:

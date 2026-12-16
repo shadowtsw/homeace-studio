@@ -205,6 +205,14 @@ export class UpdateOwnBlueprintDto extends OwnPlanDto {
   @Min(1, { each: true })
   allowDrop?: number[];
 
+  /**
+   * `own/plan` said the main file was broken outside HomeAce (`isUnreadable`) and saving overwrites
+   * it (`409 BLUEPRINT_OUTSIDE_UNREADABLE` otherwise).
+   */
+  @IsOptional()
+  @IsBoolean()
+  allowUnreadable?: boolean;
+
   /** Entity IDs that stay on the version so far. */
   @IsArray()
   @ArrayMaxSize(STAY_ON_MAX)

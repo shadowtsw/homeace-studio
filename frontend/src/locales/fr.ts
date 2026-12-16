@@ -1844,6 +1844,12 @@ const fr: MessageSchema = {
         automation: "Utilisé par 1 automatisation | Utilisé par {count} automatisations",
         script: "Utilisé par 1 script | Utilisé par {count} scripts",
       },
+      standStill: {
+        automation:
+          "Encore nécessaire à 1 automatisation à l'arrêt | Encore nécessaire à {count} automatisations à l'arrêt",
+        script:
+          "Encore nécessaire à 1 script à l'arrêt | Encore nécessaire à {count} scripts à l'arrêt",
+      },
     },
     link: "Depuis le blueprint : {name}",
     kind: { automation: "Automatisation", script: "Script" },
@@ -1953,6 +1959,10 @@ const fr: MessageSchema = {
       makeFailed: "Impossible d'en faire un blueprint.",
       makeKicker: "Nouveau blueprint personnel",
       noName: "Sans nom",
+      skipped: {
+        title: "Reste fixe :",
+        text: "{names}. Une formule le nomme d'une façon que HomeAce ne peut pas remplacer sans risque par un ingrédient, par exemple dans un commentaire. Ces endroits restent tels quels.",
+      },
       makeHint:
         "Les appareils sont déjà sous « Il vous faut », tout le reste sous « Fixé pour toutes ». Faites glisser un endroit dans un autre groupe ou cliquez dessus.",
       title: "Nom du blueprint",
@@ -2013,6 +2023,8 @@ const fr: MessageSchema = {
       lockThing: "Les appareils restent ouverts : chaque automatisation branche le sien.",
       lockSlot: "Une place pour vos propres étapes reste ouverte.",
       lockFormula: "Une formule lit cette valeur, elle reste donc ouverte.",
+      lockDifferent:
+        "Ses endroits ont maintenant des valeurs différentes, et un ingrédient n'en a qu'une. Redonnez-leur la même valeur.",
       hintMissing:
         "La valeur manque encore. Renseignez-la, sinon l'enregistrement n'est pas possible.",
       hintOptional:
@@ -2345,6 +2357,8 @@ const fr: MessageSchema = {
         "Fichier supprimé. La version reste dans l’onglet « Versions ». | {count} fichiers supprimés. Les versions restent dans l’onglet « Versions ».",
       outsideChanged:
         "Le fichier a été modifié en dehors de HomeAce. Cet état est maintenant la version {outside}, ta modification devient la version {next}. Les automatisations qui restent sur la version précédente gardent la version {outside}.",
+      outsideUnreadable:
+        "Le fichier a été modifié en dehors de HomeAce et ne peut plus être lu. Enregistrer l'écrase ; cet état ne devient pas une version.",
       dropping:
         "À l’enregistrement, la version {numbers} disparaît, car toutes les versions ensemble deviennent trop volumineuses. Les versions sur lesquelles tourne une automatisation restent. | À l’enregistrement, les versions {numbers} disparaissent, car toutes les versions ensemble deviennent trop volumineuses. Les versions sur lesquelles tourne une automatisation restent.",
       trimmed:

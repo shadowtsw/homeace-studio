@@ -1804,6 +1804,12 @@ const en: MessageSchema = {
         automation: "Used by 1 automation | Used by {count} automations",
         script: "Used by 1 script | Used by {count} scripts",
       },
+      standStill: {
+        automation:
+          "Still needed by 1 automation that stands still | Still needed by {count} automations that stand still",
+        script:
+          "Still needed by 1 script that stands still | Still needed by {count} scripts that stand still",
+      },
     },
     link: "From blueprint: {name}",
     kind: { automation: "Automation", script: "Script" },
@@ -1911,6 +1917,10 @@ const en: MessageSchema = {
       makeFailed: "Couldn't make a blueprint from it.",
       makeKicker: "New own blueprint",
       noName: "No name",
+      skipped: {
+        title: "Stays fixed:",
+        text: "{names}. A formula names it in a way HomeAce cannot safely replace with an ingredient, for example in a comment. These places stay as they are.",
+      },
       makeHint:
         "Devices are already under “You need”, everything else under “Set for all”. Drag a place into another group or click it.",
       title: "Blueprint name",
@@ -1969,6 +1979,8 @@ const en: MessageSchema = {
       lockThing: "Devices stay open: each automation connects its own.",
       lockSlot: "A place for your own steps stays open.",
       lockFormula: "A formula reads this value, so it stays open.",
+      lockDifferent:
+        "Its places hold different values by now, and an ingredient has only one. Give them the same value again.",
       hintMissing: "The value is still missing. Fill it in, or saving isn't possible.",
       hintOptional: "Each automation may change it, otherwise the default applies.",
       dropRequired: "Drag here: each automation has to fill it in.",
@@ -2289,6 +2301,8 @@ const en: MessageSchema = {
         "File removed. The version stays in the “Versions” tab. | {count} files removed. The versions stay in the “Versions” tab.",
       outsideChanged:
         "The file was changed outside HomeAce. That state is now version {outside}, your change becomes version {next}. Automations that stay on the previous version keep version {outside}.",
+      outsideUnreadable:
+        "The file was changed outside HomeAce so that it cannot be read. Saving overwrites it; that state does not become a version.",
       dropping:
         "Saving drops version {numbers} because all versions together grow too large. Versions an automation runs on stay. | Saving drops versions {numbers} because all versions together grow too large. Versions an automation runs on stay.",
       trimmed:

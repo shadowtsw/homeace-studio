@@ -1819,6 +1819,11 @@ const es: MessageSchema = {
         automation: "Lo usa 1 automatización | Lo usan {count} automatizaciones",
         script: "Lo usa 1 script | Lo usan {count} scripts",
       },
+      standStill: {
+        automation:
+          "Aún lo necesita 1 automatización parada | Aún lo necesitan {count} automatizaciones paradas",
+        script: "Aún lo necesita 1 script parado | Aún lo necesitan {count} scripts parados",
+      },
     },
     link: "Desde el blueprint: {name}",
     kind: { automation: "Automatización", script: "Script" },
@@ -1927,6 +1932,10 @@ const es: MessageSchema = {
       makeFailed: "No se pudo crear un blueprint a partir de esto.",
       makeKicker: "Nuevo blueprint propio",
       noName: "Sin nombre",
+      skipped: {
+        title: "Queda fijo:",
+        text: "{names}. Una fórmula lo nombra de una forma que HomeAce no puede sustituir con seguridad por un ingrediente, por ejemplo en un comentario. Estos lugares quedan como están.",
+      },
       makeHint:
         "Los dispositivos ya están en «Necesitas», todo lo demás en «Fijo para todas». Arrastra un lugar a otro grupo o haz clic en él.",
       title: "Nombre del blueprint",
@@ -1987,6 +1996,8 @@ const es: MessageSchema = {
       lockThing: "Los dispositivos quedan abiertos: cada automatización conecta el suyo.",
       lockSlot: "Un lugar para tus propios pasos queda abierto.",
       lockFormula: "Una fórmula lee este valor, por eso queda abierto.",
+      lockDifferent:
+        "Sus lugares tienen ahora valores distintos, y un ingrediente solo tiene uno. Vuelve a darles el mismo valor.",
       hintMissing: "Aún falta el valor. Rellénalo, si no, no se puede guardar.",
       hintOptional: "Cada automatización puede cambiarlo; si no, se aplica el predeterminado.",
       dropRequired: "Arrastra aquí: cada automatización tiene que rellenarlo.",
@@ -2314,6 +2325,8 @@ const es: MessageSchema = {
         "Archivo quitado. La versión se queda en la pestaña «Versiones». | {count} archivos quitados. Las versiones se quedan en la pestaña «Versiones».",
       outsideChanged:
         "El archivo se cambió fuera de HomeAce. Ese estado es ahora la versión {outside}; tu cambio será la versión {next}. Las automatizaciones que se quedan en la versión anterior conservan la versión {outside}.",
+      outsideUnreadable:
+        "El archivo se cambió fuera de HomeAce y ya no se puede leer. Guardar lo sobrescribe; ese estado no se convierte en versión.",
       dropping:
         "Al guardar se elimina la versión {numbers}, porque todas las versiones juntas ocupan demasiado. Las versiones en las que funciona una automatización se quedan. | Al guardar se eliminan las versiones {numbers}, porque todas las versiones juntas ocupan demasiado. Las versiones en las que funciona una automatización se quedan.",
       trimmed:

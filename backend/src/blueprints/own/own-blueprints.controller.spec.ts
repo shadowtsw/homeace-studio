@@ -69,21 +69,30 @@ describe("OwnBlueprintsController", () => {
         note: "n",
         stayOn: ["automation.old"],
         allowDrop: [],
+        allowUnreadable: false,
         language: DEFAULT_COPY_LANGUAGE,
         user: anna,
       });
     });
 
-    it("takes the versions to drop and the language from the request", async () => {
+    it("takes the versions to drop, the confirmed overwrite and the language from the request", async () => {
       const { service, controller } = setup();
 
       await controller.update(
-        { ...ref, recipe, note: "n", stayOn: [], allowDrop: [2], language: "de" },
+        {
+          ...ref,
+          recipe,
+          note: "n",
+          stayOn: [],
+          allowDrop: [2],
+          allowUnreadable: true,
+          language: "de",
+        },
         anna,
       );
 
       expect(service.update).toHaveBeenCalledWith(
-        expect.objectContaining({ allowDrop: [2], language: "de" }),
+        expect.objectContaining({ allowDrop: [2], allowUnreadable: true, language: "de" }),
       );
     });
   });

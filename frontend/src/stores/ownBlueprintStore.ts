@@ -1,8 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
-import { FIELD_KIND, type BlueprintDomain, type Selector } from "@/core/blueprints/import/blueprintFormat";
-import { ownSourceUrl } from "@/core/blueprints/recipe/identity";
+import type { BlueprintDomain, Selector } from "@/core/blueprints/import/blueprintFormat";
 import {
   dropUnused,
   editIngredient,
@@ -16,7 +15,6 @@ import {
   placesOf,
   setRole,
   unmakeSlot,
-  withValues,
   type IngredientMove,
   type PlaceMode,
 } from "@/core/blueprints/recipe/ownEdit";
@@ -27,8 +25,9 @@ import {
   withThingsAsIngredients,
   type Ingredient,
   type Recipe,
+  type ThingFound,
 } from "@/core/blueprints/recipe/recipe";
-import { valueAt, type Raw } from "@/core/blueprints/import/tree";
+import { isEmptyValue, type Raw } from "@/core/blueprints/import/tree";
 import { fetchFlow } from "@/services/editorService";
 import {
   adoptBlueprint,
@@ -42,9 +41,14 @@ import {
 } from "@/services/blueprintsService";
 import { FLOW_MODES, type ConfigPath, type FlowChange } from "@/types/editor";
 import { blueprintKey } from "@/utils/blueprints/blueprintList";
-import { thingListKey } from "@/utils/blueprints/ingredientText";
 import { modeOf } from "@/utils/blueprints/ownChanges";
 import { markedFlow, markOf, targetKeysOf, unmarkedFlow } from "@/utils/blueprints/recipeFlow";
+import { FLOW_OP, opOf, type FlowOp } from "@/utils/blueprints/flowOps";
+import { followPlaces } from "@/utils/blueprints/followPlaces";
+import { forSaving } from "@/utils/blueprints/forSaving";
+import { reopenPaths } from "@/utils/blueprints/reopenPlace";
+import { sameNameWords } from "@/utils/blueprints/sameNameWords";
+import { slotValues } from "@/utils/blueprints/slotValues";
 import { thingIdOf, thingName, thingNames } from "@/utils/blueprints/thingNames";
 import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
 import { applyFlowChange } from "@/utils/flow/flowChanges";
@@ -60,21 +64,6 @@ import { useSettingsStore } from "./settingsStore";
 /** The longest change text the backend keeps with a version. */
 const NOTE_MAX_LENGTH = 500;
 
-/** What happened to the flow, for the save line ("Schritt gelöscht", "Schritt verschoben"). */
-export const FLOW_OP = {
-  added: "added",
-  moved: "moved",
-  duplicated: "duplicated",
-  toggled: "toggled",
-  removed: "removed",
-  value: "value",
-  /** Steps became a place for own steps, or a new one was added (0.17-Fund 15). */
-  slot: "slot",
-  /** A place for own steps became fixed steps again (0.17-Fund 15). */
-  unslot: "unslot",
-} as const;
-export type FlowOp = (typeof FLOW_OP)[keyof typeof FLOW_OP];
-
 /** An ingredient made fixed: brought back with its key, name and words when a place opens again. */
 type Fixed = { ingredient: Ingredient; paths: string[] };
 
@@ -84,12 +73,6 @@ type Fixed = { ingredient: Ingredient; paths: string[] };
  */
 /** The fields of the card "Identität" (0.17, sharing question A). */
 export type IdentityField = "name" | "description" | "author" | "sourceUrl";
-
-/** The recipe as it is sent: the source link in its stored form (storedSourceUrl). */
-function forSaving(recipe: Recipe): Recipe {
-  const sourceUrl = ownSourceUrl(recipe.sourceUrl);
-  return sourceUrl === null || sourceUrl === recipe.sourceUrl ? recipe : { ...recipe, sourceUrl };
-}
 
 export type OwnDraft = {
   /** The blueprint in HA; null while a new one is not saved yet. */
@@ -118,10 +101,12 @@ export type FreshDraft = OwnDraft & {
   /** The automation's flow as it was, for its values when it switches onto the blueprint. */
   originFlow: Raw;
   /**
-   * Values of things that sit only in formulas (no path holds them), and of places for own steps
-   * made from its steps (0.17-Fund 15): the steps as the automation has them.
+   * The automation's value per key, the only source for switching over: things, fixed values as
+   * they were when opened, places for own steps with its steps (0.17-Fund 15).
    */
   thingValues: Raw;
+  /** Things that stay fixed everywhere: a formula names them so they cannot be replaced (review, 14). */
+  skipped: string[];
   /** Saved: where; the page then offers to switch the automation onto it. */
   savedAs: BlueprintRef | null;
   isAdopted: boolean;
@@ -212,7 +197,6 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
       const devices = await fetchDevices().catch(() => []);
       const deviceArea = new Map(devices.map((device) => [device.deviceId, device.areaName]));
       const entityArea = new Map(lookups.entities.map((item) => [item.entityId, item.areaName]));
-      const { t } = i18n.global;
       const named = thingNames({
         things: thingsIn(plain.flow),
         names,
@@ -221,26 +205,16 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
           if (kind === "device") return deviceArea.get(value) ?? null;
           return kind === "entity" ? (entityArea.get(value) ?? null) : null;
         },
-        words: {
-          kind: ({ kind, name }) =>
-            kind === "device"
-              ? t("blueprints.own.sameName.device", { name })
-              : t("blueprints.own.sameName.area", { name }),
-          area: ({ isDevice, name, area }) =>
-            isDevice
-              ? t("blueprints.own.sameName.deviceInArea", { name, area })
-              : t("blueprints.own.sameName.inArea", { name, area }),
-          number: ({ name, number }) => t("blueprints.own.sameName.numbered", { name, number }),
-          list: ({ domain, count }) =>
-            t(thingListKey({ domain, isCounted: true }), { count }, count),
-        },
+        words: sameNameWords(),
       });
       const deviceClass = new Map(
         lookups.entities.map((item) => [item.entityId, item.deviceClass]),
       );
+      const nameOf = (thing: ThingFound) =>
+        named.get(thingIdOf(thing)) ?? thingName({ thing, names });
       const made = withThingsAsIngredients({
         recipe: plain,
-        nameOf: (thing) => named.get(thingIdOf(thing)) ?? thingName({ thing, names }),
+        nameOf,
         deviceClassOf: (id) => deviceClass.get(id) ?? null,
       });
       const recipe = { ...made.recipe, author: "" };
@@ -249,6 +223,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
         from: { entityId, name: recipe.name || entityId, domain },
         originFlow: plainCopy(plain.flow),
         thingValues: made.values,
+        skipped: made.skipped.map(nameOf),
         savedAs: null,
         isAdopted: false,
       };
@@ -281,10 +256,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     if ("fixed" in place) {
       if (mode === PLACE_MODE.fixed) return null;
       const { fixed } = place;
-      const earlier = Object.entries(draft.was).find(([, item]) => item.paths.includes(fixed.path));
-      const paths = earlier
-        ? earlier[1].paths.filter((path) => valueAt(recipe.flow, path) !== undefined)
-        : [fixed.path];
+      const { earlier, paths } = reopenPaths(draft, recipe, fixed.path);
       const change = openPlace(recipe, {
         paths,
         name: earlier?.[1].ingredient.name ?? fixed.title,
@@ -301,6 +273,8 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
       }
       draft.missing = draft.missing.filter((path) => !paths.includes(path));
       if (key && mode === PLACE_MODE.required) draft.fallbacks[key] = change.value;
+      // Switching over later: the automation's value, kept by key while its step moves (review, 1)
+      if (key && fresh.value === draft) keepValue(fresh.value.thingValues, key, change.value);
       draft.recipe = change.recipe;
       return key;
     }
@@ -368,22 +342,21 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
       setRunMode(draft, String(change.value));
       return [];
     }
-    const recipe = plainCopy(draft.recipe);
-    const before = keysInUse(recipe);
-    const config = applyFlowChange({ config: markedFlow(recipe), change: plainCopy(change) });
-    const changed = { ...recipe, flow: unmarkedFlow(config, targetKeysOf(recipe)) };
-    const cleaned = dropUnused(changed, before);
-    draft.recipe = cleaned.recipe;
-    if (change.type === "set") {
-      const path = change.path.join(".");
-      if (change.value !== undefined && change.value !== null && change.value !== "") {
-        draft.missing = draft.missing.filter((item) => item !== path);
-      }
-    } else {
-      draft.missing = [];
-    }
+    const before = keysInUse(draft.recipe);
+    const apply = (recipe: Recipe) => {
+      const config = applyFlowChange({ config: markedFlow(recipe), change: plainCopy(change) });
+      const changed = { ...recipe, flow: unmarkedFlow(config, targetKeysOf(recipe)) };
+      const cleaned = dropUnused(changed, before);
+      return { recipe: cleaned.recipe, out: cleaned.dropped };
+    };
     draft.ops = [...draft.ops, opOf(change)];
-    return cleaned.dropped;
+    // A missing fixed value stays on its step when steps move (review 16.12., 2); a set moves none
+    if (change.type !== "set") return followPlaces(draft, apply) ?? [];
+    const done = apply(plainCopy(draft.recipe));
+    draft.recipe = done.recipe;
+    const path = change.path.join(".");
+    if (!isEmptyValue(change.value)) draft.missing = draft.missing.filter((item) => item !== path);
+    return done.out;
   }
 
   /**
@@ -402,24 +375,6 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     draft.recipe = recipe;
   }
 
-  function opOf(change: FlowChange): FlowOp {
-    switch (change.type) {
-      case "insert":
-        return FLOW_OP.added;
-      case "move":
-      case "moveTo":
-        return FLOW_OP.moved;
-      case "duplicate":
-        return FLOW_OP.duplicated;
-      case "toggle":
-        return FLOW_OP.toggled;
-      case "remove":
-        return FLOW_OP.removed;
-      default:
-        return FLOW_OP.value;
-    }
-  }
-
   /**
    * "Zum Platz für eigene Schritte machen" (`count` steps from `from`) and "+ Aktion → Platz für
    * eigene Schritte" (`count` 0), 0.17-Fund 15. Answers the place's key and the ingredients that left
@@ -429,21 +384,22 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     draft: OwnDraft,
     wanted: { listPath: ConfigPath; from: number; count: number; name: string; keepSteps: boolean },
   ): { key: string; dropped: Ingredient[] } | null {
-    const recipe = plainCopy(draft.recipe);
-    const before = keysInUse(recipe);
+    const before = keysInUse(draft.recipe);
     // Switching the automation over later: the place gets the steps it had, with its values
     const values = fresh.value === draft ? adoptValues(fresh.value) : null;
-    const made = makeSlot(recipe, { ...wanted, listPath: wanted.listPath.join(".") });
-    if (!made.isOk) return null;
-    const cleaned = dropUnused(made.recipe, before);
-    draft.recipe = cleaned.recipe;
-    draft.missing = [];
+    const made = followPlaces(draft, (recipe, restore) => {
+      const slot = makeSlot(recipe, { ...wanted, listPath: wanted.listPath.join(".") });
+      if (!slot.isOk) return null;
+      const { recipe: kept, dropped } = dropUnused(slot.recipe, before);
+      return { recipe: kept, out: { key: slot.key, steps: restore(slot.steps), dropped } };
+    });
+    if (made === null) return null;
     draft.ops = [...draft.ops, FLOW_OP.slot];
-    const filled = values && made.steps.length > 0 ? withValues(made.steps, values) : null;
+    const filled = values && made.steps.length > 0 ? slotValues({ ...made, values }) : null;
     if (fresh.value === draft && filled !== null) {
       fresh.value.thingValues = { ...fresh.value.thingValues, [made.key]: filled };
     }
-    return { key: made.key, dropped: cleaned.dropped };
+    return { key: made.key, dropped: made.dropped };
   }
 
   /**
@@ -454,12 +410,14 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     draft: OwnDraft,
     { listPath, index }: { listPath: ConfigPath; index: number },
   ): { key: string; steps: Raw[] } | null {
-    const recipe = plainCopy(draft.recipe);
-    const before = keysInUse(recipe);
-    const change = unmakeSlot(recipe, { listPath: listPath.join("."), index });
-    if (!change.isOk) return null;
-    draft.recipe = dropUnused(change.recipe, before).recipe;
-    draft.missing = [];
+    const before = keysInUse(draft.recipe);
+    const change = followPlaces(draft, (recipe, restore) => {
+      const back = unmakeSlot(recipe, { listPath: listPath.join("."), index });
+      if (!back.isOk) return null;
+      const out = { key: back.key, steps: restore(back.steps) };
+      return { recipe: dropUnused(back.recipe, before).recipe, out };
+    });
+    if (change === null) return null;
     draft.ops = [...draft.ops, FLOW_OP.unslot];
     if (fresh.value === draft) {
       const { [change.key]: _gone, ...rest } = fresh.value.thingValues;
@@ -538,7 +496,12 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
 
   async function save(
     draft: OwnDraft,
-    { stayOn = [] as string[], note = "", allowDrop = [] as number[] } = {},
+    {
+      stayOn = [] as string[],
+      note = "",
+      allowDrop = [] as number[],
+      allowUnreadable = false,
+    } = {},
   ): Promise<void> {
     // The stored form of the source (http(s), no user, query or fragment), named under the field
     draft.recipe = forSaving(draft.recipe);
@@ -552,6 +515,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
           note: note.slice(0, NOTE_MAX_LENGTH),
           stayOn,
           allowDrop,
+          allowUnreadable,
           language: settings.locale,
         });
         // Read first: when the draft goes, the page starts the next one from this version
@@ -583,23 +547,15 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     }
   }
 
-  /** The values the automation had for each ingredient of its new blueprint. */
+  /** The automation's values by key, never by path (a path moves with its step, review 16.12., 1). */
   function adoptValues(draft: FreshDraft): Raw {
-    const things: Raw = plainCopy(draft.thingValues);
-    const recipe = plainCopy(draft.recipe);
-    const origin = plainCopy(draft.originFlow);
-    // Only the ingredients the recipe still has: one that left with its steps sends no value (the
-    // backend refuses a value for an ingredient it does not know)
-    const values: Raw = {};
-    for (const item of recipe.ingredients) {
-      if (item.key in things) values[item.key] = things[item.key];
-      // A place for own steps took the automation's steps when it was made (thingValues)
-      if (item.field === FIELD_KIND.slot) continue;
-      const first = placesOf(recipe, item.key)[0];
-      const value = first !== undefined ? valueAt(origin, first) : undefined;
-      if (value !== undefined) values[item.key] = plainCopy(value);
-    }
-    return values;
+    const known: Raw = plainCopy(draft.thingValues);
+    // Only ingredients the recipe still has: the backend refuses a value for an unknown one
+    return Object.fromEntries(
+      draft.recipe.ingredients.flatMap((item) =>
+        item.key in known ? [[item.key, known[item.key]]] : [],
+      ),
+    );
   }
 
   /** "Automation auf die Blueprint umstellen". */
@@ -651,6 +607,11 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     adoptValues,
   };
 });
+
+/** The first value a key gets is the automation's own; a fixed value edited later is not. */
+function keepValue(values: Raw, key: string, value: unknown): void {
+  if (!(key in values) && !isEmptyValue(value)) values[key] = plainCopy(value);
+}
 
 function isModePath(path: readonly (string | number)[]): boolean {
   return path.length === 1 && path[0] === "mode";

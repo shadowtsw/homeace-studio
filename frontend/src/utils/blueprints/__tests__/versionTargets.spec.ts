@@ -183,6 +183,7 @@ describe("plan notices (said before saving)", () => {
     current: 2,
     currentRecipe: null,
     fileHash: "now",
+    isUnreadable: false,
   };
 
   it("says nothing for a plain save or before the plan is there", () => {
@@ -198,6 +199,8 @@ describe("plan notices (said before saving)", () => {
       ["dropping", `blueprints.versions.dropping {"numbers":"1, 4","count":2} #2`],
     ]);
     expect(sameNotices(notices, notices.slice())).toBe(true);
+    // A file broken outside: said before saving (review 16.12., finding 16)
+    expect(planNotices({ plan: { ...plan, isUnreadable: true }, t })[0]?.kind).toBe("unreadable");
     expect(sameNotices(notices, notices.slice(1))).toBe(false);
     expect(sameNotices([], [])).toBe(true);
   });

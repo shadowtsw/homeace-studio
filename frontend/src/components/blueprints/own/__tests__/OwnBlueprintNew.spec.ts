@@ -50,6 +50,7 @@ function fresh(domain: "automation" | "script", savedAs: unknown = { path: "home
     from: { entityId: `${domain}.abend`, name: "Abend", domain },
     originFlow: {},
     thingValues: {},
+    skipped: [],
     savedAs,
     isAdopted: false,
   } as unknown as FreshDraft;
@@ -126,5 +127,21 @@ describe("OwnBlueprintNew: switching says when it runs right now (Session 36, R3
     await flushPromises();
     expect(again.find("[data-dialog]").exists()).toBe(true);
     expect(again.find("[data-own-running]").exists()).toBe(false);
+  });
+});
+
+describe("OwnBlueprintNew: things that stay fixed are named (review 16.12., finding 14)", () => {
+  it("names the skipped things before saving, and nothing once saved or when there are none", () => {
+    const draft = fresh("automation", null);
+    draft.skipped = ["Pumpe", "Filter"];
+    const wrapper = setUp(draft);
+    expect(wrapper.get("[data-own-skipped]").text()).toContain(
+      "Bleibt fest: Pumpe, Filter. Eine Formel nennt es so",
+    );
+
+    expect(setUp(fresh("automation", null)).find("[data-own-skipped]").exists()).toBe(false);
+    const saved = fresh("automation");
+    saved.skipped = ["Pumpe"];
+    expect(setUp(saved).find("[data-own-skipped]").exists()).toBe(false);
   });
 });

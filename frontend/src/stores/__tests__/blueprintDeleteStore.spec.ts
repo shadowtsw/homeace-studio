@@ -69,6 +69,19 @@ describe("blueprintDeleteStore (R36-12)", () => {
     );
   });
 
+  it("names automations standing still on a missing older version, before the click (finding 18)", () => {
+    const remover = useBlueprintDeleteStore();
+    const gone = { path: "homeace/bad_v1.yaml", isMissing: true, copyOf: "homeace/bad.yaml" };
+    useBlueprintsStore().allRows = [
+      row(),
+      row({ ...gone, users: ["automation.a", "automation.b"] }),
+      row({ ...gone, domain: "script", users: ["script.a"] }),
+    ];
+
+    expect(remover.whyNot(row())).toBe("Wird noch von 2 stillstehenden Automationen gebraucht");
+    expect(remover.whyNot(row({ path: "homeace/other.yaml" }))).toBeNull();
+  });
+
   it("speaks Russian with its third plural form", () => {
     speak("ru");
     const remover = useBlueprintDeleteStore();
