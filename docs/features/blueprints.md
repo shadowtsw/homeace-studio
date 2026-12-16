@@ -771,7 +771,8 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   blueprint's history inside), which `ApiExceptionFilter` answers with `409
   BLUEPRINT_VERSIONS_BROKEN` and the file's name: the "Versionen" tab shows that reason in the row
   style of "Datei entfernen" with "Versionsgeschichte neu beginnen" (`VersionsBrokenNote`, after
-  the app's `ConfirmDialog`), saving is refused with the same text. The way out
+  the app's `ConfirmDialog`), saving and deleting are refused with the same text, which names the
+  way out ("erst im Tab „Versionen“ die Versionsgeschichte neu beginnen"). The way out
   (`OwnHistoryRestartService`, `POST /own/versions/restart`) has the repository rename the file to
   `<name>.broken-<day>` (never deleted, never read again: it no longer ends in `.json.gz`); the next
   look starts a new history from the main file. A frozen copy (`<stem>_v<n>.yaml`, `isCopyNameOf`)

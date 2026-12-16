@@ -217,7 +217,7 @@ export const CATALOG_DE: Catalog = {
   BLUEPRINT_VALUES_SAVED: "Werte gespeichert.",
   BLUEPRINT_VERSION_INVALID: "Auf Version {number} lässt sich nicht umstellen.",
   BLUEPRINT_VERSIONS_BROKEN:
-    "Die Versionsdatei dieser Blueprint ist beschädigt ({file}). Die Blueprint und ihre Automationen laufen weiter; speichern lässt sie sich erst, wenn du im Tab „Versionen“ die Versionsgeschichte neu beginnst.",
+    "Die Versionsdatei dieser Blueprint ist beschädigt ({file}). Die Blueprint und ihre Automationen laufen weiter; speichern oder löschen lässt sie sich erst, wenn du im Tab „Versionen“ die Versionsgeschichte neu beginnst.",
   BLUEPRINT_VERSIONS_RESTARTED:
     "Versionsgeschichte neu begonnen. Die beschädigte Datei liegt daneben.",
   BLUEPRINT_VERSION_SAVED: "Neue Version gespeichert.",
