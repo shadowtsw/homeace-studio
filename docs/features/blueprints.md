@@ -145,7 +145,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | "Braucht eine neuere Home Assistant." (0.17.0, Fund 27): in the import preview and above "In HA anlegen" while filling in; HA's version from the editor's catalog (`haVersion`) | `components/blueprints/import/NewerHaNote.vue` (in `BlueprintImport.vue`, `BlueprintFill.vue`) |
 | "Nur sichtbar, wenn …" of an ingredient (`visible`), in the tile's window | `utils/blueprints/visibleText.ts`, `IngredientWindow.vue` |
 | Drafts of own blueprints (B new, E existing): modes, words, flow changes, save, switch over | `stores/ownBlueprintStore.ts` |
-| B page ("Blueprint daraus machen"): name, recipe, save line, then "umstellen" | `components/blueprints/OwnBlueprintNew.vue` (opened from `EntryDetailHeader.vue` and the entry's context menu, shown by `StudioDetail.vue`) |
+| B page ("Blueprint daraus machen"): name, recipe, save line, then "umstellen" | `components/blueprints/own/OwnBlueprintNew.vue` (opened from `EntryDetailHeader.vue` and the entry's context menu, shown by `StudioDetail.vue`); the context menu goes through `composables/blueprints/useOwnStart.ts`, its question is `own/OwnStartDialog.vue` (in `BlueprintDialogs.vue`, mounted in `StudioDialogs.vue`) |
 | The order of the ingredients (Fund 22): tiles dragged within their group, "Nach vorne / Nach hinten" in a tile's menu | `useRecipePlaces.ts` (zones per group, line, menu), `RecipeCard.vue` (`data-reorder-group`), `utils/blueprints/tileOrder.ts` (place under the pointer, the move), `core/blueprints/recipe/recipe/ownEdit.ts` (`moveIngredient`), `ownBlueprintStore.moveTile` |
 | Editing on the recipe page: drag zones, "Fest eingestellt", window with mode switch, context menu on places | `RecipeView.vue` with `composables/blueprints/useRecipePlaces.ts` (modes, dragging, context menu) and `useRecipeFlowEdit.ts` (flow editor: changes, "Welche Zutat?", "Wert ändern"), `RecipeCard.vue`, `FixedTile.vue`, `IngredientWindow.vue`, `utils/blueprints/placeMenu.ts` |
 | Fixed values in the flow (chips with an editor; a value with two kinds as its fixed kind, R36-6: "unter 30" → number, "um 07:00:00" → time, several times and "ist / ist nicht" stay fixed; for a state the value editor of the recipe page says why, `isFixedState` → `FlowView` → `ChipEditorPopover` `note`, owner 13.12.), marker flow back to `!input` | `utils/blueprints/ownPlaces.ts` (`placeSelector`, `isFixedState`), `unmarkedFlow` in `utils/blueprints/recipeFlow.ts` |
@@ -343,7 +343,7 @@ was refused, saving is held back (`yamlOpen` in the required list) and the old v
 checks the value again.
 
 **Own blueprint** (B): "Blueprint daraus machen" (head of an automation or script without a blueprint,
-or its context menu) → `ownBlueprint.startFromEntry` → `recipeFromAutomation` +
+or its context menu) → `ownBlueprint.startFromEntry` (from the context menu through `useOwnStart`: while the page holds a new blueprint not saved yet, it first asks the page's own question "Neue Blueprint verwerfen?" in `OwnStartDialog`, and only "Verwerfen" starts the next one; review 16.12., finding 3. Once saved, the next one takes the page like "Fertig") → `recipeFromAutomation` +
 `withThingsAsIngredients` → `OwnBlueprintNew`: things required, everything else under "Fest
 eingestellt". A helper in place of a value is a thing too (R36-7, 0.17.0, `core/blueprints/form/entityValues.ts`):
 `at` / `after` / `before` at an entity (`input_datetime.weckzeit`), `above` / `below` at an entity

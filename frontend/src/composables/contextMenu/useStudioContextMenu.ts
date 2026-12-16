@@ -8,6 +8,7 @@ import type { useEntityActions } from "@/composables/actions/useEntityActions";
 import type { useEntityBulkMove } from "@/composables/actions/useEntityBulkMove";
 import type { useEntryActions } from "@/composables/actions/useEntryActions";
 import type { useFromBlueprint } from "@/composables/blueprints/useFromBlueprint";
+import { useOwnStart } from "@/composables/blueprints/useOwnStart";
 import { useNewGroup } from "@/composables/groups/useNewGroup";
 import type { useStudioData } from "@/composables/studio/useStudioData";
 import type { useEntityMenu } from "@/composables/useEntityMenu";
@@ -21,7 +22,6 @@ import { useContextMenuStore, type ContextMenuModel } from "@/stores/contextMenu
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useEntityExtrasStore } from "@/stores/entityExtrasStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
-import { useOwnBlueprintStore } from "@/stores/ownBlueprintStore";
 import { useStudioStore } from "@/stores/studioStore";
 import type { EntityOption } from "@/types/editor";
 import type { Entry } from "@/types/entry";
@@ -85,7 +85,7 @@ export function useStudioContextMenu(options: StudioContextMenuOptions): Context
   const { t } = useI18n();
   const studio = useStudioStore();
   const blueprints = useBlueprintsStore();
-  const ownBlueprint = useOwnBlueprintStore();
+  const ownStart = useOwnStart();
   const blueprintDelete = useBlueprintDeleteStore();
   const entriesStore = useEntriesStore();
   const lookups = useLookupsStore();
@@ -382,7 +382,7 @@ export function useStudioContextMenu(options: StudioContextMenuOptions): Context
         label: t("blueprints.own.make"),
         sub: t("blueprints.own.makeSub"),
         icon: "mdi-floor-plan",
-        run: () => void ownBlueprint.startFromEntry(entry.entityId),
+        run: () => ownStart.start(entry.entityId),
       });
     own.push(favoriteLine(entry.isFavorite, () => void entryActions.toggleFavorite(entry)));
 
