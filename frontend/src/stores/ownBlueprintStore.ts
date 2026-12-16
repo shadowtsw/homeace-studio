@@ -2,7 +2,6 @@ import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
 import type { BlueprintDomain, Selector } from "@/core/blueprints/import/blueprintFormat";
-import { ownSourceUrl } from "@/core/blueprints/recipe/identity";
 import {
   dropUnused,
   editIngredient,
@@ -46,6 +45,7 @@ import { modeOf } from "@/utils/blueprints/ownChanges";
 import { markedFlow, markOf, targetKeysOf, unmarkedFlow } from "@/utils/blueprints/recipeFlow";
 import { FLOW_OP, opOf, type FlowOp } from "@/utils/blueprints/flowOps";
 import { followPlaces } from "@/utils/blueprints/followPlaces";
+import { forSaving } from "@/utils/blueprints/forSaving";
 import { reopenPaths } from "@/utils/blueprints/reopenPlace";
 import { sameNameWords } from "@/utils/blueprints/sameNameWords";
 import { slotValues } from "@/utils/blueprints/slotValues";
@@ -73,12 +73,6 @@ type Fixed = { ingredient: Ingredient; paths: string[] };
  */
 /** The fields of the card "Identität" (0.17, sharing question A). */
 export type IdentityField = "name" | "description" | "author" | "sourceUrl";
-
-/** The recipe as it is sent: the source link in its stored form (storedSourceUrl). */
-function forSaving(recipe: Recipe): Recipe {
-  const sourceUrl = ownSourceUrl(recipe.sourceUrl);
-  return sourceUrl === null || sourceUrl === recipe.sourceUrl ? recipe : { ...recipe, sourceUrl };
-}
 
 export type OwnDraft = {
   /** The blueprint in HA; null while a new one is not saved yet. */
@@ -502,7 +496,12 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
 
   async function save(
     draft: OwnDraft,
-    { stayOn = [] as string[], note = "", allowDrop = [] as number[] } = {},
+    {
+      stayOn = [] as string[],
+      note = "",
+      allowDrop = [] as number[],
+      allowUnreadable = false,
+    } = {},
   ): Promise<void> {
     // The stored form of the source (http(s), no user, query or fragment), named under the field
     draft.recipe = forSaving(draft.recipe);
@@ -516,6 +515,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
           note: note.slice(0, NOTE_MAX_LENGTH),
           stayOn,
           allowDrop,
+          allowUnreadable,
           language: settings.locale,
         });
         // Read first: when the draft goes, the page starts the next one from this version

@@ -27,7 +27,11 @@ const VISIBLE = "visible";
 /** After the last change, what saving would do is asked again (S14: said before saving). */
 const PREVIEW_DELAY = 800;
 /** Refusals because the file or its users changed since the plan: the plan is asked again. */
-const ASK_AGAIN = new Set(["BLUEPRINT_VERSIONS_DROP_CHANGED", "BLUEPRINT_GOES_ALONG_MISSING"]);
+const ASK_AGAIN = new Set([
+  "BLUEPRINT_VERSIONS_DROP_CHANGED",
+  "BLUEPRINT_GOES_ALONG_MISSING",
+  "BLUEPRINT_OUTSIDE_UNREADABLE",
+]);
 
 /**
  * The dialog "Für welche Automationen soll Version N gelten?"; rows null while the plan loads.
@@ -119,7 +123,9 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
   function footerNoticesOf(plan: UpdatePlan | null): PlanNotice[] {
     return noticesOf(plan).filter(
       (notice) =>
-        notice.kind !== "behind" && (notice.kind !== "outside" || mainUsers.value.length === 0),
+        notice.kind !== "behind" &&
+        ((notice.kind !== "outside" && notice.kind !== "unreadable") ||
+          mainUsers.value.length === 0),
     );
   }
   const footerNotices = computed(() => footerNoticesOf(preview.value));
@@ -254,7 +260,9 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
       .map((item) => item.entityId)
       .filter((entityId) => !picked.includes(entityId));
     try {
-      await own.save(draft, { stayOn, note: noteText.value, allowDrop });
+      // Overwriting a file broken outside only once the plan said so (review 16.12., finding 16)
+      const allowUnreadable = preview.value?.isUnreadable === true;
+      await own.save(draft, { stayOn, note: noteText.value, allowDrop, allowUnreadable });
       saving.value = null;
       marked.value = null;
       toasts.show({

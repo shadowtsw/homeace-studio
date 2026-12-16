@@ -738,7 +738,12 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   changed outside: that state becomes a version of its own first (`source: "outside"`, label
   "außerhalb von HomeAce"), and automations that stay keep it in their frozen copy. A hint in the
   version dialog (or above the save button) says so before saving. Histories from before 0.17.0 have
-  no hash and cannot tell; a changed file HomeAce cannot read as a recipe is overwritten as before.
+  no hash and cannot tell. A file changed so that HomeAce cannot read it (HA reports an error or the gate
+  refuses it, `mainNow` → `isUnreadable`) cannot be kept as a version: the plan says so, the app shows
+  "Die Datei wurde außerhalb von HomeAce so geändert, dass sie sich nicht lesen lässt. Speichern
+  überschreibt sie …" (`planNotices`, kind `unreadable`) above the save line or in the dialog, and only
+  then sends `allowUnreadable`; without it `PUT …/own` answers `409 BLUEPRINT_OUTSIDE_UNREADABLE`
+  (review 16.12., finding 16; before, it was overwritten without a word).
 - **Nothing drops out unannounced** (owner 10.12.): `…/own/plan` names the versions the size limit
   would drop (`dropping`), the app says so above the save button and in the version dialog, and
   `PUT …/own` drops exactly those (`allowDrop`, `withoutVersions`), else `409

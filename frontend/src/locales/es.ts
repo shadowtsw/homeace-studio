@@ -2320,6 +2320,8 @@ const es: MessageSchema = {
         "Archivo quitado. La versión se queda en la pestaña «Versiones». | {count} archivos quitados. Las versiones se quedan en la pestaña «Versiones».",
       outsideChanged:
         "El archivo se cambió fuera de HomeAce. Ese estado es ahora la versión {outside}; tu cambio será la versión {next}. Las automatizaciones que se quedan en la versión anterior conservan la versión {outside}.",
+      outsideUnreadable:
+        "El archivo se cambió fuera de HomeAce y ya no se puede leer. Guardar lo sobrescribe; ese estado no se convierte en versión.",
       dropping:
         "Al guardar se elimina la versión {numbers}, porque todas las versiones juntas ocupan demasiado. Las versiones en las que funciona una automatización se quedan. | Al guardar se eliminan las versiones {numbers}, porque todas las versiones juntas ocupan demasiado. Las versiones en las que funciona una automatización se quedan.",
       trimmed:

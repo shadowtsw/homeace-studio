@@ -2295,6 +2295,8 @@ const en: MessageSchema = {
         "File removed. The version stays in the “Versions” tab. | {count} files removed. The versions stay in the “Versions” tab.",
       outsideChanged:
         "The file was changed outside HomeAce. That state is now version {outside}, your change becomes version {next}. Automations that stay on the previous version keep version {outside}.",
+      outsideUnreadable:
+        "The file was changed outside HomeAce so that it cannot be read. Saving overwrites it; that state does not become a version.",
       dropping:
         "Saving drops version {numbers} because all versions together grow too large. Versions an automation runs on stay. | Saving drops versions {numbers} because all versions together grow too large. Versions an automation runs on stay.",
       trimmed:

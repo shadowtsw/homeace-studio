@@ -32,12 +32,11 @@ import {
   type OwnHistoryRepository,
 } from "../repositories/own-history.repository";
 import { frozenRecipe, type CopyLanguage } from "./frozen-copy";
-import { cleanNote, planFor, requireOwnSourceUrl } from "./own-plan";
+import { cleanNote, planFor, plannedHistory, requireOwnSourceUrl } from "./own-plan";
 import { requireStayOn } from "./own-stay-on";
 import {
   OWN_VERSION_SOURCE,
   addOwnVersion,
-  addOwnVersionWithin,
   withoutVersions,
   emptyOwnHistory,
   latestVersion,
@@ -100,7 +99,11 @@ export type UpdatePlan = {
    * hash is based on an older state, and saving it overwrites what changed since.
    */
   fileHash: string | null;
+  /** Changed outside HomeAce so that it cannot be read: saving overwrites it, kept as no version. */
+  isUnreadable: boolean;
 };
+
+type MainNow = { outside: Recipe | null; hash: string | null; isUnreadable: boolean };
 
 /** What saving a new version means for one automation on the main file (dialog "Version N"). */
 export type UpdatePlanRow = {
@@ -132,6 +135,8 @@ export type UpdateOwnOptions = BlueprintRef & {
   stayOn: string[];
   /** Versions `plan` announced to drop for the size; no other one may. */
   allowDrop: number[];
+  /** The plan said the main file cannot be read and saving overwrites it (`isUnreadable`). */
+  allowUnreadable?: boolean;
   language: CopyLanguage;
   user?: VersionUser;
 };
@@ -274,7 +279,7 @@ export class OwnBlueprintsService {
   }: BlueprintRef & { recipe: unknown; note?: string; user?: VersionUser }): Promise<UpdatePlan> {
     const history = await this.requireMainHistory(ref);
     const next = await this.checkedFor(ref.domain, recipe);
-    const { outside, hash } = await this.mainNow(ref, history);
+    const { outside, hash, isUnreadable } = await this.mainNow(ref, history);
     const users = await this.blueprints.users(ref);
 
     const rows = await Promise.all(
@@ -283,7 +288,8 @@ export class OwnBlueprintsService {
         return { entityId, ...planFor(next.recipe, input) };
       }),
     );
-    const planned = this.planned({
+    const planned = plannedHistory({
+      maxLength: this.histories.maxLength,
       history,
       outside,
       recipe: next.recipe,
@@ -300,6 +306,7 @@ export class OwnBlueprintsService {
       current: planned.outside ?? latest?.number ?? 1,
       currentRecipe: outside ?? latest?.recipe ?? null,
       fileHash: hash,
+      isUnreadable,
     };
   }
 
@@ -337,13 +344,15 @@ export class OwnBlueprintsService {
    *   `BLUEPRINT_NOT_USED` for an entity in `stayOn` that does not run on it; ConflictException
    *   `BLUEPRINT_GOES_ALONG_MISSING` for one going along without a required value (`requireStayOn`);
    *   UnprocessableEntityException `BLUEPRINT_REFUSED`; ConflictException
-   *   `BLUEPRINT_VERSIONS_DROP_CHANGED` when saving would drop a version `plan` did not name.
+   *   `BLUEPRINT_VERSIONS_DROP_CHANGED` when saving would drop a version `plan` did not name,
+   *   `BLUEPRINT_OUTSIDE_UNREADABLE` for a main file broken outside without `allowUnreadable`.
    */
   async update({
     recipe,
     note = "",
     stayOn,
     allowDrop,
+    allowUnreadable = false,
     language,
     user,
     ...ref
@@ -359,7 +368,10 @@ export class OwnBlueprintsService {
         planFor(checked.recipe, (await this.editor.getBlueprintUse(entityId)).input).missing,
     });
 
-    const outside = await this.outsideChange(ref, history);
+    const { outside, isUnreadable } = await this.mainNow(ref, history);
+    if (isUnreadable && !allowUnreadable) {
+      throw new ConflictException(apiError({ message: MESSAGE_ID.blueprintOutsideUnreadable }));
+    }
     // Descriptions of blocks (Fund 17): those of earlier versions or of the file stay as they are
     requireDescriptions({
       config: checked.recipe.flow,
@@ -368,7 +380,8 @@ export class OwnBlueprintsService {
     });
     const at = this.now();
     const cleanText = cleanNote(note);
-    const planned = this.planned({
+    const planned = plannedHistory({
+      maxLength: this.histories.maxLength,
       history,
       outside,
       recipe: checked.recipe,
@@ -642,65 +655,19 @@ export class OwnBlueprintsService {
   }
 
   /**
-   * The recipe of the main file when it was changed outside HomeAce since HomeAce last wrote it (its
-   * hash differs), else null. A history without a hash (before 0.17.0) cannot tell. A changed file
-   * HomeAce cannot read as a recipe cannot be kept as a version; it is overwritten as before.
+   * The main file now and its hash. `outside`: its recipe when it was changed outside HomeAce since
+   * HomeAce last wrote it (the hash differs), else null; a history without a hash (before 0.17.0)
+   * cannot tell. `isUnreadable`: changed outside so that HA or the gate refuses it; it cannot be kept
+   * as a version, saving overwrites it only when confirmed (review 16.12., finding 16).
    */
-  private async outsideChange(ref: BlueprintRef, history: OwnHistory): Promise<Recipe | null> {
-    return (await this.mainNow(ref, history)).outside;
-  }
-
-  /** The main file now: its recipe when changed outside HomeAce ({@link outsideChange}), its hash. */
-  private async mainNow(
-    ref: BlueprintRef,
-    history: OwnHistory,
-  ): Promise<{ outside: Recipe | null; hash: string | null }> {
+  private async mainNow(ref: BlueprintRef, history: OwnHistory): Promise<MainNow> {
     const { view, hash } = await this.blueprints.readFile(ref);
-    const isSame = !history.fileHash || hash === null || hash === history.fileHash;
-    if (isSame || !view.checked.isOk) return { outside: null, hash };
-    return { outside: view.checked.recipe, hash };
-  }
-
-  /**
-   * What saving would make of the history, without saving: the outside version first (when the
-   * file was changed outside), then the next one within the size limit.
-   */
-  private planned({
-    history,
-    outside,
-    recipe,
-    note,
-    user,
-    at,
-  }: {
-    history: OwnHistory;
-    outside: Recipe | null;
-    recipe: Recipe;
-    note: string;
-    user?: VersionUser;
-    at: string;
-  }): { next: number; outside: number | null; dropped: number[] } {
-    const found = outside
-      ? addOwnVersion({
-          history,
-          recipe: outside,
-          note: "",
-          at,
-          source: OWN_VERSION_SOURCE.outside,
-        })
-      : history;
-    const { history: next, dropped } = addOwnVersionWithin({
-      history: found,
-      recipe,
-      note,
-      at,
-      user,
-      maxLength: this.histories.maxLength,
-    });
+    const isChanged = Boolean(history.fileHash) && hash !== history.fileHash;
+    if (!view.checked.isOk) return { outside: null, hash, isUnreadable: isChanged };
     return {
-      next: latestVersion(next)?.number ?? 1,
-      outside: outside ? (latestVersion(found)?.number ?? null) : null,
-      dropped,
+      outside: isChanged && hash !== null ? view.checked.recipe : null,
+      hash,
+      isUnreadable: false,
     };
   }
 

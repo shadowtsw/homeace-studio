@@ -100,6 +100,7 @@ export class OwnBlueprintsController {
       note: dto.note,
       stayOn: dto.stayOn,
       allowDrop: dto.allowDrop ?? [],
+      allowUnreadable: dto.allowUnreadable === true,
       language: dto.language ?? DEFAULT_COPY_LANGUAGE,
       user,
     });

@@ -2324,6 +2324,8 @@ export default {
         "Datei entfernt. Die Version bleibt im Reiter „Versionen“. | {count} Dateien entfernt. Die Versionen bleiben im Reiter „Versionen“.",
       outsideChanged:
         "Die Datei wurde außerhalb von HomeAce geändert. Dieser Stand ist jetzt Version {outside}, deine Änderung wird Version {next}. Wer auf der bisherigen Version bleibt, behält Version {outside}.",
+      outsideUnreadable:
+        "Die Datei wurde außerhalb von HomeAce so geändert, dass sie sich nicht lesen lässt. Speichern überschreibt sie; dieser Stand wird keine Version.",
       dropping:
         "Beim Speichern fällt Version {numbers} weg, weil alle Versionen zusammen zu groß werden. Versionen, auf denen eine Automation läuft, bleiben. | Beim Speichern fallen die Versionen {numbers} weg, weil alle Versionen zusammen zu groß werden. Versionen, auf denen eine Automation läuft, bleiben.",
       trimmed:

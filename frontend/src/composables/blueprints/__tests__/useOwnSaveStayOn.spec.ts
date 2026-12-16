@@ -58,6 +58,7 @@ const plan = (rows: UpdatePlan["rows"]): UpdatePlan => ({
   current: 2,
   currentRecipe: recipe,
   fileHash: "hash-2",
+  isUnreadable: false,
 });
 
 function setup(shown: BlueprintListRow, answer: UpdatePlan) {
@@ -110,6 +111,7 @@ describe("who stays on the version so far comes from the plan, not the list (rev
       stayOn: ["automation.kueche"],
       note: expect.any(String),
       allowDrop: [],
+      allowUnreadable: false,
     });
   });
 

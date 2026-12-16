@@ -2351,6 +2351,8 @@ const fr: MessageSchema = {
         "Fichier supprimé. La version reste dans l’onglet « Versions ». | {count} fichiers supprimés. Les versions restent dans l’onglet « Versions ».",
       outsideChanged:
         "Le fichier a été modifié en dehors de HomeAce. Cet état est maintenant la version {outside}, ta modification devient la version {next}. Les automatisations qui restent sur la version précédente gardent la version {outside}.",
+      outsideUnreadable:
+        "Le fichier a été modifié en dehors de HomeAce et ne peut plus être lu. Enregistrer l'écrase ; cet état ne devient pas une version.",
       dropping:
         "À l’enregistrement, la version {numbers} disparaît, car toutes les versions ensemble deviennent trop volumineuses. Les versions sur lesquelles tourne une automatisation restent. | À l’enregistrement, les versions {numbers} disparaissent, car toutes les versions ensemble deviennent trop volumineuses. Les versions sur lesquelles tourne une automatisation restent.",
       trimmed:

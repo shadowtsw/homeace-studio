@@ -9,7 +9,15 @@ import {
   INGREDIENT_ROLE,
   type Recipe,
 } from "../../core/blueprints/recipe/recipe";
-import { NOTE_MAX_LENGTH } from "./own-history";
+import type { VersionUser } from "../../versions/versions.model";
+import {
+  addOwnVersion,
+  addOwnVersionWithin,
+  latestVersion,
+  NOTE_MAX_LENGTH,
+  OWN_VERSION_SOURCE,
+  type OwnHistory,
+} from "./own-history";
 
 /** A version's note as kept: plain text, at most {@link NOTE_MAX_LENGTH} characters. */
 export function cleanNote(note: string): string {
@@ -57,4 +65,49 @@ export function requireOwnSourceUrl(recipe: unknown): void {
       details: { fields: [{ field: "recipe.sourceUrl", message: MESSAGE_ID.invalidValue }] },
     }),
   );
+}
+
+/**
+ * What saving would make of the history, without saving: the outside version first (when the
+ * file was changed outside), then the next one within the size limit.
+ */
+export function plannedHistory({
+  history,
+  outside,
+  recipe,
+  note,
+  user,
+  at,
+  maxLength,
+}: {
+  history: OwnHistory;
+  outside: Recipe | null;
+  recipe: Recipe;
+  note: string;
+  user?: VersionUser;
+  at: string;
+  maxLength: number;
+}): { next: number; outside: number | null; dropped: number[] } {
+  const found = outside
+    ? addOwnVersion({
+        history,
+        recipe: outside,
+        note: "",
+        at,
+        source: OWN_VERSION_SOURCE.outside,
+      })
+    : history;
+  const { history: next, dropped } = addOwnVersionWithin({
+    history: found,
+    recipe,
+    note,
+    at,
+    user,
+    maxLength,
+  });
+  return {
+    next: latestVersion(next)?.number ?? 1,
+    outside: outside ? (latestVersion(found)?.number ?? null) : null,
+    dropped,
+  };
 }

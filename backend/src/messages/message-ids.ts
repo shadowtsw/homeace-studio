@@ -219,6 +219,7 @@ export const MESSAGE_ID = {
   blueprintAdoptNotOrigin: "BLUEPRINT_ADOPT_NOT_ORIGIN",
   blueprintVersionsDropChanged: "BLUEPRINT_VERSIONS_DROP_CHANGED",
   blueprintGoesAlongMissing: "BLUEPRINT_GOES_ALONG_MISSING",
+  blueprintOutsideUnreadable: "BLUEPRINT_OUTSIDE_UNREADABLE",
 } as const;
 
 export type MessageId = (typeof MESSAGE_ID)[keyof typeof MESSAGE_ID];

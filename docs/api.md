@@ -1165,7 +1165,7 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
 - `GET /api/blueprints/own/version?domain&path&number` → the recipe of that version (comparing,
   bringing back as a draft). `404 VERSION_NOT_FOUND`.
 - `POST /api/blueprints/own/plan` `{ domain, path, recipe, note? }` → `{ rows, next, outside, dropping,
-  current, currentRecipe, fileHash }`.
+  current, currentRecipe, fileHash, isUnreadable }`.
   `rows`: `[{ entityId, missing, unused }]` for each automation on the main file: required ingredients
   of the new version it has no value for (it would stand still), and own values the new version no
   longer has (they lose their effect). `next`: the number the new version gets. `outside`: the number
@@ -1175,7 +1175,9 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   the one so far or one with a frozen copy. `note` counts towards that size. `current`: the version
   the main file holds now (`outside`, else the newest saved; automations that stay keep it),
   `currentRecipe` its recipe, `fileHash` the file's hash now (as `/read` hands it out): a draft read
-  at another hash is based on an older state (0.17.0, R36-1/2). Saves nothing.
+  at another hash is based on an older state (0.17.0, R36-1/2). `isUnreadable`: the main file was
+  changed outside HomeAce so that HA or the gate refuses it; it cannot be kept as a version, and saving
+  overwrites it (review 16.12., finding 16). Saves nothing.
 - `GET /api/blueprints/own/behind?domain&path` → `[{ entityId, number, missing, unused }]` for each
   automation on an older version (a frozen copy): the version it runs on, and, against the newest,
   the same `missing` / `unused` as `/own/plan`. Saves no blueprint.
@@ -1184,7 +1186,7 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   outside HomeAce, or before HomeAce kept versions) gets its history file on the first such call,
   with the current content as version 1; nothing in HA changes. Known and kept on purpose for 0.17
   (review 0.17, point 9b); building it in memory until the first save is a later clean-up.
-- `PUT /api/blueprints/own` `{ domain, path, recipe, note?, stayOn, allowDrop?, language? }` saves the
+- `PUT /api/blueprints/own` `{ domain, path, recipe, note?, stayOn, allowDrop?, allowUnreadable?, language? }` saves the
   next version (`BLUEPRINT_VERSION_SAVED`) → the versions. A main file changed outside HomeAce is
   first kept as a version of its own (`source: "outside"`). `stayOn`: entity IDs that keep the version
   so far (that outside state, if there was one): its frozen copy `<name>_vN.yaml` ("… (Version N)", a
@@ -1195,7 +1197,9 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   does not run on it. `409 BLUEPRINT_GOES_ALONG_MISSING` (`params.entityId`, `params.names`: the
   missing ingredients by name) before anything is written when an automation on the main file that is
   not in `stayOn` (it would go along) has no value for a required ingredient of the new version, e.g.
-  one moved onto the main file in a second tab after the dialog was read.
+  one moved onto the main file in a second tab after the dialog was read. `409 BLUEPRINT_OUTSIDE_UNREADABLE`
+  before anything is written when the main file is unreadable (`isUnreadable` of `/own/plan`) and
+  `allowUnreadable` is not true: the app sends it only after the plan's notice was shown.
 - `POST /api/blueprints/flows/:entityId/move` `{ number, values }` puts an automation on an own blueprint
   onto a newer version (`BLUEPRINT_MOVED`) → `{ warnings, unusedCopy }`. Values are checked like
   `POST /api/blueprints/flows`, the descriptions of own steps in a place too (a description its stored

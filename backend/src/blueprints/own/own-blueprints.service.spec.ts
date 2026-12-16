@@ -154,6 +154,14 @@ function setup(maxLength?: number) {
     await blueprints.save({ domain: DOMAIN, path, yaml: checked.yaml, allowOverride: true });
   }
 
+  /** Writes the main file past HomeAce so that its gate refuses it (a key it does not know). */
+  async function breakOutside(path = MAIN): Promise<void> {
+    const checked = await checker.check({ recipe: await recipe() });
+    if (!checked.isOk) throw new Error("recipe refused");
+    const yaml = checked.yaml.replace("blueprint:\n", "blueprint:\n  homeace_unknown: 1\n");
+    await blueprints.save({ domain: DOMAIN, path, yaml, allowOverride: true });
+  }
+
   const storedConfig = (id: string) =>
     rest.get<Record<string, unknown>>(HA_REST_PATH.automationConfig + id);
 
@@ -173,6 +181,7 @@ function setup(maxLength?: number) {
     recipeFrom,
     storedConfig,
     changeOutside,
+    breakOutside,
     removeAutomation,
     invalidated: () => invalidated,
   };
@@ -290,6 +299,7 @@ describe("OwnBlueprintsService", () => {
       current: 1,
       currentRecipe: read.checked.isOk ? read.checked.recipe : null,
       fileHash: read.fileHash,
+      isUnreadable: false,
     });
     expect(read.fileHash).toEqual(expect.any(String));
   });
@@ -611,6 +621,29 @@ describe("OwnBlueprintsService", () => {
     // Written by HomeAce itself: no outside version the next time
     const again = await own.plan({ domain: DOMAIN, path: MAIN, recipe: await recipe() });
     expect([again.outside, again.next]).toEqual([null, 4]);
+  });
+
+  it("says before saving that a file broken outside HomeAce is overwritten, and saves only then (review 16.12., 16)", async () => {
+    const { own, recipe, version2, blueprints, breakOutside } = setup();
+    await own.create({ recipe: await recipe() });
+    await breakOutside();
+    const read = await blueprints.readFile({ domain: DOMAIN, path: MAIN });
+    expect(read.view.checked.isOk).toBe(false);
+
+    const ref = { domain: DOMAIN, path: MAIN };
+    const plan = await own.plan({ ...ref, recipe: await version2() });
+    expect([plan.isUnreadable, plan.outside, plan.next]).toEqual([true, null, 2]);
+
+    const update = { ...ref, stayOn: [], allowDrop: [], language: "en" as const };
+    await expect(own.update({ ...update, recipe: await version2() })).rejects.toMatchObject({
+      response: { message: "BLUEPRINT_OUTSIDE_UNREADABLE" },
+    });
+    expect((await own.versions(ref)).versions).toHaveLength(1);
+
+    const view = await own.update({ ...update, allowUnreadable: true, recipe: await version2() });
+    expect(view.versions.map((row) => row.number)).toEqual([1, 2]);
+    // Written by HomeAce again: nothing to say the next time
+    expect((await own.plan({ ...ref, recipe: await recipe() })).isUnreadable).toBe(false);
   });
 
   it("drops the oldest versions only as announced when all together grow too large", async () => {
