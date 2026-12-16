@@ -224,7 +224,12 @@ import { useToastStore } from "@/stores/toastStore";
 import { blueprintKey } from "@/utils/blueprints/blueprintList";
 import { refusalText } from "@/utils/blueprints/gateProblemText";
 import { fixedPlacesIn } from "@/utils/blueprints/ownPlaces";
-import { linesOf, shareTargetOf, type ShareTarget } from "@/utils/blueprints/shareBits";
+import {
+  linesOf,
+  PRIVATE_KIND_ICON,
+  shareTargetOf,
+  type ShareTarget,
+} from "@/utils/blueprints/shareBits";
 import { downloadText } from "@/utils/downloadText";
 import { plainCopy } from "@/utils/plainCopy";
 
@@ -247,21 +252,6 @@ const BLUEPRINT_FILE_TYPE = "application/yaml";
 const IDENTITY_FIELDS = ["name", "description", "author", "sourceUrl"] as const;
 /** The "So mitgeben" of the findings past the list's limit, all at once. */
 const HIDDEN_ID = "hidden";
-
-const KIND_ICON: Record<PrivateKind, string> = {
-  entity: "mdi-shape-outline",
-  device: "mdi-devices",
-  area: "mdi-texture-box",
-  floor: "mdi-home-floor-1",
-  label: "mdi-label-outline",
-  person: "mdi-account-outline",
-  zone: "mdi-map-marker-radius-outline",
-  phone: "mdi-cellphone",
-  webhook: "mdi-webhook",
-  url: "mdi-link-variant",
-  coordinates: "mdi-crosshairs-gps",
-  secret: "mdi-key-alert-outline",
-};
 
 const row = computed(() => {
   const selected = blueprints.selected;
@@ -315,7 +305,7 @@ const rows = computed<BitRow[]>(() => {
     return {
       id: bit.id,
       kind: bit.kind,
-      icon: KIND_ICON[bit.kind],
+      icon: PRIVATE_KIND_ICON[bit.kind],
       title: t(`blueprints.share.kind.${bit.kind}`),
       value: bit.value,
       where: whereText(bit),

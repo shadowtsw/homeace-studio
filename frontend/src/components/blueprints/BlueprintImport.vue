@@ -144,23 +144,12 @@
                 :folder="reservedFolder"
                 :author="checked.recipe.author"
               />
-              <p
-                v-if="importStore.preview?.exists || isNamedLikeOwn"
-                class="blueprint-import__note blueprint-import__note--info"
-                data-import-exists
-              >
-                <span class="mdi mdi-sync" />
-                <span>
-                  <b>{{ t("blueprints.import.existsTitle") }}</b>
-                  <template v-if="importStore.preview?.exists">{{
-                    t("blueprints.import.existsText")
-                  }}</template>
-                  <span v-if="isNamedLikeOwn" data-import-own-same-name>
-                    {{ t("blueprints.import.ownSameName") }}
-                  </span>
-                </span>
-              </p>
+              <ImportExistsNote
+                :exists="importStore.preview?.exists === true"
+                :recipe="checked.recipe"
+              />
               <ImportSourceNote :raw="importStore.sourceRaw" />
+              <ImportCutNote :cut="checked.text.cut" />
               <NewerHaNote :min-version="checked.recipe.minVersion" where="import" />
             </template>
 
@@ -280,13 +269,15 @@ import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import { useLookText } from "@/composables/blueprints/useLookText";
 import { useFileDragNearby } from "@/composables/dragDrop/useFileDragNearby";
-import { hasOwnNamed, sourceHost } from "@/utils/blueprints/blueprintList";
+import { sourceHost } from "@/utils/blueprints/blueprintList";
 import { refusalText } from "@/utils/blueprints/gateProblemText";
 
 import CardColumns from "@/components/common/CardColumns.vue";
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
 
 import BlueprintImportHelp from "./import/BlueprintImportHelp.vue";
+import ImportCutNote from "./import/ImportCutNote.vue";
+import ImportExistsNote from "./import/ImportExistsNote.vue";
 import ImportReservedNote from "./import/ImportReservedNote.vue";
 import ImportSourceNote from "./import/ImportSourceNote.vue";
 import NewerHaNote from "./import/NewerHaNote.vue";
@@ -316,12 +307,6 @@ const isPreview = computed(() => importStore.stage === "preview");
 const checked = computed(() => importStore.preview);
 /** The author names Home Assistant's folder or the one of own blueprints; it goes to "imported". */
 const reservedFolder = computed(() => importStore.preview?.reservedFolder ?? null);
-
-/** Named like an own blueprint: it goes to "Importiert" next to it, the own one is never replaced. */
-const isNamedLikeOwn = computed(() => {
-  const preview = importStore.preview;
-  return preview?.isOk === true && hasOwnNamed(blueprints.rows, preview.recipe);
-});
 
 watch(isPreview, () => (isConfirmingReplace.value = false));
 
@@ -595,7 +580,7 @@ function leave(): void {
   line-height: 1.45;
 }
 
-.blueprint-import__note .mdi {
+.blueprint-import__note :deep(.mdi) {
   color: var(--muted);
 }
 

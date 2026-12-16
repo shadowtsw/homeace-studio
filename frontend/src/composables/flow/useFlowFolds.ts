@@ -33,6 +33,12 @@ type UseFlowFoldsOptions = {
    * around it are open while it is shown.
    */
   showBlock?: Readonly<Ref<string | null | undefined>>;
+  /**
+   * What the blocks carry before their place in their id on the page (a place's steps,
+   * `laneIdPrefix`): kept and changed by the place alone, so the folds stay after a reload
+   * (review 16.12., finding 10).
+   */
+  idPrefix?: string;
 };
 
 const sectionsOf = (flow: DisplayFlow | null): DisplayBlock[] =>
@@ -47,7 +53,13 @@ const sectionsOf = (flow: DisplayFlow | null): DisplayBlock[] =>
  * is dragged over it (F2): every drag onto a flow calls `dwellOver` with the element under the
  * pointer and `endDwell` when it leaves or drops.
  */
-export function useFlowFolds({ flowId, flow, runStates, showBlock }: UseFlowFoldsOptions) {
+export function useFlowFolds({
+  flowId,
+  flow,
+  runStates,
+  showBlock,
+  idPrefix = "",
+}: UseFlowFoldsOptions) {
   const store = useFlowFoldsStore();
   const folded = ref<ReadonlySet<string>>(store.foldedOf(flowId.value));
   /** Folded blocks a shown run opened for the view only; never kept. */
@@ -75,9 +87,17 @@ export function useFlowFolds({ flowId, flow, runStates, showBlock }: UseFlowFold
     store.setFolded({ flowId: flowId.value, places: next });
   }
 
-  const isFolded = (id: string): boolean => folded.value.has(id) && !isOpenForView(id);
+  /** A block's place from its id on the page. */
+  const placeOf = (id: string): string =>
+    idPrefix !== "" && id.startsWith(idPrefix) ? id.slice(idPrefix.length) : id;
 
-  function toggle(id: string): void {
+  const isFolded = (id: string): boolean => {
+    const place = placeOf(id);
+    return folded.value.has(place) && !isOpenForView(place);
+  };
+
+  function toggle(blockId: string): void {
+    const id = placeOf(blockId);
     // Open for the view only: folding it again just ends that view, the kept state is folded already
     if (isOpenForView(id)) {
       openForRun.value = new Set([...openForRun.value].filter((open) => open !== id));
@@ -178,7 +198,7 @@ export function useFlowFolds({ flowId, flow, runStates, showBlock }: UseFlowFold
     dwellTimer = setTimeout(() => {
       dwellTimer = null;
       dwellId.value = null;
-      unfold([id]);
+      unfold([placeOf(id)]);
     }, FOLD_DWELL_MS);
   }
 

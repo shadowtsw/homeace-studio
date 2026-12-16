@@ -17,6 +17,7 @@ import {
   type GateProblemCode,
   type GateResult,
 } from "./blueprintFormat";
+import { cutTextsOf } from "./cutTexts";
 import { readBlueprint } from "./readBlueprint";
 import { readSelector } from "./selectors";
 import {
@@ -72,10 +73,12 @@ export function checkBlueprint({
     return { isOk: false, problems };
   }
 
+  const cut = cutTextsOf(own(fresh, "blueprint"));
   const text = {
     name: blueprint.name,
     description: blueprint.description,
     author: blueprint.author,
+    ...(cut ? { cut } : {}),
   };
   return { isOk: true, blueprint, text };
 }

@@ -1943,6 +1943,7 @@ const es: MessageSchema = {
       optionalWord: "opcional",
       author: "Autor",
       authorHint: "Va en el archivo cuando lo compartes. Queda vacío si no escribes nada.",
+      tagsStripped: "Se guarda sin etiquetas HTML: «{text}»",
       source: "Fuente (enlace)",
       sourcePlaceholder: "https://… (opcional)",
       sourceHint: "Dónde lo encuentran otros, p. ej. tu GitHub. Solo http o https.",
@@ -2051,6 +2052,14 @@ const es: MessageSchema = {
           "Pregunta a continuación: dejarlo vacío (estándar) o mantener los pasos actuales como valor por defecto",
         makeAll: "Convertir los {count} pasos de aquí en un lugar",
         makeAllSub: "Un lugar para toda la rama",
+        lockParallel:
+          "Aquí no es posible: los pasos se ejecutan a la vez. En un lugar se ejecutarían uno tras otro.",
+        lockVariables:
+          "Aquí no es posible: este paso define una variable. En un lugar solo valdría allí, no para los pasos siguientes.",
+        lockVariablesInner:
+          "Aquí no es posible: un paso de dentro define una variable. En un lugar solo valdría allí, no para los pasos siguientes.",
+        lockVariablesAll:
+          "Aquí no es posible: uno de los pasos define una variable. En un lugar solo valdría allí, no para los pasos siguientes. | Aquí no es posible: {count} de los pasos definen variables. En un lugar solo valdrían allí, no para los pasos siguientes.",
         askTitle: "Lugar «{name}»",
         askHeading: "Cuando una automatización no pone nada",
         empty: "Dejar vacío",
@@ -2298,6 +2307,12 @@ const es: MessageSchema = {
         "Las versiones en las que funciona una automatización se guardan siempre; de las demás, las últimas {max}.",
       copyUnused: "La versión {number} ya no se usa. Su archivo sigue en Home Assistant.",
       removeCopy: "Quitar archivo",
+      restart: "Empezar de nuevo el historial de versiones",
+      restartTitle: "¿Empezar de nuevo el historial de versiones?",
+      restartText:
+        "El archivo dañado se queda al lado con un nombre nuevo, no se borra nada. El blueprint empieza con su estado actual como versión 1; después HomeAce ya no muestra las versiones anteriores. Las copias congeladas y las automatizaciones que las usan siguen funcionando.",
+      restartConfirm: "Empezar de nuevo",
+      restarted: "Historial de versiones empezado de nuevo. El archivo dañado se guarda al lado.",
       noUsers: "ninguna automatización",
       users: "1 automatización | {count} automatizaciones",
       ownFile: "archivo propio {file}",
@@ -2461,6 +2476,11 @@ const es: MessageSchema = {
         "Ya existe un blueprint con este nombre. Guardado como copia, el actual se queda como está.",
       ownSameName:
         "Uno de tus blueprints propios se llama igual. Este se añade en «Importados», el tuyo se queda como está.",
+      cut: {
+        title: "Sin etiquetas HTML.",
+        text: "Por seguridad, HomeAce toma los nombres y descripciones sin etiquetas HTML, aquí en un texto. | Por seguridad, HomeAce toma los nombres y descripciones sin etiquetas HTML, aquí en {count} textos.",
+        example: "Por ejemplo, «{before}» pasa a ser «{after}».",
+      },
       source: {
         stored: "Guardado como fuente: {url} (sin usuario, consulta ni fragmento)",
         none: "No se guarda ningún enlace de origen",
@@ -2521,6 +2541,8 @@ const es: MessageSchema = {
         person: "Persona",
         zone: "Zona",
         phone: "Móvil",
+        notify: "Servicio de notificación propio",
+        contact: "Contacto (correo, número, ID de chat)",
         webhook: "ID de webhook",
         url: "Dirección",
         coordinates: "Coordenadas",

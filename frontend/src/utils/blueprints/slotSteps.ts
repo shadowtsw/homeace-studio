@@ -53,11 +53,18 @@ export function applyStepChange({
 }
 
 /**
+ * What a place's steps carry before their id on the page (`slot:<key>:actions.0`). Everything the
+ * lane keeps or changes by a block (folding, the event line, describing, the place a drag lands)
+ * works with the id without it, the block's place in the steps (review 16.12., findings 8–10).
+ */
+export const laneIdPrefix = (slotKey: string): string => `slot:${slotKey}:`;
+
+/**
  * Block ids of a place's steps, apart from the blueprint's own blocks around it (both start at
  * `actions.0`): the page finds a block by its id.
  */
 export function laneBlocks(blocks: DisplayBlock[], slotKey: string): DisplayBlock[] {
-  const prefix = `slot:${slotKey}:`;
+  const prefix = laneIdPrefix(slotKey);
   const visit = (block: DisplayBlock): DisplayBlock => ({
     ...block,
     id: prefix + block.id,

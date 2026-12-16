@@ -1949,6 +1949,7 @@ export default {
       optionalWord: "optional",
       author: "Autor",
       authorHint: "Steht in der Datei, wenn du sie teilst. Bleibt leer, wenn du nichts einträgst.",
+      tagsStripped: "Wird ohne HTML-Tags gespeichert: „{text}“",
       source: "Quelle (Link)",
       sourcePlaceholder: "https://… (optional)",
       sourceHint: "Wo andere sie finden, z. B. dein GitHub. Nur http oder https.",
@@ -2054,6 +2055,14 @@ export default {
         makeSub: "Fragt gleich: leer lassen (Standard) oder die bisherigen Schritte als Vorgabe",
         makeAll: "Alle {count} Schritte von hier zum Platz machen",
         makeAllSub: "Ein Platz für den ganzen Zweig",
+        lockParallel:
+          "Geht hier nicht: Die Schritte laufen gleichzeitig. In einem Platz liefen sie nacheinander.",
+        lockVariables:
+          "Geht hier nicht: Dieser Schritt setzt eine Variable. In einem Platz gälte sie nur dort, nicht für die Schritte danach.",
+        lockVariablesInner:
+          "Geht hier nicht: Ein Schritt darin setzt eine Variable. In einem Platz gälte sie nur dort, nicht für die Schritte danach.",
+        lockVariablesAll:
+          "Geht hier nicht: Ein Schritt davon setzt eine Variable. In einem Platz gälte sie nur dort, nicht für die Schritte danach. | Geht hier nicht: {count} Schritte davon setzen Variablen. In einem Platz gälten sie nur dort, nicht für die Schritte danach.",
         askTitle: "Platz „{name}“",
         askHeading: "Wenn eine Automation nichts einsetzt",
         empty: "Leer lassen",
@@ -2303,6 +2312,12 @@ export default {
       copyUnused:
         "Version {number} wird nicht mehr benutzt. Ihre Datei liegt noch in Home Assistant.",
       removeCopy: "Datei entfernen",
+      restart: "Versionsgeschichte neu beginnen",
+      restartTitle: "Versionsgeschichte neu beginnen?",
+      restartText:
+        "Die beschädigte Datei bleibt unter neuem Namen daneben liegen, nichts wird gelöscht. Die Blueprint beginnt mit ihrem jetzigen Stand als Version 1; die älteren Versionen zeigt HomeAce danach nicht mehr. Eingefrorene Kopien und die Automationen darauf laufen weiter.",
+      restartConfirm: "Neu beginnen",
+      restarted: "Versionsgeschichte neu begonnen. Die beschädigte Datei liegt daneben.",
       noUsers: "keine Automation",
       users: "1 Automation | {count} Automationen",
       ownFile: "eigene Datei {file}",
@@ -2469,6 +2484,11 @@ export default {
         "Eine Blueprint mit diesem Namen gibt es schon. Als Kopie gespeichert bleibt die bisherige, wie sie ist.",
       ownSameName:
         "Eine eigene Blueprint heißt genauso. Diese kommt unter „Importiert“ dazu, deine eigene bleibt, wie sie ist.",
+      cut: {
+        title: "Ohne HTML-Tags.",
+        text: "Zum Schutz übernimmt HomeAce Namen und Beschreibungen ohne HTML-Tags, hier in einem Text. | Zum Schutz übernimmt HomeAce Namen und Beschreibungen ohne HTML-Tags, hier in {count} Texten.",
+        example: "Zum Beispiel wird „{before}“ zu „{after}“.",
+      },
       source: {
         stored: "Als Quelle gespeichert: {url} (ohne Benutzer, Query und Fragment)",
         none: "Kein Quell-Link gespeichert",
@@ -2530,6 +2550,8 @@ export default {
         person: "Person",
         zone: "Zone",
         phone: "Handy",
+        notify: "Eigener Benachrichtigungsdienst",
+        contact: "Kontakt (E-Mail, Nummer, Chat-ID)",
         webhook: "Webhook-ID",
         url: "Adresse",
         coordinates: "Koordinaten",

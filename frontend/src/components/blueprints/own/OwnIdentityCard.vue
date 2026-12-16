@@ -1,7 +1,12 @@
 <template>
   <!-- One card like "Identität" of a new automation (docs/ui/layout.md → "Edit fields") -->
   <FormSection :title="t('detail.identity')" data-own-identity>
-    <FormField v-slot="{ field }" :label="t('blueprints.own.title')" is-required>
+    <FormField
+      v-slot="{ field }"
+      :label="t('blueprints.own.title')"
+      :hint="tagHint(recipe.name)"
+      is-required
+    >
       <input
         ref="nameInput"
         v-bind="field"
@@ -16,7 +21,11 @@
         @input="set('name', $event)"
       />
     </FormField>
-    <FormField v-slot="{ field }" :label="t('blueprints.own.blueprintDescription')">
+    <FormField
+      v-slot="{ field }"
+      :label="t('blueprints.own.blueprintDescription')"
+      :hint="tagHint(recipe.description)"
+    >
       <input
         v-bind="field"
         :value="recipe.description"
@@ -33,7 +42,7 @@
     <FormField
       v-slot="{ field }"
       :label="t('blueprints.own.author')"
-      :hint="t('blueprints.own.authorHint')"
+      :hint="tagHint(recipe.author) ?? t('blueprints.own.authorHint')"
       is-half
     >
       <input
@@ -81,6 +90,7 @@ import { useI18n } from "vue-i18n";
 
 import FormField from "@/components/common/FormField.vue";
 import FormSection from "@/components/common/FormSection.vue";
+import { useTagHint } from "@/composables/blueprints/useTagHint";
 import { IDENTITY_MAX_LENGTH, ownSourceUrl } from "@/core/blueprints/recipe/identity";
 import {
   useOwnBlueprintStore,
@@ -101,6 +111,8 @@ const props = withDefaults(
 const { t } = useI18n();
 const own = useOwnBlueprintStore();
 const nameInput = useTemplateRef("nameInput");
+/** Saving drops a real HTML tag: said under the field while typing (finding 13 v2). */
+const tagHint = useTagHint();
 
 const recipe = computed(() => props.draft.recipe);
 const storedSource = computed(() => ownSourceUrl(recipe.value.sourceUrl));

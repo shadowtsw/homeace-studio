@@ -154,6 +154,7 @@ import PopoverClose from "@/components/common/PopoverClose.vue";
 import SegmentedControl from "@/components/common/SegmentedControl.vue";
 import { useAnchoredPlacement } from "@/composables/panels/useAnchoredPlacement";
 import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
+import { useTagHint } from "@/composables/blueprints/useTagHint";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import { PLACE_MODE, type FixLock, type PlaceMode } from "@/core/blueprints/recipe/ownEdit";
@@ -163,7 +164,6 @@ import type { SegmentedOption } from "@/types/segmented";
 import { selectorWordKey, valueText } from "@/utils/blueprints/ingredientText";
 import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
 import { shownWhenText } from "@/utils/blueprints/visibleText";
-import { capitalize } from "@/utils/text";
 
 import FillValue from "../fill/FillValue.vue";
 
@@ -174,6 +174,12 @@ import FillValue from "../fill/FillValue.vue";
  * Optional | Pflicht (what cannot be is locked with its reason), the default or the fixed value,
  * name and explanation, and one line kept for a hint.
  */
+const LOCK_TEXT: Record<FixLock, string> = {
+  thing: "blueprints.own.lockThing",
+  slot: "blueprints.own.lockSlot",
+  formula: "blueprints.own.lockFormula",
+};
+
 const props = defineProps<{
   recipe: Recipe;
   /** The ingredient, or null for a fixed value (`fixed`). */
@@ -210,6 +216,7 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const lookups = useLookupsStore();
 const flowTexts = useFlowTexts();
+const tagHint = useTagHint();
 const panel = ref<HTMLElement | null>(null);
 const nameInput = ref<HTMLInputElement | null>(null);
 const isNarrow = useMediaQuery("(max-width: 560px)");
@@ -227,9 +234,7 @@ const mode = computed<PlaceMode>(() => {
 });
 
 /** Why "Fest" cannot be, in a tooltip and in the hint line. */
-const lockText = computed(() =>
-  props.fixLock ? t(`blueprints.own.lock${capitalize(props.fixLock)}`) : null,
-);
+const lockText = computed(() => (props.fixLock ? t(LOCK_TEXT[props.fixLock]) : null));
 /** A fixed value whose places hold different values by now cannot open (review 16.12., 15). */
 const openLock = computed(() => (props.isOpenLocked ? t("blueprints.own.lockDifferent") : null));
 
@@ -259,6 +264,8 @@ const hint = computed<{ text: string; isWarning: boolean } | null>(() => {
     if (openLock.value) return { text: openLock.value, isWarning: false };
     return props.isFixedMissing ? { text: t("blueprints.own.hintMissing"), isWarning: true } : null;
   }
+  const tags = tagHint(props.ingredient?.name) ?? tagHint(props.ingredient?.description);
+  if (tags) return { text: tags, isWarning: true };
   if (lockText.value && !isSlot.value) return { text: lockText.value, isWarning: false };
   if (!isRequired.value && !isSlot.value)
     return { text: t("blueprints.own.hintOptional"), isWarning: false };

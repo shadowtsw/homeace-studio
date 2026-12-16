@@ -8,6 +8,7 @@ import {
 } from "@nestjs/common";
 import type { Response } from "express";
 
+import { OwnHistoryBrokenError } from "src/blueprints/own/own-history-broken.error";
 import { DemoLimitError } from "src/demo/demo-limit.error";
 import { HaAnswerTooLargeError } from "src/ha/ha-answer-too-large.error";
 import { HaTimeoutError } from "src/ha/ha-timeout.error";
@@ -72,6 +73,18 @@ export class ApiExceptionFilter implements ExceptionFilter {
         this.logger.warn(`${exception.message} (logged once until the demo restarts)`);
       }
       const answer: ApiResponse = { message: MESSAGE_ID.demoLimitReached, error: true, data: null };
+      response.status(HttpStatus.CONFLICT).json(answer);
+      return;
+    }
+
+    // The version file of an own blueprint cannot be read (finding 6 v2): said with its name, the
+    // repository already logged it; "Versionsgeschichte neu beginnen" is the way out
+    if (exception instanceof OwnHistoryBrokenError) {
+      const answer: ApiResponse = {
+        message: MESSAGE_ID.blueprintVersionsBroken,
+        error: true,
+        data: { params: { file: exception.file } },
+      };
       response.status(HttpStatus.CONFLICT).json(answer);
       return;
     }

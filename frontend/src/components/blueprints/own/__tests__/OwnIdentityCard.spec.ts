@@ -63,4 +63,19 @@ describe("OwnIdentityCard (0.17, owner 11.12., sharing question A)", () => {
     expect(source.attributes("aria-invalid")).toBe("true");
     expect(wrapper.text()).toContain("Die Quelle muss ein Link mit http:// oder https:// sein.");
   });
+
+  it("says under the field when saving drops a real HTML tag; a compared text gets nothing (finding 13 v2)", async () => {
+    const { wrapper } = mountCard();
+
+    await wrapper.get("[data-own-name]").setValue("Tür offen, Lux < 30");
+    await wrapper.get("[data-own-description]").setValue("Wenn x <= 5 und y > 2");
+    expect(wrapper.text()).not.toContain("ohne HTML-Tags");
+
+    await wrapper.get("[data-own-description]").setValue("Schließt <b>sofort</b>");
+    expect(wrapper.text()).toContain("Wird ohne HTML-Tags gespeichert: „Schließt sofort“");
+
+    await wrapper.get("[data-own-author]").setValue("<i>Anna</i>");
+    expect(wrapper.text()).toContain("Wird ohne HTML-Tags gespeichert: „Anna“");
+    expect(wrapper.text()).not.toContain("Steht in der Datei, wenn du sie teilst.");
+  });
 });

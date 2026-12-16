@@ -63,7 +63,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | `visible` of inputs and sections (HA 2026.11): schema, combining, which inputs HA hides | `core/blueprints/import/visibility.ts` |
 | Reader: tree → model (inputs flat with section, places, formulas, unused, undefined) | `core/blueprints/import/readBlueprint.ts` |
 | Selector → field kind, thing filters (new `filter:` and old fields), matching against facts | `core/blueprints/import/selectors.ts` |
-| Recipe: from blueprint / automation, back to a blueprint tree, fill in, make / fix ingredients, things in a flow | `core/blueprints/recipe/recipe/recipe.ts` |
+| Recipe: from blueprint / automation, back to a blueprint tree, fill in, make / fix ingredients, things in a flow | `core/blueprints/recipe/recipe.ts` |
 | Where HA reads an entity ID in place of a value (`at`, `above`, `state` of an input helper, …) | `core/blueprints/form/entityValues.ts` |
 | Fill in like HA's `blueprint/substitute` (values, defaults, own keys on top) | `core/blueprints/form/substitute.ts` |
 | Formulas: variables a template reads, quoted entity → variable, bridges | `core/blueprints/import/formulas.ts` |
@@ -72,17 +72,17 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | Presets for a room, "Vorlage mit diesem Raum öffnen" (`openWithArea`) | `core/blueprints/form/prefill.ts` |
 | "Je nachdem" as one formula, the dialog's five kinds of sentence, reading its own formula back, "Ausprobieren" through the dry run | `core/blueprints/form/conditional.ts` |
 | Dry run of a blueprint automation; request for "Ergebnis jetzt" | `core/blueprints/form/blueprintDryRun.ts` |
-| YAML writer (no dependency); characters HA must never get raw (`HA_UNSAFE_TEXT`) | `core/blueprints/recipe/recipe/yamlWriter.ts` |
+| YAML writer (no dependency); characters HA must never get raw (`HA_UNSAFE_TEXT`) | `core/blueprints/recipe/yamlWriter.ts` |
 | Actions a blueprint calls (flow and defaults), powerful ones marked (for "Schau drauf") | `core/blueprints/import/flowActions.ts` |
 | The lines of "Schau drauf" (webhook, locks, alarm, doors, "all", powerful actions, formulas) and what a new version brings | `core/blueprints/import/haveALook.ts` |
 | Coverage of field kinds | `core/blueprints/import/coverage.ts` |
 | HA versions compared (`homeassistant: min_version` against the running HA; release, beta, rc, dev; unreadable compares to nothing) | `core/blueprints/import/haVersion.ts` (`compareHaVersions`, `needsNewerHa`) |
-| Own blueprint edits: fixed / optional / required, open and fix places, unused ingredients drop out | `core/blueprints/recipe/recipe/ownEdit.ts` |
-| Places for own steps in an own blueprint (0.17-Fund 15): make one from steps, add an empty one, back to fixed steps | `core/blueprints/recipe/recipe/ownEdit.ts` (`makeSlot`, `unmakeSlot`, `slotKeyOfStep`, `withValues`), `stores/ownBlueprintStore.ts` (`makeSlotAt`, `unmakeSlotAt`), `utils/blueprints/slotValues.ts` (the steps an automation keeps in a new place, bridges of leaving ingredients as a `variables` step), `composables/blueprints/useOwnSlots.ts` (menu entries, the second question), `utils/blueprints/slotNames.ts` (name from the branch), `composables/blueprints/useStepWords.ts` (step titles in texts) |
-| Before switching a flow onto its blueprint: same flow with these values? | `core/blueprints/recipe/recipe/adopt.ts` |
-| Sharing: what is personal ("Bevor es rausgeht"), the text that goes out, its file name | `core/blueprints/recipe/recipe/privateBits.ts`, `core/blueprints/recipe/recipe/share.ts` |
+| Own blueprint edits: fixed / optional / required, open and fix places, unused ingredients drop out | `core/blueprints/recipe/ownEdit.ts` |
+| Places for own steps in an own blueprint (0.17-Fund 15): make one from steps, add an empty one, back to fixed steps | `core/blueprints/recipe/ownEdit.ts` (`makeSlot`, `unmakeSlot`, `slotKeyOfStep`), `core/blueprints/recipe/placeSteps.ts` (`slotLockOf`: steps that would run differently, `withValues`), `stores/ownBlueprintStore.ts` (`makeSlotAt`, `unmakeSlotAt`), `utils/blueprints/slotValues.ts` (the steps an automation keeps in a new place, bridges of leaving ingredients as a `variables` step), `composables/blueprints/useOwnSlots.ts` (the second question, back to fixed steps, "+ Aktion"), `composables/blueprints/useSlotStepOptions.ts` (the menu lines of a step, grey with the reason), `utils/blueprints/slotNames.ts` (name from the branch), `composables/blueprints/useStepWords.ts` (step titles in texts) |
+| Before switching a flow onto its blueprint: same flow with these values? | `core/blueprints/recipe/adopt.ts` |
+| Sharing: what is personal ("Bevor es rausgeht"), the text that goes out, its file name | `core/blueprints/recipe/privateBits.ts` (contacts, notify services, entity domains in `privateContacts.ts`), `core/blueprints/recipe/share.ts`; the icon per kind in `utils/blueprints/shareBits.ts` |
 | The source link as kept (`source_url`): http(s), without user, password, query, fragment; one rule for link, text, file and own blueprints | `core/blueprints/import/sourceUrl.ts` (`storedSourceUrl`) |
-| The card "Identität": limits, the source link as stored (http or https, the rule above) | `core/blueprints/recipe/recipe/identity.ts` |
+| The card "Identität": limits, the source link as stored (http or https, the rule above) | `core/blueprints/recipe/identity.ts` |
 | HA check probes: save, overwrite, frozen copy | `scripts/ha-check/checks-blueprints.mjs` |
 | Backend: list, read, check, import, delete | `backend/src/blueprints/blueprints.service.ts`, `blueprints.controller.ts` |
 | Backend: YAML reader with HA's rules, only `!input` | `backend/src/blueprints/check/ha-yaml.ts` |
@@ -102,7 +102,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | Backend: automations on older versions against the newest (`GET …/own/behind`) | `OwnBlueprintsService.behind` |
 | Backend: which flows run right now (`POST …/flows/running`, HA's `current`, a script `on`) | `EditorService.runningOf` |
 | Backend: name and note of a frozen copy per language | `backend/src/blueprints/own/frozen-copy.ts` |
-| Backend: versions stored, one gzipped file per own blueprint | `backend/src/blueprints/repositories/own-history.repository.ts` |
+| Backend: versions stored, one gzipped file per own blueprint | `backend/src/blueprints/repositories/own-history.repository.ts` (file names, broken files kept aside: `own-history-files.ts`; the demo's in `memory-own-history.repository.ts`), "Versionsgeschichte neu beginnen" in `own/own-history-restart.service.ts` |
 | Backend: move a flow onto another blueprint file (three saves) | `EditorService.moveToBlueprint` |
 | Backend: switch a plain flow onto an own blueprint (check, three saves) | `OwnBlueprintsService.adoptFlow`, `EditorService.adoptBlueprint` |
 | Backend: home facts for `buildForm`, device list | `backend/src/lookups/home-facts.ts`, `home-facts.service.ts`, `devices.controller.ts` |
@@ -131,7 +131,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | A tile's input (number, switch, text, time, duration; things and choices from the list) | `components/blueprints/FillValue.vue` |
 | The jump from a tile to its place and back (Fund 25): a click on a tile only marks it (the places light up, the flow does not move); the corner symbol "Zur Stelle" (`blueprints.share.toStep`, `mdi-crosshairs-gps`; narrow: its own area, a fifth of the tile, at least 44 px, a line between) jumps to the first place, every time, also twice in a row on the same tile, and closes a tile window; an ingredient without a place has no symbol. Which place is current (▲ ▼), the folded steps around it and a fully folded "Ablauf" open for the view, the scrolling | `components/blueprints/TileJump.vue` (the symbol, in `RecipeTile.vue`; the tile is a `div role="button"` so the symbol is no button in a button), `composables/blueprints/useRecipeTiles.ts` (what a click on a tile or place does; `TILE_PLACES` in `recipeMarks.ts` tells a tile whether it has a place and jumps), `composables/blueprints/useRecipeShow.ts` (asks for the place by the key just clicked: `marked` is the page's model and still holds the old key in that moment), `useFlowFolds` option `showBlock`, `utils/scrollToPlace.ts` |
 | The section "Ablauf · n Schritte" while filling in (over 40 steps it starts folded): a tile with a place opens it for the view only and the jump follows; when nothing is pointed at any more it is folded as the user had it, the user's own state never changes. Same rule as `openForPlace` for the folded steps; a click on the header while it is open for the view only ends that view | `composables/blueprints/useFlowSection.ts` (`RecipeView`) |
-| Own steps in a place (point 6): the lane inside the slot block, its own editing scope | `components/blueprints/SlotLane.vue` (handed to `FlowBlock` through `RECIPE_MARKS.slotLane`, values through `SLOT_STEPS` from `RecipeView`), `utils/blueprints/slotSteps.ts` |
+| Own steps in a place (point 6): the lane inside the slot block, its own editing scope | `components/blueprints/SlotLane.vue` (its small flow, page ids and new steps in `composables/blueprints/useLaneFlow.ts`; handed to `FlowBlock` through `RECIPE_MARKS.slotLane`, values through `SLOT_STEPS` from `RecipeView`), `utils/blueprints/slotSteps.ts` |
 | A YAML field (point 6): text in the `CodeEditor`, check through the backend, what holds saving back | `components/blueprints/FillYamlField.vue` (in `BlueprintFillList`), `yamlTexts` / `yamlOpen` in `stores/blueprintFillStore.ts`; the editor: [layout.md → Consistency](../ui/layout.md#consistency) |
 | "Je nachdem" (D1): where it is offered, start rows, demo values, the try-out row | `utils/blueprints/conditionalValues.ts` |
 | "Je nachdem" dialog: rows with "⋮", "Sonst", "Ausprobieren"; which ingredient it is open for | `ConditionalDialog.vue`, `ConditionalRow.vue`, `ConditionalValueInput.vue`, `ConditionalTryOut.vue`, `stores/conditionalStore.ts`, rows, menu and what is open in `composables/blueprints/useConditionalDraft.ts`, `useConditionalPopover.ts`, `useConditionalRequired.ts` (mounted in `BlueprintFill` and `BlueprintValuesView`; opened by the list row and the tile) |
@@ -141,12 +141,14 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | "Blueprint holen" (A5): "Import Blueprint" link unpacked (`unpackImportLink`), link → raw file, fetch with limits, file read | `utils/blueprints/fetchBlueprint.ts` |
 | A5 steps (start, checking, refused, preview), save new / copy / replace | `stores/blueprintImportStore.ts` (`setInput` for the box), `components/blueprints/BlueprintImport.vue` (button in `BlueprintList.vue`; the lines of "Schau drauf" through `composables/blueprints/useLookText.ts`) |
 | The source link in the import preview (0.17.0): one calm line like "Gibt es schon" when `storedSourceUrl` drops a user, password, query or fragment ("Als Quelle gespeichert: {url} (ohne Benutzer, Query und Fragment)", one fixed wording) or keeps none (over 2000 characters, not http(s): "Kein Quell-Link gespeichert"). Nothing for a link kept as given. The link is plain text; the dropped part is never shown (it may be a token). The given link is the typed link, or the `source_url` of a pasted text or file (`rawSourceUrlIn`, read from the text as typed); the stored form always comes from the core rule | `components/blueprints/ImportSourceNote.vue`, `utils/blueprints/sourceNote.ts`, `sourceRaw` in `stores/blueprintImportStore.ts`; the reserved-folder note moved to `ImportReservedNote.vue` to keep `BlueprintImport.vue` from growing |
+| Texts without HTML tags in the import preview (review 16.12., finding 13 v2): one calm line like "Gibt es schon" ("Ohne HTML-Tags.") when names or descriptions of the blueprint, its inputs or sections lost a real tag (`stripTags`, see the gate below): how many, and the first as it was and as it is taken ("Zum Beispiel wird „Lux < 30 <b>und</b> mehr“ zu „Lux < 30 und mehr“."), both as plain text, one line of at most 120 characters. Values like a default are no texts | `core/blueprints/import/cutTexts.ts` (`cutTextsOf`, `text.cut` of the gate), `components/blueprints/import/ImportCutNote.vue`; "Gibt es schon" moved to `ImportExistsNote.vue` to keep `BlueprintImport.vue` from growing |
+| Typed names without HTML tags (finding 13 v2): name, explanation and author of an own blueprint (`OwnIdentityCard`, hint under the field) and the name and explanation of an ingredient (`IngredientWindow`, its hint line as a warning) say "Wird ohne HTML-Tags gespeichert: „…“" while a real tag is typed; the server drops it with the same rule on saving | `composables/blueprints/useTagHint.ts` |
 | Why a text was refused, in one sentence (an unknown key by name and input) | `utils/blueprints/gateProblemText.ts` |
 | "Braucht eine neuere Home Assistant." (0.17.0, Fund 27): in the import preview and above "In HA anlegen" while filling in; HA's version from the editor's catalog (`haVersion`) | `components/blueprints/import/NewerHaNote.vue` (in `BlueprintImport.vue`, `BlueprintFill.vue`) |
 | "Nur sichtbar, wenn …" of an ingredient (`visible`), in the tile's window | `utils/blueprints/visibleText.ts`, `IngredientWindow.vue` |
 | Drafts of own blueprints (B new, E existing): modes, words, flow changes, save, switch over | `stores/ownBlueprintStore.ts` |
 | B page ("Blueprint daraus machen"): name, recipe, save line, then "umstellen" | `components/blueprints/own/OwnBlueprintNew.vue` (opened from `EntryDetailHeader.vue` and the entry's context menu, shown by `StudioDetail.vue`); the context menu goes through `composables/blueprints/useOwnStart.ts`, its question is `own/OwnStartDialog.vue` (in `BlueprintDialogs.vue`, mounted in `StudioDialogs.vue`) |
-| The order of the ingredients (Fund 22): tiles dragged within their group, "Nach vorne / Nach hinten" in a tile's menu | `useRecipePlaces.ts` (zones per group, line, menu), `RecipeCard.vue` (`data-reorder-group`), `utils/blueprints/tileOrder.ts` (place under the pointer, the move), `core/blueprints/recipe/recipe/ownEdit.ts` (`moveIngredient`), `ownBlueprintStore.moveTile` |
+| The order of the ingredients (Fund 22): tiles dragged within their group, "Nach vorne / Nach hinten" in a tile's menu | `useRecipePlaces.ts` (zones per group, line, menu), `RecipeCard.vue` (`data-reorder-group`), `utils/blueprints/tileOrder.ts` (place under the pointer, the move), `core/blueprints/recipe/ownEdit.ts` (`moveIngredient`), `ownBlueprintStore.moveTile` |
 | Editing on the recipe page: drag zones, "Fest eingestellt", window with mode switch, context menu on places | `RecipeView.vue` with `composables/blueprints/useRecipePlaces.ts` (modes, dragging, context menu) and `useRecipeFlowEdit.ts` (flow editor: changes, "Welche Zutat?", "Wert ändern"), `RecipeCard.vue`, `FixedTile.vue`, `IngredientWindow.vue`, `utils/blueprints/placeMenu.ts` |
 | Fixed values in the flow (chips with an editor; a value with two kinds as its fixed kind, R36-6: "unter 30" → number, "um 07:00:00" → time, several times and "ist / ist nicht" stay fixed; for a state the value editor of the recipe page says why, `isFixedState` → `FlowView` → `ChipEditorPopover` `note`, owner 13.12.), marker flow back to `!input` | `utils/blueprints/ownPlaces.ts` (`placeSelector`, `isFixedState`), `unmarkedFlow` in `utils/blueprints/recipeFlow.ts` |
 | The save line's list of changes | `utils/blueprints/ownChanges.ts`, `composables/blueprints/useOwnChangeText.ts`; what a flow change was (`FLOW_OP`, `opOf`): `utils/blueprints/flowOps.ts` |
@@ -398,7 +400,15 @@ saved three times.
 "Dann" of a branch): in an own blueprint (making or editing), the "⋮" of an action step
 (`useFlowPopover` → `BlockExtras` from `useOwnSlots`, values with the prefix `x:`) offers "Zum Platz
 für eigene Schritte machen" and, in a nested list with more than one step, "Alle N Schritte von hier
-…". The menu then asks again in the same spot: "Leer lassen" (HA's `default: []`) or "Bisherige
+…". Steps that would run differently in a place keep their line, grey with the reason (review
+16.12., finding 7, `slotLockOf`; `makeSlot` refuses them too): several steps of "Gleichzeitig"
+(`parallel`) would run one after another in the place's `sequence` (`lockParallel`), and a step
+that sets a variable (`variables`, `response_variable`) would set it only inside the place, not for
+the steps after it (`lockVariables`; for "Alle" `lockVariablesAll` with the count). A variable set
+by a step inside (then/else, choose/default, sequence, parallel, repeat …, down to 64 levels, deeper
+counts as one) locks too (`lockVariablesInner`; finding 7 v2, owner: "lieber einmal zu viel
+grau"); a `variables` under `data` stays a script's. A `parallel` inside a step does not lock: in a
+place its branches still run together. One step of "Gleichzeitig" still goes. The menu then asks again in the same spot: "Leer lassen" (HA's `default: []`) or "Bisherige
 Schritte als Vorgabe" (grey with the reason when a step uses an ingredient, `keepNo`). "+ Aktion"
 offers "Platz für eigene Schritte" in every actions list; the steps there stay. The "⋮" of a place
 offers "Wieder zu festen Schritten machen", its sub naming what comes back (the default steps or
@@ -524,11 +534,18 @@ lines of open findings framed (`linesOf`), the four fields of "Identität", and 
 "Exportieren" (`downloadText`, `<file>.yaml` without the folder, `sharedFileName`). Nothing is sent to
 HomeAce's backend but the check; nothing is written.
 
-**Findings** (`core/blueprints/recipe/recipe/privateBits.ts`): fixed entity, device, area, floor and label IDs (in
+**Findings** (`core/blueprints/recipe/privateBits.ts`): fixed entity, device, area, floor and label IDs (in
 the flow, in defaults of ingredients, quoted or `states.x.y` in formulas), `person.*`, `zone.*` but
 `zone.home`, a registry ID (32 hex) under `entity_id` (device blocks keep those), helpers in place of a
 value (`at`, `after`, `before`, `above`, `below`, `state` of an input helper; R36-7: before, "Teilen" said
 "Nichts Persönliches gefunden" for `at: input_datetime.weckzeit`), `notify.mobile_app_*`, `webhook_id`, addresses (shown without query), coordinates, and
+(review 16.12., finding 4, `privateContacts.ts`) every other notify service but HA's general
+`notify.notify`, `notify.send_message`, `notify.persistent_notification` ("Eigener
+Benachrichtigungsdienst"); contacts ("Kontakt"): any text or number under `target`, `chat_id`, `to`,
+`email`, `phone_number` … inside a step's `data` (an entity ID there stays an entity), and e-mail
+addresses and phone numbers (`+49 …`, or a leading 0 and at least eight digits) in any text or words;
+the short scene step `- scene: scene.x`; an entity ID of any of HA's entity domains wherever it
+stands as a whole value (`fan.bad` under `variables`; a file name like `snapshot.jpg` is none). And
 keys: values under key names like `token` / `password` / `api_key`, keys in an address's query,
 `Bearer …`, and long runs mixing letters and digits (at least 24 characters, 4 changes between
 letters and digits, so names made of words stay out). Also the words of the blueprint and of its
@@ -627,7 +644,23 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   `!input` exactly `{ "!input": "name" }` with a name of `A-Z a-z 0-9 _ -`. Then the schema with
   allow-lists (header, `homeassistant`, inputs, sections, top keys per domain), selectors with exactly
   one kind, no input twice, no `!input` without a definition. Name, description and author are plain
-  text (tags, control and direction characters removed); `source_url` only http(s), without user,
+  text: control and direction characters removed, and only real HTML tags
+  (`core/blueprints/import/htmlTags.ts`, `stripTags`, finding 13 v2). A finding is looked for in a normalized copy (NFKC, so
+  "＜" is "<"; `&lt;` `&#60;` `&#x3c;` decoded, also without ";"; zero-width and soft hyphen
+  dropped; lower case) and cut out of the original, so the rest stays as written: "<", optional
+  "/", a tag name (letter, then letters, digits, "-") and white space, "/" or ">" right after it
+  (no space after "<": "< script>" is no tag, as for a browser); `<!--…-->`, `<!…>`, `<?…>`. One
+  without ">" on its line is a finding only when it is script, style, iframe, object, embed,
+  template, svg, math, img, link, meta, base, form or input, or an attribute with "=" follows on the
+  line (`<img src=x`, `<a href=…`; finding 13 v3); then it goes to the end of its line, else it
+  stays ("Lux<Schwelle und Bewegung", "a<b c"); script, style, iframe, object, embed and template go with
+  their content (unclosed: to the end of the text; embed then only its tag). Inside Jinja (`{{ }}`,
+  `{% %}`) only those six count. Cutting may join a new tag (`<scr<b>ipt>`): the search runs again,
+  at most `MAX_TAG_PASSES` (8) times, then every "<" and ">" goes. Stays: "Lux < 30 und Bewegung >
+  0", "a<b", "x <= 5", "<3", "<https://…>", "<mailto:…>", arrows. Every pattern is a forward scan
+  with remembered searches (the test counts the steps for 100 000 "<"); texts over 100 000
+  characters are cut first. The preview says what went, see `ImportCutNote` above;
+  `source_url` only http(s), without user,
   password, query and fragment (`storedSourceUrl`). The backend runs
   the gate again before it saves anything.
 - **HA only gets what HomeAce wrote.** The original text is never passed on: HomeAce writes the YAML
@@ -771,6 +804,22 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
 - **Listing reads an index** (`OwnHistoryIndex`): the list marks and finding the history of a copy need
   only numbers and copy paths. The file repository reads every history once, keeps that index and
   changes it with every write.
+  A history file it cannot read (empty or cut off by a power loss, or not a history) is left out
+  of the index and named in the log (`Version file "…" (automation homeace/x.yaml) cannot be read`),
+  never deleted or overwritten (review 16.12., finding 6: before, `GET /api/blueprints` answered 500
+  for every blueprint). That blueprint then lists without its version and its frozen copies as rows
+  of their own. Reading or saving its history throws `OwnHistoryBrokenError` (also for `{}` or another
+  blueprint's history inside), which `ApiExceptionFilter` answers with `409
+  BLUEPRINT_VERSIONS_BROKEN` and the file's name: the "Versionen" tab shows that reason in the row
+  style of "Datei entfernen" with "Versionsgeschichte neu beginnen" (`VersionsBrokenNote`, after
+  the app's `ConfirmDialog`), saving and deleting are refused with the same text, which names the
+  way out ("erst im Tab „Versionen“ die Versionsgeschichte neu beginnen"). The way out
+  (`OwnHistoryRestartService`, `POST /own/versions/restart`) has the repository rename the file to
+  `<name>.broken-<day>` (never deleted, never read again: it no longer ends in `.json.gz`); the next
+  look starts a new history from the main file. A frozen copy (`<stem>_v<n>.yaml`, `isCopyNameOf`)
+  of a main file whose history cannot be read gets no history of its own meanwhile: it would stand
+  apart from its blueprint for good (finding 6 v2). The demo keeps histories in memory: none is ever
+  unreadable, the restart answers `null`.
 - **Moving only forward**, and the automation's state before is kept as a version of its own first
   (`closeOpen`), so it can be brought back.
 - **Nothing stands still by a click** (owner 07.12.): a row whose required value the new version
@@ -965,7 +1014,7 @@ in (one with a formula comes back reading a variable).
   2026.12.2): newer device blocks name the entity by registry ID (32 hex) under `entity_id`. A
   blueprint whose `device_id` is an ingredient but whose registry ID stays fixed switches the old
   entity, whatever device the automation chose, and HA reports nothing. So `thingsIn` leaves the
-  device of such a block fixed (`isPinnedDeviceBlock` in `core/blueprints/recipe/recipe/recipe.ts`) and the block
+  device of such a block fixed (`isPinnedDeviceBlock` in `core/blueprints/recipe/recipe.ts`) and the block
   says "Bleibt fest auf …" (`DisplayBlock.pinnedDevice`, only while making or editing). Own
   blueprints saved before this fix can still hold the trap (device as ingredient, registry ID fixed);
   they are not changed without a word. Swapping such a block for an entity block is a later topic.
@@ -1094,7 +1143,8 @@ modes, YAML writer output (no raw NEL, LS, PS, C1), actions of a flow, form mode
 `blueprintList.spec.ts`, `components/blueprints/versions/__tests__/VersionTargetDialog.spec.ts`; backend
 `own-blueprints.service.spec.ts` (behind, version marks), `checkup-analysis.spec.ts` (behind),
 `editor.service.spec.ts` (running). Point 6: `slotSteps.spec.ts`,
-`components/blueprints/recipe/__tests__/SlotLane.spec.ts`, `FillYamlField.spec.ts`; backend
+`components/blueprints/recipe/__tests__/SlotLane.spec.ts`, `SlotLaneEditing.spec.ts` (moving between
+two steps, a description, kept folds, the event line), `FillYamlField.spec.ts`; backend
 `check/yaml-value.spec.ts`, `run-in-worker.spec.ts` (YAML in the worker), `blueprint-values.spec.ts`
 (slot shape). The demo's `demo/light_on_motion.yaml` has a YAML field ("Light settings") and a place
 for own steps ("Also do", shown as the place itself since 0.17-Fund 15, no "Nacheinander" around it).

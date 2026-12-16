@@ -1,4 +1,5 @@
 import { INPUT_TAG, type InputRef } from "./blueprintFormat";
+import { isInvisible, stripTags } from "./htmlTags";
 
 /** Reading and walking JSON trees that came from outside. */
 
@@ -98,8 +99,6 @@ export function isTemplate(value: unknown): value is string {
   return typeof value === "string" && TEMPLATE_MARK.test(value);
 }
 
-const HTML_TAG = /<[^>]*>/g;
-
 /** Half of a character pair without its other half (a lone surrogate, e.g. from the escape `\ud800`). */
 const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 
@@ -114,35 +113,31 @@ export function isWellFormedText(text: string): boolean {
   return !LONE_SURROGATE.test(text);
 }
 
-function isInvisible(character: string): boolean {
-  const code = character.codePointAt(0) ?? 0;
-  const isControl = (code < 0x20 && code !== 0x0a) || (code >= 0x7f && code < 0xa0);
-  const isZeroWidthOrMark = code >= 0x200b && code <= 0x200f;
-  const isDirection = (code >= 0x202a && code <= 0x202e) || (code >= 0x2066 && code <= 0x2069);
-
-  return isControl || isZeroWidthOrMark || isDirection || code === 0xfeff;
-}
-
 /**
- * Plain text from a foreign string for showing it: no HTML tags, no invisible or control characters
- * (line breaks stay when `isMultiline`), at most `maxLength` characters. Never markup: the frontend
- * shows it as text.
+ * Plain text from a foreign string for showing it: no real HTML tags (`stripTags`: "Lux < 30"
+ * stays), no invisible or control characters (line breaks stay when `isMultiline`), at most
+ * `maxLength` characters. Never markup: the frontend shows it as text.
  *
  * @example plainText({ text: "<b>Bad</b>licht\u202e", maxLength: 40 }) // "Badlicht"
+ * @param keepTags - Leaves the tags in, to show a text as it was next to the one taken.
  */
 export function plainText({
   text,
   maxLength,
   isMultiline = false,
+  keepTags = false,
 }: {
   text: unknown;
   maxLength: number;
   isMultiline?: boolean;
+  keepTags?: boolean;
 }): string {
   if (typeof text !== "string") return "";
   const withBreaks = text.replace(/\r\n?/g, "\n");
   const lines = isMultiline ? withBreaks : withBreaks.replace(/\n+/g, " ");
-  const visible = [...lines.replace(HTML_TAG, "")].filter((character) => !isInvisible(character));
+  const visible = [...(keepTags ? lines : stripTags(lines).text)].filter(
+    (character) => !isInvisible(character),
+  );
   const trimmed = visible.join("").trim();
 
   return [...trimmed].slice(0, maxLength).join("");

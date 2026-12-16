@@ -13,6 +13,7 @@ import type {
 import { flashElement } from "@/utils/flash";
 import { dropTargets, type DropTarget } from "@/utils/flow/dropTargets";
 import { shortText } from "@/utils/flow/foldState";
+import { insertPlaceAt, type InsertLine } from "@/utils/flow/insertPlace";
 import { isIntoItself, isSamePlace, landedId, type BlockMove } from "@/utils/flow/moveBlock";
 
 import type { DropSign } from "./useFlowEntityDrop";
@@ -30,9 +31,6 @@ import {
 type DraggedBlock = { owner: symbol; block: DisplayBlock };
 const dragged = shallowRef<DraggedBlock | null>(null);
 
-/** Where the line between two blocks stands, in the window's coordinates. */
-export type InsertLine = { left: number; top: number; width: number };
-
 type FlowBlockDropOptions = {
   flow: Ref<DisplayFlow | null>;
   isEditable: Ref<boolean>;
@@ -44,6 +42,8 @@ type FlowBlockDropOptions = {
   folds: Pick<FlowFolds, "dwellOver" | "endDwell" | "isFolded">;
   /** The name of a section's list as the flow shows it ("Dann", "Ablauf", a place's name). */
   sectionTitle: (section: BlockSection) => string;
+  /** The id a block has on the page, where it differs from its id in the flow (a lane's steps). */
+  blockId?: (id: string) => string;
 };
 
 /** A section's list a block of the wrong kind refuses with, by the block's and the list's kind. */
@@ -71,6 +71,7 @@ const placeOf = (block: DisplayBlock): BlockMove["from"] => ({
  */
 export function useFlowBlockDrop(options: FlowBlockDropOptions) {
   const { flow, isEditable, emitChange, openMenu, folds, sectionTitle } = options;
+  const blockId = options.blockId ?? ((id: string): string => id);
   const { t } = useI18n();
   /** This flow: a block of another flow (another place of a blueprint) never lands here. */
   const owner = Symbol("flow");
@@ -149,42 +150,6 @@ export function useFlowBlockDrop(options: FlowBlockDropOptions) {
     folds.endDwell();
   }
 
-  /** The blocks of this list among the children of its element (a choose option shows two). */
-  function blocksOf(list: HTMLElement, target: DropTarget): HTMLElement[] {
-    const prefix = `${target.listPath.join(".")}.`;
-    return [...list.children].filter((child): child is HTMLElement => {
-      const id = child instanceof HTMLElement ? child.dataset.blockId : undefined;
-      return id !== undefined && id.startsWith(prefix) && !id.slice(prefix.length).includes(".");
-    });
-  }
-
-  /** The place under the pointer: before the first block whose middle is below it. */
-  function indexAt({ list, target, y }: { list: HTMLElement; target: DropTarget; y: number }): {
-    index: number;
-    line: InsertLine;
-  } {
-    const blocks = blocksOf(list, target);
-    const box = list.getBoundingClientRect();
-    const at = blocks.findIndex((block) => {
-      const own = block.getBoundingClientRect();
-      return y < own.top + own.height / 2;
-    });
-    const index = at < 0 ? target.count : Number(blocks[at]?.dataset.blockId?.split(".").at(-1));
-
-    let top = box.top + 2;
-    const next = at < 0 ? null : blocks[at];
-    const before = at < 0 ? blocks.at(-1) : blocks[at - 1];
-    if (next && before) {
-      top = (before.getBoundingClientRect().bottom + next.getBoundingClientRect().top) / 2;
-    } else if (next) top = next.getBoundingClientRect().top - 4;
-    else if (before) top = before.getBoundingClientRect().bottom + 4;
-
-    return {
-      index: Number.isFinite(index) ? index : target.count,
-      line: { left: box.left, top: Math.round(top - 1.5), width: Math.max(40, box.width) },
-    };
-  }
-
   /** Grey at the pointer, with the section that speaks for it. */
   function refuse(text: string, section: BlockSection | null): DropStatus {
     hoverKey.value = null;
@@ -223,7 +188,12 @@ export function useFlowBlockDrop(options: FlowBlockDropOptions) {
     }
     if (isInSelf(block, target)) return refuse(t("flow.move.why.self"), target.root);
 
-    const at = indexAt({ list, target, y: point.y });
+    const at = insertPlaceAt({
+      list,
+      prefix: blockId(`${target.listPath.join(".")}.`),
+      count: target.count,
+      y: point.y,
+    });
     if (isSamePlace(moveOf(block, target, at.index))) {
       return refuse(t("flow.move.why.same"), target.root);
     }
@@ -291,7 +261,7 @@ export function useFlowBlockDrop(options: FlowBlockDropOptions) {
 
     void nextTick(() => {
       const landed = (scope ?? document).querySelector<HTMLElement>(
-        `[data-block-id="${CSS.escape(id)}"]`,
+        `[data-block-id="${CSS.escape(blockId(id))}"]`,
       );
       landed?.scrollIntoView({ block: "nearest", behavior: "smooth" });
       flashElement(landed);

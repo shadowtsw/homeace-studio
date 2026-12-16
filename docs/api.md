@@ -658,9 +658,10 @@ HA validates it and reloads the flow. For automations the `id` is always set to 
 - `400 VALIDATION_FAILED` with `fields` (`config.actions.0.alias`: `MAX_LENGTH`, `INVALID_VALUE` for a
   line break, `IS_STRING`) when a block's description (HA's `alias` of a trigger, condition or action,
   0.17.0 Fund 17) is new or changed and is no single line of at most 100 characters
-  (`core/flow/descriptions.ts`). One HA already has (running or in its file) stays as it is, wherever
-  its block moved. The flow's own `alias` (its name) and values inside `data`, `target`, `variables` are
-  no descriptions. Nothing is written.
+  (`core/flow/descriptions.ts`); a number is taken, as HA makes it text. One HA already has (running
+  or in its file) stays as it is, whatever its value (compared as JSON), wherever its block moved. The
+  flow's own `alias` (its name) and values inside `data`, `event_data`, `options`, `target`,
+  `variables` are no descriptions (review 16.12., finding 20). Nothing is written.
 
 ## Template helpers: /api/helpers/templates
 
@@ -1090,7 +1091,9 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   `exists` says the first proposal was taken; then `existingPath` names it (for "Ersetzen", asked first),
   with `existingSourceUrl` ("" when it names none) and `existingLooks` (null when unreadable).
   `reservedFolder` (`homeassistant` / `homeace`): the author names Home Assistant's folder or the
-  one of own blueprints, so `suggestedPath` is in `imported/`. `actions`: `{ actions: [{ action, source, isPowerful,
+  one of own blueprints, so `suggestedPath` is in `imported/`. `text`: `{ name, description, author,
+  cut? }` as plain text; `cut` `{ count, before, after }` only when names or descriptions lost a real
+  HTML tag (core `cutTextsOf`, `stripTags`). `actions`: `{ actions: [{ action, source, isPowerful,
   count, paths, inputs }], hiddenCount }`, what the blueprint calls (`source` `fixed` / `template` /
   `input` / `steps`; `paths` in `recipe.flow`, `inputs` whose default calls it), written powerful
   names first, all templates as one entry (core `flowActions`). `looks`: the lines of "Schau drauf"
@@ -1132,7 +1135,7 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   Empty values are left out, so HA takes the default. The descriptions of the steps in a place are
   checked as for `PUT /api/editor/flows` (`400 VALIDATION_FAILED`, field `values.<key>.<path>.alias`);
   one the blueprint gives as default stays (`requirePlaceDescriptions` in `editor/descriptions.ts`,
-  review 16.12., finding 11). Values in `move` and `adopt` below are not checked for this yet.
+  review 16.12., finding 11).
   A required value missing: `422 BLUEPRINT_VALUES_MISSING`, one problem `missing` per input. A value
   that does not fit (a lamp as motion sensor, out of range) only warns: `warnings: [{ key, problems }]`
   (core `VALUE_PROBLEM`). `isPlaced` is `false` when HA refused area or labels; the flow stays.
@@ -1186,6 +1189,17 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
 - `GET /api/blueprints/own/behind?domain&path` → `[{ entityId, number, missing, unused }]` for each
   automation on an older version (a frozen copy): the version it runs on, and, against the newest,
   the same `missing` / `unused` as `/own/plan`. Saves no blueprint.
+- **A version file that cannot be read** (empty, cut off, no gzip, no history of this blueprint
+  inside): every call that needs the history (`/own/versions`, `/own/version`, `/own/behind`,
+  `/own/plan`, `PUT /own`, moving, adopting, deleting, and a frozen copy of it that would get a
+  history of its own) answers `409 BLUEPRINT_VERSIONS_BROKEN` with `params.file` (the file's name
+  in `blueprint-versions`). Nothing overwrites it (review 16.12., finding 6 v2).
+- `POST /api/blueprints/own/versions/restart` `{ domain, path }` ("Versionsgeschichte neu beginnen")
+  keeps an unreadable version file aside as `<name>.broken-<YYYY-MM-DD>` (`-2`, `-3` … on the same
+  day), never deletes it; the next call starts a new history from the main file as it is
+  (`BLUEPRINT_VERSIONS_RESTARTED`) → `{ keptAs }`, `null` when the history could be read or was not
+  there (nothing changes; always in the demo). The file name comes from the repository, never from
+  the request; `400 BLUEPRINT_PATH_INVALID` for a path HomeAce may not write in `homeace/`.
 - **Note: these three GETs can write.** `/own/versions`, `/own/version` and `/own/behind` read the
   version history of an own main file (`requireMainHistory`). An own blueprint without one (made
   outside HomeAce, or before HomeAce kept versions) gets its history file on the first such call,
@@ -1225,7 +1239,7 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   umstellen", after "Blueprint daraus machen") → `{ warnings, isSame }` (`BLUEPRINT_ADOPTED`). Values
   are checked like `POST /api/blueprints/flows`, the descriptions of own steps in a place too (one the
   flow already has stays; finding 11); then what the blueprint makes with them is compared
-  with the flow as it is (`core/blueprints/recipe/recipe/adopt.ts`, without id, alias, description). A different
+  with the flow as it is (`core/blueprints/recipe/adopt.ts`, without id, alias, description). A different
   flow is refused with `409 BLUEPRINT_ADOPT_DIFFERS` unless `allowDifferent` is true. The state
   before is kept as a version; id, alias and description stay, area, labels and folder live in HA's
   registries; saved three times like a move. `400 BLUEPRINT_ALREADY_USED` for a flow already on a

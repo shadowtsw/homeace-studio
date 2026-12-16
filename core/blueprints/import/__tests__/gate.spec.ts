@@ -175,7 +175,7 @@ describe("checkBlueprint", () => {
     expect(result.isOk).toBe(true);
     if (!result.isOk) return;
     expect(result.text.name).toBe("Motion light");
-    expect(result.text.description).toBe("alert(1)Line one\nLine two");
+    expect(result.text.description).toBe("Line one\nLine two");
     expect(result.blueprint.sourceUrl).toBe("");
   });
 });

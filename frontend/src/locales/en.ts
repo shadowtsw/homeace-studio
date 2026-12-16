@@ -1928,6 +1928,7 @@ const en: MessageSchema = {
       optionalWord: "optional",
       author: "Author",
       authorHint: "Goes into the file when you share it. Stays empty unless you type something.",
+      tagsStripped: "Saved without HTML tags: “{text}”",
       source: "Source (link)",
       sourcePlaceholder: "https://… (optional)",
       sourceHint: "Where others find it, e.g. your GitHub. http or https only.",
@@ -2032,6 +2033,14 @@ const en: MessageSchema = {
         makeSub: "Asks next: leave it empty (standard) or keep the steps so far as the default",
         makeAll: "Make all {count} steps here one place",
         makeAllSub: "One place for the whole branch",
+        lockParallel:
+          "Not possible here: the steps run at the same time. In a place they would run one after another.",
+        lockVariables:
+          "Not possible here: this step sets a variable. In a place it would only hold there, not for the steps after it.",
+        lockVariablesInner:
+          "Not possible here: a step inside it sets a variable. In a place it would only hold there, not for the steps after it.",
+        lockVariablesAll:
+          "Not possible here: one of the steps sets a variable. In a place it would only hold there, not for the steps after it. | Not possible here: {count} of the steps set variables. In a place they would only hold there, not for the steps after them.",
         askTitle: "Place “{name}”",
         askHeading: "When an automation puts nothing in",
         empty: "Leave empty",
@@ -2275,6 +2284,12 @@ const en: MessageSchema = {
       keepNote: "Versions an automation runs on are always kept; of the others, the last {max}.",
       copyUnused: "Version {number} is no longer used. Its file is still in Home Assistant.",
       removeCopy: "Remove file",
+      restart: "Start version history anew",
+      restartTitle: "Start the version history anew?",
+      restartText:
+        "The damaged file stays next to it under a new name, nothing is deleted. The blueprint starts with its current state as version 1; HomeAce no longer shows the older versions afterwards. Frozen copies and the automations on them keep running.",
+      restartConfirm: "Start anew",
+      restarted: "Version history started anew. The damaged file is kept next to it.",
       noUsers: "no automation",
       users: "1 automation | {count} automations",
       ownFile: "own file {file}",
@@ -2437,6 +2452,11 @@ const en: MessageSchema = {
         "A blueprint with this name exists already. Saved as a copy, the current one stays as it is.",
       ownSameName:
         "One of your own blueprints has the same name. This one is added under “Imported”, yours stays as it is.",
+      cut: {
+        title: "Without HTML tags.",
+        text: "To keep you safe, HomeAce takes names and descriptions without HTML tags, here in one text. | To keep you safe, HomeAce takes names and descriptions without HTML tags, here in {count} texts.",
+        example: "For example, “{before}” becomes “{after}”.",
+      },
       source: {
         stored: "Saved as the source: {url} (without user, query and fragment)",
         none: "No source link saved",
@@ -2497,6 +2517,8 @@ const en: MessageSchema = {
         person: "Person",
         zone: "Zone",
         phone: "Phone",
+        notify: "Own notification service",
+        contact: "Contact (e-mail, number, chat ID)",
         webhook: "Webhook ID",
         url: "Address",
         coordinates: "Coordinates",
