@@ -90,7 +90,7 @@ describe("slotLockOf", () => {
   });
 
   it("leaves a script's own variables under data alone", () => {
-    const steps = VARIABLES[0]?.then.slice(2) ?? [];
+    const steps = VARIABLES[0]?.then?.slice(2) ?? [];
     expect(slotLockOf({ listPath: "actions.0.then", steps })).toBeNull();
   });
 });
