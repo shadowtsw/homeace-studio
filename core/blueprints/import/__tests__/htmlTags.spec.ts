@@ -40,6 +40,14 @@ const STAYS: string[] = [
   "&lt; 5",
   "AT&T und &amp;",
   `${FULL_LT}3`,
+  // Finding 13 v3: without its ">" only a dangerous name or an attribute with "=" is a finding
+  "a<b c",
+  "Lux<Schwelle und Bewegung",
+  "x<y oder z",
+  "</b ohne Ende",
+  "Wert<b = c",
+  `Zeile 1 <i oben${LINE}Zeile 2`,
+  `Lux<Schwelle${LINE}a=b>`,
 ];
 
 const REMOVED: [string, string][] = [
@@ -79,8 +87,15 @@ const REMOVED: [string, string][] = [
   ["<?xml version='1.0'?>Start", "Start"],
   ["Text <script src=x", "Text "],
   ["<script>nie geschlossen", ""],
-  ["a<b c", "a"],
-  [`Zeile 1 <i oben${LINE}Zeile 2`, `Zeile 1 ${LINE}Zeile 2`],
+  ["<img src=x onerror=alert(1)", ""],
+  ["Bild <img oben", "Bild "],
+  ["<svg onload=alert(1)", ""],
+  ["<svg/onload=alert(1)", ""],
+  ["Text <a href='https://x.y' und mehr", "Text "],
+  ["<div onclick=alert(1) und mehr", ""],
+  ["<b class = 'x'", ""],
+  [`Zeile 1 <div x data-a="1"${LINE}Zeile 2`, `Zeile 1 ${LINE}Zeile 2`],
+  ["</script und mehr", ""],
   [`<!-- offen${LINE}weiter`, `${LINE}weiter`],
   ["{{ 1 }}<b>x</b>", "{{ 1 }}x"],
   ["{{ '<script>' }}", "{{ '"],
@@ -130,6 +145,9 @@ describe("stripTags: limits", () => {
     ["<!x", 30_000],
     [`<b${LINE}`, 30_000],
     ["</b <i ", 15_000],
+    ["<b a ", 20_000],
+    ["<b a= ", 15_000],
+    ["<b =", 30_000],
   ])("stays linear for %j repeated %i times", (piece, times) => {
     const text = piece.repeat(times);
     const result = stripTags(text);

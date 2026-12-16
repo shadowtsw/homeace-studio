@@ -10,7 +10,10 @@
  *
  * A finding: "<", an optional "/", a tag name (a letter, then letters, digits, "-") and after it
  * white space, "/" or ">" (no space after "<": `< script>` is no tag, as for a browser); also
- * `<!--…-->`, `<!…>` and `<?…>`. One without its ">" goes to the end of its line. script, style,
+ * `<!--…-->`, `<!…>` and `<?…>`. One without its ">" on its line (finding 13 v3) is a finding
+ * only when its name is one of `UNCLOSED_TAGS` or an attribute with "=" follows on the line
+ * (`<img src=x`, `<a href=…`); it then goes to the end of its line, else it stays ("Lux<Schwelle
+ * und Bewegung", "a<b c"). script, style,
  * iframe, object, embed and template go with their content (to the end of the text when they are
  * not closed, embed then only its tag); of the others only the tag. Inside Jinja only those six
  * count. Cutting may join a new tag (`<scr<b>ipt>`), so the search runs again until nothing is
@@ -18,6 +21,8 @@
  *
  * Every pattern is a plain scan: each character is looked at a fixed number of times per pass.
  */
+
+import { createSearch, type Search } from "./tagSearch";
 
 /** Longer texts are cut to this before anything else (the gate refuses longer ones anyway). */
 export const MAX_TAG_INPUT = 100_000;
@@ -32,6 +37,19 @@ const CONTENT_TAGS: ReadonlySet<string> = new Set([
   "object",
   "embed",
   "template",
+]);
+
+/** Tags that are a finding even without their ">" and without an attribute (finding 13 v3). */
+const UNCLOSED_TAGS: ReadonlySet<string> = new Set([
+  ...CONTENT_TAGS,
+  "svg",
+  "math",
+  "img",
+  "link",
+  "meta",
+  "base",
+  "form",
+  "input",
 ]);
 
 /** The one of them that is complete without an end tag. */
@@ -201,38 +219,6 @@ function findTags(text: string): { found: [number, number][]; steps: number } {
   return { found, steps: steps + search.count() };
 }
 
-type Search = {
-  /** First place of `needle` at or after `from`, or -1. */
-  find: (needle: string, from: number) => number;
-  /** The end of the line `from` is in (its line break, or the text's end). */
-  lineEnd: (from: number) => number;
-  count: () => number;
-};
-
-/**
- * Searches that remember their last answer: the scan only moves forward, so each needle is looked
- * for at most once per place it is found, and once more when it is not there any more.
- */
-function createSearch(text: string): Search {
-  const last = new Map<string, { from: number; at: number }>();
-  let searches = 0;
-
-  const find = (needle: string, from: number): number => {
-    const known = last.get(needle);
-    if (known && known.from <= from && (known.at === -1 || known.at >= from)) return known.at;
-    searches += 1;
-    const at = text.indexOf(needle, from);
-    last.set(needle, { from, at });
-    return at;
-  };
-  const lineEnd = (from: number): number => {
-    const at = find("\n", from);
-    return at === -1 ? text.length : at;
-  };
-
-  return { find, lineEnd, count: () => searches };
-}
-
 /** Where the finding starting with the "<" at `start` ends, or -1 when it is none. */
 function tagEnd(text: string, start: number, isInJinja: boolean, search: Search): number {
   /** Just after the next ">" on this line, or the line's end. */
@@ -261,7 +247,15 @@ function tagEnd(text: string, start: number, isInJinja: boolean, search: Search)
   const isContent = CONTENT_TAGS.has(name);
   if (isInJinja && !isContent) return -1;
 
-  const end = after === ">" ? nameEnd + 1 : closeOf(nameEnd);
+  const gt = after === ">" ? nameEnd : search.find(">", nameEnd);
+  const lineEnd = search.lineEnd(nameEnd);
+  if (gt === -1 || gt > lineEnd) {
+    // Without its ">": only a dangerous name or an attribute with "=" makes it a finding
+    const assignment = search.assignment(nameEnd);
+    const hasAssignment = assignment !== -1 && assignment < lineEnd;
+    if (!UNCLOSED_TAGS.has(name) && !hasAssignment) return -1;
+  }
+  const end = gt !== -1 && gt <= lineEnd ? gt + 1 : lineEnd;
   if (isEnd || !isContent) return end;
 
   const closing = search.find(`</${name}`, end);

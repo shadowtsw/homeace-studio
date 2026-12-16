@@ -628,7 +628,10 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   dropped; lower case) and cut out of the original, so the rest stays as written: "<", optional
   "/", a tag name (letter, then letters, digits, "-") and white space, "/" or ">" right after it
   (no space after "<": "< script>" is no tag, as for a browser); `<!--…-->`, `<!…>`, `<?…>`. One
-  without ">" goes to the end of its line; script, style, iframe, object, embed and template go with
+  without ">" on its line is a finding only when it is script, style, iframe, object, embed,
+  template, svg, math, img, link, meta, base, form or input, or an attribute with "=" follows on the
+  line (`<img src=x`, `<a href=…`; finding 13 v3); then it goes to the end of its line, else it
+  stays ("Lux<Schwelle und Bewegung", "a<b c"); script, style, iframe, object, embed and template go with
   their content (unclosed: to the end of the text; embed then only its tag). Inside Jinja (`{{ }}`,
   `{% %}`) only those six count. Cutting may join a new tag (`<scr<b>ipt>`): the search runs again,
   at most `MAX_TAG_PASSES` (8) times, then every "<" and ">" goes. Stays: "Lux < 30 und Bewegung >
