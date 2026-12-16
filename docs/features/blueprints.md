@@ -149,7 +149,8 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | The order of the ingredients (Fund 22): tiles dragged within their group, "Nach vorne / Nach hinten" in a tile's menu | `useRecipePlaces.ts` (zones per group, line, menu), `RecipeCard.vue` (`data-reorder-group`), `utils/blueprints/tileOrder.ts` (place under the pointer, the move), `core/blueprints/recipe/recipe/ownEdit.ts` (`moveIngredient`), `ownBlueprintStore.moveTile` |
 | Editing on the recipe page: drag zones, "Fest eingestellt", window with mode switch, context menu on places | `RecipeView.vue` with `composables/blueprints/useRecipePlaces.ts` (modes, dragging, context menu) and `useRecipeFlowEdit.ts` (flow editor: changes, "Welche Zutat?", "Wert ändern"), `RecipeCard.vue`, `FixedTile.vue`, `IngredientWindow.vue`, `utils/blueprints/placeMenu.ts` |
 | Fixed values in the flow (chips with an editor; a value with two kinds as its fixed kind, R36-6: "unter 30" → number, "um 07:00:00" → time, several times and "ist / ist nicht" stay fixed; for a state the value editor of the recipe page says why, `isFixedState` → `FlowView` → `ChipEditorPopover` `note`, owner 13.12.), marker flow back to `!input` | `utils/blueprints/ownPlaces.ts` (`placeSelector`, `isFixedState`), `unmarkedFlow` in `utils/blueprints/recipeFlow.ts` |
-| The save line's list of changes | `utils/blueprints/ownChanges.ts`, `composables/blueprints/useOwnChangeText.ts` |
+| The save line's list of changes | `utils/blueprints/ownChanges.ts`, `composables/blueprints/useOwnChangeText.ts`; what a flow change was (`FLOW_OP`, `opOf`): `utils/blueprints/flowOps.ts` |
+| Paths a draft knows (missing fixed values, places of fixed ingredients) kept on their step through a change | `utils/blueprints/followPlaces.ts` (in `ownBlueprintStore`: `changeFlow`, `makeSlotAt`, `unmakeSlotAt`) |
 | The card "Identität" (name, explanation, author, source) in B and on every own blueprint | `components/blueprints/OwnIdentityCard.vue`, `editIdentity` in `stores/ownBlueprintStore.ts` |
 | "Blueprint teilen": the page, its state (open, decisions, check, jump), where a finding is changed, framed lines | `components/blueprints/BlueprintShare.vue` (button in `BlueprintDetail.vue`, shown by `StudioDetail.vue`), `stores/blueprintShareStore.ts`, `utils/blueprints/shareBits.ts`, `goTo` in `RecipeView.vue`, `utils/downloadText.ts` |
 | Versions (package 6): list per blueprint, the move dialog's state, moving, "Wert eintragen …", "Datei entfernen" with "Rückgängig" (`restoreCopies`) | `stores/blueprintVersionsStore.ts` |
@@ -1022,6 +1023,14 @@ in (one with a formula comes back reading a variable).
   option"). HA validates selectors on save; HomeAce shows HA's answer.
 - **`trigger_variables` take fixed values only** (HA 2026.12): a bridge there is fine, a formula is
   not; `valueModesAt` says so per place.
+- **What a draft knows by path moves with its step** (review 16.12., finding 2): `OwnDraft.missing`
+  (fixed values still without a value: "1 fester Wert fehlt", saving locked) and the places of an
+  ingredient made fixed (`was`) are paths of the flow. A step moved, deleted, added or copied, or a
+  place for own steps made or undone, shifts them; dropping the list made saving free and wrote
+  `brightness_pct: null`. `followPlaces` (`utils/blueprints/followPlaces.ts`) puts a mark of its own
+  at each such path, runs the change, reads the paths back where the marks went and puts the values
+  back (also in steps that left the flow); a mark that left with its step drops out, a copied step
+  keeps both. A value typed in (`set`) ends a missing one, an empty one does not.
 
 ## Tests
 

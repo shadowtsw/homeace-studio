@@ -45,6 +45,8 @@ import { blueprintKey } from "@/utils/blueprints/blueprintList";
 import { thingListKey } from "@/utils/blueprints/ingredientText";
 import { modeOf } from "@/utils/blueprints/ownChanges";
 import { markedFlow, markOf, targetKeysOf, unmarkedFlow } from "@/utils/blueprints/recipeFlow";
+import { FLOW_OP, opOf, type FlowOp } from "@/utils/blueprints/flowOps";
+import { followPlaces } from "@/utils/blueprints/followPlaces";
 import { thingIdOf, thingName, thingNames } from "@/utils/blueprints/thingNames";
 import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
 import { applyFlowChange } from "@/utils/flow/flowChanges";
@@ -59,21 +61,6 @@ import { useSettingsStore } from "./settingsStore";
 
 /** The longest change text the backend keeps with a version. */
 const NOTE_MAX_LENGTH = 500;
-
-/** What happened to the flow, for the save line ("Schritt gelöscht", "Schritt verschoben"). */
-export const FLOW_OP = {
-  added: "added",
-  moved: "moved",
-  duplicated: "duplicated",
-  toggled: "toggled",
-  removed: "removed",
-  value: "value",
-  /** Steps became a place for own steps, or a new one was added (0.17-Fund 15). */
-  slot: "slot",
-  /** A place for own steps became fixed steps again (0.17-Fund 15). */
-  unslot: "unslot",
-} as const;
-export type FlowOp = (typeof FLOW_OP)[keyof typeof FLOW_OP];
 
 /** An ingredient made fixed: brought back with its key, name and words when a place opens again. */
 type Fixed = { ingredient: Ingredient; paths: string[] };
@@ -370,22 +357,21 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
       setRunMode(draft, String(change.value));
       return [];
     }
-    const recipe = plainCopy(draft.recipe);
-    const before = keysInUse(recipe);
-    const config = applyFlowChange({ config: markedFlow(recipe), change: plainCopy(change) });
-    const changed = { ...recipe, flow: unmarkedFlow(config, targetKeysOf(recipe)) };
-    const cleaned = dropUnused(changed, before);
-    draft.recipe = cleaned.recipe;
-    if (change.type === "set") {
-      const path = change.path.join(".");
-      if (change.value !== undefined && change.value !== null && change.value !== "") {
-        draft.missing = draft.missing.filter((item) => item !== path);
-      }
-    } else {
-      draft.missing = [];
-    }
+    const before = keysInUse(draft.recipe);
+    const apply = (recipe: Recipe) => {
+      const config = applyFlowChange({ config: markedFlow(recipe), change: plainCopy(change) });
+      const changed = { ...recipe, flow: unmarkedFlow(config, targetKeysOf(recipe)) };
+      const cleaned = dropUnused(changed, before);
+      return { recipe: cleaned.recipe, out: cleaned.dropped };
+    };
     draft.ops = [...draft.ops, opOf(change)];
-    return cleaned.dropped;
+    // A missing fixed value stays on its step when steps move (review 16.12., 2); a set moves none
+    if (change.type !== "set") return followPlaces(draft, apply) ?? [];
+    const done = apply(plainCopy(draft.recipe));
+    draft.recipe = done.recipe;
+    const path = change.path.join(".");
+    if (!isEmptyValue(change.value)) draft.missing = draft.missing.filter((item) => item !== path);
+    return done.out;
   }
 
   /**
@@ -404,24 +390,6 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     draft.recipe = recipe;
   }
 
-  function opOf(change: FlowChange): FlowOp {
-    switch (change.type) {
-      case "insert":
-        return FLOW_OP.added;
-      case "move":
-      case "moveTo":
-        return FLOW_OP.moved;
-      case "duplicate":
-        return FLOW_OP.duplicated;
-      case "toggle":
-        return FLOW_OP.toggled;
-      case "remove":
-        return FLOW_OP.removed;
-      default:
-        return FLOW_OP.value;
-    }
-  }
-
   /**
    * "Zum Platz für eigene Schritte machen" (`count` steps from `from`) and "+ Aktion → Platz für
    * eigene Schritte" (`count` 0), 0.17-Fund 15. Answers the place's key and the ingredients that left
@@ -431,21 +399,22 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     draft: OwnDraft,
     wanted: { listPath: ConfigPath; from: number; count: number; name: string; keepSteps: boolean },
   ): { key: string; dropped: Ingredient[] } | null {
-    const recipe = plainCopy(draft.recipe);
-    const before = keysInUse(recipe);
+    const before = keysInUse(draft.recipe);
     // Switching the automation over later: the place gets the steps it had, with its values
     const values = fresh.value === draft ? adoptValues(fresh.value) : null;
-    const made = makeSlot(recipe, { ...wanted, listPath: wanted.listPath.join(".") });
-    if (!made.isOk) return null;
-    const cleaned = dropUnused(made.recipe, before);
-    draft.recipe = cleaned.recipe;
-    draft.missing = [];
+    const made = followPlaces(draft, (recipe, restore) => {
+      const slot = makeSlot(recipe, { ...wanted, listPath: wanted.listPath.join(".") });
+      if (!slot.isOk) return null;
+      const { recipe: kept, dropped } = dropUnused(slot.recipe, before);
+      return { recipe: kept, out: { key: slot.key, steps: restore(slot.steps), dropped } };
+    });
+    if (made === null) return null;
     draft.ops = [...draft.ops, FLOW_OP.slot];
     const filled = values && made.steps.length > 0 ? withValues(made.steps, values) : null;
     if (fresh.value === draft && filled !== null) {
       fresh.value.thingValues = { ...fresh.value.thingValues, [made.key]: filled };
     }
-    return { key: made.key, dropped: cleaned.dropped };
+    return { key: made.key, dropped: made.dropped };
   }
 
   /**
@@ -456,12 +425,14 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     draft: OwnDraft,
     { listPath, index }: { listPath: ConfigPath; index: number },
   ): { key: string; steps: Raw[] } | null {
-    const recipe = plainCopy(draft.recipe);
-    const before = keysInUse(recipe);
-    const change = unmakeSlot(recipe, { listPath: listPath.join("."), index });
-    if (!change.isOk) return null;
-    draft.recipe = dropUnused(change.recipe, before).recipe;
-    draft.missing = [];
+    const before = keysInUse(draft.recipe);
+    const change = followPlaces(draft, (recipe, restore) => {
+      const back = unmakeSlot(recipe, { listPath: listPath.join("."), index });
+      if (!back.isOk) return null;
+      const out = { key: back.key, steps: restore(back.steps) };
+      return { recipe: dropUnused(back.recipe, before).recipe, out };
+    });
+    if (change === null) return null;
     draft.ops = [...draft.ops, FLOW_OP.unslot];
     if (fresh.value === draft) {
       const { [change.key]: _gone, ...rest } = fresh.value.thingValues;
