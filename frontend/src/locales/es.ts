@@ -2454,6 +2454,11 @@ const es: MessageSchema = {
         "Ya existe un blueprint con este nombre. Guardado como copia, el actual se queda como está.",
       ownSameName:
         "Uno de tus blueprints propios se llama igual. Este se añade en «Importados», el tuyo se queda como está.",
+      cut: {
+        title: "Sin corchetes angulares.",
+        text: "Por seguridad, HomeAce toma los nombres y descripciones sin lo que hay entre < y >, aquí en un texto. | Por seguridad, HomeAce toma los nombres y descripciones sin lo que hay entre < y >, aquí en {count} textos.",
+        example: "Por ejemplo, «{before}» pasa a ser «{after}».",
+      },
       source: {
         stored: "Guardado como fuente: {url} (sin usuario, consulta ni fragmento)",
         none: "No se guarda ningún enlace de origen",

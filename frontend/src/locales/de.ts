@@ -2461,6 +2461,11 @@ export default {
         "Eine Blueprint mit diesem Namen gibt es schon. Als Kopie gespeichert bleibt die bisherige, wie sie ist.",
       ownSameName:
         "Eine eigene Blueprint heißt genauso. Diese kommt unter „Importiert“ dazu, deine eigene bleibt, wie sie ist.",
+      cut: {
+        title: "Ohne spitze Klammern.",
+        text: "Zum Schutz übernimmt HomeAce Namen und Beschreibungen ohne alles zwischen < und >, hier in einem Text. | Zum Schutz übernimmt HomeAce Namen und Beschreibungen ohne alles zwischen < und >, hier in {count} Texten.",
+        example: "Zum Beispiel wird „{before}“ zu „{after}“.",
+      },
       source: {
         stored: "Als Quelle gespeichert: {url} (ohne Benutzer, Query und Fragment)",
         none: "Kein Quell-Link gespeichert",

@@ -100,6 +100,11 @@ export function isTemplate(value: unknown): value is string {
 
 const HTML_TAG = /<[^>]*>/g;
 
+/** A part `plainText` drops: everything from a `<` to the next `>` (a lone one stays). */
+export function hasTag(text: unknown): text is string {
+  return typeof text === "string" && /<[^>]*>/.test(text);
+}
+
 /** Half of a character pair without its other half (a lone surrogate, e.g. from the escape `\ud800`). */
 const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 
@@ -129,20 +134,25 @@ function isInvisible(character: string): boolean {
  * shows it as text.
  *
  * @example plainText({ text: "<b>Bad</b>licht\u202e", maxLength: 40 }) // "Badlicht"
+ * @param keepTags - Leaves `<…>` in, to show a text as it was next to the one taken.
  */
 export function plainText({
   text,
   maxLength,
   isMultiline = false,
+  keepTags = false,
 }: {
   text: unknown;
   maxLength: number;
   isMultiline?: boolean;
+  keepTags?: boolean;
 }): string {
   if (typeof text !== "string") return "";
   const withBreaks = text.replace(/\r\n?/g, "\n");
   const lines = isMultiline ? withBreaks : withBreaks.replace(/\n+/g, " ");
-  const visible = [...lines.replace(HTML_TAG, "")].filter((character) => !isInvisible(character));
+  const visible = [...(keepTags ? lines : lines.replace(HTML_TAG, ""))].filter(
+    (character) => !isInvisible(character),
+  );
   const trimmed = visible.join("").trim();
 
   return [...trimmed].slice(0, maxLength).join("");

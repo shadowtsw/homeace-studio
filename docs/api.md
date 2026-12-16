@@ -1090,7 +1090,9 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   `exists` says the first proposal was taken; then `existingPath` names it (for "Ersetzen", asked first),
   with `existingSourceUrl` ("" when it names none) and `existingLooks` (null when unreadable).
   `reservedFolder` (`homeassistant` / `homeace`): the author names Home Assistant's folder or the
-  one of own blueprints, so `suggestedPath` is in `imported/`. `actions`: `{ actions: [{ action, source, isPowerful,
+  one of own blueprints, so `suggestedPath` is in `imported/`. `text`: `{ name, description, author,
+  cut? }` as plain text; `cut` `{ count, before, after }` only when names or descriptions lost a part
+  between `<` and `>` (core `cutTextsOf`). `actions`: `{ actions: [{ action, source, isPowerful,
   count, paths, inputs }], hiddenCount }`, what the blueprint calls (`source` `fixed` / `template` /
   `input` / `steps`; `paths` in `recipe.flow`, `inputs` whose default calls it), written powerful
   names first, all templates as one entry (core `flowActions`). `looks`: the lines of "Schau drauf"

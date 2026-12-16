@@ -2429,6 +2429,11 @@ const en: MessageSchema = {
         "A blueprint with this name exists already. Saved as a copy, the current one stays as it is.",
       ownSameName:
         "One of your own blueprints has the same name. This one is added under “Imported”, yours stays as it is.",
+      cut: {
+        title: "Without angle brackets.",
+        text: "To keep you safe, HomeAce takes names and descriptions without anything between < and >, here in one text. | To keep you safe, HomeAce takes names and descriptions without anything between < and >, here in {count} texts.",
+        example: "For example, “{before}” becomes “{after}”.",
+      },
       source: {
         stored: "Saved as the source: {url} (without user, query and fragment)",
         none: "No source link saved",

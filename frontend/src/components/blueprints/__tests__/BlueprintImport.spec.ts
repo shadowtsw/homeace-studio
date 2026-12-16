@@ -177,3 +177,24 @@ describe("BlueprintImport: a blueprint for a newer Home Assistant (0.17.0, Fund 
     expect(withHa("2026.12.2", "2026.4.0").find("[data-newer-ha]").exists()).toBe(false);
   });
 });
+
+describe("BlueprintImport: texts without <…> (review 16.12., finding 13)", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  it("says before saving that names and descriptions lost what was between < and >", () => {
+    const base = previewBy("");
+    const cut = { count: 2, before: "Lux < 30 und Bewegung > 0", after: "Lux  0" };
+    const wrapper = mountWith(base.isOk ? { ...base, text: { ...base.text, cut } } : base);
+
+    const note = wrapper.find("[data-import-cut]");
+    expect(note.text()).toContain("Ohne spitze Klammern.");
+    expect(note.text()).toContain("hier in 2 Texten.");
+    expect(note.text()).toContain("„Lux < 30 und Bewegung > 0“ zu „Lux  0“");
+    // Shown as text, never as markup
+    expect(note.find("b").text()).toBe("Ohne spitze Klammern.");
+  });
+
+  it("says nothing when no text lost a part", () => {
+    expect(mountWith(previewBy("")).find("[data-import-cut]").exists()).toBe(false);
+  });
+});

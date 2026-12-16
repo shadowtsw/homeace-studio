@@ -2489,6 +2489,11 @@ const fr: MessageSchema = {
         "Un blueprint portant ce nom existe déjà. Enregistré comme copie, l’actuel reste tel quel.",
       ownSameName:
         "Un de vos propres blueprints porte le même nom. Celui-ci s’ajoute sous « Importés », le vôtre reste tel quel.",
+      cut: {
+        title: "Sans chevrons.",
+        text: "Par sécurité, HomeAce reprend les noms et descriptions sans ce qui se trouve entre < et >, ici dans un texte. | Par sécurité, HomeAce reprend les noms et descriptions sans ce qui se trouve entre < et >, ici dans {count} textes.",
+        example: "Par exemple, « {before} » devient « {after} ».",
+      },
       source: {
         stored: "Enregistré comme source : {url} (sans utilisateur, requête ni fragment)",
         none: "Aucun lien source enregistré",
