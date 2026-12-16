@@ -5,7 +5,7 @@ HomeAce reads HA blueprints (automation and script), shows them as a recipe ("Re
 writes a blueprint again, or fills it in to an automation or script. A recipe also comes from an
 existing automation ("Blueprint daraus machen").
 
-**Status: released with 0.17.0.** The core lives in `core/blueprints/` (reader, gate, recipe, form model, room
+**Status: in the 0.17.0 Preview (Stable planned as 0.17.0).** The core lives in `core/blueprints/` (reader, gate, recipe, form model, room
 presets, formulas, "Je nachdem", YAML writer, dry-run interface); the backend lists, reads, checks, imports,
 writes and deletes blueprints ([api.md](../api.md#blueprints-apiblueprints)). In the UI: the navigation node
 "Blueprints" with the list, a blueprint as recipe card and flow, filling one in and changing the values of a
@@ -25,10 +25,32 @@ blueprint.
 | Blueprint | HA's file: `blueprint:` header with inputs, then the automation or script with `!input name` | `BlueprintModel` |
 | Recipe | HomeAce's form of it: ingredients + flow, no bridges | `Recipe` |
 | Ingredient | One input: key, name, selector, required or optional (with default), section | `Ingredient` |
-| Place | Where an input sits in the flow: a value, a whole list (own steps), or a variable | `InputPlace` |
+| Place | Where an input sits in the flow: a value, a whole list (own steps), or a variable. The word has two sizes: a place in the flow (any of these) and, in the UI, "Platz für eigene Schritte" = a slot; text says "slot" for the second | `InputPlace`, `RecipePlace` |
 | Bridge | `variables: { lux: !input lux }`: how a formula reads an input | `IngredientBridge`, `Bridge` |
 | Slot | A place for own steps (`action`, `condition`, `trigger` selector) | `FIELD_KIND.slot` |
 | Thing | Something of the home: entity, device, area, target, floor, label; never "fest" | `THING_SELECTORS` |
+| Fixed | A value of an own blueprint that is no ingredient any more: written into the flow ("fest"); it comes back as the same ingredient (key, name, words) when a place opens again | `Fixed` in `ownBlueprintStore.ts`, `FixedTile.vue`, `ownPlaces.ts` |
+| Fill (filling in) | Making an automation or script from a blueprint: the user gives every ingredient a value, HomeAce saves the flow with `use_blueprint` | `blueprintFillStore`, `BlueprintFill.vue` |
+| Own draft | The unsaved work on an own blueprint (new, or made from an automation, or a next version): the recipe plus what the user changed; shows the yellow dot like every unsaved work | `OwnDraft` in `ownBlueprintStore.ts` |
+| Card, tile, window | The recipe page is a card (`RecipeCard`) with groups of tiles; a tile (`RecipeTile`) is one ingredient, a fixed one is a `FixedTile`; its window (`IngredientWindow`) opens from the tile and holds its settings | `RecipeCard`, `RecipeTile`, `FixedTile`, `IngredientWindow` |
+| Lane | The small flow of own steps inside a slot block of the recipe's flow; it has its own editing scope | `SlotLane`, `slotLanes.ts` |
+| Marked | The tile (or place) the page currently points at: its places in the flow light up and the list column shows what fits (`marked` is the key) | `marked` in `blueprintFillStore`, `recipeMarks.ts` |
+| Conditional ("Je nachdem") | A value that depends on a condition, written as a template: cases with a value each and a fallback; edited in its own dialog, tried out with "Ausprobieren" | `core/blueprints/form/conditional.ts`, `ConditionalDialog.vue` |
+
+Markers in code comments, so a comment without a link still has a place to look it up:
+
+- **Fund N, Demo-Fund N, 0.17-Fund N**: a finding of the owner's test rounds for 0.17 (numbered in
+  the order they came; the full list is kept in the maintainer's notes).
+  The sections below name the ones that shaped a behaviour (e.g. Fund 15: places for own steps, Fund 21:
+  the list for a place, Fund 26: a place without a lane).
+- **R36-N**: a finding of the review in Session 36 (e.g. R36-7: a helper in place of a value is a thing, see
+  "Rules").
+- **probe N**: a click or lab probe against a real Home Assistant (`Werkzeuge/flow-probe`, `ha-check`);
+  probe15 is the one that showed HA renders the short "Je nachdem" formula and a variable bridge
+  correctly (HA 2026.12.0b3).
+- **way A / B / C** (`ownEdit.ts`): the three ways to make a place for own steps: A adds an empty
+  one, B takes steps out of the flow and leaves it empty, C takes them out and keeps them as its
+  default.
 
 ## Where what lives
 
