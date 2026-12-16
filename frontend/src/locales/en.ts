@@ -1911,6 +1911,10 @@ const en: MessageSchema = {
       makeFailed: "Couldn't make a blueprint from it.",
       makeKicker: "New own blueprint",
       noName: "No name",
+      skipped: {
+        title: "Stays fixed:",
+        text: "{names}. A formula names it in a way HomeAce cannot safely replace with an ingredient, for example in a comment. These places stay as they are.",
+      },
       makeHint:
         "Devices are already under “You need”, everything else under “Set for all”. Drag a place into another group or click it.",
       title: "Blueprint name",

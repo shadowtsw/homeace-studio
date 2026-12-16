@@ -345,7 +345,11 @@ checks the value again.
 **Own blueprint** (B): "Blueprint daraus machen" (head of an automation or script without a blueprint,
 or its context menu) → `ownBlueprint.startFromEntry` (from the context menu through `useOwnStart`: while the page holds a new blueprint not saved yet, it first asks the page's own question "Neue Blueprint verwerfen?" in `OwnStartDialog`, and only "Verwerfen" starts the next one; review 16.12., finding 3. Once saved, the next one takes the page like "Fertig") → `recipeFromAutomation` +
 `withThingsAsIngredients` → `OwnBlueprintNew`: things required, everything else under "Fest
-eingestellt". A helper in place of a value is a thing too (R36-7, 0.17.0, `core/blueprints/form/entityValues.ts`):
+eingestellt". A key a formula reads is never a word Jinja keeps: a thing named "Filter" gets `filter_2`
+(review 16.12., finding 14). A thing HomeAce still cannot make an ingredient (a formula quotes it
+outside `{{ }}`, e.g. in a `{# #}` comment: `formulaNotReplaced`) stays fixed everywhere; the page
+names it before anything is clicked (`OwnSkippedNote`, "Bleibt fest: … ", in the look of the import
+preview's notes; `FreshDraft.skipped`). A helper in place of a value is a thing too (R36-7, 0.17.0, `core/blueprints/form/entityValues.ts`):
 `at` / `after` / `before` at an entity (`input_datetime.weckzeit`), `above` / `below` at an entity
 (`input_number.lux_schwelle`), and `state` of a state condition at an input helper (HA compares with that
 helper's state; other entity IDs there stay text). A list of a time and a helper stays fixed (it is no

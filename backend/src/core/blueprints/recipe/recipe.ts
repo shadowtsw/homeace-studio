@@ -702,8 +702,8 @@ export function selectorForThing(thing: ThingFound, deviceClass?: string | null)
  * Makes every thing of the flow a required ingredient (scene B: a device is an ingredient, unless
  * its block names an entity; by registry ID both stay fixed (`isPinnedDeviceBlock`), by entity ID
  * the device stays fixed and the entity is the ingredient (`isDeviceBesideEntityBlock`)). `nameOf`
- * gives the shown name (the frontend knows the entity's name); keys follow
- * from it. Answers the recipe and the values the automation had, by key, for its round trip.
+ * gives the shown name; keys follow from it, never a word Jinja keeps (`filter_2`, review 16.12.,
+ * 14). Answers the recipe and the values the automation had, by key, for its round trip.
  */
 export function withThingsAsIngredients({
   recipe,
@@ -720,10 +720,10 @@ export function withThingsAsIngredients({
 
   for (const thing of thingsIn(recipe.flow)) {
     const name = nameOf(thing);
-    const key = keyFromName(
-      name,
-      current.ingredients.map((ingredient) => ingredient.key),
-    );
+    const taken = current.ingredients.map((ingredient) => ingredient.key);
+    let key = keyFromName(name, taken);
+    if (thing.formulaPaths.length > 0 && !isJinjaName(key))
+      key = keyFromName(name, [...taken, key]);
     const single = typeof thing.value === "string" ? thing.value : null;
     const change = makeIngredient(current, {
       key,

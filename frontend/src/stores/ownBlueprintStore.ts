@@ -26,6 +26,7 @@ import {
   withThingsAsIngredients,
   type Ingredient,
   type Recipe,
+  type ThingFound,
 } from "@/core/blueprints/recipe/recipe";
 import { isEmptyValue, valueAt, type Raw } from "@/core/blueprints/import/tree";
 import { fetchFlow } from "@/services/editorService";
@@ -41,11 +42,11 @@ import {
 } from "@/services/blueprintsService";
 import { FLOW_MODES, type ConfigPath, type FlowChange } from "@/types/editor";
 import { blueprintKey } from "@/utils/blueprints/blueprintList";
-import { thingListKey } from "@/utils/blueprints/ingredientText";
 import { modeOf } from "@/utils/blueprints/ownChanges";
 import { markedFlow, markOf, targetKeysOf, unmarkedFlow } from "@/utils/blueprints/recipeFlow";
 import { FLOW_OP, opOf, type FlowOp } from "@/utils/blueprints/flowOps";
 import { followPlaces } from "@/utils/blueprints/followPlaces";
+import { sameNameWords } from "@/utils/blueprints/sameNameWords";
 import { slotValues } from "@/utils/blueprints/slotValues";
 import { thingIdOf, thingName, thingNames } from "@/utils/blueprints/thingNames";
 import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
@@ -109,6 +110,8 @@ export type FreshDraft = OwnDraft & {
    * they were when opened, places for own steps with its steps (0.17-Fund 15).
    */
   thingValues: Raw;
+  /** Things that stay fixed everywhere: a formula names them so they cannot be replaced (review, 14). */
+  skipped: string[];
   /** Saved: where; the page then offers to switch the automation onto it. */
   savedAs: BlueprintRef | null;
   isAdopted: boolean;
@@ -199,7 +202,6 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
       const devices = await fetchDevices().catch(() => []);
       const deviceArea = new Map(devices.map((device) => [device.deviceId, device.areaName]));
       const entityArea = new Map(lookups.entities.map((item) => [item.entityId, item.areaName]));
-      const { t } = i18n.global;
       const named = thingNames({
         things: thingsIn(plain.flow),
         names,
@@ -208,26 +210,16 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
           if (kind === "device") return deviceArea.get(value) ?? null;
           return kind === "entity" ? (entityArea.get(value) ?? null) : null;
         },
-        words: {
-          kind: ({ kind, name }) =>
-            kind === "device"
-              ? t("blueprints.own.sameName.device", { name })
-              : t("blueprints.own.sameName.area", { name }),
-          area: ({ isDevice, name, area }) =>
-            isDevice
-              ? t("blueprints.own.sameName.deviceInArea", { name, area })
-              : t("blueprints.own.sameName.inArea", { name, area }),
-          number: ({ name, number }) => t("blueprints.own.sameName.numbered", { name, number }),
-          list: ({ domain, count }) =>
-            t(thingListKey({ domain, isCounted: true }), { count }, count),
-        },
+        words: sameNameWords(),
       });
       const deviceClass = new Map(
         lookups.entities.map((item) => [item.entityId, item.deviceClass]),
       );
+      const nameOf = (thing: ThingFound) =>
+        named.get(thingIdOf(thing)) ?? thingName({ thing, names });
       const made = withThingsAsIngredients({
         recipe: plain,
-        nameOf: (thing) => named.get(thingIdOf(thing)) ?? thingName({ thing, names }),
+        nameOf,
         deviceClassOf: (id) => deviceClass.get(id) ?? null,
       });
       const recipe = { ...made.recipe, author: "" };
@@ -236,6 +228,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
         from: { entityId, name: recipe.name || entityId, domain },
         originFlow: plainCopy(plain.flow),
         thingValues: made.values,
+        skipped: made.skipped.map(nameOf),
         savedAs: null,
         isAdopted: false,
       };

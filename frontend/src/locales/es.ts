@@ -1927,6 +1927,10 @@ const es: MessageSchema = {
       makeFailed: "No se pudo crear un blueprint a partir de esto.",
       makeKicker: "Nuevo blueprint propio",
       noName: "Sin nombre",
+      skipped: {
+        title: "Queda fijo:",
+        text: "{names}. Una fórmula lo nombra de una forma que HomeAce no puede sustituir con seguridad por un ingrediente, por ejemplo en un comentario. Estos lugares quedan como están.",
+      },
       makeHint:
         "Los dispositivos ya están en «Necesitas», todo lo demás en «Fijo para todas». Arrastra un lugar a otro grupo o haz clic en él.",
       title: "Nombre del blueprint",

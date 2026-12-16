@@ -1932,6 +1932,10 @@ export default {
       makeFailed: "Daraus ließ sich keine Blueprint machen.",
       makeKicker: "Neue eigene Blueprint",
       noName: "Ohne Namen",
+      skipped: {
+        title: "Bleibt fest:",
+        text: "{names}. Eine Formel nennt es so, dass HomeAce es nicht sicher durch eine Zutat ersetzen kann, etwa in einem Kommentar. Diese Stellen bleiben, wie sie sind.",
+      },
       makeHint:
         "Geräte stehen schon unter „Das brauchst du“, alles andere unter „Fest eingestellt“. Zieh eine Stelle in eine andere Gruppe oder klick sie an.",
       title: "Name der Blueprint",

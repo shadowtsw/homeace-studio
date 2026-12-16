@@ -1953,6 +1953,10 @@ const fr: MessageSchema = {
       makeFailed: "Impossible d'en faire un blueprint.",
       makeKicker: "Nouveau blueprint personnel",
       noName: "Sans nom",
+      skipped: {
+        title: "Reste fixe :",
+        text: "{names}. Une formule le nomme d'une façon que HomeAce ne peut pas remplacer sans risque par un ingrédient, par exemple dans un commentaire. Ces endroits restent tels quels.",
+      },
       makeHint:
         "Les appareils sont déjà sous « Il vous faut », tout le reste sous « Fixé pour toutes ». Faites glisser un endroit dans un autre groupe ou cliquez dessus.",
       title: "Nom du blueprint",
