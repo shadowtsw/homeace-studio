@@ -1934,6 +1934,7 @@ const es: MessageSchema = {
       optionalWord: "opcional",
       author: "Autor",
       authorHint: "Va en el archivo cuando lo compartes. Queda vacío si no escribes nada.",
+      tagsStripped: "Se guarda sin etiquetas HTML: «{text}»",
       source: "Fuente (enlace)",
       sourcePlaceholder: "https://… (opcional)",
       sourceHint: "Dónde lo encuentran otros, p. ej. tu GitHub. Solo http o https.",
@@ -2455,8 +2456,8 @@ const es: MessageSchema = {
       ownSameName:
         "Uno de tus blueprints propios se llama igual. Este se añade en «Importados», el tuyo se queda como está.",
       cut: {
-        title: "Sin corchetes angulares.",
-        text: "Por seguridad, HomeAce toma los nombres y descripciones sin lo que hay entre < y >, aquí en un texto. | Por seguridad, HomeAce toma los nombres y descripciones sin lo que hay entre < y >, aquí en {count} textos.",
+        title: "Sin etiquetas HTML.",
+        text: "Por seguridad, HomeAce toma los nombres y descripciones sin etiquetas HTML, aquí en un texto. | Por seguridad, HomeAce toma los nombres y descripciones sin etiquetas HTML, aquí en {count} textos.",
         example: "Por ejemplo, «{before}» pasa a ser «{after}».",
       },
       source: {

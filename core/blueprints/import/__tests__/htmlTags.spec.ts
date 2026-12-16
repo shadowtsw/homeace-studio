@@ -1,0 +1,162 @@
+import { describe, expect, it } from "vitest";
+
+import { MAX_TAG_PASSES, hasHtmlTag, stripTags } from "../htmlTags";
+import { plainText } from "../tree";
+
+// Built at run time: no escapes in this file
+const ZERO_WIDTH = String.fromCodePoint(0x200b);
+const SOFT_HYPHEN = String.fromCodePoint(0xad);
+const WORD_JOINER = String.fromCodePoint(0x2060);
+const LINE = String.fromCodePoint(10);
+const FULL_LT = String.fromCodePoint(0xff1c);
+const FULL_GT = String.fromCodePoint(0xff1e);
+const SMALL_LT = String.fromCodePoint(0xfe64);
+
+/** Review 16.12., finding 13 v2: only real tags go, compared texts stay (owner). */
+const STAYS: string[] = [
+  "Lux < 30 und Bewegung > 0",
+  "a<b",
+  "x<y",
+  "x <= 5",
+  "Temperatur<=20 °C",
+  "a -> b",
+  "<-- Pfeil",
+  "<=> gleich",
+  "I <3 HA",
+  "1<2>3",
+  "5 > 3 < 4",
+  "a < b > c",
+  "Preis < 5 € > 2 €",
+  "<<>>",
+  "<>",
+  "<ä>",
+  "<https://example.com/a?b=1>",
+  "<http://x.y>",
+  "<mailto:a@b.de>",
+  "< script>alert(1)</ script>",
+  "{{ x < 3 }}",
+  "{{ a<b and c>d }}",
+  "{% if a<b %}ja{% endif %}",
+  "&lt; 5",
+  "AT&T und &amp;",
+  `${FULL_LT}3`,
+];
+
+const REMOVED: [string, string][] = [
+  ["<b>Wichtig</b>", "Wichtig"],
+  ["Lux < 30 <b>und</b> Bewegung > 0", "Lux < 30 und Bewegung > 0"],
+  ["Hallo<script>alert(1)</script>!", "Hallo!"],
+  ["<SCRIPT>x</SCRIPT>y", "y"],
+  ["<ScRiPt>x</sCrIpT>y", "y"],
+  ["&lt;script&gt;x&lt;/script&gt;y", "y"],
+  ["&#60;b&#62;fett", "fett"],
+  ["&#x3c;i&#x3E;kursiv", "kursiv"],
+  ["&#0060;u&#062;unten", "unten"],
+  ["&LTb&GTfett", "fett"],
+  ["&lt;b>gemischt", "gemischt"],
+  [`${FULL_LT}script${FULL_GT}x${FULL_LT}/script${FULL_GT}y`, "y"],
+  [`${SMALL_LT}b>klein`, "klein"],
+  [`<${ZERO_WIDTH}script>x</script>y`, "y"],
+  [`<scr${ZERO_WIDTH}ipt>x</script>y`, "y"],
+  [`<${SOFT_HYPHEN}b>weich`, "weich"],
+  [`<${WORD_JOINER}i>fest`, "fest"],
+  ["<scr<b>ipt>alert(1)</scr<b>ipt>z", "z"],
+  ["<img src=x onerror=alert(1)>Bild", "Bild"],
+  ["<svg/onload=alert(1)>x", "x"],
+  ["<a href='https://x.y'>Link</a>", "Link"],
+  ["<br/>Zeile", "Zeile"],
+  ["<br />Zeile", "Zeile"],
+  ["</b>Ende", "Ende"],
+  ["<my-widget>x</my-widget>", "x"],
+  ["<h1>Titel</h1>", "Titel"],
+  ["<style>p { color: red }</style>Rest", "Rest"],
+  ["<iframe src=x></iframe>Rest", "Rest"],
+  ["<object data=x></object>Rest", "Rest"],
+  ["<embed src=x>Rest", "Rest"],
+  ["<template><b>x</b></template>Rest", "Rest"],
+  ["<!-- Kommentar -->sichtbar", "sichtbar"],
+  ["<!DOCTYPE html>Start", "Start"],
+  ["<?xml version='1.0'?>Start", "Start"],
+  ["Text <script src=x", "Text "],
+  ["<script>nie geschlossen", ""],
+  ["a<b c", "a"],
+  [`Zeile 1 <i oben${LINE}Zeile 2`, `Zeile 1 ${LINE}Zeile 2`],
+  [`<!-- offen${LINE}weiter`, `${LINE}weiter`],
+  ["{{ 1 }}<b>x</b>", "{{ 1 }}x"],
+  ["{{ '<script>' }}", "{{ '"],
+];
+
+describe("stripTags: what stays", () => {
+  it.each(STAYS)("keeps %j as it is", (text) => {
+    const result = stripTags(text);
+
+    expect(result.text).toBe(text);
+    expect(result.removed).toBe(0);
+    expect(hasHtmlTag(text)).toBe(false);
+  });
+});
+
+describe("stripTags: real tags go", () => {
+  it.each(REMOVED)("takes %j as %j", (text, expected) => {
+    expect(stripTags(text).text).toBe(expected);
+    expect(hasHtmlTag(text)).toBe(true);
+  });
+
+  it("has at least 40 cases", () => {
+    expect(STAYS.length + REMOVED.length).toBeGreaterThanOrEqual(40);
+  });
+
+  it("cuts only the tag out of the original: the rest stays as written", () => {
+    const text = `Ä  ${FULL_LT}3  &amp; <b>y</b> &lt; 5`;
+
+    expect(stripTags(text).text).toBe(`Ä  ${FULL_LT}3  &amp; y &lt; 5`);
+  });
+});
+
+describe("stripTags: limits", () => {
+  it("looks at 100 000 '<' once each, in one pass", () => {
+    const text = "<".repeat(100_000);
+    const result = stripTags(text);
+
+    expect(result.text).toBe(text);
+    expect(result.passes).toBe(1);
+    expect(result.steps).toBeLessThanOrEqual(100_000 + 10);
+  });
+
+  it.each([
+    ["<b ", 30_000],
+    ["<!--", 25_000],
+    ["<script>", 12_000],
+    ["<!x", 30_000],
+    [`<b${LINE}`, 30_000],
+    ["</b <i ", 15_000],
+  ])("stays linear for %j repeated %i times", (piece, times) => {
+    const text = piece.repeat(times);
+    const result = stripTags(text);
+
+    expect(result.passes).toBeLessThanOrEqual(2);
+    expect(result.steps).toBeLessThanOrEqual(2 * text.length + 10);
+  });
+
+  it("stops after a fixed number of passes and then drops every < and >", () => {
+    let text = "<b>";
+    for (let level = 0; level < MAX_TAG_PASSES + 3; level += 1) text = `<${text}b>`;
+
+    const result = stripTags(text);
+
+    expect(result.passes).toBe(MAX_TAG_PASSES);
+    expect(result.text).not.toMatch(/[<>]/);
+  });
+});
+
+describe("plainText with stripTags", () => {
+  it("keeps compared texts and drops real tags", () => {
+    expect(plainText({ text: "Lux < 30 und Bewegung > 0", maxLength: 100 })).toBe(
+      "Lux < 30 und Bewegung > 0",
+    );
+    expect(plainText({ text: "<b>Bad</b>licht", maxLength: 100 })).toBe("Badlicht");
+    expect(plainText({ text: "Lux <b>30</b>", maxLength: 100, keepTags: true })).toBe(
+      "Lux <b>30</b>",
+    );
+  });
+});

@@ -1939,6 +1939,7 @@ export default {
       optionalWord: "optional",
       author: "Autor",
       authorHint: "Steht in der Datei, wenn du sie teilst. Bleibt leer, wenn du nichts einträgst.",
+      tagsStripped: "Wird ohne HTML-Tags gespeichert: „{text}“",
       source: "Quelle (Link)",
       sourcePlaceholder: "https://… (optional)",
       sourceHint: "Wo andere sie finden, z. B. dein GitHub. Nur http oder https.",
@@ -2462,8 +2463,8 @@ export default {
       ownSameName:
         "Eine eigene Blueprint heißt genauso. Diese kommt unter „Importiert“ dazu, deine eigene bleibt, wie sie ist.",
       cut: {
-        title: "Ohne spitze Klammern.",
-        text: "Zum Schutz übernimmt HomeAce Namen und Beschreibungen ohne alles zwischen < und >, hier in einem Text. | Zum Schutz übernimmt HomeAce Namen und Beschreibungen ohne alles zwischen < und >, hier in {count} Texten.",
+        title: "Ohne HTML-Tags.",
+        text: "Zum Schutz übernimmt HomeAce Namen und Beschreibungen ohne HTML-Tags, hier in einem Text. | Zum Schutz übernimmt HomeAce Namen und Beschreibungen ohne HTML-Tags, hier in {count} Texten.",
         example: "Zum Beispiel wird „{before}“ zu „{after}“.",
       },
       source: {

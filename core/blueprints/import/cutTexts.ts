@@ -1,5 +1,6 @@
 import type { CutTexts } from "./blueprintFormat";
-import { hasOwn, hasTag, isRecord, own, plainText } from "./tree";
+import { hasHtmlTag } from "./htmlTags";
+import { hasOwn, isRecord, own, plainText } from "./tree";
 
 /** Each side of the example is shown in one line of at most this many characters. */
 const SHOWN_LENGTH = 120;
@@ -26,7 +27,7 @@ export function cutTextsOf(header: unknown): CutTexts | null {
     }
   }
 
-  const cut = texts.filter(hasTag);
+  const cut = texts.filter(hasHtmlTag);
   const first = cut[0];
   if (first === undefined) return null;
 

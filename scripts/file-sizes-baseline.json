@@ -52,7 +52,7 @@
     "frontend/src/components/blueprints/fill/BlueprintValuesView.vue": 370,
     "frontend/src/components/blueprints/fill/FillValue.vue": 274,
     "frontend/src/components/blueprints/own/OwnBlueprintNew.vue": 294,
-    "frontend/src/components/blueprints/recipe/IngredientWindow.vue": 325,
+    "frontend/src/components/blueprints/recipe/IngredientWindow.vue": 324,
     "frontend/src/components/blueprints/recipe/RecipeCard.vue": 372,
     "frontend/src/components/blueprints/recipe/RecipeView.vue": 405,
     "frontend/src/components/blueprints/recipe/SlotLane.vue": 207,

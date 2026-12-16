@@ -1918,6 +1918,7 @@ const en: MessageSchema = {
       optionalWord: "optional",
       author: "Author",
       authorHint: "Goes into the file when you share it. Stays empty unless you type something.",
+      tagsStripped: "Saved without HTML tags: “{text}”",
       source: "Source (link)",
       sourcePlaceholder: "https://… (optional)",
       sourceHint: "Where others find it, e.g. your GitHub. http or https only.",
@@ -2430,8 +2431,8 @@ const en: MessageSchema = {
       ownSameName:
         "One of your own blueprints has the same name. This one is added under “Imported”, yours stays as it is.",
       cut: {
-        title: "Without angle brackets.",
-        text: "To keep you safe, HomeAce takes names and descriptions without anything between < and >, here in one text. | To keep you safe, HomeAce takes names and descriptions without anything between < and >, here in {count} texts.",
+        title: "Without HTML tags.",
+        text: "To keep you safe, HomeAce takes names and descriptions without HTML tags, here in one text. | To keep you safe, HomeAce takes names and descriptions without HTML tags, here in {count} texts.",
         example: "For example, “{before}” becomes “{after}”.",
       },
       source: {

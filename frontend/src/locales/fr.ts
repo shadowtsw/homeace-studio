@@ -1960,6 +1960,7 @@ const fr: MessageSchema = {
       optionalWord: "facultatif",
       author: "Auteur",
       authorHint: "Figure dans le fichier quand tu le partages. Reste vide si tu ne saisis rien.",
+      tagsStripped: "Enregistré sans balises HTML : « {text} »",
       source: "Source (lien)",
       sourcePlaceholder: "https://… (facultatif)",
       sourceHint: "Où les autres le trouvent, p. ex. ton GitHub. http ou https uniquement.",
@@ -2490,8 +2491,8 @@ const fr: MessageSchema = {
       ownSameName:
         "Un de vos propres blueprints porte le même nom. Celui-ci s’ajoute sous « Importés », le vôtre reste tel quel.",
       cut: {
-        title: "Sans chevrons.",
-        text: "Par sécurité, HomeAce reprend les noms et descriptions sans ce qui se trouve entre < et >, ici dans un texte. | Par sécurité, HomeAce reprend les noms et descriptions sans ce qui se trouve entre < et >, ici dans {count} textes.",
+        title: "Sans balises HTML.",
+        text: "Par sécurité, HomeAce reprend les noms et descriptions sans balises HTML, ici dans un texte. | Par sécurité, HomeAce reprend les noms et descriptions sans balises HTML, ici dans {count} textes.",
         example: "Par exemple, « {before} » devient « {after} ».",
       },
       source: {
