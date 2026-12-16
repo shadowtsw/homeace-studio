@@ -40,7 +40,7 @@ describe("useLiveStream (live updates in the container)", () => {
     vi.stubGlobal(
       "fetch",
       vi
-        .fn<typeof fetch>()
+        .fn<typeof globalThis.fetch>()
         .mockResolvedValueOnce(
           new Response(JSON.stringify({ data: { userId: "u1", userName: "", key: KEY } })),
         ),
@@ -65,7 +65,7 @@ describe("useLiveStream (live updates in the container)", () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(status.value).toBe("OPEN");
     expect(onAnswer).toHaveBeenCalled();
-    const init = fetch.mock.calls[0][1] as RequestInit;
+    const init = fetch.mock.calls[0]?.[1] as RequestInit;
     expect((init.headers as Record<string, string>)["x-homeace-session"]).toBe(KEY);
 
     live.send('event: ping\ndata: {}\n\ndata: {"type":"changed","seq":1}\n\n');
@@ -100,7 +100,7 @@ describe("useLiveStream (live updates in the container)", () => {
   it("keeps trying every few seconds while HA cannot confirm the login", async () => {
     const live = openStream();
     const fetch = vi
-      .fn<typeof fetch>()
+      .fn<typeof globalThis.fetch>()
       .mockResolvedValueOnce(refusal(503, "AUTH_HA_UNREACHABLE"))
       .mockResolvedValueOnce(refusal(503, "AUTH_HA_UNREACHABLE"))
       .mockResolvedValueOnce(live.response);
@@ -122,7 +122,7 @@ describe("useLiveStream (live updates in the container)", () => {
     const first = openStream();
     const second = openStream();
     const fetch = vi
-      .fn<typeof fetch>()
+      .fn<typeof globalThis.fetch>()
       .mockResolvedValueOnce(first.response)
       .mockResolvedValueOnce(second.response)
       .mockResolvedValue(openStream().response);

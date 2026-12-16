@@ -42,5 +42,6 @@ export const LOGIN_REASON_TONE: Readonly<Record<LoginReason, "warn" | "info">> =
 
 /** Anything not on the list is no reason (a hand-made address shows no text of its own). */
 export function readLoginReason(code: string | null): LoginReason | null {
-  return code !== null && Object.hasOwn(REASON_BY_CODE, code) ? REASON_BY_CODE[code] : null;
+  if (code === null || !Object.hasOwn(REASON_BY_CODE, code)) return null;
+  return REASON_BY_CODE[code] ?? null;
 }

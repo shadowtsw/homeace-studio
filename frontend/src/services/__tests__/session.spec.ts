@@ -99,7 +99,7 @@ describe("apiFetch with a session", () => {
 
     await apiFetch({ path: "/x", options: { method: "DELETE" } });
 
-    const init = fetch.mock.calls[0][1] as RequestInit;
+    const init = fetch.mock.calls[0]?.[1] as RequestInit;
     expect(init.headers).toBeUndefined();
     expect(init.method).toBe("DELETE");
   });
@@ -116,7 +116,8 @@ describe("apiFetch with a session", () => {
       options: { method: "POST", headers: { "Content-Type": "application/json" } },
     });
 
-    const headers = new Headers((fetch.mock.calls[0][1] as RequestInit).headers);
+    const init = fetch.mock.calls[0]?.[1] as RequestInit;
+    const headers = new Headers(init.headers);
     expect(headers.get(SESSION_KEY_HEADER)).toBe(KEY);
     expect(headers.get("Content-Type")).toBe("application/json");
   });
