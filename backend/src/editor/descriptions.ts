@@ -2,6 +2,9 @@ import { BadRequestException } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
 import { MESSAGE_ID, type MessageId } from "src/messages/message-ids";
+import { FIELD_KIND } from "../core/blueprints/import/blueprintFormat";
+import type { Raw } from "../core/blueprints/import/tree";
+import type { Recipe } from "../core/blueprints/recipe/recipe";
 import { newDescriptionProblems, type DescriptionProblem } from "../core/flow/descriptions";
 
 /** The validation message for each reason, as the frontend knows them. */
@@ -43,4 +46,29 @@ export function requireDescriptions({
       },
     }),
   );
+}
+
+/**
+ * Checks the descriptions of the own steps in the blueprint's places again, as in a flow (review
+ * 16.12., finding 11): new or changed ones one line of at most 100 characters. One HA already had
+ * (`before`: the stored values) or the blueprint gives as default stays as it is. Other values
+ * are no steps; an `alias` there is none.
+ *
+ * @throws BadRequestException `VALIDATION_FAILED` with a field per description
+ *   (`values.also_do.0.alias`: `MAX_LENGTH`).
+ */
+export function requirePlaceDescriptions({
+  recipe,
+  values,
+  before = {},
+}: {
+  recipe: Recipe;
+  values: Raw;
+  before?: Raw;
+}): void {
+  const places = recipe.ingredients.filter((item) => item.field === FIELD_KIND.slot);
+  const config = Object.fromEntries(places.map(({ key }) => [key, values[key]]));
+  const defaults = places.map((item) => item.default);
+
+  requireDescriptions({ config, before: [before, defaults], prefix: "values" });
 }

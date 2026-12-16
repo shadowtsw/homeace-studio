@@ -19,6 +19,7 @@ import { formInputsOf } from "../core/blueprints/form/prefill";
 import { needsNewerHa } from "../core/blueprints/import/haVersion";
 import type { Recipe } from "../core/blueprints/recipe/recipe";
 import type { Raw } from "../core/blueprints/import/tree";
+import { requirePlaceDescriptions } from "../editor/descriptions";
 import { EditorService } from "../editor/editor.service";
 import { FlowsService } from "../editor/flows.service";
 import { EntriesService } from "../entries/entries.service";
@@ -97,6 +98,7 @@ export class BlueprintFlowsService {
     const { domain, path } = options;
     const checked = await this.checkValues({ domain, path, values: options.values });
     const { values, warnings } = checked;
+    requirePlaceDescriptions({ recipe: checked.recipe, values });
 
     const { entityId } = await this.flows
       .create({
@@ -141,6 +143,7 @@ export class BlueprintFlowsService {
   async changeValues({ entityId, values, user }: ChangeValuesOptions): Promise<ValueWarning[]> {
     const use = await this.editor.getBlueprintUse(entityId);
     const checked = await this.checkValues({ domain: use.kind, path: use.path, values });
+    requirePlaceDescriptions({ recipe: checked.recipe, values: checked.values, before: use.input });
 
     await this.editor.saveBlueprintInput({ entityId, input: checked.values, user });
     return checked.warnings;

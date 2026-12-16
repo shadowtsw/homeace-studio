@@ -261,7 +261,9 @@ value (`laneConfig` → `toDisplayFlow`), its blocks prefixed `slot:<key>:`, and
 step menu "⋮" and a dropped entity change the steps (`applyStepChange` with the editor's
 `applyFlowChange`) → `set-value` → the fill store or the values draft. No step left → no value
 (HA takes the default). Saving sends the steps as the place's value; the backend checks them like
-every value and their shape (`notSteps`). Moving a step between two others, its description, folding
+every value and their shape (`notSteps`), and their descriptions again like a flow's
+(`requirePlaceDescriptions`: new or changed ones one line of at most 100; the stored ones and the
+blueprint's default stay; finding 11). Moving a step between two others, its description, folding
 (kept under `<flow>#<place>`) and the line under an event trigger work as in a flow: the page id of a
 step carries the place's key (`laneIdPrefix`), so the lane hands `blockId` to the drops and the event
 lines and `idPrefix` to `useFlowFolds`; a description goes by the block's `position` (review 16.12.,
