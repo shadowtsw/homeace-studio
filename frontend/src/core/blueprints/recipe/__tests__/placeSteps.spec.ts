@@ -72,6 +72,7 @@ describe("slotLockOf", () => {
     expect(slotLockOf({ listPath: "actions.0.parallel", steps })).toEqual({
       lock: SLOT_LOCK.parallel,
       count: 2,
+      isInner: false,
     });
     // One step of it stays one step that runs alongside the others
     expect(slotLockOf({ listPath: "actions.0.parallel", steps: steps.slice(0, 1) })).toBeNull();
@@ -82,10 +83,12 @@ describe("slotLockOf", () => {
     expect(slotLockOf({ listPath: "actions.0.then", steps })).toEqual({
       lock: SLOT_LOCK.variables,
       count: 2,
+      isInner: false,
     });
     expect(slotLockOf({ listPath: "actions.0.then", steps: steps.slice(1, 2) })).toEqual({
       lock: SLOT_LOCK.variables,
       count: 1,
+      isInner: false,
     });
   });
 
@@ -125,5 +128,75 @@ describe("makeSlot refuses what slotLockOf locks", () => {
       name: "Ansage",
     });
     expect(change.isOk).toBe(true);
+  });
+});
+
+/** Finding 7 v2 (owner 16.12.): steps inside the chosen ones count too, "lieber einmal zu viel grau". */
+describe("slotLockOf looks inside the steps", () => {
+  const light = { action: "light.turn_on", target: { entity_id: "light.kitchen" } };
+  const radio = {
+    action: "media_player.media_play",
+    target: { entity_id: "media_player.kitchen" },
+  };
+
+  it("finds a variable set in if/then inside the step", () => {
+    // - if: [{ condition: state, entity_id: sun.sun, state: below_horizon }]
+    //   then:
+    //     - variables: { brightness: 40 }
+    // oxlint-disable-next-line unicorn/no-thenable
+    const step = { if: [], then: [{ variables: { brightness: 40 } }] };
+
+    expect(slotLockOf({ listPath: "actions", steps: [step, light] })).toEqual({
+      lock: SLOT_LOCK.variables,
+      count: 1,
+      isInner: true,
+    });
+    // The step sets one itself and one inside: not only inside
+    const both = { ...step, response_variable: "answer" };
+    expect(slotLockOf({ listPath: "actions", steps: [both] })?.isInner).toBe(false);
+  });
+
+  it.each([
+    ["choose", { choose: [{ conditions: [], sequence: [{ variables: { a: 1 } }] }] }],
+    ["choose default", { choose: [], default: [{ variables: { a: 1 } }] }],
+    ["else", { if: [], else: [{ action: "x.y", response_variable: "r" }] }],
+    ["repeat", { repeat: { count: 2, sequence: [{ variables: { a: 1 } }] } }],
+    ["sequence in parallel", { parallel: [{ sequence: [light, { variables: { a: 1 } }] }] }],
+    [
+      "deep",
+      // oxlint-disable-next-line unicorn/no-thenable
+      { sequence: [{ if: [], then: [{ choose: [], default: [{ variables: { a: 1 } }] }] }] },
+    ],
+  ])("finds one in %s", (_name, step) => {
+    expect(slotLockOf({ listPath: "actions", steps: [step] })).toMatchObject({
+      lock: SLOT_LOCK.variables,
+      isInner: true,
+    });
+  });
+
+  it("leaves variables in data of a step inside alone", () => {
+    // oxlint-disable-next-line unicorn/no-thenable
+    const step = { if: [], then: [{ action: "script.turn_on", data: { variables: { a: 1 } } }] };
+    expect(slotLockOf({ listPath: "actions", steps: [step] })).toBeNull();
+  });
+
+  it("locks the branches of a parallel inside a sequence; a parallel inside a step stays", () => {
+    // - sequence:
+    //     - action: light.turn_on
+    //     - parallel: [light, radio]
+    const step = { sequence: [light, { parallel: [light, radio] }] };
+
+    expect(
+      slotLockOf({ listPath: "actions.0.sequence.1.parallel", steps: [light, radio] }),
+    ).toEqual({ lock: SLOT_LOCK.parallel, count: 2, isInner: false });
+    // In a place the parallel inside still runs its branches together
+    expect(slotLockOf({ listPath: "actions", steps: [step] })).toBeNull();
+  });
+
+  it("counts a tree deeper than any real flow as setting a variable", () => {
+    let step: unknown = light;
+    for (let level = 0; level < 70; level += 1) step = { sequence: [step] };
+
+    expect(slotLockOf({ listPath: "actions", steps: [step] })?.lock).toBe(SLOT_LOCK.variables);
   });
 });

@@ -2022,11 +2022,13 @@ const en: MessageSchema = {
         makeAll: "Make all {count} steps here one place",
         makeAllSub: "One place for the whole branch",
         lockParallel:
-          "Not possible here: in “At the same time” the {count} steps run together, in a place they would run one after another",
+          "Not possible here: the steps run at the same time. In a place they would run one after another.",
         lockVariables:
-          "Not possible here: the step sets a variable, and in a place it would only hold there, not for the steps after it",
+          "Not possible here: this step sets a variable. In a place it would only hold there, not for the steps after it.",
+        lockVariablesInner:
+          "Not possible here: a step inside it sets a variable. In a place it would only hold there, not for the steps after it.",
         lockVariablesAll:
-          "Not possible here: one of the steps sets a variable, and in a place it would only hold there | Not possible here: {count} of the steps set variables, and in a place they would only hold there",
+          "Not possible here: one of the steps sets a variable. In a place it would only hold there, not for the steps after it. | Not possible here: {count} of the steps set variables. In a place they would only hold there, not for the steps after them.",
         askTitle: "Place “{name}”",
         askHeading: "When an automation puts nothing in",
         empty: "Leave empty",

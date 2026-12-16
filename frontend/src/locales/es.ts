@@ -2042,11 +2042,13 @@ const es: MessageSchema = {
         makeAll: "Convertir los {count} pasos de aquí en un lugar",
         makeAllSub: "Un lugar para toda la rama",
         lockParallel:
-          "Aquí no es posible: en «A la vez» los {count} pasos se ejecutan juntos, en un lugar irían uno tras otro",
+          "Aquí no es posible: los pasos se ejecutan a la vez. En un lugar se ejecutarían uno tras otro.",
         lockVariables:
-          "Aquí no es posible: el paso define una variable, y en un lugar solo valdría allí, no para los pasos siguientes",
+          "Aquí no es posible: este paso define una variable. En un lugar solo valdría allí, no para los pasos siguientes.",
+        lockVariablesInner:
+          "Aquí no es posible: un paso de dentro define una variable. En un lugar solo valdría allí, no para los pasos siguientes.",
         lockVariablesAll:
-          "Aquí no es posible: uno de los pasos define una variable, y en un lugar solo valdría allí | Aquí no es posible: {count} de los pasos definen variables, y en un lugar solo valdrían allí",
+          "Aquí no es posible: uno de los pasos define una variable. En un lugar solo valdría allí, no para los pasos siguientes. | Aquí no es posible: {count} de los pasos definen variables. En un lugar solo valdrían allí, no para los pasos siguientes.",
         askTitle: "Lugar «{name}»",
         askHeading: "Cuando una automatización no pone nada",
         empty: "Dejar vacío",

@@ -23,8 +23,9 @@ export const SLOT_ACTION = {
  * The menu lines of a step of an own blueprint that make it a place for own steps (0.17-Fund 15):
  * "Zum Platz für eigene Schritte machen" and, in a branch of several steps, "Alle N Schritte von
  * hier …". Steps that would run differently in a place (review 16.12., finding 7: several steps of
- * "Gleichzeitig", a variable that would hold only in the place) keep their line, grey with the
- * reason, like "Bisherige Schritte als Vorgabe" when the steps use an ingredient.
+ * "Gleichzeitig", a variable that would hold only in the place, also set by a step inside) keep
+ * their line, grey with the reason, like "Bisherige Schritte als Vorgabe" when the steps use an
+ * ingredient.
  */
 export function useSlotStepOptions({ recipe }: { recipe: () => Recipe }) {
   const { t } = useI18n();
@@ -42,11 +43,13 @@ export function useSlotStepOptions({ recipe }: { recipe: () => Recipe }) {
   }): string | null {
     const found = slotLockOf({ listPath: listPath.join("."), steps });
     if (!found) return null;
-    if (found.lock === SLOT_LOCK.parallel) {
-      return t("blueprints.own.slot.lockParallel", { count: found.count });
+    if (found.lock === SLOT_LOCK.parallel) return t("blueprints.own.slot.lockParallel");
+    if (isWhole) {
+      return t("blueprints.own.slot.lockVariablesAll", { count: found.count }, found.count);
     }
-    return isWhole
-      ? t("blueprints.own.slot.lockVariablesAll", { count: found.count }, found.count)
+    // The variable is set by a step inside it (then/else, choose …; finding 7 v2)
+    return found.isInner
+      ? t("blueprints.own.slot.lockVariablesInner")
       : t("blueprints.own.slot.lockVariables");
   }
 

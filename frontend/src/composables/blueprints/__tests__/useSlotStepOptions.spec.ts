@@ -52,7 +52,9 @@ describe("useSlotStepOptions", () => {
     const options = optionsOf([{ parallel: [light, radio] }], ["actions", 0, "parallel"], 1);
     expect(options[0]?.isDisabled).toBeFalsy();
     expect(options[1]).toMatchObject({ value: SLOT_ACTION.all, isDisabled: true });
-    expect(options[1]?.sub).toContain("in „Gleichzeitig“ laufen die 2 Schritte zugleich");
+    expect(options[1]?.sub).toBe(
+      "Geht hier nicht: Die Schritte laufen gleichzeitig. In einem Platz liefen sie nacheinander.",
+    );
   });
 
   it("greys a step that sets a variable, and „Alle“ counting such steps", () => {
@@ -63,9 +65,32 @@ describe("useSlotStepOptions", () => {
 
     const first = optionsOf(flow, ["actions", 0, "then"], 0);
     expect(first[0]).toMatchObject({ value: SLOT_ACTION.one, isDisabled: true });
-    expect(first[0]?.sub).toContain("der Schritt setzt eine Variable");
-    expect(first[1]?.sub).toContain("2 Schritte davon setzen Variablen");
+    expect(first[0]?.sub).toBe(
+      "Geht hier nicht: Dieser Schritt setzt eine Variable. In einem Platz gälte sie nur dort, nicht für die Schritte danach.",
+    );
+    expect(first[1]?.sub).toContain("2 Schritte davon setzen Variablen.");
 
     expect(optionsOf(flow, ["actions", 0, "then"], 2)[0]?.isDisabled).toBeFalsy();
+  });
+});
+
+describe("useSlotStepOptions: steps inside (finding 7 v2)", () => {
+  it("greys a step whose inner step sets a variable and says it is inside", () => {
+    // oxlint-disable-next-line unicorn/no-thenable
+    const inner = { if: [], then: [{ variables: { brightness: 40 } }] };
+    const options = optionsOf([inner, light], ["actions"], 0);
+
+    expect(options[0]).toMatchObject({ value: SLOT_ACTION.one, isDisabled: true });
+    expect(options[0]?.sub).toBe(
+      "Geht hier nicht: Ein Schritt darin setzt eine Variable. In einem Platz gälte sie nur dort, nicht für die Schritte danach.",
+    );
+    expect(optionsOf([inner, light], ["actions"], 1)[0]?.isDisabled).toBeFalsy();
+  });
+
+  it("greys „Alle“ of a sequence inside a parallel's branch only for the variable", () => {
+    const flow = [{ parallel: [{ sequence: [light, radio] }, light] }];
+    const options = optionsOf(flow, ["actions", 0, "parallel", 0, "sequence"], 0);
+
+    expect(options.map((item) => item.isDisabled ?? false)).toEqual([false, false]);
   });
 });

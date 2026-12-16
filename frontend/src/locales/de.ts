@@ -2044,11 +2044,13 @@ export default {
         makeAll: "Alle {count} Schritte von hier zum Platz machen",
         makeAllSub: "Ein Platz für den ganzen Zweig",
         lockParallel:
-          "Geht hier nicht: in „Gleichzeitig“ laufen die {count} Schritte zugleich, in einem Platz liefen sie nacheinander",
+          "Geht hier nicht: Die Schritte laufen gleichzeitig. In einem Platz liefen sie nacheinander.",
         lockVariables:
-          "Geht hier nicht: der Schritt setzt eine Variable, und in einem Platz gälte sie nur dort, nicht für die Schritte danach",
+          "Geht hier nicht: Dieser Schritt setzt eine Variable. In einem Platz gälte sie nur dort, nicht für die Schritte danach.",
+        lockVariablesInner:
+          "Geht hier nicht: Ein Schritt darin setzt eine Variable. In einem Platz gälte sie nur dort, nicht für die Schritte danach.",
         lockVariablesAll:
-          "Geht hier nicht: ein Schritt davon setzt eine Variable, und in einem Platz gälte sie nur dort | Geht hier nicht: {count} Schritte davon setzen Variablen, und in einem Platz gälten sie nur dort",
+          "Geht hier nicht: Ein Schritt davon setzt eine Variable. In einem Platz gälte sie nur dort, nicht für die Schritte danach. | Geht hier nicht: {count} Schritte davon setzen Variablen. In einem Platz gälten sie nur dort, nicht für die Schritte danach.",
         askTitle: "Platz „{name}“",
         askHeading: "Wenn eine Automation nichts einsetzt",
         empty: "Leer lassen",

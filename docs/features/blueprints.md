@@ -399,8 +399,11 @@ für eigene Schritte machen" and, in a nested list with more than one step, "All
 16.12., finding 7, `slotLockOf`; `makeSlot` refuses them too): several steps of "Gleichzeitig"
 (`parallel`) would run one after another in the place's `sequence` (`lockParallel`), and a step
 that sets a variable (`variables`, `response_variable`) would set it only inside the place, not for
-the steps after it (`lockVariables`; for "Alle" `lockVariablesAll` with the count). One step of
-"Gleichzeitig" still goes. The menu then asks again in the same spot: "Leer lassen" (HA's `default: []`) or "Bisherige
+the steps after it (`lockVariables`; for "Alle" `lockVariablesAll` with the count). A variable set
+by a step inside (then/else, choose/default, sequence, parallel, repeat …, down to 64 levels, deeper
+counts as one) locks too (`lockVariablesInner`; finding 7 v2, owner: "lieber einmal zu viel
+grau"); a `variables` under `data` stays a script's. A `parallel` inside a step does not lock: in a
+place its branches still run together. One step of "Gleichzeitig" still goes. The menu then asks again in the same spot: "Leer lassen" (HA's `default: []`) or "Bisherige
 Schritte als Vorgabe" (grey with the reason when a step uses an ingredient, `keepNo`). "+ Aktion"
 offers "Platz für eigene Schritte" in every actions list; the steps there stay. The "⋮" of a place
 offers "Wieder zu festen Schritten machen", its sub naming what comes back (the default steps or
