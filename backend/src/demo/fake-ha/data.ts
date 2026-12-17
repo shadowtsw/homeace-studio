@@ -8,8 +8,8 @@ import type {
   HaLabel,
   HaState,
 } from "../../ha/ha.types";
-import { DEMO_EVENT_DELAY_MS } from "../demo.constants";
-import type { DemoHome } from "../demo-home";
+import { DEMO_EVENT_DELAY_MS, DEMO_LIMITS } from "../demo.constants";
+import type { DemoEntity, DemoHome } from "../demo-home";
 import { seedBlueprints } from "./blueprints";
 import type { GroupEntry, GroupFlow } from "./groups";
 import type { TemplateEntry } from "./template-helpers";
@@ -48,6 +48,12 @@ export type FakeHaData = {
   isSeeded: boolean;
   /** Like HA before 2026.5: a template binary sensor's options dialog has no device class. */
   binaryDeviceClassOnlyOnCreate: boolean;
+  /**
+   * Like HA: the names users gave deleted entities, by HA's key of the entity (domain, platform,
+   * unique ID), until a new entity with that key takes its name back. HA keeps more of a deleted
+   * entity (icon, area, labels, folder, hidden …); the demo keeps the name only.
+   */
+  readonly deletedNames: Map<string, string>;
 };
 
 /** Empty registries on the demo home's areas and labels; `FakeHa` then adds the home's entities. */
@@ -80,8 +86,51 @@ export function createData(home: DemoHome): FakeHaData {
     nextId: 1,
     isSeeded: false,
     binaryDeviceClassOnlyOnCreate: false,
+    deletedNames: new Map<string, string>(),
   };
 }
+
+// #region Deleted entities
+type RegistryKey = { entityId: string; platform: string; uniqueId: string };
+
+/** HA's key of a registry entry: its domain, platform and unique ID. */
+function registryKey({ entityId, platform, uniqueId }: RegistryKey): string {
+  return [entityId.split(".")[0], platform, uniqueId].join(" ");
+}
+
+/**
+ * Removes a registry entry. Like HA, which keeps a deleted entity's settings (30 days for YAML and
+ * stored entities), a name the user gave it stays behind for the next entity with the same key: a
+ * script made again under the same name, a copy named like an earlier one. The demo keeps the latest
+ * of them, as many as it has room for entries.
+ */
+export function removeRegistryEntry({ ha, entityId }: { ha: FakeHaData; entityId: string }): void {
+  const entry = ha.registry.get(entityId);
+  ha.registry.delete(entityId);
+  if (!entry?.name) return;
+
+  const key = registryKey({ entityId, platform: entry.platform, uniqueId: entry.unique_id });
+  ha.deletedNames.delete(key);
+  ha.deletedNames.set(key, entry.name);
+  const [oldest] = ha.deletedNames.keys();
+  if (ha.deletedNames.size > DEMO_LIMITS.entries && oldest) ha.deletedNames.delete(oldest);
+}
+
+/** The name a deleted entity with this one's key was given; like HA, it is handed over only once. */
+export function takeDeletedName({
+  ha,
+  entity,
+}: {
+  ha: FakeHaData;
+  entity: Pick<DemoEntity, "entityId" | "platform" | "uniqueId">;
+}): string | null {
+  const key = registryKey({ ...entity, uniqueId: entity.uniqueId ?? entity.entityId });
+  const name = ha.deletedNames.get(key) ?? null;
+  ha.deletedNames.delete(key);
+
+  return name;
+}
+// #endregion Deleted entities
 
 /** Fires an HA event for its subscribers, a moment later like HA. */
 export function emit({

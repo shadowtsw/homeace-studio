@@ -77,13 +77,7 @@ export class DuplicateService {
       copyOf: source,
     });
 
-    await this.entries.update({
-      entityId: created.entityId,
-      changes: {
-        labelIds: entry.labels.map((label) => label.labelId),
-        areaId: entry.area?.areaId ?? null,
-      },
-    });
+    await this.placeLikeOriginal({ copyId: created.entityId, original: entry });
     if (kind === FLOW_KIND.automation) {
       await this.entries.runAction({ entityId: created.entityId, action: ENTRY_ACTION.turnOff });
     }
@@ -105,13 +99,7 @@ export class DuplicateService {
     const copy = await this.helpers.copy({ entityId, name, categoryPath: entry.categoryPath });
     const copyId = copy.entityId;
 
-    await this.entries.update({
-      entityId: copyId,
-      changes: {
-        labelIds: entry.labels.map((label) => label.labelId),
-        areaId: entry.area?.areaId ?? null,
-      },
-    });
+    await this.placeLikeOriginal({ copyId, original: entry });
 
     return copy;
   }
@@ -132,15 +120,32 @@ export class DuplicateService {
       source,
     );
 
-    await this.entries.update({
-      entityId: copy.entityId,
-      changes: {
-        labelIds: entry.labels.map((label) => label.labelId),
-        areaId: entry.area?.areaId ?? null,
-      },
-    });
+    await this.placeLikeOriginal({ copyId: copy.entityId, original: entry });
 
     return copy;
+  }
+
+  /**
+   * Gives the copy the original's labels and area, and no name of its own: it is named by its config
+   * ("Licht (Kopie)"). HA keeps the settings of a deleted entity and hands them to the next entity with
+   * the same key, the name given in HomeAce among them. A script's key and a stored helper's id come
+   * from the name, so a copy named like an earlier, renamed and deleted one would show that name.
+   */
+  private async placeLikeOriginal({
+    copyId,
+    original,
+  }: {
+    copyId: string;
+    original: Entry;
+  }): Promise<void> {
+    await this.entries.update({
+      entityId: copyId,
+      changes: {
+        name: null,
+        labelIds: original.labels.map((label) => label.labelId),
+        areaId: original.area?.areaId ?? null,
+      },
+    });
   }
 
   private async requireEntry(entityId: string): Promise<Entry> {
