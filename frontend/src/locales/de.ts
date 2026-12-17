@@ -1955,7 +1955,10 @@ export default {
       sourceHint: "Wo andere sie finden, z. B. dein GitHub. Nur http oder https.",
       sourceStored: "Gespeichert wird: {url} (ohne Benutzer, Query und Fragment)",
       sourceInvalid: "Die Quelle muss ein Link mit http:// oder https:// sein.",
-      stays: "„{name}“ bleibt, wie sie ist.",
+      stays: {
+        automation: "„{name}“ bleibt, wie sie ist.",
+        script: "„{name}“ bleibt, wie es ist.",
+      },
       saveNew: "In HA speichern",
       savedNew: "Blueprint „{blueprint}“ gespeichert. „{name}“ läuft weiter wie bisher.",
       adopted: "„{name}“ läuft jetzt aus der Blueprint.",
@@ -1998,7 +2001,10 @@ export default {
         script: "Nach dem Speichern lässt sich „{name}“ so nicht umstellen: {reason}",
       },
       adoptDone: "„{name}“ läuft jetzt aus der Blueprint. Der Stand davor liegt im Verlauf.",
-      adoptFailed: "Umstellen hat nicht geklappt. „{name}“ ist unverändert.",
+      adoptFailed: {
+        automation: "Umstellen hat nicht geklappt. „{name}“ ist unverändert.",
+        script: "Umstellen hat nicht geklappt. „{name}“ ist unverändert.",
+      },
       valueMissing: "Wert fehlt",
       modeLabel: "Wie gilt diese Stelle?",
       value: "Wert",

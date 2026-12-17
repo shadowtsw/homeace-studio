@@ -247,6 +247,8 @@ describe("OwnBlueprintNew: the save line says before saving that switching will 
     const wrapper = setUp(unsaved("automation", { titel: "Hallo" }), { titel: "Hallo" });
     const footer = wrapper.get("[data-own-save]");
     expect(footer.attributes("note")).toBe("„Abend“ bleibt, wie sie ist.");
+    const script = setUp(unsaved("script", { titel: "Hallo" }), { titel: "Hallo" });
+    expect(script.get("[data-own-save]").attributes("note")).toBe("„Abend“ bleibt, wie es ist.");
     expect(setUp(unsaved("automation")).get("[data-own-save]").attributes("blocked-by")).toBe(
       undefined,
     );

@@ -1934,7 +1934,10 @@ const en: MessageSchema = {
       sourceHint: "Where others find it, e.g. your GitHub. http or https only.",
       sourceStored: "Saved as: {url} (without user, query and fragment)",
       sourceInvalid: "The source must be a link starting with http:// or https://.",
-      stays: "“{name}” stays as it is.",
+      stays: {
+        automation: "“{name}” stays as it is.",
+        script: "“{name}” stays as it is.",
+      },
       saveNew: "Save to HA",
       savedNew: "Blueprint “{blueprint}” saved. “{name}” keeps running as before.",
       adopted: "“{name}” now runs from the blueprint.",
@@ -1976,7 +1979,10 @@ const en: MessageSchema = {
         script: "After saving, “{name}” can't be switched to the blueprint like this: {reason}",
       },
       adoptDone: "“{name}” now runs from the blueprint. The state before is in the history.",
-      adoptFailed: "Switching didn't work. “{name}” is unchanged.",
+      adoptFailed: {
+        automation: "Switching didn't work. “{name}” is unchanged.",
+        script: "Switching didn't work. “{name}” is unchanged.",
+      },
       valueMissing: "Value missing",
       modeLabel: "How does this place apply?",
       value: "Value",

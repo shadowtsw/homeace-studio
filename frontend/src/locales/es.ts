@@ -1949,7 +1949,10 @@ const es: MessageSchema = {
       sourceHint: "Dónde lo encuentran otros, p. ej. tu GitHub. Solo http o https.",
       sourceStored: "Se guarda: {url} (sin usuario, consulta ni fragmento)",
       sourceInvalid: "La fuente debe ser un enlace que empiece por http:// o https://.",
-      stays: "«{name}» se queda como está.",
+      stays: {
+        automation: "«{name}» se queda como está.",
+        script: "«{name}» se queda como está.",
+      },
       saveNew: "Guardar en HA",
       savedNew: "Blueprint «{blueprint}» guardado. «{name}» sigue funcionando como antes.",
       adopted: "«{name}» ahora funciona desde el blueprint.",
@@ -1992,7 +1995,10 @@ const es: MessageSchema = {
       },
       adoptDone:
         "«{name}» ahora funciona desde el blueprint. El estado anterior está en el historial.",
-      adoptFailed: "El cambio no funcionó. «{name}» no ha cambiado.",
+      adoptFailed: {
+        automation: "El cambio no funcionó. «{name}» no ha cambiado.",
+        script: "El cambio no funcionó. «{name}» no ha cambiado.",
+      },
       valueMissing: "Falta el valor",
       modeLabel: "¿Cómo se aplica este lugar?",
       value: "Valor",

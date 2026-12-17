@@ -43,7 +43,7 @@ export function useOwnAdopt(current: ComputedRef<FreshDraft | null>) {
   /** The save line: that switching will be locked and why, else that the automation stays. */
   const saveNote = computed(() =>
     lockReason.value === null
-      ? t("blueprints.own.stays", { name: name() })
+      ? t(`blueprints.own.stays.${kind.value}`, { name: name() })
       : t(`blueprints.own.adoptLater.${kind.value}`, { name: name(), reason: lockReason.value }),
   );
 
@@ -78,7 +78,7 @@ export function useOwnAdopt(current: ComputedRef<FreshDraft | null>) {
       toasts.show({
         text: messages.textFor({
           error,
-          fallback: t("blueprints.own.adoptFailed", { name: draft.from.name }),
+          fallback: t(`blueprints.own.adoptFailed.${kind.value}`, { name: draft.from.name }),
         }),
         tone: "error",
       });

@@ -928,7 +928,8 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   counts an empty value as none (`cleanValues`), so `adoptValues` leaves it out too and a required
   one locks the button, with its own sentence (`adoptEmpty`: empty in the automation, not missing
   in it; `ownAdoptCheck` answers `isEmpty`, counter-review G1 side point). Both sentences have a
-  form for an automation and one for a script, like `adopt` and `adoptTitle` (G14 review, H4).
+  form for an automation and one for a script, like `adopt` and `adoptTitle` (G14 review, H4); so
+  do the save line's `stays` and the toast `adoptFailed` ("„X“ bleibt, wie es ist." for a script).
   Before saving, the save line says it first: its note reads "Nach dem Speichern lässt sich „X“ so
   nicht umstellen: …" with the same sentence the lock will give, else "„X“ bleibt, wie sie ist."
   (`adoptLater`; `ownAdoptCheck` also runs on an unsaved draft; saving stays allowed; G14 review,
