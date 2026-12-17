@@ -2,6 +2,7 @@ import { computed, nextTick, onScopeDispose, ref, watch, type ComputedRef, type 
 import { useI18n } from "vue-i18n";
 
 import type { RecipeZone } from "@/components/blueprints/recipe/RecipeCard.vue";
+import type { TileWindow } from "@/composables/blueprints/useTileWindow";
 import {
   DRAG_KIND,
   DROP_READY,
@@ -30,9 +31,6 @@ import { hasDifferentValues } from "@/utils/blueprints/reopenPlace";
 import { moveByOne, moveToIndex, placeAt, type TileLine } from "@/utils/blueprints/tileOrder";
 import * as placeId from "@/utils/blueprints/placeId";
 import { capitalize } from "@/utils/text";
-
-/** The window at a tile of the recipe card: `in:<key>` or `fx:<path>`. */
-export type TileWindow = { id: string; anchor: HTMLElement; isNameFocused?: boolean };
 
 export type RecipePlacesOptions = {
   /** The own blueprint being edited; none while only looking or filling in. */
@@ -116,17 +114,19 @@ export function useRecipePlaces({
       return;
     }
     const key = placeId.keyOf(id);
-    const paths = placesOf(current.recipe, key);
+    const [first] = placesOf(current.recipe, key);
+    const isWindowHere = tileWindow.value?.id === id;
     own.setMode(current, { key }, mode);
-    if (mode === PLACE_MODE.fixed) {
-      marked.value = null;
-      markedFixed.value = paths[0] ?? null;
-      // A fixed value without a value: its window, so it can be given right away
-      if (paths[0] && isFixedMissing(paths[0])) openWindowAt(placeId.fixed(paths[0]));
-      else tileWindow.value = null;
-    } else if (tileWindow.value) {
-      openWindowAt(id);
+    // Its open window follows the tile into the new group, Fest too (Fund 35); another tile's stays
+    if (mode !== PLACE_MODE.fixed) {
+      if (isWindowHere) openWindowAt(id);
+      return;
     }
+    marked.value = null;
+    markedFixed.value = first ?? null;
+    // A fixed value without a value gets its window too, so it can be given right away
+    if (first && (isWindowHere || isFixedMissing(first))) openWindowAt(placeId.fixed(first));
+    else if (isWindowHere) tileWindow.value = null;
   }
 
   // ---- Dragging a place into a group of the card ----

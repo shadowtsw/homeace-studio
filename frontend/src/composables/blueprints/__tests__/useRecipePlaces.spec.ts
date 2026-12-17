@@ -13,7 +13,8 @@ import { placeMenu } from "@/utils/blueprints/placeMenu";
 
 import { DRAG_KIND, type Drag } from "@/composables/dragDrop/useDragSession";
 
-import { useRecipePlaces, type TileWindow } from "../useRecipePlaces";
+import { useRecipePlaces } from "../useRecipePlaces";
+import type { TileWindow } from "../useTileWindow";
 
 const ingredient = (key: string, kind: string, field = kind) =>
   ({

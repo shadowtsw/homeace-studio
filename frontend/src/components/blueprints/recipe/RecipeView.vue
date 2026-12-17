@@ -6,6 +6,7 @@
   >
     <aside class="recipe-view__card" :aria-label="t('blueprints.card.label')">
       <RecipeCard
+        ref="card"
         :recipe="recipe"
         :form="form"
         :marked="marked"
@@ -107,7 +108,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, provide, ref, toRef, watch } from "vue";
+import { computed, provide, ref, toRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import FlowView from "@/components/flow/FlowView.vue";
@@ -116,9 +117,10 @@ import { useRecipeFlow } from "@/composables/blueprints/useRecipeFlow";
 import { useOwnSlots } from "@/composables/blueprints/useOwnSlots";
 import { useFlowSection } from "@/composables/blueprints/useFlowSection";
 import { useRecipeFlowEdit } from "@/composables/blueprints/useRecipeFlowEdit";
-import { useRecipePlaces, type TileWindow } from "@/composables/blueprints/useRecipePlaces";
+import { useRecipePlaces } from "@/composables/blueprints/useRecipePlaces";
 import { useRecipeShow } from "@/composables/blueprints/useRecipeShow";
 import { useRecipeTiles } from "@/composables/blueprints/useRecipeTiles";
+import { useTileWindow } from "@/composables/blueprints/useTileWindow";
 import { useStepWords } from "@/composables/blueprints/useStepWords";
 import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import { buildForm, type HomeFacts } from "@/core/blueprints/form/formModel";
@@ -131,7 +133,6 @@ import { fixedPlacesIn } from "@/utils/blueprints/ownPlaces";
 import { hasDifferentValues } from "@/utils/blueprints/reopenPlace";
 import type { ShareTarget } from "@/utils/blueprints/shareBits";
 import { plainCopy } from "@/utils/plainCopy";
-import { scrollToPlace } from "@/utils/scrollToPlace";
 import * as placeId from "@/utils/blueprints/placeId";
 
 import IngredientWindow from "./IngredientWindow.vue";
@@ -191,11 +192,15 @@ defineSlots<{
 const { t } = useI18n();
 const own = useOwnBlueprintStore();
 const root = ref<HTMLElement | null>(null);
+const card = ref<InstanceType<typeof RecipeCard> | null>(null);
 const flowView = ref<InstanceType<typeof FlowView> | null>(null);
 /** The marked fixed value (its path); never together with a marked ingredient. */
 const markedFixed = ref<string | null>(null);
-/** The window at a tile: `in:<key>` or `fx:<path>`. */
-const tileWindow = ref<TileWindow | null>(null);
+/** The window at a tile (`in:<key>` or `fx:<path>`); it follows its tile into another group. */
+const { tileWindow, openWindowAt } = useTileWindow({
+  root,
+  reveal: (id) => card.value?.reveal(id),
+});
 
 const isAuthoring = computed(() => Boolean(props.draft));
 const { displayFlow, catalog, places } = useRecipeFlow(toRef(props, "recipe"), {
@@ -299,18 +304,6 @@ watch(
     shownStep.value = null;
   },
 );
-
-/** Opens the window at the tile of a place, once the card shows it. */
-function openWindowAt(id: string, { isNameFocused = false } = {}): void {
-  void nextTick(() => {
-    const key = CSS.escape(placeId.keyOf(id));
-    const attribute = placeId.isIngredient(id) ? "data-tile" : "data-fixed-tile";
-    const anchor = root.value?.querySelector<HTMLElement>(`[${attribute}="${key}"]`);
-    if (!anchor) return;
-    scrollToPlace(anchor, { behavior: "instant" });
-    tileWindow.value = { id, anchor, isNameFocused };
-  });
-}
 
 // An own blueprint: where a place gets its value (window, dragging, context menu)
 const {

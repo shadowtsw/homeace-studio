@@ -319,6 +319,19 @@ works the same way everywhere in HomeAce, so what users learn in one place carri
   window edges), as `EntityPickButton` and `SceneDevicePicker` do, so a small dialog neither cuts
   them off nor gets a scroll bar of its own. Something around scrolling or a window resize closes
   them. Tests: `components/common/__tests__/FolderPathFieldPlace.spec.ts`.
+- **A popup at an element follows it and never jumps into the corner** (0.17.0, Fund 35: a tile's window
+  went to the top left over the navigation when its tile moved from "Das brauchst du" into the folded
+  "Kannst du anschließen"). Panels that stay open while the page changes under them
+  (`useAnchoredPlacement`: the window of a recipe tile, `ChipEditorPopover`) follow a new element at
+  once, and their element growing or moving among its neighbours. An element without a box (gone from
+  the page, or hidden in a folded group) leaves the panel where it was, never at 0,0; the page closes it
+  when its thing is gone. A page that draws the element anew elsewhere hangs the panel at the new one
+  the same way it opens it (recipe page: `useTileWindow.openWindowAt` opens the folded group, brings
+  the tile into view, hangs the window there). The other popups measure their element once when they
+  open (the label and icon pickers again for their own field) and so never from a gone one (inventory
+  2026-12-17: `QuickMenu`, `EntityPickButton`, `FolderPathField`, `SceneDevicePicker`,
+  `ListScopeTabs`, `LabelPicker`, `IconPicker`). Tests: `useAnchoredPlacement.spec.ts`,
+  `RecipeViewWindowFollows.spec.ts`; the robot moves a tile with its window open (`pruefen`, case 101).
 - While the folder tree of a `FolderPathField` is open, Escape closes only the tree, wherever the focus
   is (a capture listener on `window`; a click on an empty spot of the tree leaves the focus on the page),
   and the focus goes back to its button (review B4-01). Naming a new folder in the tree is the

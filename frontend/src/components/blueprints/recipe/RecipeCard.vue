@@ -60,7 +60,7 @@
         type="button"
         class="recipe-card__fold"
         :aria-expanded="isPlugOpen"
-        @click="openGroups = { ...openGroups, plug: !isPlugOpen }"
+        @click="toggle('plug')"
       >
         <span class="mdi" :class="isPlugOpen ? 'mdi-chevron-down' : 'mdi-chevron-right'" />
         <span class="recipe-card__title">{{ t("blueprints.card.plug") }}</span>
@@ -173,7 +173,7 @@
         class="recipe-card__fold"
         :aria-expanded="isFixedOpen"
         data-recipe-fixed
-        @click="openGroups = { ...openGroups, fixed: !isFixedOpen }"
+        @click="toggle('fixed')"
       >
         <span class="mdi" :class="isFixedOpen ? 'mdi-chevron-down' : 'mdi-chevron-right'" />
         <span class="recipe-card__title">{{ t("blueprints.own.fixed") }}</span>
@@ -206,6 +206,7 @@ import { useI18n } from "vue-i18n";
 import type { FormModel, FormSection } from "@/core/blueprints/form/formModel";
 import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
 
+import { useCardFolds } from "@/composables/blueprints/useCardFolds";
 import { vDropZone, type DropZone } from "@/composables/dragDrop/useDragSession";
 import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
 
@@ -266,8 +267,6 @@ defineSlots<{
 
 const { t, locale } = useI18n();
 const search = ref("");
-/** Folded or open by a click; until then the rule of the form decides. */
-const openGroups = ref<Record<string, boolean>>({});
 
 const byKey = computed(() => new Map(props.recipe.ingredients.map((item) => [item.key, item])));
 
@@ -315,11 +314,18 @@ watch(
 );
 
 const shownPlug = computed(() => props.form.plug.filter(isShown));
-/** Open on an own blueprint (it is edited there), folded on others. */
-const isFixedOpen = computed(() => openGroups.value.fixed ?? Boolean(props.isAuthoring));
-const isPlugOpen = computed(
-  () => openGroups.value.plug ?? (isNarrowed.value || props.form.isPlugOpen),
-);
+const { isFixedOpen, isPlugOpen, isSectionOpen, toggle, toggleSection, reveal } = useCardFolds({
+  recipe: () => props.recipe,
+  form: () => props.form,
+  isAuthoring: () => Boolean(props.isAuthoring),
+  isNarrowed,
+  search,
+  marked: () => props.marked,
+  markedFixed: () => props.markedFixed,
+});
+// A window that follows its tile into another group opens that group first (Fund 35)
+defineExpose({ reveal });
+
 const settingsCount = computed(() =>
   props.form.settings.reduce((count, section) => count + section.fields.length, 0),
 );
@@ -334,36 +340,6 @@ const shownSections = computed<FormSection[]>(() => {
     .map((section) => ({ ...section, fields: section.fields.filter(fits) }))
     .filter((section) => section.fields.length > 0);
 });
-
-/** A tile marked from elsewhere (the flow, "Noch offen: …") opens its folded group. */
-watch(
-  () => props.marked,
-  (key) => {
-    if (!key) return;
-    if (props.form.plug.includes(key) && !isPlugOpen.value) {
-      openGroups.value = { ...openGroups.value, plug: true };
-    }
-    const section = props.form.settings.find((item) => item.fields.includes(key));
-    if (section?.key && !isSectionOpen(section.key)) toggleSection(section.key);
-  },
-);
-
-watch(
-  () => props.markedFixed,
-  (path) => {
-    if (path && !isFixedOpen.value) openGroups.value = { ...openGroups.value, fixed: true };
-  },
-);
-
-function isSectionOpen(key: string): boolean {
-  if (search.value.trim() !== "" || isNarrowed.value) return true;
-  const section = props.recipe.sections.find((item) => item.key === key);
-  return openGroups.value[`section:${key}`] ?? !(props.form.isLarge || section?.collapsed);
-}
-
-function toggleSection(key: string): void {
-  openGroups.value = { ...openGroups.value, [`section:${key}`]: !isSectionOpen(key) };
-}
 
 function sectionName(key: string): string {
   return props.recipe.sections.find((item) => item.key === key)?.name || key;
