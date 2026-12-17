@@ -2,6 +2,7 @@ import { computed, nextTick, onScopeDispose, ref, watch, type ComputedRef, type 
 import { useI18n } from "vue-i18n";
 
 import type { RecipeZone } from "@/components/blueprints/recipe/RecipeCard.vue";
+import type { TileWindow } from "@/composables/blueprints/useTileWindow";
 import {
   DRAG_KIND,
   DROP_READY,
@@ -31,9 +32,6 @@ import { moveByOne, moveToIndex, placeAt, type TileLine } from "@/utils/blueprin
 import * as placeId from "@/utils/blueprints/placeId";
 import { capitalize } from "@/utils/text";
 
-/** The window at a tile of the recipe card: `in:<key>` or `fx:<path>`. */
-export type TileWindow = { id: string; anchor: HTMLElement; isNameFocused?: boolean };
-
 export type RecipePlacesOptions = {
   /** The own blueprint being edited; none while only looking or filling in. */
   draft: () => OwnDraft | null | undefined;
@@ -43,8 +41,9 @@ export type RecipePlacesOptions = {
   marked: Ref<string | null>;
   markedFixed: Ref<string | null>;
   tileWindow: Ref<TileWindow | null>;
-  /** Opens the window at the tile of a place, once the card shows it. */
+  /** Opens the window at the tile of a place, or only shows the tile; once the card shows it. */
   openWindowAt: (id: string, options?: { isNameFocused?: boolean }) => void;
+  showTileAt: (id: string) => void;
   isFixedMissing: (path: string) => boolean;
 };
 
@@ -69,6 +68,7 @@ export function useRecipePlaces({
   markedFixed,
   tileWindow,
   openWindowAt,
+  showTileAt,
   isFixedMissing,
 }: RecipePlacesOptions) {
   const { t } = useI18n();
@@ -116,17 +116,21 @@ export function useRecipePlaces({
       return;
     }
     const key = placeId.keyOf(id);
-    const paths = placesOf(current.recipe, key);
+    const [first] = placesOf(current.recipe, key);
+    const isWindowHere = tileWindow.value?.id === id;
     own.setMode(current, { key }, mode);
-    if (mode === PLACE_MODE.fixed) {
-      marked.value = null;
-      markedFixed.value = paths[0] ?? null;
-      // A fixed value without a value: its window, so it can be given right away
-      if (paths[0] && isFixedMissing(paths[0])) openWindowAt(placeId.fixed(paths[0]));
-      else tileWindow.value = null;
-    } else if (tileWindow.value) {
-      openWindowAt(id);
+    // Its open window follows the tile into the new group, Fest too; without one the tile is shown
+    // there (its group opens). Another tile's window stays (Fund 35)
+    if (mode !== PLACE_MODE.fixed) {
+      (isWindowHere ? openWindowAt : showTileAt)(id);
+      return;
     }
+    marked.value = null;
+    markedFixed.value = first ?? null;
+    // A fixed value without a value gets its window too, so it can be given right away
+    if (first && (isWindowHere || isFixedMissing(first))) openWindowAt(placeId.fixed(first));
+    else if (first) showTileAt(placeId.fixed(first));
+    else if (isWindowHere) tileWindow.value = null;
   }
 
   // ---- Dragging a place into a group of the card ----
@@ -353,13 +357,9 @@ export function useRecipePlaces({
       onPick: (picked: string) => {
         contextMenu.close();
         if (picked === "edit") {
-          if (placeId.isIngredient(id)) {
-            marked.value = placeId.keyOf(id);
-            markedFixed.value = null;
-          } else {
-            marked.value = null;
-            markedFixed.value = placeId.keyOf(id);
-          }
+          const isIngredient = placeId.isIngredient(id);
+          marked.value = isIngredient ? placeId.keyOf(id) : null;
+          markedFixed.value = isIngredient ? null : placeId.keyOf(id);
           openWindowAt(id);
           return;
         }

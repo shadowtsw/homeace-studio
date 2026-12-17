@@ -62,4 +62,19 @@ describe("scrollToPlace", () => {
     scrollToPlace(target, { behavior: "instant" });
     expect(scrollerScroll).toHaveBeenCalledWith({ top: 200, behavior: "instant" });
   });
+
+  it("only when hidden: leaves a place that stands fully in view (Fund 35)", () => {
+    const { target, scrollerScroll } = page();
+    // 580 to 620 lies inside the free area 100 to 700
+    scrollToPlace(target, { isOnlyWhenHidden: true });
+    expect(scrollerScroll).not.toHaveBeenCalled();
+  });
+
+  it("only when hidden: brings a place in that is partly out of view", () => {
+    const { target, scrollerScroll } = page();
+    // 680 to 720 reaches below the free area: its middle (700) moves to the middle (400)
+    target.getBoundingClientRect = () => ({ top: 680, height: 40 }) as DOMRect;
+    scrollToPlace(target, { isOnlyWhenHidden: true });
+    expect(scrollerScroll).toHaveBeenCalledWith({ top: 350, behavior: "smooth" });
+  });
 });
