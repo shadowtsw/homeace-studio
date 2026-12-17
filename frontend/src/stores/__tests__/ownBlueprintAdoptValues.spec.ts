@@ -122,3 +122,60 @@ describe("switching over takes each ingredient's own value (review 16.12., findi
     expect(values).not.toHaveProperty("bad");
   });
 });
+
+describe("a new ingredient at a thing that stayed fixed keeps the automation's value (counter-review G1)", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.clearAllMocks();
+  });
+
+  /** The lamps, only when Anna comes home: the zone stays fixed in the recipe. */
+  const homecoming = (): Flow => {
+    const flow = lamps();
+    const config = flow.config as { triggers: unknown[] };
+    config.triggers = [
+      { trigger: "zone", entity_id: "person.anna", zone: "zone.home", event: "enter" },
+    ];
+    return flow;
+  };
+
+  async function startedHome() {
+    const own = useOwnBlueprintStore();
+    vi.mocked(fetchFlow).mockResolvedValueOnce(homecoming());
+    await own.startFromEntry("automation.lamps");
+    if (!own.fresh) throw new Error("no draft");
+    return { own, draft: own.fresh };
+  }
+
+  it("Neue Zutat at the zone: switching over is free and takes zone.home", async () => {
+    const { own, draft } = await startedHome();
+    const key = own.newIngredientAt(draft, {
+      path: "triggers.0.zone",
+      name: "Zone",
+      selector: { kind: "entity", options: {} },
+    });
+
+    const values = own.adoptValues(draft);
+
+    expect(values[key]).toBe("zone.home");
+    const check = checkAdopt({
+      recipe: plainCopy(draft.recipe),
+      values,
+      config: homecoming().config,
+    });
+    expect(check.missing).toEqual([]);
+    expect(check.isSame).toBe(true);
+  });
+
+  it("a value changed in the draft first is not the automation's: switching over asks for it", async () => {
+    const { own, draft } = await startedHome();
+    own.changeFlow(draft, { type: "set", path: ["triggers", 0, "zone"], value: "zone.work" });
+    const key = own.newIngredientAt(draft, {
+      path: "triggers.0.zone",
+      name: "Zone",
+      selector: { kind: "entity", options: {} },
+    });
+
+    expect(own.adoptValues(draft)).not.toHaveProperty(key);
+  });
+});

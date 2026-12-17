@@ -887,7 +887,10 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   values it sends come only by ingredient key from `thingValues` (`adoptValues`): the things as
   the automation had them, a fixed value as it stood when it was opened, the steps of a place made
   from them. Never by a path of the recipe: a path moves with every step deleted or moved, and read
-  in the automation's flow it gave one lamp the other's entity (review 16.12., finding 1). An
+  in the automation's flow it gave one lamp the other's entity (review 16.12., finding 1). "Neue
+  Zutat" at a thing that stayed fixed (`zone.home`, "Bleibt fest:") keeps the value there when the
+  automation has it somewhere (`keepOwnValueAt` in `utils/blueprints/ownValueAt.ts`, counter-review
+  G1; before, switching over was locked with a wrong "fehlt ein Pflichtwert"). An
   ingredient of a new step has no value there: required, it locks the button like any missing one. Other
   automations are not switched from a menu; they are made anew from the blueprint. The backend holds
   the same line: `POST /own` keeps the flow it was made from (`fromEntityId` in the history) and
