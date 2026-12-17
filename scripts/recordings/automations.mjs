@@ -52,7 +52,8 @@ export const AUTOMATION_CLIPS = [
     },
     record: async (hand) => {
       await hand.drag({
-        from: [".entity-list-row", "Living room dimmer Action"],
+        // The row shows the entity "Action" with its device "Living room dimmer" below
+        from: [".entity-list-row", "Living room dimmer"],
         to: [".flow-view__section--when"],
       });
       // First menu: the kinds of press; "press" sends which button it was

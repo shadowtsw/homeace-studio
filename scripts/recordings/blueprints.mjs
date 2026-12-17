@@ -189,6 +189,13 @@ export const BLUEPRINT_CLIPS = [
       // "Movie night" (homeace/, an own one, backend/src/demo/demo-blueprints.ts) holds one fixed
       // lamp and the time as an ingredient: one finding, no key warning
       await openBlueprints(page, "Movie night");
+      // "Copy" uses the browser's clipboard: a headless page has neither focus nor the write right,
+      // and the clip would end on the app's fallback note instead (both needed, probe 2026-12-17)
+      await page.send("Emulation.setFocusEmulationEnabled", { enabled: true });
+      await page.send("Browser.grantPermissions", {
+        origin: await evaluate(page, "location.origin"),
+        permissions: ["clipboardReadWrite", "clipboardSanitizedWrite"],
+      });
     },
     record: async (hand) => {
       // BlueprintDetail.vue: "Share"

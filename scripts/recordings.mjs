@@ -5,6 +5,7 @@
 //                 [--mp4-out <folder>] [--locale en] [--only name,name]
 //      Site:    node scripts/recordings.mjs --site <folder> [--url …] [--only name,name]
 //      List:    node scripts/recordings.mjs --list   (every clip name, one per line)
+//   --fail-shots <folder> keeps a picture of the page when a clip fails (<name>.fail.png).
 //
 // README mode writes <name>.gif into --out for the clips marked `readme` and, with --mp4-out,
 // <name>.mp4 there too (posts: sharper and smaller than a GIF; keep them out of the repo).
@@ -20,8 +21,8 @@
 // The demo keeps what a clip changes (a new automation, a sorted device): restart it before a
 // second run. The clip scripts live in scripts/recordings/ (index.mjs lists them).
 
-import { mkdirSync } from "node:fs";
-import { resolve } from "node:path";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { argument, click, evaluate, open, startBrowser } from "./devtools.mjs";
 import { createFilm, createHand, encode, POINTER_SCRIPT, VIEW } from "./recordings/film.mjs";
 import { CLIPS } from "./recordings/index.mjs";
@@ -34,6 +35,7 @@ const outDir = resolve(argument("--out", "docs/images"));
 const mp4Dir = argument("--mp4-out", "");
 const locale = argument("--locale", "en");
 const only = argument("--only", "").split(",").filter(Boolean);
+const failShots = argument("--fail-shots", "") ? resolve(argument("--fail-shots", "")) : "";
 
 /** Where each file goes in this mode. */
 function targetsOf() {
@@ -48,6 +50,34 @@ function clipsOfRun() {
   const unknown = only.filter((name) => !ofMode.some((clip) => clip.name === name));
   if (unknown.length > 0) throw new Error(`No such clip in this mode: ${unknown.join(", ")}`);
   return ofMode.filter((clip) => only.includes(clip.name));
+}
+
+/** One clip: open the app, get to the start unfilmed, film the task, encode it. */
+async function film(page, clip, targets) {
+  await open(page, { appUrl, view: clip.view, locale, stored: clip.stored, keepMotion: true });
+  // The big tidy-up card would take the eye; folded it is one quiet line.
+  await click(page, ".cleanup-hint button", "Later");
+  await clip.prepare(page);
+  await evaluate(page, POINTER_SCRIPT);
+  const frames = createFilm(page);
+  await frames.frame(700); // a calm first look before anything moves
+  await clip.record(createHand(page, frames));
+  await frames.wait(1200);
+  await frames.frame(1500); // the result stays a moment before the clip starts over
+  encode(frames.frames, clip, targets);
+}
+
+/** With --fail-shots: the page as it was when a clip failed, to see what was in the way. */
+async function shootFailure(page, name) {
+  try {
+    mkdirSync(failShots, { recursive: true });
+    const { data } = await page.send("Page.captureScreenshot", { format: "png" });
+    const file = join(failShots, `${name}.fail.png`);
+    writeFileSync(file, Buffer.from(data, "base64"));
+    console.error(`Failure picture: ${file}`);
+  } catch {
+    // the page itself may be gone; the error message still says what failed
+  }
 }
 
 async function main() {
@@ -65,17 +95,12 @@ async function main() {
   try {
     console.log(`${clips.length} clip(s) of ${appUrl} → ${siteDir || outDir}`);
     for (const clip of clips) {
-      await open(page, { appUrl, view: clip.view, locale, stored: clip.stored, keepMotion: true });
-      // The big tidy-up card would take the eye; folded it is one quiet line.
-      await click(page, ".cleanup-hint button", "Later");
-      await clip.prepare(page);
-      await evaluate(page, POINTER_SCRIPT);
-      const film = createFilm(page);
-      await film.frame(700); // a calm first look before anything moves
-      await clip.record(createHand(page, film));
-      await film.wait(1200);
-      await film.frame(1500); // the result stays a moment before the clip starts over
-      encode(film.frames, clip, targets);
+      try {
+        await film(page, clip, targets);
+      } catch (error) {
+        if (failShots) await shootFailure(page, clip.name);
+        throw error;
+      }
     }
     page.close();
   } finally {

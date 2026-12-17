@@ -118,9 +118,7 @@ export const KEEP_AN_EYE_CLIPS = [
       await hand.wait(1000);
       await hand.clickOn(".theme-card", "Fjord");
       await hand.wait(1800);
-      // Disabled outside Home Assistant's own page: then nothing changes (see the report)
-      await hand.clickOn(".theme-card", "Like my HA");
-      await hand.wait(1800);
+      // Ends on Fjord: "Like my HA" needs Home Assistant around the page, which the demo has not
     },
   },
 ];

@@ -91,6 +91,14 @@ Actions are pinned by commit.
   Today: none (`share-blueprint-light` films the demo blueprint "Movie night" since 2026-12-16).
 - What the demo cannot show stays out of the clip and its label: no live button press (the demo fires
   no events), no *Like my HA* (it needs Home Assistant around the page).
+- `hand.centerOf` scrolls a match outside the window into it first and waits for the scroll events
+  (a menu closes on scrolling); a pointer event outside the window reaches nothing, and a drag there
+  passed without an error while the clip showed nothing (17.12.2026: move-step, make-blueprint).
+- A click on a disabled button does nothing, as in a browser; sent to the button's text it would
+  still arrive and do what no one can (17.12.2026: *Like my HA* switched the theme to Standard).
+- Match a button by its place, not by its word alone: a Preview build has a *Preview* badge in the
+  top bar, which `clickOn("button", "Preview")` found before the scene's own button.
+- `--fail-shots <folder>` keeps a picture of the page when a clip fails.
 
 ## Pitfalls
 
@@ -107,6 +115,7 @@ Actions are pinned by commit.
 
 ## Not built yet
 
-The clip step in `pruefen.mjs --stufe alles`. The clip scripts were written from the code and have not
-run yet; the first lab run checks them. Plan and decisions: handover `Übergaben/tutorial-seite.md` in
+The clip step in `pruefen.mjs --stufe alles`. The clip scripts first ran on 2026-12-17 against the
+image of 0.17.0-preview.3, locally with Edge (all 25 after repairs); the first run on Linux with Chrome
+is the publishing run. Plan and decisions: handover `Übergaben/tutorial-seite.md` in
 homeace-internals.

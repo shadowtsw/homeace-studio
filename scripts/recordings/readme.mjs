@@ -59,9 +59,10 @@ export const README_CLIPS = [
       await hand.wait(400);
       await hand.clickOn('.scene-row__swatch[aria-label="Purple"]');
       await hand.wait(900);
-      await hand.clickOn("button", "Preview");
+      // The scene's own button: a Preview build has a "Preview" badge in the top bar too
+      await hand.clickOn(".scene-editor__bar button", "Preview");
       await hand.wait(2000);
-      await hand.clickOn("button", "Stop preview");
+      await hand.clickOn(".scene-editor__bar button", "Stop preview");
     },
   },
   {

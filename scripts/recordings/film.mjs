@@ -80,6 +80,9 @@ export const POINTER_SCRIPT = `(() => {
     /** A click on whatever is under the pointer, with the events a mouse sends. */
     click(x, y) {
       const element = document.elementFromPoint(x, y);
+      if (!element) throw new Error("Nothing under the pointer at " + x + ", " + y);
+      // A real click on a disabled button does nothing; sent to its text it would still arrive
+      if (element.closest(":disabled")) return;
       const init = { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, button: 0 };
       element.dispatchEvent(new PointerEvent("pointerdown", init));
       element.dispatchEvent(new MouseEvent("mousedown", init));
@@ -90,6 +93,7 @@ export const POINTER_SCRIPT = `(() => {
     /** A right click on whatever is under the pointer: the events a mouse sends for it. */
     contextClick(x, y) {
       const element = document.elementFromPoint(x, y);
+      if (!element) throw new Error("Nothing under the pointer at " + x + ", " + y);
       const init = { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, button: 2, buttons: 2 };
       element.dispatchEvent(new PointerEvent("pointerdown", init));
       element.dispatchEvent(new MouseEvent("mousedown", init));
@@ -100,6 +104,7 @@ export const POINTER_SCRIPT = `(() => {
     /** A double click on whatever is under the pointer. */
     doubleClick(x, y) {
       const element = document.elementFromPoint(x, y);
+      if (!element) throw new Error("Nothing under the pointer at " + x + ", " + y);
       const init = { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, button: 0, detail: 2 };
       element.dispatchEvent(new MouseEvent("click", init));
       element.dispatchEvent(new MouseEvent("dblclick", init));
@@ -143,6 +148,11 @@ export const POINTER_SCRIPT = `(() => {
 export function createHand(page, film) {
   const at = { x: 640, y: 400 };
 
+  /**
+   * The middle of the first match. A match outside the window is scrolled into it first (a pointer
+   * event there would reach nothing), and the scroll events get time to land: a menu that closes on
+   * scrolling would otherwise close right after it opened.
+   */
   async function centerOf(selector, text = "") {
     const point = await evaluate(
       page,
@@ -150,12 +160,22 @@ export function createHand(page, film) {
         const el = [...document.querySelectorAll(${JSON.stringify(selector)})]
           .find((node) => node.textContent.includes(${JSON.stringify(text)}));
         if (!el) return null;
-        const box = el.getBoundingClientRect();
-        return { x: Math.round(box.left + box.width / 2), y: Math.round(box.top + box.height / 2) };
+        let box = el.getBoundingClientRect();
+        const outside = box.top < 0 || box.left < 0 || box.bottom > innerHeight || box.right > innerWidth;
+        if (outside) {
+          el.scrollIntoView({ block: "center", inline: "nearest" });
+          box = el.getBoundingClientRect();
+        }
+        return {
+          x: Math.round(box.left + box.width / 2),
+          y: Math.round(box.top + box.height / 2),
+          scrolled: outside,
+        };
       })()`,
     );
     if (!point) throw new Error(`Not on screen: ${selector} "${text}"`);
-    return point;
+    if (point.scrolled) await film.wait(300);
+    return { x: point.x, y: point.y };
   }
 
   /** Moves the pointer frame by frame; `onStep` sends the matching mouse or drag event. */
