@@ -1,7 +1,7 @@
 <template>
   <!-- In the detail column two sections like "Eigenschaften" (heading, card); flat in a dialog -->
   <div class="group-fields" :class="{ 'group-fields--sections': hasSections }">
-    <section class="group-fields__section">
+    <section v-if="part !== 'behavior'" class="group-fields__section">
       <h3 v-if="hasSections">{{ t("group.members") }}</h3>
       <div class="group-fields__card">
         <GroupMembers
@@ -21,7 +21,7 @@
       </div>
     </section>
 
-    <section class="group-fields__section">
+    <section v-if="part !== 'members'" class="group-fields__section">
       <h3 v-if="hasSections">{{ t("group.behavior") }}</h3>
       <div class="group-fields__card">
         <!-- On/off is always a switch (docs/ui/layout.md → "Edit fields"), its hint beside it -->
@@ -94,18 +94,29 @@ import GroupMembers from "./GroupMembers.vue";
  * HA's fields of a group helper, the same for a new group and for its settings tab: members,
  * "Mitglieder verstecken", and per kind "Alle Entitäten" or the sensor's "Typ".
  */
-const props = defineProps<{
-  kind: GroupKind | null;
-  missing: readonly string[];
-  selfId: string | null;
-  asksOnRemove?: (entityId: string) => boolean;
-  canDrop: boolean;
-  isTechnicalDetailsVisible: boolean;
-  /** The sensor's "Typ" is still open after a click on save or create (warning frame). */
-  isTypeMissing?: boolean;
-  /** "Mitglieder" and "Verhalten" as sections with heading and card (detail column); flat without. */
-  hasSections?: boolean;
-}>();
+const props = withDefaults(
+  defineProps<{
+    kind: GroupKind | null;
+    /** Members HA does not have (the open group); none for a new group. */
+    missing?: readonly string[];
+    /** The group's own entity ID; null for a new group. */
+    selfId?: string | null;
+    asksOnRemove?: (entityId: string) => boolean;
+    /** The members take entities dragged from the list. */
+    canDrop?: boolean;
+    isTechnicalDetailsVisible: boolean;
+    /** The sensor's "Typ" is still open after a click on save or create (warning frame). */
+    isTypeMissing?: boolean;
+    /** "Mitglieder" and "Verhalten" as sections with heading and card (detail column); flat without. */
+    hasSections?: boolean;
+    /**
+     * Only one of the two sections: a wide page puts "Mitglieder" (the drop area for the list) left
+     * and "Verhalten" right (docs/ui/layout.md → "Wide screens"). Both without.
+     */
+    part?: "members" | "behavior";
+  }>(),
+  { missing: () => [], selfId: null, canDrop: false },
+);
 
 const settings = defineModel<GroupSettings>({ required: true });
 

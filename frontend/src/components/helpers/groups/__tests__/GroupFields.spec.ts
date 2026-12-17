@@ -87,3 +87,40 @@ describe("GroupFields: on/off as switches (docs/ui/layout.md → Edit fields)", 
     expect(wrapper.props("modelValue").hideMembers).toBe(true);
   });
 });
+
+describe("GroupFields: one section for a wide page (0.17.0, Fund 31)", () => {
+  async function showPart(part: "members" | "behavior") {
+    const wrapper = mount(GroupFields, {
+      props: {
+        modelValue: { members: [], hideMembers: false, all: false },
+        kind: "light",
+        missing: [],
+        selfId: null,
+        canDrop: true,
+        hasSections: true,
+        part,
+        isTechnicalDetailsVisible: false,
+      },
+      global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] },
+    });
+    await flushPromises();
+
+    return wrapper;
+  }
+
+  it("part „members“ shows only „Mitglieder“ with the drop area", async () => {
+    const wrapper = await showPart("members");
+
+    expect(wrapper.findAll("h3").map((heading) => heading.text())).toEqual(["Mitglieder"]);
+    expect(wrapper.find(".group-members").exists()).toBe(true);
+    expect(wrapper.text()).not.toContain("Mitglieder verstecken");
+  });
+
+  it("part „behavior“ shows only „Verhalten“", async () => {
+    const wrapper = await showPart("behavior");
+
+    expect(wrapper.findAll("h3").map((heading) => heading.text())).toEqual(["Verhalten"]);
+    expect(wrapper.find(".group-members").exists()).toBe(false);
+    expect(wrapper.text()).toContain("Mitglieder verstecken");
+  });
+});
