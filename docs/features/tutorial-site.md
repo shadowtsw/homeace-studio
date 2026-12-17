@@ -102,9 +102,11 @@ waiting real one. A skipped job joins no group. Two groups, so a publish never c
 
 One failing clip stops it all: the first time the site stays offline, later the previous version stays
 online. The way out, in this order (the same in `pages.yml` and docs/setup.md → Releases): "Re-run
-failed jobs"; Run workflow on the tag `v<version>`; on `main` only after a repair of `pages.yml` since
-the release (a run on the tag uses the tag's `pages.yml`). It exists only once `pages.yml` is on `main`.
-Actions are pinned by commit.
+failed jobs", only on the newest "Tutorial site" run (an older one can put an older site over a newer
+one); Run workflow on the tag `v<version>`; on `main` only after a repair of `pages.yml` since the
+release (a run on the tag uses the tag's `pages.yml`). Such a repair never switches off Chrome's
+sandbox (`--no-sandbox`) without asking the owner first: that removes a protection. The way out exists
+only once `pages.yml` is on `main`. Actions are pinned by commit.
 
 ## Clip scripts
 
@@ -156,16 +158,19 @@ the lab under Linux (`ubuntu:24.04` with Google Chrome, Node 22 and ffmpeg, the 
 container): all 26 clips, `check-site --clips`, `npm ci --ignore-scripts` and the build green, every
 clip frame by frame like on Windows after the mouse fix. Not provable there: Chrome's sandbox on the
 runner (in Docker it only starts with `--no-sandbox`); if it fails, repair `pages.yml` on `main` and
-run it there (way out, step 3). Plan and decisions: handover `Übergaben/tutorial-seite.md` in
+run it there (way out, step 3), but switch the sandbox off only after asking the owner. Plan and
+decisions: handover `Übergaben/tutorial-seite.md` in
 homeace-internals.
 
-Open from the Session 83 security review (2026-12-17, `Übergaben/0.17-session83-gegenreview-pages-ergebnis.md`
-in homeace-internals), none a risk for the first run:
+Open from the Session 83 security review and its check of the fixes (2026-12-17,
+`Übergaben/0.17-session83-gegenreview-pages-ergebnis.md` in homeace-internals), none a risk for the
+first run:
 
 - **7:** the raw input of a run by hand lands in an `::error::` line; print it with `JSON.stringify` or
   strip CR, LF and `%`, with a test for `"0.17.0\n::warning::x"`.
-- **8:** a re-run of an old "Build app images" run publishes the older site again; also require the
-  version to be the latest release (`gh api repos/<repo>/releases/latest`).
+- **8:** a re-run of an old "Build app images" or "Tutorial site" run publishes the older site again;
+  also require the version to be the latest release (`gh api repos/<repo>/releases/latest`). Until
+  then the way out says: re-run only the newest "Tutorial site" run (check of the fixes, N3).
 - **9:** the demo image is found by its tag only; compare its label `org.opencontainers.image.revision`
   with `git rev-parse HEAD` like `build-images.yml`, and bind the port to `127.0.0.1`.
 - **11:** Dependabot pull requests for `site/` are built nowhere; `site-checks.yml` could run
@@ -173,3 +178,5 @@ in homeace-internals), none a risk for the first run:
 - **12:** the name "Build app images" is guarded by comments only; a test could compare `name:` in
   `build-images.yml`, `workflows:` in `pages.yml` and `UPSTREAM_WORKFLOW`.
 - **13:** the `tagName` check in `checkRelease` has no test; add a release `v0.17.1` for version 0.17.0.
+- **N2** (check of the fixes): `check-site.mjs --clips` counts an empty file as missing, but only its
+  `main()` looks at the size; a unit test for an empty clip file is missing.

@@ -11,10 +11,12 @@
 # never go into git, and nothing from the other run (no artifact, no code of a pull request) is used.
 #
 # The way out when a run is red, in this order (docs/setup.md → Releases says the same):
-# 1. "Re-run failed jobs" on that run: same event, same version.
+# 1. "Re-run failed jobs" on that run: same event, same version. Only on the newest run of this
+#    workflow: an older one can put an older site over a newer one.
 # 2. Actions → "Tutorial site" → Run workflow on the tag v<version>, with that version (e.g. 0.17.0).
 # 3. On main only after a repair of this file since the release: a run on the tag uses the tag's
-#    pages.yml. The github-pages environment refuses other refs.
+#    pages.yml. The github-pages environment refuses other refs. Such a repair never switches off
+#    Chrome's sandbox (--no-sandbox) without asking the owner first: that removes a protection.
 # There is no way out before this file is on main: GitHub runs it from the default branch only.
 #
 # "Build app images" is the key below: renaming that workflow silently stops the site.

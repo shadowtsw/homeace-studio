@@ -268,10 +268,12 @@ the footer of the site says "Shows HomeAce Studio <version>". A green run always
 When it has not started within about 15 minutes after "Build app images", or is red, the way out, in this
 order:
 
-1. "Re-run failed jobs" on the red run (same event, same version).
+1. "Re-run failed jobs" on the red run (same event, same version), and only on the newest "Tutorial site"
+   run: re-running an older one can put an older site over a newer one.
 2. Actions → Tutorial site → Run workflow on the tag `v<version>`, with the version.
 3. Run workflow on `main` only when `pages.yml` itself was repaired after the release: a run on the tag
-   uses the tag's `pages.yml`.
+   uses the tag's `pages.yml`. Such a repair never switches off Chrome's sandbox (`--no-sandbox`)
+   without asking the owner first: that removes a protection.
 
 The way out exists only once `pages.yml` is on `main`. A red "Build app images" run is repeated with
 "Re-run": it stays a push and starts the site. Started anew with "Run workflow" it does not count; then
