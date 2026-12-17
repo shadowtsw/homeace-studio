@@ -66,7 +66,10 @@ export function useSlotList({
     };
   }
 
-  /** A click on a row does what dropping it at the end of the place does (Fund 21). */
+  /**
+   * A click on a row does what dropping it at the end of the place does (Fund 21); while the flow
+   * is folded, what letting go on the place's tile does (Fund 37, `slotEnds`).
+   */
   async function appendStep(slotKey: string, entityId: string): Promise<void> {
     onAppend();
     if (fillStore.appendToSlot(slotKey, entityId)) return;

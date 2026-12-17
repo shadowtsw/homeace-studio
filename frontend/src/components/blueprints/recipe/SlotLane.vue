@@ -156,7 +156,7 @@ const entityDrop = useFlowEntityDrop({
 });
 
 // A click on a row of the list column puts the entity at the end, like dropping it there (Fund 21);
-// the place's tile has its own end, so letting go there never moves the page (Fund 36)
+// a drop on the place's tile, or a click while the flow is folded, goes to the tile (Fund 36, 37)
 const blocksEl = ref<HTMLElement | null>(null);
 const lookups = useLookupsStore();
 const forgetEnd = fillStore.registerSlotEnd(props.slotKey, (entityId) => {

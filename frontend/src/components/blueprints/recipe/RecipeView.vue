@@ -387,7 +387,7 @@ provide(RECIPE_MARKS, {
     return props.isFilling && props.values ? SlotLane : undefined;
   },
 });
-provide(TILE_PLACES, { has: hasPlace, jump: jumpToTile, registerEnd: tileDrop.registerEnd });
+provide(TILE_PLACES, { has: hasPlace, jump: jumpToTile });
 provide(SLOT_STEPS, {
   valueOf: (key) => props.values?.[key],
   set: (key, steps) => emit("set-value", key, steps),

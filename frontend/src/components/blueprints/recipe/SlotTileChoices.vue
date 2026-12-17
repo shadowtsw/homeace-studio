@@ -20,11 +20,12 @@ import ChipEditorPopover from "@/components/flow/ChipEditorPopover.vue";
 import { useLaneFlow } from "@/composables/blueprints/useLaneFlow";
 import { useEntityChoices } from "@/composables/dragDrop/useEntityChoices";
 import { useFlowPopover } from "@/composables/flow/useFlowPopover";
+import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { flashElement } from "@/utils/flash";
 import { dropKey } from "@/utils/flow/dropTargets";
 
-import { SLOT_STEPS, TILE_PLACES } from "./recipeMarks";
+import { SLOT_STEPS } from "./recipeMarks";
 
 /**
  * The tile of a place for own steps as the end of its place (0.17.0, Fund 36, owner 17.12.: „das nervt
@@ -32,9 +33,14 @@ import { SLOT_STEPS, TILE_PLACES } from "./recipeMarks";
  * tile goes to the end of the place's own steps the way its lane does it (the same choices, the
  * same change of the place's value, `useEntityChoices`), but here: the menu opens at the tile and
  * the tile flashes with its new count. The flow stays as it is, folded or not, and nothing
- * scrolls; the lane, where it is shown, takes the new step from the value.
+ * scrolls; the lane, where it is shown, takes the new step from the value. A click on a row of the
+ * place's list comes here too while the flow is folded and has no lane (Fund 37, `slotEnds`).
  */
-const props = defineProps<{ slotKey: string }>();
+const props = defineProps<{
+  slotKey: string;
+  /** The tile itself: the menu opens there, and it flashes once the step is in. */
+  tile: HTMLElement | null;
+}>();
 
 const { catalog, displayFlow, add, blockId, setSteps } = useLaneFlow({
   slotKey: () => props.slotKey,
@@ -47,8 +53,6 @@ const { openEdit, openMenu, closeAndEmit, close, apply } = useFlowPopover({
   onChange: setSteps,
 });
 
-/** The tile the row was let go on: the menu opens there, and it flashes once the step is in. */
-let tile: HTMLElement | null = null;
 const choices = useEntityChoices({
   flow: displayFlow,
   catalog,
@@ -56,15 +60,14 @@ const choices = useEntityChoices({
   emitChange: closeAndEmit,
   isLane: true,
   blockId,
-  showNew: () => void nextTick(() => flashElement(tile)),
+  showNew: () => void nextTick(() => flashElement(props.tile)),
 });
 
 const lookups = useLookupsStore();
-const forgetEnd = inject(TILE_PLACES, null)?.registerEnd?.(props.slotKey, (entityId, at) => {
+const forgetEnd = useBlueprintFillStore().registerTileEnd(props.slotKey, (entityId) => {
   const entity = lookups.entities.find((item) => item.entityId === entityId);
-  if (!entity || !add.value) return;
-  tile = at;
-  choices.appendTo({ entity, listKey: dropKey(add.value), anchor: at });
+  if (!entity || !add.value || !props.tile) return;
+  choices.appendTo({ entity, listKey: dropKey(add.value), anchor: props.tile });
 });
-onBeforeUnmount(() => forgetEnd?.());
+onBeforeUnmount(forgetEnd);
 </script>

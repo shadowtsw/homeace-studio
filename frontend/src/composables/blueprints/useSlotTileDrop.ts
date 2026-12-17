@@ -27,18 +27,13 @@ export type TileDropPlaces = {
   places: Readonly<Ref<readonly RecipePlace[]>>;
 };
 
-/** The end of a place at its tile (`SlotTileChoices`): the choices open at `tile`, which flashes. */
-export type TileAppend = (entityId: string, tile: HTMLElement) => void;
-
 export type SlotTileDrop = {
   /** The tile of a place for own steps: it hands drops to its place, or says it has none. */
   isSlotTile: (key: string) => boolean;
   /** What letting go of `drag` on the tile does; null when the drag is not its business. */
   statusOf: (key: string, drag: Drag) => DropStatus | null;
   /** Let go on the tile: the place opens its choices at the tile; the list stays as it was. */
-  drop: (key: string, drag: Drag, tile: HTMLElement) => void;
-  /** The tile of a place hands its drops to its end; the answer forgets it again. */
-  registerEnd: (key: string, append: TileAppend) => () => void;
+  drop: (key: string, drag: Drag) => void;
 };
 
 /**
@@ -100,23 +95,14 @@ export function useSlotTileDrop({ places }: TileDropPlaces): SlotTileDrop {
     return { text, isOk: true, isSingle: true };
   }
 
-  /** The tiles of the places on the page by key (`SlotTileChoices`). */
-  const ends = new Map<string, TileAppend>();
-  function registerEnd(key: string, append: TileAppend): () => void {
-    ends.set(key, append);
-    return () => {
-      if (ends.get(key) === append) ends.delete(key);
-    };
-  }
-
-  function drop(key: string, drag: Drag, tile: HTMLElement): void {
+  function drop(key: string, drag: Drag): void {
     const entity = plainDrag.dragged.value;
     plainDrag.markDrop();
     if (!entity || statusOf(key, drag)?.isOk !== true) return;
     // Nothing is marked, so the list stays as it was (Fund 28), and the flow neither opens nor
-    // moves: the tile's own end puts it in (Fund 36)
-    ends.get(key)?.(entity.entityId, tile);
+    // moves: the tile's own end puts it in (Fund 36, `SlotTileChoices`)
+    fillStore.appendAtTile(key, entity.entityId);
   }
 
-  return { isSlotTile, statusOf, drop, registerEnd };
+  return { isSlotTile, statusOf, drop };
 }

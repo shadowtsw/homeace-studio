@@ -46,10 +46,11 @@
     </span>
     <!-- Fund 25: a click on the tile only marks; this goes to the first place in the flow -->
     <TileJump v-if="hasPlace" @jump="places?.jump(ingredient.key)" />
-    <!-- Fund 36: a row let go on the tile of a place goes in here, the page stays where it is -->
+    <!-- Fund 36, 37: a row let go on the tile of a place goes in here, the page stays where it is -->
     <SlotTileChoices
       v-if="isFilling && ingredient.field === FIELD_KIND.slot"
       :slot-key="ingredient.key"
+      :tile="tile"
     />
   </div>
 </template>

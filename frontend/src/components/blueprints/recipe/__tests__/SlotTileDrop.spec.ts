@@ -517,6 +517,56 @@ describe("letting go on the tile of a place leaves the page where it is (0.17.0,
     ]);
     expect(place.findAll("[data-slot-lane] [data-block-id]")).toHaveLength(2);
   });
+
+  describe("a click on a row of the place's list (0.17.0, Fund 37)", () => {
+    /** The place marked, its list beside the page; the flow folded by hand, or open. */
+    async function withPlaceList(isFolded: boolean) {
+      const page = setup({ values: { after: [notify] }, marked: "after", isLive: true });
+      const list = mount(BlueprintFillList, {
+        global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] },
+      });
+      await flushPromises();
+      if (isFolded) await page.wrapper.get("[data-recipe-flow]").trigger("click");
+      const row = list.get('[data-fill-candidate="script.evening"]');
+      return { ...page, list, row };
+    }
+
+    it("goes to the tile while the flow is folded, as letting go there does", async () => {
+      const { wrapper, list, row, menuTexts, pick, newValue, tile } = await withPlaceList(true);
+      expect(wrapper.find("[data-slot-lane]").exists()).toBe(false);
+
+      // Before, nothing happened at all: the folded flow has no lane to take it
+      await row.trigger("click");
+      await flushPromises();
+      expect(wrapper.findComponent(ChipEditorPopover).props("anchor")).toBe(tile("after"));
+      expect(menuTexts()).toEqual([
+        expect.stringContaining("Ausführen"),
+        expect.stringContaining("Starten, ohne zu warten"),
+      ]);
+      await pick("Ausführen");
+      expect(newValue("after")).toEqual([notify, { action: "script.evening" }]);
+      expect(tile("after").classList).toContain(FLASH_CLASS);
+      expect(wrapper.get("[data-recipe-flow]").attributes("aria-expanded")).toBe("false");
+      expect(list.emitted("openDetail")).toHaveLength(1);
+      expectNothingMoved();
+      list.unmount();
+    });
+
+    it("goes to the lane while the flow shows it: the new step comes into view and flashes", async () => {
+      const { wrapper, list, row, pick, newValue, tile } = await withPlaceList(false);
+
+      await row.trigger("click");
+      await flushPromises();
+      await pick("Ausführen");
+      expect(newValue("after")).toEqual([notify, { action: "script.evening" }]);
+      await flushPromises();
+      const step = wrapper.get('[data-slot-lane] [data-block-id="slot:after:actions.1"]');
+      expect(scrolledIntoView.mock.contexts).toEqual([step.element]);
+      expect(step.classes()).toContain(FLASH_CLASS);
+      expect(tile("after").classList).not.toContain(FLASH_CLASS);
+      list.unmount();
+    });
+  });
 });
 
 describe("letting go on a tile leaves the marking and the list as they were (0.17.0, Fund 28)", () => {

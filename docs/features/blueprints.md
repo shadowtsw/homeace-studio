@@ -125,7 +125,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | "Nur meine" (large blueprint, finished entry): switch, kept tiles; what counts as own | `RecipeCard.vue` (`isMine` from `composables/blueprints/useValueTiles.ts`, used by `BlueprintValuesView.vue`) |
 | A helper in place of a value: which helpers, ID or formula, read back | `utils/blueprints/helperValues.ts` (on `valueModesAt`) |
 | Dragging a row of the fill list onto a tile (0.17-Fund 2): what a drop does or why not, the tile zones and their light; made by `RecipeView` while filling in (A3) and changing values (A4) | `utils/blueprints/tileDrop.ts`, `composables/blueprints/useFillTileDrop.ts`, `FillListRow.vue` (press), `RecipeCard.vue` (`tileZoneOf`) |
-| The tile of a place for own steps as a drop area (0.17.0, Fund 26): its answer (the place's test, `slotTileAnswer`), its sign and its drop handed to the place; whether a place is a lane at all; the drop goes in at the tile and the page stays (Fund 36) | `utils/blueprints/slotLanes.ts` (`hasLaneIn`, `RecipePlace.isLane`), `utils/blueprints/slotTileDrop.ts`, `composables/blueprints/useSlotTileDrop.ts` (in `useFillTileDrop`, `registerEnd` handed down in `TILE_PLACES`), `components/blueprints/recipe/SlotTileChoices.vue` (in every place tile while filling in: the place's choices at the tile, its value through `useLaneFlow`, `useEntityChoices.appendTo`); which choice goes in without a menu: `directChoiceOf` in `utils/flow/entityChoices.ts` |
+| The tile of a place for own steps as a drop area (0.17.0, Fund 26): its answer (the place's test, `slotTileAnswer`), its sign and its drop handed to the place; whether a place is a lane at all; the drop goes in at the tile and the page stays (Fund 36) | `utils/blueprints/slotLanes.ts` (`hasLaneIn`, `RecipePlace.isLane`), `utils/blueprints/slotTileDrop.ts`, `composables/blueprints/useSlotTileDrop.ts` (in `useFillTileDrop`; the drop goes to `appendAtTile` of the fill store), `components/blueprints/recipe/SlotTileChoices.vue` (in every place tile while filling in: the place's choices at the tile, its value through `useLaneFlow`, `useEntityChoices.appendTo`); which choice goes in without a menu: `directChoiceOf` in `utils/flow/entityChoices.ts` |
 | Dragging a blueprint onto a folder of the navigation (0.17-Fund 4): fill in, landing there | `BlueprintList.vue` (press), `CategoryTreeNode.vue` (`blueprint` of `useEntryDropTarget`), `composables/blueprints/useFillFrom.ts` |
 | A long fill list (0.17-Fund 5): groups by area; the filter line under the search (Fund 7) | `groupByArea`, `LONG_FILL_LIST` in `fillCandidates.ts`, `BlueprintFillList.vue` |
 | A tile's input (number, switch, text, time, duration; things and choices from the list) | `components/blueprints/FillValue.vue` |
@@ -135,7 +135,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | A YAML field (point 6): text in the `CodeEditor`, check through the backend, what holds saving back | `components/blueprints/FillYamlField.vue` (in `BlueprintFillList`), `yamlTexts` / `yamlOpen` in `stores/blueprintFillStore.ts`; the editor: [layout.md → Consistency](../ui/layout.md#consistency) |
 | "Je nachdem" (D1): where it is offered, start rows, demo values, the try-out row | `utils/blueprints/conditionalValues.ts` |
 | "Je nachdem" dialog: rows with "⋮", "Sonst", "Ausprobieren"; which ingredient it is open for | `ConditionalDialog.vue`, `ConditionalRow.vue`, `ConditionalValueInput.vue`, `ConditionalTryOut.vue`, `stores/conditionalStore.ts`, rows, menu and what is open in `composables/blueprints/useConditionalDraft.ts`, `useConditionalPopover.ts`, `useConditionalRequired.ts` (mounted in `BlueprintFill` and `BlueprintValuesView`; opened by the list row and the tile) |
-| The list column "Passt zu: …" (A3 and A4), narrowed by the navigation; for a place for own steps: what becomes a step, click = end of the place, drag into it (Fund 21); a place without a lane says so (Fund 26) | `BlueprintFillList.vue`, `composables/blueprints/useSlotList.ts`, `FillListRow.vue` (`blockedWhy`), `utils/blueprints/fillCandidates.ts` (`stepCandidatesFor`), `stores/blueprintFillStore.ts` (`registerSlotEnd`, `appendToSlot`), `SlotLane.vue`, `useFlowEntityDrop.ts` (`appendTo`, from `composables/dragDrop/useEntityChoices.ts`) |
+| The list column "Passt zu: …" (A3 and A4), narrowed by the navigation; for a place for own steps: what becomes a step, click = end of the place, drag into it (Fund 21); a place without a lane says so (Fund 26) | `BlueprintFillList.vue`, `composables/blueprints/useSlotList.ts`, `FillListRow.vue` (`blockedWhy`), `utils/blueprints/fillCandidates.ts` (`stepCandidatesFor`), `stores/blueprintFillStore.ts` (`registerSlotEnd`, `registerTileEnd`, `appendToSlot`, `appendAtTile`, kept in `utils/blueprints/slotEnds.ts`: the lane first, the tile while the flow is folded, Fund 37), `SlotLane.vue`, `useFlowEntityDrop.ts` (`appendTo`, from `composables/dragDrop/useEntityChoices.ts`) |
 | Value shapes (single, list, target), durations, home facts | `utils/blueprints/fillValues.ts` |
 | Changing values (A4): the flow tab, drafts per entry | `components/blueprints/BlueprintValuesView.vue` (tile texts in `useValueTiles.ts`), `EntryFlowTab.vue`, `draftsStore.blueprintValues` |
 | "Blueprint holen" (A5): "Import Blueprint" link unpacked (`unpackImportLink`), link → raw file, fetch with limits, file read | `utils/blueprints/fetchBlueprint.ts` |
@@ -288,7 +288,12 @@ Zeile in den Platz"). **Drag:** a row is a plain entity drag (`FillListRow`), th
 any entity (`useFlowEntityDrop`, it lights up, the sign says what happens). **Click:** the lane
 registers itself in the fill store (`registerSlotEnd`); the click calls `appendToSlot(key, entityId)`
 → `useFlowEntityDrop.appendTo`: the same choices menu as a drop at the end ("Einschalten" …, a
-script asks "Ausführen" / "Starten"), anchored at the lane's "+", the new step flashes. The click
+script asks "Ausführen" / "Starten"), anchored at the lane's "+", the new step flashes. **While the
+"Ablauf" is folded** there is no lane (it is not rendered), so the click goes to the place's tile
+instead and does what letting go there does (0.17.0, Fund 37; before, the click did nothing at all):
+the menu at the tile, the step at the end of the place, the tile flashes with its new count, the page
+stays where it is. The tile registers in the store too (`registerTileEnd`); `appendToSlot` takes the
+lane where one is registered, else the tile (`utils/blueprints/slotEnds.ts`). The click
 always means the end of the lane's own list; "Wohin genau?" is a question of the drop only. Rows are
 never ticked (steps repeat). On a phone the click first brings up the detail (`openDetail`).
 
@@ -308,8 +313,9 @@ in A4), and the tile and the flow get no frame. **The page stays where it is** (
 owner 17.12.: „das nervt wenn man vieles nacheinander befüllen will und es scrollt ständig weg“):
 the "Ablauf" neither opens nor scrolls, whether it is folded, open, or the place sits in folded
 steps. The tile takes the drop itself: every place tile while filling in holds `SlotTileChoices`,
-which registers with `useSlotTileDrop` (`registerEnd`, handed down in `TILE_PLACES`) and builds
-the place's small flow from its value as the lane does (`useLaneFlow`). The drop runs
+which registers as the place's tile end in the fill store (`registerTileEnd`; the drop calls
+`appendAtTile`, never the lane) and builds the place's small flow from its value as the lane does
+(`useLaneFlow`). The drop runs
 `useEntityChoices.appendTo` there: the place's own menu opens at the tile, the pick changes the
 place's value as the lane would (`applyStepChange` → `SLOT_STEPS.set`), and the tile flashes with
 its new count ("1 eigener Schritt"); a lane on the page shows the step from the value, without
@@ -1246,7 +1252,9 @@ a place without a lane; Fund 28: a drop on the tile of a place and on any other 
 marking, the list's "Passt zu", search and filter, only the click marks; Fund 36: a folded flow stays
 folded and an open one does not move, the menu opens at the tile, the tile flashes, a tile of "Das
 brauchst du" moves nothing either, a drop into the lane itself still brings its step into view, "Zur
-Stelle" afterwards), the list of such a place in `BlueprintFillList.spec.ts`, click cases 91 and 102
+Stelle" afterwards; Fund 37: a click on a row of the place's list goes to the tile while the flow is
+folded, to the lane while it shows), `utils/blueprints/__tests__/slotEnds.spec.ts` (lane before
+tile, a drop always at the tile), the list of such a place in `BlueprintFillList.spec.ts`, click cases 91 and 102
 (internals). Long list: `utils/blueprints/__tests__/groupByArea.spec.ts`; a newer HA (Fund 27):
 `core/blueprints/import/__tests__/haVersion.spec.ts`, `components/blueprints/__tests__/NewerHaNote.spec.ts`, the preview in
 `BlueprintImport.spec.ts`, HA's refusal in backend `blueprint-flows.service.spec.ts`;
