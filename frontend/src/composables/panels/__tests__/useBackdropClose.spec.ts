@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { useBackdropClose } from "../useBackdropClose";
 
 function setup() {
-  const close = vi.fn();
+  const close = vi.fn<() => void>();
   const backdrop = document.createElement("div");
   const panel = document.createElement("div");
   backdrop.append(panel);
