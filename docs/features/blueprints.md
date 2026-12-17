@@ -547,7 +547,8 @@ value (`at`, `after`, `before`, `above`, `below`, `state` of an input helper; R3
 `notify.notify`, `notify.send_message`, `notify.persistent_notification` ("Eigener
 Benachrichtigungsdienst"); contacts ("Kontakt"): any text or number under `target`, `chat_id`, `to`,
 `email`, `phone_number` … inside a step's `data` (an entity ID there stays an entity), and e-mail
-addresses and phone numbers (`+49 …`, or a leading 0 and at least eight digits) in any text or words;
+addresses and phone numbers (`+49 …`, or a leading 0 and at least eight digits) in any text or words
+(every part of the e-mail pattern bounded, so the search stays linear, counter-review G13);
 the short scene step `- scene: scene.x`; an entity ID of any of HA's entity domains wherever it
 stands as a whole value (`fan.bad` under `variables`; a file name like `snapshot.jpg` is none). And
 keys: values under key names like `token` / `password` / `api_key`, keys in an address's query,
