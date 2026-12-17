@@ -500,6 +500,8 @@ export default {
       last: " (zuletzt {values})",
       more: { button: "Weitere Taste prüfen …", other: "Weiteren Wert prüfen …" },
       first: { button: "Taste prüfen …", other: "Wert prüfen …" },
+      /** A trigger ID HomeAce gave that no longer fits, kept because a formula reads it (Fund 33). */
+      idKept: "Die ID nennt noch „{old}“. Eine Formel liest sie, darum bleibt sie.",
     },
     scriptStart: {
       title: "Skript starten, ohne zu warten",

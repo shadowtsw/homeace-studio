@@ -493,6 +493,7 @@ const en: MessageSchema = {
       last: " (last {values})",
       more: { button: "Check another button …", other: "Check another value …" },
       first: { button: "Check a button …", other: "Check a value …" },
+      idKept: "The ID still says “{old}”. A formula reads it, so it stays.",
     },
     scriptStart: {
       title: "Start script without waiting",

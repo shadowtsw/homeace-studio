@@ -63,6 +63,13 @@ export const FLOW_TRIGGER_THINGS: InjectionKey<ComputedRef<ReadonlySet<string>>>
  */
 export const FLOW_EVENT_LINES: InjectionKey<EventCheckLines> = Symbol("flowEventLines");
 
+/**
+ * The formulas of an automation whose trigger IDs follow kind and device (0.17.0, Fund 33): when
+ * one reads an ID, it stays, and the line under the trigger says why. Only the automation editor
+ * renames, so only it provides them.
+ */
+export const FLOW_TEMPLATES: InjectionKey<ComputedRef<string[]>> = Symbol("flowTemplates");
+
 /** Fitting sections light up, the others step back, unless a list inside takes the entity. */
 export function dropClass(sign: DropSign | null | undefined): string {
   if (!sign) return "";

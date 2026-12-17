@@ -496,6 +496,57 @@ have nothing to check (`noCondition`).
   are in the words the chosen values have; a typed value and a chosen one the history does not know
   stay. Only for a condition on one entity. `FLOW_EVENT_LINES` hands down both: the lines (`lines`)
   and the kinds of a check (`typesAt`).
+- **The trigger ID follows kind and device** (0.17.0, Fund 33, owner 17.12.: a copied automation
+  switched from press_release to hold still said "Ausgelöst durch … · press_release", and "Weitere
+  Taste prüfen" added more of it; the same after a copy for a second switch). The ID is not shown at
+  the trigger, only in "Ausgelöst durch"; whoever "repairs" it there by hand breaks the automation.
+  So an ID in HomeAce's form ("<name> · <kind>", " 2" … for a taken one, the name `idNameOf`: the
+  device's, else the entity's; `utils/flow/ownTriggerIds.ts`) follows in the same step:
+  `applyEditorChange` (`utils/flow/triggerIdFollow.ts`, used by `editorStore.applyChange`, which
+  gets the names from `EntryFlowTab`) renames it and every `condition: trigger` of the flow that
+  asks for it (one ID or a list, at any depth, disabled ones too). Kind: a kind the trigger lost
+  becomes its one new kind; the name part stays as it stands (the device may have another name by
+  now). Device: the name part becomes the new device's, but only when it is exactly the old device's
+  name now (a renamed device or the user's own name stays). Both one after the other or at once
+  work, and going back gives the same config, so nothing is left to save. The new ID is free against
+  the other triggers and against every ID a check asks for (a forgotten Wenn / Dann must not start to
+  run). Only the draft changes. It stays as it is for an ID the user chose (it does not end in
+  " · <old kind>"), an ID that still fits, a trigger of several kinds or none afterwards (no one kind
+  to name), several entities or one HA does not know, a kind given by a formula, an ID another
+  trigger shares (the checks are that trigger's too), and in a flow where a formula may read the ID
+  or names the old one (formulas are never rewritten). "May read" (review K1, `readsId`): every word
+  `trigger` counts, unless one field other than `id` follows it (`trigger.to_state`,
+  `trigger['to_state']`, `trigger.get('to_state')`); so `{{ trigger }}` handed to a script,
+  `{% set t = trigger %}`, `| attr('id')`, `.items()` and `[key]` keep it too. **Then the line says why**
+  (owner: "ja b"; same line as "Kommt bei jedem …", `staleTriggerIdPart`, `FLOW_TEMPLATES` provided
+  by `EntryFlowTab` with the automation's formulas): "Die ID nennt noch „press“. Eine Formel liest
+  sie, darum bleibt sie." with the lost kind, the old device's name, or both; the old device counts
+  only when an event entity of HA has that name. Not in "Warten auf" (its ID is no "Ausgelöst
+  durch"), not in an own blueprint (`ownBlueprintStore.changeFlow` keeps `applyFlowChange`:
+  automations made from it may ask for the ID in steps they filled into a place, which this view does
+  not see; no note there either).
+  **The checks follow the device too** (review K3, its own commit for the owner to decide; the copy
+  for a second switch otherwise still checked the first switch's button while its ID looked right):
+  with another single event entity at the trigger, `followDeviceChecks`
+  (`utils/flow/checksFollowDevice.ts`) moves every value check on the old entity
+  (`condition: state` with an attribute, directly in the `if` of a Wenn / Dann whose "Ausgelöst
+  durch" asks for this trigger's ID alone) to the new one, a list of one stays a list. The value
+  becomes empty only when the new device surely never sends it (review N1, `isSurelyGone`): its value
+  names are known (`knownKeysOf` in `utils/flow/eventValues.ts`: its last event, its history when
+  read; `EntryFlowTab` hands them in as `EventDevices.keysOf`), this one is not among them, it is
+  not `event_type` (every event entity has it) and the value is no formula. Known means the device
+  had events: one whose events bring no values at all is known to send none, by the rule of Fund 18
+  (review N2; a wall switch that only names its buttons, "2_short_release", gets an empty list, a
+  device before its first event gets null). Then the chip says "Wert fehlt", as after "Wert selbst
+  eintragen" (another model: the dial sends `direction` and `speed`, no `button`; the wall switch
+  sends nothing). In doubt the value stays: a new dimmer that was never pressed keeps "up", and a
+  wrong pick and back gives the automation as it was. Going back after an emptied value keeps it
+  empty; "Verwerfen" brings HA's back. Pitfall: like Fund 18, only the last event counts until the
+  history is read, so a device whose last event was a kind without values counts as sending none.
+  It
+  follows whether the ID is HomeAce's or the user's and whether a formula keeps the ID; it moves
+  nothing for an ID another trigger shares, a trigger without ID, several entities, other
+  conditions, checks inside "und"/"oder", a Wenn / Dann that also asks for another ID, or choose.
 - **Also often used** (`isCommon`, triggers only): where a menu opens anyway, up to three more come below
   the obvious ones under a heading: "Zustand ändert sich" (any real change), a state that lasts five
   minutes (no motion, open, on, away, above), and "nicht erreichbar" for five minutes, only for something

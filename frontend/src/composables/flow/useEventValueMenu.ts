@@ -22,6 +22,7 @@ import {
   sendsEventValues,
   type EventCombo,
 } from "@/utils/flow/eventValues";
+import { idNameOf } from "@/utils/flow/ownTriggerIds";
 
 /** One line of the menu that asks for the value, in words neutral to both menus. */
 export type ValueLine = {
@@ -239,7 +240,7 @@ export function useEventValueMenu() {
       entityId: entity.entityId,
       eventType,
       check,
-      name: entity.deviceName ?? entity.name,
+      name: idNameOf(entity),
     });
     const trigger = t("flow.drop.choice.eventType", { state: typeWord({ entity, eventType }) });
 
