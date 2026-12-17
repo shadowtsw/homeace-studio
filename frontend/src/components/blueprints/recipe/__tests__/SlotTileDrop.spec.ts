@@ -167,7 +167,7 @@ function setup({
   isLive?: boolean;
 } = {}) {
   useLookupsStore().entities = [script, scene, light, motion];
-  const page: { wrapper?: VueWrapper } = {};
+  const page: { wrapper?: VueWrapper; values: Record<string, unknown> } = { values };
   const fillSession = reactive<FillSession>({
     recipe: flow,
     values,
@@ -193,7 +193,8 @@ function setup({
       },
       "onSet-value": (key: string, value: unknown) => {
         if (!isLive || !page.wrapper) return;
-        void page.wrapper.setProps({ values: { ...page.wrapper.props("values"), [key]: value } });
+        page.values = { ...page.values, [key]: value };
+        void page.wrapper.setProps({ values: page.values });
       },
     },
     attachTo: document.body,
