@@ -1977,6 +1977,8 @@ const es: MessageSchema = {
         "Atención: con el blueprint, «{name}» funcionará después de otra forma que ahora. Nombre, descripción, área, etiquetas y carpeta se mantienen. El estado anterior se guarda como versión.",
       adoptMissing:
         "El blueprint pide un valor obligatorio que «{name}» no tiene. Se quedaría parada.",
+      adoptEmpty:
+        "Un valor obligatorio del blueprint está vacío en «{name}», y vacío cuenta como que falta. Se quedaría parada.",
       adoptDone:
         "«{name}» ahora funciona desde el blueprint. El estado anterior está en el historial.",
       adoptFailed: "El cambio no funcionó. «{name}» no ha cambiado.",

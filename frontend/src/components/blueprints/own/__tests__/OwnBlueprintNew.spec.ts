@@ -145,3 +145,44 @@ describe("OwnBlueprintNew: things that stay fixed are named (review 16.12., find
     expect(setUp(saved).find("[data-own-skipped]").exists()).toBe(false);
   });
 });
+
+describe("OwnBlueprintNew: a required value the automation has empty (counter-review G1, side point)", () => {
+  /** Saved, with one required ingredient „Titel“; the automation's own value is `thingValues`. */
+  function withTitle(thingValues: Record<string, unknown>) {
+    const draft = fresh("automation");
+    draft.recipe = {
+      ...draft.recipe,
+      formatVersion: 1,
+      domain: "automation",
+      ingredients: [
+        {
+          key: "titel",
+          name: "Titel",
+          description: "",
+          selector: { kind: "text", options: {} },
+          field: "text",
+          role: "required",
+          section: null,
+        },
+      ],
+      flow: { actions: [{ action: "notify.notify", data: { title: { "!input": "titel" } } }] },
+    } as FreshDraft["recipe"];
+    draft.thingValues = thingValues;
+    return draft;
+  }
+
+  it("empty in the automation: the button says so, not that the automation lacks it", () => {
+    const button = setUp(withTitle({ titel: "" })).get("[data-own-adopt]");
+    expect(button.attributes("aria-disabled")).toBe("true");
+    expect(button.attributes("title")).toBe(
+      "Ein Pflichtwert der Blueprint ist bei „Abend“ leer, und leer zählt als fehlend. So würde sie stillstehen.",
+    );
+  });
+
+  it("no value in the automation (a step of the new blueprint): the sentence as before", () => {
+    const button = setUp(withTitle({})).get("[data-own-adopt]");
+    expect(button.attributes("title")).toBe(
+      "Der Blueprint fehlt ein Pflichtwert, den „Abend“ nicht hat. So würde sie stillstehen.",
+    );
+  });
+});

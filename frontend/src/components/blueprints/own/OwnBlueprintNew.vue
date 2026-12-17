@@ -117,7 +117,6 @@ import MissingNote from "@/components/common/MissingNote.vue";
 import SaveFooter from "@/components/common/SaveFooter.vue";
 import { useBlockedReason } from "@/composables/forms/useBlockedReason";
 import { useRequiredFields } from "@/composables/forms/useRequiredFields";
-import { checkAdopt } from "@/core/blueprints/recipe/adopt";
 import { ownSourceUrl } from "@/core/blueprints/recipe/identity";
 import { CATEGORY_FILTER } from "@/constants/entries";
 import { fetchRunning } from "@/services/blueprintsService";
@@ -126,7 +125,7 @@ import { useMessagesStore } from "@/stores/messagesStore";
 import { useOwnBlueprintStore } from "@/stores/ownBlueprintStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
-import { plainCopy } from "@/utils/plainCopy";
+import { ownAdoptCheck } from "@/utils/blueprints/ownValueAt";
 
 import OwnIdentityCard from "./OwnIdentityCard.vue";
 import OwnSkippedNote from "./OwnSkippedNote.vue";
@@ -207,19 +206,13 @@ async function save(): Promise<void> {
 }
 
 /** Before switching: does the automation run exactly as before, and is nothing missing? */
-const adoptCheck = computed(() => {
-  const draft = current.value;
-  if (!draft?.savedAs) return { isSame: false, missing: [] as string[] };
-  // Plain copies: the draft is reactive, and the core copies with structuredClone
-  return checkAdopt({
-    recipe: plainCopy(draft.recipe),
-    values: own.adoptValues(draft),
-    config: plainCopy(draft.originFlow),
-  });
-});
+const adoptCheck = computed(() => ownAdoptCheck(current.value, own.adoptValues));
 
+/** A value the automation has empty is no value either: said as such (counter-review G1). */
 const adoptMissingText = computed(() =>
-  t("blueprints.own.adoptMissing", { name: current.value?.from.name ?? "" }),
+  t(adoptCheck.value.isEmpty ? "blueprints.own.adoptEmpty" : "blueprints.own.adoptMissing", {
+    name: current.value?.from.name ?? "",
+  }),
 );
 /** "Umstellen" while a required value is missing: dimmed, a click says why (Fund 19). */
 const adoptBlocked = useBlockedReason(() =>

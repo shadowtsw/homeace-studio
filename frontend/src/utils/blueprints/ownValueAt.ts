@@ -1,4 +1,6 @@
 import type { Selector } from "@/core/blueprints/import/blueprintFormat";
+import { checkAdopt, type AdoptCheck } from "@/core/blueprints/recipe/adopt";
+import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import {
   isEmptyValue,
   isInputRef,
@@ -139,6 +141,30 @@ export function adoptValuesOf(draft: OwnSource): Raw {
         : [],
     ),
   );
+}
+
+/**
+ * Before switching: does the automation run exactly as before, and is nothing missing? `isEmpty`:
+ * every required value that is missing is one the automation has, only empty (counter-review G1),
+ * not one it lacks (a step of page B). Empty counts as no value, as in the form and the backend.
+ * Nothing to check before the blueprint is saved.
+ */
+export function ownAdoptCheck<D extends OwnSource & { recipe: Recipe; savedAs: unknown }>(
+  draft: D | null,
+  valuesOf: (draft: D) => Raw,
+): AdoptCheck & { isEmpty: boolean } {
+  if (!draft?.savedAs) return { isSame: false, missing: [], isEmpty: false };
+  // Plain copies: the draft is reactive, and the core copies with structuredClone
+  const check = checkAdopt({
+    recipe: plainCopy(draft.recipe),
+    values: valuesOf(draft),
+    config: plainCopy(draft.originFlow),
+  });
+  const own = draft.thingValues;
+  const isEmpty =
+    check.missing.length > 0 &&
+    check.missing.every((key) => Object.hasOwn(own, key) && isEmptyValue(own[key]));
+  return { ...check, isEmpty };
 }
 
 /**

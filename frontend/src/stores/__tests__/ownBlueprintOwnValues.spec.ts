@@ -5,6 +5,7 @@ import { checkAdopt } from "@/core/blueprints/recipe/adopt";
 import { PLACE_MODE } from "@/core/blueprints/recipe/ownEdit";
 import { fetchFlow } from "@/services/editorService";
 import { useOwnBlueprintStore } from "@/stores/ownBlueprintStore";
+import { ownAdoptCheck } from "@/utils/blueprints/ownValueAt";
 import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
 import { plainCopy } from "@/utils/plainCopy";
 import type { Flow } from "@/types/editor";
@@ -331,5 +332,92 @@ describe("switching over takes the automation's own value, whatever page B did (
     );
 
     expect(own.adoptValues(draft)[key ?? "?"]).toBe(45);
+  });
+});
+
+/** A notification with an empty title: the automation's own value there is `""`. */
+const notice = (): Flow => ({
+  ...kitchen(),
+  entityId: "automation.notice",
+  config: {
+    id: "2",
+    alias: "Notice",
+    triggers: [{ trigger: "event", event_type: "button" }],
+    actions: [{ action: "persistent_notification.create", data: { title: "", message: "Hi" } }],
+  },
+});
+
+const titleAt = (path: string): FixedPlace => ({
+  path,
+  blockId: path.split(".").slice(0, -2).join("."),
+  title: "Titel",
+  text: "",
+  icon: "mdi-format-title",
+  edit: { path: path.split("."), title: "Titel" } as never,
+  selector: { kind: "text", options: {} },
+});
+
+describe("an empty value of the automation is its own, not missing (counter-review G1, side point)", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.clearAllMocks();
+  });
+
+  /** Started from the notice and saved: switching over is checked only then. */
+  async function saved() {
+    const start = await started(notice());
+    start.draft.savedAs = { domain: "automation", path: "homeace/notice.yaml" };
+    return start;
+  }
+
+  it("required: the automation has the place, only empty; switching names it as empty", async () => {
+    const { own, draft } = await saved();
+
+    const key = own.setMode(draft, { fixed: titleAt("actions.0.data.title") }, "required") ?? "?";
+
+    expect(draft.thingValues).toHaveProperty(key, "");
+    // Empty counts as no value, as in the form and in the backend (`cleanValues`)
+    expect(own.adoptValues(draft)).not.toHaveProperty(key);
+    expect(ownAdoptCheck(draft, own.adoptValues)).toEqual({
+      isSame: false,
+      missing: [key],
+      isEmpty: true,
+    });
+  });
+
+  it("an empty step added on page B: the automation has no value there, it is missing", async () => {
+    const { own, draft } = await saved();
+    own.changeFlow(draft, {
+      type: "insert",
+      listPath: ["actions"],
+      item: { action: "persistent_notification.create", data: { title: "", message: "Ho" } },
+    });
+
+    const key = own.setMode(draft, { fixed: titleAt("actions.1.data.title") }, "required") ?? "?";
+
+    expect(draft.thingValues).not.toHaveProperty(key);
+    expect(ownAdoptCheck(draft, own.adoptValues)).toMatchObject({ missing: [key], isEmpty: false });
+  });
+
+  it("optional with the empty value as default: switching runs exactly as now", async () => {
+    const { own, draft } = await saved();
+
+    own.setMode(draft, { fixed: titleAt("actions.0.data.title") }, "optional");
+
+    expect(ownAdoptCheck(draft, own.adoptValues)).toEqual({
+      isSame: true,
+      missing: [],
+      isEmpty: false,
+    });
+  });
+
+  it("nothing saved yet: nothing to check", async () => {
+    const { own, draft } = await saved();
+    draft.savedAs = null;
+    expect(ownAdoptCheck(draft, own.adoptValues)).toEqual({
+      isSame: false,
+      missing: [],
+      isEmpty: false,
+    });
   });
 });
