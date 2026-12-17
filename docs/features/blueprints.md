@@ -826,7 +826,9 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   never deleted or overwritten (review 16.12., finding 6: before, `GET /api/blueprints` answered 500
   for every blueprint). That blueprint then lists without its version and its frozen copies as rows
   of their own. Reading or saving its history throws `OwnHistoryBrokenError` (also for `{}` or another
-  blueprint's history inside), which `ApiExceptionFilter` answers with `409
+  blueprint's history inside; only the content counts: an error of the file system itself, like a
+  passing EACCES, is thrown as it is and never makes a history "broken", counter-review G10), which
+  `ApiExceptionFilter` answers with `409
   BLUEPRINT_VERSIONS_BROKEN` and the file's name: the "Versionen" tab shows that reason in the row
   style of "Datei entfernen" with "Versionsgeschichte neu beginnen" (`VersionsBrokenNote`, after
   the app's `ConfirmDialog`), saving and deleting are refused with the same text, which names the
