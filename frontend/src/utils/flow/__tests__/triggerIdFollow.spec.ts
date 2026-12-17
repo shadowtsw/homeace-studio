@@ -115,6 +115,17 @@ describe("applyEditorChange: the trigger ID HomeAce gave follows the kind (0.17.
     }
   });
 
+  it("renames an ID the user typed in HomeAce's form too (review K5, the owner confirms)", () => {
+    const id = "Küche · press_release";
+    const config = automation({ triggers: [trigger(id)], actions: [check(id), check(id)] });
+
+    const after = applyEditorChange({ config, change: setKinds(["hold"]) });
+
+    // Nothing tells it from one HomeAce gave; every check follows, so the automation runs the same
+    expect((after.triggers as Config[])[0]?.id).toBe("Küche · hold");
+    expect(idsOfChecks(after)).toEqual(["Küche · hold", "Küche · hold"]);
+  });
+
   it("takes the name as it stands, also when the device has another name by now", () => {
     const id = "Old name · with dot · press_release";
     const config = automation({ triggers: [trigger(id)], actions: [check(id)] });
@@ -424,7 +435,7 @@ describe("applyEditorChange: the name part follows the device (Fund 33, owner: �
     expect(idsOfChecks(after)).toEqual([KITCHEN_HOLD, KITCHEN_HOLD]);
   });
 
-  it("keeps the device part on a trigger of several kinds, and with a formula that reads the ID", () => {
+  it("follows the device on a trigger of several kinds, but not with a formula that reads the ID", () => {
     const several = automation({ triggers: [trigger(OWN, ["press_release", "hold"])] });
     const read = automation({ variables: { pressed: "{{ trigger.id }}" } });
 
