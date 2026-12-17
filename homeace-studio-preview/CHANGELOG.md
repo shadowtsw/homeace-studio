@@ -3,6 +3,36 @@
 Versions of the Preview channel. Once a version becomes the normal HomeAce Studio, its full notes are in
 the normal changelog.
 
+## 0.17.0-preview.3
+
+What is new since 0.17.0-preview.2.
+
+- While you drag, the pointer holds the icon and a card with the name and what letting go does hangs below it, so
+  the place under the pointer stays visible.
+- That card is narrower than before and wraps long texts.
+- Links look the same everywhere: bold, and underlined only when you point at them.
+- Switching an automation to your own blueprint keeps each device on the right ingredient, also after you deleted or
+  swapped steps.
+- A missing fixed value stays marked, and saving stays blocked, when you move, delete or add another step.
+- "Make a blueprint from it" in the right-click menu asks "Discard the new blueprint?" before unsaved work is replaced.
+- Making a blueprint from an automation also turns zones and scenes into ingredients.
+- Steps in a place for own steps can be dragged between two others and keep their description.
+- "Before it goes out" also finds email addresses, phone numbers, chat IDs, your own notify services and scenes.
+- A damaged version file no longer hides all blueprints: "Versions" names it and offers "Start version history anew".
+- "Make it a place for own steps" is grey with a reason where the flow would change, for steps that run at the same
+  time or set a variable.
+- Names and descriptions keep signs like "<" and ">"; only HTML tags are removed, and the preview says so.
+- An automation with a step name Home Assistant accepts, such as a number, can be saved again.
+- "Delete" and "Optional"/"Required" are grey with a reason where they cannot work, instead of failing or doing
+  nothing.
+- Switching an automation to your own blueprint keeps the automation's own values, also when you changed a fixed
+  value on the new blueprint before making it an ingredient.
+- When a required value is empty in the automation, the grey "Switch the automation to the blueprint …" says so
+  instead of calling it missing.
+- Group helpers: on a wide screen, "Members" stands in the left column, next to the list you drag from.
+- In "Make a blueprint from it", you see before saving if the automation can't be switched to the blueprint
+  afterwards, and why.
+
 ## 0.17.0-preview.2
 
 What is new since 0.17.0-preview.1.

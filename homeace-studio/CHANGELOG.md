@@ -19,6 +19,7 @@
 - Every save of your own blueprint is a new version, and automations you leave on an older one keep running, also
   without HomeAce.
 - The "Versions" tab compares the versions of your own blueprint and brings older ones back.
+- If a version file is damaged, "Versions" says so and can start the version history anew; the damaged file is kept.
 - "Share" shows what is personal in your blueprint before you export it as a file or copy it as text.
 - "Depending on" picks a value by conditions while you fill in a blueprint, and "Try it out" shows the result without
   switching anything.
@@ -32,6 +33,8 @@
 - "Show as light, cover …" shows a switch in Home Assistant as a light, a cover or another kind of device.
 - Wide screens show "Properties" and "Dependencies" side by side.
 - While you drag, every place you can drop on lights up from the start.
+- While you drag, the pointer holds the icon and a card with the name and what letting go does hangs below it, so
+  the place under the pointer stays visible.
 - Dragging a button or a remote into "When" lets you pick the press right away ("Event: …") or "Any event".
 - For a remote that sends which button was pressed, such as a dimmer remote, you pick the button too, and an
   If / then in "Then" checks it.
