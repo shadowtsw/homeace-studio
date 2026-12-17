@@ -506,7 +506,9 @@ what goes: the file, and for an own blueprint its versions and the files of olde
   outside HomeAce keeps its "fehlt" row (not folded); the list names its main file in `copyOf`
   (`withVersionMarks`). Its flows grey out the main file's "Löschen": "Wird noch von 2
   stillstehenden Automationen gebraucht" (`standingStill`, five languages). Deleting would drop the
-  recipe they could be written again from.
+  recipe they could be written again from. The copy itself counts them as users too: its version row in the
+  "Versionen" tab names them and offers no "Datei entfernen", and the backend refuses deleting the
+  copy (`own-in-use.ts`, counter-review G4).
 - **The backend checks again.** `OwnBlueprintsService.delete` counts the users of the main file and
   of every copy and refuses as a whole, before anything is deleted (`409 BLUEPRINT_IN_USE` with
   `params.count`); other files go through HA, which refuses a file in use itself. A refusal shows as

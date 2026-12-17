@@ -534,7 +534,7 @@ describe("OwnBlueprintsService", () => {
     });
   });
 
-  it("counts flows standing still on a copy deleted outside HomeAce, and removes such a copy (review 16.12., 18)", async () => {
+  it("counts flows standing still on a copy deleted outside HomeAce, also for the copy itself (review 16.12., 18; counter-review G4)", async () => {
     const { own, blueprints, recipe, version2, automationOn, standing } = setup();
     await own.create({ recipe: await recipe() });
     const staying = await automationOn(MAIN, "own1");
@@ -567,9 +567,17 @@ describe("OwnBlueprintsService", () => {
     await expect(own.delete({ domain: DOMAIN, path: MAIN })).rejects.toMatchObject({
       response: { message: "BLUEPRINT_IN_USE", params: { count: 1 } },
     });
-    expect((await own.versions({ domain: DOMAIN, path: MAIN })).versions).toHaveLength(2);
+    const before = await own.versions({ domain: DOMAIN, path: MAIN });
+    expect(before.versions).toHaveLength(2);
+    // Its version counts the flow as a user, so "Datei entfernen" is not offered
+    expect(before.versions[0]).toMatchObject({ path: COPY, users: [staying] });
+    await expect(own.delete({ domain: DOMAIN, path: COPY })).rejects.toMatchObject({
+      response: { message: "BLUEPRINT_IN_USE", params: { path: COPY, count: 1 } },
+    });
+    expect((await own.versions({ domain: DOMAIN, path: MAIN })).versions[0].path).toBe(COPY);
 
-    // Removing the copy itself: gone already, its version keeps no file
+    // Once nothing stands still on it: gone already, its version keeps no file
+    standing.length = 0;
     await own.delete({ domain: DOMAIN, path: COPY });
     const view = await own.versions({ domain: DOMAIN, path: MAIN });
     expect(view.versions.map((row) => [row.number, row.path])).toEqual([

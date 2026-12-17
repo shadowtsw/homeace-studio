@@ -1123,7 +1123,9 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   (check-up "Steht still", reason `missing`) count too, and the app greys "Löschen" out for them:
   deleting would drop the recipe they could be
   written again from (review 16.12., finding 18). A frozen copy already gone is removed from its
-  version without an error.
+  version without an error, unless automations stand still on it: then the copy alone is refused
+  the same way (`409 BLUEPRINT_IN_USE`), and `GET own/versions` lists them as its `users`, so the
+  app does not offer "Datei entfernen" (counter-review G4).
 - `POST /api/blueprints/flows` `{ domain, path, name, icon?, categoryPath?, areaId?, labelIds?, values,
   isOn? }` makes an automation or script from an installed blueprint (`FLOW_CREATED`, 201) →
   `{ entityId, warnings, isPlaced, isLeftOn }` (`isPlaced`: icon, area and labels were set).
