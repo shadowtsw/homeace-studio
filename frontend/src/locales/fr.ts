@@ -1976,7 +1976,10 @@ const fr: MessageSchema = {
       sourceHint: "Où les autres le trouvent, p. ex. ton GitHub. http ou https uniquement.",
       sourceStored: "Enregistré : {url} (sans utilisateur, requête ni fragment)",
       sourceInvalid: "La source doit être un lien commençant par http:// ou https://.",
-      stays: "« {name} » reste telle quelle.",
+      stays: {
+        automation: "« {name} » reste telle quelle.",
+        script: "« {name} » reste tel quel.",
+      },
       saveNew: "Enregistrer dans HA",
       savedNew: "Blueprint « {blueprint} » enregistré. « {name} » continue comme avant.",
       adopted: "« {name} » fonctionne maintenant à partir du blueprint.",
@@ -2002,11 +2005,30 @@ const fr: MessageSchema = {
         "« {name} » fonctionnera ensuite à partir du blueprint, exactement comme maintenant. Le nom, la description, la pièce, les labels et le dossier restent. L'état d'avant est conservé comme version.",
       adoptDifferent:
         "Attention : avec le blueprint, « {name} » fonctionnera ensuite autrement qu'aujourd'hui. Le nom, la description, la pièce, les labels et le dossier restent. L'état d'avant est conservé comme version.",
-      adoptMissing:
-        "Le blueprint demande une valeur obligatoire que « {name} » n'a pas. Elle serait à l'arrêt.",
+      adoptMissing: {
+        automation:
+          "Le blueprint demande une valeur obligatoire que « {name} » n'a pas. Elle serait à l'arrêt.",
+        script:
+          "Le blueprint demande une valeur obligatoire que « {name} » n'a pas. Il serait à l'arrêt.",
+      },
+      adoptEmpty: {
+        automation:
+          "Une valeur obligatoire du blueprint est vide dans « {name} », et une valeur vide compte comme manquante. Elle serait à l'arrêt.",
+        script:
+          "Une valeur obligatoire du blueprint est vide dans « {name} », et une valeur vide compte comme manquante. Il serait à l'arrêt.",
+      },
+      adoptLater: {
+        automation:
+          "Après l'enregistrement, « {name} » ne pourra pas être passée sur le blueprint ainsi : {reason}",
+        script:
+          "Après l'enregistrement, « {name} » ne pourra pas être passé sur le blueprint ainsi : {reason}",
+      },
       adoptDone:
         "« {name} » fonctionne maintenant à partir du blueprint. L'état d'avant est dans l'historique.",
-      adoptFailed: "Le passage n'a pas fonctionné. « {name} » est inchangée.",
+      adoptFailed: {
+        automation: "Le passage n'a pas fonctionné. « {name} » est inchangée.",
+        script: "Le passage n'a pas fonctionné. « {name} » est inchangé.",
+      },
       valueMissing: "Valeur manquante",
       modeLabel: "Comment cet endroit s'applique-t-il ?",
       value: "Valeur",

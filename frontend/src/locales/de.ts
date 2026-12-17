@@ -1955,7 +1955,10 @@ export default {
       sourceHint: "Wo andere sie finden, z. B. dein GitHub. Nur http oder https.",
       sourceStored: "Gespeichert wird: {url} (ohne Benutzer, Query und Fragment)",
       sourceInvalid: "Die Quelle muss ein Link mit http:// oder https:// sein.",
-      stays: "„{name}“ bleibt, wie sie ist.",
+      stays: {
+        automation: "„{name}“ bleibt, wie sie ist.",
+        script: "„{name}“ bleibt, wie es ist.",
+      },
       saveNew: "In HA speichern",
       savedNew: "Blueprint „{blueprint}“ gespeichert. „{name}“ läuft weiter wie bisher.",
       adopted: "„{name}“ läuft jetzt aus der Blueprint.",
@@ -1981,10 +1984,27 @@ export default {
         "„{name}“ läuft danach aus der Blueprint, genau wie jetzt. Name, Erklärung, Bereich, Labels und Ordner bleiben. Der Stand davor wird als Version gesichert.",
       adoptDifferent:
         "Achtung: Mit der Blueprint läuft „{name}“ danach anders als jetzt. Name, Erklärung, Bereich, Labels und Ordner bleiben. Der Stand davor wird als Version gesichert.",
-      adoptMissing:
-        "Der Blueprint fehlt ein Pflichtwert, den „{name}“ nicht hat. So würde sie stillstehen.",
+      adoptMissing: {
+        automation:
+          "Der Blueprint fehlt ein Pflichtwert, den „{name}“ nicht hat. So würde sie stillstehen.",
+        script:
+          "Der Blueprint fehlt ein Pflichtwert, den „{name}“ nicht hat. So würde es stillstehen.",
+      },
+      adoptEmpty: {
+        automation:
+          "Ein Pflichtwert der Blueprint ist bei „{name}“ leer, und leer zählt als fehlend. So würde sie stillstehen.",
+        script:
+          "Ein Pflichtwert der Blueprint ist bei „{name}“ leer, und leer zählt als fehlend. So würde es stillstehen.",
+      },
+      adoptLater: {
+        automation: "Nach dem Speichern lässt sich „{name}“ so nicht umstellen: {reason}",
+        script: "Nach dem Speichern lässt sich „{name}“ so nicht umstellen: {reason}",
+      },
       adoptDone: "„{name}“ läuft jetzt aus der Blueprint. Der Stand davor liegt im Verlauf.",
-      adoptFailed: "Umstellen hat nicht geklappt. „{name}“ ist unverändert.",
+      adoptFailed: {
+        automation: "Umstellen hat nicht geklappt. „{name}“ ist unverändert.",
+        script: "Umstellen hat nicht geklappt. „{name}“ ist unverändert.",
+      },
       valueMissing: "Wert fehlt",
       modeLabel: "Wie gilt diese Stelle?",
       value: "Wert",

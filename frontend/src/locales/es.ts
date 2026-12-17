@@ -1949,7 +1949,10 @@ const es: MessageSchema = {
       sourceHint: "Dónde lo encuentran otros, p. ej. tu GitHub. Solo http o https.",
       sourceStored: "Se guarda: {url} (sin usuario, consulta ni fragmento)",
       sourceInvalid: "La fuente debe ser un enlace que empiece por http:// o https://.",
-      stays: "«{name}» se queda como está.",
+      stays: {
+        automation: "«{name}» se queda como está.",
+        script: "«{name}» se queda como está.",
+      },
       saveNew: "Guardar en HA",
       savedNew: "Blueprint «{blueprint}» guardado. «{name}» sigue funcionando como antes.",
       adopted: "«{name}» ahora funciona desde el blueprint.",
@@ -1975,11 +1978,27 @@ const es: MessageSchema = {
         "«{name}» funcionará después desde el blueprint, exactamente como ahora. Nombre, descripción, área, etiquetas y carpeta se mantienen. El estado anterior se guarda como versión.",
       adoptDifferent:
         "Atención: con el blueprint, «{name}» funcionará después de otra forma que ahora. Nombre, descripción, área, etiquetas y carpeta se mantienen. El estado anterior se guarda como versión.",
-      adoptMissing:
-        "El blueprint pide un valor obligatorio que «{name}» no tiene. Se quedaría parada.",
+      adoptMissing: {
+        automation:
+          "El blueprint pide un valor obligatorio que «{name}» no tiene. Se quedaría parada.",
+        script: "El blueprint pide un valor obligatorio que «{name}» no tiene. Se quedaría parado.",
+      },
+      adoptEmpty: {
+        automation:
+          "Un valor obligatorio del blueprint está vacío en «{name}», y un valor vacío cuenta como si faltara. Se quedaría parada.",
+        script:
+          "Un valor obligatorio del blueprint está vacío en «{name}», y un valor vacío cuenta como si faltara. Se quedaría parado.",
+      },
+      adoptLater: {
+        automation: "Después de guardar, «{name}» no se podrá cambiar así al blueprint: {reason}",
+        script: "Después de guardar, «{name}» no se podrá cambiar así al blueprint: {reason}",
+      },
       adoptDone:
         "«{name}» ahora funciona desde el blueprint. El estado anterior está en el historial.",
-      adoptFailed: "El cambio no funcionó. «{name}» no ha cambiado.",
+      adoptFailed: {
+        automation: "El cambio no funcionó. «{name}» no ha cambiado.",
+        script: "El cambio no funcionó. «{name}» no ha cambiado.",
+      },
       valueMissing: "Falta el valor",
       modeLabel: "¿Cómo se aplica este lugar?",
       value: "Valor",

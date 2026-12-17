@@ -1934,7 +1934,10 @@ const en: MessageSchema = {
       sourceHint: "Where others find it, e.g. your GitHub. http or https only.",
       sourceStored: "Saved as: {url} (without user, query and fragment)",
       sourceInvalid: "The source must be a link starting with http:// or https://.",
-      stays: "“{name}” stays as it is.",
+      stays: {
+        automation: "“{name}” stays as it is.",
+        script: "“{name}” stays as it is.",
+      },
       saveNew: "Save to HA",
       savedNew: "Blueprint “{blueprint}” saved. “{name}” keeps running as before.",
       adopted: "“{name}” now runs from the blueprint.",
@@ -1959,10 +1962,27 @@ const en: MessageSchema = {
         "“{name}” then runs from the blueprint, exactly as now. Name, description, area, labels and folder stay. The state before is kept as a version.",
       adoptDifferent:
         "Careful: with the blueprint, “{name}” then runs differently from now. Name, description, area, labels and folder stay. The state before is kept as a version.",
-      adoptMissing:
-        "The blueprint needs a required value that “{name}” doesn't have. It would stand still.",
+      adoptMissing: {
+        automation:
+          "The blueprint needs a required value that “{name}” doesn't have. It would stand still.",
+        script:
+          "The blueprint needs a required value that “{name}” doesn't have. It would stand still.",
+      },
+      adoptEmpty: {
+        automation:
+          "A required value of the blueprint is empty in “{name}”, and empty counts as missing. It would stand still.",
+        script:
+          "A required value of the blueprint is empty in “{name}”, and empty counts as missing. It would stand still.",
+      },
+      adoptLater: {
+        automation: "After saving, “{name}” can't be switched to the blueprint like this: {reason}",
+        script: "After saving, “{name}” can't be switched to the blueprint like this: {reason}",
+      },
       adoptDone: "“{name}” now runs from the blueprint. The state before is in the history.",
-      adoptFailed: "Switching didn't work. “{name}” is unchanged.",
+      adoptFailed: {
+        automation: "Switching didn't work. “{name}” is unchanged.",
+        script: "Switching didn't work. “{name}” is unchanged.",
+      },
       valueMissing: "Value missing",
       modeLabel: "How does this place apply?",
       value: "Value",

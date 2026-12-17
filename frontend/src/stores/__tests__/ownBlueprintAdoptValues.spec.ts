@@ -167,7 +167,7 @@ describe("a new ingredient at a thing that stayed fixed keeps the automation's v
     expect(check.isSame).toBe(true);
   });
 
-  it("a value changed in the draft first is not the automation's: switching over asks for it", async () => {
+  it("a value changed in the draft first: switching over still takes the automation's own (G14)", async () => {
     const { own, draft } = await startedHome();
     own.changeFlow(draft, { type: "set", path: ["triggers", 0, "zone"], value: "zone.work" });
     const key = own.newIngredientAt(draft, {
@@ -176,6 +176,28 @@ describe("a new ingredient at a thing that stayed fixed keeps the automation's v
       selector: { kind: "entity", options: {} },
     });
 
-    expect(own.adoptValues(draft)).not.toHaveProperty(key);
+    expect(own.adoptValues(draft)[key]).toBe("zone.home");
+  });
+
+  it("a target that stayed fixed, its step moved: the new target ingredient takes the whole target", async () => {
+    const own = useOwnBlueprintStore();
+    const flow = lamps();
+    (flow.config as { actions: unknown[] }).actions.push({
+      action: "light.turn_off",
+      target: { entity_id: "all" },
+    });
+    vi.mocked(fetchFlow).mockResolvedValueOnce(flow);
+    await own.startFromEntry("automation.lamps");
+    const draft = own.fresh;
+    if (!draft) throw new Error("no draft");
+    own.changeFlow(draft, { type: "move", listPath: ["actions"], from: 2, to: 0 });
+
+    const key = own.newIngredientAt(draft, {
+      path: "actions.0.target.entity_id",
+      name: "Alle",
+      selector: { kind: "target", options: {} },
+    });
+
+    expect(own.adoptValues(draft)[key]).toEqual({ entity_id: "all" });
   });
 });
