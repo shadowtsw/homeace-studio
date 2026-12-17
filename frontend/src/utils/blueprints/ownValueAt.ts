@@ -31,6 +31,8 @@ export type OwnSource = {
   originFlow: Raw;
   origins?: Record<string, string>;
   thingValues: Raw;
+  /** Ingredients made fixed again, by key: their places now. */
+  was?: Record<string, { paths: readonly string[] }>;
 };
 
 /** Every value of a new draft's flow that can follow its step, at its own place. */
@@ -193,8 +195,10 @@ export function ownAdoptCheck<D extends OwnSource & { recipe: Recipe }>(
 
 /**
  * The steps that leave the flow for a place for own steps, as the automation has them: each fixed
- * value at a place of the automation is the automation's again. An `!input` and a formula stay
- * for `slotValues`; a step of page B stays as it is. Null when no step leaves.
+ * value at a place of the automation is the automation's again. A step that lost its place (all
+ * its plain values were ingredients) has it only where an ingredient made fixed again kept the
+ * automation's value (G14 review, H6). An `!input` and a formula stay for `slotValues`; a step of
+ * page B stays as it is. Null when no step leaves.
  */
 export function ownStepsAt(
   draft: OwnSource,
@@ -208,9 +212,11 @@ export function ownStepsAt(
   const list = valueAt(draft.recipe.flow, at);
   if (!Array.isArray(list) || count === 0) return null;
   const ownPath = ownPathsOf(draft);
+  const kept = keptValuesOf(draft);
   const own = (node: unknown, path: string): unknown => {
     if (isInputRef(node) || isTemplate(node)) return plainCopy(node);
     const origin = ownPath(path);
+    if (origin === null && kept.has(path) && !holdsOwnParts(node)) return plainCopy(kept.get(path));
     const value = origin === null ? undefined : valueAt(draft.originFlow, origin);
     if (value !== undefined && (isLeaf(node) || isLeaf(value)) && !holdsOwnParts(node)) {
       return plainCopy(value);
@@ -222,6 +228,20 @@ export function ownStepsAt(
     );
   };
   return list.slice(from, from + count).map((step, index) => own(step, join(at, from + index)));
+}
+
+/**
+ * The value each ingredient made fixed again kept for switching over, by its places now (H6). Not
+ * for a key an ingredient has again: its value is that ingredient's.
+ */
+function keptValuesOf(draft: OwnSource): Map<string, unknown> {
+  const inUse = new Set(draft.recipe.ingredients.map((item) => item.key));
+  const kept = new Map<string, unknown>();
+  for (const [key, { paths }] of Object.entries(draft.was ?? {})) {
+    if (inUse.has(key) || !Object.hasOwn(draft.thingValues, key)) continue;
+    for (const path of paths) kept.set(path, draft.thingValues[key]);
+  }
+  return kept;
 }
 
 /**

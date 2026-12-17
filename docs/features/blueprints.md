@@ -421,7 +421,9 @@ nothing) and how many automations use the blueprint. `makeSlotAt` → `makeSlot`
 branch (`slotNameFor`: "Taste 1 kurz" from `1_short_release` in the branch's condition, else
 "Eigene Schritte N"); ingredients only those steps used drop out (toast names them). Right after B,
 the steps go into `thingValues` with the automation's values (`ownStepsAt`: a fixed value changed on
-page B is the automation's again, counter-review G14; `slotValues` → `withValues`), so switching
+page B is the automation's again, counter-review G14; a step that lost its place, because all its
+plain values were ingredients, gets the value an ingredient made "Fest" again kept, G14 review H6;
+`slotValues` → `withValues`), so switching
 over fills the place with the steps it had. A formula in those steps
 reads an ingredient through its bridge variable (`states(temperatur)`); when that ingredient leaves
 with the steps, its bridge goes too, so `slotValues` puts a `variables` step in front that gives the

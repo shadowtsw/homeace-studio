@@ -410,6 +410,27 @@ describe("a step keeps its place in the automation by its plain values (G14 revi
     expect(adoptCheck()).toEqual({ isSame: true, missing: [] });
   });
 
+  it("a step that lost its place made a place: it holds the automation's 5 s, not page B's 9 s (H6)", async () => {
+    const { own, draft, set } = await started();
+    const first = own.setMode(draft, { fixed: delayAt("actions.0.delay") }, "required");
+    own.changeFlow(draft, { type: "move", listPath: ["actions"], from: 2, to: 1 });
+    own.setMode(draft, { key: first ?? "?" }, PLACE_MODE.fixed);
+    set(["actions", 0, "delay"], "00:00:09");
+
+    const made = own.makeSlotAt(draft, {
+      listPath: ["actions"],
+      from: 0,
+      count: 1,
+      name: "Pause",
+      keepSteps: true,
+    });
+
+    // Page B's 9 s are the blueprint's default; the automation keeps its own 5 s
+    expect(draft.recipe.ingredients.find((item) => item.key === made?.key)?.default).toEqual([
+      { delay: "00:00:09" },
+    ]);
+    expect(own.adoptValues(draft)[made?.key ?? "?"]).toEqual([{ delay: "00:00:05" }]);
+  });
 });
 
 describe("a field page B added to a step of the automation (G14 review, H2, owner 17.12.)", () => {
