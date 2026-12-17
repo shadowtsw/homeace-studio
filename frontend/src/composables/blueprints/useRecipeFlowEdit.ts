@@ -14,7 +14,7 @@ import { plainCopy } from "@/utils/plainCopy";
 import { markedFlow } from "@/utils/blueprints/recipeFlow";
 import * as placeId from "@/utils/blueprints/placeId";
 
-import type { TileWindow } from "./useRecipePlaces";
+import type { TileWindow } from "./useTileWindow";
 
 /** What RecipeView's flow view offers to the recipe around it. */
 type FlowViewApi = Pick<InstanceType<typeof FlowView>, "openEditor" | "openMenu" | "close">;

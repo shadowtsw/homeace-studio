@@ -150,6 +150,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | B page ("Blueprint daraus machen"): name, recipe, save line, then "umstellen" | `components/blueprints/own/OwnBlueprintNew.vue` (opened from `EntryDetailHeader.vue` and the entry's context menu, shown by `StudioDetail.vue`); the context menu goes through `composables/blueprints/useOwnStart.ts`, its question is `own/OwnStartDialog.vue` (in `BlueprintDialogs.vue`, mounted in `StudioDialogs.vue`); switching over and the save line's note about it: `composables/blueprints/useOwnAdopt.ts` |
 | The order of the ingredients (Fund 22): tiles dragged within their group, "Nach vorne / Nach hinten" in a tile's menu | `useRecipePlaces.ts` (zones per group, line, menu), `RecipeCard.vue` (`data-reorder-group`), `utils/blueprints/tileOrder.ts` (place under the pointer, the move), `core/blueprints/recipe/ownEdit.ts` (`moveIngredient`), `ownBlueprintStore.moveTile` |
 | Editing on the recipe page: drag zones, "Fest eingestellt", window with mode switch, context menu on places | `RecipeView.vue` with `composables/blueprints/useRecipePlaces.ts` (modes, dragging, context menu) and `useRecipeFlowEdit.ts` (flow editor: changes, "Welche Zutat?", "Wert ändern"), `RecipeCard.vue`, `FixedTile.vue`, `IngredientWindow.vue`, `utils/blueprints/placeMenu.ts` |
+| The window at a tile and the folded groups of the card: the window follows its tile into another group (Fund 35) | `composables/blueprints/useTileWindow.ts` (`openWindowAt`: open the group, bring the tile into view, hang the window there; `showTileAt`: the same without a window, the page moves only when the tile is out of view; type `TileWindow`), `composables/blueprints/useCardFolds.ts` (which group is folded, `reveal`, exposed by `RecipeCard`), `composables/panels/useAnchoredPlacement.ts` (never into the corner) |
 | Fixed values in the flow (chips with an editor; a value with two kinds as its fixed kind, R36-6: "unter 30" → number, "um 07:00:00" → time, several times and "ist / ist nicht" stay fixed; for a state the value editor of the recipe page says why, `isFixedState` → `FlowView` → `ChipEditorPopover` `note`, owner 13.12.), marker flow back to `!input` | `utils/blueprints/ownPlaces.ts` (`placeSelector`, `isFixedState`), `unmarkedFlow` in `utils/blueprints/recipeFlow.ts` |
 | The save line's list of changes | `utils/blueprints/ownChanges.ts`, `composables/blueprints/useOwnChangeText.ts`; what a flow change was (`FLOW_OP`, `opOf`): `utils/blueprints/flowOps.ts` |
 | Paths a draft knows (missing fixed values, places of fixed ingredients, the automation's places of a new blueprint) kept on their step through a change | `utils/blueprints/followPlaces.ts` (in `ownBlueprintStore`: `changeFlow`, `makeSlotAt`, `unmakeSlotAt`) |
@@ -1073,6 +1074,19 @@ in (one with a formula comes back reading a variable).
 
 ## Pitfalls
 
+- **A tile that changes group is a new element** (0.17.0, Fund 35, owner on preview.3: „der anker
+  verschwindet, weil optional ins zugeklappte verschwindet und das popup klebt sich an die seite oben
+  links“). Pflicht, Optional and Fest stand in different groups of the card, each its own `v-for`, so
+  a mode change draws the tile anew there and the old element leaves the page. A window kept at the
+  old one measured a box of 0,0 and sat in the top left corner. So a mode change with the tile's window
+  open (switch in the window, context menu, dragging the tile) goes through `openWindowAt` again: the
+  folded target group opens ("Kannst du anschließen" with more than six, a folded section, "Fest
+  eingestellt"), the page brings the tile into view and the window hangs at it, also to "Fest" with a
+  value (before, the window closed there) and back. The window of another tile stays at its own tile.
+  `useAnchoredPlacement` keeps a window whose element has no box where it was. A tile changed
+  without its window (context menu, dragging) shows where it went the same way (`showTileAt`, owner
+  „ja“): its folded group opens, and the page only moves when the tile stands out of view
+  (`scrollToPlace` with `isOnlyWhenHidden`), so filling in one tile after another does not jump.
 - **A device block acts on its entity, not on its device** (0.17, "Geräte-Falle", checked in HA
   2026.12.2): newer device blocks name the entity by registry ID (32 hex) under `entity_id`. A
   blueprint whose `device_id` is an ingredient but whose registry ID stays fixed switches the old

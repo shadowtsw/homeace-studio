@@ -13,7 +13,8 @@ import { placeMenu } from "@/utils/blueprints/placeMenu";
 
 import IngredientWindow from "@/components/blueprints/recipe/IngredientWindow.vue";
 
-import { useRecipePlaces, type TileWindow } from "../useRecipePlaces";
+import { useRecipePlaces } from "../useRecipePlaces";
+import type { TileWindow } from "../useTileWindow";
 
 /** Brightness was one ingredient at two places, made fixed; then one place got 60. */
 function draftWith(second: number): OwnDraft {
@@ -65,6 +66,7 @@ function setup(draft: OwnDraft) {
         markedFixed: ref<string | null>(null),
         tileWindow: ref<TileWindow | null>(null),
         openWindowAt: () => undefined,
+        showTileAt: () => undefined,
         isFixedMissing: () => false,
       });
       return () => null;
