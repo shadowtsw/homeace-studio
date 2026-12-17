@@ -371,6 +371,46 @@ describe("switching over takes the automation's own value, whatever page B did (
   });
 });
 
+describe("a step keeps its place in the automation by its plain values (G14 review, H1)", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.clearAllMocks();
+  });
+
+  it("way A: required, a step moved, fixed, made a place with its steps and back, required: 5 s", async () => {
+    const { own, draft, adoptCheck } = await started();
+    const first = own.setMode(draft, { fixed: delayAt("actions.0.delay") }, "required");
+    own.changeFlow(draft, { type: "move", listPath: ["actions"], from: 2, to: 1 });
+    own.setMode(draft, { key: first ?? "?" }, PLACE_MODE.fixed);
+    own.makeSlotAt(draft, {
+      listPath: ["actions"],
+      from: 0,
+      count: 1,
+      name: "Pause",
+      keepSteps: true,
+    });
+    own.unmakeSlotAt(draft, { listPath: ["actions"], index: 0 });
+
+    const again = own.setMode(draft, { fixed: delayAt("actions.0.delay") }, "required");
+
+    expect(again).toBe(first);
+    expect(own.adoptValues(draft)[again ?? "?"]).toBe("00:00:05");
+    expect(adoptCheck().missing).toEqual([]);
+  });
+
+  it("way B: a wait written as {days: 1}, set on page B in another form, required: the automation's", async () => {
+    const flow = kitchen();
+    (flow.config.actions as Record<string, unknown>[])[0] = { delay: { days: 1 } };
+    const { own, draft, set, adoptCheck } = await started(flow);
+    set(["actions", 0, "delay"], { hours: 24, minutes: 3, seconds: 0 });
+
+    const key = own.setMode(draft, { fixed: delayAt("actions.0.delay") }, "required");
+
+    expect(own.adoptValues(draft)[key ?? "?"]).toEqual({ days: 1 });
+    expect(adoptCheck()).toEqual({ isSame: true, missing: [] });
+  });
+});
+
 /** A notification with an empty title: the automation's own value there is `""`. */
 const notice = (): Flow => ({
   ...kitchen(),

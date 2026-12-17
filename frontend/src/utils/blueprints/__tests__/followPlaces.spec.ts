@@ -178,4 +178,33 @@ describe("followPlaces with the automation's places (counter-review G14)", () =>
     expect(known.origins["actions.0.delay"]).toBe("actions.0.delay");
     expect(JSON.stringify(known.recipe)).not.toContain("homeace-follow");
   });
+
+  it("an ingredient made fixed follows into the default and back, so it opens with its key (H1)", () => {
+    const known = withOrigins();
+    known.was = { wait: { paths: ["actions.0.delay"] } };
+    const slot = {
+      key: "pause",
+      name: "Pause",
+      description: "",
+      selector: { kind: "action", options: {} },
+      field: "slot",
+      role: "optional",
+      section: null,
+    } as Recipe["ingredients"][number];
+
+    followPlaces(known, (recipe) => {
+      const [step] = actionsOf(recipe).splice(0, 1, { sequence: inputRef("pause") });
+      recipe.ingredients = [{ ...slot, default: [step] }];
+      return { recipe, out: null };
+    });
+    expect(known.was.wait?.paths).toEqual(["@pause.0.delay"]);
+
+    followPlaces(known, (recipe) => {
+      const back = recipe.ingredients[0]?.default as unknown[];
+      actionsOf(recipe).splice(0, 1, ...back);
+      recipe.ingredients = [];
+      return { recipe, out: null };
+    });
+    expect(known.was.wait?.paths).toEqual(["actions.0.delay"]);
+  });
 });

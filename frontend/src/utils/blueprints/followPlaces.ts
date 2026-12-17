@@ -91,49 +91,49 @@ export function followPlaces<W extends { paths: string[] }, T>(
   if (done === null) return null;
 
   const inFlow = marksIn(done.recipe.flow, "", valueOf);
-  const moved = (old: string[]) =>
+  const inDefaults = marksInDefaults(done.recipe, valueOf);
+  // Every place a mark went to (copies too); `withDefaults`: also into the default of a place
+  const moved = (old: string[], withDefaults = false) =>
     old.flatMap((path) => {
       const carrier = carrierOf(path, markAt);
-      return (carrier && inFlow.get(carrier.mark)?.map((at) => at + carrier.rest)) ?? [];
+      if (!carrier) return [];
+      const flow = inFlow.get(carrier.mark) ?? [];
+      const places = withDefaults ? [...flow, ...(inDefaults.get(carrier.mark) ?? [])] : flow;
+      return places.map((at) => at + carrier.rest);
     });
   draft.recipe = restore(done.recipe);
   draft.missing = moved(draft.missing);
+  // An ingredient made fixed opens again with its key after its step went into a place and back
+  // (G14 review, H1); `reopenPaths` passes over its paths while they stand in a default
   draft.was = Object.fromEntries(
-    Object.entries(draft.was).map(([key, item]) => [key, { ...item, paths: moved(item.paths) }]),
+    Object.entries(draft.was).map(([key, item]) => [
+      key,
+      { ...item, paths: moved(item.paths, true) },
+    ]),
   );
   if (draft.origins) {
-    draft.origins = movedOrigins(origins, { done: done.recipe, inFlow, markAt, valueOf });
+    const next: Record<string, string> = {};
+    for (const [path, origin] of Object.entries(origins)) {
+      for (const at of moved([path], true)) next[at] = origin;
+    }
+    draft.origins = next;
   }
   return done.out;
 }
 
-/** The automation's places after the change: every place each mark went to (copies too). */
-function movedOrigins(
-  origins: Record<string, string>,
-  found: {
-    done: Recipe;
-    inFlow: ReadonlyMap<string, string[]>;
-    markAt: ReadonlyMap<string, string>;
-    valueOf: ReadonlyMap<string, unknown>;
-  },
-): Record<string, string> {
-  const { inFlow } = found;
+/** Every mark in the defaults of the places for own steps, at `@<key>.…`. */
+function marksInDefaults(
+  recipe: Recipe,
+  valueOf: ReadonlyMap<string, unknown>,
+): Map<string, string[]> {
   const inDefaults = new Map<string, string[]>();
-  for (const item of found.done.ingredients) {
+  for (const item of recipe.ingredients) {
     if (item.field !== FIELD_KIND.slot) continue;
-    const at = `${IN_DEFAULT}${item.key}`;
-    for (const [mark, paths] of marksIn(item.default, at, found.valueOf)) {
+    for (const [mark, paths] of marksIn(item.default, `${IN_DEFAULT}${item.key}`, valueOf)) {
       inDefaults.set(mark, [...(inDefaults.get(mark) ?? []), ...paths]);
     }
   }
-  const next: Record<string, string> = {};
-  for (const [path, origin] of Object.entries(origins)) {
-    const carrier = carrierOf(path, found.markAt);
-    if (!carrier) continue;
-    const places = [...(inFlow.get(carrier.mark) ?? []), ...(inDefaults.get(carrier.mark) ?? [])];
-    for (const at of places) next[at + carrier.rest] = origin;
-  }
-  return next;
+  return inDefaults;
 }
 
 /** Every mark in a tree and the paths it stands at, in the order of the tree. */

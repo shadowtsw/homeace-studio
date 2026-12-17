@@ -153,7 +153,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | Fixed values in the flow (chips with an editor; a value with two kinds as its fixed kind, R36-6: "unter 30" → number, "um 07:00:00" → time, several times and "ist / ist nicht" stay fixed; for a state the value editor of the recipe page says why, `isFixedState` → `FlowView` → `ChipEditorPopover` `note`, owner 13.12.), marker flow back to `!input` | `utils/blueprints/ownPlaces.ts` (`placeSelector`, `isFixedState`), `unmarkedFlow` in `utils/blueprints/recipeFlow.ts` |
 | The save line's list of changes | `utils/blueprints/ownChanges.ts`, `composables/blueprints/useOwnChangeText.ts`; what a flow change was (`FLOW_OP`, `opOf`): `utils/blueprints/flowOps.ts` |
 | Paths a draft knows (missing fixed values, places of fixed ingredients, the automation's places of a new blueprint) kept on their step through a change | `utils/blueprints/followPlaces.ts` (in `ownBlueprintStore`: `changeFlow`, `makeSlotAt`, `unmakeSlotAt`) |
-| Switching over right after B: the automation's own value per ingredient (counter-review G14) | `utils/blueprints/ownValueAt.ts` (`originsOf`, `ownPathsOf`, `keepOwnValue`, `keepOwnThing`, `ownStepsAt`, `adoptValuesOf`, `ownAdoptCheck`) |
+| Switching over right after B: the automation's own value per ingredient (counter-review G14) | `utils/blueprints/ownValueAt.ts` (`originsOf`, `ownPathsOf`, `keepOwnValue`, `keepOwnThing`, `keepPlaceOnSet`, `ownStepsAt`, `adoptValuesOf`, `ownAdoptCheck`) |
 | The card "Identität" (name, explanation, author, source) in B and on every own blueprint | `components/blueprints/OwnIdentityCard.vue`, `editIdentity` in `stores/ownBlueprintStore.ts` |
 | "Blueprint teilen": the page, its state (open, decisions, check, jump), where a finding is changed, framed lines | `components/blueprints/BlueprintShare.vue` (button in `BlueprintDetail.vue`, shown by `StudioDetail.vue`), `stores/blueprintShareStore.ts`, `utils/blueprints/shareBits.ts`, `goTo` in `RecipeView.vue`, `utils/downloadText.ts` |
 | Versions (package 6): list per blueprint, the move dialog's state, moving, "Wert eintragen …", "Datei entfernen" with "Rückgängig" (`restoreCopies`) | `stores/blueprintVersionsStore.ts` |
@@ -1180,7 +1180,12 @@ in (one with a formula comes back reading a variable).
   counter-review G14) follow the same way, into the default of a place (`@<key>.0.delay`) and
   back; a copied step keeps them too. Their marks stand only on plain values
   (`canCarryMark`): never on a formula or an `!input` (`dropUnused` reads them), `null` (HA's
-  empty list, `asList` would make it a step) or `enabled` ("Deaktivieren" reads it).
+  empty list, `asList` would make it a step) or `enabled` ("Deaktivieren" reads it). **A step keeps
+  its place in the automation only by its plain values** (G14 review, H1): a wait whose one value is
+  an ingredient carries none. So the places of an ingredient made fixed (`was`) follow into a
+  place's default and back too (it opens again with its key and value; `reopenPaths` passes over
+  paths in a default), and a `set` gives the plain values of what it wrote the place its step had
+  (`keepPlaceOnSet`: `{days: 1}` set as `{hours: 24, …}` stays the automation's).
 
 ## Tests
 

@@ -87,6 +87,30 @@ export function ownPathsOf(
   };
 }
 
+/**
+ * A value set on page B, perhaps in a new form (`{days: 1}` → `{hours: 24, …}`), keeps the place
+ * of its step in the automation (G14 review, H1): a step holds its place only by its plain values,
+ * so each plain value under `path` in the new `flow` takes the place `path` had. Called before the
+ * draft takes the new flow.
+ */
+export function keepPlaceOnSet(
+  draft: OwnSource,
+  { path, flow }: { path: string; flow: Raw },
+): void {
+  const origins = draft.origins;
+  const place = origins ? ownPathsOf(draft)(path) : null;
+  if (!origins || place === null) return;
+  // Places of values the set took away are passed over (`ownPathsOf` reads only values still there)
+  walk(
+    valueAt(flow, path),
+    (value, at) => {
+      if (canCarryMark(at.split(".").at(-1) ?? "", value))
+        origins[at] = place + at.slice(path.length);
+    },
+    path,
+  );
+}
+
 /** The automation's value at a place of the draft; null when it has none there. */
 export function ownValueAt(draft: OwnSource, path: string): { value: unknown } | null {
   const origin = ownPathsOf(draft)(path);

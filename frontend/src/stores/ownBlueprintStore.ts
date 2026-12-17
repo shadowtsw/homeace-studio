@@ -358,8 +358,11 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     // A missing fixed value stays on its step when steps move (review 16.12., 2); a set moves none
     if (change.type !== "set") return followPlaces(draft, apply) ?? [];
     const done = apply(plainCopy(draft.recipe));
-    draft.recipe = done.recipe;
     const path = change.path.join(".");
+    // A value in a new form keeps its step's place in the automation (G14 review, H1)
+    if (fresh.value === draft)
+      ownValue.keepPlaceOnSet(fresh.value, { path, flow: done.recipe.flow });
+    draft.recipe = done.recipe;
     if (!isEmptyValue(change.value)) draft.missing = draft.missing.filter((item) => item !== path);
     return done.out;
   }
@@ -393,7 +396,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     if (wanted.keepSteps && isMissingIn(draft.missing, wanted)) return null;
     const before = keysInUse(draft.recipe);
     // Switching the automation over later: the place gets the steps it had, with its values (G14)
-    const values = fresh.value === draft ? adoptValues(fresh.value) : null;
+    const values = fresh.value === draft ? ownValue.adoptValuesOf(fresh.value) : null;
     const own = fresh.value === draft ? ownValue.ownStepsAt(fresh.value, wanted) : null;
     const made = followPlaces(draft, (recipe, restore) => {
       const slot = makeSlot(recipe, { ...wanted, listPath: wanted.listPath.join(".") });
@@ -559,9 +562,6 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     }
   }
 
-  /** The automation's values by key, never by path (a path moves with its step, review 16.12., 1). */
-  const adoptValues = (draft: FreshDraft): Raw => ownValue.adoptValuesOf(draft);
-
   /** "Automation auf die Blueprint umstellen". */
   async function adopt({ allowDifferent }: { allowDifferent: boolean }): Promise<AdoptResult> {
     const current = fresh.value;
@@ -571,7 +571,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
       const result = await adoptBlueprint({
         entityId: current.from.entityId,
         target: current.savedAs,
-        values: adoptValues(current),
+        values: ownValue.adoptValuesOf(current),
         allowDifferent,
       });
       current.isAdopted = true;
@@ -608,7 +608,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     plan,
     save,
     adopt,
-    adoptValues,
+    adoptValues: ownValue.adoptValuesOf,
   };
 });
 
