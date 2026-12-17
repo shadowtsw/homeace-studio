@@ -530,11 +530,15 @@ have nothing to check (`noCondition`).
   with another single event entity at the trigger, `followDeviceChecks`
   (`utils/flow/checksFollowDevice.ts`) moves every value check on the old entity
   (`condition: state` with an attribute, directly in the `if` of a Wenn / Dann whose "Ausgelöst
-  durch" asks for this trigger's ID alone) to the new one, a list of one stays a list. The value stays
-  when the new device is known to send that value name (`keysOfEntity`: its last event, its history
-  when read; `EntryFlowTab` hands it in as `EventDevices.keysOf`), else it becomes empty and the chip
-  says "Wert fehlt", as after "Wert selbst eintragen" (another model: the dial sends no `button`).
-  Going back to the first device keeps an emptied value empty; "Verwerfen" brings HA's back. It
+  durch" asks for this trigger's ID alone) to the new one, a list of one stays a list. The value
+  becomes empty only when the new device surely never sends it (review N1, `isSurelyGone`): its value
+  names are known (`keysOfEntity`: its last event, its history when read; `EntryFlowTab` hands them in
+  as `EventDevices.keysOf`), this one is not among them, it is not `event_type` (every event entity
+  has it) and the value is no formula. Then the chip says "Wert fehlt", as after "Wert selbst
+  eintragen" (another model: the dial sends `direction` and `speed`, no `button`). In doubt the value
+  stays: a new dimmer that was never pressed keeps "up", and a wrong pick and back gives the
+  automation as it was. Going back after an emptied value keeps it empty; "Verwerfen" brings HA's
+  back. It
   follows whether the ID is HomeAce's or the user's and whether a formula keeps the ID; it moves
   nothing for an ID another trigger shares, a trigger without ID, several entities, other
   conditions, checks inside "und"/"oder", a Wenn / Dann that also asks for another ID, or choose.

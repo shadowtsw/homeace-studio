@@ -76,17 +76,12 @@ describe("applyEditorChange: the checks follow a new device at their trigger (Fu
     expect(JSON.stringify(after)).not.toContain(HALL);
   });
 
-  it("leaves the value empty („Wert fehlt“) when the new device does not send that value name", () => {
-    for (const entityId of [DIAL, "event.unknown"]) {
-      const after = applyEditorChange({
-        config: automation(),
-        change: toDevice(entityId),
-        devices,
-      });
+  it("leaves the value empty („Wert fehlt“) when the new device surely does not send that name", () => {
+    const after = applyEditorChange({ config: automation(), change: toDevice(DIAL), devices });
 
-      expect(ifOf(after, 0)).toEqual([expect.anything(), value("", entityId)]);
-      expect(ifOf(after, 1)).toEqual([expect.anything(), value("", entityId)]);
-    }
+    // The dial is known to send "direction" and "speed", never "button"
+    expect(ifOf(after, 0)).toEqual([expect.anything(), value("", DIAL)]);
+    expect(ifOf(after, 1)).toEqual([expect.anything(), value("", DIAL)]);
   });
 
   it("keeps a list of one entity a list", () => {
@@ -198,5 +193,49 @@ describe("applyEditorChange: the checks follow a new device at their trigger (Fu
       asks(HALL_ID),
       value("", HALL),
     ]);
+  });
+});
+
+describe("applyEditorChange: a value empties only when the new device surely lacks it (review N1)", () => {
+  const NEW_DIMMER = "event.new_dimmer_action";
+
+  it("(a) keeps the value for a device whose value names are not known yet (a new dimmer, never pressed)", () => {
+    const after = applyEditorChange({
+      config: automation(),
+      change: toDevice(NEW_DIMMER),
+      devices,
+    });
+
+    expect(ifOf(after, 0)).toEqual([asks(HALL_ID), value("up", NEW_DIMMER)]);
+    expect(ifOf(after, 1)).toEqual([asks(HALL_ID), value("down", NEW_DIMMER)]);
+  });
+
+  it("(b) keeps a check of the kind: every event entity has „event_type“", () => {
+    const kind = { condition: "state", entity_id: HALL, attribute: "event_type", state: "hold" };
+    const config = automation({ actions: [ifThen([asks(HALL_ID), kind])] });
+
+    const after = applyEditorChange({ config, change: toDevice(DIAL), devices });
+
+    expect(ifOf(after)).toEqual([asks("Hall dial · press"), { ...kind, entity_id: DIAL }]);
+  });
+
+  it("(c) keeps a value given as a formula", () => {
+    const formula = { ...value("{{ states('input_text.hall_button') }}") };
+    const config = automation({ actions: [ifThen([asks(HALL_ID), formula])] });
+
+    const after = applyEditorChange({ config, change: toDevice(DIAL), devices });
+
+    expect(ifOf(after)).toEqual([asks("Hall dial · press"), { ...formula, entity_id: DIAL }]);
+  });
+
+  it("(d) gives the very same automation after a wrong pick and back, when nothing had to go", () => {
+    const config = automation();
+
+    for (const wrong of [NEW_DIMMER, "light.hall"]) {
+      const there = applyEditorChange({ config, change: toDevice(wrong), devices });
+      const back = applyEditorChange({ config: there, change: toDevice(HALL), devices });
+
+      expect(back).toEqual(config);
+    }
   });
 });
