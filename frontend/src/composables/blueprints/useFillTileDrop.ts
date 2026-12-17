@@ -119,10 +119,10 @@ export function useFillTileDrop(places: TileDropPlaces): FillTileDrop {
       leave() {
         if (overKey.value === key) overKey.value = null;
       },
-      drop(drag, point) {
+      drop(drag) {
         if (overKey.value === key) overKey.value = null;
         if (slotDrop.isSlotTile(key)) {
-          slotDrop.drop(key, drag, point.zone as HTMLElement);
+          slotDrop.drop(key, drag);
           return;
         }
         const dragged = tileDraggedOf(drag);

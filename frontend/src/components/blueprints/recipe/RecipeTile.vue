@@ -46,6 +46,12 @@
     </span>
     <!-- Fund 25: a click on the tile only marks; this goes to the first place in the flow -->
     <TileJump v-if="hasPlace" @jump="places?.jump(ingredient.key)" />
+    <!-- Fund 36, 37: a row let go on the tile of a place goes in here, the page stays where it is -->
+    <SlotTileChoices
+      v-if="isFilling && ingredient.field === FIELD_KIND.slot"
+      :slot-key="ingredient.key"
+      :tile="tile"
+    />
   </div>
 </template>
 
@@ -55,12 +61,14 @@ import { useI18n } from "vue-i18n";
 
 import { useDragSession } from "@/composables/dragDrop/useDragSession";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
+import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import { INGREDIENT_ROLE, type Ingredient } from "@/core/blueprints/recipe/recipe";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { selectorWordKey, valueText } from "@/utils/blueprints/ingredientText";
 import * as placeId from "@/utils/blueprints/placeId";
 
 import { SLOT_STEPS, TILE_PLACES } from "./recipeMarks";
+import SlotTileChoices from "./SlotTileChoices.vue";
 import TileJump from "./TileJump.vue";
 
 /** How a tile is framed while filling in: a value missing, or one that does not fit. */

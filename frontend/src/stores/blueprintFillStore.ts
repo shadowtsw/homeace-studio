@@ -21,10 +21,10 @@ import { isEmptyValue, type Raw } from "@/core/blueprints/import/tree";
 import { withoutEmptyValues } from "@/core/blueprints/import/visibility";
 import { homeFactsOf, isPickable } from "@/utils/blueprints/fillValues";
 import { helperUseOf } from "@/utils/blueprints/helperValues";
+import { createSlotEnds } from "@/utils/blueprints/slotEnds";
 
 export type { YamlText };
-/** Puts an entity at the end of a place for own steps, its menu at `anchor` or the lane's "+". */
-export type SlotAppend = (entityId: string, anchor?: HTMLElement) => void;
+export type { SlotAppend } from "@/utils/blueprints/slotEnds";
 
 /** A new automation or script from a blueprint while it is filled in (0.17 scene A3). */
 export type BlueprintFill = {
@@ -296,22 +296,8 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
     );
   });
 
-  /** The places for own steps on the page (SlotLane) by key: the list and tiles reach them. */
-  const slotEnds = new Map<string, SlotAppend>();
-  function registerSlotEnd(key: string, append: SlotAppend): () => void {
-    slotEnds.set(key, append);
-    return () => {
-      if (slotEnds.get(key) === append) slotEnds.delete(key);
-    };
-  }
-
-  /** A click on a row of a place's list or a drop on its tile: as dropping it at its end. */
-  function appendToSlot(key: string, entityId: string, anchor?: HTMLElement): boolean {
-    const append = slotEnds.get(key);
-    if (!append) return false;
-    append(entityId, anchor);
-    return true;
-  }
+  /** The places for own steps on the page (lanes and tiles) by key: the list column reaches them. */
+  const slotEnds = createSlotEnds();
 
   /** The flow tab of a finished entry hands in its values; null when it closes. */
   function setEntrySession(next: FillSession | null): void {
@@ -325,8 +311,12 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
     session,
     isListShown,
     setEntrySession,
-    registerSlotEnd,
-    appendToSlot,
+    registerSlotEnd: slotEnds.registerLane,
+    registerTileEnd: slotEnds.registerTile,
+    /** A click on a row of a place's list: at its lane, or at its tile while the flow is folded. */
+    appendToSlot: slotEnds.append,
+    /** Let go on a place's tile: at the tile, the page stays where it is (Fund 36). */
+    appendAtTile: slotEnds.appendAtTile,
     yamlTexts,
     yamlOpen,
     setYamlText,

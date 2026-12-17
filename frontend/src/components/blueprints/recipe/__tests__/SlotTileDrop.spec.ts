@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { reactive } from "vue";
 import { createI18n } from "vue-i18n";
 
+import ChipEditorPopover from "@/components/flow/ChipEditorPopover.vue";
 import { DRAG_KIND, useDragSession } from "@/composables/dragDrop/useDragSession";
 import { usePlainEntityDrag } from "@/composables/dragDrop/usePlainEntityDrag";
 import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
@@ -18,6 +19,8 @@ import { useLookupsStore } from "@/stores/lookupsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import type { EntityOption } from "@/types/editor";
 import { areaFilter } from "@/utils/entries/entryFilter";
+import { FLASH_CLASS } from "@/utils/flash";
+import { scrollToPlace } from "@/utils/scrollToPlace";
 
 import BlueprintFillList from "../../fill/BlueprintFillList.vue";
 import RecipeView from "../RecipeView.vue";
@@ -27,6 +30,8 @@ vi.mock("@/services/editorService", async (original) => ({
   fetchCatalog: vi.fn<() => Promise<never>>(() => new Promise(() => {})),
   fetchDeviceWords: vi.fn<() => Promise<never>>(() => new Promise(() => {})),
 }));
+// The jump of "Zur Stelle" (Fund 25), the one way the page may move on its own
+vi.mock("@/utils/scrollToPlace", () => ({ scrollToPlace: vi.fn<() => void>() }));
 
 window.CSS ??= {} as typeof CSS;
 window.CSS.escape ??= (value: string) => value;
@@ -86,6 +91,19 @@ const recipe = recipeWith([
   { "!input": "after" },
 ]);
 
+/** A thing in "Das brauchst du": a tile that takes a value (Fund 2), not steps. */
+const lamp = {
+  key: "lamp",
+  name: "Lampe",
+  description: "",
+  selector: { kind: "entity", options: { filter: [{ domain: "light" }] } },
+  field: "thing",
+  role: "required",
+  section: null,
+  default: null,
+} as unknown as Ingredient;
+const withLamp = { ...recipe, ingredients: [...recipe.ingredients, lamp] } as Recipe;
+
 function entity(entityId: string, overrides: Partial<EntityOption> = {}): EntityOption {
   return {
     entityId,
@@ -139,14 +157,17 @@ function setup({
   flow = recipe,
   entityId,
   marked = null,
+  isLive = false,
 }: {
   values?: Record<string, unknown>;
   flow?: Recipe;
   entityId?: string;
   marked?: string | null;
+  /** The page takes the new value back, so the lanes show it. */
+  isLive?: boolean;
 } = {}) {
   useLookupsStore().entities = [script, scene, light, motion];
-  const page: { wrapper?: VueWrapper } = {};
+  const page: { wrapper?: VueWrapper; values: Record<string, unknown> } = { values };
   const fillSession = reactive<FillSession>({
     recipe: flow,
     values,
@@ -169,6 +190,11 @@ function setup({
       "onUpdate:marked": (key: string | null) => {
         useBlueprintFillStore().session?.mark(key);
         void page.wrapper?.setProps({ marked: key });
+      },
+      "onSet-value": (key: string, value: unknown) => {
+        if (!isLive || !page.wrapper) return;
+        page.values = { ...page.values, [key]: value };
+        void page.wrapper.setProps({ values: page.values });
       },
     },
     attachTo: document.body,
@@ -361,43 +387,190 @@ describe("the tile of a place hands a drop to its place (0.17.0, Fund 26)", () =
     await drop("after");
     expect(newValue("after")).toEqual([expect.objectContaining({ action: "scene.turn_on" })]);
   });
+});
 
-  it("opens a folded flow for the view first, then hands the drop to the place", async () => {
-    const many = Array.from({ length: 41 }, () => ({ delay: { seconds: 1 } }));
-    const { wrapper, over, drop, menuTexts } = setup({
-      flow: recipeWith([...many, { "!input": "after" }]),
-    });
+describe("letting go on the tile of a place leaves the page where it is (0.17.0, Fund 36)", () => {
+  const scrolledIntoView = vi.fn<() => void>();
+  // Many delays before the place: the flow starts folded (more than 40 steps)
+  const long = recipeWith([
+    ...Array.from({ length: 41 }, () => ({ delay: { seconds: 1 } })),
+    { "!input": "after" },
+  ]);
+
+  beforeEach(() => {
+    // jsdom lays nothing out, so it has no scrollIntoView
+    Element.prototype.scrollIntoView = scrolledIntoView;
+    scrolledIntoView.mockClear();
+    vi.mocked(scrollToPlace).mockClear();
+    vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  function expectNothingMoved(): void {
+    expect(scrolledIntoView).not.toHaveBeenCalled();
+    expect(scrollToPlace).not.toHaveBeenCalled();
+    expect(window.scrollTo).not.toHaveBeenCalled();
+  }
+
+  /** The owner's case: the "Ablauf" folded by hand; or a long one, folded from the start. */
+  async function foldedPage(flow: Recipe | null) {
+    const page = setup({ values: { after: [notify] }, flow: flow ?? recipe, isLive: true });
     await flushPromises();
-    expect(wrapper.find("[data-slot-lane]").exists()).toBe(false);
-    start(script);
+    if (!flow) await page.wrapper.get("[data-recipe-flow]").trigger("click");
+    expect(page.wrapper.find("[data-slot-lane]").exists()).toBe(false);
+    return page;
+  }
+
+  it.each([
+    ["folded by hand", null],
+    ["long, folded from the start", long],
+  ])(
+    "a flow %s stays folded: menu at the tile, step in the place, the tile flashes",
+    async (_, flow) => {
+      const { wrapper, drop, menuTexts, pick, newValue, tile } = await foldedPage(flow);
+      start(script);
+      await wrapper.vm.$nextTick();
+
+      await drop("after");
+      expect(wrapper.findComponent(ChipEditorPopover).props("anchor")).toBe(tile("after"));
+      expect(menuTexts()).toEqual([
+        expect.stringContaining("Ausführen"),
+        expect.stringContaining("Starten, ohne zu warten"),
+      ]);
+      await pick("Ausführen");
+      // At the end of the place's own steps, as before; the tile shows it
+      expect(newValue("after")).toEqual([notify, { action: "script.evening" }]);
+      expect(tile("after").classList).toContain(FLASH_CLASS);
+      expect(wrapper.get("[data-recipe-flow]").attributes("aria-expanded")).toBe("false");
+      expect(wrapper.find("[data-slot-lane]").exists()).toBe(false);
+      expect(wrapper.emitted("update:marked")).toBeUndefined();
+      expectNothingMoved();
+    },
+  );
+
+  it("an open flow does not move either; the lane shows the new step without flashing it", async () => {
+    const { wrapper, drop, newValue, tile } = setup({ isLive: true });
+    await flushPromises();
+    start(scene);
     await wrapper.vm.$nextTick();
 
-    expect(over("after")?.isOk).toBe(true);
     await drop("after");
-    // The place shows for the view and asks at the tile; nothing is marked (Fund 28)
-    expect(wrapper.props("marked")).toBeNull();
-    expect(wrapper.emitted("update:marked")).toBeUndefined();
-    expect(wrapper.find("[data-slot-lane]").exists()).toBe(true);
-    expect(menuTexts()).toEqual([
-      expect.stringContaining("Ausführen"),
-      expect.stringContaining("Starten, ohne zu warten"),
+    expect(newValue("after")).toEqual([expect.objectContaining({ action: "scene.turn_on" })]);
+    await flushPromises();
+    const step = wrapper.get('[data-slot-lane] [data-block-id="slot:after:actions.0"]');
+    expect(step.classes()).not.toContain(FLASH_CLASS);
+    expect(tile("after").classList).toContain(FLASH_CLASS);
+    expectNothingMoved();
+  });
+
+  it("a drop into the lane itself still brings its new step into view and flashes it", async () => {
+    const { wrapper, pick, newValue, tile } = setup({ isLive: true });
+    await flushPromises();
+    start(light);
+    await wrapper.vm.$nextTick();
+
+    session.overElement(wrapper.get('[data-slot-lane="after"] [data-drop-key]').element, 0, 0);
+    session.release();
+    await flushPromises();
+    // Without the catalog (it never comes here) the choices keep the action's id
+    await pick("light.turn_on");
+    expect(newValue("after")).toEqual([
+      expect.objectContaining({ action: "light.turn_on", target: { entity_id: "light.hall" } }),
     ]);
+    const step = wrapper.get('[data-slot-lane] [data-block-id="slot:after:actions.0"]');
+    expect(scrolledIntoView.mock.contexts).toEqual([step.element]);
+    expect(step.classes()).toContain(FLASH_CLASS);
+    expect(tile("after").classList).not.toContain(FLASH_CLASS);
+  });
+
+  it("a tile of „Das brauchst du“ (A3, Fund 2): the value goes in and flashes, nothing moves", async () => {
+    const fillStore = useBlueprintFillStore();
+    fillStore.fill = {
+      target: { domain: "automation", path: "demo/light.yaml" },
+      recipe: withLamp,
+      values: {},
+      suggested: [],
+      marked: null,
+    } as unknown as BlueprintFill;
+    const { wrapper, drop, tile } = setup({ flow: withLamp });
+    await flushPromises();
+    start(light);
+    await wrapper.vm.$nextTick();
+
+    await drop("lamp");
+    expect(fillStore.fill?.values.lamp).toBe("light.hall");
+    expect(tile("lamp").classList).toContain(FLASH_CLASS);
+    expectNothingMoved();
+  });
+
+  it("“Zur Stelle” on the tile afterwards goes to the place, which holds the new step", async () => {
+    const { wrapper, drop, pick } = await foldedPage(null);
+    start(script);
+    await wrapper.vm.$nextTick();
+    await drop("after");
+    await pick("Ausführen");
+
+    await wrapper.get('[data-tile="after"] [data-tile-jump]').trigger("click");
+    await flushPromises();
+    const place = wrapper.get('[data-block-id="actions.3"]');
+    expect(vi.mocked(scrollToPlace).mock.calls.map(([element]) => element)).toEqual([
+      place.element,
+    ]);
+    expect(place.findAll("[data-slot-lane] [data-block-id]")).toHaveLength(2);
+  });
+
+  describe("a click on a row of the place's list (0.17.0, Fund 37)", () => {
+    /** The place marked, its list beside the page; the flow folded by hand, or open. */
+    async function withPlaceList(isFolded: boolean) {
+      const page = setup({ values: { after: [notify] }, marked: "after", isLive: true });
+      const list = mount(BlueprintFillList, {
+        global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] },
+      });
+      await flushPromises();
+      if (isFolded) await page.wrapper.get("[data-recipe-flow]").trigger("click");
+      const row = list.get('[data-fill-candidate="script.evening"]');
+      return { ...page, list, row };
+    }
+
+    it("goes to the tile while the flow is folded, as letting go there does", async () => {
+      const { wrapper, list, row, menuTexts, pick, newValue, tile } = await withPlaceList(true);
+      expect(wrapper.find("[data-slot-lane]").exists()).toBe(false);
+
+      // Before, nothing happened at all: the folded flow has no lane to take it
+      await row.trigger("click");
+      await flushPromises();
+      expect(wrapper.findComponent(ChipEditorPopover).props("anchor")).toBe(tile("after"));
+      expect(menuTexts()).toEqual([
+        expect.stringContaining("Ausführen"),
+        expect.stringContaining("Starten, ohne zu warten"),
+      ]);
+      await pick("Ausführen");
+      expect(newValue("after")).toEqual([notify, { action: "script.evening" }]);
+      expect(tile("after").classList).toContain(FLASH_CLASS);
+      expect(wrapper.get("[data-recipe-flow]").attributes("aria-expanded")).toBe("false");
+      expect(list.emitted("openDetail")).toHaveLength(1);
+      expectNothingMoved();
+      list.unmount();
+    });
+
+    it("goes to the lane while the flow shows it: the new step comes into view and flashes", async () => {
+      const { wrapper, list, row, pick, newValue, tile } = await withPlaceList(false);
+
+      await row.trigger("click");
+      await flushPromises();
+      await pick("Ausführen");
+      expect(newValue("after")).toEqual([notify, { action: "script.evening" }]);
+      await flushPromises();
+      const step = wrapper.get('[data-slot-lane] [data-block-id="slot:after:actions.1"]');
+      expect(scrolledIntoView.mock.contexts).toEqual([step.element]);
+      expect(step.classes()).toContain(FLASH_CLASS);
+      expect(tile("after").classList).not.toContain(FLASH_CLASS);
+      list.unmount();
+    });
   });
 });
 
 describe("letting go on a tile leaves the marking and the list as they were (0.17.0, Fund 28)", () => {
-  const lamp = {
-    key: "lamp",
-    name: "Lampe",
-    description: "",
-    selector: { kind: "entity", options: { filter: [{ domain: "light" }] } },
-    field: "thing",
-    role: "required",
-    section: null,
-    default: null,
-  } as unknown as Ingredient;
-  const withLamp = { ...recipe, ingredients: [...recipe.ingredients, lamp] } as Recipe;
-
   /** The list column beside the page, on another place than the one the drop goes to. */
   async function withList(): Promise<VueWrapper> {
     useStudioStore().category = areaFilter("attic");

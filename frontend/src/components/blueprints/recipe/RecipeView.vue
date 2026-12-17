@@ -56,7 +56,7 @@
         :is-editable="isAuthoring"
         :is-technical-details-visible="isTechnicalDetailsVisible"
         :catalog="catalog"
-        :show-block-id="shownBlock"
+        :show-block-id="currentBlock"
         :area-id="null"
         :remove-note="isAuthoring ? removeNote : undefined"
         :block-extras="blockExtras"
@@ -243,7 +243,7 @@ const {
   placeIndex,
   shownStep,
   markedPlaces,
-  shownBlock,
+  currentBlock,
   hasPlace,
   showIngredient,
   showFixed,
@@ -258,10 +258,10 @@ const { openTile, jumpToTile, openFixedTile, pickPlace, pickFixed } = useRecipeT
   show,
 });
 // Filling in: rows of the list onto a tile (0.17-Fund 2), the tile of a place to its place (Fund 26)
-const tileDrop = useFillTileDrop({ places, showForDrop: show.showForDrop });
+const tileDrop = useFillTileDrop({ places });
 const { stepCount, isFlowShown, toggleFlow, openFlow } = useFlowSection({
   flow: displayFlow,
-  pointedAt: shownBlock,
+  pointedAt: currentBlock,
 });
 watch([marked, markedFixed], ([key, path]) => {
   if (key || path) shownStep.value = null;
@@ -368,7 +368,7 @@ function slotDefaultText(key: string): string | null {
 
 provide(RECIPE_MARKS, {
   marked,
-  currentBlock: show.currentBlock,
+  currentBlock,
   pick: pickPlace,
   nameOf: (key) => byKey.value.get(key)?.name ?? key,
   valueText: (key) => props.valueText?.(key) ?? null,
