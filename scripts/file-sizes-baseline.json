@@ -95,7 +95,7 @@
     "frontend/src/components/helpers/groups/GroupMembers.vue": 284,
     "frontend/src/components/helpers/groups/GroupMembers.vue#style": 173,
     "frontend/src/components/helpers/groups/GroupSettingsView.vue": 340,
-    "frontend/src/components/helpers/groups/NewGroupView.vue": 251,
+    "frontend/src/components/helpers/groups/NewGroupView.vue": 244,
     "frontend/src/components/helpers/HelperSettingsFields.vue": 285,
     "frontend/src/components/helpers/HelperSettingsView.vue": 246,
     "frontend/src/components/helpers/NewHelperDialog.vue": 292,

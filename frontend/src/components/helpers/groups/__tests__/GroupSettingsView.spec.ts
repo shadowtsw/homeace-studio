@@ -277,3 +277,21 @@ describe("GroupSettingsView: changed in HA meanwhile (0.17.0, Session 27)", () =
     );
   });
 });
+
+describe("GroupSettingsView: where the cards stand (0.17.0, Fund 31)", () => {
+  it("Art der Gruppe and Mitglieder (the drop area) left, Verhalten right", async () => {
+    const { wrapper } = setUp();
+    await flushPromises();
+    answers.get("light.group_a")?.(groupOf("light", ["light.kitchen"]));
+    await flushPromises();
+
+    const left = wrapper.get('[data-card-column="start"]');
+    const right = wrapper.get('[data-card-column="end"]');
+    expect(left.findAll("h3").map((heading) => heading.text())).toEqual([
+      "Art der Gruppe",
+      "Mitglieder",
+    ]);
+    expect(left.find(".group-members").exists()).toBe(true);
+    expect(right.findAll("h3").map((heading) => heading.text())).toEqual(["Verhalten"]);
+  });
+});

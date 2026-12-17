@@ -63,7 +63,11 @@ the other in a narrow column (`FormField isHalf`, [layout → Edit fields](../ui
 Group helpers: "Art der Gruppe" (`GroupSettingsView`), then "Mitglieder" and "Verhalten" (`GroupFields` with
 `hasSections`; "Mitglieder verstecken", "Alle Entitäten", a sensor's "Typ" and "Nicht-numerisch ignorieren").
 The draft of a new group (`NewGroupView`) has the same sections, with "Identität" (name, folder, kind) first,
-since there the kind is a required field next to the name. The "Neuer Helfer" dialog stays flat as before (it
+since there the kind is a required field next to the name. On a wide screen (`CardColumns`) "Mitglieder", the
+drop area for entities dragged from the list, stands left under "Art der Gruppe" / "Identität", close to the
+list, and "Verhalten" right (0.17.0, Fund 31); both pages place the sections through the `part` of
+`GroupFields` (`members` or `behavior`; both without it). Narrow and on a phone the order stays Art der
+Gruppe / Identität, Mitglieder, Verhalten. The "Neuer Helfer" dialog stays flat as before (it
 has no "Einstellungen" heading and no outer card): without `hasSections` the section wrappers are
 `display: contents`.
 Problems (min/max, a circle, left-out members) stay where they were, above or below the sections.
@@ -176,8 +180,10 @@ gets the group's settings tab, "Kopieren" and "Löschen" (`entryActions.ts`).
 | Requests (`/api/helpers/groups…`, `/api/helpers/:id/group`) | `frontend/src/services/groupHelpersService.ts` |
 | Members: drop area, rows with arrows, "wieder anzeigen?", missing members | `frontend/src/components/helpers/groups/GroupMembers.vue` |
 | "+ Mitglied" (search over every folder and area, only fitting domains) | `frontend/src/components/common/EntityPickButton.vue` (shared with the formula window, 0.17 #7) |
-| Fields of a kind ("Mitglieder verstecken", "Alle Entitäten", "Typ", "Nicht-numerisch ignorieren") | `frontend/src/components/helpers/groups/GroupFields.vue` |
+| Fields of a kind ("Mitglieder verstecken", "Alle Entitäten", "Typ", "Nicht-numerisch ignorieren"; `part` = one of the two sections) | `frontend/src/components/helpers/groups/GroupFields.vue` |
 | "Art der Gruppe" of a new group | `frontend/src/components/helpers/groups/GroupKindField.vue` |
+| "Art der Gruppe" of an open group (the kind card) | `frontend/src/components/helpers/groups/GroupKindCard.vue` |
+| The note of a group made from ticked entities ("Nicht übernommen: …") | `frontend/src/composables/groups/useNewGroupLeftOut.ts` |
 | Settings tab of a group helper, the refused circle, the copy's note | `frontend/src/components/helpers/groups/GroupSettingsView.vue` |
 | The draft in the detail column, and its row in the list | `frontend/src/components/helpers/groups/NewGroupView.vue`, `GroupDraftRow.vue` |
 | Dropping an entity on the members (sign, flash) | `frontend/src/composables/groups/useGroupMemberDrop.ts` |
