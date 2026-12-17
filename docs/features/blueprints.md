@@ -648,16 +648,22 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   (`core/blueprints/import/htmlTags.ts`, `stripTags`, finding 13 v2). A finding is looked for in a normalized copy (NFKC, so
   "＜" is "<"; `&lt;` `&#60;` `&#x3c;` decoded, also without ";"; zero-width and soft hyphen
   dropped; lower case) and cut out of the original, so the rest stays as written: "<", optional
-  "/", a tag name (letter, then letters, digits, "-") and white space, "/" or ">" right after it
-  (no space after "<": "< script>" is no tag, as for a browser); `<!--…-->`, `<!…>`, `<?…>`. One
-  without ">" on its line is a finding only when it is script, style, iframe, object, embed,
-  template, svg, math, img, link, meta, base, form or input, or an attribute with "=" follows on the
-  line (`<img src=x`, `<a href=…`; finding 13 v3); then it goes to the end of its line, else it
-  stays ("Lux<Schwelle und Bewegung", "a<b c"); script, style, iframe, object, embed and template go with
-  their content (unclosed: to the end of the text; embed then only its tag). Inside Jinja (`{{ }}`,
-  `{% %}`) only those six count. Cutting may join a new tag (`<scr<b>ipt>`): the search runs again,
-  at most `MAX_TAG_PASSES` (8) times, then every "<" and ">" goes. Stays: "Lux < 30 und Bewegung >
-  0", "a<b", "x <= 5", "<3", "<https://…>", "<mailto:…>", arrows. Every pattern is a forward scan
+  "/", a letter, and the tag name read on as a browser reads it, up to white space, "/" or ">"
+  (counter-review G3: `<x_y onclick=…>`, `<a=1 …>` are tags; no space after "<": "< script>" is
+  no tag); `<!--…-->`, `<!…>`, `<?…>`. A tag with its ">" on the same line is a finding; with its
+  ">" on a later line only when an "=" stands before the ">" (`<div`, line break,
+  `onmouseover=…>`) or its name is script, style, iframe, object, embed, template, svg, math, img,
+  link, meta, base, form or input. One without any ">" is a finding only with one of those names
+  or an attribute with "=" on the line (`<img src=x`, `<a href=…`; finding 13 v3); then it goes to
+  the end of its line, else it stays ("Lux<Schwelle und Bewegung", "a<b c"). `<https://…>`,
+  `<http://…>` and `<mailto:…>` without white space or quotes stay as links unless a "/on…" or
+  "/style" with "=" in them makes an attribute; `<javascript:…>` goes. script, style, iframe,
+  object, embed and template go with their content (unclosed: to the end of the text; embed then
+  only its tag). Jinja (`{{ }}`, `{% %}`, only with its end) is left alone but for those six only
+  in a formula (`isTemplate`, the action name of a step); in names and descriptions it hides
+  nothing. Cutting may join a new tag (`<<b>script>`): the search runs again, at most
+  `MAX_TAG_PASSES` (8) times, then every "<" and ">" goes. Stays: "Lux < 30 und Bewegung > 0",
+  "a<b", "x <= 5", "<3", "a < b > c", links, arrows. Every pattern is a forward scan
   with remembered searches (the test counts the steps for 100 000 "<"); texts over 100 000
   characters are cut first. The preview says what went, see `ImportCutNote` above;
   `source_url` only http(s), without user,

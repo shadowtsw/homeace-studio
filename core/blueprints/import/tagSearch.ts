@@ -9,8 +9,13 @@ const isAttributePart = (character: string | undefined): boolean =>
   character !== undefined && /[\w:.@-]/.test(character);
 
 export type Search = {
-  /** First place of `needle` at or after `from`, or -1. */
-  find: (needle: string, from: number) => number;
+  /**
+   * First place of `needle` at or after `from`, or -1. `slot` keeps the answer apart from other
+   * searches for the same needle, so their places do not push each other back.
+   */
+  find: (needle: string, from: number, slot?: string) => number;
+  /** First white space at or after `from`, or -1. */
+  space: (from: number) => number;
   /** The end of the line `from` is in (its line break, or the text's end). */
   lineEnd: (from: number) => number;
   /** The first "=" at or after `from` that follows an attribute name (`src=`, ` href =`), or -1. */
@@ -26,14 +31,23 @@ export function createSearch(text: string): Search {
   const last = new Map<string, { from: number; at: number }>();
   let searches = 0;
 
-  const find = (needle: string, from: number): number => {
-    const known = last.get(needle);
+  /** The remembered answer while it still holds for `from`, else a new one from `search`. */
+  const remembered = (slot: string, from: number, search: () => number): number => {
+    const known = last.get(slot);
     if (known && known.from <= from && (known.at === -1 || known.at >= from)) return known.at;
     searches += 1;
-    const at = text.indexOf(needle, from);
-    last.set(needle, { from, at });
+    const at = search();
+    last.set(slot, { from, at });
     return at;
   };
+  const find = (needle: string, from: number, slot = needle): number =>
+    remembered(slot, from, () => text.indexOf(needle, from));
+  const spaces = /\s/g;
+  const space = (from: number): number =>
+    remembered("white space", from, () => {
+      spaces.lastIndex = from;
+      return spaces.exec(text)?.index ?? -1;
+    });
   const lineEnd = (from: number): number => {
     const at = find("\n", from);
     return at === -1 ? text.length : at;
@@ -60,5 +74,5 @@ export function createSearch(text: string): Search {
     return at;
   };
 
-  return { find, lineEnd, assignment, count: () => searches };
+  return { find, space, lineEnd, assignment, count: () => searches };
 }

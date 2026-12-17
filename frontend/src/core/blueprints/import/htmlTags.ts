@@ -8,16 +8,20 @@
  * `&lt;` `&#60;` `&#x3c;` (also without ";") decoded, invisible characters dropped, lower case.
  * What goes is cut out of the original text, so everything else stays exactly as it was.
  *
- * A finding: "<", an optional "/", a tag name (a letter, then letters, digits, "-") and after it
- * white space, "/" or ">" (no space after "<": `< script>` is no tag, as for a browser); also
- * `<!--…-->`, `<!…>` and `<?…>`. One without its ">" on its line (finding 13 v3) is a finding
- * only when its name is one of `UNCLOSED_TAGS` or an attribute with "=" follows on the line
- * (`<img src=x`, `<a href=…`); it then goes to the end of its line, else it stays ("Lux<Schwelle
- * und Bewegung", "a<b c"). script, style,
- * iframe, object, embed and template go with their content (to the end of the text when they are
- * not closed, embed then only its tag); of the others only the tag. Inside Jinja only those six
- * count. Cutting may join a new tag (`<scr<b>ipt>`), so the search runs again until nothing is
- * found, at most `MAX_TAG_PASSES` times; after that every "<" and ">" goes.
+ * A finding: "<", an optional "/", a letter, and the tag name read on as a browser reads it, up to
+ * white space, "/" or ">" (`<x_y onclick=…>` is a tag; no space after "<": `< script>` is none);
+ * also `<!--…-->`, `<!…>` and `<?…>`. A tag with its ">" on the same line is a finding; one whose
+ * ">" comes on a later line (counter-review G3) when its name is one of `UNCLOSED_TAGS` or an "="
+ * stands before the ">" (`<div` line break `onmouseover=…>`), else it stays ("Lux<Schwelle und
+ * Bewegung", line break, "Wert > 5"). One without any ">" (finding 13 v3) is a finding only when
+ * its name is one of `UNCLOSED_TAGS` or an attribute with "=" follows on the line (`<img src=x`);
+ * it then goes to the end of its line, else it stays ("a<b c"). A link like
+ * `<https://example.com/a?b=1>` or `<mailto:a@b.de>` stays unless it carries an event attribute
+ * (`/onfocus=`). script, style, iframe, object, embed and template go with their content (to the
+ * end of the text when they are not closed, embed then only its tag); of the others only the tag.
+ * Only in a formula (`isTemplate`) is Jinja `{{ … }}` or `{% … %}` (with its end) left alone but
+ * for those six. Cutting may join a new tag (`<<b>script>`), so the search runs again until nothing
+ * is found, at most `MAX_TAG_PASSES` times; after that every "<" and ">" goes.
  *
  * Every pattern is a plain scan: each character is looked at a fixed number of times per pass.
  */
@@ -54,6 +58,12 @@ const UNCLOSED_TAGS: ReadonlySet<string> = new Set([
 
 /** The one of them that is complete without an end tag. */
 const VOID_CONTENT_TAG = "embed";
+/** How Jinja starts and ends; looked up by two characters, shorter than any prototype name. */
+const JINJA_ENDS: Readonly<Record<string, string>> = { "{{": "}}", "{%": "%}" };
+/** Longer names are in none of the lists above. */
+const LONGEST_LISTED_NAME = 16;
+/** Links a text may write in "<" and ">"; `<javascript:…>` is none of them. */
+const LINK_SCHEMES = ["http:", "https:", "mailto:"];
 
 /** The entities that can write "<", ">", "/", "!" and "?", with or without ";". */
 const ENTITY = /&(?:#(\d{1,8})|#x([\da-f]{1,6})|(lt|gt|sol|excl|quest));?/iy;
@@ -88,15 +98,16 @@ export function isInvisible(character: string): boolean {
  *
  * @example stripTags("<b>Wichtig</b>: Lux < 30").text // "Wichtig: Lux < 30"
  * @example stripTags("Hallo<script>alert(1)</script>!").text // "Hallo!"
+ * @param isTemplate - A formula: Jinja in it is no text (`{{ a<b and c>d }}` stays).
  */
-export function stripTags(input: string): TagStrip {
+export function stripTags(input: string, { isTemplate = false } = {}): TagStrip {
   let text = input.length > MAX_TAG_INPUT ? input.slice(0, MAX_TAG_INPUT) : input;
   let removed = 0;
   let steps = 0;
 
   for (let pass = 1; pass <= MAX_TAG_PASSES; pass += 1) {
     const normal = normalize(text);
-    const scan = findTags(normal.text);
+    const scan = findTags(normal.text, isTemplate);
     steps += scan.steps;
     if (scan.found.length === 0) return { text, removed, passes: pass, steps };
 
@@ -180,13 +191,9 @@ function cutOut(text: string, normal: Normal, found: [number, number][]): string
 
 const isNameStart = (character: string | undefined): boolean =>
   character !== undefined && character >= "a" && character <= "z";
-const isNamePart = (character: string | undefined): boolean =>
-  isNameStart(character) || (character !== undefined && /[\d-]/.test(character));
-const isSpace = (character: string | undefined): boolean =>
-  character !== undefined && /\s/.test(character);
 
 /** The real tags of a normalized text as [start, end) spans, in order and apart. */
-function findTags(text: string): { found: [number, number][]; steps: number } {
+function findTags(text: string, isTemplate: boolean): { found: [number, number][]; steps: number } {
   const found: [number, number][] = [];
   const search = createSearch(text);
   let jinjaEnd: string | null = null;
@@ -202,8 +209,10 @@ function findTags(text: string): { found: [number, number][]; steps: number } {
       index += 2;
       continue;
     }
-    if (jinjaEnd === null && (pair === "{{" || pair === "{%")) {
-      jinjaEnd = pair === "{{" ? "}}" : "%}";
+    // Jinja only in a formula, and only with its end: a name never hides a tag behind "{{"
+    const jinjaClose: string | undefined = JINJA_ENDS[pair];
+    if (isTemplate && jinjaEnd === null && jinjaClose && search.find(jinjaClose, index + 2) > -1) {
+      jinjaEnd = jinjaClose;
       index += 2;
       continue;
     }
@@ -238,28 +247,52 @@ function tagEnd(text: string, start: number, isInJinja: boolean, search: Search)
   const isEnd = second === "/";
   const nameStart = isEnd ? start + 2 : start + 1;
   if (!isNameStart(text[nameStart])) return -1;
-  let nameEnd = nameStart + 1;
-  while (isNamePart(text[nameEnd])) nameEnd += 1;
-
-  const after = text[nameEnd];
-  if (!(after === ">" || after === "/" || isSpace(after))) return -1;
-  const name = text.slice(nameStart, nameEnd);
+  // The name as a browser reads it (counter-review G3): `<x_y`, `<a=1` and `<a.b` are tags too
+  const ends = [search.space(nameStart), search.find("/", nameStart), search.find(">", nameStart)];
+  const nameEnd = Math.min(...ends.map((at) => (at === -1 ? text.length : at)));
+  const name = nameEnd - nameStart <= LONGEST_LISTED_NAME ? text.slice(nameStart, nameEnd) : "";
   const isContent = CONTENT_TAGS.has(name);
   if (isInJinja && !isContent) return -1;
 
-  const gt = after === ">" ? nameEnd : search.find(">", nameEnd);
+  const close = search.find(">", nameEnd);
   const lineEnd = search.lineEnd(nameEnd);
-  if (gt === -1 || gt > lineEnd) {
-    // Without its ">": only a dangerous name or an attribute with "=" makes it a finding
+  const isDangerous = UNCLOSED_TAGS.has(name);
+  let end: number;
+  if (close !== -1) {
+    if (!isEnd && isLink(text, { nameStart, close }, search)) return -1;
+    // Its ">" on a later line: only a dangerous name or an "=" before the ">" makes it a finding
+    const equals = search.find("=", nameEnd, "= before >");
+    const hasEquals = equals !== -1 && equals < close;
+    if (close > lineEnd && !isDangerous && !hasEquals) return -1;
+    end = close + 1;
+  } else {
+    // Without any ">": only a dangerous name or an attribute with "=" on the line
     const assignment = search.assignment(nameEnd);
-    const hasAssignment = assignment !== -1 && assignment < lineEnd;
-    if (!UNCLOSED_TAGS.has(name) && !hasAssignment) return -1;
+    if (!isDangerous && (assignment === -1 || assignment > lineEnd)) return -1;
+    end = lineEnd;
   }
-  const end = gt !== -1 && gt <= lineEnd ? gt + 1 : lineEnd;
   if (isEnd || !isContent) return end;
 
   const closing = search.find(`</${name}`, end);
   // embed has no content of its own: without an end tag only the tag goes
   if (closing === -1) return name === VOID_CONTENT_TAG ? end : text.length;
   return closeOf(closing);
+}
+
+/**
+ * A link like `<https://example.com/a?b=1>` up to `close` (its ">"): no white space, quote or "<"
+ * in it. A browser reads "/name=" in it as an attribute, so an event (`/onfocus=`) or a style
+ * makes it a tag.
+ */
+function isLink(
+  text: string,
+  { nameStart, close }: { nameStart: number; close: number },
+  search: Search,
+): boolean {
+  if (!LINK_SCHEMES.some((scheme) => text.startsWith(scheme, nameStart))) return false;
+  const isInside = (at: number): boolean => at !== -1 && at < close;
+  const breaks = ['"', "'", "<"].map((needle) => search.find(needle, nameStart));
+  if ([search.space(nameStart), ...breaks].some(isInside)) return false;
+  if (!isInside(search.find("=", nameStart, "= in a link"))) return true;
+  return !["/on", "/style"].some((needle) => isInside(search.find(needle, nameStart)));
 }
