@@ -142,6 +142,11 @@ Actions are pinned by commit.
   the other conditions are checked in the job's `if` and again in `pages-version.mjs`.
 - The name "Build app images" is the key in `pages.yml`: renaming that workflow silently stops the
   site. Both files say so at the name.
+- A headless browser without a pointing device (Chrome on Linux, as on GitHub; Edge when Windows
+  reports no mouse) gives the page `hover: none`, and the app shows its touch layout: every row's
+  buttons, shortened names. Every clip then still "passes". `recordings.mjs` therefore starts the
+  browser with `--blink-settings` for a fine pointer that can hover (DevTools cannot change `hover`)
+  and fails a clip whose page still sees no mouse (Linux probe 2026-12-17).
 
 ## Not built yet
 

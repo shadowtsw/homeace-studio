@@ -29,6 +29,13 @@ import { CLIPS } from "./recordings/index.mjs";
 
 const DEBUG_PORT = 9334;
 
+// What a PC with a mouse reports: a fine pointer that can hover. A headless browser without a
+// pointing device (Linux, as on GitHub; Windows when the mouse sleeps) gets `hover: none`, and the
+// app shows its touch layout: every row's buttons, shortened names (Linux probe 2026-12-17).
+// DevTools cannot change `hover`, Blink's start setting can (as Werkzeuge/flow-probe/maus.mjs).
+const MOUSE =
+  "primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4";
+
 const appUrl = argument("--url", "http://localhost:3100/");
 const siteDir = argument("--site", "");
 const outDir = resolve(argument("--out", "docs/images"));
@@ -55,6 +62,8 @@ function clipsOfRun() {
 /** One clip: open the app, get to the start unfilmed, film the task, encode it. */
 async function film(page, clip, targets) {
   await open(page, { appUrl, view: clip.view, locale, stored: clip.stored, keepMotion: true });
+  const isMouse = await evaluate(page, "matchMedia('(hover: hover) and (pointer: fine)').matches");
+  if (!isMouse) throw new Error("The page sees no mouse: the clip would show the touch layout.");
   // The big tidy-up card would take the eye; folded it is one quiet line.
   await click(page, ".cleanup-hint button", "Later");
   await clip.prepare(page);
@@ -91,6 +100,7 @@ async function main() {
   const { page, stop } = await startBrowser({
     debugPort: DEBUG_PORT,
     windowSize: `${VIEW.width},${VIEW.height}`,
+    extraArgs: [`--blink-settings=${MOUSE}`],
   });
   try {
     console.log(`${clips.length} clip(s) of ${appUrl} → ${siteDir || outDir}`);
