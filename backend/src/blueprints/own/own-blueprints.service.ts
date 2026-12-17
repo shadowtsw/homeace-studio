@@ -39,6 +39,7 @@ import { requireNotInUse, standingStillOn } from "./own-in-use";
 import { BlueprintStandStillService } from "../stand-still.service";
 import {
   OWN_VERSION_SOURCE,
+  UNKNOWN_FILE_HASH,
   addOwnVersion,
   withoutVersions,
   emptyOwnHistory,
@@ -242,7 +243,7 @@ export class OwnBlueprintsService {
           history: {
             ...emptyOwnHistory({ domain, path }),
             ...(fromEntityId ? { fromEntityId } : {}),
-            ...(fileHash ? { fileHash } : {}),
+            fileHash,
           },
           recipe: checked.recipe,
           note: cleanNote(note),
@@ -450,10 +451,8 @@ export class OwnBlueprintsService {
             }),
             numbers: planned.dropped,
           });
-          // An unknown hash drops the old one: it would call HomeAce's own state "outside" (finding 17)
-          const kept: OwnHistory = { ...next, fileHash };
-          if (!fileHash) delete kept.fileHash;
-          return kept;
+          // An unknown hash is kept as such: the next plan asks (finding 17, counter-review G8)
+          return { ...next, fileHash };
         },
       });
       this.logger.log(
@@ -722,19 +721,19 @@ export class OwnBlueprintsService {
 
   /**
    * The hash of the file as HA hands it back now, asked twice (the check may be busy, 429
-   * `BLUEPRINT_BUSY`); undefined when it cannot be read.
+   * `BLUEPRINT_BUSY`); `UNKNOWN_FILE_HASH` when it cannot be read.
    */
-  private async fileHashOf(ref: BlueprintRef): Promise<string | undefined> {
+  private async fileHashOf(ref: BlueprintRef): Promise<string> {
     for (const attempt of [1, 2]) {
       try {
-        return (await this.blueprints.readFile(ref)).hash ?? undefined;
+        return (await this.blueprints.readFile(ref)).hash ?? UNKNOWN_FILE_HASH;
       } catch (error) {
         this.logger.warn(
           `Could not read ${ref.domain}/${ref.path} back (${attempt}): ${String(error)}`,
         );
       }
     }
-    return undefined;
+    return UNKNOWN_FILE_HASH;
   }
 
   /** Writes the frozen copy of the newest version once; answers its path. */

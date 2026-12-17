@@ -801,7 +801,10 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   `FLOW_NOT_EDITABLE` and nothing is written). The outside version is kept with the hash it was read at,
   so a retry after a failed freeze, move or save does not keep it a second time nor write a second copy.
   The hash after saving is asked twice (the check may be busy, `429 BLUEPRINT_BUSY`); when both fail
-  the history keeps no hash rather than the old one, which would call HomeAce's own state "outside".
+  the history keeps `UNKNOWN_FILE_HASH` (`own-history.ts`, counter-review G8): the next plan takes the
+  file as changed outside and keeps its state as a version before saving over it. One version too
+  many rather than an outside change overwritten without one (before: no hash, so nothing was
+  noticed until the next save).
   Still open: when the third of the three saves of a move fails, the description keeps a trailing
   space (`NUDGE` in `editor.service.ts`).
 - **One write at a time per own blueprint** (review 16.12., finding 19): `update`, `restoreCopy`,

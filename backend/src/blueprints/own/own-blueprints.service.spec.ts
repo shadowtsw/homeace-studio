@@ -831,7 +831,7 @@ describe("OwnBlueprintsService", () => {
     ]);
   });
 
-  it("asks the file's hash again once, and forgets an old one it cannot replace (finding 17)", async () => {
+  it("asks the file's hash again once, and keeps an unknown one as such (finding 17, counter-review G8)", async () => {
     const { own, recipe, version2, blueprints } = setup();
     await own.create({ recipe: await recipe() });
     const ref = { domain: DOMAIN, path: MAIN };
@@ -854,13 +854,16 @@ describe("OwnBlueprintsService", () => {
     await own.update({ ...update, recipe: await version2() });
     expect((await own.plan({ ...ref, recipe: await recipe() })).outside).toBeNull();
 
-    // Busy twice: no hash kept rather than the old one, which would call it "changed outside"
+    // Busy twice: the hash is unknown, so the next plan asks (counter-review G8): a change from
+    // outside meanwhile is never overwritten without a version
     saving.mockImplementationOnce(async (options) => {
       await save(options);
       failing = 2;
     });
     await own.update({ ...update, recipe: await recipe() });
-    expect((await own.plan({ ...ref, recipe: await version2() })).outside).toBeNull();
+    const next = await own.plan({ ...ref, recipe: await version2() });
+    expect(next.outside).toEqual(expect.any(Number));
+    expect(next.isUnreadable).toBe(false);
   });
 
   it("refuses the whole save when one staying cannot be moved, before anything is written (finding 17)", async () => {
