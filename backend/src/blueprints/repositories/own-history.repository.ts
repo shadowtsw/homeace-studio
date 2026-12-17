@@ -115,8 +115,9 @@ export class FileOwnHistoryRepository implements OwnHistoryRepository {
     });
   }
 
-  restart(key: OwnHistoryKey): Promise<string | null> {
-    const path = this.pathOf(key);
+  async restart(key: OwnHistoryKey): Promise<string | null> {
+    // A frozen copy shows the note of its broken main file: that one starts anew (counter-review G5)
+    const path = (await this.brokenMainOf(key)) ?? this.pathOf(key);
     return this.queued(path, async () => {
       try {
         await this.readFile(path);
@@ -139,12 +140,19 @@ export class FileOwnHistoryRepository implements OwnHistoryRepository {
    * v2): it would stand apart from its blueprint for good.
    */
   private async requireNoBrokenMain(key: OwnHistoryKey): Promise<void> {
+    const path = await this.brokenMainOf(key);
+    if (path) throw new OwnHistoryBrokenError(basename(path), `its frozen copy ${key.path} waits`);
+  }
+
+  /** The broken history file of the main file `key` is a frozen copy of; null when there is none. */
+  private async brokenMainOf(key: OwnHistoryKey): Promise<string | null> {
     await this.loadIndex();
     for (const [path, main] of this.broken) {
       if (main.domain === key.domain && isCopyNameOf({ main: main.path, path: key.path })) {
-        throw new OwnHistoryBrokenError(basename(path), `its frozen copy ${key.path} waits`);
+        return path;
       }
     }
+    return null;
   }
 
   /** A change while the index is still being read is applied once it is there, never lost. */

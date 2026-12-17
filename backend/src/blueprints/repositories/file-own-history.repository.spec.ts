@@ -152,6 +152,18 @@ describe("FileOwnHistoryRepository", () => {
       ]);
     });
 
+    it("restarts the broken main file from its frozen copy, whose note names it (counter-review G5)", async () => {
+      const repository = await withBroken("homeace/bad.yaml");
+      await repository.list("automation");
+      const kept = `${fileOf("homeace/bad.yaml")}.broken-2026-12-16`;
+
+      expect(await repository.restart(keyOf("homeace/bad_v2.yaml"))).toBe(kept);
+
+      expect(await readFile(join(dir, kept))).toEqual(Buffer.from("{"));
+      await addVersion(repository, "homeace/bad_v2.yaml");
+      expect(await repository.restart(keyOf("homeace/bad_v2.yaml"))).toBeNull();
+    });
+
     it("touches nothing on a restart of a history that can be read or is not there", async () => {
       const repository = new FileOwnHistoryRepository(dir, undefined, day);
       await addVersion(repository, "homeace/a.yaml");

@@ -2291,6 +2291,7 @@ const en: MessageSchema = {
         "The damaged file stays next to it under a new name, nothing is deleted. The blueprint starts with its current state as version 1; HomeAce no longer shows the older versions afterwards. Frozen copies and the automations on them keep running.",
       restartConfirm: "Start anew",
       restarted: "Version history started anew. The damaged file is kept next to it.",
+      restartedAlready: "Nothing to do: the version history was already started anew.",
       noUsers: "no automation",
       users: "1 automation | {count} automations",
       ownFile: "own file {file}",

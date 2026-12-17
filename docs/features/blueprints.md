@@ -828,8 +828,11 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   `<name>.broken-<day>` (never deleted, never read again: it no longer ends in `.json.gz`); the next
   look starts a new history from the main file. A frozen copy (`<stem>_v<n>.yaml`, `isCopyNameOf`)
   of a main file whose history cannot be read gets no history of its own meanwhile: it would stand
-  apart from its blueprint for good (finding 6 v2). The demo keeps histories in memory: none is ever
-  unreadable, the restart answers `null`.
+  apart from its blueprint for good (finding 6 v2); its own "Versionen" tab shows the main file's
+  note, and restarting there keeps the main file's history aside (counter-review G5). When nothing
+  was kept aside (another window was first), the toast says "Nichts zu tun: Die Versionsgeschichte
+  wurde schon neu begonnen." (`restartedAlready`) instead of the success. The demo keeps histories
+  in memory: none is ever unreadable, the restart answers `null`.
 - **Moving only forward**, and the automation's state before is kept as a version of its own first
   (`closeOpen`), so it can be brought back.
 - **Nothing stands still by a click** (owner 07.12.): a row whose required value the new version

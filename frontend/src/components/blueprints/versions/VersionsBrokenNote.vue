@@ -55,8 +55,11 @@ const isBusy = ref(false);
 async function restart(): Promise<void> {
   isBusy.value = true;
   try {
-    await restartOwnVersions(props.target);
-    toasts.show({ text: t("blueprints.versions.restarted") });
+    // Nothing kept aside: another window started anew already (counter-review G5)
+    const keptAs = await restartOwnVersions(props.target);
+    toasts.show({
+      text: t(keptAs ? "blueprints.versions.restarted" : "blueprints.versions.restartedAlready"),
+    });
   } catch (error) {
     toasts.show({
       text: messages.textFor({ error, fallback: t("errors.actionFailed") }),

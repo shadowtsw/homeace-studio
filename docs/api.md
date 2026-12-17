@@ -1200,7 +1200,9 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   keeps an unreadable version file aside as `<name>.broken-<YYYY-MM-DD>` (`-2`, `-3` … on the same
   day), never deletes it; the next call starts a new history from the main file as it is
   (`BLUEPRINT_VERSIONS_RESTARTED`) → `{ keptAs }`, `null` when the history could be read or was not
-  there (nothing changes; always in the demo). The file name comes from the repository, never from
+  there (nothing changes; always in the demo; the app then says "Nichts zu tun: Die
+  Versionsgeschichte wurde schon neu begonnen."). A frozen copy names the broken history of its main
+  file (counter-review G5). The file name comes from the repository, never from
   the request; `400 BLUEPRINT_PATH_INVALID` for a path HomeAce may not write in `homeace/`.
 - **Note: these three GETs can write.** `/own/versions`, `/own/version` and `/own/behind` read the
   version history of an own main file (`requireMainHistory`). An own blueprint without one (made

@@ -2314,6 +2314,7 @@ const es: MessageSchema = {
         "El archivo dañado se queda al lado con un nombre nuevo, no se borra nada. El blueprint empieza con su estado actual como versión 1; después HomeAce ya no muestra las versiones anteriores. Las copias congeladas y las automatizaciones que las usan siguen funcionando.",
       restartConfirm: "Empezar de nuevo",
       restarted: "Historial de versiones empezado de nuevo. El archivo dañado se guarda al lado.",
+      restartedAlready: "Nada que hacer: el historial de versiones ya se empezó de nuevo.",
       noUsers: "ninguna automatización",
       users: "1 automatización | {count} automatizaciones",
       ownFile: "archivo propio {file}",
