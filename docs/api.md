@@ -1137,7 +1137,8 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   Empty values are left out, so HA takes the default. The descriptions of the steps in a place are
   checked as for `PUT /api/editor/flows` (`400 VALIDATION_FAILED`, field `values.<key>.<path>.alias`);
   one the blueprint gives as default stays (`requirePlaceDescriptions` in `editor/descriptions.ts`,
-  review 16.12., finding 11).
+  review 16.12., finding 11; also for a place named like a step's field, `data`, `target` …,
+  counter-review G12).
   A required value missing: `422 BLUEPRINT_VALUES_MISSING`, one problem `missing` per input. A value
   that does not fit (a lamp as motion sensor, out of range) only warns: `warnings: [{ key, problems }]`
   (core `VALUE_PROBLEM`). `isPlaced` is `false` when HA refused area or labels; the flow stays.
