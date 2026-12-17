@@ -1,6 +1,6 @@
 <template>
   <Teleport to="body">
-    <div class="version-dialog" role="presentation" @click.self="emit('close')">
+    <div class="version-dialog" role="presentation" v-bind="backdrop">
       <section
         v-bind="$attrs"
         class="version-dialog__panel"
@@ -52,6 +52,7 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import SegmentedControl from "@/components/common/SegmentedControl.vue";
+import { useBackdropClose } from "@/composables/panels/useBackdropClose";
 import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
 import type { SegmentedOption } from "@/types/segmented";
 
@@ -67,6 +68,8 @@ export type CompareShow = (typeof SHOWS)[number];
 
 defineProps<{ title: string; subtitle: string; diffCount: number }>();
 const emit = defineEmits<{ close: [] }>();
+// Only a press that began on the backdrop closes: marking text and letting go outside stays open
+const backdrop = useBackdropClose(() => emit("close"));
 const show = defineModel<CompareShow>("show", { required: true });
 
 const { t } = useI18n();

@@ -1,11 +1,7 @@
 <template>
   <div class="suggestions__tools">
     <!-- Each filter switches on its own: several can be on, in the look every toggle shares -->
-    <div
-      class="segmented"
-      role="group"
-      :aria-label="t('entitySorting.suggestions.filterLabel')"
-    >
+    <div class="segmented" role="group" :aria-label="t('entitySorting.suggestions.filterLabel')">
       <button
         v-for="filter in FILTERS"
         :key="filter.key"
@@ -73,11 +69,7 @@
     </section>
   </div>
 
-  <div
-    v-if="sheetGroup"
-    class="suggestions__sheet-scrim"
-    @click.self="sorting.sheetGroupKey = null"
-  >
+  <div v-if="sheetGroup" class="suggestions__sheet-scrim" v-bind="sheetBackdrop">
     <!-- Its own list for the window's scroll lock: at its end the step behind stands still -->
     <div
       class="suggestions__sheet"
@@ -119,6 +111,7 @@ import { onKeyStroke, useMediaQuery } from "@vueuse/core";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { useBackdropClose } from "@/composables/panels/useBackdropClose";
 import { useSortingTexts } from "@/composables/texts/useSortingTexts";
 import { useEntitySortingStore } from "@/stores/entitySortingStore";
 import type { Confidence } from "@/utils/entitySorting/model";
@@ -200,6 +193,10 @@ function toggleGroup(key: string): void {
 }
 
 onKeyStroke("Escape", () => {
+  sorting.sheetGroupKey = null;
+});
+// Only a press that began on the scrim closes the sheet: marking and letting go outside stays open
+const sheetBackdrop = useBackdropClose(() => {
   sorting.sheetGroupKey = null;
 });
 </script>

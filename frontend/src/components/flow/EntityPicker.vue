@@ -278,7 +278,8 @@ onMounted(() => searchInput.value?.focus({ preventScroll: true }));
 }
 
 .entity-picker__row--on,
-.entity-picker__row--on:hover {
+.entity-picker__row--on:hover,
+.entity-picker__row--on:focus-visible {
   background: var(--accent-soft);
 }
 

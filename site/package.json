@@ -1,0 +1,17 @@
+{
+  "name": "homeace-studio-site",
+  "private": true,
+  "description": "The tutorial site of HomeAce Studio on GitHub Pages (see docs/features/tutorial-site.md)",
+  "type": "module",
+  "scripts": {
+    "dev": "vitepress dev",
+    "build": "vitepress build && node scripts/csp.mjs",
+    "preview": "vitepress preview"
+  },
+  "devDependencies": {
+    "vitepress": "~1.6.4"
+  },
+  "overrides": {
+    "vite": "~6.4.6"
+  }
+}

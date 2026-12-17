@@ -258,6 +258,27 @@ an update at once, so the images come first:
 The packages on ghcr.io must be public (GitHub → profile → Packages → package → Package settings → Change
 visibility).
 
+**Tutorial site.** Before every release, look at the workflow "Tutorial site checks"
+(`.github/workflows/site-checks.yml`) on the release commit. It only reports and never holds up a build, so a
+red run is easy to miss: when it is red, the tutorial page it names is fixed in the same release (owner
+2026-12-15, see [features/tutorial-site.md](features/tutorial-site.md)). After a Stable release the workflow
+"Tutorial site" (`.github/workflows/pages.yml`) starts on its own once "Build app images" has finished on
+`main`, films the clips and publishes the site. Then check: its job "Publish to GitHub Pages" is green, and
+the footer of the site says "Shows HomeAce Studio <version>". A green run always means a published site.
+When it has not started within about 15 minutes after "Build app images", or is red, the way out, in this
+order:
+
+1. "Re-run failed jobs" on the red run (same event, same version), and only on the newest "Tutorial site"
+   run: re-running an older one can put an older site over a newer one.
+2. Actions → Tutorial site → Run workflow on the tag `v<version>`, with the version.
+3. Run workflow on `main` only when `pages.yml` itself was repaired after the release: a run on the tag
+   uses the tag's `pages.yml`. Such a repair never switches off Chrome's sandbox (`--no-sandbox`)
+   without asking the owner first: that removes a protection.
+
+The way out exists only once `pages.yml` is on `main`. A red "Build app images" run is repeated with
+"Re-run": it stays a push and starts the site. Started anew with "Run workflow" it does not count; then
+start the site by hand. Renaming "Build app images" silently stops the site.
+
 ### Branches
 
 | Branch | Holds | Gets |

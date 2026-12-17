@@ -1,5 +1,5 @@
 <template>
-  <div class="sorting-window" role="presentation" @click.self="requestClose">
+  <div class="sorting-window" role="presentation" v-bind="backdrop">
     <section
       ref="panel"
       class="sorting-window__panel"
@@ -102,6 +102,7 @@ import { useI18n } from "vue-i18n";
 
 import BetaBadge from "@/components/common/BetaBadge.vue";
 import DialogFrame from "@/components/common/DialogFrame.vue";
+import { useBackdropClose } from "@/composables/panels/useBackdropClose";
 import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
 import { useSortingRun } from "@/composables/useSortingRun";
 import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
@@ -161,6 +162,8 @@ async function undo(): Promise<void> {
 onMounted(() => panel.value?.focus());
 // Scrolling inside stays inside: the page behind stands still (0.17-Fund 6, usePageScrollLock)
 usePageScrollLock();
+// Only a press that began on the backdrop closes: marking text and letting go outside stays open
+const backdrop = useBackdropClose(requestClose);
 // Registered before the sheet's and the confirmation's own handlers, so it sees them still open.
 onKeyStroke("Escape", () => {
   if (isConfirmingClose.value || sorting.sheetGroupKey) return;
