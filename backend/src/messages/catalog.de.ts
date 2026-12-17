@@ -89,6 +89,7 @@ export const CATALOG_DE: Catalog = {
   LABEL_DELETED: "Label gelöscht.",
   LABEL_NAME_TAKEN: "Das Label „{name}“ gibt es schon.",
   LABEL_NOT_FOUND: "Dieses Label gibt es in Home Assistant nicht (mehr).",
+  TOO_MANY_LABELS: "Höchstens {max} Labels auf einmal. Nichts wurde übernommen.",
 
   FOLDER_CREATED: "Ordner angelegt.",
   FOLDER_DELETED: "Ordner entfernt.",

@@ -11,7 +11,7 @@ import { OVERLAY_REPOSITORY } from "../overlay/overlay.constants";
 import type { OverlayRepository } from "../overlay/repositories/overlay.repository";
 import type { VersionUser } from "../versions/versions.model";
 import { VersionsService } from "../versions/versions.service";
-import { checkedSceneEntities } from "./scene-entities";
+import { checkedSceneBase, checkedSceneEntities } from "./scene-entities";
 import { SCENE_REPOSITORY } from "./scenes.constants";
 import type { SceneDevice, SceneValue, SceneView } from "./scene.model";
 import type { SceneRepository } from "./repositories/scene.repository";
@@ -155,7 +155,8 @@ export class ScenesService {
   async save(options: SaveOptions): Promise<SceneView> {
     const { entityId, user } = options;
     const entities = checkedSceneEntities(options.entities);
-    const base = options.base === undefined ? undefined : checkedSceneEntities(options.base);
+    // HA's scene as loaded: it may be bigger, saving it smaller stays possible
+    const base = options.base === undefined ? undefined : checkedSceneBase(options.base);
     const found = await this.findConfig(entityId);
     if (!found) throw notEditable(entityId);
     // Someone else changed the scene since the editor loaded it (HA's editor, another tab)

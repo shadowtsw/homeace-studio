@@ -21,6 +21,7 @@ import type { BlueprintDomain } from "../../core/blueprints/import/blueprintForm
 import { SOURCE_URL_MAX_LENGTH } from "../../core/blueprints/import/sourceUrl";
 import { FLOW_NAME_MAX_LENGTH } from "../../editor/editor.constants";
 import { ICON_MAX_LENGTH } from "../../helpers/helpers.constants";
+import { MaxLabels } from "../../labels/max-labels";
 import {
   BLUEPRINT_DOMAINS,
   BLUEPRINT_PATH_MAX_LENGTH,
@@ -86,8 +87,6 @@ export class YamlValueDto {
   text!: string;
 }
 
-/** Labels one new flow gets at most; HA's own dialog has no limit, a request needs one. */
-const LABELS_MAX = 50;
 const ID_MAX_LENGTH = 100;
 
 /** Values of a blueprint flow: input key → value. Checked by `cleanValues` and `buildForm`. */
@@ -130,7 +129,7 @@ export class CreateFromBlueprintDto extends BlueprintValuesDto {
 
   @IsOptional()
   @IsArray()
-  @ArrayMaxSize(LABELS_MAX)
+  @MaxLabels()
   @IsString({ each: true })
   @MaxLength(ID_MAX_LENGTH, { each: true })
   labelIds?: string[];

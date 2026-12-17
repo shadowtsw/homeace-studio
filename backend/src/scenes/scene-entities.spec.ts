@@ -1,7 +1,7 @@
 import { BadRequestException } from "@nestjs/common";
 
 import { MESSAGE_ID } from "../messages/message-ids";
-import { checkedSceneEntities } from "./scene-entities";
+import { checkedSceneBase, checkedSceneEntities } from "./scene-entities";
 import { SCENE_MAX_DEVICES } from "./scenes.constants";
 
 /** The message the checker refuses with, or null when it takes the value. */
@@ -69,5 +69,32 @@ describe("checkedSceneEntities", () => {
 
   it("refuses anything that is no plain object at all", () => {
     for (const raw of [null, "x", 3, ["light.kitchen"]]) expect(refusal(raw)).toEqual(INVALID);
+  });
+});
+
+describe("checkedSceneBase", () => {
+  /** The message the base check refuses with, or null when it takes the value. */
+  function baseRefusal(raw: unknown): unknown {
+    try {
+      checkedSceneBase(raw);
+      return null;
+    } catch (error) {
+      return (error as BadRequestException).getResponse();
+    }
+  }
+
+  it("takes HA's scene with more devices than HomeAce saves, so it can be saved smaller", () => {
+    const big = Object.fromEntries(
+      Array.from({ length: SCENE_MAX_DEVICES + 14 }, (_, i) => [`light.l${i}`, { state: "on" }]),
+    );
+
+    expect(checkedSceneBase(big)).toEqual(big);
+    expect(checkedSceneBase(big)).not.toBe(big);
+  });
+
+  it("refuses keys and values HA could not have, like the scene itself", () => {
+    expect(baseRefusal({ light_kitchen: { state: "on" } })).toEqual(INVALID);
+    expect(baseRefusal({ "light.kitchen": { state: { nested: "on" } } })).toEqual(INVALID);
+    expect(baseRefusal(["light.kitchen"])).toEqual(INVALID);
   });
 });

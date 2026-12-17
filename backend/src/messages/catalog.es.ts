@@ -88,6 +88,7 @@ export const CATALOG_ES: Catalog = {
   LABEL_DELETED: "Etiqueta eliminada.",
   LABEL_NAME_TAKEN: "La etiqueta “{name}” ya existe.",
   LABEL_NOT_FOUND: "Home Assistant no tiene (o ya no tiene) esta etiqueta.",
+  TOO_MANY_LABELS: "Como máximo {max} etiquetas a la vez. No se aplicó nada.",
 
   FOLDER_CREATED: "Carpeta creada.",
   FOLDER_DELETED: "Carpeta eliminada.",

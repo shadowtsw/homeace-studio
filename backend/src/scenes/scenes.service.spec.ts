@@ -367,6 +367,27 @@ describe("ScenesService: what a save or preview sends is checked first (BE-17)",
     expect(valuesOf(await service.get(SCENE))).toEqual(before);
   });
 
+  it("saves a scene HA has with more devices smaller, and refuses saving it as big", async () => {
+    const { service, fake } = setup();
+    const path = "config/scene/config/1723912301777";
+    const stored = fake.restGet(path) as Record<string, unknown>;
+    const big = Object.fromEntries(
+      Array.from({ length: 214 }, (_, index) => [`light.l${index}`, { state: "on" }]),
+    );
+    // Grown in HA's editor or scenes.yaml beyond what HomeAce saves
+    fake.restPost({ path, body: { ...stored, entities: big } });
+    const loaded = valuesOf(await service.get(SCENE));
+    expect(Object.keys(loaded)).toHaveLength(214);
+
+    await expect(
+      service.save({ entityId: SCENE, entities: loaded, base: loaded }),
+    ).rejects.toMatchObject({ response: { message: "SCENE_TOO_MANY_DEVICES" } });
+    const smaller = Object.fromEntries(Object.entries(loaded).slice(0, 200));
+    const view = await service.save({ entityId: SCENE, entities: smaller, base: loaded });
+
+    expect(Object.keys(valuesOf(view))).toEqual(Object.keys(smaller));
+  });
+
   it("switches nothing when the preview has a value HA could not take", async () => {
     const { service, stateOf } = setup();
     const before = await stateOf("light.living_room");

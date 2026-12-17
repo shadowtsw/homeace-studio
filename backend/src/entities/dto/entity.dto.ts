@@ -17,6 +17,7 @@ import {
 } from "class-validator";
 
 import { HELPER_NAME_MAX_LENGTH, ICON_MAX_LENGTH } from "../../helpers/helpers.constants";
+import { MaxLabels } from "../../labels/max-labels";
 import { PRECISION_MAX, PRECISION_MIN } from "../entity-properties";
 
 /**
@@ -30,7 +31,6 @@ const DEVICE_CLASS = /^[a-z_]{1,40}$/;
 export const ENTITY_ID = /^[a-z0-9_]{1,64}\.[a-z0-9_]{1,255}$/;
 /** Units are short ("kWh", "°C", "m³/h"); the service checks them against HA's list. */
 const UNIT_MAX_LENGTH = 16;
-export const LABELS_MAX = 50;
 const ALIASES_MAX = 20;
 const NOTE_MAX_LENGTH = 2000;
 /** One request changes at most this many entities, one after the other. */
@@ -58,7 +58,7 @@ export class UpdateEntityDto {
 
   @IsOptional()
   @IsArray()
-  @ArrayMaxSize(LABELS_MAX)
+  @MaxLabels()
   @Matches(REGISTRY_ID, { each: true })
   labelIds?: string[];
 
@@ -134,13 +134,13 @@ export class BulkEntityChangesDto {
 
   @IsOptional()
   @IsArray()
-  @ArrayMaxSize(LABELS_MAX)
+  @MaxLabels()
   @Matches(REGISTRY_ID, { each: true })
   addLabelIds?: string[];
 
   @IsOptional()
   @IsArray()
-  @ArrayMaxSize(LABELS_MAX)
+  @MaxLabels()
   @Matches(REGISTRY_ID, { each: true })
   removeLabelIds?: string[];
 

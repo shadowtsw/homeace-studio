@@ -1,8 +1,23 @@
 <template>
   <div ref="root" class="scene-device-picker">
-    <button ref="button" class="btn" type="button" @click="toggle">
+    <!-- A full scene: dimmed, a click says why (useBlockedReason, like EntityPickButton). -->
+    <button
+      ref="button"
+      class="btn"
+      :class="{ 'btn--dimmed': blocked.isBlocked.value }"
+      type="button"
+      :aria-disabled="blocked.isBlocked.value || undefined"
+      :title="blocked.reason.value ?? undefined"
+      @click="blocked.run(toggle)"
+    >
       <span class="mdi mdi-plus" /> {{ t("scene.add") }}
     </button>
+    <MissingNote
+      class="scene-device-picker__why"
+      :labels="[]"
+      :reason="blocked.shown.value"
+      data-blocked-reason
+    />
     <div
       v-if="isOpen"
       ref="panel"
@@ -34,17 +49,21 @@ import { onClickOutside, useEventListener } from "@vueuse/core";
 import { ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 
+import MissingNote from "@/components/common/MissingNote.vue";
 import PopoverClose from "@/components/common/PopoverClose.vue";
 import EntityPicker from "@/components/flow/EntityPicker.vue";
+import { useBlockedReason } from "@/composables/forms/useBlockedReason";
 import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
 import { useLookupsStore } from "@/stores/lookupsStore";
 
-defineProps<{
+const props = defineProps<{
   /** The devices already in the scene. */
   selected: string[];
   /** The scene's area, for the suggestions. */
   areaId: string | null;
   isTechnicalDetailsVisible: boolean;
+  /** Why no further device can join, e.g. the scene is full (useSceneLimit); null: it can. */
+  blockedBy?: string | null;
 }>();
 
 const emit = defineEmits<{ pick: [deviceId: string] }>();
@@ -58,6 +77,8 @@ const { t } = useI18n();
 const lookups = useLookupsStore();
 
 const isOpen = ref(false);
+/** A click while the scene is full shows why and opens nothing. */
+const blocked = useBlockedReason(() => props.blockedBy);
 const panelStyle = ref<Record<string, string>>({});
 const root = useTemplateRef("root");
 const button = useTemplateRef("button");
@@ -125,6 +146,10 @@ useEventListener(window, "resize", () => (isOpen.value = false));
 <style scoped>
 .scene-device-picker {
   position: relative;
+}
+
+.scene-device-picker__why {
+  margin: 6px 0 0;
 }
 
 /* Fixed in the window; place() sets where and how big. */

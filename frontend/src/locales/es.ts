@@ -1326,6 +1326,11 @@ const es: MessageSchema = {
     open: "Falta por rellenar: {names}",
   },
   scene: {
+    limit: {
+      reason: "Como máximo {max} dispositivos en una escena.",
+      note: "Esta escena tiene {count} dispositivos; HomeAce Studio guarda como máximo {max}. Quita dispositivos o edita la escena en Home Assistant.",
+      label: "Demasiados dispositivos para guardar",
+    },
     drop: {
       add: "Suelta: el dispositivo entra en la escena con su estado actual",
       already: "Ya está en la escena",

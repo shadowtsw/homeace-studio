@@ -13,12 +13,14 @@ import type { SceneValue } from "@/utils/sceneValues";
 import { useSceneAutoSave } from "./useSceneAutoSave";
 import { useSceneDraft } from "./useSceneDraft";
 import { useSceneEntityDrop } from "./useSceneEntityDrop";
+import { useSceneLimit } from "./useSceneLimit";
 import { useScenePreview } from "./useScenePreview";
 
 /**
  * Everything the scene editor does: the draft, the preview on the devices, automatic saving,
  * devices dropped from the list, and the edits. Editing switches nothing, unless a preview or
- * "Ausprobieren" runs. Switching scenes or leaving saves waiting edits and puts devices back.
+ * "Ausprobieren" runs. Switching scenes or leaving saves waiting edits and puts devices back. At
+ * most SCENE_MAX_DEVICES devices (useSceneLimit), said before the click.
  */
 export function useSceneEditor({ entry }: { entry: Ref<Entry> }) {
   const { t } = useI18n();
@@ -27,6 +29,7 @@ export function useSceneEditor({ entry }: { entry: Ref<Entry> }) {
   const versions = useVersionsStore();
   const loadOrder = useLoadOrderStore();
   const scene = useSceneDraft({ sceneId: () => entry.value.entityId });
+  const limit = useSceneLimit(scene.order);
 
   function fail(error: unknown): void {
     toasts.show({
@@ -66,6 +69,7 @@ export function useSceneEditor({ entry }: { entry: Ref<Entry> }) {
       isDirty: scene.isDirty,
       isSaving: scene.isSaving,
       isEditable: () => scene.view.value?.isEditable === true,
+      isTooBig: () => limit.isTooBig.value,
       entities: scene.entities,
       applySaved: scene.applySaved,
       show: scene.show,
@@ -82,6 +86,7 @@ export function useSceneEditor({ entry }: { entry: Ref<Entry> }) {
   const entityDrop = useSceneEntityDrop({
     isEditable: computed(() => scene.view.value?.isEditable === true),
     deviceIds: scene.order,
+    addBlocked: limit.addBlocked,
     add,
   });
 
@@ -90,7 +95,8 @@ export function useSceneEditor({ entry }: { entry: Ref<Entry> }) {
       scene.view.value?.isEditable === true && !scene.hasError.value && !scene.isLoading.value;
     const hasStatus = autoSave.isAutoSave && autoSave.undo !== null;
 
-    return isReady && (scene.isDirty.value || hasStatus);
+    // A scene opened with too many devices: the save line says so at once
+    return isReady && (scene.isDirty.value || hasStatus || limit.isTooBig.value);
   });
 
   scene.keepEditsInDrafts();
@@ -117,7 +123,8 @@ export function useSceneEditor({ entry }: { entry: Ref<Entry> }) {
   }
 
   async function add(id: string): Promise<void> {
-    if (scene.order.value.includes(id)) return;
+    // The button and the drop place say why a full scene takes no further device
+    if (scene.order.value.includes(id) || limit.addBlocked.value) return;
 
     try {
       const device = await fetchSceneDevice(id);
@@ -186,6 +193,7 @@ export function useSceneEditor({ entry }: { entry: Ref<Entry> }) {
     preview,
     autoSave,
     entityDrop,
+    limit: reactive(limit),
     isFooterShown,
     change,
     takeCurrent,

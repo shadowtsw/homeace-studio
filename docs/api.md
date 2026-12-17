@@ -109,7 +109,8 @@ Changes what HA keeps in its entity registry. Every field is optional; missing o
   a disabled entity, so it has no state until it is enabled again.
 - `areaId` (`null` for none) and `labelIds` follow the rules of plain entities (0.18.0): an ID of HA's
   registry (`REGISTRY_ID` in `entities/dto/entity.dto.ts`, lowercase words or a ULID, at most 128
-  characters), at most 50 labels; else `400 VALIDATION_FAILED`. HA writes label IDs without checking them.
+  characters), else `400 VALIDATION_FAILED`; at most 50 labels (`LABELS_MAX`), else `400 TOO_MANY_LABELS`
+  with `params.max` ("Höchstens 50 Labels auf einmal. …"). HA writes label IDs without checking them.
 - `404 AREA_NOT_FOUND` for an area HA does not have (nothing is saved). An area of its own needs a name of
   its own in HA 2026.11 and newer: `400 ENTRY_AREA_NEEDS_NAME`, or `400 ENTRY_AREA_NEEDS_NAME_REST_SAVED`
   when the other changes went through without the refused one (a new area, or the name taken away while an
@@ -318,7 +319,9 @@ of a lock or an alarm panel.
   decides); `deviceEntityCount` counts the entities of the device that follow its area.
 - `PATCH /api/entities/:entityId` with any of `{ name, icon, areaId, labelIds, aliases, isHidden,
   isDisabled, deviceClass }` (`null` goes back to HA's) → `{ properties, reloadDelay, requiresRestart }`,
-  message `ENTRY_UPDATED`. `deviceClass` only from `deviceClassChoices` (HA's groups: a door can become a
+  message `ENTRY_UPDATED`. More than 50 `labelIds` (here, and `addLabelIds` / `removeLabelIds` of the
+  bulk change, and a new flow's from a blueprint): `400 TOO_MANY_LABELS` with `params.max`.
+  `deviceClass` only from `deviceClassChoices` (HA's groups: a door can become a
   window, not a smoke detector). A new entity ID goes through `POST /api/entries/:entityId/rename`.
 - `PATCH /api/entities/:entityId/display` with `{ unit, precision }`: the unit only from `unitChoices`
   (sensors and numbers with a device class, HA's `*/device_class_convertible_units`; HA 2025.8 has no
@@ -990,8 +993,10 @@ devices to "photograph" them.
   `409 FLOW_CHANGED_IN_HA` (`params.entityId`) and nothing is written; name and icon do not count, a save
   keeps HA's. Saving again with HA's current values as `base` overwrites on purpose.
 - `entities` (save and preview) and `base` are checked before anything else (0.18.0,
-  `scenes/scene-entities.ts`) and copied into a fresh object: at most 200 devices (`SCENE_MAX_DEVICES`,
-  else `400 SCENE_TOO_MANY_DEVICES` with `params.max`, "… Größere Szenen bearbeitest du in Home
+  `scenes/scene-entities.ts`) and copied into a fresh object: `entities` at most 200 devices
+  (`SCENE_MAX_DEVICES` in `core/scenes/limits.ts`, `base` has no limit: HA's scene can be bigger and is
+  saved smaller; else `400 SCENE_TOO_MANY_DEVICES` with `params.max`,
+  "… Größere Szenen bearbeitest du in Home
   Assistant."), each key an entity ID HA can have, each value an object whose `state` is text, a number,
   true/false or null (else `400 SCENE_VALUES_INVALID`, which names no value). Nothing is written or
   switched then. Attributes stay as they are (HA keeps any; the body limit bounds them). Scenes the app

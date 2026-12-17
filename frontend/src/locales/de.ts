@@ -1332,6 +1332,11 @@ export default {
     open: "Noch offen: {names}",
   },
   scene: {
+    limit: {
+      reason: "Höchstens {max} Geräte in einer Szene.",
+      note: "Diese Szene hat {count} Geräte, HomeAce Studio speichert höchstens {max}. Entferne Geräte oder bearbeite die Szene in Home Assistant.",
+      label: "Zu viele Geräte zum Speichern",
+    },
     drop: {
       add: "Loslassen: Gerät kommt in die Szene, mit seinem jetzigen Zustand",
       already: "Schon in der Szene",

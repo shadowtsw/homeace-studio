@@ -8,8 +8,9 @@ import {
   MaxLength,
 } from "class-validator";
 
-import { LABELS_MAX, REGISTRY_ID } from "../../entities/dto/entity.dto";
+import { REGISTRY_ID } from "../../entities/dto/entity.dto";
 import { HELPER_NAME_MAX_LENGTH, ICON_MAX_LENGTH } from "../../helpers/helpers.constants";
+import { MaxLabels } from "../../labels/max-labels";
 
 /** More names than this are rarely meant; it keeps the request small. */
 const ALIASES_MAX = 20;
@@ -38,7 +39,7 @@ export class UpdateEntryDto {
 
   @IsOptional()
   @IsArray()
-  @ArrayMaxSize(LABELS_MAX)
+  @MaxLabels()
   @IsString({ each: true })
   @Matches(REGISTRY_ID, { each: true })
   labelIds?: string[];

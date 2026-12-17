@@ -90,6 +90,7 @@ export const CATALOG_RU: Catalog = {
   LABEL_DELETED: "Метка удалена.",
   LABEL_NAME_TAKEN: "Метка «{name}» уже существует.",
   LABEL_NOT_FOUND: "В Home Assistant нет (больше) такой метки.",
+  TOO_MANY_LABELS: "Не более {max} меток за раз. Ничего не применено.",
 
   FOLDER_CREATED: "Папка создана.",
   FOLDER_DELETED: "Папка удалена.",

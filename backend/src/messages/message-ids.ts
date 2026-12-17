@@ -90,6 +90,8 @@ export const MESSAGE_ID = {
   labelDeleted: "LABEL_DELETED",
   labelNameTaken: "LABEL_NAME_TAKEN",
   labelNotFound: "LABEL_NOT_FOUND",
+  /** A list of more labels than LABELS_MAX in one request (400, params `max`). */
+  tooManyLabels: "TOO_MANY_LABELS",
 
   // Folders (empty folders of the tree)
   folderCreated: "FOLDER_CREATED",

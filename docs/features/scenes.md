@@ -99,9 +99,20 @@ Alles rückgängig → PUT :id { the state before the first automatic save }
 - **What a save or preview sends is checked first** (0.18.0, finding BE-17, `checkedSceneEntities` in
   `scenes/scene-entities.ts`): at most 200 devices, keys that can be entity IDs, values as objects with a
   plain `state`, copied into a fresh object. A refusal shows its own text in the normal error toast
-  (`SCENE_TOO_MANY_DEVICES` says to edit larger scenes in HA); the editor offers no limit before the
-  click. HA checks keys and `state` itself; the check is the second line now that the API can stand in
+  (`SCENE_TOO_MANY_DEVICES` says to edit larger scenes in HA). `base` has no device limit (HA's scene can
+  be bigger and is saved smaller, `checkedSceneBase`). HA checks keys and `state` itself; the check is
+  the second line now that the API can stand in
   the network (Docker).
+- **At most 200 devices, said before the click** (0.18.0, owner 17.12., `useSceneLimit`,
+  `SCENE_MAX_DEVICES` in `core/scenes/limits.ts`): at 200 "+ Gerät hinzufügen" is dimmed and a click
+  says `scene.limit.reason` (`useBlockedReason`, like EntityPickButton); a new device dropped from the
+  list gets the same words as its sign, one already in still lights up. A scene opened with more
+  (scenes.yaml, HA's editor) shows the save line at once: `scene.limit.label` while nothing is edited,
+  the note `scene.limit.note` (how many, remove devices or edit it in HA), "In HA speichern" dimmed
+  with the reason (SaveFooter `blockedBy`). "Vorschau" is dimmed the same way (stopping always
+  works); automatic saving waits and saves once it is 200 again. The server's refusal stays as the
+  second line. "Alles rückgängig" back to more than 200 is refused by the server with its toast;
+  Versionen brings such a scene back.
 - **"Alles rückgängig"** goes back to how the scene was before its first automatic save
   (`draftsStore.sceneUndo`), also in HA. Only while the scene stays open: StudioView forgets it when
   another entry is selected.

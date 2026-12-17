@@ -30,10 +30,7 @@ function isPlainState(state: unknown): boolean {
  * @example checkedSceneEntities({ "light.kitchen": { state: "on", brightness: 120 } })
  */
 export function checkedSceneEntities(raw: unknown): Record<string, SceneValue> {
-  if (!isRecord(raw)) throw invalid();
-
-  const entries = Object.entries(raw);
-  if (entries.length > SCENE_MAX_DEVICES) {
+  if (isRecord(raw) && Object.keys(raw).length > SCENE_MAX_DEVICES) {
     throw new BadRequestException(
       apiError({
         message: MESSAGE_ID.sceneTooManyDevices,
@@ -42,8 +39,22 @@ export function checkedSceneEntities(raw: unknown): Record<string, SceneValue> {
     );
   }
 
+  return checkedSceneBase(raw);
+}
+
+/**
+ * The scene as the editor loaded it from HA (a save's `base`), checked and copied like
+ * checkedSceneEntities but without the device limit: a scene from scenes.yaml or HA's editor can
+ * have more devices, and saving it smaller must stay possible. It is only compared with what HA
+ * has, never written or switched; the body limit bounds its size.
+ *
+ * @throws BadRequestException `SCENE_VALUES_INVALID`, which repeats no value from the request.
+ */
+export function checkedSceneBase(raw: unknown): Record<string, SceneValue> {
+  if (!isRecord(raw)) throw invalid();
+
   return Object.fromEntries(
-    entries.map(([entityId, value]) => {
+    Object.entries(raw).map(([entityId, value]) => {
       if (!isPossibleEntityId(entityId) || !isRecord(value) || !isPlainState(value.state)) {
         throw invalid();
       }

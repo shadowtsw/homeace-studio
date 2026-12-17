@@ -1341,6 +1341,11 @@ const fr: MessageSchema = {
     open: "Encore à remplir : {names}",
   },
   scene: {
+    limit: {
+      reason: "Au maximum {max} appareils dans une scène.",
+      note: "Cette scène compte {count} appareils ; HomeAce Studio en enregistre au maximum {max}. Retirez des appareils ou modifiez la scène dans Home Assistant.",
+      label: "Trop d'appareils pour enregistrer",
+    },
     drop: {
       add: "Relâcher : l'appareil rejoint la scène avec son état actuel",
       already: "Déjà dans la scène",
