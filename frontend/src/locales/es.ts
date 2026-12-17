@@ -1986,6 +1986,10 @@ const es: MessageSchema = {
         script:
           "Un valor obligatorio del blueprint está vacío en «{name}», y un valor vacío cuenta como si faltara. Se quedaría parado.",
       },
+      adoptLater: {
+        automation: "Después de guardar, «{name}» no se podrá cambiar así al blueprint: {reason}",
+        script: "Después de guardar, «{name}» no se podrá cambiar así al blueprint: {reason}",
+      },
       adoptDone:
         "«{name}» ahora funciona desde el blueprint. El estado anterior está en el historial.",
       adoptFailed: "El cambio no funcionó. «{name}» no ha cambiado.",

@@ -147,7 +147,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | "Braucht eine neuere Home Assistant." (0.17.0, Fund 27): in the import preview and above "In HA anlegen" while filling in; HA's version from the editor's catalog (`haVersion`) | `components/blueprints/import/NewerHaNote.vue` (in `BlueprintImport.vue`, `BlueprintFill.vue`) |
 | "Nur sichtbar, wenn …" of an ingredient (`visible`), in the tile's window | `utils/blueprints/visibleText.ts`, `IngredientWindow.vue` |
 | Drafts of own blueprints (B new, E existing): modes, words, flow changes, save, switch over | `stores/ownBlueprintStore.ts` |
-| B page ("Blueprint daraus machen"): name, recipe, save line, then "umstellen" | `components/blueprints/own/OwnBlueprintNew.vue` (opened from `EntryDetailHeader.vue` and the entry's context menu, shown by `StudioDetail.vue`); the context menu goes through `composables/blueprints/useOwnStart.ts`, its question is `own/OwnStartDialog.vue` (in `BlueprintDialogs.vue`, mounted in `StudioDialogs.vue`) |
+| B page ("Blueprint daraus machen"): name, recipe, save line, then "umstellen" | `components/blueprints/own/OwnBlueprintNew.vue` (opened from `EntryDetailHeader.vue` and the entry's context menu, shown by `StudioDetail.vue`); the context menu goes through `composables/blueprints/useOwnStart.ts`, its question is `own/OwnStartDialog.vue` (in `BlueprintDialogs.vue`, mounted in `StudioDialogs.vue`); switching over and the save line's note about it: `composables/blueprints/useOwnAdopt.ts` |
 | The order of the ingredients (Fund 22): tiles dragged within their group, "Nach vorne / Nach hinten" in a tile's menu | `useRecipePlaces.ts` (zones per group, line, menu), `RecipeCard.vue` (`data-reorder-group`), `utils/blueprints/tileOrder.ts` (place under the pointer, the move), `core/blueprints/recipe/ownEdit.ts` (`moveIngredient`), `ownBlueprintStore.moveTile` |
 | Editing on the recipe page: drag zones, "Fest eingestellt", window with mode switch, context menu on places | `RecipeView.vue` with `composables/blueprints/useRecipePlaces.ts` (modes, dragging, context menu) and `useRecipeFlowEdit.ts` (flow editor: changes, "Welche Zutat?", "Wert ändern"), `RecipeCard.vue`, `FixedTile.vue`, `IngredientWindow.vue`, `utils/blueprints/placeMenu.ts` |
 | Fixed values in the flow (chips with an editor; a value with two kinds as its fixed kind, R36-6: "unter 30" → number, "um 07:00:00" → time, several times and "ist / ist nicht" stay fixed; for a state the value editor of the recipe page says why, `isFixedState` → `FlowView` → `ChipEditorPopover` `note`, owner 13.12.), marker flow back to `!input` | `utils/blueprints/ownPlaces.ts` (`placeSelector`, `isFixedState`), `unmarkedFlow` in `utils/blueprints/recipeFlow.ts` |
@@ -928,7 +928,11 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   counts an empty value as none (`cleanValues`), so `adoptValues` leaves it out too and a required
   one locks the button, with its own sentence (`adoptEmpty`: empty in the automation, not missing
   in it; `ownAdoptCheck` answers `isEmpty`, counter-review G1 side point). Both sentences have a
-  form for an automation and one for a script, like `adopt` and `adoptTitle` (G14 review, H4). Optional, the default
+  form for an automation and one for a script, like `adopt` and `adoptTitle` (G14 review, H4).
+  Before saving, the save line says it first: its note reads "Nach dem Speichern lässt sich „X“ so
+  nicht umstellen: …" with the same sentence the lock will give, else "„X“ bleibt, wie sie ist."
+  (`adoptLater`; `ownAdoptCheck` also runs on an unsaved draft; saving stays allowed; G14 review,
+  H3). The button, the lock, the note and the dialog live in `composables/blueprints/useOwnAdopt.ts`. Optional, the default
   fills in, and the dialog says when that runs differently. Other
   automations are not switched from a menu; they are made anew from the blueprint. The backend holds
   the same line: `POST /own` keeps the flow it was made from (`fromEntityId` in the history) and

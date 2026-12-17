@@ -1993,6 +1993,10 @@ export default {
         script:
           "Ein Pflichtwert der Blueprint ist bei „{name}“ leer, und leer zählt als fehlend. So würde es stillstehen.",
       },
+      adoptLater: {
+        automation: "Nach dem Speichern lässt sich „{name}“ so nicht umstellen: {reason}",
+        script: "Nach dem Speichern lässt sich „{name}“ so nicht umstellen: {reason}",
+      },
       adoptDone: "„{name}“ läuft jetzt aus der Blueprint. Der Stand davor liegt im Verlauf.",
       adoptFailed: "Umstellen hat nicht geklappt. „{name}“ ist unverändert.",
       valueMissing: "Wert fehlt",

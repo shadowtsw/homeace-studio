@@ -2014,6 +2014,12 @@ const fr: MessageSchema = {
         script:
           "Une valeur obligatoire du blueprint est vide dans « {name} », et une valeur vide compte comme manquante. Il serait à l'arrêt.",
       },
+      adoptLater: {
+        automation:
+          "Après l'enregistrement, « {name} » ne pourra pas être passée sur le blueprint ainsi : {reason}",
+        script:
+          "Après l'enregistrement, « {name} » ne pourra pas être passé sur le blueprint ainsi : {reason}",
+      },
       adoptDone:
         "« {name} » fonctionne maintenant à partir du blueprint. L'état d'avant est dans l'historique.",
       adoptFailed: "Le passage n'a pas fonctionné. « {name} » est inchangée.",

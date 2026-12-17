@@ -1971,6 +1971,10 @@ const en: MessageSchema = {
         script:
           "A required value of the blueprint is empty in “{name}”, and empty counts as missing. It would stand still.",
       },
+      adoptLater: {
+        automation: "After saving, “{name}” can't be switched to the blueprint like this: {reason}",
+        script: "After saving, “{name}” can't be switched to the blueprint like this: {reason}",
+      },
       adoptDone: "“{name}” now runs from the blueprint. The state before is in the history.",
       adoptFailed: "Switching didn't work. “{name}” is unchanged.",
       valueMissing: "Value missing",

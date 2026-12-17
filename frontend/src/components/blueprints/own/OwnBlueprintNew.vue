@@ -34,7 +34,7 @@
         v-if="!isSaved"
         :is-saving="own.isSaving"
         :label="t('blueprints.fill.notInHa')"
-        :note="t('blueprints.own.stays', { name: current.from.name })"
+        :note="saveNote"
         :blocked-by="blockedBy"
         :save-label="t('blueprints.own.saveNew')"
         :discard-label="t('blueprints.fill.discard')"
@@ -115,17 +115,15 @@ import { useI18n } from "vue-i18n";
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
 import MissingNote from "@/components/common/MissingNote.vue";
 import SaveFooter from "@/components/common/SaveFooter.vue";
-import { useBlockedReason } from "@/composables/forms/useBlockedReason";
+import { useOwnAdopt } from "@/composables/blueprints/useOwnAdopt";
 import { useRequiredFields } from "@/composables/forms/useRequiredFields";
 import { ownSourceUrl } from "@/core/blueprints/recipe/identity";
 import { CATEGORY_FILTER } from "@/constants/entries";
-import { fetchRunning } from "@/services/blueprintsService";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useOwnBlueprintStore } from "@/stores/ownBlueprintStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
-import { ownAdoptCheck } from "@/utils/blueprints/ownValueAt";
 
 import OwnIdentityCard from "./OwnIdentityCard.vue";
 import OwnSkippedNote from "./OwnSkippedNote.vue";
@@ -155,11 +153,11 @@ const studio = useStudioStore();
 const identity = useTemplateRef("identity");
 const marked = ref<string | null>(null);
 const isLeaving = ref(false);
-const isAdopting = ref(false);
 
 const current = computed(() => own.fresh);
-/** Automation or script: the button and the dialogs name what it came from (Session 36, R36-10). */
-const kind = computed(() => (current.value?.from.domain === "script" ? "script" : "automation"));
+// Switching over after saving, and what the save line says about it before (G14 review, H3)
+const { kind, adoptBlocked, saveNote, adoptText, isAdopting, isRunning, openAdopt, adopt } =
+  useOwnAdopt(current);
 /** The blueprint's name as typed so far, or "Ohne Namen". */
 const title = computed(() => {
   const name = current.value?.recipe.name.trim() ?? "";
@@ -200,58 +198,6 @@ async function save(): Promise<void> {
   } catch (error) {
     toasts.show({
       text: messages.textFor({ error, fallback: t("blueprints.own.saveFailed") }),
-      tone: "error",
-    });
-  }
-}
-
-/** Before switching: does the automation run exactly as before, and is nothing missing? */
-const adoptCheck = computed(() => ownAdoptCheck(current.value, own.adoptValues));
-
-/** An empty value is no value either: said as such (counter-review G1); a script's words (H4). */
-const adoptMissingText = computed(() => {
-  const what = adoptCheck.value.isEmpty ? "adoptEmpty" : "adoptMissing";
-  return t(`blueprints.own.${what}.${kind.value}`, { name: current.value?.from.name ?? "" });
-});
-/** "Umstellen" while a required value is missing: dimmed, a click says why (Fund 19). */
-const adoptBlocked = useBlockedReason(() =>
-  adoptCheck.value.missing.length > 0 ? adoptMissingText.value : null,
-);
-
-const adoptText = computed(() => {
-  const name = current.value?.from.name ?? "";
-  return adoptCheck.value.isSame
-    ? t("blueprints.own.adoptSame", { name })
-    : t("blueprints.own.adoptDifferent", { name });
-});
-
-/**
- * Switching ends a run in progress, like saving a version does (Session 36, R36-4): the dialog
- * says so, as the version dialogs do. Asked once before it opens, so it keeps its size.
- */
-const isRunning = ref(false);
-async function openAdopt(): Promise<void> {
-  const entityId = current.value?.from.entityId;
-  if (!entityId) return;
-  const running = await fetchRunning([entityId]).catch((): string[] => []);
-  isRunning.value = running.includes(entityId);
-  isAdopting.value = true;
-}
-
-async function adopt(): Promise<void> {
-  const draft = current.value;
-  if (!draft || adoptCheck.value.missing.length > 0) return;
-  try {
-    await own.adopt({ allowDifferent: !adoptCheck.value.isSame });
-    isAdopting.value = false;
-    toasts.show({ text: t("blueprints.own.adoptDone", { name: draft.from.name }) });
-  } catch (error) {
-    isAdopting.value = false;
-    toasts.show({
-      text: messages.textFor({
-        error,
-        fallback: t("blueprints.own.adoptFailed", { name: draft.from.name }),
-      }),
       tone: "error",
     });
   }

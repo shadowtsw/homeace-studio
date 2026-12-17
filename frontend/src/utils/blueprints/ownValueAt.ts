@@ -172,13 +172,13 @@ export function adoptValuesOf(draft: OwnSource): Raw {
  * Before switching: does the automation run exactly as before, and is nothing missing? `isEmpty`:
  * every required value that is missing is one the automation has, only empty (counter-review G1),
  * not one it lacks (a step of page B). Empty counts as no value, as in the form and the backend.
- * Nothing to check before the blueprint is saved.
+ * Also before saving: the save line says first that switching will be locked (G14 review, H3).
  */
-export function ownAdoptCheck<D extends OwnSource & { recipe: Recipe; savedAs: unknown }>(
+export function ownAdoptCheck<D extends OwnSource & { recipe: Recipe }>(
   draft: D | null,
   valuesOf: (draft: D) => Raw,
 ): AdoptCheck & { isEmpty: boolean } {
-  if (!draft?.savedAs) return { isSame: false, missing: [], isEmpty: false };
+  if (!draft) return { isSame: false, missing: [], isEmpty: false };
   // Plain copies: the draft is reactive, and the core copies with structuredClone
   const check = checkAdopt({
     recipe: plainCopy(draft.recipe),

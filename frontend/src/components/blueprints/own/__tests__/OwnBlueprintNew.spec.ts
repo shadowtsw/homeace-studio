@@ -56,10 +56,11 @@ function fresh(domain: "automation" | "script", savedAs: unknown = { path: "home
   } as unknown as FreshDraft;
 }
 
-function setUp(draft: FreshDraft) {
+/** `values`: what switching over would give the blueprint, the automation's own values. */
+function setUp(draft: FreshDraft, values: Record<string, unknown> = {}) {
   const own = useOwnBlueprintStore();
   own.fresh = draft;
-  vi.spyOn(own, "adoptValues").mockReturnValue({});
+  vi.spyOn(own, "adoptValues").mockReturnValue(values);
   return mount(OwnBlueprintNew, {
     global: {
       plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })],
@@ -196,6 +197,58 @@ describe("OwnBlueprintNew: a required value the automation has empty (counter-re
     const button = setUp(withTitle({})).get("[data-own-adopt]");
     expect(button.attributes("title")).toBe(
       "Der Blueprint fehlt ein Pflichtwert, den „Abend“ nicht hat. So würde sie stillstehen.",
+    );
+  });
+});
+
+describe("OwnBlueprintNew: the save line says before saving that switching will be locked (G14 review, H3)", () => {
+  /** Not saved yet, with one required ingredient „Titel“. */
+  function unsaved(domain: "automation" | "script", thingValues: Record<string, unknown> = {}) {
+    const draft = fresh(domain, null);
+    const step = { action: "notify.notify", data: { title: { "!input": "titel" } } };
+    draft.recipe = {
+      ...draft.recipe,
+      formatVersion: 1,
+      domain,
+      ingredients: [
+        {
+          key: "titel",
+          name: "Titel",
+          description: "",
+          selector: { kind: "text", options: {} },
+          field: "text",
+          role: "required",
+          section: null,
+        },
+      ],
+      flow: domain === "script" ? { sequence: [step] } : { actions: [step] },
+    } as FreshDraft["recipe"];
+    draft.thingValues = thingValues;
+    return draft;
+  }
+
+  it("a required value the automation lacks: the note says it, with the lock's reason", () => {
+    expect(setUp(unsaved("automation")).get("[data-own-save]").attributes("note")).toBe(
+      "Nach dem Speichern lässt sich „Abend“ so nicht umstellen: Der Blueprint fehlt ein Pflichtwert, den „Abend“ nicht hat. So würde sie stillstehen.",
+    );
+  });
+
+  it("an empty value of a script: its own words", () => {
+    expect(
+      setUp(unsaved("script", { titel: "" }))
+        .get("[data-own-save]")
+        .attributes("note"),
+    ).toBe(
+      "Nach dem Speichern lässt sich „Abend“ so nicht umstellen: Ein Pflichtwert der Blueprint ist bei „Abend“ leer, und leer zählt als fehlend. So würde es stillstehen.",
+    );
+  });
+
+  it("nothing missing: the note says the automation stays as it is; saving stays allowed", () => {
+    const wrapper = setUp(unsaved("automation", { titel: "Hallo" }), { titel: "Hallo" });
+    const footer = wrapper.get("[data-own-save]");
+    expect(footer.attributes("note")).toBe("„Abend“ bleibt, wie sie ist.");
+    expect(setUp(unsaved("automation")).get("[data-own-save]").attributes("blocked-by")).toBe(
+      undefined,
     );
   });
 });

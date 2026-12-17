@@ -528,10 +528,17 @@ describe("an empty value of the automation is its own, not missing (counter-revi
     });
   });
 
-  it("nothing saved yet: nothing to check", async () => {
+  it("before saving: the same check, so the save line can say it first (G14 review, H3)", async () => {
     const { own, draft } = await saved();
     draft.savedAs = null;
+    const key = own.setMode(draft, { fixed: titleAt("actions.0.data.title") }, "required") ?? "?";
+
     expect(ownAdoptCheck(draft, own.adoptValues)).toEqual({
+      isSame: false,
+      missing: [key],
+      isEmpty: true,
+    });
+    expect(ownAdoptCheck(null, own.adoptValues)).toEqual({
       isSame: false,
       missing: [],
       isEmpty: false,
