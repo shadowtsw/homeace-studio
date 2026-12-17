@@ -927,7 +927,8 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   from an ingredient that had the key before; required, that locks the button like any missing one. An empty value of the automation is kept as its own, but not sent: the backend
   counts an empty value as none (`cleanValues`), so `adoptValues` leaves it out too and a required
   one locks the button, with its own sentence (`adoptEmpty`: empty in the automation, not missing
-  in it; `ownAdoptCheck` answers `isEmpty`, counter-review G1 side point). Optional, the default
+  in it; `ownAdoptCheck` answers `isEmpty`, counter-review G1 side point). Both sentences have a
+  form for an automation and one for a script, like `adopt` and `adoptTitle` (G14 review, H4). Optional, the default
   fills in, and the dialog says when that runs differently. Other
   automations are not switched from a menu; they are made anew from the blueprint. The backend holds
   the same line: `POST /own` keeps the flow it was made from (`fromEntityId` in the history) and

@@ -208,12 +208,11 @@ async function save(): Promise<void> {
 /** Before switching: does the automation run exactly as before, and is nothing missing? */
 const adoptCheck = computed(() => ownAdoptCheck(current.value, own.adoptValues));
 
-/** A value the automation has empty is no value either: said as such (counter-review G1). */
-const adoptMissingText = computed(() =>
-  t(adoptCheck.value.isEmpty ? "blueprints.own.adoptEmpty" : "blueprints.own.adoptMissing", {
-    name: current.value?.from.name ?? "",
-  }),
-);
+/** An empty value is no value either: said as such (counter-review G1); a script's words (H4). */
+const adoptMissingText = computed(() => {
+  const what = adoptCheck.value.isEmpty ? "adoptEmpty" : "adoptMissing";
+  return t(`blueprints.own.${what}.${kind.value}`, { name: current.value?.from.name ?? "" });
+});
 /** "Umstellen" while a required value is missing: dimmed, a click says why (Fund 19). */
 const adoptBlocked = useBlockedReason(() =>
   adoptCheck.value.missing.length > 0 ? adoptMissingText.value : null,

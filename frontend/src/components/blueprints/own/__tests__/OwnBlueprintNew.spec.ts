@@ -179,6 +179,19 @@ describe("OwnBlueprintNew: a required value the automation has empty (counter-re
     );
   });
 
+  it("a script has its own words (G14 review, H4)", () => {
+    const missing = withTitle({});
+    missing.from = { ...missing.from, domain: "script" };
+    expect(setUp(missing).get("[data-own-adopt]").attributes("title")).toBe(
+      "Der Blueprint fehlt ein Pflichtwert, den „Abend“ nicht hat. So würde es stillstehen.",
+    );
+    const empty = withTitle({ titel: "" });
+    empty.from = { ...empty.from, domain: "script" };
+    expect(setUp(empty).get("[data-own-adopt]").attributes("title")).toBe(
+      "Ein Pflichtwert der Blueprint ist bei „Abend“ leer, und leer zählt als fehlend. So würde es stillstehen.",
+    );
+  });
+
   it("no value in the automation (a step of the new blueprint): the sentence as before", () => {
     const button = setUp(withTitle({})).get("[data-own-adopt]");
     expect(button.attributes("title")).toBe(

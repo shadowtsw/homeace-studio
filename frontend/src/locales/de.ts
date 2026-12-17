@@ -1981,10 +1981,18 @@ export default {
         "„{name}“ läuft danach aus der Blueprint, genau wie jetzt. Name, Erklärung, Bereich, Labels und Ordner bleiben. Der Stand davor wird als Version gesichert.",
       adoptDifferent:
         "Achtung: Mit der Blueprint läuft „{name}“ danach anders als jetzt. Name, Erklärung, Bereich, Labels und Ordner bleiben. Der Stand davor wird als Version gesichert.",
-      adoptMissing:
-        "Der Blueprint fehlt ein Pflichtwert, den „{name}“ nicht hat. So würde sie stillstehen.",
-      adoptEmpty:
-        "Ein Pflichtwert der Blueprint ist bei „{name}“ leer, und leer zählt als fehlend. So würde sie stillstehen.",
+      adoptMissing: {
+        automation:
+          "Der Blueprint fehlt ein Pflichtwert, den „{name}“ nicht hat. So würde sie stillstehen.",
+        script:
+          "Der Blueprint fehlt ein Pflichtwert, den „{name}“ nicht hat. So würde es stillstehen.",
+      },
+      adoptEmpty: {
+        automation:
+          "Ein Pflichtwert der Blueprint ist bei „{name}“ leer, und leer zählt als fehlend. So würde sie stillstehen.",
+        script:
+          "Ein Pflichtwert der Blueprint ist bei „{name}“ leer, und leer zählt als fehlend. So würde es stillstehen.",
+      },
       adoptDone: "„{name}“ läuft jetzt aus der Blueprint. Der Stand davor liegt im Verlauf.",
       adoptFailed: "Umstellen hat nicht geklappt. „{name}“ ist unverändert.",
       valueMissing: "Wert fehlt",

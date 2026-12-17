@@ -1959,10 +1959,18 @@ const en: MessageSchema = {
         "“{name}” then runs from the blueprint, exactly as now. Name, description, area, labels and folder stay. The state before is kept as a version.",
       adoptDifferent:
         "Careful: with the blueprint, “{name}” then runs differently from now. Name, description, area, labels and folder stay. The state before is kept as a version.",
-      adoptMissing:
-        "The blueprint needs a required value that “{name}” doesn't have. It would stand still.",
-      adoptEmpty:
-        "A required value of the blueprint is empty in “{name}”, and empty counts as missing. It would stand still.",
+      adoptMissing: {
+        automation:
+          "The blueprint needs a required value that “{name}” doesn't have. It would stand still.",
+        script:
+          "The blueprint needs a required value that “{name}” doesn't have. It would stand still.",
+      },
+      adoptEmpty: {
+        automation:
+          "A required value of the blueprint is empty in “{name}”, and empty counts as missing. It would stand still.",
+        script:
+          "A required value of the blueprint is empty in “{name}”, and empty counts as missing. It would stand still.",
+      },
       adoptDone: "“{name}” now runs from the blueprint. The state before is in the history.",
       adoptFailed: "Switching didn't work. “{name}” is unchanged.",
       valueMissing: "Value missing",

@@ -2002,10 +2002,18 @@ const fr: MessageSchema = {
         "« {name} » fonctionnera ensuite à partir du blueprint, exactement comme maintenant. Le nom, la description, la pièce, les labels et le dossier restent. L'état d'avant est conservé comme version.",
       adoptDifferent:
         "Attention : avec le blueprint, « {name} » fonctionnera ensuite autrement qu'aujourd'hui. Le nom, la description, la pièce, les labels et le dossier restent. L'état d'avant est conservé comme version.",
-      adoptMissing:
-        "Le blueprint demande une valeur obligatoire que « {name} » n'a pas. Elle serait à l'arrêt.",
-      adoptEmpty:
-        "Une valeur obligatoire du blueprint est vide dans « {name} », et vide compte comme manquant. Elle serait à l'arrêt.",
+      adoptMissing: {
+        automation:
+          "Le blueprint demande une valeur obligatoire que « {name} » n'a pas. Elle serait à l'arrêt.",
+        script:
+          "Le blueprint demande une valeur obligatoire que « {name} » n'a pas. Il serait à l'arrêt.",
+      },
+      adoptEmpty: {
+        automation:
+          "Une valeur obligatoire du blueprint est vide dans « {name} », et une valeur vide compte comme manquante. Elle serait à l'arrêt.",
+        script:
+          "Une valeur obligatoire du blueprint est vide dans « {name} », et une valeur vide compte comme manquante. Il serait à l'arrêt.",
+      },
       adoptDone:
         "« {name} » fonctionne maintenant à partir du blueprint. L'état d'avant est dans l'historique.",
       adoptFailed: "Le passage n'a pas fonctionné. « {name} » est inchangée.",
