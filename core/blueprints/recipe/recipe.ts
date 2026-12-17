@@ -9,7 +9,7 @@ import {
   type FieldKind,
   type Selector,
 } from "../import/blueprintFormat";
-import { ENTITY_ID, ENTITY_ID_IN_QUOTES, SHARED_ENTITIES } from "../../entityId";
+import { ENTITY_ID, ENTITY_ID_IN_QUOTES, SHARED_ENTITIES, THING_KEYS } from "../../entityId";
 import { entityIdsAsValue } from "../form/entityValues";
 import { addBridges, bridgesIn, isJinjaName, useVariableForEntity } from "../import/formulas";
 import { readBlueprint } from "../import/readBlueprint";
@@ -479,12 +479,6 @@ export type ThingFound = {
 
 /** A domain or integration as HA writes it (`light`, `binary_sensor`, `mobile_app`). */
 const DOMAIN = /^[a-z0-9_]+$/;
-/** Keys whose value names one thing of the home. */
-const THING_KEYS: Record<string, ThingFound["kind"]> = {
-  entity_id: "entity",
-  device_id: "device",
-  area_id: "area",
-};
 /** An entity registry ID (32 hex): device blocks may name their entity this way. */
 export const REGISTRY_ID = /^[0-9a-f]{32}$/;
 
@@ -583,7 +577,7 @@ export function thingsIn(flow: Raw): ThingFound[] {
       add("entity", value, path);
       return false;
     }
-    const kind = THING_KEYS[key];
+    const kind = THING_KEYS.get(key);
     if (!kind || !isThingValue(value, kind)) return;
     add(kind, value, path);
     if (kind === "device") addDeviceFilter(found.get(`device:${JSON.stringify(value)}`), path);

@@ -41,3 +41,18 @@ export const SERVICE_NAME = /^[a-z0-9_]+\.[a-z0-9_]+$/;
  * home zone.
  */
 export const SHARED_ENTITIES: ReadonlySet<string> = new Set(["sun.sun", "zone.home"]);
+
+type ThingKeyKind = "entity" | "device" | "area";
+
+/**
+ * Keys whose value names one thing of the home. `zone` (zone trigger and condition) and `scene`
+ * (the short step `- scene: scene.x`) name an entity too (counter-review G6: they stayed fixed
+ * without a word). A map: a key like `constructor` in a flow is none.
+ */
+export const THING_KEYS: ReadonlyMap<string, ThingKeyKind> = new Map<string, ThingKeyKind>([
+  ["entity_id", "entity"],
+  ["device_id", "device"],
+  ["area_id", "area"],
+  ["zone", "entity"],
+  ["scene", "entity"],
+]);
