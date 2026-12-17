@@ -197,7 +197,7 @@ const flowView = ref<InstanceType<typeof FlowView> | null>(null);
 /** The marked fixed value (its path); never together with a marked ingredient. */
 const markedFixed = ref<string | null>(null);
 /** The window at a tile (`in:<key>` or `fx:<path>`); it follows its tile into another group. */
-const { tileWindow, openWindowAt } = useTileWindow({
+const { tileWindow, openWindowAt, showTileAt } = useTileWindow({
   root,
   reveal: (id) => card.value?.reveal(id),
 });
@@ -291,9 +291,8 @@ function goTo(target: ShareTarget): void {
   }
 }
 
-function isFixedMissing(path: string): boolean {
-  return props.draft?.missing.includes(path) ?? false;
-}
+/** A fixed value of the draft that still has no value. */
+const isFixedMissing = (path: string): boolean => props.draft?.missing.includes(path) ?? false;
 
 // Another blueprint: nothing stays marked
 watch(
@@ -322,6 +321,7 @@ const {
   markedFixed,
   tileWindow,
   openWindowAt,
+  showTileAt,
   isFixedMissing,
 });
 

@@ -41,8 +41,9 @@ export type RecipePlacesOptions = {
   marked: Ref<string | null>;
   markedFixed: Ref<string | null>;
   tileWindow: Ref<TileWindow | null>;
-  /** Opens the window at the tile of a place, once the card shows it. */
+  /** Opens the window at the tile of a place, or only shows the tile; once the card shows it. */
   openWindowAt: (id: string, options?: { isNameFocused?: boolean }) => void;
+  showTileAt: (id: string) => void;
   isFixedMissing: (path: string) => boolean;
 };
 
@@ -67,6 +68,7 @@ export function useRecipePlaces({
   markedFixed,
   tileWindow,
   openWindowAt,
+  showTileAt,
   isFixedMissing,
 }: RecipePlacesOptions) {
   const { t } = useI18n();
@@ -117,15 +119,17 @@ export function useRecipePlaces({
     const [first] = placesOf(current.recipe, key);
     const isWindowHere = tileWindow.value?.id === id;
     own.setMode(current, { key }, mode);
-    // Its open window follows the tile into the new group, Fest too (Fund 35); another tile's stays
+    // Its open window follows the tile into the new group, Fest too; without one the tile is shown
+    // there (its group opens). Another tile's window stays (Fund 35)
     if (mode !== PLACE_MODE.fixed) {
-      if (isWindowHere) openWindowAt(id);
+      (isWindowHere ? openWindowAt : showTileAt)(id);
       return;
     }
     marked.value = null;
     markedFixed.value = first ?? null;
     // A fixed value without a value gets its window too, so it can be given right away
     if (first && (isWindowHere || isFixedMissing(first))) openWindowAt(placeId.fixed(first));
+    else if (first) showTileAt(placeId.fixed(first));
     else if (isWindowHere) tileWindow.value = null;
   }
 
@@ -353,13 +357,9 @@ export function useRecipePlaces({
       onPick: (picked: string) => {
         contextMenu.close();
         if (picked === "edit") {
-          if (placeId.isIngredient(id)) {
-            marked.value = placeId.keyOf(id);
-            markedFixed.value = null;
-          } else {
-            marked.value = null;
-            markedFixed.value = placeId.keyOf(id);
-          }
+          const isIngredient = placeId.isIngredient(id);
+          marked.value = isIngredient ? placeId.keyOf(id) : null;
+          markedFixed.value = isIngredient ? null : placeId.keyOf(id);
           openWindowAt(id);
           return;
         }

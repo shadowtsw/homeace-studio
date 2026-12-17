@@ -327,7 +327,8 @@ works the same way everywhere in HomeAce, so what users learn in one place carri
   the page, or hidden in a folded group) leaves the panel where it was, never at 0,0; the page closes it
   when its thing is gone. A page that draws the element anew elsewhere hangs the panel at the new one
   the same way it opens it (recipe page: `useTileWindow.openWindowAt` opens the folded group, brings
-  the tile into view, hangs the window there). The other popups measure their element once when they
+  the tile into view, hangs the window there; `showTileAt` does the same for a tile moved without its
+  window, moving the page only when the tile is out of view). The other popups measure their element once when they
   open (the label and icon pickers again for their own field) and so never from a gone one (inventory
   2026-12-17: `QuickMenu`, `EntityPickButton`, `FolderPathField`, `SceneDevicePicker`,
   `ListScopeTabs`, `LabelPicker`, `IconPicker`). Tests: `useAnchoredPlacement.spec.ts`,

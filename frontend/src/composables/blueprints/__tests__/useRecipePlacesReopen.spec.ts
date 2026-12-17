@@ -66,6 +66,7 @@ function setup(draft: OwnDraft) {
         markedFixed: ref<string | null>(null),
         tileWindow: ref<TileWindow | null>(null),
         openWindowAt: () => undefined,
+        showTileAt: () => undefined,
         isFixedMissing: () => false,
       });
       return () => null;

@@ -10,6 +10,7 @@ import de from "@/locales/de";
 import type { OwnDraft } from "@/stores/ownBlueprintStore";
 import type { DeviceWords } from "@/types/editor";
 import { placeMenu } from "@/utils/blueprints/placeMenu";
+import { scrollToPlace } from "@/utils/scrollToPlace";
 
 import IngredientWindow from "../IngredientWindow.vue";
 import RecipeView from "../RecipeView.vue";
@@ -18,6 +19,11 @@ vi.mock("@/services/editorService", async (original) => ({
   ...(await original<object>()),
   fetchCatalog: vi.fn<() => Promise<never>>(() => new Promise(() => {})),
   fetchDeviceWords: vi.fn<() => Promise<DeviceWords>>(() => Promise.resolve({})),
+}));
+// jsdom lays nothing out: the test sees how the page is asked to move, not where it ends up
+vi.mock("@/utils/scrollToPlace", async (original) => ({
+  ...(await original<object>()),
+  scrollToPlace: vi.fn<() => void>(),
 }));
 
 const thing = (key: string, role: "required" | "optional") =>
@@ -93,6 +99,7 @@ function mountPage(draft: OwnDraft) {
 
 const plugFold = () =>
   document.querySelector<HTMLElement>('[data-recipe-zone="optional"] .recipe-card__fold');
+const fixedFold = () => document.querySelector<HTMLElement>("[data-recipe-fixed]");
 const windowAnchor = (wrapper: ReturnType<typeof mountPage>) =>
   wrapper.findComponent(IngredientWindow).props("anchor");
 
@@ -174,5 +181,55 @@ describe("the window of a tile follows it into another group (0.17.0, Fund 35)",
 
     expect(wrapper.findComponent(IngredientWindow).props("ingredient")?.key).toBe("dauer");
     expect(windowAnchor(wrapper)).toBe(own);
+    // The other tile still shows where it went (owner: "ja")
+    expect(plugFold()?.getAttribute("aria-expanded")).toBe("true");
+  });
+});
+
+describe("a tile changed without its window shows where it went (0.17.0, Fund 35, owner: ja)", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.mocked(scrollToPlace).mockClear();
+  });
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("Pflicht → Optional by its menu: the folded group opens, the page moves only if needed", async () => {
+    const wrapper = mountPage(ownDraft());
+    await flushPromises();
+    expect(plugFold()?.getAttribute("aria-expanded")).toBe("false");
+
+    placeMenu.value?.("in:taster")?.onPick("optional");
+    await flushPromises();
+
+    const moved = document.querySelector('[data-reorder-group="plug"] > [data-tile="taster"]');
+    expect(plugFold()?.getAttribute("aria-expanded")).toBe("true");
+    expect(moved).not.toBeNull();
+    expect(wrapper.findComponent(IngredientWindow).exists()).toBe(false);
+    expect(scrollToPlace).toHaveBeenCalledWith(moved, {
+      behavior: "instant",
+      isOnlyWhenHidden: true,
+    });
+  });
+
+  it("Optional → Fest by its menu: „Fest eingestellt“ opens, its tile is shown", async () => {
+    const wrapper = mountPage(ownDraft());
+    await flushPromises();
+    fixedFold()?.click();
+    await flushPromises();
+    expect(fixedFold()?.getAttribute("aria-expanded")).toBe("false");
+
+    placeMenu.value?.("in:dauer")?.onPick("fixed");
+    await flushPromises();
+
+    const fixedTile = document.querySelector('[data-fixed-tile="actions.0.delay"]');
+    expect(fixedFold()?.getAttribute("aria-expanded")).toBe("true");
+    expect(fixedTile).not.toBeNull();
+    expect(wrapper.findComponent(IngredientWindow).exists()).toBe(false);
+    expect(scrollToPlace).toHaveBeenCalledWith(fixedTile, {
+      behavior: "instant",
+      isOnlyWhenHidden: true,
+    });
   });
 });
