@@ -1,5 +1,6 @@
 import type { Component, InjectionKey, Ref } from "vue";
 
+import type { TileAppend } from "@/composables/blueprints/useSlotTileDrop";
 import type { Ingredient } from "@/core/blueprints/recipe/recipe";
 import type { ChipEdit } from "@/types/editor";
 
@@ -76,6 +77,11 @@ export const SLOT_STEPS: InjectionKey<SlotSteps> = Symbol("slotSteps");
 export type TilePlaces = {
   has: (key: string) => boolean;
   jump: (key: string) => void;
+  /**
+   * Filling in or changing values: the tile of a place for own steps takes the rows let go on it
+   * itself (`SlotTileChoices`, 0.17.0, Fund 36), so the flow neither opens nor moves.
+   */
+  registerEnd?: (key: string, append: TileAppend) => () => void;
 };
 
 export const TILE_PLACES: InjectionKey<TilePlaces> = Symbol("tilePlaces");

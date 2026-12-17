@@ -34,7 +34,7 @@ saves the whole config back to HA. No YAML in the UI.
 | Attributes by HA's name, and which to choose from | `composables/texts/useAttributeText.ts`, `composables/flow/useAttributeChoices.ts`, `utils/flow/hiddenAttributes.ts` |
 | Texts the converter needs | `composables/texts/useFlowTexts.ts` (`flow.titles`, `flow.labels`, `flow.choices` in the locales) |
 | Catalog, flow, drafts, save | `stores/editorStore.ts`, `services/editorService.ts`, `services/flowsService.ts` |
-| Dropping a plain entity from the list: signs, innermost list, "Wohin genau?", choices | `composables/dragDrop/useFlowEntityDrop.ts` (wired in `FlowView`), drag state in `composables/dragDrop/usePlainEntityDrag.ts` |
+| Dropping a plain entity from the list: signs, innermost list, "Wohin genau?", choices | `composables/dragDrop/useFlowEntityDrop.ts` (wired in `FlowView`); what the entity becomes and the new block at the end of its list in `composables/dragDrop/useEntityChoices.ts` (also used by the tile of a blueprint place, `SlotTileChoices`); drag state in `composables/dragDrop/usePlainEntityDrag.ts` |
 | Every list an entity can go into (sections, branches) | `utils/flow/dropTargets.ts` (`dropTargets`, `branchesOf`, `nextBlockId`) |
 | Moving a block by dragging or "Verschieben nach …" (0.17.0, Fund 14): zone, signs, line, menu; where it lands | `composables/dragDrop/useFlowBlockDrop.ts`, `useFlowDrops.ts` (one drop place with the entity drop), `utils/flow/moveBlock.ts` (`landingOf`) |
 | Entity + section → choices and the new block ("Bewegung erkannt", HA's "Einschalten") | `utils/flow/entityBlocks.ts` (`entityFit`) |
@@ -482,7 +482,7 @@ have nothing to check (`noCondition`).
   die anderen namen nicht kenne?"): the trigger's line ends with a link (`EventCheckLine`,
   `data-event-check-more`, class `.text-link` in `base.css`): "Weitere Taste prüfen …" once a value is
   checked, "Taste prüfen …" before ("Wert" instead of "Taste" unless the key is `button`). It opens the
-  same value menu as a drop (`useEventValuePicker`, shared with `useFlowEntityDrop`); the pick goes
+  same value menu as a drop (`useEventValuePicker`, shared with `useEntityChoices`); the pick goes
   through `planEventCheck` (one new Wenn / Dann, the same value twice flashes). Only in an editable
   flow, for the flow's own triggers of an entity that sends values and of exactly one kind (with
   several kinds a pick would add a trigger of its own); not in a blueprint place lane. The value window

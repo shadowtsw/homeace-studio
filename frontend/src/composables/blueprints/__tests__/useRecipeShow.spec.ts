@@ -13,14 +13,11 @@ const places: RecipePlace[] = [
   { key: "a", blockId: "actions.0" },
   { key: "b", blockId: "actions.1" },
   { key: "a", blockId: "actions.2.then.0" },
-  { key: "steps", blockId: "actions.3" },
-  { key: "steps", blockId: "actions.4", isLane: true },
 ];
 
 function setup() {
   document.body.innerHTML = `<div id="root"><div data-block-id="actions.0"></div>
-    <div data-block-id="actions.1"></div><div data-block-id="actions.2.then.0"></div>
-    <div data-block-id="actions.3"></div><div data-block-id="actions.4"></div></div>`;
+    <div data-block-id="actions.1"></div><div data-block-id="actions.2.then.0"></div></div>`;
   const marked = ref<string | null>("a");
   const markedFixed = ref<string | null>(null);
   const show = useRecipeShow({
@@ -49,46 +46,6 @@ describe("useRecipeShow", () => {
     await nextTick();
     expect(scrolledTo()).toEqual(["actions.1"]);
     expect(show.placeIndex.value).toBe(0);
-  });
-
-  it("shows the lane of a drop on its tile, unmarked and without moving (Fund 26, Fund 28)", async () => {
-    const { show, marked } = setup();
-    show.showIngredient("a");
-    await nextTick();
-    vi.mocked(scrollToPlace).mockClear();
-    // The first lane, not the formula above it; what is marked and current stays as it was
-    show.showForDrop("steps");
-    expect(show.shownBlock.value).toBe("actions.4");
-    expect(show.currentBlock.value).toBe("actions.0");
-    expect(marked.value).toBe("a");
-    await nextTick();
-    expect(scrolledTo()).toEqual([]);
-    show.showForDrop("gone");
-    expect(show.shownBlock.value).toBe("actions.0");
-  });
-
-  it("shows the drop's lane until the page points at something else", () => {
-    const { show, marked, markedFixed } = setup();
-    show.showForDrop("steps");
-    show.step(1);
-    expect(show.shownBlock.value).toBe(show.currentBlock.value);
-    show.showForDrop("steps");
-    show.pickedPlace({ key: "a", blockId: "actions.0" });
-    expect(show.shownBlock.value).toBe("actions.0");
-    show.showForDrop("steps");
-    show.forgetPlace();
-    expect(show.shownBlock.value).toBeNull();
-    show.showForDrop("steps");
-    marked.value = "b";
-    expect(show.shownBlock.value).toBeNull();
-    show.showForDrop("steps");
-    markedFixed.value = "p";
-    show.showFixed("p");
-    expect(show.shownBlock.value).toBe("actions.1");
-    markedFixed.value = null;
-    show.showForDrop("steps");
-    show.showStep("actions.0");
-    expect(show.shownBlock.value).toBe("actions.0");
   });
 
   it("knows no place for an ingredient the flow does not use, and does not jump", async () => {

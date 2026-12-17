@@ -156,14 +156,14 @@ const entityDrop = useFlowEntityDrop({
 });
 
 // A click on a row of the list column puts the entity at the end, like dropping it there (Fund 21);
-// so does letting go on the place's tile, its menu then at the tile (Fund 26)
+// the place's tile has its own end, so letting go there never moves the page (Fund 36)
 const blocksEl = ref<HTMLElement | null>(null);
 const lookups = useLookupsStore();
-const forgetEnd = fillStore.registerSlotEnd(props.slotKey, (entityId, anchor) => {
+const forgetEnd = fillStore.registerSlotEnd(props.slotKey, (entityId) => {
   const entity = lookups.entities.find((item) => item.entityId === entityId);
   const list = blocksEl.value;
   if (!entity || !list || !add.value) return;
-  entityDrop.appendTo({ entity, listKey: dropKey(add.value), list, anchor });
+  entityDrop.appendTo({ entity, listKey: dropKey(add.value), list });
 });
 onBeforeUnmount(forgetEnd);
 // Its own steps move within the place, by dragging or "Verschieben nach …" (0.17.0, Fund 14)

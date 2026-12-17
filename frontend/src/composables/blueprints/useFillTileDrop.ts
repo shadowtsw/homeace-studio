@@ -20,13 +20,15 @@ import {
   type TileDrop,
 } from "@/utils/blueprints/tileDrop";
 
-import { useSlotTileDrop, type TileDropPlaces } from "./useSlotTileDrop";
+import { useSlotTileDrop, type SlotTileDrop, type TileDropPlaces } from "./useSlotTileDrop";
 
 export type FillTileDrop = {
   /** For `v-drop-zone` on the tile of an ingredient. */
   zoneOf: (key: string) => DropZone;
   /** While a row is dragged: `is-drop-ok`, with `is-drop-over` under the pointer, or `is-drop-no`. */
   classOf: (key: string) => string;
+  /** For the tile of a place for own steps (`SlotTileChoices`, Fund 36): it takes its drops. */
+  registerEnd: SlotTileDrop["registerEnd"];
 };
 
 const DROP_TEXT = {
@@ -148,5 +150,5 @@ export function useFillTileDrop(places: TileDropPlaces): FillTileDrop {
     return overKey.value === key ? "is-drop-ok is-drop-over" : "is-drop-ok";
   }
 
-  return { zoneOf, classOf };
+  return { zoneOf, classOf, registerEnd: slotDrop.registerEnd };
 }

@@ -23,8 +23,8 @@ import { homeFactsOf, isPickable } from "@/utils/blueprints/fillValues";
 import { helperUseOf } from "@/utils/blueprints/helperValues";
 
 export type { YamlText };
-/** Puts an entity at the end of a place for own steps, its menu at `anchor` or the lane's "+". */
-export type SlotAppend = (entityId: string, anchor?: HTMLElement) => void;
+/** Puts an entity at the end of a place for own steps, its menu at the lane's "+". */
+export type SlotAppend = (entityId: string) => void;
 
 /** A new automation or script from a blueprint while it is filled in (0.17 scene A3). */
 export type BlueprintFill = {
@@ -296,7 +296,7 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
     );
   });
 
-  /** The places for own steps on the page (SlotLane) by key: the list and tiles reach them. */
+  /** The places for own steps on the page (SlotLane) by key: the list column reaches them. */
   const slotEnds = new Map<string, SlotAppend>();
   function registerSlotEnd(key: string, append: SlotAppend): () => void {
     slotEnds.set(key, append);
@@ -305,11 +305,11 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
     };
   }
 
-  /** A click on a row of a place's list or a drop on its tile: as dropping it at its end. */
-  function appendToSlot(key: string, entityId: string, anchor?: HTMLElement): boolean {
+  /** A click on a row of a place's list: as dropping it at its end (a tile has its own, Fund 36). */
+  function appendToSlot(key: string, entityId: string): boolean {
     const append = slotEnds.get(key);
     if (!append) return false;
-    append(entityId, anchor);
+    append(entityId);
     return true;
   }
 

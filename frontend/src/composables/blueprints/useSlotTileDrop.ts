@@ -1,4 +1,4 @@
-import { nextTick, type Ref } from "vue";
+import type { Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { useFlowDisplayOptions } from "@/composables/blueprints/useRecipeFlow";
@@ -14,8 +14,6 @@ import { hasLaneIn } from "@/utils/blueprints/slotLanes";
 import { slotTileAnswer } from "@/utils/blueprints/slotTileDrop";
 import { choiceText } from "@/utils/flow/entityChoices";
 
-/** How often a drop waits a moment for its place to show (the flow or a block around it folded). */
-const WAIT_FOR_PLACE_TICKS = 5;
 /** What a row of a list is dragged as: an entity, an entry, or a device. */
 const ROW_KINDS: ReadonlySet<string> = new Set([
   DRAG_KIND.entity,
@@ -27,26 +25,31 @@ const ROW_KINDS: ReadonlySet<string> = new Set([
 export type TileDropPlaces = {
   /** The places of the ingredients in the flow; a tile without a lane there takes nothing. */
   places: Readonly<Ref<readonly RecipePlace[]>>;
-  /** Shows the tile's lane for the view (a folded flow opens), without marking or moving. */
-  showForDrop: (key: string) => void;
 };
 
+/** The end of a place at its tile (`SlotTileChoices`): the choices open at `tile`, which flashes. */
+export type TileAppend = (entityId: string, tile: HTMLElement) => void;
+
 export type SlotTileDrop = {
-  /** The tile of a place for own steps: it hands drops to its lane, or says it has none. */
+  /** The tile of a place for own steps: it hands drops to its place, or says it has none. */
   isSlotTile: (key: string) => boolean;
   /** What letting go of `drag` on the tile does; null when the drag is not its business. */
   statusOf: (key: string, drag: Drag) => DropStatus | null;
   /** Let go on the tile: the place opens its choices at the tile; the list stays as it was. */
   drop: (key: string, drag: Drag, tile: HTMLElement) => void;
+  /** The tile of a place hands its drops to its end; the answer forgets it again. */
+  registerEnd: (key: string, append: TileAppend) => () => void;
 };
 
 /**
  * The tile of a place for own steps as a drop area (0.17.0, Fund 26), while filling in (A3) and in
  * the values of a finished entry (A4). It has no rules of its own: what it takes, why not and the
  * choices are those of its place (`slotTileAnswer`), and letting go is a click on the row of the
- * place's list (Fund 21): the place puts it at the end of its steps through its own menu.
+ * place's list (Fund 21): the place puts it at the end of its steps through its own menu. The page
+ * stays where it is (Fund 36): the menu opens at the tile, the step goes into the place's value
+ * whether its lane is shown or not, and the tile flashes with its new count.
  */
-export function useSlotTileDrop({ places, showForDrop }: TileDropPlaces): SlotTileDrop {
+export function useSlotTileDrop({ places }: TileDropPlaces): SlotTileDrop {
   const { t } = useI18n();
   const fillStore = useBlueprintFillStore();
   const plainDrag = usePlainEntityDrag();
@@ -97,23 +100,23 @@ export function useSlotTileDrop({ places, showForDrop }: TileDropPlaces): SlotTi
     return { text, isOk: true, isSingle: true };
   }
 
-  /** The place may need a moment to show: being current opens the flow and the blocks around it. */
-  async function appendWhenShown(key: string, entityId: string, tile: HTMLElement): Promise<void> {
-    for (let tick = 0; tick < WAIT_FOR_PLACE_TICKS; tick++) {
-      if (fillStore.appendToSlot(key, entityId, tile)) return;
-      await nextTick();
-    }
+  /** The tiles of the places on the page by key (`SlotTileChoices`). */
+  const ends = new Map<string, TileAppend>();
+  function registerEnd(key: string, append: TileAppend): () => void {
+    ends.set(key, append);
+    return () => {
+      if (ends.get(key) === append) ends.delete(key);
+    };
   }
 
   function drop(key: string, drag: Drag, tile: HTMLElement): void {
     const entity = plainDrag.dragged.value;
     plainDrag.markDrop();
     if (!entity || statusOf(key, drag)?.isOk !== true) return;
-    // As a drop into the lane itself: nothing is marked, the list stays as it was (Fund 28); a lane
-    // out of sight (folded flow or steps around it) shows for the view first
-    showForDrop(key);
-    void appendWhenShown(key, entity.entityId, tile);
+    // Nothing is marked, so the list stays as it was (Fund 28), and the flow neither opens nor
+    // moves: the tile's own end puts it in (Fund 36)
+    ends.get(key)?.(entity.entityId, tile);
   }
 
-  return { isSlotTile, statusOf, drop };
+  return { isSlotTile, statusOf, drop, registerEnd };
 }
