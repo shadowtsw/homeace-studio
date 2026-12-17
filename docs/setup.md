@@ -258,6 +258,11 @@ an update at once, so the images come first:
 The packages on ghcr.io must be public (GitHub → profile → Packages → package → Package settings → Change
 visibility).
 
+**Tutorial site.** Before every release, look at the workflow "Tutorial site checks"
+(`.github/workflows/site-checks.yml`) on the release commit. It only reports and never holds up a build, so a
+red run is easy to miss: when it is red, the tutorial page it names is fixed in the same release (owner
+2026-12-15, see [features/tutorial-site.md](features/tutorial-site.md)).
+
 ### Branches
 
 | Branch | Holds | Gets |

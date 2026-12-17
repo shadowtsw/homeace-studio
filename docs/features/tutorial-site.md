@@ -72,7 +72,7 @@ Lockfile with npm 10 like the app (`npx -y npm@10.9.9 install --package-lock-onl
 ## Publishing
 
 `pages.yml` runs only for a published Stable release or by hand (Run workflow on `main` or a tag `v*`,
-with the version); never on a push or a schedule. A version below 0.17.0 or a pre-release stops in the
+with the version); never on a push or a schedule. Today only the start by hand works (Pitfalls). A version below 0.17.0 or a pre-release stops in the
 first step. Job 1 (`contents: read` only) starts `ghcr.io/shadowtsw/homeace-studio-amd64:<version>` with
 `HOMEACE_DEMO=true`, restarts it before every clip (the demo keeps what a clip changes), films each clip
 with `recordings.mjs --site`, runs `check-site.mjs` and builds the site. Job 2 holds `pages: write` and
@@ -88,7 +88,7 @@ Actions are pinned by commit.
 - Match by the English texts of `en.ts` or by data attributes of the components. A renamed text breaks
   the clip, and the check fails the publishing run.
 - A clip with `waiting: "reason"` is not filmed and not expected on a page; `check-site.mjs` lists it.
-  Today: `share-blueprint-light` (the demo has no own blueprint with a fixed lamp).
+  Today: none (`share-blueprint-light` films the demo blueprint "Movie night" since 2026-12-16).
 - What the demo cannot show stays out of the clip and its label: no live button press (the demo fires
   no events), no *Like my HA* (it needs Home Assistant around the page).
 
@@ -99,6 +99,11 @@ Actions are pinned by commit.
   browser started (11.12.2026).
 - `en.ts` is imported by the data loader; it may only import types (`import type`), otherwise the site
   build would need the app's aliases.
+- `on: release` in `pages.yml` does not fire for our releases: `build-images.yml` creates the GitHub
+  release with `github.token`, and GitHub starts no workflow from events of that token (only
+  `workflow_dispatch` and `repository_dispatch` are exempt). GitHub also takes `pages.yml` from the
+  commit it runs on, so the site must be in the release commit; started by hand it runs on `main` or a
+  tag `v*` only (17.12.2026, the way to start it automatically is still open).
 
 ## Not built yet
 

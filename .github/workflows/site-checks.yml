@@ -1,6 +1,7 @@
 # The checks of the tutorial site (site/, docs/features/tutorial-site.md). Its own workflow on purpose:
 # build-images.yml calls checks.yml before every release, and a page that lags behind a renamed button
-# must not hold up an image (Leitstand 2026-12-15, until the owner decides).
+# must not hold up an image (owner 2026-12-15: it only reports; docs/setup.md → Releases says when to
+# look at it).
 name: Tutorial site checks
 
 on:
