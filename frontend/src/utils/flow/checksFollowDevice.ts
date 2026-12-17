@@ -14,8 +14,8 @@ export type DeviceSwap = {
   /** The event entity before and after. */
   from: string;
   to: string;
-  /** The value names ("button") the new entity is known to send. */
-  keys: readonly string[];
+  /** The value names ("button") the new entity is known to send; null when nothing is known. */
+  keys: readonly string[] | null;
 };
 
 /**
@@ -84,9 +84,10 @@ function moved({ condition, swap }: { condition: unknown; swap: DeviceSwap }): C
 
 /**
  * Does the new device surely never send this value (review N1)? Only when its value names are known,
- * this one is not among them, it is not the kind, and the value is no formula. In doubt the value
- * stays: a new dimmer of the same model that was never pressed keeps "up", and going back to the
- * first device gives the automation as it was.
+ * this one is not among them, it is not the kind, and the value is no formula. Known means it had
+ * events: a wall switch whose events bring no values at all is known to send none (review N2). In
+ * doubt the value stays: a new dimmer of the same model that was never pressed keeps "up", and going
+ * back to the first device gives the automation as it was.
  */
 function isSurelyGone({
   attribute,
@@ -95,9 +96,9 @@ function isSurelyGone({
 }: {
   attribute: string;
   state: unknown;
-  keys: readonly string[];
+  keys: readonly string[] | null;
 }): boolean {
   return (
-    keys.length > 0 && !keys.includes(attribute) && attribute !== EVENT_TYPE && !isTemplate(state)
+    keys !== null && !keys.includes(attribute) && attribute !== EVENT_TYPE && !isTemplate(state)
   );
 }

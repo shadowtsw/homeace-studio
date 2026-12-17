@@ -532,13 +532,18 @@ have nothing to check (`noCondition`).
   (`condition: state` with an attribute, directly in the `if` of a Wenn / Dann whose "Ausgelöst
   durch" asks for this trigger's ID alone) to the new one, a list of one stays a list. The value
   becomes empty only when the new device surely never sends it (review N1, `isSurelyGone`): its value
-  names are known (`keysOfEntity`: its last event, its history when read; `EntryFlowTab` hands them in
-  as `EventDevices.keysOf`), this one is not among them, it is not `event_type` (every event entity
-  has it) and the value is no formula. Then the chip says "Wert fehlt", as after "Wert selbst
-  eintragen" (another model: the dial sends `direction` and `speed`, no `button`). In doubt the value
-  stays: a new dimmer that was never pressed keeps "up", and a wrong pick and back gives the
-  automation as it was. Going back after an emptied value keeps it empty; "Verwerfen" brings HA's
-  back. It
+  names are known (`knownKeysOf` in `utils/flow/eventValues.ts`: its last event, its history when
+  read; `EntryFlowTab` hands them in as `EventDevices.keysOf`), this one is not among them, it is
+  not `event_type` (every event entity has it) and the value is no formula. Known means the device
+  had events: one whose events bring no values at all is known to send none, by the rule of Fund 18
+  (review N2; a wall switch that only names its buttons, "2_short_release", gets an empty list, a
+  device before its first event gets null). Then the chip says "Wert fehlt", as after "Wert selbst
+  eintragen" (another model: the dial sends `direction` and `speed`, no `button`; the wall switch
+  sends nothing). In doubt the value stays: a new dimmer that was never pressed keeps "up", and a
+  wrong pick and back gives the automation as it was. Going back after an emptied value keeps it
+  empty; "Verwerfen" brings HA's back. Pitfall: like Fund 18, only the last event counts until the
+  history is read, so a device whose last event was a kind without values counts as sending none.
+  It
   follows whether the ID is HomeAce's or the user's and whether a formula keeps the ID; it moves
   nothing for an ID another trigger shares, a trigger without ID, several entities, other
   conditions, checks inside "und"/"oder", a Wenn / Dann that also asks for another ID, or choose.

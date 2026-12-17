@@ -9,6 +9,7 @@ type Config = Record<string, unknown>;
 const HALL = "event.hall_dimmer_action";
 const BATH = "event.bath_dimmer_action";
 const DIAL = "event.hall_dial_action";
+const HALLWAY = "event.hallway_switch_action";
 const HALL_ID = "Hall dimmer · press";
 const BATH_ID = "Bath dimmer · press";
 
@@ -16,15 +17,18 @@ const NAMES: Record<string, string> = {
   [HALL]: "Hall dimmer",
   [BATH]: "Bath dimmer",
   [DIAL]: "Hall dial",
+  [HALLWAY]: "Hallway switch",
 };
 const KEYS: Record<string, string[]> = {
   [HALL]: ["button"],
   [BATH]: ["button"],
   [DIAL]: ["direction", "speed"],
+  // Its events bring no values at all (review N2)
+  [HALLWAY]: [],
 };
 const devices: EventDevices = {
   nameOf: (entityId) => NAMES[entityId] ?? null,
-  keysOf: (entityId) => KEYS[entityId] ?? [],
+  keysOf: (entityId) => KEYS[entityId] ?? null,
 };
 
 const trigger = (id?: string, entityId: unknown = HALL) => ({
@@ -237,5 +241,37 @@ describe("applyEditorChange: a value empties only when the new device surely lac
 
       expect(back).toEqual(config);
     }
+  });
+});
+
+describe("applyEditorChange: a device whose events bring no values is known too (review N2)", () => {
+  const HALLWAY_ID = "Hallway switch · press";
+
+  it("leaves the value empty („Wert fehlt“) on a wall switch that only names its buttons", () => {
+    const after = applyEditorChange({ config: automation(), change: toDevice(HALLWAY), devices });
+
+    expect(ifOf(after, 0)).toEqual([asks(HALLWAY_ID), value("", HALLWAY)]);
+    expect(ifOf(after, 1)).toEqual([asks(HALLWAY_ID), value("", HALLWAY)]);
+  });
+
+  it("keeps a check of the kind and a formula there, as everywhere", () => {
+    const kind = { condition: "state", entity_id: HALL, attribute: "event_type", state: "hold" };
+    const formula = value("{{ states('input_text.hall_button') }}");
+    const config = automation({
+      actions: [ifThen([asks(HALL_ID), kind]), ifThen([asks(HALL_ID), formula])],
+    });
+
+    const after = applyEditorChange({ config, change: toDevice(HALLWAY), devices });
+
+    expect(ifOf(after, 0)).toEqual([asks(HALLWAY_ID), { ...kind, entity_id: HALLWAY }]);
+    expect(ifOf(after, 1)).toEqual([asks(HALLWAY_ID), { ...formula, entity_id: HALLWAY }]);
+  });
+
+  it("stays empty on the way back, like after the dial: „Verwerfen“ brings HA's back", () => {
+    const there = applyEditorChange({ config: automation(), change: toDevice(HALLWAY), devices });
+
+    const back = applyEditorChange({ config: there, change: toDevice(HALL), devices });
+
+    expect(ifOf(back)).toEqual([asks(HALL_ID), value("", HALL)]);
   });
 });

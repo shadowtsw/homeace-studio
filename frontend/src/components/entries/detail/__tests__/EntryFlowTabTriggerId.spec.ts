@@ -94,15 +94,17 @@ describe("EntryFlowTab: what a trigger ID HomeAce gave needs (0.17.0, Fund 33)",
     expect(JSON.stringify(editor.editedFlow?.config)).not.toContain(OWN);
   });
 
-  it.each<{ sends?: Record<string, string>; state: string }>([
-    { sends: { button: "on" }, state: "up" },
+  it.each<{ last?: string; sends?: Record<string, string>; state: string }>([
+    { last: "press", sends: { button: "on" }, state: "up" },
     // Known to send other names only: surely no button (review N1)
-    { sends: { direction: "right" }, state: "" },
-    // Nothing known of it yet: the value stays
-    { sends: undefined, state: "up" },
+    { last: "rotate", sends: { direction: "right" }, state: "" },
+    // Its events bring no values at all, like a wall switch: surely no button (review N2)
+    { last: "2_short_release", sends: undefined, state: "" },
+    // Nothing known of it yet, no event so far: the value stays
+    { last: undefined, sends: undefined, state: "up" },
   ])(
-    "hands the value names in: the check empties only where the device surely lacks it ($state)",
-    async ({ sends, state }) => {
+    "hands the value names in: the check empties only where the device surely lacks it ($last)",
+    async ({ last, sends, state }) => {
       const editor = useEditorStore();
       const asks = { condition: "trigger", id: OWN };
       const press = {
@@ -114,7 +116,7 @@ describe("EntryFlowTab: what a trigger ID HomeAce gave needs (0.17.0, Fund 33)",
       // oxlint-disable-next-line unicorn/no-thenable
       const actions = [{ if: [asks, { ...press, state: "up" }], then: [] }];
       const bath = entity("event.bath_dimmer_action", "Bath dimmer");
-      useLookupsStore().entities = [{ ...bath, eventValues: sends }];
+      useLookupsStore().entities = [{ ...bath, eventType: last, eventValues: sends }];
       editor.flow = { ...flow, config: { ...flow.config, variables: {}, actions } };
 
       await mountTab().find("button").trigger("click");

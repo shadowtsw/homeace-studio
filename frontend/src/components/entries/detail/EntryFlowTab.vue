@@ -50,7 +50,7 @@ import { useMessagesStore } from "@/stores/messagesStore";
 import { useTracesStore } from "@/stores/tracesStore";
 import type { DisplayFlow, EditorCatalog } from "@/types/editor";
 import type { Entry } from "@/types/entry";
-import { keysOfEntity } from "@/utils/flow/eventValues";
+import { knownKeysOf } from "@/utils/flow/eventValues";
 import { idNameOf, templatesOf } from "@/utils/flow/ownTriggerIds";
 import type { EventDevices } from "@/utils/flow/triggerIdFollow";
 import { runStatesFor } from "@/utils/runs/runStates";
@@ -99,7 +99,7 @@ const devices: EventDevices = {
   },
   keysOf: (entityId) => {
     const entity = entityAt(entityId);
-    return entity ? keysOfEntity({ entity, history: eventValues.historyOf(entityId) }) : [];
+    return entity ? knownKeysOf({ entity, history: eventValues.historyOf(entityId) }) : null;
   },
 };
 provide(

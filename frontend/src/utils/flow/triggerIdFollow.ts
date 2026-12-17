@@ -23,8 +23,11 @@ type Config = Record<string, unknown>;
 export type EventDevices = {
   /** The name an entity gives a trigger ID (`idNameOf`); null when HA does not know it. */
   nameOf: (entityId: string) => string | null;
-  /** The value names it is known to send ("button"): its last event's, its history's when read. */
-  keysOf: (entityId: string) => readonly string[];
+  /**
+   * The value names it is known to send ("button"): its last event's, its history's when read;
+   * empty when its events bring none, null before its first event (`knownKeysOf`).
+   */
+  keysOf: (entityId: string) => readonly string[] | null;
 };
 type TriggerIdNameOf = EventDevices["nameOf"];
 
