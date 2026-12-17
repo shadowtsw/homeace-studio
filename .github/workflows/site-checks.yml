@@ -29,5 +29,5 @@ jobs:
       # Every <Clip> on a page of site/ has a script in scripts/recordings/ and every script is used;
       # every italic word on a page is a text of en.ts, so a renamed button shows up here and not on
       # the public site (scripts/check-site.mjs).
-      - run: node --test scripts/check-site.test.mjs
+      - run: node --test scripts/check-site.test.mjs scripts/pages-version.test.mjs
       - run: node scripts/check-site.mjs

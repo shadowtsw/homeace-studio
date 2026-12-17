@@ -1,18 +1,26 @@
 # The tutorial site on GitHub Pages (docs/features/tutorial-site.md).
 #
-# Runs only for a Stable release or by hand, never on a push or a schedule. Job 1 starts the demo
-# image of that version, films every clip fresh (scripts/recordings.mjs --site) and builds the site,
-# without any right to publish. Job 2 publishes what job 1 built and holds only the Pages rights. If
-# one clip fails, nothing is published. The clips never go into git.
+# Starts on its own after a Stable release: when "Build app images" finished a run of a push to main
+# successfully. That run creates the GitHub release with github.token, and GitHub starts no workflow
+# from such an event, so `on: release` would never fire. Job 1 (scripts/pages-version.mjs) decides:
+# only a run of this repository's main whose version has a Stable GitHub release goes on, anything else
+# ends quietly. Job 2 checks out the tag of that version, starts its demo image, films every clip fresh
+# (scripts/recordings.mjs --site) and builds the site, without any right to publish. Job 3 publishes
+# what job 2 built and holds only the Pages rights. If one clip fails, nothing is published. The clips
+# never go into git, and nothing from the other run (no artifact, no code of a pull request) is used.
 #
-# By hand: Actions → "Tutorial site" → Run workflow, on main or a tag v*, with the Stable version
-# (e.g. 0.17.0); the github-pages environment refuses other refs.
+# The way out by hand: Actions → "Tutorial site" → Run workflow, on main or a tag v*, with the Stable
+# version (e.g. 0.17.0); the github-pages environment refuses other refs.
+#
+# "Build app images" is the key below: renaming that workflow silently stops the site.
 
 name: Tutorial site
 
 on:
-  release:
-    types: [published]
+  workflow_run:
+    workflows: ["Build app images"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       version:
@@ -26,34 +34,55 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  decide:
+    name: Which version, if any
+    # A first guard before a runner starts; scripts/pages-version.mjs checks all of it again (tested).
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      publish: ${{ steps.decide.outputs.publish }}
+      version: ${{ steps.decide.outputs.version }}
+    steps:
+      # The script of the default branch (workflow_run) or of the ref started by hand.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/pages-version.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: node scripts/pages-version.mjs
+
   build:
     name: Film the clips and build the site
-    # A Preview has no GitHub release; a release marked as pre-release is skipped all the same.
-    if: github.event_name == 'workflow_dispatch' || github.event.release.prerelease == false
+    needs: decide
+    if: needs.decide.outputs.publish == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
       contents: read
     env:
-      VERSION: ${{ github.event.release.tag_name || inputs.version }}
+      # X.Y.Z from 0.17.0 on, checked by scripts/pages-version.mjs
+      VERSION: ${{ needs.decide.outputs.version }}
       DEMO_URL: http://localhost:3100/
     steps:
-      # The site starts with Stable 0.17.0 (owner 2026-12-15): an older or a pre-release version
-      # stops here, before anything is filmed or built.
-      - name: Check the version
-        run: |
-          VERSION="${VERSION#v}"
-          if ! echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
-            echo "::error::Not a Stable version: $VERSION"; exit 1
-          fi
-          IFS=. read -r MAJOR MINOR PATCH <<< "$VERSION"
-          if [ "$MAJOR" -eq 0 ] && [ "$MINOR" -lt 17 ]; then
-            echo "::error::The tutorial site starts with 0.17.0, not $VERSION"; exit 1
-          fi
-          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-
+      # The released commit itself, so clips, pages and app belong to one version.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: refs/tags/v${{ needs.decide.outputs.version }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:

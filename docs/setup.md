@@ -261,7 +261,11 @@ visibility).
 **Tutorial site.** Before every release, look at the workflow "Tutorial site checks"
 (`.github/workflows/site-checks.yml`) on the release commit. It only reports and never holds up a build, so a
 red run is easy to miss: when it is red, the tutorial page it names is fixed in the same release (owner
-2026-12-15, see [features/tutorial-site.md](features/tutorial-site.md)).
+2026-12-15, see [features/tutorial-site.md](features/tutorial-site.md)). After a Stable release the workflow
+"Tutorial site" (`.github/workflows/pages.yml`) starts on its own once "Build app images" has finished on
+`main`, films the clips and publishes the site. When it has not started within about 15 minutes after the
+release, or turns red: Actions → Tutorial site → Run workflow, on the tag `v<version>`, with the version.
+Renaming "Build app images" silently stops the site.
 
 ### Branches
 

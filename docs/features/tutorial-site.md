@@ -17,7 +17,7 @@ the app and not part of the add-on image.
 | The clips | not in git: `site/public/clips/<name>.mp4` + `<name>.jpg`, recorded by `scripts/recordings.mjs --site` when the site is published |
 | Clip scripts, one file per area | `scripts/recordings/` (`index.mjs` lists them; `film.mjs` is the film kit: frames, drawn pointer, clicks, the app's pointer drag, typing, encoding) |
 | Clip ↔ script and italics ↔ `en.ts` | `scripts/check-site.mjs` (+ test), its own workflow `.github/workflows/site-checks.yml` (not in `checks.yml`, so it never holds up an image build) |
-| Publishing | `.github/workflows/pages.yml` |
+| Publishing | `.github/workflows/pages.yml`; which version, if any: `scripts/pages-version.mjs` (+ test) |
 
 ## Rules
 
@@ -71,13 +71,26 @@ Lockfile with npm 10 like the app (`npx -y npm@10.9.9 install --package-lock-onl
 
 ## Publishing
 
-`pages.yml` runs only for a published Stable release or by hand (Run workflow on `main` or a tag `v*`,
-with the version); never on a push or a schedule. Today only the start by hand works (Pitfalls). A version below 0.17.0 or a pre-release stops in the
-first step. Job 1 (`contents: read` only) starts `ghcr.io/shadowtsw/homeace-studio-amd64:<version>` with
-`HOMEACE_DEMO=true`, restarts it before every clip (the demo keeps what a clip changes), films each clip
-with `recordings.mjs --site`, runs `check-site.mjs` and builds the site. Job 2 holds `pages: write` and
-`id-token: write` in the environment `github-pages` and only publishes. One failing clip stops it all.
-Actions are pinned by commit.
+`pages.yml` starts on its own after a Stable release: when "Build app images" has finished a run of a
+push to `main` successfully (`on: workflow_run`). By hand it runs as a way out (Run workflow on `main` or
+a tag `v*`, with the version); never on a push or a schedule.
+
+1. **Decide** (`contents: read`): `scripts/pages-version.mjs` (with its test). After a build it goes on
+   only for a successful run of a push to `main` of this repository (the job's `if` checks that first);
+   the version comes from `homeace-studio/config.yaml` of that run's commit, and its GitHub release must
+   exist, neither a draft nor a pre-release, X.Y.Z from 0.17.0 on. Anything else ends quietly ("Nothing
+   to do"), because a successful run on `main` need not have published anything. By hand a wrong
+   version or one without such a release is an error.
+2. **Build** (`contents: read`): checks out the tag `v<version>`, starts
+   `ghcr.io/shadowtsw/homeace-studio-amd64:<version>` with `HOMEACE_DEMO=true`, restarts it before every
+   clip (the demo keeps what a clip changes), films each clip with `recordings.mjs --site`, runs
+   `check-site.mjs` and builds the site. Nothing from the build run is used: no artifact, no code of a
+   pull request.
+3. **Publish** holds `pages: write` and `id-token: write` in the environment `github-pages` and only
+   publishes.
+
+One failing clip stops it all: the first time the site stays offline, later the previous version stays
+online. The way out is the start by hand (docs/setup.md → Releases). Actions are pinned by commit.
 
 ## Clip scripts
 
@@ -107,11 +120,14 @@ Actions are pinned by commit.
   browser started (11.12.2026).
 - `en.ts` is imported by the data loader; it may only import types (`import type`), otherwise the site
   build would need the app's aliases.
-- `on: release` in `pages.yml` does not fire for our releases: `build-images.yml` creates the GitHub
-  release with `github.token`, and GitHub starts no workflow from events of that token (only
-  `workflow_dispatch` and `repository_dispatch` are exempt). GitHub also takes `pages.yml` from the
-  commit it runs on, so the site must be in the release commit; started by hand it runs on `main` or a
-  tag `v*` only (17.12.2026, the way to start it automatically is still open).
+- `on: release` would not fire for our releases: `build-images.yml` creates the GitHub release with
+  `github.token`, and GitHub starts no workflow from events of that token (only `workflow_dispatch` and
+  `repository_dispatch` are exempt). Hence `on: workflow_run` (17.12.2026, owner "Ja, automatisch").
+- `workflow_run` only fires when `pages.yml` is on the default branch `main`, so the site must be in
+  the release commit. It also fires for every completed run, failed ones included: the conclusion and
+  the other conditions are checked in the job's `if` and again in `pages-version.mjs`.
+- The name "Build app images" is the key in `pages.yml`: renaming that workflow silently stops the
+  site. Both files say so at the name.
 
 ## Not built yet
 
