@@ -1844,6 +1844,12 @@ const fr: MessageSchema = {
         automation: "Utilisé par 1 automatisation | Utilisé par {count} automatisations",
         script: "Utilisé par 1 script | Utilisé par {count} scripts",
       },
+      standStill: {
+        automation:
+          "Encore nécessaire à 1 automatisation à l'arrêt | Encore nécessaire à {count} automatisations à l'arrêt",
+        script:
+          "Encore nécessaire à 1 script à l'arrêt | Encore nécessaire à {count} scripts à l'arrêt",
+      },
     },
     link: "Depuis le blueprint : {name}",
     kind: { automation: "Automatisation", script: "Script" },
@@ -1953,6 +1959,10 @@ const fr: MessageSchema = {
       makeFailed: "Impossible d'en faire un blueprint.",
       makeKicker: "Nouveau blueprint personnel",
       noName: "Sans nom",
+      skipped: {
+        title: "Reste fixe :",
+        text: "{names}. Une formule le nomme d'une façon que HomeAce ne peut pas remplacer sans risque par un ingrédient, par exemple dans un commentaire. Ces endroits restent tels quels.",
+      },
       makeHint:
         "Les appareils sont déjà sous « Il vous faut », tout le reste sous « Fixé pour toutes ». Faites glisser un endroit dans un autre groupe ou cliquez dessus.",
       title: "Nom du blueprint",
@@ -1960,12 +1970,16 @@ const fr: MessageSchema = {
       optionalWord: "facultatif",
       author: "Auteur",
       authorHint: "Figure dans le fichier quand tu le partages. Reste vide si tu ne saisis rien.",
+      tagsStripped: "Enregistré sans balises HTML : « {text} »",
       source: "Source (lien)",
       sourcePlaceholder: "https://… (facultatif)",
       sourceHint: "Où les autres le trouvent, p. ex. ton GitHub. http ou https uniquement.",
       sourceStored: "Enregistré : {url} (sans utilisateur, requête ni fragment)",
       sourceInvalid: "La source doit être un lien commençant par http:// ou https://.",
-      stays: "« {name} » reste telle quelle.",
+      stays: {
+        automation: "« {name} » reste telle quelle.",
+        script: "« {name} » reste tel quel.",
+      },
       saveNew: "Enregistrer dans HA",
       savedNew: "Blueprint « {blueprint} » enregistré. « {name} » continue comme avant.",
       adopted: "« {name} » fonctionne maintenant à partir du blueprint.",
@@ -1991,11 +2005,30 @@ const fr: MessageSchema = {
         "« {name} » fonctionnera ensuite à partir du blueprint, exactement comme maintenant. Le nom, la description, la pièce, les labels et le dossier restent. L'état d'avant est conservé comme version.",
       adoptDifferent:
         "Attention : avec le blueprint, « {name} » fonctionnera ensuite autrement qu'aujourd'hui. Le nom, la description, la pièce, les labels et le dossier restent. L'état d'avant est conservé comme version.",
-      adoptMissing:
-        "Le blueprint demande une valeur obligatoire que « {name} » n'a pas. Elle serait à l'arrêt.",
+      adoptMissing: {
+        automation:
+          "Le blueprint demande une valeur obligatoire que « {name} » n'a pas. Elle serait à l'arrêt.",
+        script:
+          "Le blueprint demande une valeur obligatoire que « {name} » n'a pas. Il serait à l'arrêt.",
+      },
+      adoptEmpty: {
+        automation:
+          "Une valeur obligatoire du blueprint est vide dans « {name} », et une valeur vide compte comme manquante. Elle serait à l'arrêt.",
+        script:
+          "Une valeur obligatoire du blueprint est vide dans « {name} », et une valeur vide compte comme manquante. Il serait à l'arrêt.",
+      },
+      adoptLater: {
+        automation:
+          "Après l'enregistrement, « {name} » ne pourra pas être passée sur le blueprint ainsi : {reason}",
+        script:
+          "Après l'enregistrement, « {name} » ne pourra pas être passé sur le blueprint ainsi : {reason}",
+      },
       adoptDone:
         "« {name} » fonctionne maintenant à partir du blueprint. L'état d'avant est dans l'historique.",
-      adoptFailed: "Le passage n'a pas fonctionné. « {name} » est inchangée.",
+      adoptFailed: {
+        automation: "Le passage n'a pas fonctionné. « {name} » est inchangée.",
+        script: "Le passage n'a pas fonctionné. « {name} » est inchangé.",
+      },
       valueMissing: "Valeur manquante",
       modeLabel: "Comment cet endroit s'applique-t-il ?",
       value: "Valeur",
@@ -2013,6 +2046,8 @@ const fr: MessageSchema = {
       lockThing: "Les appareils restent ouverts : chaque automatisation branche le sien.",
       lockSlot: "Une place pour vos propres étapes reste ouverte.",
       lockFormula: "Une formule lit cette valeur, elle reste donc ouverte.",
+      lockDifferent:
+        "Ses endroits ont maintenant des valeurs différentes, et un ingrédient n'en a qu'une. Redonnez-leur la même valeur.",
       hintMissing:
         "La valeur manque encore. Renseignez-la, sinon l'enregistrement n'est pas possible.",
       hintOptional:
@@ -2068,6 +2103,14 @@ const fr: MessageSchema = {
           "Demande ensuite : laisser vide (standard) ou garder les étapes actuelles comme valeur par défaut",
         makeAll: "Faire des {count} étapes d’ici une seule place",
         makeAllSub: "Une place pour toute la branche",
+        lockParallel:
+          "Impossible ici : les étapes s’exécutent en même temps. Dans une place, elles s’exécuteraient l’une après l’autre.",
+        lockVariables:
+          "Impossible ici : cette étape définit une variable. Dans une place, elle ne vaudrait que là, pas pour les étapes suivantes.",
+        lockVariablesInner:
+          "Impossible ici : une étape à l’intérieur définit une variable. Dans une place, elle ne vaudrait que là, pas pour les étapes suivantes.",
+        lockVariablesAll:
+          "Impossible ici : une des étapes définit une variable. Dans une place, elle ne vaudrait que là, pas pour les étapes suivantes. | Impossible ici : {count} des étapes définissent des variables. Dans une place, elles ne vaudraient que là, pas pour les étapes suivantes.",
         askTitle: "Place « {name} »",
         askHeading: "Quand une automatisation n’y met rien",
         empty: "Laisser vide",
@@ -2076,6 +2119,7 @@ const fr: MessageSchema = {
         keepSub: "Laissée vide, elle reçoit {steps}",
         keepNo:
           "Impossible ici : les étapes utilisent {names}, et une valeur par défaut ne peut lire aucun ingrédient",
+        keepMissing: "Possible une fois la valeur fixée de ces étapes saisie",
         made: "« {name} » est maintenant une place pour vos propres étapes, comme ingrédient sous « {group} ».",
         madeEmpty: "Par défaut : vide, il ne s’y passe donc rien.",
         madeKeep: "Laissée vide, elle reçoit {steps}.",
@@ -2318,6 +2362,13 @@ const fr: MessageSchema = {
       copyUnused:
         "La version {number} n’est plus utilisée. Son fichier est encore dans Home Assistant.",
       removeCopy: "Supprimer le fichier",
+      restart: "Recommencer l’historique des versions",
+      restartTitle: "Recommencer l’historique des versions ?",
+      restartText:
+        "Le fichier endommagé reste à côté sous un nouveau nom, rien n’est supprimé. Le blueprint repart de son état actuel comme version 1 ; HomeAce n’affiche plus les anciennes versions ensuite. Les copies figées et les automatisations qui les utilisent continuent de fonctionner.",
+      restartConfirm: "Recommencer",
+      restarted: "Historique des versions recommencé. Le fichier endommagé est conservé à côté.",
+      restartedAlready: "Rien à faire : l'historique des versions a déjà été recommencé.",
       noUsers: "aucune automatisation",
       users: "1 automatisation | {count} automatisations",
       ownFile: "fichier propre {file}",
@@ -2345,6 +2396,8 @@ const fr: MessageSchema = {
         "Fichier supprimé. La version reste dans l’onglet « Versions ». | {count} fichiers supprimés. Les versions restent dans l’onglet « Versions ».",
       outsideChanged:
         "Le fichier a été modifié en dehors de HomeAce. Cet état est maintenant la version {outside}, ta modification devient la version {next}. Les automatisations qui restent sur la version précédente gardent la version {outside}.",
+      outsideUnreadable:
+        "Le fichier a été modifié en dehors de HomeAce et ne peut plus être lu. Enregistrer l'écrase ; cet état ne devient pas une version.",
       dropping:
         "À l’enregistrement, la version {numbers} disparaît, car toutes les versions ensemble deviennent trop volumineuses. Les versions sur lesquelles tourne une automatisation restent. | À l’enregistrement, les versions {numbers} disparaissent, car toutes les versions ensemble deviennent trop volumineuses. Les versions sur lesquelles tourne une automatisation restent.",
       trimmed:
@@ -2483,6 +2536,11 @@ const fr: MessageSchema = {
         "Un blueprint portant ce nom existe déjà. Enregistré comme copie, l’actuel reste tel quel.",
       ownSameName:
         "Un de vos propres blueprints porte le même nom. Celui-ci s’ajoute sous « Importés », le vôtre reste tel quel.",
+      cut: {
+        title: "Sans balises HTML.",
+        text: "Par sécurité, HomeAce reprend les noms et descriptions sans balises HTML, ici dans un texte. | Par sécurité, HomeAce reprend les noms et descriptions sans balises HTML, ici dans {count} textes.",
+        example: "Par exemple, « {before} » devient « {after} ».",
+      },
       source: {
         stored: "Enregistré comme source : {url} (sans utilisateur, requête ni fragment)",
         none: "Aucun lien source enregistré",
@@ -2544,6 +2602,8 @@ const fr: MessageSchema = {
         person: "Personne",
         zone: "Zone",
         phone: "Téléphone",
+        notify: "Service de notification personnel",
+        contact: "Contact (e-mail, numéro, ID de chat)",
         webhook: "ID de webhook",
         url: "Adresse",
         coordinates: "Coordonnées",

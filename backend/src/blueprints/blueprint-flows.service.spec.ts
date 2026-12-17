@@ -217,6 +217,66 @@ describe("BlueprintFlowsService", () => {
       service.changeValues({ entityId: "automation.terrace", values: { motion: MOTION } }),
     ).rejects.toBeInstanceOf(UnprocessableEntityException);
   });
+
+  it("checks the descriptions of own steps in a place again; HA's own and the blueprint's stay (finding 11)", async () => {
+    const { service, editor, flows } = setup();
+    const long = "x".repeat(101);
+    const base = { motion: MOTION, light: LIGHT };
+    const fieldsOf = (error: unknown) =>
+      ((error as BadRequestException).getResponse() as { fields: unknown }).fields;
+
+    // New: one line of at most 100 characters, as in a flow
+    const made = await errorOf(
+      service.create({
+        domain: "automation",
+        path: PATH,
+        name: "X",
+        values: {
+          ...base,
+          also_do: [
+            { delay: 1, alias: long },
+            { delay: 2, alias: "a\nb" },
+          ],
+        },
+      }),
+    );
+    expect(made).toBeInstanceOf(BadRequestException);
+    expect(fieldsOf(made)).toEqual([
+      { field: "values.also_do.0.alias", message: "MAX_LENGTH" },
+      { field: "values.also_do.1.alias", message: "INVALID_VALUE" },
+    ]);
+    expect(flows.create).not.toHaveBeenCalled();
+
+    // An alias in a value that is no place (an object) is no description
+    await service.create({
+      domain: "automation",
+      path: PATH,
+      name: "X",
+      values: { ...base, light_data: { alias: long } },
+    });
+    expect(flows.create).toHaveBeenCalledTimes(1);
+
+    // Changing: one HA already had stays, wherever it went; a changed one is checked
+    editor.getBlueprintUse.mockResolvedValue({
+      kind: "automation",
+      path: PATH,
+      input: { ...base, also_do: [{ delay: 1, alias: long }] },
+    });
+    await service.changeValues({
+      entityId: "automation.terrace",
+      values: { ...base, also_do: [{ delay: 3 }, { delay: 1, alias: long }] },
+    });
+    expect(editor.saveBlueprintInput).toHaveBeenCalledTimes(1);
+
+    const changed = await errorOf(
+      service.changeValues({
+        entityId: "automation.terrace",
+        values: { ...base, also_do: [{ delay: 1, alias: `${long}y` }] },
+      }),
+    );
+    expect(fieldsOf(changed)).toEqual([{ field: "values.also_do.0.alias", message: "MAX_LENGTH" }]);
+    expect(editor.saveBlueprintInput).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("demo HA and blueprint flows", () => {

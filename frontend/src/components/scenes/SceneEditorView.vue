@@ -45,13 +45,13 @@
 
       <!-- Plain entities from the list can be dropped here; they join with their current state. -->
       <div
+        v-drop-zone="entityDrop.zone"
         class="scene-editor__list"
         :class="{
           'scene-editor__list--drop-ok': entityDrop.sign.value?.isOk,
           'scene-editor__list--drop-no': entityDrop.sign.value && !entityDrop.sign.value.isOk,
           'scene-editor__list--drop-over': entityDrop.isDropOver.value,
         }"
-        v-drop-zone="entityDrop.zone"
       >
         <!-- Steps aside while the chip at the pointer says the same -->
         <span

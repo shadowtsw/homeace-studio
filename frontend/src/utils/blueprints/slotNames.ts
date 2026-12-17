@@ -22,6 +22,21 @@ export type SlotNameWords = {
   numbered: (options: { name: string; number: number }) => string;
 };
 
+type Translate = (key: string, values?: Record<string, unknown>) => string;
+
+/** The words of `slotNameFor` in the app's language. */
+export function slotNameWords(t: Translate): SlotNameWords {
+  return {
+    button: ({ number, press }) =>
+      t("blueprints.own.slot.name.button", {
+        number,
+        press: t(`blueprints.own.slot.name.press.${press}`),
+      }),
+    fallback: (number) => t("blueprints.own.slot.name.fallback", { number }),
+    numbered: ({ name, number }) => t("blueprints.own.sameName.numbered", { name, number }),
+  };
+}
+
 /**
  * The conditions a branch runs under: those of a Wenn (`if`) for its "Dann", those of a choose
  * option for its steps; none for "Sonst", the top level and other lists.

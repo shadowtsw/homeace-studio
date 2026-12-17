@@ -215,6 +215,10 @@ export const CATALOG_FR: Catalog = {
   BLUEPRINT_NOT_USED: "« {entityId} » n'est pas fait à partir d'un blueprint.",
   BLUEPRINT_VALUES_SAVED: "Valeurs enregistrées.",
   BLUEPRINT_VERSION_INVALID: "Impossible de passer à la version {number}.",
+  BLUEPRINT_VERSIONS_BROKEN:
+    "Le fichier des versions de ce blueprint est endommagé ({file}). Le blueprint et ses automatisations continuent de fonctionner ; il ne pourra être enregistré ou supprimé qu’après avoir recommencé l’historique dans l’onglet « Versions ».",
+  BLUEPRINT_VERSIONS_RESTARTED:
+    "Historique des versions recommencé. Le fichier endommagé est conservé à côté.",
   BLUEPRINT_VERSION_SAVED: "Nouvelle version enregistrée.",
   BLUEPRINT_MOVED: "Changement effectué.",
   BLUEPRINT_ADOPTED: "Changement effectué.",
@@ -225,6 +229,12 @@ export const CATALOG_FR: Catalog = {
     "« {entityId} » ne peut pas passer sur ce blueprint : seule l’automatisation à partir de laquelle il a été créé le peut.",
   BLUEPRINT_VERSIONS_DROP_CHANGED:
     "L’enregistrement supprimerait maintenant d’autres versions que celles annoncées ({numbers}). Rien n’a été enregistré ; veuillez revérifier et enregistrer.",
+  BLUEPRINT_GOES_ALONG_MISSING:
+    "« {entityId} » fonctionne désormais avec ce blueprint et n’aurait aucune valeur pour {names} avec la nouvelle version : elle serait à l’arrêt. Rien n’a été enregistré ; veuillez revérifier et enregistrer.",
+  BLUEPRINT_OUTSIDE_UNREADABLE:
+    "Le fichier de ce blueprint a été modifié en dehors de HomeAce et ne peut plus être lu. Rien n'a été enregistré ; veuillez revérifier : enregistrer l'écrase.",
+  BLUEPRINT_ON_OTHER_VERSION:
+    "« {entityId} » tourne désormais sur une autre version de ce blueprint, par exemple après un enregistrement dans une autre fenêtre. Rien n’a été enregistré ; veuillez revérifier et enregistrer.",
   HELPER_NOT_DELETABLE:
     "{entityId} ne peut pas être supprimé ici. Pour l'instant, supprimez les entrées de type modèle et groupe dans Home Assistant.",
 };

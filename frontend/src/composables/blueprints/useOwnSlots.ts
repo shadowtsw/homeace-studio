@@ -2,13 +2,8 @@ import { computed, nextTick, type ComputedRef, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type FlowView from "@/components/flow/FlowView.vue";
-import { EXTRA_PREFIX, type BlockExtras } from "@/composables/flow/useFlowPopover";
-import {
-  defaultSteps,
-  ingredientsUsedBy,
-  onlyUsedIn,
-  slotKeyOfStep,
-} from "@/core/blueprints/recipe/ownEdit";
+import type { BlockExtras } from "@/composables/flow/useFlowPopover";
+import { defaultSteps, ingredientsUsedBy } from "@/core/blueprints/recipe/ownEdit";
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import { valueAt } from "@/core/blueprints/import/tree";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
@@ -22,24 +17,15 @@ import type {
   DisplayFlow,
 } from "@/types/editor";
 import { markedFlow } from "@/utils/blueprints/recipeFlow";
-import { slotNameFor, type SlotNameWords } from "@/utils/blueprints/slotNames";
+import { isMissingIn } from "@/utils/blueprints/followPlaces";
+import { slotNameFor, slotNameWords } from "@/utils/blueprints/slotNames";
 import { flashElement } from "@/utils/flash";
 import { plainCopy } from "@/utils/plainCopy";
 
+import { SLOT_ACTION, useSlotStepOptions } from "./useSlotStepOptions";
+
 /** What RecipeView's flow view offers to the recipe around it. */
 type FlowViewApi = Pick<InstanceType<typeof FlowView>, "openMenu" | "close">;
-
-/** The lines this adds to the block menu and the type picker. */
-const SLOT_ACTION = {
-  /** "Zum Platz für eigene Schritte machen": this step. */
-  one: `${EXTRA_PREFIX}slot`,
-  /** "Alle N Schritte von hier zum Platz machen": the whole branch. */
-  all: `${EXTRA_PREFIX}slotAll`,
-  /** "Wieder zu festen Schritten machen". */
-  back: `${EXTRA_PREFIX}unslot`,
-  /** "+ Aktion → Platz für eigene Schritte". */
-  add: `${EXTRA_PREFIX}place`,
-} as const;
 
 /** The second question: what an automation that sets nothing gets. */
 const DEFAULT_CHOICE = { empty: "empty", keep: "keep" } as const;
@@ -77,16 +63,9 @@ export function useOwnSlots({
   const recipe = (): Recipe => plainCopy(liveRecipe());
   const blueprints = useBlueprintsStore();
   const toasts = useToastStore();
+  const { stepOptions } = useSlotStepOptions({ recipe });
 
-  const nameWords: SlotNameWords = {
-    button: ({ number, press }) =>
-      t("blueprints.own.slot.name.button", {
-        number,
-        press: t(`blueprints.own.slot.name.press.${press}`),
-      }),
-    fallback: (number) => t("blueprints.own.slot.name.fallback", { number }),
-    numbered: ({ name, number }) => t("blueprints.own.sameName.numbered", { name, number }),
-  };
+  const nameWords = slotNameWords(t);
 
   const quoted = (name: string): string => t("blueprints.own.quoted", { name });
 
@@ -151,42 +130,6 @@ export function useOwnSlots({
     ];
   }
 
-  function stepOptions(block: DisplayBlock): ChoiceOption[] {
-    if (block.section !== "action") return [];
-    const gone = onlyUsedIn(recipe(), block.id);
-    const options: ChoiceOption[] = [
-      {
-        value: SLOT_ACTION.one,
-        label: t("blueprints.own.slot.make"),
-        icon: "mdi-playlist-plus",
-        sub:
-          gone.length > 0
-            ? t(
-                "blueprints.own.removeNote",
-                { names: gone.map((item) => quoted(item.name)).join(", ") },
-                gone.length,
-              )
-            : t("blueprints.own.slot.makeSub"),
-        isSubPlain: true,
-      },
-    ];
-    // A branch with several steps can become one place as a whole
-    const { listPath } = block.position;
-    const list = valueAt(recipe().flow, listPath.join("."));
-    const steps = Array.isArray(list) ? list : [];
-    const hasPlace = steps.some((step) => slotKeyOfStep(recipe(), step) !== null);
-    if (listPath.length > 1 && steps.length > 1 && !hasPlace) {
-      options.push({
-        value: SLOT_ACTION.all,
-        label: t("blueprints.own.slot.makeAll", { count: steps.length }),
-        icon: "mdi-playlist-plus",
-        sub: t("blueprints.own.slot.makeAllSub"),
-        isSubPlain: true,
-      });
-    }
-    return options;
-  }
-
   /** The second question at the same place: empty (standard) or the steps as the default. */
   function askDefault({
     block,
@@ -207,14 +150,15 @@ export function useOwnSlots({
     const steps = all.slice(from, from + count);
     const titles = isWhole ? blocksOf(listPath).map((item) => item.title) : [block.title];
     const name = slotNameFor({ recipe: recipe(), listPath, words: nameWords });
-    // HA reads no ingredient inside a default: steps that use one cannot stay as it
-    const uses = ingredientsUsedBy(recipe(), steps);
+    // HA reads no ingredient inside a default: steps that use one cannot stay as it; nor can a
+    // fixed value still missing, it would be saved empty in the default (counter-review G2)
+    const uses = ingredientsUsedBy(recipe(), steps).map((item) => quoted(item.name));
     const keepWhy =
       uses.length > 0
-        ? t("blueprints.own.slot.keepNo", {
-            names: uses.map((item) => quoted(item.name)).join(", "),
-          })
-        : null;
+        ? t("blueprints.own.slot.keepNo", { names: uses.join(", ") })
+        : isMissingIn(current.missing, { listPath, from, count })
+          ? t("blueprints.own.slot.keepMissing")
+          : null;
 
     flowView.value?.openMenu({
       title: t("blueprints.own.slot.askTitle", { name }),

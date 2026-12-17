@@ -658,9 +658,10 @@ HA validates it and reloads the flow. For automations the `id` is always set to 
 - `400 VALIDATION_FAILED` with `fields` (`config.actions.0.alias`: `MAX_LENGTH`, `INVALID_VALUE` for a
   line break, `IS_STRING`) when a block's description (HA's `alias` of a trigger, condition or action,
   0.17.0 Fund 17) is new or changed and is no single line of at most 100 characters
-  (`core/flow/descriptions.ts`). One HA already has (running or in its file) stays as it is, wherever
-  its block moved. The flow's own `alias` (its name) and values inside `data`, `target`, `variables` are
-  no descriptions. Nothing is written.
+  (`core/flow/descriptions.ts`); a number is taken, as HA makes it text. One HA already has (running
+  or in its file) stays as it is, whatever its value (compared as JSON), wherever its block moved. The
+  flow's own `alias` (its name) and values inside `data`, `event_data`, `options`, `target`,
+  `variables` are no descriptions (review 16.12., finding 20). Nothing is written.
 
 ## Template helpers: /api/helpers/templates
 
@@ -1075,7 +1076,8 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   the others: `isMissing: true`, `name` the file name, `error: null`, `users` those flows. An own
   file with versions carries `version: { number, latest, mainPath, name }`: the version it holds, the
   newest, its main file and the blueprint's name; a frozen copy names its main file there (the app
-  shows it under that blueprint, not as a row of its own).
+  shows it under that blueprint, not as a row of its own). A missing frozen copy carries `copyOf`, its
+  main file, instead (its flows keep that from being deleted, see `DELETE` below).
 - `GET /api/blueprints/read?domain&path` → `{ summary, checked, fileHash }`: `fileHash` is a hash of the
   file as HA hands it back (null when HomeAce cannot read it; an own blueprint's draft keeps it, see
   `/own/plan`); `checked` is `{ isOk: true, recipe,
@@ -1089,7 +1091,9 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   `exists` says the first proposal was taken; then `existingPath` names it (for "Ersetzen", asked first),
   with `existingSourceUrl` ("" when it names none) and `existingLooks` (null when unreadable).
   `reservedFolder` (`homeassistant` / `homeace`): the author names Home Assistant's folder or the
-  one of own blueprints, so `suggestedPath` is in `imported/`. `actions`: `{ actions: [{ action, source, isPowerful,
+  one of own blueprints, so `suggestedPath` is in `imported/`. `text`: `{ name, description, author,
+  cut? }` as plain text; `cut` `{ count, before, after }` only when names or descriptions lost a real
+  HTML tag (core `cutTextsOf`, `stripTags`). `actions`: `{ actions: [{ action, source, isPowerful,
   count, paths, inputs }], hiddenCount }`, what the blueprint calls (`source` `fixed` / `template` /
   `input` / `steps`; `paths` in `recipe.flow`, `inputs` whose default calls it), written powerful
   names first, all templates as one entry (core `flowActions`). `looks`: the lines of "Schau drauf"
@@ -1115,7 +1119,13 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   its frozen copies `<name>_vN.yaml` and its versions along (small footprint). It is refused as a
   whole, before anything is deleted, while anything runs on the main file or on any copy:
   `409 BLUEPRINT_IN_USE` with `params.path` and `params.count` (how many use them together). The app
-  shows the same reason before the click.
+  shows the same reason before the click. Automations standing still on one of these files that was deleted outside HomeAce
+  (check-up "Steht still", reason `missing`) count too, and the app greys "Löschen" out for them:
+  deleting would drop the recipe they could be
+  written again from (review 16.12., finding 18). A frozen copy already gone is removed from its
+  version without an error, unless automations stand still on it: then the copy alone is refused
+  the same way (`409 BLUEPRINT_IN_USE`), and `GET own/versions` lists them as its `users`, so the
+  app does not offer "Datei entfernen" (counter-review G4).
 - `POST /api/blueprints/flows` `{ domain, path, name, icon?, categoryPath?, areaId?, labelIds?, values,
   isOn? }` makes an automation or script from an installed blueprint (`FLOW_CREATED`, 201) →
   `{ entityId, warnings, isPlaced, isLeftOn }` (`isPlaced`: icon, area and labels were set).
@@ -1124,7 +1134,11 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   at most 20 deep and 5,000 parts (`400 BLUEPRINT_VALUES_INVALID`, `params.input` and one problem
   `unknownInput` / `notPlain` / `limit` / `notSteps`). A place for own steps (selector `action`,
   `condition`, `trigger`) takes one step or a list of steps, each a mapping (`notSteps` otherwise).
-  Empty values are left out, so HA takes the default.
+  Empty values are left out, so HA takes the default. The descriptions of the steps in a place are
+  checked as for `PUT /api/editor/flows` (`400 VALIDATION_FAILED`, field `values.<key>.<path>.alias`);
+  one the blueprint gives as default stays (`requirePlaceDescriptions` in `editor/descriptions.ts`,
+  review 16.12., finding 11; also for a place named like a step's field, `data`, `target` …,
+  counter-review G12).
   A required value missing: `422 BLUEPRINT_VALUES_MISSING`, one problem `missing` per input. A value
   that does not fit (a lamp as motion sensor, out of range) only warns: `warnings: [{ key, problems }]`
   (core `VALUE_PROBLEM`). `isPlaced` is `false` when HA refused area or labels; the flow stays.
@@ -1137,7 +1151,8 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
 - `GET /api/blueprints/flows/:entityId/values` → `{ domain, path, values }` as stored;
   `400 BLUEPRINT_NOT_USED` for a flow of its own.
 - `PUT /api/blueprints/flows/:entityId/values` `{ values }` replaces all values (A4,
-  `BLUEPRINT_VALUES_SAVED`) → `warnings`; checked like `POST`. The rest of the stored flow stays, own
+  `BLUEPRINT_VALUES_SAVED`) → `warnings`; checked like `POST`; a description the stored values
+  already have stays as it is. The rest of the stored flow stays, own
   keys too. HA reloads the flow, which ends a run in progress: the app says so before.
 - `POST /api/blueprints/own` `{ recipe, note?, fromEntityId? }` saves a recipe as an own blueprint (`BLUEPRINT_SAVED`, 201)
   → the list row. The recipe goes through the same check in the worker as a file; the path is
@@ -1161,7 +1176,7 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
 - `GET /api/blueprints/own/version?domain&path&number` → the recipe of that version (comparing,
   bringing back as a draft). `404 VERSION_NOT_FOUND`.
 - `POST /api/blueprints/own/plan` `{ domain, path, recipe, note? }` → `{ rows, next, outside, dropping,
-  current, currentRecipe, fileHash }`.
+  current, currentRecipe, fileHash, isUnreadable }`.
   `rows`: `[{ entityId, missing, unused }]` for each automation on the main file: required ingredients
   of the new version it has no value for (it would stand still), and own values the new version no
   longer has (they lose their effect). `next`: the number the new version gets. `outside`: the number
@@ -1171,16 +1186,33 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   the one so far or one with a frozen copy. `note` counts towards that size. `current`: the version
   the main file holds now (`outside`, else the newest saved; automations that stay keep it),
   `currentRecipe` its recipe, `fileHash` the file's hash now (as `/read` hands it out): a draft read
-  at another hash is based on an older state (0.17.0, R36-1/2). Saves nothing.
+  at another hash is based on an older state (0.17.0, R36-1/2). `isUnreadable`: the main file was
+  changed outside HomeAce so that HA or the gate refuses it; it cannot be kept as a version, and saving
+  overwrites it (review 16.12., finding 16). Saves nothing.
 - `GET /api/blueprints/own/behind?domain&path` → `[{ entityId, number, missing, unused }]` for each
   automation on an older version (a frozen copy): the version it runs on, and, against the newest,
   the same `missing` / `unused` as `/own/plan`. Saves no blueprint.
+- **A version file that cannot be read** (empty, cut off, no gzip, no history of this blueprint
+  inside): every call that needs the history (`/own/versions`, `/own/version`, `/own/behind`,
+  `/own/plan`, `PUT /own`, moving, adopting, deleting, and a frozen copy of it that would get a
+  history of its own) answers `409 BLUEPRINT_VERSIONS_BROKEN` with `params.file` (the file's name
+  in `blueprint-versions`). Nothing overwrites it (review 16.12., finding 6 v2).
+- `POST /api/blueprints/own/versions/restart` `{ domain, path }` ("Versionsgeschichte neu beginnen")
+  keeps an unreadable version file aside as `<name>.broken-<YYYY-MM-DD>` (`-2`, `-3` … on the same
+  day), never deletes it; the next call starts a new history from the main file as it is
+  (`BLUEPRINT_VERSIONS_RESTARTED`) → `{ keptAs }`, `null` when the history could be read or was not
+  there (nothing changes; always in the demo; the app then says "Nichts zu tun: Die
+  Versionsgeschichte wurde schon neu begonnen."). A frozen copy names the broken history of its main
+  file (counter-review G5). The file name comes from the repository, never from
+  the request; `400 BLUEPRINT_PATH_INVALID` for a path outside `homeace/` or with `..`. Any own path
+  is taken, also one made outside HomeAce with other characters (`homeace/My.Blueprint.yaml`):
+  the history's file name is the encoded path (counter-review G11).
 - **Note: these three GETs can write.** `/own/versions`, `/own/version` and `/own/behind` read the
   version history of an own main file (`requireMainHistory`). An own blueprint without one (made
   outside HomeAce, or before HomeAce kept versions) gets its history file on the first such call,
   with the current content as version 1; nothing in HA changes. Known and kept on purpose for 0.17
   (review 0.17, point 9b); building it in memory until the first save is a later clean-up.
-- `PUT /api/blueprints/own` `{ domain, path, recipe, note?, stayOn, allowDrop?, language? }` saves the
+- `PUT /api/blueprints/own` `{ domain, path, recipe, note?, stayOn, allowDrop?, allowUnreadable?, language? }` saves the
   next version (`BLUEPRINT_VERSION_SAVED`) → the versions. A main file changed outside HomeAce is
   first kept as a version of its own (`source: "outside"`). `stayOn`: entity IDs that keep the version
   so far (that outside state, if there was one): its frozen copy `<name>_vN.yaml` ("… (Version N)", a
@@ -1188,10 +1220,19 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   overwritten. `allowDrop`: the `dropping` of `/own/plan`, at most 100 numbers; saving drops exactly
   those. `409 BLUEPRINT_VERSIONS_DROP_CHANGED` (`params.numbers`) before anything is written when it
   would drop another one (the app plans again and asks). `400 BLUEPRINT_NOT_USED` for an entity that
-  does not run on it.
+  does not run on it, `409 BLUEPRINT_ON_OTHER_VERSION` (`params.entityId`) when it runs on a copy of
+  this blueprint now (moved by a save in another window; the app plans again). `409 BLUEPRINT_GOES_ALONG_MISSING` (`params.entityId`, `params.names`: the
+  missing ingredients by name) before anything is written when an automation on the main file that is
+  not in `stayOn` (it would go along) has no value for a required ingredient of the new version, e.g.
+  one moved onto the main file in a second tab after the dialog was read. `409 BLUEPRINT_OUTSIDE_UNREADABLE`
+  before anything is written when the main file is unreadable (`isUnreadable` of `/own/plan`) and
+  `allowUnreadable` is not true: the app sends it only after the plan's notice was shown.
+  Every automation in `stayOn` is read first; one HomeAce cannot move (`400 FLOW_NOT_EDITABLE`, a YAML
+  package) refuses the whole save before anything is written.
 - `POST /api/blueprints/flows/:entityId/move` `{ number, values }` puts an automation on an own blueprint
   onto a newer version (`BLUEPRINT_MOVED`) → `{ warnings, unusedCopy }`. Values are checked like
-  `POST /api/blueprints/flows`; `unusedCopy` names the frozen copy it left when nothing uses it any
+  `POST /api/blueprints/flows`, the descriptions of own steps in a place too (a description its stored
+  values have stays; review 16.12., finding 11); `unusedCopy` names the frozen copy it left when nothing uses it any
   more (the app offers to remove it). `400 BLUEPRINT_VERSION_INVALID` for the same or an older
   version, or one no file holds.
 - `POST /api/blueprints/own/copy` `{ domain, path, number, language? }` writes the frozen copy of version
@@ -1203,8 +1244,9 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
 - `POST /api/blueprints/flows/:entityId/adopt` `{ domain, path, values, allowDifferent? }` puts a plain
   automation or script onto the main file of an own blueprint ("Automation auf die Blueprint
   umstellen", after "Blueprint daraus machen") → `{ warnings, isSame }` (`BLUEPRINT_ADOPTED`). Values
-  are checked like `POST /api/blueprints/flows`; then what the blueprint makes with them is compared
-  with the flow as it is (`core/blueprints/recipe/recipe/adopt.ts`, without id, alias, description). A different
+  are checked like `POST /api/blueprints/flows`, the descriptions of own steps in a place too (one the
+  flow already has stays; finding 11); then what the blueprint makes with them is compared
+  with the flow as it is (`core/blueprints/recipe/adopt.ts`, without id, alias, description). A different
   flow is refused with `409 BLUEPRINT_ADOPT_DIFFERS` unless `allowDifferent` is true. The state
   before is kept as a version; id, alias and description stay, area, labels and folder live in HA's
   registries; saved three times like a move. `400 BLUEPRINT_ALREADY_USED` for a flow already on a

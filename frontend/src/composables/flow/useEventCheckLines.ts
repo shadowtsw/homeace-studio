@@ -47,12 +47,15 @@ function keysSeen(options: Parameters<typeof keysOfType>[0]): string[] {
 export function useEventCheckLines({
   flow,
   isLane = false,
+  blockId = (id: string): string => id,
   openMenu,
   send,
 }: {
   flow: Ref<DisplayFlow | null>;
   /** A blueprint place: its triggers are checked in the steps after it, not in its own "Dann". */
   isLane?: boolean;
+  /** The id a block has on the page, where it differs from its id in the flow (a lane's steps). */
+  blockId?: (id: string) => string;
   openMenu?: (options: OpenMenuOptions) => void;
   send?: (change: FlowChange) => void;
 }): EventCheckLines {
@@ -128,7 +131,7 @@ export function useEventCheckLines({
           keys: keysText,
           values: [...new Set(values)].join("; "),
         });
-        result.set(block.id, { text, ...withMore });
+        result.set(blockId(block.id), { text, ...withMore });
         continue;
       }
 
@@ -140,7 +143,7 @@ export function useEventCheckLines({
       const last =
         lastValues.length > 0 ? t("flow.eventCheck.last", { values: lastValues.join(", ") }) : "";
       const key = isTop ? "flow.eventCheck.every" : "flow.eventCheck.everyAfter";
-      result.set(block.id, { text: t(key, { keys: keysText, last }), ...withMore });
+      result.set(blockId(block.id), { text: t(key, { keys: keysText, last }), ...withMore });
     }
 
     return result;

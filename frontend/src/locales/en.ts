@@ -1804,6 +1804,12 @@ const en: MessageSchema = {
         automation: "Used by 1 automation | Used by {count} automations",
         script: "Used by 1 script | Used by {count} scripts",
       },
+      standStill: {
+        automation:
+          "Still needed by 1 automation that stands still | Still needed by {count} automations that stand still",
+        script:
+          "Still needed by 1 script that stands still | Still needed by {count} scripts that stand still",
+      },
     },
     link: "From blueprint: {name}",
     kind: { automation: "Automation", script: "Script" },
@@ -1911,6 +1917,10 @@ const en: MessageSchema = {
       makeFailed: "Couldn't make a blueprint from it.",
       makeKicker: "New own blueprint",
       noName: "No name",
+      skipped: {
+        title: "Stays fixed:",
+        text: "{names}. A formula names it in a way HomeAce cannot safely replace with an ingredient, for example in a comment. These places stay as they are.",
+      },
       makeHint:
         "Devices are already under “You need”, everything else under “Set for all”. Drag a place into another group or click it.",
       title: "Blueprint name",
@@ -1918,12 +1928,16 @@ const en: MessageSchema = {
       optionalWord: "optional",
       author: "Author",
       authorHint: "Goes into the file when you share it. Stays empty unless you type something.",
+      tagsStripped: "Saved without HTML tags: “{text}”",
       source: "Source (link)",
       sourcePlaceholder: "https://… (optional)",
       sourceHint: "Where others find it, e.g. your GitHub. http or https only.",
       sourceStored: "Saved as: {url} (without user, query and fragment)",
       sourceInvalid: "The source must be a link starting with http:// or https://.",
-      stays: "“{name}” stays as it is.",
+      stays: {
+        automation: "“{name}” stays as it is.",
+        script: "“{name}” stays as it is.",
+      },
       saveNew: "Save to HA",
       savedNew: "Blueprint “{blueprint}” saved. “{name}” keeps running as before.",
       adopted: "“{name}” now runs from the blueprint.",
@@ -1948,10 +1962,27 @@ const en: MessageSchema = {
         "“{name}” then runs from the blueprint, exactly as now. Name, description, area, labels and folder stay. The state before is kept as a version.",
       adoptDifferent:
         "Careful: with the blueprint, “{name}” then runs differently from now. Name, description, area, labels and folder stay. The state before is kept as a version.",
-      adoptMissing:
-        "The blueprint needs a required value that “{name}” doesn't have. It would stand still.",
+      adoptMissing: {
+        automation:
+          "The blueprint needs a required value that “{name}” doesn't have. It would stand still.",
+        script:
+          "The blueprint needs a required value that “{name}” doesn't have. It would stand still.",
+      },
+      adoptEmpty: {
+        automation:
+          "A required value of the blueprint is empty in “{name}”, and empty counts as missing. It would stand still.",
+        script:
+          "A required value of the blueprint is empty in “{name}”, and empty counts as missing. It would stand still.",
+      },
+      adoptLater: {
+        automation: "After saving, “{name}” can't be switched to the blueprint like this: {reason}",
+        script: "After saving, “{name}” can't be switched to the blueprint like this: {reason}",
+      },
       adoptDone: "“{name}” now runs from the blueprint. The state before is in the history.",
-      adoptFailed: "Switching didn't work. “{name}” is unchanged.",
+      adoptFailed: {
+        automation: "Switching didn't work. “{name}” is unchanged.",
+        script: "Switching didn't work. “{name}” is unchanged.",
+      },
       valueMissing: "Value missing",
       modeLabel: "How does this place apply?",
       value: "Value",
@@ -1969,6 +2000,8 @@ const en: MessageSchema = {
       lockThing: "Devices stay open: each automation connects its own.",
       lockSlot: "A place for your own steps stays open.",
       lockFormula: "A formula reads this value, so it stays open.",
+      lockDifferent:
+        "Its places hold different values by now, and an ingredient has only one. Give them the same value again.",
       hintMissing: "The value is still missing. Fill it in, or saving isn't possible.",
       hintOptional: "Each automation may change it, otherwise the default applies.",
       dropRequired: "Drag here: each automation has to fill it in.",
@@ -2020,6 +2053,14 @@ const en: MessageSchema = {
         makeSub: "Asks next: leave it empty (standard) or keep the steps so far as the default",
         makeAll: "Make all {count} steps here one place",
         makeAllSub: "One place for the whole branch",
+        lockParallel:
+          "Not possible here: the steps run at the same time. In a place they would run one after another.",
+        lockVariables:
+          "Not possible here: this step sets a variable. In a place it would only hold there, not for the steps after it.",
+        lockVariablesInner:
+          "Not possible here: a step inside it sets a variable. In a place it would only hold there, not for the steps after it.",
+        lockVariablesAll:
+          "Not possible here: one of the steps sets a variable. In a place it would only hold there, not for the steps after it. | Not possible here: {count} of the steps set variables. In a place they would only hold there, not for the steps after them.",
         askTitle: "Place “{name}”",
         askHeading: "When an automation puts nothing in",
         empty: "Leave empty",
@@ -2027,6 +2068,7 @@ const en: MessageSchema = {
         keep: "Steps so far as the default",
         keepSub: "Left empty, it gets {steps}",
         keepNo: "Not possible here: the steps use {names}, and a default cannot read an ingredient",
+        keepMissing: "Possible once the set value in these steps is filled in",
         made: "“{name}” is now a place for own steps, as an ingredient under “{group}”.",
         madeEmpty: "Default: empty, so nothing happens there.",
         madeKeep: "Left empty, it gets {steps}.",
@@ -2263,6 +2305,13 @@ const en: MessageSchema = {
       keepNote: "Versions an automation runs on are always kept; of the others, the last {max}.",
       copyUnused: "Version {number} is no longer used. Its file is still in Home Assistant.",
       removeCopy: "Remove file",
+      restart: "Start version history anew",
+      restartTitle: "Start the version history anew?",
+      restartText:
+        "The damaged file stays next to it under a new name, nothing is deleted. The blueprint starts with its current state as version 1; HomeAce no longer shows the older versions afterwards. Frozen copies and the automations on them keep running.",
+      restartConfirm: "Start anew",
+      restarted: "Version history started anew. The damaged file is kept next to it.",
+      restartedAlready: "Nothing to do: the version history was already started anew.",
       noUsers: "no automation",
       users: "1 automation | {count} automations",
       ownFile: "own file {file}",
@@ -2289,6 +2338,8 @@ const en: MessageSchema = {
         "File removed. The version stays in the “Versions” tab. | {count} files removed. The versions stay in the “Versions” tab.",
       outsideChanged:
         "The file was changed outside HomeAce. That state is now version {outside}, your change becomes version {next}. Automations that stay on the previous version keep version {outside}.",
+      outsideUnreadable:
+        "The file was changed outside HomeAce so that it cannot be read. Saving overwrites it; that state does not become a version.",
       dropping:
         "Saving drops version {numbers} because all versions together grow too large. Versions an automation runs on stay. | Saving drops versions {numbers} because all versions together grow too large. Versions an automation runs on stay.",
       trimmed:
@@ -2423,6 +2474,11 @@ const en: MessageSchema = {
         "A blueprint with this name exists already. Saved as a copy, the current one stays as it is.",
       ownSameName:
         "One of your own blueprints has the same name. This one is added under “Imported”, yours stays as it is.",
+      cut: {
+        title: "Without HTML tags.",
+        text: "To keep you safe, HomeAce takes names and descriptions without HTML tags, here in one text. | To keep you safe, HomeAce takes names and descriptions without HTML tags, here in {count} texts.",
+        example: "For example, “{before}” becomes “{after}”.",
+      },
       source: {
         stored: "Saved as the source: {url} (without user, query and fragment)",
         none: "No source link saved",
@@ -2483,6 +2539,8 @@ const en: MessageSchema = {
         person: "Person",
         zone: "Zone",
         phone: "Phone",
+        notify: "Own notification service",
+        contact: "Contact (e-mail, number, chat ID)",
         webhook: "Webhook ID",
         url: "Address",
         coordinates: "Coordinates",

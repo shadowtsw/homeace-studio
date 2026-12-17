@@ -1,7 +1,6 @@
 import { ref } from "vue";
 
 import type { ConfigPath, DisplayBlock, FlowChange } from "@/types/editor";
-import { parsePath } from "@/utils/flow/configPath";
 
 /** Where HA keeps a block's own name, which HomeAce shows as its description. */
 const DESCRIPTION_KEY = "alias";
@@ -20,7 +19,10 @@ export function useBlockDescription({ send }: { send: (change: FlowChange) => vo
 
   function describe({ block, text }: { block: DisplayBlock; text: string }): void {
     describingId.value = null;
-    const path: ConfigPath = [...parsePath(block.id), DESCRIPTION_KEY];
+    // By its place, not its id: a place's steps carry the place's key in their id on the page
+    // (`laneBlocks`), and a path from it set nothing (review 16.12., finding 9)
+    const { listPath, index } = block.position;
+    const path: ConfigPath = [...listPath, index, DESCRIPTION_KEY];
     send({ type: "set", path, value: text === "" ? undefined : text });
   }
 

@@ -121,7 +121,7 @@ const isTokenShown = ref(false);
 const { isBusy, setEnabled, renew, copy } = useMcpActions({ isTokenShown });
 const selectedClient = ref<McpClient>(MCP_CLIENT.claudeCode);
 
-const isPortOpen = computed(() => mcp.value?.hostPort != null);
+const isPortOpen = computed(() => (mcp.value?.hostPort ?? null) !== null);
 const url = computed(() =>
   mcp.value ? mcpUrl({ overview: mcp.value, hostname: window.location.hostname }) : null,
 );

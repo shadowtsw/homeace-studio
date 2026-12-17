@@ -28,6 +28,7 @@ import {
   UpdateOwnBlueprintDto,
 } from "../dto/blueprint.dto";
 import { DEFAULT_COPY_LANGUAGE } from "./frozen-copy";
+import { OwnHistoryRestartService } from "./own-history-restart.service";
 import {
   OwnBlueprintsService,
   type AdoptedFlow,
@@ -40,7 +41,10 @@ import {
 /** Own blueprints and their versions (docs/api.md, "Blueprints"). */
 @Controller(BLUEPRINTS_ROUTE)
 export class OwnBlueprintsController {
-  constructor(private readonly own: OwnBlueprintsService) {}
+  constructor(
+    private readonly own: OwnBlueprintsService,
+    private readonly restarts: OwnHistoryRestartService,
+  ) {}
 
   /** A new own blueprint from a recipe, at a free path in `homeace/`. */
   @Post("own")
@@ -60,6 +64,14 @@ export class OwnBlueprintsController {
   @Get("own/versions")
   versions(@Query() ref: BlueprintRefQuery): Promise<OwnVersionsView> {
     return this.own.versions(ref);
+  }
+
+  /** "Versionsgeschichte neu beginnen": an unreadable version file is kept aside (finding 6 v2). */
+  @Post("own/versions/restart")
+  @HttpCode(HttpStatus.OK)
+  @ResponseMessage(MESSAGE_ID.blueprintVersionsRestarted)
+  restart(@Body() ref: BlueprintRefQuery): Promise<{ keptAs: string | null }> {
+    return this.restarts.restart(ref);
   }
 
   /** Automations on older versions and what moving each onto the newest means. */
@@ -100,6 +112,7 @@ export class OwnBlueprintsController {
       note: dto.note,
       stayOn: dto.stayOn,
       allowDrop: dto.allowDrop ?? [],
+      allowUnreadable: dto.allowUnreadable === true,
       language: dto.language ?? DEFAULT_COPY_LANGUAGE,
       user,
     });

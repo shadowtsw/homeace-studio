@@ -27,8 +27,9 @@
           <span class="mdi mdi-information-outline" />
           {{ leftOutText }}
         </p>
-        <!-- The same sections as a group's "Einstellungen": what makes it, then Mitglieder and Verhalten;
-             wide, what makes it left and the group's fields right (docs/ui/layout.md → "Wide screens") -->
+        <!-- The same sections as a group's "Einstellungen": what makes it, Mitglieder, Verhalten; wide,
+             what makes it and Mitglieder (the drop area for the list) left, Verhalten right
+             (docs/ui/layout.md → "Wide screens"); narrow they stand in this order -->
         <CardColumns>
           <template #start>
             <section class="new-group__section">
@@ -68,22 +69,28 @@
                 />
               </div>
             </section>
-          </template>
-
-          <template #end>
             <GroupFields
-              ref="groupFields"
               v-model="draft.settings"
-              :is-type-missing="required.isMarked('type')"
+              part="members"
               :kind="draft.kind"
-              :missing="[]"
-              :self-id="null"
               can-drop
               has-sections
               :is-technical-details-visible="isTechnicalDetailsVisible"
               @add="(entityId) => groupDrafts.addNewMember(entityId)"
               @remove="(entityId) => groupDrafts.removeNewMember(entityId)"
               @open="openMember"
+            />
+          </template>
+
+          <template #end>
+            <GroupFields
+              ref="groupFields"
+              v-model="draft.settings"
+              part="behavior"
+              :is-type-missing="required.isMarked('type')"
+              :kind="draft.kind"
+              has-sections
+              :is-technical-details-visible="isTechnicalDetailsVisible"
             />
           </template>
         </CardColumns>
@@ -114,13 +121,13 @@ import CardColumns from "@/components/common/CardColumns.vue";
 import FolderPathField from "@/components/common/FolderPathField.vue";
 import SaveFooter from "@/components/common/SaveFooter.vue";
 import { useGroupRequiredFields } from "@/composables/groups/useGroupRequiredFields";
+import { useNewGroupLeftOut } from "@/composables/groups/useNewGroupLeftOut";
 import { DOMAIN_ICON } from "@/constants/domainIcons";
 import { GROUP_ICON, NEW_GROUP_ID, type GroupKind } from "@/constants/groupHelpers";
 import { createGroup, fetchGroupKinds } from "@/services/groupHelpersService";
 import { useEntriesStore } from "@/stores/entriesStore";
 import { useDetailTrailStore } from "@/stores/detailTrailStore";
 import { useGroupDraftsStore } from "@/stores/groupDraftsStore";
-import { useLookupsStore } from "@/stores/lookupsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 
@@ -165,7 +172,6 @@ function openMember(entityId: string): void {
   });
 }
 const entriesStore = useEntriesStore();
-const lookups = useLookupsStore();
 const messages = useMessagesStore();
 const toasts = useToastStore();
 const folderId = useId();
@@ -174,21 +180,8 @@ const nameInput = useTemplateRef("nameInput");
 const draft = computed(() => groupDrafts.newGroup);
 const kinds = ref<GroupKind[] | null>(null);
 
-const nameOf = (entityId: string): string =>
-  [...lookups.entities, ...lookups.disabledEntities].find((entity) => entity.entityId === entityId)
-    ?.name ?? entityId;
-
 /** "Als Gruppe zusammenfassen": "Nicht übernommen: Tim (passt in keine Gruppe) · …". */
-const leftOutText = computed((): string | null => {
-  const current = draft.value;
-  if (!current || current.leftOut.length === 0) return null;
-
-  const kind = current.kind ? t(`group.kinds.${current.kind}`) : "";
-  const names = current.leftOut.map(({ entityId, misfit }) =>
-    t("group.leftOut.one", { name: nameOf(entityId), why: t(`group.leftOut.${misfit}`, { kind }) }),
-  );
-  return t("group.leftOut.title", { names: names.join(" · ") });
-});
+const leftOutText = useNewGroupLeftOut(() => draft.value);
 const isCreating = ref(false);
 
 const kindField = useTemplateRef("kindField");

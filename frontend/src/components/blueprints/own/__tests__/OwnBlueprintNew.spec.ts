@@ -2,7 +2,7 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { defineComponent, h } from "vue";
+import { defineComponent, h, nextTick } from "vue";
 import { createI18n } from "vue-i18n";
 
 import de from "@/locales/de";
@@ -50,15 +50,17 @@ function fresh(domain: "automation" | "script", savedAs: unknown = { path: "home
     from: { entityId: `${domain}.abend`, name: "Abend", domain },
     originFlow: {},
     thingValues: {},
+    skipped: [],
     savedAs,
     isAdopted: false,
   } as unknown as FreshDraft;
 }
 
-function setUp(draft: FreshDraft) {
+/** `values`: what switching over would give the blueprint, the automation's own values. */
+function setUp(draft: FreshDraft, values: Record<string, unknown> = {}) {
   const own = useOwnBlueprintStore();
   own.fresh = draft;
-  vi.spyOn(own, "adoptValues").mockReturnValue({});
+  vi.spyOn(own, "adoptValues").mockReturnValue(values);
   return mount(OwnBlueprintNew, {
     global: {
       plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })],
@@ -126,5 +128,141 @@ describe("OwnBlueprintNew: switching says when it runs right now (Session 36, R3
     await flushPromises();
     expect(again.find("[data-dialog]").exists()).toBe(true);
     expect(again.find("[data-own-running]").exists()).toBe(false);
+  });
+});
+
+describe("OwnBlueprintNew: things that stay fixed are named (review 16.12., finding 14)", () => {
+  it("names the skipped things before saving, and nothing once saved or when there are none", () => {
+    const draft = fresh("automation", null);
+    draft.skipped = ["Pumpe", "Filter"];
+    const wrapper = setUp(draft);
+    expect(wrapper.get("[data-own-skipped]").text()).toContain(
+      "Bleibt fest: Pumpe, Filter. Eine Formel nennt es so",
+    );
+
+    expect(setUp(fresh("automation", null)).find("[data-own-skipped]").exists()).toBe(false);
+    const saved = fresh("automation");
+    saved.skipped = ["Pumpe"];
+    expect(setUp(saved).find("[data-own-skipped]").exists()).toBe(false);
+  });
+});
+
+describe("OwnBlueprintNew: a required value the automation has empty (counter-review G1, side point)", () => {
+  /** Saved, with one required ingredient „Titel“; the automation's own value is `thingValues`. */
+  function withTitle(thingValues: Record<string, unknown>) {
+    const draft = fresh("automation");
+    draft.recipe = {
+      ...draft.recipe,
+      formatVersion: 1,
+      domain: "automation",
+      ingredients: [
+        {
+          key: "titel",
+          name: "Titel",
+          description: "",
+          selector: { kind: "text", options: {} },
+          field: "text",
+          role: "required",
+          section: null,
+        },
+      ],
+      flow: { actions: [{ action: "notify.notify", data: { title: { "!input": "titel" } } }] },
+    } as FreshDraft["recipe"];
+    draft.thingValues = thingValues;
+    return draft;
+  }
+
+  it("empty in the automation: the button says so, not that the automation lacks it", () => {
+    const button = setUp(withTitle({ titel: "" })).get("[data-own-adopt]");
+    expect(button.attributes("aria-disabled")).toBe("true");
+    expect(button.attributes("title")).toBe(
+      "Ein Pflichtwert der Blueprint ist bei „Abend“ leer, und leer zählt als fehlend. So würde sie stillstehen.",
+    );
+  });
+
+  it("a script has its own words (G14 review, H4)", () => {
+    const missing = withTitle({});
+    missing.from = { ...missing.from, domain: "script" };
+    expect(setUp(missing).get("[data-own-adopt]").attributes("title")).toBe(
+      "Der Blueprint fehlt ein Pflichtwert, den „Abend“ nicht hat. So würde es stillstehen.",
+    );
+    const empty = withTitle({ titel: "" });
+    empty.from = { ...empty.from, domain: "script" };
+    expect(setUp(empty).get("[data-own-adopt]").attributes("title")).toBe(
+      "Ein Pflichtwert der Blueprint ist bei „Abend“ leer, und leer zählt als fehlend. So würde es stillstehen.",
+    );
+  });
+
+  it("no value in the automation (a step of the new blueprint): the sentence as before", () => {
+    const button = setUp(withTitle({})).get("[data-own-adopt]");
+    expect(button.attributes("title")).toBe(
+      "Der Blueprint fehlt ein Pflichtwert, den „Abend“ nicht hat. So würde sie stillstehen.",
+    );
+  });
+});
+
+describe("OwnBlueprintNew: the save line says before saving that switching will be locked (G14 review, H3)", () => {
+  /** Not saved yet, with one required ingredient „Titel“. */
+  function unsaved(domain: "automation" | "script", thingValues: Record<string, unknown> = {}) {
+    const draft = fresh(domain, null);
+    const step = { action: "notify.notify", data: { title: { "!input": "titel" } } };
+    draft.recipe = {
+      ...draft.recipe,
+      formatVersion: 1,
+      domain,
+      ingredients: [
+        {
+          key: "titel",
+          name: "Titel",
+          description: "",
+          selector: { kind: "text", options: {} },
+          field: "text",
+          role: "required",
+          section: null,
+        },
+      ],
+      flow: domain === "script" ? { sequence: [step] } : { actions: [step] },
+    } as FreshDraft["recipe"];
+    draft.thingValues = thingValues;
+    return draft;
+  }
+
+  it("a required value the automation lacks: the note says it, with the lock's reason", () => {
+    expect(setUp(unsaved("automation")).get("[data-own-save]").attributes("note")).toBe(
+      "Nach dem Speichern lässt sich „Abend“ so nicht umstellen: Der Blueprint fehlt ein Pflichtwert, den „Abend“ nicht hat. So würde sie stillstehen.",
+    );
+  });
+
+  it("an empty value of a script: its own words", () => {
+    expect(
+      setUp(unsaved("script", { titel: "" }))
+        .get("[data-own-save]")
+        .attributes("note"),
+    ).toBe(
+      "Nach dem Speichern lässt sich „Abend“ so nicht umstellen: Ein Pflichtwert der Blueprint ist bei „Abend“ leer, und leer zählt als fehlend. So würde es stillstehen.",
+    );
+  });
+
+  it("nothing missing: the note says the automation stays as it is; saving stays allowed", () => {
+    const wrapper = setUp(unsaved("automation", { titel: "Hallo" }), { titel: "Hallo" });
+    const footer = wrapper.get("[data-own-save]");
+    expect(footer.attributes("note")).toBe("„Abend“ bleibt, wie sie ist.");
+    const script = setUp(unsaved("script", { titel: "Hallo" }), { titel: "Hallo" });
+    expect(script.get("[data-own-save]").attributes("note")).toBe("„Abend“ bleibt, wie es ist.");
+    expect(setUp(unsaved("automation")).get("[data-own-save]").attributes("blocked-by")).toBe(
+      undefined,
+    );
+  });
+
+  it("the note goes away once the ingredient is optional (Session 80's proposal)", async () => {
+    const wrapper = setUp(unsaved("automation"));
+    const note = () => wrapper.get("[data-own-save]").attributes("note");
+    expect(note()).toContain("Nach dem Speichern lässt sich „Abend“ so nicht umstellen");
+
+    const ingredient = useOwnBlueprintStore().fresh?.recipe.ingredients[0];
+    if (ingredient) ingredient.role = "optional";
+    await nextTick();
+
+    expect(note()).toBe("„Abend“ bleibt, wie sie ist.");
   });
 });

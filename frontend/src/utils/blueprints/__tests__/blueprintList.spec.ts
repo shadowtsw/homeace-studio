@@ -4,6 +4,7 @@ import type { BlueprintListRow } from "@/services/blueprintsService";
 
 import {
   BLUEPRINT_GROUP,
+  canMakeBlueprintOf,
   foldCopies,
   groupOf,
   groupRows,
@@ -117,5 +118,22 @@ describe("frozen copies of own blueprints", () => {
 
   it("keeps the row of a copy whose main file is gone", () => {
     expect(foldCopies([copy])).toEqual([copy]);
+  });
+});
+
+describe("canMakeBlueprintOf", () => {
+  it("is for automations and scripts HA knows that are made from no blueprint", () => {
+    expect(canMakeBlueprintOf({ domain: "automation", isInRegistry: true }, undefined)).toBe(true);
+    expect(canMakeBlueprintOf({ domain: "script", isInRegistry: true }, null)).toBe(true);
+  });
+
+  it("is not for one made from a blueprint, one HA has no ID for, or another domain", () => {
+    expect(canMakeBlueprintOf({ domain: "automation", isInRegistry: true }, { path: "a" })).toBe(
+      false,
+    );
+    expect(canMakeBlueprintOf({ domain: "automation", isInRegistry: false }, undefined)).toBe(
+      false,
+    );
+    expect(canMakeBlueprintOf({ domain: "scene", isInRegistry: true }, undefined)).toBe(false);
   });
 });

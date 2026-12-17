@@ -39,7 +39,7 @@
         <span class="mdi mdi-information-outline" />
         <span>
           {{ t("blueprints.values.gone", { names: gone.join(", ") }) }}
-          <button type="button" class="blueprint-values__link" @click="removeGone">
+          <button type="button" class="text-link" @click="removeGone">
             {{ t("blueprints.values.removeGone") }}
           </button>
         </span>
@@ -410,14 +410,5 @@ function discard(): void {
 
 .blueprint-values__note--warn .mdi {
   color: var(--warn);
-}
-
-.blueprint-values__link {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font: inherit;
-  cursor: pointer;
 }
 </style>

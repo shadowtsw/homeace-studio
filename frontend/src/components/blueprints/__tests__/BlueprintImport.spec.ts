@@ -177,3 +177,25 @@ describe("BlueprintImport: a blueprint for a newer Home Assistant (0.17.0, Fund 
     expect(withHa("2026.12.2", "2026.4.0").find("[data-newer-ha]").exists()).toBe(false);
   });
 });
+
+describe("BlueprintImport: texts without HTML tags (review 16.12., finding 13 v2)", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  it("says before saving that names and descriptions lost their HTML tags", () => {
+    const base = previewBy("");
+    const cut = { count: 2, before: "Lux < 30 <b>und</b> mehr", after: "Lux < 30 und mehr" };
+    const wrapper = mountWith(base.isOk ? { ...base, text: { ...base.text, cut } } : base);
+
+    const note = wrapper.find("[data-import-cut]");
+    expect(note.text()).toContain("Ohne HTML-Tags.");
+    expect(note.text()).toContain("hier in 2 Texten.");
+    expect(note.text()).toContain("„Lux < 30 <b>und</b> mehr“ zu „Lux < 30 und mehr“");
+    // Shown as text, never as markup
+    expect(note.findAll("b")).toHaveLength(1);
+    expect(note.find("b").text()).toBe("Ohne HTML-Tags.");
+  });
+
+  it("says nothing when no text lost a part", () => {
+    expect(mountWith(previewBy("")).find("[data-import-cut]").exists()).toBe(false);
+  });
+});

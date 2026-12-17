@@ -216,6 +216,10 @@ export const CATALOG_DE: Catalog = {
   BLUEPRINT_NOT_USED: "„{entityId}“ ist nicht aus einer Blueprint gemacht.",
   BLUEPRINT_VALUES_SAVED: "Werte gespeichert.",
   BLUEPRINT_VERSION_INVALID: "Auf Version {number} lässt sich nicht umstellen.",
+  BLUEPRINT_VERSIONS_BROKEN:
+    "Die Versionsdatei dieser Blueprint ist beschädigt ({file}). Die Blueprint und ihre Automationen laufen weiter; speichern oder löschen lässt sie sich erst, wenn du im Tab „Versionen“ die Versionsgeschichte neu beginnst.",
+  BLUEPRINT_VERSIONS_RESTARTED:
+    "Versionsgeschichte neu begonnen. Die beschädigte Datei liegt daneben.",
   BLUEPRINT_VERSION_SAVED: "Neue Version gespeichert.",
   BLUEPRINT_MOVED: "Umgestellt.",
   BLUEPRINT_ADOPTED: "Umgestellt.",
@@ -226,6 +230,12 @@ export const CATALOG_DE: Catalog = {
     "„{entityId}“ lässt sich nicht auf diese Blueprint umstellen: Umstellen geht nur für die Automation, aus der sie gemacht wurde.",
   BLUEPRINT_VERSIONS_DROP_CHANGED:
     "Beim Speichern fielen jetzt andere Versionen weg als angekündigt ({numbers}). Nichts gespeichert; bitte noch einmal ansehen und speichern.",
+  BLUEPRINT_GOES_ALONG_MISSING:
+    "„{entityId}“ läuft inzwischen auf dieser Blueprint und bekäme mit der neuen Version keinen Wert für: {names}. So stünde sie still. Nichts gespeichert; bitte noch einmal ansehen und speichern.",
+  BLUEPRINT_OUTSIDE_UNREADABLE:
+    "Die Datei dieser Blueprint wurde außerhalb von HomeAce so geändert, dass sie sich nicht lesen lässt. Nichts gespeichert; bitte noch einmal ansehen: Speichern überschreibt sie.",
+  BLUEPRINT_ON_OTHER_VERSION:
+    "„{entityId}“ läuft inzwischen auf einer anderen Version dieser Blueprint, etwa nach dem Speichern in einem anderen Fenster. Nichts gespeichert; bitte noch einmal ansehen und speichern.",
   HELPER_NOT_DELETABLE:
     "{entityId} lässt sich hier nicht löschen. Template- und Gruppen-Helfer löschst du vorerst in Home Assistant.",
 };

@@ -1826,6 +1826,12 @@ export default {
         automation: "Wird von 1 Automation benutzt | Wird von {count} Automationen benutzt",
         script: "Wird von 1 Skript benutzt | Wird von {count} Skripten benutzt",
       },
+      standStill: {
+        automation:
+          "Wird noch von 1 stillstehenden Automation gebraucht | Wird noch von {count} stillstehenden Automationen gebraucht",
+        script:
+          "Wird noch von 1 stillstehenden Skript gebraucht | Wird noch von {count} stillstehenden Skripten gebraucht",
+      },
     },
     link: "Aus Blueprint: {name}",
     kind: { automation: "Automation", script: "Skript" },
@@ -1932,6 +1938,10 @@ export default {
       makeFailed: "Daraus ließ sich keine Blueprint machen.",
       makeKicker: "Neue eigene Blueprint",
       noName: "Ohne Namen",
+      skipped: {
+        title: "Bleibt fest:",
+        text: "{names}. Eine Formel nennt es so, dass HomeAce es nicht sicher durch eine Zutat ersetzen kann, etwa in einem Kommentar. Diese Stellen bleiben, wie sie sind.",
+      },
       makeHint:
         "Geräte stehen schon unter „Das brauchst du“, alles andere unter „Fest eingestellt“. Zieh eine Stelle in eine andere Gruppe oder klick sie an.",
       title: "Name der Blueprint",
@@ -1939,12 +1949,16 @@ export default {
       optionalWord: "optional",
       author: "Autor",
       authorHint: "Steht in der Datei, wenn du sie teilst. Bleibt leer, wenn du nichts einträgst.",
+      tagsStripped: "Wird ohne HTML-Tags gespeichert: „{text}“",
       source: "Quelle (Link)",
       sourcePlaceholder: "https://… (optional)",
       sourceHint: "Wo andere sie finden, z. B. dein GitHub. Nur http oder https.",
       sourceStored: "Gespeichert wird: {url} (ohne Benutzer, Query und Fragment)",
       sourceInvalid: "Die Quelle muss ein Link mit http:// oder https:// sein.",
-      stays: "„{name}“ bleibt, wie sie ist.",
+      stays: {
+        automation: "„{name}“ bleibt, wie sie ist.",
+        script: "„{name}“ bleibt, wie es ist.",
+      },
       saveNew: "In HA speichern",
       savedNew: "Blueprint „{blueprint}“ gespeichert. „{name}“ läuft weiter wie bisher.",
       adopted: "„{name}“ läuft jetzt aus der Blueprint.",
@@ -1970,10 +1984,27 @@ export default {
         "„{name}“ läuft danach aus der Blueprint, genau wie jetzt. Name, Erklärung, Bereich, Labels und Ordner bleiben. Der Stand davor wird als Version gesichert.",
       adoptDifferent:
         "Achtung: Mit der Blueprint läuft „{name}“ danach anders als jetzt. Name, Erklärung, Bereich, Labels und Ordner bleiben. Der Stand davor wird als Version gesichert.",
-      adoptMissing:
-        "Der Blueprint fehlt ein Pflichtwert, den „{name}“ nicht hat. So würde sie stillstehen.",
+      adoptMissing: {
+        automation:
+          "Der Blueprint fehlt ein Pflichtwert, den „{name}“ nicht hat. So würde sie stillstehen.",
+        script:
+          "Der Blueprint fehlt ein Pflichtwert, den „{name}“ nicht hat. So würde es stillstehen.",
+      },
+      adoptEmpty: {
+        automation:
+          "Ein Pflichtwert der Blueprint ist bei „{name}“ leer, und leer zählt als fehlend. So würde sie stillstehen.",
+        script:
+          "Ein Pflichtwert der Blueprint ist bei „{name}“ leer, und leer zählt als fehlend. So würde es stillstehen.",
+      },
+      adoptLater: {
+        automation: "Nach dem Speichern lässt sich „{name}“ so nicht umstellen: {reason}",
+        script: "Nach dem Speichern lässt sich „{name}“ so nicht umstellen: {reason}",
+      },
       adoptDone: "„{name}“ läuft jetzt aus der Blueprint. Der Stand davor liegt im Verlauf.",
-      adoptFailed: "Umstellen hat nicht geklappt. „{name}“ ist unverändert.",
+      adoptFailed: {
+        automation: "Umstellen hat nicht geklappt. „{name}“ ist unverändert.",
+        script: "Umstellen hat nicht geklappt. „{name}“ ist unverändert.",
+      },
       valueMissing: "Wert fehlt",
       modeLabel: "Wie gilt diese Stelle?",
       value: "Wert",
@@ -1991,6 +2022,8 @@ export default {
       lockThing: "Geräte bleiben offen: jede Automation schließt ihr eigenes an.",
       lockSlot: "Ein Platz für eigene Schritte bleibt offen.",
       lockFormula: "Eine Formel liest diesen Wert, darum bleibt er offen.",
+      lockDifferent:
+        "Die Stellen haben inzwischen verschiedene Werte, eine Zutat hat nur einen. Gib ihnen wieder denselben Wert.",
       hintMissing: "Der Wert fehlt noch. Trag ihn ein, sonst lässt sich nicht speichern.",
       hintOptional: "Jede Automation darf das ändern, sonst gilt die Vorgabe.",
       dropRequired: "Hierher ziehen: jede Automation muss das ausfüllen.",
@@ -2042,6 +2075,14 @@ export default {
         makeSub: "Fragt gleich: leer lassen (Standard) oder die bisherigen Schritte als Vorgabe",
         makeAll: "Alle {count} Schritte von hier zum Platz machen",
         makeAllSub: "Ein Platz für den ganzen Zweig",
+        lockParallel:
+          "Geht hier nicht: Die Schritte laufen gleichzeitig. In einem Platz liefen sie nacheinander.",
+        lockVariables:
+          "Geht hier nicht: Dieser Schritt setzt eine Variable. In einem Platz gälte sie nur dort, nicht für die Schritte danach.",
+        lockVariablesInner:
+          "Geht hier nicht: Ein Schritt darin setzt eine Variable. In einem Platz gälte sie nur dort, nicht für die Schritte danach.",
+        lockVariablesAll:
+          "Geht hier nicht: Ein Schritt davon setzt eine Variable. In einem Platz gälte sie nur dort, nicht für die Schritte danach. | Geht hier nicht: {count} Schritte davon setzen Variablen. In einem Platz gälten sie nur dort, nicht für die Schritte danach.",
         askTitle: "Platz „{name}“",
         askHeading: "Wenn eine Automation nichts einsetzt",
         empty: "Leer lassen",
@@ -2050,6 +2091,7 @@ export default {
         keepSub: "Wer den Platz leer lässt, bekommt {steps}",
         keepNo:
           "Geht hier nicht: die Schritte benutzen {names}, und eine Vorgabe kann keine Zutat lesen",
+        keepMissing: "Geht erst, wenn der feste Wert in diesen Schritten eingetragen ist",
         made: "„{name}“ ist jetzt ein Platz für eigene Schritte, als Zutat unter „{group}“.",
         madeEmpty: "Vorgabe: leer, dort passiert dann nichts.",
         madeKeep: "Wer ihn leer lässt, bekommt {steps}.",
@@ -2291,6 +2333,13 @@ export default {
       copyUnused:
         "Version {number} wird nicht mehr benutzt. Ihre Datei liegt noch in Home Assistant.",
       removeCopy: "Datei entfernen",
+      restart: "Versionsgeschichte neu beginnen",
+      restartTitle: "Versionsgeschichte neu beginnen?",
+      restartText:
+        "Die beschädigte Datei bleibt unter neuem Namen daneben liegen, nichts wird gelöscht. Die Blueprint beginnt mit ihrem jetzigen Stand als Version 1; die älteren Versionen zeigt HomeAce danach nicht mehr. Eingefrorene Kopien und die Automationen darauf laufen weiter.",
+      restartConfirm: "Neu beginnen",
+      restarted: "Versionsgeschichte neu begonnen. Die beschädigte Datei liegt daneben.",
+      restartedAlready: "Nichts zu tun: Die Versionsgeschichte wurde schon neu begonnen.",
       noUsers: "keine Automation",
       users: "1 Automation | {count} Automationen",
       ownFile: "eigene Datei {file}",
@@ -2318,6 +2367,8 @@ export default {
         "Datei entfernt. Die Version bleibt im Reiter „Versionen“. | {count} Dateien entfernt. Die Versionen bleiben im Reiter „Versionen“.",
       outsideChanged:
         "Die Datei wurde außerhalb von HomeAce geändert. Dieser Stand ist jetzt Version {outside}, deine Änderung wird Version {next}. Wer auf der bisherigen Version bleibt, behält Version {outside}.",
+      outsideUnreadable:
+        "Die Datei wurde außerhalb von HomeAce so geändert, dass sie sich nicht lesen lässt. Speichern überschreibt sie; dieser Stand wird keine Version.",
       dropping:
         "Beim Speichern fällt Version {numbers} weg, weil alle Versionen zusammen zu groß werden. Versionen, auf denen eine Automation läuft, bleiben. | Beim Speichern fallen die Versionen {numbers} weg, weil alle Versionen zusammen zu groß werden. Versionen, auf denen eine Automation läuft, bleiben.",
       trimmed:
@@ -2455,6 +2506,11 @@ export default {
         "Eine Blueprint mit diesem Namen gibt es schon. Als Kopie gespeichert bleibt die bisherige, wie sie ist.",
       ownSameName:
         "Eine eigene Blueprint heißt genauso. Diese kommt unter „Importiert“ dazu, deine eigene bleibt, wie sie ist.",
+      cut: {
+        title: "Ohne HTML-Tags.",
+        text: "Zum Schutz übernimmt HomeAce Namen und Beschreibungen ohne HTML-Tags, hier in einem Text. | Zum Schutz übernimmt HomeAce Namen und Beschreibungen ohne HTML-Tags, hier in {count} Texten.",
+        example: "Zum Beispiel wird „{before}“ zu „{after}“.",
+      },
       source: {
         stored: "Als Quelle gespeichert: {url} (ohne Benutzer, Query und Fragment)",
         none: "Kein Quell-Link gespeichert",
@@ -2516,6 +2572,8 @@ export default {
         person: "Person",
         zone: "Zone",
         phone: "Handy",
+        notify: "Eigener Benachrichtigungsdienst",
+        contact: "Kontakt (E-Mail, Nummer, Chat-ID)",
         webhook: "Webhook-ID",
         url: "Adresse",
         coordinates: "Koordinaten",

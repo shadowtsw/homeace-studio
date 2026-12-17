@@ -4,7 +4,7 @@
     <span class="mdi mdi-battery-alert-variant-outline" />
     <span>
       {{ text }}
-      <button class="battery-hint__link" type="button" @click="toBatteries">
+      <button class="text-link" type="button" @click="toBatteries">
         {{ t("battery.toBatteries") }}
       </button>
     </span>
@@ -91,14 +91,4 @@ function toBatteries(): void {
   font-size: 18px;
 }
 
-.battery-hint__link {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font: inherit;
-  font-weight: 600;
-  text-decoration: underline;
-  cursor: pointer;
-}
 </style>

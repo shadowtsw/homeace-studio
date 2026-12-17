@@ -7,6 +7,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 
+import { OwnHistoryBrokenError } from "src/blueprints/own/own-history-broken.error";
 import { DemoLimitError } from "src/demo/demo-limit.error";
 import { HaAnswerTooLargeError } from "src/ha/ha-answer-too-large.error";
 import { HaTimeoutError } from "src/ha/ha-timeout.error";
@@ -223,5 +224,22 @@ describe("ApiExceptionFilter", () => {
     expect(response.status).toHaveBeenCalledTimes(6);
     expect(response.status).toHaveBeenLastCalledWith(409);
     logWarn.mockRestore();
+  });
+
+  it("says an unreadable version file by its name, 409 and no server error (finding 6 v2)", () => {
+    const logError = jest.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+
+    const { status, body } = captureResponse(
+      new OwnHistoryBrokenError("automation-aG9tZWFjZS9iYWQueWFtbA.json.gz", "unexpected end"),
+    );
+
+    expect(status).toBe(409);
+    expect(body).toEqual({
+      message: MESSAGE_ID.blueprintVersionsBroken,
+      error: true,
+      data: { params: { file: "automation-aG9tZWFjZS9iYWQueWFtbA.json.gz" } },
+    });
+    expect(logError).not.toHaveBeenCalled();
+    logError.mockRestore();
   });
 });

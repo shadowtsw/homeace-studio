@@ -1,6 +1,7 @@
 import { OwnBlueprintsController } from "./own-blueprints.controller";
 import { DEFAULT_COPY_LANGUAGE } from "./frozen-copy";
 import type { OwnBlueprintsService } from "./own-blueprints.service";
+import type { OwnHistoryRestartService } from "./own-history-restart.service";
 
 const anna = { id: "u1", name: "anna" };
 
@@ -16,8 +17,12 @@ function setup() {
     moveFlow: jest.fn().mockResolvedValue({}),
     adoptFlow: jest.fn().mockResolvedValue({}),
   };
-  const controller = new OwnBlueprintsController(service as unknown as OwnBlueprintsService);
-  return { service, controller };
+  const restarts = { restart: jest.fn().mockResolvedValue({ keptAs: null }) };
+  const controller = new OwnBlueprintsController(
+    service as unknown as OwnBlueprintsService,
+    restarts as unknown as OwnHistoryRestartService,
+  );
+  return { service, controller, restarts };
 }
 
 const recipe = { name: "Mine" };
@@ -69,21 +74,30 @@ describe("OwnBlueprintsController", () => {
         note: "n",
         stayOn: ["automation.old"],
         allowDrop: [],
+        allowUnreadable: false,
         language: DEFAULT_COPY_LANGUAGE,
         user: anna,
       });
     });
 
-    it("takes the versions to drop and the language from the request", async () => {
+    it("takes the versions to drop, the confirmed overwrite and the language from the request", async () => {
       const { service, controller } = setup();
 
       await controller.update(
-        { ...ref, recipe, note: "n", stayOn: [], allowDrop: [2], language: "de" },
+        {
+          ...ref,
+          recipe,
+          note: "n",
+          stayOn: [],
+          allowDrop: [2],
+          allowUnreadable: true,
+          language: "de",
+        },
         anna,
       );
 
       expect(service.update).toHaveBeenCalledWith(
-        expect.objectContaining({ allowDrop: [2], language: "de" }),
+        expect.objectContaining({ allowDrop: [2], allowUnreadable: true, language: "de" }),
       );
     });
   });
@@ -142,5 +156,13 @@ describe("OwnBlueprintsController", () => {
         user: undefined,
       });
     });
+  });
+
+  it("starts the version history anew by the blueprint, never by a file name (finding 6 v2)", async () => {
+    const { controller, restarts } = setup();
+
+    await controller.restart(ref);
+
+    expect(restarts.restart).toHaveBeenCalledWith(ref);
   });
 });

@@ -12,8 +12,8 @@ import {
   makeSlot,
   slotKeyOfStep,
   unmakeSlot,
-  withValues,
 } from "../ownEdit";
+import { withValues } from "../placeSteps";
 import {
   blueprintTree,
   fillRecipe,

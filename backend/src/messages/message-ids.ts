@@ -211,6 +211,8 @@ export const MESSAGE_ID = {
   blueprintNotUsed: "BLUEPRINT_NOT_USED",
   blueprintValuesSaved: "BLUEPRINT_VALUES_SAVED",
   blueprintVersionInvalid: "BLUEPRINT_VERSION_INVALID",
+  blueprintVersionsBroken: "BLUEPRINT_VERSIONS_BROKEN",
+  blueprintVersionsRestarted: "BLUEPRINT_VERSIONS_RESTARTED",
   blueprintVersionSaved: "BLUEPRINT_VERSION_SAVED",
   blueprintMoved: "BLUEPRINT_MOVED",
   blueprintAdopted: "BLUEPRINT_ADOPTED",
@@ -218,6 +220,9 @@ export const MESSAGE_ID = {
   blueprintAlreadyUsed: "BLUEPRINT_ALREADY_USED",
   blueprintAdoptNotOrigin: "BLUEPRINT_ADOPT_NOT_ORIGIN",
   blueprintVersionsDropChanged: "BLUEPRINT_VERSIONS_DROP_CHANGED",
+  blueprintGoesAlongMissing: "BLUEPRINT_GOES_ALONG_MISSING",
+  blueprintOutsideUnreadable: "BLUEPRINT_OUTSIDE_UNREADABLE",
+  blueprintOnOtherVersion: "BLUEPRINT_ON_OTHER_VERSION",
 } as const;
 
 export type MessageId = (typeof MESSAGE_ID)[keyof typeof MESSAGE_ID];

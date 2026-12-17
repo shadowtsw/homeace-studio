@@ -28,5 +28,20 @@ export default defineConfigWithVueTs(
 
   ...pluginOxlint.buildFromOxlintConfigFile(".oxlintrc.json"),
 
+  // Rules the guidelines ask for (Guidelines general/coding.md, stacks/vue.md). Script code is checked by
+  // oxlint (.oxlintrc.json); these are the template versions oxlint has no counterpart for.
+  // Table with each rule and its state: docs/setup.md → Lint rules.
+  {
+    name: "app/guideline-rules",
+    files: ["**/*.vue"],
+    rules: {
+      "vue/eqeqeq": "error",
+      // Conditions first (v-if, v-show; only v-for and is before them); it can fix the order itself.
+      "vue/attributes-order": "error",
+      // No `!!` and no `+text`: say what is checked. A warning until the old places are rebuilt by hand.
+      "vue/no-implicit-coercion": "warn",
+    },
+  },
+
   skipFormatting,
 );

@@ -1819,6 +1819,11 @@ const es: MessageSchema = {
         automation: "Lo usa 1 automatización | Lo usan {count} automatizaciones",
         script: "Lo usa 1 script | Lo usan {count} scripts",
       },
+      standStill: {
+        automation:
+          "Aún lo necesita 1 automatización parada | Aún lo necesitan {count} automatizaciones paradas",
+        script: "Aún lo necesita 1 script parado | Aún lo necesitan {count} scripts parados",
+      },
     },
     link: "Desde el blueprint: {name}",
     kind: { automation: "Automatización", script: "Script" },
@@ -1927,6 +1932,10 @@ const es: MessageSchema = {
       makeFailed: "No se pudo crear un blueprint a partir de esto.",
       makeKicker: "Nuevo blueprint propio",
       noName: "Sin nombre",
+      skipped: {
+        title: "Queda fijo:",
+        text: "{names}. Una fórmula lo nombra de una forma que HomeAce no puede sustituir con seguridad por un ingrediente, por ejemplo en un comentario. Estos lugares quedan como están.",
+      },
       makeHint:
         "Los dispositivos ya están en «Necesitas», todo lo demás en «Fijo para todas». Arrastra un lugar a otro grupo o haz clic en él.",
       title: "Nombre del blueprint",
@@ -1934,12 +1943,16 @@ const es: MessageSchema = {
       optionalWord: "opcional",
       author: "Autor",
       authorHint: "Va en el archivo cuando lo compartes. Queda vacío si no escribes nada.",
+      tagsStripped: "Se guarda sin etiquetas HTML: «{text}»",
       source: "Fuente (enlace)",
       sourcePlaceholder: "https://… (opcional)",
       sourceHint: "Dónde lo encuentran otros, p. ej. tu GitHub. Solo http o https.",
       sourceStored: "Se guarda: {url} (sin usuario, consulta ni fragmento)",
       sourceInvalid: "La fuente debe ser un enlace que empiece por http:// o https://.",
-      stays: "«{name}» se queda como está.",
+      stays: {
+        automation: "«{name}» se queda como está.",
+        script: "«{name}» se queda como está.",
+      },
       saveNew: "Guardar en HA",
       savedNew: "Blueprint «{blueprint}» guardado. «{name}» sigue funcionando como antes.",
       adopted: "«{name}» ahora funciona desde el blueprint.",
@@ -1965,11 +1978,27 @@ const es: MessageSchema = {
         "«{name}» funcionará después desde el blueprint, exactamente como ahora. Nombre, descripción, área, etiquetas y carpeta se mantienen. El estado anterior se guarda como versión.",
       adoptDifferent:
         "Atención: con el blueprint, «{name}» funcionará después de otra forma que ahora. Nombre, descripción, área, etiquetas y carpeta se mantienen. El estado anterior se guarda como versión.",
-      adoptMissing:
-        "El blueprint pide un valor obligatorio que «{name}» no tiene. Se quedaría parada.",
+      adoptMissing: {
+        automation:
+          "El blueprint pide un valor obligatorio que «{name}» no tiene. Se quedaría parada.",
+        script: "El blueprint pide un valor obligatorio que «{name}» no tiene. Se quedaría parado.",
+      },
+      adoptEmpty: {
+        automation:
+          "Un valor obligatorio del blueprint está vacío en «{name}», y un valor vacío cuenta como si faltara. Se quedaría parada.",
+        script:
+          "Un valor obligatorio del blueprint está vacío en «{name}», y un valor vacío cuenta como si faltara. Se quedaría parado.",
+      },
+      adoptLater: {
+        automation: "Después de guardar, «{name}» no se podrá cambiar así al blueprint: {reason}",
+        script: "Después de guardar, «{name}» no se podrá cambiar así al blueprint: {reason}",
+      },
       adoptDone:
         "«{name}» ahora funciona desde el blueprint. El estado anterior está en el historial.",
-      adoptFailed: "El cambio no funcionó. «{name}» no ha cambiado.",
+      adoptFailed: {
+        automation: "El cambio no funcionó. «{name}» no ha cambiado.",
+        script: "El cambio no funcionó. «{name}» no ha cambiado.",
+      },
       valueMissing: "Falta el valor",
       modeLabel: "¿Cómo se aplica este lugar?",
       value: "Valor",
@@ -1987,6 +2016,8 @@ const es: MessageSchema = {
       lockThing: "Los dispositivos quedan abiertos: cada automatización conecta el suyo.",
       lockSlot: "Un lugar para tus propios pasos queda abierto.",
       lockFormula: "Una fórmula lee este valor, por eso queda abierto.",
+      lockDifferent:
+        "Sus lugares tienen ahora valores distintos, y un ingrediente solo tiene uno. Vuelve a darles el mismo valor.",
       hintMissing: "Aún falta el valor. Rellénalo, si no, no se puede guardar.",
       hintOptional: "Cada automatización puede cambiarlo; si no, se aplica el predeterminado.",
       dropRequired: "Arrastra aquí: cada automatización tiene que rellenarlo.",
@@ -2040,6 +2071,14 @@ const es: MessageSchema = {
           "Pregunta a continuación: dejarlo vacío (estándar) o mantener los pasos actuales como valor por defecto",
         makeAll: "Convertir los {count} pasos de aquí en un lugar",
         makeAllSub: "Un lugar para toda la rama",
+        lockParallel:
+          "Aquí no es posible: los pasos se ejecutan a la vez. En un lugar se ejecutarían uno tras otro.",
+        lockVariables:
+          "Aquí no es posible: este paso define una variable. En un lugar solo valdría allí, no para los pasos siguientes.",
+        lockVariablesInner:
+          "Aquí no es posible: un paso de dentro define una variable. En un lugar solo valdría allí, no para los pasos siguientes.",
+        lockVariablesAll:
+          "Aquí no es posible: uno de los pasos define una variable. En un lugar solo valdría allí, no para los pasos siguientes. | Aquí no es posible: {count} de los pasos definen variables. En un lugar solo valdrían allí, no para los pasos siguientes.",
         askTitle: "Lugar «{name}»",
         askHeading: "Cuando una automatización no pone nada",
         empty: "Dejar vacío",
@@ -2048,6 +2087,7 @@ const es: MessageSchema = {
         keepSub: "Si se deja vacío, recibe {steps}",
         keepNo:
           "Aquí no es posible: los pasos usan {names}, y un valor por defecto no puede leer ningún ingrediente",
+        keepMissing: "Posible cuando el valor fijo de estos pasos esté rellenado",
         made: "«{name}» es ahora un lugar para tus propios pasos, como ingrediente en «{group}».",
         madeEmpty: "Por defecto: vacío, así que ahí no pasa nada.",
         madeKeep: "Si se deja vacío, recibe {steps}.",
@@ -2287,6 +2327,13 @@ const es: MessageSchema = {
         "Las versiones en las que funciona una automatización se guardan siempre; de las demás, las últimas {max}.",
       copyUnused: "La versión {number} ya no se usa. Su archivo sigue en Home Assistant.",
       removeCopy: "Quitar archivo",
+      restart: "Empezar de nuevo el historial de versiones",
+      restartTitle: "¿Empezar de nuevo el historial de versiones?",
+      restartText:
+        "El archivo dañado se queda al lado con un nombre nuevo, no se borra nada. El blueprint empieza con su estado actual como versión 1; después HomeAce ya no muestra las versiones anteriores. Las copias congeladas y las automatizaciones que las usan siguen funcionando.",
+      restartConfirm: "Empezar de nuevo",
+      restarted: "Historial de versiones empezado de nuevo. El archivo dañado se guarda al lado.",
+      restartedAlready: "Nada que hacer: el historial de versiones ya se empezó de nuevo.",
       noUsers: "ninguna automatización",
       users: "1 automatización | {count} automatizaciones",
       ownFile: "archivo propio {file}",
@@ -2314,6 +2361,8 @@ const es: MessageSchema = {
         "Archivo quitado. La versión se queda en la pestaña «Versiones». | {count} archivos quitados. Las versiones se quedan en la pestaña «Versiones».",
       outsideChanged:
         "El archivo se cambió fuera de HomeAce. Ese estado es ahora la versión {outside}; tu cambio será la versión {next}. Las automatizaciones que se quedan en la versión anterior conservan la versión {outside}.",
+      outsideUnreadable:
+        "El archivo se cambió fuera de HomeAce y ya no se puede leer. Guardar lo sobrescribe; ese estado no se convierte en versión.",
       dropping:
         "Al guardar se elimina la versión {numbers}, porque todas las versiones juntas ocupan demasiado. Las versiones en las que funciona una automatización se quedan. | Al guardar se eliminan las versiones {numbers}, porque todas las versiones juntas ocupan demasiado. Las versiones en las que funciona una automatización se quedan.",
       trimmed:
@@ -2448,6 +2497,11 @@ const es: MessageSchema = {
         "Ya existe un blueprint con este nombre. Guardado como copia, el actual se queda como está.",
       ownSameName:
         "Uno de tus blueprints propios se llama igual. Este se añade en «Importados», el tuyo se queda como está.",
+      cut: {
+        title: "Sin etiquetas HTML.",
+        text: "Por seguridad, HomeAce toma los nombres y descripciones sin etiquetas HTML, aquí en un texto. | Por seguridad, HomeAce toma los nombres y descripciones sin etiquetas HTML, aquí en {count} textos.",
+        example: "Por ejemplo, «{before}» pasa a ser «{after}».",
+      },
       source: {
         stored: "Guardado como fuente: {url} (sin usuario, consulta ni fragmento)",
         none: "No se guarda ningún enlace de origen",
@@ -2508,6 +2562,8 @@ const es: MessageSchema = {
         person: "Persona",
         zone: "Zona",
         phone: "Móvil",
+        notify: "Servicio de notificación propio",
+        contact: "Contacto (correo, número, ID de chat)",
         webhook: "ID de webhook",
         url: "Dirección",
         coordinates: "Coordenadas",

@@ -1,7 +1,29 @@
-import { PRIVATE_IN, type PrivateBit } from "@/core/blueprints/recipe/privateBits";
+import {
+  PRIVATE_IN,
+  type PrivateBit,
+  type PrivateKind,
+} from "@/core/blueprints/recipe/privateBits";
 import type { DisplayBlock, DisplayFlow } from "@/types/editor";
 
 import type { FixedPlace } from "./ownPlaces";
+
+/** The icon of each kind of finding on the page "Blueprint teilen". */
+export const PRIVATE_KIND_ICON: Record<PrivateKind, string> = {
+  entity: "mdi-shape-outline",
+  device: "mdi-devices",
+  area: "mdi-texture-box",
+  floor: "mdi-home-floor-1",
+  label: "mdi-label-outline",
+  person: "mdi-account-outline",
+  zone: "mdi-map-marker-radius-outline",
+  phone: "mdi-cellphone",
+  notify: "mdi-message-badge-outline",
+  contact: "mdi-card-account-mail-outline",
+  webhook: "mdi-webhook",
+  url: "mdi-link-variant",
+  coordinates: "mdi-crosshairs-gps",
+  secret: "mdi-key-alert-outline",
+};
 
 /**
  * Sharing an own blueprint (0.17): where a personal bit is changed. Each finding leads to the place

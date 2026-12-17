@@ -51,6 +51,13 @@ export function blockingUsers(row: Pick<BlueprintListRow, "users">): number {
   return row.users.length;
 }
 
+/** How many flows stand still on a missing frozen copy of this blueprint (review 16.12., 18). */
+export function standingStill(rows: readonly BlueprintListRow[], row: BlueprintListRow): number {
+  return rows
+    .filter((item) => item.domain === row.domain && item.copyOf === row.path)
+    .reduce((sum, item) => sum + item.users.length, 0);
+}
+
 /** The row's icon: what it makes, or why HA cannot load it. */
 export function blueprintIconOf(
   row: Pick<BlueprintListRow, "domain" | "error" | "isMissing">,

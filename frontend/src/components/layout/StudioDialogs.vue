@@ -96,8 +96,7 @@
     @applied="onPlanApplied"
   />
   <ToastHost />
-  <BlueprintMoveDialog @open="(entityId) => emit('open', entityId)" />
-  <BlueprintDeleteDialog />
+  <BlueprintDialogs @open="(entityId) => emit('open', entityId)" />
 </template>
 
 <script setup lang="ts">
@@ -105,8 +104,7 @@ import { useI18n } from "vue-i18n";
 
 import AiPlanDialog from "@/components/ai/AiPlanDialog.vue";
 import AreaDialogs from "@/components/areas/AreaDialogs.vue";
-import BlueprintDeleteDialog from "@/components/blueprints/BlueprintDeleteDialog.vue";
-import BlueprintMoveDialog from "@/components/blueprints/BlueprintMoveDialog.vue";
+import BlueprintDialogs from "@/components/blueprints/BlueprintDialogs.vue";
 import CleanupDialog from "@/components/cleanup/CleanupDialog.vue";
 import EntitySortingWindow from "@/components/entitySorting/EntitySortingWindow.vue";
 import FolderColorDialog from "@/components/categories/FolderColorDialog.vue";

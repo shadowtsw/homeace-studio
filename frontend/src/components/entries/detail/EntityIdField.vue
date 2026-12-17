@@ -12,7 +12,7 @@
       <span v-if="suggestion">
         {{ t("renameId.mismatch") }}
         <code>{{ suggestion }}</code> ·
-        <button class="entity-id__link" type="button" @click="emit('rename', suggestion)">
+        <button class="text-link" type="button" @click="emit('rename', suggestion)">
           {{ t("renameId.adopt") }}
         </button>
       </span>
@@ -88,15 +88,5 @@ const suggestion = computed(() =>
 
 .entity-id__hint code {
   font-family: var(--font-mono);
-}
-
-.entity-id__link {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  cursor: pointer;
-  font: inherit;
-  text-decoration: underline;
 }
 </style>

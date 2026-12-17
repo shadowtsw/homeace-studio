@@ -216,6 +216,9 @@ export const CATALOG_RU: Catalog = {
   BLUEPRINT_NOT_USED: "«{entityId}» сделан не из blueprint.",
   BLUEPRINT_VALUES_SAVED: "Значения сохранены.",
   BLUEPRINT_VERSION_INVALID: "Нельзя перейти на версию {number}.",
+  BLUEPRINT_VERSIONS_BROKEN:
+    "Файл версий этого Blueprint повреждён ({file}). Blueprint и его автоматизации продолжают работать; сохранить или удалить его можно будет только после того, как ты начнёшь историю версий заново на вкладке «Версии».",
+  BLUEPRINT_VERSIONS_RESTARTED: "История версий начата заново. Повреждённый файл сохранён рядом.",
   BLUEPRINT_VERSION_SAVED: "Новая версия сохранена.",
   BLUEPRINT_MOVED: "Переключено.",
   BLUEPRINT_ADOPTED: "Переключено.",
@@ -226,6 +229,12 @@ export const CATALOG_RU: Catalog = {
     "«{entityId}» нельзя перевести на этот blueprint: это можно только для автоматизации, из которой он сделан.",
   BLUEPRINT_VERSIONS_DROP_CHANGED:
     "При сохранении теперь удалились бы другие версии, чем было объявлено ({numbers}). Ничего не сохранено; посмотри ещё раз и сохрани.",
+  BLUEPRINT_GOES_ALONG_MISSING:
+    "«{entityId}» теперь работает на этом blueprint, и с новой версией у неё не было бы значения для {names}, так что она бы остановилась. Ничего не сохранено; посмотри ещё раз и сохрани.",
+  BLUEPRINT_OUTSIDE_UNREADABLE:
+    "Файл этого blueprint изменили вне HomeAce так, что его нельзя прочитать. Ничего не сохранено; посмотри ещё раз: сохранение перезапишет его.",
+  BLUEPRINT_ON_OTHER_VERSION:
+    "«{entityId}» теперь работает на другой версии этого blueprint, например после сохранения в другом окне. Ничего не сохранено; посмотри ещё раз и сохрани.",
   HELPER_NOT_DELETABLE:
     "{entityId} здесь удалить нельзя. Вспомогательные элементы-шаблоны и группы пока удаляйте в Home Assistant.",
 };

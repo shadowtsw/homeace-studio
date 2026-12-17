@@ -41,8 +41,8 @@
             label: t(`helper.choices.${choice}`),
           }))
         "
-        @update:model-value="(choice) => (settings[field.key] = choice)"
         :aria-invalid="isInvalid(field.key) || undefined"
+        @update:model-value="(choice) => (settings[field.key] = choice)"
       />
       <span
         v-else-if="field.kind === 'toggle'"

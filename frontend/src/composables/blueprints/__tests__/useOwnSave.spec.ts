@@ -45,6 +45,7 @@ const plan: UpdatePlan = {
   current: 2,
   currentRecipe: recipe,
   fileHash: "hash-2",
+  isUnreadable: false,
 };
 
 function draftWith(extra: Partial<OwnDraft> = {}): OwnDraft {
@@ -112,6 +113,7 @@ describe("useOwnSave", () => {
       stayOn: [],
       note: "Version 2 zurückgeholt",
       allowDrop: [],
+      allowUnreadable: false,
     });
     expect(marked.value).toBeNull();
   });

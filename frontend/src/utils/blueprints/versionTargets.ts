@@ -165,7 +165,7 @@ type Translate = (key: string, params: Record<string, unknown>, plural?: number)
  * all together grow too large.
  */
 export type PlanNotice = {
-  kind: "behind" | "outside" | "dropping";
+  kind: "behind" | "outside" | "unreadable" | "dropping";
   icon: string;
   text: string;
 };
@@ -192,6 +192,13 @@ export function planNotices({
       text: t("blueprints.versions.outsideChanged", { outside: plan.outside, next: plan.next }),
     });
   }
+  if (plan.isUnreadable) {
+    notices.push({
+      kind: "unreadable",
+      icon: "mdi-file-alert-outline",
+      text: t("blueprints.versions.outsideUnreadable", {}),
+    });
+  }
   if (plan.dropping.length > 0) {
     const count = plan.dropping.length;
     notices.push({
@@ -201,6 +208,31 @@ export function planNotices({
     });
   }
   return notices;
+}
+
+/**
+ * Notices above the save line: those about the file changed or unreadable outside only when no
+ * dialog asks; "changed meanwhile" is the save line's own note, as in the other editors.
+ */
+export function footerNoticesOf({
+  notices,
+  hasDialog,
+}: {
+  notices: PlanNotice[];
+  hasDialog: boolean;
+}): PlanNotice[] {
+  const isAsked = (notice: PlanNotice) =>
+    notice.kind === "outside" || notice.kind === "unreadable";
+  return notices.filter((notice) => notice.kind !== "behind" && !(hasDialog && isAsked(notice)));
+}
+
+/**
+ * Whether the owner was told that saving overwrites a file that cannot be read: only then may
+ * saving do it (`allowUnreadable`). The dialog's notices count while it is open, never a newer
+ * preview: the file may break in another tab meanwhile (counter-review G7).
+ */
+export function saysUnreadable(notices: readonly PlanNotice[]): boolean {
+  return notices.some((notice) => notice.kind === "unreadable");
 }
 
 /** Whether two lists of notices say the same; saving without the dialog shows a new one first. */

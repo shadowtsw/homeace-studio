@@ -154,9 +154,10 @@ import PopoverClose from "@/components/common/PopoverClose.vue";
 import SegmentedControl from "@/components/common/SegmentedControl.vue";
 import { useAnchoredPlacement } from "@/composables/panels/useAnchoredPlacement";
 import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
+import { useTagHint } from "@/composables/blueprints/useTagHint";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
-import { FIX_LOCK, PLACE_MODE, type FixLock, type PlaceMode } from "@/core/blueprints/recipe/ownEdit";
+import { PLACE_MODE, type FixLock, type PlaceMode } from "@/core/blueprints/recipe/ownEdit";
 import { INGREDIENT_ROLE, type Ingredient, type Recipe } from "@/core/blueprints/recipe/recipe";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import type { SegmentedOption } from "@/types/segmented";
@@ -173,6 +174,12 @@ import FillValue from "../fill/FillValue.vue";
  * Optional | Pflicht (what cannot be is locked with its reason), the default or the fixed value,
  * name and explanation, and one line kept for a hint.
  */
+const LOCK_TEXT: Record<FixLock, string> = {
+  thing: "blueprints.own.lockThing",
+  slot: "blueprints.own.lockSlot",
+  formula: "blueprints.own.lockFormula",
+};
+
 const props = defineProps<{
   recipe: Recipe;
   /** The ingredient, or null for a fixed value (`fixed`). */
@@ -186,6 +193,8 @@ const props = defineProps<{
   isAuthoring?: boolean;
   /** Why "Fest" is locked for this ingredient; null when it is open. */
   fixLock?: FixLock | null;
+  /** A fixed value that cannot go back to an ingredient: its places differ by now. */
+  isOpenLocked?: boolean;
   isFixedMissing?: boolean;
   /** Names of things, for a default that names one. */
   names?: Record<string, string>;
@@ -207,6 +216,7 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const lookups = useLookupsStore();
 const flowTexts = useFlowTexts();
+const tagHint = useTagHint();
 const panel = ref<HTMLElement | null>(null);
 const nameInput = ref<HTMLInputElement | null>(null);
 const isNarrow = useMediaQuery("(max-width: 560px)");
@@ -224,18 +234,9 @@ const mode = computed<PlaceMode>(() => {
 });
 
 /** Why "Fest" cannot be, in a tooltip and in the hint line. */
-const lockText = computed(() => {
-  switch (props.fixLock) {
-    case FIX_LOCK.thing:
-      return t("blueprints.own.lockThing");
-    case FIX_LOCK.slot:
-      return t("blueprints.own.lockSlot");
-    case FIX_LOCK.formula:
-      return t("blueprints.own.lockFormula");
-    default:
-      return null;
-  }
-});
+const lockText = computed(() => (props.fixLock ? t(LOCK_TEXT[props.fixLock]) : null));
+/** A fixed value whose places hold different values by now cannot open (review 16.12., 15). */
+const openLock = computed(() => (props.isOpenLocked ? t("blueprints.own.lockDifferent") : null));
 
 const modeOptions = computed<SegmentedOption<PlaceMode>[]>(() => [
   {
@@ -247,19 +248,24 @@ const modeOptions = computed<SegmentedOption<PlaceMode>[]>(() => [
   {
     value: PLACE_MODE.optional,
     label: t("blueprints.own.modeOptional"),
-    isDisabled: isSlot.value,
+    isDisabled: isSlot.value || Boolean(openLock.value),
+    title: openLock.value ?? undefined,
   },
   {
     value: PLACE_MODE.required,
     label: t("blueprints.own.modeRequired"),
-    isDisabled: isSlot.value,
+    isDisabled: isSlot.value || Boolean(openLock.value),
+    title: openLock.value ?? undefined,
   },
 ]);
 
 const hint = computed<{ text: string; isWarning: boolean } | null>(() => {
   if (props.fixed) {
+    if (openLock.value) return { text: openLock.value, isWarning: false };
     return props.isFixedMissing ? { text: t("blueprints.own.hintMissing"), isWarning: true } : null;
   }
+  const tags = tagHint(props.ingredient?.name) ?? tagHint(props.ingredient?.description);
+  if (tags) return { text: tags, isWarning: true };
   if (lockText.value && !isSlot.value) return { text: lockText.value, isWarning: false };
   if (!isRequired.value && !isSlot.value)
     return { text: t("blueprints.own.hintOptional"), isWarning: false };
