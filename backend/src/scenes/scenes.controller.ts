@@ -11,6 +11,7 @@ import {
 } from "@nestjs/common";
 
 import { ResponseMessage } from "src/common/api/response-message.decorator";
+import { EntityIdPipe } from "src/common/pipes/entity-id.pipe";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import type { HaUser } from "../preferences/ha-user";
 import { HaUserParam } from "../preferences/ha-user.decorator";
@@ -38,12 +39,12 @@ export class ScenesController {
 
   /** A device as it would join a scene, with its current state as the starting values. */
   @Get("device/:deviceId")
-  candidate(@Param("deviceId") deviceId: string): Promise<SceneDevice> {
+  candidate(@Param("deviceId", EntityIdPipe) deviceId: string): Promise<SceneDevice> {
     return this.scenes.candidate(deviceId);
   }
 
   @Get(":entityId")
-  get(@Param("entityId") entityId: string): Promise<SceneView> {
+  get(@Param("entityId", EntityIdPipe) entityId: string): Promise<SceneView> {
     return this.scenes.get(entityId);
   }
 
@@ -51,7 +52,7 @@ export class ScenesController {
   @ResponseMessage(MESSAGE_ID.sceneSaved)
   save(
     @HaUserParam() user: HaUser | undefined,
-    @Param("entityId") entityId: string,
+    @Param("entityId", EntityIdPipe) entityId: string,
     @Body() dto: SaveSceneDto,
   ): Promise<SceneView> {
     return this.scenes.save({ entityId, entities: dto.entities, base: dto.base, user });
@@ -60,14 +61,17 @@ export class ScenesController {
   @Post(":entityId/preview")
   @HttpCode(HttpStatus.OK)
   @ResponseMessage(MESSAGE_ID.scenePreviewShown)
-  async preview(@Param("entityId") entityId: string, @Body() dto: SceneEntitiesDto): Promise<null> {
+  async preview(
+    @Param("entityId", EntityIdPipe) entityId: string,
+    @Body() dto: SceneEntitiesDto,
+  ): Promise<null> {
     await this.scenes.preview({ sceneId: entityId, entities: dto.entities });
     return null;
   }
 
   @Delete(":entityId")
   @ResponseMessage(MESSAGE_ID.flowDeleted)
-  async delete(@Param("entityId") entityId: string): Promise<null> {
+  async delete(@Param("entityId", EntityIdPipe) entityId: string): Promise<null> {
     await this.scenes.delete(entityId);
     return null;
   }
@@ -75,7 +79,10 @@ export class ScenesController {
   @Post(":entityId/restore")
   @HttpCode(HttpStatus.OK)
   @ResponseMessage(MESSAGE_ID.sceneRestored)
-  async restore(@Param("entityId") entityId: string, @Body() dto: RestoreSceneDto): Promise<null> {
+  async restore(
+    @Param("entityId", EntityIdPipe) entityId: string,
+    @Body() dto: RestoreSceneDto,
+  ): Promise<null> {
     await this.scenes.restore({ sceneId: entityId, deviceIds: dto.entityIds });
     return null;
   }

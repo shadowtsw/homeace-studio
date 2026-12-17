@@ -2921,6 +2921,8 @@ export default {
     show: "Anzeigen",
     hide: "Verbergen",
     renew: "Neu erzeugen",
+    tokenForeign:
+      "Dieses Token stammt nicht von HomeAce Studio und öffnet nichts. „Neu erzeugen“ macht ein gültiges.",
     canTitle: "Die KI darf",
     can1: "Ordner und Einträge lesen: Name, Art, Ordner, Bereich, Labels",
     can2: "Ordner-Pläne vorschlagen",

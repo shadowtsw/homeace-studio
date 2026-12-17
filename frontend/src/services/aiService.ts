@@ -16,6 +16,8 @@ export type McpOverview = {
   hostPort: number | null;
   isAddon: boolean;
   lastConnection: McpConnection | null;
+  /** The kept token was not made by HomeAce (typed by hand): it opens nothing until renewed. */
+  isTokenForeign: boolean;
 };
 
 export type AiOperationState = "ok" | "gone" | "done" | "conflict";

@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, Post } from "@nestjs/common";
 
 import { ResponseMessage } from "../common/api/response-message.decorator";
+import { EntityIdPipe } from "../common/pipes/entity-id.pipe";
 import { MESSAGE_ID } from "../messages/message-ids";
 import { RenameEntityDto } from "./dto/rename-entity.dto";
 import { RenameService, type EntityReference, type RenameResult } from "./rename.service";
@@ -11,7 +12,7 @@ export class RenameController {
   constructor(private readonly rename: RenameService) {}
 
   @Get(":entityId/references")
-  references(@Param("entityId") entityId: string): Promise<EntityReference[]> {
+  references(@Param("entityId", EntityIdPipe) entityId: string): Promise<EntityReference[]> {
     return this.rename.references(entityId);
   }
 
@@ -19,7 +20,7 @@ export class RenameController {
   @Post(":entityId/rename")
   @ResponseMessage(MESSAGE_ID.entryRenamed)
   renameEntity(
-    @Param("entityId") entityId: string,
+    @Param("entityId", EntityIdPipe) entityId: string,
     @Body() dto: RenameEntityDto,
   ): Promise<RenameResult> {
     return this.rename.rename({

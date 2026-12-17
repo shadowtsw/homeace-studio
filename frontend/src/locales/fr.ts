@@ -2953,6 +2953,8 @@ const fr: MessageSchema = {
     show: "Afficher",
     hide: "Masquer",
     renew: "En créer un nouveau",
+    tokenForeign:
+      "Ce jeton ne vient pas de HomeAce Studio et n’ouvre rien. « En créer un nouveau » en crée un valide.",
     canTitle: "L'IA peut",
     can1: "lire les dossiers et éléments : nom, type, dossier, pièce, étiquettes",
     can2: "proposer des plans de dossiers",

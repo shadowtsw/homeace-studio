@@ -45,6 +45,8 @@ export const CATALOG_ES: Catalog = {
     "En Home Assistant, un área propia necesita un nombre propio. Ponle un nombre a la entrada o asigna el área al dispositivo en Home Assistant. Todo lo demás está guardado.",
   ENTRY_UPDATE_REFUSED: "Home Assistant no lo ha aceptado: {reason}",
   ENTITY_NOT_FOUND: "Home Assistant no tiene la entidad {entityId}.",
+  ENTITY_ID_MALFORMED:
+    "La dirección no contiene ningún ID de entidad posible en Home Assistant: solo minúsculas, cifras y _ con un punto, 255 caracteres como máximo.",
   ENTITY_ENABLE_BLOCKED_DEVICE:
     "El dispositivo está desactivado. Mientras lo esté, la entidad también; activa primero el dispositivo en Home Assistant.",
   ENTITY_ENABLE_BLOCKED_INTEGRATION:
@@ -134,6 +136,10 @@ export const CATALOG_ES: Catalog = {
     "{entityId} no se puede editar aquí: la escena no está en scenes.yaml (p. ej. viene de un paquete).",
   SCENE_PREVIEW_SHOWN: "Los dispositivos muestran ahora la escena.",
   SCENE_RESTORED: "Los dispositivos vuelven a estar como antes.",
+  SCENE_TOO_MANY_DEVICES:
+    "En HomeAce Studio una escena puede tener como máximo {max} dispositivos. Edita las escenas más grandes en Home Assistant.",
+  SCENE_VALUES_INVALID:
+    "La escena contiene dispositivos o valores que Home Assistant no puede aceptar. No se aplicó nada.",
   HELPER_DELETED: "Ayudante eliminado.",
   FLOW_UNSUPPORTED:
     "{entityId} no tiene flujo. Solo las automatizaciones y los scripts tienen uno.",

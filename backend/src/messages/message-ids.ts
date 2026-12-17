@@ -54,6 +54,8 @@ export const MESSAGE_ID = {
   entryAreaNeedsNameRestSaved: "ENTRY_AREA_NEEDS_NAME_REST_SAVED",
   entryUpdateRefused: "ENTRY_UPDATE_REFUSED",
   entityNotFound: "ENTITY_NOT_FOUND",
+  /** An entity ID in the address that HA could not have (400, EntityIdPipe); repeats no value. */
+  entityIdMalformed: "ENTITY_ID_MALFORMED",
   entityEnableBlockedDevice: "ENTITY_ENABLE_BLOCKED_DEVICE",
   entityEnableBlockedIntegration: "ENTITY_ENABLE_BLOCKED_INTEGRATION",
   entityEnableNoEffect: "ENTITY_ENABLE_NO_EFFECT",
@@ -130,6 +132,10 @@ export const MESSAGE_ID = {
   sceneNotEditable: "SCENE_NOT_EDITABLE",
   scenePreviewShown: "SCENE_PREVIEW_SHOWN",
   sceneRestored: "SCENE_RESTORED",
+  /** A save or preview with more devices than SCENE_MAX_DEVICES (400, params `max`). */
+  sceneTooManyDevices: "SCENE_TOO_MANY_DEVICES",
+  /** A save or preview whose devices or values HA could not take (400); names no value. */
+  sceneValuesInvalid: "SCENE_VALUES_INVALID",
 
   // Editor
   flowUnsupported: "FLOW_UNSUPPORTED",

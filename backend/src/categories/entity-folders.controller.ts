@@ -1,6 +1,7 @@
 import { Body, Controller, HttpCode, HttpStatus, Param, Post } from "@nestjs/common";
 
 import { ResponseMessage } from "src/common/api/response-message.decorator";
+import { EntityIdPipe } from "src/common/pipes/entity-id.pipe";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import type { EntityMoveResult } from "../entity-sorting/entity-sorting.model";
 import { CategoriesService } from "./categories.service";
@@ -32,7 +33,10 @@ export class EntityFoldersController {
   @Post(":entityId/move")
   @HttpCode(HttpStatus.OK)
   @ResponseMessage(MESSAGE_ID.entryMoved)
-  async move(@Param("entityId") entityId: string, @Body() dto: MoveEntityDto): Promise<null> {
+  async move(
+    @Param("entityId", EntityIdPipe) entityId: string,
+    @Body() dto: MoveEntityDto,
+  ): Promise<null> {
     await this.categoriesService.moveEntity({ entityId, targetPath: dto.categoryPath });
 
     return null;

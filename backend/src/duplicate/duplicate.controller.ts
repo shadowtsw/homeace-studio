@@ -1,6 +1,7 @@
 import { Body, Controller, Param, Post } from "@nestjs/common";
 
 import { ResponseMessage } from "../common/api/response-message.decorator";
+import { EntityIdPipe } from "../common/pipes/entity-id.pipe";
 import { MESSAGE_ID } from "../messages/message-ids";
 import { DuplicateEntryDto } from "./dto/duplicate-entry.dto";
 import type { CopyResult } from "../helpers/helpers.service";
@@ -14,7 +15,7 @@ export class DuplicateController {
   @Post(":entityId/duplicate")
   @ResponseMessage(MESSAGE_ID.entryDuplicated)
   duplicate(
-    @Param("entityId") entityId: string,
+    @Param("entityId", EntityIdPipe) entityId: string,
     @Body() dto: DuplicateEntryDto,
   ): Promise<CopyResult> {
     return this.duplicates.duplicate({ entityId, name: dto.name.trim() });

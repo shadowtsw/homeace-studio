@@ -11,6 +11,7 @@ import {
 } from "@nestjs/common";
 
 import { ResponseMessage } from "src/common/api/response-message.decorator";
+import { EntityIdPipe } from "src/common/pipes/entity-id.pipe";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import type { Recipe } from "../../core/blueprints/recipe/recipe";
 import type { HaUser } from "../../preferences/ha-user";
@@ -137,7 +138,7 @@ export class OwnBlueprintsController {
   @HttpCode(HttpStatus.OK)
   @ResponseMessage(MESSAGE_ID.blueprintMoved)
   move(
-    @Param("entityId") entityId: string,
+    @Param("entityId", EntityIdPipe) entityId: string,
     @Body() dto: MoveFlowDto,
     @HaUserParam() user: HaUser | undefined,
   ): Promise<MovedFlow> {
@@ -154,7 +155,7 @@ export class OwnBlueprintsController {
   @HttpCode(HttpStatus.OK)
   @ResponseMessage(MESSAGE_ID.blueprintAdopted)
   adopt(
-    @Param("entityId") entityId: string,
+    @Param("entityId", EntityIdPipe) entityId: string,
     @Body() dto: AdoptFlowDto,
     @HaUserParam() user: HaUser | undefined,
   ): Promise<AdoptedFlow> {

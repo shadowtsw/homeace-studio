@@ -2913,6 +2913,8 @@ const es: MessageSchema = {
     show: "Mostrar",
     hide: "Ocultar",
     renew: "Crear uno nuevo",
+    tokenForeign:
+      "Este token no lo creó HomeAce Studio y no abre nada. “Crear uno nuevo” crea uno válido.",
     canTitle: "La IA puede",
     can1: "leer carpetas y entradas: nombre, tipo, carpeta, área, etiquetas",
     can2: "proponer planes de carpetas",

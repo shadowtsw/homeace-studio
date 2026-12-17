@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post } from "@nestjs/common";
 
 import { ResponseMessage } from "src/common/api/response-message.decorator";
+import { EntityIdPipe } from "src/common/pipes/entity-id.pipe";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { MoveEntryDto } from "./dto/move-entry.dto";
 import { UpdateEntryDto } from "./dto/update-entry.dto";
@@ -19,14 +20,17 @@ export class EntriesController {
 
   /** Registry fields the list does not carry (aliases). */
   @Get(":entityId/details")
-  details(@Param("entityId") entityId: string): Promise<EntryDetails> {
+  details(@Param("entityId", EntityIdPipe) entityId: string): Promise<EntryDetails> {
     return this.entriesService.details(entityId);
   }
 
   /** Name, icon, area, labels, aliases, hidden, disabled (HA's entity registry). */
   @Patch(":entityId")
   @ResponseMessage(MESSAGE_ID.entryUpdated)
-  update(@Param("entityId") entityId: string, @Body() dto: UpdateEntryDto): Promise<Entry> {
+  update(
+    @Param("entityId", EntityIdPipe) entityId: string,
+    @Body() dto: UpdateEntryDto,
+  ): Promise<Entry> {
     return this.entriesService.update({ entityId, changes: dto });
   }
 
@@ -34,7 +38,7 @@ export class EntriesController {
   @Patch(":entityId/extras")
   @ResponseMessage(MESSAGE_ID.entryExtrasSaved)
   async updateExtras(
-    @Param("entityId") entityId: string,
+    @Param("entityId", EntityIdPipe) entityId: string,
     @Body() dto: UpdateExtrasDto,
   ): Promise<null> {
     await this.entriesService.updateExtras({ entityId, extras: dto });
@@ -46,7 +50,10 @@ export class EntriesController {
   @Post(":entityId/move")
   @HttpCode(HttpStatus.OK)
   @ResponseMessage(MESSAGE_ID.entryMoved)
-  async move(@Param("entityId") entityId: string, @Body() dto: MoveEntryDto): Promise<null> {
+  async move(
+    @Param("entityId", EntityIdPipe) entityId: string,
+    @Body() dto: MoveEntryDto,
+  ): Promise<null> {
     await this.entriesService.moveToCategory({ entityId, categoryPath: dto.categoryPath });
 
     return null;
@@ -55,21 +62,21 @@ export class EntriesController {
   @Post(":entityId/run")
   @HttpCode(HttpStatus.OK)
   @ResponseMessage(MESSAGE_ID.entryActionDone)
-  run(@Param("entityId") entityId: string): Promise<null> {
+  run(@Param("entityId", EntityIdPipe) entityId: string): Promise<null> {
     return this.act({ entityId, action: ENTRY_ACTION.run });
   }
 
   @Post(":entityId/turn-on")
   @HttpCode(HttpStatus.OK)
   @ResponseMessage(MESSAGE_ID.entryActionDone)
-  turnOn(@Param("entityId") entityId: string): Promise<null> {
+  turnOn(@Param("entityId", EntityIdPipe) entityId: string): Promise<null> {
     return this.act({ entityId, action: ENTRY_ACTION.turnOn });
   }
 
   @Post(":entityId/turn-off")
   @HttpCode(HttpStatus.OK)
   @ResponseMessage(MESSAGE_ID.entryActionDone)
-  turnOff(@Param("entityId") entityId: string): Promise<null> {
+  turnOff(@Param("entityId", EntityIdPipe) entityId: string): Promise<null> {
     return this.act({ entityId, action: ENTRY_ACTION.turnOff });
   }
 

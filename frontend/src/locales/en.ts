@@ -2887,6 +2887,8 @@ const en: MessageSchema = {
     show: "Show",
     hide: "Hide",
     renew: "Create new",
+    tokenForeign:
+      "This token was not made by HomeAce Studio and opens nothing. “Create new” makes a valid one.",
     canTitle: "The AI may",
     can1: "read folders and entries: name, kind, folder, area, labels",
     can2: "propose folder plans",

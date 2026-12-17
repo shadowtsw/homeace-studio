@@ -53,6 +53,8 @@
             </button>
           </div>
           <small>{{ t("ai.tokenHint") }}</small>
+          <!-- A token typed into HomeAce's data by hand opens nothing; the way out is right below -->
+          <MissingNote v-if="mcp.isTokenForeign" :labels="[]" :reason="t('ai.tokenForeign')" />
           <div class="mcp__token">
             <code>{{ shownToken }}</code>
             <button
@@ -94,6 +96,7 @@ import { storeToRefs } from "pinia";
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
+import MissingNote from "@/components/common/MissingNote.vue";
 import SwitchToggle from "@/components/common/SwitchToggle.vue";
 import { useMcpActions } from "@/composables/actions/useMcpActions";
 import { useAiStore } from "@/stores/aiStore";

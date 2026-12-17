@@ -96,6 +96,12 @@ Alles rückgängig → PUT :id { the state before the first automatic save }
   quietly, the edits stay, and the footer says `save.remoteChanged` (an automatic save falls back to the
   normal footer for it). With no edits to name it ("Alles rückgängig" right after automatic saves) the
   refusal's own text shows as a toast. Saving again overwrites on purpose.
+- **What a save or preview sends is checked first** (0.18.0, finding BE-17, `checkedSceneEntities` in
+  `scenes/scene-entities.ts`): at most 200 devices, keys that can be entity IDs, values as objects with a
+  plain `state`, copied into a fresh object. A refusal shows its own text in the normal error toast
+  (`SCENE_TOO_MANY_DEVICES` says to edit larger scenes in HA); the editor offers no limit before the
+  click. HA checks keys and `state` itself; the check is the second line now that the API can stand in
+  the network (Docker).
 - **"Alles rückgängig"** goes back to how the scene was before its first automatic save
   (`draftsStore.sceneUndo`), also in HA. Only while the scene stays open: StudioView forgets it when
   another entry is selected.

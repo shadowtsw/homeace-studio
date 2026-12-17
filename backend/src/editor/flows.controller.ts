@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Param, Post } from "@nestjs/common";
 
 import { ResponseMessage } from "src/common/api/response-message.decorator";
+import { EntityIdPipe } from "src/common/pipes/entity-id.pipe";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import { CreateFlowDto } from "./dto/create-flow.dto";
 import { FlowsService } from "./flows.service";
@@ -18,7 +19,7 @@ export class FlowsController {
 
   @Delete(":entityId")
   @ResponseMessage(MESSAGE_ID.flowDeleted)
-  async delete(@Param("entityId") entityId: string): Promise<null> {
+  async delete(@Param("entityId", EntityIdPipe) entityId: string): Promise<null> {
     await this.flowsService.delete(entityId);
 
     return null;

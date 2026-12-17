@@ -53,6 +53,7 @@ const OVERVIEW: McpOverview = {
   hostPort: 8098,
   isAddon: true,
   lastConnection: null,
+  isTokenForeign: false,
 };
 
 describe("AI plan review", () => {

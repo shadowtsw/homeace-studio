@@ -12,6 +12,7 @@ import {
 
 import { apiError } from "src/common/api/api-response";
 import { ResponseMessage } from "src/common/api/response-message.decorator";
+import { EntityIdPipe } from "src/common/pipes/entity-id.pipe";
 import { MESSAGE_ID } from "src/messages/message-ids";
 import type { HaUser } from "../preferences/ha-user";
 import { HaUserParam } from "../preferences/ha-user.decorator";
@@ -59,14 +60,14 @@ export class VersionsController {
   }
 
   @Get(":entityId")
-  list(@Param("entityId") entityId: string): Promise<VersionsView> {
+  list(@Param("entityId", EntityIdPipe) entityId: string): Promise<VersionsView> {
     return this.versions.list(entityId);
   }
 
   @Put(":entityId/:versionId/name")
   @ResponseMessage(MESSAGE_ID.versionSaved)
   name(
-    @Param("entityId") entityId: string,
+    @Param("entityId", EntityIdPipe) entityId: string,
     @Param("versionId") versionId: string,
     @Body() dto: NameVersionDto,
   ): Promise<VersionsView> {
@@ -81,7 +82,7 @@ export class VersionsController {
   @Post(":entityId/close")
   @HttpCode(HttpStatus.OK)
   @ResponseMessage(MESSAGE_ID.versionClosed)
-  close(@Param("entityId") entityId: string): Promise<VersionsView> {
+  close(@Param("entityId", EntityIdPipe) entityId: string): Promise<VersionsView> {
     return this.versions.closeOpen(entityId);
   }
 
@@ -90,7 +91,7 @@ export class VersionsController {
   @ResponseMessage(MESSAGE_ID.versionRestored)
   restore(
     @HaUserParam() user: HaUser | undefined,
-    @Param("entityId") entityId: string,
+    @Param("entityId", EntityIdPipe) entityId: string,
     @Param("versionId") versionId: string,
   ): Promise<RestoreResult> {
     return this.versions.restore({ entityId, versionId, user });
