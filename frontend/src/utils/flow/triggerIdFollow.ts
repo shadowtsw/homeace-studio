@@ -2,6 +2,7 @@ import type { ConfigPath } from "@/types/editor";
 import { asList } from "@/utils/list";
 import { asRecord, isRecord } from "@/utils/record";
 
+import { followDeviceChecks, type DeviceSwap } from "./checksFollowDevice";
 import { getAtPath, setAtPath } from "./configPath";
 import { EVENT_RECEIVED } from "./entityBlocks";
 import { eventTriggerOf, triggerIdOf } from "./eventChecks";
@@ -18,8 +19,14 @@ import { isTemplate } from "./valueEditors";
 
 type Config = Record<string, unknown>;
 
-/** The name an entity gives a trigger ID (`idNameOf`); null when HA does not know the entity. */
-export type TriggerIdNameOf = (entityId: string) => string | null;
+/** What HomeAce knows of HA's event entities (`EntryFlowTab`). */
+export type EventDevices = {
+  /** The name an entity gives a trigger ID (`idNameOf`); null when HA does not know it. */
+  nameOf: (entityId: string) => string | null;
+  /** The value names it is known to send ("button"): its last event's, its history's when read. */
+  keysOf: (entityId: string) => readonly string[];
+};
+type TriggerIdNameOf = EventDevices["nameOf"];
 
 /** The keys HA takes for the triggers of an automation (the old one without "s" too). */
 const TRIGGER_KEYS = new Set(["triggers", "trigger"]);
@@ -40,18 +47,53 @@ type OwnParts = { name: string; eventType: string };
  * It stays as it is: an ID the user chose, a name part that is not the old device's name, an ID
  * that still fits, a trigger of several kinds afterwards, an ID another trigger shares, and every
  * flow with a formula that reads the trigger's ID (formulas are never rewritten; the line under the
- * trigger says so). Without `nameOf` the device part stays. Details: docs/features/flow-editor.md.
+ * trigger says so). With another device its value checks follow too (`followDeviceChecks`).
+ * Without `devices` the device part and the checks stay. Details: docs/features/flow-editor.md.
  */
 export function applyEditorChange({
   config,
   change,
-  nameOf,
-}: ApplyFlowChangeOptions & { nameOf?: TriggerIdNameOf }): Config {
+  devices,
+}: ApplyFlowChangeOptions & { devices?: EventDevices }): Config {
   const changed = applyFlowChange({ config, change });
   if (change.type !== "set") return changed;
 
+  const nameOf = devices?.nameOf;
   const rename = renameOf({ before: config, after: changed, path: change.path, nameOf });
-  return rename ? renamed({ config: changed, rename }) : changed;
+  const named = rename ? renamed({ config: changed, rename }) : changed;
+  const swap =
+    devices && deviceSwapOf({ before: config, after: named, path: change.path, devices });
+
+  return swap ? followDeviceChecks({ config: named, swap }) : named;
+}
+
+/**
+ * Another event entity at the trigger, with the ID its checks ask for (review K3); null for none,
+ * a trigger without an ID, or an ID another trigger shares (its checks are that one's too).
+ */
+function deviceSwapOf({
+  before,
+  after,
+  path,
+  devices,
+}: {
+  before: Config;
+  after: Config;
+  path: ConfigPath;
+  devices: EventDevices;
+}): DeviceSwap | null {
+  const triggerPath = eventTriggerPath({ config: before, path });
+  if (!triggerPath) return null;
+  const now = getAtPath({ root: after, path: triggerPath });
+  const from = eventTriggerOf(getAtPath({ root: before, path: triggerPath }))?.entityId;
+  const to = eventTriggerOf(now)?.entityId;
+  const id = triggerIdOf(now);
+  if (!from || !to || from === to || !id) return null;
+
+  const triggerIds = flatTriggerConfigs(after[String(triggerPath[0])]).map(triggerIdOf);
+  if (triggerIds.filter((item) => item === id).length > 1) return null;
+
+  return { id, from, to, keys: devices.keysOf(to) };
 }
 
 function renameOf({

@@ -73,7 +73,7 @@ describe("editorStore: a trigger ID HomeAce gave follows the kind", () => {
         path: ["triggers", 0, "target", "entity_id"],
         value: "event.bath_dimmer_action",
       },
-      (entityId) => names[entityId] ?? null,
+      { nameOf: (entityId) => names[entityId] ?? null, keysOf: () => ["button"] },
     );
 
     const edited = JSON.stringify(editor.editedFlow?.config);

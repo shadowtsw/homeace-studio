@@ -525,6 +525,19 @@ have nothing to check (`noCondition`).
   durch"), not in an own blueprint (`ownBlueprintStore.changeFlow` keeps `applyFlowChange`:
   automations made from it may ask for the ID in steps they filled into a place, which this view does
   not see; no note there either).
+  **The checks follow the device too** (review K3, its own commit for the owner to decide; the copy
+  for a second switch otherwise still checked the first switch's button while its ID looked right):
+  with another single event entity at the trigger, `followDeviceChecks`
+  (`utils/flow/checksFollowDevice.ts`) moves every value check on the old entity
+  (`condition: state` with an attribute, directly in the `if` of a Wenn / Dann whose "Ausgelöst
+  durch" asks for this trigger's ID alone) to the new one, a list of one stays a list. The value stays
+  when the new device is known to send that value name (`keysOfEntity`: its last event, its history
+  when read; `EntryFlowTab` hands it in as `EventDevices.keysOf`), else it becomes empty and the chip
+  says "Wert fehlt", as after "Wert selbst eintragen" (another model: the dial sends no `button`).
+  Going back to the first device keeps an emptied value empty; "Verwerfen" brings HA's back. It
+  follows whether the ID is HomeAce's or the user's and whether a formula keeps the ID; it moves
+  nothing for an ID another trigger shares, a trigger without ID, several entities, other
+  conditions, checks inside "und"/"oder", a Wenn / Dann that also asks for another ID, or choose.
 - **Also often used** (`isCommon`, triggers only): where a menu opens anyway, up to three more come below
   the obvious ones under a heading: "Zustand ändert sich" (any real change), a state that lasts five
   minutes (no motion, open, on, away, above), and "nicht erreichbar" for five minutes, only for something

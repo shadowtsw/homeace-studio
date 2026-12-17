@@ -359,24 +359,26 @@ describe("applyEditorChange: the name part follows the device (Fund 33, owner: â
     "event.unnamed": "",
   };
   const nameOf = (entityId: string) => NAMES[entityId] ?? null;
+  // Both dimmers send the same value names
+  const devices = { nameOf, keysOf: () => ["button"] };
   const TARGET_PATH: ConfigPath = ["triggers", 0, "target", "entity_id"];
   const setEntity = (value: unknown): FlowChange => ({ type: "set", path: TARGET_PATH, value });
   const KITCHEN_PRESS = "haus/kueche/schalter/c123 Â· press_release";
   const KITCHEN_HOLD = "haus/kueche/schalter/c123 Â· hold";
 
   it("renames the ID to the new device and every check with it (a copy for the second switch)", () => {
-    const after = applyEditorChange({ config: automation(), change: setEntity(KITCHEN), nameOf });
+    const after = applyEditorChange({ config: automation(), change: setEntity(KITCHEN), devices });
 
     expect((after.triggers as Config[])[0]?.id).toBe(KITCHEN_PRESS);
     expect(idsOfChecks(after)).toEqual([KITCHEN_PRESS, KITCHEN_PRESS]);
   });
 
   it("takes a list of one entity, and a whole new target, the same way", () => {
-    const list = applyEditorChange({ config: automation(), change: setEntity([KITCHEN]), nameOf });
+    const list = applyEditorChange({ config: automation(), change: setEntity([KITCHEN]), devices });
     const target = applyEditorChange({
       config: automation(),
       change: { type: "set", path: ["triggers", 0, "target"], value: { entity_id: KITCHEN } },
-      nameOf,
+      devices,
     });
 
     expect(idsOfChecks(list)).toEqual([KITCHEN_PRESS, KITCHEN_PRESS]);
@@ -387,14 +389,14 @@ describe("applyEditorChange: the name part follows the device (Fund 33, owner: â
     const id = "Flur Â· press_release";
     const config = automation({ triggers: [trigger(id)], actions: [check(id)] });
 
-    const after = applyEditorChange({ config, change: setEntity(KITCHEN), nameOf });
+    const after = applyEditorChange({ config, change: setEntity(KITCHEN), devices });
 
     expect(idsOfChecks(after)).toEqual([id]);
   });
 
   it("keeps it for a device HA does not know, an empty name, several entities or none", () => {
     for (const value of ["event.gone", "event.unnamed", [KITCHEN, ENTITY], []]) {
-      const after = applyEditorChange({ config: automation(), change: setEntity(value), nameOf });
+      const after = applyEditorChange({ config: automation(), change: setEntity(value), devices });
 
       expect(idsOfChecks(after)).toEqual([OWN, OWN]);
     }
@@ -403,19 +405,19 @@ describe("applyEditorChange: the name part follows the device (Fund 33, owner: â
   it("follows kind and device one after the other, in either order, and back", () => {
     const config = automation();
     const kindFirst = applyEditorChange({
-      config: applyEditorChange({ config, change: setKinds(["hold"]), nameOf }),
+      config: applyEditorChange({ config, change: setKinds(["hold"]), devices }),
       change: setEntity(KITCHEN),
-      nameOf,
+      devices,
     });
     const deviceFirst = applyEditorChange({
-      config: applyEditorChange({ config, change: setEntity(KITCHEN), nameOf }),
+      config: applyEditorChange({ config, change: setEntity(KITCHEN), devices }),
       change: setKinds(["hold"]),
-      nameOf,
+      devices,
     });
     const back = applyEditorChange({
-      config: applyEditorChange({ config: kindFirst, change: setEntity(ENTITY), nameOf }),
+      config: applyEditorChange({ config: kindFirst, change: setEntity(ENTITY), devices }),
       change: setKinds(["press_release"]),
-      nameOf,
+      devices,
     });
 
     expect(idsOfChecks(kindFirst)).toEqual([KITCHEN_HOLD, KITCHEN_HOLD]);
@@ -429,7 +431,7 @@ describe("applyEditorChange: the name part follows the device (Fund 33, owner: â
     const after = applyEditorChange({
       config: automation(),
       change: { type: "set", path: ["triggers", 0], value },
-      nameOf,
+      devices,
     });
 
     expect(idsOfChecks(after)).toEqual([KITCHEN_HOLD, KITCHEN_HOLD]);
@@ -439,8 +441,12 @@ describe("applyEditorChange: the name part follows the device (Fund 33, owner: â
     const several = automation({ triggers: [trigger(OWN, ["press_release", "hold"])] });
     const read = automation({ variables: { pressed: "{{ trigger.id }}" } });
 
-    const severalAfter = applyEditorChange({ config: several, change: setEntity(KITCHEN), nameOf });
-    const readAfter = applyEditorChange({ config: read, change: setEntity(KITCHEN), nameOf });
+    const severalAfter = applyEditorChange({
+      config: several,
+      change: setEntity(KITCHEN),
+      devices,
+    });
+    const readAfter = applyEditorChange({ config: read, change: setEntity(KITCHEN), devices });
 
     expect(idsOfChecks(severalAfter)).toEqual([KITCHEN_PRESS, KITCHEN_PRESS]);
     expect(idsOfChecks(readAfter)).toEqual([OWN, OWN]);

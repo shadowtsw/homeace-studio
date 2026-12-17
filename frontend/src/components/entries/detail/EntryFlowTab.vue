@@ -29,7 +29,7 @@
     :catalog="catalog"
     :area-id="entry.area?.areaId ?? null"
     :run-states="shownRunStates"
-    @change="(change) => editorStore.applyChange(change, idNameAt)"
+    @change="(change) => editorStore.applyChange(change, devices)"
   />
 </template>
 
@@ -44,12 +44,15 @@ import FlowView from "@/components/flow/FlowView.vue";
 import RunOverlayBar from "@/components/history/RunOverlayBar.vue";
 import { ApiError } from "@/services/api";
 import { useEditorStore } from "@/stores/editorStore";
+import { useEventValuesStore } from "@/stores/eventValuesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useTracesStore } from "@/stores/tracesStore";
 import type { DisplayFlow, EditorCatalog } from "@/types/editor";
 import type { Entry } from "@/types/entry";
+import { keysOfEntity } from "@/utils/flow/eventValues";
 import { idNameOf, templatesOf } from "@/utils/flow/ownTriggerIds";
+import type { EventDevices } from "@/utils/flow/triggerIdFollow";
 import { runStatesFor } from "@/utils/runs/runStates";
 
 /**
@@ -73,6 +76,7 @@ const emit = defineEmits<{
 const editorStore = useEditorStore();
 const lookups = useLookupsStore();
 const traces = useTracesStore();
+const eventValues = useEventValuesStore();
 const messages = useMessagesStore();
 const { t } = useI18n();
 
@@ -86,11 +90,18 @@ const flowErrorText = computed(() => {
 });
 
 // A trigger ID HomeAce gave follows kind and device (0.17.0, Fund 33): the device's name for it,
-// and the formulas that keep it as it is, for the line under the trigger
-function idNameAt(entityId: string): string | null {
-  const entity = lookups.entities.find((item) => item.entityId === entityId);
-  return entity ? idNameOf(entity) : null;
-}
+// the value names its checks keep (review K3), and the formulas that keep the ID as it is
+const entityAt = (entityId: string) => lookups.entities.find((item) => item.entityId === entityId);
+const devices: EventDevices = {
+  nameOf: (entityId) => {
+    const entity = entityAt(entityId);
+    return entity ? idNameOf(entity) : null;
+  },
+  keysOf: (entityId) => {
+    const entity = entityAt(entityId);
+    return entity ? keysOfEntity({ entity, history: eventValues.historyOf(entityId) }) : [];
+  },
+};
 provide(
   FLOW_TEMPLATES,
   computed(() => (editorStore.flow?.isEditable ? templatesOf(editorStore.editedFlow?.config) : [])),

@@ -94,6 +94,33 @@ describe("EntryFlowTab: what a trigger ID HomeAce gave needs (0.17.0, Fund 33)",
     expect(JSON.stringify(editor.editedFlow?.config)).not.toContain(OWN);
   });
 
+  it.each([
+    { sends: { button: "on" }, state: "up" },
+    { sends: undefined, state: "" },
+  ])(
+    "hands the value names in: the check keeps its value only where the device sends it ($state)",
+    async ({ sends, state }) => {
+      const editor = useEditorStore();
+      const asks = { condition: "trigger", id: OWN };
+      const press = {
+        condition: "state",
+        entity_id: "event.hall_dimmer_action",
+        attribute: "button",
+      };
+      // HA itself names the branch of an if block "then"; this is real HA config.
+      // oxlint-disable-next-line unicorn/no-thenable
+      const actions = [{ if: [asks, { ...press, state: "up" }], then: [] }];
+      const bath = entity("event.bath_dimmer_action", "Bath dimmer");
+      useLookupsStore().entities = [{ ...bath, eventValues: sends }];
+      editor.flow = { ...flow, config: { ...flow.config, variables: {}, actions } };
+
+      await mountTab().find("button").trigger("click");
+
+      const moved = { ...press, entity_id: "event.bath_dimmer_action", state };
+      expect(JSON.stringify(editor.editedFlow?.config)).toContain(JSON.stringify(moved));
+    },
+  );
+
   it("hands no formulas for a flow that cannot be edited here", () => {
     useEditorStore().flow = { ...flow, isEditable: false };
 

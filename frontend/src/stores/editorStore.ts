@@ -4,7 +4,7 @@ import { computed, ref, shallowRef } from "vue";
 import { ApiError, isChangedInHa } from "@/services/api";
 import { fetchCatalog, fetchDeviceWords, fetchFlow, saveFlow } from "@/services/editorService";
 import type { DeviceWords, EditorCatalog, Flow, FlowChange } from "@/types/editor";
-import { applyEditorChange, type TriggerIdNameOf } from "@/utils/flow/triggerIdFollow";
+import { applyEditorChange, type EventDevices } from "@/utils/flow/triggerIdFollow";
 
 import { useVersionsStore } from "./versionsStore";
 
@@ -204,16 +204,16 @@ export const useEditorStore = defineStore("editor", () => {
 
   /**
    * Applies one change to the open flow: a value, or adding, moving, duplicating, disabling or
-   * removing a block; a trigger ID follows kind and device (Fund 33). HA sees nothing until save.
+   * removing a block; trigger IDs and checks follow kind and device (Fund 33). HA sees it on save.
    */
-  function applyChange(change: FlowChange, nameOf?: TriggerIdNameOf): void {
+  function applyChange(change: FlowChange, devices?: EventDevices): void {
     const current = flow.value;
 
     if (!current) return;
 
     const draft = drafts.value[current.entityId];
     const base = draft?.base ?? current.config;
-    const config = applyEditorChange({ config: draft?.config ?? current.config, change, nameOf });
+    const config = applyEditorChange({ config: draft?.config ?? current.config, change, devices });
 
     // Edited back to how it was: nothing left to save.
     if (sameConfig(config, base)) {
