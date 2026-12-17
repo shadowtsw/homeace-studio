@@ -513,8 +513,11 @@ have nothing to check (`noCondition`).
   run). Only the draft changes. It stays as it is for an ID the user chose (it does not end in
   " · <old kind>"), an ID that still fits, a trigger of several kinds or none afterwards (no one kind
   to name), several entities or one HA does not know, a kind given by a formula, an ID another
-  trigger shares (the checks are that trigger's too), and in a flow where a formula reads
-  `trigger.id` or names the old ID (formulas are never rewritten). **Then the line says why**
+  trigger shares (the checks are that trigger's too), and in a flow where a formula may read the ID
+  or names the old one (formulas are never rewritten). "May read" (review K1, `readsId`): every word
+  `trigger` counts, unless one field other than `id` follows it (`trigger.to_state`,
+  `trigger['to_state']`, `trigger.get('to_state')`); so `{{ trigger }}` handed to a script,
+  `{% set t = trigger %}`, `| attr('id')`, `.items()` and `[key]` keep it too. **Then the line says why**
   (owner: "ja b"; same line as "Kommt bei jedem …", `staleTriggerIdPart`, `FLOW_TEMPLATES` provided
   by `EntryFlowTab` with the automation's formulas): "Die ID nennt noch „press“. Eine Formel liest
   sie, darum bleibt sie." with the lost kind, the old device's name, or both; the old device counts

@@ -15,9 +15,30 @@ const SEPARATOR = " · ";
 /** The number {@link freeTriggerId} puts after a taken ID: 2 and up. */
 const COUNTER = / (?:[2-9]|[1-9]\d+)$/;
 
-/** A formula that reads the ID of the trigger: `trigger.id`, `trigger['id']`, `trigger.get('id')`. */
-const READS_TRIGGER_ID =
-  /\btrigger\s*(?:\.\s*id\b|\[\s*["']id["']\s*\]|\.\s*get\s*\(\s*["']id["'])/;
+/** The word `trigger` in a formula, wherever it stands (`wait.trigger` too). */
+const TRIGGER_WORD = /\btrigger\b/g;
+
+/**
+ * Right after `trigger`: one field of it, by name (`.to_state`, `['to_state']`,
+ * `.get('to_state'`). Anything else (`{{ trigger }}`, `| attr('id')`, `.items()`, `[key]`) may
+ * pass the ID on, so it counts as reading it.
+ */
+const ONE_FIELD =
+  /^\s*(?:\.\s*(?!get\b)([A-Za-z_]\w*)\b(?!\s*\()|\[\s*(["'])(\w*)\2\s*\]|\.\s*get\s*\(\s*(["'])(\w*)\4)/;
+
+/**
+ * Does a formula read the trigger's ID (review K1)? Every `trigger` counts, unless one field
+ * other than `id` follows it: `{% set t = trigger %}{{ t.id }}` reads it, `trigger.to_state`
+ * does not. In doubt it reads: then nothing is renamed.
+ */
+function readsId(text: string): boolean {
+  return [...text.matchAll(TRIGGER_WORD)].some(({ index }) => {
+    const field = ONE_FIELD.exec(text.slice(index + "trigger".length));
+    const name = field?.[1] ?? field?.[3] ?? field?.[5];
+
+    return name === undefined || name === "id";
+  });
+}
 
 /** The ID HomeAce gives a trigger of this kind: "Living room dimmer · press_release". */
 export const ownTriggerId = ({ name, eventType }: { name: string; eventType: string }): string =>
@@ -79,7 +100,7 @@ export function templatesOf(value: unknown): string[] {
 
 /** Does one of these formulas read the trigger's ID, or name this one? Then it is never renamed. */
 export const readsTriggerId = ({ templates, id }: { templates: string[]; id: string }): boolean =>
-  templates.some((text) => READS_TRIGGER_ID.test(text) || text.includes(id));
+  templates.some((text) => readsId(text) || text.includes(id));
 
 /**
  * What an ID in HomeAce's form still names that its trigger no longer has (Fund 33, owner 17.12.):
