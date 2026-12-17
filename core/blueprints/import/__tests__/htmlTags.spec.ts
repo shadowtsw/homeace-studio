@@ -35,7 +35,6 @@ const STAYS: string[] = [
   "<mailto:a@b.de>",
   "< script>alert(1)</ script>",
   "{{ x < 3 }}",
-  "{{ a<b and c>d }}",
   "{% if a<b %}ja{% endif %}",
   "&lt; 5",
   "AT&T und &amp;",
@@ -47,7 +46,17 @@ const STAYS: string[] = [
   "</b ohne Ende",
   "Wert<b = c",
   `Zeile 1 <i oben${LINE}Zeile 2`,
-  `Lux<Schwelle${LINE}a=b>`,
+  // Counter-review G3: a ">" on a later line makes a tag only with an "=" or a dangerous name
+  `Lux<Schwelle und Bewegung${LINE}Wert > 5`,
+  `a<b${LINE}c>d`,
+];
+
+/** Counter-review G3: Jinja is no text only in a formula, and only with its end. */
+const STAYS_IN_FORMULA: string[] = [
+  "{{ x < 3 }}",
+  "{{ a<b and c>d }}",
+  "{% if a<b %}ja{% endif %}",
+  "{{ states('sensor.lux') | int < 30 }}",
 ];
 
 const REMOVED: [string, string][] = [
@@ -68,7 +77,9 @@ const REMOVED: [string, string][] = [
   [`<scr${ZERO_WIDTH}ipt>x</script>y`, "y"],
   [`<${SOFT_HYPHEN}b>weich`, "weich"],
   [`<${WORD_JOINER}i>fest`, "fest"],
-  ["<scr<b>ipt>alert(1)</scr<b>ipt>z", "z"],
+  // A browser reads "scr<b" as the name: only those two tags, no script is left
+  ["<scr<b>ipt>alert(1)</scr<b>ipt>z", "ipt>alert(1)ipt>z"],
+  ["<<b>script>alert(1)<</b>/script>z", "z"],
   ["<img src=x onerror=alert(1)>Bild", "Bild"],
   ["<svg/onload=alert(1)>x", "x"],
   ["<a href='https://x.y'>Link</a>", "Link"],
@@ -99,6 +110,23 @@ const REMOVED: [string, string][] = [
   [`<!-- offen${LINE}weiter`, `${LINE}weiter`],
   ["{{ 1 }}<b>x</b>", "{{ 1 }}x"],
   ["{{ '<script>' }}", "{{ '"],
+  // Counter-review G3 (a): the name read as a browser reads it
+  ["<x_y onclick=alert(1)>x", "x"],
+  ["<a=1 onmouseover=alert(1)>x", "x"],
+  ["<a.b autofocus onfocus=alert(1)>x", "x"],
+  ["<my_tag>x</my_tag>", "x"],
+  ["wenn a<b, dann c>d", "wenn ad"],
+  ["<javascript:alert(1)>x", "x"],
+  ["<https://x.y/autofocus/onfocus=alert(1)>x", "x"],
+  ["<http://x.y/a style=color:red>x", "x"],
+  // (b) its ">" on a later line
+  [`<div${LINE}onmouseover=alert(1)>x`, "x"],
+  [`Lux<Schwelle${LINE}a=b>`, "Lux"],
+  [`<svg${LINE}>x`, "x"],
+  [`<img${LINE}${LINE}src=x onerror=alert(1)>y`, "y"],
+  // (c) no Jinja in names and descriptions
+  ["Name {{ <img src=x onerror=alert(1)>", "Name {{ "],
+  ["{{ a<b and c>d }}", "{{ ad }}"],
 ];
 
 describe("stripTags: what stays", () => {
@@ -108,6 +136,21 @@ describe("stripTags: what stays", () => {
     expect(result.text).toBe(text);
     expect(result.removed).toBe(0);
     expect(hasHtmlTag(text)).toBe(false);
+  });
+});
+
+describe("stripTags in a formula (counter-review G3)", () => {
+  it.each(STAYS_IN_FORMULA)("keeps %j as it is", (text) => {
+    expect(stripTags(text, { isTemplate: true })).toMatchObject({ text, removed: 0 });
+  });
+
+  it.each([
+    ["{{ x }}<img src=x onerror=alert(1)>", "{{ x }}"],
+    ["{{ '<script>alert(1)</script>' }}", "{{ '' }}"],
+    // Without its end "{{" hides nothing
+    ["{{ <img src=x onerror=alert(1)>", "{{ "],
+  ])("takes %j as %j", (text, expected) => {
+    expect(stripTags(text, { isTemplate: true }).text).toBe(expected);
   });
 });
 
@@ -148,6 +191,12 @@ describe("stripTags: limits", () => {
     ["<b a ", 20_000],
     ["<b a= ", 15_000],
     ["<b =", 30_000],
+    ["<a:", 30_000],
+    ["<x_y ", 20_000],
+    ["<https:/", 12_000],
+    [`<a${LINE}b=`, 15_000],
+    [`<b${LINE}c>`, 15_000],
+    ["{{ <b", 15_000],
   ])("stays linear for %j repeated %i times", (piece, times) => {
     const text = piece.repeat(times);
     const result = stripTags(text);

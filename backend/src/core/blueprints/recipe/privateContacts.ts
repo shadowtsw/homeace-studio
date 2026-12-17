@@ -61,7 +61,12 @@ export function isContactPlace(path: string): boolean {
   return CONTACT_KEYS.has(key) && parts.some((part) => DATA_KEYS.has(part));
 }
 
-const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
+/**
+ * Every part has a bound (the lengths an address may have), so the search stays linear: unbounded,
+ * a long run of letters and dots without "@" took quadratic time (counter-review G13).
+ */
+const EMAIL =
+  /[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63}){0,10}\.[A-Za-z]{2,63}/g;
 /** "+49 170 1234567", "+491701234567", "+1 (555) 123-4567". */
 const PHONE_INTERNATIONAL = /\+\d[\d ()/-]{6,}\d/g;
 /** "0170 1234567", "030/1234567", "01701234567": a leading 0, then at least eight digits. */

@@ -120,22 +120,25 @@ export function isWellFormedText(text: string): boolean {
  *
  * @example plainText({ text: "<b>Bad</b>licht\u202e", maxLength: 40 }) // "Badlicht"
  * @param keepTags - Leaves the tags in, to show a text as it was next to the one taken.
+ * @param isTemplate - A formula: its Jinja is no text (`stripTags`).
  */
 export function plainText({
   text,
   maxLength,
   isMultiline = false,
   keepTags = false,
+  isTemplate = false,
 }: {
   text: unknown;
   maxLength: number;
   isMultiline?: boolean;
   keepTags?: boolean;
+  isTemplate?: boolean;
 }): string {
   if (typeof text !== "string") return "";
   const withBreaks = text.replace(/\r\n?/g, "\n");
   const lines = isMultiline ? withBreaks : withBreaks.replace(/\n+/g, " ");
-  const visible = [...(keepTags ? lines : stripTags(lines).text)].filter(
+  const visible = [...(keepTags ? lines : stripTags(lines, { isTemplate }).text)].filter(
     (character) => !isInvisible(character),
   );
   const trimmed = visible.join("").trim();

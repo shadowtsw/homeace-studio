@@ -35,10 +35,11 @@ import { frozenRecipe, type CopyLanguage } from "./frozen-copy";
 import { cleanNote, planFor, plannedHistory, requireOwnSourceUrl } from "./own-plan";
 import { lockKey, OwnLock } from "./own-lock";
 import { requireStayOn } from "./own-stay-on";
-import { STAND_STILL_REASON } from "../stand-still";
+import { requireNotInUse, standingStillOn } from "./own-in-use";
 import { BlueprintStandStillService } from "../stand-still.service";
 import {
   OWN_VERSION_SOURCE,
+  UNKNOWN_FILE_HASH,
   addOwnVersion,
   withoutVersions,
   emptyOwnHistory,
@@ -230,7 +231,8 @@ export class OwnBlueprintsService {
     }
     const taken = await this.takenPaths(domain);
     const path = freePathFor({ path: ownPathFor(checked.recipe.name), taken });
-
+    // A name like a copy of a blueprint with a broken history: refused before HA gets a file (G9)
+    await this.histories.requireNoBrokenMain({ domain, path });
     await this.blueprints.save({ domain, path, yaml: checked.yaml, allowOverride: false });
     const fileHash = await this.fileHashOf({ domain, path });
     // A history left from a file removed outside HomeAce does not belong to this one
@@ -242,7 +244,7 @@ export class OwnBlueprintsService {
           history: {
             ...emptyOwnHistory({ domain, path }),
             ...(fromEntityId ? { fromEntityId } : {}),
-            ...(fileHash ? { fileHash } : {}),
+            fileHash,
           },
           recipe: checked.recipe,
           note: cleanNote(note),
@@ -450,10 +452,8 @@ export class OwnBlueprintsService {
             }),
             numbers: planned.dropped,
           });
-          // An unknown hash drops the old one: it would call HomeAce's own state "outside" (finding 17)
-          const kept: OwnHistory = { ...next, fileHash };
-          if (!fileHash) delete kept.fileHash;
-          return kept;
+          // An unknown hash is kept as such: the next plan asks (finding 17, counter-review G8)
+          return { ...next, fileHash };
         },
       });
       this.logger.log(
@@ -579,7 +579,7 @@ export class OwnBlueprintsService {
 
   /**
    * Deletes an own blueprint file. A frozen copy keeps its version in the list (without a file):
-   * "Datei entfernen". The main file takes everything of HomeAce along (review finding R36-12,
+   * "Datei entfernen", refused while a flow runs or stands still on it. The main file takes everything of HomeAce along (review finding R36-12,
    * small footprint): its frozen copies and its versions. Refused as a whole while an automation or
    * script runs on the main file or on any copy, before anything is deleted.
    *
@@ -589,7 +589,13 @@ export class OwnBlueprintsService {
     return this.locks.run(await this.mainLockKey(ref), async () => {
       const history = await this.historyOfFile(ref.domain, ref.path);
       if (history && ref.path !== history.path) {
-        // A copy deleted outside HomeAce is gone already: its version just keeps no file (finding 18)
+        // Flows standing still on a copy deleted outside HomeAce keep it (counter-review G4)
+        const gone = standingStillOn(await this.standStill.find(), {
+          domain: ref.domain,
+          paths: [ref.path],
+        });
+        requireNotInUse({ path: ref.path, count: (await this.usersOf(ref)).length + gone.length });
+        // Else a copy deleted outside HomeAce is gone already: its version just keeps no file
         await this.deleteIfThere(ref);
         this.snapshots.invalidate();
         await this.histories.update({
@@ -609,21 +615,8 @@ export class OwnBlueprintsService {
       );
       // Flows on a file deleted outside HomeAce stand still and HA counts them no more; deleting would
       // drop the recipe they could be written again from (review 16.12., finding 18)
-      const gone = (await this.standStill.find()).filter(
-        (item) =>
-          item.domain === ref.domain &&
-          item.reason === STAND_STILL_REASON.missing &&
-          paths.includes(item.path),
-      );
-      const count = users.flat().length + gone.length;
-      if (count > 0) {
-        throw new ConflictException(
-          apiError({
-            message: MESSAGE_ID.blueprintInUse,
-            details: { params: { path: ref.path, count } },
-          }),
-        );
-      }
+      const gone = standingStillOn(await this.standStill.find(), { domain: ref.domain, paths });
+      requireNotInUse({ path: ref.path, count: users.flat().length + gone.length });
       // Copies first, the history following each: whatever stops halfway leaves nothing behind unknown
       for (const copyPath of copies) {
         await this.deleteIfThere({ domain: ref.domain, path: copyPath });
@@ -729,19 +722,19 @@ export class OwnBlueprintsService {
 
   /**
    * The hash of the file as HA hands it back now, asked twice (the check may be busy, 429
-   * `BLUEPRINT_BUSY`); undefined when it cannot be read.
+   * `BLUEPRINT_BUSY`); `UNKNOWN_FILE_HASH` when it cannot be read.
    */
-  private async fileHashOf(ref: BlueprintRef): Promise<string | undefined> {
+  private async fileHashOf(ref: BlueprintRef): Promise<string> {
     for (const attempt of [1, 2]) {
       try {
-        return (await this.blueprints.readFile(ref)).hash ?? undefined;
+        return (await this.blueprints.readFile(ref)).hash ?? UNKNOWN_FILE_HASH;
       } catch (error) {
         this.logger.warn(
           `Could not read ${ref.domain}/${ref.path} back (${attempt}): ${String(error)}`,
         );
       }
     }
-    return undefined;
+    return UNKNOWN_FILE_HASH;
   }
 
   /** Writes the frozen copy of the newest version once; answers its path. */
@@ -831,11 +824,16 @@ export class OwnBlueprintsService {
 
   private async view(history: OwnHistory): Promise<OwnVersionsView> {
     const latest = latestVersion(history);
+    // A copy deleted outside HomeAce counts the flows standing still on it (counter-review G4)
+    const standing = await this.standStill.find();
     const versions = await Promise.all(
       history.versions.map(async (version): Promise<OwnVersionRow> => {
         const path = version === latest ? history.path : (version.copyPath ?? null);
         let users: string[] = [];
-        if (path !== null) users = await this.usersOf({ domain: history.domain, path });
+        if (path !== null) {
+          const gone = standingStillOn(standing, { domain: history.domain, paths: [path] });
+          users = [...(await this.usersOf({ domain: history.domain, path })), ...gone];
+        }
         const row: OwnVersionRow = {
           number: version.number,
           at: version.at,

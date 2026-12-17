@@ -266,7 +266,8 @@ step menu "⋮" and a dropped entity change the steps (`applyStepChange` with th
 (HA takes the default). Saving sends the steps as the place's value; the backend checks them like
 every value and their shape (`notSteps`), and their descriptions again like a flow's
 (`requirePlaceDescriptions`: new or changed ones one line of at most 100; the stored ones and the
-blueprint's default stay; finding 11). Moving a step between two others, its description, folding
+blueprint's default stay; finding 11; the places are walked by position, so one named `data`,
+`target` or `options` is checked too, counter-review G12). Moving a step between two others, its description, folding
 (kept under `<flow>#<place>`) and the line under an event trigger work as in a flow: the page id of a
 step carries the place's key (`laneIdPrefix`), so the lane hands `blockId` to the drops and the event
 lines and `idPrefix` to `useFlowFolds`; a description goes by the block's `position` (review 16.12.,
@@ -409,7 +410,9 @@ by a step inside (then/else, choose/default, sequence, parallel, repeat …, dow
 counts as one) locks too (`lockVariablesInner`; finding 7 v2, owner: "lieber einmal zu viel
 grau"); a `variables` under `data` stays a script's. A `parallel` inside a step does not lock: in a
 place its branches still run together. One step of "Gleichzeitig" still goes. The menu then asks again in the same spot: "Leer lassen" (HA's `default: []`) or "Bisherige
-Schritte als Vorgabe" (grey with the reason when a step uses an ingredient, `keepNo`). "+ Aktion"
+Schritte als Vorgabe" (grey with the reason when a step uses an ingredient, `keepNo`, or while
+a fixed value in them is still missing, `keepMissing`: it would be saved empty in the default;
+`makeSlotAt` refuses it too, counter-review G2). "+ Aktion"
 offers "Platz für eigene Schritte" in every actions list; the steps there stay. The "⋮" of a place
 offers "Wieder zu festen Schritten machen", its sub naming what comes back (the default steps or
 nothing) and how many automations use the blueprint. `makeSlotAt` → `makeSlot` replaces the steps by
@@ -504,7 +507,9 @@ what goes: the file, and for an own blueprint its versions and the files of olde
   outside HomeAce keeps its "fehlt" row (not folded); the list names its main file in `copyOf`
   (`withVersionMarks`). Its flows grey out the main file's "Löschen": "Wird noch von 2
   stillstehenden Automationen gebraucht" (`standingStill`, five languages). Deleting would drop the
-  recipe they could be written again from.
+  recipe they could be written again from. The copy itself counts them as users too: its version row in the
+  "Versionen" tab names them and offers no "Datei entfernen", and the backend refuses deleting the
+  copy (`own-in-use.ts`, counter-review G4).
 - **The backend checks again.** `OwnBlueprintsService.delete` counts the users of the main file and
   of every copy and refuses as a whole, before anything is deleted (`409 BLUEPRINT_IN_USE` with
   `params.count`); other files go through HA, which refuses a file in use itself. A refusal shows as
@@ -543,7 +548,8 @@ value (`at`, `after`, `before`, `above`, `below`, `state` of an input helper; R3
 `notify.notify`, `notify.send_message`, `notify.persistent_notification` ("Eigener
 Benachrichtigungsdienst"); contacts ("Kontakt"): any text or number under `target`, `chat_id`, `to`,
 `email`, `phone_number` … inside a step's `data` (an entity ID there stays an entity), and e-mail
-addresses and phone numbers (`+49 …`, or a leading 0 and at least eight digits) in any text or words;
+addresses and phone numbers (`+49 …`, or a leading 0 and at least eight digits) in any text or words
+(every part of the e-mail pattern bounded, so the search stays linear, counter-review G13);
 the short scene step `- scene: scene.x`; an entity ID of any of HA's entity domains wherever it
 stands as a whole value (`fan.bad` under `variables`; a file name like `snapshot.jpg` is none). And
 keys: values under key names like `token` / `password` / `api_key`, keys in an address's query,
@@ -648,16 +654,22 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   (`core/blueprints/import/htmlTags.ts`, `stripTags`, finding 13 v2). A finding is looked for in a normalized copy (NFKC, so
   "＜" is "<"; `&lt;` `&#60;` `&#x3c;` decoded, also without ";"; zero-width and soft hyphen
   dropped; lower case) and cut out of the original, so the rest stays as written: "<", optional
-  "/", a tag name (letter, then letters, digits, "-") and white space, "/" or ">" right after it
-  (no space after "<": "< script>" is no tag, as for a browser); `<!--…-->`, `<!…>`, `<?…>`. One
-  without ">" on its line is a finding only when it is script, style, iframe, object, embed,
-  template, svg, math, img, link, meta, base, form or input, or an attribute with "=" follows on the
-  line (`<img src=x`, `<a href=…`; finding 13 v3); then it goes to the end of its line, else it
-  stays ("Lux<Schwelle und Bewegung", "a<b c"); script, style, iframe, object, embed and template go with
-  their content (unclosed: to the end of the text; embed then only its tag). Inside Jinja (`{{ }}`,
-  `{% %}`) only those six count. Cutting may join a new tag (`<scr<b>ipt>`): the search runs again,
-  at most `MAX_TAG_PASSES` (8) times, then every "<" and ">" goes. Stays: "Lux < 30 und Bewegung >
-  0", "a<b", "x <= 5", "<3", "<https://…>", "<mailto:…>", arrows. Every pattern is a forward scan
+  "/", a letter, and the tag name read on as a browser reads it, up to white space, "/" or ">"
+  (counter-review G3: `<x_y onclick=…>`, `<a=1 …>` are tags; no space after "<": "< script>" is
+  no tag); `<!--…-->`, `<!…>`, `<?…>`. A tag with its ">" on the same line is a finding; with its
+  ">" on a later line only when an "=" stands before the ">" (`<div`, line break,
+  `onmouseover=…>`) or its name is script, style, iframe, object, embed, template, svg, math, img,
+  link, meta, base, form or input. One without any ">" is a finding only with one of those names
+  or an attribute with "=" on the line (`<img src=x`, `<a href=…`; finding 13 v3); then it goes to
+  the end of its line, else it stays ("Lux<Schwelle und Bewegung", "a<b c"). `<https://…>`,
+  `<http://…>` and `<mailto:…>` without white space or quotes stay as links unless a "/on…" or
+  "/style" with "=" in them makes an attribute; `<javascript:…>` goes. script, style, iframe,
+  object, embed and template go with their content (unclosed: to the end of the text; embed then
+  only its tag). Jinja (`{{ }}`, `{% %}`, only with its end) is left alone but for those six only
+  in a formula (`isTemplate`, the action name of a step); in names and descriptions it hides
+  nothing. Cutting may join a new tag (`<<b>script>`): the search runs again, at most
+  `MAX_TAG_PASSES` (8) times, then every "<" and ">" goes. Stays: "Lux < 30 und Bewegung > 0",
+  "a<b", "x <= 5", "<3", "a < b > c", links, arrows. Every pattern is a forward scan
   with remembered searches (the test counts the steps for 100 000 "<"); texts over 100 000
   characters are cut first. The preview says what went, see `ImportCutNote` above;
   `source_url` only http(s), without user,
@@ -781,13 +793,18 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   "Die Datei wurde außerhalb von HomeAce so geändert, dass sie sich nicht lesen lässt. Speichern
   überschreibt sie …" (`planNotices`, kind `unreadable`) above the save line or in the dialog, and only
   then sends `allowUnreadable`; without it `PUT …/own` answers `409 BLUEPRINT_OUTSIDE_UNREADABLE`
-  (review 16.12., finding 16; before, it was overwritten without a word).
+  (review 16.12., finding 16; before, it was overwritten without a word). With the dialog open, only
+  its own notices count (`saysUnreadable`), never a preview read later: a file broken in another tab
+  meanwhile is refused and the plan asked again (counter-review G7).
 - **A save that stops halfway leaves nothing to repeat** (review 16.12., finding 17): `PUT …/own` reads
   every automation in `stayOn` before the first write (`getBlueprintUse`; one in a YAML package answers
   `FLOW_NOT_EDITABLE` and nothing is written). The outside version is kept with the hash it was read at,
   so a retry after a failed freeze, move or save does not keep it a second time nor write a second copy.
   The hash after saving is asked twice (the check may be busy, `429 BLUEPRINT_BUSY`); when both fail
-  the history keeps no hash rather than the old one, which would call HomeAce's own state "outside".
+  the history keeps `UNKNOWN_FILE_HASH` (`own-history.ts`, counter-review G8): the next plan takes the
+  file as changed outside and keeps its state as a version before saving over it. One version too
+  many rather than an outside change overwritten without one (before: no hash, so nothing was
+  noticed until the next save).
   Still open: when the third of the three saves of a move fails, the description keeps a trailing
   space (`NUDGE` in `editor.service.ts`).
 - **One write at a time per own blueprint** (review 16.12., finding 19): `update`, `restoreCopy`,
@@ -809,7 +826,9 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   never deleted or overwritten (review 16.12., finding 6: before, `GET /api/blueprints` answered 500
   for every blueprint). That blueprint then lists without its version and its frozen copies as rows
   of their own. Reading or saving its history throws `OwnHistoryBrokenError` (also for `{}` or another
-  blueprint's history inside), which `ApiExceptionFilter` answers with `409
+  blueprint's history inside; only the content counts: an error of the file system itself, like a
+  passing EACCES, is thrown as it is and never makes a history "broken", counter-review G10), which
+  `ApiExceptionFilter` answers with `409
   BLUEPRINT_VERSIONS_BROKEN` and the file's name: the "Versionen" tab shows that reason in the row
   style of "Datei entfernen" with "Versionsgeschichte neu beginnen" (`VersionsBrokenNote`, after
   the app's `ConfirmDialog`), saving and deleting are refused with the same text, which names the
@@ -818,8 +837,13 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   `<name>.broken-<day>` (never deleted, never read again: it no longer ends in `.json.gz`); the next
   look starts a new history from the main file. A frozen copy (`<stem>_v<n>.yaml`, `isCopyNameOf`)
   of a main file whose history cannot be read gets no history of its own meanwhile: it would stand
-  apart from its blueprint for good (finding 6 v2). The demo keeps histories in memory: none is ever
-  unreadable, the restart answers `null`.
+  apart from its blueprint for good (finding 6 v2); a new blueprint whose name would be such a copy
+  ("Bad v2" next to "Bad") is refused before HA gets its file, so retries write no `bad_v2_2` …
+  (`requireNoBrokenMain` in `create`, counter-review G9); its own "Versionen" tab shows the main file's
+  note, and restarting there keeps the main file's history aside (counter-review G5). When nothing
+  was kept aside (another window was first), the toast says "Nichts zu tun: Die Versionsgeschichte
+  wurde schon neu begonnen." (`restartedAlready`) instead of the success. The demo keeps histories
+  in memory: none is ever unreadable, the restart answers `null`.
 - **Moving only forward**, and the automation's state before is kept as a version of its own first
   (`closeOpen`), so it can be brought back.
 - **Nothing stands still by a click** (owner 07.12.): a row whose required value the new version
@@ -867,7 +891,9 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   Schritte stehen"), not picked at the start (`emptiedPlaces` in `versionTargets.ts`; a place added
   next to the steps or one with the steps as its default takes nothing away and says nothing).
 - **Things are never fixed, slots neither** (`fixIngredient` refuses). From an automation, every thing
-  becomes a required ingredient; `sun.sun` and `zone.home` stay fixed (same in every home; one list, `SHARED_ENTITIES` in `core/entityId.ts`). The same entity at several
+  becomes a required ingredient; `sun.sun` and `zone.home` stay fixed (same in every home; one list, `SHARED_ENTITIES` in `core/entityId.ts`). A thing is the value of `entity_id`,
+  `device_id`, `area_id`, `zone` (zone trigger and condition) or `scene` (the short step `- scene:
+  scene.x`; `THING_KEYS`, same file; counter-review G6: zone and scene stayed fixed). The same entity at several
   places is one ingredient with several places, also when one place is a target that only names it
   (`target: { entity_id: … }` → `target: { entity_id: !input … }`); a target with areas, devices or
   `all` stays a target of its own.
@@ -881,7 +907,10 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   values it sends come only by ingredient key from `thingValues` (`adoptValues`): the things as
   the automation had them, a fixed value as it stood when it was opened, the steps of a place made
   from them. Never by a path of the recipe: a path moves with every step deleted or moved, and read
-  in the automation's flow it gave one lamp the other's entity (review 16.12., finding 1). An
+  in the automation's flow it gave one lamp the other's entity (review 16.12., finding 1). "Neue
+  Zutat" at a thing that stayed fixed (`zone.home`, "Bleibt fest:") keeps the value there when the
+  automation has it somewhere (`keepOwnValueAt` in `utils/blueprints/ownValueAt.ts`, counter-review
+  G1; before, switching over was locked with a wrong "fehlt ein Pflichtwert"). An
   ingredient of a new step has no value there: required, it locks the button like any missing one. Other
   automations are not switched from a menu; they are made anew from the blueprint. The backend holds
   the same line: `POST /own` keeps the flow it was made from (`fromEntityId` in the history) and

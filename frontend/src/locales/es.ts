@@ -2068,6 +2068,7 @@ const es: MessageSchema = {
         keepSub: "Si se deja vacío, recibe {steps}",
         keepNo:
           "Aquí no es posible: los pasos usan {names}, y un valor por defecto no puede leer ningún ingrediente",
+        keepMissing: "Posible cuando el valor fijo de estos pasos esté rellenado",
         made: "«{name}» es ahora un lugar para tus propios pasos, como ingrediente en «{group}».",
         madeEmpty: "Por defecto: vacío, así que ahí no pasa nada.",
         madeKeep: "Si se deja vacío, recibe {steps}.",
@@ -2313,6 +2314,7 @@ const es: MessageSchema = {
         "El archivo dañado se queda al lado con un nombre nuevo, no se borra nada. El blueprint empieza con su estado actual como versión 1; después HomeAce ya no muestra las versiones anteriores. Las copias congeladas y las automatizaciones que las usan siguen funcionando.",
       restartConfirm: "Empezar de nuevo",
       restarted: "Historial de versiones empezado de nuevo. El archivo dañado se guarda al lado.",
+      restartedAlready: "Nada que hacer: el historial de versiones ya se empezó de nuevo.",
       noUsers: "ninguna automatización",
       users: "1 automatización | {count} automatizaciones",
       ownFile: "archivo propio {file}",

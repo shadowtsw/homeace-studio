@@ -55,6 +55,13 @@ export interface OwnHistoryRepository {
    * name; null when the history can be read or is not there (nothing is touched).
    */
   restart(key: OwnHistoryKey): Promise<string | null>;
+  /**
+   * Refuses a new history for a frozen copy of a main file whose history cannot be read (finding 6
+   * v2); asked before a new file is written into HA (counter-review G9).
+   *
+   * @throws OwnHistoryBrokenError naming the main file's history.
+   */
+  requireNoBrokenMain(key: OwnHistoryKey): Promise<void>;
 }
 
 const zip = promisify(gzip);
@@ -115,8 +122,9 @@ export class FileOwnHistoryRepository implements OwnHistoryRepository {
     });
   }
 
-  restart(key: OwnHistoryKey): Promise<string | null> {
-    const path = this.pathOf(key);
+  async restart(key: OwnHistoryKey): Promise<string | null> {
+    // A frozen copy shows the note of its broken main file: that one starts anew (counter-review G5)
+    const path = (await this.brokenMainOf(key)) ?? this.pathOf(key);
     return this.queued(path, async () => {
       try {
         await this.readFile(path);
@@ -138,13 +146,20 @@ export class FileOwnHistoryRepository implements OwnHistoryRepository {
    * A frozen copy whose main file's history cannot be read gets no history of its own (finding 6
    * v2): it would stand apart from its blueprint for good.
    */
-  private async requireNoBrokenMain(key: OwnHistoryKey): Promise<void> {
+  async requireNoBrokenMain(key: OwnHistoryKey): Promise<void> {
+    const path = await this.brokenMainOf(key);
+    if (path) throw new OwnHistoryBrokenError(basename(path), `its frozen copy ${key.path} waits`);
+  }
+
+  /** The broken history file of the main file `key` is a frozen copy of; null when there is none. */
+  private async brokenMainOf(key: OwnHistoryKey): Promise<string | null> {
     await this.loadIndex();
     for (const [path, main] of this.broken) {
       if (main.domain === key.domain && isCopyNameOf({ main: main.path, path: key.path })) {
-        throw new OwnHistoryBrokenError(basename(path), `its frozen copy ${key.path} waits`);
+        return path;
       }
     }
+    return null;
   }
 
   /** A change while the index is still being read is applied once it is there, never lost. */
@@ -198,9 +213,13 @@ export class FileOwnHistoryRepository implements OwnHistoryRepository {
       const history = await this.readFile(path);
       return history ? indexOfHistory(history) : null;
     } catch (error) {
-      if (!(error instanceof OwnHistoryBrokenError)) throw error;
+      // Not "broken" either way: one file the system cannot open now keeps no list out (G10)
+      const [file, why] =
+        error instanceof OwnHistoryBrokenError
+          ? [error.file, error.why]
+          : [basename(path), `not readable now: ${String(error)}`];
       this.logger.warn(
-        `Version file ${historyFileForLog(error.file)} cannot be read, left as it is: ${error.why}`,
+        `Version file ${historyFileForLog(file)} cannot be read, left as it is: ${why}`,
       );
       return null;
     }
@@ -212,14 +231,23 @@ export class FileOwnHistoryRepository implements OwnHistoryRepository {
 
   /**
    * One history; null when there is none. A file that cannot be read (empty, cut off, no gzip, no
-   * history of this blueprint inside) throws `OwnHistoryBrokenError` and is remembered as broken.
+   * history of this blueprint inside) throws `OwnHistoryBrokenError` and is remembered as broken;
+   * an error of the file system itself is thrown as it is.
    */
   private async readFile(path: string): Promise<OwnHistory | null> {
+    let raw: Buffer;
+    try {
+      raw = await readFile(path);
+    } catch (error) {
+      // Only a missing file means "none"; any other error of the file system (EACCES, EMFILE) is
+      // passed on: a passing fault must not make a sound history "broken" (counter-review G10)
+      if ((error as NodeJS.ErrnoException).code === FILE_NOT_FOUND) return null;
+      throw error;
+    }
     let parsed: unknown;
     try {
-      parsed = JSON.parse((await unzip(await readFile(path))).toString("utf8"));
+      parsed = JSON.parse((await unzip(raw)).toString("utf8"));
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === FILE_NOT_FOUND) return null;
       throw this.brokenFile(path, error instanceof Error ? error.message : String(error));
     }
     if (!isHistoryOf(parsed, keyOfHistoryFile(basename(path)))) {

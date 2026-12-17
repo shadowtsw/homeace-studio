@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -150,6 +150,34 @@ describe("FileOwnHistoryRepository", () => {
         "homeace/bad.yaml",
         "homeace/bad_v2.yaml",
       ]);
+    });
+
+    it("restarts the broken main file from its frozen copy, whose note names it (counter-review G5)", async () => {
+      const repository = await withBroken("homeace/bad.yaml");
+      await repository.list("automation");
+      const kept = `${fileOf("homeace/bad.yaml")}.broken-2026-12-16`;
+
+      expect(await repository.restart(keyOf("homeace/bad_v2.yaml"))).toBe(kept);
+
+      expect(await readFile(join(dir, kept))).toEqual(Buffer.from("{"));
+      await addVersion(repository, "homeace/bad_v2.yaml");
+      expect(await repository.restart(keyOf("homeace/bad_v2.yaml"))).toBeNull();
+    });
+
+    it("passes an error of the file system on and never keeps the file aside (counter-review G10)", async () => {
+      // A folder where the file should be: reading fails with EISDIR, as a passing EACCES would
+      await mkdir(join(dir, fileOf("homeace/locked.yaml")));
+      const warn = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+      const repository = new FileOwnHistoryRepository(dir, undefined, day);
+
+      expect(await repository.list("automation")).toEqual([]);
+      expect(warn).toHaveBeenCalledTimes(1);
+      const read = repository.read(keyOf("homeace/locked.yaml"));
+      await expect(read).rejects.not.toBeInstanceOf(OwnHistoryBrokenError);
+      await expect(repository.restart(keyOf("homeace/locked.yaml"))).rejects.toMatchObject({
+        code: "EISDIR",
+      });
+      expect(await readdir(dir)).toEqual([fileOf("homeace/locked.yaml")]);
     });
 
     it("touches nothing on a restart of a history that can be read or is not there", async () => {

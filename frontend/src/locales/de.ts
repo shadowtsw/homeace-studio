@@ -2071,6 +2071,7 @@ export default {
         keepSub: "Wer den Platz leer lässt, bekommt {steps}",
         keepNo:
           "Geht hier nicht: die Schritte benutzen {names}, und eine Vorgabe kann keine Zutat lesen",
+        keepMissing: "Geht erst, wenn der feste Wert in diesen Schritten eingetragen ist",
         made: "„{name}“ ist jetzt ein Platz für eigene Schritte, als Zutat unter „{group}“.",
         madeEmpty: "Vorgabe: leer, dort passiert dann nichts.",
         madeKeep: "Wer ihn leer lässt, bekommt {steps}.",
@@ -2318,6 +2319,7 @@ export default {
         "Die beschädigte Datei bleibt unter neuem Namen daneben liegen, nichts wird gelöscht. Die Blueprint beginnt mit ihrem jetzigen Stand als Version 1; die älteren Versionen zeigt HomeAce danach nicht mehr. Eingefrorene Kopien und die Automationen darauf laufen weiter.",
       restartConfirm: "Neu beginnen",
       restarted: "Versionsgeschichte neu begonnen. Die beschädigte Datei liegt daneben.",
+      restartedAlready: "Nichts zu tun: Die Versionsgeschichte wurde schon neu begonnen.",
       noUsers: "keine Automation",
       users: "1 Automation | {count} Automationen",
       ownFile: "eigene Datei {file}",

@@ -10,6 +10,7 @@ import { ApiError } from "@/services/api";
 import { restartOwnVersions } from "@/services/ownHistoryService";
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
+import { useToastStore } from "@/stores/toastStore";
 
 import BlueprintVersions from "../BlueprintVersions.vue";
 
@@ -77,6 +78,24 @@ describe("BlueprintVersions: a version file that cannot be read", () => {
     expect(refresh).toHaveBeenCalledWith(target);
     expect(wrapper.findComponent(ConfirmDialog).exists()).toBe(false);
   });
+
+  it.each([
+    ["kept", "Versionsgeschichte neu begonnen. Die beschädigte Datei liegt daneben."],
+    [null, "Nichts zu tun: Die Versionsgeschichte wurde schon neu begonnen."],
+  ])(
+    "says what happened when the file was kept aside as %j (counter-review G5)",
+    async (keptAs, text) => {
+      vi.mocked(restartOwnVersions).mockResolvedValueOnce(keptAs);
+      const { wrapper } = mountBroken();
+      const show = vi.spyOn(useToastStore(), "show");
+
+      await wrapper.get("[data-blueprint-versions-restart]").trigger("click");
+      wrapper.findComponent(ConfirmDialog).vm.$emit("confirm");
+      await flushPromises();
+
+      expect(show).toHaveBeenCalledWith({ text });
+    },
+  );
 
   it("asks nothing when the dialog is closed", async () => {
     const { wrapper } = mountBroken();

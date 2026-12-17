@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import { PRIVATE_IN, PRIVATE_KIND, privateBitsIn } from "../privateBits";
+import { contactsInText } from "../privateContacts";
 import { emptyRecipe, type Recipe } from "../recipe";
 
 /**
@@ -206,5 +207,26 @@ describe("privateBitsIn: contacts, notify services, scenes and entity IDs anywhe
       actions: [{ delay: { seconds: 123456789 } }],
     };
     expect(found(recipeOf(flow))).toEqual([]);
+  });
+});
+
+describe("contactsInText: e-mail addresses (counter-review G13)", () => {
+  it("finds addresses as written, also a long name before the @ by its last 64 characters", () => {
+    const long = "x".repeat(70);
+
+    expect(contactsInText("an anna@mueller-family.de und max.m+ha@mail.example.co.uk")).toEqual([
+      "anna@mueller-family.de",
+      "max.m+ha@mail.example.co.uk",
+    ]);
+    expect(contactsInText(`${long}@example.de`)).toEqual([`${"x".repeat(64)}@example.de`]);
+  });
+
+  // Unbounded, these took quadratic time (minutes for 100 000 characters); bounded they are linear
+  it.each([
+    ["letters and dots without @", "a.".repeat(50_000)],
+    ["one @ after a long run", `${"a".repeat(99_990)}@b`],
+    ["many @ without a domain end", "a@b.".repeat(25_000)],
+  ])("reads %s through", (_name, text) => {
+    expect(contactsInText(text)).toEqual(expect.any(Array));
   });
 });

@@ -44,11 +44,12 @@ import { blueprintKey } from "@/utils/blueprints/blueprintList";
 import { modeOf } from "@/utils/blueprints/ownChanges";
 import { markedFlow, markOf, targetKeysOf, unmarkedFlow } from "@/utils/blueprints/recipeFlow";
 import { FLOW_OP, opOf, type FlowOp } from "@/utils/blueprints/flowOps";
-import { followPlaces } from "@/utils/blueprints/followPlaces";
+import { followPlaces, isMissingIn } from "@/utils/blueprints/followPlaces";
 import { forSaving } from "@/utils/blueprints/forSaving";
 import { reopenPaths } from "@/utils/blueprints/reopenPlace";
 import { sameNameWords } from "@/utils/blueprints/sameNameWords";
 import { slotValues } from "@/utils/blueprints/slotValues";
+import { keepOwnValueAt, keepValue } from "@/utils/blueprints/ownValueAt";
 import { thingIdOf, thingName, thingNames } from "@/utils/blueprints/thingNames";
 import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
 import { applyFlowChange } from "@/utils/flow/flowChanges";
@@ -384,6 +385,8 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     draft: OwnDraft,
     wanted: { listPath: ConfigPath; from: number; count: number; name: string; keepSteps: boolean },
   ): { key: string; dropped: Ingredient[] } | null {
+    // A missing fixed value would be saved empty in the default (counter-review G2)
+    if (wanted.keepSteps && isMissingIn(draft.missing, wanted)) return null;
     const before = keysInUse(draft.recipe);
     // Switching the automation over later: the place gets the steps it had, with its values
     const values = fresh.value === draft ? adoptValues(fresh.value) : null;
@@ -456,6 +459,8 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
       selector: plainCopy(selector),
     });
     draft.recipe = made.recipe;
+    // Switching over later: a thing left fixed keeps the automation's value (counter-review G1)
+    if (fresh.value === draft) keepOwnValueAt(fresh.value, { key: made.key, path, selector });
     useIngredientAt(draft, { path, key: made.key });
     return made.key;
   }
@@ -607,11 +612,6 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     adoptValues,
   };
 });
-
-/** The first value a key gets is the automation's own; a fixed value edited later is not. */
-function keepValue(values: Raw, key: string, value: unknown): void {
-  if (!(key in values) && !isEmptyValue(value)) values[key] = plainCopy(value);
-}
 
 function isModePath(path: readonly (string | number)[]): boolean {
   return path.length === 1 && path[0] === "mode";

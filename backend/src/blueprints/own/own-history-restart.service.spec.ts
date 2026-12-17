@@ -37,10 +37,24 @@ describe("OwnHistoryRestartService (finding 6 v2)", () => {
     expect(snapshots.invalidate).not.toHaveBeenCalled();
   });
 
+  it("restarts an own file made outside HomeAce with other characters (counter-review G11)", async () => {
+    const { service, histories } = setup("kept");
+
+    for (const path of ["homeace/My.Blueprint.yaml", "homeace/sub/Bad Licht.yaml"]) {
+      expect(await service.restart({ domain: "automation", path })).toEqual({ keptAs: "kept" });
+    }
+    expect(histories.restart).toHaveBeenCalledTimes(2);
+  });
+
   it("refuses a path outside homeace/ before the repository is asked", async () => {
     const { service, histories } = setup(null);
 
-    for (const path of ["imported/a.yaml", "../homeace/a.yaml", "homeace/../x.yaml"]) {
+    for (const path of [
+      "imported/a.yaml",
+      "../homeace/a.yaml",
+      "homeace/../x.yaml",
+      "homeace/a/../../x.yaml",
+    ]) {
       await expect(service.restart({ domain: "automation", path })).rejects.toBeInstanceOf(
         BadRequestException,
       );

@@ -32,9 +32,11 @@ export function requireDescriptions({
   before: unknown;
   prefix: string;
 }): void {
-  const problems = newDescriptionProblems({ config, before });
-  if (problems.length === 0) return;
+  refuseProblems(newDescriptionProblems({ config, before }), prefix);
+}
 
+function refuseProblems(problems: DescriptionProblem[], prefix: string): void {
+  if (problems.length === 0) return;
   throw new BadRequestException(
     apiError({
       message: MESSAGE_ID.validationFailed,
@@ -67,8 +69,14 @@ export function requirePlaceDescriptions({
   before?: Raw;
 }): void {
   const places = recipe.ingredients.filter((item) => item.field === FIELD_KIND.slot);
-  const config = Object.fromEntries(places.map(({ key }) => [key, values[key]]));
-  const defaults = places.map((item) => item.default);
+  // By position, not by key: a place named "data", "target" or "options" would be skipped as a
+  // field of a step and its steps not checked at all (counter-review G12)
+  const config = places.map(({ key }) => values[key]);
+  const known = [Object.values(before), places.map((item) => item.default)];
+  const problems = newDescriptionProblems({ config, before: known }).map((problem) => {
+    const [index, ...rest] = problem.path.split(".");
+    return { ...problem, path: [places[Number(index)].key, ...rest].join(".") };
+  });
 
-  requireDescriptions({ config, before: [before, defaults], prefix: "values" });
+  refuseProblems(problems, "values");
 }

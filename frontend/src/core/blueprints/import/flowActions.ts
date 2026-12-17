@@ -199,7 +199,7 @@ function nameOf(value: unknown, key: string): Named | null {
     return { action: lower, source: FLOW_ACTION_SOURCE.fixed, isPowerful: isPowerfulAction(lower) };
   }
   // Not a plain name: HA renders it as a template, so it can become any action
-  const text = plainText({ text: value, maxLength: MAX_TEMPLATE_LENGTH });
+  const text = plainText({ text: value, maxLength: MAX_TEMPLATE_LENGTH, isTemplate: true });
   return { action: text, source: FLOW_ACTION_SOURCE.template, isPowerful: true };
 }
 

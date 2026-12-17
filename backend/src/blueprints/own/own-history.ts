@@ -27,6 +27,14 @@ export type OwnVersion = {
 export const OWN_VERSION_SOURCE = { outside: "outside" } as const;
 export type OwnVersionSource = (typeof OWN_VERSION_SOURCE)[keyof typeof OWN_VERSION_SOURCE];
 
+/**
+ * The file could not be read back right after HomeAce wrote it (HA busy twice). Matches no real
+ * hash, so the next plan treats the file as changed outside and keeps its state as a version
+ * before saving over it: one version too many rather than an outside change overwritten without
+ * one (counter-review G8).
+ */
+export const UNKNOWN_FILE_HASH = "unknown";
+
 export type OwnHistory = {
   domain: BlueprintDomain;
   /** The main file, `homeace/<name>.yaml`. */
@@ -41,7 +49,8 @@ export type OwnHistory = {
   /**
    * The main file as HA handed it back right after HomeAce wrote it (hash, see
    * `InstalledCheckCache`). Another hash later means it was changed outside HomeAce. Missing in
-   * histories from before 0.17.0: then no change can be told.
+   * histories from before 0.17.0: then no change can be told. `UNKNOWN_FILE_HASH` when it could
+   * not be read back: the next plan then takes the file as changed outside and asks.
    */
   fileHash?: string;
   /** Versions dropped out because all together grew too large (the tab "Versionen" says so). */

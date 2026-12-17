@@ -1123,7 +1123,9 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   (check-up "Steht still", reason `missing`) count too, and the app greys "Löschen" out for them:
   deleting would drop the recipe they could be
   written again from (review 16.12., finding 18). A frozen copy already gone is removed from its
-  version without an error.
+  version without an error, unless automations stand still on it: then the copy alone is refused
+  the same way (`409 BLUEPRINT_IN_USE`), and `GET own/versions` lists them as its `users`, so the
+  app does not offer "Datei entfernen" (counter-review G4).
 - `POST /api/blueprints/flows` `{ domain, path, name, icon?, categoryPath?, areaId?, labelIds?, values,
   isOn? }` makes an automation or script from an installed blueprint (`FLOW_CREATED`, 201) →
   `{ entityId, warnings, isPlaced, isLeftOn }` (`isPlaced`: icon, area and labels were set).
@@ -1135,7 +1137,8 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   Empty values are left out, so HA takes the default. The descriptions of the steps in a place are
   checked as for `PUT /api/editor/flows` (`400 VALIDATION_FAILED`, field `values.<key>.<path>.alias`);
   one the blueprint gives as default stays (`requirePlaceDescriptions` in `editor/descriptions.ts`,
-  review 16.12., finding 11).
+  review 16.12., finding 11; also for a place named like a step's field, `data`, `target` …,
+  counter-review G12).
   A required value missing: `422 BLUEPRINT_VALUES_MISSING`, one problem `missing` per input. A value
   that does not fit (a lamp as motion sensor, out of range) only warns: `warnings: [{ key, problems }]`
   (core `VALUE_PROBLEM`). `isPlaced` is `false` when HA refused area or labels; the flow stays.
@@ -1198,8 +1201,12 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   keeps an unreadable version file aside as `<name>.broken-<YYYY-MM-DD>` (`-2`, `-3` … on the same
   day), never deletes it; the next call starts a new history from the main file as it is
   (`BLUEPRINT_VERSIONS_RESTARTED`) → `{ keptAs }`, `null` when the history could be read or was not
-  there (nothing changes; always in the demo). The file name comes from the repository, never from
-  the request; `400 BLUEPRINT_PATH_INVALID` for a path HomeAce may not write in `homeace/`.
+  there (nothing changes; always in the demo; the app then says "Nichts zu tun: Die
+  Versionsgeschichte wurde schon neu begonnen."). A frozen copy names the broken history of its main
+  file (counter-review G5). The file name comes from the repository, never from
+  the request; `400 BLUEPRINT_PATH_INVALID` for a path outside `homeace/` or with `..`. Any own path
+  is taken, also one made outside HomeAce with other characters (`homeace/My.Blueprint.yaml`):
+  the history's file name is the encoded path (counter-review G11).
 - **Note: these three GETs can write.** `/own/versions`, `/own/version` and `/own/behind` read the
   version history of an own main file (`requireMainHistory`). An own blueprint without one (made
   outside HomeAce, or before HomeAce kept versions) gets its history file on the first such call,

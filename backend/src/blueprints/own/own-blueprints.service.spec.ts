@@ -26,6 +26,7 @@ import { HaBlueprintRepository } from "../repositories/ha-blueprint.repository";
 import { MemoryOwnHistoryRepository } from "../repositories/own-history.repository";
 import { STAND_STILL_REASON, type StandStill } from "../stand-still";
 import type { BlueprintStandStillService } from "../stand-still.service";
+import { OwnHistoryBrokenError } from "./own-history-broken.error";
 import { OwnBlueprintsService } from "./own-blueprints.service";
 import { OwnVersionMarksService, withVersionMarks } from "./own-version-marks";
 
@@ -200,6 +201,7 @@ function setup(maxLength?: number) {
     removeAutomation,
     standing,
     editor,
+    histories,
     invalidated: () => invalidated,
   };
 }
@@ -515,6 +517,17 @@ describe("OwnBlueprintsService", () => {
     expect(view.versions.map((version) => [version.number, version.path])).toEqual([[1, MAIN]]);
   });
 
+  it("refuses a new one named like a copy of a broken history before HA gets a file (counter-review G9)", async () => {
+    const { own, blueprints, recipe, histories } = setup();
+    const broken = new OwnHistoryBrokenError("automation-x.json.gz", "its frozen copy waits");
+    jest.spyOn(histories, "requireNoBrokenMain").mockRejectedValue(broken);
+    const saving = jest.spyOn(blueprints, "save");
+
+    await expect(own.create({ recipe: await recipe() })).rejects.toBe(broken);
+
+    expect(saving).not.toHaveBeenCalled();
+  });
+
   it("counts the users of the main file and of every copy when refusing to delete", async () => {
     const { own, recipe, version2, automationOn } = setup();
     await own.create({ recipe: await recipe() });
@@ -534,7 +547,7 @@ describe("OwnBlueprintsService", () => {
     });
   });
 
-  it("counts flows standing still on a copy deleted outside HomeAce, and removes such a copy (review 16.12., 18)", async () => {
+  it("counts flows standing still on a copy deleted outside HomeAce, also for the copy itself (review 16.12., 18; counter-review G4)", async () => {
     const { own, blueprints, recipe, version2, automationOn, standing } = setup();
     await own.create({ recipe: await recipe() });
     const staying = await automationOn(MAIN, "own1");
@@ -567,9 +580,17 @@ describe("OwnBlueprintsService", () => {
     await expect(own.delete({ domain: DOMAIN, path: MAIN })).rejects.toMatchObject({
       response: { message: "BLUEPRINT_IN_USE", params: { count: 1 } },
     });
-    expect((await own.versions({ domain: DOMAIN, path: MAIN })).versions).toHaveLength(2);
+    const before = await own.versions({ domain: DOMAIN, path: MAIN });
+    expect(before.versions).toHaveLength(2);
+    // Its version counts the flow as a user, so "Datei entfernen" is not offered
+    expect(before.versions[0]).toMatchObject({ path: COPY, users: [staying] });
+    await expect(own.delete({ domain: DOMAIN, path: COPY })).rejects.toMatchObject({
+      response: { message: "BLUEPRINT_IN_USE", params: { path: COPY, count: 1 } },
+    });
+    expect((await own.versions({ domain: DOMAIN, path: MAIN })).versions[0].path).toBe(COPY);
 
-    // Removing the copy itself: gone already, its version keeps no file
+    // Once nothing stands still on it: gone already, its version keeps no file
+    standing.length = 0;
     await own.delete({ domain: DOMAIN, path: COPY });
     const view = await own.versions({ domain: DOMAIN, path: MAIN });
     expect(view.versions.map((row) => [row.number, row.path])).toEqual([
@@ -823,7 +844,7 @@ describe("OwnBlueprintsService", () => {
     ]);
   });
 
-  it("asks the file's hash again once, and forgets an old one it cannot replace (finding 17)", async () => {
+  it("asks the file's hash again once, and keeps an unknown one as such (finding 17, counter-review G8)", async () => {
     const { own, recipe, version2, blueprints } = setup();
     await own.create({ recipe: await recipe() });
     const ref = { domain: DOMAIN, path: MAIN };
@@ -846,13 +867,16 @@ describe("OwnBlueprintsService", () => {
     await own.update({ ...update, recipe: await version2() });
     expect((await own.plan({ ...ref, recipe: await recipe() })).outside).toBeNull();
 
-    // Busy twice: no hash kept rather than the old one, which would call it "changed outside"
+    // Busy twice: the hash is unknown, so the next plan asks (counter-review G8): a change from
+    // outside meanwhile is never overwritten without a version
     saving.mockImplementationOnce(async (options) => {
       await save(options);
       failing = 2;
     });
     await own.update({ ...update, recipe: await recipe() });
-    expect((await own.plan({ ...ref, recipe: await version2() })).outside).toBeNull();
+    const next = await own.plan({ ...ref, recipe: await version2() });
+    expect(next.outside).toEqual(expect.any(Number));
+    expect(next.isUnreadable).toBe(false);
   });
 
   it("refuses the whole save when one staying cannot be moved, before anything is written (finding 17)", async () => {
