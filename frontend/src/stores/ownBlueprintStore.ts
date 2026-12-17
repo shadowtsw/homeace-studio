@@ -44,7 +44,7 @@ import { blueprintKey } from "@/utils/blueprints/blueprintList";
 import { modeOf } from "@/utils/blueprints/ownChanges";
 import { markedFlow, markOf, targetKeysOf, unmarkedFlow } from "@/utils/blueprints/recipeFlow";
 import { FLOW_OP, opOf, type FlowOp } from "@/utils/blueprints/flowOps";
-import { followPlaces } from "@/utils/blueprints/followPlaces";
+import { followPlaces, isMissingIn } from "@/utils/blueprints/followPlaces";
 import { forSaving } from "@/utils/blueprints/forSaving";
 import { reopenPaths } from "@/utils/blueprints/reopenPlace";
 import { sameNameWords } from "@/utils/blueprints/sameNameWords";
@@ -385,6 +385,8 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     draft: OwnDraft,
     wanted: { listPath: ConfigPath; from: number; count: number; name: string; keepSteps: boolean },
   ): { key: string; dropped: Ingredient[] } | null {
+    // A missing fixed value would be saved empty in the default (counter-review G2)
+    if (wanted.keepSteps && isMissingIn(draft.missing, wanted)) return null;
     const before = keysInUse(draft.recipe);
     // Switching the automation over later: the place gets the steps it had, with its values
     const values = fresh.value === draft ? adoptValues(fresh.value) : null;

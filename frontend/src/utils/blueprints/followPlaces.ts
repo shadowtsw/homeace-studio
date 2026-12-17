@@ -58,6 +58,27 @@ export function followPlaces<W extends { paths: string[] }, T>(
 }
 
 /**
+ * Whether a fixed value still missing stands in `count` steps of the list at `listPath` from
+ * `from`. Such steps cannot become the default of a place: the mark of the missing value is never
+ * found in a default, so the value would be saved empty there (counter-review G2).
+ */
+export function isMissingIn(
+  missing: readonly string[],
+  {
+    listPath,
+    from,
+    count,
+  }: { listPath: readonly (string | number)[]; from: number; count: number },
+): boolean {
+  const prefix = `${listPath.join(".")}.`;
+  return missing.some((path) => {
+    if (!path.startsWith(prefix)) return false;
+    const index = Number(path.slice(prefix.length).split(".")[0]);
+    return index >= from && index < from + count;
+  });
+}
+
+/**
  * Puts `mark` at `path` and keeps the value it replaces; false when the flow has no such place, or
  * when an ingredient took it meanwhile ("Welche Zutat?"): no fixed value any more, and a mark there
  * would hide the ingredient's place from `dropUnused`.

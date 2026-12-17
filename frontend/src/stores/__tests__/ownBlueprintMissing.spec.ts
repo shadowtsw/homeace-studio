@@ -6,6 +6,7 @@ import { inputRef, valueAt } from "@/core/blueprints/import/tree";
 import { PLACE_MODE } from "@/core/blueprints/recipe/ownEdit";
 import { emptyRecipe, INGREDIENT_ROLE, type Recipe } from "@/core/blueprints/recipe/recipe";
 import { useOwnBlueprintStore } from "@/stores/ownBlueprintStore";
+import { isMissingIn } from "@/utils/blueprints/followPlaces";
 import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
 
 vi.mock("@/stores/blueprintsStore", () => ({
@@ -131,6 +132,51 @@ describe("a fixed value still missing stays missing (review 16.12., finding 2)",
     expect(draft.missing).toEqual(["actions.1.data.brightness_pct"]);
     expect(draft.recipe.ingredients.at(-1)?.default).toEqual([{ delay: "00:00:05" }]);
     expect(JSON.stringify(draft.recipe)).not.toContain("homeace-follow");
+  });
+
+  it("its own step as the default of a place: refused, the value stays missing (counter-review G2)", () => {
+    const { own, draft } = fixedWithoutValue();
+    const flowBefore = JSON.stringify(draft.recipe);
+
+    const made = own.makeSlotAt(draft, {
+      listPath: ["actions"],
+      from: 1,
+      count: 1,
+      name: "Licht",
+      keepSteps: true,
+    });
+
+    expect(made).toBeNull();
+    expect(JSON.stringify(draft.recipe)).toBe(flowBefore);
+    expect(draft.missing).toEqual(["actions.1.data.brightness_pct"]);
+  });
+
+  it("its own step as an empty place: the step leaves the blueprint, nothing is missing", () => {
+    const { own, draft } = fixedWithoutValue();
+
+    const made = own.makeSlotAt(draft, {
+      listPath: ["actions"],
+      from: 1,
+      count: 1,
+      name: "Licht",
+      keepSteps: false,
+    });
+
+    expect(made?.key).toBe("licht");
+    expect(draft.missing).toEqual([]);
+    expect(JSON.stringify(draft.recipe)).not.toContain("brightness_pct");
+  });
+
+  it("isMissingIn knows the steps of a list, not those beside or below another list", () => {
+    const missing = ["actions.1.data.brightness_pct", "actions.3.then.0.data.x"];
+
+    expect(isMissingIn(missing, { listPath: ["actions"], from: 1, count: 1 })).toBe(true);
+    expect(isMissingIn(missing, { listPath: ["actions"], from: 0, count: 1 })).toBe(false);
+    expect(isMissingIn(missing, { listPath: ["actions"], from: 2, count: 2 })).toBe(true);
+    expect(isMissingIn(missing, { listPath: ["actions", 3, "then"], from: 1, count: 1 })).toBe(
+      false,
+    );
+    expect(isMissingIn(missing, { listPath: ["action"], from: 0, count: 9 })).toBe(false);
   });
 
   it("the fixed ingredient comes back at its moved place with its key and name", () => {

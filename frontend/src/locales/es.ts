@@ -2068,6 +2068,7 @@ const es: MessageSchema = {
         keepSub: "Si se deja vacío, recibe {steps}",
         keepNo:
           "Aquí no es posible: los pasos usan {names}, y un valor por defecto no puede leer ningún ingrediente",
+        keepMissing: "Posible cuando el valor fijo de estos pasos esté rellenado",
         made: "«{name}» es ahora un lugar para tus propios pasos, como ingrediente en «{group}».",
         madeEmpty: "Por defecto: vacío, así que ahí no pasa nada.",
         madeKeep: "Si se deja vacío, recibe {steps}.",

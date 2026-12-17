@@ -2048,6 +2048,7 @@ const en: MessageSchema = {
         keep: "Steps so far as the default",
         keepSub: "Left empty, it gets {steps}",
         keepNo: "Not possible here: the steps use {names}, and a default cannot read an ingredient",
+        keepMissing: "Possible once the set value in these steps is filled in",
         made: "“{name}” is now a place for own steps, as an ingredient under “{group}”.",
         madeEmpty: "Default: empty, so nothing happens there.",
         madeKeep: "Left empty, it gets {steps}.",

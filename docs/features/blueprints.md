@@ -409,7 +409,9 @@ by a step inside (then/else, choose/default, sequence, parallel, repeat …, dow
 counts as one) locks too (`lockVariablesInner`; finding 7 v2, owner: "lieber einmal zu viel
 grau"); a `variables` under `data` stays a script's. A `parallel` inside a step does not lock: in a
 place its branches still run together. One step of "Gleichzeitig" still goes. The menu then asks again in the same spot: "Leer lassen" (HA's `default: []`) or "Bisherige
-Schritte als Vorgabe" (grey with the reason when a step uses an ingredient, `keepNo`). "+ Aktion"
+Schritte als Vorgabe" (grey with the reason when a step uses an ingredient, `keepNo`, or while
+a fixed value in them is still missing, `keepMissing`: it would be saved empty in the default;
+`makeSlotAt` refuses it too, counter-review G2). "+ Aktion"
 offers "Platz für eigene Schritte" in every actions list; the steps there stay. The "⋮" of a place
 offers "Wieder zu festen Schritten machen", its sub naming what comes back (the default steps or
 nothing) and how many automations use the blueprint. `makeSlotAt` → `makeSlot` replaces the steps by

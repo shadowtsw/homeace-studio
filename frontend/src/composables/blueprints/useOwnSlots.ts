@@ -17,7 +17,8 @@ import type {
   DisplayFlow,
 } from "@/types/editor";
 import { markedFlow } from "@/utils/blueprints/recipeFlow";
-import { slotNameFor, type SlotNameWords } from "@/utils/blueprints/slotNames";
+import { isMissingIn } from "@/utils/blueprints/followPlaces";
+import { slotNameFor, slotNameWords } from "@/utils/blueprints/slotNames";
 import { flashElement } from "@/utils/flash";
 import { plainCopy } from "@/utils/plainCopy";
 
@@ -64,15 +65,7 @@ export function useOwnSlots({
   const toasts = useToastStore();
   const { stepOptions } = useSlotStepOptions({ recipe });
 
-  const nameWords: SlotNameWords = {
-    button: ({ number, press }) =>
-      t("blueprints.own.slot.name.button", {
-        number,
-        press: t(`blueprints.own.slot.name.press.${press}`),
-      }),
-    fallback: (number) => t("blueprints.own.slot.name.fallback", { number }),
-    numbered: ({ name, number }) => t("blueprints.own.sameName.numbered", { name, number }),
-  };
+  const nameWords = slotNameWords(t);
 
   const quoted = (name: string): string => t("blueprints.own.quoted", { name });
 
@@ -157,14 +150,15 @@ export function useOwnSlots({
     const steps = all.slice(from, from + count);
     const titles = isWhole ? blocksOf(listPath).map((item) => item.title) : [block.title];
     const name = slotNameFor({ recipe: recipe(), listPath, words: nameWords });
-    // HA reads no ingredient inside a default: steps that use one cannot stay as it
-    const uses = ingredientsUsedBy(recipe(), steps);
+    // HA reads no ingredient inside a default: steps that use one cannot stay as it; nor can a
+    // fixed value still missing, it would be saved empty in the default (counter-review G2)
+    const uses = ingredientsUsedBy(recipe(), steps).map((item) => quoted(item.name));
     const keepWhy =
       uses.length > 0
-        ? t("blueprints.own.slot.keepNo", {
-            names: uses.map((item) => quoted(item.name)).join(", "),
-          })
-        : null;
+        ? t("blueprints.own.slot.keepNo", { names: uses.join(", ") })
+        : isMissingIn(current.missing, { listPath, from, count })
+          ? t("blueprints.own.slot.keepMissing")
+          : null;
 
     flowView.value?.openMenu({
       title: t("blueprints.own.slot.askTitle", { name }),

@@ -2071,6 +2071,7 @@ export default {
         keepSub: "Wer den Platz leer lässt, bekommt {steps}",
         keepNo:
           "Geht hier nicht: die Schritte benutzen {names}, und eine Vorgabe kann keine Zutat lesen",
+        keepMissing: "Geht erst, wenn der feste Wert in diesen Schritten eingetragen ist",
         made: "„{name}“ ist jetzt ein Platz für eigene Schritte, als Zutat unter „{group}“.",
         madeEmpty: "Vorgabe: leer, dort passiert dann nichts.",
         madeKeep: "Wer ihn leer lässt, bekommt {steps}.",
