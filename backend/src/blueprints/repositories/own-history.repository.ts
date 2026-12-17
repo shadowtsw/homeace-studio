@@ -55,6 +55,13 @@ export interface OwnHistoryRepository {
    * name; null when the history can be read or is not there (nothing is touched).
    */
   restart(key: OwnHistoryKey): Promise<string | null>;
+  /**
+   * Refuses a new history for a frozen copy of a main file whose history cannot be read (finding 6
+   * v2); asked before a new file is written into HA (counter-review G9).
+   *
+   * @throws OwnHistoryBrokenError naming the main file's history.
+   */
+  requireNoBrokenMain(key: OwnHistoryKey): Promise<void>;
 }
 
 const zip = promisify(gzip);
@@ -139,7 +146,7 @@ export class FileOwnHistoryRepository implements OwnHistoryRepository {
    * A frozen copy whose main file's history cannot be read gets no history of its own (finding 6
    * v2): it would stand apart from its blueprint for good.
    */
-  private async requireNoBrokenMain(key: OwnHistoryKey): Promise<void> {
+  async requireNoBrokenMain(key: OwnHistoryKey): Promise<void> {
     const path = await this.brokenMainOf(key);
     if (path) throw new OwnHistoryBrokenError(basename(path), `its frozen copy ${key.path} waits`);
   }

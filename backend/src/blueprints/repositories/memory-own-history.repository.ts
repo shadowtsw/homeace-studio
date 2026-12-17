@@ -55,6 +55,10 @@ export class MemoryOwnHistoryRepository implements OwnHistoryRepository {
   restart(): Promise<string | null> {
     return Promise.resolve(null);
   }
+
+  requireNoBrokenMain(): Promise<void> {
+    return Promise.resolve();
+  }
 }
 
 const keyOf = ({ domain, path }: OwnHistoryKey): string => `${domain}:${path}`;

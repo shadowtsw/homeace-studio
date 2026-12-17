@@ -835,7 +835,9 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   `<name>.broken-<day>` (never deleted, never read again: it no longer ends in `.json.gz`); the next
   look starts a new history from the main file. A frozen copy (`<stem>_v<n>.yaml`, `isCopyNameOf`)
   of a main file whose history cannot be read gets no history of its own meanwhile: it would stand
-  apart from its blueprint for good (finding 6 v2); its own "Versionen" tab shows the main file's
+  apart from its blueprint for good (finding 6 v2); a new blueprint whose name would be such a copy
+  ("Bad v2" next to "Bad") is refused before HA gets its file, so retries write no `bad_v2_2` …
+  (`requireNoBrokenMain` in `create`, counter-review G9); its own "Versionen" tab shows the main file's
   note, and restarting there keeps the main file's history aside (counter-review G5). When nothing
   was kept aside (another window was first), the toast says "Nichts zu tun: Die Versionsgeschichte
   wurde schon neu begonnen." (`restartedAlready`) instead of the success. The demo keeps histories

@@ -231,7 +231,8 @@ export class OwnBlueprintsService {
     }
     const taken = await this.takenPaths(domain);
     const path = freePathFor({ path: ownPathFor(checked.recipe.name), taken });
-
+    // A name like a copy of a blueprint with a broken history: refused before HA gets a file (G9)
+    await this.histories.requireNoBrokenMain({ domain, path });
     await this.blueprints.save({ domain, path, yaml: checked.yaml, allowOverride: false });
     const fileHash = await this.fileHashOf({ domain, path });
     // A history left from a file removed outside HomeAce does not belong to this one

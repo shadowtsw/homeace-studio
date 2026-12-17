@@ -26,6 +26,7 @@ import { HaBlueprintRepository } from "../repositories/ha-blueprint.repository";
 import { MemoryOwnHistoryRepository } from "../repositories/own-history.repository";
 import { STAND_STILL_REASON, type StandStill } from "../stand-still";
 import type { BlueprintStandStillService } from "../stand-still.service";
+import { OwnHistoryBrokenError } from "./own-history-broken.error";
 import { OwnBlueprintsService } from "./own-blueprints.service";
 import { OwnVersionMarksService, withVersionMarks } from "./own-version-marks";
 
@@ -200,6 +201,7 @@ function setup(maxLength?: number) {
     removeAutomation,
     standing,
     editor,
+    histories,
     invalidated: () => invalidated,
   };
 }
@@ -513,6 +515,17 @@ describe("OwnBlueprintsService", () => {
     await own.create({ recipe: await recipe() });
     const view = await own.versions({ domain: DOMAIN, path: MAIN });
     expect(view.versions.map((version) => [version.number, version.path])).toEqual([[1, MAIN]]);
+  });
+
+  it("refuses a new one named like a copy of a broken history before HA gets a file (counter-review G9)", async () => {
+    const { own, blueprints, recipe, histories } = setup();
+    const broken = new OwnHistoryBrokenError("automation-x.json.gz", "its frozen copy waits");
+    jest.spyOn(histories, "requireNoBrokenMain").mockRejectedValue(broken);
+    const saving = jest.spyOn(blueprints, "save");
+
+    await expect(own.create({ recipe: await recipe() })).rejects.toBe(broken);
+
+    expect(saving).not.toHaveBeenCalled();
   });
 
   it("counts the users of the main file and of every copy when refusing to delete", async () => {
