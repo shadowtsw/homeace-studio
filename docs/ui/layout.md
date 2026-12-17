@@ -300,6 +300,11 @@ works the same way everywhere in HomeAce, so what users learn in one place carri
   `ChipEditorPopover`, scene `SceneDevicePicker`, `WhatsNewMenu`) get the X `PopoverClose` at its right;
   pickers that change something get "Fertig" or "Abbrechen" instead (labels, icons). Small dropdowns
   ("Neu", "DE ▾", the filter menu) close again with their own button.
+  **A dialog's backdrop closes it only when the press began on the backdrop too** (0.17.0, Fund 34: marking text in a
+  field and letting go beside the dialog closed it and lost the work): `useBackdropClose` on the backdrop of every dialog
+  and window (`DialogFrame`, `VersionDialogFrame`, `SettingsWindow`, `EntitySortingWindow`, the sheet of the sorting
+  suggestions); popovers and menus use `onClickOutside` of VueUse, which already ignores a press that began inside.
+  The robot presses in a field and lets go outside (`pruefen`, case 100).
 - Choices use `components/common/SelectField.vue`, never a native `<select>` (decision 2026-11-29):
   a button with the chosen label and a list in the app's colours, ↑↓ Home End, Enter or Space, a
   typed letter jumps, Escape closes only the list (never the dialog around it). `class`, `id` and

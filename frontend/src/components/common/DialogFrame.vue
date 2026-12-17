@@ -1,5 +1,5 @@
 <template>
-  <div class="dialog-frame" role="presentation" @click.self="emit('close')">
+  <div class="dialog-frame" role="presentation" v-bind="backdrop">
     <form
       class="dialog-frame__panel"
       :class="{
@@ -24,6 +24,7 @@
 <script setup lang="ts">
 import { onKeyStroke } from "@vueuse/core";
 
+import { useBackdropClose } from "@/composables/panels/useBackdropClose";
 import { usePageScrollLock } from "@/composables/panels/usePageScrollLock";
 
 defineProps<{
@@ -40,6 +41,8 @@ const emit = defineEmits<{
 }>();
 
 onKeyStroke("Escape", () => emit("close"));
+// Only a press that began on the backdrop closes: marking text and letting go outside stays open
+const backdrop = useBackdropClose(() => emit("close"));
 // Scrolling inside stays inside: the page behind stands still (0.17-Fund 6, usePageScrollLock)
 usePageScrollLock();
 </script>
