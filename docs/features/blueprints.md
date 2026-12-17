@@ -793,7 +793,9 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   "Die Datei wurde außerhalb von HomeAce so geändert, dass sie sich nicht lesen lässt. Speichern
   überschreibt sie …" (`planNotices`, kind `unreadable`) above the save line or in the dialog, and only
   then sends `allowUnreadable`; without it `PUT …/own` answers `409 BLUEPRINT_OUTSIDE_UNREADABLE`
-  (review 16.12., finding 16; before, it was overwritten without a word).
+  (review 16.12., finding 16; before, it was overwritten without a word). With the dialog open, only
+  its own notices count (`saysUnreadable`), never a preview read later: a file broken in another tab
+  meanwhile is refused and the plan asked again (counter-review G7).
 - **A save that stops halfway leaves nothing to repeat** (review 16.12., finding 17): `PUT …/own` reads
   every automation in `stayOn` before the first write (`getBlueprintUse`; one in a YAML package answers
   `FLOW_NOT_EDITABLE` and nothing is written). The outside version is kept with the hash it was read at,

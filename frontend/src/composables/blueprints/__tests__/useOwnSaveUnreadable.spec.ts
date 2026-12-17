@@ -125,6 +125,30 @@ describe("a file broken outside HomeAce is overwritten only once said (review 16
     );
   });
 
+  it("broken in another tab while the dialog is open: saving confirms no overwrite (counter-review G7)", async () => {
+    const { save, saved } = setup(remembered, plan([planRow("automation.flur")]));
+    await save.askSave();
+    await flushPromises();
+    expect(save.saving.value?.notices).toEqual([]);
+
+    // The file breaks in HA's file editor; back on the tab the preview is asked again
+    vi.spyOn(useOwnBlueprintStore(), "plan").mockResolvedValue(
+      broken([planRow("automation.flur")]),
+    );
+    for (const state of ["hidden", "visible"]) {
+      Object.defineProperty(document, "visibilityState", { value: state, configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+      await flushPromises();
+    }
+    expect(useOwnBlueprintStore().plan).toHaveBeenCalled();
+
+    await save.saveDraft(["automation.flur"], []);
+    expect(saved).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ allowUnreadable: false }),
+    );
+  });
+
   it("a file as HomeAce wrote it: no notice, no overwrite confirmed", async () => {
     const { save, saved } = setup(remembered, plan([planRow("automation.flur")]));
 

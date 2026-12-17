@@ -14,8 +14,10 @@ import { useOwnBlueprintStore, type OwnDraft } from "@/stores/ownBlueprintStore"
 import { useToastStore } from "@/stores/toastStore";
 import { ownChanges } from "@/utils/blueprints/ownChanges";
 import {
+  footerNoticesOf,
   isBehind,
   planNotices,
+  saysUnreadable,
   sameNotices,
   targetRows,
   type PlanNotice,
@@ -117,19 +119,9 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
   function noticesOf(plan: UpdatePlan | null): PlanNotice[] {
     return planNotices({ plan, t, baseHash: ownDraft.value?.baseHash ?? null });
   }
-  /**
-   * Notices above the save line: the one about the outside change only when no dialog asks; "changed
-   * meanwhile" is the save line's own note, as in the other editors.
-   */
-  function footerNoticesOf(plan: UpdatePlan | null): PlanNotice[] {
-    return noticesOf(plan).filter(
-      (notice) =>
-        notice.kind !== "behind" &&
-        ((notice.kind !== "outside" && notice.kind !== "unreadable") ||
-          mainUsers.value.length === 0),
-    );
-  }
-  const footerNotices = computed(() => footerNoticesOf(preview.value));
+  const footerNotices = computed(() =>
+    footerNoticesOf({ notices: noticesOf(preview.value), hasDialog: mainUsers.value.length > 0 }),
+  );
   /**
    * The file holds another state than the draft started from (changed outside, or saved in a
    * second tab): the save line says "Inzwischen in Home Assistant geändert …" before the click.
@@ -261,7 +253,8 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
       .map((item) => item.entityId)
       .filter((entityId) => !picked.includes(entityId));
     try {
-      const allowUnreadable = preview.value?.isUnreadable === true;
+      // What the dialog said, never a preview read after it (counter-review G7)
+      const allowUnreadable = saysUnreadable(saving.value?.notices ?? noticesOf(preview.value));
       await own.save(draft, { stayOn, note: noteText.value, allowDrop, allowUnreadable });
       saving.value = null;
       marked.value = null;
