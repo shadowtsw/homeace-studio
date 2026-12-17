@@ -13,3 +13,7 @@ CLAUDE.local.md
 
 # Add-on folder assembled by scripts/build-addon.mjs
 dist-addon/
+
+# Tutorial site: VitePress cache and the clips, which are recorded when the site is published
+site/.vitepress/cache/
+site/public/clips/
