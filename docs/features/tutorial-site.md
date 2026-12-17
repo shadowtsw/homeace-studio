@@ -151,8 +151,12 @@ Actions are pinned by commit.
 ## Not built yet
 
 The clip step in `pruefen.mjs --stufe alles`. The clip scripts first ran on 2026-12-17 against the
-image of 0.17.0-preview.3, locally with Edge (all 25 after repairs); the first run on Linux with Chrome
-is the publishing run. Plan and decisions: handover `Übergaben/tutorial-seite.md` in
+image of 0.17.0-preview.3, locally with Edge (all 25 after repairs). The same day the build job ran in
+the lab under Linux (`ubuntu:24.04` with Google Chrome, Node 22 and ffmpeg, the demo as its own
+container): all 26 clips, `check-site --clips`, `npm ci --ignore-scripts` and the build green, every
+clip frame by frame like on Windows after the mouse fix. Not provable there: Chrome's sandbox on the
+runner (in Docker it only starts with `--no-sandbox`); if it fails, repair `pages.yml` on `main` and
+run it there (way out, step 3). Plan and decisions: handover `Übergaben/tutorial-seite.md` in
 homeace-internals.
 
 Open from the Session 83 security review (2026-12-17, `Übergaben/0.17-session83-gegenreview-pages-ergebnis.md`
