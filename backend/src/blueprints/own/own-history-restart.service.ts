@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger } from "@nestjs/common";
 
 import { HomeSnapshotService } from "../../snapshot/home-snapshot.service";
 import { blueprintPathInvalid } from "../blueprint-errors";
-import { isWritablePath } from "../blueprint-paths";
+import { isOwnPath } from "../blueprint-paths";
 import type { BlueprintRef } from "../repositories/blueprint.repository";
 import {
   OWN_HISTORY_REPOSITORY,
@@ -13,8 +13,10 @@ import {
  * "Versionsgeschichte neu beginnen" (review 16.12., finding 6 v2): the way out when the version file
  * of an own blueprint cannot be read. The file is never deleted: the repository keeps it aside as
  * `<name>.broken-<day>`; the next look at the versions or the next save starts a new history from
- * the main file as it is. Only a path HomeAce may write in `homeace/` names a history (the same
- * allow-list as saving); the file name comes from the repository, never from the request.
+ * the main file as it is. Any own path below `homeace/` names a history, also one made outside
+ * HomeAce with other characters (`homeace/My.Blueprint.yaml`, counter-review G11): the history's
+ * file name is the path encoded by the repository, never the path itself, and the request's length
+ * is bounded (`BlueprintRefQuery`).
  */
 @Injectable()
 export class OwnHistoryRestartService {
@@ -28,10 +30,10 @@ export class OwnHistoryRestartService {
   /**
    * @returns The name the broken file is kept under; null when the history could be read or was
    *   not there (nothing changed, so a second click does no harm; the demo never has a broken one).
-   * @throws BadRequestException `BLUEPRINT_PATH_INVALID` for a path outside `homeace/`.
+   * @throws BadRequestException `BLUEPRINT_PATH_INVALID` for a path outside `homeace/` or with "..".
    */
   async restart({ domain, path }: BlueprintRef): Promise<{ keptAs: string | null }> {
-    if (!isWritablePath({ path, isOwn: true })) {
+    if (!isOwnPath(path) || path.split("/").includes("..")) {
       throw blueprintPathInvalid(path);
     }
 
