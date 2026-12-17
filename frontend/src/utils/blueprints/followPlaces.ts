@@ -1,4 +1,12 @@
-import { copyTree, isInputRef, isRecord, valueAt, walk } from "@/core/blueprints/import/tree";
+import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
+import {
+  copyTree,
+  isInputRef,
+  isRecord,
+  isTemplate,
+  valueAt,
+  walk,
+} from "@/core/blueprints/import/tree";
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import { plainCopy } from "@/utils/plainCopy";
 
@@ -7,6 +15,11 @@ export type PlacesByPath<W extends { paths: string[] }> = {
   recipe: Recipe;
   missing: string[];
   was: Record<string, W>;
+  /**
+   * Made from an automation: where each value of the flow stood in the automation, path → path
+   * (counter-review G14). A path of the default of a place for own steps starts with `@key.`.
+   */
+  origins?: Record<string, string>;
 };
 
 /** A change of the recipe, made on the marked copy; null when it could not be made. */
@@ -14,6 +27,28 @@ export type MarkedChange<T> = (
   marked: Recipe,
   restore: <V>(tree: V) => V,
 ) => { recipe: Recipe; out: T } | null;
+
+/** Where an origin path in the default of a place starts: `@<key>.0.delay`. */
+const IN_DEFAULT = "@";
+
+/** Keys whose value a change reads ("Deaktivieren" looks at `enabled`): never under a mark. */
+const READ_KEYS: ReadonlySet<string> = new Set(["enabled"]);
+
+/** Whether an origin path lies in the default of a place for own steps, not in the flow. */
+export function isInDefault(path: string): boolean {
+  return path.startsWith(IN_DEFAULT);
+}
+
+/**
+ * A value a mark may stand in for without the change reading it differently: a text without
+ * formula, a number or yes/no, not under a key a change reads. A formula, `null` (HA's empty list)
+ * or a whole tree stays for the change to read.
+ */
+export function canCarryMark(key: string, value: unknown): boolean {
+  if (READ_KEYS.has(key)) return false;
+  if (typeof value === "string") return !isTemplate(value);
+  return typeof value === "number" || typeof value === "boolean";
+}
 
 /**
  * Runs a change that moves steps and keeps what the draft knows by path on its step (review
@@ -23,6 +58,12 @@ export type MarkedChange<T> = (
  * and their values come back; a mark that left with its step is dropped. `restore` gives the values
  * back in what the change takes out of the flow (the steps of a new place). Answers what the change
  * answers; null leaves the draft as it was.
+ *
+ * The automation's places (`origins`, counter-review G14) follow the same way, also into the
+ * default of a place and back out of it ("Bisherige Schritte als Vorgabe", then "Wieder zu festen
+ * Schritten machen"). A copied step stood nowhere in the automation: only the first of the copies
+ * keeps the place. Only plain values carry such a mark: a formula or an `!input` stays, so the
+ * change still sees what they read.
  */
 export function followPlaces<W extends { paths: string[] }, T>(
   draft: PlacesByPath<W>,
@@ -32,29 +73,102 @@ export function followPlaces<W extends { paths: string[] }, T>(
   const marked = plainCopy(draft.recipe);
   const valueOf = new Map<string, unknown>();
   const markAt = new Map<string, string>();
-  const paths = [...draft.missing, ...Object.values(draft.was).flatMap((item) => item.paths)];
-  for (const path of new Set(paths)) {
+  const known = new Set([
+    ...draft.missing,
+    ...Object.values(draft.was).flatMap((item) => item.paths),
+  ]);
+  const origins = draft.origins ?? {};
+  // Shallow ones first: a path inside a marked value rides on that mark
+  const paths = [...new Set([...known, ...Object.keys(origins)])].sort(byDepth);
+  for (const path of paths) {
+    if (carrierOf(path, markAt) !== null) continue;
     const mark = `${token}${markAt.size}`;
-    if (!putAt(marked.flow, path, mark, valueOf)) continue;
+    if (!putAt({ recipe: marked, path, mark, valueOf, isPlainOnly: !known.has(path) })) continue;
     markAt.set(path, mark);
   }
   const restore = <V>(tree: V): V => unmarked(tree, valueOf) as V;
   const done = change(marked, restore);
   if (done === null) return null;
 
-  const pathsOf = new Map<string, string[]>();
-  walk(done.recipe.flow, (value, path) => {
-    if (typeof value === "string" && valueOf.has(value)) {
-      pathsOf.set(value, [...(pathsOf.get(value) ?? []), path]);
-    }
-  });
-  const moved = (old: string[]) => old.flatMap((path) => pathsOf.get(markAt.get(path) ?? "") ?? []);
+  const inFlow = marksIn(done.recipe.flow, "", valueOf);
+  const moved = (old: string[]) =>
+    old.flatMap((path) => {
+      const carrier = carrierOf(path, markAt);
+      return (carrier && inFlow.get(carrier.mark)?.map((at) => at + carrier.rest)) ?? [];
+    });
   draft.recipe = restore(done.recipe);
   draft.missing = moved(draft.missing);
   draft.was = Object.fromEntries(
     Object.entries(draft.was).map(([key, item]) => [key, { ...item, paths: moved(item.paths) }]),
   );
+  if (draft.origins) {
+    draft.origins = movedOrigins(origins, { done: done.recipe, inFlow, markAt, valueOf });
+  }
   return done.out;
+}
+
+/** The automation's places after the change: the first place each mark went to, flow first. */
+function movedOrigins(
+  origins: Record<string, string>,
+  found: {
+    done: Recipe;
+    inFlow: ReadonlyMap<string, string[]>;
+    markAt: ReadonlyMap<string, string>;
+    valueOf: ReadonlyMap<string, unknown>;
+  },
+): Record<string, string> {
+  const { inFlow } = found;
+  const inDefaults = new Map<string, string[]>();
+  for (const item of found.done.ingredients) {
+    if (item.field !== FIELD_KIND.slot) continue;
+    const at = `${IN_DEFAULT}${item.key}`;
+    for (const [mark, paths] of marksIn(item.default, at, found.valueOf)) {
+      inDefaults.set(mark, [...(inDefaults.get(mark) ?? []), ...paths]);
+    }
+  }
+  const next: Record<string, string> = {};
+  for (const [path, origin] of Object.entries(origins)) {
+    const carrier = carrierOf(path, found.markAt);
+    if (!carrier) continue;
+    const first = inFlow.get(carrier.mark)?.[0] ?? inDefaults.get(carrier.mark)?.[0];
+    if (first !== undefined) next[first + carrier.rest] = origin;
+  }
+  return next;
+}
+
+/** Every mark in a tree and the paths it stands at, in the order of the tree. */
+function marksIn(
+  tree: unknown,
+  at: string,
+  valueOf: ReadonlyMap<string, unknown>,
+): Map<string, string[]> {
+  const pathsOf = new Map<string, string[]>();
+  walk(
+    tree,
+    (value, path) => {
+      if (typeof value === "string" && valueOf.has(value)) {
+        pathsOf.set(value, [...(pathsOf.get(value) ?? []), path]);
+      }
+    },
+    at,
+  );
+  return pathsOf;
+}
+
+/** The marked path a path rides on (itself, or one above it), and the rest of the path below it. */
+function carrierOf(
+  path: string,
+  markAt: ReadonlyMap<string, string>,
+): { mark: string; rest: string } | null {
+  for (let end = path.length; end > 0; end = path.lastIndexOf(".", end - 1)) {
+    const mark = markAt.get(path.slice(0, end));
+    if (mark !== undefined) return { mark, rest: path.slice(end) };
+  }
+  return null;
+}
+
+function byDepth(a: string, b: string): number {
+  return a.split(".").length - b.split(".").length;
 }
 
 /**
@@ -81,18 +195,44 @@ export function isMissingIn(
 /**
  * Puts `mark` at `path` and keeps the value it replaces; false when the flow has no such place, or
  * when an ingredient took it meanwhile ("Welche Zutat?"): no fixed value any more, and a mark there
- * would hide the ingredient's place from `dropUnused`.
+ * would hide the ingredient's place from `dropUnused`. `isPlainOnly` (an automation's place): only
+ * where `canCarryMark`.
  */
-function putAt(flow: unknown, path: string, mark: string, valueOf: Map<string, unknown>): boolean {
-  const parts = path.split(".");
+function putAt({
+  recipe,
+  path,
+  mark,
+  valueOf,
+  isPlainOnly,
+}: {
+  recipe: Recipe;
+  path: string;
+  mark: string;
+  valueOf: Map<string, unknown>;
+  isPlainOnly: boolean;
+}): boolean {
+  const { tree, at } = treeOf(recipe, path);
+  const parts = at.split(".");
   const last = parts.pop() ?? "";
-  const parent = valueAt(flow, parts.join("."));
+  const parent = valueAt(tree, parts.join("."));
   if (!Array.isArray(parent) && !isRecord(parent)) return false;
   const holder = parent as Record<string, unknown>;
   if (!Object.hasOwn(holder, last) || holdsInput(holder[last])) return false;
+  if (isPlainOnly && !canCarryMark(last, holder[last])) return false;
   valueOf.set(mark, holder[last]);
   holder[last] = mark;
   return true;
+}
+
+/** The tree a path points into: the flow, or the default of a place (`@key.0.delay`). */
+function treeOf(recipe: Recipe, path: string): { tree: unknown; at: string } {
+  if (!isInDefault(path)) return { tree: recipe.flow, at: path };
+  const dot = path.indexOf(".");
+  const key = path.slice(IN_DEFAULT.length, dot);
+  const slot = recipe.ingredients.find(
+    (item) => item.key === key && item.field === FIELD_KIND.slot,
+  );
+  return { tree: dot > 0 ? slot?.default : undefined, at: path.slice(dot + 1) };
 }
 
 function holdsInput(value: unknown): boolean {

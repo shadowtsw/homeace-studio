@@ -1,33 +1,194 @@
 import type { Selector } from "@/core/blueprints/import/blueprintFormat";
-import { isEmptyValue, valueAt, walk, type Raw } from "@/core/blueprints/import/tree";
+import {
+  isEmptyValue,
+  isInputRef,
+  isRecord,
+  isTemplate,
+  join,
+  valueAt,
+  walk,
+  type Raw,
+} from "@/core/blueprints/import/tree";
+import { canCarryMark, isInDefault } from "@/utils/blueprints/followPlaces";
 import { plainCopy } from "@/utils/plainCopy";
 
-/** The first value a key gets is the automation's own; a fixed value edited later is not. */
-export function keepValue(values: Raw, key: string, value: unknown): void {
-  if (!(key in values) && !isEmptyValue(value)) values[key] = plainCopy(value);
+/**
+ * "Automation auf die Blueprint umstellen" right after "Blueprint daraus machen" (counter-review
+ * G14): every ingredient gets the value the automation has at that very place of its own flow,
+ * whatever page B did to the fixed value there before; a value typed on page B is the blueprint's
+ * own. `origins` (path → path in `originFlow`) starts with every value at its own place and follows
+ * the steps (`followPlaces`). Values never move inside a step, so where a step stood in the
+ * automation follows from any of its values that still carries a place. A step added or copied on
+ * page B stood nowhere: its ingredients get no value of the automation, switching over names them
+ * as missing (review 16.12., finding 1).
+ */
+
+/** What switching over reads of the draft of a new blueprint (`FreshDraft`). */
+export type OwnSource = {
+  recipe: { flow: Raw; ingredients: { key: string }[] };
+  originFlow: Raw;
+  origins?: Record<string, string>;
+  thingValues: Raw;
+};
+
+/** Every value of a new draft's flow that can follow its step, at its own place. */
+export function originsOf(flow: Raw): Record<string, string> {
+  const origins: Record<string, string> = {};
+  walk(flow, (value, path) => {
+    if (canCarryMark(path.split(".").at(-1) ?? "", value)) origins[path] = path;
+  });
+  return origins;
 }
 
 /**
- * "Welche Zutat?" → "Neue Zutat" on a thing that stayed fixed (counter-review G1): keeps the value
- * at `path` as the automation's own for switching over, when the automation has it somewhere. A
- * step added later, or a value changed in the draft, keeps nothing: switching over then asks for
- * it instead of taking a value the automation never had. A target ingredient takes the whole
- * target, as `useIngredientAt` puts it there.
+ * The deepest step around a path (a mapping in a list: a trigger, a condition, an action, a step
+ * of a branch), or "" for the flow itself.
  */
-export function keepOwnValueAt(
-  draft: { recipe: { flow: Raw }; originFlow: Raw; thingValues: Raw },
+function stepOf(flow: Raw, path: string): string {
+  const parts = path.split(".");
+  for (let end = parts.length; end > 0; end -= 1) {
+    if (!/^\d+$/.test(parts[end - 1] ?? "")) continue;
+    const list = valueAt(flow, parts.slice(0, end - 1).join("."));
+    const item = valueAt(flow, parts.slice(0, end).join("."));
+    if (Array.isArray(list) && isRecord(item) && !isInputRef(item)) {
+      return parts.slice(0, end).join(".");
+    }
+  }
+  return "";
+}
+
+/**
+ * Where the places of the draft stood in the automation: path → path in `originFlow`, or null
+ * for a place in a step of page B (or one whose values disagree, which no change makes). The flow
+ * itself never moves.
+ */
+export function ownPathsOf(
+  draft: Pick<OwnSource, "recipe" | "origins">,
+): (path: string) => string | null {
+  const flow = draft.recipe.flow;
+  const stepWas = new Map<string, string | null>();
+  for (const [path, origin] of Object.entries(draft.origins ?? {})) {
+    if (isInDefault(path) || valueAt(flow, path) === undefined) continue;
+    const step = stepOf(flow, path);
+    if (step === "") continue;
+    const inner = path.slice(step.length + 1);
+    const was = origin.endsWith(`.${inner}`) ? origin.slice(0, -inner.length - 1) : null;
+    const known = stepWas.get(step);
+    stepWas.set(step, known === undefined || known === was ? was : null);
+  }
+  return (path) => {
+    const step = stepOf(flow, path);
+    if (step === "") return path;
+    const was = stepWas.get(step);
+    if (was === undefined || was === null) return null;
+    return path === step ? was : `${was}${path.slice(step.length)}`;
+  };
+}
+
+/** The automation's value at a place of the draft; null when it has none there. */
+export function ownValueAt(draft: OwnSource, path: string): { value: unknown } | null {
+  const origin = ownPathsOf(draft)(path);
+  const value = origin === null ? undefined : valueAt(draft.originFlow, origin);
+  return value === undefined ? null : { value: plainCopy(value) };
+}
+
+/**
+ * A fixed value becomes the ingredient `key` ("Optional", "Pflicht"): switching over gives it the
+ * automation's value at its places, also an empty one. None (a step of page B): the key has no
+ * value, never one left from an ingredient that had the key before. Under `earlier`, the key its
+ * places had before they were fixed, the value it had stays when no place is known any more.
+ */
+export function keepOwnValue(
+  draft: OwnSource,
+  { key, paths, earlier }: { key: string; paths: readonly string[]; earlier?: string },
+): void {
+  for (const path of paths) {
+    const found = ownValueAt(draft, path);
+    if (found) {
+      draft.thingValues[key] = found.value;
+      return;
+    }
+  }
+  if (key !== earlier) delete draft.thingValues[key];
+}
+
+/**
+ * "Welche Zutat?" → "Neue Zutat" on a thing that stayed fixed (counter-review G1): as
+ * `keepOwnValue`; a target ingredient takes the whole target, as `useIngredientAt` puts it there.
+ */
+export function keepOwnThing(
+  draft: OwnSource,
   { key, path, selector }: { key: string; path: string; selector: Selector },
 ): void {
   const parts = path.split(".");
   const isTarget = selector.kind === "target" && parts.at(-2) === "target";
-  const value = valueAt(draft.recipe.flow, isTarget ? parts.slice(0, -1).join(".") : path);
-  if (value === undefined) return;
+  keepOwnValue(draft, { key, paths: [isTarget ? parts.slice(0, -1).join(".") : path] });
+}
 
-  const wanted = JSON.stringify(value);
-  let isOwn = false;
-  walk(draft.originFlow, (item) => {
-    if (!isOwn && typeof item === typeof value) isOwn = JSON.stringify(item) === wanted;
-    return isOwn ? false : undefined;
+/**
+ * The values for switching over, by key (never by path, review 16.12., finding 1): only for
+ * ingredients the recipe still has (the backend refuses a value for an unknown one), and no empty
+ * one: the backend counts an empty value as none (`cleanValues`), so the check here does too.
+ */
+export function adoptValuesOf(draft: OwnSource): Raw {
+  const known: Raw = plainCopy(draft.thingValues);
+  return Object.fromEntries(
+    draft.recipe.ingredients.flatMap((item) =>
+      Object.hasOwn(known, item.key) && !isEmptyValue(known[item.key])
+        ? [[item.key, known[item.key]]]
+        : [],
+    ),
+  );
+}
+
+/**
+ * The steps that leave the flow for a place for own steps, as the automation has them: each fixed
+ * value at a place of the automation is the automation's again. An `!input` and a formula stay
+ * for `slotValues`; a step of page B stays as it is. Null when no step leaves.
+ */
+export function ownStepsAt(
+  draft: OwnSource,
+  {
+    listPath,
+    from,
+    count,
+  }: { listPath: readonly (string | number)[]; from: number; count: number },
+): unknown[] | null {
+  const at = listPath.join(".");
+  const list = valueAt(draft.recipe.flow, at);
+  if (!Array.isArray(list) || count === 0) return null;
+  const ownPath = ownPathsOf(draft);
+  const own = (node: unknown, path: string): unknown => {
+    if (isInputRef(node) || isTemplate(node)) return plainCopy(node);
+    const origin = ownPath(path);
+    const value = origin === null ? undefined : valueAt(draft.originFlow, origin);
+    if (value !== undefined && (isLeaf(node) || isLeaf(value)) && !holdsOwnParts(node)) {
+      return plainCopy(value);
+    }
+    if (Array.isArray(node)) return node.map((item, index) => own(item, join(path, index)));
+    if (!isRecord(node)) return plainCopy(node);
+    return Object.fromEntries(
+      Object.entries(node).map(([key, item]) => [key, own(item, join(path, key))]),
+    );
+  };
+  return list.slice(from, from + count).map((step, index) => own(step, join(at, from + index)));
+}
+
+/**
+ * A value as one place holds it: no mapping, no list of mappings. An empty list may be either; it
+ * counts as a value only when the other side is one.
+ */
+function isLeaf(value: unknown): boolean {
+  if (!Array.isArray(value)) return !isRecord(value);
+  return value.length > 0 && !value.some((item) => isRecord(item) || Array.isArray(item));
+}
+
+/** An `!input` or a formula inside: parts of the blueprint, never replaced by a value. */
+function holdsOwnParts(value: unknown): boolean {
+  let found = false;
+  walk(value, (item) => {
+    if (isInputRef(item) || isTemplate(item)) found = true;
+    return found ? false : undefined;
   });
-  if (isOwn) keepValue(draft.thingValues, key, value);
+  return found;
 }

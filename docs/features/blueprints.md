@@ -152,7 +152,8 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | Editing on the recipe page: drag zones, "Fest eingestellt", window with mode switch, context menu on places | `RecipeView.vue` with `composables/blueprints/useRecipePlaces.ts` (modes, dragging, context menu) and `useRecipeFlowEdit.ts` (flow editor: changes, "Welche Zutat?", "Wert ändern"), `RecipeCard.vue`, `FixedTile.vue`, `IngredientWindow.vue`, `utils/blueprints/placeMenu.ts` |
 | Fixed values in the flow (chips with an editor; a value with two kinds as its fixed kind, R36-6: "unter 30" → number, "um 07:00:00" → time, several times and "ist / ist nicht" stay fixed; for a state the value editor of the recipe page says why, `isFixedState` → `FlowView` → `ChipEditorPopover` `note`, owner 13.12.), marker flow back to `!input` | `utils/blueprints/ownPlaces.ts` (`placeSelector`, `isFixedState`), `unmarkedFlow` in `utils/blueprints/recipeFlow.ts` |
 | The save line's list of changes | `utils/blueprints/ownChanges.ts`, `composables/blueprints/useOwnChangeText.ts`; what a flow change was (`FLOW_OP`, `opOf`): `utils/blueprints/flowOps.ts` |
-| Paths a draft knows (missing fixed values, places of fixed ingredients) kept on their step through a change | `utils/blueprints/followPlaces.ts` (in `ownBlueprintStore`: `changeFlow`, `makeSlotAt`, `unmakeSlotAt`) |
+| Paths a draft knows (missing fixed values, places of fixed ingredients, the automation's places of a new blueprint) kept on their step through a change | `utils/blueprints/followPlaces.ts` (in `ownBlueprintStore`: `changeFlow`, `makeSlotAt`, `unmakeSlotAt`) |
+| Switching over right after B: the automation's own value per ingredient (counter-review G14) | `utils/blueprints/ownValueAt.ts` (`originsOf`, `ownPathsOf`, `keepOwnValue`, `keepOwnThing`, `ownStepsAt`, `adoptValuesOf`) |
 | The card "Identität" (name, explanation, author, source) in B and on every own blueprint | `components/blueprints/OwnIdentityCard.vue`, `editIdentity` in `stores/ownBlueprintStore.ts` |
 | "Blueprint teilen": the page, its state (open, decisions, check, jump), where a finding is changed, framed lines | `components/blueprints/BlueprintShare.vue` (button in `BlueprintDetail.vue`, shown by `StudioDetail.vue`), `stores/blueprintShareStore.ts`, `utils/blueprints/shareBits.ts`, `goTo` in `RecipeView.vue`, `utils/downloadText.ts` |
 | Versions (package 6): list per blueprint, the move dialog's state, moving, "Wert eintragen …", "Datei entfernen" with "Rückgängig" (`restoreCopies`) | `stores/blueprintVersionsStore.ts` |
@@ -419,8 +420,9 @@ nothing) and how many automations use the blueprint. `makeSlotAt` → `makeSlot`
 `- sequence: !input <key>` and adds an optional ingredient with an `action` selector, named from its
 branch (`slotNameFor`: "Taste 1 kurz" from `1_short_release` in the branch's condition, else
 "Eigene Schritte N"); ingredients only those steps used drop out (toast names them). Right after B,
-the steps go into `thingValues` with the automation's values (`slotValues` →
-`withValues`), so switching over fills the place with the steps it had. A formula in those steps
+the steps go into `thingValues` with the automation's values (`ownStepsAt`: a fixed value changed on
+page B is the automation's again, counter-review G14; `slotValues` → `withValues`), so switching
+over fills the place with the steps it had. A formula in those steps
 reads an ingredient through its bridge variable (`states(temperatur)`); when that ingredient leaves
 with the steps, its bridge goes too, so `slotValues` puts a `variables` step in front that gives the
 variable the entity it had (review 16.12., finding 12). The dialog then says "läuft danach anders"
@@ -905,13 +907,22 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   after saving, only after the confirm dialog, and a different flow only when confirmed on purpose
   (`allowDifferent`; the backend compares again). A missing required value locks the button. The
   values it sends come only by ingredient key from `thingValues` (`adoptValues`): the things as
-  the automation had them, a fixed value as it stood when it was opened, the steps of a place made
-  from them. Never by a path of the recipe: a path moves with every step deleted or moved, and read
-  in the automation's flow it gave one lamp the other's entity (review 16.12., finding 1). "Neue
-  Zutat" at a thing that stayed fixed (`zone.home`, "Bleibt fest:") keeps the value there when the
-  automation has it somewhere (`keepOwnValueAt` in `utils/blueprints/ownValueAt.ts`, counter-review
-  G1; before, switching over was locked with a wrong "fehlt ein Pflichtwert"). An
-  ingredient of a new step has no value there: required, it locks the button like any missing one. Other
+  the automation had them, an opened fixed value as the automation has it at that place, the steps
+  of a place made from them. Never by a path of the recipe: a path moves with every step deleted or
+  moved, and read in the automation's flow it gave one lamp the other's entity (review 16.12.,
+  finding 1). **The automation's own value, whatever page B did before** (counter-review G14): a
+  fixed value changed on page B (45 → 30) and then made an ingredient ("Optional", "Pflicht",
+  "Neue Zutat" at a thing that stayed fixed, counter-review G1, or the steps of a place) gets the
+  automation's 45; the 30 is the blueprint's alone (default, fixed value). `FreshDraft.origins`
+  (path → path in `originFlow`, `originsOf`) starts with every plain value at its own place and
+  follows the steps like `missing` (`followPlaces`, also into a place's default and back); values
+  never move inside a step, so a step's place in the automation follows from any value of it that
+  still carries one (`ownPathsOf`, `keepOwnValue`, `ownStepsAt` in `utils/blueprints/ownValueAt.ts`).
+  A step added or copied on page B stood nowhere: its ingredients get no value of the automation,
+  never one left from an ingredient that had the key before; required, that locks the button like
+  any missing one. An empty value of the automation is kept as its own, but not sent: the backend
+  counts an empty value as none (`cleanValues`), so `adoptValues` leaves it out too and a required
+  one locks the button. Other
   automations are not switched from a menu; they are made anew from the blueprint. The backend holds
   the same line: `POST /own` keeps the flow it was made from (`fromEntityId` in the history) and
   `adopt` takes only that one (`BLUEPRINT_ADOPT_NOT_ORIGIN`).
@@ -1160,7 +1171,12 @@ in (one with a formula comes back reading a variable).
   `brightness_pct: null`. `followPlaces` (`utils/blueprints/followPlaces.ts`) puts a mark of its own
   at each such path, runs the change, reads the paths back where the marks went and puts the values
   back (also in steps that left the flow); a mark that left with its step drops out, a copied step
-  keeps both. A value typed in (`set`) ends a missing one, an empty one does not.
+  keeps both. A value typed in (`set`) ends a missing one, an empty one does not. A path inside a
+  marked value rides on that mark. The automation's places of a new blueprint (`origins`,
+  counter-review G14) follow the same way, into the default of a place (`@<key>.0.delay`) and
+  back; only the first of copied steps keeps them. Their marks stand only on plain values
+  (`canCarryMark`): never on a formula or an `!input` (`dropUnused` reads them), `null` (HA's
+  empty list, `asList` would make it a step) or `enabled` ("Deaktivieren" reads it).
 
 ## Tests
 
