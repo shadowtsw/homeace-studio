@@ -918,9 +918,11 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   follows the steps like `missing` (`followPlaces`, also into a place's default and back); values
   never move inside a step, so a step's place in the automation follows from any value of it that
   still carries one (`ownPathsOf`, `keepOwnValue`, `ownStepsAt` in `utils/blueprints/ownValueAt.ts`).
-  A step added or copied on page B stood nowhere: its ingredients get no value of the automation,
-  never one left from an ingredient that had the key before; required, that locks the button like
-  any missing one. An empty value of the automation is kept as its own, but not sent: the backend
+  A copied step ("Doppeln") takes the place of its original, so its ingredients get the original's
+  value of the automation even when page B changed the copy (owner 17.12.); switching is free and
+  says it runs differently (a step more). A step added on page B stood nowhere: its ingredients get
+  no value of the automation, never one left from an ingredient that had the key before; required,
+  that locks the button like any missing one. An empty value of the automation is kept as its own, but not sent: the backend
   counts an empty value as none (`cleanValues`), so `adoptValues` leaves it out too and a required
   one locks the button, with its own sentence (`adoptEmpty`: empty in the automation, not missing
   in it; `ownAdoptCheck` answers `isEmpty`, counter-review G1 side point). Optional, the default
@@ -1176,7 +1178,7 @@ in (one with a formula comes back reading a variable).
   keeps both. A value typed in (`set`) ends a missing one, an empty one does not. A path inside a
   marked value rides on that mark. The automation's places of a new blueprint (`origins`,
   counter-review G14) follow the same way, into the default of a place (`@<key>.0.delay`) and
-  back; only the first of copied steps keeps them. Their marks stand only on plain values
+  back; a copied step keeps them too. Their marks stand only on plain values
   (`canCarryMark`): never on a formula or an `!input` (`dropUnused` reads them), `null` (HA's
   empty list, `asList` would make it a step) or `enabled` ("Deaktivieren" reads it).
 

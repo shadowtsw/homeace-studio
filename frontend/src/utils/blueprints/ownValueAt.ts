@@ -20,9 +20,9 @@ import { plainCopy } from "@/utils/plainCopy";
  * whatever page B did to the fixed value there before; a value typed on page B is the blueprint's
  * own. `origins` (path → path in `originFlow`) starts with every value at its own place and follows
  * the steps (`followPlaces`). Values never move inside a step, so where a step stood in the
- * automation follows from any of its values that still carries a place. A step added or copied on
- * page B stood nowhere: its ingredients get no value of the automation, switching over names them
- * as missing (review 16.12., finding 1).
+ * automation follows from any of its values that still carries a place. A copied step stands where
+ * its original stood (owner 17.12.). A step added on page B stood nowhere: its ingredients get no
+ * value of the automation, switching over names them as missing (review 16.12., finding 1).
  */
 
 /** What switching over reads of the draft of a new blueprint (`FreshDraft`). */

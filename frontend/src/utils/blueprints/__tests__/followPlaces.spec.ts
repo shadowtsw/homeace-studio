@@ -96,7 +96,7 @@ describe("followPlaces with the automation's places (counter-review G14)", () =>
     } as Record<string, string>,
   });
 
-  it("moves each place with its step; a copy of a step stood nowhere in the automation", () => {
+  it("moves each place with its step; a copy of a step keeps the place of its original (owner 17.12.)", () => {
     const known = withOrigins();
 
     followPlaces(known, (recipe) => {
@@ -110,6 +110,8 @@ describe("followPlaces with the automation's places (counter-review G14)", () =>
       "actions.0.action": "actions.1.action",
       "actions.0.data.level": "actions.1.data.level",
       "actions.1.delay": "actions.0.delay",
+      "actions.2.action": "actions.1.action",
+      "actions.2.data.level": "actions.1.data.level",
     });
     expect(JSON.stringify(known.recipe)).not.toContain("homeace-follow");
   });

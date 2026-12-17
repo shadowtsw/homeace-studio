@@ -297,8 +297,8 @@ describe("switching over takes the automation's own value, whatever page B did (
     expect(adoptCheck().missing).toEqual([key]);
   });
 
-  it("a copy of a step is a step of page B: its value is not the automation's, the original's is", async () => {
-    const { own, draft } = await started();
+  it("a copy of a step takes the original's value of the automation: switching is free and runs differently (owner 17.12.)", async () => {
+    const { own, draft, adoptCheck } = await started();
     own.changeFlow(draft, { type: "duplicate", listPath: ["actions"], index: 2 });
 
     const copy = own.setMode(
@@ -313,8 +313,44 @@ describe("switching over takes the automation's own value, whatever page B did (
     );
 
     const values = own.adoptValues(draft);
-    expect(values).not.toHaveProperty(copy ?? "?");
+    expect(values[copy ?? "?"]).toBe(45);
     expect(values[original ?? "?"]).toBe(45);
+    // A step more than the automation has: free, but not the same
+    expect(adoptCheck()).toEqual({ isSame: false, missing: [] });
+  });
+
+  it("a copy whose value page B changed afterwards still takes the original's value of the automation", async () => {
+    const { own, draft, set, adoptCheck } = await started();
+    own.changeFlow(draft, { type: "duplicate", listPath: ["actions"], index: 2 });
+    set(["actions", 3, "data", "brightness_pct"], 80);
+
+    const copy = own.setMode(
+      draft,
+      { fixed: brightnessAt("actions.3.data.brightness_pct") },
+      "required",
+    );
+
+    expect(own.adoptValues(draft)[copy ?? "?"]).toBe(45);
+    expect(adoptCheck().missing).toEqual([]);
+  });
+
+  it("a copy of a step added on page B stood nowhere in the automation: still missing", async () => {
+    const { own, draft, adoptCheck } = await started();
+    own.changeFlow(draft, {
+      type: "insert",
+      listPath: ["actions"],
+      item: { action: "light.turn_on", data: { brightness_pct: 45 } },
+    });
+    own.changeFlow(draft, { type: "duplicate", listPath: ["actions"], index: 3 });
+
+    const copy = own.setMode(
+      draft,
+      { fixed: brightnessAt("actions.4.data.brightness_pct") },
+      "required",
+    );
+
+    expect(own.adoptValues(draft)).not.toHaveProperty(copy ?? "?");
+    expect(adoptCheck().missing).toEqual([copy]);
   });
 
   it("a step disabled and enabled again keeps its place in the automation", async () => {

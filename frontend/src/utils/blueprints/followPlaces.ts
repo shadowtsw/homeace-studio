@@ -61,9 +61,9 @@ export function canCarryMark(key: string, value: unknown): boolean {
  *
  * The automation's places (`origins`, counter-review G14) follow the same way, also into the
  * default of a place and back out of it ("Bisherige Schritte als Vorgabe", then "Wieder zu festen
- * Schritten machen"). A copied step stood nowhere in the automation: only the first of the copies
- * keeps the place. Only plain values carry such a mark: a formula or an `!input` stays, so the
- * change still sees what they read.
+ * Schritten machen"). A copied step keeps the place of its original (owner 17.12.): switching over
+ * gives it the original's value of the automation. Only plain values carry such a mark: a formula or
+ * an `!input` stays, so the change still sees what they read.
  */
 export function followPlaces<W extends { paths: string[] }, T>(
   draft: PlacesByPath<W>,
@@ -107,7 +107,7 @@ export function followPlaces<W extends { paths: string[] }, T>(
   return done.out;
 }
 
-/** The automation's places after the change: the first place each mark went to, flow first. */
+/** The automation's places after the change: every place each mark went to (copies too). */
 function movedOrigins(
   origins: Record<string, string>,
   found: {
@@ -130,8 +130,8 @@ function movedOrigins(
   for (const [path, origin] of Object.entries(origins)) {
     const carrier = carrierOf(path, found.markAt);
     if (!carrier) continue;
-    const first = inFlow.get(carrier.mark)?.[0] ?? inDefaults.get(carrier.mark)?.[0];
-    if (first !== undefined) next[first + carrier.rest] = origin;
+    const places = [...(inFlow.get(carrier.mark) ?? []), ...(inDefaults.get(carrier.mark) ?? [])];
+    for (const at of places) next[at + carrier.rest] = origin;
   }
   return next;
 }
