@@ -173,6 +173,15 @@ function areaIcon(value: string): string {
   color: var(--bg);
 }
 
+/* Chosen stays chosen under the pointer: the plain :hover above would turn the text to the
+   background colour of the filled pill; the ring is the hover feedback. */
+.entity-picker__chip--on:hover {
+  border-color: var(--fg);
+  background: var(--fg);
+  color: var(--bg);
+  box-shadow: 0 0 0 2px var(--line-strong);
+}
+
 .entity-picker__chip small {
   opacity: 0.7;
   font-variant-numeric: tabular-nums;

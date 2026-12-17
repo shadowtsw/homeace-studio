@@ -136,6 +136,15 @@ const isShown = computed(() => shown.value.length > 0 || hasAny.value || learnNo
   color: var(--bg);
 }
 
+/* Chosen stays chosen under the pointer: the plain :hover above would turn the text to the
+   background colour of the filled pill; the ring is the hover feedback. */
+.chip-editor__suggestion--on:hover {
+  border-color: var(--fg);
+  background: var(--fg);
+  color: var(--bg);
+  box-shadow: 0 0 0 2px var(--line-strong);
+}
+
 /* "Gerade gekommen": a value that came live while the window was open */
 .chip-editor__suggestion-sub {
   margin-left: 6px;
