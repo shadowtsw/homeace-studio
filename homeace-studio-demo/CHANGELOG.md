@@ -62,6 +62,8 @@
 - Fixed: units of time, such as a light's transition, read in your language instead of always in English.
 - Fixed: the last limit of a number trigger or condition can no longer be removed, since Home Assistant would refuse
   to save it.
+- Fixed: a value you already chose in a value window stays readable when the pointer is over it.
+- Fixed: selecting text in a dialog and letting go of the mouse outside it no longer closes the dialog.
 
 ## 0.16.4
 

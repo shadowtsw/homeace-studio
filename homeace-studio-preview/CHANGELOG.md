@@ -3,6 +3,23 @@
 Versions of the Preview channel. Once a version becomes the normal HomeAce Studio, its full notes are in
 the normal changelog.
 
+## 0.17.0-preview.4
+
+What is new since 0.17.0-preview.3.
+
+- When you change the event type or the device of a trigger set up with "Check a button …", its ID and every
+  "Triggered by" check follow, so a copied automation no longer shows the old type.
+- After you swap the device, the button checks follow the new device too; a value it does not send shows as "Value
+  missing".
+- If a formula reads the trigger ID, the ID stays as it is and the line under the trigger says why.
+- A value you already chose in a value window stays readable when the pointer is over it.
+- Selecting text in a dialog and letting go of the mouse outside it no longer closes the dialog.
+- When you switch an ingredient to Required, Optional or Set while its window is open, the group it moves to now
+  opens and the window stays at its tile instead of jumping to the top left corner.
+- Dropping something on the tile of a place for own steps keeps the page where it is; the tile flashes and shows its
+  new count.
+- With the Flow folded, clicking a row in the list of a place for own steps now adds it instead of doing nothing.
+
 ## 0.17.0-preview.3
 
 What is new since 0.17.0-preview.2.
