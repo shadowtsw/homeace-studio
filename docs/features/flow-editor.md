@@ -496,6 +496,23 @@ have nothing to check (`noCondition`).
   are in the words the chosen values have; a typed value and a chosen one the history does not know
   stay. Only for a condition on one entity. `FLOW_EVENT_LINES` hands down both: the lines (`lines`)
   and the kinds of a check (`typesAt`).
+- **The trigger ID follows the kind** (0.17.0, Fund 33, owner 17.12.: a copied automation switched
+  from press_release to hold still said "Ausgelöst durch … · press_release", and "Weitere Taste
+  prüfen" added more of it). The ID is not shown at the trigger, only in "Ausgelöst durch"; whoever
+  "repairs" it there by hand breaks the automation. So an ID in HomeAce's form ("<name> · <kind>",
+  " 2" … for a taken one; `utils/flow/ownTriggerIds.ts`) follows a new kind in the same step:
+  `applyEditorChange` (`utils/flow/triggerIdFollow.ts`, used by `editorStore.applyChange`) renames it
+  to "<same name> · <new kind>" and every `condition: trigger` of the flow that asks for it (one ID or
+  a list, at any depth, disabled ones too). The name part stays as it stands (the device may have
+  another name by now). The new ID is free against the other triggers and against every ID a check
+  asks for (a forgotten Wenn / Dann must not start to run). Only the draft changes; switching back
+  gives the same config, so nothing is left to save. It stays as it is for an ID the user chose (it
+  does not end in " · <old kind>"), an ID that still names a kind of the trigger, a trigger of several
+  kinds or none afterwards, a kind given by a template, an ID another trigger shares (the checks are
+  that trigger's too), and in a flow where a template reads `trigger.id` or names the old ID
+  (templates are never rewritten). Not in "Warten auf" (its ID is no "Ausgelöst durch"), not in an
+  own blueprint (`ownBlueprintStore.changeFlow` keeps `applyFlowChange`: automations made from it
+  may ask for the ID in steps they filled into a place, which this view does not see).
 - **Also often used** (`isCommon`, triggers only): where a menu opens anyway, up to three more come below
   the obvious ones under a heading: "Zustand ändert sich" (any real change), a state that lasts five
   minutes (no motion, open, on, away, above), and "nicht erreichbar" for five minutes, only for something

@@ -2,6 +2,7 @@ import type { ConfigPath, DisplayBlock, DisplayFlow, FlowChange } from "@/types/
 
 import { EVENT_RECEIVED } from "./entityBlocks";
 import type { EventCombo } from "./eventValues";
+import { freeTriggerId, ownTriggerId } from "./ownTriggerIds";
 
 type Raw = Record<string, unknown>;
 
@@ -138,21 +139,9 @@ const sameCombo = (first: EventCombo, second: EventCombo): boolean =>
   Object.keys(first).length === Object.keys(second).length &&
   Object.entries(first).every(([key, value]) => second[key] === value);
 
-/** A trigger ID no other trigger of the flow has: "Living room dimmer · press_release", then " 2" … */
-function freeTriggerId({
-  base,
-  triggers,
-}: {
-  base: string;
-  triggers: readonly DisplayBlock[];
-}): string {
-  const taken = new Set(triggers.map((block) => triggerIdOf(block.raw)).filter(Boolean));
-  if (!taken.has(base)) return base;
-
-  let number = 2;
-  while (taken.has(`${base} ${number}`)) number += 1;
-  return `${base} ${number}`;
-}
+/** The IDs the triggers of the flow have. */
+const takenIds = (triggers: readonly DisplayBlock[]): Set<string> =>
+  new Set(triggers.flatMap((block) => triggerIdOf(block.raw) ?? []));
 
 export type PlanEventCheckOptions = {
   flow: DisplayFlow;
@@ -200,7 +189,9 @@ export function planEventCheck({
   const changes: FlowChange[] = [];
   let triggerId = found ? triggerIdOf(found.raw) : null;
   if (!triggerId) {
-    triggerId = freeTriggerId({ base: `${name} · ${eventType}`, triggers });
+    // HomeAce's form: another kind later renames it with its checks (Fund 33, `applyEditorChange`)
+    const base = ownTriggerId({ name, eventType });
+    triggerId = freeTriggerId({ base, taken: takenIds(triggers) });
     if (found) {
       const { listPath, index } = found.position;
       changes.push({ type: "set", path: [...listPath, index, "id"], value: triggerId });
