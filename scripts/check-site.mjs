@@ -2,9 +2,11 @@
 //   1. every <Clip name="…"> on a page has a script in scripts/recordings/, and every script is used;
 //   2. every italic word on a page is a text of the app (frontend/src/locales/en.ts), so a renamed
 //      button shows up here and not on the public page.
-// Run: node scripts/check-site.mjs        Tests: node --test scripts/check-site.test.mjs
+// With --clips <folder> (after filming, pages.yml): 3. every clip on a page has its <name>.mp4 and
+// still <name>.jpg there (site/.vitepress/theme/Clip.vue), so no page goes online with an empty player.
+// Run: node scripts/check-site.mjs [--clips <folder>]     Tests: node --test scripts/check-site.test.mjs
 
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -72,6 +74,18 @@ export function checkSite({ pages, scriptClips, appTexts }) {
   return problems;
 }
 
+/**
+ * The clip files the pages need but `hasFile(fileName)` does not find, as problem lines: a filmed
+ * clip is <name>.mp4 with its still <name>.jpg.
+ */
+export function checkClipFiles({ pages, hasFile }) {
+  const names = new Set(pages.flatMap(({ markdown }) => clipsOnPage(markdown)));
+  return [...names]
+    .flatMap((name) => [`${name}.mp4`, `${name}.jpg`])
+    .filter((fileName) => !hasFile(fileName))
+    .map((fileName) => `clip file ${fileName} is missing or empty`);
+}
+
 async function main() {
   const root = resolve(fileURLToPath(import.meta.url), "..", "..");
   const siteDir = join(root, "site");
@@ -85,12 +99,23 @@ async function main() {
     scriptClips: CLIPS.map((clip) => clip.name),
     appTexts: readFileSync(join(root, "frontend", "src", "locales", "en.ts"), "utf8"),
   });
+  const clipsAt = process.argv.indexOf("--clips");
+  const clipDir = clipsAt === -1 ? null : process.argv[clipsAt + 1];
+  if (clipsAt !== -1 && !clipDir) throw new Error("--clips needs the folder of the filmed clips");
+  if (clipDir) {
+    const hasFile = (fileName) => {
+      const path = join(resolve(clipDir), fileName);
+      return existsSync(path) && statSync(path).size > 0;
+    };
+    problems.push(...checkClipFiles({ pages, hasFile }));
+  }
   if (problems.length > 0) {
     console.error(problems.join("\n"));
     console.error(`\n${problems.length} problem(s) on the tutorial site.`);
     process.exit(1);
   }
-  console.log(`Tutorial site: ${pages.length} pages, clips and app texts match.`);
+  const files = clipDir ? ", every clip filmed" : "";
+  console.log(`Tutorial site: ${pages.length} pages, clips and app texts match${files}.`);
   for (const clip of WAITING_CLIPS)
     console.log(`Waiting, not filmed: ${clip.name} (${clip.waiting})`);
 }

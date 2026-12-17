@@ -263,9 +263,19 @@ visibility).
 red run is easy to miss: when it is red, the tutorial page it names is fixed in the same release (owner
 2026-12-15, see [features/tutorial-site.md](features/tutorial-site.md)). After a Stable release the workflow
 "Tutorial site" (`.github/workflows/pages.yml`) starts on its own once "Build app images" has finished on
-`main`, films the clips and publishes the site. When it has not started within about 15 minutes after the
-release, or turns red: Actions → Tutorial site → Run workflow, on the tag `v<version>`, with the version.
-Renaming "Build app images" silently stops the site.
+`main`, films the clips and publishes the site. Then check: its job "Publish to GitHub Pages" is green, and
+the footer of the site says "Shows HomeAce Studio <version>". A green run always means a published site.
+When it has not started within about 15 minutes after "Build app images", or is red, the way out, in this
+order:
+
+1. "Re-run failed jobs" on the red run (same event, same version).
+2. Actions → Tutorial site → Run workflow on the tag `v<version>`, with the version.
+3. Run workflow on `main` only when `pages.yml` itself was repaired after the release: a run on the tag
+   uses the tag's `pages.yml`.
+
+The way out exists only once `pages.yml` is on `main`. A red "Build app images" run is repeated with
+"Re-run": it stays a push and starts the site. Started anew with "Run workflow" it does not count; then
+start the site by hand. Renaming "Build app images" silently stops the site.
 
 ### Branches
 

@@ -5,10 +5,13 @@
 //
 // Two ways in:
 // - workflow_run of "Build app images" (the name is the key in pages.yml): only a successful run of a
-//   push to main of this very repository. A successful run there need not have published anything
-//   (its publish job is skipped when there is nothing to do), so the version comes from
-//   homeace-studio/config.yaml of the run's commit, and its GitHub release must exist, as neither a
-//   draft nor a pre-release. Anything else ends quietly with "nothing to do".
+//   push to main of this very repository goes on; any other run was no release and ends quietly with
+//   "nothing to do". Such a run is a release: it starts only when homeace-studio/config.yaml changes,
+//   scripts/release-plan.mjs lets it succeed on main only for a Stable version whose images exist, and
+//   its publish job creates the GitHub release (or keeps it, for a version that stays the same). The
+//   version comes from config.yaml of the run's commit. Before 0.17.0 there is no site: quiet. From
+//   0.17.0 on its release must exist, neither a draft nor a pre-release, or the run is red: a green run
+//   means a published site (Session 83 review, finding 1).
 // - workflow_dispatch (the way out by hand): the version typed in; a wrong one is an error, since a
 //   person is waiting for the site.
 // Both: a Stable version X.Y.Z from 0.17.0 on (the site starts with 0.17.0, owner 2026-12-15).
@@ -22,16 +25,25 @@ const FIRST = [0, 17, 0];
 const SHA = /^[0-9a-f]{40}$/;
 const REPOSITORY = /^[\w.-]+\/[\w.-]+$/;
 
-/** A Stable version from 0.17.0 on, without a leading "v"; anything else is null. */
-export function stableVersion(text) {
+/** A Stable version X.Y.Z without a leading "v"; anything else is null. */
+function plainVersion(text) {
   const version = String(text ?? "")
     .trim()
     .replace(/^v/, "");
-  const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
-  if (!match) return null;
-  const parts = match.slice(1).map(Number);
+  return /^\d+\.\d+\.\d+$/.test(version) ? version : null;
+}
+
+/** Whether a version X.Y.Z has a site: 0.17.0 or later. */
+function hasSite(version) {
+  const parts = version.split(".").map(Number);
   const index = parts.findIndex((part, i) => part !== FIRST[i]);
-  return index === -1 || parts[index] > FIRST[index] ? version : null;
+  return index === -1 || parts[index] > FIRST[index];
+}
+
+/** A Stable version from 0.17.0 on, without a leading "v"; anything else is null. */
+export function stableVersion(text) {
+  const version = plainVersion(text);
+  return version && hasSite(version) ? version : null;
 }
 
 /** The `version:` of an add-on config.yaml, quoted or not; null when there is none. */
@@ -132,18 +144,22 @@ export function decide({ eventName, event, repository, input }, lookUp) {
   if (!run.go) return run;
   let version = run.version;
   if (!version) {
+    // From here on it was a release (see the top): only a version before the site ends quietly.
     const configVersion = versionOfConfig(lookUp.config(repository, run.headSha));
-    version = stableVersion(configVersion);
+    version = plainVersion(configVersion);
     if (!version) {
       return {
         go: false,
-        isError: false,
-        reason: `the app's version is no Stable one from 0.17.0 on: ${configVersion}`,
+        isError: true,
+        reason: `the build succeeded on main, but the app's version is no Stable one: ${configVersion}`,
       };
+    }
+    if (!hasSite(version)) {
+      return { go: false, isError: false, reason: `the site starts with 0.17.0, not ${version}` };
     }
   }
   const release = checkRelease(version, lookUp.release(repository, version));
-  if (!release.go) return { ...release, isError: eventName === "workflow_dispatch" };
+  if (!release.go) return { ...release, isError: true };
   return { go: true, version };
 }
 
@@ -164,7 +180,7 @@ function main() {
   if (verdict.go) {
     console.log(`Filming and publishing the tutorial site for ${verdict.version}.`);
   } else if (verdict.isError) {
-    console.log(`::error::${verdict.reason}`);
+    console.log(`::error::${verdict.reason}. Nothing was published (docs/setup.md → Releases).`);
     process.exitCode = 1;
   } else {
     console.log(`::notice::Nothing to do: ${verdict.reason}`);

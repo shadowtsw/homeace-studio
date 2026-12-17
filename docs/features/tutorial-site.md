@@ -75,25 +75,36 @@ Lockfile with npm 10 like the app (`npx -y npm@10.9.9 install --package-lock-onl
 ## Publishing
 
 `pages.yml` starts on its own after a Stable release: when "Build app images" has finished a run of a
-push to `main` successfully (`on: workflow_run`). By hand it runs as a way out (Run workflow on `main` or
-a tag `v*`, with the version); never on a push or a schedule.
+push to `main` successfully (`on: workflow_run`). By hand it runs as a way out (Run workflow, see
+below); never on a push or a schedule.
 
 1. **Decide** (`contents: read`): `scripts/pages-version.mjs` (with its test). After a build it goes on
    only for a successful run of a push to `main` of this repository (the job's `if` checks that first);
-   the version comes from `homeace-studio/config.yaml` of that run's commit, and its GitHub release must
-   exist, neither a draft nor a pre-release, X.Y.Z from 0.17.0 on. Anything else ends quietly ("Nothing
-   to do"), because a successful run on `main` need not have published anything. By hand a wrong
-   version or one without such a release is an error.
-2. **Build** (`contents: read`): checks out the tag `v<version>`, starts
-   `ghcr.io/shadowtsw/homeace-studio-amd64:<version>` with `HOMEACE_DEMO=true`, restarts it before every
-   clip (the demo keeps what a clip changes), films each clip with `recordings.mjs --site`, runs
-   `check-site.mjs` and builds the site. Nothing from the build run is used: no artifact, no code of a
-   pull request.
-3. **Publish** holds `pages: write` and `id-token: write` in the environment `github-pages` and only
-   publishes.
+   any other run was no release and ends quietly ("Nothing to do"). Such a run is a release:
+   `release-plan.mjs` lets it succeed on `main` only for a Stable version whose images exist, and it
+   creates the GitHub release (or keeps it, when `config.yaml` changed but the version did not; then
+   the same site is published again). The version comes from `homeace-studio/config.yaml` of that
+   run's commit. Before 0.17.0: quiet. From 0.17.0 on the release must exist, neither a draft nor a
+   pre-release, or the run is **red**: a green run always means a published site (Session 83 review,
+   finding 1). By hand a wrong version or one without such a release is an error too.
+2. **Build** (`contents: read`, concurrency group `pages-build`): checks out the tag `v<version>`,
+   starts `ghcr.io/shadowtsw/homeace-studio-amd64:<version>` with `HOMEACE_DEMO=true`, restarts it
+   before every clip (the demo keeps what a clip changes), films each clip with `recordings.mjs --site`
+   (an empty clip list is an error), checks with `check-site.mjs --clips` that every clip on a page has
+   its `.mp4` and `.jpg`, and builds the site with `npm ci --ignore-scripts` (no install script of a
+   site package runs). Nothing from the build run is used: no artifact, no code of a pull request.
+3. **Publish** (concurrency group `pages-publish`) holds `pages: write` and `id-token: write` in the
+   environment `github-pages` and only publishes.
+
+Concurrency sits on the two jobs, not on the workflow: every finished "Build app images" run on a
+branch named `main` starts `pages.yml`, a fork's too, and as a group member such a run could cancel a
+waiting real one. A skipped job joins no group. Two groups, so a publish never cancels the next build.
 
 One failing clip stops it all: the first time the site stays offline, later the previous version stays
-online. The way out is the start by hand (docs/setup.md → Releases). Actions are pinned by commit.
+online. The way out, in this order (the same in `pages.yml` and docs/setup.md → Releases): "Re-run
+failed jobs"; Run workflow on the tag `v<version>`; on `main` only after a repair of `pages.yml` since
+the release (a run on the tag uses the tag's `pages.yml`). It exists only once `pages.yml` is on `main`.
+Actions are pinned by commit.
 
 ## Clip scripts
 
@@ -138,3 +149,18 @@ The clip step in `pruefen.mjs --stufe alles`. The clip scripts first ran on 2026
 image of 0.17.0-preview.3, locally with Edge (all 25 after repairs); the first run on Linux with Chrome
 is the publishing run. Plan and decisions: handover `Übergaben/tutorial-seite.md` in
 homeace-internals.
+
+Open from the Session 83 security review (2026-12-17, `Übergaben/0.17-session83-gegenreview-pages-ergebnis.md`
+in homeace-internals), none a risk for the first run:
+
+- **7:** the raw input of a run by hand lands in an `::error::` line; print it with `JSON.stringify` or
+  strip CR, LF and `%`, with a test for `"0.17.0\n::warning::x"`.
+- **8:** a re-run of an old "Build app images" run publishes the older site again; also require the
+  version to be the latest release (`gh api repos/<repo>/releases/latest`).
+- **9:** the demo image is found by its tag only; compare its label `org.opencontainers.image.revision`
+  with `git rev-parse HEAD` like `build-images.yml`, and bind the port to `127.0.0.1`.
+- **11:** Dependabot pull requests for `site/` are built nowhere; `site-checks.yml` could run
+  `npm ci --ignore-scripts && npm run build`.
+- **12:** the name "Build app images" is guarded by comments only; a test could compare `name:` in
+  `build-images.yml`, `workflows:` in `pages.yml` and `UPSTREAM_WORKFLOW`.
+- **13:** the `tagName` check in `checkRelease` has no test; add a release `v0.17.1` for version 0.17.0.

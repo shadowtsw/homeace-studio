@@ -3,14 +3,19 @@
 # Starts on its own after a Stable release: when "Build app images" finished a run of a push to main
 # successfully. That run creates the GitHub release with github.token, and GitHub starts no workflow
 # from such an event, so `on: release` would never fire. Job 1 (scripts/pages-version.mjs) decides:
-# only a run of this repository's main whose version has a Stable GitHub release goes on, anything else
-# ends quietly. Job 2 checks out the tag of that version, starts its demo image, films every clip fresh
-# (scripts/recordings.mjs --site) and builds the site, without any right to publish. Job 3 publishes
-# what job 2 built and holds only the Pages rights. If one clip fails, nothing is published. The clips
+# a run that was no release ends quietly, and so does a release before 0.17.0; from 0.17.0 on the
+# version's Stable GitHub release must exist, or the run is red. Job 2 checks out the tag of that
+# version, starts its demo image, films every clip fresh (scripts/recordings.mjs --site), checks that
+# every clip has its files and builds the site, without any right to publish. Job 3 publishes what
+# job 2 built and holds only the Pages rights. If one clip fails, nothing is published. The clips
 # never go into git, and nothing from the other run (no artifact, no code of a pull request) is used.
 #
-# The way out by hand: Actions → "Tutorial site" → Run workflow, on main or a tag v*, with the Stable
-# version (e.g. 0.17.0); the github-pages environment refuses other refs.
+# The way out when a run is red, in this order (docs/setup.md → Releases says the same):
+# 1. "Re-run failed jobs" on that run: same event, same version.
+# 2. Actions → "Tutorial site" → Run workflow on the tag v<version>, with that version (e.g. 0.17.0).
+# 3. On main only after a repair of this file since the release: a run on the tag uses the tag's
+#    pages.yml. The github-pages environment refuses other refs.
+# There is no way out before this file is on main: GitHub runs it from the default branch only.
 #
 # "Build app images" is the key below: renaming that workflow silently stops the site.
 
@@ -29,9 +34,10 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: pages
-  cancel-in-progress: false
+# No concurrency for the whole workflow: every finished "Build app images" run on a branch named main
+# starts this one, a fork's too, and as a member of a group such a run would cancel a waiting real
+# one. Only build and publish have a group, and a skipped job joins none. Two groups, so a run's
+# publish never cancels the next run's waiting build.
 
 jobs:
   decide:
@@ -72,6 +78,9 @@ jobs:
     if: needs.decide.outputs.publish == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    concurrency:
+      group: pages-build
+      cancel-in-progress: false
     permissions:
       contents: read
     env:
@@ -109,18 +118,26 @@ jobs:
             done
             echo "::error::The demo did not answer"; docker logs demo; return 1
           }
-          for name in $(node scripts/recordings.mjs --list); do
+          # A failure inside $( … ) does not stop bash -e: an empty list must not pass as "no clips".
+          names="$(node scripts/recordings.mjs --list)"
+          test -n "$names" || { echo "::error::No clips to film"; exit 1; }
+          for name in $names; do
             docker restart demo > /dev/null
             wait_for_demo
             node scripts/recordings.mjs --site site/public/clips --url "$DEMO_URL" --only "$name"
           done
 
+      # Every clip on a page has its video and still, so no page goes online with an empty player.
+      - run: node scripts/check-site.mjs --clips site/public/clips
+
+      # --ignore-scripts: no install script of a site package runs here (only esbuild and fsevents
+      # have one, and the build needs neither).
       - name: Build the site
         working-directory: site
         env:
           HOMEACE_VERSION: ${{ env.VERSION }}
         run: |
-          npm ci
+          npm ci --ignore-scripts
           npm run build
 
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
@@ -132,6 +149,9 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    concurrency:
+      group: pages-publish
+      cancel-in-progress: false
     permissions:
       pages: write
       id-token: write

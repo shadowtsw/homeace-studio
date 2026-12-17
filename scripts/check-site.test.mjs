@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { checkSite, clipsOnPage, italicsOf } from "./check-site.mjs";
+import { checkClipFiles, checkSite, clipsOnPage, italicsOf } from "./check-site.mjs";
 
 describe("clipsOnPage", () => {
   it("finds every clip by its name, whatever comes before it", () => {
@@ -44,5 +44,26 @@ describe("checkSite", () => {
     assert.match(problems[0], /clip "a" has no script/);
     assert.match(problems[1], /\*Save now\* is no text of the app/);
     assert.match(problems[2], /clip "b" is on no page/);
+  });
+});
+
+describe("checkClipFiles", () => {
+  const pages = [
+    { path: "a.md", markdown: '<Clip name="a-light" />' },
+    { path: "b.md", markdown: '<Clip name="b-dark" />\n<Clip name="a-light" />' },
+  ];
+
+  it("is quiet when every clip on a page has its video and its still", () => {
+    const files = new Set(["a-light.mp4", "a-light.jpg", "b-dark.mp4", "b-dark.jpg"]);
+    assert.deepEqual(checkClipFiles({ pages, hasFile: (name) => files.has(name) }), []);
+  });
+
+  it("names every missing file, once per clip, also when nothing was filmed", () => {
+    const files = new Set(["a-light.mp4", "b-dark.jpg"]);
+    assert.deepEqual(checkClipFiles({ pages, hasFile: (name) => files.has(name) }), [
+      "clip file a-light.jpg is missing or empty",
+      "clip file b-dark.mp4 is missing or empty",
+    ]);
+    assert.equal(checkClipFiles({ pages, hasFile: () => false }).length, 4);
   });
 });

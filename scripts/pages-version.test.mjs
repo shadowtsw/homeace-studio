@@ -59,18 +59,32 @@ describe("after a run of Build app images", () => {
     assert.deepEqual(answers.asked, [`config ${REPO} ${SHA}`, `release ${REPO} 0.17.0`]);
   });
 
-  it("does nothing, quietly, for a version that is no Stable one (a Preview tag)", () => {
-    const verdict = afterBuild(buildRun(), { configVersion: "0.17.0-preview.3" });
-    assert.equal(verdict.go, false);
-    assert.equal(verdict.isError, false);
-    assert.match(verdict.reason, /no Stable one from 0\.17\.0 on: 0\.17\.0-preview\.3/);
+  it("does nothing, quietly, for a release before the site existed", () => {
+    for (const configVersion of ["0.16.4", "0.9.20", "0.16.99"]) {
+      const answers = lookUp({ configVersion });
+      const verdict = decide(
+        { eventName: "workflow_run", event: buildRun(), repository: REPO },
+        answers,
+      );
+      assert.equal(verdict.go, false, configVersion);
+      assert.equal(verdict.isError, false, configVersion);
+      assert.match(verdict.reason, /starts with 0\.17\.0/);
+      assert.deepEqual(answers.asked, [`config ${REPO} ${SHA}`], configVersion);
+    }
   });
 
-  it("does nothing for a version before the site existed", () => {
-    assert.equal(afterBuild(buildRun(), { configVersion: "0.16.4" }).go, false);
+  it("publishes from the first version with a site on, also when the version stayed", () => {
+    for (const configVersion of ["0.17.0", "0.17.1", "0.18.0", "1.0.0"]) {
+      assert.deepEqual(afterBuild(buildRun(), { configVersion }), {
+        go: true,
+        version: configVersion,
+      });
+    }
   });
 
-  it("does nothing for a draft, a pre-release or a missing release", () => {
+  // A successful run on main means release-plan.mjs published this version: no release, or an
+  // unreadable version, is something broken, and a quiet green run would hide it (finding 1).
+  it("is red when the release of a version with a site is a draft, a pre-release or missing", () => {
     for (const [release, reason] of [
       ["draft", /draft/],
       ["pre-release", /pre-release/],
@@ -78,8 +92,17 @@ describe("after a run of Build app images", () => {
     ]) {
       const verdict = afterBuild(buildRun(), { release });
       assert.equal(verdict.go, false, release);
-      assert.equal(verdict.isError, false, release);
+      assert.equal(verdict.isError, true, release);
       assert.match(verdict.reason, reason);
+    }
+  });
+
+  it("is red when the version of a successful build on main is no Stable one", () => {
+    for (const configVersion of ["0.17.0-preview.3", "0.17", "", "latest"]) {
+      const verdict = afterBuild(buildRun(), { configVersion });
+      assert.equal(verdict.go, false, configVersion);
+      assert.equal(verdict.isError, true, configVersion);
+      assert.match(verdict.reason, /no Stable one/);
     }
   });
 
