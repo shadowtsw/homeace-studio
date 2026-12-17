@@ -95,7 +95,7 @@ function setup() {
     sceneCreate,
   );
 
-  return { service, entries, editor, helpers, groupHelpers, fake, sceneRepository };
+  return { service, entries, editor, flows, helpers, groupHelpers, fake, sceneRepository };
 }
 
 describe("DuplicateService", () => {
@@ -139,6 +139,60 @@ describe("DuplicateService", () => {
     const config = await editor.loadConfig({ kind: "script", entityId });
     expect(config.alias).toBe("Evening mood 2");
     expect(Array.isArray(config.sequence)).toBe(true);
+  });
+
+  // Fund 38: HA hands the name a deleted entity was given to the next entity with the same key. A
+  // script's key and a stored helper's id come from the name, so "… (Kopie)" of one entry gets the same one.
+  it("names a copy of a renamed copy after it, even when HA remembers that key (Fund 38)", async () => {
+    const { service, entries, flows } = setup();
+    const rename = (entityId: string, name: string) =>
+      entries.update({ entityId, changes: { name } });
+
+    // Like the owner's "Licht-Hell": a copy of "Terrace evening mood", renamed
+    const bright = await service.duplicate({
+      entityId: "script.terrace_evening_mood",
+      name: "Terrace evening mood (Kopie)",
+    });
+    await rename(bright.entityId, "Terrace bright");
+    // Before: a copy of it, renamed like the original, then deleted
+    const earlier = await service.duplicate({
+      entityId: bright.entityId,
+      name: "Terrace bright (Kopie)",
+    });
+    await rename(earlier.entityId, "Terrace evening mood");
+    await flows.delete(earlier.entityId);
+
+    const copy = await service.duplicate({
+      entityId: bright.entityId,
+      name: "Terrace bright (Kopie)",
+    });
+
+    expect(copy.entityId).toBe(earlier.entityId);
+    const all = await entries.findAll();
+    expect(all.find((entry) => entry.entityId === copy.entityId)?.name).toBe(
+      "Terrace bright (Kopie)",
+    );
+    expect(all.filter((entry) => entry.name === "Terrace evening mood")).toHaveLength(1);
+  });
+
+  it("names a helper copy after its own name, even when HA remembers that id (Fund 38)", async () => {
+    const { service, entries, helpers } = setup();
+    const copyName = "Terrace brightness at night (Kopie)";
+    const first = await service.duplicate({
+      entityId: "input_number.terrace_brightness",
+      name: copyName,
+    });
+    await entries.update({ entityId: first.entityId, changes: { name: "Terrace dim" } });
+    await helpers.delete(first.entityId);
+
+    const again = await service.duplicate({
+      entityId: "input_number.terrace_brightness",
+      name: copyName,
+    });
+
+    expect(again.entityId).toBe(first.entityId);
+    const all = await entries.findAll();
+    expect(all.find((entry) => entry.entityId === again.entityId)?.name).toBe(copyName);
   });
 
   it("copies a storage helper with its settings, folder, labels and area", async () => {

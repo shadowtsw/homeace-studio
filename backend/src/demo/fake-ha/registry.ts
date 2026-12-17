@@ -4,7 +4,7 @@ import type { HaDevice, HaEntitiesEvent, HaEntityRegistryEntry } from "../../ha/
 import type { DemoEntity } from "../demo-home";
 import { deviceIdOf, registryIdOf } from "../demo-ids";
 import { ensureCategory } from "./categories";
-import { emit, type FakeHaData } from "./data";
+import { emit, removeRegistryEntry, takeDeletedName, type FakeHaData } from "./data";
 import { applyScheduleState, checkedScheduleItem } from "./schedules";
 import {
   domainOf,
@@ -90,7 +90,7 @@ export function addEntity({ ha, entity }: { ha: FakeHaData; entity: DemoEntity }
       id: registryIdOf(entity.entityId),
       entity_id: entity.entityId,
       unique_id: entity.uniqueId ?? entity.entityId,
-      name: null,
+      name: takeDeletedName({ ha, entity }),
       original_name: entity.name,
       icon: entity.icon ?? null,
       platform: entity.platform,
@@ -120,7 +120,7 @@ export function addEntity({ ha, entity }: { ha: FakeHaData; entity: DemoEntity }
     entity_id: entity.entityId,
     state: entity.state,
     attributes: {
-      friendly_name: entity.name,
+      friendly_name: ha.registry.get(entity.entityId)?.name ?? entity.name,
       ...automationAttributes,
       ...entity.attributes,
     },
@@ -146,7 +146,7 @@ export function addEntity({ ha, entity }: { ha: FakeHaData; entity: DemoEntity }
 export function removeEntity({ ha, entityId }: { ha: FakeHaData; entityId: string }): void {
   const oldState = ha.states.get(entityId) ?? null;
 
-  ha.registry.delete(entityId);
+  removeRegistryEntry({ ha, entityId });
   ha.states.delete(entityId);
   emit({
     ha,

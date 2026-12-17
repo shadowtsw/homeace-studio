@@ -45,8 +45,10 @@ Disabled entries have no state and cannot act (`supportsAction`). The header sho
 - **Duplicate:** flows: `FlowsService.create` with the original as template, then folder, labels and area.
   An automation copy is **switched off**. Scenes: `SceneCreateService.create` with the original's config
   (a fresh object: only `icon`, `entities`, `metadata`, new id and name), then folder, labels and area; a
-  scene switches only when activated, so nothing is switched off. Helpers: `HelpersService.copy`. The copy
-  opens with its name in inline rename.
+  scene switches only when activated, so nothing is switched off. Helpers: `HelpersService.copy`. Every
+  copy then gets the original's labels and area and **no name of its own** (`placeLikeOriginal`), so it
+  is named by its config, "… (Kopie)" (Fund 38, see Pitfalls). The copy opens with its name in inline
+  rename.
 - **Disable:** asks first and lists who still uses the entry (dependencies).
 - **Delete:** removes the flow from its file or the helper from HA, then its extras and its category if
   that became empty and HomeAce owns it. The details close (the switch of a "Schalter als …" opens), see
@@ -55,3 +57,13 @@ Disabled entries have no state and cannot act (`supportsAction`). The header sho
 ## Pitfalls
 
 - `ACTION_DOMAINS` (frontend `constants/entries.ts`) and `SERVICE_BY_ACTION` (backend) must stay in step.
+- **HA remembers deleted entities by key.** Deleting a script, a scene or a stored helper keeps its registry
+  settings in HA (30 days for YAML and stored entities): name, icon, area, labels, folder, voice aliases,
+  hidden, disabled, entity ID. The next entity with the same domain, platform and unique ID gets them
+  back (`async_get_or_create`, checked in HA's source for 2025.8 and today). A script's key and a stored
+  helper's id come from the name (`scriptKeyFor`, HA's own id for helpers), so "X (Kopie)" has the same
+  key every time; automations and scenes take the time as id and never meet an old one. Renaming in
+  HomeAce writes the registry name, not the `alias`, so the remembered name wins over the copy's alias:
+  a copy of a renamed copy could show the name of an earlier, deleted copy (Fund 38, since scripts could
+  be copied). A copy now clears the name; the other remembered settings and new entries ("+ Neu", from a
+  blueprint) still take them. The demo remembers the name only (`fake-ha/data.ts`, `deletedNames`).
