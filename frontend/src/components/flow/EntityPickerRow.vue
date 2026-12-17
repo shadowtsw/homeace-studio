@@ -69,7 +69,8 @@ const stateText = computed(() => currentStateText(props.entity));
 }
 
 .picker-row--on,
-.picker-row--on:hover {
+.picker-row--on:hover,
+.picker-row--on:focus-visible {
   background: var(--accent-soft);
 }
 

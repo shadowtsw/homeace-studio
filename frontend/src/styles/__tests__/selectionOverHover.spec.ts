@@ -68,4 +68,32 @@ describe("selection wins over the hover", () => {
 
     expect(missing).toEqual([]);
   });
+
+  it("a chosen chip keeps its text colour under the pointer (Fund 32)", () => {
+    // `.chip:hover { color }` weighs more than `.chip--on { color }`: the filled pill turned its
+    // text to the colour of its own ground. The state names its :hover too.
+    const missing = vueFiles(COMPONENTS).flatMap((file) => {
+      const rules = scopedRules(readFileSync(file, "utf8"));
+      const colorOf = (selector: string): string | undefined =>
+        rules
+          .filter(({ selectors }) => selectors.includes(selector))
+          .map(({ body }) => body.match(/(?:^|[;\s])color:\s*([^;]+)/)?.[1]?.trim())
+          .find((value) => value !== undefined);
+      const bases = rules
+        .filter(({ body }) => /(^|[;\s])color:/.test(body))
+        .flatMap(({ selectors }) => selectors)
+        .map((selector) => selector.match(/^\.([\w-]+):hover$/)?.[1])
+        .filter((base): base is string => base !== undefined);
+      return [...new Set(bases)]
+        .filter((base) => {
+          const on = colorOf(`.${base}--on`);
+          // Same colour as the hover: nothing to lose. A different one needs its own :hover.
+          return on !== undefined && on !== colorOf(`.${base}:hover`);
+        })
+        .filter((base) => colorOf(`.${base}--on:hover`) === undefined)
+        .map((base) => `${relative(COMPONENTS, file)}: .${base}--on`);
+    });
+
+    expect(missing).toEqual([]);
+  });
 });
