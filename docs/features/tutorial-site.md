@@ -28,7 +28,10 @@ the app and not part of the add-on image.
   More languages only when users ask; a language is one entry in `locales` of the config and a folder.
 - **Every guide page:** the title is a task, then a clip, one to three sentences, at most one
   *Good to know* box, links to related pages. Where a task can be done by dragging, dragging is shown
-  first: drag and drop is the main feature of the site.
+  first: drag and drop is the main feature of the site. A second task on a page gets its own `##`
+  section, like *Check another button* in `automations/remote-buttons.md`. Only exception with two
+  clips: `devices/schedule.md` (owner 2026-12-17; the first clip alone looked as if only grouped
+  times were possible, the second gives one day its own times).
 - **A UI change that a page shows changes that page in the same commit**, like the wiki. A new function
   brings its page, as it brings its click case.
 - **Clips:** MP4 (H.264) for the site, GIF only for the README. The whole app, one action per clip,

@@ -170,4 +170,48 @@ export const ORGANIZE_CLIPS = [
       await hand.wait(900);
     },
   },
+  {
+    // site/devices/schedule.md, second clip: one day of an existing schedule on its own. The demo's
+    // "Heating plan bathroom" (backend/src/demo/demo-home.ts): Mo–Fr 05:45–07:00 as one group,
+    // Sa/Su 07:30–09:30, every evening 20:00–21:00.
+    name: "schedule-edit-light",
+    view: { ...VIEW, isDark: false },
+    // The narrowest columns a user can drag (constants/layout.ts): the detail gets room enough for
+    // the block's details beside the week (ScheduleEditor.vue, from 600 px), so nothing scrolls away
+    stored: { "homeace.paneWidths": JSON.stringify({ nav: 200, list: 300 }) },
+    prepare: async (page) => {
+      await openFolder(page, ["Climate", "Heating"]);
+      await click(page, ".entry-list-row__open", "Heating plan bathroom");
+      await sleep(800);
+      await click(page, ".entry-detail-tabs__tab", "Settings");
+      await sleep(800);
+      await evaluate(
+        page,
+        `document.querySelector(".schedule-editor")?.scrollIntoView({ block: "center" })`,
+      );
+      await sleep(600);
+      // Wednesday inside the morning block, its end (07:00), 08:30, and a free hour on Friday
+      await markWeekSpots(page, { block: [2, 6.4], end: [2, 7], later: [2, 8.5], free: [4, 15.5] });
+    },
+    record: async (hand) => {
+      // ScheduleDayFields.vue: "Change" → "Only We"; a click then chooses only Wednesday's block,
+      // and the other days with the same time are framed dashed
+      await hand.clickOn("[data-clip-spot=block]");
+      await hand.wait(700);
+      await hand.clickOn(".schedule-panel__scope .segmented__item", "Only We");
+      await hand.wait(700);
+      await hand.clickOn("[data-clip-spot=block]");
+      await hand.wait(500);
+      // AnchorTimeline.vue: the end anchor of the chosen block, longer until 08:30
+      await hand.drag({
+        from: ["[data-clip-spot=end]"],
+        to: ["[data-clip-spot=later]"],
+        hoverMs: 500,
+      });
+      await hand.wait(900);
+      // A click on a free spot adds one hour on that day alone
+      await hand.clickOn("[data-clip-spot=free]");
+      await hand.wait(1200);
+    },
+  },
 ];
