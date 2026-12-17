@@ -922,7 +922,9 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   value of the automation even when page B changed the copy (owner 17.12.); switching is free and
   says it runs differently (a step more). A field page B added to a step of the automation (`to`
   became `not_to`, "für 5 Minuten" added) gets page B's value, and the dialog says it runs
-  differently (G14 review, H2, owner 17.12.); a value the automation has there always wins. A step
+  differently (G14 review, H2, owner 17.12.); a value the automation has there always wins. Page
+  B's value as it is now: made "Fest" again and changed, it does not keep the value it had as an
+  ingredient before (`keepOwnValue` asks the step before the earlier key, H5). A step
   added on page B stood nowhere: its ingredients get no value of the automation, never one left
   from an ingredient that had the key before; required, that locks the button like any missing one. An empty value of the automation is kept as its own, but not sent: the backend
   counts an empty value as none (`cleanValues`), so `adoptValues` leaves it out too and a required

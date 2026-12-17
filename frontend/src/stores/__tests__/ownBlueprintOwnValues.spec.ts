@@ -409,6 +409,7 @@ describe("a step keeps its place in the automation by its plain values (G14 revi
     expect(own.adoptValues(draft)[key ?? "?"]).toEqual({ days: 1 });
     expect(adoptCheck()).toEqual({ isSame: true, missing: [] });
   });
+
 });
 
 describe("a field page B added to a step of the automation (G14 review, H2, owner 17.12.)", () => {
@@ -449,6 +450,27 @@ describe("a field page B added to a step of the automation (G14 review, H2, owne
     );
 
     expect(own.adoptValues(draft)[key ?? "?"]).toBe(45);
+  });
+
+  it("required, fixed again, changed on page B, required again: page B's value now, not the first (H5)", async () => {
+    const { own, draft, set } = await started();
+    set(["actions", 2, "data", "transition"], 5);
+    const first = own.setMode(
+      draft,
+      { fixed: transitionAt("actions.2.data.transition") },
+      "required",
+    );
+    own.setMode(draft, { key: first ?? "?" }, PLACE_MODE.fixed);
+    set(["actions", 2, "data", "transition"], 10);
+
+    const again = own.setMode(
+      draft,
+      { fixed: transitionAt("actions.2.data.transition") },
+      "required",
+    );
+
+    expect(again).toBe(first);
+    expect(own.adoptValues(draft)[again ?? "?"]).toBe(10);
   });
 });
 

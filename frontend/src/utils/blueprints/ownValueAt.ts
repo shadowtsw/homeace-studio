@@ -113,11 +113,11 @@ export function keepPlaceOnSet(
 
 /**
  * A fixed value becomes the ingredient `key` ("Optional", "Pflicht"): switching over gives it the
- * automation's value at its places, also an empty one. Under `earlier`, the key its places had
- * before they were fixed, the value it had stays when the automation has none there. A field page B
- * added to a step of the automation (`not_to` for `to`, "für 5 Minuten"): page B's value, and
- * switching says it runs differently (G14 review, H2, owner 17.12.). A step of page B: no value,
- * never one left from an ingredient that had the key before.
+ * automation's value at its places, also an empty one. A field page B added to a step of the
+ * automation (`not_to` for `to`, "für 5 Minuten"): page B's value as it is now, and switching says
+ * it runs differently (G14 review, H2 and H5, owner 17.12.). Under `earlier`, the key its places had
+ * before they were fixed, the value it had stays when neither applies (a step that lost its place).
+ * A step of page B: no value, never one left from an ingredient that had the key before.
  */
 export function keepOwnValue(
   draft: OwnSource,
@@ -131,7 +131,6 @@ export function keepOwnValue(
     draft.thingValues[key] = plainCopy(value);
     return;
   }
-  if (key === earlier && Object.hasOwn(draft.thingValues, key)) return;
   const added = places.find(
     ({ path, origin }) => origin !== null && !isEmptyValue(valueAt(draft.recipe.flow, path)),
   );
