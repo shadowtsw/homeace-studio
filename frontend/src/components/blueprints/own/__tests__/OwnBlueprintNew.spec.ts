@@ -2,7 +2,7 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { defineComponent, h } from "vue";
+import { defineComponent, h, nextTick } from "vue";
 import { createI18n } from "vue-i18n";
 
 import de from "@/locales/de";
@@ -252,5 +252,17 @@ describe("OwnBlueprintNew: the save line says before saving that switching will 
     expect(setUp(unsaved("automation")).get("[data-own-save]").attributes("blocked-by")).toBe(
       undefined,
     );
+  });
+
+  it("the note goes away once the ingredient is optional (Session 80's proposal)", async () => {
+    const wrapper = setUp(unsaved("automation"));
+    const note = () => wrapper.get("[data-own-save]").attributes("note");
+    expect(note()).toContain("Nach dem Speichern lässt sich „Abend“ so nicht umstellen");
+
+    const ingredient = useOwnBlueprintStore().fresh?.recipe.ingredients[0];
+    if (ingredient) ingredient.role = "optional";
+    await nextTick();
+
+    expect(note()).toBe("„Abend“ bleibt, wie sie ist.");
   });
 });
