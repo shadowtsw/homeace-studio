@@ -111,31 +111,32 @@ export function keepPlaceOnSet(
   );
 }
 
-/** The automation's value at a place of the draft; null when it has none there. */
-export function ownValueAt(draft: OwnSource, path: string): { value: unknown } | null {
-  const origin = ownPathsOf(draft)(path);
-  const value = origin === null ? undefined : valueAt(draft.originFlow, origin);
-  return value === undefined ? null : { value: plainCopy(value) };
-}
-
 /**
  * A fixed value becomes the ingredient `key` ("Optional", "Pflicht"): switching over gives it the
- * automation's value at its places, also an empty one. None (a step of page B): the key has no
- * value, never one left from an ingredient that had the key before. Under `earlier`, the key its
- * places had before they were fixed, the value it had stays when no place is known any more.
+ * automation's value at its places, also an empty one. Under `earlier`, the key its places had
+ * before they were fixed, the value it had stays when the automation has none there. A field page B
+ * added to a step of the automation (`not_to` for `to`, "für 5 Minuten"): page B's value, and
+ * switching says it runs differently (G14 review, H2, owner 17.12.). A step of page B: no value,
+ * never one left from an ingredient that had the key before.
  */
 export function keepOwnValue(
   draft: OwnSource,
   { key, paths, earlier }: { key: string; paths: readonly string[]; earlier?: string },
 ): void {
-  for (const path of paths) {
-    const found = ownValueAt(draft, path);
-    if (found) {
-      draft.thingValues[key] = found.value;
-      return;
-    }
+  const ownPath = ownPathsOf(draft);
+  const places = paths.map((path) => ({ path, origin: ownPath(path) }));
+  for (const { origin } of places) {
+    const value = origin === null ? undefined : valueAt(draft.originFlow, origin);
+    if (value === undefined) continue;
+    draft.thingValues[key] = plainCopy(value);
+    return;
   }
-  if (key !== earlier) delete draft.thingValues[key];
+  if (key === earlier && Object.hasOwn(draft.thingValues, key)) return;
+  const added = places.find(
+    ({ path, origin }) => origin !== null && !isEmptyValue(valueAt(draft.recipe.flow, path)),
+  );
+  if (added) draft.thingValues[key] = plainCopy(valueAt(draft.recipe.flow, added.path));
+  else if (key !== earlier) delete draft.thingValues[key];
 }
 
 /**

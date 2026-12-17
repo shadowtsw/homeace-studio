@@ -920,9 +920,11 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   still carries one (`ownPathsOf`, `keepOwnValue`, `ownStepsAt` in `utils/blueprints/ownValueAt.ts`).
   A copied step ("Doppeln") takes the place of its original, so its ingredients get the original's
   value of the automation even when page B changed the copy (owner 17.12.); switching is free and
-  says it runs differently (a step more). A step added on page B stood nowhere: its ingredients get
-  no value of the automation, never one left from an ingredient that had the key before; required,
-  that locks the button like any missing one. An empty value of the automation is kept as its own, but not sent: the backend
+  says it runs differently (a step more). A field page B added to a step of the automation (`to`
+  became `not_to`, "für 5 Minuten" added) gets page B's value, and the dialog says it runs
+  differently (G14 review, H2, owner 17.12.); a value the automation has there always wins. A step
+  added on page B stood nowhere: its ingredients get no value of the automation, never one left
+  from an ingredient that had the key before; required, that locks the button like any missing one. An empty value of the automation is kept as its own, but not sent: the backend
   counts an empty value as none (`cleanValues`), so `adoptValues` leaves it out too and a required
   one locks the button, with its own sentence (`adoptEmpty`: empty in the automation, not missing
   in it; `ownAdoptCheck` answers `isEmpty`, counter-review G1 side point). Optional, the default

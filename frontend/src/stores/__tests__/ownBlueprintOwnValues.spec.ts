@@ -411,6 +411,47 @@ describe("a step keeps its place in the automation by its plain values (G14 revi
   });
 });
 
+describe("a field page B added to a step of the automation (G14 review, H2, owner 17.12.)", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.clearAllMocks();
+  });
+
+  const transitionAt = (path: string): FixedPlace => ({
+    ...brightnessAt(path),
+    title: "Übergang",
+    edit: { path: path.split("."), title: "Übergang" } as never,
+  });
+
+  it("required: page B's value, switching is free and runs differently", async () => {
+    const { own, draft, set, adoptCheck } = await started();
+    set(["actions", 2, "data", "transition"], 5);
+
+    const key = own.setMode(
+      draft,
+      { fixed: transitionAt("actions.2.data.transition") },
+      "required",
+    );
+
+    expect(own.adoptValues(draft)[key ?? "?"]).toBe(5);
+    expect(adoptCheck()).toEqual({ isSame: false, missing: [] });
+  });
+
+  it("a value the automation has in the same step still wins", async () => {
+    const { own, draft, set } = await started();
+    set(["actions", 2, "data", "transition"], 5);
+    set(BRIGHTNESS, 30);
+
+    const key = own.setMode(
+      draft,
+      { fixed: brightnessAt("actions.2.data.brightness_pct") },
+      "required",
+    );
+
+    expect(own.adoptValues(draft)[key ?? "?"]).toBe(45);
+  });
+});
+
 /** A notification with an empty title: the automation's own value there is `""`. */
 const notice = (): Flow => ({
   ...kitchen(),
