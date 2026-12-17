@@ -29,24 +29,27 @@
     :catalog="catalog"
     :area-id="entry.area?.areaId ?? null"
     :run-states="shownRunStates"
-    @change="(change) => editorStore.applyChange(change)"
+    @change="(change) => editorStore.applyChange(change, idNameAt)"
   />
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, provide } from "vue";
 import { useI18n } from "vue-i18n";
 
 import BatteryHint from "@/components/battery/BatteryHint.vue";
 import BlueprintValuesView from "@/components/blueprints/fill/BlueprintValuesView.vue";
+import { FLOW_TEMPLATES } from "@/components/flow/flowEditing";
 import FlowView from "@/components/flow/FlowView.vue";
 import RunOverlayBar from "@/components/history/RunOverlayBar.vue";
 import { ApiError } from "@/services/api";
 import { useEditorStore } from "@/stores/editorStore";
+import { useLookupsStore } from "@/stores/lookupsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useTracesStore } from "@/stores/tracesStore";
 import type { DisplayFlow, EditorCatalog } from "@/types/editor";
 import type { Entry } from "@/types/entry";
+import { idNameOf, templatesOf } from "@/utils/flow/ownTriggerIds";
 import { runStatesFor } from "@/utils/runs/runStates";
 
 /**
@@ -68,6 +71,7 @@ const emit = defineEmits<{
 }>();
 
 const editorStore = useEditorStore();
+const lookups = useLookupsStore();
 const traces = useTracesStore();
 const messages = useMessagesStore();
 const { t } = useI18n();
@@ -80,6 +84,17 @@ const flowErrorText = computed(() => {
   if (!(error instanceof ApiError) || error.messageId !== ANSWER_TOO_LARGE) return null;
   return messages.textFor({ error, fallback: t("flow.failed") });
 });
+
+// A trigger ID HomeAce gave follows kind and device (0.17.0, Fund 33): the device's name for it,
+// and the formulas that keep it as it is, for the line under the trigger
+function idNameAt(entityId: string): string | null {
+  const entity = lookups.entities.find((item) => item.entityId === entityId);
+  return entity ? idNameOf(entity) : null;
+}
+provide(
+  FLOW_TEMPLATES,
+  computed(() => (editorStore.flow?.isEditable ? templatesOf(editorStore.editedFlow?.config) : [])),
+);
 
 /** The run shown on the flow, while it belongs to this entry. */
 const shownRun = computed(() => {

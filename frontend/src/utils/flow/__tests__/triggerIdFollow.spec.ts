@@ -3,7 +3,13 @@ import { describe, expect, it } from "vitest";
 import type { ConfigPath, FlowChange } from "@/types/editor";
 
 import { applyFlowChange } from "../flowChanges";
-import { freeTriggerId, ownTriggerIdParts } from "../ownTriggerIds";
+import {
+  freeTriggerId,
+  ownTriggerIdParts,
+  readsTriggerId,
+  staleTriggerIdPart,
+  templatesOf,
+} from "../ownTriggerIds";
 import { applyEditorChange } from "../triggerIdFollow";
 
 type Config = Record<string, unknown>;
@@ -225,7 +231,7 @@ describe("applyEditorChange: the trigger ID HomeAce gave follows the kind (0.17.
     expect(back).toEqual(config);
   });
 
-  it("leaves the ID alone when the user sets it, or another field of the trigger", () => {
+  it("leaves the ID alone when the user sets it, or the device without names to go by", () => {
     const config = automation();
 
     const named = applyEditorChange({
@@ -334,7 +340,128 @@ describe("applyEditorChange: the trigger ID HomeAce gave follows the kind (0.17.
   });
 });
 
+describe("applyEditorChange: the name part follows the device (Fund 33, owner: „ja mitnehmen“)", () => {
+  const KITCHEN = "event.kitchen_dimmer_action";
+  const NAMES: Record<string, string> = {
+    [ENTITY]: "haus/wohnzimmer/schalter/b8184",
+    [KITCHEN]: "haus/kueche/schalter/c123",
+    "event.unnamed": "",
+  };
+  const nameOf = (entityId: string) => NAMES[entityId] ?? null;
+  const TARGET_PATH: ConfigPath = ["triggers", 0, "target", "entity_id"];
+  const setEntity = (value: unknown): FlowChange => ({ type: "set", path: TARGET_PATH, value });
+  const KITCHEN_PRESS = "haus/kueche/schalter/c123 · press_release";
+  const KITCHEN_HOLD = "haus/kueche/schalter/c123 · hold";
+
+  it("renames the ID to the new device and every check with it (a copy for the second switch)", () => {
+    const after = applyEditorChange({ config: automation(), change: setEntity(KITCHEN), nameOf });
+
+    expect((after.triggers as Config[])[0]?.id).toBe(KITCHEN_PRESS);
+    expect(idsOfChecks(after)).toEqual([KITCHEN_PRESS, KITCHEN_PRESS]);
+  });
+
+  it("takes a list of one entity, and a whole new target, the same way", () => {
+    const list = applyEditorChange({ config: automation(), change: setEntity([KITCHEN]), nameOf });
+    const target = applyEditorChange({
+      config: automation(),
+      change: { type: "set", path: ["triggers", 0, "target"], value: { entity_id: KITCHEN } },
+      nameOf,
+    });
+
+    expect(idsOfChecks(list)).toEqual([KITCHEN_PRESS, KITCHEN_PRESS]);
+    expect(idsOfChecks(target)).toEqual([KITCHEN_PRESS, KITCHEN_PRESS]);
+  });
+
+  it("keeps a name part that is not the old device's name (the user's, or renamed in HA)", () => {
+    const id = "Flur · press_release";
+    const config = automation({ triggers: [trigger(id)], actions: [check(id)] });
+
+    const after = applyEditorChange({ config, change: setEntity(KITCHEN), nameOf });
+
+    expect(idsOfChecks(after)).toEqual([id]);
+  });
+
+  it("keeps it for a device HA does not know, an empty name, several entities or none", () => {
+    for (const value of ["event.gone", "event.unnamed", [KITCHEN, ENTITY], []]) {
+      const after = applyEditorChange({ config: automation(), change: setEntity(value), nameOf });
+
+      expect(idsOfChecks(after)).toEqual([OWN, OWN]);
+    }
+  });
+
+  it("follows kind and device one after the other, in either order, and back", () => {
+    const config = automation();
+    const kindFirst = applyEditorChange({
+      config: applyEditorChange({ config, change: setKinds(["hold"]), nameOf }),
+      change: setEntity(KITCHEN),
+      nameOf,
+    });
+    const deviceFirst = applyEditorChange({
+      config: applyEditorChange({ config, change: setEntity(KITCHEN), nameOf }),
+      change: setKinds(["hold"]),
+      nameOf,
+    });
+    const back = applyEditorChange({
+      config: applyEditorChange({ config: kindFirst, change: setEntity(ENTITY), nameOf }),
+      change: setKinds(["press_release"]),
+      nameOf,
+    });
+
+    expect(idsOfChecks(kindFirst)).toEqual([KITCHEN_HOLD, KITCHEN_HOLD]);
+    expect(deviceFirst).toEqual(kindFirst);
+    expect(back).toEqual(config);
+  });
+
+  it("follows both at once when the whole trigger changes", () => {
+    const value = { ...trigger(OWN, ["hold"]), target: { entity_id: KITCHEN } };
+
+    const after = applyEditorChange({
+      config: automation(),
+      change: { type: "set", path: ["triggers", 0], value },
+      nameOf,
+    });
+
+    expect(idsOfChecks(after)).toEqual([KITCHEN_HOLD, KITCHEN_HOLD]);
+  });
+
+  it("keeps the device part on a trigger of several kinds, and with a formula that reads the ID", () => {
+    const several = automation({ triggers: [trigger(OWN, ["press_release", "hold"])] });
+    const read = automation({ variables: { pressed: "{{ trigger.id }}" } });
+
+    const severalAfter = applyEditorChange({ config: several, change: setEntity(KITCHEN), nameOf });
+    const readAfter = applyEditorChange({ config: read, change: setEntity(KITCHEN), nameOf });
+
+    expect(idsOfChecks(severalAfter)).toEqual([KITCHEN_PRESS, KITCHEN_PRESS]);
+    expect(idsOfChecks(readAfter)).toEqual([OWN, OWN]);
+  });
+});
+
 describe("ownTriggerIds: the form of the IDs HomeAce gives", () => {
+  it("finds every formula, and those that read the trigger's ID or name it", () => {
+    const templates = templatesOf({
+      variables: { a: "{{ trigger.id }}", b: "plain text", c: ["{% if x %}y{% endif %}"] },
+      actions: [{ if: "{{ 'Dimmer · press' in states('input_text.x') }}" }],
+    });
+
+    expect(templates).toHaveLength(3);
+    expect(readsTriggerId({ templates: [templates[0] ?? ""], id: "x" })).toBe(true);
+    expect(readsTriggerId({ templates: [templates[1] ?? ""], id: "Dimmer · hold" })).toBe(false);
+    expect(readsTriggerId({ templates: [templates[2] ?? ""], id: "Dimmer · press" })).toBe(true);
+  });
+
+  it("tells what a misfitting ID still says: the kind, the other device, or both", () => {
+    const base = { knownKinds: ["press", "hold"], name: "Bath", otherNames: ["Hall", "Bath"] };
+
+    expect(staleTriggerIdPart({ ...base, id: "Bath · press", kinds: ["hold"] })).toBe("press");
+    expect(staleTriggerIdPart({ ...base, id: "Hall · hold", kinds: ["hold"] })).toBe("Hall");
+    expect(staleTriggerIdPart({ ...base, id: "Hall · press 2", kinds: ["hold"] })).toBe(
+      "Hall · press",
+    );
+    expect(staleTriggerIdPart({ ...base, id: "Bath · hold", kinds: ["hold"] })).toBeNull();
+    expect(staleTriggerIdPart({ ...base, id: "Flur · hold", kinds: ["hold"] })).toBeNull();
+    expect(staleTriggerIdPart({ ...base, id: "Mine", kinds: ["hold"] })).toBeNull();
+  });
+
   it("reads the name and the kind, with and without a counter", () => {
     expect(ownTriggerIdParts({ id: OWN, eventTypes: ["press_release"] })).toEqual({
       name: "haus/wohnzimmer/schalter/b8184",

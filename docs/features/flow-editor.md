@@ -496,23 +496,32 @@ have nothing to check (`noCondition`).
   are in the words the chosen values have; a typed value and a chosen one the history does not know
   stay. Only for a condition on one entity. `FLOW_EVENT_LINES` hands down both: the lines (`lines`)
   and the kinds of a check (`typesAt`).
-- **The trigger ID follows the kind** (0.17.0, Fund 33, owner 17.12.: a copied automation switched
-  from press_release to hold still said "Ausgelöst durch … · press_release", and "Weitere Taste
-  prüfen" added more of it). The ID is not shown at the trigger, only in "Ausgelöst durch"; whoever
-  "repairs" it there by hand breaks the automation. So an ID in HomeAce's form ("<name> · <kind>",
-  " 2" … for a taken one; `utils/flow/ownTriggerIds.ts`) follows a new kind in the same step:
-  `applyEditorChange` (`utils/flow/triggerIdFollow.ts`, used by `editorStore.applyChange`) renames it
-  to "<same name> · <new kind>" and every `condition: trigger` of the flow that asks for it (one ID or
-  a list, at any depth, disabled ones too). The name part stays as it stands (the device may have
-  another name by now). The new ID is free against the other triggers and against every ID a check
-  asks for (a forgotten Wenn / Dann must not start to run). Only the draft changes; switching back
-  gives the same config, so nothing is left to save. It stays as it is for an ID the user chose (it
-  does not end in " · <old kind>"), an ID that still names a kind of the trigger, a trigger of several
-  kinds or none afterwards, a kind given by a template, an ID another trigger shares (the checks are
-  that trigger's too), and in a flow where a template reads `trigger.id` or names the old ID
-  (templates are never rewritten). Not in "Warten auf" (its ID is no "Ausgelöst durch"), not in an
-  own blueprint (`ownBlueprintStore.changeFlow` keeps `applyFlowChange`: automations made from it
-  may ask for the ID in steps they filled into a place, which this view does not see).
+- **The trigger ID follows kind and device** (0.17.0, Fund 33, owner 17.12.: a copied automation
+  switched from press_release to hold still said "Ausgelöst durch … · press_release", and "Weitere
+  Taste prüfen" added more of it; the same after a copy for a second switch). The ID is not shown at
+  the trigger, only in "Ausgelöst durch"; whoever "repairs" it there by hand breaks the automation.
+  So an ID in HomeAce's form ("<name> · <kind>", " 2" … for a taken one, the name `idNameOf`: the
+  device's, else the entity's; `utils/flow/ownTriggerIds.ts`) follows in the same step:
+  `applyEditorChange` (`utils/flow/triggerIdFollow.ts`, used by `editorStore.applyChange`, which
+  gets the names from `EntryFlowTab`) renames it and every `condition: trigger` of the flow that
+  asks for it (one ID or a list, at any depth, disabled ones too). Kind: a kind the trigger lost
+  becomes its one new kind; the name part stays as it stands (the device may have another name by
+  now). Device: the name part becomes the new device's, but only when it is exactly the old device's
+  name now (a renamed device or the user's own name stays). Both one after the other or at once
+  work, and going back gives the same config, so nothing is left to save. The new ID is free against
+  the other triggers and against every ID a check asks for (a forgotten Wenn / Dann must not start to
+  run). Only the draft changes. It stays as it is for an ID the user chose (it does not end in
+  " · <old kind>"), an ID that still fits, a trigger of several kinds or none afterwards (no one kind
+  to name), several entities or one HA does not know, a kind given by a formula, an ID another
+  trigger shares (the checks are that trigger's too), and in a flow where a formula reads
+  `trigger.id` or names the old ID (formulas are never rewritten). **Then the line says why**
+  (owner: "ja b"; same line as "Kommt bei jedem …", `staleTriggerIdPart`, `FLOW_TEMPLATES` provided
+  by `EntryFlowTab` with the automation's formulas): "Die ID nennt noch „press“. Eine Formel liest
+  sie, darum bleibt sie." with the lost kind, the old device's name, or both; the old device counts
+  only when an event entity of HA has that name. Not in "Warten auf" (its ID is no "Ausgelöst
+  durch"), not in an own blueprint (`ownBlueprintStore.changeFlow` keeps `applyFlowChange`:
+  automations made from it may ask for the ID in steps they filled into a place, which this view does
+  not see; no note there either).
 - **Also often used** (`isCommon`, triggers only): where a menu opens anyway, up to three more come below
   the obvious ones under a heading: "Zustand ändert sich" (any real change), a state that lasts five
   minutes (no motion, open, on, away, above), and "nicht erreichbar" for five minutes, only for something

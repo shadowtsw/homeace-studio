@@ -1,12 +1,14 @@
-import { computed, type ComputedRef, type Ref } from "vue";
+import { computed, inject, type ComputedRef, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { FLOW_TEMPLATES } from "@/components/flow/flowEditing";
 import { useEventValuesStore } from "@/stores/eventValuesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import type { ConfigPath, DisplayFlow, EntityOption, FlowChange } from "@/types/editor";
 import { eventTypesAt } from "@/utils/flow/eventCheckKinds";
 import { allBlocks, checksOf, eventTriggerOf, triggerIdOf } from "@/utils/flow/eventChecks";
 import { keysOfEntity, keysOfType, sendsEventValues } from "@/utils/flow/eventValues";
+import { idNameOf, readsTriggerId, staleTriggerIdPart } from "@/utils/flow/ownTriggerIds";
 
 import { useEventValuePicker } from "./useEventValuePicker";
 import type { OpenMenuOptions } from "./useFlowPopover";
@@ -83,6 +85,31 @@ export function useEventCheckLines({
   }
   // #endregion Link to one more value
 
+  // #region ID that stays
+  /** The formulas of an automation whose trigger IDs follow kind and device (Fund 33). */
+  const templates = inject(FLOW_TEMPLATES, null);
+  /** The names event entities give a trigger ID, to tell another device's name. */
+  const eventNames = computed(() =>
+    lookups.entities.filter((item) => item.entityId.startsWith("event.")).map(idNameOf),
+  );
+
+  /**
+   * " Die ID nennt noch „press“. …" when the ID HomeAce gave no longer fits and a formula reads it:
+   * it stayed on purpose (owner 17.12., "ja b"). Empty otherwise.
+   */
+  function keptNote({ id, kinds, entity }: { id: string; kinds: string[]; entity?: EntityOption }) {
+    if (!templates || !readsTriggerId({ templates: templates.value, id })) return "";
+    const old = staleTriggerIdPart({
+      id,
+      kinds,
+      knownKinds: entity?.attributeValues?.event_type ?? [],
+      name: entity ? idNameOf(entity) : null,
+      otherNames: eventNames.value,
+    });
+    return old ? ` ${t("flow.eventCheck.idKept", { old })}` : "";
+  }
+  // #endregion ID that stays
+
   // #region Lines
   const lines = computed(() => {
     const result = new Map<string, EventCheckLine>();
@@ -105,6 +132,7 @@ export function useEventCheckLines({
       const checks =
         isTop && triggerId ? checksOf({ actions: current.actions, triggerId, entityId }) : [];
       const checkedKeys = [...new Set(checks.flatMap(({ combo }) => Object.keys(combo)))];
+      const kept = isTop && triggerId ? keptNote({ id: triggerId, kinds: types, entity }) : "";
 
       const history = eventValues.historyOf(entityId);
       const [eventType = ""] = types;
@@ -131,7 +159,7 @@ export function useEventCheckLines({
           keys: keysText,
           values: [...new Set(values)].join("; "),
         });
-        result.set(blockId(block.id), { text, ...withMore });
+        result.set(blockId(block.id), { text: text + kept, ...withMore });
         continue;
       }
 
@@ -143,7 +171,8 @@ export function useEventCheckLines({
       const last =
         lastValues.length > 0 ? t("flow.eventCheck.last", { values: lastValues.join(", ") }) : "";
       const key = isTop ? "flow.eventCheck.every" : "flow.eventCheck.everyAfter";
-      result.set(blockId(block.id), { text: t(key, { keys: keysText, last }), ...withMore });
+      const everyText = t(key, { keys: keysText, last }) + kept;
+      result.set(blockId(block.id), { text: everyText, ...withMore });
     }
 
     return result;

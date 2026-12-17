@@ -506,6 +506,7 @@ const fr: MessageSchema = {
       last: " (dernier : {values})",
       more: { button: "Vérifier une autre touche …", other: "Vérifier une autre valeur …" },
       first: { button: "Vérifier une touche …", other: "Vérifier une valeur …" },
+      idKept: "L'ID indique encore « {old} ». Une formule la lit, elle reste donc.",
     },
     scriptStart: {
       title: "Démarrer le script sans attendre",

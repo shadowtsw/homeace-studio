@@ -1,3 +1,8 @@
+import type { EntityOption } from "@/types/editor";
+import { isRecord } from "@/utils/record";
+
+import { isTemplate } from "./valueEditors";
+
 /**
  * The trigger IDs HomeAce gives when a value of an event is checked (0.17.0, Fund 18 and 33):
  * "<device> · <kind>", with " 2", " 3" … when another trigger of the flow has that one already.
@@ -10,9 +15,17 @@ const SEPARATOR = " · ";
 /** The number {@link freeTriggerId} puts after a taken ID: 2 and up. */
 const COUNTER = / (?:[2-9]|[1-9]\d+)$/;
 
+/** A formula that reads the ID of the trigger: `trigger.id`, `trigger['id']`, `trigger.get('id')`. */
+const READS_TRIGGER_ID =
+  /\btrigger\s*(?:\.\s*id\b|\[\s*["']id["']\s*\]|\.\s*get\s*\(\s*["']id["'])/;
+
 /** The ID HomeAce gives a trigger of this kind: "Living room dimmer · press_release". */
 export const ownTriggerId = ({ name, eventType }: { name: string; eventType: string }): string =>
   `${name}${SEPARATOR}${eventType}`;
+
+/** The name an entity gives such an ID: its device's, else its own. */
+export const idNameOf = (entity: Pick<EntityOption, "deviceName" | "name">): string =>
+  entity.deviceName ?? entity.name;
 
 /** The ID itself when no other trigger has it, else the first free one with " 2", " 3" … */
 export function freeTriggerId({
@@ -54,4 +67,48 @@ export function ownTriggerIdParts({
   }
 
   return null;
+}
+
+/** Every formula of a config, at any depth. */
+export function templatesOf(value: unknown): string[] {
+  if (typeof value === "string") return isTemplate(value) ? [value] : [];
+  if (Array.isArray(value)) return value.flatMap(templatesOf);
+
+  return isRecord(value) ? Object.values(value).flatMap(templatesOf) : [];
+}
+
+/** Does one of these formulas read the trigger's ID, or name this one? Then it is never renamed. */
+export const readsTriggerId = ({ templates, id }: { templates: string[]; id: string }): boolean =>
+  templates.some((text) => READS_TRIGGER_ID.test(text) || text.includes(id));
+
+/**
+ * What an ID in HomeAce's form still names that its trigger no longer has (Fund 33, owner 17.12.):
+ * a kind it lost, the name of another device, or both as the ID writes them; null when it fits or
+ * is the user's own. A device is only another one when an event entity of HA has its name.
+ */
+export function staleTriggerIdPart({
+  id,
+  kinds,
+  knownKinds,
+  name,
+  otherNames,
+}: {
+  id: string;
+  /** The trigger's kinds. */
+  kinds: readonly string[];
+  /** Every kind the entity knows. */
+  knownKinds: readonly string[];
+  /** The name the trigger's entity gives such an ID; null when HA does not know it. */
+  name: string | null;
+  /** The names event entities give such an ID. */
+  otherNames: readonly string[];
+}): string | null {
+  const own = ownTriggerIdParts({ id, eventTypes: [...new Set([...kinds, ...knownKinds])] });
+  if (!own) return null;
+  const isKindGone = !kinds.includes(own.eventType);
+  const isOtherDevice = own.name !== name && otherNames.includes(own.name);
+
+  if (isKindGone && isOtherDevice) return ownTriggerId(own);
+  if (isKindGone) return own.eventType;
+  return isOtherDevice ? own.name : null;
 }

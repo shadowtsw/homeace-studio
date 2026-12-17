@@ -59,6 +59,27 @@ describe("editorStore: a trigger ID HomeAce gave follows the kind", () => {
     expect(editor.flow?.config).toEqual(config);
   });
 
+  it("follows another device with the names the flow tab hands in", async () => {
+    const editor = useEditorStore();
+    await editor.loadFlow(FLOW.entityId);
+    const names: Record<string, string> = {
+      "event.hall_dimmer_action": "Hall dimmer",
+      "event.bath_dimmer_action": "Bath dimmer",
+    };
+
+    editor.applyChange(
+      {
+        type: "set",
+        path: ["triggers", 0, "target", "entity_id"],
+        value: "event.bath_dimmer_action",
+      },
+      (entityId) => names[entityId] ?? null,
+    );
+
+    const edited = JSON.stringify(editor.editedFlow?.config);
+    expect(edited.split("Bath dimmer · press_release").length - 1).toBe(2);
+  });
+
   it("has nothing left to save when the kind goes back", async () => {
     const editor = useEditorStore();
     await editor.loadFlow(FLOW.entityId);
