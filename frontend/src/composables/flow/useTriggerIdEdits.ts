@@ -36,6 +36,7 @@ export function useTriggerIdEdits(flow: Ref<DisplayFlow | null> | undefined) {
     has: (id: string) => t("flow.triggerId.has", { id }),
     gets: (id: string) => t("flow.triggerId.gets", { id }),
     disabled: t("flow.disabled"),
+    place: t("flow.triggerId.place"),
   };
 
   /**

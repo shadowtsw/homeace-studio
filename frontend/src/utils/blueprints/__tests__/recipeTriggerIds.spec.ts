@@ -4,7 +4,11 @@ import { inputRef } from "@/core/blueprints/import/tree";
 import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
 import type { BlockChip, DisplayBlock } from "@/types/editor";
 import type { FlowTexts } from "@/utils/flow/toDisplayFlow";
-import { triggerIdOptions } from "@/utils/flow/triggerIdChoices";
+import {
+  triggerIdChanges,
+  triggerIdOptions,
+  type TriggerIdChoiceTexts,
+} from "@/utils/flow/triggerIdChoices";
 
 import { placesIn, recipeDisplayFlow } from "../recipeFlow";
 
@@ -23,6 +27,13 @@ const texts = {
     inDefaults: (places: string[]) => `Vorgabe von ${places.join(", ")}`,
   },
 } as unknown as FlowTexts;
+
+const choiceTexts: TriggerIdChoiceTexts = {
+  has: (id) => `ID ${id}`,
+  gets: (id) => `bekommt ${id}`,
+  disabled: "aus",
+  place: "wählt jeder selbst",
+};
 
 const ingredient = (key: string, name: string): Ingredient => ({
   key,
@@ -132,7 +143,7 @@ describe("trigger IDs in a blueprint's flow (0.17.0, G2)", () => {
     // Its number is asked for in the default: it is picked as that, and gets no other ID
     const lines = triggerIdOptions({
       flow,
-      texts: { has: (id) => `ID ${id}`, gets: (id) => `bekommt ${id}`, disabled: "aus" },
+      texts: choiceTexts,
     });
     expect(lines.map(({ value, sub }) => ({ value, sub }))).toEqual([
       { value: "an", sub: "ID an" },
@@ -140,10 +151,60 @@ describe("trigger IDs in a blueprint's flow (0.17.0, G2)", () => {
     ]);
   });
 
+  it("shows a place for own triggers grey with the reason, and gives it no ID (Session 110, finding 3)", () => {
+    const more: Ingredient = {
+      ...ingredient("more", "Weitere Auslöser"),
+      selector: { kind: "trigger", options: {} },
+      field: "slot",
+      role: "optional",
+      default: [],
+    };
+    const motion = { trigger: "state", entity_id: inputRef("motion"), to: "on" };
+    const flowOf = (triggers: unknown, id: unknown) =>
+      recipeDisplayFlow({
+        recipe: {
+          ...recipe,
+          ingredients: [...recipe.ingredients, more],
+          flow: { triggers, conditions: [{ condition: "trigger", id }], actions: [] },
+        },
+        entityNames: {},
+        catalog: null,
+        texts,
+      });
+    const given = "Bewegungsmelder · on";
+
+    // One among others, and a place that is the whole list
+    const flow = flowOf([inputRef("more"), motion], []);
+    const [place, other, ...rest] = triggerIdOptions({ flow, texts: choiceTexts });
+    expect(rest).toEqual([]);
+    expect(place).toMatchObject({
+      label: "Weitere Auslöser",
+      sub: "wählt jeder selbst",
+      isDisabled: true,
+    });
+    expect(other).toMatchObject({ value: given, sub: `bekommt ${given}`, isDisabled: false });
+    expect(triggerIdOptions({ flow: flowOf(inputRef("more"), []), texts: choiceTexts })).toEqual([
+      expect.objectContaining({ sub: "wählt jeder selbst", isDisabled: true }),
+    ]);
+
+    // Even asked for on purpose: nothing is written at the place
+    const { changes } = triggerIdChanges({
+      role: { kind: "condition" },
+      value: [place!.value, "Weitere Auslöser", given],
+      flow,
+    });
+    expect(changes).toEqual([{ type: "set", path: ["triggers", 1, "id"], value: given }]);
+
+    // The number of its first trigger, asked for already (YAML), can still be taken away
+    expect(
+      triggerIdOptions({ flow: flowOf([inputRef("more"), motion], "0"), texts: choiceTexts })[0],
+    ).toMatchObject({ value: "0", sub: "ID 0", isDisabled: false });
+  });
+
   it("offers the triggers by the ingredient's name, never the one whose ID is an ingredient", () => {
     const lines = triggerIdOptions({
       flow: display(),
-      texts: { has: (id) => `ID ${id}`, gets: (id) => `bekommt ${id}`, disabled: "aus" },
+      texts: choiceTexts,
     });
 
     expect(lines.map(({ value, label }) => ({ value, label }))).toEqual([

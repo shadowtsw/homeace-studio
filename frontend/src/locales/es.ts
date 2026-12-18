@@ -508,6 +508,8 @@ const es: MessageSchema = {
       quoted: "«{text}»",
       has: "ID «{id}»",
       gets: "recibe el ID «{id}»",
+      place:
+        "Cada uno elige los desencadenantes de este lugar, por eso aquí no puede recibir un ID.",
       other: "Otro ID …",
       orphan: "Ningún desencadenante tiene este ID",
       none: "Ningún desencadenante tiene el ID «{id}»",

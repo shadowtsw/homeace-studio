@@ -509,6 +509,9 @@ export default {
       /** The second line of a trigger in the choice: the ID it has, or the one it gets. */
       has: "ID „{id}“",
       gets: "bekommt die ID „{id}“",
+      /** A blueprint's place for own triggers, grey in the choice. */
+      place:
+        "Die Auslöser in diesem Platz wählt jeder selbst, darum kann er hier keine ID bekommen.",
       other: "Andere ID …",
       orphan: "Kein Auslöser hat diese ID",
       none: "Kein Auslöser hat die ID „{id}“",

@@ -61,7 +61,12 @@ describe("duplicating a trigger", () => {
     expect(after.conditions).toEqual([asks("an")]);
     expect(config.triggers).toHaveLength(2);
     // Picked in "Ausgelöst durch" later, the copy gets an ID of its own
-    const texts = { has: (id: string) => id, gets: (id: string) => `neu: ${id}`, disabled: "aus" };
+    const texts = {
+      has: (id: string) => id,
+      gets: (id: string) => `neu: ${id}`,
+      disabled: "aus",
+      place: "",
+    };
     expect(triggerIdOptions({ flow: display(after), texts }).map((line) => line.sub)).toEqual([
       "an",
       "neu: binary_sensor.flur · on",

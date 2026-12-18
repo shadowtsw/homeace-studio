@@ -512,6 +512,8 @@ const fr: MessageSchema = {
       quoted: "« {text} »",
       has: "ID « {id} »",
       gets: "reçoit l’ID « {id} »",
+      place:
+        "Chacun choisit lui-même les déclencheurs de cette place, elle ne peut donc pas recevoir d’ID ici.",
       other: "Autre ID …",
       orphan: "Aucun déclencheur n’a cet ID",
       none: "Aucun déclencheur n’a l’ID « {id} »",

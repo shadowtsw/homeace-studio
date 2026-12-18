@@ -744,6 +744,12 @@ recipe (`utils/blueprints/recipePlaces.ts`, still named by `recipeFlow.ts`).
   (`thingValues`; a place made after the rename: `idRenames` in `ownStepsAt`). Else they would ask for
   an ID no trigger has and never run. **Not seen here:** automations made from the blueprint that
   filled a place with steps asking for the ID.
+- **A blueprint's place for own triggers** (Session 110, finding 3): the choice of "Ausgelöst durch"
+  shows it grey with „Die Auslöser in diesem Platz wählt jeder selbst, darum kann er hier keine ID
+  bekommen.“ (`isPlace` in `triggerIdPicks`, by `DisplayBlock.slot`). Whoever fills the place picks its
+  triggers; an ID written at the place is thrown away when the flow is read back (`unmarkedFlow`), and
+  the condition would never be true. Only a number a condition asks for already (YAML) stays a line to
+  take away. The place's block offers no "+ Option", so no ID there either.
 - **"Ausgelöst durch":** the chip names the triggers it asks for by their sentences
   (`shortText`, as the folded line and "Verschieben nach …"), quoted, in one chip; an ID no trigger
   has gets an orange chip of its own „Kein Auslöser hat die ID „x““ (the look of a missing value).

@@ -40,6 +40,8 @@ export type TriggerIdChoiceTexts = {
   gets: (id: string) => string;
   /** Said of a trigger that is switched off. */
   disabled: string;
+  /** Why a blueprint's place for own triggers cannot be picked. */
+  place: string;
 };
 
 /** Kinds whose value part is one field of the trigger, as HA writes it. */
@@ -135,11 +137,22 @@ const askedInFlow = (flow: DisplayFlow): Set<string> =>
     ].flatMap((ask) => askedOf(ask.value)),
   );
 
-type TriggerIdPick = { entry: TriggerEntry; value: string; isNew: boolean };
+type TriggerIdPick = {
+  entry: TriggerEntry;
+  value: string;
+  isNew: boolean;
+  /** A blueprint's place for own triggers: shown, never picked; its `value` is no ID. */
+  isPlace?: boolean;
+};
+
+/** Tells a place's line apart from every ID. */
+const PLACE_VALUE = "homeace_place:";
 
 /**
  * What each trigger is picked as: its ID; its number where a condition asks for that already;
- * else the ID it would get, free among every ID of the flow.
+ * else the ID it would get, free among every ID of the flow. A blueprint's place for own triggers
+ * gets none: whoever fills it picks the triggers, and an ID written at the place would go nowhere
+ * (Session 110, finding 3).
  */
 export function triggerIdPicks({
   flow,
@@ -158,6 +171,8 @@ export function triggerIdPicks({
     if (entry.ownId !== null || asked.has(entry.id)) {
       return [{ entry, value: entry.id, isNew: false }];
     }
+    const { slot } = entry.block;
+    if (slot) return [{ entry, value: PLACE_VALUE + slot, isNew: false, isPlace: true }];
     const value = freeTriggerId({ base: idFor({ entry, nameOf }), taken });
     taken.add(value);
     return [{ entry, value, isNew: true }];
@@ -174,9 +189,10 @@ export function triggerIdOptions({
   nameOf?: TriggerIdNameOf;
   texts: TriggerIdChoiceTexts;
 }): ChoiceOption[] {
-  const byValue = new Map<string, { sentences: string[]; isNew: boolean; isOff: boolean }>();
-  for (const { entry, value, isNew } of triggerIdPicks({ flow, nameOf })) {
-    const line = byValue.get(value) ?? { sentences: [], isNew, isOff: true };
+  type Line = { sentences: string[]; isNew: boolean; isOff: boolean; isPlace: boolean };
+  const byValue = new Map<string, Line>();
+  for (const { entry, value, isNew, isPlace = false } of triggerIdPicks({ flow, nameOf })) {
+    const line = byValue.get(value) ?? { sentences: [], isNew, isOff: true, isPlace };
     line.sentences.push(entry.sentence);
     line.isOff &&= entry.block.isDisabled;
     byValue.set(value, line);
@@ -186,10 +202,13 @@ export function triggerIdOptions({
     value,
     // Triggers that share an ID are picked together, as HA asks for them together
     label: line.sentences.join(" / "),
-    sub: [line.isNew ? texts.gets(value) : texts.has(value), line.isOff ? texts.disabled : ""]
-      .filter(Boolean)
-      .join(" · "),
+    sub: line.isPlace
+      ? texts.place
+      : [line.isNew ? texts.gets(value) : texts.has(value), line.isOff ? texts.disabled : ""]
+          .filter(Boolean)
+          .join(" · "),
     isSubPlain: true,
+    isDisabled: line.isPlace,
   }));
 }
 

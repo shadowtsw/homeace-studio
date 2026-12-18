@@ -499,6 +499,7 @@ const en: MessageSchema = {
       quoted: "“{text}”",
       has: "ID “{id}”",
       gets: "gets the ID “{id}”",
+      place: "Everyone picks the triggers in this place themselves, so it cannot get an ID here.",
       other: "Other ID …",
       orphan: "No trigger has this ID",
       none: "No trigger has the ID “{id}”",

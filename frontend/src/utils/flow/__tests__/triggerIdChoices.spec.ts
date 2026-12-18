@@ -33,6 +33,7 @@ const choiceTexts: TriggerIdChoiceTexts = {
   has: (id) => `ID „${id}“`,
   gets: (id) => `bekommt die ID „${id}“`,
   disabled: "deaktiviert",
+  place: "Platz",
 };
 
 const MOTION = "binary_sensor.flur_bewegung";
