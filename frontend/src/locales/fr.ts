@@ -1942,12 +1942,16 @@ const fr: MessageSchema = {
       settingsHint: "vous pouvez le laisser tel quel | vous pouvez laisser les {count} tels quels",
       search: "Chercher dans les réglages",
       noMatch: "Aucun réglage ne correspond à la recherche.",
-      mine: "Seulement les miens",
-      mineHint:
-        "Seulement ce que cette entrée a défini, ce que vous modifiez et ce qui ne convient pas",
-      noneMine:
-        "Rien n’est défini ici, les valeurs par défaut s’appliquent partout. Désactivez « Seulement les miens » pour tout voir.",
+      viewLabel: "Affichage",
+      all: "Tous",
+      changed: "Modifiés",
+      changedHint:
+        "Seulement ce que cette entrée définit elle-même, même si cela correspond à la valeur par défaut. Plus ce que vous modifiez en ce moment et ce qui ne convient pas.",
+      nothingChanged: "Rien de modifié, la valeur par défaut s’applique ici.",
+      showAll: "Tout afficher",
       nothing: "aucun",
+      nothingToFill: "Ce blueprint n’a rien à remplir.",
+      nothingVisible: "Rien à remplir n’est visible pour le moment.",
     },
     window: {
       required: "Obligatoire",
@@ -2287,6 +2291,8 @@ const fr: MessageSchema = {
         fits: "Convient à : {name}",
         unmark: "Retirer le filtre",
         pick: "Cliquez sur un ingrédient, la liste montre ce qui peut y aller.",
+        ingredients: "Ingrédients",
+        canStay: "peut rester tel quel",
         default: "Par défaut",
         search: "Rechercher",
         more: "… et {count} de plus. La recherche affine.",

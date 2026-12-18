@@ -74,6 +74,21 @@ export function isPickable(ingredient: Ingredient): boolean {
   );
 }
 
+/** Fields typed right in their tile; the list column only says so. */
+const TYPED_FIELDS: ReadonlySet<string> = new Set([
+  FIELD_KIND.number,
+  FIELD_KIND.boolean,
+  FIELD_KIND.text,
+  FIELD_KIND.time,
+  FIELD_KIND.duration,
+  FIELD_KIND.formula,
+]);
+
+/** Whether the ingredient's value is typed in its tile (a number, a time, a text, a switch). */
+export function isTypedIngredient(ingredient: Ingredient): boolean {
+  return TYPED_FIELDS.has(ingredient.field);
+}
+
 /** The home as `buildForm` and the candidates need it, from the app's entity and device lists. */
 export function homeFactsOf({
   entities,

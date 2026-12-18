@@ -27,7 +27,7 @@ export type ValueTilesOptions = {
 
 /**
  * What the tiles of an entry made from a blueprint say (0.17 scene A4): wrong or missing, the
- * problem or what a helper holds right now, the value in a place, and "Nur meine".
+ * problem or what a helper holds right now, the value in a place, and "Geändert".
  */
 export function useValueTiles({ values, saved, fieldOf, ingredientOf }: ValueTilesOptions) {
   const { t } = useI18n();
@@ -85,7 +85,7 @@ export function useValueTiles({ values, saved, fieldOf, ingredientOf }: ValueTil
     return { text: t("blueprints.fill.helperNow", { state }), isWarning: false };
   }
 
-  /** "Nur meine": stored in the entry (even if equal to the default), changed now, or to look at. */
+  /** "Geändert": stored in the entry (even if equal to the default), changed now, or to look at. */
   function isMine(key: string): boolean {
     const state = fieldOf(key)?.state;
     return (
