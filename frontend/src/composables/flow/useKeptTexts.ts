@@ -1,6 +1,6 @@
 import { useI18n } from "vue-i18n";
 
-import type { BlockChip, DisplayBlock } from "@/types/editor";
+import type { BlockChip, DisplayBlock, FieldLock } from "@/types/editor";
 import type { MenuLock } from "@/utils/flow/lockedParts";
 
 /**
@@ -20,13 +20,28 @@ export function useKeptTexts() {
     return inHa(t(`flow.kept.${lock.kind}`), isOwnBlueprint);
   }
 
+  /** Why a field without an editor is only shown, and a type that needs it stands grey (G7). */
+  function fieldLockText({
+    lock,
+    isOwnBlueprint,
+  }: {
+    lock: FieldLock;
+    isOwnBlueprint: boolean;
+  }): string {
+    return t(isOwnBlueprint ? `flow.lock.${lock}OwnBlueprint` : `flow.lock.${lock}`);
+  }
+
   /** "das Ziel", "das Ziel und die Daten" */
   function partsOf(chips: BlockChip[]): string {
-    const [first = "", second] = chips.map((chip) => t(`flow.kept.${chip.whole}`));
+    const parts = new Set(chips.map((chip) => chip.whole));
+    const [first = "", second] = [...parts].map((part) => t(`flow.kept.${part}`));
     return second === undefined ? first : t("flow.kept.both", { first, second });
   }
 
-  /** The lines under a block that is only shown because whole parts of it are formulas. */
+  /**
+   * The lines under a block with a formula for a whole part of it; "Nur lesen:" only where nothing
+   * else of it can be changed.
+   */
   function wholePartHints({
     block,
     isOwnBlueprint,
@@ -35,16 +50,20 @@ export function useKeptTexts() {
     isOwnBlueprint: boolean;
   }): string[] {
     const whole = block.chips.filter((chip) => chip.whole !== undefined);
+    const isReadOnly = block.readOnly !== undefined;
+    const [formula, input] = isReadOnly
+      ? (["flow.kept.formulaOnly", "flow.kept.inputOnly"] as const)
+      : (["flow.kept.formula", "flow.kept.input"] as const);
     const formulas = whole.filter((chip) => chip.input === undefined);
     const given = whole.filter((chip) => chip.input !== undefined);
 
     return [
       ...(formulas.length > 0
-        ? [inHa(t("flow.kept.formula", { parts: partsOf(formulas) }), isOwnBlueprint)]
+        ? [inHa(t(formula, { parts: partsOf(formulas) }), isOwnBlueprint)]
         : []),
-      ...given.map((chip) => t("flow.kept.input", { name: chip.text, parts: partsOf([chip]) })),
+      ...given.map((chip) => t(input, { name: chip.text, parts: partsOf([chip]) })),
     ];
   }
 
-  return { lockText, wholePartHints };
+  return { fieldLockText, lockText, wholePartHints };
 }

@@ -152,13 +152,16 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
     (`BlockChip.lock`); under the block stand the same reason and "In HA bearbeiten" (`EntryHaLink`). A missing one is
     the orange chip with the same lines. Everything else of the block can be changed as usual. An optional
     threshold is not offered under "+ Option".
-  - A blueprint page has no such link: HA has no editor for a blueprint's flow.
+  - In an own blueprint both places say "Die Schwelle lässt sich hier noch nicht ändern." and there is no link: HA has
+    no editor for a blueprint's flow (`fieldLockText` in `useKeptTexts.ts`).
   - The editor takes the place of the lock: `editorOf` in `toDisplayFlow/fieldChips.ts`, then `needsThreshold` and
     `FieldLock` go.
-- **Fields under `options`:** newer HA takes the fields of every hand-made trigger and condition (sun, zone, calendar,
-  state …) beside the kind or under `options`. They are read and changed where they are (`placeOfFields` in
-  `toDisplayFlow/optionsPlace.ts`). Mixed HA refuses them, they stay unknown; so does "Ausgelöst durch" with its IDs under
-  `options`, since the choice of triggers works beside the kind. Who reads a block's `raw` uses `fieldsOf`.
+- **Fields under `options`:** newer HA takes the fields of some hand-made kinds beside the kind or under `options`.
+  Measured with 2026.12.2 (saved and fired): the triggers `state`, `zone` and `sun`, the conditions `zone` and `sun`; the
+  condition `state` is refused there, and 2025.8.0 refuses all of them. They are read and changed where they are
+  (`placeOfFields` in `toDisplayFlow/optionsPlace.ts`). Mixed HA refuses them, they stay unknown; so does "Ausgelöst durch"
+  with its IDs under `options`, since the choice of triggers works beside the kind. Who reads a block's `raw` uses
+  `fieldsOf`.
 - **Tags** show by name (`GET /api/tags`) and are picked from those there are; an ID can be typed. The devices of a
   tag trigger are only shown. **Sentences** are typed one below the other, and not applied with punctuation
   (`sentence.ts`, HA's rules): only what every supported HA refuses counts, the rest HA says on saving. Braces in a
@@ -207,16 +210,16 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
 
   | In the config | Shown as | Not possible, and where it says why |
   | --- | --- | --- |
-  | a whole `target`, `data`, `data_template` or `options` as one formula (or one ingredient of a blueprint) | chip "Ziel" / "Daten" / "Optionen" with the formula (`BlockChip.whole`) | the block's values: `readOnly: "wholePart"`, one line under the block; nothing is asked for or offered, since it may be in the formula (`toDisplayFlow/keptParts.ts`) |
+  | a whole `target`, `data`, `data_template` or `options` as one formula (or one ingredient of a blueprint) | chip "Ziel" / "Daten" / "Optionen" with the formula (`BlockChip.whole`) | the values of that part: nothing of it is asked for or offered, since it may be in the formula, and one line under the block says so (`toDisplayFlow/keptParts.ts`). The other parts stay as they are: the text of a message to `{{ ziele }}` can be changed. `data` and `data_template` at once are both shown. Only when nothing is left to change, the block is `readOnly: "wholePart"` ("Nur lesen: …") |
   | `enabled` as a formula or an ingredient | "Aktiv, wenn …" in the quiet line (`DisplayBlock.enabledChip`), also where the flow is only read, in the version compare and as a place of the recipe | "Deaktivieren", grey in the ⋮ |
   | an item of a list that is no mapping: a template condition as plain text, a list of steps as a branch of "Gleichzeitig" | the template as its chip; a list in a list is an unknown block | "Deaktivieren" and "Beschreibung", grey in the ⋮ (`isShortForm`): the item has no room for them, and HomeAce does not rewrite it into the long form |
 
   The reasons for the menu are in `utils/flow/lockedParts.ts`, their words in `useKeptTexts.ts` (`flow.kept`);
   in an own blueprint they do not send to Home Assistant, which has no editor for it. Behind the menu,
   `setAtPath` and `toggledItem` leave such a value alone as well: a path that would have to go through a
-  text or a list in a list changes nothing. Moving, duplicating and deleting take the item as a whole.
-  The rule has its own test, which clicks everything on every such block: `hiddenParts.spec.ts`. A new
-  form HA takes belongs in there.
+  text or a list in a list changes nothing, and a block moved into such a place stays where it was
+  (`movedTo`). Moving, duplicating and deleting take the item as a whole. The rule has its own test, which
+  clicks everything on every such block: `hiddenParts.spec.ts`. A new form HA takes belongs in there.
 
 ## Drafts and saving
 

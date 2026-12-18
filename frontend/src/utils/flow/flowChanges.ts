@@ -111,7 +111,10 @@ function movedTo({
   const target = listAt({ config: without, listPath: landing.listPath });
   const index = Math.min(Math.max(landing.index, 0), target.length);
   target.splice(index, 0, item);
-  return withList({ config: without, listPath: landing.listPath, list: target });
+  const moved = withList({ config: without, listPath: landing.listPath, list: target });
+  // A place that cannot take it (a text where a list would go): the block stays where it was
+  const arrived = listAt({ config: moved, listPath: landing.listPath });
+  return arrived.length === target.length ? moved : config;
 }
 
 /**

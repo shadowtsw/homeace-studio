@@ -167,6 +167,14 @@ const CASES: [string, Config][] = [
   ["target is a formula", light({ target: TARGET, data: { brightness_pct: 50 } })],
   ["both are formulas", light({ target: TARGET, data: DATA })],
   [
+    "data beside a formula in data_template",
+    light({ target: { entity_id: "light.flur" }, data: { transition: 2 }, data_template: DATA }),
+  ],
+  [
+    "data_template beside a formula in data",
+    light({ target: { entity_id: "light.flur" }, data: DATA, data_template: { transition: 2 } }),
+  ],
+  [
     "an action named by a formula with both",
     { actions: [{ action: "{{ x }}", target: TARGET, data: DATA }] },
   ],
@@ -220,21 +228,76 @@ describe("no click replaces what the flow does not show (G3)", () => {
 });
 
 describe("a whole target or all fields as one formula (G3)", () => {
-  it("shows the block only, with the formula and what is set beside it", () => {
+  const pathsOf = (block: DisplayBlock) => editsOf(block).map((edit) => edit.path.join("."));
+
+  it("the fields are the formula: the target can be changed, no field is offered or asked for", () => {
     const block = firstOf(light({ target: { entity_id: "light.flur" }, data: DATA }));
 
-    expect(block.readOnly).toBe("wholePart");
+    expect(block.readOnly).toBeUndefined();
     expect(shownOf(block)).toEqual(["Flur", `Daten: ${DATA}`]);
+    expect(pathsOf(block)).not.toHaveLength(0);
+    for (const path of pathsOf(block)) expect(path).toMatch(/^actions\.0\.target\./);
+    expect(block.chips.some((chip) => chip.isMissing)).toBe(false);
+  });
+
+  it("the target is the formula: the fields can be changed, offered and asked for as ever", () => {
+    const block = firstOf(light({ target: TARGET, data: { brightness_pct: 50 } }));
+
+    expect(block.readOnly).toBeUndefined();
+    expect(shownOf(block)).toEqual(["Helligkeit: 50", "Übergang", `Ziel: ${TARGET}`]);
+    expect(pathsOf(block).sort()).toEqual([
+      "actions.0.data.brightness_pct",
+      "actions.0.data.transition",
+    ]);
+    const path = ["actions", 0, "data", "brightness_pct"];
+    const config = light({ target: TARGET, data: { brightness_pct: 50 } });
+    expect(apply(config, { type: "set", path, value: 80 })).toEqual(
+      light({ target: TARGET, data: { brightness_pct: 80 } }),
+    );
+  });
+
+  it("no target beside a formula for the fields: it may be in there, so offered, not missing", () => {
+    const block = firstOf(light({ data: DATA }));
+
+    expect(block.readOnly).toBeUndefined();
+    expect(shownOf(block)).toEqual([`Daten: ${DATA}`]);
+    expect(pathsOf(block)).toEqual(["actions.0.target.entity_id"]);
+  });
+
+  it("both are formulas: nothing is left to change, so the block is only shown", () => {
+    const block = firstOf(light({ target: TARGET, data: DATA }));
+
+    expect(block.readOnly).toBe("wholePart");
     expect(editsOf(block)).toEqual([]);
+    expect(shownOf(block)).toEqual([`Ziel: ${TARGET}`, `Daten: ${DATA}`]);
     // The menu still works on the whole block
     expect(block.isUnknown).toBe(false);
   });
 
-  it("asks for nothing that may be in the formula", () => {
-    const block = firstOf(light({ target: TARGET, data: { brightness_pct: 50 } }));
+  // HA takes both keys at once (Session 110, finding 7)
+  it.each([
+    ["data_template", { data: { brightness_pct: 50 }, data_template: DATA }],
+    ["data", { data: DATA, data_template: { brightness_pct: 50 } }],
+  ])(
+    "%s is a formula beside the other key: both shown, nothing said to be missing",
+    (key, more) => {
+      const block = firstOf(light({ target: { entity_id: "light.flur" }, ...more }));
 
-    expect(shownOf(block)).toEqual(["Helligkeit: 50", `Ziel: ${TARGET}`]);
-    expect(block.chips.some((chip) => chip.isMissing)).toBe(false);
+      expect(shownOf(block)).toEqual(["Flur", "Helligkeit: 50", `Daten: ${DATA}`]);
+      expect(block.chips.some((chip) => chip.isMissing)).toBe(false);
+      // No field is offered: the formula may set it
+      expect(pathsOf(block).filter((path) => path.startsWith(`actions.0.${key}.`))).toEqual([]);
+      expect(block.addable.filter((edit) => edit.path.includes("transition"))).toEqual([]);
+    },
+  );
+
+  it("options of a trigger as a formula: no field of it is asked for or offered", () => {
+    const options = "{{ {'event': 'sunset'} }}";
+    const block = firstOf({ triggers: [{ trigger: "sun", options }] });
+
+    expect(shownOf(block)).toEqual([`Optionen: ${options}`]);
+    expect(editsOf(block)).toEqual([]);
+    expect(block.readOnly).toBe("wholePart");
   });
 
   it.each([

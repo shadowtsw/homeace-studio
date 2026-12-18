@@ -526,9 +526,11 @@ const es: MessageSchema = {
     },
     /** What no click replaces, and why (0.17.0, G3): formulas, ingredients, short forms. */
     kept: {
-      /** Under a block that is only shown: {parts} is "el objetivo", "los datos" or both. */
-      formula: "Solo lectura: una fórmula define {parts}.",
-      input: "Solo lectura: el ingrediente «{name}» define {parts}.",
+      /** Under a block: {parts} is "el objetivo", "los datos" or both. The second two where nothing else of it can be changed. */
+      formula: "Una fórmula define {parts}.",
+      input: "El ingrediente «{name}» define {parts}.",
+      formulaOnly: "Solo lectura: una fórmula define {parts}.",
+      inputOnly: "Solo lectura: el ingrediente «{name}» define {parts}.",
       target: "el objetivo",
       data: "los datos",
       options: "las opciones",
@@ -552,6 +554,7 @@ const es: MessageSchema = {
     /** A field HomeAce has no editor for: under the grey type in "+ Desencadenante" and under a block. */
     lock: {
       threshold: "El umbral se ajusta en Home Assistant.",
+      thresholdOwnBlueprint: "El umbral todavía no se puede cambiar aquí.",
     },
     scriptStart: {
       title: "Iniciar script sin esperar",

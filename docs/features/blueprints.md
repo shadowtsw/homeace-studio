@@ -1276,7 +1276,10 @@ in (one with a formula comes back reading a variable).
   counter-review G14) follow the same way, into the default of a place (`@<key>.0.delay`) and
   back; a copied step keeps them too. Their marks stand only on plain values
   (`canCarryMark`): never on a formula or an `!input` (`dropUnused` reads them), `null` (HA's
-  empty list, `asList` would make it a step) or `enabled` ("Deaktivieren" reads it). **A step keeps
+  empty list, `asList` would make it a step) or `enabled` ("Deaktivieren" reads it). A missing or
+  opened value at `enabled` still follows its step: its mark stands beside the key, under a key of its
+  own (`besideKey` in `followMarks.ts`, 0.17.0), so "Fest", then "Deaktivieren" switches the step
+  off. **A step keeps
   its place in the automation only by its plain values** (G14 review, H1): a wait whose one value is
   an ingredient carries none. So the places of an ingredient made fixed (`was`) follow into a
   place's default and back too (it opens again with its key and value; `reopenPaths` passes over

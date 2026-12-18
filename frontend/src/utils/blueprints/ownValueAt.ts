@@ -11,7 +11,7 @@ import {
   walk,
   type Raw,
 } from "@/core/blueprints/import/tree";
-import { canCarryMark, isInDefault } from "@/utils/blueprints/followPlaces";
+import { canCarryMark, isInDefault } from "@/utils/blueprints/followMarks";
 import { renamedSteps, type TriggerIdRename } from "@/utils/flow/triggerIdRename";
 import { plainCopy } from "@/utils/plainCopy";
 

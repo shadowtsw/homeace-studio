@@ -529,9 +529,11 @@ const fr: MessageSchema = {
     },
     /** What no click replaces, and why (0.17.0, G3): formulas, ingredients, short forms. */
     kept: {
-      /** Under a block that is only shown: {parts} is "la cible", "les données" or both. */
-      formula: "Lecture seule : une formule définit {parts}.",
-      input: "Lecture seule : l'ingrédient « {name} » définit {parts}.",
+      /** Under a block: {parts} is "la cible", "les données" or both. The second two where nothing else of it can be changed. */
+      formula: "Une formule définit {parts}.",
+      input: "L'ingrédient « {name} » définit {parts}.",
+      formulaOnly: "Lecture seule : une formule définit {parts}.",
+      inputOnly: "Lecture seule : l'ingrédient « {name} » définit {parts}.",
       target: "la cible",
       data: "les données",
       options: "les options",
@@ -554,6 +556,7 @@ const fr: MessageSchema = {
     /** A field HomeAce has no editor for: under the grey type in "+ Déclencheur" and under a block. */
     lock: {
       threshold: "Le seuil se règle dans Home Assistant.",
+      thresholdOwnBlueprint: "Le seuil ne peut pas encore être modifié ici.",
     },
     scriptStart: {
       title: "Démarrer le script sans attendre",

@@ -245,3 +245,43 @@ describe("a branch taken out takes its missing values along (0.17.0, Fund 39)", 
     expect(draft.missing).toEqual(["actions.1.data.brightness_pct"]);
   });
 });
+
+describe("an ingredient for `enabled` made fixed (0.17.0, review of Session 110, finding 4)", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  const withParty = (): Recipe => ({
+    ...saved(),
+    ingredients: [
+      {
+        key: "party",
+        name: "Party",
+        description: "",
+        selector: { kind: "boolean", options: {} },
+        field: FIELD_KIND.boolean,
+        role: INGREDIENT_ROLE.optional,
+        section: null,
+        default: true,
+      },
+    ],
+    flow: {
+      ...saved().flow,
+      actions: [{ delay: "00:00:05" }, { delay: "00:00:06", enabled: inputRef("party") }],
+    },
+  });
+
+  it("„Deaktivieren“ switches the step off, and moving it does not lose that", () => {
+    const own = useOwnBlueprintStore();
+    const draft = own.draftFor(target, withParty());
+    own.setMode(draft, { key: "party" }, PLACE_MODE.fixed);
+    expect(valueAt(draft.recipe.flow, "actions.1.enabled")).toBe(true);
+
+    own.changeFlow(draft, { type: "toggle", listPath: ["actions"], index: 1 });
+    expect(valueAt(draft.recipe.flow, "actions.1.enabled")).toBe(false);
+
+    own.changeFlow(draft, { type: "move", listPath: ["actions"], from: 1, to: 0 });
+    expect(draft.recipe.flow.actions).toEqual([
+      { delay: "00:00:06", enabled: false },
+      { delay: "00:00:05" },
+    ]);
+  });
+});

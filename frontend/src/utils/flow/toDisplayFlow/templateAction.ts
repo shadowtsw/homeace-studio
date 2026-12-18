@@ -4,9 +4,9 @@ import { asRecord } from "@/utils/record";
 import { iconForSection } from "../blockIcons";
 import { parsePath } from "../configPath";
 import { isTemplate } from "../valueEditors";
-import { asText, baseBlock, keyIn, type BlockOptions, type Raw } from "./context";
+import { asText, baseBlock, type BlockOptions, type Raw } from "./context";
 import { fieldChips } from "./fieldChips";
-import { shownOnly, wholePartChips } from "./keptParts";
+import { ACTION_PARTS, dataKeyOf, shownOnly, wholePartChips } from "./keptParts";
 import { targetChips } from "./targetChips";
 
 /** What a step needs to stand for nothing but itself. */
@@ -24,8 +24,8 @@ export function actionTemplateOf(raw: Raw): string | undefined {
 
 /**
  * A step whose action is a template: HA's "Perform action", the template, then its target and data
- * as with any action, also where one of them is a formula as a whole. Only shown: which action it is, and so which fields it takes, is known only
- * when it runs.
+ * as with any action, also where one of them is a formula as a whole. Only shown: which action it
+ * is, and so which fields it takes, is known only when it runs.
  */
 export function templateActionBlock({
   raw,
@@ -35,7 +35,7 @@ export function templateActionBlock({
 }: BlockOptions & { template: string }): DisplayBlock {
   const { texts } = context;
   const path = parsePath(id);
-  const dataKey = keyIn({ raw, keys: ["data", "data_template"] });
+  const dataKey = dataKeyOf(raw);
   const block = baseBlock({
     section: "action",
     icon: iconForSection("action"),
@@ -54,11 +54,7 @@ export function templateActionBlock({
     context,
   });
 
-  const keys = [
-    { key: "target", part: "target" },
-    { key: dataKey, part: "data" },
-  ] as const;
-  const whole = wholePartChips({ raw, keys, context });
+  const whole = wholePartChips({ raw, keys: ACTION_PARTS, context });
 
   block.readOnly = "templateAction";
   block.chips = [name, ...target, ...data, ...whole].map(shownOnly);
