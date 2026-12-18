@@ -2259,6 +2259,10 @@ const en: MessageSchema = {
         showEverywhere: "Show everywhere",
         others: "Does not really fit",
         showOthers: "Also show what does not fit",
+        othersWhy:
+          "Looking for {word}. Home Assistant does not list these that way, but you can still pick them.",
+        othersWhyMany:
+          "Looking for {word}. Home Assistant does not list these that way, but you can still pick them.",
         helperHint:
           "A helper can stand in for a fixed value: then whatever it holds at the time counts.",
         fixedOnly: "Only a fixed value works here. Type it into the tile on the right.",
@@ -2990,6 +2994,9 @@ const en: MessageSchema = {
     tileInsert: "Drop: put into “{name}”",
     tileReplace: "Drop: replace in “{name}”",
     tileAdd: "Drop: add to “{name}”",
+    tileInsertAnyway: "Drop: put into “{name}” anyway",
+    tileReplaceAnyway: "Drop: replace in “{name}” anyway",
+    tileAddAnyway: "Drop: add to “{name}” anyway",
     /** A blueprint of the list dropped onto a folder of the navigation (0.17-Fund 4). */
     blueprintFolder: "Drop: fill in, goes into “{name}”",
     why: {

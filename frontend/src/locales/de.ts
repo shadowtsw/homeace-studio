@@ -2287,6 +2287,10 @@ export default {
         showEverywhere: "Überall zeigen",
         others: "Passt eigentlich nicht",
         showOthers: "Auch zeigen, was nicht passt",
+        othersWhy:
+          "Gesucht ist {word}. Diese hier führt Home Assistant nicht so, auswählen geht trotzdem.",
+        othersWhyMany:
+          "Gesucht sind {word}. Diese hier führt Home Assistant nicht so, auswählen geht trotzdem.",
         helperHint: "Statt eines festen Werts geht ein Helfer: Dann gilt immer, was er gerade hat.",
         fixedOnly: "Hier geht nur ein fester Wert. Tipp ihn rechts in die Kachel.",
         typed: "Den Wert tippst du direkt in die Kachel.",
@@ -3027,6 +3031,9 @@ export default {
     tileInsert: "Loslassen: in „{name}“ einsetzen",
     tileReplace: "Loslassen: in „{name}“ ersetzen",
     tileAdd: "Loslassen: zu „{name}“ hinzufügen",
+    tileInsertAnyway: "Loslassen: trotzdem in „{name}“ einsetzen",
+    tileReplaceAnyway: "Loslassen: trotzdem in „{name}“ ersetzen",
+    tileAddAnyway: "Loslassen: trotzdem zu „{name}“ hinzufügen",
     /** A blueprint of the list dropped onto a folder of the navigation (0.17-Fund 4). */
     blueprintFolder: "Loslassen: in „{name}“ ausfüllen",
     why: {

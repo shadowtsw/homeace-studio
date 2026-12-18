@@ -2313,6 +2313,10 @@ const fr: MessageSchema = {
         showEverywhere: "Afficher partout",
         others: "Ne convient pas vraiment",
         showOthers: "Afficher aussi ce qui ne convient pas",
+        othersWhy:
+          "On cherche {word}. Home Assistant ne les classe pas ainsi, mais vous pouvez quand même les choisir.",
+        othersWhyMany:
+          "On cherche {word}. Home Assistant ne les classe pas ainsi, mais vous pouvez quand même les choisir.",
         helperHint:
           "Une entrée peut remplacer une valeur fixe : c’est alors ce qu’elle contient sur le moment qui compte.",
         fixedOnly: "Ici, seule une valeur fixe fonctionne. Saisissez-la dans la tuile à droite.",
@@ -3056,6 +3060,9 @@ const fr: MessageSchema = {
     tileInsert: "Relâcher : mettre dans « {name} »",
     tileReplace: "Relâcher : remplacer dans « {name} »",
     tileAdd: "Relâcher : ajouter à « {name} »",
+    tileInsertAnyway: "Relâcher : mettre quand même dans « {name} »",
+    tileReplaceAnyway: "Relâcher : remplacer quand même dans « {name} »",
+    tileAddAnyway: "Relâcher : ajouter quand même à « {name} »",
     /** A blueprint of the list dropped onto a folder of the navigation (0.17-Fund 4). */
     blueprintFolder: "Relâcher : remplir, va dans « {name} »",
     why: {

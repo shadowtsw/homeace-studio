@@ -136,7 +136,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | A YAML field (point 6): text in the `CodeEditor`, check through the backend, what holds saving back | `components/blueprints/FillYamlField.vue` (in `BlueprintFillList`), `yamlTexts` / `yamlOpen` in `stores/blueprintFillStore.ts`; the editor: [layout.md → Consistency](../ui/layout.md#consistency) |
 | "Je nachdem" (D1): where it is offered, start rows, demo values, the try-out row | `utils/blueprints/conditionalValues.ts` |
 | "Je nachdem" dialog: rows with "⋮", "Sonst", "Ausprobieren"; which ingredient it is open for | `ConditionalDialog.vue`, `ConditionalRow.vue`, `ConditionalValueInput.vue`, `ConditionalTryOut.vue`, `stores/conditionalStore.ts`, rows, menu and what is open in `composables/blueprints/useConditionalDraft.ts`, `useConditionalPopover.ts`, `useConditionalRequired.ts` (mounted in `BlueprintFill` and `BlueprintValuesView`; opened by the list row and the tile) |
-| The list column "Passt zu: …" (A3 and A4), narrowed by the navigation; for a place for own steps: what becomes a step, click = end of the place, drag into it (Fund 21); a place without a lane says so (Fund 26) | `BlueprintFillList.vue`, `composables/blueprints/useSlotList.ts`, `FillListRow.vue` (`blockedWhy`), `utils/blueprints/fillCandidates.ts` (`stepCandidatesFor`), `stores/blueprintFillStore.ts` (`registerSlotEnd`, `registerTileEnd`, `appendToSlot`, `appendAtTile`, kept in `utils/blueprints/slotEnds.ts`: the lane first, the tile while the flow is folded, Fund 37), `SlotLane.vue`, `useFlowEntityDrop.ts` (`appendTo`, from `composables/dragDrop/useEntityChoices.ts`) |
+| The list column "Passt zu: …" (A3 and A4), narrowed by the navigation; for a place for own steps: what becomes a step, click = end of the place, drag into it (Fund 21); a place without a lane says so (Fund 26) | `BlueprintFillList.vue` (with `FillListHelp.vue`: what the field asks for and its description; `FillOthersNote.vue`: the heading "Passt eigentlich nicht" and its reason), `composables/blueprints/useSlotList.ts`, `FillListRow.vue` (`blockedWhy`), `utils/blueprints/fillCandidates.ts` (`stepCandidatesFor`), `stores/blueprintFillStore.ts` (`registerSlotEnd`, `registerTileEnd`, `appendToSlot`, `appendAtTile`, kept in `utils/blueprints/slotEnds.ts`: the lane first, the tile while the flow is folded, Fund 37), `SlotLane.vue`, `useFlowEntityDrop.ts` (`appendTo`, from `composables/dragDrop/useEntityChoices.ts`) |
 | Value shapes (single, list, target), durations, home facts | `utils/blueprints/fillValues.ts` |
 | Changing values (A4): the flow tab, drafts per entry | `components/blueprints/BlueprintValuesView.vue` (tile texts in `useValueTiles.ts`), `EntryFlowTab.vue`, `draftsStore.blueprintValues` |
 | "Blueprint holen" (A5): "Import Blueprint" link unpacked (`unpackImportLink`), link → raw file, fetch with limits, file read | `utils/blueprints/fetchBlueprint.ts` |
@@ -619,6 +619,15 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   Every other drop place (folders, areas, flows, scene devices, group members, the groups of an own
   blueprint) refuses it by name in grey and calls nothing on a drop, so a device ID never reaches HA
   as an entity ID (`deviceDrag.spec.ts`).
+  **What does not really fit (Fund 44):** a click in the list puts in a row under "Passt eigentlich
+  nicht" (a group made in HA's interface has no device class, so it does not fit "Bewegungsmelder"), so
+  the **marked** tile takes such a row by dragging too (`tileDropFor` with `isMarked`, result
+  `isMisfit`; the sign says "Loslassen: trotzdem in „…“ einsetzen / ersetzen / hinzufügen"). Every
+  other tile refuses it as before ("Passt nicht zu „…“"), as does a device on an entity field and the
+  other way round, "Ist schon in …", and a row the home does not know. Under the heading "Passt
+  eigentlich nicht" a quiet line gives the reason (`FillOthersNote.vue`: "Gesucht ist ein
+  Bewegungsmelder. Diese hier führt Home Assistant nicht so, auswählen geht trotzdem."; "Gesucht
+  sind Lampen. …" for a field of several; the word is `selectorWordKey`).
 - **A blueprint onto a folder (0.17-Fund 4, dummy A3 version 38).** A usable row of `BlueprintList`
   drags as `DRAG_KIND.blueprint` by its key. A folder of the navigation lights like for entries and
   says "Loslassen: in „…“ ausfüllen"; the drop opens the blueprint and fills it in like

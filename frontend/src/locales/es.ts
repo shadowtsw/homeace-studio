@@ -2280,6 +2280,10 @@ const es: MessageSchema = {
         showEverywhere: "Mostrar en todas partes",
         others: "En realidad no encaja",
         showOthers: "Mostrar también lo que no encaja",
+        othersWhy:
+          "Se busca {word}. Home Assistant no las trata así, pero puedes elegirlas igualmente.",
+        othersWhyMany:
+          "Se buscan {word}. Home Assistant no las trata así, pero puedes elegirlas igualmente.",
         helperHint:
           "Un ayudante puede sustituir a un valor fijo: entonces cuenta lo que tenga en ese momento.",
         fixedOnly: "Aquí solo sirve un valor fijo. Escríbelo en la tarjeta de la derecha.",
@@ -3017,6 +3021,9 @@ const es: MessageSchema = {
     tileInsert: "Suelta: poner en “{name}”",
     tileReplace: "Suelta: reemplazar en “{name}”",
     tileAdd: "Suelta: añadir a “{name}”",
+    tileInsertAnyway: "Suelta: poner igualmente en “{name}”",
+    tileReplaceAnyway: "Suelta: reemplazar igualmente en “{name}”",
+    tileAddAnyway: "Suelta: añadir igualmente a “{name}”",
     /** A blueprint of the list dropped onto a folder of the navigation (0.17-Fund 4). */
     blueprintFolder: "Suelta: rellenar, va a “{name}”",
     why: {

@@ -34,12 +34,17 @@ export const TILE_REFUSAL = {
 } as const;
 export type TileRefusal = (typeof TILE_REFUSAL)[keyof typeof TILE_REFUSAL];
 
-export type TileDrop = { kind: TileDropKind; value: unknown } | { refusal: TileRefusal };
+/** `isMisfit`: the thing does not fit the filter, the marked tile takes it anyway (as a click does). */
+export type TileDrop =
+  { kind: TileDropKind; value: unknown; isMisfit?: boolean } | { refusal: TileRefusal };
 
 /**
  * What dropping `dragged` onto the tile of `ingredient` does: the new value and its kind, or why
  * not. Things go in like a click in the list (a single field takes it instead, a list adds it);
  * a value that can come from a helper takes the helper in the way the recipe uses it.
+ * `isMarked`: it is the marked tile, the one the list belongs to. A click in the list puts in a
+ * row that does not fit the filter ("Passt eigentlich nicht"), so that tile takes it by dragging
+ * too (0.17-Fund 44); every other tile still refuses it.
  *
  * @example tileDropFor({ ingredient: motion, recipe, value: undefined, home, dragged: { kind: "entity", id: "binary_sensor.hall" } })
  *   // { kind: "insert", value: "binary_sensor.hall" }
@@ -50,14 +55,16 @@ export function tileDropFor({
   value,
   home,
   dragged,
+  isMarked = false,
 }: {
   ingredient: Ingredient;
   recipe: Recipe;
   value: unknown;
   home: HomeFacts;
   dragged: TileDragged;
+  isMarked?: boolean;
 }): TileDrop {
-  if (isPickable(ingredient)) return thingDrop({ ingredient, value, home, dragged });
+  if (isPickable(ingredient)) return thingDrop({ ingredient, value, home, dragged, isMarked });
 
   const use = helperUseOf({ recipe, ingredient });
   if (!use) return { refusal: TILE_REFUSAL.noThing };
@@ -76,27 +83,34 @@ function thingDrop({
   value,
   home,
   dragged,
+  isMarked,
 }: {
   ingredient: Ingredient;
   value: unknown;
   home: HomeFacts;
   dragged: TileDragged;
+  isMarked: boolean;
 }): TileDrop {
   const wantsDevice = takesDevices(ingredient);
   if (wantsDevice !== (dragged.kind === "device")) return { refusal: TILE_REFUSAL.misfit };
 
   const filter = readThingFilter(ingredient.selector);
-  const isFitting = wantsDevice
-    ? home.devices.some((device) => device.id === dragged.id && deviceFits(device, filter))
-    : home.entities.some((entity) => entity.entityId === dragged.id && entityFits(entity, filter));
-  if (!isFitting) return { refusal: TILE_REFUSAL.misfit };
+  const known = wantsDevice
+    ? home.devices.find((device) => device.id === dragged.id)
+    : home.entities.find((entity) => entity.entityId === dragged.id);
+  // Only what the home has: the marked tile takes a row that does not fit, never one from nowhere
+  if (!known) return { refusal: TILE_REFUSAL.misfit };
+  const isFitting = "entityId" in known ? entityFits(known, filter) : deviceFits(known, filter);
+  if (!isFitting && !isMarked) return { refusal: TILE_REFUSAL.misfit };
+  const flag = isFitting ? {} : { isMisfit: true };
 
   const ids = thingIds(value);
   if (ids.includes(dragged.id)) return { refusal: TILE_REFUSAL.taken };
   const next = withThing({ ingredient, value, id: dragged.id });
-  if (ids.length === 0) return { kind: TILE_DROP.insert, value: next };
+  if (ids.length === 0) return { kind: TILE_DROP.insert, value: next, ...flag };
   return {
     kind: thingIds(next).length > ids.length ? TILE_DROP.add : TILE_DROP.replace,
     value: next,
+    ...flag,
   };
 }

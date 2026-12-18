@@ -2289,6 +2289,9 @@ const ru: MessageSchema = {
         showEverywhere: "Показать везде",
         others: "На самом деле не подходит",
         showOthers: "Показать и то, что не подходит",
+        othersWhy: "Нужно: {word}. Home Assistant ведёт эти иначе, но выбрать их всё равно можно.",
+        othersWhyMany:
+          "Нужно: {word}. Home Assistant ведёт эти иначе, но выбрать их всё равно можно.",
         helperHint:
           "Вместо постоянного значения можно взять вспомогательный элемент: тогда действует то, что в нём в этот момент.",
         fixedOnly: "Здесь подходит только постоянное значение. Введи его в плитку справа.",
@@ -3032,6 +3035,9 @@ const ru: MessageSchema = {
     tileInsert: "Отпустите: вставить в «{name}»",
     tileReplace: "Отпустите: заменить в «{name}»",
     tileAdd: "Отпустите: добавить в «{name}»",
+    tileInsertAnyway: "Отпустите: всё равно вставить в «{name}»",
+    tileReplaceAnyway: "Отпустите: всё равно заменить в «{name}»",
+    tileAddAnyway: "Отпустите: всё равно добавить в «{name}»",
     /** A blueprint of the list dropped onto a folder of the navigation (0.17-Fund 4). */
     blueprintFolder: "Отпустите: заполнить, попадёт в «{name}»",
     why: {

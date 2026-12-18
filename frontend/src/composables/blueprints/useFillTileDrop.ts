@@ -34,6 +34,12 @@ const DROP_TEXT = {
   [TILE_DROP.replace]: "drag.tileReplace",
   [TILE_DROP.add]: "drag.tileAdd",
 } as const;
+/** The marked tile takes a row that does not fit the filter, and says so (Fund 44). */
+const MISFIT_TEXT = {
+  [TILE_DROP.insert]: "drag.tileInsertAnyway",
+  [TILE_DROP.replace]: "drag.tileReplaceAnyway",
+  [TILE_DROP.add]: "drag.tileAddAnyway",
+} as const;
 const REFUSAL_TEXT = {
   [TILE_REFUSAL.taken]: "drag.why.tileTaken",
   [TILE_REFUSAL.misfit]: "drag.why.tileMisfit",
@@ -51,7 +57,9 @@ function tileDraggedOf(drag: Drag | null): TileDragged | null {
 /**
  * Filling in a blueprint (0.17-Fund 2): a row of the list column dragged onto a tile, in addition
  * to the click. Fitting tiles light up dashed, the one under the pointer solid, the others step
- * back; the chip at the pointer says "Loslassen: in „…“ einsetzen", or in grey why not. Letting go
+ * back; the chip at the pointer says "Loslassen: in „…“ einsetzen", or in grey why not. The marked
+ * tile also takes a row that does not fit the filter, like a click ("Loslassen: trotzdem in „…“
+ * einsetzen", Fund 44). Letting go
  * never marks the tile nor changes the list (Fund 28): only a click on a tile does.
  *
  * The tile of a place for own steps hands it to its place instead (Fund 26, `useSlotTileDrop`),
@@ -77,6 +85,7 @@ export function useFillTileDrop(places: TileDropPlaces): FillTileDrop {
       value: fill.values[key],
       home: fillStore.home,
       dragged,
+      isMarked: fill.marked === key,
     });
   }
 
@@ -85,7 +94,8 @@ export function useFillTileDrop(places: TileDropPlaces): FillTileDrop {
     if ("refusal" in answer) {
       return { text: t(REFUSAL_TEXT[answer.refusal], { name }), isOk: false, isSingle: true };
     }
-    return { text: t(DROP_TEXT[answer.kind], { name }), isOk: true, isSingle: true };
+    const texts = answer.isMisfit ? MISFIT_TEXT : DROP_TEXT;
+    return { text: t(texts[answer.kind], { name }), isOk: true, isSingle: true };
   }
 
   /** What letting go of `drag` on the tile of `key` does; null when it is not its business. */
