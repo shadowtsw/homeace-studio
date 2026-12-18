@@ -3,6 +3,13 @@
 Versions of the Preview channel. Once a version becomes the normal HomeAce Studio, its full notes are in
 the normal changelog.
 
+## 0.17.0-preview.5
+
+What is new since 0.17.0-preview.4.
+
+- A copy of a copy is now named "… (copy)" instead of taking the name of an earlier copy that was renamed and
+  deleted.
+
 ## 0.17.0-preview.4
 
 What is new since 0.17.0-preview.3.

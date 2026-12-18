@@ -64,6 +64,8 @@
   to save it.
 - Fixed: a value you already chose in a value window stays readable when the pointer is over it.
 - Fixed: selecting text in a dialog and letting go of the mouse outside it no longer closes the dialog.
+- Fixed: duplicating a script or helper always names the copy "… (copy)", even after an earlier copy was renamed and
+  deleted.
 
 ## 0.16.4
 
