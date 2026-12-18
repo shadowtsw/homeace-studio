@@ -18,7 +18,7 @@ saves the whole config back to HA. No YAML in the UI.
 | Add button of a list (with `label` and no `target`: "+ Option N", "+ Sonst") | `components/flow/AddBlockButton.vue` |
 | The line where a dragged block would go (flow and a place's own steps) | `components/flow/FlowInsertLine.vue` |
 | New automation / script (name + folder) | `components/flow/NewFlowDialog.vue` |
-| What FlowView provides to nested blocks | `components/flow/flowEditing.ts` (`FLOW_EDITING`, `FLOW_RUN_STATES`, `FLOW_FOLDS`) |
+| What FlowView provides to nested blocks | `components/flow/flowEditing.ts` (`FLOW_EDITING`, `FLOW_RUN_STATES`, `FLOW_FOLDS`); HA's editor page of the entry comes from the tab around it (`FLOW_HA_PAGE`, `EntryFlowTab`) |
 | Folding blocks with branches: state per entry, following the user's changes, a run, a shown place and a resting drag open them | `composables/flow/useFlowFolds.ts`, kept in `stores/flowFoldsStore.ts` (preference `flowFolded`); the one line and the marks in `utils/flow/foldState.ts` |
 | A block's description (HA's `alias`) typed in its head | `composables/flow/useBlockDescription.ts`, `components/common/InlineNameInput.vue` (`limit`, `isClearable`); the limit and the backend's check in `core/flow/descriptions.ts` |
 | Config → display blocks | `utils/flow/toDisplayFlow/`: `index.ts` (entry), `triggers.ts` (triggers, conditions), `actions.ts` (actions, loops, waits), `blocks.ts` (generic, classic, unknown), `devices.ts` (device blocks), `templateAction.ts` (an action named by a template), `keptParts.ts` (formulas for a whole part, `enabled`, short forms), `optionsPlace.ts` (fields under `options`), `mqtt.ts`, `targetChips.ts`, `fieldChips.ts` (what HA describes), `classicChips.ts` (hand-made blocks), `stateTexts.ts`, `context.ts` |
@@ -26,7 +26,7 @@ saves the whole config back to HA. No YAML in the UI.
 | Typed input → HA value | `utils/flow/editValue.ts` |
 | Chip texts (durations, entity names, values) | `utils/flow/formatValue.ts` |
 | Durations: read as HA does, split for the editor, written back | `utils/flow/duration.ts` |
-| Block types to add and their new config | `utils/flow/blockTypes.ts` (`CLASSIC_KINDS`, `blockTypes`, `newBlock`) |
+| Block types to add and their new config | `utils/flow/blockTypes.ts` (`CLASSIC_KINDS`, `blockTypes`, `newBlock`); their lines in the picker, grey ones with the reason, in `composables/flow/useTypePicker.ts` |
 | Icons | `utils/flow/blockIcons.ts` |
 | Changing the config | `utils/flow/configPath.ts` (`parsePath`, `setAtPath`, `getAtPath`), `utils/flow/flowChanges.ts` (`applyFlowChange`) |
 | Red chips for entities the check-up found gone | `utils/flow/markGoneChips.ts` |
@@ -139,6 +139,20 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   `choices.start`. What happens (enter, leave, start, end) is always in the sentence, also while HA takes its
   default (`ASSUMED`). An offset of zero stays in the quiet line. Like HA's own menu, "+ Auslöser" leaves zone and
   calendar out where HA has its newer triggers (`SUCCESSORS`).
+- **HA's threshold (selector `numeric_threshold`) has no editor yet** (0.17.0, G7).
+  In HA 2026.12.2 it is the required field `threshold` of 52 triggers and 29 conditions ("Temperatur überschreitet
+  Schwelle"), with `above` / `below` / `between` / `outside` / `any` and a number or an entity as limit. A text field would
+  write something HA refuses, so:
+  - "+ Auslöser" and "+ Bedingung" show such a type grey with "Die Schwelle stellst du in Home Assistant ein."
+    (`BlockType.lock`, set by `needsThreshold`: required and without a default). Dragging an entity never offers one, since
+    `entityFit` only knows hand-made blocks, `event.received` and fixed actions.
+  - In a flow from HA the threshold reads in words ("über 20 °C", `utils/flow/threshold.ts`) and is only shown
+    (`BlockChip.lock`); under the block stand the same reason and "In HA bearbeiten" (`EntryHaLink`). A missing one is
+    the orange chip with the same lines. Everything else of the block can be changed as usual. An optional
+    threshold is not offered under "+ Option".
+  - A blueprint page has no such link: HA has no editor for a blueprint's flow.
+  - The editor takes the place of the lock: `editorOf` in `toDisplayFlow/fieldChips.ts`, then `needsThreshold` and
+    `FieldLock` go.
 - **Fields under `options`:** newer HA takes the fields of every hand-made trigger and condition (sun, zone, calendar,
   state …) beside the kind or under `options`. They are read and changed where they are (`placeOfFields` in
   `toDisplayFlow/optionsPlace.ts`). Mixed HA refuses them, they stay unknown; so does "Ausgelöst durch" with its IDs under

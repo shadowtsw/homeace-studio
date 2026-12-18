@@ -530,6 +530,18 @@ const ru: MessageSchema = {
       /** Added to these lines, except in a blueprint's own flow. */
       inHa: "Изменить можно в Home Assistant.",
     },
+    /** HA's threshold (0.17.0, G7): how it reads, and why HomeAce does not set it. */
+    threshold: {
+      above: "выше {value}",
+      below: "ниже {value}",
+      between: "от {from} до {to}",
+      outside: "вне диапазона от {from} до {to}",
+      any: "любое изменение",
+    },
+    /** A field HomeAce has no editor for: under the grey type in "+ Триггер" and under a block. */
+    lock: {
+      threshold: "Порог настраивается в Home Assistant.",
+    },
     scriptStart: {
       title: "Запустить скрипт без ожидания",
       hint: "Выполняет скрипт, но не ждёт его окончания: следующее действие начинается сразу. Чтобы ждать, добавьте скрипт через «Выполнить».",

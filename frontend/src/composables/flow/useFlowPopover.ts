@@ -1,10 +1,8 @@
 import { ref, watch, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import type {
   AddTarget,
-  BlockType,
   ChipEdit,
   ChoiceOption,
   ConfigPath,
@@ -14,10 +12,11 @@ import type {
   FlowChange,
 } from "@/types/editor";
 import { BLOCK_ACTION, blockChange } from "@/utils/flow/blockMenu";
-import { blockTypes, newBlock } from "@/utils/flow/blockTypes";
+import { newBlock } from "@/utils/flow/blockTypes";
 
 import { useBlockMenu } from "./useBlockMenu";
 import { useTriggerIdEdits } from "./useTriggerIdEdits";
+import { useTypePicker } from "./useTypePicker";
 
 /**
  * The open popover. Without `onPick` it edits the value at `edit.path`; menus (block menu, type
@@ -93,8 +92,7 @@ export function useFlowPopover({
   extras,
   flow,
 }: UseFlowPopoverOptions) {
-  const { t, te } = useI18n();
-  const flowTexts = useFlowTexts();
+  const { t } = useI18n();
   const openEdit = ref<OpenEdit | null>(null);
   const triggerIds = useTriggerIdEdits(flow);
   const blockMenu = useBlockMenu({
@@ -103,6 +101,7 @@ export function useFlowPopover({
     removeNote,
     extras,
   });
+  const typePicker = useTypePicker({ catalog, isTechnicalDetailsVisible });
   let nextKey = 1;
 
   function openEditor({ edit, anchor }: { edit: ChipEdit; anchor: HTMLElement }): void {
@@ -186,32 +185,7 @@ export function useFlowPopover({
 
   /** Hand-made types first, then everything HA describes; the search field finds the rest. */
   function openTypePicker({ target, anchor }: { target: AddTarget; anchor: HTMLElement }): void {
-    // The types, and how often each label occurs
-    const types = blockTypes({
-      section: target.section,
-      catalog: catalog.value,
-      titles: flowTexts.value.titles,
-    });
-    const labelCount = new Map<string, number>();
-    for (const type of types) labelCount.set(type.label, (labelCount.get(type.label) ?? 0) + 1);
-
-    // "Einschalten" exists for lights, switches and scripts alike; the kind tells them apart.
-    const kindOf = (key: string): string | undefined => {
-      const domain = key.split(".")[0] ?? "";
-      return te(`picker.kinds.${domain}`) ? t(`picker.kinds.${domain}`) : undefined;
-    };
-    const subOf = (type: BlockType): string | undefined => {
-      if (isTechnicalDetailsVisible.value) return type.key;
-      const isAmbiguous = (labelCount.get(type.label) ?? 0) > 1;
-
-      return isAmbiguous ? kindOf(type.key) : undefined;
-    };
-    const options = types.map((type, index) => ({
-      value: String(index),
-      label: type.label,
-      icon: type.icon,
-      sub: subOf(type),
-    }));
+    const { types, options } = typePicker.typesOf(target.section);
 
     // The chosen type goes to the end of the list
     openMenu({
@@ -224,7 +198,7 @@ export function useFlowPopover({
           return;
         }
         const type = types[Number(value)];
-        if (!type) return;
+        if (!type || type.lock) return;
 
         closeAndEmit({
           type: "insert",

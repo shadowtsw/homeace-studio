@@ -188,6 +188,11 @@ export function useFlowTexts(): ComputedRef<FlowTexts> {
     anyState: t("flow.anyState"),
     entity: t("flow.entity"),
     unknownEntity: t("flow.unknownEntity"),
+    threshold: {
+      one: ({ kind, value }) => t(`flow.threshold.${kind}`, { value }),
+      two: ({ kind, from, to }) => t(`flow.threshold.${kind}`, { from, to }),
+      any: t("flow.threshold.any"),
+    },
     triggerIds: {
       quoted: (text: string) => t("flow.triggerId.quoted", { text }),
       none: (id: string) => t("flow.triggerId.none", { id }),

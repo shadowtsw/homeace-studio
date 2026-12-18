@@ -11,6 +11,7 @@ import { asRecord } from "@/utils/record";
 
 import { isSameDuration } from "../duration";
 import { formatValue } from "../formatValue";
+import { isThresholdField, thresholdText } from "../threshold";
 import { editorForSelector, type BlockStates } from "../valueEditors";
 import type { Context, Raw } from "./context";
 import { statesText } from "./stateTexts";
@@ -34,16 +35,28 @@ function isDefault({ info, value }: FieldValue): boolean {
   return JSON.stringify(info.default) === JSON.stringify(value);
 }
 
+type EditorOptions = FieldValue & { states: BlockStates };
+
+/** The editor for the field's selector; none for a threshold, which is only shown (0.17.0, G7). */
+function editorOf({ info, value, states }: EditorOptions): ValueEditor | null {
+  if (isThresholdField(info)) return null;
+
+  return editorForSelector({ selector: info?.selector ?? null, value, states });
+}
+
+/** The chip says so, and the block says where the field is set. */
+const lockOf = (info: CatalogField | undefined): Pick<BlockChip, "lock"> =>
+  isThresholdField(info) ? { lock: "threshold" } : {};
+
 /** The editor of a described field, with HA's words for its options in the UI language. */
 function fieldEditor({
   info,
   value,
   states,
   context,
-}: FieldValue & { states: BlockStates; context: Context }): ValueEditor | null {
-  const selector = info?.selector ?? null;
-  const editor = editorForSelector({ selector, value, states });
-  const behavior = selector?.automation_behavior;
+}: EditorOptions & { context: Context }): ValueEditor | null {
+  const editor = editorOf({ info, value, states });
+  const behavior = info?.selector?.automation_behavior;
 
   if (editor?.type !== "choice" || !behavior) return editor;
 
@@ -63,6 +76,9 @@ type FieldTextOptions = FieldValue & { editor: ValueEditor | null; context: Cont
 function fieldText({ info, value, editor, context }: FieldTextOptions): string {
   const states = statesText({ value, editor, context });
   if (states !== null) return states;
+  if (isThresholdField(info)) {
+    return thresholdText({ value, entityNames: context.names, texts: context.texts });
+  }
 
   return formatValue({
     value,
@@ -107,7 +123,7 @@ export function fieldChips({
         }
       : undefined;
 
-    return [{ kind: "value", label, text, edit }];
+    return [{ kind: "value", label, text, edit, ...lockOf(info) }];
   });
 }
 
@@ -172,9 +188,13 @@ export function missingFields({
   return Object.entries(entry.fields).flatMap(([field, info]): BlockChip[] => {
     if (field in values || !needsValue(info)) return [];
 
-    const editor = editorForSelector({ selector: info.selector, value: undefined, states });
+    const editor = editorOf({ info, value: undefined, states });
     const title = info.name ?? field;
 
+    // Nothing to open, but still missing: HA refuses the block without its threshold
+    if (isThresholdField(info)) {
+      return [{ kind: "value", text: title, isMissing: true, ...lockOf(info) }];
+    }
     if (!editor) return [];
 
     return [
@@ -202,7 +222,7 @@ export function addableFields({
   return Object.entries(entry.fields).flatMap(([field, info]): ChipEdit[] => {
     if (field in values || info.required) return [];
 
-    const editor = editorForSelector({ selector: info.selector, value: undefined, states });
+    const editor = editorOf({ info, value: undefined, states });
 
     if (!editor) return [];
 

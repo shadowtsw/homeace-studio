@@ -75,6 +75,12 @@ export const FLOW_EVENT_LINES: InjectionKey<EventCheckLines> = Symbol("flowEvent
  */
 export const FLOW_TEMPLATES: InjectionKey<ComputedRef<string[]>> = Symbol("flowTemplates");
 
+/**
+ * HA's page of the open automation or script (0.17.0, G7): a block with a field only HA can set
+ * leads there. Not provided where HA has no editor for the flow (an own blueprint).
+ */
+export const FLOW_HA_PAGE: InjectionKey<ComputedRef<string | null>> = Symbol("flowHaPage");
+
 /** Fitting sections light up, the others step back, unless a list inside takes the entity. */
 export function dropClass(sign: DropSign | null | undefined): string {
   if (!sign) return "";

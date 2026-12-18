@@ -12,6 +12,7 @@ import { parsePath } from "../configPath";
 import { enabledStateOf } from "../enabledState";
 import type { FormatTexts } from "../formatValue";
 import type { AttributeText, StateText } from "../stateWords";
+import type { ThresholdTexts } from "../threshold";
 import { withKeptItem } from "./keptParts";
 import type { TriggerIdTexts } from "./triggerIds";
 
@@ -31,6 +32,8 @@ export type FlowTexts = FormatTexts & {
   entity: string;
   /** HA's "unknown entity", for device blocks whose entity HA does not have. */
   unknownEntity?: string;
+  /** HA's threshold in words (0.17.0, G7); without them it reads like any other value. */
+  threshold?: ThresholdTexts;
   /** The IDs of the triggers (0.17.0, G2); without them "Ausgelöst durch" names the IDs as before. */
   triggerIds?: TriggerIdTexts;
 };

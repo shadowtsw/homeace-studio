@@ -522,6 +522,18 @@ const en: MessageSchema = {
       /** Added to these lines, except in a blueprint's own flow. */
       inHa: "You can change it in Home Assistant.",
     },
+    /** HA's threshold (0.17.0, G7): how it reads, and why HomeAce does not set it. */
+    threshold: {
+      above: "above {value}",
+      below: "below {value}",
+      between: "between {from} and {to}",
+      outside: "outside {from} and {to}",
+      any: "any change",
+    },
+    /** A field HomeAce has no editor for: under the grey type in "+ Trigger" and under a block. */
+    lock: {
+      threshold: "You set the threshold in Home Assistant.",
+    },
     scriptStart: {
       title: "Start script without waiting",
       hint: "Runs the script but does not wait for it to finish: the next action starts at once. To wait, add the script with “Run”.",

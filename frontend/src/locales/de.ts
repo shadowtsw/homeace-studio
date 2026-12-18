@@ -534,6 +534,18 @@ export default {
       /** Added to these lines, except in a blueprint's own flow. */
       inHa: "Ändern geht in Home Assistant.",
     },
+    /** HA's threshold (0.17.0, G7): how it reads, and why HomeAce does not set it. */
+    threshold: {
+      above: "über {value}",
+      below: "unter {value}",
+      between: "zwischen {from} und {to}",
+      outside: "außerhalb von {from} bis {to}",
+      any: "jede Änderung",
+    },
+    /** A field HomeAce has no editor for: under the grey type in "+ Auslöser" and under a block. */
+    lock: {
+      threshold: "Die Schwelle stellst du in Home Assistant ein.",
+    },
     scriptStart: {
       title: "Skript starten, ohne zu warten",
       hint: "Führt das Skript aus, wartet aber nicht auf sein Ende: Die nächste Aktion startet sofort. Zum Warten das Skript als „Ausführen“ einfügen.",

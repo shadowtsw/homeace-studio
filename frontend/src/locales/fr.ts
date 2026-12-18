@@ -536,6 +536,18 @@ const fr: MessageSchema = {
       /** Added to these lines, except in a blueprint's own flow. */
       inHa: "La modification se fait dans Home Assistant.",
     },
+    /** HA's threshold (0.17.0, G7): how it reads, and why HomeAce does not set it. */
+    threshold: {
+      above: "au-dessus de {value}",
+      below: "en dessous de {value}",
+      between: "entre {from} et {to}",
+      outside: "hors de {from} à {to}",
+      any: "tout changement",
+    },
+    /** A field HomeAce has no editor for: under the grey type in "+ Déclencheur" and under a block. */
+    lock: {
+      threshold: "Le seuil se règle dans Home Assistant.",
+    },
     scriptStart: {
       title: "Démarrer le script sans attendre",
       hint: "Exécute le script sans attendre sa fin : l'action suivante démarre aussitôt. Pour attendre, ajoutez le script avec « Exécuter ».",

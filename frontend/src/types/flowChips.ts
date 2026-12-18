@@ -1,4 +1,4 @@
-import type { AttributeSource, ConfigPath, StateSource } from "./editor";
+import type { AttributeSource, ConfigPath, FieldLock, StateSource } from "./editor";
 
 /** The chips of a block and what clicking one edits; named in `editor.ts` as well. */
 
@@ -171,6 +171,8 @@ export type BlockChip = {
   isSentence?: boolean;
   /** It stands for a whole part of its block, given as one formula (0.17.0, G3). */
   whole?: WholePart;
+  /** HomeAce has no editor for this field yet (0.17.0, G7): only shown, with the reason below. */
+  lock?: FieldLock;
 };
 
 /** A part of a block that holds a mapping, for which HA also takes one formula. */

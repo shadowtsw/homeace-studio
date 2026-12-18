@@ -235,8 +235,21 @@ export type FlowChange =
   | { type: "remove"; listPath: ConfigPath; index: number }
   | { type: "toggle"; listPath: ConfigPath; index: number };
 
+/**
+ * Why HomeAce cannot set a field of HA's catalog (0.17.0, G7): `threshold` (above, below, between; a
+ * number or an entity) has no editor here yet.
+ */
+export type FieldLock = "threshold";
+
 /** A block type offered when adding: a catalog key ("zone.entered") or a hand-made kind ("delay"). */
-export type BlockType = { key: string; label: string; icon: string; isClassic: boolean };
+export type BlockType = {
+  key: string;
+  label: string;
+  icon: string;
+  isClassic: boolean;
+  /** It cannot do without such a field: listed in grey with the reason, not to be picked. */
+  lock?: FieldLock;
+};
 
 /** How a running flow reacts when it is started again (HA's `mode`). */
 export const FLOW_MODES = ["single", "restart", "queued", "parallel"] as const;
