@@ -72,13 +72,11 @@ const thresholdHint = computed(() =>
 
 const rawText = computed(() => JSON.stringify(props.block.raw, null, JSON_INDENT));
 
-/** Why a block is only shown: where it is changed, or why it cannot be. */
+/** Why a block, or a whole part of it, is only shown: where it is changed, or why it cannot be. */
 const readOnlyHints = computed((): string[] => {
   const { block } = props;
   if (block.readOnly === "device") return [t("flow.deviceHint")];
   if (block.readOnly === "templateAction") return [t("flow.templateActionHint")];
-  if (block.readOnly !== "wholePart") return [];
-
   return wholePartHints({ block, isOwnBlueprint: Boolean(marks?.isAuthoring) });
 });
 </script>

@@ -508,9 +508,11 @@ const en: MessageSchema = {
     },
     /** What no click replaces, and why (0.17.0, G3): formulas, ingredients, short forms. */
     kept: {
-      /** Under a block that is only shown: {parts} is "the target", "the data" or both. */
-      formula: "Read-only: a formula sets {parts}.",
-      input: "Read-only: the ingredient “{name}” sets {parts}.",
+      /** Under a block: {parts} is "the target", "the data" or both. The second two where nothing else of it can be changed. */
+      formula: "A formula sets {parts}.",
+      input: "The ingredient “{name}” sets {parts}.",
+      formulaOnly: "Read-only: a formula sets {parts}.",
+      inputOnly: "Read-only: the ingredient “{name}” sets {parts}.",
       target: "the target",
       data: "the data",
       options: "the options",
@@ -527,7 +529,7 @@ const en: MessageSchema = {
       above: "above {value}",
       below: "below {value}",
       between: "between {from} and {to}",
-      outside: "outside {from} and {to}",
+      outside: "outside {from} to {to}",
       any: "any change",
     },
     /** A field HomeAce has no editor for: under the grey type in "+ Trigger" and under a block. */

@@ -520,9 +520,11 @@ export default {
     },
     /** What no click replaces, and why (0.17.0, G3): formulas, ingredients, short forms. */
     kept: {
-      /** Under a block that is only shown: {parts} is "das Ziel", "die Daten" or both. */
-      formula: "Nur lesen: Eine Formel legt {parts} fest.",
-      input: "Nur lesen: Die Zutat „{name}“ legt {parts} fest.",
+      /** Under a block: {parts} is "das Ziel", "die Daten" or both. The second two where nothing else of it can be changed. */
+      formula: "Eine Formel legt {parts} fest.",
+      input: "Die Zutat „{name}“ legt {parts} fest.",
+      formulaOnly: "Nur lesen: Eine Formel legt {parts} fest.",
+      inputOnly: "Nur lesen: Die Zutat „{name}“ legt {parts} fest.",
       target: "das Ziel",
       data: "die Daten",
       options: "die Optionen",

@@ -150,7 +150,10 @@ export type BlockSection = "trigger" | "condition" | "action";
 /** Where a value sits in the config, e.g. ["actions", 2, "data", "brightness_pct"]. */
 export type ConfigPath = (string | number)[];
 
-/** Why a block is only shown (`DisplayBlock.readOnly`); each says so in a line of its own. */
+/**
+ * Why a block is only shown (`DisplayBlock.readOnly`); each says so in a line of its own.
+ * `wholePart`: formulas stand for whole parts of it, and nothing is left beside them to change.
+ */
 export type ReadOnlyReason = "device" | "templateAction" | "wholePart";
 
 /** A block as the flow view shows it; built from HA config by `toDisplayFlow`. */

@@ -516,9 +516,11 @@ const ru: MessageSchema = {
     },
     /** What no click replaces, and why (0.17.0, G3): formulas, ingredients, short forms. */
     kept: {
-      /** Under a block that is only shown: {parts} is "цель", "данные" or both. */
-      formula: "Только чтение: формула задаёт {parts}.",
-      input: "Только чтение: ингредиент «{name}» задаёт {parts}.",
+      /** Under a block: {parts} is "цель", "данные" or both. The second two where nothing else of it can be changed. */
+      formula: "Формула задаёт {parts}.",
+      input: "Ингредиент «{name}» задаёт {parts}.",
+      formulaOnly: "Только чтение: формула задаёт {parts}.",
+      inputOnly: "Только чтение: ингредиент «{name}» задаёт {parts}.",
       target: "цель",
       data: "данные",
       options: "параметры",

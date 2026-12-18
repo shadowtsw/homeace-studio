@@ -12,13 +12,13 @@ import {
   baseBlock,
   join,
   KEY_SEPARATOR,
-  keyIn,
   listBlocks,
   unlabeled,
   type BlockListOptions,
   type BlockOptions,
 } from "./context";
 import { deviceBlock, isDeviceAction } from "./devices";
+import { dataKeyOf } from "./keptParts";
 import { entityChip } from "./targetChips";
 import { actionTemplateOf, templateActionBlock } from "./templateAction";
 import { conditionBlock, conditionBlocks, groupOf, triggerBlocks } from "./triggers";
@@ -63,7 +63,7 @@ function actionBlock({ raw, id, context }: BlockOptions): DisplayBlock {
       section: "action",
       key: service,
       raw,
-      valuesKey: keyIn({ raw, keys: ["data", "data_template"] }),
+      valuesKey: dataKeyOf(raw),
       id,
       context,
     });

@@ -15,7 +15,7 @@ import { addableClassic, classicDefaults, missingChips, valueChips } from "./cla
 import { COMMON_KEYS } from "./commonKeys";
 import { baseBlock, KEY_SEPARATOR, type Context, type Raw } from "./context";
 import { addableFields, defaultChips, fieldChips, missingFields } from "./fieldChips";
-import { withWholeParts } from "./keptParts";
+import { ACTION_PARTS, withWholeParts } from "./keptParts";
 import { OPTIONS_KEY, type FieldPlace } from "./optionsPlace";
 import { stateSourceOf } from "./stateTexts";
 import { canHaveSeveralTargets, entityChip, missingTarget, targetChips } from "./targetChips";
@@ -61,6 +61,12 @@ const TRIGGER_DOMAINS: Record<string, string[]> = {
   zone: ["person", "device_tracker"],
   calendar: ["calendar"],
 };
+
+/** The parts of a trigger or condition that can be one formula. */
+const KIND_PARTS = [
+  { key: "target", part: "target" },
+  { key: OPTIONS_KEY, part: "options" },
+] as const;
 
 function catalogFor({
   section,
@@ -132,10 +138,9 @@ export function genericBlock({
   block.defaults = defaultChips({ ...fields, context, hasSeveralTargets });
   block.addable = addableFields(fields);
 
-  // A formula for the whole target or all fields: the block is only shown, so no click replaces it
-  const part = section === "action" ? "data" : "options";
-  const keys = [{ key: "target", part: "target" } as const, { key: valuesKey, part } as const];
-  return withWholeParts({ block, raw, keys, context });
+  // A formula for the whole target or all fields is only shown, so no click replaces it
+  const keys = section === "action" ? ACTION_PARTS : KIND_PARTS;
+  return withWholeParts({ block, raw, keys, path, context });
 }
 
 /**
@@ -225,8 +230,8 @@ export function classicBlock({
   block.defaults = section === "trigger" ? classicDefaults({ ...classic, fields }) : [];
   block.addable = addableClassic({ ...classic, fields: addable });
 
-  const keys = [{ key: OPTIONS_KEY, part: "options" } as const];
-  return place.id === id ? block : withWholeParts({ block, raw, keys, context });
+  if (place.id === id) return block;
+  return withWholeParts({ block, raw, keys: KIND_PARTS, path: parsePath(id), context });
 }
 
 /** The entity chip when the block has an entity; else one asking for it, if the kind needs one. */

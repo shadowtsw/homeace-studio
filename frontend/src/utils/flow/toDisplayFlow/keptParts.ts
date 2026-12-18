@@ -1,9 +1,9 @@
-import type { BlockChip, DisplayBlock, WholePart } from "@/types/editor";
+import type { BlockChip, ChipEdit, ConfigPath, DisplayBlock, WholePart } from "@/types/editor";
 import { asList } from "@/utils/list";
 import { isRecord } from "@/utils/record";
 
 import { enabledStateOf } from "../enabledState";
-import type { Context, Raw } from "./context";
+import { keyIn, type Context, type Raw } from "./context";
 
 /**
  * What HA takes in a form HomeAce cannot change: shown, and never replaced by a click (0.17.0, G3).
@@ -52,6 +52,19 @@ export function withKeptItem({
 /** The key of the config and the part it stands for ("data_template" is "data" as well). */
 type PartKey = { key: string; part: WholePart };
 
+/** The keys HA takes the fields of an action under, also both at once. */
+export const DATA_KEYS = ["data", "data_template"];
+
+/** Where an action has its fields: a mapping before a formula, when it has both (Session 110). */
+export const dataKeyOf = (raw: Raw): string =>
+  DATA_KEYS.find((key) => isRecord(raw[key])) ?? keyIn({ raw, keys: DATA_KEYS });
+
+/** The parts of an action that can be one formula. */
+export const ACTION_PARTS: readonly PartKey[] = [
+  { key: "target", part: "target" },
+  ...DATA_KEYS.map((key) => ({ key, part: "data" as const })),
+];
+
 /** The parts given as one formula instead of a mapping, each as a chip that shows it. */
 export function wholePartChips({
   raw,
@@ -75,22 +88,45 @@ export function wholePartChips({
 /** Shown as it is, without its editor. */
 export const shownOnly = ({ edit: _edit, ...chip }: BlockChip): BlockChip => chip;
 
-/**
- * The block as it is only shown when a whole part of it is a formula: which fields it has then is
- * known only when it runs. So nothing is asked for, offered or changed, and the formula stays.
- */
-export function withWholeParts({
-  block,
-  ...options
-}: {
+type WithWholePartsOptions = {
   block: DisplayBlock;
   raw: Raw;
   keys: readonly PartKey[];
+  /** Where the block stands in the config. */
+  path: ConfigPath;
   context: Context;
-}): DisplayBlock {
+};
+
+/**
+ * The block when a whole part of it is a formula: which values that part has is known only when it
+ * runs, so none of it is asked for, offered or at HA's default. The other parts stay as they are
+ * (owner's order 18.12.: the text of a message to `{{ ziele }}` can be changed). What is left to
+ * change decides whether the block is only shown.
+ */
+export function withWholeParts({ block, path, ...options }: WithWholePartsOptions): DisplayBlock {
   const whole = wholePartChips(options);
   if (whole.length === 0) return block;
 
-  const set = block.chips.filter((chip) => !chip.isMissing).map(shownOnly);
-  return { ...block, chips: [...set, ...whole], defaults: [], addable: [], readOnly: "wholePart" };
+  const parts = new Set(whole.map((chip) => chip.whole));
+  const locked = options.keys.filter(({ part }) => parts.has(part)).map(({ key }) => key);
+  const isTargetOnly = parts.size === 1 && parts.has("target");
+  /** A value a click would put into the formula; a field without an editor is never in the target. */
+  const isOpen = (edit: ChipEdit | undefined): boolean =>
+    edit ? !locked.includes(String(edit.path[path.length])) : isTargetOnly;
+
+  const open = block.chips.filter((chip) => !chip.isMissing || isOpen(chip.edit));
+  // A formula for the fields may name the entity as well: offered instead of asked for
+  const isInFields = (chip: BlockChip): boolean =>
+    parts.has("data") && chip.isMissing === true && chip.edit?.path[path.length] === "target";
+  const offered = open.filter(isInFields).flatMap((chip) => (chip.edit ? [chip.edit] : []));
+
+  const shown = {
+    ...block,
+    chips: [...open.filter((chip) => !isInFields(chip)), ...whole],
+    defaults: block.defaults.filter((chip) => isOpen(chip.edit)),
+    addable: [...offered, ...block.addable.filter(isOpen)],
+  };
+  const canChange =
+    shown.addable.length > 0 || [...shown.chips, ...shown.defaults].some((chip) => chip.edit);
+  return canChange ? shown : { ...shown, readOnly: "wholePart" };
 }

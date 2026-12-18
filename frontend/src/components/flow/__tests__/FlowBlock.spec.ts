@@ -149,8 +149,28 @@ describe("FlowBlock", () => {
     });
 
     expect(wrapper.text()).toContain(formula);
-    expect(wrapper.get("[data-read-only-hint]").text()).toBe("flow.kept.formula flow.kept.inHa");
+    expect(wrapper.get("[data-read-only-hint]").text()).toBe(
+      "flow.kept.formulaOnly flow.kept.inHa",
+    );
     expect(wrapper.findAll("button.flow-block-chip")).toHaveLength(0);
+  });
+
+  it("a formula for the target alone: the rest can be changed, and the line does not say read only", () => {
+    const { wrapper } = setup({
+      isEditable: true,
+      shown: {
+        ...block,
+        chips: [
+          ...block.chips,
+          { kind: "value", label: "Ziel", text: "{{ raum }}", whole: "target" },
+          { kind: "value", label: "Daten", text: "{{ a }}", whole: "data" },
+          { kind: "value", label: "Daten", text: "{{ b }}", whole: "data" },
+        ],
+      },
+    });
+
+    expect(wrapper.get("[data-read-only-hint]").text()).toBe("flow.kept.formula flow.kept.inHa");
+    expect(wrapper.findAll("button.flow-block-chip").length).toBeGreaterThan(0);
   });
 
   it("shows the formula of `enabled` in the quiet line, also where it is only read (G3)", () => {
