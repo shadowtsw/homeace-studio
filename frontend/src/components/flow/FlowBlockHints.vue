@@ -7,7 +7,7 @@
       {{ hint }}
     </p>
     <div v-if="isThresholdLocked" class="flow-block__lock" data-lock="threshold">
-      <p class="flow-block__hint">{{ t("flow.lock.threshold") }}</p>
+      <p class="flow-block__hint">{{ thresholdHint }}</p>
       <EntryHaLink v-if="haPage" :path="haPage" :is-view-only="false" />
     </div>
   </template>
@@ -51,7 +51,7 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
-const { wholePartHints } = useKeptTexts();
+const { fieldLockText, wholePartHints } = useKeptTexts();
 
 /** Provided by a blueprint page (0.17). */
 const marks = inject(RECIPE_MARKS, null);
@@ -64,6 +64,10 @@ const isThresholdLocked = computed(
   () =>
     props.block.readOnly === undefined &&
     props.block.chips.some((chip) => chip.lock === "threshold" && chip.input === undefined),
+);
+
+const thresholdHint = computed(() =>
+  fieldLockText({ lock: "threshold", isOwnBlueprint: Boolean(marks?.isAuthoring) }),
 );
 
 const rawText = computed(() => JSON.stringify(props.block.raw, null, JSON_INDENT));

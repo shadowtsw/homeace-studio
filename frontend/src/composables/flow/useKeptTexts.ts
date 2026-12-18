@@ -1,6 +1,6 @@
 import { useI18n } from "vue-i18n";
 
-import type { BlockChip, DisplayBlock } from "@/types/editor";
+import type { BlockChip, DisplayBlock, FieldLock } from "@/types/editor";
 import type { MenuLock } from "@/utils/flow/lockedParts";
 
 /**
@@ -18,6 +18,17 @@ export function useKeptTexts() {
   function lockText({ lock, isOwnBlueprint }: { lock: MenuLock; isOwnBlueprint: boolean }): string {
     if (lock.kind === "enabledInput") return t("flow.kept.enabledInput", { name: lock.name });
     return inHa(t(`flow.kept.${lock.kind}`), isOwnBlueprint);
+  }
+
+  /** Why a field without an editor is only shown, and a type that needs it stands grey (G7). */
+  function fieldLockText({
+    lock,
+    isOwnBlueprint,
+  }: {
+    lock: FieldLock;
+    isOwnBlueprint: boolean;
+  }): string {
+    return t(isOwnBlueprint ? `flow.lock.${lock}OwnBlueprint` : `flow.lock.${lock}`);
   }
 
   /** "das Ziel", "das Ziel und die Daten" */
@@ -46,5 +57,5 @@ export function useKeptTexts() {
     ];
   }
 
-  return { lockText, wholePartHints };
+  return { fieldLockText, lockText, wholePartHints };
 }

@@ -5,18 +5,27 @@ import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import type { BlockSection, BlockType, ChoiceOption, EditorCatalog } from "@/types/editor";
 import { blockTypes } from "@/utils/flow/blockTypes";
 
+import { useKeptTexts } from "./useKeptTexts";
+
 export type UseTypePickerOptions = {
   catalog: Ref<EditorCatalog | null>;
   isTechnicalDetailsVisible: Ref<boolean>;
+  /** The flow of an own blueprint, which Home Assistant has no editor for. */
+  isOwnBlueprint: () => boolean;
 };
 
 /**
  * What "+ Auslöser", "+ Bedingung" and "+ Aktion" offer, for `useFlowPopover`: the hand-made types
  * first, then everything HA describes. A type HomeAce cannot set up stands grey with the reason.
  */
-export function useTypePicker({ catalog, isTechnicalDetailsVisible }: UseTypePickerOptions) {
+export function useTypePicker({
+  catalog,
+  isTechnicalDetailsVisible,
+  isOwnBlueprint,
+}: UseTypePickerOptions) {
   const { t, te } = useI18n();
   const flowTexts = useFlowTexts();
+  const { fieldLockText } = useKeptTexts();
 
   /** "Einschalten" exists for lights, switches and scripts alike; the kind tells them apart. */
   function kindOf(key: string): string | undefined {
@@ -35,8 +44,11 @@ export function useTypePicker({ catalog, isTechnicalDetailsVisible }: UseTypePic
     for (const type of types) labelCount.set(type.label, (labelCount.get(type.label) ?? 0) + 1);
 
     const second = (type: BlockType): Partial<ChoiceOption> => {
-      if (type.lock)
-        return { isDisabled: true, sub: t(`flow.lock.${type.lock}`), isSubPlain: true };
+      const { lock } = type;
+      if (lock) {
+        const sub = fieldLockText({ lock, isOwnBlueprint: isOwnBlueprint() });
+        return { isDisabled: true, sub, isSubPlain: true };
+      }
       if (isTechnicalDetailsVisible.value) return { sub: type.key };
 
       const isAmbiguous = (labelCount.get(type.label) ?? 0) > 1;

@@ -541,6 +541,7 @@ const ru: MessageSchema = {
     /** A field HomeAce has no editor for: under the grey type in "+ Триггер" and under a block. */
     lock: {
       threshold: "Порог настраивается в Home Assistant.",
+      thresholdOwnBlueprint: "Порог пока нельзя изменить здесь.",
     },
     scriptStart: {
       title: "Запустить скрипт без ожидания",

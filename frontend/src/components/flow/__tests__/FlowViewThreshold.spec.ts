@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { computed, defineComponent, h, provide, ref } from "vue";
 import { createI18n } from "vue-i18n";
 
+import type { BlockExtras } from "@/composables/flow/useFlowPopover";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import de from "@/locales/de";
 import { haWindow } from "@/services/iconPacksService";
@@ -12,6 +13,7 @@ import type { EditorCatalog, FlowChange } from "@/types/editor";
 import { applyFlowChange } from "@/utils/flow/flowChanges";
 import { toDisplayFlow } from "@/utils/flow/toDisplayFlow";
 
+import { RECIPE_MARKS, type RecipeMarks } from "../../blueprints/recipe/recipeMarks";
 import { FLOW_HA_PAGE } from "../flowEditing";
 import FlowView from "../FlowView.vue";
 
@@ -35,6 +37,7 @@ Element.prototype.scrollIntoView ??= () => undefined;
 type Config = Record<string, unknown>;
 
 const REASON = "Die Schwelle stellst du in Home Assistant ein.";
+const REASON_OWN = "Die Schwelle lässt sich hier noch nicht ändern.";
 const HA_PAGE = "/config/automation/edit/17";
 const catalog = {
   triggers: {
@@ -65,10 +68,30 @@ const ABOVE_20 = {
   threshold: { type: "above", value: { number: 20, unit_of_measurement: "°C" } },
 };
 
+/** What the page of an own blueprint hands to its flow (RecipeView, useOwnSlots). */
+const OWN_MARKS: RecipeMarks = {
+  marked: ref(null),
+  currentBlock: ref(null),
+  pick: () => undefined,
+  nameOf: (key) => key,
+  isAuthoring: true,
+};
+const OWN_EXTRAS: BlockExtras = {
+  options: () => [],
+  pick: () => undefined,
+  addOptions: () => [],
+  addPick: () => undefined,
+};
+
 /** The flow view on a config that takes every change, as the editor store does with its draft. */
 function setup(
   start: Config,
-  { isEditable = true, isTechnical = false, haPage = HA_PAGE as string | null } = {},
+  {
+    isEditable = true,
+    isTechnical = false,
+    haPage = HA_PAGE as string | null,
+    isOwnBlueprint = false,
+  } = {},
 ) {
   const config = ref<Config>(start);
   const sent: FlowChange[] = [];
@@ -77,6 +100,7 @@ function setup(
       FLOW_HA_PAGE,
       computed(() => haPage),
     );
+    if (isOwnBlueprint) provide(RECIPE_MARKS, OWN_MARKS);
     const texts = useFlowTexts();
     const flow = computed(() =>
       toDisplayFlow({
@@ -102,6 +126,7 @@ function setup(
         isTechnicalDetailsVisible: isTechnical,
         catalog,
         areaId: null,
+        blockExtras: isOwnBlueprint ? OWN_EXTRAS : undefined,
         onChange: (change: FlowChange) => {
           sent.push(change);
           config.value = applyFlowChange({ config: config.value, change });
@@ -177,6 +202,21 @@ describe("HA's threshold in the flow view (0.17.0, G7)", () => {
 
     expect(wrapper.get("[data-lock='threshold']").text()).toBe(REASON);
     expect(wrapper.find("[data-lock='threshold'] a").exists()).toBe(false);
+  });
+
+  it("does not send to Home Assistant from an own blueprint, which has no editor there", async () => {
+    const { wrapper } = setup(
+      { triggers: [crossed(ABOVE_20)], actions: [] },
+      { haPage: null, isOwnBlueprint: true },
+    );
+    expect(wrapper.get("[data-lock='threshold']").text()).toBe(REASON_OWN);
+
+    await wrapper.get("[data-drop-section='trigger'] .add-block-button").trigger("click");
+    const locked = wrapper
+      .findAll(".choice-list__item")
+      .filter((item) => item.find("small").exists());
+    expect(locked.map((item) => item.find("small").text())).toEqual([REASON_OWN]);
+    expect(wrapper.text()).not.toContain(REASON);
   });
 
   it("says nothing in a flow that is only read", () => {

@@ -545,6 +545,8 @@ export default {
     /** A field HomeAce has no editor for: under the grey type in "+ Auslöser" and under a block. */
     lock: {
       threshold: "Die Schwelle stellst du in Home Assistant ein.",
+      /** In an own blueprint: Home Assistant has no editor for it. */
+      thresholdOwnBlueprint: "Die Schwelle lässt sich hier noch nicht ändern.",
     },
     scriptStart: {
       title: "Skript starten, ohne zu warten",

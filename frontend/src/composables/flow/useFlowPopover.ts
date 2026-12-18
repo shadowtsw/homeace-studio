@@ -101,7 +101,11 @@ export function useFlowPopover({
     removeNote,
     extras,
   });
-  const typePicker = useTypePicker({ catalog, isTechnicalDetailsVisible });
+  const typePicker = useTypePicker({
+    catalog,
+    isTechnicalDetailsVisible,
+    isOwnBlueprint: () => extras?.value !== undefined,
+  });
   let nextKey = 1;
 
   function openEditor({ edit, anchor }: { edit: ChipEdit; anchor: HTMLElement }): void {

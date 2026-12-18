@@ -547,6 +547,7 @@ const fr: MessageSchema = {
     /** A field HomeAce has no editor for: under the grey type in "+ Déclencheur" and under a block. */
     lock: {
       threshold: "Le seuil se règle dans Home Assistant.",
+      thresholdOwnBlueprint: "Le seuil ne peut pas encore être modifié ici.",
     },
     scriptStart: {
       title: "Démarrer le script sans attendre",

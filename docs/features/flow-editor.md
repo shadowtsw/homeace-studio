@@ -150,7 +150,8 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
     (`BlockChip.lock`); under the block stand the same reason and "In HA bearbeiten" (`EntryHaLink`). A missing one is
     the orange chip with the same lines. Everything else of the block can be changed as usual. An optional
     threshold is not offered under "+ Option".
-  - A blueprint page has no such link: HA has no editor for a blueprint's flow.
+  - In an own blueprint both places say "Die Schwelle lässt sich hier noch nicht ändern." and there is no link: HA has
+    no editor for a blueprint's flow (`fieldLockText` in `useKeptTexts.ts`).
   - The editor takes the place of the lock: `editorOf` in `toDisplayFlow/fieldChips.ts`, then `needsThreshold` and
     `FieldLock` go.
 - **Fields under `options`:** newer HA takes the fields of every hand-made trigger and condition (sun, zone, calendar,

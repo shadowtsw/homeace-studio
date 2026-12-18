@@ -533,6 +533,7 @@ const en: MessageSchema = {
     /** A field HomeAce has no editor for: under the grey type in "+ Trigger" and under a block. */
     lock: {
       threshold: "You set the threshold in Home Assistant.",
+      thresholdOwnBlueprint: "The threshold cannot be changed here yet.",
     },
     scriptStart: {
       title: "Start script without waiting",

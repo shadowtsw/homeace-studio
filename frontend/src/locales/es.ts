@@ -545,6 +545,7 @@ const es: MessageSchema = {
     /** A field HomeAce has no editor for: under the grey type in "+ Desencadenante" and under a block. */
     lock: {
       threshold: "El umbral se ajusta en Home Assistant.",
+      thresholdOwnBlueprint: "El umbral todavía no se puede cambiar aquí.",
     },
     scriptStart: {
       title: "Iniciar script sin esperar",
