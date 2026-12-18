@@ -175,6 +175,35 @@ describe("'Ausgelöst durch' in the flow view (0.17.0, G2)", () => {
     ]);
   });
 
+  it("counts an ID still standing in 'Andere ID …' on 'Übernehmen' (Session 108, finding 1)", async () => {
+    const { chip, button, sent, wrapper } = setup(flurlicht());
+
+    await chip("conditions.0.id").trigger("click");
+    await wrapper.find("[data-trigger-id-other]").setValue(" nacht ");
+    await button("Übernehmen")?.trigger("click");
+
+    expect(sent).toEqual([
+      { type: "set", path: ["conditions", 0, "id"], value: ["flur_aus", "nacht"] },
+    ]);
+    expect(wrapper.find(".chip-editor").exists()).toBe(false);
+  });
+
+  it("applies on Enter once the field for another ID is empty, as the value window does", async () => {
+    const { chip, sent, wrapper } = setup(flurlicht());
+
+    await chip("conditions.0.id").trigger("click");
+    // Found anew each time: the stubbed teleport draws the window again on every change
+    const other = () => wrapper.find("[data-trigger-id-other]");
+    await other().setValue("nacht");
+    await other().trigger("keydown", { key: "Enter" });
+    expect(sent).toEqual([]);
+    await other().trigger("keydown", { key: "Enter" });
+
+    expect(sent).toEqual([
+      { type: "set", path: ["conditions", 0, "id"], value: ["flur_aus", "nacht"] },
+    ]);
+  });
+
   it("shows a trigger's ID also where the flow is only read, without opening anything", () => {
     const { chip, wrapper } = setup(flurlicht(), { isEditable: false });
 

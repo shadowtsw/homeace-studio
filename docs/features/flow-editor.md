@@ -685,8 +685,9 @@ recipe (`utils/blueprints/recipePlaces.ts`, still named by `recipeFlow.ts`).
   second line „ID „x““ or, for a trigger without one, „bekommt die ID „Flur Bewegung · on““ (a
   trigger's number that a condition asks for already counts as its ID). Several at once. Below:
   rows for chosen IDs no trigger has („Kein Auslöser hat diese ID“, to take away), and „Andere ID …“
-  to type one (YAML, formulas). "Übernehmen" writes the IDs and gives every picked trigger without
-  one its ID in the same step; "Verwerfen" takes both back. The IDs given flash (`flashElement`).
+  to type one (YAML, formulas); what still stands in that field counts on "Übernehmen", Enter adds it
+  or applies when it is empty, as in the value window (`v-model:typed`). "Übernehmen" writes the
+  IDs and gives every picked trigger without one its ID in the same step; "Verwerfen" takes both back. The IDs given flash (`flashElement`).
 - **The ID it gets:** HomeAce's form „Name · Wert“ like Fund 18 (`ownTriggerId`), free among every
   trigger ID and every ID a condition asks for, with " 2", " 3" … (`freeTriggerId`). Name: the
   trigger's one entity as its sentence names it (an event entity by its device, `idNameOf`, as Fund

@@ -1,4 +1,4 @@
-import { computed, reactive, ref } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type { ChipEdit, DurationKind } from "@/types/editor";
@@ -10,6 +10,9 @@ import { startValueOf } from "@/utils/flow/editValue";
 export type DurationDirection = "none" | "before" | "after";
 
 const ALL_PARTS = ["days", "hours", "minutes", "seconds", "milliseconds"] as const;
+
+/** The amount in each field of a duration. */
+export type DurationParts = Record<(typeof ALL_PARTS)[number], number>;
 
 const PLUS = "+";
 const MINUS = "−";
@@ -23,7 +26,7 @@ export function useDurationInput({ edit }: { edit: ChipEdit }) {
 
   // The duration now, in the fields the editor has
   const start = splitDuration({ value: startValueOf(edit), hasDays: kind.hasDays });
-  const duration = reactive({
+  const duration = ref<DurationParts>({
     days: start?.days ?? 0,
     hours: start?.hours ?? 0,
     minutes: start?.minutes ?? 0,
@@ -35,7 +38,7 @@ export function useDurationInput({ edit }: { edit: ChipEdit }) {
       (part !== "days" || kind.hasDays === true) &&
       (part !== "milliseconds" || kind.hasMilliseconds === true),
   );
-  const isZero = ALL_PARTS.every((part) => duration[part] === 0);
+  const isZero = ALL_PARTS.every((part) => duration.value[part] === 0);
 
   const direction = ref<DurationDirection>(startDirection());
   /** "Kein Versatz": the fields stay where they are, but count for nothing. */
@@ -68,12 +71,12 @@ export function useDurationInput({ edit }: { edit: ChipEdit }) {
 
   /** What the fields hold, to tell whether the user changed anything; an emptied field is zero. */
   function durationState(): unknown[] {
-    return [direction.value, ...ALL_PARTS.map((part) => duration[part] || 0)];
+    return [direction.value, ...ALL_PARTS.map((part) => duration.value[part] || 0)];
   }
 
   function durationValue(): unknown {
     const amount = (part: (typeof ALL_PARTS)[number]): number =>
-      isDurationOff.value ? 0 : duration[part] || 0;
+      isDurationOff.value ? 0 : duration.value[part] || 0;
 
     return joinDuration({
       days: amount("days"),

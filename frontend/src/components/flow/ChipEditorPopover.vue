@@ -49,10 +49,13 @@
       <!-- "Ausgelöst durch": the triggers by their sentences, or another ID (0.17.0, G2) -->
       <TriggerIdChoices
         v-else-if="isTriggerIds"
+        v-model:typed="typed"
         class="chip-editor__fill"
         :options="listOptions ?? []"
         :selected="selected"
         @pick="pick"
+        @add="addTyped"
+        @enter="enterTyped"
       />
 
       <ChoiceList
@@ -64,28 +67,16 @@
         @pick="pick"
       />
 
-      <template v-else-if="editor.type === 'duration'">
-        <SegmentedControl
-          v-if="directions.length > 0"
-          v-model="direction"
-          class="chip-editor__direction"
-          :options="directions"
-          :label="edit.title"
-        />
-        <div class="chip-editor__duration">
-          <label v-for="part in durationParts" :key="part">
-            <input
-              v-model.number="duration[part]"
-              class="field-input"
-              type="number"
-              min="0"
-              :disabled="isDurationOff"
-              @keydown.enter="applyInput"
-            />
-            <span>{{ t(`flow.units.${part}`) }}</span>
-          </label>
-        </div>
-      </template>
+      <DurationFields
+        v-else-if="editor.type === 'duration'"
+        v-model:duration="duration"
+        v-model:direction="direction"
+        :parts="durationParts"
+        :directions="directions"
+        :label="edit.title"
+        :is-off="isDurationOff"
+        @enter="applyInput"
+      />
 
       <ValuesEditor
         v-else-if="editor.type === 'values'"
@@ -193,6 +184,7 @@ import { shownUnit } from "@/utils/timeUnit";
 import ChipEditorButtons from "./ChipEditorButtons.vue";
 import ChipEditorSuggestions from "./ChipEditorSuggestions.vue";
 import ChoiceList from "./ChoiceList.vue";
+import DurationFields from "./DurationFields.vue";
 import EntityPicker from "./EntityPicker.vue";
 import FormulaEditor from "./FormulaEditor.vue";
 import RowsEditor from "./RowsEditor.vue";
@@ -443,31 +435,10 @@ onMounted(async () => {
   font-weight: 600;
 }
 
-/* One column per field: three, or four with days. */
-.chip-editor__duration {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 8px;
-}
-
-.chip-editor__direction,
 .chip-editor__variants {
   justify-self: start;
   align-self: flex-start;
   max-width: 100%;
-}
-
-.chip-editor__duration input:disabled {
-  opacity: 0.45;
-}
-
-.chip-editor__duration label {
-  display: grid;
-  gap: 3px;
-  color: var(--muted);
-  font-size: 12px;
-  text-align: center;
 }
 
 .chip-editor__area {
