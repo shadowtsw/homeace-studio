@@ -1,5 +1,6 @@
 // Clicks through a flow the way a user does (ui-check.mjs): every value opened and applied untouched, every block moved,
 // switched off, duplicated and deleted, every kind of block added. Each edit is discarded, so HA sees none of them.
+// A grey line is right when its reason stands below it and a click on it changes nothing.
 
 /**
  * Runs inside the page with the flow open; it is sent there as text, so it uses nothing from outside itself.
@@ -60,6 +61,17 @@ export async function clickThroughFlow({ isAddingTypes }) {
     await settle();
   }
 
+  /** Presses a line of the menu or picker: one that can act must change the flow, a grey one must not. */
+  async function pressLine(line, { name, problem }) {
+    const isLocked = line.disabled;
+    const hasReason = Boolean(line.querySelector("small")?.textContent.trim());
+    await press(line);
+
+    if (!isLocked && !saveBar()) problems.push(problem);
+    if (isLocked && !hasReason) problems.push(`${name} is grey without a reason`);
+    if (isLocked && saveBar()) problems.push(`${name} is grey, but a click changed the flow`);
+  }
+
   async function closePopover() {
     const closeButton = popover()?.querySelector(".popover-close");
     if (closeButton) await press(closeButton);
@@ -98,8 +110,8 @@ export async function clickThroughFlow({ isAddingTypes }) {
 
     // Moving needs a neighbour, and a block is either on or off
     if (entry) {
-      await press(entry);
-      if (!saveBar()) problems.push(`${icon} of "${title}" (${id}) does nothing`);
+      const name = `${icon} of "${title}" (${id})`;
+      await pressLine(entry, { name, problem: `${name} does nothing` });
     }
     await discard();
   }
@@ -114,8 +126,8 @@ export async function clickThroughFlow({ isAddingTypes }) {
 
       for (const [position, name] of names.entries()) {
         await openPicker();
-        await press(popoverItems()[position]);
-        if (!saveBar()) problems.push(`"${name}" cannot be added`);
+        const line = popoverItems()[position];
+        await pressLine(line, { name: `"${name}"`, problem: `"${name}" cannot be added` });
         await discard();
       }
     }
