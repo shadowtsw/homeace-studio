@@ -159,7 +159,7 @@ describe("how a row says what is missing, and what HomeAce suggested", () => {
   afterEach(() => document.body.replaceChildren());
 
   it("is grey like the tile until the first 'In HA anlegen' outlined it", async () => {
-    const { wrapper, fillStore } = setup();
+    const { wrapper } = setup();
     expect(rowOf(wrapper, "lamp").text()).toContain("fehlt noch");
     expect(wrapper.find(".fill-ingredients__sub--warn").exists()).toBe(false);
     expect(wrapper.find(".fill-ingredients__icon--warn").exists()).toBe(false);
