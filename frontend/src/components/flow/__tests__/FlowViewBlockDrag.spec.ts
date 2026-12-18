@@ -32,7 +32,15 @@ const catalog = { triggers: {}, conditions: {}, actions: {} } as unknown as Edit
 
 const texts = {
   titles: { if: "Wenn / Dann", delay: "Warten", state_condition: "Zustand ist" },
-  labels: { if: "Wenn", thenBranch: "Dann", elseBranch: "Sonst", state: "ist" },
+  labels: {
+    if: "Wenn",
+    thenBranch: "Dann",
+    elseBranch: "Sonst",
+    state: "ist",
+    option: "Option",
+    optionConditions: "Bedingungen",
+    optionActions: "Aktionen",
+  },
   choices: {},
   entity: "Entität",
 } as unknown as FlowTexts;
@@ -228,6 +236,50 @@ describe("„Verschieben nach …“ in the block menu (F1)", () => {
         type: "moveTo",
         from: { listPath: ["actions", 0, "then"], index: 0 },
         to: { listPath: ["actions", 1, "then"], index: 1 },
+      },
+    ]);
+  });
+});
+
+describe("dragging a block into an option of Auswählen (0.17.0, Fund 40)", () => {
+  const FLOW = [ifThen("a", [{ delay: 1 }]), { choose: [{ conditions: [], sequence: [] }] }];
+  /** One of the two lists of the option: its conditions or its actions. */
+  const list = (wrapper: ReturnType<typeof setup>["wrapper"], section: string) =>
+    wrapper.find(`[data-block-id="actions.1"] .flow-branches__list[data-branch-list="${section}"]`);
+
+  it("puts a condition into the option's conditions, never into its actions", async () => {
+    const { wrapper, grab, over, release, changes } = setup(FLOW);
+    await grab("actions.0.if.0");
+
+    expect(await over(list(wrapper, "action"))).toBe(false);
+    expect(await over(list(wrapper, "condition"))).toBe(true);
+    expect(session.status.value?.text).toContain("verschieben nach „Option 1 · Bedingungen“");
+    expect(list(wrapper, "condition").classes()).toContain("flow-block__branch--drop");
+
+    await release();
+    expect(changes()).toEqual([
+      {
+        type: "moveTo",
+        from: { listPath: ["actions", 0, "if"], index: 0 },
+        to: { listPath: ["actions", 1, "choose", 0, "conditions"], index: 0 },
+      },
+    ]);
+  });
+
+  it("puts a step into the option's actions, never into its conditions", async () => {
+    const { wrapper, grab, over, release, changes } = setup(FLOW);
+    await grab("actions.0.then.0");
+
+    expect(await over(list(wrapper, "condition"))).toBe(false);
+    expect(await over(list(wrapper, "action"))).toBe(true);
+    expect(session.status.value?.text).toContain("verschieben nach „Option 1 · Aktionen“");
+
+    await release();
+    expect(changes()).toEqual([
+      {
+        type: "moveTo",
+        from: { listPath: ["actions", 0, "then"], index: 0 },
+        to: { listPath: ["actions", 1, "choose", 0, "sequence"], index: 0 },
       },
     ]);
   });

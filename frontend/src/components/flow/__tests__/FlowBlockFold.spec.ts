@@ -88,6 +88,8 @@ function setup(shown: DisplayBlock = ifThen, watched: string[] = []) {
     describingId,
     describe,
     stopDescribing,
+    addBranch: () => undefined,
+    openBranchMenu: () => undefined,
   };
   const folds = effectScope().run(() =>
     useFlowFolds({ flowId: ref("automation.lichtschalter"), flow: ref(flow) }),
@@ -133,6 +135,19 @@ describe("FlowBlock folding (Fund 16)", () => {
     expect(wrapper.get("[data-fold-missing]").text()).toBe("Wert fehlt");
     // The head says it is folded, so a drag resting on it can open it
     expect(wrapper.get(".flow-block__head").attributes("data-folded-block")).toBe("actions.0");
+  });
+
+  it("offers „+ Sonst“ only while the block is open (Fund 39)", async () => {
+    const { wrapper } = setup({
+      ...ifThen,
+      branchAdds: [{ kind: "fallback", path: ["actions", 0, "else"] }],
+    });
+    expect(wrapper.findAll("[data-branch-add]").map((button) => button.text())).toEqual([
+      de.flow.branch.addFallback,
+    ]);
+
+    await wrapper.get("[data-fold-toggle]").trigger("click");
+    expect(wrapper.find("[data-branch-add]").exists()).toBe(false);
   });
 
   it("has no arrow on a block without branches", () => {

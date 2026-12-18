@@ -1,14 +1,6 @@
 <template>
-  <button
-    v-if="editing?.isEditable.value"
-    type="button"
-    class="add-block-button"
-    @click="
-      (event: MouseEvent) =>
-        editing?.openTypePicker({ target, anchor: event.currentTarget as HTMLElement })
-    "
-  >
-    <span class="mdi mdi-plus" /> {{ t(`flow.add.${target.section}`) }}
+  <button v-if="editing?.isEditable.value" type="button" class="add-block-button" @click="onClick">
+    <span class="mdi mdi-plus" /> {{ label ?? (target ? t(`flow.add.${target.section}`) : "") }}
   </button>
 </template>
 
@@ -20,11 +12,23 @@ import type { AddTarget } from "@/types/editor";
 
 import { FLOW_EDITING } from "./flowEditing";
 
-/** "+ Auslöser", "+ Bedingung" or "+ Aktion" at the end of a list; opens the type picker. */
-defineProps<{ target: AddTarget }>();
+/**
+ * "+ Auslöser", "+ Bedingung" or "+ Aktion" at the end of a list opens the type picker. With a
+ * `label` and no `target` it only says "add" ("+ Option 2", "+ Sonst", 0.17.0, Fund 39).
+ */
+const props = defineProps<{ target?: AddTarget; label?: string }>();
+const emit = defineEmits<{ add: [] }>();
 
 const { t } = useI18n();
 const editing = inject(FLOW_EDITING, null);
+
+function onClick(event: MouseEvent): void {
+  if (!props.target) {
+    emit("add");
+    return;
+  }
+  editing?.openTypePicker({ target: props.target, anchor: event.currentTarget as HTMLElement });
+}
 </script>
 
 <style scoped>

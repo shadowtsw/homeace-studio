@@ -139,12 +139,9 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
     const entity = drag.dragged.value;
     if (!element || !entity) return null;
 
-    // A choose option shows two lists: its actions win, its conditions take what is no action
-    const { dropKey, dropAlt } = element.dataset;
-    const target = [dropKey, dropAlt]
-      .map((key) => targetOf(key ?? null))
-      .find((item) => item !== undefined && fits({ entity, target: item }));
-    return target ? { element, target } : null;
+    // Each list is its own element, also the conditions and the actions of an option (Fund 40)
+    const target = targetOf(element.dataset.dropKey ?? null);
+    return target && fits({ entity, target }) ? { element, target } : null;
   }
 
   /** The section under the pointer ("Wenn", "Dann" …), also where no list takes the entity. */

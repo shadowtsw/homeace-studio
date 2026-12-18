@@ -672,6 +672,19 @@ const en: MessageSchema = {
       describePlaceholder: "Note briefly what happens here",
       describeTooLong: "At most {max} characters, now {count}. Enter takes it once it is shorter.",
     },
+    branch: {
+      menuLabel: "Menu of “{name}”",
+      addOption: "Option {number}",
+      addFallback: "Else",
+      removeWith: "With {count} block inside. | With {count} blocks inside.",
+      removeLast:
+        "One option stays: without an option, “Choose” picks nothing. The block’s own ⋮ deletes all of it.",
+      alwaysOption: "No condition: Home Assistant always takes this option.",
+      alwaysOptionBlocks:
+        "No condition: Home Assistant always takes this option. What comes after it never runs.",
+      alwaysIf: "No condition: “Then” always runs.",
+      alwaysIfElse: "No condition: “Then” always runs, “Else” never.",
+    },
     move: {
       title: "Move “{name}”",
       atEnd: "To the end of …",
@@ -904,6 +917,8 @@ const en: MessageSchema = {
       thenBranch: "Then",
       else: "Else",
       option: "Option",
+      optionConditions: "Conditions",
+      optionActions: "Actions",
       default: "Else",
       count: "Count",
       while: "while",

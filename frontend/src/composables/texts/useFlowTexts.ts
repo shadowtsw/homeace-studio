@@ -76,6 +76,8 @@ const LABEL_KEYS = [
   "thenBranch",
   "else",
   "option",
+  "optionConditions",
+  "optionActions",
   "default",
   "count",
   "while",

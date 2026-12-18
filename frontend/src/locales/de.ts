@@ -686,6 +686,19 @@ export default {
       describeTooLong:
         "Höchstens {max} Zeichen, jetzt {count}. Enter übernimmt erst, wenn es kürzer ist.",
     },
+    branch: {
+      menuLabel: "Menü von „{name}“",
+      addOption: "Option {number}",
+      addFallback: "Sonst",
+      removeWith: "Mit {count} Baustein darin. | Mit {count} Bausteinen darin.",
+      removeLast:
+        "Eine Option bleibt: ohne Option wählt „Auswählen“ nichts aus. Den ganzen Baustein löscht sein ⋮.",
+      alwaysOption: "Keine Bedingung: Home Assistant nimmt diese Option immer.",
+      alwaysOptionBlocks:
+        "Keine Bedingung: Home Assistant nimmt diese Option immer. Was danach kommt, läuft nie.",
+      alwaysIf: "Keine Bedingung: „Dann“ läuft immer.",
+      alwaysIfElse: "Keine Bedingung: „Dann“ läuft immer, „Sonst“ nie.",
+    },
     move: {
       title: "„{name}“ verschieben",
       atEnd: "Ans Ende von …",
@@ -920,6 +933,8 @@ export default {
       thenBranch: "Dann",
       else: "Sonst",
       option: "Option",
+      optionConditions: "Bedingungen",
+      optionActions: "Aktionen",
       default: "Sonst",
       count: "Anzahl",
       while: "solange",
@@ -3618,7 +3633,7 @@ export default {
       passed: "Erfüllt",
       passedWas: "Erfüllt: war „{value}“",
       passedWith: "Erfüllt: war „{value}“ (verlangt: {wanted})",
-      option: "Möglichkeit {number} genommen",
+      option: "Option {number} genommen",
       branchThen: "„Dann“ genommen",
       branchElse: "„Sonst“ genommen",
       failed: "Nicht erfüllt. Hier endet dieser Teil.",

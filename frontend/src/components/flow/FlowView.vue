@@ -73,19 +73,7 @@
     </template>
 
     <!-- Where a dragged block would go: a line between two blocks -->
-    <Teleport to="body">
-      <div
-        v-if="blockDrop.line.value"
-        class="flow-insert-line"
-        aria-hidden="true"
-        data-insert-line
-        :style="{
-          left: `${blockDrop.line.value.left}px`,
-          top: `${blockDrop.line.value.top}px`,
-          width: `${blockDrop.line.value.width}px`,
-        }"
-      />
-    </Teleport>
+    <FlowInsertLine :line="blockDrop.line.value" />
 
     <ChipEditorPopover
       v-if="openEdit"
@@ -118,13 +106,13 @@ import { useFlowDrops } from "@/composables/dragDrop/useFlowDrops";
 import { useFlowEntityDrop } from "@/composables/dragDrop/useFlowEntityDrop";
 import { useBlockDescription } from "@/composables/flow/useBlockDescription";
 import { useEventCheckLines } from "@/composables/flow/useEventCheckLines";
+import { useFlowBranches } from "@/composables/flow/useFlowBranches";
 import { useFlowFolds } from "@/composables/flow/useFlowFolds";
 import { useFlowPopover, type BlockExtras } from "@/composables/flow/useFlowPopover";
 import { useFlowSections } from "@/composables/flow/useFlowSections";
 import {
   FLOW_MODES,
   type ConfigPath,
-  type DisplayBlock,
   type DisplayFlow,
   type EditorCatalog,
   type FlowChange,
@@ -140,6 +128,7 @@ import type { BlockRunState } from "@/utils/runs/runStates";
 import AddBlockButton from "./AddBlockButton.vue";
 import ChipEditorPopover from "./ChipEditorPopover.vue";
 import FlowBlock from "./FlowBlock.vue";
+import FlowInsertLine from "./FlowInsertLine.vue";
 import {
   dropClass,
   FLOW_EDITING,
@@ -185,8 +174,8 @@ const props = defineProps<{
    * it, read-only, with "eigener Wert dieser Automation" instead of "legt die Blueprint fest".
    */
   ownMode?: string | null;
-  /** A line under "Löschen" in the block menu (an own blueprint: ingredients that leave with it). */
-  removeNote?: (block: DisplayBlock) => string | null;
+  /** A line under "Löschen" of a block or branch (own blueprint: ingredients that leave with it). */
+  removeNote?: (part: { id: string }) => string | null;
   /** More lines of the block menu and the type picker (an own blueprint, 0.17-Fund 15). */
   blockExtras?: BlockExtras;
   /** The step a blueprint page points at: the folded steps around it are open while it is. */
@@ -282,6 +271,12 @@ const blockDrop = useFlowBlockDrop({
     sections.value.find((item) => item.add.section === section)?.title ?? section,
 });
 const drops = useFlowDrops({ entityDrop, blockDrop });
+// Options and "Sonst" of "Auswählen" and "Wenn / Dann" (0.17.0, Fund 39)
+const branches = useFlowBranches({
+  openMenu,
+  emitChange: closeAndEmit,
+  removeNote: toRef(props, "removeNote"),
+});
 const { sections, dropSigns } = useFlowSections({
   flow,
   kind: toRef(props, "kind"),
@@ -309,6 +304,8 @@ provide(FLOW_EDITING, {
   describingId,
   describe,
   stopDescribing,
+  addBranch: branches.addBranch,
+  openBranchMenu: branches.openBranchMenu,
 });
 provide(FLOW_FOLDS, folds);
 // The line under an event trigger, its link to check one more value through the menu (Fund 29)

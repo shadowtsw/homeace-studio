@@ -76,6 +76,8 @@ function setup({
     describingId: ref(null),
     describe: () => undefined,
     stopDescribing: () => undefined,
+    addBranch: () => undefined,
+    openBranchMenu: () => undefined,
   };
   const wrapper = mount(FlowBlock, {
     props: { block: shown, isTechnicalDetailsVisible },

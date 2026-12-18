@@ -683,6 +683,19 @@ const ru: MessageSchema = {
       describeTooLong:
         "Не больше {max} символов, сейчас {count}. Enter примет, когда станет короче.",
     },
+    branch: {
+      menuLabel: "Меню «{name}»",
+      addOption: "Вариант {number}",
+      addFallback: "Иначе",
+      removeWith: "Внутри {count} блок. | Внутри {count} блока. | Внутри {count} блоков.",
+      removeLast:
+        "Один вариант остаётся: без вариантов «Выбор» ничего не выбирает. Весь блок удаляет его ⋮.",
+      alwaysOption: "Нет условия: Home Assistant всегда берёт этот вариант.",
+      alwaysOptionBlocks:
+        "Нет условия: Home Assistant всегда берёт этот вариант. Всё, что после него, никогда не выполняется.",
+      alwaysIf: "Нет условия: «То» выполняется всегда.",
+      alwaysIfElse: "Нет условия: «То» выполняется всегда, «Иначе» никогда.",
+    },
     move: {
       title: "Переместить «{name}»",
       atEnd: "В конец …",
@@ -913,6 +926,8 @@ const ru: MessageSchema = {
       thenBranch: "То",
       else: "Иначе",
       option: "Вариант",
+      optionConditions: "Условия",
+      optionActions: "Действия",
       default: "Иначе",
       count: "Количество",
       while: "пока",

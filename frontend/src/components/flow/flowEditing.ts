@@ -2,6 +2,7 @@ import type { ComputedRef, InjectionKey, Ref } from "vue";
 
 import type { DropSign } from "@/composables/dragDrop/useFlowEntityDrop";
 import type { EventCheckLines } from "@/composables/flow/useEventCheckLines";
+import type { FlowBranches } from "@/composables/flow/useFlowBranches";
 import type { FlowFolds } from "@/composables/flow/useFlowFolds";
 import type { AddTarget, ChipEdit, DisplayBlock } from "@/types/editor";
 import type { BlockRunState } from "@/utils/runs/runStates";
@@ -35,6 +36,10 @@ export type FlowEditing = {
   describe: (options: { block: DisplayBlock; text: string }) => void;
   /** Leaves the description field without a change. */
   stopDescribing: () => void;
+  /** "+ Option N" / "+ Sonst" of "Auswählen" and "Wenn / Dann" (0.17.0, Fund 39). */
+  addBranch: FlowBranches["addBranch"];
+  /** The ⋮ at the head of an option or "Sonst": move, copy, remove (0.17.0, Fund 39). */
+  openBranchMenu: FlowBranches["openBranchMenu"];
 };
 
 export const FLOW_EDITING: InjectionKey<FlowEditing> = Symbol("flowEditing");

@@ -304,35 +304,11 @@
       class="flow-block__raw"
       >{{ rawText }}</pre>
 
-    <div
-      v-for="(branch, index) in shownBranches"
-      :key="index"
-      class="flow-block__branch"
-      :class="{
-        'flow-block__branch--open': isOpenFor(branch),
-        'flow-block__branch--drop': dropKeysOf(branch).includes(editing?.dropHoverKey.value ?? ''),
-      }"
-      :data-drop-key="dropKeysOf(branch)[0]"
-      :data-drop-alt="dropKeysOf(branch)[1]"
-    >
-      <div v-if="branch.label" class="flow-block__branch-label">{{ branch.label }}</div>
-      <FlowBlock
-        v-for="child in branch.blocks"
-        :key="child.id"
-        :block="child"
-        :is-technical-details-visible="isTechnicalDetailsVisible"
-      />
-      <p v-if="branch.blocks.length === 0 && !editing?.isEditable.value" class="flow-block__hint">
-        {{ t("flow.emptyBranch") }}
-      </p>
-      <div v-if="branch.add.length > 0" class="flow-block__adds">
-        <AddBlockButton
-          v-for="target in branch.add"
-          :key="target.listPath.join('.')"
-          :target="target"
-        />
-      </div>
-    </div>
+    <FlowBlockBranches
+      v-if="!isFolded"
+      :block="block"
+      :is-technical-details-visible="isTechnicalDetailsVisible"
+    />
   </div>
 </template>
 
@@ -343,13 +319,12 @@ import { useI18n } from "vue-i18n";
 import InlineNameInput from "@/components/common/InlineNameInput.vue";
 import { runStatusTone } from "@/composables/texts/useRunTexts";
 import { DESCRIPTION_MAX_LENGTH } from "@/core/flow/descriptions";
-import type { BlockChip, DisplayBlock, DisplayBranch, ReadOnlyReason } from "@/types/editor";
-import { dropKey } from "@/utils/flow/dropTargets";
+import type { BlockChip, DisplayBlock, ReadOnlyReason } from "@/types/editor";
 import { foldMarks, foldSummary, isFoldable as canFold } from "@/utils/flow/foldState";
 import { isScriptStartBlock } from "@/utils/flow/scriptStart";
 
-import AddBlockButton from "./AddBlockButton.vue";
 import EventCheckLine from "./EventCheckLine.vue";
+import FlowBlockBranches from "./FlowBlockBranches.vue";
 import FlowBlockChip from "./FlowBlockChip.vue";
 import FlowBlockRunNote from "./FlowBlockRunNote.vue";
 import { RECIPE_MARKS } from "../blueprints/recipe/recipeMarks";
@@ -362,23 +337,6 @@ const READ_ONLY_HINTS: Record<ReadOnlyReason, string> = {
   device: "flow.deviceHint",
   templateAction: "flow.templateActionHint",
 };
-
-/**
- * The lists of a branch that take a dropped entity, the one of the block's own kind first ("dann" /
- * "sonst" of a Wenn, the actions of a choose option), then the others (a Wenn's conditions, the
- * triggers a wait is for, the conditions of a choose option).
- */
-function dropKeysOf(branch: DisplayBranch): string[] {
-  const own = branch.add.filter((item) => item.section === props.block.section);
-  const others = branch.add.filter((item) => item.section !== props.block.section);
-
-  return [...own, ...others].map(dropKey);
-}
-
-/** Takes the dragged entity as something else than its section would, so it is marked. */
-function isOpenFor(branch: DisplayBranch): boolean {
-  return dropKeysOf(branch).some((key) => editing?.dropOpenKeys.value.has(key));
-}
 
 const props = defineProps<{
   block: DisplayBlock;
@@ -410,7 +368,6 @@ const isDescribing = computed(() => editing?.describingId.value === props.block.
 const triggerThings = inject(FLOW_TRIGGER_THINGS, null);
 /** Folded, the chips give way to the one line; the branches are hidden. */
 const shownChips = computed(() => (isFolded.value ? [] : props.block.chips));
-const shownBranches = computed(() => (isFolded.value ? [] : props.block.branches));
 
 /**
  * "Wenn / Dann · Ereignistyp ist 1_short_release → Licht hell + 2 weitere" (dummy 88). A block with
@@ -565,12 +522,6 @@ function openMenu(event: MouseEvent): void {
   .flow-block__menu {
     opacity: 1;
   }
-}
-
-.flow-block__adds {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
 }
 
 .flow-block--disabled {
@@ -754,35 +705,6 @@ function openMenu(event: MouseEvent): void {
   font: 12px/1.45 var(--font-mono);
 }
 
-/* Takes the dragged entity although its section may not: a condition inside "Dann". */
-.flow-block__branch--open {
-  border-radius: 10px;
-  outline: 2px dashed var(--accent);
-  outline-offset: 3px;
-}
-
-.flow-block__branch--drop {
-  border-radius: 10px;
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-  background: var(--accent-soft);
-}
-
-.flow-block__branch {
-  display: grid;
-  gap: 6px;
-  margin-left: 14px;
-  padding-left: 14px;
-  border-left: 2px solid var(--line);
-}
-
-.flow-block__branch-label {
-  color: var(--faint);
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-}
 /* Blueprint places (0.17 scene A2): dashed until filled, the marked ingredient in the accent */
 .flow-block__place {
   display: inline-flex;

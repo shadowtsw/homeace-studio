@@ -692,6 +692,19 @@ const fr: MessageSchema = {
       describeTooLong:
         "{max} caractères au plus, actuellement {count}. Entrée valide dès que c’est plus court.",
     },
+    branch: {
+      menuLabel: "Menu de « {name} »",
+      addOption: "Option {number}",
+      addFallback: "Sinon",
+      removeWith: "Avec {count} bloc dedans. | Avec {count} blocs dedans.",
+      removeLast:
+        "Une option reste : sans option, « Choisir » ne choisit rien. Le ⋮ du bloc le supprime en entier.",
+      alwaysOption: "Aucune condition : Home Assistant prend toujours cette option.",
+      alwaysOptionBlocks:
+        "Aucune condition : Home Assistant prend toujours cette option. Ce qui suit ne s’exécute jamais.",
+      alwaysIf: "Aucune condition : « Alors » s’exécute toujours.",
+      alwaysIfElse: "Aucune condition : « Alors » s’exécute toujours, « Sinon » jamais.",
+    },
     move: {
       title: "Déplacer « {name} »",
       atEnd: "À la fin de …",
@@ -924,6 +937,8 @@ const fr: MessageSchema = {
       thenBranch: "Alors",
       else: "Sinon",
       option: "Option",
+      optionConditions: "Conditions",
+      optionActions: "Actions",
       default: "Sinon",
       count: "Nombre",
       while: "tant que",

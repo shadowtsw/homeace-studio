@@ -683,6 +683,19 @@ const es: MessageSchema = {
       describeTooLong:
         "Como máximo {max} caracteres, ahora {count}. Intro lo acepta cuando sea más corto.",
     },
+    branch: {
+      menuLabel: "Menú de «{name}»",
+      addOption: "Opción {number}",
+      addFallback: "Si no",
+      removeWith: "Con {count} bloque dentro. | Con {count} bloques dentro.",
+      removeLast:
+        "Una opción se queda: sin opción, «Elegir» no elige nada. El ⋮ del bloque lo elimina entero.",
+      alwaysOption: "Sin condición: Home Assistant siempre toma esta opción.",
+      alwaysOptionBlocks:
+        "Sin condición: Home Assistant siempre toma esta opción. Lo que viene después nunca se ejecuta.",
+      alwaysIf: "Sin condición: «Entonces» siempre se ejecuta.",
+      alwaysIfElse: "Sin condición: «Entonces» siempre se ejecuta, «Si no» nunca.",
+    },
     move: {
       title: "Mover «{name}»",
       atEnd: "Al final de …",
@@ -915,6 +928,8 @@ const es: MessageSchema = {
       thenBranch: "Entonces",
       else: "Si no",
       option: "Opción",
+      optionConditions: "Condiciones",
+      optionActions: "Acciones",
       default: "Si no",
       count: "Número",
       while: "mientras",
