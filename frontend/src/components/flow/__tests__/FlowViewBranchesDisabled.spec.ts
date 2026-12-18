@@ -63,9 +63,9 @@ function displayOf(actions: unknown[]) {
   return { flow, display: toDisplayFlow({ flow, catalog, texts }) };
 }
 
-function notesOf(actions: unknown[]) {
+function mountFlow(actions: unknown[]) {
   const { flow, display } = displayOf(actions);
-  const wrapper = mount(FlowView, {
+  return mount(FlowView, {
     props: {
       entityId: flow.entityId,
       flow: display,
@@ -83,8 +83,12 @@ function notesOf(actions: unknown[]) {
     },
     attachTo: document.body,
   });
-  return wrapper.findAll("[data-branch-always]").map((note) => note.text());
 }
+
+const notesOf = (actions: unknown[]) =>
+  mountFlow(actions)
+    .findAll("[data-branch-always]")
+    .map((note) => note.text());
 
 const said = (key: keyof typeof de.flow.branch, lead: keyof typeof de.flow.branch): string =>
   de.flow.branch[key].replace("{lead}", de.flow.branch[lead]);
@@ -161,5 +165,24 @@ describe("the folded head with only disabled conditions (counter-review G3)", ()
     );
     // oxlint-disable-next-line unicorn/no-thenable
     expect(emptyListNotesIn(blockOf({ if: [SUN], then: [inner] }))).toHaveLength(1);
+  });
+
+  it("says nothing of a loop folded under a block that is disabled (Session 108, finding 10)", async () => {
+    const inner = { repeat: { while: [], sequence: [] } };
+    const around = (extra: object) => [
+      // oxlint-disable-next-line unicorn/no-thenable
+      { ...extra, if: [SUN], then: [{ if: [SUN], then: [inner] }, inner] },
+    ];
+    const marksOf = async (extra: object) => {
+      localStorage.clear();
+      setActivePinia(createPinia());
+      const wrapper = mountFlow(around(extra));
+      for (const id of ["actions.0.then.0", "actions.0.then.1"])
+        await wrapper.get(`[data-block-id="${id}"] [data-fold-toggle]`).trigger("click");
+      return wrapper.findAll("[data-fold-note]").map((mark) => mark.text());
+    };
+
+    expect(await marksOf({})).toEqual([de.flow.fold.alwaysWhile, de.flow.fold.alwaysWhile]);
+    expect(await marksOf({ enabled: false })).toEqual([]);
   });
 });

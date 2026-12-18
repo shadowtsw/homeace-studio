@@ -2334,6 +2334,8 @@ const fr: MessageSchema = {
         showEverywhere: "Afficher partout",
         others: "Ne convient pas vraiment",
         showOthers: "Afficher aussi ce qui ne convient pas",
+        othersWhyPlain:
+          "Home Assistant ne les classe pas parmi ce qui convient, mais vous pouvez quand même les choisir.",
         othersWhy:
           "On cherche {word}. Home Assistant ne les classe pas ainsi, mais vous pouvez quand même les choisir.",
         othersWhyMany:
@@ -2756,6 +2758,10 @@ const fr: MessageSchema = {
       weather: "météos",
       remote: "télécommandes",
       entity: "entités",
+      device: "appareils",
+      area: "pièces",
+      floor: "étages",
+      label: "étiquettes",
     },
     thingCount: {
       binary_sensor: "{count} capteur tout-ou-rien | {count} capteurs tout-ou-rien",

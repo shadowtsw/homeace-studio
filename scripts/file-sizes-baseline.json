@@ -132,7 +132,7 @@
     "frontend/src/utils/blueprints/fillCandidates.ts": 362,
     "frontend/src/utils/blueprints/recipeFlow.ts": 331,
     "frontend/src/utils/flow/entityBlocks.ts": 596,
-    "frontend/src/utils/flow/foldState.ts": 330,
+    "frontend/src/utils/flow/foldState.ts": 318,
     "frontend/src/utils/flow/formatValue.ts": 318,
     "frontend/src/utils/flow/toDisplayFlow/classicChips.ts": 498,
     "frontend/src/utils/flow/valueEditors.ts": 613,

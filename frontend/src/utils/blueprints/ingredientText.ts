@@ -35,6 +35,8 @@ export const SELECTOR_WORDS = [
 ] as const;
 
 const WORDS: ReadonlySet<string> = new Set(SELECTOR_WORDS);
+/** Kinds with a word for several of them ("Geräte", `blueprints.things.*`). */
+const LIST_WORDS: ReadonlySet<string> = new Set(["entity", "device", "area", "floor", "label"]);
 
 /**
  * Things with a word of their own (`blueprints.thing.*`): domain → device classes that have one; the
@@ -125,17 +127,17 @@ export function thingKeyOf({
 }
 
 /**
- * "ein Bewegungsmelder" instead of "eine Entität": a single entity field whose filters all name the
- * same domain (and device class); "Lampen" for a field of several (by domain only). Null when a
- * single field allows more than one kind of thing.
+ * "ein Bewegungsmelder" instead of "eine Entität": an entity field whose filters all name the same
+ * domain (and device class); "Lampen" for a field of several (by domain only). Null when the field
+ * allows more than one kind of thing, so that only "Entität" or "Gerät" would be left to say.
  */
-function thingWordKey(ingredient: Ingredient): string | null {
+export function thingWordKey(ingredient: Ingredient): string | null {
   const { selector } = ingredient;
   if (selector.kind !== "entity") return null;
   const { entities } = readThingFilter(selector);
-  if (isMultiple(selector)) return thingListKey({ domain: oneDomainOf(entities) });
   const domain = oneDomainOf(entities);
   if (!domain) return null;
+  if (isMultiple(selector)) return THING_WORDS.has(domain) ? thingListKey({ domain }) : null;
   const deviceClasses = new Set(entities.flatMap((filter) => filter.deviceClasses));
   const isOneClass =
     deviceClasses.size === 1 && entities.every((filter) => filter.deviceClasses.length > 0);
@@ -145,12 +147,13 @@ function thingWordKey(ingredient: Ingredient): string | null {
 
 /**
  * The locale key of what an ingredient takes ("ein Bewegungsmelder", "eine Entität", "eine Zahl",
- * "eigene Schritte").
+ * "eigene Schritte"; "Geräte" for a field of several).
  */
 export function selectorWordKey(ingredient: Ingredient): string {
   const thing = thingWordKey(ingredient);
   if (thing) return thing;
-  const kind = ingredient.selector.kind;
+  const { kind } = ingredient.selector;
+  if (LIST_WORDS.has(kind) && isMultiple(ingredient.selector)) return `blueprints.things.${kind}`;
   if (WORDS.has(kind)) return `blueprints.selector.${kind}`;
   return ingredient.field === FIELD_KIND.yaml
     ? "blueprints.selector.object"

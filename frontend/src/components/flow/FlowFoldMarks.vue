@@ -19,19 +19,23 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, inject } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type { DisplayBlock } from "@/types/editor";
 import { type AlwaysNote, emptyListNotesIn, noteLeadKey } from "@/utils/flow/branchNotes";
-import { foldMarks } from "@/utils/flow/foldState";
+import { foldMarks } from "@/utils/flow/foldMarks";
+
+import { FLOW_IN_DISABLED } from "./flowEditing";
 
 /** What a folded block keeps visible at its head: a value missing, an entity gone, an empty list. */
 const props = defineProps<{ block: DisplayBlock }>();
 
 const { t } = useI18n();
 const marks = computed(() => foldMarks(props.block));
-const notes = computed(() => emptyListNotesIn(props.block));
+/** Under a disabled block nothing runs, so no mark says what would: as unfolded (finding 10). */
+const isAboveOff = inject(FLOW_IN_DISABLED, null);
+const notes = computed(() => (isAboveOff?.value ? [] : emptyListNotesIn(props.block)));
 
 /** The short mark; a list with only disabled conditions is not called empty. */
 const markKey = (note: AlwaysNote): string =>

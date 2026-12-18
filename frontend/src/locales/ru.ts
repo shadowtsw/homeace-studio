@@ -2311,6 +2311,7 @@ const ru: MessageSchema = {
         showEverywhere: "Показать везде",
         others: "На самом деле не подходит",
         showOthers: "Показать и то, что не подходит",
+        othersWhyPlain: "Home Assistant не считает эти подходящими, но выбрать их всё равно можно.",
         othersWhy: "Нужно: {word}. Home Assistant ведёт эти иначе, но выбрать их всё равно можно.",
         othersWhyMany:
           "Нужно: {word}. Home Assistant ведёт эти иначе, но выбрать их всё равно можно.",
@@ -2725,6 +2726,10 @@ const ru: MessageSchema = {
       weather: "прогнозы погоды",
       remote: "пульты",
       entity: "сущности",
+      device: "устройства",
+      area: "пространства",
+      floor: "этажи",
+      label: "метки",
     },
     thingCount: {
       binary_sensor:

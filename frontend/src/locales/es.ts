@@ -2302,6 +2302,8 @@ const es: MessageSchema = {
         showEverywhere: "Mostrar en todas partes",
         others: "En realidad no encaja",
         showOthers: "Mostrar también lo que no encaja",
+        othersWhyPlain:
+          "Home Assistant no las considera adecuadas, pero puedes elegirlas igualmente.",
         othersWhy:
           "Se busca {word}. Home Assistant no las trata así, pero puedes elegirlas igualmente.",
         othersWhyMany:
@@ -2718,6 +2720,10 @@ const es: MessageSchema = {
       weather: "pronósticos del tiempo",
       remote: "mandos a distancia",
       entity: "entidades",
+      device: "dispositivos",
+      area: "áreas",
+      floor: "plantas",
+      label: "etiquetas",
     },
     thingCount: {
       binary_sensor: "{count} sensor de encendido/apagado | {count} sensores de encendido/apagado",

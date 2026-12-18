@@ -19,7 +19,7 @@ saves the whole config back to HA. No YAML in the UI.
 | The line where a dragged block would go (flow and a place's own steps) | `components/flow/FlowInsertLine.vue` |
 | New automation / script (name + folder) | `components/flow/NewFlowDialog.vue` |
 | What FlowView provides to nested blocks | `components/flow/flowEditing.ts` (`FLOW_EDITING`, `FLOW_RUN_STATES`, `FLOW_FOLDS`) |
-| Folding blocks with branches: state per entry, following the user's changes, a run, a shown place and a resting drag open them | `composables/flow/useFlowFolds.ts`, kept in `stores/flowFoldsStore.ts` (preference `flowFolded`); the one line and the marks in `utils/flow/foldState.ts` |
+| Folding blocks with branches: state per entry, following the user's changes, a run, a shown place and a resting drag open them | `composables/flow/useFlowFolds.ts`, kept in `stores/flowFoldsStore.ts` (preference `flowFolded`); the one line in `utils/flow/foldState.ts`, the marks in `utils/flow/foldMarks.ts` |
 | A block's description (HA's `alias`) typed in its head | `composables/flow/useBlockDescription.ts`, `components/common/InlineNameInput.vue` (`limit`, `isClearable`); the limit and the backend's check in `core/flow/descriptions.ts` |
 | Config → display blocks | `utils/flow/toDisplayFlow/`: `index.ts` (entry), `triggers.ts` (triggers, conditions), `actions.ts` (actions, loops, waits), `blocks.ts` (generic, classic, unknown), `devices.ts` (device blocks), `templateAction.ts` (an action named by a template), `mqtt.ts`, `targetChips.ts`, `fieldChips.ts` (what HA describes), `classicChips.ts` (hand-made blocks), `stateTexts.ts`, `context.ts` |
 | Which editor a value gets | `utils/flow/valueEditors.ts` (`editorForSelector`, `classicFieldEditor`) |
@@ -299,7 +299,7 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   Bedingung" / "Nichts Aktives darin" (`AlwaysNote.isActiveOnly`, the lead words are the parameter
   `{lead}` of the texts, `noteLeadKey`). A disabled block, or one under a disabled block
   (`FLOW_IN_DISABLED`, provided by `FlowBlockBranches`), shows no hint at all, HA skips it; the folded
-  head leaves out disabled blocks too, and for a list with only disabled conditions it says
+  head leaves out disabled blocks too and shows no such mark under one, and for a list with only disabled conditions it says
   "Schleife ohne aktive Bedingung" / "Nichts aktiv: …" (`flow.fold.*Active`). The dry run counts a
   `while` with only disabled conditions as one without (`repeatReason`) and gives it its own reason code `repeatWhileEmpty` instead of
   `repeatTimes`. **Measured in the lab, 18.12.2026, on HA 2026.12.2 and 2025.8.0, the same in both**
@@ -333,7 +333,9 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   <entity> Attribut Ereignistyp ist …". A state condition on an attribute then drops its title and the
   word "Attribut"; any other condition keeps its title and only loses the entity. The condition's own
   description always wins. Matching is by the entities' shown names.
-  A value missing or an entity gone inside stays at the head ("Wert fehlt", `foldMarks`). Read-only flows
+  A value missing inside stays at the head ("Wert fehlt"), and so does something used that is not there
+  any more ("Benutzt, was es nicht mehr gibt": an entity, or an ID no trigger has, Session 108,
+  finding 11); `utils/flow/foldMarks.ts`. Read-only flows
   fold too, and so do the blueprint flow, the filling in and the steps of a place (`SlotLane`, its own
   key `<flow>#<place>`, kept by the step's place in the steps: `useFlowFolds` option `idPrefix`).
 - **Kept** per entry and device (preference `flowFolded`, scope `device`, owner 14.12. F3), by the
@@ -711,10 +713,12 @@ recipe (`utils/blueprints/recipePlaces.ts`, still named by `recipeFlow.ts`).
   trigger ID and every ID a condition asks for, with " 2", " 3" … (`freeTriggerId`). Name: the
   trigger's one entity as its sentence names it (an event entity by its device, `idNameOf`, as Fund
   18 does), else its kind as HA writes it ("time", "sun", "zone" of "zone.entered"). Value, as HA
-  writes it: `to` of a state, "above X below Y" of a numeric state, `at` of a time (not a helper's),
-  `event` of sun, Home Assistant and zone, `event_type` of an event, the one kind of "Ereignis
-  empfangen", `type` of a device trigger, else what follows the domain of a catalog kind; a formula
-  or several values leave it out (then the name alone).
+  writes it: `to` of a state, "above X below Y" of a numeric state (with its decimals; a limit given
+  by an entity is left out, `ENTITY_ID` tells them apart), `at` of a time (not a helper's), `event`
+  of sun, Home Assistant, zone, calendar and geolocation, `update_type` of a notification,
+  `event_type` of an event, the one kind of "Ereignis empfangen", `type` of a device trigger, else
+  what follows the domain of a catalog kind; a formula or several values leave it out (then the name
+  alone).
 - **A formula that reads the ID** (`trigger.id == '0'`; Session 108, finding 7): a picked trigger without
   an ID loses its number, and formulas are never rewritten. The choice says so once such a trigger is
   picked, before "Übernehmen": „Eine Formel liest die ID: dort bleibt „0“ stehen.“, the line the

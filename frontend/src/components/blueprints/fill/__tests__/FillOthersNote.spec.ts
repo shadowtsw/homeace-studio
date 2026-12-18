@@ -8,12 +8,12 @@ import de from "@/locales/de";
 
 import FillOthersNote from "../FillOthersNote.vue";
 
-const field = (options: Record<string, unknown>) =>
+const field = (options: Record<string, unknown>, kind = "entity") =>
   ({
     key: "k",
     name: "K",
     description: "",
-    selector: { kind: "entity", options },
+    selector: { kind, options },
     field: "thing",
     role: "required",
     section: null,
@@ -38,5 +38,18 @@ describe("FillOthersNote (0.17-Fund 44)", () => {
     expect(textOf(field({ multiple: true, filter: { domain: "light" } }))).toBe(
       "Gesucht sind Lampen. Diese hier führt Home Assistant nicht so, auswählen geht trotzdem.",
     );
+  });
+
+  it("leaves out what is asked for where only „Gerät“ or „Entität“ would be left (Session 108, finding 9)", () => {
+    const plain = "Diese hier führt Home Assistant nicht als passend, auswählen geht trotzdem.";
+    const several = { filter: { domain: ["light", "switch"] } };
+
+    expect(textOf(field({ filter: { integration: "hue" } }, "device"))).toBe(plain);
+    expect(textOf(field({ multiple: true, filter: { integration: "hue" } }, "device"))).toBe(plain);
+    expect(textOf(field(several))).toBe(plain);
+    expect(textOf(field({ ...several, multiple: true }))).toBe(plain);
+    expect(textOf(field({ filter: { integration: "hue" } }))).toBe(plain);
+    expect(textOf(field({ entity: { domain: "light" } }, "area"))).toBe(plain);
+    expect(textOf(field({ entity: { domain: "light" } }, "target"))).toBe(plain);
   });
 });

@@ -627,7 +627,9 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   other way round, "Ist schon in …", and a row the home does not know. Under the heading "Passt
   eigentlich nicht" a quiet line gives the reason (`FillOthersNote.vue`: "Gesucht ist ein
   Bewegungsmelder. Diese hier führt Home Assistant nicht so, auswählen geht trotzdem."; "Gesucht
-  sind Lampen. …" for a field of several; the word is `selectorWordKey`).
+  sind Lampen. …" for a field of several; the word is `thingWordKey`). Where only "Entität" or
+  "Gerät" would be left to say (several domains, only an integration, a field for devices or areas)
+  it is just "Diese hier führt Home Assistant nicht als passend, auswählen geht trotzdem."
 - **A blueprint onto a folder (0.17-Fund 4, dummy A3 version 38).** A usable row of `BlueprintList`
   drags as `DRAG_KIND.blueprint` by its key. A folder of the navigation lights like for entries and
   says "Loslassen: in „…“ ausfüllen"; the drop opens the blueprint and fills it in like

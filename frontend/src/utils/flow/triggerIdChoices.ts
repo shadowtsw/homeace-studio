@@ -1,3 +1,4 @@
+import { ENTITY_ID } from "@/core/entityId";
 import type {
   ChoiceOption,
   ConfigPath,
@@ -47,6 +48,9 @@ const VALUE_FIELD: Record<string, string> = {
   sun: "event",
   homeassistant: "event",
   zone: "event",
+  calendar: "event",
+  geo_location: "event",
+  persistent_notification: "update_type",
   event: "event_type",
   device: "type",
 };
@@ -69,8 +73,8 @@ function valuePart(raw: Record<string, unknown>, kind: string): string | null {
   if (kind === "numeric_state") {
     const limits = LIMITS.flatMap((limit) => {
       const value = valueText(fields[limit]);
-      // A limit given by an entity says nothing short
-      return value === null || value.includes(KIND_SEPARATOR) ? [] : [`${limit} ${value}`];
+      // A limit given by an entity says nothing short; "20.5" is a number (Session 108, finding 8)
+      return value === null || ENTITY_ID.test(value) ? [] : [`${limit} ${value}`];
     });
     return limits.length > 0 ? limits.join(" ") : null;
   }
@@ -79,7 +83,7 @@ function valuePart(raw: Record<string, unknown>, kind: string): string | null {
   if (field) {
     const value = valueText(fields[field]);
     // A time of a helper is named by the helper already
-    return kind === "time" && value?.includes(KIND_SEPARATOR) ? null : value;
+    return kind === "time" && value !== null && ENTITY_ID.test(value) ? null : value;
   }
 
   // A kind of HA's catalog: what comes after its domain ("zone.entered" → "entered")

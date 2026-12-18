@@ -177,7 +177,7 @@ export function landingListOf(change: FlowChange): ConfigPath | null {
 }
 
 /** Every block inside a block's branches, at any depth, in the order they are shown. */
-function blocksInside(block: DisplayBlock): DisplayBlock[] {
+export function blocksInside(block: DisplayBlock): DisplayBlock[] {
   return block.branches.flatMap((branch) =>
     branch.blocks.flatMap((child) => [child, ...blocksInside(child)]),
   );
@@ -271,18 +271,6 @@ export function foldSummary(
     condition: condition ? conditionText(condition, triggerThings) : null,
     first: first ? shortText(first) : null,
     more: Math.max(0, inside.length - named),
-  };
-}
-
-/** What a folded block keeps visible at its head: a value missing or an entity gone inside. */
-export type FoldMarks = { hasMissing: boolean; hasGone: boolean };
-
-export function foldMarks(block: DisplayBlock): FoldMarks {
-  const chips: BlockChip[] = blocksInside(block).flatMap((child) => child.chips);
-
-  return {
-    hasMissing: chips.some((chip) => chip.isMissing),
-    hasGone: chips.some((chip) => chip.isGone),
   };
 }
 

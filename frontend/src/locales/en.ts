@@ -2279,6 +2279,8 @@ const en: MessageSchema = {
         showEverywhere: "Show everywhere",
         others: "Does not really fit",
         showOthers: "Also show what does not fit",
+        othersWhyPlain:
+          "Home Assistant does not list these as fitting, but you can still pick them.",
         othersWhy:
           "Looking for {word}. Home Assistant does not list these that way, but you can still pick them.",
         othersWhyMany:
@@ -2692,6 +2694,10 @@ const en: MessageSchema = {
       weather: "weather forecasts",
       remote: "remotes",
       entity: "entities",
+      device: "devices",
+      area: "areas",
+      floor: "floors",
+      label: "labels",
     },
     thingCount: {
       binary_sensor: "{count} on/off sensor | {count} on/off sensors",

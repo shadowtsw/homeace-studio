@@ -2312,6 +2312,8 @@ export default {
         showEverywhere: "Überall zeigen",
         others: "Passt eigentlich nicht",
         showOthers: "Auch zeigen, was nicht passt",
+        othersWhyPlain:
+          "Diese hier führt Home Assistant nicht als passend, auswählen geht trotzdem.",
         othersWhy:
           "Gesucht ist {word}. Diese hier führt Home Assistant nicht so, auswählen geht trotzdem.",
         othersWhyMany:
@@ -2732,6 +2734,10 @@ export default {
       weather: "Wettervorhersagen",
       remote: "Fernbedienungen",
       entity: "Entitäten",
+      device: "Geräte",
+      area: "Bereiche",
+      floor: "Stockwerke",
+      label: "Labels",
     },
     thingCount: {
       binary_sensor: "{count} Sensor mit an/aus | {count} Sensoren mit an/aus",
