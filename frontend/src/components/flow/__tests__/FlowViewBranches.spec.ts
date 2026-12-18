@@ -273,6 +273,51 @@ describe("no condition: HA takes it as met (0.17.0, Session 94)", () => {
   });
 });
 
+describe("empty loops and groups (Session 101, review F2 and F6)", () => {
+  const notes = (wrapper: ReturnType<typeof setup>["wrapper"]) =>
+    wrapper.findAll("[data-branch-always]").map((note) => ({
+      text: note.text(),
+      isWarning: note.classes().includes("flow-block__hint--never"),
+    }));
+  const group = (condition: string, conditions: unknown[] = []) => ({
+    if: [{ condition, conditions }],
+    // oxlint-disable-next-line unicorn/no-thenable
+    then: [],
+  });
+
+  it("warns that „Wiederholen solange“ without a condition repeats up to 10.000 times", () => {
+    const { wrapper } = setup([{ repeat: { while: [], sequence: [] } }]);
+    expect(notes(wrapper)).toEqual([{ text: de.flow.branch.alwaysWhile, isWarning: true }]);
+  });
+
+  it("says nothing for „Wiederholen bis“ without a condition, which runs once", () => {
+    const { wrapper } = setup([{ repeat: { until: [], sequence: [] } }]);
+    expect(notes(wrapper)).toEqual([]);
+  });
+
+  it("says nothing for a „solange“ that has a condition", () => {
+    const { wrapper } = setup([{ repeat: { while: [SUN], sequence: [] } }]);
+    expect(notes(wrapper)).toEqual([]);
+  });
+
+  it("warns that an empty „Eines davon“ is never met", () => {
+    const { wrapper } = setup([group("or")]);
+    expect(notes(wrapper)).toEqual([{ text: de.flow.branch.emptyGroupNever, isWarning: true }]);
+  });
+
+  it("notes, without a warning, that an empty „Alle davon“ and „Keines davon“ count as met", () => {
+    for (const kind of ["and", "not"]) {
+      const { wrapper } = setup([group(kind)]);
+      expect(notes(wrapper)).toEqual([{ text: de.flow.branch.emptyGroupMet, isWarning: false }]);
+    }
+  });
+
+  it("says nothing for a group with a condition in it", () => {
+    const { wrapper } = setup([group("or", [SUN])]);
+    expect(notes(wrapper)).toEqual([]);
+  });
+});
+
 describe("a flow that cannot be edited here", () => {
   it("has no „+ Option“, „+ Sonst“ or ⋮ at a branch", () => {
     const { block, adds, menuOf } = setup([{ choose: [option([SUN])] }], { isEditable: false });

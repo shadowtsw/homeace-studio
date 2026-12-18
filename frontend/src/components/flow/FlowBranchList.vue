@@ -49,13 +49,7 @@ defineProps<{ list: BranchList; isTechnicalDetailsVisible: boolean }>();
   font-weight: 600;
 }
 
-.flow-block__hint {
-  margin: 0;
-  color: var(--muted);
-  font-size: 12.5px;
-}
-
-/* Something after it never runs */
+/* Something after it never runs; the look of every hint is `.flow-block__hint` in base.css */
 .flow-block__hint--never {
   color: var(--warn);
 }

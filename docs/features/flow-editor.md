@@ -278,8 +278,24 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   may leave `if: []`.
 - **Everywhere the flow editor runs:** automations, scripts (only `sequence`), the flow of an own
   blueprint (E2; `followSet` lets the missing fixed values of a removed "Sonst" go along, an option goes
-  through `followPlaces`) and the steps of a place (`SlotLane`, `blockId` for the flash). Read-only
-  flows and folded blocks show no buttons and no ⋮.
+  through `followPlaces`) and the steps of a place (`SlotLane`; the steps carry the place's prefix in
+  their ids already, so the flash finds the new option by `block.id`). Read-only flows and folded
+  blocks show no buttons and no ⋮.
+- **Empty loops and groups (Session 101, review of Session 100):** the same kind of word in the empty
+  list (`emptyListNoteOf` in `utils/flow/branchNotes.ts`), for lists HA takes in an unexpected way.
+  "Wiederholen solange" without a condition: warning colour, "Keine Bedingung: Home Assistant
+  wiederholt bis zu 10.000-mal." (HA stops such a loop after 10,000 rounds; saving stays possible).
+  "Wiederholen bis" without one runs once and says nothing. An empty "Eines davon" is never met
+  (warning colour: what depends on it never runs); an empty "Alle davon" / "Keines davon" counts as
+  met (grey). A folded block keeps the same words short at its head (`FlowFoldMarks.vue`, like
+  "Wert fehlt"; `data-fold-note`). The dry run (`core/dryrun`) gives such a `while` its own reason code
+  `repeatWhileEmpty` instead of `repeatTimes`. Taken from HA's source (`helpers/condition.py`,
+  `helpers/script.py`, tag 2025.8.0) by Session 100; not run in the lab.
+- **Details of the review fixes:** the menus after a drop open at the list's own "+ Aktion", not at
+  "+ Sonst" / "+ Option N" (`addButtonOf` skips `data-branch-add`); taking out a "Sonst" (a `set` to
+  nothing) lets go of the folded blocks under it (`remapFoldedAfter`, `utils/flow/foldRemoved.ts`);
+  the save line of an own blueprint says "Option hinzugefügt / verschoben / verdoppelt / entfernt"
+  for the options of "Auswählen" (`FLOW_OP.option…`).
 - **Known:** the run shown on the blocks ("Im Ablauf zeigen") is mapped by path onto the draft, as for
   moved blocks: after an option is removed or moved in the draft, an older run marks by its old number
   until it is saved.
@@ -460,7 +476,8 @@ have nothing to check (`noCondition`).
   "Bedingungen" is "Ist an", on "Aktionen" "Einschalten" (0.17.0, Fund 40; until preview.5 one element
   with `data-drop-alt`, where the actions always won). Their target name is "Option 2 · Bedingungen"
   (`AddTarget.label`) in the sign, in "Wohin genau?" and in "Verschieben nach …". The head of an option
-  belongs to neither list: a drop there asks "Wohin genau?" like the section.
+  and the gap between its two lists belong to neither: they are part of the list around the block, so
+  a drop there lands in that outer list (its section or branch) and the sign names it.
 - **Marks:** lists of another kind that take the dragged entity are dashed while it drags (`openKeys`). A
   section that cannot use it itself is not dimmed then and says so ("Passt hier nur in die gestrichelten
   Felder").

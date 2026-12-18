@@ -23,6 +23,7 @@ import {
   markRest,
   reason,
   record,
+  repeatReason,
   type Run,
 } from "./trace";
 import {
@@ -223,10 +224,9 @@ const dataOf = (raw: Raw): unknown => raw.data ?? raw.data_template;
 function runIf(run: Run, raw: Raw, path: string): End | null {
   const verdict = checkAll(run, { value: raw.if, path: join(path, "if"), stopsAtError: true });
   const isThen = verdict === VERDICT.pass;
-  const hasElse = raw.else !== undefined;
   let code: ReasonCode = REASON.noBranch;
   if (isThen) code = REASON.thenTaken;
-  else if (hasElse) code = REASON.elseTaken;
+  else if (raw.else !== undefined) code = REASON.elseTaken;
   noteRan(run, path, reason(code));
 
   const [taken, other] = isThen ? ["then", "else"] : ["else", "then"];
@@ -290,7 +290,7 @@ function runRepeat(run: Run, raw: Raw, path: string): End | null {
     section: SECTION.action,
     status: rounds.status,
     ...(rounds.isAnswered ? { isAnswered: true } : {}),
-    reason: reason(REASON.repeatTimes, { times: rounds.times, shown: traced }),
+    reason: repeatReason(repeat, { times: rounds.times, shown: traced }),
   });
 
   if (!traced) skip(run, repeat.sequence, sequencePath);

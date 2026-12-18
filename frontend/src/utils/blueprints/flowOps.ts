@@ -1,6 +1,6 @@
 import type { FlowChange } from "@/types/editor";
 
-/** What happened to the flow, for the save line ("Schritt gelöscht", "Schritt verschoben"). */
+/** What happened to the flow, for the save line ("Schritt gelöscht", "Option verschoben"). */
 export const FLOW_OP = {
   added: "added",
   moved: "moved",
@@ -12,23 +12,33 @@ export const FLOW_OP = {
   slot: "slot",
   /** A place for own steps became fixed steps again (0.17-Fund 15). */
   unslot: "unslot",
+  /** The options of "Auswählen" are called options, not steps (Session 101, review F7). */
+  optionAdded: "optionAdded",
+  optionMoved: "optionMoved",
+  optionDuplicated: "optionDuplicated",
+  optionRemoved: "optionRemoved",
 } as const;
 export type FlowOp = (typeof FLOW_OP)[keyof typeof FLOW_OP];
 
+/** The list of an "Auswählen" is its options: its path ends in `choose`. */
+const isOptionList = (change: FlowChange): boolean =>
+  "listPath" in change && change.listPath.at(-1) === "choose";
+
 /** The op a change of the app's flow editor stands for in the save line. */
 export function opOf(change: FlowChange): FlowOp {
+  const isOption = isOptionList(change);
   switch (change.type) {
     case "insert":
-      return FLOW_OP.added;
+      return isOption ? FLOW_OP.optionAdded : FLOW_OP.added;
     case "move":
     case "moveTo":
-      return FLOW_OP.moved;
+      return isOption ? FLOW_OP.optionMoved : FLOW_OP.moved;
     case "duplicate":
-      return FLOW_OP.duplicated;
+      return isOption ? FLOW_OP.optionDuplicated : FLOW_OP.duplicated;
     case "toggle":
       return FLOW_OP.toggled;
     case "remove":
-      return FLOW_OP.removed;
+      return isOption ? FLOW_OP.optionRemoved : FLOW_OP.removed;
     default:
       return FLOW_OP.value;
   }

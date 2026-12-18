@@ -29,8 +29,6 @@ type FlowBranchesOptions = {
   emitChange: (change: FlowChange | null) => void;
   /** What else goes with a removed part (an own blueprint: its ingredients); null for nothing. */
   removeNote?: Ref<((part: { id: string }) => string | null) | undefined>;
-  /** The id a block has on the page, where it differs from its id in the flow (a lane's steps). */
-  blockId?: (id: string) => string;
 };
 
 /** Every block inside a branch, at any depth. */
@@ -60,14 +58,8 @@ function removalOf(place: BranchPlace): FlowChange {
  * block: no question, the menu line says beforehand what goes with it, "Verwerfen" brings it back.
  * The last option stays (greyed out with its reason): without one, "Auswählen" picks nothing.
  */
-export function useFlowBranches({
-  openMenu,
-  emitChange,
-  removeNote,
-  blockId,
-}: FlowBranchesOptions) {
+export function useFlowBranches({ openMenu, emitChange, removeNote }: FlowBranchesOptions) {
   const { t } = useI18n();
-  const pageId = blockId ?? ((id: string): string => id);
 
   /** "+ Option 3" / "+ Sonst": the new branch appears and flashes, nothing in it yet. */
   function addBranch({ block, add }: { block: DisplayBlock; add: BranchAdd }): void {
@@ -78,7 +70,7 @@ export function useFlowBranches({
     );
     void nextTick(() => {
       const element = document.querySelector<HTMLElement>(
-        `[data-block-id="${CSS.escape(pageId(block.id))}"] > [data-branch-new="${add.kind}"]`,
+        `[data-block-id="${CSS.escape(block.id)}"] > [data-branch-new="${add.kind}"]`,
       );
       element?.scrollIntoView({ block: "nearest", behavior: "smooth" });
       flashElement(element);

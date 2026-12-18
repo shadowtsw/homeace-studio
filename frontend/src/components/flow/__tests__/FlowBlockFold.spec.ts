@@ -137,6 +137,48 @@ describe("FlowBlock folding (Fund 16)", () => {
     expect(wrapper.get(".flow-block__head").attributes("data-folded-block")).toBe("actions.0");
   });
 
+  it("keeps an empty loop or group in sight at the folded head (Session 101, F2 and F6)", async () => {
+    const empty = (id: string, listPath: (string | number)[], raw: unknown): DisplayBlock =>
+      block({
+        id,
+        title: "Block",
+        raw,
+        branches: [
+          { label: "", blocks: [], add: [{ section: "condition", listPath }] },
+          { label: "Dann", blocks: [], add: [] },
+        ],
+      });
+    const folded = async (shown: DisplayBlock) => {
+      // Every block starts open: the folds are kept per entry, by the block's id
+      localStorage.clear();
+      setActivePinia(createPinia());
+      const { wrapper } = setup(shown);
+      await wrapper.get("[data-fold-toggle]").trigger("click");
+      return wrapper.findAll("[data-fold-note]");
+    };
+
+    const loop = await folded(
+      empty("actions.0", ["actions", 0, "repeat", "while"], { repeat: { while: [] } }),
+    );
+    expect(loop.map((mark) => mark.text())).toEqual([de.flow.fold.alwaysWhile]);
+    expect(loop[0]?.attributes("title")).toBe(de.flow.branch.alwaysWhile);
+    expect(loop[0]?.classes()).not.toContain("flow-fold-mark--quiet");
+
+    const never = await folded(
+      empty("actions.0", ["actions", 0, "conditions"], { condition: "or", conditions: [] }),
+    );
+    expect(never.map((mark) => mark.text())).toEqual([de.flow.fold.emptyGroupNever]);
+
+    const met = await folded(
+      empty("actions.0", ["actions", 0, "conditions"], { condition: "and", conditions: [] }),
+    );
+    expect(met.map((mark) => mark.text())).toEqual([de.flow.fold.emptyGroupMet]);
+    expect(met[0]?.classes()).toContain("flow-fold-mark--quiet");
+
+    // A loop that has a condition, and the block open, say nothing
+    expect(await folded(ifThen)).toHaveLength(0);
+  });
+
   it("offers „+ Sonst“ only while the block is open (Fund 39)", async () => {
     const { wrapper } = setup({
       ...ifThen,

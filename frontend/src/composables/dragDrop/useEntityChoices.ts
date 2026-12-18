@@ -55,7 +55,11 @@ function bringIntoView(pageId: string): void {
 /** The list's own "+" button: the menus open there, like adding by hand. */
 export function addButtonOf(list: HTMLElement): HTMLElement {
   const buttons = [...list.querySelectorAll<HTMLElement>(".add-block-button")];
-  const own = buttons.find((button) => button.closest("[data-drop-key]") === list);
+  // "+ Sonst" / "+ Option N" (data-branch-add) stand in the block, not in a list: skip them.
+  const own = buttons.find(
+    (button) =>
+      !button.hasAttribute("data-branch-add") && button.closest("[data-drop-key]") === list,
+  );
 
   return own ?? list;
 }

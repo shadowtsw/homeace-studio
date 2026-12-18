@@ -58,6 +58,16 @@ export function reason(code: ReasonCode, params: Reason["params"] = {}): Reason 
   return { code, params };
 }
 
+/**
+ * Why a repeat ran as often as it did. A `while` without a condition counts as met in HA, so it
+ * repeats until HA stops it after 10,000 rounds; that has its own code, so a view can say so.
+ */
+export function repeatReason(repeat: Raw, params: Reason["params"]): Reason {
+  const isWithoutCondition = Array.isArray(repeat.while) && repeat.while.length === 0;
+
+  return reason(isWithoutCondition ? REASON.repeatWhileEmpty : REASON.repeatTimes, params);
+}
+
 export type RecordOptions = Omit<BlockResult, "runs">;
 
 /** Notes what happened to one block. */

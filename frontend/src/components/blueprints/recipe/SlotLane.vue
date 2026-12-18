@@ -168,7 +168,7 @@ const blockDrop = useFlowBlockDrop({
 });
 const drops = useFlowDrops({ entityDrop, blockDrop });
 // Options and "Sonst" of its own "Auswählen" and "Wenn / Dann" steps, as in the flow (Fund 39)
-const branches = useFlowBranches({ openMenu, emitChange: closeAndEmit, blockId });
+const branches = useFlowBranches({ openMenu, emitChange: closeAndEmit });
 const dropSign = computed(() => (add.value ? drops.signFor(add.value.section) : null));
 
 const usedEntityIds = computed(() => (displayFlow.value ? entityIdsInFlow(displayFlow.value) : []));

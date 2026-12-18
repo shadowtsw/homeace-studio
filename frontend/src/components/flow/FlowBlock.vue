@@ -150,16 +150,7 @@
             data-fold-summary
             >{{ summaryText }}</span
           >
-          <span v-if="marksInside.hasMissing" class="flow-block__mark" data-fold-missing>
-            <span class="mdi mdi-alert-circle-outline" />{{ t("flow.fold.missing") }}
-          </span>
-          <span
-            v-if="marksInside.hasGone"
-            class="flow-block__mark flow-block__mark--gone"
-            data-fold-gone
-          >
-            <span class="mdi mdi-alert-circle-outline" />{{ t("flow.fold.gone") }}
-          </span>
+          <FlowFoldMarks :block="block" />
         </template>
         <template v-for="(chip, index) in shownChips" :key="index">
           <!-- A place of a blueprint ingredient (0.17): named by it, a click marks it -->
@@ -320,13 +311,14 @@ import InlineNameInput from "@/components/common/InlineNameInput.vue";
 import { runStatusTone } from "@/composables/texts/useRunTexts";
 import { DESCRIPTION_MAX_LENGTH } from "@/core/flow/descriptions";
 import type { BlockChip, DisplayBlock, ReadOnlyReason } from "@/types/editor";
-import { foldMarks, foldSummary, isFoldable as canFold } from "@/utils/flow/foldState";
+import { foldSummary, isFoldable as canFold } from "@/utils/flow/foldState";
 import { isScriptStartBlock } from "@/utils/flow/scriptStart";
 
 import EventCheckLine from "./EventCheckLine.vue";
 import FlowBlockBranches from "./FlowBlockBranches.vue";
 import FlowBlockChip from "./FlowBlockChip.vue";
 import FlowBlockRunNote from "./FlowBlockRunNote.vue";
+import FlowFoldMarks from "./FlowFoldMarks.vue";
 import { RECIPE_MARKS } from "../blueprints/recipe/recipeMarks";
 import { FLOW_EDITING, FLOW_FOLDS, FLOW_RUN_STATES, FLOW_TRIGGER_THINGS } from "./flowEditing";
 
@@ -383,9 +375,6 @@ const summaryText = computed(() => {
 
   return more > 0 ? `${line} ${t("flow.fold.more", { count: more }, more)}` : line;
 });
-const marksInside = computed(() =>
-  isFolded.value ? foldMarks(props.block) : { hasMissing: false, hasGone: false },
-);
 
 /** The length of the typed description, for the line that says it is too long. */
 const describedLength = ref(0);
@@ -592,26 +581,6 @@ function openMenu(event: MouseEvent): void {
   white-space: nowrap;
 }
 
-.flow-block__mark {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 3px;
-  padding: 0 7px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--warn) 16%, transparent);
-  color: var(--warn);
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 20px;
-  white-space: nowrap;
-}
-
-.flow-block__mark--gone {
-  background: color-mix(in srgb, var(--err) 14%, transparent);
-  color: var(--err);
-}
-
 /* Grabbed at the head (Fund 14); chips and buttons keep their own pointer */
 .flow-block__head--grab {
   cursor: grab;
@@ -688,12 +657,6 @@ function openMenu(event: MouseEvent): void {
   color: var(--muted);
   font-size: 11px;
   font-weight: 700;
-}
-
-.flow-block__hint {
-  margin: 0;
-  color: var(--muted);
-  font-size: 12.5px;
 }
 
 .flow-block__raw {

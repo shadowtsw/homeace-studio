@@ -60,6 +60,9 @@ after 0.15 at the earliest, and first as a beta (owner's decision 2026-11-27).
 - Errors (unknown entity, no number) count like HA: the automation's own conditions check all and fail
   at the end; `if` / `choose` stop at the first error and take the other branch; a group decides by
   the conditions that pass or fail first.
+- A `repeat` with `while: []` counts as met in HA, so it repeats until HA stops it after 10,000
+  rounds; the engine still asks for the rounds, but gives the step the reason code
+  `repeatWhileEmpty` (not `repeatTimes`), so a view can say so. `until: []` runs once, as before.
 - A switched-off condition neither passes nor fails a group; switched-off actions are skipped.
 - A failed condition **action** ends only its own sequence (then, else, an option, a round, a branch of
   parallel); at the top it ends the run. `stop`, a wait without a timeout that never comes and
