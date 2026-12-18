@@ -30,7 +30,7 @@ export type TriggerIdTexts = {
 };
 
 /** HA's condition "Ausgelöst durch". */
-const TRIGGER_CONDITION = "trigger";
+export const TRIGGER_CONDITION = "trigger";
 const ID_FIELD = "id";
 
 /** One trigger as HA counts them: those of a list of triggers one after the other. */

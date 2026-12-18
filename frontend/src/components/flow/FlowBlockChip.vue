@@ -127,14 +127,19 @@ const formulaWords = computed(() => {
   };
 });
 
-/** The formula itself on hover, since the chip shows words; and why it is red. */
+/**
+ * The formula itself on hover, since the chip shows words, or cuts a long one that has no window to
+ * show it; and why it is red.
+ */
 const formulaTitle = computed(() => {
   const look = props.formulaLook;
   if (!look) return undefined;
 
   const unknown = look.hasUnknown ? t("flow.formula.unknownEntity") : "";
   return (
-    [unknown, look.kind === "formula" ? "" : props.text].filter(Boolean).join("\n") || undefined
+    [unknown, look.kind === "formula" && props.isEditable ? "" : props.text]
+      .filter(Boolean)
+      .join("\n") || undefined
   );
 });
 </script>

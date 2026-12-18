@@ -16,6 +16,7 @@ import type {
 import { BLOCK_ACTION, blockChange } from "@/utils/flow/blockMenu";
 import { blockTypes, newBlock } from "@/utils/flow/blockTypes";
 
+import { useBlockMenu } from "./useBlockMenu";
 import { useTriggerIdEdits } from "./useTriggerIdEdits";
 
 /**
@@ -96,6 +97,12 @@ export function useFlowPopover({
   const flowTexts = useFlowTexts();
   const openEdit = ref<OpenEdit | null>(null);
   const triggerIds = useTriggerIdEdits(flow);
+  const blockMenu = useBlockMenu({
+    canDescribe: onDescribe !== undefined,
+    canMoveTo: onMoveTo !== undefined,
+    removeNote,
+    extras,
+  });
   let nextKey = 1;
 
   function openEditor({ edit, anchor }: { edit: ChipEdit; anchor: HTMLElement }): void {
@@ -155,89 +162,11 @@ export function useFlowPopover({
   }
 
   function openBlockMenu({ block, anchor }: { block: DisplayBlock; anchor: HTMLElement }): void {
-    // Moving up or down only where there is room
-    const { listPath, index, count } = block.position;
-    const canMoveUp = index > 0;
-    const canMoveDown = index < count - 1;
-    const upOptions = canMoveUp
-      ? [{ value: BLOCK_ACTION.up, label: t("flow.block.up"), icon: "mdi-arrow-up" }]
-      : [];
-    const downOptions = canMoveDown
-      ? [{ value: BLOCK_ACTION.down, label: t("flow.block.down"), icon: "mdi-arrow-down" }]
-      : [];
-    // Into another list without dragging (phones, keyboard)
-    const moveToOptions = onMoveTo
-      ? [
-          {
-            value: BLOCK_ACTION.moveTo,
-            label: t("flow.block.moveTo"),
-            icon: "mdi-file-move-outline",
-          },
-        ]
-      : [];
-
-    // A list of triggers HA takes only as it is
-    const toggleOptions = block.isAlwaysOn
-      ? []
-      : [
-          {
-            value: BLOCK_ACTION.toggle,
-            label: block.isDisabled ? t("flow.block.enable") : t("flow.block.disable"),
-            icon: block.isDisabled ? "mdi-play-circle-outline" : "mdi-pause-circle-outline",
-          },
-        ];
-
-    // HA's own words for the block (its "Umbenennen"); not where HA takes no alias, nor on a place for own
-    // steps (an alias there would make it a plain sequence)
-    const describeOptions =
-      onDescribe && !block.isWithoutDescription && !block.slot
-        ? [
-            {
-              value: BLOCK_ACTION.describe,
-              label: block.description ? t("flow.block.describeChange") : t("flow.block.describe"),
-              icon: "mdi-text-short",
-              sub: block.description
-                ? t("flow.block.describeNow", { text: block.description })
-                : t("flow.block.describeHint"),
-              isSubPlain: true,
-            },
-          ]
-        : [];
-
-    // A blueprint's place for own steps is neither copied nor switched off
-    const copyOptions = block.slot
-      ? []
-      : [
-          {
-            value: BLOCK_ACTION.duplicate,
-            label: t("flow.block.duplicate"),
-            icon: "mdi-content-copy",
-          },
-          ...toggleOptions,
-        ];
-
-    // The full menu
-    const options: ChoiceOption[] = [
-      ...upOptions,
-      ...downOptions,
-      ...moveToOptions,
-      ...describeOptions,
-      ...(extras?.value?.options(block) ?? []),
-      ...copyOptions,
-      {
-        value: BLOCK_ACTION.remove,
-        label: t("flow.block.remove"),
-        icon: "mdi-delete-outline",
-        isDanger: true,
-        ...(removeNote?.value?.(block)
-          ? { sub: removeNote.value(block) ?? "", isSubPlain: true }
-          : {}),
-      },
-    ];
+    const { listPath, index } = block.position;
 
     openMenu({
       title: t("flow.block.menu"),
-      options,
+      options: blockMenu.optionsOf(block),
       anchor,
       onPick: (value) => {
         if (value === BLOCK_ACTION.describe) {

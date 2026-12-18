@@ -517,6 +517,23 @@ const es: MessageSchema = {
         "Lo usa 1 condición «Desencadenado por». | Lo usan {count} condiciones «Desencadenado por».",
       formulaKeeps: "Una fórmula lee el ID: allí «{id}» se queda como está.",
     },
+    /** What no click replaces, and why (0.17.0, G3): formulas, ingredients, short forms. */
+    kept: {
+      /** Under a block that is only shown: {parts} is "el objetivo", "los datos" or both. */
+      formula: "Solo lectura: una fórmula define {parts}.",
+      input: "Solo lectura: el ingrediente «{name}» define {parts}.",
+      target: "el objetivo",
+      data: "los datos",
+      options: "las opciones",
+      both: "{first} y {second}",
+      /** Under the grey "Desactivar" and "Descripción" of the block menu. */
+      enabledFormula: "Una fórmula determina si este bloque está activo.",
+      enabledInput: "El ingrediente «{name}» determina si este bloque está activo.",
+      shortForm:
+        "Este bloque está escrito en YAML en su forma corta, que no tiene sitio para ello.",
+      /** Added to these lines, except in a blueprint's own flow. */
+      inHa: "Se cambia en Home Assistant.",
+    },
     scriptStart: {
       title: "Iniciar script sin esperar",
       hint: "Ejecuta el script, pero no espera a que termine: la siguiente acción empieza enseguida. Para esperar, añade el script con “Ejecutar”.",
@@ -980,6 +997,10 @@ const es: MessageSchema = {
       calendar_event: "Evento",
       set_conversation_response: "Respuesta",
       no_response: "vacía",
+      enabled: "Activo si",
+      whole_target: "Objetivo",
+      whole_data: "Datos",
+      whole_options: "Opciones",
     },
   },
   helper: {

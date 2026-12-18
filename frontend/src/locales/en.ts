@@ -506,6 +506,22 @@ const en: MessageSchema = {
       usedBy: "Used by 1 “Triggered by” condition. | Used by {count} “Triggered by” conditions.",
       formulaKeeps: "A formula reads the ID: there “{id}” stays as it is.",
     },
+    /** What no click replaces, and why (0.17.0, G3): formulas, ingredients, short forms. */
+    kept: {
+      /** Under a block that is only shown: {parts} is "the target", "the data" or both. */
+      formula: "Read-only: a formula sets {parts}.",
+      input: "Read-only: the ingredient “{name}” sets {parts}.",
+      target: "the target",
+      data: "the data",
+      options: "the options",
+      both: "{first} and {second}",
+      /** Under the grey "Disable" and "Description" of the block menu. */
+      enabledFormula: "A formula says whether this block is active.",
+      enabledInput: "The ingredient “{name}” says whether this block is active.",
+      shortForm: "This block is written in YAML's short form, which has no room for it.",
+      /** Added to these lines, except in a blueprint's own flow. */
+      inHa: "You can change it in Home Assistant.",
+    },
     scriptStart: {
       title: "Start script without waiting",
       hint: "Runs the script but does not wait for it to finish: the next action starts at once. To wait, add the script with “Run”.",
@@ -967,6 +983,10 @@ const en: MessageSchema = {
       calendar_event: "Event",
       set_conversation_response: "Response",
       no_response: "empty",
+      enabled: "Active if",
+      whole_target: "Target",
+      whole_data: "Data",
+      whole_options: "Options",
     },
   },
   helper: {

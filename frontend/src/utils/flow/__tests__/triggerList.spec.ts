@@ -117,7 +117,8 @@ describe("a list of triggers", () => {
     });
 
     expect(display.triggers[0]?.description).toBe("Taste 1 kurz");
-    expect(display.conditions[0]?.isWithoutDescription).toBe(true);
+    // The short form has no room for one: its line in the menu stands grey (0.17.0, G3)
+    expect(display.conditions[0]?.isShortForm).toBe(true);
     expect(display.conditions[1]?.description).toBe("Immer");
     expect(display.actions[0]?.description).toBe("Wenn hell");
     expect(display.actions[0]?.branches[1]?.blocks[0]?.description).toBe("Kurz warten");

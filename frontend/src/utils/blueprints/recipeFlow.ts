@@ -15,6 +15,7 @@ import {
   type Raw,
 } from "@/core/blueprints/import/tree";
 import type { BlockChip, DisplayBlock, DisplayFlow, StateSource } from "@/types/editor";
+import { mapChips } from "@/utils/flow/quietChips";
 import { toDisplayFlow, type ToDisplayFlowOptions } from "@/utils/flow/toDisplayFlow";
 
 // Where the ingredients stand in a shown flow, named here as well
@@ -296,9 +297,7 @@ export function recipeDisplayFlow({
       title: sentence(item.title),
       // "Technische Details" of a read-only block show the blueprint's own form (`!input`)
       raw: unmark(item.raw, targetKeys),
-      chips: item.chips.map(chip),
-      defaults: item.defaults.map(chip),
-      ...(item.idChip ? { idChip: chip(item.idChip) } : {}),
+      ...mapChips(item, chip),
       branches: item.branches.map((branch) => ({
         ...branch,
         label: sentence(branch.label),

@@ -109,6 +109,10 @@ const LABEL_KEYS = [
   "update_type",
   "source",
   "calendar_event",
+  "enabled",
+  "whole_target",
+  "whole_data",
+  "whole_options",
 ];
 
 /** The ways to give a value with a name in `flow.variants`. */

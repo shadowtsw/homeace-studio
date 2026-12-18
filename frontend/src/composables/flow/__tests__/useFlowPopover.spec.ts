@@ -4,9 +4,9 @@ import { describe, expect, it } from "vitest";
 import { defineComponent, nextTick, ref, watch } from "vue";
 
 import { i18n } from "@/i18n";
-import type { ChipEdit, DisplayBlock, FlowChange } from "@/types/editor";
+import type { ChipEdit, ChoiceOption, DisplayBlock, FlowChange } from "@/types/editor";
 
-import { useFlowPopover } from "../useFlowPopover";
+import { useFlowPopover, type BlockExtras } from "../useFlowPopover";
 
 function setup(edit: Partial<ChipEdit>) {
   const changes: FlowChange[] = [];
@@ -90,8 +90,8 @@ describe("useFlowPopover", () => {
   });
 });
 
-describe("the block menu's description (Fund 17)", () => {
-  function menuFor(block: Partial<DisplayBlock>) {
+describe("the block menu", () => {
+  function menuFor(block: Partial<DisplayBlock>, extras?: BlockExtras) {
     const described: DisplayBlock[] = [];
     const holder: { popover?: ReturnType<typeof useFlowPopover> } = {};
     const Host = defineComponent({
@@ -101,6 +101,7 @@ describe("the block menu's description (Fund 17)", () => {
           isTechnicalDetailsVisible: ref(false),
           onChange: () => undefined,
           onDescribe: (shown) => described.push(shown),
+          extras: ref(extras),
         });
         return () => null;
       },
@@ -129,7 +130,7 @@ describe("the block menu's description (Fund 17)", () => {
     return { popover, options, described, full };
   }
 
-  it("offers it before duplicating, and the click hands the block over", () => {
+  it("offers the description (Fund 17) before duplicating, and hands the block over", () => {
     const { popover, options, described, full } = menuFor({ description: "Taste 1 kurz" });
     const values = options.map((option) => option.value);
 
@@ -141,10 +142,62 @@ describe("the block menu's description (Fund 17)", () => {
     expect(popover.openEdit.value).toBeNull();
   });
 
-  it("is not offered where HA takes no alias (a list of triggers)", () => {
+  it("offers no description where HA takes no alias (a list of triggers)", () => {
     const { options } = menuFor({ isWithoutDescription: true });
 
     expect(options.some((option) => option.value === "describe")).toBe(false);
+  });
+
+  // ---- What a click would replace stands grey, with the reason (0.17.0, G3)
+  const FORMULA = "{{ is_state('input_boolean.party', 'on') }}";
+  const lockedIn = (options: ChoiceOption[]) =>
+    options
+      .filter((option) => option.isDisabled)
+      .map(({ value, sub, isSubPlain }) => ({ value, sub, isSubPlain }));
+
+  it('greys out "Deaktivieren" where a formula says whether the block is active', () => {
+    const { options } = menuFor({ enabledChip: { kind: "value", text: FORMULA } });
+
+    expect(lockedIn(options)).toEqual([
+      {
+        value: "toggle",
+        sub: `${i18n.global.t("flow.kept.enabledFormula")} ${i18n.global.t("flow.kept.inHa")}`,
+        isSubPlain: true,
+      },
+    ]);
+  });
+
+  it("names the ingredient, and no way to Home Assistant, in an own blueprint", () => {
+    const extras: BlockExtras = {
+      options: () => [],
+      pick: () => undefined,
+      addOptions: () => [],
+      addPick: () => undefined,
+    };
+    const given = menuFor(
+      { enabledChip: { kind: "value", text: "Party", input: "party" } },
+      extras,
+    );
+    const formula = menuFor({ enabledChip: { kind: "value", text: FORMULA } }, extras);
+
+    expect(lockedIn(given.options)[0]?.sub).toBe(
+      i18n.global.t("flow.kept.enabledInput", { name: "Party" }),
+    );
+    expect(lockedIn(formula.options)[0]?.sub).toBe(i18n.global.t("flow.kept.enabledFormula"));
+  });
+
+  it("greys out both where the item has no room for them (a short form)", () => {
+    const { options } = menuFor({ isShortForm: true });
+    const sub = `${i18n.global.t("flow.kept.shortForm")} ${i18n.global.t("flow.kept.inHa")}`;
+
+    expect(lockedIn(options)).toEqual([
+      { value: "describe", sub, isSubPlain: true },
+      { value: "toggle", sub, isSubPlain: true },
+    ]);
+  });
+
+  it("greys out nothing on a plain block", () => {
+    expect(lockedIn(menuFor({}).options)).toEqual([]);
   });
 });
 

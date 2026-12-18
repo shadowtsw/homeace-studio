@@ -514,6 +514,22 @@ const ru: MessageSchema = {
         "Используется в {count} условии «Сработал триггер». | Используется в {count} условиях «Сработал триггер». | Используется в {count} условиях «Сработал триггер».",
       formulaKeeps: "ID читает формула: там «{id}» останется как есть.",
     },
+    /** What no click replaces, and why (0.17.0, G3): formulas, ingredients, short forms. */
+    kept: {
+      /** Under a block that is only shown: {parts} is "цель", "данные" or both. */
+      formula: "Только чтение: формула задаёт {parts}.",
+      input: "Только чтение: ингредиент «{name}» задаёт {parts}.",
+      target: "цель",
+      data: "данные",
+      options: "параметры",
+      both: "{first} и {second}",
+      /** Under the grey "Отключить" and "Описание" of the block menu. */
+      enabledFormula: "Активен ли блок, определяет формула.",
+      enabledInput: "Активен ли блок, определяет ингредиент «{name}».",
+      shortForm: "Блок записан в YAML в краткой форме, места для этого там нет.",
+      /** Added to these lines, except in a blueprint's own flow. */
+      inHa: "Изменить можно в Home Assistant.",
+    },
     scriptStart: {
       title: "Запустить скрипт без ожидания",
       hint: "Выполняет скрипт, но не ждёт его окончания: следующее действие начинается сразу. Чтобы ждать, добавьте скрипт через «Выполнить».",
@@ -979,6 +995,10 @@ const ru: MessageSchema = {
       calendar_event: "Событие",
       set_conversation_response: "Ответ",
       no_response: "пусто",
+      enabled: "Активен, если",
+      whole_target: "Цель",
+      whole_data: "Данные",
+      whole_options: "Параметры",
     },
   },
   helper: {

@@ -5,6 +5,7 @@ import {
   type KnownEntities,
 } from "@/utils/templates/formulaPatterns";
 
+import { mapQuietChips, quietChipsOf } from "./quietChips";
 import { isTemplate } from "./valueEditors";
 
 /** The formula a chip shows: its value when it edits a template, else its text when that is one. */
@@ -45,6 +46,7 @@ function markBlock({ block, ...options }: LookOptions & { block: DisplayBlock })
   return {
     ...block,
     chips: block.chips.map((chip) => markChip({ chip, ...options })),
+    ...mapQuietChips(block, (chip) => markChip({ chip, ...options })),
     branches: block.branches.map((branch) => ({
       ...branch,
       blocks: branch.blocks.map((inner) => markBlock({ block: inner, ...options })),
@@ -54,7 +56,7 @@ function markBlock({ block, ...options }: LookOptions & { block: DisplayBlock })
 
 function blockHasFormula(block: DisplayBlock): boolean {
   return (
-    block.chips.some((chip) => chip.formulaLook !== undefined) ||
+    [...block.chips, ...quietChipsOf(block)].some((chip) => chip.formulaLook !== undefined) ||
     block.branches.some((branch) => branch.blocks.some(blockHasFormula))
   );
 }

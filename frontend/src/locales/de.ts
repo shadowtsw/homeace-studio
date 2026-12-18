@@ -518,6 +518,22 @@ export default {
         "Wird von 1 Bedingung „Ausgelöst durch“ benutzt. | Wird von {count} Bedingungen „Ausgelöst durch“ benutzt.",
       formulaKeeps: "Eine Formel liest die ID: dort bleibt „{id}“ stehen.",
     },
+    /** What no click replaces, and why (0.17.0, G3): formulas, ingredients, short forms. */
+    kept: {
+      /** Under a block that is only shown: {parts} is "das Ziel", "die Daten" or both. */
+      formula: "Nur lesen: Eine Formel legt {parts} fest.",
+      input: "Nur lesen: Die Zutat „{name}“ legt {parts} fest.",
+      target: "das Ziel",
+      data: "die Daten",
+      options: "die Optionen",
+      both: "{first} und {second}",
+      /** Under the grey "Deaktivieren" and "Beschreibung" of the block menu. */
+      enabledFormula: "Ob der Baustein aktiv ist, steht in einer Formel.",
+      enabledInput: "Ob der Baustein aktiv ist, legt die Zutat „{name}“ fest.",
+      shortForm: "Der Baustein steht in YAML als Kurzform, dafür ist dort kein Platz.",
+      /** Added to these lines, except in a blueprint's own flow. */
+      inHa: "Ändern geht in Home Assistant.",
+    },
     scriptStart: {
       title: "Skript starten, ohne zu warten",
       hint: "Führt das Skript aus, wartet aber nicht auf sein Ende: Die nächste Aktion startet sofort. Zum Warten das Skript als „Ausführen“ einfügen.",
@@ -987,6 +1003,10 @@ export default {
       calendar_event: "Termin",
       set_conversation_response: "Antwort",
       no_response: "leer",
+      enabled: "Aktiv, wenn",
+      whole_target: "Ziel",
+      whole_data: "Daten",
+      whole_options: "Optionen",
     },
   },
   helper: {

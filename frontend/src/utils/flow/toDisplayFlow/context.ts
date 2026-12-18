@@ -9,8 +9,10 @@ import type {
 import { asList } from "@/utils/list";
 
 import { parsePath } from "../configPath";
+import { enabledStateOf } from "../enabledState";
 import type { FormatTexts } from "../formatValue";
 import type { AttributeText, StateText } from "../stateWords";
+import { withKeptItem } from "./keptParts";
 import type { TriggerIdTexts } from "./triggerIds";
 
 /** Texts the converter needs; filled from the locale files by the caller. */
@@ -113,6 +115,7 @@ export const addTarget = ({ section, path }: AddTargetOptions): AddTarget => ({
 export type ListBlocksOptions = {
   value: unknown;
   path: string;
+  context: Context;
   /** Builds the block of one list item; `id` is the item's place in the config. */
   build: (item: { raw: unknown; id: string }) => DisplayBlock;
 };
@@ -121,14 +124,13 @@ export type ListBlocksOptions = {
  * Builds the blocks of one list and tells each where it sits, for moving, duplicating and
  * deleting. HA allows a single item instead of a list; it counts as a list of one.
  */
-export function listBlocks({ value, path, build }: ListBlocksOptions): DisplayBlock[] {
+export function listBlocks({ value, path, context, build }: ListBlocksOptions): DisplayBlock[] {
   const items = asList(value);
   const listPath = parsePath(path);
 
   return items.map((raw, index) => {
-    const block = build({ raw, id: join(path, index) });
-    block.position = { listPath, index, count: items.length };
-    return block;
+    const block = withKeptItem({ block: build({ raw, id: join(path, index) }), raw, context });
+    return { ...block, position: { listPath, index, count: items.length } };
   });
 }
 
@@ -141,8 +143,11 @@ export type BaseBlockOptions = {
 };
 
 export function baseBlock({ section, icon, title, id, raw }: BaseBlockOptions): DisplayBlock {
-  // The user's own words for the block (HA's "Umbenennen"), as one line of text
-  const description = typeof raw.alias === "string" ? raw.alias.trim() : "";
+  // The user's own words for the block (HA's "Umbenennen"), as one line of text; HA reads a number
+  // (`alias: 2024`) as text too
+  const { alias } = raw;
+  const description =
+    typeof alias === "string" || typeof alias === "number" ? `${alias}`.trim() : "";
 
   return {
     id,
@@ -154,7 +159,7 @@ export function baseBlock({ section, icon, title, id, raw }: BaseBlockOptions): 
     branches: [],
     // Set by listBlocks; every block comes from a list.
     position: { listPath: [], index: 0, count: 1 },
-    isDisabled: raw.enabled === false,
+    isDisabled: enabledStateOf(raw.enabled) === "off",
     addable: [],
     isUnknown: false,
     raw,

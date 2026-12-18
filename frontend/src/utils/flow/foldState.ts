@@ -1,9 +1,8 @@
 import type { BlockChip, ConfigPath, DisplayBlock, FlowChange } from "@/types/editor";
 
-import { isRecord } from "@/core/blueprints/import/tree";
-
 import { parsePath } from "./configPath";
 import { blockPath, isSamePlace, landingOf } from "./moveBlock";
+import { fieldsOf } from "./toDisplayFlow/optionsPlace";
 
 /**
  * Folding blocks with branches (0.17.0, Fund 16): which blocks are folded is kept per entry by the
@@ -243,7 +242,7 @@ function conditionText(condition: DisplayBlock, watched: ReadonlySet<string>): s
     return shortText(condition);
   }
   const rest = condition.chips.filter((chip) => !isWatched(chip, watched));
-  const raw = isRecord(condition.raw) ? condition.raw : {};
+  const raw = fieldsOf(condition.raw);
   const words = rest.map((chip) => {
     const isAttribute = chip.edit?.path.at(-1) === "attribute";
     if (isAttribute) return chip.text;

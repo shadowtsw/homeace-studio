@@ -43,6 +43,7 @@ export function actionBlocks({ value, path, context }: BlockListOptions): Displa
   return listBlocks({
     value,
     path,
+    context,
     build: ({ raw, id }) => actionBlock({ raw: asRecord(raw), id, context }),
   });
 }

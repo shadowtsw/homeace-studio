@@ -10,8 +10,8 @@ saves the whole config back to HA. No YAML in the UI.
 
 | What | File |
 | --- | --- |
-| Tab view: mode bar (in a blueprint's flow too: changed in an own one, else read-only with "legt die Blueprint fest"), three sections, the one popover for every editor and menu | `components/flow/FlowView.vue`; the popover and its menus in `composables/flow/useFlowPopover.ts`, the sections with their drop signs in `composables/flow/useFlowSections.ts` |
-| One block (recursive): icon, title, chips, the quiet line of fields at HA's default, "+ Option", ⋮ menu, branches, run state | `components/flow/FlowBlock.vue`; a chip and "+ Option" in `FlowBlockChip.vue`, the run line in `FlowBlockRunNote.vue` |
+| Tab view: mode bar (in a blueprint's flow too: changed in an own one, else read-only with "legt die Blueprint fest"), three sections, the one popover for every editor and menu | `components/flow/FlowView.vue`; the popover and its menus in `composables/flow/useFlowPopover.ts`, the lines of a block's ⋮ in `useBlockMenu.ts`, the sections with their drop signs in `composables/flow/useFlowSections.ts` |
+| One block (recursive): icon, title, chips, the quiet line of fields at HA's default, "+ Option", ⋮ menu, branches, run state | `components/flow/FlowBlock.vue`; a chip and "+ Option" in `FlowBlockChip.vue`, the lines that say why it is only shown and the technical view in `FlowBlockHints.vue`, the run line in `FlowBlockRunNote.vue` |
 | The branches of a block: an option's two lists, "+ Option N" / "+ Sonst", the ⋮ at a branch's head, the note of a list without conditions | `components/flow/FlowBlockBranches.vue` (layout), `FlowBranchList.vue` (one list); adding, the menu and removing in `composables/flow/useFlowBranches.ts`, the note in `utils/flow/branchNotes.ts`; the types (`BranchPlace`, `BranchAdd`, `DisplayBranch`) in `types/flowBranches.ts` |
 | Popover / bottom sheet (≤ 560 px) for a value or a menu | `components/flow/ChipEditorPopover.vue` (+ `ChoiceList.vue`); the value and what "Übernehmen" sends in `composables/flow/useChipEditorValue.ts`, its parts in `useDurationInput.ts` (fields, before / after), `useValuesInput.ts` (several values) and `useRowsInput.ts` (one below the other), shown by `ValuesEditor.vue` and `RowsEditor.vue`; the placement next to the chip in `composables/panels/useAnchoredPlacement.ts` |
 | Entity editor | `components/flow/EntityPicker.vue`, `EntityPickerRow.vue`, `EntityPickerCriteria.vue` (area, label, kind chips); its state in `composables/flow/useEntityPicker.ts`, pure parts in `utils/entities/entityPicker.ts` |
@@ -21,7 +21,7 @@ saves the whole config back to HA. No YAML in the UI.
 | What FlowView provides to nested blocks | `components/flow/flowEditing.ts` (`FLOW_EDITING`, `FLOW_RUN_STATES`, `FLOW_FOLDS`) |
 | Folding blocks with branches: state per entry, following the user's changes, a run, a shown place and a resting drag open them | `composables/flow/useFlowFolds.ts`, kept in `stores/flowFoldsStore.ts` (preference `flowFolded`); the one line and the marks in `utils/flow/foldState.ts` |
 | A block's description (HA's `alias`) typed in its head | `composables/flow/useBlockDescription.ts`, `components/common/InlineNameInput.vue` (`limit`, `isClearable`); the limit and the backend's check in `core/flow/descriptions.ts` |
-| Config → display blocks | `utils/flow/toDisplayFlow/`: `index.ts` (entry), `triggers.ts` (triggers, conditions), `actions.ts` (actions, loops, waits), `blocks.ts` (generic, classic, unknown), `devices.ts` (device blocks), `templateAction.ts` (an action named by a template), `mqtt.ts`, `targetChips.ts`, `fieldChips.ts` (what HA describes), `classicChips.ts` (hand-made blocks), `stateTexts.ts`, `context.ts` |
+| Config → display blocks | `utils/flow/toDisplayFlow/`: `index.ts` (entry), `triggers.ts` (triggers, conditions), `actions.ts` (actions, loops, waits), `blocks.ts` (generic, classic, unknown), `devices.ts` (device blocks), `templateAction.ts` (an action named by a template), `keptParts.ts` (formulas for a whole part, `enabled`, short forms), `optionsPlace.ts` (fields under `options`), `mqtt.ts`, `targetChips.ts`, `fieldChips.ts` (what HA describes), `classicChips.ts` (hand-made blocks), `stateTexts.ts`, `context.ts` |
 | Which editor a value gets | `utils/flow/valueEditors.ts` (`editorForSelector`, `classicFieldEditor`) |
 | Typed input → HA value | `utils/flow/editValue.ts` |
 | Chip texts (durations, entity names, values) | `utils/flow/formatValue.ts` |
@@ -137,9 +137,12 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   from its frontend, not from the WebSocket, so they are in our locales). Some fields and choices are called
   differently in one kind of block: `labels.calendar_event`, `choices.calendar_start` stand before `labels.event`,
   `choices.start`. What happens (enter, leave, start, end) is always in the sentence, also while HA takes its
-  default (`ASSUMED`). An offset of zero stays in the quiet line. Zone and calendar keep their fields where they
-  are: beside `trigger`, or under `options` (newer HA); mixed HA refuses them, they stay unknown. Like HA's own
-  menu, "+ Auslöser" leaves those two out where HA has its newer triggers (`SUCCESSORS`).
+  default (`ASSUMED`). An offset of zero stays in the quiet line. Like HA's own menu, "+ Auslöser" leaves zone and
+  calendar out where HA has its newer triggers (`SUCCESSORS`).
+- **Fields under `options`:** newer HA takes the fields of every hand-made trigger and condition (sun, zone, calendar,
+  state …) beside the kind or under `options`. They are read and changed where they are (`placeOfFields` in
+  `toDisplayFlow/optionsPlace.ts`). Mixed HA refuses them, they stay unknown; so does "Ausgelöst durch" with its IDs under
+  `options`, since the choice of triggers works beside the kind. Who reads a block's `raw` uses `fieldsOf`.
 - **Tags** show by name (`GET /api/tags`) and are picked from those there are; an ID can be typed. The devices of a
   tag trigger are only shown. **Sentences** are typed one below the other, and not applied with punctuation
   (`sentence.ts`, HA's rules): only what every supported HA refuses counts, the rest HA says on saving. Braces in a
@@ -180,8 +183,23 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   the same words.
 - **Single item vs. list:** HA allows `triggers: {…}` instead of a list. Index 0 then means the item
   itself, and the item becomes a real list once its length changes.
-- **Disabling** sets `enabled: false` and enabling removes the key. A string condition (template
-  shorthand) is first expanded to `{ condition: "template", value_template, enabled: false }`.
+- **Disabling** sets `enabled: false` and enabling removes the key. `enabled` is read as HA reads it
+  (`enabledStateOf`: "no", "off", 0 … are off too).
+- **No click replaces what the flow does not show** (0.17.0, G3). HA takes more forms than the editor has
+  values for; each is shown, and what a click would have to rewrite stands grey with its reason:
+
+  | In the config | Shown as | Not possible, and where it says why |
+  | --- | --- | --- |
+  | a whole `target`, `data`, `data_template` or `options` as one formula (or one ingredient of a blueprint) | chip "Ziel" / "Daten" / "Optionen" with the formula (`BlockChip.whole`) | the block's values: `readOnly: "wholePart"`, one line under the block; nothing is asked for or offered, since it may be in the formula (`toDisplayFlow/keptParts.ts`) |
+  | `enabled` as a formula or an ingredient | "Aktiv, wenn …" in the quiet line (`DisplayBlock.enabledChip`), also where the flow is only read, in the version compare and as a place of the recipe | "Deaktivieren", grey in the ⋮ |
+  | an item of a list that is no mapping: a template condition as plain text, a list of steps in a list | the template as its chip; a list in a list is an unknown block | "Deaktivieren" and "Beschreibung", grey in the ⋮ (`isShortForm`): the item has no room for them, and HomeAce does not rewrite it into the long form |
+
+  The reasons for the menu are in `utils/flow/lockedParts.ts`, their words in `useKeptTexts.ts` (`flow.kept`);
+  in an own blueprint they do not send to Home Assistant, which has no editor for it. Behind the menu,
+  `setAtPath` and `toggledItem` leave such a value alone as well: a path that would have to go through a
+  text or a list in a list changes nothing. Moving, duplicating and deleting take the item as a whole.
+  The rule has its own test, which clicks everything on every such block: `hiddenParts.spec.ts`. A new
+  form HA takes belongs in there.
 
 ## Drafts and saving
 
@@ -348,9 +366,9 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   empty removes the key. One line of plain text (pasted line breaks become spaces), at most 100
   characters: over that nothing is cut, the field stays open and a line says "Höchstens 100 Zeichen,
   jetzt 120 …". Shown in the head ("Wenn / Dann · Taste 1 kurz"); folded, it is all the line says
-  (Fund 23). Every block but a list of triggers (HA takes only its one key) and the short form of a
-  template condition (a plain string): `isWithoutDescription`. An alias written in HA shows now as
-  well (before 0.17.0 it was only kept). The backend checks every new or changed one again
+  (Fund 23). Every block but a list of triggers (HA takes only its one key: `isWithoutDescription`); on the
+  short form of a template condition (a plain string) the menu line stands grey. An alias written in HA
+  shows now as well (before 0.17.0 it was only kept), a number like `alias: 2024` too. The backend checks every new or changed one again
   ([../api.md](../api.md)); one HA already has stays as it is, also a number like `alias: 2024`, and
   an `alias` inside `event_data` or a trigger's `options` is no description (review 16.12., finding
   20: 0.17 refused saving such flows, 0.16 took them). Sharing an own blueprint reads it like
@@ -448,8 +466,8 @@ list (`onApplyArea`). Suggestions: entities the flow already uses, then the entr
   Applying it untouched must change nothing: add a case to `ChipEditorPopover.spec.ts`.
 - **Block menu entry that opens something in the block** (like "Beschreibung"): an option of
   `useFlowPopover` (`onDescribe`) that FlowView and `SlotLane` both pass, never a `FlowChange` of its own.
-- **Block menu action:** `BLOCK_ACTION` + `blockChange` in `composables/flow/useFlowPopover.ts`, a new `FlowChange` type in
-  `types/editor.ts`, and its handling in `applyFlowChange`, `remapFolded` (folded blocks), `opOf` of
+- **Block menu action:** `BLOCK_ACTION` + `blockChange` in `utils/flow/blockMenu.ts`, its line in
+  `composables/flow/useBlockMenu.ts`, a new `FlowChange` type in `types/editor.ts`, and its handling in `applyFlowChange`, `remapFolded` (folded blocks), `opOf` of
   `ownBlueprintStore` (the save line of an own blueprint).
 - **Block menu entry of a view around the flow** (0.17-Fund 15, own blueprints): not a `FlowChange` but
   `BlockExtras` passed to `FlowView` as `block-extras`; its values carry the prefix `x:` (`EXTRA_PREFIX`)
@@ -626,7 +644,7 @@ sentences instead of asking for an ID typed by hand, and a trigger shows its ID.
 | --- | --- |
 | A trigger's ID chip, "ID" behind "+ Option", the chips of "Ausgelöst durch" (sentences, orange ID no trigger has) | `utils/flow/toDisplayFlow/triggerIds.ts` (`withTriggerIds`, run by `toDisplayFlow` for automations; `triggerEntries`, `triggerConditionsIn`) |
 | The choice and what follows a value (IDs given, conditions renamed) | `utils/flow/triggerIdChoices.ts` (`triggerIdPicks`, `triggerIdOptions`, `triggerIdChanges`); `composables/flow/useTriggerIdEdits.ts` (`prepare` when the editor opens, `follow` on "Übernehmen", the flash) wired in `useFlowPopover` (option `flow`) |
-| The quiet line under a block's sentence (defaults and the ID) | `components/flow/FlowBlockQuietLine.vue` |
+| The quiet line under a block's sentence (defaults, the ID, "Aktiv, wenn …") | `components/flow/FlowBlockQuietLine.vue`, `utils/flow/quietChips.ts` |
 | The choice in the chip window: the triggers, rows for IDs no trigger has, "Andere ID …" | `components/flow/TriggerIdChoices.vue` (inside `ChipEditorPopover`, fixed height like "values") |
 | The lines before the change and the buttons of the chip window (`note`, `keepNote`) | `components/flow/ChipEditorButtons.vue` |
 | Types (`TriggerIdRole`, `ChipEdit.triggerId`, `note`, `keepNote`, `BlockChip.isSentence`, `DisplayBlock.idChip`) | `types/flowChips.ts` (named in `types/editor.ts` too) |
