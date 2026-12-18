@@ -1,15 +1,16 @@
 <h1 align="center"><img src="homeace-studio/logo.png" alt="HomeAce Studio" width="300"></h1>
 
-**A calmer, clearer home for your Home Assistant automations, scripts, scenes and helpers.**
-Real folders instead of one long list, flows you read like sentences, and no YAML in sight.
+**A calmer, clearer home for your Home Assistant automations, scripts, blueprints, scenes and
+helpers.** Real folders instead of one long list, flows and blueprints you read like sentences, and no
+YAML in sight.
 
 ![HomeAce Studio: folder tree, entry list and the visual editor of an automation](docs/images/overview-light.png)
 
-HomeAce Studio is a Home Assistant app (add-on). It works on top of what HA already stores:
-your categories, entities and automations stay in Home Assistant and keep working without it.
+HomeAce Studio is a Home Assistant app (add-on). It works on top of what HA already stores: your
+categories, entities, automations and blueprints stay in Home Assistant and keep working without it.
 
-> **Status: early preview.** It is used on its author's own Home Assistant, but it is young. Make a backup
-> before you let it change things, and expect rough edges.
+> **Status: young.** It is used on its author's own Home Assistant, and every release is tested on a real
+> Home Assistant first. Make a backup before you let it change things.
 
 ## What it does
 
@@ -24,9 +25,17 @@ belongs there.
 **Flows you read like sentences.** Automations read as *When … / And only if … / Then …*, scripts as
 a sequence. Click a value to change it right in the flow, or drag a device straight in from the list:
 the motion sensor onto *When*, the lamp onto *Then*. Devices are picked by room, with their state
-right now. Nothing reaches Home Assistant until you choose *Save to HA*.
+right now. Blocks can be dragged to another place, blocks with branches collapse to one line, and
+formulas read as words. Nothing reaches Home Assistant until you choose *Save to HA*.
 
 ![Dragging a motion sensor and a lamp from the list into an automation](docs/images/drag-into-flow-light.gif)
+
+**Blueprints you can read, use and make.** Every blueprint for automations and scripts reads in plain
+words. *Use* fills one in and gives you an automation or a script; *Get blueprint* brings new ones from
+a link, a file or pasted text and checks them before anything is saved. *Make a blueprint from it* turns
+an automation or a script into your own blueprint. Every save of it is a version, and automations you
+leave on an older one keep running, also without HomeAce Studio. *Share* shows what is personal in it
+before it leaves your home.
 
 **Scenes without your lights changing.** Set brightness, colour, covers and thermostats while the
 room stays as it is; each device shows what it is doing right now. *Preview* shows the whole scene,
@@ -37,8 +46,9 @@ room stays as it is; each device shows what it is doing right now. *Preview* sho
 **Every entry and every device in one place.** Automations, scripts, scenes and helpers, and lights,
 sensors and every other device too: name, icon, area, labels, entity ID, aliases, enabled or hidden,
 a note and a star. Change an entity ID and every flow that uses it follows. Helpers get their
-settings, groups are put together by dragging their members in from the list, and one right-click
-menu has what you can do with a row, also for several at once.
+settings, schedules a weekly plan you drag, template sensors are made right here, and groups are put
+together by dragging their members in from the list. One right-click menu has what you can do with a
+row, also for several at once.
 
 ![A light group open in the details, with what cannot join it dimmed in the list](docs/images/group-helper-light.png)
 
@@ -49,10 +59,10 @@ it, so deleting something does not break a flow by surprise.
 
 ![The check-up as cards, with a flow that points to a removed device](docs/images/checkup-light.png)
 
-**What changed, and what ran.** Every change to an automation, script or scene is kept, also one
-made in Home Assistant: compare it side by side with today and bring it back in one click; deleted
-ones stay 30 days. The *History* tab goes through a run block by block: what triggered it, what each
-condition found and which way it went.
+**What changed, and what ran.** Every change to an automation, script or scene becomes a version,
+also one made in Home Assistant: compare it side by side with today and bring it back in one click.
+*Keep* holds on to the versions you want for good; deleted entries stay 30 days. The *History* tab
+goes through a run block by block: what triggered it, what each condition found and which way it went.
 
 ![Comparing an earlier version of an automation side by side with today](docs/images/versions-light.png)
 
@@ -62,6 +72,8 @@ condition found and which way it went.
   Flows, states and notes are never shown to it.
 - Themes: ready-made, in the colours of your Home Assistant or your own, to share as a file or text.
 - Five languages (German, English, French, Spanish and Russian), light and dark mode.
+- Drag a remote into *When* and pick its button right away.
+- *Show as light, cover …*: a switch with a lamp behind it shows up in Home Assistant as a light.
 - Rename in place with a double click or F2; duplicate with folder, labels and area.
 - Labels managed where you use them, with a warning before one that is still used is deleted.
 - *Edit in HA* for whatever HomeAce Studio only shows.
@@ -70,8 +82,10 @@ condition found and which way it went.
 
 ## Good to know
 
-The settings window has a *Good to know* tab for quirks like these:
+A few things worth knowing; the *Good to know* tab in the settings window has more:
 
+- **Saving:** changes to a flow, a scene or the settings of a helper reach Home Assistant only with
+  *Save to HA*. Single actions apply at once, such as dragging into a folder or renaming in the list.
 - **Combine filters:** Ctrl+click (⌘+click on a Mac) adds a filter, for example *Automations* and
   *Entities* together; a plain click shows only that one.
 - **Right-click menu:** also with Shift+F10 or *⋮* on a row; Shift+right click gives the browser's
@@ -80,7 +94,7 @@ The settings window has a *Good to know* tab for quirks like these:
 
 ## What comes next
 
-What is released, what is being built and what comes after is in the [roadmap](ROADMAP.md).
+What is released and what might come later is in the [roadmap](ROADMAP.md).
 
 ## Install on Home Assistant
 
