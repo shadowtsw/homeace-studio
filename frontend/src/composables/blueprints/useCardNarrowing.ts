@@ -51,6 +51,11 @@ export function useCardNarrowing({
   watch(search, (words) => {
     if (words.trim() !== "") view.value = CARD_VIEW.all;
   });
+  // The other way round: choosing "Geändert" ends the search, so the card never shows more than the
+  // switch says. Clearing the search does not touch the switch, so the two watches do not loop.
+  watch(view, (now) => {
+    if (now === CARD_VIEW.changed) search.value = "";
+  });
 
   /** Tiles marked while narrowed stay. */
   const kept = ref<ReadonlySet<string>>(new Set());
@@ -73,8 +78,11 @@ export function useCardNarrowing({
   const shownSections = computed<FormSection[]>(() => {
     const words = search.value.trim().toLocaleLowerCase(locale());
     if (!words && !isNarrowed.value) return form().settings;
+    // The tile marked by a click in the list stays, so the click always finds it
     const fits = (key: string): boolean =>
-      words ? nameOf(key).toLocaleLowerCase(locale()).includes(words) : isShown(key);
+      words
+        ? nameOf(key).toLocaleLowerCase(locale()).includes(words) || key === marked()
+        : isShown(key);
     return form()
       .settings.map((section) => ({ ...section, fields: section.fields.filter(fits) }))
       .filter((section) => section.fields.length > 0);

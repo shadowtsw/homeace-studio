@@ -113,6 +113,40 @@ describe("RecipeCard: the search while Geändert is on (review Fund 2)", () => {
   });
 });
 
+describe("RecipeCard: Geändert and a marked tile while a search stands (counter-review G1, G2)", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  it("clears the search when Geändert is chosen, so only changed tiles stand there (G1)", async () => {
+    const wrapper = setup((key) => key === "a1");
+    await search(wrapper, "a");
+    expect(on(wrapper)).toBe("Alle12");
+    expect(tiles(wrapper).filter((key) => key?.startsWith("a"))).toEqual(["a1", "a2"]);
+
+    await buttons(wrapper)[1].trigger("click");
+    expect(on(wrapper)).toBe("Geändert1");
+    expect((wrapper.get("input[type=search]").element as HTMLInputElement).value).toBe("");
+    expect(tiles(wrapper)).toEqual(["a1"]);
+  });
+
+  it("keeps the tile marked by a click in the list while a search hides it (G2)", async () => {
+    const wrapper = setup(() => false);
+    await search(wrapper, "a");
+    expect(tiles(wrapper)).not.toContain("b1");
+
+    await wrapper.setProps({ marked: "b1" });
+    expect(tiles(wrapper)).toContain("b1");
+    expect(tiles(wrapper)).not.toContain("b2");
+  });
+
+  it("has the section of that tile open after the search is cleared (G2)", async () => {
+    const wrapper = setup(() => false);
+    await search(wrapper, "a");
+    await wrapper.setProps({ marked: "b1" });
+    await search(wrapper, "");
+    expect(tiles(wrapper)).toEqual(expect.arrayContaining(["b1", "b2"]));
+  });
+});
+
 describe("RecipeCard: the start rule and the order (review Fund 8)", () => {
   beforeEach(() => setActivePinia(createPinia()));
 

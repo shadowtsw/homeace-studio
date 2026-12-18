@@ -115,6 +115,17 @@ describe("useRecipeShow: a click on a row of the list does what a tile does (rev
     expect(show.currentBlock.value).toBeNull();
   });
 
+  it("does not bring the old place back after a → b → a, though nothing was unmarked (G6)", async () => {
+    const { show, marked } = setup();
+    show.showIngredient("a");
+    marked.value = "b";
+    await nextTick();
+    marked.value = "a";
+    await nextTick();
+    expect(show.placeIndex.value).toBe(-1);
+    expect(show.currentBlock.value).toBeNull();
+  });
+
   it("keeps the place of the ingredient that stays marked", () => {
     const { show } = setup();
     show.showIngredient("a");

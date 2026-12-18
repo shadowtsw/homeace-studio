@@ -42,10 +42,14 @@ export function useCardFolds({
     () => openGroups.value.plug ?? (isNarrowed.value || form().isPlugOpen),
   );
 
-  function isSectionOpen(key: string): boolean {
-    if (search.value.trim() !== "" || isNarrowed.value) return true;
+  /** Whether a section is open by itself, without a search or "Geändert" holding it open. */
+  function isSectionOpenOwn(key: string): boolean {
     const section = recipe().sections.find((item) => item.key === key);
     return openGroups.value[`section:${key}`] ?? !(form().isLarge || section?.collapsed);
+  }
+
+  function isSectionOpen(key: string): boolean {
+    return search.value.trim() !== "" || isNarrowed.value || isSectionOpenOwn(key);
   }
 
   function toggle(group: FoldGroup): void {
@@ -66,7 +70,11 @@ export function useCardFolds({
     const key = placeId.keyOf(place);
     if (form().plug.includes(key) && !isPlugOpen.value) toggle("plug");
     const section = form().settings.find((item) => item.fields.includes(key));
-    if (section?.key && !isSectionOpen(section.key)) toggleSection(section.key);
+    // Not `isSectionOpen`: a search holds the section open only while it stands, so it is
+    // remembered as open for the time after it
+    if (section?.key && !isSectionOpenOwn(section.key)) {
+      openGroups.value = { ...openGroups.value, [`section:${section.key}`]: true };
+    }
   }
 
   // A search ends "Geändert": the plug group it held open stays open, it does not fold while typing

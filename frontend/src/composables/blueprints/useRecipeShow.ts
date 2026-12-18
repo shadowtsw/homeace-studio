@@ -40,11 +40,12 @@ export function useRecipeShow({
   const placesOf = (key: string): RecipePlace[] =>
     places.value.filter((place) => place.key === key);
   const markedPlaces = computed(() => (marked.value ? placesOf(marked.value) : []));
-  /** The step the page points at: its flow shows the folded steps around it open. */
   watch(marked, (key) => {
-    // Nothing marked: a place picked earlier must not come back with a later mark
-    if (!key) forgetPlace();
+    // Another ingredient (or none) marked: a place picked earlier must not come back when this
+    // one is marked again later. A click on a place sets its key first, so it stays.
+    if (key !== pickedKey.value) forgetPlace();
   });
+  /** The step the page points at: its flow shows the folded steps around it open. */
   const currentBlock = computed(() => {
     if (markedFixed.value) return blockOfFixed(markedFixed.value);
     return markedPlaces.value[placeIndex.value]?.blockId ?? shownStep.value;

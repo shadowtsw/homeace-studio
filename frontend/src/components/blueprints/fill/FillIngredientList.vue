@@ -27,6 +27,7 @@
           <span class="pick-clip" :title="row.name">{{ row.name }}</span>
           <span
             class="pick-clip pick-sub fill-ingredients__sub"
+            :title="row.sub"
             :class="{ 'fill-ingredients__sub--warn': row.isWarning }"
             >{{ row.sub }}</span
           >
