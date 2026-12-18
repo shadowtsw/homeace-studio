@@ -7,6 +7,7 @@ import type { Recipe } from "@/core/blueprints/recipe/recipe";
 import { useEditorStore } from "@/stores/editorStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useSettingsStore } from "@/stores/settingsStore";
+import { fixedPlacesIn } from "@/utils/blueprints/ownPlaces";
 import { markedFlow, placesIn, recipeDisplayFlow } from "@/utils/blueprints/recipeFlow";
 import { deviceDomainsIn, type ToDisplayFlowOptions } from "@/utils/flow/toDisplayFlow";
 
@@ -70,16 +71,18 @@ export function useFlowDisplayOptions({ domainsOf }: { domainsOf?: () => string[
  * ingredients (0.17 scene A2). Uses the same catalog and words as the flow of an automation.
  * `placeText`: what a place shows in a sentence while filling in or changing values (its value),
  * null for the ingredient's name. `ingredientValue`: its value, so HA's words for states are those
- * of the entity filled in (R36-5).
+ * of the entity filled in (R36-5). `missingPaths`: the fixed values a draft still waits for.
  */
 export function useRecipeFlow(
   recipe: Ref<Recipe | null>,
   {
     placeText,
     ingredientValue,
+    missingPaths,
   }: {
     placeText?: (key: string) => string | null;
     ingredientValue?: (key: string) => unknown;
+    missingPaths?: () => readonly string[];
   } = {},
 ) {
   // In the recipe a device is often an ingredient (`!input`): the marked flow has text there
@@ -96,11 +99,14 @@ export function useRecipeFlow(
           ...lookups.deviceContext,
           placeText,
           ingredientValue,
+          missingPaths: missingPaths?.(),
         })
       : null,
   );
 
   const places = computed(() => (displayFlow.value ? placesIn(displayFlow.value) : []));
 
-  return { displayFlow, catalog, places };
+  const fixedPlaces = computed(() => (displayFlow.value ? fixedPlacesIn(displayFlow.value) : []));
+
+  return { displayFlow, catalog, places, fixedPlaces };
 }

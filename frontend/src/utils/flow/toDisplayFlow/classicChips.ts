@@ -63,7 +63,7 @@ const NEGATED_PREFIX = "not_";
 /** Fields where `null` is a value: HA's "any state", and a response that is cleared. */
 const NULL_FIELDS = new Set(["from", "to", "set_conversation_response"]);
 
-type ClassicFields = {
+export type ClassicFields = {
   raw: Raw;
   fields: string[];
   kind: string;

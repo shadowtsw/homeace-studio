@@ -5,7 +5,8 @@ import { asRecord } from "@/utils/record";
 import { CLASSIC_ICON, iconForKey, iconForSection } from "../blockIcons";
 import { parsePath } from "../configPath";
 import { genericBlock, unknownBlock } from "./blocks";
-import { addableClassic, classicDefaults, missingChips, valueChips } from "./classicChips";
+import { addableClassic, classicDefaults } from "./classicChips";
+import { classicValues } from "./classicValues";
 import {
   addTarget,
   asText,
@@ -97,7 +98,7 @@ function structuralBlock({ raw, id, context }: BlockOptions): DisplayBlock | nul
 
   if ("delay" in raw) {
     const block = make("delay");
-    block.chips = unlabeled(valueChips({ raw, fields: ["delay"], kind: "delay", id, context }));
+    block.chips = unlabeled(classicValues({ raw, fields: ["delay"], kind: "delay", id, context }));
     return block;
   }
 
@@ -193,7 +194,7 @@ function loopOrWaitBlock({
         };
       },
     );
-    block.chips = valueChips({
+    block.chips = classicValues({
       raw: repeat,
       fields: ["count", "for_each"],
       kind: "repeat",
@@ -222,7 +223,7 @@ function loopOrWaitBlock({
     const block = make("wait");
     const isWaitingForTrigger = "wait_for_trigger" in raw;
     const wait = { raw, kind: "wait", id, context };
-    block.chips = valueChips({
+    block.chips = classicValues({
       ...wait,
       fields: ["wait_template", "timeout", "continue_on_timeout"],
     });
@@ -247,11 +248,8 @@ function loopOrWaitBlock({
     const block = make("stop");
     const stop = { raw, kind: "stop", id, context };
     block.chips = [
-      ...unlabeled([
-        ...valueChips({ ...stop, fields: ["stop"] }),
-        ...missingChips({ ...stop, fields: ["stop"] }),
-      ]),
-      ...valueChips({ ...stop, fields: ["error", "response_variable"] }),
+      ...unlabeled(classicValues({ ...stop, fields: ["stop"], required: ["stop"] })),
+      ...classicValues({ ...stop, fields: ["error", "response_variable"] }),
     ];
     block.defaults = classicDefaults({ ...stop, fields: ["error"] });
     block.addable = addableClassic({ ...stop, fields: ["response_variable"] });
@@ -262,13 +260,13 @@ function loopOrWaitBlock({
     const kind = "set_conversation_response";
     const block = make(kind);
     const response = { raw, fields: [kind], kind, id, context };
-    block.chips = unlabeled([...valueChips(response), ...missingChips(response)]);
+    block.chips = unlabeled(classicValues({ ...response, required: [kind] }));
     return block;
   }
 
   if ("event" in raw) {
     const block = make("event");
-    block.chips = unlabeled(valueChips({ raw, fields: ["event"], kind: "event", id, context }));
+    block.chips = unlabeled(classicValues({ raw, fields: ["event"], kind: "event", id, context }));
     return block;
   }
 

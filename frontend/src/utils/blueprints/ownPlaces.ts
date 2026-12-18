@@ -125,9 +125,10 @@ function placeSelector(edit: ChipEdit): Selector | null {
   if (variants.length <= 1) return selectorForEdit(edit);
   const fixedKind = variants[0]?.key ?? "";
   if (edit.variant !== fixedKind || !FIXED_KINDS.has(fixedKind)) return null;
-  // A time trigger edits its times as rows: one time becomes a time, several stay
+  // A time trigger edits its times as rows: one time (or none yet) becomes a time, several stay
   if (edit.editor.type === "rows") {
-    return typeof edit.value === "string" ? { kind: "time", options: {} } : null;
+    const isOne = typeof edit.value === "string" || edit.value === null;
+    return isOne ? { kind: "time", options: {} } : null;
   }
   return selectorForEdit(edit);
 }

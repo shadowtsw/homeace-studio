@@ -11,7 +11,8 @@ import { asRecord } from "@/utils/record";
 import { CLASSIC_ICON, iconForKey, iconForSection } from "../blockIcons";
 import { parsePath } from "../configPath";
 import { ADDABLE_CLASSIC_FIELDS, type BlockStates } from "../valueEditors";
-import { addableClassic, classicDefaults, missingChips, valueChips } from "./classicChips";
+import { addableClassic, classicDefaults } from "./classicChips";
+import { classicValues } from "./classicValues";
 import { COMMON_KEYS } from "./commonKeys";
 import { baseBlock, KEY_SEPARATOR, type Context, type Raw } from "./context";
 import { addableFields, defaultChips, fieldChips, missingFields } from "./fieldChips";
@@ -222,11 +223,7 @@ export function classicBlock({
 
   const classic = { raw: values, kind, id: place.id, context };
 
-  block.chips = [
-    ...entityChips,
-    ...valueChips({ ...classic, fields }),
-    ...missingChips({ ...classic, fields: required }),
-  ];
+  block.chips = [...entityChips, ...classicValues({ ...classic, fields, required })];
   block.defaults = section === "trigger" ? classicDefaults({ ...classic, fields }) : [];
   block.addable = addableClassic({ ...classic, fields: addable });
 

@@ -67,6 +67,11 @@ export type Context = {
   /** The IDs of the automation's triggers, for conditions that ask which one it was. */
   triggerIds: string[];
   devices: DeviceContext;
+  /**
+   * Places of an own blueprint still without a value (`ToDisplayFlowOptions.missingPaths`): `null`
+   * stands there, and the flow asks for it as for a field that is not set.
+   */
+  missingPaths: ReadonlySet<string>;
 };
 
 /** One list of blocks in the config: its value and where it sits (`id` style, "actions.2.then"). */

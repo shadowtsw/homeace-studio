@@ -129,7 +129,6 @@ import { formInputsOf } from "@/core/blueprints/form/prefill";
 import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
 import type { Raw } from "@/core/blueprints/import/tree";
 import { useOwnBlueprintStore, type OwnDraft } from "@/stores/ownBlueprintStore";
-import { fixedPlacesIn } from "@/utils/blueprints/ownPlaces";
 import { hasDifferentValues } from "@/utils/blueprints/reopenPlace";
 import type { ShareTarget } from "@/utils/blueprints/shareBits";
 import { plainCopy } from "@/utils/plainCopy";
@@ -203,9 +202,10 @@ const { tileWindow, openWindowAt, showTileAt } = useTileWindow({
 });
 
 const isAuthoring = computed(() => Boolean(props.draft));
-const { displayFlow, catalog, places } = useRecipeFlow(toRef(props, "recipe"), {
+const { displayFlow, catalog, places, fixedPlaces } = useRecipeFlow(toRef(props, "recipe"), {
   placeText: (key) => props.valueText?.(key) ?? null,
   ingredientValue: (key) => props.values?.[key],
+  missingPaths: () => props.draft?.missing ?? [],
 });
 
 const form = computed(() =>
@@ -222,7 +222,6 @@ const form = computed(() =>
 defineExpose({ form, goTo });
 
 const byKey = computed(() => new Map(props.recipe.ingredients.map((item) => [item.key, item])));
-const fixedPlaces = computed(() => (displayFlow.value ? fixedPlacesIn(displayFlow.value) : []));
 const fixedByPath = computed(() => new Map(fixedPlaces.value.map((item) => [item.path, item])));
 const windowIngredient = computed(() => {
   const id = tileWindow.value?.id ?? "";
