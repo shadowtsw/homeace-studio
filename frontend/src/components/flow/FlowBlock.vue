@@ -150,16 +150,7 @@
             data-fold-summary
             >{{ summaryText }}</span
           >
-          <span v-if="marksInside.hasMissing" class="flow-block__mark" data-fold-missing>
-            <span class="mdi mdi-alert-circle-outline" />{{ t("flow.fold.missing") }}
-          </span>
-          <span
-            v-if="marksInside.hasGone"
-            class="flow-block__mark flow-block__mark--gone"
-            data-fold-gone
-          >
-            <span class="mdi mdi-alert-circle-outline" />{{ t("flow.fold.gone") }}
-          </span>
+          <FlowFoldMarks :block="block" />
         </template>
         <template v-for="(chip, index) in shownChips" :key="index">
           <!-- A place of a blueprint ingredient (0.17): named by it, a click marks it -->
@@ -304,35 +295,11 @@
       class="flow-block__raw"
       >{{ rawText }}</pre>
 
-    <div
-      v-for="(branch, index) in shownBranches"
-      :key="index"
-      class="flow-block__branch"
-      :class="{
-        'flow-block__branch--open': isOpenFor(branch),
-        'flow-block__branch--drop': dropKeysOf(branch).includes(editing?.dropHoverKey.value ?? ''),
-      }"
-      :data-drop-key="dropKeysOf(branch)[0]"
-      :data-drop-alt="dropKeysOf(branch)[1]"
-    >
-      <div v-if="branch.label" class="flow-block__branch-label">{{ branch.label }}</div>
-      <FlowBlock
-        v-for="child in branch.blocks"
-        :key="child.id"
-        :block="child"
-        :is-technical-details-visible="isTechnicalDetailsVisible"
-      />
-      <p v-if="branch.blocks.length === 0 && !editing?.isEditable.value" class="flow-block__hint">
-        {{ t("flow.emptyBranch") }}
-      </p>
-      <div v-if="branch.add.length > 0" class="flow-block__adds">
-        <AddBlockButton
-          v-for="target in branch.add"
-          :key="target.listPath.join('.')"
-          :target="target"
-        />
-      </div>
-    </div>
+    <FlowBlockBranches
+      v-if="!isFolded"
+      :block="block"
+      :is-technical-details-visible="isTechnicalDetailsVisible"
+    />
   </div>
 </template>
 
@@ -343,15 +310,15 @@ import { useI18n } from "vue-i18n";
 import InlineNameInput from "@/components/common/InlineNameInput.vue";
 import { runStatusTone } from "@/composables/texts/useRunTexts";
 import { DESCRIPTION_MAX_LENGTH } from "@/core/flow/descriptions";
-import type { BlockChip, DisplayBlock, DisplayBranch, ReadOnlyReason } from "@/types/editor";
-import { dropKey } from "@/utils/flow/dropTargets";
-import { foldMarks, foldSummary, isFoldable as canFold } from "@/utils/flow/foldState";
+import type { BlockChip, DisplayBlock, ReadOnlyReason } from "@/types/editor";
+import { foldSummary, isFoldable as canFold } from "@/utils/flow/foldState";
 import { isScriptStartBlock } from "@/utils/flow/scriptStart";
 
-import AddBlockButton from "./AddBlockButton.vue";
 import EventCheckLine from "./EventCheckLine.vue";
+import FlowBlockBranches from "./FlowBlockBranches.vue";
 import FlowBlockChip from "./FlowBlockChip.vue";
 import FlowBlockRunNote from "./FlowBlockRunNote.vue";
+import FlowFoldMarks from "./FlowFoldMarks.vue";
 import { RECIPE_MARKS } from "../blueprints/recipe/recipeMarks";
 import { FLOW_EDITING, FLOW_FOLDS, FLOW_RUN_STATES, FLOW_TRIGGER_THINGS } from "./flowEditing";
 
@@ -362,23 +329,6 @@ const READ_ONLY_HINTS: Record<ReadOnlyReason, string> = {
   device: "flow.deviceHint",
   templateAction: "flow.templateActionHint",
 };
-
-/**
- * The lists of a branch that take a dropped entity, the one of the block's own kind first ("dann" /
- * "sonst" of a Wenn, the actions of a choose option), then the others (a Wenn's conditions, the
- * triggers a wait is for, the conditions of a choose option).
- */
-function dropKeysOf(branch: DisplayBranch): string[] {
-  const own = branch.add.filter((item) => item.section === props.block.section);
-  const others = branch.add.filter((item) => item.section !== props.block.section);
-
-  return [...own, ...others].map(dropKey);
-}
-
-/** Takes the dragged entity as something else than its section would, so it is marked. */
-function isOpenFor(branch: DisplayBranch): boolean {
-  return dropKeysOf(branch).some((key) => editing?.dropOpenKeys.value.has(key));
-}
 
 const props = defineProps<{
   block: DisplayBlock;
@@ -410,7 +360,6 @@ const isDescribing = computed(() => editing?.describingId.value === props.block.
 const triggerThings = inject(FLOW_TRIGGER_THINGS, null);
 /** Folded, the chips give way to the one line; the branches are hidden. */
 const shownChips = computed(() => (isFolded.value ? [] : props.block.chips));
-const shownBranches = computed(() => (isFolded.value ? [] : props.block.branches));
 
 /**
  * "Wenn / Dann · Ereignistyp ist 1_short_release → Licht hell + 2 weitere" (dummy 88). A block with
@@ -426,9 +375,6 @@ const summaryText = computed(() => {
 
   return more > 0 ? `${line} ${t("flow.fold.more", { count: more }, more)}` : line;
 });
-const marksInside = computed(() =>
-  isFolded.value ? foldMarks(props.block) : { hasMissing: false, hasGone: false },
-);
 
 /** The length of the typed description, for the line that says it is too long. */
 const describedLength = ref(0);
@@ -567,12 +513,6 @@ function openMenu(event: MouseEvent): void {
   }
 }
 
-.flow-block__adds {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
 .flow-block--disabled {
   border-style: dashed;
   background: var(--surface-2);
@@ -639,26 +579,6 @@ function openMenu(event: MouseEvent): void {
   color: var(--muted);
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.flow-block__mark {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 3px;
-  padding: 0 7px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--warn) 16%, transparent);
-  color: var(--warn);
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 20px;
-  white-space: nowrap;
-}
-
-.flow-block__mark--gone {
-  background: color-mix(in srgb, var(--err) 14%, transparent);
-  color: var(--err);
 }
 
 /* Grabbed at the head (Fund 14); chips and buttons keep their own pointer */
@@ -739,12 +659,6 @@ function openMenu(event: MouseEvent): void {
   font-weight: 700;
 }
 
-.flow-block__hint {
-  margin: 0;
-  color: var(--muted);
-  font-size: 12.5px;
-}
-
 .flow-block__raw {
   margin: 0;
   padding: 8px 10px;
@@ -754,35 +668,6 @@ function openMenu(event: MouseEvent): void {
   font: 12px/1.45 var(--font-mono);
 }
 
-/* Takes the dragged entity although its section may not: a condition inside "Dann". */
-.flow-block__branch--open {
-  border-radius: 10px;
-  outline: 2px dashed var(--accent);
-  outline-offset: 3px;
-}
-
-.flow-block__branch--drop {
-  border-radius: 10px;
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-  background: var(--accent-soft);
-}
-
-.flow-block__branch {
-  display: grid;
-  gap: 6px;
-  margin-left: 14px;
-  padding-left: 14px;
-  border-left: 2px solid var(--line);
-}
-
-.flow-block__branch-label {
-  color: var(--faint);
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-}
 /* Blueprint places (0.17 scene A2): dashed until filled, the marked ingredient in the accent */
 .flow-block__place {
   display: inline-flex;

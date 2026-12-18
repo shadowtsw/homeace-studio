@@ -72,7 +72,7 @@ type UseFlowPopoverOptions = {
   /** Sends one change to the flow; only the draft changes, not HA. */
   onChange: (change: FlowChange) => void;
   /** A line under "Löschen" of a block (an own blueprint: what leaves the recipe with it). */
-  removeNote?: Ref<((block: DisplayBlock) => string | null) | undefined>;
+  removeNote?: Ref<((part: { id: string }) => string | null) | undefined>;
   /** "Beschreibung" was chosen: the block's head turns into a field (0.17.0, Fund 17). */
   onDescribe?: (block: DisplayBlock) => void;
   /**

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createI18n } from "vue-i18n";
 
 import { DRAG_KIND, useDragSession } from "@/composables/dragDrop/useDragSession";
+import { addButtonOf } from "@/composables/dragDrop/useEntityChoices";
 import { usePlainEntityDrag } from "@/composables/dragDrop/usePlainEntityDrag";
 import de from "@/locales/de";
 import type { EditorCatalog, EntityOption, Flow } from "@/types/editor";
@@ -31,12 +32,22 @@ window.CSS.escape ??= (value: string) => value;
 const catalog = {
   triggers: {},
   conditions: {},
-  actions: { "light.turn_on": { name: "Einschalten", fields: {} } },
+  actions: {
+    "light.turn_on": { name: "Einschalten", fields: {} },
+    "input_text.set_value": { name: "Wert festlegen", fields: {} },
+  },
 } as unknown as EditorCatalog;
 
 const texts = {
   titles: { if: "Wenn / Dann", or: "Oder", wait: "Warten bis", choose: "Auswählen" },
-  labels: { if: "Wenn", thenBranch: "Dann", until: "Bis", option: "Option" },
+  labels: {
+    if: "Wenn",
+    thenBranch: "Dann",
+    until: "Bis",
+    option: "Option",
+    optionConditions: "Bedingungen",
+    optionActions: "Aktionen",
+  },
   choices: {},
   entity: "Entität",
 } as unknown as FlowTexts;
@@ -115,6 +126,9 @@ function setup(actions: unknown[]) {
   return {
     wrapper,
     branch,
+    /** One of the two lists of an option: its conditions or its actions (Fund 40). */
+    list: (section: "condition" | "action") =>
+      wrapper.find(`.flow-branches__list[data-branch-list="${section}"]`),
     over,
     drop,
     sign: (section: "when" | "if" | "then") => wrapper.find(`.flow-view__section--${section}`),
@@ -230,24 +244,94 @@ describe("dropping an entity into a list of another kind (F20)", () => {
     ]);
   });
 
-  it("puts a light into the actions of an option, a sensor into its conditions", async () => {
-    const option = { conditions: [], sequence: [] };
-    const first = setup([{ choose: [option] }]);
-    start(light);
-    await first.wrapper.vm.$nextTick();
-    expect(await first.over(first.branch("Option 1"))).toBe(true);
-    await first.drop(first.branch("Option 1"));
-    expect(first.changes()).toMatchObject([{ listPath: ["actions", 0, "choose", 0, "sequence"] }]);
-
-    const second = setup([{ choose: [option] }]);
+  it("lights up the list of an option that takes it, each with its own words (Fund 40)", async () => {
+    const { wrapper, list, over } = setup([{ choose: [{ conditions: [], sequence: [] }] }]);
     start(motion);
-    await second.wrapper.vm.$nextTick();
-    expect(await second.over(second.branch("Option 1"))).toBe(true);
-    await second.drop(second.branch("Option 1"));
-    await second.pick("Bewegung erkannt");
-    expect(second.changes()).toMatchObject([
-      { listPath: ["actions", 0, "choose", 0, "conditions"], item: { condition: "state" } },
+    await wrapper.vm.$nextTick();
+
+    // A sensor is no action: only the conditions take it, marked as another kind inside "Dann"
+    expect(list("condition").classes()).toContain("flow-block__branch--open");
+    expect(list("action").classes()).not.toContain("flow-block__branch--open");
+    expect(await over(list("action"))).toBe(false);
+    expect(await over(list("condition"))).toBe(true);
+    expect(list("condition").classes()).toContain("flow-block__branch--drop");
+    expect(session.status.value?.text).toContain("neue Bedingung in „Option 1 · Bedingungen“");
+  });
+
+  const textInput = entity("input_text.gruss", { state: "Willkommen" });
+  const script = entity("script.gute_nacht");
+  const IN_OPTION = ["actions", 0, "choose", 0];
+  // Owner 18.12.: a text field dropped on "Bedingungen" became "Wert festlegen" (Fund 40)
+  it.each([
+    {
+      what: "a text input on Bedingungen: a check of its value",
+      dragged: textInput,
+      section: "condition" as const,
+      choice: null,
+      change: {
+        listPath: [...IN_OPTION, "conditions"],
+        item: { condition: "state", entity_id: "input_text.gruss", state: "Willkommen" },
+      },
+    },
+    {
+      what: "a text input on Aktionen: its value set",
+      dragged: textInput,
+      section: "action" as const,
+      choice: null,
+      change: {
+        listPath: [...IN_OPTION, "sequence"],
+        item: { action: "input_text.set_value", target: { entity_id: "input_text.gruss" } },
+      },
+    },
+    {
+      what: "a light on Bedingungen: is it on",
+      dragged: light,
+      section: "condition" as const,
+      choice: de.flow.drop.choice.isOn,
+      change: {
+        listPath: [...IN_OPTION, "conditions"],
+        item: { condition: "state", entity_id: "light.flur", state: "on" },
+      },
+    },
+    {
+      what: "a light on Aktionen: switch it on",
+      dragged: light,
+      section: "action" as const,
+      choice: null,
+      change: {
+        listPath: [...IN_OPTION, "sequence"],
+        item: { action: "light.turn_on", target: { entity_id: "light.flur" } },
+      },
+    },
+    {
+      what: "a script on Bedingungen: is it running",
+      dragged: script,
+      section: "condition" as const,
+      choice: de.flow.drop.choice.isOn,
+      change: {
+        listPath: [...IN_OPTION, "conditions"],
+        item: { condition: "state", entity_id: "script.gute_nacht", state: "on" },
+      },
+    },
+    {
+      what: "a script on Aktionen: run it",
+      dragged: script,
+      section: "action" as const,
+      // Without "script.turn_on" in the catalog, running it is the one choice and goes in at once
+      choice: null,
+      change: { listPath: [...IN_OPTION, "sequence"], item: { action: "script.gute_nacht" } },
+    },
+  ])("puts $what", async ({ dragged, section, choice, change }) => {
+    const { wrapper, list, over, drop, pick, changes } = setup([
+      { choose: [{ conditions: [], sequence: [] }] },
     ]);
+    start(dragged);
+    await wrapper.vm.$nextTick();
+
+    expect(await over(list(section))).toBe(true);
+    await drop(list(section));
+    if (choice) await pick(choice);
+    expect(changes()).toEqual([{ type: "insert", ...change }]);
   });
 
   it("shows what is also often used below the obvious triggers, with a heading (F22)", async () => {
@@ -267,6 +351,17 @@ describe("dropping an entity into a list of another kind (F20)", () => {
 
     await pick("Keine Bewegung seit 5 Minuten");
     expect(changes()).toMatchObject([{ item: { to: "off", for: { minutes: 5 } } }]);
+  });
+
+  it("opens the menus at the list's own „+ Aktion“, not at „+ Sonst“ of a block in it (review F1)", () => {
+    const { wrapper } = setup([IF]);
+    const list = wrapper.find(".flow-view__section--then > .flow-view__blocks").element;
+    // The Wenn block in the list offers „+ Sonst“ before the list's own button in the DOM
+    expect(list.querySelector("[data-branch-add]")).not.toBeNull();
+
+    const anchor = addButtonOf(list as HTMLElement);
+    expect(anchor.hasAttribute("data-branch-add")).toBe(false);
+    expect(anchor.textContent).toContain(de.flow.add.action);
   });
 
   it("asks 'Wohin genau?' only about lists of the section's own kind", async () => {

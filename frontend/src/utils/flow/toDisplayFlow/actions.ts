@@ -100,53 +100,65 @@ function structuralBlock({ raw, id, context }: BlockOptions): DisplayBlock | nul
     return block;
   }
 
+  /** "Sonst" of a Wenn (`else`) or of "Auswählen" (`default`): its branch, else offered to add. */
+  const fallback = (key: "else" | "default") => {
+    const path = [...parsePath(id), key];
+    if (!raw[key]) return { branches: [], adds: [{ kind: "fallback", path } as const] };
+    const shown = branch({ label: key, section: "action", key });
+    return { branches: [{ ...shown, place: { kind: "fallback", path } as const }], adds: [] };
+  };
+
   if ("if" in raw) {
     const block = make("if");
-    const elseBranches = raw.else
-      ? [branch({ label: "else", section: "action", key: "else" })]
-      : [];
+    const otherwise = fallback("else");
     block.branches = [
       branch({ label: "if", section: "condition", key: "if" }),
       branch({ label: "thenBranch", section: "action", key: "then" }),
-      ...elseBranches,
+      ...otherwise.branches,
     ];
+    block.branchAdds = otherwise.adds;
     return block;
   }
 
   if ("choose" in raw) {
     const block = make("choose");
-    const options = asList(raw.choose).map((option, index): DisplayBranch => {
-      const optionPath = join(join(id, "choose"), index);
-      const conditionsPath = join(optionPath, "conditions");
-      const sequencePath = join(optionPath, "sequence");
-      const conditions = conditionBlocks({
-        value: asRecord(option).conditions,
-        path: conditionsPath,
-        context,
-      });
-      const sequence = actionBlocks({
-        value: asRecord(option).sequence,
-        path: sequencePath,
-        context,
-      });
-
-      return {
-        label: `${texts.labels.option ?? "option"} ${index + 1}`,
-        blocks: [...conditions, ...sequence],
-        add: [
-          addTarget({ section: "condition", path: conditionsPath }),
-          addTarget({ section: "action", path: sequencePath }),
-        ],
-      };
-    });
-    const fallback = raw.default
-      ? [branch({ label: "default", section: "action", key: "default" })]
-      : [];
-    block.branches = [...options, ...fallback];
+    const otherwise = fallback("default");
+    const options = asList(raw.choose);
+    const count = options.length;
+    const optionOf = (option: unknown, at: number) =>
+      optionBranch({ option, id: join(join(id, "choose"), at), context, at, count });
+    block.branches = [...options.map(optionOf), ...otherwise.branches];
+    const listPath = [...parsePath(id), "choose"];
+    block.branchAdds = [{ kind: "option", listPath, number: count + 1 }, ...otherwise.adds];
     return block;
   }
 
   return loopOrWaitBlock({ raw, id, context, make, branch });
+}
+
+type OptionOptions = Omit<BlockOptions, "raw"> & { option: unknown; at: number; count: number };
+
+/**
+ * An option of "Auswählen": its conditions and its actions, each a list with a heading of its own,
+ * so a drop goes where it is aimed (0.17.0, Fund 40); its place lets its ⋮ move or remove it.
+ */
+function optionBranch({ option, id, context, at, count }: OptionOptions): DisplayBranch {
+  const { labels } = context.texts;
+  const lists = [
+    { section: "condition", key: "conditions", label: labels.optionConditions ?? "conditions" },
+    { section: "action", key: "sequence", label: labels.optionActions ?? "actions" },
+  ] as const;
+  return {
+    label: `${labels.option ?? "option"} ${at + 1}`,
+    blocks: lists.flatMap(({ section, key }) =>
+      LIST_BUILDERS[section]({ value: asRecord(option)[key], path: join(id, key), context }),
+    ),
+    add: lists.map(({ section, key, label }) => ({
+      ...addTarget({ section, path: join(id, key) }),
+      label,
+    })),
+    place: { kind: "option", listPath: parsePath(id).slice(0, -1), index: at, count },
+  };
 }
 
 type LoopOrWaitBlockOptions = BlockOptions & {

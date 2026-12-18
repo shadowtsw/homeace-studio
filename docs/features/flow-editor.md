@@ -12,9 +12,11 @@ saves the whole config back to HA. No YAML in the UI.
 | --- | --- |
 | Tab view: mode bar (in a blueprint's flow too: changed in an own one, else read-only with "legt die Blueprint fest"), three sections, the one popover for every editor and menu | `components/flow/FlowView.vue`; the popover and its menus in `composables/flow/useFlowPopover.ts`, the sections with their drop signs in `composables/flow/useFlowSections.ts` |
 | One block (recursive): icon, title, chips, the quiet line of fields at HA's default, "+ Option", ⋮ menu, branches, run state | `components/flow/FlowBlock.vue`; a chip and "+ Option" in `FlowBlockChip.vue`, the run line in `FlowBlockRunNote.vue` |
+| The branches of a block: an option's two lists, "+ Option N" / "+ Sonst", the ⋮ at a branch's head, the note of a list without conditions | `components/flow/FlowBlockBranches.vue` (layout), `FlowBranchList.vue` (one list); adding, the menu and removing in `composables/flow/useFlowBranches.ts`, the note in `utils/flow/branchNotes.ts`; the types (`BranchPlace`, `BranchAdd`, `DisplayBranch`) in `types/flowBranches.ts` |
 | Popover / bottom sheet (≤ 560 px) for a value or a menu | `components/flow/ChipEditorPopover.vue` (+ `ChoiceList.vue`); the value and what "Übernehmen" sends in `composables/flow/useChipEditorValue.ts`, its parts in `useDurationInput.ts` (fields, before / after), `useValuesInput.ts` (several values) and `useRowsInput.ts` (one below the other), shown by `ValuesEditor.vue` and `RowsEditor.vue`; the placement next to the chip in `composables/panels/useAnchoredPlacement.ts` |
 | Entity editor | `components/flow/EntityPicker.vue`, `EntityPickerRow.vue`, `EntityPickerCriteria.vue` (area, label, kind chips); its state in `composables/flow/useEntityPicker.ts`, pure parts in `utils/entities/entityPicker.ts` |
-| Add button of a list | `components/flow/AddBlockButton.vue` |
+| Add button of a list (with `label` and no `target`: "+ Option N", "+ Sonst") | `components/flow/AddBlockButton.vue` |
+| The line where a dragged block would go (flow and a place's own steps) | `components/flow/FlowInsertLine.vue` |
 | New automation / script (name + folder) | `components/flow/NewFlowDialog.vue` |
 | What FlowView provides to nested blocks | `components/flow/flowEditing.ts` (`FLOW_EDITING`, `FLOW_RUN_STATES`, `FLOW_FOLDS`) |
 | Folding blocks with branches: state per entry, following the user's changes, a run, a shown place and a resting drag open them | `composables/flow/useFlowFolds.ts`, kept in `stores/flowFoldsStore.ts` (preference `flowFolded`); the one line and the marks in `utils/flow/foldState.ts` |
@@ -247,6 +249,57 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   0.15.1 that happened). Deleting, duplicating and renaming references stay allowed: they keep
   `use_blueprint`, and the trash brings it back with it.
 
+## Options and „Sonst“ (0.17.0, Funde 39 and 40)
+
+- **Adding:** "Auswählen" has "+ Option N" (numbered, so it is not the field chip "+ Option") and "+ Sonst"
+  while it has no `default`; "Wenn / Dann" has "+ Sonst" while it has no `else`. Dashed buttons like
+  "+ Aktion", after the options and before "Sonst" as in HA's editor (`DisplayBlock.branchAdds`,
+  `FlowBlockBranches`). A new option is `{ conditions: [], sequence: [] }` at the end (`insert`), "Sonst"
+  is `default: []` / `else: []` (`set`); the new branch flashes (`data-branch-new`).
+- **The ⋮ at a branch's head** (`DisplayBranch.place`, only an option and "Sonst"; "Wenn" and "Dann"
+  have none): an option has "Nach oben" / "Nach unten" / "Duplizieren" / "Löschen", "Sonst" only
+  "Löschen" (`move`, `duplicate`, `remove` on the `choose` list; "Sonst" is `set` to `undefined`, which
+  takes the key out). No "Umbenennen" or "Notiz" like HA (owner 18.12.: later, as "Beschreibung").
+- **Löschen like a block's:** no question; its second line says beforehand what goes ("Mit 6 Bausteinen
+  darin.", in an own blueprint also the ingredients, `removeNote` with the branch's path); "Verwerfen"
+  in the save footer brings it back (layout.md "Undo after a drop"). After "Sonst" went, "+ Sonst" is
+  offered again.
+- **The last option stays:** its "Löschen" is grey with the reason ("Eine Option bleibt: …", like the
+  helper's dropdown). The whole block goes through its own ⋮.
+- **No condition is met (HA):** HA takes an empty list of conditions as true. An option without one is
+  always taken, so the options after it and "Sonst" never run; a Wenn without one always runs "Dann".
+  The empty list says so instead of being blank (`alwaysNoteOf`, `data-branch-always`), in the warning
+  colour when something after it never runs. A new option or Wenn shows it until its first condition.
+- **HA takes every empty list** (lab 18.12.2026 against HA 2026.12.2 and 2025.8.0, the same in both:
+  saved through HA's config API, the automation on, a run traced): `choose: []` runs only "Sonst", or
+  nothing without one; a new option `{ conditions: [], sequence: [] }` is taken and does nothing;
+  `default: []` and `else: []` do nothing; `if: []` runs "Dann" and never "Sonst"; `then: []` runs
+  nothing. So the buttons may write the empty lists as HA's editor does, and a moved last condition
+  may leave `if: []`.
+- **Everywhere the flow editor runs:** automations, scripts (only `sequence`), the flow of an own
+  blueprint (E2; `followSet` lets the missing fixed values of a removed "Sonst" go along, an option goes
+  through `followPlaces`) and the steps of a place (`SlotLane`; the steps carry the place's prefix in
+  their ids already, so the flash finds the new option by `block.id`). Read-only flows and folded
+  blocks show no buttons and no ⋮.
+- **Empty loops and groups (Session 101, review of Session 100):** the same kind of word in the empty
+  list (`emptyListNoteOf` in `utils/flow/branchNotes.ts`), for lists HA takes in an unexpected way.
+  "Wiederholen solange" without a condition: warning colour, "Keine Bedingung: Home Assistant
+  wiederholt bis zu 10.000-mal." (HA stops such a loop after 10,000 rounds; saving stays possible).
+  "Wiederholen bis" without one runs once and says nothing. An empty "Eines davon" is never met
+  (warning colour: what depends on it never runs); an empty "Alle davon" / "Keines davon" counts as
+  met (grey). A folded block keeps the same words short at its head (`FlowFoldMarks.vue`, like
+  "Wert fehlt"; `data-fold-note`). The dry run (`core/dryrun`) gives such a `while` its own reason code
+  `repeatWhileEmpty` instead of `repeatTimes`. Taken from HA's source (`helpers/condition.py`,
+  `helpers/script.py`, tag 2025.8.0) by Session 100; not run in the lab.
+- **Details of the review fixes:** the menus after a drop open at the list's own "+ Aktion", not at
+  "+ Sonst" / "+ Option N" (`addButtonOf` skips `data-branch-add`); taking out a "Sonst" (a `set` to
+  nothing) lets go of the folded blocks under it (`remapFoldedAfter`, `utils/flow/foldRemoved.ts`);
+  the save line of an own blueprint says "Option hinzugefügt / verschoben / verdoppelt / entfernt"
+  for the options of "Auswählen" (`FLOW_OP.option…`).
+- **Known:** the run shown on the blocks ("Im Ablauf zeigen") is mapped by path onto the draft, as for
+  moved blocks: after an option is removed or moved in the draft, an older run marks by its old number
+  until it is saved.
+
 ## Folding and descriptions (0.17.0, Funde 16 and 17)
 
 - **Folding.** Every block with branches (Wenn / Dann, Auswahl, Wiederholen, Parallel, Und / Oder, a list
@@ -417,9 +470,14 @@ have nothing to check (`noCondition`).
 - **Targets:** every list of the flow (`dropTargets`): the sections, their branches, and lists of another
   kind inside them, like the conditions of a Wenn block or the triggers a wait is for; the new block goes
   to the end of that list. The innermost list under the pointer wins (`closest("[data-drop-key]")`:
-  sections set it on `.flow-view__blocks`, `FlowBlock` on its branches). A choose option shows two lists
-  in one branch (`data-drop-key` its actions, `data-drop-alt` its conditions): the actions win, the
-  conditions take what is no action.
+  sections set it on `.flow-view__blocks`, `FlowBlockBranches` on a branch, or on each of the two lists
+  of a choose option). An option's conditions and actions are two elements with a heading each
+  (`.flow-branches__list`, `data-branch-list`), so a drop goes where it is aimed: a light on
+  "Bedingungen" is "Ist an", on "Aktionen" "Einschalten" (0.17.0, Fund 40; until preview.5 one element
+  with `data-drop-alt`, where the actions always won). Their target name is "Option 2 · Bedingungen"
+  (`AddTarget.label`) in the sign, in "Wohin genau?" and in "Verschieben nach …". The head of an option
+  and the gap between its two lists belong to neither: they are part of the list around the block, so
+  a drop there lands in that outer list (its section or branch) and the sign names it.
 - **Marks:** lists of another kind that take the dragged entity are dashed while it drags (`openKeys`). A
   section that cannot use it itself is not dimmed then and says so ("Passt hier nur in die gestrichelten
   Felder").

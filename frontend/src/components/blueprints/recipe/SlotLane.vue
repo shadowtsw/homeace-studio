@@ -38,19 +38,7 @@
     />
 
     <!-- Where a dragged step would go -->
-    <Teleport to="body">
-      <div
-        v-if="blockDrop.line.value"
-        class="flow-insert-line"
-        aria-hidden="true"
-        data-insert-line
-        :style="{
-          left: `${blockDrop.line.value.left}px`,
-          top: `${blockDrop.line.value.top}px`,
-          width: `${blockDrop.line.value.width}px`,
-        }"
-      />
-    </Teleport>
+    <FlowInsertLine :line="blockDrop.line.value" />
   </div>
 </template>
 
@@ -61,6 +49,7 @@ import { useI18n } from "vue-i18n";
 import AddBlockButton from "@/components/flow/AddBlockButton.vue";
 import ChipEditorPopover from "@/components/flow/ChipEditorPopover.vue";
 import FlowBlock from "@/components/flow/FlowBlock.vue";
+import FlowInsertLine from "@/components/flow/FlowInsertLine.vue";
 import {
   FLOW_EDITING,
   FLOW_EVENT_LINES,
@@ -74,6 +63,7 @@ import { useFlowDrops } from "@/composables/dragDrop/useFlowDrops";
 import { useFlowEntityDrop } from "@/composables/dragDrop/useFlowEntityDrop";
 import { useBlockDescription } from "@/composables/flow/useBlockDescription";
 import { useEventCheckLines } from "@/composables/flow/useEventCheckLines";
+import { useFlowBranches } from "@/composables/flow/useFlowBranches";
 import { useFlowFolds } from "@/composables/flow/useFlowFolds";
 import { useFlowPopover } from "@/composables/flow/useFlowPopover";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
@@ -177,6 +167,8 @@ const blockDrop = useFlowBlockDrop({
   blockId,
 });
 const drops = useFlowDrops({ entityDrop, blockDrop });
+// Options and "Sonst" of its own "Auswählen" and "Wenn / Dann" steps, as in the flow (Fund 39)
+const branches = useFlowBranches({ openMenu, emitChange: closeAndEmit });
 const dropSign = computed(() => (add.value ? drops.signFor(add.value.section) : null));
 
 const usedEntityIds = computed(() => (displayFlow.value ? entityIdsInFlow(displayFlow.value) : []));
@@ -200,6 +192,8 @@ provide(FLOW_EDITING, {
   describingId,
   describe,
   stopDescribing,
+  addBranch: branches.addBranch,
+  openBranchMenu: branches.openBranchMenu,
 });
 provide(FLOW_FOLDS, folds);
 provide(FLOW_EVENT_LINES, useEventCheckLines({ flow: displayFlow, isLane: true, blockId }));

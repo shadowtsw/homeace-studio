@@ -56,6 +56,17 @@ function isInList({ block, target }: { block: DisplayBlock; target: AddTarget })
   return block.position.listPath.join(".") === target.listPath.join(".");
 }
 
+/** The blocks of one list of a branch: an option shows its conditions and its actions apart. */
+export function blocksInList({
+  branch,
+  target,
+}: {
+  branch: DisplayBranch;
+  target: AddTarget;
+}): DisplayBlock[] {
+  return branch.blocks.filter((block) => isInList({ block, target }));
+}
+
 function nestedTargets({
   blocks,
   root,
@@ -71,10 +82,15 @@ function nestedTargets({
         ...target,
         key: dropKey(target),
         root,
-        // A group ("Eine davon") has no label of its own
-        branch: { label: branch.label || block.title, context: contextOf({ block, branch }) },
+        // A group ("Eine davon") has no label of its own; a list of an option says which one
+        branch: {
+          label: target.label
+            ? `${branch.label || block.title} · ${target.label}`
+            : branch.label || block.title,
+          context: contextOf({ block, branch }),
+        },
         depth,
-        count: branch.blocks.filter((child) => isInList({ block: child, target })).length,
+        count: blocksInList({ branch, target }).length,
       })),
       ...nestedTargets({ blocks: branch.blocks, root, depth: depth + 1 }),
     ]),

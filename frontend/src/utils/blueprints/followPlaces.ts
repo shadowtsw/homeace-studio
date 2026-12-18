@@ -1,6 +1,7 @@
 import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import {
   copyTree,
+  isEmptyValue,
   isInputRef,
   isRecord,
   isTemplate,
@@ -119,6 +120,30 @@ export function followPlaces<W extends { paths: string[] }, T>(
     draft.origins = next;
   }
   return done.out;
+}
+
+/**
+ * A value of the flow set on its own, no step moving: filled, it is no longer missing. Taken out
+ * (`undefined`: "Sonst" removed, 0.17.0 Fund 39), what stood inside it goes along, so a fixed
+ * value of a step that is gone neither stays missing (and blocks saving) nor opens again.
+ */
+export function followSet<W extends { paths: string[] }>(
+  draft: PlacesByPath<W>,
+  { path, value }: { path: string; value: unknown },
+): void {
+  if (!isEmptyValue(value)) draft.missing = draft.missing.filter((item) => item !== path);
+  if (value !== undefined) return;
+  const isKept = (item: string): boolean => !item.startsWith(`${path}.`);
+  draft.missing = draft.missing.filter(isKept);
+  draft.was = Object.fromEntries(
+    Object.entries(draft.was).map(([key, item]) => [
+      key,
+      { ...item, paths: item.paths.filter(isKept) },
+    ]),
+  );
+  if (draft.origins) {
+    draft.origins = Object.fromEntries(Object.entries(draft.origins).filter(([at]) => isKept(at)));
+  }
 }
 
 /** Every mark in the defaults of the places for own steps, at `@<key>.…`. */

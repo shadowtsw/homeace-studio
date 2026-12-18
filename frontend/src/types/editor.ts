@@ -1,3 +1,8 @@
+import type { AddTarget, BlockPosition, BranchAdd, DisplayBranch } from "./flowBranches";
+
+// Where a block stands and what its branches are (0.17.0, Fund 39), named here as well
+export type * from "./flowBranches";
+
 /** Mirrors `backend/src/editor/editor.model.ts`. */
 
 export type CatalogField = {
@@ -354,18 +359,8 @@ export type DisplayBlock = {
    * device that stays in it and does nothing, since HA acts on the entity alone.
    */
   deviceBesideEntity?: string;
-};
-
-export type BlockPosition = { listPath: ConfigPath; index: number; count: number };
-
-/** A list new blocks can be added to, e.g. the "then" actions of an if. */
-export type AddTarget = { section: BlockSection; listPath: ConfigPath };
-
-export type DisplayBranch = {
-  label: string;
-  blocks: DisplayBlock[];
-  /** Lists of this branch that take new blocks (a choose option has conditions and actions). */
-  add: AddTarget[];
+  /** Branches the block can get (0.17.0, Fund 39): one more option of "Auswählen", or "Sonst". */
+  branchAdds?: BranchAdd[];
 };
 
 /** One change to a flow; the editor store applies it to the draft with `applyFlowChange`. */

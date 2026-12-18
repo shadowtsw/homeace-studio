@@ -27,7 +27,7 @@ import {
   type Recipe,
   type ThingFound,
 } from "@/core/blueprints/recipe/recipe";
-import { isEmptyValue, type Raw } from "@/core/blueprints/import/tree";
+import type { Raw } from "@/core/blueprints/import/tree";
 import { fetchFlow } from "@/services/editorService";
 import {
   adoptBlueprint,
@@ -44,7 +44,7 @@ import { blueprintKey } from "@/utils/blueprints/blueprintList";
 import { modeOf } from "@/utils/blueprints/ownChanges";
 import { markedFlow, markOf, targetKeysOf, unmarkedFlow } from "@/utils/blueprints/recipeFlow";
 import { FLOW_OP, opOf, type FlowOp } from "@/utils/blueprints/flowOps";
-import { followPlaces, isMissingIn } from "@/utils/blueprints/followPlaces";
+import { followPlaces, followSet, isMissingIn } from "@/utils/blueprints/followPlaces";
 import { forSaving } from "@/utils/blueprints/forSaving";
 import { reopenPaths } from "@/utils/blueprints/reopenPlace";
 import { sameNameWords } from "@/utils/blueprints/sameNameWords";
@@ -363,7 +363,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     if (fresh.value === draft)
       ownValue.keepPlaceOnSet(fresh.value, { path, flow: done.recipe.flow });
     draft.recipe = done.recipe;
-    if (!isEmptyValue(change.value)) draft.missing = draft.missing.filter((item) => item !== path);
+    followSet(draft, { path, value: change.value });
     return done.out;
   }
 

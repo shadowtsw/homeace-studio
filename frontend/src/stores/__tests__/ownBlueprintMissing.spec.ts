@@ -190,3 +190,58 @@ describe("a fixed value still missing stays missing (review 16.12., finding 2)",
     expect(draft.missing).toEqual([]);
   });
 });
+
+describe("a branch taken out takes its missing values along (0.17.0, Fund 39)", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.clearAllMocks();
+  });
+
+  /** The lamp step of `saved()` in "Sonst" of an "Auswählen" or in its second option. */
+  const inChoose = (where: "default" | "option"): Recipe => {
+    const recipe = saved();
+    const [wait, lamp] = recipe.flow.actions as unknown[];
+    const first = { conditions: [], sequence: [wait] };
+    recipe.flow.actions = [
+      where === "default"
+        ? { choose: [first], default: [lamp] }
+        : { choose: [first, { conditions: [], sequence: [lamp] }] },
+    ];
+    return recipe;
+  };
+
+  it("„Sonst“ removed: its step's missing value is no longer missing, saving is free", () => {
+    const own = useOwnBlueprintStore();
+    const draft = own.draftFor(target, inChoose("default"));
+    own.setMode(draft, { key: "helligkeit" }, PLACE_MODE.fixed);
+    expect(draft.missing).toEqual(["actions.0.default.0.data.brightness_pct"]);
+
+    own.changeFlow(draft, { type: "set", path: ["actions", 0, "default"], value: undefined });
+
+    expect(draft.missing).toEqual([]);
+    expect(JSON.stringify(draft.recipe.flow)).not.toContain("default");
+  });
+
+  it("an option removed: the same", () => {
+    const own = useOwnBlueprintStore();
+    const draft = own.draftFor(target, inChoose("option"));
+    own.setMode(draft, { key: "helligkeit" }, PLACE_MODE.fixed);
+    expect(draft.missing).toEqual(["actions.0.choose.1.sequence.0.data.brightness_pct"]);
+
+    own.changeFlow(draft, { type: "remove", listPath: ["actions", 0, "choose"], index: 1 });
+
+    expect(draft.missing).toEqual([]);
+  });
+
+  it("a value cleared stays missing: only what stood inside a removed part goes", () => {
+    const { own, draft } = fixedWithoutValue();
+
+    own.changeFlow(draft, {
+      type: "set",
+      path: ["actions", 1, "data", "brightness_pct"],
+      value: undefined,
+    });
+
+    expect(draft.missing).toEqual(["actions.1.data.brightness_pct"]);
+  });
+});

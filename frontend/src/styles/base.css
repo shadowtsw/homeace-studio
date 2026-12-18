@@ -310,6 +310,13 @@ body.is-dragging * {
   pointer-events: none;
 }
 
+/* A hint line in a flow block (FlowBlock, FlowBranchList, EventCheckLine); one look in one place. */
+.flow-block__hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
 @media (pointer: coarse) {
   .icon-btn {
     width: 40px;
