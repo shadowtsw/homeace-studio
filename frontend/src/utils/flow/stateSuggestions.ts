@@ -1,6 +1,6 @@
 import type { EntityOption, StateSource } from "@/types/editor";
 
-import { statesWithWords, type StateLookup } from "./stateWords";
+import { isFreeState, statesWithWords, type StateLookup } from "./stateWords";
 
 const DOMAIN_SEPARATOR = ".";
 const ON_OFF = ["on", "off"];
@@ -62,7 +62,8 @@ export function stateSuggestions({
   isOwnOnly = false,
 }: StateSuggestionsOptions): string[] {
   const byId = new Map(entities.map((entity) => [entity.entityId, entity]));
-  const suggested = isOwnOnly ? ownStates({ of, byId }) : likelyStates({ of, byId, lookup });
+  const ofEntities = isOwnOnly ? ownStates({ of, byId }) : likelyStates({ of, byId, lookup });
+  const suggested = [...ofEntities, ...placeStates({ of, lookup })];
 
   return [...new Set(suggested)].filter((state) => state !== "" && !hidden.includes(state));
 }
@@ -88,6 +89,21 @@ function attributeValues({ of, byId, lookup }: StatesOptions & { lookup: StateLo
   if (listed.length > 0) return listed;
 
   return statesWithWords({ of, lookup }).filter((value) => !BOOLEANS.includes(value));
+}
+
+/**
+ * What a thing not known by ID can be: an ingredient of a blueprint, by the kinds its selector allows
+ * (0.17.0, Fund 43). There is no entity to ask, so this counts even where only own states do.
+ */
+function placeStates({ of, lookup }: Pick<StateSuggestionsOptions, "of" | "lookup">): string[] {
+  return (of.places ?? []).flatMap((list) => {
+    const ofPlace: StateSource = { entityIds: [], places: [list], attribute: of.attribute };
+    const usual = of.attribute === undefined ? DOMAIN_STATES[list.at(-1) ?? ""] : undefined;
+    if (usual) return usual;
+    if (of.attribute === undefined && isFreeState(ofPlace)) return [];
+
+    return statesWithWords({ of: ofPlace, lookup }).filter((value) => !BOOLEANS.includes(value));
+  });
 }
 
 function likelyStates({ of, byId, lookup }: StatesOptions & { lookup: StateLookup }): string[] {

@@ -696,7 +696,8 @@ const ru: MessageSchema = {
       alwaysIf: "Нет условия: «То» выполняется всегда.",
       alwaysIfElse: "Нет условия: «То» выполняется всегда, «Иначе» никогда.",
       alwaysWhile: "Нет условия: Home Assistant повторяет до 10 000 раз.",
-      emptyGroupNever: "Пусто: никогда не выполняется. То, что от этого зависит, никогда не запускается.",
+      emptyGroupNever:
+        "Пусто: никогда не выполняется. То, что от этого зависит, никогда не запускается.",
       emptyGroupMet: "Пусто: считается выполненным.",
     },
     move: {
@@ -3679,6 +3680,15 @@ const ru: MessageSchema = {
       unavailable: "Недоступно: {name}. Это действие и всё после него не выполнились.",
       other: "Home Assistant сообщает: {error}",
     },
+  },
+  /** State words: where a word and the state HA compares are not the same (0.17.0, Fund 43). */
+  stateWord: {
+    /** A run whose two words read alike: the second one is a text, or both are other states. */
+    failedText: "Не выполнено: было «{value}» ({raw}), нужен текст «{wanted}»",
+    failedRaw: "Не выполнено: было «{value}» ({raw}), нужно: «{wanted}» ({wantedRaw})",
+    /** The sign when a tile of an own blueprint is dragged over its flow. */
+    tileToFlow:
+      "Плитки можно бросить только в группу выше. Ингредиент попадает в сценарий через «+».",
   },
   deps: {
     uses: "Использует",

@@ -8,7 +8,7 @@ import { createI18n } from "vue-i18n";
 import de from "@/locales/de";
 import type { EntityOption } from "@/types/editor";
 
-import { DRAG_KIND, type Drag, type DropPoint } from "../useDragSession";
+import { DRAG_KIND, DROP_READY, type Drag, type DropPoint } from "../useDragSession";
 import { useEntryDropTarget } from "../useEntryDropTarget";
 import { useFlowEntityDrop } from "../useFlowEntityDrop";
 import { usePlainEntityDrag } from "../usePlainEntityDrag";
@@ -46,6 +46,34 @@ const point = (): DropPoint => {
   return { element, zone: element, x: 0, y: 0 };
 };
 const REFUSAL = "Ein Gerät passt nur in eine Kachel";
+
+describe("a tile of an own blueprint (DRAG_KIND.place)", () => {
+  it("is refused on the flow with the reason and the way that works (0.17.0, Fund 43)", () => {
+    const openMenu = vi.fn<(options: unknown) => void>();
+    const emitChange = vi.fn<(change: unknown) => void>();
+    const { zone } = within(() =>
+      useFlowEntityDrop({
+        flow: ref(null),
+        selfId: ref(""),
+        isEditable: ref(true),
+        catalog: ref(null),
+        openMenu,
+        emitChange,
+      }),
+    );
+    const tile: Drag = { kind: DRAG_KIND.place, id: "in:bad", ids: ["in:bad"], look };
+
+    expect(zone.ready(tile)).toBe(DROP_READY.no);
+    expect(zone.over(tile, point())).toEqual({
+      text: "Kacheln gehen nur in eine Gruppe oben. In den Ablauf kommt eine Zutat über „+“.",
+      isOk: false,
+      isSingle: true,
+    });
+    zone.drop(tile, point());
+    expect(openMenu).not.toHaveBeenCalled();
+    expect(emitChange).not.toHaveBeenCalled();
+  });
+});
 
 describe("a device of the fill list (DRAG_KIND.device)", () => {
   it("is refused by name on an area or folder, and a drop there calls nothing", () => {

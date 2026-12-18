@@ -33,6 +33,7 @@ saves the whole config back to HA. No YAML in the UI.
 | States in HA's words, and the state a typed word stands for | `utils/flow/stateWords.ts`; in components `composables/texts/useStateText.ts`, `useStateWords.ts` |
 | What an entity is right now, in lists: word, value with unit, moment ("Heute, 23:28"); an event entity what came and when ("2_short_release · Heute, 23:47", the kind in HA's word where HA has one, finding 11) | `composables/texts/useCurrentStateText.ts` (callers: entity list row, entity details, entity picker, "Abhängigkeiten"; all pass the whole `EntityOption`), `useToday.ts`, `utils/momentText.ts` |
 | State suggestions for "to" / "state" fields | `utils/flow/stateSuggestions.ts` |
+| What a typed word means (state or attribute), and every state a thing can have | `composables/flow/useTypedMeaning.ts`, `utils/flow/knownStates.ts` |
 | Attributes by HA's name, and which to choose from | `composables/texts/useAttributeText.ts`, `composables/flow/useAttributeChoices.ts`, `utils/flow/hiddenAttributes.ts` |
 | Texts the converter needs | `composables/texts/useFlowTexts.ts` (`flow.titles`, `flow.labels`, `flow.choices` in the locales) |
 | Catalog, flow, drafts, save | `stores/editorStore.ts`, `services/editorService.ts`, `services/flowsService.ts` |
@@ -381,6 +382,9 @@ typing would replace the whole list.
   says it can be (`options`, `attributeValues`), else the usual states of its domain and the one it has now;
   in an action only the first, because anything else would fail there (`isOwnOnly`). Where HA takes exactly
   one (`isSingle`), a suggestion is taken at once and replaces the one before.
+  An ingredient of a blueprint has no entity to ask (`StateSource.places`): there the usual states of its
+  kinds are offered, and the names of attributes HA has words for (0.17.0, Fund 43; see
+  [blueprints.md](blueprints.md)).
 - **Several rows** (`rows`: times, event types) are typed one below the other; helpers among the times
   show by name. A text with line breaks keeps the large field.
 - **Ways to give a value** (`ChipEdit.variants`): a number or the value of an entity (limits), a clock or

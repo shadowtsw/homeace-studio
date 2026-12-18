@@ -81,6 +81,17 @@ export function useRunTexts(): RunTexts {
       if (state.status === "passed" && (wanted === null || wanted === value)) {
         return t("history.status.passedWas", { value });
       }
+      const isSameWord = wanted === value && state.wanted !== state.value;
+      if (state.status === "failed" && isSameWord) {
+        // "war „Erkannt“, verlangt: Erkannt" helps nobody: the state HA compared beside its word
+        const raws = { raw: state.value, wantedRaw: state.wanted ?? "" };
+        const isText = wanted === state.wanted;
+        return t(isText ? "stateWord.failedText" : "stateWord.failedRaw", {
+          value,
+          wanted,
+          ...raws,
+        });
+      }
       return t(`history.status.${state.status}With`, { value, wanted: wanted ?? "" });
     }
 

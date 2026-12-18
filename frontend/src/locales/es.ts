@@ -3660,6 +3660,15 @@ const es: MessageSchema = {
       other: "Home Assistant dice: {error}",
     },
   },
+  /** State words: where a word and the state HA compares are not the same (0.17.0, Fund 43). */
+  stateWord: {
+    /** A run whose two words read alike: the second one is a text, or both are other states. */
+    failedText: "No cumplida: era “{value}” ({raw}), se buscaba el texto “{wanted}”",
+    failedRaw: "No cumplida: era “{value}” ({raw}), se buscaba: “{wanted}” ({wantedRaw})",
+    /** The sign when a tile of an own blueprint is dragged over its flow. */
+    tileToFlow:
+      "Las tarjetas solo van a un grupo de arriba. Un ingrediente entra en el flujo con “+”.",
+  },
   deps: {
     uses: "Usa",
     usedBy: "Usado por",

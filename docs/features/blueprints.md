@@ -985,6 +985,17 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   (`placesOfIngredient`: `binary_sensor.moisture`, then `binary_sensor`; `StateSource.places`).
   Holds on the blueprint page, in "Blueprint daraus machen", in filling in and in the flow tab of a
   switched automation.
+- **The value windows look at the same place as the texts** (0.17.0, Fund 43): only the texts were
+  resolved, so the window of "Zustand ist" at an ingredient got the marker, offered nothing and kept a
+  typed "Erkannt" as text. HA compares with `on`, so the condition was never met, and the chip read
+  "Erkannt" either way. `withResolvedEditors` (`utils/blueprints/ingredientWords.ts`) resolves every
+  `ChipEdit` of the flow: chips, the quiet line, "+ Option", "ist" / "ist nicht", nested blocks,
+  attribute names. A new kind of `ValueEditor` that names entities belongs in there.
+  `StateSource.isOpen` marks an ingredient whose states nobody can list: any kind of thing
+  (`entity: {}`), or selections that each have their own, with a default too (it is only an example).
+- **A tile dragged over the flow is refused with the reason** (0.17.0, Fund 43; before, nothing
+  happened and nothing said so): `flowRefusalOf` in `useFlowEntityDrop.ts`. Not in `ONLY_ELSEWHERE`,
+  since the groups of the card take that kind.
 
 ## Inputs shown only when (`visible`, HA 2026.11)
 

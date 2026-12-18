@@ -15,7 +15,13 @@ import { useEventValueMenu } from "@/composables/flow/useEventValueMenu";
 import type { FlowFolds } from "@/composables/flow/useFlowFolds";
 import type { OpenMenuOptions } from "@/composables/flow/useFlowPopover";
 
-import { DRAG_KIND, DROP_READY, refusalKeyOf, type DropZone } from "./useDragSession";
+import {
+  DRAG_KIND,
+  DROP_READY,
+  refusalKeyOf,
+  type DragKind,
+  type DropZone,
+} from "./useDragSession";
 import { addButtonOf, useEntityChoices } from "./useEntityChoices";
 import { usePlainEntityDrag } from "./usePlainEntityDrag";
 
@@ -40,6 +46,13 @@ type FlowEntityDropOptions = {
   /** What the sign says about the entry itself, where "Ein Eintrag kann nicht in sich selbst" is too general. */
   selfWhy?: () => string;
 };
+
+/**
+ * Why a flow takes nothing of this kind, as a text key; null for the others. A tile of an own
+ * blueprint is refused here only (0.17.0, Fund 43): its groups take it, so it has no refusal of its own.
+ */
+const flowRefusalOf = (kind: DragKind): string | null =>
+  kind === DRAG_KIND.place ? "stateWord.tileToFlow" : refusalKeyOf(kind);
 
 /** What the sign of a section says while an entity is dragged over the flow. */
 export type DropSign = {
@@ -164,7 +177,7 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
   const zone: DropZone = {
     // Its sections light up from the start (FlowView, SlotLane); the place as a whole says the same
     ready(dragged) {
-      if (refusalKeyOf(dragged.kind)) return DROP_READY.no;
+      if (flowRefusalOf(dragged.kind)) return DROP_READY.no;
       const entity = drag.dragged.value;
       if (dragged.kind !== DRAG_KIND.entity && dragged.kind !== DRAG_KIND.entry) {
         return DROP_READY.none;
@@ -177,7 +190,7 @@ export function useFlowEntityDrop(options: FlowEntityDropOptions) {
     },
     over(dragged, point) {
       // A device of the fill list only goes into a tile, a blueprint only onto a folder
-      const refusal = refusalKeyOf(dragged.kind);
+      const refusal = flowRefusalOf(dragged.kind);
       if (refusal) {
         leave();
         return { text: t(refusal), isOk: false, isSingle: true };

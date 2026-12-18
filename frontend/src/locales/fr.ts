@@ -3705,6 +3705,15 @@ const fr: MessageSchema = {
       other: "Home Assistant indique : {error}",
     },
   },
+  /** State words: where a word and the state HA compares are not the same (0.17.0, Fund 43). */
+  stateWord: {
+    /** A run whose two words read alike: the second one is a text, or both are other states. */
+    failedText: "Non remplie : était « {value} » ({raw}), attendu : le texte « {wanted} »",
+    failedRaw: "Non remplie : était « {value} » ({raw}), attendu : « {wanted} » ({wantedRaw})",
+    /** The sign when a tile of an own blueprint is dragged over its flow. */
+    tileToFlow:
+      "Les tuiles ne vont que dans un groupe en haut. Un ingrédient entre dans le déroulement avec « + ».",
+  },
   deps: {
     uses: "Utilise",
     usedBy: "Utilisé par",
