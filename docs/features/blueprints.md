@@ -1194,7 +1194,9 @@ in (one with a formula comes back reading a variable).
   another entry opens, so a value set back to its default does not vanish under the cursor. The
   search always looks through everything: at the first letter the switch jumps to "Alle" (so the card
   never shows more than the button says, "Kannst du anschließen" included) and stays there when the
-  search is cleared; the group "Kannst du anschließen" that "Geändert" held open stays open
+  search is cleared; the other way round, choosing "Geändert" clears the search (counter-review G1).
+  A tile marked by a click in the ingredient list stays under a search, and its section is
+  remembered as open for after the search (G2, `isSectionOpenOwn` in `useCardFolds`); the group "Kannst du anschließen" that "Geändert" held open stays open
   (`useCardFolds`). The tooltip of "Geändert" says what it counts: what the entry itself sets, also when
   equal to the default, plus what is changed in the draft and what does not fit. The demo
   has `automation.office_climate` on `demo/room_climate.yaml` (14 ingredients in sections) for it.

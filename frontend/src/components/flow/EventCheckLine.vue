@@ -1,5 +1,5 @@
 <template>
-  <!-- The block's hint look comes from FlowBlock: this paragraph is its own element there -->
+  <!-- The look of the hint (`.flow-block__hint`) is in base.css -->
   <p v-if="line" class="flow-block__hint" data-event-check>
     {{ line.text }}
     <button

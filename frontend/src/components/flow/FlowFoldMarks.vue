@@ -11,7 +11,7 @@
     :key="note.key"
     class="flow-fold-mark"
     :class="{ 'flow-fold-mark--quiet': !note.isBlocking }"
-    :title="t(`flow.branch.${note.key}`)"
+    :title="noteText(note)"
     :data-fold-note="note.key"
   >
     <span class="mdi mdi-alert-circle-outline" />{{ t(`flow.fold.${note.key}`) }}
@@ -23,7 +23,7 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type { DisplayBlock } from "@/types/editor";
-import { emptyListNotesIn } from "@/utils/flow/branchNotes";
+import { type AlwaysNote, emptyListNotesIn, noteLeadKey } from "@/utils/flow/branchNotes";
 import { foldMarks } from "@/utils/flow/foldState";
 
 /** What a folded block keeps visible at its head: a value missing, an entity gone, an empty list. */
@@ -32,6 +32,10 @@ const props = defineProps<{ block: DisplayBlock }>();
 const { t } = useI18n();
 const marks = computed(() => foldMarks(props.block));
 const notes = computed(() => emptyListNotesIn(props.block));
+
+/** The full words of the note, in the tooltip: the head only keeps the short mark. */
+const noteText = (note: AlwaysNote): string =>
+  t(`flow.branch.${note.key}`, { lead: t(`flow.branch.${noteLeadKey(note)}`) });
 </script>
 
 <style scoped>

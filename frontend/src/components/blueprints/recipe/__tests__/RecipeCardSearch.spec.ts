@@ -122,7 +122,7 @@ describe("RecipeCard: Geändert and a marked tile while a search stands (counter
     expect(on(wrapper)).toBe("Alle12");
     expect(tiles(wrapper).filter((key) => key?.startsWith("a"))).toEqual(["a1", "a2"]);
 
-    await buttons(wrapper)[1].trigger("click");
+    await buttons(wrapper)[1]?.trigger("click");
     expect(on(wrapper)).toBe("Geändert1");
     expect((wrapper.get("input[type=search]").element as HTMLInputElement).value).toBe("");
     expect(tiles(wrapper)).toEqual(["a1"]);

@@ -44,6 +44,9 @@ export type FlowEditing = {
 
 export const FLOW_EDITING: InjectionKey<FlowEditing> = Symbol("flowEditing");
 
+/** Whether a block above this one is disabled: HA skips everything under it (counter-review G3). */
+export const FLOW_IN_DISABLED: InjectionKey<Readonly<Ref<boolean>>> = Symbol("flowInDisabled");
+
 /** What every block did in the run shown on the flow; null for the plain flow. */
 export const FLOW_RUN_STATES: InjectionKey<ComputedRef<ReadonlyMap<string, BlockRunState> | null>> =
   Symbol("flowRunStates");
