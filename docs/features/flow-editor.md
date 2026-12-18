@@ -210,7 +210,7 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
 
   | In the config | Shown as | Not possible, and where it says why |
   | --- | --- | --- |
-  | a whole `target`, `data`, `data_template` or `options` as one formula (or one ingredient of a blueprint) | chip "Ziel" / "Daten" / "Optionen" with the formula (`BlockChip.whole`) | the values of that part: nothing of it is asked for or offered, since it may be in the formula, and one line under the block says so (`toDisplayFlow/keptParts.ts`). The other parts stay as they are: the text of a message to `{{ ziele }}` can be changed. `data` and `data_template` at once are both shown. Only when nothing is left to change, the block is `readOnly: "wholePart"` ("Nur lesen: …") |
+  | a whole `target`, `data`, `data_template` or `options` as one formula (or one ingredient of a blueprint) | chip "Ziel" / "Daten" / "Optionen" with the formula (`BlockChip.whole`) | the values of that part: nothing of it is asked for or offered, since it may be in the formula, and one line under the block says so (`toDisplayFlow/keptParts.ts`). HA's own value the sentence names for such a part (the event of a zone) has no editor either. The other parts stay as they are: the text of a message to `{{ ziele }}` can be changed. `data` and `data_template` at once are both shown. Only when nothing is left to change, the block is `readOnly: "wholePart"` ("Nur lesen: …") |
   | `enabled` as a formula or an ingredient | "Aktiv, wenn …" in the quiet line (`DisplayBlock.enabledChip`), also where the flow is only read, in the version compare and as a place of the recipe | "Deaktivieren", grey in the ⋮ |
   | an item of a list that is no mapping: a template condition as plain text, a list of steps as a branch of "Gleichzeitig" | the template as its chip; a list in a list is an unknown block | "Deaktivieren" and "Beschreibung", grey in the ⋮ (`isShortForm`): the item has no room for them, and HomeAce does not rewrite it into the long form |
 
@@ -744,7 +744,8 @@ recipe (`utils/blueprints/recipePlaces.ts`, still named by `recipeFlow.ts`).
   von „Danach“ fragt nach dieser ID.“ The new ID goes into it in the same change (`followTriggerId`
   in `ownBlueprintStore.changeFlow`), and into the steps the view cannot show: a default set aside
   while the place is required, and the automation's own steps for a place of a new blueprint
-  (`thingValues`; a place made after the rename: `idRenames` in `ownStepsAt`). Else they would ask for
+  (`thingValues`; a place made after the rename: `idRenames` in `ownStepsAt`, only for what comes from
+  the automation: a condition added meanwhile asks for the ID of now already). Else they would ask for
   an ID no trigger has and never run. **Not seen here:** automations made from the blueprint that
   filled a place with steps asking for the ID.
 - **A blueprint's place for own triggers** (Session 110, finding 3): the choice of "Ausgelöst durch"

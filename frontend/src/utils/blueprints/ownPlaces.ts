@@ -1,4 +1,5 @@
 import type { Selector } from "@/core/blueprints/import/blueprintFormat";
+import { INGREDIENT_ROLE, type Ingredient } from "@/core/blueprints/recipe/recipe";
 import type { BlockChip, ChipEdit, DisplayBlock, DisplayFlow } from "@/types/editor";
 
 /**
@@ -57,6 +58,26 @@ export function selectorForEdit(edit: ChipEdit): Selector | null {
     default:
       return null;
   }
+}
+
+/**
+ * The value an ingredient's places get at "Fest". Without one it counts as missing, and its chip asks
+ * for it; `enabled` has no chip with a value to fill in, so the block is on, as without the
+ * ingredient (Session 111, finding 3).
+ */
+export function valueWhenFixed({
+  ingredient,
+  fallback,
+  paths,
+}: {
+  ingredient: Ingredient;
+  /** The value it had before it became required. */
+  fallback: unknown;
+  paths: readonly string[];
+}): unknown {
+  const value = ingredient.role === INGREDIENT_ROLE.optional ? ingredient.default : fallback;
+  const isOnlyEnabled = paths.length > 0 && paths.every((path) => path.endsWith(".enabled"));
+  return isOnlyEnabled && (value === undefined || value === null || value === "") ? true : value;
 }
 
 /** The fixed values of a recipe's flow, top to bottom (branches included). */

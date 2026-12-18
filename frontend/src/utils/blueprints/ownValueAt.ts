@@ -12,7 +12,7 @@ import {
   type Raw,
 } from "@/core/blueprints/import/tree";
 import { canCarryMark, isInDefault } from "@/utils/blueprints/followMarks";
-import { renamedSteps, type TriggerIdRename } from "@/utils/flow/triggerIdRename";
+import { renamedIn, type TriggerIdRename } from "@/utils/flow/triggerIdRename";
 import { plainCopy } from "@/utils/plainCopy";
 
 /**
@@ -201,8 +201,8 @@ export function ownAdoptCheck<D extends OwnSource & { recipe: Recipe }>(
  * value at a place of the automation is the automation's again. A step that lost its place (all
  * its plain values were ingredients) has it only where an ingredient made fixed again kept the
  * automation's value (G14 review, H6). An `!input` and a formula stay for `slotValues`; a step of
- * page B stays as it is. "Ausgelöst durch" asks for the trigger IDs of now (Session 108, finding 4).
- * Null when no step leaves.
+ * page B stays as it is. "Ausgelöst durch" of the automation asks for the trigger IDs of now (Session
+ * 108, finding 4); one of page B does already (Session 111, finding 1). Null when no step leaves.
  */
 export function ownStepsAt(
   draft: OwnSource,
@@ -217,24 +217,27 @@ export function ownStepsAt(
   if (!Array.isArray(list) || count === 0) return null;
   const ownPath = ownPathsOf(draft);
   const kept = keptValuesOf(draft);
-  const own = (node: unknown, path: string): unknown => {
+  const renames = draft.idRenames ?? [];
+  /** `key` and `holder`: what the value stands at, for the ID an "Ausgelöst durch" asks for. */
+  const own = (node: unknown, path: string, key = "", holder: Raw = {}): unknown => {
     if (isInputRef(node) || isTemplate(node)) return plainCopy(node);
+    const ofAutomation = (value: unknown): unknown =>
+      renamedIn({ value: plainCopy(value), key, holder, renames });
     const origin = ownPath(path);
-    if (origin === null && kept.has(path) && !holdsOwnParts(node)) return plainCopy(kept.get(path));
+    if (origin === null && kept.has(path) && !holdsOwnParts(node)) {
+      return ofAutomation(kept.get(path));
+    }
     const value = origin === null ? undefined : valueAt(draft.originFlow, origin);
     if (value !== undefined && (isLeaf(node) || isLeaf(value)) && !holdsOwnParts(node)) {
-      return plainCopy(value);
+      return ofAutomation(value);
     }
     if (Array.isArray(node)) return node.map((item, index) => own(item, join(path, index)));
     if (!isRecord(node)) return plainCopy(node);
     return Object.fromEntries(
-      Object.entries(node).map(([key, item]) => [key, own(item, join(path, key))]),
+      Object.entries(node).map(([name, item]) => [name, own(item, join(path, name), name, node)]),
     );
   };
-  return list
-    .slice(from, from + count)
-    .map((step, index) => own(step, join(at, from + index)))
-    .map((step) => (draft.idRenames ?? []).reduce(renamedSteps, step));
+  return list.slice(from, from + count).map((step, index) => own(step, join(at, from + index)));
 }
 
 /**

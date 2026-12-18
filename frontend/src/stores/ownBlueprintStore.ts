@@ -52,7 +52,7 @@ import { sameNameWords } from "@/utils/blueprints/sameNameWords";
 import { slotValues } from "@/utils/blueprints/slotValues";
 import * as ownValue from "@/utils/blueprints/ownValueAt";
 import { thingIdOf, thingName, thingNames } from "@/utils/blueprints/thingNames";
-import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
+import { valueWhenFixed, type FixedPlace } from "@/utils/blueprints/ownPlaces";
 import { parsePath } from "@/utils/flow/configPath";
 import { applyFlowChange } from "@/utils/flow/flowChanges";
 import { plainCopy } from "@/utils/plainCopy";
@@ -293,10 +293,8 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     if (!ingredient) return null;
     if (mode === PLACE_MODE.fixed) {
       const paths = placesOf(recipe, ingredient.key);
-      const value =
-        ingredient.role === INGREDIENT_ROLE.optional
-          ? ingredient.default
-          : plainCopy(draft.fallbacks[ingredient.key]);
+      const fallback = plainCopy(draft.fallbacks[ingredient.key]);
+      const value = valueWhenFixed({ ingredient, fallback, paths });
       const change = fixPlace(recipe, { key: ingredient.key, value: value ?? null });
       if (!change.isOk) return null;
       draft.was = { ...draft.was, [ingredient.key]: { ingredient: plainCopy(ingredient), paths } };

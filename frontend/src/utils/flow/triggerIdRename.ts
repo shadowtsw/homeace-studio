@@ -49,6 +49,28 @@ export function renamedSteps(steps: unknown, rename: TriggerIdRename): unknown {
 }
 
 /**
+ * One value of a step with all renames in turn: the ID itself where the step (`holder`) is an
+ * "Ausgelöst durch", else whatever steps the value holds.
+ */
+export function renamedIn({
+  value,
+  key,
+  holder,
+  renames,
+}: {
+  value: unknown;
+  key: string;
+  holder: Record<string, unknown>;
+  renames: readonly TriggerIdRename[];
+}): unknown {
+  const isAsked = key === ID_FIELD && isTriggerCondition(holder);
+  return renames.reduce<unknown>(
+    (last, rename) => (isAsked ? askedAfter({ value: last, rename }) : renamedSteps(last, rename)),
+    value,
+  );
+}
+
+/**
  * The rename a change of the flow editor makes: a trigger gets another ID, or its first one (then
  * its number was its ID). Null for every other change, and for an ID taken away.
  */

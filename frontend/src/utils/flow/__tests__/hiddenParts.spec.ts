@@ -300,6 +300,16 @@ describe("a whole target or all fields as one formula (G3)", () => {
     expect(block.readOnly).toBe("wholePart");
   });
 
+  // HA's own event is in the sentence of a zone; a click on it changed nothing (Session 111, finding 2)
+  it("options of a zone trigger as a formula: what its sentence says has no field", () => {
+    const options = "{{ {'event': 'leave'} }}";
+    const block = firstOf({ triggers: [{ trigger: "zone", options }] });
+
+    expect(block.chips.length).toBeGreaterThan(1);
+    expect(editsOf(block)).toEqual([]);
+    expect(block.readOnly).toBe("wholePart");
+  });
+
   it.each([
     ["none", undefined],
     ["null", null],

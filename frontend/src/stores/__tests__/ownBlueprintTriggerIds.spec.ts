@@ -90,6 +90,29 @@ describe("a trigger's new ID in an own blueprint", () => {
     expect(own.adoptValues(draft)[key ?? "?"]).toEqual([asks("früh"), { delay: "00:00:10" }]);
   });
 
+  // An ID given again: "morgens" → "früh", then "abends" → "morgens" (Session 111, finding 1)
+  it("leaves a condition added afterwards alone: it asks for the ID of now already", async () => {
+    const { own, draft, rename } = await started();
+    rename(0, "früh");
+    rename(1, "morgens");
+    own.changeFlow(draft, { type: "insert", listPath: ["actions"], item: asks("morgens") });
+
+    const made = own.makeSlotAt(draft, {
+      listPath: ["actions"],
+      from: 1,
+      count: 3,
+      name: "Danach",
+      keepSteps: false,
+    });
+
+    // The automation's own one still means 07:00, the new one 22:00
+    expect(own.adoptValues(draft)[made?.key ?? "?"]).toEqual([
+      asks("früh"),
+      { delay: "00:00:10" },
+      asks("morgens"),
+    ]);
+  });
+
   it("is not copied with the trigger: the copy has none (finding 3)", async () => {
     const { own, draft, place, defaultOf } = await started();
     const key = place(true)?.key;

@@ -269,6 +269,21 @@ describe("an ingredient for `enabled` made fixed (0.17.0, review of Session 110,
     },
   });
 
+  // Nothing in the flow could ask for the value: the save stayed locked unseen (Session 111, finding 3)
+  it("without a value the step is on, and nothing is missing", () => {
+    const own = useOwnBlueprintStore();
+    const recipe = withParty();
+    const [party] = recipe.ingredients;
+    if (!party) throw new Error("no ingredient");
+    const required = { ...party, role: INGREDIENT_ROLE.required, default: undefined };
+    const draft = own.draftFor(target, { ...recipe, ingredients: [required] });
+
+    own.setMode(draft, { key: "party" }, PLACE_MODE.fixed);
+
+    expect(valueAt(draft.recipe.flow, "actions.1.enabled")).toBe(true);
+    expect(draft.missing).toEqual([]);
+  });
+
   it("„Deaktivieren“ switches the step off, and moving it does not lose that", () => {
     const own = useOwnBlueprintStore();
     const draft = own.draftFor(target, withParty());

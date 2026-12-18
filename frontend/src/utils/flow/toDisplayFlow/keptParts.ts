@@ -109,6 +109,11 @@ export function withWholeParts({ block, path, ...options }: WithWholePartsOption
 
   const parts = new Set(whole.map((chip) => chip.whole));
   const locked = options.keys.filter(({ part }) => parts.has(part)).map(({ key }) => key);
+  /** HA's own value of a field the formula may hold (the event of a zone): shown, no click puts it there. */
+  const isInFormula = ({ edit }: BlockChip): boolean => {
+    const key = edit?.path[path.length];
+    return locked.some((item) => item === key && !isRecord(options.raw[item]));
+  };
   const isTargetOnly = parts.size === 1 && parts.has("target");
   /** A value a click would put into the formula; a field without an editor is never in the target. */
   const isOpen = (edit: ChipEdit | undefined): boolean =>
@@ -122,7 +127,12 @@ export function withWholeParts({ block, path, ...options }: WithWholePartsOption
 
   const shown = {
     ...block,
-    chips: [...open.filter((chip) => !isInFields(chip)), ...whole],
+    chips: [
+      ...open
+        .filter((chip) => !isInFields(chip))
+        .map((chip) => (isInFormula(chip) ? shownOnly(chip) : chip)),
+      ...whole,
+    ],
     defaults: block.defaults.filter((chip) => isOpen(chip.edit)),
     addable: [...offered, ...block.addable.filter(isOpen)],
   };

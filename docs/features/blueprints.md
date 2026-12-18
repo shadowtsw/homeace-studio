@@ -1279,7 +1279,8 @@ in (one with a formula comes back reading a variable).
   empty list, `asList` would make it a step) or `enabled` ("Deaktivieren" reads it). A missing or
   opened value at `enabled` still follows its step: its mark stands beside the key, under a key of its
   own (`besideKey` in `followMarks.ts`, 0.17.0), so "Fest", then "Deaktivieren" switches the step
-  off. **A step keeps
+  off. An ingredient used only at `enabled` and made fixed without a value switches its step on instead
+  of counting as missing (`valueWhenFixed`): no chip could ask for that value. **A step keeps
   its place in the automation only by its plain values** (G14 review, H1): a wait whose one value is
   an ingredient carries none. So the places of an ingredient made fixed (`was`) follow into a
   place's default and back too (it opens again with its key and value; `reopenPaths` passes over
