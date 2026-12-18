@@ -1,25 +1,18 @@
 # Roadmap
 
-What HomeAce Studio can do, what is being built and what comes after. Every feature starts as a
-click prototype, is built step by step and is tested on a real Home Assistant before it is released.
-Details of each release are in the [changelog](homeace-studio/CHANGELOG.md).
+What HomeAce Studio can do and what might come later. Every feature starts as a click prototype, is
+built step by step and is tested on a real Home Assistant before it is released. Details of each
+release are in the [changelog](homeace-studio/CHANGELOG.md).
 
 Status: ✅ released · 🔨 in progress · 📋 planned · 💡 idea · 🅿️ on hold
 
-## Planned next
+## Ideas for later
 
 No dates, and plans can change along the way.
 
 | Status | Feature | What it means |
 | --- | --- | --- |
-| 🔨 | Blueprints | Get, use, make and share blueprints visually. Being tested in the HomeAce Studio Preview app right now |
-
-## Ideas for later
-
-| Status | Feature | What it means |
-| --- | --- | --- |
 | 💡 | Dry run | Play an automation through before it runs, without switching anything |
-| 💡 | Template and schedule helpers | Edit their settings and duplicate them |
 
 ## On hold
 
@@ -31,16 +24,17 @@ No dates, and plans can change along the way.
 
 | Version | Highlights |
 | --- | --- |
+| ✅ 0.17.0 | Blueprints: every blueprint reads in plain words, "Use" turns it into an automation or a script, "Get blueprint" brings new ones from a link, a file or text; your own blueprints from an automation or a script, with versions and "Share"; formulas read as words, and "Depending on" while you fill in a blueprint; blocks dragged to another place and collapsed with a description; a remote's button picked right away; a weekly plan for schedule helpers; template sensors; "Show as light, cover …" for switches |
 | ✅ 0.16.2 – 0.16.4 | HomeAce Studio Demo to try everything on an invented home without touching your setup; duplicate scenes; "Search everywhere" says what it found elsewhere; fixes |
 | ✅ 0.16.0 – 0.16.1 | Group helpers: create them, drag members in from the list, change members and their order, copy and delete them, or combine ticked entities into a group; lights, sensors and every other device get the details of an entry: name, icon, area, labels, entity ID, aliases, enabled, hidden, for several at once too; one right-click menu for entries, entities, folders and areas; dragging says what letting go will do; links between details with a way back; the window on a value stands out from the flow |
 | ✅ 0.15.1 – 0.15.7 | Automations made from a blueprint stay linked to it; much more can be changed right in the flow, with what Home Assistant's own editor offers for triggers, conditions and waits; every kind of block is shown, and states read in Home Assistant's own words; "Edit in HA" for whatever HomeAce only shows; choices look like HomeAce everywhere; required fields say what is still missing; many fixes |
-| ✅ 0.15.0 | Versions of automations, scripts and scenes, compared side by side and brought back in one click, with a trash for 30 days; batteries at a glance with a notification to one or more targets; themes, ready-made, like your Home Assistant or your own, to share as a file or text; settings made for phones; loading indicators wherever HomeAce waits |
+| ✅ 0.15.0 | Versions of automations, scripts and scenes, compared side by side and brought back in one click, with a trash for 30 days; batteries at a glance with a notification to one or more targets; themes, ready-made, like your Home Assistant or your own, to share as a file or text; loading indicators wherever HomeAce waits |
 | ✅ 0.14.0 | Edit scenes without your lights changing, and create them with "New"; devices in folders, moved several at once and dragged into flows; helper settings and duplicate helpers; manage labels, with a warning where one is still used; a settings window that follows the Home Assistant user, with "Good to know"; icons from icon packs; what's new after an update; ready for Home Assistant 2026.12 |
 | ✅ 0.13.0 | Five languages: Russian from the community, French and Spanish (machine-assisted, corrections welcome); first start in the browser language |
 | ✅ 0.12.1 | Opening an entry no longer loads the whole entity registry: far less CPU when clicking through |
 | ✅ 0.12.0 | Change an entity ID with every reference; aliases, hidden, disabled; rename in place (double click, F2) with undo; duplicate with folder, labels and area; sort folders; fold the details pane |
 | ✅ 0.11.0 | Dependencies tab; area view with "sort into folders by area"; create and edit areas; run history |
-| ✅ 0.10.0 | Check-up ("Durchsicht"); device picker by area → device → function; local test environment |
+| ✅ 0.10.0 | Check-up; device picker by area → device → function; local test environment |
 | ✅ 0.9.0 – 0.9.1 | First public release with ready-made images; AI access (MCP) for folder plans; move several entries at once |
 | ✅ 0.8.0 | Tidy-up assistant: "Office - Heating" becomes a real subfolder |
 | ✅ 0.7.0 – 0.7.2 | Create and delete automations and scripts |
