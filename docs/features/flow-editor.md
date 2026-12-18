@@ -270,6 +270,12 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   always taken, so the options after it and "Sonst" never run; a Wenn without one always runs "Dann".
   The empty list says so instead of being blank (`alwaysNoteOf`, `data-branch-always`), in the warning
   colour when something after it never runs. A new option or Wenn shows it until its first condition.
+- **HA takes every empty list** (lab 18.12.2026 against HA 2026.12.2 and 2025.8.0, the same in both:
+  saved through HA's config API, the automation on, a run traced): `choose: []` runs only "Sonst", or
+  nothing without one; a new option `{ conditions: [], sequence: [] }` is taken and does nothing;
+  `default: []` and `else: []` do nothing; `if: []` runs "Dann" and never "Sonst"; `then: []` runs
+  nothing. So the buttons may write the empty lists as HA's editor does, and a moved last condition
+  may leave `if: []`.
 - **Everywhere the flow editor runs:** automations, scripts (only `sequence`), the flow of an own
   blueprint (E2; `followSet` lets the missing fixed values of a removed "Sonst" go along, an option goes
   through `followPlaces`) and the steps of a place (`SlotLane`, `blockId` for the flash). Read-only
