@@ -1,9 +1,9 @@
 import type { ConfigPath, FlowChange } from "@/types/editor";
 import { asList } from "@/utils/list";
-import { plainCopy } from "@/utils/plainCopy";
 
 import { getAtPath, setAtPath } from "./configPath";
 import { isSamePlace, landingOf } from "./moveBlock";
+import { blockCopy } from "./triggerCopy";
 
 type Config = Record<string, unknown>;
 
@@ -66,9 +66,10 @@ export function applyFlowChange({ config, change }: ApplyFlowChangeOptions): Con
       return movedTo({ config, change });
 
     case "duplicate": {
-      const list = listAt({ config, listPath: change.listPath });
-      list.splice(change.index + 1, 0, plainCopy(list[change.index]));
-      return withList({ config, listPath: change.listPath, list });
+      const { listPath, index } = change;
+      const list = listAt({ config, listPath });
+      list.splice(index + 1, 0, blockCopy({ block: list[index], listPath }));
+      return withList({ config, listPath, list });
     }
 
     case "remove": {

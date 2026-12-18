@@ -662,6 +662,8 @@ const ru: MessageSchema = {
     templateActionHint:
       "Только чтение: какое это действие, становится известно только при выполнении.",
     deviceHint: "Только чтение: блоки устройств меняются в Home Assistant.",
+    deviceTriggerHint:
+      "Только чтение: блоки устройств меняются в Home Assistant. Здесь задаётся только ID.",
     /** HA's own words (frontend: ui.panel.config.automation.editor.unknown_entity) */
     unknownEntity: "неизвестный объект",
     editHint:

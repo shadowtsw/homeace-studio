@@ -663,6 +663,8 @@ const es: MessageSchema = {
     unknownHint: "HomeAce Studio aún no conoce este bloque. Se mantiene sin cambios al guardar.",
     templateActionHint: "Solo lectura: qué acción es solo se sabe al ejecutarla.",
     deviceHint: "Solo lectura: los bloques de dispositivo se cambian en Home Assistant.",
+    deviceTriggerHint:
+      "Solo lectura: los bloques de dispositivo se cambian en Home Assistant. Aquí solo se asigna el ID.",
     /** HA's own words (frontend: ui.panel.config.automation.editor.unknown_entity) */
     unknownEntity: "Entidad desconocida",
     editHint: "Toca un valor para cambiarlo. No se guarda nada hasta que eliges “Guardar en HA”.",

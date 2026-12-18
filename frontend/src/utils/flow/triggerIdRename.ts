@@ -5,6 +5,7 @@ import { asRecord, isRecord } from "@/utils/record";
 import { getAtPath } from "./configPath";
 import { isTriggerCondition, ownIdOf } from "./toDisplayFlow/triggerIds";
 import { flatTriggerConfigs } from "./toDisplayFlow/triggers";
+import { TRIGGER_KEYS } from "./triggerCopy";
 
 /**
  * A trigger's new ID and what asks for it: the one rule of which IDs an "Ausgelöst durch" asks for
@@ -19,8 +20,6 @@ export type TriggerIdRename = {
 };
 
 const ID_FIELD = "id";
-/** The keys HA takes for the triggers of an automation (the old one without "s" too). */
-const TRIGGER_KEYS: ReadonlySet<unknown> = new Set(["triggers", "trigger"]);
 
 /** What a condition asks for after the rename; the same value when it never asked for the old ID. */
 export function askedAfter({ value, rename }: { value: unknown; rename: TriggerIdRename }) {

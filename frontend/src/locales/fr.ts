@@ -670,6 +670,8 @@ const fr: MessageSchema = {
       "HomeAce Studio ne connaît pas encore ce bloc. Il reste inchangé lors de l'enregistrement.",
     templateActionHint: "Lecture seule : l'action n'est connue qu'à l'exécution.",
     deviceHint: "Lecture seule : les blocs d'appareil se modifient dans Home Assistant.",
+    deviceTriggerHint:
+      "Lecture seule : les blocs d'appareil se modifient dans Home Assistant. Ici, vous attribuez seulement l’ID.",
     /** HA's own words (frontend: ui.panel.config.automation.editor.unknown_entity) */
     unknownEntity: "entité inconnue",
     editHint:

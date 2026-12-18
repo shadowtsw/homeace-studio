@@ -269,7 +269,7 @@
     <EventCheckLine :block-id="block.id" />
     <!-- Only where the rest of the flow can be changed; a read-only flow says so once above -->
     <p v-if="block.readOnly && editing?.isEditable.value" class="flow-block__hint">
-      {{ t(READ_ONLY_HINTS[block.readOnly]) }}
+      {{ t(block.readOnly === "device" ? deviceHintKey(block) : "flow.templateActionHint") }}
     </p>
     <!-- Making an own blueprint: this device stays fixed with the entity HA acts on (0.17) -->
     <p v-if="block.pinnedDevice && marks?.isAuthoring" class="flow-block__hint" data-pinned-device>
@@ -303,7 +303,8 @@ import { useI18n } from "vue-i18n";
 import InlineNameInput from "@/components/common/InlineNameInput.vue";
 import { runStatusTone } from "@/composables/texts/useRunTexts";
 import { DESCRIPTION_MAX_LENGTH } from "@/core/flow/descriptions";
-import type { BlockChip, DisplayBlock, ReadOnlyReason } from "@/types/editor";
+import type { BlockChip, DisplayBlock } from "@/types/editor";
+import { deviceHintKey } from "@/utils/flow/deviceHint";
 import { foldSummary, isFoldable as canFold } from "@/utils/flow/foldState";
 import { isScriptStartBlock } from "@/utils/flow/scriptStart";
 
@@ -317,12 +318,6 @@ import { RECIPE_MARKS } from "../blueprints/recipe/recipeMarks";
 import { FLOW_EDITING, FLOW_FOLDS, FLOW_RUN_STATES, FLOW_TRIGGER_THINGS } from "./flowEditing";
 
 const JSON_INDENT = 2;
-
-/** Why a block is only shown, in one line: where it is changed, or why it cannot be. */
-const READ_ONLY_HINTS: Record<ReadOnlyReason, string> = {
-  device: "flow.deviceHint",
-  templateAction: "flow.templateActionHint",
-};
 
 const props = defineProps<{
   block: DisplayBlock;

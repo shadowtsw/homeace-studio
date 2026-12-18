@@ -90,6 +90,20 @@ describe("a trigger's new ID in an own blueprint", () => {
     expect(own.adoptValues(draft)[key ?? "?"]).toEqual([asks("früh"), { delay: "00:00:10" }]);
   });
 
+  it("is not copied with the trigger: the copy has none (finding 3)", async () => {
+    const { own, draft, place, defaultOf } = await started();
+    const key = place(true)?.key;
+
+    own.changeFlow(draft, { type: "duplicate", listPath: ["triggers"], index: 0 });
+
+    expect(draft.recipe.flow.triggers).toEqual([
+      { trigger: "time", at: "07:00:00", id: "morgens" },
+      { trigger: "time", at: "07:00:00" },
+      { trigger: "time", at: "22:00:00", id: "abends" },
+    ]);
+    expect(defaultOf(key)).toEqual([asks("morgens"), { delay: "00:00:10" }]);
+  });
+
   it("goes into a default set aside, which comes back when the place is optional again", async () => {
     const { own, draft, place, rename, defaultOf } = await started();
     const key = place(true)?.key ?? "?";

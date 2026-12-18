@@ -161,8 +161,9 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   and the kind follows as text. Newer HA names the entity by its registry ID, older by its entity ID; the flow's
   `deviceNames` and `deviceEntities` resolve both and say what HA no longer has: that chip is red. Moving,
   duplicating, disabling and deleting work as for every block; "+ Auslöser / Bedingung / Aktion" does not offer them.
-  Where the flow can be changed, the block says in one line that it is changed in HA. Checked with 2025.8.0,
-  2026.11.3 and 2026.12.0b6.
+  Where the flow can be changed, the block says in one line that it is changed in HA, and a trigger whose ID is given
+  here adds „Nur die ID vergibst du hier.“ (`utils/flow/deviceHint.ts`; not in "Warten bis", nor for conditions and
+  actions). Checked with 2025.8.0, 2026.11.3 and 2026.12.0b6.
 - **Repeat „solange“ / „bis“** (`while`, `until`): its conditions are a branch before the sequence, as in HA's editor, with
   adding and dropping like the „Wenn“ of an if. HA takes a list, a single condition or a template there; each stays as it is
   written (index 0 of a single item is the item itself). In a run HA files them under `repeat/while/0`.
@@ -686,6 +687,15 @@ recipe (`utils/blueprints/recipePlaces.ts`, still named by `recipeFlow.ts`).
   counts with its number). The line stands under the field (`liveNote`), its room is kept from the
   start, and there is none in a flow with one trigger. Renaming back does not part the conditions
   again: which of them meant which trigger is gone; "Verwerfen" is.
+- **Duplicating a trigger** (Session 108, finding 3, owner 18.12.): the copy has no ID
+  (`utils/flow/triggerCopy.ts`, in `applyFlowChange`, so also in an own blueprint and among the own
+  triggers of a place); with the original's it would pass every "Ausgelöst durch" of the original without
+  a word. Picked there later it gets its own. The original and its conditions stay. A copied list of
+  triggers loses the IDs in it too; the triggers of "Warten bis" keep theirs (no condition asks for
+  them). Duplicating a whole automation and "Als Blueprint speichern" keep every ID. **Event entities
+  (Fund 18):** a copy on the same event says it comes for every value, and "Taste prüfen" there adds
+  the check to the original's ID, as one trigger per kind has the checks; changed to another kind or
+  device it gets its own ID with its first check.
 - **Where an ID is used besides the blocks** (`DisplayFlow.triggerIdUse`, only with triggers): the
   formulas of the whole config (also `variables` of the automation and of a trigger, as the line of
   Fund 33 reads them), and the defaults of a blueprint's places (Session 108, finding 4).

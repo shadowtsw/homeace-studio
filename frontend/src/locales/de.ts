@@ -668,6 +668,8 @@ export default {
       "Diesen Baustein kennt HomeAce Studio noch nicht. Er bleibt beim Speichern unverändert.",
     templateActionHint: "Nur lesen: Welche Aktion das ist, steht erst beim Ausführen fest.",
     deviceHint: "Nur lesen: Geräte-Bausteine änderst du in Home Assistant.",
+    deviceTriggerHint:
+      "Nur lesen: Geräte-Bausteine änderst du in Home Assistant. Nur die ID vergibst du hier.",
     /** HA's own words (frontend: ui.panel.config.automation.editor.unknown_entity) */
     unknownEntity: "unbekannte Entität",
     editHint:
