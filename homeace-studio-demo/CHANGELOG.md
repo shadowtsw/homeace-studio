@@ -28,6 +28,10 @@
 - Blocks in a flow can be dragged to another place, also into another branch, or moved with "Move to …".
 - Blocks with branches can be collapsed to one line, and any block can get a "Description" that stays visible when
   collapsed.
+- "Choose" can get more options and an "Else", each with its own places for conditions and actions.
+- "Triggered by" lists the triggers of the flow to tick, and the ID they need is set for you.
+- A trigger shows its ID, and a "Triggered by" whose ID no trigger has is marked.
+- Options, loops and groups without an active condition say what Home Assistant does with them.
 - Schedule helpers get a weekly plan where you drag blocks.
 - Template sensors and binary sensors can be created and changed here.
 - "Show as light, cover …" shows a switch in Home Assistant as a light, a cover or another kind of device.
@@ -66,6 +70,9 @@
 - Fixed: selecting text in a dialog and letting go of the mouse outside it no longer closes the dialog.
 - Fixed: duplicating a script or helper always names the copy "… (copy)", even after an earlier copy was renamed and
   deleted.
+- Fixed: the copy of a trigger starts without an ID, so "Triggered by" keeps meaning the original.
+- Fixed: formulas and short forms written by hand in YAML are shown, and a click no longer replaces them.
+- Fixed: triggers and conditions that need a threshold are greyed out and say why.
 
 ## 0.16.4
 

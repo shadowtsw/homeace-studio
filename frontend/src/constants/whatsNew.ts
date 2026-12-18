@@ -155,7 +155,7 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
         },
       },
     ],
-    more: 33,
+    more: 40,
   },
   {
     version: "0.16.4",

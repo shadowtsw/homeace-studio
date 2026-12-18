@@ -3,6 +3,24 @@
 Versions of the Preview channel. Once a version becomes the normal HomeAce Studio, its full notes are in
 the normal changelog.
 
+## 0.17.0-preview.6
+
+What is new since 0.17.0-preview.5.
+
+- "Choose" can get more options and an "Else", each with its own places for conditions and actions.
+- "Triggered by" lists the triggers of the flow to tick, and the ID they need is set for you.
+- A trigger shows its ID, and a "Triggered by" whose ID no trigger has is marked.
+- The copy of a trigger starts without an ID, so "Triggered by" keeps meaning the original.
+- Options, loops and groups without an active condition say what Home Assistant does with them.
+- In your own blueprint, the value of an ingredient offers its states, such as "Detected", and a state word you type
+  is saved as that state.
+- While you fill in a blueprint, the list shows its ingredients with their values, and a click brings the tile into
+  view.
+- The list says why something does not quite fit a blueprint, and you can drag it onto the tile anyway.
+- "Only mine" is now two buttons, "All" and "Changed"; searching switches to "All".
+- Formulas and short forms written by hand in YAML are shown, and a click no longer replaces them.
+- Triggers and conditions that need a threshold are greyed out and say why.
+
 ## 0.17.0-preview.5
 
 What is new since 0.17.0-preview.4.
