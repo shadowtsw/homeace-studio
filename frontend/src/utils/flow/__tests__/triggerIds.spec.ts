@@ -14,7 +14,9 @@ const triggerIds: FlowTexts["triggerIds"] = {
   none: (id) => t("flow.triggerId.none", { id }),
   follow: (count) => t("flow.triggerId.follow", { count }, count),
   usedBy: (count) => t("flow.triggerId.usedBy", { count }, count),
-  formulaKeeps: (id) => t("flow.triggerId.formulaKeeps", { id }),
+  formulaKeeps: (ids) =>
+    t("flow.triggerId.formulaKeeps", { ids: ids.map((id) => `„${id}“`).join(", ") }, ids.length),
+  inDefaults: (names) => t("flow.triggerId.inDefaults", { names: names.join(", ") }, names.length),
 };
 const base = {
   titles: { trigger: "Ausgelöst durch", state: "Zustand ändert sich", time: "Uhrzeit" },

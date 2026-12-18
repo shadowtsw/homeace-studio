@@ -516,7 +516,13 @@ export default {
         "1 Bedingung „Ausgelöst durch“ zieht mit. | {count} Bedingungen „Ausgelöst durch“ ziehen mit.",
       usedBy:
         "Wird von 1 Bedingung „Ausgelöst durch“ benutzt. | Wird von {count} Bedingungen „Ausgelöst durch“ benutzt.",
-      formulaKeeps: "Eine Formel liest die ID: dort bleibt „{id}“ stehen.",
+      formulaKeeps:
+        "Eine Formel liest die ID: dort bleibt {ids} stehen. | Eine Formel liest die IDs: dort bleiben {ids} stehen.",
+      /** Conditions in the default of a blueprint's place, shown nowhere in the flow. */
+      inDefaults:
+        "Die Vorgabe von {names} fragt nach dieser ID. | Die Vorgaben von {names} fragen nach dieser ID.",
+      taken:
+        "Diese ID hat schon {names}. Bedingungen gelten dann für beide. | Diese ID haben schon {names}. Bedingungen gelten dann für alle.",
     },
     scriptStart: {
       title: "Skript starten, ohne zu warten",

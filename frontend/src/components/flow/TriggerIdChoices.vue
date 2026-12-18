@@ -32,9 +32,7 @@ import { useI18n } from "vue-i18n";
 import type { ChoiceOption } from "@/types/editor";
 
 import ChoiceList from "./ChoiceList.vue";
-
-/** The list gets a search field from this length on, as the other lists of the chip editor. */
-const SEARCH_FROM = 8;
+import { SEARCH_FROM } from "./choiceSearch";
 
 /**
  * "Ausgelöst durch" (0.17.0, G2): the flow's triggers by their sentences, several at once, each

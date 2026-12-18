@@ -19,7 +19,8 @@ const texts = {
     none: (id: string) => `Kein Auslöser hat die ID „${id}“`,
     follow: (count: number) => `${count} ziehen mit`,
     usedBy: (count: number) => `von ${count} benutzt`,
-    formulaKeeps: (id: string) => `Formel behält ${id}`,
+    formulaKeeps: (ids: string[]) => `Formel behält ${ids.join(", ")}`,
+    inDefaults: (places: string[]) => `Vorgabe von ${places.join(", ")}`,
   },
 } as unknown as FlowTexts;
 const choiceTexts: TriggerIdChoiceTexts = {

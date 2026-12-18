@@ -12,10 +12,12 @@ import { EVENT_RECEIVED } from "./entityBlocks";
 import { freeTriggerId, ownTriggerId } from "./ownTriggerIds";
 import {
   askedOf,
+  asksInDefaults,
   triggerConditionsIn,
   triggerEntries,
   type TriggerEntry,
 } from "./toDisplayFlow/triggerIds";
+import { askedAfter, type TriggerIdRename } from "./triggerIdRename";
 import { isTemplate } from "./valueEditors";
 
 /**
@@ -119,10 +121,13 @@ function idFor({ entry, nameOf }: { entry: TriggerEntry; nameOf?: TriggerIdNameO
   return value === null ? name : ownTriggerId({ name, eventType: value });
 }
 
-/** The IDs every "Ausgelöst durch" of the flow asks for. */
+/** The IDs every "Ausgelöst durch" of the flow asks for, those in a place's default too. */
 const askedInFlow = (flow: DisplayFlow): Set<string> =>
   new Set(
-    triggerConditionsIn([...flow.conditions, ...flow.actions]).flatMap((ask) => askedOf(ask.value)),
+    [
+      ...triggerConditionsIn([...flow.conditions, ...flow.actions]),
+      ...asksInDefaults(flow.triggerIdUse),
+    ].flatMap((ask) => askedOf(ask.value)),
   );
 
 type TriggerIdPick = { entry: TriggerEntry; value: string; isNew: boolean };
@@ -224,8 +229,9 @@ export function triggerIdChanges({
 }
 
 /**
- * Every "Ausgelöst durch" that asked for the old ID asks for the new one. Where another trigger
- * keeps the old ID, the condition asks for both, so it still lets the same triggers through.
+ * Every "Ausgelöst durch" shown that asked for the old ID asks for the new one. Where another
+ * trigger keeps the old ID, the condition asks for both, so it still lets the same triggers through.
+ * Those in the default of a blueprint's place follow with the ID itself (`placeTriggerIds.ts`).
  */
 function followingConditions({
   flow,
@@ -242,18 +248,12 @@ function followingConditions({
   const isShared = triggerEntries(flow.triggers).some(
     (entry) => entry.id === from && entry.path.join(KIND_SEPARATOR) !== place,
   );
-  const isOld = (id: unknown): boolean =>
-    (typeof id === "string" || typeof id === "number") && String(id) === from;
+  const rename: TriggerIdRename = { from, to, isShared };
 
   return triggerConditionsIn([...flow.conditions, ...flow.actions]).flatMap(
     ({ path, value }): FlowChange[] => {
-      const ids = asList(value);
-      if (!ids.some(isOld)) return [];
-      const replaced = isShared ? [...ids, to] : ids.map((id) => (isOld(id) ? to : id));
-      const next = [...new Set(replaced)];
-      const isList = Array.isArray(value) || next.length > 1;
-
-      return [{ type: "set", path: [...path, "id"], value: isList ? next : next[0] }];
+      const next = askedAfter({ value, rename });
+      return next === value ? [] : [{ type: "set", path: [...path, "id"], value: next }];
     },
   );
 }

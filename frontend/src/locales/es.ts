@@ -515,7 +515,12 @@ const es: MessageSchema = {
         "1 condición «Desencadenado por» lo sigue. | {count} condiciones «Desencadenado por» lo siguen.",
       usedBy:
         "Lo usa 1 condición «Desencadenado por». | Lo usan {count} condiciones «Desencadenado por».",
-      formulaKeeps: "Una fórmula lee el ID: allí «{id}» se queda como está.",
+      formulaKeeps:
+        "Una fórmula lee el ID: allí {ids} se queda como está. | Una fórmula lee los ID: allí {ids} se quedan como están.",
+      inDefaults:
+        "El valor predeterminado de {names} pregunta por este ID. | Los valores predeterminados de {names} preguntan por este ID.",
+      taken:
+        "{names} ya tiene este ID. Las condiciones valen entonces para ambos. | {names} ya tienen este ID. Las condiciones valen entonces para todos.",
     },
     scriptStart: {
       title: "Iniciar script sin esperar",

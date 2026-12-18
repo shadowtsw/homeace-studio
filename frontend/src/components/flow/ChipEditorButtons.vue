@@ -1,5 +1,9 @@
 <template>
   <div v-if="noteText || canRemove || needsApply" class="chip-editor-end">
+    <!-- What is typed or picked leads to, while it is (an ID another trigger has, Session 108) -->
+    <p v-if="edit.liveNote" class="chip-editor__live" aria-live="polite" data-chip-live-note>
+      {{ edit.liveNote(values) }}
+    </p>
     <!-- A line before the change: why a state offers no setting on a blueprint's recipe page
          (R36-6), what follows a trigger's new ID (G2) -->
     <p v-if="noteText" class="chip-editor__keep" data-chip-note>{{ noteText }}</p>
@@ -50,6 +54,8 @@ const props = defineProps<{
   edit: ChipEdit;
   /** A line the page adds (a blueprint's recipe page); else the edit's own one. */
   note?: string | null;
+  /** What is typed or picked right now, for the edit's live line. */
+  values: string[];
   canRemove: boolean;
   needsApply: boolean;
   /** What is typed would be refused; the editor says why. */
@@ -79,6 +85,17 @@ const keepText = computed(
   font-size: 12px;
   line-height: 1.4;
   text-align: right;
+}
+
+/* Under the field; three lines from the start, so nothing moves while typing, longer ones scroll */
+.chip-editor__live {
+  height: calc(3 * 1.4em);
+  margin: 0;
+  overflow: auto;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .chip-editor__buttons {

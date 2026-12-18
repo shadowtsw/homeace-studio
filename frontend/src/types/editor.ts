@@ -1,5 +1,5 @@
 import type { AddTarget, BlockPosition, BranchAdd, DisplayBranch } from "./flowBranches";
-import type { BlockChip, ChipEdit } from "./flowChips";
+import type { BlockChip, ChipEdit, TriggerIdUse } from "./flowChips";
 
 // Where a block stands and what its branches are (0.17.0, Fund 39), named here as well
 export type * from "./flowBranches";
@@ -225,4 +225,6 @@ export type DisplayFlow = {
   actions: DisplayBlock[];
   /** Where new top-level blocks go (the keys the config really uses). */
   add: { triggers: AddTarget; conditions: AddTarget; actions: AddTarget };
+  /** Where trigger IDs are used besides these blocks; only in a flow with triggers. */
+  triggerIdUse?: TriggerIdUse;
 };

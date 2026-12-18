@@ -1,6 +1,7 @@
 import { computed, type ComputedRef } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { useTriggerIdTexts } from "@/composables/texts/useTriggerIdTexts";
 import type { OptionText } from "@/utils/flow/formatValue";
 import type { FlowTexts } from "@/utils/flow/toDisplayFlow";
 import { BEHAVIORS } from "@/utils/flow/valueEditors";
@@ -144,6 +145,7 @@ const CHOICE_KEYS = [
 /** The texts `toDisplayFlow` needs, in the current UI language. */
 export function useFlowTexts(): ComputedRef<FlowTexts> {
   const { t, locale } = useI18n();
+  const triggerIds = useTriggerIdTexts();
 
   /** What "each", "any" … of one mode are called, and what they mean. */
   function behaviorTexts(mode: string): Record<string, OptionText> {
@@ -184,12 +186,6 @@ export function useFlowTexts(): ComputedRef<FlowTexts> {
     anyState: t("flow.anyState"),
     entity: t("flow.entity"),
     unknownEntity: t("flow.unknownEntity"),
-    triggerIds: {
-      quoted: (text: string) => t("flow.triggerId.quoted", { text }),
-      none: (id: string) => t("flow.triggerId.none", { id }),
-      follow: (count: number) => t("flow.triggerId.follow", { count }, count),
-      usedBy: (count: number) => t("flow.triggerId.usedBy", { count }, count),
-      formulaKeeps: (id: string) => t("flow.triggerId.formulaKeeps", { id }),
-    },
+    triggerIds,
   }));
 }

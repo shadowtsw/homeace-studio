@@ -138,6 +138,8 @@ export type ChipEdit = {
   wrap?: (value: unknown) => unknown;
   /** About the IDs of the triggers (0.17.0, G2): what follows the value in the same change. */
   triggerId?: TriggerIdRole;
+  /** A line about what is typed or picked right now; "" for none. Its room is kept while open. */
+  liveNote?: (values: readonly string[]) => string;
 };
 
 /**
@@ -147,6 +149,17 @@ export type ChipEdit = {
  */
 export type TriggerIdRole =
   { kind: "condition" } | { kind: "trigger"; triggerPath: ConfigPath; from: string };
+
+/** Where the IDs of the triggers are used besides the blocks shown (Session 108, findings 4, 7). */
+export type TriggerIdUse = {
+  /** Every formula of the flow, also outside its blocks (`variables`). */
+  formulas: string[];
+  /** The defaults of a blueprint's places: their steps are shown nowhere in the flow. */
+  defaults: PlaceDefault[];
+};
+
+/** The default of a blueprint's place, by the place's name. */
+export type PlaceDefault = { name: string; value: unknown };
 
 /** One piece of a block sentence: an entity, a named value, or plain text. */
 export type BlockChip = {

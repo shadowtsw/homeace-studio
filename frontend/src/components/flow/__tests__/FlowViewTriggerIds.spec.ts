@@ -98,8 +98,9 @@ function setup(start: Config, { isEditable = true } = {}) {
     }));
   const button = (text: string) =>
     wrapper.findAll(".chip-editor button").find((item) => item.text() === text);
+  const liveNote = () => wrapper.find("[data-chip-live-note]");
 
-  return { wrapper, config, sent, chip, lines, button };
+  return { wrapper, config, sent, chip, lines, button, liveNote };
 }
 
 beforeEach(() => setActivePinia(createPinia()));
@@ -204,6 +205,34 @@ describe("'Ausgelöst durch' in the flow view (0.17.0, G2)", () => {
     ]);
   });
 
+  it("says before 'Übernehmen' that a formula reads the number a picked trigger loses (finding 7)", async () => {
+    const { chip, liveNote, wrapper } = setup({
+      triggers: [motion("on"), motion("off", { id: "flur_aus" }), motion("open")],
+      conditions: [asks("flur_aus")],
+      actions: [ifThen(["{{ trigger.id == '0' }}"])],
+    });
+
+    await chip("conditions.0.id").trigger("click");
+    // Nothing picked loses its number yet; the room for the line is there
+    expect(liveNote().text()).toBe("");
+    await wrapper.findAll(".chip-editor .choice-list__item")[0]?.trigger("click");
+    expect(liveNote().text()).toBe("Eine Formel liest die ID: dort bleibt „0“ stehen.");
+    await wrapper.findAll(".chip-editor .choice-list__item")[2]?.trigger("click");
+    expect(liveNote().text()).toBe("Eine Formel liest die IDs: dort bleiben „0“, „2“ stehen.");
+  });
+
+  it("finds that formula outside the blocks too, and keeps no room without one", async () => {
+    const formula = setup({ ...flurlicht(), variables: { who: "{{ trigger.id }}" } });
+    await formula.chip("conditions.0.id").trigger("click");
+    await formula.wrapper.findAll(".chip-editor .choice-list__item")[0]?.trigger("click");
+    expect(formula.liveNote().text()).toBe("Eine Formel liest die ID: dort bleibt „0“ stehen.");
+    formula.wrapper.unmount();
+
+    const plain = setup(flurlicht());
+    await plain.chip("conditions.0.id").trigger("click");
+    expect(plain.liveNote().exists()).toBe(false);
+  });
+
   it("shows a trigger's ID also where the flow is only read, without opening anything", () => {
     const { chip, wrapper } = setup(flurlicht(), { isEditable: false });
 
@@ -246,6 +275,53 @@ describe("a trigger's ID chip (0.17.0, G2)", () => {
       { type: "set", path: ["actions", 0, "if", 0, "id"], value: ["Flur an", "x"] },
     ]);
     expect(config.value.conditions).toEqual([asks("Flur an")]);
+  });
+
+  it("says while typing that another trigger has the ID, and still takes it (finding 2)", async () => {
+    const { chip, button, sent, liveNote, wrapper } = setup({
+      triggers: [motion("on", { id: "an" }), motion("off", { id: "aus" }), motion("open")],
+      conditions: [asks("aus")],
+    });
+    const type = (text: string) => wrapper.find(".chip-editor input").setValue(text);
+
+    await chip("triggers.1.id").trigger("click");
+    expect(liveNote().text()).toBe("");
+    await type("an");
+    expect(liveNote().text()).toBe(
+      "Diese ID hat schon „Zustand ändert sich Flur Bewegung zu on“. Bedingungen gelten dann für beide.",
+    );
+    // A trigger without an ID has its number
+    await type("2");
+    expect(liveNote().text()).toContain("„Zustand ändert sich Flur Bewegung zu open“");
+    await type("ander");
+    expect(liveNote().text()).toBe("");
+
+    await type("an");
+    await button("Übernehmen")?.trigger("click");
+    expect(sent).toEqual([
+      { type: "set", path: ["triggers", 1, "id"], value: "an" },
+      { type: "set", path: ["conditions", 0, "id"], value: "an" },
+    ]);
+  });
+
+  it("names every trigger that has the typed ID, and keeps no room for the only trigger", async () => {
+    const shared = setup({
+      triggers: [motion("on", { id: "x" }), motion("off", { id: "x" }), motion("open")],
+    });
+    await shared.wrapper.findAll(".flow-block-chip--add").at(-1)?.trigger("click");
+    await shared.wrapper
+      .findAll(".chip-editor .choice-list__item")
+      .find((item) => item.text() === "ID")
+      ?.trigger("click");
+    await shared.wrapper.find(".chip-editor input").setValue("x");
+    expect(shared.liveNote().text()).toBe(
+      "Diese ID haben schon „Zustand ändert sich Flur Bewegung zu on“, „Zustand ändert sich Flur Bewegung zu off“. Bedingungen gelten dann für alle.",
+    );
+    shared.wrapper.unmount();
+
+    const only = setup(flow());
+    await only.chip("triggers.0.id").trigger("click");
+    expect(only.liveNote().exists()).toBe(false);
   });
 
   it("keeps an ID a condition asks for when its field is emptied", async () => {

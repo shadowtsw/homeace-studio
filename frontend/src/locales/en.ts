@@ -504,7 +504,12 @@ const en: MessageSchema = {
       none: "No trigger has the ID “{id}”",
       follow: "1 “Triggered by” condition follows. | {count} “Triggered by” conditions follow.",
       usedBy: "Used by 1 “Triggered by” condition. | Used by {count} “Triggered by” conditions.",
-      formulaKeeps: "A formula reads the ID: there “{id}” stays as it is.",
+      formulaKeeps:
+        "A formula reads the ID: there {ids} stays as it is. | A formula reads the IDs: there {ids} stay as they are.",
+      inDefaults:
+        "The default of {names} asks for this ID. | The defaults of {names} ask for this ID.",
+      taken:
+        "{names} already has this ID. Conditions then apply to both. | {names} already have this ID. Conditions then apply to all of them.",
     },
     scriptStart: {
       title: "Start script without waiting",

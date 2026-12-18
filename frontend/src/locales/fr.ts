@@ -518,7 +518,12 @@ const fr: MessageSchema = {
       follow: "1 condition « Déclenché par » suit. | {count} conditions « Déclenché par » suivent.",
       usedBy:
         "Utilisé par 1 condition « Déclenché par ». | Utilisé par {count} conditions « Déclenché par ».",
-      formulaKeeps: "Une formule lit l’ID : là, « {id} » reste tel quel.",
+      formulaKeeps:
+        "Une formule lit l’ID : là, {ids} reste tel quel. | Une formule lit les ID : là, {ids} restent tels quels.",
+      inDefaults:
+        "La valeur par défaut de {names} demande cet ID. | Les valeurs par défaut de {names} demandent cet ID.",
+      taken:
+        "{names} a déjà cet ID. Les conditions valent alors pour les deux. | {names} ont déjà cet ID. Les conditions valent alors pour tous.",
     },
     scriptStart: {
       title: "Démarrer le script sans attendre",

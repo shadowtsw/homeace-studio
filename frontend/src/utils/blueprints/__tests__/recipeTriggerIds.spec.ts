@@ -19,7 +19,8 @@ const texts = {
     none: (id: string) => `Kein Auslöser hat die ID „${id}“`,
     follow: (count: number) => `${count} ziehen mit`,
     usedBy: (count: number) => `von ${count} benutzt`,
-    formulaKeeps: (id: string) => `Formel behält ${id}`,
+    formulaKeeps: (ids: string[]) => `Formel behält ${ids.join(", ")}`,
+    inDefaults: (places: string[]) => `Vorgabe von ${places.join(", ")}`,
   },
 } as unknown as FlowTexts;
 
@@ -101,6 +102,41 @@ describe("trigger IDs in a blueprint's flow (0.17.0, G2)", () => {
     expect(placesIn(flow).filter((place) => place.key.endsWith("_id"))).toEqual([
       { key: "trigger_id", blockId: "triggers.2" },
       { key: "other_id", blockId: "conditions.1" },
+    ]);
+  });
+
+  it("counts and locks what the default of a place asks for, and names the place (Session 108, finding 4)", () => {
+    const withPlace: Recipe = {
+      ...recipe,
+      ingredients: [
+        ...recipe.ingredients,
+        {
+          ...ingredient("after", "Danach"),
+          selector: { kind: "action", options: {} },
+          field: "slot",
+          role: "optional",
+          default: [
+            { condition: "trigger", id: "an" },
+            { condition: "trigger", id: "1" },
+          ],
+        },
+      ],
+      flow: { ...recipe.flow, conditions: [{ condition: "trigger", id: "an" }] },
+    };
+    const flow = recipeDisplayFlow({ recipe: withPlace, entityNames: {}, catalog: null, texts });
+
+    expect(flow.triggers[0]?.idChip?.edit).toMatchObject({
+      note: "2 ziehen mit Vorgabe von Danach",
+      keepNote: "von 2 benutzt",
+    });
+    // Its number is asked for in the default: it is picked as that, and gets no other ID
+    const lines = triggerIdOptions({
+      flow,
+      texts: { has: (id) => `ID ${id}`, gets: (id) => `bekommt ${id}`, disabled: "aus" },
+    });
+    expect(lines.map(({ value, sub }) => ({ value, sub }))).toEqual([
+      { value: "an", sub: "ID an" },
+      { value: "1", sub: "ID 1" },
     ]);
   });
 

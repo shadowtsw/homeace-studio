@@ -156,6 +156,7 @@
       <ChipEditorButtons
         :edit="edit"
         :note="note"
+        :values="[...selected, typed, String(text)]"
         :can-remove="canRemove"
         :needs-apply="needsApply"
         :is-blocked="problem !== null"
@@ -184,6 +185,7 @@ import { shownUnit } from "@/utils/timeUnit";
 import ChipEditorButtons from "./ChipEditorButtons.vue";
 import ChipEditorSuggestions from "./ChipEditorSuggestions.vue";
 import ChoiceList from "./ChoiceList.vue";
+import { SEARCH_FROM } from "./choiceSearch";
 import DurationFields from "./DurationFields.vue";
 import EntityPicker from "./EntityPicker.vue";
 import FormulaEditor from "./FormulaEditor.vue";
@@ -217,9 +219,6 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const unitWords = useTimeUnitWords();
 const lookups = useLookupsStore();
-
-/** Lists get a search field from this length on. */
-const SEARCH_FROM = 8;
 
 const popover = ref<HTMLElement | null>(null);
 const firstInput = ref<HTMLInputElement | HTMLTextAreaElement | null>(null);
