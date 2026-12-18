@@ -26,7 +26,7 @@ belongs there.
 a sequence. Click a value to change it right in the flow, or drag a device straight in from the list:
 the motion sensor onto *When*, the lamp onto *Then*. Devices are picked by room, with their state
 right now. Blocks can be dragged to another place, blocks with branches collapse to one line, and
-formulas read as words. Nothing reaches Home Assistant until you choose *Save to HA*.
+simple formulas read as words. Nothing reaches Home Assistant until you choose *Save to HA*.
 
 ![Dragging a motion sensor and a lamp from the list into an automation](docs/images/drag-into-flow-light.gif)
 
