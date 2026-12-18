@@ -41,6 +41,7 @@ const GERMAN: StateWords = {
     triggered: "Ausgelöst",
   },
   sensor: { on: "Ein", off: "Aus" },
+  "sensor.modus": { x_unklar: "Unbekannt" },
 };
 const ENGLISH: StateWords = {
   binary_sensor: { on: "On", off: "Off" },
@@ -56,15 +57,39 @@ const ENTITIES = [
   { entityId: "person.tim", state: "home" },
   { entityId: "sensor.text", state: "offen" },
   { entityId: "input_select.modus", state: "Alltag", options: ["Alltag", "Urlaub"] },
+  { entityId: "input_select.quelle", state: "Radio", options: ["Radio", "Unbekannt"] },
+  { entityId: "input_text.absender", state: "Unbekannt" },
+  { entityId: "input_text.leer", state: "unknown" },
+  { entityId: "text.anzeige", state: "Hallo" },
+  { entityId: "sensor.rufer", state: "Unbekannt" },
+  {
+    entityId: "sensor.modus",
+    state: "a",
+    options: ["a", "x_unklar"],
+    statePlaces: ["sensor.modus"],
+  },
+  {
+    entityId: "sensor.doppelt",
+    state: "x_unklar",
+    options: ["x_unklar", "Unbekannt"],
+    statePlaces: ["sensor.modus"],
+  },
 ].map((entity) => ({ options: null, deviceClass: null, ...entity }) as EntityOption);
 
 /** A motion sensor as an ingredient, by its selector. */
 const MOTION: StateSource = { entityIds: [], places: [["binary_sensor.motion", "binary_sensor"]] };
 const ANYTHING: StateSource = { entityIds: [], places: [], isOpen: true };
 
-type Options = { of: StateSource; value?: unknown; locale?: "de" | "en"; states?: StateWords };
+type Options = {
+  of: StateSource;
+  value?: unknown;
+  locale?: "de" | "en";
+  states?: StateWords;
+  /** The line above the buttons (a trigger's state in a blueprint). */
+  endNote?: string;
+};
 
-function open({ of, value, locale = "de", states }: Options) {
+function open({ of, value, locale = "de", states, endNote }: Options) {
   const pinia = createPinia();
   setActivePinia(pinia);
   useSettingsStore().locale = locale;
@@ -88,6 +113,7 @@ function open({ of, value, locale = "de", states }: Options) {
       isTechnicalDetailsVisible: false,
       usedIds: [],
       areaId: null,
+      note: endNote,
     },
     global: {
       plugins: [pinia, createI18n({ legacy: false, locale, messages: { de, en } })],
@@ -105,6 +131,7 @@ function open({ of, value, locale = "de", states }: Options) {
             .replace(replaceLink().exists() ? replaceLink().text() : "", "")
             .trim()
         : null,
+    classes: () => wrapper.get(".chip-editor").classes(),
     link: () => (replaceLink().exists() ? replaceLink().text() : null),
     replace: () => replaceLink().trigger("click"),
     chosen: () =>
@@ -223,8 +250,8 @@ describe("a stored word that stands for a state", () => {
 });
 
 describe("where nobody can list the states", () => {
-  it("has no line at a sensor or an attribute: any text is a value there", () => {
-    expect(open({ of: { entityIds: ["sensor.text"] }, value: "Ein" }).note()).toBeNull();
+  it("says nothing at a sensor and has no line at an attribute: any text is a value there", () => {
+    expect(open({ of: { entityIds: ["sensor.text"] }, value: "Ein" }).note()).toBe("");
     const attribute = { entityIds: ["binary_sensor.bad"], attribute: "mode" };
     expect(open({ of: attribute, value: "Erkannt" }).note()).toBeNull();
   });
@@ -257,5 +284,89 @@ describe("where nobody can list the states", () => {
     expect(open({ of: MOTION, value: "input_select.modus" }).note()).toBe("");
     expect(open({ of: MOTION, value: "homeace_input.ziel" }).note()).toBe("");
     expect(open({ of: MOTION, value: "Erkannt", states: {} }).note()).toBe("");
+  });
+});
+
+describe("a thing whose state can be the word itself (review finding 6)", () => {
+  const SAVED = "Wird als „unknown“ gespeichert, so heißt „Unbekannt“ in Home Assistant.";
+  const at = (entityId: string): StateSource => ({ entityIds: [entityId] });
+
+  it.each([
+    ["a text helper", at("input_text.absender")],
+    ["a text entity", at("text.anzeige")],
+    ["a text helper as an ingredient", { entityIds: [], places: [["input_text"]] }],
+  ])("%s: no line, no link, and a stored word stays", async (_, of) => {
+    const view = open({ of, value: "Unbekannt" });
+    expect(view.note()).toBeNull();
+    expect(view.link()).toBeNull();
+    await view.apply();
+    expect(view.sent()).toEqual([]);
+  });
+
+  it.each(["input_text.absender", "text.anzeige", "input_text.leer"])(
+    "saves a typed word as it is, also while the helper has no text: %s",
+    async (entityId) => {
+      const view = await typedInto({ of: at(entityId) }, "Unbekannt");
+      await view.apply();
+      expect(view.sent()).toEqual(["Unbekannt"]);
+    },
+  );
+
+  it("an attribute keeps a typed word as well", async () => {
+    const of = { entityIds: ["binary_sensor.bad"], attribute: "mode" };
+    const view = await typedInto({ of }, "Unbekannt");
+    await view.apply();
+    expect(view.sent()).toEqual(["Unbekannt"]);
+  });
+
+  it("a sensor says before it is taken that the word becomes unknown", async () => {
+    const view = await typedInto({ of: at("sensor.text") }, "Unbekannt");
+    expect(view.note()).toBe(SAVED);
+    expect(view.link()).toBeNull();
+    await view.apply();
+    expect(view.sent()).toEqual(["unknown"]);
+  });
+
+  it.each([
+    ["a person, who can be in any zone", at("person.tim")],
+    ["an ingredient of any kind", ANYTHING],
+  ])("so does %s, and a stored word is left alone", async (_, of) => {
+    expect((await typedInto({ of }, "unbekannt")).note()).toContain("Wird als „unknown“");
+    expect(open({ of, value: "Unbekannt" }).note()).toBe("");
+  });
+
+  it("says nothing where the thing itself has that state: it is saved as typed", async () => {
+    for (const entityId of ["sensor.rufer", "input_select.quelle"]) {
+      const view = await typedInto({ of: at(entityId) }, "Unbekannt");
+      expect(view.note()).toBe("");
+      await view.apply();
+      expect(view.sent()).toEqual(["Unbekannt"]);
+    }
+  });
+
+  it("a state of its own with that word goes first", async () => {
+    const view = await typedInto({ of: at("sensor.modus") }, "Unbekannt");
+    expect(view.note()).toBe("");
+    await view.apply();
+    expect(view.sent()).toEqual(["x_unklar"]);
+    // Called exactly so, a state goes before another one that only reads like it
+    const exact = await typedInto({ of: at("sensor.doppelt") }, "Unbekannt");
+    await exact.apply();
+    expect(exact.sent()).toEqual(["Unbekannt"]);
+  });
+
+  it("a motion sensor never has the word as its state: the link stays", () => {
+    const view = open({ of: MOTION, value: "Unbekannt" });
+    expect(view.link()).toBe("Ersetzen durch „unbekannt“ (unknown)");
+  });
+});
+
+describe("the room of the window (review finding 5)", () => {
+  it("is higher from the start with a line above the buttons, and only then", async () => {
+    const noted = open({ of: MOTION, endNote: "Ein Zustand wird keine Einstellung" });
+    expect(noted.classes()).toContain("chip-editor--noted");
+    await noted.type("Bewegung");
+    expect(noted.classes()).toContain("chip-editor--noted");
+    expect(open({ of: MOTION }).classes()).not.toContain("chip-editor--noted");
   });
 });

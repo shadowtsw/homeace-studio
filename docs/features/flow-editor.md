@@ -407,11 +407,16 @@ typing would replace the whole list.
   "Bewegung" at a motion sensor is never met. The line under the field says what is saved and what the
   thing knows; a stored word that stands for a state ("Erkannt") gets "Ersetzen durch „Erkannt“ (on)",
   which changes the window only, HA on saving. `knownStates` lists every state or answers null where
-  nobody can: sensors and attributes (no line at all), zones of a person, selections HomeAce does not
-  know, an ingredient of any kind. There only a word HA shows for some other thing gets the line. A
+  nobody can: sensors, zones of a person, selections HomeAce does not know, an ingredient of any kind.
+  There "Unbekannt" may be the state itself: a stored one is left alone, a typed one becomes `unknown`
+  and the line says so ("Wird als „unknown“ gespeichert …"); but for sensors a word HA shows for some
+  other thing gets the line as well. A text helper (`input_text`, `text`) and the value of an attribute
+  (`isPlainText`) are a text as it stands there: no line, no link, and a typed word stays that word. A
   helper as the wanted state (`input_select.x`, HA reads its state) and an ingredient's marker are no
-  words. The line keeps two rows free from the start, so nothing below moves. A new domain with a fixed
-  list of states goes into `DOMAIN_STATES`, or into `WORDED_DOMAINS` when HA has words for all.
+  words. The line keeps two rows free from the start, so nothing below moves; with a note above the
+  buttons as well (a trigger's state in a blueprint) the window is higher from the start
+  (`chip-editor--noted`). A new domain with a fixed list of states goes into `DOMAIN_STATES`, or into
+  `WORDED_DOMAINS` when HA has words for all.
 - **Several rows** (`rows`: times, event types) are typed one below the other; helpers among the times
   show by name. A text with line breaks keeps the large field.
 - **Ways to give a value** (`ChipEdit.variants`): a number or the value of an entity (limits), a clock or

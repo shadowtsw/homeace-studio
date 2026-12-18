@@ -108,15 +108,25 @@ function joined({ places, words, key }: JoinedOptions): string | null {
 }
 
 const SENSOR = "sensor";
+/** Their state is what somebody wrote. */
+const TEXT_DOMAINS = ["input_text", "text"];
 
-/** The value of an attribute and the state of a sensor can be any text; other states are HA's own. */
-export function isFreeState({ entityIds, places = [], attribute }: StateSource): boolean {
-  const domains = [
-    ...entityIds.map((entityId) => entityId.split(DOMAIN_SEPARATOR)[0]),
-    ...places.map((list) => list.at(-1)),
-  ];
+const domainsOf = ({ entityIds, places = [] }: StateSource): string[] => [
+  ...entityIds.map((entityId) => entityId.split(DOMAIN_SEPARATOR)[0] ?? ""),
+  ...places.map((list) => list.at(-1) ?? ""),
+];
 
-  return attribute !== undefined || domains.includes(SENSOR);
+/**
+ * The value of an attribute and the state of a text helper: a text as it stands there, so "Unbekannt"
+ * means just that and never `unknown`.
+ */
+export function isPlainText(of: StateSource): boolean {
+  return of.attribute !== undefined || domainsOf(of).some((item) => TEXT_DOMAINS.includes(item));
+}
+
+/** Those and the state of a sensor can be any text; other states are HA's own. */
+export function isFreeState(of: StateSource): boolean {
+  return isPlainText(of) || domainsOf(of).includes(SENSOR);
 }
 
 /** Whether HA shows this text for some state of any kind of thing, and no state is called so. */

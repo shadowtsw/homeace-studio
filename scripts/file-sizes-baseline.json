@@ -118,7 +118,7 @@
     "frontend/src/composables/contextMenu/useStudioContextMenu.ts": 576,
     "frontend/src/composables/dragDrop/useDragSession.ts": 481,
     "frontend/src/composables/dragDrop/useFlowBlockDrop.ts": 349,
-    "frontend/src/composables/flow/useChipEditorValue.ts": 372,
+    "frontend/src/composables/flow/useChipEditorValue.ts": 367,
     "frontend/src/composables/flow/useFlowPopover.ts": 371,
     "frontend/src/composables/schedules/useScheduleEditor.ts": 584,
     "frontend/src/composables/studio/useStudioData.ts": 330,
