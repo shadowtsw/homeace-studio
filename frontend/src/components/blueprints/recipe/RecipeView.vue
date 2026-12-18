@@ -169,7 +169,7 @@ const props = defineProps<{
    * the list column shows what can go in. No window.
    */
   isFilling?: boolean;
-  /** A finished entry: whether a value is its own ("Nur meine" of a large blueprint). */
+  /** A finished entry: whether a value is its own ("Geändert" of a large blueprint). */
   isMine?: (key: string) => boolean;
   /** An own blueprint being edited; its `recipe` is the one shown. */
   draft?: OwnDraft | null;

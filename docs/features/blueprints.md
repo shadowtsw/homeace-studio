@@ -122,7 +122,8 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | Filling in (A3): form state, suggestions per area, the cards "Identität" (name, icon, labels) and "Ort" (folder, area) and the row "Gleich einschalten" (0.17-Fund 1, `FormSection`), create | `stores/blueprintFillStore.ts` (the fields change only through its actions `setName`, `setIcon`, `setCategoryPath`, `setIsOn`, `setArea`, `setValue`; typed YAML texts in `composables/blueprints/useYamlTexts.ts`, thing names in `useFillNames.ts`), `components/blueprints/BlueprintFill.vue` |
 | A tile's words for a thing ("ein Bewegungsmelder"; domain and device class → `blueprints.thing.*`; a field of several by their shared domain → `blueprints.things.*`, "Lampen", R36-9) | `utils/blueprints/ingredientText.ts` (`thingWordKey`, `thingListKey`) |
 | Navigation counts of what fits while a thing or a helper value is marked | `fitCountsFor`, `helperFitCountsFor` in `fillCandidates.ts`, used by `StudioNav.vue` |
-| "Nur meine" (large blueprint, finished entry): switch, kept tiles; what counts as own | `RecipeCard.vue` (`isMine` from `composables/blueprints/useValueTiles.ts`, used by `BlueprintValuesView.vue`) |
+| "Alle" and "Geändert" (large blueprint, finished entry; 0.17-Fund 42): the two buttons, which one it starts on, kept tiles, the line "Nichts geändert …" in a group with nothing changed; what counts as changed | `RecipeCard.vue` with `composables/blueprints/useCardNarrowing.ts`, `CardNarrowSwitch.vue` (the app's `SegmentedControl`), `CardNothingChanged.vue`; `isMine` from `composables/blueprints/useValueTiles.ts`, used by `BlueprintValuesView.vue` |
+| The ingredients as rows of the list column while filling in with nothing marked (0.17-Fund 41): groups and order of the card, state per row, a click marks | `components/blueprints/fill/FillIngredientList.vue` (in `BlueprintFillList.vue`); the scope and its line under the search in `composables/blueprints/useFillScope.ts` |
 | A helper in place of a value: which helpers, ID or formula, read back | `utils/blueprints/helperValues.ts` (on `valueModesAt`) |
 | Dragging a row of the fill list onto a tile (0.17-Fund 2): what a drop does or why not, the tile zones and their light; made by `RecipeView` while filling in (A3) and changing values (A4) | `utils/blueprints/tileDrop.ts`, `composables/blueprints/useFillTileDrop.ts`, `FillListRow.vue` (press), `RecipeCard.vue` (`tileZoneOf`) |
 | The tile of a place for own steps as a drop area (0.17.0, Fund 26): its answer (the place's test, `slotTileAnswer`), its sign and its drop handed to the place; whether a place is a lane at all; the drop goes in at the tile and the page stays (Fund 36) | `utils/blueprints/slotLanes.ts` (`hasLaneIn`, `RecipePlace.isLane`), `utils/blueprints/slotTileDrop.ts`, `composables/blueprints/useSlotTileDrop.ts` (in `useFillTileDrop`; the drop goes to `appendAtTile` of the fill store), `components/blueprints/recipe/SlotTileChoices.vue` (in every place tile while filling in: the place's choices at the tile, its value through `useLaneFlow`, `useEntityChoices.appendTo`); which choice goes in without a menu: `directChoiceOf` in `utils/flow/entityChoices.ts` |
@@ -1144,7 +1145,11 @@ in (one with a formula comes back reading a variable).
   (`unpackImportLink`) and check that link like a pasted one.
 - **The list column belongs to the ingredient:** while filling in always; in a finished entry only
   while a thing, a choice or a value that takes a helper is marked (`blueprintFill.isListShown`),
-  with "Zurück zur Liste".
+  with "Zurück zur Liste". While filling in with nothing marked it is headed "Zutaten" and lists the
+  blueprint's ingredients in the card's groups and order (`FillIngredientList`): ○ "fehlt noch" for a
+  required one without a value, ✓ and the value for a set one, "kannst du so lassen" for an optional
+  one on its default, the warning text for a value that does not fit. A click marks it like a click on
+  its tile (0.17-Fund 41; before, the heading named the navigation's area and nothing stood below).
 - **A helper goes in only where every place takes it:** `ingredientModes` asks `valueModesAt` for
   each place of the ingredient (and its bridges: a variable takes a formula, a trigger variable not).
   All take a helper's ID (numeric_state `above`/`below`, a time trigger's `at`) → the ID; all take a
@@ -1170,10 +1175,15 @@ in (one with a formula comes back reading a variable).
   the dry run; nothing in HA is switched. Click case: internals `Werkzeuge/flow-probe/38-je-nachdem.mjs`;
   the time span and `zone.home` parts on a real HA (2026.12.1, also as a blueprint value):
   `Werkzeuge/blueprint-probe/probe17.mjs`.
-- **"Nur meine" shows the entry, not the blueprint:** only in a finished entry of a large blueprint
-  (more than 12 ingredients), on at first. Own = stored in the entry (even when equal to the default),
-  changed in the draft, missing or wrong. A tile that was marked stays until another entry opens, so a
-  value set back to its default does not vanish under the cursor. A search shows all matches. The demo
+- **"Alle | Geändert" shows the entry, not the blueprint:** only in a finished entry of a large
+  blueprint (more than 12 ingredients), two named buttons in the look of the list's tabs (0.17-Fund 42,
+  before: one button "Nur meine"). It starts on "Geändert" only when something is changed, else on
+  "Alle". Changed = stored in the entry (even when equal to the default), changed in the draft, missing
+  or wrong; both counts are about the optional things and settings. No group disappears: with nothing
+  changed in "Kannst du anschließen" or "Einstellungen" the head stays and a line says "Nichts
+  geändert, hier gilt die Vorgabe." with the link "Alle zeigen". A tile that was marked stays until
+  another entry opens, so a value set back to its default does not vanish under the cursor. A search
+  shows all matches. The demo
   has `automation.office_climate` on `demo/room_climate.yaml` (14 ingredients in sections) for it.
 - **"Gleich einschalten" off is a second step:** HA makes every new automation switched on;
   the backend switches it off in the same request (`isOn: false`, `entries` action `turnOff`), like a

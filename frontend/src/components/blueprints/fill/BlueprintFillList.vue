@@ -20,7 +20,7 @@
         >
           <span class="mdi mdi-arrow-left" />{{ t("blueprints.values.backToList") }}
         </button>
-        <h2>{{ scopeName }}</h2>
+        <h2>{{ isIngredientsShown ? t("blueprints.fill.list.ingredients") : scopeName }}</h2>
         <button
           v-if="ingredient"
           type="button"
@@ -241,6 +241,10 @@
         {{ isTyped ? t("blueprints.fill.list.typed") : t("blueprints.fill.list.notYet") }}
       </p>
     </div>
+    <!-- Nothing marked while filling in: the blueprint's own ingredients, a click marks one (Fund 41) -->
+    <div v-else-if="isIngredientsShown" class="fill-list__body">
+      <FillIngredientList />
+    </div>
   </section>
 </template>
 
@@ -248,20 +252,18 @@
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { useFillScope } from "@/composables/blueprints/useFillScope";
 import { useFlowDisplayOptions } from "@/composables/blueprints/useRecipeFlow";
 import { useSlotList } from "@/composables/blueprints/useSlotList";
 import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
-import { CATEGORY_FILTER } from "@/constants/entries";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useConditionalStore } from "@/stores/conditionalStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
-import { useStudioStore } from "@/stores/studioStore";
 import {
   candidatesFor,
   groupByArea,
   helperCandidatesFor,
   LONG_FILL_LIST,
-  scopeOf,
   stepCandidatesFor,
   type FillRow,
 } from "@/utils/blueprints/fillCandidates";
@@ -281,6 +283,7 @@ import {
 } from "@/utils/blueprints/helperValues";
 import { selectorWordKey } from "@/utils/blueprints/ingredientText";
 
+import FillIngredientList from "./FillIngredientList.vue";
 import FillListRow from "./FillListRow.vue";
 import FillYamlField from "./FillYamlField.vue";
 
@@ -312,7 +315,6 @@ const { catalog } = useFlowDisplayOptions();
 const fillStore = useBlueprintFillStore();
 const conditionalStore = useConditionalStore();
 const lookups = useLookupsStore();
-const studio = useStudioStore();
 const search = ref("");
 const isOthersShown = ref(false);
 const isHelpOpen = ref(false);
@@ -351,6 +353,8 @@ const isConditional = computed(() => conditionalOf(value.value) !== null);
 const chosenOption = computed(() =>
   typeof value.value === "string" ? value.value : ingredient.value?.default,
 );
+/** Filling in with nothing marked (a finished entry brings its entries back instead, A4). */
+const isIngredientsShown = computed(() => !ingredient.value && current.value?.isEntry === false);
 const isTyped = computed(() => TYPED.has(ingredient.value?.field ?? ""));
 
 // Another ingredient starts with an empty search and without what does not fit
@@ -363,18 +367,8 @@ watch(
   },
 );
 
-const scope = computed(() => scopeOf(studio.category));
-const areaName = (areaId: string | null): string | null =>
-  areaId ? (lookups.areas.find((area) => area.areaId === areaId)?.name ?? null) : null;
-
-const scopeName = computed(() => {
-  const current = scope.value;
-  if (current.kind === "area") return areaName(current.areaId) ?? t("blueprints.fill.list.noArea");
-  if (current.kind === "folder") {
-    return current.path?.split("/").pop() ?? t("nav.uncategorized");
-  }
-  return t("nav.all");
-});
+// What the navigation narrows the list to (area, folder, or all)
+const { scope, areaName, scopeName, filterLabel, showEverywhere } = useFillScope();
 
 const candidates = computed(() => {
   if (!ingredient.value) return null;
@@ -408,26 +402,6 @@ const candidates = computed(() => {
 });
 
 const shown = (rows: FillRow[]): FillRow[] => rows.slice(0, LIMIT);
-
-/**
- * The line under the search (0.17-Fund 7): "Gefiltert: Bereich „…“" or "Ordner „…“" while the
- * navigation narrows the list; null under "Alle", where the line says how to narrow (Fund 5).
- */
-const filterLabel = computed(() => {
-  const current = scope.value;
-  if (current.kind === "area") {
-    return t("blueprints.fill.list.filteredArea", { name: scopeName.value });
-  }
-  if (current.kind === "folder") {
-    return t("blueprints.fill.list.filteredFolder", { name: scopeName.value });
-  }
-  return null;
-});
-
-/** "Überall zeigen": the navigation goes to "Alle"; the new entry's folder stays as it is. */
-function showEverywhere(): void {
-  studio.category = CATEGORY_FILTER.all;
-}
 
 /** 0.17-Fund 5: past about a dozen, the list groups by area. */
 const isLong = computed(() => (candidates.value?.here.length ?? 0) > LONG_FILL_LIST);

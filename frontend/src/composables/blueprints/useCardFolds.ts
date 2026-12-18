@@ -10,7 +10,7 @@ type UseCardFoldsOptions = {
   recipe: () => Recipe;
   form: () => FormModel;
   isAuthoring: () => boolean;
-  /** "Nur meine" of a finished entry: its groups and sections stand open. */
+  /** "Geändert" of a finished entry: its groups and sections stand open. */
   isNarrowed: Ref<boolean>;
   /** A search opens every section. */
   search: Ref<string>;

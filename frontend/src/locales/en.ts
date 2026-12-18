@@ -1880,10 +1880,13 @@ const en: MessageSchema = {
       settingsHint: "you can leave it as it is | you can leave all {count} as they are",
       search: "Search the settings",
       noMatch: "No setting matches the search.",
-      mine: "Only mine",
-      mineHint: "Only what this entry has set, what you change and what does not fit",
-      noneMine:
-        "Nothing is set here, the defaults apply everywhere. Turn off “Only mine” to see all.",
+      viewLabel: "View",
+      all: "All",
+      changed: "Changed",
+      changedHint:
+        "Only what differs from the blueprint's default: what this entry has set, what you change and what does not fit",
+      nothingChanged: "Nothing changed, the default applies here.",
+      showAll: "Show all",
       nothing: "none",
     },
     window: {
@@ -2205,6 +2208,8 @@ const en: MessageSchema = {
         fits: "Fits: {name}",
         unmark: "Clear filter",
         pick: "Click an ingredient and the list shows what can go in.",
+        ingredients: "Ingredients",
+        canStay: "can stay as it is",
         default: "Default",
         search: "Search",
         more: "… and {count} more. The search narrows it down.",

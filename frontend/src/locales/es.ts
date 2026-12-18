@@ -1895,10 +1895,13 @@ const es: MessageSchema = {
       settingsHint: "puedes dejarlo así | puedes dejar los {count} así",
       search: "Buscar en los ajustes",
       noMatch: "Ningún ajuste coincide con la búsqueda.",
-      mine: "Solo los míos",
-      mineHint: "Solo lo que esta entrada ha fijado, lo que cambias y lo que no encaja",
-      noneMine:
-        "Aquí no hay nada fijado, en todas partes valen los valores predeterminados. Desactiva «Solo los míos» para verlo todo.",
+      viewLabel: "Vista",
+      all: "Todos",
+      changed: "Modificados",
+      changedHint:
+        "Solo lo que se desvía del valor predeterminado del blueprint: lo que esta entrada ha fijado, lo que cambias y lo que no encaja",
+      nothingChanged: "Nada modificado, aquí vale el valor predeterminado.",
+      showAll: "Mostrar todos",
       nothing: "ninguno",
     },
     window: {
@@ -2226,6 +2229,8 @@ const es: MessageSchema = {
         fits: "Encaja con: {name}",
         unmark: "Quitar filtro",
         pick: "Haz clic en un ingrediente y la lista muestra lo que puede ir dentro.",
+        ingredients: "Ingredientes",
+        canStay: "puede quedarse así",
         default: "Predeterminado",
         search: "Buscar",
         more: "… y {count} más. La búsqueda acota.",
