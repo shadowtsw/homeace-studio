@@ -206,7 +206,7 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   | --- | --- | --- |
   | a whole `target`, `data`, `data_template` or `options` as one formula (or one ingredient of a blueprint) | chip "Ziel" / "Daten" / "Optionen" with the formula (`BlockChip.whole`) | the block's values: `readOnly: "wholePart"`, one line under the block; nothing is asked for or offered, since it may be in the formula (`toDisplayFlow/keptParts.ts`) |
   | `enabled` as a formula or an ingredient | "Aktiv, wenn …" in the quiet line (`DisplayBlock.enabledChip`), also where the flow is only read, in the version compare and as a place of the recipe | "Deaktivieren", grey in the ⋮ |
-  | an item of a list that is no mapping: a template condition as plain text, a list of steps in a list | the template as its chip; a list in a list is an unknown block | "Deaktivieren" and "Beschreibung", grey in the ⋮ (`isShortForm`): the item has no room for them, and HomeAce does not rewrite it into the long form |
+  | an item of a list that is no mapping: a template condition as plain text, a list of steps as a branch of "Gleichzeitig" | the template as its chip; a list in a list is an unknown block | "Deaktivieren" and "Beschreibung", grey in the ⋮ (`isShortForm`): the item has no room for them, and HomeAce does not rewrite it into the long form |
 
   The reasons for the menu are in `utils/flow/lockedParts.ts`, their words in `useKeptTexts.ts` (`flow.kept`);
   in an own blueprint they do not send to Home Assistant, which has no editor for it. Behind the menu,

@@ -294,6 +294,19 @@ describe("an item that is no mapping (G3)", () => {
     expect(firstOf({ actions: [{ delay: 5 }] }).isShortForm).toBeUndefined();
   });
 
+  // The one place HA takes it: a list of steps as a branch of "Gleichzeitig"
+  it("is kept as a branch of parallel as well", () => {
+    const config = { actions: [{ parallel: [[{ delay: 5 }, { delay: 6 }], { delay: 7 }] }] };
+    const [list, step] = firstOf(config).branches[0]?.blocks ?? [];
+
+    expect(list).toMatchObject({ isShortForm: true, isUnknown: true });
+    expect(step?.isShortForm).toBeUndefined();
+    const listPath = ["actions", 0, "parallel"];
+    expect(apply(config, { type: "toggle", listPath, index: 0 })).toEqual(config);
+    const path = [...listPath, 0, "alias"];
+    expect(apply(config, { type: "set", path, value: "x" })).toEqual(config);
+  });
+
   it("is never rebuilt by a change inside it", () => {
     const config = { actions: [[{ delay: 5 }, { delay: 6 }]] };
 
