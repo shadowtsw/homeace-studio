@@ -44,6 +44,8 @@ export type ToDisplayFlowOptions = {
   deviceWords?: DeviceWords;
   /** A blueprint's defaults: their steps may ask for a trigger ID, shown nowhere in the flow. */
   placeDefaults?: PlaceDefault[];
+  /** Places where an own blueprint waits for a value ("Fest" without one), dotted; none elsewhere. */
+  missingPaths?: readonly string[];
 };
 
 /**
@@ -62,6 +64,7 @@ export function toDisplayFlow({
   attributeText = ({ attribute }) => attribute,
   deviceWords = {},
   placeDefaults = [],
+  missingPaths = [],
 }: ToDisplayFlowOptions): DisplayFlow {
   const config = flow.config;
   const mode = asText(config.mode) ?? DEFAULT_MODE;
@@ -80,7 +83,16 @@ export function toDisplayFlow({
     entities: flow.deviceEntities ?? {},
     words: deviceWords,
   };
-  const context: Context = { catalog, names, targetNames, texts, ...words, triggerIds, devices };
+  const context: Context = {
+    catalog,
+    names,
+    targetNames,
+    texts,
+    ...words,
+    triggerIds,
+    devices,
+    missingPaths: new Set(missingPaths),
+  };
 
   if (flow.kind === "script") {
     const sequence = addTarget({ section: "action", path: "sequence" });

@@ -120,6 +120,11 @@ export type ChipEdit = {
    * when nothing was changed.
    */
   fallback?: unknown;
+  /**
+   * An own blueprint waits for this value (`ToDisplayFlowOptions.missingPaths`): the editor starts as
+   * for a field that is not set, and "Übernehmen" takes also what it starts with ("Kein Versatz").
+   */
+  isAsked?: boolean;
   /** Optional fields can be removed again; required ones only changed. */
   isRemovable: boolean;
   /**

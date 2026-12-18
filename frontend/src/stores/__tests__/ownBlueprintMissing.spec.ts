@@ -284,6 +284,23 @@ describe("an ingredient for `enabled` made fixed (0.17.0, review of Session 110,
     expect(draft.missing).toEqual([]);
   });
 
+  // A field an action calls `enabled` has a chip that asks for it (Session 114, finding 1)
+  it("a field of that name still waits for its value", () => {
+    const own = useOwnBlueprintStore();
+    const recipe = withParty();
+    const [party] = recipe.ingredients;
+    if (!party) throw new Error("no ingredient");
+    const required = { ...party, role: INGREDIENT_ROLE.required, default: undefined };
+    const actions = [{ action: "script.party", data: { enabled: inputRef("party") } }];
+    const flow = { ...recipe.flow, actions };
+    const draft = own.draftFor(target, { ...recipe, flow, ingredients: [required] });
+
+    own.setMode(draft, { key: "party" }, PLACE_MODE.fixed);
+
+    expect(valueAt(draft.recipe.flow, "actions.0.data.enabled")).toBeNull();
+    expect(draft.missing).toEqual(["actions.0.data.enabled"]);
+  });
+
   it("„Deaktivieren“ switches the step off, and moving it does not lose that", () => {
     const own = useOwnBlueprintStore();
     const draft = own.draftFor(target, withParty());

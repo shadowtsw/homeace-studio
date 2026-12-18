@@ -223,7 +223,6 @@ import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import { blueprintKey } from "@/utils/blueprints/blueprintList";
 import { refusalText } from "@/utils/blueprints/gateProblemText";
-import { fixedPlacesIn } from "@/utils/blueprints/ownPlaces";
 import {
   linesOf,
   PRIVATE_KIND_ICON,
@@ -282,8 +281,7 @@ watch(text, (now) => {
   if (now) share.showText(now);
 });
 
-const { displayFlow } = useRecipeFlow(recipe);
-const fixedPlaces = computed(() => (displayFlow.value ? fixedPlacesIn(displayFlow.value) : []));
+const { displayFlow, fixedPlaces } = useRecipeFlow(recipe);
 
 type BitRow = {
   id: string;

@@ -60,9 +60,12 @@ export function selectorForEdit(edit: ChipEdit): Selector | null {
   }
 }
 
+/** The "aktiv" of a block in a list, not a field of that name (`data.enabled`). */
+const ENABLED_OF_BLOCK = /\.\d+\.enabled$/;
+
 /**
  * The value an ingredient's places get at "Fest". Without one it counts as missing, and its chip asks
- * for it; `enabled` has no chip with a value to fill in, so the block is on, as without the
+ * for it; a block's `enabled` has no chip with a value to fill in, so the block is on, as without the
  * ingredient (Session 111, finding 3).
  */
 export function valueWhenFixed({
@@ -76,7 +79,7 @@ export function valueWhenFixed({
   paths: readonly string[];
 }): unknown {
   const value = ingredient.role === INGREDIENT_ROLE.optional ? ingredient.default : fallback;
-  const isOnlyEnabled = paths.length > 0 && paths.every((path) => path.endsWith(".enabled"));
+  const isOnlyEnabled = paths.length > 0 && paths.every((path) => ENABLED_OF_BLOCK.test(path));
   return isOnlyEnabled && (value === undefined || value === null || value === "") ? true : value;
 }
 
@@ -125,9 +128,10 @@ function placeSelector(edit: ChipEdit): Selector | null {
   if (variants.length <= 1) return selectorForEdit(edit);
   const fixedKind = variants[0]?.key ?? "";
   if (edit.variant !== fixedKind || !FIXED_KINDS.has(fixedKind)) return null;
-  // A time trigger edits its times as rows: one time becomes a time, several stay
+  // A time trigger edits its times as rows: one time (or none yet) becomes a time, several stay
   if (edit.editor.type === "rows") {
-    return typeof edit.value === "string" ? { kind: "time", options: {} } : null;
+    const isOne = typeof edit.value === "string" || edit.value === null;
+    return isOne ? { kind: "time", options: {} } : null;
   }
   return selectorForEdit(edit);
 }

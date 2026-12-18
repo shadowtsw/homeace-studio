@@ -134,3 +134,47 @@ describe("a message to a target that is a formula (review of Session 110, findin
     ]);
   });
 });
+
+describe('"Fest" without a value: the field of its kind (0.17.0)', () => {
+  const field = (selector: Record<string, unknown>) => ({
+    name: "Wert",
+    description: null,
+    required: true,
+    selector,
+  });
+  const editorOf = (selector: Record<string, unknown>, data: object) => {
+    const catalog: EditorCatalog = {
+      triggers: {},
+      conditions: {},
+      actions: {
+        "x.y": { name: "X", description: null, target: null, fields: { wert: field(selector) } },
+      },
+    };
+    const actions = [{ action: "x.y", data }];
+    const own = { ...recipe, ingredients: [], flow: { ...recipe.flow, actions } };
+    const flow = recipeDisplayFlow({
+      recipe: own,
+      entityNames: {},
+      catalog,
+      texts,
+      missingPaths: ["actions.0.data.wert"],
+    });
+    return flow.actions[0]?.chips.find((chip) => chip.edit?.path.at(-1) === "wert")?.edit?.editor;
+  };
+
+  // A text field wrote "60" for a number; a duration could not be filled in at all
+  it.each([
+    ["number", { number: { min: 1, max: 100, unit_of_measurement: "%" } }],
+    ["duration", { duration: {} }],
+    ["time", { time: {} }],
+    ["date", { date: {} }],
+    ["text", { text: {} }],
+    ["device", { device: {} }],
+  ])("%s", (kind, selector) => {
+    const empty = editorOf(selector, { wert: null });
+
+    expect(empty).toBeDefined();
+    expect(empty).toEqual(editorOf(selector, {}));
+    expect(empty?.type).toBe(kind === "device" ? "text" : kind);
+  });
+});

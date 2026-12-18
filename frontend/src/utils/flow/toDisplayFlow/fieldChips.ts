@@ -111,6 +111,10 @@ export function fieldChips({
     if (isDefault({ info, value })) return [];
 
     const label = info?.name ?? field;
+    const isEmpty = value === null || value === "";
+    const isAsked = isEmpty && context.missingPaths.has([...valuesPath, field].join("."));
+    if (isAsked) return askingChip({ info, states, context, title: label, valuesPath, field });
+
     const editor = fieldEditor({ info, value, states, context });
     const text = fieldText({ info, value, editor, context });
     const edit: ChipEdit | undefined = editor
@@ -125,6 +129,39 @@ export function fieldChips({
 
     return [{ kind: "value", label, text, edit, ...lockOf(info) }];
   });
+}
+
+/**
+ * A field an own blueprint's "Fest" left without a value (0.17.0): the field of its kind, as when it
+ * is not set. Before, a number typed there was saved as a text, and a duration had no field at all.
+ */
+function askingChip({
+  info,
+  states,
+  context,
+  title,
+  valuesPath,
+  field,
+}: Omit<EditorOptions, "value"> & {
+  context: Context;
+  title: string;
+  valuesPath: ConfigPath;
+  field: string;
+}): BlockChip[] {
+  const editor = fieldEditor({ info, value: undefined, states, context });
+  // Still the `null` that stands there: the place has its tile under "Fest eingestellt"
+  const edit: ChipEdit | undefined = editor
+    ? {
+        path: [...valuesPath, field],
+        title,
+        editor,
+        value: null,
+        isRemovable: false,
+        isAsked: true,
+      }
+    : undefined;
+
+  return [{ kind: "value", text: title, isMissing: true, edit, ...lockOf(info) }];
 }
 
 export type DefaultChipsOptions = FieldChipsOptions & {

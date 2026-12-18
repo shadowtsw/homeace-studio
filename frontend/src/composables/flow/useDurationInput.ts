@@ -61,7 +61,7 @@ export function useDurationInput({ edit }: { edit: ChipEdit }) {
 
   /** An offset that is only being added starts with "Vorher"; that is what most are for. */
   function startDirection(): DurationDirection {
-    const isNew = edit.value === undefined && edit.fallback === undefined;
+    const isNew = startValueOf(edit) === undefined;
 
     if (start?.isNegative) return "before";
     if (!isOffset || !isZero) return "after";
