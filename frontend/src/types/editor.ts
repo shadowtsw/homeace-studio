@@ -1,7 +1,9 @@
 import type { AddTarget, BlockPosition, BranchAdd, DisplayBranch } from "./flowBranches";
+import type { AttributeSource, StateSource } from "./stateSources";
 
 // Where a block stands and what its branches are (0.17.0, Fund 39), named here as well
 export type * from "./flowBranches";
+export type * from "./stateSources";
 
 /** Mirrors `backend/src/editor/editor.model.ts`. */
 
@@ -36,20 +38,6 @@ export type EditorCatalog = {
   attributes?: StateWords;
   /** HA's version ("2026.12.0"), for words of HA's page that HA changed with a release. */
   haVersion?: string;
-};
-
-/** Whose state a value is. */
-export type StateSource = {
-  entityIds: string[];
-  /** The kinds of entities it can be, where none are named (a whole area). */
-  domains?: string[];
-  /**
-   * Where to look for things not known by ID, one list each like an entity's: an empty ingredient
-   * of a blueprint, by its selector (`["binary_sensor.moisture", "binary_sensor"]`).
-   */
-  places?: string[][];
-  /** It is the value of this attribute, not the state. */
-  attribute?: string;
 };
 
 export type FlowKind = "automation" | "script";
@@ -133,13 +121,6 @@ export type EntityOption = {
   isInRegistry: boolean;
   /** Scripts only: the key in scripts.yaml, which `action: script.<key>` calls (and waits for). */
   scriptKey?: string;
-};
-
-/** Whose attribute a value is. */
-export type AttributeSource = {
-  entityIds: string[];
-  /** Attributes HA does not offer there. */
-  hidden: string[];
 };
 
 export type BlockSection = "trigger" | "condition" | "action";
@@ -229,6 +210,9 @@ export type ValueEditor =
       /** Sentences for Assist: without punctuation, HA refuses it. */
       isSentence?: boolean;
     };
+
+/** The editor for one or several values (`ValuesEditor`). */
+export type ValuesEditorKind = Extract<ValueEditor, { type: "values" }>;
 
 /**
  * One way to give a value, where HA has several: a number or the value of an entity, a time or a

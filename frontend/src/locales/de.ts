@@ -3683,6 +3683,23 @@ export default {
       other: "Home Assistant meldet: {error}",
     },
   },
+  /** State words: where a word and the state HA compares are not the same (0.17.0, Fund 43). */
+  stateWord: {
+    /** Under the field of a state window: a typed text that is no state, and what there is instead. */
+    savedAs: "Wird so gespeichert: „{text}“.",
+    thingKnows: "{thing} kennt nur {states}.",
+    onlyThese: "Möglich sind hier nur {states}.",
+    seeSuggestions: "Was hier möglich ist, steht unter {suggestions}.",
+    statesUnknown: "Welche Zustände hier möglich sind, weiß HomeAce nicht.",
+    /** A stored word that stands for a state, and the link that puts the state in its place. */
+    notState: "Home Assistant kennt „{text}“ nicht als Zustand.",
+    replace: "Ersetzen durch „{word}“ ({state})",
+    /** A run whose two words read alike: the second one is a text, or both are other states. */
+    failedText: "Nicht erfüllt: war „{value}“ ({raw}), verlangt wird der Text „{wanted}“",
+    failedRaw: "Nicht erfüllt: war „{value}“ ({raw}), verlangt: „{wanted}“ ({wantedRaw})",
+    /** The sign when a tile of an own blueprint is dragged over its flow. */
+    tileToFlow: "Kacheln gehen nur in eine Gruppe oben. In den Ablauf kommt eine Zutat über „+“.",
+  },
   deps: {
     uses: "Benutzt",
     usedBy: "Wird benutzt von",

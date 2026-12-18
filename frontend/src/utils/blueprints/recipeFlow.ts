@@ -1,13 +1,25 @@
 import { FIELD_KIND, INPUT_TAG } from "@/core/blueprints/import/blueprintFormat";
 import { variablesIn } from "@/core/blueprints/import/formulas";
 import {
+  ingredientSource,
+  joinedSource,
+  resolvedTexts,
+  withResolvedEditors,
+} from "@/utils/blueprints/ingredientWords";
+import {
   isDeviceBesideEntityBlock,
   isPinnedDeviceBlock,
   type Ingredient,
   type Recipe,
 } from "@/core/blueprints/recipe/recipe";
 import { readThingFilter } from "@/core/blueprints/import/selectors";
-import { inputRef, isInputRef, isRecord, isTemplate, type Raw } from "@/core/blueprints/import/tree";
+import {
+  inputRef,
+  isInputRef,
+  isRecord,
+  isTemplate,
+  type Raw,
+} from "@/core/blueprints/import/tree";
 import type { BlockChip, DisplayBlock, DisplayFlow, StateSource } from "@/types/editor";
 import { toDisplayFlow, type ToDisplayFlowOptions } from "@/utils/flow/toDisplayFlow";
 
@@ -150,12 +162,6 @@ export type RecipeFlowOptions = Omit<ToDisplayFlowOptions, "flow"> & {
   ingredientValue?: (key: string) => unknown;
 };
 
-/** Entity IDs in a value: one, or a list (a selector with `multiple`). */
-function entityIdsIn(value: unknown): string[] {
-  const list = Array.isArray(value) ? value : [value];
-  return list.filter((item): item is string => typeof item === "string" && item.includes("."));
-}
-
 /**
  * Where HA's words for the states of an ingredient are (review finding R36-5: a recipe showed
  * "zu on" where the automation said "zu Nass"): at the entity filled in (or its default), else at
@@ -186,20 +192,15 @@ function resolvedSource({
   recipe: Recipe;
   ingredientValue?: (key: string) => unknown;
 }): StateSource {
-  const entityIds: string[] = [];
-  const places: string[][] = [...(of.places ?? [])];
-  for (const entityId of of.entityIds) {
+  const parts = of.entityIds.map((entityId): StateSource => {
     const key = MARK_WHOLE.exec(entityId)?.[1];
-    const ingredient = key ? recipe.ingredients.find((item) => item.key === key) : undefined;
-    if (!key || !ingredient) {
-      if (!key) entityIds.push(entityId);
-      continue;
-    }
-    const filledIn = entityIdsIn(ingredientValue?.(key) ?? ingredient.default);
-    if (filledIn.length > 0) entityIds.push(...filledIn);
-    else places.push(...placesOfIngredient(ingredient));
-  }
-  return { ...of, entityIds, places };
+    if (!key) return { entityIds: [entityId] };
+    const ingredient = recipe.ingredients.find((item) => item.key === key);
+    if (!ingredient) return { entityIds: [] };
+    const allowed = placesOfIngredient(ingredient);
+    return ingredientSource({ value: ingredientValue?.(key), ingredient, allowed });
+  });
+  return joinedSource({ of, parts });
 }
 
 /** The recipe's flow as blocks: ingredient chips (`input`), formulas (`formula`), slots (`slot`). */
@@ -219,17 +220,11 @@ export function recipeDisplayFlow({
     for (const bridge of item.bridges ?? []) byVariable.set(bridge.variable, item.key);
   }
 
-  // HA's words for states and attributes look where an ingredient's entity would have them
+  // HA's words, and the value windows with them, look where an ingredient's entity would have them
   const resolve = (of: StateSource): StateSource => resolvedSource({ of, recipe, ingredientValue });
-  const { stateText, attributeText } = options;
-  const display = toDisplayFlow({
+  const shown = toDisplayFlow({
     ...options,
-    ...(stateText && {
-      stateText: ({ state, of }) => stateText({ state, of: of && resolve(of) }),
-    }),
-    ...(attributeText && {
-      attributeText: ({ attribute, of }) => attributeText({ attribute, of: resolve(of) }),
-    }),
+    ...resolvedTexts({ texts: options, resolve }),
     flow: {
       entityId: "",
       kind: recipe.domain,
@@ -240,6 +235,7 @@ export function recipeDisplayFlow({
       isEditable: false,
     },
   });
+  const display = withResolvedEditors({ flow: shown, resolve });
 
   // A sentence names a place the way its chip does: the value, else the ingredient's name
   const sentence = (text: string): string =>

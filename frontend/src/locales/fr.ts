@@ -3716,6 +3716,24 @@ const fr: MessageSchema = {
       other: "Home Assistant indique : {error}",
     },
   },
+  /** State words: where a word and the state HA compares are not the same (0.17.0, Fund 43). */
+  stateWord: {
+    /** Under the field of a state window: a typed text that is no state, and what there is instead. */
+    savedAs: "Enregistré tel quel : « {text} ».",
+    thingKnows: "{thing} ne connaît que {states}.",
+    onlyThese: "Ici, seuls {states} sont possibles.",
+    seeSuggestions: "Ce qui est possible ici figure sous {suggestions}.",
+    statesUnknown: "HomeAce ne sait pas quels états sont possibles ici.",
+    /** A stored word that stands for a state, and the link that puts the state in its place. */
+    notState: "Home Assistant ne connaît pas « {text} » comme état.",
+    replace: "Remplacer par « {word} » ({state})",
+    /** A run whose two words read alike: the second one is a text, or both are other states. */
+    failedText: "Non remplie : était « {value} » ({raw}), attendu : le texte « {wanted} »",
+    failedRaw: "Non remplie : était « {value} » ({raw}), attendu : « {wanted} » ({wantedRaw})",
+    /** The sign when a tile of an own blueprint is dragged over its flow. */
+    tileToFlow:
+      "Les tuiles ne vont que dans un groupe en haut. Un ingrédient entre dans le déroulement avec « + ».",
+  },
   deps: {
     uses: "Utilise",
     usedBy: "Utilisé par",

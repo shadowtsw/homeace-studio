@@ -3690,6 +3690,24 @@ const ru: MessageSchema = {
       other: "Home Assistant сообщает: {error}",
     },
   },
+  /** State words: where a word and the state HA compares are not the same (0.17.0, Fund 43). */
+  stateWord: {
+    /** Under the field of a state window: a typed text that is no state, and what there is instead. */
+    savedAs: "Сохранится как есть: «{text}».",
+    thingKnows: "{thing} знает только {states}.",
+    onlyThese: "Здесь возможны только {states}.",
+    seeSuggestions: "Что здесь возможно, указано в разделе {suggestions}.",
+    statesUnknown: "HomeAce не знает, какие состояния здесь возможны.",
+    /** A stored word that stands for a state, and the link that puts the state in its place. */
+    notState: "Home Assistant не знает «{text}» как состояние.",
+    replace: "Заменить на «{word}» ({state})",
+    /** A run whose two words read alike: the second one is a text, or both are other states. */
+    failedText: "Не выполнено: было «{value}» ({raw}), нужен текст «{wanted}»",
+    failedRaw: "Не выполнено: было «{value}» ({raw}), нужно: «{wanted}» ({wantedRaw})",
+    /** The sign when a tile of an own blueprint is dragged over its flow. */
+    tileToFlow:
+      "Плитки можно бросить только в группу выше. Ингредиент попадает в сценарий через «+».",
+  },
   deps: {
     uses: "Использует",
     usedBy: "Используется в",

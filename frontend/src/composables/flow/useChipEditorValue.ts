@@ -17,12 +17,12 @@ import {
 } from "@/utils/flow/editValue";
 import { stateSuggestions } from "@/utils/flow/stateSuggestions";
 import { hasPunctuation } from "@/utils/flow/sentence";
-import { NO_STATES, stateOfWord } from "@/utils/flow/stateWords";
 import { toggleItem } from "@/utils/list";
 
 import { useAttributeChoices } from "./useAttributeChoices";
 import { useDurationInput } from "./useDurationInput";
 import { useRowsInput } from "./useRowsInput";
+import { useTypedMeaning } from "./useTypedMeaning";
 import { useValuesInput } from "./useValuesInput";
 
 /** Editors whose value is chosen from something; the others have a field to type into. */
@@ -30,7 +30,6 @@ const PICKING: ValueEditor["type"][] = ["entity", "area", "choice", "boolean", "
 /** Menus without a config path ("Aktion hinzufügen") from this length get the wide two-column form. */
 const LONG_MENU = 8;
 const LINE_BREAK = /[\r\n]/;
-const SENSOR_PREFIX = "sensor.";
 
 type UseChipEditorValueOptions = {
   edit: Ref<ChipEdit>;
@@ -56,6 +55,7 @@ export function useChipEditorValue({
   const attributeText = useAttributeText();
   const stateText = useStateText();
   const stateWords = useStateWords();
+  const typedMeaning = useTypedMeaning();
 
   // The way the value is given, where there are several: a number, or an entity's
   const variantKey = ref(edit.value.variant ?? "");
@@ -194,16 +194,8 @@ export function useChipEditorValue({
 
     const reads = (text: string): boolean => text.toLowerCase() === input.toLowerCase();
     const offered = suggestions.value.find((option) => reads(option.label));
-    const of = editor.value.type === "values" ? editor.value.stateOf : undefined;
-    if (!of) return offered?.value ?? input;
 
-    const none = NO_STATES.find((state) => reads(stateText({ state, of })));
-    const isSensor = of.entityIds.some((entityId) => entityId.startsWith(SENSOR_PREFIX));
-    // Other states are HA's own; a sensor's state and the value of an attribute can be any text
-    const isFree = of.attribute !== undefined || isSensor;
-    const known = isFree ? null : stateOfWord({ word: input, of, lookup: stateWords.value });
-
-    return offered?.value ?? none ?? known ?? input;
+    return offered?.value ?? typedMeaning({ input, editor: editor.value }) ?? input;
   }
 
   const isOn = (value: string): boolean => selected.value.includes(value);
@@ -347,7 +339,6 @@ export function useChipEditorValue({
     isLongMenu,
     isMultiline,
     isMultiple,
-    isSingle,
     selected,
     text,
     duration,

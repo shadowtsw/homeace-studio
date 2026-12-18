@@ -107,6 +107,29 @@ function joined({ places, words, key }: JoinedOptions): string | null {
   return found.length > 0 ? [...new Set(found)].join(WORD_SEPARATOR) : null;
 }
 
+const SENSOR = "sensor";
+
+/** The value of an attribute and the state of a sensor can be any text; other states are HA's own. */
+export function isFreeState({ entityIds, places = [], attribute }: StateSource): boolean {
+  const domains = [
+    ...entityIds.map((entityId) => entityId.split(DOMAIN_SEPARATOR)[0]),
+    ...places.map((list) => list.at(-1)),
+  ];
+
+  return attribute !== undefined || domains.includes(SENSOR);
+}
+
+/** Whether HA shows this text for some state of any kind of thing, and no state is called so. */
+export function isWordOnly({ text, lookup }: { text: string; lookup: StateLookup }): boolean {
+  const wanted = text.toLowerCase();
+  const entries = Object.values(lookup.words).flatMap((ofPlace) => Object.entries(ofPlace));
+
+  return (
+    entries.some(([, word]) => word.toLowerCase() === wanted) &&
+    !entries.some(([state]) => state === text)
+  );
+}
+
 export type StateOfWordOptions = { word: string; of: StateSource; lookup: StateLookup };
 
 /**
@@ -122,6 +145,26 @@ export function stateOfWord({ word, of, lookup }: StateOfWordOptions): string | 
 
   return entries.find(([, text]) => text.toLowerCase() === wanted)?.[0] ?? null;
 }
+
+/** The attribute somebody means who types its name: "Lüftermodus" is fan_mode. */
+export function attributeOfWord({ word, of, lookup }: StateOfWordOptions): string | null {
+  const places = placesFor({ of: { ...of, attribute: undefined }, lookup });
+
+  return stateOfWord({ word, of: { entityIds: [], places }, lookup: attributeWords(lookup) });
+}
+
+/** The attributes HA has names for, at the places of the things. */
+export function attributesWithNames({ of, lookup }: Omit<StateWordOptions, "state">): string[] {
+  const places = placesFor({ of: { ...of, attribute: undefined }, lookup }).flat();
+
+  return [...new Set(places.flatMap((place) => Object.keys(lookup.attributes[place] ?? {})))];
+}
+
+/** The names of attributes in the place of the words for states, to search them the same way. */
+const attributeWords = (lookup: StateLookup): StateLookup => ({
+  ...lookup,
+  words: lookup.attributes,
+});
 
 /** The states HA has words for, for each entity where its words are the most specific. */
 export function statesWithWords({ of, lookup }: Omit<StateWordOptions, "state">): string[] {
