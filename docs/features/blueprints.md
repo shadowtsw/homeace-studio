@@ -1272,11 +1272,13 @@ in (one with a formula comes back reading a variable).
   at each such path, runs the change, reads the paths back where the marks went and puts the values
   back (also in steps that left the flow); a mark that left with its step drops out, a copied step
   keeps both. A value typed in (`set`) ends a missing one, an empty one does not. A path inside a
-  marked value rides on that mark. **Every such value has a field in the flow** (0.17.0), the one of its
+  marked value rides on that mark. **Such a value has a field in the flow** (0.17.0), the one of its
   kind, orange like any field that is asked for: the recipe page hands `OwnDraft.missing` to the flow
   (`missingPaths` of `toDisplayFlow`; `classicValues.ts`, `askingChip` in `fieldChips.ts`). Without one
   only "Verwerfen" helped. A `null` in any other flow stays as it was. `ownBlueprintFill.spec.ts` has
-  the kinds of places. The automation's places of a new blueprint (`origins`,
+  the kinds of places. The window starts as for a field not set, and "Übernehmen" takes also what it
+  starts with (`ChipEdit.isAsked`). Without a field stay places HomeAce makes no ingredient of, in files
+  changed by hand: a part of a duration (`delay: {minutes: !input x}`), a single step instead of a list. The automation's places of a new blueprint (`origins`,
   counter-review G14) follow the same way, into the default of a place (`@<key>.0.delay`) and
   back; a copied step keeps them too. Their marks stand only on plain values
   (`canCarryMark`): never on a formula or an `!input` (`dropUnused` reads them), `null` (HA's

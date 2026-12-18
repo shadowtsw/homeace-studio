@@ -265,6 +265,22 @@ describe("ChipEditorPopover", () => {
     expect(sent()).toEqual(["00:06:00"]);
   });
 
+  // An own blueprint waits for the value: `null` stands there, and "Übernehmen" did nothing with what
+  // the window starts with (Session 114, finding 2)
+  it.each([
+    ["a duration", { type: "duration" } as ValueEditor],
+    ["an offset", OFFSET],
+  ])("%s a blueprint waits for: applies what it starts with", async (_name, editor) => {
+    const asked = setup({ editor, value: null, isAsked: true, isRemovable: false });
+    await asked.apply();
+    expect(asked.sent()).toHaveLength(1);
+    expect(asked.sent()[0]).not.toBeNull();
+
+    const own = setup({ editor, value: null, isRemovable: false });
+    await own.apply();
+    expect(own.sent()).toEqual([]);
+  });
+
   it("applies a duration of zero that is not set yet", async () => {
     const { apply, sent } = setup({ editor: { type: "duration" }, value: undefined });
 

@@ -9,9 +9,12 @@ const SHORT_TIME = /^\d{1,2}:\d{2}$/;
 /** A number as people write it; "007" and "/5" are text. */
 const PLAIN_NUMBER = /^[+-]?(?:0|[1-9]\d*)(?:[.,]\d+)?$/;
 
-/** What the editor starts with: the value, also `null`; while it is not set, what HA takes instead. */
-export function startValueOf({ value, fallback }: ChipEdit): unknown {
-  return value === undefined ? fallback : value;
+/**
+ * What the editor starts with: the value, also `null`; while it is not set, or an own blueprint still
+ * waits for it, what HA takes instead.
+ */
+export function startValueOf({ value, fallback, isAsked }: ChipEdit): unknown {
+  return value === undefined || isAsked ? fallback : value;
 }
 
 export type ListValueOptions = {

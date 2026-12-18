@@ -111,7 +111,8 @@ export function fieldChips({
     if (isDefault({ info, value })) return [];
 
     const label = info?.name ?? field;
-    const isAsked = value === null && context.missingPaths.has([...valuesPath, field].join("."));
+    const isEmpty = value === null || value === "";
+    const isAsked = isEmpty && context.missingPaths.has([...valuesPath, field].join("."));
     if (isAsked) return askingChip({ info, states, context, title: label, valuesPath, field });
 
     const editor = fieldEditor({ info, value, states, context });
@@ -150,7 +151,14 @@ function askingChip({
   const editor = fieldEditor({ info, value: undefined, states, context });
   // Still the `null` that stands there: the place has its tile under "Fest eingestellt"
   const edit: ChipEdit | undefined = editor
-    ? { path: [...valuesPath, field], title, editor, value: null, isRemovable: false }
+    ? {
+        path: [...valuesPath, field],
+        title,
+        editor,
+        value: null,
+        isRemovable: false,
+        isAsked: true,
+      }
     : undefined;
 
   return [{ kind: "value", text: title, isMissing: true, edit, ...lockOf(info) }];
