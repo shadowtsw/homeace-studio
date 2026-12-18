@@ -3772,6 +3772,8 @@ const fr: MessageSchema = {
     onlyThese: "Ici, seuls {states} sont possibles.",
     seeSuggestions: "Ce qui est possible ici figure sous {suggestions}.",
     statesUnknown: "HomeAce ne sait pas quels états sont possibles ici.",
+    /** "Unbekannt" typed at a sensor, whose state could be that very word as well. */
+    savedAsState: "Enregistré comme « {state} », le nom de « {text} » dans Home Assistant.",
     /** A stored word that stands for a state, and the link that puts the state in its place. */
     notState: "Home Assistant ne connaît pas « {text} » comme état.",
     replace: "Remplacer par « {word} » ({state})",

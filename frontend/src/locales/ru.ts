@@ -3747,6 +3747,8 @@ const ru: MessageSchema = {
     onlyThese: "Здесь возможны только {states}.",
     seeSuggestions: "Что здесь возможно, указано в разделе {suggestions}.",
     statesUnknown: "HomeAce не знает, какие состояния здесь возможны.",
+    /** "Unbekannt" typed at a sensor, whose state could be that very word as well. */
+    savedAsState: "Сохранится как «{state}»: так Home Assistant называет «{text}».",
     /** A stored word that stands for a state, and the link that puts the state in its place. */
     notState: "Home Assistant не знает «{text}» как состояние.",
     replace: "Заменить на «{word}» ({state})",

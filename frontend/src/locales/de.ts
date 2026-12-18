@@ -3742,6 +3742,8 @@ export default {
     onlyThese: "Möglich sind hier nur {states}.",
     seeSuggestions: "Was hier möglich ist, steht unter {suggestions}.",
     statesUnknown: "Welche Zustände hier möglich sind, weiß HomeAce nicht.",
+    /** "Unbekannt" typed at a sensor, whose state could be that very word as well. */
+    savedAsState: "Wird als „{state}“ gespeichert, so heißt „{text}“ in Home Assistant.",
     /** A stored word that stands for a state, and the link that puts the state in its place. */
     notState: "Home Assistant kennt „{text}“ nicht als Zustand.",
     replace: "Ersetzen durch „{word}“ ({state})",
