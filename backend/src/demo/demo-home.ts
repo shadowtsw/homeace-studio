@@ -819,7 +819,7 @@ const AUTOMATIONS: DemoEntity[] = [
     },
   },
   {
-    // A large blueprint in use: three values set, the rest by default (0.17 "Nur meine")
+    // A large blueprint in use: three values set, the rest by default (0.17 recipe card: starts on "Geändert")
     entityId: "automation.office_climate",
     name: "Office climate",
     state: "on",

@@ -2,7 +2,7 @@
  * Blueprint files of the demo home (0.17), as HA keeps them below `blueprints/<domain>/`: one made
  * in HomeAce (`homeace/`) and one with personal bits to share, one imported from a link (with a
  * YAML field and a place for own steps, 0.17 point 6), one script blueprint, one large one in
- * sections ("Nur meine" in a finished entry). Own words, read by the same YAML reader as files from
+ * sections (the "Alle" and "Geändert" buttons of the recipe card in a finished entry). Own words, read by the same YAML reader as files from
  * outside (`readHaYaml`).
  */
 export type DemoBlueprint = { domain: "automation" | "script"; path: string; yaml: string };
