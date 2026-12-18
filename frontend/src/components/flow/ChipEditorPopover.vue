@@ -7,7 +7,7 @@
         'chip-editor--sheet': isNarrow,
         'chip-editor--wide': isWide,
         'chip-editor--ways': isWide && variants.length > 0,
-        'chip-editor--values': !isWide && editor.type === 'values',
+        'chip-editor--values': !isWide && (editor.type === 'values' || isTriggerIds),
         'chip-editor--rows': !isWide && editor.type === 'rows',
         'chip-editor--formula': !isWide && editor.type === 'template',
         'chip-editor--menu': isLongMenu,
@@ -44,6 +44,15 @@
         :is-technical-details-visible="isTechnicalDetailsVisible"
         @pick="pick"
         @pick-area="pickArea"
+      />
+
+      <!-- "Ausgelöst durch": the triggers by their sentences, or another ID (0.17.0, G2) -->
+      <TriggerIdChoices
+        v-else-if="isTriggerIds"
+        class="chip-editor__fill"
+        :options="listOptions ?? []"
+        :selected="selected"
+        @pick="pick"
       />
 
       <ChoiceList
@@ -153,40 +162,15 @@
       <!-- What the popover's size leaves over, so the buttons stay at its end -->
       <div v-if="isSpaced" class="chip-editor__space" />
 
-      <!-- On a blueprint's recipe page: why a state offers no setting (R36-6) -->
-      <p v-if="note" class="chip-editor__keep" data-chip-note>{{ note }}</p>
-      <!-- Why "Entfernen" is grey, said before the click (the last limit of a numeric state) -->
-      <p
-        v-if="canRemove && edit.keepReason"
-        id="chip-editor-keep-why"
-        class="chip-editor__keep"
-        data-keep-reason
-      >
-        {{ keepText }}
-      </p>
-      <div v-if="canRemove || needsApply" class="chip-editor__buttons">
-        <button
-          v-if="canRemove"
-          type="button"
-          class="btn"
-          :disabled="Boolean(edit.keepReason)"
-          :title="edit.keepReason ? keepText : undefined"
-          :aria-describedby="edit.keepReason ? 'chip-editor-keep-why' : undefined"
-          data-chip-remove
-          @click="emit('apply', undefined, edit.path)"
-        >
-          {{ t("flow.edit.remove") }}
-        </button>
-        <button
-          v-if="needsApply"
-          type="button"
-          class="btn btn--primary"
-          :disabled="problem !== null"
-          @click="applyInput"
-        >
-          {{ t("flow.edit.apply") }}
-        </button>
-      </div>
+      <ChipEditorButtons
+        :edit="edit"
+        :note="note"
+        :can-remove="canRemove"
+        :needs-apply="needsApply"
+        :is-blocked="problem !== null"
+        @remove="emit('apply', undefined, edit.path)"
+        @apply="applyInput"
+      />
     </div>
   </Teleport>
 </template>
@@ -206,11 +190,13 @@ import { useLookupsStore } from "@/stores/lookupsStore";
 import type { ChipEdit, ConfigPath } from "@/types/editor";
 import { shownUnit } from "@/utils/timeUnit";
 
+import ChipEditorButtons from "./ChipEditorButtons.vue";
 import ChipEditorSuggestions from "./ChipEditorSuggestions.vue";
 import ChoiceList from "./ChoiceList.vue";
 import EntityPicker from "./EntityPicker.vue";
 import FormulaEditor from "./FormulaEditor.vue";
 import RowsEditor from "./RowsEditor.vue";
+import TriggerIdChoices from "./TriggerIdChoices.vue";
 import ValuesEditor from "./ValuesEditor.vue";
 
 const props = defineProps<{
@@ -292,8 +278,8 @@ const {
   onClose: () => emit("close"),
 });
 
-/** Why "Entfernen" is grey (R36-6): HA saves no numeric state without a limit. */
-const keepText = computed(() => (props.edit.keepReason ? t("flow.edit.keepLastLimit") : ""));
+/** "Ausgelöst durch" picks triggers by their sentences (0.17.0, G2). */
+const isTriggerIds = computed(() => editor.value.type === "choice" && editor.value.isTriggerIds);
 
 const isSpaced = computed(
   () => isWide.value && editor.value.type !== "entity" && editor.value.type !== "rows",
@@ -520,19 +506,5 @@ onMounted(async () => {
   flex: 1 1 auto;
   min-height: 0;
   max-height: none;
-}
-
-.chip-editor__keep {
-  margin: 0;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.4;
-  text-align: right;
-}
-
-.chip-editor__buttons {
-  display: flex;
-  justify-content: flex-end;
-  gap: 6px;
 }
 </style>

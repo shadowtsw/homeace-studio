@@ -184,5 +184,12 @@ export function useFlowTexts(): ComputedRef<FlowTexts> {
     anyState: t("flow.anyState"),
     entity: t("flow.entity"),
     unknownEntity: t("flow.unknownEntity"),
+    triggerIds: {
+      quoted: (text: string) => t("flow.triggerId.quoted", { text }),
+      none: (id: string) => t("flow.triggerId.none", { id }),
+      follow: (count: number) => t("flow.triggerId.follow", { count }, count),
+      usedBy: (count: number) => t("flow.triggerId.usedBy", { count }, count),
+      formulaKeeps: (id: string) => t("flow.triggerId.formulaKeeps", { id }),
+    },
   }));
 }

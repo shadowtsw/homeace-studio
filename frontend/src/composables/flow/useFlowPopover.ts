@@ -9,10 +9,14 @@ import type {
   ChoiceOption,
   ConfigPath,
   DisplayBlock,
+  DisplayFlow,
   EditorCatalog,
   FlowChange,
 } from "@/types/editor";
+import { BLOCK_ACTION, blockChange } from "@/utils/flow/blockMenu";
 import { blockTypes, newBlock } from "@/utils/flow/blockTypes";
+
+import { useTriggerIdEdits } from "./useTriggerIdEdits";
 
 /**
  * The open popover. Without `onPick` it edits the value at `edit.path`; menus (block menu, type
@@ -37,17 +41,6 @@ export type OpenMenuOptions = {
   /** Gets the value of the chosen option. */
   onPick: (value: string) => void;
 };
-
-/** Block menu actions, as the values of its choice list. */
-const BLOCK_ACTION = {
-  up: "up",
-  down: "down",
-  moveTo: "moveTo",
-  describe: "describe",
-  duplicate: "duplicate",
-  toggle: "toggle",
-  remove: "remove",
-} as const;
 
 /**
  * More lines a page puts into the block menu and the type picker (an own blueprint: "Zum Platz für
@@ -81,6 +74,8 @@ type UseFlowPopoverOptions = {
    */
   onMoveTo?: (options: { block: DisplayBlock; anchor: HTMLElement }) => void;
   extras?: Ref<BlockExtras | undefined>;
+  /** The flow shown: "Ausgelöst durch" picks its triggers, their IDs follow (0.17.0, G2). */
+  flow?: Ref<DisplayFlow | null>;
 };
 
 /**
@@ -95,14 +90,16 @@ export function useFlowPopover({
   onDescribe,
   onMoveTo,
   extras,
+  flow,
 }: UseFlowPopoverOptions) {
   const { t, te } = useI18n();
   const flowTexts = useFlowTexts();
   const openEdit = ref<OpenEdit | null>(null);
+  const triggerIds = useTriggerIdEdits(flow);
   let nextKey = 1;
 
   function openEditor({ edit, anchor }: { edit: ChipEdit; anchor: HTMLElement }): void {
-    openEdit.value = { key: nextKey++, edit, anchor };
+    openEdit.value = { key: nextKey++, edit: triggerIds.prepare(edit), anchor };
   }
 
   /** A popover that is just a list to pick from; `onPick` gets the value of the chosen option. */
@@ -332,13 +329,21 @@ export function useFlowPopover({
       return;
     }
 
-    const { edit } = current;
+    const { edit, anchor } = current;
+    // A trigger ID a condition asks for stays, also when its field is emptied (G2)
+    if (value === undefined && edit.keepNote) {
+      close();
+      return;
+    }
     const place = path ?? edit.path;
+    const sendFollowing = triggerIds.follow({ edit, value, anchor, onChange });
     closeAndEmit({ type: "set", path: place, value: edit.wrap ? edit.wrap(value) : value });
     // "nicht zu" instead of "zu": HA takes only one of them. A new value around the old place (a time
     // instead of a helper with an offset) has replaced it already
     const isReplaced = place.every((part, index) => part === edit.path[index]);
     if (!isReplaced) onChange({ type: "set", path: edit.path, value: undefined });
+    // In the same step: the IDs "Ausgelöst durch" gives its triggers, or the conditions of one (G2)
+    sendFollowing();
   }
 
   /** "All lights in the living room": the target gets the area, its entity list goes. */
@@ -363,30 +368,4 @@ export function useFlowPopover({
     apply,
     applyArea,
   };
-}
-
-/** The change a block menu action stands for; null for an unknown action. */
-function blockChange({
-  action,
-  listPath,
-  index,
-}: {
-  action: string;
-  listPath: ConfigPath;
-  index: number;
-}): FlowChange | null {
-  switch (action) {
-    case BLOCK_ACTION.up:
-      return { type: "move", listPath, from: index, to: index - 1 };
-    case BLOCK_ACTION.down:
-      return { type: "move", listPath, from: index, to: index + 1 };
-    case BLOCK_ACTION.duplicate:
-      return { type: "duplicate", listPath, index };
-    case BLOCK_ACTION.toggle:
-      return { type: "toggle", listPath, index };
-    case BLOCK_ACTION.remove:
-      return { type: "remove", listPath, index };
-    default:
-      return null;
-  }
 }

@@ -23,6 +23,9 @@ import {
 import type { BlockChip, DisplayBlock, DisplayFlow, StateSource } from "@/types/editor";
 import { toDisplayFlow, type ToDisplayFlowOptions } from "@/utils/flow/toDisplayFlow";
 
+// Where the ingredients stand in a shown flow, named here as well
+export { countBlocks, placesIn, type RecipePlace } from "./recipePlaces";
+
 /**
  * A recipe's flow in the app's own flow view (0.17 scene A2): every place of an ingredient becomes
  * a chip named by the ingredient, every place for own steps a block of its own, every formula a chip
@@ -242,6 +245,7 @@ export function recipeDisplayFlow({
     text.replace(MARK_ALL, (marker, key: string) => placeText?.(key) ?? names[key] ?? key);
 
   const chip = (item: BlockChip): BlockChip => {
+    if (item.isSentence) return sentenceChip(item);
     const found = MARK_FIND.exec([item.text, ...(item.items ?? [])].join(" "));
     if (found) {
       const key = found[1] ?? "";
@@ -249,6 +253,16 @@ export function recipeDisplayFlow({
     }
     const formula = formulaInputs({ text: item.text, byVariable });
     return formula.length > 0 ? { ...item, formula } : item;
+  };
+  // "Ausgelöst durch" (0.17.0, G2): the places in the triggers' sentences by their names; an ID an
+  // ingredient gives (`id: !input …`) is that ingredient's place, not one no trigger has
+  const sentenceChip = (item: BlockChip): BlockChip => {
+    const key = item.isMissing ? MARK_FIND.exec(item.text)?.[1] : undefined;
+    // An ingredient among the IDs decides them where the blueprint is used: the chip is only read
+    const isGiven = MARK_FIND.test(JSON.stringify(item.edit?.value ?? ""));
+    if (key === undefined)
+      return { ...item, text: sentence(item.text), ...(isGiven && { edit: undefined }) };
+    return { ...item, text: names[key] ?? key, isMissing: false, isSentence: false, input: key };
   };
 
   const block = (item: DisplayBlock): DisplayBlock => {
@@ -274,6 +288,7 @@ export function recipeDisplayFlow({
       raw: unmark(item.raw, targetKeys),
       chips: item.chips.map(chip),
       defaults: item.defaults.map(chip),
+      ...(item.idChip ? { idChip: chip(item.idChip) } : {}),
       branches: item.branches.map((branch) => ({
         ...branch,
         label: sentence(branch.label),
@@ -332,33 +347,4 @@ function formulaInputs({
     .map((name) => byVariable.get(name))
     .filter((key): key is string => key !== undefined);
   return [...new Set(keys)];
-}
-
-/** Every place of an ingredient in a flow, in the order the view shows them (blocks and chips). */
-export type RecipePlace = { key: string; blockId: string; isLane?: true };
-
-/** The places of the ingredients, top to bottom: chips, formulas and slots. */
-export function placesIn(flow: DisplayFlow): RecipePlace[] {
-  const places: RecipePlace[] = [];
-  const visit = (block: DisplayBlock): void => {
-    if (block.slot) places.push({ key: block.slot, blockId: block.id, isLane: true });
-    for (const item of [...block.chips, ...block.defaults]) {
-      if (item.input) places.push({ key: item.input, blockId: block.id });
-      for (const key of item.formula ?? []) places.push({ key, blockId: block.id });
-    }
-    for (const branch of block.branches) branch.blocks.forEach(visit);
-  };
-  [...flow.triggers, ...flow.conditions, ...flow.actions].forEach(visit);
-  return places;
-}
-
-/** How many steps a flow shows, branches included (for "Ablauf · 12 Schritte"). */
-export function countBlocks(flow: DisplayFlow): number {
-  const count = (blocks: DisplayBlock[]): number =>
-    blocks.reduce(
-      (sum, block) =>
-        sum + 1 + block.branches.reduce((inner, branch) => inner + count(branch.blocks), 0),
-      0,
-    );
-  return count(flow.triggers) + count(flow.conditions) + count(flow.actions);
 }

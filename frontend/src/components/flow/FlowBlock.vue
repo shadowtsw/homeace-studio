@@ -240,19 +240,12 @@
           @open="openAdd"
         />
         <span v-if="block.isDisabled" class="flow-block__tag">{{ t("flow.disabled") }}</span>
-        <!-- A line of its own: what HA takes anyway, quiet until it is changed (owner 01.12.) -->
-        <div v-if="hasDefaults && !isFolded" class="flow-block__defaults">
-          <FlowBlockChip
-            v-for="chip in block.defaults"
-            :key="pathOf(chip)"
-            kind="default"
-            :text="chip.text"
-            :label="chip.label"
-            is-editable
-            :path="pathOf(chip)"
-            @open="(event) => openChip({ chip, event })"
-          />
-        </div>
+        <FlowBlockQuietLine
+          v-if="!isFolded"
+          :block="block"
+          :is-editable="Boolean(editing?.isEditable.value)"
+          @open="(chip, event) => openChip({ chip, event })"
+        />
       </div>
       <button
         v-if="editing?.isEditable.value"
@@ -317,6 +310,7 @@ import { isScriptStartBlock } from "@/utils/flow/scriptStart";
 import EventCheckLine from "./EventCheckLine.vue";
 import FlowBlockBranches from "./FlowBlockBranches.vue";
 import FlowBlockChip from "./FlowBlockChip.vue";
+import FlowBlockQuietLine from "./FlowBlockQuietLine.vue";
 import FlowBlockRunNote from "./FlowBlockRunNote.vue";
 import FlowFoldMarks from "./FlowFoldMarks.vue";
 import { RECIPE_MARKS } from "../blueprints/recipe/recipeMarks";
@@ -398,11 +392,6 @@ function placeClass(key: string): Record<string, boolean> {
     "flow-place--filled": marks?.valueText?.(key) !== undefined && marks?.valueText?.(key) !== null,
   };
 }
-
-/** Fields at HA's default only matter to someone who can change them. */
-const hasDefaults = computed(
-  () => Boolean(editing?.isEditable.value) && props.block.defaults.length > 0,
-);
 
 /** Where the chip's value sits in the config; tells the chips of a block apart. */
 function pathOf(chip: BlockChip): string | undefined {

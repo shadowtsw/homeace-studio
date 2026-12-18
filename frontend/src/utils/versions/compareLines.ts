@@ -48,7 +48,8 @@ function linesOfBlock({ block, depth }: { block: DisplayBlock; depth: number }):
     depth,
     icon: block.icon,
     title: block.title,
-    text: block.chips.map(chipText).join(" · "),
+    // A trigger's ID counts as well (0.17.0, G2): a renamed one is a change
+    text: [...block.chips, ...(block.idChip ? [block.idChip] : [])].map(chipText).join(" · "),
   };
   const nested = block.branches.flatMap((branch) =>
     branch.blocks.flatMap((inner) => linesOfBlock({ block: inner, depth: depth + 1 })),

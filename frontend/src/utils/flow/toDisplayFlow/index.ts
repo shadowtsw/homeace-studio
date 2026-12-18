@@ -11,9 +11,11 @@ import {
   type FlowTexts,
   type TargetNames,
 } from "./context";
+import { withTriggerIds } from "./triggerIds";
 import { conditionBlocks, flatTriggerConfigs, triggerBlocks } from "./triggers";
 
 export type { FlowTexts, TargetNames } from "./context";
+export type { TriggerIdTexts } from "./triggerIds";
 export { deviceDomainsIn } from "./devices";
 
 const NO_TARGET_NAMES: TargetNames = { floors: {}, labels: {} };
@@ -81,11 +83,19 @@ export function toDisplayFlow({
     };
   }
 
-  return {
-    mode,
+  const blocks = {
     triggers: triggerBlocks({ value: config[triggerKey], path: triggerKey, context }),
     conditions: conditionBlocks({ value: config[conditionKey], path: conditionKey, context }),
     actions: actionBlocks({ value: config[actionKey], path: actionKey, context }),
+  };
+  // Triggers name their IDs, "Ausgelöst durch" names the triggers (0.17.0, G2); not in steps shown
+  // without the triggers of their flow (a blueprint place's own steps)
+  const hasTriggers = config[triggerKey] !== undefined;
+  const parts = hasTriggers ? withTriggerIds({ parts: blocks, texts }) : blocks;
+
+  return {
+    mode,
+    ...parts,
     add: {
       triggers: addTarget({ section: "trigger", path: triggerKey }),
       conditions: addTarget({ section: "condition", path: conditionKey }),

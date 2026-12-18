@@ -219,14 +219,17 @@ button.flow-block-chip {
   color: var(--fg);
 }
 
-/* At HA's default: quiet text, with the thin line of everything that can be changed. */
-button.flow-block-chip--default {
+/* At HA's default, or a trigger's ID: quiet text, with the thin line of all that can be changed. */
+.flow-block-chip--default {
   padding: 1px 7px;
   background: transparent;
-  box-shadow: inset 0 -1px 0 var(--line);
   color: var(--muted);
   font-size: 12.5px;
   font-weight: 500;
+}
+
+button.flow-block-chip--default {
+  box-shadow: inset 0 -1px 0 var(--line);
 }
 
 button.flow-block-chip--default:hover {
@@ -284,10 +287,6 @@ button.flow-block-chip--default:hover {
 .flow-block-chip__word {
   color: var(--muted);
   font-weight: 500;
-}
-
-.flow-block-chip__ref {
-  font-weight: 600;
 }
 
 /* Any other formula: as written, on one line, cut at the chip's end (the window shows all). */

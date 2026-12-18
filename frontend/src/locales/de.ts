@@ -503,6 +503,21 @@ export default {
       /** A trigger ID HomeAce gave that no longer fits, kept because a formula reads it (Fund 33). */
       idKept: "Die ID nennt noch „{old}“. Eine Formel liest sie, darum bleibt sie.",
     },
+    /** The IDs of the triggers (0.17.0, G2): "Ausgelöst durch" names its triggers by their sentences. */
+    triggerId: {
+      quoted: "„{text}“",
+      /** The second line of a trigger in the choice: the ID it has, or the one it gets. */
+      has: "ID „{id}“",
+      gets: "bekommt die ID „{id}“",
+      other: "Andere ID …",
+      orphan: "Kein Auslöser hat diese ID",
+      none: "Kein Auslöser hat die ID „{id}“",
+      follow:
+        "1 Bedingung „Ausgelöst durch“ zieht mit. | {count} Bedingungen „Ausgelöst durch“ ziehen mit.",
+      usedBy:
+        "Wird von 1 Bedingung „Ausgelöst durch“ benutzt. | Wird von {count} Bedingungen „Ausgelöst durch“ benutzt.",
+      formulaKeeps: "Eine Formel liest die ID: dort bleibt „{id}“ stehen.",
+    },
     scriptStart: {
       title: "Skript starten, ohne zu warten",
       hint: "Führt das Skript aus, wartet aber nicht auf sein Ende: Die nächste Aktion startet sofort. Zum Warten das Skript als „Ausführen“ einfügen.",

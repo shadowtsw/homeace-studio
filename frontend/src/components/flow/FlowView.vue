@@ -16,21 +16,14 @@
         {{ readOnlyNote }}
       </p>
 
-      <!-- A blueprint keeps the mode in its file: changed in an own one, else only shown -->
-      <div class="flow-view__bar">
-        <span class="flow-view__bar-label">{{ t(`flow.mode.${kind}`) }}</span>
-        <SegmentedControl
-          :model-value="ownMode ?? flow.mode"
-          :options="modeOptions"
-          :label="t(`flow.mode.${kind}`)"
-          @update:model-value="(mode) => sendChange({ type: 'set', path: MODE_PATH, value: mode })"
-        />
-        <small v-if="isRecipe && !isEditable" class="flow-view__bar-note" data-mode-note>
-          <span class="mdi mdi-lock-outline" />{{
-            ownMode ? t(`flow.mode.ownValue.${kind}`) : t("flow.mode.byBlueprint")
-          }}
-        </small>
-      </div>
+      <FlowModeBar
+        :mode="flow.mode"
+        :kind="kind"
+        :is-editable="isEditable"
+        :is-recipe="isRecipe"
+        :own-mode="ownMode"
+        @change="sendChange"
+      />
 
       <section
         v-for="section in sections"
@@ -99,7 +92,6 @@
 import { computed, provide, toRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
-import SegmentedControl from "@/components/common/SegmentedControl.vue";
 import { vDropZone } from "@/composables/dragDrop/useDragSession";
 import { useFlowBlockDrop } from "@/composables/dragDrop/useFlowBlockDrop";
 import { useFlowDrops } from "@/composables/dragDrop/useFlowDrops";
@@ -110,15 +102,7 @@ import { useFlowBranches } from "@/composables/flow/useFlowBranches";
 import { useFlowFolds } from "@/composables/flow/useFlowFolds";
 import { useFlowPopover, type BlockExtras } from "@/composables/flow/useFlowPopover";
 import { useFlowSections } from "@/composables/flow/useFlowSections";
-import {
-  FLOW_MODES,
-  type ConfigPath,
-  type DisplayFlow,
-  type EditorCatalog,
-  type FlowChange,
-  type FlowKind,
-} from "@/types/editor";
-import type { SegmentedOption } from "@/types/segmented";
+import type { DisplayFlow, EditorCatalog, FlowChange, FlowKind } from "@/types/editor";
 import { isFixedState } from "@/utils/blueprints/ownPlaces";
 import { dropKey } from "@/utils/flow/dropTargets";
 import { entityIdsInFlow } from "@/utils/flow/entityIdsInFlow";
@@ -129,6 +113,7 @@ import AddBlockButton from "./AddBlockButton.vue";
 import ChipEditorPopover from "./ChipEditorPopover.vue";
 import FlowBlock from "./FlowBlock.vue";
 import FlowInsertLine from "./FlowInsertLine.vue";
+import FlowModeBar from "./FlowModeBar.vue";
 import {
   dropClass,
   FLOW_EDITING,
@@ -137,8 +122,6 @@ import {
   FLOW_RUN_STATES,
   FLOW_TRIGGER_THINGS,
 } from "./flowEditing";
-
-const MODE_PATH: ConfigPath = ["mode"];
 
 const props = defineProps<{
   /** The open entry; switching it closes an open editor. */
@@ -197,14 +180,6 @@ const readOnlyNote = computed(() => {
   return t("flow.notEditable");
 });
 
-const modeOptions = computed<SegmentedOption<string>[]>(() =>
-  FLOW_MODES.map((mode) => ({
-    value: mode,
-    label: t(`flow.mode.${mode}`),
-    isDisabled: !props.isEditable,
-  })),
-);
-
 // Folded blocks (0.17.0, Fund 16): kept per entry; they follow the user's own changes
 const folds = useFlowFolds({
   flowId: toRef(props, "entityId"),
@@ -244,6 +219,7 @@ const {
   onDescribe: startDescribing,
   onMoveTo: (options) => blockDrop.openMoveMenu(options),
   extras: toRef(props, "blockExtras"),
+  flow,
 });
 
 /** The page may open the value editor of a chip itself (an own blueprint's window: "Wert ändern"). */
@@ -346,31 +322,6 @@ watch(
   background: var(--surface);
   color: var(--muted);
   font-size: 13px;
-}
-
-.flow-view__bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 22px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-}
-
-.flow-view__bar-label {
-  color: var(--muted);
-  font-size: 12.5px;
-}
-
-.flow-view__bar-note {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--muted);
-  font-size: 12.5px;
 }
 
 .flow-view__section {
