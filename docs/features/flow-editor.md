@@ -539,8 +539,9 @@ have nothing to check (`noCondition`).
   and the kinds of a check (`typesAt`).
 - **The trigger ID follows kind and device** (0.17.0, Fund 33, owner 17.12.: a copied automation
   switched from press_release to hold still said "Ausgelöst durch … · press_release", and "Weitere
-  Taste prüfen" added more of it; the same after a copy for a second switch). The ID is not shown at
-  the trigger, only in "Ausgelöst durch"; whoever "repairs" it there by hand breaks the automation.
+  Taste prüfen" added more of it; the same after a copy for a second switch). Until G2 the ID showed
+  only in "Ausgelöst durch"; whoever "repaired" it there by hand broke the automation (since G2 it
+  shows at the trigger, and changing it there takes the conditions along, see "Trigger IDs").
   So an ID in HomeAce's form ("<name> · <kind>", " 2" … for a taken one, the name `idNameOf`: the
   device's, else the entity's; `utils/flow/ownTriggerIds.ts`) follows in the same step:
   `applyEditorChange` (`utils/flow/triggerIdFollow.ts`, used by `editorStore.applyChange`, which
@@ -598,6 +599,68 @@ have nothing to check (`noCondition`).
 - **The new block** goes to the end of its list (`insert`) and flashes (`data-block-id`, `nextBlockId`).
 - **Context menu (right click, long press, "⋮"):** the entity's menu in the list starts with the same
   targets ("Hinzufügen zu „…“") and its next step offers the same choices, without dragging.
+
+## Trigger IDs (0.17.0, G2)
+
+Owner 18.12. („passt soweit“, example „Flurlicht“): "Ausgelöst durch" picks triggers by their
+sentences instead of asking for an ID typed by hand, and a trigger shows its ID.
+
+| What | File |
+| --- | --- |
+| A trigger's ID chip, "ID" behind "+ Option", the chips of "Ausgelöst durch" (sentences, orange ID no trigger has) | `utils/flow/toDisplayFlow/triggerIds.ts` (`withTriggerIds`, run by `toDisplayFlow` for automations; `triggerEntries`, `triggerConditionsIn`) |
+| The choice and what follows a value (IDs given, conditions renamed) | `utils/flow/triggerIdChoices.ts` (`triggerIdPicks`, `triggerIdOptions`, `triggerIdChanges`); `composables/flow/useTriggerIdEdits.ts` (`prepare` when the editor opens, `follow` on "Übernehmen", the flash) wired in `useFlowPopover` (option `flow`) |
+| The quiet line under a block's sentence (defaults and the ID) | `components/flow/FlowBlockQuietLine.vue` |
+| The choice in the chip window: the triggers, rows for IDs no trigger has, "Andere ID …" | `components/flow/TriggerIdChoices.vue` (inside `ChipEditorPopover`, fixed height like "values") |
+| The lines before the change and the buttons of the chip window (`note`, `keepNote`) | `components/flow/ChipEditorButtons.vue` |
+| Types (`TriggerIdRole`, `ChipEdit.triggerId`, `note`, `keepNote`, `BlockChip.isSentence`, `DisplayBlock.idChip`) | `types/flowChips.ts` (named in `types/editor.ts` too) |
+| Texts | `flow.triggerId.*` in the locales, handed to `toDisplayFlow` as `FlowTexts.triggerIds` |
+
+Split off in the same change to keep the files in size: the mode row (`FlowModeBar.vue`, its classes
+stay `.flow-view__bar…`), the block menu's changes (`utils/flow/blockMenu.ts`), the places of a
+recipe (`utils/blueprints/recipePlaces.ts`, still named by `recipeFlow.ts`).
+
+- **The trigger:** its ID stands as a quiet chip „ID „Flur Bewegung · on““ in the line under its
+  sentence (where the fields at HA's default stand), also in a read-only flow (then it opens
+  nothing). Clicking it opens a text field. Above the buttons: „2 Bedingungen „Ausgelöst durch“
+  ziehen mit.“, and if a formula may read the ID (`readsTriggerId`, review K1) that it stays there.
+  "Übernehmen" renames the ID in every `condition: trigger` of the flow in the same step (one ID or a
+  list as it was, at any depth); where another trigger keeps the old ID, the condition asks for both.
+  "Entfernen" is grey with „Wird von 1 Bedingung „Ausgelöst durch“ benutzt.“ while one asks for it,
+  and an emptied field changes nothing then. A trigger without an ID offers "ID" behind "+ Option";
+  conditions that asked for its number ("0", "1" …, HA's ID without one) follow the new ID.
+- **"Ausgelöst durch":** the chip names the triggers it asks for by their sentences
+  (`shortText`, as the folded line and "Verschieben nach …"), quoted, in one chip; an ID no trigger
+  has gets an orange chip of its own „Kein Auslöser hat die ID „x““ (the look of a missing value).
+  Numbers count as HA counts them: a trigger without an ID is its index among all triggers, those
+  of a list of triggers one after the other, disabled ones included. Every chip opens the choice:
+  one line per ID with the sentences of its triggers (triggers that share an ID are one line), the
+  second line „ID „x““ or, for a trigger without one, „bekommt die ID „Flur Bewegung · on““ (a
+  trigger's number that a condition asks for already counts as its ID). Several at once. Below:
+  rows for chosen IDs no trigger has („Kein Auslöser hat diese ID“, to take away), and „Andere ID …“
+  to type one (YAML, formulas). "Übernehmen" writes the IDs and gives every picked trigger without
+  one its ID in the same step; "Verwerfen" takes both back. The IDs given flash (`flashElement`).
+- **The ID it gets:** HomeAce's form „Name · Wert“ like Fund 18 (`ownTriggerId`), free among every
+  trigger ID and every ID a condition asks for, with " 2", " 3" … (`freeTriggerId`). Name: the
+  trigger's one entity as its sentence names it (an event entity by its device, `idNameOf`, as Fund
+  18 does), else its kind as HA writes it ("time", "sun", "zone" of "zone.entered"). Value, as HA
+  writes it: `to` of a state, "above X below Y" of a numeric state, `at` of a time (not a helper's),
+  `event` of sun, Home Assistant and zone, `event_type` of an event, the one kind of "Ereignis
+  empfangen", `type` of a device trigger, else what follows the domain of a catalog kind; a formula
+  or several values leave it out (then the name alone).
+- **At the moment of the click:** the choice is built from the flow shown when it opens, and what
+  follows is worked out again from the flow shown at "Übernehmen" (a change from HA in between
+  counts: an ID HA gave meanwhile is not overwritten; the condition then shows the orange chip).
+- **Scripts** have no triggers: "Ausgelöst durch" stays as before (the values field). So do steps
+  shown without the triggers of their flow (a config without a trigger key: a blueprint place's own
+  steps, `laneConfig`), and callers without `FlowTexts.triggerIds` (tests). An automation with an
+  empty trigger list shows every ID in orange.
+- **Blueprints:** the places in the triggers' sentences read by the ingredient (`isSentence`,
+  `recipeDisplayFlow`); an ID an ingredient gives (`id: !input …`) shows as that ingredient's place,
+  at the trigger and in a condition that asks for it while no trigger has it (not orange). A
+  trigger with such an ID is not offered in the choice, and an "Ausgelöst durch" whose IDs hold one
+  is only read in an own blueprint (the ingredient decides). The places count the ID chip
+  (`placesIn`).
+- **Versions:** the compare lines read a trigger's ID too (`compareLines`), so a renamed ID is a change.
 
 ## Moving blocks (0.17.0, Fund 14)
 

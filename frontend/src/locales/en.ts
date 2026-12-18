@@ -495,6 +495,17 @@ const en: MessageSchema = {
       first: { button: "Check a button …", other: "Check a value …" },
       idKept: "The ID still says “{old}”. A formula reads it, so it stays.",
     },
+    triggerId: {
+      quoted: "“{text}”",
+      has: "ID “{id}”",
+      gets: "gets the ID “{id}”",
+      other: "Other ID …",
+      orphan: "No trigger has this ID",
+      none: "No trigger has the ID “{id}”",
+      follow: "1 “Triggered by” condition follows. | {count} “Triggered by” conditions follow.",
+      usedBy: "Used by 1 “Triggered by” condition. | Used by {count} “Triggered by” conditions.",
+      formulaKeeps: "A formula reads the ID: there “{id}” stays as it is.",
+    },
     scriptStart: {
       title: "Start script without waiting",
       hint: "Runs the script but does not wait for it to finish: the next action starts at once. To wait, add the script with “Run”.",

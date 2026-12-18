@@ -508,6 +508,18 @@ const fr: MessageSchema = {
       first: { button: "Vérifier une touche …", other: "Vérifier une valeur …" },
       idKept: "L'ID indique encore « {old} ». Une formule le lit, il reste donc.",
     },
+    triggerId: {
+      quoted: "« {text} »",
+      has: "ID « {id} »",
+      gets: "reçoit l’ID « {id} »",
+      other: "Autre ID …",
+      orphan: "Aucun déclencheur n’a cet ID",
+      none: "Aucun déclencheur n’a l’ID « {id} »",
+      follow: "1 condition « Déclenché par » suit. | {count} conditions « Déclenché par » suivent.",
+      usedBy:
+        "Utilisé par 1 condition « Déclenché par ». | Utilisé par {count} conditions « Déclenché par ».",
+      formulaKeeps: "Une formule lit l’ID : là, « {id} » reste tel quel.",
+    },
     scriptStart: {
       title: "Démarrer le script sans attendre",
       hint: "Exécute le script sans attendre sa fin : l'action suivante démarre aussitôt. Pour attendre, ajoutez le script avec « Exécuter ».",

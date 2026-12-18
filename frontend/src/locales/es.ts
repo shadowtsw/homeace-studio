@@ -504,6 +504,19 @@ const es: MessageSchema = {
       first: { button: "Comprobar una tecla …", other: "Comprobar un valor …" },
       idKept: "El ID todavía dice «{old}». Una fórmula lo lee, así que se queda.",
     },
+    triggerId: {
+      quoted: "«{text}»",
+      has: "ID «{id}»",
+      gets: "recibe el ID «{id}»",
+      other: "Otro ID …",
+      orphan: "Ningún desencadenante tiene este ID",
+      none: "Ningún desencadenante tiene el ID «{id}»",
+      follow:
+        "1 condición «Desencadenado por» lo sigue. | {count} condiciones «Desencadenado por» lo siguen.",
+      usedBy:
+        "Lo usa 1 condición «Desencadenado por». | Lo usan {count} condiciones «Desencadenado por».",
+      formulaKeeps: "Una fórmula lee el ID: allí «{id}» se queda como está.",
+    },
     scriptStart: {
       title: "Iniciar script sin esperar",
       hint: "Ejecuta el script, pero no espera a que termine: la siguiente acción empieza enseguida. Para esperar, añade el script con “Ejecutar”.",

@@ -31,7 +31,7 @@ const ONE_FIELD =
  * other than `id` follows it: `{% set t = trigger %}{{ t.id }}` reads it, `trigger.to_state`
  * does not. In doubt it reads: then nothing is renamed.
  */
-function readsId(text: string): boolean {
+export function readsId(text: string): boolean {
   return [...text.matchAll(TRIGGER_WORD)].some(({ index }) => {
     const field = ONE_FIELD.exec(text.slice(index + "trigger".length));
     const name = field?.[1] ?? field?.[3] ?? field?.[5];

@@ -11,6 +11,7 @@ import { asList } from "@/utils/list";
 import { parsePath } from "../configPath";
 import type { FormatTexts } from "../formatValue";
 import type { AttributeText, StateText } from "../stateWords";
+import type { TriggerIdTexts } from "./triggerIds";
 
 /** Texts the converter needs; filled from the locale files by the caller. */
 export type FlowTexts = FormatTexts & {
@@ -28,6 +29,8 @@ export type FlowTexts = FormatTexts & {
   entity: string;
   /** HA's "unknown entity", for device blocks whose entity HA does not have. */
   unknownEntity?: string;
+  /** The IDs of the triggers (0.17.0, G2); without them "Ausgelöst durch" names the IDs as before. */
+  triggerIds?: TriggerIdTexts;
 };
 
 /** What device blocks name, and HA's words for them. */
