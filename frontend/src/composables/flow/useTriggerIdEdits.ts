@@ -43,18 +43,23 @@ export function useTriggerIdEdits(flow: Ref<DisplayFlow | null> | undefined) {
     return { ...edit, editor: { ...edit.editor, options } };
   }
 
-  /** The changes that follow the value, in the same step; the IDs given light up afterwards. */
+  /**
+   * What follows the value, worked out on the flow before it changes. The caller sends it right
+   * after its own change, in the same step; the IDs given light up once they are drawn.
+   */
   function follow({
     edit,
     value,
     anchor,
+    onChange,
   }: {
     edit: ChipEdit;
     value: unknown;
     anchor: HTMLElement;
-  }): FlowChange[] {
+    onChange: (change: FlowChange) => void;
+  }): () => void {
     const shown = flow?.value;
-    if (!edit.triggerId || !shown) return [];
+    if (!edit.triggerId || !shown) return () => undefined;
     const { changes, given } = triggerIdChanges({
       role: edit.triggerId,
       value,
@@ -62,12 +67,15 @@ export function useTriggerIdEdits(flow: Ref<DisplayFlow | null> | undefined) {
       nameOf,
     });
     const view = anchor.closest(FLOW_VIEW);
-    void nextTick(() => {
-      for (const path of given)
-        flashElement(view?.querySelector(`[data-path="${path.join(".")}"]`) ?? null);
-    });
 
-    return changes;
+    return () => {
+      changes.forEach(onChange);
+      // Only now: before the changes there is no drawing to wait for yet
+      void nextTick(() => {
+        for (const path of given)
+          flashElement(view?.querySelector(`[data-path="${path.join(".")}"]`) ?? null);
+      });
+    };
   }
 
   return { prepare, follow };

@@ -82,10 +82,19 @@ function addTyped(): void {
   min-height: 0;
 }
 
+/* As wide as the window, so the ticks stay in sight, and few lines stay together at the top */
 .trigger-id-choices :deep(.choice-list__items) {
   flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   min-height: 0;
   max-height: none;
+}
+
+/* Two triggers of one device differ at the end of their sentences: they wrap, nothing is cut */
+.trigger-id-choices :deep(.choice-list__main span) {
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .trigger-id-choices__other {

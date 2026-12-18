@@ -143,8 +143,9 @@ describe("'Ausgelöst durch' in the flow view (0.17.0, G2)", () => {
       { type: "set", path: ["triggers", 0, "id"], value: "Flur Bewegung · on" },
     ]);
     expect((config.value.triggers as Config[])[0]?.id).toBe("Flur Bewegung · on");
-    // The trigger shows its new ID in its quiet line
+    // The trigger shows its new ID in its quiet line, and it lights up once it is drawn
     expect(chip("triggers.0.id").text()).toBe("ID„Flur Bewegung · on“");
+    expect(chip("triggers.0.id").classes()).toContain("is-flashing");
   });
 
   it("takes another ID typed below, and keeps one no trigger has to take away", async () => {

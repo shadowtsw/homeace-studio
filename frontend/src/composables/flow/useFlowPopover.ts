@@ -336,14 +336,14 @@ export function useFlowPopover({
       return;
     }
     const place = path ?? edit.path;
-    const follows = triggerIds.follow({ edit, value, anchor });
+    const sendFollowing = triggerIds.follow({ edit, value, anchor, onChange });
     closeAndEmit({ type: "set", path: place, value: edit.wrap ? edit.wrap(value) : value });
     // "nicht zu" instead of "zu": HA takes only one of them. A new value around the old place (a time
     // instead of a helper with an offset) has replaced it already
     const isReplaced = place.every((part, index) => part === edit.path[index]);
     if (!isReplaced) onChange({ type: "set", path: edit.path, value: undefined });
     // In the same step: the IDs "Ausgelöst durch" gives its triggers, or the conditions of one (G2)
-    follows.forEach(onChange);
+    sendFollowing();
   }
 
   /** "All lights in the living room": the target gets the area, its entity list goes. */
