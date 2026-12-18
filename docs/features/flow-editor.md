@@ -287,8 +287,19 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   wiederholt bis zu 10.000-mal." (HA stops such a loop after 10,000 rounds; saving stays possible).
   "Wiederholen bis" without one runs once and says nothing. An empty "Eines davon" is never met
   (warning colour: what depends on it never runs); an empty "Alle davon" / "Keines davon" counts as
-  met (grey). A folded block keeps the same words short at its head (`FlowFoldMarks.vue`, like
-  "Wert fehlt"; `data-fold-note`). The dry run (`core/dryrun`) gives such a `while` its own reason code
+  met (grey); the text of the empty "Eines davon" is the short "Leer: so nie erfüllt." (it is true under
+  "Wiederholen bis", in "Keines davon" and in another "Eines davon" too). A folded block keeps the same
+  words short at its head (`FlowFoldMarks.vue`, like "Wert fehlt"; `data-fold-note`; the empty loop
+  says "Schleife ohne Bedingung", the full words are the tooltip).
+  **Only disabled things count as empty (counter-review G3):** HA skips a disabled condition as if
+  it were not there (`disabled_condition` gives `None`, the tests only stop at `False`), so a list
+  in which everything is disabled (`isListInactive`) gets the same hint, led by "Keine aktive
+  Bedingung" / "Nichts Aktives darin" (`AlwaysNote.isActiveOnly`, the lead words are the parameter
+  `{lead}` of the texts, `noteLeadKey`). A disabled block, or one under a disabled block
+  (`FLOW_IN_DISABLED`, provided by `FlowBlockBranches`), shows no hint at all, HA skips it; the folded
+  head leaves out disabled blocks too. The dry run counts a `while` with only disabled conditions
+  as one without (`repeatReason`). The source reading is from tag 2025.8.0; the lab check against
+  2026.12.2 and 2025.8.0 is noted in the result of Session 106. The dry run (`core/dryrun`) gives such a `while` its own reason code
   `repeatWhileEmpty` instead of `repeatTimes`. Taken from HA's source (`helpers/condition.py`,
   `helpers/script.py`, tag 2025.8.0) by Session 100; not run in the lab.
 - **Details of the review fixes:** the menus after a drop open at the list's own "+ Aktion", not at

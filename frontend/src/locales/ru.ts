@@ -690,14 +690,18 @@ const ru: MessageSchema = {
       removeWith: "Внутри {count} блок. | Внутри {count} блока. | Внутри {count} блоков.",
       removeLast:
         "Один вариант остаётся: без вариантов «Выбор» ничего не выбирает. Весь блок удаляет его ⋮.",
-      alwaysOption: "Нет условия: Home Assistant всегда берёт этот вариант.",
+      leadNoCondition: "Нет условия",
+      leadNoActiveCondition: "Нет активного условия",
+      leadEmpty: "Пусто",
+      leadNothingActive: "Внутри нет активного",
+      alwaysOption: "{lead}: Home Assistant всегда берёт этот вариант.",
       alwaysOptionBlocks:
-        "Нет условия: Home Assistant всегда берёт этот вариант. Всё, что после него, никогда не выполняется.",
-      alwaysIf: "Нет условия: «То» выполняется всегда.",
-      alwaysIfElse: "Нет условия: «То» выполняется всегда, «Иначе» никогда.",
-      alwaysWhile: "Нет условия: Home Assistant повторяет до 10 000 раз.",
-      emptyGroupNever: "Пусто: никогда не выполняется. То, что от этого зависит, никогда не запускается.",
-      emptyGroupMet: "Пусто: считается выполненным.",
+        "{lead}: Home Assistant всегда берёт этот вариант. Всё, что после него, никогда не выполняется.",
+      alwaysIf: "{lead}: «То» выполняется всегда.",
+      alwaysIfElse: "{lead}: «То» выполняется всегда, «Иначе» никогда.",
+      alwaysWhile: "{lead}: Home Assistant повторяет до 10 000 раз.",
+      emptyGroupNever: "{lead}: никогда не выполняется.",
+      emptyGroupMet: "{lead}: считается выполненным.",
     },
     move: {
       title: "Переместить «{name}»",
@@ -728,7 +732,7 @@ const ru: MessageSchema = {
       more: "+ ещё {count} | + ещё {count} | + ещё {count}",
       missing: "Нет значения",
       gone: "Использует то, чего больше нет",
-      alwaysWhile: "Нет условия",
+      alwaysWhile: "Цикл без условия",
       emptyGroupNever: "Пусто: никогда не выполняется",
       emptyGroupMet: "Пусто: выполняется",
     },
@@ -2285,6 +2289,9 @@ const ru: MessageSchema = {
         showEverywhere: "Показать везде",
         others: "На самом деле не подходит",
         showOthers: "Показать и то, что не подходит",
+        othersWhy: "Нужно: {word}. Home Assistant ведёт эти иначе, но выбрать их всё равно можно.",
+        othersWhyMany:
+          "Нужно: {word}. Home Assistant ведёт эти иначе, но выбрать их всё равно можно.",
         helperHint:
           "Вместо постоянного значения можно взять вспомогательный элемент: тогда действует то, что в нём в этот момент.",
         fixedOnly: "Здесь подходит только постоянное значение. Введи его в плитку справа.",
@@ -3028,6 +3035,9 @@ const ru: MessageSchema = {
     tileInsert: "Отпустите: вставить в «{name}»",
     tileReplace: "Отпустите: заменить в «{name}»",
     tileAdd: "Отпустите: добавить в «{name}»",
+    tileInsertAnyway: "Отпустите: всё равно вставить в «{name}»",
+    tileReplaceAnyway: "Отпустите: всё равно заменить в «{name}»",
+    tileAddAnyway: "Отпустите: всё равно добавить в «{name}»",
     /** A blueprint of the list dropped onto a folder of the navigation (0.17-Fund 4). */
     blueprintFolder: "Отпустите: заполнить, попадёт в «{name}»",
     why: {

@@ -693,14 +693,18 @@ export default {
       removeWith: "Mit {count} Baustein darin. | Mit {count} Bausteinen darin.",
       removeLast:
         "Eine Option bleibt: ohne Option wählt „Auswählen“ nichts aus. Den ganzen Baustein löscht sein ⋮.",
-      alwaysOption: "Keine Bedingung: Home Assistant nimmt diese Option immer.",
+      leadNoCondition: "Keine Bedingung",
+      leadNoActiveCondition: "Keine aktive Bedingung",
+      leadEmpty: "Leer",
+      leadNothingActive: "Nichts Aktives darin",
+      alwaysOption: "{lead}: Home Assistant nimmt diese Option immer.",
       alwaysOptionBlocks:
-        "Keine Bedingung: Home Assistant nimmt diese Option immer. Was danach kommt, läuft nie.",
-      alwaysIf: "Keine Bedingung: „Dann“ läuft immer.",
-      alwaysIfElse: "Keine Bedingung: „Dann“ läuft immer, „Sonst“ nie.",
-      alwaysWhile: "Keine Bedingung: Home Assistant wiederholt bis zu 10.000-mal.",
-      emptyGroupNever: "Leer: so nie erfüllt. Was davon abhängt, läuft nie.",
-      emptyGroupMet: "Leer: zählt als erfüllt.",
+        "{lead}: Home Assistant nimmt diese Option immer. Was danach kommt, läuft nie.",
+      alwaysIf: "{lead}: „Dann“ läuft immer.",
+      alwaysIfElse: "{lead}: „Dann“ läuft immer, „Sonst“ nie.",
+      alwaysWhile: "{lead}: Home Assistant wiederholt bis zu 10.000-mal.",
+      emptyGroupNever: "{lead}: so nie erfüllt.",
+      emptyGroupMet: "{lead}: zählt als erfüllt.",
     },
     move: {
       title: "„{name}“ verschieben",
@@ -731,7 +735,7 @@ export default {
       more: "+ {count} weiterer | + {count} weitere",
       missing: "Wert fehlt",
       gone: "Benutzt, was es nicht mehr gibt",
-      alwaysWhile: "Keine Bedingung",
+      alwaysWhile: "Schleife ohne Bedingung",
       emptyGroupNever: "Leer: nie erfüllt",
       emptyGroupMet: "Leer: erfüllt",
     },
@@ -2283,6 +2287,10 @@ export default {
         showEverywhere: "Überall zeigen",
         others: "Passt eigentlich nicht",
         showOthers: "Auch zeigen, was nicht passt",
+        othersWhy:
+          "Gesucht ist {word}. Diese hier führt Home Assistant nicht so, auswählen geht trotzdem.",
+        othersWhyMany:
+          "Gesucht sind {word}. Diese hier führt Home Assistant nicht so, auswählen geht trotzdem.",
         helperHint: "Statt eines festen Werts geht ein Helfer: Dann gilt immer, was er gerade hat.",
         fixedOnly: "Hier geht nur ein fester Wert. Tipp ihn rechts in die Kachel.",
         typed: "Den Wert tippst du direkt in die Kachel.",
@@ -3023,6 +3031,9 @@ export default {
     tileInsert: "Loslassen: in „{name}“ einsetzen",
     tileReplace: "Loslassen: in „{name}“ ersetzen",
     tileAdd: "Loslassen: zu „{name}“ hinzufügen",
+    tileInsertAnyway: "Loslassen: trotzdem in „{name}“ einsetzen",
+    tileReplaceAnyway: "Loslassen: trotzdem in „{name}“ ersetzen",
+    tileAddAnyway: "Loslassen: trotzdem zu „{name}“ hinzufügen",
     /** A blueprint of the list dropped onto a folder of the navigation (0.17-Fund 4). */
     blueprintFolder: "Loslassen: in „{name}“ ausfüllen",
     why: {

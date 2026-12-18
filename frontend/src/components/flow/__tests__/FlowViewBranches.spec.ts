@@ -94,6 +94,10 @@ function setup(actions: unknown[], { isEditable = true } = {}) {
   };
 }
 
+/** A hint as the app says it: its text with the words that open it. */
+const said = (key: keyof typeof de.flow.branch, lead = "leadNoCondition"): string =>
+  de.flow.branch[key].replace("{lead}", de.flow.branch[lead as keyof typeof de.flow.branch]);
+
 beforeEach(() => setActivePinia(createPinia()));
 afterEach(() => {
   document.body.innerHTML = "";
@@ -249,27 +253,25 @@ describe("no condition: HA takes it as met (0.17.0, Session 94)", () => {
 
   it("says that an option without one is always taken, in warning colour when it blocks", () => {
     const { wrapper } = setup([{ choose: [option([]), option([SUN])] }]);
-    expect(notes(wrapper)).toEqual([{ text: de.flow.branch.alwaysOptionBlocks, isWarning: true }]);
+    expect(notes(wrapper)).toEqual([{ text: said("alwaysOptionBlocks"), isWarning: true }]);
 
     const last = setup([{ choose: [option([SUN]), option([])] }]);
-    expect(notes(last.wrapper)).toEqual([{ text: de.flow.branch.alwaysOption, isWarning: false }]);
+    expect(notes(last.wrapper)).toEqual([{ text: said("alwaysOption"), isWarning: false }]);
 
     const withFallback = setup([{ choose: [option([SUN]), option([])], default: [] }]);
     expect(notes(withFallback.wrapper)).toEqual([
-      { text: de.flow.branch.alwaysOptionBlocks, isWarning: true },
+      { text: said("alwaysOptionBlocks"), isWarning: true },
     ]);
   });
 
   it("says that a Wenn without one always runs „Dann“", () => {
     // oxlint-disable-next-line unicorn/no-thenable
     const { wrapper } = setup([{ if: [], then: [] }]);
-    expect(notes(wrapper)).toEqual([{ text: de.flow.branch.alwaysIf, isWarning: false }]);
+    expect(notes(wrapper)).toEqual([{ text: said("alwaysIf"), isWarning: false }]);
 
     // oxlint-disable-next-line unicorn/no-thenable
     const withElse = setup([{ if: [], then: [], else: [] }]);
-    expect(notes(withElse.wrapper)).toEqual([
-      { text: de.flow.branch.alwaysIfElse, isWarning: true },
-    ]);
+    expect(notes(withElse.wrapper)).toEqual([{ text: said("alwaysIfElse"), isWarning: true }]);
   });
 });
 
@@ -287,7 +289,7 @@ describe("empty loops and groups (Session 101, review F2 and F6)", () => {
 
   it("warns that „Wiederholen solange“ without a condition repeats up to 10.000 times", () => {
     const { wrapper } = setup([{ repeat: { while: [], sequence: [] } }]);
-    expect(notes(wrapper)).toEqual([{ text: de.flow.branch.alwaysWhile, isWarning: true }]);
+    expect(notes(wrapper)).toEqual([{ text: said("alwaysWhile"), isWarning: true }]);
   });
 
   it("says nothing for „Wiederholen bis“ without a condition, which runs once", () => {
@@ -302,13 +304,17 @@ describe("empty loops and groups (Session 101, review F2 and F6)", () => {
 
   it("warns that an empty „Eines davon“ is never met", () => {
     const { wrapper } = setup([group("or")]);
-    expect(notes(wrapper)).toEqual([{ text: de.flow.branch.emptyGroupNever, isWarning: true }]);
+    expect(notes(wrapper)).toEqual([
+      { text: said("emptyGroupNever", "leadEmpty"), isWarning: true },
+    ]);
   });
 
   it("notes, without a warning, that an empty „Alle davon“ and „Keines davon“ count as met", () => {
     for (const kind of ["and", "not"]) {
       const { wrapper } = setup([group(kind)]);
-      expect(notes(wrapper)).toEqual([{ text: de.flow.branch.emptyGroupMet, isWarning: false }]);
+      expect(notes(wrapper)).toEqual([
+        { text: said("emptyGroupMet", "leadEmpty"), isWarning: false },
+      ]);
     }
   });
 

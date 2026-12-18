@@ -679,14 +679,18 @@ const en: MessageSchema = {
       removeWith: "With {count} block inside. | With {count} blocks inside.",
       removeLast:
         "One option stays: without an option, “Choose” picks nothing. The block’s own ⋮ deletes all of it.",
-      alwaysOption: "No condition: Home Assistant always takes this option.",
+      leadNoCondition: "No condition",
+      leadNoActiveCondition: "No active condition",
+      leadEmpty: "Empty",
+      leadNothingActive: "Nothing active inside",
+      alwaysOption: "{lead}: Home Assistant always takes this option.",
       alwaysOptionBlocks:
-        "No condition: Home Assistant always takes this option. What comes after it never runs.",
-      alwaysIf: "No condition: “Then” always runs.",
-      alwaysIfElse: "No condition: “Then” always runs, “Else” never.",
-      alwaysWhile: "No condition: Home Assistant repeats up to 10,000 times.",
-      emptyGroupNever: "Empty: never met. What depends on it never runs.",
-      emptyGroupMet: "Empty: counts as met.",
+        "{lead}: Home Assistant always takes this option. What comes after it never runs.",
+      alwaysIf: "{lead}: “Then” always runs.",
+      alwaysIfElse: "{lead}: “Then” always runs, “Else” never.",
+      alwaysWhile: "{lead}: Home Assistant repeats up to 10,000 times.",
+      emptyGroupNever: "{lead}: never met.",
+      emptyGroupMet: "{lead}: counts as met.",
     },
     move: {
       title: "Move “{name}”",
@@ -719,7 +723,7 @@ const en: MessageSchema = {
       more: "+ {count} more | + {count} more",
       missing: "Value missing",
       gone: "Uses what no longer exists",
-      alwaysWhile: "No condition",
+      alwaysWhile: "Loop without condition",
       emptyGroupNever: "Empty: never met",
       emptyGroupMet: "Empty: met",
     },
@@ -2255,6 +2259,10 @@ const en: MessageSchema = {
         showEverywhere: "Show everywhere",
         others: "Does not really fit",
         showOthers: "Also show what does not fit",
+        othersWhy:
+          "Looking for {word}. Home Assistant does not list these that way, but you can still pick them.",
+        othersWhyMany:
+          "Looking for {word}. Home Assistant does not list these that way, but you can still pick them.",
         helperHint:
           "A helper can stand in for a fixed value: then whatever it holds at the time counts.",
         fixedOnly: "Only a fixed value works here. Type it into the tile on the right.",
@@ -2986,6 +2994,9 @@ const en: MessageSchema = {
     tileInsert: "Drop: put into “{name}”",
     tileReplace: "Drop: replace in “{name}”",
     tileAdd: "Drop: add to “{name}”",
+    tileInsertAnyway: "Drop: put into “{name}” anyway",
+    tileReplaceAnyway: "Drop: replace in “{name}” anyway",
+    tileAddAnyway: "Drop: add to “{name}” anyway",
     /** A blueprint of the list dropped onto a folder of the navigation (0.17-Fund 4). */
     blueprintFolder: "Drop: fill in, goes into “{name}”",
     why: {

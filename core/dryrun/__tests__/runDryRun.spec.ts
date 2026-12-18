@@ -587,6 +587,19 @@ describe("repeat, wait and stop", () => {
     expect(reasonOf("until")).toBe(REASON.repeatTimes);
   });
 
+  it("while with only disabled conditions says the same: HA skips them (counter-review G3)", () => {
+    const reasonOf = (key: "while" | "until", conditions: unknown[]) =>
+      run(
+        withActions([{ repeat: { [key]: conditions, sequence: [{ action: "light.turn_off" }] } }]),
+      ).blocks["actions.0"]?.reason?.code;
+    const off = { condition: "state", entity_id: "light.a", state: "on", enabled: false };
+
+    expect(reasonOf("while", [off, { ...off }])).toBe(REASON.repeatWhileEmpty);
+    expect(reasonOf("until", [off])).toBe(REASON.repeatTimes);
+    // One switched on: a real condition, so not the 10,000-round case
+    expect(reasonOf("while", [off, { ...off, enabled: true }])).toBe(REASON.repeatTimes);
+  });
+
   it("a wait is open and taken as coming; the answer decides how it goes on", () => {
     const config = withActions([
       {

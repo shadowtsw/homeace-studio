@@ -161,7 +161,11 @@ describe("FlowBlock folding (Fund 16)", () => {
       empty("actions.0", ["actions", 0, "repeat", "while"], { repeat: { while: [] } }),
     );
     expect(loop.map((mark) => mark.text())).toEqual([de.flow.fold.alwaysWhile]);
-    expect(loop[0]?.attributes("title")).toBe(de.flow.branch.alwaysWhile);
+    // Only the empty loop: not the Wenn around it, which has a condition (counter-review G5)
+    expect(de.flow.fold.alwaysWhile).toBe("Schleife ohne Bedingung");
+    expect(loop[0]?.attributes("title")).toBe(
+      de.flow.branch.alwaysWhile.replace("{lead}", de.flow.branch.leadNoCondition),
+    );
     expect(loop[0]?.classes()).not.toContain("flow-fold-mark--quiet");
 
     const never = await folded(

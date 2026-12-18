@@ -37,20 +37,7 @@
     </div>
 
     <div v-if="ingredient" class="fill-list__body">
-      <div class="fill-list__help">
-        <span class="fill-list__expects">{{ t(selectorWordKey(ingredient)) }}</span>
-        <p v-if="ingredient.description" :class="{ 'is-clamped': !isHelpOpen }">
-          {{ ingredient.description }}
-        </p>
-        <button
-          v-if="ingredient.description.length > LONG_HELP"
-          type="button"
-          class="fill-list__more"
-          @click="isHelpOpen = !isHelpOpen"
-        >
-          {{ isHelpOpen ? t("blueprints.detail.less") : t("blueprints.detail.more") }}
-        </button>
-      </div>
+      <FillListHelp :key="ingredient.key" :ingredient="ingredient" />
 
       <!-- A choice: its options, the current one ticked -->
       <template v-if="ingredient.field === FIELD_KIND.select">
@@ -202,7 +189,7 @@
 
         <template v-if="candidates.others.length > 0">
           <template v-if="isOthersShown">
-            <div class="pick-group fill-list__group">{{ t("blueprints.fill.list.others") }}</div>
+            <FillOthersNote :ingredient="ingredient" />
             <FillListRow
               v-for="row in shown(candidates.others)"
               :key="row.id"
@@ -289,15 +276,15 @@ import {
   helperUseOf,
   helperValue,
 } from "@/utils/blueprints/helperValues";
-import { selectorWordKey } from "@/utils/blueprints/ingredientText";
 
 import FillIngredientList from "./FillIngredientList.vue";
+import FillListHelp from "./FillListHelp.vue";
 import FillListRow from "./FillListRow.vue";
+import FillOthersNote from "./FillOthersNote.vue";
 import FillYamlField from "./FillYamlField.vue";
 
 /** Rows shown at once; the search narrows a long list. */
 const LIMIT = 150;
-const LONG_HELP = 160;
 
 /**
  * The list column while filling in a blueprint (0.17 scene A3): what can go into the marked
@@ -316,7 +303,6 @@ const conditionalStore = useConditionalStore();
 const lookups = useLookupsStore();
 const search = ref("");
 const isOthersShown = ref(false);
-const isHelpOpen = ref(false);
 
 const current = computed(() => fillStore.session);
 const ingredient = computed(() => {
@@ -362,7 +348,6 @@ watch(
   () => {
     search.value = "";
     isOthersShown.value = false;
-    isHelpOpen.value = false;
   },
 );
 
@@ -502,41 +487,6 @@ function toggle(id: string): void {
   padding: 8px 10px 30px;
 }
 
-.fill-list__help {
-  display: grid;
-  gap: 4px;
-  margin: 0 6px 8px;
-  color: var(--muted);
-  font-size: 12.5px;
-}
-
-.fill-list__help p {
-  margin: 0;
-  white-space: pre-line;
-}
-
-.fill-list__help p.is-clamped {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-}
-
-.fill-list__expects {
-  color: var(--fg);
-  font-weight: 600;
-}
-
-.fill-list__more {
-  justify-self: start;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font: inherit;
-  cursor: pointer;
-}
-
 .fill-list__search {
   margin: 0 0 6px;
 }
@@ -562,15 +512,6 @@ function toggle(id: string): void {
 
 .fill-list__filter-show:hover {
   background: var(--sunken);
-}
-
-.fill-list__say {
-  display: grid;
-  justify-items: start;
-  gap: 8px;
-  margin: 8px 6px;
-  color: var(--muted);
-  font-size: 13px;
 }
 
 /* The look of rows and group heads is in styles/pickRows.css */

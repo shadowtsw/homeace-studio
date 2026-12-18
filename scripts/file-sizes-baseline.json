@@ -47,7 +47,7 @@
     "frontend/src/components/blueprints/conditional/ConditionalDialog.vue": 237,
     "frontend/src/components/blueprints/conditional/ConditionalRow.vue": 283,
     "frontend/src/components/blueprints/conditional/ConditionalRow.vue#style": 161,
-    "frontend/src/components/blueprints/fill/BlueprintFillList.vue": 440,
+    "frontend/src/components/blueprints/fill/BlueprintFillList.vue": 425,
     "frontend/src/components/blueprints/fill/BlueprintValuesView.vue": 370,
     "frontend/src/components/blueprints/fill/FillValue.vue": 274,
     "frontend/src/components/blueprints/own/OwnBlueprintNew.vue": 232,

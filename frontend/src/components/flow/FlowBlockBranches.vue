@@ -58,16 +58,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject } from "vue";
+import { computed, inject, provide } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type { AddTarget, BranchAdd, DisplayBlock, DisplayBranch } from "@/types/editor";
-import { alwaysNoteOf } from "@/utils/flow/branchNotes";
+import { alwaysNoteOf, noteLeadKey } from "@/utils/flow/branchNotes";
 import { blocksInList, dropKey } from "@/utils/flow/dropTargets";
 
 import AddBlockButton from "./AddBlockButton.vue";
 import FlowBranchList, { type BranchList } from "./FlowBranchList.vue";
-import { FLOW_EDITING } from "./flowEditing";
+import { FLOW_EDITING, FLOW_IN_DISABLED } from "./flowEditing";
 
 /**
  * The branches of an unfolded block (Wenn / Dann, the options of "Auswählen", loops …). An option
@@ -85,6 +85,11 @@ type BranchView = { branch: DisplayBranch; isSplit: boolean; lists: BranchList[]
 const { t } = useI18n();
 const editing = inject(FLOW_EDITING, null);
 const isEditable = computed(() => Boolean(editing?.isEditable.value));
+
+/** This block or one above it is disabled: HA skips all of it, so no hint says what it would do. */
+const isAboveOff = inject(FLOW_IN_DISABLED, null);
+const isOff = computed(() => props.block.isDisabled || Boolean(isAboveOff?.value));
+provide(FLOW_IN_DISABLED, isOff);
 
 const adds = computed(() => (isEditable.value ? (props.block.branchAdds ?? []) : []));
 
@@ -115,20 +120,32 @@ function viewOf(branch: DisplayBranch): BranchView {
     lists: parts.map((part) => ({
       ...part,
       key: part.targets[0] ? dropKey(part.targets[0]) : "none",
-      note: part.blocks.length === 0 ? emptyNote(branch, part.targets[0]) : null,
+      note: emptyNote(branch, part.targets[0], part.blocks),
     })),
   };
 }
 
-/** HA takes no condition as met: said in the empty list; else a read-only list says it is empty. */
-function emptyNote(branch: DisplayBranch, target: AddTarget | undefined): BranchList["note"] {
-  const always = target ? alwaysNoteOf({ block: props.block, branch, target }) : null;
+/**
+ * HA takes no condition as met: said in the empty list, also when everything in it is disabled
+ * (HA skips those); nothing is said under a disabled block. Else a read-only list says it is empty.
+ */
+function emptyNote(
+  branch: DisplayBranch,
+  target: AddTarget | undefined,
+  blocks: DisplayBlock[],
+): BranchList["note"] {
+  const always =
+    target && !isOff.value ? alwaysNoteOf({ block: props.block, branch, target, blocks }) : null;
   if (always) {
-    return { text: t(`flow.branch.${always.key}`), isBlocking: always.isBlocking, isAlways: true };
+    const lead = t(`flow.branch.${noteLeadKey(always)}`);
+    return {
+      text: t(`flow.branch.${always.key}`, { lead }),
+      isBlocking: always.isBlocking,
+      isAlways: true,
+    };
   }
-  return isEditable.value
-    ? null
-    : { text: t("flow.emptyBranch"), isBlocking: false, isAlways: false };
+  if (blocks.length > 0 || isEditable.value) return null;
+  return { text: t("flow.emptyBranch"), isBlocking: false, isAlways: false };
 }
 
 function addLabel(add: BranchAdd): string {

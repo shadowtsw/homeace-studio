@@ -690,14 +690,18 @@ const es: MessageSchema = {
       removeWith: "Con {count} bloque dentro. | Con {count} bloques dentro.",
       removeLast:
         "Una opción se queda: sin opción, «Elegir» no elige nada. El ⋮ del bloque lo elimina entero.",
-      alwaysOption: "Sin condición: Home Assistant siempre toma esta opción.",
+      leadNoCondition: "Sin condición",
+      leadNoActiveCondition: "Sin condición activa",
+      leadEmpty: "Vacío",
+      leadNothingActive: "Nada activo dentro",
+      alwaysOption: "{lead}: Home Assistant siempre toma esta opción.",
       alwaysOptionBlocks:
-        "Sin condición: Home Assistant siempre toma esta opción. Lo que viene después nunca se ejecuta.",
-      alwaysIf: "Sin condición: «Entonces» siempre se ejecuta.",
-      alwaysIfElse: "Sin condición: «Entonces» siempre se ejecuta, «Si no» nunca.",
-      alwaysWhile: "Sin condición: Home Assistant repite hasta 10.000 veces.",
-      emptyGroupNever: "Vacío: nunca se cumple. Lo que depende de ello nunca se ejecuta.",
-      emptyGroupMet: "Vacío: cuenta como cumplido.",
+        "{lead}: Home Assistant siempre toma esta opción. Lo que viene después nunca se ejecuta.",
+      alwaysIf: "{lead}: «Entonces» siempre se ejecuta.",
+      alwaysIfElse: "{lead}: «Entonces» siempre se ejecuta, «Si no» nunca.",
+      alwaysWhile: "{lead}: Home Assistant repite hasta 10.000 veces.",
+      emptyGroupNever: "{lead}: nunca se cumple.",
+      emptyGroupMet: "{lead}: cuenta como cumplido.",
     },
     move: {
       title: "Mover «{name}»",
@@ -730,7 +734,7 @@ const es: MessageSchema = {
       more: "+ {count} más | + {count} más",
       missing: "Falta el valor",
       gone: "Usa lo que ya no existe",
-      alwaysWhile: "Sin condición",
+      alwaysWhile: "Bucle sin condición",
       emptyGroupNever: "Vacío: nunca se cumple",
       emptyGroupMet: "Vacío: se cumple",
     },
@@ -2276,6 +2280,10 @@ const es: MessageSchema = {
         showEverywhere: "Mostrar en todas partes",
         others: "En realidad no encaja",
         showOthers: "Mostrar también lo que no encaja",
+        othersWhy:
+          "Se busca {word}. Home Assistant no las trata así, pero puedes elegirlas igualmente.",
+        othersWhyMany:
+          "Se buscan {word}. Home Assistant no las trata así, pero puedes elegirlas igualmente.",
         helperHint:
           "Un ayudante puede sustituir a un valor fijo: entonces cuenta lo que tenga en ese momento.",
         fixedOnly: "Aquí solo sirve un valor fijo. Escríbelo en la tarjeta de la derecha.",
@@ -3013,6 +3021,9 @@ const es: MessageSchema = {
     tileInsert: "Suelta: poner en “{name}”",
     tileReplace: "Suelta: reemplazar en “{name}”",
     tileAdd: "Suelta: añadir a “{name}”",
+    tileInsertAnyway: "Suelta: poner igualmente en “{name}”",
+    tileReplaceAnyway: "Suelta: reemplazar igualmente en “{name}”",
+    tileAddAnyway: "Suelta: añadir igualmente a “{name}”",
     /** A blueprint of the list dropped onto a folder of the navigation (0.17-Fund 4). */
     blueprintFolder: "Suelta: rellenar, va a “{name}”",
     why: {

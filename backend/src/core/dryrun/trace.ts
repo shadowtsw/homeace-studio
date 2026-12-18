@@ -59,11 +59,13 @@ export function reason(code: ReasonCode, params: Reason["params"] = {}): Reason 
 }
 
 /**
- * Why a repeat ran as often as it did. A `while` without a condition counts as met in HA, so it
+ * Why a repeat ran as often as it did. A `while` without a condition (or with only disabled ones) counts as met in HA, so it
  * repeats until HA stops it after 10,000 rounds; that has its own code, so a view can say so.
  */
 export function repeatReason(repeat: Raw, params: Reason["params"]): Reason {
-  const isWithoutCondition = Array.isArray(repeat.while) && repeat.while.length === 0;
+  // Disabled conditions count as none: HA skips them (counter-review G3)
+  const isWithoutCondition =
+    Array.isArray(repeat.while) && repeat.while.every((item) => asRecord(item).enabled === false);
 
   return reason(isWithoutCondition ? REASON.repeatWhileEmpty : REASON.repeatTimes, params);
 }

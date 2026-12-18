@@ -64,3 +64,15 @@
   font-size: 12px;
 }
 /* #endregion Row */
+
+/* #region Say */
+/* A quiet line in the list column (also in FillOthersNote, which has its own root) */
+.fill-list__say {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin: 8px 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+/* #endregion Say */
