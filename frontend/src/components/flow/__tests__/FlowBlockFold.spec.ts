@@ -173,6 +173,20 @@ describe("FlowBlock folding (Fund 16)", () => {
     );
     expect(never.map((mark) => mark.text())).toEqual([de.flow.fold.emptyGroupNever]);
 
+    // Conditions that are only disabled are still there: the mark does not call the list empty
+    const loopPath = ["actions", 0, "repeat", "while"];
+    const off = empty("actions.0", loopPath, { repeat: { while: [{ enabled: false }] } });
+    const [first, ...others] = off.branches;
+    if (!first) throw new Error("The loop needs a list of conditions");
+    const inactive = await folded({
+      ...off,
+      branches: [
+        { ...first, blocks: [block({ id: "off", title: "Zustand", isDisabled: true })] },
+        ...others,
+      ],
+    });
+    expect(inactive.map((mark) => mark.text())).toEqual(["Schleife ohne aktive Bedingung"]);
+
     const met = await folded(
       empty("actions.0", ["actions", 0, "conditions"], { condition: "and", conditions: [] }),
     );

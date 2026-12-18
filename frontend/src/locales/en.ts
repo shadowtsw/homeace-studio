@@ -726,6 +726,10 @@ const en: MessageSchema = {
       alwaysWhile: "Loop without condition",
       emptyGroupNever: "Empty: never met",
       emptyGroupMet: "Empty: met",
+      /** The same with conditions inside that are all disabled. */
+      alwaysWhileActive: "Loop without active condition",
+      emptyGroupNeverActive: "Nothing active: never met",
+      emptyGroupMetActive: "Nothing active: met",
     },
     mode: {
       automation: "When it triggers again while running:",

@@ -738,6 +738,10 @@ export default {
       alwaysWhile: "Schleife ohne Bedingung",
       emptyGroupNever: "Leer: nie erfüllt",
       emptyGroupMet: "Leer: erfüllt",
+      /** The same with conditions inside that are all disabled. */
+      alwaysWhileActive: "Schleife ohne aktive Bedingung",
+      emptyGroupNeverActive: "Nichts aktiv: nie erfüllt",
+      emptyGroupMetActive: "Nichts aktiv: erfüllt",
     },
     mode: {
       automation: "Wird sie erneut ausgelöst, während sie läuft:",

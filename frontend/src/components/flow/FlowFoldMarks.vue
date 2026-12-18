@@ -14,7 +14,7 @@
     :title="noteText(note)"
     :data-fold-note="note.key"
   >
-    <span class="mdi mdi-alert-circle-outline" />{{ t(`flow.fold.${note.key}`) }}
+    <span class="mdi mdi-alert-circle-outline" />{{ t(markKey(note)) }}
   </span>
 </template>
 
@@ -32,6 +32,10 @@ const props = defineProps<{ block: DisplayBlock }>();
 const { t } = useI18n();
 const marks = computed(() => foldMarks(props.block));
 const notes = computed(() => emptyListNotesIn(props.block));
+
+/** The short mark; a list with only disabled conditions is not called empty. */
+const markKey = (note: AlwaysNote): string =>
+  `flow.fold.${note.key}${note.isActiveOnly ? "Active" : ""}`;
 
 /** The full words of the note, in the tooltip: the head only keeps the short mark. */
 const noteText = (note: AlwaysNote): string =>

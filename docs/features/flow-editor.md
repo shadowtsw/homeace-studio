@@ -299,7 +299,8 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   Bedingung" / "Nichts Aktives darin" (`AlwaysNote.isActiveOnly`, the lead words are the parameter
   `{lead}` of the texts, `noteLeadKey`). A disabled block, or one under a disabled block
   (`FLOW_IN_DISABLED`, provided by `FlowBlockBranches`), shows no hint at all, HA skips it; the folded
-  head leaves out disabled blocks too. The dry run counts a `while` with only disabled conditions
+  head leaves out disabled blocks too, and for a list with only disabled conditions it says
+  "Schleife ohne aktive Bedingung" / "Nichts aktiv: …" (`flow.fold.*Active`). The dry run counts a `while` with only disabled conditions
   as one without (`repeatReason`). The source reading is from tag 2025.8.0; the lab check against
   2026.12.2 and 2025.8.0 is noted in the result of Session 106. The dry run (`core/dryrun`) gives such a `while` its own reason code
   `repeatWhileEmpty` instead of `repeatTimes`. Taken from HA's source (`helpers/condition.py`,

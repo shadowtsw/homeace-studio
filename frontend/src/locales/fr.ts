@@ -746,6 +746,10 @@ const fr: MessageSchema = {
       alwaysWhile: "Boucle sans condition",
       emptyGroupNever: "Vide : jamais remplie",
       emptyGroupMet: "Vide : remplie",
+      /** The same with conditions inside that are all disabled. */
+      alwaysWhileActive: "Boucle sans condition active",
+      emptyGroupNeverActive: "Rien d’actif : jamais remplie",
+      emptyGroupMetActive: "Rien d’actif : remplie",
     },
     mode: {
       automation: "Si elle se déclenche à nouveau pendant son exécution :",

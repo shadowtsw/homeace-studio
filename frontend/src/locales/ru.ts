@@ -735,6 +735,10 @@ const ru: MessageSchema = {
       alwaysWhile: "Цикл без условия",
       emptyGroupNever: "Пусто: никогда не выполняется",
       emptyGroupMet: "Пусто: выполняется",
+      /** The same with conditions inside that are all disabled. */
+      alwaysWhileActive: "Цикл без активного условия",
+      emptyGroupNeverActive: "Ничего активного: никогда не выполняется",
+      emptyGroupMetActive: "Ничего активного: выполняется",
     },
     mode: {
       automation: "Если сработает снова, пока выполняется:",

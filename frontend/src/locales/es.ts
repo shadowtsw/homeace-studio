@@ -737,6 +737,10 @@ const es: MessageSchema = {
       alwaysWhile: "Bucle sin condición",
       emptyGroupNever: "Vacío: nunca se cumple",
       emptyGroupMet: "Vacío: se cumple",
+      /** The same with conditions inside that are all disabled. */
+      alwaysWhileActive: "Bucle sin condición activa",
+      emptyGroupNeverActive: "Nada activo: nunca se cumple",
+      emptyGroupMetActive: "Nada activo: se cumple",
     },
     mode: {
       automation: "Si se desencadena de nuevo mientras se ejecuta:",
