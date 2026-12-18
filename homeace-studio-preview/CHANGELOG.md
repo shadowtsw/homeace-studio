@@ -14,6 +14,7 @@ What is new since 0.17.0-preview.5.
 - Options, loops and groups without an active condition say what Home Assistant does with them.
 - In your own blueprint, the value of an ingredient offers its states, such as "Detected", and a state word you type
   is saved as that state.
+- In your own blueprint, an ingredient you change to "Set" without a value now has a field for it.
 - While you fill in a blueprint, the list shows its ingredients with their values, and a click brings the tile into
   view.
 - The list says why something does not quite fit a blueprint, and you can drag it onto the tile anyway.
