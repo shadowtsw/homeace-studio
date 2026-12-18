@@ -7,10 +7,11 @@ import type {
   TriggerIdRole,
 } from "@/types/editor";
 import { asList } from "@/utils/list";
-import { asRecord, isRecord } from "@/utils/record";
+import { asRecord } from "@/utils/record";
 
 import { EVENT_RECEIVED } from "./entityBlocks";
 import { freeTriggerId, ownTriggerId } from "./ownTriggerIds";
+import { fieldsOf } from "./toDisplayFlow/optionsPlace";
 import {
   askedOf,
   asksInDefaults,
@@ -69,7 +70,7 @@ function valueText(value: unknown): string | null {
 
 /** What the trigger waits for, as HA writes it: "on", "07:00:00", "sunset", "above 20". */
 function valuePart(raw: Record<string, unknown>, kind: string): string | null {
-  const fields = isRecord(raw.options) ? { ...raw, ...raw.options } : raw;
+  const fields = fieldsOf(raw);
   if (kind === "numeric_state") {
     const limits = LIMITS.flatMap((limit) => {
       const value = valueText(fields[limit]);

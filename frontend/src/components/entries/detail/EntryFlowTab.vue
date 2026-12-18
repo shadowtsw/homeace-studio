@@ -39,7 +39,7 @@ import { useI18n } from "vue-i18n";
 
 import BatteryHint from "@/components/battery/BatteryHint.vue";
 import BlueprintValuesView from "@/components/blueprints/fill/BlueprintValuesView.vue";
-import { FLOW_TEMPLATES } from "@/components/flow/flowEditing";
+import { FLOW_HA_PAGE, FLOW_TEMPLATES } from "@/components/flow/flowEditing";
 import FlowView from "@/components/flow/FlowView.vue";
 import RunOverlayBar from "@/components/history/RunOverlayBar.vue";
 import { ApiError } from "@/services/api";
@@ -105,6 +105,11 @@ const devices: EventDevices = {
 provide(
   FLOW_TEMPLATES,
   computed(() => (editorStore.flow?.isEditable ? templatesOf(editorStore.editedFlow?.config) : [])),
+);
+// Where a block has a field only HA can set, it leads to HA's own editor (0.17.0, G7)
+provide(
+  FLOW_HA_PAGE,
+  computed(() => props.entry.haPage),
 );
 
 /** The run shown on the flow, while it belongs to this entry. */

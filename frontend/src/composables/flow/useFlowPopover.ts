@@ -1,10 +1,8 @@
 import { ref, watch, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import type {
   AddTarget,
-  BlockType,
   ChipEdit,
   ChoiceOption,
   ConfigPath,
@@ -14,9 +12,11 @@ import type {
   FlowChange,
 } from "@/types/editor";
 import { BLOCK_ACTION, blockChange } from "@/utils/flow/blockMenu";
-import { blockTypes, newBlock } from "@/utils/flow/blockTypes";
+import { newBlock } from "@/utils/flow/blockTypes";
 
+import { useBlockMenu } from "./useBlockMenu";
 import { useTriggerIdEdits } from "./useTriggerIdEdits";
+import { useTypePicker } from "./useTypePicker";
 
 /**
  * The open popover. Without `onPick` it edits the value at `edit.path`; menus (block menu, type
@@ -92,10 +92,16 @@ export function useFlowPopover({
   extras,
   flow,
 }: UseFlowPopoverOptions) {
-  const { t, te } = useI18n();
-  const flowTexts = useFlowTexts();
+  const { t } = useI18n();
   const openEdit = ref<OpenEdit | null>(null);
   const triggerIds = useTriggerIdEdits(flow);
+  const blockMenu = useBlockMenu({
+    canDescribe: onDescribe !== undefined,
+    canMoveTo: onMoveTo !== undefined,
+    removeNote,
+    extras,
+  });
+  const typePicker = useTypePicker({ catalog, isTechnicalDetailsVisible });
   let nextKey = 1;
 
   function openEditor({ edit, anchor }: { edit: ChipEdit; anchor: HTMLElement }): void {
@@ -155,89 +161,11 @@ export function useFlowPopover({
   }
 
   function openBlockMenu({ block, anchor }: { block: DisplayBlock; anchor: HTMLElement }): void {
-    // Moving up or down only where there is room
-    const { listPath, index, count } = block.position;
-    const canMoveUp = index > 0;
-    const canMoveDown = index < count - 1;
-    const upOptions = canMoveUp
-      ? [{ value: BLOCK_ACTION.up, label: t("flow.block.up"), icon: "mdi-arrow-up" }]
-      : [];
-    const downOptions = canMoveDown
-      ? [{ value: BLOCK_ACTION.down, label: t("flow.block.down"), icon: "mdi-arrow-down" }]
-      : [];
-    // Into another list without dragging (phones, keyboard)
-    const moveToOptions = onMoveTo
-      ? [
-          {
-            value: BLOCK_ACTION.moveTo,
-            label: t("flow.block.moveTo"),
-            icon: "mdi-file-move-outline",
-          },
-        ]
-      : [];
-
-    // A list of triggers HA takes only as it is
-    const toggleOptions = block.isAlwaysOn
-      ? []
-      : [
-          {
-            value: BLOCK_ACTION.toggle,
-            label: block.isDisabled ? t("flow.block.enable") : t("flow.block.disable"),
-            icon: block.isDisabled ? "mdi-play-circle-outline" : "mdi-pause-circle-outline",
-          },
-        ];
-
-    // HA's own words for the block (its "Umbenennen"); not where HA takes no alias, nor on a place for own
-    // steps (an alias there would make it a plain sequence)
-    const describeOptions =
-      onDescribe && !block.isWithoutDescription && !block.slot
-        ? [
-            {
-              value: BLOCK_ACTION.describe,
-              label: block.description ? t("flow.block.describeChange") : t("flow.block.describe"),
-              icon: "mdi-text-short",
-              sub: block.description
-                ? t("flow.block.describeNow", { text: block.description })
-                : t("flow.block.describeHint"),
-              isSubPlain: true,
-            },
-          ]
-        : [];
-
-    // A blueprint's place for own steps is neither copied nor switched off
-    const copyOptions = block.slot
-      ? []
-      : [
-          {
-            value: BLOCK_ACTION.duplicate,
-            label: t("flow.block.duplicate"),
-            icon: "mdi-content-copy",
-          },
-          ...toggleOptions,
-        ];
-
-    // The full menu
-    const options: ChoiceOption[] = [
-      ...upOptions,
-      ...downOptions,
-      ...moveToOptions,
-      ...describeOptions,
-      ...(extras?.value?.options(block) ?? []),
-      ...copyOptions,
-      {
-        value: BLOCK_ACTION.remove,
-        label: t("flow.block.remove"),
-        icon: "mdi-delete-outline",
-        isDanger: true,
-        ...(removeNote?.value?.(block)
-          ? { sub: removeNote.value(block) ?? "", isSubPlain: true }
-          : {}),
-      },
-    ];
+    const { listPath, index } = block.position;
 
     openMenu({
       title: t("flow.block.menu"),
-      options,
+      options: blockMenu.optionsOf(block),
       anchor,
       onPick: (value) => {
         if (value === BLOCK_ACTION.describe) {
@@ -257,32 +185,7 @@ export function useFlowPopover({
 
   /** Hand-made types first, then everything HA describes; the search field finds the rest. */
   function openTypePicker({ target, anchor }: { target: AddTarget; anchor: HTMLElement }): void {
-    // The types, and how often each label occurs
-    const types = blockTypes({
-      section: target.section,
-      catalog: catalog.value,
-      titles: flowTexts.value.titles,
-    });
-    const labelCount = new Map<string, number>();
-    for (const type of types) labelCount.set(type.label, (labelCount.get(type.label) ?? 0) + 1);
-
-    // "Einschalten" exists for lights, switches and scripts alike; the kind tells them apart.
-    const kindOf = (key: string): string | undefined => {
-      const domain = key.split(".")[0] ?? "";
-      return te(`picker.kinds.${domain}`) ? t(`picker.kinds.${domain}`) : undefined;
-    };
-    const subOf = (type: BlockType): string | undefined => {
-      if (isTechnicalDetailsVisible.value) return type.key;
-      const isAmbiguous = (labelCount.get(type.label) ?? 0) > 1;
-
-      return isAmbiguous ? kindOf(type.key) : undefined;
-    };
-    const options = types.map((type, index) => ({
-      value: String(index),
-      label: type.label,
-      icon: type.icon,
-      sub: subOf(type),
-    }));
+    const { types, options } = typePicker.typesOf(target.section);
 
     // The chosen type goes to the end of the list
     openMenu({
@@ -295,7 +198,7 @@ export function useFlowPopover({
           return;
         }
         const type = types[Number(value)];
-        if (!type) return;
+        if (!type || type.lock) return;
 
         closeAndEmit({
           type: "insert",

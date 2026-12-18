@@ -8,6 +8,7 @@
         'chip-editor--wide': isWide,
         'chip-editor--ways': isWide && variants.length > 0,
         'chip-editor--values': !isWide && (editor.type === 'values' || isTriggerIds),
+        'chip-editor--noted': Boolean(note || edit.liveNote),
         'chip-editor--rows': !isWide && editor.type === 'rows',
         'chip-editor--formula': !isWide && editor.type === 'template',
         'chip-editor--menu': isLongMenu,
@@ -104,7 +105,6 @@
         @enter="applyInput"
       />
 
-      <!-- A formula: the formula window with HA's "Ergebnis jetzt" (0.17 #7) -->
       <FormulaEditor
         v-else-if="editor.type === 'template'"
         v-model="text"
@@ -317,6 +317,12 @@ onMounted(async () => {
   height: min(380px, 75vh);
 }
 
+/* A line above the buttons (a word as state, a formula reading the ID): its room comes on top. */
+.chip-editor--values.chip-editor--noted {
+  height: min(430px, calc(100vh - 24px));
+  max-height: none;
+}
+
 .chip-editor--rows {
   height: min(250px, 75vh);
 }
@@ -372,11 +378,8 @@ onMounted(async () => {
 
 /* Long menus: wide, two columns, and only the list scrolls (search and title stay). */
 .chip-editor--menu {
-  display: flex;
-  flex-direction: column;
   width: 520px;
   max-height: min(640px, 82vh);
-  overflow: hidden;
 }
 
 .chip-editor--menu :deep(.choice-list) {
@@ -406,6 +409,7 @@ onMounted(async () => {
 }
 
 .chip-editor__title {
+  padding: 2px 2px 0;
   color: var(--faint);
   font-size: 11.5px;
   font-weight: 700;
@@ -417,10 +421,6 @@ onMounted(async () => {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-}
-
-.chip-editor__title {
-  padding: 2px 2px 0;
 }
 
 .chip-editor__row {

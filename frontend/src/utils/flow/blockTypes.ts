@@ -2,6 +2,7 @@ import type { BlockSection, BlockType, CatalogEntry, EditorCatalog } from "@/typ
 import { plainCopy } from "@/utils/plainCopy";
 
 import { CLASSIC_ICON, iconForKey, iconForSection } from "./blockIcons";
+import { needsThreshold } from "./threshold";
 
 type Raw = Record<string, unknown>;
 
@@ -141,7 +142,7 @@ export type BlockTypesOptions = {
 
 /**
  * Every block type that can be added to a section: the hand-made ones first, then all types HA
- * describes, sorted by name.
+ * describes, sorted by name. Those HomeAce cannot set up yet are among them, with `lock`.
  */
 export function blockTypes({ section, catalog, titles }: BlockTypesOptions): BlockType[] {
   const triggers = section === "trigger" ? Object.keys(catalog?.triggers ?? {}) : [];
@@ -163,6 +164,7 @@ export function blockTypes({ section, catalog, titles }: BlockTypesOptions): Blo
       label: entry.name === key ? (titles[key] ?? key) : entry.name,
       icon: iconForKey({ key, section }),
       isClassic: false,
+      ...(needsThreshold(entry) ? { lock: "threshold" } : {}),
     }))
     .sort((first, second) => first.label.localeCompare(second.label));
 

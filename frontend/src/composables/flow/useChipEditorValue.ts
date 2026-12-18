@@ -191,12 +191,7 @@ export function useChipEditorValue({
 
   /** Who types the word of a state means the state, unless what they typed may be the state itself. */
   function meaningOf(input: string): string {
-    if (suggestions.value.some((option) => option.value === input)) return input;
-
-    const reads = (text: string): boolean => text.toLowerCase() === input.toLowerCase();
-    const offered = suggestions.value.find((option) => reads(option.label));
-
-    return offered?.value ?? typedMeaning({ input, editor: editor.value }) ?? input;
+    return typedMeaning({ input, editor: editor.value, offers: suggestions.value }) ?? input;
   }
 
   const isOn = (value: string): boolean => selected.value.includes(value);

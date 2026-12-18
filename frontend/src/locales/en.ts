@@ -511,6 +511,34 @@ const en: MessageSchema = {
       taken:
         "{names} already has this ID. Conditions then apply to both. | {names} already have this ID. Conditions then apply to all of them.",
     },
+    /** What no click replaces, and why (0.17.0, G3): formulas, ingredients, short forms. */
+    kept: {
+      /** Under a block that is only shown: {parts} is "the target", "the data" or both. */
+      formula: "Read-only: a formula sets {parts}.",
+      input: "Read-only: the ingredient “{name}” sets {parts}.",
+      target: "the target",
+      data: "the data",
+      options: "the options",
+      both: "{first} and {second}",
+      /** Under the grey "Disable" and "Description" of the block menu. */
+      enabledFormula: "A formula says whether this block is active.",
+      enabledInput: "The ingredient “{name}” says whether this block is active.",
+      shortForm: "This block is written in YAML's short form, which has no room for it.",
+      /** Added to these lines, except in a blueprint's own flow. */
+      inHa: "You can change it in Home Assistant.",
+    },
+    /** HA's threshold (0.17.0, G7): how it reads, and why HomeAce does not set it. */
+    threshold: {
+      above: "above {value}",
+      below: "below {value}",
+      between: "between {from} and {to}",
+      outside: "outside {from} and {to}",
+      any: "any change",
+    },
+    /** A field HomeAce has no editor for: under the grey type in "+ Trigger" and under a block. */
+    lock: {
+      threshold: "You set the threshold in Home Assistant.",
+    },
     scriptStart: {
       title: "Start script without waiting",
       hint: "Runs the script but does not wait for it to finish: the next action starts at once. To wait, add the script with “Run”.",
@@ -982,6 +1010,10 @@ const en: MessageSchema = {
       calendar_event: "Event",
       set_conversation_response: "Response",
       no_response: "empty",
+      enabled: "Active if",
+      whole_target: "Target",
+      whole_data: "Data",
+      whole_options: "Options",
     },
   },
   helper: {
@@ -3668,6 +3700,8 @@ const en: MessageSchema = {
     onlyThese: "Only {states} are possible here.",
     seeSuggestions: "What is possible here is listed under {suggestions}.",
     statesUnknown: "HomeAce does not know which states are possible here.",
+    /** "Unbekannt" typed at a sensor, whose state could be that very word as well. */
+    savedAsState: "Saved as “{state}”, which is what Home Assistant calls “{text}”.",
     /** A stored word that stands for a state, and the link that puts the state in its place. */
     notState: "Home Assistant does not know “{text}” as a state.",
     replace: "Replace with “{word}” ({state})",

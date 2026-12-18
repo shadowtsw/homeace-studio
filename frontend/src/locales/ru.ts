@@ -519,6 +519,34 @@ const ru: MessageSchema = {
       taken:
         "Такой ID уже есть у {names}. Условия тогда действуют для обоих. | Такой ID уже есть у {names}. Условия тогда действуют для всех. | Такой ID уже есть у {names}. Условия тогда действуют для всех.",
     },
+    /** What no click replaces, and why (0.17.0, G3): formulas, ingredients, short forms. */
+    kept: {
+      /** Under a block that is only shown: {parts} is "цель", "данные" or both. */
+      formula: "Только чтение: формула задаёт {parts}.",
+      input: "Только чтение: ингредиент «{name}» задаёт {parts}.",
+      target: "цель",
+      data: "данные",
+      options: "параметры",
+      both: "{first} и {second}",
+      /** Under the grey "Отключить" and "Описание" of the block menu. */
+      enabledFormula: "Активен ли блок, определяет формула.",
+      enabledInput: "Активен ли блок, определяет ингредиент «{name}».",
+      shortForm: "Блок записан в YAML в краткой форме, места для этого там нет.",
+      /** Added to these lines, except in a blueprint's own flow. */
+      inHa: "Изменить можно в Home Assistant.",
+    },
+    /** HA's threshold (0.17.0, G7): how it reads, and why HomeAce does not set it. */
+    threshold: {
+      above: "выше {value}",
+      below: "ниже {value}",
+      between: "от {from} до {to}",
+      outside: "вне диапазона от {from} до {to}",
+      any: "любое изменение",
+    },
+    /** A field HomeAce has no editor for: under the grey type in "+ Триггер" and under a block. */
+    lock: {
+      threshold: "Порог настраивается в Home Assistant.",
+    },
     scriptStart: {
       title: "Запустить скрипт без ожидания",
       hint: "Выполняет скрипт, но не ждёт его окончания: следующее действие начинается сразу. Чтобы ждать, добавьте скрипт через «Выполнить».",
@@ -993,6 +1021,10 @@ const ru: MessageSchema = {
       calendar_event: "Событие",
       set_conversation_response: "Ответ",
       no_response: "пусто",
+      enabled: "Активен, если",
+      whole_target: "Цель",
+      whole_data: "Данные",
+      whole_options: "Параметры",
     },
   },
   helper: {
@@ -3727,6 +3759,8 @@ const ru: MessageSchema = {
     onlyThese: "Здесь возможны только {states}.",
     seeSuggestions: "Что здесь возможно, указано в разделе {suggestions}.",
     statesUnknown: "HomeAce не знает, какие состояния здесь возможны.",
+    /** "Unbekannt" typed at a sensor, whose state could be that very word as well. */
+    savedAsState: "Сохранится как «{state}»: так Home Assistant называет «{text}».",
     /** A stored word that stands for a state, and the link that puts the state in its place. */
     notState: "Home Assistant не знает «{text}» как состояние.",
     replace: "Заменить на «{word}» ({state})",

@@ -1,14 +1,13 @@
 import type { ConfigPath, FlowChange } from "@/types/editor";
 import { asList } from "@/utils/list";
+import { isRecord } from "@/utils/record";
 
 import { getAtPath, setAtPath } from "./configPath";
+import { enabledStateOf } from "./enabledState";
 import { isSamePlace, landingOf } from "./moveBlock";
 import { blockCopy } from "./triggerCopy";
 
 type Config = Record<string, unknown>;
-
-/** HA's shorthand for a template condition is a plain string; disabling needs the long form. */
-const TEMPLATE_CONDITION = "template";
 
 /** A list in the config; HA also allows a single item or nothing where a list is expected. */
 function listAt({ config, listPath }: { config: Config; listPath: ConfigPath }): unknown[] {
@@ -115,18 +114,18 @@ function movedTo({
   return withList({ config: without, listPath: landing.listPath, list: target });
 }
 
-/** `enabled: false` disables a block in HA; enabling removes the key again. */
+/**
+ * `enabled: false` disables a block in HA; enabling removes the key again. An item that is no
+ * mapping (the short form of a template condition, a list in a list) has no room for it, and a
+ * formula there is not replaced: both stay as they are, the menu says why (0.17.0, G3).
+ */
 function toggledItem(item: unknown): unknown {
-  if (typeof item === "string") {
-    return { condition: TEMPLATE_CONDITION, value_template: item, enabled: false };
-  }
+  if (!isRecord(item)) return item;
 
-  if (!item || typeof item !== "object") return item;
+  const state = enabledStateOf(item.enabled);
+  if (state === "formula") return item;
+  if (state === "on") return { ...item, enabled: false };
 
-  const record = { ...(item as Config) };
-
-  if (record.enabled === false) delete record.enabled;
-  else record.enabled = false;
-
-  return record;
+  const { enabled: _enabled, ...rest } = item;
+  return rest;
 }

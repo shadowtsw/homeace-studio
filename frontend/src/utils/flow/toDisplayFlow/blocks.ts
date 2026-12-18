@@ -12,8 +12,11 @@ import { CLASSIC_ICON, iconForKey, iconForSection } from "../blockIcons";
 import { parsePath } from "../configPath";
 import { ADDABLE_CLASSIC_FIELDS, type BlockStates } from "../valueEditors";
 import { addableClassic, classicDefaults, missingChips, valueChips } from "./classicChips";
+import { COMMON_KEYS } from "./commonKeys";
 import { baseBlock, KEY_SEPARATOR, type Context, type Raw } from "./context";
 import { addableFields, defaultChips, fieldChips, missingFields } from "./fieldChips";
+import { withWholeParts } from "./keptParts";
+import { OPTIONS_KEY, type FieldPlace } from "./optionsPlace";
 import { stateSourceOf } from "./stateTexts";
 import { canHaveSeveralTargets, entityChip, missingTarget, targetChips } from "./targetChips";
 
@@ -45,21 +48,6 @@ const REQUIRED_FIELDS: Record<BlockSection, Record<string, string[]>> = {
   },
   action: {},
 };
-
-/** What every trigger and condition may have beside its own fields. */
-const COMMON_KEYS = new Set([
-  "trigger",
-  "platform",
-  "condition",
-  "id",
-  "alias",
-  "enabled",
-  "variables",
-  "note",
-  "target",
-  "options",
-  "metadata",
-]);
 
 /** Classic kinds whose `entity_id` may list several entities. */
 const MULTI_ENTITY_KINDS: Record<BlockSection, Set<string>> = {
@@ -144,7 +132,10 @@ export function genericBlock({
   block.defaults = defaultChips({ ...fields, context, hasSeveralTargets });
   block.addable = addableFields(fields);
 
-  return block;
+  // A formula for the whole target or all fields: the block is only shown, so no click replaces it
+  const part = section === "action" ? "data" : "options";
+  const keys = [{ key: "target", part: "target" } as const, { key: valuesKey, part } as const];
+  return withWholeParts({ block, raw, keys, context });
 }
 
 /**
@@ -179,7 +170,7 @@ export type ClassicBlockOptions = {
   id: string;
   context: Context;
   /** Where the fields are when they do not stand beside the kind. */
-  place?: { values: Raw; id: string };
+  place?: FieldPlace;
 };
 
 /** Hand-made block: the kind's title, the entities of `entity_id`, then the listed fields. */
@@ -234,7 +225,8 @@ export function classicBlock({
   block.defaults = section === "trigger" ? classicDefaults({ ...classic, fields }) : [];
   block.addable = addableClassic({ ...classic, fields: addable });
 
-  return block;
+  const keys = [{ key: OPTIONS_KEY, part: "options" } as const];
+  return place.id === id ? block : withWholeParts({ block, raw, keys, context });
 }
 
 /** The entity chip when the block has an entity; else one asking for it, if the kind needs one. */

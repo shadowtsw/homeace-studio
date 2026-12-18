@@ -265,28 +265,11 @@
       {{ t("flow.block.describeTooLong", { max: DESCRIPTION_MAX_LENGTH, count: describedLength }) }}
     </p>
 
-    <p v-if="block.isUnknown" class="flow-block__hint">{{ t("flow.unknownHint") }}</p>
-    <EventCheckLine :block-id="block.id" />
-    <!-- Only where the rest of the flow can be changed; a read-only flow says so once above -->
-    <p v-if="block.readOnly && editing?.isEditable.value" class="flow-block__hint">
-      {{ t(block.readOnly === "device" ? deviceHintKey(block) : "flow.templateActionHint") }}
-    </p>
-    <!-- Making an own blueprint: this device stays fixed with the entity HA acts on (0.17) -->
-    <p v-if="block.pinnedDevice && marks?.isAuthoring" class="flow-block__hint" data-pinned-device>
-      {{ t("blueprints.own.pinnedDevice", { name: block.pinnedDevice }) }}
-    </p>
-    <!-- Making an own blueprint: the device stays, only the entity counts and is swappable (0.17) -->
-    <p
-      v-if="block.deviceBesideEntity && marks?.isAuthoring"
-      class="flow-block__hint"
-      data-device-beside-entity
-    >
-      {{ t("blueprints.own.deviceBesideEntity", { name: block.deviceBesideEntity }) }}
-    </p>
-    <pre
-      v-if="(block.isUnknown || block.readOnly) && isTechnicalDetailsVisible"
-      class="flow-block__raw"
-      >{{ rawText }}</pre>
+    <FlowBlockHints
+      :block="block"
+      :is-editable="Boolean(editing?.isEditable.value)"
+      :is-technical-details-visible="isTechnicalDetailsVisible"
+    />
 
     <FlowBlockBranches
       v-if="!isFolded"
@@ -304,20 +287,17 @@ import InlineNameInput from "@/components/common/InlineNameInput.vue";
 import { runStatusTone } from "@/composables/texts/useRunTexts";
 import { DESCRIPTION_MAX_LENGTH } from "@/core/flow/descriptions";
 import type { BlockChip, DisplayBlock } from "@/types/editor";
-import { deviceHintKey } from "@/utils/flow/deviceHint";
 import { foldSummary, isFoldable as canFold } from "@/utils/flow/foldState";
 import { isScriptStartBlock } from "@/utils/flow/scriptStart";
 
-import EventCheckLine from "./EventCheckLine.vue";
 import FlowBlockBranches from "./FlowBlockBranches.vue";
 import FlowBlockChip from "./FlowBlockChip.vue";
+import FlowBlockHints from "./FlowBlockHints.vue";
 import FlowBlockQuietLine from "./FlowBlockQuietLine.vue";
 import FlowBlockRunNote from "./FlowBlockRunNote.vue";
 import FlowFoldMarks from "./FlowFoldMarks.vue";
 import { RECIPE_MARKS } from "../blueprints/recipe/recipeMarks";
 import { FLOW_EDITING, FLOW_FOLDS, FLOW_RUN_STATES, FLOW_TRIGGER_THINGS } from "./flowEditing";
-
-const JSON_INDENT = 2;
 
 const props = defineProps<{
   block: DisplayBlock;
@@ -326,7 +306,6 @@ const props = defineProps<{
 
 const { t } = useI18n();
 
-const rawText = computed(() => JSON.stringify(props.block.raw, null, JSON_INDENT));
 /** HA names script.turn_on "Einschalten", but it runs the script, only without waiting for it. */
 const isScriptStart = computed(() => isScriptStartBlock(props.block.raw));
 
@@ -641,15 +620,6 @@ function openMenu(event: MouseEvent): void {
   color: var(--muted);
   font-size: 11px;
   font-weight: 700;
-}
-
-.flow-block__raw {
-  margin: 0;
-  padding: 8px 10px;
-  overflow-x: auto;
-  border-radius: 8px;
-  background: var(--sunken);
-  font: 12px/1.45 var(--font-mono);
 }
 
 /* Blueprint places (0.17 scene A2): dashed until filled, the marked ingredient in the accent */

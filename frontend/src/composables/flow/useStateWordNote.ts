@@ -8,7 +8,7 @@ import type { StateSource, ValuesEditorKind } from "@/types/editor";
 import { thingKeyOf } from "@/utils/blueprints/ingredientText";
 import { kindsOf, knownStates } from "@/utils/flow/knownStates";
 import { stateSuggestions } from "@/utils/flow/stateSuggestions";
-import { isFreeState, isWordOnly, NO_STATES } from "@/utils/flow/stateWords";
+import { isFreeState, isPlainText, isWordOnly, NO_STATES } from "@/utils/flow/stateWords";
 import { capitalize } from "@/utils/text";
 
 import { useTypedMeaning } from "./useTypedMeaning";
@@ -53,7 +53,7 @@ export function useStateWordNote({ editor, chosen, typed }: UseStateWordNoteOpti
 
   const source = computed((): StateSource | null => {
     const { stateOf } = editor.value;
-    return stateOf && !isFreeState(stateOf) ? stateOf : null;
+    return stateOf && !isPlainText(stateOf) ? stateOf : null;
   });
   const known = computed(() =>
     source.value
@@ -92,8 +92,13 @@ export function useStateWordNote({ editor, chosen, typed }: UseStateWordNoteOpti
       states?.find((state) => reads(stateText({ state, of }))) ??
       typedMeaning({ input: value, editor: editor.value });
     if (meant !== null && meant !== value) {
-      // Typed, the word becomes its state by itself
-      if (isTyped) return null;
+      // Where nobody can list the states, "Unbekannt" may be one: said when typed, kept when stored
+      const isGuess = states === null && NO_STATES.includes(meant);
+      if (isGuess && isTyped) {
+        return { text: t("stateWord.savedAsState", { state: meant, text: value }) };
+      }
+      // Typed, any other word becomes its state by itself
+      if (isGuess || isTyped || isFreeState(of)) return null;
       const word = stateText({ state: meant, of });
 
       return {
@@ -109,8 +114,9 @@ export function useStateWordNote({ editor, chosen, typed }: UseStateWordNoteOpti
     const saved = t("stateWord.savedAs", { text: value });
     if (states) return { text: `${saved} ${knownText(of)}` };
 
-    // Nobody can list the states here, so only a word HA shows for some other thing is suspicious
-    return isWordOnly({ text: value, lookup: stateWords.value })
+    // Nobody can list the states here, so only a word HA shows for some other thing is suspicious; a
+    // sensor can say any word itself
+    return !isFreeState(of) && isWordOnly({ text: value, lookup: stateWords.value })
       ? { text: `${saved} ${t("stateWord.statesUnknown")}` }
       : null;
   }

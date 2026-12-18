@@ -159,6 +159,39 @@ describe("FlowBlock", () => {
     expect(wrapper.get(".flow-block__hint").text()).toBe("flow.templateActionHint");
   });
 
+  it("says what a formula sets as a whole, and shows it (0.17.0, G3)", () => {
+    const formula = "{{ {'brightness_pct': 5} }}";
+    const { wrapper } = setup({
+      isEditable: true,
+      shown: {
+        ...deviceBlock,
+        readOnly: "wholePart",
+        chips: [
+          { kind: "value", label: "Ziel", text: "{{ raum }}", whole: "target" },
+          { kind: "value", label: "Daten", text: formula, whole: "data" },
+        ],
+      },
+    });
+
+    expect(wrapper.text()).toContain(formula);
+    expect(wrapper.get("[data-read-only-hint]").text()).toBe("flow.kept.formula flow.kept.inHa");
+    expect(wrapper.findAll("button.flow-block-chip")).toHaveLength(0);
+  });
+
+  it("shows the formula of `enabled` in the quiet line, also where it is only read (G3)", () => {
+    const formula = "{{ is_state('input_boolean.party', 'on') }}";
+    const enabledChip: BlockChip = { kind: "value", label: "Aktiv, wenn", text: formula };
+    for (const isEditable of [true, false]) {
+      const { wrapper } = setup({ isEditable, shown: { ...block, enabledChip } });
+      const chips = wrapper.findAll(".flow-block__defaults .flow-block-chip");
+      const shown = chips.find((chip) => chip.text().includes(formula));
+
+      expect(shown?.text()).toBe(`Aktiv, wenn${formula}`);
+      // Not to be clicked: HomeAce does not replace it
+      expect(shown?.element.tagName).toBe("SPAN");
+    }
+  });
+
   it("leaves the hint out where nothing can be changed, and shows the block in the technical view", () => {
     const { wrapper } = setup({
       isEditable: false,
