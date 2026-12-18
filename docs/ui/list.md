@@ -204,7 +204,7 @@ the dummy; a place for own steps says that its steps are edited in the flow. A l
 12) groups by area, the new entry's area first (0.17-Fund 5); a line under the search names the
 filter the navigation sets, with "Überall zeigen", or under "Alle" points to the navigation
 (0.17-Fund 7). With nothing marked while filling in, it lists the blueprint's ingredients under "Zutaten"
-(`FillIngredientList`, 0.17-Fund 41). With a folder set the filling starts on "Alle". A usable row of `BlueprintList` drags onto a folder of the navigation to fill it in
+(`FillIngredientList`, 0.17-Fund 41; a click also brings the tile into view). With a folder set the filling starts on "Alle". A usable row of `BlueprintList` drags onto a folder of the navigation to fill it in
 there (0.17-Fund 4). See
 [../features/blueprints.md](../features/blueprints.md).
 

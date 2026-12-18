@@ -60,7 +60,7 @@ describe("RecipeCard: Alle | Geändert", () => {
   it("has two named buttons with the counts of what the filter is about", () => {
     const wrapper = setup((key) => key === "s3" || key === "s7");
     expect(buttons(wrapper).map((button) => button.text())).toEqual(["Alle14", "Geändert2"]);
-    expect(buttons(wrapper)[1]?.attributes("title")).toContain("von der Vorgabe");
+    expect(buttons(wrapper)[1]?.attributes("title")).toContain("dieser Eintrag selbst festlegt");
   });
 
   it("starts on Geändert when something is changed", () => {

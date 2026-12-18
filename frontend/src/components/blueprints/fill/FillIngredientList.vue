@@ -1,28 +1,33 @@
 <template>
   <div v-if="session" class="fill-ingredients" data-fill-ingredients>
+    <CardNothingToFill v-if="form" :recipe="session.recipe" :form="form" />
     <template v-for="group in groups" :key="group.id">
-      <div class="fill-ingredients__group" :data-fill-ingredient-group="group.id">
+      <div class="pick-group fill-ingredients__group" :data-fill-ingredient-group="group.id">
         {{ group.title }}
       </div>
       <button
         v-for="row in group.rows"
         :key="row.key"
         type="button"
-        class="fill-ingredients__row"
+        class="pick-row fill-ingredients__row"
         :data-fill-ingredient="row.key"
         :data-fill-ingredient-state="row.state"
-        @click="session.mark(row.key)"
+        @click="pick(row.key)"
       >
-        <span class="fill-ingredients__icon" :class="`fill-ingredients__icon--${row.state}`">
+        <span
+          class="pick-icon fill-ingredients__icon"
+          :class="{
+            'fill-ingredients__icon--filled': row.state === 'filled',
+            'fill-ingredients__icon--warn': row.isWarning,
+          }"
+        >
           <span class="mdi" :class="ICON[row.state]" />
         </span>
-        <span class="fill-ingredients__main">
-          <span class="fill-ingredients__name" :title="row.name">{{ row.name }}</span>
+        <span class="pick-main">
+          <span class="pick-clip" :title="row.name">{{ row.name }}</span>
           <span
-            class="fill-ingredients__sub"
-            :class="{
-              'fill-ingredients__sub--warn': row.state === 'missing' || row.state === 'wrong',
-            }"
+            class="pick-clip pick-sub fill-ingredients__sub"
+            :class="{ 'fill-ingredients__sub--warn': row.isWarning }"
             >{{ row.sub }}</span
           >
         </span>
@@ -32,17 +37,24 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { useMediaQuery } from "@vueuse/core";
+import { computed, nextTick } from "vue";
 import { useI18n } from "vue-i18n";
 
+import CardNothingToFill from "@/components/blueprints/recipe/CardNothingToFill.vue";
 import { useValueTiles } from "@/composables/blueprints/useValueTiles";
 import { buildForm, FIELD_STATE } from "@/core/blueprints/form/formModel";
 import { formInputsOf } from "@/core/blueprints/form/prefill";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
+import { useFillOutlineStore } from "@/stores/fillOutlineStore";
+import { useLookupsStore } from "@/stores/lookupsStore";
+import { isTypedIngredient } from "@/utils/blueprints/fillValues";
+import { scrollToPlace } from "@/utils/scrollToPlace";
+import { suggestedText } from "@/utils/blueprints/suggestedText";
 
 /** How a row stands: a value still missing, one that does not fit, one set, or the default. */
 type RowState = "missing" | "wrong" | "filled" | "default";
-type Row = { key: string; name: string; state: RowState; sub: string };
+type Row = { key: string; name: string; state: RowState; sub: string; isWarning: boolean };
 
 /** ○ still to fill in · ✓ set · a dash: it can stay as it is. */
 const ICON: Record<RowState, string> = {
@@ -55,11 +67,15 @@ const ICON: Record<RowState, string> = {
 /**
  * The list column while filling in and no ingredient is marked (Fund 41): the ingredients of the
  * blueprint as rows, in the groups and the order of the card, each saying where it stands. A click
- * marks it, like a click on its tile.
+ * does what a click on its tile does (marks it) and brings the tile into view when it is hidden.
  */
 const { t } = useI18n();
 const fillStore = useBlueprintFillStore();
+const outline = useFillOutlineStore();
+const lookups = useLookupsStore();
 const session = computed(() => fillStore.session);
+/** A touch screen: the cursor stays out of the tile, or the keyboard would jump up at once. */
+const isTouch = useMediaQuery("(pointer: coarse)");
 
 const form = computed(() =>
   session.value
@@ -83,6 +99,13 @@ const { placeText, noteOf } = useValueTiles({
   ingredientOf,
 });
 
+/** What the tile says for a value HomeAce suggested; the list says it in the same words. */
+function suggestionOf(key: string): string | null {
+  const current = fillStore.fill;
+  if (!current?.suggested.includes(key)) return null;
+  return suggestedText({ areaId: current.areaId, areas: lookups.areas, t });
+}
+
 function rowOf(key: string): Row | null {
   const ingredient = ingredientOf(key);
   const field = fieldOf(key);
@@ -90,13 +113,34 @@ function rowOf(key: string): Row | null {
   const base = { key, name: ingredient.name };
   switch (field.state) {
     case FIELD_STATE.missing:
-      return { ...base, state: "missing", sub: t("blueprints.fill.missing") };
+      // Grey like the tile; the warning colour comes with the first "In HA anlegen" (outlined)
+      return {
+        ...base,
+        state: "missing",
+        sub: t("blueprints.fill.missing"),
+        isWarning: outline.keys.includes(key),
+      };
     case FIELD_STATE.wrong:
-      return { ...base, state: "wrong", sub: noteOf(key)?.text ?? placeText(key) ?? "" };
+      return {
+        ...base,
+        state: "wrong",
+        sub: noteOf(key)?.text ?? placeText(key) ?? "",
+        isWarning: true,
+      };
     case FIELD_STATE.byDefault:
-      return { ...base, state: "default", sub: t("blueprints.fill.list.canStay") };
+      return {
+        ...base,
+        state: "default",
+        sub: t("blueprints.fill.list.canStay"),
+        isWarning: false,
+      };
     default:
-      return { ...base, state: "filled", sub: placeText(key) ?? "" };
+      return {
+        ...base,
+        state: "filled",
+        sub: [placeText(key), suggestionOf(key)].filter(Boolean).join(" · "),
+        isWarning: false,
+      };
   }
 }
 
@@ -116,6 +160,25 @@ const groups = computed(() => {
     }))
     .filter((group) => group.rows.length > 0);
 });
+
+/**
+ * Marks the ingredient like its tile, then brings the tile into view when it is hidden (the card
+ * opens its section first). A value typed in the tile gets the cursor, as "Noch offen: …" does;
+ * a touch screen gets none. Things and choices are picked in this list, so they only scroll.
+ */
+function pick(key: string): void {
+  session.value?.mark(key);
+  void nextTick(() => {
+    const tile = document.querySelector(`[data-tile="${CSS.escape(key)}"]`);
+    if (tile) scrollToPlace(tile, { isOnlyWhenHidden: true });
+    const ingredient = ingredientOf(key);
+    if (isTouch.value || !ingredient || !isTypedIngredient(ingredient)) return;
+    // The scroll above brings the tile; the cursor must not jump the page a second time
+    document
+      .querySelector<HTMLElement>(`[data-fill-input="${CSS.escape(key)}"]`)
+      ?.focus({ preventScroll: true });
+  });
+}
 </script>
 
 <style scoped>
@@ -124,79 +187,21 @@ const groups = computed(() => {
   gap: 2px;
 }
 
-.fill-ingredients__group {
-  margin: 12px 6px 4px;
-  color: var(--muted);
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
 .fill-ingredients__group:first-child {
   margin-top: 4px;
 }
 
-/* The same row as the rows of the candidates (FillListRow) */
-.fill-ingredients__row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 7px 10px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  background: none;
-  color: var(--fg);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.fill-ingredients__row:hover {
-  background: var(--hover);
-}
-
-.fill-ingredients__icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  background: var(--sunken);
-  color: var(--muted);
-  font-size: 17px;
-}
-
+/* Set: the accent, like a ticked row of the candidates */
 .fill-ingredients__icon--filled {
   background: var(--accent-soft);
   color: var(--accent);
 }
 
-.fill-ingredients__icon--missing,
-.fill-ingredients__icon--wrong {
+/* Missing after "In HA anlegen", or not fitting: the colour of the tile's frame */
+.fill-ingredients__icon--warn {
   color: var(--warn);
 }
 
-.fill-ingredients__main {
-  display: grid;
-  min-width: 0;
-}
-
-.fill-ingredients__name,
-.fill-ingredients__sub {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.fill-ingredients__sub {
-  color: var(--muted);
-  font-size: 12px;
-}
-
-/* A missing value: the colour and the word of the tile's frame ("fehlt noch") */
 .fill-ingredients__sub--warn {
   color: var(--warn);
   font-weight: 600;

@@ -122,7 +122,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | Filling in (A3): form state, suggestions per area, the cards "Identität" (name, icon, labels) and "Ort" (folder, area) and the row "Gleich einschalten" (0.17-Fund 1, `FormSection`), create | `stores/blueprintFillStore.ts` (the fields change only through its actions `setName`, `setIcon`, `setCategoryPath`, `setIsOn`, `setArea`, `setValue`; typed YAML texts in `composables/blueprints/useYamlTexts.ts`, thing names in `useFillNames.ts`), `components/blueprints/BlueprintFill.vue` |
 | A tile's words for a thing ("ein Bewegungsmelder"; domain and device class → `blueprints.thing.*`; a field of several by their shared domain → `blueprints.things.*`, "Lampen", R36-9) | `utils/blueprints/ingredientText.ts` (`thingWordKey`, `thingListKey`) |
 | Navigation counts of what fits while a thing or a helper value is marked | `fitCountsFor`, `helperFitCountsFor` in `fillCandidates.ts`, used by `StudioNav.vue` |
-| "Alle" and "Geändert" (large blueprint, finished entry; 0.17-Fund 42): the two buttons, which one it starts on, kept tiles, the line "Nichts geändert …" in a group with nothing changed; what counts as changed | `RecipeCard.vue` with `composables/blueprints/useCardNarrowing.ts`, `CardNarrowSwitch.vue` (the app's `SegmentedControl`), `CardNothingChanged.vue`; `isMine` from `composables/blueprints/useValueTiles.ts`, used by `BlueprintValuesView.vue` |
+| "Alle" and "Geändert" (large blueprint, finished entry; 0.17-Fund 42): the two buttons, which one it starts on, the search, kept tiles, the line "Nichts geändert …" in a group with nothing changed; what counts as changed | `RecipeCard.vue` with `composables/blueprints/useCardNarrowing.ts`, `CardNarrowSwitch.vue` (the app's `SegmentedControl`), `CardNothingChanged.vue`; `isMine` from `composables/blueprints/useValueTiles.ts`, used by `BlueprintValuesView.vue` |
 | The ingredients as rows of the list column while filling in with nothing marked (0.17-Fund 41): groups and order of the card, state per row, a click marks | `components/blueprints/fill/FillIngredientList.vue` (in `BlueprintFillList.vue`); the scope and its line under the search in `composables/blueprints/useFillScope.ts` |
 | A helper in place of a value: which helpers, ID or formula, read back | `utils/blueprints/helperValues.ts` (on `valueModesAt`) |
 | Dragging a row of the fill list onto a tile (0.17-Fund 2): what a drop does or why not, the tile zones and their light; made by `RecipeView` while filling in (A3) and changing values (A4) | `utils/blueprints/tileDrop.ts`, `composables/blueprints/useFillTileDrop.ts`, `FillListRow.vue` (press), `RecipeCard.vue` (`tileZoneOf`) |
@@ -1149,7 +1149,16 @@ in (one with a formula comes back reading a variable).
   blueprint's ingredients in the card's groups and order (`FillIngredientList`): ○ "fehlt noch" for a
   required one without a value, ✓ and the value for a set one, "kannst du so lassen" for an optional
   one on its default, the warning text for a value that does not fit. A click marks it like a click on
-  its tile (0.17-Fund 41; before, the heading named the navigation's area and nothing stood below).
+  its tile (0.17-Fund 41; before, the heading named the navigation's area and nothing stood below)
+  and brings the tile into view when it is hidden (`scrollToPlace` with `isOnlyWhenHidden`, like
+  `useTileWindow`); a value typed in the tile (`isTypedIngredient`) also gets the cursor, not on a
+  touch screen (`pointer: coarse`), a thing or a choice only scrolls. "fehlt noch" is grey like the
+  tile and turns to the warning colour only after the first "In HA anlegen" with it empty
+  (`stores/fillOutlineStore.ts`, set by `useFillRequired`). A value HomeAce suggested says the tile's
+  sentence ("Vorschlag: …") in the second line. With no input to show the line "Diese Blueprint hat
+  nichts zum Ausfüllen." or, when all are hidden by `visible`, "Gerade ist nichts zum Ausfüllen
+  sichtbar." stands there and on the card (`CardNothingToFill.vue`). Rows and group heads of this
+  column share one look in `styles/pickRows.css`.
 - **A helper goes in only where every place takes it:** `ingredientModes` asks `valueModesAt` for
   each place of the ingredient (and its bridges: a variable takes a formula, a trigger variable not).
   All take a helper's ID (numeric_state `above`/`below`, a time trigger's `at`) → the ID; all take a
@@ -1182,8 +1191,12 @@ in (one with a formula comes back reading a variable).
   or wrong; both counts are about the optional things and settings. No group disappears: with nothing
   changed in "Kannst du anschließen" or "Einstellungen" the head stays and a line says "Nichts
   geändert, hier gilt die Vorgabe." with the link "Alle zeigen". A tile that was marked stays until
-  another entry opens, so a value set back to its default does not vanish under the cursor. A search
-  shows all matches. The demo
+  another entry opens, so a value set back to its default does not vanish under the cursor. The
+  search always looks through everything: at the first letter the switch jumps to "Alle" (so the card
+  never shows more than the button says, "Kannst du anschließen" included) and stays there when the
+  search is cleared; the group "Kannst du anschließen" that "Geändert" held open stays open
+  (`useCardFolds`). The tooltip of "Geändert" says what it counts: what the entry itself sets, also when
+  equal to the default, plus what is changed in the draft and what does not fit. The demo
   has `automation.office_climate` on `demo/room_climate.yaml` (14 ingredients in sections) for it.
 - **"Gleich einschalten" off is a second step:** HA makes every new automation switched on;
   the backend switches it off in the same request (`isOn: false`, `entries` action `turnOff`), like a

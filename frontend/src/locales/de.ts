@@ -1907,10 +1907,12 @@ export default {
       all: "Alle",
       changed: "Geändert",
       changedHint:
-        "Nur was von der Vorgabe der Blueprint abweicht: was dieser Eintrag gesetzt hat, was du änderst und was nicht passt",
+        "Nur was dieser Eintrag selbst festlegt, auch wenn es der Vorgabe gleicht. Dazu, was du gerade änderst und was nicht passt.",
       nothingChanged: "Nichts geändert, hier gilt die Vorgabe.",
       showAll: "Alle zeigen",
       nothing: "keine",
+      nothingToFill: "Diese Blueprint hat nichts zum Ausfüllen.",
+      nothingVisible: "Gerade ist nichts zum Ausfüllen sichtbar.",
     },
     window: {
       required: "Pflicht",

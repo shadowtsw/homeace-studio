@@ -1884,10 +1884,12 @@ const en: MessageSchema = {
       all: "All",
       changed: "Changed",
       changedHint:
-        "Only what differs from the blueprint's default: what this entry has set, what you change and what does not fit",
+        "Only what this entry sets itself, even if it equals the default. Plus what you are changing right now and what does not fit.",
       nothingChanged: "Nothing changed, the default applies here.",
       showAll: "Show all",
       nothing: "none",
+      nothingToFill: "This blueprint has nothing to fill in.",
+      nothingVisible: "Nothing to fill in is visible right now.",
     },
     window: {
       required: "Required",

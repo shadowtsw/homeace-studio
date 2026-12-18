@@ -189,6 +189,8 @@
         </div>
       </template>
     </section>
+
+    <CardNothingToFill :recipe="recipe" :form="form" :is-authoring="isAuthoring" />
   </div>
 </template>
 
@@ -196,7 +198,7 @@
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
-import type { FormModel, FormSection } from "@/core/blueprints/form/formModel";
+import type { FormModel } from "@/core/blueprints/form/formModel";
 import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
 
 import { useCardFolds } from "@/composables/blueprints/useCardFolds";
@@ -206,6 +208,7 @@ import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
 
 import CardNarrowSwitch from "./CardNarrowSwitch.vue";
 import CardNothingChanged from "./CardNothingChanged.vue";
+import CardNothingToFill from "./CardNothingToFill.vue";
 import FixedTile from "./FixedTile.vue";
 import RecipeTile, { type TileNote, type TileTone } from "./RecipeTile.vue";
 
@@ -272,13 +275,16 @@ function ingredientOf(key: string): Ingredient {
 }
 
 // "Alle | Geändert" of a large blueprint in a finished entry (0.17-Fund 42)
-const { canNarrow, view, isNarrowed, allCount, changedCount, isShown } = useCardNarrowing({
-  recipe: () => props.recipe,
-  form: () => props.form,
-  isMine: () => props.isMine,
-  marked: () => props.marked,
-  search,
-});
+const { canNarrow, view, isNarrowed, allCount, changedCount, isShown, shownSections } =
+  useCardNarrowing({
+    recipe: () => props.recipe,
+    form: () => props.form,
+    isMine: () => props.isMine,
+    marked: () => props.marked,
+    search,
+    nameOf: (key) => ingredientOf(key).name,
+    locale: () => locale.value,
+  });
 
 const shownPlug = computed(() => props.form.plug.filter(isShown));
 const { isFixedOpen, isPlugOpen, isSectionOpen, toggle, toggleSection, reveal } = useCardFolds({
@@ -296,17 +302,6 @@ defineExpose({ reveal });
 const settingsCount = computed(() =>
   props.form.settings.reduce((count, section) => count + section.fields.length, 0),
 );
-
-/** The sections with the tiles that match the search; a search opens every section. */
-const shownSections = computed<FormSection[]>(() => {
-  const words = search.value.trim().toLocaleLowerCase(locale.value);
-  if (!words && !isNarrowed.value) return props.form.settings;
-  const fits = (key: string): boolean =>
-    words ? ingredientOf(key).name.toLocaleLowerCase(locale.value).includes(words) : isShown(key);
-  return props.form.settings
-    .map((section) => ({ ...section, fields: section.fields.filter(fits) }))
-    .filter((section) => section.fields.length > 0);
-});
 
 function sectionName(key: string): string {
   return props.recipe.sections.find((item) => item.key === key)?.name || key;

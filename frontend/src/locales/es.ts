@@ -1899,10 +1899,12 @@ const es: MessageSchema = {
       all: "Todos",
       changed: "Modificados",
       changedHint:
-        "Solo lo que se desvía del valor predeterminado del blueprint: lo que esta entrada ha fijado, lo que cambias y lo que no encaja",
+        "Solo lo que esta entrada fija por sí misma, aunque coincida con el valor predeterminado. Además, lo que estás cambiando ahora y lo que no encaja.",
       nothingChanged: "Nada modificado, aquí vale el valor predeterminado.",
       showAll: "Mostrar todos",
       nothing: "ninguno",
+      nothingToFill: "Este blueprint no tiene nada que rellenar.",
+      nothingVisible: "Ahora mismo no hay nada que rellenar visible.",
     },
     window: {
       required: "Obligatorio",

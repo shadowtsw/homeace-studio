@@ -45,6 +45,8 @@ describe("useRecipeShow", () => {
     show.showIngredient("b");
     await nextTick();
     expect(scrolledTo()).toEqual(["actions.1"]);
+    // The page then marks "b"; its first place is the current one
+    marked.value = "b";
     expect(show.placeIndex.value).toBe(0);
   });
 
@@ -84,6 +86,41 @@ describe("useRecipeShow", () => {
     markedFixed.value = null;
     show.showStep("actions.0");
     expect(show.currentBlock.value).toBe("actions.0");
+  });
+});
+
+describe("useRecipeShow: a click on a row of the list does what a tile does (review Fund 6)", () => {
+  beforeEach(() => vi.mocked(scrollToPlace).mockClear());
+  afterEach(() => document.body.replaceChildren());
+
+  it("lets no old place stand as current when another ingredient is marked", () => {
+    const { show, marked } = setup();
+    show.showIngredient("a");
+    expect(show.placeIndex.value).toBe(0);
+    expect(show.currentBlock.value).toBe("actions.0");
+
+    // A click on the row of "b" in the ingredient list marks it, no tile click, no forgetPlace
+    marked.value = "b";
+    expect(show.placeIndex.value).toBe(-1);
+    expect(show.currentBlock.value).toBeNull();
+  });
+
+  it("does not bring the old place back when the first ingredient is marked again later", async () => {
+    const { show, marked } = setup();
+    show.showIngredient("a");
+    marked.value = null;
+    await nextTick();
+    marked.value = "a";
+    expect(show.placeIndex.value).toBe(-1);
+    expect(show.currentBlock.value).toBeNull();
+  });
+
+  it("keeps the place of the ingredient that stays marked", () => {
+    const { show } = setup();
+    show.showIngredient("a");
+    show.step(1);
+    expect(show.placeIndex.value).toBe(1);
+    expect(show.currentBlock.value).toBe("actions.2.then.0");
   });
 });
 

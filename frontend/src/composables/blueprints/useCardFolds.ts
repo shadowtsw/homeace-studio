@@ -69,6 +69,14 @@ export function useCardFolds({
     if (section?.key && !isSectionOpen(section.key)) toggleSection(section.key);
   }
 
+  // A search ends "Geändert": the plug group it held open stays open, it does not fold while typing
+  watch(isNarrowed, (isNow, wasBefore) => {
+    const isHeldByNarrowing = wasBefore && !isNow && !form().isPlugOpen;
+    if (isHeldByNarrowing && search.value.trim() !== "" && openGroups.value.plug === undefined) {
+      openGroups.value = { ...openGroups.value, plug: true };
+    }
+  });
+
   watch(marked, (key) => {
     if (key) reveal(placeId.ingredient(key));
   });

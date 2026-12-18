@@ -1,7 +1,7 @@
 <template>
   <button
     type="button"
-    class="fill-row"
+    class="pick-row fill-row"
     :class="{ 'fill-row--on': isChosen, 'fill-row--self': blocked.isBlocked.value }"
     :aria-pressed="isChosen"
     :aria-disabled="blocked.isBlocked.value || undefined"
@@ -10,25 +10,25 @@
     @dragstart.prevent
     @click="blocked.run(() => emit('toggle'))"
   >
-    <span class="fill-row__icon">
+    <span class="pick-icon fill-row__icon">
       <span class="mdi" :class="isChosen ? 'mdi-check' : icon" />
     </span>
-    <span class="fill-row__main">
+    <span class="pick-main fill-row__main">
       <span class="fill-row__name">
-        <span class="fill-row__name-text" :title="row.name">{{ row.name }}</span>
+        <span class="pick-clip fill-row__name-text" :title="row.name">{{ row.name }}</span>
         <!-- The open entry itself: pale like a row that cannot join, the click says why -->
         <span v-if="selfLabel" class="fill-row__badge" data-fill-self>{{ selfLabel }}</span>
       </span>
       <!-- After a click on the pale row: why, in place of the second line (Fund 19) -->
       <span
         v-if="blocked.shown.value"
-        class="fill-row__sub fill-row__why"
+        class="pick-clip pick-sub fill-row__sub fill-row__why"
         role="alert"
         data-blocked-reason
       >
         {{ blocked.shown.value }}
       </span>
-      <span v-else class="fill-row__sub">{{ sub }}</span>
+      <span v-else class="pick-clip pick-sub fill-row__sub">{{ sub }}</span>
     </span>
   </button>
 </template>
@@ -99,23 +99,9 @@ const sub = computed(() =>
 </script>
 
 <style scoped>
+/* The look of the row is in styles/pickRows.css; this one is dragged, not only clicked */
 .fill-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 7px 10px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  background: none;
-  color: var(--fg);
-  font: inherit;
-  text-align: left;
   cursor: grab;
-}
-
-.fill-row:hover {
-  background: var(--hover);
 }
 
 .fill-row--on,
@@ -124,26 +110,9 @@ const sub = computed(() =>
   background: var(--surface);
 }
 
-.fill-row__icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  background: var(--sunken);
-  color: var(--muted);
-  font-size: 17px;
-}
-
 .fill-row--on .fill-row__icon {
   background: var(--accent-soft);
   color: var(--accent);
-}
-
-.fill-row__main {
-  display: grid;
-  min-width: 0;
 }
 
 .fill-row__name {
@@ -151,13 +120,6 @@ const sub = computed(() =>
   align-items: center;
   gap: 6px;
   min-width: 0;
-}
-
-.fill-row__name-text,
-.fill-row__sub {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* The open entry itself cannot join: pale, like the rows of the entity list that do not fit */
@@ -181,10 +143,5 @@ const sub = computed(() =>
   color: var(--warn);
   font-weight: 600;
   white-space: normal;
-}
-
-.fill-row__sub {
-  color: var(--muted);
-  font-size: 12px;
 }
 </style>
