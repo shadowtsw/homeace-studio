@@ -27,14 +27,6 @@ HomeAce Studio needs Home Assistant 2025.8 or newer.
 
 HA downloads a ready-made image (amd64 or aarch64); nothing is built on your HA.
 
-### Coming from a local install
-
-A local install keeps its extras (folder colors, favorites, notes) in
-`/addon_configs/local_homeace_studio/overlay.json`. The installed app uses its own folder, ending in
-`_homeace_studio`, which appears after its first start. Copy `overlay.json` over (e.g. with the
-"Samba share" app), restart the app, then uninstall the local one. Categories live in Home Assistant
-itself and need no copying.
-
 ## AI access (MCP)
 
 An AI client such as Claude Code can propose folder plans. It reads names, kinds, folders, areas
