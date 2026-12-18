@@ -14,7 +14,7 @@ by block, and "Im Ablauf zeigen" puts it on the flow.
 | Run → state per display block (`fired`, `passed`, `failed`, `notReached`, …) | `frontend/src/utils/runs/runStates.ts` (`tracePathOf`, `runStatesFor`) |
 | Durations and times | `frontend/src/utils/runs/runTime.ts` |
 | Store: runs of the open entry, `shownRunId` | `frontend/src/stores/tracesStore.ts`, `services/tracesService.ts` |
-| Texts per run state, and per run (start, duration, list line, day, when) | `frontend/src/composables/texts/useRunTexts.ts` |
+| Texts per run state, and per run (start, duration, list line, day, when); a state stands beside its word when "war" and "verlangt" read the same (0.17.0, Fund 43) | `frontend/src/composables/texts/useRunTexts.ts` |
 
 ## Flow
 

@@ -211,6 +211,9 @@ export type ValueEditor =
       isSentence?: boolean;
     };
 
+/** The editor for one or several values (`ValuesEditor`). */
+export type ValuesEditorKind = Extract<ValueEditor, { type: "values" }>;
+
 /**
  * One way to give a value, where HA has several: a number or the value of an entity, a time or a
  * helper's, a state or everything but that state.

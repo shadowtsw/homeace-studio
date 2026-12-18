@@ -31,6 +31,30 @@ export function hasOpenStates(places: string[][]): boolean {
   return places.length === 0 || places.some((list) => !isClosed(list.at(-1) ?? ""));
 }
 
+/** A kind of thing: "binary_sensor" of class "motion"; without a class any of the domain. */
+export type ThingKind = { domain: string; deviceClass: string };
+
+/** The kinds of the things a state is asked of, each once. */
+export function kindsOf({
+  of,
+  entities,
+}: Pick<KnownStatesOptions, "of" | "entities">): ThingKind[] {
+  const named = of.entityIds.map((entityId) => {
+    const entity = entities.find((item) => item.entityId === entityId);
+    return [entityId.split(DOMAIN_SEPARATOR)[0], entity?.deviceClass ?? ""];
+  });
+  // "binary_sensor.motion" stands before its domain
+  const allowed = (of.places ?? []).map(([place = ""]) => place.split(DOMAIN_SEPARATOR));
+  const kinds = new Map(
+    [...named, ...allowed].map(([domain = "", deviceClass = ""]) => [
+      `${domain}.${deviceClass}`,
+      { domain, deviceClass },
+    ]),
+  );
+
+  return [...kinds.values()];
+}
+
 export type KnownStatesOptions = {
   of: StateSource;
   entities: EntityOption[];

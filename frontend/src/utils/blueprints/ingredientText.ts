@@ -111,6 +111,19 @@ export function thingListKey({
   return `blueprints.${group}.${domain && THING_WORDS.has(domain) ? domain : "entity"}`;
 }
 
+/** The locale key of one kind of thing ("ein Bewegungsmelder"); null for a domain without a word. */
+export function thingKeyOf({
+  domain,
+  deviceClass,
+}: {
+  domain: string;
+  deviceClass: string;
+}): string | null {
+  const classes = THING_WORDS.get(domain);
+  if (!classes) return null;
+  return `blueprints.thing.${domain}.${classes.includes(deviceClass) ? deviceClass : "any"}`;
+}
+
 /**
  * "ein Bewegungsmelder" instead of "eine Entität": a single entity field whose filters all name the
  * same domain (and device class); "Lampen" for a field of several (by domain only). Null when a
@@ -123,15 +136,11 @@ function thingWordKey(ingredient: Ingredient): string | null {
   if (isMultiple(selector)) return thingListKey({ domain: oneDomainOf(entities) });
   const domain = oneDomainOf(entities);
   if (!domain) return null;
-  const classes = THING_WORDS.get(domain);
-  if (!classes) return null;
   const deviceClasses = new Set(entities.flatMap((filter) => filter.deviceClasses));
   const isOneClass =
     deviceClasses.size === 1 && entities.every((filter) => filter.deviceClasses.length > 0);
   const [deviceClass = ""] = deviceClasses;
-  return isOneClass && classes.includes(deviceClass)
-    ? `blueprints.thing.${domain}.${deviceClass}`
-    : `blueprints.thing.${domain}.any`;
+  return thingKeyOf({ domain, deviceClass: isOneClass ? deviceClass : "" });
 }
 
 /**

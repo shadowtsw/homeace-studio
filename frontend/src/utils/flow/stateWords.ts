@@ -119,6 +119,17 @@ export function isFreeState({ entityIds, places = [], attribute }: StateSource):
   return attribute !== undefined || domains.includes(SENSOR);
 }
 
+/** Whether HA shows this text for some state of any kind of thing, and no state is called so. */
+export function isWordOnly({ text, lookup }: { text: string; lookup: StateLookup }): boolean {
+  const wanted = text.toLowerCase();
+  const entries = Object.values(lookup.words).flatMap((ofPlace) => Object.entries(ofPlace));
+
+  return (
+    entries.some(([, word]) => word.toLowerCase() === wanted) &&
+    !entries.some(([state]) => state === text)
+  );
+}
+
 export type StateOfWordOptions = { word: string; of: StateSource; lookup: StateLookup };
 
 /**

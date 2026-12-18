@@ -3662,6 +3662,15 @@ const es: MessageSchema = {
   },
   /** State words: where a word and the state HA compares are not the same (0.17.0, Fund 43). */
   stateWord: {
+    /** Under the field of a state window: a typed text that is no state, and what there is instead. */
+    savedAs: "Se guarda tal cual: “{text}”.",
+    thingKnows: "{thing} solo conoce {states}.",
+    onlyThese: "Aquí solo son posibles {states}.",
+    seeSuggestions: "Lo que es posible aquí está en {suggestions}.",
+    statesUnknown: "HomeAce no sabe qué estados son posibles aquí.",
+    /** A stored word that stands for a state, and the link that puts the state in its place. */
+    notState: "Home Assistant no conoce “{text}” como estado.",
+    replace: "Sustituir por “{word}” ({state})",
     /** A run whose two words read alike: the second one is a text, or both are other states. */
     failedText: "No cumplida: era “{value}” ({raw}), se buscaba el texto “{wanted}”",
     failedRaw: "No cumplida: era “{value}” ({raw}), se buscaba: “{wanted}” ({wantedRaw})",

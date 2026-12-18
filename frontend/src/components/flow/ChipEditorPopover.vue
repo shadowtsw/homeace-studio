@@ -83,7 +83,7 @@
         v-model:typed="typed"
         :items="chosen"
         :empty-text="isAny && editor.hasAny ? t('flow.anyState') : t('flow.edit.noValues')"
-        :is-single="isSingle"
+        :editor="editor"
         @toggle="toggleValue"
         @add="addTyped"
         @enter="enterTyped"
@@ -257,7 +257,6 @@ const {
   isLongMenu,
   isMultiline,
   isMultiple,
-  isSingle,
   selected,
   text,
   duration,

@@ -339,7 +339,6 @@ export function useChipEditorValue({
     isLongMenu,
     isMultiline,
     isMultiple,
-    isSingle,
     selected,
     text,
     duration,

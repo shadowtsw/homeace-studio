@@ -19,11 +19,12 @@
         v-model="typed"
         class="field-input"
         autocomplete="off"
-        :placeholder="t(isSingle ? 'flow.edit.otherValue' : 'flow.edit.newValue')"
+        :placeholder="t(editor.isSingle ? 'flow.edit.otherValue' : 'flow.edit.newValue')"
+        :aria-describedby="isChecked ? noteId : undefined"
         @keydown.enter.prevent="emit('enter')"
       />
       <button
-        v-if="!isSingle"
+        v-if="!editor.isSingle"
         type="button"
         class="btn"
         :disabled="typed.trim() === ''"
@@ -32,21 +33,26 @@
         {{ t("flow.edit.addValue") }}
       </button>
     </div>
+    <StateWordNote v-if="isChecked" :id="noteId" :note="note" @replace="replace" />
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed, toRef, useId } from "vue";
 import { useI18n } from "vue-i18n";
 
-import type { ChoiceOption } from "@/types/editor";
+import { useStateWordNote } from "@/composables/flow/useStateWordNote";
+import type { ChoiceOption, ValuesEditorKind } from "@/types/editor";
+
+import StateWordNote from "./StateWordNote.vue";
 
 /** One or several values: the chosen ones to take away again, and a field for another one. */
-defineProps<{
+const props = defineProps<{
   items: ChoiceOption[];
   /** Shown while nothing is chosen: that there is nothing, or that any will do. */
   emptyText: string;
-  /** Exactly one: what is typed takes its place, so there is nothing to add to. */
-  isSingle: boolean;
+  /** Where it takes exactly one, what is typed takes its place: there is nothing to add to. */
+  editor: ValuesEditorKind;
 }>();
 
 const emit = defineEmits<{
@@ -59,6 +65,18 @@ const emit = defineEmits<{
 const typed = defineModel<string>("typed", { required: true });
 
 const { t } = useI18n();
+const noteId = useId();
+const { isChecked, note } = useStateWordNote({
+  editor: toRef(props, "editor"),
+  chosen: computed(() => props.items.map((item) => item.value)),
+  typed,
+});
+
+/** The state takes the place of the word; chosen already, the word only goes. */
+function replace({ from, to }: { from: string; to: string }): void {
+  emit("toggle", from);
+  if (!props.items.some((item) => item.value === to)) emit("toggle", to);
+}
 </script>
 
 <style scoped>
