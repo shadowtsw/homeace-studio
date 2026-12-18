@@ -298,10 +298,15 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   `{lead}` of the texts, `noteLeadKey`). A disabled block, or one under a disabled block
   (`FLOW_IN_DISABLED`, provided by `FlowBlockBranches`), shows no hint at all, HA skips it; the folded
   head leaves out disabled blocks too. The dry run counts a `while` with only disabled conditions
-  as one without (`repeatReason`). The source reading is from tag 2025.8.0; the lab check against
-  2026.12.2 and 2025.8.0 is noted in the result of Session 106. The dry run (`core/dryrun`) gives such a `while` its own reason code
-  `repeatWhileEmpty` instead of `repeatTimes`. Taken from HA's source (`helpers/condition.py`,
-  `helpers/script.py`, tag 2025.8.0) by Session 100; not run in the lab.
+  as one without (`repeatReason`) and gives it its own reason code `repeatWhileEmpty` instead of
+  `repeatTimes`. **Measured in the lab, 18.12.2026, on HA 2026.12.2 and 2025.8.0, the same in both**
+  (`Werkzeuge/blueprint-probe/s106-g3-deaktiviert.mjs`, only the action `event`, 17 cases per version, all as
+  the hints say): `while` with only disabled conditions repeats until stopped (a disabled and a false one do
+  not run it); `until` with only disabled ones runs once; `if`, a `choose` option and "Alle davon" /
+  "Keines davon" with only disabled conditions are met, "Eines davon" is not; a mixed list is decided by its
+  active conditions alone; a disabled block with an empty `while` is skipped, a disabled empty group counts
+  as not there. Before, the same was read from the source of HA (`helpers/condition.py`,
+  `helpers/script.py`, tag 2025.8.0).
 - **Details of the review fixes:** the menus after a drop open at the list's own "+ Aktion", not at
   "+ Sonst" / "+ Option N" (`addButtonOf` skips `data-branch-add`); taking out a "Sonst" (a `set` to
   nothing) lets go of the folded blocks under it (`remapFoldedAfter`, `utils/flow/foldRemoved.ts`);
