@@ -131,7 +131,7 @@ export type BlockSection = "trigger" | "condition" | "action";
 export type ConfigPath = (string | number)[];
 
 /** Why a block is only shown (`DisplayBlock.readOnly`); each says so in a line of its own. */
-export type ReadOnlyReason = "device" | "templateAction";
+export type ReadOnlyReason = "device" | "templateAction" | "wholePart";
 
 /** A block as the flow view shows it; built from HA config by `toDisplayFlow`. */
 export type DisplayBlock = {
@@ -153,15 +153,19 @@ export type DisplayBlock = {
   isDisabled: boolean;
   /** HA takes nothing beside its list (a list of triggers), so it cannot be disabled. */
   isAlwaysOn?: boolean;
+  /** Whether it is active is a formula (0.17.0, G3): shown in the quiet line, changed only in HA. */
+  enabledChip?: BlockChip;
+  /**
+   * Its item in the list is no mapping (0.17.0, G3): the short form of a template condition, a list
+   * of steps in a list. It has no room for `enabled` and `alias`, and HomeAce does not rewrite it.
+   */
+  isShortForm?: boolean;
   /**
    * The user's own words for the block (0.17.0, Fund 17): HA's `alias`, which HA's editor calls
    * "Umbenennen". Shown in the head and in the folded line.
    */
   description?: string;
-  /**
-   * HA takes no `alias` here: a list of triggers (only its one key) and the short form of a
-   * template condition (a plain string).
-   */
+  /** HA takes no `alias` here: a list of triggers has only its one key. */
   isWithoutDescription?: boolean;
   /** A trigger's ID (0.17.0, G2): in the quiet line under its sentence, also where it is only read. */
   idChip?: BlockChip;
@@ -171,7 +175,8 @@ export type DisplayBlock = {
   isUnknown: boolean;
   /**
    * Shown, but its values cannot be changed here, and why: a device block (changed in HA), an action
-   * named by a template (known only when it runs). Moving, deleting and the like still work.
+   * named by a template (known only when it runs), a whole part that is a formula. Moving, deleting
+   * and the like still work.
    */
   readOnly?: ReadOnlyReason;
   /** The block's own config, e.g. for the technical view. */
@@ -210,8 +215,21 @@ export type FlowChange =
   | { type: "remove"; listPath: ConfigPath; index: number }
   | { type: "toggle"; listPath: ConfigPath; index: number };
 
+/**
+ * Why HomeAce cannot set a field of HA's catalog (0.17.0, G7): `threshold` (above, below, between; a
+ * number or an entity) has no editor here yet.
+ */
+export type FieldLock = "threshold";
+
 /** A block type offered when adding: a catalog key ("zone.entered") or a hand-made kind ("delay"). */
-export type BlockType = { key: string; label: string; icon: string; isClassic: boolean };
+export type BlockType = {
+  key: string;
+  label: string;
+  icon: string;
+  isClassic: boolean;
+  /** It cannot do without such a field: listed in grey with the reason, not to be picked. */
+  lock?: FieldLock;
+};
 
 /** How a running flow reacts when it is started again (HA's `mode`). */
 export const FLOW_MODES = ["single", "restart", "queued", "parallel"] as const;

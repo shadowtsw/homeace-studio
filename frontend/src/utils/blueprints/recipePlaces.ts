@@ -1,4 +1,5 @@
 import type { DisplayBlock, DisplayFlow } from "@/types/editor";
+import { quietChipsOf } from "@/utils/flow/quietChips";
 
 /** Every place of an ingredient in a flow, in the order the view shows them (blocks and chips). */
 export type RecipePlace = { key: string; blockId: string; isLane?: true };
@@ -8,9 +9,8 @@ export function placesIn(flow: DisplayFlow): RecipePlace[] {
   const places: RecipePlace[] = [];
   const visit = (block: DisplayBlock): void => {
     if (block.slot) places.push({ key: block.slot, blockId: block.id, isLane: true });
-    // A trigger's ID may be an ingredient too (0.17.0, G2)
-    const idChips = block.idChip ? [block.idChip] : [];
-    for (const item of [...block.chips, ...block.defaults, ...idChips]) {
+    // A trigger's ID and `enabled` may be ingredients too (0.17.0, G2 and G3)
+    for (const item of [...block.chips, ...block.defaults, ...quietChipsOf(block)]) {
       if (item.input) places.push({ key: item.input, blockId: block.id });
       for (const key of item.formula ?? []) places.push({ key, blockId: block.id });
     }

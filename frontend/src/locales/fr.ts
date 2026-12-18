@@ -520,6 +520,34 @@ const fr: MessageSchema = {
         "Utilisé par 1 condition « Déclenché par ». | Utilisé par {count} conditions « Déclenché par ».",
       formulaKeeps: "Une formule lit l’ID : là, « {id} » reste tel quel.",
     },
+    /** What no click replaces, and why (0.17.0, G3): formulas, ingredients, short forms. */
+    kept: {
+      /** Under a block that is only shown: {parts} is "la cible", "les données" or both. */
+      formula: "Lecture seule : une formule définit {parts}.",
+      input: "Lecture seule : l'ingrédient « {name} » définit {parts}.",
+      target: "la cible",
+      data: "les données",
+      options: "les options",
+      both: "{first} et {second}",
+      /** Under the grey "Désactiver" and "Description" of the block menu. */
+      enabledFormula: "Une formule détermine si ce bloc est actif.",
+      enabledInput: "L'ingrédient « {name} » détermine si ce bloc est actif.",
+      shortForm: "Ce bloc est écrit en forme courte dans le YAML, qui n'a pas de place pour cela.",
+      /** Added to these lines, except in a blueprint's own flow. */
+      inHa: "La modification se fait dans Home Assistant.",
+    },
+    /** HA's threshold (0.17.0, G7): how it reads, and why HomeAce does not set it. */
+    threshold: {
+      above: "au-dessus de {value}",
+      below: "en dessous de {value}",
+      between: "entre {from} et {to}",
+      outside: "hors de {from} à {to}",
+      any: "tout changement",
+    },
+    /** A field HomeAce has no editor for: under the grey type in "+ Déclencheur" and under a block. */
+    lock: {
+      threshold: "Le seuil se règle dans Home Assistant.",
+    },
     scriptStart: {
       title: "Démarrer le script sans attendre",
       hint: "Exécute le script sans attendre sa fin : l'action suivante démarre aussitôt. Pour attendre, ajoutez le script avec « Exécuter ».",
@@ -996,6 +1024,10 @@ const fr: MessageSchema = {
       calendar_event: "Événement",
       set_conversation_response: "Réponse",
       no_response: "vide",
+      enabled: "Actif si",
+      whole_target: "Cible",
+      whole_data: "Données",
+      whole_options: "Options",
     },
   },
   helper: {

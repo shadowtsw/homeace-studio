@@ -133,15 +133,13 @@ describe("applyFlowChange", () => {
     ).toEqual(config.actions);
   });
 
-  it("writes the long form when disabling a template shorthand", () => {
+  it("leaves a template shorthand as it is: it has no room for `enabled` (0.17.0, G3)", () => {
     const changed = applyFlowChange({
       config: { conditions: ["{{ true }}"] },
       change: { type: "toggle", listPath: ["conditions"], index: 0 },
     });
 
-    expect(changed.conditions).toEqual([
-      { condition: "template", value_template: "{{ true }}", enabled: false },
-    ]);
+    expect(changed.conditions).toEqual(["{{ true }}"]);
   });
 
   it("adds to missing lists and turns a single item into a list", () => {

@@ -1,4 +1,5 @@
 import type { BlockChip, BlockSection, DisplayBlock, DisplayFlow } from "@/types/editor";
+import { quietChipsOf } from "@/utils/flow/quietChips";
 
 /** The parts a version is compared in: name and settings, a flow's three lists, or a scene's devices. */
 export type LineSection = "about" | BlockSection | "state";
@@ -48,8 +49,8 @@ function linesOfBlock({ block, depth }: { block: DisplayBlock; depth: number }):
     depth,
     icon: block.icon,
     title: block.title,
-    // A trigger's ID counts as well (0.17.0, G2): a renamed one is a change
-    text: [...block.chips, ...(block.idChip ? [block.idChip] : [])].map(chipText).join(" · "),
+    // A trigger's ID and the formula of `enabled` count as well (0.17.0, G2 and G3)
+    text: [...block.chips, ...quietChipsOf(block)].map(chipText).join(" · "),
   };
   const nested = block.branches.flatMap((branch) =>
     branch.blocks.flatMap((inner) => linesOfBlock({ block: inner, depth: depth + 1 })),
