@@ -4,6 +4,8 @@ import { DEMO_HA_VERSION } from "../demo/demo.constants";
 import { createDemoHome } from "../demo/demo-home";
 import { DemoHaConnectionService, DemoHaRestService } from "../demo/demo-ha.services";
 import { FakeHa } from "../demo/fake-ha";
+import { FIELD_KIND } from "../core/blueprints/import/blueprintFormat";
+import type { Recipe } from "../core/blueprints/recipe/recipe";
 import type { EditorService } from "../editor/editor.service";
 import type { FlowsService } from "../editor/flows.service";
 import type { EntriesService } from "../entries/entries.service";
@@ -49,6 +51,24 @@ function setup() {
   return { ha, rest: new DemoHaRestService(fake), service, flows, editor, entries, repository };
 }
 
+/** A recipe whose only ingredients are places for own steps, by key and selector. */
+const placesRecipe = (places: Record<string, string>): Recipe =>
+  ({
+    domain: "automation",
+    sections: [],
+    flow: {},
+    ingredients: Object.entries(places).map(([key, kind]) => ({
+      key,
+      name: key,
+      description: "",
+      selector: { kind, options: {} },
+      field: FIELD_KIND.slot,
+      role: "optional",
+      section: null,
+      default: [],
+    })),
+  }) as unknown as Recipe;
+
 async function errorOf(run: Promise<unknown>): Promise<unknown> {
   try {
     await run;
@@ -59,6 +79,23 @@ async function errorOf(run: Promise<unknown>): Promise<unknown> {
 }
 
 describe("BlueprintFlowsService", () => {
+  it("saves a formula as text in a place for conditions, not in one for steps (Session 110)", async () => {
+    const { service, editor } = setup();
+    jest
+      .spyOn(service, "recipeOf")
+      .mockResolvedValue(placesRecipe({ only_if: "condition", after: "action" }));
+    const formula = "{{ is_state('sun.sun', 'above_horizon') }}";
+    const night = { condition: "state", entity_id: "input_boolean.night", state: "off" };
+    const change = (values: Record<string, unknown>) =>
+      service.changeValues({ entityId: "automation.x", values });
+
+    await change({ only_if: [night, formula] });
+    expect(editor.saveBlueprintInput).toHaveBeenCalledWith(
+      expect.objectContaining({ input: { only_if: [night, formula] } }),
+    );
+    expect(await errorOf(change({ after: [formula] }))).toBeInstanceOf(BadRequestException);
+  });
+
   it("creates a blueprint automation with icon, folder, area and labels; a lamp as sensor only warns", async () => {
     const { service, flows, entries } = setup();
 

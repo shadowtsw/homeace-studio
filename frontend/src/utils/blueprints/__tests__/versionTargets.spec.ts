@@ -166,6 +166,14 @@ describe("a new empty place where fixed steps were (0.17-Fund 15)", () => {
     expect(rowsFor(v2({ from: 2, count: 0 }))[0]?.hints).toEqual([{ kind: TARGET_HINT.fits }]);
   });
 
+  it("a default of one formula as text is not empty (Session 110, finding 1)", () => {
+    const next = v2({ from: 0, count: 2 });
+    const ingredients = next.ingredients.map((item) =>
+      item.field === "slot" ? { ...item, default: ["{{ is_state('sun.sun', 'on') }}"] } : item,
+    );
+    expect(emptiedPlaces({ ...next, ingredients }, v1)).toEqual([]);
+  });
+
   it("a place the old version had already is no news", () => {
     const next = v2({ from: 0, count: 2 });
     expect(emptiedPlaces(next, next)).toEqual([]);

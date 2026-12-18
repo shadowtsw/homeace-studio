@@ -57,7 +57,7 @@ export type SlotSteps = {
   /** The place's value as it is now (a list of steps, one step, or nothing). */
   valueOf: (key: string) => unknown;
   /** The new steps of a place; undefined leaves the value out (HA takes the default then). */
-  set: (key: string, steps: Record<string, unknown>[] | undefined) => void;
+  set: (key: string, steps: unknown[] | undefined) => void;
   /** The ingredient of a place, for its selector. */
   ingredientOf: (key: string) => Ingredient | null;
   /**

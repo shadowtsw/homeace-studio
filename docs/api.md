@@ -1133,7 +1133,8 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   duplicate; scripts ignore it. `isLeftOn`: HA did not switch it off, it runs. `values`: input key → value; only the blueprint's inputs, plain JSON, no `!input` key,
   at most 20 deep and 5,000 parts (`400 BLUEPRINT_VALUES_INVALID`, `params.input` and one problem
   `unknownInput` / `notPlain` / `limit` / `notSteps`). A place for own steps (selector `action`,
-  `condition`, `trigger`) takes one step or a list of steps, each a mapping (`notSteps` otherwise).
+  `condition`, `trigger`) takes one step or a list of steps, each a mapping (`notSteps` otherwise); for
+  conditions also a formula as a plain text (`"{{ … }}"`).
   Empty values are left out, so HA takes the default. The descriptions of the steps in a place are
   checked as for `PUT /api/editor/flows` (`400 VALIDATION_FAILED`, field `values.<key>.<path>.alias`);
   one the blueprint gives as default stays (`requirePlaceDescriptions` in `editor/descriptions.ts`,

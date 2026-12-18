@@ -133,4 +133,19 @@ describe("valueText", () => {
     expect(shown({})).toBe("");
     expect(shown({})).toBe(shown(undefined));
   });
+
+  it("counts a formula as text as a step of its place (Session 110, finding 1)", () => {
+    const place = { ...ingredient("condition", {}), field: FIELD_KIND.slot } as Ingredient;
+    const shown = (value: unknown) =>
+      valueText({
+        ingredient: place,
+        value,
+        entityNames: {},
+        texts: {} as FlowTexts,
+        ownSteps: (count) => `${count} Schritte`,
+      });
+
+    expect(shown([{ condition: "state" }, "{{ a }}"])).toBe("2 Schritte");
+    expect(shown("{{ a }}")).toBe("1 Schritte");
+  });
 });

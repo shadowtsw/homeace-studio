@@ -182,7 +182,7 @@ const marked = defineModel<string | null>("marked", { default: null });
 
 const emit = defineEmits<{
   /** Own steps of a place changed while filling in (0.17 point 6); undefined leaves it out. */
-  "set-value": [key: string, value: Record<string, unknown>[] | undefined];
+  "set-value": [key: string, value: unknown[] | undefined];
 }>();
 
 defineSlots<{
@@ -356,16 +356,6 @@ const { extras: blockExtras } = useOwnSlots({
   words: stepWords,
 });
 
-/** "Leer gelassen: „…““: what a place for own steps runs when nothing is set (0.17-Fund 15, C). */
-function slotDefaultText(key: string): string | null {
-  const ingredient = byKey.value.get(key);
-  if (ingredient?.field !== FIELD_KIND.slot) return null;
-  const steps = defaultSteps(plainCopy(ingredient));
-  return steps.length > 0
-    ? t("blueprints.own.slot.leftEmpty", { steps: stepWords.stepsText(steps) })
-    : null;
-}
-
 provide(RECIPE_MARKS, {
   marked,
   currentBlock,
@@ -392,7 +382,7 @@ provide(SLOT_STEPS, {
   valueOf: (key) => props.values?.[key],
   set: (key, steps) => emit("set-value", key, steps),
   ingredientOf: (key) => byKey.value.get(key) ?? null,
-  defaultText: slotDefaultText,
+  defaultText: (key) => stepWords.leftEmptyText(byKey.value.get(key)),
 });
 </script>
 

@@ -78,7 +78,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | Coverage of field kinds | `core/blueprints/import/coverage.ts` |
 | HA versions compared (`homeassistant: min_version` against the running HA; release, beta, rc, dev; unreadable compares to nothing) | `core/blueprints/import/haVersion.ts` (`compareHaVersions`, `needsNewerHa`) |
 | Own blueprint edits: fixed / optional / required, open and fix places, unused ingredients drop out | `core/blueprints/recipe/ownEdit.ts` |
-| Places for own steps in an own blueprint (0.17-Fund 15): make one from steps, add an empty one, back to fixed steps | `core/blueprints/recipe/ownEdit.ts` (`makeSlot`, `unmakeSlot`, `slotKeyOfStep`), `core/blueprints/recipe/placeSteps.ts` (`slotLockOf`: steps that would run differently, `withValues`), `stores/ownBlueprintStore.ts` (`makeSlotAt`, `unmakeSlotAt`), `utils/blueprints/slotValues.ts` (the steps an automation keeps in a new place, bridges of leaving ingredients as a `variables` step), `composables/blueprints/useOwnSlots.ts` (the second question, back to fixed steps, "+ Aktion"), `composables/blueprints/useSlotStepOptions.ts` (the menu lines of a step, grey with the reason), `utils/blueprints/slotNames.ts` (name from the branch), `composables/blueprints/useStepWords.ts` (step titles in texts) |
+| Places for own steps in an own blueprint (0.17-Fund 15): make one from steps, add an empty one, back to fixed steps | `core/blueprints/recipe/ownEdit.ts` (`makeSlot`, `unmakeSlot`, `slotKeyOfStep`), `core/blueprints/recipe/placeSteps.ts` (`listOfSteps`: the steps of a value or default, `slotLockOf`: steps that would run differently, `withValues`), `stores/ownBlueprintStore.ts` (`makeSlotAt`, `unmakeSlotAt`), `utils/blueprints/slotValues.ts` (the steps an automation keeps in a new place, bridges of leaving ingredients as a `variables` step), `composables/blueprints/useOwnSlots.ts` (the second question, back to fixed steps, "+ Aktion"), `composables/blueprints/useSlotStepOptions.ts` (the menu lines of a step, grey with the reason), `utils/blueprints/slotNames.ts` (name from the branch), `composables/blueprints/useStepWords.ts` (step titles in texts) |
 | Before switching a flow onto its blueprint: same flow with these values? | `core/blueprints/recipe/adopt.ts` |
 | Sharing: what is personal ("Bevor es rausgeht"), the text that goes out, its file name | `core/blueprints/recipe/privateBits.ts` (contacts, notify services, entity domains in `privateContacts.ts`), `core/blueprints/recipe/share.ts`; the icon per kind in `utils/blueprints/shareBits.ts` |
 | The source link as kept (`source_url`): http(s), without user, password, query, fragment; one rule for link, text, file and own blueprints | `core/blueprints/import/sourceUrl.ts` (`storedSourceUrl`) |
@@ -276,6 +276,15 @@ step carries the place's key (`laneIdPrefix`), so the lane hands `blockId` to th
 lines and `idPrefix` to `useFlowFolds`; a description goes by the block's `position` (review 16.12.,
 findings 8–10: before, a step dropped there landed at the end, a description was dropped without a
 word, the event line was missing and folds were not kept).
+
+**A step that is no mapping** (Session 110, finding 1): among conditions HA takes a formula as a plain
+text (`"{{ … }}"`). The place's steps are read by one rule, core `listOfSteps` (`placeSteps.ts`: the
+lane, the count on the tile, the place's default): every entry stays, only empty ones go (`- `, a text
+of blanks). The lane shows the text like a flow does (`withKeptItem`: "Deaktivieren" and "Beschreibung"
+grey with the reason), and a change elsewhere in the place saves it letter for letter. Pitfall: the
+list on the page is the list that is saved, so never filter it for what HomeAce knows. Until preview.5
+the text was not shown and the next change saved the list without it; with no change in the place,
+saving was refused, as the backend took mappings only.
 
 **The list for a place** (0.17.0, Fund 21): while a place for own steps is marked (A3 always, A4 as
 soon as it is marked; `isListShown`), `BlueprintFillList` shows what can become a step of its kind:
@@ -899,8 +908,9 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   empty value (`null`, `""`, `[]`, `{}`) is left out, so HA takes the default instead of an empty one.
   One rule for it, core `isEmptyValue` (`tree.ts`): the form, the plan before moving to a version
   (`planFor`), the fill page (`withoutEmptyValues`) and saving count the same as missing; the app has no copy of it. A place for own steps
-  takes one step or a list of steps, each a mapping (`notSteps`); what is inside a step is HA's to
-  judge, like a step in the flow editor.
+  takes one step or a list of steps, each a mapping (`notSteps`); one for conditions a formula as a
+  plain text as well (`conditionKeys`, core `isTemplate`), as HA does. What is inside a step is HA's
+  to judge, like a step in the flow editor.
 - **YAML values are read in the backend only** (point 6): the browser never parses them. At most
   32 KB, HA's YAML 1.1 rules, no tag at all (also no `!input`: it belongs to a blueprint's own text),
   no date, then the limits above. Same worker and lane as texts from outside (8 s, 128 MB). A problem

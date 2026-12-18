@@ -1,6 +1,10 @@
 import { useI18n } from "vue-i18n";
 
+import { defaultSteps } from "@/core/blueprints/recipe/ownEdit";
+import type { Ingredient } from "@/core/blueprints/recipe/recipe";
+import { slotListKey, type SlotListKey } from "@/utils/blueprints/slotSteps";
 import { deviceDomainsIn, toDisplayFlow } from "@/utils/flow/toDisplayFlow";
+import { plainCopy } from "@/utils/plainCopy";
 
 import { useFlowDisplayOptions } from "./useRecipeFlow";
 
@@ -19,20 +23,20 @@ export function useStepWords(stepsOf: () => unknown[]) {
     domainsOf: () => deviceDomainsIn({ actions: stepsOf() }),
   });
 
-  /** The titles of the steps, top level only. */
-  function titlesOf(steps: unknown[]): string[] {
+  /** The titles of the steps, top level only; `listKey`: what the place holds (conditions …). */
+  function titlesOf(steps: unknown[], listKey: SlotListKey = "actions"): string[] {
     const { entityNames, ...rest } = options.value;
     const flow = toDisplayFlow({
       ...rest,
       flow: {
         entityId: "",
         kind: "automation",
-        config: { actions: steps },
+        config: { [listKey]: steps },
         entityNames,
         isEditable: false,
       },
     });
-    return flow.actions.map((block) => block.title);
+    return flow[listKey].map((block) => block.title);
   }
 
   /** „Skript … ausführen“, „Licht an“ und 1 weiterer; "" for none. */
@@ -47,9 +51,18 @@ export function useStepWords(stepsOf: () => unknown[]) {
   }
 
   /** Steps in words: their titles, as `titlesText` puts them. */
-  function stepsText(steps: unknown[]): string {
-    return titlesText(titlesOf(steps));
+  function stepsText(steps: unknown[], listKey?: SlotListKey): string {
+    return titlesText(titlesOf(steps, listKey));
   }
 
-  return { titlesOf, titlesText, stepsText };
+  /** "Leer gelassen: „…““: what a place runs when nothing is set (0.17-Fund 15, C); null for nothing. */
+  function leftEmptyText(ingredient: Ingredient | undefined): string | null {
+    const listKey = ingredient ? slotListKey(ingredient) : null;
+    if (!ingredient || !listKey) return null;
+    // A plain copy: the recipe is reactive, and the core copies with structuredClone
+    const steps = stepsText(defaultSteps(plainCopy(ingredient)), listKey);
+    return steps ? t("blueprints.own.slot.leftEmpty", { steps }) : null;
+  }
+
+  return { titlesOf, titlesText, stepsText, leftEmptyText };
 }

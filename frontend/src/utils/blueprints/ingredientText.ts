@@ -3,8 +3,8 @@ import { readSimpleConditional } from "@/core/blueprints/form/conditional";
 import type { Ingredient } from "@/core/blueprints/recipe/recipe";
 import { isMultiple, readThingFilter } from "@/core/blueprints/import/selectors";
 import { isEmptyValue, isRecord } from "@/core/blueprints/import/tree";
+import { listOfSteps } from "@/core/blueprints/recipe/placeSteps";
 import { writeYaml } from "@/core/blueprints/recipe/yamlWriter";
-import { stepsOf } from "@/utils/blueprints/slotSteps";
 import { formatValue } from "@/utils/flow/formatValue";
 import { helperIdOf } from "@/utils/blueprints/helperValues";
 import type { FlowTexts } from "@/utils/flow/toDisplayFlow";
@@ -185,7 +185,7 @@ export function valueText({
   yamlLines?: (count: number) => string;
 }): string {
   if (isEmptyValue(value)) return "";
-  if (ingredient.field === FIELD_KIND.slot && ownSteps) return ownSteps(stepsOf(value).length);
+  if (ingredient.field === FIELD_KIND.slot && ownSteps) return ownSteps(listOfSteps(value).length);
   if (ingredient.field === FIELD_KIND.yaml && yamlLines) {
     // An empty mapping (a usual default, `{}`) says nothing, like an empty list
     if (isRecord(value) && Object.keys(value).length === 0) return "";

@@ -428,7 +428,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
   function unmakeSlotAt(
     draft: OwnDraft,
     { listPath, index }: { listPath: ConfigPath; index: number },
-  ): { key: string; steps: Raw[] } | null {
+  ): { key: string; steps: unknown[] } | null {
     const before = keysInUse(draft.recipe);
     const change = followPlaces(draft, (recipe, restore) => {
       const back = unmakeSlot(recipe, { listPath: listPath.join("."), index });
