@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createI18n } from "vue-i18n";
 
 import { DRAG_KIND, useDragSession } from "@/composables/dragDrop/useDragSession";
+import { addButtonOf } from "@/composables/dragDrop/useEntityChoices";
 import { usePlainEntityDrag } from "@/composables/dragDrop/usePlainEntityDrag";
 import de from "@/locales/de";
 import type { EditorCatalog, EntityOption, Flow } from "@/types/editor";
@@ -350,6 +351,17 @@ describe("dropping an entity into a list of another kind (F20)", () => {
 
     await pick("Keine Bewegung seit 5 Minuten");
     expect(changes()).toMatchObject([{ item: { to: "off", for: { minutes: 5 } } }]);
+  });
+
+  it("opens the menus at the list's own „+ Aktion“, not at „+ Sonst“ of a block in it (review F1)", () => {
+    const { wrapper } = setup([IF]);
+    const list = wrapper.find(".flow-view__section--then > .flow-view__blocks").element;
+    // The Wenn block in the list offers „+ Sonst“ before the list's own button in the DOM
+    expect(list.querySelector("[data-branch-add]")).not.toBeNull();
+
+    const anchor = addButtonOf(list as HTMLElement);
+    expect(anchor.hasAttribute("data-branch-add")).toBe(false);
+    expect(anchor.textContent).toContain(de.flow.add.action);
   });
 
   it("asks 'Wohin genau?' only about lists of the section's own kind", async () => {

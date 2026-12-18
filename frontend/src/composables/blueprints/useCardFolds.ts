@@ -10,7 +10,7 @@ type UseCardFoldsOptions = {
   recipe: () => Recipe;
   form: () => FormModel;
   isAuthoring: () => boolean;
-  /** "Nur meine" of a finished entry: its groups and sections stand open. */
+  /** "Geändert" of a finished entry: its groups and sections stand open. */
   isNarrowed: Ref<boolean>;
   /** A search opens every section. */
   search: Ref<string>;
@@ -68,6 +68,14 @@ export function useCardFolds({
     const section = form().settings.find((item) => item.fields.includes(key));
     if (section?.key && !isSectionOpen(section.key)) toggleSection(section.key);
   }
+
+  // A search ends "Geändert": the plug group it held open stays open, it does not fold while typing
+  watch(isNarrowed, (isNow, wasBefore) => {
+    const isHeldByNarrowing = wasBefore && !isNow && !form().isPlugOpen;
+    if (isHeldByNarrowing && search.value.trim() !== "" && openGroups.value.plug === undefined) {
+      openGroups.value = { ...openGroups.value, plug: true };
+    }
+  });
 
   watch(marked, (key) => {
     if (key) reveal(placeId.ingredient(key));

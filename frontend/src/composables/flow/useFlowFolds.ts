@@ -2,7 +2,8 @@ import { computed, onScopeDispose, ref, watch, type Ref } from "vue";
 
 import { useFlowFoldsStore } from "@/stores/flowFoldsStore";
 import type { DisplayBlock, DisplayFlow, FlowChange } from "@/types/editor";
-import { blocksAround, foldedReachedBy, landingListOf, remapFolded } from "@/utils/flow/foldState";
+import { remapFoldedAfter } from "@/utils/flow/foldRemoved";
+import { blocksAround, foldedReachedBy, landingListOf } from "@/utils/flow/foldState";
 import type { BlockRunState, BlockRunStatus } from "@/utils/runs/runStates";
 
 /** What the run did with a block, not skipped or not reached: a folded block around it opens. */
@@ -127,13 +128,13 @@ export function useFlowFolds({
    */
   function follow(change: FlowChange): void {
     if (openForRun.value.size > 0) {
-      openForRun.value = remapFolded({ ids: openForRun.value, change });
+      openForRun.value = remapFoldedAfter({ ids: openForRun.value, change });
     }
     if (openForPlace.value.size > 0) {
-      openForPlace.value = remapFolded({ ids: openForPlace.value, change });
+      openForPlace.value = remapFoldedAfter({ ids: openForPlace.value, change });
     }
     if (folded.value.size === 0) return;
-    const next = remapFolded({ ids: folded.value, change });
+    const next = remapFoldedAfter({ ids: folded.value, change });
     // A new or moved block: the blocks around its list open
     const landing = landingListOf(change);
     if (landing) {

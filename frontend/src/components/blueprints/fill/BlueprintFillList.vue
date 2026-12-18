@@ -20,7 +20,7 @@
         >
           <span class="mdi mdi-arrow-left" />{{ t("blueprints.values.backToList") }}
         </button>
-        <h2>{{ scopeName }}</h2>
+        <h2>{{ isIngredientsShown ? t("blueprints.fill.list.ingredients") : scopeName }}</h2>
         <button
           v-if="ingredient"
           type="button"
@@ -58,20 +58,20 @@
           v-for="option in selectOptions(ingredient)"
           :key="option.value"
           type="button"
-          class="fill-list__row"
+          class="pick-row fill-list__row"
           :class="{ 'fill-list__row--on': chosenOption === option.value }"
           :data-fill-option="option.value"
           @click="current?.setValue(ingredient.key, option.value)"
         >
-          <span class="fill-list__icon">
+          <span class="pick-icon fill-list__icon">
             <span
               class="mdi"
               :class="chosenOption === option.value ? 'mdi-check' : 'mdi-radiobox-blank'"
             />
           </span>
-          <span class="fill-list__main">
-            <span class="fill-list__name">{{ option.label }}</span>
-            <span v-if="option.value === ingredient.default" class="fill-list__sub">
+          <span class="pick-main fill-list__main">
+            <span class="pick-clip fill-list__name">{{ option.label }}</span>
+            <span v-if="option.value === ingredient.default" class="pick-sub fill-list__sub">
               {{ t("blueprints.fill.list.default") }}
             </span>
           </span>
@@ -119,17 +119,17 @@
         <button
           v-if="isConditionalOffered && !search"
           type="button"
-          class="fill-list__row"
+          class="pick-row fill-list__row"
           :class="{ 'fill-list__row--on': isConditional }"
           data-fill-conditional-row
           @click="conditionalStore.open(ingredient.key)"
         >
-          <span class="fill-list__icon">
+          <span class="pick-icon fill-list__icon">
             <span class="mdi" :class="isConditional ? 'mdi-check' : 'mdi-call-split'" />
           </span>
-          <span class="fill-list__main">
-            <span class="fill-list__name">{{ t("blueprints.conditional.listRow") }}</span>
-            <span class="fill-list__sub">{{
+          <span class="pick-main fill-list__main">
+            <span class="pick-clip fill-list__name">{{ t("blueprints.conditional.listRow") }}</span>
+            <span class="pick-sub fill-list__sub">{{
               t(`blueprints.conditional.example.${ingredient.field}`)
             }}</span>
           </span>
@@ -137,7 +137,7 @@
         <!-- A long list in groups by area, the new entry's area first (0.17-Fund 5) -->
         <template v-if="hereGroups">
           <template v-for="group in hereGroups" :key="group.areaId ?? ''">
-            <div class="fill-list__group" :data-fill-area-group="group.areaId ?? ''">
+            <div class="pick-group fill-list__group" :data-fill-area-group="group.areaId ?? ''">
               {{ areaName(group.areaId) ?? t("blueprints.fill.list.noArea") }}
             </div>
             <FillListRow
@@ -188,7 +188,7 @@
         </div>
 
         <template v-if="candidates.loose.length > 0">
-          <div class="fill-list__group">{{ t("blueprints.fill.list.loose") }}</div>
+          <div class="pick-group fill-list__group">{{ t("blueprints.fill.list.loose") }}</div>
           <FillListRow
             v-for="row in shown(candidates.loose)"
             :key="row.id"
@@ -202,7 +202,7 @@
 
         <template v-if="candidates.others.length > 0">
           <template v-if="isOthersShown">
-            <div class="fill-list__group">{{ t("blueprints.fill.list.others") }}</div>
+            <div class="pick-group fill-list__group">{{ t("blueprints.fill.list.others") }}</div>
             <FillListRow
               v-for="row in shown(candidates.others)"
               :key="row.id"
@@ -213,10 +213,17 @@
               @toggle="toggle(row.id)"
             />
           </template>
-          <button v-else type="button" class="fill-list__row" @click="isOthersShown = true">
-            <span class="fill-list__icon"><span class="mdi mdi-dots-horizontal" /></span>
-            <span class="fill-list__main">
-              <span class="fill-list__name">{{ t("blueprints.fill.list.showOthers") }}</span>
+          <button
+            v-else
+            type="button"
+            class="pick-row fill-list__row"
+            @click="isOthersShown = true"
+          >
+            <span class="pick-icon fill-list__icon"><span class="mdi mdi-dots-horizontal" /></span>
+            <span class="pick-main fill-list__main">
+              <span class="pick-clip fill-list__name">{{
+                t("blueprints.fill.list.showOthers")
+              }}</span>
             </span>
           </button>
         </template>
@@ -241,6 +248,10 @@
         {{ isTyped ? t("blueprints.fill.list.typed") : t("blueprints.fill.list.notYet") }}
       </p>
     </div>
+    <!-- Nothing marked while filling in: the blueprint's own ingredients, a click marks one (Fund 41) -->
+    <div v-else-if="isIngredientsShown" class="fill-list__body">
+      <FillIngredientList />
+    </div>
   </section>
 </template>
 
@@ -248,26 +259,25 @@
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { useFillScope } from "@/composables/blueprints/useFillScope";
 import { useFlowDisplayOptions } from "@/composables/blueprints/useRecipeFlow";
 import { useSlotList } from "@/composables/blueprints/useSlotList";
 import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
-import { CATEGORY_FILTER } from "@/constants/entries";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useConditionalStore } from "@/stores/conditionalStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
-import { useStudioStore } from "@/stores/studioStore";
 import {
   candidatesFor,
   groupByArea,
   helperCandidatesFor,
   LONG_FILL_LIST,
-  scopeOf,
   stepCandidatesFor,
   type FillRow,
 } from "@/utils/blueprints/fillCandidates";
 import { canBeConditional, conditionalOf } from "@/utils/blueprints/conditionalValues";
 import {
   isPickable,
+  isTypedIngredient,
   selectOptions,
   thingIds,
   withoutThing,
@@ -281,21 +291,13 @@ import {
 } from "@/utils/blueprints/helperValues";
 import { selectorWordKey } from "@/utils/blueprints/ingredientText";
 
+import FillIngredientList from "./FillIngredientList.vue";
 import FillListRow from "./FillListRow.vue";
 import FillYamlField from "./FillYamlField.vue";
 
 /** Rows shown at once; the search narrows a long list. */
 const LIMIT = 150;
 const LONG_HELP = 160;
-/** Fields typed right in their tile. */
-const TYPED: ReadonlySet<string> = new Set([
-  FIELD_KIND.number,
-  FIELD_KIND.boolean,
-  FIELD_KIND.text,
-  FIELD_KIND.time,
-  FIELD_KIND.duration,
-  FIELD_KIND.formula,
-]);
 
 /**
  * The list column while filling in a blueprint (0.17 scene A3): what can go into the marked
@@ -312,7 +314,6 @@ const { catalog } = useFlowDisplayOptions();
 const fillStore = useBlueprintFillStore();
 const conditionalStore = useConditionalStore();
 const lookups = useLookupsStore();
-const studio = useStudioStore();
 const search = ref("");
 const isOthersShown = ref(false);
 const isHelpOpen = ref(false);
@@ -351,7 +352,9 @@ const isConditional = computed(() => conditionalOf(value.value) !== null);
 const chosenOption = computed(() =>
   typeof value.value === "string" ? value.value : ingredient.value?.default,
 );
-const isTyped = computed(() => TYPED.has(ingredient.value?.field ?? ""));
+/** Filling in with nothing marked (a finished entry brings its entries back instead, A4). */
+const isIngredientsShown = computed(() => !ingredient.value && current.value?.isEntry === false);
+const isTyped = computed(() => (ingredient.value ? isTypedIngredient(ingredient.value) : false));
 
 // Another ingredient starts with an empty search and without what does not fit
 watch(
@@ -363,18 +366,8 @@ watch(
   },
 );
 
-const scope = computed(() => scopeOf(studio.category));
-const areaName = (areaId: string | null): string | null =>
-  areaId ? (lookups.areas.find((area) => area.areaId === areaId)?.name ?? null) : null;
-
-const scopeName = computed(() => {
-  const current = scope.value;
-  if (current.kind === "area") return areaName(current.areaId) ?? t("blueprints.fill.list.noArea");
-  if (current.kind === "folder") {
-    return current.path?.split("/").pop() ?? t("nav.uncategorized");
-  }
-  return t("nav.all");
-});
+// What the navigation narrows the list to (area, folder, or all)
+const { scope, areaName, scopeName, filterLabel, showEverywhere } = useFillScope();
 
 const candidates = computed(() => {
   if (!ingredient.value) return null;
@@ -408,26 +401,6 @@ const candidates = computed(() => {
 });
 
 const shown = (rows: FillRow[]): FillRow[] => rows.slice(0, LIMIT);
-
-/**
- * The line under the search (0.17-Fund 7): "Gefiltert: Bereich „…“" or "Ordner „…“" while the
- * navigation narrows the list; null under "Alle", where the line says how to narrow (Fund 5).
- */
-const filterLabel = computed(() => {
-  const current = scope.value;
-  if (current.kind === "area") {
-    return t("blueprints.fill.list.filteredArea", { name: scopeName.value });
-  }
-  if (current.kind === "folder") {
-    return t("blueprints.fill.list.filteredFolder", { name: scopeName.value });
-  }
-  return null;
-});
-
-/** "Überall zeigen": the navigation goes to "Alle"; the new entry's folder stays as it is. */
-function showEverywhere(): void {
-  studio.category = CATEGORY_FILTER.all;
-}
 
 /** 0.17-Fund 5: past about a dozen, the list groups by area. */
 const isLong = computed(() => (candidates.value?.here.length ?? 0) > LONG_FILL_LIST);
@@ -591,15 +564,6 @@ function toggle(id: string): void {
   background: var(--sunken);
 }
 
-.fill-list__group {
-  margin: 12px 6px 4px;
-  color: var(--muted);
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
 .fill-list__say {
   display: grid;
   justify-items: start;
@@ -609,58 +573,11 @@ function toggle(id: string): void {
   font-size: 13px;
 }
 
-/* The same row as the blueprint list */
-.fill-list__row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 7px 10px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  background: none;
-  color: var(--fg);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.fill-list__row:hover {
-  background: var(--hover);
-}
-
+/* The look of rows and group heads is in styles/pickRows.css */
 .fill-list__row--on,
 .fill-list__row--on:hover {
   border-color: var(--line-strong);
   background: var(--surface);
-}
-
-.fill-list__icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  background: var(--sunken);
-  color: var(--muted);
-  font-size: 17px;
-}
-
-.fill-list__main {
-  display: grid;
-  min-width: 0;
-}
-
-.fill-list__name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.fill-list__sub {
-  color: var(--muted);
-  font-size: 12px;
 }
 
 @media (max-width: 820px) {

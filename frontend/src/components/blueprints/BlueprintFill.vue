@@ -168,7 +168,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
+import { computed, onMounted, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
@@ -184,13 +184,12 @@ import LabelPicker from "@/components/labels/LabelPicker.vue";
 import SettingsRow from "@/components/settings/SettingsRow.vue";
 import { useLabelActions } from "@/composables/actions/useLabelActions";
 import { useFillNames } from "@/composables/blueprints/useFillNames";
-import { useRequiredFields } from "@/composables/forms/useRequiredFields";
+import { useFillRequired } from "@/composables/blueprints/useFillRequired";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { ENTRY_KIND_ICON } from "@/constants/entries";
 import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import { buildForm, FIELD_STATE, VALUE_PROBLEM } from "@/core/blueprints/form/formModel";
 import { formInputsOf } from "@/core/blueprints/form/prefill";
-import { INGREDIENT_ROLE } from "@/core/blueprints/recipe/recipe";
 import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useEntriesStore } from "@/stores/entriesStore";
@@ -208,7 +207,7 @@ import ConditionalDialog from "./conditional/ConditionalDialog.vue";
 import FillValue from "./fill/FillValue.vue";
 import NewerHaNote from "./import/NewerHaNote.vue";
 import RecipeView from "./recipe/RecipeView.vue";
-import type { TileNote, TileTone } from "./recipe/RecipeTile.vue";
+import type { TileNote } from "./recipe/RecipeTile.vue";
 
 /** "Kein Bereich" in the area field (SelectField takes strings). */
 const NONE = "";
@@ -278,44 +277,14 @@ watch(
 const ingredientOf = (key: string) =>
   current.value?.recipe.ingredients.find((item) => item.key === key) ?? null;
 
-/** The name and every required ingredient: "*", "Noch offen: …", the cursor into the first. */
-const required = useRequiredFields(() => [
-  {
-    key: "name",
-    label: t("blueprints.fill.name"),
-    isEmpty: (current.value?.name.trim() ?? "") === "",
-    focusTarget: () => nameInput.value,
-  },
-  ...(current.value?.recipe.ingredients ?? [])
-    .filter((item) => item.role === INGREDIENT_ROLE.required)
-    .map((item) => ({
-      key: item.key,
-      label: item.name,
-      isEmpty: fieldOf(item.key)?.state === FIELD_STATE.missing,
-      focusTarget: () => ({ focus: () => focusIngredient(item.key) }),
-    })),
-  // A YAML text still being read or refused (0.17 point 6): creating waits for it
-  ...fillStore.yamlOpen.map((key) => ({
-    key: `yaml:${key}`,
-    label: t("blueprints.fill.yaml.open", { name: ingredientOf(key)?.name ?? key }),
-    isEmpty: true,
-    focusTarget: () => ({ focus: () => focusIngredient(key) }),
-  })),
-]);
-
-/** Marks the ingredient; its own input takes the cursor when it has one. */
-function focusIngredient(key: string): void {
-  fillStore.mark(key);
-  void nextTick(() => {
-    const input = document.querySelector<HTMLElement>(`[data-fill-input="${CSS.escape(key)}"]`);
-    input?.focus();
-  });
-}
-
-function toneOf(key: string): TileTone | null {
-  if (fieldOf(key)?.state === FIELD_STATE.wrong) return "wrong";
-  return required.isMarked(key) ? "missing" : null;
-}
+const { required, toneOf } = useFillRequired({
+  name: () => current.value?.name ?? null,
+  ingredients: () => current.value?.recipe.ingredients ?? [],
+  fieldOf,
+  ingredientOf,
+  nameInput: () => nameInput.value,
+  t,
+});
 
 /** Under the value: why it may not fit, or that HomeAce suggested it. */
 function noteOf(key: string): TileNote | null {

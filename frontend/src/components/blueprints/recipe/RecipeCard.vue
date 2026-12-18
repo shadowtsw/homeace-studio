@@ -1,20 +1,8 @@
 <template>
   <div class="recipe-card">
-    <!-- A finished entry of a large blueprint: only what is its own, at first (dummy "Nur meine") -->
+    <!-- A finished entry of a large blueprint: "Alle | Geändert", on "Geändert" if something is -->
     <div v-if="canNarrow" class="recipe-card__tools">
-      <div class="segmented">
-        <button
-          type="button"
-          class="segmented__item"
-          :class="{ 'is-on': isMineOnly }"
-          :aria-pressed="isMineOnly"
-          :title="t('blueprints.card.mineHint')"
-          data-recipe-mine
-          @click="isMineOnly = !isMineOnly"
-        >
-          {{ t("blueprints.card.mine") }}<span class="segmented__count">{{ mineCount }}</span>
-        </button>
-      </div>
+      <CardNarrowSwitch v-model="view" :all-count="allCount" :changed-count="changedCount" />
     </div>
 
     <section
@@ -50,7 +38,7 @@
     </section>
 
     <section
-      v-if="shownPlug.length > 0"
+      v-if="form.plug.length > 0"
       v-drop-zone="zoneOf?.('optional', 'plug') ?? null"
       class="recipe-card__group"
       :class="zoneClass?.('optional', 'plug')"
@@ -68,7 +56,11 @@
           t("blueprints.card.plugHint", { count: form.plug.length }, form.plug.length)
         }}</small>
       </button>
-      <div v-if="isPlugOpen" class="recipe-card__tiles" data-reorder-group="plug">
+      <CardNothingChanged
+        v-if="isPlugOpen && isNarrowed && shownPlug.length === 0"
+        @show-all="view = CARD_VIEW.all"
+      />
+      <div v-else-if="isPlugOpen" class="recipe-card__tiles" data-reorder-group="plug">
         <RecipeTile
           v-for="key in shownPlug"
           :key="key"
@@ -155,9 +147,10 @@
       <p v-if="search && shownSections.length === 0" class="recipe-card__none">
         {{ t("blueprints.card.noMatch") }}
       </p>
-      <p v-else-if="isNarrowed && shownSections.length === 0" class="recipe-card__none">
-        {{ t("blueprints.card.noneMine") }}
-      </p>
+      <CardNothingChanged
+        v-else-if="isNarrowed && shownSections.length === 0"
+        @show-all="view = CARD_VIEW.all"
+      />
     </section>
 
     <!-- What the author fixed: every automation has it (dummy version 69); the third drop place -->
@@ -196,20 +189,26 @@
         </div>
       </template>
     </section>
+
+    <CardNothingToFill :recipe="recipe" :form="form" :is-authoring="isAuthoring" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
-import type { FormModel, FormSection } from "@/core/blueprints/form/formModel";
+import type { FormModel } from "@/core/blueprints/form/formModel";
 import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
 
 import { useCardFolds } from "@/composables/blueprints/useCardFolds";
+import { CARD_VIEW, useCardNarrowing } from "@/composables/blueprints/useCardNarrowing";
 import { vDropZone, type DropZone } from "@/composables/dragDrop/useDragSession";
 import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
 
+import CardNarrowSwitch from "./CardNarrowSwitch.vue";
+import CardNothingChanged from "./CardNothingChanged.vue";
+import CardNothingToFill from "./CardNothingToFill.vue";
 import FixedTile from "./FixedTile.vue";
 import RecipeTile, { type TileNote, type TileTone } from "./RecipeTile.vue";
 
@@ -232,7 +231,7 @@ const props = defineProps<{
   isFilling?: boolean;
   /**
    * A finished entry: whether a value is its own (stored, changed, or in need of attention). With
-   * it, a large blueprint shows only those at first ("Nur meine").
+   * it, a large blueprint has "Alle | Geändert" and starts on "Geändert" when something is changed.
    */
   isMine?: (key: string) => boolean;
   /** The fixed values of the flow ("Fest eingestellt"); absent: no such group. */
@@ -275,43 +274,17 @@ function ingredientOf(key: string): Ingredient {
   return byKey.value.get(key) as Ingredient;
 }
 
-// ---- "Nur meine": a large blueprint in a finished entry starts with its own values only ----
-
-const isMineOnly = ref(true);
-/** Tiles marked while narrowed stay, so a value set back to its default does not vanish. */
-const kept = ref<ReadonlySet<string>>(new Set());
-const canNarrow = computed(() => Boolean(props.isMine) && props.form.isLarge);
-const isNarrowed = computed(
-  () => canNarrow.value && isMineOnly.value && search.value.trim() === "",
-);
-const settingKeys = computed(() => props.form.settings.flatMap((section) => section.fields));
-const mineCount = computed(
-  () => [...props.form.plug, ...settingKeys.value].filter((key) => props.isMine?.(key)).length,
-);
-
-function isShown(key: string): boolean {
-  return (
-    !isNarrowed.value ||
-    key === props.marked ||
-    kept.value.has(key) ||
-    (props.isMine?.(key) ?? true)
-  );
-}
-
-watch(
-  () => props.marked,
-  (_key, previous) => {
-    if (previous && isNarrowed.value) kept.value = new Set([...kept.value, previous]);
-  },
-);
-// Another entry starts narrowed again
-watch(
-  () => props.recipe,
-  () => {
-    isMineOnly.value = true;
-    kept.value = new Set();
-  },
-);
+// "Alle | Geändert" of a large blueprint in a finished entry (0.17-Fund 42)
+const { canNarrow, view, isNarrowed, allCount, changedCount, isShown, shownSections } =
+  useCardNarrowing({
+    recipe: () => props.recipe,
+    form: () => props.form,
+    isMine: () => props.isMine,
+    marked: () => props.marked,
+    search,
+    nameOf: (key) => ingredientOf(key).name,
+    locale: () => locale.value,
+  });
 
 const shownPlug = computed(() => props.form.plug.filter(isShown));
 const { isFixedOpen, isPlugOpen, isSectionOpen, toggle, toggleSection, reveal } = useCardFolds({
@@ -329,17 +302,6 @@ defineExpose({ reveal });
 const settingsCount = computed(() =>
   props.form.settings.reduce((count, section) => count + section.fields.length, 0),
 );
-
-/** The sections with the tiles that match the search; a search opens every section. */
-const shownSections = computed<FormSection[]>(() => {
-  const words = search.value.trim().toLocaleLowerCase(locale.value);
-  if (!words && !isNarrowed.value) return props.form.settings;
-  const fits = (key: string): boolean =>
-    words ? ingredientOf(key).name.toLocaleLowerCase(locale.value).includes(words) : isShown(key);
-  return props.form.settings
-    .map((section) => ({ ...section, fields: section.fields.filter(fits) }))
-    .filter((section) => section.fields.length > 0);
-});
 
 function sectionName(key: string): string {
   return props.recipe.sections.find((item) => item.key === key)?.name || key;
@@ -369,6 +331,16 @@ function sectionName(key: string): string {
 .recipe-card__tools + .recipe-card__group {
   grid-row: 1;
   grid-column: 1;
+}
+
+/* Two named buttons are wider than one: narrow, they get a row of their own above the groups */
+@media (max-width: 820px) {
+  .recipe-card__tools,
+  .recipe-card__tools + .recipe-card__group {
+    grid-row: auto;
+    grid-column: auto;
+    margin-top: 0;
+  }
 }
 
 .recipe-card__group {
