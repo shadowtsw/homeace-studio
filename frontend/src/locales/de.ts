@@ -2179,6 +2179,8 @@ export default {
           optionMoved: "Option verschoben",
           optionDuplicated: "Option verdoppelt",
           optionRemoved: "Option entfernt",
+          fallbackAdded: "„Sonst“ hinzugefügt",
+          fallbackRemoved: "„Sonst“ entfernt",
         },
       },
     },

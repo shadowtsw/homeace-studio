@@ -2207,6 +2207,8 @@ const fr: MessageSchema = {
           optionMoved: "Option déplacée",
           optionDuplicated: "Option dupliquée",
           optionRemoved: "Option supprimée",
+          fallbackAdded: "« Sinon » ajouté",
+          fallbackRemoved: "« Sinon » supprimé",
         },
       },
     },

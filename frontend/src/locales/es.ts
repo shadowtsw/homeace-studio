@@ -2174,6 +2174,8 @@ const es: MessageSchema = {
           optionMoved: "Opción movida",
           optionDuplicated: "Opción duplicada",
           optionRemoved: "Opción eliminada",
+          fallbackAdded: "«Si no» añadido",
+          fallbackRemoved: "«Si no» eliminado",
         },
       },
     },

@@ -2154,6 +2154,8 @@ const en: MessageSchema = {
           optionMoved: "Option moved",
           optionDuplicated: "Option duplicated",
           optionRemoved: "Option removed",
+          fallbackAdded: "“Else” added",
+          fallbackRemoved: "“Else” removed",
         },
       },
     },

@@ -17,6 +17,9 @@ export const FLOW_OP = {
   optionMoved: "optionMoved",
   optionDuplicated: "optionDuplicated",
   optionRemoved: "optionRemoved",
+  /** "+ Sonst" and taking "Sonst" out (`else` of a Wenn, `default` of an Auswählen). */
+  fallbackAdded: "fallbackAdded",
+  fallbackRemoved: "fallbackRemoved",
 } as const;
 export type FlowOp = (typeof FLOW_OP)[keyof typeof FLOW_OP];
 
@@ -39,6 +42,14 @@ export function opOf(change: FlowChange): FlowOp {
       return FLOW_OP.toggled;
     case "remove":
       return isOption ? FLOW_OP.optionRemoved : FLOW_OP.removed;
+    case "set": {
+      const isFallback = ["else", "default"].includes(String(change.path.at(-1)));
+      if (!isFallback) return FLOW_OP.value;
+      if (change.value === undefined) return FLOW_OP.fallbackRemoved;
+      return Array.isArray(change.value) && change.value.length === 0
+        ? FLOW_OP.fallbackAdded
+        : FLOW_OP.value;
+    }
     default:
       return FLOW_OP.value;
   }

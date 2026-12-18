@@ -2184,6 +2184,8 @@ const ru: MessageSchema = {
           optionMoved: "Вариант перемещён",
           optionDuplicated: "Вариант продублирован",
           optionRemoved: "Вариант удалён",
+          fallbackAdded: "«Иначе» добавлено",
+          fallbackRemoved: "«Иначе» удалено",
         },
       },
     },
