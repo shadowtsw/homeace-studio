@@ -512,13 +512,20 @@ const fr: MessageSchema = {
       quoted: "« {text} »",
       has: "ID « {id} »",
       gets: "reçoit l’ID « {id} »",
+      place:
+        "Chacun choisit lui-même les déclencheurs de cette place, elle ne peut donc pas recevoir d’ID ici.",
       other: "Autre ID …",
       orphan: "Aucun déclencheur n’a cet ID",
       none: "Aucun déclencheur n’a l’ID « {id} »",
       follow: "1 condition « Déclenché par » suit. | {count} conditions « Déclenché par » suivent.",
       usedBy:
         "Utilisé par 1 condition « Déclenché par ». | Utilisé par {count} conditions « Déclenché par ».",
-      formulaKeeps: "Une formule lit l’ID : là, « {id} » reste tel quel.",
+      formulaKeeps:
+        "Une formule lit l’ID : là, {ids} reste tel quel. | Une formule lit les ID : là, {ids} restent tels quels.",
+      inDefaults:
+        "La valeur par défaut de {names} demande cet ID. | Les valeurs par défaut de {names} demandent cet ID.",
+      taken:
+        "{names} a déjà cet ID. Les conditions valent alors pour les deux. | {names} ont déjà cet ID. Les conditions valent alors pour tous.",
     },
     /** What no click replaces, and why (0.17.0, G3): formulas, ingredients, short forms. */
     kept: {
@@ -693,6 +700,8 @@ const fr: MessageSchema = {
       "HomeAce Studio ne connaît pas encore ce bloc. Il reste inchangé lors de l'enregistrement.",
     templateActionHint: "Lecture seule : l'action n'est connue qu'à l'exécution.",
     deviceHint: "Lecture seule : les blocs d'appareil se modifient dans Home Assistant.",
+    deviceTriggerHint:
+      "Lecture seule : les blocs d'appareil se modifient dans Home Assistant. Ici, vous attribuez seulement l’ID.",
     /** HA's own words (frontend: ui.panel.config.automation.editor.unknown_entity) */
     unknownEntity: "entité inconnue",
     editHint:
@@ -2361,6 +2370,8 @@ const fr: MessageSchema = {
         showEverywhere: "Afficher partout",
         others: "Ne convient pas vraiment",
         showOthers: "Afficher aussi ce qui ne convient pas",
+        othersWhyPlain:
+          "Home Assistant ne les classe pas parmi ce qui convient, mais vous pouvez quand même les choisir.",
         othersWhy:
           "On cherche {word}. Home Assistant ne les classe pas ainsi, mais vous pouvez quand même les choisir.",
         othersWhyMany:
@@ -2783,6 +2794,10 @@ const fr: MessageSchema = {
       weather: "météos",
       remote: "télécommandes",
       entity: "entités",
+      device: "appareils",
+      area: "pièces",
+      floor: "étages",
+      label: "étiquettes",
     },
     thingCount: {
       binary_sensor: "{count} capteur tout-ou-rien | {count} capteurs tout-ou-rien",

@@ -8,7 +8,7 @@
         'chip-editor--wide': isWide,
         'chip-editor--ways': isWide && variants.length > 0,
         'chip-editor--values': !isWide && (editor.type === 'values' || isTriggerIds),
-        'chip-editor--noted': Boolean(note),
+        'chip-editor--noted': Boolean(note || edit.liveNote),
         'chip-editor--rows': !isWide && editor.type === 'rows',
         'chip-editor--formula': !isWide && editor.type === 'template',
         'chip-editor--menu': isLongMenu,
@@ -50,10 +50,13 @@
       <!-- "Ausgelöst durch": the triggers by their sentences, or another ID (0.17.0, G2) -->
       <TriggerIdChoices
         v-else-if="isTriggerIds"
+        v-model:typed="typed"
         class="chip-editor__fill"
         :options="listOptions ?? []"
         :selected="selected"
         @pick="pick"
+        @add="addTyped"
+        @enter="enterTyped"
       />
 
       <ChoiceList
@@ -65,28 +68,16 @@
         @pick="pick"
       />
 
-      <template v-else-if="editor.type === 'duration'">
-        <SegmentedControl
-          v-if="directions.length > 0"
-          v-model="direction"
-          class="chip-editor__direction"
-          :options="directions"
-          :label="edit.title"
-        />
-        <div class="chip-editor__duration">
-          <label v-for="part in durationParts" :key="part">
-            <input
-              v-model.number="duration[part]"
-              class="field-input"
-              type="number"
-              min="0"
-              :disabled="isDurationOff"
-              @keydown.enter="applyInput"
-            />
-            <span>{{ t(`flow.units.${part}`) }}</span>
-          </label>
-        </div>
-      </template>
+      <DurationFields
+        v-else-if="editor.type === 'duration'"
+        v-model:duration="duration"
+        v-model:direction="direction"
+        :parts="durationParts"
+        :directions="directions"
+        :label="edit.title"
+        :is-off="isDurationOff"
+        @enter="applyInput"
+      />
 
       <ValuesEditor
         v-else-if="editor.type === 'values'"
@@ -165,6 +156,7 @@
       <ChipEditorButtons
         :edit="edit"
         :note="note"
+        :values="[...selected, typed, String(text)]"
         :can-remove="canRemove"
         :needs-apply="needsApply"
         :is-blocked="problem !== null"
@@ -193,6 +185,8 @@ import { shownUnit } from "@/utils/timeUnit";
 import ChipEditorButtons from "./ChipEditorButtons.vue";
 import ChipEditorSuggestions from "./ChipEditorSuggestions.vue";
 import ChoiceList from "./ChoiceList.vue";
+import { SEARCH_FROM } from "./choiceSearch";
+import DurationFields from "./DurationFields.vue";
 import EntityPicker from "./EntityPicker.vue";
 import FormulaEditor from "./FormulaEditor.vue";
 import RowsEditor from "./RowsEditor.vue";
@@ -225,9 +219,6 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const unitWords = useTimeUnitWords();
 const lookups = useLookupsStore();
-
-/** Lists get a search field from this length on. */
-const SEARCH_FROM = 8;
 
 const popover = ref<HTMLElement | null>(null);
 const firstInput = ref<HTMLInputElement | HTMLTextAreaElement | null>(null);
@@ -326,7 +317,7 @@ onMounted(async () => {
   height: min(380px, 75vh);
 }
 
-/* A note above the buttons (a trigger's state in a blueprint): its room comes on top, from the start. */
+/* A line above the buttons (a word as state, a formula reading the ID): its room comes on top. */
 .chip-editor--values.chip-editor--noted {
   height: min(430px, calc(100vh - 24px));
   max-height: none;
@@ -443,31 +434,10 @@ onMounted(async () => {
   font-weight: 600;
 }
 
-/* One column per field: three, or four with days. */
-.chip-editor__duration {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 8px;
-}
-
-.chip-editor__direction,
 .chip-editor__variants {
   justify-self: start;
   align-self: flex-start;
   max-width: 100%;
-}
-
-.chip-editor__duration input:disabled {
-  opacity: 0.45;
-}
-
-.chip-editor__duration label {
-  display: grid;
-  gap: 3px;
-  color: var(--muted);
-  font-size: 12px;
-  text-align: center;
 }
 
 .chip-editor__area {

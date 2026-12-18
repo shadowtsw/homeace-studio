@@ -19,7 +19,7 @@ saves the whole config back to HA. No YAML in the UI.
 | The line where a dragged block would go (flow and a place's own steps) | `components/flow/FlowInsertLine.vue` |
 | New automation / script (name + folder) | `components/flow/NewFlowDialog.vue` |
 | What FlowView provides to nested blocks | `components/flow/flowEditing.ts` (`FLOW_EDITING`, `FLOW_RUN_STATES`, `FLOW_FOLDS`); HA's editor page of the entry comes from the tab around it (`FLOW_HA_PAGE`, `EntryFlowTab`) |
-| Folding blocks with branches: state per entry, following the user's changes, a run, a shown place and a resting drag open them | `composables/flow/useFlowFolds.ts`, kept in `stores/flowFoldsStore.ts` (preference `flowFolded`); the one line and the marks in `utils/flow/foldState.ts` |
+| Folding blocks with branches: state per entry, following the user's changes, a run, a shown place and a resting drag open them | `composables/flow/useFlowFolds.ts`, kept in `stores/flowFoldsStore.ts` (preference `flowFolded`); the one line in `utils/flow/foldState.ts`, the marks in `utils/flow/foldMarks.ts` |
 | A block's description (HA's `alias`) typed in its head | `composables/flow/useBlockDescription.ts`, `components/common/InlineNameInput.vue` (`limit`, `isClearable`); the limit and the backend's check in `core/flow/descriptions.ts` |
 | Config → display blocks | `utils/flow/toDisplayFlow/`: `index.ts` (entry), `triggers.ts` (triggers, conditions), `actions.ts` (actions, loops, waits), `blocks.ts` (generic, classic, unknown), `devices.ts` (device blocks), `templateAction.ts` (an action named by a template), `keptParts.ts` (formulas for a whole part, `enabled`, short forms), `optionsPlace.ts` (fields under `options`), `mqtt.ts`, `targetChips.ts`, `fieldChips.ts` (what HA describes), `classicChips.ts` (hand-made blocks), `stateTexts.ts`, `context.ts` |
 | Which editor a value gets | `utils/flow/valueEditors.ts` (`editorForSelector`, `classicFieldEditor`) |
@@ -178,8 +178,9 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   and the kind follows as text. Newer HA names the entity by its registry ID, older by its entity ID; the flow's
   `deviceNames` and `deviceEntities` resolve both and say what HA no longer has: that chip is red. Moving,
   duplicating, disabling and deleting work as for every block; "+ Auslöser / Bedingung / Aktion" does not offer them.
-  Where the flow can be changed, the block says in one line that it is changed in HA. Checked with 2025.8.0,
-  2026.11.3 and 2026.12.0b6.
+  Where the flow can be changed, the block says in one line that it is changed in HA, and a trigger whose ID is given
+  here adds „Nur die ID vergibst du hier.“ (`utils/flow/deviceHint.ts`; not in "Warten bis", nor for conditions and
+  actions). Checked with 2025.8.0, 2026.11.3 and 2026.12.0b6.
 - **Repeat „solange“ / „bis“** (`while`, `until`): its conditions are a branch before the sequence, as in HA's editor, with
   adding and dropping like the „Wenn“ of an if. HA takes a list, a single condition or a template there; each stays as it is
   written (index 0 of a single item is the item itself). In a run HA files them under `repeat/while/0`.
@@ -331,7 +332,7 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   Bedingung" / "Nichts Aktives darin" (`AlwaysNote.isActiveOnly`, the lead words are the parameter
   `{lead}` of the texts, `noteLeadKey`). A disabled block, or one under a disabled block
   (`FLOW_IN_DISABLED`, provided by `FlowBlockBranches`), shows no hint at all, HA skips it; the folded
-  head leaves out disabled blocks too, and for a list with only disabled conditions it says
+  head leaves out disabled blocks too and shows no such mark under one, and for a list with only disabled conditions it says
   "Schleife ohne aktive Bedingung" / "Nichts aktiv: …" (`flow.fold.*Active`). The dry run counts a
   `while` with only disabled conditions as one without (`repeatReason`) and gives it its own reason code `repeatWhileEmpty` instead of
   `repeatTimes`. **Measured in the lab, 18.12.2026, on HA 2026.12.2 and 2025.8.0, the same in both**
@@ -365,7 +366,9 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   <entity> Attribut Ereignistyp ist …". A state condition on an attribute then drops its title and the
   word "Attribut"; any other condition keeps its title and only loses the entity. The condition's own
   description always wins. Matching is by the entities' shown names.
-  A value missing or an entity gone inside stays at the head ("Wert fehlt", `foldMarks`). Read-only flows
+  A value missing inside stays at the head ("Wert fehlt"), and so does something used that is not there
+  any more ("Benutzt, was es nicht mehr gibt": an entity, or an ID no trigger has, Session 108,
+  finding 11); `utils/flow/foldMarks.ts`. Read-only flows
   fold too, and so do the blueprint flow, the filling in and the steps of a place (`SlotLane`, its own
   key `<flow>#<place>`, kept by the step's place in the steps: `useFlowFolds` option `idPrefix`).
 - **Kept** per entry and device (preference `flowFolded`, scope `device`, owner 14.12. F3), by the
@@ -696,9 +699,11 @@ sentences instead of asking for an ID typed by hand, and a trigger shows its ID.
 | The choice and what follows a value (IDs given, conditions renamed) | `utils/flow/triggerIdChoices.ts` (`triggerIdPicks`, `triggerIdOptions`, `triggerIdChanges`); `composables/flow/useTriggerIdEdits.ts` (`prepare` when the editor opens, `follow` on "Übernehmen", the flash) wired in `useFlowPopover` (option `flow`) |
 | The quiet line under a block's sentence (defaults, the ID, "Aktiv, wenn …") | `components/flow/FlowBlockQuietLine.vue`, `utils/flow/quietChips.ts` |
 | The choice in the chip window: the triggers, rows for IDs no trigger has, "Andere ID …" | `components/flow/TriggerIdChoices.vue` (inside `ChipEditorPopover`, fixed height like "values") |
-| The lines before the change and the buttons of the chip window (`note`, `keepNote`) | `components/flow/ChipEditorButtons.vue` |
-| Types (`TriggerIdRole`, `ChipEdit.triggerId`, `note`, `keepNote`, `BlockChip.isSentence`, `DisplayBlock.idChip`) | `types/flowChips.ts` (named in `types/editor.ts` too) |
-| Texts | `flow.triggerId.*` in the locales, handed to `toDisplayFlow` as `FlowTexts.triggerIds` |
+| The lines before the change and the buttons of the chip window (`note`, `keepNote`, `liveNote`) | `components/flow/ChipEditorButtons.vue` |
+| What the typed or picked IDs lead to (an ID another trigger has, a formula that reads the number) | `utils/flow/triggerIdNotes.ts`, as `liveNote` from `useTriggerIdEdits` |
+| The one rule of what a condition asks for after a rename, and the rename a change makes | `utils/flow/triggerIdRename.ts`; the steps an own blueprint keeps besides its flow: `utils/blueprints/placeTriggerIds.ts` |
+| Types (`TriggerIdRole`, `ChipEdit.triggerId`, `note`, `keepNote`, `liveNote`, `TriggerIdUse`, `BlockChip.isSentence`, `DisplayBlock.idChip`) | `types/flowChips.ts` (named in `types/editor.ts` too) |
+| Texts | `flow.triggerId.*` in the locales, read by `composables/texts/useTriggerIdTexts.ts`, handed to `toDisplayFlow` as `FlowTexts.triggerIds` |
 
 Split off in the same change to keep the files in size: the mode row (`FlowModeBar.vue`, its classes
 stay `.flow-view__bar…`), the block menu's changes (`utils/flow/blockMenu.ts`), the places of a
@@ -713,6 +718,38 @@ recipe (`utils/blueprints/recipePlaces.ts`, still named by `recipeFlow.ts`).
   "Entfernen" is grey with „Wird von 1 Bedingung „Ausgelöst durch“ benutzt.“ while one asks for it,
   and an emptied field changes nothing then. A trigger without an ID offers "ID" behind "+ Option";
   conditions that asked for its number ("0", "1" …, HA's ID without one) follow the new ID.
+- **An ID another trigger has** (Session 108, finding 2): HA takes the same ID twice, so the window only
+  says so while the text is in the field: „Diese ID hat schon „Zustand ändert sich Flur Bewegung zu An“.
+  Bedingungen gelten dann für beide.“ (several: „… haben schon … für alle.“; a trigger without an ID
+  counts with its number). The line stands under the field (`liveNote`), its room is kept from the
+  start, and there is none in a flow with one trigger. Renaming back does not part the conditions
+  again: which of them meant which trigger is gone; "Verwerfen" is.
+- **Duplicating a trigger** (Session 108, finding 3, owner 18.12.): the copy has no ID
+  (`utils/flow/triggerCopy.ts`, in `applyFlowChange`, so also in an own blueprint and among the own
+  triggers of a place); with the original's it would pass every "Ausgelöst durch" of the original without
+  a word. Picked there later it gets its own. The original and its conditions stay. A copied list of
+  triggers loses the IDs in it too; the triggers of "Warten bis" keep theirs (no condition asks for
+  them). Duplicating a whole automation and "Als Blueprint speichern" keep every ID. **Event entities
+  (Fund 18):** a copy on the same event says it comes for every value, and "Taste prüfen" there adds
+  the check to the original's ID, as one trigger per kind has the checks; changed to another kind or
+  device it gets its own ID with its first check.
+- **Where an ID is used besides the blocks** (`DisplayFlow.triggerIdUse`, only with triggers): the
+  formulas of the whole config (also `variables` of the automation and of a trigger, as the line of
+  Fund 33 reads them), and the defaults of a blueprint's places (Session 108, finding 4).
+- **An own blueprint's places:** an "Ausgelöst durch" in the default of a place for own steps is shown
+  nowhere in the flow, but counts in „… ziehen mit“ and locks "Entfernen"; the window adds „Die Vorgabe
+  von „Danach“ fragt nach dieser ID.“ The new ID goes into it in the same change (`followTriggerId`
+  in `ownBlueprintStore.changeFlow`), and into the steps the view cannot show: a default set aside
+  while the place is required, and the automation's own steps for a place of a new blueprint
+  (`thingValues`; a place made after the rename: `idRenames` in `ownStepsAt`). Else they would ask for
+  an ID no trigger has and never run. **Not seen here:** automations made from the blueprint that
+  filled a place with steps asking for the ID.
+- **A blueprint's place for own triggers** (Session 110, finding 3): the choice of "Ausgelöst durch"
+  shows it grey with „Die Auslöser in diesem Platz wählt jeder selbst, darum kann er hier keine ID
+  bekommen.“ (`isPlace` in `triggerIdPicks`, by `DisplayBlock.slot`). Whoever fills the place picks its
+  triggers; an ID written at the place is thrown away when the flow is read back (`unmarkedFlow`), and
+  the condition would never be true. Only a number a condition asks for already (YAML) stays a line to
+  take away. The place's block offers no "+ Option", so no ID there either.
 - **"Ausgelöst durch":** the chip names the triggers it asks for by their sentences
   (`shortText`, as the folded line and "Verschieben nach …"), quoted, in one chip; an ID no trigger
   has gets an orange chip of its own „Kein Auslöser hat die ID „x““ (the look of a missing value).
@@ -722,16 +759,23 @@ recipe (`utils/blueprints/recipePlaces.ts`, still named by `recipeFlow.ts`).
   second line „ID „x““ or, for a trigger without one, „bekommt die ID „Flur Bewegung · on““ (a
   trigger's number that a condition asks for already counts as its ID). Several at once. Below:
   rows for chosen IDs no trigger has („Kein Auslöser hat diese ID“, to take away), and „Andere ID …“
-  to type one (YAML, formulas). "Übernehmen" writes the IDs and gives every picked trigger without
-  one its ID in the same step; "Verwerfen" takes both back. The IDs given flash (`flashElement`).
+  to type one (YAML, formulas); what still stands in that field counts on "Übernehmen", Enter adds it
+  or applies when it is empty, as in the value window (`v-model:typed`). "Übernehmen" writes the
+  IDs and gives every picked trigger without one its ID in the same step; "Verwerfen" takes both back. The IDs given flash (`flashElement`).
 - **The ID it gets:** HomeAce's form „Name · Wert“ like Fund 18 (`ownTriggerId`), free among every
   trigger ID and every ID a condition asks for, with " 2", " 3" … (`freeTriggerId`). Name: the
   trigger's one entity as its sentence names it (an event entity by its device, `idNameOf`, as Fund
   18 does), else its kind as HA writes it ("time", "sun", "zone" of "zone.entered"). Value, as HA
-  writes it: `to` of a state, "above X below Y" of a numeric state, `at` of a time (not a helper's),
-  `event` of sun, Home Assistant and zone, `event_type` of an event, the one kind of "Ereignis
-  empfangen", `type` of a device trigger, else what follows the domain of a catalog kind; a formula
-  or several values leave it out (then the name alone).
+  writes it: `to` of a state, "above X below Y" of a numeric state (with its decimals; a limit given
+  by an entity is left out, `ENTITY_ID` tells them apart), `at` of a time (not a helper's), `event`
+  of sun, Home Assistant, zone, calendar and geolocation, `update_type` of a notification,
+  `event_type` of an event, the one kind of "Ereignis empfangen", `type` of a device trigger, else
+  what follows the domain of a catalog kind; a formula or several values leave it out (then the name
+  alone).
+- **A formula that reads the ID** (`trigger.id == '0'`; Session 108, finding 7): a picked trigger without
+  an ID loses its number, and formulas are never rewritten. The choice says so once such a trigger is
+  picked, before "Übernehmen": „Eine Formel liest die ID: dort bleibt „0“ stehen.“, the line the
+  trigger's own window has. Its room is kept only in a flow with such a formula.
 - **At the moment of the click:** the choice is built from the flow shown when it opens, and what
   follows is worked out again from the flow shown at "Übernehmen" (a change from HA in between
   counts: an ID HA gave meanwhile is not overwritten; the condition then shows the orange chip).

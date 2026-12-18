@@ -125,6 +125,31 @@ describe("FlowBlock", () => {
     expect(wrapper.find(".flow-block__raw").exists()).toBe(false);
   });
 
+  it("adds for a device trigger that its ID is given here (Session 109)", () => {
+    const shown: DisplayBlock = {
+      ...deviceBlock,
+      id: "triggers.0",
+      section: "trigger",
+      addable: [
+        {
+          path: ["triggers", 0, "id"],
+          title: "ID",
+          editor: { type: "text", isMultiline: false },
+          value: undefined,
+          isRemovable: true,
+          triggerId: { kind: "trigger", triggerPath: ["triggers", 0], from: "0" },
+        },
+      ],
+    };
+
+    const { wrapper } = setup({ isEditable: true, shown });
+    expect(wrapper.get(".flow-block__hint").text()).toBe("flow.deviceTriggerHint");
+    // A flow that is only read says so once above, and gives no IDs
+    expect(setup({ isEditable: false, shown }).wrapper.find(".flow-block__hint").exists()).toBe(
+      false,
+    );
+  });
+
   it("says why an action named by a template is only shown", () => {
     const { wrapper } = setup({
       isEditable: true,

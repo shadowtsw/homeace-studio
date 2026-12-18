@@ -1,5 +1,5 @@
 import { INPUT_TAG, MAX_TEXT_LENGTH } from "../core/blueprints/import/blueprintFormat";
-import { FORBIDDEN_KEYS, isEmptyValue, type Raw } from "../core/blueprints/import/tree";
+import { FORBIDDEN_KEYS, isEmptyValue, isTemplate, type Raw } from "../core/blueprints/import/tree";
 
 /**
  * The values of a blueprint automation or script (A3 "Ausfüllen", A4 "Werte ändern") come from the
@@ -44,21 +44,25 @@ class RefusedValue extends Error {
 /**
  * A fresh copy of the values for these input keys. An empty value (null, "", [] or {}) is left out,
  * so HA takes the input's default instead of an empty one. A place for own steps (`slotKeys`) holds
- * a list of steps, each a mapping (HA also takes one mapping alone); what a step does, HA checks.
+ * a list of steps, each a mapping (HA also takes one alone); one for conditions (`conditionKeys`) a
+ * formula as a plain text as well, as HA does. What a step does, HA checks.
  */
 export function cleanValues({
   values,
   keys,
   slotKeys = [],
+  conditionKeys = [],
 }: {
   values: unknown;
   keys: string[];
   slotKeys?: string[];
+  conditionKeys?: string[];
 }): ValuesCheck {
   if (!isPlainRecord(values)) return { isOk: false, problem: VALUES_PROBLEM.notAnObject };
 
   const known = new Set(keys);
   const slots = new Set(slotKeys);
+  const conditions = new Set(conditionKeys);
   const clean: Raw = {};
   let nodes = 0;
 
@@ -94,7 +98,7 @@ export function cleanValues({
     try {
       const value = copy(values[key], 1);
       if (isEmptyValue(value)) continue;
-      if (slots.has(key) && !isSteps(value)) {
+      if (slots.has(key) && !isSteps(value, conditions.has(key))) {
         return { isOk: false, problem: VALUES_PROBLEM.notSteps, input: key };
       }
       clean[key] = value;
@@ -114,8 +118,8 @@ function isPlainRecord(value: unknown): value is Raw {
   return prototype === null || Object.getPrototypeOf(prototype) === null;
 }
 
-/** One step (a mapping) or a list of them. */
-function isSteps(value: unknown): boolean {
-  if (Array.isArray(value)) return value.every((item) => isPlainRecord(item));
-  return isPlainRecord(value);
+/** One step (a mapping; among conditions also a formula as text) or a list of them. */
+function isSteps(value: unknown, isCondition: boolean): boolean {
+  const list: unknown[] = Array.isArray(value) ? value : [value];
+  return list.every((item) => isPlainRecord(item) || (isCondition && isTemplate(item)));
 }

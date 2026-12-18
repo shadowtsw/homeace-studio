@@ -15,6 +15,7 @@ import {
   timeValue,
   typedValue,
 } from "@/utils/flow/editValue";
+import { inputStepOf, inputTypeOf } from "@/utils/flow/inputField";
 import { stateSuggestions } from "@/utils/flow/stateSuggestions";
 import { hasPunctuation } from "@/utils/flow/sentence";
 import { toggleItem } from "@/utils/list";
@@ -195,24 +196,8 @@ export function useChipEditorValue({
 
   const isOn = (value: string): boolean => selected.value.includes(value);
 
-  const inputType = computed(() => {
-    const type = editor.value.type;
-
-    if (type === "number") return "number";
-    if (type === "time") return "time";
-    if (type === "date") return "date";
-
-    return "text";
-  });
-
-  const inputStep = computed(() => {
-    const current = editor.value;
-
-    if (current.type === "time") return 1;
-    if (current.type === "number") return current.step ?? "any";
-
-    return undefined;
-  });
+  const inputType = computed(() => inputTypeOf(editor.value));
+  const inputStep = computed(() => inputStepOf(editor.value));
 
   const rowsAtStart = [...rows.value];
   /** Why HA would refuse what is typed; shown instead of applying it. What was there before may stay. */
@@ -307,8 +292,11 @@ export function useChipEditorValue({
       const isTyped = current.input === "text";
       return listValue({ selected: rowValues(current.input), original: edit.value.value, isTyped });
     }
-    if (isMultiple.value)
+    if (isMultiple.value) {
+      // "Andere ID …" of "Ausgelöst durch": what still stands in its field counts as well
+      addTyped();
       return listValue({ selected: selected.value, original: edit.value.value });
+    }
     if (current.type === "number") return numberValue(text.value);
     if (current.type === "time") return timeValue(text.value);
     if (current.type === "duration") return durationValue();

@@ -164,11 +164,13 @@ export class BlueprintFlowsService {
     values: unknown;
   }): Promise<{ values: Raw; warnings: ValueWarning[]; recipe: Recipe }> {
     const recipe = await this.recipeOf({ domain, path });
+    const slots = recipe.ingredients.filter((item) => item.field === FIELD_KIND.slot);
     const clean = cleanValues({
       values,
       keys: recipe.ingredients.map((item) => item.key),
-      slotKeys: recipe.ingredients
-        .filter((item) => item.field === FIELD_KIND.slot)
+      slotKeys: slots.map((item) => item.key),
+      conditionKeys: slots
+        .filter((item) => item.selector.kind === "condition")
         .map((item) => item.key),
     });
 

@@ -1,11 +1,11 @@
-import type { BlockChip, ChipEdit, ConfigPath, DisplayBlock } from "@/types/editor";
+import type { BlockChip, ChipEdit, ConfigPath, DisplayBlock, TriggerIdUse } from "@/types/editor";
 import { asList } from "@/utils/list";
 import { isRecord } from "@/utils/record";
 
 import { parsePath } from "../configPath";
 import { flatTriggers } from "../flatTriggers";
 import { shortText } from "../foldState";
-import { readsId, readsTriggerId, templatesOf } from "../ownTriggerIds";
+import { readsId, readsTriggerId } from "../ownTriggerIds";
 import type { FlowTexts } from "./context";
 
 /**
@@ -26,7 +26,9 @@ export type TriggerIdTexts = {
   /** Why "Entfernen" is grey: „Wird von 1 Bedingung „Ausgelöst durch“ benutzt.“ */
   usedBy: (count: number) => string;
   /** A formula reads the ID: there it stays as it is. */
-  formulaKeeps: (id: string) => string;
+  formulaKeeps: (ids: string[]) => string;
+  /** „Die Vorgabe von „Danach“ fragt nach dieser ID.“: conditions shown nowhere in the flow. */
+  inDefaults: (places: string[]) => string;
 };
 
 /** HA's condition "Ausgelöst durch". */
@@ -79,33 +81,55 @@ export function triggerEntries(triggers: readonly DisplayBlock[]): TriggerEntry[
   });
 }
 
-/** Every "Ausgelöst durch" of these blocks, at any depth, with its place and what it asks for. */
-export function triggerConditionsIn(
-  blocks: readonly DisplayBlock[],
-): { path: ConfigPath; value: unknown }[] {
-  const found: { path: ConfigPath; value: unknown }[] = [];
+/** One "Ausgelöst durch": its place and what it asks for. */
+type TriggerAsk = { path: ConfigPath; value: unknown };
+
+function asksIn(config: unknown, start: ConfigPath): TriggerAsk[] {
+  const found: TriggerAsk[] = [];
   const visit = (value: unknown, path: ConfigPath): void => {
     if (Array.isArray(value)) value.forEach((item, index) => visit(item, [...path, index]));
     if (!isRecord(value)) return;
     if (isTriggerCondition(value)) found.push({ path, value: value.id });
     for (const [key, item] of Object.entries(value)) visit(item, [...path, key]);
   };
-  for (const block of blocks) visit(block.raw, parsePath(block.id));
+  visit(config, start);
 
   return found;
 }
 
+/** Every "Ausgelöst durch" of these blocks, at any depth, with its place and what it asks for. */
+export const triggerConditionsIn = (blocks: readonly DisplayBlock[]): TriggerAsk[] =>
+  blocks.flatMap((block) => asksIn(block.raw, parsePath(block.id)));
+
+/**
+ * Every "Ausgelöst durch" in the defaults of a blueprint's places, by the place's name: shown
+ * nowhere in the flow, but left asking for an ID that is gone its steps would never run (Session
+ * 108, finding 4).
+ */
+export const asksInDefaults = (use?: TriggerIdUse): { name: string; value: unknown }[] =>
+  (use?.defaults ?? []).flatMap(({ name, value }) =>
+    asksIn(value, []).map((ask) => ({ name, value: ask.value })),
+  );
+
 type Parts = { triggers: DisplayBlock[]; conditions: DisplayBlock[]; actions: DisplayBlock[] };
 
 /** The flow's blocks with the IDs of its triggers shown (see above). */
-export function withTriggerIds({ parts, texts }: { parts: Parts; texts: FlowTexts }): Parts {
+export function withTriggerIds({
+  parts,
+  texts,
+  use,
+}: {
+  parts: Parts;
+  texts: FlowTexts;
+  use: TriggerIdUse;
+}): Parts {
   const words = texts.triggerIds;
   if (!words) return parts;
   const entries = triggerEntries(parts.triggers);
   const asks = triggerConditionsIn([...parts.conditions, ...parts.actions]);
-  const templates = templatesOf([...parts.conditions, ...parts.actions].map((item) => item.raw));
+  const inDefaults = asksInDefaults(use);
   const label = texts.labels[ID_FIELD] ?? ID_FIELD;
-  const context = { entries, asks, templates, words, label };
+  const context = { entries, asks, inDefaults, formulas: use.formulas, words, label };
   const byPath = new Map(entries.map((entry) => [entry.block.id, entry]));
 
   const trigger = (block: DisplayBlock): DisplayBlock => {
@@ -138,8 +162,9 @@ function branchOf<Branch extends { blocks: DisplayBlock[] }>(
 
 type IdContext = {
   entries: TriggerEntry[];
-  asks: { path: ConfigPath; value: unknown }[];
-  templates: string[];
+  asks: TriggerAsk[];
+  inDefaults: { name: string; value: unknown }[];
+  formulas: string[];
   words: TriggerIdTexts;
   label: string;
 };
@@ -161,12 +186,18 @@ function withId({
 
   const { id } = entry;
   if (id === null) return block;
-  const users = context.asks.filter((ask) => askedOf(ask.value).includes(id)).length;
+  const isAsking = ({ value }: { value: unknown }): boolean => askedOf(value).includes(id);
+  const places = context.inDefaults.filter(isAsking).map(({ name }) => name);
+  const users = context.asks.filter(isAsking).length + places.length;
   // A number ("0") stands in too many formulas to count where one names it
-  const { templates } = context;
+  const { formulas: templates } = context;
   const isRead = entry.ownId === null ? templates.some(readsId) : readsTriggerId({ templates, id });
   // Formulas are never rewritten (review K1): the line says so before the change
-  const notes = [users > 0 ? words.follow(users) : "", isRead ? words.formulaKeeps(id) : ""];
+  const notes = [
+    users > 0 ? words.follow(users) : "",
+    places.length > 0 ? words.inDefaults([...new Set(places)]) : "",
+    isRead ? words.formulaKeeps([id]) : "",
+  ];
   const edit: ChipEdit = {
     path: [...entry.path, ID_FIELD],
     title: label,

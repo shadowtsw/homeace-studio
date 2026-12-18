@@ -16,9 +16,9 @@
         :placeholder="t('flow.triggerId.other')"
         :aria-label="t('flow.triggerId.other')"
         data-trigger-id-other
-        @keydown.enter.prevent="addTyped"
+        @keydown.enter.prevent="emit('enter')"
       />
-      <button type="button" class="btn" :disabled="typed.trim() === ''" @click="addTyped">
+      <button type="button" class="btn" :disabled="typed.trim() === ''" @click="emit('add')">
         {{ t("flow.edit.addValue") }}
       </button>
     </div>
@@ -26,15 +26,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type { ChoiceOption } from "@/types/editor";
 
 import ChoiceList from "./ChoiceList.vue";
-
-/** The list gets a search field from this length on, as the other lists of the chip editor. */
-const SEARCH_FROM = 8;
+import { SEARCH_FROM } from "./choiceSearch";
 
 /**
  * "Ausgelöst durch" (0.17.0, G2): the flow's triggers by their sentences, several at once, each
@@ -46,10 +44,17 @@ const props = defineProps<{
   selected: string[];
 }>();
 
-const emit = defineEmits<{ pick: [value: string] }>();
+const emit = defineEmits<{
+  pick: [value: string];
+  add: [];
+  /** Enter in the field: adds what is there, or applies when nothing is. */
+  enter: [];
+}>();
+
+/** Another ID being typed; what still stands here counts on "Übernehmen" (Session 108, finding 1). */
+const typed = defineModel<string>("typed", { required: true });
 
 const { t } = useI18n();
-const typed = ref("");
 
 const shown = computed((): ChoiceOption[] => {
   const known = new Set(props.options.map((option) => option.value));
@@ -59,12 +64,6 @@ const shown = computed((): ChoiceOption[] => {
 
   return [...props.options, ...others];
 });
-
-function addTyped(): void {
-  const id = typed.value.trim();
-  typed.value = "";
-  if (id !== "" && !props.selected.includes(id)) emit("pick", id);
-}
 </script>
 
 <style scoped>

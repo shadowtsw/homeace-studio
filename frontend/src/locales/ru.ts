@@ -505,6 +505,7 @@ const ru: MessageSchema = {
       quoted: "«{text}»",
       has: "ID «{id}»",
       gets: "получит ID «{id}»",
+      place: "Триггеры в этом месте каждый выбирает сам, поэтому ID здесь ему дать нельзя.",
       other: "Другой ID …",
       orphan: "Ни у одного триггера нет этого ID",
       none: "Ни у одного триггера нет ID «{id}»",
@@ -512,7 +513,12 @@ const ru: MessageSchema = {
         "{count} условие «Сработал триггер» обновится вместе с ним. | {count} условия «Сработал триггер» обновятся вместе с ним. | {count} условий «Сработал триггер» обновятся вместе с ним.",
       usedBy:
         "Используется в {count} условии «Сработал триггер». | Используется в {count} условиях «Сработал триггер». | Используется в {count} условиях «Сработал триггер».",
-      formulaKeeps: "ID читает формула: там «{id}» останется как есть.",
+      formulaKeeps:
+        "ID читает формула: там {ids} останется как есть. | ID читает формула: там {ids} останутся как есть. | ID читает формула: там {ids} останутся как есть.",
+      inDefaults:
+        "Этот ID нужен в значении по умолчанию {names}. | Этот ID нужен в значениях по умолчанию {names}. | Этот ID нужен в значениях по умолчанию {names}.",
+      taken:
+        "Такой ID уже есть у {names}. Условия тогда действуют для обоих. | Такой ID уже есть у {names}. Условия тогда действуют для всех. | Такой ID уже есть у {names}. Условия тогда действуют для всех.",
     },
     /** What no click replaces, and why (0.17.0, G3): formulas, ingredients, short forms. */
     kept: {
@@ -685,6 +691,8 @@ const ru: MessageSchema = {
     templateActionHint:
       "Только чтение: какое это действие, становится известно только при выполнении.",
     deviceHint: "Только чтение: блоки устройств меняются в Home Assistant.",
+    deviceTriggerHint:
+      "Только чтение: блоки устройств меняются в Home Assistant. Здесь задаётся только ID.",
     /** HA's own words (frontend: ui.panel.config.automation.editor.unknown_entity) */
     unknownEntity: "неизвестный объект",
     editHint:
@@ -2338,6 +2346,7 @@ const ru: MessageSchema = {
         showEverywhere: "Показать везде",
         others: "На самом деле не подходит",
         showOthers: "Показать и то, что не подходит",
+        othersWhyPlain: "Home Assistant не считает эти подходящими, но выбрать их всё равно можно.",
         othersWhy: "Нужно: {word}. Home Assistant ведёт эти иначе, но выбрать их всё равно можно.",
         othersWhyMany:
           "Нужно: {word}. Home Assistant ведёт эти иначе, но выбрать их всё равно можно.",
@@ -2752,6 +2761,10 @@ const ru: MessageSchema = {
       weather: "прогнозы погоды",
       remote: "пульты",
       entity: "сущности",
+      device: "устройства",
+      area: "пространства",
+      floor: "этажи",
+      label: "метки",
     },
     thingCount: {
       binary_sensor:

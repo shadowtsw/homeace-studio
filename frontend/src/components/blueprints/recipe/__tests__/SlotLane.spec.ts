@@ -41,13 +41,23 @@ const recipe = {
   },
 } as unknown as Recipe;
 
+const onlyIf = {
+  ...after,
+  key: "only_if",
+  name: "Nur wenn",
+  selector: { kind: "condition", options: {} },
+} as unknown as Ingredient;
+
+const FORMULA = "{{ is_state('sun.sun', 'above_horizon') }} ";
+const night = { condition: "state", entity_id: "input_boolean.night", state: "off" };
+
 const notify = { action: "notify.notify", data: { message: "Hallo" } };
 const delay = { delay: { seconds: 5 } };
 
-function setup(values: Record<string, unknown>) {
+function setup(values: Record<string, unknown>, shown: Recipe = recipe) {
   return mount(RecipeView, {
     props: {
-      recipe,
+      recipe: shown,
       flowId: "fill:automation:homeace/door.yaml",
       isTechnicalDetailsVisible: false,
       values,
@@ -124,6 +134,56 @@ describe("own steps in a place while filling in (0.17 point 6)", () => {
       action: "scene.turn_on",
       target: { entity_id: "scene.cosy" },
     });
+  });
+
+  it("shows a formula as text among own conditions and saves it unchanged (Session 110)", async () => {
+    const withConditions = {
+      ...recipe,
+      ingredients: [onlyIf, after],
+      flow: { ...recipe.flow, conditions: [{ "!input": "only_if" }] },
+    } as unknown as Recipe;
+    const wrapper = setup({ only_if: [night, FORMULA] }, withConditions);
+    await flushPromises();
+
+    const lane = wrapper.get("[data-input='only_if'] [data-slot-lane]");
+    expect(lane.findAll(".flow-block")).toHaveLength(2);
+    expect(lane.text()).toContain("is_state('sun.sun', 'above_horizon')");
+    expect(wrapper.get("[data-input='only_if']").text()).toContain("Nur wenn");
+
+    // Its menu says why two lines are grey, as in a flow (Session 107)
+    const [first, formula] = lane.findAll(".flow-block__menu");
+    await formula!.trigger("click");
+    await flushPromises();
+    const lines = () => [
+      ...document.body.querySelectorAll<HTMLButtonElement>("button, [role='option']"),
+    ];
+    const line = (text: string) => lines().find((item) => item.textContent?.includes(text));
+    expect(line("Deaktivieren")?.disabled).toBe(true);
+    expect(line("Beschreibung")?.disabled).toBe(true);
+    expect(line("Deaktivieren")?.textContent).toContain(de.flow.kept.shortForm);
+    await formula!.trigger("click");
+    await flushPromises();
+
+    // Deleting the other condition leaves the text as it was, blanks included
+    await first!.trigger("click");
+    await flushPromises();
+    line("Löschen")?.click();
+    await flushPromises();
+    expect(wrapper.emitted("set-value")).toEqual([["only_if", [FORMULA]]]);
+  });
+
+  it("names what a place for conditions runs when it is left empty, a formula too", async () => {
+    const filled = { ...onlyIf, default: [FORMULA, night] } as unknown as Ingredient;
+    const wrapper = setup({}, {
+      ...recipe,
+      ingredients: [filled],
+      flow: { ...recipe.flow, conditions: [{ "!input": "only_if" }], actions: [] },
+    } as unknown as Recipe);
+    await flushPromises();
+
+    const text = wrapper.text();
+    expect(text).toContain("Leer gelassen: „Template“, „");
+    expect(text).not.toContain("Unbekannt");
   });
 
   it("forgets the place when it goes", async () => {

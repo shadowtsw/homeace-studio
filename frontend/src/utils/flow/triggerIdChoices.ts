@@ -1,3 +1,4 @@
+import { ENTITY_ID } from "@/core/entityId";
 import type {
   ChoiceOption,
   ConfigPath,
@@ -13,10 +14,12 @@ import { freeTriggerId, ownTriggerId } from "./ownTriggerIds";
 import { fieldsOf } from "./toDisplayFlow/optionsPlace";
 import {
   askedOf,
+  asksInDefaults,
   triggerConditionsIn,
   triggerEntries,
   type TriggerEntry,
 } from "./toDisplayFlow/triggerIds";
+import { askedAfter, type TriggerIdRename } from "./triggerIdRename";
 import { isTemplate } from "./valueEditors";
 
 /**
@@ -37,6 +40,8 @@ export type TriggerIdChoiceTexts = {
   gets: (id: string) => string;
   /** Said of a trigger that is switched off. */
   disabled: string;
+  /** Why a blueprint's place for own triggers cannot be picked. */
+  place: string;
 };
 
 /** Kinds whose value part is one field of the trigger, as HA writes it. */
@@ -46,6 +51,9 @@ const VALUE_FIELD: Record<string, string> = {
   sun: "event",
   homeassistant: "event",
   zone: "event",
+  calendar: "event",
+  geo_location: "event",
+  persistent_notification: "update_type",
   event: "event_type",
   device: "type",
 };
@@ -68,8 +76,8 @@ function valuePart(raw: Record<string, unknown>, kind: string): string | null {
   if (kind === "numeric_state") {
     const limits = LIMITS.flatMap((limit) => {
       const value = valueText(fields[limit]);
-      // A limit given by an entity says nothing short
-      return value === null || value.includes(KIND_SEPARATOR) ? [] : [`${limit} ${value}`];
+      // A limit given by an entity says nothing short; "20.5" is a number (Session 108, finding 8)
+      return value === null || ENTITY_ID.test(value) ? [] : [`${limit} ${value}`];
     });
     return limits.length > 0 ? limits.join(" ") : null;
   }
@@ -78,7 +86,7 @@ function valuePart(raw: Record<string, unknown>, kind: string): string | null {
   if (field) {
     const value = valueText(fields[field]);
     // A time of a helper is named by the helper already
-    return kind === "time" && value?.includes(KIND_SEPARATOR) ? null : value;
+    return kind === "time" && value !== null && ENTITY_ID.test(value) ? null : value;
   }
 
   // A kind of HA's catalog: what comes after its domain ("zone.entered" → "entered")
@@ -120,17 +128,31 @@ function idFor({ entry, nameOf }: { entry: TriggerEntry; nameOf?: TriggerIdNameO
   return value === null ? name : ownTriggerId({ name, eventType: value });
 }
 
-/** The IDs every "Ausgelöst durch" of the flow asks for. */
+/** The IDs every "Ausgelöst durch" of the flow asks for, those in a place's default too. */
 const askedInFlow = (flow: DisplayFlow): Set<string> =>
   new Set(
-    triggerConditionsIn([...flow.conditions, ...flow.actions]).flatMap((ask) => askedOf(ask.value)),
+    [
+      ...triggerConditionsIn([...flow.conditions, ...flow.actions]),
+      ...asksInDefaults(flow.triggerIdUse),
+    ].flatMap((ask) => askedOf(ask.value)),
   );
 
-type TriggerIdPick = { entry: TriggerEntry; value: string; isNew: boolean };
+type TriggerIdPick = {
+  entry: TriggerEntry;
+  value: string;
+  isNew: boolean;
+  /** A blueprint's place for own triggers: shown, never picked; its `value` is no ID. */
+  isPlace?: boolean;
+};
+
+/** Tells a place's line apart from every ID. */
+const PLACE_VALUE = "homeace_place:";
 
 /**
  * What each trigger is picked as: its ID; its number where a condition asks for that already;
- * else the ID it would get, free among every ID of the flow.
+ * else the ID it would get, free among every ID of the flow. A blueprint's place for own triggers
+ * gets none: whoever fills it picks the triggers, and an ID written at the place would go nowhere
+ * (Session 110, finding 3).
  */
 export function triggerIdPicks({
   flow,
@@ -149,6 +171,8 @@ export function triggerIdPicks({
     if (entry.ownId !== null || asked.has(entry.id)) {
       return [{ entry, value: entry.id, isNew: false }];
     }
+    const { slot } = entry.block;
+    if (slot) return [{ entry, value: PLACE_VALUE + slot, isNew: false, isPlace: true }];
     const value = freeTriggerId({ base: idFor({ entry, nameOf }), taken });
     taken.add(value);
     return [{ entry, value, isNew: true }];
@@ -165,9 +189,10 @@ export function triggerIdOptions({
   nameOf?: TriggerIdNameOf;
   texts: TriggerIdChoiceTexts;
 }): ChoiceOption[] {
-  const byValue = new Map<string, { sentences: string[]; isNew: boolean; isOff: boolean }>();
-  for (const { entry, value, isNew } of triggerIdPicks({ flow, nameOf })) {
-    const line = byValue.get(value) ?? { sentences: [], isNew, isOff: true };
+  type Line = { sentences: string[]; isNew: boolean; isOff: boolean; isPlace: boolean };
+  const byValue = new Map<string, Line>();
+  for (const { entry, value, isNew, isPlace = false } of triggerIdPicks({ flow, nameOf })) {
+    const line = byValue.get(value) ?? { sentences: [], isNew, isOff: true, isPlace };
     line.sentences.push(entry.sentence);
     line.isOff &&= entry.block.isDisabled;
     byValue.set(value, line);
@@ -177,10 +202,13 @@ export function triggerIdOptions({
     value,
     // Triggers that share an ID are picked together, as HA asks for them together
     label: line.sentences.join(" / "),
-    sub: [line.isNew ? texts.gets(value) : texts.has(value), line.isOff ? texts.disabled : ""]
-      .filter(Boolean)
-      .join(" · "),
+    sub: line.isPlace
+      ? texts.place
+      : [line.isNew ? texts.gets(value) : texts.has(value), line.isOff ? texts.disabled : ""]
+          .filter(Boolean)
+          .join(" · "),
     isSubPlain: true,
+    isDisabled: line.isPlace,
   }));
 }
 
@@ -225,8 +253,9 @@ export function triggerIdChanges({
 }
 
 /**
- * Every "Ausgelöst durch" that asked for the old ID asks for the new one. Where another trigger
- * keeps the old ID, the condition asks for both, so it still lets the same triggers through.
+ * Every "Ausgelöst durch" shown that asked for the old ID asks for the new one. Where another
+ * trigger keeps the old ID, the condition asks for both, so it still lets the same triggers through.
+ * Those in the default of a blueprint's place follow with the ID itself (`placeTriggerIds.ts`).
  */
 function followingConditions({
   flow,
@@ -243,18 +272,12 @@ function followingConditions({
   const isShared = triggerEntries(flow.triggers).some(
     (entry) => entry.id === from && entry.path.join(KIND_SEPARATOR) !== place,
   );
-  const isOld = (id: unknown): boolean =>
-    (typeof id === "string" || typeof id === "number") && String(id) === from;
+  const rename: TriggerIdRename = { from, to, isShared };
 
   return triggerConditionsIn([...flow.conditions, ...flow.actions]).flatMap(
     ({ path, value }): FlowChange[] => {
-      const ids = asList(value);
-      if (!ids.some(isOld)) return [];
-      const replaced = isShared ? [...ids, to] : ids.map((id) => (isOld(id) ? to : id));
-      const next = [...new Set(replaced)];
-      const isList = Array.isArray(value) || next.length > 1;
-
-      return [{ type: "set", path: [...path, "id"], value: isList ? next : next[0] }];
+      const next = askedAfter({ value, rename });
+      return next === value ? [] : [{ type: "set", path: [...path, "id"], value: next }];
     },
   );
 }

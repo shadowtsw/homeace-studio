@@ -46,12 +46,14 @@ import { markedFlow, markOf, targetKeysOf, unmarkedFlow } from "@/utils/blueprin
 import { FLOW_OP, opOf, type FlowOp } from "@/utils/blueprints/flowOps";
 import { followPlaces, followSet, isMissingIn } from "@/utils/blueprints/followPlaces";
 import { forSaving } from "@/utils/blueprints/forSaving";
+import * as placeIds from "@/utils/blueprints/placeTriggerIds";
 import { reopenPaths } from "@/utils/blueprints/reopenPlace";
 import { sameNameWords } from "@/utils/blueprints/sameNameWords";
 import { slotValues } from "@/utils/blueprints/slotValues";
 import * as ownValue from "@/utils/blueprints/ownValueAt";
 import { thingIdOf, thingName, thingNames } from "@/utils/blueprints/thingNames";
 import type { FixedPlace } from "@/utils/blueprints/ownPlaces";
+import { parsePath } from "@/utils/flow/configPath";
 import { applyFlowChange } from "@/utils/flow/flowChanges";
 import { plainCopy } from "@/utils/plainCopy";
 import { i18n } from "@/i18n";
@@ -103,6 +105,8 @@ export type FreshDraft = OwnDraft & {
   originFlow: Raw;
   /** Where each value of the flow stood in `originFlow`; follows the steps (counter-review G14). */
   origins: Record<string, string>;
+  /** Trigger IDs renamed since (Session 108, finding 4): its own steps still ask for the old ones. */
+  idRenames: placeIds.TriggerIdRename[];
   /**
    * The automation's value per key, the only source for switching over: things, opened fixed values
    * as the automation has them, places for own steps with its steps (0.17-Fund 15).
@@ -226,6 +230,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
         from: { entityId, name: recipe.name || entityId, domain },
         originFlow: plainCopy(plain.flow),
         origins: ownValue.originsOf(recipe.flow),
+        idRenames: [],
         thingValues: made.values,
         skipped: made.skipped.map(nameOf),
         savedAs: null,
@@ -343,7 +348,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
    * place went leave the recipe. Answers those that left.
    */
   function changeFlow(draft: OwnDraft, change: FlowChange): Ingredient[] {
-    if (change.type === "set" && isModePath(change.path)) {
+    if (change.type === "set" && change.path.join(".") === "mode") {
       setRunMode(draft, String(change.value));
       return [];
     }
@@ -357,6 +362,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     draft.ops = [...draft.ops, opOf(change)];
     // A missing fixed value stays on its step when steps move (review 16.12., 2); a set moves none
     if (change.type !== "set") return followPlaces(draft, apply) ?? [];
+    const { recipe: was } = draft;
     const done = apply(plainCopy(draft.recipe));
     const path = change.path.join(".");
     // A value in a new form keeps its step's place in the automation (G14 review, H1)
@@ -364,6 +370,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
       ownValue.keepPlaceOnSet(fresh.value, { path, flow: done.recipe.flow });
     draft.recipe = done.recipe;
     followSet(draft, { path, value: change.value });
+    placeIds.followTriggerId(draft, { was, change });
     return done.out;
   }
 
@@ -421,7 +428,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
   function unmakeSlotAt(
     draft: OwnDraft,
     { listPath, index }: { listPath: ConfigPath; index: number },
-  ): { key: string; steps: Raw[] } | null {
+  ): { key: string; steps: unknown[] } | null {
     const before = keysInUse(draft.recipe);
     const change = followPlaces(draft, (recipe, restore) => {
       const back = unmakeSlot(recipe, { listPath: listPath.join("."), index });
@@ -440,7 +447,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
 
   /** "Welche Zutat?": a place of a step takes an ingredient of the recipe. */
   function useIngredientAt(draft: OwnDraft, { path, key }: { path: string; key: string }): void {
-    const parts = splitPath(path);
+    const parts = parsePath(path);
     const recipe = plainCopy(draft.recipe);
     // A target ingredient at an entity of a target takes the whole target, as blueprints write it;
     // an entity ingredient goes in place of the entity (`target: { entity_id: !input … }`)
@@ -611,11 +618,3 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     adoptValues: ownValue.adoptValuesOf,
   };
 });
-
-function isModePath(path: readonly (string | number)[]): boolean {
-  return path.length === 1 && path[0] === "mode";
-}
-
-function splitPath(path: string): (string | number)[] {
-  return path.split(".").map((part) => (/^\d+$/.test(part) ? Number(part) : part));
-}

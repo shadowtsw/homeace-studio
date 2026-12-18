@@ -77,6 +77,25 @@ describe("selectorWordKey", () => {
     );
   });
 
+  it("names several devices, areas, floors or labels in the plural (Session 108, finding 9)", () => {
+    const several = (kind: string) => textOf(selectorWordKey(ingredient(kind, { multiple: true })));
+
+    expect(["device", "area", "floor", "label"].map(several)).toEqual([
+      "Geräte",
+      "Bereiche",
+      "Stockwerke",
+      "Labels",
+    ]);
+    expect(textOf(selectorWordKey(ingredient("device", {})))).toBe("ein Gerät");
+    expect(textOf(selectorWordKey(ingredient("target", {})))).toBe(
+      "Entitäten, Geräte oder Bereiche",
+    );
+    // A domain without a word of its own is no kind to name
+    expect(selectorWordKey(ingredient("entity", { domain: "constructor", multiple: true }))).toBe(
+      "blueprints.things.entity",
+    );
+  });
+
   it("keeps the plain word for several domains, unknown domains and no filter", () => {
     expect(selectorWordKey(ingredient("entity", { filter: { domain: ["light", "switch"] } }))).toBe(
       "blueprints.selector.entity",
@@ -113,5 +132,20 @@ describe("valueText", () => {
 
     expect(shown({})).toBe("");
     expect(shown({})).toBe(shown(undefined));
+  });
+
+  it("counts a formula as text as a step of its place (Session 110, finding 1)", () => {
+    const place = { ...ingredient("condition", {}), field: FIELD_KIND.slot } as Ingredient;
+    const shown = (value: unknown) =>
+      valueText({
+        ingredient: place,
+        value,
+        entityNames: {},
+        texts: {} as FlowTexts,
+        ownSteps: (count) => `${count} Schritte`,
+      });
+
+    expect(shown([{ condition: "state" }, "{{ a }}"])).toBe("2 Schritte");
+    expect(shown("{{ a }}")).toBe("1 Schritte");
   });
 });

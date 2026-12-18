@@ -508,6 +508,8 @@ const es: MessageSchema = {
       quoted: "«{text}»",
       has: "ID «{id}»",
       gets: "recibe el ID «{id}»",
+      place:
+        "Cada uno elige los desencadenantes de este lugar, por eso aquí no puede recibir un ID.",
       other: "Otro ID …",
       orphan: "Ningún desencadenante tiene este ID",
       none: "Ningún desencadenante tiene el ID «{id}»",
@@ -515,7 +517,12 @@ const es: MessageSchema = {
         "1 condición «Desencadenado por» lo sigue. | {count} condiciones «Desencadenado por» lo siguen.",
       usedBy:
         "Lo usa 1 condición «Desencadenado por». | Lo usan {count} condiciones «Desencadenado por».",
-      formulaKeeps: "Una fórmula lee el ID: allí «{id}» se queda como está.",
+      formulaKeeps:
+        "Una fórmula lee el ID: allí {ids} se queda como está. | Una fórmula lee los ID: allí {ids} se quedan como están.",
+      inDefaults:
+        "El valor predeterminado de {names} pregunta por este ID. | Los valores predeterminados de {names} preguntan por este ID.",
+      taken:
+        "{names} ya tiene este ID. Las condiciones valen entonces para ambos. | {names} ya tienen este ID. Las condiciones valen entonces para todos.",
     },
     /** What no click replaces, and why (0.17.0, G3): formulas, ingredients, short forms. */
     kept: {
@@ -687,6 +694,8 @@ const es: MessageSchema = {
     unknownHint: "HomeAce Studio aún no conoce este bloque. Se mantiene sin cambios al guardar.",
     templateActionHint: "Solo lectura: qué acción es solo se sabe al ejecutarla.",
     deviceHint: "Solo lectura: los bloques de dispositivo se cambian en Home Assistant.",
+    deviceTriggerHint:
+      "Solo lectura: los bloques de dispositivo se cambian en Home Assistant. Aquí solo se asigna el ID.",
     /** HA's own words (frontend: ui.panel.config.automation.editor.unknown_entity) */
     unknownEntity: "Entidad desconocida",
     editHint: "Toca un valor para cambiarlo. No se guarda nada hasta que eliges “Guardar en HA”.",
@@ -2330,6 +2339,8 @@ const es: MessageSchema = {
         showEverywhere: "Mostrar en todas partes",
         others: "En realidad no encaja",
         showOthers: "Mostrar también lo que no encaja",
+        othersWhyPlain:
+          "Home Assistant no las considera adecuadas, pero puedes elegirlas igualmente.",
         othersWhy:
           "Se busca {word}. Home Assistant no las trata así, pero puedes elegirlas igualmente.",
         othersWhyMany:
@@ -2746,6 +2757,10 @@ const es: MessageSchema = {
       weather: "pronósticos del tiempo",
       remote: "mandos a distancia",
       entity: "entidades",
+      device: "dispositivos",
+      area: "áreas",
+      floor: "plantas",
+      label: "etiquetas",
     },
     thingCount: {
       binary_sensor: "{count} sensor de encendido/apagado | {count} sensores de encendido/apagado",

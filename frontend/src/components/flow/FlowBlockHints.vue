@@ -35,6 +35,7 @@ import { useI18n } from "vue-i18n";
 
 import { useKeptTexts } from "@/composables/flow/useKeptTexts";
 import type { DisplayBlock } from "@/types/editor";
+import { deviceHintKey } from "@/utils/flow/deviceHint";
 
 import { RECIPE_MARKS } from "../blueprints/recipe/recipeMarks";
 import EntryHaLink from "../entries/detail/EntryHaLink.vue";
@@ -71,7 +72,7 @@ const rawText = computed(() => JSON.stringify(props.block.raw, null, JSON_INDENT
 /** Why a block is only shown: where it is changed, or why it cannot be. */
 const readOnlyHints = computed((): string[] => {
   const { block } = props;
-  if (block.readOnly === "device") return [t("flow.deviceHint")];
+  if (block.readOnly === "device") return [t(deviceHintKey(block))];
   if (block.readOnly === "templateAction") return [t("flow.templateActionHint")];
   if (block.readOnly !== "wholePart") return [];
 

@@ -509,6 +509,9 @@ export default {
       /** The second line of a trigger in the choice: the ID it has, or the one it gets. */
       has: "ID „{id}“",
       gets: "bekommt die ID „{id}“",
+      /** A blueprint's place for own triggers, grey in the choice. */
+      place:
+        "Die Auslöser in diesem Platz wählt jeder selbst, darum kann er hier keine ID bekommen.",
       other: "Andere ID …",
       orphan: "Kein Auslöser hat diese ID",
       none: "Kein Auslöser hat die ID „{id}“",
@@ -516,7 +519,13 @@ export default {
         "1 Bedingung „Ausgelöst durch“ zieht mit. | {count} Bedingungen „Ausgelöst durch“ ziehen mit.",
       usedBy:
         "Wird von 1 Bedingung „Ausgelöst durch“ benutzt. | Wird von {count} Bedingungen „Ausgelöst durch“ benutzt.",
-      formulaKeeps: "Eine Formel liest die ID: dort bleibt „{id}“ stehen.",
+      formulaKeeps:
+        "Eine Formel liest die ID: dort bleibt {ids} stehen. | Eine Formel liest die IDs: dort bleiben {ids} stehen.",
+      /** Conditions in the default of a blueprint's place, shown nowhere in the flow. */
+      inDefaults:
+        "Die Vorgabe von {names} fragt nach dieser ID. | Die Vorgaben von {names} fragen nach dieser ID.",
+      taken:
+        "Diese ID hat schon {names}. Bedingungen gelten dann für beide. | Diese ID haben schon {names}. Bedingungen gelten dann für alle.",
     },
     /** What no click replaces, and why (0.17.0, G3): formulas, ingredients, short forms. */
     kept: {
@@ -690,6 +699,8 @@ export default {
       "Diesen Baustein kennt HomeAce Studio noch nicht. Er bleibt beim Speichern unverändert.",
     templateActionHint: "Nur lesen: Welche Aktion das ist, steht erst beim Ausführen fest.",
     deviceHint: "Nur lesen: Geräte-Bausteine änderst du in Home Assistant.",
+    deviceTriggerHint:
+      "Nur lesen: Geräte-Bausteine änderst du in Home Assistant. Nur die ID vergibst du hier.",
     /** HA's own words (frontend: ui.panel.config.automation.editor.unknown_entity) */
     unknownEntity: "unbekannte Entität",
     editHint:
@@ -2338,6 +2349,8 @@ export default {
         showEverywhere: "Überall zeigen",
         others: "Passt eigentlich nicht",
         showOthers: "Auch zeigen, was nicht passt",
+        othersWhyPlain:
+          "Diese hier führt Home Assistant nicht als passend, auswählen geht trotzdem.",
         othersWhy:
           "Gesucht ist {word}. Diese hier führt Home Assistant nicht so, auswählen geht trotzdem.",
         othersWhyMany:
@@ -2758,6 +2771,10 @@ export default {
       weather: "Wettervorhersagen",
       remote: "Fernbedienungen",
       entity: "Entitäten",
+      device: "Geräte",
+      area: "Bereiche",
+      floor: "Stockwerke",
+      label: "Labels",
     },
     thingCount: {
       binary_sensor: "{count} Sensor mit an/aus | {count} Sensoren mit an/aus",

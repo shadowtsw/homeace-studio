@@ -12,6 +12,7 @@ import {
   type Raw,
 } from "@/core/blueprints/import/tree";
 import { canCarryMark, isInDefault } from "@/utils/blueprints/followPlaces";
+import { renamedSteps, type TriggerIdRename } from "@/utils/flow/triggerIdRename";
 import { plainCopy } from "@/utils/plainCopy";
 
 /**
@@ -33,6 +34,8 @@ export type OwnSource = {
   thingValues: Raw;
   /** Ingredients made fixed again, by key: their places now. */
   was?: Record<string, { paths: readonly string[] }>;
+  /** Trigger IDs renamed on page B: the automation's own steps still ask for the old ones. */
+  idRenames?: TriggerIdRename[];
 };
 
 /** Every value of a new draft's flow that can follow its step, at its own place. */
@@ -198,7 +201,8 @@ export function ownAdoptCheck<D extends OwnSource & { recipe: Recipe }>(
  * value at a place of the automation is the automation's again. A step that lost its place (all
  * its plain values were ingredients) has it only where an ingredient made fixed again kept the
  * automation's value (G14 review, H6). An `!input` and a formula stay for `slotValues`; a step of
- * page B stays as it is. Null when no step leaves.
+ * page B stays as it is. "Ausgelöst durch" asks for the trigger IDs of now (Session 108, finding 4).
+ * Null when no step leaves.
  */
 export function ownStepsAt(
   draft: OwnSource,
@@ -227,7 +231,10 @@ export function ownStepsAt(
       Object.entries(node).map(([key, item]) => [key, own(item, join(path, key))]),
     );
   };
-  return list.slice(from, from + count).map((step, index) => own(step, join(at, from + index)));
+  return list
+    .slice(from, from + count)
+    .map((step, index) => own(step, join(at, from + index)))
+    .map((step) => (draft.idRenames ?? []).reduce(renamedSteps, step));
 }
 
 /**

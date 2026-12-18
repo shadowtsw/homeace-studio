@@ -499,12 +499,18 @@ const en: MessageSchema = {
       quoted: "“{text}”",
       has: "ID “{id}”",
       gets: "gets the ID “{id}”",
+      place: "Everyone picks the triggers in this place themselves, so it cannot get an ID here.",
       other: "Other ID …",
       orphan: "No trigger has this ID",
       none: "No trigger has the ID “{id}”",
       follow: "1 “Triggered by” condition follows. | {count} “Triggered by” conditions follow.",
       usedBy: "Used by 1 “Triggered by” condition. | Used by {count} “Triggered by” conditions.",
-      formulaKeeps: "A formula reads the ID: there “{id}” stays as it is.",
+      formulaKeeps:
+        "A formula reads the ID: there {ids} stays as it is. | A formula reads the IDs: there {ids} stay as they are.",
+      inDefaults:
+        "The default of {names} asks for this ID. | The defaults of {names} ask for this ID.",
+      taken:
+        "{names} already has this ID. Conditions then apply to both. | {names} already have this ID. Conditions then apply to all of them.",
     },
     /** What no click replaces, and why (0.17.0, G3): formulas, ingredients, short forms. */
     kept: {
@@ -674,6 +680,8 @@ const en: MessageSchema = {
     unknownHint: "HomeAce Studio does not know this block yet. It stays unchanged when saving.",
     templateActionHint: "Read-only: which action this is is known only when it runs.",
     deviceHint: "Read-only: device blocks are changed in Home Assistant.",
+    deviceTriggerHint:
+      "Read-only: device blocks are changed in Home Assistant. Only the ID is given here.",
     /** HA's own words (frontend: ui.panel.config.automation.editor.unknown_entity) */
     unknownEntity: "unknown entity",
     editHint: "Tap a value to change it. Nothing is saved until you choose “Save to HA”.",
@@ -2306,6 +2314,8 @@ const en: MessageSchema = {
         showEverywhere: "Show everywhere",
         others: "Does not really fit",
         showOthers: "Also show what does not fit",
+        othersWhyPlain:
+          "Home Assistant does not list these as fitting, but you can still pick them.",
         othersWhy:
           "Looking for {word}. Home Assistant does not list these that way, but you can still pick them.",
         othersWhyMany:
@@ -2719,6 +2729,10 @@ const en: MessageSchema = {
       weather: "weather forecasts",
       remote: "remotes",
       entity: "entities",
+      device: "devices",
+      area: "areas",
+      floor: "floors",
+      label: "labels",
     },
     thingCount: {
       binary_sensor: "{count} on/off sensor | {count} on/off sensors",

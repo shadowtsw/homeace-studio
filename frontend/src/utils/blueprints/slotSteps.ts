@@ -1,7 +1,7 @@
+import { listOfSteps } from "@/core/blueprints/recipe/placeSteps";
 import type { Ingredient } from "@/core/blueprints/recipe/recipe";
 import type { DisplayBlock, FlowChange } from "@/types/editor";
 import { applyFlowChange } from "@/utils/flow/flowChanges";
-import { isRecord } from "@/utils/record";
 import { plainCopy } from "@/utils/plainCopy";
 
 /**
@@ -23,15 +23,12 @@ export function slotListKey(ingredient: Pick<Ingredient, "selector">): SlotListK
   return LIST_OF_SELECTOR[ingredient.selector.kind] ?? null;
 }
 
-/** The steps of a value as a list: HA takes one step alone, too; anything else holds none. */
-export function stepsOf(value: unknown): Record<string, unknown>[] {
-  if (Array.isArray(value)) return value.filter(isRecord);
-  return isRecord(value) ? [value] : [];
-}
-
-/** The editor's config for a place: its steps under the list key. */
+/**
+ * The editor's config for a place: its steps under the list key. A step that is no mapping stays
+ * in it (a formula as text among conditions), so a change elsewhere in the place saves it as it was.
+ */
 export function laneConfig(listKey: SlotListKey, value: unknown): Record<string, unknown> {
-  return { [listKey]: stepsOf(value) };
+  return { [listKey]: listOfSteps(value) };
 }
 
 /**
@@ -46,9 +43,9 @@ export function applyStepChange({
   listKey: SlotListKey;
   value: unknown;
   change: FlowChange;
-}): Record<string, unknown>[] | undefined {
+}): unknown[] | undefined {
   const config = applyFlowChange({ config: laneConfig(listKey, value), change: plainCopy(change) });
-  const steps = stepsOf(config[listKey]);
+  const steps = listOfSteps(config[listKey]);
   return steps.length > 0 ? plainCopy(steps) : undefined;
 }
 

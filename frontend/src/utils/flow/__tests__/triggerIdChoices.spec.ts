@@ -14,18 +14,26 @@ const texts = {
   choices: {},
   variants: {},
   entity: "Entität",
+  offset: {
+    none: "keiner",
+    before: (value: string) => `-${value}`,
+    after: (value: string) => value,
+  },
+  durationParts: {},
   triggerIds: {
     quoted: (text: string) => `„${text}“`,
     none: (id: string) => `Kein Auslöser hat die ID „${id}“`,
     follow: (count: number) => `${count} ziehen mit`,
     usedBy: (count: number) => `von ${count} benutzt`,
-    formulaKeeps: (id: string) => `Formel behält ${id}`,
+    formulaKeeps: (ids: string[]) => `Formel behält ${ids.join(", ")}`,
+    inDefaults: (places: string[]) => `Vorgabe von ${places.join(", ")}`,
   },
 } as unknown as FlowTexts;
 const choiceTexts: TriggerIdChoiceTexts = {
   has: (id) => `ID „${id}“`,
   gets: (id) => `bekommt die ID „${id}“`,
   disabled: "deaktiviert",
+  place: "Platz",
 };
 
 const MOTION = "binary_sensor.flur_bewegung";
@@ -105,6 +113,60 @@ describe("the choice of 'Ausgelöst durch' (0.17.0, G2)", () => {
         sub: "bekommt die ID „sensor.temp · above 20 below 30“",
       },
       { value: "homeassistant · start", sub: "bekommt die ID „homeassistant · start“" },
+    ]);
+  });
+
+  it("keeps the decimals of a limit, and leaves out one given by an entity (Session 108, finding 8)", () => {
+    const numeric = (limits: Config) => ({
+      trigger: "numeric_state",
+      entity_id: "sensor.temp",
+      ...limits,
+    });
+
+    expect(
+      options({
+        triggers: [
+          numeric({ above: 20.5 }),
+          numeric({ above: "21.5", below: 30 }),
+          numeric({ above: "input_number.grenze", below: "25.5" }),
+          numeric({ above: "input_number.grenze" }),
+          { trigger: "time", at: "input_datetime.wecker" },
+          { trigger: "time", at: "07:00:00.5" },
+        ],
+      }).map((option) => option.value),
+    ).toEqual([
+      "sensor.temp · above 20.5",
+      "sensor.temp · above 21.5 below 30",
+      "sensor.temp · below 25.5",
+      "sensor.temp",
+      "time",
+      "time · 07:00:00.5",
+    ]);
+  });
+
+  it("names what a calendar, a place or a notification waits for (Session 108, finding 8)", () => {
+    const calendar = (extra: Config) => ({
+      trigger: "calendar",
+      entity_id: "calendar.muell",
+      ...extra,
+    });
+
+    expect(
+      options({
+        triggers: [
+          calendar({ event: "start" }),
+          calendar({ event: "end", offset: "-00:15:00" }),
+          { trigger: "calendar", options: { entity_id: "calendar.muell", event: "end" } },
+          { trigger: "geo_location", source: "usgs", zone: "zone.home", event: "enter" },
+          { trigger: "persistent_notification", update_type: ["added"] },
+        ],
+      }).map((option) => option.value),
+    ).toEqual([
+      "calendar.muell · start",
+      "calendar.muell · end",
+      "calendar.muell · end 2",
+      expect.stringMatching(/ · enter$/),
+      "persistent_notification · added",
     ]);
   });
 

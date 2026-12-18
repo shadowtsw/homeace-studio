@@ -1,5 +1,4 @@
 import { FIELD_KIND, INPUT_TAG } from "@/core/blueprints/import/blueprintFormat";
-import { variablesIn } from "@/core/blueprints/import/formulas";
 import {
   ingredientSource,
   joinedSource,
@@ -13,16 +12,12 @@ import {
   type Recipe,
 } from "@/core/blueprints/recipe/recipe";
 import { readThingFilter } from "@/core/blueprints/import/selectors";
-import {
-  inputRef,
-  isInputRef,
-  isRecord,
-  isTemplate,
-  type Raw,
-} from "@/core/blueprints/import/tree";
+import { inputRef, isInputRef, isRecord, type Raw } from "@/core/blueprints/import/tree";
 import type { BlockChip, DisplayBlock, DisplayFlow, StateSource } from "@/types/editor";
 import { mapChips } from "@/utils/flow/quietChips";
 import { toDisplayFlow, type ToDisplayFlowOptions } from "@/utils/flow/toDisplayFlow";
+
+import { formulaInputs } from "./formulaInputs";
 
 // Where the ingredients stand in a shown flow, named here as well
 export { countBlocks, placesIn, type RecipePlace } from "./recipePlaces";
@@ -229,6 +224,7 @@ export function recipeDisplayFlow({
   const shown = toDisplayFlow({
     ...options,
     ...resolvedTexts({ texts: options, resolve }),
+    placeDefaults: recipe.ingredients.map(({ name, default: value }) => ({ name, value })),
     flow: {
       entityId: "",
       kind: recipe.domain,
@@ -331,19 +327,4 @@ function slotOf(raw: unknown): string | null {
   if (!isRecord(raw)) return null;
   const key = raw[SLOT_KEY];
   return typeof key === "string" ? key : null;
-}
-
-/** The ingredients a formula reads through their variables, in order. */
-function formulaInputs({
-  text,
-  byVariable,
-}: {
-  text: string;
-  byVariable: ReadonlyMap<string, string>;
-}): string[] {
-  if (!isTemplate(text)) return [];
-  const keys = variablesIn(text)
-    .map((name) => byVariable.get(name))
-    .filter((key): key is string => key !== undefined);
-  return [...new Set(keys)];
 }

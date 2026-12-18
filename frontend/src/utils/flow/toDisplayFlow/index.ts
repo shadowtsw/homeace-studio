@@ -1,6 +1,14 @@
-import type { DeviceWords, DisplayFlow, EditorCatalog, Flow } from "@/types/editor";
+import type {
+  DeviceWords,
+  DisplayFlow,
+  EditorCatalog,
+  Flow,
+  PlaceDefault,
+  TriggerIdUse,
+} from "@/types/editor";
 import { asRecord } from "@/utils/record";
 
+import { templatesOf } from "../ownTriggerIds";
 import type { AttributeText, StateText } from "../stateWords";
 import { actionBlocks } from "./actions";
 import {
@@ -34,6 +42,8 @@ export type ToDisplayFlowOptions = {
   attributeText?: AttributeText;
   /** HA's words of device blocks by integration; without them they read "Gerät" and their kind. */
   deviceWords?: DeviceWords;
+  /** A blueprint's defaults: their steps may ask for a trigger ID, shown nowhere in the flow. */
+  placeDefaults?: PlaceDefault[];
 };
 
 /**
@@ -51,6 +61,7 @@ export function toDisplayFlow({
   stateText = ({ state }) => state,
   attributeText = ({ attribute }) => attribute,
   deviceWords = {},
+  placeDefaults = [],
 }: ToDisplayFlowOptions): DisplayFlow {
   const config = flow.config;
   const mode = asText(config.mode) ?? DEFAULT_MODE;
@@ -90,8 +101,14 @@ export function toDisplayFlow({
   };
   // Triggers name their IDs, "Ausgelöst durch" names the triggers (0.17.0, G2); not in steps shown
   // without the triggers of their flow (a blueprint place's own steps)
-  const hasTriggers = config[triggerKey] !== undefined;
-  const parts = hasTriggers ? withTriggerIds({ parts: blocks, texts }) : blocks;
+  const use: TriggerIdUse | null =
+    config[triggerKey] === undefined
+      ? null
+      : {
+          formulas: templatesOf([config, placeDefaults.map((item) => item.value)]),
+          defaults: placeDefaults,
+        };
+  const parts = use ? withTriggerIds({ parts: blocks, texts, use }) : blocks;
 
   return {
     mode,
@@ -101,5 +118,6 @@ export function toDisplayFlow({
       conditions: addTarget({ section: "condition", path: conditionKey }),
       actions: addTarget({ section: "action", path: actionKey }),
     },
+    ...(use ? { triggerIdUse: use } : {}),
   };
 }

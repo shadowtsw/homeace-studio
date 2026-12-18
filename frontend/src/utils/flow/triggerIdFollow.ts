@@ -15,6 +15,7 @@ import {
   templatesOf,
 } from "./ownTriggerIds";
 import { flatTriggerConfigs } from "./toDisplayFlow/triggers";
+import { TRIGGER_KEYS } from "./triggerCopy";
 import { isTemplate } from "./valueEditors";
 
 type Config = Record<string, unknown>;
@@ -30,9 +31,6 @@ export type EventDevices = {
   keysOf: (entityId: string) => readonly string[] | null;
 };
 type TriggerIdNameOf = EventDevices["nameOf"];
-
-/** The keys HA takes for the triggers of an automation (the old one without "s" too). */
-const TRIGGER_KEYS = new Set(["triggers", "trigger"]);
 
 /** HA's condition "Ausgelöst durch": `condition: trigger`, `id` one ID or a list. */
 const TRIGGER_CONDITION = "trigger";

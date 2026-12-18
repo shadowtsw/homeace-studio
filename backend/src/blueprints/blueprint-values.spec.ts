@@ -86,6 +86,26 @@ describe("cleanValues", () => {
       }
     });
 
+    it("takes a formula as text among conditions, as HA does, and nowhere else", () => {
+      const formula = "{{ is_state('sun.sun', 'above_horizon') }} ";
+      const night = { condition: "state", entity_id: "input_boolean.night", state: "off" };
+      const conditions = (value: unknown) =>
+        cleanValues({
+          values: { wait: value },
+          keys: KEYS,
+          slotKeys: ["wait"],
+          conditionKeys: ["wait"],
+        });
+
+      for (const value of [[night, formula], [formula], formula]) {
+        expect(conditions(value)).toEqual({ isOk: true, values: { wait: value } });
+        expect(slot(value)).toMatchObject({ problem: VALUES_PROBLEM.notSteps, input: "wait" });
+      }
+      for (const value of ["sun", [night, "sun"], [formula, 3], [[formula]]]) {
+        expect(conditions(value)).toMatchObject({ problem: VALUES_PROBLEM.notSteps });
+      }
+    });
+
     it("keeps the limits and the !input check for steps", () => {
       const tagged = [{ action: "light.turn_on", target: { entity_id: { "!input": "light" } } }];
       expect(slot(tagged)).toMatchObject({ problem: VALUES_PROBLEM.notPlain });
