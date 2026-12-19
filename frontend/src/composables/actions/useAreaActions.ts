@@ -135,6 +135,22 @@ export function useAreaActions(): AreaActions {
     toasts.show({ text });
   }
 
+  /** One entry gets its own area (null: none); what HA refused with, or null when it worked. */
+  async function giveArea(options: {
+    entityId: string;
+    areaId: string | null;
+  }): Promise<{ error: unknown } | null> {
+    try {
+      await entriesStore.updateEntry({
+        entityId: options.entityId,
+        changes: { areaId: options.areaId },
+      });
+      return null;
+    } catch (error) {
+      return { error };
+    }
+  }
+
   /** Gives entries an own area (null: takes it away), as a run the rows and the area wait for. */
   function setOwnArea({
     entityIds,
@@ -167,12 +183,9 @@ export function useAreaActions(): AreaActions {
       try {
         for (const entityId of toChange) {
           const before = known.find((entry) => entry.entityId === entityId);
-          try {
-            await entriesStore.updateEntry({ entityId, changes: { areaId } });
-            if (before) back.push({ entityId, areaId: before.area?.areaId ?? null });
-          } catch (error) {
-            failed.push({ entityId, error });
-          }
+          const refused = await giveArea({ entityId, areaId });
+          if (refused) failed.push({ entityId, error: refused.error });
+          else if (before) back.push({ entityId, areaId: before.area?.areaId ?? null });
           moves.step(moveRun, 1);
         }
         // The area view reads the areas of the rows from here: they leave it when all are done
@@ -249,15 +262,14 @@ export function useAreaActions(): AreaActions {
       }));
 
       try {
-        for (const { target, ids, id: moveRun } of runs) {
-          for (const entityId of ids) {
-            try {
-              await entriesStore.updateEntry({ entityId, changes: { areaId: target } });
-            } catch (error) {
-              failed.push(error);
-            }
-            moves.step(moveRun, 1);
-          }
+        // One row after the other, each counted in the run of its area
+        const steps = runs.flatMap(({ target, ids, id }) =>
+          ids.map((entityId) => ({ entityId, target, id })),
+        );
+        for (const { entityId, target, id } of steps) {
+          const refused = await giveArea({ entityId, areaId: target });
+          if (refused) failed.push(refused.error);
+          moves.step(id, 1);
         }
         await entryAreas.load();
       } finally {

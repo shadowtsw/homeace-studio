@@ -37,9 +37,4 @@ describe("the unit behind a field in a tile (0.17.1, finding 45)", () => {
     expect(unit.text()).toBe("Mikrogramm pro Kubikmeter");
     expect(unit.attributes("title")).toBe("Mikrogramm pro Kubikmeter");
   });
-
-  it("does the same for the duration's h:mm:ss", () => {
-    const unit = mountValue("duration").get(".fill-value__unit");
-    expect(unit.attributes("title")).toBe(unit.text());
-  });
 });

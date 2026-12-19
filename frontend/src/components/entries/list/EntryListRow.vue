@@ -158,7 +158,7 @@ import { ENTRY_ACTION, ENTRY_KIND_ICON, STATE_OFF, type EntryAction } from "@/co
 import type { Entry } from "@/types/entry";
 import { DRAG_KIND, pressToDrag, useDragSession } from "@/composables/dragDrop/useDragSession";
 import { usePlainEntityDrag } from "@/composables/dragDrop/usePlainEntityDrag";
-import { useMovingHint } from "@/composables/entryList/useMovingHint";
+import { useEntryMoving } from "@/composables/entryList/useMovingHint";
 import { useBlockedReason } from "@/composables/forms/useBlockedReason";
 import { useOpenGroup } from "@/composables/groups/useOpenGroup";
 import { useCurrentStateText } from "@/composables/texts/useCurrentStateText";
@@ -234,22 +234,8 @@ const blueprintTitle = computed(() => {
 });
 /** "Ausführen" or a switch waiting for HA (stores/entriesStore.ts). */
 const pendingAction = computed(() => entriesStore.pendingActions[props.entry.entityId]);
-const movingHintOf = useMovingHint();
-/** Already in its new folder, the move still on its way; or an area being given (Fund 48). */
-const isMoving = computed(
-  () =>
-    entriesStore.pendingMoves.includes(props.entry.entityId) ||
-    movingHintOf(props.entry.entityId) !== null,
-);
-/** On its way (0.17.0, F3): not dragged or ticked again until it is there; the hint says why. */
-const movingHint = computed(() => {
-  if (!isMoving.value) return null;
-  const path = props.entry.categoryPath;
-  return (
-    movingHintOf(props.entry.entityId) ??
-    (path ? t("list.movingInto", { path }) : t("list.movingOut"))
-  );
-});
+/** On its way (0.17.0, F3; areas 0.17.1): not dragged or ticked until it is there; the hint says why. */
+const { isMoving, movingHint } = useEntryMoving(() => props.entry);
 /** The tick box while it cannot tick: dimmed, a click says why in the row (Fund 19). */
 const checkBlocked = useBlockedReason(
   () => movingHint.value ?? (props.entry.isInRegistry ? null : t("detail.notInRegistry")),

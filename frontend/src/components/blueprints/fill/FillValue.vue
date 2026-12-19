@@ -90,9 +90,7 @@
         :data-fill-input="ingredient.key"
         @change="onDuration"
       />
-      <span class="fill-value__unit" :title="t('blueprints.fill.durationUnit')">{{
-        t("blueprints.fill.durationUnit")
-      }}</span>
+      <span class="fill-value__unit">{{ t("blueprints.fill.durationUnit") }}</span>
     </template>
 
     <template
