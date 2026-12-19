@@ -299,13 +299,6 @@ defineExpose({ focusItem });
   white-space: nowrap;
   cursor: grab;
   touch-action: none;
-  /* Every item is a stack of its own, so a grip belongs to its item and neighbours do not cover it:
-     at a shared edge the item under the pointer wins, a chosen item always (0.17.1, Fund 51) */
-  z-index: 0;
-}
-
-.timeline__item:hover {
-  z-index: 1;
 }
 
 .timeline--dragging .timeline__item {
@@ -325,9 +318,7 @@ defineExpose({ focusItem });
 }
 
 /* The chosen item: full accent, its text in --on-accent (owner 10.12., dummy v81) */
-.timeline__item--chosen,
-.timeline__item--chosen:hover {
-  z-index: 2;
+.timeline__item--chosen {
   border-color: var(--accent);
   background: var(--accent);
   box-shadow: 0 0 0 2px var(--accent-soft);
@@ -377,41 +368,6 @@ defineExpose({ focusItem });
   overflow: hidden;
   text-align: center;
   pointer-events: none;
-}
-
-/* The anchors: small grips on the edge, half outside; shown on hover, focus and when chosen */
-.timeline__anchor {
-  position: absolute;
-  top: 50%;
-  z-index: 3;
-  width: 8px;
-  height: 22px;
-  margin-top: -11px;
-  border: 2px solid var(--accent);
-  border-radius: 4px;
-  background: var(--surface);
-  cursor: ew-resize;
-  opacity: 0;
-  touch-action: none;
-}
-
-.timeline__anchor--start {
-  left: -5px;
-}
-
-.timeline__anchor--end {
-  right: -5px;
-}
-
-.timeline__item:hover .timeline__anchor,
-.timeline__item:focus-visible .timeline__anchor,
-.timeline__item--chosen .timeline__anchor {
-  opacity: 1;
-}
-
-.timeline__item--group .timeline__anchor,
-.timeline__item--twin .timeline__anchor {
-  display: none;
 }
 
 /* Now: red with a small triangle at each end (owner 10.12.) */
@@ -485,3 +441,4 @@ defineExpose({ focusItem });
   font-weight: 500;
 }
 </style>
+<style scoped src="./anchorTimelineGrips.css"></style>
