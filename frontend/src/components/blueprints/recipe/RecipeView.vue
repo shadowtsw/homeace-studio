@@ -262,9 +262,6 @@ const { stepCount, isFlowShown, toggleFlow, openFlow } = useFlowSection({
   flow: displayFlow,
   pointedAt: currentBlock,
 });
-watch([marked, markedFixed], ([key, path]) => {
-  if (key || path) shownStep.value = null;
-});
 
 /**
  * "Zur Zutat machen" from the share page (0.17): the ingredient or fixed value gets its window with
@@ -327,6 +324,7 @@ const {
 // The flow editor on an own blueprint (scene E2)
 const { onFlowChange, removeNote, askThing, editFixedValue } = useRecipeFlowEdit({
   draft: () => props.draft,
+  flowId: () => props.flowId,
   recipe: () => props.recipe,
   root,
   flowView,
@@ -378,6 +376,7 @@ provide(RECIPE_MARKS, {
 });
 provide(TILE_PLACES, { has: hasPlace, jump: jumpToTile });
 provide(SLOT_STEPS, {
+  flowId: () => props.flowId,
   valueOf: (key) => props.values?.[key],
   set: (key, steps) => emit("set-value", key, steps),
   ingredientOf: (key) => byKey.value.get(key) ?? null,

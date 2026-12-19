@@ -2,10 +2,14 @@ import { defineStore } from "pinia";
 import { computed, ref, shallowRef } from "vue";
 
 import { ApiError, isChangedInHa } from "@/services/api";
-import { fetchCatalog, fetchDeviceWords, fetchFlow, saveFlow } from "@/services/editorService";
-import type { DeviceWords, EditorCatalog, Flow, FlowChange } from "@/types/editor";
+import { useDeviceWords } from "@/composables/flow/useDeviceWords";
+import { fetchCatalog, fetchFlow, saveFlow } from "@/services/editorService";
+import type { EditorCatalog, Flow, FlowChange } from "@/types/editor";
+import { configPutBack } from "@/utils/flow/putBack";
+import { dropFrom } from "@/utils/drafts";
 import { applyEditorChange, type EventDevices } from "@/utils/flow/triggerIdFollow";
 
+import { useFlowUndoStore } from "./flowUndoStore";
 import { useVersionsStore } from "./versionsStore";
 
 type Config = Record<string, unknown>;
@@ -37,10 +41,8 @@ export const SAVE_LOADING_WINDOW_MS = 30_000;
  */
 export const useEditorStore = defineStore("editor", () => {
   const catalogs = ref<Record<string, EditorCatalog>>({});
-  /** HA's words of device blocks per language and integration. */
-  const deviceWords = ref<Record<string, DeviceWords>>({});
-  /** Integrations per language whose words are loaded or on their way. */
-  const deviceWordsAsked = new Map<string, Set<string>>();
+  const { deviceWords, loadDeviceWords } = useDeviceWords();
+  const flowUndo = useFlowUndoStore();
   const flow = ref<Flow | null>(null);
   const isFlowLoading = ref(false);
   const hasFlowError = ref(false);
@@ -211,17 +213,30 @@ export const useEditorStore = defineStore("editor", () => {
 
     if (!current) return;
 
-    const draft = drafts.value[current.entityId];
+    const { entityId } = current;
+    const draft = drafts.value[entityId];
     const base = draft?.base ?? current.config;
-    const config = applyEditorChange({ config: draft?.config ?? current.config, change, devices });
+    const before = draft?.config ?? current.config;
+    const config = applyEditorChange({ config: before, change, devices });
+    keep(entityId, { base, config });
 
-    // Edited back to how it was: nothing left to save.
-    if (sameConfig(config, base)) {
-      discard();
-      return;
-    }
+    // "Rückgängig" after "Löschen" (0.17.1), also once another entry is open
+    const opened = () => (flow.value?.entityId === entityId ? flow.value.config : base);
+    const putBack = configPutBack({
+      change,
+      before,
+      after: config,
+      read: () => drafts.value[entityId]?.config ?? opened(),
+      write: (next) =>
+        keep(entityId, { base: drafts.value[entityId]?.base ?? opened(), config: next }),
+    });
+    flowUndo.changed({ flowId: entityId, change, now: config, putBack });
+  }
 
-    drafts.value = { ...drafts.value, [current.entityId]: { base, config } };
+  /** Keeps the edits of a flow; edited back to how it was, nothing is left to save. */
+  function keep(entityId: string, draft: Draft): void {
+    const rest = dropFrom(drafts.value, entityId);
+    drafts.value = sameConfig(draft.config, draft.base) ? rest : { ...rest, [entityId]: draft };
   }
 
   /** Throws away the edits of the open flow. */
@@ -229,11 +244,13 @@ export const useEditorStore = defineStore("editor", () => {
     if (flow.value) removeDraft(flow.value.entityId);
   }
 
-  /** Throws away the edits of one flow, open or not (it was deleted, so they have nowhere to go). */
+  /**
+   * The edits of one flow, open or not, are saved, thrown away, or have nowhere to go (it was
+   * deleted); "Rückgängig" of a deleted block goes with them.
+   */
   function removeDraft(entityId: string): void {
-    const rest = { ...drafts.value };
-    delete rest[entityId];
-    drafts.value = rest;
+    drafts.value = dropFrom(drafts.value, entityId);
+    flowUndo.drop(entityId);
   }
 
   /**
@@ -251,6 +268,8 @@ export const useEditorStore = defineStore("editor", () => {
     if (!entityId || !draft || !flow.value) return false;
 
     isSaving.value = true;
+    // "Rückgängig" while it is being saved would be lost with the draft
+    flowUndo.drop(entityId);
     // After the footer's note the user saves over the version it showed, on purpose
     const base = hasRemoteChange.value ? flow.value.config : draft.base;
     const before = flow.value.config;
@@ -273,38 +292,6 @@ export const useEditorStore = defineStore("editor", () => {
       return false;
     } finally {
       isSaving.value = false;
-    }
-  }
-
-  /**
-   * Loads HA's words of device blocks for these integrations, each once per language (also while a
-   * load is on its way). Without them device blocks read "Gerät" and their kind.
-   */
-  async function loadDeviceWords({
-    language,
-    domains,
-  }: {
-    language: string;
-    domains: string[];
-  }): Promise<void> {
-    const asked = deviceWordsAsked.get(language) ?? new Set<string>();
-    const missing = domains.filter((domain) => !asked.has(domain));
-
-    if (missing.length === 0) return;
-
-    missing.forEach((domain) => asked.add(domain));
-    deviceWordsAsked.set(language, asked);
-
-    try {
-      const words = await fetchDeviceWords({ language, domains: missing });
-      deviceWords.value = {
-        ...deviceWords.value,
-        [language]: { ...deviceWords.value[language], ...words },
-      };
-    } catch (error) {
-      // Asked again with the next flow that needs them
-      missing.forEach((domain) => asked.delete(domain));
-      console.error("Loading the words of device blocks failed", error);
     }
   }
 

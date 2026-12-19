@@ -87,20 +87,20 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
-const { ingredient, catalog, displayFlow, blocks, add, blockId, setSteps } = useLaneFlow({
+const { laneId, ingredient, catalog, displayFlow, blocks, add, blockId, setSteps } = useLaneFlow({
   slotKey: () => props.slotKey,
   slots: inject(SLOT_STEPS, null),
 });
 
 function onChange(change: FlowChange): void {
-  folds.follow(change);
+  // First: it keeps the folds of a deleted step for "Rückgängig"
   setSteps(change);
+  folds.follow(change);
 }
 
 // Folding and descriptions like in the flow (0.17.0, Funde 16/17), kept apart from the flow around
-const parentFolds = inject(FLOW_FOLDS, null);
 const folds = useFlowFolds({
-  flowId: computed(() => `${parentFolds?.flowId.value ?? "lane"}#${props.slotKey}`),
+  flowId: laneId,
   flow: displayFlow,
   idPrefix: laneIdPrefix(props.slotKey),
 });
@@ -108,18 +108,7 @@ const { describingId, startDescribing, describe, stopDescribing } = useBlockDesc
   send: onChange,
 });
 
-const {
-  openEdit,
-  openEditor,
-  openMenu,
-  openAddMenu,
-  openBlockMenu,
-  openTypePicker,
-  closeAndEmit,
-  close,
-  apply,
-  applyArea,
-} = useFlowPopover({
+const { openEdit, openMenu, blockMenus, closeAndEmit, close, apply, applyArea } = useFlowPopover({
   catalog,
   isTechnicalDetailsVisible: computed(() => props.isTechnicalDetailsVisible),
   onChange,
@@ -181,10 +170,7 @@ provide(
 );
 provide(FLOW_EDITING, {
   isEditable,
-  openEditor,
-  openAddMenu,
-  openBlockMenu,
-  openTypePicker,
+  ...blockMenus,
   dropHoverKey: drops.hoverKey,
   dropOpenKeys: drops.openKeys,
   pressBlock: blockDrop.press,

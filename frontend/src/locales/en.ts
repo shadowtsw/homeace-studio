@@ -722,6 +722,11 @@ const en: MessageSchema = {
       describePlaceholder: "Note briefly what happens here",
       describeTooLong: "At most {max} characters, now {count}. Enter takes it once it is shorter.",
     },
+    /** After "Löschen" of a block, an option or "Sonst" (0.17.1); the button is `toast.undo`. */
+    undo: {
+      deleted: "Deleted",
+      tooLate: "This can no longer be undone: the flow has changed since. It stays as it is now.",
+    },
     branch: {
       menuLabel: "Menu of “{name}”",
       addOption: "Option {number}",

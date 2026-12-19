@@ -208,7 +208,9 @@ describe("options and „Sonst“ of Auswählen (0.17.0, Fund 39)", () => {
     expect(lines().map((item) => item.find("span > span").text())).toEqual([de.flow.block.remove]);
     expect(line(de.flow.block.remove)?.text()).toContain("Mit 1 Baustein darin.");
     await line(de.flow.block.remove)?.trigger("click");
-    expect(changes()).toEqual([{ type: "set", path: ["actions", 0, "default"], value: undefined }]);
+    expect(changes()).toEqual([
+      { type: "set", path: ["actions", 0, "default"], value: undefined, isBranch: true },
+    ]);
 
     // The flow without it (what the page hands back after the change) offers it again
     const again = setup([{ choose: [option([SUN])] }]);
@@ -240,7 +242,9 @@ describe("„Sonst“ of Wenn / Dann (0.17.0, Fund 39)", () => {
 
     await menuOf("Sonst")?.trigger("click");
     await line(de.flow.block.remove)?.trigger("click");
-    expect(changes()).toEqual([{ type: "set", path: ["actions", 0, "else"], value: undefined }]);
+    expect(changes()).toEqual([
+      { type: "set", path: ["actions", 0, "else"], value: undefined, isBranch: true },
+    ]);
   });
 });
 

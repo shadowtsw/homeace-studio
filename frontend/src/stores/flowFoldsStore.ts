@@ -2,6 +2,8 @@ import { defineStore } from "pinia";
 
 import { usePreference } from "@/composables/usePreference";
 import { PREFERENCES } from "@/constants/preferences";
+import type { ConfigPath, FlowChange } from "@/types/editor";
+import { remapFoldedAfter } from "@/utils/flow/foldRemoved";
 import { asRecord, isRecord } from "@/utils/record";
 
 /** Entries kept at most; the one touched longest ago goes first. */
@@ -13,6 +15,9 @@ const PLACE = /^[a-z_]+(\.[a-z0-9_]+){1,60}$/;
 const MAX_PLACE_LENGTH = 400;
 
 type FoldedByFlow = Record<string, string[]>;
+
+/** The folded blocks in a part of a flow, by what follows the part's own place ("", ".then.0"). */
+export type FoldsInside = string[];
 
 /** Only well-formed places: the browser's storage may hold anything. */
 function cleanPlaces(value: unknown): string[] {
@@ -56,5 +61,30 @@ export const useFlowFoldsStore = defineStore("flowFolds", () => {
     stored.value = Object.fromEntries(kept.map(([id, places]) => [id, cleanPlaces(places)]));
   }
 
-  return { foldedOf, setFolded };
+  /** The folded blocks in a part that is about to go ("Löschen"), so "Rückgängig" folds them again. */
+  function insideOf({ flowId, path }: { flowId: string; path: ConfigPath }): FoldsInside {
+    const own = path.join(".");
+    return [...foldedOf(flowId)]
+      .filter((place) => place === own || place.startsWith(`${own}.`))
+      .map((place) => place.slice(own.length));
+  }
+
+  /** "Rückgängig" put a part back at `path`: the blocks behind it move down, its own fold again. */
+  function putBack({
+    flowId,
+    change,
+    path,
+    inside,
+  }: {
+    flowId: string;
+    change: FlowChange;
+    path: ConfigPath;
+    inside: FoldsInside;
+  }): void {
+    const places = remapFoldedAfter({ ids: foldedOf(flowId), change });
+    for (const place of inside) places.add(path.join(".") + place);
+    setFolded({ flowId, places });
+  }
+
+  return { foldedOf, setFolded, insideOf, putBack };
 });

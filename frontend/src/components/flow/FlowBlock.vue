@@ -39,15 +39,7 @@
       <span class="mdi mdi-playlist-plus" />
       <span>{{ t("blueprints.flow.slot", { name: block.title }) }}</span>
     </button>
-    <button
-      type="button"
-      class="icon-btn flow-block__menu"
-      :aria-label="t('flow.block.menuLabel')"
-      :title="t('flow.block.menuLabel')"
-      @click="(event: MouseEvent) => openMenu(event)"
-    >
-      <span class="mdi mdi-dots-vertical" />
-    </button>
+    <FlowBlockButtons :block="block" @menu="openMenu" />
   </div>
   <!-- A blueprint's place for own steps (0.17): one block that names it -->
   <button
@@ -247,16 +239,7 @@
           @open="(chip, event) => openChip({ chip, event })"
         />
       </div>
-      <button
-        v-if="editing?.isEditable.value"
-        type="button"
-        class="icon-btn flow-block__menu"
-        :aria-label="t('flow.block.menuLabel')"
-        :title="t('flow.block.menuLabel')"
-        @click="(event: MouseEvent) => openMenu(event)"
-      >
-        <span class="mdi mdi-dots-vertical" />
-      </button>
+      <FlowBlockButtons v-if="editing?.isEditable.value" :block="block" @menu="openMenu" />
     </div>
 
     <FlowBlockRunNote v-if="runState" :run-state="runState" />
@@ -291,6 +274,7 @@ import { foldSummary, isFoldable as canFold } from "@/utils/flow/foldState";
 import { isScriptStartBlock } from "@/utils/flow/scriptStart";
 
 import FlowBlockBranches from "./FlowBlockBranches.vue";
+import FlowBlockButtons from "./FlowBlockButtons.vue";
 import FlowBlockChip from "./FlowBlockChip.vue";
 import FlowBlockHints from "./FlowBlockHints.vue";
 import FlowBlockQuietLine from "./FlowBlockQuietLine.vue";
@@ -453,28 +437,6 @@ function openMenu(event: MouseEvent): void {
 
 .flow-block--run-none > .flow-block__head {
   opacity: 0.55;
-}
-
-/* The ⋮ menu shows on hover of its own block only (not of every parent), always on touch. */
-.flow-block__menu {
-  flex: none;
-  width: 28px;
-  height: 28px;
-  margin: -2px -6px 0 0;
-  font-size: 18px;
-  opacity: 0;
-}
-
-.flow-block:hover > .flow-block__head > .flow-block__menu,
-.flow-block--slot-own:hover > .flow-block__menu,
-.flow-block__menu:focus-visible {
-  opacity: 1;
-}
-
-@media (hover: none) {
-  .flow-block__menu {
-    opacity: 1;
-  }
 }
 
 .flow-block--disabled {

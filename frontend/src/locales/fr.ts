@@ -744,6 +744,11 @@ const fr: MessageSchema = {
       describeTooLong:
         "{max} caractères au plus, actuellement {count}. Entrée valide dès que c’est plus court.",
     },
+    /** After "Löschen" of a block, an option or "Sonst" (0.17.1); the button is `toast.undo`. */
+    undo: {
+      deleted: "Supprimé",
+      tooLate: "Impossible d’annuler : le déroulement a changé depuis. Il reste tel qu’il est.",
+    },
     branch: {
       menuLabel: "Menu de « {name} »",
       addOption: "Option {number}",

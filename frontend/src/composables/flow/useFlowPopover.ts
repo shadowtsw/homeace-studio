@@ -187,6 +187,13 @@ export function useFlowPopover({
     });
   }
 
+  /** Copy and trash at the block's row (0.17.1): the lines of its ⋮, so the same locks and change. */
+  const blockButtons = {
+    optionsOf: blockMenu.buttonsOf,
+    pick: ({ block, value }: { block: DisplayBlock; value: string }) =>
+      closeAndEmit(blockChange({ ...block.position, action: value })),
+  };
+
   /** Hand-made types first, then everything HA describes; the search field finds the rest. */
   function openTypePicker({ target, anchor }: { target: AddTarget; anchor: HTMLElement }): void {
     const { types, options } = typePicker.typesOf(target.section);
@@ -267,9 +274,8 @@ export function useFlowPopover({
     openEdit,
     openEditor,
     openMenu,
-    openAddMenu,
-    openBlockMenu,
-    openTypePicker,
+    /** What the blocks open themselves, for `FLOW_EDITING`. */
+    blockMenus: { openEditor, openAddMenu, openBlockMenu, openTypePicker, blockButtons },
     closeAndEmit,
     close,
     apply,

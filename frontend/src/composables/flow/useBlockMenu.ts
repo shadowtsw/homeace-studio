@@ -101,22 +101,32 @@ export function useBlockMenu({ canDescribe, canMoveTo, removeNote, extras }: Use
     ];
   }
 
+  function removeOption(block: DisplayBlock, { hasNote = true } = {}): ChoiceOption {
+    const note = hasNote ? removeNote?.value?.(block) : null;
+    return {
+      value: BLOCK_ACTION.remove,
+      label: t("flow.block.remove"),
+      icon: "mdi-delete-outline",
+      isDanger: true,
+      ...(note ? { sub: note, isSubPlain: true } : {}),
+    };
+  }
+
   function optionsOf(block: DisplayBlock): ChoiceOption[] {
-    const note = removeNote?.value?.(block);
     return [
       ...moveOptions(block),
       ...describeOptions(block),
       ...(extras?.value?.options(block) ?? []),
       ...copyOptions(block),
-      {
-        value: BLOCK_ACTION.remove,
-        label: t("flow.block.remove"),
-        icon: "mdi-delete-outline",
-        isDanger: true,
-        ...(note ? { sub: note, isSubPlain: true } : {}),
-      },
+      removeOption(block),
     ];
   }
 
-  return { optionsOf };
+  /** The lines that also stand at the block's row as buttons: copy and trash (0.17.1). */
+  function buttonsOf(block: DisplayBlock, { hasNote }: { hasNote: boolean }): ChoiceOption[] {
+    const copy = copyOptions(block).filter(({ value }) => value === BLOCK_ACTION.duplicate);
+    return [...copy, removeOption(block, { hasNote })];
+  }
+
+  return { optionsOf, buttonsOf };
 }

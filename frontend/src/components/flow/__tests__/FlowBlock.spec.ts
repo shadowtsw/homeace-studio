@@ -71,6 +71,7 @@ function setup({
     openAddMenu: () => undefined,
     openBlockMenu: () => undefined,
     openTypePicker: () => undefined,
+    blockButtons: { optionsOf: () => [], pick: () => undefined },
     dropHoverKey: ref(null),
     dropOpenKeys: ref(new Set<string>()),
     describingId: ref(null),

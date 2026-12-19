@@ -37,6 +37,10 @@ export function useRecipeShow({
   /** A step shown from the share page (an action name, a formula): framed until something is marked. */
   const shownStep = ref<string | null>(null);
 
+  watch([marked, markedFixed], ([key, path]) => {
+    if (key || path) shownStep.value = null;
+  });
+
   const placesOf = (key: string): RecipePlace[] =>
     places.value.filter((place) => place.key === key);
   const markedPlaces = computed(() => (marked.value ? placesOf(marked.value) : []));

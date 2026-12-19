@@ -22,6 +22,18 @@ describe("remapFoldedAfter", () => {
     expect([...next]).toEqual(["actions.0.else2.0"]);
   });
 
+  it("moves the folded blocks from a block put back on down (0.17.1)", () => {
+    const ids = new Set(["actions.0", "actions.1", "actions.1.then.0", "actions.3"]);
+    const change = { type: "putBack" as const, listPath: ["actions"], index: 1, item: {} };
+
+    expect([...remapFoldedAfter({ ids, change })]).toEqual([
+      "actions.0",
+      "actions.2",
+      "actions.2.then.0",
+      "actions.4",
+    ]);
+  });
+
   it("leaves a `set` to a value, and every other change, to remapFolded", () => {
     const ids = new Set(["actions.0.else.0", "actions.1"]);
 

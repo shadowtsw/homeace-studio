@@ -2,6 +2,7 @@ import { computed } from "vue";
 
 import type { SlotSteps } from "@/components/blueprints/recipe/recipeMarks";
 import { useFlowDisplayOptions } from "@/composables/blueprints/useRecipeFlow";
+import { useFlowUndoStore } from "@/stores/flowUndoStore";
 import type { DisplayFlow, FlowChange } from "@/types/editor";
 import {
   applyStepChange,
@@ -10,7 +11,9 @@ import {
   laneIdPrefix,
   slotListKey,
 } from "@/utils/blueprints/slotSteps";
+import { configPutBack } from "@/utils/flow/putBack";
 import { deviceDomainsIn, toDisplayFlow } from "@/utils/flow/toDisplayFlow";
+import { plainCopy } from "@/utils/plainCopy";
 
 /**
  * The small flow of one place's own steps (`SlotLane`, 0.17 point 6): the place's value as a flow
@@ -25,6 +28,9 @@ export function useLaneFlow({
   slotKey: () => string;
   slots: SlotSteps | null;
 }) {
+  const flowUndo = useFlowUndoStore();
+  /** The key of the place's steps, apart from the flow around it (folded blocks, "Rückgängig"). */
+  const laneId = computed(() => `${slots?.flowId() ?? "lane"}#${slotKey()}`);
   const ingredient = computed(() => slots?.ingredientOf(slotKey()) ?? null);
   const listKey = computed(() => (ingredient.value ? slotListKey(ingredient.value) : null));
   const value = computed(() => slots?.valueOf(slotKey()));
@@ -60,11 +66,28 @@ export function useLaneFlow({
   /** The id a step has on the page. */
   const blockId = (id: string): string => laneIdPrefix(slotKey()) + id;
 
-  /** One change of the editor saved as the place's new steps. */
+  /** One change of the editor saved as the place's new steps; a deleted step can come back. */
   function setSteps(change: FlowChange): void {
-    if (!slots || !listKey.value) return;
-    slots.set(slotKey(), applyStepChange({ listKey: listKey.value, value: value.value, change }));
+    const list = listKey.value;
+    if (!slots || !list) return;
+    const key = slotKey();
+    const value = plainCopy(slots.valueOf(key));
+    const steps = applyStepChange({ listKey: list, value, change });
+    slots.set(key, steps);
+
+    const [before, after] = [laneConfig(list, value), laneConfig(list, steps)];
+    const putBack = configPutBack({
+      change,
+      before,
+      after,
+      read: () => laneConfig(list, slots.valueOf(key)),
+      // Untouched since: as it stood, also a single step that is no list
+      write: (config) =>
+        slots.set(key, (config === before ? value : config[list]) as unknown[] | undefined),
+    });
+    const idPrefix = laneIdPrefix(key);
+    flowUndo.changed({ flowId: laneId.value, change, now: after, putBack, idPrefix });
   }
 
-  return { ingredient, catalog, displayFlow, blocks, add, blockId, setSteps };
+  return { laneId, ingredient, catalog, displayFlow, blocks, add, blockId, setSteps };
 }

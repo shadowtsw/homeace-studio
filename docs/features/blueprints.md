@@ -273,7 +273,8 @@ blueprint's default stay; finding 11; the places are walked by position, so one 
 `target` or `options` is checked too, counter-review G12). Moving a step between two others, its description, folding
 (kept under `<flow>#<place>`) and the line under an event trigger work as in a flow: the page id of a
 step carries the place's key (`laneIdPrefix`), so the lane hands `blockId` to the drops and the event
-lines and `idPrefix` to `useFlowFolds`; a description goes by the block's `position` (review 16.12.,
+lines and `idPrefix` to `useFlowFolds` (copy, trash and "Rückgängig" at a step's row since 0.17.1,
+kept under the same key, see [flow-editor.md](flow-editor.md#copy-and-delete-at-the-row)); a description goes by the block's `position` (review 16.12.,
 findings 8–10: before, a step dropped there landed at the end, a description was dropped without a
 word, the event line was missing and folds were not kept).
 
@@ -457,7 +458,9 @@ variable the entity it had (review 16.12., finding 12). The dialog then says "l�
 **Editing an own blueprint** (E, E2): the recipe page of an own blueprint is editable at once
 (`ownBlueprint.draftFor`). The flow uses the app's flow editor on the marker flow; each change goes
 back through `unmarkedFlow` to `!input`, ingredients without a place drop out (`dropUnused`, a
-toast names them). A new step asks "Welche Zutat?" for its thing. The mode row ("Wird sie erneut
+toast names them; after "Löschen" in the one message "Gelöscht. …" with "Rückgängig", 0.17.1, which
+brings step and ingredients back to their old places: `ownPutBack`, see
+[flow-editor.md](flow-editor.md#copy-and-delete-at-the-row)). A new step asks "Welche Zutat?" for its thing. The mode row ("Wird sie erneut
 ausgelöst, während sie läuft") above the flow writes `mode` into the draft (`setRunMode` via
 `changeFlow`, only HA's four modes; going back to the saved mode makes the draft the saved one
 again, without `mode` when the file has none). The save line names it ("Erneut ausgelöst: Neu

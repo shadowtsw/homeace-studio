@@ -49,13 +49,14 @@ function idOf(place: BranchPlace): string {
 function removalOf(place: BranchPlace): FlowChange {
   return place.kind === "option"
     ? { type: "remove", listPath: place.listPath, index: place.index }
-    : { type: "set", path: place.path, value: undefined };
+    : { type: "set", path: place.path, value: undefined, isBranch: true };
 }
 
 /**
  * The branches of "Auswählen" and "Wenn / Dann" (0.17.0, Fund 39): "+ Option N" and "+ Sonst" add
  * one, the ⋮ at a branch's head moves, copies or removes it. Removing works like "Löschen" of a
- * block: no question, the menu line says beforehand what goes with it, "Verwerfen" brings it back.
+ * block: no question, the menu line says beforehand what goes with it, "Rückgängig" in the message
+ * brings it back (0.17.1).
  * The last option stays (greyed out with its reason): without one, "Auswählen" picks nothing.
  */
 export function useFlowBranches({ openMenu, emitChange, removeNote }: FlowBranchesOptions) {

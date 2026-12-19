@@ -4,7 +4,7 @@ import type { DropSign } from "@/composables/dragDrop/useFlowEntityDrop";
 import type { EventCheckLines } from "@/composables/flow/useEventCheckLines";
 import type { FlowBranches } from "@/composables/flow/useFlowBranches";
 import type { FlowFolds } from "@/composables/flow/useFlowFolds";
-import type { AddTarget, ChipEdit, DisplayBlock } from "@/types/editor";
+import type { AddTarget, ChipEdit, ChoiceOption, DisplayBlock } from "@/types/editor";
 import type { BlockRunState } from "@/utils/runs/runStates";
 
 /**
@@ -20,6 +20,14 @@ export type FlowEditing = {
   openAddMenu: (options: { fields: ChipEdit[]; anchor: HTMLElement }) => void;
   /** Opens the ⋮ menu of a block: move, duplicate, disable, delete. */
   openBlockMenu: (options: { block: DisplayBlock; anchor: HTMLElement }) => void;
+  /**
+   * Copy and trash at the block's row (0.17.1), with the words and locks of its ⋮. `hasNote`: with
+   * the line of what goes along.
+   */
+  blockButtons: {
+    optionsOf: (block: DisplayBlock, options: { hasNote: boolean }) => ChoiceOption[];
+    pick: (options: { block: DisplayBlock; value: string }) => void;
+  };
   /** Opens the list of block types to add to a list. */
   openTypePicker: (options: { target: AddTarget; anchor: HTMLElement }) => void;
   /** The list a dragged entity or block would land in (`data-drop-key`); null while nothing drags. */

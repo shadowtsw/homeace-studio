@@ -62,7 +62,8 @@ export function useFlowFolds({
   idPrefix = "",
 }: UseFlowFoldsOptions) {
   const store = useFlowFoldsStore();
-  const folded = ref<ReadonlySet<string>>(store.foldedOf(flowId.value));
+  /** From the store, so "Rückgängig" of a deleted block folds it again from there (0.17.1). */
+  const folded = computed<ReadonlySet<string>>(() => store.foldedOf(flowId.value));
   /** Folded blocks a shown run opened for the view only; never kept. */
   const openForRun = ref<ReadonlySet<string>>(new Set());
   /** Folded blocks around the shown block, open for the view only; never kept. */
@@ -74,9 +75,8 @@ export function useFlowFolds({
   // At once, so nothing of the old entry is shown or kept for the new one
   watch(
     flowId,
-    (id) => {
+    () => {
       endDwell();
-      folded.value = store.foldedOf(id);
       openForRun.value = new Set();
       openForPlace.value = new Set();
     },
@@ -84,7 +84,6 @@ export function useFlowFolds({
   );
 
   function keep(next: ReadonlySet<string>): void {
-    folded.value = next;
     store.setFolded({ flowId: flowId.value, places: next });
   }
 
@@ -207,7 +206,7 @@ export function useFlowFolds({
 
   return {
     flowId,
-    folded: computed(() => folded.value),
+    folded,
     isFolded,
     toggle,
     unfold,

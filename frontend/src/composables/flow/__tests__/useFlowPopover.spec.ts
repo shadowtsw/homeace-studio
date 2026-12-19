@@ -123,7 +123,7 @@ describe("the block menu", () => {
       raw: {},
       ...block,
     };
-    popover.openBlockMenu({ block: full, anchor: document.body });
+    popover.blockMenus.openBlockMenu({ block: full, anchor: document.body });
     const editor = popover.openEdit.value?.edit.editor;
     const options = editor?.type === "choice" ? editor.options : [];
 
