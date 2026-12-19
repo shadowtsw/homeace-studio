@@ -6,6 +6,8 @@ YAML in sight.
 
 ![HomeAce Studio: folder tree, entry list and the visual editor of an automation](docs/images/overview-light.png)
 
+**See it in action:** the [tutorial](https://shadowtsw.github.io/homeace-studio/) shows every step in a short clip.
+
 HomeAce Studio is a Home Assistant app (add-on). It works on top of what HA already stores: your
 categories, entities, automations and blueprints stay in Home Assistant and keep working without it.
 
