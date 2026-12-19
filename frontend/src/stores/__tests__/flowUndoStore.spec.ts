@@ -181,6 +181,18 @@ describe("„Rückgängig“ after „Löschen“ in the flow editor (0.17.1)", 
     expect(t.now().actions[1]).toEqual({ ...config.actions[1], then: [{ delay: 2 }] });
   });
 
+  it("brings back a block and then the one that was deleted in it before, newest first", async () => {
+    const t = await setup();
+    t.change(remove(["actions", 1, "then"], 1));
+    t.change(remove(["actions"], 1));
+    t.undo();
+    t.undo();
+
+    expect(t.now()).toEqual(config);
+    expect(t.toasts.toasts.some(({ tone }) => tone === "error")).toBe(false);
+    expect(t.editor.isDirty).toBe(false);
+  });
+
   it("does not put „Sonst“ over a new one with steps in it", async () => {
     const t = await setup();
     const path = ["actions", 1, "else"];
