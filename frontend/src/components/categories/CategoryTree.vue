@@ -131,16 +131,7 @@
       >
         <span class="mdi mdi-folder-off-outline" />
         <span>{{ t("nav.uncategorized") }}</span>
-        <span
-          v-if="outProgress"
-          class="category-tree__count category-tree__progress"
-          role="status"
-          :title="t('nav.moveProgress', outProgress)"
-          :aria-label="t('nav.moveProgress', outProgress)"
-        >
-          <span class="busy-spin" />
-          <span v-if="outProgress.total > 1">{{ outProgress.done }} / {{ outProgress.total }}</span>
-        </span>
+        <MoveProgress v-if="outProgress" class="category-tree__count" :progress="outProgress" />
         <span v-else class="category-tree__count">{{ uncategorizedCount }}</span>
       </div>
     </template>
@@ -151,6 +142,7 @@
 import { computed, toRef } from "vue";
 import { useI18n } from "vue-i18n";
 
+import MoveProgress from "@/components/common/MoveProgress.vue";
 import SegmentedControl from "@/components/common/SegmentedControl.vue";
 import { vDropZone } from "@/composables/dragDrop/useDragSession";
 import { useEntryDropTarget } from "@/composables/dragDrop/useEntryDropTarget";
@@ -369,14 +361,6 @@ function selectNode(path: string): void {
 .category-tree__broken {
   color: var(--err);
   font-size: 15px;
-}
-
-.category-tree__progress {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--muted);
-  white-space: nowrap;
 }
 
 .category-tree__count {

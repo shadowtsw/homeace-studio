@@ -43,6 +43,17 @@ export type UseEntryDropTargetOptions = {
    * grey with "Liegt schon in …" (0.17.0, F5b: nothing silent). Areas leave it out.
    */
   folder?: { path: () => string | null; name: () => string };
+  /**
+   * The area this is (null: "Ohne Bereich"). Only the **own** area counts (0.17.1, Fund 48): rows
+   * that all have it as their own are refused in grey, "Liegt schon in …", or on "Ohne Bereich"
+   * "Hat keinen eigenen Bereich"; a row that only stands there derived may be dropped.
+   */
+  area?: {
+    id: () => string | null;
+    name: () => string;
+    /** The own area of an entry, null when it has none. */
+    ownAreaOf: (entityId: string) => string | null;
+  };
 };
 
 /** What this target does with a drag, before any pointer: one rule for `ready` and `over`. */
@@ -59,6 +70,7 @@ export function useEntryDropTarget({
   plainRefusal,
   blueprint,
   folder,
+  area,
 }: UseEntryDropTargetOptions): DropTarget {
   const { t } = useI18n();
   const entriesStore = useEntriesStore();
@@ -104,6 +116,14 @@ export function useEntryDropTarget({
         text: t("drag.why.alreadyIn", { name: folder.name(), count }, count),
         isOk: false,
       });
+    }
+    if (area && drag.ids.every((id) => area.ownAreaOf(id) === area.id())) {
+      const count = drag.ids.length;
+      const refusal =
+        area.id() === null
+          ? t("drag.why.noOwnArea", { count }, count)
+          : t("drag.why.alreadyIn", { name: area.name(), count }, count);
+      return no({ text: refusal, isOk: false });
     }
     return { ready: DROP_READY.ok, status: { text: text(drag.ids.length), isOk: true } };
   }

@@ -234,9 +234,13 @@ const blueprintTitle = computed(() => {
 });
 /** "Ausführen" or a switch waiting for HA (stores/entriesStore.ts). */
 const pendingAction = computed(() => entriesStore.pendingActions[props.entry.entityId]);
-/** Already in its new folder, the move still on its way. */
-const isMoving = computed(() => entriesStore.pendingMoves.includes(props.entry.entityId));
 const movingHintOf = useMovingHint();
+/** Already in its new folder, the move still on its way; or an area being given (Fund 48). */
+const isMoving = computed(
+  () =>
+    entriesStore.pendingMoves.includes(props.entry.entityId) ||
+    movingHintOf(props.entry.entityId) !== null,
+);
 /** On its way (0.17.0, F3): not dragged or ticked again until it is there; the hint says why. */
 const movingHint = computed(() => {
   if (!isMoving.value) return null;

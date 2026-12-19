@@ -7,8 +7,10 @@ import { useEntriesStore } from "@/stores/entriesStore";
 import { useEntryAreasStore } from "@/stores/entryAreasStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
+import { MOVE_KIND, useMoveProgressStore } from "@/stores/moveProgressStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
+import type { Entry } from "@/types/entry";
 import { areaFilter } from "@/utils/entries/entryFilter";
 
 type RenameAreaOptions = {
@@ -39,6 +41,7 @@ export function useAreaActions(): AreaActions {
   const studio = useStudioStore();
   const toasts = useToastStore();
   const messages = useMessagesStore();
+  const moves = useMoveProgressStore();
   const isBusy = ref(false);
 
   async function run(action: () => Promise<void>): Promise<void> {
@@ -113,6 +116,26 @@ export function useAreaActions(): AreaActions {
     });
   }
 
+  // #region Giving areas
+  /** The toast when nothing changed: said instead of doing nothing, never silent (Fund 48). */
+  function showAllAlready({ known, areaId }: { known: readonly Entry[]; areaId: string | null }) {
+    const name = lookups.areas.find((area) => area.areaId === areaId)?.name ?? "";
+    const only = known[0];
+    const count = known.length;
+    let text: string;
+    if (count === 1 && only) {
+      text = areaId
+        ? t("areas.toast.alreadyIn", { name: only.name, area: name })
+        : t("areas.toast.alreadyNone", { name: only.name });
+    } else {
+      text = areaId
+        ? t("areas.toast.allAlreadyIn", { count, area: name }, count)
+        : t("areas.toast.allAlreadyNone", { count }, count);
+    }
+    toasts.show({ text });
+  }
+
+  /** Gives entries an own area (null: takes it away), as a run the rows and the area wait for. */
   function setOwnArea({
     entityIds,
     areaId,
@@ -120,42 +143,91 @@ export function useAreaActions(): AreaActions {
     entityIds: readonly string[];
     areaId: string | null;
   }): Promise<void> {
+    // Only what really changes counts; the ones that have it already are named (Fund 48)
+    const known = entriesStore.entries.filter((entry) => entityIds.includes(entry.entityId));
+    const toChange = entityIds.filter((entityId) => {
+      const entry = known.find((item) => item.entityId === entityId);
+      return !entry || (entry.area?.areaId ?? null) !== areaId;
+    });
+    const already = entityIds.length - toChange.length;
+    areas.closeSetArea();
+
+    if (toChange.length === 0) {
+      showAllAlready({ known, areaId });
+      studio.setChecked({ entityIds: [...entityIds], isChecked: false });
+      return Promise.resolve();
+    }
+
     return run(async () => {
-      const failed: unknown[] = [];
+      const failed: { entityId: string; error: unknown }[] = [];
       // Each one's own area before, for "Rückgängig" (0.17.0, Demo-Fund 4): back to its own one
       const back: { entityId: string; areaId: string | null }[] = [];
+      const moveRun = moves.start({ target: areaId, ids: toChange, kind: MOVE_KIND.area });
 
-      for (const entityId of entityIds) {
-        const before = entriesStore.entries.find((entry) => entry.entityId === entityId);
-        try {
-          await entriesStore.updateEntry({ entityId, changes: { areaId } });
-          if (before) back.push({ entityId, areaId: before.area?.areaId ?? null });
-        } catch (error) {
-          failed.push(error);
+      try {
+        for (const entityId of toChange) {
+          const before = known.find((entry) => entry.entityId === entityId);
+          try {
+            await entriesStore.updateEntry({ entityId, changes: { areaId } });
+            if (before) back.push({ entityId, areaId: before.area?.areaId ?? null });
+          } catch (error) {
+            failed.push({ entityId, error });
+          }
+          moves.step(moveRun, 1);
         }
+        // The area view reads the areas of the rows from here: they leave it when all are done
+        await entryAreas.load();
+      } finally {
+        moves.finish(moveRun);
       }
 
-      const done = entityIds.length - failed.length;
-      const name = lookups.areas.find((area) => area.areaId === areaId)?.name ?? "";
-
-      if (done > 0) {
-        toasts.show({
-          text: areaId
-            ? t("areas.toast.assigned", { count: done, name }, done)
-            : t("areas.toast.unassigned", { count: done }, done),
-          ...(back.length > 0 ? { undo: () => void restoreAreas(back) } : {}),
-        });
-      }
+      reportDone({ done: toChange.length - failed.length, already, areaId, back });
       if (failed.length > 0) {
         toasts.show({
-          text: messages.textFor({ error: failed[0], fallback: t("errors.actionFailed") }),
+          text: messages.textFor({ error: failed[0]?.error, fallback: t("errors.actionFailed") }),
           tone: "error",
         });
       }
+      // Those that failed stay ticked
+      studio.setChecked({
+        entityIds: entityIds.filter((id) => !failed.some((item) => item.entityId === id)),
+        isChecked: false,
+      });
+    });
+  }
 
-      studio.setChecked({ entityIds: [...entityIds], isChecked: false });
-      areas.closeSetArea();
-      await entryAreas.load();
+  /** "3 Einträge liegen jetzt in X · 1 lag schon dort", with "Rückgängig" for what changed. */
+  function reportDone({
+    done,
+    already,
+    areaId,
+    back,
+  }: {
+    done: number;
+    already: number;
+    areaId: string | null;
+    back: readonly { entityId: string; areaId: string | null }[];
+  }): void {
+    const name = lookups.areas.find((area) => area.areaId === areaId)?.name ?? "";
+    const parts: string[] = [];
+    if (done > 0) {
+      parts.push(
+        areaId
+          ? t("areas.toast.assigned", { count: done, name }, done)
+          : t("areas.toast.unassigned", { count: done }, done),
+      );
+    }
+    if (already > 0) {
+      parts.push(
+        areaId
+          ? t("areas.toast.alreadyThere", { count: already }, already)
+          : t("areas.toast.alreadyThereNone", { count: already }, already),
+      );
+    }
+    if (parts.length === 0) return;
+    toasts.show({
+      text: parts.join(" · "),
+      ...(done > 0 && back.length > 0 ? { undo: () => void restoreAreas(back) } : {}),
     });
   }
 
@@ -165,12 +237,31 @@ export function useAreaActions(): AreaActions {
   ): Promise<void> {
     return run(async () => {
       const failed: unknown[] = [];
+      // Area by area, with the same waiting as the run itself
+      const groups = new Map<string | null, string[]>();
       for (const { entityId, areaId } of back) {
-        try {
-          await entriesStore.updateEntry({ entityId, changes: { areaId } });
-        } catch (error) {
-          failed.push(error);
+        groups.set(areaId, [...(groups.get(areaId) ?? []), entityId]);
+      }
+      const runs = [...groups].map(([target, ids]) => ({
+        target,
+        ids,
+        id: moves.start({ target, ids, kind: MOVE_KIND.area }),
+      }));
+
+      try {
+        for (const { target, ids, id: moveRun } of runs) {
+          for (const entityId of ids) {
+            try {
+              await entriesStore.updateEntry({ entityId, changes: { areaId: target } });
+            } catch (error) {
+              failed.push(error);
+            }
+            moves.step(moveRun, 1);
+          }
         }
+        await entryAreas.load();
+      } finally {
+        runs.forEach(({ id }) => moves.finish(id));
       }
 
       if (failed.length === 0) toasts.show({ text: t("toast.undone") });
@@ -180,9 +271,9 @@ export function useAreaActions(): AreaActions {
           tone: "error",
         });
       }
-      await entryAreas.load();
     });
   }
+  // #endregion Giving areas
 
   return { isBusy, saveDraft, confirmDelete, setOwnArea, renameArea };
 }
