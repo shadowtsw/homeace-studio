@@ -162,8 +162,6 @@ const props = defineProps<{
   removeNote?: (part: { id: string }) => string | null;
   /** More lines of the block menu and the type picker (an own blueprint, 0.17-Fund 15). */
   blockExtras?: BlockExtras;
-  /** The step a blueprint page points at: the folded steps around it are open while it is. */
-  showBlockId?: string | null;
 }>();
 
 const emit = defineEmits<{
@@ -182,12 +180,7 @@ const readOnlyNote = computed(() => {
 });
 
 // Folded blocks (0.17.0, Fund 16): kept per entry; they follow the user's own changes
-const folds = useFlowFolds({
-  flowId: toRef(props, "entityId"),
-  flow,
-  runStates: toRef(props, "runStates"),
-  showBlock: toRef(props, "showBlockId"),
-});
+const folds = useFlowFolds({ flowId: toRef(props, "entityId") });
 
 /** Every change of the flow goes out here, so the folded blocks go along with it. */
 function sendChange(change: FlowChange): void {

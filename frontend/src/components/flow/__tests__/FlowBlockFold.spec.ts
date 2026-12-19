@@ -8,7 +8,7 @@ import { createI18n } from "vue-i18n";
 import { useFlowFolds } from "@/composables/flow/useFlowFolds";
 import { DESCRIPTION_MAX_LENGTH } from "@/core/flow/descriptions";
 import de from "@/locales/de";
-import type { DisplayBlock, DisplayFlow } from "@/types/editor";
+import type { DisplayBlock } from "@/types/editor";
 
 import FlowBlock from "../FlowBlock.vue";
 import { FLOW_EDITING, FLOW_FOLDS, FLOW_TRIGGER_THINGS, type FlowEditing } from "../flowEditing";
@@ -61,18 +61,6 @@ const ifThen = block({
   ],
 });
 
-const flow: DisplayFlow = {
-  mode: "single",
-  triggers: [],
-  conditions: [],
-  actions: [ifThen],
-  add: {
-    triggers: { section: "trigger", listPath: ["triggers"] },
-    conditions: { section: "condition", listPath: ["conditions"] },
-    actions: { section: "action", listPath: ["actions"] },
-  },
-};
-
 function setup(shown: DisplayBlock = ifThen, watched: string[] = []) {
   const describe = vi.fn<FlowEditing["describe"]>();
   const stopDescribing = vi.fn<FlowEditing["stopDescribing"]>();
@@ -92,9 +80,7 @@ function setup(shown: DisplayBlock = ifThen, watched: string[] = []) {
     addBranch: () => undefined,
     openBranchMenu: () => undefined,
   };
-  const folds = effectScope().run(() =>
-    useFlowFolds({ flowId: ref("automation.lichtschalter"), flow: ref(flow) }),
-  )!;
+  const folds = effectScope().run(() => useFlowFolds({ flowId: ref("automation.lichtschalter") }))!;
   const wrapper = mount(FlowBlock, {
     props: { block: shown, isTechnicalDetailsVisible: false },
     attachTo: document.body,

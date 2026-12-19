@@ -99,11 +99,7 @@ function onChange(change: FlowChange): void {
 }
 
 // Folding and descriptions like in the flow (0.17.0, Funde 16/17), kept apart from the flow around
-const folds = useFlowFolds({
-  flowId: laneId,
-  flow: displayFlow,
-  idPrefix: laneIdPrefix(props.slotKey),
-});
+const folds = useFlowFolds({ flowId: laneId, idPrefix: laneIdPrefix(props.slotKey) });
 const { describingId, startDescribing, describe, stopDescribing } = useBlockDescription({
   send: onChange,
 });

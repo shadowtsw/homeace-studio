@@ -167,12 +167,12 @@ import {
 import { useEntityMenu } from "@/composables/useEntityMenu";
 import { useLiveUpdates } from "@/composables/useLiveUpdates";
 import { useGoneEntries } from "@/composables/studio/useGoneEntries";
+import { useDetailLeaving } from "@/composables/studio/useDetailLeaving";
 import { useStudioData } from "@/composables/studio/useStudioData";
 import { useStudioLoading } from "@/composables/studio/useStudioLoading";
 import { useStudioSelection } from "@/composables/studio/useStudioSelection";
 import { useStudioWindowEvents } from "@/composables/studio/useStudioWindowEvents";
 import { CATEGORY_FILTER, CATEGORY_SEPARATOR, NAV_MODE } from "@/constants/entries";
-import { NEW_GROUP_ID } from "@/constants/groupHelpers";
 import { PANE, PANE_WIDTH_LIMITS } from "@/constants/layout";
 import { useCheckupStore } from "@/stores/checkupStore";
 import { useContextMenuStore } from "@/stores/contextMenuStore";
@@ -201,13 +201,6 @@ const areaActions = useAreaActions();
 /** Plain entities: their details, favorite and note, several at once (0.16). */
 const entityActions = useEntityActions();
 
-// "Alles rückgängig" of a scene only reaches back while that scene stays open.
-watch(
-  () => data.selectedEntry.value?.entityId,
-  (entityId) => draftsStore.forgetUndo(entityId),
-  { immediate: true },
-);
-
 const { displayFlow, catalog } = useDisplayFlow({ entry: data.selectedEntry });
 
 /** Entries with unsaved edits: flows, helper settings, scenes, groups and a group not in HA yet. */
@@ -215,14 +208,7 @@ const unsavedIds = computed(
   () => new Set([...editorStore.unsavedIds, ...draftsStore.unsavedIds, ...groupDrafts.unsavedIds]),
 );
 
-// A new group nothing was put into is not kept once something else is opened.
-watch(
-  () => studio.selectedEntityId,
-  (entityId) => {
-    if (entityId !== NEW_GROUP_ID) groupDrafts.dropUnstarted();
-  },
-);
-
+useDetailLeaving({ entry: data.selectedEntry });
 useStudioWindowEvents({ entry: data.selectedEntry, unsavedIds });
 
 const { isNavOpen, isDetailOpen, selectCategory, selectEntry, showDetail, openCard } =

@@ -1,12 +1,17 @@
-import { computed, ref, watch, type Ref } from "vue";
+import { computed, watch, type Ref } from "vue";
 
+import { useFlowFoldsStore } from "@/stores/flowFoldsStore";
 import type { DisplayFlow } from "@/types/editor";
 import { countBlocks } from "@/utils/blueprints/recipeFlow";
+import { blocksAround } from "@/utils/flow/foldState";
+import { topBlocksOf } from "@/utils/flow/topBlocks";
 
 /** A flow of up to this many steps starts open while filling in. */
 const OPEN_FLOW_UP_TO = 40;
 
 type UseFlowSectionOptions = {
+  /** The flow's key, as its folded blocks are kept under. */
+  flowId: () => string;
   flow: Readonly<Ref<DisplayFlow | null>>;
   /** The step the page points at (the marked place), or null. */
   pointedAt: Readonly<Ref<string | null>>;
@@ -14,39 +19,38 @@ type UseFlowSectionOptions = {
 
 /**
  * The section "Ablauf · n Schritte" under the tiles of a page that fills in a blueprint (0.17.0,
- * Fund 25 question 1). A large flow starts folded. A tile with a place in the flow opens the section
- * for the view only, so the jump has somewhere to go; when nothing is pointed at any more it is
- * folded as the user had it. The user's own state (`isOpen`) never changes by that: the same rule
- * as for the folded blocks around the place (`useFlowFolds`, `openForPlace`).
+ * Fund 25 question 1), and the way to a step in it. A large flow starts folded. "Zur Stelle" opens
+ * the section and the folded blocks around the step; both stay open when another tile or none is
+ * marked, until the user folds them or leaves the page (0.17.1, Fund 46). Nothing of it is kept.
  */
-export function useFlowSection({ flow, pointedAt }: UseFlowSectionOptions) {
+export function useFlowSection({ flowId, flow, pointedAt }: UseFlowSectionOptions) {
+  const store = useFlowFoldsStore();
   const stepCount = computed(() => (flow.value ? countBlocks(flow.value) : 0));
-  const isOpen = ref(stepCount.value <= OPEN_FLOW_UP_TO);
-  /** Open for the view only: while a place is pointed at; never kept. */
-  const isOpenForView = ref(false);
+  const isFlowShown = computed(
+    () => store.isSectionOpen(flowId()) ?? stepCount.value <= OPEN_FLOW_UP_TO,
+  );
+  const setOpen = (isOpen: boolean): void => store.setSectionOpen({ flowId: flowId(), isOpen });
+
+  // Decided once per page: a flow that grows over the limit meanwhile does not fold by itself
+  watch(flowId, () => setOpen(isFlowShown.value), { immediate: true });
+
+  /** Opens what hides a step: the section, and the folded blocks around it for the view. */
+  function openAround(blockId: string): void {
+    setOpen(true);
+    const places = blocksAround({ blocks: topBlocksOf(flow.value), id: blockId });
+    store.openForView({ flowId: flowId(), places });
+  }
 
   // At once, so the page can scroll to the place as soon as it has set it
   watch(
     pointedAt,
     (block) => {
-      isOpenForView.value = block !== null && !isOpen.value;
+      if (block !== null) openAround(block);
     },
     { flush: "sync", immediate: true },
   );
 
-  const isFlowShown = computed(() => isOpen.value || isOpenForView.value);
+  const toggleFlow = (): void => setOpen(!isFlowShown.value);
 
-  /** The header: closing what is open for the view only just ends that view. */
-  function toggleFlow(): void {
-    if (isOpenForView.value) isOpenForView.value = false;
-    else isOpen.value = !isOpen.value;
-  }
-
-  /** Open for good (the share page's "Zur Zutat machen" shows a step). */
-  function openFlow(): void {
-    isOpen.value = true;
-    isOpenForView.value = false;
-  }
-
-  return { stepCount, isFlowShown, toggleFlow, openFlow };
+  return { stepCount, isFlowShown, toggleFlow, openAround };
 }

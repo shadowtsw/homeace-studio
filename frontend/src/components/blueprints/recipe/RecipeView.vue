@@ -56,7 +56,6 @@
         :is-editable="isAuthoring"
         :is-technical-details-visible="isTechnicalDetailsVisible"
         :catalog="catalog"
-        :show-block-id="currentBlock"
         :area-id="null"
         :remove-note="isAuthoring ? removeNote : undefined"
         :block-extras="blockExtras"
@@ -237,6 +236,7 @@ const show = useRecipeShow({
   markedFixed,
   places,
   blockOfFixed: (path) => fixedByPath.value.get(path)?.blockId ?? null,
+  openAround: (blockId) => openAround(blockId),
 });
 const {
   placeIndex,
@@ -258,7 +258,8 @@ const { openTile, jumpToTile, openFixedTile, pickPlace, pickFixed } = useRecipeT
 });
 // Filling in: rows of the list onto a tile (0.17-Fund 2), the tile of a place to its place (Fund 26)
 const tileDrop = useFillTileDrop({ places });
-const { stepCount, isFlowShown, toggleFlow, openFlow } = useFlowSection({
+const { stepCount, isFlowShown, toggleFlow, openAround } = useFlowSection({
+  flowId: () => props.flowId,
   flow: displayFlow,
   pointedAt: currentBlock,
 });
@@ -282,7 +283,6 @@ function goTo(target: ShareTarget): void {
     marked.value = null;
     markedFixed.value = null;
     tileWindow.value = null;
-    openFlow();
     showStep(target.blockId);
   }
 }

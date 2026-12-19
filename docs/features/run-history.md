@@ -13,7 +13,7 @@ by block, and "Im Ablauf zeigen" puts it on the flow.
 | Bar above the flow while a run is shown on it | `frontend/src/components/history/RunOverlayBar.vue` |
 | Run → state per display block (`fired`, `passed`, `failed`, `notReached`, …) | `frontend/src/utils/runs/runStates.ts` (`tracePathOf`, `runStatesFor`) |
 | Durations and times | `frontend/src/utils/runs/runTime.ts` |
-| Store: runs of the open entry, `shownRunId` | `frontend/src/stores/tracesStore.ts`, `services/tracesService.ts` |
+| Store: runs of the open entry, `shownRunId`, `showings` (counts each "Im Ablauf zeigen") | `frontend/src/stores/tracesStore.ts`, `services/tracesService.ts` |
 | Texts per run state, and per run (start, duration, list line, day, when); a state stands beside its word when "war" and "verlangt" read the same (0.17.0, Fund 43) | `frontend/src/composables/texts/useRunTexts.ts` |
 
 ## Flow
@@ -30,7 +30,10 @@ by block, and "Im Ablauf zeigen" puts it on the flow.
    the check-up (`HomeSnapshotService`) asks once for automations and once for scripts.
 3. "Im Ablauf zeigen" → `traces.showOnFlow(runId)` and the tab switches to the flow. `EntryFlowTab` computes
    `runStatesFor(run, displayFlow)` and passes it to `FlowView`, which provides it (`FLOW_RUN_STATES`) to
-   every `FlowBlock`. Opening another entry resets it.
+   every `FlowBlock`. Opening another entry resets it. The folded blocks it reached open (`useRunFolds`)
+   and stay open after "Ausblenden", which only takes the marks away (0.17.1, Fund 46); what the user
+   folds meanwhile stays folded while the run goes on, see
+   [flow-editor.md](flow-editor.md#folding-and-descriptions-0170-funde-16-and-17).
 4. Block ids (`actions.2.then.0`) map to HA's trace paths (`action/2/then/0`) with `tracePathOf`.
 5. The triggers of a "Warten bis" (`wait_for_trigger`) have no steps of their own: HA files the trigger it
    waited for on the wait step, `{ wait: { remaining, completed, trigger: { idx: "1", id, … } } }`, and

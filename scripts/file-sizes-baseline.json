@@ -88,7 +88,7 @@
     "frontend/src/components/flow/FlowBlock.vue": 407,
     "frontend/src/components/flow/FlowBlock.vue#style": 334,
     "frontend/src/components/flow/FlowBlockChip.vue#style": 160,
-    "frontend/src/components/flow/FlowView.vue": 290,
+    "frontend/src/components/flow/FlowView.vue": 283,
     "frontend/src/components/flow/FlowView.vue#style": 151,
     "frontend/src/components/helpers/groups/GroupMembers.vue": 284,
     "frontend/src/components/helpers/groups/GroupMembers.vue#style": 173,
@@ -136,7 +136,7 @@
     "frontend/src/utils/flow/valueEditors.ts": 613,
     "frontend/src/utils/themes/builtInThemes.ts": 329,
     "frontend/src/utils/themes/tokens.ts": 318,
-    "frontend/src/views/StudioView.vue": 342,
+    "frontend/src/views/StudioView.vue": 328,
     "frontend/src/views/StudioView.vue#style": 159
   }
 }

@@ -19,7 +19,7 @@ saves the whole config back to HA. No YAML in the UI.
 | The line where a dragged block would go (flow and a place's own steps) | `components/flow/FlowInsertLine.vue` |
 | New automation / script (name + folder) | `components/flow/NewFlowDialog.vue` |
 | What FlowView provides to nested blocks | `components/flow/flowEditing.ts` (`FLOW_EDITING`, `FLOW_RUN_STATES`, `FLOW_FOLDS`); HA's editor page of the entry comes from the tab around it (`FLOW_HA_PAGE`, `EntryFlowTab`) |
-| Folding blocks with branches: state per entry, following the user's changes, a run, a shown place and a resting drag open them | `composables/flow/useFlowFolds.ts`, kept in `stores/flowFoldsStore.ts` (preference `flowFolded`); the one line in `utils/flow/foldState.ts`, the marks in `utils/flow/foldMarks.ts` |
+| Folding blocks with branches: state per entry, following the user's changes, a run, a shown place and a resting drag open them | `composables/flow/useFlowFolds.ts`, kept in `stores/flowFoldsStore.ts` (preference `flowFolded`; what the app opened, for the view only); a run in `composables/flow/useRunFolds.ts`, a place in `composables/blueprints/useFlowSection.ts`; the one line in `utils/flow/foldState.ts`, the marks in `utils/flow/foldMarks.ts` |
 | "Rückgängig" after "Löschen" (0.17.1): the message, the part's place while the flow changes on, the folds | `stores/flowUndoStore.ts`; pure parts in `utils/flow/removedPart.ts` (which change removes a part, where it belongs now) and `utils/flow/putBack.ts` (a flow kept as one config), an own blueprint in `utils/blueprints/ownPutBack.ts` |
 | A block's description (HA's `alias`) typed in its head | `composables/flow/useBlockDescription.ts`, `components/common/InlineNameInput.vue` (`limit`, `isClearable`); the limit and the backend's check in `core/flow/descriptions.ts` |
 | Config → display blocks | `utils/flow/toDisplayFlow/`: `index.ts` (entry), `triggers.ts` (triggers, conditions), `actions.ts` (actions, loops, waits), `blocks.ts` (generic, classic, unknown), `devices.ts` (device blocks), `templateAction.ts` (an action named by a template), `keptParts.ts` (formulas for a whole part, `enabled`, short forms), `optionsPlace.ts` (fields under `options`), `mqtt.ts`, `targetChips.ts`, `fieldChips.ts` (what HA describes), `classicChips.ts` (hand-made blocks), `stateTexts.ts`, `context.ts` |
@@ -384,17 +384,29 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   folds too); a new block opens the blocks around its list, so nothing lands out of sight ("Wohin
   genau?" offers the branches of a folded block too). A block moved in HA starts open. **A new change
   type that moves blocks between lists needs its case in `remapFolded`.**
+- **The app opens, it never folds by itself** (0.17.1, Fund 46, owner 19.12.: "in details bestehen
+  bleiben"; replaces the rule of 14.12. and 15.12., folded again as soon as nothing was shown). What a
+  run or "Zur Stelle" opened stays open **for the view only**: until the user folds it or leaves the
+  page. The kept state does not change, so the next time the entry is folded as the user had it.
+  - Where: `openedOf` in `flowFoldsStore`, beside the kept state, never written to the browser. Not in
+    `useFlowFolds`: a change of the tab builds the flow anew. A block is folded when it is kept folded
+    and not opened for the view. The user's changes take both along (`follow`, "Rückgängig" too); a new
+    step in a block that stands open for the view does not give up the user's fold.
+  - The end: `useDetailLeaving` (in `StudioView`) knows the open page (entry, blueprint, filling in …)
+    and calls `endView` when another one opens. Tabs, and the navigation beside an open page, do not
+    count.
 - **A run** shown on the flow ("Im Ablauf zeigen") opens the folded blocks it went into (status other
-  than not reached, not taken, disabled, not fired) **for the view only** (`openForRun`): the kept state
-  does not change, a click on the arrow folds it again, and without a run shown they are folded as
-  before. A look into a run never overwrites what the user folded (Leitstand 14.12.).
-- **A place a blueprint page points at** (0.17.0, Fund 25): the same for the view only
-  (`openForPlace`, option `showBlock` of `useFlowFolds`, FlowView's prop `showBlockId`). A
-  tile clicked in `RecipeView` (also ▲ ▼ in a tile's window) makes the step of its place the shown
-  one; the folded blocks around it (`blocksAround`) are open as long as it is shown. Another tile or
-  none: they are folded again as the user kept them; a click on the arrow also ends that view. It
-  works at once (`flush: "sync"`), so the page can scroll to the place right after. Both sources
-  (`openForRun`, `openForPlace`) share `isOpenForView`, `toggle` and `follow`.
+  than not reached, not taken, disabled, not fired): `useRunFolds` in `EntryFlowTab`. "Ausblenden" only
+  takes the marks away; another run opens its blocks too. The states are worked out anew with every
+  change of the flow, every step of a running run and every change of the tab, so **only a block the run
+  reaches newly** opens then: what the user folded stays folded. `reachedBefore` keeps what this showing
+  (`tracesStore.showings`) had reached, by the places the run names itself, so a moved block does not
+  look newly reached. A click on "Im Ablauf zeigen" counts anew, also for the same run.
+- **A place a blueprint page points at** (0.17.0, Fund 25): `openAround` in `useFlowSection` opens the
+  folded blocks around it (`blocksAround`) and the section "Ablauf" itself. Every jump does ("Zur
+  Stelle", ▲ ▼ in a tile's window), also a second one to a step the user folded away since; a step that
+  becomes the current one without a jump does too. It works at once (`flush: "sync"`), so the page can
+  scroll to the place right after.
 - **Resting while dragging** (F2): a drag that stays ~0.7 s (`FOLD_DWELL_MS`) on a folded block's head
   opens it, and it stays open; the head shows a dotted frame meanwhile. The one place is
   `useFlowFolds.dwellOver(element)` / `endDwell()`: a drag onto the flow calls it on every move with the

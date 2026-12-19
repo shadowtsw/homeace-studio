@@ -42,6 +42,7 @@ import BlueprintValuesView from "@/components/blueprints/fill/BlueprintValuesVie
 import { FLOW_HA_PAGE, FLOW_TEMPLATES } from "@/components/flow/flowEditing";
 import FlowView from "@/components/flow/FlowView.vue";
 import RunOverlayBar from "@/components/history/RunOverlayBar.vue";
+import { useRunFolds } from "@/composables/flow/useRunFolds";
 import { ApiError } from "@/services/api";
 import { useEditorStore } from "@/stores/editorStore";
 import { useEventValuesStore } from "@/stores/eventValuesStore";
@@ -123,4 +124,11 @@ const shownRunStates = computed(() =>
     ? runStatesFor({ run: shownRun.value, flow: props.displayFlow })
     : null,
 );
+useRunFolds({
+  flowId: () => props.entry.entityId,
+  flow: () => props.displayFlow,
+  showing: () => traces.showings,
+  // A blueprint's values show no run on their blocks
+  states: () => (editorStore.flow?.blueprint ? null : shownRunStates.value),
+});
 </script>
