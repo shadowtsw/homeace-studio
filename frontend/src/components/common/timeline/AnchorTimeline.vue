@@ -299,6 +299,13 @@ defineExpose({ focusItem });
   white-space: nowrap;
   cursor: grab;
   touch-action: none;
+  /* Every item is a stack of its own, so a grip belongs to its item and neighbours do not cover it:
+     at a shared edge the item under the pointer wins, a chosen item always (0.17.1, Fund 51) */
+  z-index: 0;
+}
+
+.timeline__item:hover {
+  z-index: 1;
 }
 
 .timeline--dragging .timeline__item {
@@ -318,7 +325,8 @@ defineExpose({ focusItem });
 }
 
 /* The chosen item: full accent, its text in --on-accent (owner 10.12., dummy v81) */
-.timeline__item--chosen {
+.timeline__item--chosen,
+.timeline__item--chosen:hover {
   z-index: 2;
   border-color: var(--accent);
   background: var(--accent);
