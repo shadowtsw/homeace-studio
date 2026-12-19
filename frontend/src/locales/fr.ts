@@ -399,6 +399,12 @@ const fr: MessageSchema = {
     allChangesHint: "Le journal complet des modifications sur GitHub.",
     issues: "Signaler un bug ou proposer une idée",
     issuesHint: "Sur GitHub.",
+    tutorial: "Guide avec de courts films",
+    tutorialHint: "En anglais, s'ouvre dans le navigateur",
+    /** The line on top of "Gut zu wissen"; {link} is the tutorial site's name, a link. */
+    watchInstead:
+      "Vous préférez regarder ? Le {link} montre chaque geste dans un court film (en anglais).",
+    watchInsteadLink: "site de tutoriels",
     previewFeedback: "Avis sur l’aperçu",
     previewFeedbackHint:
       "Qu’avez-vous remarqué ? Ouvre un formulaire préparé sur GitHub, avec la version déjà indiquée. Rien n’est envoyé depuis l’application.",

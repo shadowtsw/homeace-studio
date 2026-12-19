@@ -387,6 +387,11 @@ const en: MessageSchema = {
     allChangesHint: "The full changelog on GitHub.",
     issues: "Report a bug or suggest an idea",
     issuesHint: "On GitHub.",
+    tutorial: "Guide with short clips",
+    tutorialHint: "Opens in your browser",
+    /** The line on top of "Gut zu wissen"; {link} is the tutorial site's name, a link. */
+    watchInstead: "Rather watch? The {link} shows every step as a short clip.",
+    watchInsteadLink: "tutorial site",
     previewFeedback: "Feedback on the Preview",
     previewFeedbackHint:
       "What did you notice? Opens a prepared form on GitHub with the version filled in. Nothing is sent from the app.",

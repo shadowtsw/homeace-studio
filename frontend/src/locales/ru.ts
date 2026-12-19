@@ -392,6 +392,12 @@ const ru: MessageSchema = {
     allChangesHint: "Полный список изменений на GitHub.",
     issues: "Сообщить об ошибке или предложить идею",
     issuesHint: "На GitHub.",
+    tutorial: "Руководство с короткими видео",
+    tutorialHint: "На английском, откроется в браузере",
+    /** The line on top of "Gut zu wissen"; {link} is the tutorial site's name, a link. */
+    watchInstead:
+      "Лучше посмотреть? {link} показывает каждое действие в коротком видео (на английском).",
+    watchInsteadLink: "Страница с уроками",
     previewFeedback: "Отзыв о превью",
     previewFeedbackHint:
       "Что вы заметили? Откроется готовая форма на GitHub, версия уже указана. Из приложения ничего не отправляется.",

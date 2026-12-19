@@ -142,6 +142,12 @@ Choosing a tree node always sets `isNavOpen = false`, and opening an entry alway
   Topics and text scroll on their own (both columns `overflow: auto` in the fixed-height window), so
   the topics stay in place; a new topic starts at the top of its text. "Zahlen und blasse Ordner" (`filterCounts`)
   draws three folder rows like the navigation (found, faded, folder only) as its legend.
+- **Link to the tutorial site** (0.17.1, `TUTORIAL_URL` in `constants/settings.ts`): a row "Anleitung mit
+  kurzen Filmen" under **Über HomeAce**, built like "Alle Änderungen" (button `mdi-open-in-new`, `rel="noopener
+  noreferrer"`, the hint says it is English and opens in the browser), and one line on top of **Gut zu
+  wissen** (`SettingsWatchLine`, in the tab and the list layout; in the list layout only on the list of topics).
+  The line is **no topic** (not in `GOOD_TO_KNOW_TOPICS`), so the site's own "Good to know" page does not list a
+  link to itself; if it ever becomes a topic, add it to `LEFT_OUT` in `site/good-to-know.data.ts`.
 - **Über HomeAce** ends with the maker's signature "crafted with ♥ by shadowtsw" (link to the GitHub
   profile, `AUTHOR_URL`). The owner wanted a personal note; it is the same English words in every
   language, like a hand-written signature, so it has no locale keys.

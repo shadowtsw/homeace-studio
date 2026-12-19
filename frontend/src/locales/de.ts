@@ -391,6 +391,11 @@ export default {
     allChangesHint: "Der vollständige Changelog auf GitHub.",
     issues: "Fehler melden oder Idee vorschlagen",
     issuesHint: "Auf GitHub, gern auch auf Deutsch.",
+    tutorial: "Anleitung mit kurzen Filmen",
+    tutorialHint: "Auf Englisch, öffnet sich im Browser",
+    /** The line on top of "Gut zu wissen"; {link} is the tutorial site's name, a link. */
+    watchInstead: "Lieber ansehen? Die {link} zeigt jeden Handgriff als kurzen Film (Englisch).",
+    watchInsteadLink: "Tutorial-Seite",
     previewFeedback: "Feedback zur Preview",
     previewFeedbackHint:
       "Was ist dir aufgefallen? Öffnet ein vorbereitetes Formular auf GitHub, die Version ist schon eingetragen. Aus der App wird nichts gesendet.",
