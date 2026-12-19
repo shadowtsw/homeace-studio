@@ -5,19 +5,21 @@
     :class="{ 'picker-row--on': isSelected }"
     @click="emit('pick', entity.entityId)"
   >
-    <span class="mdi picker-row__icon" :class="icon" />
-    <span class="picker-row__main">
-      <b>{{ label }}</b>
-      <small v-if="place || isTechnicalDetailsVisible">
+    <ThingFace
+      kind="entity"
+      block="picker-row"
+      :fallback="icon"
+      :state="stateText"
+      :is-state-off="entity.state === 'unavailable'"
+    >
+      <template #name>
+        <span class="picker-row__name">{{ label }}</span>
+      </template>
+      <template v-if="place || isTechnicalDetailsVisible" #sub>
         {{ place }}<template v-if="place && isTechnicalDetailsVisible"> · </template>
         <span v-if="isTechnicalDetailsVisible" class="mono">{{ entity.entityId }}</span>
-      </small>
-    </span>
-    <span
-      class="picker-row__state"
-      :class="{ 'picker-row__state--off': entity.state === 'unavailable' }"
-      >{{ stateText }}</span
-    >
+      </template>
+    </ThingFace>
     <span v-if="isSelected" class="mdi mdi-check picker-row__check" />
   </button>
 </template>
@@ -25,6 +27,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
+import ThingFace from "@/components/common/ThingFace.vue";
 import { useCurrentStateText } from "@/composables/texts/useCurrentStateText";
 import { DOMAIN_ICON, FALLBACK_DOMAIN_ICON } from "@/constants/domainIcons";
 import type { EntityOption } from "@/types/editor";
@@ -74,51 +77,9 @@ const stateText = computed(() => currentStateText(props.entity));
   background: var(--accent-soft);
 }
 
-.picker-row__icon {
-  color: var(--muted);
-  font-size: 18px;
-}
-
-.picker-row__main {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.picker-row__main b {
+.picker-row__name {
   overflow: hidden;
-  font-weight: 600;
   text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.picker-row__main small {
-  overflow: hidden;
-  color: var(--faint);
-  font-size: 11.5px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.picker-row__state {
-  flex: none;
-  max-width: 40%;
-  overflow: hidden;
-  padding: 2px 7px;
-  border-radius: 6px;
-  background: var(--sunken);
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.picker-row__state--off {
-  background: var(--warn-soft);
-  color: var(--warn);
 }
 
 .picker-row__check {

@@ -132,23 +132,18 @@ const fitCounts = computed((): FitCounts | null => {
   const key = session?.marked;
   const ingredient = key ? session.recipe.ingredients.find((item) => item.key === key) : undefined;
   if (!session || !ingredient) return null;
+  const entities = lookups.entitiesWithFolders;
   const slotSection = slotSectionOf(ingredient);
   if (ingredient.field === FIELD_KIND.slot && slotSection) {
-    return stepFitCountsFor({
-      section: slotSection,
-      entities: lookups.entitiesWithFolders,
-      catalog: catalog.value,
-    });
+    return stepFitCountsFor({ section: slotSection, entities, catalog: catalog.value });
   }
   if (!isPickable(ingredient)) {
     const use = helperUseOf({ recipe: session.recipe, ingredient });
-    return use
-      ? helperFitCountsFor({ domains: use.domains, entities: lookups.entitiesWithFolders })
-      : null;
+    return use ? helperFitCountsFor({ domains: use.domains, entities }) : null;
   }
   return fitCountsFor({
     ingredient,
-    entities: lookups.entitiesWithFolders,
+    entities,
     devices: fillStore.devices,
     home: fillStore.home,
   });

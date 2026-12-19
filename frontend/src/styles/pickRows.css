@@ -76,3 +76,23 @@
   font-size: 13px;
 }
 /* #endregion Say */
+
+/* #region Grip */
+/* The handle on the right of a row that is dragged (EntityListRow, FillListRow): shows on hover, not on touch */
+.row-grip {
+  flex: none;
+  color: var(--faint);
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+
+:hover > .row-grip {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .row-grip {
+    display: none;
+  }
+}
+/* #endregion Grip */
