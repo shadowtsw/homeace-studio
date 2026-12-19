@@ -46,11 +46,15 @@ const REFUSAL_TEXT = {
   [TILE_REFUSAL.noThing]: "drag.why.tileNoThing",
 } as const;
 
-/** Only rows of the list: entities and the devices of a device field. */
+/**
+ * Only rows of a list: entities, the devices of a device field, and entries of the normal list
+ * (helpers, scenes, scripts, automations), which count as their entity (0.17.1, Fund 47).
+ */
 function tileDraggedOf(drag: Drag | null): TileDragged | null {
   if (drag?.kind === DRAG_KIND.entity || drag?.kind === DRAG_KIND.device) {
     return { kind: drag.kind, id: drag.id };
   }
+  if (drag?.kind === DRAG_KIND.entry) return { kind: "entity", id: drag.id };
   return null;
 }
 
@@ -62,13 +66,15 @@ function tileDraggedOf(drag: Drag | null): TileDragged | null {
  * einsetzen", Fund 44). Letting go
  * never marks the tile nor changes the list (Fund 28): only a click on a tile does.
  *
- * The tile of a place for own steps hands it to its place instead (Fund 26, `useSlotTileDrop`),
- * also in the values of a finished entry (A4), where the other tiles take nothing by dragging.
+ * The tile of a place for own steps hands it to its place instead (Fund 26, `useSlotTileDrop`).
+ * In the values of a finished entry (A4) every tile behaves as while filling in (0.17.1, Fund 47):
+ * a single field is replaced, a list gets one more, a value may become a helper, the rest says why
+ * not in grey; the change waits for "In HA speichern".
  */
 export function useFillTileDrop(places: TileDropPlaces): FillTileDrop {
   const { t } = useI18n();
   const fillStore = useBlueprintFillStore();
-  const session = useDragSession();
+  const dragSession = useDragSession();
   const plainDrag = usePlainEntityDrag();
   const slotDrop = useSlotTileDrop(places);
   /** The tile under the pointer, for the solid outline. */
@@ -76,21 +82,23 @@ export function useFillTileDrop(places: TileDropPlaces): FillTileDrop {
   const zones = new Map<string, DropZone>();
 
   function answerFor(key: string, dragged: TileDragged): TileDrop | null {
-    const fill = fillStore.fill;
-    const ingredient = fill?.recipe.ingredients.find((item) => item.key === key);
-    if (!fill || !ingredient) return null;
+    // The form being filled in (A3) or the values of a finished entry (A4)
+    const session = fillStore.session;
+    const ingredient = session?.recipe.ingredients.find((item) => item.key === key);
+    if (!session || !ingredient) return null;
     return tileDropFor({
       ingredient,
-      recipe: fill.recipe,
-      value: fill.values[key],
+      recipe: session.recipe,
+      value: session.values[key],
       home: fillStore.home,
       dragged,
-      isMarked: fill.marked === key,
+      isMarked: session.marked === key,
     });
   }
 
   function statusOf(key: string, answer: TileDrop): DropStatus {
-    const name = fillStore.fill?.recipe.ingredients.find((item) => item.key === key)?.name ?? key;
+    const name =
+      fillStore.session?.recipe.ingredients.find((item) => item.key === key)?.name ?? key;
     if ("refusal" in answer) {
       return { text: t(REFUSAL_TEXT[answer.refusal], { name }), isOk: false, isSingle: true };
     }
@@ -101,8 +109,7 @@ export function useFillTileDrop(places: TileDropPlaces): FillTileDrop {
   /** What letting go of `drag` on the tile of `key` does; null when it is not its business. */
   function statusFor(key: string, drag: Drag): DropStatus | null {
     if (slotDrop.isSlotTile(key)) return slotDrop.statusOf(key, drag);
-    // The other tiles take rows only while filling in (A3), not in a finished entry (A4)
-    if (!fillStore.fill) return null;
+    if (!fillStore.session) return null;
     // A block of a flow stays in its flow (0.17.0, Fund 14): refused by name
     if (drag.kind === DRAG_KIND.block) {
       return { text: t("drag.why.blockOnlyFlow"), isOk: false, isSingle: true };
@@ -140,7 +147,7 @@ export function useFillTileDrop(places: TileDropPlaces): FillTileDrop {
         const answer = dragged ? answerFor(key, dragged) : null;
         if (!answer || "refusal" in answer) return;
         // The value goes in and flashes; marking stays a click's (Fund 28): the list stays as it was
-        fillStore.setValue(key, answer.value);
+        fillStore.session?.setValue(key, answer.value);
         void nextTick(() =>
           flashElement(document.querySelector<HTMLElement>(`[data-tile="${CSS.escape(key)}"]`)),
         );
@@ -151,7 +158,7 @@ export function useFillTileDrop(places: TileDropPlaces): FillTileDrop {
   }
 
   function classOf(key: string): string {
-    const drag = session.active.value;
+    const drag = dragSession.active.value;
     const status = drag ? statusFor(key, drag) : null;
     if (!status) return "";
     if (!status.isOk) return "is-drop-no";

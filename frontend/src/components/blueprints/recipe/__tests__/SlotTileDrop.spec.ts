@@ -247,8 +247,9 @@ describe("the tile of a place hands a drop to its place (0.17.0, Fund 26)", () =
 
     expect(readyOf("after")).toBe("ok");
     expect(wrapper.get("[data-block-id] [data-slot-lane]").attributes("data-drop")).toBe("ok");
-    // A number takes no row by dragging in a finished entry; a place without a lane refuses
-    expect(readyOf("lag")).toBe("none");
+    // A number takes only a helper (0.17.1, Fund 47: as while filling in), a script is not one
+    expect(readyOf("lag")).toBe("no");
+    // A place without a lane refuses
     expect(readyOf("nowhere")).toBe("no");
     expect(readyOf("spare")).toBe("no");
     // It has a place for "Zur Stelle" (the formula), but no lane
