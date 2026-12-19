@@ -5,6 +5,7 @@ import { fetchEntities } from "@/services/editorService";
 import { fetchAreas, fetchFloors, fetchLabels, fetchTags } from "@/services/lookupsService";
 import type { EntityOption } from "@/types/editor";
 import type { Area, Floor, Label, Tag } from "@/types/entry";
+import { withEntryFolders } from "@/utils/entries/entryFolders";
 import { withEntryNames } from "@/utils/entries/entryNames";
 import { hasUnknownEntry } from "@/utils/entries/unknownEntries";
 import type { LiveState } from "@/utils/live/liveStates";
@@ -21,6 +22,10 @@ export const useLookupsStore = defineStore("lookups", () => {
   const tags = ref<Tag[]>([]);
   /** The entities HA loads; pickers, flows and scenes only ever offer these. */
   const entities = ref<EntityOption[]>([]);
+  /** The entities with the folder their entry has (scripts, scenes, helpers); for the fill list. */
+  const entitiesWithFolders = computed(() =>
+    withEntryFolders(entities.value, entriesStore.entries),
+  );
   /** Disabled entities of the registry (no state): only the list and their details show them. */
   const disabledEntities = ref<EntityOption[]>([]);
 
@@ -174,6 +179,7 @@ export const useLookupsStore = defineStore("lookups", () => {
     entities,
     disabledEntities,
     entityNames,
+    entitiesWithFolders,
     entryNames,
     deviceContext,
     knownEntities,

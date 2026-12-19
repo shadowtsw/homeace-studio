@@ -136,17 +136,19 @@ const fitCounts = computed((): FitCounts | null => {
   if (ingredient.field === FIELD_KIND.slot && slotSection) {
     return stepFitCountsFor({
       section: slotSection,
-      entities: lookups.entities,
+      entities: lookups.entitiesWithFolders,
       catalog: catalog.value,
     });
   }
   if (!isPickable(ingredient)) {
     const use = helperUseOf({ recipe: session.recipe, ingredient });
-    return use ? helperFitCountsFor({ domains: use.domains, entities: lookups.entities }) : null;
+    return use
+      ? helperFitCountsFor({ domains: use.domains, entities: lookups.entitiesWithFolders })
+      : null;
   }
   return fitCountsFor({
     ingredient,
-    entities: lookups.entities,
+    entities: lookups.entitiesWithFolders,
     devices: fillStore.devices,
     home: fillStore.home,
   });

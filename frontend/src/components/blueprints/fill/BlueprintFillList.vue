@@ -359,7 +359,7 @@ const candidates = computed(() => {
   if (isPickable(ingredient.value)) {
     return candidatesFor({
       ingredient: ingredient.value,
-      entities: lookups.entities,
+      entities: lookups.entitiesWithFolders,
       devices: fillStore.devices,
       home: fillStore.home,
       scope: scope.value,
@@ -369,7 +369,7 @@ const candidates = computed(() => {
   if (isSlot.value && slotSection.value) {
     return stepCandidatesFor({
       section: slotSection.value,
-      entities: lookups.entities,
+      entities: lookups.entitiesWithFolders,
       catalog: catalog.value,
       scope: scope.value,
       search: search.value,
@@ -378,7 +378,7 @@ const candidates = computed(() => {
   return helperUse.value
     ? helperCandidatesFor({
         domains: helperUse.value.domains,
-        entities: lookups.entities,
+        entities: lookups.entitiesWithFolders,
         scope: scope.value,
         search: search.value,
       })
