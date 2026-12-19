@@ -39,6 +39,8 @@ an automation or a script into your own blueprint. Every save of it is a version
 leave on an older one keep running, also without HomeAce Studio. *Share* shows what is personal in it
 before it leaves your home.
 
+![Using a blueprint: fill in its tiles from the list and create the automation](docs/images/use-blueprint-light.gif)
+
 **Scenes without your lights changing.** Set brightness, colour, covers and thermostats while the
 room stays as it is; each device shows what it is doing right now. *Preview* shows the whole scene,
 *Try* a single device, and both put everything back afterwards.

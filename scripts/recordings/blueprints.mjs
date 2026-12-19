@@ -134,6 +134,8 @@ export const BLUEPRINT_CLIPS = [
     // site/blueprints/use-blueprint.md
     name: "use-blueprint-light",
     view: { ...VIEW, isDark: false },
+    // Also the README's clip for blueprints (docs/images/use-blueprint-light.gif)
+    readme: true,
     prepare: async (page) => {
       await openBlueprints(page, "Light on motion");
       await click(page, "[data-blueprint-use]", "Use");
