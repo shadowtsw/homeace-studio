@@ -2,7 +2,7 @@
   <!-- Filling in or changing values (0.17 point 6): the place holds the own steps, editable -->
   <div
     v-if="block.slot && marks?.slotLane"
-    class="flow-block flow-block--slot flow-block--lane"
+    class="flow-block flow-block--slot flow-block--lane flow-stack"
     :class="placeClass(block.slot)"
     :data-block-id="block.id"
     :data-input="block.slot"
@@ -65,7 +65,7 @@
   </button>
   <div
     v-else
-    class="flow-block"
+    class="flow-block flow-stack"
     :data-block-id="block.id"
     :class="[
       {
@@ -423,12 +423,13 @@ function openMenu(event: MouseEvent): void {
 
 <style scoped>
 .flow-block {
-  display: grid;
   gap: 6px;
   padding: 9px 12px;
   border: 1px solid var(--line);
   border-radius: 11px;
   background: var(--surface);
+  /* A long word breaks instead of making every block of its list wider (Fund 49) */
+  overflow-wrap: anywhere;
 }
 
 /* A run shown on the flow: the border says how the block did, a line below says what it did. */
@@ -490,7 +491,9 @@ function openMenu(event: MouseEvent): void {
   border-color: var(--warn);
 }
 
+/* The container tells the chips how much room the block has (FlowBlockChip) */
 .flow-block__head {
+  container: flow-head / inline-size;
   display: flex;
   align-items: flex-start;
   gap: 10px;
@@ -532,11 +535,10 @@ function openMenu(event: MouseEvent): void {
   font-size: 18px;
 }
 
-.flow-block--folded > .flow-block__head > .flow-block__sentence {
-  flex-wrap: nowrap;
-}
-
+/* Folded: one line; only where the marks leave the summary less than this do they go below */
 .flow-block__summary {
+  flex: 1 1 120px;
+  max-width: max-content;
   min-width: 0;
   overflow: hidden;
   color: var(--muted);
@@ -568,7 +570,6 @@ function openMenu(event: MouseEvent): void {
 
 .flow-block__description {
   font-weight: 600;
-  overflow-wrap: anywhere;
 }
 
 .flow-block--folded .flow-block__description {
@@ -581,7 +582,7 @@ function openMenu(event: MouseEvent): void {
 
 .flow-block__describe {
   flex: 1 1 220px;
-  min-width: 160px;
+  min-width: min(160px, 100%);
   height: 28px;
   font-weight: 600;
 }
@@ -597,15 +598,6 @@ function openMenu(event: MouseEvent): void {
   .flow-block__describe {
     font-size: 16px;
   }
-}
-
-.flow-block__defaults {
-  display: flex;
-  flex: 0 0 100%;
-  flex-wrap: wrap;
-  gap: 2px 4px;
-  /* The text starts below the title, not the padding of the first chip. */
-  margin: -2px 0 0 -7px;
 }
 
 .flow-block__info {
@@ -636,7 +628,6 @@ function openMenu(event: MouseEvent): void {
   font: inherit;
   font-size: 13.5px;
   font-weight: 600;
-  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
@@ -697,7 +688,6 @@ function openMenu(event: MouseEvent): void {
   font-family: var(--font-mono);
   font-size: 12px;
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 
 .flow-block--slot {

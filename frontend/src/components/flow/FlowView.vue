@@ -48,7 +48,7 @@
           </span>
         </div>
         <div
-          class="flow-view__blocks"
+          class="flow-view__blocks flow-stack"
           :class="{ 'flow-view__blocks--drop': drops.hoverKey.value === dropKey(section.add) }"
           :data-drop-key="dropKey(section.add)"
         >
@@ -422,7 +422,6 @@ watch(
 }
 
 .flow-view__blocks {
-  display: grid;
   gap: 8px;
 }
 

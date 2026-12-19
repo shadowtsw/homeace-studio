@@ -12,7 +12,7 @@
     </div>
     <div
       v-else
-      class="flow-block__branch"
+      class="flow-block__branch flow-stack"
       :class="row.view.isSplit ? null : dropClass(row.view.branch.add)"
       :data-drop-key="row.view.isSplit ? undefined : row.view.lists[0]?.key"
       :data-branch-new="newKindOf(row.view.branch)"
@@ -37,7 +37,7 @@
         <div
           v-for="list in row.view.lists"
           :key="list.key"
-          class="flow-branches__list"
+          class="flow-branches__list flow-stack"
           :class="dropClass(list.targets)"
           :data-drop-key="list.key"
           :data-branch-list="list.targets[0]?.section"
@@ -183,7 +183,6 @@ function dropClass(targets: AddTarget[]): Record<string, boolean> {
 
 <style scoped>
 .flow-block__branch {
-  display: grid;
   gap: 6px;
   margin-left: 14px;
   padding-left: 14px;
@@ -224,7 +223,6 @@ function dropClass(targets: AddTarget[]): Record<string, boolean> {
 
 /* The two lists of an option, each with its heading */
 .flow-branches__list {
-  display: grid;
   gap: 6px;
   padding: 2px 0 4px;
 }

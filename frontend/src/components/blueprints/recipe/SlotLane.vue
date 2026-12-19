@@ -3,7 +3,7 @@
        move by dragging (0.17.0, Fund 14) -->
   <div
     v-drop-zone="drops.zone"
-    class="slot-lane"
+    class="slot-lane flow-stack"
     :class="{ 'slot-lane--drop': dropSign?.isOk }"
     :data-drop-section="add?.section"
     :data-slot-lane="slotKey"
@@ -11,7 +11,7 @@
     <div
       v-if="add"
       ref="blocksEl"
-      class="slot-lane__blocks"
+      class="slot-lane__blocks flow-stack"
       :class="{ 'slot-lane__blocks--drop': drops.hoverKey.value === dropKey(add) }"
       :data-drop-key="dropKey(add)"
     >
@@ -201,12 +201,10 @@ provide(FLOW_EVENT_LINES, useEventCheckLines({ flow: displayFlow, isLane: true, 
 
 <style scoped>
 .slot-lane {
-  display: grid;
   gap: 8px;
 }
 
 .slot-lane__blocks {
-  display: grid;
   gap: 8px;
   border-radius: 10px;
 }
