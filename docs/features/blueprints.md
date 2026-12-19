@@ -125,7 +125,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | "Alle" and "Geändert" (large blueprint, finished entry; 0.17-Fund 42): the two buttons, which one it starts on, the search, kept tiles, the line "Nichts geändert …" in a group with nothing changed; what counts as changed | `RecipeCard.vue` with `composables/blueprints/useCardNarrowing.ts`, `CardNarrowSwitch.vue` (the app's `SegmentedControl`), `CardNothingChanged.vue`; `isMine` from `composables/blueprints/useValueTiles.ts`, used by `BlueprintValuesView.vue` |
 | The ingredients as rows of the list column while filling in with nothing marked (0.17-Fund 41): groups and order of the card, state per row, a click marks | `components/blueprints/fill/FillIngredientList.vue` (in `BlueprintFillList.vue`); the scope and its line under the search in `composables/blueprints/useFillScope.ts` |
 | A helper in place of a value: which helpers, ID or formula, read back | `utils/blueprints/helperValues.ts` (on `valueModesAt`) |
-| Dragging a row of the fill list onto a tile (0.17-Fund 2): what a drop does or why not, the tile zones and their light; made by `RecipeView` while filling in (A3) and changing values (A4) | `utils/blueprints/tileDrop.ts`, `composables/blueprints/useFillTileDrop.ts`, `FillListRow.vue` (press), `RecipeCard.vue` (`tileZoneOf`) |
+| Dragging a row of the fill list onto a tile (0.17-Fund 2): what a drop does or why not, the tile zones and their light; made by `RecipeView` while filling in (A3) and changing values (A4) | `utils/blueprints/tileDrop.ts`, `composables/blueprints/useFillTileDrop.ts` (also the values of a finished entry, Fund 47), `FillListRow.vue` (press), `RecipeCard.vue` (`tileZoneOf`) |
 | The tile of a place for own steps as a drop area (0.17.0, Fund 26): its answer (the place's test, `slotTileAnswer`), its sign and its drop handed to the place; whether a place is a lane at all; the drop goes in at the tile and the page stays (Fund 36) | `utils/blueprints/slotLanes.ts` (`hasLaneIn`, `RecipePlace.isLane`), `utils/blueprints/slotTileDrop.ts`, `composables/blueprints/useSlotTileDrop.ts` (in `useFillTileDrop`; the drop goes to `appendAtTile` of the fill store), `components/blueprints/recipe/SlotTileChoices.vue` (in every place tile while filling in: the place's choices at the tile, its value through `useLaneFlow`, `useEntityChoices.appendTo`); which choice goes in without a menu: `directChoiceOf` in `utils/flow/entityChoices.ts` |
 | Dragging a blueprint onto a folder of the navigation (0.17-Fund 4): fill in, landing there | `BlueprintList.vue` (press), `CategoryTreeNode.vue` (`blueprint` of `useEntryDropTarget`), `composables/blueprints/useFillFrom.ts` |
 | A long fill list (0.17-Fund 5): groups by area; the filter line under the search (Fund 7) | `groupByArea`, `LONG_FILL_LIST` in `fillCandidates.ts`, `BlueprintFillList.vue` |
@@ -331,8 +331,8 @@ place's value as the lane would (`applyStepChange` → `SLOT_STEPS.set`), and th
 its new count ("1 eigener Schritt"); a lane on the page shows the step from the value, without
 flashing or scrolling. "Zur Stelle" on the tile goes to the place afterwards, as always (Fund 25).
 Places of one ingredient share one value (HA puts the same steps into every `!input`), so a tile
-with several places asks nothing more: the step shows in each. Every other tile in A4 takes nothing;
-in A3 the other tiles keep Fund 2.
+with several places asks nothing more: the step shows in each. Every other tile in A4 takes rows
+like in A3 (0.17.1, Fund 47, see Rules).
 
 **A place without a lane** (0.17.0, Fund 26, owner's word on questions 1 and 2): an ingredient for own
 steps the flow does not use, or uses only in a formula (`variables: { extra: !input x }` read by a
@@ -628,6 +628,13 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   Every other drop place (folders, areas, flows, scene devices, group members, the groups of an own
   blueprint) refuses it by name in grey and calls nothing on a drop, so a device ID never reaches HA
   as an entity ID (`deviceDrag.spec.ts`).
+  **In a finished entry (0.17.1, Fund 47)** the tiles of "Das brauchst du" take rows the same way:
+  `useFillTileDrop` reads `fillStore.session` (the form or the open entry) instead of `fillStore.fill`,
+  letting go calls `session.setValue`, so the change is a draft that waits for "In HA speichern" (and
+  "Verwerfen" drops it). Rows come from the normal list: entities (`DRAG_KIND.entity`) and entries
+  (`DRAG_KIND.entry`: helpers, scenes, scripts, automations count as their entity). A single field
+  is replaced, a list gets one more (as filling in), a value takes a helper where the blueprint
+  allows it, everything else shows the grey sign with its reason. Test: `EntryTileDrop.spec.ts`.
   **What does not really fit (Fund 44):** a click in the list puts in a row under "Passt eigentlich
   nicht" (a group made in HA's interface has no device class, so it does not fit "Bewegungsmelder"), so
   the **marked** tile takes such a row by dragging too (`tileDropFor` with `isMarked`, result

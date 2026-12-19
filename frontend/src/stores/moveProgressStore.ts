@@ -1,9 +1,17 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
-/** One move on its way: rows dragged or picked into one folder (null: out of their folders). */
+/** Where a move goes: into a folder, or giving an own area (0.17.1, Fund 48). */
+export const MOVE_KIND = { folder: "folder", area: "area" } as const;
+export type MoveKind = (typeof MOVE_KIND)[keyof typeof MOVE_KIND];
+
+/**
+ * One move on its way: rows dragged or picked into one folder (null: out of their folders), or
+ * given one area (target: its ID; null: without an own area).
+ */
 export type MoveRun = {
   id: number;
+  kind: MoveKind;
   target: string | null;
   /** The rows that move; they stay faded with a spinner until the whole run is done. */
   ids: ReadonlySet<string>;
@@ -15,7 +23,8 @@ export type MoveRun = {
  * Moves into folders that are still on their way (0.17.0, owner 11.12.: "dann passiert 3 sekunden
  * lang nichts"). The rows of a run stay faded with a spinner and locked until the whole run is done
  * (dummy 86, F1/F3); the target folder in the navigation shows "done / total" (F2). Entries and
- * plain entities alike.
+ * plain entities alike. Giving areas waits the same way (0.17.1, Fund 48), and a run of either kind
+ * makes every folder and area wait.
  */
 export const useMoveProgressStore = defineStore("moveProgress", () => {
   const runs = ref<MoveRun[]>([]);
@@ -24,9 +33,20 @@ export const useMoveProgressStore = defineStore("moveProgress", () => {
   /** Something moves right now: folders wait with their reason until it is done. */
   const isBusy = computed(() => runs.value.length > 0);
 
-  function start({ target, ids }: { target: string | null; ids: readonly string[] }): number {
+  function start({
+    target,
+    ids,
+    kind = MOVE_KIND.folder,
+  }: {
+    target: string | null;
+    ids: readonly string[];
+    kind?: MoveKind;
+  }): number {
     const id = nextId++;
-    runs.value = [...runs.value, { id, target, ids: new Set(ids), total: ids.length, done: 0 }];
+    runs.value = [
+      ...runs.value,
+      { id, kind, target, ids: new Set(ids), total: ids.length, done: 0 },
+    ];
 
     return id;
   }
@@ -50,9 +70,15 @@ export const useMoveProgressStore = defineStore("moveProgress", () => {
     return runOf(entityId)?.target;
   }
 
-  /** The runs into this folder, added up; null when none goes there. */
-  function progressFor(target: string | null): { done: number; total: number } | null {
-    const into = runs.value.filter((run) => run.target === target);
+  /** What a moving row waits for; undefined when it does not move. */
+  const kindOf = (entityId: string): MoveKind | undefined => runOf(entityId)?.kind;
+
+  /** The runs into this folder (or giving this area), added up; null when none goes there. */
+  function progressFor(
+    target: string | null,
+    kind: MoveKind = MOVE_KIND.folder,
+  ): { done: number; total: number } | null {
+    const into = runs.value.filter((run) => run.kind === kind && run.target === target);
     if (into.length === 0) return null;
 
     return {
@@ -69,6 +95,7 @@ export const useMoveProgressStore = defineStore("moveProgress", () => {
     finish,
     isMoving: (entityId: string): boolean => runOf(entityId) !== undefined,
     targetOf,
+    kindOf,
     progressFor,
   };
 });

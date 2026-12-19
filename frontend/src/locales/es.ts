@@ -395,6 +395,11 @@ const es: MessageSchema = {
     allChangesHint: "El registro completo de cambios en GitHub.",
     issues: "Informar de un error o proponer una idea",
     issuesHint: "En GitHub.",
+    tutorial: "Guía con vídeos cortos",
+    tutorialHint: "En inglés, se abre en el navegador",
+    /** The line on top of "Gut zu wissen"; {link} is the tutorial site's name, a link. */
+    watchInstead: "¿Prefieres verlo? El {link} muestra cada paso en un vídeo corto (en inglés).",
+    watchInsteadLink: "sitio de tutoriales",
     previewFeedback: "Opiniones sobre la vista previa",
     previewFeedbackHint:
       "¿Qué has notado? Abre un formulario preparado en GitHub con la versión ya indicada. La aplicación no envía nada.",
@@ -1752,6 +1757,8 @@ const es: MessageSchema = {
     waitForMove: "Esperando a que termine el traslado",
     movingInto: "Moviéndose a “{path}”. Enseguida queda libre.",
     movingOut: "Saliendo de su carpeta. Enseguida queda libre.",
+    movingIntoArea: "Recibiendo el área “{name}”. Enseguida queda libre.",
+    movingOutArea: "Perdiendo su área propia. Enseguida queda libre.",
     bulk: "Entradas seleccionadas",
     checkedCount: "{count} seleccionadas",
     checkedEntities: "1 entidad seleccionada | {count} entidades seleccionadas",
@@ -3108,6 +3115,8 @@ const es: MessageSchema = {
       tileNoThing: "“{name}” no admite nada de la lista",
       moving: "Esperando: hay un traslado en curso",
       alreadyIn: "Ya está en “{name}” | Las {count} ya están en “{name}”",
+      /** Dropped on "Ohne Bereich" (0.17.1, Fund 48): nothing to take away. */
+      noOwnArea: "No tiene área propia | Ninguna de las {count} tiene área propia",
     },
   },
   move: {
@@ -3536,6 +3545,12 @@ const es: MessageSchema = {
       deleted: "Área “{name}” eliminada",
       assigned: "Una entrada está ahora en {name} | {count} entradas están ahora en {name}",
       unassigned: "Una entrada ya no tiene área propia | {count} entradas ya no tienen área propia",
+      alreadyIn: "“{name}” ya está en {area}",
+      alreadyNone: "“{name}” no tiene área propia",
+      allAlreadyIn: "1 ya está en {area} | Las {count} ya están en {area}",
+      allAlreadyNone: "1 no tiene área propia | Ninguna de las {count} tiene área propia",
+      alreadyThere: "1 ya estaba allí | {count} ya estaban allí",
+      alreadyThereNone: "1 ya no tenía área propia | {count} ya no tenían área propia",
     },
     deleteDialog: {
       title: "¿Eliminar el área “{name}”?",

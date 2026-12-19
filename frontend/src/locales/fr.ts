@@ -399,6 +399,12 @@ const fr: MessageSchema = {
     allChangesHint: "Le journal complet des modifications sur GitHub.",
     issues: "Signaler un bug ou proposer une idée",
     issuesHint: "Sur GitHub.",
+    tutorial: "Guide avec de courts films",
+    tutorialHint: "En anglais, s'ouvre dans le navigateur",
+    /** The line on top of "Gut zu wissen"; {link} is the tutorial site's name, a link. */
+    watchInstead:
+      "Vous préférez regarder ? Le {link} montre chaque geste dans un court film (en anglais).",
+    watchInsteadLink: "site de tutoriels",
     previewFeedback: "Avis sur l’aperçu",
     previewFeedbackHint:
       "Qu’avez-vous remarqué ? Ouvre un formulaire préparé sur GitHub, avec la version déjà indiquée. Rien n’est envoyé depuis l’application.",
@@ -1774,6 +1780,8 @@ const fr: MessageSchema = {
     waitForMove: "En attente de la fin du déplacement",
     movingInto: "En cours de déplacement vers « {path} ». Bientôt libre.",
     movingOut: "En cours de retrait du dossier. Bientôt libre.",
+    movingIntoArea: "Reçoit la pièce « {name} ». Bientôt libre.",
+    movingOutArea: "Perd sa pièce propre. Bientôt libre.",
     bulk: "Éléments sélectionnés",
     checkedCount: "{count} sélectionné(s)",
     checkedEntities: "1 entité sélectionnée | {count} entités sélectionnées",
@@ -3145,6 +3153,8 @@ const fr: MessageSchema = {
       tileNoThing: "« {name} » ne prend rien de la liste",
       moving: "En attente : un déplacement est en cours",
       alreadyIn: "Déjà dans « {name} » | Les {count} sont déjà dans « {name} »",
+      /** Dropped on "Ohne Bereich" (0.17.1, Fund 48): nothing to take away. */
+      noOwnArea: "N'a pas de pièce propre | Aucun des {count} n'a de pièce propre",
     },
   },
   move: {
@@ -3575,6 +3585,13 @@ const fr: MessageSchema = {
         "Un élément est maintenant dans {name} | {count} éléments sont maintenant dans {name}",
       unassigned:
         "Un élément n'a plus de pièce propre | {count} éléments n'ont plus de pièce propre",
+      alreadyIn: "« {name} » est déjà dans {area}",
+      alreadyNone: "« {name} » n'a pas de pièce propre",
+      allAlreadyIn: "1 est déjà dans {area} | Les {count} sont déjà dans {area}",
+      allAlreadyNone: "1 n'a pas de pièce propre | Aucun des {count} n'a de pièce propre",
+      alreadyThere: "1 y était déjà | {count} y étaient déjà",
+      alreadyThereNone:
+        "1 n'avait déjà pas de pièce propre | {count} n'avaient déjà pas de pièce propre",
     },
     deleteDialog: {
       title: "Supprimer la pièce « {name} » ?",

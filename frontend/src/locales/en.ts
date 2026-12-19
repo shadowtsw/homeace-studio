@@ -387,6 +387,11 @@ const en: MessageSchema = {
     allChangesHint: "The full changelog on GitHub.",
     issues: "Report a bug or suggest an idea",
     issuesHint: "On GitHub.",
+    tutorial: "Guide with short clips",
+    tutorialHint: "Opens in your browser",
+    /** The line on top of "Gut zu wissen"; {link} is the tutorial site's name, a link. */
+    watchInstead: "Rather watch? The {link} shows every step as a short clip.",
+    watchInsteadLink: "tutorial site",
     previewFeedback: "Feedback on the Preview",
     previewFeedbackHint:
       "What did you notice? Opens a prepared form on GitHub with the version filled in. Nothing is sent from the app.",
@@ -1733,6 +1738,8 @@ const en: MessageSchema = {
     waitForMove: "Waiting until the move is done",
     movingInto: "Being moved to “{path}”. Free again in a moment.",
     movingOut: "Being taken out of its folder. Free again in a moment.",
+    movingIntoArea: "Getting the area “{name}”. Free again in a moment.",
+    movingOutArea: "Losing its own area. Free again in a moment.",
     bulk: "Selected entries",
     checkedCount: "{count} selected",
     checkedEntities: "1 entity selected | {count} entities selected",
@@ -3077,6 +3084,8 @@ const en: MessageSchema = {
       tileNoThing: "“{name}” takes nothing from the list",
       moving: "Waiting: a move is under way",
       alreadyIn: "Already in “{name}” | All {count} are already in “{name}”",
+      /** Dropped on "Ohne Bereich" (0.17.1, Fund 48): nothing to take away. */
+      noOwnArea: "Has no own area | None of the {count} has an own area",
     },
   },
   move: {
@@ -3495,6 +3504,12 @@ const en: MessageSchema = {
       deleted: "Area “{name}” deleted",
       assigned: "One entry is now in {name} | {count} entries are now in {name}",
       unassigned: "One entry has no own area any more | {count} entries have no own area any more",
+      alreadyIn: "“{name}” is already in {area}",
+      alreadyNone: "“{name}” has no own area",
+      allAlreadyIn: "1 is already in {area} | All {count} are already in {area}",
+      allAlreadyNone: "1 has no own area | None of the {count} has an own area",
+      alreadyThere: "1 was there already | {count} were there already",
+      alreadyThereNone: "1 had no own area already | {count} had no own area already",
     },
     deleteDialog: {
       title: "Delete area “{name}”?",

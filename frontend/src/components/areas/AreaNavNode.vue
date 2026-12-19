@@ -28,7 +28,13 @@
       <span v-else class="area-node__name" @dblclick.stop="hasActions && (isRenaming = true)">{{
         name
       }}</span>
-      <span class="area-node__count">{{ count }}</span>
+      <!-- Rows on their way here (0.17.1, Fund 48): a spinner and how many are through, as folders -->
+      <MoveProgress
+        v-if="moveProgress"
+        class="area-node__count area-node__progress"
+        :progress="moveProgress"
+      />
+      <span v-else class="area-node__count">{{ count }}</span>
     </button>
     <span v-if="hasActions" class="area-node__actions">
       <button
@@ -59,15 +65,18 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import AppIcon from "@/components/common/AppIcon.vue";
 import InlineNameInput from "@/components/common/InlineNameInput.vue";
+import MoveProgress from "@/components/common/MoveProgress.vue";
 import RowMenuButton from "@/components/common/RowMenuButton.vue";
 
 import { vDropZone } from "@/composables/dragDrop/useDragSession";
 import { useEntryDropTarget } from "@/composables/dragDrop/useEntryDropTarget";
+import { useEntriesStore } from "@/stores/entriesStore";
+import { MOVE_KIND, useMoveProgressStore } from "@/stores/moveProgressStore";
 import { CONTEXT_KIND, contextKey } from "@/utils/contextMenu";
 
 /** One area in the tree of the area view; entries dropped on it get it as their own area. */
@@ -97,6 +106,9 @@ const emit = defineEmits<{
 const isRenaming = ref(false);
 
 const { t } = useI18n();
+const entriesStore = useEntriesStore();
+const moves = useMoveProgressStore();
+const moveProgress = computed(() => moves.progressFor(props.areaId, MOVE_KIND.area));
 const { isDropOver, zone } = useEntryDropTarget({
   text: (count) => {
     const name = props.name;
@@ -108,6 +120,13 @@ const { isDropOver, zone } = useEntryDropTarget({
   onEntryDropped: (entityId) => emit("dropEntry", entityId),
   // Only entries take an area by a drop; the chip says so instead of a silent refusal
   plainRefusal: () => t("drag.why.areaEntity"),
+  // "Liegt schon in …" only for the own area: one that is only derived there may be dropped (Fund 48)
+  area: {
+    id: () => props.areaId,
+    name: () => props.name,
+    ownAreaOf: (entityId) =>
+      entriesStore.entries.find((entry) => entry.entityId === entityId)?.area?.areaId ?? null,
+  },
 });
 </script>
 
@@ -214,6 +233,12 @@ const { isDropOver, zone } = useEntryDropTarget({
   display: none;
 }
 
+/* Rows on their way here: the progress stays visible, also while the actions show */
+.area-node--actions:hover .area-node__count.area-node__progress,
+.area-node--actions:focus-within .area-node__count.area-node__progress {
+  display: inline-flex;
+}
+
 @media (hover: none) {
   .area-node--active .area-node__actions {
     display: flex;
@@ -221,6 +246,10 @@ const { isDropOver, zone } = useEntryDropTarget({
 
   .area-node--active.area-node--actions .area-node__count {
     display: none;
+  }
+
+  .area-node--active.area-node--actions .area-node__count.area-node__progress {
+    display: inline-flex;
   }
 }
 </style>

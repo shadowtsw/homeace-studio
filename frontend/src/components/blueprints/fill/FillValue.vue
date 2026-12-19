@@ -55,7 +55,7 @@
         :data-fill-input="ingredient.key"
         @input="onNumber"
       />
-      <span v-if="unit" class="fill-value__unit">{{ unit }}</span>
+      <span v-if="unit" class="fill-value__unit" :title="unit">{{ unit }}</span>
     </template>
 
     <template v-else-if="ingredient.field === FIELD_KIND.boolean">
@@ -287,8 +287,11 @@ function onDuration(event: Event): void {
   font-size: 13.5px;
 }
 
+/* The field gives way first (shrink 1000, down to 5.5em); the unit behind it never wraps */
 .fill-value__input--short {
-  width: 9em;
+  flex: 0 1000 9em;
+  width: auto;
+  min-width: 5.5em;
 }
 
 .fill-value__input--code {
@@ -296,6 +299,10 @@ function onDuration(event: Event): void {
 }
 
 .fill-value__unit {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--muted);
   font-size: 12.5px;
   font-weight: 400;

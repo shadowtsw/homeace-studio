@@ -48,18 +48,11 @@
         >{{ node.name }}</span
       >
       <!-- Rows on their way here (0.17.0, F2): a spinner and how many are through, not the count -->
-      <span
+      <MoveProgress
         v-if="moveProgress"
         class="category-tree-node__count category-tree-node__progress"
-        role="status"
-        :title="t('nav.moveProgress', moveProgress)"
-        :aria-label="t('nav.moveProgress', moveProgress)"
-      >
-        <span class="busy-spin" />
-        <span v-if="moveProgress.total > 1"
-          >{{ moveProgress.done }} / {{ moveProgress.total }}</span
-        >
-      </span>
+        :progress="moveProgress"
+      />
       <span v-else class="category-tree-node__count">{{ node.totalCount }}</span>
       <span class="category-tree-node__actions">
         <button
@@ -139,6 +132,7 @@ import { computed, toRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import InlineNameInput from "@/components/common/InlineNameInput.vue";
+import MoveProgress from "@/components/common/MoveProgress.vue";
 import RowMenuButton from "@/components/common/RowMenuButton.vue";
 
 import { useFillFrom } from "@/composables/blueprints/useFillFrom";
@@ -338,10 +332,6 @@ const canDelete = computed(() => canDeleteFolder(props.node));
 /* Rows on their way here (0.17.0, F2): the progress stays visible, also on hover and when selected. */
 .category-tree-node .category-tree-node__count.category-tree-node__progress {
   display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--muted);
-  white-space: nowrap;
 }
 
 .category-tree-node__actions .row-menu-button {

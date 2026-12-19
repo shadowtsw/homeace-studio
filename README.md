@@ -6,6 +6,8 @@ YAML in sight.
 
 ![HomeAce Studio: folder tree, entry list and the visual editor of an automation](docs/images/overview-light.png)
 
+**See it in action:** the [tutorial](https://shadowtsw.github.io/homeace-studio/) shows every step in a short clip.
+
 HomeAce Studio is a Home Assistant app (add-on). It works on top of what HA already stores: your
 categories, entities, automations and blueprints stay in Home Assistant and keep working without it.
 
@@ -36,6 +38,8 @@ a link, a file or pasted text and checks them before anything is saved. *Make a 
 an automation or a script into your own blueprint. Every save of it is a version, and automations you
 leave on an older one keep running, also without HomeAce Studio. *Share* shows what is personal in it
 before it leaves your home.
+
+![Using a blueprint: fill in its tiles from the list and create the automation](docs/images/use-blueprint-light.gif)
 
 **Scenes without your lights changing.** Set brightness, colour, covers and thermostats while the
 room stays as it is; each device shows what it is doing right now. *Preview* shows the whole scene,

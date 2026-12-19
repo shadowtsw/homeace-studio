@@ -162,6 +162,9 @@ run it there (way out, step 3), but switch the sandbox off only after asking the
 decisions: handover `Übergaben/tutorial-seite.md` in
 homeace-internals.
 
+The app links the site (0.17.1): a row under "Über HomeAce" and a line on top of "Gut zu wissen"
+(`TUTORIAL_URL`, see `docs/ui/layout.md`); the line is no topic, so `LEFT_OUT` stays as it is.
+
 Open from the Session 83 security review and its check of the fixes (2026-12-17,
 `Übergaben/0.17-session83-gegenreview-pages-ergebnis.md` in homeace-internals), none a risk for the
 first run:

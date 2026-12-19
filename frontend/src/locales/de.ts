@@ -391,6 +391,11 @@ export default {
     allChangesHint: "Der vollständige Changelog auf GitHub.",
     issues: "Fehler melden oder Idee vorschlagen",
     issuesHint: "Auf GitHub, gern auch auf Deutsch.",
+    tutorial: "Anleitung mit kurzen Filmen",
+    tutorialHint: "Auf Englisch, öffnet sich im Browser",
+    /** The line on top of "Gut zu wissen"; {link} is the tutorial site's name, a link. */
+    watchInstead: "Lieber ansehen? Die {link} zeigt jeden Handgriff als kurzen Film (Englisch).",
+    watchInsteadLink: "Tutorial-Seite",
     previewFeedback: "Feedback zur Preview",
     previewFeedbackHint:
       "Was ist dir aufgefallen? Öffnet ein vorbereitetes Formular auf GitHub, die Version ist schon eingetragen. Aus der App wird nichts gesendet.",
@@ -1760,6 +1765,8 @@ export default {
     waitForMove: "Wartet, bis das Verschieben fertig ist",
     movingInto: "Wird gerade nach „{path}“ verschoben. Gleich wieder frei.",
     movingOut: "Wird gerade aus dem Ordner genommen. Gleich wieder frei.",
+    movingIntoArea: "Bekommt gerade den Bereich „{name}“. Gleich wieder frei.",
+    movingOutArea: "Verliert gerade den eigenen Bereich. Gleich wieder frei.",
     bulk: "Ausgewählte Einträge",
     checkedCount: "{count} ausgewählt",
     checkedEntities: "1 Entität ausgewählt | {count} Entitäten ausgewählt",
@@ -3122,6 +3129,8 @@ export default {
       tileNoThing: "„{name}“ nimmt nichts aus der Liste",
       moving: "Wartet: es wird gerade verschoben",
       alreadyIn: "Liegt schon in „{name}“ | Alle {count} liegen schon in „{name}“",
+      /** Dropped on "Ohne Bereich" (0.17.1, Fund 48): nothing to take away. */
+      noOwnArea: "Hat keinen eigenen Bereich | Keiner der {count} hat einen eigenen Bereich",
     },
   },
   move: {
@@ -3550,6 +3559,12 @@ export default {
       assigned: "Ein Eintrag liegt jetzt in {name} | {count} Einträge liegen jetzt in {name}",
       unassigned:
         "Ein Eintrag hat keinen eigenen Bereich mehr | {count} Einträge haben keinen eigenen Bereich mehr",
+      alreadyIn: "„{name}“ liegt schon in {area}",
+      alreadyNone: "„{name}“ hat keinen eigenen Bereich",
+      allAlreadyIn: "1 liegt schon in {area} | Alle {count} liegen schon in {area}",
+      allAlreadyNone: "1 hat keinen eigenen Bereich | Keiner der {count} hat einen eigenen Bereich",
+      alreadyThere: "1 lag schon dort | {count} lagen schon dort",
+      alreadyThereNone: "1 hatte keinen eigenen Bereich | {count} hatten keinen eigenen Bereich",
     },
     deleteDialog: {
       title: "Bereich „{name}“ löschen?",

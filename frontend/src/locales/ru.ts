@@ -392,6 +392,12 @@ const ru: MessageSchema = {
     allChangesHint: "Полный список изменений на GitHub.",
     issues: "Сообщить об ошибке или предложить идею",
     issuesHint: "На GitHub.",
+    tutorial: "Руководство с короткими видео",
+    tutorialHint: "На английском, откроется в браузере",
+    /** The line on top of "Gut zu wissen"; {link} is the tutorial site's name, a link. */
+    watchInstead:
+      "Лучше посмотреть? {link} показывает каждое действие в коротком видео (на английском).",
+    watchInsteadLink: "Страница с уроками",
     previewFeedback: "Отзыв о превью",
     previewFeedbackHint:
       "Что вы заметили? Откроется готовая форма на GitHub, версия уже указана. Из приложения ничего не отправляется.",
@@ -1751,6 +1757,8 @@ const ru: MessageSchema = {
     waitForMove: "Ждёт завершения перемещения",
     movingInto: "Перемещается в «{path}». Скоро снова доступно.",
     movingOut: "Убирается из папки. Скоро снова доступно.",
+    movingIntoArea: "Получает пространство «{name}». Скоро снова доступно.",
+    movingOutArea: "Теряет своё пространство. Скоро снова доступно.",
     bulk: "Выбранные записи",
     checkedCount: "Выбрано: {count}",
     checkedEntities: "Выбран {count} объект | Выбрано {count} объекта | Выбрано {count} объектов",
@@ -3119,6 +3127,9 @@ const ru: MessageSchema = {
       tileNoThing: "«{name}» ничего не берёт из списка",
       moving: "Ожидание: идёт перемещение",
       alreadyIn: "Уже в «{name}» | Все {count} уже в «{name}» | Все {count} уже в «{name}»",
+      /** Dropped on "Ohne Bereich" (0.17.1, Fund 48): nothing to take away. */
+      noOwnArea:
+        "Нет своего пространства | Ни у одной из {count} нет своего пространства | Ни у одной из {count} нет своего пространства",
     },
   },
   move: {
@@ -3547,6 +3558,14 @@ const ru: MessageSchema = {
         "{count} запись теперь в пространстве {name} | {count} записи теперь в пространстве {name} | {count} записей теперь в пространстве {name}",
       unassigned:
         "У {count} записи больше нет своего пространства | У {count} записей больше нет своего пространства | У {count} записей больше нет своего пространства",
+      alreadyIn: "«{name}» уже в {area}",
+      alreadyNone: "У «{name}» нет своего пространства",
+      allAlreadyIn: "{count} уже в {area} | Все {count} уже в {area} | Все {count} уже в {area}",
+      allAlreadyNone:
+        "У {count} нет своего пространства | Ни у одной из {count} нет своего пространства | Ни у одной из {count} нет своего пространства",
+      alreadyThere: "{count} уже был там | {count} уже были там | {count} уже были там",
+      alreadyThereNone:
+        "У {count} уже не было своего пространства | У {count} уже не было своего пространства | У {count} уже не было своего пространства",
     },
     deleteDialog: {
       title: "Удалить пространство «{name}»?",

@@ -91,3 +91,49 @@ describe("useEntryDropTarget: ready from the start of a drag (0.17.0)", () => {
     expect(setUp({ folder: haus }).ready(drag(DRAG_KIND.folder, ["Keller"]))).toBe(DROP_READY.none);
   });
 });
+
+describe("useEntryDropTarget: areas (0.17.1, Fund 48)", () => {
+  const own: Record<string, string | null> = { "automation.a": "buero", "automation.b": null };
+  const buero = {
+    id: () => "buero",
+    name: () => "Büro",
+    ownAreaOf: (entityId: string) => own[entityId] ?? null,
+  };
+  const none = { ...buero, id: () => null, name: () => "Ohne Bereich" };
+
+  it('"Liegt schon in …" only for the own area: one that stands there only derived may drop', () => {
+    const zone = setUp({ area: buero });
+
+    expect(zone.over(drag(DRAG_KIND.entry, ["automation.a"]), {} as never)).toEqual({
+      text: "Liegt schon in „Büro“",
+      isOk: false,
+    });
+    expect(zone.ready(drag(DRAG_KIND.entry, ["automation.b"]))).toBe(DROP_READY.ok);
+    expect(zone.ready(drag(DRAG_KIND.entry, ["automation.a", "automation.b"]))).toBe(DROP_READY.ok);
+  });
+
+  it('on "Ohne Bereich" without an own area: a sign of its own, in the plural for several', () => {
+    const zone = setUp({ area: none });
+
+    expect(zone.over(drag(DRAG_KIND.entry, ["automation.b"]), {} as never)?.text).toBe(
+      "Hat keinen eigenen Bereich",
+    );
+    own["automation.c"] = null;
+    expect(zone.over(drag(DRAG_KIND.entry, ["automation.b", "automation.c"]), {} as never)).toEqual(
+      {
+        text: "Keiner der 2 hat einen eigenen Bereich",
+        isOk: false,
+      },
+    );
+    expect(zone.ready(drag(DRAG_KIND.entry, ["automation.a"]))).toBe(DROP_READY.ok);
+  });
+
+  it("while a folder or an area run goes, areas wait with the reason too", () => {
+    const zone = setUp({ area: buero });
+    useMoveProgressStore().start({ target: "kueche", ids: ["automation.x"], kind: "area" });
+
+    expect(zone.over(drag(DRAG_KIND.entry, ["automation.b"]), {} as never)?.text).toBe(
+      de.drag.why.moving,
+    );
+  });
+});
