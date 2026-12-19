@@ -24,7 +24,7 @@
 - "Depending on" picks a value by conditions while you fill in a blueprint, and "Try it out" shows the result without
   switching anything.
 - Blueprints can be deleted like automations once nothing uses them.
-- Formulas read as words in the flow, and their window shows the result right now.
+- Simple formulas read as words in the flow, and the window of any formula shows the result right now.
 - Blocks in a flow can be dragged to another place, also into another branch, or moved with "Move to …".
 - Blocks with branches can be collapsed to one line, and any block can get a "Description" that stays visible when
   collapsed.

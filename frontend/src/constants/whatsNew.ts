@@ -106,18 +106,18 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
       {
         icon: "mdi-function-variant",
         title: {
-          de: "Formeln in Worten und „Je nachdem“",
-          en: "Formulas in words and “Depending on”",
-          fr: "Des formules en mots et « Selon »",
-          es: "Fórmulas con palabras y «Según»",
-          ru: "Формулы словами и «В зависимости от»",
+          de: "Einfache Formeln in Worten und „Je nachdem“",
+          en: "Simple formulas in words and “Depending on”",
+          fr: "Des formules simples en mots et « Selon »",
+          es: "Fórmulas sencillas con palabras y «Según»",
+          ru: "Простые формулы словами и «В зависимости от»",
         },
         text: {
-          de: "Formeln liest du im Ablauf als Worte, samt „Ergebnis jetzt“. Beim Ausfüllen einer Blueprint wählt „Je nachdem“ einen Wert nach Bedingungen.",
-          en: "Formulas read as words in the flow, with “Result now”. When you fill in a blueprint, “Depending on” picks a value by conditions.",
-          fr: "Les formules se lisent en mots dans le déroulement, avec « Résultat maintenant ». En remplissant un blueprint, « Selon » choisit une valeur d'après des conditions.",
-          es: "Las fórmulas se leen con palabras en el flujo, con «Resultado ahora». Al rellenar un blueprint, «Según» elige un valor por condiciones.",
-          ru: "Формулы в логике читаются словами, с «Результат сейчас». При заполнении проекта «В зависимости от» выбирает значение по условиям.",
+          de: "Einfache Formeln liest du im Ablauf als Worte, jede Formel änderst du in einem Fenster mit „Ergebnis jetzt“. Beim Ausfüllen einer Blueprint wählt „Je nachdem“ einen Wert nach Bedingungen.",
+          en: "Simple formulas read as words in the flow, and every formula is edited in one window with “Result now”. When you fill in a blueprint, “Depending on” picks a value by conditions.",
+          fr: "Les formules simples se lisent en mots dans le déroulement, et chaque formule se modifie dans une fenêtre avec « Résultat actuel ». En remplissant un blueprint, « Selon » choisit une valeur d'après des conditions.",
+          es: "Las fórmulas sencillas se leen con palabras en el flujo, y cada fórmula se edita en una ventana con «Resultado ahora». Al rellenar un blueprint, «Según» elige un valor por condiciones.",
+          ru: "Простые формулы в логике читаются словами, а любая формула правится в одном окне с «Результат сейчас». При заполнении проекта «В зависимости от» выбирает значение по условиям.",
         },
       },
       {
