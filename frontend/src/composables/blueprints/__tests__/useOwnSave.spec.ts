@@ -14,10 +14,14 @@ import { useOwnBlueprintStore, type OwnDraft } from "@/stores/ownBlueprintStore"
 
 import { useOwnSave } from "../useOwnSave";
 
-vi.mock("@/services/blueprintsService", async (original) => ({
-  ...(await original<typeof import("@/services/blueprintsService")>()),
-  fetchRunning: vi.fn<() => Promise<string[]>>(() => Promise.resolve([])),
-}));
+vi.mock("@/services/blueprintsService", async (original) => {
+  const actual = await original<typeof import("@/services/blueprintsService")>();
+
+  return {
+    ...actual,
+    fetchRunning: vi.fn<() => Promise<string[]>>(() => Promise.resolve([])),
+  };
+});
 
 const recipe = {
   domain: "automation",

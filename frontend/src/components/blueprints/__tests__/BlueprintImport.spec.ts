@@ -16,10 +16,14 @@ import type { EditorCatalog } from "@/types/editor";
 import BlueprintImport from "../BlueprintImport.vue";
 
 // The note on a newer HA reads HA's version from the editor's catalog; nothing goes out
-vi.mock("@/services/editorService", async (original) => ({
-  ...(await original<object>()),
-  fetchCatalog: vi.fn<() => Promise<never>>(() => new Promise(() => {})),
-}));
+vi.mock("@/services/editorService", async (original) => {
+  const actual = await original<object>();
+
+  return {
+    ...actual,
+    fetchCatalog: vi.fn<() => Promise<never>>(() => new Promise(() => {})),
+  };
+});
 
 const previewBy = (author: string, reservedFolder?: ReservedFolder): ImportPreview => ({
   isOk: true,

@@ -1,60 +1,9 @@
 <template>
-  <!-- Filling in or changing values (0.17 point 6): the place holds the own steps, editable -->
-  <div
-    v-if="block.slot && marks?.slotLane"
-    class="flow-block flow-block--slot flow-block--lane flow-stack"
-    :class="placeClass(block.slot)"
-    :data-block-id="block.id"
-    :data-input="block.slot"
-  >
-    <button
-      type="button"
-      class="flow-block__slot-head"
-      @click="marks.pick({ key: block.slot, blockId: block.id })"
-    >
-      <span class="mdi mdi-playlist-plus" />
-      <span>{{ t("blueprints.flow.slot", { name: block.title }) }}</span>
-      <b v-if="marks.valueText?.(block.slot)">{{ marks.valueText(block.slot) }}</b>
-    </button>
-    <component
-      :is="marks.slotLane"
-      :slot-key="block.slot"
-      :is-technical-details-visible="isTechnicalDetailsVisible"
-    />
-  </div>
-  <!-- An own blueprint's place for own steps: the block names it, its menu changes it (0.17-Fund 15) -->
-  <div
-    v-else-if="block.slot && marks && editing?.isEditable.value"
-    class="flow-block flow-block--slot flow-block--slot-own"
-    :class="[placeClass(block.slot), { 'flow-block--lifted': isLifted }]"
-    :data-block-id="block.id"
-    :data-input="block.slot"
-    @pointerdown="pressSlot"
-  >
-    <button
-      type="button"
-      class="flow-block__slot-head"
-      @click="marks.pick({ key: block.slot, blockId: block.id })"
-    >
-      <span class="mdi mdi-playlist-plus" />
-      <span>{{ t("blueprints.flow.slot", { name: block.title }) }}</span>
-    </button>
-    <FlowBlockButtons :block="block" @menu="openMenu" />
-  </div>
-  <!-- A blueprint's place for own steps (0.17): one block that names it -->
-  <button
-    v-else-if="block.slot && marks"
-    type="button"
-    class="flow-block flow-block--slot"
-    :class="placeClass(block.slot)"
-    :data-block-id="block.id"
-    :data-input="block.slot"
-    @click="marks.pick({ key: block.slot, blockId: block.id })"
-  >
-    <span class="mdi mdi-playlist-plus" />
-    <span>{{ t("blueprints.flow.slot", { name: block.title }) }}</span>
-    <b v-if="marks.valueText?.(block.slot)">{{ marks.valueText(block.slot) }}</b>
-  </button>
+  <FlowBlockSlot
+    v-if="block.slot && marks"
+    :block="block"
+    :is-technical-details-visible="isTechnicalDetailsVisible"
+  />
   <div
     v-else
     class="flow-block flow-stack"
@@ -105,28 +54,11 @@
           :title="t('flow.scriptStart.hint')"
           :aria-label="t('flow.scriptStart.hint')"
         />
-        <!-- The user's own words for the block (0.17.0, Fund 17): HA's alias, typed in place -->
-        <template v-if="isDescribing">
-          <span class="flow-block__sep" aria-hidden="true">·</span>
-          <InlineNameInput
-            class="flow-block__describe"
-            :value="block.description ?? ''"
-            :label="t('flow.block.describe')"
-            :placeholder="t('flow.block.describePlaceholder')"
-            :limit="DESCRIPTION_MAX_LENGTH"
-            is-clearable
-            data-describe-input
-            @length="(count) => (describedLength = count)"
-            @save="(text) => editing?.describe({ block, text })"
-            @cancel="editing?.stopDescribing()"
-          />
-        </template>
-        <template v-else-if="block.description">
-          <span class="flow-block__sep" aria-hidden="true">·</span>
-          <span class="flow-block__description" data-block-description>{{
-            block.description
-          }}</span>
-        </template>
+        <FlowBlockDescription
+          :block="block"
+          :is-describing="isDescribing"
+          @length="(count) => (describedLength = count)"
+        />
         <!-- Folded: one line instead of the chips; what is missing inside stays in sight -->
         <template v-if="isFolded">
           <span
@@ -144,86 +76,7 @@
           >
           <FlowFoldMarks :block="block" />
         </template>
-        <template v-for="(chip, index) in shownChips" :key="index">
-          <!-- A place of a blueprint ingredient (0.17): named by it, a click marks it -->
-          <button
-            v-if="chip.input && marks"
-            type="button"
-            class="flow-block__place"
-            :class="placeClass(chip.input)"
-            :data-input="chip.input"
-            :data-ctx="marks.isAuthoring ? `place:in:${chip.input}` : undefined"
-            @pointerdown="(event: PointerEvent) => marks?.pressPlace?.(event, `in:${chip.input}`)"
-            @click="marks.pick({ key: chip.input, blockId: block.id })"
-          >
-            <span v-if="chip.label" class="flow-block__place-label">{{ chip.label }}</span>
-            {{ marks.valueText?.(chip.input) ?? chip.text }}
-          </button>
-          <!-- A formula: the ingredients it reads, its text on demand -->
-          <span v-else-if="chip.formula && marks" class="flow-block__formula">
-            <span v-if="chip.label" class="flow-block__place-label">{{ chip.label }}</span>
-            <span class="flow-block__formula-word">{{ t("blueprints.flow.formula") }}</span>
-            <button
-              v-for="key in chip.formula"
-              :key="key"
-              type="button"
-              class="flow-block__place"
-              :class="placeClass(key)"
-              :data-input="key"
-              :data-ctx="marks.isAuthoring ? `place:in:${key}` : undefined"
-              @click="marks.pick({ key, blockId: block.id })"
-            >
-              {{ marks.nameOf(key) }}
-            </button>
-            <button
-              type="button"
-              class="flow-block__formula-toggle"
-              :aria-expanded="openFormulas.has(index)"
-              @click="toggleFormula(index)"
-            >
-              {{ t("blueprints.flow.formulaText") }}
-            </button>
-            <code v-if="openFormulas.has(index)" class="flow-block__formula-text">{{
-              chip.text
-            }}</code>
-          </span>
-          <!-- A fixed value of an own blueprint (0.17): it can be dragged into the recipe -->
-          <span
-            v-else-if="fixedOf(chip)"
-            class="flow-block__fixed"
-            :class="{ 'flow-place--marked': marks?.markedFixed?.value === fixedOf(chip) }"
-            :data-ctx="`place:fx:${fixedOf(chip)}`"
-            :data-fixed="fixedOf(chip)"
-            @pointerdown="
-              (event: PointerEvent) => marks?.pressPlace?.(event, `fx:${fixedOf(chip)}`)
-            "
-          >
-            <FlowBlockChip
-              :kind="chip.kind"
-              :text="chip.text"
-              :items="chip.items"
-              :label="chip.label"
-              :is-editable="isChipEditable(chip)"
-              :is-missing="chip.isMissing || marks?.isFixedMissing?.(fixedOf(chip) ?? '')"
-              :is-gone="chip.isGone"
-              :path="pathOf(chip)"
-              @open="(event) => openChip({ chip, event })"
-            />
-          </span>
-          <FlowBlockChip
-            v-else
-            :kind="chip.kind"
-            :text="chip.text"
-            :items="chip.items"
-            :label="chip.label"
-            :is-editable="isChipEditable(chip)"
-            :is-missing="chip.isMissing"
-            :is-gone="chip.isGone"
-            :path="pathOf(chip)"
-            :formula-look="chip.formulaLook"
-            @open="(event) => openChip({ chip, event })"
-          />
-        </template>
+        <FlowBlockChips :block="block" :chips="shownChips" />
         <FlowBlockChip
           v-if="editing?.isEditable.value && block.addable.length > 0 && !isFolded"
           kind="add"
@@ -266,22 +119,25 @@
 import { computed, inject, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
-import InlineNameInput from "@/components/common/InlineNameInput.vue";
+import { useBlockChips } from "@/composables/flow/useBlockChips";
+import { useBlockFold } from "@/composables/flow/useBlockFold";
 import { runStatusTone } from "@/composables/texts/useRunTexts";
 import { DESCRIPTION_MAX_LENGTH } from "@/core/flow/descriptions";
-import type { BlockChip, DisplayBlock } from "@/types/editor";
-import { foldSummary, isFoldable as canFold } from "@/utils/flow/foldState";
+import type { DisplayBlock } from "@/types/editor";
 import { isScriptStartBlock } from "@/utils/flow/scriptStart";
 
 import FlowBlockBranches from "./FlowBlockBranches.vue";
 import FlowBlockButtons from "./FlowBlockButtons.vue";
 import FlowBlockChip from "./FlowBlockChip.vue";
+import FlowBlockChips from "./FlowBlockChips.vue";
+import FlowBlockDescription from "./FlowBlockDescription.vue";
 import FlowBlockHints from "./FlowBlockHints.vue";
 import FlowBlockQuietLine from "./FlowBlockQuietLine.vue";
 import FlowBlockRunNote from "./FlowBlockRunNote.vue";
+import FlowBlockSlot from "./FlowBlockSlot.vue";
 import FlowFoldMarks from "./FlowFoldMarks.vue";
 import { RECIPE_MARKS } from "../blueprints/recipe/recipeMarks";
-import { FLOW_EDITING, FLOW_FOLDS, FLOW_RUN_STATES, FLOW_TRIGGER_THINGS } from "./flowEditing";
+import { FLOW_EDITING, FLOW_RUN_STATES } from "./flowEditing";
 
 const props = defineProps<{
   block: DisplayBlock;
@@ -296,94 +152,29 @@ const isScriptStart = computed(() => isScriptStartBlock(props.block.raw));
 /** Provided by FlowView; missing only when a block is rendered on its own. */
 const editing = inject(FLOW_EDITING, null);
 
+/** Provided by a blueprint page (0.17): places of ingredients show and mark them. */
+const marks = inject(RECIPE_MARKS, null);
+
 /** Set while a run is shown on the flow: what this block did in it. */
 const runStates = inject(FLOW_RUN_STATES, null);
 const runState = computed(() => runStates?.value?.get(props.block.id) ?? null);
 
-// ---- Folding (0.17.0, Fund 16) and the description (Fund 17)
-const folds = inject(FLOW_FOLDS, null);
-const isFoldable = computed(() => Boolean(folds) && canFold(props.block));
-const isFolded = computed(() => isFoldable.value && Boolean(folds?.isFolded(props.block.id)));
-const foldLabel = computed(() =>
-  isFolded.value ? t("flow.fold.expand") : t("flow.fold.collapse"),
+// #region Folding (0.17.0, Fund 16) and the description (Fund 17)
+const { folds, isFoldable, isFolded, foldLabel, shownChips, summaryText } = useBlockFold(
+  () => props.block,
 );
 const isDescribing = computed(() => editing?.describingId.value === props.block.id);
-// What the triggers watch, so a condition on the same thing does not say it again (Fund 23)
-const triggerThings = inject(FLOW_TRIGGER_THINGS, null);
-/** Folded, the chips give way to the one line; the branches are hidden. */
-const shownChips = computed(() => (isFolded.value ? [] : props.block.chips));
-
-/**
- * "Wenn / Dann · Ereignistyp ist 1_short_release → Licht hell + 2 weitere" (dummy 88). A block with
- * a description of its own says only that (Fund 23, owner 14.12.); without one, the condition
- * leaves out the entity the triggers watch anyway.
- */
-const summaryText = computed(() => {
-  if (!isFolded.value) return "";
-  if (props.block.description || isDescribing.value) return "";
-  const { condition, first, more } = foldSummary(props.block, triggerThings?.value);
-  const step = first ?? t("flow.fold.nothing");
-  const line = condition ? `${condition} → ${step}` : step;
-
-  return more > 0 ? `${line} ${t("flow.fold.more", { count: more }, more)}` : line;
-});
-
 /** The length of the typed description, for the line that says it is too long. */
 const describedLength = ref(0);
+// #endregion Folding (0.17.0, Fund 16) and the description (Fund 17)
 
-/** Provided by a blueprint page (0.17): places of ingredients show and mark them. */
-const marks = inject(RECIPE_MARKS, null);
-/** Formulas whose text is open, by chip index. */
-const openFormulas = ref<ReadonlySet<number>>(new Set());
-
-function toggleFormula(index: number): void {
-  const next = new Set(openFormulas.value);
-  if (!next.delete(index)) next.add(index);
-  openFormulas.value = next;
-}
-
-/** A place lights up with its marked ingredient; an open required one says it needs a value. */
-function placeClass(key: string): Record<string, boolean> {
-  return {
-    "flow-place--marked": marks?.marked.value === key,
-    "flow-place--open": Boolean(marks?.isOpen?.(key)),
-    "flow-place--filled": marks?.valueText?.(key) !== undefined && marks?.valueText?.(key) !== null,
-  };
-}
-
-/** Where the chip's value sits in the config; tells the chips of a block apart. */
-function pathOf(chip: BlockChip): string | undefined {
-  return chip.edit?.path.join(".");
-}
-
-function isChipEditable(chip: BlockChip): boolean {
-  // An own blueprint keeps its formulas as they are (0.17 scene E2: only readable)
-  if (marks?.isAuthoring && chip.edit?.editor.type === "template") return false;
-  return Boolean(editing?.isEditable.value && chip.edit);
-}
-
-/** The path of a fixed value an own blueprint can open as an ingredient; null for others. */
-function fixedOf(chip: BlockChip): string | null {
-  const path = pathOf(chip);
-  return path && marks?.isFixed?.(path) ? path : null;
-}
-
-function openChip({ chip, event }: { chip: BlockChip; event: MouseEvent }): void {
-  const anchor = event.currentTarget as HTMLElement;
-  // A thing in an own blueprint: "welche Zutat?" instead of an entity of this home
-  if (marks?.askThing && chip.edit && marks.askThing({ edit: chip.edit, anchor })) return;
-  const fixed = fixedOf(chip);
-  if (fixed) marks?.pickFixed?.({ path: fixed, blockId: props.block.id });
-  if (!editing || !chip.edit || !isChipEditable(chip)) return;
-
-  editing.openEditor({ edit: chip.edit, anchor });
-}
+const { openChip } = useBlockChips(() => props.block);
 
 function openAdd(event: MouseEvent): void {
   editing?.openAddMenu({ fields: props.block.addable, anchor: event.currentTarget as HTMLElement });
 }
 
-// ---- Dragging the block (0.17.0, Fund 14): at its head, not while its description is typed
+// #region Dragging the block (0.17.0, Fund 14): at its head, not while its description is typed
 const canGrab = computed(
   () => Boolean(editing?.isEditable.value && editing.pressBlock) && !isDescribing.value,
 );
@@ -393,12 +184,7 @@ function pressHead(event: PointerEvent): void {
   if (!canGrab.value) return;
   editing?.pressBlock?.({ event, block: props.block });
 }
-
-function pressSlot(event: PointerEvent): void {
-  if (!editing?.isEditable.value) return;
-  const name = t("blueprints.flow.slot", { name: props.block.title });
-  editing.pressBlock?.({ event, block: props.block, name });
-}
+// #endregion Dragging the block (0.17.0, Fund 14): at its head, not while its description is typed
 
 function openMenu(event: MouseEvent): void {
   editing?.openBlockMenu({ block: props.block, anchor: event.currentTarget as HTMLElement });
@@ -525,41 +311,14 @@ function openMenu(event: MouseEvent): void {
   outline-offset: 4px;
 }
 
-/* The user's own words (Fund 17) */
-.flow-block__sep {
+.flow-block__sentence :deep(.flow-block__sep) {
   color: var(--faint);
-}
-
-.flow-block__description {
-  font-weight: 600;
-}
-
-.flow-block--folded .flow-block__description {
-  flex: none;
-  max-width: 50%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.flow-block__describe {
-  flex: 1 1 220px;
-  min-width: min(160px, 100%);
-  height: 28px;
-  font-weight: 600;
 }
 
 .flow-block__over {
   margin: 0;
   color: var(--warn);
   font-size: 12.5px;
-}
-
-@media (max-width: 820px) {
-  /* Phones zoom into smaller fields */
-  .flow-block__describe {
-    font-size: 16px;
-  }
 }
 
 .flow-block__info {
@@ -576,166 +335,9 @@ function openMenu(event: MouseEvent): void {
   font-weight: 700;
 }
 
-/* Blueprint places (0.17 scene A2): dashed until filled, the marked ingredient in the accent */
-.flow-block__place {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 5px;
-  max-width: 100%;
-  padding: 1px 8px;
-  border: 1.5px dashed var(--line-strong);
-  border-radius: 7px;
-  background: var(--surface);
-  color: inherit;
-  font: inherit;
-  font-size: 13.5px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.flow-block__place:hover {
-  background: var(--hover);
-}
-
-.flow-block__place.flow-place--filled {
-  border-style: solid;
-  border-color: var(--line);
-  background: var(--sunken);
-}
-
-.flow-block__place.flow-place--open {
-  border-color: var(--warn);
-}
-
-.flow-block__place.flow-place--marked,
-.flow-block__place.flow-place--marked:hover {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-
-.flow-block__place-label {
-  color: var(--muted);
-  font-weight: 500;
-}
-
-.flow-block__formula {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 6px;
-}
-
-.flow-block__formula-word {
-  color: var(--muted);
-  font-style: italic;
-  font-weight: 600;
-}
-
-.flow-block__formula-toggle {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font: inherit;
-  font-size: 12.5px;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-.flow-block__formula-text {
-  flex: 0 0 100%;
-  padding: 6px 8px;
-  border-radius: 7px;
-  background: var(--sunken);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  white-space: pre-wrap;
-}
-
-.flow-block--slot {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  border-style: dashed;
-  border-width: 1.5px;
-  color: var(--muted);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.flow-block--slot:hover {
-  background: var(--hover);
-}
-
-.flow-block--slot b {
-  color: var(--fg);
-}
-
-.flow-block--slot.flow-place--marked,
-.flow-block--slot.flow-place--marked:hover {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-
-/* An own blueprint's place: the head marks it, the menu beside it changes it (0.17-Fund 15) */
-.flow-block--slot-own {
-  cursor: default;
-}
-
-.flow-block--slot-own > .flow-block__slot-head {
-  flex: 1;
-  min-width: 0;
-}
-
-/* A place with its own steps (0.17 point 6): a dashed frame around the lane, not a button */
-.flow-block--lane {
-  display: grid;
-  align-items: stretch;
-  gap: 8px;
-  cursor: default;
-}
-
-.flow-block--lane:hover {
-  background: none;
-}
-
-.flow-block--lane.flow-place--marked:hover {
-  background: var(--accent-soft);
-}
-
-.flow-block__slot-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.flow-block__slot-head b {
-  color: var(--fg);
-}
-
 /* The current place of the marked ingredient ("2 von 5 Stellen") */
 .flow-block--place-now {
   border-color: var(--accent);
   box-shadow: 0 0 0 1px var(--accent);
-}
-
-/* A fixed value of an own blueprint: marked with its tile (0.17), grabbed to drag it */
-.flow-block__fixed {
-  display: inline-flex;
-  border-radius: 8px;
-}
-
-.flow-block__fixed.flow-place--marked {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
 }
 </style>

@@ -7,8 +7,8 @@ The left column. It holds the special nodes at the top, a switch between **folde
 
 | What | File |
 | --- | --- |
-| Column frame: special nodes, mode switch, folder heading, folder tree, "Ohne Kategorie" | `components/categories/CategoryTree.vue` |
-| One folder (recursive): twisty, icon with color, count, hover actions, drop target, sorting by drag | `components/categories/CategoryTreeNode.vue` |
+| Column frame: special nodes, mode switch, folder heading, folder tree, "Ohne Kategorie" | `components/categories/CategoryTree.vue`; the nodes "Alle", favorites, blueprints and check-up in `CategoryTreeShortcuts.vue`, one special node in `CategoryTreeSpecial.vue` |
+| One folder (recursive): twisty, icon with color, count, hover actions, drop target, sorting by drag | `components/categories/CategoryTreeNode.vue` (the folder and its subfolders), its row in `CategoryTreeRow.vue`, its tools in `CategoryTreeNodeActions.vue` |
 | Area view: list of areas, "Ohne Bereich", tidy-up card | `components/areas/AreaNav.vue`, `AreaNavNode.vue` |
 | Hints above the folders (AI plans, tidy-up assistant) | `components/ai/AiPlanHint.vue`, `components/cleanup/CleanupHint.vue` (slot `#notices`) |
 | Folder tree from category paths | `utils/categories/categoryTree.ts` (`buildCategoryTree`, `flattenCategoryPaths`) |
@@ -106,5 +106,5 @@ really moved; then "Rückgängig gemacht" or what could not go back. The same ho
 
 - A folder path is also the HA category name. Renaming a folder renames HA categories in every scope,
   see [../features/folders.md](../features/folders.md).
-- `CategoryTreeNode` re-emits every event of its children. A new event has to be added at both levels
-  (`CategoryTreeNode` → `CategoryTree` → StudioNav).
+- `CategoryTreeNode` re-emits every event of its row (`CategoryTreeRow`) and of its subfolders. A new event has to
+  be added at every level (`CategoryTreeRow` → `CategoryTreeNode` → `CategoryTree` → StudioNav).

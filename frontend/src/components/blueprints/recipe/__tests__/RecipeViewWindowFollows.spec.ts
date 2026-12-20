@@ -15,16 +15,24 @@ import { scrollToPlace } from "@/utils/scrollToPlace";
 import IngredientWindow from "../IngredientWindow.vue";
 import RecipeView from "../RecipeView.vue";
 
-vi.mock("@/services/editorService", async (original) => ({
-  ...(await original<object>()),
-  fetchCatalog: vi.fn<() => Promise<never>>(() => new Promise(() => {})),
-  fetchDeviceWords: vi.fn<() => Promise<DeviceWords>>(() => Promise.resolve({})),
-}));
+vi.mock("@/services/editorService", async (original) => {
+  const actual = await original<object>();
+
+  return {
+    ...actual,
+    fetchCatalog: vi.fn<() => Promise<never>>(() => new Promise(() => {})),
+    fetchDeviceWords: vi.fn<() => Promise<DeviceWords>>(() => Promise.resolve({})),
+  };
+});
 // jsdom lays nothing out: the test sees how the page is asked to move, not where it ends up
-vi.mock("@/utils/scrollToPlace", async (original) => ({
-  ...(await original<object>()),
-  scrollToPlace: vi.fn<() => void>(),
-}));
+vi.mock("@/utils/scrollToPlace", async (original) => {
+  const actual = await original<object>();
+
+  return {
+    ...actual,
+    scrollToPlace: vi.fn<() => void>(),
+  };
+});
 
 const thing = (key: string, role: "required" | "optional") =>
   ({

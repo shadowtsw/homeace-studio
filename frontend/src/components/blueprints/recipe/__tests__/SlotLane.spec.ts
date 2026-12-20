@@ -11,11 +11,15 @@ import { useLookupsStore } from "@/stores/lookupsStore";
 
 import RecipeView from "../RecipeView.vue";
 
-vi.mock("@/services/editorService", async (original) => ({
-  ...(await original<object>()),
-  fetchCatalog: vi.fn<() => Promise<never>>(() => new Promise(() => {})),
-  fetchDeviceWords: vi.fn<() => Promise<never>>(() => new Promise(() => {})),
-}));
+vi.mock("@/services/editorService", async (original) => {
+  const actual = await original<object>();
+
+  return {
+    ...actual,
+    fetchCatalog: vi.fn<() => Promise<never>>(() => new Promise(() => {})),
+    fetchDeviceWords: vi.fn<() => Promise<never>>(() => new Promise(() => {})),
+  };
+});
 
 const after = {
   key: "after",

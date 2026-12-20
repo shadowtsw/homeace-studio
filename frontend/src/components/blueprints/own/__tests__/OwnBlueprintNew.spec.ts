@@ -11,10 +11,14 @@ import { useOwnBlueprintStore, type FreshDraft } from "@/stores/ownBlueprintStor
 
 import OwnBlueprintNew from "../OwnBlueprintNew.vue";
 
-vi.mock("@/services/blueprintsService", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/services/blueprintsService")>()),
-  fetchRunning: vi.fn<typeof fetchRunning>(() => Promise.resolve([])),
-}));
+vi.mock("@/services/blueprintsService", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/services/blueprintsService")>();
+
+  return {
+    ...actual,
+    fetchRunning: vi.fn<typeof fetchRunning>(() => Promise.resolve([])),
+  };
+});
 const runningMock = vi.mocked(fetchRunning);
 
 /** The dialog as plain text: title, text and whatever it holds. */

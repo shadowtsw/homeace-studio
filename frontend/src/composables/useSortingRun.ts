@@ -85,7 +85,8 @@ export function useSortingRun(): SortingRun {
 
     for (const batch of batches(moves)) {
       try {
-        results.push(...(await applySortingMoves({ runId, moves: batch })));
+        const batchResults = await applySortingMoves({ runId, moves: batch });
+        results.push(...batchResults);
       } catch {
         // The whole batch failed (connection, HA away); the rest still gets its chance.
         results.push(

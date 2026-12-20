@@ -21,17 +21,21 @@ import { TARGET_HINT } from "@/utils/blueprints/versionTargets";
 /** The real service module, for the types of its mocks. */
 type Service = typeof import("@/services/blueprintsService");
 
-vi.mock("@/services/blueprintsService", async (original) => ({
-  ...(await original<typeof import("@/services/blueprintsService")>()),
-  fetchOwnVersions: vi.fn<Service["fetchOwnVersions"]>(),
-  fetchOwnVersion: vi.fn<Service["fetchOwnVersion"]>(),
-  fetchBehind: vi.fn<Service["fetchBehind"]>(),
-  fetchRunning: vi.fn<Service["fetchRunning"]>(),
-  fetchBlueprintValues: vi.fn<Service["fetchBlueprintValues"]>(),
-  moveToVersion: vi.fn<Service["moveToVersion"]>(),
-  deleteBlueprint: vi.fn<Service["deleteBlueprint"]>(),
-  restoreCopy: vi.fn<Service["restoreCopy"]>(),
-}));
+vi.mock("@/services/blueprintsService", async (original) => {
+  const actual = await original<typeof import("@/services/blueprintsService")>();
+
+  return {
+    ...actual,
+    fetchOwnVersions: vi.fn<Service["fetchOwnVersions"]>(),
+    fetchOwnVersion: vi.fn<Service["fetchOwnVersion"]>(),
+    fetchBehind: vi.fn<Service["fetchBehind"]>(),
+    fetchRunning: vi.fn<Service["fetchRunning"]>(),
+    fetchBlueprintValues: vi.fn<Service["fetchBlueprintValues"]>(),
+    moveToVersion: vi.fn<Service["moveToVersion"]>(),
+    deleteBlueprint: vi.fn<Service["deleteBlueprint"]>(),
+    restoreCopy: vi.fn<Service["restoreCopy"]>(),
+  };
+});
 // After moving, the list and the check-up read again; here only the dialog is under test
 vi.mock("@/stores/blueprintsStore", () => ({
   useBlueprintsStore: () => ({ load: () => Promise.resolve() }),

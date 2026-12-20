@@ -5,10 +5,14 @@ import { ignoreFinding, type CheckupFinding } from "@/services/checkupService";
 import { BUSY_KEY, useBusyStore } from "@/stores/busyStore";
 import { useCheckupStore } from "@/stores/checkupStore";
 
-vi.mock("@/services/checkupService", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/services/checkupService")>()),
-  ignoreFinding: vi.fn<() => Promise<void>>(),
-}));
+vi.mock("@/services/checkupService", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/services/checkupService")>();
+
+  return {
+    ...actual,
+    ignoreFinding: vi.fn<() => Promise<void>>(),
+  };
+});
 
 const KEY = "stale:automation.a";
 

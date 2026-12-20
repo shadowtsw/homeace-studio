@@ -50,26 +50,7 @@
       is-state-dropped-on-phone
     >
       <template #name>
-        <span class="entity-list-row__name-text">{{ entity.shortName }}</span>
-        <span v-if="entity.isDisabled" class="entity-list-row__badge">
-          {{ t("entityRow.disabled") }}
-        </span>
-        <!-- Pale like every row that cannot join; the sign says why this one (0.16.3, Dummy 83) -->
-        <span v-else-if="isMember" class="entity-list-row__badge">
-          {{ t("entityRow.member") }}
-        </span>
-        <span
-          v-if="entity.isHidden"
-          class="mdi mdi-eye-off-outline entity-list-row__mark"
-          :title="t('entityRow.hidden')"
-          :aria-label="t('entityRow.hidden')"
-        />
-        <span
-          v-if="isFavorite"
-          class="mdi mdi-star entity-list-row__star"
-          :title="t('entityRow.favorite')"
-          :aria-label="t('entityRow.favorite')"
-        />
+        <EntityListRowName :entity="entity" :is-favorite="isFavorite" :is-member="isMember" />
       </template>
       <template #sub>
         <!-- After a click on the locked tick box: why, in place of the second line (Fund 19) -->
@@ -111,6 +92,8 @@ import { useOpenGroup } from "@/composables/groups/useOpenGroup";
 import { useCurrentStateText } from "@/composables/texts/useCurrentStateText";
 import { useStudioStore } from "@/stores/studioStore";
 import { CONTEXT_KIND, contextKey } from "@/utils/contextMenu";
+
+import EntityListRowName from "./EntityListRowName.vue";
 
 const props = defineProps<{
   entity: EntityOption;
@@ -261,10 +244,8 @@ function press(event: PointerEvent): void {
   cursor: pointer;
 }
 
-.entity-list-row--disabled .entity-list-row__name-text,
 .entity-list-row--disabled :deep(.entity-list-row__icon),
 /* Cannot join the open group: pale like disabled, but still opened and dragged (the sign says why) */
-.entity-list-row--misfit .entity-list-row__name-text,
 .entity-list-row--misfit :deep(.entity-list-row__icon),
 .entity-list-row--misfit :deep(.entity-list-row__state) {
   color: var(--faint);
@@ -281,35 +262,6 @@ function press(event: PointerEvent): void {
   color: var(--warn);
   font-weight: 600;
   white-space: normal;
-}
-
-.entity-list-row__badge {
-  flex: none;
-  padding: 0 6px;
-  border-radius: 6px;
-  background: var(--sunken);
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.entity-list-row__mark {
-  flex: none;
-  color: var(--faint);
-  font-size: 13px;
-}
-
-.entity-list-row__star {
-  flex: none;
-  color: var(--kind-automation);
-  font-size: 13px;
-}
-
-/* Only the name shortens; the marks after it stay visible. */
-.entity-list-row__name-text {
-  overflow: hidden;
-  min-width: 0;
-  text-overflow: ellipsis;
 }
 
 @media (hover: none) {

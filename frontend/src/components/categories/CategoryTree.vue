@@ -1,60 +1,14 @@
 <template>
   <nav class="category-tree" :aria-label="t('nav.categories')">
-    <div
-      class="category-tree__special"
-      :class="{ 'category-tree__special--active': selected === CATEGORY_FILTER.all }"
-      @click="emit('select', CATEGORY_FILTER.all)"
-    >
-      <span class="mdi mdi-apps" />
-      <span>{{ t("nav.all") }}</span>
-      <span class="category-tree__count">{{ totalCount }}</span>
-    </div>
-
-    <div
-      class="category-tree__special"
-      :class="{ 'category-tree__special--active': selected === CATEGORY_FILTER.favorites }"
-      @click="emit('select', CATEGORY_FILTER.favorites)"
-    >
-      <span class="mdi mdi-star-outline" />
-      <span>{{ t("nav.favorites") }}</span>
-      <span class="category-tree__count">{{ favoriteCount }}</span>
-    </div>
-
-    <!-- Blueprints (0.17 scene A1): where they lie and who uses them -->
-    <div
-      class="category-tree__special"
-      :class="{ 'category-tree__special--active': selected === CATEGORY_FILTER.blueprints }"
-      data-nav="blueprints"
-      @click="emit('select', CATEGORY_FILTER.blueprints)"
-    >
-      <span class="mdi mdi-floor-plan" />
-      <span>{{ t("nav.blueprints") }}</span>
-      <span
-        v-if="brokenBlueprintCount > 0"
-        class="mdi mdi-alert-circle-outline category-tree__broken"
-        role="img"
-        :title="brokenTitle"
-        :aria-label="brokenTitle"
-      />
-      <span v-if="blueprintCount !== null" class="category-tree__count">{{ blueprintCount }}</span>
-    </div>
-
-    <div
-      class="category-tree__special"
-      :class="{ 'category-tree__special--active': selected === CATEGORY_FILTER.checkup }"
-      @click="emit('select', CATEGORY_FILTER.checkup)"
-    >
-      <span class="mdi mdi-shield-check-outline" />
-      <span>{{ t("nav.checkup") }}</span>
-      <span
-        v-if="checkupCount !== null"
-        class="category-tree__badge"
-        :class="{ 'category-tree__badge--ok': checkupCount === 0 }"
-      >
-        <span v-if="checkupCount === 0" class="mdi mdi-check" />
-        <template v-else>{{ checkupCount }}</template>
-      </span>
-    </div>
+    <CategoryTreeShortcuts
+      :selected="selected"
+      :total-count="totalCount"
+      :favorite-count="favoriteCount"
+      :checkup-count="checkupCount"
+      :blueprint-count="blueprintCount"
+      :broken-blueprint-count="brokenBlueprintCount"
+      @select="(path) => emit('select', path)"
+    />
 
     <SegmentedControl
       class="category-tree__modes"
@@ -120,20 +74,17 @@
         />
       </ul>
 
-      <div
+      <CategoryTreeSpecial
         v-drop-zone="uncategorizedZone"
-        class="category-tree__special"
-        :class="{
-          'category-tree__special--active': selected === CATEGORY_FILTER.uncategorized,
-          'category-tree__special--drop': isDropOverUncategorized,
-        }"
+        icon="mdi-folder-off-outline"
+        :label="t('nav.uncategorized')"
+        :is-active="selected === CATEGORY_FILTER.uncategorized"
+        :is-drop-over="isDropOverUncategorized"
         @click="emit('select', CATEGORY_FILTER.uncategorized)"
       >
-        <span class="mdi mdi-folder-off-outline" />
-        <span>{{ t("nav.uncategorized") }}</span>
         <MoveProgress v-if="outProgress" class="category-tree__count" :progress="outProgress" />
         <span v-else class="category-tree__count">{{ uncategorizedCount }}</span>
-      </div>
+      </CategoryTreeSpecial>
     </template>
   </nav>
 </template>
@@ -153,6 +104,8 @@ import type { SegmentedOption } from "@/types/segmented";
 import type { CategoryNode } from "@/utils/categories/categoryTree";
 
 import CategoryTreeNode from "./CategoryTreeNode.vue";
+import CategoryTreeShortcuts from "./CategoryTreeShortcuts.vue";
+import CategoryTreeSpecial from "./CategoryTreeSpecial.vue";
 
 const props = defineProps<{
   tree: CategoryNode[];
@@ -198,13 +151,6 @@ const { t } = useI18n();
 const moves = useMoveProgressStore();
 /** Rows on their way out of their folders: "done / total" here (0.17.0, F2). */
 const outProgress = computed(() => moves.progressFor(null));
-const brokenTitle = computed(() =>
-  t(
-    "blueprints.list.brokenCount",
-    { count: props.brokenBlueprintCount },
-    props.brokenBlueprintCount,
-  ),
-);
 const modeOptions = computed<SegmentedOption<NavMode>[]>(() => [
   { value: NAV_MODE.folders, icon: "mdi-folder-outline", label: t("areas.viewFolders") },
   { value: NAV_MODE.areas, icon: "mdi-map-marker-outline", label: t("areas.viewAreas") },
@@ -285,82 +231,6 @@ function selectNode(path: string): void {
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.category-tree__special {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  height: 32px;
-  padding: 0 8px;
-  border-radius: var(--radius-sm);
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.category-tree__special .mdi {
-  color: var(--faint);
-  font-size: 17px;
-}
-
-.category-tree__special > span:nth-child(2) {
-  flex: 1;
-}
-
-.category-tree__special:hover {
-  background: var(--hover);
-}
-
-.category-tree__special--active,
-.category-tree__special--active:hover {
-  background: var(--surface);
-  color: var(--fg);
-  font-weight: 600;
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-}
-
-/* From the start of a drag (0.17.0): every fitting place lights up dashed, the one under the pointer
-   turns solid (--drop), places that do not fit step back. `data-drop` comes from v-drop-zone. */
-.category-tree__special[data-drop="ok"],
-.category-tree__special[data-drop="ok"]:hover {
-  outline: 1px dashed var(--accent);
-  outline-offset: -2px;
-  background: color-mix(in srgb, var(--accent-soft) 50%, transparent);
-}
-
-.category-tree__special[data-drop="no"] {
-  opacity: 0.35;
-}
-
-.category-tree__special--drop,
-.category-tree__special--drop:hover {
-  outline: none;
-  background: var(--accent-soft);
-  box-shadow: inset 0 0 0 2px var(--accent);
-}
-
-.category-tree__badge {
-  display: grid;
-  place-items: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--warn-soft);
-  color: var(--warn);
-  font-size: 11.5px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.category-tree__badge--ok {
-  background: var(--ok-soft);
-  color: var(--ok);
-}
-
-.category-tree__broken {
-  color: var(--err);
-  font-size: 15px;
 }
 
 .category-tree__count {
