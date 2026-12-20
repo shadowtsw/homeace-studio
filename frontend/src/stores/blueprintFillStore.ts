@@ -267,15 +267,11 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
 
   const session = computed<FillSession | null>(() => {
     const current = fill.value;
-    if (!current) return entrySession.value;
-    return {
-      recipe: current.recipe,
-      values: current.values,
-      marked: current.marked,
-      setValue,
-      mark,
-      isEntry: false,
-    };
+    // An entry's recipe is gone while "Wert eintragen …" reads another version; its view takes the
+    // session back only after the page was drawn once more (0.17.2)
+    if (!current) return entrySession.value?.recipe ? entrySession.value : null;
+    const { recipe, values, marked } = current;
+    return { recipe, values, marked, setValue, mark, isEntry: false };
   });
 
   /**
@@ -284,7 +280,7 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
    */
   const isListShown = computed(() => {
     if (fill.value) return true;
-    const current = entrySession.value;
+    const current = session.value;
     const marked = current?.recipe.ingredients.find((item) => item.key === current.marked);
     if (!current || !marked) return false;
     return (

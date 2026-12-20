@@ -110,7 +110,7 @@
     "frontend/src/composables/schedules/useScheduleEditor.ts": 584,
     "frontend/src/composables/studio/useStudioData.ts": 330,
     "frontend/src/services/blueprintsService.ts": 373,
-    "frontend/src/stores/blueprintFillStore.ts": 341,
+    "frontend/src/stores/blueprintFillStore.ts": 337,
     "frontend/src/stores/blueprintVersionsStore.ts": 391,
     "frontend/src/stores/entriesStore.ts": 391,
     "frontend/src/stores/ownBlueprintStore.ts": 612,
