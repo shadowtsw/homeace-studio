@@ -19,7 +19,8 @@
     @click="(event: MouseEvent) => emit('open', event)"
   >
     <span v-if="icon" class="mdi" :class="icon" />
-    <span v-if="label" class="flow-block-chip__label">{{ label }}</span>
+    <!-- The space stays in the text: copied or read out, "Übergang 30 s" must not become one word -->
+    <span v-if="label" class="flow-block-chip__label">{{ `${label} ` }}</span>
     <!-- Several entities: one small chip each, so every name reads on its own (owner 28.11.) -->
     <template v-if="isList">
       <span v-for="(item, index) in shownItems" :key="index" class="flow-block-chip__item">
@@ -260,14 +261,14 @@ button.flow-block-chip--default:hover {
 }
 
 /* A narrow block leaves the value no room beside its label: it goes on right after it, like text
-   (0.17.1, Fund 49) */
+   (0.17.1, Fund 49); the margin and the space in the text make the gap of a wide chip */
 @container flow-head (max-width: 440px) {
   .flow-block-chip:not(.flow-block-chip--list, .flow-block-chip--add) {
     display: inline-block;
   }
 
   .flow-block-chip__label {
-    margin-right: 5px;
+    margin-right: 2px;
   }
 }
 </style>

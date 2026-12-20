@@ -26,6 +26,18 @@ function chipOf({
 
 const textOf = (wrapper: ReturnType<typeof chipOf>) => wrapper.text().replace(/\s+/g, " ");
 
+describe("FlowBlockChip with a label", () => {
+  // In a narrow block label and value share one line of text; the gap alone is not copied or read out
+  it("keeps a space between label and value in the text", () => {
+    const chip = mount(FlowBlockChip, {
+      props: { kind: "value", label: "Übergang", text: "30 s" },
+      global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de, en } })] },
+    });
+
+    expect(chip.element.textContent).toContain("Übergang 30 s");
+  });
+});
+
 describe("FlowBlockChip with a formula (0.17 #7)", () => {
   it("reads the value pattern as words, with the template on hover", () => {
     const chip = chipOf({ look: { kind: "value", name: "Solltemperatur", hasUnknown: false } });

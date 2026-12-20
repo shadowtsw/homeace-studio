@@ -99,14 +99,14 @@ describe("FlowBlock", () => {
     const line = wrapper.get(".flow-block__defaults");
     const buttons = line.findAll("button");
 
-    expect(buttons.map((button) => button.text())).toEqual(["for0 s", "offsetKein Versatz"]);
+    expect(buttons.map((button) => button.text())).toEqual(["for 0 s", "offset Kein Versatz"]);
     expect(buttons.map((button) => button.attributes("data-path"))).toEqual([
       "triggers.0.options.for",
       "triggers.0.options.offset",
     ]);
     // The sentence above stays as it was
     const all = wrapper.findAll("button.flow-block-chip");
-    expect(all[0]?.text()).toBe("behaviorErstes");
+    expect(all[0]?.text()).toBe("behavior Erstes");
 
     await buttons[1]?.trigger("click");
     expect(openEditor).toHaveBeenCalledWith({
@@ -207,7 +207,7 @@ describe("FlowBlock", () => {
       const chips = wrapper.findAll(".flow-block__defaults .flow-block-chip");
       const shown = chips.find((chip) => chip.text().includes(formula));
 
-      expect(shown?.text()).toBe(`Aktiv, wenn${formula}`);
+      expect(shown?.text()).toBe(`Aktiv, wenn ${formula}`);
       // Not to be clicked: HomeAce does not replace it
       expect(shown?.element.tagName).toBe("SPAN");
     }
