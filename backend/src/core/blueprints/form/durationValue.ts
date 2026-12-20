@@ -28,7 +28,6 @@ export function isReadableDuration(value: unknown): boolean {
   if (!isRecord(value)) return false;
   const keys = Object.keys(value);
   return (
-    keys.length > 0 &&
-    keys.every((key) => DURATION_PARTS.includes(key) && isCount(value[key]))
+    keys.length > 0 && keys.every((key) => DURATION_PARTS.includes(key) && isCount(value[key]))
   );
 }
