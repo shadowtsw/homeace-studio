@@ -502,7 +502,10 @@ the plan (`current`). HA says nothing live when a blueprint file changes: the pl
 0.8 s after each change, when the tab comes back to the front, and on the save click (no users:
 the first click shows the sentence, the next saves). A draft without changes does not follow the
 file on its own; its first change shows the sentence. The version's note keeps the save line's
-words (what the owner changed).
+words (what the owner changed). **The own save is never such a change** (0.17.1, counter-review
+finding 3): `useOwnSave` keeps each plan with the `baseHash` it was asked for; once the draft stands on
+another one (saved, changed on meanwhile) the old answer says nothing. No plan is asked or taken while
+the file is being written, a new one 0.8 s after. Test `useOwnSaveNoFalseNote.spec.ts`, click case 118.
 
 **Next version** (E, dialog "Für welche Automationen soll Version N gelten?"):
 `useOwnSave.askSave` (in `BlueprintDetail`) → `POST …/own/plan`, then `POST …/flows/running` for its rows → `VersionTargetDialog`

@@ -75,8 +75,17 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
   const { changesAgainstFile } = useFileChanges(ownDraft);
 
   const saving = ref<OwnSaving | null>(null);
-  /** What saving the draft would do, asked while it has changes; null before the first answer. */
-  const preview = ref<UpdatePlan | null>(null);
+  const baseHash = computed(() => ownDraft.value?.baseHash ?? null);
+  /** The newest answer, with the file's state the draft was based on when it was asked. */
+  const answer = ref<{ plan: UpdatePlan; baseHash: string | null } | null>(null);
+  /**
+   * What saving the draft would do, asked while it has changes; null before the first answer. One
+   * asked before the draft's own save knows the file from before it: it says nothing any more, or
+   * the own save would look like a change by others (0.17.1, counter-review finding 3).
+   */
+  const preview = computed(() =>
+    answer.value && answer.value.baseHash === baseHash.value ? answer.value.plan : null,
+  );
   /** Saving without the dialog asks first; the save line is busy meanwhile. */
   const isPlanning = ref(false);
 
@@ -91,7 +100,7 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
 
   /** Everything the plan has to say before saving the draft. */
   function noticesOf(plan: UpdatePlan | null): PlanNotice[] {
-    return planNotices({ plan, t, baseHash: ownDraft.value?.baseHash ?? null });
+    return planNotices({ plan, t, baseHash: baseHash.value });
   }
   const footerNotices = computed(() =>
     footerNoticesOf({ notices: noticesOf(preview.value), hasDialog: mainUsers.value.length > 0 }),
@@ -101,19 +110,26 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
    * second tab): the save line says "Inzwischen in Home Assistant geändert …" before the click.
    */
   const hasRemoteChange = computed(() =>
-    isBehind({ plan: preview.value, baseHash: ownDraft.value?.baseHash ?? null }),
+    isBehind({ plan: preview.value, baseHash: baseHash.value }),
   );
 
-  // While the draft has changes, ask what saving would do, a moment after the last change
+  // While the draft has changes, ask what saving would do, a moment after the last change; not while
+  // it is being saved (the file is between two states), but once that ended
   let previewTimer: ReturnType<typeof setTimeout> | undefined;
   let previewAsked = 0;
   watch(
-    () => [ownDraft.value?.recipe, noteText.value, ownDraft.value && own.isDirty(ownDraft.value)],
+    () => [
+      ownDraft.value?.recipe,
+      noteText.value,
+      ownDraft.value && own.isDirty(ownDraft.value),
+      own.isSaving,
+    ],
     () => {
       clearTimeout(previewTimer);
+      if (own.isSaving) return;
       if (!ownDraft.value?.target || !own.isDirty(ownDraft.value)) {
         previewAsked += 1;
-        preview.value = null;
+        answer.value = null;
         return;
       }
       previewTimer = setTimeout(() => void refreshPreview().catch(() => undefined), PREVIEW_DELAY);
@@ -135,8 +151,9 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
     const draft = ownDraft.value;
     if (!draft?.target) return null;
     const asked = ++previewAsked;
+    const base = baseHash.value;
     const plan = await own.plan(draft, noteText.value);
-    if (asked === previewAsked) preview.value = plan;
+    if (asked === previewAsked && !own.isSaving) answer.value = plan && { plan, baseHash: base };
     return plan;
   }
 
@@ -167,7 +184,7 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
       }
       if (!plan) return;
       // Something the owner has not seen yet: it shows above the save line, the next click saves
-      preview.value = plan;
+      answer.value = { plan, baseHash: baseHash.value };
       // Unless one runs on it now (moved there in a second tab): then the dialog asks (review, 5)
       if (plan.rows.length === 0) {
         if (sameNotices(shown, noticesOf(plan))) await saveDraft([], plan.dropping);
