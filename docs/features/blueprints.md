@@ -1138,13 +1138,19 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
 - **A tile dragged over the flow is refused with the reason** (0.17.0, Fund 43; before, nothing
   happened and nothing said so): `flowRefusalOf` in `useFlowEntityDrop.ts`. Not in `ONLY_ELSEWHERE`,
   since the groups of the card take that kind.
-- **A duration HA cannot read blocks (0.17.3, Fund 68):** a tile with a duration (`FIELD_KIND.duration`) that holds
+- **A duration HA cannot read warns (0.17.3, Fund 68, 76):** a tile with a duration (`FIELD_KIND.duration`) that holds
   "5 min" or the like shows `notADuration` under the value ("keine Dauer, die Home Assistant liest, zum Beispiel
-  0:05:00") and creating or saving waits ("Noch offen: …"), like a missing value; HA refuses such an entry, unlike a
-  number out of range, which it takes (`FormModel.blocked`, `isReadableDuration` in `core/blueprints/form/durationValue.ts`).
-  Readable are `0:05:00`, `00:05` (HA reads two parts as hours:minutes), seconds as number or text and an object with
-  days, hours, minutes, seconds, milliseconds; templates are not checked. A value already stored is shown and named,
-  never changed. Tests: `core/blueprints/form/__tests__/durationValue.spec.ts`, `useValueTiles.spec.ts`.
+  0:05:00"), and only warns, like a number out of range: a blueprint may use the input only in a formula, which takes
+  "5 min", and where it is a duration HA refuses it when saving. `durationSeconds` in
+  `core/blueprints/form/durationValue.ts` reads what `cv.time_period` reads (HA 2026.12.3, asked in the container):
+  `0:05:00`, `00:05` (two parts are hours:minutes), signs (a negative offset is valid), spaces, `1e2`, seconds as number
+  or text, an object with days, hours, minutes, seconds, milliseconds (each a number or a text that is one). The tile
+  shows a stored value the way HA reads it (`durationText`: "00:05" → "0:05:00", `{minutes: "5"}` → "0:05:00",
+  fractions and a sign stay); what HA does not read stays as the text it is. Looking at a tile and leaving it never
+  changes the stored value (only a typed change emits). How the tile reads typed text (`parseDuration`, two parts
+  = minutes:seconds) is the owner's to decide. The "Home Assistant nimmt es trotzdem an" footer leaves such values
+  out (`FormModel.wrong`). Checks live in `valueChecks.ts`, re-exported by `formModel.ts`. Tests:
+  `durationValue.spec.ts`, `fillValues.spec.ts`, `useValueTiles.spec.ts`.
 
 ## Inputs shown only when (`visible`, HA 2026.11)
 
