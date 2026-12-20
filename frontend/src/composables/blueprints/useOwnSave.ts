@@ -3,8 +3,8 @@ import { computed, onScopeDispose, ref, watch, type ComputedRef, type Ref } from
 import { useI18n } from "vue-i18n";
 
 import { useFileChanges } from "@/composables/blueprints/useFileChanges";
+import { useOwnBlocked } from "@/composables/blueprints/useOwnBlocked";
 import { useOwnChangeText } from "@/composables/blueprints/useOwnChangeText";
-import { ownSourceUrl } from "@/core/blueprints/recipe/identity";
 import { ApiError } from "@/services/api";
 import { fetchRunning, type BlueprintListRow, type UpdatePlan } from "@/services/blueprintsService";
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
@@ -101,13 +101,7 @@ export function useOwnSave({ ownDraft, row, currentNumber, marked }: OwnSaveOpti
       ? t("blueprints.own.changes", { count }, count)
       : t("blueprints.versions.restored", { number: ownDraft.value.restoredFrom });
   });
-  const blockedBy = computed(() => {
-    const count = ownDraft.value?.missing.length ?? 0;
-    if (count > 0) return t("blueprints.own.blockedMissing", { count }, count);
-    return ownDraft.value && ownSourceUrl(ownDraft.value.recipe.sourceUrl) === null
-      ? t("blueprints.own.sourceInvalid")
-      : null;
-  });
+  const blockedBy = useOwnBlocked(ownDraft);
 
   /** Automations on the main file; those on older versions are not touched by saving. */
   const mainUsers = computed(() => {

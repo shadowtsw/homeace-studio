@@ -898,7 +898,10 @@ Owner, 19.12.2026 (0.17.1): copying and deleting took two clicks, through the �
   own blueprint: one of its ingredients was made fixed or its key is taken, a place was made or undone.
 - **The offer ends** with saving (at the start: what was deleted before is saved then), "Verwerfen" and a
   deleted entry (`drop`, with the flow's places `<flow>#<place>`). What is deleted while it is being
-  saved keeps its "Rückgängig" over the save. It lives in a store, so it works from another tab or entry; only a
+  saved keeps its "Rückgängig" over the save. An own blueprint ends it where its draft ends or starts
+  over, in `ownBlueprintStore.endUndo` (save, "Verwerfen", "Version N zurückholen", a deleted blueprint,
+  the page of a new one closed), so it also goes from another page (0.17.1, review finding 3: the page
+  ended it before, and only while it stood open). A new way to end or replace a draft calls it. It lives in a store, so it works from another tab or entry; only a
   place's steps end with their page, their values live there.
 - **A new change type** needs its case in `followPart`, next to `remapFoldedAfter`.
 

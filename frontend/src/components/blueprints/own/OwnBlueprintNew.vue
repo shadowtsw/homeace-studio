@@ -22,7 +22,7 @@
         <RecipeView
           v-model:marked="marked"
           :recipe="current.recipe"
-          :flow-id="`new:${current.from.entityId}`"
+          :flow-id="ownFlowId(current)"
           :is-technical-details-visible="isTechnicalDetailsVisible"
           :draft="isSaved ? null : current"
         />
@@ -116,14 +116,15 @@ import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
 import MissingNote from "@/components/common/MissingNote.vue";
 import SaveFooter from "@/components/common/SaveFooter.vue";
 import { useOwnAdopt } from "@/composables/blueprints/useOwnAdopt";
+import { useOwnBlocked } from "@/composables/blueprints/useOwnBlocked";
 import { useRequiredFields } from "@/composables/forms/useRequiredFields";
-import { ownSourceUrl } from "@/core/blueprints/recipe/identity";
 import { CATEGORY_FILTER } from "@/constants/entries";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useOwnBlueprintStore } from "@/stores/ownBlueprintStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
+import { ownFlowId } from "@/utils/blueprints/ownFlowId";
 
 import OwnIdentityCard from "./OwnIdentityCard.vue";
 import OwnSkippedNote from "./OwnSkippedNote.vue";
@@ -174,13 +175,7 @@ const required = useRequiredFields(() => [
   },
 ]);
 
-const blockedBy = computed(() => {
-  const count = current.value?.missing.length ?? 0;
-  if (count > 0) return t("blueprints.own.blockedMissing", { count }, count);
-  return current.value && ownSourceUrl(current.value.recipe.sourceUrl) === null
-    ? t("blueprints.own.sourceInvalid")
-    : null;
-});
+const blockedBy = useOwnBlocked(current);
 
 // Another automation: nothing stays marked
 watch(

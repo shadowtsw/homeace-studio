@@ -86,15 +86,11 @@ export function useRecipeFlowEdit({
   const toasts = useToastStore();
   const flowUndo = useFlowUndoStore();
 
-  // "Rückgängig" ends when the draft is saved or thrown away. The steps of a place go back through
-  // this page: without a draft it ends with the page, else the draft waits in its store
-  watch(
-    () => [flowId(), own.isSaving || draft()?.ops.length === 0] as const,
-    ([id, isOver], [idBefore]) => {
-      if (isOver) flowUndo.drop(id);
-      if (id !== idBefore && !draft()) flowUndo.drop(idBefore);
-    },
-  );
+  // "Rückgängig" ends with the draft, in its store (`ownBlueprintStore.endUndo`). Without a draft the
+  // steps of a place go back through this page, so it ends with the page
+  watch(flowId, (_id, before) => {
+    if (!draft()) flowUndo.drop(before);
+  });
   onScopeDispose(() => {
     if (!draft()) flowUndo.drop(flowId());
   });
