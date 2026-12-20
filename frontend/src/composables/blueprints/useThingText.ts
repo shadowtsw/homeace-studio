@@ -1,0 +1,31 @@
+import { useI18n } from "vue-i18n";
+
+import { useFlowTexts } from "@/composables/texts/useFlowTexts";
+import { useLookupsStore } from "@/stores/lookupsStore";
+import { thingText } from "@/utils/blueprints/fillValues";
+
+import { useFillNames } from "./useFillNames";
+
+/**
+ * The things of a value in words, the same in every tile, place and row of the filling: "Licht Flur,
+ * Küche + 2". A target names its floors and labels like the flow does, and what it leaves out
+ * ("ohne …"), so nothing in it goes unseen.
+ */
+export function useThingText(): (value: unknown) => string {
+  const { t } = useI18n();
+  const lookups = useLookupsStore();
+  const flowTexts = useFlowTexts();
+  const names = useFillNames();
+
+  return (value) =>
+    thingText({
+      value,
+      names: names.value,
+      targetNames: {
+        floors: Object.fromEntries(lookups.floors.map((floor) => [floor.floorId, floor.name])),
+        labels: Object.fromEntries(lookups.labels.map((label) => [label.labelId, label.name])),
+      },
+      more: (count) => t("blueprints.fill.more", { count }),
+      except: (left) => `${flowTexts.value.labels.exclude ?? ""} ${left}`,
+    });
+}

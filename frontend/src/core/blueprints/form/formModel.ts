@@ -8,13 +8,14 @@ import {
 import {
   deviceFits,
   entityFits,
+  isEmptyFor,
   isMultiple,
   readThingFilter,
   type DeviceFacts,
   type EntityFacts,
   type ThingFilter,
 } from "../import/selectors";
-import { hasOwn, isEmptyValue, isRecord, isTemplate, own, type Raw } from "../import/tree";
+import { isRecord, isTemplate, own, type Raw } from "../import/tree";
 import {
   hiddenInputs,
   visibilityInputs,
@@ -171,8 +172,8 @@ export function buildForm({
   const hidden = isVisibleApplied ? hiddenOf(inputs, sections, values) : new Set<string>();
   const fields = inputs.map((input): FormField => {
     const group = groupOf(input);
-    const hasValue = hasOwn(values, input.key) && !isEmptyValue(values[input.key]);
-    const value = hasValue ? values[input.key] : undefined;
+    const value = own(values, input.key);
+    const hasValue = !isEmptyFor({ selector: input.selector, value });
     const valueKind = hasValue ? kindOf(input, value) : VALUE_KIND.empty;
     let problems: ValueProblem[] = [];
     if (valueKind === VALUE_KIND.fixed) problems = check(input, value);
@@ -363,8 +364,7 @@ function createChecker(home: HomeFacts) {
   function checkTarget(value: unknown, filter: ThingFilter): ValueProblem[] {
     if (!isRecord(value)) return [{ code: VALUE_PROBLEM.wrongType }];
     const ids = (key: string): unknown[] => {
-      const raw = own(value, key);
-      if (raw === undefined) return [];
+      const raw = own(value, key) ?? [];
       return Array.isArray(raw) ? raw : [raw];
     };
     return [

@@ -47,7 +47,7 @@ describe("fillValues", () => {
   it("reads the IDs of every value shape HA stores", () => {
     expect(thingIds("light.a")).toEqual(["light.a"]);
     expect(thingIds(["light.a", 3, "light.b"])).toEqual(["light.a", "light.b"]);
-    expect(thingIds({ entity_id: ["light.a"], device_id: "d1" })).toEqual(["light.a", "d1"]);
+    expect(thingIds({ entity_id: ["light.a"], device_id: "d1" })).toEqual(["light.a"]);
     expect(thingIds(undefined)).toEqual([]);
   });
 
@@ -182,21 +182,26 @@ describe("fillCandidates", () => {
 
 describe("thingText", () => {
   const names = { "light.a": "Licht Keller", "light.b": "Licht Flur" };
-  const more = (count: number): string => `+ ${count}`;
+  const words = {
+    names,
+    targetNames: { floors: {}, labels: {} },
+    more: (count: number): string => `+ ${count}`,
+    except: (left: string): string => `except ${left}`,
+  };
 
   it("names one or two things, an unknown ID as it is", () => {
-    expect(thingText({ value: "light.a", names, more })).toBe("Licht Keller");
-    expect(thingText({ value: ["light.a", "light.x"], names, more })).toBe("Licht Keller, light.x");
+    expect(thingText({ value: "light.a", ...words })).toBe("Licht Keller");
+    expect(thingText({ value: ["light.a", "light.x"], ...words })).toBe("Licht Keller, light.x");
   });
 
   it("names two and counts the rest", () => {
-    expect(thingText({ value: ["light.a", "light.b", "light.c", "light.d"], names, more })).toBe(
+    expect(thingText({ value: ["light.a", "light.b", "light.c", "light.d"], ...words })).toBe(
       "Licht Keller, Licht Flur + 2",
     );
   });
 
   it("is empty for none", () => {
-    expect(thingText({ value: [], names, more })).toBe("");
-    expect(thingText({ value: undefined, names, more })).toBe("");
+    expect(thingText({ value: [], ...words })).toBe("");
+    expect(thingText({ value: undefined, ...words })).toBe("");
   });
 });

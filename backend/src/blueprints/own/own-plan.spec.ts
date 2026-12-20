@@ -56,4 +56,13 @@ describe("planFor", () => {
     expect(planFor(recipe, values)).toEqual({ missing: ["cover"], unused: [] });
     expect(saved).toEqual({ isOk: true, values: {} });
   });
+
+  it("takes a target with only a label or a floor over, not one that names nothing", () => {
+    const lights = ingredient("lights", { selector: { kind: "target", options: {} } });
+    const next: Recipe = { ...recipe, ingredients: [lights] };
+
+    expect(planFor(next, { lights: { label_id: "deko" } }).missing).toEqual([]);
+    expect(planFor(next, { lights: { floor_id: ["ground"] } }).missing).toEqual([]);
+    expect(planFor(next, { lights: { entity_id: [] } }).missing).toEqual(["lights"]);
+  });
 });

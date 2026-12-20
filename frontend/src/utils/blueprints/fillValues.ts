@@ -8,21 +8,29 @@ import type { DeviceOption } from "@/services/blueprintsService";
 import type { EntityOption } from "@/types/editor";
 import { shownUnit, type TimeUnitWords } from "@/utils/timeUnit";
 
+import {
+  excludedNameList,
+  targetEntityIds,
+  targetNameList,
+  targetWith,
+  targetWithout,
+  type TargetWords,
+} from "./targetValue";
+
 /**
  * Values of a blueprint while filling it in (0.17 scene A3) or changing them (A4), in the shape HA
- * stores them: an entity field holds an ID or a list, a target `{ entity_id: [...] }`, a device
- * field a device ID or a list.
+ * stores them: an entity field holds an ID or a list, a target `{ entity_id: [...], area_id: … }`
+ * (`targetValue.ts`), a device field a device ID or a list.
  */
 
-/** The entity or device IDs a thing value names, in order. */
+/** The entity or device IDs a thing value names, in order; of a target its entities. */
 export function thingIds(value: unknown): string[] {
   if (typeof value === "string") return value ? [value] : [];
   if (Array.isArray(value)) return value.filter((item): item is string => typeof item === "string");
-  if (isRecord(value)) {
-    return [...thingIds(value.entity_id), ...thingIds(value.device_id), ...thingIds(value.area_id)];
-  }
-  return [];
+  return isRecord(value) ? targetEntityIds(value) : [];
 }
+
+const isTarget = (ingredient: Ingredient): boolean => ingredient.selector.kind === "target";
 
 /** Whether the ingredient takes devices (a device field) rather than entities. */
 export function takesDevices(ingredient: Ingredient): boolean {
@@ -39,11 +47,10 @@ export function withThing({
   value: unknown;
   id: string;
 }): unknown {
+  if (isTarget(ingredient)) return targetWith({ value, entityId: id });
+  if (!isMultiple(ingredient.selector)) return id;
   const ids = thingIds(value);
-  const many = isMultiple(ingredient.selector) || ingredient.selector.kind === "target";
-  let next = [id];
-  if (many) next = ids.includes(id) ? ids : [...ids, id];
-  return shaped({ ingredient, ids: next });
+  return ids.includes(id) ? ids : [...ids, id];
 }
 
 /** The value without this thing; undefined when nothing is left (HA then takes the default). */
@@ -56,14 +63,10 @@ export function withoutThing({
   value: unknown;
   id: string;
 }): unknown {
+  if (isTarget(ingredient)) return targetWithout({ value, entityId: id });
   const next = thingIds(value).filter((item) => item !== id);
-  return next.length === 0 ? undefined : shaped({ ingredient, ids: next });
-}
-
-function shaped({ ingredient, ids }: { ingredient: Ingredient; ids: string[] }): unknown {
-  if (ingredient.selector.kind === "target") return { entity_id: ids };
-  if (isMultiple(ingredient.selector)) return ids;
-  return ids[0];
+  if (next.length === 0) return undefined;
+  return isMultiple(ingredient.selector) ? next : next[0];
 }
 
 /** Whether the ingredient is a thing the list column offers (entity, device, target). */
@@ -178,18 +181,27 @@ export function parseDuration(text: string): Raw | null {
   return { hours, minutes, seconds };
 }
 
-/** Things by name: "Licht Keller, Licht Flur + 2"; "" for none. */
+/**
+ * Things by name: "Licht Keller, Licht Flur + 2"; "" for none. A target names its devices, areas,
+ * floors and labels too, and what it leaves out: "Küche, ohne Nachtlicht".
+ */
 export function thingText({
   value,
-  names,
   more,
-}: {
+  except,
+  ...words
+}: TargetWords & {
   value: unknown;
-  names: Record<string, string>;
   /** "+ {count}" in the UI language. */
   more: (count: number) => string;
+  /** "ohne {names}" in the UI language. */
+  except: (names: string) => string;
 }): string {
-  const ids = thingIds(value);
-  const shown = ids.slice(0, 2).map((id) => names[id] ?? id);
-  return ids.length > 2 ? `${shown.join(", ")} ${more(ids.length - 2)}` : shown.join(", ");
+  const listText = (names: string[]): string => {
+    const shown = names.slice(0, 2).join(", ");
+    return names.length > 2 ? `${shown} ${more(names.length - 2)}` : shown;
+  };
+  const taken = listText(targetNameList({ value, ...words }));
+  const left = listText(excludedNameList({ value, ...words }));
+  return [taken, left && except(left)].filter((part) => part !== "").join(", ");
 }

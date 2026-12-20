@@ -185,6 +185,7 @@ import SettingsRow from "@/components/settings/SettingsRow.vue";
 import { useLabelActions } from "@/composables/actions/useLabelActions";
 import { useFillNames } from "@/composables/blueprints/useFillNames";
 import { useFillRequired } from "@/composables/blueprints/useFillRequired";
+import { useThingText } from "@/composables/blueprints/useThingText";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { ENTRY_KIND_ICON } from "@/constants/entries";
 import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
@@ -196,7 +197,6 @@ import { useEntriesStore } from "@/stores/entriesStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
-import { thingText } from "@/utils/blueprints/fillValues";
 import { helperIdOf } from "@/utils/blueprints/helperValues";
 import { isEmptyValue } from "@/core/blueprints/import/tree";
 import { valueText } from "@/utils/blueprints/ingredientText";
@@ -255,6 +255,7 @@ const areaOptions = computed(() => [
 ]);
 
 const names = useFillNames();
+const thingText = useThingText();
 
 const form = computed(() =>
   current.value
@@ -305,10 +306,7 @@ function placeText(key: string): string | null {
   const ingredient = ingredientOf(key);
   const value = current.value?.values[key];
   if (!ingredient || isEmptyValue(value)) return null;
-  if (ingredient.field === FIELD_KIND.thing) {
-    const more = (count: number) => t("blueprints.fill.more", { count });
-    return thingText({ value, names: names.value, more }) || null;
-  }
+  if (ingredient.field === FIELD_KIND.thing) return thingText(value) || null;
   return (
     valueText({
       ingredient,

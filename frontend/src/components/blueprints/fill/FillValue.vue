@@ -148,6 +148,7 @@ import { useI18n } from "vue-i18n";
 
 import SwitchToggle from "@/components/common/SwitchToggle.vue";
 import { DOMAIN_ICON } from "@/constants/domainIcons";
+import { useThingText } from "@/composables/blueprints/useThingText";
 import { useFlowTexts } from "@/composables/texts/useFlowTexts";
 import { useTimeUnitWords } from "@/composables/texts/useTimeUnitWords";
 import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
@@ -157,13 +158,12 @@ import {
   numberOption,
   parseDuration,
   selectOptions,
-  thingText,
   unitOf,
 } from "@/utils/blueprints/fillValues";
 import { useConditionalStore } from "@/stores/conditionalStore";
 import { conditionalOf } from "@/utils/blueprints/conditionalValues";
 import { helperIdOf } from "@/utils/blueprints/helperValues";
-import { isEmptyValue } from "@/core/blueprints/import/tree";
+import { isEmptyFor } from "@/core/blueprints/import/selectors";
 import { selectorWordKey, valueText } from "@/utils/blueprints/ingredientText";
 import { SLOT_STEPS } from "../recipe/recipeMarks";
 
@@ -186,9 +186,12 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const conditionalStore = useConditionalStore();
 const flowTexts = useFlowTexts();
+const thingText = useThingText();
 
 const isRequired = computed(() => props.ingredient.role === INGREDIENT_ROLE.required);
-const isGiven = computed(() => !isEmptyValue(props.value));
+const isGiven = computed(
+  () => !isEmptyFor({ selector: props.ingredient.selector, value: props.value }),
+);
 /** The page's places for own steps (RecipeView), for what an empty one runs. */
 const slots = inject(SLOT_STEPS, null);
 /** What the field shows: the value, else the default. */
@@ -213,11 +216,7 @@ const text = computed(() => {
     if (left) return left;
   }
   if (props.ingredient.field === FIELD_KIND.thing && isGiven.value) {
-    return thingText({
-      value: shown.value,
-      names: props.names,
-      more: (count) => t("blueprints.fill.more", { count }),
-    });
+    return thingText(shown.value);
   }
   return valueText({
     ingredient: props.ingredient,

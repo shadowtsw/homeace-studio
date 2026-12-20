@@ -2,7 +2,8 @@ import { BadRequestException } from "@nestjs/common";
 
 import { apiError } from "src/common/api/api-response";
 import { MESSAGE_ID } from "src/messages/message-ids";
-import { hasOwn, isEmptyValue, plainText } from "../../core/blueprints/import/tree";
+import { isEmptyFor } from "../../core/blueprints/import/selectors";
+import { own, plainText } from "../../core/blueprints/import/tree";
 import { isOwnSourceUrl } from "../../core/blueprints/recipe/identity";
 import {
   hiddenIngredients,
@@ -26,7 +27,8 @@ export function cleanNote(note: string): string {
 
 /**
  * Missing required values and values for ingredients the new recipe no longer has. A required
- * ingredient HA hides by `visible` is not missing: HA runs it with nothing.
+ * ingredient HA hides by `visible` is not missing: HA runs it with nothing. The same rule as the
+ * form's: `{}` is no value either (review 0.17, R1-F4), nor is a target that names nothing.
  */
 export function planFor(
   recipe: Recipe,
@@ -39,16 +41,11 @@ export function planFor(
       (item) =>
         item.role === INGREDIENT_ROLE.required &&
         !hidden.has(item.key) &&
-        !hasValue(values, item.key),
+        isEmptyFor({ selector: item.selector, value: own(values, item.key) }),
     )
     .map((item) => item.key);
   const unused = Object.keys(values).filter((key) => !keys.has(key));
   return { missing, unused };
-}
-
-/** The same rule as saving (`cleanValues`): `{}` is no value either (review 0.17, R1-F4). */
-function hasValue(values: Record<string, unknown>, key: string): boolean {
-  return hasOwn(values, key) && !isEmptyValue(values[key]);
 }
 
 /**

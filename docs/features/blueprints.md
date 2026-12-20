@@ -139,7 +139,8 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | "Je nachdem" (D1): where it is offered, start rows, demo values, the try-out row | `utils/blueprints/conditionalValues.ts` |
 | "Je nachdem" dialog: rows with "⋮", "Sonst", "Ausprobieren"; which ingredient it is open for | `ConditionalDialog.vue`, `ConditionalRow.vue`, `ConditionalValueInput.vue`, `ConditionalTryOut.vue`, `stores/conditionalStore.ts`, rows, menu and what is open in `composables/blueprints/useConditionalDraft.ts`, `useConditionalPopover.ts`, `useConditionalRequired.ts` (mounted in `BlueprintFill` and `BlueprintValuesView`; opened by the list row and the tile) |
 | The list column "Passt zu: …" (A3 and A4), narrowed by the navigation; for a place for own steps: what becomes a step, click = end of the place, drag into it (Fund 21); a place without a lane says so (Fund 26) | `BlueprintFillList.vue` (with `FillListHelp.vue`: what the field asks for and its description; `FillOthersNote.vue`: the heading "Passt eigentlich nicht" and its reason), `composables/blueprints/useSlotList.ts`, `FillListRow.vue` (`blockedWhy`), `utils/blueprints/fillCandidates.ts` (`stepCandidatesFor`), `stores/blueprintFillStore.ts` (`registerSlotEnd`, `registerTileEnd`, `appendToSlot`, `appendAtTile`, kept in `utils/blueprints/slotEnds.ts`: the lane first, the tile while the flow is folded, Fund 37), `SlotLane.vue`, `useFlowEntityDrop.ts` (`appendTo`, from `composables/dragDrop/useEntityChoices.ts`) |
-| Value shapes (single, list, target), durations, home facts | `utils/blueprints/fillValues.ts` |
+| Value shapes (single, list), durations, home facts | `utils/blueprints/fillValues.ts` |
+| The value of a target: one more or one less entity, its words (0.17.1) | `utils/blueprints/targetValue.ts`, the words in every tile and place through `composables/blueprints/useThingText.ts`; what counts as empty: core `isEmptyFor` (`import/selectors.ts`) |
 | Changing values (A4): the flow tab, drafts per entry | `components/blueprints/BlueprintValuesView.vue` (tile texts in `useValueTiles.ts`), `EntryFlowTab.vue`, `draftsStore.blueprintValues` |
 | "Blueprint holen" (A5): "Import Blueprint" link unpacked (`unpackImportLink`), link → raw file, fetch with limits, file read | `utils/blueprints/fetchBlueprint.ts` |
 | A5 steps (start, checking, refused, preview), save new / copy / replace | `stores/blueprintImportStore.ts` (`setInput` for the box), `components/blueprints/BlueprintImport.vue` (button in `BlueprintList.vue`; the lines of "Schau drauf" through `composables/blueprints/useLookText.ts`) |
@@ -640,6 +641,14 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   (`DRAG_KIND.entry`: helpers, scenes, scripts, automations count as their entity). A single field
   is replaced, a list gets one more (as filling in), a value takes a helper where the blueprint
   allows it, everything else shows the grey sign with its reason. Test: `EntryTileDrop.spec.ts`.
+  **A target keeps all of its keys (0.17.1, review finding 1):** the list offers entities, so a click and
+  a drop only ever change `entity_id`; `device_id`, `area_id`, `floor_id`, `label_id` and `exclude`
+  stay as HA has them, as a list or a text (`targetWith`, `targetWithout`). Before, an area came back
+  as an entity and a label was gone. Empty keys are not written; a target is empty only when none of
+  the five names anything (core `isEmptyFor`: the form, the tile, the sign "einsetzen" or
+  "hinzufügen", `planFor`). The tile names every key by name, a label and a floor with names of their
+  own (a label may have the ID of an area), and "ohne …" for `exclude`. Tests: `targetValue.spec.ts`,
+  `FillValue.spec.ts`.
   **What does not really fit (Fund 44):** a click in the list puts in a row under "Passt eigentlich
   nicht" (a group made in HA's interface has no device class, so it does not fit "Bewegungsmelder"), so
   the **marked** tile takes such a row by dragging too (`tileDropFor` with `isMarked`, result
@@ -932,7 +941,8 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   `!input` or prototype keys at any depth, ≤ 20 deep, ≤ 5,000 parts, texts ≤ 100,000 characters. An
   empty value (`null`, `""`, `[]`, `{}`) is left out, so HA takes the default instead of an empty one.
   One rule for it, core `isEmptyValue` (`tree.ts`): the form, the plan before moving to a version
-  (`planFor`), the fill page (`withoutEmptyValues`) and saving count the same as missing; the app has no copy of it. A place for own steps
+  (`planFor`), the fill page (`withoutEmptyValues`) and saving count the same as missing; the app has no copy of it. A target counts as
+  missing as well when it names nothing (`{ entity_id: [] }`, `isEmptyFor`). A place for own steps
   takes one step or a list of steps, each a mapping (`notSteps`); one for conditions a formula as a
   plain text as well (`conditionKeys`, core `isTemplate`), as HA does. What is inside a step is HA's
   to judge, like a step in the flow editor.

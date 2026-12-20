@@ -1,4 +1,4 @@
-import { computed, type ComputedRef } from "vue";
+import type { ComputedRef } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type { TileNote, TileTone } from "@/components/blueprints/recipe/RecipeTile.vue";
@@ -7,12 +7,13 @@ import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import { FIELD_STATE, VALUE_PROBLEM, type FormField } from "@/core/blueprints/form/formModel";
 import type { Ingredient } from "@/core/blueprints/recipe/recipe";
 import type { Raw } from "@/core/blueprints/import/tree";
-import { useBlueprintFillStore } from "@/stores/blueprintFillStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
-import { thingText } from "@/utils/blueprints/fillValues";
 import { helperIdOf } from "@/utils/blueprints/helperValues";
 import { isEmptyValue } from "@/core/blueprints/import/tree";
 import { valueText } from "@/utils/blueprints/ingredientText";
+
+import { useFillNames } from "./useFillNames";
+import { useThingText } from "./useThingText";
 
 const PROBLEM_CODES: ReadonlySet<string> = new Set(Object.values(VALUE_PROBLEM));
 
@@ -31,15 +32,10 @@ export type ValueTilesOptions = {
  */
 export function useValueTiles({ values, saved, fieldOf, ingredientOf }: ValueTilesOptions) {
   const { t } = useI18n();
-  const fillStore = useBlueprintFillStore();
   const lookups = useLookupsStore();
   const flowTexts = useFlowTexts();
-
-  const names = computed<Record<string, string>>(() => ({
-    ...Object.fromEntries(lookups.areas.map((area) => [area.areaId, area.name])),
-    ...Object.fromEntries(fillStore.devices.map((device) => [device.deviceId, device.name])),
-    ...lookups.entityNames,
-  }));
+  const names = useFillNames();
+  const thingText = useThingText();
 
   function toneOf(key: string): TileTone | null {
     if (fieldOf(key)?.state === FIELD_STATE.wrong) return "wrong";
@@ -57,10 +53,7 @@ export function useValueTiles({ values, saved, fieldOf, ingredientOf }: ValueTil
     const ingredient = ingredientOf(key);
     const value = values.value[key];
     if (!ingredient || isEmptyValue(value)) return null;
-    if (ingredient.field === FIELD_KIND.thing) {
-      const more = (count: number) => t("blueprints.fill.more", { count });
-      return thingText({ value, names: names.value, more }) || null;
-    }
+    if (ingredient.field === FIELD_KIND.thing) return thingText(value) || null;
     return (
       valueText({
         ingredient,
