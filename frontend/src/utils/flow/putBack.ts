@@ -16,11 +16,12 @@ type Config = Record<string, unknown>;
  * "Rückgängig" after "Löschen" (0.17.1) for one removed part: puts it back where it belongs now
  * (`part`, null once its surroundings are gone) and answers the place and the flow afterwards. Null
  * when it does not go cleanly: then nothing changed. `expected`: the flow after the last change the
- * undo store heard of.
+ * undo store heard of. `isSending`: the flow without the part is on its way to HA right now.
  */
 export type PutBack = (options: {
   part: RemovedPart | null;
   expected: unknown;
+  isSending?: boolean;
 }) => { part: RemovedPart; now: unknown } | null;
 
 /**

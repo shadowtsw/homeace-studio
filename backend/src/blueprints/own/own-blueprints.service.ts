@@ -47,6 +47,7 @@ import {
   versionOfPath,
   withCopy,
   withoutCopy,
+  writtenHash,
   type OwnHistory,
   type OwnVersion,
   type OwnVersionSource,
@@ -72,7 +73,12 @@ export type OwnVersionsView = {
   versions: OwnVersionRow[];
   /** Older versions dropped out because all together grew too large. */
   isTrimmedForSize: boolean;
+  /** The main file as HomeAce wrote it last: what a draft stands on that was just saved. */
+  fileHash: string | null;
 };
+
+/** A new own blueprint: its list row, and the file as written (see `OwnVersionsView`). */
+export type OwnCreated = BlueprintSummary & Pick<OwnVersionsView, "fileHash">;
 
 /**
  * What saving the next version means (dialog "Für welche Automationen soll Version N gelten?" and
@@ -201,12 +207,7 @@ export class OwnBlueprintsService {
    * @throws UnprocessableEntityException `BLUEPRINT_REFUSED`; ConflictException `BLUEPRINT_EXISTS` when
    *   no free name is left.
    */
-  async create({
-    recipe,
-    note = "",
-    fromEntityId,
-    user,
-  }: CreateOwnOptions): Promise<BlueprintSummary> {
+  async create({ recipe, note = "", fromEntityId, user }: CreateOwnOptions): Promise<OwnCreated> {
     const check = await this.checker.check({ recipe });
     const checked = requireAccepted(check);
     requireOwnSourceUrl(recipe);
@@ -254,7 +255,8 @@ export class OwnBlueprintsService {
     });
     this.logger.log(`Created own blueprint ${domain}/${path}`);
 
-    return this.blueprints.summary({ domain, path });
+    const summary = await this.blueprints.summary({ domain, path });
+    return { ...summary, fileHash: writtenHash({ fileHash }) };
   }
 
   /** The versions of an own blueprint with the files and automations on each. */
@@ -677,9 +679,7 @@ export class OwnBlueprintsService {
 
     const { view, hash } = await this.blueprints.readFile(ref);
     const { checked } = view;
-    if (!checked.isOk) {
-      throw blueprintRefused(checked.problems);
-    }
+    if (!checked.isOk) throw blueprintRefused(checked.problems);
     return this.histories.update({
       ...ref,
       change: (stored) =>
@@ -834,13 +834,8 @@ export class OwnBlueprintsService {
           const gone = standingStillOn(standing, { domain: history.domain, paths: [path] });
           users = [...(await this.usersOf({ domain: history.domain, path })), ...gone];
         }
-        const row: OwnVersionRow = {
-          number: version.number,
-          at: version.at,
-          note: version.note,
-          path,
-          users,
-        };
+        const { number, at, note } = version;
+        const row: OwnVersionRow = { number, at, note, path, users };
         if (version.user) row.user = version.user;
         if (version.source) row.source = version.source;
         return row;
@@ -851,6 +846,7 @@ export class OwnBlueprintsService {
       path: history.path,
       versions,
       isTrimmedForSize: history.isTrimmedForSize === true,
+      fileHash: writtenHash(history),
     };
   }
 

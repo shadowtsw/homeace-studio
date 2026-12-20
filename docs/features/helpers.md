@@ -87,12 +87,16 @@ Problems (min/max, a circle, left-out members) stay where they were, above or be
   after another entry was opened only drops the saved entry's draft and shows its toast; it never writes
   into the open view (that would show the old entry's settings under the new title, and the next save
   would send them to the wrong entry). The same for a load that fails late.
-- **Pitfall: back to a helper while it saves** (0.16.3). The user saves, goes to another entry and back
-  while the save runs: the tab's load can be asked before the save ends and answer HA's settings from
-  before it, after the save. Shown, the next save writes them over the saved ones. Every settings tab
-  (helper, group; template since 0.17.0) and the scene editor load and save through
-  `frontend/src/stores/loadOrderStore.ts`: an answer asked before a save of the same entry ended asks
-  again (twice at most). HA itself answers the saved settings right away (measured 11.12., 0 old answers
+- **Pitfall: back to a helper while it saves** (0.16.3, 0.17.1). The user saves, goes to another tab or
+  entry and back while the save runs: a load asked before the save ends answers HA's settings from before
+  it. Shown, the form says "unsaved" for what is saved, "Verwerfen" shows the old value, and the next
+  save writes it over the saved one. Every settings tab (helper, group; template since 0.17.0), the scene
+  editor and the tiles of a blueprint flow (`BlueprintValuesView`, 0.17.1) load and save through
+  `frontend/src/stores/loadOrderStore.ts`: a load waits for the save that runs (the loading text stands
+  until then), and asks again when a save ended since it asked (three times at most). Before 0.17.1 only
+  an answer that came after the end of the save was asked again, not one that came during it
+  (counter-review Session 123, findings 2 and 4). The waiting ends by itself: every request gives up
+  after a minute (`GIVE_UP_REQUEST_MS`), and a save that failed counts as ended. Click case 117. HA itself answers the saved settings right away (measured 11.12., 0 old answers
   in about 7,000 reads), so a load asked after the save is fine.
 - **Save guard** (0.17.0, like the flow editor's): every settings tab (helper, group, template) sends what
   it shows as HA's settings along as `base`. When HA's differ, the backend saves nothing and answers

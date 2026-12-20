@@ -323,6 +323,28 @@ describe("OwnBlueprintsService", () => {
     expect(read.fileHash).toEqual(expect.any(String));
   });
 
+  it("saving answers the hash of the file as written, null when it could not be read back", async () => {
+    const { own, blueprints, recipe, version2 } = setup();
+    const ref = { domain: DOMAIN, path: MAIN };
+    const hashInHa = async () => (await blueprints.read(ref)).fileHash;
+    const created = await own.create({ recipe: await recipe() });
+    expect([created.path, created.fileHash]).toEqual([MAIN, await hashInHa()]);
+
+    const update = { ...ref, stayOn: [], allowDrop: [], language: "en" as const };
+    const saved = await own.update({ ...update, recipe: await version2() });
+    expect(saved.fileHash).toEqual(await hashInHa());
+    expect(saved.fileHash).not.toBe(created.fileHash);
+
+    // Home Assistant busy right after writing, twice
+    const save = blueprints.save.bind(blueprints);
+    jest.spyOn(blueprints, "save").mockImplementationOnce(async (options) => {
+      await save(options);
+      const busy = new Error("BLUEPRINT_BUSY");
+      jest.spyOn(blueprints, "readFile").mockRejectedValueOnce(busy).mockRejectedValueOnce(busy);
+    });
+    expect((await own.update({ ...update, recipe: await recipe() })).fileHash).toBeNull();
+  });
+
   it("plans against the newest version a second tab saved meanwhile (R36-2)", async () => {
     const { own, blueprints, recipe, version2 } = setup();
     await own.create({ recipe: await recipe() });

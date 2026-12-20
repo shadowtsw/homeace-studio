@@ -83,12 +83,13 @@ Alles rückgängig → PUT :id { the state before the first automatic save }
   survive switching tabs and entries, show the dot in the list, and the browser asks before closing.
 - **Automatic saving** ("Szenen automatisch speichern" in Settings → Bearbeiten, `settings.isSceneAutoSave`, off
   by default): saves ~1 s after the last edit, without a toast. Leaving the scene with an edit still
-  waiting saves it right away (`flush`). Edits made while a save runs stay in the draft and
+  waiting saves it right away (`flush`), or right after the save that still runs, so coming back waits for
+  both (0.17.1). Edits made while a save runs stay in the draft and
   follow, also one that goes back to the value before (`useSceneDraft.send`, 0.17.1). A failed automatic save falls back to the normal footer for this scene.
 - **Pitfall: back to a scene while it saves** (0.16.3). Saving (by hand, automatic, "Alles
-  rückgängig") and loading go through `frontend/src/stores/loadOrderStore.ts`: a load asked before a save
-  of the same scene ended can answer the values from before it and is asked again; else the editor would
-  show them and the next save write them back. HA reads scenes.yaml on every request, so it never hands
+  rückgängig") and loading go through `frontend/src/stores/loadOrderStore.ts`: a load waits for a save of
+  the same scene that runs, and asks again when one ended since it asked; else the editor would show the
+  values from before it and the next save write them back. HA reads scenes.yaml on every request, so it never hands
   out an old scene after a save (measured 11.12.). Same rule as the helper settings (helpers.md).
 - **Save guard** (0.17.0): saving (by hand, automatic, "Alles rückgängig") sends the values the editor
   shows as HA's (`saved`) along as `base`. When HA's differ, nothing is saved (`409 FLOW_CHANGED_IN_HA`,

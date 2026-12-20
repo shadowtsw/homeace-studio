@@ -19,19 +19,16 @@ beforeEach(() => {
 });
 
 describe("loadOrderStore (0.16.3, Session 27)", () => {
-  it("asks again when the load was asked before a save of the entry ended", async () => {
+  it("asks again when a save of the entry ran and ended since the load asked", async () => {
     const order = useLoadOrderStore();
-    const save = held<string>();
     const firstLoad = held<string>();
     const fetch = vi
       .fn<() => Promise<string>>()
       .mockReturnValueOnce(firstLoad.promise)
       .mockResolvedValueOnce("saved");
 
-    const saving = order.save({ entityId: "scene.a", send: () => save.promise });
     const loading = order.load({ entityId: "scene.a", fetch });
-    save.resolve("saved");
-    await saving;
+    await order.save({ entityId: "scene.a", send: () => Promise.resolve("saved") });
     firstLoad.resolve("before the save");
 
     await expect(loading).resolves.toBe("saved");
@@ -47,56 +44,107 @@ describe("loadOrderStore (0.16.3, Session 27)", () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
-  it("takes a load that answers before the save ends (the save's own answer follows)", async () => {
+  it("waits for a save that runs: an answer from before it ends would be the old state", async () => {
     const order = useLoadOrderStore();
     const save = held<string>();
-    const fetch = vi.fn<() => Promise<string>>().mockResolvedValue("before the save");
+    let inHa = "before the save";
+    const fetch = vi.fn<() => Promise<string>>(() => Promise.resolve(inHa));
 
     const saving = order.save({ entityId: "scene.a", send: () => save.promise });
-    await expect(order.load({ entityId: "scene.a", fetch })).resolves.toBe("before the save");
+    const loading = order.load({ entityId: "scene.a", fetch });
+    inHa = "saved";
     save.resolve("saved");
     await saving;
 
+    await expect(loading).resolves.toBe("saved");
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
-  it("counts a failed save too: HA may have written before the error", async () => {
+  it("an answer that comes while a save runs does not count: the save began after the load", async () => {
     const order = useLoadOrderStore();
     const save = held<string>();
     const firstLoad = held<string>();
     const fetch = vi
       .fn<() => Promise<string>>()
       .mockReturnValueOnce(firstLoad.promise)
-      .mockResolvedValueOnce("now");
+      .mockResolvedValueOnce("saved");
+
+    const loading = order.load({ entityId: "scene.a", fetch });
+    const saving = order.save({ entityId: "scene.a", send: () => save.promise });
+    firstLoad.resolve("before the save");
+    await Promise.resolve();
+    save.resolve("saved");
+    await saving;
+
+    await expect(loading).resolves.toBe("saved");
+  });
+
+  it("two saves in a row: the load waits for both", async () => {
+    const order = useLoadOrderStore();
+    const [first, second] = [held<string>(), held<string>()];
+    let inHa = "before";
+    // An answer travels: the second save has begun before it arrives
+    const fetch = vi.fn<() => Promise<string>>(async () => {
+      const answer = inHa;
+      await new Promise((done) => setTimeout(done));
+      return answer;
+    });
+
+    const saving = order
+      .save({ entityId: "scene.a", send: () => first.promise })
+      .then(() => order.save({ entityId: "scene.a", send: () => second.promise }));
+    const loading = order.load({ entityId: "scene.a", fetch });
+    inHa = "one";
+    first.resolve("one");
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    inHa = "two";
+    second.resolve("two");
+    await saving;
+
+    await expect(loading).resolves.toBe("two");
+  });
+
+  it("a save that failed (entry deleted meanwhile, HA not answering) ends the waiting", async () => {
+    const order = useLoadOrderStore();
+    const save = held<string>();
+    const fetch = vi.fn<() => Promise<string>>().mockRejectedValue(new Error("gone"));
 
     const saving = order.save({ entityId: "helper.a", send: () => save.promise });
     const loading = order.load({ entityId: "helper.a", fetch });
-    save.reject(new Error("timeout"));
+    save.reject(new Error("gone"));
+
+    await expect(saving).rejects.toThrow("gone");
+    await expect(loading).rejects.toThrow("gone");
+  });
+
+  it("counts a failed save too: HA may have written before the error", async () => {
+    const order = useLoadOrderStore();
+    const firstLoad = held<string>();
+    const fetch = vi
+      .fn<() => Promise<string>>()
+      .mockReturnValueOnce(firstLoad.promise)
+      .mockResolvedValueOnce("now");
+
+    const loading = order.load({ entityId: "helper.a", fetch });
+    const saving = order.save({
+      entityId: "helper.a",
+      send: () => Promise.reject(new Error("timeout")),
+    });
     await expect(saving).rejects.toThrow("timeout");
     firstLoad.resolve("before");
 
     await expect(loading).resolves.toBe("now");
   });
 
-  it("asks twice at most", async () => {
+  it("asks three times at most, however often the entry is saved meanwhile", async () => {
     const order = useLoadOrderStore();
-    const first = held<string>();
-    const second = held<string>();
-    const fetch = vi
-      .fn<() => Promise<string>>()
-      .mockReturnValueOnce(first.promise)
-      .mockReturnValueOnce(second.promise);
+    const fetch = vi.fn<() => Promise<string>>(async () => {
+      await order.save({ entityId: "scene.a", send: () => Promise.resolve("again") });
+      return "old";
+    });
 
-    const loading = order.load({ entityId: "scene.a", fetch });
-    await order.save({ entityId: "scene.a", send: () => Promise.resolve("one") });
-    first.resolve("old");
-    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
-    // A second save while the second load runs: its own answer shows, the load stops here
-    await order.save({ entityId: "scene.a", send: () => Promise.resolve("two") });
-    second.resolve("one");
-
-    await expect(loading).resolves.toBe("one");
-    expect(fetch).toHaveBeenCalledTimes(2);
+    await expect(order.load({ entityId: "scene.a", fetch })).resolves.toBe("old");
+    expect(fetch).toHaveBeenCalledTimes(3);
   });
 
   it("leaves other entries alone", async () => {

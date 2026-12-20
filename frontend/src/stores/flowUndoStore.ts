@@ -25,8 +25,14 @@ type Offer = {
   folds: FoldsInside;
   putBack: PutBack;
   idPrefix: string;
+  text: string;
   toastId: number;
+  /** Its removal is on its way to HA (`send`): it counts, also once its message went. */
+  isSending?: boolean;
 };
+
+/** What was deleted in a flow on its way to HA; exactly one of the two is called. */
+export type SentOffers = { saved: () => void; failed: () => void };
 
 type FlowChanged = {
   /** The key the flow's folded blocks are kept under, too. */
@@ -50,7 +56,7 @@ type FlowChanged = {
  * lost. Where that does not go cleanly, nothing changes and the message says so.
  *
  * Lives in a store, so it works after another tab or entry was opened. The offers of a flow end when
- * it is saved, thrown away or gone (`drop`).
+ * HA has saved what was deleted (`send`), or the flow is thrown away or gone (`drop`).
  */
 export const useFlowUndoStore = defineStore("flowUndo", () => {
   const toasts = useToastStore();
@@ -62,7 +68,7 @@ export const useFlowUndoStore = defineStore("flowUndo", () => {
     toasts.toasts.some((toast) => toast.id === offer.toastId);
 
   function changed({ flowId, change, now, putBack, note, idPrefix = "" }: FlowChanged): void {
-    offers = offers.filter(isShown);
+    offers = offers.filter((offer) => offer.isSending || isShown(offer));
     const part = removedPartOf(change);
     const at = part ? placeFor({ flowId, part }) : 0;
     follow({ flowId, change, now });
@@ -75,13 +81,15 @@ export const useFlowUndoStore = defineStore("flowUndo", () => {
       folds: folds.insideOf({ flowId, path: part.path }),
       putBack,
       idPrefix,
+      text: [i18n.global.t("flow.undo.deleted"), note].filter(Boolean).join(". "),
       toastId: -1,
     };
-    offer.toastId = toasts.show({
-      text: [i18n.global.t("flow.undo.deleted"), note].filter(Boolean).join(". "),
-      undo: () => takeBack(offer),
-    });
+    announce(offer);
     offers.splice(at, 0, offer);
+  }
+
+  function announce(offer: Offer): void {
+    offer.toastId = toasts.show({ text: offer.text, undo: () => takeBack(offer) });
   }
 
   /** Behind the offers whose gap lies before the part, so gaps at one index keep their order. */
@@ -125,7 +133,7 @@ export const useFlowUndoStore = defineStore("flowUndo", () => {
     const from = offers.indexOf(offer);
     if (from === -1) return;
     offers.splice(from, 1);
-    const done = offer.putBack({ part: offer.part, expected: offer.expected });
+    const done = offer.putBack(offer);
     if (!done) {
       toasts.show({ text: i18n.global.t("flow.undo.tooLate"), tone: "error" });
       return;
@@ -138,15 +146,39 @@ export const useFlowUndoStore = defineStore("flowUndo", () => {
     void nextTick(() => show({ ...offer, path: done.part.path }));
   }
 
-  /** The flow was saved, thrown away or is gone, with its places: nothing is left to take back. */
-  function drop(flowId: string): void {
-    const isOf = (offer: Offer): boolean =>
-      offer.flowId === flowId || offer.flowId.startsWith(`${flowId}#`);
-    offers.filter(isOf).forEach((offer) => toasts.dismiss(offer.toastId));
-    offers = offers.filter((offer) => !isOf(offer));
+  /** The offers of a flow and of its places. */
+  const offersOf = (flowId: string): Offer[] =>
+    offers.filter((offer) => offer.flowId === flowId || offer.flowId.startsWith(`${flowId}#`));
+
+  function end(ended: Offer[]): void {
+    ended.forEach((offer) => toasts.dismiss(offer.toastId));
+    offers = offers.filter((offer) => !ended.includes(offer));
   }
 
-  return { changed, drop };
+  /** The flow was thrown away or is gone: nothing is left to take back. */
+  const drop = (flowId: string): void => end(offersOf(flowId));
+
+  /**
+   * The flow goes to HA. "Rückgängig" of what was deleted so far ends once HA has saved it, not
+   * before (0.17.1, counter-review finding 5): refused, it is there again, also when its message
+   * went while HA took its time. Taken back meanwhile, the part is the next change. What is deleted
+   * from now on is not part of this save and keeps its "Rückgängig".
+   */
+  function send(flowId: string): SentOffers {
+    const sent = offersOf(flowId).filter(isShown);
+    sent.forEach((offer) => (offer.isSending = true));
+    return {
+      saved: () => end(sent),
+      failed: () => {
+        for (const offer of sent.filter((item) => offers.includes(item))) {
+          offer.isSending = false;
+          if (!isShown(offer)) announce(offer);
+        }
+      },
+    };
+  }
+
+  return { changed, drop, send };
 });
 
 const listOf = ({ kind, path }: RemovedPart): string =>

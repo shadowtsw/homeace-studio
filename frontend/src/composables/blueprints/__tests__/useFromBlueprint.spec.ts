@@ -186,6 +186,7 @@ describe("useFromBlueprint (Aus Blueprint …)", () => {
     const { fillStore, studio } = await startInFolder();
     fillStore.fill = {
       target: { domain: "script", path: "homeace/door.yaml" },
+      recipe: okView.checked.recipe,
       name: "Door",
       icon: "",
       categoryPath: "House",

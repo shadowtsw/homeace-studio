@@ -201,8 +201,8 @@ export function importBlueprint(options: {
 // ---- Own blueprints (0.17 scenes B and E) ----------------------------------------------------
 
 /**
- * Saves a recipe as a new own blueprint (`homeace/<name>.yaml`, version 1) → its list row.
- * `fromEntityId`: the automation it was made from; only that one may be switched onto it later.
+ * Saves a recipe as a new own blueprint (`homeace/<name>.yaml`, version 1) → its list row and the
+ * file's hash. `fromEntityId`: the automation it was made from; only that one may switch onto it.
  */
 export function createOwnBlueprint({
   recipe,
@@ -212,17 +212,14 @@ export function createOwnBlueprint({
   recipe: Recipe;
   note?: string;
   fromEntityId?: string;
-}): Promise<BlueprintListRow> {
-  return apiPost<BlueprintListRow>({
+}): Promise<BlueprintListRow & OwnFile> {
+  return apiPost<BlueprintListRow & OwnFile>({
     path: "/blueprints/own",
     body: { recipe, note, ...(fromEntityId ? { fromEntityId } : {}) },
   });
 }
 
-/**
- * The next version of an own blueprint. `stayOn`: automations that keep the version so far (the
- * dialog "Für welche Automationen soll Version N gelten?" fills it); empty: all move on.
- */
+/** The next version of an own blueprint. `stayOn`: automations that keep the version so far. */
 export function saveOwnBlueprint({
   target,
   ...rest
@@ -258,11 +255,14 @@ export type OwnVersionRow = {
 
 export const OWN_VERSION_SOURCE = { outside: "outside" } as const;
 
+/** The main file as HomeAce wrote it last; null when HA could not hand it back right after. */
+type OwnFile = { fileHash: string | null };
+
 export type OwnVersionsView = BlueprintRef & {
   versions: OwnVersionRow[];
   /** Older versions dropped out because all together grew too large. */
   isTrimmedForSize: boolean;
-};
+} & OwnFile;
 
 export function fetchOwnVersions(ref: BlueprintRef): Promise<OwnVersionsView> {
   return apiFetch<OwnVersionsView>({ path: `/blueprints/own/versions?${refQuery(ref)}` });
@@ -280,9 +280,8 @@ export type UpdatePlanRow = { entityId: string; missing: string[]; unused: strin
 
 /**
  * Before saving the next version; saves nothing. `rows`: one per automation on the main file.
- * `next`: the number it gets. `outside`: the number the file state gets when the main file was
- * changed outside HomeAce, else null. `dropping`: versions that drop out because all together would
- * grow too large.
+ * `next`: the number it gets. `outside`: the number the file state gets when it was changed outside
+ * HomeAce, else null. `dropping`: versions that drop out because all would grow too large.
  */
 export type UpdatePlan = {
   rows: UpdatePlanRow[];

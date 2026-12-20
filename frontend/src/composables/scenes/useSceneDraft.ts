@@ -61,7 +61,7 @@ export function useSceneDraft({ sceneId }: { sceneId: () => string }) {
     hasError.value = false;
 
     try {
-      // An answer asked before a save of this scene ended asks again: it may carry the old values
+      // Waits for a save of this scene that still runs: HA has the old values until it ends
       const result = await loadOrder.load({ entityId, fetch: () => fetchScene(entityId) });
       if (entityId !== sceneId()) return;
       show(result);

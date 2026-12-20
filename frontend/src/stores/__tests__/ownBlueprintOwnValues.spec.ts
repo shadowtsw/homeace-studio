@@ -549,6 +549,17 @@ describe("an empty value of the automation is its own, not missing (counter-revi
     });
   });
 
+  it("a target of the automation that names nothing is empty too (counter-review finding 6)", async () => {
+    const { own, draft } = await saved();
+    const key = own.setMode(draft, { fixed: titleAt("actions.0.data.title") }, "required") ?? "?";
+    const made = draft.recipe.ingredients.find((item) => item.key === key)!;
+    made.selector = { kind: "target", options: {} };
+    draft.thingValues[key] = { entity_id: [] };
+
+    expect(own.adoptValues(draft)).not.toHaveProperty(key);
+    expect(ownAdoptCheck(draft, own.adoptValues)).toMatchObject({ missing: [key], isEmpty: true });
+  });
+
   it("an empty step added on page B: the automation has no value there, it is missing", async () => {
     const { own, draft } = await saved();
     own.changeFlow(draft, {

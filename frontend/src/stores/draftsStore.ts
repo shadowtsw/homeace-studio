@@ -80,11 +80,21 @@ export const useDraftsStore = defineStore("drafts", () => {
     useFlowUndoStore().drop(entityId);
   }
 
-  /** What was deleted in a place so far is saved with the values: its "Rückgängig" ends. */
+  /** The values go to HA; saved, "Rückgängig" of what was deleted in their places before ends. */
   function sendBlueprintValues(entityId: string): SentDraft<Raw> {
-    useFlowUndoStore().drop(entityId);
+    const undo = useFlowUndoStore().send(entityId);
+    const sending = sendDraft({ drafts: blueprintValues, entityId });
 
-    return sendDraft({ drafts: blueprintValues, entityId });
+    return {
+      saved: (saved) => {
+        undo.saved();
+        return sending.saved(saved);
+      },
+      failed: () => {
+        undo.failed();
+        sending.failed();
+      },
+    };
   }
 
   /** Keeps the edited settings; edited back to what HA has, nothing is left to save. */

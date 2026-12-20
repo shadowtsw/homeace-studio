@@ -284,7 +284,9 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   (`wantedId`, cleared by `clearFlow`): a load of an entry the user has left changes nothing, also not
   its error or `isFlowLoading`. Saving A, going to B and back to A while the save runs asks A's load
   before the save ends; `newest` drops that answer, and since the save did not show A (B was open),
-  `loadFlow` asks once more (two tries at most) instead of leaving A's details empty.
+  `loadFlow` asks once more (two tries at most) instead of leaving A's details empty. Answered before the
+  save ends, A shows with its draft, and the end of the save puts the saved version under it: the flow
+  lives in the store, not in the view, so the gap of the forms (`loadOrderStore`, 0.17.1) is none here.
 - A flow HA no longer finds (`404 FLOW_GONE`: deleted, or HA is reloading its automations) is no error:
   `refreshFlow` says nothing (the list shows that it went), opening it sets `isFlowGone` and the flow tab
   says kindly that the entry is gone (`flow.gone`).
@@ -900,12 +902,17 @@ Owner, 19.12.2026 (0.17.1): copying and deleting took two clicks, through the �
   rückgängig: …", `flow.undo.tooLate`): what was around it is gone too, a new "Sonst" with steps
   stands there, a trigger ID it asks for has another name by now, HA has another version of the flow;
   own blueprint: one of its ingredients was made fixed or its key is taken, a place was made or undone.
-- **The offer ends** with saving (at the start: what was deleted before is saved then), "Verwerfen" and a
-  deleted entry (`drop`, with the flow's places `<flow>#<place>`). What is deleted while it is being
-  saved keeps its "Rückgängig" over the save. An own blueprint ends it where its draft ends or starts
-  over, in `ownBlueprintStore.endUndo` (save, "Verwerfen", "Version N zurückholen", a deleted blueprint,
-  the page of a new one closed), so it also goes from another page (0.17.1, review finding 3: the page
-  ended it before, and only while it stood open). A new way to end or replace a draft calls it. It lives in a store, so it works from another tab or entry; only a
+- **The offer ends** once HA **has** saved what was deleted, with "Verwerfen" and with a deleted entry
+  (`drop`, with the flow's places `<flow>#<place>`). Whoever saves calls `send` at the start and `saved`
+  or `failed` with the answer (`useFlowDrafts.send`, `draftsStore.sendBlueprintValues`,
+  `ownBlueprintStore.save`; 0.17.1, counter-review finding 5: it ended at the start before, so a refused
+  save took it along). Refused, it is there again, also when its message went while HA took its time. Used
+  while HA saves, the part is back as the next change against the saved version; the save line of an own
+  blueprint calls it added (`OwnDraft.sending`, `settleOwn`). What is deleted while it is being saved
+  keeps its "Rückgängig" over the save. An own blueprint also ends it where its draft starts over or goes,
+  in `ownBlueprintStore.endUndo` ("Verwerfen", "Version N zurückholen", a deleted blueprint, the page of
+  a new one closed), also from another page (review finding 3). A new way to end or replace a draft calls
+  it. Click cases 110, 116, 118. It lives in a store, so it works from another tab or entry; only a
   place's steps end with their page, their values live there.
 - **A new change type** needs its case in `followPart`, next to `remapFoldedAfter`.
 

@@ -148,6 +148,23 @@ describe("editorStore: a late or old answer never replaces a newer save (0.16.3)
     expect(editor.isFlowLoading).toBe(false);
   });
 
+  it("another tab and back while it saves, the load answering first: the save still shows", async () => {
+    const editor = await openAndEdit();
+    let endSave!: (flow: Flow) => void;
+    vi.mocked(saveFlow).mockReset();
+    vi.mocked(saveFlow).mockReturnValueOnce(new Promise((resolve) => (endSave = resolve)));
+    const saving = editor.save();
+    editor.clearFlow();
+    vi.mocked(fetchFlow).mockResolvedValueOnce(flowWith("v1"));
+    await editor.loadFlow(ID);
+    expect(description(editor.editedFlow)).toBe("v2");
+    endSave(flowWith("v2"));
+    await saving;
+
+    expect(description(editor.flow)).toBe("v2");
+    expect(editor.isDirty).toBe(false);
+  });
+
   it("an entry left while it loads never replaces the one opened after it", async () => {
     vi.mocked(fetchFlow).mockResolvedValueOnce(flowWith("v1"));
     const editor = useEditorStore();

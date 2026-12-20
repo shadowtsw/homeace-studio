@@ -2,13 +2,14 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { defineComponent, ref } from "vue";
+import { defineComponent, h, ref } from "vue";
 import { createI18n } from "vue-i18n";
 
 import de from "@/locales/de";
 import { ApiError } from "@/services/api";
 import { fetchScene, saveScene, type SceneView } from "@/services/scenesService";
 import { useDraftsStore } from "@/stores/draftsStore";
+import { useLoadOrderStore } from "@/stores/loadOrderStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
@@ -40,10 +41,10 @@ const valuesWith = (state: string) => ({ "light.flur": { state } });
 const changedInHa = () => new ApiError("FLOW_CHANGED_IN_HA", 409, { params: { entityId: ID } });
 
 /** The scene editor of "scene.abend", opened with the light "on". */
-async function openScene() {
+async function openScene(isOpen = ref(true)) {
   vi.mocked(fetchScene).mockResolvedValueOnce(sceneWith("on"));
   let editor!: ReturnType<typeof useSceneEditor>;
-  const Host = defineComponent({
+  const Scene = defineComponent({
     setup() {
       editor = useSceneEditor({
         entry: ref({ entityId: ID, name: "Abend", labels: [] } as unknown as Entry),
@@ -51,7 +52,8 @@ async function openScene() {
       return () => null;
     },
   });
-  mount(Host, {
+  // Another tab of the entry closes the editor
+  mount(defineComponent({ setup: () => () => (isOpen.value ? h(Scene) : null) }), {
     global: { plugins: [createI18n({ legacy: false, locale: "de", messages: { de } })] },
   });
   await flushPromises();
@@ -172,6 +174,36 @@ describe("useSceneEditor: edited on while saving (0.17.1, review finding 2)", ()
     );
     expect(editor.entities()).toEqual(valuesWith("on"));
     expect(editor.isDirty.value).toBe(false);
+  });
+
+  it("another tab while it saves by itself: the edit made meanwhile follows at once", async () => {
+    vi.useFakeTimers();
+    useSettingsStore().isSceneAutoSave = true;
+    const isOpen = ref(true);
+    const editor = await openScene(isOpen);
+    let endSave!: (view: SceneView) => void;
+    vi.mocked(saveScene).mockReturnValueOnce(new Promise((resolve) => (endSave = resolve)));
+    vi.mocked(saveScene).mockResolvedValueOnce(sceneWith("dim"));
+    editor.change({ id: LAMP, value: { state: "off" } });
+    await vi.advanceTimersByTimeAsync(1000);
+    editor.change({ id: LAMP, value: { state: "dim" } });
+    await vi.advanceTimersByTimeAsync(10);
+    isOpen.value = false;
+    await vi.advanceTimersByTimeAsync(10);
+    // Back on the scene: it waits for both saves
+    vi.mocked(fetchScene).mockClear();
+    vi.mocked(fetchScene).mockResolvedValue(sceneWith("dim"));
+    const loading = useLoadOrderStore().load({ entityId: ID, fetch: () => fetchScene(ID) });
+    endSave(sceneWith("off"));
+    await vi.advanceTimersByTimeAsync(10);
+
+    expect(vi.mocked(saveScene)).toHaveBeenLastCalledWith(
+      expect.objectContaining({ entities: valuesWith("dim"), base: valuesWith("off") }),
+    );
+    await expect(loading).resolves.toEqual(sceneWith("dim"));
+    expect(useDraftsStore().scenes[ID]).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(vi.mocked(saveScene)).toHaveBeenCalledTimes(2);
   });
 
   it("edited on, then another scene opened: no false note about a change in HA", async () => {

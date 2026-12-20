@@ -98,9 +98,9 @@
       :is-name-focused="tileWindow.isNameFocused"
       @step="step"
       @close="tileWindow = null"
-      @mode="(mode) => applyMode(tileWindow?.id ?? '', mode)"
-      @words="(words) => draft && marked && own.editWords(draft, { key: marked, ...words })"
-      @default="(value) => draft && marked && own.setDefault(draft, marked, value)"
+      @mode="(mode) => applyMode(windowId, mode)"
+      @words="(words) => draft && own.editWords(draft, { key: windowKey, ...words })"
+      @default="(value) => draft && own.setDefault(draft, windowKey, value)"
       @edit-value="editFixedValue"
     />
   </div>
@@ -222,14 +222,15 @@ defineExpose({ form, goTo });
 
 const byKey = computed(() => new Map(props.recipe.ingredients.map((item) => [item.key, item])));
 const fixedByPath = computed(() => new Map(fixedPlaces.value.map((item) => [item.path, item])));
-const windowIngredient = computed(() => {
-  const id = tileWindow.value?.id ?? "";
-  return placeId.isIngredient(id) ? (byKey.value.get(placeId.keyOf(id)) ?? null) : null;
-});
-const windowFixed = computed(() => {
-  const id = tileWindow.value?.id ?? "";
-  return placeId.isFixed(id) ? (fixedByPath.value.get(placeId.keyOf(id)) ?? null) : null;
-});
+/** What is changed in the window goes to the place it shows, whatever is marked by then. */
+const windowId = computed(() => tileWindow.value?.id ?? "");
+const windowKey = computed(() => placeId.keyOf(windowId.value));
+const windowIngredient = computed(() =>
+  placeId.isIngredient(windowId.value) ? (byKey.value.get(windowKey.value) ?? null) : null,
+);
+const windowFixed = computed(() =>
+  placeId.isFixed(windowId.value) ? (fixedByPath.value.get(windowKey.value) ?? null) : null,
+);
 const show = useRecipeShow({
   root,
   marked,
@@ -290,14 +291,12 @@ function goTo(target: ShareTarget): void {
 const isFixedMissing = (path: string): boolean => props.draft?.missing.includes(path) ?? false;
 
 // Another blueprint: nothing stays marked
-watch(
-  () => props.flowId,
-  () => {
-    markedFixed.value = null;
-    tileWindow.value = null;
-    shownStep.value = null;
-  },
-);
+const unmark = (): void => {
+  markedFixed.value = null;
+  tileWindow.value = null;
+  shownStep.value = null;
+};
+watch(() => props.flowId, unmark);
 
 // An own blueprint: where a place gets its value (window, dragging, context menu)
 const {

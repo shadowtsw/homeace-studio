@@ -107,18 +107,17 @@ describe("„Rückgängig“ of a deleted step ends with the draft of the own bl
     expect(offers()).toHaveLength(0);
   });
 
-  it("ends at the start of saving: what was deleted is in the version that is saved", async () => {
+  it("ends once it is saved, not before: refused, it is still there and works", async () => {
     const draft = own().draftFor(HALL, recipe());
     deleteStep(draft, blueprintKey(HALL));
-    let during = -1;
-    vi.mocked(saveOwnBlueprint).mockImplementation(() => {
-      during = offers().length;
-      return Promise.resolve({} as never);
-    });
+    vi.mocked(saveOwnBlueprint).mockRejectedValueOnce(new Error("refused"));
 
-    await own().save(draft);
+    await expect(own().save(draft)).rejects.toThrow("refused");
 
-    expect(during).toBe(0);
+    expect(offers()).toHaveLength(1);
+    offers()[0]?.undo?.();
+    expect(actionsOf(draft)).toEqual(recipe().flow.actions);
+    expect(own().isDirty(draft)).toBe(false);
   });
 
   it("stays for another blueprint, and works there from any page", () => {

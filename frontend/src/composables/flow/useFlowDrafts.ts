@@ -95,9 +95,9 @@ export function useFlowDrafts({ flow }: { flow: Readonly<Ref<Flow | null>> }) {
     flowUndo.drop(entityId);
   }
 
-  /** The edits go to HA: what was deleted so far is saved with them, its "Rückgängig" ends. */
+  /** The edits go to HA; saved, "Rückgängig" of what was deleted before ends. */
   function send(entityId: string): SentFlow {
-    flowUndo.drop(entityId);
+    const undo = flowUndo.send(entityId);
     asSent.delete(entityId);
     const sent = drafts.value[entityId]?.value;
     const sending = sendDraft({ drafts, entityId });
@@ -105,9 +105,13 @@ export function useFlowDrafts({ flow }: { flow: Readonly<Ref<Flow | null>> }) {
     return {
       saved: (config) => {
         inHa.set(entityId, config);
+        undo.saved();
         if (sending.saved(config) && sent) asSent.set(entityId, sent);
       },
-      failed: sending.failed,
+      failed: () => {
+        undo.failed();
+        sending.failed();
+      },
     };
   }
 

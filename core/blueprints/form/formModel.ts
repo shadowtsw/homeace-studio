@@ -10,17 +10,13 @@ import {
   isEmptyFor,
   isMultiple,
   readThingFilter,
+  withoutEmptyValues,
   type DeviceFacts,
   type EntityFacts,
   type ThingFilter,
 } from "../import/selectors";
 import { isRecord, isTemplate, own, type Raw } from "../import/tree";
-import {
-  hiddenInputs,
-  visibilityInputs,
-  withoutEmptyValues,
-  type Visible,
-} from "../import/visibility";
+import { hiddenInputs, visibilityInputs, type Visible } from "../import/visibility";
 
 /**
  * The form of a blueprint (scene A3 "Ausfüllen", A4 "Werte ändern") as a pure function: which group
@@ -234,7 +230,7 @@ function hiddenOf(inputs: FormInput[], sections: BlueprintSection[], values: Raw
     })),
     sections,
   });
-  return hiddenInputs({ inputs: withVisible, values: withoutEmptyValues(values) });
+  return hiddenInputs({ inputs: withVisible, values: withoutEmptyValues({ values, inputs }) });
 }
 
 function groupOf(input: FormInput): FormGroup {

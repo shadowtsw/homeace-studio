@@ -254,12 +254,13 @@ describe("„Rückgängig“ after „Löschen“ in the flow editor (0.17.1)", 
       duringSave = t.offers();
       return Promise.resolve(flowOf(ID, { ...config, actions: config.actions.slice(1) }));
     });
+    expect(t.offers()).toBe(1);
     if (what === "dropDraft") t.editor.dropDraft(ID);
     else await t.editor[what]();
 
     expect(t.offers()).toBe(0);
-    // Already while it is being saved: what came back then would be lost with the draft
-    expect(duringSave).toBe(what === "save" ? 0 : undefined);
+    // Not before HA has saved it: refused, it would be missing (counter-review finding 5)
+    expect(duringSave).toBe(what === "save" ? 1 : undefined);
   });
 
   it("ends for the places of an entry, too, and not for another entry's", () => {

@@ -1,5 +1,5 @@
 // Copied from core/blueprints/import/visibility.ts by scripts/sync-core.mjs. Edit it there and run the script.
-import { hasOwn, isEmptyValue, isRecord, own, type Raw } from "./tree";
+import { hasOwn, isRecord, own, type Raw } from "./tree";
 
 /**
  * `visible` of blueprint inputs and sections (HA 2026.11, `helpers/field_visibility.py`): an input
@@ -289,11 +289,4 @@ export function visibilityInputs({
     hasDefault: input.hasDefault,
     ...(input.hasDefault ? { default: input.default } : {}),
   }));
-}
-
-/** The values without empty ones (null, "", [], {}), as HomeAce stores them for HA. */
-export function withoutEmptyValues(values: Raw): Raw {
-  const kept: Raw = {};
-  for (const key of Object.keys(values)) if (!isEmptyValue(values[key])) kept[key] = values[key];
-  return kept;
 }

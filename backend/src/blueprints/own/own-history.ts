@@ -35,6 +35,10 @@ export type OwnVersionSource = (typeof OWN_VERSION_SOURCE)[keyof typeof OWN_VERS
  */
 export const UNKNOWN_FILE_HASH = "unknown";
 
+/** The main file's hash as HomeAce wrote it last; null when it is not known. */
+export const writtenHash = ({ fileHash }: { fileHash?: string }): string | null =>
+  fileHash === undefined || fileHash === UNKNOWN_FILE_HASH ? null : fileHash;
+
 export type OwnHistory = {
   domain: BlueprintDomain;
   /** The main file, `homeace/<name>.yaml`. */

@@ -47,7 +47,7 @@ import { forSaving } from "@/utils/blueprints/forSaving";
 import { ownFlowId } from "@/utils/blueprints/ownFlowId";
 import * as placeIds from "@/utils/blueprints/placeTriggerIds";
 import { reopenPaths } from "@/utils/blueprints/reopenPlace";
-import { isOwnDirty, sentOwn, settleOwn } from "@/utils/blueprints/ownSettle";
+import * as settle from "@/utils/blueprints/ownSettle";
 import { slotValues } from "@/utils/blueprints/slotValues";
 import * as ownValue from "@/utils/blueprints/ownValueAt";
 import { valueWhenFixed, type FixedPlace } from "@/utils/blueprints/ownPlaces";
@@ -90,6 +90,8 @@ export type OwnDraft = {
   ops: FlowOp[];
   /** How many of `ops` are in `base` already: changed on while it was saved (`openOps`). */
   savedOps?: number;
+  /** Being saved right now. */
+  sending?: settle.OwnSending;
   /** "Version N zurückholen": the draft holds that version's content (E3 a). */
   restoredFrom?: number;
   /**
@@ -152,10 +154,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     };
   }
 
-  /**
-   * The draft of an own blueprint, made from its saved recipe the first time; `fileHash`: the
-   * file's hash as read with it.
-   */
+  /** The draft of an own blueprint, the first time from its saved recipe and `fileHash` as read. */
   function draftFor(target: BlueprintRef, saved: Recipe, fileHash: string | null = null): OwnDraft {
     const key = blueprintKey(target);
     const known = drafts.value[key];
@@ -164,10 +163,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     return drafts.value[key] as OwnDraft;
   }
 
-  /**
-   * The draft is saved, starts over or is gone: "Rückgängig" of what was deleted in it ends, on
-   * whatever page the user is (0.17.1, review finding 3).
-   */
+  /** The draft starts over or is gone: "Rückgängig" in it ends, whatever page is open (0.17.1). */
   const endUndo = (draft: OwnDraft): void => flowUndo.drop(ownFlowId(draft));
 
   /** Saved, or the blueprint was deleted: its unsaved changes have nowhere to go. */
@@ -178,7 +174,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     drafts.value = dropFrom(drafts.value, blueprintKey(target));
   }
 
-  const isDirty = (draft: OwnDraft | null): boolean => draft !== null && isOwnDirty(draft);
+  const isDirty = (draft: OwnDraft | null): boolean => draft !== null && settle.isOwnDirty(draft);
 
   const dirtyKeys = computed(
     () => new Set(Object.keys(drafts.value).filter((key) => isDirty(drafts.value[key] ?? null))),
@@ -221,19 +217,14 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     }
   }
 
-  /**
-   * The page of the new one closes. Saved, and changed on while it was: the changes wait at the
-   * blueprint, like those of every own one.
-   */
+  /** The page of the new one closes; changes since its last save wait at the blueprint. */
   function dropFresh(): void {
     const draft = fresh.value;
     if (!draft) return;
     endUndo(draft);
     fresh.value = null;
     if (!draft.target || !isDirty(draft)) return;
-    const { target, base, recipe, was, fallbacks, missing, ops, savedOps, baseHash } = draft;
-    const kept = { target, base, recipe, was, fallbacks, missing, ops, savedOps, baseHash };
-    drafts.value = { ...drafts.value, [blueprintKey(target)]: kept };
+    drafts.value = { ...drafts.value, [blueprintKey(draft.target)]: settle.keptOwn(draft) };
   }
 
   // ---- Changing a draft ----
@@ -474,6 +465,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     draft.missing = [];
     draft.ops = [];
     delete draft.savedOps;
+    delete draft.sending;
     delete draft.restoredFrom;
     // A new one changed on while it was saved: without those changes it is the saved one
     if (fresh.value === draft) fresh.value.savedAs = draft.target;
@@ -490,10 +482,6 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
 
   // ---- Saving ----
 
-  /**
-   * A new one: `POST /own`; an existing one: its next version (`PUT /own`). `stayOn`: automations
-   * that keep the version so far; `note`: what changed, kept with the version (tab "Versionen").
-   */
   /** What saving `draft` with `note` would do (`planOwnVersion`); null for a new blueprint. */
   async function plan(draft: OwnDraft, note: string): Promise<UpdatePlan | null> {
     if (!draft.target) return null;
@@ -501,9 +489,10 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
   }
 
   /**
-   * Saves the draft. What is changed while it is being saved stays, as changes against the version
-   * saved now: an own blueprint's draft goes on, the page of a new one stays open and saves the
-   * next version (0.17.1, review finding 2).
+   * Saves the draft: a new one (`POST /own`) or the next version (`PUT /own`). `stayOn`: automations
+   * that keep the version so far; `note`: what changed, kept with the version. What is changed while
+   * it is being saved stays, as changes against the version saved now: an own blueprint's draft goes
+   * on, the page of a new one stays open and saves the next version (0.17.1, review finding 2).
    */
   async function save(
     draft: OwnDraft,
@@ -516,22 +505,25 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
   ): Promise<void> {
     // The stored form of the source (http(s), no user, query or fragment), named under the field
     draft.recipe = forSaving(draft.recipe);
-    // What was deleted so far is saved with it
-    endUndo(draft);
+    const undo = flowUndo.send(ownFlowId(draft));
     isSaving.value = true;
-    const sent = sentOwn(draft);
+    const recipe = settle.sendOwn(draft);
     let { target } = draft;
+    // The page of a new one may close meanwhile: what it left waits at the blueprint (`dropFresh`)
+    const live = (): OwnDraft =>
+      (fresh.value !== draft && target && drafts.value[blueprintKey(target)]) || draft;
+    let fileHash: string | null;
     try {
       if (target) {
-        await saveOwnBlueprint({
+        ({ fileHash } = await saveOwnBlueprint({
           target,
-          recipe: sent.recipe,
+          recipe,
           note: note.slice(0, NOTE_MAX_LENGTH),
           stayOn,
           allowDrop,
           allowUnreadable,
           language: settings.locale,
-        });
+        }));
       } else {
         // Version 1 says where it came from ("aus deiner Automation „Bad oben“ gemacht")
         const made =
@@ -539,24 +531,31 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
             ? i18n.global.t("blueprints.versions.madeFrom", { name: fresh.value.from.name })
             : note;
         const row = await createOwnBlueprint({
-          recipe: sent.recipe,
+          recipe,
           note: made.slice(0, NOTE_MAX_LENGTH),
           fromEntityId: fresh.value === draft ? fresh.value.from.entityId : undefined,
         });
         target = { domain: row.domain, path: row.path };
+        fileHash = row.fileHash;
       }
+      undo.saved();
       // Read first: when the draft goes, the page starts the next one from this version
       await blueprints.read(target, { force: true });
       await blueprints.load();
       const read = blueprints.readOf(target);
-      const fileHash = (read?.status === "ok" && read.view.fileHash) || null;
-      const isChangedOn = settleOwn(draft, { sent, fileHash });
+      // The save's own answer: reading may fail, or find what someone else wrote since
+      if (read?.status === "ok") fileHash ??= read.view.fileHash ?? null;
+      const isChangedOn = settle.settleOwn(live(), { recipe, fileHash });
       if (fresh.value === draft) {
         draft.target = target;
         // Saved only once the list is read: "Umstellen" then appears free at once instead of standing
         // there locked while saving ends, where a click did nothing and said nothing (Session 50)
         if (!isChangedOn) fresh.value.savedAs = target;
       } else if (!isChangedOn) forget(target);
+    } catch (error) {
+      undo.failed();
+      delete live().sending;
+      throw error;
     } finally {
       isSaving.value = false;
     }

@@ -1,6 +1,7 @@
 import type { Selector } from "@/core/blueprints/import/blueprintFormat";
 import { checkAdopt, type AdoptCheck } from "@/core/blueprints/recipe/adopt";
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
+import { withoutEmptyValues } from "@/core/blueprints/import/selectors";
 import {
   isEmptyValue,
   isInputRef,
@@ -28,7 +29,7 @@ import { plainCopy } from "@/utils/plainCopy";
 
 /** What switching over reads of the draft of a new blueprint (`FreshDraft`). */
 export type OwnSource = {
-  recipe: { flow: Raw; ingredients: { key: string }[] };
+  recipe: { flow: Raw; ingredients: { key: string; selector: Selector }[] };
   originFlow: Raw;
   origins?: Record<string, string>;
   thingValues: Raw;
@@ -159,16 +160,13 @@ export function keepOwnThing(
 /**
  * The values for switching over, by key (never by path, review 16.12., finding 1): only for
  * ingredients the recipe still has (the backend refuses a value for an unknown one), and no empty
- * one: the backend counts an empty value as none (`cleanValues`), so the check here does too.
+ * one: the backend counts an empty value as none (`checkValues`), so the check here does too.
  */
 export function adoptValuesOf(draft: OwnSource): Raw {
-  const known: Raw = plainCopy(draft.thingValues);
+  const inputs = draft.recipe.ingredients;
+  const given = withoutEmptyValues({ values: plainCopy(draft.thingValues), inputs });
   return Object.fromEntries(
-    draft.recipe.ingredients.flatMap((item) =>
-      Object.hasOwn(known, item.key) && !isEmptyValue(known[item.key])
-        ? [[item.key, known[item.key]]]
-        : [],
-    ),
+    inputs.flatMap(({ key }) => (Object.hasOwn(given, key) ? [[key, given[key]]] : [])),
   );
 }
 
@@ -189,10 +187,9 @@ export function ownAdoptCheck<D extends OwnSource & { recipe: Recipe }>(
     values: valuesOf(draft),
     config: plainCopy(draft.originFlow),
   });
-  const own = draft.thingValues;
+  // Among the automation's values, yet missing: it is there, only empty (`adoptValuesOf`)
   const isEmpty =
-    check.missing.length > 0 &&
-    check.missing.every((key) => Object.hasOwn(own, key) && isEmptyValue(own[key]));
+    check.missing.length > 0 && check.missing.every((key) => Object.hasOwn(draft.thingValues, key));
   return { ...check, isEmpty };
 }
 

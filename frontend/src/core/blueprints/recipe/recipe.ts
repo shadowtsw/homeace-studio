@@ -14,14 +14,9 @@ import { ENTITY_ID, ENTITY_ID_IN_QUOTES, SHARED_ENTITIES, THING_KEYS } from "../
 import { entityIdsAsValue } from "../form/entityValues";
 import { addBridges, bridgesIn, isJinjaName, useVariableForEntity } from "../import/formulas";
 import { readBlueprint } from "../import/readBlueprint";
-import { fieldOf, TARGET_KEYS, THING_SELECTORS } from "../import/selectors";
+import { fieldOf, TARGET_KEYS, THING_SELECTORS, withoutEmptyValues } from "../import/selectors";
 import { substitute, type SubstituteResult } from "../form/substitute";
-import {
-  hiddenInputs,
-  visibilityInputs,
-  withoutEmptyValues,
-  type Visible,
-} from "../import/visibility";
+import { hiddenInputs, visibilityInputs, type Visible } from "../import/visibility";
 import {
   copyTree,
   hasOwn,
@@ -265,23 +260,23 @@ export function fillRecipe({
  * default and never asks for them. Empty values count as not given, as HomeAce stores them.
  */
 export function hiddenIngredients({
-  recipe,
+  recipe: { ingredients, sections },
   values,
 }: {
   recipe: Recipe;
   values: Raw;
 }): Set<string> {
   const inputs = visibilityInputs({
-    inputs: recipe.ingredients.map((item) => ({
+    inputs: ingredients.map((item) => ({
       key: item.key,
       section: item.section,
       hasDefault: item.role === INGREDIENT_ROLE.optional,
       ...(item.role === INGREDIENT_ROLE.optional ? { default: item.default } : {}),
       ...(item.visible !== undefined ? { visible: item.visible } : {}),
     })),
-    sections: recipe.sections,
+    sections,
   });
-  return hiddenInputs({ inputs, values: withoutEmptyValues(values) });
+  return hiddenInputs({ inputs, values: withoutEmptyValues({ values, inputs: ingredients }) });
 }
 
 // ---- Making and dropping ingredients (scene B, scene E) -----------------------------------------

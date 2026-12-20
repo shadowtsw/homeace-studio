@@ -23,6 +23,13 @@ export const FLOW_OP = {
 } as const;
 export type FlowOp = (typeof FLOW_OP)[keyof typeof FLOW_OP];
 
+/** What a deleted part is called that comes back into a version saved without it. */
+export const PUT_BACK_OP: Partial<Record<FlowOp, FlowOp>> = {
+  removed: FLOW_OP.added,
+  optionRemoved: FLOW_OP.optionAdded,
+  fallbackRemoved: FLOW_OP.fallbackAdded,
+};
+
 /**
  * The changes of steps the save line names: those since the version saved last. `savedOps`: how many
  * of them, from the first, are in that version already (the draft went on while it was saved).

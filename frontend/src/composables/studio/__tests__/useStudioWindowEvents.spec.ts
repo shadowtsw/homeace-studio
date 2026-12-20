@@ -75,6 +75,7 @@ describe("useStudioWindowEvents: the browser asks before unsaved work goes (R36-
   it("a filling in with something typed: it asks", () => {
     const fill = useBlueprintFillStore();
     fill.fill = {
+      recipe: recipe("A"),
       name: "Neu",
       icon: "",
       categoryPath: "",

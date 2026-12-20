@@ -18,7 +18,7 @@ import { useLookupsStore } from "@/stores/lookupsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { scopeOf, slotSectionOf } from "@/utils/blueprints/fillCandidates";
 import { isEmptyValue, type Raw } from "@/core/blueprints/import/tree";
-import { withoutEmptyValues } from "@/core/blueprints/import/visibility";
+import { withoutEmptyValues } from "@/core/blueprints/import/selectors";
 import { homeFactsOf, isPickable } from "@/utils/blueprints/fillValues";
 import { helperUseOf } from "@/utils/blueprints/helperValues";
 import { createSlotEnds } from "@/utils/blueprints/slotEnds";
@@ -99,7 +99,7 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
       current.icon,
       current.categoryPath,
       current.areaId,
-      withoutEmptyValues(current.values),
+      withoutEmptyValues({ values: current.values, inputs: current.recipe.ingredients }),
     ]);
 
   /** Something was typed or picked since it opened. */
@@ -255,7 +255,7 @@ export const useBlueprintFillStore = defineStore("blueprintFill", () => {
         categoryPath: categoryPath === "" ? null : categoryPath,
         areaId: current.areaId,
         labelIds: [...current.labelIds],
-        values: withoutEmptyValues(current.values),
+        values: withoutEmptyValues({ values: current.values, inputs: current.recipe.ingredients }),
         isOn: current.isOn,
       });
       navigationBefore.value = null;

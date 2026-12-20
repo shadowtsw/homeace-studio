@@ -55,6 +55,8 @@ export function useSceneAutoSave(options: SceneAutoSaveOptions) {
     drafts.sceneUndo && drafts.sceneUndo.entityId === loadedId.value ? drafts.sceneUndo : null,
   );
   let timer: ReturnType<typeof setTimeout> | undefined;
+  /** The editor closed: what is still to save goes without waiting for further edits. */
+  let isLeaving = false;
 
   function schedule(): void {
     clearTimeout(timer);
@@ -68,7 +70,7 @@ export function useSceneAutoSave(options: SceneAutoSaveOptions) {
 
   async function autoSave(): Promise<void> {
     // Nothing to save, or a save still running: try again later
-    timer = undefined;
+    cancel();
     const entityId = loadedId.value;
     if (!entityId || !isDirty.value) return;
     if (isSaving.value) {
@@ -99,20 +101,25 @@ export function useSceneAutoSave(options: SceneAutoSaveOptions) {
 
     // Edited further while saving: those edits follow
     const hasNewerEdits = isAutoSave.value && isDirty.value && loadedId.value === entityId;
-    if (hasNewerEdits) schedule();
+    if (hasNewerEdits && isLeaving) void autoSave();
+    else if (hasNewerEdits) schedule();
   }
 
-  /** Leaving with an edit still waiting: it is saved right away. */
+  /**
+   * Leaving with an edit still waiting: it is saved right away, or right after the save that runs,
+   * so opening the scene again waits for both (`loadOrderStore`).
+   */
   function flush(): void {
     if (timer === undefined) return;
 
-    cancel();
+    isLeaving = true;
     void autoSave();
   }
 
-  /** Another scene opens: a failed save there does not count here. */
+  /** Another scene opens: a failed save or leaving the one before does not count here. */
   function reset(): void {
     hasFailed.value = false;
+    isLeaving = false;
   }
 
   /** Back to how the scene was when it was opened, however many saves there were. */

@@ -96,6 +96,22 @@ describe("BlueprintFlowsService", () => {
     expect(await errorOf(change({ after: [formula] }))).toBeInstanceOf(BadRequestException);
   });
 
+  it("leaves out a target that names nothing, so HA takes the default the tile shows (0.17.1)", async () => {
+    const { service, editor } = setup();
+    const places = placesRecipe({ extra: "target", more: "target" });
+    for (const item of places.ingredients) item.field = FIELD_KIND.thing;
+    jest.spyOn(service, "recipeOf").mockResolvedValue(places);
+
+    await service.changeValues({
+      entityId: "automation.x",
+      values: { extra: { entity_id: [] }, more: { label_id: "deko" } },
+    });
+
+    expect(editor.saveBlueprintInput).toHaveBeenCalledWith(
+      expect.objectContaining({ input: { more: { label_id: "deko" } } }),
+    );
+  });
+
   it("creates a blueprint automation with icon, folder, area and labels; a lamp as sensor only warns", async () => {
     const { service, flows, entries } = setup();
 

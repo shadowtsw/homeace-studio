@@ -128,6 +128,24 @@ beforeEach(() => {
 
 /** Review finding 2 (Session 119): a tile changed while its values are saved was thrown away. */
 describe("BlueprintValuesView: edited on while saving (0.17.1)", () => {
+  it("a target that names nothing is sent as no value, as the tile says (finding 6)", async () => {
+    const lights = { ...ingredient("lights"), field: FIELD_KIND.thing };
+    recipe.value = {
+      ...emptyRecipe("automation"),
+      ingredients: [ingredient("wait"), { ...lights, selector: { kind: "target", options: {} } }],
+    };
+    vi.mocked(fetchBlueprintValues).mockResolvedValue(
+      storedWith({ wait: 1, lights: { entity_id: [] } }),
+    );
+    const page = await startSaving();
+
+    await page.save();
+    await page.finish();
+
+    expect(saveBlueprintValues).toHaveBeenCalledWith({ entityId: ID, values: { wait: 2 } });
+    expect(page.shown()).toEqual({ wait: 2 });
+  });
+
   it("a tile changed since sending stays unsaved and goes with the next save", async () => {
     const { wrapper, set, shown, save, finish } = await startSaving();
     await save();
@@ -165,12 +183,53 @@ describe("BlueprintValuesView: edited on while saving (0.17.1)", () => {
     const { set, save, finish } = await startSaving();
     deleteStepIn("other");
     await save();
-    expect(offers()).toBe(0);
+    expect(offers()).toBe(1);
     deleteStepIn("other");
     await set("other", 9);
     await finish();
 
     expect(offers()).toBe(1);
+  });
+
+  it("a refused save leaves „Rückgängig“ of a step deleted before", async () => {
+    const { set, save } = await startSaving();
+    deleteStepIn("other");
+    vi.mocked(saveBlueprintValues).mockReset().mockRejectedValueOnce(new Error("refused"));
+    await set("other", 9);
+    await save();
+
+    expect(offers()).toBe(1);
+  });
+
+  it("another tab and back while it saves: the saved values show, nothing is unsaved", async () => {
+    const { wrapper, save, finish } = await startSaving();
+    await save();
+    wrapper.unmount();
+    vi.mocked(fetchBlueprintValues).mockClear();
+    const again = setUp();
+    await flushPromises();
+    // HA still has the values from before the save: they are not asked for, and not offered to save
+    expect(vi.mocked(fetchBlueprintValues)).not.toHaveBeenCalled();
+    expect(again.findComponent(SaveFooter).exists()).toBe(false);
+    vi.mocked(fetchBlueprintValues).mockResolvedValue(storedWith({ wait: 2 }));
+    await finish();
+
+    expect(again.findComponent(RecipeView).props("values")).toEqual({ wait: 2 });
+    expect(again.findComponent(SaveFooter).exists()).toBe(false);
+  });
+
+  it("another entry and back while it saves: an answer from before the save does not count", async () => {
+    const { wrapper, shown, save, finish } = await startSaving();
+    await save();
+    await wrapper.setProps({ entry: { entityId: "automation.bad", name: "Bad" } as Entry });
+    await flushPromises();
+    await wrapper.setProps({ entry: { entityId: ID, name: "Flur" } as Entry });
+    await flushPromises();
+    vi.mocked(fetchBlueprintValues).mockResolvedValue(storedWith({ wait: 2 }));
+    await finish();
+
+    expect(shown()).toEqual({ wait: 2 });
+    expect(wrapper.findComponent(SaveFooter).exists()).toBe(false);
   });
 
   it("another entry opened meanwhile keeps its own values", async () => {
