@@ -139,8 +139,9 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | "Je nachdem" (D1): where it is offered, start rows, demo values, the try-out row | `utils/blueprints/conditionalValues.ts` |
 | "Je nachdem" dialog: rows with "⋮", "Sonst", "Ausprobieren"; which ingredient it is open for | `ConditionalDialog.vue`, `ConditionalRow.vue`, `ConditionalValueInput.vue`, `ConditionalTryOut.vue`, `stores/conditionalStore.ts`, rows, menu and what is open in `composables/blueprints/useConditionalDraft.ts`, `useConditionalPopover.ts`, `useConditionalRequired.ts` (mounted in `BlueprintFill` and `BlueprintValuesView`; opened by the list row and the tile) |
 | The list column "Passt zu: …" (A3 and A4), narrowed by the navigation; for a place for own steps: what becomes a step, click = end of the place, drag into it (Fund 21); a place without a lane says so (Fund 26) | `BlueprintFillList.vue` (with `FillListHelp.vue`: what the field asks for and its description; `FillOthersNote.vue`: the heading "Passt eigentlich nicht" and its reason), `composables/blueprints/useSlotList.ts`, `FillListRow.vue` (`blockedWhy`), `utils/blueprints/fillCandidates.ts` (`stepCandidatesFor`), `stores/blueprintFillStore.ts` (`registerSlotEnd`, `registerTileEnd`, `appendToSlot`, `appendAtTile`, kept in `utils/blueprints/slotEnds.ts`: the lane first, the tile while the flow is folded, Fund 37), `SlotLane.vue`, `useFlowEntityDrop.ts` (`appendTo`, from `composables/dragDrop/useEntityChoices.ts`) |
-| Value shapes (single, list, target), durations, home facts | `utils/blueprints/fillValues.ts` |
-| Changing values (A4): the flow tab, drafts per entry | `components/blueprints/BlueprintValuesView.vue` (tile texts in `useValueTiles.ts`), `EntryFlowTab.vue`, `draftsStore.blueprintValues` |
+| Value shapes (single, list), durations, home facts | `utils/blueprints/fillValues.ts` |
+| The value of a target: one more or one less entity, its words (0.17.1) | `utils/blueprints/targetValue.ts`, the words in every tile and place through `composables/blueprints/useThingText.ts`; what counts as empty: core `isEmptyFor` (`import/selectors.ts`) |
+| Changing values (A4): the flow tab, drafts per entry | `components/blueprints/BlueprintValuesView.vue` (tile texts in `useValueTiles.ts`), `EntryFlowTab.vue`, `draftsStore.blueprintValues` (what is changed while the values are saved stays a draft: `sendBlueprintValues`) |
 | "Blueprint holen" (A5): "Import Blueprint" link unpacked (`unpackImportLink`), link → raw file, fetch with limits, file read | `utils/blueprints/fetchBlueprint.ts` |
 | A5 steps (start, checking, refused, preview), save new / copy / replace | `stores/blueprintImportStore.ts` (`setInput` for the box), `components/blueprints/BlueprintImport.vue` (button in `BlueprintList.vue`; the lines of "Schau drauf" through `composables/blueprints/useLookText.ts`) |
 | The source link in the import preview (0.17.0): one calm line like "Gibt es schon" when `storedSourceUrl` drops a user, password, query or fragment ("Als Quelle gespeichert: {url} (ohne Benutzer, Query und Fragment)", one fixed wording) or keeps none (over 2000 characters, not http(s): "Kein Quell-Link gespeichert"). Nothing for a link kept as given. The link is plain text; the dropped part is never shown (it may be a token). The given link is the typed link, or the `source_url` of a pasted text or file (`rawSourceUrlIn`, read from the text as typed); the stored form always comes from the core rule | `components/blueprints/ImportSourceNote.vue`, `utils/blueprints/sourceNote.ts`, `sourceRaw` in `stores/blueprintImportStore.ts`; the reserved-folder note moved to `ImportReservedNote.vue` to keep `BlueprintImport.vue` from growing |
@@ -413,7 +414,11 @@ or the window's switch (`ownEdit.ts`: `openPlace`, `setRole`, `fixPlace`). Save 
 /api/blueprints/own` → worker check (`checkRecipe`) → free path in `homeace/` → `blueprint/save`
 without overwrite → version 1 in its history. The automation stays as it was. The page counts as
 saved (`savedAs`, the "umstellen" button appears) only after the blueprint list is read again, so the
-button never stands there locked while saving ends (Session 50).
+button never stands there locked while saving ends (Session 50). Changed on while it was being saved:
+the blueprint is in Home Assistant, the page stays open (no `savedAs` yet) and holds the changes
+against version 1. Its save line is then the one of every own blueprint ("1 Änderung", "Verwerfen"
+brings back what was saved), saving writes version 2, and leaving asks nothing: the changes wait at the
+blueprint (`dropFresh`).
 
 **Switching over** (right after B): "Automation auf die Blueprint umstellen …" (for a script "Skript auf die Blueprint umstellen …", the dialog and the discard text name the script too, R36-10) → the confirm dialog
 says from `checkAdopt` whether it runs exactly as before (a missing required value locks the button;
@@ -475,8 +480,12 @@ filled-in config cannot tell), `EntryFlowTab` → `BlueprintValuesView` → `Rec
 HomeAce never writes one and cannot change it (owner 13.12., "ja B"). The save line lists the changes;
 with no automation on the main file, saving writes at once (`PUT …/own`, `stayOn: []`), unless the
 plan it asks first has something not shown yet (see below): then that line shows and the next click
-saves. While the draft has changes, `BlueprintDetail` (`useOwnSave`) asks `POST …/own/plan` 0.8 s after the last
-change (`preview`) and shows above the save line which versions would drop for the size, and, with
+saves. What is changed while it is being saved stays (0.17.1, review finding 2; before, the draft was
+dropped with it): `settleOwn` (`utils/blueprints/ownSettle.ts`) makes what was sent the new `base`
+and counts the steps saved with it (`OwnDraft.savedOps`, `openOps`), so the save line names only what
+is new and the next save writes the next version. Words of the save line, also for the page of a new
+one: `useOwnChangeWords`. While the draft has changes, `BlueprintDetail` (`useOwnSave`) asks
+`POST …/own/plan` 0.8 s after the last change (`preview`) and shows above the save line which versions would drop for the size, and, with
 no dialog to come, that the file was changed outside HomeAce (`planNotices`).
 **Changed meanwhile** (R36-1/2): the draft keeps the hash of the file it was read with
 (`OwnDraft.baseHash` from `GET …/read`); when the plan's `fileHash` differs (changed in HA, or
@@ -640,6 +649,14 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   (`DRAG_KIND.entry`: helpers, scenes, scripts, automations count as their entity). A single field
   is replaced, a list gets one more (as filling in), a value takes a helper where the blueprint
   allows it, everything else shows the grey sign with its reason. Test: `EntryTileDrop.spec.ts`.
+  **A target keeps all of its keys (0.17.1, review finding 1):** the list offers entities, so a click and
+  a drop only ever change `entity_id`; `device_id`, `area_id`, `floor_id`, `label_id` and `exclude`
+  stay as HA has them, as a list or a text (`targetWith`, `targetWithout`). Before, an area came back
+  as an entity and a label was gone. Empty keys are not written; a target is empty only when none of
+  the five names anything (core `isEmptyFor`: the form, the tile, the sign "einsetzen" or
+  "hinzufügen", `planFor`). The tile names every key by name, a label and a floor with names of their
+  own (a label may have the ID of an area), and "ohne …" for `exclude`. Tests: `targetValue.spec.ts`,
+  `FillValue.spec.ts`.
   **What does not really fit (Fund 44):** a click in the list puts in a row under "Passt eigentlich
   nicht" (a group made in HA's interface has no device class, so it does not fit "Bewegungsmelder"), so
   the **marked** tile takes such a row by dragging too (`tileDropFor` with `isMarked`, result
@@ -936,7 +953,8 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   `!input` or prototype keys at any depth, ≤ 20 deep, ≤ 5,000 parts, texts ≤ 100,000 characters. An
   empty value (`null`, `""`, `[]`, `{}`) is left out, so HA takes the default instead of an empty one.
   One rule for it, core `isEmptyValue` (`tree.ts`): the form, the plan before moving to a version
-  (`planFor`), the fill page (`withoutEmptyValues`) and saving count the same as missing; the app has no copy of it. A place for own steps
+  (`planFor`), the fill page (`withoutEmptyValues`) and saving count the same as missing; the app has no copy of it. A target counts as
+  missing as well when it names nothing (`{ entity_id: [] }`, `isEmptyFor`). A place for own steps
   takes one step or a list of steps, each a mapping (`notSteps`); one for conditions a formula as a
   plain text as well (`conditionKeys`, core `isTemplate`), as HA does. What is inside a step is HA's
   to judge, like a step in the flow editor.

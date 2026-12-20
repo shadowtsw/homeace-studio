@@ -261,7 +261,6 @@ const tileDrop = useFillTileDrop({ places });
 const { stepCount, isFlowShown, toggleFlow, openAround } = useFlowSection({
   flowId: () => props.flowId,
   flow: displayFlow,
-  pointedAt: currentBlock,
 });
 
 /**

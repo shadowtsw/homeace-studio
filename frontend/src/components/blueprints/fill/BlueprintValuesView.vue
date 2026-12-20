@@ -112,7 +112,6 @@ import { useBlueprintFillStore, type FillSession } from "@/stores/blueprintFillS
 import { useBlueprintVersionsStore } from "@/stores/blueprintVersionsStore";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useDraftsStore } from "@/stores/draftsStore";
-import { useFlowUndoStore } from "@/stores/flowUndoStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
@@ -142,7 +141,6 @@ const versions = useBlueprintVersionsStore();
 const drafts = useDraftsStore();
 const messages = useMessagesStore();
 const toasts = useToastStore();
-const flowUndo = useFlowUndoStore();
 
 /** What HA has stored, with the blueprint it comes from. */
 const stored = ref<BlueprintFlowValues | null>(null);
@@ -329,25 +327,25 @@ async function save(): Promise<void> {
   const entityId = props.entry.entityId;
   const wasStill = standStill.value.length > 0;
   const next = withoutEmptyValues(values.value);
-  // "Rückgängig" while it is being saved would be lost with the draft
-  flowUndo.drop(entityId);
+  // What is changed until HA answers stays a draft
+  const sending = drafts.sendBlueprintValues(entityId);
   if (filling.value) {
     // Saving the values for the newest version is what moves it onto that one
-    const isMoved = await versions.finishFilling(next);
-    if (isMoved) {
-      drafts.dropBlueprintValues(entityId);
-      stored.value = null;
-      await loadStored(entityId);
-    }
-    return;
+    if (!(await versions.finishFilling(next))) return sending.failed();
+    sending.saved(next);
+    if (entityId !== props.entry.entityId) return;
+    stored.value = null;
+    return loadStored(entityId);
   }
   isSaving.value = true;
   try {
     await saveBlueprintValues({ entityId, values: next });
-    stored.value = { ...stored.value, values: next };
-    drafts.dropBlueprintValues(entityId);
+    sending.saved(next);
+    // Another entry opened meanwhile keeps its own
+    if (entityId === props.entry.entityId) stored.value = { ...stored.value, values: next };
     toasts.show({ text: wasStill ? t("blueprints.values.awake") : t("blueprints.values.saved") });
   } catch (error) {
+    sending.failed();
     toasts.show({
       text: messages.textFor({ error, fallback: t("errors.actionFailed") }),
       tone: "error",

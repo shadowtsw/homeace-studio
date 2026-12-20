@@ -5,6 +5,8 @@ import type { Raw } from "@/core/blueprints/import/tree";
 import type { IdentityField, OwnDraft } from "@/stores/ownBlueprintStore";
 import type { LineRow } from "@/utils/versions/compareLines";
 
+import { openOps } from "./flowOps";
+
 /** One change of an own blueprint's draft, for the save line (later also the versions dialog). */
 export type OwnChange =
   | {
@@ -58,7 +60,7 @@ export function ownChanges(draft: OwnDraft): OwnChange[] {
   if (mode !== modeOf(draft.base.flow)) {
     changes.push({ kind: "mode", domain: draft.recipe.domain, to: mode });
   }
-  for (const op of new Set(draft.ops)) changes.push({ kind: "step", op });
+  for (const op of new Set(openOps(draft))) changes.push({ kind: "step", op });
   return changes;
 }
 

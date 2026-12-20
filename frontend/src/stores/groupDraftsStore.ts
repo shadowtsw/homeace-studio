@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 
 import { NEW_GROUP_ID, type GroupKind, type GroupSettings } from "@/constants/groupHelpers";
 import type { GroupView } from "@/services/groupHelpersService";
+import { dropFrom, sendDraft, type Draft, type SentDraft } from "@/utils/drafts";
 import { sameGroupSettings, type GroupMisfit } from "@/utils/groupHelpers";
 import {
   addNewGroupMember,
@@ -19,7 +20,7 @@ import { plainCopy } from "@/utils/plainCopy";
  * Unsaved edits of a group in HA. `base` is what HA had when the edits started; `showAgain` holds
  * members taken out of a group that hides them, which HA should show again.
  */
-type GroupEdit = { base: GroupSettings; value: GroupSettings; showAgain: string[] };
+type GroupEdit = Draft<GroupSettings> & { showAgain: string[] };
 
 type KeepEditOptions = {
   entityId: string;
@@ -102,26 +103,47 @@ export const useGroupDraftsStore = defineStore("groupDrafts", () => {
 
   /** Keeps the edits; edited back to what HA has, nothing is left to save. */
   function keepEdit({ entityId, saved, value, showAgain }: KeepEditOptions): void {
-    const rest = { ...edits.value };
-    delete rest[entityId];
+    const kept = edits.value[entityId];
 
-    if (sameGroupSettings(value, saved)) {
-      edits.value = rest;
+    if (!kept?.isSending && sameGroupSettings(value, saved)) {
+      dropEdit(entityId);
       return;
     }
 
-    const base = edits.value[entityId]?.base ?? plainCopy(saved);
+    const base = kept?.base ?? plainCopy(saved);
     edits.value = {
-      ...rest,
-      [entityId]: { base, value: plainCopy(value), showAgain: [...showAgain] },
+      ...edits.value,
+      [entityId]: { ...kept, base, value: plainCopy(value), showAgain: [...showAgain] },
     };
   }
 
-  /** Saved or thrown away: nothing left to keep. */
+  /** Thrown away: nothing left to keep. */
   function dropEdit(entityId: string): void {
-    const rest = { ...edits.value };
-    delete rest[entityId];
-    edits.value = rest;
+    edits.value = dropFrom(edits.value, entityId);
+  }
+
+  /**
+   * The edits go to HA, with the members it shows `again`: what is edited until it answers stays
+   * (`sendDraft`).
+   */
+  function sendEdit({
+    entityId,
+    again,
+  }: {
+    entityId: string;
+    again: readonly string[];
+  }): SentDraft<GroupSettings> {
+    const sending = sendDraft({ drafts: edits, entityId, isSame: sameGroupSettings });
+
+    return {
+      ...sending,
+      saved: (saved) => {
+        const isEditedOn = sending.saved(saved);
+        const kept = edits.value[entityId];
+        if (kept) kept.showAgain = kept.showAgain.filter((id) => !again.includes(id));
+        return isEditedOn;
+      },
+    };
   }
 
   function noteView({ entityId, view }: { entityId: string; view: GroupView }): void {
@@ -133,9 +155,7 @@ export const useGroupDraftsStore = defineStore("groupDrafts", () => {
   }
 
   function forgetCopyNote(entityId: string): void {
-    const rest = { ...copyNotes.value };
-    delete rest[entityId];
-    copyNotes.value = rest;
+    copyNotes.value = dropFrom(copyNotes.value, entityId);
   }
 
   return {
@@ -154,6 +174,7 @@ export const useGroupDraftsStore = defineStore("groupDrafts", () => {
     removeNewMember,
     keepEdit,
     dropEdit,
+    sendEdit,
     noteView,
     noteCopy,
     forgetCopyNote,

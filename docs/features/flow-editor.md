@@ -38,7 +38,7 @@ saves the whole config back to HA. No YAML in the UI.
 | The line under the field of a state window: a word that is no state, with "Ersetzen durch …" | `components/flow/StateWordNote.vue` in `ValuesEditor.vue`, `composables/flow/useStateWordNote.ts` |
 | Attributes by HA's name, and which to choose from | `composables/texts/useAttributeText.ts`, `composables/flow/useAttributeChoices.ts`, `utils/flow/hiddenAttributes.ts` |
 | Texts the converter needs | `composables/texts/useFlowTexts.ts` (`flow.titles`, `flow.labels`, `flow.choices` in the locales) |
-| Catalog, flow, drafts, save | `stores/editorStore.ts`, `services/editorService.ts`, `services/flowsService.ts` |
+| Catalog, flow, drafts, save | `stores/editorStore.ts` with its two parts `composables/flow/useFlowDrafts.ts` (unsaved edits, `applyChange`, "Rückgängig", what is edited while saving) and `composables/flow/useFlowAnswers.ts` (which of HA's answers count), `services/editorService.ts`, `services/flowsService.ts` |
 | Dropping a plain entity from the list: signs, innermost list, "Wohin genau?", choices | `composables/dragDrop/useFlowEntityDrop.ts` (wired in `FlowView`); what the entity becomes and the new block at the end of its list in `composables/dragDrop/useEntityChoices.ts` (also used by the tile of a blueprint place, `SlotTileChoices`); drag state in `composables/dragDrop/usePlainEntityDrag.ts` |
 | Every list an entity can go into (sections, branches) | `utils/flow/dropTargets.ts` (`dropTargets`, `branchesOf`, `nextBlockId`) |
 | Moving a block by dragging or "Verschieben nach …" (0.17.0, Fund 14): zone, signs, line, menu; where it lands | `composables/dragDrop/useFlowBlockDrop.ts`, `useFlowDrops.ts` (one drop place with the entity drop), `utils/flow/moveBlock.ts` (`landingOf`) |
@@ -224,18 +224,32 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
 
 ## Drafts and saving
 
-- `drafts[entityId] = { base, config }`. `base` is the config the edits started from. Edits survive
+- `drafts[entityId] = { base, value }` (`utils/drafts.ts`, the same shape in every store with unsaved
+  edits). `base` is the config the edits started from. Edits survive
   switching entries. The list shows a dot for every `unsavedIds` entry, and the tab asks before closing
   (`beforeunload`).
 - Deleting an entry drops its drafts in every store (flow, helper, scene, group; `confirmDelete` in
   `useEntryActions`): otherwise the tab would keep asking about edits that have nowhere to go.
-- Editing back to the original removes the draft (`sameConfig(config, base)`).
+- Editing back to the original removes the draft (`keepIn`), except while it is being saved.
+- **What is edited while saving stays** (0.17.1, review finding 2; before, it was thrown away without a
+  word). `sendDraft` (`utils/drafts.ts`) marks the draft at the start of every save and remembers what was
+  sent. Nothing edited since: the draft goes, as always. Edited on: the draft stays with the newer edits,
+  what HA saved becomes its `base`, so dot and save footer stay, no footer note, and the next save sends
+  only against the saved version. Changed back to the old state while saving is an edit too: HA has the
+  new one by now. A refused save leaves everything as it is. The page is never locked for it. One way for
+  all: flows (`useFlowDrafts.send`), a blueprint flow's values, helper, template and group settings,
+  scenes (`send…` in `draftsStore`, `sendEdit` in `groupDraftsStore`). A new editor that saves uses it.
+  HA writes a flow in its own order and spelling: back at exactly what was sent (`asSent`), nothing is
+  left to save either. An own blueprint does the same with `settleOwn`
+  ([blueprints.md](blueprints.md), "Editing an own blueprint"). Tests: `editorStoreEditWhileSaving.spec.ts`,
+  `BlueprintValuesSaving.spec.ts`, `ownBlueprintEditWhileSaving.spec.ts` and "edited on while saving" in
+  the specs of the forms; click case 116 (internals).
 - Live updates refresh `flow` quietly (`refreshFlow`). If HA's config no longer equals `base`,
   `hasRemoteChange` shows a note in the save footer. Saving then overwrites the version the footer showed.
 - **Pitfall: late answers after saving** (fixed in 0.16.3). A reload sent before a save can answer after
   it, and the own live message after a save starts a reload while HA still answers the old config. Shown,
   either one puts the old flow back in the editor, and the next save writes it over the newer one. So
-  `loadFlow` and `refreshFlow` number every request (`lastAsked`); per flow an answer only counts when it
+  `loadFlow` and `refreshFlow` number every request (`useFlowAnswers`, `ask`); per flow an answer only counts when it
   was asked after the newest one shown and after the last save (`newest`, `newestAt`). Right after a save
   HA's old config (`lastSave.before`) shows as the saved one until HA answers the saved config or another
   one, at most 30 s (`SAVE_LOADING_WINDOW_MS`): then `forgetSaveLater` forgets the save and reads the open
@@ -403,10 +417,12 @@ chip / menu → FlowChange → editorStore.applyChange → applyFlowChange(draft
   (`tracesStore.showings`) had reached, by the places the run names itself, so a moved block does not
   look newly reached. A click on "Im Ablauf zeigen" counts anew, also for the same run.
 - **A place a blueprint page points at** (0.17.0, Fund 25): `openAround` in `useFlowSection` opens the
-  folded blocks around it (`blocksAround`) and the section "Ablauf" itself. Every jump does ("Zur
-  Stelle", ▲ ▼ in a tile's window), also a second one to a step the user folded away since; a step that
-  becomes the current one without a jump does too. It works at once (`flush: "sync"`), so the page can
-  scroll to the place right after.
+  folded blocks around it (`blocksAround`) and the section "Ablauf" itself. Every jump does, also a
+  second one to a step the user folded away since: "Zur Stelle", ▲ ▼ in a tile's window, a fixed
+  value's tile, the rows of the page "Teilen". They all go through `scrollToBlock` in `useRecipeShow`.
+  **Only a jump opens** (0.17.1, review finding 4): that a step is the current one does not, because its
+  address changes with every step above that comes or goes, and that opened what the user had folded.
+  Making a place "Fest" is no jump either (`RecipeViewFolds.spec.ts`).
 - **Resting while dragging** (F2): a drag that stays ~0.7 s (`FOLD_DWELL_MS`) on a folded block's head
   opens it, and it stays open; the head shows a dotted frame meanwhile. The one place is
   `useFlowFolds.dwellOver(element)` / `endDwell()`: a drag onto the flow calls it on every move with the
@@ -884,8 +900,12 @@ Owner, 19.12.2026 (0.17.1): copying and deleting took two clicks, through the �
   rückgängig: …", `flow.undo.tooLate`): what was around it is gone too, a new "Sonst" with steps
   stands there, a trigger ID it asks for has another name by now, HA has another version of the flow;
   own blueprint: one of its ingredients was made fixed or its key is taken, a place was made or undone.
-- **The offer ends** with saving (at the start), "Verwerfen" and a deleted entry (`drop`, with the
-  flow's places `<flow>#<place>`). It lives in a store, so it works from another tab or entry; only a
+- **The offer ends** with saving (at the start: what was deleted before is saved then), "Verwerfen" and a
+  deleted entry (`drop`, with the flow's places `<flow>#<place>`). What is deleted while it is being
+  saved keeps its "Rückgängig" over the save. An own blueprint ends it where its draft ends or starts
+  over, in `ownBlueprintStore.endUndo` (save, "Verwerfen", "Version N zurückholen", a deleted blueprint,
+  the page of a new one closed), so it also goes from another page (0.17.1, review finding 3: the page
+  ended it before, and only while it stood open). A new way to end or replace a draft calls it. It lives in a store, so it works from another tab or entry; only a
   place's steps end with their page, their values live there.
 - **A new change type** needs its case in `followPart`, next to `remapFoldedAfter`.
 

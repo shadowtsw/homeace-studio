@@ -295,3 +295,52 @@ describe("GroupSettingsView: where the cards stand (0.17.0, Fund 31)", () => {
     expect(right.findAll("h3").map((heading) => heading.text())).toEqual(["Verhalten"]);
   });
 });
+
+describe("GroupSettingsView: edited on while saving (0.17.1, review finding 2)", () => {
+  it("members added and taken out since sending stay unsaved, on the saved group", async () => {
+    const ID = "light.group_a";
+    const hiding = (members: string[]): GroupView => ({
+      ...groupOf("light", members),
+      settings: { members, hideMembers: true, all: false },
+    });
+    const groupDrafts = useGroupDraftsStore();
+    // "light.hall" was taken out and is to show again: that is sent
+    groupDrafts.keepEdit({
+      entityId: ID,
+      saved: hiding(["light.kitchen", "light.hall", "light.desk"]).settings,
+      value: hiding(["light.kitchen", "light.desk"]).settings,
+      showAgain: ["light.hall"],
+    });
+    const { wrapper } = setUp();
+    await flushPromises();
+    answers.get(ID)?.(hiding(["light.kitchen", "light.hall", "light.desk"]));
+    await flushPromises();
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+
+    const fields = () => wrapper.findComponent(GroupFields);
+    fields().vm.$emit("add", "light.porch");
+    fields().vm.$emit("remove", "light.desk", true);
+    await flushPromises();
+    saves.get(ID)?.(hiding(["light.kitchen", "light.desk"]));
+    await flushPromises();
+
+    const newer = hiding(["light.kitchen", "light.porch"]).settings;
+    expect(fields().props("modelValue")).toEqual(newer);
+    expect(groupDrafts.edits[ID]).toMatchObject({
+      base: hiding(["light.kitchen", "light.desk"]).settings,
+      value: newer,
+      showAgain: ["light.desk"],
+    });
+    expect(wrapper.findComponent(SaveFooter).props("note")).toBeNull();
+
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+    expect(vi.mocked(saveGroup)).toHaveBeenLastCalledWith({
+      entityId: ID,
+      settings: newer,
+      showAgain: ["light.desk"],
+      base: hiding(["light.kitchen", "light.desk"]).settings,
+    });
+  });
+});

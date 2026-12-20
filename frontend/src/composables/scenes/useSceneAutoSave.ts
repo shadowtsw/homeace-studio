@@ -22,8 +22,8 @@ type SceneAutoSaveOptions = {
   isEditable: () => boolean;
   /** What the scene sets now, in row order. */
   entities: () => SceneEntities;
-  /** Takes over what HA saved; edits made meanwhile stay. */
-  applySaved: (options: { result: SceneView; sent: SceneEntities }) => void;
+  /** Saves what the scene sets now and takes over what HA saved; edits made meanwhile stay. */
+  send: (entityId: string) => Promise<void>;
   /** Shows the scene as HA has it now. */
   show: (result: SceneView) => void;
   /** After "Alles rückgängig": e.g. a running preview shows the old state, and a toast. */
@@ -40,7 +40,7 @@ type SceneAutoSaveOptions = {
  */
 export function useSceneAutoSave(options: SceneAutoSaveOptions) {
   const { loadedId, saved, isDirty, isSaving, isEditable, entities } = options;
-  const { applySaved, show, onUndone, fail, showChangeInHa } = options;
+  const { send, show, onUndone, fail, showChangeInHa } = options;
   const { locale } = useI18n();
   const drafts = useDraftsStore();
   const versions = useVersionsStore();
@@ -77,21 +77,16 @@ export function useSceneAutoSave(options: SceneAutoSaveOptions) {
     }
 
     // Save what the scene sets now, remember how it was for "Alles rückgängig"
-    const sent = entities();
     const before = saved.value;
     isSaving.value = true;
 
     try {
-      const result = await loadOrder.save({
-        entityId,
-        send: () => saveScene({ entityId, entities: sent, base: before }),
-      });
+      await send(entityId);
       const savedAt = new Date().toLocaleTimeString(locale.value, {
         hour: "2-digit",
         minute: "2-digit",
       });
       drafts.noteAutoSave({ entityId, before, savedAt });
-      applySaved({ result, sent });
       void versions.noteSaved(entityId);
     } catch (error) {
       // The normal footer takes over, with the note when the scene changed in HA

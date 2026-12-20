@@ -12,6 +12,7 @@ import { useOwnBlueprintStore } from "@/stores/ownBlueprintStore";
 import { useStudioStore } from "@/stores/studioStore";
 import type { Entry } from "@/types/entry";
 import { blueprintKey } from "@/utils/blueprints/blueprintList";
+import { ownFlowId } from "@/utils/blueprints/ownFlowId";
 
 /** What ends when the detail column shows another page: an entry, a blueprint, a filling in … */
 export function useDetailLeaving({ entry }: { entry: ComputedRef<Entry | null> }): void {
@@ -30,7 +31,7 @@ export function useDetailLeaving({ entry }: { entry: ComputedRef<Entry | null> }
    */
   const page = computed((): string | null => {
     if (fillStore.fill) return `fill:${blueprintKey(fillStore.fill.target)}`;
-    if (own.fresh) return `new:${own.fresh.from.entityId}`;
+    if (own.fresh) return ownFlowId(own.fresh);
     if (studio.selectedEntityId) return studio.selectedEntityId;
     if (studio.category !== CATEGORY_FILTER.blueprints) return null;
     if (importStore.isOpen) return "import";

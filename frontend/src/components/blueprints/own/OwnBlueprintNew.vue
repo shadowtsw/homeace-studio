@@ -22,7 +22,7 @@
         <RecipeView
           v-model:marked="marked"
           :recipe="current.recipe"
-          :flow-id="`new:${current.from.entityId}`"
+          :flow-id="ownFlowId(current)"
           :is-technical-details-visible="isTechnicalDetailsVisible"
           :draft="isSaved ? null : current"
         />
@@ -33,8 +33,8 @@
       <SaveFooter
         v-if="!isSaved"
         :is-saving="own.isSaving"
-        :label="t('blueprints.fill.notInHa')"
-        :note="saveNote"
+        :label="isInHa ? changesLabel : t('blueprints.fill.notInHa')"
+        :note="isInHa ? changesNote : saveNote"
         :blocked-by="blockedBy"
         :save-label="t('blueprints.own.saveNew')"
         :discard-label="t('blueprints.fill.discard')"
@@ -42,7 +42,7 @@
         :open-labels="required.openLabels.value"
         data-own-save
         @save="save"
-        @discard="isLeaving = true"
+        @discard="isInHa ? own.discard(current) : (isLeaving = true)"
       />
       <!-- Saved: the automation stays as it was; switching it over is offered, never done by itself -->
       <div v-else class="own-new__saved" role="status" data-own-saved>
@@ -116,14 +116,16 @@ import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
 import MissingNote from "@/components/common/MissingNote.vue";
 import SaveFooter from "@/components/common/SaveFooter.vue";
 import { useOwnAdopt } from "@/composables/blueprints/useOwnAdopt";
+import { useOwnBlocked } from "@/composables/blueprints/useOwnBlocked";
+import { useOwnChangeWords } from "@/composables/blueprints/useOwnChangeWords";
 import { useRequiredFields } from "@/composables/forms/useRequiredFields";
-import { ownSourceUrl } from "@/core/blueprints/recipe/identity";
 import { CATEGORY_FILTER } from "@/constants/entries";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useOwnBlueprintStore } from "@/stores/ownBlueprintStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { useToastStore } from "@/stores/toastStore";
+import { ownFlowId } from "@/utils/blueprints/ownFlowId";
 
 import OwnIdentityCard from "./OwnIdentityCard.vue";
 import OwnSkippedNote from "./OwnSkippedNote.vue";
@@ -164,6 +166,9 @@ const title = computed(() => {
   return name === "" ? t("blueprints.own.noName") : name;
 });
 const isSaved = computed(() => Boolean(current.value?.savedAs));
+/** Saved, also when changed on meanwhile: the save line is then the one of any own blueprint. */
+const isInHa = computed(() => Boolean(current.value?.target));
+const { noteText, changesNote, changesLabel } = useOwnChangeWords(current);
 
 const required = useRequiredFields(() => [
   {
@@ -174,13 +179,7 @@ const required = useRequiredFields(() => [
   },
 ]);
 
-const blockedBy = computed(() => {
-  const count = current.value?.missing.length ?? 0;
-  if (count > 0) return t("blueprints.own.blockedMissing", { count }, count);
-  return current.value && ownSourceUrl(current.value.recipe.sourceUrl) === null
-    ? t("blueprints.own.sourceInvalid")
-    : null;
-});
+const blockedBy = useOwnBlocked(current);
 
 // Another automation: nothing stays marked
 watch(
@@ -194,7 +193,7 @@ async function save(): Promise<void> {
   const draft = current.value;
   if (!draft || !required.check()) return;
   try {
-    await own.save(draft);
+    await own.save(draft, { note: isInHa.value ? noteText.value : "" });
   } catch (error) {
     toasts.show({
       text: messages.textFor({ error, fallback: t("blueprints.own.saveFailed") }),
@@ -204,7 +203,7 @@ async function save(): Promise<void> {
 }
 
 function leave(): void {
-  if (isSaved.value) done();
+  if (isSaved.value || isInHa.value) done();
   else isLeaving.value = true;
 }
 

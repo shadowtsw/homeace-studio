@@ -195,18 +195,24 @@ export function useAreaActions(): AreaActions {
       }
 
       reportDone({ done: toChange.length - failed.length, already, areaId, back });
-      if (failed.length > 0) {
-        toasts.show({
-          text: messages.textFor({ error: failed[0]?.error, fallback: t("errors.actionFailed") }),
-          tone: "error",
-        });
-      }
+      reportFailed(failed);
       // Those that failed stay ticked
       studio.setChecked({
         entityIds: entityIds.filter((id) => !failed.some((item) => item.entityId === id)),
         isChecked: false,
       });
     });
+  }
+
+  /** How many kept their area, with the first reason, as folders say it (`useEntryMoves`). */
+  function reportFailed(failed: readonly { error: unknown }[]): void {
+    const count = failed.length;
+    if (count === 0) return;
+    const reason = messages.textFor({
+      error: failed[0]?.error,
+      fallback: t("errors.actionFailed"),
+    });
+    toasts.show({ text: t("toast.moveFailed", { count, reason }, count), tone: "error" });
   }
 
   /** "3 Einträge liegen jetzt in X · 1 lag schon dort", with "Rückgängig" for what changed. */
@@ -249,7 +255,7 @@ export function useAreaActions(): AreaActions {
     back: readonly { entityId: string; areaId: string | null }[],
   ): Promise<void> {
     return run(async () => {
-      const failed: unknown[] = [];
+      const failed: { error: unknown }[] = [];
       // Area by area, with the same waiting as the run itself
       const groups = new Map<string | null, string[]>();
       for (const { entityId, areaId } of back) {
@@ -268,7 +274,7 @@ export function useAreaActions(): AreaActions {
         );
         for (const { entityId, target, id } of steps) {
           const refused = await giveArea({ entityId, areaId: target });
-          if (refused) failed.push(refused.error);
+          if (refused) failed.push(refused);
           moves.step(id, 1);
         }
         await entryAreas.load();
@@ -277,12 +283,7 @@ export function useAreaActions(): AreaActions {
       }
 
       if (failed.length === 0) toasts.show({ text: t("toast.undone") });
-      else {
-        toasts.show({
-          text: messages.textFor({ error: failed[0], fallback: t("errors.actionFailed") }),
-          tone: "error",
-        });
-      }
+      reportFailed(failed);
     });
   }
   // #endregion Giving areas

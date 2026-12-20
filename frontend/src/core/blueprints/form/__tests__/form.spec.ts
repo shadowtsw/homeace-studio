@@ -71,6 +71,18 @@ describe("buildForm", () => {
     expect(field("extra")?.state).toBe(FIELD_STATE.byDefault);
   });
 
+  it("takes a target of any kind as filled in, one that names nothing as missing", () => {
+    const stateOf = (light: unknown) =>
+      buildForm({ inputs, sections: [], values: { light }, home: home() }).fields.find(
+        (item) => item.key === "light",
+      )?.state;
+
+    expect(stateOf({ label_id: "deko" })).toBe(FIELD_STATE.ok);
+    expect(stateOf({ floor_id: ["ground"], entity_id: [], area_id: null })).toBe(FIELD_STATE.ok);
+    expect(stateOf({ entity_id: [], label_id: "" })).toBe(FIELD_STATE.missing);
+    expect(stateOf({ exclude: { label_id: "deko" } })).toBe(FIELD_STATE.missing);
+  });
+
   it("warns about a list where one value belongs, and a missing option", () => {
     const form = buildForm({
       inputs: [

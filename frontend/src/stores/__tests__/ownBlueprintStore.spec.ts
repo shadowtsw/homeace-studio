@@ -22,7 +22,11 @@ vi.mock("@/services/blueprintsService", async (original) => ({
 // The list is reloaded after saving; here only the draft is under test
 const blueprintsLoad = vi.hoisted(() => vi.fn<() => Promise<void>>(() => Promise.resolve()));
 vi.mock("@/stores/blueprintsStore", () => ({
-  useBlueprintsStore: () => ({ load: blueprintsLoad, read: () => Promise.resolve() }),
+  useBlueprintsStore: () => ({
+    load: blueprintsLoad,
+    read: () => Promise.resolve(),
+    readOf: () => null,
+  }),
 }));
 
 /** A plain automation: motion turns on a light, two minutes later off. */

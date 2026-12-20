@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h, nextTick } from "vue";
 import { createI18n } from "vue-i18n";
 
+import SaveFooter from "@/components/common/SaveFooter.vue";
 import de from "@/locales/de";
 import { fetchRunning } from "@/services/blueprintsService";
 import { useOwnBlueprintStore, type FreshDraft } from "@/stores/ownBlueprintStore";
@@ -268,5 +269,54 @@ describe("OwnBlueprintNew: the save line says before saving that switching will 
     await nextTick();
 
     expect(note()).toBe("„Abend“ bleibt, wie sie ist.");
+  });
+});
+
+describe("OwnBlueprintNew: changed on while it was saved the first time (0.17.1)", () => {
+  /** In Home Assistant as version 1, the author typed since. */
+  function changedOn(): FreshDraft {
+    const draft = fresh("automation", null);
+    draft.target = { domain: "automation", path: "homeace/a.yaml" };
+    draft.base = { ...draft.recipe };
+    draft.recipe = { ...draft.recipe, author: "Anna" };
+    return draft;
+  }
+
+  it("the save line names the change and saves the next version with it as its note", async () => {
+    const wrapper = setUp(changedOn());
+    const footer = wrapper.findComponent(SaveFooter);
+
+    expect(footer.props("label")).toBe("1 Änderung");
+    expect(footer.props("note")).toBe("Autor geändert");
+    const save = vi.spyOn(useOwnBlueprintStore(), "save").mockResolvedValue();
+    footer.vm.$emit("save");
+    await flushPromises();
+    expect(save).toHaveBeenCalledWith(expect.anything(), { note: "Autor geändert" });
+  });
+
+  it("„Verwerfen“ drops the change only and shows the blueprint as saved, without a question", async () => {
+    const wrapper = setUp(changedOn());
+
+    wrapper.findComponent(SaveFooter).vm.$emit("discard");
+    await nextTick();
+
+    expect(wrapper.find("[data-dialog]").exists()).toBe(false);
+    expect(wrapper.find("[data-own-saved]").exists()).toBe(true);
+    expect(useOwnBlueprintStore().fresh?.recipe.author).toBe("");
+  });
+
+  it("leaving asks nothing: the change waits at the blueprint in the list", async () => {
+    const wrapper = setUp(changedOn());
+
+    await wrapper.get("[data-own-back]").trigger("click");
+
+    expect(wrapper.emitted("back")).toEqual([["automation.abend"]]);
+    expect([...useOwnBlueprintStore().dirtyKeys]).toEqual(["automation:homeace/a.yaml"]);
+  });
+
+  it("not in Home Assistant yet: the save line says so, as before", () => {
+    const footer = setUp(fresh("automation", null)).findComponent(SaveFooter);
+
+    expect(footer.props("label")).toBe("Noch nicht in Home Assistant");
   });
 });

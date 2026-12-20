@@ -1,6 +1,6 @@
 import { computed, reactive, ref, toRaw, watch } from "vue";
 
-import { fetchScene, type SceneDevice, type SceneView } from "@/services/scenesService";
+import { fetchScene, saveScene, type SceneDevice, type SceneView } from "@/services/scenesService";
 import { useDraftsStore, type SceneEntities } from "@/stores/draftsStore";
 import { useLoadOrderStore } from "@/stores/loadOrderStore";
 import { domainOf, type SceneValue } from "@/utils/sceneValues";
@@ -92,31 +92,48 @@ export function useSceneDraft({ sceneId }: { sceneId: () => string }) {
   }
 
   /**
-   * Takes over what HA saved. Edits made while saving stay as a draft (automatic saving sends them
-   * next); if another scene was opened meanwhile, only its kept draft is done.
+   * Saves what the open scene sets now and takes over what HA saved. Edits made while saving stay
+   * as a draft (automatic saving sends them next); if another scene was opened meanwhile, only its
+   * kept draft is done.
+   *
+   * @throws ApiError when HA refuses, or the scene changed there since `saved`.
    */
-  function applySaved({ result, sent }: { result: SceneView; sent: SceneEntities }): void {
-    // Nothing edited since sending: the kept draft is done, also for a scene no longer open
-    const entityId = result.entityId;
-    const kept = drafts.scenes[entityId];
-    const isDone = !kept || same(kept.value, sent);
-    const isStillOpen = loadedId.value === entityId;
+  async function send(entityId: string): Promise<void> {
+    // `base`: what the editor shows as HA's; after the footer's note it is saved over on purpose
+    const [values, base] = [entities(), saved.value];
+    const sending = drafts.sendScene(entityId);
 
-    if (isDone) drafts.dropScene(entityId);
-    if (!isStillOpen) return;
-    if (isDone) {
-      show(result);
-      return;
+    try {
+      const result = await loadOrder.save({
+        entityId,
+        send: () => saveScene({ entityId, entities: values, base }),
+      });
+      const isEditedOn = sending.saved(valuesOf(result));
+      if (loadedId.value !== entityId) return;
+      if (isEditedOn) showBelowEdits(result);
+      else show(result);
+    } catch (error) {
+      sending.failed();
+      throw error;
     }
+  }
 
-    // Edited further: take HA's answer, keep the newer edits on top
+  /** HA's answer to a save while the user edited further: it is the saved one, the edits stay. */
+  function showBelowEdits(result: SceneView): void {
+    showSaved(result);
+    drafts.keepScene({
+      entityId: result.entityId,
+      saved: saved.value,
+      value: entities(),
+      added: addedDevices(),
+    });
+  }
+
+  /** HA's scene becomes the saved one; what the editor sets stays. */
+  function showSaved(result: SceneView): void {
     view.value = result;
     for (const device of result.devices) devices.set(device.entityId, device);
     saved.value = valuesOf(result);
-
-    // Restart the draft from what was just saved, so it is not taken for a change in HA
-    drafts.dropScene(entityId);
-    drafts.keepScene({ entityId, saved: saved.value, value: entities(), added: addedDevices() });
   }
 
   /**
@@ -128,11 +145,7 @@ export function useSceneDraft({ sceneId }: { sceneId: () => string }) {
    */
   async function showChangeInHa(entityId: string): Promise<void> {
     const result = await loadOrder.load({ entityId, fetch: () => fetchScene(entityId) });
-    if (loadedId.value !== entityId) return;
-
-    view.value = result;
-    for (const device of result.devices) devices.set(device.entityId, device);
-    saved.value = valuesOf(result);
+    if (loadedId.value === entityId) showSaved(result);
   }
 
   /**
@@ -194,7 +207,7 @@ export function useSceneDraft({ sceneId }: { sceneId: () => string }) {
     deviceOf,
     load,
     show,
-    applySaved,
+    send,
     showChangeInHa,
     keepEditsInDrafts,
     setValue,

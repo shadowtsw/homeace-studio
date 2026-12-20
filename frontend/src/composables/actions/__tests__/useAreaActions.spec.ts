@@ -87,6 +87,41 @@ describe("useAreaActions: „Rückgängig“ after giving an area (0.17.0, Demo-
   });
 });
 
+describe("useAreaActions: a partial failure says how many (0.17.1, review finding 5)", () => {
+  const some = () => ["a", "b", "c"].map((name) => entry(`automation.${name}`, "kueche"));
+  const errorsOf = (toasts: ReturnType<typeof useToastStore>) =>
+    toasts.toasts.filter((toast) => toast.tone === "error").map((toast) => toast.text);
+
+  it("names the number and the first reason beside what worked, like folders do", async () => {
+    const { actions, updateEntry, toasts } = setUp(some());
+    updateEntry
+      .mockResolvedValueOnce(undefined as never)
+      .mockRejectedValueOnce(new Error("weg"))
+      .mockRejectedValueOnce(new Error("auch weg"));
+
+    await actions.setOwnArea({ entityIds: some().map((item) => item.entityId), areaId: "buero" });
+
+    expect(toasts.toasts[0]?.text).toBe("Ein Eintrag liegt jetzt in Büro");
+    expect(errorsOf(toasts)).toEqual([
+      "2 Einträge ließen sich nicht verschieben: Das hat nicht geklappt. Bitte noch einmal versuchen.",
+    ]);
+  });
+
+  it("„Rückgängig“ names how many stayed, like folders do", async () => {
+    const { actions, updateEntry, toasts } = setUp(some());
+    await actions.setOwnArea({ entityIds: some().map((item) => item.entityId), areaId: "buero" });
+    updateEntry.mockRejectedValueOnce(new Error("weg")).mockRejectedValueOnce(new Error("weg"));
+
+    toasts.toasts.find((toast) => toast.undo)?.undo?.();
+    await flushPromises();
+
+    expect(errorsOf(toasts)).toEqual([
+      "2 Einträge ließen sich nicht verschieben: Das hat nicht geklappt. Bitte noch einmal versuchen.",
+    ]);
+    expect(toasts.toasts.map((toast) => toast.text)).not.toContain("Rückgängig gemacht");
+  });
+});
+
 describe("useAreaActions: giving areas waits like moving into folders (0.17.1, Fund 48)", () => {
   it("the rows and the area wait until the whole run is done, then everything is free", async () => {
     const { actions, updateEntry } = setUp([

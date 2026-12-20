@@ -14,7 +14,7 @@ import { ENTITY_ID, ENTITY_ID_IN_QUOTES, SHARED_ENTITIES, THING_KEYS } from "../
 import { entityIdsAsValue } from "../form/entityValues";
 import { addBridges, bridgesIn, isJinjaName, useVariableForEntity } from "../import/formulas";
 import { readBlueprint } from "../import/readBlueprint";
-import { fieldOf, THING_SELECTORS } from "../import/selectors";
+import { fieldOf, TARGET_KEYS, THING_SELECTORS } from "../import/selectors";
 import { substitute, type SubstituteResult } from "../form/substitute";
 import {
   hiddenInputs,
@@ -631,7 +631,7 @@ function isThingValue(value: unknown, kind: ThingFound["kind"]): boolean {
 }
 
 function hasThing(target: Raw): boolean {
-  return ["entity_id", "device_id", "area_id", "floor_id", "label_id"].some((key) => {
+  return TARGET_KEYS.some((key) => {
     const value = own(target, key);
     return value !== undefined && !isTemplate(value) && value !== "all";
   });

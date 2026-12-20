@@ -1,0 +1,124 @@
+import { computed, ref, type Ref } from "vue";
+
+import { useFlowUndoStore } from "@/stores/flowUndoStore";
+import type { Flow, FlowChange } from "@/types/editor";
+import { dropFrom, isSameData, keepIn, sendDraft, type Draft } from "@/utils/drafts";
+import { configPutBack } from "@/utils/flow/putBack";
+import { applyEditorChange, type EventDevices } from "@/utils/flow/triggerIdFollow";
+
+type Config = Record<string, unknown>;
+
+/** A flow's edits on their way to HA. */
+export type SentFlow = {
+  /** HA saved it and has `config` now; edits made since sending stay, on that config. */
+  saved: (config: Config) => void;
+  /** HA did not save it. */
+  failed: () => void;
+};
+
+/**
+ * The unsaved edits of automations and scripts (part of `editorStore`), kept per entry, so
+ * switching to another entry and back loses nothing; with "Rückgängig" after "Löschen".
+ */
+export function useFlowDrafts({ flow }: { flow: Readonly<Ref<Flow | null>> }) {
+  const flowUndo = useFlowUndoStore();
+  const drafts = ref<Record<string, Draft<Config>>>({});
+  /** What HA has, per edited flow, for "Rückgängig" once another entry is open. */
+  const inHa = new Map<string, Config>();
+  /**
+   * What was sent for the `base` of a draft that went on while it was saved: HA writes the same
+   * flow in its own order and spelling, so back at it nothing is left to save.
+   */
+  const asSent = new Map<string, Config>();
+
+  const openDraft = computed(() => (flow.value ? drafts.value[flow.value.entityId] : undefined));
+  /** The open flow with its unsaved edits; what the flow view shows. */
+  const editedFlow = computed((): Flow | null => {
+    if (!flow.value) return null;
+    if (!openDraft.value) return flow.value;
+
+    return { ...flow.value, config: openDraft.value.value };
+  });
+  const isDirty = computed(() => openDraft.value !== undefined);
+  const hasRemoteChange = computed(() => {
+    const draft = openDraft.value;
+
+    return draft !== undefined && flow.value !== null && !isSameData(draft.base, flow.value.config);
+  });
+  /** Entries with unsaved edits, for the dot in the list. */
+  const unsavedIds = computed(() => new Set(Object.keys(drafts.value)));
+
+  /** What HA has of a flow, open or not. */
+  const savedOf = (entityId: string): Config =>
+    (flow.value?.entityId === entityId ? flow.value.config : inHa.get(entityId)) ?? {};
+
+  /** Keeps the edits of a flow; edited back to how it was, nothing is left to save. */
+  function keep({ entityId, config }: { entityId: string; config: Config }): void {
+    const base = drafts.value[entityId]?.base ?? savedOf(entityId);
+    const sent = asSent.get(entityId);
+    const value = sent && isSameData(config, sent) ? base : config;
+    drafts.value = keepIn(drafts.value, { entityId, saved: base, value });
+    if (!drafts.value[entityId]) asSent.delete(entityId);
+  }
+
+  /**
+   * Applies one change to the open flow: a value, or adding, moving, duplicating, disabling or
+   * removing a block; trigger IDs and checks follow kind and device (Fund 33). HA sees it on save.
+   */
+  function applyChange(change: FlowChange, devices?: EventDevices): void {
+    if (!flow.value || !editedFlow.value) return;
+
+    const { entityId } = flow.value;
+    inHa.set(entityId, flow.value.config);
+    const before = editedFlow.value.config;
+    const config = applyEditorChange({ config: before, change, devices });
+    keep({ entityId, config });
+
+    // "Rückgängig" after "Löschen" (0.17.1), also once another entry is open
+    const putBack = configPutBack({
+      change,
+      before,
+      after: config,
+      read: () => drafts.value[entityId]?.value ?? savedOf(entityId),
+      write: (next) => keep({ entityId, config: next }),
+    });
+    flowUndo.changed({ flowId: entityId, change, now: config, putBack });
+  }
+
+  /**
+   * The edits of one flow, open or not, are thrown away or have nowhere to go (it was deleted);
+   * "Rückgängig" of a deleted block goes with them.
+   */
+  function drop(entityId: string): void {
+    drafts.value = dropFrom(drafts.value, entityId);
+    asSent.delete(entityId);
+    flowUndo.drop(entityId);
+  }
+
+  /** The edits go to HA: what was deleted so far is saved with them, its "Rückgängig" ends. */
+  function send(entityId: string): SentFlow {
+    flowUndo.drop(entityId);
+    asSent.delete(entityId);
+    const sent = drafts.value[entityId]?.value;
+    const sending = sendDraft({ drafts, entityId });
+
+    return {
+      saved: (config) => {
+        inHa.set(entityId, config);
+        if (sending.saved(config) && sent) asSent.set(entityId, sent);
+      },
+      failed: sending.failed,
+    };
+  }
+
+  return {
+    openDraft,
+    editedFlow,
+    isDirty,
+    hasRemoteChange,
+    unsavedIds,
+    applyChange,
+    drop,
+    send,
+  };
+}

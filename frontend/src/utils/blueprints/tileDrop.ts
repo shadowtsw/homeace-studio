@@ -1,6 +1,12 @@
 import type { HomeFacts } from "@/core/blueprints/form/formModel";
 import type { Ingredient, Recipe } from "@/core/blueprints/recipe/recipe";
-import { deviceFits, entityFits, readThingFilter } from "@/core/blueprints/import/selectors";
+import {
+  deviceFits,
+  entityFits,
+  isEmptyFor,
+  isMultiple,
+  readThingFilter,
+} from "@/core/blueprints/import/selectors";
 import { isEmptyValue } from "@/core/blueprints/import/tree";
 
 import { isPickable, takesDevices, thingIds, withThing } from "./fillValues";
@@ -104,13 +110,12 @@ function thingDrop({
   if (!isFitting && !isMarked) return { refusal: TILE_REFUSAL.misfit };
   const flag = isFitting ? {} : { isMisfit: true };
 
-  const ids = thingIds(value);
-  if (ids.includes(dragged.id)) return { refusal: TILE_REFUSAL.taken };
-  const next = withThing({ ingredient, value, id: dragged.id });
-  if (ids.length === 0) return { kind: TILE_DROP.insert, value: next, ...flag };
+  if (thingIds(value).includes(dragged.id)) return { refusal: TILE_REFUSAL.taken };
+  const { selector } = ingredient;
+  const filledKind = isMultiple(selector) ? TILE_DROP.add : TILE_DROP.replace;
   return {
-    kind: thingIds(next).length > ids.length ? TILE_DROP.add : TILE_DROP.replace,
-    value: next,
+    kind: isEmptyFor({ selector, value }) ? TILE_DROP.insert : filledKind,
+    value: withThing({ ingredient, value, id: dragged.id }),
     ...flag,
   };
 }

@@ -21,18 +21,16 @@ import {
 import {
   INGREDIENT_ROLE,
   recipeFromAutomation,
-  thingsIn,
   withThingsAsIngredients,
   type Ingredient,
   type Recipe,
-  type ThingFound,
 } from "@/core/blueprints/recipe/recipe";
 import type { Raw } from "@/core/blueprints/import/tree";
+import { useThingNaming } from "@/composables/blueprints/useThingNaming";
 import { fetchFlow } from "@/services/editorService";
 import {
   adoptBlueprint,
   createOwnBlueprint,
-  fetchDevices,
   planOwnVersion,
   saveOwnBlueprint,
   type AdoptResult,
@@ -46,20 +44,21 @@ import { markedFlow, markOf, targetKeysOf, unmarkedFlow } from "@/utils/blueprin
 import { FLOW_OP, opOf, type FlowOp } from "@/utils/blueprints/flowOps";
 import { followPlaces, followSet, isMissingIn } from "@/utils/blueprints/followPlaces";
 import { forSaving } from "@/utils/blueprints/forSaving";
+import { ownFlowId } from "@/utils/blueprints/ownFlowId";
 import * as placeIds from "@/utils/blueprints/placeTriggerIds";
 import { reopenPaths } from "@/utils/blueprints/reopenPlace";
-import { sameNameWords } from "@/utils/blueprints/sameNameWords";
+import { isOwnDirty, sentOwn, settleOwn } from "@/utils/blueprints/ownSettle";
 import { slotValues } from "@/utils/blueprints/slotValues";
 import * as ownValue from "@/utils/blueprints/ownValueAt";
-import { thingIdOf, thingName, thingNames } from "@/utils/blueprints/thingNames";
 import { valueWhenFixed, type FixedPlace } from "@/utils/blueprints/ownPlaces";
+import { dropFrom } from "@/utils/drafts";
 import { parsePath } from "@/utils/flow/configPath";
 import { applyFlowChange } from "@/utils/flow/flowChanges";
 import { plainCopy } from "@/utils/plainCopy";
 import { i18n } from "@/i18n";
 
 import { useBlueprintsStore } from "./blueprintsStore";
-import { useLookupsStore } from "./lookupsStore";
+import { useFlowUndoStore } from "./flowUndoStore";
 import { useMessagesStore } from "./messagesStore";
 import { useToastStore } from "./toastStore";
 import { useSettingsStore } from "./settingsStore";
@@ -89,6 +88,8 @@ export type OwnDraft = {
   /** Fixed values that still need one (a required ingredient without value made fixed). */
   missing: string[];
   ops: FlowOp[];
+  /** How many of `ops` are in `base` already: changed on while it was saved (`openOps`). */
+  savedOps?: number;
   /** "Version N zurückholen": the draft holds that version's content (E3 a). */
   restoredFrom?: number;
   /**
@@ -120,11 +121,12 @@ export type FreshDraft = OwnDraft & {
 };
 
 export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
-  const lookups = useLookupsStore();
+  const { namingOf } = useThingNaming();
   const settings = useSettingsStore();
   const blueprints = useBlueprintsStore();
   const toasts = useToastStore();
   const messages = useMessagesStore();
+  const flowUndo = useFlowUndoStore();
 
   /** Drafts of own blueprints by `blueprintKey`; they stay while switching, like flows. */
   const drafts = ref<Record<string, OwnDraft>>({});
@@ -162,17 +164,21 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     return drafts.value[key] as OwnDraft;
   }
 
-  /** A deleted blueprint's unsaved changes have nowhere to go: nothing asks about them. */
+  /**
+   * The draft is saved, starts over or is gone: "Rückgängig" of what was deleted in it ends, on
+   * whatever page the user is (0.17.1, review finding 3).
+   */
+  const endUndo = (draft: OwnDraft): void => flowUndo.drop(ownFlowId(draft));
+
+  /** Saved, or the blueprint was deleted: its unsaved changes have nowhere to go. */
   function forget(target: BlueprintRef): void {
-    const key = blueprintKey(target);
-    const { [key]: _gone, ...rest } = drafts.value;
-    drafts.value = rest;
+    const draft = drafts.value[blueprintKey(target)];
+    if (!draft) return;
+    endUndo(draft);
+    drafts.value = dropFrom(drafts.value, blueprintKey(target));
   }
 
-  function isDirty(draft: OwnDraft | null): boolean {
-    if (!draft) return false;
-    return JSON.stringify(draft.recipe) !== JSON.stringify(draft.base) || draft.ops.length > 0;
-  }
+  const isDirty = (draft: OwnDraft | null): boolean => draft !== null && isOwnDirty(draft);
 
   const dirtyKeys = computed(
     () => new Set(Object.keys(drafts.value).filter((key) => isDirty(drafts.value[key] ?? null))),
@@ -189,42 +195,10 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
       if (flow.blueprint) throw new Error("flow uses a blueprint");
       const domain: BlueprintDomain = flow.kind === "script" ? "script" : "automation";
       const plain = recipeFromAutomation({ config: flow.config, domain });
-      // Entities, devices and areas by the names HA shows (demo finding 5: a device by its ID)
-      const deviceNames = Object.fromEntries(
-        Object.entries(flow.deviceNames ?? {}).flatMap(([id, name]) => (name ? [[id, name]] : [])),
-      );
-      const names: Record<string, string> = {
-        ...Object.fromEntries(lookups.areas.map((area) => [area.areaId, area.name])),
-        ...lookups.deviceContext.deviceNames,
-        ...deviceNames,
-        ...lookups.entityNames,
-        ...flow.entityNames,
-      };
-      // Areas tell same names apart (question b); without the device list numbers do
-      const devices = await fetchDevices().catch(() => []);
-      const deviceArea = new Map(devices.map((device) => [device.deviceId, device.areaName]));
-      const entityArea = new Map(lookups.entities.map((item) => [item.entityId, item.areaName]));
-      const named = thingNames({
-        things: thingsIn(plain.flow),
-        names,
-        areaOf: ({ kind, value }) => {
-          if (typeof value !== "string") return null;
-          if (kind === "device") return deviceArea.get(value) ?? null;
-          return kind === "entity" ? (entityArea.get(value) ?? null) : null;
-        },
-        words: sameNameWords(),
-      });
-      const deviceClass = new Map(
-        lookups.entities.map((item) => [item.entityId, item.deviceClass]),
-      );
-      const nameOf = (thing: ThingFound) =>
-        named.get(thingIdOf(thing)) ?? thingName({ thing, names });
-      const made = withThingsAsIngredients({
-        recipe: plain,
-        nameOf,
-        deviceClassOf: (id) => deviceClass.get(id) ?? null,
-      });
+      const { nameOf, deviceClassOf } = await namingOf({ flow, plain: plain.flow });
+      const made = withThingsAsIngredients({ recipe: plain, nameOf, deviceClassOf });
       const recipe = { ...made.recipe, author: "" };
+      dropFresh();
       fresh.value = {
         ...newDraft(null, recipe),
         from: { entityId, name: recipe.name || entityId, domain },
@@ -247,8 +221,19 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     }
   }
 
+  /**
+   * The page of the new one closes. Saved, and changed on while it was: the changes wait at the
+   * blueprint, like those of every own one.
+   */
   function dropFresh(): void {
+    const draft = fresh.value;
+    if (!draft) return;
+    endUndo(draft);
     fresh.value = null;
+    if (!draft.target || !isDirty(draft)) return;
+    const { target, base, recipe, was, fallbacks, missing, ops, savedOps, baseHash } = draft;
+    const kept = { target, base, recipe, was, fallbacks, missing, ops, savedOps, baseHash };
+    drafts.value = { ...drafts.value, [blueprintKey(target)]: kept };
   }
 
   // ---- Changing a draft ----
@@ -480,13 +465,18 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     return made.key;
   }
 
-  function discard(draft: OwnDraft): void {
-    draft.recipe = plainCopy(draft.base);
+  /** "Verwerfen": the work so far goes, the draft holds `recipe` (the saved version). */
+  function discard(draft: OwnDraft, recipe = draft.base): void {
+    endUndo(draft);
+    draft.recipe = plainCopy(recipe);
     draft.was = {};
     draft.fallbacks = {};
     draft.missing = [];
     draft.ops = [];
+    delete draft.savedOps;
     delete draft.restoredFrom;
+    // A new one changed on while it was saved: without those changes it is the saved one
+    if (fresh.value === draft) fresh.value.savedAs = draft.target;
   }
 
   /** "Version N zurückholen": the draft takes that version's content; saving makes it the next. */
@@ -494,11 +484,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     draft: OwnDraft,
     { recipe, number }: { recipe: Recipe; number: number },
   ): void {
-    draft.recipe = plainCopy(recipe);
-    draft.was = {};
-    draft.fallbacks = {};
-    draft.missing = [];
-    draft.ops = [];
+    discard(draft, recipe);
     draft.restoredFrom = number;
   }
 
@@ -514,6 +500,11 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     return planOwnVersion(draft.target, forSaving(draft.recipe), note.slice(0, NOTE_MAX_LENGTH));
   }
 
+  /**
+   * Saves the draft. What is changed while it is being saved stays, as changes against the version
+   * saved now: an own blueprint's draft goes on, the page of a new one stays open and saves the
+   * next version (0.17.1, review finding 2).
+   */
   async function save(
     draft: OwnDraft,
     {
@@ -525,24 +516,22 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
   ): Promise<void> {
     // The stored form of the source (http(s), no user, query or fragment), named under the field
     draft.recipe = forSaving(draft.recipe);
+    // What was deleted so far is saved with it
+    endUndo(draft);
     isSaving.value = true;
-    let created: BlueprintRef | null = null;
+    const sent = sentOwn(draft);
+    let { target } = draft;
     try {
-      if (draft.target) {
+      if (target) {
         await saveOwnBlueprint({
-          target: draft.target,
-          recipe: draft.recipe,
+          target,
+          recipe: sent.recipe,
           note: note.slice(0, NOTE_MAX_LENGTH),
           stayOn,
           allowDrop,
           allowUnreadable,
           language: settings.locale,
         });
-        // Read first: when the draft goes, the page starts the next one from this version
-        await blueprints.read(draft.target, { force: true });
-        const key = blueprintKey(draft.target);
-        const { [key]: _saved, ...rest } = drafts.value;
-        drafts.value = rest;
       } else {
         // Version 1 says where it came from ("aus deiner Automation „Bad oben“ gemacht")
         const made =
@@ -550,18 +539,24 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
             ? i18n.global.t("blueprints.versions.madeFrom", { name: fresh.value.from.name })
             : note;
         const row = await createOwnBlueprint({
-          recipe: draft.recipe,
+          recipe: sent.recipe,
           note: made.slice(0, NOTE_MAX_LENGTH),
           fromEntityId: fresh.value === draft ? fresh.value.from.entityId : undefined,
         });
-        draft.base = plainCopy(draft.recipe);
-        draft.ops = [];
-        created = { domain: row.domain, path: row.path };
+        target = { domain: row.domain, path: row.path };
       }
+      // Read first: when the draft goes, the page starts the next one from this version
+      await blueprints.read(target, { force: true });
       await blueprints.load();
-      // Saved only once the list is read: "Umstellen" then appears free at once instead of standing
-      // there locked while saving ends, where a click did nothing and said nothing (Session 50)
-      if (created !== null && fresh.value === draft) fresh.value.savedAs = created;
+      const read = blueprints.readOf(target);
+      const fileHash = (read?.status === "ok" && read.view.fileHash) || null;
+      const isChangedOn = settleOwn(draft, { sent, fileHash });
+      if (fresh.value === draft) {
+        draft.target = target;
+        // Saved only once the list is read: "Umstellen" then appears free at once instead of standing
+        // there locked while saving ends, where a click did nothing and said nothing (Session 50)
+        if (!isChangedOn) fresh.value.savedAs = target;
+      } else if (!isChangedOn) forget(target);
     } finally {
       isSaving.value = false;
     }

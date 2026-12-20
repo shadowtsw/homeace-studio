@@ -284,3 +284,39 @@ describe("TemplateSettingsView: changed in HA meanwhile (0.17.0, Session 27)", (
     );
   });
 });
+
+describe("TemplateSettingsView: edited on while saving (0.17.1, review finding 2)", () => {
+  it("the newer formula stays in the form, unsaved, on the saved settings", async () => {
+    const ID = "sensor.solar_surplus";
+    const settingsWith = (state: string) => ({ ...SURPLUS.settings!, state });
+    let endSave!: (view: TemplateView) => void;
+    vi.mocked(saveTemplate).mockImplementation(() => new Promise((resolve) => (endSave = resolve)));
+    const wrapper = setUp(ID);
+    await flushPromises();
+    const fields = () => wrapper.findComponent(TemplateFields);
+    fields().vm.$emit("update:modelValue", settingsWith("{{ 2 }}"));
+    await flushPromises();
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+
+    fields().vm.$emit("update:modelValue", settingsWith("{{ 3 }}"));
+    await flushPromises();
+    endSave({ ...SURPLUS, settings: settingsWith("{{ 2 }}") });
+    await flushPromises();
+
+    expect(fields().props("modelValue")).toEqual(settingsWith("{{ 3 }}"));
+    expect(useDraftsStore().templates[ID]).toMatchObject({
+      base: settingsWith("{{ 2 }}"),
+      value: settingsWith("{{ 3 }}"),
+    });
+    expect(wrapper.findComponent(SaveFooter).props("note")).toBeNull();
+
+    wrapper.findComponent(SaveFooter).vm.$emit("save");
+    await flushPromises();
+    expect(vi.mocked(saveTemplate)).toHaveBeenLastCalledWith({
+      entityId: ID,
+      settings: settingsWith("{{ 3 }}"),
+      base: settingsWith("{{ 2 }}"),
+    });
+  });
+});

@@ -55,7 +55,8 @@ serves it to the filter (`areaIdsOf`), the area nav counts and the row notes (`u
   der N hat einen eigenen Bereich").
 - **A mixed selection** (some have the area already) counts only what changed and names the rest, as for
   folders: "2 Einträge liegen jetzt in Büro · 1 lag schon dort"; nothing to change says so
-  (`areas.toast.alreadyIn` …) and sends nothing. Entries that failed stay ticked.
+  (`areas.toast.alreadyIn` …) and sends nothing. Entries that failed stay ticked, and the message says
+  how many and why, as for folders (`toast.moveFailed`, `reportFailed`; "Rückgängig" too).
 - Deleting an area: HA takes it away from its devices and entities, and they stay.
 - **Tidy-up:** entries without a folder that have an area (`tidyCandidates`) can be moved into folders
   named after their areas (`folderForArea` reuses an existing folder with that name). After applying, the

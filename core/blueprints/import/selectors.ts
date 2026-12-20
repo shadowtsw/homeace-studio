@@ -1,5 +1,5 @@
 import { FIELD_KIND, type FieldKind, type Selector } from "./blueprintFormat";
-import { isRecord, own, type Raw } from "./tree";
+import { isEmptyValue, isRecord, own, type Raw } from "./tree";
 
 /**
  * HA's selectors (46 in 2026.12) grouped by the field HomeAce shows for them. Every selector not
@@ -65,6 +65,24 @@ export function fieldOf(selector: Selector): FieldKind {
 /** Whether HA's field takes a list (`multiple: true`; a target always can). */
 export function isMultiple(selector: Selector): boolean {
   return selector.kind === "target" || own(selector.options, "multiple") === true;
+}
+
+/** The keys a target names things by: one ID or a list each. */
+export const TARGET_KEYS = ["entity_id", "device_id", "area_id", "floor_id", "label_id"] as const;
+
+/** A target that names nothing: none of its keys holds an ID (`{ entity_id: [] }`). */
+export function isEmptyTarget(target: Raw): boolean {
+  return TARGET_KEYS.every((key) => isEmptyValue(own(target, key)));
+}
+
+/**
+ * Whether a value gives an input of this selector nothing: the rule for every value
+ * (`isEmptyValue`), and a target only when it names nothing. One with just a label or a floor is
+ * filled in.
+ */
+export function isEmptyFor({ selector, value }: { selector: Selector; value: unknown }): boolean {
+  if (isEmptyValue(value)) return true;
+  return selector.kind === "target" && isRecord(value) && isEmptyTarget(value);
 }
 
 // ---- Filters -----------------------------------------------------------------------------------

@@ -128,3 +128,68 @@ describe("useSceneEditor: changed in HA meanwhile (0.17.0, Session 27)", () => {
     expect(useToastStore().toasts).toHaveLength(1);
   });
 });
+
+describe("useSceneEditor: edited on while saving (0.17.1, review finding 2)", () => {
+  const LAMP = "light.flur";
+
+  it("changed back to the old value while saving: the light stays as it is now", async () => {
+    const editor = await openScene();
+    let endSave!: (view: SceneView) => void;
+    vi.mocked(saveScene).mockReturnValueOnce(new Promise((resolve) => (endSave = resolve)));
+    editor.change({ id: LAMP, value: { state: "off" } });
+    await flushPromises();
+    const saving = editor.save();
+    editor.change({ id: LAMP, value: { state: "on" } });
+    await flushPromises();
+    endSave(sceneWith("off"));
+    await saving;
+
+    expect(editor.saved.value).toEqual(valuesWith("off"));
+    expect(editor.entities()).toEqual(valuesWith("on"));
+    expect(useDraftsStore().scenes[ID]).toMatchObject({
+      base: valuesWith("off"),
+      value: valuesWith("on"),
+    });
+    expect(editor.hasRemoteChange.value).toBe(false);
+  });
+
+  it("automatic saving sends what was changed back while saving, too", async () => {
+    vi.useFakeTimers();
+    useSettingsStore().isSceneAutoSave = true;
+    const editor = await openScene();
+    let endSave!: (view: SceneView) => void;
+    vi.mocked(saveScene).mockReturnValueOnce(new Promise((resolve) => (endSave = resolve)));
+    vi.mocked(saveScene).mockResolvedValueOnce(sceneWith("on"));
+    editor.change({ id: LAMP, value: { state: "off" } });
+    await vi.advanceTimersByTimeAsync(1000);
+    editor.change({ id: LAMP, value: { state: "on" } });
+    await vi.advanceTimersByTimeAsync(10);
+    endSave(sceneWith("off"));
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(vi.mocked(saveScene)).toHaveBeenLastCalledWith(
+      expect.objectContaining({ entities: valuesWith("on"), base: valuesWith("off") }),
+    );
+    expect(editor.entities()).toEqual(valuesWith("on"));
+    expect(editor.isDirty.value).toBe(false);
+  });
+
+  it("edited on, then another scene opened: no false note about a change in HA", async () => {
+    const editor = await openScene();
+    let endSave!: (view: SceneView) => void;
+    vi.mocked(saveScene).mockReturnValueOnce(new Promise((resolve) => (endSave = resolve)));
+    editor.change({ id: LAMP, value: { state: "off" } });
+    await flushPromises();
+    const saving = editor.save();
+    editor.change({ id: LAMP, value: { state: "dim" } });
+    await flushPromises();
+    editor.loadedId.value = null;
+    endSave(sceneWith("off"));
+    await saving;
+
+    expect(useDraftsStore().scenes[ID]).toMatchObject({
+      base: valuesWith("off"),
+      value: valuesWith("dim"),
+    });
+  });
+});
