@@ -93,7 +93,8 @@ function openMenu(event: MouseEvent): void {
 </script>
 
 <style scoped>
-.flow-block--slot {
+/* `.flow-block` in front: the parent styles the same element and its styles load after these */
+.flow-block.flow-block--slot {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -121,7 +122,7 @@ function openMenu(event: MouseEvent): void {
 }
 
 /* An own blueprint's place: the head marks it, the menu beside it changes it (0.17-Fund 15) */
-.flow-block--slot-own {
+.flow-block.flow-block--slot-own {
   cursor: default;
 }
 
@@ -131,7 +132,7 @@ function openMenu(event: MouseEvent): void {
 }
 
 /* A place with its own steps (0.17 point 6): a dashed frame around the lane, not a button */
-.flow-block--lane {
+.flow-block.flow-block--lane {
   display: grid;
   align-items: stretch;
   gap: 8px;
