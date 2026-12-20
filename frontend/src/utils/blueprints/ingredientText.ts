@@ -1,8 +1,8 @@
 import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
 import { readSimpleConditional } from "@/core/blueprints/form/conditional";
 import type { Ingredient } from "@/core/blueprints/recipe/recipe";
-import { isMultiple, readThingFilter } from "@/core/blueprints/import/selectors";
-import { isEmptyValue, isRecord } from "@/core/blueprints/import/tree";
+import { isEmptyFor, isMultiple, readThingFilter } from "@/core/blueprints/import/selectors";
+import { isRecord } from "@/core/blueprints/import/tree";
 import { listOfSteps } from "@/core/blueprints/recipe/placeSteps";
 import { writeYaml } from "@/core/blueprints/recipe/yamlWriter";
 import { formatValue } from "@/utils/flow/formatValue";
@@ -184,7 +184,7 @@ export function valueText({
   /** "3 Zeilen YAML" for a value typed as YAML (0.17 point 6). */
   yamlLines?: (count: number) => string;
 }): string {
-  if (isEmptyValue(value)) return "";
+  if (isEmptyFor({ selector: ingredient.selector, value })) return "";
   if (ingredient.field === FIELD_KIND.slot && ownSteps) return ownSteps(listOfSteps(value).length);
   if (ingredient.field === FIELD_KIND.yaml && yamlLines) {
     // An empty mapping (a usual default, `{}`) says nothing, like an empty list

@@ -140,7 +140,7 @@ Folders (0.17): `core/blueprints/` has `import/` (what comes from outside: forma
 | "Je nachdem" dialog: rows with "⋮", "Sonst", "Ausprobieren"; which ingredient it is open for | `ConditionalDialog.vue`, `ConditionalRow.vue`, `ConditionalValueInput.vue`, `ConditionalTryOut.vue`, `stores/conditionalStore.ts`, rows, menu and what is open in `composables/blueprints/useConditionalDraft.ts`, `useConditionalPopover.ts`, `useConditionalRequired.ts` (mounted in `BlueprintFill` and `BlueprintValuesView`; opened by the list row and the tile) |
 | The list column "Passt zu: …" (A3 and A4), narrowed by the navigation; for a place for own steps: what becomes a step, click = end of the place, drag into it (Fund 21); a place without a lane says so (Fund 26) | `BlueprintFillList.vue` (with `FillListHelp.vue`: what the field asks for and its description; `FillOthersNote.vue`: the heading "Passt eigentlich nicht" and its reason), `composables/blueprints/useSlotList.ts`, `FillListRow.vue` (`blockedWhy`), `utils/blueprints/fillCandidates.ts` (`stepCandidatesFor`), `stores/blueprintFillStore.ts` (`registerSlotEnd`, `registerTileEnd`, `appendToSlot`, `appendAtTile`, kept in `utils/blueprints/slotEnds.ts`: the lane first, the tile while the flow is folded, Fund 37), `SlotLane.vue`, `useFlowEntityDrop.ts` (`appendTo`, from `composables/dragDrop/useEntityChoices.ts`) |
 | Value shapes (single, list), durations, home facts | `utils/blueprints/fillValues.ts` |
-| The value of a target: one more or one less entity, its words (0.17.1) | `utils/blueprints/targetValue.ts`, the words in every tile and place through `composables/blueprints/useThingText.ts`; what counts as empty: core `isEmptyFor` (`import/selectors.ts`) |
+| The value of a target: one more or one less entity, its words (0.17.1) | `utils/blueprints/targetValue.ts`, the words in every tile and place through `composables/blueprints/useThingText.ts`; what counts as empty: core `isEmptyFor` (`import/selectors.ts`), for all values at once `withoutEmptyValues` beside it |
 | Changing values (A4): the flow tab, drafts per entry | `components/blueprints/BlueprintValuesView.vue` (tile texts in `useValueTiles.ts`), `EntryFlowTab.vue`, `draftsStore.blueprintValues` (what is changed while the values are saved stays a draft: `sendBlueprintValues`) |
 | "Blueprint holen" (A5): "Import Blueprint" link unpacked (`unpackImportLink`), link → raw file, fetch with limits, file read | `utils/blueprints/fetchBlueprint.ts` |
 | A5 steps (start, checking, refused, preview), save new / copy / replace | `stores/blueprintImportStore.ts` (`setInput` for the box), `components/blueprints/BlueprintImport.vue` (button in `BlueprintList.vue`; the lines of "Schau drauf" through `composables/blueprints/useLookText.ts`) |
@@ -962,9 +962,12 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
 - **Values from the browser** (`blueprint-values.ts`): only the blueprint's inputs, plain JSON, no
   `!input` or prototype keys at any depth, ≤ 20 deep, ≤ 5,000 parts, texts ≤ 100,000 characters. An
   empty value (`null`, `""`, `[]`, `{}`) is left out, so HA takes the default instead of an empty one.
-  One rule for it, core `isEmptyValue` (`tree.ts`): the form, the plan before moving to a version
-  (`planFor`), the fill page (`withoutEmptyValues`) and saving count the same as missing; the app has no copy of it. A target counts as
-  missing as well when it names nothing (`{ entity_id: [] }`, `isEmptyFor`). A place for own steps
+  One rule for it, core `isEmptyFor` (`import/selectors.ts`; a target counts as empty as well when it
+  names nothing, `{ entity_id: [] }`): the form and its tiles, the plan before moving to a version
+  (`planFor`), switching over (`adoptValuesOf`), what `visible` hides, and saving, in the browser and
+  in the backend (`withoutEmptyValues` with the blueprint's ingredients; `cleanValues` knows no
+  selectors, `checkValues` drops an empty target after it). So a tile never says "Vorgabe" while HA is
+  sent an empty target (0.17.1, counter-review finding 6). A place for own steps
   takes one step or a list of steps, each a mapping (`notSteps`); one for conditions a formula as a
   plain text as well (`conditionKeys`, core `isTemplate`), as HA does. What is inside a step is HA's
   to judge, like a step in the flow editor.

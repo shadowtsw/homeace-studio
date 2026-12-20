@@ -128,6 +128,24 @@ beforeEach(() => {
 
 /** Review finding 2 (Session 119): a tile changed while its values are saved was thrown away. */
 describe("BlueprintValuesView: edited on while saving (0.17.1)", () => {
+  it("a target that names nothing is sent as no value, as the tile says (finding 6)", async () => {
+    const lights = { ...ingredient("lights"), field: FIELD_KIND.thing };
+    recipe.value = {
+      ...emptyRecipe("automation"),
+      ingredients: [ingredient("wait"), { ...lights, selector: { kind: "target", options: {} } }],
+    };
+    vi.mocked(fetchBlueprintValues).mockResolvedValue(
+      storedWith({ wait: 1, lights: { entity_id: [] } }),
+    );
+    const page = await startSaving();
+
+    await page.save();
+    await page.finish();
+
+    expect(saveBlueprintValues).toHaveBeenCalledWith({ entityId: ID, values: { wait: 2 } });
+    expect(page.shown()).toEqual({ wait: 2 });
+  });
+
   it("a tile changed since sending stays unsaved and goes with the next save", async () => {
     const { wrapper, set, shown, save, finish } = await startSaving();
     await save();

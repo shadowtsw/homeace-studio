@@ -18,6 +18,7 @@ import { FIELD_STATE, buildForm, type ValueProblem } from "../core/blueprints/fo
 import { formInputsOf } from "../core/blueprints/form/prefill";
 import { needsNewerHa } from "../core/blueprints/import/haVersion";
 import type { Recipe } from "../core/blueprints/recipe/recipe";
+import { withoutEmptyValues } from "../core/blueprints/import/selectors";
 import type { Raw } from "../core/blueprints/import/tree";
 import { requirePlaceDescriptions } from "../editor/descriptions";
 import { EditorService } from "../editor/editor.service";
@@ -187,12 +188,9 @@ export class BlueprintFlowsService {
     }
 
     const home = await this.homeFacts.facts();
-    const form = buildForm({
-      inputs: formInputsOf(recipe.ingredients),
-      sections: recipe.sections,
-      values: clean.values,
-      home,
-    });
+    const inputs = formInputsOf(recipe.ingredients);
+    const given = withoutEmptyValues({ values: clean.values, inputs });
+    const form = buildForm({ inputs, sections: recipe.sections, values: given, home });
 
     if (!form.canCreate) {
       throw new UnprocessableEntityException(
@@ -209,7 +207,7 @@ export class BlueprintFlowsService {
       .filter((field) => field.state === FIELD_STATE.wrong)
       .map((field) => ({ key: field.key, problems: field.problems }));
 
-    return { values: clean.values, warnings, recipe };
+    return { values: given, warnings, recipe };
   }
 
   /** The recipe of an installed blueprint file, checked. */

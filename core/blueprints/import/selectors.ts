@@ -85,6 +85,27 @@ export function isEmptyFor({ selector, value }: { selector: Selector; value: unk
   return selector.kind === "target" && isRecord(value) && isEmptyTarget(value);
 }
 
+/**
+ * The values without empty ones (null, "", [], {}, and a target that names nothing), as HomeAce
+ * stores them for HA: the same rule as the form's, so a tile never says "default" while HA is sent
+ * something else (0.17.1, counter-review finding 6).
+ */
+export function withoutEmptyValues({
+  values,
+  inputs,
+}: {
+  values: Raw;
+  /** Undefined while the blueprint cannot be read. */
+  inputs: readonly { key: string; selector: Selector }[] | undefined;
+}): Raw {
+  const selectorOf = new Map(inputs?.map((input) => [input.key, input.selector]));
+  const isEmpty = (key: string, value: unknown): boolean => {
+    const selector = selectorOf.get(key);
+    return selector ? isEmptyFor({ selector, value }) : isEmptyValue(value);
+  };
+  return Object.fromEntries(Object.entries(values).filter(([key, value]) => !isEmpty(key, value)));
+}
+
 // ---- Filters -----------------------------------------------------------------------------------
 
 /** What an entity must be; an empty list allows any. */

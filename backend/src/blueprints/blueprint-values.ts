@@ -43,7 +43,8 @@ class RefusedValue extends Error {
 
 /**
  * A fresh copy of the values for these input keys. An empty value (null, "", [] or {}) is left out,
- * so HA takes the input's default instead of an empty one. A place for own steps (`slotKeys`) holds
+ * so HA takes the input's default instead of an empty one; a target that names nothing is left out
+ * after it (`checkValues` knows the selectors). A place for own steps (`slotKeys`) holds
  * a list of steps, each a mapping (HA also takes one alone); one for conditions (`conditionKeys`) a
  * formula as a plain text as well, as HA does. What a step does, HA checks.
  */

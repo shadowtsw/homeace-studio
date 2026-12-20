@@ -116,7 +116,7 @@ import { useLoadOrderStore } from "@/stores/loadOrderStore";
 import { useMessagesStore } from "@/stores/messagesStore";
 import { useToastStore } from "@/stores/toastStore";
 import type { Entry } from "@/types/entry";
-import { withoutEmptyValues } from "@/core/blueprints/import/visibility";
+import { withoutEmptyValues } from "@/core/blueprints/import/selectors";
 import { valuesFor } from "@/utils/blueprints/versionTargets";
 
 import ConditionalDialog from "../conditional/ConditionalDialog.vue";
@@ -327,7 +327,7 @@ async function save(): Promise<void> {
   if (!required.check() || !stored.value) return;
   const entityId = props.entry.entityId;
   const wasStill = standStill.value.length > 0;
-  const next = withoutEmptyValues(values.value);
+  const next = withoutEmptyValues({ values: values.value, inputs: recipe.value?.ingredients });
   // What is changed until HA answers stays a draft
   const sending = drafts.sendBlueprintValues(entityId);
   if (filling.value) {
