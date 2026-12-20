@@ -4,12 +4,13 @@ import { fixedOnlyOf } from "./trigger-variables";
 
 /** A blueprint whose template trigger reads the ingredient "Limit". */
 const recipe = (isTriggerVariable = true): Recipe => ({
+  formatVersion: 1,
   domain: "automation",
   name: "Hall light",
   description: "",
-  author: null,
-  sourceUrl: null,
-  minHaVersion: null,
+  author: "",
+  sourceUrl: "",
+  minVersion: "",
   ingredients: [
     {
       key: "limit",
