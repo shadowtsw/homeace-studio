@@ -1,0 +1,81 @@
+import { computed, inject, type ComputedRef } from "vue";
+import { useI18n } from "vue-i18n";
+
+import { SLOT_STEPS } from "@/components/blueprints/recipe/recipeMarks";
+import { useThingText } from "@/composables/blueprints/useThingText";
+import { useFlowTexts } from "@/composables/texts/useFlowTexts";
+import { FIELD_KIND } from "@/core/blueprints/import/blueprintFormat";
+import type { Ingredient } from "@/core/blueprints/recipe/recipe";
+import { selectOptions } from "@/utils/blueprints/fillValues";
+import { selectorWordKey, valueText } from "@/utils/blueprints/ingredientText";
+
+type FillValueTextOptions = {
+  ingredient: () => Ingredient;
+  /** Names of entities, devices and areas, for the things taken. */
+  names: () => Record<string, string>;
+  isGiven: ComputedRef<boolean>;
+  isRequired: ComputedRef<boolean>;
+  /** What the field shows: the value, else the default. */
+  shown: ComputedRef<unknown>;
+};
+
+/**
+ * The words of a tile's value line while filling in (FillValue): the value, the hint on hovering,
+ * the placeholder and the default.
+ */
+export function useFillValueText({
+  ingredient,
+  names,
+  isGiven,
+  isRequired,
+  shown,
+}: FillValueTextOptions) {
+  const { t } = useI18n();
+  const flowTexts = useFlowTexts();
+  const thingText = useThingText();
+  /** The page's places for own steps (RecipeView), for what an empty one runs. */
+  const slots = inject(SLOT_STEPS, null);
+
+  const text = computed(() => {
+    const own = ingredient();
+    if (own.field === FIELD_KIND.select && typeof shown.value === "string") {
+      const option = selectOptions(own).find((item) => item.value === shown.value);
+      if (option) return option.label;
+    }
+    if (!isGiven.value && isRequired.value) return "";
+    // A place left empty runs its default steps: say which (0.17-Fund 15, C)
+    if (own.field === FIELD_KIND.slot && !isGiven.value) {
+      const left = slots?.defaultText?.(own.key);
+      if (left) return left;
+    }
+    if (own.field === FIELD_KIND.thing && isGiven.value) return thingText(shown.value);
+    return valueText({
+      ingredient: own,
+      value: shown.value,
+      entityNames: names(),
+      texts: flowTexts.value,
+      ownSteps: (count) => t("blueprints.fill.ownSteps", { count }, count),
+      yamlLines: (count) => t("blueprints.fill.yamlLines", { count }, count),
+    });
+  });
+
+  /** The hint on hovering: all names of a thing tile, where the tile shows two and "+ 2" (Fund 60). */
+  const fullText = computed(() =>
+    ingredient().field === FIELD_KIND.thing && isGiven.value ? thingText(shown.value, true) : "",
+  );
+
+  const placeholder = computed(() =>
+    isRequired.value ? t("blueprints.fill.missing") : t(selectorWordKey(ingredient())),
+  );
+
+  const defaultText = computed(() =>
+    valueText({
+      ingredient: ingredient(),
+      value: ingredient().default,
+      entityNames: names(),
+      texts: flowTexts.value,
+    }),
+  );
+
+  return { text, fullText, placeholder, defaultText };
+}
