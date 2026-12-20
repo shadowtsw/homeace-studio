@@ -32,11 +32,14 @@
       :type="isRenaming ? undefined : 'button'"
       @click="isRenaming || emit('select', entry.entityId)"
     >
-      <span class="entry-list-row__icon" :class="`kind-${entry.kind}`">
-        <AppIcon :icon="entry.icon" :fallback="ENTRY_KIND_ICON[entry.kind]" />
-      </span>
-      <span class="entry-list-row__main">
-        <span class="entry-list-row__name">
+      <ThingFace
+        kind="entry"
+        block="entry-list-row"
+        :icon="entry.icon"
+        :fallback="ENTRY_KIND_ICON[entry.kind]"
+        :tone="`kind-${entry.kind}`"
+      >
+        <template #name>
           <InlineNameInput
             v-if="isRenaming"
             :value="entry.name"
@@ -70,28 +73,32 @@
             :title="t('flow.unsaved')"
             :aria-label="t('flow.unsaved')"
           />
-        </span>
-        <!-- After a click on the locked tick box: why, in place of the second line (Fund 19) -->
-        <span
-          v-if="checkBlocked.shown.value"
-          class="entry-list-row__sub entry-list-row__why"
-          role="alert"
-          data-blocked-reason
-        >
-          {{ checkBlocked.shown.value }}
-        </span>
-        <span v-else-if="isTechnicalDetailsVisible" class="entry-list-row__sub mono">
-          {{ entry.entityId }}
-        </span>
-        <span v-else class="entry-list-row__sub">{{ subtitle }}</span>
-        <span v-if="isLabelsVisible && entry.labels.length > 0" class="entry-list-row__labels">
-          <LabelChip
-            v-for="label in entry.labels"
-            :key="label.labelId"
-            :label="{ name: label.name, color: label.color, icon: null }"
-          />
-        </span>
-      </span>
+        </template>
+        <template #sub>
+          <!-- After a click on the locked tick box: why, in place of the second line (Fund 19) -->
+          <span
+            v-if="checkBlocked.shown.value"
+            class="entry-list-row__why"
+            role="alert"
+            data-blocked-reason
+          >
+            {{ checkBlocked.shown.value }}
+          </span>
+          <span v-else-if="isTechnicalDetailsVisible" class="mono">
+            {{ entry.entityId }}
+          </span>
+          <span v-else>{{ subtitle }}</span>
+        </template>
+        <template #below>
+          <span v-if="isLabelsVisible && entry.labels.length > 0" class="entry-list-row__labels">
+            <LabelChip
+              v-for="label in entry.labels"
+              :key="label.labelId"
+              :label="{ name: label.name, color: label.color, icon: null }"
+            />
+          </span>
+        </template>
+      </ThingFace>
     </component>
     <button
       v-if="entry.isInRegistry && !isRenaming"
@@ -170,10 +177,8 @@ import { useLookupsStore } from "@/stores/lookupsStore";
 import { useStudioStore } from "@/stores/studioStore";
 import { CONTEXT_KIND, contextKey } from "@/utils/contextMenu";
 import { canToggle, isOn, supportsAction, toggleAction } from "@/utils/entries/entryActions";
-import { helperTypeKey } from "@/utils/entries/helperType";
-import AppIcon from "@/components/common/AppIcon.vue";
-
-const SUBTITLE_SEPARATOR = " · ";
+import { entrySubtitle } from "@/utils/entries/entrySubtitle";
+import ThingFace from "@/components/common/ThingFace.vue";
 
 const props = defineProps<{
   /** Label chips under the name (setting, off by default). */
@@ -266,13 +271,13 @@ const stateText = computed(() => {
  * Without technical details: kind and area, e.g. "Automation · Terrasse"; a helper also says which
  * one ("Helfer · Zahl · Terrasse", "Helfer · Leuchten-Gruppe"), unless HomeAce has no word for it.
  */
-const subtitle = computed(() => {
-  const where = props.areaNote === undefined ? props.entry.area?.name : props.areaNote;
-  const helperType = helperTypeKey(props.entry);
-  const parts = [t(`kind.${props.entry.kind}`), helperType && t(helperType), where];
-
-  return parts.filter(Boolean).join(SUBTITLE_SEPARATOR);
-});
+const subtitle = computed(() =>
+  entrySubtitle({
+    entry: props.entry,
+    where: props.areaNote === undefined ? props.entry.area?.name : props.areaNote,
+    t,
+  }),
+);
 
 /** Pressed and moved: the row is dragged, with every ticked one if it is ticked itself. */
 function startPress(event: PointerEvent): void {
@@ -366,7 +371,7 @@ function startPress(event: PointerEvent): void {
   opacity: 0.38;
 }
 
-.entry-list-row--off .entry-list-row__name {
+.entry-list-row--off :deep(.entry-list-row__name) {
   color: var(--muted);
 }
 
@@ -375,12 +380,12 @@ function startPress(event: PointerEvent): void {
  * name, line below and state in the faint color, the symbol without its kind color, switch, play
  * button and labels quiet (owner, 05.12.). Still opened, dragged and switched.
  */
-.entry-list-row--misfit .entry-list-row__name,
+.entry-list-row--misfit :deep(.entry-list-row__name),
 .entry-list-row--misfit .entry-list-row__state {
   color: var(--faint);
 }
 
-.entry-list-row--misfit .entry-list-row__icon {
+.entry-list-row--misfit :deep(.thing-face__icon) {
   background: var(--sunken);
   color: var(--faint);
 }
@@ -405,33 +410,7 @@ function startPress(event: PointerEvent): void {
   cursor: pointer;
 }
 
-.entry-list-row__icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  font-size: 18px;
-}
-
-.entry-list-row__main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
 /* Only the name shortens; the marks after it (favorite, battery, blueprint, unsaved) always stay. */
-.entry-list-row__name {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
 .entry-list-row__name-text {
   overflow: hidden;
   min-width: 0;
@@ -480,7 +459,7 @@ function startPress(event: PointerEvent): void {
 }
 
 /* The reason is read whole: it wraps instead of ending in an ellipsis */
-.entry-list-row__sub.entry-list-row__why {
+.entry-list-row__why {
   color: var(--warn);
   font-weight: 600;
   white-space: normal;
@@ -490,14 +469,6 @@ function startPress(event: PointerEvent): void {
 .entry-list-row__check--blocked {
   opacity: 0.5;
   cursor: not-allowed;
-}
-
-.entry-list-row__sub {
-  overflow: hidden;
-  color: var(--faint);
-  font-size: 12px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 .entry-list-row__run {
