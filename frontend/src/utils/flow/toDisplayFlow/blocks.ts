@@ -1,3 +1,4 @@
+import { listedNeeds, missingIn } from "@/core/blueprints/recipe/stepNeeds";
 import type {
   BlockChip,
   BlockSection,
@@ -218,8 +219,10 @@ export function classicBlock({
   });
 
   // Fields: the set ones, the required empty ones, and what can be added
-  const addable = section === "action" ? [] : (ADDABLE_CLASSIC_FIELDS[section][kind] ?? []);
-  const required = REQUIRED_FIELDS[section][kind] ?? [];
+  const asked = askedOneOf({ section, kind, values });
+  const offered = section === "action" ? [] : (ADDABLE_CLASSIC_FIELDS[section][kind] ?? []);
+  const addable = offered.filter((field) => !asked.includes(field));
+  const required = [...(REQUIRED_FIELDS[section][kind] ?? []), ...asked];
 
   const classic = { raw: values, kind, id: place.id, context };
 
@@ -229,6 +232,25 @@ export function classicBlock({
 
   if (place.id === id) return block;
   return withWholeParts({ block, raw, keys: KIND_PARTS, path: parsePath(id), context });
+}
+
+/**
+ * The first of the fields HA needs one of ("über" or "unter", "nach", "vor" or a weekday), while the
+ * block has none: HA refuses it like that. The others stay under "+ Option" and answer it as well.
+ */
+function askedOneOf({
+  section,
+  kind,
+  values,
+}: {
+  section: BlockSection;
+  kind: string;
+  values: Raw;
+}): string[] {
+  const needs = listedNeeds(section, kind);
+  const given = Object.entries(values).filter(([, value]) => value !== "");
+
+  return needs?.oneOf ? missingIn(Object.fromEntries(given), { ...needs, fields: [] }) : [];
 }
 
 /** The entity chip when the block has an entity; else one asking for it, if the kind needs one. */

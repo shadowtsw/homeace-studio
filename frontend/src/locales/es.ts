@@ -2195,6 +2195,7 @@ const es: MessageSchema = {
         keepNo:
           "Aquí no es posible: los pasos usan {names}, y un valor por defecto no puede leer ningún ingrediente",
         keepMissing: "Posible cuando el valor fijo de estos pasos esté rellenado",
+        keepUnfinished: "Posible cuando estos pasos estén rellenados",
         made: "«{name}» es ahora un lugar para tus propios pasos, como ingrediente en «{group}».",
         madeEmpty: "Por defecto: vacío, así que ahí no pasa nada.",
         madeKeep: "Si se deja vacío, recibe {steps}.",
@@ -2224,6 +2225,11 @@ const es: MessageSchema = {
       changes: "1 cambio | {count} cambios",
       save: "Guardar en HA",
       blockedMissing: "Aún falta 1 valor fijo. | Aún faltan {count} valores fijos.",
+      blockedUnfinished: "«{name}» aún no está rellenado en el flujo.",
+      blockedUnfinishedMany:
+        "1 paso del flujo aún no está rellenado. | {count} pasos del flujo aún no están rellenados.",
+      blockedUnfinishedPlace:
+        "«{name}» aún no está rellenado en el valor predeterminado de «{place}».",
       saved: "Blueprint guardado.",
       saveFailed: "No se pudo guardar.",
       change: {

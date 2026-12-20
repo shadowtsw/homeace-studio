@@ -1043,6 +1043,24 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   ingredient, not in the flow, so the text goes through `markedFlow` / `unmarkedFlow` untouched and the
   file gets the bridge again (`ownBlueprintFormula.spec.ts`). An ingredient whose variable no formula
   reads any more leaves the recipe, with the toast that names it, like with a removed step.
+- **No version is saved with a step that is not filled in** (0.17.2, Fund 73): a template without its
+  formula, a state trigger without its entity. HA saves such a blueprint without a word and then loads
+  no automation on it. One rule for both sides, `core/blueprints/recipe/unfinished.ts` (which fields:
+  `stepNeeds.ts`): the flow with
+  its branches, options, repeats and waits, and the defaults of places for own steps. Only what every
+  HA since 2025.8 refuses counts, never more (measured step by step against `validate_config`, saving
+  and loading; the check "Unfinished steps" in `scripts/ha-check/checks-unfinished.mjs` repeats it):
+  an action without data, an empty text, `at: null` and an empty `target` are fine, a kind nobody lists
+  says nothing, and a step switched off counts, since HA refuses it as well. Kinds HA describes itself
+  are read from its catalog (`catalogNeeds`: required fields without a default, the target). In the
+  app `useOwnBlocked` greys "Speichern" out and names the step ("Im Ablauf ist „Template“ noch nicht
+  ausgefüllt.", with several how many there are, with the place when it stands in a default), for the
+  next version, "Version N zurückholen" and a new own blueprint. Its field is orange
+  (`unfinishedFields.spec.ts` keeps that for every kind that can be added); where HA needs any of
+  several fields the first one is asked for until one is there, in plain automations as well
+  (`askedOneOf`). Unfinished steps cannot become the default of a place either: a default is not shown
+  as steps, so nobody could fill it in. The backend refuses the rest with `BLUEPRINT_UNFINISHED`
+  (`own/own-finished.ts`, `POST` and `PUT …/own`).
 - **Formulas and bridged values stay open** (`fixPlace` → `formulaNotReplaced`): a template reads
   them by name, fixing would leave the template reading nothing. Things and slots stay open too
   (`fixLockOf`); the switch names why.

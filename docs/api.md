@@ -1166,7 +1166,8 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   (`storedSourceUrl`); the same for `PUT` and `/own/plan` below. Block
   descriptions in `recipe.flow` are checked as for `PUT /api/editor/flows` (`recipe.flow.<path>.alias`);
   those of the `fromEntityId` automation stay as they are (`PUT`: those of every version and of the
-  main file).
+  main file). `422 BLUEPRINT_UNFINISHED` (`params.step`: the kind, "template") when a step lacks what
+  HA cannot do without (0.17.2, Fund 73; `core/blueprints/recipe/unfinished.ts`); the same for `PUT`.
 - `GET /api/blueprints/own/versions?domain&path` → `{ domain, path, versions: [{ number, at, note, user?,
   source?, path, users }], isTrimmedForSize, fileHash }`, oldest first. `fileHash`: the main file as HomeAce
   wrote it last, `null` when HA could not hand it back right after (0.17.1); a draft that goes on after

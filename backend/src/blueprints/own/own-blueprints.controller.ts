@@ -28,15 +28,15 @@ import {
 } from "../dto/blueprint.dto";
 import { DEFAULT_COPY_LANGUAGE } from "./frozen-copy";
 import { OwnHistoryRestartService } from "./own-history-restart.service";
-import {
-  OwnBlueprintsService,
-  type AdoptedFlow,
-  type BehindRow,
-  type MovedFlow,
-  type OwnCreated,
-  type OwnVersionsView,
-  type UpdatePlan,
-} from "./own-blueprints.service";
+import type {
+  AdoptedFlow,
+  BehindRow,
+  MovedFlow,
+  OwnCreated,
+  OwnVersionsView,
+  UpdatePlan,
+} from "./own-blueprints.model";
+import { OwnBlueprintsService } from "./own-blueprints.service";
 
 /** Own blueprints and their versions (docs/api.md, "Blueprints"). */
 @Controller(BLUEPRINTS_ROUTE)

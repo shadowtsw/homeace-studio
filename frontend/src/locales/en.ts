@@ -2171,6 +2171,7 @@ const en: MessageSchema = {
         keepSub: "Left empty, it gets {steps}",
         keepNo: "Not possible here: the steps use {names}, and a default cannot read an ingredient",
         keepMissing: "Possible once the set value in these steps is filled in",
+        keepUnfinished: "Possible once these steps are filled in",
         made: "“{name}” is now a place for own steps, as an ingredient under “{group}”.",
         madeEmpty: "Default: empty, so nothing happens there.",
         madeKeep: "Left empty, it gets {steps}.",
@@ -2199,6 +2200,10 @@ const en: MessageSchema = {
       changes: "1 change | {count} changes",
       save: "Save to HA",
       blockedMissing: "1 set value is still missing. | {count} set values are still missing.",
+      blockedUnfinished: "“{name}” in the flow is not filled in yet.",
+      blockedUnfinishedMany:
+        "1 step in the flow is not filled in yet. | {count} steps in the flow are not filled in yet.",
+      blockedUnfinishedPlace: "“{name}” in the default of “{place}” is not filled in yet.",
       saved: "Blueprint saved.",
       saveFailed: "Saving didn't work.",
       change: {

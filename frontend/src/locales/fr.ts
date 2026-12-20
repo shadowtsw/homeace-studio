@@ -2224,6 +2224,7 @@ const fr: MessageSchema = {
         keepNo:
           "Impossible ici : les étapes utilisent {names}, et une valeur par défaut ne peut lire aucun ingrédient",
         keepMissing: "Possible une fois la valeur fixée de ces étapes saisie",
+        keepUnfinished: "Possible une fois ces étapes remplies",
         made: "« {name} » est maintenant une place pour vos propres étapes, comme ingrédient sous « {group} ».",
         madeEmpty: "Par défaut : vide, il ne s’y passe donc rien.",
         madeKeep: "Laissée vide, elle reçoit {steps}.",
@@ -2254,6 +2255,11 @@ const fr: MessageSchema = {
       changes: "1 modification | {count} modifications",
       save: "Enregistrer dans HA",
       blockedMissing: "Il manque encore 1 valeur fixée. | Il manque encore {count} valeurs fixées.",
+      blockedUnfinished: "« {name} » n'est pas encore rempli dans le déroulement.",
+      blockedUnfinishedMany:
+        "1 étape du déroulement n'est pas encore remplie. | {count} étapes du déroulement ne sont pas encore remplies.",
+      blockedUnfinishedPlace:
+        "« {name} » n'est pas encore rempli dans la valeur par défaut de « {place} ».",
       saved: "Blueprint enregistré.",
       saveFailed: "L'enregistrement n'a pas fonctionné.",
       change: {

@@ -233,6 +233,8 @@ export const CATALOG_ES: Catalog = {
     "El archivo de este blueprint se cambió fuera de HomeAce y ya no se puede leer. No se ha guardado nada; revísalo de nuevo: guardar lo sobrescribe.",
   BLUEPRINT_ON_OTHER_VERSION:
     "“{entityId}” ahora funciona con otra versión de este blueprint, por ejemplo tras guardar en otra ventana. No se ha guardado nada; revísalo y guarda de nuevo.",
+  BLUEPRINT_UNFINISHED:
+    "Un paso del flujo aún no está rellenado ({step}). Home Assistant no cargaría ninguna automatización con él. No se ha guardado nada.",
   HELPER_NOT_DELETABLE:
     "{entityId} no se puede eliminar aquí. Por ahora, elimina los ayudantes de plantilla y de grupo en Home Assistant.",
 };

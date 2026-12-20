@@ -2205,6 +2205,7 @@ export default {
         keepNo:
           "Geht hier nicht: die Schritte benutzen {names}, und eine Vorgabe kann keine Zutat lesen",
         keepMissing: "Geht erst, wenn der feste Wert in diesen Schritten eingetragen ist",
+        keepUnfinished: "Geht erst, wenn diese Schritte ausgefüllt sind",
         made: "„{name}“ ist jetzt ein Platz für eigene Schritte, als Zutat unter „{group}“.",
         madeEmpty: "Vorgabe: leer, dort passiert dann nichts.",
         madeKeep: "Wer ihn leer lässt, bekommt {steps}.",
@@ -2234,6 +2235,10 @@ export default {
       changes: "1 Änderung | {count} Änderungen",
       save: "In HA speichern",
       blockedMissing: "Es fehlt noch 1 fester Wert. | Es fehlen noch {count} feste Werte.",
+      blockedUnfinished: "Im Ablauf ist „{name}“ noch nicht ausgefüllt.",
+      blockedUnfinishedMany:
+        "Im Ablauf ist 1 Schritt noch nicht ausgefüllt. | Im Ablauf sind {count} Schritte noch nicht ausgefüllt.",
+      blockedUnfinishedPlace: "In der Vorgabe von „{place}“ ist „{name}“ noch nicht ausgefüllt.",
       saved: "Blueprint gespeichert.",
       saveFailed: "Speichern hat nicht geklappt.",
       change: {

@@ -20,9 +20,8 @@ import type { Recipe } from "../../core/blueprints/recipe/recipe";
 import { requireDescriptions, requirePlaceDescriptions } from "../../editor/descriptions";
 import { EditorService } from "../../editor/editor.service";
 import type { VersionUser } from "../../versions/versions.model";
-import { BlueprintFlowsService, type ValueWarning } from "../blueprint-flows.service";
+import { BlueprintFlowsService } from "../blueprint-flows.service";
 import { freePathFor, frozenPathFor, isOwnPath, ownPathFor } from "../blueprint-paths";
-import type { BlueprintSummary } from "../blueprints.model";
 import { BlueprintsService, requireAccepted } from "../blueprints.service";
 import { BlueprintCheckerService } from "../check/blueprint-checker.service";
 import type { BlueprintRef } from "../repositories/blueprint.repository";
@@ -32,8 +31,24 @@ import {
   type OwnHistoryRepository,
 } from "../repositories/own-history.repository";
 import { frozenRecipe, type CopyLanguage } from "./frozen-copy";
+import type {
+  AdoptedFlow,
+  AdoptFlowOptions,
+  BehindRow,
+  CreateOwnOptions,
+  MainNow,
+  MovedFlow,
+  MoveFlowOptions,
+  OwnCreated,
+  OwnVersionRow,
+  OwnVersionsView,
+  UpdateOwnOptions,
+  UpdatePlan,
+  UpdatePlanRow,
+} from "./own-blueprints.model";
 import { cleanNote, planFor, plannedHistory, requireOwnSourceUrl } from "./own-plan";
 import { lockKey, OwnLock } from "./own-lock";
+import { requireFinished } from "./own-finished";
 import { requireStayOn } from "./own-stay-on";
 import { requireNotInUse, standingStillOn } from "./own-in-use";
 import { BlueprintStandStillService } from "../stand-still.service";
@@ -50,134 +65,7 @@ import {
   writtenHash,
   type OwnHistory,
   type OwnVersion,
-  type OwnVersionSource,
 } from "./own-history";
-
-/** One version as the tab "Versionen" lists it (E3 a). */
-export type OwnVersionRow = {
-  number: number;
-  at: string;
-  note: string;
-  user?: VersionUser;
-  /** The file in HA that holds it: the main file for the newest, else its frozen copy, else null. */
-  path: string | null;
-  /** Automations and scripts running on it, by entity ID. */
-  users: string[];
-  /** "outside": the main file as found, changed outside HomeAce. */
-  source?: OwnVersionSource;
-};
-
-export type OwnVersionsView = {
-  domain: BlueprintDomain;
-  path: string;
-  versions: OwnVersionRow[];
-  /** Older versions dropped out because all together grew too large. */
-  isTrimmedForSize: boolean;
-  /** The main file as HomeAce wrote it last: what a draft stands on that was just saved. */
-  fileHash: string | null;
-};
-
-/** A new own blueprint: its list row, and the file as written (see `OwnVersionsView`). */
-export type OwnCreated = BlueprintSummary & Pick<OwnVersionsView, "fileHash">;
-
-/**
- * What saving the next version means (dialog "Für welche Automationen soll Version N gelten?" and
- * the save line), before anything is saved.
- */
-export type UpdatePlan = {
-  /** One row per automation on the main file. */
-  rows: UpdatePlanRow[];
-  /** The number the change will get. */
-  next: number;
-  /**
-   * The main file was changed outside HomeAce: it is kept first as this version (`next` - 1), and
-   * automations staying on the version so far keep this one. Null when it is as HomeAce wrote it.
-   */
-  outside: number | null;
-  /** Versions that drop out because all together would grow too large, oldest first. */
-  dropping: number[];
-  /**
-   * The version the main file holds now: `outside` when it was changed outside, else the newest
-   * saved one. Automations staying on the version so far keep this one (R36-2: a second tab may
-   * have saved meanwhile).
-   */
-  current: number;
-  /** The recipe the main file holds now, for "Was sich ändert" against it (R36-1). */
-  currentRecipe: Recipe | null;
-  /**
-   * The hash of the main file now, as `GET /blueprints/read` hands it out: a draft read at another
-   * hash is based on an older state, and saving it overwrites what changed since.
-   */
-  fileHash: string | null;
-  /** Changed outside HomeAce so that it cannot be read: saving overwrites it, kept as no version. */
-  isUnreadable: boolean;
-};
-
-type MainNow = { outside: Recipe | null; hash: string | null; isUnreadable: boolean };
-
-/** What saving a new version means for one automation on the main file (dialog "Version N"). */
-export type UpdatePlanRow = {
-  entityId: string;
-  /** Required ingredients of the new version it has no value for: it would stand still. */
-  missing: string[];
-  /** Own values for ingredients the new version no longer has: they lose their effect. */
-  unused: string[];
-};
-
-/** An automation on an older version: what moving it onto the newest would mean (E3 c). */
-export type BehindRow = UpdatePlanRow & {
-  /** The version it runs on now. */
-  number: number;
-};
-
-export type CreateOwnOptions = {
-  recipe: unknown;
-  note?: string;
-  /** The automation or script it was made from; only that one may be switched onto it. */
-  fromEntityId?: string;
-  user?: VersionUser;
-};
-
-export type UpdateOwnOptions = BlueprintRef & {
-  recipe: unknown;
-  note?: string;
-  /** Automations that stay on the version so far; they move onto its frozen copy first. */
-  stayOn: string[];
-  /** Versions `plan` announced to drop for the size; no other one may. */
-  allowDrop: number[];
-  /** The plan said the main file cannot be read and saving overwrites it (`isUnreadable`). */
-  allowUnreadable?: boolean;
-  language: CopyLanguage;
-  user?: VersionUser;
-};
-
-export type MoveFlowOptions = {
-  entityId: string;
-  /** A newer version than the one it runs on. */
-  number: number;
-  values: unknown;
-  user?: VersionUser;
-};
-
-export type AdoptFlowOptions = BlueprintRef & {
-  entityId: string;
-  values: unknown;
-  /** Confirmed on purpose that it runs differently from now. */
-  allowDifferent: boolean;
-  user?: VersionUser;
-};
-
-export type AdoptedFlow = {
-  warnings: ValueWarning[];
-  /** It runs exactly as before. */
-  isSame: boolean;
-};
-
-export type MovedFlow = {
-  warnings: ValueWarning[];
-  /** The frozen copy it left when no automation uses it any more: offer to remove it (E3 d). */
-  unusedCopy: string | null;
-};
 
 /**
  * Own blueprints (`homeace/…`) and their versions (scenes B, E3). HA only ever runs files: the main
@@ -211,6 +99,7 @@ export class OwnBlueprintsService {
     const check = await this.checker.check({ recipe });
     const checked = requireAccepted(check);
     requireOwnSourceUrl(recipe);
+    await requireFinished({ recipe: checked.recipe, editor: this.editor });
     // Descriptions of blocks (Fund 17): those of the automation it was made from stay as they are
     const source = fromEntityId
       ? await Promise.resolve()
@@ -370,6 +259,7 @@ export class OwnBlueprintsService {
     return this.locks.run(lockKey(ref), async () => {
       let history = await this.requireMainHistory(ref);
       const checked = await this.checkedFor(ref.domain, recipe);
+      await requireFinished({ recipe: checked.recipe, editor: this.editor });
       // Who stays must run on it, who goes along must have every required value (review 16.12., 5)
       await requireStayOn({
         recipe: checked.recipe,

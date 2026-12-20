@@ -5,6 +5,7 @@ import type FlowView from "@/components/flow/FlowView.vue";
 import type { BlockExtras } from "@/composables/flow/useFlowPopover";
 import { defaultSteps, ingredientsUsedBy } from "@/core/blueprints/recipe/ownEdit";
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
+import { unfinishedInFlow } from "@/core/blueprints/recipe/unfinished";
 import { valueAt } from "@/core/blueprints/import/tree";
 import { useBlueprintsStore } from "@/stores/blueprintsStore";
 import { useOwnBlueprintStore, type OwnDraft } from "@/stores/ownBlueprintStore";
@@ -152,13 +153,15 @@ export function useOwnSlots({
     const name = slotNameFor({ recipe: recipe(), listPath, words: nameWords });
     // HA reads no ingredient inside a default: steps that use one cannot stay as it; nor can a
     // fixed value still missing, it would be saved empty in the default (counter-review G2)
+    // Nor a step that is not filled in: a default is not shown as steps, so nobody could fill it in
     const uses = ingredientsUsedBy(recipe(), steps).map((item) => quoted(item.name));
-    const keepWhy =
-      uses.length > 0
-        ? t("blueprints.own.slot.keepNo", { names: uses.join(", ") })
-        : isMissingIn(current.missing, { listPath, from, count })
-          ? t("blueprints.own.slot.keepMissing")
-          : null;
+    let keepWhy: string | null = null;
+    if (uses.length > 0) keepWhy = t("blueprints.own.slot.keepNo", { names: uses.join(", ") });
+    else if (isMissingIn(current.missing, { listPath, from, count })) {
+      keepWhy = t("blueprints.own.slot.keepMissing");
+    } else if (unfinishedInFlow({ actions: steps }).length > 0) {
+      keepWhy = t("blueprints.own.slot.keepUnfinished");
+    }
 
     flowView.value?.openMenu({
       title: t("blueprints.own.slot.askTitle", { name }),
