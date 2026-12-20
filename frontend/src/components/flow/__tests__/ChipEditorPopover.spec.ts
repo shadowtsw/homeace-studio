@@ -414,6 +414,16 @@ describe("ChipEditorPopover", () => {
   });
 
   describe("several values", () => {
+    it("lets an entity chosen next to `all` take its place, as HA reads `all` only alone", async () => {
+      const { wrapper, apply, sent } = setup({
+        editor: { type: "entity", domains: ["light"], isMultiple: true },
+        value: "all",
+      });
+      wrapper.getComponent(EntityPicker).vm.$emit("pick", "light.kitchen");
+      await apply();
+      expect(sent()).toEqual(["light.kitchen"]);
+    });
+
     it("adds suggested ones and keeps a single one what it was", async () => {
       const more = setup({ editor: STATES, value: "on" });
       expect(more.values()).toEqual(["on"]);

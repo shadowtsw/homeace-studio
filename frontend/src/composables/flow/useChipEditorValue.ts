@@ -15,6 +15,7 @@ import {
   timeValue,
   typedValue,
 } from "@/utils/flow/editValue";
+import { toggleEntity } from "@/utils/flow/entityMatch";
 import { inputStepOf, inputTypeOf } from "@/utils/flow/inputField";
 import { stateSuggestions } from "@/utils/flow/stateSuggestions";
 import { hasPunctuation } from "@/utils/flow/sentence";
@@ -230,7 +231,11 @@ export function useChipEditorValue({
 
   function pick(value: string): void {
     if (isMultiple.value) {
-      selected.value = toggleItem({ items: selected.value, item: value });
+      // "all" stands alone in HA: an entity chosen next to it takes its place
+      selected.value =
+        editor.value.type === "entity"
+          ? toggleEntity({ items: selected.value, item: value })
+          : toggleItem({ items: selected.value, item: value });
       return;
     }
 

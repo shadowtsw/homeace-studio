@@ -517,6 +517,9 @@ typing would replace the whole list.
 - A duration keeps its form (`joinDuration`): "00:05:00" stays text, seconds stay a number. Only a new
   one is written as HA's editor does (`{ hours, minutes, seconds }`).
 - A text with line breaks gets the large field, whatever the selector says; a one-line field drops them.
+- `entity_id: all` (or `none`) stands alone (0.17.3, Fund 64): HA reads the word only as the whole value
+  (`cv.comp_entity_ids`), never inside a list, so a lamp chosen in the picker next to it takes its place and
+  the row of `all` shows unticked (`toggleEntity` in `utils/flow/entityMatch.ts`; `ChipEditorPopover.spec.ts`).
 
 **Copies** of the config or the catalog go through `plainCopy`, never `structuredClone`: the running app
 hands out Vue proxies, which it refuses (`DataCloneError`). Plain objects in a unit test do not show
