@@ -2357,6 +2357,8 @@ export default {
         nothingAtAll: "Nichts davon gibt es bei dir.",
         everywhere: "Überall zeigen ({count})",
         loose: "Gehört zu keinem Raum",
+        /** Heading of things in no folder in the fill list, with their area (0.17.1, Fund 53). */
+        groupNoFolder: "{name} · ohne Ordner",
         /** After "Nicht gefiltert ·" in the line under the search (0.17-Fund 5, 7). */
         narrowHint: "Bereich links wählen grenzt ein.",
         /** The line under the search (0.17-Fund 7): which filter the navigation sets, always shown. */

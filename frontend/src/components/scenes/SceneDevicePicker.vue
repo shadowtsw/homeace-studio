@@ -30,6 +30,7 @@
 </template>
 
 <script setup lang="ts">
+import { ENTITY_WINDOW } from "@/constants/pickerWindows";
 import { onClickOutside, useEventListener } from "@vueuse/core";
 import { ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
@@ -52,7 +53,7 @@ const emit = defineEmits<{ pick: [deviceId: string] }>();
 /** Device kinds a scene editor offers to add; others can be in a scene and stay as they are. */
 const SCENE_DOMAINS = ["light", "switch", "cover", "climate", "fan", "media_player"];
 /** Size of the picker and its distance to the button and the window edges. */
-const PANEL = { width: 460, height: 460, gap: 6, margin: 12 };
+const PANEL = { ...ENTITY_WINDOW, gap: 6, margin: 12 };
 
 const { t } = useI18n();
 const lookups = useLookupsStore();

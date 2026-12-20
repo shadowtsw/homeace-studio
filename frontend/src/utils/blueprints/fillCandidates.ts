@@ -7,6 +7,8 @@ import type { BlockSection, EditorCatalog, EntityOption } from "@/types/editor";
 import { areaOfFilter } from "@/utils/entries/entryFilter";
 import { entityFit } from "@/utils/flow/entityBlocks";
 
+import { inFolder, innermostFolder } from "./fillFolders";
+
 /**
  * What the list column offers for the marked ingredient while filling in (0.17 scene A3, dummy
  * version 74): "Ein Klick markiert. Die Liste zeigt, was hinein kann. Links grenzt du ein."
@@ -31,6 +33,8 @@ export type FillRow = {
   id: string;
   name: string;
   areaId: string | null;
+  /** Its folder ("House/Terrace"); null in none. A device: the first folder of its entities. */
+  folder: string | null;
   isDevice: boolean;
   /** What a helper holds right now, for a value ("21 °C"). */
   state?: string;
@@ -46,11 +50,6 @@ export type FillCandidates = {
   /** Everything that fits, anywhere (for "Überall zeigen (n)"). */
   fitCount: number;
 };
-
-const inFolder = (categoryPath: string | null, path: string | null): boolean =>
-  path === null
-    ? categoryPath === null
-    : categoryPath === path || (categoryPath?.startsWith(`${path}/`) ?? false);
 
 export function candidatesFor({
   ingredient,
@@ -80,14 +79,21 @@ export function candidatesFor({
       .map((device) => {
         const fact = facts.get(device.deviceId);
         return {
-          row: { id: device.deviceId, name: device.name, areaId: device.areaId, isDevice: true },
+          row: {
+            id: device.deviceId,
+            name: device.name,
+            areaId: device.areaId,
+            folder: innermostFolder({ folders: folderOf(device.deviceId), scope }),
+            isDevice: true,
+          },
           fits: fact ? deviceFits(fact, filter) : false,
           isHere:
             scope.kind === "all" ||
             (scope.kind === "area"
               ? device.areaId === scope.areaId
               : folderOf(device.deviceId).some((path) => inFolder(path, scope.path))),
-          isLoose: device.areaId === null,
+          isLoose:
+            device.areaId === null && folderOf(device.deviceId).every((path) => path === null),
         };
       });
     return split(rows, scope);
@@ -99,7 +105,13 @@ export function candidatesFor({
     .map((entity) => {
       const fact = facts.get(entity.entityId);
       return {
-        row: { id: entity.entityId, name: entity.name, areaId: entity.areaId, isDevice: false },
+        row: {
+          id: entity.entityId,
+          name: entity.name,
+          areaId: entity.areaId,
+          folder: entity.categoryPath,
+          isDevice: false,
+        },
         fits: fact ? entityFits(fact, filter) : false,
         isHere:
           scope.kind === "all" ||
@@ -140,6 +152,7 @@ export function helperCandidatesFor({
         id: entity.entityId,
         name: entity.name,
         areaId: entity.areaId,
+        folder: entity.categoryPath,
         isDevice: false,
         state: entity.unit ? `${entity.state} ${entity.unit}` : entity.state,
       },
@@ -203,7 +216,13 @@ export function stepCandidatesFor({
   const rows = stepEntities({ section, entities, catalog })
     .filter((entity) => named(entity.name) || named(entity.entityId))
     .map((entity) => ({
-      row: { id: entity.entityId, name: entity.name, areaId: entity.areaId, isDevice: false },
+      row: {
+        id: entity.entityId,
+        name: entity.name,
+        areaId: entity.areaId,
+        folder: entity.categoryPath,
+        isDevice: false,
+      },
       fits: true,
       isHere:
         scope.kind === "all" ||
@@ -325,38 +344,3 @@ function countsOf(fitting: { folders: (string | null)[]; areaId: string | null }
 
 /** A long list grows past this many rows: then it groups by area and the hint shows. */
 export const LONG_FILL_LIST = 12;
-
-export type AreaGroup = { areaId: string | null; rows: FillRow[] };
-
-/**
- * A long list in groups by area (0.17-Fund 5), like "Gehört zu keinem Raum": the area of the new
- * entry (card "Ort") first, then the others by name, things in no area last. Order inside a group
- * stays as it was.
- *
- * @example groupByArea({ rows, firstAreaId: "kitchen", nameOf }) // [{ areaId: "kitchen", rows }, …, { areaId: null, rows }]
- */
-export function groupByArea({
-  rows,
-  firstAreaId,
-  nameOf,
-}: {
-  rows: readonly FillRow[];
-  firstAreaId: string | null;
-  nameOf: (areaId: string) => string;
-}): AreaGroup[] {
-  const byArea = new Map<string | null, FillRow[]>();
-  for (const row of rows) {
-    const list = byArea.get(row.areaId);
-    if (list) list.push(row);
-    else byArea.set(row.areaId, [row]);
-  }
-  const rank = (areaId: string | null): number =>
-    areaId === null ? 2 : areaId === firstAreaId ? 0 : 1;
-  return [...byArea.entries()]
-    .map(([areaId, list]) => ({ areaId, rows: list }))
-    .sort(
-      (a, b) =>
-        rank(a.areaId) - rank(b.areaId) ||
-        (a.areaId && b.areaId ? nameOf(a.areaId).localeCompare(nameOf(b.areaId)) : 0),
-    );
-}

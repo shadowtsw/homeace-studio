@@ -22,6 +22,7 @@
       :fallback="isChosen ? 'mdi-check' : icon"
       :tone="entry && !isChosen ? `kind-${entry.kind}` : undefined"
       :state="stateText"
+      :is-state-off="isUnavailable"
     >
       <template #name>
         <span class="pick-clip fill-row__name-text" :title="row.name">{{ name }}</span>
@@ -108,18 +109,22 @@ const entry = computed(() =>
     ? null
     : (entriesStore.entries.find((item) => item.entityId === props.row.id) ?? null),
 );
-/** The entity behind it, for its short name, device and state like the normal list shows them. */
-const option = computed(() =>
-  props.row.isDevice || entry.value
+/** The entity behind it (not a device): its short name, device and state, like the normal list. */
+const entity = computed(() =>
+  props.row.isDevice
     ? null
     : (lookups.entities.find((item) => item.entityId === props.row.id) ?? null),
 );
+const option = computed(() => (entry.value ? null : entity.value));
 const name = computed(() => option.value?.shortName ?? props.row.name);
 /** A helper for a value shows what it holds on the right ("21 °C"); an entity its state; an entry none. */
 const stateText = computed(() => {
-  if (props.row.state) return props.row.state;
-  return option.value ? currentStateText(option.value) : undefined;
+  if (props.row.state === undefined && !option.value) return undefined;
+
+  return entity.value ? currentStateText(entity.value) : props.row.state;
 });
+/** HA has no state for it right now: the state shows in the warning color, as in the picker. */
+const isUnavailable = computed(() => entity.value?.state === "unavailable");
 /** Second line: "Skript · Bereich" for an entry, "Gerät · Bereich" for an entity; the ID only with technical details. */
 const sub = computed(() => {
   if (settings.isTechnicalDetailsVisible && !props.row.isDevice) return props.row.id;

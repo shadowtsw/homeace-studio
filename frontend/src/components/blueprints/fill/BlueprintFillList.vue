@@ -121,34 +121,18 @@
             }}</span>
           </span>
         </button>
-        <!-- A long list in groups by area, the new entry's area first (0.17-Fund 5) -->
-        <template v-if="hereGroups">
-          <template v-for="group in hereGroups" :key="group.areaId ?? ''">
-            <div class="pick-group fill-list__group" :data-fill-area-group="group.areaId ?? ''">
-              {{ areaName(group.areaId) ?? t("blueprints.fill.list.noArea") }}
-            </div>
-            <FillListRow
-              v-for="row in group.rows"
-              :key="row.id"
-              :row="row"
-              :is-chosen="chosen.includes(row.id)"
-              v-bind="blockedOf(row.id)"
-              :area-name="null"
-              @toggle="toggle(row.id)"
-            />
-          </template>
-        </template>
-        <template v-else>
-          <FillListRow
-            v-for="row in shown(candidates.here)"
-            :key="row.id"
-            :row="row"
-            :is-chosen="chosen.includes(row.id)"
-            v-bind="blockedOf(row.id)"
-            :area-name="areaName(row.areaId)"
-            @toggle="toggle(row.id)"
-          />
-        </template>
+        <!-- The fitting rows from the inside out, long lists in groups (0.17.1, Fund 53) -->
+        <FillGroupedRows
+          :rows="candidates.here"
+          :scope="scope"
+          :chosen="chosen"
+          :blocked-of="blockedOf"
+          :area-name="areaName"
+          :limit="LIMIT"
+          :is-searching="search !== ''"
+          :reset-key="ingredient.key"
+          @toggle="toggle"
+        />
         <p v-if="candidates.here.length > LIMIT" class="fill-list__say">
           {{ t("blueprints.fill.list.more", { count: candidates.here.length - LIMIT }) }}
         </p>
@@ -255,9 +239,7 @@ import { useConditionalStore } from "@/stores/conditionalStore";
 import { useLookupsStore } from "@/stores/lookupsStore";
 import {
   candidatesFor,
-  groupByArea,
   helperCandidatesFor,
-  LONG_FILL_LIST,
   stepCandidatesFor,
   type FillRow,
 } from "@/utils/blueprints/fillCandidates";
@@ -278,6 +260,7 @@ import {
 } from "@/utils/blueprints/helperValues";
 
 import FillIngredientList from "./FillIngredientList.vue";
+import FillGroupedRows from "./FillGroupedRows.vue";
 import FillListHelp from "./FillListHelp.vue";
 import FillListRow from "./FillListRow.vue";
 import FillOthersNote from "./FillOthersNote.vue";
@@ -387,19 +370,6 @@ const candidates = computed(() => {
 
 const shown = (rows: FillRow[]): FillRow[] => rows.slice(0, LIMIT);
 
-/** 0.17-Fund 5: past about a dozen, the list groups by area. */
-const isLong = computed(() => (candidates.value?.here.length ?? 0) > LONG_FILL_LIST);
-/** Null while short, or when the navigation already points at one area. */
-const hereGroups = computed(() => {
-  const list = candidates.value;
-  if (!list || !isLong.value || scope.value.kind === "area") return null;
-  return groupByArea({
-    rows: shown(list.here),
-    firstAreaId: fillStore.fill?.areaId ?? null,
-    nameOf: (areaId) => areaName(areaId) ?? areaId,
-  });
-});
-
 /** A click takes it, or gives it back when it is in already (a value then has its default). */
 function toggle(id: string): void {
   const item = ingredient.value;
@@ -480,6 +450,7 @@ function toggle(id: string): void {
 
 .fill-list__body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   flex: 1;
   align-content: start;
   gap: 2px;
