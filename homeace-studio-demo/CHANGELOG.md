@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.17.1
+
+- New: "Duplicate" and "Delete" sit right in a block's row in the flow, and "Undo" brings a deleted block back.
+- New: a scene, script, helper or entity can be dragged onto a tile of an automation that already uses a blueprint.
+- When you fill in a blueprint, the list starts with what is closest to the folder or area you are in, under headings
+  that fold.
+- Things look the same in the list, while you fill in a blueprint and in the windows that pick an entity.
+- The windows that pick an entity or a state are larger and keep their size while you search.
+- New: the settings link to the tutorial site with a short clip for every step.
+- Fixed: a blueprint's target that names an area, a device, a floor or a label keeps it when you add or remove an
+  entity.
+- Fixed: what you change while something is being saved is no longer lost and stays unsaved until you save again.
+- Fixed: scripts, scenes and helpers in folders show up in their folder while you fill in a blueprint.
+- Fixed: moving entries into an area shows its progress, and says how many entries failed.
+- Fixed: a long formula or a long word no longer pushes the flow out of its column.
+- Fixed: in a flow, blocks you open stay open, and blocks you close stay closed.
+- Fixed: in a schedule, the edge of the chosen time block can be grabbed first where two blocks meet.
+- Fixed: the unit stays beside its field in a blueprint's tile.
+
 ## 0.17.0
 
 - New in the Navigation: "Blueprints", where every blueprint for automations and scripts reads in plain words.
