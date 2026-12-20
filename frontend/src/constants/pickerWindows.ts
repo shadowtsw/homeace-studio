@@ -11,3 +11,6 @@ export const STATES_WINDOW = { width: 380, height: 460 } as const;
 
 /** Extra height of a states window that has a line above its buttons (a word as state, a formula). */
 export const STATES_NOTE_HEIGHT = 50;
+
+/** The sheet on a phone has no width of its own, but the height stays fixed too (searching never moves it). */
+export const SHEET_HEIGHT = { entity: 460, states: 380 } as const;

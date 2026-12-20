@@ -22,6 +22,8 @@ export type FillGroup = {
   /** The view is "Ordner" and the group holds things in no folder: it names the area. */
   isWithoutFolder: boolean;
   rows: FillRow[];
+  /** How many things the group holds before the list was cut. */
+  total: number;
 };
 
 type Ranked = FillGroup & { rank: [number, number, string] };
@@ -44,6 +46,25 @@ function folderRank(folder: string, chain: readonly string[]): Ranked["rank"] {
   const isOwn = level !== -1 && folder === chain[level];
 
   return [stage + 1, isOwn ? 0 : 1, folder];
+}
+
+/**
+ * The folder a row stands in. A device with entities in several folders stands in the one nearest
+ * to the own place (the own folder, then one level up, …); without such a folder in the deepest.
+ */
+function folderOf(row: FillRow, chain: readonly string[]): string | null {
+  const near = (row.folders ?? [])
+    .filter((folder) => chain.some((above) => folder === above || folder.startsWith(`${above}/`)))
+    .map((folder) => ({ folder, rank: folderRank(folder, chain) }))
+    .sort(
+      (a, b) =>
+        a.rank[0] - b.rank[0] ||
+        a.rank[1] - b.rank[1] ||
+        b.folder.split("/").length - a.folder.split("/").length ||
+        a.folder.localeCompare(b.folder),
+    )[0];
+
+  return near?.folder ?? row.folder;
 }
 
 /**
@@ -74,7 +95,7 @@ export function orderFillRows({
   const groups = new Map<string, Ranked>();
 
   for (const row of rows) {
-    const folder = isFolders ? row.folder : null;
+    const folder = isFolders ? folderOf(row, chain) : null;
     const key = folder ?? `\u0000${row.areaId ?? ""}`;
     if (!groups.has(key)) {
       groups.set(key, {
@@ -83,10 +104,13 @@ export function orderFillRows({
         areaId: folder ? null : row.areaId,
         isWithoutFolder: isFolders && folder === null,
         rows: [],
+        total: 0,
         rank: folder ? folderRank(folder, chain) : areaRank({ row, home, isFolders, nameOf }),
       });
     }
-    groups.get(key)?.rows.push(row);
+    const group = groups.get(key);
+    group?.rows.push(row);
+    if (group) group.total += 1;
   }
 
   return [...groups.values()]

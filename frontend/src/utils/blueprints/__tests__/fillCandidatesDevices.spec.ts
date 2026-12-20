@@ -70,3 +70,29 @@ describe("devices in the fill list (0.17.1)", () => {
     expect(run("House").here.map((row) => row.id)).toEqual(["foldered", "deep"]);
   });
 });
+
+describe("devices with part of their entities in a folder (0.17.1, Nachprüfung D4 and D5)", () => {
+  const entities = [
+    entity("sensor.p1", "part", "Zeta/Deep/X"),
+    entity("sensor.p2", "part", null),
+    entity("sensor.m1", "many", "House/Terrace"),
+    entity("sensor.m2", "many", "Zeta/Deep/X"),
+  ];
+  const devices = [device("part"), device("many")];
+  const home = homeFactsOf({ entities, devices, areaIds: [] });
+  const run = (category: string) =>
+    candidatesFor({ ingredient, entities, devices, home, scope: scopeOf(category), search: "" });
+
+  it('under "Ohne Ordner" no folder is named', () => {
+    const rows = run("__uncategorized").here.filter((row) => row.id === "part");
+
+    expect(rows.map((row) => row.folder)).toEqual([null]);
+  });
+
+  it("keeps all folders of a device, for the order to pick the nearest to the own place", () => {
+    const many = run("__all").here.find((row) => row.id === "many");
+
+    expect(many?.folder).toBe("Zeta/Deep/X");
+    expect([...(many?.folders ?? [])].sort()).toEqual(["House/Terrace", "Zeta/Deep/X"]);
+  });
+});
