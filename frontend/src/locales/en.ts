@@ -2324,7 +2324,7 @@ const en: MessageSchema = {
         /** Heading of things in no folder in the fill list, with their area (0.17.1, Fund 53). */
         groupNoFolder: "{name} · no folder",
         /** Under "Alle" with a long list (0.17-Fund 5); the navigation narrows it, no filter bar. */
-        narrowHint: "Choosing an area on the left narrows it down.",
+        narrowHint: "Choosing a folder or an area on the left narrows it down.",
         filteredArea: 'Filtered: area "{name}"',
         filteredFolder: 'Filtered: folder "{name}"',
         notFiltered: "Not filtered",

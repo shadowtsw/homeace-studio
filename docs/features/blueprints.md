@@ -732,14 +732,13 @@ step size: for trying to use, export and fetch a blueprint again ("Gibt es schon
   (`useGroupFolds`, shared with `useListGroups`). What the user folds stays folded until another tile
   is marked (the rule "Opened by the app" of [../ui/layout.md](../ui/layout.md)). Sorted first, then cut to 150 (`limitGroups`), so the own place
   never falls away. Scripts, scenes and value helpers stay first inside a group. No filter bar: the
-  navigation narrows. The hint "Bereich links wählen grenzt ein" still says "Bereich" in the view
-  "Ordner" (open question).
+  navigation narrows, and the hint names both views ("Ordner oder Bereich links wählen grenzt ein.").
 - **The filter line (0.17-Fund 7, owner 09.12.).** Right under the search, always while the list
   offers things or helpers, one quiet line says which filter the navigation sets, styled like the line
   of an open group that hides what cannot join it (`EntryListHead`): "Gefiltert: Bereich „Dachboden“
   · Überall zeigen", "Gefiltert: Ordner „Licht“ · Überall zeigen", under "Alle" (and pages like
-  Blueprints) "Nicht gefiltert · Bereich links wählen grenzt ein." (the Fund 5 hint, now shown at any
-  length). "Überall zeigen" is the way of the button under "Hier passt nichts": the navigation goes to
+  Blueprints) "Nicht gefiltert · Ordner oder Bereich links wählen grenzt ein." (the Fund 5 hint, shown at
+  any length; the same words in both views, 0.17.2). "Überall zeigen" is the way of the button under "Hier passt nichts": the navigation goes to
   "Alle", the target folder stays. "Passt zu: … ×" above is unchanged. Tests
   `BlueprintFillList.spec.ts`.
 - **Gate.** Size ≤ 1 MB first. Then a fresh copy of plain JSON: no class instances, no `__proto__` /
