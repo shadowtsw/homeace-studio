@@ -24,11 +24,13 @@ vi.mock("@/services/blueprintsService", async (original) => ({
 }));
 /** What is done while the list is read after saving. */
 const onListRead = vi.hoisted(() => ({ run: (): void => undefined }));
+/** What reading the file after saving gives. */
+const readBack = vi.hoisted(() => ({ value: {} as unknown }));
 vi.mock("@/stores/blueprintsStore", () => ({
   useBlueprintsStore: () => ({
     load: () => Promise.resolve().then(() => onListRead.run()),
     read: () => Promise.resolve(),
-    readOf: () => ({ status: "ok", view: { fileHash: "new hash" } }),
+    readOf: () => readBack.value,
   }),
 }));
 
@@ -61,7 +63,7 @@ function hold(service: typeof saveOwnBlueprint | typeof createOwnBlueprint) {
   let refuse: () => void = () => undefined;
   vi.mocked(service as () => Promise<unknown>).mockReturnValueOnce(
     new Promise((resolve, reject) => {
-      answer = () => resolve({ ...HALL });
+      answer = () => resolve({ ...HALL, fileHash: "saved hash" });
       refuse = () => reject(new Error("refused"));
     }),
   );
@@ -84,6 +86,7 @@ beforeEach(() => {
   vi.mocked(saveOwnBlueprint).mockReset();
   vi.mocked(createOwnBlueprint).mockReset();
   onListRead.run = () => undefined;
+  readBack.value = { status: "ok", view: { fileHash: "new hash" } };
 });
 
 /** Review finding 2 (Session 119), for own blueprints: work done while saving was thrown away. */
@@ -104,6 +107,34 @@ describe("an own blueprint changed on while its version is saved (0.17.1)", () =
     // The step deleted and the author are saved: the save line names the name only
     expect(ownChanges(draft)).toEqual([{ kind: "identity", field: "name" }]);
     // The file moved on by this save, not by someone else
+    expect(draft.baseHash).toBe("saved hash");
+  });
+
+  it.each([
+    ["failed", { status: "error", error: new Error("no answer") }],
+    ["found what someone else wrote since", { status: "ok", view: { fileHash: "someone else's" } }],
+  ])("reading it back %s: the draft still stands on what was saved", async (_name, read) => {
+    const draft = own().draftFor(HALL, recipe(), "old hash");
+    own().editIdentity(draft, "author", "Anna");
+    const { answer } = hold(saveOwnBlueprint);
+    const saving = own().save(draft);
+    own().editIdentity(draft, "name", "Hall at night");
+    readBack.value = read;
+    answer();
+    await saving;
+
+    // A later change by someone else is told by this hash (`isBehind`)
+    expect(draft.baseHash).toBe("saved hash");
+  });
+
+  it("Home Assistant could not hand the file back after writing: the hash as read counts", async () => {
+    const draft = own().draftFor(HALL, recipe(), "old hash");
+    own().editIdentity(draft, "author", "Anna");
+    vi.mocked(saveOwnBlueprint).mockResolvedValueOnce({ fileHash: null } as never);
+    onListRead.run = () => own().editIdentity(draft, "name", "Hall at night");
+
+    await own().save(draft);
+
     expect(draft.baseHash).toBe("new hash");
   });
 
@@ -325,10 +356,25 @@ describe("„Blueprint daraus machen“, changed on while it is saved the first 
     expect([...own().dirtyKeys]).toEqual([KEY]);
     const kept = own().drafts[KEY]!;
     expect(delaysOf(kept)).toEqual([2, 3]);
-    expect(kept.baseHash).toBe("new hash");
+    expect(kept.baseHash).toBe("saved hash");
     expect(offers()).toHaveLength(0);
     own().discard(kept);
     expect(delaysOf(kept)).toEqual([1, 2, 3]);
+  });
+
+  it("the page left while the next version is saved: what was done since waits on that version", async () => {
+    const draft = await savedAndChanged();
+    const { answer } = hold(saveOwnBlueprint);
+    const saving = own().save(draft);
+    own().editIdentity(draft, "author", "Anna");
+    own().dropFresh();
+    answer();
+    await saving;
+
+    const kept = own().drafts[KEY]!;
+    expect(ownChanges(kept)).toEqual([{ kind: "identity", field: "author" }]);
+    expect(delaysOf({ recipe: kept.base })).toEqual([2, 3]);
+    expect(kept.sending).toBeUndefined();
   });
 
   it("the newer work thrown away: the page shows the saved one", async () => {

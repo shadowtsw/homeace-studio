@@ -1,5 +1,5 @@
 import type { Recipe } from "@/core/blueprints/recipe/recipe";
-import type { OwnDraft } from "@/stores/ownBlueprintStore";
+import type { FreshDraft, OwnDraft } from "@/stores/ownBlueprintStore";
 import { isSameData } from "@/utils/drafts";
 import { plainCopy } from "@/utils/plainCopy";
 
@@ -21,6 +21,20 @@ export function sendOwn(draft: OwnDraft): Recipe {
   draft.sending = { opCount: draft.ops.length, takenBack: [] };
   return plainCopy(draft.recipe);
 }
+
+/** What stays of a new blueprint's draft at the blueprint once its page closes. */
+export const keptOwn = (draft: FreshDraft): OwnDraft => ({
+  target: draft.target,
+  base: draft.base,
+  recipe: draft.recipe,
+  was: draft.was,
+  fallbacks: draft.fallbacks,
+  missing: draft.missing,
+  ops: draft.ops,
+  savedOps: draft.savedOps,
+  sending: draft.sending,
+  baseHash: draft.baseHash,
+});
 
 /**
  * Home Assistant has saved `recipe`: the draft is based on it now. What was changed since sending

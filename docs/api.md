@@ -1156,7 +1156,7 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   already have stays as it is. The rest of the stored flow stays, own
   keys too. HA reloads the flow, which ends a run in progress: the app says so before.
 - `POST /api/blueprints/own` `{ recipe, note?, fromEntityId? }` saves a recipe as an own blueprint (`BLUEPRINT_SAVED`, 201)
-  → the list row. The recipe goes through the same check in the worker as a file; the path is
+  → the list row and `fileHash` (as under `/own/versions`). The recipe goes through the same check in the worker as a file; the path is
   `homeace/<name>.yaml` or the first free `<name>_2.yaml` …, never over another file (frozen copies
   on record count as taken). Version 1. `note`: plain text, at most 500 characters. `fromEntityId`:
   the automation or script it was made from (same domain, else `400 VALIDATION_FAILED`), kept with
@@ -1168,7 +1168,9 @@ is `413 PAYLOAD_TOO_LARGE` too, before any check reads it (`BLUEPRINT_BODY_SHAPE
   those of the `fromEntityId` automation stay as they are (`PUT`: those of every version and of the
   main file).
 - `GET /api/blueprints/own/versions?domain&path` → `{ domain, path, versions: [{ number, at, note, user?,
-  source?, path, users }], isTrimmedForSize }`, oldest first. `source: "outside"` marks the state of a
+  source?, path, users }], isTrimmedForSize, fileHash }`, oldest first. `fileHash`: the main file as HomeAce
+  wrote it last, `null` when HA could not hand it back right after (0.17.1); a draft that goes on after
+  `PUT` or `POST …/own` stands on it. `source: "outside"` marks the state of a
   main file changed outside HomeAce (kept before the next save); `isTrimmedForSize` is true once
   older versions dropped out because all together grew too large. `path` is the file in HA that holds the version (the main file for
   the newest, its frozen copy, or `null`), `users` the entity IDs running on it. An own blueprint made

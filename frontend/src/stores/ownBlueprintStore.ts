@@ -47,7 +47,7 @@ import { forSaving } from "@/utils/blueprints/forSaving";
 import { ownFlowId } from "@/utils/blueprints/ownFlowId";
 import * as placeIds from "@/utils/blueprints/placeTriggerIds";
 import { reopenPaths } from "@/utils/blueprints/reopenPlace";
-import { isOwnDirty, sendOwn, settleOwn, type OwnSending } from "@/utils/blueprints/ownSettle";
+import * as settle from "@/utils/blueprints/ownSettle";
 import { slotValues } from "@/utils/blueprints/slotValues";
 import * as ownValue from "@/utils/blueprints/ownValueAt";
 import { valueWhenFixed, type FixedPlace } from "@/utils/blueprints/ownPlaces";
@@ -91,7 +91,7 @@ export type OwnDraft = {
   /** How many of `ops` are in `base` already: changed on while it was saved (`openOps`). */
   savedOps?: number;
   /** Being saved right now. */
-  sending?: OwnSending;
+  sending?: settle.OwnSending;
   /** "Version N zurückholen": the draft holds that version's content (E3 a). */
   restoredFrom?: number;
   /**
@@ -174,7 +174,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     drafts.value = dropFrom(drafts.value, blueprintKey(target));
   }
 
-  const isDirty = (draft: OwnDraft | null): boolean => draft !== null && isOwnDirty(draft);
+  const isDirty = (draft: OwnDraft | null): boolean => draft !== null && settle.isOwnDirty(draft);
 
   const dirtyKeys = computed(
     () => new Set(Object.keys(drafts.value).filter((key) => isDirty(drafts.value[key] ?? null))),
@@ -217,19 +217,14 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     }
   }
 
-  /**
-   * The page of the new one closes. Saved, and changed on while it was: the changes wait at the
-   * blueprint, like those of every own one.
-   */
+  /** The page of the new one closes; changes since its last save wait at the blueprint. */
   function dropFresh(): void {
     const draft = fresh.value;
     if (!draft) return;
     endUndo(draft);
     fresh.value = null;
     if (!draft.target || !isDirty(draft)) return;
-    const { target, base, recipe, was, fallbacks, missing, ops, savedOps, baseHash } = draft;
-    const kept = { target, base, recipe, was, fallbacks, missing, ops, savedOps, baseHash };
-    drafts.value = { ...drafts.value, [blueprintKey(target)]: kept };
+    drafts.value = { ...drafts.value, [blueprintKey(draft.target)]: settle.keptOwn(draft) };
   }
 
   // ---- Changing a draft ----
@@ -512,11 +507,15 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
     draft.recipe = forSaving(draft.recipe);
     const undo = flowUndo.send(ownFlowId(draft));
     isSaving.value = true;
-    const recipe = sendOwn(draft);
+    const recipe = settle.sendOwn(draft);
     let { target } = draft;
+    // The page of a new one may close meanwhile: what it left waits at the blueprint (`dropFresh`)
+    const live = (): OwnDraft =>
+      (fresh.value !== draft && target && drafts.value[blueprintKey(target)]) || draft;
+    let fileHash: string | null;
     try {
       if (target) {
-        await saveOwnBlueprint({
+        ({ fileHash } = await saveOwnBlueprint({
           target,
           recipe,
           note: note.slice(0, NOTE_MAX_LENGTH),
@@ -524,7 +523,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
           allowDrop,
           allowUnreadable,
           language: settings.locale,
-        });
+        }));
       } else {
         // Version 1 says where it came from ("aus deiner Automation „Bad oben“ gemacht")
         const made =
@@ -537,14 +536,16 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
           fromEntityId: fresh.value === draft ? fresh.value.from.entityId : undefined,
         });
         target = { domain: row.domain, path: row.path };
+        fileHash = row.fileHash;
       }
       undo.saved();
       // Read first: when the draft goes, the page starts the next one from this version
       await blueprints.read(target, { force: true });
       await blueprints.load();
       const read = blueprints.readOf(target);
-      const fileHash = (read?.status === "ok" && read.view.fileHash) || null;
-      const isChangedOn = settleOwn(draft, { recipe, fileHash });
+      // The save's own answer: reading may fail, or find what someone else wrote since
+      if (read?.status === "ok") fileHash ??= read.view.fileHash ?? null;
+      const isChangedOn = settle.settleOwn(live(), { recipe, fileHash });
       if (fresh.value === draft) {
         draft.target = target;
         // Saved only once the list is read: "Umstellen" then appears free at once instead of standing
@@ -553,7 +554,7 @@ export const useOwnBlueprintStore = defineStore("ownBlueprint", () => {
       } else if (!isChangedOn) forget(target);
     } catch (error) {
       undo.failed();
-      delete draft.sending;
+      delete live().sending;
       throw error;
     } finally {
       isSaving.value = false;

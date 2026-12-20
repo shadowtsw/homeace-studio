@@ -16,7 +16,6 @@ import type { Recipe } from "../../core/blueprints/recipe/recipe";
 import type { HaUser } from "../../preferences/ha-user";
 import { HaUserParam } from "../../preferences/ha-user.decorator";
 import { BLUEPRINTS_ROUTE } from "../blueprints.constants";
-import type { BlueprintSummary } from "../blueprints.model";
 import {
   AdoptFlowDto,
   BlueprintRefQuery,
@@ -34,6 +33,7 @@ import {
   type AdoptedFlow,
   type BehindRow,
   type MovedFlow,
+  type OwnCreated,
   type OwnVersionsView,
   type UpdatePlan,
 } from "./own-blueprints.service";
@@ -52,7 +52,7 @@ export class OwnBlueprintsController {
   create(
     @Body() dto: CreateOwnBlueprintDto,
     @HaUserParam() user: HaUser | undefined,
-  ): Promise<BlueprintSummary> {
+  ): Promise<OwnCreated> {
     return this.own.create({
       recipe: dto.recipe,
       note: dto.note,

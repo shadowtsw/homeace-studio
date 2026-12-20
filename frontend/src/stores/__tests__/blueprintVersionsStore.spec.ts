@@ -52,6 +52,7 @@ const v3 = { ingredients: [ingredient("door", "Tür")] } as Recipe;
 const view: OwnVersionsView = {
   ...target,
   isTrimmedForSize: false,
+  fileHash: null,
   versions: [
     {
       number: 2,
